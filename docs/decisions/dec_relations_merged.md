@@ -12,7 +12,7 @@ alternative_to:
 ---
 # One kind for what the person means: in line, concentric, on, tangent are not many
 
-Approved (`in_1643`, "merge the exact duplicates first"): two kinds that were the same rows as others are gone. **In line** (two lines) is the two ends of the second on the first: two `pointOnLine`. **Concentric** (two circles) is the two centres together: `coincident` of the centres. Nothing makes them any more: trim keeps a piece in line by its two ends; two circles picked are offered `coincident` of their centres (a circle stands for its centre where a point is wanted, `suggest.ts`); two lines picked are offered no "in line" (select an end and the other line, or draw so that the helper offers it).
+Approved (`in_1643`, "merge the exact duplicates first"): two kinds that were the same rows as others are gone. **In line** (two lines) is the two ends of the second on the first: two `pointOnLine`. **Concentric** (two circles) is the two centres together: `coincident` of the centres. Nothing makes them any more: trim keeps a piece in line by its two ends; two circles picked are offered `coincident` of their centres (a circle stands for its centre where a point is wanted, `interaction/offers.ts`); two lines picked are offered no "in line" (select an end and the other line, or draw so that the helper offers it).
 
 **Old files:** a definition that still has them is read as what they are (`modernise`, `engine/sketch/definition.ts`: used by `systemOf` and `tidy`): in line becomes `<name>` and `<name>.2` (two `pointOnLine`), concentric keeps its name as a `coincident`. Kept for good, so a saved file never stops opening. A body's rim as an anchor works the same (`<id>.c`).
 

@@ -1,5 +1,5 @@
 // A dev check (not a test, `in_1444`) of the helper bar's descriptions: node --experimental-strip-types dev/helperbar-check.ts
-import { barFor } from "../src/interaction/infobar.ts";
+import { directOffers } from "../src/interaction/offers.ts";
 import { addRect, emptySketch, keep, viewSystem } from "../src/interaction/drawing.ts";
 import { refOf } from "../src/interaction/drawing.ts";
 import { check, failureCount } from "./lib.ts";
@@ -10,10 +10,10 @@ const k = keep(n);
 if (!k.ok) throw new Error(k.why);
 p = k.params;
 const S = viewSystem(p, k.sol);
-check("nothing selected: no bar", barFor(S, []).length === 0);
-const one = barFor(S, ["L1"]),
-  two = barFor(S, ["L1", "L3"]),
-  pts = barFor(S, ["P1", "P2"]),
+check("nothing selected: no bar", directOffers(S, []).length === 0);
+const one = directOffers(S, ["L1"]),
+  two = directOffers(S, ["L1", "L3"]),
+  pts = directOffers(S, ["P1", "P2"]),
   ids = (b: { id: string }[]) => b.map((x) => x.id).join();
 check(
   "a side of the rectangle has nothing to add (level is said, upright is refused): no bar; no number (on the bubble), no delete (a key and a click on nothing do that)",
@@ -24,7 +24,7 @@ import { addLine } from "../src/interaction/drawing.ts";
 const sd = viewSystem(p, k.sol),
   kd = keep(addLine(p, k.sol, refOf(p, k.sol, [100, 100], 0.5), refOf(p, k.sol, [130, 120], 0.5))!);
 if (!kd.ok) throw new Error(kd.why);
-const diag = barFor(viewSystem(kd.params, kd.sol), ["L5"]),
+const diag = directOffers(viewSystem(kd.params, kd.sol), ["L5"]),
   dg = ids(diag);
 void sd;
 check(
@@ -55,7 +55,7 @@ check(
 );
 // near suggestions and the whole info (`dec_three_surfaces`): relations with one other part that hold now and would be new; facts on the left, suggestions on the right
 import { addCircle } from "../src/interaction/drawing.ts";
-import { nearConstraint, nearFor } from "../src/interaction/infobar.ts";
+import { nearConstraint, nearOffers } from "../src/interaction/offers.ts";
 import { marksFor } from "../src/interaction/marks.ts";
 {
   let q = emptySketch();
@@ -70,7 +70,7 @@ import { marksFor } from "../src/interaction/marks.ts";
   if (!k3.ok) throw new Error(k3.why);
   q = k3.params;
   const sys = viewSystem(q, k3.sol),
-    near = nearFor(sys, ["L1"]);
+    near = nearOffers(sys, ["L1"]);
   check(
     "a line touching a circle: the tangent with it is a near suggestion",
     near.some((b) => b.id.startsWith("near:tangent:") && /K1/.test(b.id)),
@@ -78,7 +78,7 @@ import { marksFor } from "../src/interaction/marks.ts";
   );
   check(
     "at most two near suggestions",
-    nearFor(sys, ["L1"], 9).length >= nearFor(sys, ["L1"]).length && nearFor(sys, ["L1"]).length <= 2,
+    nearOffers(sys, ["L1"], 9).length >= nearOffers(sys, ["L1"]).length && nearOffers(sys, ["L1"]).length <= 2,
   );
   const nc = nearConstraint(near[0]!.id);
   check(
@@ -88,7 +88,7 @@ import { marksFor } from "../src/interaction/marks.ts";
   );
   check(
     "nothing selected, or three parts: no near suggestions",
-    nearFor(sys, []).length === 0 && nearFor(sys, ["L1", "L2", "K1"]).length === 0,
+    nearOffers(sys, []).length === 0 && nearOffers(sys, ["L1", "L2", "K1"]).length === 0,
   );
   check(
     "a line level with another far from it shows its own number, measured (an open padlock), as a mark",
@@ -96,7 +96,7 @@ import { marksFor } from "../src/interaction/marks.ts";
   );
   check(
     "what is offered for a selection is new or true as drawn (never refused or already said)",
-    [...barFor(sys, ["L1"]), ...barFor(sys, ["L1", "K1"]), ...nearFor(sys, ["L1"])].every(
+    [...directOffers(sys, ["L1"]), ...directOffers(sys, ["L1", "K1"]), ...nearOffers(sys, ["L1"])].every(
       (b) => b.tone === "offer" || b.tone === "applied",
     ),
   );
@@ -109,6 +109,6 @@ import { marksFor } from "../src/interaction/marks.ts";
     lines: [], circles: [{ id: "K1", c: "P1", r: 20 }, { id: "K2", c: "P2", r: 15, ends: ["A", "B"] }],
     constraints: [{ id: "a", kind: "on", parts: ["A", "K1"] }, { id: "b", kind: "on", parts: ["B", "K1"] }],
   };
-  check("a trimmed arc is not offered its own ends as 'on' (they are on it by being its ends)", nearFor(arc, ["K2"], 5, 1).length === 0, JSON.stringify(nearFor(arc, ["K2"], 5, 1)));
+  check("a trimmed arc is not offered its own ends as 'on' (they are on it by being its ends)", nearOffers(arc, ["K2"], 5, 1).length === 0, JSON.stringify(nearOffers(arc, ["K2"], 5, 1)));
 }
 process.exit(failureCount() ? 1 : 0);

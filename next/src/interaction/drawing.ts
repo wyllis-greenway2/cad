@@ -10,7 +10,7 @@ import type { SketchParams } from "../engine/sketch/sketchstep.ts";
 import { RANGEABLE, type Constraint, type Relation, type System } from "../engine/sketch/solver.ts";
 import { settings } from "../settings.ts";
 import { placed } from "./bubbles.ts";
-import { offersFor } from "./suggest.ts";
+import { offersFor } from "./offers.ts";
 
 export type Sol = { points: Record<string, [number, number]>; radii: Record<string, number> };
 export const emptySketch = (): SketchParams => ({ points: [], lines: [], circles: [], arcs: [], constraints: [] });

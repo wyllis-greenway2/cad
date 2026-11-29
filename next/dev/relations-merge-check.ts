@@ -2,7 +2,7 @@
 //   node --experimental-strip-types dev/relations-merge-check.ts
 import { modernise, solveDefinition } from "../src/engine/sketch/definition.ts";
 import { RELATIONS } from "../src/engine/sketch/solver.ts";
-import { offersFor } from "../src/interaction/suggest.ts";
+import { offersFor } from "../src/interaction/offers.ts";
 import { tidy, viewSystem } from "../src/interaction/drawing.ts";
 import { check, failureCount } from "./lib.ts";
 

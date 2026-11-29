@@ -1,6 +1,7 @@
 // A dev check (not a test, `in_1444`) of the measured numbers (`dec_dimensions_measure_then_lock`, slice a), without a page: a selection's own number is a bubble with an open padlock until it is locked (then a closed one); a number can be typed over.
 //   node --experimental-strip-types dev/measure-check.ts
-import { MEASURE_ID, angleMark, bubblesOn, ownMeasure } from "../src/interaction/bubbles.ts";
+import { MEASURE_ID, bubblesOn, ownMeasure } from "../src/interaction/bubbles.ts";
+import { angleMark } from "../src/interaction/markgeometry.ts";
 import {
   addArc,
   addCircle,

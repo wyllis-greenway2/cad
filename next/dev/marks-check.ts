@@ -1,7 +1,8 @@
 // A dev check (not a test, `in_1444`) of the marks of a sketch and the one rule for which show (`interaction/marks.ts`, `dec_marks_on_things`): node --experimental-strip-types dev/marks-check.ts
 import { addCircle, addLine, addRect, emptySketch, keep, refOf, viewSystem } from "../src/interaction/drawing.ts";
 import { alphaAt, marksFor } from "../src/interaction/marks.ts";
-import { iconOf, scopeOf, whereOf } from "../src/interaction/bubbles.ts";
+import { scopeOf, whereOf } from "../src/interaction/bubbles.ts";
+import { iconOf } from "../src/interaction/relationicon.ts";
 import type { System } from "../src/engine/sketch/solver.ts";
 import { STROKE } from "../src/interaction/style.ts";
 import { settings } from "../src/settings.ts";

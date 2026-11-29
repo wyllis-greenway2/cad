@@ -17,7 +17,7 @@ depends_on:
 **Four things that stand on the screen (the human named them):**
 1. **The ring** (the prototype's right-click round buttons, `ring.ts`): one component, items from data, sub-rings for the complex operations. The large "gear menu" is the same ring with more items, not another widget.
 2. **The bubble**: one component that stands at a place on the model or the sketch. Constraint bubbles and dimension (number) bubbles are two contents of it; shown only on what is selected; a refusal flashes the bubble and the parts red.
-3. **The helper bar** (the prototype's `suggest.ts`): opens beside what was clicked, with an offset; suggested constraints on the right, actions on that thing on the left. It is the one place a suggestion appears.
+3. **The helper bar** (the prototype's `interaction/offers.ts`): opens beside what was clicked, with an offset; suggested constraints on the right, actions on that thing on the left. It is the one place a suggestion appears.
 4. **The ... menu**: the one list for everything that is not in the ring (import, export, settings, history).
 
 Plus the sketching drawing the human liked, kept as it is in `interaction/style.ts` (dashed teal suggestion lines, teal picked, red flashing refusals, green applied).

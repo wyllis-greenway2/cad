@@ -5,20 +5,10 @@ import { TOL } from "../geometry/tolerance.ts";
 import type { Arrow } from "../engine/sketch/probe.ts";
 import type { System } from "../engine/sketch/solver.ts";
 import { settings } from "../settings.ts";
-import {
-  anchorOf,
-  bubblesOn,
-  alignLine,
-  cornerOf,
-  dimLine,
-  scopeOf,
-  selectionAnchor,
-  type Bubble,
-  type Corner,
-  type DimLine,
-  type Flash,
-} from "./bubbles.ts";
-import { barFor, nearConstraint, nearFor, type BarItem } from "./infobar.ts";
+import { anchorOf, bubblesOn, scopeOf, selectionAnchor, type Bubble, type Flash } from "./bubbles.ts";
+import { alignLine, cornerOf, dimLine, type Corner, type DimLine } from "./markgeometry.ts";
+import { type BarItem } from "./infobar.ts";
+import { directOffers, nearConstraint, nearOffers, relOfferId, offerKind } from "./offers.ts";
 
 export type MarkState = "locked" | "offer" | "refused";
 /** a mark is a fact (what a bubble says) with its state, how much of it is left while it fades, and (an offer) the parts it is offered for: a click on it selects them and applies it */
@@ -64,15 +54,15 @@ function offersOfUncached(S: System, selection: string[], reach?: number): Offer
   const line = selection.length === 1 ? S.lines.find((l) => l.id === selection[0]) : undefined,
     pa = line && S.points.find((p) => p.id === line.a),
     pb = line && S.points.find((p) => p.id === line.b),
-    nearer = pa && pb ? (Math.abs(pb.y - pa.y) <= Math.abs(pb.x - pa.x) ? "rel:horizontal" : "rel:vertical") : null;
-  const own = barFor(S, selection)
-    .filter((b) => b.id !== "rel:fixed" && (selection.length >= 2 || b.tone === "applied" || b.id === nearer))
+    nearer = pa && pb ? (Math.abs(pb.y - pa.y) <= Math.abs(pb.x - pa.x) ? relOfferId("horizontal") : relOfferId("vertical")) : null;
+  const own = directOffers(S, selection)
+    .filter((b) => b.id !== relOfferId("fixed") && (selection.length >= 2 || b.tone === "applied" || b.id === nearer))
     .map((item) => ({ item, at: where }));
-  const near = nearFor(S, selection, 12, reach).flatMap((item) => {
+  const near = nearOffers(S, selection, 12, reach).flatMap((item) => {
     const nc = nearConstraint(item.id);
     if (!nc) return [];
     // (what is said of the selection alone is already among its own offers: not twice)
-    if (nc.parts.length === 1 && nc.parts[0] === selection[0] && own.some((o) => o.item.id === `rel:${nc.kind}`))
+    if (nc.parts.length === 1 && nc.parts[0] === selection[0] && own.some((o) => o.item.id === relOfferId(nc.kind)))
       return [];
     return [{ item, at: anchorOf(S, { id: "near", kind: nc.kind, parts: nc.parts }) }];
   });
@@ -226,7 +216,7 @@ export function marksFor(
     }
     for (const c of [...direct, ...rankNear(S, pool, scopeOf(S, sel))]) {
       // a square or an angle's offer stands in its corner
-      const rel = c.nc?.kind ?? c.item.id.slice(4),
+      const rel = offerKind(c.item.id),
         mmPx = mmPxOf(ctx.reach),
         cn = mmPx > 0 ? cornerOf(S, rel, c.parts, mmPx) : null,
         al = mmPx > 0 ? alignLine(S, rel, c.parts, settings.sketch.alignOverhangPx * mmPx) : null; // (an alignment shows what is tied to what, whether or not applying it would also move things: `in_1755`)

@@ -8,7 +8,7 @@ import { open } from "../src/engine/document.ts";
 import { Engine } from "../src/engine/engine.ts";
 import { Body } from "../src/engine/kernel/lineage.ts";
 import { solveDefinition } from "../src/engine/sketch/definition.ts";
-import { nearFor } from "../src/interaction/infobar.ts";
+import { nearOffers } from "../src/interaction/offers.ts";
 import { keep, viewSystem } from "../src/interaction/drawing.ts";
 await initKernel();
 const dir = new URL("../test/fixtures/", import.meta.url).pathname;
@@ -72,7 +72,7 @@ for (const [file, getSketch] of [["model_11.cad", () => JSON.parse(readFileSync(
   const target: [string, number, number] = [pt.id, pt.x + 0.2 * size, pt.y + 0.1 * size];
   console.log(`\n${file} sketch (B: pin ${target[0]} 20% of its size away; C: near offers)`);
   let ref: any = null, refOffers = "";
-  { const p1 = sc(1), k1 = keep(p1); if (k1.ok) { const S1 = viewSystem(k1.params, k1.sol); refOffers = [...S1.lines.map((l) => l.id), ...S1.circles.map((c) => c.id)].map((id) => `${id}:` + nearFor(S1, [id], 12, 0.04 * size).map((b) => b.id).sort().join("|")).join(" ; "); } }
+  { const p1 = sc(1), k1 = keep(p1); if (k1.ok) { const S1 = viewSystem(k1.params, k1.sol); refOffers = [...S1.lines.map((l) => l.id), ...S1.circles.map((c) => c.id)].map((id) => `${id}:` + nearOffers(S1, [id], 12, 0.04 * size).map((b) => b.id).sort().join("|")).join(" ; "); } }
   for (const f of FACTORS) {
     let r: any; try { r = solved(f, target); } catch (x) { say(`${file} x${f}: solve threw ${String(x).slice(0, 80)}`); continue; }
     const pts = r.points as Record<string, [number, number]>;
@@ -91,7 +91,7 @@ for (const [file, getSketch] of [["model_11.cad", () => JSON.parse(readFileSync(
     if (!k.ok) { say(`${file} x${f}: the sketch no longer solves (${k.why.slice(0, 60)})`); continue; }
     const S = viewSystem(k.params, k.sol);
     const reach = 0.04 * size * f; // a screen zoomed to the sketch: the same number of pixels is the same fraction of its size
-    const ids = [...S.lines.map((l) => l.id), ...S.circles.map((c) => c.id)].map((id) => `${id}:` + nearFor(S, [id], 12, reach).map((b) => b.id).sort().join("|")).join(" ; ");
+    const ids = [...S.lines.map((l) => l.id), ...S.circles.map((c) => c.id)].map((id) => `${id}:` + nearOffers(S, [id], 12, reach).map((b) => b.id).sort().join("|")).join(" ; ");
     if (ids !== refOffers) say(`${file} x${f}: near offers differ from x1: ${ids.slice(0, 140)}`);
     else console.log(`  C factor ${f}: the same offers (${ids.length ? ids.slice(0, 60) : "none"})`);
   }

@@ -2,7 +2,8 @@
 // and what it is (`kind`: how the page runs it). A constraint is a tool whose needs come from the relation table, so the constraints in the menu need no code of their own. New tools are new entries; nothing here draws anything. Pure.
 import { fits, kindTuples, type PartKind } from "../engine/sketch/relations.ts";
 import { RANGEABLE, RELATIONS, kindOf, type Relation, type System } from "../engine/sketch/solver.ts";
-import { iconOf } from "./bubbles.ts";
+import { relOfferId } from "./offers.ts";
+import { iconOf } from "./relationicon.ts";
 
 export type Pick = "place" | "region" | "face" | "edge" | "body" | "part" | "line" | "circle" | "point";
 export interface Need {
@@ -155,10 +156,10 @@ const CONSTRAINTS: ToolSpec[] = (Object.keys(RELATIONS) as Relation[])
     // level and upright are two tools each (`in_1670`): of a line itself, and between two points (a dashed icon), as on the marks
     if (r === "horizontal" || r === "vertical")
       return [
-        one(`rel:${r}`, iconOf(r, ["L"]), label(r), ["line"]),
+        one(relOfferId(r), iconOf(r, ["L"]), label(r), ["line"]),
         one(`rel:${r}:points`, iconOf(r, ["A", "B"]), `Points ${RELATIONS[r].label}`, ["point", "point"]),
       ];
-    return [one(`rel:${r}`, iconOf(r), label(r))];
+    return [one(relOfferId(r), iconOf(r), label(r))];
   });
 export const TOOLS: readonly ToolSpec[] = [...FIXED, ...CONSTRAINTS];
 export const toolOf = (id: string): ToolSpec | undefined => TOOLS.find((t) => t.id === id);

@@ -17,7 +17,7 @@ The human (`in_1334`): "how can we unify our whole snapping system and setting c
 2. `tools.ts` `snapOnPlane` and `hints.ts` `pointHint`, `lineHint`, `arcBulgeHint`: where a sketch tool's point lands and which constraint it takes while drawing.
 3. `orbsnap.ts` `snapOrb`/`orbSpots`: where the mover orb lands.
 4. `gizmo.ts` / `control/handles.ts`: the arrows and rings, with their own axis holding.
-5. `suggest.ts` `suggestionsFor`: the constraints offered for a selection (the helpful bar).
+5. `interaction/offers.ts` `suggestionsFor`: the constraints offered for a selection (the helpful bar).
 6. `actions.ts` + `rows.ts` + `constraintlist.ts`: the table of constraints by kind of pair (`ROWS`), the ring's entries over it.
 
 They share nothing but `Scene`; each has its own radius, its own idea of "visible", its own list of what counts (the orb knows body edges and vertices, a sketch tool knows only sketch parts and some body edges, the bar knows the selection only).

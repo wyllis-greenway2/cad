@@ -9,7 +9,8 @@ import type { SketchParams } from "../src/engine/sketch/sketchstep.ts";
 import { RELATIONS, type System } from "../src/engine/sketch/solver.ts";
 import { trimAt } from "../src/engine/sketch/trim.ts";
 import { STATE } from "../src/ui/chipdraw.ts";
-import { iconOf, whereOf } from "../src/interaction/bubbles.ts";
+import { whereOf } from "../src/interaction/bubbles.ts";
+import { iconOf } from "../src/interaction/relationicon.ts";
 import { dragRadius, dragTo, pinsOf } from "../src/interaction/dragrules.ts";
 import {
   addCircle,
@@ -26,7 +27,7 @@ import {
   type Sol,
 } from "../src/interaction/drawing.ts";
 import { alphaAt, marksFor, rankNear } from "../src/interaction/marks.ts";
-import { offersFor } from "../src/interaction/suggest.ts";
+import { offersFor } from "../src/interaction/offers.ts";
 import { GROUPS, TOOLS, toolOf } from "../src/interaction/toolspec.ts";
 import { cancelFigure, newTool, toolClick } from "../src/interaction/tools.ts";
 import { worldFrame, type Frame } from "../src/view/planes.ts";

@@ -5,7 +5,8 @@ import { project } from "../view/camera.ts";
 import { displacements, type Arrow } from "../engine/sketch/probe.ts";
 import type { Relation, System } from "../engine/sketch/solver.ts";
 import type { SketchParams } from "../engine/sketch/sketchstep.ts";
-import { MEASURE_ID, cornerPts, scopeOf } from "../interaction/bubbles.ts";
+import { MEASURE_ID, scopeOf } from "../interaction/bubbles.ts";
+import { cornerPts } from "../interaction/markgeometry.ts";
 import {
   constrain,
   keep,
@@ -16,7 +17,7 @@ import {
   type Constrained,
   type Kept,
 } from "../interaction/drawing.ts";
-import { nearConstraint } from "../interaction/infobar.ts";
+import { nearConstraint, isRelOffer, offerKind, relOfferId } from "../interaction/offers.ts";
 import { marksFor, type Mark } from "../interaction/marks.ts";
 import type { MarkHandlers, PlacedMark } from "./markdraw.ts";
 import type { Frame } from "../view/planes.ts";
@@ -134,7 +135,7 @@ export function createMarks(
   };
   /** a press on the helper bar: a relation is put on the selection */
   const act = (id: string): void => {
-    if (id.startsWith("rel:")) apply(id, true);
+    if (isRelOffer(id)) apply(id, true);
   };
   /** what applying an offer makes: the sketch with the constraint added and solved, or why not (null: not an offer). The one place an offer becomes a sketch: the buttons keep what it makes, the arrows only look at it (`in_1638`) */
   const planOf = (p: SketchParams, id: string, over: string[]): Constrained | Kept | null => {
@@ -142,7 +143,7 @@ export function createMarks(
       S = sysOf(p);
     // what moves and what stays (`in_1639`): an offer moves what it is offered for to the part it is matched with, which stays; a pair that was picked moves the first to the second. What cannot stay (it would not hold) is left to give way too.
     const scope = nc ? scopeOf(S, over) : [],
-      kind = nc ? nc.kind : id.slice(4),
+      kind = offerKind(id),
       movers = nc ? nc.parts.filter((x) => scope.includes(x)) : over.slice(0, 1),
       // (a circle that goes to a point or a line by its edge changes its size and keeps its centre, as a drag of its edge does)
       edgeOf = ["on", "tangent"].includes(kind)
@@ -161,8 +162,8 @@ export function createMarks(
             },
             hold,
           )
-        : id.startsWith("rel:")
-          ? constrain(p, solOf(p), over, id.slice(4) as Relation | "dimension", undefined, hold)
+        : isRelOffer(id)
+          ? constrain(p, solOf(p), over, offerKind(id), undefined, hold)
           : null;
     const r = make(stays);
     return stays.length && r && !r.ok ? make([]) : r;
@@ -251,7 +252,7 @@ export function createMarks(
     /** a press by its id (`rel:<relation>`): a relation is put on the selection */
     act,
     /** Add a relation to what is selected (the helper bar's, later); false: the sketch said no, and says why. */
-    constrain: (kind: Relation | "dimension"): boolean => apply(`rel:${kind}`, true),
+    constrain: (kind: Relation | "dimension"): boolean => apply(relOfferId(kind), true),
     /** The marks standing on the parts (`dec_marks_on_things`): what is selected shows its constraints (locked) and what is true of it and near (offered); the parts just made show their offers for a while and fade; a refusal shows what held it back, always; placed on the page. */
     marks(now: number): PlacedMark[] {
       const c = current();

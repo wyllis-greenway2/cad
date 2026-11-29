@@ -16,7 +16,7 @@ Measured: `next/src/engine` is 306 KB in 3 500 lines (the lines are long; format
 
 ## Smaller
 9. *done* **23 dev checks repeat `check`, `near`, `st`, `body`** (and 17 `near`): `dev/lib.ts`.
-10. *done* **Relation names are in three places**: the solver's table, `suggest.ts` `NAMES`, `hold.ts` `HoldKind`. Derive the last two from the first.
+10. *done* **Relation names are in three places**: the solver's table, `interaction/offers.ts` `NAMES`, `hold.ts` `HoldKind`. Derive the last two from the first.
 11. *done* **Lineage has four near-copies**: `find`, `findEdges`, `findVertices`, `bodyOf` (match a reference to the pieces and aliases of ids). One matcher.
 12. **Three failure channels** (`RefLost`, `Refusal`, a plain error) mapped to a status in `engine.compute`: fine as it is; not worth touching.
 
