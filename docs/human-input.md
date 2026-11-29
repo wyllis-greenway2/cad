@@ -7003,3 +7003,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 
 ## in_1760 — 2026-11-29 — question
 > There still seems to be a problem with going in and out of orthographic mode. It seems if you go in orthographic mode and back out it is okay, but if you go into orthographic mode and zoom in or zoom out and pan, then go back into 3d mode, it seems to zoom the camera in wildly sometimes. How can we make it so that the position it enters and exits ortho graphic mode is basically always the same? it just starts rotating into 3d or not? it seems like it needs to enter or exit from whatever point the camera happens to be in. If the camera moves in orthographic mode, then that needs to be the position it uses to go back into 3d. I want the least apparent movement possible when switching between ortho and 3d, it should just appear as though the part starts rotating and becomes 3d.
+
+## in_1761 — 2026-11-29 — directive
+> test the into-orthographic direction with zoomed views too
