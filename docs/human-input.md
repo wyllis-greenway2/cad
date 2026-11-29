@@ -6960,3 +6960,25 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 
 ## in_1746 — 2026-11-28 — question
 > what was the unfinished change it got stuck on forever? lets not write up official tests for the engine yet, but why dont you test it use the app a bunch as a user would and see if you can find bugs and problems
+
+## in_1747 — 2026-11-29 — directive
+> run the fuzz with more seeds
+
+## in_1748 — 2026-11-29 — question
+> so are we confident that we fixed most of the problems with the engine?
+
+## in_1749 — 2026-11-29 — directive
+> yes do 1 and 2
+
+## in_1750 — 2026-11-29 — question
+> what are the invariants for?
+
+## in_1751 — 2026-11-29 — question
+> will it make things slow?
+
+## in_1752 — 2026-11-29 — directive
+> so this is for testing to prevent coding regressions then? if so, add the invariants to the fuzz, but lets make sure not to run tests unless we touch something that could effect it, just like how all our other tests work
+
+## in_1753 — 2026-11-29 — question
+> When I draw a circle over another circle, then trim, then the remaining arc part seems to have double constraints the verticy on this arc are only two verticies yet when I select this line it seems to ovver two already constrained on line and two suggested constrain on line?
+> (with a screenshot of a selected arc: two grey locked marks and two yellow unlocked marks at its ends, and the radius R 10.187)

@@ -101,4 +101,14 @@ import { marksFor } from "../src/interaction/marks.ts";
     ),
   );
 }
+{
+  // an arc's own ends are not other parts: nothing is offered of an arc against its own end (the arc of two circles, trimmed)
+  const d = Math.hypot(25, 5), a = (400 - 225 + d * d) / (2 * d), h = Math.sqrt(400 - a * a), ux = 25 / d, uy = 5 / d;
+  const arc: any = {
+    points: [{ id: "P1", x: 0, y: 0 }, { id: "P2", x: 25, y: 5 }, { id: "A", x: a * ux - h * uy, y: a * uy + h * ux }, { id: "B", x: a * ux + h * uy, y: a * uy - h * ux }],
+    lines: [], circles: [{ id: "K1", c: "P1", r: 20 }, { id: "K2", c: "P2", r: 15, ends: ["A", "B"] }],
+    constraints: [{ id: "a", kind: "on", parts: ["A", "K1"] }, { id: "b", kind: "on", parts: ["B", "K1"] }],
+  };
+  check("a trimmed arc is not offered its own ends as 'on' (they are on it by being its ends)", nearFor(arc, ["K2"], 5, 1).length === 0, JSON.stringify(nearFor(arc, ["K2"], 5, 1)));
+}
 process.exit(failureCount() ? 1 : 0);

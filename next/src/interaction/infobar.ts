@@ -53,7 +53,10 @@ export function nearFor(S: System, selection: string[], max = NEAR_MAX, reach?: 
     cands = [
       ...candidatesFor(S, motion.affected, selection, selection.length + 1),
       ...(selection.length === 1 ? candidatesFor(S, motion.affected, selection, 1) : []),
-    ].filter((c) => !RANGEABLE.has(c.relation)),
+    ]
+      .filter((c) => !RANGEABLE.has(c.relation))
+      // (a part's own ends and centre are not "other" parts: an arc's end is on the arc by being its end, nothing to offer)
+      .filter((c) => !c.parts.some((x) => !selection.includes(x) && points.has(x))),
     exact = 1e-7;
   const found = inRange(motion, new Array(motion.dim).fill(0), cands, reach ?? exact)
     .slice(0, 24)
