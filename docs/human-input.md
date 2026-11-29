@@ -6982,3 +6982,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 ## in_1753 — 2026-11-29 — question
 > When I draw a circle over another circle, then trim, then the remaining arc part seems to have double constraints the verticy on this arc are only two verticies yet when I select this line it seems to ovver two already constrained on line and two suggested constrain on line?
 > (with a screenshot of a selected arc: two grey locked marks and two yellow unlocked marks at its ends, and the radius R 10.187)
+
+## in_1754 — 2026-11-29 — directive
+> test more flows as a user would and look for similar bugs

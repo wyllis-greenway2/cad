@@ -184,7 +184,7 @@ export function bubblesOn(
     locked = (c: Constraint) =>
       c.parts.some((p) => scope.includes(p)) || flash.refused?.includes(c.id) || flash.applied?.includes(c.id);
   const shown = S.constraints.filter(locked).map((c) => {
-    const ties = c.parts.filter((p) => !selection.includes(p));
+    const ties = c.parts.filter((p) => !scope.includes(p));
     const row = RELATIONS[c.kind],
       dim = RANGEABLE.has(c.kind) && (c.value !== undefined || c.min !== undefined || c.max !== undefined),
       shown = c.value !== undefined ? display(S, c.kind, c.parts, c.value) : null,
