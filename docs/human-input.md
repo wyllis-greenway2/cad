@@ -6991,3 +6991,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 
 ## in_1756 — 2026-11-29 — directive
 > test dragging parts and typed numbers on arcs now
+
+## in_1757 — 2026-11-29 — directive
+> fix the 100000 error message to say the number is too big

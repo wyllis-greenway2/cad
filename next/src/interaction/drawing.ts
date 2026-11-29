@@ -6,6 +6,7 @@ import { Refusal } from "../engine/refusal.ts";
 import { alongSeg, pointOnSeg, type Pt, type Seg } from "../engine/region.ts";
 import type { SketchParams } from "../engine/sketch.ts";
 import { RANGEABLE, type Constraint, type Relation, type System } from "../engine/solver.ts";
+import { settings } from "../settings.ts";
 import { placed } from "./bubbles.ts";
 import { offersFor } from "./suggest.ts";
 
@@ -288,8 +289,8 @@ export function constrain(
       why: `${o.label} cannot hold with ${o.holding.join(", ") || "what is there"}`,
       victims: o.victims.filter((v) => !v.startsWith("offer.")),
     };
-  if (value !== undefined && o.dimensional && !numberFits(o.kind, value))
-    return { ok: false, why: "a size must be more than nothing", victims: [] };
+  const bad = value !== undefined && o.dimensional ? numberProblem(o.kind, value) : null;
+  if (bad) return { ok: false, why: bad, victims: [] };
   const id = nextId(p, "c"),
     c: Constraint = {
       id,
@@ -305,13 +306,18 @@ export function constrain(
   return k.ok ? { ...k, added: id } : k;
 }
 /** an angle and the two signed distances may be zero or negative; any other number is a size and must be more than nothing */
-const numberFits = (kind: string, value: number): boolean =>
-  value > 0 || kind === "angle" || kind === "horizontalDistance" || kind === "verticalDistance";
+const numberProblem = (kind: string, value: number): string | null => {
+  const signed = kind === "angle" || kind === "horizontalDistance" || kind === "verticalDistance";
+  if (kind !== "angle" && Math.abs(value) > settings.sketch.maxSizeMm)
+    return `that number is too big: a size or distance can be at most ${settings.sketch.maxSizeMm} mm`;
+  return value > 0 || signed ? null : "a size must be more than nothing";
+};
 /** a new number for a dimension */
 export function retype(p: SketchParams, id: string, value: number): Kept {
   const c = (p.constraints ?? []).find((q) => q.id === id);
   if (!c || !RANGEABLE.has(c.kind)) return { ok: false, why: "that is not a number that can be typed", victims: [] };
-  if (!numberFits(c.kind, value)) return { ok: false, why: "a size must be more than nothing", victims: [id] };
+  const bad = numberProblem(c.kind, value);
+  if (bad) return { ok: false, why: bad, victims: [id] };
   const k = keep({
     ...p,
     constraints: (p.constraints ?? []).map((q) => (q.id === id ? { ...q, value, min: undefined, max: undefined } : q)),

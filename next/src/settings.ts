@@ -88,6 +88,7 @@ export const settings = {
   },
   // sketching: how near the pointer must be to stick to a place, the cursor's cross, the lines' width, a circle's segments
   sketch: {
+    maxSizeMm: 10000 /* (the largest size or distance a number can put on a sketch: past about 10 000 the solver cannot hold a figure to it, so it is said, not tried) */,
     snapPx: 10,
     crossPx: 7,
     widthPx: 2,

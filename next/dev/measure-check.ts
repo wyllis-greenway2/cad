@@ -119,6 +119,10 @@ check(
 );
 const bad = constrain(p, sol(p), ["L1"], "dimension", -3);
 check("a size below nothing is refused in words", !bad.ok && /more than nothing/.test(bad.why));
+const big = constrain(p, sol(p), ["L1"], "dimension", 100000);
+check("a size past the largest is refused: it says the number is too big", !big.ok && /too big/.test(big.why) && /10000/.test(big.why), (big as { why?: string }).why);
+const okBig = constrain(p, sol(p), ["L1"], "dimension", 5000);
+check("a large size within the limit is kept", okBig.ok);
 const ang = constrain(p, sol(p), ["L1", "L2"], "dimension", 60);
 check(
   "an angle can be anything (60 on two sides that were square: refused or kept, in words)",
