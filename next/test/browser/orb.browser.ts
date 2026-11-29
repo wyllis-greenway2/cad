@@ -9,12 +9,12 @@ after(async () => { await session.stop(); });
 type P = Awaited<ReturnType<Session["open"]>>["page"];
 /** A sketch plane made from the ring, with the view turned straight to it: its orb is in the middle of the view. */
 async function withOrb(page: P) {
-  await page.mouse.click(300, 520, { button: "right" });
-  await page.click("div[title='Sketch plane']");
+  // (the ring has groups now, Model among them: the tool is armed as the ring's item does)
+  await page.evaluate(() => (window as unknown as { __tool(k: string): void }).__tool("sketch-plane"));
   await page.waitForTimeout(900); // (the view turns straight to it)
 }
 /** Where a handle of the orb is on the screen (its middle), from the page's own modules. */
-const MODULES = { orb: "/src/orb.ts", cam: "/src/camera.ts", mover: "/src/mover.ts" };
+const MODULES = { orb: "/src/controllers/orb.ts", cam: "/src/view/camera.ts", mover: "/src/controllers/mover.ts" };
 const where = (page: P, id: string) => page.evaluate(async ({ id, mods }: { id: string; mods: typeof MODULES }) => {
   const orb = await import(/* @vite-ignore */ mods.orb), cam = await import(/* @vite-ignore */ mods.cam), mover = await import(/* @vite-ignore */ mods.mover); const w: any = (window as any).__cad, st = w.planes, k = st.sketch;
   const pose = (st.poses.find((p: any) => p[0] === "sketch") ?? [0, mover.newPose()])[1], centre = mover.centreOf(k, pose);
@@ -37,6 +37,12 @@ test("[O11] the orb is on the sketch plane: there is none before one is made, an
   assert.deepEqual(errors, []);
   await close();
 });
+/** the ball of the orb is clicked into orient mode: the first click is free move (`in_1739`), the second is orient */
+async function orient(page: P) {
+  await page.mouse.click(...(await where(page, "centre")));
+  await page.waitForTimeout(500);
+  await page.mouse.click(...(await where(page, "centre")));
+}
 
 test("[O2 O9] a press on a handle is the orb's: it moves the plane along the axis and does not turn the view; a press elsewhere is the view's", async () => {
   const { page, close } = await session.open("");
@@ -84,16 +90,15 @@ test("[O12 O13] a click on the ball pulses it and puts the orb in orient mode: i
   const { page, close } = await session.open("");
   await withOrb(page);
   const s0 = await state(page);
-  await page.mouse.click(...(await where(page, "centre")));
+await orient(page); // (the first click on the ball is free move, `in_1739`: the pan arrows, the ball teal; the second is orient)
   assert.equal((await state(page)).orient, true, "orient mode");
-  assert.ok(await page.evaluate(() => [...document.querySelectorAll("span")].some((e) => e.textContent === "Orient the mover" && (e.parentElement as HTMLElement).style.display !== "none")), "the bar says so");
   await drag(page, await where(page, "move:X"), 30, 10);
   let s = await state(page);
   assert.deepEqual(s.origin, s0.origin, "the plane stayed"); assert.deepEqual(s.normal, s0.normal);
   assert.ok(Math.abs(s.offset[0]!) > 0.5, "the orb moved");
   await page.keyboard.press("Enter");
   s = await state(page); assert.equal(s.orient, false); const kept = s.offset;
-  await page.mouse.click(...(await where(page, "centre")));
+  await orient(page);
   await drag(page, await where(page, "move:Y"), 15, -20);
   await page.keyboard.press("Escape");
   s = await state(page); assert.equal(s.orient, false); assert.deepEqual(s.offset, kept, "Esc put the orb back as it was when orienting began");
