@@ -4,15 +4,17 @@
 //   an arc becomes the one or two arcs that remain about the same centre (the second equal in radius to the first); a circle becomes the arc that remains
 //   each new end is the crossing: a point on what cut it (or that point, where one already is), so the trim follows the cutter when it is moved
 //   constraints stay where they still mean the same (a line's direction, a tangent, a point on it, a circle's size); a length, an equal length and a midpoint belonged to the whole line and go, and each is reported with why
+import { TOL } from "../geometry/tolerance.ts";
+import type { V2 } from "../geometry/vec.ts";
 import { segsOf, solveDefinition } from "./definition.ts";
 import { Refusal } from "./refusal.ts";
-import { alongSeg, crossingPoints, pointOnSeg, type Pt } from "./region.ts";
+import { alongSeg, crossingPoints, pointOnSeg } from "./region.ts";
 import type { SketchParams } from "./sketchstep.ts";
 import type { Constraint } from "./solver.ts";
 
 export interface TrimOutcome {
   /** the definition after the trim */ params: SketchParams;
-  /** the part that went, as a polyline in the sketch's plane (to show it) */ span: Pt[];
+  /** the part that went, as a polyline in the sketch's plane (to show it) */ span: V2[];
   /** constraints that could not be kept, and why */ dropped: { id: string; kind: string; why: string }[];
   /** the parts the trim made (points, lines, arcs, constraints) */ made: string[];
   /** the parts it took away (the whole part, or the end points nothing else uses) */ removed: string[];
@@ -27,7 +29,7 @@ const WHOLE_LINE = new Set(["length", "midpoint"]);
  */
 /** how a definition is read: where its parts end up. On a plane alone, `solveDefinition`; a sketch that holds a body's edges reads them with the body (`solvedPositions` of sketch.ts: the worker's trim question) */
 export type Read = (p: SketchParams) => { points: Record<string, [number, number]>; radii: Record<string, number> };
-export function trimAt(p: SketchParams, id: string, at: Pt, read: Read = solveDefinition): TrimOutcome {
+export function trimAt(p: SketchParams, id: string, at: V2, read: Read = solveDefinition): TrimOutcome {
   const { points: sol, radii } = read(p),
     segs = segsOf(p, sol, radii),
     target = segs.find((s) => s.name === id);
@@ -52,22 +54,22 @@ export function trimAt(p: SketchParams, id: string, at: Pt, read: Read = solveDe
         )
         .map(Math.abs),
     ),
-    eps = 1e-9 * ext;
+    eps = TOL.tight * ext;
   // where along the part a place is, counted from its start in the way it goes: a line from 0 to 1, an arc by its angle from its start, a circle by its angle from the east
   const total = target.kind === "line" ? 1 : target.sweep,
-    travel = (q: Pt): number | null => {
+    travel = (q: V2): number | null => {
       const u = alongSeg(target, q, eps);
       if (u === null) return null;
       return target.kind === "arc" && arc?.cw ? (u >= target.sweep - eps / target.r ? 0 : target.sweep - u) : u;
     };
-  const place = (s: number): Pt => pointOnSeg(target, target.kind === "arc" && arc?.cw ? target.sweep - s : s);
+  const place = (s: number): V2 => pointOnSeg(target, target.kind === "arc" && arc?.cw ? target.sweep - s : s);
   const closed = !!circle,
     unit = target.kind === "line" ? hyp(target.b[0] - target.a[0], target.b[1] - target.a[1]) || 1 : target.r,
     e = (eps * 10) / unit;
   // the cuts: every place another drawn curve crosses this one (an end of another curve that stands on it counts)
   interface Cut {
     s: number;
-    at: Pt;
+    at: V2;
   }
   const cuts: Cut[] = [];
   for (const o of segs) {
@@ -126,7 +128,7 @@ export function trimAt(p: SketchParams, id: string, at: Pt, read: Read = solveDe
     highS = hi ? hi.s : total;
   const gap = closed ? (((hi!.s - lo!.s) % TAU) + TAU) % TAU || TAU : highS - lowS,
     from = closed ? lo!.s : lowS;
-  const span: Pt[] = (() => {
+  const span: V2[] = (() => {
     const n = target.kind === "line" ? 2 : 33;
     return Array.from({ length: n }, (_x, i) => place((from + (gap * i) / (n - 1)) % (closed ? TAU : total + 1)));
   })();

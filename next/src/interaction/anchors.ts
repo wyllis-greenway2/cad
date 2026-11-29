@@ -1,5 +1,6 @@
 // Where an arrow stands on what is picked on a body (`dec_body_look_and_feel`, as the old app put it): a face's arrow in the middle of the face; an edge's arrow a quarter of the way along a straight edge, in the middle of a curved one. Pure: the engine's mesh in, a place out.
-import type { V3 } from "../vec.ts";
+import { TOL } from "../geometry/tolerance.ts";
+import { dist3, type V3 } from "../geometry/vec.ts";
 
 /** the part of a mesh a face is: its triangles, as ranges of the index list */
 export interface Tris {
@@ -31,16 +32,15 @@ export function faceCentre(m: Tris, f: { start: number; count: number }, near?: 
   }
   if (!(area > 0)) return [0, 0, 0];
   const c: V3 = [sum[0] / area, sum[1] / area, sum[2] / area];
-  const dist = (p: V3, q: V3) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
-  if (tris.some((t) => dist(closestOnTriangle(c, t.a, t.b, t.c), c) < 1e-7 * (1 + Math.sqrt(area)))) return c; // (on the face: not only over it, as the middle of a cylinder's wall is)
+  if (tris.some((t) => dist3(closestOnTriangle(c, t.a, t.b, t.c), c) < TOL.fine * (1 + Math.sqrt(area)))) return c; // (on the face: not only over it, as the middle of a cylinder's wall is)
   let best = tris[0]!.mid,
     d = Infinity,
     dn = Infinity;
   for (const t of tris) {
     const p = closestOnTriangle(c, t.a, t.b, t.c),
-      e = dist(p, c),
-      en = near ? dist(p, near) : 0;
-    if (e < d - 1e-6 * (1 + d) || (e <= d + 1e-6 * (1 + d) && en < dn)) {
+      e = dist3(p, c),
+      en = near ? dist3(p, near) : 0;
+    if (e < d - TOL.normal * (1 + d) || (e <= d + TOL.normal * (1 + d) && en < dn)) {
       d = Math.min(d, e);
       dn = en;
       best = p;
@@ -122,7 +122,7 @@ export function edgeAnchor(lines: Float32Array, e: { start: number; count: numbe
   while (i < e.count - 1 && along[i]! < total / 2) i++;
   const p = at(i - 1),
     q = at(i),
-    t = (total / 2 - along[i - 1]!) / Math.max(1e-12, along[i]! - along[i - 1]!);
+    t = (total / 2 - along[i - 1]!) / Math.max(TOL.noise, along[i]! - along[i - 1]!);
   return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
 }
 

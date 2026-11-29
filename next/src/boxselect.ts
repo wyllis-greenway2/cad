@@ -1,13 +1,14 @@
 // A box drawn on the screen to pick what it holds of the bodies (`MD-38`): from the ring's Select section, the next press and drag on the view draws it (dashed teal, as the sketch's candidates are), and
 // letting go picks what is wholly in it and seen (`interaction/pick.ts` `boxPick`). It is one wait: Esc, or a press that goes nowhere, puts it away. Knows nothing of the camera or the bodies: the page says.
-import type { Cam } from "./camera.ts";
+import { FIXED } from "./css.ts";
+import type { Viewport } from "./camera.ts";
 import { dragged } from "./interaction/gesture.ts";
 import { boxPick, boxWhole } from "./interaction/pick.ts";
 import type { Selection } from "./selection.ts";
 import type { BodyMesh } from "./studio.ts";
 
 export interface BoxHost {
-  view(): { cam: Cam; w: number; h: number };
+  view(): Viewport;
   meshes(): readonly BodyMesh[];
   selection: Selection;
   /** the parts of a drawing wholly in the box, picked (false: none) */
@@ -18,7 +19,7 @@ export interface BoxHost {
 export function createBoxSelect(parent: HTMLElement, host: BoxHost) {
   const el = document.createElement("div");
   el.style.cssText =
-    "position:fixed;display:none;pointer-events:none;z-index:6;border:1.5px dashed #1ab8b3;background:rgba(26,184,179,.08);border-radius:2px";
+    `${FIXED};display:none;pointer-events:none;z-index:6;border:1.5px dashed #1ab8b3;background:rgba(26,184,179,.08);border-radius:2px`;
   parent.appendChild(el);
   let armed = false,
     from: { x: number; y: number } | null = null;

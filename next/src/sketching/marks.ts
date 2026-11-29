@@ -1,5 +1,6 @@
 // The marks of a sketch and what their buttons do (`dec_marks_on_things`, `in_1611`..`in_1622`): what is selected shows its constraints (locked) and what is true of it or in range (offered); the part being dragged and the parts just made show their offers; a refusal shows
 // what held it back, always; a constraint doing work in a drag fades in. The buttons: an offer is applied, a constraint is taken away, a number is typed over, a padlock locks or lets go. The relation put on the selection by the ring is here too.
+import { TOL } from "../geometry/tolerance.ts";
 import { project } from "../camera.ts";
 import { displacements, type Arrow } from "../engine/probe.ts";
 import type { Relation, System } from "../engine/solver.ts";
@@ -198,8 +199,8 @@ export function createMarks(
         len = Math.hypot(b.x - a.x, b.y - a.y),
         clear = settings.marks.arrowClearPx;
       if (len < clear) {
-        const nx = len > 1e-6 ? -(b.y - a.y) / len : 0,
-          ny = len > 1e-6 ? (b.x - a.x) / len : -1,
+        const nx = len > TOL.normal ? -(b.y - a.y) / len : 0,
+          ny = len > TOL.normal ? (b.x - a.x) / len : -1,
           side = ny > 0 ? -1 : 1; // (the side that is up on the screen)
         return {
           mark: m,

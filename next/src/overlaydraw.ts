@@ -1,4 +1,5 @@
 // What is laid over the bodies and the plane: the faint tint of closed sketches, the marks on bodies (faces and edges picked or pointed at), and the ghost of a pull. Each is made again only when what it is made of changes.
+import { TOL } from "./geometry/tolerance.ts";
 import * as THREE from "three";
 import type { Line2 } from "three/examples/jsm/lines/Line2.js";
 import type { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
@@ -11,7 +12,7 @@ import { settings } from "./settings.ts";
 import { strokeOf } from "./sketching/draw.ts";
 import type { BodyMesh } from "./studio.ts";
 import { vec } from "./threeutil.ts";
-import type { V3 } from "./vec.ts";
+import type { V3 } from "./geometry/vec.ts";
 
 export interface Overlays {
   /** The closed parts of a drawing picked or pointed at: each its plane and its outline and holes in the plane's axes */
@@ -205,7 +206,7 @@ export function createOverlays(scene: THREE.Scene, solids: () => readonly BodyMe
       ghost = null;
     }
     if (g && "faceMove" in g) {
-      if (Math.abs(g.faceMove.d) < 1e-9) return; // (not pulled yet: it would only lie on the face)
+      if (Math.abs(g.faceMove.d) < TOL.tight) return; // (not pulled yet: it would only lie on the face)
       // a face of a body pushed or pulled: the face itself, moved along its normal
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.BufferAttribute(g.faceMove.positions, 3));
@@ -233,7 +234,7 @@ export function createOverlays(scene: THREE.Scene, solids: () => readonly BodyMe
       scene.add(ghost);
       return;
     }
-    if (!g || !g.loops.length || Math.abs(g.d) < 1e-9) return;
+    if (!g || !g.loops.length || Math.abs(g.d) < TOL.tight) return;
     const shape = new THREE.Shape(g.loops[0]!.map((p) => new THREE.Vector2(p[0], p[1])));
     for (const h of g.loops.slice(1)) shape.holes.push(new THREE.Path(h.map((p) => new THREE.Vector2(p[0], p[1]))));
     const geo = new THREE.ExtrudeGeometry(shape, { depth: Math.abs(g.d), bevelEnabled: false, curveSegments: 1 }),
@@ -285,7 +286,7 @@ export function createOverlays(scene: THREE.Scene, solids: () => readonly BodyMe
       setMarks(d.marks, w, h);
       for (const m of markDots)
         m.dot.scale.setScalar(
-          (2 * m.k * settings.sketch.ballPx * viewHeight(d.cam, Math.max(forwardDepth(d.cam, m.at), 1e-3))) / h,
+          (2 * m.k * settings.sketch.ballPx * viewHeight(d.cam, Math.max(forwardDepth(d.cam, m.at), TOL.visible))) / h,
         );
       setFills(d.fills);
       setRegions(d.regions, w, h);
@@ -293,7 +294,7 @@ export function createOverlays(scene: THREE.Scene, solids: () => readonly BodyMe
       const hover = d.faceOrb?.hover
           ? {
               point: d.faceOrb.hover,
-              radius: settings.orb.radius * Math.max(forwardDepth(d.cam, d.faceOrb.hover), 1e-3),
+              radius: settings.orb.radius * Math.max(forwardDepth(d.cam, d.faceOrb.hover), TOL.visible),
             }
           : null,
         k = d.faceOrb?.spread ? Math.min(1, (performance.now() - d.faceOrb.spread.since) / settings.orb.fillMs) : 1;

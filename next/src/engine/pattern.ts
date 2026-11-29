@@ -1,13 +1,13 @@
 // Copies of a body (E44 to E47): a linear or circular `pattern`, and a `mirror`. Each copy is a body of its own (E38) and every one of its faces has an id made from the face it copies and the number of the copy
 // (`mint(step, "copy", faceId, i)`), so a later step can name a face of the third copy, and an edit of the count removes exactly the copies that are no longer there (a reference to one is lost, E10).
 // A feature repeated (a hole, a boss) needs no step of its own: pattern the tool body, then combine with `tools` all of them.
+import type { RV3 } from "../geometry/vec.ts";
 import { type Id, mint } from "./id.ts";
 import * as K from "./kernel.ts";
 import { Body, type BodyRec, type FaceRec, bodyOf } from "./lineage.ts";
 import { recombine, viewOf } from "./scope.ts";
 import { type Value, checked, kinds, needBody, num } from "./steps.ts";
 
-type V3 = K.V3;
 const MAX_COPIES = 500;
 
 /** the body that is copied: the one named, or the only one */
@@ -56,13 +56,13 @@ kinds["pattern"] = {
       made: { n: number; m: K.Made }[] = [];
     try {
       if (p.kind === "circular") {
-        const ax = p.axis as { point: V3; dir: V3 } | undefined;
+        const ax = p.axis as { point: RV3; dir: RV3 } | undefined;
         if (!ax) throw new Error("a circular pattern needs an axis (a point and a direction)");
         const total = typeof p.deg === "number" ? p.deg : 360,
           step = total >= 360 ? total / count : total / (count - 1);
         for (let n = 1; n < count; n++) made.push({ n, m: K.turn(view.solid, ax.dir, step * n, ax.point) });
       } else {
-        const by = p.by as V3 | undefined;
+        const by = p.by as RV3 | undefined;
         if (!Array.isArray(by) || by.length !== 3)
           throw new Error("a linear pattern needs the step from one body to the next (three numbers)");
         for (let n = 1; n < count; n++) made.push({ n, m: K.move(view.solid, [by[0] * n, by[1] * n, by[2] * n]) });
@@ -81,7 +81,7 @@ kinds["mirror"] = {
   run: (inputs, ctx) => {
     const scene = needBody(inputs[0]),
       p = ctx.step.params,
-      pl = p.plane as { point: V3; normal: V3 } | undefined;
+      pl = p.plane as { point: RV3; normal: RV3 } | undefined;
     if (!pl) throw new Error("a mirror needs a plane (a point on it and its normal)");
     const rec = source(scene, p),
       view = viewOf(scene, [rec]),

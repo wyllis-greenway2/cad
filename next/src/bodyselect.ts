@@ -1,13 +1,13 @@
 // What is picked on the bodies (`in_1568`): a face, or edges (Shift adds), by the names the steps use. A click on a body picks; a click on nothing puts the pick away; the pointer over a body marks what a click would pick (fainter). The marks go to the
 // world as the Marked look (teal over the body); the helper bar (`bodybar.ts`) stands beside the pick, up and to the right, and its buttons are the operations (the host does them).
-import { project, type Cam } from "./camera.ts";
+import { project, type Viewport } from "./camera.ts";
 import type { InfoHandlers } from "./infobardraw.ts";
 import { barForBody } from "./interaction/bodybar.ts";
 import type { Info } from "./interaction/infobar.ts";
 import { edgesAround, ownerOf, pickAll, pickAt, type Hit } from "./interaction/pick.ts";
 import type { BodyPick, Selection as Store } from "./selection.ts";
 import type { BodyMesh, FaceInfo } from "./studio.ts";
-import type { V3 } from "./vec.ts";
+import type { V3 } from "./geometry/vec.ts";
 
 export interface Mark {
   body: string;
@@ -18,7 +18,7 @@ export interface Mark {
   /** the fill of a body picked whole: not shown while the orb has it moved */ whole?: true;
 }
 export interface BodySelectHost {
-  view(): { cam: Cam; w: number; h: number };
+  view(): Viewport;
   meshes(): readonly BodyMesh[];
   /** a button of the bar was pressed: `body:sketch`, `body:pull`, `body:round`, `body:chamfer` */
   press(id: string, sel: BodyPick): void;

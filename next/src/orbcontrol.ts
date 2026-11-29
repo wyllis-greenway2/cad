@@ -1,6 +1,6 @@
 // The mover orb's controller: the one place that turns presses, drags and keys on the orb into changes of the thing it stands for. It knows nothing of what the thing is (a cut plane now,
 // a body or a sketch plane later): the host says what the orb is on, takes the new frame when it moves, and makes a copy when a second arrow is dragged. The maths is in orb.ts and mover.ts.
-import { forward, type Cam } from "./camera.ts";
+import { forward, type Viewport } from "./camera.ts";
 import { applyDrag, centreOf, choose, clonePose, heldAxes, newPose, type Pose } from "./mover.ts";
 import {
   dragTo,
@@ -14,7 +14,7 @@ import {
   type Orb,
 } from "./orb.ts";
 import type { Frame } from "./planes.ts";
-import type { V3 } from "./vec.ts";
+import type { V3 } from "./geometry/vec.ts";
 import { dragged } from "./interaction/gesture.ts";
 
 export interface OrbHost {
@@ -24,7 +24,7 @@ export interface OrbHost {
   set(id: string, frame: Frame): void;
   /** A second arrow was dragged: make a copy of the thing, which the orb goes on to (null: it cannot be copied). */
   copy(id: string): { id: string; frame: Frame } | null;
-  view(): { cam: Cam; w: number; h: number };
+  view(): Viewport;
 }
 /** What the drawing needs: the handles, which are lit, how big a unit is, and whether the orb is being oriented. */
 export interface OrbDrawing {

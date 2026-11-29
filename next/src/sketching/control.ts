@@ -1,6 +1,7 @@
 // The sketching controller (`in_1564`): a sketch is the engine's own definition (points, lines, circles, constraints: `SketchParams`), one for each plane, drawn, selected, dimensioned and trimmed here, and solved by the engine's solver
 // at every edit (`interaction/drawing.ts`; no kernel). It turns the pointer into a place in the plane and the engine's answers into what the page shows: the lines, the bubbles of what is selected (`bubbledraw.ts`), a sentence.
 // The tool that is on: Line, Rectangle, Circle (the figure goes on being made until the tool is put away), or Trim (a click on a piece of a line, arc or circle takes off the part between the places where others cross it).
+import { TOL } from "../geometry/tolerance.ts";
 import { project } from "../camera.ts";
 import type { Ranked } from "../interaction/candidates.ts";
 import { segsOf } from "../engine/definition.ts";
@@ -22,12 +23,12 @@ import type { PlacedMark } from "./markdraw.ts";
 import type { Frame } from "../planes.ts";
 import { vOf } from "../planes.ts";
 import { settings } from "../settings.ts";
-import { to3, type P2, type ToolKind } from "./plane.ts";
+import { to3, type ToolKind } from "./plane.ts";
 import { createCore, type DrawLine, type Shape, type SketchHost } from "./core.ts";
 import { createRegionSelect } from "../regionselect.ts";
 import { createDrag } from "./drag.ts";
 import { createMarks } from "./marks.ts";
-import type { V3 } from "../vec.ts";
+import type { V3, V2 } from "../geometry/vec.ts";
 
 export type { DrawLine, SketchHost } from "./core.ts";
 
@@ -36,7 +37,7 @@ export interface SketchItem {
   from: "sketch";
   kind: "part" | "figure";
   /** the plane it is on, as the pointer meets it */
-  plane: { key: string; p: SketchParams; q: P2; f: Frame; mm: number; tol: number; behind: boolean };
+  plane: { key: string; p: SketchParams; q: V2; f: Frame; mm: number; tol: number; behind: boolean };
   id?: string;
 }
 export function createSketch(host: SketchHost, on?: (label: string, merge?: string) => void) {
@@ -72,14 +73,14 @@ export function createSketch(host: SketchHost, on?: (label: string, merge?: stri
     /** the numbers typed for the figure, as measures to hold */ measures: TypedMeasure[];
   };
   let memo: { tool: Tool | null; p: SketchParams; x: number; y: number; mm: number; res: PlaceResult } | null = null; // (the same place is asked for by the preview, the chip and a click)
-  const placed = (c: { p: SketchParams; q: P2; tol: number; mm: number }, s: Sol): PlaceResult => {
+  const placed = (c: { p: SketchParams; q: V2; tol: number; mm: number }, s: Sol): PlaceResult => {
     if (memo && memo.tool === tool && memo.p === c.p && memo.x === c.q[0] && memo.y === c.q[1] && memo.mm === c.mm)
       return memo.res;
     const res = placeOf(c, s);
     memo = { tool, p: c.p, x: c.q[0], y: c.q[1], mm: c.mm, res };
     return res;
   };
-  const placeOf = (c: { p: SketchParams; q: P2; tol: number; mm: number }, s: Sol): PlaceResult => {
+  const placeOf = (c: { p: SketchParams; q: V2; tol: number; mm: number }, s: Sol): PlaceResult => {
     const r = refOf(c.p, s, c.q, c.tol),
       a = tool?.pts[0],
       pos = a ? posOf(s, a) : null,
@@ -149,7 +150,7 @@ export function createSketch(host: SketchHost, on?: (label: string, merge?: stri
         from = tool.pts[0] ? posOf(s, tool.pts[0]) : to,
         live = FIELDS[kind].map((f) => measureAt(S, pl.free, to, f.kind, f.parts));
       return chipFields(kind, tool.typed, tool.field, live).map((f) => {
-        const where: P2 =
+        const where: V2 =
           kind === "rect"
             ? f.label === "Width"
               ? [(from[0] + to[0]) / 2, from[1]]
@@ -180,24 +181,24 @@ export function createSketch(host: SketchHost, on?: (label: string, merge?: stri
   /** the one arrow (`in_1671`, `in_1672`): a dashed line and an open tip, in the plane's axes, and **every tip stops `settings.sketch.arrowGapPx` short of what it points at** (so the direction reads and a point cannot clip it). `both`: a tip at each end (a dimension; each stops short of its end); `tail`: pixels the arrow starts away from where it is said to start (a bubble's arrow starts out of the bubble); `least`: no arrow when the two places are nearer than this many pixels */
   const arrow = (
     f: Frame,
-    a: P2,
-    b: P2,
+    a: V2,
+    b: V2,
     kind: "dash" | "dashOffer",
     o: { tail?: number; both?: boolean; least?: number; pale?: boolean } = {},
   ): DrawLine[] => {
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]),
       mm = mmPerPx(f, b);
-    if (len < 1e-9 || len < (o.least ?? 0) * mm) return [];
+    if (len < TOL.tight || len < (o.least ?? 0) * mm) return [];
     const gap = settings.sketch.arrowGapPx,
       ux = (b[0] - a[0]) / len,
       uy = (b[1] - a[1]) / len,
       tip = Math.min(gap * mm, len * 0.3),
       tail = Math.min((o.tail ?? (o.both ? gap : 0)) * mm, len * 0.3),
-      from: P2 = [a[0] + ux * tail, a[1] + uy * tail],
-      to: P2 = [b[0] - ux * tip, b[1] - uy * tip];
-    const head = (at: P2, dx: number, dy: number): DrawLine => {
+      from: V2 = [a[0] + ux * tail, a[1] + uy * tail],
+      to: V2 = [b[0] - ux * tip, b[1] - uy * tip];
+    const head = (at: V2, dx: number, dy: number): DrawLine => {
       const h = mm * settings.sketch.arrowHeadPx,
-        w = (sg: number): P2 => [
+        w = (sg: number): V2 => [
           at[0] - h * (dx * Math.cos(0.45) - sg * dy * Math.sin(0.45)),
           at[1] - h * (dy * Math.cos(0.45) + sg * dx * Math.sin(0.45)),
         ];
@@ -236,7 +237,7 @@ export function createSketch(host: SketchHost, on?: (label: string, merge?: stri
     }
   };
   /** the numbers typed for a figure, locked as dimensions of what was made (`names` says which made part each `~` stands for) */
-  const lockTyped = (made: SketchParams, sol: Sol, pl: PlaceResult, at: P2, start: P2 | null): SketchParams => {
+  const lockTyped = (made: SketchParams, sol: Sol, pl: PlaceResult, at: V2, start: V2 | null): SketchParams => {
     const names = madeNames(made, sol, at, start);
     let withLocks = made;
     for (const m of pl.measures) {
@@ -530,7 +531,7 @@ export function createSketch(host: SketchHost, on?: (label: string, merge?: stri
         hi = { x: Math.max(box.x0, box.x1), y: Math.max(box.y0, box.y1) },
         seen = (p: V3): boolean => {
           const q = project(cam, p, w, h);
-          return (cam.ortho !== null || q.depth > 1e-6) && q.x >= lo.x && q.x <= hi.x && q.y >= lo.y && q.y <= hi.y;
+          return (cam.ortho !== null || q.depth > TOL.normal) && q.x >= lo.x && q.x <= hi.x && q.y >= lo.y && q.y <= hi.y;
         },
         shown = (p: V3): boolean => {
           const q = project(cam, p, w, h);

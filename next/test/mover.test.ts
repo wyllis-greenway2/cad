@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { near } from "./helpers.ts";
 import { applyDrag, centreOf, choose, heldAxes, newPose, type Pose } from "../src/mover.ts";
-import { cross, dot, len, sub, type V3 } from "../src/vec.ts";
+import { cross, dot, len, sub, type V3 } from "../src/geometry/vec.ts";
 import type { Frame } from "../src/planes.ts";
 
 const plane: Frame = { origin: [10, 20, 30], normal: [0, 1, 0], u: [1, 0, 0] };

@@ -1,30 +1,32 @@
 // Extruding a region of a sketch (`in_1566`): what a click inside a drawing picks, what the pull of the arrow comes to, and the recipe steps that make it. Pure: the definition and a place in the plane in, descriptions out. The arrow and the ghost are drawn by
 // the screen; the engine's worker makes the body (`engine/steps.ts` `extrude`); a pick is the point inside the region, which the sketch step keeps (`pick`, E63) so the region is found again when the drawing changes.
+import { TOL } from "../geometry/tolerance.ts";
+import type { V2 } from "../geometry/vec.ts";
 import { segsOf, solveDefinition } from "../engine/definition.ts";
 import type { EdgeRef, Id } from "../engine/id.ts";
-import { regions, type Loop, type Pt } from "../engine/region.ts";
+import { regions, type Loop } from "../engine/region.ts";
 import type { SketchParams } from "../engine/sketchstep.ts";
 import type { Step } from "../engine/steps.ts";
 import type { Frame } from "../planes.ts";
 import { vOf } from "../planes.ts";
 
 export interface Region {
-  /** the point inside it that the sketch keeps to find it again */ pick: Pt;
-  /** the outline first, then the holes: closed polylines in the plane (arcs as short lines) */ loops: Pt[][];
-  /** the middle of the region, for the arrow: its centre of area, or, when that is not inside it (a ring, an L), the middle of the widest stretch of it across that height */ centre: Pt;
+  /** the point inside it that the sketch keeps to find it again */ pick: V2;
+  /** the outline first, then the holes: closed polylines in the plane (arcs as short lines) */ loops: V2[][];
+  /** the middle of the region, for the arrow: its centre of area, or, when that is not inside it (a ring, an L), the middle of the widest stretch of it across that height */ centre: V2;
   area: number;
 }
 const TAU = 2 * Math.PI;
 /** a loop as a closed polyline of points (an arc is sampled at most 3 degrees to the piece) */
-export function loopPoints(l: Loop): Pt[] {
+export function loopPoints(l: Loop): V2[] {
   if (l.whole) {
     const { c, r } = l.whole;
     return Array.from(
       { length: 121 },
-      (_, k) => [c[0] + r * Math.cos((k / 120) * TAU), c[1] + r * Math.sin((k / 120) * TAU)] as Pt,
+      (_, k) => [c[0] + r * Math.cos((k / 120) * TAU), c[1] + r * Math.sin((k / 120) * TAU)] as V2,
     );
   }
-  const out: Pt[] = [];
+  const out: V2[] = [];
   for (const p of l.pieces) {
     out.push(p.a);
     if (p.arc) {
@@ -34,7 +36,7 @@ export function loopPoints(l: Loop): Pt[] {
         a1 = Math.atan2(p.b[1] - c[1], p.b[0] - c[0]),
         am = Math.atan2(mid[1] - c[1], mid[0] - c[0]);
       const norm = (x: number) => ((x % TAU) + TAU) % TAU,
-        ccw = norm(am - a0) < norm(a1 - a0) || norm(a1 - a0) < 1e-12,
+        ccw = norm(am - a0) < norm(a1 - a0) || norm(a1 - a0) < TOL.noise,
         sweep = ccw ? norm(a1 - a0) || TAU : -(norm(a0 - a1) || TAU),
         n = Math.max(2, Math.ceil(Math.abs(sweep) / ((3 * Math.PI) / 180)));
       for (let k = 1; k < n; k++)
@@ -45,7 +47,7 @@ export function loopPoints(l: Loop): Pt[] {
   return out;
 }
 /** whether a place is inside the outline and not inside a hole (even and odd crossings of all the loops) */
-export const insideLoops = (loops: readonly (readonly Pt[])[], p: Pt): boolean => {
+export const insideLoops = (loops: readonly (readonly V2[])[], p: V2): boolean => {
   let inside = false;
   for (const l of loops)
     for (let i = 0, j = l.length - 1; i < l.length; j = i++) {
@@ -57,7 +59,7 @@ export const insideLoops = (loops: readonly (readonly Pt[])[], p: Pt): boolean =
   return inside;
 };
 /** The middle of a region: its centre of area (the outline's, less the holes'); when that is not inside it (a ring, an L), the middle of the widest stretch of the region across that height. */
-export function regionCentre(loops: readonly (readonly Pt[])[]): Pt {
+export function regionCentre(loops: readonly (readonly V2[])[]): V2 {
   let area = 0,
     cx = 0,
     cy = 0;
@@ -80,7 +82,7 @@ export function regionCentre(loops: readonly (readonly Pt[])[]): Pt {
     }
   });
   if (!(area > 0)) return loops[0]![0]!;
-  const c: Pt = [cx / area, cy / area];
+  const c: V2 = [cx / area, cy / area];
   if (insideLoops(loops, c)) return c;
   const xs: number[] = [];
   for (const l of loops)
@@ -90,7 +92,7 @@ export function regionCentre(loops: readonly (readonly Pt[])[]): Pt {
       if (a[1] > c[1] !== b[1] > c[1]) xs.push(((b[0] - a[0]) * (c[1] - a[1])) / (b[1] - a[1]) + a[0]);
     }
   xs.sort((p, q) => p - q);
-  let best: Pt = c,
+  let best: V2 = c,
     widest = -1;
   for (let i = 0; i + 1 < xs.length; i += 2)
     if (xs[i + 1]! - xs[i]! > widest) {
@@ -100,7 +102,7 @@ export function regionCentre(loops: readonly (readonly Pt[])[]): Pt {
   return best;
 }
 /** the region a place in the plane is inside (null: none, or the drawing does not solve) */
-export function regionAt(def: SketchParams, q: Pt): Region | null {
+export function regionAt(def: SketchParams, q: V2): Region | null {
   try {
     const s = solveDefinition(def),
       segs = segsOf(def, s.points, s.radii),
@@ -159,7 +161,7 @@ export function extrudeSteps(
   current: string | null,
   def: SketchParams,
   f: Frame,
-  pick: Pt,
+  pick: V2,
   d: number,
   source?: FaceSource,
 ): Step[] {

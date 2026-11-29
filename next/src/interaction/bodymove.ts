@@ -1,8 +1,9 @@
 // A body moved and turned by the mover orb (`dec_task_handles`): from where the orb's frame was (the body's middle, the world's axes) to where it is now, the steps the engine knows (`turn` about the middle, then `move`), and the matrix to show it before it is made. Pure.
+import { TOL } from "../geometry/tolerance.ts";
 import type { Id } from "../engine/id.ts";
 import type { Step } from "../engine/steps.ts";
 import type { Frame } from "../planes.ts";
-import { cross, sub, unit, type V3 } from "../vec.ts";
+import { cross, sub, unit, type V3 } from "../geometry/vec.ts";
 
 /** the frame of a body's middle, in the world's own axes */
 export const baseFrame = (origin: V3): Frame => ({ origin, normal: [0, 0, 1], u: [1, 0, 0] });
@@ -19,9 +20,9 @@ export function motionOf(base: Frame, now: Frame): { turn: { axis: V3; deg: numb
   const c = Math.max(-1, Math.min(1, (m[0][0] + m[1][1] + m[2][2] - 1) / 2)),
     ang = Math.acos(c),
     by = sub(now.origin, base.origin);
-  if (ang < 1e-7) return { turn: null, by };
+  if (ang < TOL.fine) return { turn: null, by };
   let axis: V3;
-  if (Math.sin(ang) > 1e-6) axis = unit([m[2][1] - m[1][2], m[0][2] - m[2][0], m[1][0] - m[0][1]]);
+  if (Math.sin(ang) > TOL.normal) axis = unit([m[2][1] - m[1][2], m[0][2] - m[2][0], m[1][0] - m[0][1]]);
   else {
     // (half a turn: the axis is in the diagonal (its length), the signs of the others follow the largest in the off-diagonal)
     const a: V3 = [
@@ -92,7 +93,7 @@ export function moveSteps(
       });
       last = id;
     }
-    if (Math.hypot(...mo.by) > 1e-9) {
+    if (Math.hypot(...mo.by) > TOL.tight) {
       const id = free("m");
       out.push({
         id,

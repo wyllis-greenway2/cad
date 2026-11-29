@@ -1,10 +1,11 @@
 // What the camera needs to know about the scene: how big a step is, which point it looks at, and whether anything is in view. Pure.
 // Two measures of distance only: `scaleAmong` (the scale of what the eye is among: steps, the depth range, how far ahead to look when nothing
 // is) and `gridLevel` (how far the plane is).
+import { TOL } from "./geometry/tolerance.ts";
 import { forward, forwardDepth, project, reachOf, type Cam } from "./camera.ts";
 import { centreOf, hitThings, type Scene, type Thing } from "./scene.ts";
 import { settings } from "./settings.ts";
-import { add, len, scale, sub, type V3 } from "./vec.ts";
+import { add, len, scale, sub, type V3 } from "./geometry/vec.ts";
 
 /** The fog's reach when there is none (an orthographic view: everything is at the same scale). */
 const NO_FOG = 1e9;
@@ -43,7 +44,7 @@ function screenBox(c: Cam, w: number, h: number, t: Thing) {
     for (const y of [t.lo[1], t.hi[1]])
       for (const z of [t.lo[2], t.hi[2]]) {
         const p = project(c, [x, y, z], w, h);
-        if (c.ortho === null && p.depth <= 1e-3) continue;
+        if (c.ortho === null && p.depth <= TOL.visible) continue;
         b.n++;
         b.x0 = Math.min(b.x0, p.x);
         b.x1 = Math.max(b.x1, p.x);
@@ -55,14 +56,14 @@ function screenBox(c: Cam, w: number, h: number, t: Thing) {
 /** How big a thing looks: the diagonal of its box on the screen, in heights of the view. */
 const apparentSize = (c: Cam, t: Thing, w: number, h: number): number => {
   const b = screenBox(c, w, h, t);
-  return Math.max(b.n ? Math.hypot(b.x1 - b.x0, b.y1 - b.y0) / h : 0, 1e-6);
+  return Math.max(b.n ? Math.hypot(b.x1 - b.x0, b.y1 - b.y0) / h : 0, TOL.normal);
 };
 
 /** Does any of the thing's box show in the view, and big enough to see (6 px across, or a lone point on the screen)? Boxes behind the eye do not count. */
 function inView(c: Cam, w: number, h: number, t: Thing): boolean {
   const b = screenBox(c, w, h, t);
   if (!b.n || b.x1 < 0 || b.x0 > w || b.y1 < 0 || b.y0 > h) return false;
-  const lone = len(sub(t.hi, t.lo)) < 1e-6;
+  const lone = len(sub(t.hi, t.lo)) < TOL.normal;
   return lone || Math.max(b.x1 - b.x0, b.y1 - b.y0) >= settings.view.visiblePx;
 }
 export const nothingInView = (sc: Scene, c: Cam, w: number, h: number): boolean =>
@@ -96,7 +97,7 @@ function pickPane(from: V3, dir: V3, gizmoScale = 1): { axis: 0 | 1 | 2; t: numb
     hi = lo + settings.world.paneMm * gizmoScale;
   let best: { axis: 0 | 1 | 2; t: number } | null = null;
   for (const k of [0, 1, 2] as const) {
-    if (Math.abs(dir[k]) < 1e-12) continue;
+    if (Math.abs(dir[k]) < TOL.noise) continue;
     const t = -from[k] / dir[k];
     if (t <= 0) continue;
     const ok = [0, 1, 2].every(
@@ -113,7 +114,7 @@ function pickPane(from: V3, dir: V3, gizmoScale = 1): { axis: 0 | 1 | 2; t: numb
 }
 /** Where a ray meets the world plane across `axis` (through the origin), if in front of the eye. */
 export function planeHit(from: V3, dir: V3, axis: 0 | 1 | 2): { t: number; point: V3 } | null {
-  if (Math.abs(dir[axis]) < 1e-12) return null;
+  if (Math.abs(dir[axis]) < TOL.noise) return null;
   const t = -from[axis] / dir[axis];
   return t > 0 ? { t, point: add(from, scale(dir, t)) } : null;
 }
@@ -154,7 +155,7 @@ export function paneAt(sc: Scene, from: V3, dir: V3, gizmoScale = 1): { axis: 0 
   if (!p) return null;
   const h = hitThings(sc, from, dir);
   if (!h) return p;
-  const exact = Math.abs(h.normal[p.axis]!) === 1 && Math.abs(from[p.axis]! + dir[p.axis]! * h.t) < 1e-6; // (the face faces along the pane's axis, and is at the plane through the origin)
+  const exact = Math.abs(h.normal[p.axis]!) === 1 && Math.abs(from[p.axis]! + dir[p.axis]! * h.t) < TOL.normal; // (the face faces along the pane's axis, and is at the plane through the origin)
   return exact ? p : null;
 }
 

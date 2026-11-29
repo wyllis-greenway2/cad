@@ -1,12 +1,13 @@
 // The world view's state and every change of it, as pure functions: (state, what is known now, what happened) in, the next state out.
 // No DOM, no clock of its own, no three.js: the controller (main.ts) feeds it intents and the time and draws what it says, so each change can
 // be tried on its own.
+import { TOL } from "./geometry/tolerance.ts";
 import * as cam from "./camera.ts";
 import { type Axis, type Cam, type Go, type LensGo } from "./camera.ts";
 import { hitThings, type Scene } from "./scene.ts";
 import { focusOf, frontDepth, gridLevel, lastSeen, nothingInView, paneAt, planeHit, resetTarget, scaleAmong } from "./sense.ts";
 import { settings } from "./settings.ts";
-import { add, clamp, dot, ease, len, scale, sub, type V3 } from "./vec.ts";
+import { add, clamp, dot, ease, len, scale, sub, type V3 } from "./geometry/vec.ts";
 
 /** A drag of the view in progress: the point it turns or grabs about, how deep what is grabbed is, and how far it has gone while a straight view holds on. */
 export interface Drag {
@@ -248,7 +249,7 @@ export function orbit(s: ViewState, e: Env, dx: number, dy: number): ViewState {
   if (s.c.ortho !== null && !s.go) {
     const debt = d.debt + Math.hypot(dx, dy);
     if (debt < settings.view.leaveStraightPx) return { ...s, drag: { ...d, debt } };
-    const past = Math.min(1, (debt - settings.view.leaveStraightPx) / Math.max(1e-9, Math.hypot(dx, dy)));
+    const past = Math.min(1, (debt - settings.view.leaveStraightPx) / Math.max(TOL.tight, Math.hypot(dx, dy)));
     dx *= past;
     dy *= past;
     // (the view turns about the pivot; the size that is kept is that of what is nearest, unless the view is on its round trip, which holds the point it was entered about)
@@ -370,12 +371,12 @@ export function pageState(s: ViewState, e: Env) {
     const to = sub(p, c.eye),
       l = len(to),
       hh = hitThings(things, c.eye, scale(to, 1 / l));
-    return !!hh && hh.t < l - 1e-3;
+    return !!hh && hh.t < l - TOL.visible;
   };
   const m = settings.ui.offscreenMarginPx;
   const screen = (p: V3): [number, number] | null => {
     const q = cam.project(c, p, e.w, e.h);
-    return q.depth > 1e-3 && q.x > -m && q.x < e.w + m && q.y > -m && q.y < e.h + m && !occluded(p) ? [q.x, q.y] : null;
+    return q.depth > TOL.visible && q.x > -m && q.x < e.w + m && q.y > -m && q.y < e.h + m && !occluded(p) ? [q.x, q.y] : null;
   };
   const L = (settings.world.axisLengthMm + settings.world.letterGapMm) * gizmoScale(s);
   const letter = (axis: Axis) => {

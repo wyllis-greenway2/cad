@@ -1,7 +1,8 @@
 // The operation controller (`in_1576`): the one controller of every operation open on the screen (extrude, push or pull a face, round, chamfer, and what comes after). It holds the operation (`interaction/operation.ts`: a description) and does what every operation
 // needs: the operation bar (title, kinds, check, cross), the arrow to be pulled and the ghost that follows it, the number to type over, Enter or a right click to apply, Esc to give up. The Extrude tool's wait for a click inside a drawing is the only
 // thing particular to one operation here: the click picks what the first operation is made of. The arrow is the mover's kind of handle (`orb.ts`) drawn the mover's way (`orbdraw.ts`).
-import { forwardDepth, project, viewHeight, type Cam } from "./camera.ts";
+import { TOL } from "./geometry/tolerance.ts";
+import { forwardDepth, project, viewHeight, type Cam, type Viewport } from "./camera.ts";
 import type { Ask } from "./engine/protocol.ts";
 import type { Step } from "./engine/steps.ts";
 import type { InfoHandlers } from "./infobardraw.ts";
@@ -11,10 +12,10 @@ import type { Operation } from "./interaction/operation.ts";
 import { hitHandle, pullDelta, unitOf, type Handle } from "./orb.ts";
 import type { OrbDrawing } from "./orbcontrol.ts";
 import { settings } from "./settings.ts";
-import { add, scale, type V3 } from "./vec.ts";
+import { add, scale, type V3 } from "./geometry/vec.ts";
 
 export interface OperationHost {
-  view(): { cam: Cam; w: number; h: number };
+  view(): Viewport;
   /** the operation the Extrude tool makes of a click at this place (null: nothing closed there) */
   pick(x: number, y: number): Operation | null;
   /** the recipe now, and a new recipe to be made */
@@ -144,7 +145,7 @@ export function createOperations(host: OperationHost) {
         raw =
           Math.round((grab.d0 + pullDelta(cam, w, h, op.arrow.base, op.arrow.normal, x - grab.x0, y - grab.y0)) * 100) /
           100,
-        mm = viewHeight(cam, Math.max(forwardDepth(cam, op.arrow.base), 1e-3)) / h, // (a pixel's worth in mm, where the arrow stands)
+        mm = viewHeight(cam, Math.max(forwardDepth(cam, op.arrow.base), TOL.visible)) / h, // (a pixel's worth in mm, where the arrow stands)
         flush = op.snap?.(raw, settings.helpers.linePx * mm) ?? null; // (the pull is placed flush with another face when it is near one: it places, it never constrains)
       touched = true;
       tie = flush ? flush.tie : null;
@@ -207,7 +208,7 @@ export function createOperations(host: OperationHost) {
       }
     },
     /** Whether what is open is valid to make (a size above nothing). */
-    valid: (): boolean => op !== null && Math.abs(op.value) > 1e-9,
+    valid: (): boolean => op !== null && Math.abs(op.value) > TOL.tight,
     /** The sentence for what is open (a persistent notice while it is). */
     words: (): string | null =>
       op
@@ -264,7 +265,7 @@ export function createOperations(host: OperationHost) {
               touched = true;
               if (applyNext) {
                 applyNext = false;
-                if (Math.abs(op.value) > 1e-9) apply();
+                if (Math.abs(op.value) > TOL.tight) apply();
               }
             }
           },

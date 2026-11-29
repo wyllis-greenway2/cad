@@ -1,6 +1,8 @@
 // A body is an exact solid and, for each of its faces, an id (E6, E7); a step's result carries the ids of the input's faces through the operation by the kernel's own report,
 // completed by exact rules where the report is silent. A reference to a face that split resolves to its pieces (E8); to a face that merged, through its other ids (E9);
 // a reference that finds nothing is lost (E10) and never attaches to anything else.
+import { TOL } from "../geometry/tolerance.ts";
+import type { RV3 } from "../geometry/vec.ts";
 import {
   type EdgeRef,
   type Id,
@@ -37,7 +39,7 @@ export interface Note {
   text: string;
 }
 export interface VertexRec {
-  p: K.V3;
+  p: RV3;
   faces: FaceRec[];
   /** the faces that meet there, if three or more: the vertex's name (E6) */ ref: VertexRef | null;
 }
@@ -123,7 +125,7 @@ export class Body {
     if (this.vs) return this.vs;
     this.vs = K.scoped(() => {
       const per = this.faces.map((f) => ({ f, pts: K.faceVertexPoints(f.h) })),
-        same = (a: K.V3, b: K.V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-7;
+        same = (a: RV3, b: RV3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < TOL.fine;
       return K.vertexPoints(this.solid).map((p) => {
         const beside = per.filter((x) => x.pts.some((q) => same(p, q))).map((x) => x.f);
         return { p, faces: beside, ref: beside.length >= 3 ? vertexRef(beside.map((f) => f.id)) : null };
@@ -172,7 +174,7 @@ export interface Claim {
   id: Id;
   face: K.FaceH;
 }
-const near = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+const near = (a: number, b: number) => Math.abs(a - b) <= TOL.tight * Math.max(1, Math.abs(a), Math.abs(b));
 const older = (age: Age) => (a: Id, b: Id) => age(a.step) - age(b.step) || (idKey(a) < idKey(b) ? -1 : 1);
 
 /**
@@ -357,9 +359,9 @@ export function unifyBody(body: Body, step: string, age: Age): Body {
     const into = targets.filter(
       (t) =>
         t.f.type === a.type &&
-        (a.type !== "PLANE" || t.f.ne.every((v, i) => Math.abs(v - a.ne[i]!) < 1e-6)) && // a curved face's normal is read at its centre, which moves when it merges: planes only are told apart by it
-        t.f.lo.every((v, i) => v <= a.hi[i]! + 1e-6) &&
-        t.f.hi.every((v, i) => v >= a.lo[i]! - 1e-6) &&
+        (a.type !== "PLANE" || t.f.ne.every((v, i) => Math.abs(v - a.ne[i]!) < TOL.normal)) && // a curved face's normal is read at its centre, which moves when it merges: planes only are told apart by it
+        t.f.lo.every((v, i) => v <= a.hi[i]! + TOL.normal) &&
+        t.f.hi.every((v, i) => v >= a.lo[i]! - TOL.normal) &&
         K.overlap(rec.h, t.h) > 0.99 * a.area,
     );
     if (into.length === 1) into[0]!.ids.push(rec.id, ...rec.alias);

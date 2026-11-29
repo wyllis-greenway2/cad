@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { cam, demoScene, oneScene, emptyScene, near, W, H } from "./helpers.ts";
 import { focusOf, paneAt, nothingInView, lastSeen, resetTarget, scaleAmong, gridLevel } from "../src/sense.ts";
 import { bodyThings, centreOf, lookedAt, withMoved } from "../src/scene.ts";
-import { add, len, scale, sub, type V3 } from "../src/vec.ts";
+import { add, len, scale, sub, type V3 } from "../src/geometry/vec.ts";
 
 const home = cam.home();
 

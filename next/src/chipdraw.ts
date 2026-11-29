@@ -1,5 +1,6 @@
 // The chips (`dec_three_surfaces`, `dec_marks_on_things`): how one constraint, one number and one offered constraint look and what a click on each says, shared by the info bar and the marks on the sketch. A chip is a round button with an icon (a constraint, or an
 // offer) or a pill with a number and its padlock. The border says the state (grey at rest, green locked or holds, yellow offered, red refused). It draws nothing of its own accord: whoever places it keeps it, and it says what was pressed through `on`.
+import { BOLD, CENTRED, ROW, numberInput } from "./css.ts";
 import { iconSvg } from "./icons.ts";
 import type { Bubble } from "./interaction/bubbles.ts";
 
@@ -58,7 +59,7 @@ export function createChips(handlers: () => InfoHandlers | null, retake: () => v
     const input = document.createElement("input"),
       start = initial ?? f.text ?? "";
     input.value = start;
-    input.style.cssText = `width:${Math.max(4, start.length + 3)}ch;font:inherit;font-weight:600;border:0;outline:0;background:transparent;padding:0`;
+    input.style.cssText = numberInput(start.length + 3);
     span.replaceWith(input);
     input.focus();
     if (initial === undefined) input.select();
@@ -95,7 +96,7 @@ export function createChips(handlers: () => InfoHandlers | null, retake: () => v
     d.dataset[o.attr] = o.id;
     d.title = o.title;
     d.innerHTML = svg || `<span style="font-weight:600">${o.title.slice(0, 2)}</span>`;
-    d.style.cssText = `position:relative;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#fff;border:1.5px solid ${o.border};cursor:pointer`;
+    d.style.cssText = `position:relative;box-sizing:border-box;${CENTRED};width:28px;height:28px;border-radius:50%;background:#fff;border:1.5px solid ${o.border};cursor:pointer`;
     if (o.lock) d.append(cornerLock(o.lock === "open", o.border));
     if (o.hover) {
       d.addEventListener("pointerenter", () => {
@@ -113,11 +114,11 @@ export function createChips(handlers: () => InfoHandlers | null, retake: () => v
     const d = document.createElement("div");
     d.dataset.fact = f.id;
     d.title = f.title;
-    d.style.cssText = `position:relative;box-sizing:border-box;display:flex;align-items:center;gap:4px;height:28px;padding:0 9px;border-radius:14px;background:#fff;border:1.5px solid ${border}`;
+    d.style.cssText = `position:relative;box-sizing:border-box;${ROW};gap:4px;height:28px;padding:0 9px;border-radius:14px;background:#fff;border:1.5px solid ${border}`;
     if (f.symbol && f.symbol !== "°") {
       const s = document.createElement("span");
       s.textContent = f.symbol;
-      s.style.cssText = "font-weight:600;opacity:.6";
+      s.style.cssText = `${BOLD};opacity:.6`;
       d.append(s);
     }
     const num = document.createElement("span");
@@ -130,7 +131,7 @@ export function createChips(handlers: () => InfoHandlers | null, retake: () => v
     if (f.symbol === "°") {
       const s = document.createElement("span");
       s.textContent = "°";
-      s.style.cssText = "font-weight:600;opacity:.6;margin-left:-3px";
+      s.style.cssText = `${BOLD};opacity:.6;margin-left:-3px`;
       d.append(s);
     }
     if (f.locked !== undefined) {

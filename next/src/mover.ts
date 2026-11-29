@@ -2,7 +2,7 @@
 // The orb is rigid with its thing (an offset from its origin, three axes) except in orient mode, where only the orb moves.
 import { AXES, type Dragged } from "./orb.ts";
 import type { Frame } from "./planes.ts";
-import { add, rotate, sub, type V3 } from "./vec.ts";
+import { add, rotate, sub, type V3 } from "./geometry/vec.ts";
 
 /** Where the orb stands and how it is turned, relative to its thing; `turned` is how far the thing has been turned about each axis (radians). */
 export interface Pose {

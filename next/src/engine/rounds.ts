@@ -1,12 +1,13 @@
 // Rounds past the kernel's limit (E34 to E36): what the rod-end rim is, and the pointed end built from it. The kernel's rounds stay in `kernel.ts` and the `round` step; this is the second tier,
 // our own construction for the cases we have defined (a rim of a rod: a flat disc end and a cylinder wall on one axis).
+import { TOL } from "../geometry/tolerance.ts";
+import type { RV3 } from "../geometry/vec.ts";
 import * as K from "./kernel.ts";
 import type { Body, EdgeRec } from "./lineage.ts";
 
-type V3 = K.V3;
 export interface Rim {
-  /** the centre of the end disc */ c: V3;
-  /** the way out of the rod */ outward: V3;
+  /** the centre of the end disc */ c: RV3;
+  /** the way out of the rod */ outward: RV3;
   r: number;
   /** how far the wall runs from the end to where it stops */ height: number;
   cap: unknown;
@@ -25,13 +26,13 @@ export function rimOf(body: Body, e: EdgeRec): Rim | null {
     d = cyl.dir,
     n = K.outwardAtEdge(cap.h).normal;
   if (
-    Math.abs(Math.abs(d[0] * n[0] + d[1] * n[1] + d[2] * n[2]) - 1) > 1e-9 ||
-    Math.abs(cyl.r - circ.r) > 1e-9 * Math.max(1, cyl.r)
+    Math.abs(Math.abs(d[0] * n[0] + d[1] * n[1] + d[2] * n[2]) - 1) > TOL.tight ||
+    Math.abs(cyl.r - circ.r) > TOL.tight * Math.max(1, cyl.r)
   )
     return null;
   const off = [circ.c[0] - cyl.point[0], circ.c[1] - cyl.point[1], circ.c[2] - cyl.point[2]],
     along = off[0]! * d[0] + off[1]! * d[1] + off[2]! * d[2];
-  if (Math.hypot(off[0]! - along * d[0], off[1]! - along * d[1], off[2]! - along * d[2]) > 1e-7 * Math.max(1, cyl.r))
+  if (Math.hypot(off[0]! - along * d[0], off[1]! - along * d[1], off[2]! - along * d[2]) > TOL.fine * Math.max(1, cyl.r))
     return null; // on the same axis
   let low = 0;
   for (const x of K.faceEdges(wall.h))

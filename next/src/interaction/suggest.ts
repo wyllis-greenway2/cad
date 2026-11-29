@@ -1,6 +1,7 @@
 // What to offer for a selection: the relations that exist for exactly the parts selected, in one table; which already hold (shown, not added), which are already in the sketch or follow from it (said, nothing added twice),
 // which would be refused (with what holds them back named, so the screen can show them red and offer to delete), and which do not apply (with the reason). And what a relation ties the selection to (the amber).
 // Dimensions are measure, then lock: the offer carries the number the parts are now. Pure; reads the system; changes nothing.
+import { TOL } from "../geometry/tolerance.ts";
 import { fits, standingOf } from "../engine/relations.ts";
 import {
   type Constraint,
@@ -110,7 +111,7 @@ function offersForUncached(S: System, selection: string[]): { offers: Offer[]; i
           : {}),
       };
     // a size that is nothing cannot be a number (a distance, a length, a radius are more than nothing): the parts are touching or on one another, and that is said by coincident or on line, not by a number of 0 (`in_1647`)
-    if (m !== null && Math.abs(m) < 1e-9 && ["distance", "pointLineDistance", "length", "radius"].includes(name)) {
+    if (m !== null && Math.abs(m) < TOL.tight && ["distance", "pointLineDistance", "length", "radius"].includes(name)) {
       inapplicable.push({
         kind: name,
         why: `${RELATIONS[name].label} is nothing: they already touch (say coincident or on line instead)`,

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { cam, near, W, H } from "./helpers.ts";
 import { AXES, dragTo, handlesOf, hitHandle, startGrab, unitOf, type Orb } from "../src/orb.ts";
 import { settings } from "../src/settings.ts";
-import { add, dot, len, scale, sub, type V3 } from "../src/vec.ts";
+import { add, dot, len, scale, sub, type V3 } from "../src/geometry/vec.ts";
 
 const c0 = cam.home(), centre: V3 = [0, 0, 0], orb = (o: Partial<Orb> = {}): Orb => ({ centre, held: [], ...o });
 const fwd = cam.forward(c0);

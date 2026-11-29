@@ -3,7 +3,7 @@
 // a line of sight is inside a body at the plane, over which a quad lying in the plane is then drawn.
 import * as THREE from "three";
 import { settings } from "./settings.ts";
-import type { V3 } from "./vec.ts";
+import type { V3 } from "./geometry/vec.ts";
 
 export interface CutDrawing {
   origin: V3;

@@ -1,5 +1,6 @@
 // What a relation can be said over, and where it stands in a sketch: the two questions the helper bar's suggestions (`interaction/suggest.ts`) and the helpers of drawing (`engine/helpers.ts`) both ask,
 // answered here once (`dec_helpers_one_rule`: a helper is a relation that is applicable and within reach; nothing else about relations is decided in two places). Pure.
+import { TOL } from "../geometry/tolerance.ts";
 import { RELATIONS, residualsOf, tryAdd, type Constraint, type Relation, type System } from "./solver.ts";
 
 export type PartKind = "point" | "line" | "circle";
@@ -35,7 +36,7 @@ export function standingOf(
   if (t.outcome === "already") return { state: "already", by: t.by, victims: t.victims, holding: t.holding };
   if (t.outcome === "refused") return { state: "refused", by: t.by, victims: t.victims, holding: t.holding };
   return {
-    state: residualsOf(S, c).every((v) => Math.abs(v) < 1e-7) ? "holds" : "free",
+    state: residualsOf(S, c).every((v) => Math.abs(v) < TOL.fine) ? "holds" : "free",
     by: t.by,
     victims: t.victims,
     holding: t.holding,

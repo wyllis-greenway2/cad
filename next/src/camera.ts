@@ -3,9 +3,16 @@
 //   Turn  the camera about a point.                          (orbit: the point is a pivot; look: the point is the eye)
 //   View  perspective, or orthographic with a size (how tall the picture is in mm). A straight view is the orthographic one.
 // The lens (how much perspective) exists only while the view changes between the two, an eased dolly-zoom that keeps what is held the same size.
+import { TOL } from "./geometry/tolerance.ts";
 import { settings } from "./settings.ts";
-import { add, clamp, cross, dot, len, lerp, rotate, scale, shortest, sub, unit, type V3 } from "./vec.ts";
+import { add, clamp, cross, dot, len, lerp, rotate, scale, shortest, sub, unit, type V3 } from "./geometry/vec.ts";
 
+/** a camera and the size of the screen it is seen on (px): what everything that turns a pointer into a place, or a place into a pixel, is given */
+export interface Viewport {
+  cam: Cam;
+  w: number;
+  h: number;
+}
 export interface Cam {
   eye: V3;
   yaw: number; // radians, the direction looked in, about Z (0 = along +X, counter-clockwise from above)
@@ -90,7 +97,7 @@ export function straightDirection(axis: Axis, side: 1 | -1): { yaw: number; pitc
 /** The yaw and pitch of a view looking along `dir` (a unit vector). Straight up or down it has no yaw of its own: it takes the one the Z button's view has (Y up). */
 export function directionOf(dir: V3): { yaw: number; pitch: number } {
   const pitch = Math.asin(clamp(dir[2], -1, 1));
-  return Math.hypot(dir[0], dir[1]) < 1e-9 ? { yaw: HALF_PI, pitch } : { yaw: Math.atan2(dir[1], dir[0]), pitch };
+  return Math.hypot(dir[0], dir[1]) < TOL.tight ? { yaw: HALF_PI, pitch } : { yaw: Math.atan2(dir[1], dir[0]), pitch };
 }
 /** The side of the plane across `axis` that the eye is on, as it looks at `focus` (the side whose view shows the face). */
 export const sideOn = (c: Cam, focus: V3, axis: Axis): 1 | -1 => (c.eye[axis] - focus[axis] >= 0 ? 1 : -1);
@@ -142,7 +149,7 @@ export function leaveOrtho(c: Cam, hold: V3): Cam {
 }
 /** The end of a change to a straight view: the perspective view of `morphLens` becomes the orthographic one that looks the same at `hold`, and the eye comes to the plane through `hold`. */
 export function enterOrtho(c: Cam, hold: V3): Cam {
-  const d = Math.max(forwardDepth(c, hold), 1e-6);
+  const d = Math.max(forwardDepth(c, hold), TOL.normal);
   return { ...c, ortho: 2 * d * tanHalf0() * c.lens, lens: 1, eye: add(c.eye, scale(forward(c), d)) };
 }
 
@@ -185,7 +192,7 @@ export function stepGo(g: Go, k: number, c: Cam): Cam {
 export function project(c: Cam, p: V3, w: number, h: number): { x: number; y: number; depth: number } {
   const rel = sub(p, c.eye);
   const depth = dot(rel, forward(c));
-  const k = c.ortho !== null ? 2 / c.ortho : depth > 1e-9 ? 1 / (depth * tanHalf0() * c.lens) : 0; // (screen heights per mm across the view, at this depth)
+  const k = c.ortho !== null ? 2 / c.ortho : depth > TOL.tight ? 1 / (depth * tanHalf0() * c.lens) : 0; // (screen heights per mm across the view, at this depth)
   return { x: (dot(rel, rightOf(c)) * k * (h / w) * 0.5 + 0.5) * w, y: (0.5 - dot(rel, upOf(c)) * k * 0.5) * h, depth };
 }
 /** How far in front of the eye a point is, along the view (negative: behind it). */

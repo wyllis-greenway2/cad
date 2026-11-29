@@ -17,7 +17,7 @@ import {
   H,
 } from "./helpers.ts";
 import { nothingInView } from "../src/sense.ts";
-import { len, scale, type V3 } from "../src/vec.ts";
+import { len, scale, type V3 } from "../src/geometry/vec.ts";
 import type { Scene } from "../src/scene.ts";
 
 const E = (m: Scene, o = {}) => env(m, o);

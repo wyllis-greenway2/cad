@@ -1,5 +1,6 @@
 // The orb highlight of a surface (`in_073`, copied from the old app's `ui/orb.ts`, `dec_body_look_and_feel`): pointing at a face puts a flat disc of the teal on it at the pointer; a click makes the teal spread over the whole face, a crisp ring growing to the face's edges, and what is left is the selection's tint.
 // One shader, two sets of uniforms: `hover` follows the pointer, `select` belongs to the picked face. uOrbC the centre (world), uOrbR the ring's radius (world), uOrbA the fill's strength (0: none), uOrbRingA the ring's strength, uOrbSoft how far the soft fill reaches beyond the ring (times the radius), uOrbFill 0..1 how far the fill has flattened (1: flat over the whole surface), uOrbDisc the strength of a flat disc of the radius (the hover), uRingPx the ring's width on the screen.
+import { TOL } from "./geometry/tolerance.ts";
 import * as THREE from "three";
 import { mix } from "./looks.ts";
 import { settings } from "./settings.ts";
@@ -81,7 +82,7 @@ export function setOrbs(
   s.uRingPx.value = O.ringPx;
   if (spread) {
     s.uOrbC.value.set(spread.point[0]!, spread.point[1]!, spread.point[2]!);
-    s.uOrbR.value = Math.max(1e-6, spread.k * spread.reach * O.reachFactor);
+    s.uOrbR.value = Math.max(TOL.normal, spread.k * spread.reach * O.reachFactor);
     s.uOrbRingA.value = spread.k < 1 ? 1 : 0;
     s.uOrbSoft.value = O.softFactor;
     s.uOrbFill.value = spread.k;

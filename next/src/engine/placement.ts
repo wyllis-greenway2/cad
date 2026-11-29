@@ -2,16 +2,17 @@
 // from where the bodies are now so they move as little as they can, the verdict, the freedom count, conflicts narrowed by QuickXplain, `solver.ts`'s `kit`); the parts are the 3D primitives of faces (a plane: a point and
 // its outward normal; an axis: a point and a direction) and the unknowns are each free body's pose: a move (3) and a turn (3, the Cayley form: exact for every angle short of a half turn, no square root, so it
 // differentiates cleanly). Pure and deterministic: no kernel, no clock. The answer is a pose for each body that moved; the `place` step applies them.
+import { TOL } from "../geometry/tolerance.ts";
+import type { RV3 } from "../geometry/vec.ts";
 import { kit, type AD, type Prep } from "./solver.ts";
 
 const { D, add, sub, mul, div, scaleD, sqrtD, atan2D, clampRes, levenberg, narrow, analyse } = kit;
-export type V3 = readonly [number, number, number];
 /** a face as a part: a plane (a point on it, its outward normal) or an axis (a point on it, its direction) */
 export interface Prim {
   kind: "plane" | "axis";
-  p: V3;
-  d: V3;
-  /** the middle of the face (for a distance along a direction); the point `p` when not given */ c?: V3;
+  p: RV3;
+  d: RV3;
+  /** the middle of the face (for a distance along a direction); the point `p` when not given */ c?: RV3;
 }
 export type MateKind = "flush" | "coaxial" | "parallel" | "perpendicular" | "angle" | "axisToFace" | "turn" | "slide";
 /** `a` is the part that moves when one must (the first named, as in a sketch); `b` is what it is placed against */
@@ -31,13 +32,13 @@ export interface Mate {
 export interface BodyIn {
   id: string;
   free: boolean;
-  /** the point the body turns about (its middle) */ pivot: V3;
+  /** the point the body turns about (its middle) */ pivot: RV3;
 }
 export interface Pose {
-  /** the turn, about this point (a point of the first mated face of the body: turning about it keeps the solve well conditioned) */ pivot: V3;
-  axis: V3;
+  /** the turn, about this point (a point of the first mated face of the body: turning about it keeps the solve well conditioned) */ pivot: RV3;
+  axis: RV3;
   deg: number;
-  /** then the move */ by: V3;
+  /** then the move */ by: RV3;
 }
 export interface PlaceResult {
   ok: boolean;
@@ -99,7 +100,7 @@ export function validateMate(m: Mate): string | null {
 }
 
 type A3 = { x: AD; y: AD; z: AD };
-const c3 = (v: V3): A3 => ({ x: new D(v[0]), y: new D(v[1]), z: new D(v[2]) });
+const c3 = (v: RV3): A3 => ({ x: new D(v[0]), y: new D(v[1]), z: new D(v[2]) });
 const sub3 = (a: A3, b: A3): A3 => ({ x: sub(a.x, b.x), y: sub(a.y, b.y), z: sub(a.z, b.z) }),
   add3 = (a: A3, b: A3): A3 => ({ x: add(a.x, b.x), y: add(a.y, b.y), z: add(a.z, b.z) });
 const dot3 = (a: A3, b: A3) => add(add(mul(a.x, b.x), mul(a.y, b.y)), mul(a.z, b.z));
@@ -186,11 +187,11 @@ export function place(
       c: c3(bodies[at.get(body)!]!.pivot),
     };
   };
-  const point = (xs: number[], body: string, p: V3): A3 => {
+  const point = (xs: number[], body: string, p: RV3): A3 => {
     const q = pose(xs, body);
     return add3(add3(q.c, rotate(q.w, turn0(body, sub3(c3(p), q.c)))), q.t);
   };
-  const dir = (xs: number[], body: string, d: V3): A3 => rotate(pose(xs, body).w, turn0(body, c3(d)));
+  const dir = (xs: number[], body: string, d: RV3): A3 => rotate(pose(xs, body).w, turn0(body, c3(d)));
   const rowsOf =
     (m: Mate) =>
     (xs: number[]): AD[] => {
@@ -339,8 +340,8 @@ export function place(
   for (const b of bodies) {
     if (!b.free) continue;
     const i = at.get(b.id)! * 6,
-      w: V3 = [x[i + 3]!, x[i + 4]!, x[i + 5]!],
-      by: V3 = [x[i]!, x[i + 1]!, x[i + 2]!];
+      w: RV3 = [x[i + 3]!, x[i + 4]!, x[i + 5]!],
+      by: RV3 = [x[i]!, x[i + 1]!, x[i + 2]!];
     // the rotation: Cayley(w) after the half turn the start began with
     const s2 = 1 + w[0] * w[0] + w[1] * w[1] + w[2] * w[2],
       K: number[][] = [
@@ -355,13 +356,13 @@ export function place(
     const tr = R[0]![0]! + R[1]![1]! + R[2]![2]!,
       cosT = Math.max(-1, Math.min(1, (tr - 1) / 2)),
       th = Math.acos(cosT);
-    if (th < 1e-9 && Math.hypot(...by) < 1e-9 * scale) continue;
-    let ax: V3 = [0, 0, 1];
-    if (th > 1e-9 && Math.PI - th > 1e-6) {
+    if (th < TOL.tight && Math.hypot(...by) < TOL.tight * scale) continue;
+    let ax: RV3 = [0, 0, 1];
+    if (th > TOL.tight && Math.PI - th > TOL.normal) {
       const a = [R[2]![1]! - R[1]![2]!, R[0]![2]! - R[2]![0]!, R[1]![0]! - R[0]![1]!],
         l = Math.hypot(...a);
       ax = [a[0]! / l, a[1]! / l, a[2]! / l];
-    } else if (th >= 1e-9) {
+    } else if (th >= TOL.tight) {
       const d = [
           Math.sqrt(Math.max(0, (R[0]![0]! + 1) / 2)),
           Math.sqrt(Math.max(0, (R[1]![1]! + 1) / 2)),
@@ -386,8 +387,8 @@ export function place(
         const v = measured(m, x);
         return (
           v !== null &&
-          ((m.min !== undefined && Math.abs(v - m.min) < 1e-6 * Math.max(1, Math.abs(m.min))) ||
-            (m.max !== undefined && Math.abs(v - m.max) < 1e-6 * Math.max(1, Math.abs(m.max))))
+          ((m.min !== undefined && Math.abs(v - m.min) < TOL.normal * Math.max(1, Math.abs(m.min))) ||
+            (m.max !== undefined && Math.abs(v - m.max) < TOL.normal * Math.max(1, Math.abs(m.max))))
         );
       })
       .map((m) => m.id);

@@ -14,7 +14,7 @@ import type { createOrbControl } from "./orbcontrol.ts";
 import type { Frame } from "./planes.ts";
 import type { createSketch } from "./sketching/control.ts";
 import type { createToolControl } from "./toolcontrol.ts";
-import { scale } from "./vec.ts";
+import { scale } from "./geometry/vec.ts";
 import * as view from "./view.ts";
 
 export interface IntentParts {

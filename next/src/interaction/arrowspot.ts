@@ -1,12 +1,13 @@
 // Where the arrow of a pick stands (`in_1738`): near where the pick was clicked, not under it (so a second click is a click and not a press on the arrow), and on the thing picked: a face, a figure of a drawing, an edge.
 // ONE rule for all of them: a place `aside` pixels from the click, across the thing the way the camera's right goes, on either side, that the thing keeps (`nearest`); the click itself if there is none. Pure.
+import { TOL } from "../geometry/tolerance.ts";
 import { forwardDepth, rightOf, upOf, viewHeight, type Cam } from "../camera.ts";
 import { settings } from "../settings.ts";
-import type { V3 } from "../vec.ts";
+import type { V3 } from "../geometry/vec.ts";
 
 /** how far from the click the arrow stands, in mm, where the click is: `settings.helpers.arrowAsidePx` pixels */
 export const asideMm = (cam: Cam, h: number, at: V3): number =>
-  (settings.helpers.arrowAsidePx * viewHeight(cam, Math.max(forwardDepth(cam, at), 1e-3))) / h;
+  (settings.helpers.arrowAsidePx * viewHeight(cam, Math.max(forwardDepth(cam, at), TOL.visible))) / h;
 /** the way across a surface that faces `normal`: the camera's right laid in it, else up (the surface faces the eye) */
 export function wayAcross(cam: Cam, normal: V3): V3 {
   const unit = (v: V3): V3 => {

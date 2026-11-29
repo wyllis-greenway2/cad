@@ -10,7 +10,7 @@ import type { Mark } from "./bodyselect.ts";
 import { createBodySelect } from "./bodyselect.ts";
 import { createBoxSelect } from "./boxselect.ts";
 import { visibleFrom } from "./interaction/pick.ts";
-import { project, type Axis } from "./camera.ts";
+import { project, type Axis, type Viewport } from "./camera.ts";
 import * as dev from "./dev.ts";
 import { installDevHooks } from "./devhooks.ts";
 import { flushPull, planesOf, type PlaneRef } from "./engine/flush.ts";
@@ -47,7 +47,7 @@ import { createStepList } from "./steplistdraw.ts";
 import { createStudio } from "./studio.ts";
 import { createToolControl } from "./toolcontrol.ts";
 import { createUi } from "./ui.ts";
-import { add, dot, scale, sub, unit, type V3 } from "./vec.ts";
+import { add, dot, scale, sub, unit, type V3 } from "./geometry/vec.ts";
 import * as view from "./view.ts";
 import { bodyThings, lookedAt, withMoved, type Scene } from "./scene.ts";
 import type { BodyPick, RegionPick } from "./selection.ts";
@@ -85,6 +85,11 @@ const env = (now = performance.now()): view.Env => ({
   })(),
 });
 
+/** what the controllers are given of the camera: it, and the size of the screen */
+const viewport = (): Viewport => {
+  const e = env();
+  return { cam: s.c, w: e.w, h: e.h };
+};
 function endGame() {
   game.end();
   if (document.pointerLockElement) document.exitPointerLock();
@@ -133,10 +138,7 @@ const orbc = createOrbControl({
     else plane.put(f);
   },
   copy: () => null,
-  view: () => {
-    const e = env();
-    return { cam: s.c, w: e.w, h: e.h };
-  },
+  view: viewport,
 });
 
 // ---- sketching: a tool is chosen from the ring and draws on the plane that is on, which the view is first turned straight to ----
@@ -153,10 +155,7 @@ const sk = createSketch(
     notify,
     startEdit: (id, initial) => markdraw.startEdit(id, initial) || infobar.startEdit(id, initial),
     editing: () => markdraw.editing() || infobar.editing(),
-    view: () => {
-      const e = env();
-      return { cam: s.c, w: e.w, h: e.h };
-    },
+    view: viewport,
     planes: () => {
       const all = new Map<string, Frame>([0, 1, 2].map((a) => [`world:${a}`, worldFrame(a as Axis)] as const));
       for (const [k, v] of plane.facePlanes) all.set(k, v.frame);
@@ -203,10 +202,7 @@ const extrudeOfRegion = (r: Omit<NonNullable<ReturnType<typeof sk.regionAt>>, "c
   return extrudeOp({ ...r, source: plane.liveSource(r.key), snap, at: base, current: () => studio.state().current });
 };
 const ext = createOperations({
-  view: () => {
-    const e = env();
-    return { cam: s.c, w: e.w, h: e.h };
-  },
+  view: viewport,
   pick: (x, y) => {
     const r = sk.regionAt(x, y);
     return r ? extrudeOfRegion(r, r.click) : null;
@@ -236,10 +232,7 @@ const ext = createOperations({
 });
 // ---- what is picked on the bodies (a face or edges), and what can be done with it ----
 const bodies = createBodySelect({
-  view: () => {
-    const e = env();
-    return { cam: s.c, w: e.w, h: e.h };
-  },
+  view: viewport,
   meshes: () => studio.state().meshes,
   say: (t) => notify(t, { kind: "info", ttl: 1500 }),
   square: (n) => {
@@ -284,10 +277,7 @@ const bodyOps = createBodyOps({
   studio,
   faceFacts: plane.faceFacts,
   planes: scenePlanes,
-  view: () => {
-    const e = env();
-    return { cam: s.c, w: e.w, h: e.h };
-  },
+  view: viewport,
 });
 const bmove = createBodyMove({
   meshes: () => studio.state().meshes,
@@ -433,10 +423,7 @@ const tools = createToolControl({
 /** how every body is drawn: solid, or as a wireframe (the See-through look, `dec_body_look_and_feel`); the View section of the circle menu turns it */
 let wireframe = false;
 const box = createBoxSelect(document.body, {
-  view: () => {
-    const e = env();
-    return { cam: s.c, w: e.w, h: e.h };
-  },
+  view: viewport,
   meshes: () => studio.state().meshes,
   selection,
   sketchParts: (box) => sk.boxParts(box),

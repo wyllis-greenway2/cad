@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cam, near, px, pointAt, W, H } from "./helpers.ts";
-import type { V3 } from "../src/vec.ts";
-import { ease } from "../src/vec.ts";
+import type { V3 } from "../src/geometry/vec.ts";
+import { ease } from "../src/geometry/vec.ts";
 
 test("[C1] the start view is from the +X +Y corner, a little above, 120 mm from the origin", () => {
   const c = cam.home();

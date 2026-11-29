@@ -1,7 +1,9 @@
 // The drawing tools as rules (`in_1576`): what a click does to the tool under way and to the drawing, and what the tool would make where the pointer is. Pure: the tool, the definition, a place in the plane in; the tool, the edit (or nothing) and the lines to show out.
 // The controller (`sketching/control.ts`) only turns a pointer into a place and a result into the screen's words and lines. A line is two clicks (one that ends on a point already drawn goes on from it); a rectangle two corners; a circle the middle and a point on it;
 // an arc the centre, the start and where it ends; Trim is the engine's (`engine/trim.ts`), the controller's.
-import type { Pt } from "../engine/region.ts";
+
+import { TOL } from "../geometry/tolerance.ts";
+import type { V2 } from "../geometry/vec.ts";
 import type { SketchParams } from "../engine/sketchstep.ts";
 import { addArc, addCircle, addLine, addRect, arcWay, posOf, type Ref, type Sol } from "./drawing.ts";
 import { settings } from "../settings.ts";
@@ -52,10 +54,10 @@ export function toolClick(t: Tool, p: SketchParams, s: Sol, r: Ref): Clicked {
 /** one stroke of what a tool would make */
 export interface PreviewLine {
   kind: StrokeKind;
-  pts: Pt[];
+  pts: V2[];
 }
 /** What the tool would make if the next click were at `at` (a place, as a point of the sketch or free): the lines to show, in the plane's axes */
-export function toolPreview(t: Tool, s: Sol, at: Pt): PreviewLine[] {
+export function toolPreview(t: Tool, s: Sol, at: V2): PreviewLine[] {
   const a = t.pts[0],
     A = a ? posOf(s, a) : null,
     out: PreviewLine[] = [];
@@ -69,8 +71,8 @@ export function toolPreview(t: Tool, s: Sol, at: Pt): PreviewLine[] {
       st = posOf(s, t.pts[1]!),
       r = Math.hypot(st[0] - m[0], st[1] - m[1]),
       d = Math.hypot(at[0] - m[0], at[1] - m[1]);
-    if (r > 1e-9 && d > 1e-9) {
-      const e: Pt = [m[0] + ((at[0] - m[0]) / d) * r, m[1] + ((at[1] - m[1]) / d) * r],
+    if (r > TOL.tight && d > TOL.tight) {
+      const e: V2 = [m[0] + ((at[0] - m[0]) / d) * r, m[1] + ((at[1] - m[1]) / d) * r],
         w = arcWay(m, st, e),
         a0 = Math.atan2(st[1] - m[1], st[0] - m[0]),
         n = Math.max(2, Math.ceil(w.sweep / 0.05)),
@@ -84,7 +86,7 @@ export function toolPreview(t: Tool, s: Sol, at: Pt): PreviewLine[] {
               [
                 m[0] + r * Math.cos(a0 + (sgn * w.sweep * k) / n),
                 m[1] + r * Math.sin(a0 + (sgn * w.sweep * k) / n),
-              ] as Pt,
+              ] as V2,
           ),
         },
         { kind: "preview", pts: [st, m, e] },
@@ -97,7 +99,7 @@ export function toolPreview(t: Tool, s: Sol, at: Pt): PreviewLine[] {
       kind: "preview",
       pts: Array.from({ length: n + 1 }, (_, k) => {
         const t = (k / n) * 2 * Math.PI;
-        return [A[0] + rad * Math.cos(t), A[1] + rad * Math.sin(t)] as Pt;
+        return [A[0] + rad * Math.cos(t), A[1] + rad * Math.sin(t)] as V2;
       }),
     });
   }

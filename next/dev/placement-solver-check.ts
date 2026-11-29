@@ -1,12 +1,12 @@
 // A dev check (not a test, `in_1444`) for the placement solver of bodies (E60, `dec_body_placement`): pure data, no kernel.
 //   node --experimental-strip-types dev/placement-solver-check.ts
-import { type Mate, type Prim, type V3, place } from "../src/engine/placement.ts";
+import { type Mate, type Prim, type RV3, place } from "../src/engine/placement.ts";
 import { check, fail, failureCount, near } from "./lib.ts";
-const plane = (p: V3, d: V3): Prim => ({ kind: "plane", p, d }),
-  axis = (p: V3, d: V3): Prim => ({ kind: "axis", p, d });
-const A = { id: "A", free: false, pivot: [0, 0, 0] as V3 },
-  B = { id: "B", free: true, pivot: [0, 0, 20] as V3 };
-const apply = (pose: { pivot: V3; axis: V3; deg: number; by: V3 } | undefined, _pivot: V3, p: V3): V3 => {
+const plane = (p: RV3, d: RV3): Prim => ({ kind: "plane", p, d }),
+  axis = (p: RV3, d: RV3): Prim => ({ kind: "axis", p, d });
+const A = { id: "A", free: false, pivot: [0, 0, 0] as RV3 },
+  B = { id: "B", free: true, pivot: [0, 0, 20] as RV3 };
+const apply = (pose: { pivot: RV3; axis: RV3; deg: number; by: RV3 } | undefined, _pivot: RV3, p: RV3): RV3 => {
   if (!pose) return p;
   const pivot = pose.pivot;
   const t = (pose.deg * Math.PI) / 180,
@@ -98,11 +98,11 @@ console.log("2. coaxial: a pin into a hole");
 }
 console.log("3. angle, perpendicular, parallel, axis to face");
 {
-  const ax = (d: V3): Mate["a"] => ({ body: "B", prim: axis([0, 0, 20], d) }),
+  const ax = (d: RV3): Mate["a"] => ({ body: "B", prim: axis([0, 0, 20], d) }),
     ref: Mate["b"] = { body: "A", prim: axis([0, 0, 0], [0, 0, 1]) };
   const turned = (m: Mate) => {
     const r = place([A, B], [m]);
-    const d = apply({ ...r.poses.B!, pivot: [0, 0, 0], by: [0, 0, 0] }, B.pivot, m.a.prim.d as V3);
+    const d = apply({ ...r.poses.B!, pivot: [0, 0, 0], by: [0, 0, 0] }, B.pivot, m.a.prim.d as RV3);
     return { r, d: [d[0], d[1], d[2]] };
   };
   const ang = turned({ id: "a", kind: "angle", a: ax([1, 0, 0]), b: ref, value: 120 });
@@ -180,7 +180,7 @@ console.log("4. conflicts are refused and named, never ranked");
 }
 console.log("5. two free bodies in a chain, solved together; and a far start");
 {
-  const C = { id: "C", free: true, pivot: [40, 0, 0] as V3 },
+  const C = { id: "C", free: true, pivot: [40, 0, 0] as RV3 },
     top = plane([0, 0, 5], [0, 0, 1]);
   const r = place(
     [A, { ...B }, C],
@@ -225,13 +225,13 @@ console.log("6. random: a body placed by random flush, coaxial and angle mates l
   let bad = 0,
     n = 0;
   for (let k = 0; k < 40; k++) {
-    const nrm = (): V3 => {
+    const nrm = (): RV3 => {
         const v = [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5],
           l = Math.hypot(...v) || 1;
         return [v[0]! / l, v[1]! / l, v[2]! / l];
       },
-      p: V3 = [rnd() * 10, rnd() * 10, rnd() * 10],
-      q: V3 = [rnd() * 10, rnd() * 10, rnd() * 10],
+      p: RV3 = [rnd() * 10, rnd() * 10, rnd() * 10],
+      q: RV3 = [rnd() * 10, rnd() * 10, rnd() * 10],
       dB = nrm(),
       dA = nrm(),
       gap = rnd() * 4;

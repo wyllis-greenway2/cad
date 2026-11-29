@@ -1,12 +1,12 @@
 // A dev check (not a test, `in_1444`) for ranges and the signed relations of placement (E85, E86, `in_1527`, `in_1529`): a hinge turned to a number or held to a range, a slider slid, a gap of at least so much.
 //   node --experimental-strip-types dev/range-place-check.ts
-import { type Mate, type Prim, type V3, place } from "../src/engine/placement.ts";
+import { type Mate, type Prim, type RV3, place } from "../src/engine/placement.ts";
 import { check, fail, failureCount, near } from "./lib.ts";
-const plane = (p: V3, d: V3): Prim => ({ kind: "plane", p, d, c: p }),
-  axis = (p: V3, d: V3): Prim => ({ kind: "axis", p, d, c: p });
-const A = { id: "A", free: false, pivot: [0, 0, 0] as V3 },
-  B = { id: "B", free: true, pivot: [0, 0, 0] as V3 };
-const rot = (pose: { pivot: V3; axis: V3; deg: number; by: V3 } | undefined, v: V3): V3 => {
+const plane = (p: RV3, d: RV3): Prim => ({ kind: "plane", p, d, c: p }),
+  axis = (p: RV3, d: RV3): Prim => ({ kind: "axis", p, d, c: p });
+const A = { id: "A", free: false, pivot: [0, 0, 0] as RV3 },
+  B = { id: "B", free: true, pivot: [0, 0, 0] as RV3 };
+const rot = (pose: { pivot: RV3; axis: RV3; deg: number; by: RV3 } | undefined, v: RV3): RV3 => {
   if (!pose) return v;
   const t = (pose.deg * Math.PI) / 180,
     k = pose.axis,
@@ -19,7 +19,7 @@ const rot = (pose: { pivot: V3; axis: V3; deg: number; by: V3 } | undefined, v: 
     v[2] * c + (k[0] * v[1] - k[1] * v[0]) * s + k[2] * d * (1 - c),
   ];
 };
-const angleAbout = (u: V3, a: V3, b: V3) => {
+const angleAbout = (u: RV3, a: RV3, b: RV3) => {
   const c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   return (
     (Math.atan2(u[0] * c[0]! + u[1] * c[1]! + u[2] * c[2]!, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) * 180) / Math.PI
@@ -28,10 +28,10 @@ const angleAbout = (u: V3, a: V3, b: V3) => {
 
 console.log("1. a hinge: a door on a post (coaxial) turned to a number, then held to a range");
 {
-  const z: V3 = [0, 0, 1],
+  const z: RV3 = [0, 0, 1],
     post = axis([0, 0, 0], z),
     hingePin = axis([0, 0, 0], z);
-  const doorEdge = (deg: number): V3 => [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180), 0];
+  const doorEdge = (deg: number): RV3 => [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180), 0];
   // the door's face normal starts at 0 degrees; the frame's face normal is fixed at 0 degrees: the turn is the angle between them about the pin's axis
   const mk = (extra: Partial<Mate>, start = 0): Mate => ({
     id: "t",
@@ -100,7 +100,7 @@ console.log("1. a hinge: a door on a post (coaxial) turned to a number, then hel
 }
 console.log("2. a slider: slid to a number, and held to a range");
 {
-  const z: V3 = [0, 0, 1],
+  const z: RV3 = [0, 0, 1],
     rod = axis([0, 0, 0], z),
     mk = (extra: Partial<Mate>, at = 0): Mate => ({
       id: "s",

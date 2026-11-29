@@ -1,7 +1,7 @@
 // scaffolding: build sketches the way a user would, select every part of each, and flag odd marks (an offer that repeats a locked mark, two marks on one spot, an offer of a part's own ends, errors)
+import type { V2 } from "../src/geometry/vec.ts";
 import { S, dir, evalIn, pxIn, clickIn } from "./page-lib.ts";
 import { writeFileSync } from "node:fs";
-type Pt = [number, number];
 const flagged: string[] = [];
 try {
   const { page, errors, close } = await S.open("?boxes=3");
@@ -15,7 +15,7 @@ try {
     await stop();
     const d = await def();
     const P = (id: string) => d.points.find((q: any) => q.id === id);
-    const spots: [string, Pt][] = [];
+    const spots: [string, V2][] = [];
     for (const l of d.lines) { const a = P(l.a), b = P(l.b); spots.push([l.id, [(a.x * 0.6 + b.x * 0.4), (a.y * 0.6 + b.y * 0.4)]]); }
     for (const c of d.circles) { const o = P(c.c); spots.push([c.id, [o.x + c.r * Math.cos(0.7), o.y + c.r * Math.sin(0.7)]]); }
     for (const a of d.arcs ?? []) {
@@ -56,8 +56,8 @@ try {
     }
     writeFileSync(`${dir}/flow-${name}.png`, await page.screenshot());
   }
-  const circle = async (c: Pt, e: Pt) => { await tool("circle"); await click(...c); await click(...e); await stop(); };
-  const line = async (a: Pt, b: Pt) => { await tool("line"); await click(...a); await click(...b); await stop(); };
+  const circle = async (c: V2, e: V2) => { await tool("circle"); await click(...c); await click(...e); await stop(); };
+  const line = async (a: V2, b: V2) => { await tool("line"); await click(...a); await click(...b); await stop(); };
 
   // 1 a rectangle
   await tool("rect"); await page.waitForTimeout(900); await click(-80, -15); await click(-50, 5); await stop();

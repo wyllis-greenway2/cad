@@ -2,7 +2,7 @@
 import * as cam from "../src/camera.ts";
 import { demoScene, oneScene, emptyScene, type Scene } from "../src/scene.ts";
 import { initial, type Env, type ViewState } from "../src/view.ts";
-import { add, scale, type V3 } from "../src/vec.ts";
+import { add, scale, type V3 } from "../src/geometry/vec.ts";
 
 export const W = 1100, H = 720;
 export { demoScene, oneScene, emptyScene, cam };

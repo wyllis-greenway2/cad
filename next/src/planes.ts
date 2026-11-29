@@ -2,7 +2,7 @@
 // other kind of sketch plane (view.ts); this is one placed anywhere, at any angle.
 import { forward, type Cam } from "./camera.ts";
 import { settings } from "./settings.ts";
-import { cross, scale, unit, type V3 } from "./vec.ts";
+import { cross, scale, unit, type V3 } from "./geometry/vec.ts";
 
 export interface Frame {
   origin: V3;

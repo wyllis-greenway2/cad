@@ -2,7 +2,7 @@
 // Pure: no page, no three.js. The one controller (`operationcontrol.ts`) draws it and takes the pointer and the keys; a new operation is a new description, not a new controller.
 import type { Ask } from "../engine/protocol.ts";
 import type { Step } from "../engine/steps.ts";
-import type { V3 } from "../vec.ts";
+import type { V3 } from "../geometry/vec.ts";
 
 /** a kind of the operation, as a chip (the one chosen is filled; one that cannot be chosen is dim with its reason) */
 export interface OpOption {

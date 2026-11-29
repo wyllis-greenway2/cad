@@ -11,7 +11,7 @@ import { Line2 } from "three/examples/jsm/lines/Line2.js";
 import type { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { strokeOf } from "./sketching/draw.ts";
 import { vec } from "./threeutil.ts";
-import type { V3 } from "./vec.ts";
+import type { V3 } from "./geometry/vec.ts";
 
 /** What the bodies need of a picture. */
 export interface BodiesDrawing {

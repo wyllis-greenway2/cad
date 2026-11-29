@@ -1,6 +1,8 @@
 // The constrained sketch step (E49, E52 to E54, E56; `dec_constraints_in_engine`). Entities with names, constraints by name, dimensions as constraints with a number, and a body's edges held as read-only
 // anchors (by the faces beside them, E52): the solver (E48) makes the sketch, and the step's answer is the solved lines with ids made from their names (E6), for the steps after it. A sketch that cannot be made is
 // refused with the constraints that hold it back named (`Refusal`, E55); a sketch with freedom is made and says what is free; an anchor whose edge is gone makes the step orphaned, in words (E10).
+import { TOL } from "../geometry/tolerance.ts";
+import type { RV3 } from "../geometry/vec.ts";
 import { refusalOf, segsOf, solveKeeping, systemOf } from "./definition.ts";
 import { type EdgeRef, type Id, type VertexRef, mint } from "./id.ts";
 import * as K from "./kernel.ts";
@@ -8,9 +10,8 @@ import { Body } from "./lineage.ts";
 import { type Loop as RLoop, type Seg, regions } from "./region.ts";
 import { type Constraint, type Options as SolveOptions, type System } from "./solver.ts";
 import { type Line, type Sketch, Refusal, at, frameOf, kinds, planeOf } from "./steps.ts";
-import { unit } from "./vec.ts";
+import { unit } from "../geometry/vec.ts";
 
-type V3 = K.V3;
 export interface SketchParams {
   /** where it lies: a named plane (`plane`, `offset`), a `frame`, or a `face` of the body that is the first input */
   plane?: string;
@@ -33,13 +34,13 @@ export interface SketchParams {
 export function sketchFrame(
   p: SketchParams,
   body: Body | null,
-): { F: { O: V3; u: V3; v: V3 }; normal: V3; local(q: V3): [number, number]; world(x: number, y: number): V3 } {
+): { F: { O: RV3; u: RV3; v: RV3 }; normal: RV3; local(q: RV3): [number, number]; world(x: number, y: number): RV3 } {
   const F = p.face
     ? (() => {
         if (!body) throw new Error("a sketch on a face needs the body as its first input");
         const rec = body.one(p.face);
         const f = frameOf(rec, null);
-        return { F: f, normal: unit(K.facts(rec.h).ne) as V3 };
+        return { F: f, normal: unit(K.facts(rec.h).ne) as RV3 };
       })()
     : (() => {
         const pl = planeOf(p as Record<string, any>);
@@ -49,17 +50,17 @@ export function sketchFrame(
         return {
           F: {
             O: o,
-            u: [ux[0] - o[0], ux[1] - o[1], ux[2] - o[2]] as V3,
-            v: [uy[0] - o[0], uy[1] - o[1], uy[2] - o[2]] as V3,
+            u: [ux[0] - o[0], ux[1] - o[1], ux[2] - o[2]] as RV3,
+            v: [uy[0] - o[0], uy[1] - o[1], uy[2] - o[2]] as RV3,
           },
           normal: pl.normal,
         };
       })();
-  const local = (q: V3): [number, number] => {
-    const d: V3 = [q[0] - F.F.O[0], q[1] - F.F.O[1], q[2] - F.F.O[2]];
+  const local = (q: RV3): [number, number] => {
+    const d: RV3 = [q[0] - F.F.O[0], q[1] - F.F.O[1], q[2] - F.F.O[2]];
     return [d[0] * F.F.u[0] + d[1] * F.F.u[1] + d[2] * F.F.u[2], d[0] * F.F.v[0] + d[1] * F.F.v[1] + d[2] * F.F.v[2]];
   };
-  return { F: F.F, normal: F.normal as V3, local, world: (x, y) => at(F.F, x, y) };
+  return { F: F.F, normal: F.normal as RV3, local, world: (x, y) => at(F.F, x, y) };
 }
 /** the solve of a definition (the part of `makeSketch` before any shape is made): the frame, the body's edges as anchors, the places every point and circle ended up; refused as `makeSketch` refuses a sketch that cannot be made */
 function solveParts(p: SketchParams, body: Body | null, step: { id: string }, drag?: SolveOptions) {
@@ -101,20 +102,20 @@ function solveParts(p: SketchParams, body: Body | null, step: { id: string }, dr
       const along = Math.abs(
         circ.normal[0] * fr.normal[0] + circ.normal[1] * fr.normal[1] + circ.normal[2] * fr.normal[2],
       );
-      if (along > 1 - 1e-9) {
+      if (along > 1 - TOL.tight) {
         const c = local(circ.c);
         anchorPoints.push({ id: `${an.id}.c`, x: c[0], y: c[1], fixed: true });
         anchorCircles.push({ id: an.id, c: `${an.id}.c`, r: circ.r, fixedR: true });
         continue;
       }
-      if (along < 1e-9 && circ.closed) {
+      if (along < TOL.tight && circ.closed) {
         const w = unit([
             fr.normal[1] * circ.normal[2] - fr.normal[2] * circ.normal[1],
             fr.normal[2] * circ.normal[0] - fr.normal[0] * circ.normal[2],
             fr.normal[0] * circ.normal[1] - fr.normal[1] * circ.normal[0],
-          ] as V3),
-          q0: V3 = [circ.c[0] - w[0] * circ.r, circ.c[1] - w[1] * circ.r, circ.c[2] - w[2] * circ.r],
-          q1: V3 = [circ.c[0] + w[0] * circ.r, circ.c[1] + w[1] * circ.r, circ.c[2] + w[2] * circ.r],
+          ] as RV3),
+          q0: RV3 = [circ.c[0] - w[0] * circ.r, circ.c[1] - w[1] * circ.r, circ.c[2] - w[2] * circ.r],
+          q1: RV3 = [circ.c[0] + w[0] * circ.r, circ.c[1] + w[1] * circ.r, circ.c[2] + w[2] * circ.r],
           a = local(q0),
           b = local(q1);
         anchorPoints.push(
@@ -132,7 +133,7 @@ function solveParts(p: SketchParams, body: Body | null, step: { id: string }, dr
     const [e0, e1] = K.edgeEnds(edges[0]!.h),
       a = local(e0),
       b = local(e1);
-    if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-9)
+    if (Math.hypot(a[0] - b[0], a[1] - b[1]) < TOL.tight)
       anchorPoints.push({ id: an.id, x: a[0], y: a[1], fixed: true }); // seen end-on: a point in this plane
     else {
       anchorPoints.push(
@@ -159,7 +160,7 @@ function solveParts(p: SketchParams, body: Body | null, step: { id: string }, dr
 export function solvedPositions(
   p: SketchParams,
   body: Body | null = null,
-): { points: Record<string, [number, number]>; radii: Record<string, number>; world(x: number, y: number): V3 } {
+): { points: Record<string, [number, number]>; radii: Record<string, number>; world(x: number, y: number): RV3 } {
   const s = solveParts(p, body, { id: "read" });
   return { points: s.r.solution.points, radii: s.r.solution.circles, world: s.world };
 }
@@ -169,7 +170,7 @@ export { segsOf } from "./definition.ts";
 export function makeSketch(p: SketchParams, body: Body | null, step: { id: string }, drag?: SolveOptions): Sketch {
   const { F, world, reference, arcEnds, r } = solveParts(p, body, step, drag);
   const sol = r.solution.points,
-    normal = F.normal as V3,
+    normal = F.normal as RV3,
     drawn: Line[] = [],
     segs: Seg[] = segsOf(p, sol, r.solution.circles);
   const drawnEnds = new Map<string, { a: [number, number]; b: [number, number] }>(),
@@ -197,7 +198,7 @@ export function makeSketch(p: SketchParams, body: Body | null, step: { id: strin
       R = r.solution.circles[a.id]!,
       ta = Math.atan2(s0[1] - c[1], s0[0] - c[0]),
       tb = Math.atan2(e0[1] - c[1], e0[0] - c[0]);
-    if (Math.hypot(s0[0] - e0[0], s0[1] - e0[1]) < 1e-9 * Math.max(1, R))
+    if (Math.hypot(s0[0] - e0[0], s0[1] - e0[1]) < TOL.tight * Math.max(1, R))
       throw new Refusal(`the arc ${a.id} starts and ends at the same place`, [a.id]);
     const sweep = a.cw ? norm(ta - tb) : norm(tb - ta),
       midT = a.cw ? ta - sweep / 2 : ta + sweep / 2;
@@ -242,7 +243,7 @@ export function makeSketch(p: SketchParams, body: Body | null, step: { id: strin
     const first = loop.pieces[at]!,
       d = drawnEnds.get(first.name),
       dist = (u: [number, number], v: [number, number]) => Math.hypot(u[0] - v[0], u[1] - v[1]);
-    const backwards = !!d && dist(first.a, d.a) + dist(first.b, d.b) > dist(first.a, d.b) + dist(first.b, d.a) + 1e-12;
+    const backwards = !!d && dist(first.a, d.a) + dist(first.b, d.b) > dist(first.a, d.b) + dist(first.b, d.a) + TOL.noise;
     let ps = loop.pieces,
       j = at;
     if (backwards) {
@@ -368,7 +369,7 @@ const flipRange = (c: Constraint): Pick<Constraint, "min" | "max"> => ({
 });
 const clean = (v: number) => {
   const r = Math.round(v);
-  return Math.abs(v - r) < 1e-9 ? r : v;
+  return Math.abs(v - r) < TOL.tight ? r : v;
 };
 /**
  * What a copy keeps of a sketch's constraints. A relation is kept as it is if it means the same after the motion (a length, a parallel, a tangent: all of those); a relation tied to the world's axes
@@ -392,7 +393,7 @@ export function carryConstraints(
   const mirrored = M[0][0] * M[1][1] - M[0][1] * M[1][0] < 0,
     ex = [clean(M[0][0]), clean(M[1][0])],
     ey = [clean(M[0][1]), clean(M[1][1])]; // where the axes go: M applied to (1,0) and (0,1)
-  const axis = (v: number[]): "h" | "v" | null => (Math.abs(v[1]!) < 1e-9 ? "h" : Math.abs(v[0]!) < 1e-9 ? "v" : null);
+  const axis = (v: number[]): "h" | "v" | null => (Math.abs(v[1]!) < TOL.tight ? "h" : Math.abs(v[0]!) < TOL.tight ? "v" : null);
   const xAxis = axis(ex),
     turned = xAxis === null; // the x axis goes to a world axis only for a quarter turn or a mirror in an axis
   const levels: string[] = [],

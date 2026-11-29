@@ -6,8 +6,8 @@ import { regionAt, type Region } from "./interaction/extrude.ts";
 import { vOf, type Frame } from "./planes.ts";
 import type { RegionPick } from "./selection.ts";
 import type { Core } from "./sketching/core.ts";
-import { to3, type P2 } from "./sketching/plane.ts";
-import type { V3 } from "./vec.ts";
+import { to3 } from "./sketching/plane.ts";
+import type { V3, V2 } from "./geometry/vec.ts";
 
 /** a figure to be drawn lit: its outline and holes in the plane's axes, and the plane */
 export interface LitRegion {
@@ -21,7 +21,7 @@ export function createRegionSelect(K: Core) {
     pickedAt = 0; // (when a figure was picked, ms: its colour spreads from the click over the time after)
   const found = new WeakMap<SketchParams, Map<string, Region | null>>();
   /** the figure a place of a drawing is inside (null: none), kept for the same drawing and place */
-  const regionOf = (p: SketchParams, q: P2): Region | null => {
+  const regionOf = (p: SketchParams, q: V2): Region | null => {
     let m = found.get(p);
     if (!m) found.set(p, (m = new Map()));
     const k = `${q[0]},${q[1]}`;
@@ -36,23 +36,23 @@ export function createRegionSelect(K: Core) {
     a.loops[0]![0]![1] === b.loops[0]![0]![1];
   return {
     /** The figure a place is inside, with its drawing and plane: what an extrude is made from (null: none). */
-    at(key: string, q: P2): { key: string; frame: Frame; def: SketchParams; region: Region } | null {
+    at(key: string, q: V2): { key: string; frame: Frame; def: SketchParams; region: Region } | null {
       const def = defs.get(key),
         frame = frameOf(key),
         region = def && frame ? regionOf(def, q) : null;
       return def && frame && region ? { key, frame, def, region } : null;
     },
     /** A click with no tool that has hit no part of the drawing: the figure it is inside is picked. Returns whether there was one. */
-    pick(c: { key: string; p: SketchParams; q: P2; f: Frame; behind: boolean }): boolean {
+    pick(c: { key: string; p: SketchParams; q: V2; f: Frame; behind: boolean }): boolean {
       if (c.behind || !regionOf(c.p, c.q)) return false;
       sel.setRegion({ key: c.key, at: c.q, click: to3(c.f, c.q) });
       pickedAt = performance.now();
       return true;
     },
     /** whether a figure of the drawing is under a place of its plane */
-    has: (c: { p: SketchParams; q: P2 }): boolean => regionOf(c.p, c.q) !== null,
+    has: (c: { p: SketchParams; q: V2 }): boolean => regionOf(c.p, c.q) !== null,
     /** the figure pointed at (null: none), chosen by the page from what is under the pointer (`interaction/candidates.ts`) */
-    point(c: { key: string; q: P2; f: Frame } | null): void {
+    point(c: { key: string; q: V2; f: Frame } | null): void {
       over = c ? { key: c.key, at: c.q, click: to3(c.f, c.q) } : null;
     },
     leave: (): void => {

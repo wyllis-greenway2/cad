@@ -1,22 +1,23 @@
 // The operation a tool for what is picked on a body opens (`dec_task_handles`): round and chamfer (the arrow out of the edge), push and pull (the arrow on the face, with the kinds the engine says the face has). The page gives the engine's facts; the descriptions are `interaction/operations.ts`.
+import { TOL } from "./geometry/tolerance.ts";
 import type { Selection } from "./bodyselect.ts";
 import { flushPull, type PlaneRef } from "./engine/flush.ts";
 import { idKey } from "./engine/id.ts";
-import type { Cam } from "./camera.ts";
+import type { Viewport } from "./camera.ts";
 import { edgeAnchor, faceAnchor, nearOnFace, nearestOnEdges, normalAt } from "./interaction/anchors.ts";
 import { asideMm, spotBeside, wayAcross } from "./interaction/arrowspot.ts";
 import { edgesAround } from "./interaction/pick.ts";
 import type { Operation } from "./interaction/operation.ts";
 import { pushOp, roundOp, type PullInfo } from "./interaction/operations.ts";
 import type { createStudio } from "./studio.ts";
-import { add, scale, sub, unit, type V3 } from "./vec.ts";
+import { add, unit, type V3 } from "./geometry/vec.ts";
 
 export interface BodyOpsHost {
   /** the flat faces of the scene, as planes (`engine/flush.ts`): what a pull can be flush with */
   planes(): PlaneRef[];
   studio: Pick<ReturnType<typeof createStudio>, "state" | "ask">;
   /** the camera, to put an arrow a little way from the click in pixels */
-  view(): { cam: Cam; w: number; h: number };
+  view(): Viewport;
   faceFacts(body: string, id: string): { ne: readonly number[]; ce: readonly number[] } | null;
 }
 /** the triangles of a face (x y z each) */
@@ -71,7 +72,7 @@ export function createBodyOps(host: BodyOpsHost) {
           return fi ? normalAt(mesh, fi, at) : null;
         });
         const sum = ns[0] && ns[1] ? add(ns[0], ns[1]) : null,
-          normal = sum && Math.hypot(...sum) > 1e-6 ? unit(sum) : null;
+          normal = sum && Math.hypot(...sum) > TOL.normal ? unit(sum) : null;
         return roundOp(
           {
             body: sel.body,

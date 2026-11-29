@@ -1,5 +1,6 @@
 // One question for every case (`q_motion_probe_domain`, `in_1627`): for some parts that can move by a few numbers (a MOTION), which relations of the table fit them, would the solver accept them, and are they within reach of holding, and
 // at what numbers do they hold? The parts at rest (adjusted a little), a part dragged (moved by an offset), a corner of several lines, a circle's radius are all motions; what differs is only the reach. Pure: a system in, answers out; no screen.
+import { TOL } from "../geometry/tolerance.ts";
 import { kindTuples, offerable, standingOf, type PartKind } from "./relations.ts";
 import { RELATIONS, residualsOf, type Constraint, type Relation, type System } from "./solver.ts";
 
@@ -55,7 +56,7 @@ export function radiating(S: System, circle: string): Motion {
     dim: 2,
     affected: affectedBy(S, ends, [circle]),
     at: (q) => {
-      const r = Math.hypot(q[0]! - centre.x, q[1]! - centre.y) || 1e-9;
+      const r = Math.hypot(q[0]! - centre.x, q[1]! - centre.y) || TOL.tight;
       return {
         ...S,
         circles: S.circles.map((c) => (c.id === circle ? { ...c, r } : c)),
@@ -144,7 +145,7 @@ export function landN(
   for (let it = 0; it < steps; it++) {
     const r = res(q);
     if (r.length === 0 || r.length > 2 || !r.every(Number.isFinite)) return null;
-    if (norm(r) < 1e-9) return q;
+    if (norm(r) < TOL.tight) return q;
     const h = 1e-5,
       J = q.map((_, j) => {
         const up = [...q],
@@ -172,7 +173,7 @@ export function landN(
     if (it === 0 && norm(step) > 3 * within) return null;
     q = q.map((v, j) => v + step[j]!);
   }
-  return norm(res(q)) < 1e-6 ? q : null;
+  return norm(res(q)) < TOL.normal ? q : null;
 }
 export interface InRange {
   cand: Cand;
@@ -189,7 +190,7 @@ export function aboutMotion(res: (q: number[]) => number[], q0: readonly number[
     dn[j]! -= h;
     const a = res(up),
       b = res(dn);
-    return a.some((v, i) => Math.abs(v - b[i]!) > 1e-9);
+    return a.some((v, i) => Math.abs(v - b[i]!) > TOL.tight);
   });
 }
 /** every relation among `cands` that is within reach of holding from `q0` (`reach`, mm: one distance for every relation, the Newton step is in mm whatever the unit of the row), that depends on the motion, and that the solver would add */
@@ -216,7 +217,7 @@ export interface Arrow {
   /** the part it is of: a point, or a circle (its edge) */ of?: string;
 }
 /** what moves between two states of a system, for any part: a point from where it was to where it is; a circle whose radius changed, its edge (at the place where it moves most: along the centre's move when it moved, else toward `toward`, the other part it is being matched to). A line or arc moves by its points. Nothing is special to a relation (`in_1631`) */
-export function displacements(before: System, after: System, toward: readonly string[] = [], least = 1e-3): Arrow[] {
+export function displacements(before: System, after: System, toward: readonly string[] = [], least = TOL.visible): Arrow[] {
   const out: Arrow[] = [];
   const at = (S: System, id: string) => S.points.find((p) => p.id === id);
   for (const p of before.points) {

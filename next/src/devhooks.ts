@@ -17,7 +17,7 @@ import type { createSketch } from "./sketching/control.ts";
 import type { Undo } from "./interaction/undo.ts";
 import { to3 } from "./sketching/plane.ts";
 import * as view from "./view.ts";
-import type { V3 } from "./vec.ts";
+import type { V3 } from "./geometry/vec.ts";
 
 /** the page's parts the hooks reach: the controllers as they are, and a few functions of the page */
 export interface HookParts {

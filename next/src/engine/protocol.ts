@@ -1,8 +1,9 @@
 // What crosses between the engine's worker and the caller (E16, E17): plain data only. A body holds kernel objects and cannot cross, so the caller sees a snapshot of each step:
 // its status, its faces with their ids and facts, its lines, its notes. Ids travel as text (`idKey`) with a readable label.
+import type { RV3 } from "../geometry/vec.ts";
 import type { Ask } from "./asks.ts";
 import type { Status } from "./engine.ts";
-import type { V3 } from "./kernel.ts";
+
 import type { Note } from "./lineage.ts";
 import type { Step } from "./steps.ts";
 
@@ -13,12 +14,12 @@ export interface FaceSnap {
   defect: boolean;
   type: string;
   area: number;
-  ce: V3;
-  ne: V3;
+  ce: RV3;
+  ne: RV3;
 }
 export interface LineSnap {
   id: string;
-  ends: [V3, V3] | null;
+  ends: [RV3, RV3] | null;
   from: "sketch" | "body";
 }
 /** a body of the answer (E38, E42): its name, the ids of its faces, its volume */

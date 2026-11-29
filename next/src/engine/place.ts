@@ -1,13 +1,14 @@
 // The `place` step (E60, `dec_body_placement`): bodies put where mates between their faces say. One step, the whole placement: it takes a scene of bodies, reads each mate's two faces (by their ids, E6) as planes and
 // axes, solves the poses of the bodies that must move (`placement.ts`: the sketch solver's machinery over poses), and moves them; no face id changes. Recomputed from its inputs every time, so it replays exactly and
 // an edit of a mate's number is an edit of this step. A set of mates that cannot all hold is refused and the mates named (`Refusal`, E55), never ranked; what is left free is said in a note.
+import { TOL } from "../geometry/tolerance.ts";
+import type { RV3 } from "../geometry/vec.ts";
 import { type Id, idKey, show } from "./id.ts";
 import * as K from "./kernel.ts";
 import { type Body, bodyOf } from "./lineage.ts";
 import { type BodyIn, type Mate, type MateKind, type Prim, place } from "./placement.ts";
 import { type Ctx, Refusal, checked, kinds, needBody } from "./steps.ts";
 
-type V3 = K.V3;
 export interface MateParams {
   id: string;
   kind: MateKind;
@@ -39,10 +40,10 @@ function primOf(scene: Body, face: Id): { body: string; prim: Prim } {
   );
 }
 /** the middle of a body (the point it turns about): the middle of the box its faces lie in */
-function middle(scene: Body, key: string): V3 {
+function middle(scene: Body, key: string): RV3 {
   const rec = scene.bodies.find((b) => idKey(b.id) === key)!;
-  let lo: V3 = [Infinity, Infinity, Infinity],
-    hi: V3 = [-Infinity, -Infinity, -Infinity];
+  let lo: RV3 = [Infinity, Infinity, Infinity],
+    hi: RV3 = [-Infinity, -Infinity, -Infinity];
   for (const f of rec.faces) {
     const q = K.facts(f.h);
     lo = [Math.min(lo[0], q.lo[0]), Math.min(lo[1], q.lo[1]), Math.min(lo[2], q.lo[2])];
@@ -93,12 +94,12 @@ kinds["place"] = {
       const rec = first.bodies.find((b) => idKey(b.id) === key)!,
         who = rec.faces[0]!.id,
         step = (params: Record<string, unknown>) => ({ ...ctx, step: { ...ctx.step, params } });
-      if (pose.deg > 1e-9)
+      if (pose.deg > TOL.tight)
         scene = kinds.turn!.run(
           [scene],
           step({ body: who, axis: pose.axis, deg: pose.deg, pivot: pose.pivot }),
         ) as Body;
-      if (Math.hypot(...pose.by) > 1e-12) scene = kinds.move!.run([scene], step({ body: who, by: pose.by })) as Body;
+      if (Math.hypot(...pose.by) > TOL.noise) scene = kinds.move!.run([scene], step({ body: who, by: pose.by })) as Body;
       if (done.length) {
         /* each intermediate is a temporary of this step */
       }

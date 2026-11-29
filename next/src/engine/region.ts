@@ -1,12 +1,13 @@
+import { TOL } from "../geometry/tolerance.ts";
+import { dist2, type V2 } from "../geometry/vec.ts";
 // The regions of a sketch (E63): the drawn lines, arcs and circles are cut at every crossing and touch into a planar graph; the bounded areas are the regions; a profile is the set of regions that are filled
 // (the even-odd rule, or the ones named by a point inside each); its boundary is the edges with a filled region on one side only, traced into loops (outlines and holes). Pure: numbers in, numbers out; no kernel.
 // Membership tests (which region a point is in, how many times a ray crosses) use the arcs as polylines of at most 3 degrees; the boundary that comes out is exact (lines and arcs with their own ends).
-export type Pt = [number, number];
 export type Seg = { name: string } & (
-  | { kind: "line"; a: Pt; b: Pt }
+  | { kind: "line"; a: V2; b: V2 }
   | {
       kind: "arc";
-      c: Pt;
+      c: V2;
       r: number;
       /** where it starts, radians */ t0: number;
       /** how far it goes counter-clockwise, in (0, 2 pi] */ sweep: number;
@@ -17,14 +18,14 @@ export interface Piece {
   name: string;
   k: number;
   of: number;
-  a: Pt;
-  b: Pt;
-  mid?: Pt;
-  arc?: { c: Pt; r: number };
+  a: V2;
+  b: V2;
+  mid?: V2;
+  arc?: { c: V2; r: number };
 }
 export interface Loop {
   pieces: Piece[];
-  /** the loop is one whole circle */ whole?: { name: string; c: Pt; r: number };
+  /** the loop is one whole circle */ whole?: { name: string; c: V2; r: number };
   /** signed: outlines run counter-clockwise */ area: number;
 }
 export interface Profile {
@@ -32,7 +33,7 @@ export interface Profile {
   holes: Loop[];
 }
 export interface Faces {
-  sample: Pt;
+  sample: V2;
   area: number;
   filled: boolean;
 }
@@ -65,12 +66,12 @@ interface Half {
 }
 
 /** where along a segment a parameter is: a line goes 0 to 1, an arc goes from its start by an angle (radians) */
-export const pointOnSeg = (s: Seg, p: number): Pt =>
+export const pointOnSeg = (s: Seg, p: number): V2 =>
   s.kind === "line"
     ? [s.a[0] + (s.b[0] - s.a[0]) * p, s.a[1] + (s.b[1] - s.a[1]) * p]
     : [s.c[0] + s.r * Math.cos(s.t0 + p), s.c[1] + s.r * Math.sin(s.t0 + p)];
 /** where a point lies along a segment (the parameter of `pointOnSeg`), or null if it is not on it (within `eps`) */
-export function alongSeg(s: Seg, q: Pt, eps: number): number | null {
+export function alongSeg(s: Seg, q: V2, eps: number): number | null {
   if (s.kind === "line") {
     const dx = s.b[0] - s.a[0],
       dy = s.b[1] - s.a[1],
@@ -83,13 +84,13 @@ export function alongSeg(s: Seg, q: Pt, eps: number): number | null {
   if (Math.abs(hyp(q[0] - s.c[0], q[1] - s.c[1]) - s.r) > eps) return null;
   let u = norm(Math.atan2(q[1] - s.c[1], q[0] - s.c[0]) - s.t0);
   if (u > TAU - eps / s.r) u = 0;
-  if (!(s.sweep >= TAU - 1e-12) && u > s.sweep + eps / s.r) return null;
+  if (!(s.sweep >= TAU - TOL.noise) && u > s.sweep + eps / s.r) return null;
   return u;
 }
 /** the places two segments cross (of their whole lines and circles: the caller says whether each is on its segment, by `alongSeg`) */
-export function crossingPoints(s: Seg, u: Seg, eps: number): Pt[] {
-  const out: Pt[] = [],
-    dist2 = (p: Pt, q: Pt) => hyp(p[0] - q[0], p[1] - q[1]);
+export function crossingPoints(s: Seg, u: Seg, eps: number): V2[] {
+  const out: V2[] = [],
+    dist2 = (p: V2, q: V2) => hyp(p[0] - q[0], p[1] - q[1]);
   const lineCircle = (l: Extract<Seg, { kind: "line" }>, c: Extract<Seg, { kind: "arc" }>) => {
     const dx = l.b[0] - l.a[0],
       dy = l.b[1] - l.a[1],
@@ -132,23 +133,22 @@ export function crossingPoints(s: Seg, u: Seg, eps: number): Pt[] {
   return out;
 }
 
-export function regions(segs: readonly Seg[], opts: { pick?: readonly Pt[] } = {}): Result {
+export function regions(segs: readonly Seg[], opts: { pick?: readonly V2[] } = {}): Result {
   // (the tolerance is a fraction of the drawing's size, and well above what the solver leaves: a tangent is a double crossing that is met only within the noise of the solve, and a size-free number would meet it at one scale and miss it at the next)
   const ext = Math.max(
-      1e-6,
+      TOL.normal,
       ...segs
         .flatMap((s) =>
           s.kind === "line" ? [...s.a, ...s.b] : [s.c[0] + s.r, s.c[1] + s.r, s.c[0] - s.r, s.c[1] - s.r],
         )
         .map(Math.abs),
     ),
-    eps = 1e-7 * ext;
+    eps = TOL.fine * ext;
   const pointAt = pointOnSeg;
-  const closed = (s: Seg) => s.kind === "arc" && s.sweep >= TAU - 1e-12;
-  const dist2 = (p: Pt, q: Pt) => hyp(p[0] - q[0], p[1] - q[1]);
-  const along = (s: Seg, q: Pt): number | null => alongSeg(s, q, eps);
+  const closed = (s: Seg) => s.kind === "arc" && s.sweep >= TAU - TOL.noise;
+  const along = (s: Seg, q: V2): number | null => alongSeg(s, q, eps);
   // the candidate places where something is cut: every crossing of two segments, every end
-  const cand: Pt[] = [];
+  const cand: V2[] = [];
   for (let i = 0; i < segs.length; i++) {
     const s = segs[i]!;
     if (s.kind === "line") cand.push(s.a, s.b);
@@ -159,8 +159,8 @@ export function regions(segs: readonly Seg[], opts: { pick?: readonly Pt[] } = {
     }
   }
   // the vertices: candidates that are the same place are one
-  const vx: Pt[] = [],
-    vertex = (p: Pt): number => {
+  const vx: V2[] = [],
+    vertex = (p: V2): number => {
       for (let i = 0; i < vx.length; i++) if (dist2(vx[i]!, p) < eps * 10) return i;
       vx.push(p);
       return vx.length - 1;
@@ -196,10 +196,10 @@ export function regions(segs: readonly Seg[], opts: { pick?: readonly Pt[] } = {
   const ps: Piece0[] = [];
   for (const p of pieces) if (!ps.some((q) => same(q, p))) ps.push(p);
   // the polyline of a piece (for the tests of membership)
-  const poly = (p: Piece0, fwd = true): Pt[] => {
+  const poly = (p: Piece0, fwd = true): V2[] => {
     const s = segs[p.seg]!,
       n = s.kind === "line" ? 1 : Math.max(2, Math.ceil((p.p1 - p.p0) / (Math.PI / 60))),
-      out: Pt[] = [];
+      out: V2[] = [];
     for (let i = 0; i <= n; i++) out.push(pointAt(s, p.p0 + ((p.p1 - p.p0) * i) / n));
     return fwd ? out : out.reverse();
   };
@@ -227,7 +227,7 @@ export function regions(segs: readonly Seg[], opts: { pick?: readonly Pt[] } = {
   halves.forEach((h, i) => out[h.from]!.push(i));
   const order = (a: number, b: number) => {
     const d = norm(halves[a]!.ang - halves[b]!.ang);
-    return d < 1e-9 || d > TAU - 1e-9
+    return d < TOL.tight || d > TAU - TOL.tight
       ? halves[a]!.kappa - halves[b]!.kappa
       : norm(halves[a]!.ang) - norm(halves[b]!.ang);
   };
@@ -256,8 +256,8 @@ export function regions(segs: readonly Seg[], opts: { pick?: readonly Pt[] } = {
     } while (g !== h && list.length <= halves.length);
     cycles.push(list);
   }
-  const pts = (list: number[]): Pt[] => list.flatMap((h) => poly(ps[halves[h]!.piece]!, halves[h]!.fwd).slice(0, -1));
-  const areaOf = (q: Pt[]) => {
+  const pts = (list: number[]): V2[] => list.flatMap((h) => poly(ps[halves[h]!.piece]!, halves[h]!.fwd).slice(0, -1));
+  const areaOf = (q: V2[]) => {
     let a = 0;
     for (let i = 0; i < q.length; i++) {
       const p = q[i]!,
@@ -266,7 +266,7 @@ export function regions(segs: readonly Seg[], opts: { pick?: readonly Pt[] } = {
     }
     return a / 2;
   };
-  const inside = (q: Pt[], p: Pt): boolean => {
+  const inside = (q: V2[], p: V2): boolean => {
     let c = false;
     for (let i = 0, j = q.length - 1; i < q.length; j = i++) {
       const a = q[i]!,
@@ -300,11 +300,11 @@ export function regions(segs: readonly Seg[], opts: { pick?: readonly Pt[] } = {
   for (const p of ps) comp[find(p.v0)] = find(p.v1);
   const compOf = (c: number) => find(halves[cycles[c]![0]!]!.from);
   // the faces: positive cycles; a component's outer boundary (a negative cycle) is a hole of the smallest face of another component that holds it
-  const faceCycles = cycles.map((_, i) => i).filter((i) => area[i]! > 1e-12 * ext * ext);
+  const faceCycles = cycles.map((_, i) => i).filter((i) => area[i]! > TOL.noise * ext * ext);
   const holeOf = new Map<number, number>(); // negative cycle -> the face (a cycle) that holds it, or absent
   const holes = new Map<number, number[]>();
   cycles.forEach((_, i) => {
-    if (area[i]! > -1e-12 * ext * ext) return;
+    if (area[i]! > -TOL.noise * ext * ext) return;
     const probe = poly_[i]![0]!;
     let best = -1;
     for (const f of faceCycles)
@@ -319,7 +319,7 @@ export function regions(segs: readonly Seg[], opts: { pick?: readonly Pt[] } = {
     return area[c]! > 0 ? c : (holeOf.get(c) ?? -1);
   }; // -1: outside everything
   // the sample point of a face, the left of the middle of its first edge; the parity of the crossings of a slanted ray with every piece
-  const crossings = (p: Pt): number => {
+  const crossings = (p: V2): number => {
     let n = 0;
     const ray = 0.7137;
     for (const pc of ps) {
@@ -338,17 +338,17 @@ export function regions(segs: readonly Seg[], opts: { pick?: readonly Pt[] } = {
     }
     return n;
   };
-  const sampleOf = (f: number): Pt => {
+  const sampleOf = (f: number): V2 => {
     const h = cycles[f]![0]!,
       q = poly(ps[halves[h]!.piece]!, halves[h]!.fwd),
       a = q[0]!,
       b = q[1]!,
-      m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+      m: V2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
       L = hyp(b[0] - a[0], b[1] - a[1]) || 1,
-      d = 1e-6 * ext;
+      d = TOL.normal * ext;
     return [m[0] - ((b[1] - a[1]) / L) * d, m[1] + ((b[0] - a[0]) / L) * d];
   };
-  const faceOfPoint = (p: Pt): number => {
+  const faceOfPoint = (p: V2): number => {
     let best = -1;
     for (const f of faceCycles)
       if (
@@ -403,7 +403,7 @@ export function regions(segs: readonly Seg[], opts: { pick?: readonly Pt[] } = {
         a = H.fwd ? P.p0 : P.p1,
         b = H.fwd ? P.p1 : P.p0,
         r = runs[runs.length - 1];
-      if (r && r.seg === P.seg && r.fwd === H.fwd && r.v1 === H.from && Math.abs(r.p1 - a) < 1e-12) {
+      if (r && r.seg === P.seg && r.fwd === H.fwd && r.v1 === H.from && Math.abs(r.p1 - a) < TOL.noise) {
         r.p1 = b;
         r.v1 = H.to;
       } else runs.push({ seg: P.seg, fwd: H.fwd, p0: a, p1: b, v0: H.from, v1: H.to });
@@ -412,7 +412,7 @@ export function regions(segs: readonly Seg[], opts: { pick?: readonly Pt[] } = {
       l = runs[runs.length - 1];
     if (runs.length > 1 && f!.seg === l!.seg && f!.fwd === l!.fwd && l!.v1 === f!.v0) {
       const gap = norm(f!.p0 - l!.p1);
-      if (gap < 1e-12 || gap > TAU - 1e-12) {
+      if (gap < TOL.noise || gap > TAU - TOL.noise) {
         l!.p1 = f!.p1 + (closed(segs[f!.seg]!) ? (f!.fwd ? TAU : -TAU) : 0);
         l!.v1 = f!.v1;
         runs.shift();

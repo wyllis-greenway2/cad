@@ -1,5 +1,7 @@
 // The curved step kinds (E7): revolve, loft, sweep, shell. Their lineage comes from the kernel's report for each operation (spike 6); where it is silent, an exact rule from the step's own inputs names the face.
 // Registered into the same table as the others (`kinds`); the engine imports this file for that.
+import { TOL } from "../geometry/tolerance.ts";
+import type { RV3 } from "../geometry/vec.ts";
 import { type Id, mint } from "./id.ts";
 import * as K from "./kernel.ts";
 import { type Body, type Claim, type FaceRec, carry, fromClaims } from "./lineage.ts";
@@ -15,11 +17,10 @@ import {
   profileFace,
   sidesFromProfile,
 } from "./steps.ts";
-import { dot, scale, sub, unit } from "./vec.ts";
+import { dot, scale, sub, unit } from "../geometry/vec.ts";
 
-type V3 = K.V3;
 
-const profilePoints = (sk: Sketch): V3[] => {
+const profilePoints = (sk: Sketch): RV3[] => {
   if (sk.circle || sk.open || sk.lines.length < 3) throw new Error("this needs a closed shape of three lines or more");
   return sk.lines.map((l) => l.a);
 };
@@ -28,18 +29,18 @@ const profilePoints = (sk: Sketch): V3[] => {
  * An edge of the profile that lies across the axis turns into a flat disc or ring, and the kernel reports no face for it. The step's own profile names it: the unnamed flat face
  * across the axis, at the height of exactly one such line and with the radii of its ends (a disc runs from the axis out). Exactly one line fits, or the face stays a defect.
  */
-function flatFaces(body: Body, sk: Sketch, point: V3, dir: V3, step: string): Body {
-  const axial = (p: V3) => dot(sub(p, point), dir),
-    radial = (p: V3) => {
+function flatFaces(body: Body, sk: Sketch, point: RV3, dir: RV3, step: string): Body {
+  const axial = (p: RV3) => dot(sub(p, point), dir),
+    radial = (p: RV3) => {
       const d = sub(p, point),
         h = dot(d, dir);
       return Math.hypot(...(sub(d, scale(dir, h)) as unknown as [number, number, number]));
     };
-  const near = (a: number, b: number) => Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
+  const near = (a: number, b: number) => Math.abs(a - b) < TOL.normal * Math.max(1, Math.abs(a), Math.abs(b));
   for (const f of body.faces) {
     if (!f.defect) continue;
     const q = K.facts(f.h);
-    if (q.type !== "PLANE" || Math.abs(Math.abs(dot(q.ne, dir)) - 1) > 1e-9) continue;
+    if (q.type !== "PLANE" || Math.abs(Math.abs(dot(q.ne, dir)) - 1) > TOL.tight) continue;
     const radii = [
       ...new Set(
         K.faceEdges(f.h)
@@ -72,7 +73,7 @@ kinds["revolve"] = {
   outputs: "body",
   run: (inputs, { step, age }) => {
     const sk = needSketch(inputs[0]),
-      ax = (step.params.axis as { point: V3; dir: V3 } | undefined) ?? { point: [0, 0, 0] as V3, dir: [0, 0, 1] as V3 },
+      ax = (step.params.axis as { point: RV3; dir: RV3 } | undefined) ?? { point: [0, 0, 0] as RV3, dir: [0, 0, 1] as RV3 },
       dir = unit(ax.dir),
       deg = typeof step.params.deg === "number" ? step.params.deg : 360;
     profilePoints(sk);
@@ -118,7 +119,7 @@ kinds["sweep"] = {
     const prof = needSketch(inputs[0]),
       path = needSketch(inputs[1]);
     if (!path.open || !path.lines.length) throw new Error("the second sketch must be an open path");
-    const spine: V3[] = [path.lines[0]!.a, ...path.lines.map((l) => l.b)],
+    const spine: RV3[] = [path.lines[0]!.a, ...path.lines.map((l) => l.b)],
       face = profileFace(prof),
       p = K.pipe(spine, face);
     // how far along the path a face lies: the length to the nearest point of the path (exact from the step's own path)
@@ -135,9 +136,9 @@ kinds["sweep"] = {
         const d = sub(l.b, l.a),
           len = Math.hypot(...d),
           t = Math.max(0, Math.min(1, dot(sub(c, l.a), d) / (len * len))),
-          q: V3 = [l.a[0] + d[0] * t, l.a[1] + d[1] * t, l.a[2] + d[2] * t],
+          q: RV3 = [l.a[0] + d[0] * t, l.a[1] + d[1] * t, l.a[2] + d[2] * t],
           dist = Math.hypot(...sub(c, q));
-        if (dist < best - 1e-9) {
+        if (dist < best - TOL.tight) {
           best = dist;
           at = l.from + t * len;
         }

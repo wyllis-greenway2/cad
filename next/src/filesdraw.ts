@@ -1,3 +1,4 @@
+import { FIXED } from "./css.ts";
 // The page's file service (the platform's part of `in_1569`): a file given to the person to keep, and a file taken from them. Text and bytes only; what is in them is `interaction/files.ts` and the engine's.
 export function download(name: string, data: string | Uint8Array, mime = "application/octet-stream"): void {
   const blob = new Blob([data as BlobPart], { type: mime }),
@@ -19,7 +20,7 @@ export function chooseFile(): Promise<{ name: string; text: string } | null> {
       input.type = "file";
       input.id = "file-input";
       input.accept = ".cad,.json,application/json,text/plain";
-      input.style.cssText = "position:fixed;left:-1000px;top:0;opacity:0";
+      input.style.cssText = `${FIXED};left:-1000px;top:0;opacity:0`;
       document.body.appendChild(input);
     }
     const el = input;

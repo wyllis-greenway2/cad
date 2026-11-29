@@ -1,12 +1,12 @@
 // Holes as a step (E76): a round hole put into a face of a body: where (on the face), how wide, how deep (a number, or through), and optionally a counterbore. The old way was a circle sketched on the face
 // and a cut, two steps that the person had to keep in step; this is one step with the numbers a hole has. Its faces are named by the step (the wall, the bottom, the counterbore's wall and floor), so a later
 // step can refer to the wall of the hole and an edit of the diameter keeps the names.
+import type { RV3 } from "../geometry/vec.ts";
 import { type Id, mint } from "./id.ts";
 import * as K from "./kernel.ts";
 import { type Body, type Claim, fromClaims } from "./lineage.ts";
 import { type Sketch, at, checked, frameOf, joinTool, kinds, meta, needBody, num, sidesFromProfile } from "./steps.ts";
 
-type V3 = K.V3;
 export interface HoleParams {
   /** the face the hole is put into */ face: Id;
   /** where, in the face's own frame (across, along) from its centre; the centre when not given */ at?: [
@@ -19,15 +19,15 @@ export interface HoleParams {
 }
 /** a cylinder of `r` from `margin` above the face's plane at `c`, down `depth + margin` along minus the normal: the claims name its wall and its bottom */
 function cylinder(
-  c: V3,
-  n: V3,
+  c: RV3,
+  n: RV3,
   r: number,
   depth: number,
   margin: number,
   step: string,
   tag: string,
 ): { solid: K.Solid; claims: Claim[]; report: K.Report } {
-  const top: V3 = [c[0] + n[0] * margin, c[1] + n[1] * margin, c[2] + n[2] * margin],
+  const top: RV3 = [c[0] + n[0] * margin, c[1] + n[1] * margin, c[2] + n[2] * margin],
     face = K.profileFace({ kind: "circle", c: top, r, normal: n }),
     p = K.prism(face, [-n[0] * (depth + margin), -n[1] * (depth + margin), -n[2] * (depth + margin)]);
   const claims: Claim[] = [{ id: mint(step, tag, "bottom"), face: p.last }],

@@ -2,9 +2,10 @@
 // selection, the refusal and the constraints doing work that are shown for a moment (`st`), and the small things the parts all use: the plane under
 // the pointer, a pixel in mm, a change kept and said to the history. The drawing tools (`sketching/control.ts`), the dragging (`sketching/drag.ts`) and the
 // marks (`sketching/marks.ts`) are made over it.
-import { forwardDepth, viewHeight, type Cam } from "../camera.ts";
+import { TOL } from "../geometry/tolerance.ts";
+import { forwardDepth, viewHeight, type Viewport } from "../camera.ts";
 import { segsOf, solveDefinition } from "../engine/definition.ts";
-import { pointOnSeg, type Pt } from "../engine/region.ts";
+import { pointOnSeg } from "../engine/region.ts";
 import type { SketchParams } from "../engine/sketchstep.ts";
 import type { Tone } from "../interaction/style.ts";
 import type { Flash } from "../interaction/bubbles.ts";
@@ -14,12 +15,12 @@ import type { NoticeOptions } from "../interaction/notices.ts";
 import type { Frame } from "../planes.ts";
 import type { Selection } from "../selection.ts";
 import { settings } from "../settings.ts";
-import { onPlane, to2, to3, type P2 } from "./plane.ts";
+import { onPlane, to2, to3 } from "./plane.ts";
 import { vOf } from "../planes.ts";
-import { add, scale, type V3 } from "../vec.ts";
+import { add, scale, type V3, type V2 } from "../geometry/vec.ts";
 
 export interface SketchHost {
-  view(): { cam: Cam; w: number; h: number };
+  view(): Viewport;
   /** Every plane there is, by name (the sketches of a plane that is gone are let go), and the one that is on. */
   planes(): { all: Map<string, Frame>; on: string; step: number };
   ray(x: number, y: number): { o: V3; d: V3 };
@@ -131,28 +132,28 @@ export function createCore(host: SketchHost, on?: (label: string, merge?: string
     sel.setSketch(key, shift ? (was.includes(id) ? was.filter((q) => q !== id) : [...was, id]) : [id]);
   };
   /** the dash of a guide, as the old app's (`settings.helpers.dash` of the view's distance; worked from the view's height over twice the tangent of half its angle, so it is the same in the straight view) */
-  const dashAt = (f: Frame, q: P2) => {
+  const dashAt = (f: Frame, q: V2) => {
     const { cam } = host.view();
     return (
-      (viewHeight(cam, Math.max(forwardDepth(cam, to3(f, q)), 1e-3)) * settings.helpers.dash) /
+      (viewHeight(cam, Math.max(forwardDepth(cam, to3(f, q)), TOL.visible)) * settings.helpers.dash) /
       (2 * Math.tan((settings.view.fovDeg * Math.PI) / 360))
     );
   };
-  const mmPerPx = (f: Frame, q: P2) => {
+  const mmPerPx = (f: Frame, q: V2) => {
     const { cam, h } = host.view();
-    return viewHeight(cam, Math.max(forwardDepth(cam, to3(f, q)), 1e-3)) / h;
+    return viewHeight(cam, Math.max(forwardDepth(cam, to3(f, q)), TOL.visible)) / h;
   };
   /** the sizes of what is drawn on the sketch are in pixels, turned into mm where they stand (`in_1678`): `n` of `settings.sketch` */
-  const px = (f: Frame, q: P2, n: number) => mmPerPx(f, q) * n;
+  const px = (f: Frame, q: V2, n: number) => mmPerPx(f, q) * n;
   /** a point as a dot: one kind, its colour by tone and its size a share of the ball's (`in_1675`) */
-  const dot = (f: Frame, at: P2, tone: Tone, size = 1): DrawLine => ({
+  const dot = (f: Frame, at: V2, tone: Tone, size = 1): DrawLine => ({
     kind: "dot",
     tone,
     pts: [to3(f, at)],
     r: px(f, at, settings.sketch.ballPx * size),
   });
   /** the cursor's cross at a place (`size`: a share of the usual) */
-  const cross = (f: Frame, at: P2, size = 1): DrawLine[] => {
+  const cross = (f: Frame, at: V2, size = 1): DrawLine[] => {
     const arm = px(f, at, settings.sketch.crossPx * size),
       w = to3(f, at);
     return [
@@ -161,7 +162,7 @@ export function createCore(host: SketchHost, on?: (label: string, merge?: string
     ];
   };
   /** what the helpers say of a place, drawn: their ties, dashed guides (dashed at `at`) and dots */
-  const helpDrawn = (f: Frame, shown: { kind: DrawLine["kind"]; pts: P2[]; tone?: Tone }[], at: P2): DrawLine[] =>
+  const helpDrawn = (f: Frame, shown: { kind: DrawLine["kind"]; pts: V2[]; tone?: Tone }[], at: V2): DrawLine[] =>
     shown.map((l) => ({
       kind: l.kind,
       pts: l.pts.map((z) => to3(f, z)),
@@ -225,7 +226,7 @@ export function createCore(host: SketchHost, on?: (label: string, merge?: string
     st.flashUntil = now + 400;
     if (held.length) say("Held back by the constraints shown in red", 600);
   };
-  const polyline = (s: ReturnType<typeof segsOf>[number]): Pt[] =>
+  const polyline = (s: ReturnType<typeof segsOf>[number]): V2[] =>
     s.kind === "line"
       ? [s.a, s.b]
       : Array.from({ length: settings.sketch.circleSegments + 1 }, (_, k) =>

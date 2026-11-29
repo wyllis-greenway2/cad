@@ -1,6 +1,8 @@
 // Typing numbers while a figure is drawn (`dec_dimensions_measure_then_lock`, slice b, the old app's chip by the pointer): each tool names its measures once, as a relation of the table over the figure's free parts (`engine/free.ts`);
 // digits typed go to the active one, Tab changes it, a typed number holds that size where the pointer is (`engine/typed.ts`), and the figure is made with the typed numbers locked as dimensions. Pure.
-import { C, L, P, S, type Free, type Pt } from "../engine/free.ts";
+import { TOL } from "../geometry/tolerance.ts";
+import type { V2 } from "../geometry/vec.ts";
+import { C, L, P, S, type Free } from "../engine/free.ts";
 import type { Relation } from "../engine/solver.ts";
 import type { TypedMeasure } from "../engine/typed.ts";
 import type { DrawKind } from "./tools.ts";
@@ -37,7 +39,7 @@ export const FIELDS: Record<DrawKind, FieldSpec[]> = {
   arc: [],
 };
 /** the free thing of a tool once its first place is down */
-export function freeOf(kind: DrawKind, from: Pt, startId?: string): Free {
+export function freeOf(kind: DrawKind, from: V2, startId?: string): Free {
   const id = startId === undefined ? {} : { startId };
   return kind === "line"
     ? { shape: "line", from, ...id }
@@ -96,12 +98,12 @@ export function chipFields(
 export function madeNames(
   p: import("../engine/sketchstep.ts").SketchParams,
   sol: { points: Record<string, [number, number]> },
-  at: Pt,
-  start: Pt | null,
+  at: V2,
+  start: V2 | null,
 ): Partial<Record<typeof P | typeof S | typeof L | typeof C, string>> {
-  const near = (q: Pt | null) =>
+  const near = (q: V2 | null) =>
     q
-      ? p.points.find((x) => Math.hypot(sol.points[x.id]![0] - q[0], sol.points[x.id]![1] - q[1]) < 1e-6)?.id
+      ? p.points.find((x) => Math.hypot(sol.points[x.id]![0] - q[0], sol.points[x.id]![1] - q[1]) < TOL.normal)?.id
       : undefined;
   const made: Partial<Record<typeof P | typeof S | typeof L | typeof C, string>> = { [P]: near(at), [S]: near(start) };
   made[L] = (p.lines ?? []).find((l) => l.a === made[S] && l.b === made[P])?.id;

@@ -1,5 +1,7 @@
 // The kernel adapter (E1, `inv_kernel_boundary`): the only file that touches OCCT or replicad. Everything it hands out is plain data or an opaque handle;
 // the engine above it knows nothing of the kernel's own objects. Numbers it returns are exact (E11): rounding is for the screen only.
+import { TOL } from "../geometry/tolerance.ts";
+import type { RV3 } from "../geometry/vec.ts";
 import {
   Edge,
   Face,
@@ -14,7 +16,6 @@ import {
 } from "replicad";
 import initOC from "replicad-opencascadejs";
 
-export type V3 = readonly [number, number, number];
 type Raw = any; // the kernel's own objects: they do not leave this file
 export interface FaceH {
   readonly raw: Raw;
@@ -24,10 +25,10 @@ export interface EdgeH {
 }
 export interface Facts {
   type: string;
-  ne: V3;
-  ce: V3;
-  lo: V3;
-  hi: V3;
+  ne: RV3;
+  ce: RV3;
+  lo: RV3;
+  hi: RV3;
   area: number;
 }
 /** what a kernel operation says each face of its input became (the kernel's own history); it may say nothing for faces it did make (E7) */
@@ -212,51 +213,51 @@ export function facts(f: FaceH): Facts {
   factsOf.set(f, out);
   return out;
 }
-export function edgeEnds(e: EdgeH): [V3, V3] {
+export function edgeEnds(e: EdgeH): [RV3, RV3] {
   const E = new Edge(downcast(e.raw)),
     a = E.startPoint,
     b = E.endPoint,
-    out: [V3, V3] = [
+    out: [RV3, RV3] = [
       [a.x, a.y, a.z],
       [b.x, b.y, b.z],
     ];
   drop(a, b, E);
   return out;
 }
-export function edgeMid(e: EdgeH): V3 {
+export function edgeMid(e: EdgeH): RV3 {
   const E = new Edge(downcast(e.raw)),
     c = E.pointAt(0.5),
-    out: V3 = [c.x, c.y, c.z];
+    out: RV3 = [c.x, c.y, c.z];
   drop(c, E);
   return out;
 }
 /** the point of an edge at a fraction (0 to 1) of its length-parameter */
-export function edgeAt(e: EdgeH, u: number): V3 {
+export function edgeAt(e: EdgeH, u: number): RV3 {
   const E = new Edge(downcast(e.raw)),
     c = E.pointAt(u),
-    out: V3 = [c.x, c.y, c.z];
+    out: RV3 = [c.x, c.y, c.z];
   drop(c, E);
   return out;
 }
 /** the circle an edge lies on (a whole circle or an arc of one: its centre, radius, the way its plane faces, whether it is closed), or null for any other edge (a line, an ellipse, a spline) */
-export function edgeCircle(e: EdgeH): { c: V3; r: number; normal: V3; closed: boolean } | null {
+export function edgeCircle(e: EdgeH): { c: RV3; r: number; normal: RV3; closed: boolean } | null {
   const [s, f] = edgeEnds(e),
-    closed = Math.hypot(s[0] - f[0], s[1] - f[1], s[2] - f[2]) < 1e-9,
+    closed = Math.hypot(s[0] - f[0], s[1] - f[1], s[2] - f[2]) < TOL.tight,
     us = closed ? [0, 1 / 3, 2 / 3, 1 / 6, 5 / 6] : [0, 0.5, 1, 0.25, 0.75],
     P = us.map((u) => edgeAt(e, u));
   const a = P[0]!,
     b = P[1]!,
     c = P[2]!,
-    ab: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
-    ac: V3 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-  const n: V3 = [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]],
+    ab: RV3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+    ac: RV3 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  const n: RV3 = [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]],
     n2 = n[0] * n[0] + n[1] * n[1] + n[2] * n[2];
   if (n2 < 1e-18) return null; // three points in a line
   const d1 = ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2],
     d2 = ac[0] * ac[0] + ac[1] * ac[1] + ac[2] * ac[2];
   // the centre of the circle through three points: a + (|ac|2 (n x ab) + |ab|2 (ac x n)) / (2 |n|2), n = ab x ac
   const k = 1 / (2 * n2),
-    ctr: V3 = [
+    ctr: RV3 = [
       a[0] + k * (d2 * (n[1] * ab[2] - n[2] * ab[1]) + d1 * (ac[1] * n[2] - ac[2] * n[1])),
       a[1] + k * (d2 * (n[2] * ab[0] - n[0] * ab[2]) + d1 * (ac[2] * n[0] - ac[0] * n[2])),
       a[2] + k * (d2 * (n[0] * ab[1] - n[1] * ab[0]) + d1 * (ac[0] * n[1] - ac[1] * n[0])),
@@ -264,7 +265,7 @@ export function edgeCircle(e: EdgeH): { c: V3; r: number; normal: V3; closed: bo
   const r = Math.hypot(a[0] - ctr[0], a[1] - ctr[1], a[2] - ctr[2]),
     L = Math.sqrt(n2);
   for (const q of P.slice(3))
-    if (Math.abs(Math.hypot(q[0] - ctr[0], q[1] - ctr[1], q[2] - ctr[2]) - r) > 1e-7 * Math.max(1, r)) return null;
+    if (Math.abs(Math.hypot(q[0] - ctr[0], q[1] - ctr[1], q[2] - ctr[2]) - r) > TOL.fine * Math.max(1, r)) return null;
   return { c: ctr, r, normal: [n[0] / L, n[1] / L, n[2] / L], closed };
 }
 export function edgeLength(e: EdgeH): number {
@@ -275,20 +276,20 @@ export function edgeLength(e: EdgeH): number {
   });
 }
 /** the vertices of a solid, as points (in the order the kernel walks them) */
-export function vertexPoints(a: Solid): V3[] {
+export function vertexPoints(a: Solid): RV3[] {
   return scoped(() =>
     unique(a.raw, "TopAbs_VERTEX").map((v) => {
       const p = t(oc.BRep_Tool.Pnt(t(downcast(v))));
-      return [p.X(), p.Y(), p.Z()] as V3;
+      return [p.X(), p.Y(), p.Z()] as RV3;
     }),
   );
 }
 /** the vertices of a face, as points */
-export function faceVertexPoints(f: FaceH): V3[] {
+export function faceVertexPoints(f: FaceH): RV3[] {
   return scoped(() =>
     unique(f.raw, "TopAbs_VERTEX").map((v) => {
       const p = t(oc.BRep_Tool.Pnt(t(downcast(v))));
-      return [p.X(), p.Y(), p.Z()] as V3;
+      return [p.X(), p.Y(), p.Z()] as RV3;
     }),
   );
 }
@@ -369,7 +370,7 @@ const fail = (what: string): never => {
 
 /** one closed loop of a profile: a polygon whose sides may be arcs (a mid point on the side), or a circle (a centre, a radius, the way it faces) */
 export type Loop =
-  { kind: "poly"; pts: readonly V3[]; mids: readonly (V3 | null)[] } | { kind: "circle"; c: V3; r: number; normal: V3 };
+  { kind: "poly"; pts: readonly RV3[]; mids: readonly (RV3 | null)[] } | { kind: "circle"; c: RV3; r: number; normal: RV3 };
 /** a face bounded by a loop, with holes cut in it by the other loops (a profile with holes, E4) */
 export function profileFace(outer: Loop, holes: readonly Loop[] = []): FaceH {
   const mk = t(new oc.BRepBuilderAPI_MakeFace(loopWire(outer), true));
@@ -382,7 +383,7 @@ export function profileFace(outer: Loop, holes: readonly Loop[] = []): FaceH {
   return { raw: t(face) };
 }
 /** a closed polygon through 3D points (a sketch on any plane) */
-export const polygonFace3 = (points: readonly V3[]): FaceH =>
+export const polygonFace3 = (points: readonly RV3[]): FaceH =>
   profileFace({ kind: "poly", pts: points, mids: points.map(() => null) });
 function loopWire(l: Loop): Raw {
   if (l.kind === "circle")
@@ -402,7 +403,7 @@ function loopWire(l: Loop): Raw {
   }
   return t(assembleWire(edges).wrapped);
 }
-const wireOf = (pts: readonly V3[], closed: boolean): Raw => {
+const wireOf = (pts: readonly RV3[], closed: boolean): Raw => {
   const n = closed ? pts.length : pts.length - 1,
     edges = [];
   for (let i = 0; i < n; i++) {
@@ -425,7 +426,7 @@ export interface Prism extends Made {
   last: FaceH;
 }
 /** a face pulled along a vector; `first` and `last` are its start and end faces, the report's `fromEdge` gives the side each edge made */
-export function prism(face: FaceH, v: V3): Prism {
+export function prism(face: FaceH, v: RV3): Prism {
   const mk = t(new oc.BRepPrimAPI_MakePrism(face.raw, t(new oc.gp_Vec(v[0], v[1], v[2])), false, true));
   return {
     solid: new Solid(mk.Shape()),
@@ -435,7 +436,7 @@ export function prism(face: FaceH, v: V3): Prism {
   };
 }
 /** a face turned about an axis (a point and a direction) through an angle; the flat faces made by edges across the axis are not in the kernel's report (E7) */
-export function revolve(face: FaceH, point: V3, dir: V3, degrees: number): Prism {
+export function revolve(face: FaceH, point: RV3, dir: RV3, degrees: number): Prism {
   return guard("the revolve", () => {
     const ax = t(
       new oc.gp_Ax1(t(new oc.gp_Pnt(point[0], point[1], point[2])), t(new oc.gp_Dir(dir[0], dir[1], dir[2]))),
@@ -453,9 +454,9 @@ export function revolve(face: FaceH, point: V3, dir: V3, degrees: number): Prism
 export interface Lofted extends Prism {
   side(i: number): FaceH | null;
 }
-export function loft(sections: readonly (readonly V3[])[], ruled: boolean): Lofted {
+export function loft(sections: readonly (readonly RV3[])[], ruled: boolean): Lofted {
   return guard("the loft", () => {
-    const ts = t(new oc.BRepOffsetAPI_ThruSections(true, ruled, 1e-6));
+    const ts = t(new oc.BRepOffsetAPI_ThruSections(true, ruled, TOL.normal));
     let firstWire: Raw = null;
     sections.forEach((pts, i) => {
       const w = wireOf(pts, true);
@@ -470,7 +471,7 @@ export function loft(sections: readonly (readonly V3[])[], ruled: boolean): Loft
     const edges = unique(firstWire, "TopAbs_EDGE").map((r) => ({ raw: t(r) }));
     const at = (e: EdgeH) => {
       const m = edgeMid(e);
-      return mids.findIndex((q) => q.every((v, k) => Math.abs(v - m[k]!) < 1e-6));
+      return mids.findIndex((q) => q.every((v, k) => Math.abs(v - m[k]!) < TOL.normal));
     };
     return {
       solid: new Solid(ts.Shape()),
@@ -490,7 +491,7 @@ export function loft(sections: readonly (readonly V3[])[], ruled: boolean): Loft
   });
 }
 /** a face swept along a path of straight legs (3D points); each edge of the profile makes a face for every leg */
-export function pipe(spine: readonly V3[], profile: FaceH): Prism {
+export function pipe(spine: readonly RV3[], profile: FaceH): Prism {
   return guard("the sweep", () => {
     const mk = t(new oc.BRepOffsetAPI_MakePipe(wireOf(spine, false), profile.raw));
     return {
@@ -509,7 +510,7 @@ export function shell(a: Solid, remove: FaceH, thickness: number): Made {
       a.raw,
       toList([remove.raw]),
       -thickness,
-      1e-3,
+      TOL.visible,
       oc.BRepOffset_Mode.BRepOffset_Skin,
       false,
       false,
@@ -530,7 +531,7 @@ export function cut(a: Solid, b: Solid): Made {
   return { solid: new Solid(op.Shape()), report: reportOf(op) };
 }
 /** the body split along line segments lying on its faces (an imprint, E4); the kernel's splitter with history */
-export function split(a: Solid, segments: readonly (readonly [V3, V3])[]): Made {
+export function split(a: Solid, segments: readonly (readonly [RV3, RV3])[]): Made {
   const sp = t(new oc.BRepAlgoAPI_Splitter()),
     tools = segments.map(([p, q]) => t(makeLine([p[0], p[1], p[2]], [q[0], q[1], q[2]]).wrapped));
   sp.SetArguments(toList([a.raw]));
@@ -583,7 +584,7 @@ export function roundEdges(
     return { solid: new Solid(mk.Shape()), report: rep, round: (e: EdgeH) => rep.fromEdge(e), rounded };
   });
 }
-export function turn(a: Solid, axis: V3, degrees: number, pivot: V3 = [0, 0, 0]): Made {
+export function turn(a: Solid, axis: RV3, degrees: number, pivot: RV3 = [0, 0, 0]): Made {
   const tr = t(new oc.gp_Trsf());
   tr.SetRotation(
     t(new oc.gp_Ax1(t(new oc.gp_Pnt(pivot[0], pivot[1], pivot[2])), t(new oc.gp_Dir(axis[0], axis[1], axis[2])))),
@@ -594,7 +595,7 @@ export function turn(a: Solid, axis: V3, degrees: number, pivot: V3 = [0, 0, 0])
   return { solid: new Solid(mk.Shape()), report: reportOf(mk) };
 }
 /** the body moved by a vector */
-export function move(a: Solid, by: V3): Made {
+export function move(a: Solid, by: RV3): Made {
   const tr = t(new oc.gp_Trsf());
   tr.SetTranslation(t(new oc.gp_Vec(by[0], by[1], by[2])));
   const mk = t(new oc.BRepBuilderAPI_Transform(a.raw, tr, true));
@@ -644,13 +645,13 @@ const volumeOf = (raw: Raw): number => {
   return p.Mass();
 };
 /** the half-space on the side of the plane (a point and a normal) where `ref` lies. It is infinite: only ever cut from a finite shape, never intersected with another half-space (the kernel gives garbage) */
-function halfSpace(p: V3, n: V3, ref: V3): Raw {
+function halfSpace(p: RV3, n: RV3, ref: RV3): Raw {
   const pl = t(new oc.gp_Pln(t(new oc.gp_Pnt(p[0], p[1], p[2])), t(new oc.gp_Dir(n[0], n[1], n[2])))),
     f = t(new oc.BRepBuilderAPI_MakeFace(pl, -1e4, 1e4, -1e4, 1e4)).Face();
   return t(new oc.BRepPrimAPI_MakeHalfSpace(f, t(new oc.gp_Pnt(ref[0], ref[1], ref[2])))).Solid();
 }
-const add3 = (a: V3, b: V3, s = 1): V3 => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
-const dot3 = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const add3 = (a: RV3, b: RV3, s = 1): RV3 => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
+const dot3 = (a: RV3, b: RV3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** a finite box around a body and far beyond it: the start of every region, so that nothing infinite is intersected with anything infinite */
 function bigBox(a: Solid, pad: number): Raw {
   const all = a.faces().map(facts),
@@ -694,23 +695,23 @@ export function moveRegion(a: Solid, face: FaceH, around: readonly FaceH[], d: n
         // a round wall along the move (the wall of a hole or a boss): the region is kept inside it or outside it, on the side the moved face lies
         const cy = cylinderOf(g);
         if (Math.abs(dot3(cy.dir, n)) < 0.999) fail("a round face beside it has its axis across the move");
-        const radial = (p: V3) => {
-          const w: V3 = [p[0] - cy.point[0], p[1] - cy.point[1], p[2] - cy.point[2]],
+        const radial = (p: RV3) => {
+          const w: RV3 = [p[0] - cy.point[0], p[1] - cy.point[1], p[2] - cy.point[2]],
             al = dot3(w, cy.dir);
           return Math.hypot(w[0] - cy.dir[0] * al, w[1] - cy.dir[1] * al, w[2] - cy.dir[2] * al);
         };
-        const outside = faceVertexPoints(face).some((p) => radial(p) > cy.r + 1e-6),
+        const outside = faceVertexPoints(face).some((p) => radial(p) > cy.r + TOL.normal),
           mid = dot3(c, cy.dir),
           cyl = cylinderSolid(cy, cy.r, mid - pad, mid + pad);
         tool = outside ? t(new oc.BRepAlgoAPI_Cut(tool, cyl, progress())).Shape() : common2(tool, cyl);
-        if (!(volumeOf(tool) > 1e-9)) return { tool: new Solid(tool), collapsed: true };
+        if (!(volumeOf(tool) > TOL.tight)) return { tool: new Solid(tool), collapsed: true };
         continue;
       }
       if (q.type !== "PLANE") fail(`a face beside it is ${q.type}, not flat or a round wall along the move`);
-      if (Math.abs(dot3([c[0] - q.ce[0], c[1] - q.ce[1], c[2] - q.ce[2]], q.ne)) < 1e-9)
+      if (Math.abs(dot3([c[0] - q.ce[0], c[1] - q.ce[1], c[2] - q.ce[2]], q.ne)) < TOL.tight)
         fail("the face's centre lies in the plane of a face beside it");
       tool = common2(tool, halfSpace(q.ce, q.ne, c));
-      if (!(volumeOf(tool) > 1e-9)) return { tool: new Solid(tool), collapsed: true };
+      if (!(volumeOf(tool) > TOL.tight)) return { tool: new Solid(tool), collapsed: true };
     }
     const newPlane = add3(c, n, d),
       solid = new Solid(tool);
@@ -719,8 +720,8 @@ export function moveRegion(a: Solid, face: FaceH, around: readonly FaceH[], d: n
       return (
         q.type === "PLANE" &&
         Math.abs(dot3(q.ne, n)) > 0.999 &&
-        Math.abs(dot3([q.ce[0] - newPlane[0], q.ce[1] - newPlane[1], q.ce[2] - newPlane[2]], n)) < 1e-6 &&
-        q.area > 1e-6
+        Math.abs(dot3([q.ce[0] - newPlane[0], q.ce[1] - newPlane[1], q.ce[2] - newPlane[2]], n)) < TOL.normal &&
+        q.area > TOL.normal
       );
     });
     return { tool: solid, collapsed: !here };
@@ -729,7 +730,7 @@ export function moveRegion(a: Solid, face: FaceH, around: readonly FaceH[], d: n
 /** a solid cylinder about a cylinder's axis, of radius `r`, from axis coordinate `x0` to `x1` (the coordinate is the distance along the axis direction from the origin) */
 function cylinderSolid(cy: Cylinder, r: number, x0: number, x1: number): Raw {
   const base = dot3(cy.point, cy.dir),
-    at = (x: number): V3 => add3(cy.point, cy.dir, x - base);
+    at = (x: number): RV3 => add3(cy.point, cy.dir, x - base);
   return prism(profileFace({ kind: "circle", c: at(x0), r, normal: cy.dir }), [
     cy.dir[0] * (x1 - x0),
     cy.dir[1] * (x1 - x0),
@@ -738,8 +739,8 @@ function cylinderSolid(cy: Cylinder, r: number, x0: number, x1: number): Raw {
 }
 export interface Cylinder {
   r: number;
-  point: V3;
-  dir: V3;
+  point: RV3;
+  dir: RV3;
 }
 export const cylinderOf = (face: FaceH): Cylinder =>
   scoped(() => {
@@ -747,17 +748,17 @@ export const cylinderOf = (face: FaceH): Cylinder =>
       ax = t(c.Axis()),
       p = t(ax.Location()),
       d = t(ax.Direction());
-    return { r: c.Radius(), point: [p.X(), p.Y(), p.Z()] as V3, dir: [d.X(), d.Y(), d.Z()] as V3 };
+    return { r: c.Radius(), point: [p.X(), p.Y(), p.Z()] as RV3, dir: [d.X(), d.Y(), d.Z()] as RV3 };
   });
 /** the face's outward normal at a point on its edge: for a cylinder wall it says whether the wall is a boss's (away from the axis) or a hole's (toward it) */
-export function outwardAtEdge(face: FaceH): { at: V3; normal: V3 } {
+export function outwardAtEdge(face: FaceH): { at: RV3; normal: RV3 } {
   const e = faceEdges(face)[0]!,
     m = edgeMid(e),
     F = new Face(downcast(face.raw)),
     p = new oc.gp_Pnt(m[0], m[1], m[2]),
     q = F.normalAt(p),
     l = Math.hypot(q.x, q.y, q.z) || 1,
-    out = { at: m, normal: [q.x / l, q.y / l, q.z / l] as V3 };
+    out = { at: m, normal: [q.x / l, q.y / l, q.z / l] as RV3 };
   drop(p, q, F);
   return out;
 }
@@ -770,7 +771,7 @@ export function edgeTurn(e: EdgeH, a: FaceH, b: FaceH): number {
         const F = new Face(downcast(f.raw)),
           q = F.normalAt(p),
           l = Math.hypot(q.x, q.y, q.z) || 1,
-          v: V3 = [q.x / l, q.y / l, q.z / l];
+          v: RV3 = [q.x / l, q.y / l, q.z / l];
         drop(q, F);
         return v;
       });
@@ -790,12 +791,12 @@ export function ringRegion(a: Solid, wall: FaceH, around: readonly FaceH[], d: n
     if (q.type !== "CYLINDRE") fail(`the face is ${q.type}, not a cylinder`);
     const cy = cylinderOf(wall),
       out = outwardAtEdge(wall),
-      rel: V3 = [out.at[0] - cy.point[0], out.at[1] - cy.point[1], out.at[2] - cy.point[2]],
+      rel: RV3 = [out.at[0] - cy.point[0], out.at[1] - cy.point[1], out.at[2] - cy.point[2]],
       along = dot3(rel, cy.dir),
-      radial: V3 = [rel[0] - cy.dir[0] * along, rel[1] - cy.dir[1] * along, rel[2] - cy.dir[2] * along];
+      radial: RV3 = [rel[0] - cy.dir[0] * along, rel[1] - cy.dir[1] * along, rel[2] - cy.dir[2] * along];
     const boss = dot3(out.normal, radial) > 0,
       r2 = boss ? cy.r + d : cy.r - d;
-    if (!(r2 > 1e-6)) fail("the radius would not be above nothing");
+    if (!(r2 > TOL.normal)) fail("the radius would not be above nothing");
     const corners = a.faces().flatMap((h) => {
       const b = facts(h);
       return [0, 1].flatMap((i) =>
@@ -815,7 +816,7 @@ export function ringRegion(a: Solid, wall: FaceH, around: readonly FaceH[], d: n
       if (b.type !== "PLANE") fail(`a face beside it is ${b.type}, not flat`);
       tool = common2(tool, halfSpace(b.ce, b.ne, q.ce));
     }
-    if (!(volumeOf(tool) > 1e-9)) fail("there is nothing between the old wall and the new one");
+    if (!(volumeOf(tool) > TOL.tight)) fail("there is nothing between the old wall and the new one");
     return { tool: new Solid(tool), boss, r: cy.r, r2 };
   });
 }
@@ -836,7 +837,7 @@ function onSurface(a: FaceH, b: FaceH): boolean {
       const p = F.pointOnSurface(u, v),
         proj = t(new oc.GeomAPI_ProjectPointOnSurf(t(new oc.gp_Pnt(p.x, p.y, p.z)), surf));
       drop(p);
-      if (!proj.NbPoints() || proj.LowerDistance() > 1e-6) return false;
+      if (!proj.NbPoints() || proj.LowerDistance() > TOL.normal) return false;
     }
     return true;
   });
@@ -848,19 +849,19 @@ export function sameSurface(a: FaceH, b: FaceH, pa?: Facts, pb?: Facts): boolean
   if (p.type !== q.type) return false;
   if (p.type === "PLANE")
     return (
-      dot3(p.ne, q.ne) > 1 - 1e-9 &&
-      Math.abs(dot3([p.ce[0] - q.ce[0], p.ce[1] - q.ce[1], p.ce[2] - q.ce[2]], p.ne)) < 1e-7
+      dot3(p.ne, q.ne) > 1 - TOL.tight &&
+      Math.abs(dot3([p.ce[0] - q.ce[0], p.ce[1] - q.ce[1], p.ce[2] - q.ce[2]], p.ne)) < TOL.fine
     );
   if (p.type === "CYLINDRE") {
     const c = cylinderOf(a),
       d = cylinderOf(b),
-      par = Math.abs(Math.abs(dot3(c.dir, d.dir)) - 1) < 1e-9,
-      w: V3 = [d.point[0] - c.point[0], d.point[1] - c.point[1], d.point[2] - c.point[2]],
+      par = Math.abs(Math.abs(dot3(c.dir, d.dir)) - 1) < TOL.tight,
+      w: RV3 = [d.point[0] - c.point[0], d.point[1] - c.point[1], d.point[2] - c.point[2]],
       along = dot3(w, c.dir);
     return (
       par &&
-      Math.abs(c.r - d.r) < 1e-7 &&
-      Math.hypot(w[0] - c.dir[0] * along, w[1] - c.dir[1] * along, w[2] - c.dir[2] * along) < 1e-7
+      Math.abs(c.r - d.r) < TOL.fine &&
+      Math.hypot(w[0] - c.dir[0] * along, w[1] - c.dir[1] * along, w[2] - c.dir[2] * along) < TOL.fine
     );
   }
   if (p.type === "CONE" || p.type === "SPHERE" || p.type === "TORUS") return onSurface(a, b) && onSurface(b, a);
@@ -893,7 +894,7 @@ export function solidIndexOfFaces(a: Solid): number[] {
 }
 
 /** a copy of the solid mirrored in a plane (a point on it and its normal); the report says which face each face became */
-export function mirror(a: Solid, point: V3, normal: V3): Made {
+export function mirror(a: Solid, point: RV3, normal: RV3): Made {
   const tr = t(new oc.gp_Trsf());
   tr.SetMirror(
     t(new oc.gp_Ax2(t(new oc.gp_Pnt(point[0], point[1], point[2])), t(new oc.gp_Dir(normal[0], normal[1], normal[2])))),
@@ -908,16 +909,16 @@ export function mirror(a: Solid, point: V3, normal: V3): Made {
  * turning an arc of radius `s` about the axis: the arc is tangent to the wall `t = sqrt(2 r s - r^2)` below the end and reaches the axis at the end's own height. At s = r it is the dome; above it a point.
  * Exact and valid (no rolling ball); needs `r < s` and `t` no longer than the wall.
  */
-export function pointedEnd(a: Solid, c: V3, outward: V3, r: number, s: number): Made {
+export function pointedEnd(a: Solid, c: RV3, outward: RV3, r: number, s: number): Made {
   return guard("the pointed end", () => {
     const tt = Math.sqrt(2 * r * s - r * r),
       n = outward,
-      ref: V3 = Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+      ref: RV3 = Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
     const dotn = ref[0] * n[0] + ref[1] * n[1] + ref[2] * n[2],
-      u0: V3 = [ref[0] - dotn * n[0], ref[1] - dotn * n[1], ref[2] - dotn * n[2]],
+      u0: RV3 = [ref[0] - dotn * n[0], ref[1] - dotn * n[1], ref[2] - dotn * n[2]],
       ul = Math.hypot(...u0),
-      u: V3 = [u0[0] / ul, u0[1] / ul, u0[2] / ul];
-    const P = (rho: number, z: number): V3 => [
+      u: RV3 = [u0[0] / ul, u0[1] / ul, u0[2] / ul];
+    const P = (rho: number, z: number): RV3 => [
       c[0] + u[0] * rho + n[0] * z,
       c[1] + u[1] * rho + n[1] * z,
       c[2] + u[2] * rho + n[2] * z,

@@ -4,7 +4,7 @@ import type { Step } from "./engine/steps.ts";
 import { baseFrame, matrixOf, moveSteps } from "./interaction/bodymove.ts";
 import type { Frame } from "./planes.ts";
 import type { BodyMesh } from "./studio.ts";
-import type { V3 } from "./vec.ts";
+import type { V3 } from "./geometry/vec.ts";
 
 export interface BodyMoveHost {
   meshes(): readonly BodyMesh[];

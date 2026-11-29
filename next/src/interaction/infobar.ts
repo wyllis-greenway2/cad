@@ -1,5 +1,6 @@
 // What a selection can be offered, and the info bar's descriptions (`dec_three_surfaces`, `dec_marks_on_things`): `barFor` the relations that fit a selection and would be accepted, `nearFor` the relations with one other part that hold or are in range
 // (`reach`); the marks (`marks.ts`) use both. The info bar itself (`infobardraw.ts`) is now only for an operation's number and the kinds of what is picked on a body. Pure.
+import { TOL } from "../geometry/tolerance.ts";
 import { adjusting, candidatesFor, inRange } from "../engine/probe.ts";
 import { offerable } from "../engine/relations.ts";
 import type { Relation, System } from "../engine/solver.ts";
@@ -57,7 +58,7 @@ export function nearFor(S: System, selection: string[], max = NEAR_MAX, reach?: 
       .filter((c) => !RANGEABLE.has(c.relation))
       // (a part's own ends and centre are not "other" parts: an arc's end is on the arc by being its end, nothing to offer)
       .filter((c) => !c.parts.some((x) => !selection.includes(x) && points.has(x))),
-    exact = 1e-7;
+    exact = TOL.fine;
   const found = inRange(motion, new Array(motion.dim).fill(0), cands, reach ?? exact)
     .slice(0, 24)
     .map((r) => {
@@ -73,7 +74,7 @@ export function nearFor(S: System, selection: string[], max = NEAR_MAX, reach?: 
             : r.cand.relation === "on"
               ? `on line ${other}`
               : `${RELATIONS[r.cand.relation].label} with ${other}`,
-          tone: (r.moved < 1e-7 ? "applied" : "offer") as BarItem["tone"],
+          tone: (r.moved < TOL.fine ? "applied" : "offer") as BarItem["tone"],
         },
       };
     });

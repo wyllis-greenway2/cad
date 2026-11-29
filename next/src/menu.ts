@@ -1,6 +1,7 @@
 // The right-click ring, in the prototype's look (`app/src/ui/ring.ts`, `look.ts`): round white buttons with an icon (the words are in the
 // tooltip), a light shadow, a teal edge when pointed at, faded when they cannot be used, and a ring that unfolds from the click.
 // It closes on Esc, on a click outside it and after one item is chosen.
+import { FIXED, NO_SELECT } from "./css.ts";
 import { iconSvg } from "./icons.ts";
 import { settings } from "./settings.ts";
 
@@ -140,7 +141,7 @@ export function createMenu(host: HTMLElement, choose: (id: string) => void) {
       C = { x: Math.min(Math.max(x, m), innerWidth - m), y: Math.min(Math.max(y, m), innerHeight - m), R };
       root = document.createElement("div");
       root.style.cssText =
-        "position:fixed;left:0;top:0;width:0;height:0;z-index:20;user-select:none;-webkit-user-select:none";
+        `${FIXED};left:0;top:0;width:0;height:0;z-index:20;${NO_SELECT}`;
       root.addEventListener("contextmenu", (e) => e.preventDefault());
       host.appendChild(root);
       path = [items];

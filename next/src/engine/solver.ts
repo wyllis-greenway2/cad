@@ -1,3 +1,4 @@
+import { TOL } from "../geometry/tolerance.ts";
 // The sketch's constraint solver (E48 to E51, E55, E58, E61; `dec_constraints_in_engine`, `dec_constraint_solver_small`). Pure and deterministic: no kernel, no screen, no clock, no randomness
 // (the restarts use a fixed sequence). `solve(system, options) -> { solution, verdict }`.
 //  - the unknowns are the coordinates of points and the radii of circles; a line is two points; a part may be fixed (read-only: a body's edge, E53) or held for one solve (the part that does not move: E51)
@@ -459,7 +460,7 @@ export function validate(S: System): string | null {
 }
 
 // ---------------------------------------------------------------- the numbers
-const tol = (scale: number) => 1e-9 * Math.max(1, scale);
+const tol = (scale: number) => TOL.tight * Math.max(1, scale);
 /** solve a dense symmetric system by Cholesky; null when it is not positive definite */
 function cholesky(A: number[][], b: number[]): number[] | null {
   const n = b.length,
@@ -504,7 +505,7 @@ function independentRows(rows: number[][], eps: number): boolean[] {
         for (let i = 0; i < r.length; i++) r[i] = r[i]! - d * b[i]!;
       }
     const n = Math.hypot(...r);
-    if (n > eps * Math.max(1, norm0) * 1e2 && n > 1e-7 * norm0) {
+    if (n > eps * Math.max(1, norm0) * 1e2 && n > TOL.fine * norm0) {
       basis.push(r.map((v) => v / n));
       out.push(true);
     } else out.push(false);
@@ -516,7 +517,7 @@ function nullSpace(rows: number[][], n: number): { basis: number[][]; rank: numb
   const M = rows.map((r) => [...r]);
   const pivots: number[] = [];
   let rank = 0;
-  const scale = Math.max(1e-12, ...M.flat().map(Math.abs)),
+  const scale = Math.max(TOL.noise, ...M.flat().map(Math.abs)),
     eps = 1e-8 * scale;
   const used = new Array<boolean>(n).fill(false);
   for (let step = 0; step < Math.min(M.length, n); step++) {
@@ -838,7 +839,7 @@ export function analyse(
       });
   const indep = independentRows(
       list.map((r) => r.row),
-      1e-9,
+      TOL.tight,
     ),
     partial: string[] = [],
     implied: string[] = [];
@@ -847,7 +848,7 @@ export function analyse(
     if (!mine.length) continue;
     const own = independentRows(
         mine.map((i) => list[i]!.row),
-        1e-9,
+        TOL.tight,
       ).filter(Boolean).length,
       adds = mine.filter((i) => indep[i]).length;
     if (adds === 0) implied.push(id);
@@ -958,7 +959,7 @@ function solveOnce(S: System, opts: Options = {}): Result {
     restarts = opts.restarts ?? 4;
   const xs = S.points.flatMap((p) => [p.x, p.y]).concat(S.circles.map((c) => c.r)),
     scale = Math.max(1, ...xs.map(Math.abs)),
-    minSize = opts.minSize ?? Math.max(1e-6 * scale, 1e-3); // a line shorter than a thousandth of a mm is a line of nothing (the stress run: a constraint was "solved" by shrinking a line to 1e-4 mm and sending the rest hundreds of mm away)
+    minSize = opts.minSize ?? Math.max(TOL.normal * scale, TOL.visible); // a line shorter than a thousandth of a mm is a line of nothing (the stress run: a constraint was "solved" by shrinking a line to 1e-4 mm and sending the rest hundreds of mm away)
   const prep = prepare(S, hold, pins);
   // the parts connected through a constraint (or a pin) are solved together, the others apart
   const parent = prep.names.map((_, i) => i),
@@ -1109,8 +1110,8 @@ function solveOnce(S: System, opts: Options = {}): Result {
           const m = measuredOf(S, c, final);
           return (
             m !== null &&
-            ((c.min !== undefined && Math.abs(m - c.min) < 1e-6 * Math.max(1, Math.abs(c.min))) ||
-              (c.max !== undefined && Math.abs(m - c.max) < 1e-6 * Math.max(1, Math.abs(c.max))))
+            ((c.min !== undefined && Math.abs(m - c.min) < TOL.normal * Math.max(1, Math.abs(c.min))) ||
+              (c.max !== undefined && Math.abs(m - c.max) < TOL.normal * Math.max(1, Math.abs(c.max))))
           );
         })
         .map((c) => c.id)

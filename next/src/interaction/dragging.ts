@@ -1,7 +1,9 @@
 // Dragging a part of a drawing as rules (`in_1576`): which points a press on a part holds, where a dragged point would stick, and the solve that follows the pointer. Pure: the definition and places in; the definition as the solver leaves it out.
 // The part is pinned where the pointer puts it (soft: it goes as near as the constraints allow) and the solve is made from where the drag began, so it does not drift. A point let go on another point or a curve lands there and makes no constraint (`in_1574`).
+import { TOL } from "../geometry/tolerance.ts";
+import type { V2 } from "../geometry/vec.ts";
 import { solveDefinition } from "../engine/definition.ts";
-import type { Pt } from "../engine/region.ts";
+
 import type { SketchParams } from "../engine/sketchstep.ts";
 import { bake, hitAt, type Sol } from "./drawing.ts";
 
@@ -22,10 +24,10 @@ export function pinsOf(p: SketchParams, id: string): string[] {
 export interface Join {
   id: string;
   kind: "point" | "curve";
-  at: Pt;
+  at: V2;
 }
 /** where a dragged point would stick: another point within reach, else a curve it is not a part of */
-export function joinFor(p: SketchParams, s: Sol, id: string, q: Pt, tol: number): Join | null {
+export function joinFor(p: SketchParams, s: Sol, id: string, q: V2, tol: number): Join | null {
   let best: Join | null = null,
     bd = tol;
   for (const x of p.points) {
@@ -59,7 +61,7 @@ export function joinFor(p: SketchParams, s: Sol, id: string, q: Pt, tol: number)
   return h && h.kind === "curve" ? { id: h.id, kind: "curve", at: h.at } : null;
 }
 /** the drawing with the pinned points where they are asked to be, as the solver leaves it, and the constraints that held it back (named), or null when it cannot be solved there */
-export function dragTo(def0: SketchParams, pins: Record<string, Pt>): { params: SketchParams; held: string[] } | null {
+export function dragTo(def0: SketchParams, pins: Record<string, V2>): { params: SketchParams; held: string[] } | null {
   try {
     const r = solveDefinition(def0, { pins });
     return { params: bake(def0, { points: r.points, radii: r.radii }), held: r.result.holds ?? [] };
@@ -91,12 +93,12 @@ export function activeOf(def0: SketchParams, next: SketchParams, held: readonly 
     moved = new Set<string>();
   for (const q of next.points) {
     const w = was.get(q.id);
-    if (w && Math.hypot(q.x - w.x, q.y - w.y) > 1e-6) moved.add(q.id);
+    if (w && Math.hypot(q.x - w.x, q.y - w.y) > TOL.normal) moved.add(q.id);
   }
   const carried = new Set<string>([...moved].filter((id) => !held.includes(id)));
   for (const c of next.circles ?? []) {
     const w = (def0.circles ?? []).find((x) => x.id === c.id);
-    if (w && Math.abs(c.r - w.r) > 1e-6 && !held.includes(c.id)) carried.add(c.id);
+    if (w && Math.abs(c.r - w.r) > TOL.normal && !held.includes(c.id)) carried.add(c.id);
   }
   const lines = def0.lines ?? [],
     circles = def0.circles ?? [],

@@ -1,4 +1,5 @@
 // The "..." button and its list on the page (`q_lean_ui`): a round button at the top right (the prototype's look) that opens a short list under it; a click elsewhere or Esc closes it; a choice that cannot be made is dimmed with its reason in the tooltip.
+import { FIXED, NO_SELECT } from "./css.ts";
 import { equal } from "./equal.ts";
 import { iconSvg } from "./icons.ts";
 import type { MoreItem } from "./interaction/moremenu.ts";
@@ -11,9 +12,9 @@ export function createMoreMenu(host: HTMLElement, choose: (id: MoreItem["id"]) =
   b.title = "More";
   b.dataset.more = "button";
   b.style.cssText =
-    "position:fixed;z-index:11;top:12px;right:12px;width:40px;height:40px;border-radius:20px;background:#34363b;color:#fff;font:700 22px/38px system-ui,sans-serif;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);user-select:none;-webkit-user-select:none";
+    `${FIXED};z-index:11;top:12px;right:12px;width:40px;height:40px;border-radius:20px;background:#34363b;color:#fff;font:700 22px/38px system-ui,sans-serif;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);${NO_SELECT}`;
   const list = document.createElement("div");
-  list.style.cssText = `position:fixed;right:12px;top:60px;display:none;flex-direction:column;min-width:230px;padding:6px;border-radius:14px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25);z-index:9;font:13px ${settings.ui.font};color:${settings.ui.text};user-select:none;-webkit-user-select:none`;
+  list.style.cssText = `${FIXED};right:12px;top:60px;display:none;flex-direction:column;min-width:230px;padding:6px;border-radius:14px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25);z-index:9;font:13px ${settings.ui.font};color:${settings.ui.text};${NO_SELECT}`;
   list.dataset.more = "list";
   for (const el of [b, list]) {
     el.addEventListener("pointerdown", (e) => e.stopPropagation());

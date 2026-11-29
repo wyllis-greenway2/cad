@@ -1,7 +1,7 @@
 // The few helpers every three.js drawing file shares.
 import * as THREE from "three";
 import { across } from "./planes.ts";
-import type { V3 } from "./vec.ts";
+import type { V3 } from "./geometry/vec.ts";
 
 export const vec = (v: V3) => new THREE.Vector3(v[0], v[1], v[2]);
 export const rgb = (c: [number, number, number]) => new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace);

@@ -1,5 +1,7 @@
 // The step kinds of the first slice (E2): a step takes the values of its inputs and returns a body or a sketch. Each is pure: the same step and inputs give the same body and the same ids (E20).
 // A step that cannot be made throws; the engine flags it and passes `passthrough` on, a value of the step's own output type (E13).
+import { TOL } from "../geometry/tolerance.ts";
+import type { RV3 } from "../geometry/vec.ts";
 import { type EdgeRef, type Id, idKey, mint, show } from "./id.ts";
 import * as K from "./kernel.ts";
 import {
@@ -15,14 +17,14 @@ import {
   unifyBody,
 } from "./lineage.ts";
 import { pointedLimit, rimOf } from "./rounds.ts";
-import { cross, dot, faceAxes, scale, sub, unit } from "./vec.ts";
+import { cross, dot, faceAxes, scale, sub, unit } from "../geometry/vec.ts";
 
 /** a side of a sketch: straight, or an arc through `mid` */
 export interface Line {
   id: Id;
-  a: K.V3;
-  b: K.V3;
-  mid?: K.V3;
+  a: RV3;
+  b: RV3;
+  mid?: RV3;
 }
 export type PlaneName = "XY" | "XZ" | "YZ";
 /** a sketch: lines (a closed polygon, or an open path), or one circle; the plane's normal is the way an extrusion goes unless told otherwise */
@@ -43,15 +45,15 @@ export interface Sketch {
   readonly kind: "sketch";
   readonly lines: Line[];
   readonly face?: Id;
-  readonly normal: V3;
+  readonly normal: RV3;
   readonly open?: boolean;
   /** the holes of the profile (E63, E64): closed loops inside it, each a sketch of its own (lines, or one circle) */ readonly inner?: readonly Sketch[];
   /** every region the drawing makes, as a point inside it (the world), its area, and whether the profile fills it (E63) */ readonly regions?: readonly {
-    at: V3;
+    at: RV3;
     area: number;
     filled: boolean;
   }[];
-  readonly circle?: { id: Id; r: number; c: K.V3; normal: K.V3 };
+  readonly circle?: { id: Id; r: number; c: RV3; normal: RV3 };
   /** lines that are not part of the profile: construction lines, and a body's edges held as anchors (E53); read-only for the solver */ readonly reference?: Line[];
   readonly solve?: SolveInfo;
   /** how a constrained sketch was made (its entities and constraints, as data), so a copy of it can carry them (E59); constraints a copy could not keep, and what each became */ readonly definition?: unknown;
@@ -87,7 +89,6 @@ export interface Ctx {
   temp: <B extends Body>(b: B) => B;
 }
 
-type V3 = K.V3;
 
 export const needBody = (v: Value | undefined, what = "this step"): Body => {
   if (!(v instanceof Body)) throw new RefLost(`the body ${what} works on`);
@@ -127,7 +128,7 @@ function sidesOf(body: Body, face: FaceRec, report: K.Report, step: string): Cla
 }
 
 /** the frame of a face for placing lines: u across, v along; v follows `align` (an edge's direction) when given, so a line placed from an edge is parallel to it (E12) */
-export function frameOf(face: FaceRec, align: V3 | null) {
+export function frameOf(face: FaceRec, align: RV3 | null) {
   const f = K.facts(face.h),
     n = f.ne;
   let { u, v } = faceAxes(n);
@@ -147,7 +148,7 @@ export function frameOf(face: FaceRec, align: V3 | null) {
     }
   return { n, u, v, O, lo, hi };
 }
-export const at = (F: { O: V3; u: V3; v: V3 }, x: number, y: number): V3 => [
+export const at = (F: { O: RV3; u: RV3; v: RV3 }, x: number, y: number): RV3 => [
   F.O[0] + F.u[0] * x + F.v[0] * y,
   F.O[1] + F.u[1] * x + F.v[1] * y,
   F.O[2] + F.u[2] * x + F.v[2] * y,
@@ -190,16 +191,16 @@ function pushed(body: Body, faceId: Id, dist: number, ctx: Ctx): Body {
 export function planeOf(p: Record<string, any>): {
   name: PlaneName;
   offset: number;
-  normal: V3;
-  at(x: number, y: number): V3;
+  normal: RV3;
+  at(x: number, y: number): RV3;
 } {
   if (p.frame) {
     // any plane: an origin, the way local x runs, and the normal; local y is the normal across x
-    const f = p.frame as { origin: V3; xDir: V3; normal: V3 },
+    const f = p.frame as { origin: RV3; xDir: RV3; normal: RV3 },
       n = unit(f.normal),
       x = unit(f.xDir),
       y = cross(n, x),
-      o: V3 = f.origin;
+      o: RV3 = f.origin;
     return {
       name: "XY",
       offset: 0,
@@ -243,8 +244,8 @@ export function sidesFromProfile(
       0,
       ...sks.flatMap((q) => [q, ...(q.inner ?? [])]).flatMap((q) => q.lines.flatMap((l) => [...l.a, ...l.b].map(Math.abs))),
     ),
-    tol = Math.max(1e-9, 1e-6 * ext),
-    same = (a: V3, b: V3) => a.every((v, i) => Math.abs(v - b[i]!) < tol);
+    tol = Math.max(TOL.tight, TOL.normal * ext),
+    same = (a: RV3, b: RV3) => a.every((v, i) => Math.abs(v - b[i]!) < tol);
   K.faceEdges(face)
     .map((e) => ({ e, ends: K.edgeEnds(e) }))
     .sort((p, q) => p.ends[0][0] - q.ends[0][0] || p.ends[0][1] - q.ends[0][1] || p.ends[0][2] - q.ends[0][2])
@@ -252,7 +253,7 @@ export function sidesFromProfile(
       let from: readonly (string | number | Id)[] | null = null;
       for (const sk of sks.flatMap((q) => [q, ...(q.inner ?? [])])) {
         if (sk.circle) {
-          if (Math.abs(Math.hypot(...sub(ends[0], sk.circle.c)) - sk.circle.r) < 1e-7) from = [sk.circle.id, n];
+          if (Math.abs(Math.hypot(...sub(ends[0], sk.circle.c)) - sk.circle.r) < TOL.fine) from = [sk.circle.id, n];
         } else {
           const em = K.edgeMid(e),
             l = sk.lines.find(
@@ -341,8 +342,8 @@ export const kinds: Record<string, Kind> = {
       const sk = needSketch(inputs[0]),
         holes = inputs.slice(1).map(needSketch),
         d = num(step.params, "d");
-      if (!(Math.abs(d) > 1e-9)) throw new Error("the distance is nothing: an extrusion needs a length");
-      const dir = unit((step.params.dir as V3 | undefined) ?? sk.normal),
+      if (!(Math.abs(d) > TOL.tight)) throw new Error("the distance is nothing: an extrusion needs a length");
+      const dir = unit((step.params.dir as RV3 | undefined) ?? sk.normal),
         face = profileFace(sk, holes),
         p = K.prism(face, scale(dir, d));
       const claims: Claim[] = [
@@ -406,7 +407,7 @@ export const kinds: Record<string, Kind> = {
       if (dot(a.ne, b.ne) > -0.999999)
         throw new Error("the two faces are not parallel and facing away from each other");
       const delta = num(ctx.step.params, "value") - Math.abs(dot(sub(b.ce, a.ce), b.ne));
-      return Math.abs(delta) < 1e-9
+      return Math.abs(delta) < TOL.tight
         ? body
         : checked(pushed(body, ctx.step.params.b as Id, delta, ctx), "the dimension");
     },
@@ -440,7 +441,7 @@ export const kinds: Record<string, Kind> = {
         if (out) return out;
       } // the person chose to continue past the kernel's limit (E35)
       // the law's first place is the edge's own start, which end that is nobody can tell from outside: `near` (a point) says which end the first size belongs to
-      const near = step.params.near as V3 | undefined,
+      const near = step.params.near as RV3 | undefined,
         lawFor =
           law && near
             ? (e: K.EdgeH): K.SizeLaw => {
@@ -516,7 +517,7 @@ export const kinds: Record<string, Kind> = {
     outputs: "body",
     run: (inputs, { step, age }) => {
       const body = needBody(inputs[0]),
-        by = step.params.by as V3;
+        by = step.params.by as RV3;
       if (!Array.isArray(by) || by.length !== 3) throw new Error("the move needs three numbers");
       const m = K.move(body.solid, by);
       return checked(carry(m.solid, m.report, [body], [], step.id, age), "the move");
@@ -529,9 +530,9 @@ export const kinds: Record<string, Kind> = {
       const body = needBody(inputs[0]),
         m = K.turn(
           body.solid,
-          step.params.axis as V3,
+          step.params.axis as RV3,
           num(step.params, "deg"),
-          (step.params.pivot as V3 | undefined) ?? [0, 0, 0],
+          (step.params.pivot as RV3 | undefined) ?? [0, 0, 0],
         );
       return checked(carry(m.solid, m.report, [body], [], step.id, age), "the turn");
     },

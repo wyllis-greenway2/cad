@@ -2,14 +2,15 @@
 //   1 Change the original (`originalEdit`: a number of the step that made the face; not a step kind)   2 Push (`push` in steps.ts)   3 Move with neighbours (`moveFace`)   4 Offset (`offsetFace`)
 // Modes 3 and 4 are regions (spike 8, `prototypes/face-modes`): the slab or ring between the old and the new surface, kept on the side of each neighbour's plane where the face lies, added or taken.
 // The neighbours keep their ids, the moved face keeps its own, a face that collapses is gone (E10); a move past the limit is refused with the distance where it stops (E26).
+import { TOL } from "../geometry/tolerance.ts";
+import type { RV3 } from "../geometry/vec.ts";
 import type { Engine } from "./engine.ts";
 import { type Id } from "./id.ts";
 import * as K from "./kernel.ts";
 import { type Body, type Claim, type FaceRec, fromClaims } from "./lineage.ts";
 import { type Ctx, type Sketch, checked, joinTool, kinds, meta, needBody, num } from "./steps.ts";
-import { dot, sub, unit } from "./vec.ts";
+import { dot, sub, unit } from "../geometry/vec.ts";
 
-type V3 = K.V3;
 
 /** the faces that share an edge with `rec` */
 function neighbours(body: Body, rec: FaceRec): FaceRec[] {
@@ -23,7 +24,7 @@ const coplanar = (a: K.Facts, b: K.Facts) =>
   a.type === "PLANE" &&
   b.type === "PLANE" &&
   Math.abs(dot(a.ne, b.ne)) > 0.999 &&
-  Math.abs(dot(sub(a.ce, b.ce), b.ne)) < 1e-6;
+  Math.abs(dot(sub(a.ce, b.ce), b.ne)) < TOL.normal;
 
 /** put the tool in the body: the face at the new place carries the moved face's id, every other face of the tool lies in a neighbour's plane and carries that neighbour's id */
 function applyTool(
@@ -77,7 +78,7 @@ kinds["moveFace"] = {
       d = num(ctx.step.params, "dist"),
       rec = body.one(ctx.step.params.face as Id),
       around = neighbours(body, rec);
-    if (Math.abs(d) < 1e-12) return body;
+    if (Math.abs(d) < TOL.noise) return body;
     const f = K.facts(rec.h),
       reg = K.moveRegion(
         body.solid,
@@ -90,9 +91,9 @@ kinds["moveFace"] = {
       const at = limitOf(body, rec, around, d);
       throw new Error(`the face has collapsed: the faces beside it meet at ${at.toFixed(3)} (the move is ${d})`);
     }
-    const target: V3 = [f.ce[0] + f.ne[0] * d, f.ce[1] + f.ne[1] * d, f.ce[2] + f.ne[2] * d];
+    const target: RV3 = [f.ce[0] + f.ne[0] * d, f.ce[1] + f.ne[1] * d, f.ce[2] + f.ne[2] * d];
     const isCap = (q: K.Facts) =>
-      q.type === "PLANE" && Math.abs(dot(q.ne, f.ne)) > 0.999 && Math.abs(dot(sub(q.ce, target), f.ne)) < 1e-6;
+      q.type === "PLANE" && Math.abs(dot(q.ne, f.ne)) > 0.999 && Math.abs(dot(sub(q.ce, target), f.ne)) < TOL.normal;
     return checked(applyTool(body, reg.tool, isCap, rec, around, d > 0, ctx), "the move");
   },
 };
@@ -108,7 +109,7 @@ kinds["offsetFace"] = {
     if (!pieces.length) body.one(id); // lost: says so
     if (pieces.some((p) => K.facts(p.h).type !== "CYLINDRE"))
       throw new Error("offset moves a round wall: this face is not one");
-    if (Math.abs(d) < 1e-12) return body;
+    if (Math.abs(d) < TOL.noise) return body;
     const around = [...new Set(pieces.flatMap((p) => neighbours(body, p)))].filter((g) => !pieces.includes(g));
     const reg = K.ringRegion(
         body.solid,
@@ -121,7 +122,7 @@ kinds["offsetFace"] = {
       const q = K.facts(h);
       if (q.type !== "CYLINDRE") return false;
       const c = K.cylinderOf(h);
-      return Math.abs(c.r - reg.r2) < 1e-6 && Math.abs(Math.abs(dot(c.dir, axis.dir)) - 1) < 1e-9;
+      return Math.abs(c.r - reg.r2) < TOL.normal && Math.abs(Math.abs(dot(c.dir, axis.dir)) - 1) < TOL.tight;
     };
     const claims: Claim[] = [];
     for (const h of reg.tool.faces()) {
@@ -195,7 +196,7 @@ export function originalEdit(
     return { why: e instanceof Error ? e.message : String(e) };
   }
   const sk = engine.result(st.inputs[0]!).value as Sketch,
-    dir = unit((st.params.dir as V3 | undefined) ?? sk.normal),
+    dir = unit((st.params.dir as RV3 | undefined) ?? sk.normal),
     n = K.facts(rec.h).ne,
     d = (st.params.d as number) + (dot(n, dir) > 0 ? dist : -dist);
   if (!(d > 0)) return { why: `the depth would be ${d.toFixed(3)}, not above nothing` };

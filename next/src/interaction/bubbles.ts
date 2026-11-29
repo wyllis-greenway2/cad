@@ -1,6 +1,7 @@
 // The facts of a sketch (`q_lean_ui`, `in_1562`, `dec_marks_on_things`): what a constraint or a number is, where it stands (`whereOf`: literally, on the point or the touching place), what a selection takes in (`scopeOf`: going down, never up),
 // and the numbers as they are shown (a circle by its diameter, an angle inside its corner). A fact is a constraint (its icon) or a dimension (its number); `marks.ts` says which show and in what state, `markdraw.ts` draws them.
 // Pure: the solver's system and the selection in, descriptions out.
+import { TOL } from "../geometry/tolerance.ts";
 import {
   RANGEABLE,
   RELATIONS,
@@ -223,7 +224,7 @@ export function bubblesOn(
 function measuredBubble(S: System, selection: string[]): Bubble | null {
   const o = ownMeasure(S, selection);
   if (!o || o.measure === null) return null;
-  if (o.kind !== "angle" && Math.abs(o.measure) < 1e-6) return null; // (a length or distance that is nothing is no number to offer: it is what coincident and level say, `in_1647`)
+  if (o.kind !== "angle" && Math.abs(o.measure) < TOL.normal) return null; // (a length or distance that is nothing is no number to offer: it is what coincident and level say, `in_1647`)
   if (
     S.constraints.some(
       (c) =>
@@ -359,7 +360,7 @@ export function alignLine(
       q = pt(parts[1]!);
     if (!p || !q) return null;
     const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
-    if (d < 1e-9) return null;
+    if (d < TOL.tight) return null;
     const u: [number, number] = [(q[0] - p[0]) / d, (q[1] - p[1]) / d];
     return { a: [p[0] - u[0] * ext, p[1] - u[1] * ext], b: [q[0] + u[0] * ext, q[1] + u[1] * ext] };
   }
@@ -440,7 +441,7 @@ export function angleMark(
   const du: [number, number] = [u.b[0] - u.a[0], u.b[1] - u.a[1]],
     dw: [number, number] = [w.b[0] - w.a[0], w.b[1] - w.a[1]],
     den = du[0] * dw[1] - du[1] * dw[0];
-  if (Math.abs(den) < 1e-12) return null;
+  if (Math.abs(den) < TOL.noise) return null;
   const t = ((w.a[0] - u.a[0]) * dw[1] - (w.a[1] - u.a[1]) * dw[0]) / den,
     centre: [number, number] = [u.a[0] + du[0] * t, u.a[1] + du[1] * t];
   const dist = (p: [number, number]) => Math.hypot(p[0] - centre[0], p[1] - centre[1]),

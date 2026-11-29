@@ -1,5 +1,6 @@
 // A dev check (not a test, `in_1444`) for the same-surface test (E37): faces that lie on one surface, and faces that do not, for every kind the engine joins.
 //   node --experimental-strip-types dev/same-surface-check.ts
+import type { RV3 } from "../src/geometry/vec.ts";
 import { initKernel } from "../src/engine/kernel.ts";
 import * as K from "../src/engine/kernel.ts";
 await initKernel();
@@ -9,8 +10,7 @@ const check = (label: string, got: boolean, want: boolean) => {
   if (!ok) failures++;
   console.log(`  ${ok ? "ok  " : "FAIL"} ${label}: ${got}${ok ? "" : ` (wanted ${want})`}`);
 };
-type V3 = K.V3;
-const rev = (pts: V3[], mids: (V3 | null)[], deg: number) =>
+const rev = (pts: RV3[], mids: (RV3 | null)[], deg: number) =>
   K.revolve(K.profileFace({ kind: "poly", pts, mids }), [0, 0, 0], [0, 0, 1], deg).solid;
 const faceOf = (s: K.Solid, type: string, pick?: (q: K.Facts) => boolean) =>
   s.faces().find((f) => {

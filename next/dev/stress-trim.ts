@@ -6,9 +6,10 @@
 //   5. every other part is where it was
 //   6. the part keeps its id when any of it is left, on the piece that has its start
 //   node --experimental-strip-types dev/stress-trim.ts [drawings] [seed]
+import type { V2 } from "../src/geometry/vec.ts";
 import { trimAt } from "../src/engine/trim.ts";
 import { segsOf, solvedPositions, type SketchParams } from "../src/engine/sketchstep.ts";
-import { alongSeg, pointOnSeg, type Pt, type Seg } from "../src/engine/region.ts";
+import { alongSeg, pointOnSeg, type Seg } from "../src/engine/region.ts";
 const N = Number(process.argv[2] ?? 300);
 const SEED = Number(process.argv[3] ?? 1);
 let seed = SEED;
@@ -110,7 +111,7 @@ function session(s: number): void {
     const segs = segsOf(p, sol.points, sol.radii);
     if (!segs.length) return;
     const target = pick(segs),
-      at: Pt =
+      at: V2 =
         target.kind === "line" ? pointOnSeg(target, rnd()) : pointOnSeg(target, rnd() * (target.sweep as number)),
       id = target.name,
       before = lenOf(target);
@@ -155,7 +156,7 @@ function session(s: number): void {
           return;
         }
       }
-    const mid: Pt =
+    const mid: V2 =
       r.span.length === 2
         ? [(r.span[0]![0] + r.span[1]![0]) / 2, (r.span[0]![1] + r.span[1]![1]) / 2]
         : r.span[Math.floor(r.span.length / 2)]!;

@@ -1,11 +1,12 @@
 // Picking on a body (`in_1568`): what the pointer is at on the bodies the engine made: an edge when the pointer is within a few pixels of one that can be seen, else the face it is over. Pure: the meshes, the camera and the pointer in; the face or edge (by the
 // ids the steps use) and the place out. A face is found by the pointer's ray through the triangles; an edge by its distance on the screen to the edge's polyline, and only if it is not behind the face the ray meets first.
+import { TOL } from "../geometry/tolerance.ts";
 import { forward, project, type Cam } from "../camera.ts";
 import { idKey } from "../engine/id.ts";
 import { rayOf } from "../orb.ts";
 import { faceCentre } from "./anchors.ts";
 import type { BodyMesh, EdgeInfo, FaceInfo, VertexInfo } from "../studio.ts";
-import type { V3 } from "../vec.ts";
+import type { V3 } from "../geometry/vec.ts";
 
 /** the body a hit is in (its name; "" for one with none) */
 export const ownerOf = (h: Hit): string =>
@@ -40,7 +41,7 @@ function rayMesh(m: BodyMesh, o: V3, d: V3): { t: number; face: FaceInfo; normal
         py = d[2] * e2x - d[0] * e2z,
         pz = d[0] * e2y - d[1] * e2x,
         det = e1x * px + e1y * py + e1z * pz;
-      if (Math.abs(det) < 1e-12) continue;
+      if (Math.abs(det) < TOL.noise) continue;
       const tx = o[0] - P[a]!,
         ty = o[1] - P[a + 1]!,
         tz = o[2] - P[a + 2]!,
@@ -52,7 +53,7 @@ function rayMesh(m: BodyMesh, o: V3, d: V3): { t: number; face: FaceInfo; normal
         v = (d[0] * qx + d[1] * qy + d[2] * qz) / det;
       if (v < 0 || u + v > 1) continue;
       const t = (e2x * qx + e2y * qy + e2z * qz) / det;
-      if (t > 1e-6 && (!best || t < best.t)) {
+      if (t > TOL.normal && (!best || t < best.t)) {
         const nx = e1y * e2z - e1z * e2y,
           ny = e1z * e2x - e1x * e2z,
           nz = e1x * e2y - e1y * e2x,
@@ -67,7 +68,7 @@ const toSeg = (px: number, py: number, ax: number, ay: number, bx: number, by: n
   const vx = bx - ax,
     vy = by - ay,
     l2 = vx * vx + vy * vy,
-    u = l2 < 1e-12 ? 0 : Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / l2));
+    u = l2 < TOL.noise ? 0 : Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / l2));
   return { d: Math.hypot(px - (ax + vx * u), py - (ay + vy * u)), u };
 };
 /** The pointer's ray for picking: from the eye in perspective; in a straight view from far in front of the model along the view (its own ray starts on the plane through the eye, which can be inside the model: what is behind that plane is still under the pointer). */
@@ -110,7 +111,7 @@ export function pickAll(
   for (const m of meshes)
     for (const v of m.vertexInfo) {
       const s = project(cam, v.at, w, h);
-      if (cam.ortho === null && s.depth <= 1e-6) continue;
+      if (cam.ortho === null && s.depth <= TOL.normal) continue;
       const g = Math.hypot(s.x - x, s.y - y);
       if (g >= tolPx || hidden(s.depth)) continue;
       vertices.push({ g, hit: { kind: "vertex", body: m.id, vertex: v, point: v.at, depth: s.depth, near: g } });
@@ -127,7 +128,7 @@ export function pickAll(
       for (let i = 0; i + 1 < pts.length; i++) {
         const A = pts[i]!,
           B = pts[i + 1]!;
-        if (cam.ortho === null && (A.s.depth <= 1e-6 || B.s.depth <= 1e-6)) continue;
+        if (cam.ortho === null && (A.s.depth <= TOL.normal || B.s.depth <= TOL.normal)) continue;
         const g = toSeg(x, y, A.s.x, A.s.y, B.s.x, B.s.y);
         if (g.d >= (best?.g ?? tolPx)) continue;
         const depth =
@@ -199,7 +200,7 @@ export function boxPick(
     hi = { x: Math.max(box.x0, box.x1), y: Math.max(box.y0, box.y1) },
     inside = (p: V3) => {
       const s = project(cam, p, w, h);
-      return (cam.ortho !== null || s.depth > 1e-6) && s.x >= lo.x && s.x <= hi.x && s.y >= lo.y && s.y <= hi.y;
+      return (cam.ortho !== null || s.depth > TOL.normal) && s.x >= lo.x && s.x <= hi.x && s.y >= lo.y && s.y <= hi.y;
     };
   for (const m of meshes) {
     const pt = (i: number): V3 => [m.lines[3 * i]!, m.lines[3 * i + 1]!, m.lines[3 * i + 2]!];
@@ -257,7 +258,7 @@ export function boxWhole(
                 w,
                 h,
               );
-              if ((cam.ortho === null && q.depth <= 1e-6) || q.x < lo.x || q.x > hi.x || q.y < lo.y || q.y > hi.y)
+              if ((cam.ortho === null && q.depth <= TOL.normal) || q.x < lo.x || q.x > hi.x || q.y < lo.y || q.y > hi.y)
                 return false;
             }
             return true;

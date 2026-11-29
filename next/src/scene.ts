@@ -1,5 +1,6 @@
 // What there is to look at: a box for each body (its extent), which the view measures by, turns about and can lose: a box for each body the engine made (`bodyThings`) and, on the dev page, stand-in boxes (`dev.ts`; the ready-made scenes are for tests).
-import type { V3 } from "./vec.ts";
+import { TOL } from "./geometry/tolerance.ts";
+import type { V3 } from "./geometry/vec.ts";
 
 export interface Thing {
   id: string;
@@ -84,7 +85,7 @@ export function hitThings(
     for (let i = 0; i < 3; i++) {
       const d = dir[i]!,
         o = from[i]!;
-      if (Math.abs(d) < 1e-12) {
+      if (Math.abs(d) < TOL.noise) {
         if (o < thing.lo[i]! || o > thing.hi[i]!) {
           missed = true;
           break;

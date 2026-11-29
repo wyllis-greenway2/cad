@@ -1,6 +1,7 @@
 // The marks of a sketch (`dec_marks_on_things`, `in_1611`): every constraint and number is one mark that stands on the part it is about, with one lock. Locked and green: it is applied. Unlocked and yellow: it is offered (true as drawn and near, `offerable`).
 // Red: a change was refused and this is what held it back. ONE rule says which show: a locked mark when its part is selected; an offer when its part is selected, or for a short time (fading) after the part was made or moved, selected or not; a refused one always, while the
 // refusal stands. Nothing else. Pure: the solver's system, the selection, the flash and the clock in; descriptions out (where on the sketch, what, which state). The page draws them (`markdraw.ts`).
+import { TOL } from "../geometry/tolerance.ts";
 import type { Arrow } from "../engine/probe.ts";
 import type { System } from "../engine/solver.ts";
 import { settings } from "../settings.ts";
@@ -144,7 +145,7 @@ export function rankNear(S: System, pool: Cand[], scope: readonly string[]): Can
   for (const g of groups.values()) {
     g.sort(cmp);
     const best = move(g[0]!);
-    kept.push(...g.filter((c, i) => i === 0 || move(c) <= best * TOSS_UP + 1e-6));
+    kept.push(...g.filter((c, i) => i === 0 || move(c) <= best * TOSS_UP + TOL.normal));
   }
   return kept.sort(cmp).slice(0, NEAR_SHOWN);
 }

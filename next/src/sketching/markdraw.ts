@@ -1,6 +1,7 @@
 // The marks on the sketch (`dec_marks_on_things`): each mark of `interaction/marks.ts` drawn standing on its part, with the one lock on its corner (`chipdraw.ts`): closed and green (applied), open and yellow (offered, a click applies it), closed and red (it held a
 // change back: it flashes). A constraint is a round chip, a number a pill; the chips that stand at one spot are side by side in one pill (`in_1620`). A press and a drag on a mark moves it out of the way (forgotten once it is gone); a pill that would cover another is moved
 // along until it does not. It only draws and says what was pressed.
+import { FIXED, ROW } from "../css.ts";
 import { equal } from "../equal.ts";
 import { STATE, createChips, keepEvents, type InfoHandlers } from "../chipdraw.ts";
 import type { Mark } from "../interaction/marks.ts";
@@ -32,7 +33,7 @@ const SLOTS = [270, 315, 225, 0, 180, 45, 135, 90].map((a) => (a * Math.PI) / 18
 export function createMarkDraw(host: HTMLElement) {
   const layer = document.createElement("div");
   layer.dataset.marks = "";
-  layer.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;z-index:7;pointer-events:none";
+  layer.style.cssText = `${FIXED};left:0;top:0;width:0;height:0;z-index:7;pointer-events:none`;
   const style = document.createElement("style");
   style.textContent = "@keyframes mark-flash{0%,100%{opacity:1}50%{opacity:.25}}";
   layer.append(style);
@@ -96,7 +97,7 @@ export function createMarkDraw(host: HTMLElement) {
   const make = (p: PlacedMark, key: string): HTMLElement => {
     const box = document.createElement("div");
     box.style.cssText =
-      "position:absolute;left:0;top:0;pointer-events:auto;will-change:transform;display:flex;align-items:center;gap:3px";
+      `position:absolute;left:0;top:0;pointer-events:auto;will-change:transform;${ROW};gap:3px`;
     box.dataset.mark = p.mark.state;
     box.dataset.key = key;
     const c = chipFor(p.mark);

@@ -1,8 +1,8 @@
 // scaffolding: drag parts and type numbers on arcs, the way a user would; after each step the sketch must hold what it says (every constraint met), keep its parts, show no page error; undo puts it back
+import type { V2 } from "../src/geometry/vec.ts";
 import { S, evalIn, pxIn, clickIn } from "./page-lib.ts";
 import { systemOf } from "../src/engine/definition.ts";
 import { residualsOf } from "../src/engine/solver.ts";
-type Pt = [number, number];
 const problems: string[] = [];
 try {
   const { page, errors, close } = await S.open("?boxes=3");
@@ -30,7 +30,7 @@ try {
     for (const k of d.circles) if (!(k.r > 0) || !Number.isFinite(k.r)) say(`${label}: circle ${k.id} radius ${k.r}`);
   }
   const same = (a: any, b: any) => JSON.stringify(a.points.map((p: any) => [p.id, +p.x.toFixed(4), +p.y.toFixed(4)])) === JSON.stringify(b.points.map((p: any) => [p.id, +p.x.toFixed(4), +p.y.toFixed(4)])) && JSON.stringify(a.circles.map((k: any) => +k.r.toFixed(4))) === JSON.stringify(b.circles.map((k: any) => +k.r.toFixed(4)));
-  async function drag(label: string, from: Pt, to: Pt) {
+  async function drag(label: string, from: V2, to: V2) {
     await stop();
     const before = await def();
     const a = await px2(from), b = await px2(to);
@@ -52,11 +52,11 @@ try {
     return { before, after, moved };
   }
   /** a point on the arc itself (the half-way point, or the other side of the circle when the arc runs the other way): the one a click selects the arc at */
-  async function arcMid(d: any, a: any): Promise<Pt> {
+  async function arcMid(d: any, a: any): Promise<V2> {
     const c = P(d, a.c), p = P(d, a.a), q = P(d, a.b), r = arcR(d, a);
     const a0 = Math.atan2(p.y - c.y, p.x - c.x), a1 = Math.atan2(q.y - c.y, q.x - c.x), ccw = ((a1 - a0) + 2 * Math.PI) % (2 * Math.PI);
     for (const t of [a0 + ccw / 2, a0 + ccw / 2 + Math.PI]) {
-      const m: Pt = [c.x + r * Math.cos(t), c.y + r * Math.sin(t)];
+      const m: V2 = [c.x + r * Math.cos(t), c.y + r * Math.sin(t)];
       await stop(); await click(70, -28); await page.waitForTimeout(80); await click(m[0], m[1]); await page.waitForTimeout(150);
       const sel = await ev<any>(`() => window.__sketch.debug().selection`);
       await stop();
@@ -64,8 +64,8 @@ try {
     }
     say(`no click selects arc ${a.id}`); return [c.x + r, c.y];
   }
-  const px2 = async (p: Pt) => (await ev<number[]>(`() => window.__px([${p[0]}, ${p[1]}])`)) as [number, number];
-  const circle = async (c: Pt, e: Pt) => { await tool("circle"); await click(...c); await click(...e); await stop(); };
+  const px2 = async (p: V2) => (await ev<number[]>(`() => window.__px([${p[0]}, ${p[1]}])`)) as [number, number];
+  const circle = async (c: V2, e: V2) => { await tool("circle"); await click(...c); await click(...e); await stop(); };
 
   if (process.env.MODEL11) {
     const doc = JSON.parse((await import("node:fs")).readFileSync("/tmp/fz/model_11.cad", "utf8"));
@@ -77,11 +77,11 @@ try {
     await tool("line"); await stop(); await page.waitForTimeout(600);
     await page.mouse.move(1000, 600); for (let i = 0; i < 2; i++) { await page.mouse.wheel(0, 300); await page.waitForTimeout(100); } await page.waitForTimeout(800);
     const d = await def(); sketchOk("model_11 as loaded", d);
-    const spots: [string, Pt][] = [];
+    const spots: [string, V2][] = [];
     for (const p of d.points) spots.push([`point ${p.id}`, [p.x, p.y]]);
     for (const l of d.lines) { const a = P(d, l.a), b = P(d, l.b); spots.push([`line ${l.id}`, [(a.x + b.x) / 2, (a.y + b.y) / 2]]); }
     for (const k of d.circles) { const c = P(d, k.c); spots.push([`circle ${k.id} edge`, [c.x + k.r * Math.cos(2.2), c.y + k.r * Math.sin(2.2)]]); }
-    for (const [name, at] of spots) for (const by of [[4, 3], [-7, 2], [0, -6]] as Pt[]) await drag(`${name} by ${by}`, at, [at[0] + by[0], at[1] + by[1]]);
+    for (const [name, at] of spots) for (const by of [[4, 3], [-7, 2], [0, -6]] as V2[]) await drag(`${name} by ${by}`, at, [at[0] + by[0], at[1] + by[1]]);
     console.log("\nPROBLEMS:", problems.length); problems.forEach((x) => console.log("  ", x)); console.log("errors", errors.slice(0, 3));
     await close(); process.exit(0);
   }

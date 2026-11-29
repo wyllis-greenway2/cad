@@ -1,7 +1,7 @@
 // The plane that is drawn on: one of the world's X, Y, Z planes, or one placed anywhere, or one that lies on a face of a body. The view is turned straight to it; the orb moves and turns the placed one; the planes on faces are remembered by the key the drawings are kept under.
 import type { Axis } from "./camera.ts";
 import { forward } from "./camera.ts";
-import { faceAxes } from "./engine/vec.ts";
+import { faceAxes } from "./geometry/vec.ts";
 import type { createBodySelect, Selection as BodySelection } from "./bodyselect.ts";
 import type { Source } from "./interaction/operations.ts";
 import { pickAt, pickRay } from "./interaction/pick.ts";
@@ -14,7 +14,7 @@ import { focusOf } from "./sense.ts";
 import type { createSketch } from "./sketching/control.ts";
 import { onPlane, type ToolKind } from "./sketching/plane.ts";
 import type { createStudio } from "./studio.ts";
-import { dot, scale, sub, type V3 } from "./vec.ts";
+import { dot, scale, sub, type V3 } from "./geometry/vec.ts";
 import * as view from "./view.ts";
 
 /** the page's parts that are made after this one and used only when something happens (the plane is wanted by them while they are made) */

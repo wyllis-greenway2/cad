@@ -1,5 +1,6 @@
 // The engine (E2, E13, E18, E19, E20): a recipe of steps, run in an order that suits their inputs; each result has a status, and a failed step is flagged and passes its input through,
 // so the model is never lost (E13). An edit recomputes only the steps that depend on it and stops where an answer is unchanged (E18).
+import type { RV3 } from "../geometry/vec.ts";
 import { MIN_FEATURE, changedNothing, sliverNotes } from "./clean.ts";
 import "./curved.ts"; // registers revolve, loft, sweep and shell
 import "./exchange.ts"; // registers import (a STEP file as a body, E21)
@@ -362,7 +363,7 @@ export class Engine {
   }
 
   /** the unified list of lines the interface works with (E5): the edges of a body, each by the two faces beside it, or the lines of a sketch */
-  lines(id: string): { id: string; ends?: [K.V3, K.V3]; from: "sketch" | "body" }[] {
+  lines(id: string): { id: string; ends?: [RV3, RV3]; from: "sketch" | "body" }[] {
     const v = this.slots.get(id)!.held.v;
     if (v instanceof Body)
       return v.edges().map((e) => ({
@@ -373,7 +374,7 @@ export class Engine {
     if (v instanceof NoBody) return [];
     return v.lines.map((l) => ({
       id: JSON.stringify(l.id),
-      ends: [l.a, l.b] as [K.V3, K.V3],
+      ends: [l.a, l.b] as [RV3, RV3],
       from: "sketch" as const,
     }));
   }

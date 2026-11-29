@@ -1,10 +1,11 @@
 // The operations the screen knows (`in_1576`): each is a function from what was picked to an `Operation` description (`operation.ts`). The steps they make are `interaction/extrude.ts`'s; the numbers and kinds are the engine's (`pullModes`, E32).
+import { TOL } from "../geometry/tolerance.ts";
 import type { EdgeRef, Id } from "../engine/id.ts";
 import type { SketchParams } from "../engine/sketchstep.ts";
 import type { Step } from "../engine/steps.ts";
 import { vOf, type Frame } from "../planes.ts";
 import { to3 } from "../sketching/plane.ts";
-import type { V3 } from "../vec.ts";
+import type { V3 } from "../geometry/vec.ts";
 import { extrudeSteps, pushSteps, roundSteps, type Region } from "./extrude.ts";
 import type { OpOption, Operation } from "./operation.ts";
 
@@ -70,7 +71,7 @@ export function extrudeOp(
     withValue: (v) => op(v),
     withOption: () => op(value),
     plan: (recipe) =>
-      Math.abs(value) < 1e-6
+      Math.abs(value) < TOL.normal
         ? { kind: "nothing" }
         : {
             kind: "steps",
@@ -146,7 +147,7 @@ export function pushOp(
     withValue: (v) => op(wall ? distance(v) : v),
     withOption: (id) => pushOp(a, id as PullKind, value),
     plan: (recipe) => {
-      if (Math.abs(value) < 1e-6) return { kind: "nothing" };
+      if (Math.abs(value) < TOL.normal) return { kind: "nothing" };
       if (chosen === "edit") {
         // Move: the step that made the face takes the new number: the worker says which and what
         return {

@@ -3,9 +3,10 @@
 //   rotate  a ring about each of X, Y, Z;
 //   copy    the move arrows with a second arrow beyond the end of each: dragged, it makes a copy.
 // Pure: where the handles are, which one the pointer is at, and what a drag of one means. The drawing and the page's buttons are elsewhere.
+import { TOL } from "./geometry/tolerance.ts";
 import { AXIS_NAME, forwardDepth, project, rayFrom, viewHeight, type Cam } from "./camera.ts";
 import { settings } from "./settings.ts";
-import { add, cross, dot, len, scale, sub, unit, type V3 } from "./vec.ts";
+import { add, cross, dot, len, scale, sub, unit, type V3 } from "./geometry/vec.ts";
 
 export interface Orb {
   centre: V3;
@@ -33,7 +34,7 @@ export const AXES: V3[] = [
 
 /** How big the orb is: a share of how far the view is from it, so it is the same size on the screen wherever it is. */
 export function unitOf(c: Cam, centre: V3): number {
-  const depth = Math.max(forwardDepth(c, centre), 1e-3),
+  const depth = Math.max(forwardDepth(c, centre), TOL.visible),
     tan = Math.tan((settings.view.fovDeg * Math.PI) / 360);
   return (viewHeight(c, depth) / (2 * tan)) * settings.mover.sizeOfView;
 }
@@ -94,7 +95,7 @@ const toSegment = (px: number, py: number, ax: number, ay: number, bx: number, b
   const vx = bx - ax,
     vy = by - ay,
     l2 = vx * vx + vy * vy,
-    u = l2 < 1e-12 ? 0 : Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / l2));
+    u = l2 < TOL.noise ? 0 : Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / l2));
   return Math.hypot(px - (ax + vx * u), py - (ay + vy * u));
 };
 /** The handle nearest the pointer, if one is within `hitPx` (the ball is favoured a little: it is small). */
@@ -124,7 +125,7 @@ export function nearHandle(
     let d = Infinity;
     for (const line of [hd.points, ...(hd.also ?? [])]) {
       const ps = line.map((p) => project(c, p, w, h));
-      if (c.ortho === null && ps.some((q) => q.depth <= 1e-6)) continue;
+      if (c.ortho === null && ps.some((q) => q.depth <= TOL.normal)) continue;
       if (hd.kind === "ball") d = Math.hypot(ps[0]!.x - px, ps[0]!.y - py) - 4;
       else
         for (let i = 0; i + 1 < ps.length; i++)
@@ -141,7 +142,7 @@ export const rayOf = (c: Cam, w: number, h: number, px: number, py: number) =>
 /** Where the pointer's ray meets the plane through `p` with normal `n`. */
 function onPlane(r: { o: V3; d: V3 }, p: V3, n: V3): V3 | null {
   const den = dot(r.d, n);
-  if (Math.abs(den) < 1e-6) return null;
+  if (Math.abs(den) < TOL.normal) return null;
   const t = dot(sub(p, r.o), n) / den;
   return add(r.o, scale(r.d, t));
 }
@@ -173,7 +174,7 @@ export function pullDelta(c: Cam, w: number, h: number, base: V3, dir: V3, dx: n
     floor = settings.pull.minGain * best;
   let [px, py] = look(dir);
   const l = Math.hypot(px, py);
-  if (l < 1e-9) {
+  if (l < TOL.tight) {
     px = 0;
     py = -1;
   } else {
@@ -181,7 +182,7 @@ export function pullDelta(c: Cam, w: number, h: number, base: V3, dir: V3, dx: n
     py /= l;
   } // (looking straight along it: up the screen is out)
   const g = Math.max(l, floor);
-  return g < 1e-9 ? 0 : (dx * px + dy * py) / g;
+  return g < TOL.tight ? 0 : (dx * px + dy * py) / g;
 }
 /** A drag in progress: the handle, the orb's middle, and where the pointer took hold: along a line (how far), in a plane (the point), or round an axis (the vector from the middle). */
 export type Grab = { handle: Handle; centre: V3 } & (

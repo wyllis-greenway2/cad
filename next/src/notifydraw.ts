@@ -1,4 +1,5 @@
 // The notices on the page (`dec_three_surfaces`): one stack of small pills at the bottom, the oldest on top. It draws what `interaction/notices.ts` says and takes no clicks (it is never in the way of the pointer).
+import { COLUMN, FIXED } from "./css.ts";
 import type { Notice } from "./interaction/notices.ts";
 import { settings } from "./settings.ts";
 
@@ -11,7 +12,7 @@ export function createNoticeStack(host: HTMLElement) {
   const el = document.createElement("div");
   el.dataset.notices = "";
   el.style.cssText =
-    "position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:9;pointer-events:none;max-width:70vw";
+    `${FIXED};left:50%;bottom:22px;transform:translateX(-50%);${COLUMN};align-items:center;gap:6px;z-index:9;pointer-events:none;max-width:70vw`;
   host.appendChild(el);
   const rows = new Map<number, HTMLElement>();
   return {

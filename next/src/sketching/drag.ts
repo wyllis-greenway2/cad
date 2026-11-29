@@ -1,9 +1,11 @@
 // A part of a drawing dragged (`in_1576`, `in_1617`..`in_1621`): the solver follows the pointer with what is held where the pointer puts it; the helpers place what is dragged as when it was drawn (they place, they never constrain); a point let go on another
 // point or a curve joins it; a circle's or an arc's edge sets the radius; a line, an arc or a circle by its centre moves as one piece; what is doing work fades in and what holds the drag back flashes (`working`).
+import { TOL } from "../geometry/tolerance.ts";
+import type { V2 } from "../geometry/vec.ts";
 import { segsOf } from "../engine/definition.ts";
 import { helpersForMotion, type Helped } from "../engine/helpers.ts";
 import { radiating, translating } from "../engine/probe.ts";
-import type { Pt } from "../engine/region.ts";
+
 import type { SketchParams } from "../engine/sketchstep.ts";
 import { activeOf, dragRadius, dragTo, joinFor, pinsOf } from "../interaction/dragging.ts";
 import { hitAt } from "../interaction/drawing.ts";
@@ -11,7 +13,7 @@ import { helpShown } from "../interaction/helpshow.ts";
 import type { Frame } from "../planes.ts";
 import { settings } from "../settings.ts";
 import { dragged } from "../interaction/gesture.ts";
-import type { P2 } from "./plane.ts";
+
 import type { Core, DrawLine } from "./core.ts";
 
 /** `armed`: whether a tool is on (a press then belongs to the tool) */
@@ -23,14 +25,14 @@ export function createDrag(K: Core, armed: () => boolean) {
     def0: SketchParams;
     pins: string[];
     start: Record<string, [number, number]>;
-    q0: P2;
+    q0: V2;
     x0: number;
     y0: number;
     moved: boolean;
     shift: boolean;
     id: string;
     join: { id: string; kind: "point" | "curve" } | null;
-    snapAt: P2 | null;
+    snapAt: V2 | null;
     /** a circle's edge pressed: its radius follows the pointer (the circle, its centre) */ edge: {
       circle: string;
       centre: string;
@@ -43,7 +45,7 @@ export function createDrag(K: Core, armed: () => boolean) {
   return {
     /** A press on a part of a drawing that the page chose from what is under the pointer (`interaction/candidates.ts`: the first candidate is this part), with no tool on: it may be dragged (true: the press is taken; a press that goes nowhere is a click, said at `grabEnd`). */
     grab(
-      item: { plane: { key: string; p: SketchParams; q: P2; mm: number; tol: number }; id?: string },
+      item: { plane: { key: string; p: SketchParams; q: V2; mm: number; tol: number }; id?: string },
       x: number,
       y: number,
       shift: boolean,
@@ -96,11 +98,11 @@ export function createDrag(K: Core, armed: () => boolean) {
           centre = sol0.points[e.centre]!;
         drag.help = helpersForMotion(S0, radiating(S0, e.circle), [0, 0], c.q, c.mm, settings.helpers); // (the place is a point of the edge: the radius is its distance from the centre)
         const at = drag.help.acted.length ? drag.help.at : c.q,
-          rad = Math.max(1e-3, Math.hypot(at[0] - centre[0], at[1] - centre[1]));
+          rad = Math.max(TOL.visible, Math.hypot(at[0] - centre[0], at[1] - centre[1]));
         let r: { params: SketchParams; held: string[] } | null;
         if (e.ends) {
           // an arc: both ends go along their own lines out of the centre to the new radius
-          const pins: Record<string, P2> = { [e.centre]: centre };
+          const pins: Record<string, V2> = { [e.centre]: centre };
           for (const end of e.ends) {
             const q = sol0.points[end]!,
               n = Math.hypot(q[0] - centre[0], q[1] - centre[1]) || 1;
@@ -113,17 +115,17 @@ export function createDrag(K: Core, armed: () => boolean) {
         working(activeOf(drag.def0, r.params, e.ends ? [e.centre, ...e.ends] : [e.centre, e.circle]), r.held);
         return;
       }
-      let d: P2 = [c.q[0] - drag.q0[0], c.q[1] - drag.q0[1]];
+      let d: V2 = [c.q[0] - drag.q0[0], c.q[1] - drag.q0[1]];
       const lone = drag.pins.length === 1 && drag.id === drag.pins[0],
         at0 = drag.start[drag.pins[0]!]!,
         motion = translating(S0, drag.pins); // (what is pressed moves as one: a point, a line's ends, an arc's three points)
-      const hint = (want: Pt) => {
+      const hint = (want: V2) => {
         // the helpers place what is dragged, as when it was drawn: they place, they never constrain
         const help = helpersForMotion(S0, motion, at0, want, c.mm, settings.helpers);
         drag!.help = help.acted.length || help.holds.length ? help : null;
         if (help.acted.length) d = [help.at[0] - at0[0], help.at[1] - at0[1]];
       };
-      const want: Pt = [at0[0] + d[0], at0[1] + d[1]];
+      const want: V2 = [at0[0] + d[0], at0[1] + d[1]];
       if (lone) {
         // one point: it sticks to another point or a curve near it, else the helpers place it (an alignment, a tangent for the end of a line, on a line)
         const j = joinFor(drag.def0, sol0, drag.id, want, c.tol);

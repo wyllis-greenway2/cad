@@ -5,7 +5,7 @@ import { across } from "./planes.ts";
 import { surfaceOf } from "./looks.ts";
 import { settings } from "./settings.ts";
 import { basisOf, rgb, vec } from "./threeutil.ts";
-import type { V3 } from "./vec.ts";
+import type { V3 } from "./geometry/vec.ts";
 
 /** What these need of a picture. */
 export interface GizmoDrawing {
