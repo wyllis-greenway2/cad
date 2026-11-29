@@ -7039,3 +7039,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 
 ## in_1772 — 2026-11-29 — directive
 > review the 36 page checks together
+
+## in_1773 — 2026-11-29 — directive
+> write tests for the 70 sketching rows, lets fix the orb tests, and lets have a rule to not auto run the tests at all, I will ask you when I want a testing session done to make sure nothing is in regression.

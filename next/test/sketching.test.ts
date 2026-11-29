@@ -189,7 +189,7 @@ test("[S2] a line goes on from a point already drawn, each click a segment from 
   assert.equal(r.def().lines!.length, 2);
 });
 
-test("[S2] a figure under way belongs to its plane: when another plane is on it is given up (it used to throw on every move of the pointer)", () => {
+test("[S2 K79] a figure under way belongs to its plane: when another plane is on it is given up (it used to throw on every move of the pointer)", () => {
   const r = rig();
   r.frames.set("other", worldFrame(2)); // (another plane, as seen from above as the first)
   r.sk.start("line");
