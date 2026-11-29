@@ -688,6 +688,16 @@ attach(
       if (ext.click(x, y)) return;
       if (sk.drawStep() === 0 && beginOnFace(x, y)) return;
       if (sk.click(x, y, count, shiftHeld || tools.additive())) return;
+      // a pane of a world plane with nothing in front of it: the view turns square to that plane at once (as the X, Y and Z buttons do), and what is selected stays selected (`in_1764`)
+      if (!sk.active() && !candidatesAt(x, y).list.length) {
+        const next = view.click(s, env(), x, y);
+        if (next !== s) {
+          placed = null;
+          placedKey = null;
+          s = next;
+          return;
+        }
+      }
       if (!sk.active() && selectAt(x, y, shiftHeld || tools.additive(), count)) return; // (a tool is on: a click is a point of its figure)
       if (count === 2 && !sk.active()) {
         // two clicks on a flat sketch or the world's plane turn the view square to it (as the old app's)

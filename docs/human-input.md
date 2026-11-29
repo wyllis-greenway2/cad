@@ -7012,3 +7012,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 
 ## in_1763 — 2026-11-29 — question
 > (with a screencast) When I hover on constraint bubbles, sometimes they flash a dashed line connecting to something for a moment then the dashed line goes away.
+
+## in_1764 — 2026-11-29 — directive
+> cicking a world plane (one of the little wireframe panes around the world xyz object) deselects your stuff and only on a second click does it go normal to that plane. Instead I think we should make it so that it doesn't dselect, and it just goes straight to normal to that plane just like clicking the xyz buttons in the lower right.
