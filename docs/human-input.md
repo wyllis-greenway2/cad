@@ -6994,3 +6994,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 
 ## in_1757 — 2026-11-29 — directive
 > fix the 100000 error message to say the number is too big
+
+## in_1758 — 2026-11-29 — question
+> I am wondering how stable our system is over scale? Scale can change a lot just from switching from inch to metric because inch units are significantly smaller in total numerical terms. The same could be true switching from cm to mm or meters to mm. So how scale agnostic is our system? For example do we need to switch to pixel distance for triggering constraint suggestions etc instead of total mm etc?
