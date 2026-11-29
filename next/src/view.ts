@@ -32,6 +32,8 @@ export interface Env {
   gameOn: boolean;
   /** whether a body's own surface hides a place from the eye (the letters and the origin dot are not shown through a body); the boxes of bodies are not surfaces */
   hidden?(p: V3): boolean;
+  /** the plane that is drawn on (the sketch plane, or the world plane that is on): a straight view looking at it is looking at a surface, whether or not a body is in view */
+  plane?: { origin: V3; normal: V3 };
 }
 export interface Pointer {
   x: number;
@@ -62,16 +64,22 @@ const focus = (s: ViewState, e: Env): V3 => focusOf(e.model, s.c, e.w, e.h);
 /** The point at the middle of the screen at the depth of the point looked at: what a change of view holds when the middle of the screen is to stay where it is. */
 const focusOnAxis = (s: ViewState, e: Env): V3 => toFront(s, e, cam.onAxis(s.c, focus(s, e)));
 /**
- * What a straight view is left holding (`in_1760`): a point keeps its place on the screen and its size while the view turns into a perspective one, which puts the eye
- * `picture height / 0.83` before it. Held at the middle of a part (the point looked at), a straight view zoomed in on a detail leaves the eye inside the part, and everything in front of the
- * middle swells. So the point is moved along its line of sight to the nearest thing in view: that keeps its size, and the rest goes back, which is the least that can be seen to
- * change. A perspective view, and a point already nearer, are as they were.
+ * What a straight view is left holding (`in_1760`, `in_1762`): a point keeps its place on the screen and its size while the view turns into a perspective one, which puts the eye
+ * `picture height / 0.83` before it. In a straight view the eye has no place along the way it looks (there is no depth to go through), so the depth held must come from what is looked at: the
+ * nearest thing in view (its nearest corner), and the plane the view looks straight at (the sketch plane, or the world plane that is on) which is a thing looked at when nothing else is in view
+ * (a sketch alone). The point is moved along its line of sight to the nearest of them: that keeps it at its size, the rest goes back, and the eye never ends past what is looked at. Held at the
+ * middle of a part (the point looked at) a straight view zoomed in on a detail left the eye inside the part, and held at a depth that is only "ahead of the eye" a sketch alone left it on the wrong side
+ * of the plane. A perspective view is as it was.
  */
 function toFront(s: ViewState, e: Env, p: V3): V3 {
   if (s.c.ortho === null) return p;
-  const front = frontDepth(e.model, s.c, e.w, e.h),
-    d = cam.forwardDepth(s.c, p);
-  return front !== null && front < d ? add(p, scale(cam.forward(s.c), front - d)) : p;
+  const f = cam.forward(s.c),
+    depths: number[] = [];
+  const front = frontDepth(e.model, s.c, e.w, e.h);
+  if (front !== null) depths.push(front);
+  if (e.plane && Math.abs(dot(f, e.plane.normal)) > Math.cos(settings.view.normalToleranceRad))
+    depths.push(cam.forwardDepth(s.c, e.plane.origin));
+  return depths.length ? add(p, scale(f, Math.min(...depths) - cam.forwardDepth(s.c, p))) : p;
 }
 /** The ray through a point of the view (the middle of it in game mode, where the pointer is held). */
 export function rayAt(s: ViewState, e: Env, x: number, y: number) {

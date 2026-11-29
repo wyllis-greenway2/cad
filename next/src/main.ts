@@ -80,6 +80,10 @@ const env = (now = performance.now()): view.Env => ({
   now,
   gameOn: game.on,
   hidden: (p) => !visibleFrom(studio.state().meshes, s.c, p),
+  plane: (() => {
+    const f = planeNow().frame;
+    return { origin: f.origin, normal: f.normal };
+  })(),
 });
 
 function endGame() {
