@@ -564,6 +564,7 @@ export function createSketch(host: SketchHost, on?: (label: string, merge?: stri
     /** a press of the helper bar by its id (`delete`, `clear`, `rel:<relation>`): for the dev checks */
     debug: () => ({
       drag: D.debug(),
+      hoverPx: st.hoverPx,
       tool: tool ? { ...tool } : null,
       sketches: [...defs].map(([k, v]) => [k, v] as const),
       selection: (() => {

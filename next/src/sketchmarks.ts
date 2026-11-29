@@ -55,7 +55,10 @@ export function createMarks(
     },
     /** a mark is pointed at (null: none): its parts and what it would move are drawn */
     hover(id, over) {
-      st.hover = id === null ? null : { id, over: over ?? "" };
+      const next = id === null ? null : { id, over: over ?? "" };
+      // (where the pointed-at bubble stands is of that bubble: it is not kept for the next, or the arrow of the next is drawn from the last for a picture or two, `in_1763`)
+      if (next?.id !== st.hover?.id || next?.over !== st.hover?.over) st.hoverPx = null;
+      st.hover = next;
     },
     hoverAt(x, y) {
       st.hoverPx = { x, y };

@@ -7009,3 +7009,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 
 ## in_1762 — 2026-11-29 — question
 > (with a screencast) It still seems pretty bad when zoomed in close in orthographic. What is a good root cause fix? When zoomed in pretty close in ortho, it just zooms and shoots right through the part when going into 3d
+
+## in_1763 — 2026-11-29 — question
+> (with a screencast) When I hover on constraint bubbles, sometimes they flash a dashed line connecting to something for a moment then the dashed line goes away.
