@@ -7024,3 +7024,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 
 ## in_1767 — 2026-11-29 — directive
 > shrink main.ts and rename the sketch files
+
+## in_1768 — 2026-11-29 — question
+> okay so what else should we do to make it clean and lean? are there portions of code that should be generalized and unified?
