@@ -7036,3 +7036,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 
 ## in_1771 — 2026-11-29 — directive
 > do 6 and 7
+
+## in_1772 — 2026-11-29 — directive
+> review the 36 page checks together
