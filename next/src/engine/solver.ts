@@ -1182,6 +1182,9 @@ export function residualsOf(S: System, c: Constraint): number[] {
   const prep = prepare(S, new Set(), {}),
     row = RELATIONS[c.kind];
   if (!row) return [];
+  // a relation that names a part this sketch no longer has (a hint made before an undo or a delete) has no residuals to read
+  const named = new Set([...S.points.map((q) => q.id), ...S.lines.map((q) => q.id), ...S.circles.map((q) => q.id)]);
+  if (c.parts.some((id) => !named.has(id))) return [];
   const pointVar = prep.pointVar,
     circleVar = prep.circleVar,
     x = prep.x,
