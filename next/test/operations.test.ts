@@ -1,0 +1,236 @@
+// Operations and arrows (pull, extrude, round, chamfer, typed numbers): the descriptions of `interaction/operations.ts`, the steps they make (`interaction/extrude.ts`), the one rule that places an arrow (`interaction/arrowspot.ts`) and the controller that holds an open operation (`controllers/operationcontrol.ts`), with no page.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { home, project, rightOf, viewHeight, forwardDepth, type Cam } from "../src/view/camera.ts";
+import { settings } from "../src/settings.ts";
+import type { V3 } from "../src/geometry/vec.ts";
+import type { Frame } from "../src/view/planes.ts";
+import type { Step } from "../src/engine/steps/steps.ts";
+import { extrudeOp, pushOp, roundOp, type PullInfo } from "../src/interaction/operations.ts";
+import { extrudeSteps } from "../src/interaction/extrude.ts";
+import { asideMm, spotBeside, wayAcross } from "../src/interaction/arrowspot.ts";
+import { createOperations, type OperationHost } from "../src/controllers/operationcontrol.ts";
+import type { Operation } from "../src/interaction/operation.ts";
+
+const W = 1100, H = 720;
+const id = { base: "f", pieces: [] } as never;
+const frame: Frame = { origin: [0, 0, 5], normal: [0, 0, 1], u: [1, 0, 0] };
+const region = { pick: [5, 2.5] as [number, number], loops: [[[0, 0], [10, 0], [10, 5], [0, 5]]] as [number, number][][], centre: [5, 2.5] as [number, number], area: 50 };
+const sketchDef = {} as never;
+const kindsOf = (steps: readonly Step[]) => steps.map((s) => s.kind);
+/** the controller with a host that records what it is told */
+function rig() {
+  const changes: Step[][] = [], said: string[] = [];
+  const host: OperationHost = {
+    view: () => ({ cam: home(), w: W, h: H }),
+    pick: () => null, recipe: () => [], busy: () => false,
+    change: (s) => { changes.push(s); }, ask: async () => ({ ok: false, why: "no" }), say: (t) => { said.push(t); }, tilt: () => {},
+  };
+  return { ops: createOperations(host), changes, said };
+}
+const facePush = (more = false): Operation =>
+  pushOp({
+    ref: id, body: "e1", at: [0, 0, 0], normal: [0, 0, 1], positions: new Float32Array(9),
+    kinds: [{ mode: "push", ok: true, why: "", suggested: true }, { mode: "edit", ok: true, why: "", suggested: false }],
+    ...(more ? { more: [{ ref: { base: "g", pieces: [] } as never, normal: [1, 0, 0] as V3, positions: new Float32Array(9) }] } : {}),
+  });
+const edgeRound = (): Operation => roundOp({ body: "e1", edges: [{ a: id, b: id }] as never, kind: "fillet", at: [0, 0, 0], normal: [0, 0, 1] }, 2);
+/** where the arrow's middle is on the screen (the camera looks at the origin) */
+const mid = () => { const q = project(home(), [0, 0, 0], W, H); return [q.x, q.y] as const; };
+
+test("[K16] pulling an extrude out makes a solid body, into a body a see-through cut; a pull of nothing makes nothing", () => {
+  const free = extrudeOp({ key: "k", frame, def: sketchDef, region, source: null, current: () => null }, 0);
+  assert.equal((free.ghost as { adds?: boolean }).adds, true, "a drawing with no body: a body is made, whichever way");
+  assert.equal((free.withPull(-4)!.ghost as { adds?: boolean }).adds, true);
+  const onBody = extrudeOp({ key: "k", frame, def: sketchDef, region, source: { face: id, body: "e1" }, current: () => "e1" }, 0);
+  assert.equal((onBody.withPull(6)!.ghost as { adds?: boolean }).adds, true, "pulled out of a body it adds");
+  const cut = onBody.withPull(-6)!;
+  assert.equal((cut.ghost as { adds?: boolean }).adds, false, "pushed into a body it is drawn as a cut");
+  assert.equal((cut.ghost as { d: number }).d, -6);
+  assert.deepEqual(onBody.plan([]), { kind: "nothing" }, "a pull of nothing makes nothing");
+});
+
+test("[K16] Enter applies an open operation, Esc gives it up, and a number of nothing makes nothing", () => {
+  let r = rig();
+  r.ops.open(extrudeOp({ key: "k", frame, def: sketchDef, region, source: null, current: () => null }, 7));
+  assert.equal(r.ops.key("Enter"), true);
+  assert.equal(r.changes.length, 1, "Enter made the steps");
+  assert.deepEqual(kindsOf(r.changes[0]!), ["sketch", "extrude"]);
+  assert.equal(r.ops.debug().pull, null, "and the operation is closed");
+  r = rig();
+  r.ops.open(extrudeOp({ key: "k", frame, def: sketchDef, region, source: null, current: () => null }, 7));
+  assert.equal(r.ops.cancel(), true);
+  assert.equal(r.changes.length, 0, "Esc made nothing");
+  assert.equal(r.ops.debug().pull, null);
+  r = rig();
+  r.ops.open(extrudeOp({ key: "k", frame, def: sketchDef, region, source: null, current: () => null }, 0));
+  assert.equal(r.ops.valid(), false, "a distance of nothing is not valid");
+  r.ops.apply();
+  assert.equal(r.changes.length, 0, "a pull of nothing makes nothing");
+});
+
+test("[K17] an extrude is a sketch step and an extrude step; later it is joined by a combine: add with the plane's direction, cut against it", () => {
+  const plain = extrudeSteps([], null, sketchDef, frame, [5, 2.5], 8);
+  assert.deepEqual(kindsOf(plain), ["sketch", "extrude"]);
+  assert.equal((plain[1]!.params as { d: number }).d, 8);
+  assert.deepEqual(plain[1]!.inputs, [plain[0]!.id], "the extrude is of the sketch");
+  const join = extrudeSteps([], "x9", sketchDef, frame, [5, 2.5], 8);
+  assert.deepEqual(kindsOf(join), ["sketch", "extrude", "combine"]);
+  assert.deepEqual(join[2]!.params, { mode: "add" });
+  assert.deepEqual(join[2]!.inputs, ["x9", join[1]!.id], "joined to the model as it is now");
+  const cut = extrudeSteps([], "x9", sketchDef, frame, [5, 2.5], -3, { face: id, body: "e1" });
+  assert.deepEqual(cut[2]!.params, { mode: "cut" }, "against the direction with a body there it cuts");
+  assert.deepEqual(cut[0]!.inputs, ["e1"], "a sketch on a face is of the body");
+  assert.deepEqual(extrudeSteps(cut, "x9", sketchDef, frame, [5, 2.5], 1).map((s) => s.id).filter((i) => cut.some((c) => c.id === i)), [], "ids already in the recipe are not used again");
+});
+
+test("[K24] a face pulled out adds and in cuts: the arrow stands at the face's place along its normal, the number is typed over, applying makes a push step", () => {
+  const op = facePush();
+  assert.deepEqual(op.arrow, { base: [0, 0, 0], normal: [0, 0, 1] });
+  assert.equal(op.options.find((o) => o.on)?.id, "push");
+  const out = op.withPull(4)!, into = op.withPull(-2.5)!, typed = op.withValue(10)!;
+  assert.equal(out.value, 4);
+  assert.equal(typed.value, 10);
+  const stepOf = (o: Operation) => { const p = o.plan([]); assert.equal(p.kind, "steps"); return (p as { steps: Step[] }).steps; };
+  assert.deepEqual(stepOf(out).map((s) => [s.kind, (s.params as { dist: number }).dist]), [["push", 4]]);
+  assert.deepEqual(stepOf(into).map((s) => [s.kind, (s.params as { dist: number }).dist]), [["push", -2.5]]);
+  assert.equal(stepOf(typed)[0]!.inputs[0], "e1", "the push is of the body");
+  assert.deepEqual(op.plan([]), { kind: "nothing" });
+});
+
+test("[K25] round and chamfer: one size, pulled out a round and in a chamfer, a size of nothing or less makes nothing, applying makes a round step", () => {
+  const r = edgeRound();
+  assert.equal(r.value, 2);
+  const c = r.withPull(-3)!;
+  assert.equal(c.options.find((o) => o.on)?.id, "chamfer");
+  assert.equal(c.value, 3);
+  assert.equal(r.withPull(1.5)!.options.find((o) => o.on)?.id, "fillet");
+  assert.equal(r.withValue(0), null);
+  assert.equal(r.withValue(-1), null);
+  assert.equal(r.withPull(0.001), null);
+  const p = c.plan([]);
+  assert.equal(p.kind, "steps");
+  const s = (p as { steps: Step[] }).steps[0]!;
+  assert.equal(s.kind, "round");
+  assert.deepEqual({ size: (s.params as { size: number }).size, mode: (s.params as { mode: string }).mode }, { size: 3, mode: "chamfer" });
+  assert.equal((s.params as { edges: unknown[] }).edges.length, 1);
+});
+
+test("[K31 K73] one rule places an arrow: 44 px from the click across the thing the way the camera's right goes, on the thing; the click when none", () => {
+  const cam: Cam = home();
+  const click: V3 = [3, 4, 5];
+  const mm = asideMm(cam, H, click);
+  assert.ok(Math.abs(mm - (settings.helpers.arrowAsidePx * viewHeight(cam, forwardDepth(cam, click))) / H) < 1e-9, "the step is arrowAsidePx pixels, in mm where the click is");
+  assert.equal(settings.helpers.arrowAsidePx, 44);
+  const way = wayAcross(cam, [0, 0, 1]);
+  assert.ok(Math.abs(way[2]) < 1e-9, "the way lies in the surface");
+  const r = rightOf(cam);
+  assert.ok(way[0] * r[0] + way[1] * r[1] > 0.99, "and is the camera's right laid in it");
+  const n: V3 = [r[0], r[1], r[2]], across = wayAcross(cam, n);
+  assert.ok(Math.abs(across[0] * n[0] + across[1] * n[1] + across[2] * n[2]) < 1e-9 && Math.hypot(...across) > 0.99, "a surface facing along the camera's right: up laid in it instead");
+  const onPlane = (p: V3): V3 => [p[0], p[1], 0];
+  const q = spotBeside([0, 0, 0], [1, 0, 0], 10, onPlane);
+  assert.deepEqual(q, [10, 0, 0], "a step along the way, on the thing");
+  assert.deepEqual(spotBeside([0, 0, 0], [1, 0, 0], 10, (p) => [Math.max(-20, Math.min(p[0], 4)), 0, 0]), [-10, 0, 0], "the other side when one is too near the click");
+  assert.deepEqual(spotBeside([1, 2, 3], [1, 0, 0], 10, () => [1, 2, 3]), [1, 2, 3], "the click itself when the thing has no place away from it");
+});
+
+test("[K31 K65] the arrow has a head at each end and is centred on its anchor; pulled it MOVES with the pull and is not stretched", () => {
+  const { ops } = rig();
+  ops.open(facePush(), true);
+  const before = ops.drawing(null)!.handles[0]!;
+  assert.equal(before.both, true, "a head at each end");
+  assert.equal(before.points.length, 3);
+  assert.deepEqual(before.points[1], [0, 0, 0], "its middle is at the anchor");
+  const len0 = Math.hypot(before.points[2]![0]! - before.points[0]![0]!, before.points[2]![1]! - before.points[0]![1]!, before.points[2]![2]! - before.points[0]![2]!);
+  const [x, y] = mid();
+  assert.equal(ops.grab(x, y), true);
+  ops.grabMove(x, y - 70);
+  const pulled = ops.debug().pull!.pulled as number;
+  assert.notEqual(pulled, 0, "the drag pulled");
+  const after = ops.drawing(null)!.handles[0]!;
+  assert.ok(Math.abs(after.points[1]![2]! - pulled) < 1e-9 && Math.abs(after.points[1]![0]!) < 1e-9, "its middle is the anchor plus the pull");
+  const len1 = Math.hypot(after.points[2]![0]! - after.points[0]![0]!, after.points[2]![1]! - after.points[0]![1]!, after.points[2]![2]! - after.points[0]![2]!);
+  assert.ok(Math.abs(len1 - len0) < 1e-9, `the same length: ${len0} then ${len1}`);
+});
+
+test("[K36] digits typed with an arrow showing begin the operation with that number: setting it makes it", () => {
+  const { ops, changes } = rig();
+  ops.open(facePush(), true);
+  ops.askNumber(); // the first digit opens the number's box
+  ops.typedBegun();
+  ops.subject()!.on.set("d", 10);
+  assert.equal(changes.length, 1, "Enter on the number made the operation");
+  const s = changes[0]![0]!;
+  assert.deepEqual([s.kind, (s.params as { dist: number }).dist], ["push", 10]);
+  assert.equal(ops.debug().pull, null);
+});
+
+test("[K38] several faces are pulled together by one number, each along its own normal, one step each, and with no Move kind", () => {
+  const op = facePush(true);
+  assert.equal(op.options.length, 0, "no kinds to choose from");
+  const p = op.withValue(3)!.plan([]);
+  assert.equal(p.kind, "steps");
+  const steps = (p as { steps: Step[] }).steps;
+  assert.deepEqual(kindsOf(steps), ["push", "push"]);
+  assert.deepEqual(steps.map((s) => (s.params as { dist: number }).dist), [3, 3]);
+  assert.deepEqual(steps[1]!.inputs, [steps[0]!.id], "each pushes the body the one before made");
+  const g = op.withPull(3)!.ghost as { faceMove: { positions: Float32Array } };
+  assert.ok(g.faceMove, "the ghost shows all the faces moved");
+});
+
+test("[K40] an arrow that came by itself shows no number until it is taken (dragged, a kind chosen, digits typed); the Extrude tool's shows it at once", () => {
+  const facts = (r: ReturnType<typeof rig>) => r.ops.subject()!.info.facts.length;
+  let r = rig();
+  r.ops.open(facePush(), true);
+  assert.equal(facts(r), 0, "untouched: no number");
+  r.ops.askNumber();
+  assert.equal(facts(r), 1, "digits typed show it");
+  r = rig(); r.ops.open(facePush(), true); r.ops.option("edit");
+  assert.equal(facts(r), 1, "a kind chosen shows it");
+  r = rig(); r.ops.open(facePush(), true);
+  const [x, y] = mid();
+  r.ops.grab(x, y); r.ops.grabMove(x, y - 40); r.ops.grabEnd();
+  assert.equal(facts(r), 1, "dragged shows it");
+  r = rig(); r.ops.open(extrudeOp({ key: "k", frame, def: sketchDef, region, source: null, current: () => null }, 0));
+  assert.equal(facts(r), 1, "the Extrude tool's shows it at once");
+});
+
+test("[K46] a pull arrow that is pressed is selected: it stays teal (hot) after the press, and is hot while pointed at", () => {
+  const { ops } = rig();
+  ops.open(facePush(), true);
+  assert.deepEqual(ops.drawing(null)!.hot, [], "at rest it is not");
+  const [x, y] = mid();
+  assert.deepEqual(ops.drawing({ x, y })!.hot.length, 1, "pointed at it is");
+  assert.deepEqual(ops.drawing({ x: 5, y: 5 })!.hot, []);
+  assert.equal(ops.grab(x, y), true);
+  assert.equal(ops.drawing(null)!.hot.length, 1, "pressed it is");
+  ops.grabEnd();
+  assert.equal(ops.drawing(null)!.hot.length, 1, "and it stays so when let go");
+});
+
+test("[K51] Arrow Up and Down change the live value of an open operation by a tenth", () => {
+  const { ops } = rig();
+  ops.open(facePush(), true);
+  for (let i = 0; i < 3; i++) assert.equal(ops.key("ArrowUp"), true);
+  assert.equal(ops.debug().pull!.d, 0.3);
+  ops.key("ArrowDown");
+  assert.equal(ops.debug().pull!.d, 0.2);
+  const r = rig();
+  r.ops.open(edgeRound(), true);
+  r.ops.key("ArrowUp");
+  assert.equal(r.ops.debug().pull!.d, 2.1, "a round of 2 is 2.1");
+});
+
+test("[K58] a pull on a round wall shows its diameter as the number: 50 typed on a 40 wall is an offset of 5", () => {
+  const kinds: PullInfo[] = [{ mode: "offset", ok: true, why: "", suggested: true, cylinder: { r: 20, point: [0, 0, 0], dir: [0, 0, 1] } }];
+  const base = { ref: id, body: "e1", at: [20, 0, 10] as V3, normal: [1, 0, 0] as V3, positions: new Float32Array(9), kinds };
+  const boss = pushOp({ ...base, wall: { r: 20, grows: true } });
+  assert.equal(boss.value, 40, "the number is the diameter");
+  const typed = boss.withValue(50)!;
+  assert.equal(typed.value, 50);
+  const steps = (typed.plan([]) as { steps: Step[] }).steps;
+  assert.deepEqual([steps[0]!.kind, (steps[0]!.params as { dist: number }).dist], ["offsetFace", 5]);
+  const hole = pushOp({ ...base, wall: { r: 20, grows: false } }).withValue(50)!;
+  assert.equal(((hole.plan([]) as { steps: Step[] }).steps[0]!.params as { dist: number }).dist, -5, "a hole's wall goes the other way");
+});
