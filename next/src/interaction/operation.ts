@@ -1,7 +1,7 @@
 // An operation open on the screen, as a description (`in_1576`, `q_lean_ui`): extrude, push or pull a face (its kinds), round, chamfer, and what comes after (revolve, offset, hollow) are all this one thing: a title, options, a number, an arrow (the one pull handle, `dec_task_handles`), a ghost, and what applying makes.
-// Pure: no page, no three.js. The one controller (`operationcontrol.ts`) draws it and takes the pointer and the keys; a new operation is a new description, not a new controller.
-import type { Ask } from "../engine/protocol.ts";
-import type { Step } from "../engine/steps.ts";
+// Pure: no page, no three.js. The one controller (`controllers/operationcontrol.ts`) draws it and takes the pointer and the keys; a new operation is a new description, not a new controller.
+import type { Ask } from "../engine/host/protocol.ts";
+import type { Step } from "../engine/steps/steps.ts";
 import type { V3 } from "../geometry/vec.ts";
 
 /** a kind of the operation, as a chip (the one chosen is filled; one that cannot be chosen is dim with its reason) */
@@ -42,7 +42,7 @@ export interface Operation {
   /** the arrow pulled to a signed distance: what the drag makes of the operation (null: not allowed, it stays) */ withPull(
     d: number,
   ): Operation | null;
-  /** where the arrow's pull would be flush with another face of the scene, from a pull `d` and the reach (mm): the pull to use and the face it is flush with (`engine/flush.ts`); absent: nothing to be flush with */
+  /** where the arrow's pull would be flush with another face of the scene, from a pull `d` and the reach (mm): the pull to use and the face it is flush with (`engine/steps/flush.ts`); absent: nothing to be flush with */
   snap?: (d: number, reachMm: number) => { d: number; tie: string } | null;
   ghost: Ghost | null;
   /** when it opens, the view turns about this to look at the plane from the side (null: it stays) */ tilt: {

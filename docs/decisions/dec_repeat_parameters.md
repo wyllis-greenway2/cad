@@ -15,7 +15,7 @@ alternative_to:
 
 **What happened before:**
 - A **repeat of the body** (linear or circular) is a step of the history with its numbers (`pattern`, `params`: counts, distances, angle, axis, point). It is editable in principle like any step; there is no way in the page to reopen it yet.
-- A **repeat of a drawn figure** is not a step: it makes new corners, lines and a circle that are copies, and the relations among them (`pattern.ts`). After that they are ordinary drawn parts with no memory that they were a repeat, so there are no numbers to edit; the only way to change the count is to delete copies or draw more.
+- A **repeat of a drawn figure** is not a step: it makes new corners, lines and a circle that are copies, and the relations among them (`engine/steps/pattern.ts`). After that they are ordinary drawn parts with no memory that they were a repeat, so there are no numbers to edit; the only way to change the count is to delete copies or draw more.
 
 **Proposal:**
 1. **A figure's repeat becomes a step too** (a "pattern" entry that names the source parts and holds the numbers). The copies are **derived** from it, like the faces of a body are derived from its steps (`prin_graph_is_truth`), with names that stay valid when the count changes (copy 3 of pattern p1 is always `p1.3`), so a later extrusion or fillet that uses copy 3 still finds it when the count goes from 6 to 8.

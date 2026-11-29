@@ -1,4 +1,4 @@
-// A dev check in the real page (not a test, `in_1444`): the bodies the engine made are what the camera looks at (`in_1710`, `scene.ts` `bodyThings`): an orbit turns about the body (C2, C3), and Reset goes to it (C17).
+// A dev check in the real page (not a test, `in_1444`): the bodies the engine made are what the camera looks at (`in_1710`, `view/scene.ts` `bodyThings`): an orbit turns about the body (C2, C3), and Reset goes to it (C17).
 //   node --experimental-strip-types dev/camerabody-browser.ts
 import { S, ok, finish, evalIn } from "./page-lib.ts";
 try {

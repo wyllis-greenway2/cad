@@ -1,6 +1,6 @@
 // A dev check (not a test, `in_1444`) for the placement solver of bodies (E60, `dec_body_placement`): pure data, no kernel.
 //   node --experimental-strip-types dev/placement-solver-check.ts
-import { type Mate, type Prim, type RV3, place } from "../src/engine/placement.ts";
+import { type Mate, type Prim, type RV3, place } from "../src/engine/steps/placesolve.ts";
 import { check, fail, failureCount, near } from "./lib.ts";
 const plane = (p: RV3, d: RV3): Prim => ({ kind: "plane", p, d }),
   axis = (p: RV3, d: RV3): Prim => ({ kind: "axis", p, d });

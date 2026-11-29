@@ -1,11 +1,11 @@
 // A dev check (not a test, `in_1444`) of picking a region and making the recipe of an extrude, with the kernel: node --experimental-strip-types dev/extrude-check.ts
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
 import { regionAt, regionCentre, extrudeSteps } from "../src/interaction/extrude.ts";
 import { addCircle, addRect, emptySketch, keep, refOf } from "../src/interaction/drawing.ts";
-import { worldFrame } from "../src/planes.ts";
+import { worldFrame } from "../src/view/planes.ts";
 import { check, failureCount } from "./lib.ts";
 await initKernel();
 const grow = (p: any, f: (p: any, s: any) => any) => {

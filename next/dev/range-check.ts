@@ -1,7 +1,7 @@
 // A dev check (not a test, `in_1444`) for ranges (E85, `in_1527`, `in_1529`): a constraint that measures a number may hold it to a range instead of a value.
 //   node --experimental-strip-types dev/range-check.ts
-import { moveDefinition } from "../src/engine/sketchstep.ts";
-import { type Constraint, type System, residualsOf, solve, tryAdd } from "../src/engine/solver.ts";
+import { moveDefinition } from "../src/engine/sketch/sketchstep.ts";
+import { type Constraint, type System, residualsOf, solve, tryAdd } from "../src/engine/sketch/solver.ts";
 import { check, fail, failureCount, near } from "./lib.ts";
 const line = (len: number, cs: Constraint[], fixB = false): System => ({
   points: [

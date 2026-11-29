@@ -1,10 +1,10 @@
 // The classic example: a block with chamfered top edges, and what "pull the top face up" can mean.   node --experimental-strip-types dev/pull-experiment.ts
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
-import { edgeRef, mint, show } from "../src/engine/id.ts";
-import type { Step } from "../src/engine/steps.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import { edgeRef, mint, show } from "../src/engine/kernel/id.ts";
+import type { Step } from "../src/engine/steps/steps.ts";
 await initKernel();
 const W = 40,
   H = 30,

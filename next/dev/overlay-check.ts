@@ -2,7 +2,7 @@
 // node --experimental-strip-types dev/overlay-check.ts
 import * as THREE from "three";
 import { equal } from "../src/equal.ts";
-import { createOverlays, type Overlays } from "../src/overlaydraw.ts";
+import { createOverlays, type Overlays } from "../src/draw/overlaydraw.ts";
 import { check, failureCount } from "./lib.ts";
 
 // ---- equal ----

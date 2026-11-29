@@ -1,7 +1,7 @@
 // Which is right, the hole cut in one step (A) or the hole cut short and its end pushed (B)? An independent number: the volume taken out of the ring, integrated by hand.
 //   node --experimental-strip-types dev/hole-reference.ts
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 await initKernel();
 const R = 20,
   r = 12,

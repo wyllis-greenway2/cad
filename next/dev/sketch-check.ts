@@ -1,13 +1,13 @@
 // A dev check (not a test, `in_1444`) for the constrained sketch step (E49, E52 to E54, E56): a sketch from names and constraints, the verdict as the step's status, a body's edges as anchors.
 //   node --experimental-strip-types dev/sketch-check.ts [random cases] [seed]
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
-import { edgeRef, idKey, mint } from "../src/engine/id.ts";
-import { rectangle } from "../src/engine/sketchstep.ts";
-import { trial } from "../src/engine/failure.ts";
-import type { Sketch, Step } from "../src/engine/steps.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import { edgeRef, idKey, mint } from "../src/engine/kernel/id.ts";
+import { rectangle } from "../src/engine/sketch/sketchstep.ts";
+import { trial } from "../src/engine/steps/failure.ts";
+import type { Sketch, Step } from "../src/engine/steps/steps.ts";
 await initKernel();
 const N = Number(process.argv[2] ?? 30);
 let seed = Number(process.argv[3] ?? 1);

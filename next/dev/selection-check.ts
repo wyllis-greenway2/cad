@@ -1,5 +1,5 @@
-// A dev check (not a test, `in_1444`) of the page's one selection (`selection.ts`, `in_1588`), without a page: node --experimental-strip-types dev/selection-check.ts
-import { createSelection } from "../src/selection.ts";
+// A dev check (not a test, `in_1444`) of the page's one selection (`controllers/selection.ts`, `in_1588`), without a page: node --experimental-strip-types dev/selection-check.ts
+import { createSelection } from "../src/controllers/selection.ts";
 import { check, failureCount } from "./lib.ts";
 
 const face = { id: "F1", ref: "F1", start: 0, count: 6 } as never,

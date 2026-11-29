@@ -1,6 +1,6 @@
 // A dev check (not a test, `in_1444`) for ranges and the signed relations of placement (E85, E86, `in_1527`, `in_1529`): a hinge turned to a number or held to a range, a slider slid, a gap of at least so much.
 //   node --experimental-strip-types dev/range-place-check.ts
-import { type Mate, type Prim, type RV3, place } from "../src/engine/placement.ts";
+import { type Mate, type Prim, type RV3, place } from "../src/engine/steps/placesolve.ts";
 import { check, fail, failureCount, near } from "./lib.ts";
 const plane = (p: RV3, d: RV3): Prim => ({ kind: "plane", p, d, c: p }),
   axis = (p: RV3, d: RV3): Prim => ({ kind: "axis", p, d, c: p });

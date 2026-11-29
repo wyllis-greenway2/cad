@@ -3,9 +3,9 @@
 Status: **a draft, `ai-unreviewed`.** The first prototype of this section (`in_1441` to `in_1445`) built a lot at once: cut planes with borders, hatched cut faces and clipping, picking and selecting corners, lines and faces, a right-click ring with seven kinds of item, temporary cut planes and a bubble of controls. The human was not happy with it and asked for it to be thrown away so that only **the world and camera, the mover orb, and the sketch plane that carries the grid** remain (`in_1460`). What is left is below. What was thrown away, and what is still wanted of it, is under *Thrown away, to be redone* (kept so nothing the human said is lost). Nothing here has tests yet (`in_1444`).
 
 ## Contracts of this section
-- `Intents` (`src/input.ts`): `menu` (a right click that did not move).
-- `Drawing` (`src/world.ts`): gains the sketch plane, the cut and the orb to draw.
-- `ViewState` (`src/view.ts`): `lookAlong` turns the view straight to any flat surface.
+- `Intents` (`src/view/input.ts`): `menu` (a right click that did not move).
+- `Drawing` (`src/draw/world.ts`): gains the sketch plane, the cut and the orb to draw.
+- `ViewState` (`src/view/view.ts`): `lookAlong` turns the view straight to any flat surface.
 - `settings` (`src/settings.ts`): groups `world`, `planes`.
 
 ## Inputs this section claims
@@ -17,7 +17,7 @@ Status: **a draft, `ai-unreviewed`.** The first prototype of this section (`in_1
 - The world starts **empty** (no stand-in bodies; `?boxes=1` or `?boxes=3` in the address gives some, for trying the view).
 - A **right-click ring** (right click without moving; it unfolds from the pointer, round icon buttons, words in the tooltips): Line, Rectangle, Circle, Arc (dimmed: not built) and **Sketch plane**.
 - **One sketch plane placed anywhere** (the world's X, Y, Z planes being the other kind): it is made at the point looked at, facing the camera (snapped to a world axis within 8°), and **the view turns straight to it, orthographic**, as it does for a world plane. It carries the grid (spacing from the distance to it, as for a world plane). Making a world plane the one that is on (a pane or an X Y Z button) takes it away.
-- A **cut** comes with it (`in_1461`, the simplest one): when the sketch plane is made, **everything on the camera's side of it is not drawn** — the side the camera was on when the view had turned straight to it. It is cut **once**: the side belongs to the plane, so turning the camera round to the other side does not cut again; it moves and turns with the plane (it has no controls of its own, nothing selects or moves it apart from the plane). Where it cuts a solid the cut face is painted solid grey with hatching. It works for any body (clipping plus a stencil count, `src/cutdraw.ts`).
+- A **cut** comes with it (`in_1461`, the simplest one): when the sketch plane is made, **everything on the camera's side of it is not drawn** — the side the camera was on when the view had turned straight to it. It is cut **once**: the side belongs to the plane, so turning the camera round to the other side does not cut again; it moves and turns with the plane (it has no controls of its own, nothing selects or moves it apart from the plane). Where it cuts a solid the cut face is painted solid grey with hatching. It works for any body (clipping plus a stencil count, `src/draw/cutdraw.ts`).
 - The **mover orb** is on it (`mover_orb_requirements.md`): it moves and turns the plane; the grid goes with it.
 
 ## Rows

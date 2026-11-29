@@ -2,15 +2,15 @@
 // at every edit (`interaction/drawing.ts`; no kernel). It turns the pointer into a place in the plane and the engine's answers into what the page shows: the lines, the bubbles of what is selected (`bubbledraw.ts`), a sentence.
 // The tool that is on: Line, Rectangle, Circle (the figure goes on being made until the tool is put away), or Trim (a click on a piece of a line, arc or circle takes off the part between the places where others cross it).
 import { TOL } from "../geometry/tolerance.ts";
-import { project } from "../camera.ts";
+import { project } from "../view/camera.ts";
 import type { Ranked } from "../interaction/candidates.ts";
-import { segsOf } from "../engine/definition.ts";
-import type { Free } from "../engine/free.ts";
-import { helpersAt, type Helped } from "../engine/helpers.ts";
-import { regions } from "../engine/region.ts";
-import type { SketchParams } from "../engine/sketchstep.ts";
-import { trimAt } from "../engine/trim.ts";
-import { measureAt, placeTyped, type TypedMeasure } from "../engine/typed.ts";
+import { segsOf } from "../engine/sketch/definition.ts";
+import type { Free } from "../engine/sketch/free.ts";
+import { helpersAt, type Helped } from "../engine/sketch/helpers.ts";
+import { regions } from "../engine/sketch/region.ts";
+import type { SketchParams } from "../engine/sketch/sketchstep.ts";
+import { trimAt } from "../engine/sketch/trim.ts";
+import { measureAt, placeTyped, type TypedMeasure } from "../engine/sketch/typedplace.ts";
 import { scopeOf } from "../interaction/bubbles.ts";
 import { hitAt, keep, nextId, posOf, refOf, removeParts, tidy, type Ref, type Sol } from "../interaction/drawing.ts";
 import { loopPoints, regionAt, type Region } from "../interaction/extrude.ts";
@@ -20,12 +20,12 @@ import { cancelFigure, newTool, toolClick, toolPreview, type Tool } from "../int
 import { kindsOfSelection } from "../interaction/toolspec.ts";
 import { FIELDS, TYPED, chipFields, freeOf, madeNames, typeKey, typedMeasures } from "../interaction/typing.ts";
 import type { PlacedMark } from "./markdraw.ts";
-import type { Frame } from "../planes.ts";
-import { vOf } from "../planes.ts";
+import type { Frame } from "../view/planes.ts";
+import { vOf } from "../view/planes.ts";
 import { settings } from "../settings.ts";
 import { to3, type ToolKind } from "./plane.ts";
 import { createCore, type DrawLine, type Shape, type SketchHost } from "./core.ts";
-import { createRegionSelect } from "../regionselect.ts";
+import { createRegionSelect } from "../controllers/regionselect.ts";
 import { createDrag } from "./drag.ts";
 import { createMarks } from "./marks.ts";
 import type { V3, V2 } from "../geometry/vec.ts";
@@ -478,7 +478,7 @@ export function createSketch(host: SketchHost, on?: (label: string, merge?: stri
       }
       return out;
     },
-    /** The closed figures picked and pointed at, to be drawn lit, and where the orb stands (`regionselect.ts`). */
+    /** The closed figures picked and pointed at, to be drawn lit, and where the orb stands (`controllers/regionselect.ts`). */
     litRegions: R.lit,
     /** The pointer is at (x, y): is a closed figure under it (and no part of the drawing nearer)? */
     /** The figure pointed at (null: none), chosen from the candidates (`interaction/candidates.ts`). */

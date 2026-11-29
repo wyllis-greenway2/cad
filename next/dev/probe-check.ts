@@ -1,7 +1,7 @@
-// A dev check (not a test, `in_1444`) of the one probe (`engine/probe.ts`, `q_motion_probe_domain`, `in_1627`): relations in reach of holding over a motion, without a screen. node --experimental-strip-types dev/probe-check.ts
-import { adjusting, affectedBy, candidatesFor, inRange, landN, translating } from "../src/engine/probe.ts";
-import { helpersForMotion } from "../src/engine/helpers.ts";
-import type { System } from "../src/engine/solver.ts";
+// A dev check (not a test, `in_1444`) of the one probe (`engine/sketch/probe.ts`, `q_motion_probe_domain`, `in_1627`): relations in reach of holding over a motion, without a screen. node --experimental-strip-types dev/probe-check.ts
+import { adjusting, affectedBy, candidatesFor, inRange, landN, translating } from "../src/engine/sketch/probe.ts";
+import { helpersForMotion } from "../src/engine/sketch/helpers.ts";
+import type { System } from "../src/engine/sketch/solver.ts";
 import { check, failureCount } from "./lib.ts";
 
 const reach = 0.6;

@@ -1,7 +1,7 @@
 // A dev check (not a test, `in_1444`) of the pull arrow as data (`interaction/operations.ts`, `dec_task_handles`): the one arrow sets a signed distance; for an edge the sign is the kind. node --experimental-strip-types dev/operations-check.ts
 import { roundOp } from "../src/interaction/operations.ts";
-import { pullDelta } from "../src/orb.ts";
-import { home } from "../src/camera.ts";
+import { pullDelta } from "../src/controllers/orb.ts";
+import { home } from "../src/view/camera.ts";
 import { check, failureCount } from "./lib.ts";
 
 const id = { base: "f", pieces: [] } as never,

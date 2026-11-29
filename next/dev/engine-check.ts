@@ -4,10 +4,10 @@
 // 2. the same recipe built twice gives the same answers and the same ids (steps are pure)
 // 3. nothing escapes: no exception leaves the engine; a step that is not ok says why; the model is shown (a body, not nothing) whenever the first body step is fine
 // 4. no face of an ok step is without an id (a defect); no two faces of a body share an id
-import { initKernel } from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
-import { idKey } from "../src/engine/id.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import { idKey } from "../src/engine/kernel/id.ts";
 import { P0, recipe, type P } from "./recipe.ts";
 
 await initKernel();

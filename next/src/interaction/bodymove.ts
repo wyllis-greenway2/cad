@@ -1,8 +1,8 @@
 // A body moved and turned by the mover orb (`dec_task_handles`): from where the orb's frame was (the body's middle, the world's axes) to where it is now, the steps the engine knows (`turn` about the middle, then `move`), and the matrix to show it before it is made. Pure.
 import { TOL } from "../geometry/tolerance.ts";
-import type { Id } from "../engine/id.ts";
-import type { Step } from "../engine/steps.ts";
-import type { Frame } from "../planes.ts";
+import type { Id } from "../engine/kernel/id.ts";
+import type { Step } from "../engine/steps/steps.ts";
+import type { Frame } from "../view/planes.ts";
 import { cross, sub, unit, type V3 } from "../geometry/vec.ts";
 
 /** the frame of a body's middle, in the world's own axes */

@@ -1,11 +1,11 @@
 // A dev check (not a test, `in_1444`) for copies of a body (E44 to E47): linear and circular patterns, a mirror, a feature repeated (a pattern of a tool, then one combine), the ids of the copies, an edit of the count.
 //   node --experimental-strip-types dev/pattern-check.ts [random cases] [seed]
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
-import { idKey, mint } from "../src/engine/id.ts";
-import type { Step } from "../src/engine/steps.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import { idKey, mint } from "../src/engine/kernel/id.ts";
+import type { Step } from "../src/engine/steps/steps.ts";
 await initKernel();
 const N = Number(process.argv[2] ?? 20);
 let seed = Number(process.argv[3] ?? 1);

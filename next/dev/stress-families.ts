@@ -3,15 +3,15 @@
 // is theirs.
 //   node --experimental-strip-types dev/stress-families.ts family [models] [seed] [steps] [from-to]
 //   family: curved | sketch | params | history | document | exchange | place
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
-import { idKey, type Id } from "../src/engine/id.ts";
-import { rectangle } from "../src/engine/sketchstep.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import { idKey, type Id } from "../src/engine/kernel/id.ts";
+import { rectangle } from "../src/engine/sketch/sketchstep.ts";
 import * as D from "../src/engine/document.ts";
-import { exportBody, meshOf, toBase64 } from "../src/engine/exchange.ts";
-import type { Step } from "../src/engine/steps.ts";
+import { exportBody, meshOf, toBase64 } from "../src/engine/kernel/exchange.ts";
+import type { Step } from "../src/engine/steps/steps.ts";
 import { C0, families, type C } from "./curved-recipe.ts";
 import { same } from "./lib.ts";
 import { driveModel, makeCtx, randomOp, report, tweakable, type Ctx } from "./stress-lib.ts";

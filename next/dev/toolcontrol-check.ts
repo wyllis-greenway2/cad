@@ -1,5 +1,5 @@
-// A dev check (not a test, `in_1444`) of the tool controller and its tasks (`toolcontrol.ts`, `tasks.ts`, `dec_three_surfaces`) with a fake page, no browser: node --experimental-strip-types dev/toolcontrol-check.ts
-import { createToolControl, type ToolHost } from "../src/toolcontrol.ts";
+// A dev check (not a test, `in_1444`) of the tool controller and its tasks (`controllers/toolcontrol.ts`, `controllers/tasks.ts`, `dec_three_surfaces`) with a fake page, no browser: node --experimental-strip-types dev/toolcontrol-check.ts
+import { createToolControl, type ToolHost } from "../src/controllers/toolcontrol.ts";
 import { check, failureCount } from "./lib.ts";
 
 function fake() {

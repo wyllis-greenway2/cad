@@ -2,7 +2,7 @@
 import { addCircle, addLine, addRect, emptySketch, keep, refOf, viewSystem } from "../src/interaction/drawing.ts";
 import { alphaAt, marksFor } from "../src/interaction/marks.ts";
 import { iconOf, scopeOf, whereOf } from "../src/interaction/bubbles.ts";
-import type { System } from "../src/engine/solver.ts";
+import type { System } from "../src/engine/sketch/solver.ts";
 import { STROKE } from "../src/interaction/style.ts";
 import { settings } from "../src/settings.ts";
 import { check, failureCount } from "./lib.ts";

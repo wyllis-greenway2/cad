@@ -4,11 +4,11 @@
 // 2. a refused edit (a step put before its input) changes nothing
 // 3. nothing escapes; a step that is not ok says why; no ok step has a face without an id; no two faces of a body share an id
 // 4. the same recipe built twice gives the same answers (pure)
-import { initKernel } from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
-import { edgeRef, idKey, mint, piece } from "../src/engine/id.ts";
-import { kinds, type Step } from "../src/engine/steps.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import { edgeRef, idKey, mint, piece } from "../src/engine/kernel/id.ts";
+import { kinds, type Step } from "../src/engine/steps/steps.ts";
 import { P0, recipe } from "./recipe.ts";
 
 await initKernel();
@@ -144,7 +144,7 @@ for (let n = 0; n < N; n++) {
           seen.add(key);
           if (f.defect && r.status.kind === "ok" && process.env.DEBUG_DEFECT && !globalThis.__dumped) {
             (globalThis as any).__dumped = true;
-            const K = await import("../src/engine/kernel.ts");
+            const K = await import("../src/engine/kernel/kernel.ts");
             console.log(
               "RECIPE",
               e

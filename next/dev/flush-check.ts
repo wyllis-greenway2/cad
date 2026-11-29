@@ -1,5 +1,5 @@
-// A dev check (not a test, `in_1444`) of a face pulled flush with another (`engine/flush.ts`, `in_1629`): node --experimental-strip-types dev/flush-check.ts
-import { flushPull, planesOf, type PlaneRef } from "../src/engine/flush.ts";
+// A dev check (not a test, `in_1444`) of a face pulled flush with another (`engine/steps/flush.ts`, `in_1629`): node --experimental-strip-types dev/flush-check.ts
+import { flushPull, planesOf, type PlaneRef } from "../src/engine/steps/flush.ts";
 import { check, failureCount } from "./lib.ts";
 
 const top = { p: [20, 12, 10] as const, n: [0, 0, 1] as const };

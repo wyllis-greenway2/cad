@@ -5,12 +5,12 @@
 //   3. what the drawing says it fills (the areas of its regions) is the volume of the extrude over the depth, to a hundred-thousandth
 //   4. an extrude of a drawing that fills nothing is refused in words, not a body of nothing
 //   node --experimental-strip-types dev/stress-arcs.ts [sessions] [seed]
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
-import { RELATIONS, type Relation } from "../src/engine/solver.ts";
-import type { Sketch, Step } from "../src/engine/steps.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import { RELATIONS, type Relation } from "../src/engine/sketch/solver.ts";
+import type { Sketch, Step } from "../src/engine/steps/steps.ts";
 import { same } from "./lib.ts";
 import { writeFileSync } from "node:fs";
 await initKernel();

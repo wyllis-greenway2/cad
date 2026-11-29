@@ -1,13 +1,13 @@
 // A dev check (not a test, `in_1444`) of undo and the step list's numbers, with the kernel: node --experimental-strip-types dev/undo-steplist-check.ts
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
 import { Undo } from "../src/interaction/undo.ts";
 import { editNumber, rowsOf } from "../src/interaction/steplist.ts";
 import { extrudeSteps } from "../src/interaction/extrude.ts";
 import { addRect, constrain, emptySketch, keep, refOf } from "../src/interaction/drawing.ts";
-import { worldFrame } from "../src/planes.ts";
+import { worldFrame } from "../src/view/planes.ts";
 import { check, failureCount } from "./lib.ts";
 await initKernel();
 

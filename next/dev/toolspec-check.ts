@@ -1,7 +1,7 @@
 // A dev check (not a test, `in_1444`) of the tools as data (`interaction/toolspec.ts`, `dec_three_surfaces`), without a page: node --experimental-strip-types dev/toolspec-check.ts
 import { GROUPS, TOOLS, constraintAsk, constraintStatus, faceStatus, toolOf } from "../src/interaction/toolspec.ts";
-import { RANGEABLE, RELATIONS, type Relation } from "../src/engine/solver.ts";
-import { iconSvg } from "../src/icons.ts";
+import { RANGEABLE, RELATIONS, type Relation } from "../src/engine/sketch/solver.ts";
+import { iconSvg } from "../src/ui/icons.ts";
 import { check, failureCount } from "./lib.ts";
 
 check(

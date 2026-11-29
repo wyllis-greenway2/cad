@@ -1,4 +1,4 @@
-// A dev check in the real page (not a test, `in_1444`; scaffolding): a face pulled near the plane of another body's face is placed flush with it, that face is lit orange while it is, and nothing is constrained (`in_1629`, `engine/flush.ts`).
+// A dev check in the real page (not a test, `in_1444`; scaffolding): a face pulled near the plane of another body's face is placed flush with it, that face is lit orange while it is, and nothing is constrained (`in_1629`, `engine/steps/flush.ts`).
 //   node --experimental-strip-types dev/flush-browser.ts
 import { S, ok, finish, evalIn, dir } from "./page-lib.ts";
 import { writeFileSync } from "node:fs";

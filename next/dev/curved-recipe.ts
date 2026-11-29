@@ -1,6 +1,6 @@
 // Recipes for the curved step kinds, as a person's actions would make them. Ids are made by the same function the engine uses.
-import { edgeRef, mint } from "../src/engine/id.ts";
-import type { Step } from "../src/engine/steps.ts";
+import { edgeRef, mint } from "../src/engine/kernel/id.ts";
+import type { Step } from "../src/engine/steps/steps.ts";
 
 export interface C {
   r1: number;

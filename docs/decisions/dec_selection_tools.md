@@ -23,13 +23,13 @@ Proposal: with one or more flat faces selected, **Fillet / chamfer (ring, F, B) 
 
 ## 2. Selecting and deselecting additively
 
-What exists (`dec_interaction_spec`): **Shift + click** adds the thing under the pointer and, if it is already selected, takes it out; **Shift + drag-select** adds what is inside the rectangle. Gaps I found in the code (`selection.ts`):
+What exists (`dec_interaction_spec`): **Shift + click** adds the thing under the pointer and, if it is already selected, takes it out; **Shift + drag-select** adds what is inside the rectangle. Gaps I found in the code (`controllers/selection.ts`):
 - Shift + click at the *same spot* again does not take it out: it swaps the thing added last for the next candidate under the pointer (cycling). So deselecting a face you just added, without moving the pointer, is not possible. Also, where several things lie under the pointer (a corner, a line, a face) the click takes the top one, which may not be the one you want out.
 - A drag-select can only add, not remove.
 - There is no way to add or remove without a keyboard.
 Proposal: (a) **Ctrl (Cmd on a Mac) + click does the same as Shift + click** (the other key people reach for; two keys, one meaning). (b) A Shift or Ctrl click on a spot where something under the pointer is **already selected removes that one**; cycling by repeated click stays on the plain click (it is "2 of 3 here" today). (c) **Ctrl + drag-select removes** what is inside the rectangle, Shift + drag adds, as now. (d) For touch: a small "add to selection" toggle next to the pill: while on, every tap adds or removes. (d) is later; (a) to (c) are small.
 
-**Built** (a, b, c; d is later): Shift or Ctrl / Cmd + click toggles what is under the pointer every time (the swap is gone); Ctrl + drag takes out. `selection.ts`, `input/mouse.ts`, `control/box.ts`; `test/selection.test.ts`, `test/mouseadd.test.ts`, `test/boxselect.test.ts`. One change from the draft: a click on a spot toggles the **first** thing under the pointer only (it does not remove a lower selected one), so adding an edge of a selected face does not take the face out; a thing under the first one is reached by a plain click, which cycles.
+**Built** (a, b, c; d is later): Shift or Ctrl / Cmd + click toggles what is under the pointer every time (the swap is gone); Ctrl + drag takes out. `controllers/selection.ts`, `input/mouse.ts`, `control/box.ts`; `test/selection.test.ts`, `test/mouseadd.test.ts`, `test/boxselect.test.ts`. One change from the draft: a click on a spot toggles the **first** thing under the pointer only (it does not remove a lower selected one), so adding an edge of a selected face does not take the face out; a thing under the first one is reached by a plain click, which cycles.
 
 ## 3. Groups, layered
 
@@ -45,7 +45,7 @@ A **group** is a set of selected things the model remembers. Selecting any membe
 
 ## 4. Select similar (my view: yes, generic, with fixed visible rules, not only for repeats)
 
-Your idea of offering it only for things made by a repeat does not work well: a drawn sketch repeat becomes ordinary copies with no memory that it was a repeat (`pattern.ts`), and a gear drawn by hand, or later imported, has the same need. A generic rule works in all of those. But "the same in some value" must be a small fixed list you can see, or it will surprise. Proposal:
+Your idea of offering it only for things made by a repeat does not work well: a drawn sketch repeat becomes ordinary copies with no memory that it was a repeat (`engine/steps/pattern.ts`), and a gear drawn by hand, or later imported, has the same need. A generic rule works in all of those. But "the same in some value" must be a small fixed list you can see, or it will surprise. Proposal:
 - **Edges:** the same kind (straight, arc, circle), the same length (arc: the same radius and span, within 0.001 mm), and the **same angle between the two faces it lies between, convex or concave** (so the top edge of every tooth matches, the root edge of every tooth does not match the tip edge). **Not** the same direction: a turned copy of a tooth has its edges in other directions and must still match, and these three values do not change when a copy is turned or moved.
 - **Faces:** the same kind (flat, round), the same area, the same radius if round.
 - **Drawn parts in a sketch:** the same kind and length or radius.

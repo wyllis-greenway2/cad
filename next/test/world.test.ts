@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { cam, near } from "./helpers.ts";
 import { settings } from "../src/settings.ts";
-import { createGame } from "../src/game.ts";
+import { createGame } from "../src/view/game.ts";
 
 test("[C4] the smallest mouse movements turn the view a little less, rising to all of it", () => {
   assert.ok(Math.abs(cam.fineGain(0) - settings.input.fineGain) < 1e-12);

@@ -1,10 +1,10 @@
 // The marks of a sketch and what their buttons do (`dec_marks_on_things`, `in_1611`..`in_1622`): what is selected shows its constraints (locked) and what is true of it or in range (offered); the part being dragged and the parts just made show their offers; a refusal shows
 // what held it back, always; a constraint doing work in a drag fades in. The buttons: an offer is applied, a constraint is taken away, a number is typed over, a padlock locks or lets go. The relation put on the selection by the ring is here too.
 import { TOL } from "../geometry/tolerance.ts";
-import { project } from "../camera.ts";
-import { displacements, type Arrow } from "../engine/probe.ts";
-import type { Relation, System } from "../engine/solver.ts";
-import type { SketchParams } from "../engine/sketchstep.ts";
+import { project } from "../view/camera.ts";
+import { displacements, type Arrow } from "../engine/sketch/probe.ts";
+import type { Relation, System } from "../engine/sketch/solver.ts";
+import type { SketchParams } from "../engine/sketch/sketchstep.ts";
 import { MEASURE_ID, cornerPts, scopeOf } from "../interaction/bubbles.ts";
 import {
   constrain,
@@ -19,7 +19,7 @@ import {
 import { nearConstraint } from "../interaction/infobar.ts";
 import { marksFor, type Mark } from "../interaction/marks.ts";
 import type { MarkHandlers, PlacedMark } from "./markdraw.ts";
-import type { Frame } from "../planes.ts";
+import type { Frame } from "../view/planes.ts";
 import { settings } from "../settings.ts";
 import { onPlane, to2, to3 } from "./plane.ts";
 import type { Core, Shape } from "./core.ts";

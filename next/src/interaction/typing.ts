@@ -1,10 +1,10 @@
-// Typing numbers while a figure is drawn (`dec_dimensions_measure_then_lock`, slice b, the old app's chip by the pointer): each tool names its measures once, as a relation of the table over the figure's free parts (`engine/free.ts`);
-// digits typed go to the active one, Tab changes it, a typed number holds that size where the pointer is (`engine/typed.ts`), and the figure is made with the typed numbers locked as dimensions. Pure.
+// Typing numbers while a figure is drawn (`dec_dimensions_measure_then_lock`, slice b, the old app's chip by the pointer): each tool names its measures once, as a relation of the table over the figure's free parts (`engine/sketch/free.ts`);
+// digits typed go to the active one, Tab changes it, a typed number holds that size where the pointer is (`engine/sketch/typedplace.ts`), and the figure is made with the typed numbers locked as dimensions. Pure.
 import { TOL } from "../geometry/tolerance.ts";
 import type { V2 } from "../geometry/vec.ts";
-import { C, L, P, S, type Free } from "../engine/free.ts";
-import type { Relation } from "../engine/solver.ts";
-import type { TypedMeasure } from "../engine/typed.ts";
+import { C, L, P, S, type Free } from "../engine/sketch/free.ts";
+import type { Relation } from "../engine/sketch/solver.ts";
+import type { TypedMeasure } from "../engine/sketch/typedplace.ts";
 import type { DrawKind } from "./tools.ts";
 
 /** a number of a figure: what it is called, what it measures, and how it is shown (`scale`: a circle's radius is shown as a diameter); `signed`: a distance across or up has a side, which the pointer gives unless the number is typed with a minus */
@@ -96,7 +96,7 @@ export function chipFields(
 
 /** the names the free parts of a figure have once it is made: the points at the place and at the first place, the line between, the circle about the first place (by where they are) */
 export function madeNames(
-  p: import("../engine/sketchstep.ts").SketchParams,
+  p: import("../engine/sketch/sketchstep.ts").SketchParams,
   sol: { points: Record<string, [number, number]> },
   at: V2,
   start: V2 | null,

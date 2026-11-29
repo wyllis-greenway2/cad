@@ -3,11 +3,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { initKernel, volume } from "../src/engine/kernel.ts";
+import { initKernel, volume } from "../src/engine/kernel/kernel.ts";
 import { open } from "../src/engine/document.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
-import { kinds, type Step } from "../src/engine/steps.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import { kinds, type Step } from "../src/engine/steps/steps.ts";
 import { extrudeSteps } from "../src/interaction/extrude.ts";
 
 await initKernel();

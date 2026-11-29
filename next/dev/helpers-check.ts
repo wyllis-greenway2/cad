@@ -1,10 +1,10 @@
 // A dev check (not a test, `in_1444`) of the helpers of drawing, read from the relation table: node --experimental-strip-types dev/helpers-check.ts
 import { addCircle, addRect, emptySketch, keep, refOf, type Sol } from "../src/interaction/drawing.ts";
 import { settings } from "../src/settings.ts";
-import { helpersAt } from "../src/engine/helpers.ts";
-import { RELATIONS } from "../src/engine/solver.ts";
-import { solveDefinition, systemOf } from "../src/engine/definition.ts";
-import type { SketchParams } from "../src/engine/sketchstep.ts";
+import { helpersAt } from "../src/engine/sketch/helpers.ts";
+import { RELATIONS } from "../src/engine/sketch/solver.ts";
+import { solveDefinition, systemOf } from "../src/engine/sketch/definition.ts";
+import type { SketchParams } from "../src/engine/sketch/sketchstep.ts";
 import { check, failureCount } from "./lib.ts";
 
 const sol = (p: SketchParams): Sol => {

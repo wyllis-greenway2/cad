@@ -1,13 +1,13 @@
 // A dev check (not a test, `in_1444`) for the mesh, STL, STEP and import (E21, E70, E71): the triangles by face id, a file that is what the body is, a STEP file that comes back as the same body with ids from its own order.
 //   node --experimental-strip-types dev/exchange-check.ts
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
-import { exportBody, fromBase64, meshOf, stlAscii, stlBinary, toBase64 } from "../src/engine/exchange.ts";
-import { idKey, mint } from "../src/engine/id.ts";
-import { rectangle } from "../src/engine/sketchstep.ts";
-import type { Step } from "../src/engine/steps.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import { exportBody, fromBase64, meshOf, stlAscii, stlBinary, toBase64 } from "../src/engine/kernel/exchange.ts";
+import { idKey, mint } from "../src/engine/kernel/id.ts";
+import { rectangle } from "../src/engine/sketch/sketchstep.ts";
+import type { Step } from "../src/engine/steps/steps.ts";
 await initKernel();
 import { check, fail, failureCount, near } from "./lib.ts";
 const body = (e: Engine, id: string) => e.result(id).value as Body;

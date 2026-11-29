@@ -3,11 +3,11 @@
 // A figure drawn on an earlier one shares its point (a click on a point is that point) or puts its new point on the line or circle where it was clicked; no constraint is made by a click (the person asks for those).
 import { TOL } from "../geometry/tolerance.ts";
 import type { V2 } from "../geometry/vec.ts";
-import { modernise, segsOf, solveDefinition, systemOf } from "../engine/definition.ts";
-import { Refusal } from "../engine/refusal.ts";
-import { alongSeg, pointOnSeg, type Seg } from "../engine/region.ts";
-import type { SketchParams } from "../engine/sketchstep.ts";
-import { RANGEABLE, type Constraint, type Relation, type System } from "../engine/solver.ts";
+import { modernise, segsOf, solveDefinition, systemOf } from "../engine/sketch/definition.ts";
+import { Refusal } from "../engine/sketch/refusal.ts";
+import { alongSeg, pointOnSeg, type Seg } from "../engine/sketch/region.ts";
+import type { SketchParams } from "../engine/sketch/sketchstep.ts";
+import { RANGEABLE, type Constraint, type Relation, type System } from "../engine/sketch/solver.ts";
 import { settings } from "../settings.ts";
 import { placed } from "./bubbles.ts";
 import { offersFor } from "./suggest.ts";

@@ -1,7 +1,7 @@
 // A dev check (not a test, `in_1444`) of the merge of the exact duplicates (`q_relation_set`, `in_1642`): "in line" and "concentric" are no longer kinds; an old file that has them is read as what they are; two circles picked are offered their centres together; trim keeps a piece in line by its two ends.
 //   node --experimental-strip-types dev/relations-merge-check.ts
-import { modernise, solveDefinition } from "../src/engine/definition.ts";
-import { RELATIONS } from "../src/engine/solver.ts";
+import { modernise, solveDefinition } from "../src/engine/sketch/definition.ts";
+import { RELATIONS } from "../src/engine/sketch/solver.ts";
 import { offersFor } from "../src/interaction/suggest.ts";
 import { tidy, viewSystem } from "../src/interaction/drawing.ts";
 import { check, failureCount } from "./lib.ts";

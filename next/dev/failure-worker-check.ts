@@ -1,9 +1,9 @@
 // A dev check (not a test) of the failure questions across the worker boundary: the answers are plain data, the recipe and the picture are not changed, and a question that cannot be answered says so.
 //   node --experimental-strip-types dev/failure-worker-check.ts
-import { EngineHost } from "../src/engine/host.ts";
-import { nodeWorker } from "../src/engine/host-node.ts";
-import { edgeRef, mint } from "../src/engine/id.ts";
-import type { Step } from "../src/engine/steps.ts";
+import { EngineHost } from "../src/engine/host/host.ts";
+import { nodeWorker } from "../src/engine/host/host-node.ts";
+import { edgeRef, mint } from "../src/engine/kernel/id.ts";
+import type { Step } from "../src/engine/steps/steps.ts";
 import { check, fail, failureCount } from "./lib.ts";
 const W = 40,
   H = 30,

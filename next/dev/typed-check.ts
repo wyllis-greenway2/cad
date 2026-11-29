@@ -1,7 +1,7 @@
 // A dev check (not a test, `in_1444`) of typed numbers while a figure is drawn (`dec_dimensions_measure_then_lock`, slice b), without a page: node --experimental-strip-types dev/typed-check.ts
-import { placeTyped, measureAt } from "../src/engine/typed.ts";
+import { placeTyped, measureAt } from "../src/engine/sketch/typedplace.ts";
 import { FIELDS, chipFields, emptyTyped, freeOf, typeKey, typedMeasures } from "../src/interaction/typing.ts";
-import type { System } from "../src/engine/solver.ts";
+import type { System } from "../src/engine/sketch/solver.ts";
 import { check, failureCount } from "./lib.ts";
 
 const empty: System = { points: [], lines: [], circles: [], constraints: [] },

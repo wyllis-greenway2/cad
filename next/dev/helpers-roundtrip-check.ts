@@ -11,12 +11,12 @@ import {
   viewSystem,
   type Sol,
 } from "../src/interaction/drawing.ts";
-import { solveDefinition } from "../src/engine/definition.ts";
+import { solveDefinition } from "../src/engine/sketch/definition.ts";
 import { settings } from "../src/settings.ts";
-import { helpersAt, type Free } from "../src/engine/helpers.ts";
-import { RELATIONS, solve, tryAdd, type System } from "../src/engine/solver.ts";
+import { helpersAt, type Free } from "../src/engine/sketch/helpers.ts";
+import { RELATIONS, solve, tryAdd, type System } from "../src/engine/sketch/solver.ts";
 import { offersFor } from "../src/interaction/suggest.ts";
-import type { SketchParams } from "../src/engine/sketchstep.ts";
+import type { SketchParams } from "../src/engine/sketch/sketchstep.ts";
 const N = Number(process.argv[2] ?? 60),
   SEED = Number(process.argv[3] ?? 1);
 let seed = SEED;

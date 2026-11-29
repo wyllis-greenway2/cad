@@ -1,11 +1,11 @@
 // A dev check (not a test, `in_1444`) for the document layer (E72 to E75): save and open, refusals in words, every kind of change, parameters renamed and deleted, names of bodies, undo and redo that equal a fresh build.
 //   node --experimental-strip-types dev/document-check.ts
-import { initKernel } from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
 import * as D from "../src/engine/document.ts";
-import { idKey } from "../src/engine/id.ts";
-import { Body } from "../src/engine/lineage.ts";
-import { rectangle } from "../src/engine/sketchstep.ts";
+import { idKey } from "../src/engine/kernel/id.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import { rectangle } from "../src/engine/sketch/sketchstep.ts";
 await initKernel();
 import { check, fail, failureCount } from "./lib.ts";
 const throws = (f: () => unknown): string => {

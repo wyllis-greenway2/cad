@@ -18,7 +18,7 @@ import {
   type Constraint,
   type Relation,
   type System,
-} from "../src/engine/solver.ts";
+} from "../src/engine/sketch/solver.ts";
 const N = Number(process.argv[2] ?? 300);
 let seed = Number(process.argv[3] ?? 1);
 const rnd = () => {

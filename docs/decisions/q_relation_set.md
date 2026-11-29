@@ -11,7 +11,7 @@ alternative_to:
 ---
 # Which relations are really different? (merged so far: `dec_relations_merged`) (the audit the human asked for, `in_1642`)
 
-Read from `engine/solver.ts` `RELATIONS` (23 kinds) by what each one says as equations. Nothing is changed; the human has not approved any of it. (Not the same as `q_constraint_audit`, which is about refusals.)
+Read from `engine/sketch/solver.ts` `RELATIONS` (23 kinds) by what each one says as equations. Nothing is changed; the human has not approved any of it. (Not the same as `q_constraint_audit`, which is about refusals.)
 
 ## Exact duplicates (the same rows as something else)
 | kind | is the same as | how |

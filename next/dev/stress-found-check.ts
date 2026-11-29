@@ -1,8 +1,8 @@
 // A dev check (not a test, `in_1444`): what the stress run found (`in_1541`, `in_1542`), kept as recipes in dev/stress-found/ and checked again.
 //   node --experimental-strip-types dev/stress-found-check.ts
-import { initKernel } from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import type { Step } from "../src/engine/steps.ts";
+import type { Step } from "../src/engine/steps/steps.ts";
 import { readFileSync } from "node:fs";
 await initKernel();
 import { check, failureCount, same } from "./lib.ts";
@@ -74,9 +74,9 @@ console.log(
   "5. a flat face moved beside the wall of a hole (the neighbour is round, along the move): the wall grows or shrinks with it",
 );
 {
-  const { mint } = await import("../src/engine/id.ts"),
-    K = await import("../src/engine/kernel.ts"),
-    { Body } = await import("../src/engine/lineage.ts");
+  const { mint } = await import("../src/engine/kernel/id.ts"),
+    K = await import("../src/engine/kernel/kernel.ts"),
+    { Body } = await import("../src/engine/kernel/lineage.ts");
   const base: Step[] = [
     {
       id: "s",
@@ -160,7 +160,7 @@ console.log(
   "7. rounding an edge where the faces meet smoothly (a fillet's own seam) is refused in words; the kernel failed on these at every size",
 );
 {
-  const { mint, edgeRef } = await import("../src/engine/id.ts"),
+  const { mint, edgeRef } = await import("../src/engine/kernel/id.ts"),
     A = (r: string, o?: unknown) => mint("A", r as never, ...(o ? [o as never] : []));
   const line0 = mint("s", "line", 0),
     side = mint("A", "side", line0),
@@ -208,8 +208,8 @@ console.log(
   "8. faces the kernel left without a name are numbered by what they are and where, not by the kernel's listing order (which differed between a live engine and a fresh build)",
 );
 {
-  const { Body } = await import("../src/engine/lineage.ts"),
-    K = await import("../src/engine/kernel.ts"),
+  const { Body } = await import("../src/engine/kernel/lineage.ts"),
+    K = await import("../src/engine/kernel/kernel.ts"),
     e = new Engine(load("unnamed-order"));
   e.build();
   let seen = 0,
@@ -240,9 +240,9 @@ console.log(
   "9. two edges the kernel cannot round together are rounded one after the other (a boss whose two walls run out over a cylinder's rim), and the part is the same as rounding them in two steps",
 );
 {
-  const { mint, edgeRef } = await import("../src/engine/id.ts"),
-    K = await import("../src/engine/kernel.ts"),
-    { Body } = await import("../src/engine/lineage.ts"),
+  const { mint, edgeRef } = await import("../src/engine/kernel/id.ts"),
+    K = await import("../src/engine/kernel/kernel.ts"),
+    { Body } = await import("../src/engine/kernel/lineage.ts"),
     top = mint("A", "end"),
     bs = (i: number) => mint("B", "side", mint("t", "line", i));
   const base: Step[] = [
@@ -294,7 +294,7 @@ console.log(
   "10. a constraint added to a sketch does not send the drawing far away (a parallel or a square from a quarter turn off had almost no slope, and the step it gave sent points thousands of mm off), or shrink a line to nothing",
 );
 {
-  const { tryAdd, solve } = await import("../src/engine/solver.ts");
+  const { tryAdd, solve } = await import("../src/engine/sketch/solver.ts");
   for (const n of ["sketch-parallel-flies-away", "sketch-line-of-nothing"]) {
     const { prev, c } = JSON.parse(readFileSync(new URL(`./stress-found/${n}.json`, import.meta.url), "utf8")),
       a = tryAdd(prev, c),
@@ -321,8 +321,8 @@ console.log(
   "11. the area of a region of a sketch is exact (arcs were cut into a polygon, a tenth of a percent short) and does not count an island inside it",
 );
 {
-  const K = await import("../src/engine/kernel.ts"),
-    { Body } = await import("../src/engine/lineage.ts");
+  const K = await import("../src/engine/kernel/kernel.ts"),
+    { Body } = await import("../src/engine/kernel/lineage.ts");
   const params = JSON.parse(readFileSync(new URL("./stress-found/sketch-island-region.json", import.meta.url), "utf8")),
     e = new Engine([
       { id: "s", kind: "sketch", params, inputs: [] },

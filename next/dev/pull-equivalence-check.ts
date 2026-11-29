@@ -3,12 +3,12 @@
 // Part 1: the ring and the nearly tangent hole (the human's example): the hole cut short, its end pushed on, against the hole cut to full depth.
 // Part 2: random pockets in a block: a pocket's end face pushed by a random distance, against the same pocket with its depth changed.
 // For each pair: both built; same volume; same faces (kind, area, place); same ids on them. The outcomes are counted, and every mismatch is printed.
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body, wholes } from "../src/engine/lineage.ts";
-import { idKey, mint } from "../src/engine/id.ts";
-import type { Step } from "../src/engine/steps.ts";
+import { Body, wholes } from "../src/engine/kernel/lineage.ts";
+import { idKey, mint } from "../src/engine/kernel/id.ts";
+import type { Step } from "../src/engine/steps/steps.ts";
 await initKernel();
 // the kernel's own volume of a body with curved cuts is good to about 1e-6 of the body (`dev/hole-reference.ts`: against an independent integral, the hole cut in one step and the hole cut short then pushed were each 0.01 to 0.06 mm3 off in 23730), so a difference below 1e-5 is noise, not a different shape
 const VOL_TOL = 1e-5;

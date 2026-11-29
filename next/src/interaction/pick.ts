@@ -1,11 +1,11 @@
 // Picking on a body (`in_1568`): what the pointer is at on the bodies the engine made: an edge when the pointer is within a few pixels of one that can be seen, else the face it is over. Pure: the meshes, the camera and the pointer in; the face or edge (by the
 // ids the steps use) and the place out. A face is found by the pointer's ray through the triangles; an edge by its distance on the screen to the edge's polyline, and only if it is not behind the face the ray meets first.
 import { TOL } from "../geometry/tolerance.ts";
-import { forward, project, type Cam } from "../camera.ts";
-import { idKey } from "../engine/id.ts";
-import { rayOf } from "../orb.ts";
+import { forward, project, type Cam } from "../view/camera.ts";
+import { idKey } from "../engine/kernel/id.ts";
+import { rayOf } from "../controllers/orb.ts";
 import { faceCentre } from "./anchors.ts";
-import type { BodyMesh, EdgeInfo, FaceInfo, VertexInfo } from "../studio.ts";
+import type { BodyMesh, EdgeInfo, FaceInfo, VertexInfo } from "../app/studio.ts";
 import type { V3 } from "../geometry/vec.ts";
 
 /** the body a hit is in (its name; "" for one with none) */

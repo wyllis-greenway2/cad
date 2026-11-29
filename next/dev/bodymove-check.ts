@@ -1,11 +1,11 @@
 // A dev check (not a test, `in_1444`) of a body moved and turned (`interaction/bodymove.ts`, `dec_task_handles`), without a page, and the steps made against the engine's own `turn` and `move`: node --experimental-strip-types dev/bodymove-check.ts
 import { baseFrame, carried, matrixOf, motionOf, moveSteps } from "../src/interaction/bodymove.ts";
 import { rotate, add, sub, unit, type V3 } from "../src/geometry/vec.ts";
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import type { Body } from "../src/engine/lineage.ts";
-import type { Step } from "../src/engine/steps.ts";
+import type { Body } from "../src/engine/kernel/lineage.ts";
+import type { Step } from "../src/engine/steps/steps.ts";
 import { check, failureCount } from "./lib.ts";
 await initKernel();
 

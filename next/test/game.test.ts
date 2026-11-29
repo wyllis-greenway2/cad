@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createGame } from "../src/game.ts";
+import { createGame } from "../src/view/game.ts";
 import { settings } from "../src/settings.ts";
 import { near } from "./helpers.ts";
 

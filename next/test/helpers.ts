@@ -1,7 +1,7 @@
 // What the tests share: a scene, an Env, and a few measuring helpers. (Not a test file.)
-import * as cam from "../src/camera.ts";
-import { demoScene, oneScene, emptyScene, type Scene } from "../src/scene.ts";
-import { initial, type Env, type ViewState } from "../src/view.ts";
+import * as cam from "../src/view/camera.ts";
+import { demoScene, oneScene, emptyScene, type Scene } from "../src/view/scene.ts";
+import { initial, type Env, type ViewState } from "../src/view/view.ts";
 import { add, scale, type V3 } from "../src/geometry/vec.ts";
 
 export const W = 1100, H = 720;
@@ -13,7 +13,7 @@ export const near = (a: number, b: number, eps: number, msg = "") => { if (!(Mat
 /** A point `d` mm along the ray through the pixel (x, y). */
 export const pointAt = (c: cam.Cam, x: number, y: number, d: number): V3 => { const r = cam.rayFrom(c, (x / W) * 2 - 1, -((y / H) * 2 - 1), W / H); return add(r.o, scale(r.d, d)) as V3; };
 
-import * as view from "../src/view.ts";
+import * as view from "../src/view/view.ts";
 /** Time passes until the change of view in progress is over. */
 export function settle(s: ViewState, model: Scene, over: Partial<Env> = {}, startMs = 0): ViewState {
   let t = startMs;

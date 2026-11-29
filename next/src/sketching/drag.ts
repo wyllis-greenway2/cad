@@ -2,15 +2,15 @@
 // point or a curve joins it; a circle's or an arc's edge sets the radius; a line, an arc or a circle by its centre moves as one piece; what is doing work fades in and what holds the drag back flashes (`working`).
 import { TOL } from "../geometry/tolerance.ts";
 import type { V2 } from "../geometry/vec.ts";
-import { segsOf } from "../engine/definition.ts";
-import { helpersForMotion, type Helped } from "../engine/helpers.ts";
-import { radiating, translating } from "../engine/probe.ts";
+import { segsOf } from "../engine/sketch/definition.ts";
+import { helpersForMotion, type Helped } from "../engine/sketch/helpers.ts";
+import { radiating, translating } from "../engine/sketch/probe.ts";
 
-import type { SketchParams } from "../engine/sketchstep.ts";
-import { activeOf, dragRadius, dragTo, joinFor, pinsOf } from "../interaction/dragging.ts";
+import type { SketchParams } from "../engine/sketch/sketchstep.ts";
+import { activeOf, dragRadius, dragTo, joinFor, pinsOf } from "../interaction/dragrules.ts";
 import { hitAt } from "../interaction/drawing.ts";
 import { helpShown } from "../interaction/helpshow.ts";
-import type { Frame } from "../planes.ts";
+import type { Frame } from "../view/planes.ts";
 import { settings } from "../settings.ts";
 import { dragged } from "../interaction/gesture.ts";
 

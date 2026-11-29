@@ -10,7 +10,7 @@ import {
   type Relation,
   type Solution,
   type System,
-} from "../engine/solver.ts";
+} from "../engine/sketch/solver.ts";
 import { offersFor, type Offer } from "./suggest.ts";
 
 export type BubbleTone = "rest" | "refused" | "applied" | "offer";
@@ -18,7 +18,7 @@ export interface Bubble {
   /** the constraint's id */ id: string;
   kind: "constraint" | "dimension";
   relation: Relation;
-  /** the icon (`icons.ts`) */ icon: string;
+  /** the icon (`ui/icons.ts`) */ icon: string;
   /** where it belongs, in the sketch's own axes (mm) */ at: [number, number];
   /** a dimension's number as it is read, with what the number is of (`R`, `°`) */ text?: string;
   symbol?: string;

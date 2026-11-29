@@ -1,5 +1,5 @@
 // The right-click ring: every tool, in groups, then Select and View (`dec_three_surfaces`). Plain data; what an item does is the page's (`main.ts`).
-import type { MenuItem } from "../menu.ts";
+import type { MenuItem } from "../ui/menu.ts";
 import { GROUPS, TOOLS } from "./toolspec.ts";
 
 /** every tool, always shown and always chosen: by group, and the words in a tooltip (`dec_three_surfaces`) */

@@ -3,11 +3,11 @@
 //  B  a sketch is dragged (a pin 20% of its size away): the solved sketch is the factor times the one at 1
 //  C  the offers near a selection, with the reach a screen would give at that zoom (a fixed number of pixels), are the same list
 import { readFileSync, readdirSync } from "node:fs";
-import { initKernel, volume } from "../src/engine/kernel.ts";
+import { initKernel, volume } from "../src/engine/kernel/kernel.ts";
 import { open } from "../src/engine/document.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
-import { solveDefinition } from "../src/engine/definition.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import { solveDefinition } from "../src/engine/sketch/definition.ts";
 import { nearFor } from "../src/interaction/infobar.ts";
 import { keep, viewSystem } from "../src/interaction/drawing.ts";
 await initKernel();

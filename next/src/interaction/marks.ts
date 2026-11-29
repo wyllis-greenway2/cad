@@ -2,8 +2,8 @@
 // Red: a change was refused and this is what held it back. ONE rule says which show: a locked mark when its part is selected; an offer when its part is selected, or for a short time (fading) after the part was made or moved, selected or not; a refused one always, while the
 // refusal stands. Nothing else. Pure: the solver's system, the selection, the flash and the clock in; descriptions out (where on the sketch, what, which state). The page draws them (`markdraw.ts`).
 import { TOL } from "../geometry/tolerance.ts";
-import type { Arrow } from "../engine/probe.ts";
-import type { System } from "../engine/solver.ts";
+import type { Arrow } from "../engine/sketch/probe.ts";
+import type { System } from "../engine/sketch/solver.ts";
 import { settings } from "../settings.ts";
 import {
   anchorOf,

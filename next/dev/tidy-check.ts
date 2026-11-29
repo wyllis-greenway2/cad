@@ -9,7 +9,7 @@ import {
   tidy,
   viewSystem,
 } from "../src/interaction/drawing.ts";
-import type { SketchParams } from "../src/engine/sketchstep.ts";
+import type { SketchParams } from "../src/engine/sketch/sketchstep.ts";
 import { check, failureCount } from "./lib.ts";
 
 // the file the human sent: a circle and a point on it that no line has any more (the line was deleted; the point stayed because a constraint named it)

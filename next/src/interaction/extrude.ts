@@ -1,14 +1,14 @@
 // Extruding a region of a sketch (`in_1566`): what a click inside a drawing picks, what the pull of the arrow comes to, and the recipe steps that make it. Pure: the definition and a place in the plane in, descriptions out. The arrow and the ghost are drawn by
-// the screen; the engine's worker makes the body (`engine/steps.ts` `extrude`); a pick is the point inside the region, which the sketch step keeps (`pick`, E63) so the region is found again when the drawing changes.
+// the screen; the engine's worker makes the body (`engine/steps/steps.ts` `extrude`); a pick is the point inside the region, which the sketch step keeps (`pick`, E63) so the region is found again when the drawing changes.
 import { TOL } from "../geometry/tolerance.ts";
 import type { V2 } from "../geometry/vec.ts";
-import { segsOf, solveDefinition } from "../engine/definition.ts";
-import type { EdgeRef, Id } from "../engine/id.ts";
-import { regions, type Loop } from "../engine/region.ts";
-import type { SketchParams } from "../engine/sketchstep.ts";
-import type { Step } from "../engine/steps.ts";
-import type { Frame } from "../planes.ts";
-import { vOf } from "../planes.ts";
+import { segsOf, solveDefinition } from "../engine/sketch/definition.ts";
+import type { EdgeRef, Id } from "../engine/kernel/id.ts";
+import { regions, type Loop } from "../engine/sketch/region.ts";
+import type { SketchParams } from "../engine/sketch/sketchstep.ts";
+import type { Step } from "../engine/steps/steps.ts";
+import type { Frame } from "../view/planes.ts";
+import { vOf } from "../view/planes.ts";
 
 export interface Region {
   /** the point inside it that the sketch keeps to find it again */ pick: V2;

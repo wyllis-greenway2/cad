@@ -5,11 +5,11 @@ Status: **a draft, `ai-unreviewed`** (`in_1680`: the human asked for the propert
 ## Contracts
 - `Sketch` (`src/interaction/drawing.ts`): what a click does to a sketch's definition, pure, solved by the engine's solver; `src/sketchcontrol.ts`, `src/sketchcore.ts`, `src/sketchdrag.ts` the controller.
 - `Marks` (`src/interaction/marks.ts`): which marks and offers show for a selection, ranked, with what they would move, pure.
-- `Probe` (`src/engine/probe.ts`): what is within reach of holding, and what would move, pure.
+- `Probe` (`src/engine/sketch/probe.ts`): what is within reach of holding, and what would move, pure.
 - `MarkDraw` (`src/sketching/markdraw.ts`): the bubbles on the page, their places, their drags and their fading.
-- `Intents` (`src/input.ts`): `click` with its count, `menu`.
-- `ViewState` (`src/view.ts`): `lookAt`, `lookAlong`.
-- `Drawing` (`src/world.ts`): `lines`.
+- `Intents` (`src/view/input.ts`): `click` with its count, `menu`.
+- `ViewState` (`src/view/view.ts`): `lookAt`, `lookAlong`.
+- `Drawing` (`src/draw/world.ts`): `lines`.
 
 ## Inputs this section claims
 - mouse: left click with a sketch tool on; double click with a sketch tool on; right click with a sketch tool on

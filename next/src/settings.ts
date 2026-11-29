@@ -69,7 +69,7 @@ export const settings = {
     paneCurveSteps: 6,
   },
   // the old app's light (`app/src/shared/settings.ts`): it rides with the camera, to one side and above it, and the body has a slight clear coat; ambient is multiplied by pi where it is used
-  light: { ambient: 0.42, key: 1.7, fill: 0.12, roughness: 0.4, sheen: 0.55, sheenRoughness: 0.25, reflect: 0.5 }, // (`reflect`: how much of the soft studio a body shows, `room.ts`)
+  light: { ambient: 0.42, key: 1.7, fill: 0.12, roughness: 0.4, sheen: 0.55, sheenRoughness: 0.25, reflect: 0.5 }, // (`reflect`: how much of the soft studio a body shows, `draw/room.ts`)
   orb: {
     radius: 0.025,
     hoverOpacity: 0.14,

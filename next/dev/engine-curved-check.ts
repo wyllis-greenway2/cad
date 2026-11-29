@@ -1,11 +1,11 @@
 // A dev check (not a test, `in_1444`): random number edits of the curved recipes, with the engine's promises checked after each, and the meaning of the ids (what spike 6 checked by hand):
 // after an edit, does `R.side(line 1)` still name the outer cylinder, does `L.end` still name the top?
 //   node --experimental-strip-types dev/engine-curved-check.ts [sequences] [seed]
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
-import { idKey, mint, type Id } from "../src/engine/id.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import { idKey, mint, type Id } from "../src/engine/kernel/id.ts";
 import { C0, families, type C } from "./curved-recipe.ts";
 
 await initKernel();

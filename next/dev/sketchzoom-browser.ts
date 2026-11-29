@@ -2,7 +2,7 @@
 //   node --experimental-strip-types dev/sketchzoom-browser.ts
 import { S, ok, finish, evalIn } from "./page-lib.ts";
 import { writeFileSync } from "node:fs";
-import * as cam from "../src/camera.ts";
+import * as cam from "../src/view/camera.ts";
 // (the sketch of the human's model_11.cad: two circles and two tangent lines, no body)
 const sketch = {"arcs": [], "circles": [{"c": "P1", "id": "K1", "r": 12.145119073236467}, {"c": "P2", "id": "K2", "r": 5.863779317714086}], "constraints": [{"id": "c1", "kind": "tangent", "parts": ["L1", "K2"]}, {"id": "c2", "kind": "tangent", "parts": ["L2", "K2"]}, {"id": "c3", "kind": "tangent", "parts": ["L2", "K1"]}, {"id": "c4", "kind": "tangent", "parts": ["L1", "K1"]}, {"id": "c5", "kind": "length", "parts": ["L1"], "value": 55}], "lines": [{"a": "P3", "b": "P4", "id": "L1"}, {"a": "P5", "b": "P6", "id": "L2"}], "points": [{"id": "P1", "x": 28.599545036148783, "y": 23.040288242721086}, {"id": "P2", "x": 49.97998740399643, "y": 45.05427451128644}, {"id": "P3", "x": 6.974759081296925, "y": 23.09429577077392}, {"id": "P4", "x": 52.55821265093832, "y": 53.870077818747504}, {"id": "P5", "x": 31.991203756206456, "y": 5.698697076035402}, {"id": "P6", "x": 59.61270840220675, "y": 49.3031312225152}]};
 try {

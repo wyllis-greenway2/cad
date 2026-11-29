@@ -1,7 +1,7 @@
-// How a helper is shown, and how it becomes a constraint to offer (`dec_helpers_one_rule`). Pure: what `engine/helpers.ts` found in, lines and constraints out.
+// How a helper is shown, and how it becomes a constraint to offer (`dec_helpers_one_rule`). Pure: what `engine/sketch/helpers.ts` found in, lines and constraints out.
 //   Sources are lit orange: a point as a ball, a line, circle or arc drawn over. Guides are dashed. Nothing else is drawn for a helper.
 import type { V2 } from "../geometry/vec.ts";
-import type { Helped } from "../engine/helpers.ts";
+import type { Helped } from "../engine/sketch/helpers.ts";
 import type { Tone } from "./style.ts";
 
 export interface HelperLine {

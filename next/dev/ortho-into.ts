@@ -1,7 +1,7 @@
 // scaffolding: from a perspective view moved by the hands (wheel in or out, slid, turned) into a straight view by the Z button: how big does the part look before and after, and where?
 import { S, evalIn } from "./page-lib.ts";
 const WHEELS = (process.env.W ?? "0,4,8,12,-6").split(",").map(Number);
-import * as cam from "../src/camera.ts";
+import * as cam from "../src/view/camera.ts";
 const mk = (k: any) => ({ eye: k.eye, yaw: k.yaw, pitch: k.pitch, ortho: k.ortho, lens: k.lens }) as any;
 /** pixels per mm at a point, across the view (1100 x 720 page) */
 const scaleAt = (k: any, p: number[]) => { const c = mk(k), a = cam.project(c, p as any, 1100, 720), r = cam.rightOf(c), b = cam.project(c, [p[0]! + r[0], p[1]! + r[1], p[2]! + r[2]], 1100, 720); return { px: Math.hypot(b.x - a.x, b.y - a.y), x: a.x, y: a.y, depth: a.depth }; };

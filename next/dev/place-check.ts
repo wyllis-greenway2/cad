@@ -1,11 +1,11 @@
 // A dev check (not a test, `in_1444`) for the `place` step (E60, `dec_body_placement`): mates between faces of two bodies, solved every recompute, no face id changes, conflicts refused and named.
 //   node --experimental-strip-types dev/place-check.ts
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
-import { type Id, idKey } from "../src/engine/id.ts";
-import type { Step } from "../src/engine/steps.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import { type Id, idKey } from "../src/engine/kernel/id.ts";
+import type { Step } from "../src/engine/steps/steps.ts";
 await initKernel();
 import { check, fail, failureCount, near } from "./lib.ts";
 const st = (e: Engine, id: string) => e.result(id).status as { kind: string; why?: string; victims?: string[] };

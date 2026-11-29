@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { actionOf, classifyWheel, wheelKind } from "../src/input.ts";
+import { actionOf, classifyWheel, wheelKind } from "../src/view/input.ts";
 import { turning } from "../src/interaction/gesture.ts";
 import { settings } from "../src/settings.ts";
 

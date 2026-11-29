@@ -1,4 +1,4 @@
-// A dev check in the real page (not a test, `in_1444`): what a pick shows by itself, as the old app did (`dec_body_look_and_feel`, `src/autohandles.ts`): a face its pull arrow, edges their round arrow, a whole body (a double click) the mover orb.
+// A dev check in the real page (not a test, `in_1444`): what a pick shows by itself, as the old app did (`dec_body_look_and_feel`, `src/controllers/autohandles.ts`): a face its pull arrow, edges their round arrow, a whole body (a double click) the mover orb.
 //   node --experimental-strip-types dev/autohandles-browser.ts [screenshot-dir]
 import { S, dir, ok, finish, evalIn } from "./page-lib.ts";
 import { writeFileSync } from "node:fs";

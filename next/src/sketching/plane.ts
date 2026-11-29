@@ -1,7 +1,7 @@
 // Between a sketch plane's own two axes and the world (what is drawn is kept in the plane's axes, so it goes with the plane when the plane is moved). The figures themselves are the engine's definition (`interaction/drawing.ts`).
 import { TOL } from "../geometry/tolerance.ts";
-import type { Frame } from "../planes.ts";
-import { vOf } from "../planes.ts";
+import type { Frame } from "../view/planes.ts";
+import { vOf } from "../view/planes.ts";
 import { add, dot, scale, sub, type V3, type V2 } from "../geometry/vec.ts";
 
 export type ToolKind = "line" | "rect" | "circle" | "arc" | "trim";

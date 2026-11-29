@@ -1,7 +1,7 @@
 // scaffolding (not a test): what must stay true of the model after any run of user actions; the fuzz calls `check` on what the page holds. Violations that were there at the start (a file's known flagged steps) are not reported again.
-import { initKernel } from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { kinds, type Step } from "../src/engine/steps.ts";
+import { kinds, type Step } from "../src/engine/steps/steps.ts";
 
 await initKernel();
 export interface Snap { id: string; kind: string; status: { kind: string }; fingerprint: string; output: string; bodies: { volume: number }[] }

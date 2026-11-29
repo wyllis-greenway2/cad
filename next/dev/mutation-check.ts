@@ -1,12 +1,12 @@
 // A dev check (not a test, `in_1444`, `in_1548`): does any kernel operation change the shape it is given? The stress run found that a boolean and a fillet did (the next step on the same shape then gave a different answer than a fresh build).
 // For each kind of step: a part, the step, and its number edited and put back several times; after every edit the live engine must give what a fresh build of the same recipe gives, and the step must work.
 //   node --experimental-strip-types dev/mutation-check.ts
-import { initKernel } from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { edgeRef, mint } from "../src/engine/id.ts";
-import { Body } from "../src/engine/lineage.ts";
-import * as K from "../src/engine/kernel.ts";
-import type { Step } from "../src/engine/steps.ts";
+import { edgeRef, mint } from "../src/engine/kernel/id.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
+import type { Step } from "../src/engine/steps/steps.ts";
 await initKernel();
 import { check, failureCount, same } from "./lib.ts";
 

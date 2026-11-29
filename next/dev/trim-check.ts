@@ -1,12 +1,12 @@
 // A dev check (not a test, `in_1444`) for trim (`in_1560`, `in_1561`): the part of a line, an arc or a circle between two crossings goes; what is left keeps the ids, the constraints that still mean the same, and follows what cut it.
 //   node --experimental-strip-types dev/trim-check.ts
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
-import { trimAt } from "../src/engine/trim.ts";
-import { solvedPositions, type SketchParams } from "../src/engine/sketchstep.ts";
-import type { Step } from "../src/engine/steps.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import { trimAt } from "../src/engine/sketch/trim.ts";
+import { solvedPositions, type SketchParams } from "../src/engine/sketch/sketchstep.ts";
+import type { Step } from "../src/engine/steps/steps.ts";
 await initKernel();
 import { check, failureCount, near } from "./lib.ts";
 const P = (id: string, x: number, y: number) => ({ id, x, y });
@@ -246,8 +246,8 @@ console.log(
   "6. the ids: a side face of an extrude is named from the line, and the name outlasts a trim of the line's overhang",
 );
 {
-  const { mint } = await import("../src/engine/id.ts"),
-    { answer } = await import("../src/engine/asks.ts");
+  const { mint } = await import("../src/engine/kernel/id.ts"),
+    { answer } = await import("../src/engine/host/asks.ts");
   const p: SketchParams = {
     points: [P("A", -3, 0), P("B", 10, 0), P("C", 10, 6), P("D", 0, 6), P("E", 0, -3)],
     lines: [

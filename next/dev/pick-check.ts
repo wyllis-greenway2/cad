@@ -1,10 +1,10 @@
 // A dev check (not a test, `in_1444`) of picking faces and edges on the engine's mesh, with the kernel: node --experimental-strip-types dev/pick-check.ts
-import { initKernel } from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { meshOf } from "../src/engine/exchange.ts";
-import { meshBuffers } from "../src/studio.ts";
+import { meshOf } from "../src/engine/kernel/exchange.ts";
+import { meshBuffers } from "../src/app/studio.ts";
 import { pickAt, visibleFrom } from "../src/interaction/pick.ts";
-import { project, frameBox } from "../src/camera.ts";
+import { project, frameBox } from "../src/view/camera.ts";
 import { check, failureCount } from "./lib.ts";
 await initKernel();
 const e = new Engine([

@@ -8,11 +8,11 @@ How to read a row: as in `world_view_requirements.md` (Inputs, Contracts, Test k
 One orb for everything that is moved, **with no modes and no swapper**. From a ball at the middle, on each of X, Y, Z: **a straight arrow out one side** (it moves along the axis) **and a curved arrow out the other** (it turns about the axis): a stem along the axis to the middle of an open circle (about 280°) round it, with a head. Every arrow and stem begins a little way out from the ball. An arrow's head stands on the curve where the head begins, pointing the way the curve goes there. A second arrow beyond the end of each straight one exists only for an operation that has it (off unless the operation says; which operations is to be specified later). The ball, clicked, orients the orb (orient mode).
 
 ## Contracts of this section
-- `Orb` (`src/orb.ts`): the handles, which one the pointer is at, and what a drag of one means (pure).
-- `Mover` (`src/mover.ts`): which arrows are chosen, and what a drag does to the thing and to the orb's own place and axes (pure).
-- `OrbControl` (`src/orbcontrol.ts`): the controller: presses, drags and keys on the orb into changes of the thing it stands for; it knows nothing of what the thing is (the host says).
-- `Intents` (`src/input.ts`): `grab`, `grabMove`, `grabEnd` (a press that takes a handle is the handle's, not the view's).
-- `Drawing` (`src/world.ts`): gains the orb's handles, which are lit, and whether it is being oriented; the orb is drawn by `src/orbdraw.ts`.
+- `Orb` (`src/controllers/orb.ts`): the handles, which one the pointer is at, and what a drag of one means (pure).
+- `Mover` (`src/controllers/mover.ts`): which arrows are chosen, and what a drag does to the thing and to the orb's own place and axes (pure).
+- `OrbControl` (`src/controllers/orbcontrol.ts`): the controller: presses, drags and keys on the orb into changes of the thing it stands for; it knows nothing of what the thing is (the host says).
+- `Intents` (`src/view/input.ts`): `grab`, `grabMove`, `grabEnd` (a press that takes a handle is the handle's, not the view's).
+- `Drawing` (`src/draw/world.ts`): gains the orb's handles, which are lit, and whether it is being oriented; the orb is drawn by `src/draw/orbdraw.ts`.
 - `settings` (`src/settings.ts`): groups `mover`, `orb`, `theme`.
 
 ## Inputs this section claims

@@ -1,7 +1,7 @@
 // A dev check (not a test, `in_1444`) of the looks and the bubbles, without a page: node --experimental-strip-types dev/looks-bubbles-check.ts
-import { SEE_THROUGH, SOLID, mix, surfaceOf } from "../src/looks.ts";
+import { SEE_THROUGH, SOLID, mix, surfaceOf } from "../src/draw/looks.ts";
 import { anchorOf, bubblesOn, placed } from "../src/interaction/bubbles.ts";
-import { solve, type System } from "../src/engine/solver.ts";
+import { solve, type System } from "../src/engine/sketch/solver.ts";
 let bad = 0;
 const ok = (c: boolean, what: string) => {
   console.log(`${c ? "ok  " : "FAIL"} ${what}`);

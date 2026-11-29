@@ -1,13 +1,13 @@
 // A dev check (not a test, `in_1444`) for the hole step (E76, `in_1518`): volumes, names, through and blind, a counterbore, an edit, a hole that misses, several bodies.
 //   node --experimental-strip-types dev/hole-check.ts
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
-import { idKey, mint } from "../src/engine/id.ts";
-import { options } from "../src/engine/failure.ts";
-import { originalEdit, pullModes } from "../src/engine/pull.ts";
-import type { Step } from "../src/engine/steps.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import { idKey, mint } from "../src/engine/kernel/id.ts";
+import { options } from "../src/engine/steps/failure.ts";
+import { originalEdit, pullModes } from "../src/engine/steps/pull.ts";
+import type { Step } from "../src/engine/steps/steps.ts";
 await initKernel();
 import { check, fail, failureCount, near } from "./lib.ts";
 const st = (e: Engine, id: string) => e.result(id).status as { kind: string; why?: string };

@@ -2,25 +2,25 @@
 // keeps the state they return, and tells the drawing and the page what to show.
 // Everything about how the view behaves is in view.ts; what is here is the wiring, and the few things only the browser can do (the pointer
 // lock, the ring that marks game mode). On top of the world and camera: the right-click ring, one sketch plane placed anywhere, and the mover orb on it.
-import { createBadge } from "./badgedraw.ts";
-import { createBodyMove } from "./bodymovecontrol.ts";
-import { createAutoHandles } from "./autohandles.ts";
-import { createBodyOps } from "./bodyops.ts";
-import type { Mark } from "./bodyselect.ts";
-import { createBodySelect } from "./bodyselect.ts";
-import { createBoxSelect } from "./boxselect.ts";
+import { createBadge } from "./ui/badgedraw.ts";
+import { createBodyMove } from "./controllers/bodymovecontrol.ts";
+import { createAutoHandles } from "./controllers/autohandles.ts";
+import { createBodyOps } from "./controllers/bodyops.ts";
+import type { Mark } from "./controllers/bodyselect.ts";
+import { createBodySelect } from "./controllers/bodyselect.ts";
+import { createBoxSelect } from "./controllers/boxselect.ts";
 import { visibleFrom } from "./interaction/pick.ts";
-import { project, type Axis, type Viewport } from "./camera.ts";
-import * as dev from "./dev.ts";
-import { installDevHooks } from "./devhooks.ts";
-import { flushPull, planesOf, type PlaneRef } from "./engine/flush.ts";
-import { createFileMenu } from "./filemenu.ts";
-import { createGame } from "./game.ts";
-import { createInfoBar } from "./infobardraw.ts";
-import { attach } from "./input.ts";
-import type { App } from "./docstate.ts";
-import { createIntents } from "./intents.ts";
-import { createKeys } from "./keys.ts";
+import { project, type Axis, type Viewport } from "./view/camera.ts";
+import * as dev from "./app/dev.ts";
+import { installDevHooks } from "./app/devhooks.ts";
+import { flushPull, planesOf, type PlaneRef } from "./engine/steps/flush.ts";
+import { createFileMenu } from "./app/filemenu.ts";
+import { createGame } from "./view/game.ts";
+import { createInfoBar } from "./ui/infobardraw.ts";
+import { attach } from "./view/input.ts";
+import type { App } from "./app/docstate.ts";
+import { createIntents } from "./app/intents.ts";
+import { createKeys } from "./app/keys.ts";
 import { moreItems } from "./interaction/moremenu.ts";
 import { createNotices } from "./interaction/notices.ts";
 import { extrudeOp } from "./interaction/operations.ts";
@@ -28,30 +28,30 @@ import { asideMm, spotBeside, wayAcross } from "./interaction/arrowspot.ts";
 import { insideLoops } from "./interaction/extrude.ts";
 import { editNumber, rowsOf } from "./interaction/steplist.ts";
 import { Undo } from "./interaction/undo.ts";
-import { SEE_THROUGH } from "./looks.ts";
+import { SEE_THROUGH } from "./draw/looks.ts";
 import { createMarkDraw } from "./sketching/markdraw.ts";
-import { createMenu } from "./menu.ts";
-import { createMoreMenu } from "./moremenu.ts";
-import { createNoticeStack } from "./notifydraw.ts";
-import { createOperations } from "./operationcontrol.ts";
-import { createPageNotices } from "./pagenotices.ts";
-import { createPicking } from "./pickwire.ts";
-import { createSketchPlane } from "./sketchplane.ts";
-import { createOrbControl } from "./orbcontrol.ts";
-import { vOf, worldFrame, type Frame } from "./planes.ts";
-import { createSelection } from "./selection.ts";
-import { gridLevel, gridLevelAt } from "./sense.ts";
+import { createMenu } from "./ui/menu.ts";
+import { createMoreMenu } from "./ui/moremenu.ts";
+import { createNoticeStack } from "./ui/notifydraw.ts";
+import { createOperations } from "./controllers/operationcontrol.ts";
+import { createPageNotices } from "./app/pagenotices.ts";
+import { createPicking } from "./app/pickwire.ts";
+import { createSketchPlane } from "./app/sketchplane.ts";
+import { createOrbControl } from "./controllers/orbcontrol.ts";
+import { vOf, worldFrame, type Frame } from "./view/planes.ts";
+import { createSelection } from "./controllers/selection.ts";
+import { gridLevel, gridLevelAt } from "./view/sense.ts";
 import { to2, to3, type ToolKind } from "./sketching/plane.ts";
 import { createSketch } from "./sketching/control.ts";
-import { createStepList } from "./steplistdraw.ts";
-import { createStudio } from "./studio.ts";
-import { createToolControl } from "./toolcontrol.ts";
-import { createUi } from "./ui.ts";
+import { createStepList } from "./ui/steplistdraw.ts";
+import { createStudio } from "./app/studio.ts";
+import { createToolControl } from "./controllers/toolcontrol.ts";
+import { createUi } from "./ui/pageparts.ts";
 import { add, dot, scale, sub, unit, type V3 } from "./geometry/vec.ts";
-import * as view from "./view.ts";
-import { bodyThings, lookedAt, withMoved, type Scene } from "./scene.ts";
-import type { BodyPick, RegionPick } from "./selection.ts";
-import { createWorld } from "./world.ts";
+import * as view from "./view/view.ts";
+import { bodyThings, lookedAt, withMoved, type Scene } from "./view/scene.ts";
+import type { BodyPick, RegionPick } from "./controllers/selection.ts";
+import { createWorld } from "./draw/world.ts";
 
 const params = new URLSearchParams(location.search);
 dev.tuneFromAddress(params);
@@ -63,7 +63,7 @@ const game = createGame();
 
 let s = view.initial(model);
 let pointer: view.Pointer | null = null;
-/** what the camera looks at: the stand-in things and a box for each body the engine made, made again only when the engine's bodies change (`scene.ts`) */
+/** what the camera looks at: the stand-in things and a box for each body the engine made, made again only when the engine's bodies change (`view/scene.ts`) */
 let looked: { standIns: readonly unknown[]; bodies: readonly unknown[]; scene: Scene } | null = null;
 const cameraScene = (): Scene => {
   const bodies = studio.state().meshes;
@@ -185,7 +185,7 @@ studio.subscribe(() => {
     bodies.reset();
   }
 });
-/** the extrude of a closed figure of a drawing: what the Extrude tool opens when the figure is clicked, and what a figure picked opens by itself (`autohandles.ts`) */
+/** the extrude of a closed figure of a drawing: what the Extrude tool opens when the figure is clicked, and what a figure picked opens by itself (`controllers/autohandles.ts`) */
 const extrudeOfRegion = (r: Omit<NonNullable<ReturnType<typeof sk.regionAt>>, "click">, click?: V3) => {
   // the arrow stands on the figure near where it was clicked: the one rule of `interaction/arrowspot.ts`, as a face's does (`in_1738`)
   const e = env(),
@@ -256,7 +256,7 @@ const badge = createBadge(document.body); // (the tool that is armed, following 
 const freeBadge = createBadge(document.body); // (the orb's ball in free move: the pan arrows, over it)
 const markdraw = createMarkDraw(document.body); // (the constraints and numbers standing on the parts of a sketch: `dec_marks_on_things`)
 const infobar = createInfoBar(document.body); // (the one bar: what is so of the subject, and what could be added)
-/** the face a pull is flush with, lit orange while it is (`operationcontrol.ts` `tie`) */
+/** the face a pull is flush with, lit orange while it is (`controllers/operationcontrol.ts` `tie`) */
 const tieMarks = (): Mark[] => {
   const id = ext.tie();
   if (!id) return [];
@@ -267,7 +267,7 @@ const tieMarks = (): Mark[] => {
   }
   return [];
 };
-/** the flat faces of the scene, as planes: what a pull can be flush with (`engine/flush.ts`) */
+/** the flat faces of the scene, as planes: what a pull can be flush with (`engine/steps/flush.ts`) */
 const scenePlanes = (): PlaneRef[] => {
   const now = studio.state(),
     last = now.snapshot.find((x) => x.id === now.current);
@@ -290,7 +290,7 @@ const bmove = createBodyMove({
   say: (t) => notify(t, { kind: "warn", ttl: 4000 }),
   forget: (id) => orbc.forget(id),
 });
-/** what a pick shows by itself: a face its pull arrow, edges their round arrow, a whole body the mover orb (`autohandles.ts`) */
+/** what a pick shows by itself: a face its pull arrow, edges their round arrow, a whole body the mover orb (`controllers/autohandles.ts`) */
 const auto = createAutoHandles({
   pick: () => {
     const p = selection.get();
@@ -367,7 +367,7 @@ const hasBody = () => studio.state().meshes.length > 0,
 const more = createMoreMenu(document.body, (id) => {
   void files.choose(id);
 });
-// ---- the tools, run the one way: the ring's items are the registry (`interaction/toolspec.ts`), a click arms one, a right click finishes it (`toolcontrol.ts`) ----
+// ---- the tools, run the one way: the ring's items are the registry (`interaction/toolspec.ts`), a click arms one, a right click finishes it (`controllers/toolcontrol.ts`) ----
 const tools = createToolControl({
   notify,
   selection,

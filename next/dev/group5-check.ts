@@ -1,15 +1,15 @@
 // A dev check (not a test, `in_1444`) for the smaller leftovers (`in_1519`): the symmetric relation, a level line drawn upright, a shell scoped to its body, a sketch drag asked of the worker, and a question that stops the kernel.
 //   node --experimental-strip-types dev/group5-check.ts
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
-import { type System, solve } from "../src/engine/solver.ts";
-import { EngineHost } from "../src/engine/host.ts";
-import { nodeWorker } from "../src/engine/host-node.ts";
-import { idKey, mint } from "../src/engine/id.ts";
-import { rectangle } from "../src/engine/sketchstep.ts";
-import type { Step } from "../src/engine/steps.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import { type System, solve } from "../src/engine/sketch/solver.ts";
+import { EngineHost } from "../src/engine/host/host.ts";
+import { nodeWorker } from "../src/engine/host/host-node.ts";
+import { idKey, mint } from "../src/engine/kernel/id.ts";
+import { rectangle } from "../src/engine/sketch/sketchstep.ts";
+import type { Step } from "../src/engine/steps/steps.ts";
 await initKernel();
 import { check, fail, failureCount, near } from "./lib.ts";
 

@@ -1,12 +1,12 @@
 // A dev check (not a test, `in_1444`) for arcs, several loops in one sketch, holes and regions (E62 to E64): sketches to solids with the volumes the shapes must have.
 //   node --experimental-strip-types dev/arcs-regions-check.ts
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
-import { idKey, mint } from "../src/engine/id.ts";
-import { rectangle } from "../src/engine/sketchstep.ts";
-import type { Sketch, Step } from "../src/engine/steps.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import { idKey, mint } from "../src/engine/kernel/id.ts";
+import { rectangle } from "../src/engine/sketch/sketchstep.ts";
+import type { Sketch, Step } from "../src/engine/steps/steps.ts";
 await initKernel();
 import { check, fail, failureCount } from "./lib.ts";
 const near = (a: number, b: number, t = 1e-4) => Math.abs(a - b) <= t * Math.max(1, Math.abs(b));

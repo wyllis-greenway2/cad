@@ -1,8 +1,8 @@
 // A dev check (not a test, `in_1444`) for the same-surface test (E37): faces that lie on one surface, and faces that do not, for every kind the engine joins.
 //   node --experimental-strip-types dev/same-surface-check.ts
 import type { RV3 } from "../src/geometry/vec.ts";
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 await initKernel();
 let failures = 0;
 const check = (label: string, got: boolean, want: boolean) => {
@@ -127,7 +127,7 @@ console.log("two half-revolves joined by the engine: faces and wholes");
 tried("engine", async () => {});
 {
   const { Engine } = await import("../src/engine/engine.ts"),
-    { Body, wholes } = await import("../src/engine/lineage.ts");
+    { Body, wholes } = await import("../src/engine/kernel/lineage.ts");
   for (const [name, pts, mids] of [
     [
       "cone",
@@ -181,8 +181,8 @@ tried("engine", async () => {});
 {
   // a rod with its rim rounded (a torus), the top pushed down and up: the torus is a neighbour of the moved face
   const { Engine } = await import("../src/engine/engine.ts"),
-    { Body, wholes } = await import("../src/engine/lineage.ts"),
-    { edgeRef, mint } = await import("../src/engine/id.ts");
+    { Body, wholes } = await import("../src/engine/kernel/lineage.ts"),
+    { edgeRef, mint } = await import("../src/engine/kernel/id.ts");
   const top = mint("E", "end"),
     wall = mint("E", "side", mint("c", "circle"), 0);
   for (const dist of [-4, 3]) {

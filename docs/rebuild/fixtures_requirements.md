@@ -6,7 +6,7 @@ How to read a row: as in `world_view_requirements.md` (Inputs, Contracts, Test k
 
 ## Contracts of this section
 - `Engine` (`src/engine/engine.ts`): a recipe of steps, run; each result has a status and a fingerprint.
-- `Steps` (`src/engine/steps.ts`): the step kinds and whether each makes a body or a sketch.
+- `Steps` (`src/engine/steps/steps.ts`): the step kinds and whether each makes a body or a sketch.
 - `ExtrudeSteps` (`src/interaction/extrude.ts`): the steps the page adds for a figure extruded (what joins a new body to the model).
 - `Fixtures` (`test/fixtures/model_8.cad`): the files (this one and its neighbours in `test/fixtures/`) the human sent, as they were sent.
 

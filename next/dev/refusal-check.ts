@@ -1,13 +1,13 @@
 // A dev check (not a test, `in_1444`) for the one channel of refusals (E55, `inv_constraint_uniformity`): whatever a constraint holds back (a sketch that cannot be made, a drag, a typed number, a body edit that breaks a sketch, a constraint asked for)
 // comes back as the same data: a refusal, the constraints that hold it named, and which of them were there before; and a constraint that already holds is said, and added once.
 //   node --experimental-strip-types dev/refusal-check.ts
-import { initKernel } from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { edgeRef, mint } from "../src/engine/id.ts";
-import { rectangle } from "../src/engine/sketchstep.ts";
-import { solve, tryAdd, type Constraint, type System } from "../src/engine/solver.ts";
-import { trial } from "../src/engine/failure.ts";
-import type { Step } from "../src/engine/steps.ts";
+import { edgeRef, mint } from "../src/engine/kernel/id.ts";
+import { rectangle } from "../src/engine/sketch/sketchstep.ts";
+import { solve, tryAdd, type Constraint, type System } from "../src/engine/sketch/solver.ts";
+import { trial } from "../src/engine/steps/failure.ts";
+import type { Step } from "../src/engine/steps/steps.ts";
 await initKernel();
 import { check, fail, failureCount } from "./lib.ts";
 const rect = (): System => {

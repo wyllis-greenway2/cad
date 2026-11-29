@@ -1,16 +1,16 @@
 import { orderCandidates } from "../src/interaction/candidates.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as cam from "../src/camera.ts";
-import { solveDefinition, modernise, systemOf } from "../src/engine/definition.ts";
-import { helpersAt } from "../src/engine/helpers.ts";
-import { candidatesFor, inRange, translating } from "../src/engine/probe.ts";
-import type { SketchParams } from "../src/engine/sketchstep.ts";
-import { RELATIONS, type System } from "../src/engine/solver.ts";
-import { trimAt } from "../src/engine/trim.ts";
-import { STATE } from "../src/chipdraw.ts";
+import * as cam from "../src/view/camera.ts";
+import { solveDefinition, modernise, systemOf } from "../src/engine/sketch/definition.ts";
+import { helpersAt } from "../src/engine/sketch/helpers.ts";
+import { candidatesFor, inRange, translating } from "../src/engine/sketch/probe.ts";
+import type { SketchParams } from "../src/engine/sketch/sketchstep.ts";
+import { RELATIONS, type System } from "../src/engine/sketch/solver.ts";
+import { trimAt } from "../src/engine/sketch/trim.ts";
+import { STATE } from "../src/ui/chipdraw.ts";
 import { iconOf, whereOf } from "../src/interaction/bubbles.ts";
-import { dragRadius, dragTo, pinsOf } from "../src/interaction/dragging.ts";
+import { dragRadius, dragTo, pinsOf } from "../src/interaction/dragrules.ts";
 import {
   addCircle,
   addLine,
@@ -29,8 +29,8 @@ import { alphaAt, marksFor, rankNear } from "../src/interaction/marks.ts";
 import { offersFor } from "../src/interaction/suggest.ts";
 import { GROUPS, TOOLS, toolOf } from "../src/interaction/toolspec.ts";
 import { cancelFigure, newTool, toolClick } from "../src/interaction/tools.ts";
-import { worldFrame, type Frame } from "../src/planes.ts";
-import { createSelection } from "../src/selection.ts";
+import { worldFrame, type Frame } from "../src/view/planes.ts";
+import { createSelection } from "../src/controllers/selection.ts";
 import { settings } from "../src/settings.ts";
 import { createSketch } from "../src/sketching/control.ts";
 

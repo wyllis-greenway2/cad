@@ -1,10 +1,10 @@
 // A dev check (not a test, `in_1444`) for failure handling (E28, E35): the trial, the working range of a number, the options for a failed step. The engine asked must be unchanged by every one of them.
 //   node --experimental-strip-types dev/failure-check.ts
-import { initKernel } from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { edgeRef, mint } from "../src/engine/id.ts";
-import { options, probe, trial } from "../src/engine/failure.ts";
-import type { Step } from "../src/engine/steps.ts";
+import { edgeRef, mint } from "../src/engine/kernel/id.ts";
+import { options, probe, trial } from "../src/engine/steps/failure.ts";
+import type { Step } from "../src/engine/steps/steps.ts";
 await initKernel();
 import { check, fail, failureCount } from "./lib.ts";
 const W = 40,

@@ -1,11 +1,11 @@
 // A dev check (not a test, `in_1444`) for vertices as ids (E6, `in_1518`): a vertex is named by the faces that meet there, found again after an edit, held as a sketch anchor.
 //   node --experimental-strip-types dev/vertex-check.ts
-import { initKernel } from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
-import { idKey, mint, vertexRef, vertexKey } from "../src/engine/id.ts";
-import { rectangle } from "../src/engine/sketchstep.ts";
-import type { Sketch, Step } from "../src/engine/steps.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import { idKey, mint, vertexRef, vertexKey } from "../src/engine/kernel/id.ts";
+import { rectangle } from "../src/engine/sketch/sketchstep.ts";
+import type { Sketch, Step } from "../src/engine/steps/steps.ts";
 await initKernel();
 import { check, fail, failureCount } from "./lib.ts";
 const st = (e: Engine, id: string) => e.result(id).status as { kind: string; why?: string };

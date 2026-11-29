@@ -3,20 +3,20 @@
 // the pointer, a pixel in mm, a change kept and said to the history. The drawing tools (`sketching/control.ts`), the dragging (`sketching/drag.ts`) and the
 // marks (`sketching/marks.ts`) are made over it.
 import { TOL } from "../geometry/tolerance.ts";
-import { forwardDepth, viewHeight, type Viewport } from "../camera.ts";
-import { segsOf, solveDefinition } from "../engine/definition.ts";
-import { pointOnSeg } from "../engine/region.ts";
-import type { SketchParams } from "../engine/sketchstep.ts";
+import { forwardDepth, viewHeight, type Viewport } from "../view/camera.ts";
+import { segsOf, solveDefinition } from "../engine/sketch/definition.ts";
+import { pointOnSeg } from "../engine/sketch/region.ts";
+import type { SketchParams } from "../engine/sketch/sketchstep.ts";
 import type { Tone } from "../interaction/style.ts";
 import type { Flash } from "../interaction/bubbles.ts";
 import { emptySketch, tidy, viewSystem, type Sol } from "../interaction/drawing.ts";
 import type { Recent } from "../interaction/marks.ts";
 import type { NoticeOptions } from "../interaction/notices.ts";
-import type { Frame } from "../planes.ts";
-import type { Selection } from "../selection.ts";
+import type { Frame } from "../view/planes.ts";
+import type { Selection } from "../controllers/selection.ts";
 import { settings } from "../settings.ts";
 import { onPlane, to2, to3 } from "./plane.ts";
-import { vOf } from "../planes.ts";
+import { vOf } from "../view/planes.ts";
 import { add, scale, type V3, type V2 } from "../geometry/vec.ts";
 
 export interface SketchHost {
@@ -31,7 +31,7 @@ export interface SketchHost {
   editing(): boolean;
   /** a sentence for the person, through the page's one notice (`interaction/notices.ts`) */
   notify(text: string, o?: NoticeOptions): void;
-  /** the page's one selection (`selection.ts`): what is selected in a sketch is kept there, so selecting on a body puts it away */
+  /** the page's one selection (`controllers/selection.ts`): what is selected in a sketch is kept there, so selecting on a body puts it away */
   selection: Selection;
 }
 /** one thing a pointed-at mark draws, in the plane: an arrow (a dashed line and a tip that stops short), a dashed line, a thin line, or a curve (`in_1675`); `plain` is neutral even for an offer's parts (a measure is a number, not a suggestion) */

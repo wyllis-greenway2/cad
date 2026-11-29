@@ -15,10 +15,10 @@ import {
   retype,
   type Sol,
 } from "../src/interaction/drawing.ts";
-import { solveDefinition } from "../src/engine/definition.ts";
-import { trimAt } from "../src/engine/trim.ts";
-import { RELATIONS, type Relation } from "../src/engine/solver.ts";
-import type { SketchParams } from "../src/engine/sketchstep.ts";
+import { solveDefinition } from "../src/engine/sketch/definition.ts";
+import { trimAt } from "../src/engine/sketch/trim.ts";
+import { RELATIONS, type Relation } from "../src/engine/sketch/solver.ts";
+import type { SketchParams } from "../src/engine/sketch/sketchstep.ts";
 const N = Number(process.argv[2] ?? 200),
   SEED = Number(process.argv[3] ?? 1);
 let seed = SEED;

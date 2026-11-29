@@ -1,5 +1,5 @@
 // A dev check in the real page (not a test, `in_1444`): several bodies in one answer are picked whole one by one (a double click, Shift adds or takes out), the orb stands in the middle of those picked, and a move
-// carries them: all of them as "all", some by name (the engine's own scoping, `engine/scope.ts`). Shown moved while the orb has it (`bodydraw.ts`, one thing for each body).
+// carries them: all of them as "all", some by name (the engine's own scoping, `engine/steps/scope.ts`). Shown moved while the orb has it (`draw/bodydraw.ts`, one thing for each body).
 //   node --experimental-strip-types dev/multibody-browser.ts [screenshot-dir]
 import { S, dir, ok, finish, evalIn } from "./page-lib.ts";
 import { writeFileSync } from "node:fs";

@@ -1,7 +1,7 @@
 // Where does the kernel's fillet/chamfer stop working? The rim of a rod end, size up to and past the radius.
 //   node --experimental-strip-types dev/round-experiment.ts
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 await initKernel();
 const run = (label: string, make: () => K.Solid, pick: (s: K.Solid) => K.EdgeH[], sizes: number[]) => {
   console.log(label);

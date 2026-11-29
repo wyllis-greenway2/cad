@@ -1,5 +1,5 @@
 // Checks of the regions of a sketch (E63): crossings, holes, islands, arcs, picks, the numbers of the sides.
-import { type Seg, regions } from "../src/engine/region.ts";
+import { type Seg, regions } from "../src/engine/sketch/region.ts";
 let bad = 0;
 const ok = (c: boolean, what: string) => {
   if (!c) {

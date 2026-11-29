@@ -1,6 +1,6 @@
 // A dev check (not a test, `in_1444`) for the sketch constraint solver (E48 to E51, E55, E61).
 //   node --experimental-strip-types dev/solver-check.ts [random systems] [seed]
-import { solve, validate, type Constraint, type System } from "../src/engine/solver.ts";
+import { solve, validate, type Constraint, type System } from "../src/engine/sketch/solver.ts";
 const N = Number(process.argv[2] ?? 200);
 let seed = Number(process.argv[3] ?? 1);
 const rnd = () => {

@@ -2,16 +2,16 @@
 
 Status: **a frozen draft, `ai-unreviewed` until the human approves it** (then it becomes an accepted decision and the tests are written against it). It replaces the earlier draft and is rewritten from what was said (`in_` numbers, verbatim in `docs/human-input.md`), what the human marked (`in_1397` onward), and what the first build (`next/`) settled while the human tried it by hand. Each row is one thing that can be tested.
 
-How to read a row: **Inputs** are the user inputs it claims; **Contracts** are the shared interfaces or settings other sections may touch; **Test** is `unit` (a pure function in `view.ts`, `camera.ts`, `sense.ts` or `game.ts`, run in milliseconds), `browser` (a scripted run of the page), `hand` (only a person on a real device can judge), or `later` (waits for a section that does not exist yet). **Status** is `built`, `later`, or `hand`.
+How to read a row: **Inputs** are the user inputs it claims; **Contracts** are the shared interfaces or settings other sections may touch; **Test** is `unit` (a pure function in `view/view.ts`, `view/camera.ts`, `view/sense.ts` or `view/game.ts`, run in milliseconds), `browser` (a scripted run of the page), `hand` (only a person on a real device can judge), or `later` (waits for a section that does not exist yet). **Status** is `built`, `later`, or `hand`.
 
 ## Contracts of this section (what a later section must not break without re-testing the rows that list it)
 One per line, `Name` (`file`): what it is. The impact tool reads these lines: a change to the file re-runs the tests of every row that lists the name.
-- `Intents` (`src/input.ts`): `dragStart`, `orbit`, `pan`, `zoom`, `gesture`, `dragEnd`, `hover`, `leave`, `click`, `look`, `space`.
-- `ViewState` (`src/view.ts`): the world view's state and the pure functions that change it.
-- `Env` (`src/view.ts`): what is known when a change is made (the model, the size, the time, whether game mode is on).
-- `Drawing` (`src/world.ts`): what the view hands to the drawing.
-- `UiState` (`src/ui.ts`): what the view hands to the page's own parts.
-- `Scene` (`src/scene.ts`): things with a box and a centre, and the ray test `hitThings`. **What the camera looks at is the box of each body the engine made** (`bodyThings`, from the extent of its points) **and, on the dev page, the stand-in boxes** (`lookedAt`); the camera's pivot (C3), step (C8), Reset (C17) and the axes' size (W2) all go by them (`in_1710`); **a body the mover orb's draft shows moved is looked at where it is shown** (`withMoved`: the box that holds its box's eight corners moved; its middle is exact, turned its extent is a little more than the body's), and a body's middle is the middle of its box, as the old app's `bodyCentre` (`in_1714`).
+- `Intents` (`src/view/input.ts`): `dragStart`, `orbit`, `pan`, `zoom`, `gesture`, `dragEnd`, `hover`, `leave`, `click`, `look`, `space`.
+- `ViewState` (`src/view/view.ts`): the world view's state and the pure functions that change it.
+- `Env` (`src/view/view.ts`): what is known when a change is made (the model, the size, the time, whether game mode is on).
+- `Drawing` (`src/draw/world.ts`): what the view hands to the drawing.
+- `UiState` (`src/ui/pageparts.ts`): what the view hands to the page's own parts.
+- `Scene` (`src/view/scene.ts`): things with a box and a centre, and the ray test `hitThings`. **What the camera looks at is the box of each body the engine made** (`bodyThings`, from the extent of its points) **and, on the dev page, the stand-in boxes** (`lookedAt`); the camera's pivot (C3), step (C8), Reset (C17) and the axes' size (W2) all go by them (`in_1710`); **a body the mover orb's draft shows moved is looked at where it is shown** (`withMoved`: the box that holds its box's eight corners moved; its middle is exact, turned its extent is a little more than the body's), and a body's middle is the middle of its box, as the old app's `bodyCentre` (`in_1714`).
 - `settings` (`src/settings.ts`): groups `view`, `input`, `world`, `orb`, `buttons`, `ui`, `theme`, `light`; a row lists `settings.<group>`.
 
 ## Inputs this section claims (the conflict check compares these with other sections)

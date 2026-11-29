@@ -1,11 +1,11 @@
 // A dev check (not a test, `in_1444`) of a model's file, with the kernel: node --experimental-strip-types dev/files-check.ts
-import { initKernel } from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
 import { fromFile, toFile, DocError } from "../src/interaction/files.ts";
 import { extrudeSteps } from "../src/interaction/extrude.ts";
 import { addRect, emptySketch, keep, refOf } from "../src/interaction/drawing.ts";
-import { worldFrame } from "../src/planes.ts";
-import { canonical } from "../src/engine/params.ts";
+import { worldFrame } from "../src/view/planes.ts";
+import { canonical } from "../src/engine/steps/params.ts";
 import { check, failureCount } from "./lib.ts";
 await initKernel();
 const s0 = { points: {}, radii: {} };

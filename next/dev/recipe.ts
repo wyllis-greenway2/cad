@@ -1,7 +1,7 @@
 // The recipe of the first slice, as a person's actions would make it: a rectangle, extruded; one line drawn on the top, 12 from the right-hand side; the line imprinted so the top splits;
-// the right-hand region pulled up; a width dimension; a fillet on the left edge. Ids are made by the same function the engine uses (src/engine/id.ts).
-import { edgeRef, mint, piece } from "../src/engine/id.ts";
-import type { Step } from "../src/engine/steps.ts";
+// the right-hand region pulled up; a width dimension; a fillet on the left edge. Ids are made by the same function the engine uses (src/engine/kernel/id.ts).
+import { edgeRef, mint, piece } from "../src/engine/kernel/id.ts";
+import type { Step } from "../src/engine/steps/steps.ts";
 
 export interface P {
   w: number;

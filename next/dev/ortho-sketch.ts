@@ -1,6 +1,6 @@
 // scaffolding: a sketch alone (no body), a straight view zoomed in close, then out into 3D by a drag: does the sketch stay where it is, at its size, and the eye above its plane?
 import { S, evalIn } from "./page-lib.ts";
-import * as cam from "../src/camera.ts";
+import * as cam from "../src/view/camera.ts";
 const NOTCHES = (process.env.N ?? "0,4,8,12").split(",").map(Number);
 const mk = (k: any) => ({ eye: k.eye, yaw: k.yaw, pitch: k.pitch, ortho: k.ortho, lens: k.lens }) as any;
 for (const n of NOTCHES) {

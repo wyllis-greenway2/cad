@@ -1,7 +1,7 @@
 // Where the arrow of a pick stands (`in_1738`): near where the pick was clicked, not under it (so a second click is a click and not a press on the arrow), and on the thing picked: a face, a figure of a drawing, an edge.
 // ONE rule for all of them: a place `aside` pixels from the click, across the thing the way the camera's right goes, on either side, that the thing keeps (`nearest`); the click itself if there is none. Pure.
 import { TOL } from "../geometry/tolerance.ts";
-import { forwardDepth, rightOf, upOf, viewHeight, type Cam } from "../camera.ts";
+import { forwardDepth, rightOf, upOf, viewHeight, type Cam } from "../view/camera.ts";
 import { settings } from "../settings.ts";
 import type { V3 } from "../geometry/vec.ts";
 

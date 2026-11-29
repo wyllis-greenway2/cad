@@ -2,7 +2,7 @@
 // which would be refused (with what holds them back named, so the screen can show them red and offer to delete), and which do not apply (with the reason). And what a relation ties the selection to (the amber).
 // Dimensions are measure, then lock: the offer carries the number the parts are now. Pure; reads the system; changes nothing.
 import { TOL } from "../geometry/tolerance.ts";
-import { fits, standingOf } from "../engine/relations.ts";
+import { fits, standingOf } from "../engine/sketch/relations.ts";
 import {
   type Constraint,
   RANGEABLE,
@@ -11,7 +11,7 @@ import {
   type System,
   kindOf,
   residualsOf,
-} from "../engine/solver.ts";
+} from "../engine/sketch/solver.ts";
 
 export type OfferState = "free" | "holds" | "already" | "refused";
 export interface Offer {

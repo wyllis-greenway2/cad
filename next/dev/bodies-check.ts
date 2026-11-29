@@ -1,11 +1,11 @@
 // A dev check (not a test, `in_1444`) for several separate bodies (E38 to E43): body names through steps, a step that names a face works on that body alone, combine by name and "keep".
 //   node --experimental-strip-types dev/bodies-check.ts [random cases] [seed]
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
-import { edgeRef, idKey, mint, piece } from "../src/engine/id.ts";
-import type { Step } from "../src/engine/steps.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import { edgeRef, idKey, mint, piece } from "../src/engine/kernel/id.ts";
+import type { Step } from "../src/engine/steps/steps.ts";
 await initKernel();
 const N = Number(process.argv[2] ?? 30);
 let seed = Number(process.argv[3] ?? 1);

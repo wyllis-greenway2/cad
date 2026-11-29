@@ -16,9 +16,9 @@ import {
   W,
   H,
 } from "./helpers.ts";
-import { nothingInView } from "../src/sense.ts";
+import { nothingInView } from "../src/view/sense.ts";
 import { len, scale, type V3 } from "../src/geometry/vec.ts";
-import type { Scene } from "../src/scene.ts";
+import type { Scene } from "../src/view/scene.ts";
 
 const E = (m: Scene, o = {}) => env(m, o);
 const straightFrom = (m: Scene, axis: 0 | 1 | 2) => settle(view.lookAt(startState(m), E(m), axis), m);

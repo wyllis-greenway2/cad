@@ -1,10 +1,10 @@
 // What a selection can be offered, and the info bar's descriptions (`dec_three_surfaces`, `dec_marks_on_things`): `barFor` the relations that fit a selection and would be accepted, `nearFor` the relations with one other part that hold or are in range
-// (`reach`); the marks (`marks.ts`) use both. The info bar itself (`infobardraw.ts`) is now only for an operation's number and the kinds of what is picked on a body. Pure.
+// (`reach`); the marks (`marks.ts`) use both. The info bar itself (`ui/infobardraw.ts`) is now only for an operation's number and the kinds of what is picked on a body. Pure.
 import { TOL } from "../geometry/tolerance.ts";
-import { adjusting, candidatesFor, inRange } from "../engine/probe.ts";
-import { offerable } from "../engine/relations.ts";
-import type { Relation, System } from "../engine/solver.ts";
-import { RANGEABLE, RELATIONS } from "../engine/solver.ts";
+import { adjusting, candidatesFor, inRange } from "../engine/sketch/probe.ts";
+import { offerable } from "../engine/sketch/relations.ts";
+import type { Relation, System } from "../engine/sketch/solver.ts";
+import { RANGEABLE, RELATIONS } from "../engine/sketch/solver.ts";
 import { iconOf, type Bubble } from "./bubbles.ts";
 import { offersFor } from "./suggest.ts";
 
@@ -34,7 +34,7 @@ export interface Info {
 }
 const NEAR_MAX = 2; // (the old app offered up to two "near" suggestions)
 
-/** Relations between the selection and one other part that hold now, or (with `reach`) are within reach of holding, and would be new (`offerable`): a line that is level with one a long way off, a line tangent to a circle, a point on a line that was not made to be, a line a little off parallel. The parts at rest are a motion (each point free to move a little, a circle's radius too) and this is `inRange` over it, the same question the helpers ask of a part being drawn or dragged (`engine/probe.ts`): how it got there does not matter. Up to `max`, one for each other part before a second of any; none for more than two parts selected. */
+/** Relations between the selection and one other part that hold now, or (with `reach`) are within reach of holding, and would be new (`offerable`): a line that is level with one a long way off, a line tangent to a circle, a point on a line that was not made to be, a line a little off parallel. The parts at rest are a motion (each point free to move a little, a circle's radius too) and this is `inRange` over it, the same question the helpers ask of a part being drawn or dragged (`engine/sketch/probe.ts`): how it got there does not matter. Up to `max`, one for each other part before a second of any; none for more than two parts selected. */
 export function nearFor(S: System, selection: string[], max = NEAR_MAX, reach?: number): BarItem[] {
   if (!selection.length || selection.length > 2) return [];
   const points = new Set<string>(),

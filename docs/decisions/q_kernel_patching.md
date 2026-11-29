@@ -10,7 +10,7 @@ depends_on:
 ---
 # Do we patch the kernel (OpenCASCADE) when the stress run finds a fault in it?
 
-**Recommendation (not decided): not for what has been found so far; work around it in `kernel.ts`, and patch only when no workaround exists.** We can build our own copy of OpenCASCADE (the old app already ships one with three more symbols, `docs/licenses.md`), but a patch means keeping a source fork, the build tools and a 25 MB file, under the LGPL-2.1 obligations.
+**Recommendation (not decided): not for what has been found so far; work around it in `engine/kernel/kernel.ts`, and patch only when no workaround exists.** We can build our own copy of OpenCASCADE (the old app already ships one with three more symbols, `docs/licenses.md`), but a patch means keeping a source fork, the build tools and a 25 MB file, under the LGPL-2.1 obligations.
 
 - A refusal of the kernel's algorithms (a fillet that cannot be made at that size, a shell that is not a valid solid, a cut that fails) is a limit, not a fault: the engine checks the result and refuses in words, or does the work itself (the pointed rod end, the varying fillet).
 - The memory leak (about 3 MB a build, an abort in the end) is handled by restarting the host; the stress run does the same, in chunks of fresh processes.

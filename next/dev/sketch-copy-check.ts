@@ -1,12 +1,12 @@
 // A dev check (not a test, `in_1444`) for constraints carried to a copy of a sketch (E59): kept if they still mean the same, changed to what they have become, or dropped and said; never kept as they were when they no longer mean the same.
 //   node --experimental-strip-types dev/sketch-copy-check.ts [random cases] [seed]
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
-import { edgeRef, mint } from "../src/engine/id.ts";
-import { type Motion, rectangle } from "../src/engine/sketchstep.ts";
-import type { Sketch, Step } from "../src/engine/steps.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import { edgeRef, mint } from "../src/engine/kernel/id.ts";
+import { type Motion, rectangle } from "../src/engine/sketch/sketchstep.ts";
+import type { Sketch, Step } from "../src/engine/steps/steps.ts";
 await initKernel();
 const N = Number(process.argv[2] ?? 40);
 let seed = Number(process.argv[3] ?? 1);

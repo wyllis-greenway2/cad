@@ -19,7 +19,7 @@ depends_on:
 1. A gear's parts are kept while its record and plane are the same objects (`gearscene.ts`, `madeParts`); a gear with other numbers has a new record and so new parts.
 2. The corners and arcs of a loop (`loopSteps`) and its points (`loopPoints`) are kept with the parts they read (`part.ts`, `keptFor`), bounded by the number of points kept (600 thousand), not by how many loops. The linear search for each corner's side is a lookup by the corner's two ends.
 3. The parts of the body for a kernel answer are kept while the answer is the same object, the sheets and the gears the same (`compile.ts`, `bodyPartsOf`): the app's kernel hands back the same result for a graph it has made.
-4. The faces derived from the drawn parts are kept for the last four scenes, while the parts and the steps are the same objects, in whatever order (`scene.ts`, `derivedFor`): the two derives of one edit are one.
+4. The faces derived from the drawn parts are kept for the last four scenes, while the parts and the steps are the same objects, in whatever order (`view/scene.ts`, `derivedFor`): the two derives of one edit are one.
 
 **Measured.** The real app, eight gears, 25 edits that leave the kernel's graph as it was: **103.6 to 30.8 ms** (graph 41.1 to 20.8, place 60.2 to 8.2). Node: 183 to 47 ms. `test/derivecache.test.ts` (4 tests: the kept answers equal the worked-out ones, including on equal parts that are other objects; a moved corner, a deleted corner, another kernel answer and a gear with other numbers all give new answers; the same objects are kept where they should be). The whole suite (1323 tests) is unchanged.
 

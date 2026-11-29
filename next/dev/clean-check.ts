@@ -1,15 +1,15 @@
 // A dev check (not a test, `in_1444`) for "clean" and "something happened" and the automatic cleanup (E27, E29, E33, `in_1518`): a sliver is said, a step that changed nothing is said, the cleanup moves a number by under the
 // smallest feature, as a change in the history that undo takes back and that is not made again.
 //   node --experimental-strip-types dev/clean-check.ts
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
-import { slivers } from "../src/engine/clean.ts";
-import { autoClean, propose } from "../src/engine/cleanup.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import { slivers } from "../src/engine/steps/resultcheck.ts";
+import { autoClean, propose } from "../src/engine/steps/autoclean.ts";
 import * as D from "../src/engine/document.ts";
-import { edgeRef, idKey, mint } from "../src/engine/id.ts";
-import type { Step } from "../src/engine/steps.ts";
+import { edgeRef, idKey, mint } from "../src/engine/kernel/id.ts";
+import type { Step } from "../src/engine/steps/steps.ts";
 await initKernel();
 import { check, fail, failureCount, near } from "./lib.ts";
 const st = (e: Engine, id: string) => e.result(id).status as { kind: string; why?: string };

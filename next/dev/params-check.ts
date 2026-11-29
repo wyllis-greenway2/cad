@@ -1,14 +1,14 @@
 // A dev check (not a test, `in_1444`) for named parameters (E66, E67): expressions, errors in words, only the steps that use a parameter run again, a trial and a range of a parameter.
 //   node --experimental-strip-types dev/params-check.ts
-import { initKernel } from "../src/engine/kernel.ts";
-import * as K from "../src/engine/kernel.ts";
+import { initKernel } from "../src/engine/kernel/kernel.ts";
+import * as K from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/lineage.ts";
-import { evaluate, namesIn, resolve, scopeOf, valuesOf } from "../src/engine/params.ts";
-import { options, probeParam, trial } from "../src/engine/failure.ts";
-import { edgeRef, mint } from "../src/engine/id.ts";
-import { rectangle } from "../src/engine/sketchstep.ts";
-import type { Step } from "../src/engine/steps.ts";
+import { Body } from "../src/engine/kernel/lineage.ts";
+import { evaluate, namesIn, resolve, scopeOf, valuesOf } from "../src/engine/steps/params.ts";
+import { options, probeParam, trial } from "../src/engine/steps/failure.ts";
+import { edgeRef, mint } from "../src/engine/kernel/id.ts";
+import { rectangle } from "../src/engine/sketch/sketchstep.ts";
+import type { Step } from "../src/engine/steps/steps.ts";
 await initKernel();
 import { check, fail, failureCount, near } from "./lib.ts";
 const throws = (f: () => unknown): string => {
