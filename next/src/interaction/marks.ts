@@ -217,7 +217,7 @@ export function marksFor(
     ]) {
       const nc = nearConstraint(item.id);
       if (out.some((m) => m.id === item.id && m.over?.join() === sel.join())) continue;
-      // what applying it would move (the preview is the apply itself, `sketchmarks.ts`)
+      // what applying it would move (the preview is the apply itself, `sketching/marks.ts`)
       const moves = ctx.preview?.(item.id, sel) ?? [];
       // an offer is near when applying it moves nothing by more than the one distance (`in_1665`), whatever the parts it names are apart: a point 0.14 mm off a circle, on a tangent line's middle, turns the whole line (`in_1652`)
       if (nc && reach && moves.some((m) => Math.hypot(m.to[0] - m.from[0], m.to[1] - m.from[1]) > reach)) continue;

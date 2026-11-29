@@ -1,9 +1,9 @@
 // The operations the screen knows (`in_1576`): each is a function from what was picked to an `Operation` description (`operation.ts`). The steps they make are `interaction/extrude.ts`'s; the numbers and kinds are the engine's (`pullModes`, E32).
 import type { EdgeRef, Id } from "../engine/id.ts";
-import type { SketchParams } from "../engine/sketch.ts";
+import type { SketchParams } from "../engine/sketchstep.ts";
 import type { Step } from "../engine/steps.ts";
 import { vOf, type Frame } from "../planes.ts";
-import { to3 } from "../sketch.ts";
+import { to3 } from "../sketching/plane.ts";
 import type { V3 } from "../vec.ts";
 import { extrudeSteps, pushSteps, roundSteps, type Region } from "./extrude.ts";
 import type { OpOption, Operation } from "./operation.ts";

@@ -1,12 +1,12 @@
 // A closed part of a drawing picked and pointed at, as a face of a body is (`dec_body_look_and_feel`, `in_1716`): a click inside it, where no part of the drawing is, picks it; the pointer over it lays the orb's disc on it; what to draw for it comes from here. The pick is the plane's key and a place
 // inside the figure (the engine's own way of finding a region, `interaction/extrude.ts`), so it follows the figure as the drawing changes and is gone when the figure is. Knows nothing of three.js.
-import type { SketchParams } from "./engine/sketch.ts";
+import type { SketchParams } from "./engine/sketchstep.ts";
 import { hitAt } from "./interaction/drawing.ts";
 import { regionAt, type Region } from "./interaction/extrude.ts";
 import { vOf, type Frame } from "./planes.ts";
 import type { RegionPick } from "./selection.ts";
-import type { Core } from "./sketchcore.ts";
-import { to3, type P2 } from "./sketch.ts";
+import type { Core } from "./sketching/core.ts";
+import { to3, type P2 } from "./sketching/plane.ts";
 import type { V3 } from "./vec.ts";
 
 /** a figure to be drawn lit: its outline and holes in the plane's axes, and the plane */

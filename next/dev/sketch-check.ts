@@ -5,7 +5,7 @@ import * as K from "../src/engine/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
 import { Body } from "../src/engine/lineage.ts";
 import { edgeRef, idKey, mint } from "../src/engine/id.ts";
-import { rectangle } from "../src/engine/sketch.ts";
+import { rectangle } from "../src/engine/sketchstep.ts";
 import { trial } from "../src/engine/failure.ts";
 import type { Sketch, Step } from "../src/engine/steps.ts";
 await initKernel();

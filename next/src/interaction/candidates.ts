@@ -1,6 +1,6 @@
 // What is under the pointer, as ONE ordered list (`in_1742`; the old app's `picking.ts`): corners and points of a drawing first, then edges and lines, circles and arcs of a drawing, then surfaces (a figure of a drawing, a face of a body), each class nearest
 // first. Everything that can be picked is a candidate of this list, whatever it is a part of, and what is not there to be picked (behind a body's surface, hidden) is left out when the candidates are made. Hover is the first candidate and a click on
-// the same place goes down the list. This module only orders; the page makes the candidates (bodies: `pick.ts`, drawings: `sketchcontrol.ts`) and dispatches what is chosen. Pure.
+// the same place goes down the list. This module only orders; the page makes the candidates (bodies: `pick.ts`, drawings: `sketching/control.ts`) and dispatches what is chosen. Pure.
 
 export type Rank = 0 | 1 | 2; // 0: a corner or a point, 1: an edge or a line, circle or arc, 2: a surface (a figure, a face)
 export interface Ranked<T> {

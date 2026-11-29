@@ -1,22 +1,22 @@
 // What every part of the sketching controller shares (`in_1564`, `in_1626`): the sketches by plane (`defs`), what each solves to, the one
 // selection, the refusal and the constraints doing work that are shown for a moment (`st`), and the small things the parts all use: the plane under
-// the pointer, a pixel in mm, a change kept and said to the history. The drawing tools (`sketchcontrol.ts`), the dragging (`sketchdrag.ts`) and the
-// marks (`sketchmarks.ts`) are made over it.
-import { forwardDepth, viewHeight, type Cam } from "./camera.ts";
-import { segsOf, solveDefinition } from "./engine/definition.ts";
-import { pointOnSeg, type Pt } from "./engine/region.ts";
-import type { SketchParams } from "./engine/sketch.ts";
-import type { Tone } from "./interaction/style.ts";
-import type { Flash } from "./interaction/bubbles.ts";
-import { emptySketch, tidy, viewSystem, type Sol } from "./interaction/drawing.ts";
-import type { Recent } from "./interaction/marks.ts";
-import type { NoticeOptions } from "./interaction/notices.ts";
-import type { Frame } from "./planes.ts";
-import type { Selection } from "./selection.ts";
-import { settings } from "./settings.ts";
-import { onPlane, to2, to3, type P2 } from "./sketch.ts";
-import { vOf } from "./planes.ts";
-import { add, scale, type V3 } from "./vec.ts";
+// the pointer, a pixel in mm, a change kept and said to the history. The drawing tools (`sketching/control.ts`), the dragging (`sketching/drag.ts`) and the
+// marks (`sketching/marks.ts`) are made over it.
+import { forwardDepth, viewHeight, type Cam } from "../camera.ts";
+import { segsOf, solveDefinition } from "../engine/definition.ts";
+import { pointOnSeg, type Pt } from "../engine/region.ts";
+import type { SketchParams } from "../engine/sketchstep.ts";
+import type { Tone } from "../interaction/style.ts";
+import type { Flash } from "../interaction/bubbles.ts";
+import { emptySketch, tidy, viewSystem, type Sol } from "../interaction/drawing.ts";
+import type { Recent } from "../interaction/marks.ts";
+import type { NoticeOptions } from "../interaction/notices.ts";
+import type { Frame } from "../planes.ts";
+import type { Selection } from "../selection.ts";
+import { settings } from "../settings.ts";
+import { onPlane, to2, to3, type P2 } from "./plane.ts";
+import { vOf } from "../planes.ts";
+import { add, scale, type V3 } from "../vec.ts";
 
 export interface SketchHost {
   view(): { cam: Cam; w: number; h: number };

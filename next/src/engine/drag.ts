@@ -3,7 +3,7 @@
 import { type Engine } from "./engine.ts";
 import * as K from "./kernel.ts";
 import { Body } from "./lineage.ts";
-import { type SketchParams, makeSketch } from "./sketch.ts";
+import { type SketchParams, makeSketch } from "./sketchstep.ts";
 import { type Sketch, Refusal } from "./steps.ts";
 
 export type DragAnswer =

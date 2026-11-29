@@ -11,7 +11,7 @@ alternative_to:
 ---
 # Applying a constraint moves one thing to the other
 
-When a constraint is applied from an offer, one thing moves to the other and the other stays (`in_1639`, `in_1640`). **A pair that was picked:** the first picked moves to the second. **A near offer** (a part selected, offered with another part): what is selected, with what it is made of, moves to the part it is matched with. The part that stays is held in the solve (`hold`); if holding it makes the sketch impossible (it is fixed, or other constraints say where it goes) it is let go and the solve is as before, so nothing else is refused that was not already. The arrows of an offer are the same solve (`planOf`, `sketchmarks.ts`).
+When a constraint is applied from an offer, one thing moves to the other and the other stays (`in_1639`, `in_1640`). **A pair that was picked:** the first picked moves to the second. **A near offer** (a part selected, offered with another part): what is selected, with what it is made of, moves to the part it is matched with. The part that stays is held in the solve (`hold`); if holding it makes the sketch impossible (it is fixed, or other constraints say where it goes) it is let go and the solve is as before, so nothing else is refused that was not already. The arrows of an offer are the same solve (`planOf`, `sketching/marks.ts`).
 
 **Approved by the human:** the rule for a picked pair (first moves to second). **Mine, not yet reviewed:** a circle that goes to a point or a line by its edge (on the circle, tangent) keeps its centre and changes its size, as a drag of its edge does; and for a near offer, the selected part is the one that moves.
 

@@ -4,7 +4,7 @@
 import { initKernel } from "../src/engine/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
 import { edgeRef, mint } from "../src/engine/id.ts";
-import { rectangle } from "../src/engine/sketch.ts";
+import { rectangle } from "../src/engine/sketchstep.ts";
 import { solve, tryAdd, type Constraint, type System } from "../src/engine/solver.ts";
 import { trial } from "../src/engine/failure.ts";
 import type { Step } from "../src/engine/steps.ts";

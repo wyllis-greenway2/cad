@@ -7,7 +7,7 @@
 import { segsOf, solveDefinition } from "./definition.ts";
 import { Refusal } from "./refusal.ts";
 import { alongSeg, crossingPoints, pointOnSeg, type Pt } from "./region.ts";
-import type { SketchParams } from "./sketch.ts";
+import type { SketchParams } from "./sketchstep.ts";
 import type { Constraint } from "./solver.ts";
 
 export interface TrimOutcome {

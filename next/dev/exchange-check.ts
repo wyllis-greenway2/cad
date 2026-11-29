@@ -6,7 +6,7 @@ import { Engine } from "../src/engine/engine.ts";
 import { Body } from "../src/engine/lineage.ts";
 import { exportBody, fromBase64, meshOf, stlAscii, stlBinary, toBase64 } from "../src/engine/exchange.ts";
 import { idKey, mint } from "../src/engine/id.ts";
-import { rectangle } from "../src/engine/sketch.ts";
+import { rectangle } from "../src/engine/sketchstep.ts";
 import type { Step } from "../src/engine/steps.ts";
 await initKernel();
 import { check, fail, failureCount, near } from "./lib.ts";

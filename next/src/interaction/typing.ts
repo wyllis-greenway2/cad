@@ -94,7 +94,7 @@ export function chipFields(
 
 /** the names the free parts of a figure have once it is made: the points at the place and at the first place, the line between, the circle about the first place (by where they are) */
 export function madeNames(
-  p: import("../engine/sketch.ts").SketchParams,
+  p: import("../engine/sketchstep.ts").SketchParams,
   sol: { points: Record<string, [number, number]> },
   at: Pt,
   start: Pt | null,

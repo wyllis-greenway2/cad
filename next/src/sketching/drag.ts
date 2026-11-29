@@ -1,18 +1,18 @@
 // A part of a drawing dragged (`in_1576`, `in_1617`..`in_1621`): the solver follows the pointer with what is held where the pointer puts it; the helpers place what is dragged as when it was drawn (they place, they never constrain); a point let go on another
 // point or a curve joins it; a circle's or an arc's edge sets the radius; a line, an arc or a circle by its centre moves as one piece; what is doing work fades in and what holds the drag back flashes (`working`).
-import { segsOf } from "./engine/definition.ts";
-import { helpersForMotion, type Helped } from "./engine/helpers.ts";
-import { radiating, translating } from "./engine/probe.ts";
-import type { Pt } from "./engine/region.ts";
-import type { SketchParams } from "./engine/sketch.ts";
-import { activeOf, dragRadius, dragTo, joinFor, pinsOf } from "./interaction/dragging.ts";
-import { hitAt } from "./interaction/drawing.ts";
-import { helpShown } from "./interaction/helpshow.ts";
-import type { Frame } from "./planes.ts";
-import { settings } from "./settings.ts";
-import { dragged } from "./interaction/gesture.ts";
-import type { P2 } from "./sketch.ts";
-import type { Core, DrawLine } from "./sketchcore.ts";
+import { segsOf } from "../engine/definition.ts";
+import { helpersForMotion, type Helped } from "../engine/helpers.ts";
+import { radiating, translating } from "../engine/probe.ts";
+import type { Pt } from "../engine/region.ts";
+import type { SketchParams } from "../engine/sketchstep.ts";
+import { activeOf, dragRadius, dragTo, joinFor, pinsOf } from "../interaction/dragging.ts";
+import { hitAt } from "../interaction/drawing.ts";
+import { helpShown } from "../interaction/helpshow.ts";
+import type { Frame } from "../planes.ts";
+import { settings } from "../settings.ts";
+import { dragged } from "../interaction/gesture.ts";
+import type { P2 } from "./plane.ts";
+import type { Core, DrawLine } from "./core.ts";
 
 /** `armed`: whether a tool is on (a press then belongs to the tool) */
 export function createDrag(K: Core, armed: () => boolean) {

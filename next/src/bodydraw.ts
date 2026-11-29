@@ -9,7 +9,7 @@ import { settings } from "./settings.ts";
 import type { BodyMesh } from "./studio.ts";
 import { Line2 } from "three/examples/jsm/lines/Line2.js";
 import type { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
-import { strokeOf } from "./sketchdraw.ts";
+import { strokeOf } from "./sketching/draw.ts";
 import { vec } from "./threeutil.ts";
 import type { V3 } from "./vec.ts";
 

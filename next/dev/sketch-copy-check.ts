@@ -5,7 +5,7 @@ import * as K from "../src/engine/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
 import { Body } from "../src/engine/lineage.ts";
 import { edgeRef, mint } from "../src/engine/id.ts";
-import { type Motion, rectangle } from "../src/engine/sketch.ts";
+import { type Motion, rectangle } from "../src/engine/sketchstep.ts";
 import type { Sketch, Step } from "../src/engine/steps.ts";
 await initKernel();
 const N = Number(process.argv[2] ?? 40);

@@ -7,7 +7,7 @@ import { options, probe, probeParam, trial, type Change } from "./failure.ts";
 import type { Id } from "./id.ts";
 import { Body } from "./lineage.ts";
 import { originalEdit, pullModes } from "./pull.ts";
-import { solvedPositions, type SketchParams } from "./sketch.ts";
+import { solvedPositions, type SketchParams } from "./sketchstep.ts";
 import { trimAt } from "./trim.ts";
 
 /** what each question takes */

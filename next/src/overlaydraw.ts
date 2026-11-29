@@ -8,7 +8,7 @@ import { equal } from "./equal.ts";
 import { SEE_THROUGH, surfaceOf } from "./looks.ts";
 import { makeOrbs, orbMaterial, selectedRgb, setOrbs } from "./orbfill.ts";
 import { settings } from "./settings.ts";
-import { strokeOf } from "./sketchdraw.ts";
+import { strokeOf } from "./sketching/draw.ts";
 import type { BodyMesh } from "./studio.ts";
 import { vec } from "./threeutil.ts";
 import type { V3 } from "./vec.ts";

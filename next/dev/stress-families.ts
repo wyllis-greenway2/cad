@@ -8,7 +8,7 @@ import * as K from "../src/engine/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
 import { Body } from "../src/engine/lineage.ts";
 import { idKey, type Id } from "../src/engine/id.ts";
-import { rectangle } from "../src/engine/sketch.ts";
+import { rectangle } from "../src/engine/sketchstep.ts";
 import * as D from "../src/engine/document.ts";
 import { exportBody, meshOf, toBase64 } from "../src/engine/exchange.ts";
 import type { Step } from "../src/engine/steps.ts";

@@ -7,7 +7,7 @@
 //   6. the part keeps its id when any of it is left, on the piece that has its start
 //   node --experimental-strip-types dev/stress-trim.ts [drawings] [seed]
 import { trimAt } from "../src/engine/trim.ts";
-import { segsOf, solvedPositions, type SketchParams } from "../src/engine/sketch.ts";
+import { segsOf, solvedPositions, type SketchParams } from "../src/engine/sketchstep.ts";
 import { alongSeg, pointOnSeg, type Pt, type Seg } from "../src/engine/region.ts";
 const N = Number(process.argv[2] ?? 300);
 const SEED = Number(process.argv[3] ?? 1);

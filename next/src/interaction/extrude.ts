@@ -3,7 +3,7 @@
 import { segsOf, solveDefinition } from "../engine/definition.ts";
 import type { EdgeRef, Id } from "../engine/id.ts";
 import { regions, type Loop, type Pt } from "../engine/region.ts";
-import type { SketchParams } from "../engine/sketch.ts";
+import type { SketchParams } from "../engine/sketchstep.ts";
 import type { Step } from "../engine/steps.ts";
 import type { Frame } from "../planes.ts";
 import { vOf } from "../planes.ts";

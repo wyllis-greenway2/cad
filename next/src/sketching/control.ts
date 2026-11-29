@@ -1,35 +1,35 @@
 // The sketching controller (`in_1564`): a sketch is the engine's own definition (points, lines, circles, constraints: `SketchParams`), one for each plane, drawn, selected, dimensioned and trimmed here, and solved by the engine's solver
 // at every edit (`interaction/drawing.ts`; no kernel). It turns the pointer into a place in the plane and the engine's answers into what the page shows: the lines, the bubbles of what is selected (`bubbledraw.ts`), a sentence.
 // The tool that is on: Line, Rectangle, Circle (the figure goes on being made until the tool is put away), or Trim (a click on a piece of a line, arc or circle takes off the part between the places where others cross it).
-import { project } from "./camera.ts";
-import type { Ranked } from "./interaction/candidates.ts";
-import { segsOf } from "./engine/definition.ts";
-import type { Free } from "./engine/free.ts";
-import { helpersAt, type Helped } from "./engine/helpers.ts";
-import { regions } from "./engine/region.ts";
-import type { SketchParams } from "./engine/sketch.ts";
-import { trimAt } from "./engine/trim.ts";
-import { measureAt, placeTyped, type TypedMeasure } from "./engine/typed.ts";
-import { scopeOf } from "./interaction/bubbles.ts";
-import { hitAt, keep, nextId, posOf, refOf, removeParts, tidy, type Ref, type Sol } from "./interaction/drawing.ts";
-import { loopPoints, regionAt, type Region } from "./interaction/extrude.ts";
-import { helpShown } from "./interaction/helpshow.ts";
-import { type Mark } from "./interaction/marks.ts";
-import { cancelFigure, newTool, toolClick, toolPreview, type Tool } from "./interaction/tools.ts";
-import { kindsOfSelection } from "./interaction/toolspec.ts";
-import { FIELDS, TYPED, chipFields, freeOf, madeNames, typeKey, typedMeasures } from "./interaction/typing.ts";
+import { project } from "../camera.ts";
+import type { Ranked } from "../interaction/candidates.ts";
+import { segsOf } from "../engine/definition.ts";
+import type { Free } from "../engine/free.ts";
+import { helpersAt, type Helped } from "../engine/helpers.ts";
+import { regions } from "../engine/region.ts";
+import type { SketchParams } from "../engine/sketchstep.ts";
+import { trimAt } from "../engine/trim.ts";
+import { measureAt, placeTyped, type TypedMeasure } from "../engine/typed.ts";
+import { scopeOf } from "../interaction/bubbles.ts";
+import { hitAt, keep, nextId, posOf, refOf, removeParts, tidy, type Ref, type Sol } from "../interaction/drawing.ts";
+import { loopPoints, regionAt, type Region } from "../interaction/extrude.ts";
+import { helpShown } from "../interaction/helpshow.ts";
+import { type Mark } from "../interaction/marks.ts";
+import { cancelFigure, newTool, toolClick, toolPreview, type Tool } from "../interaction/tools.ts";
+import { kindsOfSelection } from "../interaction/toolspec.ts";
+import { FIELDS, TYPED, chipFields, freeOf, madeNames, typeKey, typedMeasures } from "../interaction/typing.ts";
 import type { PlacedMark } from "./markdraw.ts";
-import type { Frame } from "./planes.ts";
-import { vOf } from "./planes.ts";
-import { settings } from "./settings.ts";
-import { to3, type P2, type ToolKind } from "./sketch.ts";
-import { createCore, type DrawLine, type Shape, type SketchHost } from "./sketchcore.ts";
-import { createRegionSelect } from "./regionselect.ts";
-import { createDrag } from "./sketchdrag.ts";
-import { createMarks } from "./sketchmarks.ts";
-import type { V3 } from "./vec.ts";
+import type { Frame } from "../planes.ts";
+import { vOf } from "../planes.ts";
+import { settings } from "../settings.ts";
+import { to3, type P2, type ToolKind } from "./plane.ts";
+import { createCore, type DrawLine, type Shape, type SketchHost } from "./core.ts";
+import { createRegionSelect } from "../regionselect.ts";
+import { createDrag } from "./drag.ts";
+import { createMarks } from "./marks.ts";
+import type { V3 } from "../vec.ts";
 
-export type { DrawLine, SketchHost } from "./sketchcore.ts";
+export type { DrawLine, SketchHost } from "./core.ts";
 
 /** a part or a closed figure of a drawing under the pointer, one candidate of the page's list (`interaction/candidates.ts`) */
 export interface SketchItem {

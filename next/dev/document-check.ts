@@ -5,7 +5,7 @@ import { Engine } from "../src/engine/engine.ts";
 import * as D from "../src/engine/document.ts";
 import { idKey } from "../src/engine/id.ts";
 import { Body } from "../src/engine/lineage.ts";
-import { rectangle } from "../src/engine/sketch.ts";
+import { rectangle } from "../src/engine/sketchstep.ts";
 await initKernel();
 import { check, fail, failureCount } from "./lib.ts";
 const throws = (f: () => unknown): string => {

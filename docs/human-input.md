@@ -7021,3 +7021,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 
 ## in_1766 — 2026-11-29 — question
 > okay so how are we looking is the new app lean and clean? is it much better then the old prototype in terms of being lean and clean for the parts that exist in both apps?
+
+## in_1767 — 2026-11-29 — directive
+> shrink main.ts and rename the sketch files

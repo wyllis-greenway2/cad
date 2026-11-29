@@ -4,7 +4,7 @@ import { settings } from "../src/settings.ts";
 import { helpersAt } from "../src/engine/helpers.ts";
 import { RELATIONS } from "../src/engine/solver.ts";
 import { solveDefinition, systemOf } from "../src/engine/definition.ts";
-import type { SketchParams } from "../src/engine/sketch.ts";
+import type { SketchParams } from "../src/engine/sketchstep.ts";
 import { check, failureCount } from "./lib.ts";
 
 const sol = (p: SketchParams): Sol => {

@@ -5,7 +5,7 @@ import * as K from "../src/engine/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
 import { Body } from "../src/engine/lineage.ts";
 import { trimAt } from "../src/engine/trim.ts";
-import { solvedPositions, type SketchParams } from "../src/engine/sketch.ts";
+import { solvedPositions, type SketchParams } from "../src/engine/sketchstep.ts";
 import type { Step } from "../src/engine/steps.ts";
 await initKernel();
 import { check, failureCount, near } from "./lib.ts";

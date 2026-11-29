@@ -18,7 +18,7 @@ import {
 import { solveDefinition } from "../src/engine/definition.ts";
 import { trimAt } from "../src/engine/trim.ts";
 import { RELATIONS, type Relation } from "../src/engine/solver.ts";
-import type { SketchParams } from "../src/engine/sketch.ts";
+import type { SketchParams } from "../src/engine/sketchstep.ts";
 const N = Number(process.argv[2] ?? 200),
   SEED = Number(process.argv[3] ?? 1);
 let seed = SEED;

@@ -6,7 +6,7 @@ Status: **a draft, `ai-unreviewed`** (`in_1680`: the human asked for the propert
 - `Sketch` (`src/interaction/drawing.ts`): what a click does to a sketch's definition, pure, solved by the engine's solver; `src/sketchcontrol.ts`, `src/sketchcore.ts`, `src/sketchdrag.ts` the controller.
 - `Marks` (`src/interaction/marks.ts`): which marks and offers show for a selection, ranked, with what they would move, pure.
 - `Probe` (`src/engine/probe.ts`): what is within reach of holding, and what would move, pure.
-- `MarkDraw` (`src/markdraw.ts`): the bubbles on the page, their places, their drags and their fading.
+- `MarkDraw` (`src/sketching/markdraw.ts`): the bubbles on the page, their places, their drags and their fading.
 - `Intents` (`src/input.ts`): `click` with its count, `menu`.
 - `ViewState` (`src/view.ts`): `lookAt`, `lookAlong`.
 - `Drawing` (`src/world.ts`): `lines`.

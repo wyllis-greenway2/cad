@@ -9,8 +9,8 @@ import type { OrbDrawing } from "./orbcontrol.ts";
 import { drawOrb } from "./orbdraw.ts";
 import type { Scene as Model } from "./scene.ts";
 import { settings } from "./settings.ts";
-import type { DrawLine } from "./sketchcontrol.ts";
-import { drawLines } from "./sketchdraw.ts";
+import type { DrawLine } from "./sketching/control.ts";
+import { drawLines } from "./sketching/draw.ts";
 import { vec } from "./threeutil.ts";
 
 /** Everything one picture is made of. */

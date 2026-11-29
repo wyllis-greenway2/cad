@@ -3,7 +3,7 @@
 import { DocError, emptyDoc, open, save } from "../engine/document.ts";
 import type { Id } from "../engine/id.ts";
 import { canonical } from "../engine/params.ts";
-import type { SketchParams } from "../engine/sketch.ts";
+import type { SketchParams } from "../engine/sketchstep.ts";
 import type { Step } from "../engine/steps.ts";
 
 export interface FacePlane {

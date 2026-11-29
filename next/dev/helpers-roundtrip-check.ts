@@ -16,7 +16,7 @@ import { settings } from "../src/settings.ts";
 import { helpersAt, type Free } from "../src/engine/helpers.ts";
 import { RELATIONS, solve, tryAdd, type System } from "../src/engine/solver.ts";
 import { offersFor } from "../src/interaction/suggest.ts";
-import type { SketchParams } from "../src/engine/sketch.ts";
+import type { SketchParams } from "../src/engine/sketchstep.ts";
 const N = Number(process.argv[2] ?? 60),
   SEED = Number(process.argv[3] ?? 1);
 let seed = SEED;

@@ -7,7 +7,7 @@ import { Body } from "../src/engine/lineage.ts";
 import { evaluate, namesIn, resolve, scopeOf, valuesOf } from "../src/engine/params.ts";
 import { options, probeParam, trial } from "../src/engine/failure.ts";
 import { edgeRef, mint } from "../src/engine/id.ts";
-import { rectangle } from "../src/engine/sketch.ts";
+import { rectangle } from "../src/engine/sketchstep.ts";
 import type { Step } from "../src/engine/steps.ts";
 await initKernel();
 import { check, fail, failureCount, near } from "./lib.ts";

@@ -14,7 +14,7 @@ import {
 } from "../src/interaction/drawing.ts";
 import { solveDefinition } from "../src/engine/definition.ts";
 import { trimAt } from "../src/engine/trim.ts";
-import type { SketchParams } from "../src/engine/sketch.ts";
+import type { SketchParams } from "../src/engine/sketchstep.ts";
 import { check, failureCount } from "./lib.ts";
 
 const sol = (p: SketchParams): Sol => {

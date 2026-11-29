@@ -1,10 +1,10 @@
 // Drawing on the engine's own definition (`in_1564`): what a click does to a sketch's points, lines, circles and constraints, as pure functions of the definition (`SketchParams`) and a place in the sketch's plane (mm). The screen's controller
-// (`sketchcontrol.ts`) turns a pointer into a place and calls these; every edit is solved (`solveDefinition`, no kernel) before it is kept, and one the solver refuses leaves the definition as it was and says which constraints hold it back.
+// (`sketching/control.ts`) turns a pointer into a place and calls these; every edit is solved (`solveDefinition`, no kernel) before it is kept, and one the solver refuses leaves the definition as it was and says which constraints hold it back.
 // A figure drawn on an earlier one shares its point (a click on a point is that point) or puts its new point on the line or circle where it was clicked; no constraint is made by a click (the person asks for those).
 import { modernise, segsOf, solveDefinition, systemOf } from "../engine/definition.ts";
 import { Refusal } from "../engine/refusal.ts";
 import { alongSeg, pointOnSeg, type Pt, type Seg } from "../engine/region.ts";
-import type { SketchParams } from "../engine/sketch.ts";
+import type { SketchParams } from "../engine/sketchstep.ts";
 import { RANGEABLE, type Constraint, type Relation, type System } from "../engine/solver.ts";
 import { settings } from "../settings.ts";
 import { placed } from "./bubbles.ts";

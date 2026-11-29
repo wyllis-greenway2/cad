@@ -5,7 +5,7 @@ import * as cam from "../src/camera.ts";
 import { solveDefinition, modernise, systemOf } from "../src/engine/definition.ts";
 import { helpersAt } from "../src/engine/helpers.ts";
 import { candidatesFor, inRange, translating } from "../src/engine/probe.ts";
-import type { SketchParams } from "../src/engine/sketch.ts";
+import type { SketchParams } from "../src/engine/sketchstep.ts";
 import { RELATIONS, type System } from "../src/engine/solver.ts";
 import { trimAt } from "../src/engine/trim.ts";
 import { STATE } from "../src/chipdraw.ts";
@@ -32,7 +32,7 @@ import { cancelFigure, newTool, toolClick } from "../src/interaction/tools.ts";
 import { worldFrame, type Frame } from "../src/planes.ts";
 import { createSelection } from "../src/selection.ts";
 import { settings } from "../src/settings.ts";
-import { createSketch } from "../src/sketchcontrol.ts";
+import { createSketch } from "../src/sketching/control.ts";
 
 // ---- what the tests share: a sketch controller on a straight view of a plane, and the engine's own definition without it ----
 const W = 1000,

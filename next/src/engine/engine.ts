@@ -12,7 +12,7 @@ import "./place.ts"; // registers place (mates between bodies, E60)
 import "./pull.ts"; // registers moveFace and offsetFace (pull modes 3 and 4)
 import { insertStep, moveStep, removeStep, swapWithInput, validateRecipe } from "./recipe.ts";
 import { scopeKinds } from "./scope.ts"; // steps that name a body work on that body alone (E40, E41)
-import "./sketch.ts"; // registers the constrained sketch (E49)
+import "./sketchstep.ts"; // registers the constrained sketch (E49)
 import { type Ctx, type Step, type Value, NoBody, Refusal, kinds, passthrough } from "./steps.ts";
 scopeKinds();
 
