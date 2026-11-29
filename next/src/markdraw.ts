@@ -63,8 +63,8 @@ export function createMarkDraw(host: HTMLElement) {
   });
   const boxes = new Map<string, HTMLElement>(),
     chipOf = new Map<string, HTMLElement>(),
-    anchored = new Map<string, { x: number; y: number }>(),
-    moved = new Map<string, { x: number; y: number }>(); // (anchored: where each group would stand on its part; moved: where the person dragged it to)
+    spotAt = new Map<string, { x: number; y: number }>(), // (where each mark's spot is on the page now: a mark the person moved is held from its spot, so it goes with the sketch when the camera turns)
+    moved = new Map<string, { x: number; y: number }>(); // (moved: how far from its spot the person dragged each)
   const chips = createChips(
     () => on,
     () => {
@@ -123,8 +123,16 @@ export function createMarkDraw(host: HTMLElement) {
     box.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 || (e.target as HTMLElement).tagName === "INPUT") return;
       const r = box.getBoundingClientRect(),
-        a = anchored.get(key);
-      press = { x: e.clientX, y: e.clientY, ox: a ? r.x - a.x : 0, oy: a ? r.y - a.y : 0, drag: false };
+        a = spotAt.get(key),
+        off = moved.get(key);
+      // (the offset is from the spot: the same as it was if it has been moved before, else from the first place it was put)
+      press = {
+        x: e.clientX,
+        y: e.clientY,
+        ox: off ? off.x : a ? r.x - (a.x - r.width / 2) : 0,
+        oy: off ? off.y : a ? r.y - (a.y - r.height / 2) : 0,
+        drag: false,
+      };
     }); // (the drag goes on from where it stands, beside another or not)
     box.addEventListener("pointermove", (e) => {
       if (!press) return;
@@ -182,7 +190,7 @@ export function createMarkDraw(host: HTMLElement) {
       const shown = list.filter((p) => boxes.has(keyOf(p.mark)));
       for (const p of shown) seen.add(keyOf(p.mark));
       for (const k of [...moved.keys()]) if (!seen.has(k)) moved.delete(k);
-      for (const k of [...anchored.keys()]) if (!seen.has(k)) anchored.delete(k); // (a mark that is gone forgets where it was put)
+      for (const k of [...spotAt.keys()]) if (!seen.has(k)) spotAt.delete(k); // (a mark that is gone forgets where it was put)
       // the ones the person has put somewhere keep it; the others stand on their part and keep away from all of those and from each other
       for (const p of [
         ...shown.filter((q) => moved.has(keyOf(q.mark))),
@@ -207,9 +215,8 @@ export function createMarkDraw(host: HTMLElement) {
           free = (x0: number, y0: number) =>
             !placed.some((b) => x0 < b.x + b.w + 4 && b.x < x0 + w + 4 && y0 < b.y + b.h + 4 && b.y < y0 + h + 4);
         // the first free place round its spot; one the person moved keeps its first place (its offset is from it)
-        const was = anchored.get(k);
-        let ax = was && off ? was.x : p.x - w / 2,
-          ay = was && off ? was.y : p.y - h / 2 - 30;
+        let ax = p.x - w / 2,
+          ay = off ? p.y - h / 2 : p.y - h / 2 - 30;
         // (every place tried is on the screen: a spot off the window puts its bubbles at the edge, side by side, not on top of each other)
         const onX = (v: number) => Math.max(4, Math.min(window.innerWidth - w - 4, v)),
           onY = (v: number) => Math.max(4, Math.min(window.innerHeight - h - 4, v));
@@ -244,7 +251,7 @@ export function createMarkDraw(host: HTMLElement) {
                 }
           }
         }
-        anchored.set(k, { x: ax, y: ay });
+        spotAt.set(k, { x: p.x, y: p.y });
         const x = Math.max(4, Math.min(window.innerWidth - w - 4, ax + (off?.x ?? 0))), // (a bubble stays on the screen, whatever it was dragged to)
           y = Math.max(4, Math.min(window.innerHeight - h - 4, ay + (off?.y ?? 0)));
         if (k === hoverKey && !p.mark.onSpot)

@@ -60,6 +60,17 @@ try {
     Math.abs(c.x - b.x - 80) < 6 && Math.abs(c.y - b.y - 60) < 6,
     `a drag with the button down still moves it: ${(c.x - b.x).toFixed(0)}, ${(c.y - b.y).toFixed(0)}`,
   );
+  // a bubble that was put somewhere stays where it was put on the sketch, not on the screen: it goes with the sketch when the camera turns
+  await page.mouse.move(5, 300);
+  await page.mouse.down({ button: "right" });
+  await page.mouse.move(120, 270, { steps: 14 });
+  await page.mouse.up({ button: "right" });
+  await page.waitForTimeout(400);
+  const turned = (await box("^measure"))!;
+  ok(
+    Math.hypot(turned.x - c.x, turned.y - c.y) > 8,
+    `a bubble that was moved goes with the sketch when the camera turns: ${(turned.x - c.x).toFixed(0)}, ${(turned.y - c.y).toFixed(0)}`,
+  );
   // the others fade while one is pointed at: a line shows its length and what it can be offered
   await page.mouse.move(5, 5, { steps: 4 });
   await click(39, 18.2); // line L1

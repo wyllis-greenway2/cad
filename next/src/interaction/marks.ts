@@ -228,7 +228,7 @@ export function marksFor(
       const rel = c.nc?.kind ?? c.item.id.slice(4),
         mmPx = mmPxOf(ctx.reach),
         cn = mmPx > 0 ? cornerOf(S, rel, c.parts, mmPx) : null,
-        al = mmPx > 0 && !c.moves.length ? alignLine(S, rel, c.parts, settings.sketch.alignOverhangPx * mmPx) : null; // (an offer that would move something draws its arrows instead)
+        al = mmPx > 0 ? alignLine(S, rel, c.parts, settings.sketch.alignOverhangPx * mmPx) : null; // (an alignment shows what is tied to what, whether or not applying it would also move things: `in_1755`)
       out.push({
         id: c.item.id,
         kind: "constraint",
