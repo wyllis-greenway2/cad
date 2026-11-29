@@ -238,7 +238,13 @@ export function sidesFromProfile(
   claims: Claim[],
   rank?: (f: K.FaceH) => number,
 ): void {
-  const same = (a: V3, b: V3) => a.every((v, i) => Math.abs(v - b[i]!) < 1e-7);
+  // the edge of a face and the sketch line it came from have the same ends and middle, up to the noise of the solve and of the kernel: that is a fraction of the sketch's size (a fixed number of mm would pass at one scale and fail at the next)
+  const ext = Math.max(
+      0,
+      ...sks.flatMap((q) => [q, ...(q.inner ?? [])]).flatMap((q) => q.lines.flatMap((l) => [...l.a, ...l.b].map(Math.abs))),
+    ),
+    tol = Math.max(1e-9, 1e-6 * ext),
+    same = (a: V3, b: V3) => a.every((v, i) => Math.abs(v - b[i]!) < tol);
   K.faceEdges(face)
     .map((e) => ({ e, ends: K.edgeEnds(e) }))
     .sort((p, q) => p.ends[0][0] - q.ends[0][0] || p.ends[0][1] - q.ends[0][1] || p.ends[0][2] - q.ends[0][2])

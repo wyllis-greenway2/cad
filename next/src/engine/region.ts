@@ -133,15 +133,16 @@ export function crossingPoints(s: Seg, u: Seg, eps: number): Pt[] {
 }
 
 export function regions(segs: readonly Seg[], opts: { pick?: readonly Pt[] } = {}): Result {
+  // (the tolerance is a fraction of the drawing's size, and well above what the solver leaves: a tangent is a double crossing that is met only within the noise of the solve, and a size-free number would meet it at one scale and miss it at the next)
   const ext = Math.max(
-      1,
+      1e-6,
       ...segs
         .flatMap((s) =>
           s.kind === "line" ? [...s.a, ...s.b] : [s.c[0] + s.r, s.c[1] + s.r, s.c[0] - s.r, s.c[1] - s.r],
         )
         .map(Math.abs),
     ),
-    eps = 1e-9 * ext;
+    eps = 1e-7 * ext;
   const pointAt = pointOnSeg;
   const closed = (s: Seg) => s.kind === "arc" && s.sweep >= TAU - 1e-12;
   const dist2 = (p: Pt, q: Pt) => hyp(p[0] - q[0], p[1] - q[1]);
