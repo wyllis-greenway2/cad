@@ -42,6 +42,38 @@ try {
     spread < 1.01,
     `the 3D view entered is the same each time: eye distances from the point held ${seen.map((x) => x.toFixed(0)).join(", ")} (spread ${spread.toFixed(3)})`,
   );
+  // zoomed in on a detail and slid, then out: the part keeps about the size it had (`in_1760`), and the eye is not in it
+  const corners = [[-20, -10, 0], [20, -10, 0], [20, 10, 0], [-20, 10, 0], [-20, -10, 20], [20, -10, 20], [20, 10, 20], [-20, 10, 20]];
+  const size = async () => {
+    const xs: number[] = [];
+    for (const p of corners) xs.push((await ev<number[]>(`() => window.__proj3(${JSON.stringify(p)})`))[0]!);
+    return Math.max(...xs) - Math.min(...xs);
+  };
+  await zButton();
+  await page.waitForTimeout(900);
+  await page.mouse.move(550, 360);
+  for (let i = 0; i < 6; i++) {
+    await page.mouse.wheel(0, -150);
+    await page.waitForTimeout(60);
+  }
+  await page.mouse.move(500, 300);
+  await page.mouse.down({ button: "middle" });
+  await page.mouse.move(540, 330, { steps: 5 });
+  await page.mouse.up({ button: "middle" });
+  await page.waitForTimeout(400);
+  const wide0 = await size();
+  await page.mouse.move(200, 400);
+  await page.mouse.down({ button: "right" });
+  for (let k = 1; k <= 16; k++) await page.mouse.move(200 + k * 5, 400 + k);
+  await page.mouse.up({ button: "right" });
+  await page.waitForTimeout(1400);
+  const wide1 = await size();
+  const eye = await ev<number[]>(`() => window.__cad.cam.eye`);
+  ok(
+    wide1 / wide0 < 1.25 && wide1 / wide0 > 0.75,
+    `zoomed in and slid in a straight view, then out: the part is ${(wide1 / wide0).toFixed(2)} times the width it had (${wide0.toFixed(0)} to ${wide1.toFixed(0)} px)`,
+  );
+  ok(!(Math.abs(eye[0]!) < 20 && Math.abs(eye[1]!) < 10 && eye[2]! > 0 && eye[2]! < 20), `and the eye is not inside the part (${eye.map((v) => v.toFixed(1)).join(", ")})`);
   ok(errors.length === 0, `no errors in the page ${errors.join(" | ").slice(0, 300)}`);
   await close();
 } finally {

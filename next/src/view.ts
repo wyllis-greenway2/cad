@@ -4,7 +4,7 @@
 import * as cam from "./camera.ts";
 import { type Axis, type Cam, type Go, type LensGo } from "./camera.ts";
 import { hitThings, type Scene } from "./scene.ts";
-import { focusOf, gridLevel, lastSeen, nothingInView, paneAt, planeHit, resetTarget, scaleAmong } from "./sense.ts";
+import { focusOf, frontDepth, gridLevel, lastSeen, nothingInView, paneAt, planeHit, resetTarget, scaleAmong } from "./sense.ts";
 import { settings } from "./settings.ts";
 import { add, clamp, dot, ease, len, scale, sub, type V3 } from "./vec.ts";
 
@@ -60,7 +60,19 @@ export const flightReady = (s: ViewState): boolean => !busy(s) && s.c.ortho === 
 
 const focus = (s: ViewState, e: Env): V3 => focusOf(e.model, s.c, e.w, e.h);
 /** The point at the middle of the screen at the depth of the point looked at: what a change of view holds when the middle of the screen is to stay where it is. */
-const focusOnAxis = (s: ViewState, e: Env): V3 => cam.onAxis(s.c, focus(s, e));
+const focusOnAxis = (s: ViewState, e: Env): V3 => toFront(s, e, cam.onAxis(s.c, focus(s, e)));
+/**
+ * What a straight view is left holding (`in_1760`): a point keeps its place on the screen and its size while the view turns into a perspective one, which puts the eye
+ * `picture height / 0.83` before it. Held at the middle of a part (the point looked at), a straight view zoomed in on a detail leaves the eye inside the part, and everything in front of the
+ * middle swells. So the point is moved along its line of sight to the nearest thing in view: that keeps its size, and the rest goes back, which is the least that can be seen to
+ * change. A perspective view, and a point already nearer, are as they were.
+ */
+function toFront(s: ViewState, e: Env, p: V3): V3 {
+  if (s.c.ortho === null) return p;
+  const front = frontDepth(e.model, s.c, e.w, e.h),
+    d = cam.forwardDepth(s.c, p);
+  return front !== null && front < d ? add(p, scale(cam.forward(s.c), front - d)) : p;
+}
 /** The ray through a point of the view (the middle of it in game mode, where the pointer is held). */
 export function rayAt(s: ViewState, e: Env, x: number, y: number) {
   const px = e.gameOn ? e.w / 2 : x,
@@ -231,7 +243,8 @@ export function orbit(s: ViewState, e: Env, dx: number, dy: number): ViewState {
     const past = Math.min(1, (debt - settings.view.leaveStraightPx) / Math.max(1e-9, Math.hypot(dx, dy)));
     dx *= past;
     dy *= past;
-    const leaving = lensGo({ ...s, drag: { ...d, debt } }, e, d.pivot, 1, settings.view.perspectiveMs);
+    // (the view turns about the pivot; the size that is kept is that of what is nearest, unless the view is on its round trip, which holds the point it was entered about)
+    const leaving = lensGo({ ...s, drag: { ...d, debt } }, e, heldOnAxis(s, e) ? d.pivot : toFront(s, e, d.pivot), 1, settings.view.perspectiveMs);
     n = { ...leaving, held: leaving.go.hold };
   } else n = takeOver(s, e, d.pivot);
   return { ...n, c: cam.turnAbout(n.c, d.pivot, -dx * k, -dy * k) };

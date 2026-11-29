@@ -78,6 +78,7 @@ One device per line; claims separated by semicolons.
 | C18 | Orbiting, zooming and panning stay smooth on big models. | in_215 in_993 | | `Scene` | hand | later |
 | C19 | The camera is saved in a file and restored with it. | in_368 | | | later | later |
 | C20 | In game mode the centre cursor does everything a mouse does (bubbles, buttons, selecting); the right-click menu stays in the world, not on the camera, and the wheel cycles it; the camera may tilt to each item. | in_386 in_391 in_441 in_463 in_467 in_469 in_471 | | | later | later |
+| C21 | **A straight view is left about what is nearest, so the picture does not jump.** The point whose place and size are kept while the view turns into a perspective one is the nearest part in view (on its line of sight), not the middle of the model; so zooming in on a detail and sliding in a straight view, then leaving it, leaves the part about the size it had and the eye outside it (before: the eye went to the middle of the part, and what was in front swelled to three times the width). A round trip with no zoom or slide still holds the one point it was entered about (C13). | in_1706 in_1760 | right-drag, wheel, middle-drag | `Intents.orbit` | later | later |
 
 ---
 

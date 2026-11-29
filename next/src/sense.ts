@@ -1,7 +1,7 @@
 // What the camera needs to know about the scene: how big a step is, which point it looks at, and whether anything is in view. Pure.
 // Two measures of distance only: `scaleAmong` (the scale of what the eye is among: steps, the depth range, how far ahead to look when nothing
 // is) and `gridLevel` (how far the plane is).
-import { forward, project, reachOf, type Cam } from "./camera.ts";
+import { forward, forwardDepth, project, reachOf, type Cam } from "./camera.ts";
 import { centreOf, hitThings, type Scene, type Thing } from "./scene.ts";
 import { settings } from "./settings.ts";
 import { add, len, scale, sub, type V3 } from "./vec.ts";
@@ -67,6 +67,20 @@ function inView(c: Cam, w: number, h: number, t: Thing): boolean {
 }
 export const nothingInView = (sc: Scene, c: Cam, w: number, h: number): boolean =>
   !thingsOf(sc).some((t) => inView(c, w, h, t));
+/** How far in front of the eye the nearest part of anything in view is (the nearest corner of the boxes of the things in view), or none when nothing is in view: what a straight view is left holding, so that what is nearest keeps its size and everything else goes back. */
+export function frontDepth(sc: Scene, c: Cam, w: number, h: number): number | null {
+  let best: number | null = null;
+  for (const t of thingsOf(sc)) {
+    if (!inView(c, w, h, t)) continue;
+    for (const x of [t.lo[0], t.hi[0]])
+      for (const y of [t.lo[1], t.hi[1]])
+        for (const z of [t.lo[2], t.hi[2]]) {
+          const d = forwardDepth(c, [x, y, z]);
+          if (best === null || d < best) best = d;
+        }
+  }
+  return best;
+}
 /** The last thing in view (the most recently made, if several), to be remembered while none is. */
 export const lastSeen = (sc: Scene, c: Cam, w: number, h: number): string | null =>
   [...thingsOf(sc)].reverse().find((t) => inView(c, w, h, t))?.id ?? null;
