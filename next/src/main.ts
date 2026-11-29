@@ -686,7 +686,7 @@ attach(
       // a click that did not move, with an operation open and taken (an arrow dragged, a number typed, a kind chosen) or opened by a tool, makes it if it is valid and puts it away if not, as a right click does (the old app's tap away from the handles, `MD-27`); a drag turns the view
       if ((ext.draft() || (ext.pulling() && tools.armed())) && (auto.finish() || tools.finish())) return;
       if (ext.click(x, y)) return;
-      if (sk.drawStep() === 0 && beginOnFace(x, y)) return;
+      if (sk.drawStep() === 0 && sk.toolKind() !== "trim" && beginOnFace(x, y)) return;
       if (sk.click(x, y, count, shiftHeld || tools.additive())) return;
       // a pane of a world plane with nothing in front of it: the view turns square to that plane at once (as the X, Y and Z buttons do), and what is selected stays selected (`in_1764`)
       if (!sk.active() && !candidatesAt(x, y).list.length) {
@@ -727,12 +727,6 @@ attach(
     carryStart: (x, y) => void orbc.grabFree(x, y),
     carryMove: (x, y) => orbc.grabMove(x, y),
     carryEnd: () => orbc.grabEnd(),
-    // a sketch tool is on: a left press, whatever follows it, is the sketch's and never turns the view (`in_1734`); it is ONE click, put down where it is let go: the first click begins the figure and the second ends it (`in_1738`: a press does not begin it and a release end it)
-    sketching: () => !game.on && sk.active() && !menu.isOpen() && !more.isOpen(),
-    sketchClick: (x, y, count) => {
-      if (sk.drawStep() === 0 && sk.toolKind() !== "trim" && beginOnFace(x, y)) return;
-      sk.click(x, y, count, shiftHeld || tools.additive());
-    },
     boxStart: (x, y) => box.start(x, y),
     boxMove: (x, y) => box.move(x, y),
     boxEnd: (x, y) => box.end(x, y),

@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { actionOf, classifyWheel, wheelKind } from "../src/input.ts";
+import { turning } from "../src/interaction/gesture.ts";
+import { settings } from "../src/settings.ts";
 
 test("[C2 C5] which button and key does what", () => {
   const no = { shift: false, alt: false };
@@ -32,4 +34,15 @@ test("[C6] a gesture keeps its kind while its events keep coming: a whole 120 in
   assert.equal(s.kind, "wheel", "a wheel spun fast stays a wheel");
   s = classifyWheel({ ...ev(3), ctrlKey: true }, 420, s);
   assert.equal(s.kind, "pinch");
+});
+
+test("[K70] a left press is a click if it is let go soon, whatever a hand drifts in that time, and the view's if it is held and moved: one rule, a sketch tool on or not", () => {
+  const { clickWindowMs: w, clickWindowPx: far, dragPx: near } = settings.input;
+  assert.equal(turning(50, far - 1), false, "quick and a drift short of the window's: a click");
+  assert.equal(turning(w - 1, far - 1), false);
+  assert.equal(turning(50, far), true, "quick but a long way: the view turns at once");
+  assert.equal(turning(w, near - 1), false, "held and not moved: still a click when it is let go");
+  assert.equal(turning(w, near), true, "held and moved: the view turns");
+  assert.equal(turning(1000, near + 20), true);
+  assert.ok(far > near && w > 0);
 });

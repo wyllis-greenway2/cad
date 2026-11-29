@@ -7015,3 +7015,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 
 ## in_1764 — 2026-11-29 — directive
 > cicking a world plane (one of the little wireframe panes around the world xyz object) deselects your stuff and only on a second click does it go normal to that plane. Instead I think we should make it so that it doesn't dselect, and it just goes straight to normal to that plane just like clicking the xyz buttons in the lower right.
+
+## in_1765 — 2026-11-29 — directive
+> I think it was a mistake to make left click no longer rotate when a sketch tool is selected. Instead lets still have it rotate, we just need to tune it right so that most sketch operations are interpereted as sketching instead of click. Usually a sketch operation expects a click, not a click hold down and drag, but sometimes there can still be quite a bit of drag even within a short click window. How can we make this simple and universal for system wide operations so sketch doesn't need to be treated special? Maybe it just goes into rotate mode after a brief pause waiting for clickup? if it doesn't get a click up it assumes it is in rotate camera mode. An exception of course should be for double mouse click which is always drag select.

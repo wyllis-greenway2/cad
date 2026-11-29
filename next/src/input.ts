@@ -5,7 +5,7 @@
 // One finger orbits on a touch screen; on a trackpad a one-finger drag with the button down is the mouse's left-drag.
 import { fineGain } from "./camera.ts";
 import { settings } from "./settings.ts";
-import { dragged, repeats } from "./interaction/gesture.ts";
+import { dragged, repeats, turning } from "./interaction/gesture.ts";
 
 export interface Intents {
   /** A drag of the view is about to begin at (x, y); the controller picks what it turns or pans about, once, for the whole drag. */
@@ -35,9 +35,6 @@ export interface Intents {
   carryStart(x: number, y: number): void;
   carryMove(x: number, y: number): void;
   carryEnd(x: number, y: number): void;
-  /** A sketch tool is on: a left press, whatever follows it (a click or any drag), is the sketch's and never turns the view (`in_1734`); it is one click, where it is let go (`in_1738`). */
-  sketching(): boolean;
-  sketchClick(x: number, y: number, count: number): void;
   /** Both buttons down and dragged: a box from where the first press began; moved; let go (the page picks what it holds). */
   boxStart(x: number, y: number): void;
   boxMove(x: number, y: number): void;
@@ -46,13 +43,13 @@ export interface Intents {
   space(): void;
 }
 
-type Action = "orbit" | "pan" | "click" | "box" | "carry" | "sketch";
+type Action = "orbit" | "pan" | "click" | "box" | "carry";
 export const actionOf = (button: number, m: { shift: boolean; alt: boolean }, space: boolean): Action => {
   if (button === 1) return "pan";
   if (button === 2) return m.shift ? "pan" : "orbit"; // (a right drag turns the view; both buttons down and dragged draw a box, `in_1734`)
   if (space || (m.alt && m.shift)) return "pan";
   if (m.alt) return "orbit";
-  return "click"; // a plain left press: a click if it does not move, else the view turns
+  return "click"; // a plain left press: a click if it is let go soon (or does not move), else the view turns (`turning`)
 };
 
 export type WheelKind = "pinch" | "wheel" | "scroll";
@@ -90,6 +87,7 @@ export function attach(el: HTMLElement, out: Intents, locked: () => boolean): ()
     x: number;
     y: number;
     moved: boolean;
+    t0: number;
     action: Action;
     button: number;
     shift: boolean;
@@ -140,10 +138,6 @@ export function attach(el: HTMLElement, out: Intents, locked: () => boolean): ()
       grabbing = { x: p.x, y: p.y };
       return;
     }
-    if (e.button === 0 && !space && !e.altKey && out.sketching()) {
-      drag = { x0: p.x, y0: p.y, ...p, moved: false, action: "sketch", button: 0, shift: e.shiftKey };
-      return;
-    }
     if (space) spaceUsed = true;
     const action = actionOf(e.button, { shift: e.shiftKey, alt: e.altKey }, space);
     drag = {
@@ -151,6 +145,7 @@ export function attach(el: HTMLElement, out: Intents, locked: () => boolean): ()
       y0: p.y,
       ...p,
       moved: false,
+      t0: e.timeStamp,
       action: action === "click" && !again && out.carries(p.x, p.y, e.shiftKey) ? "carry" : action,
       button: e.button,
       shift: e.shiftKey,
@@ -158,7 +153,7 @@ export function attach(el: HTMLElement, out: Intents, locked: () => boolean): ()
   };
   /** both buttons are down: a box from where the first press began (a camera drag that had begun is let go); it ends when a button is let go */
   const chord = () => {
-    if (!drag || drag.action === "box" || drag.action === "sketch") return;
+    if (!drag || drag.action === "box") return;
     if (drag.moved && drag.action !== "carry") out.dragEnd();
     drag.action = "box";
     drag.moved = true;
@@ -207,17 +202,20 @@ export function attach(el: HTMLElement, out: Intents, locked: () => boolean): ()
     }
     out.hover(p.x, p.y); // (also while dragging: the disc under the pointer follows it as the view turns)
     if (!drag) return;
-    if (drag.action === "sketch") {
-      if (!drag.moved && dragged(p.x - drag.x0, p.y - drag.y0)) drag.moved = true; // (the sketch's: the view is never turned by it)
-      return;
-    }
     if ((e.buttons & 3) === 3) chord();
-    if (!drag.moved && !dragged(p.x - drag.x0, p.y - drag.y0)) return;
+    const away = Math.hypot(p.x - drag.x0, p.y - drag.y0);
+    if (!drag.moved && !(drag.action === "click" ? turning(e.timeStamp - drag.t0, away) : dragged(p.x - drag.x0, p.y - drag.y0))) return;
     if (!drag.moved) {
       drag.moved = true;
       if (drag.action === "box") out.boxStart(drag.x0, drag.y0);
       else if (drag.action === "carry") out.carryStart(drag.x0, drag.y0);
       else out.dragStart(drag.x0, drag.y0);
+      if (drag.action === "click") {
+        // (a press that was waiting to be a click is the camera's from here: it turns from where the pointer is, not by all it has drifted)
+        drag.x = p.x;
+        drag.y = p.y;
+        return;
+      }
     }
     if (drag.action === "box") {
       out.boxMove(p.x, p.y);
@@ -257,10 +255,6 @@ export function attach(el: HTMLElement, out: Intents, locked: () => boolean): ()
     const d = drag;
     drag = null;
     if (!d) return;
-    if (d.action === "sketch") {
-      if (e.type === "pointerup") out.sketchClick(p.x, p.y, count(p.x, p.y, e.timeStamp));
-      return;
-    }
     if (d.moved) {
       if (d.action === "box") out.boxEnd(p.x, p.y);
       else if (d.action === "carry") out.carryEnd(p.x, p.y);

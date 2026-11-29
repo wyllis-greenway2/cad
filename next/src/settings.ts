@@ -34,6 +34,8 @@ export const settings = {
     fineGain: 0.6,
     fineFadePx: 6, // the smallest mouse movements turn the view by this much of what they would, rising to all of it over about this many pixels (in_420)
     dragPx: 4, // a press that moves this far is a drag, less it is still a click (`interaction/gesture.ts`: the one rule, for the view, the sketch, the marks, the orb and the bodies)
+    clickWindowMs: 300, // a left press let go within this is a click if it moved less than `clickWindowPx` (a hand clicking drifts a good way in that time); held longer, a move of `dragPx` is a drag (`in_1765`)
+    clickWindowPx: 30,
     multiClickPx: 6,
     multiClickMs: 400,
     zoomStepClamp: [0.2, 5] as [number, number], // one wheel event never zooms by more than this share either way
