@@ -11,13 +11,19 @@ try {
   await page.waitForTimeout(1200);
   const c0 = await cam();
   const [x, y] = await px(0, 0);
-  // 1. quick press, a drift of 20 px, let go: one click, at where it is let go; the view has not turned
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + 8, y + 6);
-  await page.waitForTimeout(40);
-  await page.mouse.move(x + 20, y + 5);
-  await page.mouse.up();
+  // 1. quick press, a drift of 20 px, let go: one click, at where it is let go; the view has not turned (the events are sent in one step, so that how fast the machine is does not decide whether it was quick)
+  await page.evaluate(
+    ([x0, y0]) => {
+      const el = document.getElementById("view")!;
+      const send = (type: string, dx: number, dy: number, buttons: number) =>
+        el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: "mouse", button: 0, buttons, clientX: x0! + dx, clientY: y0! + dy }));
+      send("pointerdown", 0, 0, 1);
+      send("pointermove", 8, 6, 1);
+      send("pointermove", 20, 5, 1);
+      send("pointerup", 20, 5, 0);
+    },
+    [x, y],
+  );
   await page.waitForTimeout(300);
   const t1 = await tool();
   const c1 = await cam();

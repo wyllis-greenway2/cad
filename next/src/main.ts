@@ -5,44 +5,44 @@
 import { createBadge } from "./badgedraw.ts";
 import { createBodyMove } from "./bodymovecontrol.ts";
 import { createAutoHandles } from "./autohandles.ts";
-import { TYPED } from "./interaction/typing.ts";
 import { createBodyOps } from "./bodyops.ts";
 import type { Mark } from "./bodyselect.ts";
 import { createBodySelect } from "./bodyselect.ts";
 import { createBoxSelect } from "./boxselect.ts";
-import { pickAt, pickRay, visibleFrom, type Hit as BodyHit } from "./interaction/pick.ts";
-import { forward, project, type Axis } from "./camera.ts";
+import { visibleFrom } from "./interaction/pick.ts";
+import { project, type Axis } from "./camera.ts";
 import * as dev from "./dev.ts";
+import { installDevHooks } from "./devhooks.ts";
 import { flushPull, planesOf, type PlaneRef } from "./engine/flush.ts";
-import type { SketchParams } from "./engine/sketchstep.ts";
-import type { Step } from "./engine/steps.ts";
-import { faceAxes } from "./engine/vec.ts";
-import { chooseFile, download, fromBase64 } from "./filesdraw.ts";
+import { createFileMenu } from "./filemenu.ts";
 import { createGame } from "./game.ts";
 import { createInfoBar } from "./infobardraw.ts";
 import { attach } from "./input.ts";
-import { DocError, fromFile, toFile } from "./interaction/files.ts";
+import type { App } from "./docstate.ts";
+import { createIntents } from "./intents.ts";
+import { createKeys } from "./keys.ts";
 import { moreItems } from "./interaction/moremenu.ts";
 import { createNotices } from "./interaction/notices.ts";
-import { extrudeOp, type Source } from "./interaction/operations.ts";
+import { extrudeOp } from "./interaction/operations.ts";
 import { asideMm, spotBeside, wayAcross } from "./interaction/arrowspot.ts";
-import { chooseCandidate, orderCandidates, type Ranked } from "./interaction/candidates.ts";
 import { insideLoops } from "./interaction/extrude.ts";
 import { editNumber, rowsOf } from "./interaction/steplist.ts";
-import { GROUPS, TOOLS } from "./interaction/toolspec.ts";
 import { Undo } from "./interaction/undo.ts";
 import { SEE_THROUGH } from "./looks.ts";
 import { createMarkDraw } from "./sketching/markdraw.ts";
-import { createMenu, type MenuItem } from "./menu.ts";
+import { createMenu } from "./menu.ts";
 import { createMoreMenu } from "./moremenu.ts";
 import { createNoticeStack } from "./notifydraw.ts";
 import { createOperations } from "./operationcontrol.ts";
+import { createPageNotices } from "./pagenotices.ts";
+import { createPicking } from "./pickwire.ts";
+import { createSketchPlane } from "./sketchplane.ts";
 import { createOrbControl } from "./orbcontrol.ts";
-import { facingCamera, vOf, worldFrame, type Frame } from "./planes.ts";
+import { vOf, worldFrame, type Frame } from "./planes.ts";
 import { createSelection } from "./selection.ts";
-import { focusOf, gridLevel, gridLevelAt } from "./sense.ts";
-import { onPlane, to2, to3, type ToolKind } from "./sketching/plane.ts";
-import { createSketch, type SketchItem } from "./sketching/control.ts";
+import { gridLevel, gridLevelAt } from "./sense.ts";
+import { to2, to3, type ToolKind } from "./sketching/plane.ts";
+import { createSketch } from "./sketching/control.ts";
 import { createStepList } from "./steplistdraw.ts";
 import { createStudio } from "./studio.ts";
 import { createToolControl } from "./toolcontrol.ts";
@@ -63,7 +63,6 @@ const game = createGame();
 
 let s = view.initial(model);
 let pointer: view.Pointer | null = null;
-let typedFirst: string | null = null; // (the first digit of a number, to go to it once it is shown)
 /** what the camera looks at: the stand-in things and a box for each body the engine made, made again only when the engine's bodies change (`scene.ts`) */
 let looked: { standIns: readonly unknown[]; bodies: readonly unknown[]; scene: Scene } | null = null;
 const cameraScene = (): Scene => {
@@ -81,7 +80,7 @@ const env = (now = performance.now()): view.Env => ({
   gameOn: game.on,
   hidden: (p) => !visibleFrom(studio.state().meshes, s.c, p),
   plane: (() => {
-    const f = planeNow().frame;
+    const f = plane.now().frame;
     return { origin: f.origin, normal: f.normal };
   })(),
 });
@@ -108,30 +107,30 @@ function reset() {
 }
 
 // ---- the sketch plane: the world's X, Y, Z planes, or one placed anywhere; the view turns straight to it, and the orb moves and turns the placed one ----
-let placed: Frame | null = null,
-  placedKey: string | null = null; // (`placedKey`: the plane lies on a face of a body: its key in `facePlanes`; it is not moved by the orb)
-function lookAt(axis: Axis) {
-  if (game.on) endGame();
-  placed = null;
-  placedKey = null;
-  s = view.lookAt(s, env(), axis);
-}
-function addSketchPlane() {
-  if (game.on) endGame();
-  const e = env();
-  placed = facingCamera(s.c, focusOf(cameraScene(), s.c, e.w, e.h));
-  placedKey = null;
-  orbc.forget("sketch");
-  s = view.lookAlong(s, e, scale(placed.normal, -1)); // (a sketch is drawn looking straight at its plane, orthographic)
-}
-const planeNow = () =>
-  placed ? { key: placedKey ?? "placed", frame: placed } : { key: `world:${s.plane}`, frame: worldFrame(s.plane) };
+const studio = createStudio();
+const selection = createSelection(); // (the page's one selection: parts of a sketch, or what is picked on a body)
+const plane = createSketchPlane({
+  view: {
+    get: () => s,
+    set: (next) => {
+      s = next;
+    },
+  },
+  env,
+  cameraScene,
+  studio,
+  selection,
+  gameOn: () => game.on,
+  endGame,
+  record: (label) => record(label),
+  late: () => ({ sk, orbc, bodies, ext }),
+});
 const orbc = createOrbControl({
   // the orb's subject: the body being moved (a task's draft), else the sketch plane placed (out of the way while a drawing tool is on)
-  target: () => bmove.target() ?? (placed && !placedKey && !sk.active() ? { id: "sketch", frame: placed } : null),
+  target: () => bmove.target() ?? (plane.placed() && !plane.placedKey() && !sk.active() ? { id: "sketch", frame: plane.placed()! } : null),
   set: (_id, f) => {
     if (bmove.on()) bmove.set(f);
-    else placed = { origin: f.origin, normal: f.normal, u: f.u };
+    else plane.put(f);
   },
   copy: () => null,
   view: () => {
@@ -145,13 +144,8 @@ const orbc = createOrbControl({
 const notices = createNotices(),
   noticeStack = createNoticeStack(document.body),
   notify = notices.notify;
-const selection = createSelection(); // (the page's one selection: parts of a sketch, or what is picked on a body)
-/** whether a body's surface under the pointer is nearer than a place on the sketch plane (a figure behind the surface is not there, as in the old app) */
-const bodyAhead = (at: V3, x: number, y: number): boolean => {
-  const e = env(),
-    hit = pickAt(studio.state().meshes, s.c, e.w, e.h, x, y),
-    o = pickRay(s.c, e.w, e.h, x, y).o;
-  return !!hit && Math.hypot(...sub(hit.point, o)) < Math.hypot(...sub(at, o)) - 0.01; // (a figure on the surface itself is on it, to a hundredth of a mm)
+const say = (text: string, ms = 5000) => {
+  notify(text, { ttl: ms });
 };
 const sk = createSketch(
   {
@@ -165,37 +159,24 @@ const sk = createSketch(
     },
     planes: () => {
       const all = new Map<string, Frame>([0, 1, 2].map((a) => [`world:${a}`, worldFrame(a as Axis)] as const));
-      for (const [k, v] of facePlanes) all.set(k, v.frame);
-      if (placed && !placedKey) all.set("placed", placed);
+      for (const [k, v] of plane.facePlanes) all.set(k, v.frame);
+      const placed = plane.placed();
+      if (placed && !plane.placedKey()) all.set("placed", placed);
       return {
         all,
-        on: planeNow().key,
+        on: plane.now().key,
         step: placed
           ? gridLevelAt(s.c, Math.abs(dot(sub(s.c.eye, placed.origin), placed.normal))).step
           : gridLevel(s.c, s.plane).step,
       };
     },
     ray: (x, y) => view.rayAt(s, env(), x, y),
-    inFront: bodyAhead,
+    inFront: plane.bodyAhead,
   },
   (label, merge) => record(label, merge),
 );
 
-/** the planes that lie on a face of a body, by the key the sketch controller keeps their drawings under */
-const facePlanes = new Map<string, { frame: Frame; source: Source }>();
-/** what a sketch on a face is made from, as long as the body it was drawn on is still in the recipe: when the body is gone the sketch is a free drawing, as `dec_sketch_on_face_follows_body` says (an extrude of it must not name a step that is not there) */
-/** what a file holds is what there is: no drawing with nothing in it, no plane on a face that nothing is drawn on (unless it is the one being drawn on) */
-const documentNow = (): string => {
-  const drawings = Object.fromEntries(Object.entries(sk.snapshot()).filter(([, v]) => v.points.length)),
-    faces = Object.fromEntries([...facePlanes].filter(([k]) => drawings[k] || k === placedKey));
-  return toFile({ steps: studio.state().steps, drawings, faces: faces as never });
-};
-const liveSource = (key: string): Source | null => {
-  const f = facePlanes.get(key);
-  return f && studio.state().steps.some((x) => x.id === f.source.body) ? f.source : null;
-};
 // ---- the engine's worker (the recipe and the bodies it makes) and the Extrude tool ----
-const studio = createStudio();
 let shown: readonly unknown[] = [];
 studio.subscribe(() => {
   const m = studio.state().meshes;
@@ -219,7 +200,7 @@ const extrudeOfRegion = (r: Omit<NonNullable<ReturnType<typeof sk.regionAt>>, "c
       const f = flushPull({ p: base, n: r.frame.normal }, scenePlanes(), d, reach);
       return f && { d: f.d, tie: f.to.face };
     };
-  return extrudeOp({ ...r, source: liveSource(r.key), snap, at: base, current: () => studio.state().current });
+  return extrudeOp({ ...r, source: plane.liveSource(r.key), snap, at: base, current: () => studio.state().current });
 };
 const ext = createOperations({
   view: () => {
@@ -282,12 +263,6 @@ const badge = createBadge(document.body); // (the tool that is armed, following 
 const freeBadge = createBadge(document.body); // (the orb's ball in free move: the pan arrows, over it)
 const markdraw = createMarkDraw(document.body); // (the constraints and numbers standing on the parts of a sketch: `dec_marks_on_things`)
 const infobar = createInfoBar(document.body); // (the one bar: what is so of the subject, and what could be added)
-/** the engine's facts about a face of the body: where it faces (out of the body) */
-const faceFacts = (body: string, id: string) =>
-  studio
-    .state()
-    .snapshot.find((x) => x.id === body)
-    ?.faces.find((f) => f.id === id) ?? null;
 /** the face a pull is flush with, lit orange while it is (`operationcontrol.ts` `tie`) */
 const tieMarks = (): Mark[] => {
   const id = ext.tie();
@@ -307,7 +282,7 @@ const scenePlanes = (): PlaneRef[] => {
 };
 const bodyOps = createBodyOps({
   studio,
-  faceFacts,
+  faceFacts: plane.faceFacts,
   planes: scenePlanes,
   view: () => {
     const e = env();
@@ -357,97 +332,20 @@ const auto = createAutoHandles({
     cancel: () => bmove.cancel(),
   },
 });
-// ---- what is under the pointer: ONE ordered list of everything that can be picked (`interaction/candidates.ts`), whatever it is a part of ----
-type Item = SketchItem | { from: "body"; hit: BodyHit };
-const candidatesAt = (x: number, y: number): { list: Ranked<Item>[]; hits: BodyHit[] } => {
-  const hits = bodies.candidates(x, y);
-  return {
-    hits,
-    list: orderCandidates<Item>([
-      ...hits.map((hit): Ranked<Item> => ({
-        rank: hit.kind === "vertex" ? 0 : hit.kind === "edge" ? 1 : 2,
-        px: hit.kind === "face" ? 0 : (hit.near ?? 0),
-        depth: hit.depth,
-        item: { from: "body", hit },
-      })),
-      ...sk.candidates(x, y),
-    ]),
-  };
-};
-let cycleAt: { x: number; y: number; i: number } | null = null; // (where the last click was and which of what was under it it took: a click again on the same place takes the next, `MD-3`)
-/** A click with no tool: what is picked is the first candidate, or the next after the one taken by the click before on the same place. A double or triple click is the bodies' (the first body candidate). Nothing under it: the pick is put away. Returns whether the click was used. */
-const selectAt = (x: number, y: number, shift: boolean, count: number): boolean => {
-  const { list, hits } = candidatesAt(x, y);
-  if (!list.length) {
-    cycleAt = null;
-    return selection.clear();
-  }
-  let i = cycleAt?.i ?? 0;
-  if (count === 1) {
-    i = chooseCandidate(
-      list.length,
-      cycleAt && Math.hypot(x - cycleAt.x, y - cycleAt.y) < 4 ? cycleAt.i : null,
-      cycleAt !== null && Math.hypot(x - cycleAt.x, y - cycleAt.y) < 4,
-    );
-    cycleAt = { x, y, i };
-    if (list.length > 1) say(`${i + 1} of ${list.length} here`);
-  }
-  let item = list[Math.min(i, list.length - 1)]!.item;
-  if (count >= 2) item = list.find((r) => r.item.from === "body")?.item ?? item;
-  return item.from === "body" ? bodies.apply(item.hit, hits, shift, count) : sk.pickItem(item, shift);
-};
-/** a sketch tool is armed and nothing is placed yet: a click on a flat face of a body that stands before the plane begins the sketch on that face (the old app's: the plane takes the drawing only where nothing else is under the pointer) */
-function beginOnFace(x: number, y: number): boolean {
-  const f = bodies.faceAt(x, y);
-  if (!f) return false;
-  const r = view.rayAt(s, env(), x, y),
-    q = onPlane(planeNow().frame, r.o, r.d);
-  if (q && !bodyAhead(q, x, y)) return false;
-  if (faceFacts(f.body, f.face.id)?.type !== "PLANE") return false;
-  sketchOnFace({ body: f.body, faces: [f.face], edges: [], vertices: [], whole: [], at: f.point });
-  return true;
-}
-/** a sketch on a face: the plane is the face's (the engine's own frame of it), the view turns straight to it */
-function sketchOnFace(sel: import("./bodyselect.ts").Selection) {
-  const f = sel.faces[0];
-  if (!f) return;
-  const ff = faceFacts(sel.body, f.id);
-  if (!ff) return;
-  const n = ff.ne as [number, number, number],
-    fr: Frame = {
-      origin: ff.ce as [number, number, number],
-      normal: n,
-      u: [...faceAxes(n).u] as [number, number, number],
-    },
-    key = `face:${f.id}`;
-  facePlanes.set(key, { frame: fr, source: { face: f.ref, body: sel.body } });
-  placed = fr;
-  placedKey = key;
-  selection.clear();
-  s = view.lookAlong(s, env(), scale(n, -1));
-  record("Plane on a face");
-}
+const { candidatesAt, selectAt } = createPicking({ bodies, sk, selection, say });
 // ---- undo and redo of the drawings and the recipe together, and the step list with its numbers ----
-interface App {
-  sketches: Record<string, SketchParams>;
-  steps: readonly Step[];
-  faces: ReadonlyMap<string, { frame: Frame; source: Source }>;
-}
 const undo = new Undo<App>({ sketches: {}, steps: [], faces: new Map() });
 function record(label: string, merge?: string) {
-  undo.do({ sketches: sk.snapshot(), steps: studio.state().steps, faces: new Map(facePlanes) }, label, merge);
+  undo.do({ sketches: sk.snapshot(), steps: studio.state().steps, faces: new Map(plane.facePlanes) }, label, merge);
 }
 function restore(a: App | null) {
   if (!a) return;
   ext.cancel();
   bmove.cancel();
   selection.clear();
-  facePlanes.clear();
-  for (const [k, v] of a.faces) facePlanes.set(k, v);
-  if (placedKey && !facePlanes.has(placedKey)) {
-    placed = null;
-    placedKey = null;
-  }
+  plane.facePlanes.clear();
+  for (const [k, v] of a.faces) plane.facePlanes.set(k, v);
+  plane.dropIfGone();
   sk.restore(a.sketches);
   if (a.steps !== studio.state().steps) studio.change([...a.steps]);
 }
@@ -461,78 +359,29 @@ const list = createStepList(document.body, {
   },
 });
 // ---- the "..." menu: new, open, save, export ----
-const say = (text: string, ms = 5000) => {
-  notify(text, { ttl: ms });
-};
-let historyOpen = false;
+const files = createFileMenu({
+  sk,
+  studio,
+  ext,
+  facePlanes: plane.facePlanes,
+  placedKey: plane.placedKey,
+  gameOn: () => game.on,
+  endGame,
+  restore,
+  record,
+  notify,
+  say,
+});
 const hasBody = () => studio.state().meshes.length > 0,
   hasModel = () => studio.state().steps.length > 0 || sk.hasDrawing();
-async function chooseMore(id: import("./interaction/moremenu.ts").MoreItem["id"]) {
-  if (game.on) endGame();
-  if (id === "history") {
-    historyOpen = !historyOpen;
-    return;
-  }
-  if (id === "new") {
-    ext.cancel();
-    restore({ sketches: {}, steps: [], faces: new Map() });
-    record("New");
-    say("A new model; undo brings the last one back");
-  } else if (id === "save") {
-    const text = documentNow();
-    download("model.cad", text, "application/json");
-    say("Saved as model.cad");
-  } else if (id === "open") {
-    const f = await chooseFile();
-    if (!f) return;
-    try {
-      const { model, warnings } = fromFile(f.text);
-      restore({ sketches: model.drawings, steps: model.steps, faces: new Map(Object.entries(model.faces) as never) });
-      record("Open");
-      say(warnings.length ? `Opened ${f.name}. ${warnings.join("; ")}` : `Opened ${f.name}`);
-    } catch (x) {
-      notify(
-        x instanceof DocError ? `${f.name}: ${x.message}` : `${f.name} could not be opened: ${(x as Error).message}`,
-        { kind: "error", ttl: 8000 },
-      );
-    }
-  } else {
-    const step = studio.state().meshes[0]?.id;
-    if (!step) {
-      say("There is no body yet: extrude something first");
-      return;
-    }
-    const format = id === "export:step" ? "step" : "stl",
-      r = await studio.ask({ what: "export", step, format });
-    if (!r.ok) {
-      notify(`The export did not work: ${r.why}`, { kind: "error", ttl: 8000 });
-      return;
-    }
-    const d = r.data as { base64: string; bytes: number };
-    download(`model.${format}`, fromBase64(d.base64), "application/octet-stream");
-    say(`Exported model.${format} (${Math.round((d.bytes / 1024) * 10) / 10} kB)`);
-  }
-}
 const more = createMoreMenu(document.body, (id) => {
-  void chooseMore(id);
+  void files.choose(id);
 });
-function startTool(kind: ToolKind) {
-  ext.cancel();
-  if (game.on) endGame();
-  const f = planeNow().frame,
-    straight = s.c.ortho !== null && !s.go && Math.abs(dot(forward(s.c), f.normal)) > 0.9999;
-  if (!straight)
-    s = placed
-      ? view.lookAlong(s, env(), scale(f.normal, dot(sub(s.c.eye, f.origin), f.normal) >= 0 ? -1 : 1))
-      : view.lookAt(s, env(), s.plane);
-  sk.start(kind);
-}
-
 // ---- the tools, run the one way: the ring's items are the registry (`interaction/toolspec.ts`), a click arms one, a right click finishes it (`toolcontrol.ts`) ----
 const tools = createToolControl({
   notify,
   selection,
-  draw: (kind) => startTool(kind as ToolKind),
+  draw: (kind) => plane.startTool(kind as ToolKind),
   drawStep: () => sk.drawStep(),
   drawStop: () => sk.stop(),
   extrude: {
@@ -564,8 +413,8 @@ const tools = createToolControl({
     commit: () => bmove.commit(),
     cancel: () => bmove.cancel(),
   },
-  plane: addSketchPlane,
-  sketchFace: sketchOnFace,
+  plane: plane.add,
+  sketchFace: plane.onFace,
   bodyOp: (action, pick) => bodyOps.operationFor(action, pick),
   selectedKinds: () => sk.selectedKinds(),
   relate: (rel) => sk.constrain(rel),
@@ -602,243 +451,58 @@ const menu = createMenu(document.body, (id) => {
     notify(wireframe ? "Wireframe view" : "Solid view", { ttl: 1500 });
   }
 });
-/** every tool, always shown and always chosen: by group, and the words in a tooltip (`dec_three_surfaces`) */
-const menuItems = (): MenuItem[] => [
-  ...GROUPS.map((g) => ({
-    id: `group:${g.id}`,
-    label: g.label,
-    icon: g.icon,
-    children: TOOLS.filter((t) => t.group === g.id).map((t) => ({ id: `tool:${t.id}`, label: t.label, icon: t.icon })),
-  })),
-  {
-    id: "group:select",
-    label: "Select",
-    icon: "selectBox",
-    children: [
-      { id: "select:box", label: "Box select", icon: "selectBox" },
-      { id: "select:faces", label: "All faces", icon: "pushpull" },
-      { id: "select:edges", label: "All edges", icon: "line" },
-      { id: "select:vertices", label: "All corners", icon: "coincident" },
-    ],
-  },
-  {
-    id: "group:view",
-    label: "View",
-    icon: "eye",
-    children: [{ id: "view:wireframe", label: wireframe ? "Solid" : "Wireframe", icon: "wireframe" }],
-  },
-];
-
 const ui = createUi(document.body, {
-  look: lookAt,
+  look: plane.lookAt,
   reset,
   toggleWorld: () => {
     s = view.toggleWorld(s);
   },
 });
 
+const keys = createKeys({ sk, ext, tools, auto, box, orbc, selection, infobar, menu, more, game, undo, restore, startGame, endGame });
 attach(
   canvas,
-  {
-    dragStart: (x, y) => {
-      s = view.startDrag(s, env(), x, y);
+  createIntents({
+    sk,
+    ext,
+    bodies,
+    orbc,
+    tools,
+    auto,
+    box,
+    bmove,
+    menu,
+    game,
+    env,
+    getView: () => s,
+    setView: (next) => {
+      s = next;
     },
-    orbit: (dx, dy) => {
-      s = view.orbit(s, env(), dx, dy);
+    setPointer: (q) => {
+      pointer = q;
     },
-    pan: (dx, dy) => {
-      s = view.pan(s, env(), dx, dy);
-    },
-    zoom: (factor, x, y) => {
-      s = view.zoom(s, env(), factor, x, y);
-    },
-    gesture: (dx, dy, factor, x, y) => {
-      s = view.gesture(s, env(), dx, dy, factor, x, y);
-    },
-    dragEnd: () => {
-      s = view.endDrag(s);
-    },
-    hover: (x, y) => {
-      pointer = { x, y };
-      if (!game.on && !sk.active() && !ext.active()) {
-        // the first of what is under the pointer is pointed at, whatever it is a part of (`interaction/candidates.ts`)
-        const first = candidatesAt(x, y).list[0]?.item;
-        sk.hoverFigure(first?.from === "sketch" ? first : null);
-        bodies.setOver(first?.from === "body" ? first.hit : null);
-      }
-    },
-    leave: () => {
-      pointer = null;
-      bodies.leave();
-      sk.leaveRegion();
-    },
-    click: (x, y, count) => {
-      pointer = { x, y };
-      if (menu.isOpen()) {
-        menu.close();
-        return;
-      }
-      // the orb being moved itself (orient, pulsing blue): a click on a surface, an edge or a corner puts it there
-      if (orbc.orienting()) {
-        const at = bodies.pointAt(x, y);
-        if (at && orbc.place(at)) return;
-      }
-      // a click that did not move, with an operation open and taken (an arrow dragged, a number typed, a kind chosen) or opened by a tool, makes it if it is valid and puts it away if not, as a right click does (the old app's tap away from the handles, `MD-27`); a drag turns the view
-      if ((ext.draft() || (ext.pulling() && tools.armed())) && (auto.finish() || tools.finish())) return;
-      if (ext.click(x, y)) return;
-      if (sk.drawStep() === 0 && sk.toolKind() !== "trim" && beginOnFace(x, y)) return;
-      if (sk.click(x, y, count, shiftHeld || tools.additive())) return;
-      // a pane of a world plane with nothing in front of it: the view turns square to that plane at once (as the X, Y and Z buttons do), and what is selected stays selected (`in_1764`)
-      if (!sk.active() && !candidatesAt(x, y).list.length) {
-        const next = view.click(s, env(), x, y);
-        if (next !== s) {
-          placed = null;
-          placedKey = null;
-          s = next;
-          return;
-        }
-      }
-      if (!sk.active() && selectAt(x, y, shiftHeld || tools.additive(), count)) return; // (a tool is on: a click is a point of its figure)
-      if (count === 2 && !sk.active()) {
-        // two clicks on a flat sketch or the world's plane turn the view square to it (as the old app's)
-        s = view.lookAlong(s, env(), scale(planeNow().frame.normal, -1));
-        return;
-      }
-      const next = view.click(s, env(), x, y); // (a pane of a world plane: it is the sketch plane now)
-      if (next !== s) {
-        placed = null;
-        placedKey = null;
-        s = next;
-      }
-    },
-    grab: (x, y, shift) => {
-      if (game.on) return false;
-      if (box.grab(x, y)) return true;
-      if (ext.grab(x, y)) return true;
-      if (ext.active()) return false;
-      if (orbc.grab(x, y, shift, bodies.featureNear(x, y))) return true;
-      // a part of a drawing that is the first of what is under the pointer may be dragged (`interaction/candidates.ts`)
-      const first = sk.active() ? undefined : candidatesAt(x, y).list[0]?.item;
-      return first?.from === "sketch" && sk.grab(first, x, y, shift || tools.additive());
-    },
-    // a press on a body picked whole is a click until it clearly drags (`interaction/gesture.ts`), then it carries them (the old app's grab); a click picks a part of them
-    carries: (x, y, shift) =>
-      !shift && !game.on && !!bmove.target() && !ext.active() && orbc.freeMove() && bodies.wholeAt(x, y),
-    carryStart: (x, y) => void orbc.grabFree(x, y),
-    carryMove: (x, y) => orbc.grabMove(x, y),
-    carryEnd: () => orbc.grabEnd(),
-    boxStart: (x, y) => box.start(x, y),
-    boxMove: (x, y) => box.move(x, y),
-    boxEnd: (x, y) => box.end(x, y),
-    grabMove: (x, y) => {
-      box.move(x, y);
-      ext.grabMove(x, y);
-      orbc.grabMove(x, y);
-      sk.grabMove(x, y);
-    },
-    grabEnd: (x, y) => {
-      box.end(x, y);
-      ext.grabEnd();
-      orbc.grabEnd();
-      sk.grabEnd();
-    },
-    menu: (x, y) => {
-      pointer = { x, y };
-      if (auto.finish() || tools.finish()) return;
-      menu.open(x, y, menuItems());
-    }, // (a right click finishes what is armed or open: what is valid is kept, the rest thrown away, the tool put away; with none, it opens the ring)
-    look: (dx, dy) => game.look(dx, dy),
-    space: () => {
-      if (game.on) endGame();
-      else startGame();
-    },
-  },
+    clearPlaced: plane.clear,
+    planeNow: plane.now,
+    shift: keys.shift,
+    wireframe: () => wireframe,
+    candidatesAt,
+    selectAt,
+    beginOnFace: plane.beginOnFace,
+    endGame,
+    startGame,
+  }),
   () => document.pointerLockElement === canvas,
 );
 
-let shiftHeld = false;
-addEventListener("keydown", (e) => {
-  shiftHeld = e.shiftKey;
-});
-addEventListener("keyup", (e) => {
-  shiftHeld = e.shiftKey;
-});
-addEventListener("keydown", (e) => {
-  if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === "KeyZ" || e.code === "KeyY")) {
-    e.preventDefault();
-    restore(e.code === "KeyY" || e.shiftKey ? undo.redo() : undo.undo());
-    return;
-  }
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
-  if (infobar.editing() && (e.code === "ArrowUp" || e.code === "ArrowDown")) return; // (the arrows are the number box's while one is being typed)
-  if (ext.key(e.code)) {
-    e.preventDefault();
-    return;
-  }
-  // digits with an arrow showing begin its number (`MD-32`): the key typed is the first of it, Enter sets it and makes the operation
-  const digit = TYPED[e.code];
-  if (digit !== undefined && ext.pulling() && !infobar.editing()) {
-    if (infobar.startEdit("d", digit)) ext.typedBegun();
-    else {
-      ext.askNumber(); // (the number is not shown yet: it is, and the key goes to it in the next picture)
-      typedFirst = digit;
-    }
-    e.preventDefault();
-    return;
-  }
-  if (sk.key(e.code)) {
-    e.preventDefault();
-    return;
-  } // (Delete, and D with something selected, are the sketch's before they are the game's)
-  if (game.moves(e.code) && !game.on && !e.repeat) startGame(); // (W A S D turn the game on too, and the key that did it moves the eye)
-  if (game.key(e.code, true)) return;
-  if (orbc.orienting() && e.code === "Enter") {
-    orbc.keep();
-    return;
-  }
-  if (e.code === "Escape") {
-    if (more.isOpen()) {
-      more.close();
-      return;
-    }
-    // Esc lets go one step at a time, the nearest first (the old app's `MD-85`): the ring, a box being drawn or waited for, what is armed or open, game mode, the selection
-    if (menu.isOpen()) menu.close();
-    else if (box.cancel() || tools.cancel() || auto.cancel()) return;
-    else if (game.on) endGame();
-    else if (!selection.clear()) orbc.release();
-  }
-});
-addEventListener("keyup", (e) => {
-  game.key(e.code, false);
-});
 document.addEventListener("pointerlockchange", () => {
   if (document.pointerLockElement !== canvas && game.on) endGame();
 });
 
-/** the notices that belong to the state of the page, not to an event: the engine's problem, and "Making..." while it takes a moment */
-let problem = { text: "", handle: null as ReturnType<typeof notify> | null },
-  busySince = 0,
-  making: ReturnType<typeof notify> | null = null;
-function syncNotices(now: number) {
-  const st = studio.state();
-  if ((st.problem || "") !== problem.text) {
-    problem.handle?.clear();
-    problem = {
-      text: st.problem || "",
-      handle: st.problem ? notify(st.problem, { kind: "error", persistent: true }) : null,
-    };
-  }
-  if (st.busy) {
-    if (!busySince) busySince = now;
-    if (!making && now - busySince > 300) making = notify("Making…", { persistent: true });
-  } else {
-    busySince = 0;
-    making?.clear();
-    making = null;
-  }
-}
+const pageNotices = createPageNotices(notify, studio);
 let last = performance.now();
 function frame(now: number) {
+  const placed = plane.placed(),
+    placedKey = plane.placedKey();
   auto.update();
   if (!infobar.editing()) ext.typedDone();
   const dt = Math.min(0.1, (now - last) / 1000);
@@ -893,74 +557,52 @@ function frame(now: number) {
     const sub = game.on ? null : (ext.subject() ?? bodies.subject(sk.active() || ext.active())),
       e = env();
     infobar.show(sub?.info ?? null, sub?.at ?? null, sub?.on ?? null, e.w, e.h);
-    if (typedFirst !== null) {
-      if (infobar.startEdit("d", typedFirst)) ext.typedBegun();
-      typedFirst = null;
-    }
+    const first = keys.takeTyped();
+    if (first !== null && infobar.startEdit("d", first)) ext.typedBegun();
     markdraw.show(game.on ? [] : sk.marks(now), sk.handlers);
   }
   {
     const st = studio.state();
-    list.show({ rows: historyOpen ? rowsOf(st.steps, st.snapshot) : [] });
+    list.show({ rows: files.historyOpen() ? rowsOf(st.steps, st.snapshot) : [] });
   }
-  more.show(moreItems({ hasModel: hasModel(), hasBody: hasBody(), history: historyOpen }));
+  more.show(moreItems({ hasModel: hasModel(), hasBody: hasBody(), history: files.historyOpen() }));
   sk.frame(now);
   tools.update(now);
-  syncNotices(now);
+  pageNotices.sync(now);
   noticeStack.show(notices.visible(now));
   ui.update(view.pageState(s, e));
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
-Object.assign(window, {
-  __sketch: sk,
-  __ext: ext,
-  __studio: studio,
-  __startExtrude: () => tools.arm("extrude"),
-  __bodies: bodies,
-  __selection: selection,
-  __box: box,
-  __cands: (x: number, y: number) =>
-    candidatesAt(x, y).list.map((c) => ({
-      rank: c.rank,
-      px: Math.round(c.px * 10) / 10,
-      depth: c.depth,
-      figure: !!c.figure,
-      from: c.item.from,
-      kind: c.item.from === "body" ? c.item.hit.kind : c.item.kind,
-    })),
-  __visible: (p: V3) => visibleFrom(studio.state().meshes, s.c, p),
-  __more: chooseMore,
-  __record: record,
-  __undo: undo,
-  __restore: restore,
-  __proj3: (p: [number, number, number]) => {
-    const e = env(),
-      q = project(s.c, p, e.w, e.h);
-    return [q.x, q.y];
-  },
-  __tool: (k: string) => tools.arm(k),
-  __tools: tools,
-  __facePlanes: () => [...facePlanes.entries()].map(([k, v]) => [k, v.source.body]),
-  __doc: documentNow,
-  __orb: () => orbc.drawing(null),
-  __bmove: bmove,
-  __px: (p: [number, number]) => {
-    const e = env(),
-      q = project(s.c, to3(planeNow().frame, p), e.w, e.h);
-    return [q.x, q.y];
-  },
-}); // (for the dev checks in a page)
-dev.install({
-  planes: () => ({ sketch: placed, drawn: sk.debug(), ...orbc.debug() }),
-  model,
-  rebuild: world.rebuild,
-  state: () => s,
-  put: (next) => {
-    s = next;
-  },
-  pointer: () => pointer,
+installDevHooks({
+  sk,
+  ext,
+  studio,
+  tools,
+  bodies,
+  selection,
+  box,
+  undo,
+  bmove,
+  orbc,
   game,
-  gizmoScale: () => view.gizmoScale(s),
+  model,
+  world,
+  candidatesAt,
+  chooseMore: files.choose,
+  record,
+  restore,
+  documentNow: files.documentNow,
+  facePlanes: plane.facePlanes,
+  env,
+  view: {
+    get: () => s,
+    set: (next) => {
+      s = next;
+    },
+  },
+  planeFrame: () => plane.now().frame,
+  placed: plane.placed,
+  pointer: () => pointer,
 });

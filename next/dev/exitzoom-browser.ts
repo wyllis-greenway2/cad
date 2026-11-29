@@ -27,9 +27,9 @@ try {
     helds: string[] = [];
   for (let i = 0; i < 5; i++) {
     await page.mouse.move(200, 400);
-    await page.mouse.down();
-    for (let k = 1; k <= 16; k++) await page.mouse.move(200 + k * 5, 400 + k, { steps: 1 }); // just enough to go out
-    await page.mouse.up();
+    await page.mouse.down({ button: "right" });
+    for (let k = 1; k <= 16; k++) await page.mouse.move(200 + k * 5, 400 + k, { steps: 1 }); // just enough to go out (a right drag: a left one is the click's for the first 300 ms, `in_1765`)
+    await page.mouse.up({ button: "right" });
     await page.waitForTimeout(1000); // fully out: the 3D view it entered
     seen.push(await dist());
     helds.push((await heldAt()).join());
