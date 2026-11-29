@@ -5,11 +5,11 @@
 //   4. the ends of the part that went are crossings with other drawn parts
 //   5. every other part is where it was
 //   6. the part keeps its id when any of it is left, on the piece that has its start
-//   node --experimental-strip-types dev/stress-trim.ts [drawings] [seed]
-import type { V2 } from "../src/geometry/vec.ts";
-import { trimAt } from "../src/engine/sketch/trim.ts";
-import { segsOf, solvedPositions, type SketchParams } from "../src/engine/sketch/sketchstep.ts";
-import { alongSeg, pointOnSeg, type Seg } from "../src/engine/sketch/region.ts";
+//   node --experimental-strip-types dev/stress/stress-trim.ts [drawings] [seed]
+import type { V2 } from "../../src/geometry/vec.ts";
+import { trimAt } from "../../src/engine/sketch/trim.ts";
+import { segsOf, solvedPositions, type SketchParams } from "../../src/engine/sketch/sketchstep.ts";
+import { alongSeg, pointOnSeg, type Seg } from "../../src/engine/sketch/region.ts";
 const N = Number(process.argv[2] ?? 300);
 const SEED = Number(process.argv[3] ?? 1);
 let seed = SEED;

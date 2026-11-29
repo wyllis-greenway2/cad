@@ -7,7 +7,7 @@
 //   5. a drag: everything still holds, a fixed point has not moved, and what was not reached is said
 //   6. the same system solved twice gives the same places
 //   7. a constraint taken away: still solves
-//   node --experimental-strip-types dev/stress-sketch.ts [sessions] [seed]
+//   node --experimental-strip-types dev/stress/stress-sketch.ts [sessions] [seed]
 import { writeFileSync } from "node:fs";
 import {
   RELATIONS,
@@ -18,7 +18,7 @@ import {
   type Constraint,
   type Relation,
   type System,
-} from "../src/engine/sketch/solver.ts";
+} from "../../src/engine/sketch/solver.ts";
 const N = Number(process.argv[2] ?? 300);
 let seed = Number(process.argv[3] ?? 1);
 const rnd = () => {

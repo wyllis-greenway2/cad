@@ -48,6 +48,7 @@ export const settings = {
     flyLookScale: 0.25,
   },
   world: {
+    paneMinLevel: 0.001, // (a pane fainter than this is not drawn)
     axisLengthMm: 24,
     arrowRadiusMm: 0.4,
     arrowLengthMm: 1.5,
@@ -117,10 +118,34 @@ export const settings = {
   planes: { snapAxisRad: 0.14, ringButtonPx: 36 }, // (a sketch plane made facing the camera snaps to a world axis within this)
   // the mover orb (`app/src/shared/settings.ts` gizmo): its size as a share of the view distance, how near the pointer must be to take a handle, and how its lines look
   // the marks of a sketch (`dec_marks_on_things`): how long a constraint offered for a part just made or moved stays when nothing is selected, how long it fades (ms), how long a constraint doing work in a drag takes to fade in (ms), how far a press on a mark must move before it is a drag (px), how near on the page marks stand to be one pill, and the gap between a mark and the part it stands on (it stands on it: its lower edge touches the part, so the part can still be pressed)
-  marks: { stayMs: 4000, fadeMs: 700, fadeInMs: 180, arrowClearPx: 34, arrowSidePx: 26 }, // (a bubble stands clear of an arrow shorter than `arrowClearPx`, `arrowSidePx` to the side of its middle)
+  marks: {
+    stayMs: 4000,
+    fadeMs: 700,
+    fadeInMs: 180,
+    arrowClearPx: 34,
+    arrowSidePx: 26,
+    // where a bubble stands round its spot (`dec_mark_placement`): the places tried, in this order (up, up-right, up-left, right, left, down-right, down-left, down; degrees on the page), at each of these distances, the first one free
+    slotAnglesDeg: [270, 315, 225, 0, 180, 45, 135, 90],
+    slotRadiiPx: [30, 48, 66],
+    onSpotRadiiPx: [0, 30, 48, 66], // (a mark that stands on its own spot first tries the spot itself)
+    liftPx: 30, // (a bubble that was moved is held from its spot; a new one first stands this far above it)
+    gridSearch: 12, // (a crowd: how many rings of places round the first are tried before it stands where it is)
+    sizePx: 28, // (a bubble not yet drawn is taken to be this big)
+    othersFade: 0.2, // (while one is pointed at the others are this much of what they were)
+  }, // (a bubble stands clear of an arrow shorter than `arrowClearPx`, `arrowSidePx` to the side of its middle)
   // a pull arrow is dragged by the pointer's movement along the arrow as it looks on the screen; an arrow pointing nearly at the camera looks short, so a movement is counted as no more than this share of the screen's mm to the pixel (else a small movement is a huge pull)
   pull: { minGain: 0.5 },
   mover: {
+    headLength: 0.127, // (of the orb's size, at the head scale of 0.7)
+    headWidthShare: 0.3, // (the old head: 0.02 of the view distance long, a little under a third as wide)
+    ballRadius: 0.064,
+    ballPulseMs: 260, // (the ball breathes while the orb is being oriented)
+    ballPulseGain: 0.35,
+    ballFreeGain: 0.25,
+    ballOrient: [0x2f6fe0, 0x9cc4ff] as [number, number], // (blue, and the lighter blue it breathes to)
+    ballSegments: [16, 12] as [number, number],
+    headSegments: 14,
+    layers: { line: 12, head: 13, ball: 14 }, // (what is drawn over what)
     sizeOfView: 0.11,
     hitPx: 12,
     opacity: 0.6,
@@ -138,6 +163,7 @@ export const settings = {
   }, // (the orb: its size, how near the pointer must be, the lines; the curved arrow: a stem of this share of the straight arrow, then an open circle of this radius, from this angle and this far round)
   buttons: { marginPx: 18, sizePx: 34 },
   ui: {
+    facingLabelAt: 0.5, // (a world button names the side the view looks from once the view is this much round to it)
     font: "system-ui,sans-serif",
     text: "#2b2b2d",
     textRgb: [43, 43, 45],

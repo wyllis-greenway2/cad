@@ -1,5 +1,5 @@
 // scaffolding: a storm of random user actions on a small model; reports page errors, a stuck "Making", and engine problems
-import { S, evalIn } from "./page-lib.ts";
+import { S, evalIn } from "../page-lib.ts";
 import { check } from "./invariants.ts";
 const seed0 = Number(process.argv[3] ?? 1);
 let seed = seed0;

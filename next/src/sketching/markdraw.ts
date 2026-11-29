@@ -27,8 +27,8 @@ export interface PlacedMark {
 
 /** every mark is its own bubble (`in_1650`), known by this */
 const keyOf = (m: Mark) => `${m.id}|${m.over?.join(",") ?? ""}`;
-/** the places round a mark's spot, in the order they are tried: up, up-right, up-left, right, left, down-right, down-left, down; at 30, 48 and 66 px (`dec_mark_placement`) */
-const SLOTS = [270, 315, 225, 0, 180, 45, 135, 90].map((a) => (a * Math.PI) / 180);
+/** the places round a mark's spot, in the order they are tried (`dec_mark_placement`, `settings.marks`) */
+const SLOTS = settings.marks.slotAnglesDeg.map((a) => (a * Math.PI) / 180);
 
 export function createMarkDraw(host: HTMLElement) {
   const layer = document.createElement("div");
@@ -209,21 +209,21 @@ export function createMarkDraw(host: HTMLElement) {
             (document.activeElement as HTMLElement | null)?.closest?.("[data-key]")?.getAttribute("data-key") ??
             null;
           c.style.transition = "opacity .12s";
-          c.style.opacity = String(here && here !== k ? p.mark.alpha * 0.2 : p.mark.alpha);
+          c.style.opacity = String(here && here !== k ? p.mark.alpha * settings.marks.othersFade : p.mark.alpha);
         }
-        const w = e.offsetWidth || 28,
-          h = e.offsetHeight || 28,
+        const w = e.offsetWidth || settings.marks.sizePx,
+          h = e.offsetHeight || settings.marks.sizePx,
           free = (x0: number, y0: number) =>
             !placed.some((b) => x0 < b.x + b.w + 4 && b.x < x0 + w + 4 && y0 < b.y + b.h + 4 && b.y < y0 + h + 4);
         // the first free place round its spot; one the person moved keeps its first place (its offset is from it)
         let ax = p.x - w / 2,
-          ay = off ? p.y - h / 2 : p.y - h / 2 - 30;
+          ay = off ? p.y - h / 2 : p.y - h / 2 - settings.marks.liftPx;
         // (every place tried is on the screen: a spot off the window puts its bubbles at the edge, side by side, not on top of each other)
         const onX = (v: number) => Math.max(4, Math.min(window.innerWidth - w - 4, v)),
           onY = (v: number) => Math.max(4, Math.min(window.innerHeight - h - 4, v));
         if (!off) {
           let found = false;
-          slot: for (const r of p.mark.onSpot ? [0, 30, 48, 66] : [30, 48, 66])
+          slot: for (const r of p.mark.onSpot ? settings.marks.onSpotRadiiPx : settings.marks.slotRadiiPx)
             for (const t of SLOTS) {
               const cx = onX(p.x + Math.cos(t) * r - w / 2),
                 cy = onY(p.y + Math.sin(t) * r - h / 2);
@@ -238,7 +238,7 @@ export function createMarkDraw(host: HTMLElement) {
             // all taken (a crowd, or a spot off the window): the nearest free place on a grid round the first
             const x0 = onX(p.x - w / 2),
               y0 = onY(p.y - h / 2);
-            grid: for (let d = 1; d <= 12; d++)
+            grid: for (let d = 1; d <= settings.marks.gridSearch; d++)
               for (let i = -d; i <= d; i++)
                 for (let j = -d; j <= d; j++) {
                   if (Math.max(Math.abs(i), Math.abs(j)) !== d) continue;

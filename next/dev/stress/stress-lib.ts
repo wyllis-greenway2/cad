@@ -1,10 +1,10 @@
-// The pieces of the stress runs (`dev/stress.ts`, `dev/stress-families.ts`): a seeded random source, the random operation a person might try on the part as it is, and the checks run on every model.
-import * as K from "../src/engine/kernel/kernel.ts";
-import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/kernel/lineage.ts";
-import { same } from "./lib.ts";
+// The pieces of the stress runs (`dev/stress/stress.ts`, `dev/stress/stress-families.ts`): a seeded random source, the random operation a person might try on the part as it is, and the checks run on every model.
+import * as K from "../../src/engine/kernel/kernel.ts";
+import { Engine } from "../../src/engine/engine.ts";
+import { Body } from "../../src/engine/kernel/lineage.ts";
+import { same } from "../lib.ts";
 import { writeFileSync } from "node:fs";
-import type { Step } from "../src/engine/steps/steps.ts";
+import type { Step } from "../../src/engine/steps/steps.ts";
 
 export interface Tally {
   ok: number;

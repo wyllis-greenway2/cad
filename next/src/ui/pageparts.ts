@@ -126,7 +126,7 @@ export function createUi(host: HTMLElement, on: UiHandlers) {
         const k = s.facing.axis === i ? s.facing.strength : 0; // the axis the view is nearest to takes on the teal as the view comes round to it
         const mix = (from: readonly number[], to: readonly number[]) =>
           rgb(from.map((c, j) => Math.round(c + (to[j]! - c) * k)));
-        b.textContent = k > 0.5 ? `${s.facing.sign > 0 ? "+" : "−"}${AXIS_NAME[i]}` : AXIS_NAME[i]!;
+        b.textContent = k > settings.ui.facingLabelAt ? `${s.facing.sign > 0 ? "+" : "−"}${AXIS_NAME[i]}` : AXIS_NAME[i]!;
         b.style.background = mix(whiteRgb, tealRgb);
         b.style.color = mix(textRgb, whiteRgb);
         b.classList.toggle("on", s.plane === i); // the plane that is on: a thinner, lighter border of the button itself

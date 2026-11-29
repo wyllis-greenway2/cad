@@ -3,15 +3,15 @@
 //  B  a sketch is dragged (a pin 20% of its size away): the solved sketch is the factor times the one at 1
 //  C  the offers near a selection, with the reach a screen would give at that zoom (a fixed number of pixels), are the same list
 import { readFileSync, readdirSync } from "node:fs";
-import { initKernel, volume } from "../src/engine/kernel/kernel.ts";
-import { open } from "../src/engine/document.ts";
-import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/kernel/lineage.ts";
-import { solveDefinition } from "../src/engine/sketch/definition.ts";
-import { nearOffers } from "../src/interaction/offers.ts";
-import { keep, viewSystem } from "../src/interaction/drawing.ts";
+import { initKernel, volume } from "../../src/engine/kernel/kernel.ts";
+import { open } from "../../src/engine/document.ts";
+import { Engine } from "../../src/engine/engine.ts";
+import { Body } from "../../src/engine/kernel/lineage.ts";
+import { solveDefinition } from "../../src/engine/sketch/definition.ts";
+import { nearOffers } from "../../src/interaction/offers.ts";
+import { keep, viewSystem } from "../../src/interaction/drawing.ts";
 await initKernel();
-const dir = new URL("../test/fixtures/", import.meta.url).pathname;
+const dir = new URL("../../test/fixtures/", import.meta.url).pathname;
 const FACTORS = (process.env.F ?? "1e-3,1e-2,0.03937,1,25.4,100,300,1e3,1e4,1e5").split(",").map(Number);
 const ANGLE_KINDS = new Set(["angle"]);
 /** every length in a step multiplied by f (angles, counts and ids are not lengths) */

@@ -1,6 +1,6 @@
 // scaffolding: build sketches the way a user would, select every part of each, and flag odd marks (an offer that repeats a locked mark, two marks on one spot, an offer of a part's own ends, errors)
-import type { V2 } from "../src/geometry/vec.ts";
-import { S, dir, evalIn, pxIn, clickIn } from "./page-lib.ts";
+import type { V2 } from "../../src/geometry/vec.ts";
+import { S, dir, evalIn, pxIn, clickIn } from "../page-lib.ts";
 import { writeFileSync } from "node:fs";
 const flagged: string[] = [];
 try {

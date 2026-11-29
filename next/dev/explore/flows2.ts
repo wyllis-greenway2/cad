@@ -1,8 +1,8 @@
 // scaffolding: drag parts and type numbers on arcs, the way a user would; after each step the sketch must hold what it says (every constraint met), keep its parts, show no page error; undo puts it back
-import type { V2 } from "../src/geometry/vec.ts";
-import { S, evalIn, pxIn, clickIn } from "./page-lib.ts";
-import { systemOf } from "../src/engine/sketch/definition.ts";
-import { residualsOf } from "../src/engine/sketch/solver.ts";
+import type { V2 } from "../../src/geometry/vec.ts";
+import { S, evalIn, pxIn, clickIn } from "../page-lib.ts";
+import { systemOf } from "../../src/engine/sketch/definition.ts";
+import { residualsOf } from "../../src/engine/sketch/solver.ts";
 const problems: string[] = [];
 try {
   const { page, errors, close } = await S.open("?boxes=3");

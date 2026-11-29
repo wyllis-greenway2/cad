@@ -13,8 +13,8 @@ const rgb = (c: readonly number[]) => new THREE.Color().setRGB(c[0]!, c[1]!, c[2
 
 export function drawOrb(group: THREE.Group, o: OrbDrawing, w: number, h: number): void {
   const M = settings.mover,
-    hl = o.unit * 0.127 * (M.headScale / 0.7),
-    hr = hl * 0.3; // (the old head: 0.02 of the view distance long, a little under a third as wide)
+    hl = o.unit * M.headLength * (M.headScale / 0.7),
+    hr = hl * M.headWidthShare;
   const ink = rgb(settings.theme.axis),
     teal = rgb(settings.orb.color);
   const add = (m: THREE.Object3D, order: number) => {
@@ -26,14 +26,14 @@ export function drawOrb(group: THREE.Group, o: OrbDrawing, w: number, h: number)
       colour = hot ? teal : ink,
       opacity = hot ? 1 : M.opacity;
     if (hd.kind === "ball") {
-      const k = o.orient ? 0.5 + 0.5 * Math.sin(performance.now() / 260) : 0,
-        blue = new THREE.Color(0x2f6fe0).lerp(new THREE.Color(0x9cc4ff), k); // (being oriented: it breathes blue)
+      const k = o.orient ? 0.5 + 0.5 * Math.sin(performance.now() / M.ballPulseMs) : 0,
+        blue = new THREE.Color(M.ballOrient[0]).lerp(new THREE.Color(M.ballOrient[1]), k); // (being oriented: it breathes blue)
       const ball = new THREE.Mesh(
-        new THREE.SphereGeometry(o.unit * 0.064 * (M.headScale / 0.7) * (1 + 0.35 * k + (o.free ? 0.25 : 0)), 16, 12),
+        new THREE.SphereGeometry(o.unit * M.ballRadius * (M.headScale / 0.7) * (1 + M.ballPulseGain * k + (o.free ? M.ballFreeGain : 0)), ...M.ballSegments),
         new THREE.MeshBasicMaterial({ color: o.orient ? blue : o.free ? teal : colour, depthTest: false }),
       );
       ball.position.copy(vec(hd.points[0]!));
-      add(ball, 14);
+      add(ball, M.layers.ball);
       continue;
     }
     // an arrow with a head at each end is two arms out of the place it is anchored at (the middle point of its three)
@@ -62,15 +62,15 @@ export function drawOrb(group: THREE.Group, o: OrbDrawing, w: number, h: number)
           depthTest: false,
         });
         m.resolution.set(w, h);
-        add(new Line2(g, m), 12);
+        add(new Line2(g, m), M.layers.line);
       }
       const head = new THREE.Mesh(
-        new THREE.ConeGeometry(hr, hl, 14),
+        new THREE.ConeGeometry(hr, hl, M.headSegments),
         new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity, depthTest: false }),
       );
       head.position.copy(base.clone().add(dir.clone().multiplyScalar(hl / 2)));
       head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-      add(head, 13);
+      add(head, M.layers.head);
     });
   }
 }

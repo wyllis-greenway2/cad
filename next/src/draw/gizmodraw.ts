@@ -189,7 +189,7 @@ export function createGizmo(scene: THREE.Scene) {
         line.color.setHex(sf.edge);
         fill.opacity = d.paneLevel * sf.opacity;
         line.opacity = d.paneLevel * sf.edgeOpacity;
-        panes[k]!.visible = d.axesShown && d.paneLevel > 0.001;
+        panes[k]!.visible = d.axesShown && d.paneLevel > settings.world.paneMinLevel;
       }
       if (d.disc) {
         disc.visible = true;

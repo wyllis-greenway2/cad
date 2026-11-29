@@ -1,19 +1,19 @@
-// A dev stress run (not a test, `in_1444`, `in_1548`) for the kinds of model `dev/stress.ts` does not make: curved starts (revolve, loft, sweep, shell), sketches with arcs and holes, named parameters, the document (undo, redo, save and open),
-// exchange (STEP out and back, the STL mesh) and placement (mates between bodies). The checks of `dev/stress.ts` run on the first two (random operations, live equals fresh, an edit put back, nothing changed in place); the others check what
+// A dev stress run (not a test, `in_1444`, `in_1548`) for the kinds of model `dev/stress/stress.ts` does not make: curved starts (revolve, loft, sweep, shell), sketches with arcs and holes, named parameters, the document (undo, redo, save and open),
+// exchange (STEP out and back, the STL mesh) and placement (mates between bodies). The checks of `dev/stress/stress.ts` run on the first two (random operations, live equals fresh, an edit put back, nothing changed in place); the others check what
 // is theirs.
-//   node --experimental-strip-types dev/stress-families.ts family [models] [seed] [steps] [from-to]
+//   node --experimental-strip-types dev/stress/stress-families.ts family [models] [seed] [steps] [from-to]
 //   family: curved | sketch | params | history | document | exchange | place
-import { initKernel } from "../src/engine/kernel/kernel.ts";
-import * as K from "../src/engine/kernel/kernel.ts";
-import { Engine } from "../src/engine/engine.ts";
-import { Body } from "../src/engine/kernel/lineage.ts";
-import { idKey, type Id } from "../src/engine/kernel/id.ts";
-import { rectangle } from "../src/engine/sketch/sketchstep.ts";
-import * as D from "../src/engine/document.ts";
-import { exportBody, meshOf, toBase64 } from "../src/engine/kernel/exchange.ts";
-import type { Step } from "../src/engine/steps/steps.ts";
-import { C0, families, type C } from "./curved-recipe.ts";
-import { same } from "./lib.ts";
+import { initKernel } from "../../src/engine/kernel/kernel.ts";
+import * as K from "../../src/engine/kernel/kernel.ts";
+import { Engine } from "../../src/engine/engine.ts";
+import { Body } from "../../src/engine/kernel/lineage.ts";
+import { idKey, type Id } from "../../src/engine/kernel/id.ts";
+import { rectangle } from "../../src/engine/sketch/sketchstep.ts";
+import * as D from "../../src/engine/document.ts";
+import { exportBody, meshOf, toBase64 } from "../../src/engine/kernel/exchange.ts";
+import type { Step } from "../../src/engine/steps/steps.ts";
+import { C0, families, type C } from "../curved-recipe.ts";
+import { same } from "../lib.ts";
 import { driveModel, makeCtx, randomOp, report, tweakable, type Ctx } from "./stress-lib.ts";
 import { writeFileSync } from "node:fs";
 await initKernel();

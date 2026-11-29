@@ -7,10 +7,10 @@
 //   5. no body the engine holds is changed in place by a later step (still valid, and its fingerprint read again is the one kept)
 //   6. time per step, and how it grows with the length of the chain
 // A model that fails is written to the output with its seed so it can be replayed.
-//   node --experimental-strip-types dev/stress.ts [models] [seed] [steps] [from-to: only these model numbers, e.g. 7 or 20-39; the kernel leaks memory, so a long run is run in chunks of about 20]
-import { initKernel } from "../src/engine/kernel/kernel.ts";
-import { Engine } from "../src/engine/engine.ts";
-import type { Step } from "../src/engine/steps/steps.ts";
+//   node --experimental-strip-types dev/stress/stress.ts [models] [seed] [steps] [from-to: only these model numbers, e.g. 7 or 20-39; the kernel leaks memory, so a long run is run in chunks of about 20]
+import { initKernel } from "../../src/engine/kernel/kernel.ts";
+import { Engine } from "../../src/engine/engine.ts";
+import type { Step } from "../../src/engine/steps/steps.ts";
 import { driveModel, makeCtx, report } from "./stress-lib.ts";
 await initKernel();
 const MODELS = Number(process.argv[2] ?? 20),

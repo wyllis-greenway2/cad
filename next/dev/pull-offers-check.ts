@@ -1,4 +1,4 @@
-// A dev check (not a test, `in_1444`) of the face pull kinds the screen offers, through the worker's questions: a chamfered block's top: Extrude (a prism), Move (the step's depth), Extend (the chamfers carried on to a pyramid); node --experimental-strip-types dev/pullmodes-check.ts
+// A dev check (not a test, `in_1444`) of the face pull kinds the screen offers, through the worker's questions: a chamfered block's top: Extrude (a prism), Move (the step's depth), Extend (the chamfers carried on to a pyramid); node --experimental-strip-types dev/pull-offers-check.ts
 import { initKernel } from "../src/engine/kernel/kernel.ts";
 import * as K from "../src/engine/kernel/kernel.ts";
 import { Engine } from "../src/engine/engine.ts";
