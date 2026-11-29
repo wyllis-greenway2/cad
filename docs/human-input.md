@@ -6988,3 +6988,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 
 ## in_1755 — 2026-11-29 — question
 > (with a model, model_11.cad, a screencast and two screenshots of a sketch: two circles, two tangent lines, a hovered suggestion with a dashed arrow) test dragging parts and typed numbers on arcs in a moment, but first look at this. Whey when I hover on this suggested constraint does it show this extra light little arrow going through the diameter of the circle to the right? Also why do suggested alignment constraints not show a dashed line between the aligned parts in this model? Also why do suggested bubbles stick to the camera on camera rotate but other constraint bubbles stick to the sketch on rotate? Shouldn't they all be treated the same? just that some are in locked or unlocked state? this smells like a duplicate code path for them.
+
+## in_1756 — 2026-11-29 — directive
+> test dragging parts and typed numbers on arcs now
