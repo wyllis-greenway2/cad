@@ -5691,3 +5691,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1515
 `in_1747`: **the fuzz with more seeds** (`dev/fuzz.ts`, seeds 2 to 9, one run at a time, 160 actions each). Seven were clean (no page error, never busy for long, no step held back); seed 1's stuck "ran past the time limit" did not appear again in any of them. Seed 4 found a page error: a relation named a part the sketch no longer had (a hint made before an undo or a delete), and `residualsOf` read a missing point; it now returns no rows for such a relation (`solver.ts`). The seed-1 stall stays unexplained.
+
+## Handoff 1516
+`in_1748`: **fuzz from the human's models, with a stall report.** `dev/fuzz.ts` takes `MODEL=8|9|10` (starts from that file's steps) and prints "STALL" with the last actions when busy lasts over 15 s. 18 runs (models 8, 9, 10 times seeds 1 to 6, 160 actions each): no page error, no stall, no stuck busy; every run ended settled. The only flags: model_10's two pushes ("the push left nothing", known and in the fixtures test), and one "smooth edge" refusal of a round the fuzz asked for on model_8 (a refusal with its reason, the picture kept). Busy began at times (a recipe being made) and always cleared within 15 s. Seed 1's old 30 s stall (box start) did not repeat in 26 runs in all.
