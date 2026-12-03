@@ -188,7 +188,7 @@ test("[K57] on the plane itself the click draws", async () => {
   await build(page, [poly("s1", [[0, 0], [40, 0], [40, 25], [0, 25]]), extrude("e1", "s1", 10)]);
   await page.evaluate(() => (window as any).__tool("rect"));
   await settle(page, 900);
-  const at = await page.evaluate(() => (window as any).__px([-30, -30]) as [number, number]); // (on the ground, off the body)
+  const at = await page.evaluate(() => (window as any).__px([-10, -10]) as [number, number]); // (on the ground, off the body, on the screen)
   await click(page, at);
   await settle(page, 300);
   assert.equal(await page.evaluate(() => (window as any).__sketch.drawStep()), 1, "the first place is down");
@@ -299,7 +299,7 @@ test("[K41] a closed figure behind a body's surface is not picked (the body is);
   await restore(second.page, { "world:1": circle(10, 10, 4) }, [poly("s1", [[0, -30], [40, -30], [40, -5], [0, -5]]), extrude("e1", "s1", 20)]);
   await second.page.evaluate(() => (window as any).__studio.settled());
   await settle(second.page, 900);
-  await click(second.page, await p3(second.page, [10, 0, 10])); await settle(second.page);
+  await click(second.page, await p3(second.page, [12, 0, 10])); await settle(second.page);
   const s = await sel(second.page);
   assert.ok(s?.kind === "region" && s.key === "world:1", `in front of the surface: the figure: ${JSON.stringify(s)?.slice(0, 100)}`);
   await second.close();

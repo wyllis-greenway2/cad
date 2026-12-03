@@ -143,6 +143,7 @@ test("[K25] a picked edge opens a round of about a tenth of its length to type o
   await page.click("[data-bar='opt:chamfer']");
   await page.waitForTimeout(250);
   await type(page, "2");
+  await page.keyboard.press("Enter"); // (the first Enter sets the number, the second applies)
   await settle(page, 800);
   const s = (await steps(page)).at(-1)!;
   assert.equal(s.kind, "round");
