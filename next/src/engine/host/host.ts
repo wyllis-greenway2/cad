@@ -1,5 +1,6 @@
 // The host (E16, E17): the caller's side of the kernel's worker. It sends a recipe and gets a snapshot back, and it keeps three promises the engine alone cannot:
-//  - a step that runs past the time limit is stopped, flagged "ran past the time limit", and the rest of the recipe still runs (the model is never blanked);
+//  - a step that runs past the time limit is stopped, flagged "ran past the time limit", and the rest of the recipe still runs (the model is never blanked); the person can stop the step that is running (`cancel`) and it is held back the same way (`dec_render_ladder`: the limit the page gives is long, a hard stop for what cannot succeed, and the person decides sooner);
+//  - one request at a time (the worker is one): a request made while another runs waits its turn, and a question given a key takes the place of an older one with the same key that has not begun (a pointer's flood of asks makes one answer, the last);
 //  - a kernel that stops (a crash, running out of memory) does the same for the step it was in;
 //  - the worker is restarted between requests once it holds more than the memory budget, and the recipe is sent again, so the memory the kernel does not give back cannot grow without end.
 // The last good snapshot is kept and returned when nothing better can be made.
@@ -18,6 +19,8 @@ export interface HostOptions {
   timeoutMs: number;
   memoryMb: number;
   attempts?: number;
+  /** told when the worker begins a step of the recipe (the page says which step it is making) */
+  onRunning?: (step: string) => void;
 }
 export interface Outcome {
   snapshot: Snapshot;
@@ -34,6 +37,10 @@ export class EngineHost {
   private exited: string | null = null;
   private waiting: ((r: Reply | { type: "gone"; why: string }) => void) | null = null;
   private rss = 0;
+  /** what ends the request that is in flight, for the person's Cancel */
+  private abort: (() => void) | null = null;
+  private tail: Promise<unknown> = Promise.resolve();
+  private keyed = new Map<string, { skip: boolean }>();
   private lastGood: Snapshot | null = null;
   /** steps held back, with the step as it was when it was (a step that is changed is tried again) */
   private held = new Map<string, { why: string; sig: string }>();
@@ -43,22 +50,49 @@ export class EngineHost {
   }
 
   load(steps: Step[], parameters: Record<string, number | string> = {}): Promise<Outcome> {
-    return this.go("load", steps, parameters);
+    return this.locked(() => this.go("load", steps, parameters));
   }
   apply(steps: Step[], parameters: Record<string, number | string> = {}): Promise<Outcome> {
-    return this.go("apply", steps, parameters);
+    return this.locked(() => this.go("apply", steps, parameters));
+  }
+  /** the person's Cancel: the request that is in flight is given up (a recipe: the step it is in is held back and the rest is made; a question: it is answered "cancelled"); whether there was one */
+  cancel(): boolean {
+    const a = this.abort;
+    if (!a) return false;
+    a();
+    return true;
+  }
+  /** requests go one at a time, in the order they came */
+  private locked<T>(f: () => Promise<T>): Promise<T> {
+    const run = this.tail.then(f, f);
+    this.tail = run.catch(() => undefined);
+    return run;
   }
   /**
    * Ask about the recipe the worker holds (a trial, where a number works, the options for a failed step: E28, E35). The answer is plain data. The same limits hold: a question that runs past the time limit
    * or stops the kernel is given up (the worker is restarted, the next recipe is sent whole) and the answer says so; nothing in the recipe or in the picture changes.
    */
-  async ask(q: Ask): Promise<{ ok: true; data: unknown } | { ok: false; why: string }> {
+  ask(q: Ask, key?: string): Promise<{ ok: true; data: unknown } | { ok: false; why: string }> {
+    const mark = { skip: false };
+    if (key) {
+      const older = this.keyed.get(key);
+      if (older) older.skip = true; // (a question of the same key that has not begun is not wanted now)
+      this.keyed.set(key, mark);
+    }
+    return this.locked(async () => {
+      if (key && this.keyed.get(key) === mark) this.keyed.delete(key);
+      if (mark.skip) return { ok: false as const, why: "superseded" };
+      return this.askNow(q);
+    });
+  }
+  private async askNow(q: Ask): Promise<{ ok: true; data: unknown } | { ok: false; why: string }> {
     const w = this.worker;
     if (!w) return { ok: false, why: "no recipe is loaded" };
     const reply = await this.ask1(w, { id: ++this.serial, type: "ask", ask: q });
     if (reply.type === "answer") return { ok: true, data: reply.data };
     if (reply.type === "error") return { ok: false, why: reply.message };
     this.stop();
+    if (reply.type === "cancelled") return { ok: false, why: "cancelled" };
     return {
       ok: false,
       why:
@@ -71,16 +105,21 @@ export class EngineHost {
     return this.lastGood;
   }
   dispose(): void {
+    clearTimeout(this.timer); // (a request still waiting is not answered, and its time limit does not keep the page or a test alive)
     this.worker?.terminate();
     this.worker = null;
   }
 
+  private timer: ReturnType<typeof setTimeout> | undefined;
   private start(): Transport {
     const w = this.spawn();
     // only what the worker that is current says counts: one that was stopped sends its last words late
     w.onMessage((r) => {
       if (this.worker !== w) return;
-      if (r.type === "running") this.running = r.step;
+      if (r.type === "running") {
+        this.running = r.step;
+        this.opts.onRunning?.(r.step);
+      }
       else this.waiting?.(r);
     });
     w.onExit((why) => {
@@ -134,29 +173,44 @@ export class EngineHost {
         why =
           reply.type === "gone"
             ? `the kernel stopped (${reply.why})`
-            : `ran past the time limit (${this.opts.timeoutMs / 1000} s)`;
+            : reply.type === "cancelled"
+              ? "cancelled by you"
+              : `ran past the time limit (${this.opts.timeoutMs / 1000} s)`;
       this.stop();
+      if (reply.type === "cancelled" && (!step || !steps.some((s) => s.id === step))) {
+        events.push(`${why}; no step was running, this is the last good picture`);
+        return { snapshot: this.lastGood ?? { steps: [], current: null, computes: 0, ms: 0, rssMb: 0 }, events, fresh: false };
+      }
       if (!step || !steps.some((s) => s.id === step)) {
         events.push(`${why}; no step to hold back`);
         continue;
       }
-      this.held.set(step, { why: reply.type === "timeout" ? why : `${why} in this step`, sig: sig(step) });
+      this.held.set(step, { why: reply.type === "gone" ? `${why} in this step` : why, sig: sig(step) });
       events.push(`step ${step} held back: ${why}; the kernel restarted and the recipe is sent again`);
     }
     events.push("this recipe could not be made: this is the last good picture");
     return { snapshot: this.lastGood ?? { steps: [], current: null, computes: 0, ms: 0, rssMb: 0 }, events, fresh: false };
   }
 
-  private ask1(w: Transport, req: Request): Promise<Reply | { type: "gone"; why: string } | { type: "timeout" }> {
+  private ask1(w: Transport, req: Request): Promise<Reply | { type: "gone"; why: string } | { type: "timeout" } | { type: "cancelled" }> {
     return new Promise((resolve) => {
       const timer = setTimeout(() => {
         this.waiting = null;
+        this.abort = null;
         resolve({ type: "timeout" });
       }, this.opts.timeoutMs);
-      this.waiting = (r) => {
+      this.timer = timer;
+      this.abort = () => {
         clearTimeout(timer);
         this.waiting = null;
-        if ((r.type === "done" || r.type === "answer") && r.id !== req.id) return;
+        this.abort = null;
+        resolve({ type: "cancelled" });
+      };
+      this.waiting = (r) => {
+        if ((r.type === "done" || r.type === "answer") && r.id !== req.id) return; // (the answer of a request that was given up: not this one's)
+        clearTimeout(timer);
+        this.waiting = null;
+        this.abort = null;
         resolve(r);
       };
       if (this.exited) {

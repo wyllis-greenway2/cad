@@ -12,6 +12,9 @@ import type { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { strokeOf } from "../sketching/draw.ts";
 import { vec } from "./threeutil.ts";
 import type { V3 } from "../geometry/vec.ts";
+import { createSimplifier } from "../render/simplifier.ts";
+import { webSimplifier } from "../render/simplifierweb.ts";
+import { bodyKey, type Form } from "../render/levels.ts";
 
 /** What the bodies need of a picture. */
 export interface BodiesDrawing {
@@ -21,6 +24,10 @@ export interface BodiesDrawing {
   cut?: CutDrawing | null;
   /** a body shown moved and turned (the mover orb's draft): the step that made it, and its matrix (column by column) */
   moved?: { body: string; owners: string[]; matrix: number[] } | null;
+  /** the bodies to draw at a lower form than the whole (by `bodyKey`: the step's id and the body's name): a proxy (a box), a simplified surface with no outline, or only their edges as plain lines. The render ladder's governor decides (`render/governor.ts`). */
+  lower?: ReadonlyMap<string, "proxy" | "coarse" | "lines">;
+  /** the result of the operation being made, as the preview worker made it (`dec_render_ladder`, operation previews): drawn in place of the bodies, with no outline, while it is given */
+  preview?: BodyMesh | null;
 }
 
 /** a body's surface as the old app made it: a slight clear coat over the grey, drawn behind its own outline */
@@ -39,6 +46,8 @@ const bodyMaterial = (envMap: THREE.Texture) =>
   });
 export function createBodies(scene: THREE.Scene, renderer: THREE.WebGLRenderer, model: Model) {
   const envMap = roomTexture(renderer);
+  /** the lower surfaces, made in a worker: a body is its proxy until its surface comes */
+  const simplifier = createSimplifier(webSimplifier());
   // stand-in bodies (rebuilt when the model changes)
   const bodies = new THREE.Group();
   let solids: readonly BodyMesh[] = [];
@@ -56,6 +65,12 @@ export function createBodies(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
       o.traverse((q) => {
         const m = q as THREE.Mesh;
         m.geometry?.dispose();
+        (m.userData.full as THREE.BufferGeometry | undefined)?.dispose();
+        (m.userData.coarseGeo as THREE.BufferGeometry | undefined)?.dispose();
+        (m.userData.proxyGeo as THREE.BufferGeometry | undefined)?.dispose();
+        if (m.userData.full) simplifier.forget(m.uuid);
+        (m.userData.plain as THREE.LineSegments | undefined)?.geometry.dispose();
+        ((m.userData.plain as THREE.LineSegments | undefined)?.material as THREE.Material | undefined)?.dispose();
         for (const x of [m.material].flat()) (x as THREE.Material | undefined)?.dispose();
       });
     }
@@ -97,11 +112,37 @@ export function createBodies(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
         m.userData.thing = b.id;
         m.userData.owner = owner ?? undefined;
         m.userData.look = "";
+        m.userData.full = g;
+        m.userData.shown = "full";
+        m.userData.key = bodyKey(b.id, owner);
+        m.userData.segs = segs;
         bodies.add(m);
       }
     }
   };
   scene.add(bodies);
+  /** the preview of an operation: one surface, rebuilt when the mesh given is another */
+  const previewGroup = new THREE.Group();
+  let previewOf: BodyMesh | null = null;
+  scene.add(previewGroup);
+  const setPreview = (b: BodyMesh | null) => {
+    if (b === previewOf) return;
+    previewOf = b;
+    for (const o of [...previewGroup.children] as THREE.Mesh[]) {
+      o.geometry.dispose();
+      (o.material as THREE.Material).dispose();
+    }
+    previewGroup.clear();
+    bodies.visible = !b;
+    if (!b) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(b.positions, 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(b.normals, 3));
+    g.setIndex(new THREE.BufferAttribute(b.indices, 1));
+    const m = new THREE.Mesh(g, bodyMaterial(envMap));
+    m.userData.preview = true;
+    previewGroup.add(m);
+  };
   const cut = createCutDraw(scene, bodies, renderer);
   /** Each body in the look asked for (looks.ts: the only place a body's colour and opacity are set), changed only when the look changed. */
   const lookBodies = (looks: Record<string, Look> | undefined) => {
@@ -124,6 +165,68 @@ export function createBodies(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
       em.needsUpdate = true;
     }
   };
+  /** a body at one of its forms (the whole, a proxy, a simplified surface or only its edges), changed only when it is asked to change; what a form needs is made the first time it is asked for */
+  const levelOf = (m: THREE.Mesh, want: Exclude<Form, "full"> | undefined) => {
+    const full = m.userData.full as THREE.BufferGeometry | undefined;
+    let form: Form = want ?? "full";
+    if (full && form === "coarse" && !m.userData.coarseGeo) {
+      const idx = full.getIndex()!.array as Uint32Array,
+        got = simplifier.get(m.uuid, full.getAttribute("position").array as Float32Array, idx, (idx.length / 3) * settings.ladder.coarseShare);
+      if (got === undefined)
+        form = "proxy"; // (being made in the worker: a box until it comes)
+      else if (got === null) form = "full";
+      else {
+        const c = new THREE.BufferGeometry();
+        c.setAttribute("position", new THREE.BufferAttribute(got.positions, 3));
+        c.setAttribute("normal", new THREE.BufferAttribute(got.normals, 3));
+        c.setIndex(new THREE.BufferAttribute(got.indices, 1));
+        m.userData.coarseGeo = c;
+      }
+    }
+    if (!full || m.userData.shown === form) return;
+    const outline = m.children[0] as THREE.Object3D;
+    let g = full,
+      surface = true,
+      fat = true,
+      thin = false;
+    if (form === "coarse") {
+      g = m.userData.coarseGeo as THREE.BufferGeometry;
+      fat = false;
+    } else if (form === "proxy") {
+      let c = m.userData.proxyGeo as THREE.BufferGeometry | undefined;
+      if (!c) {
+        full.computeBoundingBox();
+        const bb = full.boundingBox!,
+          size = bb.getSize(new THREE.Vector3()),
+          mid = bb.getCenter(new THREE.Vector3());
+        c = new THREE.BoxGeometry(size.x, size.y, size.z).translate(mid.x, mid.y, mid.z);
+        m.userData.proxyGeo = c;
+      }
+      g = c;
+      fat = false;
+    } else if (form === "lines") {
+      surface = false;
+      fat = false;
+      thin = true;
+      if (!m.userData.plain) {
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(m.userData.segs as Float32Array, 3));
+        const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x222222 }));
+        lines.frustumCulled = false;
+        m.add(lines);
+        m.userData.plain = lines;
+      }
+      const lm = ((m.userData.plain as THREE.LineSegments).material as THREE.LineBasicMaterial),
+        em = (outline as Line2).material as LineMaterial;
+      lm.color.copy(em.color); // (the outline's own colour in the look it has)
+    }
+    m.geometry = g;
+    (m.material as THREE.Material).visible = surface;
+    outline.visible = fat; // (the outline is the dearest part of a body: fat lines)
+    const q = m.userData.plain as THREE.LineSegments | undefined;
+    if (q) q.visible = thin;
+    m.userData.shown = form;
+  };
   const rebuildAll = () => {
     buildBodies();
     lookBodies(undefined);
@@ -132,8 +235,15 @@ export function createBodies(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   rebuildAll();
   return {
     rebuild: rebuildAll,
+    /** at which level each body is drawn now, and whether its outline shows (what a check in a page reads) */
+    levels: () =>
+      (bodies.children as THREE.Mesh[])
+        .filter((m) => m.userData.full)
+        .map((m) => ({ thing: m.userData.thing as string, outline: m.children[0]!.visible, shown: m.userData.shown as string, key: m.userData.key as string, surface: (m.material as THREE.Material).visible, plain: !!(m.userData.plain as THREE.LineSegments | undefined)?.visible, tris: (m.geometry.getIndex()?.count ?? 0) / 3 })),
     /** a new surface in the Solid look (the same as a body's own: a drawing that shows a body to be made uses it) */
     solid: (): THREE.Material => bodyMaterial(envMap),
+    /** whether a preview is drawn now (for checks) */
+    previewing: (): boolean => previewOf !== null,
     /** The bodies the engine made, as the last list given. */
     solids: () => solids,
     /** The bodies the engine made (replaced as a whole). */
@@ -144,7 +254,9 @@ export function createBodies(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
     update(d: BodiesDrawing, w: number, h: number) {
       for (const e of edgeMaterials) e.resolution.set(w, h);
       lookBodies(d.looks);
+      setPreview(d.preview ?? null);
       for (const m of bodies.children as THREE.Mesh[]) {
+        levelOf(m, d.lower?.get(m.userData.key as string));
         // a body shown moved (the mover orb's draft): its own matrix; the others as they were
         if (!solids.some((b) => b.id === m.userData.thing)) continue;
         const mv =

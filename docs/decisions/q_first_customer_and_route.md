@@ -3,7 +3,7 @@ id: q_first_customer_and_route
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_1786, in_1799
+human_input: in_1796, in_1809
 date: 2026-12-03
 depends_on:
 alternative_to:

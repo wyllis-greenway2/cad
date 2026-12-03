@@ -22,4 +22,4 @@ alternative_to:
 
 The reduction was chosen first because it gives every mesh the app's whole set of edits at once and costs one function; the mesh body is the larger piece and serves a different use. The AI recommends waiting for the human's use before building it (`prin_function_over_form`).
 
-**Direction since (`in_1797`, `in_1799`, `dec_import_doctor`):** the original mesh is kept inside the project and a file that is too large for an exact solid imports as a mesh body, with the reduced solid or the restored solid made from it when wanted. The human's answer to the three questions above (reference, a bed layout, editing) has not been given; the direction serves all three, and the mesh body's build is still to be decided.
+**Direction since (`in_1807`, `in_1809`, `dec_import_doctor`):** the original mesh is kept inside the project and a file that is too large for an exact solid imports as a mesh body, with the reduced solid or the restored solid made from it when wanted. The human's answer to the three questions above (reference, a bed layout, editing) has not been given; the direction serves all three, and the mesh body's build is still to be decided.

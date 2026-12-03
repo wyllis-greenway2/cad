@@ -60,6 +60,7 @@ export function createWorld(canvas: HTMLCanvasElement, model: Model) {
   let size = "";
   return {
     rebuild: bodies.rebuild,
+    levels: bodies.levels,
     /** The bodies the engine made (replaced as a whole). */
     setBodies: bodies.setSolids,
     render(d: Drawing) {

@@ -3,14 +3,14 @@ id: prin_work_never_hostage
 kind: principle
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1799, in_1789, in_1791, in_1792
+human_input: in_1809, in_1799, in_1801, in_1802
 date: 2026-12-03
 depends_on:
 alternative_to:
 ---
 # A person's work is never held hostage
 
-Proposed by the AI from the research and the human's words, approved by the human (`in_1799`; the open file format is **not** part of this, it is `q_open_file_format`):
+Proposed by the AI from the research and the human's words, approved by the human (`in_1809`; the open file format is **not** part of this, it is `q_open_file_format`):
 
 1. **Files are theirs and private by default.** A plan change, a lapse or a cancellation never makes a file public and never takes it away.
 2. **A lapsed account is read-only, never locked out.** Opening, viewing, version history and **full-quality export** keep working after a trial ends, a subscription lapses or it is cancelled. (The baseline to beat is Fusion's "Basic Access": `docs/business/market_research.md`.)

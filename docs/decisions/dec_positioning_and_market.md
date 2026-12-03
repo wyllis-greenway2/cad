@@ -3,7 +3,7 @@ id: dec_positioning_and_market
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1786, in_1787, in_1788, in_1792, in_1799
+human_input: in_1796, in_1797, in_1798, in_1802, in_1809
 date: 2026-12-03
 depends_on:
   - prin_carrot_no_stick: the trust half of the position is this principle
@@ -12,7 +12,7 @@ alternative_to:
 ---
 # Position: the CAD that never holds your work hostage, with an interface people enjoy
 
-**The position** (`in_1799`): a browser CAD whose interface is far better than the free tools (the human's first-hand reason for building it, `in_1786`), at a fair price, with a promise that a person's work is never held hostage. The routes (`dec_routes_server_side`) are the long-term moat.
+**The position** (`in_1809`): a browser CAD whose interface is far better than the free tools (the human's first-hand reason for building it, `in_1796`), at a fair price, with a promise that a person's work is never held hostage. The routes (`dec_routes_server_side`) are the long-term moat.
 
 **The moats, in the order of strength (the AI's reading, approved):**
 1. **Routes and services** (server side, curated data, validated output): hardest to copy.

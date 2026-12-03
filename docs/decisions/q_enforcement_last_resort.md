@@ -3,7 +3,7 @@ id: q_enforcement_last_resort
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_1790, in_1799
+human_input: in_1800, in_1809
 date: 2026-12-03
 depends_on:
 alternative_to:

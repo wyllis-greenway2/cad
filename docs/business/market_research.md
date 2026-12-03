@@ -1,6 +1,6 @@
 # Market research for the business layer (2026-12-03)
 
-What was looked up while the business layer was discussed (`in_1783` to `in_1799`), kept so the decision entries can point here and not repeat it. **Everything below is from web searches (vendor pages, support articles, forum posts, blogs): anecdotal, not a survey.** Each point says whether a source was seen (`sourced`) or is the AI's background knowledge (`general`, to be checked). Pages change often: re-check before quoting a price or a limit in public. The source rows are in `docs/sources/README.md` (status `searched`: only search results were seen, none of the pages was opened in full).
+What was looked up while the business layer was discussed (`in_1793` to `in_1809`), kept so the decision entries can point here and not repeat it. **Everything below is from web searches (vendor pages, support articles, forum posts, blogs): anecdotal, not a survey.** Each point says whether a source was seen (`sourced`) or is the AI's background knowledge (`general`, to be checked). Pages change often: re-check before quoting a price or a limit in public. The source rows are in `docs/sources/README.md` (status `searched`: only search results were seen, none of the pages was opened in full).
 
 ## Competitors and what they restrict
 

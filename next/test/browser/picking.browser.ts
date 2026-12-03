@@ -236,10 +236,14 @@ test("[K64] bodies picked whole are carried only in free move; in normal a drag 
   await page.mouse.up(); await settle(page, 300);
   // a click on the body picked whole picks that part alone
   const moved = s.mv.now.origin as number[];
+  // what the click picks is read as it is picked: the click also ends the carry (a move step), and when that step's body lands the selection of the old one is put away
+  await page.evaluate(() => { const sel = (window as any).__selection, f = sel.setBody; (window as any).__picked = []; sel.setBody = (p: any) => { (window as any).__picked.push(p && { faces: p.faces.length, whole: p.whole.length }); return f(p); }; return 1; });
   await click(page, await p3(page, [moved[0]! - 8, moved[1]! - 6, moved[2]! + 10])); // (a place on the top face of the body where it stands now)
   await settle(page, 700);
   const t = await state(page);
-  assert.ok(t.b.sel.faces.length === 1 && t.b.sel.whole.length === 0 && t.mv === null, `a face alone: ${JSON.stringify(t.b.sel)}`);
+  const picked = await page.evaluate(() => (window as any).__picked as ({ faces: number; whole: number } | null)[]);
+  assert.deepEqual(picked.at(0), { faces: 1, whole: 0 }, `a face alone: ${JSON.stringify(picked)}`);
+  assert.equal(t.mv, null, "the carry is over");
   await close();
 });
 

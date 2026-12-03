@@ -3,7 +3,7 @@ id: dec_mesh_restore
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1792, in_1795, in_1799
+human_input: in_1802, in_1805, in_1809
 date: 2026-12-03
 depends_on:
   - dec_import_doctor: it is the "make it better" choice of the import flow
@@ -11,7 +11,7 @@ alternative_to:
 ---
 # Restore a mesh: one recognition engine, two results (a smoother mesh, an editable solid)
 
-The human asked whether a coarse STL (such as Shapr3D's free export) can be upscaled (`in_1792`) and saw that the same tool could turn an STL into a real solid (`in_1795`). **Direction, approved (`in_1799`); nothing is built; in the base plan.**
+The human asked whether a coarse STL (such as Shapr3D's free export) can be upscaled (`in_1802`) and saw that the same tool could turn an STL into a real solid (`in_1805`). **Direction, approved (`in_1809`); nothing is built; in the base plan.**
 
 **Why it can work for parts made in CAD:** the vertices of a coarse mesh lie on the true surface and only the flat triangles between them cut across, so a ring of vertices on one circle can be fitted back to the circle, and the planes, cylinders, cones and spheres can be found and rebuilt. One recognition engine gives two outputs: a clean fine mesh for printing, or an exact solid with real faces you can edit (push and pull, cut, round, extrude from).
 

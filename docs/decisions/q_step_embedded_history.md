@@ -3,14 +3,14 @@ id: q_step_embedded_history
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_1795, in_1799
+human_input: in_1805, in_1809
 date: 2026-12-03
 depends_on:
 alternative_to:
 ---
 # Can the app's history travel inside a STEP file without breaking other programs?
 
-**The idea, liked by the human (`in_1795`, `in_1799`):** an export bundle (STL, 3MF and a STEP) in which the STEP also carries the app's recipe, so that opened in our app the full history returns and opened in any other program the geometry is as usual. People who download such a file and open it here get a better experience than from an STL, and nothing is trapped because the geometry opens anywhere.
+**The idea, liked by the human (`in_1805`, `in_1809`):** an export bundle (STL, 3MF and a STEP) in which the STEP also carries the app's recipe, so that opened in our app the full history returns and opened in any other program the geometry is as usual. People who download such a file and open it here get a better experience than from an STL, and nothing is trapped because the geometry opens anywhere.
 
 **The risk is not preservation but compatibility:** our own importer reads the file's bytes, so a file that goes straight from our export to someone's copy of our app never passes through another program. The requirement is that **other programs do not choke on the extra data**. (If another program re-exports the file, our history is lost and the geometry stays: acceptable.)
 

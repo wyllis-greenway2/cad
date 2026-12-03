@@ -135,6 +135,45 @@ export const settings = {
   }, // (a bubble stands clear of an arrow shorter than `arrowClearPx`, `arrowSidePx` to the side of its middle)
   // a pull arrow is dragged by the pointer's movement along the arrow as it looks on the screen; an arrow pointing nearly at the camera looks short, so a movement is counted as no more than this share of the screen's mm to the pixel (else a small movement is a huge pull)
   pull: { minGain: 0.5 },
+  /** the render ladder (`dec_render_ladder`): what is drawn of each body, and how much of it */
+  ladder: {
+    /** what all the bodies drawn may cost together, in triangles (a fat line's segment counts `segmentCost` of them, as measured in `docs/rebuild/render_measurements.md`); fixed here until the adaptive ceiling is built */
+    budget: 600_000,
+    segmentCost: 8,
+    /** while the view is worked, the share of the budget that is allowed (the rest of the bodies are drawn at a lower level at once) */
+    workingShare: 0.4,
+    /** a body is drawn at its lower level until this long after the hand lets go (ms) */
+    settleMs: 150,
+    /** a body of fewer triangles than this is never simplified */
+    minTriangles: 4000,
+    /** the lower level of a body has this share of its triangles */
+    coarseShare: 0.1,
+    /** a body's proxy is a box: 12 triangles; a body that is not much dearer than that has no proxy */
+    proxyTriangles: 12,
+    /** a plain line's segment costs one triangle (a fat line's `segmentCost`) */
+    lineCost: 1,
+    /** how much more a selected body matters than anything seen, and a body an operation needs (they come first whatever the size on the screen) */
+    selectedRank: 1e6,
+    needRank: 1e9,
+    /** how long a step is making before the page says how long, and offers Cancel (ms) */
+    progressAfterMs: 2000,
+    /** a step that has run this long is given up and held back, whatever the person does: the hard stop for what cannot succeed (ms); a slow step is the person's to cancel, much sooner */
+    hardLimitMs: 600_000,
+    /** the adaptive ceiling: `budget` is where it begins (and what a person's own setting of it sets); it is cut when the pictures of the worked view are slower than `slowMs` on the mean of `ceilingWindow` of them, and creeps up when they are quicker than `fastMs` and something is drawn lower for it; it is remembered on the device */
+    adaptive: true,
+    ceilingMin: 30_000,
+    ceilingMax: 5_000_000,
+    ceilingWindow: 30,
+    slowMs: 24,
+    fastMs: 18,
+    ceilingCut: 0.7,
+    ceilingCreep: 1.1,
+    ceilingStallMs: 250,
+    /** an operation's preview is meshed this coarse: this share of the model's size, as the tolerance */
+    previewTolerance: 0.01,
+    /** the preview worker (a second kernel, about 100 MB) is let go when it has had nothing to do this long (ms) */
+    previewIdleMs: 30_000,
+  },
   mover: {
     headLength: 0.127, // (of the orb's size, at the head scale of 0.7)
     headWidthShare: 0.3, // (the old head: 0.02 of the view distance long, a little under a third as wide)

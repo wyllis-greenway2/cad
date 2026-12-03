@@ -3,7 +3,7 @@ id: dec_import_doctor
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1794, in_1795, in_1797, in_1799
+human_input: in_1804, in_1805, in_1807, in_1809
 date: 2026-12-03
 depends_on:
   - prin_work_never_hostage: "no silent changes", "never degrade" and "keep the original" are the rules this flow carries out
@@ -11,7 +11,7 @@ alternative_to:
 ---
 # An import flow that checks, repairs, reports and never hangs
 
-The human asked for an import flow that sets the unit, can remesh (upscale) an STL and can turn it into a real solid, with mesh repair, a fix for slow imports and a fix for silent loss (`in_1797`); approved with the AI's design (`in_1799`). **Direction only: nothing is built.** It changes the current limits written in `dec_import_mesh` and `dec_exchange_gaps` (STL always in millimetres; holes over 64 edges and non-manifold meshes refused; meshes over 12,000 triangles reduced) and answers `q_mesh_body` in direction.
+The human asked for an import flow that sets the unit, can remesh (upscale) an STL and can turn it into a real solid, with mesh repair, a fix for slow imports and a fix for silent loss (`in_1807`); approved with the AI's design (`in_1809`). **Direction only: nothing is built.** It changes the current limits written in `dec_import_mesh` and `dec_exchange_gaps` (STL always in millimetres; holes over 64 edges and non-manifold meshes refused; meshes over 12,000 triangles reduced) and answers `q_mesh_body` in direction.
 
 **Steps:** (1) detect what the file really is (done today); (2) **units:** ask with a smart guess (for an STL show the size both ways and warn on an implausible one; a STEP or 3MF states its own unit); (3) **check and repair** with the problems shown on the model; (4) **choose:** keep as is (a mesh body, exact), make a smoother mesh, or make an editable solid (`dec_mesh_restore`); (5) **a report.**
 

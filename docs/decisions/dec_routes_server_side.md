@@ -3,7 +3,7 @@ id: dec_routes_server_side
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1786, in_1799
+human_input: in_1796, in_1809
 date: 2026-12-03
 depends_on:
   - prin_manufacture_agnostic: a route is a separate module that takes a finished model; the model itself knows nothing of any route
@@ -13,7 +13,7 @@ alternative_to:
 ---
 # Manufacturing routes are services behind the contract, server side by default
 
-**The human's end state** (`in_1786`): the base model has manufacturing **routes** that prepare production files: a sand casting route (pattern with draft, shrinkage scaling, parting line, flask), CNC machining (material, toolpaths from a blank, G-code), plasma / laser / waterjet (kerf, nesting), and a print splitter that cuts a part to fit the bed with keys of the right tolerance (less valuable: many tools exist). Approved with the AI's reading (`in_1799`):
+**The human's end state** (`in_1796`): the base model has manufacturing **routes** that prepare production files: a sand casting route (pattern with draft, shrinkage scaling, parting line, flask), CNC machining (material, toolpaths from a blank, G-code), plasma / laser / waterjet (kerf, nesting), and a print splitter that cuts a part to fit the bed with keys of the right tolerance (less valuable: many tools exist). Approved with the AI's reading (`in_1809`):
 
 - A route is **plain data in, plain data out**: the client sends a model and settings (exact solid or recipe), the server returns plain data (a mesh with per-face values for a draft-angle colour map, polylines for a toolpath, a G-code file). The client is a **renderer** of results, so copying it copies none of the route's knowledge (curated shrink tables, tool and machine libraries, post-processors, validation).
 - This matches `prin_manufacture_agnostic` (no route knowledge in the modeller) and `inv_manufacturing_boundary` (one contract, one registry) as they stand; **nothing in those entries changes**. The blueprint listed CAM as not yet done (`docs/origin/CAD_Blueprint.original.md` section 19): this is a widening of scope, decided by the human.

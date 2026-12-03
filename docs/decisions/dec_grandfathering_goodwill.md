@@ -3,7 +3,7 @@ id: dec_grandfathering_goodwill
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1790, in_1799
+human_input: in_1800, in_1809
 date: 2026-12-03
 depends_on:
   - prin_carrot_no_stick: honesty and "no surprise" are why changes happen at renewal and with notice, and why the policy is stated openly
@@ -11,9 +11,9 @@ alternative_to:
 ---
 # Grandfathering is goodwill with a structure, not a contract promise
 
-Set by the human (`in_1790`): the company does not promise to keep every deal for ever; as a **guideline** it keeps the terms of people who stay subscribed without a break, as long as the company is not running at a loss. At each renewal it may set new terms. A structural system makes the guideline easy to follow, so people on automatic billing stay on their plan without a break.
+Set by the human (`in_1800`): the company does not promise to keep every deal for ever; as a **guideline** it keeps the terms of people who stay subscribed without a break, as long as the company is not running at a loss. At each renewal it may set new terms. A structural system makes the guideline easy to follow, so people on automatic billing stay on their plan without a break.
 
-**How, as approved (`in_1799`):**
+**How, as approved (`in_1809`):**
 - Each thing a person pays for (the base plan, each module) is a **line item** that records its own price, start date and terms version. A lock is per line item, not per account.
 - At a renewal the same terms roll on by default, or new terms are offered with notice.
 - **Continuity earns the lock.** A grace period for a lapse (60 to 90 days, to be settled) keeps the lock through a failed card or a pause.

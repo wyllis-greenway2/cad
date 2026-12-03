@@ -30,10 +30,29 @@ export function createNoticeStack(host: HTMLElement) {
         const t = TONE[n.kind],
           bg = t.bg === "pill" ? settings.ui.pill : t.bg,
           fg = t.fg === "pillText" ? settings.ui.pillText : t.fg;
-        if (r.textContent !== n.text) r.textContent = n.text;
+        let label = r.querySelector<HTMLElement>("[data-notice-text]");
+        if (!label) {
+          label = document.createElement("span");
+          label.dataset.noticeText = "";
+          r.prepend(label);
+        }
+        if (label.textContent !== n.text) label.textContent = n.text;
+        let btn = r.querySelector<HTMLButtonElement>("button");
+        if (n.action && !btn) {
+          btn = document.createElement("button");
+          btn.dataset.noticeAction = "";
+          btn.style.cssText = `margin-left:12px;padding:2px 10px;border-radius:10px;border:1px solid ${fg};background:transparent;color:${fg};font:inherit;cursor:pointer`;
+          r.append(btn);
+        }
+        if (!n.action && btn) btn.remove();
+        if (n.action && btn) {
+          if (btn.textContent !== n.action.label) btn.textContent = n.action.label;
+          const run = n.action.run;
+          btn.onclick = () => run(); // (the latest action is what a press does)
+        }
         r.dataset.persistent = String(n.persistent);
         r.dataset.notice = n.kind;
-        r.style.cssText = `padding:7px 14px;border-radius:15px;background:${bg};color:${fg};font:13px ${settings.ui.font};text-align:center;opacity:${n.fade}`;
+        r.style.cssText = `padding:7px 14px;border-radius:15px;background:${bg};color:${fg};font:13px ${settings.ui.font};text-align:center;opacity:${n.fade};pointer-events:${n.action ? "auto" : "none"}`;
         el.append(r); // (appended again in order, so the oldest is on top)
       }
       for (const [id, r] of rows)
