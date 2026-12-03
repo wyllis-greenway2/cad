@@ -39,6 +39,9 @@ The gear donut, worm disc and sweep tube are a step's proxy; the gear tool's too
 - **Phase A, the display ladder (safe):** the kernel builds everything exactly as today; the rungs are only about what is drawn, uploaded and kept in page memory. Steps: (1) measure (fat lines against plain lines, triangle and draw-call limits, frame cost, memory of a second kernel worker, the first read of a large STEP file); (2) the store and the governor driven by interaction only; (3) proxies, lines, and the progress mark and summary; (4) the worker pair, the request queue and the priorities; (5) operation previews (pull, round, move) on the ladder.
 - **Phase B, laddered kernel work (only after A, and only where independence is proven):** deferring or skipping kernel builds of bodies nobody needs. The old attribution rule missed 13 of 65 steps (a body moved through another's place), and a body a later boolean uses must be built exactly at any rung. Open questions in `q_render_ladder_gaps`.
 
+## Measured (Phase A step 1, `docs/rebuild/render_measurements.md`)
+The first numbers change three things said above: the lines rung is chosen for detail, not speed (plain lines cost about a triangle each, fat lines 8 to 11 times that; for a flat-faced body edge segments are about as many as triangles); a lower surface rung must be a simplified mesh, not a looser tolerance (flat faces do not get lighter by tolerance, and meshing time follows face count), so the coarse surface rung is needed; and Phase B is necessary for large assemblies (a kernel solid costs 30 to 60 MB per 1000 small bodies, about 3 ms each to read). A second kernel is about 100 MB idle.
+
 ## Not built yet
 Nothing. Occlusion culling is out for now (`in_1776`). No coarse surface rung yet.
 

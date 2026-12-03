@@ -7069,3 +7069,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 
 ## in_1782 — 2026-12-03 — approval
 > yes write the decision with phase A and B
+
+## in_1783 — 2026-12-03 — directive
+> yes start on the measuring
