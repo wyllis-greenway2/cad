@@ -148,6 +148,15 @@ export const settings = {
     minTriangles: 4000,
     /** the lower level of a body has this share of its triangles */
     coarseShare: 0.1,
+    /** a body's proxy is a box: 12 triangles; a body that is not much dearer than that has no proxy */
+    proxyTriangles: 12,
+    /** a plain line's segment costs one triangle (a fat line's `segmentCost`) */
+    lineCost: 1,
+    /** how much more a selected body matters than anything seen, and a body an operation needs (they come first whatever the size on the screen) */
+    selectedRank: 1e6,
+    needRank: 1e9,
+    /** how long a step is making before the page says how long (ms) */
+    progressAfterMs: 2000,
   },
   mover: {
     headLength: 0.127, // (of the orb's size, at the head scale of 0.7)

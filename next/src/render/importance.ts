@@ -32,3 +32,7 @@ export function importanceOf(b: Bounds, project: Projector, w: number, h: number
   const seen = Math.hypot(Math.min(x1, w) - Math.max(x0, 0), Math.min(y1, h) - Math.max(y0, 0)); // (the part of its box that is on the screen)
   return seen * (1 - 0.5 * Math.min(1, away));
 }
+
+/** What a body is worth now: what an operation needs of it, then what is selected, then how it looks on the screen (the ranks are so far apart that no size on the screen can pass them). */
+export const rankOf = (seen: number, flags: { selected?: boolean; need?: boolean }, ranks: { selectedRank: number; needRank: number }): number =>
+  seen + (flags.selected ? ranks.selectedRank : 0) + (flags.need ? ranks.needRank : 0);

@@ -17,6 +17,7 @@ import { flushPull, planesOf, type PlaneRef } from "./engine/steps/flush.ts";
 import { createFileMenu } from "./app/filemenu.ts";
 import { createGame } from "./view/game.ts";
 import { createLadder } from "./app/ladderwire.ts";
+import { bodyKey } from "./render/levels.ts";
 import { createInfoBar } from "./ui/infobardraw.ts";
 import { attach } from "./view/input.ts";
 import type { App } from "./app/docstate.ts";
@@ -486,8 +487,18 @@ document.addEventListener("pointerlockchange", () => {
   if (document.pointerLockElement !== canvas && game.on) endGame();
 });
 
-const pageNotices = createPageNotices(notify, studio);
-const ladder = createLadder({ canvas, meshes: () => studio.state().meshes, view: () => ({ c: s.c, w: env().w, h: env().h }) });
+const ladder = createLadder({
+  canvas,
+  meshes: () => studio.state().meshes,
+  view: () => ({ c: s.c, w: env().w, h: env().h }),
+  selected: () => {
+    const pick = selection.body();
+    if (!pick) return new Set();
+    const owners = [...pick.faces, ...pick.edges, ...pick.vertices].map((x) => x.body).concat(pick.whole);
+    return new Set(owners.map((o) => bodyKey(pick.body, o || null)));
+  },
+});
+const pageNotices = createPageNotices(notify, studio, ladder);
 let last = performance.now();
 function frame(now: number) {
   const placed = plane.placed(),
@@ -534,7 +545,7 @@ function frame(now: number) {
           ),
         }
       : {}),
-    coarse: ladder.coarse(now),
+    lower: ladder.lower(now),
     cut: placed && !placedKey ? { origin: placed.origin, n: placed.normal } : null, // (made once with the plane, from the side the camera looked from; it turns and moves with the plane, and does not change with the camera)
   });
   badge.show(tools.armed()?.icon ?? null, game.on ? null : pointer);

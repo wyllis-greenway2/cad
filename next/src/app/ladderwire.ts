@@ -1,41 +1,66 @@
-// The render ladder as the page uses it (`dec_render_ladder`, Phase A step 2): which bodies are drawn at a lower level this picture. The governor decides (render/governor.ts); this watches the pointer for the working of the view, reads the bodies' costs and importance, and keeps the answer until something it depends on changes, so a picture with nothing changed costs a comparison. Today the only lower level is a simplified surface with no outline; a small body has none.
+// The render ladder as the page uses it (`dec_render_ladder`, Phase A steps 2 and 3): which body is drawn at which lower form this picture. The governor decides (render/governor.ts); this watches the pointer for the working of the view, reads each body's cost and importance (the camera, what is selected, what an operation needs), and keeps the answer until something it depends on changes, so a picture with nothing changed costs a comparison. A "body" here is a body of the answer (its name inside the step's mesh), because that is what bodydraw draws as one thing.
 import { project, type Cam } from "../view/camera.ts";
 import { settings } from "../settings.ts";
 import { createActivity } from "../render/activity.ts";
 import { budgetFor, govern, type Candidate } from "../render/governor.ts";
-import { importanceOf, type Bounds } from "../render/importance.ts";
+import { importanceOf, rankOf, type Bounds } from "../render/importance.ts";
+import { bodyKey, levelsNeeding, levelsOf, type Form, type Level, type Part } from "../render/levels.ts";
 import type { BodyMesh } from "./studio.ts";
 
 export interface LadderParts {
   /** the canvas the view is worked on */ canvas: HTMLElement;
   meshes: () => readonly BodyMesh[];
   view: () => { c: Cam; w: number; h: number };
+  /** the bodies selected, as keys (`bodyKey`) */ selected?: () => ReadonlySet<string>;
 }
 
-const boundsCache = new WeakMap<BodyMesh, Bounds>();
-function boundsOf(m: BodyMesh): Bounds {
-  let b = boundsCache.get(m);
-  if (b) return b;
-  const lo: [number, number, number] = [Infinity, Infinity, Infinity],
-    hi: [number, number, number] = [-Infinity, -Infinity, -Infinity];
-  for (let i = 0; i < m.positions.length; i += 3)
+
+export interface Item extends Part {
+  key: string;
+  bounds: Bounds;
+}
+const itemCache = new WeakMap<BodyMesh, Item[]>();
+/** the bodies in a step's mesh, with what each costs and where it stands (as `bodydraw` splits it: one body when the answer has one name or none) */
+export function itemsOf(m: BodyMesh): Item[] {
+  const hit = itemCache.get(m);
+  if (hit) return hit;
+  const owners = [...new Set(m.faces.map((f) => f.body ?? ""))];
+  const out: Item[] = [];
+  const newBounds = () => ({ lo: [Infinity, Infinity, Infinity] as [number, number, number], hi: [-Infinity, -Infinity, -Infinity] as [number, number, number] });
+  const grow = (b: Bounds, v: number) => {
     for (let k = 0; k < 3; k++) {
-      const v = m.positions[i + k]!;
-      if (v < lo[k]!) lo[k] = v;
-      if (v > hi[k]!) hi[k] = v;
+      const x = m.positions[3 * v + k]!;
+      if (x < b.lo[k]!) b.lo[k] = x;
+      if (x > b.hi[k]!) b.hi[k] = x;
     }
-  b = { lo, hi };
-  boundsCache.set(m, b);
-  return b;
+  };
+  if (owners.length <= 1) {
+    const b = newBounds();
+    for (let v = 0; v < m.positions.length / 3; v++) grow(b, v);
+    out.push({ key: bodyKey(m.id, null), tris: m.indices.length / 3, segs: m.edges.length / 6, bounds: b });
+  } else
+    for (const o of owners) {
+      const b = newBounds();
+      let tris = 0;
+      for (const f of m.faces) {
+        if ((f.body ?? "") !== o) continue;
+        tris += f.count / 3;
+        for (let i = f.start; i < f.start + f.count; i++) grow(b, m.indices[i]!);
+      }
+      let segs = 0;
+      for (const p of m.edgeParts) if ((p.body ?? "") === o) segs += p.to - p.from;
+      out.push({ key: bodyKey(m.id, o), tris, segs, bounds: b });
+    }
+  itemCache.set(m, out);
+  return out;
 }
 
-/** what a body costs at each level it has: the lower (a simplified surface, no outline) when it is big enough to have one, then the whole */
-export function costsOf(m: BodyMesh): number[] {
-  const s = settings.ladder,
-    tris = m.indices.length / 3,
-    full = tris + s.segmentCost * (m.edges.length / 6);
-  return tris < s.minTriangles ? [full] : [Math.ceil(tris * s.coarseShare), full];
-}
+const costs = () => ({ ...settings.ladder });
+
+/** the levels of one body, and the same when an operation needs its lines */
+export const levelsFor = (i: Part, needLines: boolean): Level[] => (needLines ? levelsNeeding(i, costs()) : levelsOf(i, costs()));
+
+export type Lower = ReadonlyMap<string, Exclude<Form, "full">>;
 
 export function createLadder(p: LadderParts) {
   const activity = createActivity(settings.ladder.settleMs);
@@ -45,37 +70,60 @@ export function createLadder(p: LadderParts) {
   p.canvas.addEventListener("wheel", () => activity.wheel(performance.now()), { passive: true });
   let kept = "";
   let keptMeshes: readonly BodyMesh[] | null = null;
-  let coarse: ReadonlySet<string> = new Set();
-  let table: Record<string, number> = {};
+  let lower: Lower = new Map();
+  let resting: Lower = new Map();
+  let total = 0;
+  let needs: ReadonlyMap<string, "lines"> = new Map();
+  let needVersion = 0;
+  let selKey = "";
+  const decide = (cands: Candidate[], lv: Map<string, Level[]>, budget: number): Lower => {
+    const t = govern(cands, budget);
+    const out = new Map<string, Exclude<Form, "full">>();
+    for (const [k, i] of t) {
+      const f = lv.get(k)![i]!.form;
+      if (f !== "full") out.set(k, f);
+    }
+    return out;
+  };
   return {
-    /** the ids of the bodies to draw at their lower level now */
-    coarse(now: number): ReadonlySet<string> {
+    /** the bodies to draw at a lower form now, and which form */
+    lower(now: number): Lower {
       const meshes = p.meshes(),
         working = activity.active(now),
         { c, w, h } = p.view(),
-        key = `${working}|${settings.ladder.budget}|${settings.ladder.workingShare}|${w}x${h}|${c.eye}|${c.yaw}|${c.pitch}|${c.ortho}|${c.lens}`;
-      if (meshes === keptMeshes && key === kept) return coarse;
+        sel = p.selected?.() ?? new Set<string>(),
+        s = settings.ladder,
+        sk = [...sel].sort().join(",");
+      const key = `${working}|${s.budget}|${s.workingShare}|${w}x${h}|${c.eye}|${c.yaw}|${c.pitch}|${c.ortho}|${c.lens}|${needVersion}|${sk}`;
+      if (meshes === keptMeshes && key === kept) return lower;
       keptMeshes = meshes;
       kept = key;
-      const s = settings.ladder,
-        budget = budgetFor(s.budget, working, s.workingShare),
-        costs = meshes.map(costsOf);
-      if (costs.reduce((t, x) => t + x[x.length - 1]!, 0) <= budget) {
-        coarse = new Set(); // (all of it fits: nothing is looked at)
-        table = {};
-        return coarse;
+      selKey = sk;
+      const items = meshes.flatMap(itemsOf);
+      total = items.length;
+      const lv = new Map<string, Level[]>(items.map((i) => [i.key, levelsFor(i, needs.has(i.key))]));
+      const allFull = items.reduce((t, i) => t + lv.get(i.key)!.at(-1)!.cost, 0);
+      if (allFull <= budgetFor(s.budget, working, s.workingShare) && needs.size === 0) {
+        lower = resting = new Map(); // (all of it fits: nothing is looked at)
+        return lower;
       }
-      const cands: Candidate[] = meshes.map((m, i) => ({
-        id: m.id,
-        importance: importanceOf(boundsOf(m), (q) => project(c, q, w, h), w, h),
-        costs: costs[i]!,
+      const cands: Candidate[] = items.map((i) => ({
+        id: i.key,
+        importance: rankOf(importanceOf(i.bounds, (q) => project(c, q, w, h), w, h), { selected: sel.has(i.key), need: needs.has(i.key) }, s),
+        costs: lv.get(i.key)!.map((l) => l.cost),
       }));
-      const t = govern(cands, budget);
-      coarse = new Set(cands.filter((x) => t.get(x.id) === 0 && x.costs.length > 1).map((x) => x.id));
-      table = Object.fromEntries(t);
-      return coarse;
+      resting = decide(cands, lv, s.budget);
+      lower = working ? decide(cands, lv, budgetFor(s.budget, true, s.workingShare)) : resting;
+      return lower;
     },
+    /** what an operation needs of bodies (keys): `lines` is their real edges, never less; replaced whole each time it is said */
+    need(list: ReadonlyMap<string, "lines">): void {
+      needs = list;
+      needVersion++;
+    },
+    /** the one line the page says of what is simplified for good (not for the working of the view): "" when nothing is */
+    summary: (): string => (resting.size ? `Simplified to keep it fast: ${resting.size} of ${total} parts are drawn lower` : ""),
     /** what the dev checks read */
-    debug: () => ({ working: activity.active(performance.now()), coarse: [...coarse], table }),
+    debug: () => ({ working: activity.active(performance.now()), lower: Object.fromEntries(lower), resting: Object.fromEntries(resting), total, selected: selKey }),
   };
 }

@@ -53,6 +53,8 @@ export interface StudioState {
   steps: readonly Step[];
   meshes: readonly BodyMesh[];
   busy: boolean;
+  /** the step the engine is making now, which of how many (null: none, or not told yet) */
+  running: { step: string; index: number; of: number; since: number } | null;
   /** what the last answer said was wrong with a step, in words ("" when all is well) */ problem: string;
   snapshot: readonly StepSnap[];
   /** the step that made the model as it is now, from the engine (null: no body) */
@@ -95,8 +97,15 @@ export function meshBuffers(id: string, m: MeshSnap): BodyMesh {
 }
 
 export function createStudio(spawn: Spawn = webWorker()) {
-  const host = new EngineHost(spawn, { timeoutMs: 30000, memoryMb: 1500 });
-  let state: StudioState = { steps: [], meshes: [], busy: false, problem: "", snapshot: [], current: null },
+  const host = new EngineHost(spawn, {
+    timeoutMs: 30000,
+    memoryMb: 1500,
+    onRunning: (step) => {
+      const of = state.steps.length;
+      set({ running: { step, index: state.steps.findIndex((x) => x.id === step), of, since: performance.now() } });
+    },
+  });
+  let state: StudioState = { steps: [], meshes: [], busy: false, running: null, problem: "", snapshot: [], current: null },
     loaded = false,
     good: Step[] = [], // (the recipe of the last answer that was made: what the picture is of)
     version = 0,
@@ -153,7 +162,7 @@ export function createStudio(spawn: Spawn = webWorker()) {
         })
         .finally(() => {
           pending--;
-          if (!pending) set({ busy: false });
+          if (!pending) set({ busy: false, running: null });
         });
     },
     /** A question about the recipe the worker holds (a file of the body: `export`). */

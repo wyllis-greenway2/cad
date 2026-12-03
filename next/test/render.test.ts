@@ -4,10 +4,12 @@ import { govern, budgetFor, type Candidate } from "../src/render/governor.ts";
 import { createActivity } from "../src/render/activity.ts";
 import { importanceOf } from "../src/render/importance.ts";
 import { cluster, coarsen } from "../src/render/simplify.ts";
-import { costsOf } from "../src/app/ladderwire.ts";
+import { itemsOf, levelsFor } from "../src/app/ladderwire.ts";
+import { levelsNeeding, levelsOf, bodyKey } from "../src/render/levels.ts";
+import { rankOf } from "../src/render/importance.ts";
+import { makingText } from "../src/app/pagenotices.ts";
 import { settings } from "../src/settings.ts";
 import { cam, W, H } from "./helpers.ts";
-import type { BodyMesh } from "../src/app/studio.ts";
 
 const cand = (id: string, importance: number, ...costs: number[]): Candidate => ({ id, importance, costs });
 const total = (t: Map<string, number>, cs: Candidate[]) => cs.reduce((s, c) => s + c.costs[t.get(c.id)!]!, 0);
@@ -87,16 +89,68 @@ test("[R4] a lower surface has about the triangles asked for, an error bound tha
   for (const v of c.indices) assert.ok(v < c.positions.length / 3, "indices stay inside the points");
 });
 
-const mesh = (tris: number, segs: number): BodyMesh => ({ id: "m", positions: new Float32Array(9), normals: new Float32Array(9), indices: new Uint32Array(tris * 3), edges: new Float32Array(segs * 6) } as unknown as BodyMesh);
+const part = (tris: number, segs: number) => ({ tris, segs });
 
-test("[R5] a small body has one level and a big one two: its share of triangles with no outline, and its triangles plus its outline's segments at the dearer cost", () => {
+test("[R5] a body has the levels it is worth: a proxy unless it is hardly dearer than a box, a simplified surface only when it is big enough, and the whole (its triangles plus its outline's segments at the dearer cost)", () => {
   const s = settings.ladder;
-  assert.deepEqual(costsOf(mesh(s.minTriangles - 1, 100)), [s.minTriangles - 1 + s.segmentCost * 100]);
-  const big = costsOf(mesh(10000, 500));
-  assert.equal(big.length, 2);
-  assert.equal(big[0], Math.ceil(10000 * s.coarseShare));
-  assert.equal(big[1], 10000 + s.segmentCost * 500);
-  assert.ok(big[0]! < big[1]!);
+  const tiny = levelsFor(part(6, 2), false);
+  assert.deepEqual(tiny.map((l) => l.form), ["full"], "a box-sized body has one level");
+  const small = levelsFor(part(s.minTriangles - 1, 100), false);
+  assert.deepEqual(small.map((l) => l.form), ["proxy", "full"], "a small body has a proxy and the whole, no simplified surface");
+  assert.equal(small[0]!.cost, s.proxyTriangles);
+  const big = levelsFor(part(10000, 500), false);
+  assert.deepEqual(big.map((l) => l.form), ["proxy", "coarse", "full"]);
+  assert.equal(big[1]!.cost, Math.ceil(10000 * s.coarseShare));
+  assert.equal(big[2]!.cost, 10000 + s.segmentCost * 500);
+  assert.ok(big[0]!.cost < big[1]!.cost && big[1]!.cost < big[2]!.cost, "dearer each level up");
+});
+
+test("[R9] an operation's need and a selection come before the size on the screen; a need is lines or the whole, never a proxy or a simplified surface", () => {
+  const ranks = settings.ladder;
+  const seen = 1500;
+  assert.ok(rankOf(0, { need: true }, ranks) > rankOf(seen, { selected: true }, ranks), "need over selected");
+  assert.ok(rankOf(0, { selected: true }, ranks) > rankOf(seen, {}, ranks), "selected over any size seen");
+  assert.ok(rankOf(0, { selected: true }, ranks) > 0, "a selected body out of the view is still worth something");
+  const lv = levelsNeeding(part(6396, 4800), settings.ladder);
+  assert.deepEqual(lv.map((l) => l.form), ["lines", "full"]);
+  assert.equal(lv[0]!.cost, 4800 * settings.ladder.lineCost, "plain lines cost a triangle each");
+  assert.ok(lv[0]!.cost < lv[1]!.cost);
+  assert.deepEqual(levelsFor(part(6396, 4800), true).map((l) => l.form), ["lines", "full"]);
+  // governed: a body that is needed is kept at lines when the budget cannot give it more, ahead of a bigger body that is not
+  const t = govern([cand("a", rankOf(5, { need: true }, ranks), 4800, 44796), cand("b", rankOf(3000, {}, ranks), 12, 640, 44796)], 5500);
+  assert.equal(t.get("a"), 0, "the needed one is at lines (the cheapest it may be)");
+  assert.equal(t.get("b"), 1, "the other takes what is left");
+});
+
+test("[R10] the bodies of one answer are governed one by one: each with its own triangles, outline segments and place, under a key of the step and the body's name", () => {
+  const faces = [
+    { id: "f1", ref: {}, start: 0, count: 6, body: "A" },
+    { id: "f2", ref: {}, start: 6, count: 3, body: "B" },
+  ];
+  const m = {
+    id: "e1",
+    positions: Float32Array.from([0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 10, 10, 11, 10, 10, 10, 11, 10]),
+    normals: new Float32Array(18),
+    indices: Uint32Array.from([0, 1, 2, 0, 2, 1, 3, 4, 5]),
+    edges: new Float32Array(24),
+    faces,
+    edgeParts: [{ body: "A", from: 0, to: 3 }, { body: "B", from: 3, to: 4 }],
+  } as never;
+  const it = itemsOf(m);
+  assert.deepEqual(it.map((i) => i.key), [bodyKey("e1", "A"), bodyKey("e1", "B")]);
+  assert.deepEqual(it.map((i) => [i.tris, i.segs]), [[2, 3], [1, 1]]);
+  assert.deepEqual(it[1]!.bounds, { lo: [10, 10, 10], hi: [11, 11, 10] }, "the place of its own points only");
+  assert.equal(itemsOf(m), it, "made once for an answer");
+  const one = itemsOf({ ...(m as object), id: "e2", faces: faces.map((f) => ({ ...f, body: null })) } as never);
+  assert.deepEqual(one.map((i) => i.key), [bodyKey("e2", null)], "an answer with one body or none is one thing");
+});
+
+test("[R11] while a step is making, \"Making…\" says only that, until the step has taken a few seconds, then which step of how many and for how long", () => {
+  const after = settings.ladder.progressAfterMs;
+  assert.equal(makingText(null, 5000, 3), "Making…");
+  assert.equal(makingText({ index: 1, of: 3, since: 1000 }, 1000 + after - 1, 3), "Making…", "quick steps never say it");
+  assert.equal(makingText({ index: 1, of: 3, since: 1000 }, 1000 + 4400, 3), "Making… step 2 of 3 · 4 s");
+  assert.equal(makingText({ index: -1, of: 0, since: 0 }, 9000, 3), "Making… 9 s", "a step the page does not know keeps only the time");
 });
 
 test("[R7] a table for 20 000 bodies takes well under a second", () => {

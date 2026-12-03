@@ -1,4 +1,4 @@
-// The render ladder in a real page (`docs/rebuild/render_requirements.md`: R6, R8): bodies drawn at a lower level when they cost more than the budget, lower still while the view is worked, whole again after the hand stops; a body at its lower level has no outline.
+// The render ladder in a real page (`docs/rebuild/render_requirements.md`: R6, R8, R12, R13): bodies drawn at a lower level when they cost more than the budget, lower still while the view is worked, whole again after the hand stops; a body at its lower level has no outline.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { start, type Session } from "./harness.ts";
@@ -19,7 +19,7 @@ const load = async (page: any, steps: unknown[]) => {
   await page.evaluate(() => (window as W).__studio.settled());
   await page.waitForTimeout(500);
 };
-type Lvl = { thing: string; shown: string; outline: boolean };
+type Lvl = { thing: string; key: string; shown: string; outline: boolean; surface: boolean; plain: boolean; tris: number };
 const levels = (page: any): Promise<Lvl[]> => page.evaluate(() => (window as W).__levels() as Lvl[]);
 const setLadder = (page: any, o: Record<string, number>) => page.evaluate((x: Record<string, number>) => { Object.assign((window as W).__settings.ladder, x); return 1; }, o);
 
@@ -58,6 +58,47 @@ test("[R6] while the view is worked the body is at its lower level, and whole ag
   assert.equal((await levels(page))[0]!.shown, "coarse", "within the settle after the release it is still lower");
   await page.waitForTimeout(500);
   assert.equal((await levels(page))[0]!.shown, "full", "after it, whole again");
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test("[R12] with almost no budget a body is drawn as a proxy, a box of its bounds, with no outline", async () => {
+  const { page, errors, close } = await session.open("");
+  await load(page, gear(400));
+  await setLadder(page, { budget: 1 });
+  await page.waitForTimeout(400);
+  const l = (await levels(page))[0]!;
+  assert.equal(l.shown, "proxy");
+  assert.equal(l.tris, 12, "a box");
+  assert.equal(l.outline, false);
+  assert.equal(l.surface, true);
+  await setLadder(page, { budget: 1e9 });
+  await page.waitForTimeout(400);
+  assert.equal((await levels(page))[0]!.shown, "full", "with room it is whole again");
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test("[R13] a body an operation needs the lines of is drawn as its edges only (plain lines, no surface, no fat outline) when the budget cannot give it more, and is lowered again when the need goes", async () => {
+  const { page, errors, close } = await session.open("");
+  await load(page, gear(400)); // 4800 segments: lines cost 4800
+  await setLadder(page, { budget: 5500 });
+  await page.waitForTimeout(400);
+  assert.equal((await levels(page))[0]!.shown, "coarse", "without a need: the simplified surface");
+  const key = (await levels(page))[0]!.key;
+  await page.evaluate((k: string) => { (window as W).__ladder.need(new Map([[k, "lines"]])); return 1; }, key);
+  await page.waitForTimeout(400);
+  const l = (await levels(page))[0]!;
+  assert.equal(l.shown, "lines");
+  assert.equal(l.surface, false, "no surface");
+  assert.equal(l.outline, false, "no fat outline");
+  assert.equal(l.plain, true, "its edges as plain lines");
+  await page.evaluate(() => { (window as W).__ladder.need(new Map()); return 1; });
+  await page.waitForTimeout(400);
+  const back = (await levels(page))[0]!;
+  assert.equal(back.shown, "coarse");
+  assert.equal(back.plain, false);
+  assert.equal(back.surface, true);
   assert.deepEqual(errors, []);
   await close();
 });

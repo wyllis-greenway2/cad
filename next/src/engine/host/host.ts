@@ -18,6 +18,8 @@ export interface HostOptions {
   timeoutMs: number;
   memoryMb: number;
   attempts?: number;
+  /** told when the worker begins a step of the recipe (the page says which step it is making) */
+  onRunning?: (step: string) => void;
 }
 export interface Outcome {
   snapshot: Snapshot;
@@ -80,7 +82,10 @@ export class EngineHost {
     // only what the worker that is current says counts: one that was stopped sends its last words late
     w.onMessage((r) => {
       if (this.worker !== w) return;
-      if (r.type === "running") this.running = r.step;
+      if (r.type === "running") {
+        this.running = r.step;
+        this.opts.onRunning?.(r.step);
+      }
       else this.waiting?.(r);
     });
     w.onExit((why) => {
