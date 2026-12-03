@@ -5844,3 +5844,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1565
 `in_1850`: **no manufacturing routes in the first release** (`dec_mvp_no_routes`, accepted, origin human); the first customer is believed to be a general hobbyist but not confirmed (`q_first_customer_and_route` now says so and stays open for the customer). `dec_routes_server_side` carries a line that routes are not in the first release; the seams (manufacturing boundary, registry, module hooks) are kept; nothing else changes. Roadmap line added. The first release's pitch rests on the interface, the import and file-rescue tools and fair treatment.
+
+## Handoff 1566
+`in_1851`: **the launch plan and the generic business layer** (no code, no tests run). Asked what is needed to launch, how the browser and server split, how to build subscriptions and accounts, and how to make the layer generic for a many-app "creative space". Wrote `docs/business/launch_plan.md` (launch set with rough sizes, build order, the platform and app split, five platform contracts, suggested stack, trial states, cautions on the suite), `dec_platform_generic` (provisional, ai-unreviewed) and `q_suite_pricing_and_costs` (open). Nothing is approved yet. Roadmap line added. Blocking calls for the human: the cloud, who writes the server, the lawyer's list.

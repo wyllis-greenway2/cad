@@ -7343,3 +7343,6 @@ After the AI's answer that a closed file protects little (the code is in the bro
 Answering the AI's suggestion to take `q_first_customer_and_route` next.
 
 > we will do no manufacturing routes on the base release of minimum viable product. I am not sure exactly who the first customer is but I believe it is a general hobbyist
+
+## in_1851 — 2026-12-03 — directive
+> I think there is a bunch of stuff we wont really know till we launch and get a handful of users, so why dont we orient to just getting the product launchable, what would we actually need to do? how do we split code in local or server split? how do we actually build the business layer for subscriptions, customer management, account management etc? Also I want to think about how this business layer can be generic because I intend to bundle this cad modeling software with other software to make a "creative space" where users can access writing tools, spreadsheet tools, modeling tools, image editing tools, video tools etc. My idea was that a subscription gives access to all of it as a base plan, but we split along similar lines so that additionally needed features can be added for extra cost on the subscription.
