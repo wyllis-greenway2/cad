@@ -7268,3 +7268,6 @@ Proposing a two-stage trial in place of a card-required trial, after the AI's co
 Doubting the user numbers after the two-stage trial model; asks for a comparison with the 3D printer community and the user bases of competing programs.
 
 > are you sure these numbers are right? they seem extremely low, can we compare this to a proxy like the 3d printer community base? or total known users for freecad and or other competing programs?
+
+## in_1834 — 2026-12-03 — directive
+> so how would these translate into realistic cash flows?

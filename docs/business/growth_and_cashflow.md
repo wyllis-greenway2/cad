@@ -111,3 +111,25 @@ Per-user monthly cost ceilings if a user used every allowance (Paddle monthly, $
 **Reading it:** the pessimistic case is about 0.1 % reach, the middle case about 1 %, the optimistic case 5 to 6 %, of a pool the AI picked. The pool could be 5 to 10 times bigger (every printer owner who ever edits a part; the free Tinkercad has tens of millions of accounts, general knowledge, not checked), which moves every row up the same way; and "registered" or "monthly" users are not people who would pay: free-tool users are the price-sensitive crowd this product aims at, and free-to-paid rates are in the low single digits. **For comparison, 100,000 payers would be 5 % of the pool paying, a result of Fusion's scale.** So the AI's view: **the numbers are not too low in kind, but the range is too narrow at the top.** A fair spread for month 36: 50 to 300 payers if little is done to be found; 500 to 2,000 for a steady channel (a video series, a forum, the file-rescue pitch landing in the print community); 5,000 to 20,000 only on a breakout or a funded marketing effort. The product-market-fit and the way people find it decide which; the model cannot.
 
 **What a better anchor would be:** the number of people who search for or ask the questions the product answers (STL to solid, unit problems, "free CAD that is not a trap"), the subscriber counts of the biggest CAD and printing channels, and the sales of the one-person CAD products (Plasticity, Shapr3D's early years); none was found. Learn from the first 50 trial users, then re-run `growth_model.py` with real numbers.
+
+## Yearly cash flow for the three ranges (`in_1834`; `docs/business/cashflow_by_year.py`)
+
+The widened range turned into dollars: three cases tuned to about 100, 1,000 and 10,000 payers at month 36. **Cash basis** (a yearly plan pays $49 up front and again at renewal), 5 % monthly churn, 7 % conversion, 40 % of new payers yearly, Paddle, base capped, a **$10,000 start-up cost** (lawyer, patent attorney, accountant, set-up: a guess, `q_legal_review_before_launch`). Costs are fees, variable cost, trial cost and fixed cost.
+
+| | Little marketing (about 100) | Steady channel (about 1,000) | Breakout (about 10,000) |
+|---|---|---|---|
+| Year 1: payers at end, cash in, net | 68, $3.2k, **$1.4k** | 281, $12.2k, **$8.4k** | 1,516, $62.6k, **$47.6k** |
+| Year 2 | 89, $5.9k, **$3.5k** | 657, $35.6k, **$26.8k** | 5,248, $255.9k, **$199.0k** |
+| Year 3 | 101, $7.3k, **$4.7k** | 1,014, $65.0k, **$50.0k** | 9,730, $590.6k, **$461.3k** |
+| Net as a share of cash in (years 1, 2, 3) | 43, 60, 65 % | 69, 75, 77 % | 76, 78, 78 % |
+| Cumulative after the start-up cost, end of year 1, 2, 3 | −$8.6k, −$5.1k, **−$0.4k** | −$1.6k, +$25k, +$75k | +$38k, +$237k, +$698k |
+| Monthly net near the end of year 3 (about) | $400 | $4,200 | $38,000 |
+
+**Reading it, with the care it needs:**
+- **Little marketing:** the product pays for its own running costs from the first year and **takes three years to repay a $10k start-up cost**. About $4k a year is not an income: a side project that stays alive. The risk is spending a year on it and learning that without a way of being found it does not move.
+- **Steady channel:** a part-time income by year 2 (about $2k a month net) and a full one only late in year 3 (about $4k a month, before tax and before any pay for help). The start-up cost is repaid in year 2.
+- **Breakout:** a company. Cash is high enough to hire. **The model is least reliable here**: 10,000 users bring support volume (the model has $0.33 a user a month), infrastructure beyond one database, and a person or two; the fixed-cost line ($90 plus $60 per 500 users) is too low at that scale, so read its margin as an upper bound.
+- **Taxes and pay are not in any of it.** In the US a self-employed person pays roughly a quarter to a third of profit in income and self-employment tax (general knowledge, not checked), so about $3,000 a year of the steady case's $26,800 in year 2 is not the owner's before that.
+- **Yearly plans move cash forward**: in year 1 the steady case receives about 40 % of its cash from yearly payments up front. Payout timing from Paddle (reported monthly with a delay, unverified) pushes some of that later.
+- **Marketing is not in the model.** Reaching 1,000 payers from a standing start may take paid or time-costly work; a $5,000 spend that brings a hundred payers a year is paid back in about a year at $5 a month, but nothing here says whether it would.
+- **The pattern** is the useful result: the margin is high (60 to 78 %) in every case because the costs are small, so **the whole question is how many people find it**. The early months and the first year are decided by that and not by any cost or fee choice.
