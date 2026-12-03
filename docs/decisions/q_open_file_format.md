@@ -3,12 +3,14 @@ id: q_open_file_format
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_1809, in_1839
+human_input: in_1809, in_1839, in_1847, in_1848
 date: 2026-12-03
 depends_on:
 alternative_to:
 ---
 # Should the project file format be open and published?
+
+**Decided for now: no, not yet (`dec_file_format_closed_for_now`, `in_1848`: "lets keep it closed for now, we can always publish spec later").** The question stays open for the later decision; the notes below are what that decision will weigh. The AI's view when asked (`in_1847`): a closed format protects little, since the code runs in the browser, the file is plain JSON, and the special abilities live in server-side methods and in evaluators that ship in the base. If it is published later, a middle way is the core spec with module step kinds treated as opaque steps.
 
 **Asked by the AI, and the human leans yes but is not sure (`in_1809`: "I am leaning in that direction but not sure about it yet, we can decide that later").** The idea: publish the file format's specification, and perhaps a small open reader, so no one's work depends on the company existing ("if we stop, your files still open").
 
