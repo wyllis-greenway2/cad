@@ -84,7 +84,7 @@ export function createBodyOps(host: BodyOpsHost) {
           size,
         );
       }
-      if (id === "body:hollow" && mesh && f) {
+      if (id === "body:hollow" && mesh && (f || sel.whole.length)) {
         // the faces picked are left open; the wall is about a tenth of the body's thinnest side, to type over or pull in
         const lo = [Infinity, Infinity, Infinity],
           hi = [-Infinity, -Infinity, -Infinity];
@@ -94,18 +94,16 @@ export function createBodyOps(host: BodyOpsHost) {
         }
         const thin = Math.min(...hi.map((h, k) => h - lo[k]!)),
           t = Math.max(0.2, Math.round(thin) / 10),
-          click = faceAnchor(mesh, f, sel.at),
+          owner = f ? (f.body ?? "") : (sel.whole[0] ?? ""),
+          all = mesh.faces.filter((g) => (g.body ?? "") === owner).map((g) => g.ref);
+        if (!f) {
+          // a whole body: closed, the arrow on the middle of its top, pulled down
+          const top = [(lo[0]! + hi[0]!) / 2, (lo[1]! + hi[1]!) / 2, hi[2]!] as V3;
+          return hollowOp({ body: sel.body, faces: [], all, at: top, normal: [0, 0, 1] }, t);
+        }
+        const click = faceAnchor(mesh, f, sel.at),
           at = spotBeside(click, wayAcross(host.view().cam, normalAt(mesh, f, click)), mmNear(click), (p) => nearOnFace(mesh, f, p));
-        return hollowOp(
-          {
-            body: sel.body,
-            faces: sel.faces.map((g) => g.ref),
-            all: mesh.faces.filter((g) => g.body === f.body).map((g) => g.ref),
-            at,
-            normal: normalAt(mesh, f, at),
-          },
-          t,
-        );
+        return hollowOp({ body: sel.body, faces: sel.faces.map((g) => g.ref), all, at, normal: normalAt(mesh, f, at) }, t);
       }
       if (id === "body:pull" && mesh && f) {
         const ff = faceFacts(sel.body, f.id);

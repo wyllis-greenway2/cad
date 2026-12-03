@@ -259,29 +259,32 @@ export function roundOp(
   return op(size);
 }
 
-/** a body hollowed, as the old app did it: the faces picked are left open (or, when `keep`, they are the ones kept and every other face is open) and the wall is the number; the arrow on a picked face points out of the body and is pulled in */
+/** a body hollowed, as the old app did it: the faces picked are left open (or, when `keep`, they are the ones kept and every other face is open; or, `closed`, none is open and the wall is all round a cavity) and the wall is the number; the arrow points out of the body and is pulled in. With no face picked (a whole body) it begins closed. */
 export function hollowOp(
   a: {
     body: string;
-    /** the faces picked */ faces: readonly Id[];
+    /** the faces picked (none: the whole body was) */ faces: readonly Id[];
     /** every face of the body */ all: readonly Id[];
     at: V3;
     /** out of the body at the arrow */ normal: V3;
     keep?: boolean;
+    closed?: boolean;
   },
   t: number,
 ): Operation {
-  const left = a.keep ? a.all.filter((f) => !a.faces.some((g) => idKey(g) === idKey(f))) : a.faces,
-    canKeep = a.all.length > a.faces.length;
+  const closed = a.closed || !a.faces.length,
+    left = closed ? [] : a.keep ? a.all.filter((f) => !a.faces.some((g) => idKey(g) === idKey(f))) : a.faces,
+    canKeep = a.all.length > a.faces.length && a.faces.length > 0;
   const options: OpOption[] = [
-    { id: "open", label: "Open the faces picked", on: !a.keep, enabled: true },
+    { id: "open", label: "Open the faces picked", on: !closed && !a.keep, enabled: a.faces.length > 0, ...(a.faces.length ? {} : { why: "no face is picked" }) },
     {
       id: "keep",
       label: "Keep the faces picked",
-      on: !!a.keep,
+      on: !closed && !!a.keep,
       enabled: canKeep,
-      ...(canKeep ? {} : { why: "those are all the faces: nothing would be open" }),
+      ...(canKeep ? {} : { why: a.faces.length ? "those are all the faces: nothing would be open" : "no face is picked" }),
     },
+    { id: "closed", label: "Closed: no face open", on: closed, enabled: a.all.length > 0 },
   ];
   const op = (value: number): Operation => ({
     kind: "hollow",
@@ -300,10 +303,13 @@ export function hollowOp(
     },
     withNumber: (_id, v) => (v > 0 ? op(v) : null),
     withActive: () => op(value),
-    withOption: (id) => hollowOp({ ...a, keep: id === "keep" }, value),
-    plan: (recipe) =>
-      value > 0 && left.length ? { kind: "steps", steps: [...recipe, ...hollowSteps(recipe, left, a.body, value)] } : { kind: "nothing" },
-    debug: { open: left.length, keep: !!a.keep },
+    withOption: (id) => hollowOp({ ...a, keep: id === "keep", closed: id === "closed" }, value),
+    plan: (recipe) => {
+      if (!(value > 0)) return { kind: "nothing" };
+      if (closed) return a.all.length ? { kind: "steps", steps: [...recipe, ...hollowSteps(recipe, [], a.body, value, { in: a.all[0]! })] } : { kind: "nothing" };
+      return left.length ? { kind: "steps", steps: [...recipe, ...hollowSteps(recipe, left, a.body, value)] } : { kind: "nothing" };
+    },
+    debug: { open: left.length, keep: !!a.keep, closed },
   });
   return op(t);
 }

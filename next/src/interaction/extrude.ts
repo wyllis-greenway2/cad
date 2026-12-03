@@ -163,11 +163,19 @@ export function roundSteps(
     },
   ];
 }
-/** a body hollowed: a wall of `t` left, the faces named left open */
-export function hollowSteps(recipe: readonly Step[], faces: readonly Id[], body: string, t: number): Step[] {
+/** a body hollowed: a wall of `t` left, the faces named left open; with none (`closed`, `in`: a face of the body) the wall is all round a cavity */
+export function hollowSteps(
+  recipe: readonly Step[],
+  faces: readonly Id[],
+  body: string,
+  t: number,
+  closed?: { in: Id },
+): Step[] {
   let n = 1;
   while (recipe.some((s) => s.id === `h${n}`)) n++;
-  return [{ id: `h${n}`, kind: "shell", params: { faces, t }, inputs: [body] }];
+  return [
+    { id: `h${n}`, kind: "shell", params: closed ? { faces: [], closed: true, in: closed.in, t } : { faces, t }, inputs: [body] },
+  ];
 }
 export function extrudeSteps(
   recipe: readonly Step[],

@@ -295,4 +295,13 @@ test("[K88] hollow leaves the faces picked open (or keeps them), has one number,
   const all = hollowOp({ ...hollowArgs, faces: faceIds }, 2);
   assert.equal(all.options.find((o) => o.id === "keep")!.enabled, false, "all faces picked: nothing to keep open");
   assert.equal(all.withOption("keep").plan([]).kind, "nothing");
+  // closed: no face open, the body's whole picked (no face) or the chip
+  const whole = hollowOp({ ...hollowArgs, faces: [] }, 2);
+  assert.equal(whole.options.find((o) => o.id === "closed")!.on, true, "a whole body begins closed");
+  const cs = (whole.plan([]) as unknown as { steps: { kind: string; params: Record<string, unknown> }[] }).steps[0]!;
+  assert.deepEqual([cs.kind, cs.params.closed, (cs.params.faces as unknown[]).length, cs.params.in !== undefined], ["shell", true, 0, true]);
+  const chip = h.withOption("closed");
+  assert.equal(chip.options.find((o) => o.id === "closed")!.on, true, "the chip closes it");
+  assert.equal((chip.plan([]) as unknown as { steps: { params: Record<string, unknown> }[] }).steps[0]!.params.closed, true);
+  assert.equal(whole.options.find((o) => o.id === "open")!.enabled, false, "no face picked: nothing to leave open");
 });

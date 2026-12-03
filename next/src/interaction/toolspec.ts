@@ -10,6 +10,7 @@ export interface Need {
   pick: Pick;
   ask: string;
   many?: boolean;
+  /** a whole body picked will do in place of what is asked for (hollow: a closed hollow) */ orWhole?: boolean;
 }
 export type Group = "sketch" | "model" | "constraint";
 /** how the page runs a tool: `draw` (a figure of clicks, repeats), `extrude` (a click in a closed shape opens it), `plane` (a sketch plane placed, once), `face` (what is picked on a body), `move` (a body moved and turned by the mover orb), `constraint` (a relation on what is selected, repeats) */
@@ -116,7 +117,7 @@ const FIXED: ToolSpec[] = [
     group: "model",
     kind: "face",
     arg: "body:hollow",
-    needs: [{ pick: "face", ask: "Select the faces to leave open", many: true }],
+    needs: [{ pick: "face", ask: "Select the faces to leave open (or the whole body, to hollow it closed)", many: true, orWhole: true }],
   },
   {
     id: "move",
@@ -225,8 +226,9 @@ export const kindsOfSelection = (S: System, ids: readonly string[]): string[] =>
       : [],
   );
 /** how what is picked on a body stands against a face tool: `met` (the face, or the edges, it needs), `partial` (nothing yet), `bad` (the other kind) */
-export function faceStatus(spec: ToolSpec, picked: { faces: number; edges: number } | null): Status {
+export function faceStatus(spec: ToolSpec, picked: { faces: number; edges: number; whole?: number } | null): Status {
   const need = spec.needs[0]?.pick;
+  if (picked && spec.needs[0]?.orWhole && picked.whole && !picked.faces && !picked.edges) return "met";
   if (!picked || (!picked.faces && !picked.edges)) return "partial";
   if (need === "body") return "met"; // (anything picked on a body picks the body)
   return need === "face"

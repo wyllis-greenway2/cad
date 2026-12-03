@@ -115,7 +115,7 @@ const body = (spec: ToolSpec, host: ToolHost): Task => {
   const need = () => spec.needs[0]!.ask;
   const status = () => {
     const p = host.selection.body();
-    return { pick: p, st: faceStatus(spec, p && { faces: p.faces.length, edges: p.edges.length }) };
+    return { pick: p, st: faceStatus(spec, p && { faces: p.faces.length, edges: p.edges.length, whole: p.whole.length }) };
   };
   return {
     additive: !!spec.needs[0]?.many,

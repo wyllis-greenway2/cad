@@ -7363,3 +7363,6 @@ Answering the AI's suggestion to take `q_first_customer_and_route` next.
 
 ## in_1856 — 2026-12-03 — approval
 > Yes, amend it and accept it
+
+## in_1857 — 2026-12-03 — approval
+> yes, add the closed hollow now

@@ -9,6 +9,7 @@ import {
   type Sketch,
   type Value,
   checked,
+  joinTool,
   kinds,
   meta,
   needBody,
@@ -157,13 +158,16 @@ kinds["sweep"] = {
 /** the body hollowed: one face taken off and a wall of thickness `t` left inside; every other face keeps its id and the wall inside it is named from it */
 kinds["shell"] = {
   outputs: "body",
-  run: (inputs, { step, age }) => {
-    const body = needBody(inputs[0]),
-      // the faces left open: `faces` (a list), or `face` (one: the older form)
-      ids = (step.params.faces ?? [step.params.face]) as Id[],
+  run: (inputs, ctx) => {
+    const { step, age } = ctx,
+      body = needBody(inputs[0]),
+      // the faces left open: `faces` (a list), or `face` (one: the older form); `closed`: none is open, the wall is all round a cavity (`in` names a face of the body, for the step's scope)
+      closed = step.params.closed === true,
+      ids = (step.params.faces ?? (step.params.face ? [step.params.face] : [])) as Id[],
       open = ids.map((i) => body.one(i)),
       t = num(step.params, "t");
-    if (!open.length) throw new Error("hollow needs at least one face left open");
+    if (closed && open.length) throw new Error("a hollow with its faces open is not a closed one");
+    if (!closed && !open.length) throw new Error("hollow needs at least one face left open");
     if (!(t > 0)) throw new Error("the wall is not above nothing");
     const m = K.shell(body.solid, open.map((f) => f.h), t),
       claims: Claim[] = [];
@@ -175,7 +179,12 @@ kinds["shell"] = {
         m.report
           .fromEdge(e.h)
           .forEach((face, k) => claims.push({ id: mint(step.id, "inner", e.ref!.a, e.ref!.b, k), face }));
-    const out = carry(m.solid, m.report, [body], claims, step.id, age);
+    let out: Body;
+    if (closed) {
+      // no face open: the kernel's shell with nothing removed is the offset solid alone, the inside of the wall; the body less that is the wall, round a cavity (as the old app's did)
+      if (!(K.volume(m.solid) > 0)) throw new Error("the wall could not be made at this thickness");
+      out = joinTool(body, ctx.temp(fromClaims(m.solid, claims, step.id, false)), "cut", ctx);
+    } else out = carry(m.solid, m.report, [body], claims, step.id, age);
     // a valid solid is not enough (E14): a wall thicker than the body allows came back valid with no cavity at all
     if (!out.faces.some((f) => f.id.step === step.id && f.id.role === "inner"))
       throw new Error("the shell left no cavity: the wall is too thick for this body");
@@ -186,4 +195,4 @@ kinds["shell"] = {
 export type { Value };
 
 meta("revolve", { main: "deg" });
-meta("shell", { scope: (p) => p.face ?? (p.faces as Id[] | undefined)?.[0] ?? null });
+meta("shell", { scope: (p) => p.face ?? (p.faces as Id[] | undefined)?.[0] ?? p.in ?? null });

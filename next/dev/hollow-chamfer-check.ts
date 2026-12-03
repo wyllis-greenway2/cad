@@ -1,5 +1,5 @@
 // A dev check (not a test, `in_1444`; written for the first slice of `dec_operation_packaging`, not yet run): the engine's two new pieces, a hollow with several faces left open
-// (`shell` with `faces`) and a chamfer of two distances (`round` with `size2` and `swap`), on a 40 x 30 x 20 box.
+// (`shell` with `faces`, and `closed` with none) and a chamfer of two distances (`round` with `size2` and `swap`), on a 40 x 30 x 20 box.
 //   node --experimental-strip-types dev/hollow-chamfer-check.ts
 import { initKernel } from "../src/engine/kernel/kernel.ts";
 import * as K from "../src/engine/kernel/kernel.ts";
@@ -34,6 +34,15 @@ check("a hollow with two faces open is ok", two.r.status.kind === "ok", JSON.str
 check("... and is open at the top and the +x wall (volume 6216)", near(two.vol, 40 * 30 * 20 - 38 * 26 * 18, 1e-3), String(two.vol));
 const none = run([{ id: "S", kind: "shell", params: { faces: [], t: 2 }, inputs: ["A"] }]);
 check("a hollow with no face open is refused in words", none.r.status.kind !== "ok", JSON.stringify(none.r.status));
+
+const closed = run([{ id: "S", kind: "shell", params: { faces: [], closed: true, in: top, t: 2 }, inputs: ["A"] }]);
+check("a closed hollow (no face open) is ok", closed.r.status.kind === "ok", JSON.stringify(closed.r.status));
+check("... and is the box less a sealed cavity of 36 x 26 x 16 (volume 9024)", near(closed.vol, 40 * 30 * 20 - 36 * 26 * 16, 1e-3), String(closed.vol));
+check("... of one body with the outer faces still named (the top is `A.end`)", closed.body.faces.some((f) => f.id.step === "A" && f.id.role === "end") && closed.body.faces.some((f) => f.id.step === "S" && f.id.role === "inner"));
+const both = run([{ id: "S", kind: "shell", params: { faces: [top], closed: true, in: top, t: 2 }, inputs: ["A"] }]);
+check("a closed hollow with a face named open is refused", both.r.status.kind !== "ok");
+const thick = run([{ id: "S", kind: "shell", params: { faces: [], closed: true, in: top, t: 15 }, inputs: ["A"] }]);
+check("a wall too thick for a closed hollow is refused in words", thick.r.status.kind !== "ok", JSON.stringify(thick.r.status));
 
 const edge = edgeRef(top, wall);
 const topReach = (b: Body): number => {
