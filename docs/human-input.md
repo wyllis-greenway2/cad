@@ -7205,3 +7205,8 @@ Agrees to the restated "server is the home" principle and drops the local-only m
 
 ## in_1818 — 2026-12-03 — directive
 > what is the steps own proxy again and how should we go about that? as something generic all future things plug into? or something declared specifically for each thing that builds models? like the gear system, piston system etc?
+
+## in_1819 — 2026-12-03 — directive
+Proposes a tolerance (an allowance) in the order of priorities quality, then protection, then cost, and asks how to capture it so it can be reused (not yet approved as an entry).
+
+> so we can have a boundary allowance in order to stay reasonable.  For example quality is first, then protection, then cost, however if quality is equal to within an allowance, then it can switch to the next priority of protection. For example if there is only  a small quality benefit but there is a large protection benefit, then we shouldn't be absolutist on the quality and sacrifice the protection just to get a little quality benefit. Does that make sense? and how can we capture this proportionally so that our decisions make sense and we can reuse this decision making apparatus for future developments of the app?
