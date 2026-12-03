@@ -59,7 +59,7 @@ The forms: a proxy (a box of the body's bounds), the simplified surface, **lines
 ## Built in step 5, the ceiling (`in_1792`, row R19)
 The budget is no longer fixed: `render/ceiling.ts` counts the time between pictures while the view is worked and cuts the ceiling (x0.7) when the mean of 30 is over 24 ms, lets it creep up (x1.1) when under 18 ms with something drawn lower for it; limits 30 000 to 5 000 000; remembered in `localStorage`; `settings.ladder.adaptive` turns it off (the fixed `budget` again), and setting `budget` begins it again from that value. Not tried on a real GPU: the thresholds are the 60 fps target with a margin and are the first thing to tune by hand.
 
-## Decided against: guessed progress (`in_1813`, `in_1814`)
+## Decided against: guessed progress (`in_1813`, `in_1815`)
 No percentage, no time left, no bar on the part, and no "usually about X s" from remembered durations. The person wants an indicator only if it is close to right most of the time, and otherwise none. This kernel cannot meet that: a step is one call that reports nothing while it runs, and its time follows the geometry (a boolean of two boxes takes milliseconds, of two dense gears minutes), so a remembered or estimated time would be right for the small steps nobody waits on and wildly wrong for the large ones. What stays is only what is a fact: "Making… step i of n" (a count), the time since the step began, and Cancel, all after `progressAfterMs`. **Come back to it** only where the work is split into pieces that can be counted (Phase B), or if the same step on the same part has been timed several times with close results, and then only to say "last time about X s", and say nothing when the history is thin or spread.
 
 ## Not built yet
