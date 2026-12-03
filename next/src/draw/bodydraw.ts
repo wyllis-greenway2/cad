@@ -12,6 +12,7 @@ import type { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { strokeOf } from "../sketching/draw.ts";
 import { vec } from "./threeutil.ts";
 import type { V3 } from "../geometry/vec.ts";
+import { coarsen } from "../render/simplify.ts";
 
 /** What the bodies need of a picture. */
 export interface BodiesDrawing {
@@ -21,6 +22,8 @@ export interface BodiesDrawing {
   cut?: CutDrawing | null;
   /** a body shown moved and turned (the mover orb's draft): the step that made it, and its matrix (column by column) */
   moved?: { body: string; owners: string[]; matrix: number[] } | null;
+  /** the bodies (by the step that made them) to draw at their lower level: a simplified surface and no outline (the render ladder's governor decides: `render/governor.ts`) */
+  coarse?: ReadonlySet<string>;
 }
 
 /** a body's surface as the old app made it: a slight clear coat over the grey, drawn behind its own outline */
@@ -56,6 +59,8 @@ export function createBodies(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
       o.traverse((q) => {
         const m = q as THREE.Mesh;
         m.geometry?.dispose();
+        (m.userData.full as THREE.BufferGeometry | undefined)?.dispose();
+        (m.userData.coarseGeo as THREE.BufferGeometry | undefined)?.dispose();
         for (const x of [m.material].flat()) (x as THREE.Material | undefined)?.dispose();
       });
     }
@@ -97,6 +102,8 @@ export function createBodies(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
         m.userData.thing = b.id;
         m.userData.owner = owner ?? undefined;
         m.userData.look = "";
+        m.userData.full = g;
+        m.userData.shown = "full";
         bodies.add(m);
       }
     }
@@ -124,6 +131,27 @@ export function createBodies(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
       em.needsUpdate = true;
     }
   };
+  /** a body at its lower level (a simplified surface, no outline) or its whole, changed only when it is asked to change; the simplified surface is made the first time it is asked for */
+  const levelOf = (m: THREE.Mesh, low: boolean) => {
+    const full = m.userData.full as THREE.BufferGeometry | undefined;
+    if (!full || (m.userData.shown === "coarse") === low) return;
+    if (low) {
+      let g = m.userData.coarseGeo as THREE.BufferGeometry | undefined;
+      if (!g) {
+        const idx = full.getIndex()!.array,
+          s = coarsen(full.getAttribute("position").array, idx, (idx.length / 3) * settings.ladder.coarseShare);
+        if (!s) return;
+        g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(s.positions, 3));
+        g.setAttribute("normal", new THREE.BufferAttribute(s.normals, 3));
+        g.setIndex(new THREE.BufferAttribute(s.indices, 1));
+        m.userData.coarseGeo = g;
+      }
+      m.geometry = g;
+    } else m.geometry = full;
+    m.children[0]!.visible = !low; // (the outline is the dearest part of a body: fat lines)
+    m.userData.shown = low ? "coarse" : "full";
+  };
   const rebuildAll = () => {
     buildBodies();
     lookBodies(undefined);
@@ -132,6 +160,11 @@ export function createBodies(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   rebuildAll();
   return {
     rebuild: rebuildAll,
+    /** at which level each body is drawn now, and whether its outline shows (what a check in a page reads) */
+    levels: () =>
+      (bodies.children as THREE.Mesh[])
+        .filter((m) => m.userData.full)
+        .map((m) => ({ thing: m.userData.thing as string, shown: m.userData.shown as string, outline: m.children[0]!.visible })),
     /** a new surface in the Solid look (the same as a body's own: a drawing that shows a body to be made uses it) */
     solid: (): THREE.Material => bodyMaterial(envMap),
     /** The bodies the engine made, as the last list given. */
@@ -145,6 +178,7 @@ export function createBodies(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
       for (const e of edgeMaterials) e.resolution.set(w, h);
       lookBodies(d.looks);
       for (const m of bodies.children as THREE.Mesh[]) {
+        levelOf(m, d.coarse?.has(m.userData.thing as string) === true);
         // a body shown moved (the mover orb's draft): its own matrix; the others as they were
         if (!solids.some((b) => b.id === m.userData.thing)) continue;
         const mv =

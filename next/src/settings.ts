@@ -135,6 +135,20 @@ export const settings = {
   }, // (a bubble stands clear of an arrow shorter than `arrowClearPx`, `arrowSidePx` to the side of its middle)
   // a pull arrow is dragged by the pointer's movement along the arrow as it looks on the screen; an arrow pointing nearly at the camera looks short, so a movement is counted as no more than this share of the screen's mm to the pixel (else a small movement is a huge pull)
   pull: { minGain: 0.5 },
+  /** the render ladder (`dec_render_ladder`): what is drawn of each body, and how much of it */
+  ladder: {
+    /** what all the bodies drawn may cost together, in triangles (a fat line's segment counts `segmentCost` of them, as measured in `docs/rebuild/render_measurements.md`); fixed here until the adaptive ceiling is built */
+    budget: 600_000,
+    segmentCost: 8,
+    /** while the view is worked, the share of the budget that is allowed (the rest of the bodies are drawn at a lower level at once) */
+    workingShare: 0.4,
+    /** a body is drawn at its lower level until this long after the hand lets go (ms) */
+    settleMs: 150,
+    /** a body of fewer triangles than this is never simplified */
+    minTriangles: 4000,
+    /** the lower level of a body has this share of its triangles */
+    coarseShare: 0.1,
+  },
   mover: {
     headLength: 0.127, // (of the orb's size, at the head scale of 0.7)
     headWidthShare: 0.3, // (the old head: 0.02 of the view distance long, a little under a third as wide)

@@ -1,5 +1,6 @@
 // What the dev checks in a real page read and call (`window.__x`) and what the dev panel is given (`app/dev.ts`): all of it is the page's own parts, handed over here so `main.ts` does not carry it.
 import { project } from "../view/camera.ts";
+import { settings } from "../settings.ts";
 import * as dev from "./dev.ts";
 import type { Frame } from "../view/planes.ts";
 import type { ViewState } from "../view/view.ts";
@@ -33,10 +34,11 @@ export interface HookParts {
   orbc: ReturnType<typeof createOrbControl>;
   game: ReturnType<typeof createGame>;
   model: Parameters<typeof dev.install>[0]["model"];
-  world: { rebuild: () => void };
+  world: { rebuild: () => void; levels: () => unknown };
   candidatesAt(x: number, y: number): { list: { rank: number; px: number; depth: number; figure?: unknown; item: { from: string; hit?: { kind: string }; kind?: string } }[] };
   chooseMore: unknown;
   record: unknown;
+  ladder: { debug(): unknown };
   restore: unknown;
   documentNow(): string;
   facePlanes: ReadonlyMap<string, { frame: Frame; source: { body: string } }>;
@@ -59,6 +61,9 @@ export function installDevHooks(p: HookParts): void {
     __studio: p.studio,
     __startExtrude: () => p.tools.arm("extrude"),
     __bodies: p.bodies,
+    __ladder: p.ladder,
+    __levels: p.world.levels,
+    __settings: settings,
     __selection: p.selection,
     __box: p.box,
     __cands: (x: number, y: number) =>
