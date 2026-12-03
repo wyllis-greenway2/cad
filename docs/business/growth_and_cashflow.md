@@ -93,3 +93,21 @@ Per-user monthly cost ceilings if a user used every allowance (Paddle monthly, $
 | Optimistic, two-stage | 144, $287 | 389, $1,143 | 1,029, $3,369 | 3,421, $11,647 | 6,880, $24,201 | $329k |
 
 **Reading it:** the two-stage trial is a few months slower to the first dollar (the delay) and then ahead by 10 to 20 % in payers and profit, *if* its assumed conversion gain is real. That gain is the guess everything rests on: if the two-stage conversion were no better than no card, the delay would make it slightly worse early and equal later. Nothing here shows it is worse; it also carries more care to do right (a reminder before the charge, an easy cancel, refunds with no argument), which are the parts that keep it inside `prin_carrot_no_stick`. The founder's pay, marketing, legal and income tax are not in these profits.
+
+## A check of the user numbers against the market (`in_1833`)
+
+**Where the first numbers came from:** assumptions, not data (said in this file's opening). The human found them low and asked for a proxy. **Searches found few hard figures; each is a company claim or a headline, none opened in full** (`docs/sources/README.md`): Autodesk says about 4.6 million Fusion "professionals and users" and 5 million education users (the personal-use count is not given); Onshape said "over 2 million users" (about 2021 to 2022); entry-level 3D printers shipped over a million units in a single quarter of 2025 (CONTEXT, Bambu Lab 37 % and Creality 39 % share); a snippet says Bambu Lab has 10 million monthly users; **FreeCAD, Shapr3D, Printables, MakerWorld and Thingiverse gave no user count.** So the market is in the millions: that part of the doubt is right.
+
+**Why a big market does not mean big numbers here.** What counts is the share we reach and the share that pay. A rough top-down (every input an assumption of the AI's):
+
+| Reach in 3 years (share of an assumed 2 million people who design their own parts) | Trial starts in total | Payers at month 36 (7 % convert, about 40 % still there) |
+|---|---|---|
+| 0.1 % | 2,000 | about 55 |
+| 0.5 % | 10,000 | about 280 |
+| **1 %** | 20,000 | **about 560** (the middle case above has 640) |
+| 3 % | 60,000 | about 1,700 |
+| 6 % with 12 % conversion and low churn | 120,000 | about 6,000 (the optimistic case) |
+
+**Reading it:** the pessimistic case is about 0.1 % reach, the middle case about 1 %, the optimistic case 5 to 6 %, of a pool the AI picked. The pool could be 5 to 10 times bigger (every printer owner who ever edits a part; the free Tinkercad has tens of millions of accounts, general knowledge, not checked), which moves every row up the same way; and "registered" or "monthly" users are not people who would pay: free-tool users are the price-sensitive crowd this product aims at, and free-to-paid rates are in the low single digits. **For comparison, 100,000 payers would be 5 % of the pool paying, a result of Fusion's scale.** So the AI's view: **the numbers are not too low in kind, but the range is too narrow at the top.** A fair spread for month 36: 50 to 300 payers if little is done to be found; 500 to 2,000 for a steady channel (a video series, a forum, the file-rescue pitch landing in the print community); 5,000 to 20,000 only on a breakout or a funded marketing effort. The product-market-fit and the way people find it decide which; the model cannot.
+
+**What a better anchor would be:** the number of people who search for or ask the questions the product answers (STL to solid, unit problems, "free CAD that is not a trap"), the subscriber counts of the biggest CAD and printing channels, and the sales of the one-person CAD products (Plasticity, Shapr3D's early years); none was found. Learn from the first 50 trial users, then re-run `growth_model.py` with real numbers.
