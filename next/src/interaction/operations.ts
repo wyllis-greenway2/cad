@@ -53,7 +53,7 @@ export function extrudeOp(
     numbers: [{ id: "d", title: "Distance (type a number)", value }],
     active: "d",
     at: base,
-    arrow: { base, normal: f.normal },
+    handle: { kind: "pull", base, normal: f.normal },
     ...(a.snap ? { snap: a.snap } : {}),
     ghost: {
       frame: { origin: f.origin, u: f.u, v: vOf(f), n: f.normal },
@@ -142,7 +142,7 @@ export function pushOp(
     ],
     active: "d",
     at: a.at,
-    arrow: { base: a.at, normal: a.normal },
+    handle: { kind: "pull", base: a.at, normal: a.normal },
     ...(a.snap ? { snap: a.snap } : {}),
     // (several faces: each moved by its own normal, so the positions are moved here and the ghost itself stays put)
     ghost: several
@@ -228,7 +228,7 @@ export function roundOp(
       : [{ id: "size", title: "Size (type a number)", value }],
     active: two && a.active === "size2" ? "size2" : "size",
     at: a.at,
-    arrow: a.normal ? { base: a.at, normal: a.normal } : null,
+    handle: a.normal ? { kind: "pull", base: a.at, normal: a.normal } : null,
     ghost: null,
     tilt: null,
     pulled: a.kind === "chamfer" ? -value : value,
@@ -293,7 +293,7 @@ export function hollowOp(
     numbers: [{ id: "t", title: "Wall thickness (type a number)", value }],
     active: "t",
     at: a.at,
-    arrow: { base: a.at, normal: a.normal },
+    handle: { kind: "pull", base: a.at, normal: a.normal },
     ghost: null,
     tilt: null,
     pulled: -value,

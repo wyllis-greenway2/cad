@@ -7378,3 +7378,6 @@ Answering the AI's suggestion to take `q_first_customer_and_route` next.
 
 ## in_1861 — 2026-12-03 — approval
 > yes why don't we make the new app work with sweep and loft like the old prototype too?
+
+## in_1862 — 2026-12-03 — directive
+> yes, start with the number fields and the handle

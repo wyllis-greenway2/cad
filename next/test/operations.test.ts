@@ -9,7 +9,7 @@ import type { Step } from "../src/engine/steps/steps.ts";
 import { extrudeOp, hollowOp, pushOp, roundOp, type PullInfo } from "../src/interaction/operations.ts";
 import { extrudeSteps } from "../src/interaction/extrude.ts";
 import { mint } from "../src/engine/kernel/id.ts";
-import { activeOf, nextNumber, withValue } from "../src/interaction/operation.ts";
+import { activeOf, nextNumber, okNumber, stepped, withValue } from "../src/interaction/operation.ts";
 import { asideMm, spotBeside, wayAcross } from "../src/interaction/arrowspot.ts";
 import { createOperations, type OperationHost } from "../src/controllers/operationcontrol.ts";
 import type { Operation } from "../src/interaction/operation.ts";
@@ -88,11 +88,11 @@ test("[K17] an extrude is a sketch step and an extrude step; later it is joined 
 
 test("[K24] a face pulled out adds and in cuts: the arrow stands at the face's place along its normal, the number is typed over, applying makes a push step", () => {
   const op = facePush();
-  assert.deepEqual(op.arrow, { base: [0, 0, 0], normal: [0, 0, 1] });
+  assert.deepEqual(op.handle, { kind: "pull", base: [0, 0, 0], normal: [0, 0, 1] });
   assert.equal(op.options.find((o) => o.on)?.id, "push");
   const out = op.withPull(4)!, into = op.withPull(-2.5)!, typed = withValue(op, 10)!;
-  assert.equal(activeOf(out).value, 4);
-  assert.equal(activeOf(typed).value, 10);
+  assert.equal(activeOf(out)!.value, 4);
+  assert.equal(activeOf(typed)!.value, 10);
   const stepOf = (o: Operation) => { const p = o.plan([]); assert.equal(p.kind, "steps"); return (p as { steps: Step[] }).steps; };
   assert.deepEqual(stepOf(out).map((s) => [s.kind, (s.params as { dist: number }).dist]), [["push", 4]]);
   assert.deepEqual(stepOf(into).map((s) => [s.kind, (s.params as { dist: number }).dist]), [["push", -2.5]]);
@@ -102,10 +102,10 @@ test("[K24] a face pulled out adds and in cuts: the arrow stands at the face's p
 
 test("[K25] round and chamfer: one size, pulled out a round and in a chamfer, a size of nothing or less makes nothing, applying makes a round step", () => {
   const r = edgeRound();
-  assert.equal(activeOf(r).value, 2);
+  assert.equal(activeOf(r)!.value, 2);
   const c = r.withPull(-3)!;
   assert.equal(c.options.find((o) => o.on)?.id, "chamfer");
-  assert.equal(activeOf(c).value, 3);
+  assert.equal(activeOf(c)!.value, 3);
   assert.equal(r.withPull(1.5)!.options.find((o) => o.on)?.id, "fillet");
   assert.equal(withValue(r, 0), null);
   assert.equal(withValue(r, -1), null);
@@ -228,9 +228,9 @@ test("[K58] a pull on a round wall shows its diameter as the number: 50 typed on
   const kinds: PullInfo[] = [{ mode: "offset", ok: true, why: "", suggested: true, cylinder: { r: 20, point: [0, 0, 0], dir: [0, 0, 1] } }];
   const base = { ref: id, body: "e1", at: [20, 0, 10] as V3, normal: [1, 0, 0] as V3, positions: new Float32Array(9), kinds };
   const boss = pushOp({ ...base, wall: { r: 20, grows: true } });
-  assert.equal(activeOf(boss).value, 40, "the number is the diameter");
+  assert.equal(activeOf(boss)!.value, 40, "the number is the diameter");
   const typed = withValue(boss, 50)!;
-  assert.equal(activeOf(typed).value, 50);
+  assert.equal(activeOf(typed)!.value, 50);
   const steps = (typed.plan([]) as { steps: Step[] }).steps;
   assert.deepEqual([steps[0]!.kind, (steps[0]!.params as { dist: number }).dist], ["offsetFace", 5]);
   const hole = withValue(pushOp({ ...base, wall: { r: 20, grows: false } }), 50)!;
@@ -304,4 +304,26 @@ test("[K88] hollow leaves the faces picked open (or keeps them), has one number,
   assert.equal(chip.options.find((o) => o.id === "closed")!.on, true, "the chip closes it");
   assert.equal((chip.plan([]) as unknown as { steps: { params: Record<string, unknown> }[] }).steps[0]!.params.closed, true);
   assert.equal(whole.options.find((o) => o.id === "open")!.enabled, false, "no face picked: nothing to leave open");
+});
+
+test("[K89] a number is stepped by its own step and takes only what it says; an operation may have no numbers; the handle has a kind", () => {
+  const mm = { id: "a", title: "A", value: 2.3 },
+    count = { id: "n", title: "Count", value: 3, step: 1, min: 2, integer: true, unit: "" as const },
+    deg = { id: "g", title: "Angle", value: 360, step: 1, unit: "deg" as const };
+  assert.equal(stepped(mm, true), 2.4, "a tenth more, with no float tail");
+  assert.equal(stepped(mm, false), 2.2);
+  assert.equal(stepped(count, true), 4);
+  assert.equal(stepped(count, false), 2);
+  assert.equal(stepped(deg, false), 359);
+  assert.ok(okNumber(mm, -5), "a number with no limits takes any number");
+  assert.ok(!okNumber(mm, Infinity) && !okNumber(mm, NaN));
+  assert.ok(okNumber(count, 2) && !okNumber(count, 1), "a count has its least");
+  assert.ok(!okNumber(count, 2.5), "and is whole");
+  // an operation with no numbers
+  const none = roundOp(chamferArgs, 2),
+    bare: Operation = { ...none, numbers: [], active: "" };
+  assert.equal(activeOf(bare), null);
+  assert.equal(withValue(bare, 3), null, "no value can be set on it");
+  assert.equal(nextNumber(bare), "", "and Tab has nowhere to go");
+  assert.equal(none.handle?.kind, "pull");
 });

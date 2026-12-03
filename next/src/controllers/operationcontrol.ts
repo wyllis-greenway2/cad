@@ -8,7 +8,7 @@ import type { Step } from "../engine/steps/steps.ts";
 import type { InfoHandlers } from "../ui/infobardraw.ts";
 import type { Bubble } from "../interaction/bubbles.ts";
 import type { Info } from "../interaction/infobar.ts";
-import { activeOf, nextNumber, withValue, type Operation } from "../interaction/operation.ts";
+import { activeOf, nextNumber, okNumber, stepped, withValue, type Operation } from "../interaction/operation.ts";
 import { hitHandle, pullDelta, unitOf, type Handle } from "./orb.ts";
 import type { OrbDrawing } from "./orbcontrol.ts";
 import { settings } from "../settings.ts";
@@ -33,7 +33,7 @@ export interface OperationHost {
 }
 const ID = "operation";
 /** a number's id on the info bar: the first is `d` (the one digits typed with the arrow showing begin), the others `n:<id>` */
-const barId = (o: Operation, id: string): string => (o.numbers[0]!.id === id ? "d" : `n:${id}`);
+const barId = (o: Operation, id: string): string => (o.numbers[0]?.id === id ? "d" : `n:${id}`);
 /** the icons of the kinds of a pull (the old chips' words are their tooltips) */
 const OPTION_ICON: Record<string, string> = {
   edit: "moveFace",
@@ -59,8 +59,8 @@ export function createOperations(host: OperationHost) {
     selected = false, // (the arrow was pressed)
     numberAsked = false; // (digits were typed: the number is to be shown to take them)
   /** the arrow, as in the old app: centred on the place it is anchored at, along the way it is pulled, with a head at each end; pulled, it MOVES with the pull (the same length, never stretched) */
-  const handle = (o: Operation, cam: Cam): Handle => {
-    const a = o.arrow!,
+  const drawnHandle = (o: Operation, cam: Cam): Handle => {
+    const a = o.handle!,
       L = unitOf(cam, a.base),
       A = settings.mover.arrowShare * L,
       at = add(a.base, scale(a.normal, o.pulled));
@@ -157,20 +157,20 @@ export function createOperations(host: OperationHost) {
     },
     /** A press: does it take the arrow? */
     grab(x: number, y: number): boolean {
-      if (!op?.arrow) return false;
+      if (!op?.handle) return false;
       const { cam, w, h } = host.view();
-      if (!hitHandle([handle(op, cam)], cam, w, h, x, y)) return false;
+      if (!hitHandle([drawnHandle(op, cam)], cam, w, h, x, y)) return false;
       grab = { x0: x, y0: y, d0: op.pulled };
       selected = true; // (a press selects the arrow, as the old app's: it stays teal and shows its number)
       return true;
     },
     grabMove(x: number, y: number): void {
-      if (!op?.arrow || !grab) return;
+      if (!op?.handle || !grab) return;
       const { cam, w, h } = host.view(),
         raw =
-          Math.round((grab.d0 + pullDelta(cam, w, h, op.arrow.base, op.arrow.normal, x - grab.x0, y - grab.y0)) * 100) /
+          Math.round((grab.d0 + pullDelta(cam, w, h, op.handle.base, op.handle.normal, x - grab.x0, y - grab.y0)) * 100) /
           100,
-        mm = viewHeight(cam, Math.max(forwardDepth(cam, op.arrow.base), TOL.visible)) / h, // (a pixel's worth in mm, where the arrow stands)
+        mm = viewHeight(cam, Math.max(forwardDepth(cam, op.handle.base), TOL.visible)) / h, // (a pixel's worth in mm, where the arrow stands)
         flush = op.snap?.(raw, settings.helpers.linePx * mm) ?? null; // (the pull is placed flush with another face when it is near one: it places, it never constrains)
       touched = true;
       tie = flush ? flush.tie : null;
@@ -202,8 +202,10 @@ export function createOperations(host: OperationHost) {
       if (!op) return false;
       if (code === "Enter" || code === "NumpadEnter") return apply();
       if (code === "ArrowUp" || code === "ArrowDown") {
-        // while nothing is typed, the arrows change the live value by a tenth of a mm (the old app's, `MD-30`)
-        op = withValue(op, Math.round((activeOf(op).value + (code === "ArrowUp" ? 0.1 : -0.1)) * 10) / 10) ?? op;
+        // while nothing is typed, the arrows change the active number by its step: a tenth of a mm (the old app's, `MD-30`), a whole one for a count
+        const n = activeOf(op);
+        if (!n) return false;
+        op = withValue(op, stepped(n, code === "ArrowUp")) ?? op;
         refresh();
         touched = true;
         return true;
@@ -219,14 +221,14 @@ export function createOperations(host: OperationHost) {
     },
     /** The arrow, as the mover's drawing takes it (null: none). */
     drawing(pointer: { x: number; y: number } | null): OrbDrawing | null {
-      if (!op?.arrow) return null;
+      if (!op?.handle) return null;
       const { cam, w, h } = host.view(),
-        hd = handle(op, cam),
+        hd = drawnHandle(op, cam),
         over = pointer && !grab ? hitHandle([hd], cam, w, h, pointer.x, pointer.y) : null;
       return {
         handles: [hd],
         hot: over || grab || selected || touched ? [ID] : [],
-        unit: unitOf(cam, op.arrow.base),
+        unit: unitOf(cam, op.handle.base),
         orient: false,
         free: false,
         hover: !!over,
@@ -245,17 +247,20 @@ export function createOperations(host: OperationHost) {
     /** Whether what is open is valid to make (a size above nothing). */
     valid: (): boolean => op !== null && op.numbers.every((n) => Math.abs(n.value) > TOL.tight),
     /** the info bar's id of the number typed digits go to */
-    numberId: (): string => (op ? barId(op, activeOf(op).id) : "d"),
+    numberId: (): string => {
+      const n = op && activeOf(op);
+      return op && n ? barId(op, n.id) : "d";
+    },
     /** The sentence for what is open (a persistent notice while it is). */
     words: (): string | null =>
       op
-        ? `${op.title}. ${op.arrow ? "Drag the arrow or type a number" : "Type a number"}. Right click finishes, Esc cancels.`
+        ? `${op.title}. ${op.handle ? "Drag the arrow or type a number" : "Type a number"}. Right click finishes, Esc cancels.`
         : null,
     /** What the info bar says while an operation is open: its number (on the left, typed over like any other), standing by the arrow's tip or where the operation says; null: no operation is open. */
     subject(): { info: Info; at: [number, number]; on: InfoHandlers } | null {
       if (!op) return null;
       const { cam, w, h } = host.view(),
-        tip = op.arrow ? handle(op, cam).points[1]! : op.at,
+        tip = op.handle ? drawnHandle(op, cam).points[1]! : op.at,
         q = project(cam, tip, w, h);
       const facts: Bubble[] = op.numbers.map((n) => ({
         id: barId(op!, n.id),
@@ -264,7 +269,7 @@ export function createOperations(host: OperationHost) {
         icon: "dimension",
         at: [0, 0] as [number, number],
         text: String(Math.round(n.value * 1000) / 1000),
-        unit: "mm",
+        ...(n.unit === "" ? {} : { unit: n.unit === "deg" ? ("deg" as const) : ("mm" as const) }),
         value: n.value,
         tone: "rest" as const,
         title: n.title,
@@ -299,7 +304,9 @@ export function createOperations(host: OperationHost) {
           },
           set: (id, v) => {
             if (op && isFinite(v)) {
-              const nid = id === "d" ? op.numbers[0]!.id : id.replace(/^n:/, "");
+              const nid = id === "d" ? (op.numbers[0]?.id ?? "") : id.replace(/^n:/, ""),
+                n = op.numbers.find((x) => x.id === nid);
+              if (!n || !okNumber(n, v)) return; // (a count that is not whole, below its least: refused, the operation stays)
               op = op.withNumber(nid, v) ?? op;
               op = op.withActive(nid);
               refresh();
@@ -315,7 +322,7 @@ export function createOperations(host: OperationHost) {
     },
     debug: () => ({
       armed,
-      pull: op ? { mode: op.kind, d: op.numbers[0]!.value, numbers: Object.fromEntries(op.numbers.map((n) => [n.id, n.value])), pulled: op.pulled, arrow: op.arrow, ...op.debug } : null,
+      pull: op ? { mode: op.kind, d: op.numbers[0]?.value, numbers: Object.fromEntries(op.numbers.map((n) => [n.id, n.value])), pulled: op.pulled, arrow: op.handle, ...op.debug } : null,
     }),
   };
 }
