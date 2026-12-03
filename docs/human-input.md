@@ -7227,3 +7227,6 @@ Approving the tolerance rule with its defaults (a cap of one band, an exchange o
 
 ## in_1824 — 2026-12-03 — directive
 > run a testing session
+
+## in_1825 — 2026-12-03 — directive
+> okay lets talk about starting on Group B. What does that entail? What would be the next batch of things we build as informed by the old prototype?
