@@ -63,6 +63,7 @@ Decided by:          (the rule, or the human if it was a close call)
 ## Guardrails
 
 - **Name the thing.** A protection band needs a specific asset a copier would get ("the recognition method", "the shrink tables"), not "it could be copied".
+- **Score what this placement alone keeps off the machine.** If the same code has to ship to the browser anyway (for previews, picking or the interface), moving one job to the server does not protect it: its protection band is the same on both sides. Found when the placement table was run (`dec_work_placement`).
 - **Say how sure you are.** A guess is marked a guess; prefer a choice that can be undone (the kernel's interface lets work move between the browser and a server).
 - **Keep the numbers in one place.** The cap (one band) and the exchange (two for one) are set here and in `prin_tradeoff_order`; change them in both, in the open, with the human.
 - **Look again.** Costs, usage, measurements and the price change; each decision says what would reopen it.
