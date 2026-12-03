@@ -7284,3 +7284,13 @@ Asks whether the grouping of the old prototype's features is what a lean codebas
 Asks what the AI recommends, given the aim of a lean, clean, robust codebase that is easy to work on and not buggy.
 
 > so what do you recommend we do? if we want a lean clean codebase that is robust and easy to work on and not get buggy?
+
+## in_1838 — 2026-12-03 — directive
+After the monthly cash-flow tables: asks how to do far better, and whether an affiliate or referral program with commissions would help make the product market itself.
+
+> what do you think we could do in order to do far better then that? do you think having an affiliate refferal program would help? so people who refer could get a commission to help make it self marketing?
+
+## in_1839 — 2026-12-03 — directive
+Answering the AI's offer to write down the growth ideas, the referral model and the share-by-link idea for `q_open_file_format`.
+
+> yes capture it, write it all up

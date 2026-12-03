@@ -261,3 +261,19 @@ Same assumptions as the yearly table: cash basis (a yearly plan's $49 arrives at
 | 35 | 9,514 | 57,546 | 12,434 | 45,112 | 651,199 |
 | 36 | 9,730 | 59,426 | 12,732 | 46,694 | 697,893 |
 **What to read in the monthly tables.** The first payer in month 1 is generous: the model lets a trial that starts in a month pay in the same month, where a real trial takes 14 days (30 in the two-stage version) and Paddle pays out later (reported monthly, unverified): **shift every column about one month right.** Cash in is lumpy in the real thing; the model smooths it by cohort. In the little-marketing case the business nets $45 in month 1 and $172 in month 12; in the steady case $296 and $1,152, with the start-up cost repaid in month 14 to 15; in the breakout case $1,519 and $7,173, repaid in month 5 to 6. **The first quarter is nearly the same size in every case at the bottom (a few hundred dollars a month at most except the breakout)**, which is why a first year of real numbers is the test of which case is the real one.
+
+## Referral and affiliate effect (`in_1838`; `docs/business/growth_referral_model.py`; ideas in `dec_growth_levers`)
+
+Accrual basis, so the baseline differs a little from the cash tables (1,169 payers at month 36 in the steady case, not 1,014). Referrals are new payers brought by existing payers, `k` per payer-year (a guess; a solitary desk tool may be below 0.3). A credit is a free month for the new payer; an affiliate is a 25 % recurring commission on referred payers.
+
+| Steady channel | Payers at month 36 | Cumulative cash at month 36 |
+|---|---|---|
+| No referrals | 1,169 | $53.5k |
+| Credit, k = 0.15 | 1,331 | $59.4k |
+| Credit, k = 0.3 | 1,530 | $66.4k |
+| Affiliate 25 %, k = 0.3 | 1,530 | $62.9k |
+| Credit and affiliate, k = 0.5 | 1,873 | $66.0k |
+| *Little marketing, none* | *124* | *−$3.1k* |
+| *Little marketing, credit, k = 0.3 / 0.5* | *176 / 229* | *−$0.7k / +$1.5k* |
+
+A referral rate of 0.3 offsets about half of a 5 % monthly churn: **a gain of about 30 to 60 % in payers, not ten times**. The credit costs less cash than the affiliate for the same payers; the affiliate's value is in reaching audiences the model does not count. Finding the product, and churn, remain the levers.

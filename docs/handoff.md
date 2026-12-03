@@ -5822,3 +5822,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1558
 `in_1835`: **monthly cash flow** for the three cases added to `docs/business/growth_and_cashflow.md` (36 rows each) and a `monthly` option in `docs/business/cashflow_by_year.py`. Assumptions as in the yearly table; a trial that starts in a month pays in that month in the model (shift a month right in reality). Nothing decided.
+
+## Handoff 1559
+`in_1838`, `in_1839`: **growth ideas and the referral model written down** (no code in the app, no tests). New `dec_growth_levers` (**provisional**, AI's ranked ideas: share-by-link, file-rescue wedge, referral credit, creator affiliate, seeding the print community, churn, price and yearly plan, education; the human approved writing it down only); `docs/business/growth_referral_model.py` and a section in `docs/business/growth_and_cashflow.md` (referrals add about 30 to 60 % payers at month 36); a growth note in `q_open_file_format`; a roadmap line. Also this session: monthly cash-flow tables (`in_1835`). **Check before building a program:** FTC disclosure, Paddle payouts, tax on paying people.
