@@ -7174,4 +7174,7 @@ Approving the AI's summary and recommendations (positioning; principles 1 to 14;
 > okay I will take all your recommendations except the open file format, I am leaning in that direction but not sure about it yet, we can decide that later. Lets write this up and work on the next things
 
 ## in_1810 — 2026-12-03 — directive
+> run a testing session
+
+## in_1811 — 2026-12-03 — directive
 > Okay lets make sure we write down such that we will see and review our things to be aware of notes when we actually go to implement this business plan. okay Let's start with licenses.
