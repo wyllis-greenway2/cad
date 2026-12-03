@@ -15,7 +15,7 @@ alternative_to:
 The human asked how a browser product can be protected when anyone can read shipped code (`in_1793`, `in_1795`). Approved (`in_1809`):
 
 1. **Real value is server side:** accounts, cloud storage and sharing, and the routes (`dec_routes_server_side`). A copied front end has no service behind it.
-2. **Signed, short-lived entitlement tokens** (hours to days) that carry the account's module names, refreshed online, with an **offline grace period** (about 30 days to be settled) so a trip does not lock anyone out. The "is this allowed?" check is in one place (`dec_modules_model`).
+2. **Signed, short-lived entitlement tokens** (hours to days) that carry the account's module names, refreshed online, with an **offline grace period** (short; the length is to be settled) so a trip does not lock anyone out. The "is this allowed?" check is in one place (`dec_modules_model`).
 3. **Module code is loaded only for entitled accounts**, from signed addresses. **No obfuscation, no anti-tamper** (it raises effort, not security), no source maps in a build, and the repository stays private (the record of decisions is also the dated evidence of what was invented and when).
 4. **A merchant of record** (Paddle or Lemon Squeezy; to be chosen) for payments: it takes the chargebacks, fraud screening and sales tax.
 5. **Quotas and rate limits on every server job, per account**, so that no one can run up the company's costs. This is the strongest protection and also the fairest limit (`prin_carrot_no_stick`).
