@@ -7279,3 +7279,8 @@ Doubting the user numbers after the two-stage trial model; asks for a comparison
 Asks whether the grouping of the old prototype's features is what a lean codebase could produce.
 
 > what do you think? does this group based off what a lean codebase could produce?
+
+## in_1837 — 2026-12-03 — question
+Asks what the AI recommends, given the aim of a lean, clean, robust codebase that is easy to work on and not buggy.
+
+> so what do you recommend we do? if we want a lean clean codebase that is robust and easy to work on and not get buggy?
