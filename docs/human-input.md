@@ -7327,4 +7327,14 @@ Opens the goal up: the new prototype should do the same kinds of things as the o
 > what if we just really opened up the goal and we said we want the new prototype to be able to do the same kinds of things as the old one, what is the simplest cleanest way to achieve that? Also we already re did the sketching system in the new prototype and it is already better, we also already did the body engine, history, etc, so we don't want to redo everything from the old prototype, we want to see what abilities it has that the new doesnt, then answer the qeustion, if we added all those abilities to the new prototype, then what would be the best way to package all that together in code?
 
 ## in_1847 — 2026-12-03 — directive
+Questioning the AI's lean toward an open file format: whether a closed file protects the code and the special abilities (a route, a gear builder).
+
+> wouldn't having a closed file make it hard for my code to be copied? and also wouldn't it make custom or special abilities the app has stay more protected? for example a route or gear builder code would have meta that would be harder for a competitor to copy?
+
+## in_1848 — 2026-12-03 — directive
+After the AI's answer that a closed file protects little (the code is in the browser, the file is plain JSON, the special abilities live in server-side routes and the evaluators that ship anyway).
+
+> lets keep it closed for now, we can always publish spec later
+
+## in_1849 — 2026-12-03 — directive
 > yes do the gap audit and write the decision

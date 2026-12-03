@@ -3,7 +3,7 @@ id: dec_operation_packaging
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_1847
+human_input: in_1849
 date: 2026-12-03
 depends_on:
   - dec_three_surfaces: its rules 2 and 8 (a tool is a list of needs and what to do with them; a feature slots in as a registry entry and never draws interface) are what this entry extends, so a change to them forces this to be reconsidered

@@ -1,6 +1,6 @@
 # What the old prototype can do that `next/` cannot yet (a gap audit)
 
-Made by reading `next/src` (the file headers, the registries and searches for each ability) against the old prototype's list (`prototype_behaviours.md`), as asked in `in_1846` and `in_1847`. It replaces the first grouping of the old rows (`feature_families.md`, removed): that was built from the old rows and their old statuses and so repeated the old prototype's duplication, and it proposed structure `next/` already has. The unit here is an **ability**, not a row. Sketching, the body engine, history, the render ladder and the one orb are already redone and are not in this list unless something is missing from them.
+Made by reading `next/src` (the file headers, the registries and searches for each ability) against the old prototype's list (`prototype_behaviours.md`), as asked in `in_1846` and `in_1849`. It replaces the first grouping of the old rows (`feature_families.md`, removed): that was built from the old rows and their old statuses and so repeated the old prototype's duplication, and it proposed structure `next/` already has. The unit here is an **ability**, not a row. Sketching, the body engine, history, the render ladder and the one orb are already redone and are not in this list unless something is missing from them.
 
 **How sure.** *there*: read in the code. *missing*: searched for and not found (a search can miss; a hit is checked before the ability is built). *partly*: some of it is there, said in the evidence. Nothing was run.
 
