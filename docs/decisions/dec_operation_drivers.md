@@ -3,7 +3,7 @@ id: dec_operation_drivers
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_1859
+human_input: in_1859, in_1860
 date: 2026-12-03
 depends_on:
   - dec_operation_packaging: this is the addendum its "Amended after the review" section asks for before the second slice; if the packaging rules change, the drivers do
@@ -18,7 +18,7 @@ Written after reading the code (`interaction/operation.ts`, `controllers/tasks.t
 3. **The engine's revolve, loft and sweep take whole sketches**, not a region of a sketch as extrude does (`region.pick`); sweep's path is straight legs only; loft needs the same number of lines in every section.
 
 ## 1. What replaces `Ghost`
-Not removed. The packaging entry said "`Ghost` goes"; the code says otherwise: extrude and push show their ghost at once, while the preview worker's answer (R18) comes some time after each change (newest first), so the ghost is the feedback in that first moment (`main.ts`: the ghost is drawn only while there is no preview). **Rule: `Ghost` keeps its two forms (a prism, a face moved) and gets no third; a new operation has `ghost: null` and shows the preview worker's real result.** Hollow already does this. If the human finds a new operation's preview too slow to follow a drag, the fix is the preview's speed (a coarser tolerance while dragging), not a ghost of its own. To be settled by the human: keep the two old ghosts (recommended), or take them out too once the preview has been seen to keep up.
+**Decided (`in_1860`): the two ghosts stay.** Not removed. The packaging entry said "`Ghost` goes"; the code says otherwise: extrude and push show their ghost at once, while the preview worker's answer (R18) comes some time after each change (newest first), so the ghost is the feedback in that first moment (`main.ts`: the ghost is drawn only while there is no preview). **Rule: `Ghost` keeps its two forms (a prism, a face moved) and gets no third; a new operation has `ghost: null` and shows the preview worker's real result.** Hollow already does this. If the human finds a new operation's preview too slow to follow a drag, the fix is the preview's speed (a coarser tolerance while dragging), not a ghost of its own. 
 
 ## 2. What drives each operation
 `OpNumber` gains what a count and an angle need: `step` (what the arrow keys add: 0.1 mm, 1 for a count, 1 degree), `min`, `integer`, `unit`. `numbers` may be empty (sweep and loft have only chips). `Operation.arrow` becomes `Operation.handle`: a pull arrow as now, or an orb (`{ frame, modes }`, with `withFrame(frame)` giving the operation the frame was moved to), or none. The orb is the one that exists (`dec_unified_orb`); an operation says which modes and which second arrow it has and nothing more.
@@ -30,10 +30,10 @@ Not removed. The packaging entry said "`Ghost` goes"; the code says otherwise: e
 | **Repeat, linear** | a body | the orb in move mode: its movement is the step from one copy to the next; the short second arrow is the count | `count` (whole, 2 or more, arrow keys +1) | `pattern` linear (there) |
 | **Repeat, circular** | a body; the axis is the orb's chosen ring | the orb in turn mode, its pivot the axis | `count`, `deg` (the whole turn, 360 at first) | `pattern` circular (there) |
 | **Copy** | a body | the orb in move mode | none (a linear repeat of 2) | `pattern` linear, count 2 (there) |
-| **Scale** (uniform first) | a body | pull arrow anchored on the body, pointing away from its middle; the pull is the change of the distance to the middle | `k` (the factor above nothing; 1 at first) | **new** `scale` (a uniform scale about a point; faces keep their ids; one gp transformation) |
-| **Revolve** | a closed region; then an axis (a line of the sketch, or the plane's own axis through the orb) | the orb in turn mode: the angle is its ring | `deg` (1 to 360, 360 at first); advance (a screw) later | `revolve` (there), **needs a region pick** |
-| **Sweep** | a closed region; then an open path | none | none; chips | `sweep` (there; straight legs only: arcs are an engine piece to come) |
-| **Loft** | two or more closed regions, in order | none | none; chips (smooth, ruled) | `loft` (there; same number of lines in every section, said in words when not) |
+| **Scale**, uniform and per axis (`in_1860`; the old prototype had both, `dec_scale_axes`) | a body | the orb in scale mode, as the old gizmo: an arrow for each axis, one diagonal arrow for all together, the panes | `k` for all together, or `kx`, `ky`, `kz` (each above nothing; 1 at first) | uniform: **new** `scale` (the kernel's transform about a point; faces keep their ids). Per axis: **new** `stretch`, as `dec_scale_axes` option 1 (accepted): the recipe is stretched, not the solid (the sketches' points along the plane's axes and the distances along the third), so bodies made of extrusions aligned to the axes stay exact prisms and cylinders; a body that is not is refused with the reason. The kernel build has no general transform to stretch a solid with |
+| **Revolve** | a closed region; then the axis, which is the orb: it begins on the plane's own axis, and a click on a line or an edge of a sketch puts the orb there (its point and direction are the axis), as the old prototype's (`in_1860`) | the orb in turn mode: the angle is its ring | `deg` (1 to 360, 360 at first); advance (a screw) later | `revolve` (there), **needs a region pick** |
+| **Sweep** | a closed region; then an open path | none | none; chips | `sweep` (there, straight legs only: **the path of lines and arcs is ported**, `in_1860`) |
+| **Loft** | two or more closed regions, in order | none | none; chips (smooth, ruled) | `loft` (there, same number of lines only: **matching sections of different line counts is ported**, `in_1860`) |
 
 A copy of a body is a body of its own (named from the body it copies, as the engine does). The sketch's mirror, repeat, copy and offset are the same entries with the sketch as target (`dec_operation_packaging` 4) and come after the body's.
 
@@ -44,11 +44,11 @@ The three factories of `controllers/tasks.ts` (`extrude`, `face`, `move`) become
 ## 4. Order, and the test
 Slice 2: `OpNumber`'s fields and `handle`, then mirror, repeat, copy (no engine piece), then `scale` (one engine piece). Slice 3: the pick list, then revolve (region pick in the engine), loft, sweep. Each slice repeats the test of `dec_operation_packaging` (no controller, overlay or handle of its own; preview and refusal free; the lines counted against the old code for the same behaviours).
 
-## Questions for the human
-1. Keep the two old ghosts (recommended), or none?
-2. Scale: uniform first, per-axis later (recommended), or per-axis at once?
-3. Sweep along arcs and curves, and loft between sections with different line counts: later engine pieces (recommended), or before the page side?
-4. Revolve's axis: a line of the sketch or the orb's placed axis, both (recommended)?
+## The human's answers (`in_1860`)
+1. **Ghosts: keep the two.**
+2. **Scale: the old prototype had per-axis and uniform; learn from it.** Both are built (the table), per axis by stretching the recipe as `dec_scale_axes` decided. Uniform comes first in the slice because it needs no recipe rewrite; per axis follows as its own piece.
+3. **Sweep and loft: take what the old prototype did.** (The question was whether the engine's limits are lifted before or with the page side.) The old sweep followed a path of lines **and arcs**, and the old loft joined sections with **different numbers of sides**, matching their outlines (`app/src/compiler/loftmatch.ts`, with chips to shift the start, reverse and split; `app/src/operation/path.ts` for the path). The new engine's `sweep` takes straight legs only and its `loft` the same number of lines in every section, so the engine pieces are ported in slice 3 with their page side, not left for later; the chips of the old loft (smooth or ruled, shift, reverse) are chips of the operation.
+4. **Revolve: the orb, and a click on a sketch line or edge puts it there** (the table).
 
 ## Rationale
 The three facts above are what the first slice did not have to face (one pull arrow and one number were enough). Writing down which of the three handles each operation uses, and the one list that collects its picks, keeps the second and third slices to entries and descriptions instead of a controller each, which is what `dec_operation_packaging` is meant to prove.

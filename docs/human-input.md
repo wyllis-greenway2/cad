@@ -7372,3 +7372,6 @@ Answering the AI's suggestion to take `q_first_customer_and_route` next.
 
 ## in_1859 — 2026-12-03 — directive
 > yes, write the second-slice addendum
+
+## in_1860 — 2026-12-03 — directive
+> yes, keep the two ghosts, can't we learn from the old prototype? I think it already had per axis scale and uniform? I dont understand question 3, we can also learn from the old prototype, it revolved based off the orb, and clicking on a line edge positioned the orb there so you can revolve along a sketch line as well.
