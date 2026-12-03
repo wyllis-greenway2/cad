@@ -7229,4 +7229,9 @@ Approving the tolerance rule with its defaults (a cap of one band, an exchange o
 > run a testing session
 
 ## in_1825 — 2026-12-03 — directive
+Answering the AI's four questions on the placement table (upkeep, reference repair, light route analyses, the numbers); the last one asks what exceptions to the scoring to adopt.
+
+> 1 lets leave it unscored for now, 2 what do you recommend? 3 yes, 4 I guess I would say that this scoring technique should just be a rough guideline but overall we should make reasonable and strategic exceptions like the iges one, so what do you think we should make as reasonable and strategic exceptions so we dont hand all decisions over to our priority system?
+
+## in_1826 — 2026-12-03 — directive
 > okay lets talk about starting on Group B. What does that entail? What would be the next batch of things we build as informed by the old prototype?
