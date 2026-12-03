@@ -17,7 +17,9 @@ const base: Step[] = [
 const top = mint("A", "end"),
   wall = mint("A", "side", mint("sk", "line", 1)); // (the wall at x = 40)
 const run = (extra: Step[]) => {
-  const e = new Engine([...base, ...extra]),
+  const e = new Engine([...base, ...extra]);
+  e.build();
+  const
     last = extra.length ? extra[extra.length - 1]!.id : "A",
     r = e.result(last);
   return { r, body: r.value as Body, vol: K.volume((r.value as Body).solid) };
