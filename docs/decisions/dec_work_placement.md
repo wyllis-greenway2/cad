@@ -37,6 +37,8 @@ The human asked for the placement table to be run through the worksheet (`in_182
 | Save, history, versions, sharing, collaboration, backups, thumbnails, the parts catalogue | | | **Server**: decided (`dec_server_is_home`) or only possible there; a thumbnail is made once on saving and cached |
 | The entitlement check | | | The server issues the token, the browser reads it (`dec_protection_stack`) |
 
+**The human's answers (`in_1825`):** upkeep stays unscored for now (cases like IGES are decided by the human as exceptions); light route analyses on the server are accepted; the scoring is a rough guideline, with reasonable and strategic exceptions (which exceptions: still being discussed); the numbers and the reference-repair row are not yet confirmed, so the entry stays provisional.
+
 ## What running it showed
 
 1. **The interface layer and the engine stay in the browser, and their protection stays weak** (P up to 3 for the stable-reference code, shipped to every user). The worksheet cannot change that; the moat has to come from the server's parts (routes, mesh restore, AI, the data), from trust, and from speed of improvement. This agrees with `dec_positioning_and_market`.
