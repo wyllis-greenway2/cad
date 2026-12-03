@@ -1,6 +1,6 @@
 # Cost model for one base user (first estimate, 2026-12-03)
 
-Answers part of `q_cost_per_user` (`in_1828`). **Every figure is an estimate from web-search results (vendor price pages seen only as search snippets, none opened in full) or an assumption of the AI's.** The usage and support numbers are guesses, not measurements. Re-check each price on the vendor's page before relying on it. The question stays open until real usage and a quote from the payment provider replace the guesses.
+Answers part of `q_cost_per_user` (`in_1829`). **Every figure is an estimate from web-search results (vendor price pages seen only as search snippets, none opened in full) or an assumption of the AI's.** The usage and support numbers are guesses, not measurements. Re-check each price on the vendor's page before relying on it. The question stays open until real usage and a quote from the payment provider replace the guesses.
 
 Cost bands are those of `docs/business/decision_worksheet.md` (share of the plan price per active user per month: 0 under 1 %, 1 is 1 to 5 %, 2 is 5 to 20 %, 3 is 20 to 50 %, 4 over 50 %). Plan price $5 a month, or $49 a year ($4.08 a month).
 

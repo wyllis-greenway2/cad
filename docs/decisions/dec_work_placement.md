@@ -3,7 +3,7 @@ id: dec_work_placement
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1823, in_1828
+human_input: in_1823, in_1829
 date: 2026-12-03
 depends_on:
   - prin_tradeoff_order: the table is the result of that method, so a change to the method or its bands reopens it
@@ -12,7 +12,7 @@ alternative_to:
 ---
 # What runs in the browser and what runs on the server
 
-The human asked for the placement table to be run through the worksheet (`in_1823`) and **accepted it** (`in_1828`). It is the AI's pass; **the numbers are estimates, not measurements**, and the table is a rough guideline: it is to be looked at again when a measurement or a cost changes (the size where a rebuild escalates, the cost bands). Bands are 0 to 4, lower is better: **Q** quality (how bad for the person), **P** protection (what a copier gets from what this placement alone leaves on their machine), **C** cost (share of the plan price per active user per month). Method: `docs/business/decision_worksheet.md`.
+The human asked for the placement table to be run through the worksheet (`in_1823`) and **accepted it** (`in_1829`). It is the AI's pass; **the numbers are estimates, not measurements**, and the table is a rough guideline: it is to be looked at again when a measurement or a cost changes (the size where a rebuild escalates, the cost bands). Bands are 0 to 4, lower is better: **Q** quality (how bad for the person), **P** protection (what a copier gets from what this placement alone leaves on their machine), **C** cost (share of the plan price per active user per month). Method: `docs/business/decision_worksheet.md`.
 
 | Work | In the browser | On the server | Result and the step that decided it |
 |---|---|---|---|
@@ -37,7 +37,7 @@ The human asked for the placement table to be run through the worksheet (`in_182
 | Save, history, versions, sharing, collaboration, backups, thumbnails, the parts catalogue | | | **Server**: decided (`dec_server_is_home`) or only possible there; a thumbnail is made once on saving and cached |
 | The entitlement check | | | The server issues the token, the browser reads it (`dec_protection_stack`) |
 
-**The human's answers (`in_1825`):** upkeep stays unscored for now (cases like IGES are decided by the human as exceptions); light route analyses on the server are accepted; the scoring is a rough guideline, with seven named exceptions (`prin_tradeoff_order`, approved in `in_1827`), used here for IGES and for reference repair; the table was then accepted (`in_1828`).
+**The human's answers (`in_1825`):** upkeep stays unscored for now (cases like IGES are decided by the human as exceptions); light route analyses on the server are accepted; the scoring is a rough guideline, with seven named exceptions (`prin_tradeoff_order`, approved in `in_1827`), used here for IGES and for reference repair; the table was then accepted (`in_1829`).
 
 ## What running it showed
 
@@ -51,4 +51,4 @@ The human asked for the placement table to be run through the worksheet (`in_182
 
 ## Rationale
 
-The table applies the method the human approved (`prin_tradeoff_order`) to the question the human raised (`dec_server_is_home`: what exactly is the boundary), so each row's reason can be re-read and each number argued with. It was accepted by the human (`in_1828`) as a rough guideline with its estimates marked as estimates.
+The table applies the method the human approved (`prin_tradeoff_order`) to the question the human raised (`dec_server_is_home`: what exactly is the boundary), so each row's reason can be re-read and each number argued with. It was accepted by the human (`in_1829`) as a rough guideline with its estimates marked as estimates.
