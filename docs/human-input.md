@@ -7240,3 +7240,8 @@ Answering the AI's four questions on the placement table (upkeep, reference repa
 Approving the seven named exceptions to the scoring (and the AI's recommendation to keep reference repair in the browser first).
 
 > yes add those exceptions, write it up
+
+## in_1828 — 2026-12-03 — directive
+On the Group B plan: asks that the old operations be rebuilt more cleanly (shared base functions, unified paths), as the simplest code with the same abilities, and that everything use the one new orb rather than the old several.
+
+> Okay so this all sounds good, but before we bring over all these items wholesale from the old prototype, should we think about how we can rebuild them more intelligently? perhaps some of them should share base functions or have unified paths etc? What is the simplest cleanest code that would yeild the same abilities as the old prototype? Also many of these operations used several different old orbs, and we want to do everything with our new singular orb.
