@@ -7240,3 +7240,6 @@ Answering the AI's four questions on the placement table (upkeep, reference repa
 Approving the seven named exceptions to the scoring (and the AI's recommendation to keep reference repair in the browser first).
 
 > yes add those exceptions, write it up
+
+## in_1828 — 2026-12-03 — approval
+> accept the placement table, then let's do the cost estimate
