@@ -3,6 +3,7 @@
 import type { Ask } from "../engine/host/protocol.ts";
 import type { Step } from "../engine/steps/steps.ts";
 import type { V3 } from "../geometry/vec.ts";
+import type { Frame } from "../view/planes.ts";
 
 /** a kind of the operation, as a chip (the one chosen is filled; one that cannot be chosen is dim with its reason) */
 export interface OpOption {
@@ -37,7 +38,13 @@ export interface PullHandle {
   /** where the arrow starts */ base: V3;
   /** the way it points */ normal: V3;
 }
-export type Handle = PullHandle;
+/** the mover orb as the handle (`dec_unified_orb`): the operation is what the orb stands for, `id` is its name (a new one each time it opens: the orb remembers a pose by it), `frame` where the orb has been taken; `withFrame` gives the operation the frame it was moved to */
+export interface OrbHandle {
+  kind: "orb";
+  id: string;
+  frame: Frame;
+}
+export type Handle = PullHandle | OrbHandle;
 /** what the pull would make, shown before the engine has made it: a prism of an outline in a plane's axes, or a face moved along its normal */
 export type Ghost =
   | {
@@ -78,6 +85,7 @@ export interface Operation {
     v: number,
   ): Operation | null;
   /** another number made the active one */ withActive(id: string): Operation;
+  /** an operation whose handle is the orb: what the orb was taken to makes of it */ withFrame?(f: Frame): Operation;
   /** another kind chosen */ withOption(id: string): Operation;
   /** what applying makes, from the recipe now */ plan(recipe: readonly Step[]): Plan;
   /** for the dev hooks */ debug: Record<string, unknown>;

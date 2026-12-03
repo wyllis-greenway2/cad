@@ -8,7 +8,8 @@ import type { Step } from "../engine/steps/steps.ts";
 import type { InfoHandlers } from "../ui/infobardraw.ts";
 import type { Bubble } from "../interaction/bubbles.ts";
 import type { Info } from "../interaction/infobar.ts";
-import { activeOf, nextNumber, okNumber, stepped, withValue, type Operation } from "../interaction/operation.ts";
+import type { Frame } from "../view/planes.ts";
+import { activeOf, nextNumber, okNumber, stepped, withValue, type Operation, type PullHandle } from "../interaction/operation.ts";
 import { hitHandle, pullDelta, unitOf, type Handle } from "./orb.ts";
 import type { OrbDrawing } from "./orbcontrol.ts";
 import { settings } from "../settings.ts";
@@ -60,7 +61,7 @@ export function createOperations(host: OperationHost) {
     numberAsked = false; // (digits were typed: the number is to be shown to take them)
   /** the arrow, as in the old app: centred on the place it is anchored at, along the way it is pulled, with a head at each end; pulled, it MOVES with the pull (the same length, never stretched) */
   const drawnHandle = (o: Operation, cam: Cam): Handle => {
-    const a = o.handle!,
+    const a = o.handle as PullHandle,
       L = unitOf(cam, a.base),
       A = settings.mover.arrowShare * L,
       at = add(a.base, scale(a.normal, o.pulled));
@@ -157,7 +158,7 @@ export function createOperations(host: OperationHost) {
     },
     /** A press: does it take the arrow? */
     grab(x: number, y: number): boolean {
-      if (!op?.handle) return false;
+      if (op?.handle?.kind !== "pull") return false;
       const { cam, w, h } = host.view();
       if (!hitHandle([drawnHandle(op, cam)], cam, w, h, x, y)) return false;
       grab = { x0: x, y0: y, d0: op.pulled };
@@ -165,7 +166,7 @@ export function createOperations(host: OperationHost) {
       return true;
     },
     grabMove(x: number, y: number): void {
-      if (!op?.handle || !grab) return;
+      if (op?.handle?.kind !== "pull" || !grab) return;
       const { cam, w, h } = host.view(),
         raw =
           Math.round((grab.d0 + pullDelta(cam, w, h, op.handle.base, op.handle.normal, x - grab.x0, y - grab.y0)) * 100) /
@@ -221,7 +222,7 @@ export function createOperations(host: OperationHost) {
     },
     /** The arrow, as the mover's drawing takes it (null: none). */
     drawing(pointer: { x: number; y: number } | null): OrbDrawing | null {
-      if (!op?.handle) return null;
+      if (op?.handle?.kind !== "pull") return null;
       const { cam, w, h } = host.view(),
         hd = drawnHandle(op, cam),
         over = pointer && !grab ? hitHandle([hd], cam, w, h, pointer.x, pointer.y) : null;
@@ -233,6 +234,18 @@ export function createOperations(host: OperationHost) {
         free: false,
         hover: !!over,
       };
+    },
+    /** the open operation is driven by the orb (a press on the orb is then the operation's) */
+    orbDriven: (): boolean => op?.handle?.kind === "orb",
+    /** the orb's subject while an operation whose handle is the orb is open (`dec_operation_drivers`): its name and where it stands */
+    orbTarget: (): { id: string; frame: Frame } | null => (op?.handle?.kind === "orb" ? { id: op.handle.id, frame: op.handle.frame } : null),
+    /** the orb was taken to a frame: the operation is made of it */
+    setFrame(f: Frame): void {
+      if (op?.withFrame) {
+        op = op.withFrame(f);
+        refresh();
+        touched = true;
+      }
     },
     /** What to show before the engine has made it. */
     ghost: () => op?.ghost ?? null,
@@ -254,13 +267,13 @@ export function createOperations(host: OperationHost) {
     /** The sentence for what is open (a persistent notice while it is). */
     words: (): string | null =>
       op
-        ? `${op.title}. ${op.handle ? "Drag the arrow or type a number" : "Type a number"}. Right click finishes, Esc cancels.`
+        ? `${op.title}. ${op.handle?.kind === "orb" ? "Move and turn the orb" : op.handle ? "Drag the arrow or type a number" : "Type a number"}. Right click finishes, Esc cancels.`
         : null,
     /** What the info bar says while an operation is open: its number (on the left, typed over like any other), standing by the arrow's tip or where the operation says; null: no operation is open. */
     subject(): { info: Info; at: [number, number]; on: InfoHandlers } | null {
       if (!op) return null;
       const { cam, w, h } = host.view(),
-        tip = op.handle ? drawnHandle(op, cam).points[1]! : op.at,
+        tip = op.handle?.kind === "pull" ? drawnHandle(op, cam).points[1]! : op.at,
         q = project(cam, tip, w, h);
       const facts: Bubble[] = op.numbers.map((n) => ({
         id: barId(op!, n.id),

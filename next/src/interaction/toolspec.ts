@@ -120,6 +120,15 @@ const FIXED: ToolSpec[] = [
     needs: [{ pick: "face", ask: "Select the faces to leave open (or the whole body, to hollow it closed)", many: true, orWhole: true }],
   },
   {
+    id: "mirror",
+    icon: "mirror",
+    label: "Mirror a body",
+    group: "model",
+    kind: "face",
+    arg: "body:mirror",
+    needs: [{ pick: "body", ask: "Select the body to mirror", orWhole: true }],
+  },
+  {
     id: "move",
     icon: "moveFace",
     label: "Move / turn a body",

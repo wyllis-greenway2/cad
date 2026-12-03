@@ -6,7 +6,7 @@ import { settings } from "../src/settings.ts";
 import type { V3 } from "../src/geometry/vec.ts";
 import type { Frame } from "../src/view/planes.ts";
 import type { Step } from "../src/engine/steps/steps.ts";
-import { extrudeOp, hollowOp, pushOp, roundOp, type PullInfo } from "../src/interaction/operations.ts";
+import { extrudeOp, hollowOp, mirrorOp, pushOp, roundOp, type PullInfo } from "../src/interaction/operations.ts";
 import { extrudeSteps } from "../src/interaction/extrude.ts";
 import { mint } from "../src/engine/kernel/id.ts";
 import { activeOf, nextNumber, okNumber, stepped, withValue } from "../src/interaction/operation.ts";
@@ -326,4 +326,19 @@ test("[K89] a number is stepped by its own step and takes only what it says; an 
   assert.equal(withValue(bare, 3), null, "no value can be set on it");
   assert.equal(nextNumber(bare), "", "and Tab has nowhere to go");
   assert.equal(none.handle?.kind, "pull");
+});
+
+test("[K90] mirror is driven by the orb: no number, a plane as its frame, one mirror step", () => {
+  const f: Frame = { origin: [5, 0, 0], u: [0, 1, 0], v: [0, 0, 1], normal: [1, 0, 0] } as Frame;
+  const op = mirrorOp({ body: "b1", id: "mirror:1", frame: f });
+  assert.equal(op.handle?.kind, "orb");
+  assert.deepEqual([op.numbers.length, op.options.length], [0, 0]);
+  assert.equal(activeOf(op), null);
+  const g: Frame = { origin: [0, 3, 0], u: [1, 0, 0], v: [0, 0, 1], normal: [0, 5, 0] } as Frame;
+  const moved = op.withFrame!(g);
+  const st = (moved.plan([]) as unknown as { steps: { kind: string; params: { plane: { point: V3; normal: V3 } } }[] }).steps;
+  assert.equal(st.length, 1);
+  assert.equal(st[0]!.kind, "mirror");
+  assert.deepEqual(st[0]!.params.plane.point, [0, 3, 0]);
+  assert.deepEqual(st[0]!.params.plane.normal, [0, 1, 0], "the normal is made a unit");
 });

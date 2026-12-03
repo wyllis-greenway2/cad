@@ -122,7 +122,7 @@ export function createIntents(p: IntentParts): Intents {
       if (game.on) return false;
       if (box.grab(x, y)) return true;
       if (ext.grab(x, y)) return true;
-      if (ext.active()) return false;
+      if (ext.active() && !ext.orbDriven()) return false;
       if (orbc.grab(x, y, shift, bodies.featureNear(x, y))) return true;
       // a part of a drawing that is the first of what is under the pointer may be dragged (`interaction/candidates.ts`)
       const first = sk.active() ? undefined : candidatesAt(x, y).list[0]?.item;

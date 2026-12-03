@@ -135,9 +135,10 @@ const plane = createSketchPlane({
 });
 const orbc = createOrbControl({
   // the orb's subject: the body being moved (a task's draft), else the sketch plane placed (out of the way while a drawing tool is on)
-  target: () => bmove.target() ?? (plane.placed() && !plane.placedKey() && !sk.active() ? { id: "sketch", frame: plane.placed()! } : null),
+  target: () => bmove.target() ?? ext.orbTarget() ?? (plane.placed() && !plane.placedKey() && !sk.active() ? { id: "sketch", frame: plane.placed()! } : null),
   set: (_id, f) => {
     if (bmove.on()) bmove.set(f);
+    else if (ext.orbTarget()) ext.setFrame(f);
     else plane.put(f);
   },
   copy: () => null,

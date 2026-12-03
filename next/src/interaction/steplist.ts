@@ -29,6 +29,7 @@ const TITLE: Record<string, string> = {
   push: "Push / pull",
   round: "Round",
   shell: "Hollow",
+  mirror: "Mirror",
   move: "Move",
   turn: "Turn",
 };
@@ -43,6 +44,7 @@ const ICON: Record<string, string> = {
   combine: "add",
   round: "round",
   shell: "hollow",
+  mirror: "mirror",
 };
 
 export function rowsOf(steps: readonly Step[], snap: readonly StepSnap[]): Row[] {

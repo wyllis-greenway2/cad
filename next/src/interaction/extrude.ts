@@ -1,7 +1,7 @@
 // Extruding a region of a sketch (`in_1566`): what a click inside a drawing picks, what the pull of the arrow comes to, and the recipe steps that make it. Pure: the definition and a place in the plane in, descriptions out. The arrow and the ghost are drawn by
 // the screen; the engine's worker makes the body (`engine/steps/steps.ts` `extrude`); a pick is the point inside the region, which the sketch step keeps (`pick`, E63) so the region is found again when the drawing changes.
 import { TOL } from "../geometry/tolerance.ts";
-import type { V2 } from "../geometry/vec.ts";
+import { unit, type V2, type V3 } from "../geometry/vec.ts";
 import { segsOf, solveDefinition } from "../engine/sketch/definition.ts";
 import type { EdgeRef, Id } from "../engine/kernel/id.ts";
 import { regions, type Loop } from "../engine/sketch/region.ts";
@@ -162,6 +162,12 @@ export function roundSteps(
       inputs: [body],
     },
   ];
+}
+/** a copy of a body mirrored in the plane through `point` with the normal `normal` (`of`: which body, when the answer has several) */
+export function mirrorSteps(recipe: readonly Step[], body: string, point: V3, normal: V3, of?: Id): Step[] {
+  let n = 1;
+  while (recipe.some((s) => s.id === `m${n}`)) n++;
+  return [{ id: `m${n}`, kind: "mirror", params: { ...(of ? { body: of } : {}), plane: { point, normal: unit(normal) } }, inputs: [body] }];
 }
 /** a body hollowed: a wall of `t` left, the faces named left open; with none (`closed`, `in`: a face of the body) the wall is all round a cavity */
 export function hollowSteps(

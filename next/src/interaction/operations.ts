@@ -6,7 +6,7 @@ import type { Step } from "../engine/steps/steps.ts";
 import { vOf, type Frame } from "../view/planes.ts";
 import { to3 } from "../sketching/plane.ts";
 import type { V3 } from "../geometry/vec.ts";
-import { extrudeSteps, hollowSteps, pushSteps, roundSteps, type Region } from "./extrude.ts";
+import { extrudeSteps, hollowSteps, mirrorSteps, pushSteps, roundSteps, type Region } from "./extrude.ts";
 import type { OpOption, Operation } from "./operation.ts";
 
 /** what a sketch that lies on a face of a body is made from: the face and the step that made the body */
@@ -312,4 +312,31 @@ export function hollowOp(
     debug: { open: left.length, keep: !!a.keep, closed },
   });
   return op(t);
+}
+
+/** a body mirrored: the plane is where the orb stands (through its middle, the orb's own axis its normal), taken by the orb to where the copy is wanted; the result is a copy as a body of its own (`dec_operation_drivers`). `id` names the orb's pose; `of`: which body, when the answer has several. */
+export function mirrorOp(a: { body: string; of?: Id; id: string; frame: Frame }): Operation {
+  const op = (frame: Frame): Operation => ({
+    kind: "mirror",
+    title: "Mirror",
+    options: [],
+    numbers: [],
+    active: "",
+    at: frame.origin,
+    handle: { kind: "orb", id: a.id, frame },
+    ghost: null,
+    tilt: null,
+    pulled: 0,
+    withPull: () => null,
+    withNumber: () => null,
+    withActive: () => op(frame),
+    withOption: () => op(frame),
+    withFrame: (f) => op(f),
+    plan: (recipe) => ({
+      kind: "steps",
+      steps: [...recipe, ...mirrorSteps(recipe, a.body, frame.origin, frame.normal, a.of)],
+    }),
+    debug: { plane: { point: frame.origin, normal: frame.normal } },
+  });
+  return op(a.frame);
 }

@@ -7381,3 +7381,6 @@ Answering the AI's suggestion to take `q_first_customer_and_route` next.
 
 ## in_1862 — 2026-12-03 — directive
 > yes, start with the number fields and the handle
+
+## in_1863 — 2026-12-03 — directive
+> yes, start mirror

@@ -57,3 +57,5 @@ Slice 2: `OpNumber`'s fields and `handle`, then mirror, repeat, copy (no engine 
 
 ## Rationale
 The three facts above are what the first slice did not have to face (one pull arrow and one number were enough). Writing down which of the three handles each operation uses, and the one list that collects its picks, keeps the second and third slices to entries and descriptions instead of a controller each, which is what `dec_operation_packaging` is meant to prove.
+
+**Built (`in_1863`, typecheck only): mirror, the first operation driven by the orb.** `OrbHandle` (`kind: "orb"`, `id`, `frame`) joins `PullHandle`; `Operation.withFrame` takes the frame the orb was moved or turned to; `mirrorOp` has no number and no option and plans one `mirror` step (`mirrorSteps`); the orb starts at the +X side of the body's box with the plane normal along X; the controller says `orbDriven()` and the page routes the orb's target and `set` to it (`main.ts`). Not yet there: the plane drawn as a pane, a click on a face or line as the plane (waits for the PickList). K90.
