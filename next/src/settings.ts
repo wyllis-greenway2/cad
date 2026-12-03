@@ -159,6 +159,10 @@ export const settings = {
     progressAfterMs: 2000,
     /** a step that has run this long is given up and held back, whatever the person does: the hard stop for what cannot succeed (ms); a slow step is the person's to cancel, much sooner */
     hardLimitMs: 600_000,
+    /** an operation's preview is meshed this coarse: this share of the model's size, as the tolerance */
+    previewTolerance: 0.01,
+    /** the preview worker (a second kernel, about 100 MB) is let go when it has had nothing to do this long (ms) */
+    previewIdleMs: 30_000,
   },
   mover: {
     headLength: 0.127, // (of the orb's size, at the head scale of 0.7)

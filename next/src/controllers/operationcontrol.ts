@@ -24,7 +24,9 @@ export interface OperationHost {
   busy(): boolean;
   change(steps: Step[]): void;
   /** a question for the worker, and a sentence for the person */
-  ask(a: Ask): Promise<{ ok: true; data: unknown } | { ok: false; why: string }>;
+  ask(a: Ask, key?: string): Promise<{ ok: true; data: unknown } | { ok: false; why: string }>;
+  /** what the open operation would make (null: none open): the preview worker makes it and the screen draws it (`dec_render_ladder`); absent where there is no preview worker */
+  preview?(steps: Step[] | null): void;
   say(text: string): void;
   /** the view is turned about a place to look at the plane from the side, so the pull can be seen (it was looking straight at it) */
   tilt(frame: { origin: V3; normal: V3; u: V3 }, centre: V3, size: number): void;
@@ -64,9 +66,25 @@ export function createOperations(host: OperationHost) {
       points: [add(at, scale(a.normal, -A / 2)), at, add(at, scale(a.normal, A / 2))],
     };
   };
-  const close = () => {
+  /** the preview follows the operation: asked for again each time it changes, newest first */
+  const refresh = () => {
+    const o = op;
+    if (!host.preview) return;
+    if (!o) return host.preview(null);
+    const plan = o.plan(host.recipe());
+    if (plan.kind === "steps") host.preview(plan.steps);
+    else if (plan.kind === "ask")
+      void host.ask(plan.ask, "preview").then((r) => {
+        if (op !== o) return;
+        const a = r.ok ? plan.then(r.data) : null;
+        host.preview?.(a && "steps" in a ? a.steps : null);
+      });
+    else host.preview(null);
+  };
+  const close = (keepPreview = false) => {
     armed = false;
     op = null;
+    if (!keepPreview) host.preview?.(null);
     grab = null;
     tie = null;
     auto = touched = numberAsked = selected = false;
@@ -78,7 +96,7 @@ export function createOperations(host: OperationHost) {
       return false;
     }
     const plan = op.plan(host.recipe());
-    close();
+    close(true); // (the preview stays until the real answer is in)
     if (plan.kind === "steps") host.change(plan.steps);
     else if (plan.kind === "ask")
       void host.ask(plan.ask).then((r) => {
@@ -108,6 +126,7 @@ export function createOperations(host: OperationHost) {
       armed = false;
       grab = null;
       op = o;
+      if (!byItself) refresh(); // (an arrow that came by itself is a pull of nothing: its preview waits for the first touch)
       auto = byItself;
       touched = numberAsked = selected = false;
       if (o.tilt && !byItself) host.tilt(o.tilt.frame, o.tilt.centre, o.tilt.size); // (the view is not moved for an arrow that came by itself from a pick: it is as a face's, which does not move it)
@@ -150,6 +169,7 @@ export function createOperations(host: OperationHost) {
       touched = true;
       tie = flush ? flush.tie : null;
       op = op.withPull(flush ? Math.round(flush.d * 100) / 100 : raw) ?? op;
+      refresh();
     },
     grabEnd(): void {
       grab = null;
@@ -178,6 +198,7 @@ export function createOperations(host: OperationHost) {
       if (code === "ArrowUp" || code === "ArrowDown") {
         // while nothing is typed, the arrows change the live value by a tenth of a mm (the old app's, `MD-30`)
         op = op.withValue(Math.round((op.value + (code === "ArrowUp" ? 0.1 : -0.1)) * 10) / 10) ?? op;
+        refresh();
         touched = true;
         return true;
       }
@@ -204,6 +225,7 @@ export function createOperations(host: OperationHost) {
     option(id: string) {
       if (op) {
         op = op.withOption(id);
+        refresh();
         touched = true;
       }
     },
@@ -250,6 +272,7 @@ export function createOperations(host: OperationHost) {
           suggest: (id) => {
             if (id.startsWith("opt:") && op) {
               op = op.withOption(id.slice(4));
+              refresh();
               touched = true;
             }
           },
@@ -262,6 +285,7 @@ export function createOperations(host: OperationHost) {
           set: (_id, v) => {
             if (op && isFinite(v)) {
               op = op.withValue(v) ?? op;
+              refresh();
               touched = true;
               if (applyNext) {
                 applyNext = false;

@@ -6,6 +6,7 @@ import { createSimplifier, type SimplifyReply, type SimplifyRequest } from "../s
 import { coarsen } from "../src/render/simplify.ts";
 import { createNotices } from "../src/interaction/notices.ts";
 import type { Step } from "../src/engine/steps/steps.ts";
+import { createStudio } from "../src/app/studio.ts";
 
 const SNAP: Snapshot = { steps: [], current: null, computes: 0, ms: 0, rssMb: 1 };
 const steps = [{ id: "s1", kind: "sketchPolygon", params: {}, inputs: [] }, { id: "s2", kind: "extrude", params: {}, inputs: ["s1"] }] as unknown as Step[];
@@ -142,4 +143,26 @@ test("[R17] a notice can carry a button and change it: the button goes when it i
   assert.equal(ran, 1);
   h.set("Making…");
   assert.equal(n.visible(0)[0]!.action, undefined, "taken away");
+});
+
+test("[R18] An operation's preview is made by a second worker, newest first: one asked for while another is being made takes its place (the older is not meshed), and none open clears it", async () => {
+  const f = fakes();
+  const studio = createStudio(f.spawn);
+  const before = f.made.length;
+  studio.preview(steps);
+  await tick();
+  assert.equal(f.made.length, before + 1, "a second worker is made when a preview is first asked for");
+  const w = f.made[f.made.length - 1]!;
+  assert.equal(w.posted[0]!.type, "load");
+  studio.preview([...steps]); // (a newer one while the first is being made)
+  studio.preview(null);
+  studio.preview([...steps]);
+  w.say({ type: "done", id: w.posted[0]!.id, snapshot: { ...SNAP, current: "s2" } });
+  await tick();
+  await tick();
+  assert.equal(w.posted[1]!.type, "apply", "the newest is made next, on what the worker already holds");
+  assert.equal(w.posted.some((r) => r.type === "ask"), false, "the older one is not meshed");
+  studio.preview(null);
+  assert.equal(studio.state().preview, null, "none open: nothing shown");
+  studio.dispose();
 });

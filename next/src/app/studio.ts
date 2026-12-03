@@ -60,6 +60,8 @@ export interface StudioState {
   snapshot: readonly StepSnap[];
   /** the step that made the model as it is now, from the engine (null: no body) */
   current: string | null;
+  /** what the operation being made would give, from the preview worker (null: none, or not in yet) */
+  preview: BodyMesh | null;
 }
 
 /** an engine mesh as buffers: each edge's points are joined by short lines */
@@ -106,12 +108,58 @@ export function createStudio(spawn: Spawn = webWorker()) {
       set({ running: { step, index: state.steps.findIndex((x) => x.id === step), of, since: performance.now() } });
     },
   });
-  let state: StudioState = { steps: [], meshes: [], busy: false, running: null, problem: "", snapshot: [], current: null },
+  let state: StudioState = { steps: [], meshes: [], busy: false, running: null, preview: null, problem: "", snapshot: [], current: null },
     loaded = false,
     good: Step[] = [], // (the recipe of the last answer that was made: what the picture is of)
     version = 0,
     pending = 0,
     queue: Promise<void> = Promise.resolve();
+  // the preview worker (`dec_render_ladder`, operation previews): a second engine, made when first asked, that makes what an open operation would give while the first goes on holding the real recipe; gone again when it has been idle a while
+  let pHost: EngineHost | null = null,
+    pLoaded = false,
+    pTicket = 0,
+    pWant: Step[] | null = null,
+    pBusy = false,
+    pIdle: ReturnType<typeof setTimeout> | undefined;
+  const pDrop = () => {
+    pHost?.dispose();
+    pHost = null;
+    pLoaded = false;
+  };
+  const pTolerance = (): number => {
+    let lo = Infinity,
+      hi = -Infinity;
+    for (const m of state.meshes) for (let i = 0; i < m.positions.length; i++) (lo = Math.min(lo, m.positions[i]!)), (hi = Math.max(hi, m.positions[i]!));
+    return Number.isFinite(lo) && hi > lo ? (hi - lo) * settings.ladder.previewTolerance : 0.1;
+  };
+  async function pRun(): Promise<void> {
+    pBusy = true;
+    try {
+      while (pWant) {
+        const steps = pWant,
+          mine = pTicket;
+        pWant = null;
+        pHost ??= new EngineHost(spawn, { timeoutMs: settings.ladder.hardLimitMs, memoryMb: 1500 });
+        const out = await (pLoaded ? pHost.apply(steps) : pHost.load(steps));
+        pLoaded = true;
+        if (mine !== pTicket) continue; // (a newer one was asked for: this one is not shown)
+        const cur = out.fresh ? out.snapshot.current : null;
+        if (!cur) {
+          set({ preview: null });
+          continue;
+        }
+        const r = await pHost.ask({ what: "mesh", step: cur, tolerance: pTolerance() }, "preview");
+        if (mine === pTicket) set({ preview: r.ok ? meshBuffers(cur, r.data as MeshSnap) : null });
+      }
+    } catch {
+      set({ preview: null }); // (a preview that fails is no preview: the page-drawn ghost stays)
+      pDrop();
+    } finally {
+      pBusy = false;
+      clearTimeout(pIdle);
+      pIdle = setTimeout(pDrop, settings.ladder.previewIdleMs);
+    }
+  }
   const listeners = new Set<() => void>(),
     tell = () => listeners.forEach((f) => f());
   const set = (p: Partial<StudioState>) => {
@@ -125,7 +173,7 @@ export function createStudio(spawn: Spawn = webWorker()) {
     if (mine !== version) return; // (a newer recipe is on its way)
     if (!out.fresh) {
       // the recipe could not be made: the picture stays the last good one, and the recipe goes back to the one it is of, so that no step is kept that cannot be made and no next step is made on a picture that is not of the steps (`in_1745`)
-      if (mine === version) set({ steps: good, problem: out.events.join("; ") || "that could not be made" });
+      if (mine === version) set({ steps: good, preview: null, problem: out.events.join("; ") || "that could not be made" });
       return;
     }
     good = steps;
@@ -143,7 +191,7 @@ export function createStudio(spawn: Spawn = webWorker()) {
       if (r.ok) meshes = [meshBuffers(current, r.data as MeshSnap)];
       else if (!problem) set({ problem: r.why });
     }
-    if (mine === version) set({ meshes, problem, snapshot: snap, current });
+    if (mine === version) set({ meshes, problem, snapshot: snap, current, preview: null });
   }
   return {
     state: (): StudioState => state,
@@ -170,8 +218,22 @@ export function createStudio(spawn: Spawn = webWorker()) {
     /** the person's Cancel of the step that is being made (or a question that is being answered); whether there was one */
     cancel: (): boolean => host.cancel(),
     ask: (q: Ask, key?: string) => host.ask(q, key),
+    /** The recipe an open operation would make (null: none open): made by the preview worker, newest first; the answer is `state().preview`. */
+    preview(steps: Step[] | null): void {
+      pTicket++;
+      pWant = steps;
+      if (!steps) {
+        if (state.preview) set({ preview: null });
+        return;
+      }
+      if (!pBusy) void pRun();
+    },
     /** Ready when everything asked for so far has been answered. */
     settled: (): Promise<void> => queue.then(() => undefined),
-    dispose: () => host.dispose(),
+    dispose: () => {
+      clearTimeout(pIdle);
+      pDrop();
+      host.dispose();
+    },
   };
 }

@@ -53,6 +53,9 @@ The forms: a proxy (a box of the body's bounds), the simplified surface, **lines
 
 **Decided against for now: the second (preview) kernel worker.** No operation asks the kernel for a coarse mesh today (the pull ghost, the round's wire and the drag are drawn by the page from the numbers), so a second kernel (about 100 MB idle, measured) would be paid for and unused. The host is ready for it (one request at a time, `cancel`, a question with a key); it comes with the operation previews (step 5), when there is a consumer, and a spawn is all it needs.
 
+## Built in step 5 (`in_1789`, row R18)
+**Operation previews:** `studio.preview(steps)` makes what an open operation would give in a second engine worker (made when first asked for, let go after `previewIdleMs` = 30 s; newest request takes the place of older ones), meshed at `previewTolerance` (1 % of the model's size). `operationcontrol` asks for it each time the open operation changes (a pull, a typed number, a kind; an arrow that came by itself waits for its first touch) and the page draws it in place of the bodies with no outline, instead of the page-drawn ghost, until the real answer is in. A preview that fails is none: the ghost stays. Not measured on a real part yet; a testing session and a hand look are due.
+
 ## Not built yet
 "Skip this step" as a second button (Cancel holds the step back, which is the same), the progress mark on the part, "usually about X s" from remembered durations, the operation previews on the ladder, the adaptive ceiling, the box tree for merged far groups, the proxy a step offers (`proxy()`; today it is a box of the built body's bounds, and nothing exists before the body is built) and the proxy remembered from the cached answer. Nothing of Phase B. Occlusion culling is out for now (`in_1776`). No coarse surface rung yet.
 

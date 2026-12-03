@@ -16,6 +16,8 @@ How to read a row: as in `world_view_requirements.md` (Inputs, Contracts, Test k
 - `Notices` (`src/interaction/notices.ts`): a notice may carry a button (drawn by `ui/notifydraw.ts`).
 - `PageNotices` (`src/app/pagenotices.ts`): `makingText`, and the notice of what the ladder has simplified.
 - `BodiesDrawing` (`src/draw/bodydraw.ts`): `BodiesDrawing.lower`: the bodies drawn at a lower form (a box, a simplified surface with no outline, or only their edges as plain lines).
+- `Studio` (`src/app/studio.ts`): `preview(steps)` and `state().preview`: what an open operation would make, made by a second worker.
+- `OperationControl` (`src/controllers/operationcontrol.ts`): asks the host for the preview each time the open operation changes, and puts it away when the operation is put away.
 - `settings` (`src/settings.ts`): group `ladder`.
 
 ## Inputs this section claims
@@ -41,3 +43,4 @@ None: the ladder has no input of its own; it only watches pointer presses, relea
 | R15 | **Requests go one at a time** (the worker is one); a question given a key takes the place of an older one of the same key that has not begun (it is answered "superseded", the last is asked); a question that is cancelled in flight is answered "cancelled" and a late answer is not taken for the next one's. | in_1782 in_1776 | | `Host` | unit | built |
 | R16 | **The simplified surface is made in a worker:** asked for once for a name, not there until the worker answers (the body is its proxy until then), an answer for a name nobody asked for or that was forgotten is dropped, and a body with nothing to simplify says so. | in_1782 in_1780 | | `Simplifier` | unit | built |
 | R17 | **A notice can carry a button** (its label and what it does), change it each time its words change, and lose it when it is not given again. | in_1782 in_1777 | | `Notices` | unit | built |
+| R18 | **An operation's preview is the real answer:** while an operation is open and has been touched, a second worker (made when first asked for, let go after `previewIdleMs`) makes the recipe the operation would make, meshed at `previewTolerance` of the model's size; the newest asked for takes the place of an older one (which is not meshed); the page draws it in place of the bodies, with no outline, and not the page-drawn ghost; it is gone when the real answer is in, or the operation is put away. | in_1789 in_1775 | | `Studio` `OperationControl` `BodiesDrawing` | unit | built |

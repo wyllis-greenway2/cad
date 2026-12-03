@@ -26,6 +26,8 @@ export interface BodiesDrawing {
   moved?: { body: string; owners: string[]; matrix: number[] } | null;
   /** the bodies to draw at a lower form than the whole (by `bodyKey`: the step's id and the body's name): a proxy (a box), a simplified surface with no outline, or only their edges as plain lines. The render ladder's governor decides (`render/governor.ts`). */
   lower?: ReadonlyMap<string, "proxy" | "coarse" | "lines">;
+  /** the result of the operation being made, as the preview worker made it (`dec_render_ladder`, operation previews): drawn in place of the bodies, with no outline, while it is given */
+  preview?: BodyMesh | null;
 }
 
 /** a body's surface as the old app made it: a slight clear coat over the grey, drawn behind its own outline */
@@ -119,6 +121,28 @@ export function createBodies(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
     }
   };
   scene.add(bodies);
+  /** the preview of an operation: one surface, rebuilt when the mesh given is another */
+  const previewGroup = new THREE.Group();
+  let previewOf: BodyMesh | null = null;
+  scene.add(previewGroup);
+  const setPreview = (b: BodyMesh | null) => {
+    if (b === previewOf) return;
+    previewOf = b;
+    for (const o of [...previewGroup.children] as THREE.Mesh[]) {
+      o.geometry.dispose();
+      (o.material as THREE.Material).dispose();
+    }
+    previewGroup.clear();
+    bodies.visible = !b;
+    if (!b) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(b.positions, 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(b.normals, 3));
+    g.setIndex(new THREE.BufferAttribute(b.indices, 1));
+    const m = new THREE.Mesh(g, bodyMaterial(envMap));
+    m.userData.preview = true;
+    previewGroup.add(m);
+  };
   const cut = createCutDraw(scene, bodies, renderer);
   /** Each body in the look asked for (looks.ts: the only place a body's colour and opacity are set), changed only when the look changed. */
   const lookBodies = (looks: Record<string, Look> | undefined) => {
@@ -218,6 +242,8 @@ export function createBodies(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
         .map((m) => ({ thing: m.userData.thing as string, outline: m.children[0]!.visible, shown: m.userData.shown as string, key: m.userData.key as string, surface: (m.material as THREE.Material).visible, plain: !!(m.userData.plain as THREE.LineSegments | undefined)?.visible, tris: (m.geometry.getIndex()?.count ?? 0) / 3 })),
     /** a new surface in the Solid look (the same as a body's own: a drawing that shows a body to be made uses it) */
     solid: (): THREE.Material => bodyMaterial(envMap),
+    /** whether a preview is drawn now (for checks) */
+    previewing: (): boolean => previewOf !== null,
     /** The bodies the engine made, as the last list given. */
     solids: () => solids,
     /** The bodies the engine made (replaced as a whole). */
@@ -228,6 +254,7 @@ export function createBodies(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
     update(d: BodiesDrawing, w: number, h: number) {
       for (const e of edgeMaterials) e.resolution.set(w, h);
       lookBodies(d.looks);
+      setPreview(d.preview ?? null);
       for (const m of bodies.children as THREE.Mesh[]) {
         levelOf(m, d.lower?.get(m.userData.key as string));
         // a body shown moved (the mover orb's draft): its own matrix; the others as they were

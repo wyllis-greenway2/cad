@@ -216,7 +216,8 @@ const ext = createOperations({
     record("Extrude");
     selection.clear(); // (the figure was picked to be made: it is a body now)
   },
-  ask: (a) => studio.ask(a),
+  ask: (a, key) => studio.ask(a, key),
+  preview: (steps) => studio.preview(steps),
   say: (t) => say(t),
   tilt: (f, c, size) => {
     const e = env(),
@@ -527,7 +528,7 @@ function frame(now: number) {
         }
       : {}),
     orb: ext.drawing(game.on ? null : pointer) ?? orb,
-    ghost: ext.ghost(),
+    ghost: studio.state().preview ? null : ext.ghost(), // (the real answer from the preview worker stands in for the page-drawn ghost)
     moved: bmove.preview(),
     marks: [...bodies.marks().filter((m) => !(m.whole && bmove.moved())), ...tieMarks()],
     regions: regions.lit,
@@ -546,6 +547,7 @@ function frame(now: number) {
         }
       : {}),
     lower: ladder.lower(now),
+    preview: studio.state().preview,
     cut: placed && !placedKey ? { origin: placed.origin, n: placed.normal } : null, // (made once with the plane, from the side the camera looked from; it turns and moves with the plane, and does not change with the camera)
   });
   badge.show(tools.armed()?.icon ?? null, game.on ? null : pointer);
