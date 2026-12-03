@@ -63,7 +63,8 @@ test("[R15] requests go one at a time, and a question with a key takes the place
   f.made[0]!.say({ type: "done", id: load.id, snapshot: SNAP });
   await first;
   const q = (step: string) => ({ what: "mesh" as const, step });
-  const a = host.ask(q("a"), "k"); // (begins at once)
+  const a = host.ask(q("a"), "k");
+  await tick(); // (it begins: the worker has it)
   const b = host.ask(q("b"), "k"); // (waits)
   const c = host.ask(q("c"), "k"); // (takes b's place)
   await tick();
