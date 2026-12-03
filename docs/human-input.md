@@ -7069,3 +7069,76 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 
 ## in_1782 — 2026-12-03 — approval
 > yes write the decision with phase A and B
+
+## in_1783 — 2026-12-03 — directive
+Opening a business-layer discussion (a brainstorm only; nothing was decided in it).
+
+> Can you help me brainstorm? I interested in making this cad modeler app a real product that people could subscribe to use, but how would that actually be possible? Would I need to make an app version to run native on windows, linux, mac, android etc? Or would I be able to start with a browser based one? Also how would it be possible to protect the product? couldn't someone just directly stealing the code from the browser or an app?
+
+## in_1784 — 2026-12-03 — directive
+> Lets just keep discussing and brainstorming before we write down provisional entries. So can you review the app so far and tell me how we are looking and what we would need to do in order to make it a real app that I could sell subscriptions to?
+
+## in_1785 — 2026-12-03 — directive
+Said about the AI's list of what stands between the app and a paid product.
+
+> I am not worried about product features "Save, open, autosave and versioning in the rebuild.
+>
+> * STEP export. It matters more than any new modelling feature.
+> * Dependable undo and error messages when a model fails to rebuild.
+> * Performance on larger models, since the rendering ladder is still at the measuring stage.
+> * A first-run experience. Your interaction model is custom, so a newcomer needs a guided start." These are already all solved, there is another claude working on all that. Here I want to focus on how to structure the app in a protect able way to prevent copy and piracy issues, I want to make sure licenses are good, I want to think about how to make the business layer. I want to hammer out strategic questions. Please help me work on all of these one at a time
+
+## in_1786 — 2026-12-03 — directive
+> Okay, lets talk about big picture, because big picture has more arms that are protect-able and build a moat and competitive advantage. So initially the only thing that is making my app different and worth $5 apart from the free versions is that it will have a far far better user interface. I have used all the free products and gave up on them and built this myself because they were so bad. So I have first hand experience of the frustration of those tools and I would gladly spend $25 per month for my tool moving away from those tools just for a good user interface. The UI is 90% of the daily work frustration with any tool I think. Anyway, this is also the weakest link because it appears to be the most copy-able. So lets think about creative ways we can protect that. Secondly, the end state I want to bring this product in I think goes in a unique direction that I haven't seen free tools offer and I think it could offer a competitive advantage. That direction is manufacturing routes. So the base cad model will have routes, those routes are manufacturing specific and designed to build production models and files. For example, a part might have a sand casting route which would model a flask and form around a model, it could add draft angles to the model, it could scale the model to handle material shrinkage and cooling, etc. A route might by CNC machining, that would apply material properties to the part, create a tool path to cut the part out of a material blank, to produce Gcode file for the part, another might be 3d printing, although that is less valuable because there are so many 3d printing tools, you could still have a part splitter, that auto splits and keys parts such that each piece is small enough to fit on the print bed, and they already have keys with the appropriate tolerance to fit each other and assemble your final part after all the puzzle pieces are printed. Another might be plasma or laser or waterjet etc. I think these routes could be very valuable and unique. Maybe we should think about how these could be protected? maybe these routes are mostly server side? They will still need some UI to interact with them, for example rendering draft angles on a part, rendering the cnc tool path etc.
+
+## in_1787 — 2026-12-03 — directive
+> why dont we talk briefly about what other users need? What are my most direct competitors, either free or cheaply priced, and what are the things users find most annoying about them and most loved about them?
+
+## in_1788 — 2026-12-03 — directive
+> Okay, lets keep brainstorming before we make specific decisions, so what are the specific teir restrictions put in place by these other products? Because I know that can be really annoying. For example the commercial tier might have stuff that is really just needed in hobbyist tier which makes hobbyist pay for the whole package even though they only need a small quota of one feature. For example I know shapr3d basically has useless stl export be deliberately making the model ridiculously coarse on export so 3d printer users cant use it. Lets try to identify ways that these companies aren't treating their customers very nice like that so that we can learn from their mistakes and treat our customers better
+
+## in_1789 — 2026-12-03 — directive
+The founding statement of how the company treats customers.
+
+> Okay yes lets try to capture this and our previous research and try to start assembling a principles list for how my company with operate and make decisions with principles. And secondly a product feature list based off our research. For example stable naming references, good file import and export without stl degradation etc. So first lets talk about principles. I think generally I want to approach the customer from the value perspective. I want them to feel loved and cared for, like they are getting even more then they expected. I want the transaction to be eager on their side because they are getting access to things they need and want. I don't ever, ever want to try to apply hooks or traps. For example a tier where all their files go public if they downgrade or they lose access to their work unfairly. I want to be honest and trustworthy. I want to grandfather people in as much as possible. We can update terms and product tiers and access etc, but people who we already agreed with should remain in that agreement as much as possible I think. Basically I want to operate entirely on the concept of the carrot, and no stick. I don't ever want to punish the customer, or make them feel threatened or coherced. For example solid works forces you to buy a support service package, even if you don't want support. I want to gate product features mainly off of protecting myself from blowout costs that would hurt me, but not deliberately mixing hobbiest and production features to force hobbiest to upgrade. I want to have no free tier, only a free trial. I want the base tier to be cheap enough that it is just a good value and customers are happy with it. I think $5 is roughly the sweet spot where the free die hards would even be willing to adopt if the product was good enough. Help me brainstorm principles, and then help be brainstorm specific features especially features that will counter the bad behavior of other companies (for example we will certainly allow high quality stl exports, we aren't going to trash a persons model to force them to upgrade the plan because that just not nice)
+
+## in_1790 — 2026-12-03 — directive
+> okay for the grandfathering limits, maybe they should be based off good will? So basically we don't promise we will do this, but as a guideline we try to grandfather people in based off uninterrupted subscription and assuming we arent running it at a loss. So basically at subscription renewal we always have the opportunity to set new terms, but we have a structural system for allowing grandfathering so that people on auto billing or just generally staying on their plan can do so uninterrupted. Yes we need protection from abusive customers, so I want the goal to be, if we treat them well, they treat us well, and if they treat us well, we treat them well. We structurally position ourselves to protect ourselves against abusive customers. 5$ base cost. I want a really liberal robust and useful base plan that is cheap and lets most people do what they need to do, but it needs to be cheap for both us and them. I think that upgrades should be more module based and less plan based. This has the benefit of allowing customers to only pay for what they need and also allows use to isolate things that cost us extra. For example perhaps the routes is a module you can add to your base plan, perhaps the gear maker etc is a module you can add etc.
+
+## in_1791 — 2026-12-03 — directive
+Answering the AI's five questions on modules.
+
+> 1 I think that module is access to build new things, for example a gear module would allow you to the interface and server area needed to generate those things. After you make them, editing or working with existing ones doesn't need the module as long as it is editable within the context of a regular model. For example you might lose the ability to auto make a mesh gear, but you could still technically sketch and trace your own from scratch to mesh to an existing gear the module created when you had it. 2 I don't know, I will take your recommendation. 3 Yes I think base for all those features, hollow, sweep, loft, mirror, patterns. We want a really high value product, these are free for us to offer and makes the $5 subscription more valuable for the customer. 4 I don't want to define any modules or price points for now. I only want to conceptually consider them, we will work on and deliver the base product first with it designed to plug into a module system 5 I dont know, I will take you reccomendation.
+
+## in_1792 — 2026-12-03 — directive
+> yes I think editing a gear already made should have the gear edit tools, but we should just gate on new creation using the module. Yes I like the gentle extra file can remember a part by module. Lets keep brainstorming. I feel like we worked on principles, but we didn't work well on specific product features our base plan must have in order to compensate for sins committed by competitors. I specifically want to position myself to accommodate and fix the wounds inflicted by competitors. For example, if shaper3d deliberetly a customers stl models by making them coarse, then a specify position we need to adopt is to not do that, but also maybe even have a stl upscaler? is that something we can do? smooth out an stl that has been made too coarse? And what other specific ways can we position ourselves to be distinct specifically to be good in contrast to where our competitors are bad?
+
+## in_1793 — 2026-12-03 — directive
+> what do you think? why don't we read blogs and forums to see specific complaints we can position ourselves against?
+
+## in_1794 — 2026-12-03 — directive
+> okay so what else should we research in order to position ourselves well? how about users getting locked into our out of specific file formats? and or those formats losing their core abilities like losing the ability to interact with it? for example if you can only export stl but oyu need to continue modifying it in our program as a real mode? ie extrusion cut faces etc. Or what about programs that force you to export in their proprietary file format like .shapr3d files or solidwork files? How can we help users get out of traps set for them by competitors?
+
+## in_1795 — 2026-12-03 — directive
+> okay so it sounds like offering our STL quality upscaler tool would also be useful for converting an STL into a real solid? because it could detect surfaces and curves? So it sounds like we might get two birds with one stone on that one. I like your other ideas especially about embedding history data into STEP files so that we don't lose information when we don't need to, and things magically work out whenever possible. Why don't we start by researching where most users get their files from and what the biggest headaches are in this area for us to fix.
+
+## in_1796 — 2026-12-03 — directive
+> 1. What competitors do when a subscription ends, so we know the baseline to beat.
+> 2. The state of mesh-to-CAD tools, free and paid, to see how high the bar for our restore tool is.
+> 3. Whether STEP files preserve embedded metadata in other programs, since our history idea depends on it. That's a small experiment we could do in a testing session.
+
+## in_1797 — 2026-12-03 — directive
+Sent while the AI was researching the three items above.
+
+> okay so it sounds like we need to let users have an import flow (with your import doctor ideas) that allows them to specify or set the unit, and attempt to remesh (upscale) the stl, and also let them attempt to convert the stl to a real solid. It sounds like we also might need mesh repair in general? how do we solve the slow import problem? what is the root cause of it being slow and how can we make it succeed in the end even it if is slow? 5 how do we solve hte silent loss problem? Lets hash this out and then consider reasearching "What competitors do when a subscription ends, so we know the baseline to beat.
+>
+> 1. The state of mesh-to-CAD tools, free and paid, to see how high the bar for our restore tool is.
+> 2. Whether STEP files preserve embedded metadata in other programs, since our history idea depends on it. That's a small experiment we could do in a testing session."
+
+## in_1798 — 2026-12-03 — directive
+> Okay I don't want to lose focus on the business layer in general, lets capture our ideas so far in as much detail as makes sense, including the stl converter and all our other ideas about product features, principles, market positioning, and protecting ourselves and the product. So before we write anything up, where are we in summary? what is your specific recommendation for our summary position, principles, features tiers etc?
+
+## in_1799 — 2026-12-03 — approval
+Approving the AI's summary and recommendations (positioning; principles 1 to 14; the base plan; modules as a concept; $5 base with a founders' price lock; a 14-day trial with no card; the protection stack; the import doctor and the mesh restore tool; the STEP bundle idea).
+
+> okay I will take all your recommendations except the open file format, I am leaning in that direction but not sure about it yet, we can decide that later. Lets write this up and work on the next things

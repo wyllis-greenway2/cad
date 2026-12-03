@@ -1,0 +1,26 @@
+---
+id: dec_mesh_restore
+kind: decision
+status: accepted
+origin: ai-proposed-human-approved
+human_input: in_1792, in_1795, in_1799
+date: 2026-12-03
+depends_on:
+  - dec_import_doctor: it is the "make it better" choice of the import flow
+alternative_to:
+---
+# Restore a mesh: one recognition engine, two results (a smoother mesh, an editable solid)
+
+The human asked whether a coarse STL (such as Shapr3D's free export) can be upscaled (`in_1792`) and saw that the same tool could turn an STL into a real solid (`in_1795`). **Direction, approved (`in_1799`); nothing is built; in the base plan.**
+
+**Why it can work for parts made in CAD:** the vertices of a coarse mesh lie on the true surface and only the flat triangles between them cut across, so a ring of vertices on one circle can be fitted back to the circle, and the planes, cylinders, cones and spheres can be found and rebuilt. One recognition engine gives two outputs: a clean fine mesh for printing, or an exact solid with real faces you can edit (push and pull, cut, round, extrude from).
+
+**Honest limits:** detail that is lost entirely (a feature smaller than a facet, a thin fillet that collapsed) cannot be invented; free-form surfaces are approximated; **smooth blends (fillets) are the unsolved part in the research** (a 2025 paper: manual post-processing is always required). The tool says what it recognised and what it estimated, and marks the guesses. A realistic first target is planes, cylinders, cones and spheres with sharp edges, with blends as a stretch.
+
+**The origin is kept** (`dec_import_doctor`): the original mesh stays, so a restore can be repeated.
+
+**Not yet researched:** the commercial mesh-to-CAD tools (Fusion, FreeCAD, Geomagic Design X and others), to know how high the bar is. Today's import joins coplanar triangles into flat faces and leaves curved parts faceted (`dec_import_mesh`, "not built: fitting cylinders and spheres").
+
+## Rationale
+
+It rescues people from coarse exports and from downloaded models with no source file (a common complaint: "no STEP, not remixable"), it makes imports first-class parts that can be edited, and it is one engine for two features. It runs locally, so it costs the company nothing to give.
