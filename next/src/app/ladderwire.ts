@@ -2,6 +2,7 @@
 import { project, type Cam } from "../view/camera.ts";
 import { settings } from "../settings.ts";
 import { createActivity } from "../render/activity.ts";
+import { createCeiling } from "../render/ceiling.ts";
 import { budgetFor, govern, type Candidate } from "../render/governor.ts";
 import { importanceOf, rankOf, type Bounds } from "../render/importance.ts";
 import { bodyKey, levelsNeeding, levelsOf, type Form, type Level, type Part } from "../render/levels.ts";
@@ -68,6 +69,28 @@ export function createLadder(p: LadderParts) {
   window.addEventListener("pointerup", () => activity.release(performance.now()));
   window.addEventListener("pointercancel", () => activity.release(performance.now()));
   p.canvas.addEventListener("wheel", () => activity.wheel(performance.now()), { passive: true });
+  const KEEP = "cad.ladder.ceiling";
+  const read = (): number | null => {
+    try {
+      const v = Number(localStorage.getItem(KEEP));
+      return v > 0 ? v : null;
+    } catch {
+      return null;
+    }
+  };
+  const L = settings.ladder;
+  const ceiling = createCeiling(read() ?? L.budget, { min: L.ceilingMin, max: L.ceilingMax, window: L.ceilingWindow, slowMs: L.slowMs, fastMs: L.fastMs, cut: L.ceilingCut, creep: L.ceilingCreep, stallMs: L.ceilingStallMs });
+  let ownBudget = L.budget; // (a person, or a check, who sets the budget starts the ceiling again from it)
+  let lastFrame = 0;
+  /** what all the bodies may cost together now */
+  const whole = (): number => {
+    if (!settings.ladder.adaptive) return settings.ladder.budget;
+    if (settings.ladder.budget !== ownBudget) {
+      ownBudget = settings.ladder.budget;
+      ceiling.set(ownBudget);
+    }
+    return ceiling.value();
+  };
   let kept = "";
   let keptMeshes: readonly BodyMesh[] | null = null;
   let lower: Lower = new Map();
@@ -92,7 +115,7 @@ export function createLadder(p: LadderParts) {
         working = activity.active(now),
         { c, w, h } = p.view(),
         sel = p.selected?.() ?? new Set<string>(),
-        s = settings.ladder,
+        s = { ...settings.ladder, budget: whole() },
         sk = [...sel].sort().join(",");
       const key = `${working}|${s.budget}|${s.workingShare}|${w}x${h}|${c.eye}|${c.yaw}|${c.pitch}|${c.ortho}|${c.lens}|${needVersion}|${sk}`;
       if (meshes === keptMeshes && key === kept) return lower;
@@ -116,6 +139,20 @@ export function createLadder(p: LadderParts) {
       lower = working ? decide(cands, lv, budgetFor(s.budget, true, s.workingShare)) : resting;
       return lower;
     },
+    /** one picture is drawn: the time since the last is looked at while the view is worked, and the ceiling is cut or let creep up */
+    frame(now: number): void {
+      const was = lastFrame;
+      lastFrame = now;
+      if (!settings.ladder.adaptive || !was || !activity.active(now)) return;
+      const before = ceiling.value();
+      ceiling.frame(now - was, resting.size > 0 || lower.size > 0);
+      if (ceiling.value() !== before)
+        try {
+          localStorage.setItem(KEEP, String(ceiling.value()));
+        } catch {
+          /* (no storage: it is not remembered) */
+        }
+    },
     /** what an operation needs of bodies (keys): `lines` is their real edges, never less; replaced whole each time it is said */
     need(list: ReadonlyMap<string, "lines">): void {
       needs = list;
@@ -124,6 +161,6 @@ export function createLadder(p: LadderParts) {
     /** the one line the page says of what is simplified for good (not for the working of the view): "" when nothing is */
     summary: (): string => (resting.size ? `Simplified to keep it fast: ${resting.size} of ${total} parts are drawn lower` : ""),
     /** what the dev checks read */
-    debug: () => ({ working: activity.active(performance.now()), lower: Object.fromEntries(lower), resting: Object.fromEntries(resting), total, selected: selKey }),
+    debug: () => ({ ceiling: ceiling.value(), working: activity.active(performance.now()), lower: Object.fromEntries(lower), resting: Object.fromEntries(resting), total, selected: selKey }),
   };
 }

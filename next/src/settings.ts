@@ -159,6 +159,16 @@ export const settings = {
     progressAfterMs: 2000,
     /** a step that has run this long is given up and held back, whatever the person does: the hard stop for what cannot succeed (ms); a slow step is the person's to cancel, much sooner */
     hardLimitMs: 600_000,
+    /** the adaptive ceiling: `budget` is where it begins (and what a person's own setting of it sets); it is cut when the pictures of the worked view are slower than `slowMs` on the mean of `ceilingWindow` of them, and creeps up when they are quicker than `fastMs` and something is drawn lower for it; it is remembered on the device */
+    adaptive: true,
+    ceilingMin: 30_000,
+    ceilingMax: 5_000_000,
+    ceilingWindow: 30,
+    slowMs: 24,
+    fastMs: 18,
+    ceilingCut: 0.7,
+    ceilingCreep: 1.1,
+    ceilingStallMs: 250,
     /** an operation's preview is meshed this coarse: this share of the model's size, as the tolerance */
     previewTolerance: 0.01,
     /** the preview worker (a second kernel, about 100 MB) is let go when it has had nothing to do this long (ms) */

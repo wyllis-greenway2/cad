@@ -56,6 +56,9 @@ The forms: a proxy (a box of the body's bounds), the simplified surface, **lines
 ## Built in step 5 (`in_1789`, row R18)
 **Operation previews:** `studio.preview(steps)` makes what an open operation would give in a second engine worker (made when first asked for, let go after `previewIdleMs` = 30 s; newest request takes the place of older ones), meshed at `previewTolerance` (1 % of the model's size). `operationcontrol` asks for it each time the open operation changes (a pull, a typed number, a kind; an arrow that came by itself waits for its first touch) and the page draws it in place of the bodies with no outline, instead of the page-drawn ghost, until the real answer is in. A preview that fails is none: the ghost stays. Not measured on a real part yet; a testing session and a hand look are due.
 
+## Built in step 5, the ceiling (`in_1792`, row R19)
+The budget is no longer fixed: `render/ceiling.ts` counts the time between pictures while the view is worked and cuts the ceiling (x0.7) when the mean of 30 is over 24 ms, lets it creep up (x1.1) when under 18 ms with something drawn lower for it; limits 30 000 to 5 000 000; remembered in `localStorage`; `settings.ladder.adaptive` turns it off (the fixed `budget` again), and setting `budget` begins it again from that value. Not tried on a real GPU: the thresholds are the 60 fps target with a margin and are the first thing to tune by hand.
+
 ## Not built yet
 "Skip this step" as a second button (Cancel holds the step back, which is the same), the progress mark on the part, "usually about X s" from remembered durations, the operation previews on the ladder, the adaptive ceiling, the box tree for merged far groups, the proxy a step offers (`proxy()`; today it is a box of the built body's bounds, and nothing exists before the body is built) and the proxy remembered from the cached answer. Nothing of Phase B. Occlusion culling is out for now (`in_1776`). No coarse surface rung yet.
 

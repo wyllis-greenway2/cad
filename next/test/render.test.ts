@@ -1,3 +1,4 @@
+import { createCeiling } from "../src/render/ceiling.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { govern, budgetFor, type Candidate } from "../src/render/governor.ts";
@@ -160,4 +161,35 @@ test("[R7] a table for 20 000 bodies takes well under a second", () => {
   const ms = performance.now() - t0;
   assert.ok(ms < 1000, `${ms} ms`);
   assert.ok(total(t, cs) <= 3_000_000);
+});
+
+const CEIL = { min: 1000, max: 100000, window: 10, slowMs: 24, fastMs: 18, cut: 0.5, creep: 1.1, stallMs: 250 };
+test("[R19] The ceiling is cut when the pictures of the worked view are slow, creeps up only when they are quick and something is drawn lower for it, and is kept inside its limits", () => {
+  const c = createCeiling(20000, CEIL);
+  for (let i = 0; i < 9; i++) c.frame(40, true);
+  assert.equal(c.value(), 20000, "nothing is decided before the window is full");
+  c.frame(40, true);
+  assert.equal(c.value(), 10000, "slow: cut");
+  for (let i = 0; i < 10; i++) c.frame(10, false);
+  assert.equal(c.value(), 10000, "quick but nothing is drawn lower for the ceiling: no reason to raise it");
+  for (let i = 0; i < 10; i++) c.frame(10, true);
+  assert.equal(c.value(), 11000, "quick and limited: creeps up");
+  for (let i = 0; i < 10; i++) c.frame(20, true);
+  assert.equal(c.value(), 11000, "between fast and slow: left as it is");
+  for (let k = 0; k < 20; k++) for (let i = 0; i < 10; i++) c.frame(50, true);
+  assert.equal(c.value(), 1000, "never under its least");
+  const d = createCeiling(90000, CEIL);
+  for (let k = 0; k < 20; k++) for (let i = 0; i < 10; i++) d.frame(5, true);
+  assert.equal(d.value(), 100000, "never over its most");
+});
+
+test("[R19] A stop (a gap longer than the stall time, or no time) is not a slow picture, and set() begins the count again", () => {
+  const c = createCeiling(20000, CEIL);
+  for (let i = 0; i < 30; i++) c.frame(2000, true);
+  for (let i = 0; i < 30; i++) c.frame(0, true);
+  assert.equal(c.value(), 20000);
+  for (let i = 0; i < 9; i++) c.frame(40, true);
+  c.set(5000);
+  c.frame(40, true);
+  assert.equal(c.value(), 5000, "the nine before were dropped");
 });

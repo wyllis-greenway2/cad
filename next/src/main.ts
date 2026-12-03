@@ -572,6 +572,7 @@ function frame(now: number) {
   sk.frame(now);
   tools.update(now);
   pageNotices.sync(now);
+  ladder.frame(now);
   noticeStack.show(notices.visible(now));
   ui.update(view.pageState(s, e));
   requestAnimationFrame(frame);

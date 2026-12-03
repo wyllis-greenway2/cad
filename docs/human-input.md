@@ -7096,3 +7096,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 
 ## in_1791 — 2026-12-03 — directive
 > run a testing session
+
+## in_1792 — 2026-12-03 — directive
+> yes start on the adaptive ceiling
