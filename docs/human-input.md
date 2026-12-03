@@ -7384,3 +7384,6 @@ Answering the AI's suggestion to take `q_first_customer_and_route` next.
 
 ## in_1863 — 2026-12-03 — directive
 > yes, start mirror
+
+## in_1864 — 2026-12-03 — directive
+> yes, start repeat

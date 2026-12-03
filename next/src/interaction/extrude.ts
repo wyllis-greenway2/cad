@@ -169,6 +169,19 @@ export function mirrorSteps(recipe: readonly Step[], body: string, point: V3, no
   while (recipe.some((s) => s.id === `m${n}`)) n++;
   return [{ id: `m${n}`, kind: "mirror", params: { ...(of ? { body: of } : {}), plane: { point, normal: unit(normal) } }, inputs: [body] }];
 }
+/** a body repeated: `count` bodies in all (the original included), each the step `by` from the one before (linear), or turned about the axis through `point` along `dir` (circular, `deg`: the whole turn); `of`: which body, when the answer has several */
+export function repeatSteps(
+  recipe: readonly Step[],
+  body: string,
+  how: { by: V3 } | { point: V3; dir: V3; deg: number },
+  count: number,
+  of?: Id,
+): Step[] {
+  let n = 1;
+  while (recipe.some((s) => s.id === `r${n}`)) n++;
+  const where = "by" in how ? { kind: "linear", by: how.by } : { kind: "circular", axis: { point: how.point, dir: unit(how.dir) }, deg: how.deg };
+  return [{ id: `r${n}`, kind: "pattern", params: { ...where, count, ...(of ? { body: of } : {}) }, inputs: [body] }];
+}
 /** a body hollowed: a wall of `t` left, the faces named left open; with none (`closed`, `in`: a face of the body) the wall is all round a cavity */
 export function hollowSteps(
   recipe: readonly Step[],

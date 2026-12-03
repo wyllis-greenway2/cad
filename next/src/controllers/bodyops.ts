@@ -8,7 +8,7 @@ import { edgeAnchor, faceAnchor, nearOnFace, nearestOnEdges, normalAt } from "..
 import { asideMm, spotBeside, wayAcross } from "../interaction/arrowspot.ts";
 import { edgesAround } from "../interaction/pick.ts";
 import type { Operation } from "../interaction/operation.ts";
-import { hollowOp, mirrorOp, pushOp, roundOp, type PullInfo } from "../interaction/operations.ts";
+import { hollowOp, mirrorOp, repeatOp, pushOp, roundOp, type PullInfo } from "../interaction/operations.ts";
 import type { createStudio } from "../app/studio.ts";
 import { add, unit, type V3 } from "../geometry/vec.ts";
 
@@ -107,6 +107,28 @@ export function createBodyOps(host: BodyOpsHost) {
           id: `mirror:${++opened}`,
           frame: { origin: [hi[0]!, (lo[1]! + hi[1]!) / 2, (lo[2]! + hi[2]!) / 2], normal: [1, 0, 0], u: [0, 1, 0] },
         });
+      }
+      if (id === "body:repeat" && mesh && (f || sel.whole.length)) {
+        // the orb begins at the body's middle, the second copy one width along X on: the human moves it to where the copies go
+        const owner = f ? (f.body ?? "") : (sel.whole[0] ?? ""),
+          lo: V3 = [Infinity, Infinity, Infinity],
+          hi: V3 = [-Infinity, -Infinity, -Infinity];
+        for (const g of mesh.faces) {
+          if ((g.body ?? "") !== owner) continue;
+          for (let k = g.start; k < g.start + g.count; k++)
+            for (let c = 0; c < 3; c++) {
+              const v = mesh.positions[3 * mesh.indices[k]! + c]!;
+              lo[c] = Math.min(lo[c]!, v);
+              hi[c] = Math.max(hi[c]!, v);
+            }
+        }
+        if (!isFinite(lo[0])) return null;
+        const of = mesh.bodies.length > 1 ? mesh.bodies.find((b) => b.key === owner)?.id : undefined,
+          mid: V3 = [(lo[0]! + hi[0]!) / 2, (lo[1]! + hi[1]!) / 2, (lo[2]! + hi[2]!) / 2];
+        return repeatOp(
+          { body: sel.body, ...(of ? { of } : {}), id: `repeat:${++opened}`, start: mid },
+          { origin: [mid[0] + (hi[0]! - lo[0]!) * 1.25, mid[1], mid[2]], normal: [0, 0, 1], u: [1, 0, 0] },
+        );
       }
       if (id === "body:hollow" && mesh && (f || sel.whole.length)) {
         // the faces picked are left open; the wall is about a tenth of the body's thinnest side, to type over or pull in

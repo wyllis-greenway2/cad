@@ -6,7 +6,7 @@ import type { Step } from "../engine/steps/steps.ts";
 import { vOf, type Frame } from "../view/planes.ts";
 import { to3 } from "../sketching/plane.ts";
 import type { V3 } from "../geometry/vec.ts";
-import { extrudeSteps, hollowSteps, mirrorSteps, pushSteps, roundSteps, type Region } from "./extrude.ts";
+import { extrudeSteps, hollowSteps, mirrorSteps, repeatSteps, pushSteps, roundSteps, type Region } from "./extrude.ts";
 import type { OpOption, Operation } from "./operation.ts";
 
 /** what a sketch that lies on a face of a body is made from: the face and the step that made the body */
@@ -339,4 +339,43 @@ export function mirrorOp(a: { body: string; of?: Id; id: string; frame: Frame })
     debug: { plane: { point: frame.origin, normal: frame.normal } },
   });
   return op(a.frame);
+}
+
+/** a body repeated: the orb is the step from one copy to the next (linear: where it stands, less where `start` is), or the axis (circular: through it, along its own axis); the number is how many bodies in all, and for a circular one the whole turn. `id` names the orb's pose; `of`: which body, when the answer has several. */
+export function repeatOp(a: { body: string; of?: Id; id: string; start: V3; circular?: boolean }, frame: Frame, count = 3, deg = 360): Operation {
+  const circ = !!a.circular,
+    numbers = [
+      { id: "n", title: "Number of bodies (type a number)", value: count, step: 1, min: 2, integer: true, unit: "" as const },
+      ...(circ ? [{ id: "deg", title: "The whole turn", value: deg, step: 1, min: 1, unit: "deg" as const }] : []),
+    ];
+  const op = (frame: Frame, count: number, deg: number, active = "n"): Operation => ({
+    kind: "repeat",
+    title: "Repeat",
+    options: [
+      { id: "linear", label: "In a line", on: !circ, enabled: true },
+      { id: "circular", label: "Round an axis", on: circ, enabled: true },
+    ],
+    numbers: numbers.map((x) => ({ ...x, value: x.id === "n" ? count : deg })),
+    active,
+    at: frame.origin,
+    handle: { kind: "orb", id: a.id, frame },
+    ghost: null,
+    tilt: null,
+    pulled: 0,
+    withPull: () => null,
+    withNumber: (id, v) => (id === "deg" && circ ? op(frame, count, Math.min(360, v), id) : id === "n" ? op(frame, v, deg, id) : null),
+    withActive: (id) => op(frame, count, deg, id),
+    withOption: (id) => repeatOp({ ...a, circular: id === "circular" }, frame, count, deg),
+    withFrame: (f) => op(f, count, deg, active),
+    plan: (recipe) => {
+      const by: V3 = [frame.origin[0] - a.start[0], frame.origin[1] - a.start[1], frame.origin[2] - a.start[2]];
+      if (!circ && !by.some((c) => Math.abs(c) > 1e-9)) return { kind: "nothing" }; // (the orb still on the body: every copy would lie on it)
+      return {
+        kind: "steps",
+        steps: [...recipe, ...repeatSteps(recipe, a.body, circ ? { point: frame.origin, dir: frame.normal, deg } : { by }, count, a.of)],
+      };
+    },
+    debug: { count, circular: circ, ...(circ ? { axis: { point: frame.origin, normal: frame.normal } } : { by: frame.origin }) },
+  });
+  return op(frame, count, deg);
 }

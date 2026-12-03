@@ -129,6 +129,15 @@ const FIXED: ToolSpec[] = [
     needs: [{ pick: "body", ask: "Select the body to mirror", orWhole: true }],
   },
   {
+    id: "repeat",
+    icon: "repeat",
+    label: "Repeat a body",
+    group: "model",
+    kind: "face",
+    arg: "body:repeat",
+    needs: [{ pick: "body", ask: "Select the body to repeat", orWhole: true }],
+  },
+  {
     id: "move",
     icon: "moveFace",
     label: "Move / turn a body",
