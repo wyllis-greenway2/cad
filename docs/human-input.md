@@ -7305,3 +7305,8 @@ Asks how much leaner and cleaner the lean-cut plan would make the code compared 
 
 ## in_1842 — 2026-12-03 — directive
 > yes start on step 1
+
+## in_1843 — 2026-12-03 — directive
+After the AI's comparison of free-with-ads and a free-plus-paid combination: keeps the model as decided (a free trial, then the $5 plan, no free tier, no ads). Also asks for a summary of the whole business model so far.
+
+> okay so lets stick with our free trial and then $5 plan. So how is our total business model looking for far then?

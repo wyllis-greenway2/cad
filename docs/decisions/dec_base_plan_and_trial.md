@@ -3,7 +3,7 @@ id: dec_base_plan_and_trial
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1799, in_1800, in_1801, in_1809
+human_input: in_1799, in_1800, in_1801, in_1809, in_1843
 date: 2026-12-03
 depends_on:
   - prin_work_never_hostage: the lapse state (read-only with export) and "the base only grows" are the plan's terms
