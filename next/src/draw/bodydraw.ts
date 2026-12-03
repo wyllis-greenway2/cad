@@ -28,6 +28,8 @@ export interface BodiesDrawing {
   lower?: ReadonlyMap<string, "proxy" | "coarse" | "lines">;
   /** the result of the operation being made, as the preview worker made it (`dec_render_ladder`, operation previews): drawn in place of the bodies, with no outline, while it is given */
   preview?: BodyMesh | null;
+  /** a box where the model will be, from the recipe alone, until its first surface is in (`engine/steps/proxy.ts`): no outline, not picked */
+  standIn?: { lo: readonly number[]; hi: readonly number[] } | null;
 }
 
 /** a body's surface as the old app made it: a slight clear coat over the grey, drawn behind its own outline */
@@ -143,6 +145,27 @@ export function createBodies(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
     m.userData.preview = true;
     previewGroup.add(m);
   };
+  /** the stand-in of a model not yet made: a box, pale, with no outline */
+  const standGroup = new THREE.Group();
+  let standOf: unknown = null;
+  scene.add(standGroup);
+  const setStandIn = (b: BodiesDrawing["standIn"]) => {
+    if (b === standOf) return;
+    standOf = b;
+    for (const o of [...standGroup.children] as THREE.Mesh[]) {
+      o.geometry.dispose();
+      (o.material as THREE.Material).dispose();
+    }
+    standGroup.clear();
+    if (!b) return;
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(b.hi[0]! - b.lo[0]!, b.hi[1]! - b.lo[1]!, b.hi[2]! - b.lo[2]!),
+      new THREE.MeshBasicMaterial({ color: 0xc9ced6, transparent: true, opacity: 0.55, depthWrite: false }),
+    );
+    m.position.set((b.lo[0]! + b.hi[0]!) / 2, (b.lo[1]! + b.hi[1]!) / 2, (b.lo[2]! + b.hi[2]!) / 2);
+    m.userData.standIn = true;
+    standGroup.add(m);
+  };
   const cut = createCutDraw(scene, bodies, renderer);
   /** Each body in the look asked for (looks.ts: the only place a body's colour and opacity are set), changed only when the look changed. */
   const lookBodies = (looks: Record<string, Look> | undefined) => {
@@ -244,6 +267,8 @@ export function createBodies(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
     solid: (): THREE.Material => bodyMaterial(envMap),
     /** whether a preview is drawn now (for checks) */
     previewing: (): boolean => previewOf !== null,
+    /** whether a stand-in box is drawn now (for checks) */
+    standingIn: (): boolean => standGroup.children.length > 0,
     /** The bodies the engine made, as the last list given. */
     solids: () => solids,
     /** The bodies the engine made (replaced as a whole). */
@@ -255,6 +280,7 @@ export function createBodies(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
       for (const e of edgeMaterials) e.resolution.set(w, h);
       lookBodies(d.looks);
       setPreview(d.preview ?? null);
+      setStandIn(d.standIn ?? null);
       for (const m of bodies.children as THREE.Mesh[]) {
         levelOf(m, d.lower?.get(m.userData.key as string));
         // a body shown moved (the mover orb's draft): its own matrix; the others as they were

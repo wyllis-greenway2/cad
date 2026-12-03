@@ -7205,3 +7205,6 @@ Agrees to the restated "server is the home" principle and drops the local-only m
 
 ## in_1818 — 2026-12-03 — directive
 > what is the steps own proxy again and how should we go about that? as something generic all future things plug into? or something declared specifically for each thing that builds models? like the gear system, piston system etc?
+
+## in_1819 — 2026-12-03 — directive
+> yes write the decision and build it

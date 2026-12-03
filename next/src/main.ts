@@ -548,6 +548,7 @@ function frame(now: number) {
       : {}),
     lower: ladder.lower(now),
     preview: studio.state().preview,
+    standIn: studio.state().standIn,
     cut: placed && !placedKey ? { origin: placed.origin, n: placed.normal } : null, // (made once with the plane, from the side the camera looked from; it turns and moves with the plane, and does not change with the camera)
   });
   badge.show(tools.armed()?.icon ?? null, game.on ? null : pointer);

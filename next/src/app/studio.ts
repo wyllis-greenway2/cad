@@ -8,6 +8,7 @@ import { EngineHost } from "../engine/host/host.ts";
 import type { EdgeRef, Id, VertexRef } from "../engine/kernel/id.ts";
 import type { Ask, StepSnap } from "../engine/host/protocol.ts";
 import type { Step } from "../engine/steps/steps.ts";
+import { standInOf, type Box } from "../engine/steps/proxy.ts";
 
 export interface FaceInfo {
   id: string;
@@ -62,6 +63,8 @@ export interface StudioState {
   current: string | null;
   /** what the operation being made would give, from the preview worker (null: none, or not in yet) */
   preview: BodyMesh | null;
+  /** where the model will be, from the recipe alone, while there is no picture of it yet (a file just opened and being made); null once there is one */
+  standIn: Box | null;
 }
 
 /** an engine mesh as buffers: each edge's points are joined by short lines */
@@ -108,7 +111,7 @@ export function createStudio(spawn: Spawn = webWorker()) {
       set({ running: { step, index: state.steps.findIndex((x) => x.id === step), of, since: performance.now() } });
     },
   });
-  let state: StudioState = { steps: [], meshes: [], busy: false, running: null, preview: null, problem: "", snapshot: [], current: null },
+  let state: StudioState = { steps: [], meshes: [], busy: false, running: null, preview: null, standIn: null, problem: "", snapshot: [], current: null },
     loaded = false,
     good: Step[] = [], // (the recipe of the last answer that was made: what the picture is of)
     version = 0,
@@ -174,7 +177,7 @@ export function createStudio(spawn: Spawn = webWorker()) {
     if (mine !== version) return; // (a newer recipe is on its way)
     if (!out.fresh) {
       // the recipe could not be made: the picture stays the last good one, and the recipe goes back to the one it is of, so that no step is kept that cannot be made and no next step is made on a picture that is not of the steps (`in_1745`)
-      if (mine === version) set({ steps: good, preview: null, problem: out.events.join("; ") || "that could not be made" });
+      if (mine === version) set({ steps: good, preview: null, standIn: null, problem: out.events.join("; ") || "that could not be made" });
       return;
     }
     good = steps;
@@ -192,7 +195,7 @@ export function createStudio(spawn: Spawn = webWorker()) {
       if (r.ok) meshes = [meshBuffers(current, r.data as MeshSnap)];
       else if (!problem) set({ problem: r.why });
     }
-    if (mine === version) set({ meshes, problem, snapshot: snap, current, preview: null });
+    if (mine === version) set({ meshes, problem, snapshot: snap, current, preview: null, standIn: null });
   }
   return {
     state: (): StudioState => state,
@@ -204,7 +207,7 @@ export function createStudio(spawn: Spawn = webWorker()) {
     change(steps: Step[]): void {
       const mine = ++version;
       pending++;
-      set({ steps, busy: true });
+      set({ steps, busy: true, standIn: state.meshes.length ? null : standInOf(steps) });
       queue = queue
         .then(() => run(steps, mine))
         .catch((e: unknown) => {
