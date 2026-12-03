@@ -7338,3 +7338,8 @@ After the AI's answer that a closed file protects little (the code is in the bro
 
 ## in_1849 — 2026-12-03 — directive
 > yes do the gap audit and write the decision
+
+## in_1850 — 2026-12-03 — directive
+Answering the AI's suggestion to take `q_first_customer_and_route` next.
+
+> we will do no manufacturing routes on the base release of minimum viable product. I am not sure exactly who the first customer is but I believe it is a general hobbyist

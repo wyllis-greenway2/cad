@@ -13,6 +13,8 @@ alternative_to:
 ---
 # Manufacturing routes are services behind the contract, server side by default
 
+**Not in the first release (`dec_mvp_no_routes`, `in_1850`): the routes below are the long-term direction; none is built or promised for the minimum viable product.**
+
 **The human's end state** (`in_1796`): the base model has manufacturing **routes** that prepare production files: a sand casting route (pattern with draft, shrinkage scaling, parting line, flask), CNC machining (material, toolpaths from a blank, G-code), plasma / laser / waterjet (kerf, nesting), and a print splitter that cuts a part to fit the bed with keys of the right tolerance (less valuable: many tools exist). Approved with the AI's reading (`in_1809`):
 
 - A route is **plain data in, plain data out**: the client sends a model and settings (exact solid or recipe), the server returns plain data (a mesh with per-face values for a draft-angle colour map, polylines for a toolpath, a G-code file). The client is a **renderer** of results, so copying it copies none of the route's knowledge (curated shrink tables, tool and machine libraries, post-processors, validation).
