@@ -5828,3 +5828,7 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1560
 `in_1840`: **market anchors searched** (snippets only): Shapr3D 20,000 PRO users and about $10.55M 2023 revenue (aggregator), Plasticity prices without sales, CAD YouTube channels at 24K to 400K subscribers, no search volume for "STL to STEP". Written into `docs/business/growth_and_cashflow.md` and `docs/sources/README.md`. The anchors do not contradict the ranges: 10,000 payers is about half of a funded rival's payer count, so the breakout case is a top case. Nothing decided.
+
+
+## Handoff 1561
+`in_1836` to `in_1839`: **the lean cut of the old prototype's features**, step 1 of the plan (no code, no tests run). `docs/rebuild/feature_families.md` is redone: the 265 rows are regrouped into mechanisms (SELECT, OPERATION, INFER, MARK, DRAG, DATA, with DRAW held as a trial and FEATURES, OUT apart) and each row has a kind (code, data, derived, look). Result: 180 code, 63 data, 8 derived, 8 look; leanest in OPERATION and INFER, not lean in MARK, SELECT and FEATURES. Also in the answers: the old operation files total about 1 500 lines for seven operations, the lean estimate is 400 to 600 plus a base of 500 to 800, so the saving shows only at about 15 operations; the first slice (hollow and two-distance chamfer, lines counted against the old) is the measurement. Waiting for the human to approve the cut before the provisional `dec_operation_families` (step 2) and any building.

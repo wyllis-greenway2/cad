@@ -7302,3 +7302,6 @@ Answering the AI's offer to write down the growth ideas, the referral model and 
 Asks how much leaner and cleaner the lean-cut plan would make the code compared with the old prototype, and whether it is worth it.
 
 > and if we did this, how much leaner and cleaner would it be than the original old prototype? would it be worth it?
+
+## in_1842 — 2026-12-03 — directive
+> yes start on step 1
