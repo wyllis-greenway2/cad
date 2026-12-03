@@ -3,7 +3,7 @@ id: dec_platform_generic
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_1851
+human_input: in_1852
 date: 2026-12-03
 depends_on:
   - dec_modules_model: the catalogue and the "is this allowed?" question are that entry's seams, made generic
@@ -14,7 +14,7 @@ alternative_to:
 ---
 # The business layer is a platform with five contracts, and CAD is its first app
 
-**Proposed, not approved.** The human intends a "creative space" (writing, spreadsheet, modelling, image and video tools) under one subscription, with extras added on the same lines as modules (`in_1851`). To keep that open at little cost, the business layer is built as an app-neutral **platform** with five contracts: identity (account and members), a catalogue of plans, apps and modules as data, a signed entitlement token, an opaque typed document store, and meters and jobs. The platform never opens a document and never calls a kernel. Billing sits behind a thin internal interface with our own subscription state machine and the processor as an adapter. **Only CAD is built first; no plug-in framework, shared UI kit or launcher is built until a second app exists.** Detail: `docs/business/launch_plan.md`.
+**Proposed, not approved.** The human intends a "creative space" (writing, spreadsheet, modelling, image and video tools) under one subscription, with extras added on the same lines as modules (`in_1852`). To keep that open at little cost, the business layer is built as an app-neutral **platform** with five contracts: identity (account and members), a catalogue of plans, apps and modules as data, a signed entitlement token, an opaque typed document store, and meters and jobs. The platform never opens a document and never calls a kernel. Billing sits behind a thin internal interface with our own subscription state machine and the processor as an adapter. **Only CAD is built first; no plug-in framework, shared UI kit or launcher is built until a second app exists.** Detail: `docs/business/launch_plan.md`.
 
 ## Rationale
 

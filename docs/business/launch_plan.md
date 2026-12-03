@@ -1,6 +1,6 @@
 # What it takes to launch, and how the business layer is built
 
-Status: **the AI's proposal** (`in_1851`), not a decision. Sizes are rough guesses in working days for one person who knows the stack; none is a measurement. The numbers in `cost_model.md` and `growth_and_cashflow.md` are assumptions, and the human's view (`in_1851`) is that much stays unknown until a handful of real users exist. So this plan aims at the shortest path to **learning from real users**, not at the full model.
+Status: **the AI's proposal** (`in_1852`), not a decision. Sizes are rough guesses in working days for one person who knows the stack; none is a measurement. The numbers in `cost_model.md` and `growth_and_cashflow.md` are assumptions, and the human's view (`in_1852`) is that much stays unknown until a handful of real users exist. So this plan aims at the shortest path to **learning from real users**, not at the full model.
 
 ## 1. The shortest launch (what is in, what waits)
 
@@ -38,7 +38,7 @@ The line that keeps this honest: **the platform never opens a document and never
 
 ## 3. The generic platform (for a "creative space" of many apps)
 
-The human's idea (`in_1851`): one subscription opens all the apps (writing, spreadsheet, modelling, image, video); extras are added on the same lines as modules. To keep that open at no cost now, the platform is built around **five contracts**, none of which says "CAD":
+The human's idea (`in_1852`): one subscription opens all the apps (writing, spreadsheet, modelling, image, video); extras are added on the same lines as modules. To keep that open at no cost now, the platform is built around **five contracts**, none of which says "CAD":
 
 1. **Identity.** One account, one session across apps. The account is an `account` with `members` from the first day (one member for now), so a team or a family plan later is a new row, not a rebuild.
 2. **Catalogue.** Plans, apps and modules are **data** (a table: id, kind `base` or `module`, which app, price, interval, state), not code. A module is a feature name an app registers (`dec_modules_model`: the app asks "is `cad.gears` allowed?"). Adding an app or a module is adding rows and one registration.
