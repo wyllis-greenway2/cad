@@ -7178,3 +7178,8 @@ Approving the AI's summary and recommendations (positioning; principles 1 to 14;
 
 ## in_1811 — 2026-12-03 — directive
 > Okay lets make sure we write down such that we will see and review our things to be aware of notes when we actually go to implement this business plan. okay Let's start with licenses.
+
+## in_1812 — 2026-12-03 — directive
+Answering the AI's three licence questions (a legal entity, a small public repository, recording now or later).
+
+> 1 yes there is an LLC registered, it is registered in WA state USA. 2 what is this small public repo for? I thought the kernal was already open source? Also I am unclear how the separation works between the kernal and my app. I would like to start my app closed source for now, I can always open source it later if I want. Also the goal is to eventually build our own kernel from scratch. We we be put into a bad position by ever using the kernel we have now? even if we switch to our own custom built one later? 3 lets keep brainstorming for a moment
