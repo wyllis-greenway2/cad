@@ -105,10 +105,12 @@ export class EngineHost {
     return this.lastGood;
   }
   dispose(): void {
+    clearTimeout(this.timer); // (a request still waiting is not answered, and its time limit does not keep the page or a test alive)
     this.worker?.terminate();
     this.worker = null;
   }
 
+  private timer: ReturnType<typeof setTimeout> | undefined;
   private start(): Transport {
     const w = this.spawn();
     // only what the worker that is current says counts: one that was stopped sends its last words late
@@ -197,6 +199,7 @@ export class EngineHost {
         this.abort = null;
         resolve({ type: "timeout" });
       }, this.opts.timeoutMs);
+      this.timer = timer;
       this.abort = () => {
         clearTimeout(timer);
         this.waiting = null;

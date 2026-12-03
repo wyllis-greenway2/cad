@@ -120,7 +120,8 @@ export function createStudio(spawn: Spawn = webWorker()) {
     pTicket = 0,
     pWant: Step[] | null = null,
     pBusy = false,
-    pIdle: ReturnType<typeof setTimeout> | undefined;
+    pIdle: ReturnType<typeof setTimeout> | undefined,
+    gone = false;
   const pDrop = () => {
     pHost?.dispose();
     pHost = null;
@@ -157,7 +158,7 @@ export function createStudio(spawn: Spawn = webWorker()) {
     } finally {
       pBusy = false;
       clearTimeout(pIdle);
-      pIdle = setTimeout(pDrop, settings.ladder.previewIdleMs);
+      if (!gone) pIdle = setTimeout(pDrop, settings.ladder.previewIdleMs);
     }
   }
   const listeners = new Set<() => void>(),
@@ -231,6 +232,7 @@ export function createStudio(spawn: Spawn = webWorker()) {
     /** Ready when everything asked for so far has been answered. */
     settled: (): Promise<void> => queue.then(() => undefined),
     dispose: () => {
+      gone = true;
       clearTimeout(pIdle);
       pDrop();
       host.dispose();
