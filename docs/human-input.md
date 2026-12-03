@@ -7315,3 +7315,8 @@ After the AI's comparison of free-with-ads and a free-plus-paid combination: kee
 Asks what the redone table tells us, whether the lean cut is worth doing, and whether it will make the new prototype better than the old one.
 
 > so what does this tell us? Is it worth doing? and will it make the new prototype better then the old prototype?
+
+## in_1845 — 2026-12-03 — directive
+Challenges whether the grouping is holistic enough, or merely repackages the old prototype's duplication; asks how much of the old behaviour is similar and could be distilled into smaller unified things.
+
+> Are we thinking about this holistically enough? Are you sure we arent trying to literally perserve so much of the old app that it is already preserving duplication and we are just looking after different ways to re package a lean version of duplication? Like how much of the old app behavior is similar and could be distilled into smaller unified things?
