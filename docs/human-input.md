@@ -7218,3 +7218,6 @@ Approving the tolerance rule with its defaults (a cap of one band, an exchange o
 
 ## in_1821 — 2026-12-03 — directive
 > yes write the decision and build it
+
+## in_1822 — 2026-12-03 — directive
+> okay what do you recommend we do next?
