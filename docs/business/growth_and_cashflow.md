@@ -78,3 +78,18 @@ Per-user monthly cost ceilings if a user used every allowance (Paddle monthly, $
 - Paddle's own quote and payout timing; Stripe Billing's current fee; whether a Stripe tax filing partner exists and its price.
 - A real list of where tax registration would be needed at what sales (thresholds), asked of an accountant (`q_legal_review_before_launch`).
 - Measure real trial starts, conversion and churn on a small group before any price promise.
+
+## The two-stage trial (`in_1832`; the human's idea, not decided; `docs/business/growth_model_twostage.py`)
+
+14 days with no card, then 15 more days free for adding a card, first charge at day 30 (a reminder first, one-click cancel; if the person lapses, the work stays read-only with export as before). **Assumed, not measured:** conversion a little above the no-card case (5 / 9 / 14 % against 4 / 7 / 12 %, because people who add a card are engaged and the second stage catches those who needed more time); a month's delay before the first payment; an extra $0.10 of trial cost per start. The same growth and churn as above, Paddle, 40 % yearly, base capped. Profit per month and users:
+
+| | Month 3 | 6 | 12 | 24 | 36 | Cumulative, 36 months |
+|---|---|---|---|---|---|---|
+| Pessimistic, no card | 11 users, −$64 | 20, −$31 | 33, $16 | 47, $67 | 53, $88 | $1.2k |
+| Pessimistic, two-stage | 10, −$80 | 22, −$36 | 39, $28 | 58, $96 | 66, $125 | $1.8k |
+| Middle, no card | 42, $30 | 85, $181 | 176, $500 | 411, $1,315 | 637, $2,136 | $35k |
+| Middle, two-stage | 36, −$14 | 90, $176 | 205, $574 | 498, $1,570 | 801, $2,669 | $42k |
+| Optimistic, no card | 189, $513 | 411, $1,299 | 995, $3,363 | 3,196, $11,123 | 6,100, $21,677 | $309k |
+| Optimistic, two-stage | 144, $287 | 389, $1,143 | 1,029, $3,369 | 3,421, $11,647 | 6,880, $24,201 | $329k |
+
+**Reading it:** the two-stage trial is a few months slower to the first dollar (the delay) and then ahead by 10 to 20 % in payers and profit, *if* its assumed conversion gain is real. That gain is the guess everything rests on: if the two-stage conversion were no better than no card, the delay would make it slightly worse early and equal later. Nothing here shows it is worse; it also carries more care to do right (a reminder before the charge, an easy cancel, refunds with no argument), which are the parts that keep it inside `prin_carrot_no_stick`. The founder's pay, marketing, legal and income tax are not in these profits.
