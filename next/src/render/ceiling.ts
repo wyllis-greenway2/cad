@@ -31,9 +31,9 @@ export function createCeiling(start: number, s: CeilingSettings) {
       if (mean > s.slowMs) value = Math.max(s.min, Math.round(value * s.cut));
       else if (mean < s.fastMs && limited) value = Math.min(s.max, Math.round(value * s.creep));
     },
-    /** the ceiling is set from outside (a setting changed, or one remembered): what was counted is dropped */
+    /** the ceiling is set by hand (a person or a check set the budget): it is taken as given, below the least too, and the least and most hold again from its next move; what was counted is dropped */
     set(v: number): void {
-      value = Math.min(s.max, Math.max(s.min, v));
+      value = v;
       sum = n = 0;
     },
   };
