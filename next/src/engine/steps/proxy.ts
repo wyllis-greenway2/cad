@@ -14,7 +14,7 @@ type Proxy = (params: Readonly<Record<string, any>>, inputs: (Box | null)[]) => 
 /** what each kind says of itself (a kind that is not here: see `proxiesOf`); a new kind that builds models adds its own line here */
 const said: Record<string, Proxy> = {};
 /** the kinds that give a sketch, by name (a test checks the list against the kinds themselves: the page may not take the kernel in to ask) */
-export const OUTPUTS_SKETCH = new Set(["sketchPolygon", "sketchCircle", "sketchOnFace", "sketch", "sketchCopy", "dimension"]);
+export const OUTPUTS_SKETCH = new Set(["sketchPolygon", "sketchCircle", "sketchOnFace", "sketch", "sketchCopy"]);
 const around = (pts: V3[], normal?: V3): Box => {
   const lo: V3 = [Infinity, Infinity, Infinity],
     hi: V3 = [-Infinity, -Infinity, -Infinity];

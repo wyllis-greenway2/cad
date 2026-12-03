@@ -7224,3 +7224,6 @@ Approving the tolerance rule with its defaults (a cap of one band, an exchange o
 
 ## in_1823 — 2026-12-03 — directive
 > let's run the placement table through the worksheet
+
+## in_1824 — 2026-12-03 — directive
+> run a testing session

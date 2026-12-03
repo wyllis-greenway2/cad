@@ -52,11 +52,12 @@ test("[R20] A kind that says nothing keeps the box of its first input; odd numbe
   for (const [name, k] of Object.entries(kinds)) assert.equal(OUTPUTS_SKETCH.has(name), k.outputs === "sketch", `${name}: the list of sketch kinds in proxy.ts is out of date`);
 });
 
-test("[R20] The studio has the stand-in of a recipe as soon as it is given, while there is no picture yet, and none for no body", () => {
+test("[R20] The studio has the stand-in of a recipe as soon as it is given, while there is no picture yet, and none for no body", async () => {
   const spawn = (): Transport => ({ post: () => undefined, onMessage: () => undefined, onExit: () => undefined, terminate: () => undefined });
   const studio = createStudio(spawn);
   assert.equal(studio.state().standIn, null);
   studio.change([sq, ex]);
   assert.deepEqual(studio.state().standIn!.hi, [20, 10, 30]);
+  await new Promise((r) => setTimeout(r, 0)); // (the worker has been asked: the one that never answers is let go with its time limit)
   studio.dispose();
 });
