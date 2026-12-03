@@ -7235,3 +7235,8 @@ Answering the AI's four questions on the placement table (upkeep, reference repa
 
 ## in_1826 — 2026-12-03 — directive
 > okay lets talk about starting on Group B. What does that entail? What would be the next batch of things we build as informed by the old prototype?
+
+## in_1827 — 2026-12-03 — approval
+Approving the seven named exceptions to the scoring (and the AI's recommendation to keep reference repair in the browser first).
+
+> yes add those exceptions, write it up

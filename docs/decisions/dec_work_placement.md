@@ -24,7 +24,7 @@ The human asked for the placement table to be run through the worksheet (`in_182
 | Exact rebuild, a very large model | Q3 P3 C0 | Q1 P3 C2 | **Server, on escalation** (the browser's option is dropped by the floor). The size where this starts is to be measured, with the render ladder |
 | Small STEP, STL or 3MF import and export | Q0 P0 C0 | Q1 P0 C1 | **Browser** (also a constraint: the exit must work in the browser, `dec_server_is_home` rule 6) |
 | Large or legacy import (a large STEP, a huge mesh to repair) | Q3 P0 C0 | Q1 P0 C1 | **Server** (floor: memory, hangs) |
-| IGES import and export | Q1 P0 C0 | Q1 P0 C1 | On the bands: **browser** (cost breaks the tie). The server direction of `dec_server_is_home` rests on a thing the bands do not score: the upkeep of a rebuilt kernel (see the findings) |
+| IGES import and export | Q1 P0 C0 | Q1 P0 C1 | On the bands: **browser** (cost breaks the tie). **Exception, 3 (upkeep) and 6 (not yet): the direction is the server** (`dec_server_is_home`), to drop the rebuilt kernel; the rebuilt kernel stays until the server path exists. Reopens when the server path is built, or when upstream offers IGES |
 | Mesh restore (finding planes, cylinders, cones in a mesh) | Q2 P3 C0 | Q1 P0 C1 | **Server** (better quality, and protection) |
 | Small mesh smoothing and repair by standard methods | Q0 P0 C0 | Q1 P0 C1 | **Browser** |
 | Proxies and detail levels for big assemblies | Q2 P0 C0 | Q1 P0 C1 | **Server**, built once at import and cached in the browser (better quality) |
@@ -33,11 +33,11 @@ The human asked for the placement table to be run through the worksheet (`in_182
 | Routes, light analyses (draft map, undercut and wall checks) | Q0 P3 C0 | Q1 P0 C1 | **Server** (one band worse on quality is allowed for three bands of protection) |
 | AI | not possible | Q1 P0 C3 | **Server** |
 | A maker's creation tool on published formulas (gears, pistons) | Q0 P0-1 C0 | Q1 P0 C1 | **Browser.** If a maker comes to rest on curated data or an unpublished method (P2 or more), the worksheet moves it |
-| Reference repair after a failed rebuild (diagnosis and suggestions) | Q1 P2-3 C0 | Q1 P0 C1 | **Server** (equal quality, protection decides; a close call: the lineage code that finds the failure stays in the browser) |
+| Reference repair after a failed rebuild (diagnosis and suggestions) | Q1 P2-3 C0 | Q1 P0 C1 | On the bands: **server** (equal quality, protection decides). **Exception, 1 (a trust moment) and 5 (learn first): the browser first**, so a repair works on a poor connection at the moment a person is most frustrated. Reopens when the diagnosis is built and shown to be valuable and copyable |
 | Save, history, versions, sharing, collaboration, backups, thumbnails, the parts catalogue | | | **Server**: decided (`dec_server_is_home`) or only possible there; a thumbnail is made once on saving and cached |
 | The entitlement check | | | The server issues the token, the browser reads it (`dec_protection_stack`) |
 
-**The human's answers (`in_1825`):** upkeep stays unscored for now (cases like IGES are decided by the human as exceptions); light route analyses on the server are accepted; the scoring is a rough guideline, with reasonable and strategic exceptions (which exceptions: still being discussed); the numbers and the reference-repair row are not yet confirmed, so the entry stays provisional.
+**The human's answers (`in_1825`):** upkeep stays unscored for now (cases like IGES are decided by the human as exceptions); light route analyses on the server are accepted; the scoring is a rough guideline, with seven named exceptions (`prin_tradeoff_order`, approved in `in_1827`), used here for IGES and for reference repair; the numbers are not yet confirmed, so the entry stays provisional.
 
 ## What running it showed
 

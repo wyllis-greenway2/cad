@@ -1,6 +1,6 @@
 # Decision worksheet: quality, then protection, then cost
 
-The method of `prin_tradeoff_order` (`in_1817`, `in_1819`, `in_1820`; defaults approved). **Use it for a contested decision** (where a piece of work runs, base or module, what to cache, which route first). Skip it when the answer is obvious. Fill it in, then put the result and the reasons in the decision entry it belongs to.
+The method of `prin_tradeoff_order` (`in_1817`, `in_1819`, `in_1820`; defaults approved; `in_1825` and `in_1827`: a rough guideline with named exceptions). **Use it for a contested decision** (where a piece of work runs, base or module, what to cache, which route first). Skip it when the answer is obvious. Fill it in, then put the result and the reasons in the decision entry it belongs to.
 
 ## The bands (lower is better, for all three)
 
@@ -29,6 +29,20 @@ Quality should rest on measured things where there are any: frame time against t
    A winning challenger becomes the champion. The most that is ever given up is one band, for a gain of two.
 5. **Close call?** If the result changes when the options are compared in another order, or an estimate could flip it, the human decides, and the entry says so.
 
+## Exceptions (a guideline, not a ruler)
+
+After step 5 the human may override the result for one of these reasons. Write which one, the reason, and what would reopen it; the human approves (the AI may propose).
+
+1. **A trust moment** (a failure, a lost save, an export, a lapse): the most reliable placement. *Example: reference repair after a failed rebuild stays in the browser first, though the bands say server.*
+2. **One mechanism over two:** the generic design, not a second path for one feature.
+3. **Upkeep and legal burden:** avoid a custom build or a licence duty, whatever the bands say. Upkeep is not scored. *Example: IGES on a server, to drop the rebuilt kernel.*
+4. **Irreversibility:** shipped code cannot be taken back. Unsure about a high-protection piece: keep it on the server. Unsure about a latency-bound piece: start in the browser.
+5. **Learn first:** the simplest option, then measure, with a date or event to look again. *Example: a manual "send to server" before an automatic size threshold.*
+6. **Not yet:** keep what exists until the better path is built. *Example: IGES keeps the rebuilt kernel until the server path exists.*
+7. **Fairness of cost:** the cost lands on the person who causes it (an allowance), even if absorbing it would be cheaper.
+
+If most of a table's rows are exceptions, change the method, not the rows.
+
 ## The form
 
 ```
@@ -45,7 +59,8 @@ Result:              (the champion, and the step that decided it)
 Confidence:          (measured / estimated / guess; what is missing)
 Undoable?:           (how a wrong choice is reversed)
 Look again when:     (what change would reopen it: a cost, a measurement, the price, usage)
-Decided by:          (the rule, or the human if it was a close call)
+Exception:           (none, or which of the seven, the reason, and what reopens it; approved by the human)
+Decided by:          (the rule, the exception, or the human if it was a close call)
 ```
 
 ## Worked examples (to see that the rule behaves; the numbers are the AI's estimates, not measured)
