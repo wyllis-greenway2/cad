@@ -7274,3 +7274,8 @@ Doubting the user numbers after the two-stage trial model; asks for a comparison
 
 ## in_1835 — 2026-12-03 — directive
 > could you break it out in monthly cashflow terms?
+
+## in_1836 — 2026-12-03 — question
+Asks whether the grouping of the old prototype's features is what a lean codebase could produce.
+
+> what do you think? does this group based off what a lean codebase could produce?
