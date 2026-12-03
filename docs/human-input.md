@@ -7248,3 +7248,8 @@ On the Group B plan: asks that the old operations be rebuilt more cleanly (share
 
 ## in_1829 — 2026-12-03 — approval
 > accept the placement table, then let's do the cost estimate
+
+## in_1830 — 2026-12-03 — directive
+Leaning toward the four families; asks whether the Place family also applies to sketches (and whether that changes it), and whether the families should instead be chosen by looking at all the old prototype's features together before building.
+
+> okay yes I am leaning toward your four families and proposal in general but I have a few questions, first you said "Place: move, turn, copy, mirror, pattern, scale, copy/paste. All of these apply a transform to a body" but wouldn't all of these operations also apply to a sketch? And would that make it any different? If they were sketch or body operations? Also we have distilled into these four families based off a small section of items we would copy over from the old prototype, would it make sense to instead look at all the features of the old prototype in totality and then decide what families make the most sense and start building them in the new prototype?
