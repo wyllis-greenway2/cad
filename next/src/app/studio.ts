@@ -1,5 +1,6 @@
 // The studio: the document's recipe, the engine's worker behind the host, and what the screen shows of its answer (`in_1566`). A change is a new recipe; it goes to the worker, which makes every step (a sketch, an extrude, ...) and answers with each
 // step's status; the body the last step made is then asked for as a mesh. Changes are made one after another and the screen is told when the answer is in; while it is out, the screen has its own ghost. Nothing here decides geometry: it sends and reads.
+import { settings } from "../settings.ts";
 import type { MeshSnap } from "../engine/kernel/exchange.ts";
 import { webWorker } from "../engine/host/host-web.ts";
 import type { Spawn } from "../engine/host/host.ts";
@@ -98,7 +99,7 @@ export function meshBuffers(id: string, m: MeshSnap): BodyMesh {
 
 export function createStudio(spawn: Spawn = webWorker()) {
   const host = new EngineHost(spawn, {
-    timeoutMs: 30000,
+    timeoutMs: settings.ladder.hardLimitMs,
     memoryMb: 1500,
     onRunning: (step) => {
       const of = state.steps.length;
@@ -166,7 +167,9 @@ export function createStudio(spawn: Spawn = webWorker()) {
         });
     },
     /** A question about the recipe the worker holds (a file of the body: `export`). */
-    ask: (q: Ask) => host.ask(q),
+    /** the person's Cancel of the step that is being made (or a question that is being answered); whether there was one */
+    cancel: (): boolean => host.cancel(),
+    ask: (q: Ask, key?: string) => host.ask(q, key),
     /** Ready when everything asked for so far has been answered. */
     settled: (): Promise<void> => queue.then(() => undefined),
     dispose: () => host.dispose(),

@@ -7081,3 +7081,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 
 ## in_1786 — 2026-12-03 — directive
 > run a testing session
+
+## in_1787 — 2026-12-03 — directive
+> yes start on step 4

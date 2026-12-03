@@ -7,6 +7,11 @@ export interface NoticeOptions {
   kind?: NoticeKind;
   persistent?: boolean;
   /** ms, for a temporary one (default 5000) */ ttl?: number;
+  /** a button on the notice (Cancel of a step that is taking long): its label and what it does */ action?: Action;
+}
+export interface Action {
+  label: string;
+  run: () => void;
 }
 export interface Notice {
   id: number;
@@ -14,11 +19,13 @@ export interface Notice {
   kind: NoticeKind;
   persistent: boolean;
   /** when a temporary one goes (ms on the clock; Infinity: it stays) */ until: number;
+  action?: Action;
 }
 export interface Handle {
   clear(): void;
-  /** change the words of a notice that is still there (a prompt that goes on to the next thing to ask) */ set(
+  /** change the words of a notice that is still there (a prompt that goes on to the next thing to ask), and its button (none: it goes) */ set(
     text: string,
+    action?: Action,
   ): void;
 }
 export const FADE_MS = 500;
@@ -35,7 +42,7 @@ export function createNotices(max = 3, clock: () => number = () => performance.n
         kind = o.kind ?? "info";
       live(now);
       const same = !persistent ? list.find((n) => !n.persistent && n.text === text && n.kind === kind) : undefined;
-      const n: Notice = same ? Object.assign(same, { until }) : { id: next++, text, kind, persistent, until };
+      const n: Notice = same ? Object.assign(same, { until }) : { id: next++, text, kind, persistent, until, ...(o.action ? { action: o.action } : {}) };
       if (!same) list.push(n);
       while (list.length > max) {
         const old = list.find((x) => !x.persistent);
@@ -46,8 +53,11 @@ export function createNotices(max = 3, clock: () => number = () => performance.n
         clear: () => {
           list = list.filter((x) => x !== n);
         },
-        set: (t: string) => {
-          if (list.includes(n)) n.text = t;
+        set: (t: string, a?: Action) => {
+          if (!list.includes(n)) return;
+          n.text = t;
+          if (a) n.action = a;
+          else delete n.action;
         },
       };
     },

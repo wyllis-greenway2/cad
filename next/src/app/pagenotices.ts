@@ -5,7 +5,7 @@ import { settings } from "../settings.ts";
 
 type Studio = ReturnType<typeof createStudio>;
 
-export function createPageNotices(notify: ReturnType<typeof createNotices>["notify"], studio: Pick<Studio, "state">, ladder: { summary(): string } = { summary: () => "" }) {
+export function createPageNotices(notify: ReturnType<typeof createNotices>["notify"], studio: Pick<Studio, "state" | "cancel">, ladder: { summary(): string } = { summary: () => "" }) {
   let problem = { text: "", handle: null as ReturnType<typeof notify> | null },
     busySince = 0,
     making: ReturnType<typeof notify> | null = null,
@@ -24,7 +24,10 @@ export function createPageNotices(notify: ReturnType<typeof createNotices>["noti
       if (st.busy) {
         if (!busySince) busySince = now;
         if (!making && now - busySince > 300) making = notify("Making…", { persistent: true });
-        if (making) making.set(makingText(st.running, now, st.steps.length));
+        if (making) {
+          const said = makingText(st.running, now, st.steps.length);
+          making.set(said, said === "Making…" ? undefined : { label: "Cancel", run: () => void studio.cancel() });
+        }
       } else {
         busySince = 0;
         making?.clear();

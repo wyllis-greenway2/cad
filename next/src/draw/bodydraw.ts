@@ -12,7 +12,8 @@ import type { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { strokeOf } from "../sketching/draw.ts";
 import { vec } from "./threeutil.ts";
 import type { V3 } from "../geometry/vec.ts";
-import { coarsen } from "../render/simplify.ts";
+import { createSimplifier } from "../render/simplifier.ts";
+import { webSimplifier } from "../render/simplifierweb.ts";
 import { bodyKey, type Form } from "../render/levels.ts";
 
 /** What the bodies need of a picture. */
@@ -43,6 +44,8 @@ const bodyMaterial = (envMap: THREE.Texture) =>
   });
 export function createBodies(scene: THREE.Scene, renderer: THREE.WebGLRenderer, model: Model) {
   const envMap = roomTexture(renderer);
+  /** the lower surfaces, made in a worker: a body is its proxy until its surface comes */
+  const simplifier = createSimplifier(webSimplifier());
   // stand-in bodies (rebuilt when the model changes)
   const bodies = new THREE.Group();
   let solids: readonly BodyMesh[] = [];
@@ -63,6 +66,7 @@ export function createBodies(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
         (m.userData.full as THREE.BufferGeometry | undefined)?.dispose();
         (m.userData.coarseGeo as THREE.BufferGeometry | undefined)?.dispose();
         (m.userData.proxyGeo as THREE.BufferGeometry | undefined)?.dispose();
+        if (m.userData.full) simplifier.forget(m.uuid);
         (m.userData.plain as THREE.LineSegments | undefined)?.geometry.dispose();
         ((m.userData.plain as THREE.LineSegments | undefined)?.material as THREE.Material | undefined)?.dispose();
         for (const x of [m.material].flat()) (x as THREE.Material | undefined)?.dispose();
@@ -140,7 +144,21 @@ export function createBodies(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   /** a body at one of its forms (the whole, a proxy, a simplified surface or only its edges), changed only when it is asked to change; what a form needs is made the first time it is asked for */
   const levelOf = (m: THREE.Mesh, want: Exclude<Form, "full"> | undefined) => {
     const full = m.userData.full as THREE.BufferGeometry | undefined;
-    const form: Form = want ?? "full";
+    let form: Form = want ?? "full";
+    if (full && form === "coarse" && !m.userData.coarseGeo) {
+      const idx = full.getIndex()!.array as Uint32Array,
+        got = simplifier.get(m.uuid, full.getAttribute("position").array as Float32Array, idx, (idx.length / 3) * settings.ladder.coarseShare);
+      if (got === undefined)
+        form = "proxy"; // (being made in the worker: a box until it comes)
+      else if (got === null) form = "full";
+      else {
+        const c = new THREE.BufferGeometry();
+        c.setAttribute("position", new THREE.BufferAttribute(got.positions, 3));
+        c.setAttribute("normal", new THREE.BufferAttribute(got.normals, 3));
+        c.setIndex(new THREE.BufferAttribute(got.indices, 1));
+        m.userData.coarseGeo = c;
+      }
+    }
     if (!full || m.userData.shown === form) return;
     const outline = m.children[0] as THREE.Object3D;
     let g = full,
@@ -148,18 +166,7 @@ export function createBodies(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
       fat = true,
       thin = false;
     if (form === "coarse") {
-      let c = m.userData.coarseGeo as THREE.BufferGeometry | undefined;
-      if (!c) {
-        const idx = full.getIndex()!.array,
-          s = coarsen(full.getAttribute("position").array, idx, (idx.length / 3) * settings.ladder.coarseShare);
-        if (!s) return;
-        c = new THREE.BufferGeometry();
-        c.setAttribute("position", new THREE.BufferAttribute(s.positions, 3));
-        c.setAttribute("normal", new THREE.BufferAttribute(s.normals, 3));
-        c.setIndex(new THREE.BufferAttribute(s.indices, 1));
-        m.userData.coarseGeo = c;
-      }
-      g = c;
+      g = m.userData.coarseGeo as THREE.BufferGeometry;
       fat = false;
     } else if (form === "proxy") {
       let c = m.userData.proxyGeo as THREE.BufferGeometry | undefined;

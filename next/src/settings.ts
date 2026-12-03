@@ -155,8 +155,10 @@ export const settings = {
     /** how much more a selected body matters than anything seen, and a body an operation needs (they come first whatever the size on the screen) */
     selectedRank: 1e6,
     needRank: 1e9,
-    /** how long a step is making before the page says how long (ms) */
+    /** how long a step is making before the page says how long, and offers Cancel (ms) */
     progressAfterMs: 2000,
+    /** a step that has run this long is given up and held back, whatever the person does: the hard stop for what cannot succeed (ms); a slow step is the person's to cancel, much sooner */
+    hardLimitMs: 600_000,
   },
   mover: {
     headLength: 0.127, // (of the orb's size, at the head scale of 0.7)
