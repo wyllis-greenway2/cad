@@ -7297,3 +7297,8 @@ Answering the AI's offer to write down the growth ideas, the referral model and 
 
 ## in_1840 — 2026-12-03 — directive
 > search for the missing market anchors you mentioned
+
+## in_1841 — 2026-12-03 — question
+Asks how much leaner and cleaner the lean-cut plan would make the code compared with the old prototype, and whether it is worth it.
+
+> and if we did this, how much leaner and cleaner would it be than the original old prototype? would it be worth it?
