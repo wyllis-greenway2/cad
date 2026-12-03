@@ -7248,3 +7248,8 @@ On the Group B plan: asks that the old operations be rebuilt more cleanly (share
 
 ## in_1829 — 2026-12-03 — approval
 > accept the placement table, then let's do the cost estimate
+
+## in_1830 — 2026-12-03 — directive
+Answering the AI's questions after the first cost estimate (`in_1829`): the tax work for Stripe is acceptable if it is much better for cash flow; asks for a model of expected users, the caps the base needs, and profit and cash flow.
+
+> I think we could take on the tax work to use stripe if it is much better for the cash-flows, also why dont we model how many users we can expect to get, and what caps we need to have for the base model to prevent loss on certain users using too much, and or how can we estimate our profit percent and cashflows?
