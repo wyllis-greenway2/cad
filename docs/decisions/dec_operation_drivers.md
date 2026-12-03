@@ -1,0 +1,54 @@
+---
+id: dec_operation_drivers
+kind: decision
+status: provisional
+origin: ai-unreviewed
+human_input: in_1859
+date: 2026-12-03
+depends_on:
+  - dec_operation_packaging: this is the addendum its "Amended after the review" section asks for before the second slice; if the packaging rules change, the drivers do
+  - dec_task_handles: the three handles (orb, pull arrow, grab) are the only ways to drive an operation; each operation below says which
+  - dec_unified_orb: the orb's modes (move, turn, panes, a second arrow for a count) are what the copies and the revolve use
+---
+# What drives each operation, what replaces `Ghost`, and the ordered pick list (before the second slice)
+
+Written after reading the code (`interaction/operation.ts`, `controllers/tasks.ts`, `controllers/selection.ts`, the engine's `pattern`, `mirror`, `revolve`, `loft` and `sweep`). Three facts shape it:
+1. **`Operation` has one pull arrow and no orb.** Move and turn are not an `Operation` at all: they are `controllers/bodymovecontrol.ts` and the orb, with their own steps (`interaction/bodymove.ts`).
+2. **`Selection` holds one `Picked` of one kind** (a sketch's parts, or a body's faces and edges, or one region). The tools read only `needs[0]`. A tool that needs a region and then a line (revolve), a profile and a path (sweep), two or more regions (loft) or a body and a plane (mirror) has nowhere to keep what it was given.
+3. **The engine's revolve, loft and sweep take whole sketches**, not a region of a sketch as extrude does (`region.pick`); sweep's path is straight legs only; loft needs the same number of lines in every section.
+
+## 1. What replaces `Ghost`
+Not removed. The packaging entry said "`Ghost` goes"; the code says otherwise: extrude and push show their ghost at once, while the preview worker's answer (R18) comes some time after each change (newest first), so the ghost is the feedback in that first moment (`main.ts`: the ghost is drawn only while there is no preview). **Rule: `Ghost` keeps its two forms (a prism, a face moved) and gets no third; a new operation has `ghost: null` and shows the preview worker's real result.** Hollow already does this. If the human finds a new operation's preview too slow to follow a drag, the fix is the preview's speed (a coarser tolerance while dragging), not a ghost of its own. To be settled by the human: keep the two old ghosts (recommended), or take them out too once the preview has been seen to keep up.
+
+## 2. What drives each operation
+`OpNumber` gains what a count and an angle need: `step` (what the arrow keys add: 0.1 mm, 1 for a count, 1 degree), `min`, `integer`, `unit`. `numbers` may be empty (sweep and loft have only chips). `Operation.arrow` becomes `Operation.handle`: a pull arrow as now, or an orb (`{ frame, modes }`, with `withFrame(frame)` giving the operation the frame was moved to), or none. The orb is the one that exists (`dec_unified_orb`); an operation says which modes and which second arrow it has and nothing more.
+
+| Operation | Needs, in order | Handle | Numbers (first is the arrow's) | Engine step |
+|---|---|---|---|---|
+| Hollow, chamfer, extrude, push | as built | pull arrow | as built | as built |
+| **Mirror** | a body; then a plane (a face or a line clicked, or the orb placed) | the orb, as the sketch plane's is: the plane is what it moves | none | `mirror` (there) |
+| **Repeat, linear** | a body | the orb in move mode: its movement is the step from one copy to the next; the short second arrow is the count | `count` (whole, 2 or more, arrow keys +1) | `pattern` linear (there) |
+| **Repeat, circular** | a body; the axis is the orb's chosen ring | the orb in turn mode, its pivot the axis | `count`, `deg` (the whole turn, 360 at first) | `pattern` circular (there) |
+| **Copy** | a body | the orb in move mode | none (a linear repeat of 2) | `pattern` linear, count 2 (there) |
+| **Scale** (uniform first) | a body | pull arrow anchored on the body, pointing away from its middle; the pull is the change of the distance to the middle | `k` (the factor above nothing; 1 at first) | **new** `scale` (a uniform scale about a point; faces keep their ids; one gp transformation) |
+| **Revolve** | a closed region; then an axis (a line of the sketch, or the plane's own axis through the orb) | the orb in turn mode: the angle is its ring | `deg` (1 to 360, 360 at first); advance (a screw) later | `revolve` (there), **needs a region pick** |
+| **Sweep** | a closed region; then an open path | none | none; chips | `sweep` (there; straight legs only: arcs are an engine piece to come) |
+| **Loft** | two or more closed regions, in order | none | none; chips (smooth, ruled) | `loft` (there; same number of lines in every section, said in words when not) |
+
+A copy of a body is a body of its own (named from the body it copies, as the engine does). The sketch's mirror, repeat, copy and offset are the same entries with the sketch as target (`dec_operation_packaging` 4) and come after the body's.
+
+## 3. The ordered pick list
+One small pure thing, `interaction/picklist.ts`: `PickList(needs)` holds `{ need, pick }[]` in order, `add(pick)` takes a pick if it is of the kind the current need asks for (a region for `region`, a face or a line for `plane`), says which need is next, and when it is full (a `many` need is full by right click or Enter, with its least number met). It is not a second selection: a pick the tool takes is shown by the selection's own highlight, and the sentence on the notice line says which pick comes next ("Loft: pick the second shape (2 of at least 2)"); **no new overlay**. What is already selected when the tool is armed fills the first need if it fits (as now). Picks across planes (loft) are regions of different sketches, each by its plane's key and a place inside it (`RegionPick`).
+The three factories of `controllers/tasks.ts` (`extrude`, `face`, `move`) become the one `operate(spec, resolver)` of `dec_operation_packaging` 2: it walks the needs with the pick list, and when it is full calls the resolver (the `operationFor` of `bodyops.ts`, or a region's) to get the `Operation`. Move and turn stay the orb's own (`mover`) until the operation's handle can be an orb; then they are folded in.
+
+## 4. Order, and the test
+Slice 2: `OpNumber`'s fields and `handle`, then mirror, repeat, copy (no engine piece), then `scale` (one engine piece). Slice 3: the pick list, then revolve (region pick in the engine), loft, sweep. Each slice repeats the test of `dec_operation_packaging` (no controller, overlay or handle of its own; preview and refusal free; the lines counted against the old code for the same behaviours).
+
+## Questions for the human
+1. Keep the two old ghosts (recommended), or none?
+2. Scale: uniform first, per-axis later (recommended), or per-axis at once?
+3. Sweep along arcs and curves, and loft between sections with different line counts: later engine pieces (recommended), or before the page side?
+4. Revolve's axis: a line of the sketch or the orb's placed axis, both (recommended)?
+
+## Rationale
+The three facts above are what the first slice did not have to face (one pull arrow and one number were enough). Writing down which of the three handles each operation uses, and the one list that collects its picks, keeps the second and third slices to entries and descriptions instead of a controller each, which is what `dec_operation_packaging` is meant to prove.
