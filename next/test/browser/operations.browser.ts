@@ -63,7 +63,10 @@ test("[K16 K17 K40] the Extrude tool: a click in the drawing opens the arrow wit
   await page.mouse.up();
   await type(page, "12");
   d = await pull(page);
-  assert.equal(d, null, "Enter after the number applied it");
+  assert.equal(d?.d, 12, "Enter after typing keeps the number over the arrow");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(100);
+  assert.equal(await pull(page), null, "a second Enter applies the pull");
   await settle(page, 600);
   const st = await page.evaluate(() => { const s = (window as W).__studio.state(); return { kinds: s.steps.map((x: W) => x.kind) as string[], d: s.steps.find((x: W) => x.kind === "extrude")?.params.d as number, meshes: s.meshes.length as number, problem: s.problem as string }; });
   assert.deepEqual(st.kinds, ["sketch", "extrude"]);

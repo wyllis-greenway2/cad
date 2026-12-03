@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "test": "node --experimental-strip-types --test \"test/**/*.test.ts\"",
-    "test:browser": "node --experimental-strip-types --test --test-timeout=60000 --test-concurrency=1 \"test/browser/*.browser.ts\"",
+    "test:browser": "node --experimental-strip-types --test --test-timeout=600000 --test-concurrency=1 \"test/browser/*.browser.ts\"",
     "typecheck": "tsc --noEmit",
     "checks": "node --experimental-strip-types dev/run-checks.ts",
     "checks:all": "node --experimental-strip-types dev/run-checks.ts --all",

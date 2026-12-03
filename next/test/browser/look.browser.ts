@@ -12,19 +12,18 @@ after(async () => {
 });
 
 type W = { __studio: any; __proj3(p: number[]): [number, number]; __restore(d: unknown): void; __bmove: any; __bodies: any };
-const win = () => window as unknown as W;
 const box = (n: string, x0: number, x1: number, h: number) => [
   { id: `s${n}`, kind: "sketchPolygon", params: { points: [[x0, 0], [x1, 0], [x1, 25], [x0, 25]] }, inputs: [] },
   { id: `e${n}`, kind: "extrude", params: { d: h }, inputs: [`s${n}`] },
 ];
 async function make(page: Page, steps: unknown[]) {
   await page.evaluate(async (s: unknown[]) => {
-    win().__studio.change(s);
-    await win().__studio.settled();
+    (window as unknown as W).__studio.change(s);
+    await (window as unknown as W).__studio.settled();
   }, steps);
   await page.waitForTimeout(700);
 }
-const where = (page: Page, p: number[]) => page.evaluate((q: number[]) => win().__proj3(q), p);
+const where = (page: Page, p: number[]) => page.evaluate((q: number[]) => (window as unknown as W).__proj3(q), p);
 /** the pixel (rounded) of a place of the world, with the pointer parked on empty space */
 async function colourAt(page: Page, p: number[]): Promise<[number, number, number]> {
   await page.mouse.move(1050, 690);
@@ -92,7 +91,7 @@ test("[K54] several bodies in one answer: the mesh names the body of every face,
   const { page, errors, close } = await session.open("?boxes=0");
   await make(page, [...box("1", 0, 10, 10), ...box("2", 30, 40, 10), { id: "J", kind: "combine", params: { mode: "add" }, inputs: ["e1", "e2"] }]);
   const info = await page.evaluate(() => {
-    const m = win().__studio.state().meshes[0];
+    const m = (window as unknown as W).__studio.state().meshes[0];
     const keys = m.bodies.map((b: { key: string }) => b.key) as string[];
     const named = (l: { body: string | null }[]) => l.length > 0 && l.every((x) => x.body !== null && keys.includes(x.body));
     return { n: keys.length, faces: named(m.faces), edges: named(m.edgeInfo), corners: named(m.vertexInfo), used: new Set(m.faces.map((f: { body: string }) => f.body)).size };
@@ -107,7 +106,7 @@ test("[K54] several bodies in one answer: the mesh names the body of every face,
   await page.mouse.click(ax, ay);
   await page.mouse.click(ax, ay);
   await page.waitForTimeout(700);
-  await page.evaluate(() => { const t = win().__bmove.target().frame; win().__bmove.set({ ...t, origin: [t.origin[0], t.origin[1] + 60, t.origin[2]] }); });
+  await page.evaluate(() => { const t = (window as unknown as W).__bmove.target().frame; (window as unknown as W).__bmove.set({ ...t, origin: [t.origin[0], t.origin[1] + 60, t.origin[2]] }); });
   await page.waitForTimeout(400);
   const a1 = await colourAt(page, a), b1 = await colourAt(page, b);
   assert.ok(Math.abs(grey(b1) - grey(cb)) < 6, `the other body stays where it was (${cb} -> ${b1})`);
@@ -127,8 +126,8 @@ test("[K59] the centre of a circle is hidden by a body in front of it (it shows 
   };
   const steps = box("1", 0, 40, 20);
   await page.evaluate(async (d: { ground: unknown; steps: unknown[] }) => {
-    win().__restore({ sketches: { "world:2": d.ground }, steps: d.steps, faces: new Map() });
-    await win().__studio.settled();
+    (window as unknown as W).__restore({ sketches: { "world:2": d.ground }, steps: d.steps, faces: new Map() });
+    await (window as unknown as W).__studio.settled();
   }, { ground, steps });
   await page.waitForTimeout(900);
   const centre = [15, 12, 0];

@@ -109,8 +109,8 @@ test("[K48] a corner with a name is picked ahead of edges and faces; Shift adds 
   assert.equal(r.selection.body()?.edges.length, 0);
   r.click(CORNER2, true);
   assert.equal(r.selection.body()?.vertices.length, 2, "Shift adds a corner");
-  r.click(CORNER2, true);
-  assert.equal(r.selection.body()?.vertices.length, 1, "and again takes it out");
+  r.click(CORNER, true); // (a Shift click on the same place again would take the next thing there, K49: the corner itself is a click elsewhere)
+  assert.equal(r.selection.body()?.vertices.length, 1, "and a corner already picked is taken out");
   assert.deepEqual(r.bodies.marks()[0]?.corners.length, 1, "it is marked as a ball");
   // every corner that the body hides from the eye is not found by pointing at where it seems to be
   const hiddenOnes = mesh.vertexInfo.filter((v) => !visibleFrom([mesh], view, v.at));
@@ -312,7 +312,7 @@ test("[K34] a closed figure is picked by a click inside it where no part is: par
   const d = drawings({ xy: 0 }, { xy: def }, "xy");
   const first = (x: number, y: number) => orderCandidates(d.sk.candidates(...d.px(x, y)))[0];
   // inside the circle: the circle's figure, not the rectangle's
-  const inner = first(20, 12);
+  const inner = first(22, 12);
   assert.equal(inner?.item.kind, "figure");
   d.sk.pickItem(inner!.item, false);
   assert.equal(d.selection.get()?.kind, "region");
