@@ -7186,3 +7186,6 @@ Answering the AI's three licence questions (a legal entity, a small public repos
 
 ## in_1813 — 2026-12-03 — directive
 > do you think maybe we should't try to offer progress indicators at all? I would want them, but only if they are at least close to accurate most of the time. If they are wildly inaccurate I would rather not have them at all.
+
+## in_1814 — 2026-12-03 — directive
+> so would it make sense to just structure the IGES import differently? so its not a modification to the original kernal that needs a public repo? We have to keep iges, it is an important part of our base build. Also I believe you mentioned we would have a policy about never using users models for AI training. I am not sure I want to box ourselves in too much. I was thinking it would be a good idea to have AI features in the cad program so that users could ask AI to build models for them, and I think we may want it so that users files arent public but can be used for AI training. What do you think?
