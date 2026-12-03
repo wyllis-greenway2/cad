@@ -277,3 +277,15 @@ Accrual basis, so the baseline differs a little from the cash tables (1,169 paye
 | *Little marketing, credit, k = 0.3 / 0.5* | *176 / 229* | *−$0.7k / +$1.5k* |
 
 A referral rate of 0.3 offsets about half of a 5 % monthly churn: **a gain of about 30 to 60 % in payers, not ten times**. The credit costs less cash than the affiliate for the same payers; the affiliate's value is in reaching audiences the model does not count. Finding the product, and churn, remain the levers.
+
+## Market anchors found (`in_1840`; searched, snippets and aggregators only, none opened in full; `docs/sources/README.md`)
+
+| Anchor | What was found | Use |
+|---|---|---|
+| **Shapr3D** (the nearest funded rival that sells subscriptions to makers and designers) | "20k PRO users" (a company blog post, undated); 2023 revenue about $10.55M (CB Insights; one aggregator); funding $21.8M to $28.3M depending on the source | The scale a funded team reached after years: **about 20,000 payers at about $300 a year**. 10,000 payers at $5 a month ($60 a year) is about $600k a year, half their payer count at a fifth of the price |
+| **Plasticity** (one developer, sold once) | Indie $175 and Studio $299 perpetual, a year of updates; **no sales figure found** | No count; shows a solo tool can charge and live. Perpetual pricing is a different model |
+| **CAD tutorial channels** | Product Design Online about 326K subscribers (VidIQ, Aug 2025); NYC CNC about 400K (an older Autodesk post); Tyler Beck about 24K; no count for Maker's Muse or CNC Kitchen | A single maker channel reaches hundreds of thousands. A guess at the funnel (not from data): a video reaches a few percent of subscribers, 1 to 2 % of those click, so 300K subscribers might send a few hundred to a few thousand trial starts per video, and about 7 % of those pay |
+| **Searches for the problem** ("STL to STEP", "fix STL units") | **No volume found**; many converter pages exist (anyconv, convert.guru claims 2,000+ conversions a day) | A rival free converter's own claim is the only figure: the question is real and served by free converters. Needs a keyword tool (Google Keyword Planner, Ahrefs, Semrush) |
+| **Onshape free plan** | Free data is public; no count of free users or hobbyist share | None |
+
+**What this does to the ranges:** the one hard anchor, Shapr3D, says a well-funded team with a known product got to about 20,000 payers at a much higher price; **10,000 payers at $5 would be a big result for a solo builder, and the breakout case should be read as the top of what a small team might do, not a likely year-3 figure.** The steady case (about 1,000 payers, $65k a year) is about a twentieth of Shapr3D's payer count and looks reachable with a good channel (a few creator reviews, a share-by-link loop). The little-marketing case remains the likely floor. No source contradicts the ranges, and none confirms them either; the first 50 trial users still decide. Still missing: keyword-tool numbers and a sales figure for any one-person CAD tool.

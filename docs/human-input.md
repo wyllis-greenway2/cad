@@ -7294,3 +7294,6 @@ After the monthly cash-flow tables: asks how to do far better, and whether an af
 Answering the AI's offer to write down the growth ideas, the referral model and the share-by-link idea for `q_open_file_format`.
 
 > yes capture it, write it all up
+
+## in_1840 — 2026-12-03 — directive
+> search for the missing market anchors you mentioned

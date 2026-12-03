@@ -5825,3 +5825,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1559
 `in_1838`, `in_1839`: **growth ideas and the referral model written down** (no code in the app, no tests). New `dec_growth_levers` (**provisional**, AI's ranked ideas: share-by-link, file-rescue wedge, referral credit, creator affiliate, seeding the print community, churn, price and yearly plan, education; the human approved writing it down only); `docs/business/growth_referral_model.py` and a section in `docs/business/growth_and_cashflow.md` (referrals add about 30 to 60 % payers at month 36); a growth note in `q_open_file_format`; a roadmap line. Also this session: monthly cash-flow tables (`in_1835`). **Check before building a program:** FTC disclosure, Paddle payouts, tax on paying people.
+
+## Handoff 1560
+`in_1840`: **market anchors searched** (snippets only): Shapr3D 20,000 PRO users and about $10.55M 2023 revenue (aggregator), Plasticity prices without sales, CAD YouTube channels at 24K to 400K subscribers, no search volume for "STL to STEP". Written into `docs/business/growth_and_cashflow.md` and `docs/sources/README.md`. The anchors do not contradict the ranges: 10,000 payers is about half of a funded rival's payer count, so the breakout case is a top case. Nothing decided.
