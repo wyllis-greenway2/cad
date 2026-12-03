@@ -8,7 +8,7 @@ import { edgeAnchor, faceAnchor, nearOnFace, nearestOnEdges, normalAt } from "..
 import { asideMm, spotBeside, wayAcross } from "../interaction/arrowspot.ts";
 import { edgesAround } from "../interaction/pick.ts";
 import type { Operation } from "../interaction/operation.ts";
-import { pushOp, roundOp, type PullInfo } from "../interaction/operations.ts";
+import { hollowOp, pushOp, roundOp, type PullInfo } from "../interaction/operations.ts";
 import type { createStudio } from "../app/studio.ts";
 import { add, unit, type V3 } from "../geometry/vec.ts";
 
@@ -35,7 +35,7 @@ export function createBodyOps(host: BodyOpsHost) {
   /** how far from the click the arrow stands (`interaction/arrowspot.ts`) */
   const mmNear = (p: V3): number => asideMm(host.view().cam, host.view().h, p);
   return {
-    /** the operation for `body:round`, `body:chamfer` or `body:pull` on what is picked (null: it has none) */
+    /** the operation for `body:round`, `body:chamfer`, `body:pull` or `body:hollow` on what is picked (null: it has none) */
     async operationFor(id: string, sel: Selection): Promise<Operation | null> {
       const mesh = studio.state().meshes.find((x) => x.id === sel.body),
         f = sel.faces[0];
@@ -82,6 +82,29 @@ export function createBodyOps(host: BodyOpsHost) {
             normal,
           },
           size,
+        );
+      }
+      if (id === "body:hollow" && mesh && f) {
+        // the faces picked are left open; the wall is about a tenth of the body's thinnest side, to type over or pull in
+        const lo = [Infinity, Infinity, Infinity],
+          hi = [-Infinity, -Infinity, -Infinity];
+        for (let i = 0; i < mesh.positions.length; i++) {
+          lo[i % 3] = Math.min(lo[i % 3]!, mesh.positions[i]!);
+          hi[i % 3] = Math.max(hi[i % 3]!, mesh.positions[i]!);
+        }
+        const thin = Math.min(...hi.map((h, k) => h - lo[k]!)),
+          t = Math.max(0.2, Math.round(thin) / 10),
+          click = faceAnchor(mesh, f, sel.at),
+          at = spotBeside(click, wayAcross(host.view().cam, normalAt(mesh, f, click)), mmNear(click), (p) => nearOnFace(mesh, f, p));
+        return hollowOp(
+          {
+            body: sel.body,
+            faces: sel.faces.map((g) => g.ref),
+            all: mesh.faces.filter((g) => g.body === f.body).map((g) => g.ref),
+            at,
+            normal: normalAt(mesh, f, at),
+          },
+          t,
         );
       }
       if (id === "body:pull" && mesh && f) {

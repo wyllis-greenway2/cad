@@ -110,6 +110,15 @@ const FIXED: ToolSpec[] = [
     needs: [{ pick: "edge", ask: "Select the edges to chamfer", many: true }],
   },
   {
+    id: "hollow",
+    icon: "hollow",
+    label: "Hollow a body",
+    group: "model",
+    kind: "face",
+    arg: "body:hollow",
+    needs: [{ pick: "face", ask: "Select the faces to leave open", many: true }],
+  },
+  {
     id: "move",
     icon: "moveFace",
     label: "Move / turn a body",

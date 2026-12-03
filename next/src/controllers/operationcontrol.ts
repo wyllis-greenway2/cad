@@ -8,7 +8,7 @@ import type { Step } from "../engine/steps/steps.ts";
 import type { InfoHandlers } from "../ui/infobardraw.ts";
 import type { Bubble } from "../interaction/bubbles.ts";
 import type { Info } from "../interaction/infobar.ts";
-import type { Operation } from "../interaction/operation.ts";
+import { activeOf, nextNumber, withValue, type Operation } from "../interaction/operation.ts";
 import { hitHandle, pullDelta, unitOf, type Handle } from "./orb.ts";
 import type { OrbDrawing } from "./orbcontrol.ts";
 import { settings } from "../settings.ts";
@@ -32,6 +32,8 @@ export interface OperationHost {
   tilt(frame: { origin: V3; normal: V3; u: V3 }, centre: V3, size: number): void;
 }
 const ID = "operation";
+/** a number's id on the info bar: the first is `d` (the one digits typed with the arrow showing begin), the others `n:<id>` */
+const barId = (o: Operation, id: string): string => (o.numbers[0]!.id === id ? "d" : `n:${id}`);
 /** the icons of the kinds of a pull (the old chips' words are their tooltips) */
 const OPTION_ICON: Record<string, string> = {
   edit: "moveFace",
@@ -40,6 +42,10 @@ const OPTION_ICON: Record<string, string> = {
   offset: "offset",
   fillet: "round",
   chamfer: "chamfer",
+  two: "chamfer",
+  swap: "moveFace",
+  open: "hollow",
+  keep: "pushpull",
 };
 
 export function createOperations(host: OperationHost) {
@@ -197,7 +203,14 @@ export function createOperations(host: OperationHost) {
       if (code === "Enter" || code === "NumpadEnter") return apply();
       if (code === "ArrowUp" || code === "ArrowDown") {
         // while nothing is typed, the arrows change the live value by a tenth of a mm (the old app's, `MD-30`)
-        op = op.withValue(Math.round((op.value + (code === "ArrowUp" ? 0.1 : -0.1)) * 10) / 10) ?? op;
+        op = withValue(op, Math.round((activeOf(op).value + (code === "ArrowUp" ? 0.1 : -0.1)) * 10) / 10) ?? op;
+        refresh();
+        touched = true;
+        return true;
+      }
+      if (code === "Tab" && op.numbers.length > 1) {
+        // the next number of the operation becomes the one the arrow keys and typed digits go to
+        op = op.withActive(nextNumber(op));
         refresh();
         touched = true;
         return true;
@@ -230,7 +243,9 @@ export function createOperations(host: OperationHost) {
       }
     },
     /** Whether what is open is valid to make (a size above nothing). */
-    valid: (): boolean => op !== null && Math.abs(op.value) > TOL.tight,
+    valid: (): boolean => op !== null && op.numbers.every((n) => Math.abs(n.value) > TOL.tight),
+    /** the info bar's id of the number typed digits go to */
+    numberId: (): string => (op ? barId(op, activeOf(op).id) : "d"),
     /** The sentence for what is open (a persistent notice while it is). */
     words: (): string | null =>
       op
@@ -242,22 +257,22 @@ export function createOperations(host: OperationHost) {
       const { cam, w, h } = host.view(),
         tip = op.arrow ? handle(op, cam).points[1]! : op.at,
         q = project(cam, tip, w, h);
-      const f: Bubble = {
-        id: "d",
-        kind: "dimension",
-        relation: "length",
+      const facts: Bubble[] = op.numbers.map((n) => ({
+        id: barId(op!, n.id),
+        kind: "dimension" as const,
+        relation: "length" as const,
         icon: "dimension",
-        at: [0, 0],
-        text: String(Math.round(op.value * 1000) / 1000),
+        at: [0, 0] as [number, number],
+        text: String(Math.round(n.value * 1000) / 1000),
         unit: "mm",
-        value: op.value,
-        tone: "rest",
-        title: op.valueTitle,
+        value: n.value,
+        tone: "rest" as const,
+        title: n.title,
         parts: [],
-      };
+      }));
       return {
         info: {
-          facts: !auto || touched || numberAsked || selected ? [f] : [],
+          facts: !auto || touched || numberAsked || selected ? facts : [],
           suggestions: op.options
             .filter((o) => !o.on && o.enabled)
             .map((o) => ({
@@ -282,14 +297,16 @@ export function createOperations(host: OperationHost) {
           lock() {
             /* none */
           },
-          set: (_id, v) => {
+          set: (id, v) => {
             if (op && isFinite(v)) {
-              op = op.withValue(v) ?? op;
+              const nid = id === "d" ? op.numbers[0]!.id : id.replace(/^n:/, "");
+              op = op.withNumber(nid, v) ?? op;
+              op = op.withActive(nid);
               refresh();
               touched = true;
               if (applyNext) {
                 applyNext = false;
-                if (Math.abs(op.value) > TOL.tight) apply();
+                if (op.numbers.every((n) => Math.abs(n.value) > TOL.tight)) apply();
               }
             }
           },
@@ -298,7 +315,7 @@ export function createOperations(host: OperationHost) {
     },
     debug: () => ({
       armed,
-      pull: op ? { mode: op.kind, d: op.value, pulled: op.pulled, arrow: op.arrow, ...op.debug } : null,
+      pull: op ? { mode: op.kind, d: op.numbers[0]!.value, numbers: Object.fromEntries(op.numbers.map((n) => [n.id, n.value])), pulled: op.pulled, arrow: op.arrow, ...op.debug } : null,
     }),
   };
 }

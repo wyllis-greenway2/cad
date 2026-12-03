@@ -28,9 +28,12 @@ const TITLE: Record<string, string> = {
   sketchCircle: "Sketch",
   push: "Push / pull",
   round: "Round",
+  shell: "Hollow",
   move: "Move",
   turn: "Turn",
 };
+/** what a step's number is called on its row (a key not here is its own name) */
+const NUMBER_LABEL: Record<string, string> = { d: "Distance", size: "Size", size2: "Second distance", t: "Wall" };
 const ICON: Record<string, string> = {
   sketch: "sketch",
   sketchPolygon: "sketch",
@@ -39,6 +42,7 @@ const ICON: Record<string, string> = {
   push: "pushpull",
   combine: "add",
   round: "round",
+  shell: "hollow",
 };
 
 export function rowsOf(steps: readonly Step[], snap: readonly StepSnap[]): Row[] {
@@ -57,7 +61,7 @@ export function rowsOf(steps: readonly Step[], snap: readonly StepSnap[]): Row[]
       }
     else
       for (const [k, v] of Object.entries(s.params))
-        if (typeof v === "number") numbers.push({ key: k, label: k === "d" ? "Distance" : k, value: v, unit: "mm" });
+        if (typeof v === "number") numbers.push({ key: k, label: NUMBER_LABEL[k] ?? k, value: v, unit: "mm" });
     const mode =
       s.kind === "combine"
         ? s.params.mode === "cut"

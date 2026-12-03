@@ -1,12 +1,12 @@
 // The operations the screen knows (`in_1576`): each is a function from what was picked to an `Operation` description (`operation.ts`). The steps they make are `interaction/extrude.ts`'s; the numbers and kinds are the engine's (`pullModes`, E32).
 import { TOL } from "../geometry/tolerance.ts";
-import type { EdgeRef, Id } from "../engine/kernel/id.ts";
+import { idKey, type EdgeRef, type Id } from "../engine/kernel/id.ts";
 import type { SketchParams } from "../engine/sketch/sketchstep.ts";
 import type { Step } from "../engine/steps/steps.ts";
 import { vOf, type Frame } from "../view/planes.ts";
 import { to3 } from "../sketching/plane.ts";
 import type { V3 } from "../geometry/vec.ts";
-import { extrudeSteps, pushSteps, roundSteps, type Region } from "./extrude.ts";
+import { extrudeSteps, hollowSteps, pushSteps, roundSteps, type Region } from "./extrude.ts";
 import type { OpOption, Operation } from "./operation.ts";
 
 /** what a sketch that lies on a face of a body is made from: the face and the step that made the body */
@@ -50,8 +50,8 @@ export function extrudeOp(
     kind: "extrude",
     title: "Extrude",
     options: [],
-    value,
-    valueTitle: "Distance (type a number)",
+    numbers: [{ id: "d", title: "Distance (type a number)", value }],
+    active: "d",
     at: base,
     arrow: { base, normal: f.normal },
     ...(a.snap ? { snap: a.snap } : {}),
@@ -68,7 +68,8 @@ export function extrudeOp(
     },
     pulled: value,
     withPull: (d) => op(d),
-    withValue: (v) => op(v),
+    withNumber: (_id, v) => op(v),
+    withActive: () => op(value),
     withOption: () => op(value),
     plan: (recipe) =>
       Math.abs(value) < TOL.normal
@@ -132,8 +133,14 @@ export function pushOp(
     kind: "push",
     title: "Push / pull",
     options,
-    value: wall ? diameter(value) : value,
-    valueTitle: wall ? "Diameter (type a number)" : "Distance (type a number)",
+    numbers: [
+      {
+        id: "d",
+        title: wall ? "Diameter (type a number)" : "Distance (type a number)",
+        value: wall ? diameter(value) : value,
+      },
+    ],
+    active: "d",
     at: a.at,
     arrow: { base: a.at, normal: a.normal },
     ...(a.snap ? { snap: a.snap } : {}),
@@ -144,7 +151,8 @@ export function pushOp(
     tilt: null,
     pulled: value,
     withPull: (d) => op(d),
-    withValue: (v) => op(wall ? distance(v) : v),
+    withNumber: (_id, v) => op(wall ? distance(v) : v),
+    withActive: () => op(value),
     withOption: (id) => pushOp(a, id as PullKind, value),
     plan: (recipe) => {
       if (Math.abs(value) < TOL.normal) return { kind: "nothing" };
@@ -186,24 +194,39 @@ export function pushOp(
   return op(d);
 }
 
-/** edges of a body rounded or chamfered: one number, the size, and the arrow out of the edge (`dec_task_handles`): pulled out the edge is rounded, pushed in it is chamfered; the kinds are also chips. `normal`: out of the body between the two faces (null: no arrow, the size is typed). */
+/** edges of a body rounded or chamfered: the size and the arrow out of the edge (`dec_task_handles`): pulled out the edge is rounded, pushed in it is chamfered; the kinds are also chips. A chamfer may have two distances (the second one more number: Tab goes to it); `swap` takes the first distance on the edge's other face. `normal`: out of the body between the two faces (null: no arrow, the size is typed). */
 export function roundOp(
-  a: { body: string; edges: EdgeRef[]; kind: "fillet" | "chamfer"; at: V3; normal: V3 | null },
+  a: {
+    body: string;
+    edges: EdgeRef[];
+    kind: "fillet" | "chamfer";
+    at: V3;
+    normal: V3 | null;
+    /** the second distance of a chamfer (absent: one distance) */ second?: number;
+    swap?: boolean;
+    active?: string;
+  },
   size: number,
 ): Operation {
-  const label = (k: "fillet" | "chamfer") => (k === "chamfer" ? "Chamfer" : "Round");
-  const options: OpOption[] = (["fillet", "chamfer"] as const).map((k) => ({
-    id: k,
-    label: label(k),
-    on: k === a.kind,
-    enabled: true,
-  }));
+  const label = (k: "fillet" | "chamfer") => (k === "chamfer" ? "Chamfer" : "Round"),
+    two = a.kind === "chamfer" && a.second !== undefined;
+  const options: OpOption[] = [
+    { id: "fillet", label: "Round", on: a.kind === "fillet", enabled: true },
+    { id: "chamfer", label: "Chamfer", on: a.kind === "chamfer" && !two, enabled: true },
+    { id: "two", label: "Two distances", on: two, enabled: true },
+    ...(two ? [{ id: "swap", label: "Swap faces", on: !!a.swap, enabled: true }] : []),
+  ];
   const op = (value: number): Operation => ({
     kind: "round",
     title: label(a.kind),
     options,
-    value,
-    valueTitle: "Size (type a number)",
+    numbers: two
+      ? [
+          { id: "size", title: "First distance (type a number)", value },
+          { id: "size2", title: "Second distance (type a number)", value: a.second! },
+        ]
+      : [{ id: "size", title: "Size (type a number)", value }],
+    active: two && a.active === "size2" ? "size2" : "size",
     at: a.at,
     arrow: a.normal ? { base: a.at, normal: a.normal } : null,
     ghost: null,
@@ -211,15 +234,76 @@ export function roundOp(
     pulled: a.kind === "chamfer" ? -value : value,
     withPull: (d) => {
       const v = Math.round(Math.abs(d) * 100) / 100;
-      return v > 0 ? roundOp({ ...a, kind: d < 0 ? "chamfer" : "fillet" }, v) : null;
+      return v > 0 ? roundOp({ ...a, kind: d < 0 ? "chamfer" : "fillet", ...(d < 0 ? {} : { second: undefined }) }, v) : null;
     },
-    withValue: (v) => (v > 0 ? op(v) : null),
-    withOption: (id) => roundOp({ ...a, kind: id as "fillet" | "chamfer" }, value),
+    withNumber: (id, v) => (v > 0 ? (id === "size2" ? roundOp({ ...a, second: v }, value) : roundOp(a, v)) : null),
+    withActive: (id) => roundOp({ ...a, active: id }, value),
+    withOption: (id) =>
+      id === "swap"
+        ? roundOp({ ...a, swap: !a.swap }, value)
+        : id === "two"
+          ? roundOp({ ...a, kind: "chamfer", second: a.second ?? value }, value)
+          : roundOp({ ...a, kind: id as "fillet" | "chamfer", second: undefined, swap: false, active: "size" }, value),
     plan: (recipe) =>
       value > 0
-        ? { kind: "steps", steps: [...recipe, ...roundSteps(recipe, a.edges, a.body, value, a.kind)] }
+        ? {
+            kind: "steps",
+            steps: [
+              ...recipe,
+              ...roundSteps(recipe, a.edges, a.body, value, a.kind, two ? { d2: a.second!, swap: !!a.swap } : undefined),
+            ],
+          }
         : { kind: "nothing" },
-    debug: { edges: a.edges.length, kind: a.kind },
+    debug: { edges: a.edges.length, kind: a.kind, ...(two ? { second: a.second, swap: !!a.swap } : {}) },
   });
   return op(size);
+}
+
+/** a body hollowed, as the old app did it: the faces picked are left open (or, when `keep`, they are the ones kept and every other face is open) and the wall is the number; the arrow on a picked face points out of the body and is pulled in */
+export function hollowOp(
+  a: {
+    body: string;
+    /** the faces picked */ faces: readonly Id[];
+    /** every face of the body */ all: readonly Id[];
+    at: V3;
+    /** out of the body at the arrow */ normal: V3;
+    keep?: boolean;
+  },
+  t: number,
+): Operation {
+  const left = a.keep ? a.all.filter((f) => !a.faces.some((g) => idKey(g) === idKey(f))) : a.faces,
+    canKeep = a.all.length > a.faces.length;
+  const options: OpOption[] = [
+    { id: "open", label: "Open the faces picked", on: !a.keep, enabled: true },
+    {
+      id: "keep",
+      label: "Keep the faces picked",
+      on: !!a.keep,
+      enabled: canKeep,
+      ...(canKeep ? {} : { why: "those are all the faces: nothing would be open" }),
+    },
+  ];
+  const op = (value: number): Operation => ({
+    kind: "hollow",
+    title: "Hollow",
+    options,
+    numbers: [{ id: "t", title: "Wall thickness (type a number)", value }],
+    active: "t",
+    at: a.at,
+    arrow: { base: a.at, normal: a.normal },
+    ghost: null,
+    tilt: null,
+    pulled: -value,
+    withPull: (d) => {
+      const v = Math.round(-d * 100) / 100;
+      return v > 0 ? hollowOp(a, v) : null;
+    },
+    withNumber: (_id, v) => (v > 0 ? op(v) : null),
+    withActive: () => op(value),
+    withOption: (id) => hollowOp({ ...a, keep: id === "keep" }, value),
+    plan: (recipe) =>
+      value > 0 && left.length ? { kind: "steps", steps: [...recipe, ...hollowSteps(recipe, left, a.body, value)] } : { kind: "nothing" },
+    debug: { open: left.length, keep: !!a.keep },
+  });
+  return op(t);
 }

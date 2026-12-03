@@ -57,7 +57,7 @@ export function createKeys(p: KeyParts) {
     // digits with an arrow showing begin its number (`MD-32`): the key typed is the first of it, Enter sets it and makes the operation
     const digit = TYPED[e.code];
     if (digit !== undefined && ext.pulling() && !infobar.editing()) {
-      if (infobar.startEdit("d", digit)) ext.typedBegun();
+      if (infobar.startEdit(ext.numberId(), digit)) ext.typedBegun();
       else {
         ext.askNumber(); // (the number is not shown yet: it is, and the key goes to it in the next picture)
         typedFirst = digit;

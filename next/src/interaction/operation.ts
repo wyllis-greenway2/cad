@@ -12,6 +12,12 @@ export interface OpOption {
   enabled: boolean;
   why?: string;
 }
+/** one of an operation's numbers (`dec_operation_packaging`: named numbers): the first is the one the arrow pulls */
+export interface OpNumber {
+  id: string;
+  /** what it is called when it is typed over */ title: string;
+  value: number;
+}
 /** what the pull would make, shown before the engine has made it: a prism of an outline in a plane's axes, or a face moved along its normal */
 export type Ghost =
   | {
@@ -31,8 +37,8 @@ export interface Operation {
   /** what it is, for the dev hooks and the history (`extrude`, `push`, `round`) */ kind: string;
   /** the words on the operation bar */ title: string;
   options: readonly OpOption[];
-  /** the number: its value, and what it is called when it is typed over */ value: number;
-  valueTitle: string;
+  /** its numbers, in order (at least one); the arrow pulls the first, Tab moves `active` on, a typed number goes to the active one */ numbers: readonly OpNumber[];
+  active: string;
   /** where the number stands when there is no arrow */ at: V3;
   /** the arrow: where it starts and the way it points (null: the operation is typed, not pulled) */ arrow: {
     base: V3;
@@ -50,10 +56,19 @@ export interface Operation {
     centre: V3;
     size: number;
   } | null;
-  /** a new number (null: that number is not allowed: a size of nothing or less) */ withValue(
+  /** a new value for one number (null: that is not allowed: a size of nothing or less) */ withNumber(
+    id: string,
     v: number,
   ): Operation | null;
+  /** another number made the active one */ withActive(id: string): Operation;
   /** another kind chosen */ withOption(id: string): Operation;
   /** what applying makes, from the recipe now */ plan(recipe: readonly Step[]): Plan;
   /** for the dev hooks */ debug: Record<string, unknown>;
 }
+
+/** the number now being worked on */
+export const activeOf = (o: Operation): OpNumber => o.numbers.find((n) => n.id === o.active) ?? o.numbers[0]!;
+/** the active number made `v` */
+export const withValue = (o: Operation, v: number): Operation | null => o.withNumber(o.active, v);
+/** the number after the active one (Tab), round to the first */
+export const nextNumber = (o: Operation): string => o.numbers[(o.numbers.findIndex((n) => n.id === o.active) + 1) % o.numbers.length]!.id;

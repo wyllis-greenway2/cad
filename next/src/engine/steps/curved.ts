@@ -159,10 +159,13 @@ kinds["shell"] = {
   outputs: "body",
   run: (inputs, { step, age }) => {
     const body = needBody(inputs[0]),
-      open = body.one(step.params.face as Id),
+      // the faces left open: `faces` (a list), or `face` (one: the older form)
+      ids = (step.params.faces ?? [step.params.face]) as Id[],
+      open = ids.map((i) => body.one(i)),
       t = num(step.params, "t");
+    if (!open.length) throw new Error("hollow needs at least one face left open");
     if (!(t > 0)) throw new Error("the wall is not above nothing");
-    const m = K.shell(body.solid, open.h, t),
+    const m = K.shell(body.solid, open.map((f) => f.h), t),
       claims: Claim[] = [];
     for (const f of body.faces as FaceRec[])
       m.report.fromFace(f.h).forEach((face, k) => claims.push({ id: mint(step.id, "inner", f.id, k), face }));
@@ -183,4 +186,4 @@ kinds["shell"] = {
 export type { Value };
 
 meta("revolve", { main: "deg" });
-meta("shell", { scope: (p) => p.face ?? null });
+meta("shell", { scope: (p) => p.face ?? (p.faces as Id[] | undefined)?.[0] ?? null });

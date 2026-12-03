@@ -6,8 +6,10 @@ import { settings } from "../src/settings.ts";
 import type { V3 } from "../src/geometry/vec.ts";
 import type { Frame } from "../src/view/planes.ts";
 import type { Step } from "../src/engine/steps/steps.ts";
-import { extrudeOp, pushOp, roundOp, type PullInfo } from "../src/interaction/operations.ts";
+import { extrudeOp, hollowOp, pushOp, roundOp, type PullInfo } from "../src/interaction/operations.ts";
 import { extrudeSteps } from "../src/interaction/extrude.ts";
+import { mint } from "../src/engine/kernel/id.ts";
+import { activeOf, nextNumber, withValue } from "../src/interaction/operation.ts";
 import { asideMm, spotBeside, wayAcross } from "../src/interaction/arrowspot.ts";
 import { createOperations, type OperationHost } from "../src/controllers/operationcontrol.ts";
 import type { Operation } from "../src/interaction/operation.ts";
@@ -88,9 +90,9 @@ test("[K24] a face pulled out adds and in cuts: the arrow stands at the face's p
   const op = facePush();
   assert.deepEqual(op.arrow, { base: [0, 0, 0], normal: [0, 0, 1] });
   assert.equal(op.options.find((o) => o.on)?.id, "push");
-  const out = op.withPull(4)!, into = op.withPull(-2.5)!, typed = op.withValue(10)!;
-  assert.equal(out.value, 4);
-  assert.equal(typed.value, 10);
+  const out = op.withPull(4)!, into = op.withPull(-2.5)!, typed = withValue(op, 10)!;
+  assert.equal(activeOf(out).value, 4);
+  assert.equal(activeOf(typed).value, 10);
   const stepOf = (o: Operation) => { const p = o.plan([]); assert.equal(p.kind, "steps"); return (p as { steps: Step[] }).steps; };
   assert.deepEqual(stepOf(out).map((s) => [s.kind, (s.params as { dist: number }).dist]), [["push", 4]]);
   assert.deepEqual(stepOf(into).map((s) => [s.kind, (s.params as { dist: number }).dist]), [["push", -2.5]]);
@@ -100,13 +102,13 @@ test("[K24] a face pulled out adds and in cuts: the arrow stands at the face's p
 
 test("[K25] round and chamfer: one size, pulled out a round and in a chamfer, a size of nothing or less makes nothing, applying makes a round step", () => {
   const r = edgeRound();
-  assert.equal(r.value, 2);
+  assert.equal(activeOf(r).value, 2);
   const c = r.withPull(-3)!;
   assert.equal(c.options.find((o) => o.on)?.id, "chamfer");
-  assert.equal(c.value, 3);
+  assert.equal(activeOf(c).value, 3);
   assert.equal(r.withPull(1.5)!.options.find((o) => o.on)?.id, "fillet");
-  assert.equal(r.withValue(0), null);
-  assert.equal(r.withValue(-1), null);
+  assert.equal(withValue(r, 0), null);
+  assert.equal(withValue(r, -1), null);
   assert.equal(r.withPull(0.001), null);
   const p = c.plan([]);
   assert.equal(p.kind, "steps");
@@ -169,7 +171,7 @@ test("[K36] digits typed with an arrow showing begin the operation with that num
 test("[K38] several faces are pulled together by one number, each along its own normal, one step each, and with no Move kind", () => {
   const op = facePush(true);
   assert.equal(op.options.length, 0, "no kinds to choose from");
-  const p = op.withValue(3)!.plan([]);
+  const p = withValue(op, 3)!.plan([]);
   assert.equal(p.kind, "steps");
   const steps = (p as { steps: Step[] }).steps;
   assert.deepEqual(kindsOf(steps), ["push", "push"]);
@@ -226,11 +228,71 @@ test("[K58] a pull on a round wall shows its diameter as the number: 50 typed on
   const kinds: PullInfo[] = [{ mode: "offset", ok: true, why: "", suggested: true, cylinder: { r: 20, point: [0, 0, 0], dir: [0, 0, 1] } }];
   const base = { ref: id, body: "e1", at: [20, 0, 10] as V3, normal: [1, 0, 0] as V3, positions: new Float32Array(9), kinds };
   const boss = pushOp({ ...base, wall: { r: 20, grows: true } });
-  assert.equal(boss.value, 40, "the number is the diameter");
-  const typed = boss.withValue(50)!;
-  assert.equal(typed.value, 50);
+  assert.equal(activeOf(boss).value, 40, "the number is the diameter");
+  const typed = withValue(boss, 50)!;
+  assert.equal(activeOf(typed).value, 50);
   const steps = (typed.plan([]) as { steps: Step[] }).steps;
   assert.deepEqual([steps[0]!.kind, (steps[0]!.params as { dist: number }).dist], ["offsetFace", 5]);
-  const hole = pushOp({ ...base, wall: { r: 20, grows: false } }).withValue(50)!;
+  const hole = withValue(pushOp({ ...base, wall: { r: 20, grows: false } }), 50)!;
   assert.equal(((hole.plan([]) as { steps: Step[] }).steps[0]!.params as { dist: number }).dist, -5, "a hole's wall goes the other way");
+});
+
+// ---- named numbers, a chamfer of two distances, hollow (`dec_operation_packaging`, the first slice) ----
+const edgeA = { a: mint("A", "end"), b: mint("A", "side") } as never;
+const chamferArgs = { body: "A", edges: [edgeA], kind: "chamfer" as const, at: [0, 0, 0] as V3, normal: [0, 1, 0] as V3 };
+test("[K86] an operation's numbers are named: Tab goes round them, a typed value goes to the active one, and a number of nothing is refused for that number alone", () => {
+  const one = roundOp(chamferArgs, 2);
+  assert.equal(one.numbers.length, 1, "a plain chamfer has one number");
+  assert.equal(nextNumber(one), "size", "Tab on the only number stays on it");
+  const two = one.withOption("two");
+  assert.deepEqual(two.numbers.map((n) => n.id), ["size", "size2"]);
+  assert.equal(two.active, "size");
+  const second = two.withActive(nextNumber(two));
+  assert.equal(second.active, "size2");
+  assert.equal(nextNumber(second), "size", "Tab on the last goes back to the first");
+  const typed = withValue(second, 5)!;
+  assert.equal(typed.numbers[1]!.value, 5, "the typed value went to the active number");
+  assert.equal(typed.numbers[0]!.value, 2, "and the other stayed");
+  assert.equal(second.withNumber("size2", 0), null, "a number of nothing is refused");
+  assert.equal(second.withNumber("size", 3)!.numbers[1]!.value, two.numbers[1]!.value, "the other number is not refused or changed for it");
+});
+test("[K87] a chamfer of two distances: the second starts as the first, Swap faces shows only then, and the step carries size2 and swap", () => {
+  const c = roundOp(chamferArgs, 2),
+    two = c.withOption("two");
+  assert.deepEqual(two.numbers.map((n) => n.value), [2, 2], "the second begins as the first");
+  assert.ok(!c.options.some((o) => o.id === "swap"), "no swap with one distance");
+  assert.ok(two.options.find((o) => o.id === "swap"), "swap with two");
+  assert.equal(two.options.find((o) => o.id === "two")!.on, true);
+  assert.equal(two.options.find((o) => o.id === "chamfer")!.on, false);
+  const set = two.withNumber("size2", 1)!.withOption("swap");
+  const p = set.plan([]);
+  assert.equal(p.kind, "steps");
+  const st = (p as { steps: { kind: string; params: Record<string, unknown> }[] }).steps[0]!;
+  assert.equal(st.kind, "round");
+  assert.deepEqual([st.params.mode, st.params.size, st.params.size2, st.params.swap], ["chamfer", 2, 1, true]);
+  const plain = (c.plan([]) as { steps: { params: Record<string, unknown> }[] }).steps[0]!.params;
+  assert.ok(!("size2" in plain) && !("swap" in plain), "one distance has neither");
+  const back = set.withOption("fillet");
+  assert.equal(back.numbers.length, 1, "a round has one number");
+  assert.ok(!("size2" in (back.plan([]) as { steps: { params: Record<string, unknown> }[] }).steps[0]!.params));
+  assert.equal(set.withPull(1.5)!.numbers.length, 1, "pulled out again it is a round with no second");
+});
+const faceIds = ["top", "wall", "floor"].map((r) => mint("A", r));
+const hollowArgs = { body: "A", faces: [faceIds[0]!], all: faceIds, at: [0, 0, 0] as V3, normal: [0, 0, 1] as V3 };
+test("[K88] hollow leaves the faces picked open (or keeps them), has one number, the arrow pulled in, and makes a shell step; nothing for a wall of nothing", () => {
+  const h = hollowOp(hollowArgs, 2);
+  assert.equal(h.numbers.length, 1);
+  assert.equal(h.pulled, -2, "the arrow is pulled in by the wall");
+  assert.equal(h.withPull(-3)!.numbers[0]!.value, 3);
+  assert.equal(h.withPull(1), null, "pulled out is not a wall");
+  assert.equal(withValue(h, 0), null);
+  const p = h.plan([]) as unknown as { steps: { kind: string; params: { faces: unknown[]; t: number } }[] };
+  assert.equal(p.steps[0]!.kind, "shell");
+  assert.equal(p.steps[0]!.params.faces.length, 1);
+  assert.equal(p.steps[0]!.params.t, 2);
+  const keep = h.withOption("keep").plan([]) as unknown as typeof p;
+  assert.equal(keep.steps[0]!.params.faces.length, 2, "keeping the one picked opens the other two");
+  const all = hollowOp({ ...hollowArgs, faces: faceIds }, 2);
+  assert.equal(all.options.find((o) => o.id === "keep")!.enabled, false, "all faces picked: nothing to keep open");
+  assert.equal(all.withOption("keep").plan([]).kind, "nothing");
 });

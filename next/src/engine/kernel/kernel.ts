@@ -503,12 +503,12 @@ export function pipe(spine: readonly RV3[], profile: FaceH): Prism {
   });
 }
 /** the body hollowed: the face taken off, a wall of the thickness left (inward); the report's `fromFace` gives the inner face each face made */
-export function shell(a: Solid, remove: FaceH, thickness: number): Made {
+export function shell(a: Solid, remove: readonly FaceH[], thickness: number): Made {
   return guard("the shell", () => {
     const th = t(new oc.BRepOffsetAPI_MakeThickSolid());
     th.MakeThickSolidByJoin(
       a.raw,
-      toList([remove.raw]),
+      toList(remove.map((f) => f.raw)),
       -thickness,
       TOL.visible,
       oc.BRepOffset_Mode.BRepOffset_Skin,
@@ -555,6 +555,8 @@ export function roundEdges(
   size: number | SizeLaw | ((e: EdgeH) => SizeLaw),
   mode: "fillet" | "chamfer",
   shape: "Rational" | "QuasiAngular" | "Polynomial" = "Rational",
+  /** a chamfer of two distances: `size` is measured on the face `face(edge)` and `d2` on the other side of the edge */
+  two?: { d2: number; face: (e: EdgeH) => FaceH },
 ): Rounded {
   return guard(`the ${mode}`, () => {
     if (typeof size !== "number" && mode === "chamfer")
@@ -565,6 +567,15 @@ export function roundEdges(
         ? t(new oc.BRepFilletAPI_MakeFillet(cp.shape, oc.ChFi3d_FilletShape[`ChFi3d_${shape}`]))
         : t(new oc.BRepFilletAPI_MakeChamfer(cp.shape));
     for (const e of edges) {
+      if (typeof size === "number" && two && mode === "chamfer") {
+        (mk as unknown as { Add(a: number, b: number, e: unknown, f: unknown): void }).Add(
+          size,
+          two.d2,
+          t(downcast(cp.to(e.raw))),
+          t(downcast(cp.to(two.face(e).raw))),
+        );
+        continue;
+      }
       if (typeof size === "number") {
         mk.Add(size, t(downcast(cp.to(e.raw))));
         continue;

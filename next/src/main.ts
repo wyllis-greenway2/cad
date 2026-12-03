@@ -44,6 +44,7 @@ import { vOf, worldFrame, type Frame } from "./view/planes.ts";
 import { createSelection } from "./controllers/selection.ts";
 import { gridLevel, gridLevelAt } from "./view/sense.ts";
 import { to2, to3, type ToolKind } from "./sketching/plane.ts";
+import { TOOLS } from "./interaction/toolspec.ts";
 import { createSketch } from "./sketching/control.ts";
 import { createStepList } from "./ui/steplistdraw.ts";
 import { createStudio } from "./app/studio.ts";
@@ -241,17 +242,7 @@ const bodies = createBodySelect({
   square: (n) => {
     s = view.lookAlong(s, env(), scale(n, -1));
   },
-  press: (id) =>
-    tools.arm(
-      (
-        {
-          "body:sketch": "sketch-face",
-          "body:pull": "pull",
-          "body:round": "round",
-          "body:chamfer": "chamfer",
-        } as Record<string, string>
-      )[id] ?? id,
-    ),
+  press: (id) => tools.arm(TOOLS.find((t) => t.arg === id)?.id ?? id), // (a bar button is the tool whose `arg` it is)
   selection,
 });
 // ---- the helper bar: the page has one, and it says what the sketch's selection or the body's pick offers (`in_1576`) ----
@@ -562,7 +553,7 @@ function frame(now: number) {
       e = env();
     infobar.show(sub?.info ?? null, sub?.at ?? null, sub?.on ?? null, e.w, e.h);
     const first = keys.takeTyped();
-    if (first !== null && infobar.startEdit("d", first)) ext.typedBegun();
+    if (first !== null && infobar.startEdit(ext.numberId(), first)) ext.typedBegun();
     markdraw.show(game.on ? [] : sk.marks(now), sk.handlers);
   }
   {

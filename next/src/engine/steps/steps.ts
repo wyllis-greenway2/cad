@@ -425,12 +425,28 @@ export const kinds: Record<string, Kind> = {
                 return da <= db ? law : [...law].reverse().map(([u, z]) => [1 - u, z] as const);
               }
             : null;
+      // a chamfer of two distances: `size` is measured on one of the edge's two faces (the first, or the second when `swap`), `size2` on the other
+      const size2 = step.params.size2 as number | undefined;
+      if (size2 !== undefined && (mode !== "chamfer" || law || !(size2 > 0)))
+        throw new Error("a second distance is for a chamfer of one size, and is above nothing");
       const once = (from: Body, edgesOf: EdgeRec[]): Body => {
-        const m = K.roundEdges(
+        const faceOf = new Map(edgesOf.map((e) => [e.h, e.faces[step.params.swap === true ? 1 : 0]?.h] as const)),
+          m = K.roundEdges(
             from.solid,
             edgesOf.map((e) => e.h),
             lawFor ?? law ?? size,
             mode,
+            undefined,
+            size2 === undefined
+              ? undefined
+              : {
+                  d2: size2,
+                  face: (e) => {
+                    const f = faceOf.get(e);
+                    if (!f) throw new Error("an edge with no face beside it cannot be chamfered by two distances");
+                    return f;
+                  },
+                },
           ),
           claims: Claim[] = [];
         const edges = from.edges().filter((e) => m.rounded.some((x) => K.sameEdge(x, e.h)));

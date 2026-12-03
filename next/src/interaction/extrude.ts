@@ -143,17 +143,31 @@ export function pushSteps(
   while (recipe.some((s) => s.id === `${prefix}${n}`)) n++;
   return [{ id: `${prefix}${n}`, kind, params: { face, dist: d }, inputs: [body] }];
 }
-/** edges of the body rounded (`fillet`) or cut flat (`chamfer`) by `size` */
+/** edges of the body rounded (`fillet`) or cut flat (`chamfer`) by `size`; a chamfer may have a `second` distance (measured on the other face of the edge; `swap` takes the sides the other way round) */
 export function roundSteps(
   recipe: readonly Step[],
   edges: readonly EdgeRef[],
   body: string,
   size: number,
   kind: "fillet" | "chamfer",
+  second?: { d2: number; swap: boolean },
 ): Step[] {
   let n = 1;
   while (recipe.some((s) => s.id === `r${n}`)) n++;
-  return [{ id: `r${n}`, kind: "round", params: { edges, size, mode: kind }, inputs: [body] }];
+  return [
+    {
+      id: `r${n}`,
+      kind: "round",
+      params: { edges, size, mode: kind, ...(second ? { size2: second.d2, ...(second.swap ? { swap: true } : {}) } : {}) },
+      inputs: [body],
+    },
+  ];
+}
+/** a body hollowed: a wall of `t` left, the faces named left open */
+export function hollowSteps(recipe: readonly Step[], faces: readonly Id[], body: string, t: number): Step[] {
+  let n = 1;
+  while (recipe.some((s) => s.id === `h${n}`)) n++;
+  return [{ id: `h${n}`, kind: "shell", params: { faces, t }, inputs: [body] }];
 }
 export function extrudeSteps(
   recipe: readonly Step[],
