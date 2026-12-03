@@ -1,9 +1,9 @@
 ---
 id: dec_operation_drivers
 kind: decision
-status: provisional
-origin: ai-unreviewed
-human_input: in_1859, in_1860
+status: accepted
+origin: ai-proposed-human-approved
+human_input: in_1861
 date: 2026-12-03
 depends_on:
   - dec_operation_packaging: this is the addendum its "Amended after the review" section asks for before the second slice; if the packaging rules change, the drivers do
@@ -40,6 +40,9 @@ A copy of a body is a body of its own (named from the body it copies, as the eng
 ## 3. The ordered pick list
 One small pure thing, `interaction/picklist.ts`: `PickList(needs)` holds `{ need, pick }[]` in order, `add(pick)` takes a pick if it is of the kind the current need asks for (a region for `region`, a face or a line for `plane`), says which need is next, and when it is full (a `many` need is full by right click or Enter, with its least number met). It is not a second selection: a pick the tool takes is shown by the selection's own highlight, and the sentence on the notice line says which pick comes next ("Loft: pick the second shape (2 of at least 2)"); **no new overlay**. What is already selected when the tool is armed fills the first need if it fits (as now). Picks across planes (loft) are regions of different sketches, each by its plane's key and a place inside it (`RegionPick`).
 The three factories of `controllers/tasks.ts` (`extrude`, `face`, `move`) become the one `operate(spec, resolver)` of `dec_operation_packaging` 2: it walks the needs with the pick list, and when it is full calls the resolver (the `operationFor` of `bodyops.ts`, or a region's) to get the `Operation`. Move and turn stay the orb's own (`mover`) until the operation's handle can be an orb; then they are folded in.
+
+## Sweep and loft work as the old prototype's did (`in_1861`)
+The human asked for the new app to do sweep and loft like the old prototype. What that is, from the old code (`app/src/interaction/sweep.ts`, `loft.ts`, `app/src/compiler/loftmatch.ts`, `app/src/operation/path.ts`), to be ported and each behaviour written as a requirement row before it is built: **sweep**: a closed figure carried along a path of lines and arcs drawn anywhere, the path named by its lines so a later edit of them is followed; two placements of the shape (chips: on the path, or where the sketch is, `dec_sweep_modes`); a wireframe preview. **Loft**: two or more closed sketches in the order picked, joined side to side; sections of different numbers of sides matched by `loftmatch`; chips for smooth or ruled, the start point shifted, an outline reversed, a section split; the start points shown; a wireframe preview (here: the preview worker's result). Where the old behaviour is not clear from the code, the row says so and the human is asked.
 
 ## 4. Order, and the test
 Slice 2: `OpNumber`'s fields and `handle`, then mirror, repeat, copy (no engine piece), then `scale` (one engine piece). Slice 3: the pick list, then revolve (region pick in the engine), loft, sweep. Each slice repeats the test of `dec_operation_packaging` (no controller, overlay or handle of its own; preview and refusal free; the lines counted against the old code for the same behaviours).
