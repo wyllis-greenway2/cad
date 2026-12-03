@@ -7178,3 +7178,6 @@ Approving the AI's summary and recommendations (positioning; principles 1 to 14;
 
 ## in_1811 — 2026-12-03 — directive
 > Okay lets make sure we write down such that we will see and review our things to be aware of notes when we actually go to implement this business plan. okay Let's start with licenses.
+
+## in_1812 — 2026-12-03 — directive
+> do you think maybe we should't try to offer progress indicators at all? I would want them, but only if they are at least close to accurate most of the time. If they are wildly inaccurate I would rather not have them at all.
