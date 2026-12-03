@@ -2,6 +2,7 @@
 # Every input is an assumption. Cash basis: a yearly plan pays $49 up front and again at each renewal.
 VAR=0.319                       # variable cost per payer-month (capped base)
 def fee(price): return 0.05*price+0.50      # Paddle
+MONTHLY={}
 def run(name,s0,g,gm,conv,churn,ys=0.4,months=36,launch=10000):
     s=s0; m_users=0.0; y_cohorts=[]; cash=-launch; rows=[]; yr=dict(rev=0,costs=0,net=0)
     surv12=(1-churn)**12
@@ -21,6 +22,7 @@ def run(name,s0,g,gm,conv,churn,ys=0.4,months=36,launch=10000):
         var=users*VAR+s*0.15
         net=cash_in-fees-var-fixed
         cash+=net
+        MONTHLY.setdefault(name,[]).append((m,users,cash_in,fees+var+fixed,net,cash))
         yr['rev']+=cash_in; yr['costs']+=fees+var+fixed; yr['net']+=net
         if m%12==0:
             rows.append((m//12,users,yr['rev'],yr['costs'],yr['net'],cash)); yr=dict(rev=0,costs=0,net=0)
@@ -30,3 +32,10 @@ def run(name,s0,g,gm,conv,churn,ys=0.4,months=36,launch=10000):
 run('Little marketing (about 100 payers at month 36)',105,0,0,0.07,0.05)
 run('Steady channel (about 1,000)',300,0.06,24,0.07,0.05)
 run('Breakout (about 10,000)',1250,0.10,24,0.07,0.05)
+
+if __name__=='__main__':
+    import sys
+    if 'monthly' in sys.argv:
+        for name,rows in MONTHLY.items():
+            print(name); print('month payers cash_in costs net cumulative')
+            for m,u,ci,co,n,cu in rows: print(f'{m:5d} {u:6.0f} {ci:8.0f} {co:7.0f} {n:8.0f} {cu:10.0f}')

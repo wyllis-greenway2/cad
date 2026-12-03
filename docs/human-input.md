@@ -7271,3 +7271,6 @@ Doubting the user numbers after the two-stage trial model; asks for a comparison
 
 ## in_1834 — 2026-12-03 — directive
 > so how would these translate into realistic cash flows?
+
+## in_1835 — 2026-12-03 — directive
+> could you break it out in monthly cashflow terms?

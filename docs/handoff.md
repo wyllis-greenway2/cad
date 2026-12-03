@@ -5819,3 +5819,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1557
 `in_1834`: **yearly cash flow for the three ranges** (new last section of `docs/business/growth_and_cashflow.md`, `docs/business/cashflow_by_year.py`, plain arithmetic, by hand). Cases tuned to about 100, 1,000 and 10,000 payers at month 36, cash basis, $10k start-up cost assumed: net per year about $1.4k, $3.5k, $4.7k; $8.4k, $26.8k, $50k; $47.6k, $199k, $461k; start-up repaid in year 3, year 2, within year 1. The margin is 60 to 78 % in every case, so how many people find the product decides everything; the 10,000 case understates fixed and support cost. Taxes, owner's pay and marketing not modelled. Assumptions only; nothing decided.
+
+## Handoff 1558
+`in_1835`: **monthly cash flow** for the three cases added to `docs/business/growth_and_cashflow.md` (36 rows each) and a `monthly` option in `docs/business/cashflow_by_year.py`. Assumptions as in the yearly table; a trial that starts in a month pays in that month in the model (shift a month right in reality). Nothing decided.

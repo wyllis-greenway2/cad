@@ -133,3 +133,131 @@ The widened range turned into dollars: three cases tuned to about 100, 1,000 and
 - **Yearly plans move cash forward**: in year 1 the steady case receives about 40 % of its cash from yearly payments up front. Payout timing from Paddle (reported monthly with a delay, unverified) pushes some of that later.
 - **Marketing is not in the model.** Reaching 1,000 payers from a standing start may take paid or time-costly work; a $5,000 spend that brings a hundred payers a year is paid back in about a year at $5 a month, but nothing here says whether it would.
 - **The pattern** is the useful result: the margin is high (60 to 78 %) in every case because the costs are small, so **the whole question is how many people find it**. The early months and the first year are decided by that and not by any cost or fee choice.
+
+## Monthly cash flow (`in_1835`; `python3 docs/business/cashflow_by_year.py monthly`)
+
+Same assumptions as the yearly table: cash basis (a yearly plan's $49 arrives at signup and each renewal, so the cash in has a bump in the months its cohorts renew), a $10,000 start-up cost at month 0, Paddle, base capped. "Payers" are monthly plus yearly subscribers active. Dollars, rounded.
+
+### Little marketing (about 100 payers at month 36)
+
+| Month | Payers | Cash in | Costs | Net | Cumulative (after start-up) |
+|---|---|---|---|---|---|
+| 1 | 7 | 166 | 121 | 45 | -9,955 |
+| 2 | 14 | 187 | 127 | 60 | -9,895 |
+| 3 | 21 | 207 | 133 | 74 | -9,821 |
+| 4 | 27 | 226 | 139 | 87 | -9,734 |
+| 5 | 33 | 244 | 144 | 100 | -9,634 |
+| 6 | 39 | 261 | 149 | 112 | -9,522 |
+| 7 | 44 | 277 | 154 | 123 | -9,399 |
+| 8 | 49 | 292 | 158 | 134 | -9,265 |
+| 9 | 54 | 307 | 163 | 144 | -9,120 |
+| 10 | 59 | 321 | 167 | 154 | -8,966 |
+| 11 | 63 | 334 | 171 | 163 | -8,803 |
+| 12 | 68 | 347 | 174 | 172 | -8,631 |
+| 13 | 70 | 437 | 182 | 255 | -8,376 |
+| 14 | 72 | 448 | 185 | 263 | -8,113 |
+| 15 | 74 | 459 | 187 | 271 | -7,842 |
+| 16 | 76 | 469 | 190 | 279 | -7,562 |
+| 17 | 78 | 479 | 192 | 287 | -7,276 |
+| 18 | 80 | 488 | 194 | 294 | -6,982 |
+| 19 | 82 | 496 | 196 | 300 | -6,682 |
+| 20 | 84 | 505 | 198 | 307 | -6,376 |
+| 21 | 85 | 513 | 200 | 313 | -6,063 |
+| 22 | 87 | 520 | 202 | 318 | -5,745 |
+| 23 | 88 | 527 | 204 | 324 | -5,421 |
+| 24 | 89 | 534 | 205 | 329 | -5,092 |
+| 25 | 91 | 583 | 209 | 373 | -4,719 |
+| 26 | 92 | 589 | 211 | 378 | -4,341 |
+| 27 | 93 | 595 | 212 | 382 | -3,958 |
+| 28 | 94 | 600 | 213 | 387 | -3,572 |
+| 29 | 95 | 605 | 215 | 391 | -3,181 |
+| 30 | 96 | 610 | 216 | 394 | -2,787 |
+| 31 | 97 | 615 | 217 | 398 | -2,388 |
+| 32 | 98 | 620 | 218 | 401 | -1,987 |
+| 33 | 99 | 624 | 219 | 405 | -1,582 |
+| 34 | 100 | 628 | 220 | 408 | -1,174 |
+| 35 | 101 | 632 | 221 | 411 | -764 |
+| 36 | 101 | 635 | 222 | 414 | -350 |
+
+### Steady channel (about 1,000)
+
+| Month | Payers | Cash in | Costs | Net | Cumulative (after start-up) |
+|---|---|---|---|---|---|
+| 1 | 21 | 475 | 178 | 296 | -9,704 |
+| 2 | 42 | 563 | 201 | 361 | -9,342 |
+| 3 | 64 | 654 | 225 | 429 | -8,914 |
+| 4 | 86 | 747 | 249 | 498 | -8,416 |
+| 5 | 108 | 843 | 274 | 569 | -7,847 |
+| 6 | 130 | 942 | 299 | 643 | -7,204 |
+| 7 | 154 | 1,045 | 326 | 719 | -6,485 |
+| 8 | 178 | 1,152 | 353 | 799 | -5,686 |
+| 9 | 202 | 1,263 | 381 | 882 | -4,804 |
+| 10 | 228 | 1,378 | 410 | 968 | -3,836 |
+| 11 | 254 | 1,499 | 441 | 1,058 | -2,778 |
+| 12 | 281 | 1,624 | 472 | 1,152 | -1,626 |
+| 13 | 305 | 1,978 | 517 | 1,462 | -165 |
+| 14 | 329 | 2,129 | 550 | 1,579 | 1,414 |
+| 15 | 355 | 2,288 | 585 | 1,703 | 3,117 |
+| 16 | 382 | 2,454 | 622 | 1,833 | 4,950 |
+| 17 | 411 | 2,629 | 660 | 1,969 | 6,919 |
+| 18 | 441 | 2,813 | 700 | 2,113 | 9,032 |
+| 19 | 472 | 3,007 | 743 | 2,264 | 11,296 |
+| 20 | 505 | 3,211 | 788 | 2,423 | 13,719 |
+| 21 | 540 | 3,427 | 835 | 2,591 | 16,311 |
+| 22 | 577 | 3,654 | 885 | 2,769 | 19,079 |
+| 23 | 616 | 3,893 | 937 | 2,956 | 22,035 |
+| 24 | 657 | 4,146 | 993 | 3,153 | 25,188 |
+| 25 | 700 | 4,533 | 1,059 | 3,475 | 28,663 |
+| 26 | 740 | 4,708 | 1,099 | 3,608 | 32,271 |
+| 27 | 778 | 4,877 | 1,138 | 3,739 | 36,010 |
+| 28 | 813 | 5,042 | 1,175 | 3,867 | 39,876 |
+| 29 | 846 | 5,202 | 1,210 | 3,992 | 43,869 |
+| 30 | 876 | 5,359 | 1,243 | 4,116 | 47,985 |
+| 31 | 905 | 5,513 | 1,274 | 4,239 | 52,224 |
+| 32 | 931 | 5,665 | 1,304 | 4,361 | 56,585 |
+| 33 | 955 | 5,814 | 1,332 | 4,481 | 61,066 |
+| 34 | 976 | 5,961 | 1,359 | 4,602 | 65,668 |
+| 35 | 996 | 6,107 | 1,385 | 4,722 | 70,391 |
+| 36 | 1,014 | 6,252 | 1,409 | 4,843 | 75,234 |
+
+### Breakout (about 10,000)
+
+| Month | Payers | Cash in | Costs | Net | Cumulative (after start-up) |
+|---|---|---|---|---|---|
+| 1 | 88 | 1,978 | 459 | 1,519 | -8,481 |
+| 2 | 179 | 2,425 | 569 | 1,855 | -6,626 |
+| 3 | 276 | 2,904 | 687 | 2,217 | -4,409 |
+| 4 | 379 | 3,419 | 814 | 2,606 | -1,804 |
+| 5 | 488 | 3,975 | 950 | 3,026 | 1,222 |
+| 6 | 605 | 4,576 | 1,096 | 3,480 | 4,702 |
+| 7 | 729 | 5,226 | 1,254 | 3,973 | 8,675 |
+| 8 | 863 | 5,932 | 1,424 | 4,508 | 13,183 |
+| 9 | 1,008 | 6,700 | 1,609 | 5,091 | 18,274 |
+| 10 | 1,164 | 7,535 | 1,810 | 5,725 | 23,999 |
+| 11 | 1,333 | 8,446 | 2,029 | 6,417 | 30,416 |
+| 12 | 1,516 | 9,440 | 2,267 | 7,173 | 37,589 |
+| 13 | 1,695 | 11,452 | 2,574 | 8,878 | 46,467 |
+| 14 | 1,892 | 12,732 | 2,855 | 9,878 | 56,345 |
+| 15 | 2,107 | 14,133 | 3,161 | 10,972 | 67,317 |
+| 16 | 2,342 | 15,668 | 3,497 | 12,171 | 79,488 |
+| 17 | 2,599 | 17,351 | 3,866 | 13,485 | 92,973 |
+| 18 | 2,881 | 19,196 | 4,269 | 14,926 | 107,899 |
+| 19 | 3,190 | 21,219 | 4,712 | 16,507 | 124,406 |
+| 20 | 3,529 | 23,440 | 5,198 | 18,243 | 142,649 |
+| 21 | 3,900 | 25,879 | 5,731 | 20,148 | 162,797 |
+| 22 | 4,308 | 28,556 | 6,316 | 22,239 | 185,036 |
+| 23 | 4,756 | 31,496 | 6,959 | 24,537 | 209,573 |
+| 24 | 5,248 | 34,727 | 7,665 | 27,061 | 236,635 |
+| 25 | 5,788 | 38,777 | 8,471 | 30,306 | 266,940 |
+| 26 | 6,295 | 40,780 | 8,964 | 31,816 | 298,756 |
+| 27 | 6,770 | 42,733 | 9,432 | 33,302 | 332,057 |
+| 28 | 7,215 | 44,645 | 9,877 | 34,769 | 366,826 |
+| 29 | 7,629 | 46,524 | 10,299 | 36,225 | 403,051 |
+| 30 | 8,014 | 48,377 | 10,701 | 37,675 | 440,726 |
+| 31 | 8,370 | 50,212 | 11,084 | 39,128 | 479,854 |
+| 32 | 8,697 | 52,037 | 11,447 | 40,590 | 520,444 |
+| 33 | 8,997 | 53,862 | 11,793 | 42,069 | 562,513 |
+| 34 | 9,269 | 55,695 | 12,122 | 43,574 | 606,087 |
+| 35 | 9,514 | 57,546 | 12,434 | 45,112 | 651,199 |
+| 36 | 9,730 | 59,426 | 12,732 | 46,694 | 697,893 |
+**What to read in the monthly tables.** The first payer in month 1 is generous: the model lets a trial that starts in a month pay in the same month, where a real trial takes 14 days (30 in the two-stage version) and Paddle pays out later (reported monthly, unverified): **shift every column about one month right.** Cash in is lumpy in the real thing; the model smooths it by cohort. In the little-marketing case the business nets $45 in month 1 and $172 in month 12; in the steady case $296 and $1,152, with the start-up cost repaid in month 14 to 15; in the breakout case $1,519 and $7,173, repaid in month 5 to 6. **The first quarter is nearly the same size in every case at the bottom (a few hundred dollars a month at most except the breakout)**, which is why a first year of real numbers is the test of which case is the real one.
