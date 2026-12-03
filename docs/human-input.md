@@ -7192,3 +7192,8 @@ Answering the AI's three licence questions (a legal entity, a small public repos
 
 ## in_1815 — 2026-12-03 — directive
 > yes write it down
+
+## in_1816 — 2026-12-03 — directive
+Answering the AI's questions on AI features and training; the first part questions the "local first" principle.
+
+> I think we need to revisit our local first principle because that was based off the prototyping stage not production. For production I think we actually want everything server possible except for what is needed local for speed right? And wouldn't that put IGES on server as a reasonable option? also it doesn't cut against privacy does it? the models are already going to be stored on the server aren't they? since this is a browser based cad modeling program wont all the users data need server storage? 1 Yes, 2 the AI should have handles in the app to operate exactly the same as a human, the app shouldn't know or care if the input was human or AI and the file trace and history will naturally fall out the same for free. 3 no lets just record that we intend to have an AI interface that is positioned exactly the same as the human interface so that humans and AIs can always do the same things and help each other.
