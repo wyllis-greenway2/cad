@@ -7366,3 +7366,6 @@ Answering the AI's suggestion to take `q_first_customer_and_route` next.
 
 ## in_1857 — 2026-12-03 — approval
 > yes, add the closed hollow now
+
+## in_1858 — 2026-12-03 — directive
+> yes, run a testing session
