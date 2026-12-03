@@ -7250,6 +7250,11 @@ On the Group B plan: asks that the old operations be rebuilt more cleanly (share
 > accept the placement table, then let's do the cost estimate
 
 ## in_1830 — 2026-12-03 — directive
+Answering the AI's questions after the first cost estimate (`in_1829`): the tax work for Stripe is acceptable if it is much better for cash flow; asks for a model of expected users, the caps the base needs, and profit and cash flow.
+
+> I think we could take on the tax work to use stripe if it is much better for the cash-flows, also why dont we model how many users we can expect to get, and what caps we need to have for the base model to prevent loss on certain users using too much, and or how can we estimate our profit percent and cashflows?
+
+## in_1831 — 2026-12-03 — directive
 Leaning toward the four families; asks whether the Place family also applies to sketches (and whether that changes it), and whether the families should instead be chosen by looking at all the old prototype's features together before building.
 
 > okay yes I am leaning toward your four families and proposal in general but I have a few questions, first you said "Place: move, turn, copy, mirror, pattern, scale, copy/paste. All of these apply a transform to a body" but wouldn't all of these operations also apply to a sketch? And would that make it any different? If they were sketch or body operations? Also we have distilled into these four families based off a small section of items we would copy over from the old prototype, would it make sense to instead look at all the features of the old prototype in totality and then decide what families make the most sense and start building them in the new prototype?
