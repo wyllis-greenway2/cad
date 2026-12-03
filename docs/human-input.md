@@ -7352,3 +7352,14 @@ Answering the AI's suggestion to take `q_first_customer_and_route` next.
 
 ## in_1853 — 2026-12-03 — directive
 > okay so lets then decide what needs to happen to this cad modeler alone to be ready for production, and the actual generic business environment (that could be used for any product, not just the cad) and the subscription storage etc will all be built later.
+
+## in_1854 — 2026-12-03 — directive
+> Let's move on to the Group B body operations
+
+## in_1855 — 2026-12-03 — directive
+> Maybe we should review it, will this allow us to have all the body operations the old prototype app had? and is this an intelligent clean way to rebuild things into our new system?
+
+(Asked as the answer to "Do you approve the plan in dec_operation_packaging". The same answer chose these Group B items from a list: "Hollow + two-distance chamfer", "Mirror, repeat, copy, scale", "Revolve, sweep, loft".)
+
+## in_1856 — 2026-12-03 — approval
+> Yes, amend it and accept it

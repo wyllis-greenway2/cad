@@ -1,9 +1,9 @@
 ---
 id: dec_operation_packaging
 kind: decision
-status: provisional
-origin: ai-unreviewed
-human_input: in_1849
+status: accepted
+origin: ai-proposed-human-approved
+human_input: in_1856
 date: 2026-12-03
 depends_on:
   - dec_three_surfaces: its rules 2 and 8 (a tool is a list of needs and what to do with them; a feature slots in as a registry entry and never draws interface) are what this entry extends, so a change to them forces this to be reconsidered
@@ -30,6 +30,20 @@ depends_on:
 6. The separate features, each on its own: parameters, insert step, the bodies list and measuring, looks, the cut tool, touch.
 
 Every behaviour the human tuned (the numbers, the timings, the feel) stays as a requirement row under its operation; the structure of the old code is not preserved.
+
+## Amended after the review (`in_1855`, `in_1856`)
+The human chose these Group B items: hollow and a two-distance chamfer; mirror, repeat, copy and scale; revolve, sweep and loft. The review against the old prototype's list (`prototype_behaviours.md` 3e to 3h) found abilities this entry did not schedule. They are **in, later** (each an entry of the same kind, after the three slices above, in this order, and each stopped and asked about if it needs a controller, overlay or handle of its own):
+- the boolean of two bodies as a tool (add, subtract, intersect; MD-50's both-ways cut and the cut tool MD-51, MD-84 follow it);
+- the push or pull's Extend kind (MD-52) and the radius of a round wall (MD-53);
+- copy and paste of bodies (MD-72, one more entry beside copy);
+- several bodies named by the page for move, turn, copy and scale (MD-68, `dec_task_handles` pin);
+- the direct edit of a corner, edge or flat face (MD-76; the engine's `moveFace` is reused);
+- the variable fillet (MD-57; the engine's size law, with the named numbers).
+**Not decided and left out until the human says:** groups (L4), orient mode on a body (MD-69), the gear, mate and fabricate families (out of scope).
+
+**Two things to settle before the second slice** (the first slice does not need them): (1) `Operation` today has one `arrow` and a `Ghost` that only knows a prism or a face move; revolve (an axis and an angle), mirror (a plane) and repeat (spacing and count) need the orb or more than one handle, so the entry's addendum says, per operation, which of the three handles drives it and which number is active, and `Ghost` goes (the preview worker, R18, shows every result). (2) Loft and sweep need an ordered pick list (profiles in order, a path chain): the addendum says how `Need.pick` keeps the order. These are written here, as an addendum, before the second slice is built.
+
+**The measure of the first slice is also the measure of the claim of savings:** the old prototype's 1 500 lines count only what it did, and the new code does at least that much per operation, so the first slice's line count is compared with the equivalent old code for the same behaviours (the numbers, the refusals, the keep and open switch of hollow), not with the old files as a whole.
 
 ## Rationale
 
