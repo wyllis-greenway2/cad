@@ -5844,3 +5844,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1565
 `in_1850`: **no manufacturing routes in the first release** (`dec_mvp_no_routes`, accepted, origin human); the first customer is believed to be a general hobbyist but not confirmed (`q_first_customer_and_route` now says so and stays open for the customer). `dec_routes_server_side` carries a line that routes are not in the first release; the seams (manufacturing boundary, registry, module hooks) are kept; nothing else changes. Roadmap line added. The first release's pitch rests on the interface, the import and file-rescue tools and fair treatment.
+
+## Handoff 1566
+`in_1851`: asked to start the measuring of `dec_render_ladder`, I measured without seeing that the branch already had them (`docs/rebuild/render_measurements.md`, `next/dev/measure/`, and steps 2 and 3 built): I read the old state of the branch. After the merge conflict I kept the branch's version and added only what my pass found that theirs did not (the addendum in `render_measurements.md`: draw-call cost, many small meshes, a large STEP and a whole-scene mesh in one call failing at 5000 parts) and my throwaway scripts as `prototypes/render-measure/` (README says what it learned). No tests were run. Lesson: fetch the branch before starting.
