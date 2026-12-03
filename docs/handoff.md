@@ -5784,3 +5784,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1547
 `in_1810`: **Testing session** after the preview (R18) and the adaptive ceiling (R19): docs, spec, typecheck, unit 205 of 205, dev checks 50 of 50, browser 84 of 84 once the cause of the one failure was removed: `world.browser.ts` failed with "the dev server stopped" because an earlier run (which I had stopped by hand) left a test process on its port; alone it passes 7 of 7. The render page checks (R6, R12, R13, R14) pass with the ceiling on. Nothing in code or tests is out of date. Roadmap: the harness should kill its server and not leave a run behind.
+
+## Handoff 1548
+`in_1813`, `in_1814`: **no guessed progress** written into `dec_render_ladder` ("Decided against: guessed progress"): no percentage, time left, bar on the part or remembered durations; only the count, the elapsed time and Cancel stay; to be looked at again only with Phase B or with timings that agree. The "Not built yet" list no longer holds the progress mark and the remembered durations. Step 5 is otherwise built (previews R18, ceiling R19); a step's own `proxy()` is left. Only `check_docs` was run.

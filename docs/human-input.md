@@ -7186,3 +7186,6 @@ Answering the AI's three licence questions (a legal entity, a small public repos
 
 ## in_1813 — 2026-12-03 — directive
 > do you think maybe we should't try to offer progress indicators at all? I would want them, but only if they are at least close to accurate most of the time. If they are wildly inaccurate I would rather not have them at all.
+
+## in_1814 — 2026-12-03 — directive
+> yes write it down
