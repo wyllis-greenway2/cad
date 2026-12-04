@@ -1,5 +1,6 @@
 // The curved step kinds (E7): revolve, loft, sweep, shell. Their lineage comes from the kernel's report for each operation (spike 6); where it is silent, an exact rule from the step's own inputs names the face.
 // Registered into the same table as the others (`kinds`); the engine imports this file for that.
+import { matchSections } from "./loftmatch.ts";
 import { TOL } from "../../geometry/tolerance.ts";
 import type { RV3 } from "../../geometry/vec.ts";
 import { type Id, mint } from "../kernel/id.ts";
@@ -91,23 +92,28 @@ kinds["revolve"] = {
   },
 };
 
-/** a solid through two or more sketches of the same number of lines; `ruled` makes straight sides, otherwise smooth */
+/** a solid through two or more sketches; `ruled` makes straight sides, otherwise smooth. Sketches of different numbers of lines are matched when `split` is true (`loftmatch.ts`); `shift` and `rev`, one for each sketch, say which corner each starts at and whether it goes the other way round */
 kinds["loft"] = {
   outputs: "body",
   run: (inputs, { step, age }) => {
     const sks = inputs.map(needSketch);
     if (sks.length < 2) throw new Error("a loft needs two sketches at least");
-    const sections = sks.map(profilePoints);
-    if (sections.some((s) => s.length !== sections[0]!.length))
-      throw new Error("the sketches of a loft must have the same number of lines");
-    const m = K.loft(sections, step.params.ruled === true),
+    const p = step.params,
+      matched = matchSections(sks.map(profilePoints), {
+        split: p.split === true,
+        shift: p.shift as number[] | undefined,
+        rev: p.rev as boolean[] | undefined,
+      });
+    if ("why" in matched) throw new Error(matched.why);
+    const m = K.loft(matched.sections, p.ruled === true),
       claims: Claim[] = [
         { id: mint(step.id, "start"), face: m.first },
         { id: mint(step.id, "end"), face: m.last },
       ];
-    sks[0]!.lines.forEach((l, i) => {
-      const f = m.side(i);
-      if (f) claims.push({ id: mint(step.id, "side", l.id), face: f });
+    matched.origin.forEach((o, i) => {
+      const f = m.side(i),
+        l = sks[0]!.lines[o.line]!;
+      if (f) claims.push({ id: o.half ? mint(step.id, "side", l.id, 2) : mint(step.id, "side", l.id), face: f });
     });
     return checked(carry(m.solid, m.report, [], claims, step.id, age), "the loft");
   },

@@ -52,5 +52,28 @@ if ("steps" in st) {
   check("... and is 80 x 30 x 10 (volume 24000)", near(K.volume((r.value as Body).solid), 80 * 30 * 10, 1e-6), "");
   check("... the top is still `A.end`", (r.value as Body).faces.some((f) => f.id.step === "A" && f.id.role === "end"));
 }
+// a loft of a square and a triangle (`engine/steps/loftmatch.ts`): refused without `split`, a body with it, the faces named from the first sketch's lines
+const sq = [[0, 0], [10, 0], [10, 10], [0, 10]], tr = [[0, 0], [8, 0], [4, 6]];
+const loftRecipe = (extra: Record<string, unknown>): Step[] => [
+  { id: "p1", kind: "sketchPolygon", params: { points: sq }, inputs: [] },
+  { id: "p2", kind: "sketchPolygon", params: { points: tr, offset: 12 }, inputs: [] },
+  { id: "L", kind: "loft", params: { ...extra }, inputs: ["p1", "p2"] },
+];
+const runLoft = (extra: Record<string, unknown>) => {
+  const e = new Engine(loftRecipe(extra));
+  e.build();
+  return e.result("L");
+};
+const noSplit = runLoft({});
+check("a loft of a square and a triangle is refused without split, in words", noSplit.status.kind !== "ok", JSON.stringify(noSplit.status));
+const withSplit = runLoft({ split: true });
+check("... and is a body with split", withSplit.status.kind === "ok", JSON.stringify(withSplit.status));
+if (withSplit.status.kind === "ok") {
+  const b = withSplit.value as Body;
+  check("... the volume is above the triangle's prism and below the square's", K.volume(b.solid) > 24 * 12 && K.volume(b.solid) < 100 * 12, String(K.volume(b.solid)));
+  check("... a side of the first sketch is named from its line (`side` of `p1.line.0`)", b.faces.some((f) => f.id.step === "L" && f.id.role === "side"));
+}
+const turned = runLoft({ split: true, shift: [0, 1], rev: [false, true] });
+check("a loft with the second sketch started on and reversed is a body too", turned.status.kind === "ok", JSON.stringify(turned.status));
 void mint;
 if (failureCount()) process.exit(1);
