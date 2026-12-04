@@ -5890,3 +5890,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1580
 `in_1866`: **slice 2, scale all together** (typecheck only, no run). Engine: `K.scale` (`engine/kernel/kernel.ts`) and the `scale` step (`engine/steps/steps.ts`, scoped and body-required as `move`). Page: `scaleOp`, `scaleSteps`, `body:scale`, the Scale tool and icon, step-list titles. K93 with a unit test written, not run. **Unproven: the kernel's scale transform in the wasm build (the engine changed: a testing session, with a dev check for it, is due).** Not built: per-axis (`stretch`, `dec_scale_axes`) and the orb's scale mode with axis arrows. Slice 2 is otherwise done (mirror, repeat, copy, scale).
+
+## Handoff 1581
+`in_1867`: **testing session after slice 2.** check_docs, check_spec, typecheck OK; unit 217/217; browser 89/90 (the one failure, S20's padlock, is a flake: it passed alone); dev checks 52/52 including the new `dev/orb-ops-check.ts` (the engine's `scale`, linear and circular `pattern`, `mirror`, and copy as the orb operations make them: 11 checks, all pass, so the kernel's scale transform works). No code was out of date. Pinned in the roadmap: the S20 flake, and that no page check exercises the new tools (mirror, repeat, copy, scale, hollow, two-distance chamfer) in a page. Next: per-axis scale or slice 3.
