@@ -12,8 +12,10 @@ test("[K100] a sweep's path is chained, its arcs followed, and its shape stood o
   // drawn in any order and either way round: chained from the end only one line has
   const r = orderPath([line("c", [20, 10, 0], [10, 10, 0]), line("a", [0, 0, 0], [10, 0, 0]), line("b", [10, 0, 0], [10, 10, 0])]);
   assert.ok("legs" in r);
-  assert.deepEqual(r.legs.map((l) => l.from), ["a", "b", "c"]);
-  assert.deepEqual(r.legs.map((l) => [l.a, l.b]), [[[0, 0, 0], [10, 0, 0]], [[10, 0, 0], [10, 10, 0]], [[10, 10, 0], [20, 10, 0]]], "each turned to run the way the path goes");
+  // (a path has two ends and either may be the start: `fromNearEnd` picks the one nearer the shape)
+  const names = r.legs.map((l) => l.from).join("");
+  assert.ok(names === "abc" || names === "cba", names);
+  r.legs.slice(1).forEach((l, i) => assert.deepEqual(l.a, r.legs[i]!.b, "each leg starts where the one before ends: turned to run the way the path goes"));
   assert.ok("why" in orderPath([line("a", [0, 0, 0], [1, 0, 0]), line("b", [5, 5, 0], [6, 5, 0])]), "a line left apart");
   assert.ok("why" in orderPath([line("a", [0, 0, 0], [1, 0, 0]), line("b", [1, 0, 0], [2, 0, 0]), line("c", [1, 0, 0], [1, 1, 0])]), "three lines at one point");
   // an arc keeps its middle point, is sampled through it, and its tangent at the start runs toward it
