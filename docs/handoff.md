@@ -5911,3 +5911,6 @@ Testing session of `in_1872` (after revolve): check_docs, check_spec, typecheck 
 
 ## Handoff 1587
 `in_1873`: **loft, first piece: the engine's matching** (typecheck only, no run). `engine/steps/loftmatch.ts` (pure: split to match, reverse, shift; origins of the first section's sides) and the `loft` step in `engine/steps/curved.ts` now takes `split`, `shift`, `rev` and names a cut side's second half; K97, K98; `test/loftmatch.test.ts` and a loft check in `dev/orb-ops-check.ts` written, not run. **The engine changed: a testing session is due.** **Limits:** the engine's loft takes straight sides only, so circles turned into arcs (the old loft's) and arcs in sections need the kernel's loft to take wires with arcs; holes in sections not built. The page side (pick several regions across sketches with the pick list, the chips, start numbers, distances) is not begun: the old loft's behaviours are listed in `dec_operation_drivers` with two questions for the human (distance numbers; add only?).
+
+## Handoff 1588
+Testing session of `in_1874` (after the loft's engine matching): all green but S20 (flake, pinned); the loft engine check passes on the real kernel. No code or test brought up to date.

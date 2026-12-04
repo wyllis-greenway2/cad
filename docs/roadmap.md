@@ -123,3 +123,6 @@ Docs, spec, typecheck OK; unit 218/218; dev checks 52/52 (`orb-ops-check` now in
 
 ## Testing session after revolve (`in_1872`)
 Docs, spec, typecheck OK; unit 221/221; dev checks 52/52; browser 90/90 (S20 and S38 passed this time: the flakes pinned before did not show). **Brought up to date:** `picklist.test.ts`'s last assertion (a test bug: it passed `next`'s result wrapper to `say`). Still not exercised in a page: the Revolve, Mirror, Repeat, Copy and Scale tools, the stretch, Hollow and the two-distance chamfer; no check runs a stretch of a model made in the page (the unit test builds the `sketch` step by hand).
+
+## Testing session after the loft's engine matching (`in_1874`)
+Docs, spec, typecheck OK; unit 222/222; dev checks 52/52 (the loft checks of `orb-ops-check` pass: refused without split, a body with it, a cut side named, shifted and reversed); browser 89/90. **Pinned:** S20 (the measured number's padlock) failed again, the third of four browser runs today; it passes alone, so it is a timing flake, but a frequent one: the test should wait for the bubble (`sketching.browser.ts:951`), the human to say.
