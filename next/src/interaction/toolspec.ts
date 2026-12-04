@@ -138,6 +138,15 @@ const FIXED: ToolSpec[] = [
     needs: [{ pick: "body", ask: "Select the body to repeat", orWhole: true }],
   },
   {
+    id: "copy",
+    icon: "copy",
+    label: "Copy a body",
+    group: "model",
+    kind: "face",
+    arg: "body:copy",
+    needs: [{ pick: "body", ask: "Select the body to copy", orWhole: true }],
+  },
+  {
     id: "move",
     icon: "moveFace",
     label: "Move / turn a body",

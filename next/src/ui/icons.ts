@@ -58,6 +58,7 @@ const ICONS: Record<string, string> = {
   add: svg('<circle cx="6" cy="8" r="4.2"/><circle cx="10" cy="8" r="4.2"/>'),
   round: svg('<path d="M3 13V8a5 5 0 015-5h5"/><path d="M3 13h2M13 3v2" opacity=".5"/>'),
   hollow: svg('<rect x="2.5" y="4.5" width="11" height="9" rx="1"/><path d="M5 7.5h6v3.5H5z" opacity=".55"/><path d="M2.5 4.5l2-2.5h9l-2 2.5"/>'),
+  copy: svg('<rect x="2" y="4" width="7" height="8"/><rect x="7" y="6" width="7" height="8" opacity=".55"/>'),
   repeat: svg('<rect x="1.5" y="5" width="4" height="6"/><rect x="6" y="5" width="4" height="6" opacity=".7"/><rect x="10.5" y="5" width="4" height="6" opacity=".4"/>'),
   mirror: svg('<path d="M8 2v12" stroke-dasharray="2 2"/><path d="M6.5 4.5L2.5 11.5h4z"/><path d="M9.5 4.5l4 7h-4z" opacity=".55"/>'),
   chamfer: svg('<path d="M3 13V7l4-4h6"/><path d="M3 13h2M13 3v2" opacity=".5"/>'),

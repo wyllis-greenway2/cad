@@ -6,7 +6,7 @@ import { settings } from "../src/settings.ts";
 import type { V3 } from "../src/geometry/vec.ts";
 import type { Frame } from "../src/view/planes.ts";
 import type { Step } from "../src/engine/steps/steps.ts";
-import { extrudeOp, hollowOp, mirrorOp, pushOp, repeatOp, roundOp, type PullInfo } from "../src/interaction/operations.ts";
+import { copyOp, extrudeOp, hollowOp, mirrorOp, pushOp, repeatOp, roundOp, type PullInfo } from "../src/interaction/operations.ts";
 import { extrudeSteps } from "../src/interaction/extrude.ts";
 import { mint } from "../src/engine/kernel/id.ts";
 import { activeOf, nextNumber, okNumber, stepped, withValue } from "../src/interaction/operation.ts";
@@ -358,4 +358,14 @@ test("[K91] repeat: a count, the orb's step in a line, the orb's axis and a turn
   assert.equal(round.withNumber("deg", 720)!.numbers[1]!.value, 360, "never more than a whole turn");
   const cs = (round.withNumber("deg", 90)!.plan([]) as unknown as { steps: { params: { kind: string; deg: number; axis: { dir: V3 } } }[] }).steps[0]!.params;
   assert.deepEqual([cs.kind, cs.deg, cs.axis.dir], ["circular", 90, [0, 0, 1]]);
+});
+
+test("[K92] copy: the orb is where the copy goes; no number; a linear pattern of 2", () => {
+  const f = (y: number): Frame => ({ origin: [0, y, 0], u: [1, 0, 0], v: [0, 1, 0], normal: [0, 0, 1] }) as Frame;
+  const op = copyOp({ body: "b1", id: "copy:1", start: [0, 0, 0] }, f(0));
+  assert.equal(op.handle?.kind, "orb");
+  assert.deepEqual([op.numbers.length, op.options.length], [0, 0]);
+  assert.equal(op.plan([]).kind, "nothing", "the orb has not moved: the copy would lie on the body");
+  const st = (op.withFrame!(f(7)).plan([]) as unknown as { steps: { kind: string; params: Record<string, unknown> }[] }).steps[0]!;
+  assert.deepEqual([st.kind, st.params.kind, st.params.count, st.params.by], ["pattern", "linear", 2, [0, 7, 0]]);
 });

@@ -5884,3 +5884,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1578
 `in_1864`: **slice 2, repeat** (typecheck only, no test run). `repeatOp` (`interaction/operations.ts`), `repeatSteps` (`interaction/extrude.ts`; one `pattern` step), `body:repeat` (`controllers/bodyops.ts`: the orb begins at the body's middle, one and a quarter widths along X; normal Z for the circular chip), the Repeat tool and icon, step-list titles and number labels. Needs no engine piece (`pattern` was there). K91 with a unit test written, not run. Nothing new in the shared wiring since mirror (the orb's target and `set` already follow any operation with an orb handle). Limits: no drawing of the copies' path; the count has no upper limit in the operation (the engine refuses above its own and says so). Next: copy (a linear repeat of 2, no number), then scale (the first new engine step).
+
+## Handoff 1579
+`in_1865`: **slice 2, copy** (typecheck only, no test run). `copyOp` (`interaction/operations.ts`), `body:copy` sharing repeat's box and orb start in `controllers/bodyops.ts`, the Copy tool and icon. K92 with a unit test written, not run. Nothing new in the shared wiring. Next: scale (uniform `scale` step, per-axis `stretch`), the first new engine piece; then a testing session is worth asking for (mirror, repeat, copy have never run in a page).

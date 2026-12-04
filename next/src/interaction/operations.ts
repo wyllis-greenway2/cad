@@ -379,3 +379,31 @@ export function repeatOp(a: { body: string; of?: Id; id: string; start: V3; circ
   });
   return op(frame, count, deg);
 }
+
+/** a body copied: the orb is where the copy goes (the step from the body to it); no number (a repeat of 2). `id` names the orb's pose; `of`: which body, when the answer has several. */
+export function copyOp(a: { body: string; of?: Id; id: string; start: V3 }, frame: Frame): Operation {
+  const op = (frame: Frame): Operation => ({
+    kind: "copy",
+    title: "Copy",
+    options: [],
+    numbers: [],
+    active: "",
+    at: frame.origin,
+    handle: { kind: "orb", id: a.id, frame },
+    ghost: null,
+    tilt: null,
+    pulled: 0,
+    withPull: () => null,
+    withNumber: () => null,
+    withActive: () => op(frame),
+    withOption: () => op(frame),
+    withFrame: (f) => op(f),
+    plan: (recipe) => {
+      const by: V3 = [frame.origin[0] - a.start[0], frame.origin[1] - a.start[1], frame.origin[2] - a.start[2]];
+      if (!by.some((c) => Math.abs(c) > 1e-9)) return { kind: "nothing" }; // (the orb still on the body: the copy would lie on it)
+      return { kind: "steps", steps: [...recipe, ...repeatSteps(recipe, a.body, { by }, 2, a.of)] };
+    },
+    debug: { by: frame.origin },
+  });
+  return op(frame);
+}
