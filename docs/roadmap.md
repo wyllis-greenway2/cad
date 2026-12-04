@@ -120,3 +120,6 @@ Docs, spec, typecheck, 217 unit tests, 89 of 90 browser tests, 52 dev checks (th
 
 ## Testing session after per-axis scale (`in_1869`)
 Docs, spec, typecheck OK; unit 218/218; dev checks 52/52 (`orb-ops-check` now includes a stretched box: 80 x 30 x 10, the top still `A.end`); browser 88 of 90. **Pinned, not fixed:** S20 (the padlock of a measured number) failed again and S38 (digits typed with a figure under way) failed once; both pass when run alone (`--test-name-pattern`), both in `sketching.browser.ts` late in a 2-minute suite, both about a number bubble appearing within a fixed wait: a timing flake under load, as in the first session of the day (S20 only). Nothing in either touches an operation. Likely fix is for the test to wait for the bubble instead of a fixed time, for the human to say.
+
+## Testing session after revolve (`in_1872`)
+Docs, spec, typecheck OK; unit 221/221; dev checks 52/52; browser 90/90 (S20 and S38 passed this time: the flakes pinned before did not show). **Brought up to date:** `picklist.test.ts`'s last assertion (a test bug: it passed `next`'s result wrapper to `say`). Still not exercised in a page: the Revolve, Mirror, Repeat, Copy and Scale tools, the stretch, Hollow and the two-distance chamfer; no check runs a stretch of a model made in the page (the unit test builds the `sketch` step by hand).
