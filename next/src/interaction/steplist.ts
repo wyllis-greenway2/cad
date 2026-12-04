@@ -34,6 +34,7 @@ const TITLE: Record<string, string> = {
   scale: "Scale",
   revolve: "Revolve",
   loft: "Loft",
+  sweep: "Sweep",
   move: "Move",
   turn: "Turn",
 };
@@ -53,6 +54,7 @@ const ICON: Record<string, string> = {
   scale: "scale",
   revolve: "revolve",
   loft: "loft",
+  sweep: "sweep",
 };
 
 export function rowsOf(steps: readonly Step[], snap: readonly StepSnap[]): Row[] {

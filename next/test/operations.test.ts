@@ -7,7 +7,7 @@ import type { V3 } from "../src/geometry/vec.ts";
 import type { Frame } from "../src/view/planes.ts";
 import type { Step } from "../src/engine/steps/steps.ts";
 import { stretchRecipe } from "../src/interaction/stretch.ts";
-import { loftOp, revolveOp, type LoftOperation } from "../src/interaction/operations.ts";
+import { loftOp, revolveOp, sweepOp, type LoftOperation, type SweepOperation } from "../src/interaction/operations.ts";
 import { copyOp, extrudeOp, hollowOp, mirrorOp, pushOp, repeatOp, scaleOp, roundOp, type PullInfo } from "../src/interaction/operations.ts";
 import { extrudeSteps } from "../src/interaction/extrude.ts";
 import { mint } from "../src/engine/kernel/id.ts";
@@ -528,4 +528,35 @@ test("[K99] loft in the page: shapes added in order, chips, refused with one, st
   const lp = ((chosen.plan([]) as unknown as { steps: Step[] }).steps[2]!).params;
   assert.deepEqual(lp, { ruled: true, split: true, shift: [0, 2], rev: [true, false] });
   assert.equal(chosen.options.find((o) => o.id === "rev:0")!.label, "Forward 1", "and back");
+});
+
+test("[K101] sweep in the page: a shape and a path in either order, chips, refused with one, steps with both", () => {
+  const frame = (z: number): Frame => ({ origin: [0, 0, z], u: [1, 0, 0], v: [0, 1, 0], normal: [0, 0, 1] }) as Frame;
+  const shape = { key: "a", frame: frame(0), def: { points: [] } as never, region: { pick: [5, 5] as [number, number], loops: [[[0, 0], [10, 0], [10, 10], [0, 10]]] as [number, number][][], centre: [5, 5] as [number, number], area: 100 } };
+  const path = { key: "p", frame: frame(0), def: { points: [], pick: [[1, 1]] } as never };
+  const cur = { current: () => "A" };
+  const a = sweepOp(shape, null, cur);
+  assert.equal(a.handle, null);
+  assert.equal(a.numbers.length, 0);
+  assert.equal(a.plan([]).kind, "refuse", "a shape with no path");
+  assert.match(a.say ?? "", /pick the path/);
+  assert.equal(a.withPick!(sweepOp(shape, null)), null, "a second shape is not taken");
+  const both = a.withPick!(sweepOp(null, path)) as SweepOperation;
+  assert.ok(both.shape && both.path);
+  // the other order
+  const b = sweepOp(null, path, cur);
+  assert.match(b.say ?? "", /pick the shape/);
+  assert.ok((b.withPick!(sweepOp(shape, null)) as SweepOperation).shape);
+  // the steps
+  const st = (both.plan([]) as unknown as { steps: Step[] }).steps;
+  assert.deepEqual(st.map((s) => s.kind), ["sketch", "sketch", "sweep", "combine"]);
+  assert.deepEqual(st[2]!.inputs, [st[0]!.id, st[1]!.id]);
+  assert.deepEqual(st[2]!.params, { place: "path" }, "a new sweep stands the shape on the path");
+  assert.equal("pick" in st[1]!.params, false, "the path is the whole drawing, with no place");
+  assert.deepEqual(st[0]!.params.pick, [[5, 5]]);
+  assert.deepEqual(st[3]!.inputs, ["A", st[2]!.id]);
+  // the chips
+  assert.deepEqual(both.options.map((o) => [o.id, o.on]), [["path", true], ["sketch", false]]);
+  assert.equal(((both.withOption("sketch").plan([]) as unknown as { steps: Step[] }).steps[2]!).params.place, "sketch");
+  assert.equal(both.label, "Sweep");
 });

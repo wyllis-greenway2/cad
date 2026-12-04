@@ -166,7 +166,7 @@ export function createOperations(host: OperationHost) {
           op = next;
           touched = true;
           refresh();
-        } else if (o) host.say("That shape is picked already");
+        } else if (o) host.say("That is not taken: it is picked already, or not what comes next");
         return true;
       }
       if (op) return true; // (the arrow is pulled by a press and drag; a click elsewhere does nothing)

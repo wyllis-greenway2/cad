@@ -102,6 +102,18 @@ const FIXED: ToolSpec[] = [
     needs: [{ pick: "region", ask: "Click the shapes to join, in order (Enter when done)", many: true }],
   },
   {
+    id: "sweep",
+    icon: "sweep",
+    label: "Sweep",
+    group: "model",
+    kind: "extrude",
+    arg: "sweep",
+    needs: [
+      { pick: "region", ask: "Click the closed shape to carry" },
+      { pick: "line", ask: "Click the path (a line or arc of another drawing)" },
+    ],
+  },
+  {
     id: "pull",
     icon: "pushpull",
     label: "Push / pull a face",

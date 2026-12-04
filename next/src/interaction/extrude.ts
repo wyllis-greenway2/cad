@@ -226,6 +226,33 @@ export function loftSteps(
   if (current) steps.push({ id: have("c"), kind: "combine", params: { mode: "add" }, inputs: [current, lid] });
   return steps;
 }
+/** a closed figure carried along a path drawn in another sketch (a `sketch` step for each: the shape by a place inside it, the path as all that sketch's lines), one `sweep` step (`place`: "path" stands the shape on the start of the path, "sketch" carries it from where it is drawn), joined to the model as it is now */
+export function sweepSteps(
+  recipe: readonly Step[],
+  current: string | null,
+  shape: { def: SketchParams; f: Frame; pick: V2 },
+  path: { def: SketchParams; f: Frame },
+  place: "path" | "sketch",
+): Step[] {
+  const taken = new Set(recipe.map((s) => s.id)),
+    have = (p: string) => {
+      let n = 1;
+      while (taken.has(`${p}${n}`)) n++;
+      taken.add(`${p}${n}`);
+      return `${p}${n}`;
+    };
+  const { pick: _unpicked, ...whole } = path.def,
+    sid = have("s"),
+    pid = have("s"),
+    wid = have("w"),
+    steps: Step[] = [
+      { id: sid, kind: "sketch", params: { ...shape.def, frame: frameParams(shape.f), pick: [shape.pick] } as never, inputs: [] },
+      { id: pid, kind: "sketch", params: { ...whole, frame: frameParams(path.f) } as never, inputs: [] }, // (no pick: a drawing that makes no closed shape is an open path)
+      { id: wid, kind: "sweep", params: { place }, inputs: [sid, pid] },
+    ];
+  if (current) steps.push({ id: have("c"), kind: "combine", params: { mode: "add" }, inputs: [current, wid] });
+  return steps;
+}
 /** a body made `k` times as large about the point `pivot` (`of`: which body, when the answer has several) */
 export function scaleSteps(recipe: readonly Step[], body: string, k: number, pivot: V3, of?: Id): Step[] {
   let n = 1;

@@ -492,8 +492,20 @@ export function loft(sections: readonly (readonly RV3[])[], ruled: boolean): Lof
 }
 /** a face swept along a path of straight legs (3D points); each edge of the profile makes a face for every leg */
 export function pipe(spine: readonly RV3[], profile: FaceH): Prism {
+  return pipePath(
+    spine.slice(0, -1).map((a, i) => ({ a, b: spine[i + 1]! })),
+    profile,
+  );
+}
+/** a face swept along a path of straight legs and arcs (each leg from `a` to `b`, through `mid` when it is an arc), one after the other */
+export function pipePath(legs: readonly { a: RV3; b: RV3; mid?: RV3 }[], profile: FaceH): Prism {
   return guard("the sweep", () => {
-    const mk = t(new oc.BRepOffsetAPI_MakePipe(wireOf(spine, false), profile.raw));
+    const edges = legs.map((l) =>
+      l.mid
+        ? makeThreePointArc([l.a[0], l.a[1], l.a[2]], [l.mid[0], l.mid[1], l.mid[2]], [l.b[0], l.b[1], l.b[2]])
+        : makeLine([l.a[0], l.a[1], l.a[2]], [l.b[0], l.b[1], l.b[2]]),
+    );
+    const mk = t(new oc.BRepOffsetAPI_MakePipe(t(assembleWire(edges).wrapped), profile.raw));
     return {
       solid: new Solid(mk.Shape()),
       report: reportOf(mk),

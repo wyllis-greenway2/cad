@@ -6,7 +6,7 @@ import type { Step } from "../engine/steps/steps.ts";
 import { vOf, type Frame } from "../view/planes.ts";
 import { to3 } from "../sketching/plane.ts";
 import type { V3 } from "../geometry/vec.ts";
-import { extrudeSteps, hollowSteps, loftSteps, mirrorSteps, repeatSteps, revolveSteps, scaleSteps, pushSteps, roundSteps, type Region } from "./extrude.ts";
+import { extrudeSteps, hollowSteps, loftSteps, mirrorSteps, sweepSteps, repeatSteps, revolveSteps, scaleSteps, pushSteps, roundSteps, type Region } from "./extrude.ts";
 import { add as addPick, begin as beginPicks, say as sayPicks, type List as PickList } from "./picklist.ts";
 import { stretchRecipe } from "./stretch.ts";
 import { okNumber, type OpOption, type Operation } from "./operation.ts";
@@ -583,5 +583,73 @@ export function loftOp(
         ? { kind: "refuse", why: "Loft: pick a second shape (a loft joins two or more)" }
         : { kind: "steps", steps: [...recipe, ...loftSteps(recipe, st.current?.() ?? null, sections.map((x) => ({ def: x.def, f: x.frame, pick: x.region.pick })), { ruled: st.ruled, split: st.split, shift, rev })] },
     debug: { sections: sections.length, ruled: !!st.ruled, split: !!st.split, shift, rev },
+  };
+}
+
+/** a path of a sweep: the drawing whose lines and arcs it is, and its plane */
+export interface SweepPath {
+  key: string;
+  frame: Frame;
+  def: SketchParams;
+}
+export interface SweepOperation extends Operation {
+  shape: LoftSection | null;
+  path: SweepPath | null;
+}
+/**
+ * a closed figure carried along a path of lines and arcs drawn in another sketch (`dec_sweep`, `dec_sweep_modes`, `dec_operation_drivers`): the Sweep tool's clicks take the shape (a click inside a closed figure) and the path (a click on a line
+ * or an arc of a drawing that makes no closed figure), in either order; two chips say where the shape stands (along the line, square on the start of the path, or from the sketch, where it was drawn). No number and no handle. It adds
+ * to the model as it is now.
+ */
+export function sweepOp(
+  shape: LoftSection | null,
+  path: SweepPath | null,
+  st: { place?: "path" | "sketch"; current?: () => string | null } = {},
+): SweepOperation {
+  const place = st.place ?? "path",
+    again = (more: { shape?: LoftSection | null; path?: SweepPath | null; place?: "path" | "sketch" }): SweepOperation =>
+      sweepOp(more.shape === undefined ? shape : more.shape, more.path === undefined ? path : more.path, { place: more.place ?? place, ...(st.current ? { current: st.current } : {}) });
+  const first = shape ? to3(shape.frame, shape.region.centre) : path ? path.frame.origin : ([0, 0, 0] as V3);
+  const next = !shape ? "pick the shape to carry (a click inside a closed figure)" : !path ? "pick the path (a click on a line or an arc of another drawing)" : "ready";
+  return {
+    kind: "sweep",
+    title: "Sweep",
+    label: "Sweep",
+    shape,
+    path,
+    options: [
+      { id: "path", label: "Along the line", on: place === "path", enabled: true },
+      { id: "sketch", label: "From the sketch", on: place === "sketch", enabled: true },
+    ],
+    numbers: [],
+    active: "",
+    at: first,
+    handle: null,
+    ghost: null,
+    tilt: null,
+    pulled: 0,
+    say: `Sweep: ${next}. Right click finishes, Esc cancels.`,
+    withPull: () => null,
+    withNumber: () => null,
+    withActive: () => again({}),
+    withOption: (id) => again({ place: id === "sketch" ? "sketch" : "path" }),
+    withPick: (other) => {
+      const o = other as SweepOperation;
+      if (o.kind !== "sweep") return null;
+      if (!shape && o.shape) return again({ shape: o.shape });
+      if (!path && o.path) return again({ path: o.path });
+      return null;
+    },
+    plan: (recipe) =>
+      !shape || !path
+        ? { kind: "refuse", why: `Sweep: ${next}` }
+        : {
+            kind: "steps",
+            steps: [
+              ...recipe,
+              ...sweepSteps(recipe, st.current?.() ?? null, { def: shape.def, f: shape.frame, pick: shape.region.pick }, { def: path.def, f: path.frame }, place),
+            ],
+          },
+    debug: { shape: !!shape, path: !!path, place },
   };
 }

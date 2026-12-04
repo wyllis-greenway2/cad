@@ -58,6 +58,7 @@ const ICONS: Record<string, string> = {
   add: svg('<circle cx="6" cy="8" r="4.2"/><circle cx="10" cy="8" r="4.2"/>'),
   round: svg('<path d="M3 13V8a5 5 0 015-5h5"/><path d="M3 13h2M13 3v2" opacity=".5"/>'),
   hollow: svg('<rect x="2.5" y="4.5" width="11" height="9" rx="1"/><path d="M5 7.5h6v3.5H5z" opacity=".55"/><path d="M2.5 4.5l2-2.5h9l-2 2.5"/>'),
+  sweep: svg('<circle cx="3.5" cy="12.5" r="2"/><path d="M3.5 10.5C3.5 5 9 7 12.5 3" opacity=".6"/><path d="M10.5 2.5l2.5.5-.5 2.5" opacity=".6"/>'),
   loft: svg('<rect x="2" y="10" width="8" height="4"/><rect x="6" y="2" width="8" height="4" opacity=".7"/><path d="M2 10l4-4M10 10l4-4" opacity=".5"/>'),
   revolve: svg('<path d="M8 2v12" stroke-dasharray="2 2"/><path d="M8 4h4v8H8"/><path d="M8 4H4v8h4" opacity=".45"/>'),
   scale: svg('<rect x="2" y="8" width="5" height="5"/><rect x="5" y="3" width="9" height="9" opacity=".55"/>'),

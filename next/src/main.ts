@@ -25,7 +25,7 @@ import { createIntents } from "./app/intents.ts";
 import { createKeys } from "./app/keys.ts";
 import { moreItems } from "./interaction/moremenu.ts";
 import { createNotices } from "./interaction/notices.ts";
-import { extrudeOp, loftOp, revolveOp } from "./interaction/operations.ts";
+import { extrudeOp, loftOp, revolveOp, sweepOp } from "./interaction/operations.ts";
 import { asideMm, spotBeside, wayAcross } from "./interaction/arrowspot.ts";
 import { insideLoops } from "./interaction/extrude.ts";
 import { editNumber, rowsOf } from "./interaction/steplist.ts";
@@ -211,10 +211,19 @@ const revolveOfRegion = (r: Omit<NonNullable<ReturnType<typeof sk.regionAt>>, "c
 /** the loft of a closed figure: the first shape of it, the others are added by the next clicks (`LoftOperation.withPick`) */
 const loftOfRegion = (r: Omit<NonNullable<ReturnType<typeof sk.regionAt>>, "click">) =>
   loftOp([{ key: r.key, frame: r.frame, def: r.def, region: r.region }], { current: () => studio.state().current });
+/** the sweep a click makes a part of: a click inside a closed figure is its shape, a click on a line or an arc of another drawing its path; the first of them opens it and the next is added (`SweepOperation.withPick`) */
+const sweepOfClick = (x: number, y: number) => {
+  const r = sk.regionAt(x, y),
+    cur = { current: () => studio.state().current };
+  if (r) return sweepOp({ key: r.key, frame: r.frame, def: r.def, region: r.region }, null, cur);
+  const p = sk.pathAt(x, y);
+  return p ? sweepOp(null, p, cur) : null;
+};
 const ext = createOperations({
   view: viewport,
   pick: (x, y, mode) => {
     const r = sk.regionAt(x, y);
+    if (mode === "sweep") return sweepOfClick(x, y);
     return r ? (mode === "revolve" ? revolveOfRegion(r) : mode === "loft" ? loftOfRegion(r) : extrudeOfRegion(r, r.click)) : null;
   },
   recipe: () => studio.state().steps,

@@ -75,5 +75,34 @@ if (withSplit.status.kind === "ok") {
 }
 const turned = runLoft({ split: true, shift: [0, 1], rev: [false, true] });
 check("a loft with the second sketch started on and reversed is a body too", turned.status.kind === "ok", JSON.stringify(turned.status));
+// a sweep along a path of a line and an arc (`engine/steps/sweeppath.ts`): a 4 x 4 square carried up 20 and then round a quarter turn of radius 20, the shape stood on the path or carried from where it is drawn
+const sweepRecipe = (place: string | null, curved: boolean): Step[] => [
+  { id: "pr", kind: "sketchPolygon", params: { points: [[-2, -2], [2, -2], [2, 2], [-2, 2]], plane: "XY" }, inputs: [] },
+  {
+    id: "pa",
+    kind: "sketchPolygon",
+    params: curved
+      ? { plane: "XZ", points: [[0, 0], [0, 20], [20, 40]], mids: [null, [20 - 20 * Math.cos(Math.PI / 4), 20 + 20 * Math.sin(Math.PI / 4)]], open: true }
+      : { plane: "XZ", points: [[0, 0], [0, 20]], open: true },
+    inputs: [],
+  },
+  { id: "P", kind: "sweep", params: place ? { place } : {}, inputs: ["pr", "pa"] },
+];
+const runSweep = (place: string | null, curved: boolean) => {
+  const e = new Engine(sweepRecipe(place, curved));
+  e.build();
+  return e.result("P");
+};
+for (const place of ["path", "sketch", null]) {
+  const sw = runSweep(place, false);
+  check(`a square swept 20 along a straight path (place ${place ?? "missing"}) is ok`, sw.status.kind === "ok", JSON.stringify(sw.status));
+  if (sw.status.kind === "ok") check("... and is 4 x 4 x 20 (volume 320)", near(K.volume((sw.value as Body).solid), 320, 1e-6), String(K.volume((sw.value as Body).solid)));
+}
+const bend = runSweep("path", true);
+check("a square swept up 20 and round a quarter turn of radius 20 (a line and an arc) is ok", bend.status.kind === "ok", JSON.stringify(bend.status));
+if (bend.status.kind === "ok") {
+  const want = 16 * (20 + (Math.PI * 20) / 2);
+  check(`... and has the volume of its area times the length of the path (${want.toFixed(1)})`, near(K.volume((bend.value as Body).solid), want, 2e-3), String(K.volume((bend.value as Body).solid)));
+}
 void mint;
 if (failureCount()) process.exit(1);
