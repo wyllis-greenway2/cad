@@ -32,6 +32,8 @@ const TITLE: Record<string, string> = {
   mirror: "Mirror",
   pattern: "Repeat",
   scale: "Scale",
+  revolve: "Revolve",
+  loft: "Loft",
   move: "Move",
   turn: "Turn",
 };
@@ -49,6 +51,8 @@ const ICON: Record<string, string> = {
   mirror: "mirror",
   pattern: "repeat",
   scale: "scale",
+  revolve: "revolve",
+  loft: "loft",
 };
 
 export function rowsOf(steps: readonly Step[], snap: readonly StepSnap[]): Row[] {

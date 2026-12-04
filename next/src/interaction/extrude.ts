@@ -193,6 +193,39 @@ export function revolveSteps(
   if (current) steps.push({ id: have("c"), kind: "combine", params: { mode: "add" }, inputs: [current, rid] });
   return steps;
 }
+/** a loft through closed figures, in the order given (each with its drawing, plane and a place inside it), joined to the model as it is now: a `sketch` step for each, one `loft` step, a `combine` */
+export function loftSteps(
+  recipe: readonly Step[],
+  current: string | null,
+  sections: readonly { def: SketchParams; f: Frame; pick: V2 }[],
+  how: { ruled?: boolean; split?: boolean; shift?: readonly number[]; rev?: readonly boolean[] },
+): Step[] {
+  const taken = new Set(recipe.map((s) => s.id)),
+    have = (p: string) => {
+      let n = 1;
+      while (taken.has(`${p}${n}`)) n++;
+      taken.add(`${p}${n}`);
+      return `${p}${n}`;
+    };
+  const ids = sections.map(() => have("s")),
+    lid = have("l"),
+    steps: Step[] = sections.map((x, i) => ({
+      id: ids[i]!,
+      kind: "sketch",
+      params: { ...x.def, frame: frameParams(x.f), pick: [x.pick] } as never,
+      inputs: [],
+    }));
+  const turned = how.shift?.some((s) => s !== 0) ? { shift: [...how.shift] } : {},
+    back = how.rev?.some((r) => r) ? { rev: [...how.rev] } : {};
+  steps.push({
+    id: lid,
+    kind: "loft",
+    params: { ...(how.ruled ? { ruled: true } : {}), ...(how.split ? { split: true } : {}), ...turned, ...back },
+    inputs: ids,
+  });
+  if (current) steps.push({ id: have("c"), kind: "combine", params: { mode: "add" }, inputs: [current, lid] });
+  return steps;
+}
 /** a body made `k` times as large about the point `pivot` (`of`: which body, when the answer has several) */
 export function scaleSteps(recipe: readonly Step[], body: string, k: number, pivot: V3, of?: Id): Step[] {
   let n = 1;

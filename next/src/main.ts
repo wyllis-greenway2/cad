@@ -25,7 +25,7 @@ import { createIntents } from "./app/intents.ts";
 import { createKeys } from "./app/keys.ts";
 import { moreItems } from "./interaction/moremenu.ts";
 import { createNotices } from "./interaction/notices.ts";
-import { extrudeOp, revolveOp } from "./interaction/operations.ts";
+import { extrudeOp, loftOp, revolveOp } from "./interaction/operations.ts";
 import { asideMm, spotBeside, wayAcross } from "./interaction/arrowspot.ts";
 import { insideLoops } from "./interaction/extrude.ts";
 import { editNumber, rowsOf } from "./interaction/steplist.ts";
@@ -208,11 +208,14 @@ const extrudeOfRegion = (r: Omit<NonNullable<ReturnType<typeof sk.regionAt>>, "c
 /** the revolve of a closed figure: the orb is the axis, begun on the figure's left side along its plane's v axis (`dec_operation_drivers`) */
 const revolveOfRegion = (r: Omit<NonNullable<ReturnType<typeof sk.regionAt>>, "click">) =>
   revolveOp({ ...r, current: () => studio.state().current, id: `revolve:${r.key}` });
+/** the loft of a closed figure: the first shape of it, the others are added by the next clicks (`LoftOperation.withPick`) */
+const loftOfRegion = (r: Omit<NonNullable<ReturnType<typeof sk.regionAt>>, "click">) =>
+  loftOp([{ key: r.key, frame: r.frame, def: r.def, region: r.region }], { current: () => studio.state().current });
 const ext = createOperations({
   view: viewport,
   pick: (x, y, mode) => {
     const r = sk.regionAt(x, y);
-    return r ? (mode === "revolve" ? revolveOfRegion(r) : extrudeOfRegion(r, r.click)) : null;
+    return r ? (mode === "revolve" ? revolveOfRegion(r) : mode === "loft" ? loftOfRegion(r) : extrudeOfRegion(r, r.click)) : null;
   },
   recipe: () => studio.state().steps,
   busy: () => studio.state().busy,

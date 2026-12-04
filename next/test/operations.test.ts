@@ -7,7 +7,7 @@ import type { V3 } from "../src/geometry/vec.ts";
 import type { Frame } from "../src/view/planes.ts";
 import type { Step } from "../src/engine/steps/steps.ts";
 import { stretchRecipe } from "../src/interaction/stretch.ts";
-import { revolveOp } from "../src/interaction/operations.ts";
+import { loftOp, revolveOp, type LoftOperation } from "../src/interaction/operations.ts";
 import { copyOp, extrudeOp, hollowOp, mirrorOp, pushOp, repeatOp, scaleOp, roundOp, type PullInfo } from "../src/interaction/operations.ts";
 import { extrudeSteps } from "../src/interaction/extrude.ts";
 import { mint } from "../src/engine/kernel/id.ts";
@@ -492,4 +492,40 @@ test("[K96] revolve: the orb is the axis, one angle, a sketch, a revolve and a c
   const turned = op.withFrame!({ ...frame, origin: [0, 0, 0], u: [0, 0, 2] } as Frame);
   assert.deepEqual(((turned.plan([]) as unknown as { steps: Step[] }).steps[1]!.params.axis as { dir: V3 }).dir, [0, 0, 1], "the direction is made a unit");
   assert.equal(op.label, "Revolve");
+});
+
+test("[K99] loft in the page: shapes added in order, chips, refused with one, steps with several", () => {
+  const frame = (z: number): Frame => ({ origin: [0, 0, z], u: [1, 0, 0], v: [0, 1, 0], normal: [0, 0, 1] }) as Frame;
+  const shape = (key: string, z: number, at: [number, number]): { key: string; frame: Frame; def: never; region: { pick: [number, number]; loops: [number, number][][]; centre: [number, number]; area: number } } => ({
+    key,
+    frame: frame(z),
+    def: { points: [] } as never,
+    region: { pick: at, loops: [[[0, 0], [10, 0], [10, 10], [0, 10]]], centre: [5, 5], area: 100 },
+  });
+  const one = loftOp([shape("a", 0, [5, 5])], { current: () => "A" });
+  assert.equal(one.handle, null);
+  assert.deepEqual([one.numbers.length, one.kind], [0, "loft"]);
+  assert.equal(one.plan([]).kind, "refuse", "one shape is not a loft");
+  assert.match(one.say ?? "", /1 of at least 2/);
+  // a second shape from another plane, a third; the same one twice is not taken
+  assert.equal(one.withPick!(loftOp([shape("a", 0, [5, 5])])), null, "the same shape twice");
+  const two = one.withPick!(loftOp([shape("b", 20, [5, 5])])) as LoftOperation;
+  assert.equal(two.sections.length, 2);
+  const three = two.withPick!(loftOp([shape("c", 30, [5, 5])])) as LoftOperation;
+  assert.deepEqual(three.sections.map((x) => x.key), ["a", "b", "c"], "in the order clicked");
+  assert.match(two.say ?? "", /2 of at least 2/);
+  // the steps: a sketch for each, a loft with nothing it was not asked for, a combine that adds
+  const plain = (two.plan([]) as unknown as { steps: Step[] }).steps;
+  assert.deepEqual(plain.map((s) => s.kind), ["sketch", "sketch", "loft", "combine"]);
+  assert.deepEqual(plain[2]!.params, {});
+  assert.deepEqual(plain[2]!.inputs, [plain[0]!.id, plain[1]!.id]);
+  assert.deepEqual(plain[3]!.inputs, ["A", plain[2]!.id]);
+  // the chips
+  const ids = two.options.map((o) => o.id);
+  assert.deepEqual(ids.slice(0, 4), ["smooth", "ruled", "split", "nosplit"]);
+  assert.ok(ids.includes("start:1") && ids.includes("rev:1"));
+  const chosen = two.withOption("ruled").withOption("split").withOption("start:1").withOption("start:1").withOption("rev:0");
+  const lp = ((chosen.plan([]) as unknown as { steps: Step[] }).steps[2]!).params;
+  assert.deepEqual(lp, { ruled: true, split: true, shift: [0, 2], rev: [true, false] });
+  assert.equal(chosen.options.find((o) => o.id === "rev:0")!.label, "Forward 1", "and back");
 });

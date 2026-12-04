@@ -93,6 +93,15 @@ const FIXED: ToolSpec[] = [
     needs: [{ pick: "region", ask: "Click a closed shape to revolve (the orb is the axis)" }],
   },
   {
+    id: "loft",
+    icon: "loft",
+    label: "Loft",
+    group: "model",
+    kind: "extrude",
+    arg: "loft",
+    needs: [{ pick: "region", ask: "Click the shapes to join, in order (Enter when done)", many: true }],
+  },
+  {
     id: "pull",
     icon: "pushpull",
     label: "Push / pull a face",

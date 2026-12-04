@@ -86,6 +86,8 @@ export interface Operation {
     v: number,
   ): Operation | null;
   /** another number made the active one */ withActive(id: string): Operation;
+  /** a click in another closed figure while this is open (the Loft tool's): the operation with that one taken too, or null when it is not taken; `other` is what the Loft tool made of that click */ withPick?(other: Operation): Operation | null;
+  /** the sentence for the notice line while it is open, when the general one does not say what comes next */ say?: string;
   /** the name this goes by in the history when made, when it is not the title's (`Revolve`) */ label?: string;
   /** an operation whose handle is the orb: what the orb was taken to makes of it */ withFrame?(f: Frame): Operation;
   /** another kind chosen */ withOption(id: string): Operation;

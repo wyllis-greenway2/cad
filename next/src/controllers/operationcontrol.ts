@@ -105,6 +105,10 @@ export function createOperations(host: OperationHost) {
     }
     const plan = op.plan(host.recipe()),
       label = op.label;
+    if (plan.kind === "refuse") {
+      host.say(plan.why); // (it stays open: what is refused may be mended)
+      return false;
+    }
     close(true); // (the preview stays until the real answer is in)
     if (plan.kind === "steps") host.change(plan.steps, label);
     else if (plan.kind === "ask")
@@ -113,7 +117,6 @@ export function createOperations(host: OperationHost) {
         if ("steps" in a) host.change(a.steps, label);
         else host.say(a.why);
       });
-    else if (plan.kind === "refuse") host.say(plan.why);
     return true;
   }
   function cancel(): boolean {
@@ -154,6 +157,17 @@ export function createOperations(host: OperationHost) {
       if (op && auto && !touched) {
         close(); // (an arrow that came by itself and has not been touched is put away by the next click, which goes on to do its own work)
         return false;
+      }
+      if (op?.withPick) {
+        // a Loft in hand: a click in another figure is the next shape of it
+        const o = host.pick(x, y, armedMode),
+          next = o ? op.withPick(o) : null;
+        if (next) {
+          op = next;
+          touched = true;
+          refresh();
+        } else if (o) host.say("That shape is picked already");
+        return true;
       }
       if (op) return true; // (the arrow is pulled by a press and drag; a click elsewhere does nothing)
       const o = host.pick(x, y, armedMode);
@@ -271,7 +285,7 @@ export function createOperations(host: OperationHost) {
     /** The sentence for what is open (a persistent notice while it is). */
     words: (): string | null =>
       op
-        ? `${op.title}. ${op.handle?.kind === "orb" ? "Move and turn the orb" : op.handle ? "Drag the arrow or type a number" : "Type a number"}. Right click finishes, Esc cancels.`
+        ? (op.say ?? `${op.title}. ${op.handle?.kind === "orb" ? "Move and turn the orb" : op.handle ? "Drag the arrow or type a number" : "Type a number"}. Right click finishes, Esc cancels.`)
         : null,
     /** What the info bar says while an operation is open: its number (on the left, typed over like any other), standing by the arrow's tip or where the operation says; null: no operation is open. */
     subject(): { info: Info; at: [number, number]; on: InfoHandlers } | null {

@@ -6,7 +6,8 @@ import type { Step } from "../engine/steps/steps.ts";
 import { vOf, type Frame } from "../view/planes.ts";
 import { to3 } from "../sketching/plane.ts";
 import type { V3 } from "../geometry/vec.ts";
-import { extrudeSteps, hollowSteps, mirrorSteps, repeatSteps, revolveSteps, scaleSteps, pushSteps, roundSteps, type Region } from "./extrude.ts";
+import { extrudeSteps, hollowSteps, loftSteps, mirrorSteps, repeatSteps, revolveSteps, scaleSteps, pushSteps, roundSteps, type Region } from "./extrude.ts";
+import { add as addPick, begin as beginPicks, say as sayPicks, type List as PickList } from "./picklist.ts";
 import { stretchRecipe } from "./stretch.ts";
 import { okNumber, type OpOption, type Operation } from "./operation.ts";
 
@@ -499,4 +500,88 @@ export function revolveOp(
     debug: { key: a.key, deg, axis: { point: fr.origin, dir: fr.u } },
   });
   return op(deg, start);
+}
+
+/** a figure that is a shape of a loft: its drawing, its plane and a place inside it */
+export interface LoftSection {
+  key: string;
+  frame: Frame;
+  def: SketchParams;
+  region: Region;
+}
+export interface LoftOperation extends Operation {
+  sections: readonly LoftSection[];
+}
+const LOFT_NEEDS = [{ pick: "region" as const, ask: "pick the shapes, in order", many: true, min: 2 }];
+const sectionName = (s: LoftSection) => `${s.key}@${s.region.pick[0]},${s.region.pick[1]}`;
+
+/**
+ * a loft through closed figures, joined side to side in the order they were picked (`dec_loft_sketches`, `dec_operation_drivers`): the Loft tool's click in a figure opens it, a click in another figure adds that one (the pick
+ * list says which come and when it may be made); chips: smooth or ruled, split to match (sections of different numbers of sides), and for each shape Start (the corner it starts at, on to the next) and Reverse. No number and
+ * no handle: the shapes stand where they were drawn. It adds to the model as it is now.
+ */
+export function loftOp(
+  sections: readonly LoftSection[],
+  st: { ruled?: boolean; split?: boolean; shift?: readonly number[]; rev?: readonly boolean[]; picks?: PickList; current?: () => string | null } = {},
+): LoftOperation {
+  const picks =
+      st.picks ??
+      sections.reduce((l, x) => {
+        const r = addPick(l, { kind: "region", ref: sectionName(x) });
+        return "list" in r ? r.list : l;
+      }, beginPicks(LOFT_NEEDS)),
+    shift = sections.map((_, i) => st.shift?.[i] ?? 0),
+    rev = sections.map((_, i) => st.rev?.[i] ?? false);
+  const again = (more: Partial<typeof st>, secs = sections): LoftOperation => loftOp(secs, { ruled: st.ruled, split: st.split, shift, rev, picks, ...(st.current ? { current: st.current } : {}), ...more });
+  const first = sections[0]!;
+  const options: OpOption[] = [
+    { id: "smooth", label: "Smooth", on: !st.ruled, enabled: true },
+    { id: "ruled", label: "Ruled", on: !!st.ruled, enabled: true },
+    { id: "split", label: "Split to match", on: !!st.split, enabled: true },
+    { id: "nosplit", label: "Do not split", on: !st.split, enabled: true },
+    ...sections.flatMap((_, i): OpOption[] => [
+      { id: `start:${i}`, label: `Start ${i + 1}`, on: false, enabled: true },
+      { id: `rev:${i}`, label: rev[i] ? `Forward ${i + 1}` : `Reverse ${i + 1}`, on: false, enabled: true },
+    ]),
+  ];
+  return {
+    kind: "loft",
+    title: "Loft",
+    label: "Loft",
+    sections,
+    options,
+    numbers: [],
+    active: "",
+    at: to3(first.frame, first.region.centre),
+    handle: null,
+    ghost: null,
+    tilt: null,
+    pulled: 0,
+    say: `${sayPicks(picks, "Loft")}. Right click finishes, Esc cancels.`,
+    withPull: () => null,
+    withNumber: () => null,
+    withActive: () => again({}),
+    withOption: (id) => {
+      if (id === "smooth" || id === "ruled") return again({ ruled: id === "ruled" });
+      if (id === "split" || id === "nosplit") return again({ split: id === "split" });
+      const [what, k] = id.split(":"),
+        i = Number(k);
+      if (!(i >= 0 && i < sections.length)) return again({});
+      if (what === "start") return again({ shift: shift.map((s, j) => (j === i ? s + 1 : s)) });
+      if (what === "rev") return again({ rev: rev.map((r, j) => (j === i ? !r : r)) });
+      return again({});
+    },
+    withPick: (other) => {
+      const o = other as LoftOperation;
+      const s = o.kind === "loft" ? o.sections[0] : undefined;
+      if (!s) return null;
+      const r = addPick(picks, { kind: "region", ref: sectionName(s) });
+      return "list" in r ? again({ picks: r.list }, [...sections, s]) : null;
+    },
+    plan: (recipe) =>
+      sections.length < 2
+        ? { kind: "refuse", why: "Loft: pick a second shape (a loft joins two or more)" }
+        : { kind: "steps", steps: [...recipe, ...loftSteps(recipe, st.current?.() ?? null, sections.map((x) => ({ def: x.def, f: x.frame, pick: x.region.pick })), { ruled: st.ruled, split: st.split, shift, rev })] },
+    debug: { sections: sections.length, ruled: !!st.ruled, split: !!st.split, shift, rev },
+  };
 }

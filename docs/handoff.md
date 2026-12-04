@@ -5914,3 +5914,6 @@ Testing session of `in_1872` (after revolve): check_docs, check_spec, typecheck 
 
 ## Handoff 1588
 Testing session of `in_1874` (after the loft's engine matching): all green but S20 (flake, pinned); the loft engine check passes on the real kernel. No code or test brought up to date.
+
+## Handoff 1589
+`in_1875`, `in_1876`: **loft, page side** (typecheck only, no run). `loftOp`/`LoftOperation` (`interaction/operations.ts`), `loftSteps` (`interaction/extrude.ts`), the Loft tool and icon, `loftOfRegion` and `pick` mode `loft` in `main.ts`, `Operation.withPick` and `Operation.say` and a refused plan that stays open (`controllers/operationcontrol.ts`), step-list names for revolve and loft. K99 with a unit test written, not run. **Answers I assumed for the human's two open questions: no distance numbers, adds only.** **Shared wiring touched (`operationcontrol.ts`, `main.ts`): a testing session is due.** Limits: the picked shapes are not lit, no start dots, no arcs or circles or holes in sections. Next: sweep.
