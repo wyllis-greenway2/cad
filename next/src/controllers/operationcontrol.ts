@@ -86,7 +86,7 @@ export function createOperations(host: OperationHost) {
         const a = r.ok ? plan.then(r.data) : null;
         host.preview?.(a && "steps" in a ? a.steps : null);
       });
-    else host.preview(null);
+    else host.preview(null); // (a plan that is refused or nothing: no preview; applying says why)
   };
   const close = (keepPreview = false) => {
     armed = false;
@@ -111,6 +111,7 @@ export function createOperations(host: OperationHost) {
         if ("steps" in a) host.change(a.steps);
         else host.say(a.why);
       });
+    else if (plan.kind === "refuse") host.say(plan.why);
     return true;
   }
   function cancel(): boolean {

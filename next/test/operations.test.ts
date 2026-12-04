@@ -6,6 +6,7 @@ import { settings } from "../src/settings.ts";
 import type { V3 } from "../src/geometry/vec.ts";
 import type { Frame } from "../src/view/planes.ts";
 import type { Step } from "../src/engine/steps/steps.ts";
+import { stretchRecipe } from "../src/interaction/stretch.ts";
 import { copyOp, extrudeOp, hollowOp, mirrorOp, pushOp, repeatOp, scaleOp, roundOp, type PullInfo } from "../src/interaction/operations.ts";
 import { extrudeSteps } from "../src/interaction/extrude.ts";
 import { mint } from "../src/engine/kernel/id.ts";
@@ -382,4 +383,45 @@ test("[K93] scale: the orb is the pivot, one factor, one scale step", () => {
   assert.deepEqual([st.kind, st.params.k, st.params.pivot], ["scale", 2, [1, 2, 3]]);
   const moved = op.withNumber("k", 2)!.withFrame!({ ...f, origin: [0, 0, 0] });
   assert.deepEqual((moved.plan([]) as unknown as { steps: { params: { pivot: V3 } }[] }).steps[0]!.params.pivot, [0, 0, 0]);
+});
+
+test("[K94] scale each way alone stretches the recipe, exactly, or says why not", () => {
+  const box = (extra: Step[] = []): Step[] => [
+    { id: "sk", kind: "sketchPolygon", params: { points: [[0, 0], [40, 0], [40, 30], [0, 30]] }, inputs: [] },
+    { id: "A", kind: "extrude", params: { d: 20 }, inputs: ["sk"] },
+    ...extra,
+  ];
+  const r = stretchRecipe(box(), [2, 1, 0.5], [0, 0, 0]);
+  assert.ok("steps" in r);
+  assert.deepEqual(r.steps[0]!.params.points, [[0, 0], [80, 0], [80, 30], [0, 30]]);
+  assert.equal(r.steps[1]!.params.d, 10, "the distance along the plane's normal (z) is scaled by z's factor");
+  assert.equal(r.steps[0]!.id, "sk", "the steps keep their names, so the faces keep theirs");
+  // about a pivot not at the origin, a plane that is moved along its normal moves with it
+  const up = stretchRecipe([{ id: "sk", kind: "sketchPolygon", params: { points: [[0, 0], [4, 0], [4, 4]], offset: 10 }, inputs: [] }], [1, 1, 2], [0, 0, 5]);
+  assert.ok("steps" in up);
+  assert.equal(up.steps[0]!.params.offset, 15);
+  // a plane facing along X: local x is world y, local y is world z
+  const yz = stretchRecipe([{ id: "sk", kind: "sketchPolygon", params: { plane: "YZ", points: [[1, 1], [2, 1], [2, 2]] }, inputs: [] }], [1, 3, 5], [0, 0, 0]);
+  assert.ok("steps" in yz);
+  assert.deepEqual(yz.steps[0]!.params.points, [[3, 5], [6, 5], [6, 10]]);
+  // a move is stretched along each axis
+  const mv = stretchRecipe(box([{ id: "m1", kind: "move", params: { by: [10, 10, 10] }, inputs: ["A"] }]), [2, 1, 3], [0, 0, 0]);
+  assert.ok("steps" in mv);
+  assert.deepEqual(mv.steps[2]!.params.by, [20, 10, 30]);
+  // what would not stay exact is refused in words
+  const circle: Step[] = [{ id: "c", kind: "sketchCircle", params: { r: 5 }, inputs: [] }];
+  assert.ok("why" in stretchRecipe(circle, [2, 1, 1], [0, 0, 0]), "a circle would be an ellipse");
+  assert.ok("steps" in stretchRecipe(circle, [2, 2, 1], [0, 0, 0]), "but not when the two ways across it are alike");
+  assert.ok("why" in stretchRecipe(box([{ id: "R", kind: "round", params: { edges: [], size: 1 }, inputs: ["A"] }]), [2, 1, 1], [0, 0, 0]));
+  assert.ok("why" in stretchRecipe(box(), [0, 1, 1], [0, 0, 0]), "a factor of nothing");
+  // the operation: the chip, three numbers, the refusal
+  const op = scaleOp({ body: "A", id: "scale:1" }, { origin: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0], normal: [0, 0, 1] } as Frame);
+  const per = op.withOption("axes");
+  assert.deepEqual(per.numbers.map((n) => n.id), ["kx", "ky", "kz"]);
+  assert.equal(per.plan(box()).kind, "nothing");
+  const two = per.withNumber("kx", 2)!;
+  const plan = two.plan(box());
+  assert.equal(plan.kind, "steps");
+  assert.equal(two.plan([...box(), { id: "R", kind: "round", params: { edges: [], size: 1 }, inputs: ["A"] }]).kind, "refuse");
+  assert.equal(scaleOp({ body: "A", id: "s", several: true }, { origin: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0], normal: [0, 0, 1] } as Frame).options[0]!.enabled, false);
 });

@@ -129,7 +129,7 @@ export function createBodyOps(host: BodyOpsHost) {
         const frame: Frame = { origin: [mid[0] + (hi[0]! - lo[0]!) * 1.25, mid[1], mid[2]], normal: [0, 0, 1], u: [1, 0, 0] },
           named = { body: sel.body, ...(of ? { of } : {}), start: mid };
         if (id === "body:scale")
-          return scaleOp({ body: sel.body, ...(of ? { of } : {}), id: `scale:${++opened}` }, { origin: mid, normal: [0, 0, 1], u: [1, 0, 0] });
+          return scaleOp({ body: sel.body, ...(of ? { of } : {}), several: mesh.bodies.length > 1, id: `scale:${++opened}` }, { origin: mid, normal: [0, 0, 1], u: [1, 0, 0] });
         return id === "body:copy" ? copyOp({ ...named, id: `copy:${++opened}` }, frame) : repeatOp({ ...named, id: `repeat:${++opened}` }, frame);
       }
       if (id === "body:hollow" && mesh && (f || sel.whole.length)) {

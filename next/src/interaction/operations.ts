@@ -7,6 +7,7 @@ import { vOf, type Frame } from "../view/planes.ts";
 import { to3 } from "../sketching/plane.ts";
 import type { V3 } from "../geometry/vec.ts";
 import { extrudeSteps, hollowSteps, mirrorSteps, repeatSteps, scaleSteps, pushSteps, roundSteps, type Region } from "./extrude.ts";
+import { stretchRecipe } from "./stretch.ts";
 import { okNumber, type OpOption, type Operation } from "./operation.ts";
 
 /** what a sketch that lies on a face of a body is made from: the face and the step that made the body */
@@ -408,13 +409,30 @@ export function copyOp(a: { body: string; of?: Id; id: string; start: V3 }, fram
   return op(frame);
 }
 
-/** a body made larger or smaller, all together, about the orb (`dec_operation_drivers`); the number is the factor, 1 at first. `id` names the orb's pose; `of`: which body, when the answer has several. */
-export function scaleOp(a: { body: string; of?: Id; id: string }, frame: Frame, k = 1): Operation {
-  const op = (frame: Frame, k: number, active: string): Operation => ({
+/**
+ * a body made larger or smaller about the orb (`dec_operation_drivers`): one factor for all three ways, or with the chip "Each way alone" one factor for each of X, Y and Z, which stretches the recipe (`interaction/stretch.ts`,
+ * `dec_scale_axes`) and is refused in words where that cannot be exact. The factors are 1 at first. `id` names the orb's pose; `of`: which body, when the answer has several (a stretch is of the whole model: not offered then).
+ */
+export function scaleOp(a: { body: string; of?: Id; id: string; several?: boolean }, frame: Frame, k = 1, st: { f?: V3; per?: boolean; active?: string } = {}): Operation {
+  const per = !!st.per,
+    f: V3 = st.f ?? [k, k, k],
+    active = st.active ?? (per ? "kx" : "k");
+  const num = (id: string, title: string, value: number) => ({ id, title, value, step: 0.1, min: 0.01, unit: "" as const });
+  const numbers = per ? [num("kx", "Scale along X (type a number)", f[0]), num("ky", "Scale along Y (type a number)", f[1]), num("kz", "Scale along Z (type a number)", f[2])] : [num("k", "Scale (type a number)", k)];
+  const op = (frame: Frame, k: number, st: { f?: V3; per?: boolean; active?: string }): Operation => scaleOp(a, frame, k, st);
+  return {
     kind: "scale",
     title: "Scale",
-    options: [],
-    numbers: [{ id: "k", title: "Scale (type a number)", value: k, step: 0.1, min: 0.01, unit: "" }],
+    options: [
+      {
+        id: "axes",
+        label: "Each way alone",
+        on: per,
+        enabled: !a.several,
+        ...(a.several ? { why: "a stretch is of the whole model: this one has several bodies" } : {}),
+      },
+    ],
+    numbers,
     active,
     at: frame.origin,
     handle: { kind: "orb", id: a.id, frame },
@@ -422,13 +440,24 @@ export function scaleOp(a: { body: string; of?: Id; id: string }, frame: Frame, 
     tilt: null,
     pulled: 0,
     withPull: () => null,
-    withNumber: (_id, v) => (okNumber(op(frame, k, active).numbers[0]!, v) ? op(frame, v, active) : null),
-    withActive: () => op(frame, k, "k"),
-    withOption: () => op(frame, k, active),
-    withFrame: (f) => op(f, k, active),
-    plan: (recipe) =>
-      k === 1 ? { kind: "nothing" } : { kind: "steps", steps: [...recipe, ...scaleSteps(recipe, a.body, k, frame.origin, a.of)] },
-    debug: { k, pivot: frame.origin },
-  });
-  return op(frame, k, "k");
+    withNumber: (id, v) => {
+      const n = numbers.find((x) => x.id === id);
+      if (!n || !okNumber(n, v)) return null;
+      if (id === "k") return op(frame, v, { active });
+      const g: V3 = [...f];
+      g[id === "kx" ? 0 : id === "ky" ? 1 : 2] = v;
+      return op(frame, k, { f: g, per: true, active });
+    },
+    withActive: (id) => op(frame, k, { f, per, active: id }),
+    withOption: (id) => (id === "axes" && !a.several ? (per ? op(frame, f[0], { active: "k" }) : op(frame, k, { f: [k, k, k], per: true, active: "kx" })) : op(frame, k, { f, per, active })),
+    withFrame: (fr) => op(fr, k, { f, per, active }),
+    plan: (recipe) => {
+      if (!per) return k === 1 ? { kind: "nothing" } : { kind: "steps", steps: [...recipe, ...scaleSteps(recipe, a.body, k, frame.origin, a.of)] };
+      if (f.every((x) => x === 1)) return { kind: "nothing" };
+      if (f.every((x) => x === f[0])) return { kind: "steps", steps: [...recipe, ...scaleSteps(recipe, a.body, f[0], frame.origin, a.of)] };
+      const r = stretchRecipe(recipe, f, frame.origin);
+      return "why" in r ? { kind: "refuse", why: r.why } : { kind: "steps", steps: r.steps };
+    },
+    debug: { k, f, per, pivot: frame.origin },
+  };
 }

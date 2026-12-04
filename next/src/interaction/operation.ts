@@ -58,6 +58,7 @@ export type Ghost =
 export type Plan =
   | { kind: "steps"; steps: Step[] }
   | { kind: "ask"; ask: Ask; then(data: unknown): { steps: Step[] } | { why: string } }
+  | { kind: "refuse"; why: string }
   | { kind: "nothing" };
 
 export interface Operation {

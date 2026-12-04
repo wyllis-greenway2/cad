@@ -40,5 +40,17 @@ check("a mirror in the plane x = 40 is ok with 2 bodies", mir.r.status.kind === 
 check("... of twice the volume", near(mir.vol, box * 2, 1e-6), String(mir.vol));
 const copy = run([{ id: "r1", kind: "pattern", params: { kind: "linear", by: [0, 40, 0], count: 2 }, inputs: ["A"] }]);
 check("a copy (a linear pattern of 2) makes 2 bodies", copy.r.status.kind === "ok" && copy.body.bodies.length === 2, JSON.stringify(copy.r.status));
+// a stretch of the recipe (`interaction/stretch.ts`): X by 2, Y by 1, Z by 0.5 gives an 80 x 30 x 10 box of 2400 x 1, the faces still named
+import { stretchRecipe } from "../src/interaction/stretch.ts";
+const st = stretchRecipe(base, [2, 1, 0.5], [0, 0, 0]);
+check("a stretch of the box recipe is made", "steps" in st);
+if ("steps" in st) {
+  const e = new Engine(st.steps);
+  e.build();
+  const r = e.result("A");
+  check("... the stretched box is ok", r.status.kind === "ok", JSON.stringify(r.status));
+  check("... and is 80 x 30 x 10 (volume 24000)", near(K.volume((r.value as Body).solid), 80 * 30 * 10, 1e-6), "");
+  check("... the top is still `A.end`", (r.value as Body).faces.some((f) => f.id.step === "A" && f.id.role === "end"));
+}
 void mint;
 if (failureCount()) process.exit(1);
