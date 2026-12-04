@@ -126,3 +126,6 @@ Docs, spec, typecheck OK; unit 221/221; dev checks 52/52; browser 90/90 (S20 and
 
 ## Testing session after the loft's engine matching (`in_1874`)
 Docs, spec, typecheck OK; unit 222/222; dev checks 52/52 (the loft checks of `orb-ops-check` pass: refused without split, a body with it, a cut side named, shifted and reversed); browser 89/90. **Pinned:** S20 (the measured number's padlock) failed again, the third of four browser runs today; it passes alone, so it is a timing flake, but a frequent one: the test should wait for the bubble (`sketching.browser.ts:951`), the human to say.
+
+## Testing session after the loft's page side (`in_1877`)
+Docs, spec, typecheck OK; unit 223/223; dev checks 52/52; browser 90/90 (S20 passed this time). Nothing brought up to date. Still not exercised in a page by any check: the Loft, Revolve, Mirror, Repeat, Copy and Scale tools, the stretch, Hollow and the two-distance chamfer, and the refused-plan-stays-open change.
