@@ -24,6 +24,7 @@ export interface PullInfo {
   why: string;
   suggested: boolean;
   cylinder?: { r: number; point: readonly number[]; dir: readonly number[] };
+  /** a round or chamfer face moved by its own number: the size, which is then the number shown */ size?: number;
 }
 const KIND_LABEL: Record<PullKind, string> = { edit: "Move", push: "Extrude", move: "Extend", offset: "Offset" };
 
@@ -127,7 +128,9 @@ export function pushOp(
       ...(k.ok ? {} : { why: k.why }),
     }));
   // the offset of a round wall is shown as the diameter it makes (the old app's); the pull is the distance the wall moves, which is what the engine takes
-  const wall = chosen === "offset" ? a.wall : undefined,
+  // (a round wall is moved by offset, or by the circle's own radius when a circle made it: either way the number is the diameter it makes)
+  const wall = chosen === "offset" || chosen === "edit" ? a.wall : undefined,
+    rounding = chosen === "edit" ? a.kinds.find((k) => k.mode === "edit")?.size : undefined, // (a chamfer or round face: its step's size, the number the old app showed)
     sign = wall?.grows === false ? -1 : 1,
     diameter = (dist: number) => 2 * (wall!.r + sign * dist),
     distance = (dia: number) => sign * (dia / 2 - wall!.r);
@@ -138,8 +141,8 @@ export function pushOp(
     numbers: [
       {
         id: "d",
-        title: wall ? "Diameter (type a number)" : "Distance (type a number)",
-        value: wall ? diameter(value) : value,
+        title: wall ? "Diameter (type a number)" : rounding !== undefined ? "Size (type a number)" : "Distance (type a number)",
+        value: wall ? diameter(value) : rounding !== undefined ? rounding - value : value,
       },
     ],
     active: "d",
@@ -147,13 +150,16 @@ export function pushOp(
     handle: { kind: "pull", base: a.at, normal: a.normal },
     ...(a.snap ? { snap: a.snap } : {}),
     // (several faces: each moved by its own normal, so the positions are moved here and the ghost itself stays put)
-    ghost: several
+    // (a round wall or a rounding changes shape, it does not slide: the preview of the steps shows it, so no ghost)
+    ghost: wall || rounding !== undefined
+      ? null
+      : several
       ? { faceMove: { positions: movedFaces([a, ...a.more!], value), n: [0, 0, 0], d: value } }
       : { faceMove: { positions: a.positions, n: a.normal, d: value } },
     tilt: null,
     pulled: value,
     withPull: (d) => op(d),
-    withNumber: (_id, v) => op(wall ? distance(v) : v),
+    withNumber: (_id, v) => op(wall ? distance(v) : rounding !== undefined ? rounding - v : v),
     withActive: () => op(value),
     withOption: (id) => pushOp(a, id as PullKind, value),
     plan: (recipe) => {
@@ -162,7 +168,7 @@ export function pushOp(
         // Move: the step that made the face takes the new number: the worker says which and what
         return {
           kind: "ask",
-          ask: { what: "originalEdit", step: a.body, face: a.ref, dist: value },
+          ask: { what: "originalEdit", step: a.body, face: a.ref, dist: value, ...(wall ? { grows: wall.grows } : {}) },
           then: (data) => {
             const r = data as { step?: string; params?: Record<string, unknown>; why?: string };
             return r.step && r.params

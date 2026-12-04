@@ -7432,3 +7432,12 @@ Answering the AI's suggestion to take `q_first_customer_and_route` next.
 
 ## in_1879 — 2026-12-04 — directive
 > yes, run a testing session
+
+## in_1880 — 2026-12-04 — question
+> okay so does the new prototype have all the abilities as the old one?
+
+## in_1881 — 2026-12-04 — question
+> does the new app look much better built?
+
+## in_1882 — 2026-12-04 — directive
+> the body modifications dont work anything like the old app and they dont seem to work at all. Look adjusting a cylinder diameter seems to just pull it sideways in preview? also adjusting a cylinder chamfer seems to pull the whole surface in space rather than adjust the chamfer?

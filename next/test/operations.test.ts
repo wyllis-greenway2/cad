@@ -239,6 +239,26 @@ test("[K58] a pull on a round wall shows its diameter as the number: 50 typed on
   assert.equal(((hole.plan([]) as { steps: Step[] }).steps[0]!.params as { dist: number }).dist, -5, "a hole's wall goes the other way");
 });
 
+test("[K102] a pull on a round wall made from a circle, or on a round or chamfer face, edits that step's own number: no ghost slides the face, the number is the diameter or the size", () => {
+  const wallKinds: PullInfo[] = [
+    { mode: "edit", ok: true, why: "", suggested: true },
+    { mode: "offset", ok: false, why: "a face beside the wall is round", suggested: false, cylinder: { r: 20, point: [0, 0, 0], dir: [0, 0, 1] } },
+  ];
+  const base = { ref: id, body: "e1", at: [20, 0, 10] as V3, normal: [1, 0, 0] as V3, positions: new Float32Array(9) };
+  const post = pushOp({ ...base, kinds: wallKinds, wall: { r: 20, grows: true } });
+  assert.equal(activeOf(post)!.value, 40, "the number is the diameter");
+  assert.equal(post.ghost, null, "a wall changes its radius: it is not slid along one direction");
+  const ask = (withValue(post, 50)!.plan([]) as { ask: { what: string; dist: number; grows?: boolean } }).ask;
+  assert.deepEqual([ask.what, ask.dist, ask.grows], ["originalEdit", 5, true]);
+  const hole = withValue(pushOp({ ...base, kinds: wallKinds, wall: { r: 20, grows: false } }), 50)!;
+  assert.equal((hole.plan([]) as { ask: { dist: number; grows?: boolean } }).ask.grows, false, "a hole's wall goes the other way");
+  const chamfer = pushOp({ ...base, kinds: [{ mode: "edit", ok: true, why: "", suggested: true, size: 2.34 }] });
+  assert.equal(activeOf(chamfer)!.value, 2.34, "the number is the size of the chamfer");
+  assert.equal(chamfer.ghost, null);
+  const bigger = withValue(chamfer, 3)!;
+  assert.equal(Math.round((bigger.plan([]) as { ask: { dist: number } }).ask.dist * 100) / 100, -0.66, "a bigger size is a push in");
+});
+
 // ---- named numbers, a chamfer of two distances, hollow (`dec_operation_packaging`, the first slice) ----
 const edgeA = { a: mint("A", "end"), b: mint("A", "side") } as never;
 const chamferArgs = { body: "A", edges: [edgeA], kind: "chamfer" as const, at: [0, 0, 0] as V3, normal: [0, 1, 0] as V3 };

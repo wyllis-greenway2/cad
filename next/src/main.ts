@@ -288,6 +288,7 @@ const bodyOps = createBodyOps({
   faceFacts: plane.faceFacts,
   planes: scenePlanes,
   view: viewport,
+  say: (t) => say(t),
 });
 const bmove = createBodyMove({
   meshes: () => studio.state().meshes,

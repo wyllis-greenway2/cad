@@ -20,6 +20,8 @@ export interface BodyOpsHost {
   /** the camera, to put an arrow a little way from the click in pixels */
   view(): Viewport;
   faceFacts(body: string, id: string): { ne: readonly number[]; ce: readonly number[] } | null;
+  /** a sentence for the person (why a face cannot be pulled) */
+  say(text: string): void;
 }
 /** the triangles of a face (x y z each) */
 function facePositions(
@@ -159,6 +161,11 @@ export function createBodyOps(host: BodyOpsHost) {
         const positions = facePositions(mesh, f);
         const r = await studio.ask({ what: "pullModes", step: sel.body, face: f.ref }); // the kinds of pull this face has, from the worker
         const kinds = r.ok ? (r.data as PullInfo[]) : [{ mode: "push" as const, ok: true, why: "", suggested: true }];
+        if (!kinds.some((k) => k.ok)) {
+          // no way to pull this face (never push it by default: a round face is not a prism)
+          host.say(`This face cannot be pushed or pulled yet: ${kinds.find((k) => k.why)?.why ?? "no kind of pull applies"}`);
+          return null;
+        }
         const click = faceAnchor(mesh, f, sel.at),
           nc = normalAt(mesh, f, click),
           at = spotBeside(click, wayAcross(host.view().cam, nc), mmNear(click), (p) => nearOnFace(mesh, f, p)), // (the arrow stands on the face a little way from where it was clicked)
