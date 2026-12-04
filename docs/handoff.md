@@ -5887,3 +5887,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1579
 `in_1865`: **slice 2, copy** (typecheck only, no test run). `copyOp` (`interaction/operations.ts`), `body:copy` sharing repeat's box and orb start in `controllers/bodyops.ts`, the Copy tool and icon. K92 with a unit test written, not run. Nothing new in the shared wiring. Next: scale (uniform `scale` step, per-axis `stretch`), the first new engine piece; then a testing session is worth asking for (mirror, repeat, copy have never run in a page).
+
+## Handoff 1580
+`in_1866`: **slice 2, scale all together** (typecheck only, no run). Engine: `K.scale` (`engine/kernel/kernel.ts`) and the `scale` step (`engine/steps/steps.ts`, scoped and body-required as `move`). Page: `scaleOp`, `scaleSteps`, `body:scale`, the Scale tool and icon, step-list titles. K93 with a unit test written, not run. **Unproven: the kernel's scale transform in the wasm build (the engine changed: a testing session, with a dev check for it, is due).** Not built: per-axis (`stretch`, `dec_scale_axes`) and the orb's scale mode with axis arrows. Slice 2 is otherwise done (mirror, repeat, copy, scale).

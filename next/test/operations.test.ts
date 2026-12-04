@@ -6,7 +6,7 @@ import { settings } from "../src/settings.ts";
 import type { V3 } from "../src/geometry/vec.ts";
 import type { Frame } from "../src/view/planes.ts";
 import type { Step } from "../src/engine/steps/steps.ts";
-import { copyOp, extrudeOp, hollowOp, mirrorOp, pushOp, repeatOp, roundOp, type PullInfo } from "../src/interaction/operations.ts";
+import { copyOp, extrudeOp, hollowOp, mirrorOp, pushOp, repeatOp, scaleOp, roundOp, type PullInfo } from "../src/interaction/operations.ts";
 import { extrudeSteps } from "../src/interaction/extrude.ts";
 import { mint } from "../src/engine/kernel/id.ts";
 import { activeOf, nextNumber, okNumber, stepped, withValue } from "../src/interaction/operation.ts";
@@ -368,4 +368,18 @@ test("[K92] copy: the orb is where the copy goes; no number; a linear pattern of
   assert.equal(op.plan([]).kind, "nothing", "the orb has not moved: the copy would lie on the body");
   const st = (op.withFrame!(f(7)).plan([]) as unknown as { steps: { kind: string; params: Record<string, unknown> }[] }).steps[0]!;
   assert.deepEqual([st.kind, st.params.kind, st.params.count, st.params.by], ["pattern", "linear", 2, [0, 7, 0]]);
+});
+
+test("[K93] scale: the orb is the pivot, one factor, one scale step", () => {
+  const f: Frame = { origin: [1, 2, 3], u: [1, 0, 0], v: [0, 1, 0], normal: [0, 0, 1] } as Frame;
+  const op = scaleOp({ body: "b1", id: "scale:1" }, f);
+  assert.equal(op.handle?.kind, "orb");
+  assert.deepEqual(op.numbers.map((n) => [n.id, n.value]), [["k", 1]]);
+  assert.equal(op.plan([]).kind, "nothing", "a factor of 1 changes nothing");
+  assert.equal(op.withNumber("k", 0), null);
+  assert.equal(op.withNumber("k", -2), null);
+  const st = (op.withNumber("k", 2)!.plan([]) as unknown as { steps: { kind: string; params: Record<string, unknown> }[] }).steps[0]!;
+  assert.deepEqual([st.kind, st.params.k, st.params.pivot], ["scale", 2, [1, 2, 3]]);
+  const moved = op.withNumber("k", 2)!.withFrame!({ ...f, origin: [0, 0, 0] });
+  assert.deepEqual((moved.plan([]) as unknown as { steps: { params: { pivot: V3 } }[] }).steps[0]!.params.pivot, [0, 0, 0]);
 });

@@ -8,7 +8,7 @@ import { edgeAnchor, faceAnchor, nearOnFace, nearestOnEdges, normalAt } from "..
 import { asideMm, spotBeside, wayAcross } from "../interaction/arrowspot.ts";
 import { edgesAround } from "../interaction/pick.ts";
 import type { Operation } from "../interaction/operation.ts";
-import { hollowOp, copyOp, mirrorOp, repeatOp, pushOp, roundOp, type PullInfo } from "../interaction/operations.ts";
+import { hollowOp, copyOp, mirrorOp, repeatOp, scaleOp, pushOp, roundOp, type PullInfo } from "../interaction/operations.ts";
 import type { createStudio } from "../app/studio.ts";
 import { add, unit, type V3 } from "../geometry/vec.ts";
 import type { Frame } from "../view/planes.ts";
@@ -109,7 +109,7 @@ export function createBodyOps(host: BodyOpsHost) {
           frame: { origin: [hi[0]!, (lo[1]! + hi[1]!) / 2, (lo[2]! + hi[2]!) / 2], normal: [1, 0, 0], u: [0, 1, 0] },
         });
       }
-      if ((id === "body:repeat" || id === "body:copy") && mesh && (f || sel.whole.length)) {
+      if ((id === "body:repeat" || id === "body:copy" || id === "body:scale") && mesh && (f || sel.whole.length)) {
         // the orb begins at the body's middle, the second copy one width along X on: the human moves it to where the copies go
         const owner = f ? (f.body ?? "") : (sel.whole[0] ?? ""),
           lo: V3 = [Infinity, Infinity, Infinity],
@@ -128,6 +128,8 @@ export function createBodyOps(host: BodyOpsHost) {
           mid: V3 = [(lo[0]! + hi[0]!) / 2, (lo[1]! + hi[1]!) / 2, (lo[2]! + hi[2]!) / 2];
         const frame: Frame = { origin: [mid[0] + (hi[0]! - lo[0]!) * 1.25, mid[1], mid[2]], normal: [0, 0, 1], u: [1, 0, 0] },
           named = { body: sel.body, ...(of ? { of } : {}), start: mid };
+        if (id === "body:scale")
+          return scaleOp({ body: sel.body, ...(of ? { of } : {}), id: `scale:${++opened}` }, { origin: mid, normal: [0, 0, 1], u: [1, 0, 0] });
         return id === "body:copy" ? copyOp({ ...named, id: `copy:${++opened}` }, frame) : repeatOp({ ...named, id: `repeat:${++opened}` }, frame);
       }
       if (id === "body:hollow" && mesh && (f || sel.whole.length)) {

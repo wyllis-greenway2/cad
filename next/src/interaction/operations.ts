@@ -6,8 +6,8 @@ import type { Step } from "../engine/steps/steps.ts";
 import { vOf, type Frame } from "../view/planes.ts";
 import { to3 } from "../sketching/plane.ts";
 import type { V3 } from "../geometry/vec.ts";
-import { extrudeSteps, hollowSteps, mirrorSteps, repeatSteps, pushSteps, roundSteps, type Region } from "./extrude.ts";
-import type { OpOption, Operation } from "./operation.ts";
+import { extrudeSteps, hollowSteps, mirrorSteps, repeatSteps, scaleSteps, pushSteps, roundSteps, type Region } from "./extrude.ts";
+import { okNumber, type OpOption, type Operation } from "./operation.ts";
 
 /** what a sketch that lies on a face of a body is made from: the face and the step that made the body */
 export interface Source {
@@ -406,4 +406,29 @@ export function copyOp(a: { body: string; of?: Id; id: string; start: V3 }, fram
     debug: { by: frame.origin },
   });
   return op(frame);
+}
+
+/** a body made larger or smaller, all together, about the orb (`dec_operation_drivers`); the number is the factor, 1 at first. `id` names the orb's pose; `of`: which body, when the answer has several. */
+export function scaleOp(a: { body: string; of?: Id; id: string }, frame: Frame, k = 1): Operation {
+  const op = (frame: Frame, k: number, active: string): Operation => ({
+    kind: "scale",
+    title: "Scale",
+    options: [],
+    numbers: [{ id: "k", title: "Scale (type a number)", value: k, step: 0.1, min: 0.01, unit: "" }],
+    active,
+    at: frame.origin,
+    handle: { kind: "orb", id: a.id, frame },
+    ghost: null,
+    tilt: null,
+    pulled: 0,
+    withPull: () => null,
+    withNumber: (_id, v) => (okNumber(op(frame, k, active).numbers[0]!, v) ? op(frame, v, active) : null),
+    withActive: () => op(frame, k, "k"),
+    withOption: () => op(frame, k, active),
+    withFrame: (f) => op(f, k, active),
+    plan: (recipe) =>
+      k === 1 ? { kind: "nothing" } : { kind: "steps", steps: [...recipe, ...scaleSteps(recipe, a.body, k, frame.origin, a.of)] },
+    debug: { k, pivot: frame.origin },
+  });
+  return op(frame, k, "k");
 }

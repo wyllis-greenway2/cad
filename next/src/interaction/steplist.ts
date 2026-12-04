@@ -31,11 +31,12 @@ const TITLE: Record<string, string> = {
   shell: "Hollow",
   mirror: "Mirror",
   pattern: "Repeat",
+  scale: "Scale",
   move: "Move",
   turn: "Turn",
 };
 /** what a step's number is called on its row (a key not here is its own name) */
-const NUMBER_LABEL: Record<string, string> = { d: "Distance", size: "Size", size2: "Second distance", t: "Wall", n: "Bodies", deg: "Whole turn" };
+const NUMBER_LABEL: Record<string, string> = { d: "Distance", size: "Size", size2: "Second distance", t: "Wall", n: "Bodies", k: "Scale", deg: "Whole turn" };
 const ICON: Record<string, string> = {
   sketch: "sketch",
   sketchPolygon: "sketch",
@@ -47,6 +48,7 @@ const ICON: Record<string, string> = {
   shell: "hollow",
   mirror: "mirror",
   pattern: "repeat",
+  scale: "scale",
 };
 
 export function rowsOf(steps: readonly Step[], snap: readonly StepSnap[]): Row[] {

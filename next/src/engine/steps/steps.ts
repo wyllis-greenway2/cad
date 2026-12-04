@@ -513,6 +513,15 @@ export const kinds: Record<string, Kind> = {
       return checked(carry(m.solid, m.report, [body], [], step.id, age), "the move");
     },
   },
+  /** the whole body made `k` times as large about the point `pivot` (the origin when not said); every face keeps its id */
+  scale: {
+    outputs: "body",
+    run: (inputs, { step, age }) => {
+      const body = needBody(inputs[0]),
+        m = K.scale(body.solid, num(step.params, "k"), (step.params.pivot as RV3 | undefined) ?? [0, 0, 0]);
+      return checked(carry(m.solid, m.report, [body], [], step.id, age), "the scale");
+    },
+  },
   /** the whole body turned about an axis (through the origin, or through `pivot`) */
   turn: {
     outputs: "body",
@@ -534,6 +543,7 @@ meta("round", { main: "size", changes: true, scope: (p) => (p.edges as { a: Id }
 meta("dimension", { main: "value", scope: (p) => p.b ?? null });
 meta("combine", { changes: true });
 meta("turn", { main: "deg", scope: (p) => (p.body && p.body !== "all" ? p.body : null), bodyRequired: true });
+meta("scale", { main: "k", scope: (p) => (p.body && p.body !== "all" ? p.body : null), bodyRequired: true });
 meta("move", { scope: (p) => (p.body && p.body !== "all" ? p.body : null), bodyRequired: true });
 meta("imprint", { scope: (_p, inputs) => (inputs[1] as { face?: Id } | undefined)?.face ?? null });
 

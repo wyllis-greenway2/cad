@@ -147,6 +147,15 @@ const FIXED: ToolSpec[] = [
     needs: [{ pick: "body", ask: "Select the body to copy", orWhole: true }],
   },
   {
+    id: "scale",
+    icon: "scale",
+    label: "Scale a body",
+    group: "model",
+    kind: "face",
+    arg: "body:scale",
+    needs: [{ pick: "body", ask: "Select the body to scale", orWhole: true }],
+  },
+  {
     id: "move",
     icon: "moveFace",
     label: "Move / turn a body",

@@ -169,6 +169,12 @@ export function mirrorSteps(recipe: readonly Step[], body: string, point: V3, no
   while (recipe.some((s) => s.id === `m${n}`)) n++;
   return [{ id: `m${n}`, kind: "mirror", params: { ...(of ? { body: of } : {}), plane: { point, normal: unit(normal) } }, inputs: [body] }];
 }
+/** a body made `k` times as large about the point `pivot` (`of`: which body, when the answer has several) */
+export function scaleSteps(recipe: readonly Step[], body: string, k: number, pivot: V3, of?: Id): Step[] {
+  let n = 1;
+  while (recipe.some((s) => s.id === `k${n}`)) n++;
+  return [{ id: `k${n}`, kind: "scale", params: { k, pivot, ...(of ? { body: of } : {}) }, inputs: [body] }];
+}
 /** a body repeated: `count` bodies in all (the original included), each the step `by` from the one before (linear), or turned about the axis through `point` along `dir` (circular, `deg`: the whole turn); `of`: which body, when the answer has several */
 export function repeatSteps(
   recipe: readonly Step[],

@@ -613,6 +613,15 @@ export function move(a: Solid, by: RV3): Made {
   mk.Build(progress());
   return { solid: new Solid(mk.Shape()), report: reportOf(mk) };
 }
+/** the body made `k` times as large about the point `pivot` (`k` above nothing); every face is the face it was, scaled */
+export function scale(a: Solid, k: number, pivot: RV3 = [0, 0, 0]): Made {
+  if (!(k > 0) || !isFinite(k)) fail("the scale must be a number above nothing");
+  const tr = t(new oc.gp_Trsf());
+  tr.SetScale(t(new oc.gp_Pnt(pivot[0], pivot[1], pivot[2])), k);
+  const mk = t(new oc.BRepBuilderAPI_Transform(a.raw, tr, true));
+  mk.Build(progress());
+  return { solid: new Solid(mk.Shape()), report: reportOf(mk) };
+}
 export function common(a: Solid, b: Solid): Made {
   const op = boolean(oc.BRepAlgoAPI_Common, a.raw, b.raw);
   if (!op.IsDone()) fail("the intersection failed");
