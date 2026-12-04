@@ -129,3 +129,6 @@ Docs, spec, typecheck OK; unit 222/222; dev checks 52/52 (the loft checks of `or
 
 ## Testing session after the loft's page side (`in_1877`)
 Docs, spec, typecheck OK; unit 223/223; dev checks 52/52; browser 90/90 (S20 passed this time). Nothing brought up to date. Still not exercised in a page by any check: the Loft, Revolve, Mirror, Repeat, Copy and Scale tools, the stretch, Hollow and the two-distance chamfer, and the refused-plan-stays-open change.
+
+## Testing session after sweep (`in_1879`)
+Docs, spec, typecheck OK; unit 225/225; dev checks 52/52 (`orb-ops-check`: a square swept 20 along a straight path is 320 in all three placements, and swept up 20 and round a quarter turn of radius 20 (a line and an arc) is 822.65 against 822.7 by area times path length: the kernel's path of lines and arcs works; `engine-curved-check` still passes, so the existing sweep is as before); browser 89/90. **Brought up to date:** `sweeppath.test.ts` (it expected a chain to start at one end; either end may, `fromNearEnd` picks). **Pinned:** S20 failed again (4 of the 6 browser runs of the day; passes alone): a timing flake in `sketching.browser.ts:951`, frequent enough that the test should wait for the bubble; the human to say. Not exercised in a page: the Sweep, Loft, Revolve, Mirror, Repeat, Copy and Scale tools, the stretch, Hollow, the two-distance chamfer.
