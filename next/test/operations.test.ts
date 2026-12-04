@@ -7,6 +7,7 @@ import type { V3 } from "../src/geometry/vec.ts";
 import type { Frame } from "../src/view/planes.ts";
 import type { Step } from "../src/engine/steps/steps.ts";
 import { stretchRecipe } from "../src/interaction/stretch.ts";
+import { revolveOp } from "../src/interaction/operations.ts";
 import { copyOp, extrudeOp, hollowOp, mirrorOp, pushOp, repeatOp, scaleOp, roundOp, type PullInfo } from "../src/interaction/operations.ts";
 import { extrudeSteps } from "../src/interaction/extrude.ts";
 import { mint } from "../src/engine/kernel/id.ts";
@@ -424,4 +425,71 @@ test("[K94] scale each way alone stretches the recipe, exactly, or says why not"
   assert.equal(plan.kind, "steps");
   assert.equal(two.plan([...box(), { id: "R", kind: "round", params: { edges: [], size: 1 }, inputs: ["A"] }]).kind, "refuse");
   assert.equal(scaleOp({ body: "A", id: "s", several: true }, { origin: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0], normal: [0, 0, 1] } as Frame).options[0]!.enabled, false);
+});
+
+test("[K94] the page's own sketch is stretched with its numbers", () => {
+  const sketch = (cons: unknown[], extra: Record<string, unknown> = {}): Step[] => [
+    {
+      id: "s1",
+      kind: "sketch",
+      params: {
+        frame: { origin: [0, 0, 0], xDir: [1, 0, 0], normal: [0, 0, 1] },
+        points: [{ id: "a", x: 0, y: 0 }, { id: "b", x: 40, y: 0 }, { id: "c", x: 40, y: 30 }, { id: "d", x: 0, y: 30 }],
+        lines: [{ id: "ab", a: "a", b: "b" }, { id: "bc", a: "b", b: "c" }, { id: "cd", a: "c", b: "d" }, { id: "da", a: "d", b: "a" }],
+        pick: [[20, 15]],
+        constraints: cons,
+        ...extra,
+      },
+      inputs: [],
+    } as unknown as Step,
+    { id: "e1", kind: "extrude", params: { d: 20 }, inputs: ["s1"] },
+  ];
+  const cons = [
+    { id: "k1", kind: "horizontal", parts: ["ab"] },
+    { id: "k2", kind: "length", parts: ["ab"], value: 40 },
+    { id: "k3", kind: "length", parts: ["bc"], value: 30 },
+    { id: "k4", kind: "perpendicular", parts: ["ab", "bc"] },
+  ];
+  const r = stretchRecipe(sketch(cons), [2, 3, 0.5], [0, 0, 0]);
+  assert.ok("steps" in r, JSON.stringify(r));
+  const p = r.steps[0]!.params as unknown as { points: { x: number; y: number }[]; pick: number[][]; constraints: { id: string; value?: number }[] };
+  assert.deepEqual(p.points.map((q) => [q.x, q.y]), [[0, 0], [80, 0], [80, 90], [0, 90]]);
+  assert.deepEqual(p.pick, [[40, 45]]);
+  assert.deepEqual(p.constraints.filter((c) => c.value).map((c) => [c.id, c.value]), [["k2", 80], ["k3", 90]], "a length along x is scaled by x's factor, along y by y's");
+  assert.equal(r.steps[1]!.params.d, 10);
+  // a relation that would not hold is refused in words
+  const eq = stretchRecipe(sketch([{ id: "k5", kind: "tangent", parts: ["ab", "bc"] }]), [2, 3, 1], [0, 0, 0]);
+  assert.ok("why" in eq && /tangent/.test(eq.why));
+  // all the same across the plane: everything holds, a radius is scaled
+  const same = stretchRecipe(sketch([{ id: "k6", kind: "tangent", parts: ["ab", "bc"] }, { id: "k7", kind: "radius", parts: ["c1"], value: 5 }]), [2, 2, 3], [0, 0, 0]);
+  assert.ok("steps" in same);
+  assert.equal((same.steps[0]!.params as unknown as { constraints: { value?: number }[] }).constraints[1]!.value, 10);
+  // a sketch on a face is refused
+  assert.ok("why" in stretchRecipe(sketch([], { face: "x" }), [2, 1, 1], [0, 0, 0]));
+});
+
+test("[K96] revolve: the orb is the axis, one angle, a sketch, a revolve and a combine", () => {
+  const frame: Frame = { origin: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0], normal: [0, 0, 1] } as Frame;
+  const loops = [[[10, 0], [20, 0], [20, 30], [10, 30]]] as [number, number][][];
+  const op = revolveOp({
+    key: "k",
+    frame,
+    def: { points: [] } as never,
+    region: { pick: [15, 15], loops, centre: [15, 15], area: 300 },
+    current: () => "A",
+    id: "revolve:k",
+  });
+  assert.equal(op.handle?.kind, "orb");
+  assert.deepEqual(op.numbers.map((n) => [n.id, n.value]), [["deg", 360]]);
+  assert.deepEqual(op.handle?.kind === "orb" && op.handle.frame.origin, [10, 15, 0], "the axis begins on the figure's left side");
+  assert.deepEqual(op.handle?.kind === "orb" && op.handle.frame.u, [0, 1, 0], "along the plane's own v axis");
+  assert.equal(op.withNumber("deg", 0), null);
+  assert.equal(op.withNumber("deg", 361), null);
+  const st = (op.withNumber("deg", 90)!.plan([]) as unknown as { steps: Step[] }).steps;
+  assert.deepEqual(st.map((s) => s.kind), ["sketch", "revolve", "combine"]);
+  assert.equal(st[1]!.params.deg, 90);
+  assert.deepEqual(st[1]!.params.axis, { point: [10, 15, 0], dir: [0, 1, 0] });
+  const turned = op.withFrame!({ ...frame, origin: [0, 0, 0], u: [0, 0, 2] } as Frame);
+  assert.deepEqual(((turned.plan([]) as unknown as { steps: Step[] }).steps[1]!.params.axis as { dir: V3 }).dir, [0, 0, 1], "the direction is made a unit");
+  assert.equal(op.label, "Revolve");
 });

@@ -86,6 +86,7 @@ export interface Operation {
     v: number,
   ): Operation | null;
   /** another number made the active one */ withActive(id: string): Operation;
+  /** the name this goes by in the history when made, when it is not the title's (`Revolve`) */ label?: string;
   /** an operation whose handle is the orb: what the orb was taken to makes of it */ withFrame?(f: Frame): Operation;
   /** another kind chosen */ withOption(id: string): Operation;
   /** what applying makes, from the recipe now */ plan(recipe: readonly Step[]): Plan;

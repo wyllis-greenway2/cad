@@ -6,7 +6,7 @@ import type { Step } from "../engine/steps/steps.ts";
 import { vOf, type Frame } from "../view/planes.ts";
 import { to3 } from "../sketching/plane.ts";
 import type { V3 } from "../geometry/vec.ts";
-import { extrudeSteps, hollowSteps, mirrorSteps, repeatSteps, scaleSteps, pushSteps, roundSteps, type Region } from "./extrude.ts";
+import { extrudeSteps, hollowSteps, mirrorSteps, repeatSteps, revolveSteps, scaleSteps, pushSteps, roundSteps, type Region } from "./extrude.ts";
 import { stretchRecipe } from "./stretch.ts";
 import { okNumber, type OpOption, type Operation } from "./operation.ts";
 
@@ -460,4 +460,43 @@ export function scaleOp(a: { body: string; of?: Id; id: string; several?: boolea
     },
     debug: { k, f, per, pivot: frame.origin },
   };
+}
+
+/**
+ * a closed figure turned about an axis (`dec_operation_drivers`): the orb is the axis (through where it stands, along its `u`), begun on the left side of the figure along its plane's own v axis, so the figure lies to one side
+ * of it; the number is the angle (360 at first). `id` names the orb's pose. A click on a sketch line or an edge as the axis waits for the pick list in the page.
+ */
+export function revolveOp(
+  a: { key: string; frame: Frame; def: SketchParams; region: Region; current(): string | null; id: string },
+  deg = 360,
+  axis?: Frame,
+): Operation {
+  const f = a.frame,
+    left = Math.min(...a.region.loops[0]!.map((p) => p[0])),
+    start: Frame = axis ?? { origin: to3(f, [left, a.region.centre[1]]), u: vOf(f), normal: f.normal },
+    spec = { id: "deg", title: "Angle (type a number)", value: deg, step: 1, min: 1, unit: "deg" as const };
+  const op = (deg: number, fr: Frame): Operation => ({
+    kind: "revolve",
+    title: "Revolve",
+    label: "Revolve",
+    options: [],
+    numbers: [{ ...spec, value: deg }],
+    active: "deg",
+    at: fr.origin,
+    handle: { kind: "orb", id: a.id, frame: fr },
+    ghost: null,
+    tilt: null,
+    pulled: 0,
+    withPull: () => null,
+    withNumber: (_id, v) => (okNumber({ ...spec, value: deg }, v) && v <= 360 ? op(v, fr) : null),
+    withActive: () => op(deg, fr),
+    withOption: () => op(deg, fr),
+    withFrame: (g) => op(deg, g),
+    plan: (recipe) => ({
+      kind: "steps",
+      steps: [...recipe, ...revolveSteps(recipe, a.current(), a.def, a.frame, a.region.pick, { point: fr.origin, dir: fr.u }, deg)],
+    }),
+    debug: { key: a.key, deg, axis: { point: fr.origin, dir: fr.u } },
+  });
+  return op(deg, start);
 }

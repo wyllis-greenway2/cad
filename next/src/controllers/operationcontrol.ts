@@ -18,12 +18,12 @@ import { add, scale, type V3 } from "../geometry/vec.ts";
 export interface OperationHost {
   view(): Viewport;
   /** the operation the Extrude tool makes of a click at this place (null: nothing closed there) */
-  pick(x: number, y: number): Operation | null;
+  pick(x: number, y: number, mode?: string): Operation | null;
   /** the recipe now, and a new recipe to be made */
   recipe(): readonly Step[];
   /** the last change is still being made (a new step now would be made on a picture that is not of it) */
   busy(): boolean;
-  change(steps: Step[]): void;
+  change(steps: Step[], label?: string): void;
   /** a question for the worker, and a sentence for the person */
   ask(a: Ask, key?: string): Promise<{ ok: true; data: unknown } | { ok: false; why: string }>;
   /** what the open operation would make (null: none open): the preview worker makes it and the screen draws it (`dec_render_ladder`); absent where there is no preview worker */
@@ -52,6 +52,7 @@ const OPTION_ICON: Record<string, string> = {
 export function createOperations(host: OperationHost) {
   let tie: string | null = null,
     armed = false,
+    armedMode = "extrude", // (what a click in a closed figure opens: the Extrude tool's or the Revolve tool's)
     op: Operation | null = null,
     grab: { x0: number; y0: number; d0: number } | null = null,
     applyNext = false, // (the number now being typed was begun by digits with the operation showing: Enter sets it and makes the operation, as the old app's did)
@@ -102,13 +103,14 @@ export function createOperations(host: OperationHost) {
       host.say("Still making the last change: a moment"); // (a step made on a picture that is not yet of the steps before it would take the wrong body)
       return false;
     }
-    const plan = op.plan(host.recipe());
+    const plan = op.plan(host.recipe()),
+      label = op.label;
     close(true); // (the preview stays until the real answer is in)
-    if (plan.kind === "steps") host.change(plan.steps);
+    if (plan.kind === "steps") host.change(plan.steps, label);
     else if (plan.kind === "ask")
       void host.ask(plan.ask).then((r) => {
         const a = r.ok ? plan.then(r.data) : { why: r.why };
-        if ("steps" in a) host.change(a.steps);
+        if ("steps" in a) host.change(a.steps, label);
         else host.say(a.why);
       });
     else if (plan.kind === "refuse") host.say(plan.why);
@@ -140,8 +142,9 @@ export function createOperations(host: OperationHost) {
       if (o.tilt && !byItself) host.tilt(o.tilt.frame, o.tilt.centre, o.tilt.size); // (the view is not moved for an arrow that came by itself from a pick: it is as a face's, which does not move it)
     },
     /** The Extrude tool is chosen: the next click inside a closed part of the drawing picks it. */
-    start() {
+    start(mode = "extrude") {
       armed = true;
+      armedMode = mode;
       op = null;
       grab = null;
     },
@@ -153,7 +156,7 @@ export function createOperations(host: OperationHost) {
         return false;
       }
       if (op) return true; // (the arrow is pulled by a press and drag; a click elsewhere does nothing)
-      const o = host.pick(x, y);
+      const o = host.pick(x, y, armedMode);
       if (o) this.open(o);
       return true;
     },

@@ -7405,3 +7405,6 @@ Answering the AI's suggestion to take `q_first_customer_and_route` next.
 
 ## in_1870 — 2026-12-04 — directive
 > yes, start slice 3
+
+## in_1871 — 2026-12-04 — directive
+> yes, start revolve

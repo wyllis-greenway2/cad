@@ -169,6 +169,30 @@ export function mirrorSteps(recipe: readonly Step[], body: string, point: V3, no
   while (recipe.some((s) => s.id === `m${n}`)) n++;
   return [{ id: `m${n}`, kind: "mirror", params: { ...(of ? { body: of } : {}), plane: { point, normal: unit(normal) } }, inputs: [body] }];
 }
+/** a closed figure turned `deg` degrees about the axis through `point` along `dir`, joined to the model as it is now (as `extrudeSteps` does) */
+export function revolveSteps(
+  recipe: readonly Step[],
+  current: string | null,
+  def: SketchParams,
+  f: Frame,
+  pick: V2,
+  axis: { point: V3; dir: V3 },
+  deg: number,
+): Step[] {
+  const have = (p: string) => {
+    let n = 1;
+    while (recipe.some((s) => s.id === `${p}${n}`)) n++;
+    return `${p}${n}`;
+  };
+  const sid = have("s"),
+    rid = have("v"),
+    steps: Step[] = [
+      { id: sid, kind: "sketch", params: { ...def, frame: frameParams(f), pick: [pick] } as never, inputs: [] },
+      { id: rid, kind: "revolve", params: { axis: { point: axis.point, dir: unit(axis.dir) }, deg }, inputs: [sid] },
+    ];
+  if (current) steps.push({ id: have("c"), kind: "combine", params: { mode: "add" }, inputs: [current, rid] });
+  return steps;
+}
 /** a body made `k` times as large about the point `pivot` (`of`: which body, when the answer has several) */
 export function scaleSteps(recipe: readonly Step[], body: string, k: number, pivot: V3, of?: Id): Step[] {
   let n = 1;

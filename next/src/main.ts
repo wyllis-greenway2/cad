@@ -25,7 +25,7 @@ import { createIntents } from "./app/intents.ts";
 import { createKeys } from "./app/keys.ts";
 import { moreItems } from "./interaction/moremenu.ts";
 import { createNotices } from "./interaction/notices.ts";
-import { extrudeOp } from "./interaction/operations.ts";
+import { extrudeOp, revolveOp } from "./interaction/operations.ts";
 import { asideMm, spotBeside, wayAcross } from "./interaction/arrowspot.ts";
 import { insideLoops } from "./interaction/extrude.ts";
 import { editNumber, rowsOf } from "./interaction/steplist.ts";
@@ -205,17 +205,20 @@ const extrudeOfRegion = (r: Omit<NonNullable<ReturnType<typeof sk.regionAt>>, "c
     };
   return extrudeOp({ ...r, source: plane.liveSource(r.key), snap, at: base, current: () => studio.state().current });
 };
+/** the revolve of a closed figure: the orb is the axis, begun on the figure's left side along its plane's v axis (`dec_operation_drivers`) */
+const revolveOfRegion = (r: Omit<NonNullable<ReturnType<typeof sk.regionAt>>, "click">) =>
+  revolveOp({ ...r, current: () => studio.state().current, id: `revolve:${r.key}` });
 const ext = createOperations({
   view: viewport,
-  pick: (x, y) => {
+  pick: (x, y, mode) => {
     const r = sk.regionAt(x, y);
-    return r ? extrudeOfRegion(r, r.click) : null;
+    return r ? (mode === "revolve" ? revolveOfRegion(r) : extrudeOfRegion(r, r.click)) : null;
   },
   recipe: () => studio.state().steps,
   busy: () => studio.state().busy,
-  change: (steps) => {
+  change: (steps, label) => {
     studio.change(steps);
-    record("Extrude");
+    record(label ?? "Extrude");
     selection.clear(); // (the figure was picked to be made: it is a body now)
   },
   ask: (a, key) => studio.ask(a, key),
@@ -370,13 +373,13 @@ const tools = createToolControl({
   drawStep: () => sk.drawStep(),
   drawStop: () => sk.stop(),
   extrude: {
-    start: () => {
+    start: (mode) => {
       while (sk.stop()) {
         /* the sketch tool is put away */
       }
       sk.dismissOffers();
       selection.clear();
-      ext.start();
+      ext.start(mode);
     },
     active: () => ext.active(),
     open: () => ext.pulling(),
