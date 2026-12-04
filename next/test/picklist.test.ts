@@ -51,5 +51,6 @@ test("[K95] the pick list takes picks in the order of the needs, and says when i
   assert.ok("why" in add(begin(loft), { kind: "body", ref: "b" }));
   // the sentence
   assert.match(say(begin(loft), "Loft"), /^Loft: Pick the shapes, in order \(0 of at least 2; Enter when done\)$/);
-  assert.equal(say(next(begin(revolve, [region("r1")])) as never, "Revolve").length > 0, true);
+  const done = (next(begin(revolve, [region("r1")])) as { list: ReturnType<typeof begin> }).list;
+  assert.equal(say(done, "Revolve"), "Revolve: ready", "an optional need the person says is done");
 });
