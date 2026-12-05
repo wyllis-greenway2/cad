@@ -7702,3 +7702,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1955 — 2026-12-05 — question
 > would it make sense for the original sketch to stay in its original position and a copy to be created and married to the body on extrusion? or would this have other unintended side effects?
+
+## in_1956 — 2026-12-05 — question
+> wouldn't this be really annoying for users because if there sketch has multiple parts that are intended to be independent bodies and then all those bodies and parts are glued together and following one bodies movements?

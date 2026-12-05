@@ -22,7 +22,7 @@ import { planetaryOfGear } from "../operation/planetary.ts";
 import type { GearRecord } from "../operation/gearscene.ts";
 import type { Scene } from "../operation/scene.ts";
 import { surfaceTriangles } from "./surfaces.ts";
-import { lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs } from "../operation/scene.ts";
+import { lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs, usesFigures } from "../operation/scene.ts";
 import { materializeFigures } from "../operation/materialize.ts";
 import { rimRanks, edgeSignatures, facesOfEdge } from "../operation/rims.ts";
 import { consumed, sketchOf } from "../operation/ownership.ts";
@@ -908,7 +908,12 @@ export function carrySketches(scene: Scene, turns: { axis: 0 | 1 | 2; angle: num
   // one body of several: the sketches of the step that made it (its sides and circles, and their corners), not the others' (`in_271`)
   const birth = only ? scene.steps.find((st) => `x_${st.id}` === only) : undefined;
   const own = new Set<Ref>();
-  if (birth) for (const r of sketchOf(scene, birth)) if (!r.includes("@")) own.add(r); // (the whole sketch, with what was drawn joined to the figure: it is hidden with it, so it goes with it, `in_1954`)
+  // (what was drawn joined to the figure is hidden with it, so it goes with it, `in_1954`; but never what another body was made from: a figure joined to this one that is a body of its own stays with its own body, `in_1956`)
+  const others = new Set<Ref>();
+  if (birth) for (const st of scene.steps) if (st !== birth && usesFigures(st)) for (const r of figureRefs(st)) {
+    for (const q of [r, ...((r.match(/e_\d+\.[a-z0-9]+/g) ?? []).map((t) => `d/${t}` as Ref))]) { others.add(q); const p = scene.parts[q]; if (p?.kind === "line") { others.add(p.a); others.add(p.b); if (p.center) others.add(p.center); } else if (p?.kind === "circle") others.add(p.center); }
+  }
+  if (birth) for (const r of sketchOf(scene, birth)) if (!r.includes("@") && !others.has(r)) own.add(r);
   if (birth) for (const r of figureRefs(birth)) {
     own.add(r);
     const l = scene.parts[r];
