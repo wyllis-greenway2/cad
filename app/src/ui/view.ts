@@ -243,7 +243,7 @@ export function createView(host: HTMLElement) {
       g.setAttribute("position", new THREE.Float32BufferAttribute([...c[0]!, ...c[1]!, ...c[2]!, ...c[0]!, ...c[2]!, ...c[3]!], 3));
       // a sheet is translucent grey like the little world panes (`in_459`); its invisible mode is fainter still; a guide a tool draws (the mirror's plane) stays teal
       const hidden = !!p.hidden;
-      const colour = p.guide ? new THREE.Color(0x1ab8b3) : new THREE.Color().setRGB(settings.theme.pane[0], settings.theme.pane[1], settings.theme.pane[2], THREE.SRGBColorSpace);
+      const colour = p.guide ? new THREE.Color(settings.theme.sketch.guide) : new THREE.Color().setRGB(settings.theme.pane[0], settings.theme.pane[1], settings.theme.pane[2], THREE.SRGBColorSpace);
       const fillOpacity = p.guide ? 0.07 : hidden ? 0.03 : p.selected ? settings.world.paneActiveOpacity * 0.7 : settings.world.paneOpacity;
       const quad = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: fillOpacity, side: THREE.DoubleSide, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 })); // (a plane in the part, hidden by the part where the part is in front of it, `in_416`)
       quad.renderOrder = 3;
@@ -307,7 +307,7 @@ export function createView(host: HTMLElement) {
     clearGroup(preview);
     pen.build("preview", () => {
       if (!p) return;
-      const colour = p.red ? RED : p.orange ? 0xf59e0b : TEAL; // (a gear whose number was just put right flashes red, `in_690`)
+      const colour = p.red ? RED : p.orange ? settings.theme.sketch.corrected : TEAL; // (a gear whose number was just put right flashes red, `in_690`)
       if (p.cursor) preview.add(sphereAt(p.cursor, cam.distance * settings.pick.vertexScale, TEAL));
       for (const [a, b] of p.segments) preview.add(pen.line([...a, ...b], colour, 2, false));
       for (const [a, b] of p.guides ?? []) preview.add(pen.dashed([...a, ...b], TEAL, 1.5, cam.distance * 0.012)); // (alignment guides are dashed so they read differently from the figure, `in_381`)
@@ -321,9 +321,9 @@ export function createView(host: HTMLElement) {
   function setNotes(lines: Vec3[][], dashed: Vec3[][] = [], dash = 1) {
     clearGroup(notes);
     pen.build("notes", () => {
-    for (const l of dashed) { const m = pen.dashed(l.flat(), 0x55575c, 1.4, dash); m.renderOrder = 4; notes.add(m); } // (the lines from an arc's centre to its ends, `in_463`)
+    for (const l of dashed) { const m = pen.dashed(l.flat(), settings.theme.sketch.note, 1.4, dash); m.renderOrder = 4; notes.add(m); } // (the lines from an arc's centre to its ends, `in_463`)
     for (const l of lines) {
-      const m = pen.line(l.flat(), 0x55575c, 1.6, false);
+      const m = pen.line(l.flat(), settings.theme.sketch.note, 1.6, false);
       m.renderOrder = 4;
       notes.add(m);
     }

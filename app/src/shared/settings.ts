@@ -80,6 +80,24 @@ export const settings = {
     hiddenEdgeOpacity: 0.22,
     /** the edges of a body on the far side of the plane being sketched on (`in_1045`) */
     behindEdgeOpacity: 0.28,
+    /** The colours of a sketch's marks, in one place (`dec_refactor_old_app` 3): what is lit on the parts, the lines that go with a mark, and a bubble's own colours. The values are those the drawing files held each for itself. */
+    sketch: {
+      tied: 0xf2c14e, // the parts an open relation ties the selection to (amber)
+      refused: 0xe46a6a, // what a refused change would have broken (mild red, fading)
+      held: 0x3fae6a, // what already held when it was asked for again (green, fading, `in_1103`)
+      copies: 0x4f8cf0, // the copies an open repeat would make (soft blue, `in_244`)
+      guide: 0x1ab8b3, // a plane a tool draws as a guide (the mirror's plane)
+      corrected: 0xf59e0b, // a figure under way whose number was just put right
+      note: 0x55575c, // the lines that go with a mark: an angle's arc, the segment a distance measures
+      dot: 0x2b2b2d, // the small dark dot at a centre or on a picked edge
+      bubbleBorder: "#d6d7db",
+      bubbleOpen: "#e0a82e", // a bubble that is open: its relation's parts are lit
+      bubbleBroken: "#d33",
+      bubbleLocked: "#1a8f8b", // the lock of a number that is locked
+      bubbleInk: "#2b2b2d",
+      bubbleLeader: "rgba(80,84,92,.55)", // the thin line from a bubble moved far from its spot
+      offerBorder: "#1ab8b3", // the bar of offers below a selection
+    },
     hiddenBodyOpacity: 0.09, // a hidden body (`dec_hidden_bodies`): its surface this strong, its outline twice as strong
   },
   grid: { show: true, divisions: 30, minorAlpha: 0.35, majorAlpha: 0.7, color: [0.62, 0.63, 0.67] as [number, number, number] },

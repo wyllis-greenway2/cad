@@ -2,6 +2,7 @@
 // constraints on the right, each an icon with its name as a tooltip; a click runs it. The constraints themselves keep their bubbles on the parts.
 import { iconKey, iconSvg } from "./icons.ts";
 import { roundButton } from "./look.ts";
+import { settings } from "../shared/settings.ts";
 import { placeBubbles } from "../interaction/bubbleplace.ts";
 import type { Memory } from "../interaction/bubbleplace.ts";
 import type { BarIcon, BarGear } from "../interaction/bar.ts";
@@ -11,7 +12,7 @@ const pop = (el: HTMLElement): void => { el.animate([{ transform: "scale(1)" }, 
 
 export function createSuggest(host: HTMLElement, run: (id: string, part?: string) => void) {
   const row = document.createElement("div");
-  row.style.cssText = "position:fixed;left:0;top:0;z-index:8;display:none;align-items:center;gap:5px;padding:4px;border-radius:18px;background:rgba(255,255,255,.92);border:1px solid #1ab8b3;box-shadow:0 1px 6px rgba(0,0,0,.12);user-select:none;-webkit-user-select:none";
+  row.style.cssText = `position:fixed;left:0;top:0;z-index:8;display:none;align-items:center;gap:5px;padding:4px;border-radius:18px;background:rgba(255,255,255,.92);border:1px solid ${settings.theme.sketch.offerBorder};box-shadow:0 1px 6px rgba(0,0,0,.12);user-select:none;-webkit-user-select:none`;
   host.appendChild(row);
   for (const ev of ["pointerdown", "pointerup", "wheel", "contextmenu"]) row.addEventListener(ev, (e) => { e.stopPropagation(); if (ev === "contextmenu") e.preventDefault(); });
   const list = document.createElement("div"); // (the gear's short list, under the row)
@@ -23,7 +24,7 @@ export function createSuggest(host: HTMLElement, run: (id: string, part?: string
   const sep = document.createElement("div");
   sep.style.cssText = "width:1px;align-self:stretch;margin:3px 1px;background:#cfd0d4";
   const seg = document.createElement("div"); // (the suggested constraints: on the right, in a dashed outline of their own, `in_1177`)
-  seg.style.cssText = "display:none;align-items:center;gap:5px;padding:2px;border-radius:16px;border:1px dashed #1ab8b3";
+  seg.style.cssText = `display:none;align-items:center;gap:5px;padding:2px;border-radius:16px;border:1px dashed ${settings.theme.sketch.offerBorder}`;
   row.append(iconsBox, sep, seg, list);
   const offered = new Map<string, HTMLElement>();
   document.addEventListener("pointerdown", (e) => { if (open && !row.contains(e.target as Node)) { open = false; list.style.display = "none"; } }); // (a click elsewhere closes the list)

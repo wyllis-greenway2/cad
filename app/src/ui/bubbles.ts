@@ -14,6 +14,8 @@ import { settings } from "../shared/settings.ts";
 import { placeBubbles, stackOffset } from "../interaction/bubbleplace.ts";
 import type { Memory } from "../interaction/bubbleplace.ts";
 
+const ink = settings.theme.sketch;
+
 export interface BubbleHandlers {
   focus(id: string): void;
   remove(id: string): void;
@@ -30,7 +32,7 @@ export interface Flash { t: number; victims: readonly string[]; culprits: readon
 
 export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
   const root = document.createElement("div");
-  root.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;z-index:8;font:13px system-ui,sans-serif;color:#2b2b2d;user-select:none;-webkit-user-select:none";
+  root.style.cssText = `position:fixed;left:0;top:0;width:0;height:0;z-index:8;font:13px system-ui,sans-serif;color:${ink.bubbleInk};user-select:none;-webkit-user-select:none`;
   host.appendChild(root);
   const entries = new Map<string, Entry>();
   const memory: Memory = new Map(); // where each bubble stood last time
@@ -40,7 +42,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     e.a = a;
     el.replaceChildren();
     el.title = `${a.label}${a.value !== null ? ` ${shownNumber(a)}${a.unit === "deg" ? "°" : ` ${unitName(a.unit ?? "")}`}${a.locked ? " (locked)" : a.readOnly ? " (measured: it belongs to the body)" : " (measured: click the number to type one and lock it)"}` : ""}${a.broken ? ": a part it used is gone" : ""}`;
-    el.style.cssText = bubbleCss(a.broken ? "#d33" : a.open ? "#e0a82e" : "#d6d7db", `position:absolute;left:0;top:0;cursor:${a.relationId ? "pointer" : "default"}`);
+    el.style.cssText = bubbleCss(a.broken ? ink.bubbleBroken : a.open ? ink.bubbleOpen : ink.bubbleBorder, `position:absolute;left:0;top:0;cursor:${a.relationId ? "pointer" : "default"}`);
     const relation = a.relationId;
     const isMate = a.kind.startsWith("mate:");
     // a mate is only its icon until it is clicked; then it has its number (with the word for it, to type over) and the cross (`in_345`)
@@ -59,7 +61,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       if ((a.tag && !isMate) || a.unit === "deg") { const unit = document.createElement("span"); unit.textContent = a.unit === "deg" ? "°" : unitName(a.unit ?? ""); /* (every degree value has its mark, the angle of a constraint too, `in_434`) */ unit.style.cssText = "font-size:11px;opacity:.65"; el.appendChild(unit); }
       const lock = document.createElement("span");
       lock.innerHTML = iconSvg(a.kind === "tape" ? "dimension" : a.kind.startsWith("mate:") ? iconKey(a.kind) : a.locked ? "lock" : "unlock"); // (the tape measure shows the measuring stick: it is the one place it belongs, `in_338`) // (a mate shows what it is, not a padlock, `in_338`) // (a closed padlock when locked, an open one when it is only a measurement, `in_290`)
-      lock.style.cssText = `display:inline-flex;padding:2px;cursor:${a.editable ? "pointer" : "default"};opacity:${a.locked ? 1 : 0.8};color:${a.locked ? "#1a8f8b" : "inherit"}`;
+      lock.style.cssText = `display:inline-flex;padding:2px;cursor:${a.editable ? "pointer" : "default"};opacity:${a.locked ? 1 : 0.8};color:${a.locked ? ink.bubbleLocked : "inherit"}`;
       lock.title = a.measureId ? "Make the mate at this number (type another to change it)" : a.locked ? "Locked: click to unlock (keep it as a measurement)" : a.readOnly ? "A measurement of the body: it cannot be locked" : "Measurement only: click to lock at this number";
       if (a.editable && !a.kind.startsWith("mate:")) lock.addEventListener("click", (ev) => { ev.stopPropagation(); relation ? h.lock(relation) : h.measure(a.value!, a.measureId); });
       el.appendChild(lock);
@@ -159,7 +161,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         if (flash && flash.victims.includes(q.a.id)) { const k = 1 - flash.t; e.el.style.background = `rgb(255, ${Math.round(255 - 110 * k)}, ${Math.round(255 - 110 * k)})`; e.el.style.borderColor = `rgba(220, 70, 70, ${k})`; e.tinted = true; }
         else if (flash?.popped?.includes(q.a.id)) { const k = 1 - flash.t; e.el.style.background = `rgb(255, ${Math.round(255 - 110 * k)}, ${Math.round(255 - 110 * k)})`; e.el.style.borderColor = `rgba(220, 70, 70, ${k})`; e.tinted = true; }
         else if (flash?.green?.includes(q.a.id)) { const k = 1 - flash.t; e.el.style.background = `rgb(${Math.round(255 - 95 * k)}, 255, ${Math.round(255 - 95 * k)})`; e.el.style.borderColor = `rgba(50, 160, 90, ${k})`; e.tinted = true; }
-        else if (e.tinted) { e.el.style.background = "#fff"; e.el.style.borderColor = q.a.open ? "#e0a82e" : "#d6d7db"; e.tinted = false; }
+        else if (e.tinted) { e.el.style.background = "#fff"; e.el.style.borderColor = q.a.open ? ink.bubbleOpen : ink.bubbleBorder; e.tinted = false; }
         if (flash && flash.culprits.includes(q.a.id)) { const phase = (flash.t * settings.flash.ms) / settings.flash.shakeMs; if (phase < 1) dx = Math.sin(phase * Math.PI * 6) * 7 * (1 - phase); }
         const pop = flash?.popped?.includes(q.a.id) ? flash.t : -1; // (the pop: it swells as it fades, and is gone with the flash)
         e.el.style.transform = `translate(${Math.round(q.x + next[0] + dx)}px, ${Math.round(q.y + next[1])}px)${pop >= 0 ? ` scale(${(1 + 0.7 * Math.sin(Math.min(1, pop * 2.5) * Math.PI / 2)).toFixed(3)})` : ""}`;
@@ -168,7 +170,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         e.el.style.pointerEvents = to.faded ? "none" : "";
         // moved far from its spot: a thin line back to it, so it is still clear what it belongs to
         const far = Math.hypot(next[0], next[1]) > 44;
-        if (far && !e.leader) { e.leader = document.createElement("div"); e.leader.style.cssText = "position:fixed;left:0;top:0;height:1px;background:rgba(80,84,92,.55);transform-origin:0 0;pointer-events:none"; root.insertBefore(e.leader, e.el); }
+        if (far && !e.leader) { e.leader = document.createElement("div"); e.leader.style.cssText = `position:fixed;left:0;top:0;height:1px;background:${ink.bubbleLeader};transform-origin:0 0;pointer-events:none`; root.insertBefore(e.leader, e.el); }
         if (e.leader) {
           if (!far) e.leader.style.display = "none";
           else {

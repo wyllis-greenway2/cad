@@ -31,10 +31,7 @@ export interface Highlight {
 type Kind = "select" | "hover" | "amber" | "red" | "green" | "temp";
 
 const AXIS_LEN = 30; // the world axes are lines too: pointing at one highlights it to that length
-const AMBER = 0xf2c14e;
-const RED = 0xe46a6a;
-const GREEN = 0x3fae6a;
-const TEMP = 0x4f8cf0;
+const { tied: AMBER, refused: RED, held: GREEN, copies: TEMP, dot: DOT } = settings.theme.sketch;
 const teal = settings.orb.color;
 const ringRgb = selectedLook(teal, settings.orb.selectOpacity, [0.8, 0.8, 0.82]);
 const tealHex = rgb(teal).getHex();
@@ -215,7 +212,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
   };
   // the middle of a circle or an arc is always shown: a small dot, so it can be picked to line the curve up with other things (`in_159`). It is in `marks`, not in `overlay`: a body dragged on the graphics card moves the overlay (its highlight) by the body's matrix, and a dot of a sketch that is not the body's must not go with it (what is the body's is already carried in the scene shown)
   const dots = centreDots(s);
-  if (dots.length) marks.add(spheresAt(dots.map((at) => ({ at, radius: unit * settings.pick.vertexScale * 0.7 })), 0x2b2b2d, true));
+  if (dots.length) marks.add(spheresAt(dots.map((at) => ({ at, radius: unit * settings.pick.vertexScale * 0.7 })), DOT, true));
   for (const r of h.amber ?? []) mark(r, "amber");
   for (const r of h.red?.refs ?? []) mark(r, "red");
   for (const r of h.green?.refs ?? []) mark(r, "green");
@@ -224,7 +221,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
   // a selected arc or circle shows its centre vertex too, so it can be picked to line the curve up with other things (`in_143`)
   for (const r of h.selection) { const p = get(r); if (p && (p.kind === "circle" || (p.kind === "line" && p.center)) && p.center && !h.selection.includes(p.center)) mark(p.center, "hover"); }
   // a selected curved edge of the body shows its middle too, as the curve of a sketch does (`in_209`)
-  for (const r of h.selection) { const p = get(r); const c = p && p.kind === "line" && p.origin === "body" ? edgeCentre(s, p) : null; if (c) overlay.add(sphereAt(c, unit * settings.pick.vertexScale * 0.7, 0x2b2b2d, false)); }
+  for (const r of h.selection) { const p = get(r); const c = p && p.kind === "line" && p.origin === "body" ? edgeCentre(s, p) : null; if (c) overlay.add(sphereAt(c, unit * settings.pick.vertexScale * 0.7, DOT, false)); }
   // a selected spline shows the points it passes through, to take hold of and move (`dec_spline_and_cams`)
   for (const r of h.selection) { const p = get(r); const w = p && p.kind === "line" && p.spline && p.movable ? splineWorld(get, p) : null; if (w) for (const q of w.slice(1, -1)) overlay.add(sphereAt(q, unit * settings.pick.vertexScale * 0.9, tealHex, false)); }
   // (a part a hint is about stays in the hint's amber: the hover blue would be drawn over it, and the circle or arc the line is tangent to would not look lit, `in_230`)

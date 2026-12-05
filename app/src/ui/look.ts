@@ -1,5 +1,6 @@
 // One look for the small controls that sit over the view (`in_300`): a dark pill, and choices in it that are teal when on and pale when off. The Similar chip, the join / separate chip of Combine and the group chip are all made of these.
 import { iconSvg } from "./icons.ts";
+import { settings } from "../shared/settings.ts";
 /** The dark pill that holds a label and its choices. */
 export const PILL = "position:fixed;z-index:7;display:none;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:18px;background:rgba(32,34,38,.92);color:#fff;font:13px system-ui,sans-serif;white-space:nowrap;user-select:none;-webkit-user-select:none;touch-action:manipulation";
 /** One choice in a pill: teal when on, pale when off. */
@@ -48,7 +49,7 @@ export function onPress(el: HTMLElement, fn: () => void): void {
   el.addEventListener("click", (e) => { e.stopPropagation(); fn(); });
 }
 /** The white pill that carries a number (a constraint's bubble, a typed number, a mate): its height, its edge `border`, its shadow and its type; `extra` is the rest (where it stands, what it does). */
-export const bubbleCss = (border = "#d6d7db", extra = ""): string => `display:flex;align-items:center;gap:3px;height:26px;box-sizing:border-box;padding:0 7px;border-radius:13px;background:#fff;border:1px solid ${border};box-shadow:0 1px 6px rgba(0,0,0,.12);font:13px system-ui,sans-serif;color:#2b2b2d;white-space:nowrap;${extra}`;
+export const bubbleCss = (border: string = settings.theme.sketch.bubbleBorder, extra = ""): string => `display:flex;align-items:center;gap:3px;height:26px;box-sizing:border-box;padding:0 7px;border-radius:13px;background:#fff;border:1px solid ${border};box-shadow:0 1px 6px rgba(0,0,0,.12);font:13px system-ui,sans-serif;color:#2b2b2d;white-space:nowrap;${extra}`;
 /** A button with words, for pages and dialogs (not over the view): plain, `primary` (filled teal: what goes on) or `on` (a choice that is chosen). */
 export function textButton(label: string, o: { tone?: "plain" | "primary"; on?: boolean; click?: () => void } = {}): HTMLButtonElement {
   const fill = o.tone === "primary" || o.on;
