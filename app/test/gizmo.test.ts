@@ -704,13 +704,13 @@ test("the ⋯ menu opens a list of the bodies with their names and a list of the
   assert.deepEqual(selection(st.session), [BODY_OBJECT]);
   assert.equal(frame(st).panel!.rows[0]!.active, true);
   st = reduce(st, { type: "panel", name: "history" }, env);
-  assert.deepEqual(frame(st).panel!.rows.filter((r) => !r.child).map((r) => r.label), ["Extrude 20 mm"]);
+  assert.deepEqual(frame(st).panel!.rows.filter((r) => !r.child).map((r) => r.label), ["Sketch 1", "Extrude 20 mm"]); // (the sketch is a row of its own before its step, `dec_normal_cad_sketches` stage 7)
   st = reduce(st, { type: "panel", name: "history" }, env);
   assert.equal(frame(st).panel, null, "choosing it again closes it");
   st = reduce(st, { type: "panel", name: "history" }, env);
-  st = reduce(st, { type: "panelRow", id: frame(st).panel!.rows[0]!.id, act: "remove" }, env);
+  st = reduce(st, { type: "panelRow", id: frame(st).panel!.rows.find((r) => r.removable)!.id, act: "remove" }, env);
   assert.equal(st.session.outcome.kernel, null, "taking the step out takes the body away");
-  assert.deepEqual(frame(st).panel!.rows, []);
+  assert.deepEqual(frame(st).panel!.rows.map((r) => [r.label, r.detail]), [["Sketch 1", "no step is made from it yet"]], "its sketch stays, a row of its own");
 });
 
 test("the arrow of a selected face has its size bubble at once; typing a size makes the block exactly that: a 40 x 20 x 20 block becomes a 20 mm cube", () => {
@@ -1566,18 +1566,18 @@ test("angles typed for the axes are drawn as a matrix too: one turn about the mi
   }
 });
 
-test("the history list has a button on each extrusion that shows the sketch it was made from (and puts it away again), picked and snapped to like any sketch (`in_228`)", () => {
+test("the history list has a row for the sketch an extrusion was made from, with a button that shows it (and puts it away again), picked and snapped to like any sketch (`in_228`, `in_1972`)", () => {
   let st = box();
-  const row = (s: AppState) => frameOf(s, { w: 800, h: 600 }).panel?.rows.find((r) => r.id === scene(s.session).steps[0]!.id);
+  const row = (s: AppState) => frameOf(s, { w: 800, h: 600 }).panel?.rows.find((r) => r.id.startsWith("sk:"));
   st = { ...st, panel: "history" };
   assert.equal(row(st)?.sketch, false, "the button is there, off");
-  st = reduce(st, { type: "panelRow", id: scene(st.session).steps[0]!.id, act: "sketch" }, env);
+  st = reduce(st, { type: "panelRow", id: row(st)!.id, act: "sketch" }, env);
   assert.equal(row(st)?.sketch, true, "on");
   const lines = Object.values(scene(st.session).parts).filter((p) => p.kind === "line" && p.origin === "drawn");
   assert.ok(lines.length >= 4);
   assert.ok(lines.every((l) => !consumed(scene(st.session)).has(l.ref)), "the sketch's lines are shown");
   assert.ok(lines.every((l) => consumed(scene({ ...st.session, reveal: null })).has(l.ref)), "and hidden again without the button");
-  st = reduce(st, { type: "panelRow", id: scene(st.session).steps[0]!.id, act: "sketch" }, env);
+  st = reduce(st, { type: "panelRow", id: row(st)!.id, act: "sketch" }, env);
   assert.equal(st.session.reveal ?? null, null, "put away");
 });
 

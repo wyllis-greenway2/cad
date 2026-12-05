@@ -93,7 +93,7 @@ test("the Measure tab, and the tape measure entry opens it", () => {
   st = reduce(st, { type: "panel", name: "measure" }, { w: 800, h: 600, now: 0 });
   const p = panelOf(st.panel, scene(st.session), [], {}, null, st.session.history, null)!;
   assert.equal(p.title, "Model");
-  assert.deepEqual(p.tabs!.map((t) => t.label), ["Steps", "Bodies", "Sketches", "Constraints", "Parameters", "Measure"]);
+  assert.deepEqual(p.tabs!.map((t) => t.label), ["Steps", "Bodies", "Constraints", "Parameters", "Measure"]);
   assert.ok(p.sections!.length >= 2 && p.sections![0]!.title === "The model");
   let st2 = createState(block());
   st2 = reduce(st2, { type: "runAction", id: "tape:measure" }, { w: 800, h: 600, now: 0 });
