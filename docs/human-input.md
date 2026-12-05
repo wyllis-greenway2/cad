@@ -7708,3 +7708,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1957 — 2026-12-05 — question
 > so will this make it fully like a normal cad system? and will it work in our design with out breaking further things? What about body constraints to other body constraints? Or what about body edges that aren't part of the original sketch? like the edge of a fillet or later boolean operation etc?
+
+## in_1958 — 2026-12-05 — directive
+> I am not worried about old files, we don't need to keep any compatibility. So can you help me make it fully like normal cad? How do we do that?
