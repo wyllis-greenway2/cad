@@ -7646,3 +7646,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1939 — 2026-12-05 — question
 > there is a small problem where verticies selected on a sketch plane are almost invisible because the side facing the camera is cut in half. How do we fix this? We would generally want all things including lines and verticies cut by a cut planse to actually be cut, but I think perhaps verticies exactly on a cut plane arent cut? Or maybe we could make their inner surface have color too so you can still see them even if they are cut in half? Or perhaps their cut face has a face with color? What do you think? They still need to be as easy to select as usual with our without the cut plane cutting them.
+
+## in_1940 — 2026-12-05 — question
+> why is it that line edges give instant feedback on cylinder body modifications but not on cylinder faces or other faces?
