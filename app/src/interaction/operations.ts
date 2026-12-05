@@ -25,7 +25,7 @@ import { surfaceTriangles } from "./surfaces.ts";
 import { lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs } from "../operation/scene.ts";
 import { materializeFigures } from "../operation/materialize.ts";
 import { rimRanks, edgeSignatures, facesOfEdge } from "../operation/rims.ts";
-import { consumed } from "../operation/ownership.ts";
+import { consumed, sketchOf } from "../operation/ownership.ts";
 import type { Figure } from "../operation/scene.ts";
 import type { Part, Plane, PointerView } from "../operation/part.ts";
 import { normalOfPlane, pointOf, curveMid, loopPoints } from "../operation/part.ts";
@@ -908,6 +908,7 @@ export function carrySketches(scene: Scene, turns: { axis: 0 | 1 | 2; angle: num
   // one body of several: the sketches of the step that made it (its sides and circles, and their corners), not the others' (`in_271`)
   const birth = only ? scene.steps.find((st) => `x_${st.id}` === only) : undefined;
   const own = new Set<Ref>();
+  if (birth) for (const r of sketchOf(scene, birth)) if (!r.includes("@")) own.add(r); // (the whole sketch, with what was drawn joined to the figure: it is hidden with it, so it goes with it, `in_1954`)
   if (birth) for (const r of figureRefs(birth)) {
     own.add(r);
     const l = scene.parts[r];

@@ -692,7 +692,8 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
   const hitAny = g ? hitHandle(g, projector(s.cam, env.w, env.h).project, i.x, i.y, undefined, chosenId(s)) : null;
   // an arrow that showed up by itself for what is selected does not take a click that is right on a vertex (`in_1950`): the arrow of a circle's face stood on the circle's centre point, which could then not be selected (it
   // is still dragged from there). An operation that was started keeps its handles' clicks.
-  const hit0 = hitAny && hitAny.kind === "arrow" && !s.op && !s.repeat && !s.moverSphere && cands[0]?.rank === 0 ? null : hitAny;
+  // Nor a second or third quick click (`in_1954`): the arrow now stands where the part was clicked, so it was under the second click of a double click, which then no longer took the whole body.
+  const hit0 = hitAny && hitAny.kind === "arrow" && !s.op && !s.repeat && !s.moverSphere && (cands[0]?.rank === 0 || (i.count >= 2 && !i.shift)) ? null : hitAny;
   const hit = hit0 && hit0.kind === "pane" && hit0.plane && s.moverSphere ? null : hit0; // (with the orb selected a click is for what is clicked, a corner, an edge or a face to put the mover on: an in-plane pane under it does not take it, though it still takes a drag)
   // the cross section plane's own mover (`in_1129`): a click on one of its three panes lays the plane across that axis; a click on its sphere selects it (a second lets it go), and with it selected a corner, an edge, a circle or a face clicked puts the plane there
   if (sectionNow(s) && !s.op && !s.repeat) {

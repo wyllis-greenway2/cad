@@ -12,7 +12,7 @@ import { patternCentre, liveRepeat } from "./pattern.ts";
 import type { Panel } from "./panels.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
-import { lookup } from "../operation/scene.ts";
+import { lookup, usesFigures } from "../operation/scene.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import { planeOf } from "./objects.ts";
 import type { Plane } from "../operation/part.ts";
@@ -639,7 +639,11 @@ function shownGhosts(s: AppState, sc: Scene, sel: readonly Ref[]): number[] | nu
 }
 let ghostSoup: { sc: Scene; key: string; tris: number[] } | null = null;
 function barFacts(s: AppState, sc: Scene, sel: readonly Ref[], selBodies: ReadonlySet<Ref>, index: ReturnType<typeof partIndex>, gear: Frame["gearChip"]): BarFacts {
-  const bodies = index.bodies.filter((p) => selBodies.has(p.ref) && p.bbox).map((p) => ({ ref: p.ref, top: [(p.bbox!.min[0] + p.bbox!.max[0]) / 2, (p.bbox!.min[1] + p.bbox!.max[1]) / 2, p.bbox!.max[2]] as Vec3 }));
+  const bodies = index.bodies.filter((p) => selBodies.has(p.ref) && p.bbox).map((p) => {
+    // (the step that made it from a sketch: named in the body's own id when there are several, else the first there is)
+    const birth = sc.steps.find((st) => usesFigures(st) && `x_${st.id}` === p.id) ?? (String(p.id ?? "").startsWith("x_") ? undefined : sc.steps.find(usesFigures));
+    return { ref: p.ref, top: [(p.bbox!.min[0] + p.bbox!.max[0]) / 2, (p.bbox!.min[1] + p.bbox!.max[1]) / 2, p.bbox!.max[2]] as Vec3, ...(birth ? { sketch: { step: birth.id, on: s.showSketch === birth.id } } : {}) };
+  });
   const drives = bodies.length === 1 ? animated(sc).get(bodies[0]!.ref) : undefined;
   const sec = sectionNow(s);
   const sh = sec ? sc.parts[sec.ref] : undefined;

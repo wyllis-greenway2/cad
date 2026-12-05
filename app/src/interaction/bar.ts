@@ -13,7 +13,7 @@ export interface Bar { at: Vec3 | null; icons: BarIcon[]; gear: BarGear | null }
 /** The facts the bar is made from. */
 export interface BarFacts {
   /** the bodies that are selected (or have a face selected), and where the top of the first one is (the row stands there when no part has suggestions) */
-  bodies: { ref: Ref; top: Vec3 }[];
+  bodies: { ref: Ref; top: Vec3; /** the step that made it from a sketch, and whether that sketch is shown now (`in_1954`: a used sketch is hidden, and shown when asked for) */ sketch?: { step: string; on: boolean } }[];
   /** a body hooked up to an animation, and whether it plays now */
   play: { body: Ref; playing: boolean } | null;
   /** the body that was double clicked, and the bodies whose constraints are all shown */
@@ -51,6 +51,7 @@ export function barOf(f: BarFacts, suggestAt: Vec3 | null): Bar | null {
   } else if (f.bodies.length === 1) {
     const b = f.bodies[0]!;
     icons.push({ id: `body:eye:${b.ref}`, icon: "eye", title: "Hide this body" });
+    if (b.sketch) icons.push({ id: `body:sketch:${b.sketch.step}`, icon: "sketch", title: b.sketch.on ? "The sketch this body was made from is shown: hide it" : "Show the sketch this body was made from", ...(b.sketch.on ? { on: true as const } : {}) });
     if (f.play && f.play.body === b.ref) icons.push({ id: `body:play:${b.ref}`, icon: f.play.playing ? "pause" : "play", title: f.play.playing ? "Pause the animation" : "Play the animation" });
     if (f.consFor === b.ref) {
       const on = f.consOn.includes(b.ref);

@@ -117,40 +117,88 @@ function consumedAll(s: Scene): Set<Ref> {
   return made;
 }
 
+/** The drawn curves and corners a made name speaks of (a piece `d/arc@e_003.k@...`, a crossing `d/x@e_003.k@e_004.s0@0`): what it was cut from and what it ends on. */
+const TOKEN = /e_\d+\.[a-z0-9]+/g;
+const sourcesOf = (s: Scene, r: Ref): Ref[] => [...new Set((r.match(TOKEN) ?? []).map((t) => `d/${t}` as Ref))].filter((q) => q in s.parts);
+const partNo = (r: Ref): number => { const m = /e_(\d+)/.exec(r); return m ? Number(m[1]) : -1; };
+
+/** What ties drawn things into one sketch, worked out once for a scene: what stands on each corner, the relations of each part, and the curves that cross, touch or end on each other (read from the names of the pieces). */
+interface Ties { on: Map<Ref, Ref[]>; rel: Map<Ref, { n: number; parts: Ref[] }[]>; meet: Map<Ref, Ref[]> }
+const tiesMemo = new WeakMap<Scene, Ties>();
+function tiesOf(s: Scene): Ties {
+  const known = tiesMemo.get(s);
+  if (known) return known;
+  const on = new Map<Ref, Ref[]>(), rel = new Map<Ref, { n: number; parts: Ref[] }[]>(), meet = new Map<Ref, Ref[]>();
+  const push = <T>(m: Map<Ref, T[]>, k: Ref, v: T) => { const l = m.get(k); if (l) l.push(v); else m.set(k, [v]); };
+  for (const p of Object.values(s.parts)) {
+    if (p.origin !== "drawn") continue;
+    if (p.ref.includes("@")) { const src = sourcesOf(s, p.ref); for (const a of src) for (const b of src) if (a !== b) push(meet, a, b); continue; }
+    if (p.kind === "line" || p.kind === "circle") for (const a of anchorsOf(p)) push(on, a, p.ref);
+  }
+  for (const r of s.relations) { const e = { n: numberOf(r.id), parts: r.parts }; for (const q of r.parts) push(rel, q, e); }
+  const made: Ties = { on, rel, meet };
+  tiesMemo.set(s, made);
+  return made;
+}
+
+/**
+ * The whole sketch a step was made from (`q_sketch_whole_after_extrude`, approved `in_1954`): the figures the step names, and everything drawn in the same plane before the step that is joined to them, by a shared corner, by
+ * a constraint made before the step, or by crossing, touching or ending on one of them. A sketch is hidden and shown whole, never part by part. What is drawn after the step is not of it (it would otherwise be hidden the
+ * moment it was tied to an edge of the body, which is the hidden sketch's part). A step whose name has no number (a hand-made test) takes everything joined.
+ */
+export function sketchOf(s: Scene, st: Scene["steps"][number]): Set<Ref> {
+  const out = new Set<Ref>();
+  const before = numberOf(st.id);
+  const ties = tiesOf(s);
+  const todo: Ref[] = [];
+  const take = (r: Ref, always = false) => {
+    if (out.has(r)) return;
+    const p = s.parts[r];
+    if (!p) { if (always) out.add(r); return; }
+    if (!always && (p.origin !== "drawn" || r.includes("@") || (before >= 0 && partNo(r) >= before))) return;
+    out.add(r);
+    todo.push(r);
+  };
+  // the figures the step names and the curves a figure copied from the body's edges was cut from (`used`, `in_1365`), with their corners; a piece of a cut shape brings what it was cut from
+  for (const r of [...figureRefs(st), ...(splitRefs(String(st.params.used ?? "")) as Ref[])]) {
+    take(r, true);
+    if (r.includes("@")) for (const q of sourcesOf(s, r)) take(q);
+  }
+  while (todo.length) {
+    const r = todo.pop()!;
+    const p = s.parts[r];
+    if (!p) continue;
+    for (const a of anchorsOf(p)) take(a, true); // (its own corners, whenever they were made)
+    if (r.includes("@")) continue; // (a piece: its ends are taken, nothing is reached through it)
+    for (const q of ties.on.get(r) ?? []) take(q);
+    for (const q of ties.meet.get(r) ?? []) take(q);
+    for (const e of ties.rel.get(r) ?? []) if (before < 0 || e.n < 0 || e.n < before) for (const q of e.parts) if ((s.parts[q] as { plane?: Ref | null } | undefined)?.plane === (p as { plane?: Ref | null }).plane) take(q);
+  }
+  return out;
+}
+
 function consumedFresh(s: Scene): Set<Ref> {
   const out = new Set<Ref>();
-  for (const st of s.steps) {
-    if (!usesFigures(st)) continue;
-    for (const r of figureRefs(st)) {
-      out.add(r);
-      const p = s.parts[r];
-      if (p) for (const a of anchorsOf(p)) out.add(a);
-    }
-    // the drawn curves a figure copied from the body's edges was cut from (`used`, `in_1365`): they are used up as they were when the step named the pieces made of them
-    for (const r of splitRefs(String(st.params.used ?? ""))) {
-      out.add(r as Ref);
-      const p = s.parts[r as Ref];
-      if (p) for (const a of anchorsOf(p)) out.add(a);
-    }
-  }
+  for (const st of s.steps) if (usesFigures(st)) for (const r of sketchOf(s, st)) out.add(r);
   if (!out.size) return out;
-  // a figure is used up when its own sides are; a piece of a circle that shares a side with a piece that was extruded is not (the shared side is shown again for it)
-  const faces = Object.values(s.parts).filter((p): p is Extract<typeof p, { kind: "face" }> => p.kind === "face");
-  const used = (f: (typeof faces)[number]) => (!!f.disk && out.has(f.disk)) || (f.loop.length > 0 && !f.pieces && f.loop.some((l) => out.has(l))) || (!!f.pieces && f.loop.every((l) => out.has(l)));
-  const usedFaces = faces.filter(used);
-  for (const f of faces) if (f.pieces && !usedFaces.includes(f)) for (const l of f.loop) { out.delete(l); const p = s.parts[l]; if (p) for (const a of anchorsOf(p)) out.delete(a); }
-  for (const f of usedFaces) out.add(f.ref);
-  // the curve a used piece was cut from (an arc, a line, a circle that other curves cross or end on) is the body's too, unless a piece of it still belongs to a region that was not extruded: it goes with the body, it is not left behind (`in_201`)
-  const sourceOf = (r: Ref): Ref | null => { const m = /^d\/(?:arc|seg)@([^@]+)@/.exec(r); return m ? (`d/${m[1]}` as Ref) : null; };
-  const stillNeeded = new Set<Ref>();
-  for (const f of faces) if (f.pieces && !usedFaces.includes(f)) for (const l of f.loop) { const src = sourceOf(l); if (src) stillNeeded.add(src); stillNeeded.add(l); }
-  for (const r of [...out]) {
-    const src = sourceOf(r);
-    const part = src ? s.parts[src] : undefined;
-    if (!src || !part || stillNeeded.has(src) || out.has(src)) continue;
-    out.add(src);
-    for (const a of anchorsOf(part)) if (!Object.values(s.parts).some((q) => q.kind === "face" && q.pieces && !usedFaces.includes(q) && q.corners.includes(a))) out.add(a);
+  // what the plane's curves were cut into goes with what it was cut from: a piece with its curve, a crossing when every curve through it is hidden
+  for (const p of Object.values(s.parts)) {
+    if (p.origin !== "drawn" || !p.ref.includes("@") || out.has(p.ref)) continue;
+    const src = sourcesOf(s, p.ref);
+    if (!src.length) continue;
+    if (/^d\/(?:arc|seg)@/.test(p.ref) ? out.has(src[0]!) : src.every((q) => out.has(q))) out.add(p.ref);
   }
+  // a figure is hidden when its circle is, or every one of its sides. A region that something drawn later bounds together with a hidden curve is still there to be used: the pieces of the hidden curve that bound it are shown
+  // again for it, so its outline is whole (what the piece by piece rule of `in_201` did for every piece; now only for what was drawn after the body was made).
+  const faces = Object.values(s.parts).filter((p): p is Extract<typeof p, { kind: "face" }> => p.kind === "face");
+  const used = (f: (typeof faces)[number]) => (!!f.disk && out.has(f.disk)) || (f.loop.length > 0 && f.loop.every((l) => out.has(l)));
+  const usedFaces = new Set(faces.filter(used));
+  for (const f of faces) if (!usedFaces.has(f)) for (const l of f.loop) if (l.includes("@") && out.has(l)) {
+    out.delete(l);
+    const p = s.parts[l];
+    if (p) for (const a of anchorsOf(p)) if (a.includes("@")) out.delete(a);
+  }
+  for (const f of usedFaces) out.add(f.ref);
   return out;
 }
 

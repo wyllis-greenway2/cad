@@ -521,6 +521,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id.startsWith("sheet:delete:")) return doSheetDelete(closed, id.slice(13) as never);
   if (id.startsWith("sheet:visible:")) return doSheetVisible(closed, id.slice(14) as never);
   if (id.startsWith("body:play:")) return doBodyPlay(closed, id.slice(10) as Ref); // (the play button on a body that is hooked up to an animation, `in_876`)
+  if (id.startsWith("body:sketch:")) { const st = id.slice(12); return { ...closed, showSketch: s.showSketch === st ? null : st }; } // (the pencil on a body: the sketch it was made from is shown, or put away again, `in_1954`)
   if (id.startsWith("body:eye:")) return doBodyEye(closed, id.slice(9) as Ref); // (the eye on a body, `dec_hidden_bodies`)
   if (id.startsWith("sheet:mode:")) return doSheetMode(closed, id.slice(11) as never);
   if (id === "sheet:move") return doSheetMove(closed);

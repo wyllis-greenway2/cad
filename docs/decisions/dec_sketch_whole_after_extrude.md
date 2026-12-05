@@ -1,16 +1,27 @@
 ---
-id: q_sketch_whole_after_extrude
-kind: question
-status: open
-origin: ai-unreviewed
-human_input: in_1951, in_1952, in_1953
+id: dec_sketch_whole_after_extrude
+kind: decision
+status: accepted
+origin: ai-proposed-human-approved
+human_input: in_1954, in_1953, in_1952, in_1951
 date: 2026-12-05
 depends_on:
-  - dec_sketch_recipe_synced: this asks to change how a used sketch is shown and what can be made from it; that entry says a sketch is the one recipe of the step that took it
-  - dec_sketch_follows_body: the rules proposed here keep the sketch moving with the body; if that changed, rule 1 here would have to be thought through again
+  - dec_sketch_recipe_synced: a sketch is still the one recipe of its step; this changes how a used sketch is shown and that it can be used again
+  - dec_sketch_follows_body: rule 4' asks for the carrying to stop; it has not been taken out (see "Built"), and the two entries disagree on that until it is settled
 alternative_to:
 ---
-# Should a sketch stay whole, and stay extrudable, after a body is made from it?
+# A sketch a body was made from is hidden whole, shown when asked for, and can be extruded again
+
+**Approved (`in_1954`: "Yes, lets make sketches work like normal cad please build with those consequences").** The rules are 1, 2, 3, 5 below and 4' in place of 4, with the two consequences written under 4'.
+
+**Built (`in_1954`, typecheck only):**
+- Rule 1: `sketchOf` and `consumedFresh` (`operation/ownership.ts`). The sketch of a step is the figures it names and everything drawn in the same plane *before the step* that is joined to them: by a shared corner, by a constraint made before the step, or by crossing, touching or ending on one of them. All of it is hidden together. One exception kept: a region that something drawn *later* bounds together with a hidden curve shows the pieces of the hidden curve that bound it, so that its outline is whole.
+- Rule 2 / 4' "shown only when asked for": as before from the sketch's row in the Model panel, and now from a pencil among the body's own buttons (`body:sketch:<step>`); also still while a tool begun on an edge of the body sketches in its plane (`in_211`).
+- Rule 3: nothing stops a shown, used figure from taking an extrude (read in the code, not tried).
+- Rule 5 as built: what is drawn after the step is not part of the hidden sketch and stays shown (it would otherwise vanish the moment it was tied to an edge of the body, which is the hidden sketch's own part, `dec_body_edges_show_sketch`). It does not change what the body is made from.
+- **Not built: "a move of the body does not carry it" (4').** The carrying is used by the mates, the play of a mechanism, the scale, and by `dec_body_edges_show_sketch`, which finds the sketch part behind an edge of the body *by position*: a sketch left where it was drawn would no longer lie under its body, and a radius typed on an edge, a constraint to an edge and a pull of a wall would stop finding it. With the sketch hidden the only thing seen of the difference is where it appears when shown: under the body (now), not where it was drawn. Told to the human; theirs to decide.
+
+## How it was asked and answered
 
 The human saw (`in_1951`, a circle with a line touching it, the circle extruded) that part of the circle stayed drawn as an arc and the disc could be extruded again, and asked whether sketches should be divorced from the body.
 After the answer they said (`in_1952`) that a sketch that stays its own thing, always whole and always available, makes the rules about pieces unnecessary, and that a sketch could always be extruded while the surfaces of a body are only moved: "If you think we should have seperate sketches then we can try".
