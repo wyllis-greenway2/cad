@@ -728,6 +728,7 @@ function frame(now: number) {
     lastFrame = f;
     engine.draft = false;
     engine.lite = false;
+    if (!state.session.outcome.kernel && !state.op && !state.drag) engine.clear?.(); // (the model has nothing the kernel makes and nothing is being set up: the body it drew last must not stand in for the next one, `in_951`)
     const tMade = performance.now();
     const page = host.getBoundingClientRect();
     const buildsBefore = buildStats.runs;

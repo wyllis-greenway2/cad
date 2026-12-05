@@ -7652,3 +7652,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1941 — 2026-12-05 — approval
 > yes build the flat-face version
+
+## in_1942 — 2026-12-05 — question
+> why does the body flash so much as it is being edited?
