@@ -23,6 +23,10 @@ export const CONSTRAINT_ENTRIES: readonly ConstraintEntry[] = [
   { id: "c:concentric", label: "Concentric", icon: "concentric", of: ["concentric", "mate:coaxial"], what: "two circles, or two round faces of two bodies" },
   { id: "c:equal", label: "Equal", icon: "equalLength", of: ["equalLength", "equalRadius"], what: "two lines or two circles" },
   { id: "c:dimension", label: "Dimension", icon: "distance", of: ["diameter", "radius", "length", "distance"], what: "a line, a circle or an arc, or two things to measure between" },
+  { id: "c:midpoint", label: "Midpoint", icon: "midpoint", of: ["midpoint"], what: "a point and a straight line" },
+  { id: "c:symmetric", label: "Symmetric", icon: "symmetric", of: ["symmetric"], what: "two points and the straight line to mirror them in" },
+  { id: "c:hdistance", label: "Horizontal distance", icon: "hdistance", of: ["hdistance"], what: "two points" },
+  { id: "c:vdistance", label: "Vertical distance", icon: "vdistance", of: ["vdistance"], what: "two points" },
   { id: "c:fixed", label: "Fix", icon: "fixed", of: ["fixed"], what: "a point" },
 ];
 

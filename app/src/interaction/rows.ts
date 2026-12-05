@@ -5,7 +5,7 @@ import type { Vec3 } from "../math/vec.ts";
 import { sub, dot, cross, length, dist, mid, normalize } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Kind, Lookup } from "../operation/part.ts";
-import { pointOf, segmentOf, roundOf, normalOfPlane, planeOfParts, relationKind, curveMid } from "../operation/part.ts";
+import { pointOf, segmentOf, roundOf, normalOfPlane, planeOfParts, relationKind, curveMid, localOf } from "../operation/part.ts";
 
 const PARALLEL_SIN = 0.02; // two lines count as parallel for a distance when the sine of the angle between them is below this (about 1 degree)
 
@@ -53,6 +53,25 @@ const normalFor = (c: Ctx, r: Ref[]): Vec3 => {
 /** Perpendicular distance of q from the infinite line through s, signed by the plane normal (positive on the left of the line's direction). */
 const signedFromLine = (s: [Vec3, Vec3], q: Vec3, n: Vec3): number => dot(n, cross(dir(s), sub(q, s[0])));
 const sideOf = (v: number) => (v >= 0 ? 1 : -1);
+/** How far the second corner is from the first along the plane's own across (0) or up (1), signed; null off a plane. */
+const alongPlane = (c: Ctx, r: Ref[], axis: 0 | 1): number | null => {
+  const pl = planeOfParts(c.get, r);
+  const [a, b] = [pointOf(c.get, r[0]!), pointOf(c.get, r[1]!)];
+  return pl && a && b ? localOf(pl, b)[axis] - localOf(pl, a)[axis] : null;
+};
+/** The distance of two corners across or up their plane, as a number that can be locked (`in_1903`; the solver's `hdist` and `vdist`). */
+const axisDistance = (id: string, label: string, axis: 0 | 1): Row => ({
+  id, label, pair: ["corner", "corner"], unit: "mm",
+  unavailable: (c, r) => (alongPlane(c, r, axis) === null ? "two points of one sketch" : null),
+  measure: (c, r) => { const d = alongPlane(c, r, axis); return d === null ? null : Math.abs(d); },
+  params: (c, r) => ({ side: sideOf(alongPlane(c, r, axis) ?? 1) }),
+  spot: (c, r) => { const [a, b] = [pointOf(c.get, r[0]!), pointOf(c.get, r[1]!)]; return a && b ? mid(a, b) : null; },
+});
+/** Two corners that are each other's mirror image in a straight line (`in_1903`): whichever order they were picked in. */
+const symmetric = (pair: Kind[], anyOrder: boolean): Row => ({
+  id: "symmetric", label: "Symmetric", pair, anyOrder,
+  unavailable: (c, r) => (r.some((x) => !!arcOf(c, x)) ? "the line to mirror in must be straight" : null),
+});
 
 /** Rows in the order of the table (the prototype's order). */
 export const ROWS: Row[] = [
@@ -93,6 +112,12 @@ export const ROWS: Row[] = [
     hidden: (c, r) => r.some((x) => !!arcOf(c, x)), // (on an arc it is "on circle")
     unavailable: (c, r) => { const pl = planeOfParts(c.get, r); return c.get(r[0]!)?.kind === "corner" && segmentOf(c.get, r[1]!, pl) ? null : c.get(r[1]!)?.kind === "corner" && segmentOf(c.get, r[0]!, pl) ? null : "a corner and a line"; },
   },
+  {
+    // a corner stays at the middle of a straight line (`in_1903`)
+    id: "midpoint", label: "At the middle", pair: ["corner", "line"], anyOrder: true,
+    hidden: (c, r) => r.some((x) => !!arcOf(c, x)),
+    unavailable: (c, r) => { const pl = planeOfParts(c.get, r); const [p, l] = c.get(r[0]!)?.kind === "corner" ? [r[0]!, r[1]!] : [r[1]!, r[0]!]; const line = c.get(l); return !segmentOf(c.get, l, pl) ? "a corner and a line" : line?.kind === "line" && (line.a === p || line.b === p) ? "the corner is an end of that line" : null; },
+  },
   { id: "onCircle", label: "Coincident with circle", pair: ["corner", "circle"], anyOrder: true }, // a corner slides round a circle
   {
     // a corner slides round an arc (its whole circle)
@@ -123,6 +148,11 @@ export const ROWS: Row[] = [
       return a && b ? mid(a, b) : null;
     },
   },
+
+  axisDistance("hdistance", "Horizontal distance", 0),
+  axisDistance("vdistance", "Vertical distance", 1),
+  symmetric(["corner", "corner", "line"], true),
+  symmetric(["corner", "line", "corner"], false),
 
   { id: "tangent", label: "Tangent", pair: ["line", "circle"], anyOrder: true },
   { id: "tangent", label: "Tangent", pair: ["circle", "circle"] }, // (two circle edges that touch, `in_292`)

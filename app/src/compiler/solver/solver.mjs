@@ -66,6 +66,23 @@ function residualsOf(c, x, index) {
     case "distance": return [(dir(c.a, c.b)[2] - c.d) * w];
     case "hdist": return [(P(c.b)[0] - P(c.a)[0] - c.d) * w];
     case "vdist": return [(P(c.b)[1] - P(c.a)[1] - c.d) * w];
+    case "midpoint": {
+      // the corner p is at the middle of the line ab (`in_1903`)
+      const p = P(c.p);
+      const a = P(c.a);
+      const b = P(c.b);
+      return [(p[0] - (a[0] + b[0]) / 2) * w, (p[1] - (a[1] + b[1]) / 2) * w];
+    }
+    case "symmetric": {
+      // the corners p and q are each other's mirror image in the line ab: the middle between them lies on the line, and the way from one to the other is square to it (`in_1903`)
+      const p = P(c.p);
+      const q = P(c.q);
+      const a = P(c.a);
+      const b = P(c.b);
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]) + 1e-12;
+      const [mx, my] = [(p[0] + q[0]) / 2 - a[0], (p[1] + q[1]) / 2 - a[1]];
+      return [(((b[0] - a[0]) * my - (b[1] - a[1]) * mx) / len) * w, (((q[0] - p[0]) * (b[0] - a[0]) + (q[1] - p[1]) * (b[1] - a[1])) / len) * w];
+    }
     case "equalLength": return [(dir(c.a, c.b)[2] - dir(c.c, c.d)[2]) * w];
     case "parallel": {
       const u = dir(c.a, c.b);

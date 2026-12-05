@@ -7531,3 +7531,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1902 — 2026-12-05 — directive
 > yes run both
+
+## in_1903 — 2026-12-05 — directive
+> okay do the new-only relations as tools next

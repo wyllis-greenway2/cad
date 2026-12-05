@@ -155,6 +155,21 @@ function constraintFor(m: Model, rel: Relation): Omit<SolverConstraint, "id"> | 
       if (L1 && L2) return { type: "lineGap", a: L1[0], b: L1[1], c: L2[0], d: L2[1], dist: v, side };
       return null;
     }
+    case "hdistance": case "vdistance": {
+      // how far apart two corners are along the plane's own across or up (`in_1903`): the second stays on the side of the first it was on when the number was set
+      const a = c1 ? m.cornerId(c1) : null;
+      const b = c2 ? m.cornerId(c2) : null;
+      return a && b && v !== undefined ? { type: rel.kind === "hdistance" ? "hdist" : "vdist", a, b, d: side * v } : null;
+    }
+    case "midpoint": {
+      const p = c1 ? m.cornerId(c1) : null;
+      return p && L1 ? { type: "midpoint", p, a: L1[0], b: L1[1] } : null;
+    }
+    case "symmetric": {
+      const p = c1 ? m.cornerId(c1) : null;
+      const q = c2 ? m.cornerId(c2) : null;
+      return p && q && L1 ? { type: "symmetric", p, q, a: L1[0], b: L1[1] } : null;
+    }
     case "equalLength": case "parallel": case "perpendicular":
       return L1 && L2 ? { type: rel.kind, a: L1[0], b: L1[1], c: L2[0], d: L2[1] } : null;
     case "angle": {

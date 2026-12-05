@@ -115,6 +115,17 @@ function place(get: Lookup, kind: string, parts: readonly Ref[]): Placed | null 
       return c1 ? { at: c1, lines: [] } : null;
     case "sameHeight": case "sameAcross":
       return c1 && c2 ? { at: mid(c1, c2), lines: [] } : null;
+    case "midpoint":
+      return c1 ? { at: c1, lines: [] } : null;
+    case "symmetric":
+      return c1 && c2 ? { at: mid(c1, c2), lines: [], dashed: [[c1, c2]] } : null;
+    case "hdistance": case "vdistance": {
+      // the measured way is drawn solid, across or up from the first corner; the rest of the way to the second corner is dashed
+      if (!c1 || !c2 || !pl) return null;
+      const way = kind === "hdistance" ? pl.u : pl.v;
+      const foot = add(c1, scale(way, dot(sub(c2, c1), way)));
+      return { at: mid(c1, foot), lines: [[c1, foot]], dashed: [[foot, c2]] };
+    }
     case "diameter": {
       const c = circles[0] ? roundOf(get, circles[0]) : null;
       return c ? { at: c.center, lines: [], ...(pl ? { span: { a: sub(c.center, scale(pl.u, c.radius)), b: add(c.center, scale(pl.u, c.radius)), n: normalOfPlane(pl), off: false } } : {}) } : null;

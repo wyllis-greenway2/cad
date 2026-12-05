@@ -148,6 +148,10 @@ Object.assign(ICONS, {
   "mate:tangent": svg('<circle cx="8" cy="10" r="4"/><path d="M1.5 6h13"/>'),
   "mate:axisToFace": svg('<path d="M1.8 12.8l3.2-3.2h9.2l-3.2 3.2z"/><path d="M8 9.6V1.8" stroke-dasharray="2.4 1.6"/><path d="M8 9.6h2.6"/><path d="M10.6 9.6V7"/>'),
   sameHeight: svg('<circle cx="3.6" cy="8" r="1.5"/><circle cx="12.4" cy="8" r="1.5"/><path d="M5.5 8h5" stroke-dasharray="1.4 1.6"/>'),
+  midpoint: svg('<path d="M2 12.5L14 3.5"/><circle cx="8" cy="8" r="1.9" fill="currentColor"/>'),
+  symmetric: svg('<path d="M8 1.8v12.4" stroke-dasharray="2.2 1.6"/><circle cx="3.6" cy="8" r="1.5"/><circle cx="12.4" cy="8" r="1.5"/>'),
+  hdistance: svg('<path d="M2.5 4v8"/><path d="M13.5 4v8"/><path d="M4.5 8h7"/><path d="M6 6.5L4.5 8L6 9.5"/><path d="M10 6.5L11.5 8L10 9.5"/>'),
+  vdistance: svg('<path d="M4 2.5h8"/><path d="M4 13.5h8"/><path d="M8 4.5v7"/><path d="M6.5 6L8 4.5L9.5 6"/><path d="M6.5 10L8 11.5L9.5 10"/>'),
   sameAcross: svg('<circle cx="8" cy="3.6" r="1.5"/><circle cx="8" cy="12.4" r="1.5"/><path d="M8 5.5v5" stroke-dasharray="1.4 1.6"/>'),
 });
 
