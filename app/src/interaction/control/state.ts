@@ -21,7 +21,7 @@ import type { Op, OpKind } from "../operations.ts";
 import type { Camera } from "../camera.ts";
 import type { Drag } from "../gizmo.ts";
 import type { SimilarRule } from "../similar.ts";
-import { mixOf, homeCamera, lookStraight, lookAlternating, offsetOf, sideOf } from "../camera.ts";
+import { mixOf, shortest, homeCamera, lookStraight, lookAlternating, offsetOf, sideOf } from "../camera.ts";
 import { lookup } from "../../operation/scene.ts";
 import { planeOf } from "../objects.ts";
 import { scene as sceneOf, selection as selectionOf } from "../session.ts";
@@ -179,4 +179,10 @@ export const planeView = (cam: Camera, pl: Plane, alternate: boolean): Camera =>
   if (alternate) return lookAlternating(cam, n, pl.u);
   return lookStraight(cam, n, pl.u, dot(offsetOf(cam), n) >= 0 ? 1 : -1);
 };
-export const animateTo = (s: AppState, to: Camera, now: number): AppState => ({ ...s, anim: { from: s.cam, to, t0: now } });
+/** Whether the view is already this one: nothing to turn to. */
+const sameView = (a: Camera, b: Camera): boolean => a.straight === b.straight && mixOf(a) === mixOf(b) && Math.abs(shortest(a.azimuth, b.azimuth)) < 1e-9 && Math.abs(a.elevation - b.elevation) < 1e-9 && Math.abs(a.distance - b.distance) < 1e-9 && a.target.every((v, i) => Math.abs(v - b.target[i]!) < 1e-9);
+/**
+ * The view turns to `to`. Not when it is there already (`in_1906`): a turn between two straight views is drawn in perspective on the way (`blend`), so a turn to the view that is already up showed the
+ * perspective for the length of a turn and went back: a flash out of the straight view (a sketch tool taken with an edge of a body's sketch selected did it).
+ */
+export const animateTo = (s: AppState, to: Camera, now: number): AppState => (!s.anim && sameView(s.cam, to) ? s : { ...s, anim: { from: s.cam, to, t0: now } });
