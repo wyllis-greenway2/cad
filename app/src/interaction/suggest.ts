@@ -124,6 +124,11 @@ function constraintsFor(scene: Scene, selection: readonly Ref[], tol = 0, seen?:
   const have = (id: string, refs: readonly Ref[]) => scene.relations.some((r) => r.kind === id && r.parts.length === refs.length && refs.every((x) => r.parts.includes(x)));
   const fits = actionsFor(scene, selection).filter((a) => a.group === "relation" && !a.dimensional && a.enabled && !have(a.id, a.parts));
   const near: Suggestions["items"] = nearItems(scene, selection, tol, seen).map((n) => ({ id: n.id, label: n.label, kind: n.kind, parts: n.kind === "onCircle" || n.kind === "onLine" ? [...n.corners, n.target] : [...selection, n.target] }));
+  // what the snaps left belongs to the part, not to the moment after the draw (`in_1930`): an end of a selected line, the centre of a selected circle or a selected corner that still stands exactly level or upright
+  // with another corner, or at the middle of a line, is offered that for as long as it is so and not made; read from the sketch as it is, so it is there after a reload too
+  const ends = [...new Set(parts.flatMap((p) => (p?.kind === "line" ? [p.a, p.b] : p?.kind === "circle" ? [p.center] : p?.kind === "corner" ? [p.ref] : [])))];
+  for (const sn of guideSnaps(scene, ends, () => true)) { const a = sn.parts.every((r) => selection.includes(r)) ? null : snapAction(scene, sn); if (a) near.push({ id: `recent:snap|${sn.kind}|${sn.parts.join("|")}`, label: a.label, kind: sn.kind, parts: [...sn.parts] }); }
+  for (const e of ends) for (const line of middleOf(scene, e)) if (!selection.includes(line)) near.push({ id: `recent:${e}|mid:${line}`, label: "At the middle", kind: "midpoint", parts: [e, line] });
   const reach = Math.max(tol, 1e-6);
   const true_ = fits.filter((a) => HOW_OFFERED[a.id]?.by !== "list").map((a) => ({ a, far: shiftOf(scene, `${a.id}|${a.parts.join(",")}`, () => a.run()) })).filter((x) => x.far <= reach).sort((x, y) => x.far - y.far).map((x) => x.a);
   const asItem = (a: (typeof fits)[number]): Suggestions["items"][number] => ({ id: a.id, label: a.label, parts: a.parts });
