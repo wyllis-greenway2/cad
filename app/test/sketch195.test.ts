@@ -40,14 +40,16 @@ test("with one or two parts selected, the constraints that could go on them are 
   let s = createSession(kernel);
   const a = drawChain(scene(s), XY, [[0, 0, 0], [20, 3, 0]]); s = run(s, a.command);
   const c = drawCircle(scene(s), XY, [10, 12, 0], 4); s = run(s, c.command);
-  const offered = (sel: string[]) => suggestionsFor(scene(s), sel as never)?.items.map((i) => i.id) ?? [];
+  // (`in_1926`: offered by itself is only what is nearly true as drawn; the rest is under the "⋯", asked for here with `all`)
+  const offered = (sel: string[], all = true) => suggestionsFor(scene(s), sel as never, 0, undefined, all)?.items.map((i) => i.id) ?? [];
   assert.ok(offered([a.lines[0]!]).includes("horizontal"));
+  assert.deepEqual(offered([a.lines[0]!], false), ["offers:all"], "a slanted line: nothing is nearly true, level and upright are under the \"⋯\"");
   assert.ok(offered([a.lines[0]!, c.circle]).includes("tangent"));
   assert.equal(suggestionsFor(scene(s), []), null);
   const st0 = { ...createState(s), session: { ...s, click: { ...s.click, selection: [a.lines[0]!, c.circle] } } }; // (the line is picked first and moves to the circle, `in_229`)
   const st = reduce(st0, { type: "runAction", id: "tangent" }, env);
   assert.deepEqual(scene(st.session).relations.map((r) => r.kind), ["tangent"]);
-  assert.ok(!(suggestionsFor(scene(st.session), [a.lines[0]!, c.circle])?.items.map((i) => i.id) ?? []).includes("tangent"), "no longer offered once it holds");
+  assert.ok(!(suggestionsFor(scene(st.session), [a.lines[0]!, c.circle], 0, undefined, true)?.items.map((i) => i.id) ?? []).includes("tangent"), "no longer offered once it holds");
   // the second selected (the circle) stayed
   const circleAfter = scene(st.session).parts[c.circle] as { center: string };
   assert.deepEqual((scene(st.session).parts[circleAfter.center] as unknown as { at: Vec3 }).at, [10, 12, 0]);

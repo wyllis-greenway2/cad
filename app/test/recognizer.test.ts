@@ -13,6 +13,8 @@ const ev = (kind: "down" | "move" | "up" | "cancel", x: number, y: number, o: { 
 });
 const run = (r: ReturnType<typeof createRecognizer>, evs: RawInput[]): Intent[] => evs.flatMap((e) => r.feed(e));
 const types = (is: Intent[]) => is.map((i) => i.type);
+/** Time passes after a release (`in_1933`): the end of a drag is held back `settings.input.bounceMs` to see whether the button only bounced, and is said by the tick. */
+const later = (): RawInput => ({ kind: "tick", t: (clock += settings.input.bounceMs + 50) });
 
 test("mouse: a click is a click; moving a little still is; hover when nothing is down", () => {
   const r = createRecognizer();
@@ -33,7 +35,7 @@ test("mouse: double and triple click are counted by time and place; far apart or
 test("mouse: dragging on empty space orbits; right-drag orbits; Alt + left-drag orbits; the deltas add up", () => {
   for (const [button, mods] of [[0, none], [2, none], [0, m({ alt: true })]] as const) {
     const r = createRecognizer();
-    const out = run(r, [ev("down", 100, 100, { button, mods }), ev("move", 110, 100, { button }), ev("move", 130, 90, { button }), ev("up", 130, 90, { button })]);
+    const out = run(r, [ev("down", 100, 100, { button, mods }), ev("move", 110, 100, { button }), ev("move", 130, 90, { button }), ev("up", 130, 90, { button }), later()]);
     assert.deepEqual(types(out), ["orbit", "orbit", "dragEnd"]);
     assert.deepEqual(out.filter((o) => o.type === "orbit").map((o) => (o as { dx: number }).dx), [10, 20]);
   }
@@ -54,7 +56,7 @@ test("mouse: the left button held still for a while is a hold (the cursor change
   const d = down();
   const out = run(held, [d.e, tick(d.t0 + 200), tick(d.t0 + H + 10), tick(d.t0 + H + 50)]);
   assert.deepEqual(out, [{ type: "hold", x: 100, y: 100, shift: false }], "once");
-  assert.deepEqual(types(run(held, [ev("move", 160, 100), ev("up", 160, 100)])), ["orbit", "dragEnd"], "what follows are the ordinary drag intents: the controller makes the rectangle of them");
+  assert.deepEqual(types(run(held, [ev("move", 160, 100), ev("up", 160, 100), later()])), ["orbit", "dragEnd"], "what follows are the ordinary drag intents: the controller makes the rectangle of them");
   const d2 = down();
   const moved = run(createRecognizer(), [d2.e, ev("move", 140, 100), tick(d2.t0 + H + 10)]);
   assert.ok(!moved.some((o) => o.type === "hold"), "moved before the time: an orbit, not a hold");
@@ -69,7 +71,7 @@ test("mouse: a press whose release never came ends that drag when the next press
   const out = run(r, [ev("down", 100, 100, { button: 2 }), ev("move", 120, 100, { button: 2 }), ev("down", 50, 50)]);
   assert.deepEqual(types(out), ["orbit", "dragEnd"]);
   const r2 = createRecognizer();
-  assert.deepEqual(types(run(r2, [ev("down", 100, 100, { button: 2 }), ev("move", 120, 100, { button: 2 }), ev("cancel", 120, 100)])), ["orbit", "dragEnd"]);
+  assert.deepEqual(types(run(r2, [ev("down", 100, 100, { button: 2 }), ev("move", 120, 100, { button: 2 }), ev("cancel", 120, 100), later()])), ["orbit", "dragEnd"]);
 });
 
 test("mouse: right click is the menu; middle-drag, Shift + right-drag, Alt + Shift + left-drag and Space + drag pan", () => {
@@ -84,9 +86,22 @@ test("mouse: right click is the menu; middle-drag, Shift + right-drag, Alt + Shi
   assert.deepEqual(types(run(s, [ev("down", 0, 0), ev("move", 20, 0)])), ["pan"]);
 });
 
+test("mouse: a button that lets go and is down again at once during a drag only bounced: the same drag goes on, with no end and no new beginning (`in_1933`)", () => {
+  const r = createRecognizer();
+  const out = run(r, [ev("down", 100, 100), ev("move", 140, 100), ev("up", 140, 100), ev("move", 150, 104, { dt: 40 }), ev("down", 160, 110, { dt: 30 }), ev("move", 170, 110), ev("up", 170, 110), later()]);
+  assert.deepEqual(types(out), ["orbit", "orbit", "dragEnd"], "one drag: no end in the middle, no hover, no click");
+  assert.deepEqual((out[1] as { dx: number; cont?: boolean }).dx, 30, "it goes on from where it was: the pointer's way in between is made up");
+  assert.equal((out[1] as { cont?: boolean }).cont, true, "and is not a first move: nothing new is taken hold of");
+  // a press that comes later than that is a new press
+  const r2 = createRecognizer();
+  const slow = run(r2, [ev("down", 100, 100), ev("move", 140, 100), ev("up", 140, 100), ev("down", 160, 110, { dt: settings.input.bounceMs + 20 }), ev("move", 200, 110)]);
+  assert.deepEqual(types(slow), ["orbit", "dragEnd", "orbit"]);
+  assert.equal((slow[2] as { cont?: boolean }).cont, undefined, "the first move of a new press");
+});
+
 test("a drag is never also a click, and a cancel gives nothing", () => {
   const r = createRecognizer();
-  assert.deepEqual(types(run(r, [ev("down", 0, 0), ev("move", 30, 0), ev("up", 30, 0)])), ["orbit", "dragEnd"]);
+  assert.deepEqual(types(run(r, [ev("down", 0, 0), ev("move", 30, 0), ev("up", 30, 0), later()])), ["orbit", "dragEnd"]);
   assert.deepEqual(run(r, [ev("down", 0, 0), ev("cancel", 0, 0)]), []);
 });
 
@@ -176,7 +191,7 @@ test("keys: the keymap turns presses into intents; Ctrl+Z undoes, Ctrl+Shift+Z r
 
 test("while a drawing tool is armed a click may wander further before it counts as turning the view (the first point of a shape is not lost)", () => {
   const r = createRecognizer();
-  const wander = () => run(r, [ev("down", 100, 100, { dt: 1000 }), ev("move", 108, 106), ev("up", 108, 106)]); // 10 px away
+  const wander = () => run(r, [ev("down", 100, 100, { dt: 1000 }), ev("move", 108, 106), ev("up", 108, 106), later()]); // 10 px away
   assert.ok(types(wander()).includes("orbit"), "normally that is a turn of the view");
   r.setDrawing(true);
   assert.deepEqual(wander(), [{ type: "click", x: 108, y: 106, count: 1, shift: false }], "with a tool armed it is a click");
