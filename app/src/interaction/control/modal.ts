@@ -74,9 +74,9 @@ function sketchPlane(s: AppState, over: Ref | null): { plane: Plane | null; onSk
   const get = lookup(sceneOf(s.session));
   const sc = sceneOf(s.session);
   // an edge of the body that lies where a sketch part was: sketching goes on in that sketch's own plane, so what is drawn can be tied to it by constraints (`in_210`)
-  const selected = [...new Map(selectionOf(s.session).flatMap((r) => { const p = planeOf(get, sketchOfEdge(sc, r)?.ref ?? r); return p ? [[p.ref, p] as const] : []; })).values()];
+  const selected = [...new Map(selectionOf(s.session).flatMap((r) => { const e = sketchOfEdge(sc, r); const p = planeOf(get, e && !e.moved ? e.ref : r); /* (a body that was moved is not over its sketch: sketching begun on its edge is on the edge's own plane, `in_1961`) */ return p ? [[p.ref, p] as const] : []; })).values()];
   const plane = selected.length === 1 ? selected[0]! : over ? planeOf(get, over) : null;
-  return { plane, onSketch: selected.length === 1 && selectionOf(s.session).some((r) => sketchOfEdge(sc, r)) };
+  return { plane, onSketch: selected.length === 1 && selectionOf(s.session).some((r) => { const e = sketchOfEdge(sc, r); return !!e && !e.moved; }) };
 }
 
 /** The group's rule that applies to all of them: the view turns straight to the plane of what is selected, from the side you are on (`in_149`, `in_229`); not when it already looks straight at it. */

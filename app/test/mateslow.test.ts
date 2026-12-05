@@ -7,7 +7,7 @@ import { openSession, scene, run } from "../src/interaction/session.ts";
 import { actionsFor } from "../src/interaction/actions.ts";
 
 await kernel.init();
-test("two faces that cannot be mated are refused in seconds, with the reason", () => {
+test("two faces whose body's sketch is held by constraints are mated in seconds: the sketch's constraints do not hold the body (`dec_normal_cad_sketches` point 4; it was refused, `in_1326`)", () => {
   const o = openSession(kernel, readFileSync(new URL("./fixtures/cannot-mate-face-in_1326.cad.json", import.meta.url), "utf8"));
   assert.ok(o.ok);
   const sel = ["b/body/f@1,0,0,57.72", "b/body/f@1,0,0,31.02"];
@@ -16,5 +16,6 @@ test("two faces that cannot be mated are refused in seconds, with the reason", (
   const t = Date.now();
   const s = run(o.value, flush.run());
   assert.ok(Date.now() - t < 5000, `took ${Date.now() - t} ms`);
-  assert.match(s.message ?? "", /cannot be done without breaking other constraints/);
+  assert.doesNotMatch(s.message ?? "", /cannot be done without breaking other constraints/);
+  assert.notEqual(s.history, o.value.history, "the mate is made");
 });

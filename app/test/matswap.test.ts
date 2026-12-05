@@ -37,17 +37,17 @@ function heldAndFree() {
 }
 const bodyBoxes = (s: Session) => Object.values(scene(s).parts).filter((p) => p.kind === "body").map((p) => (p as unknown as { bbox: { min: number[]; max: number[] } }).bbox);
 
-test("the first body is held where it is: the mate is made the other way round, the second body moving to the first, one step, and it says which moved", () => {
+test("a body whose sketch is tied to the origin is not held by that: the mate is made as asked, the first body moving to the second, one step, with no word of a swap (`dec_normal_cad_sketches` point 4)", () => {
   const { s, held, free } = heldAndFree();
   const direct = run(s, actionsFor(scene(s), [held, free]).find((a) => a.id === "mate:coaxial")!.run());
-  assert.ok(direct.message && direct.history === s.history, `as asked it is refused: ${direct.message}`);
+  assert.ok(!direct.message && direct.history !== s.history, `as asked it is made: ${direct.message}`);
   const st = pick(s, [held, free]);
   assert.equal(st.session.history.cursor, s.history.cursor + 1, "one step: one undo takes it back");
-  assert.match(st.session.message ?? "", /is held where it is, so .* moved to it/);
+  assert.ok(!/moved to it/.test(st.session.message ?? ""), st.session.message ?? "");
   assert.equal(st.session.conflict, null, "not a refusal");
   assert.equal(scene(st.session).relations.filter((r) => r.kind === "mate").length, 1, "the mate stands");
   const [big, small] = bodyBoxes(st.session).sort((p, q) => (q.max[0]! - q.min[0]!) - (p.max[0]! - p.min[0]!));
-  assert.ok(Math.abs((big!.min[0]! + big!.max[0]!) / 2) < 1e-6 && Math.abs((small!.min[0]! + small!.max[0]!) / 2) < 1e-6, "the free post is on the held one's axis; the held one did not move");
+  assert.ok(Math.abs((big!.min[0]! + big!.max[0]!) / 2 - 20) < 1e-6 && Math.abs((small!.min[0]! + small!.max[0]!) / 2 - 20) < 1e-6, "the first post went to the second one's axis; the second did not move");
 });
 
 test("with the free body selected first it moves, as before, with no word of any swap", () => {

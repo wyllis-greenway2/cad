@@ -11,7 +11,9 @@ import type { Command } from "../operation/commands.ts";
 import { apply } from "../operation/commands.ts";
 import { solveScene } from "./engine.ts";
 import { nextId } from "../operation/scene.ts";
-import { applyPoint, inverse, laterMotion } from "../operation/frames.ts";
+import { NONE, applyPoint, applyDir, inverse, laterMotion } from "../operation/frames.ts";
+import type { Rigid } from "../operation/frames.ts";
+import { bodyToSketch } from "../operation/edgesource.ts";
 import type { Plane, Curved, Part } from "../operation/part.ts";
 import { normalOfPlane } from "../operation/part.ts";
 
@@ -27,6 +29,11 @@ export type FaceEdit =
   | { kind: "radius"; circle: Ref; radius: number; convex: boolean; /** a locked diameter on the circle, which has to be the one changed */ diameter?: string; /** the circle was cut into arcs by lines and is gone: `circle` is the arc of the sketch this wall comes from, and its two ends move along the lines they are on */ arc?: true };
 
 const near = (a: number, b: number, tol = 1e-3) => Math.abs(a - b) <= tol;
+// A face of a body that has been moved, turned or scaled since a step's sketch made it is compared with that sketch where the sketch is (`dec_normal_cad_sketches` stage 3, `in_1961`): a place and a way on the body, taken
+// back through those moves. `NONE` (no moves) leaves them as they are.
+const pointBack = (back: Rigid, q: Vec3): Vec3 => (back === NONE ? q : applyPoint(back, q));
+const dirBack = (back: Rigid, d: Vec3): Vec3 => (back === NONE ? d : applyDir(back, d));
+const curvedBack = (back: Rigid, c: Curved): Curved => back === NONE ? c : { ...c, center: applyPoint(back, c.center), dir: applyDir(back, c.dir ?? (c.axis === 0 ? [1, 0, 0] : c.axis === 1 ? [0, 1, 0] : [0, 0, 1])), radius: c.radius * back.k };
 
 /** The box of the corners and circles of a figure's sides (the sketch as far as its corners and circles say), or null when they say nothing. */
 function footprintOf(scene: Scene, fig: Figure): { min: Vec3; max: Vec3 } | null {
@@ -51,10 +58,12 @@ const centreOf = (face: { mesh?: readonly number[]; at: Vec3 }): Vec3 => {
 
 /** The extrusion whose end is this flat face of the body, if exactly one is (and, when it made several figures together, which of them: the one whose sketch the face stands over). */
 function endOfExtrusion(scene: Scene, face: Extract<ReturnType<typeof faceOf>, object>): FaceEdit | null {
-  const nf = normalOfPlane(face);
+  const nf0 = normalOfPlane(face);
   const found: FaceEdit[] = [];
   for (const st of scene.steps) {
     if (st.type !== "extrude") continue;
+    const back = bodyToSketch(scene, st);
+    const nf = dirBack(back, nf0), faceAt = pointBack(back, face.at);
     const part = scene.parts[st.parts[0] ?? ""];
     const pl = part?.plane ? scene.parts[part.plane] : undefined;
     if (!pl || pl.kind !== "plane") continue;
@@ -65,14 +74,14 @@ function endOfExtrusion(scene: Scene, face: Extract<ReturnType<typeof faceOf>, o
     const depths = figureDepths(st);
     if (figs.length < 2) {
       const depth = depths[0]!;
-      if (Number.isFinite(depth) && near(dot(n, face.at), dot(n, pl.at) + depth)) found.push({ kind: "depth", step: st.id, depth, along: dn > 0 ? 1 : -1 });
+      if (Number.isFinite(depth) && near(dot(n, faceAt), dot(n, pl.at) + depth)) found.push({ kind: "depth", step: st.id, depth, along: dn > 0 ? 1 : -1 });
       continue;
     }
     // several figures made together: the face is the end of the one it stands over (its middle lies inside that sketch's box, along the plane), at that figure's depth
-    const mid = centreOf(face);
+    const mid = pointBack(back, centreOf(face));
     figs.forEach((fig, i) => {
       const depth = depths[i]!;
-      if (!Number.isFinite(depth) || !near(dot(n, face.at), dot(n, pl.at) + depth)) return;
+      if (!Number.isFinite(depth) || !near(dot(n, faceAt), dot(n, pl.at) + depth)) return;
       const box = footprintOf(scene, fig);
       if (box && ![0, 1, 2].every((k) => Math.abs(n[k]!) > 0.5 || (mid[k]! >= box.min[k]! - 1e-3 && mid[k]! <= box.max[k]! + 1e-3))) return;
       found.push({ kind: "depth", step: st.id, depth, along: dn > 0 ? 1 : -1, figure: i });
@@ -82,10 +91,12 @@ function endOfExtrusion(scene: Scene, face: Extract<ReturnType<typeof faceOf>, o
 }
 
 /** The extruded circle whose wall this round face is, if exactly one is. */
-function wallOfCircle(scene: Scene, c: Curved, where?: readonly Vec3[]): FaceEdit | null {
+function wallOfCircle(scene: Scene, c0: Curved, where0?: readonly Vec3[]): FaceEdit | null {
   const found: FaceEdit[] = [];
   for (const st of scene.steps) {
     if (st.type !== "extrude") continue;
+    const back = bodyToSketch(scene, st);
+    const c = curvedBack(back, c0), where = where0 && back !== NONE ? where0.map((q) => applyPoint(back, q)) : where0;
     for (const r0 of figureRefs(st)) {
       // a circle, or an arc of one that lines have cut into pieces (the wall of a piece is the circle's wall)
       const arc = scene.parts[r0];
@@ -156,12 +167,14 @@ function endOfPrism(scene: Scene, face: Plane): FaceEdit | null {
 
 /** The side of an extruded sketch: its lines that lie in this face's plane, if they all belong to one extrusion. */
 function sideOfSketch(scene: Scene, face: Plane): FaceEdit | null {
-  const nf = normalOfPlane(face);
-  const d = dot(nf, face.at);
+  const nf0 = normalOfPlane(face);
+  let normal = nf0; // (the way the corners go, where the sketch is)
   const owners = new Set<string>();
   const corners = new Set<Ref>();
   for (const st of scene.steps) {
     if (st.type !== "extrude") continue;
+    const back = bodyToSketch(scene, st);
+    const nf = dirBack(back, nf0), d = dot(nf, pointBack(back, face.at));
     for (const ref of figureRefs(st)) {
       const l = scene.parts[ref];
       if (l?.kind !== "line" || l.center || l.bulge || l.spline) continue;
@@ -169,10 +182,10 @@ function sideOfSketch(scene: Scene, face: Plane): FaceEdit | null {
       if (a?.kind !== "corner" || b?.kind !== "corner" || !a.movable || !b.movable) continue;
       const pl = l.plane ? scene.parts[l.plane] : undefined;
       if (!pl || pl.kind !== "plane" || Math.abs(dot(normalOfPlane(pl), nf)) > 1e-6) continue; // the face stands on the sketch's plane
-      if (near(dot(nf, a.at), d) && near(dot(nf, b.at), d)) { owners.add(st.id); corners.add(l.a); corners.add(l.b); }
+      if (near(dot(nf, a.at), d) && near(dot(nf, b.at), d)) { owners.add(st.id); corners.add(l.a); corners.add(l.b); normal = nf; }
     }
   }
-  return owners.size === 1 ? { kind: "side", corners: [...corners], normal: nf } : null;
+  return owners.size === 1 ? { kind: "side", corners: [...corners], normal } : null;
 }
 
 /** The step that rounded or bevelled the edge this face is the fillet or chamfer of: the one whose size is the smallest extent of the face, if exactly one is. */

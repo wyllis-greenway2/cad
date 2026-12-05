@@ -367,7 +367,24 @@ export function apply(s: Scene, c: Command): Result<Scene> {
       let work: Record<Ref, Part> | null = null;
       let counter = cur.counter;
       const flush = (): void => { if (work) { cur = { ...cur, parts: work, counter }; work = null; } };
-      for (const sub of c.commands) {
+      // A history made before sketches stayed where they were drawn (`dec_normal_cad_sketches` stage 2, `in_1960`): a move, turn or scale of a body came with the carrying of its sketch (`transformFigure`) and, for a scale,
+      // the locked sizes made bigger. Read now, the carrying of a sketch that is not on a face of the body is left out, so an old project and a new one mean the same: the sketch stays, the step moves the body.
+      const moved = c.commands.find((sub) => sub.type === "addStep" && (sub.step.type === "move" || sub.step.type === "rotate" || sub.step.type === "scale") && Number(sub.step.params.follow) === 1);
+      // (and a sketch on a face is carried only by the moves of the body whose face it is, or of every body)
+      const mover = moved?.type === "addStep" ? moved.step.params.body : undefined;
+      const onFace = (pl: Ref, given?: string): boolean => { const q = s.parts[pl] ?? s.parts[s.planeAlias?.[pl] ?? ("" as Ref)]; return q?.kind === "plane" && q.onBody === true && (mover === undefined || (q.body ?? given) === mover); };
+      // (a carrying that names a plane an earlier, left-out carrying would have made: its parts are still on the plane they were drawn on, so it is read as from there)
+      const from = (sub: Extract<Command, { type: "transformFigure" }>): Ref => (s.parts[sub.plane] || s.planeAlias?.[sub.plane] ? sub.plane : s.parts[sub.parts[0] ?? ("" as Ref)]?.plane ?? sub.plane);
+      const stays = (sub: Command): boolean => sub.type === "transformFigure" && !onFace(from(sub), sub.body);
+      const list = moved && c.commands.some((sub) => stays(sub) || (sub.type === "transformFigure" && from(sub) !== sub.plane)) ? c.commands.map((sub) => (sub.type === "transformFigure" && from(sub) !== sub.plane ? { ...sub, plane: from(sub) } : sub)).filter((sub) => !stays(sub) && !(sub.type === "setRelationValue" && moved.type === "addStep" && moved.step.type === "scale" && !c.commands.some((x) => x.type === "transformFigure" && !stays(x)))) : c.commands;
+      // (a sketch on a face that no body was said to own, carried off by the body it made and not by the face's body: read now it stays where it was drawn, and it is tied to no face any more, so no later move takes it either)
+      if (moved && mover !== undefined) for (const sub of c.commands) {
+        if (sub.type !== "transformFigure" || sub.body) continue;
+        const ref = s.parts[from(sub)] ? from(sub) : s.planeAlias?.[from(sub)];
+        const q = ref ? cur.parts[ref] : undefined;
+        if (q?.kind === "plane" && q.onBody === true && !q.body) { const { onBody: _tied, ...free } = q; cur = { ...cur, parts: { ...cur.parts, [q.ref]: free } }; }
+      }
+      for (const sub of list) {
         if (sub.type === "addPart") {
           work ??= { ...cur.parts };
           const part = checkedPart(cur, work, sub.part);

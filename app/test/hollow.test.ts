@@ -25,6 +25,8 @@ import { normalOfPlane } from "../src/operation/part.ts";
 import { dot, sub } from "../src/math/vec.ts";
 
 await kernel.init();
+/** The same project before the body was turned: the commands up to the first turn. */
+const unturned = () => { const file = JSON.parse(readFileSync(new URL("./fixtures/hollow-rotated.cad.json", import.meta.url), "utf8")) as { commands: { type: string; commands?: { type: string; step?: { type: string } }[] }[]; cursor: number }; const n = file.commands.findIndex((c) => c.commands?.some((x) => x.step?.type === "rotate")); return (openSession(kernel, JSON.stringify({ ...file, commands: file.commands.slice(0, n), cursor: n })) as unknown as { value: Session }).value; };
 const open = () => (openSession(kernel, readFileSync(new URL("./fixtures/hollow-rotated.cad.json", import.meta.url), "utf8")) as unknown as { value: Session }).value;
 
 test("the fillets of a body that has been turned still find their step (the face is measured where the step made it)", () => {
@@ -84,22 +86,25 @@ test("an edge of the body that lies where a sketch part was shows its radius and
 });
 
 test("the sketch behind a body edge stays a regular sketch (`in_210`): its radius can be set through the edge, a size the steps cannot take is refused and the holding constraints flash, and a sketch tool starts on its plane", () => {
-  const s = open();
-  const sc = scene(s);
+  const turned = open();
+  const sc = scene(turned);
   const edge = (src: string) => (Object.values(sc.parts) as Part[]).find((p) => p.kind === "line" && p.origin === "body" && p.mid && sketchOfEdge(sc, p.ref)?.ref === src)!;
-  const outer = edge("d/e_015.s0");
-  const radius = actionsFor(sc, [outer.ref]).find((a) => a.id === "radius")!;
+  const outerTurned = edge("d/e_015.s0");
+  const radius = actionsFor(sc, [outerTurned.ref]).find((a) => a.id === "radius")!;
   assert.ok(radius.enabled, "the radius of the sketch's arc can be set from the body's edge");
-  const bigger = run(s, radius.run(radius.measure()! + 1), { watchAll: true });
+  const bigger = run(turned, radius.run(radius.measure()! + 1), { watchAll: true });
   assert.ok(!bigger.message, String(bigger.message));
-  assert.ok((bigger.outcome.kernel?.volume ?? 0) > (s.outcome.kernel?.volume ?? 0), "the body grew");
-  const smaller = run(s, radius.run(radius.measure()! - 1), { watchAll: true });
+  assert.ok((bigger.outcome.kernel?.volume ?? 0) > (turned.outcome.kernel?.volume ?? 0), "the body grew");
+  const smaller = run(turned, radius.run(radius.measure()! - 1), { watchAll: true });
   assert.ok(smaller.message, "the lines tangent to the arc cannot follow a smaller radius: refused");
   assert.deepEqual(smaller.conflict?.culprits.sort(), ["r_016", "r_017"], "the constraints that hold the arc flash");
   assert.deepEqual(smaller.conflict?.victims.sort(), ["r_016", "r_017"], "and can be deleted: a violated constraint always offers it (`inv_constraint_uniformity`)");
   assert.ok(smaller.conflict?.retry, "with the change to go on with");
   assert.equal(scene(smaller).parts["d/e_015.s0"]?.kind, "line");
-  // a sketch tool, with that edge selected, starts on the sketch's own plane
+  // a sketch tool, with that edge selected, starts on the sketch's own plane: of a body that is where its sketch made it (a turned body is not over its sketch, which stays where it was drawn, `dec_normal_cad_sketches` stage 2)
+  const s = unturned();
+  const flat = scene(s);
+  const outer = (Object.values(flat.parts) as Part[]).find((p) => p.kind === "line" && p.origin === "body" && p.mid && sketchOfEdge(flat, p.ref)?.ref === "d/e_015.s0")!;
   const st = { ...createState({ ...s, click: { ...s.click, selection: [outer.ref] as never } }), cam: homeCamera() };
   const t = reduce(st, { type: "begin", name: "line" }, { w: 800, h: 600, now: 0 });
   const plane = (scene(s).parts["d/e_015.s0"] as { plane: string }).plane;
@@ -115,7 +120,7 @@ test("the sketch behind a body edge stays a regular sketch (`in_210`): its radiu
   const pj = projector(t.cam, 800, 600);
   const q = pj.project(end);
   const snapped = q ? snapOnPlane(shown, pj.view(q[0] + 2, q[1] + 1), pl) : null;
-  assert.ok(snapped && Math.hypot(snapped[0] - end[0], snapped[1] - end[1], snapped[2] - end[2]) < 1e-6, `snapped to ${JSON.stringify(snapped)}`);
+  assert.ok(snapped && Math.hypot(snapped[0] - end[0], snapped[1] - end[1], snapped[2] - end[2]) < 1e-3 /* (the body's own corner lies on the arc's end here, and either is that place) */, `snapped to ${JSON.stringify(snapped)}, not ${JSON.stringify(end)}`);
   const centre = "d/e_001.c" as never;
   assert.ok(!consumed(shown).has(centre), "the centre of the arc can be picked");
 });

@@ -135,7 +135,7 @@ test("the state snapshot has what is needed to see what the human sees, can be w
   for (const key of ["selection", "tool", "op", "world", "message", "kernel", "scene", "history", "settings", "underPointer", "viewport"]) assert.ok(key in back, key);
 });
 
-test("body: a switch icon by the move arrows goes to turning and by the rings back; a click on a ring chooses its axis before anything is dragged and its ring is lit; a preview while dragging does not carry the sketches (`in_206`)", () => {
+test("body: a switch icon by the move arrows goes to turning and by the rings back; a click on a ring chooses its axis before anything is dragged and its ring is lit; neither the preview nor the command made for good carries the sketches (`in_206`, `dec_normal_cad_sketches` stage 2)", () => {
   let s = createSession(kernel);
   const r = drawRectangle(scene(s), XY, [0, 0, 0], [20, 10, 0], [1, 0, 0], [0, 1, 0]);
   s = run(s, r.command);
@@ -158,11 +158,11 @@ test("body: a switch icon by the move arrows goes to turning and by the rings ba
   assert.equal(clicked.op!.axis, 0);
   assert.equal(frameOf(clicked, { w: 800, h: 600 }).entry!.fields[0]!.label, "X");
   assert.equal(frameOf(clicked, { w: 800, h: 600 }).gizmo!.chosen, "rot:x");
-  // the preview is only the step; the command made for good also carries the sketches
+  // the preview is only the step, and so is the command made for good: the sketch stays where it was drawn
   const full = opCommand(scene(clicked.session), { ...clicked.op!, value: 30 })!;
   const preview = opCommand(scene(clicked.session), { ...clicked.op!, value: 30 }, { preview: true })!;
   const kinds = (c: typeof full): string[] => (c.type === "batch" ? c.commands.map((x) => x.type) : [c.type]);
-  assert.ok(kinds(full).includes("transformFigure"));
+  assert.ok(!kinds(full).includes("transformFigure") && kinds(full).includes("addStep"));
   assert.deepEqual(kinds(preview), ["addStep"]);
 });
 

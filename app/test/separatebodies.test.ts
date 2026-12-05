@@ -59,7 +59,7 @@ for (const [name, make, x1, x2] of [["rectangles", twoBoxes, 5, 35], ["circles (
     assert.deepEqual(pulled.outcome.errors, {});
     const [a2, b2] = bodies(pulled);
     assert.ok(Math.abs(a2!.bbox!.max[2] - 12) < 1e-6 && Math.abs(b2!.bbox!.max[2] - 8) < 1e-6, "only that body is taller");
-    // the second body is moved: it goes alone, with its own sketch
+    // the second body is moved: it goes alone, and both sketches stay where they were drawn (`dec_normal_cad_sketches` stage 2)
     const move = startOp(scene(pulled), [b2!.ref], "move");
     assert.ok(move.ok);
     const moved = run(pulled, opCommand(scene(pulled), { ...move.op, axis: 1, value: -30 })!);
@@ -67,7 +67,7 @@ for (const [name, make, x1, x2] of [["rectangles", twoBoxes, 5, 35], ["circles (
     const [a3, b3] = bodies(moved);
     assert.ok(Math.abs(a3!.bbox!.min[1]) < 1e-6 && Math.abs(b3!.bbox!.min[1] - -30) < 1e-6, "the second went, the first did not");
     const drawnAt = (x: number) => Object.values(scene(moved).parts).filter((p) => p.kind === "corner" && p.origin === "drawn" && Math.abs(p.at[0] - x) < 6).map((p) => (p as unknown as { at: number[] }).at[1]!);
-    assert.ok(drawnAt(35).every((y) => y < -19.9) && drawnAt(5).every((y) => y > -1), "each sketch stays with its own body");
+    assert.ok(drawnAt(35).every((y) => y > -1) && drawnAt(5).every((y) => y > -1), "each sketch stays where it was drawn");
     // undo takes both steps in one
     assert.equal(scene(s).steps.length, 2);
   });

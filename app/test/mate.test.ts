@@ -46,9 +46,9 @@ test("Mate flush lays the first face's body against the other: it moves, the oth
   const [a2, b2] = [bodies(after).find((x) => x.id === a!.id)!, bodies(after).find((x) => x.id === b!.id)!];
   assert.deepEqual(minOf(a2), minOf(a!), "the other body did not move");
   assert.ok(Math.abs(b2.bbox!.min[0] - 10) < 1e-3 && Math.abs(b2.bbox!.min[1] - 0) < 1e-3, `touching at x = 10: ${minOf(b2)}`);
-  // the sketch that made B went with it (the corners of its rectangle are at x = 10 and 20 now, as the body is)
+  // the sketch that made B stays where it was drawn (`dec_normal_cad_sketches` stage 2): the corners of its rectangle are still at x = 40 and 50, the body is at 10
   const xs = Object.values(scene(after).parts).filter((p) => p.kind === "corner" && p.origin === "drawn").map((p) => (p as unknown as { at: number[] }).at[0]!).sort((p, q) => p - q);
-  assert.ok(xs.some((x) => Math.abs(x - 10) < 1e-6) && xs.some((x) => Math.abs(x - 20) < 1e-6), `B's sketch moved with it: ${xs}`);
+  assert.ok(xs.some((x) => Math.abs(x - 40) < 1e-6) && xs.some((x) => Math.abs(x - 50) < 1e-6) && !xs.some((x) => Math.abs(x - 20) < 1e-6), `B's sketch stayed: ${xs}`);
 });
 
 test("Mate flush also turns the body when its face is not facing the right way, and the body's sketch goes with it (`in_314`)", () => {

@@ -16,19 +16,16 @@ const HOLE_FAR = "b/body/c@2,10.5672,58.7192,8.3,1.9482,8.3,11.5" as Ref;
 const PIN_RIM = "b/body/e@29.2943,25.5,11.5~29.2943,25.5,11.5~25.8857,25.5,11.5" as Ref;
 const HOLE_RIM = "b/body/e@29.8769,25.5,11.5~29.8769,25.5,11.5~25.3031,25.5,11.5" as Ref;
 
-test("a mate that the sketch of the moved body cannot follow names the constraints that hold it, and offers to delete them", () => {
+test("a mate that moves a body whose sketch is held by constraints is made all the same: the sketch stays and its constraints are its own (`dec_normal_cad_sketches` point 4; it was refused, `in_1045`)", () => {
   const s = open();
   const act = actionsFor(scene(s), [HOLE_FAR, PIN]).find((a) => a.id === "mate:coaxial")!;
   assert.ok(act.enabled);
   const r = run(s, act.run(0));
-  assert.match(r.message ?? "", /cannot be done without breaking other constraints/);
-  assert.match(r.message ?? "", /: the .* (constraint|mate) .*(holds|hold) what it would move/, "it says which kind of constraint holds it, so the flash is not a mystery");
-  assert.ok(r.conflict && r.conflict.victims.length > 0, "the constraints in the way are named");
-  assert.ok(r.conflict!.retry, "and can be deleted to go on");
-  // deleting them and making the mate again goes through
-  const freed = run(s, { type: "batch", commands: r.conflict!.victims.map((id) => ({ type: "removeRelation" as const, id })) });
-  assert.equal(freed.message, null);
-  assert.equal(run(freed, act.run(0)).message, null);
+  assert.doesNotMatch(r.message ?? "", /cannot be done without breaking other constraints/);
+  assert.notEqual(r.history, s.history, "the mate is made");
+  assert.equal(scene(r).relations.filter((q) => q.kind === "mate").length, scene(s).relations.filter((q) => q.kind === "mate").length + 1);
+  // (until stage 4 a constraint from a drawing to an edge of the body that moved says it has lost its edge; with stage 4 it follows the body and nothing is said)
+  if (r.message) assert.match(r.message, /a constraint to an edge of the body has lost it/);
 });
 
 test("the rim of a hole and the rim of a pin, selected as edges, are offered the coaxial mate", () => {

@@ -145,7 +145,7 @@ test("Copy and the repeats take the selected body only: the copies are bodies of
 });
 
 import { figureRefs } from "../src/operation/scene.ts";
-test("the sketches of a body that is moved alone go with it, and the other body's sketches stay (`in_271`)", () => {
+test("a body that is moved alone goes alone: its sketch and the other body's stay where they were drawn (`in_271`, `dec_normal_cad_sketches` stage 2)", () => {
   const s = box(box(createSession(kernel), 0, 0), 40, 0);
   const [a, b] = bodies(s);
   const steps = scene(s).steps;
@@ -157,7 +157,7 @@ test("the sketches of a body that is moved alone go with it, and the other body'
   assert.equal(moved.message, null);
   const after = [cornerOf(scene(moved), scene(moved).steps[0]!)!, cornerOf(scene(moved), scene(moved).steps[1]!)!];
   assert.deepEqual(after[0], before[0], "a's sketch stays");
-  assert.ok(Math.abs(after[1]![1] - before[1]![1] - 25) < 1e-6, `b's sketch went with b: ${before[1]} to ${after[1]}`);
+  assert.deepEqual(after[1], before[1], "b's sketch stays too");
   assert.equal(bodies(moved).find((x) => x.id === b!.id)!.bbox!.min[1], 25);
   void a;
 });
@@ -426,7 +426,7 @@ test("a body that is selected whole is dragged free by pressing on it: it moves 
 });
 
 import { runOp } from "../src/interaction/runop.ts";
-test("a body whose sketch is tied by a constraint to something that stays is not moved out of shape: it is refused and the constraint named; a free body moves whole (`in_293`)", () => {
+test("a body whose sketch is tied by a constraint to something that stays is moved whole all the same: the constraint is the sketch's, and the sketch stays (`in_293`, `dec_normal_cad_sketches` point 4)", () => {
   const rect = (s0: Session, x: number) => { const r = drawSquaredRectangle(scene(s0), XY, [x, 0, 0], [x + 10, 10, 0], [1, 0, 0], [0, 1, 0]); const s1 = run(s0, r.command); return { s: run(s1, { type: "addStep", step: { id: nextId(scene(s1), "s"), type: "extrude", parts: r.lines, params: { depth: 10 } } }), r }; };
   const first = rect(createSession(kernel), 0);
   const second = rect(first.s, 40);
@@ -437,11 +437,12 @@ test("a body whose sketch is tied by a constraint to something that stays is not
   for (const op of [{ ...mv.op, axis: 1 as const, value: 7 }, { ...mv.op, free: [0, 7, 0] as [number, number, number] }]) {
     const out = runOp(s, op);
     assert.ok(out);
-    assert.match(out!.session.message ?? "", /ties its sketch/, "refused, with the reason");
-    assert.deepEqual(out!.session.conflict?.culprits, ["r_tie"], "the constraint is named");
-    assert.equal(bodies(out!.session)[0]!.bbox!.max[1], 10, "the body is not stretched");
+    assert.equal(out!.session.message, null, "not refused");
+    const box = bodies(out!.session)[0]!.bbox!;
+    assert.ok(Math.abs(box.min[1] - 7) < 1e-6 && Math.abs(box.max[1] - 17) < 1e-6, "the body went whole, not stretched");
+    assert.ok(scene(out!.session).relations.some((r) => r.id === "r_tie"), "the constraint is still there, on the sketch");
   }
-  // along the line the tie allows (x): it moves whole
+  // along x as well
   const ok = runOp(s, { ...mv.op, free: [12, 0, 0] });
   assert.equal(ok!.session.message, null);
   assert.ok(Math.abs(bodies(ok!.session)[0]!.bbox!.min[0] - 12) < 1e-6);

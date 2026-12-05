@@ -113,12 +113,6 @@ function bySketch(s: Scene): Map<string, Ref[]> {
   bySketchMemo.set(s, m);
   return m;
 }
-/** The names of the sketches, in the order they were begun ("Sketch 1", ...): a sketch keeps its number while it has a part. */
-export function sketchName(s: Scene, id: string): string {
-  const ids = [...bySketch(s).keys()].sort();
-  const i = ids.indexOf(id);
-  return i < 0 ? "Sketch" : `Sketch ${i + 1}`;
-}
 
 
 /**
@@ -178,7 +172,7 @@ function tiesOf(s: Scene): Ties {
  * Since `dec_normal_cad_sketches` stage 1 (`in_1960`) a drawn part says which sketch it belongs to: a figure that does brings every part of its sketch, whenever it was drawn, and the joining above is only for figures
  * that do not say (a gear's outline, a scene made by hand).
  */
-export function sketchOf(s: Scene, st: Scene["steps"][number]): Set<Ref> {
+function sketchOf(s: Scene, st: Scene["steps"][number]): Set<Ref> {
   const out = new Set<Ref>();
   const before = numberOf(st.id);
   const ties = tiesOf(s);
