@@ -7573,3 +7573,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1916 — 2026-12-05 — directive
 > okay do the three states next
+
+## in_1917 — 2026-12-05 — directive
+> okay do the offers after drawing next

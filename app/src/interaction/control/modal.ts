@@ -5,7 +5,7 @@ import type { Command } from "../../operation/commands.ts";
 import type { Intent } from "../../shared/input.ts";
 import { scene as sceneOf, selection as selectionOf, run, undoLast, redoLast, clearSelection, goToCursor } from "../session.ts";
 import type { Session } from "../session.ts";
-import { nearCommand } from "../suggest.ts";
+import { nearCommand, recentCommand } from "../suggest.ts";
 import { actionsFor, measureAction } from "../actions.ts";
 import { CONSTRAINT_ENTRIES, resolveEntry } from "../constraintlist.ts";
 import type { ToolKind, Tool } from "../tools.ts";
@@ -631,6 +631,10 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "clipboard:paste") return doPaste(closed);
   if (id === "op:linear" || id === "op:circular") return doRepeatBegin(closed, id.slice(3) as "linear" | "circular");
   if (id.startsWith("op:")) return beginOp(closed, id.slice(3) as OpKind, now, s.menu?.plane ?? null);
+  if (id.startsWith("recent:")) { // (an offer made for a part just drawn or moved: nothing need be selected, `in_1917`)
+    const cmd = recentCommand(sceneOf(s.session), id, nearTolMm(s.cam), seenIn(s.cam, sceneOf(s.session), { w: 800, h: 600 }));
+    return cmd ? { ...withSession(s, run(s.session, cmd)), menu: null } : closed;
+  }
   if (id.startsWith("near:")) {
     const cmd = nearCommand(sceneOf(s.session), selectionOf(s.session), id, nearTolMm(s.cam), seenIn(s.cam, sceneOf(s.session), { w: 800, h: 600 }));
     return cmd ? { ...withSession(s, run(s.session, cmd)), menu: null } : closed;

@@ -55,6 +55,8 @@ export interface Annotation {
   dashed?: Vec3[][];
   /** what a length or a diameter measures between (`in_1889`): its dashed arrow is drawn from this while the bubble is pointed at or open */
   span?: Span;
+  /** how much of it is left while it fades away (an offer for what was just drawn, `in_1917`) */
+  alpha?: number;
   /** a constraint on offer for the selection, not yet made (`in_1889`: an amber bubble on the part, in place of the bar's button): the action a click runs */
   offer?: string;
 }
@@ -352,13 +354,13 @@ export function annotationsOfBodies(scene: Scene, bodies: readonly Ref[] | null,
  * The constraints on offer for the selection as bubbles on the parts (`in_1889`, `in_1899`; what is offered is still decided by `suggest.ts`, the old rules): each stands where the constraint itself would
  * be shown once made (`place`), else at `spot` (the middle of the selection, where the bar stood). A click makes it.
  */
-export function offerAnnotations(scene: Scene, selection: readonly Ref[], items: readonly { id: string; label: string; parts?: Ref[]; kind?: string }[], spot: Vec3): Annotation[] {
+export function offerAnnotations(scene: Scene, selection: readonly Ref[], items: readonly { id: string; label: string; parts?: Ref[]; kind?: string }[], spot: Vec3 | null, alpha = 1): Annotation[] {
   const get = lookup(scene);
-  return items.map((it): Annotation => ({
+  return items.flatMap((it): Annotation[] => { const at = place(get, it.kind ?? it.id, it.parts ?? selection)?.at ?? spot; return !at ? [] : [{
     // (one found by nearness stands where it would be made, between the selection and the part close by, with the icon of what it makes: not at the middle of the selection, `in_1908`)
-    id: `offer:${it.id}`, relationId: null, kind: it.kind ?? it.id, label: it.label, at: place(get, it.kind ?? it.id, it.parts ?? selection)?.at ?? spot, value: null, unit: null, locked: false, editable: false, readOnly: false,
+    id: `offer:${it.id}`, relationId: null, kind: it.kind ?? it.id, label: it.label, at, ...(alpha < 1 ? { alpha } : {}), value: null, unit: null, locked: false, editable: false, readOnly: false,
     broken: false, open: false, others: [], lines: [], offer: it.id,
-  }));
+  }]; });
 }
 
 /**

@@ -77,6 +77,15 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   }
   if (next.sketchOn && !(next.sketchOn.ref in sceneOf(next.session).parts)) next = { ...next, sketchOn: null }; // (the plane is gone: undone or deleted)
   if (next.bubbleShift.measure && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) { const { measure: _gone, ...rest } = next.bubbleShift; next = { ...next, bubbleShift: rest }; } // (the measurement of another selection stands where it stands by itself, `in_1910`)
+  // what was just drawn or moved in a sketch is remembered for a short time, for what it is close to to be offered (`in_1917`); any other change of the model forgets it
+  if (next.session.history.scene !== s.session.history.scene) {
+    const [was, now] = [s.session.history.scene.parts, next.session.history.scene.parts];
+    const d = s.drag as { corner?: Ref; line?: Ref; rim?: Ref } | null;
+    const moved = i.type === "dragEnd" && d ? [d.corner, d.line, d.rim].filter((r): r is Ref => !!r && r in now) : [];
+    const made = i.type === "click" || i.type === "dragEnd" ? Object.values(now).filter((p) => !(p.ref in was) && p.origin === "drawn" && p.movable && (p.kind === "corner" || p.kind === "circle" || (p.kind === "line" && !p.derived))).map((p) => p.ref) : [];
+    const refs = [...new Set([...moved, ...made])].slice(0, 12);
+    next = { ...next, recent: refs.length ? { refs, at: env.now } : null };
+  }
   if (next.resume && !RESUMING.has(i.type)) next = { ...next, resume: null }; // only a click, or moving the view, keeps "sketching goes on" waiting for a vertex
   // the hidden sketch of a plane is shown while a tool begun on the edge of a body sketches in it (`in_211`)
   const shownStep = next.showSketch ? next.session.history.scene.steps.find((x) => x.id === next.showSketch) : undefined;

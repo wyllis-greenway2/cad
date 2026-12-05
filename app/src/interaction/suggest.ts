@@ -228,6 +228,30 @@ function nearCurves(scene: Scene, corner: Extract<Scene["parts"][string], { kind
   return out.sort((x, y) => x.g - y.g).slice(0, 2).map(({ g: _g, ...rest }) => rest);
 }
 
+/**
+ * What a part that was just drawn or moved could be tied to because it is close to it (`in_1917`, as the rebuild offers for a short time after a part is made or moved, selected or not): the nearness offers
+ * this part would get if it alone were selected, and nothing else (a line anywhere at all is not offered "horizontal" unasked). The id carries the part, so the offer can be made with nothing selected.
+ */
+export function recentOffers(scene: Scene, refs: readonly Ref[], tol = 0, seen?: Seen): Suggestions["items"] {
+  const out: Suggestions["items"] = [];
+  const had = new Set<string>();
+  for (const ref of refs) {
+    for (const n of nearItems(scene, [ref], tol, seen)) {
+      const parts = n.kind === "onCircle" || n.kind === "onLine" ? [...n.corners, n.target] : [ref, n.target];
+      const key = `${n.kind}|${[...parts].sort().join("|")}`; // (a corner near a line and that line near the corner are one offer)
+      if (had.has(key)) continue;
+      had.add(key);
+      out.push({ id: `recent:${ref}|${n.id}`, label: n.label, kind: n.kind, parts });
+    }
+  }
+  return out.slice(0, 6);
+}
+/** The command of one of `recentOffers`, or null if it no longer applies. */
+export function recentCommand(scene: Scene, id: string, tol = 0, seen?: Seen): Command | null {
+  const cut = id.indexOf("|");
+  return id.startsWith("recent:") && cut > 0 ? nearCommand(scene, [id.slice(7, cut) as Ref], id.slice(cut + 1), tol, seen) : null;
+}
+
 /** The command for a "near" suggestion: each corner close to the selected circle, arc or line is put on it (the corner moves, the curve stays), as one step. */
 export function nearCommand(scene: Scene, selection: readonly Ref[], id: string, tol = 0, seen?: Seen): Command | null {
   const item = nearItems(scene, selection, tol, seen).find((n) => n.id === id);
