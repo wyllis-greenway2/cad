@@ -462,10 +462,10 @@ function helperAt(s: AppState, g: { handles: Handle[] } | null): { at: Vec3; tex
 const isSectionPlane = (sc: Scene, r: Ref | undefined | null): boolean => { const p = r ? sc.parts[r] : undefined; return p?.kind === "plane" && !!p.section; };
 /** `touch`: a finger is in use (it cannot point at a bubble without tapping it, so what pointing shows is shown another way, `in_1911`). */
 export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Frame {
-  const f = frameBase(s, size, now);
+  const f = frameBase(s, size, now, touch);
   return { ...f, notices: noticesOf(f) };
 }
-function frameBase(s: AppState, size: { w: number; h: number }, now = 0): Omit<Frame, "notices"> {
+function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Omit<Frame, "notices"> {
   const gpu = gpuMotion(s);
   if (gpu?.shownFree && s.op?.free) s = { ...s, op: { ...s.op, free: gpu.shownFree } };
   const shown = gpu ? gpu.shown : operationResult(s);
