@@ -16,6 +16,8 @@ import { breakable, topItems } from "../operation/groups.ts";
 import type { MateMode } from "../operation/mates.ts";
 import { impliedMate } from "./implied.ts";
 import { featureOf, existingMate, mateStatus } from "../operation/mates.ts";
+import { apply as applyCommand } from "../operation/commands.ts";
+import { solveScene } from "./engine.ts";
 
 export interface Suggestions { at: Vec3; items: { id: string; label: string; /** what it would tie, the selection and whatever else it reaches for (a corner close by): lit while its bubble is pointed at, and where the bubble stands (`in_1908`) */ parts?: Ref[]; /** the constraint it makes, when the id is not its name (one found by nearness) */ kind?: string }[] }
 /** Constraints that fit a selection but are only taken from the list, never offered (`in_1908`): a corner and a line anywhere at all would be offered "at the middle". */
@@ -246,6 +248,32 @@ export function recentOffers(scene: Scene, refs: readonly Ref[], tol = 0, seen?:
   }
   return out.slice(0, 6);
 }
+/**
+ * What making an offer would move (`in_1918`, the rebuild's movement arrows): each drawn corner that would go somewhere else, from where it is to where it would be. The command is tried on the scene and the
+ * sketch solved, nothing is kept; worked out once for a scene and an offer. Empty when nothing would move, or the constraint cannot be made.
+ */
+const movesMemo = new WeakMap<Scene, Map<string, [Vec3, Vec3][]>>();
+export function offerMoves(scene: Scene, selection: readonly Ref[], id: string, tol = 0, seen?: Seen): [Vec3, Vec3][] {
+  const memo = movesMemo.get(scene) ?? new Map<string, [Vec3, Vec3][]>();
+  movesMemo.set(scene, memo);
+  const key = `${id}|${selection.join(",")}`;
+  const had = memo.get(key);
+  if (had) return had;
+  const cmd = id.startsWith("recent:") ? recentCommand(scene, id, tol, seen) : id.startsWith("near:") ? nearCommand(scene, selection, id, tol, seen) : actionsFor(scene, selection).find((a) => a.id === id && a.group === "relation" && a.enabled)?.run() ?? null;
+  const out: [Vec3, Vec3][] = [];
+  const tried = cmd ? applyCommand(scene, cmd) : null;
+  if (tried?.ok) {
+    const after = solveScene(tried.value).scene.parts;
+    for (const p of Object.values(scene.parts)) {
+      const q = after[p.ref];
+      if (p.kind === "corner" && p.origin === "drawn" && q?.kind === "corner" && Math.hypot(q.at[0] - p.at[0], q.at[1] - p.at[1], q.at[2] - p.at[2]) > MOVES_MIN_MM) out.push([p.at, q.at]);
+    }
+  }
+  memo.set(key, out);
+  return out;
+}
+const MOVES_MIN_MM = 1e-4; // (a corner that goes less far than this does not move)
+
 /** The command of one of `recentOffers`, or null if it no longer applies. */
 export function recentCommand(scene: Scene, id: string, tol = 0, seen?: Seen): Command | null {
   const cut = id.indexOf("|");

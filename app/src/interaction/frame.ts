@@ -75,7 +75,7 @@ let lastPreview: { tp: Toolpath; at: number; view: ToolpathView } | null = null;
 const previewView = (tp: Toolpath, at: number): ToolpathView => (lastPreview && lastPreview.tp === tp && lastPreview.at === at ? lastPreview.view : (lastPreview = { tp, at, view: viewOf(tp, at) }).view);
 import type { Grid } from "./grid.ts";
 import { annotationsFor, annotationsOf, annotationsOfBodies, focusParts, withDimArrows, offerAnnotations } from "./annotations.ts";
-import { suggestionsFor, recentOffers } from "./suggest.ts";
+import { suggestionsFor, recentOffers, offerMoves } from "./suggest.ts";
 import { barOf } from "./bar.ts";
 import { bodiesOfSelection } from "./objects.ts";
 import type { Bar, BarFacts } from "./bar.ts";
@@ -510,6 +510,15 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const recentAge = s.recent ? now - s.recent.at : Infinity;
   const recent = !offered.length && s.recent && !s.drag && !s.op && recentAge < settings.sketch.recentStayMs + settings.sketch.recentFadeMs ? recentOffers(sc, s.recent.refs.filter((r) => r in sc.parts), nearTolMm(s.cam), seenIn(s.cam, sc, size)) : [];
   const recentAlpha = Math.max(0, Math.min(1, (settings.sketch.recentStayMs + settings.sketch.recentFadeMs - recentAge) / settings.sketch.recentFadeMs));
+  // an offer that is pointed at shows what making it would move: an amber dashed arrow for each corner, from where it is to where it would go (`in_1918`)
+  const pointed = s.hoverMark?.startsWith("offer:") ? [...offered, ...recent].find((i) => `offer:${i.id}` === s.hoverMark) : undefined;
+  const moveArrows: [Vec3, Vec3][] = pointed ? offerMoves(sc, sel, pointed.id, nearTolMm(s.cam), seenIn(s.cam, sc, size)).flatMap(([a, b]): [Vec3, Vec3][] => {
+    const d: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], len = Math.hypot(d[0], d[1], d[2]), fw = basis(s.cam).forward;
+    const u: Vec3 = [d[0] / len, d[1] / len, d[2] / len], side: Vec3 = [fw[1] * u[2] - fw[2] * u[1], fw[2] * u[0] - fw[0] * u[2], fw[0] * u[1] - fw[1] * u[0]];
+    const h = Math.min(len * 0.5, (settings.sketch.arrowHeadPx * nearTolMm(s.cam)) / settings.sketch.snapPx);
+    const wing = (sg: number): Vec3 => [b[0] - u[0] * h + sg * side[0] * h * 0.5, b[1] - u[1] * h + sg * side[1] * h * 0.5, b[2] - u[2] * h + sg * side[2] * h * 0.5];
+    return [[a, b], [wing(1), b], [wing(-1), b]];
+  }) : [];
   const barSuggest = suggest && suggest.items.some((i) => !onParts(i.id)) ? { ...suggest, items: suggest.items.filter((i) => !onParts(i.id)) } : null;
   const gp = gridPlaneOf(s);
   const annotationsPresent = !busy; // (the bubbles are the only user of `avoid`: none are shown while a tool or operation runs)
@@ -534,7 +543,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     highlight: { bodyTris: bodyTrisOf(sc, s.session.outcome, [s.session.hover, ...sel]), hover: s.motion ? undefined : s.session.hover, /* (a visible sheet lights the blue hover disc as every surface does, `in_470`) */ hoverPoint: s.motion ? null : s.hoverPoint, selection: s.moverSphere ? [] : [...sel.filter((r) => !isSectionPlane(sc, r)), ...(s.op?.twoDist ? [chosenFace(sceneOf(s.op.made ? undone(s.session) : s.session), s.op)?.ref].filter((r): r is Ref => !!r) : [])], /* (the face the first distance is along is lit like a selected face, `dec_chamfer_two_distances`) */ /* (the object is not what is selected while the mover is oriented: it is only drawn as wireframe, `in_421`) */ // (a cross section plane is drawn by its own faint quad, not lit like a face, `in_396`)
     held: [...new Set([...focusParts(sc, s.focus), ...focusParts(sc, s.hoverMark)])], // (what a made constraint ties, its bubble open or pointed at: green, the colour of what is applied; amber is for what is on offer, `in_1916`)
     amber: [...new Set([...(s.op?.kind === "loft" ? loftStarts(sceneOf(s.session), s.op) : []), ...(s.op?.kind === "sweep" ? sweepStart(sceneOf(s.session), s.op) : []), ...(s.hoverMark?.startsWith("offer:") ? ([...offered, ...recent].find((i) => `offer:${i.id}` === s.hoverMark)?.parts ?? []).filter((r) => r in sc.parts) : []), /* (an offer pointed at: what it would tie, `in_1908`) */ ...variableStart(sceneOf(s.op?.made ? undone(s.session) : s.session), s.op), ...[...(s.tool?.hints ?? []), ...(s.dragHint?.hints ?? []), ...(s.tool && s.tool.points.length === 2 ? (s.tool.ends ?? []).flat() : [])].flatMap((h) => h.ref ? [h.ref] : [])])], red: { refs: flash?.parts ?? [], alpha: flash ? 1 - flash.t : 0 }, green: { refs: flash?.greenParts ?? [], alpha: flash ? 1 - flash.t : 0 }, temp: s.repeat && !s.op ? temporaryParts(sceneOf(s.session), sc) : [], spread: s.spread },
-    preview: withGhost(previewFor(sc, s.tool), s) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : null), // (the picture itself moves now: the thin rings that stood in for it are not needed)
+    preview: withGhost(previewFor(sc, s.tool), s) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : moveArrows.length ? { segments: [], guides: moveArrows, circle: null, cursor: null } : null), // (the picture itself moves now: the thin rings that stood in for it are not needed)
     entry: inUnits(movingOp || (shownOp && !s.tool && hasGizmo(shownOp.kind) && !numberShown) ? null : entryWhere(entryOf(sc, s.tool, shownOp), s, gizmo, shownOp)),
     entries: (s.moverSphere && moverOp(s) && !s.tool && gizmo ? moverPlaceEntries(gizmo, moverOp(s)!.frame, orbShow(s, now), s.lockAxes) : sectionNow(s) && !s.op && !s.repeat && !s.tool && gizmo ? sectionEntries({ at: sectionNow(s)!.centre, n: sectionNow(s)!.n }, gizmo, s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel) : shownOp?.kind === "revolve" && !s.tool ? revolveEntries(shownOp, gizmo, s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel) : shownOp?.kind === "loft" && !s.tool ? loftEntries(sceneOf(s.session), shownOp) : shownOp?.kind === "mirror" ? mirrorEntries(shownOp, gizmo)  : shownOp?.kind === "scale" && shownOp.axes ? scaleEntries(shownOp, gizmo) : s.repeat && !s.op ? repeatEntries(liveRepeat(sceneOf(s.session), s.repeat), gizmo, s.cam, s.repeat.chosen ?? null) : movingOp && numberShown ? moveEntries(s.handleSel?.startsWith("move:") ? { ...movingOp, axis: "xyz".indexOf(s.handleSel[5]!) as 0 | 1 | 2 } : movingOp, gizmo, moveOffset(sceneOf(s.session), movingOp), s.lockAxes) : []).map((e) => inUnits(e)),
     helper: helperAt(s, gizmo),

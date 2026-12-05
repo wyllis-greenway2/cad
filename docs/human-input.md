@@ -7576,3 +7576,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1917 — 2026-12-05 — directive
 > okay do the offers after drawing next
+
+## in_1918 — 2026-12-05 — directive
+> okay do the movement arrows next
