@@ -6,6 +6,7 @@
 // Pure: derived from the scene and the selection; the UI places a bubble at `at` and draws `lines`.
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
+import { settings } from "../shared/settings.ts";
 import { add, scale, sub, dot, cross, normalize, mid, length } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import { lookup, splitRefs } from "../operation/scene.ts";
@@ -52,7 +53,11 @@ export interface Annotation {
   lines: Vec3[][];
   /** polylines drawn dashed with it: the lines from an arc's centre to its ends, that the mark of its angle is drawn between (`in_463`) */
   dashed?: Vec3[][];
+  /** what a length or a diameter measures between (`in_1889`): its dashed arrow is drawn from this while the bubble is pointed at or open */
+  span?: Span;
 }
+/** The two ends a number measures between, the normal of the plane they lie in (null: not known, the view's own is used), and whether the arrow stands off the line (a length) or lies on it (a diameter). */
+export interface Span { a: Vec3; b: Vec3; n: Vec3 | null; off: boolean }
 
 const labelOf = (kind: string): string => ROWS.find((r) => r.id === kind)?.label ?? kind;
 const isPart = (scene: Scene, r: Ref) => ["corner", "line", "circle"].includes(scene.parts[r]?.kind ?? "");
@@ -87,7 +92,7 @@ function arcBetween(v: Vec3, p: Vec3, q: Vec3): { points: Vec3[]; middle: Vec3 }
   return { points, middle: add(v, scale(bisector, r * 1.3)) };
 }
 
-interface Placed { at: Vec3; lines: Vec3[][]; dashed?: Vec3[][] }
+interface Placed { at: Vec3; lines: Vec3[][]; dashed?: Vec3[][]; span?: Span }
 /** Where a constraint of this kind between these parts is shown, and the lines drawn with it. Null if its parts are gone. */
 function place(get: Lookup, kind: string, parts: readonly Ref[]): Placed | null {
   const pl = planeOfParts(get, [...parts]);
@@ -100,7 +105,9 @@ function place(get: Lookup, kind: string, parts: readonly Ref[]): Placed | null 
   const [c1, c2] = [pt(corners[0]), pt(corners[1])];
   const [s1, s2] = [seg(lines[0]), seg(lines[1])];
   switch (kind) {
-    case "horizontal": case "vertical": case "length":
+    case "length":
+      return s1 ? { at: mid(s1[0], s1[1]), lines: [], span: { a: s1[0], b: s1[1], n: pl ? normalOfPlane(pl) : null, off: true } } : null;
+    case "horizontal": case "vertical":
       return s1 ? { at: mid(s1[0], s1[1]), lines: [] } : null;
     case "fixed": case "coincident":
       return c1 ? { at: c1, lines: [] } : null;
@@ -108,7 +115,7 @@ function place(get: Lookup, kind: string, parts: readonly Ref[]): Placed | null 
       return c1 && c2 ? { at: mid(c1, c2), lines: [] } : null;
     case "diameter": {
       const c = circles[0] ? roundOf(get, circles[0]) : null;
-      return c ? { at: c.center, lines: [] } : null;
+      return c ? { at: c.center, lines: [], ...(pl ? { span: { a: sub(c.center, scale(pl.u, c.radius)), b: add(c.center, scale(pl.u, c.radius)), n: normalOfPlane(pl), off: false } } : {}) } : null;
     }
     case "concentric": {
       const c = circles[0] ? roundOf(get, circles[0]) : null;
@@ -192,7 +199,7 @@ function annotationOf(scene: Scene, rel: Scene["relations"][number], sel: readon
     unit: rel.value === undefined ? null : action?.unit ?? (rel.kind === "angle" ? "deg" : "mm"),
     locked, editable: rel.value !== undefined, readOnly: false,
     broken: map.items.get(rel.id)?.broken ?? false, open: focus === rel.id,
-    others: rel.parts.filter((p) => !sel.includes(p)), lines: placed.lines, ...(placed.dashed ? { dashed: placed.dashed } : {}),
+    others: rel.parts.filter((p) => !sel.includes(p)), lines: placed.lines, ...(placed.dashed ? { dashed: placed.dashed } : {}), ...(placed.span ? { span: placed.span } : {}),
   };
 }
 
@@ -299,6 +306,29 @@ export function annotationsOfBodies(scene: Scene, bodies: readonly Ref[] | null,
   return [...out, ...mates];
 }
 
+/**
+ * The dashed arrow of a length or a diameter (`in_1889`, as the rebuild draws it): a length's bubble stands off its line, at the middle of where the arrow goes; while the bubble is
+ * pointed at or open (`shown`), a dashed line with an open tip at each end is drawn there, each tip a little short of what it points at, with a thin line from each end of what is measured.
+ * `mm`: the size of a pixel where it is drawn; `forward`: the way the view looks, the normal used when the plane is not known. Pure.
+ */
+export function withDimArrows(list: Annotation[], shown: (a: Annotation) => boolean, mm: number, forward: Vec3): Annotation[] {
+  return list.map((x) => {
+    const sp = x.span;
+    const len = sp ? length(sub(sp.b, sp.a)) : 0;
+    if (!sp || len < 1e-9) return x;
+    const dir = normalize(sub(sp.b, sp.a));
+    const side = normalize(cross(sp.n ?? forward, dir));
+    const o = scale(side, sp.off ? settings.sketch.dimOffsetPx * mm : 0);
+    const [A, B] = [add(sp.a, o), add(sp.b, o)];
+    const at = sp.off ? mid(A, B) : x.at;
+    if (!shown(x)) return sp.off ? { ...x, at } : x;
+    const gap = Math.min(settings.sketch.arrowGapPx * mm, len * 0.3), h = settings.sketch.arrowHeadPx * mm;
+    const [from, to] = [add(A, scale(dir, gap)), sub(B, scale(dir, gap))];
+    const head = (tip: Vec3, d: Vec3): Vec3[] => [1, -1].map((sg) => add(tip, add(scale(d, -h * Math.cos(0.45)), scale(side, sg * h * Math.sin(0.45))))).flatMap((w, i) => (i === 0 ? [w, tip] : [w]));
+    return { ...x, at, lines: [...x.lines, ...(sp.off ? [[sp.a, A], [sp.b, B]] : []), head(to, dir), head(from, scale(dir, -1))], dashed: [...(x.dashed ?? []), [from, to]] };
+  });
+}
+
 /** The annotations of these relations whether or not their parts are selected (to show what a refused change would have broken). */
 export function annotationsOf(scene: Scene, ids: readonly string[]): Annotation[] {
   const map = buildMap(scene);
@@ -321,7 +351,7 @@ function measureOf(scene: Scene, selection: readonly Ref[]): Annotation | null {
   const placed = place(lookup(scene), a.id, a.parts);
   const at = placed?.at ?? a.spot();
   if (!at) return null;
-  return { id: "measure", relationId: null, kind: a.id, label: a.label, at, ...(a.id === "diameter" ? { symbol: "Ø" } : a.id === "radius" ? { symbol: "R" } : {}), value: v, unit: a.unit, locked: false, editable: a.enabled || bodyLine, readOnly: !a.enabled && !bodyLine, broken: false, open: false, others: [], lines: placed?.lines ?? [] };
+  return { id: "measure", relationId: null, kind: a.id, label: a.label, at, ...(a.id === "diameter" ? { symbol: "Ø" } : a.id === "radius" ? { symbol: "R" } : {}), value: v, unit: a.unit, locked: false, editable: a.enabled || bodyLine, readOnly: !a.enabled && !bodyLine, broken: false, open: false, others: [], lines: placed?.lines ?? [], ...(placed?.span ? { span: placed.span } : {}) };
 }
 
 /** What each kind of mate is called (the tooltip of its icon), and the word before its number when it has one. */

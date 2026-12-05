@@ -17,7 +17,7 @@ import { normalOfPlane } from "../operation/part.ts";
 import { planeOf } from "./objects.ts";
 import type { Plane } from "../operation/part.ts";
 import type { Camera } from "./camera.ts";
-import { offsetOf, sideOf, nearTolMm, projector, eyeDistance } from "./camera.ts";
+import { offsetOf, sideOf, nearTolMm, projector, eyeDistance, basis } from "./camera.ts";
 import { dot, cross, normalize, add, sub, scale } from "../math/vec.ts";
 import { apply } from "../operation/commands.ts";
 import { outlineOf } from "../operation/part.ts";
@@ -74,7 +74,7 @@ import type { Toolpath } from "../manufacturing/index.ts";
 let lastPreview: { tp: Toolpath; at: number; view: ToolpathView } | null = null;
 const previewView = (tp: Toolpath, at: number): ToolpathView => (lastPreview && lastPreview.tp === tp && lastPreview.at === at ? lastPreview.view : (lastPreview = { tp, at, view: viewOf(tp, at) }).view);
 import type { Grid } from "./grid.ts";
-import { annotationsFor, annotationsOf, annotationsOfBodies, focusParts } from "./annotations.ts";
+import { annotationsFor, annotationsOf, annotationsOfBodies, focusParts, withDimArrows } from "./annotations.ts";
 import { suggestionsFor } from "./suggest.ts";
 import { barOf } from "./bar.ts";
 import { bodiesOfSelection } from "./objects.ts";
@@ -539,7 +539,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0): Omit<F
     avoid: busy || !annotationsPresent ? { segs: [], pts: [] } : avoidOf(sc),
     hint: s.tool?.hints?.length && s.tool.cursor ? { kinds: s.tool.hints.map((h) => h.kind), at: s.tool.cursor } : s.dragHint?.hints.length ? { kinds: s.dragHint.hints.map((h) => h.kind), at: s.dragHint.at } : null,
     panel: panelOf(s.panel, sceneOf(s.session), sel, s.session.outcome.errors, s.showSketch, s.session.history, s.stepEdit),
-    annotations: busy ? withFlashed([], sc, flash?.t === 0 && (gpu?.blocked?.length || (s.op && previewHeld.length)) ? flash : null) : [...withFlashed(shownConstraints(s, sc, sel), sc, flash), ...(s.tape ? tapeAnnotations(sc, sel) : [])],
+    annotations: busy ? withFlashed([], sc, flash?.t === 0 && (gpu?.blocked?.length || (s.op && previewHeld.length)) ? flash : null) : withDimArrows([...withFlashed(shownConstraints(s, sc, sel), sc, flash), ...(s.tape ? tapeAnnotations(sc, sel) : [])], (a) => a.open || a.id === s.hoverMark, nearTolMm(s.cam) / settings.sketch.snapPx, basis(s.cam).forward),
     flash,
     refusal: flash && (s.flash?.victims.length || s.flash?.soften?.length) ? { text: "", /* (no words: the constraint flashes red, beside it is the button, `in_1199`) */ beside: s.flash.victims[0] ?? s.flash.soften![0]!, button: `${(s.flash.victims.length + (s.flash.soften?.length ?? 0)) === 1 ? "Delete constraint" : "Delete constraints"}${s.flash.retry ? " to proceed" : ""}` } : null, // (`inv_constraint_uniformity`: a constraint that is violated always flashes and always offers to be deleted: with the change that was refused to go on with, or alone when the change stays)
     grid: gp && settings.grid.show ? gridFor(s.cam, gp, size.w, size.h) : null, // on: the world plane that is on always has its grid (`in_190`)

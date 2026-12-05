@@ -7479,3 +7479,8 @@ Answers the AI's six choices between the old and the new sketch look (1 colours 
 After trying the three slices in the old app.
 
 > did we do the alignment dashed guides yet? it doesn't seem to do alignment guides like the new prototype ?
+
+## in_1891 — 2026-12-05 — question
+After trying the old app on the session's branch (the terminal output pasted with it showed the preview running commit 9ff6ca9c on `claude/exciting-ptolemy-rdfums`).
+
+> I dont see the dashed length arrow either, did I pull the right branch? Also the branch?
