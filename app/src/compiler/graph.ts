@@ -124,10 +124,12 @@ export function buildGraph(scene: Scene): GraphResult {
     // (it is carried by the moves of the body whose face it is on, and by no other: a pin drawn on a block's face and moved by itself leaves its sketch on the block, `in_1961`)
     const back = gearMade || plane.onBody !== true ? NONE : inverse(laterMotion(scene.steps, scene.steps.indexOf(st), (body) => plane.body === body, false));
     const id = sid;
+    // (a sketch on a face of the body: the face's lasting name and the body before this step, so the kernel puts the sketch where its face is now, `dec_normal_cad_sketches` stage 6, `in_1975`)
+    const on = plane.face && prev && back.k === 1 ? { on: { body: prev, name: plane.face, plane: plane.ref, step: st.id } } : {};
     if (first.kind === "circle") {
       const c = pointOf(get, first.center);
       if (!c) return "the circle's centre is gone";
-      return { id, type: "sketch", shape: "circle", sides: [first.ref], radius: r6(first.radius * back.k), at: to2d(plane, c, back.k), plane: "XY", origin: 0, frame: frameOf(plane, back) };
+      return { id, type: "sketch", shape: "circle", sides: [first.ref], radius: r6(first.radius * back.k), at: to2d(plane, c, back.k), plane: "XY", origin: 0, frame: frameOf(plane, back), ...on };
     }
     const loop = loopOf(get, refs);
     if (!loop.ok) return loop.error;
@@ -135,7 +137,7 @@ export function buildGraph(scene: Scene): GraphResult {
     const steps = loopSteps(get, refs, loop.corners); // (a side that is an arc has its middle point: the kernel draws a true arc through the two corners and it)
     rims ??= bodyRims(scene);
     const placed = keepStraight(steps.map((p) => p.at), steps.map((p) => ontoRim(rims!, plane, p.at))); // (the corners on a body's rim: put on it exactly and sent unrounded, `dec_exact_rim_numbers`)
-    return { id, type: "sketch", shape: "polygon", points: steps.map((p, i) => to2d(plane, placed[i] ?? p.at, back.k, !!placed[i])), sides: steps.map((p) => (p.line ? (p.piece ? `${p.line}~${p.piece}` : p.line) : "")), ...(steps.some((p) => p.mid) ? { mids: steps.map((p) => (p.mid ? to2d(plane, p.mid, back.k) : null)) } : {}), plane: "XY", origin: 0, frame: frameOf(plane, back) };
+    return { id, type: "sketch", shape: "polygon", points: steps.map((p, i) => to2d(plane, placed[i] ?? p.at, back.k, !!placed[i])), sides: steps.map((p) => (p.line ? (p.piece ? `${p.line}~${p.piece}` : p.line) : "")), ...(steps.some((p) => p.mid) ? { mids: steps.map((p) => (p.mid ? to2d(plane, p.mid, back.k) : null)) } : {}), plane: "XY", origin: 0, frame: frameOf(plane, back), ...on };
   };
 
   // Each gear's steps are a chain of their own, joined where a step that is not a gear's comes and at the end (`dec_gear_islands`): a gear is made of its own numbers and stands beside the other bodies, so what is worked out for it must not

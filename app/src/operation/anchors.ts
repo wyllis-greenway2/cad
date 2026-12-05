@@ -183,7 +183,8 @@ export function withAnchors(scene: Scene, rel: Relation): Relation {
   for (const r of rel.parts) if (!(r in anchors)) {
     const a = describeEdge(scene, r, axis);
     const of = get(r)?.of, owner = of ? get(of) : undefined, body = owner?.kind === "body" ? owner.id : undefined;
-    if (a) anchors[r] = { ...a, after, ...(body ? { body } : {}) };
+    const named = (get(r) as { stable?: string } | undefined)?.stable;
+    if (a) anchors[r] = { ...a, after, ...(body ? { body } : {}), ...(named ? { name: named } : {}) };
   }
   return Object.keys(anchors).length ? { ...rel, anchors } : rel;
 }
@@ -240,6 +241,9 @@ export function rebindAnchors(scene: Scene): { scene: Scene; lost: string[] } {
     for (const [i, ref] of rel.parts.entries()) {
       const kept = rel.anchors[ref];
       if (!kept || get(ref)) continue; // (not a named part of the body, or still there)
+      // by its lasting name first: the edge or face the body has under that name now is the one, however the body changed underneath (`dec_normal_cad_sketches` stage 6, `in_1975`)
+      const same = kept.name ? Object.values(scene.parts).filter((p) => p.origin === "body" && (p.kind === "line" || p.kind === "plane") && p.stable === kept.name) : [];
+      if (same.length === 1) { const to = same[0]!.ref; parts = parts.map((q, k) => (k === i ? to : q)); const { [ref]: _was, ...others } = anchors; anchors = { ...others, [to]: kept }; continue; }
       const want = carried(scene, kept); // (where the body's moves since have taken it)
       const kind = kindOf(want) as "circle" | "line" | "point" | "face";
       lazy(kind);

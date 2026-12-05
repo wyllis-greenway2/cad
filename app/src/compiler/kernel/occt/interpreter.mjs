@@ -596,7 +596,21 @@ const OPS = {
       drawing = drawing.translate(x, y);
     }
     // op.frame = { origin, xDir, normal }: an explicit plane (e.g. a face of the body); otherwise the named base plane
-    if (op.frame) return { kind: "sketch", drawing, plane: new Plane(op.frame.origin, op.frame.xDir, op.frame.normal), origin: undefined, sides: op.sides };
+    if (op.frame) {
+      // a sketch drawn on a face of the body goes where that face is now (`dec_normal_cad_sketches` stage 6, `in_1975`): the face is found by its lasting name on the body as it is before this step, and when it has
+      // moved along its facing (the body under it made taller, a face pushed) the sketch's plane is moved by as much, and how much is said. A face that is gone, or that turned, leaves the sketch where it was drawn.
+      let origin = op.frame.origin, shift = null;
+      if (op.on?.body && op.on.name) {
+        let names = null;
+        try { names = ctx.peek(op.on.body, "solid").faceNames; } catch { names = null; }
+        const found = refOfName(names, op.on.name), n = op.frame.normal;
+        if (found && found.n[0] * n[0] + found.n[1] * n[1] + found.n[2] * n[2] > 1 - 1e-6) {
+          const by = found.d - (origin[0] * n[0] + origin[1] * n[1] + origin[2] * n[2]);
+          if (Math.abs(by) > 1e-7) { shift = n.map((v) => v * by); origin = origin.map((v, k) => v + shift[k]); }
+        }
+      }
+      return { kind: "sketch", drawing, plane: new Plane(origin, op.frame.xDir, op.frame.normal), origin: undefined, sides: op.sides, ...(shift ? { shift } : {}) };
+    }
     return { kind: "sketch", drawing, plane: op.plane ?? "XY", origin: p("origin") ?? 0, sides: op.sides };
   },
 
@@ -2634,7 +2648,7 @@ export function compile(graph, quick = false) {
   const pj = JSON.stringify([params, !!graph.names]);
   for (const op of graph.ops) {
     const t0 = performance.now();
-    const key = fingerprint(JSON.stringify([op, pj, [op.target, op.profile, ...(op.holes ?? []), ...(op.others ?? []), ...(op.also ?? []).flatMap((f) => [f.profile, ...f.holes]), ...(op.sections ?? []).flatMap((s) => [s.profile, ...(s.holes ?? [])])].map((d) => (d ? keys.get(d) ?? null : null))]));
+    const key = fingerprint(JSON.stringify([op, pj, [op.target, op.on?.body, op.profile, ...(op.holes ?? []), ...(op.others ?? []), ...(op.also ?? []).flatMap((f) => [f.profile, ...f.holes]), ...(op.sections ?? []).flatMap((s) => [s.profile, ...(s.holes ?? [])])].map((d) => (d ? keys.get(d) ?? null : null))]));
     keys.set(op.id, key);
     const kept = memo.get(key);
     if (kept && !(kept.unchecked && !quick)) {

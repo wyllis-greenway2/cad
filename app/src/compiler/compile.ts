@@ -15,6 +15,9 @@ import type { GearShape } from "../operation/gearshape.ts";
 import { gearShapes } from "../operation/gearshape.ts";
 import { bodyParts } from "./body.ts";
 import { rebindAnchors } from "../operation/anchors.ts";
+import { laterMotion, applyDir } from "../operation/frames.ts";
+import { normalOfPlane } from "../operation/part.ts";
+import type { Vec3 } from "../math/vec.ts";
 
 export interface CompileOutcome {
   /** The scene with solved positions and the current body parts. */
@@ -103,11 +106,40 @@ export function compile(scene: Scene, kernel: Kernel): CompileOutcome {
   // pieces named after the body's edges and the step is "gone" (`in_1354`: an arrow pulled, then a number typed). While the answer is awaited the parts the scene has are kept; the answer's parts come with it.
   const keep = !!result.stale && Object.values(solved.scene.parts).some((p) => p.origin === "body");
   const placed = keep ? solved.scene : withBody(solved.scene, bodyPartsOf(result, cuttingSheets(solved.scene), gearShapes(solved.scene)));
-  const bound = rebindAnchors(placed); // (a relation to an edge of the body that the change took away is moved to the edge that looks most like it, `in_309`)
+  const bound = rebindAnchors(keep ? placed : onFaces(placed, graph, result)); // (a relation to an edge of the body that the change took away is moved to the edge that looks most like it, `in_309`)
   // the drawn parts held to such an edge are solved again against the edge as it is now (the first solve was made before the body was)
   const again = bound.scene !== placed ? solveScene(bound.scene) : null;
   const derived = withSketchNames(withDerived(again ? again.scene : bound.scene));
   return logged([T0, T1, T2, T3, performance.now()], graph.ops.length, remembered({ scene: Object.keys(cuts).length ? { ...derived, cutOf: cuts } : derived, solve: again ? { ...again, moves: [...solved.moves, ...again.moves] } : solved, kernel: result, errors, ...(bound.lost.length ? { lost: bound.lost } : {}), ...(Object.keys(notes).length ? { notes } : {}), ...(Object.keys(modes).length ? { modes } : {}), ...(Object.keys(problems).length ? { problems } : {}) }));
+}
+/**
+ * The sketches drawn on a face that the kernel placed again where the face is now (`dec_normal_cad_sketches` stage 6, `in_1975`): their plane and what is drawn on it are put there in the scene too, so the drawing is
+ * seen, picked and compared with the body where the body was made from it. Each drawn point is brought onto the plane's new place along the plane's facing, so one drawn after the face moved, already there, stays.
+ * Worked out each time, kept nowhere: the stored drawing is as it was drawn.
+ */
+function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): Scene {
+  let parts: Record<string, Part> | null = null;
+  const done = new Set<string>();
+  for (const r of result.ops) {
+    if (!r.shift) continue;
+    const on = (graph.ops.find((o) => o.id === r.id) as { on?: { plane: Ref; step: string } } | undefined)?.on;
+    const pl = on ? scene.parts[on.plane] : undefined;
+    if (!on || !pl || pl.kind !== "plane" || done.has(pl.ref)) continue;
+    done.add(pl.ref);
+    const fwd = laterMotion(scene.steps, scene.steps.findIndex((s) => s.id === on.step), (b) => pl.body === b, false); // (the kernel's answer is for the sketch as its step has it: taken through the moves of its body since)
+    const n = normalOfPlane(pl), v = applyDir(fwd, r.shift as unknown as Vec3);
+    const by = (v[0] * n[0] + v[1] * n[1] + v[2] * n[2]) * fwd.k;
+    if (Math.abs(by) < 1e-7) continue;
+    const d = pl.at[0] * n[0] + pl.at[1] * n[1] + pl.at[2] * n[2] + by;
+    parts ??= { ...scene.parts };
+    parts[pl.ref] = { ...pl, at: [pl.at[0] + n[0] * by, pl.at[1] + n[1] * by, pl.at[2] + n[2] * by] };
+    for (const p of Object.values(scene.parts)) {
+      if (p.kind !== "corner" || p.origin !== "drawn" || p.plane !== pl.ref) continue;
+      const k = d - (p.at[0] * n[0] + p.at[1] * n[1] + p.at[2] * n[2]);
+      if (Math.abs(k) > 1e-9) parts[p.ref] = { ...p, at: [p.at[0] + n[0] * k, p.at[1] + n[1] * k, p.at[2] + n[2] * k] };
+    }
+  }
+  return parts ? { ...scene, parts } : scene;
 }
 function remembered(o: CompileOutcome): CompileOutcome {
   settled.set(o.scene, { ...o.solve, scene: o.scene, moves: [] });
