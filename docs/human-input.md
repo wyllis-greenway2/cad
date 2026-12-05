@@ -7631,3 +7631,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1934 — 2026-12-05 — question
 > okay let me try it, in the meantime, can we talk about body rendering? So two things, first rendering is weird when you extrude a sketch into the cutaway space that was applied when you started sketching, it renders oddly, it doesn't update the object as you pull and after pull stop when it renders it doesn't seem to show normal edge lines and the base that comes off the sketch plane is odd. Secondly, rendering while making an edit in general is odd, if a face or edge is selected, it stays as a ghost through the body as it is modified.
+
+## in_1935 — 2026-12-05 — directive
+> this is what it looks like (not cut body, just normal body operations)
