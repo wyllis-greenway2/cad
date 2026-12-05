@@ -366,7 +366,7 @@ export function offerAnnotations(scene: Scene, selection: readonly Ref[], items:
  * pointed at or open (`shown`), a dashed line with an open tip at each end is drawn there, each tip a little short of what it points at, with a thin line from each end of what is measured.
  * `mm`: the size of a pixel where it is drawn; `forward`: the way the view looks, the normal used when the plane is not known. Pure.
  */
-export function withDimArrows(list: Annotation[], shown: (a: Annotation) => boolean, mm: number, forward: Vec3): Annotation[] {
+export function withDimArrows(list: Annotation[], shown: (a: Annotation) => boolean, mm: number, forward: Vec3, shift: (id: string) => Vec3 | null = () => null): Annotation[] {
   return list.map((x) => {
     const sp = x.span;
     const len = sp ? length(sub(sp.b, sp.a)) : 0;
@@ -374,7 +374,9 @@ export function withDimArrows(list: Annotation[], shown: (a: Annotation) => bool
     const dir = normalize(sub(sp.b, sp.a));
     const side0 = normalize(cross(sp.n ?? forward, dir));
     const side = sp.from && dot(side0, sub(mid(sp.a, sp.b), sp.from)) < -1e-9 ? scale(side0, -1) : side0; // (outside the figure, not across it)
-    const o = scale(side, sp.off ? settings.sketch.dimOffsetPx * mm : 0);
+    // (`shift`: how far the bubble was dragged, as a move in the scene: the arrow goes out or in with it, square to the line; along the line the bubble stays at the middle of its arrow, `in_1910`)
+    const dragged = sp.off ? shift(x.id) : null;
+    const o = sp.off ? add(scale(side, settings.sketch.dimOffsetPx * mm), dragged ? scale(side0, dot(dragged, side0)) : [0, 0, 0]) : ([0, 0, 0] as Vec3);
     const [A, B] = [add(sp.a, o), add(sp.b, o)];
     const at = sp.off ? mid(A, B) : x.at;
     if (!shown(x)) return sp.off ? { ...x, at } : x;

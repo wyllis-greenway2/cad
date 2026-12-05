@@ -76,6 +76,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     }
   }
   if (next.sketchOn && !(next.sketchOn.ref in sceneOf(next.session).parts)) next = { ...next, sketchOn: null }; // (the plane is gone: undone or deleted)
+  if (next.bubbleShift.measure && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) { const { measure: _gone, ...rest } = next.bubbleShift; next = { ...next, bubbleShift: rest }; } // (the measurement of another selection stands where it stands by itself, `in_1910`)
   if (next.resume && !RESUMING.has(i.type)) next = { ...next, resume: null }; // only a click, or moving the view, keeps "sketching goes on" waiting for a vertex
   // the hidden sketch of a plane is shown while a tool begun on the edge of a body sketches in it (`in_211`)
   const shownStep = next.showSketch ? next.session.history.scene.steps.find((x) => x.id === next.showSketch) : undefined;

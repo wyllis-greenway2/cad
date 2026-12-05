@@ -7552,3 +7552,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1909 — 2026-12-05 — directive
 > okay do the length arrow next
+
+## in_1910 — 2026-12-05 — directive
+> okay do the arrow following a dragged bubble next

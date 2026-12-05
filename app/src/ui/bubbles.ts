@@ -30,6 +30,8 @@ export interface BubbleHandlers {
   measure(value: number, id?: string): void;
   /** a bubble was moved by hand: draw again */
   moved(): void;
+  /** the bubble of a length was dragged this much further, in pixels: its arrow goes with it (`in_1910`) */
+  shift(id: string, dx: number, dy: number): void;
 }
 
 interface Entry { el: HTMLElement; sig: string; editing: boolean; a: Annotation; tinted: boolean; /** the thin line back to its spot, once it has moved far */ leader?: HTMLElement; /** where it is from the spot it belongs to, on its way to where it should stand */ off?: [number, number]; /** where the person dragged it to, from its spot (`in_1900`): it stays there, following the view, until the bubble goes away */ held?: [number, number] }
@@ -45,18 +47,20 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
   const memory: Memory = new Map(); // where each bubble stood last time
 
   /** A bubble can be dragged off to where it reads better (`in_1900`): a press that moves further than a click does carries the bubble, and the click that would follow does nothing. */
-  let pull: { e: Entry; x: number; y: number; from: [number, number]; id: number; going: boolean } | null = null;
+  let pull: { e: Entry; x: number; y: number; from: [number, number]; id: number; going: boolean; last: [number, number] } | null = null;
   let swallow = false; // the click that ends a drag is not a click on the bubble
   const press = (e: Entry, ev: PointerEvent) => {
     if (ev.button !== 0 || e.editing || pull) return;
     swallow = false;
-    pull = { e, x: ev.clientX, y: ev.clientY, from: e.held ?? e.off ?? [0, 0], id: ev.pointerId, going: false };
+    pull = { e, x: ev.clientX, y: ev.clientY, from: e.held ?? e.off ?? [0, 0], id: ev.pointerId, going: false, last: [ev.clientX, ev.clientY] };
     const move = (m: PointerEvent) => {
       if (!pull || m.pointerId !== pull.id) return;
       const d: [number, number] = [m.clientX - pull.x, m.clientY - pull.y];
       if (!pull.going && Math.hypot(d[0], d[1]) <= settings.sketch.bubbleDragPx) return;
+      const slides = !!pull.e.a.span?.off; // (a length: the bubble stands on its dashed arrow, so the arrow is what is moved, and the bubble with it)
+      if (slides) { const from = pull.going ? pull.last : [pull.x, pull.y]; h.shift(pull.e.a.id, m.clientX - from[0]!, m.clientY - from[1]!); pull.last = [m.clientX, m.clientY]; }
+      else pull.e.held = [pull.from[0] + d[0], pull.from[1] + d[1]];
       pull.going = true;
-      pull.e.held = [pull.from[0] + d[0], pull.from[1] + d[1]];
       pull.e.el.style.cursor = "grabbing";
       h.moved();
     };
