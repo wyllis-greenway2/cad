@@ -7474,3 +7474,8 @@ Answers the AI's three questions: approval of `dec_refactor_old_app`; whether "a
 Answers the AI's six choices between the old and the new sketch look (1 colours of lines and guides; 2 hover in place of or beside click-to-open; 3 the dashed length arrow always or only when pointed at, and whether it replaces the pill with its leader; 4 bubbles during a drag; 5 the offers bar or bubbles on the part; 6 dashed guides in place of or beside the hint icons).
 
 > 1 lets keep the sketch lines as they are except make guide lines amber and also have things highlight on constraint hover like in the new prototype. 2 beside it so that it works on mobile too which only has tap. 3 how the new app is coded and yes it replaces the pill 4 show while drag 5 lets move offer into the parts as amber bubbles. 6 beside them
+
+## in_1890 — 2026-12-05 — question
+After trying the three slices in the old app.
+
+> did we do the alignment dashed guides yet? it doesn't seem to do alignment guides like the new prototype ?

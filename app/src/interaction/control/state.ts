@@ -84,7 +84,7 @@ export interface AppState {
   /** a cut of bodies being set up: the parts they make, which are kept (`in_294`) */
   cut: CutState | null;
   /** the constraint a point being dragged is close to (it has taken it, and a release keeps it), lit while the drag goes on (`in_290`) */
-  dragHint: { hints: Hint[]; at: Vec3 } | null;
+  dragHint: { hints: Hint[]; at: Vec3; /** the dashed lines to what the dragged point lines up with (`in_1890`) */ guides?: [Vec3, Vec3][] } | null;
   /** the rectangle of a drag select (`in_230`, `in_235`): the left button was held still, then dragged without letting up */
   /** drag select is on (a finger's menu): the next drag draws a rectangle and selects what is in it, once (`in_1281`) */
   dragSelect?: boolean;

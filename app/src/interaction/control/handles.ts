@@ -10,7 +10,7 @@ import type { Command } from "../../operation/commands.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { settings } from "../../shared/settings.ts";
 import type { Drag, Handle } from "../gizmo.ts";
-import { snapOnPlane, pointOnPlane } from "../tools.ts";
+import { snapOnPlane, pointOnPlane, guidesOf, hintGuides } from "../tools.ts";
 import { lineHint, pointHint, hintRelations, tangentCentre } from "../hints.ts";
 import type { Hint } from "../hints.ts";
 import type { Scene } from "../../operation/scene.ts";
@@ -404,7 +404,9 @@ function moveCorner(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env
     if (t) { at = t.at; hint = { at, hints: [{ kind: "tangent", ref: t.ref }] }; }
   }
   const line = lines.length === 1 ? lines[0]! : null;
-  const moved = settledWith({ ...s, dragHint: hint.hints.length ? { hints: hint.hints, at } : null }, d.base, [{ ref: d.corner, to: at }], (after) => {
+  // what the dragged point lines up with is shown dashed, as it is while a figure is drawn (`in_1890`)
+  const lined = [...guidesOf(sc, pl, at), ...(other?.kind === "corner" ? hintGuides(other.at, at, hint.hints) : [])];
+  const moved = settledWith({ ...s, dragHint: hint.hints.length || lined.length ? { hints: hint.hints, at, guides: lined } : null }, d.base, [{ ref: d.corner, to: at }], (after) => {
     const out: { kind: Hint["kind"]; parts: Ref[] }[] = [];
     if (!hint.hints.length) return out;
     if (line) { // the line the point is an end of: its constraints, with the point on a line or circle as its own
