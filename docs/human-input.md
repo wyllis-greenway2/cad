@@ -7699,3 +7699,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_1954 — 2026-12-05 — approval
 > the body modification arrow now goes exactly where you click, this is fine except it prevents double click to select whole body. Maybe we should interpret a double click as a body selection instead of selecting the arrow? Yes, lets make sketches work like normal cad please build with those consequences.
 (approves: `dec_sketch_whole_after_extrude`, then the open question `q_sketch_whole_after_extrude`, with rule 4' and its two consequences, as written after `in_1953`)
+
+## in_1955 — 2026-12-05 — question
+> would it make sense for the original sketch to stay in its original position and a copy to be created and married to the body on extrusion? or would this have other unintended side effects?
