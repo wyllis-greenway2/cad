@@ -7469,3 +7469,8 @@ Answers the AI's three questions (are gears, mates, part makers and Fabricate pa
 Answers the AI's three questions: approval of `dec_refactor_old_app`; whether "all features" means Fabricate and the laser outline stay in the code and keep working while `dec_mvp_no_routes` still says what is shown at launch; which branch the work goes on.
 
 > 1 yes approved, 2 yes that's right, 3 work here
+
+## in_1889 — 2026-12-05 — directive
+Answers the AI's six choices between the old and the new sketch look (1 colours of lines and guides; 2 hover in place of or beside click-to-open; 3 the dashed length arrow always or only when pointed at, and whether it replaces the pill with its leader; 4 bubbles during a drag; 5 the offers bar or bubbles on the part; 6 dashed guides in place of or beside the hint icons).
+
+> 1 lets keep the sketch lines as they are except make guide lines amber and also have things highlight on constraint hover like in the new prototype. 2 beside it so that it works on mobile too which only has tap. 3 how the new app is coded and yes it replaces the pill 4 show while drag 5 lets move offer into the parts as amber bubbles. 6 beside them

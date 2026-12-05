@@ -18,6 +18,8 @@ const ink = settings.theme.sketch;
 
 export interface BubbleHandlers {
   focus(id: string): void;
+  /** the pointer is over this constraint's bubble (null: over none) */
+  hover(id: string | null): void;
   remove(id: string): void;
   lock(id: string): void;
   /** a new number for a constraint */
@@ -34,6 +36,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
   const root = document.createElement("div");
   root.style.cssText = `position:fixed;left:0;top:0;width:0;height:0;z-index:8;font:13px system-ui,sans-serif;color:${ink.bubbleInk};user-select:none;-webkit-user-select:none`;
   host.appendChild(root);
+  let over: Entry | null = null; // the bubble the pointer is over (a mouse only: a finger opens it with a tap)
   const entries = new Map<string, Entry>();
   const memory: Memory = new Map(); // where each bubble stood last time
 
@@ -126,8 +129,8 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
           const entry: Entry = { el: document.createElement("div"), sig: "", editing: false, a, tinted: false };
           // listeners on the bubble itself are added once (the contents are rebuilt when it changes, the bubble is not), and read the current annotation
           entry.el.addEventListener("click", () => { if (entry.a.relationId) h.focus(entry.a.relationId); }); // click the bubble: open it; click again: close it
-          entry.el.addEventListener("pointerenter", () => { entry.el.style.zIndex = "2"; const x = entry.el.querySelector<HTMLElement>("[data-x]"); if (x) x.style.display = "inline-flex"; }); // (raised, so the ✕ it grows is not covered by a neighbouring bubble)
-          entry.el.addEventListener("pointerleave", () => { entry.el.style.zIndex = ""; const x = entry.el.querySelector<HTMLElement>("[data-x]"); if (x && !entry.a.open) x.style.display = "none"; });
+          entry.el.addEventListener("pointerenter", (ev) => { if (ev.pointerType === "mouse" && entry.a.relationId) { over = entry; h.hover(entry.a.relationId); } entry.el.style.zIndex = "2"; const x = entry.el.querySelector<HTMLElement>("[data-x]"); if (x) x.style.display = "inline-flex"; }); // (raised, so the ✕ it grows is not covered by a neighbouring bubble)
+          entry.el.addEventListener("pointerleave", () => { if (over === entry) { over = null; h.hover(null); } entry.el.style.zIndex = ""; const x = entry.el.querySelector<HTMLElement>("[data-x]"); if (x && !entry.a.open) x.style.display = "none"; });
           root.appendChild(entry.el);
           entries.set(a.id, entry);
           e = entry;
@@ -136,7 +139,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         const [x, y] = project(a.at);
         placed.push({ a, e, x, y });
       }
-      for (const [id, e] of entries) if (!seen.has(id) && !e.editing) { e.el.remove(); e.leader?.remove(); entries.delete(id); }
+      for (const [id, e] of entries) if (!seen.has(id) && !e.editing) { if (over === e) { over = null; h.hover(null); } e.el.remove(); e.leader?.remove(); entries.delete(id); }
       // where each stands (`bubbleplace.ts`: clear of lines, corners and what comes first; keeps its place while that is clear), and the way there is eased, so a bubble that has to give way slides
       const put = placeBubbles(
         placed.map((p) => {

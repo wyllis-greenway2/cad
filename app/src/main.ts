@@ -108,6 +108,7 @@ const chips: ReturnType<typeof createChip>[] = []; // one value bubble, or sever
 const chipAt = (i: number) => (chips[i] ??= createChip(document.body, chipHandlers));
 const bubbles = createBubbles(document.body, {
   focus: (id) => dispatch({ type: "relation", act: "focus", id }),
+  hover: (id) => queueMicrotask(() => dispatch({ type: "relation", act: "hover", id })), // (after the frame that is being drawn: a bubble taken away under the pointer says so from inside it)
   remove: (id) => dispatch({ type: "relation", act: "remove", id }),
   lock: (id) => dispatch({ type: "relation", act: "lock", id }),
   set: (id, value) => dispatch({ type: "relation", act: "set", id, value }),

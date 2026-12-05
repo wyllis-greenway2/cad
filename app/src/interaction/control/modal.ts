@@ -676,6 +676,7 @@ export const doRedo = (s: AppState): AppState => s.repeat ? { ...s, menu: null, 
 
 /** A constraint shown on a selected part: open or close it, delete it, lock or unlock its number, give it a new number, or lock the measure of the selection. */
 export function doRelation(s: AppState, i: Extract<Intent, { type: "relation" }>): AppState {
+  if (i.act === "hover") return i.id === s.hoverMark ? s : { ...s, hoverMark: i.id };
   const sc = sceneOf(s.session);
   if (i.act === "focus") {
     // a mate that is not true is put back by a click on its bubble (`in_338`); any other bubble opens, and a second click closes it

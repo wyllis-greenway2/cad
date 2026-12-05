@@ -46,6 +46,7 @@ Update it at the end of each session.
 ## The direction (`dec_refactor_old_app`, accepted `in_1888`)
 - **`app/` is the app; `next/` is a reference and is not built further.** Everything under the heading below is stopped, kept only as a record.
 - **Order:** 1. the new sketch's look brought into `app/` (bubble show and hide, hover highlight, bubbles moved by a drag, dashed alignment lines, the colours, the dashed length arrow); 2. the solver's numerical fixes in `app/src/compiler/solver/solver.mjs` and `solve.ts`; 3. one narrow place for what `interaction/` asks of the engine, area by area; 4. the engine's three traps (names from rounded coordinates, rounded numbers to the kernel, retry loops); 5. what `docs/rebuild/production_readiness.md` lists that `app/` lacks.
+- **Step 1 so far (`in_1889`, Handoffs 1596, 1597):** done, waiting for the human to try: the colour table, amber guides, hover lighting, a dragged part's constraints. To do, one at a time: the dashed length arrow in place of the pill; bubbles moved by a drag; offers as amber bubbles on the parts; a dashed guide beside each hint icon.
 - **How a change is checked:** by the human, by hand, in the old app; no tests are run unless a testing session is asked for. `CLAUDE.md` rule 12's list of checks is about `next/` and needs rewriting for `app/` (ask the human).
 
 ## Stopped: what was pinned for the rebuild in `next/`

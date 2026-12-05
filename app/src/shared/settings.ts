@@ -86,6 +86,7 @@ export const settings = {
       refused: 0xe46a6a, // what a refused change would have broken (mild red, fading)
       held: 0x3fae6a, // what already held when it was asked for again (green, fading, `in_1103`)
       copies: 0x4f8cf0, // the copies an open repeat would make (soft blue, `in_244`)
+      guideLine: 0xf2c14e, // the dashed line that says the pointer lines up with something (amber, as in the rebuild, `in_1889`)
       guide: 0x1ab8b3, // a plane a tool draws as a guide (the mirror's plane)
       corrected: 0xf59e0b, // a figure under way whose number was just put right
       note: 0x55575c, // the lines that go with a mark: an angle's arc, the segment a distance measures
