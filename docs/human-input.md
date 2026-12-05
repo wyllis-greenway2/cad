@@ -7718,3 +7718,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1960 — 2026-12-05 — directive
 > yes, build stages 1 and 2
+
+## in_1961 — 2026-12-05 — directive
+> run a testing session, then build stage 3
