@@ -7514,3 +7514,8 @@ Answers the AI's three questions: approval of changing `dec_refactor_old_app` so
 After the head-to-head run of the two solvers and the AI's advice not to swap the core (keep the old solver; bring over the guides and hints, the look, the naming of the smallest clashing set, and the new-only constraints).
 
 > yes approved, keep the old solver, bring over the better things
+
+## in_1898 — 2026-12-05 — directive
+After the AI listed what the first piece of the hints did not cover (an end already on a line or a circle, the arc tool's ends, a dragged circle rim, a line also as long as another).
+
+> okay finish the cases above

@@ -72,7 +72,7 @@ function outlineSnap(scene: Scene, pl: Plane, pv: PointerView, e: V2, skip: (ref
   const projected = new Map(anchorLines(scene, pl, { seen }).map((l) => [l.ref, [l.a, l.b] as [Vec3, Vec3]])); // (the straight edges of the body as they fall on this plane are lines too, read-only, `in_310`, `in_311`; the ones out of sight are not offered, `in_312`)
   const lines = Object.values(scene.parts).filter((p) => (p.kind === "line" && ((p.origin === "drawn" && !p.center && !p.derived) || projected.has(p.ref))) || (p.kind === "plane" && p.origin === "body" && projected.has(p.ref))); // (a flat face the plane cuts is a line where it does, `in_313`, `in_397`)
   // on a line: close to a line (not one that starts here)
-  let best: { at: V2; ref: Ref; px: number } | null = null;
+  let best: { at: V2; ref: Ref; px: number; q: [V2, V2] } | null = null;
   for (const l of lines) {
     const qs = projected.get(l.ref) ?? segmentOf(get, l.ref);
     if (!qs || !onPlane(qs[0]) || !onPlane(qs[1]) || skip(l.ref)) continue;
@@ -83,11 +83,24 @@ function outlineSnap(scene: Scene, pl: Plane, pv: PointerView, e: V2, skip: (ref
     if (t < 0.02 || t > 0.98) continue; // at an end: that is a corner, not "on line"
     const [px, py] = pv.project(liftOf(pl, c));
     const px2 = Math.hypot(px - pv.x, py - pv.y);
-    if (px2 <= settings.sketch.snapPx && (!best || px2 < best.px)) best = { at: c, ref: l.ref, px: px2 };
+    if (px2 <= settings.sketch.snapPx && (!best || px2 < best.px)) best = { at: c, ref: l.ref, px: px2, q };
   }
-  if (best) return { at: best.at, hint: { kind: "onLine", ref: best.ref } };
+  // a point on a line or a circle that is also nearly level or upright with a corner or a centre goes to where the two meet (`in_1898`, `dec_refactor_old_app` 4a): it stays on the line or the circle and is exactly in line; `guidesOf` then draws the guide
+  const aligns = alignPoints(scene, pv, pl).map((q) => localOf(pl, q));
+  const nearest = (cands: V2[]): V2 | null => {
+    let got: { at: V2; px: number } | null = null;
+    for (const c of cands) { const [x, y] = pv.project(liftOf(pl, c)); const px = Math.hypot(x - pv.x, y - pv.y); if (px <= settings.sketch.alignPx && (!got || px < got.px)) got = { at: c, px }; }
+    return got ? got.at : null;
+  };
+  if (best) {
+    const [a, b] = best.q;
+    const ab: V2 = [b[0] - a[0], b[1] - a[1]];
+    const meets: V2[] = [];
+    for (const [qx, qy] of aligns) for (const t of [Math.abs(ab[0]) > 1e-9 ? (qx - a[0]) / ab[0] : NaN, Math.abs(ab[1]) > 1e-9 ? (qy - a[1]) / ab[1] : NaN]) if (t >= 0.02 && t <= 0.98) meets.push([a[0] + ab[0] * t, a[1] + ab[1] * t]);
+    return { at: nearest(meets) ?? best.at, hint: { kind: "onLine", ref: best.ref } };
+  }
   // on a circle: the point is at the edge of a circle or an arc
-  let onCircle: { at: V2; ref: Ref; px: number } | null = null;
+  let onCircle: { at: V2; ref: Ref; px: number; round: Round } | null = null;
   for (const c of roundsOf(scene, get, pl, seen).filter((r) => onPlane(r.center) && !skip(r.ref))) {
     const m = localOf(pl, c.center);
     const w: V2 = [e[0] - m[0], e[1] - m[1]];
@@ -97,9 +110,18 @@ function outlineSnap(scene: Scene, pl: Plane, pv: PointerView, e: V2, skip: (ref
     if (!withinArc(pl, c, q)) continue;
     const [px, py] = pv.project(liftOf(pl, q));
     const px2 = Math.hypot(px - pv.x, py - pv.y);
-    if (px2 <= settings.sketch.snapPx && (!onCircle || px2 < onCircle.px)) onCircle = { at: q, ref: c.ref, px: px2 };
+    if (px2 <= settings.sketch.snapPx && (!onCircle || px2 < onCircle.px)) onCircle = { at: q, ref: c.ref, px: px2, round: c };
   }
-  return onCircle ? { at: onCircle.at, hint: { kind: "onCircle", ref: onCircle.ref } } : null;
+  if (!onCircle) return null;
+  const R = onCircle.round;
+  const m = localOf(pl, R.center);
+  const meets: V2[] = [];
+  for (const [qx, qy] of aligns) {
+    const [hx, hy] = [R.radius * R.radius - (qx - m[0]) ** 2, R.radius * R.radius - (qy - m[1]) ** 2];
+    if (hx > 1e-12) for (const sg of [-1, 1]) meets.push([qx, m[1] + sg * Math.sqrt(hx)]);
+    if (hy > 1e-12) for (const sg of [-1, 1]) meets.push([m[0] + sg * Math.sqrt(hy), qy]);
+  }
+  return { at: nearest(meets.filter((p) => withinArc(pl, R, p))) ?? onCircle.at, hint: { kind: "onCircle", ref: onCircle.ref } };
 }
 
 /** A point of an arc being drawn (an end): on a line or on a circle, if the pointer is near one (`base` is the pointer already snapped to corners and the rounding). */
@@ -275,28 +297,29 @@ export function lineHint(spent: Scene, pl: Plane, start: Vec3, pv: PointerView, 
   }
   // as long as another line (within 2 %)
   let length = hints.length ? Math.abs(dot([d[0], d[1], 0], [dir[0], dir[1], 0])) : len;
+  let equal: { L: number; hint: Hint } | null = null;
   for (const l of lines) {
     const q = seg(l.ref);
     if (!q || touchesStart(l.ref)) continue;
     const L = lenOf([q[1][0] - q[0][0], q[1][1] - q[0][1]]);
-    if (Math.abs(L - length) <= 0.02 * L) { length = L; hints.push({ kind: "equalLength", ref: l.ref }); break; }
+    if (Math.abs(L - length) <= 0.02 * L) { equal = { L, hint: { kind: "equalLength", ref: l.ref } }; break; }
   }
-  if (!hints.length) return none;
   // a line held to a direction whose end is also nearly level or upright with a corner or a centre ends exactly in line with it (`in_1892`, `dec_refactor_old_app` 4a: two things held at one point, as the rebuild does):
   // the end is where the direction crosses that level or upright line, when that is within the aligning distance of the pointer (`alignPx`, as for any point); the guide to it is then drawn as for any point (`guidesOf`)
-  if (!hints.some((h) => h.kind === "equalLength")) {
-    let best: { t: number; px: number } | null = null;
-    for (const q of alignPoints(scene, pv, pl)) {
-      const [qx, qy] = localOf(pl, q);
-      for (const t of [Math.abs(dir[0]) > 1e-6 ? (qx - s[0]) / dir[0] : NaN, Math.abs(dir[1]) > 1e-6 ? (qy - s[1]) / dir[1] : NaN]) {
-        if (!(t > 1e-6)) continue;
-        const [hx, hy] = pv.project(liftOf(pl, [s[0] + dir[0] * t, s[1] + dir[1] * t]));
-        const px = Math.hypot(hx - pv.x, hy - pv.y);
-        if (px <= settings.sketch.alignPx && (!best || px < best.px)) best = { t, px };
-      }
+  const pxAt = (t: number): number => { const [hx, hy] = pv.project(liftOf(pl, [s[0] + dir[0] * t, s[1] + dir[1] * t])); return Math.hypot(hx - pv.x, hy - pv.y); };
+  let best: { t: number; px: number } | null = null;
+  if (hints.length) for (const q of alignPoints(scene, pv, pl)) {
+    const [qx, qy] = localOf(pl, q);
+    for (const t of [Math.abs(dir[0]) > 1e-6 ? (qx - s[0]) / dir[0] : NaN, Math.abs(dir[1]) > 1e-6 ? (qy - s[1]) / dir[1] : NaN]) {
+      if (!(t > 1e-6)) continue;
+      const px = pxAt(t);
+      if (px <= settings.sketch.alignPx && (!best || px < best.px)) best = { t, px };
     }
-    if (best) length = best.t;
   }
+  // (both in reach: the one whose end is nearer the pointer is taken, `in_1898`; a length cannot be two things)
+  if (best && (!equal || best.px <= pxAt(equal.L))) length = best.t;
+  else if (equal) { length = equal.L; hints.push(equal.hint); }
+  if (!hints.length) return none;
   return { at: liftOf(pl, [s[0] + dir[0] * length, s[1] + dir[1] * length]), hints };
 }
 

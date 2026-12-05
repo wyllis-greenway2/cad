@@ -524,9 +524,28 @@ function moveRim(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env): 
     const gap = Math.hypot(oc.at[0] - centre.at[0], oc.at[1] - centre.at[1], oc.at[2] - centre.at[2]);
     for (const want of [gap - o.radius, o.radius - gap, o.radius + gap]) if (want > 0.1 && Math.abs(want - radius) < best) { best = Math.abs(want - radius); touch = o.ref; radius = want; }
   }
+  // (and taken to where its edge goes through a corner, or just touches a straight line, it lands there too and lights what it met, `in_1898`: as the rebuild's helpers do for a circle's size; nothing is constrained)
+  let met: Hint | null = null;
+  if (!touch) {
+    const far = (p: Vec3) => Math.hypot(p[0] - centre.at[0], p[1] - centre.at[1], p[2] - centre.at[2]);
+    for (const o of Object.values(sc.parts)) {
+      if (o.plane !== circle.plane || o.origin !== "drawn") continue;
+      if (o.kind === "corner" && o.ref !== circle.center) { const want = far(o.at); if (want > 0.1 && Math.abs(want - radius) < best) { best = Math.abs(want - radius); radius = want; met = { kind: "onCircle", ref: o.ref }; } }
+      if (o.kind === "line" && !o.center && !o.derived) {
+        const [a, b] = [sc.parts[o.a], sc.parts[o.b]];
+        if (a?.kind !== "corner" || b?.kind !== "corner") continue;
+        const ab: Vec3 = [b.at[0] - a.at[0], b.at[1] - a.at[1], b.at[2] - a.at[2]];
+        const L2 = ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2];
+        if (L2 < 1e-12) continue;
+        const k = ((centre.at[0] - a.at[0]) * ab[0] + (centre.at[1] - a.at[1]) * ab[1] + (centre.at[2] - a.at[2]) * ab[2]) / L2;
+        const want = far([a.at[0] + ab[0] * k, a.at[1] + ab[1] * k, a.at[2] + ab[2] * k]);
+        if (k >= 0 && k <= 1 && want > 0.1 && Math.abs(want - radius) < best) { best = Math.abs(want - radius); radius = want; met = { kind: "tangent", ref: o.ref }; }
+      }
+    }
+  }
   const t = touch;
   const moved = run(d.base, { type: "batch", commands: [{ type: "setRadius", ref: d.rim, radius }, ...(t && settings.sketch.hintConstraints ? [{ type: "addRelation", relation: { id: nextId(sc, "r"), kind: "tangent", parts: [d.rim, t] } } as Command] : [])] });
-  return { ...s, dragHint: t ? { hints: [{ kind: "tangent", ref: t }], at: now } : null, session: moved };
+  return { ...s, dragHint: t ? { hints: [{ kind: "tangent", ref: t }], at: now } : met ? { hints: [met], at: now } : null, session: moved };
 }
 
 /**
