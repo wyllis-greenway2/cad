@@ -7615,3 +7615,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1930 — 2026-12-05 — question
 > right after I draw a line aligned with the center of a circle, the constraint suggestions show up, but they fade away and never come back, shouldn't they belong to the line?
+
+## in_1931 — 2026-12-05 — directive
+> run a testing session
