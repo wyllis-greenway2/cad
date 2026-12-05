@@ -7762,3 +7762,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1973 — 2026-12-05 — directive
 > the sketches list can go away, run a testing session
+
+## in_1974 — 2026-12-05 — directive
+> we don't need those statuses, build stage 6 after the tests
