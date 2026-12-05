@@ -95,7 +95,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
           row.appendChild(input);
         }
         if (r.hidden !== undefined) { label.style.opacity = r.hidden ? ".45" : "1"; row.appendChild(btn(iconSvg(r.hidden ? "eyeOff" : "eye"), r.hidden ? "Hidden: show this body" : "Shown: hide this body", () => h.row(r.id, "hide"))); }
-        if (r.sketch !== undefined) { const b = btn(iconSvg("sketch"), r.sketch ? "Put the sketch away" : "Show the sketch this extrusion was made from", () => h.row(r.id, "sketch")); if (r.sketch) b.style.background = "#dff1f0"; row.appendChild(b); }
+        if (r.sketch !== undefined) { const b = btn(iconSvg("sketch"), r.sketch ? "Put the sketch away" : r.id.startsWith("sk:") ? "Show this sketch" : "Show the sketch this extrusion was made from", () => h.row(r.id, "sketch")); if (r.sketch) b.style.background = "#dff1f0"; row.appendChild(b); }
         if (r.edit) row.appendChild(btn(iconSvg("linear"), "Change the numbers of this repeat", () => h.row(r.id, "edit")));
         if (r.fields?.length) { const b = btn(iconSvg("pencil"), r.open ? "Close the numbers of this step" : "Change the numbers of this step", () => h.edit(r.id)); if (r.open) b.style.background = "#dff1f0"; row.appendChild(b); }
         if (r.removable) row.appendChild(btn(iconSvg("cross"), p.kind === "constraints" ? "Take this constraint away" : p.kind === "parameters" ? "Take this parameter away (refused while something uses it)" : p.kind === "groups" ? "Break this group (what is inside it stays grouped)" : p.kind === "bodies" ? "Delete this body (with the steps and sketches that made it)" : "Take this step out", () => h.row(r.id, "remove")));
@@ -104,6 +104,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         if (p.kind === "parameters") row.style.cursor = "default";
         if (p.kind === "constraints") row.addEventListener("click", () => h.row(r.id, "select"));
         if (r.child) { row.style.marginLeft = "20px"; row.style.padding = "3px 8px"; row.style.fontSize = "12px"; row.title = r.child === "pick" ? "Select this sketch and show it" : "Select"; row.addEventListener("click", () => h.row(r.pickId ?? r.id, r.child!)); }
+        else if (p.kind === "history" && r.pickId) { row.title = "Select what is drawn in this sketch"; row.addEventListener("click", () => h.row(r.pickId!, "pick")); } // (a sketch's own row, `dec_normal_cad_sketches` stage 7)
         else if (p.kind === "history") { row.title = r.future ? "A step that comes after: go to it" : "Go to this step: the model as it was when it had been made"; row.addEventListener("click", () => h.go(r.id)); }
         if (r.current) label.style.fontWeight = "600";
         el.appendChild(row);

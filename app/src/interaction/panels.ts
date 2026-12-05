@@ -2,6 +2,7 @@
 import { lengthText, unitName } from "../shared/units.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Scene, Step } from "../operation/scene.ts";
+import { sketchesOfStep } from "../operation/ownership.ts";
 import { figuresOf, usesFigures, figureRefs } from "../operation/scene.ts";
 import { evaluateAll } from "../operation/parameters.ts";
 import { ROWS } from "./rows.ts";
@@ -159,7 +160,6 @@ function groupsPanel(scene: Scene, selection: readonly Ref[]): Panel {
   for (const g of groupsOf(scene)) if (!parentOf(scene, g.id)) walk(g, 0);
   return { kind: "groups", title: "Groups", rows };
 }
-/** The steps of building, oldest first. */
 /** The numbers of a step that the panel lets be changed (`dec_history_navigation`): the keys of its params, with what each is. */
 function stepFields(st: Step): { key: string; label: string; value: number; expr?: string }[] {
   const p = st.params;
@@ -189,18 +189,26 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
   const atEnd = history.cursor >= history.commands.length;
   const done = new Set(scene.steps.map((x) => x.id));
   const later = end.steps.filter((x) => !done.has(x.id));
+  const listed = new Set<string>();
+  const shownStep = shown ? scene.steps.find((x) => x.id === shown) : undefined;
+  const shownSketch = shownStep ? sketchesOfStep(scene, shownStep)[0] ?? null : null;
+  const sketchRow = (k: string, on: boolean, used: boolean): PanelRow => ({ id: `sk:${k}`, pickId: `sk:${k}`, label: `Sketch ${Number(k.replace(/^\D+/, "")) || k}`, active: on, removable: false, ...(used ? { sketch: on } : { detail: "no step is made from it yet" }) });
   const rows: PanelRow[] = [
     ...scene.steps.flatMap((st, i): PanelRow[] => {
       const fields = atEnd ? stepFields(st) : [];
       const own = constraintOwners(scene);
       const mine = scene.relations.filter((rel) => own.get(rel.id) === st.id);
       const kids: PanelRow[] = [
-        ...sketchRows(scene, shown).filter((r) => r.id === st.id).map((r): PanelRow => ({ ...r, child: "pick" as const, detail: r.detail?.split(" · ").slice(1).join(" · ") })),
+        ...(sketchesOfStep(scene, st).length ? [] : sketchRows(scene, shown).filter((r) => r.id === st.id).map((r): PanelRow => ({ ...r, child: "pick" as const, detail: r.detail?.split(" · ").slice(1).join(" · ") }))), // (a step whose figures belong to no sketch, made before sketches were things of their own: its figures, as before)
         ...mine.length ? [{ id: `rels:${st.id}`, label: `${mine.length} constraint${mine.length === 1 ? "" : "s"}`, active: false, removable: false, child: "select" as const, detail: [...new Set(mine.map((rel) => WORDS[rel.kind] ?? ROWS.find((r) => r.id === rel.kind)?.label ?? rel.kind))].join(", ") }] : [],
         ...Object.values(scene.parts).filter((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${st.id}` || p.id.startsWith(`x_${st.id}.`))).map((p): PanelRow => ({ id: p.ref, label: bodyLabel(scene, p.ref), active: selection.includes(p.ref), removable: false, child: "select" })),
       ];
-      return [{ id: st.id, label: stepLabel(st), active: false, removable: atEnd, current: !atEnd && i === scene.steps.length - 1, ...(st.type === "pattern" ? { edit: true } : {}), ...(st.type === "extrude" ? { sketch: shown === st.id } : {}), ...(errors[st.id] ? { error: errors[st.id] } : {}), ...(fields.length ? { fields, open: editing === st.id } : {}) }, ...kids];
+      // each sketch is a row of its own before the first step made from it, with its eye; one that two steps use is listed once (`dec_normal_cad_sketches` stage 7, `in_1972`)
+      const before = sketchesOfStep(scene, st).filter((k) => !listed.has(k)).map((k): PanelRow => { listed.add(k); return sketchRow(k, shownSketch === k, true); });
+      return [...before, { id: st.id, label: stepLabel(st), active: false, removable: atEnd, current: !atEnd && i === scene.steps.length - 1, ...(st.type === "pattern" ? { edit: true } : {}), ...(st.type === "extrude" && !sketchesOfStep(scene, st).length ? { sketch: shown === st.id } : {}), ...(errors[st.id] ? { error: errors[st.id] } : {}), ...(fields.length ? { fields, open: editing === st.id } : {}) }, ...kids];
     }),
+    // (the sketches no step is made from yet: after the steps, in the order they were begun; they are in view, so they have no eye)
+    ...[...new Set(Object.values(scene.parts).flatMap((p) => (p.origin === "drawn" && p.sketch && !listed.has(p.sketch) ? [p.sketch] : [])))].sort().map((k) => sketchRow(k, false, false)),
     ...later.map((st): PanelRow => ({ id: st.id, label: stepLabel(st), active: false, removable: false, future: true })),
   ];
   const inserting = !atEnd && !!history.inserting;

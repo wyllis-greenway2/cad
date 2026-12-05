@@ -7756,3 +7756,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1971 — 2026-12-05 — approval
 > yes, fix the ghost preview then build stage 5
+
+## in_1972 — 2026-12-05 — approval
+> yes, build stage 7

@@ -2,7 +2,7 @@
 // what relations touch this part (so they can be shown when it is clicked), what a deletion would take with it, and which relations or steps point at something gone.
 import type { Ref } from "../shared/ref.ts";
 import type { Scene } from "./scene.ts";
-import { hasPart, figureRefs, usesFigures, splitRefs } from "./scene.ts";
+import { hasPart, figureRefs, figuresOf, usesFigures, splitRefs } from "./scene.ts";
 import { anchorsOf } from "./part.ts";
 import { dependentParts } from "./commands.ts";
 
@@ -91,6 +91,11 @@ function revealedOn(s: Scene): (r: Ref) => boolean {
   return (r) => !!plane && (s.parts[r] as { plane?: Ref | null } | undefined)?.plane === plane && (!only || (sketchIdOf(s, r) ?? only) === only);
 }
 
+/** The sketches a step is made from (`dec_normal_cad_sketches` stage 7): those of its figures, in their order, each once. None for a step that takes no figures, or whose figures belong to no sketch. */
+export function sketchesOfStep(s: Scene, st: Scene["steps"][number]): string[] {
+  if (!usesFigures(st)) return [];
+  return [...new Set<string>(figuresOf(st).flatMap((f): string[] => { const k = f.outer[0] ? sketchIdOf(s, f.outer[0]) : undefined; return k ? [k] : []; }))];
+}
 /**
  * The sketch a drawn thing belongs to (`dec_normal_cad_sketches` stage 1): its own mark; for a figure, that of its circle or its first side; for a piece or a crossing the plane's curves were cut into, that of the curve
  * it was cut from. Undefined for what was made another way (a gear's outline, a hand-made scene).

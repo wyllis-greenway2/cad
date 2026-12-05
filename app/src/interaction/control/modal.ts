@@ -1,4 +1,5 @@
 // Tools and operations that take typing: starting them, typed keys, finishing, cancelling; and the edits that do not depend on the pointer (delete, undo, relations).
+import { sketchesOfStep } from "../../operation/ownership.ts";
 import { settings } from "../../shared/settings.ts";
 import { isHard, isFixed, hardCopies } from "../hard.ts";
 import type { Command } from "../../operation/commands.ts";
@@ -718,11 +719,18 @@ export function doRelation(s: AppState, i: Extract<Intent, { type: "relation" }>
 export const doPanel = (s: AppState, name: "bodies" | "history" | "groups" | "sketches" | "parameters" | "constraints" | "measure"): AppState => ({ ...s, panel: s.panel === name ? null : name, menu: null });
 /** A row of the open list: a body is selected, a step is taken out of the history. */
 /** Choose a sketch (`in_621`): its drawn parts (the outer lines or the circle, and the figures inside it) are selected and it is shown in the picture, so it can be looked at, measured and held by constraints as any drawn figure. `id` is `fig:<step>:<which figure of the step>`, or the face of a figure no step has taken. */
+/** The first step made from the sketch `kid`, by its id (what shows a sketch is a step's id, `showSketch`), and the sketch a step was made from. */
+const stepOfSketch = (sc: ReturnType<typeof sceneOf>, kid: string): string | null => sc.steps.find((st) => sketchesOfStep(sc, st).includes(kid))?.id ?? null;
+const sketchOfStep = (sc: ReturnType<typeof sceneOf>, id: string): string | null => { const st = sc.steps.find((x) => x.id === id); return st ? sketchesOfStep(sc, st)[0] ?? null : null; };
 function doSketchPick(s: AppState, id: string): AppState {
   const sc = sceneOf(s.session);
   let parts: Ref[] = [];
   let show: string | null = null;
-  if (id.startsWith("fig:")) {
+  if (id.startsWith("sk:")) { // (a sketch's own row of the Model panel, `dec_normal_cad_sketches` stage 7: everything drawn in it is selected, and it is shown when a step has hidden it)
+    const kid = id.slice(3);
+    parts = Object.values(sc.parts).filter((p) => p.origin === "drawn" && p.sketch === kid && (p.kind === "line" || p.kind === "circle") && !("derived" in p && p.derived)).map((p) => p.ref);
+    show = stepOfSketch(sc, kid);
+  } else if (id.startsWith("fig:")) {
     const [, stepId, k] = id.split(":");
     const st = sc.steps.find((x) => x.id === stepId);
     const fig = st ? figuresOf(st).filter((f) => f.outer.length)[Number(k)] : undefined;
@@ -750,6 +758,7 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   if (act === "hide") return doBodyEye(s, id as Ref); // (the eye of a row of the Bodies list, `dec_hidden_bodies`)
   if (act === "remove" && sceneOf(s.session).parts[id]?.kind === "body") return doDeleteBody(s, id as Ref); // (the cross of a row of the Bodies list: the body is deleted)
   if (act === "edit") return doRepeatEditStep(s, id); // (a step that is a repeat of the body: its numbers are set again, `in_257`)
+  if (act === "sketch" && id.startsWith("sk:")) { const st = stepOfSketch(sceneOf(s.session), id.slice(3)), now = s.showSketch ? sketchOfStep(sceneOf(s.session), s.showSketch) : null; return st ? { ...s, showSketch: now === id.slice(3) ? null : st } : s; } // (the eye of a sketch's row: the sketch is shown through the first step made from it, or put away)
   if (act === "sketch") return { ...s, showSketch: s.showSketch === id ? null : id }; // (the sketch of an extrusion shown, or put away again)
   if (groupsOf(sceneOf(s.session)).some((g) => g.id === id)) {
     // a row of the Groups list: select what is in it, or break it
