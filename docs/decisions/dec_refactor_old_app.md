@@ -3,7 +3,7 @@ id: dec_refactor_old_app
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1884, in_1886, in_1887, in_1888
+human_input: in_1884, in_1886, in_1887, in_1888, in_1895, in_1896
 date: 2026-12-05
 depends_on:
 alternative_to:
@@ -14,12 +14,12 @@ alternative_to:
 
 1. **`app/` is the app.** Its behaviour is the reference: nothing the human can touch changes unless the human asks. It stays whole, with every feature (`in_1887`: "we want to bring over all features in the first release").
 2. **`next/` is not built further.** It stays in the repository as a reference for approaches, not as code to copy (`in_1886`).
-3. **What comes over from `next/`, by rewriting in `app/`:** the sketch's look that the human named (`in_1886`): when bubbles show and hide, hover highlighting, bubbles moved by a drag, the dashed alignment lines, the orange, grey and blue colours, the dashed length arrow. Not the new constraints, not the camera.
-4. **The solver stays the old one**, given the numerical fixes the new one has (wrapped angles in place of sines for parallel and perpendicular, a cap on the step, nudged restarts, a smallest conflicting set, the radius collapse check, a stored tangent side). Its soft holds, stored sides and kinds (equal, concentric, line gap) stay.
+3. **What comes over from `next/`, by rewriting in `app/`:** the sketch's look that the human named (`in_1886`): when bubbles show and hide, hover highlighting, bubbles moved by a drag, the dashed alignment lines, the orange, grey and blue colours, the dashed length arrow; and what makes it (item 4). Not the camera.
+4. **The sketch's solver, guides, hints and look come from `next/`; the list of constraints and the rules for what is offered are the old app's** (`in_1895`, `in_1896`; this replaces the first form of this item, which kept the old solver). The human found the new sketching good and its trouble to be the offers ("offering dumb constraints that didn't make sense, and or inventing new constraint options that were different from the old one"). So: the old app keeps its own sketch data (the scene's parts and relations, which the body operations read); the new solver goes under it through an adapter, given what the old one had and it lacks (equal length and radius, concentric, angle, line gap, soft holds so the right part moves, stored sides); the new helpers (several relations held at one point, a guide for each) and marks run on the same data; what is offered for a selection is decided by the old app's rules. The new-only relations (symmetric, at the middle, points level, points upright, the horizontal and vertical distances) come over as well (`in_1896`: "we can bring them over"), as tools, not as offers until the human says. **Two safeguards:** a head-to-head run of both solvers on the same sketches before anything is swapped (asked for in `in_1896`); and a setting that chooses the old or the new solver and hints in the same app, so the old behaviour is not lost until the human says the new has matched it.
 5. **History, files and the camera stay the old ones.**
 6. **The engine is made production ready last, and prepared from the start** (`in_1887`: "it is important to get the engine production ready because that is our whole goal. If you think it is best to save the engine edits for last then we can do that"). The three known traps are the work: face and edge names built from rounded coordinates, rounded numbers sent to the kernel, retry loops with other tolerances. Before that, as each area of `interaction/` is tidied, what it asks of the engine (Scene, Part, Command, names) goes through one narrow place, so the engine work later touches that place and not 86 files.
 7. **Leanness is not promised from merging visual parts** (measured by reading: about 300 to 500 lines). It comes from the narrow place in 6 and from special cases in `interaction/` being taken out one at a time, each checked by the human by hand.
-8. **Order:** the sketch look (3); the solver fixes (4); the narrow place, area by area (6); the engine's traps (6); then what `production_readiness.md` lists that `app/` lacks.
+8. **Order:** the solvers compared, then the new solver and helpers behind a setting (4), with the sketch look (3); the narrow place, area by area (6); the engine's traps (6); then what `production_readiness.md` lists that `app/` lacks.
 
 **Every feature and the routes** (`in_1887`, `in_1888`): every feature the old app has stays in the code and keeps working, Fabricate and the laser outline included; what is shown in the first release is still `dec_mvp_no_routes`'s to say.
 

@@ -7504,3 +7504,8 @@ After the AI's proposal to put the new solver under the old app's sketching.
 After the AI asked whether to swap the solver with two safeguards or take the smaller step.
 
 > the new sketching system was good, the only problem I had was it offering dumb constraints that didn't make sense, and or inventing new constraint options that were different from the old one and also didn't make sense.
+
+## in_1896 — 2026-12-05 — approval
+Answers the AI's three questions: approval of changing `dec_refactor_old_app` so the new solver and its guides, hints and look come over while the old app's list of constraints and its rules for what is offered stay; whether to run the head-to-head comparison of the two solvers (a testing session); whether any of the new-only constraints (Symmetric, At the middle, Points level, Points upright, the horizontal and vertical distances) are kept.
+
+> 1 yes approved, 2 yes run the comparison, 3 we can bring them over
