@@ -191,20 +191,22 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       }
       for (const [id, e] of entries) if (!seen.has(id) && !e.editing) { if (over === e) { over = null; h.hover(null); } e.el.remove(); e.leader?.remove(); entries.delete(id); }
       // where each stands (`bubbleplace.ts`: clear of lines, corners and what comes first; keeps its place while that is clear), and the way there is eased, so a bubble that has to give way slides
+      // (a bubble put somewhere by hand stays there and comes first: the others are placed clear of it, as they are of the ring, `in_1912`)
+      const byHand = placed.filter((p) => p.e.held).map((p): [number, number, number, number] => { const [l, t] = [p.x + p.e.held![0], p.y + p.e.held![1]]; return [l, t, l + (p.e.el.offsetWidth || 40), t + (p.e.el.offsetHeight || 26)]; });
       const put = placeBubbles(
-        placed.map((p) => {
+        placed.filter((p) => !p.e.held).map((p) => {
           // (a column of numbers of one mate: each a step lower than the one before, so they are not laid side by side in a row, `in_320`; or a step higher each, when the column would run off the bottom, `in_327`)
           const column = p.a.stack === undefined ? [] : placed.filter((q) => q.a.stack !== undefined && q.x === p.x && Math.abs(q.y - p.y) < 1e-6);
           return { id: p.a.id, x: p.x, y: p.y + (p.a.stack === undefined ? 0 : stackOffset(p.y, p.a.stack, Math.max(column.length, p.a.stack + 1), window.innerHeight)), w: p.e.el.offsetWidth || 40 };
         }),
-        { lines: avoid.segs.map(([p, q]) => [project(p), project(q)] as [[number, number], [number, number]]), dots: avoid.pts.map((p) => project(p)), rects: before },
+        { lines: avoid.segs.map(([p, q]) => [project(p), project(q)] as [[number, number], [number, number]]), dots: avoid.pts.map((p) => project(p)), rects: [...before, ...byHand] },
         memory,
       );
       let moving = false;
       placed.forEach((q) => {
-        const to = put.find((u) => u.id === q.a.id)!;
+        const to = put.find((u) => u.id === q.a.id);
         const e = q.e;
-        const target: [number, number] = e.held ?? [to.left - q.x, to.top - q.y]; // (moved by hand: there, not where the placing would put it)
+        const target: [number, number] = e.held ?? (to ? [to.left - q.x, to.top - q.y] : [0, 0]); // (moved by hand: there, not where the placing would put it)
         const now = e.held ?? e.off ?? target;
         const next: [number, number] = Math.hypot(target[0] - now[0], target[1] - now[1]) < 0.6 ? target : [now[0] + (target[0] - now[0]) * 0.4, now[1] + (target[1] - now[1]) * 0.4];
         if (next !== target) moving = true;
@@ -219,8 +221,8 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         const pop = flash?.popped?.includes(q.a.id) ? flash.t : -1; // (the pop: it swells as it fades, and is gone with the flash)
         e.el.style.transform = `translate(${Math.round(q.x + next[0] + dx)}px, ${Math.round(q.y + next[1])}px)${pop >= 0 ? ` scale(${(1 + 0.7 * Math.sin(Math.min(1, pop * 2.5) * Math.PI / 2)).toFixed(3)})` : ""}`;
         // under something that comes first with no room to go: faint, and clicks go through (`in_260`)
-        const faded = to.faded && !e.held; // (one put somewhere by hand is never the one that gives way)
-        e.el.style.opacity = pop >= 0 ? String(Math.max(0, 1 - pop * pop).toFixed(3)) : faded ? "0.3" : "";
+        const faded = !!to?.faded && !e.held; // (one put somewhere by hand is never the one that gives way)
+        e.el.style.opacity = pop >= 0 ? String(Math.max(0, 1 - pop * pop).toFixed(3)) : faded ? "0.3" : over && over !== e && !pull ? String(settings.sketch.bubbleDimOpacity) : ""; // (one pointed at: the others stand back, so it is clear which one the lit parts belong to, `in_1912`)
         e.el.style.pointerEvents = faded ? "none" : "";
         // moved far from its spot: a thin line back to it, so it is still clear what it belongs to
         const far = Math.hypot(next[0], next[1]) > 44;
