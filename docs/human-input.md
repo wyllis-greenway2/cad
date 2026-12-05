@@ -7546,3 +7546,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1907 — 2026-12-05 — question
 > okay it seems to be fixed, should we fix the other case anyway so it doesn't have the same problem under different conditions?
+
+## in_1908 — 2026-12-05 — directive
+> okay do the offer bubbles next

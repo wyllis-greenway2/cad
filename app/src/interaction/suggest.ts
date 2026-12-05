@@ -17,7 +17,9 @@ import type { MateMode } from "../operation/mates.ts";
 import { impliedMate } from "./implied.ts";
 import { featureOf, existingMate, mateStatus } from "../operation/mates.ts";
 
-export interface Suggestions { at: Vec3; items: { id: string; label: string }[] }
+export interface Suggestions { at: Vec3; items: { id: string; label: string; /** what it would tie, the selection and whatever else it reaches for (a corner close by): lit while its bubble is pointed at, and where the bubble stands (`in_1908`) */ parts?: Ref[]; /** the constraint it makes, when the id is not its name (one found by nearness) */ kind?: string }[] }
+/** Constraints that fit a selection but are only taken from the list, never offered (`in_1908`): a corner and a line anywhere at all would be offered "at the middle". */
+const NOT_OFFERED = new Set(["midpoint"]);
 
 /** What could be applied to this selection: geometric constraints only (a number is asked for where it is shown), those not already holding, and where to put the buttons. Null for nothing to offer. */
 /** Whether a point of the model can be seen from the view while sketching on a plane (`in_312`): the parts of the body that cannot are not offered by proximity. */
@@ -83,8 +85,8 @@ function constraintsFor(scene: Scene, selection: readonly Ref[], tol = 0, seen?:
   const parts = selection.map((r) => scene.parts[r]);
   if (!parts.every((p) => p && p.origin === "drawn" && p.movable && (p.kind === "corner" || p.kind === "line" || p.kind === "circle"))) return matesFor(scene, selection); // (faces and edges of bodies, and the world's planes, are offered the mates that fit them: `inv_constraint_uniformity`)
   const have = (id: string, refs: readonly Ref[]) => scene.relations.some((r) => r.kind === id && r.parts.length === refs.length && refs.every((x) => r.parts.includes(x)));
-  const items = actionsFor(scene, selection).filter((a) => a.group === "relation" && !a.dimensional && a.enabled && !have(a.id, a.parts)).map((a) => ({ id: a.id, label: a.label }));
-  items.push(...nearItems(scene, selection, tol, seen).map((n) => ({ id: n.id, label: n.label })));
+  const items = actionsFor(scene, selection).filter((a) => a.group === "relation" && !a.dimensional && a.enabled && !NOT_OFFERED.has(a.id) && !have(a.id, a.parts)).map((a): Suggestions["items"][number] => ({ id: a.id, label: a.label, parts: a.parts }));
+  items.push(...nearItems(scene, selection, tol, seen).map((n) => ({ id: n.id, label: n.label, kind: n.kind, parts: n.kind === "onCircle" || n.kind === "onLine" ? [...n.corners, n.target] : [...selection, n.target] })));
   if (!items.length) return null;
   // by the selection: the middle of what is selected
   const spots = selection.map((r): Vec3 | null => {

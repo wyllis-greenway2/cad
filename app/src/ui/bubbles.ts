@@ -179,7 +179,9 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
           entries.set(a.id, entry);
           e = entry;
         }
+        const fresh = e.sig === "";
         if (e.sig !== sig && !e.editing) { e.sig = sig; make(a, e); }
+        if (fresh && a.offer) e.el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: settings.sketch.offerFadeMs, easing: "ease-out" }); // (an offer comes in softly: it was not there a moment ago, `in_1908`)
         const [x, y] = project(a.at);
         placed.push({ a, e, x, y });
       }

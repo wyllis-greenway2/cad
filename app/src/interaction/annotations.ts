@@ -323,10 +323,11 @@ export function annotationsOfBodies(scene: Scene, bodies: readonly Ref[] | null,
  * The constraints on offer for the selection as bubbles on the parts (`in_1889`, `in_1899`; what is offered is still decided by `suggest.ts`, the old rules): each stands where the constraint itself would
  * be shown once made (`place`), else at `spot` (the middle of the selection, where the bar stood). A click makes it.
  */
-export function offerAnnotations(scene: Scene, selection: readonly Ref[], items: readonly { id: string; label: string }[], spot: Vec3): Annotation[] {
+export function offerAnnotations(scene: Scene, selection: readonly Ref[], items: readonly { id: string; label: string; parts?: Ref[]; kind?: string }[], spot: Vec3): Annotation[] {
   const get = lookup(scene);
   return items.map((it): Annotation => ({
-    id: `offer:${it.id}`, relationId: null, kind: it.id, label: it.label, at: place(get, it.id, selection)?.at ?? spot, value: null, unit: null, locked: false, editable: false, readOnly: false,
+    // (one found by nearness stands where it would be made, between the selection and the part close by, with the icon of what it makes: not at the middle of the selection, `in_1908`)
+    id: `offer:${it.id}`, relationId: null, kind: it.kind ?? it.id, label: it.label, at: place(get, it.kind ?? it.id, it.parts ?? selection)?.at ?? spot, value: null, unit: null, locked: false, editable: false, readOnly: false,
     broken: false, open: false, others: [], lines: [], offer: it.id,
   }));
 }
