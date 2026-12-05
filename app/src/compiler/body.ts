@@ -132,7 +132,7 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
       const hi = f.hi as Vec3;
       const mesh: number[] = [];
       const m = result.mesh;
-      if (m) for (let i = f.start; i < f.start + f.count; i++) { const ix = m.triangles[i]!; mesh.push(m.vertices[ix * 3]!, m.vertices[ix * 3 + 1]!, m.vertices[ix * 3 + 2]!); }
+      if (m) for (const r of (f.ranges as { start: number; count: number }[] | undefined) ?? [{ start: f.start, count: f.count }]) for (let i = r.start; i < r.start + r.count; i++) { const ix = m.triangles[i]!; mesh.push(m.vertices[ix * 3]!, m.vertices[ix * 3 + 1]!, m.vertices[ix * 3 + 2]!); } // (a round surface the kernel keeps in pieces is one face, `in_1948`)
       const mid: Vec3 = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
       out.push({ ...base, ref: bodyRef("body", `s@${String(f.surface)},${key([...lo, ...hi])}`), kind: "plane", at: mid, u: [1, 0, 0], v: [0, 1, 0], rounded: String(f.surface), ...(typeof f.radius === "number" ? { radius: f.radius } : {}), ...(f.centre ? { sphere: f.centre as Vec3 } : {}), ...(f.cone ? { cone: f.cone as { apex: Vec3; axis: Vec3; semi: number } } : {}), ...(f.axisOf ? { round: f.axisOf as { axis: 0 | 1 | 2; center: Vec3; convex: boolean; dir?: Vec3 } } : {}), ...(mesh.length ? { mesh } : {}), ...(many && f.body !== undefined ? { of: bodyPart(f.body) } : {}) });
       continue;

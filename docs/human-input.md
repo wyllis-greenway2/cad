@@ -7677,3 +7677,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_1948 — 2026-12-05 — question
 > [the human attached three screenshots: a cylinder with its top edge rounded, part of the round lit as a face of its own; the same body with nothing selected; the same body with an upright line down its wall and over the round selected, a 13.9 bubble and an arrow on it]
 > so there is nothing we can do? it is just a quirk of the kernel? it seems odd that it would operate differently on both sides of the part when the part is symetrical and it is the same operation right? Also why does the fillet surface on the edge of cylinder get cut in two separate selectable faces? Also why do cylinders have this seam that is selectable? It even appears as though you can attempt to apply a chamfer to it
+
+## in_1949 — 2026-12-05 — approval
+> yes build it, but lets not add the size limit or chase the assymetrical fillet / chamfer problem now

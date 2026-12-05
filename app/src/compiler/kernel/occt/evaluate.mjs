@@ -177,6 +177,55 @@ function describeSolid(shape, tess0, lite, vol0) {
       faces.push({ start: g.start, count: g.count, n: nv, d, ...(axis >= 0 ? { axis, sign: Math.sign(nv[axis]), offset: Math.round([c.x, c.y, c.z][axis] * 1e4) / 1e4 } : {}) });
     }
     for (const c of round.values()) if (Math.abs(c.turn - 2 * Math.PI) >= 1e-6) other.push(...c.faces); // part of a round face (a fillet): selectable like any other curved face
+    // which faces each edge lies between (`in_1948`): the kernel keeps a round surface as a sheet rolled up, and the line where the sheet's two sides meet (its seam) is an edge with the same face on both sides; it also cuts such a
+    // surface into pieces (a round along a rim comes as two), with a smooth line between pieces of the one surface. Neither line is an edge of the part: they are not given as edges, and the pieces that touch are one face.
+    const facesOfEdge = new Map();
+    for (const f of facesOf(shape)) for (const e of edgesOf(f)) { const l = facesOfEdge.get(e.hashCode); if (l) { if (!l.includes(f.hashCode)) l.push(f.hashCode); } else facesOfEdge.set(e.hashCode, [f.hashCode]); }
+    const group = new Map(); // (the hash of a face -> the hash of the first face of its surface)
+    const top = (h) => { let g = h; while (group.has(g) && group.get(g) !== g) g = group.get(g); return g; };
+    for (const c of round.values()) if (Math.abs(c.turn - 2 * Math.PI) < 1e-6) for (const f of c.faces) group.set(f.hashCode, c.faces[0].hashCode); // (the halves of a whole round wall are gathered already; pieces of a wall are joined below only where they touch)
+    const surfaceKey = new Map();
+    const r5 = (v) => Math.round(v * 1e5) / 1e5;
+    const lineKey = (loc, dir) => { // (a line by its direction, one way round, and the point of it nearest the origin)
+      let d = [dir.X(), dir.Y(), dir.Z()];
+      const lead = d.find((v) => Math.abs(v) > 1e-9) ?? 1;
+      if (lead < 0) d = d.map((v) => -v);
+      const o = [loc.X(), loc.Y(), loc.Z()], t = o[0] * d[0] + o[1] * d[1] + o[2] * d[2];
+      return [...d.map(r5), ...o.map((v, i) => r5(v - d[i] * t))];
+    };
+    // (the kernel's binding gives a cylinder's numbers but not a torus's or a cone's: those are read from points of the surface itself, which it gives for any place on the rolled-up sheet, inside the face or not)
+    const pointsKey = (a, b) => { const d = { X: () => b[0] - a[0], Y: () => b[1] - a[1], Z: () => b[2] - a[2] }, l = Math.hypot(d.X(), d.Y(), d.Z()) || 1; return lineKey({ X: () => a[0], Y: () => a[1], Z: () => a[2] }, { X: () => d.X() / l, Y: () => d.Y() / l, Z: () => d.Z() / l }); };
+    for (const f of other) {
+      try {
+        const ad = f._geomAdaptor();
+        const at = (u, v) => { const q = ad.Value(u, v); const o = [q.X(), q.Y(), q.Z()]; q.delete?.(); return o; };
+        const mid = (a, b) => a.map((x, i) => (x + b[i]) / 2), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+        const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+        if (f.geomType === "CYLINDRE") { const c = ad.Cylinder(); surfaceKey.set(f.hashCode, JSON.stringify(["c", ...lineKey(c.Axis().Location(), c.Axis().Direction()), r5(c.Radius())])); }
+        else if (f.geomType === "TORUS") { // (round a point u of its ring and v of its tube: the middle of two opposite places of the ring is its centre)
+          const [p0, p1, p2, in0] = [at(0, 0), at(Math.PI, 0), at(Math.PI / 2, 0), at(0, Math.PI)];
+          const c = mid(p0, p1), outer = far(p0, c), inner = far(in0, c);
+          const n = cross(p0.map((x, i) => x - c[i]), p2.map((x, i) => x - c[i]));
+          surfaceKey.set(f.hashCode, JSON.stringify(["t", ...pointsKey(c, c.map((x, i) => x + n[i])), ...c.map(r5), r5((outer + inner) / 2), r5((outer - inner) / 2)]));
+        } else if (f.geomType === "SPHERE") { const [p0, p1] = [at(0, 0), at(Math.PI, 0)]; surfaceKey.set(f.hashCode, JSON.stringify(["s", ...mid(p0, p1).map(r5), r5(far(p0, p1) / 2)])); }
+        else if (f.geomType === "CONE") { // (two rings of it, a unit apart along its side: the line through their middles is its axis, and how they differ its slope)
+          const [a0, a1, b0, b1] = [at(0, 0), at(Math.PI, 0), at(0, 1), at(Math.PI, 1)];
+          const [c0, c1] = [mid(a0, a1), mid(b0, b1)];
+          const [ra, rb] = [far(a0, c0), far(b0, c1)], h = far(c0, c1);
+          if (h > 1e-9 && Math.abs(rb - ra) > 1e-9) { const t = -ra / (rb - ra); surfaceKey.set(f.hashCode, JSON.stringify(["k", ...pointsKey(c0, c1), ...c0.map((x, i) => r5(x + (c1[i] - x) * t)), r5(Math.abs(rb - ra) / h)])); }
+        }
+      } catch { /* (a surface the binding cannot read: its pieces stay apart) */ }
+    }
+    for (const pair of facesOfEdge.values()) {
+      if (pair.length !== 2) continue;
+      const [ka, kb] = [surfaceKey.get(pair[0]), surfaceKey.get(pair[1])];
+      if (ka === undefined || ka !== kb) continue;
+      const [ga, gb] = [top(pair[0]), top(pair[1])];
+      if (!group.has(ga)) group.set(ga, ga);
+      if (ga !== gb) group.set(gb, ga);
+    }
+    const pieces = new Map(); // (the first face of a surface -> the faces of it that touch, in order)
+    for (const f of other) { const g = top(f.hashCode); pieces.set(g, [...(pieces.get(g) ?? []), f]); }
     // full round faces; ones of the same radius on the same axis that touch end to end (a post pulled taller adds a face above the old one) are one wall
     const walls = [...round.values()].filter((c) => Math.abs(c.turn - 2 * Math.PI) < 1e-6).sort((x, y) => x.lo - y.lo);
     const merged = [];
@@ -185,9 +234,11 @@ function describeSolid(shape, tess0, lite, vol0) {
       if (into) { into.ranges.push(...c.ranges); into.hi = c.hi; } else merged.push({ ...c, ranges: [...c.ranges] });
     }
     for (const c of merged) faces.push({ type: "cyl", convex: c.convex, start: c.ranges[0].start, count: c.ranges[0].count, ranges: c.ranges, axis: c.axis, center: c.center, radius: c.radius, exact: c.exact, lo: c.lo, hi: c.hi });
-    for (const f of other) {
+    for (const [f, ...rest] of pieces.values()) {
       const g = ranges.get(f.hashCode);
-      const [lo, hi] = g && !ANALYTIC.has(f.geomType) ? meshBounds(m, g) : f.boundingBox.bounds;
+      let [lo, hi] = g && !ANALYTIC.has(f.geomType) ? meshBounds(m, g) : f.boundingBox.bounds;
+      const more = rest.map((x) => ranges.get(x.hashCode)).filter(Boolean);
+      for (const x of rest) { const [l2, h2] = x.boundingBox.bounds; lo = [0, 1, 2].map((i) => Math.min(lo[i], l2[i])); hi = [0, 1, 2].map((i) => Math.max(hi[i], h2[i])); }
       const r4s = (v) => Math.round(v * 1e3) / 1e3;
       // a cylinder or a sphere also says how round it is (the radius is shown when it is selected)
       let radius;
@@ -202,7 +253,7 @@ function describeSolid(shape, tess0, lite, vol0) {
         if (f.geomType === "SPHERE") { const c = f._geomAdaptor().Sphere().Location(); centre = [r6s(c.X()), r6s(c.Y()), r6s(c.Z())]; }
         else if (f.geomType === "CONE") cone = coneFit(m, g, r6s); // (the kernel's binding has no cone: it is fitted to the face's own triangles and normals)
       } catch { centre = undefined; cone = undefined; }
-      faces.push({ type: "surf", surface: String(f.geomType), start: g.start, count: g.count, lo: lo.map(r4s), hi: hi.map(r4s), ...(radius ? { radius: Math.round(radius * 1e4) / 1e4 } : {}), ...(centre ? { centre } : {}), ...(cone ? { cone } : {}), ...(partOf.has(f.hashCode) ? { axisOf: partOf.get(f.hashCode) } : {}) });
+      faces.push({ type: "surf", surface: String(f.geomType), start: g.start, count: g.count, ...(more.length ? { ranges: [{ start: g.start, count: g.count }, ...more.map((x) => ({ start: x.start, count: x.count }))] } : {}), lo: lo.map(r4s), hi: hi.map(r4s), ...(radius ? { radius: Math.round(radius * 1e4) / 1e4 } : {}), ...(centre ? { centre } : {}), ...(cone ? { cone } : {}), ...(partOf.has(f.hashCode) ? { axisOf: partOf.get(f.hashCode) } : {}) });
     }
     // edges as polylines, and their end points as vertices (for selecting lines and corners)
     const em = shape.meshEdges({ tolerance: tess.tolerance, angularTolerance: tess.angular });
@@ -212,6 +263,7 @@ function describeSolid(shape, tess0, lite, vol0) {
     const edges = [];
     for (const g of em.edgeGroups) {
       const e = byHash.get(g.edgeId);
+      { const of = facesOfEdge.get(g.edgeId); if (of && new Set(of.map(top)).size < 2) continue; } // (a seam, or the line between two pieces of one surface: not an edge of the part, `in_1948`)
       const pts = Float32Array.from(em.lines.slice(g.start * 3, (g.start + g.count) * 3));
       const a = e.startPoint;
       const z = e.endPoint;
