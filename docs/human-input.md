@@ -7588,3 +7588,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1921 — 2026-12-05 — directive
 > okay do the hints for the four new relations next
+
+## in_1922 — 2026-12-05 — directive
+> okay do the ring with 16 entries next
