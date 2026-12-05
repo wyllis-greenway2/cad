@@ -77,9 +77,22 @@ function circleThrough(a: [number, number], b: [number, number], c: [number, num
   const y = (a2 * (c[0] - b[0]) + b2 * (a[0] - c[0]) + c2 * (b[0] - a[0])) / d;
   return { x, y, r: Math.hypot(a[0] - x, a[1] - y) };
 }
-/** How near to a circle the points of a run must lie: the tessellation of a curved face leaves the cut a little inside the true curve, so a few hundredths of the radius (and never less than a hundredth of a millimetre). */
-const fitTol = (r: number): number => Math.max(0.01, 0.025 * r);
-const fitsCircle = (pts: [number, number][], c: { x: number; y: number; r: number }): boolean => c.r < 1e5 && pts.every((p) => Math.abs(Math.hypot(p[0] - c.x, p[1] - c.y) - c.r) <= fitTol(c.r));
+/**
+ * How near to a circle the points of a run must lie. The tessellation of a curved face leaves the cut a little inside the true curve: by about the bow of its sides (a side `s` long on a circle of radius `r` bows `s * s / 8r`), so
+ * twice the longest side's bow, never less than a hundredth of a millimetre and never more than a few hundredths of the radius. Judged by the radius alone, a nearly flat run with a bend at each end (a round-bottomed bowl cut
+ * off its middle) lay within that of a very large circle, and the cut was given an arc that stood millimetres off it (`in_1964`).
+ */
+const fitTol = (r: number, pts: [number, number][]): number => {
+  let s = 0;
+  for (let k = 1; k < pts.length; k++) s = Math.max(s, Math.hypot(pts[k]![0] - pts[k - 1]![0], pts[k]![1] - pts[k - 1]![1]));
+  return Math.max(0.01, Math.min(0.025 * r, 0.01 + (2 * s * s) / (8 * r)));
+};
+/** The longest side of a run. */
+const longest = (pts: [number, number][]): number => { let s = 0; for (let k = 1; k < pts.length; k++) s = Math.max(s, Math.hypot(pts[k]![0] - pts[k - 1]![0], pts[k]![1] - pts[k - 1]![1])); return s; };
+// (a curve is many short sides: none is longer than four tenths of the radius, a sixteenth of the way round. A flat bottom between two rounded corners is one long side, and is not part of a circle through the corners.)
+// (and the sides of a curve are much of a length, as the tessellation steps evenly round it: one side several times the usual one is a straight stretch between two bends, however large a circle passes near them all)
+const even = (pts: [number, number][]): boolean => { const s = pts.slice(1).map((p, k) => Math.hypot(p[0] - pts[k]![0], p[1] - pts[k]![1])).sort((x, y) => x - y); return !s.length || s[s.length - 1]! <= 4 * Math.max(s[s.length >> 1]!, 1e-9); };
+const fitsCircle = (pts: [number, number][], c: { x: number; y: number; r: number }): boolean => { if (!(c.r < 1e5) || longest(pts) > 0.4 * c.r || !even(pts)) return false; const tol = fitTol(c.r, pts); return pts.every((p) => Math.abs(Math.hypot(p[0] - c.x, p[1] - c.y) - c.r) <= tol); };
 
 /**
  * The edges of a closed outline (its points in the plane's coordinates): runs of points that lie on one circle become arcs (a cylinder, a cone or a sphere cut by a plane across its axis), the rest are straight sides;

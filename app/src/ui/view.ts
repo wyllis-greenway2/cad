@@ -197,6 +197,19 @@ export function createView(host: HTMLElement) {
     cut.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(u, v, n));
     cut.renderOrder = 1.1 + idx * 0.2;
     sectionGroup.add(cut);
+    // the cut face hides what is behind it, as any face does (`in_1964`: the edges of the part past the cut were seen through the hatching, since the cut face wrote no depth). Its depth is written by a pass of its own, before
+    // its colour and where the stencil says the solid is, a little further from the eye than the plane, so that what lies in the plane (the cut's own edges, a sketch drawn on it, a face of the part there) is still drawn
+    const wall = new THREE.Mesh(cut.geometry, new THREE.ShaderMaterial({
+      uniforms: (cut.material as THREE.ShaderMaterial).uniforms,
+      vertexShader: (cut.material as THREE.ShaderMaterial).vertexShader,
+      fragmentShader: "uniform vec4 cl[8]; uniform int cc; varying vec3 w; void main(){ for(int i=0;i<8;i++){ if(i>=cc) break; if(dot(cl[i].xyz, w) + cl[i].w < 0.0) discard; } gl_FragColor = vec4(0.0); }",
+      side: THREE.DoubleSide, colorWrite: false, depthTest: true, depthWrite: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2,
+      stencilWrite: true, stencilRef: 0, stencilFunc: THREE.NotEqualStencilFunc, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.KeepStencilOp,
+    }));
+    wall.position.copy(cut.position);
+    wall.quaternion.copy(cut.quaternion);
+    wall.renderOrder = 1.05 + idx * 0.2;
+    sectionGroup.add(wall);
     // where the plane lies exactly on a face of the part, that face looks as it does anywhere else: only what is really cut looks like the cut (`in_1351`). The triangles of the part that lie in the plane are drawn again, with their own material, over the cut face
     const planeAt = new THREE.Vector3(...secNow.at);
     const nrm = n.clone();

@@ -342,7 +342,13 @@ export function evaluate(graph, tess = { tolerance: 0.05, angular: 0.3 }) {
       // what a body looks like (its volume, box, number of faces and edges) is found once for the body, by its identity: a body that a change did not touch is not measured again, however many others are (`dec_per_body_checks`)
       const key = solidKey(l);
       let facts = lumpFacts.get(key);
-      if (!facts) { facts = { v: volume(l), box: roughBox(l), nf: facesOf(l).length, ne: edgesOf(l).length }; lumpFacts.set(key, facts); while (lumpFacts.size > 200) lumpFacts.delete(lumpFacts.keys().next().value); }
+      if (!facts) {
+        // (where its edges begin, as one number each way: a body turned half round about its own middle, or mirrored in it, has the volume, the box and the counts it had, and was shown as it stood before the turn, `in_1964`)
+        const es = edgesOf(l);
+        const at = [0, 0, 0, 0];
+        for (const e of es) { const q = e.startPoint; at[0] += q.x; at[1] += q.y; at[2] += q.z; at[3] += 1.3 * q.x * q.y + 1.7 * q.y * q.z + 2.3 * q.z * q.x; q.delete?.(); }
+        facts = { v: volume(l), box: [...roughBox(l), ...at.map((x) => Math.round(x * 1e3))], nf: facesOf(l).length, ne: es.length }; lumpFacts.set(key, facts); while (lumpFacts.size > 200) lumpFacts.delete(lumpFacts.keys().next().value);
+      }
       const v = facts.v;
       const fp = JSON.stringify([Math.round(v * 1e6), facts.box, facts.nf, facts.ne, tKey]);
       fpMs += performance.now() - tF;

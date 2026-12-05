@@ -7728,3 +7728,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1963 — 2026-12-05 — directive
 > yes, build stage 4
+
+## in_1964 — 2026-12-05 — directive
+> [the human attached two screenshots, two project files (model_20.json, model_18.json) and a screen recording. First screenshot: a round-bottomed bowl cut by a sheet, the hatched cut face selected, its teal outline bulging in long arcs well below and beside the part's real edges. Second: the same bowl whole, the turn rings on it and the bubble "X 180". The recording: the bowl turned with the rings and a number typed, shown the same way up after Enter, then moved along X and shown upside down.]
+> Just a few side notes before we continue. What is this? the lines on this edge are way off the edges of the actual part. (part 20, you have to select the cut surface to see it) Also why can I see lines through the edge of the surface on the cut plane? that should be just like a regular surface but with the hatch lines. Also if I click on this model (18) and rotate 180 degrees or 0 degrees then hit enter, it goes right back to facing downward again. However if I move it in xyz then it flips to be the way that it should have rotated.
