@@ -129,7 +129,7 @@ function nearItems(scene: Scene, selection: readonly Ref[], tol = 0, seen?: Seen
   if (part.kind === "corner") return nearCurves(scene, part, tol, seen);
   const m = curveGap(scene, part);
   if (!m) return [];
-  const touching = part.kind === "circle" ? touchingCircles(scene, part, tol, seen) : [];
+  const touching = [...(part.kind === "circle" ? touchingCircles(scene, part, tol, seen) : []), ...touchingLines(scene, part, tol)];
   const plane = part.plane ? scene.parts[part.plane] : undefined;
   const bodyCorners = plane?.kind === "plane" ? anchorCorners(scene, plane, optsFor(plane, seen)) : []; // (the corners of the body in this plane: the curve can be held to them, `in_310`)
   const closeEnough = (at: Vec3) => m.gap(at) <= Math.max(settings.sketch.nearFrac * m.size, tol); // (exactly on it counts: nothing ties it there yet)
@@ -171,6 +171,43 @@ function touchingCircles(scene: Scene, circle: Extract<Scene["parts"][string], {
 }
 
 /** How far a point is from a drawn circle, arc or straight line, the size that is judged against, and what its own points are (a corner of its own is never offered to it). */
+/**
+ * A straight line you drew and a circle or an arc you drew that nearly touch (`in_1924`: a line drawn to the tangent snap, then selected, was offered level and upright only): the line asks for the rounds it
+ * nearly touches, a circle or an arc for the straight lines. The touching place has to be on the line's own length. The two nearest.
+ */
+function touchingLines(scene: Scene, part: Scene["parts"][string], tol = 0): { id: string; label: string; corners: Ref[]; target: Ref; kind: "tangent" }[] {
+  if ((part.kind !== "line" && part.kind !== "circle") || part.origin !== "drawn") return [];
+  const get = lookup(scene);
+  const roundOf = (p: Scene["parts"][string]): { center: Vec3; radius: number } | null => {
+    if (p.kind === "circle") return circleOf(get, p.ref);
+    if (p.kind !== "line" || !p.center) return null;
+    const [c, a] = [pointOf(get, p.center), pointOf(get, p.a)];
+    return c && a ? { center: c, radius: Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) } : null;
+  };
+  const gapOf = (line: Ref, R: { center: Vec3; radius: number }): number => {
+    const sg = segmentOf(get, line);
+    if (!sg) return Infinity;
+    const d: Vec3 = [sg[1][0] - sg[0][0], sg[1][1] - sg[0][1], sg[1][2] - sg[0][2]];
+    const len2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+    if (len2 < 1e-18) return Infinity;
+    const t = ((R.center[0] - sg[0][0]) * d[0] + (R.center[1] - sg[0][1]) * d[1] + (R.center[2] - sg[0][2]) * d[2]) / len2;
+    if (t < -0.05 || t > 1.05) return Infinity; // (the line would touch it past its own end; a line drawn to the touching place ends there, so a little past counts)
+    return Math.abs(Math.hypot(sg[0][0] + d[0] * t - R.center[0], sg[0][1] + d[1] * t - R.center[1], sg[0][2] + d[2] * t - R.center[2]) - R.radius);
+  };
+  const mine = roundOf(part);
+  const out: { id: string; label: string; corners: Ref[]; target: Ref; kind: "tangent"; g: number }[] = [];
+  for (const p of Object.values(scene.parts)) {
+    if (p.ref === part.ref || p.origin !== "drawn" || p.plane !== part.plane || (p.kind !== "line" && p.kind !== "circle") || (p.kind === "line" && p.derived)) continue;
+    const other = roundOf(p);
+    if (!!mine === !!other) continue; // (one straight line and one round: two rounds are `touchingCircles`, two lines never touch this way)
+    const [line, R] = mine ? [p.ref, mine] : [part.ref, other!];
+    const g = gapOf(line, R);
+    if (!(g <= Math.max(settings.sketch.nearFrac * R.radius, tol))) continue;
+    if (scene.relations.some((r) => r.kind === "tangent" && r.parts.includes(part.ref) && r.parts.includes(p.ref))) continue;
+    out.push({ id: `near:tangent:${p.ref}`, label: mine ? "Tangent: the line that nearly touches it" : p.kind === "circle" ? "Tangent: the circle it nearly touches" : "Tangent: the arc it nearly touches", corners: [], target: p.ref, kind: "tangent", g });
+  }
+  return out.sort((x, y) => x.g - y.g).slice(0, 2).map(({ g: _g, ...rest }) => rest);
+}
 function curveGap(scene: Scene, part: Scene["parts"][string]): { gap: (q: Vec3) => number; size: number; kind: "onCircle" | "onLine"; own: Set<Ref> } | null {
   if (part.kind !== "line" && part.kind !== "circle") return null;
   const get = lookup(scene);

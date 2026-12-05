@@ -14,6 +14,7 @@ import { snapOnPlane, pointOnPlane, guidesOf } from "../tools.ts";
 import { lineHint, pointHint, hintRelations, tangentCentre, isPlace } from "../hints.ts";
 import type { Hint } from "../hints.ts";
 import type { Scene } from "../../operation/scene.ts";
+import { circleOf } from "../../operation/part.ts";
 import { nextId } from "../../operation/scene.ts";
 import { apply } from "../../operation/commands.ts";
 import { autoOp, isLive, startOp, valueOf } from "../operations.ts";
@@ -469,6 +470,7 @@ function moveLine(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env):
   const lined = Object.values(sc.parts).filter((q) => q.kind === "line" || q.kind === "circle").map((q) => q.ref);
   const mine = new Set<Ref>([line.ref, line.a, line.b, ...(line.center ? [line.center] : [])]);
   let taken: { corner: Ref; target: Ref; kind: "onLine" | "onCircle" } | null = null;
+  let touch: Ref | null = null; // (the circle the dragged line is taken to touch, `in_1924`)
   let best = Infinity;
   for (const [ref, end] of [[line.a, a], [line.b, b]] as const) {
     const p: Vec3 = [end.at[0] + by[0], end.at[1] + by[1], end.at[2] + by[2]];
@@ -495,10 +497,34 @@ function moveLine(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env):
       if (px <= settings.sketch.snapPx && px < best) { best = px; by = [by[0] + c.at[0] - foot[0], by[1] + c.at[1] - foot[1], by[2] + c.at[2] - foot[2]]; taken = { corner: c.ref, target: line.ref, kind: "onLine" }; }
     }
   }
+  if (!taken && !line.center) {
+    // a straight line dragged close to touching a circle you drew is taken across to touch it (`in_1924`): it goes sideways by the little that is missing, when the touching place is on its own length
+    const A: Vec3 = [a.at[0] + by[0], a.at[1] + by[1], a.at[2] + by[2]];
+    const ab: Vec3 = [b.at[0] - a.at[0], b.at[1] - a.at[1], b.at[2] - a.at[2]];
+    const len = Math.hypot(ab[0], ab[1], ab[2]) || 1;
+    const get = (r: Ref) => sc.parts[r];
+    for (const c of Object.values(sc.parts)) {
+      if (c.kind !== "circle" || c.origin !== "drawn" || c.plane !== line.plane || sc.relations.some((r) => r.kind === "tangent" && r.parts.includes(c.ref) && r.parts.includes(line.ref))) continue;
+      const R = circleOf(get, c.ref);
+      if (!R) continue;
+      const t = ((R.center[0] - A[0]) * ab[0] + (R.center[1] - A[1]) * ab[1] + (R.center[2] - A[2]) * ab[2]) / (len * len);
+      if (t < 0 || t > 1) continue;
+      const foot: Vec3 = [A[0] + ab[0] * t, A[1] + ab[1] * t, A[2] + ab[2] * t];
+      const out: Vec3 = [foot[0] - R.center[0], foot[1] - R.center[1], foot[2] - R.center[2]];
+      const dist = Math.hypot(out[0], out[1], out[2]);
+      if (dist < 1e-9) continue; // (through the centre: no side to go to)
+      const k = R.radius / dist - 1; // (the foot goes out or in along the line from the centre, to the rim)
+      const to: Vec3 = [foot[0] + out[0] * k, foot[1] + out[1] * k, foot[2] + out[2] * k];
+      const [pf, pt] = [toPx(foot), toPx(to)];
+      const px = Math.hypot(pf[0] - pt[0], pf[1] - pt[1]);
+      if (px <= settings.sketch.snapPx && px < best) { best = px; touch = c.ref; by = [by[0] + to[0] - foot[0], by[1] + to[1] - foot[1], by[2] + to[2] - foot[2]]; }
+    }
+  }
   const go = (q: Vec3): Vec3 => [q[0] + by[0], q[1] + by[1], q[2] + by[2]];
   const centre = line.center ? sc.parts[line.center] : undefined; // (an arc goes with its centre: the whole curve, at its size, `in_292`)
   const kept = taken;
-  return settledWith({ ...s, dragHint: kept ? { hints: [{ kind: kept.kind, ref: kept.target }], at: go(a.at) } : null }, d.base, [{ ref: line.a, to: go(a.at) }, { ref: line.b, to: go(b.at) }, ...(centre?.kind === "corner" && line.center ? [{ ref: line.center, to: go(centre.at) }] : [])], () => (kept ? [{ kind: kept.kind, parts: [kept.corner, kept.target] }] : []));
+  const touched = touch;
+  return settledWith({ ...s, dragHint: kept ? { hints: [{ kind: kept.kind, ref: kept.target }], at: go(a.at) } : touched ? { hints: [{ kind: "tangent", ref: touched }], at: [(go(a.at)[0] + go(b.at)[0]) / 2, (go(a.at)[1] + go(b.at)[1]) / 2, (go(a.at)[2] + go(b.at)[2]) / 2] } : null }, d.base, [{ ref: line.a, to: go(a.at) }, { ref: line.b, to: go(b.at) }, ...(centre?.kind === "corner" && line.center ? [{ ref: line.center, to: go(centre.at) }] : [])], () => (kept ? [{ kind: kept.kind, parts: [kept.corner, kept.target] }] : touched ? [{ kind: "tangent", parts: [line.ref, touched] }] : []));
 }
 
 /** The edge of a circle dragged: its radius becomes the pointer's distance from the centre, unless its diameter is locked (`in_290`). */

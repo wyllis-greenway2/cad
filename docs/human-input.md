@@ -7594,3 +7594,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1923 — 2026-12-05 — question
 > okay are we mostly done with sketching yet? should I expect it to behave like the new app?
+
+## in_1924 — 2026-12-05 — question
+> is it smart to keep the old solver around for dragging? We don't have to adhere to my prior decisions, I am open to changing my mind I just want a good system. It seems that dragging a line through a circle doesn't snap to tangent and doesn't offer tangent constraint? Also the suggested constraints in general don't seem to match the new system? Like if you draw a line tangent to a circle with the suggested orange snap, then click on the line, it doesn't suggeste a tangent constraint, it only suggests horizontal and virtical for the line?
