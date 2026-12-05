@@ -7579,3 +7579,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1918 — 2026-12-05 — directive
 > okay do the movement arrows next
+
+## in_1919 — 2026-12-05 — directive
+> okay do the special marks next

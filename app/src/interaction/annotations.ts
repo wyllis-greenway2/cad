@@ -55,6 +55,10 @@ export interface Annotation {
   dashed?: Vec3[][];
   /** what a length or a diameter measures between (`in_1889`): its dashed arrow is drawn from this while the bubble is pointed at or open */
   span?: Span;
+  /** a square corner it is about (two lines held square): where they meet and the way along each; a small square is drawn there while it is pointed at or open (`in_1919`) */
+  corner?: Corner;
+  /** the two things an alignment ties (two points level, two lines parallel or as long as each other, two points mirrored): a dashed line between them while it is pointed at or open (`in_1919`) */
+  link?: [Vec3, Vec3];
   /** how much of it is left while it fades away (an offer for what was just drawn, `in_1917`) */
   alpha?: number;
   /** a constraint on offer for the selection, not yet made (`in_1889`: an amber bubble on the part, in place of the bar's button): the action a click runs */
@@ -96,7 +100,8 @@ function arcBetween(v: Vec3, p: Vec3, q: Vec3): { points: Vec3[]; middle: Vec3 }
   return { points, middle: add(v, scale(bisector, r * 1.3)) };
 }
 
-interface Placed { at: Vec3; lines: Vec3[][]; dashed?: Vec3[][]; span?: Span }
+export interface Corner { v: Vec3; a: Vec3; b: Vec3 }
+interface Placed { at: Vec3; lines: Vec3[][]; dashed?: Vec3[][]; span?: Span; corner?: Corner; link?: [Vec3, Vec3] }
 /** Where a constraint of this kind between these parts is shown, and the lines drawn with it. Null if its parts are gone. */
 function place(get: Lookup, kind: string, parts: readonly Ref[]): Placed | null {
   const pl = planeOfParts(get, [...parts]);
@@ -116,11 +121,11 @@ function place(get: Lookup, kind: string, parts: readonly Ref[]): Placed | null 
     case "fixed": case "coincident":
       return c1 ? { at: c1, lines: [] } : null;
     case "sameHeight": case "sameAcross":
-      return c1 && c2 ? { at: mid(c1, c2), lines: [] } : null;
+      return c1 && c2 ? { at: mid(c1, c2), lines: [], link: [c1, c2] } : null;
     case "midpoint":
       return c1 ? { at: c1, lines: [] } : null;
     case "symmetric":
-      return c1 && c2 ? { at: mid(c1, c2), lines: [], dashed: [[c1, c2]] } : null;
+      return c1 && c2 ? { at: mid(c1, c2), lines: [], link: [c1, c2] } : null;
     case "hdistance": case "vdistance": {
       // the measured way is drawn solid, across or up from the first corner; the rest of the way to the second corner is dashed
       if (!c1 || !c2 || !pl) return null;
@@ -130,7 +135,11 @@ function place(get: Lookup, kind: string, parts: readonly Ref[]): Placed | null 
     }
     case "diameter": {
       const c = circles[0] ? roundOf(get, circles[0]) : null;
-      return c ? { at: c.center, lines: [], ...(pl ? { span: { a: sub(c.center, scale(pl.u, c.radius)), b: add(c.center, scale(pl.u, c.radius)), n: normalOfPlane(pl), off: false } } : {}) } : null;
+      // a circle's size stands on a dashed line from its centre out to its edge, up and to the right (`in_1919`, as the rebuild draws it)
+      if (!c) return null;
+      if (!pl) return { at: c.center, lines: [] };
+      const rim = add(c.center, scale(normalize(add(pl.u, pl.v)), c.radius));
+      return { at: mid(c.center, rim), lines: [], span: { a: c.center, b: rim, n: normalOfPlane(pl), off: false, heads: 1 } };
     }
     case "concentric": {
       const c = circles[0] ? roundOf(get, circles[0]) : null;
@@ -141,11 +150,14 @@ function place(get: Lookup, kind: string, parts: readonly Ref[]): Placed | null 
       return a && b ? { at: mid(a.center, b.center), lines: [] } : null;
     }
     case "equalLength": case "parallel":
-      return s1 && s2 ? { at: mid(mid(s1[0], s1[1]), mid(s2[0], s2[1])), lines: [] } : null; // in the space between them
+      return s1 && s2 ? { at: mid(mid(s1[0], s1[1]), mid(s2[0], s2[1])), lines: [], link: [mid(s1[0], s1[1]), mid(s2[0], s2[1])] } : null; // in the space between them
     case "perpendicular": {
       if (!s1 || !s2) return null;
       const hit = closestOfLines(s1[0], normalize(sub(s1[1], s1[0])), s2[0], normalize(sub(s2[1], s2[0])));
-      return { at: hit ? mid(hit[0], hit[1]) : mid(mid(s1[0], s1[1]), mid(s2[0], s2[1])), lines: [] }; // where they meet if extended
+      if (!hit) return { at: mid(mid(s1[0], s1[1]), mid(s2[0], s2[1])), lines: [] };
+      const v = mid(hit[0], hit[1]); // where they meet if extended
+      const away = (sg: [Vec3, Vec3]): Vec3 => normalize(sub(length(sub(sg[0], v)) >= length(sub(sg[1], v)) ? sg[0] : sg[1], v)); // (along each line, towards its far end)
+      return { at: v, lines: [], corner: { v, a: away(s1), b: away(s2) } };
     }
     case "arcAngle": return lines[0] ? arcAngleMarks(get, lines[0]) : null;
     case "angle": {
@@ -243,7 +255,7 @@ function annotationOf(scene: Scene, rel: Scene["relations"][number], sel: readon
     unit: rel.value === undefined ? null : action?.unit ?? (rel.kind === "angle" ? "deg" : "mm"),
     locked, editable: rel.value !== undefined, readOnly: false,
     broken: map.items.get(rel.id)?.broken ?? false, open: focus === rel.id,
-    others: rel.parts.filter((p) => !sel.includes(p)), lines: placed.lines, ...(placed.dashed ? { dashed: placed.dashed } : {}), ...(placed.span ? { span: outward(scene, placed.span, rel.parts) } : {}),
+    others: rel.parts.filter((p) => !sel.includes(p)), lines: placed.lines, ...(placed.dashed ? { dashed: placed.dashed } : {}), ...(placed.span ? { span: outward(scene, placed.span, rel.parts) } : {}), ...(placed.corner ? { corner: placed.corner } : {}), ...(placed.link ? { link: placed.link } : {}),
   };
 }
 
@@ -356,7 +368,8 @@ export function annotationsOfBodies(scene: Scene, bodies: readonly Ref[] | null,
  */
 export function offerAnnotations(scene: Scene, selection: readonly Ref[], items: readonly { id: string; label: string; parts?: Ref[]; kind?: string }[], spot: Vec3 | null, alpha = 1): Annotation[] {
   const get = lookup(scene);
-  return items.flatMap((it): Annotation[] => { const at = place(get, it.kind ?? it.id, it.parts ?? selection)?.at ?? spot; return !at ? [] : [{
+  return items.flatMap((it): Annotation[] => { const pd = place(get, it.kind ?? it.id, it.parts ?? selection); const at = pd?.at ?? spot; return !at ? [] : [{
+    ...(pd?.corner ? { corner: pd.corner } : {}), ...(pd?.link ? { link: pd.link } : {}), // (what it would look like made: the square of a square corner, the line between what it would line up)
     // (one found by nearness stands where it would be made, between the selection and the part close by, with the icon of what it makes: not at the middle of the selection, `in_1908`)
     id: `offer:${it.id}`, relationId: null, kind: it.kind ?? it.id, label: it.label, at, ...(alpha < 1 ? { alpha } : {}), value: null, unit: null, locked: false, editable: false, readOnly: false,
     broken: false, open: false, others: [], lines: [], offer: it.id,
@@ -369,7 +382,14 @@ export function offerAnnotations(scene: Scene, selection: readonly Ref[], items:
  * `mm`: the size of a pixel where it is drawn; `forward`: the way the view looks, the normal used when the plane is not known. Pure.
  */
 export function withDimArrows(list: Annotation[], shown: (a: Annotation) => boolean, mm: number, forward: Vec3, shift: (id: string) => Vec3 | null = () => null): Annotation[] {
-  return list.map((x) => {
+  return list.map((x0) => {
+    // the marks drawn only while it is pointed at or open: the little square of a square corner, the dashed line between two things an alignment ties (`in_1919`)
+    const k = settings.sketch.cornerMarkPx * mm;
+    const x: Annotation = !shown(x0) || (!x0.corner && !x0.link) ? x0 : {
+      ...x0,
+      lines: [...x0.lines, ...(x0.corner ? [[add(x0.corner.v, scale(x0.corner.a, k)), add(x0.corner.v, add(scale(x0.corner.a, k), scale(x0.corner.b, k))), add(x0.corner.v, scale(x0.corner.b, k))]] : [])],
+      dashed: [...(x0.dashed ?? []), ...(x0.link ? [x0.link] : [])],
+    };
     const sp = x.span;
     const len = sp ? length(sub(sp.b, sp.a)) : 0;
     if (!sp || len < 1e-9) return x;
