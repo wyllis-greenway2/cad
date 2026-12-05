@@ -88,10 +88,13 @@ export function createPen() {
     raise<T extends Line2 | LineSegments2>(line: T): T {
       const mat = line.material as LineMaterial;
       mat.onBeforeCompile = (sh) => {
-        // (towards the eye in the view's own space: a share of the distance with a perspective, of the height of the view when it is straight on)
-        sh.vertexShader = sh.vertexShader.replace(/\}\s*$/, `  float liftBy = projectionMatrix[2][3] == -1.0 ? ${settings.pick.liftOfDistance.toFixed(5)} * gl_Position.w : ${settings.pick.liftOfDistance.toFixed(5)} / projectionMatrix[1][1];\n  gl_Position.z += projectionMatrix[2][2] * liftBy;\n}`);
+        // (towards the eye in the view's own space, by a share k of the distance. With a perspective the depth that is kept is -A + B / (w (1 - k)) for a point brought that much nearer, so z, which is depth times w, grows by
+        // B k / (1 - k), B being projectionMatrix[3][2]; `in_1962`: it was first written as A k w, which is the whole of the depth range times k, and every lit line showed through the body. Straight on, depth runs evenly
+        // and the line is brought nearer by k of the height of the view.)
+        const k = settings.pick.liftOfDistance.toFixed(5);
+        sh.vertexShader = sh.vertexShader.replace(/\}\s*$/, `  if (projectionMatrix[2][3] == -1.0) gl_Position.z += projectionMatrix[3][2] * ${k} / (1.0 - ${k});\n  else gl_Position.z += projectionMatrix[2][2] * ${k} / projectionMatrix[1][1];\n}`);
       };
-      mat.customProgramCacheKey = () => "raised";
+      mat.customProgramCacheKey = () => "raised2";
       mat.needsUpdate = true;
       return line;
     },

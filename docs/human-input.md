@@ -7721,3 +7721,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1961 — 2026-12-05 — directive
 > run a testing session, then build stage 3
+
+## in_1962 — 2026-12-05 — directive
+> [the human attached a screenshot: a cylinder with a rounded bottom seen from below, its rim selected and drawn as a whole teal ellipse over the body, the far half showing through the body]
+> I am now seeing edges showing through the model all the time.
