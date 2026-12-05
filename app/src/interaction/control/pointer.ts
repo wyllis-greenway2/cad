@@ -841,7 +841,7 @@ function doClickSelect(base: AppState, i: Extract<Intent, { type: "click" }>, en
   const top = selectionOf(next).at(-1);
   const hit = cands.find((c) => c.ref === top);
   const point = hit && hit.rank === 2 ? surfacePoint(pv, hit.score) : null;
-  return { ...withSession(base, next), spread: hit && point ? { ref: hit.ref, point, startMs: env.now } : null };
+  return { ...withSession(base, next), spread: hit && point ? { ref: hit.ref, point, startMs: env.now } : null, grab: hit && point ? { ref: hit.ref, point } : null };
 }
 
 /** A right click opens the ring of operations on what is selected and changes nothing about the selection (`in_140`): select first (one click, a triple click, Shift for several), then right click. */

@@ -2,7 +2,7 @@
 // works the handle and does not turn the camera; letting go does it (one step, one undo) and leaves the operation open for another drag. Esc or Enter ends it.
 import type { Intent } from "../../shared/input.ts";
 import type { Vec3 } from "../../math/vec.ts";
-import { sub, add, scale, normalize } from "../../math/vec.ts";
+import { sub, add, scale, normalize, dot } from "../../math/vec.ts";
 import { aboutDir } from "../../math/rotation.ts";
 import { scene as sceneOf, selection as selectionOf, run, undoLast } from "../session.ts";
 import type { Session } from "../session.ts";
@@ -56,7 +56,15 @@ export function gizmoOf(s: AppState): Gizmo | null {
   // looking straight at a plane (orthographic) the push / pull arrow points at you: it goes away (`in_137`)
   if (op && s.cam.straight && (op.kind === "pushpull" || op.kind === "extrude")) return null;
   const g0 = op ? gizmoFor(sceneOf(s.session), op, s.cam, s.moverSphere && hasOrb(op.kind)) : null; // (the sphere selected: its own arrows are there, `in_416`)
-  const g = g0; // (a linear repeat shows all three arrows from the start, `in_382`; the helper bubbles only point at one)
+  // the arrow of a flat face's push / pull or of an extrude stands where the face was clicked (`in_1946`, as in the rebuild), not in its middle: moved across the face, so the pull is the same; a face picked another way (a box,
+  // the step list) has no such place and keeps the middle. The operation's own origin is left alone: the step is made from it.
+  const grabbed = g0 && op && s.grab && (op.kind === "pushpull" || op.kind === "extrude") && op.origin && op.normal && !op.curved && !op.rounded && (s.op || selectionOf(s.session).includes(s.grab.ref)) ? (() => {
+    const d = sub(s.grab!.point, op.origin!), off = dot(d, op.normal!);
+    if (Math.abs(off) > Math.max(1e-3, s.cam.distance * 1e-4)) return null; // (not on this face's plane: a click from before, on something else)
+    const by = sub(d, scale(op.normal!, off));
+    return { centre: add(g0.centre, by), handles: g0.handles.map((h) => ({ ...h, points: h.points.map((q) => add(q, by)) })) };
+  })() : null;
+  const g = grabbed ?? g0; // (a linear repeat shows all three arrows from the start, `in_382`; the helper bubbles only point at one)
   // the arrow of a push / pull or an extrude stands where the face is now: out by the value so far (it stays there when you let go, until the operation ends)
   const shown = g && op && op.normal && (op.kind === "pushpull" || op.kind === "extrude" || op.kind === "offset" || op.kind === "hollow") ? followed(g, { dir: op.normal, kind: "arrow", id: "pull" }, op.value) : g;
   // a body that is free to turn and slide on a mate has the ring and the arrow of its joint as well (`in_323`)

@@ -821,7 +821,21 @@ function frame(now: number) {
     const onPage = (p: Vec3 | null | undefined): [number, number] | null => { if (!p) return null; const q = project(p); return [q[0] + page.left, q[1] + page.top]; };
     // the icon stands at the upper left of the handles, out of the way of the arrows and rings (`in_215`)
     const corner = f.modeSwitch ? f.modeSwitch.pts.map((p) => onPage(p)!).reduce<[number, number]>((c, q) => [Math.min(c[0], q[0]), Math.min(c[1], q[1])], [Infinity, Infinity]) : null;
-    suggest.update(eyeOver ? { icons: [...(f.bar?.icons ?? []), { id: `body:eye:${eyeOver.ref}`, icon: "eyeOff", title: "Hidden: show this body" }], gear: f.bar?.gear ?? null } : f.bar, f.suggest ? f.suggest.items : null, f.suggest ? onPage(f.suggest.at) : f.bar?.at ? ((q) => (q ? [q[0], q[1] - 112] as [number, number] : null))(onPage(f.bar.at)) : eyeOver ? [eyeOver.at[0], eyeOver.at[1] - 88] : null, [ring.rect(), ...chips.map((c) => c.rect()), notices.helpRect(), ...touchRects, ...bubbles.rects()].flatMap((r) => (r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : [])), pointer ? [pointer.x + pgE.left - 90, pointer.y + pgE.top - 60, pointer.x + pgE.left + 90, pointer.y + pgE.top + 70] as [number, number, number, number] : null); // (the bar opens clear of where the pointer is, not under the click; once it is open it stays, so it can be hovered and clicked, `in_1345`)
+    // the box on the page of the body or the face of a body that is selected (`in_1946`): the bar stands beside it, not on it
+    const partBox = ((): [number, number, number, number] | null => {
+      const scB = scene(state.session);
+      const pts: Vec3[] = [];
+      for (const r of selection(state.session)) {
+        const q = scB.parts[r];
+        if (q?.kind === "body" && q.bbox) { const { min: a, max: b } = q.bbox; for (const x of [a[0], b[0]]) for (const y of [a[1], b[1]]) for (const z of [a[2], b[2]]) pts.push([x, y, z]); }
+        else if (q?.kind === "plane" && q.origin === "body" && q.mesh) for (let n = 0; n + 2 < q.mesh.length; n += 3) pts.push([q.mesh[n]!, q.mesh[n + 1]!, q.mesh[n + 2]!]);
+      }
+      if (!pts.length) return null;
+      let [l, t, rr, b] = [Infinity, Infinity, -Infinity, -Infinity];
+      for (const q of pts) { const c = project(q); if (!c || !Number.isFinite(c[0]) || !Number.isFinite(c[1])) continue; l = Math.min(l, c[0]); t = Math.min(t, c[1]); rr = Math.max(rr, c[0]); b = Math.max(b, c[1]); }
+      return Number.isFinite(l) ? [l + page.left, t + page.top, rr + page.left, b + page.top] : null;
+    })();
+    suggest.update(eyeOver ? { icons: [...(f.bar?.icons ?? []), { id: `body:eye:${eyeOver.ref}`, icon: "eyeOff", title: "Hidden: show this body" }], gear: f.bar?.gear ?? null } : f.bar, f.suggest ? f.suggest.items : null, f.suggest ? onPage(f.suggest.at) : f.bar?.at ? ((q) => (q ? [q[0], q[1] - 112] as [number, number] : null))(onPage(f.bar.at)) : eyeOver ? [eyeOver.at[0], eyeOver.at[1] - 88] : null, [ring.rect(), ...chips.map((c) => c.rect()), notices.helpRect(), ...touchRects, ...bubbles.rects()].flatMap((r) => (r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : [])), pointer ? [pointer.x + pgE.left - 90, pointer.y + pgE.top - 60, pointer.x + pgE.left + 90, pointer.y + pgE.top + 70] as [number, number, number, number] : null, partBox); // (the bar opens clear of where the pointer is, not under the click; once it is open it stays, so it can be hovered and clicked, `in_1345`)
     gearBox.update(f.entry?.panel ? f.entry : null);
     const valueBubbles = (f.entries.length ? f.entries : f.entry ? [f.entry] : []).filter((e) => !e.panel);
     valueBubbles.forEach((e, i) => chipAt(i).update(e.fields, e.unit || "mm", onPage(e.at), onPage(e.from), !!state.tool && lastDevice !== "touch", lastDevice === "touch", !!e.constraint, e.opacity ?? 1)); // (a mouse draws through the bubble: a finger can tap into it to type a size, `in_289`)

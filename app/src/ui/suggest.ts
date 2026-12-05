@@ -29,6 +29,34 @@ export function createSuggest(host: HTMLElement, run: (id: string, part?: string
   const offered = new Map<string, HTMLElement>();
   document.addEventListener("pointerdown", (e) => { if (open && !row.contains(e.target as Node)) { open = false; list.style.display = "none"; } }); // (a click elsewhere closes the list)
   const memory: Memory = new Map();
+  // the bar can be taken and put somewhere else, as a bubble can (`in_1946`): a press on it that moves more than a little drags it, and the click that would follow does nothing; it stays where it was put, by the place it would
+  // have had, until what is selected changes or it goes
+  let moved: [number, number] | null = null;
+  let pull: { x: number; y: number; from: [number, number]; going: boolean; id: number } | null = null;
+  let home: [number, number] = [0, 0], lastW = 40;
+  const MARGIN = { top: 56, side: 10, bottom: 10 }; // (the top keeps clear of the tools' bar)
+  const onScreen = (left: number, top: number, w: number, h: number): [number, number] => [Math.max(MARGIN.side, Math.min(innerWidth - w - MARGIN.side, left)), Math.max(MARGIN.top, Math.min(innerHeight - h - MARGIN.bottom, top))];
+  const put = (left: number, top: number) => { const [x, y] = onScreen(left, top, lastW, row.offsetHeight || 38); row.style.left = `${Math.round(x)}px`; row.style.top = `${Math.round(y)}px`; };
+  row.style.touchAction = "none";
+  row.addEventListener("pointerdown", (e) => { if (e.button !== 0 || list.contains(e.target as Node)) return; pull = { x: e.clientX, y: e.clientY, from: moved ?? [0, 0], going: false, id: e.pointerId }; });
+  addEventListener("pointermove", (e) => {
+    if (!pull || e.pointerId !== pull.id) return;
+    const [dx, dy] = [e.clientX - pull.x, e.clientY - pull.y];
+    if (!pull.going && Math.hypot(dx, dy) < 5) return;
+    if (!pull.going) { pull.going = true; row.style.cursor = "grabbing"; open = false; list.style.display = "none"; }
+    moved = [pull.from[0] + dx, pull.from[1] + dy];
+    put(home[0] + moved[0], home[1] + moved[1]);
+    row.style.opacity = ""; row.style.pointerEvents = "";
+  });
+  const drop = (e: PointerEvent) => {
+    if (!pull || e.pointerId !== pull.id) return;
+    const was = pull.going;
+    pull = null;
+    row.style.cursor = "";
+    if (was) { const once = (c: Event) => { c.stopPropagation(); c.preventDefault(); }; row.addEventListener("click", once, { capture: true, once: true }); setTimeout(() => row.removeEventListener("click", once, { capture: true }), 300); } // (the click that ends a drag presses no button)
+  };
+  addEventListener("pointerup", drop, true);
+  addEventListener("pointercancel", drop, true);
   return {
     /** The rect the bar fills while it shows (the bubbles keep off it). */
     rect(): DOMRect | null { return row.style.display === "none" ? null : row.getBoundingClientRect(); },
@@ -36,12 +64,13 @@ export function createSuggest(host: HTMLElement, run: (id: string, part?: string
      * `bar`: the icons of what is selected (left); `items`: the constraints on offer (right); `at`: where (a screen point) to put the row, or null to hide it.
      * `inFront`: boxes of what comes before the row (the ring, the number bubbles, the constraint bubbles): it slides out of their way, or fades if there is no room (`in_264`).
      */
-    update(bar: { icons: BarIcon[]; gear: BarGear | null } | null, items: { id: string; label: string }[] | null, at: [number, number] | null, inFront: [number, number, number, number][] = [], underPointer: [number, number, number, number] | null = null) {
+    update(bar: { icons: BarIcon[]; gear: BarGear | null } | null, items: { id: string; label: string }[] | null, at: [number, number] | null, inFront: [number, number, number, number][] = [], underPointer: [number, number, number, number] | null = null, /** the box on the page of the body or face that is selected: the bar stands beside it (`in_1946`) */ keepOff: [number, number, number, number] | null = null) {
       const icons = bar?.icons ?? [], gear = bar?.gear ?? null, offers = items ?? [];
-      if ((!icons.length && !gear && !offers.length) || !at) { row.style.display = "none"; sig = ""; open = false; list.style.display = "none"; for (const el of offered.values()) el.remove(); offered.clear(); seg.style.display = "none"; return; }
+      if ((!icons.length && !gear && !offers.length) || !at) { row.style.display = "none"; sig = ""; moved = null; pull = null; open = false; list.style.display = "none"; for (const el of offered.values()) el.remove(); offered.clear(); seg.style.display = "none"; return; }
       const now = JSON.stringify([icons, gear]);
       const fresh = row.style.display === "none" || now !== sig; // (it is just opening, or what is selected has changed: that is when it keeps off the pointer, and not while it is open, `in_1345`)
       if (now !== sig) {
+        if (!pull) moved = null; // (something else is selected: the bar is by it again)
         sig = now;
         const kids: HTMLElement[] = [];
         for (const ic of icons) {
@@ -97,10 +126,23 @@ export function createSuggest(host: HTMLElement, run: (id: string, part?: string
       sep.style.display = (iconsBox.style.display !== "none" || !!gear) && seg.style.display !== "none" ? "block" : "none"; // (the icons to the left, the constraints to the right)
       row.style.display = "flex";
       // below the number bubble that sits on the part, unless something in front is there: placed like a bubble whose own place is that one
-      const w = row.offsetWidth || 40;
-      const p = placeBubbles([{ id: "row", x: at[0] + w / 2 - 20, y: at[1] + 104, w }], { lines: [], dots: [], rects: fresh && underPointer ? [...inFront, underPointer] : inFront }, memory)[0]!;
-      row.style.left = `${Math.round(p.left)}px`;
-      row.style.top = `${Math.round(p.top)}px`;
+      const w = row.offsetWidth || 40, h = row.offsetHeight || 38;
+      lastW = w;
+      // beside what is selected, not on it (`in_1946`): under it, else over it, else to its right or left, the first that is whole on the screen; a part that fills the screen leaves no such place, and the bar then stands at
+      // the edge of the screen nearest under it. With nothing to keep off (a sketch's parts), below the number bubble as before.
+      const GAP = 18;
+      let spot: [number, number]; // (its left and top)
+      if (keepOff) {
+        const [l, t, r, b] = keepOff, cx = Math.max(l, Math.min(r, at[0])) - w / 2, cy = (t + b) / 2 - h / 2;
+        const fits = ([x, y]: [number, number]) => { const [fx, fy] = onScreen(x, y, w, h); return Math.abs(fx - x) < 1 && Math.abs(fy - y) < 1; };
+        const tries: [number, number][] = [[cx, b + GAP], [cx, t - GAP - h], [r + GAP, cy], [l - GAP - w, cy]];
+        spot = tries.find(fits) ?? onScreen(cx, b + GAP, w, h);
+      } else spot = [at[0] - 20, at[1] + 91];
+      home = spot;
+      if (pull?.going) return; // (it is being dragged: it is where the pointer has it)
+      if (moved) { put(spot[0] + moved[0], spot[1] + moved[1]); row.style.opacity = ""; row.style.pointerEvents = ""; return; } // (put somewhere by hand: it gives way to nothing)
+      const p = placeBubbles([{ id: "row", x: spot[0] + w / 2, y: spot[1] + 13, w, ...(keepOff ? { onSpot: true as const } : {}) }], { lines: [], dots: [], rects: fresh && underPointer ? [...inFront, underPointer] : inFront }, memory)[0]!;
+      put(p.left, p.top);
       row.style.opacity = p.faded ? "0.3" : "";
       row.style.pointerEvents = p.faded ? "none" : "";
     },

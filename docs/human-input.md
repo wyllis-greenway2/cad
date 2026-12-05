@@ -7666,3 +7666,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_1945 — 2026-12-05 — directive
 > [the human attached a screenshot: a circle drawn on the top face of a cylinder, its centre vertex only a tiny outline]
 > when I stetch on a surface of an object, then those verticies are cut away almost invisible now
+
+## in_1946 — 2026-12-05 — directive
+> the new app had a rule where it put the operation arrow fairly close to where you clicked it, can we have it do that in this app too? Also the tool bar thing for a part is really annoying and always covers stuff, can we make it show up further away? Prefferably off the part but never off the screen? (in case of really zoomed in part) also can we make it draggable and repositionable like other bubbles?
