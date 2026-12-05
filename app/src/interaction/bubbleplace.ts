@@ -1,13 +1,13 @@
-// Where the constraint and measure bubbles stand on the screen (`in_061`, `in_151`, `in_259`): each sits up and to the right of the spot it belongs to, clear of the drawn lines and corners, of the bubbles already put
-// down, and of anything higher up that is in the way (`rects`); bubbles that fall on one spot are laid side by side. Pure: pixels in, pixels out, so it can be tested without a page.
+// Where the constraint and measure bubbles stand on the screen (`in_061`, `in_151`, `in_259`): each stands above the spot it belongs to, or in the first free place round it, clear of the drawn lines and corners, of the bubbles already put
+// down, and of anything higher up that is in the way (`rects`); bubbles of one spot each take a place of their own round it (`in_1915`). Pure: pixels in, pixels out, so it can be tested without a page.
 // A bubble keeps the place it had while that place is still clear (`memory`): the search for a clear place used to start again every frame, so a bubble jumped between the places round its spot as the camera turned.
 
 export const GAP = 4;
-const CLUSTER_PX = 34; // bubbles closer than this on the screen are laid side by side
-const OFF_X = 14;
-const OFF_Y = 24;
+/** The places round a bubble's spot, in the order they are tried (degrees, 90 is up the page), and how far out, px (the rebuild's `settings.marks.slotAnglesDeg` and `slotRadiiPx`). */
+const ANGLES = [90, 45, 135, 0, 180, 315, 225, 270];
+const RADII = [30, 48, 66];
 
-export interface Want { id: string; /** where the thing it belongs to is on the page */ x: number; y: number; /** how wide the bubble is */ w: number }
+export interface Want { id: string; /** where the thing it belongs to is on the page */ x: number; y: number; /** how wide the bubble is */ w: number; /** it stands on its spot when that is free (a number on its own dashed arrow), not beside it */ onSpot?: boolean }
 export interface Obstacles {
   /** the drawn lines (a bubble keeps off them) */
   lines: [[number, number], [number, number]][];
@@ -55,22 +55,15 @@ export function placeBubbles(want: readonly Want[], obs: Obstacles, memory: Memo
     return n;
   };
   const out: Put[] = [];
-  const used = new Set<number>();
   const seen = new Set<string>();
-  want.forEach((p, i) => {
-    if (used.has(i)) return;
-    const group = [i];
-    want.forEach((q, j) => { if (j !== i && !used.has(j) && Math.hypot(q.x - p.x, q.y - p.y) < CLUSTER_PX) group.push(j); });
-    group.forEach((j) => used.add(j));
-    const total = group.reduce((s, j) => s + want[j]!.w, 0) + GAP * (group.length - 1);
-    const cx = group.reduce((s, j) => s + want[j]!.x, 0) / group.length;
-    const cy = group.reduce((s, j) => s + want[j]!.y, 0) / group.length;
-    const rectAt = (x: number, y: number): [number, number, number, number] => { const left0 = cx - total / 2 + x; return [left0, cy + y - 13, left0 + total, cy + y + 13]; };
-    // the place it had last time (the first of the group that was somewhere), kept while it is still clear: it moves only when something comes to be in the way
-    const home: [number, number] = [Math.round(Math.cos(Math.PI / 4) * (OFF_Y + 4)), -Math.round(Math.sin(Math.PI / 4) * (OFF_Y + 4))];
-    const before = group.map((j) => memory.get(want[j]!.id)).find((m) => !!m);
-    let [ox, oy] = before ?? [OFF_X, -OFF_Y];
-    let worst = before ? hits(rectAt(before[0], before[1])) : Infinity;
+  // every bubble is placed by itself (`in_1650`, `in_1915`: no pills; bubbles of one spot stand round it, each in the first free place, as the rebuild's `dec_mark_placement` has it)
+  for (const p of want) {
+    const rectAt = (x: number, y: number): [number, number, number, number] => { const left0 = p.x - p.w / 2 + x; return [left0, p.y + y - 13, left0 + p.w, p.y + y + 13]; };
+    // the place it had last time, kept while it is still clear: it moves only when something comes to be in the way
+    const home: [number, number] = p.onSpot ? [0, 0] : [0, -RADII[0]!];
+    const before = memory.get(p.id);
+    let [ox, oy] = before ?? home;
+    let worst = hits(rectAt(ox, oy));
     let clear = 0;
     if (before && (before[0] !== home[0] || before[1] !== home[1])) {
       // it is somewhere else because something was in the way: back to its own place once that is clear for a while
@@ -78,9 +71,9 @@ export function placeBubbles(want: readonly Want[], obs: Obstacles, memory: Memo
       if (clear >= BACK_AFTER) { [ox, oy] = home; worst = 0; clear = 0; }
     }
     if (worst > 0) {
-      // the spot beside the bubbles' own that touches the least: up and to the right first, then round, then further out (a candidate must be clearer than the place it has, to be moved to)
-      search: for (const R of [OFF_Y + 4, 48, 72]) {
-        for (const deg of [45, 135, 0, 90, 315, 225, 180, 270]) {
+      // the first free of the places round its spot: up, up and right, up and left, right, left, down and right, down and left, down, then further out (a candidate must be clearer than the place it has, to be moved to)
+      search: for (const R of p.onSpot ? [0, ...RADII] : RADII) {
+        for (const deg of R === 0 ? [0] : ANGLES) {
           const x = Math.round(Math.cos((deg * Math.PI) / 180) * R);
           const y = -Math.round(Math.sin((deg * Math.PI) / 180) * R);
           const n = hits(rectAt(x, y));
@@ -92,15 +85,10 @@ export function placeBubbles(want: readonly Want[], obs: Obstacles, memory: Memo
     const r = rectAt(ox, oy);
     const faded = (obs.rects ?? []).some((t) => r[0] < t[2] + 3 && r[2] > t[0] - 3 && r[1] < t[3] + 3 && r[3] > t[1] - 3);
     taken.push(r);
-    let left = cx - total / 2;
-    group.forEach((j) => {
-      const q = want[j]!;
-      memory.set(q.id, [ox, oy, clear]);
-      seen.add(q.id);
-      out.push({ id: q.id, left: left + ox, top: cy + oy - 13, faded });
-      left += q.w + GAP;
-    });
-  });
+    memory.set(p.id, [ox, oy, clear]);
+    seen.add(p.id);
+    out.push({ id: p.id, left: r[0], top: r[1], faded });
+  }
   for (const id of [...memory.keys()]) if (!seen.has(id)) memory.delete(id); // (a bubble that is gone forgets where it was)
   return out;
 }

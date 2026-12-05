@@ -7567,3 +7567,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1914 — 2026-12-05 — question
 > does it operate like the new app yet? when are we going to make the bubbles position and also the suggestions work like the new app?
+
+## in_1915 — 2026-12-05 — directive
+> we can work in the order you think i best, I was just asking

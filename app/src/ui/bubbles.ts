@@ -197,7 +197,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         placed.filter((p) => !p.e.held).map((p) => {
           // (a column of numbers of one mate: each a step lower than the one before, so they are not laid side by side in a row, `in_320`; or a step higher each, when the column would run off the bottom, `in_327`)
           const column = p.a.stack === undefined ? [] : placed.filter((q) => q.a.stack !== undefined && q.x === p.x && Math.abs(q.y - p.y) < 1e-6);
-          return { id: p.a.id, x: p.x, y: p.y + (p.a.stack === undefined ? 0 : stackOffset(p.y, p.a.stack, Math.max(column.length, p.a.stack + 1), window.innerHeight)), w: p.e.el.offsetWidth || 40 };
+          return { id: p.a.id, x: p.x, y: p.y + (p.a.stack === undefined ? 0 : stackOffset(p.y, p.a.stack, Math.max(column.length, p.a.stack + 1), window.innerHeight)), w: p.e.el.offsetWidth || 40, ...(p.a.span ? { onSpot: true } : {}) };
         }),
         { lines: avoid.segs.map(([p, q]) => [project(p), project(q)] as [[number, number], [number, number]]), dots: avoid.pts.map((p) => project(p)), rects: [...before, ...byHand] },
         memory,
