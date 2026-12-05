@@ -7768,3 +7768,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1975 — 2026-12-05 — approval
 > yes, build stage 6 that way
+
+## in_1976 — 2026-12-05 — directive
+> write tests for stage 5 and stage 6
