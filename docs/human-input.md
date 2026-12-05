@@ -7649,3 +7649,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1940 — 2026-12-05 — question
 > why is it that line edges give instant feedback on cylinder body modifications but not on cylinder faces or other faces?
+
+## in_1941 — 2026-12-05 — approval
+> yes build the flat-face version

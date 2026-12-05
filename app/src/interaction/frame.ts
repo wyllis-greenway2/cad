@@ -76,6 +76,7 @@ const previewView = (tp: Toolpath, at: number): ToolpathView => (lastPreview && 
 import type { Grid } from "./grid.ts";
 import { annotationsFor, annotationsOf, annotationsOfBodies, focusParts, withDimArrows, offerAnnotations } from "./annotations.ts";
 import { suggestionsFor, recentOffers, offerMoves } from "./suggest.ts";
+import { surfaceTriangles } from "./surfaces.ts";
 import { barOf } from "./bar.ts";
 import { bodiesOfSelection } from "./objects.ts";
 import type { Bar, BarFacts } from "./bar.ts";
@@ -772,9 +773,59 @@ function avoidFor(sc: Scene): Frame["avoid"] {
  * While the arrow of a round face (a post or a hole) is being dragged the kernel takes a moment to build each size, so the picture of the body lags the pointer in jumps. This shows the size
  * the pointer is at right now, at once, as thin rings at the two ends of the round face and a few lines between them; the body catches up (`in_165`).
  */
+/**
+ * The ghost of a flat face that is pushed, pulled or extruded (`in_1940`, `in_1941`): the outline of the face moved along its normal by the number, and lines from where it was to where it is, worked out here every
+ * frame with no kernel, so it follows the pointer at once as a round wall's ghost does (the body itself is the kernel's rough answer and comes a little after). The outline is the sides of the face's own triangles
+ * that only one triangle has; the lines that join are at its corners (where it turns by more than `GHOST_CORNER_DEG`), and for a round outline twelve round it. Memoised by the face's triangles.
+ */
+const GHOST_CORNER_DEG = 25;
+const flatGhostMemo = new WeakMap<object, { rim: [Vec3, Vec3][]; posts: Vec3[] }>();
+function flatGhost(s: AppState): [Vec3, Vec3][] {
+  const op = s.op;
+  if (!op || (op.kind !== "pushpull" && op.kind !== "extrude") || op.curved || !op.normal || !s.drag || !("handle" in s.drag) || !op.value) return [];
+  const before = sceneOf(op.made ? undone(s.session) : s.session); // (the faces as they were before this pull: the rough body that is shown has none)
+  const out: [Vec3, Vec3][] = [];
+  const by = scale(op.normal, op.value);
+  for (const ref of op.parts) {
+    const part = before.parts[ref];
+    if (!part || (part.kind !== "plane" && part.kind !== "face") || (part.kind === "plane" && (part.curved || part.rounded))) continue;
+    let g = flatGhostMemo.get(part);
+    if (!g) {
+      const m = surfaceTriangles(lookup(before), part) ?? [];
+      const key = (i: number) => `${Math.round(m[i]! * 1e3)},${Math.round(m[i + 1]! * 1e3)},${Math.round(m[i + 2]! * 1e3)}`;
+      const sides = new Map<string, { a: Vec3; b: Vec3; n: number }>();
+      for (let i = 0; i + 8 < m.length; i += 9) for (const [x, y] of [[0, 3], [3, 6], [6, 0]] as const) {
+        const [ka, kb] = [key(i + x), key(i + y)];
+        if (ka === kb) continue;
+        const k = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+        const e = sides.get(k) ?? { a: [m[i + x]!, m[i + x + 1]!, m[i + x + 2]!] as Vec3, b: [m[i + y]!, m[i + y + 1]!, m[i + y + 2]!] as Vec3, n: 0 };
+        e.n++;
+        sides.set(k, e);
+      }
+      const rim = [...sides.values()].filter((e) => e.n === 1).map((e): [Vec3, Vec3] => [e.a, e.b]);
+      // the corners: a point of the outline where its two sides turn
+      const at = new Map<string, { p: Vec3; dirs: Vec3[] }>();
+      const pk = (q: Vec3) => `${Math.round(q[0] * 1e3)},${Math.round(q[1] * 1e3)},${Math.round(q[2] * 1e3)}`;
+      for (const [a, b] of rim) for (const [q, o] of [[a, b], [b, a]] as const) { const v = at.get(pk(q)) ?? { p: q, dirs: [] }; v.dirs.push(normalize(sub(o, q))); at.set(pk(q), v); }
+      const turn = Math.cos((GHOST_CORNER_DEG * Math.PI) / 180);
+      const all = [...at.values()];
+      let posts = all.filter((v) => v.dirs.length === 2 && -dot(v.dirs[0]!, v.dirs[1]!) < turn).map((v) => v.p);
+      if (posts.length > 24) posts = posts.filter((_, i) => i % Math.ceil(posts.length / 24) === 0);
+      if (posts.length < 3 && all.length) posts = [...posts, ...all.filter((_, i) => i % Math.max(1, Math.floor(all.length / 12)) === 0).map((v) => v.p)]; // (a round outline has no corners: twelve round it)
+      g = rim.length <= 600 ? { rim, posts } : { rim: [], posts: [] }; // (each line is drawn as a thing of its own every frame: an outline of very many sides, a gear's, has no ghost and waits for the body)
+      flatGhostMemo.set(part, g);
+    }
+    for (const [a, b] of g.rim) out.push([add(a, by), add(b, by)]);
+    for (const q of g.posts) out.push([q, add(q, by)]);
+  }
+  return out;
+}
+
 function withGhost(base: Preview | null, s: AppState): Preview | null {
   const op = s.op;
   const c = op?.curved;
+  const flat = flatGhost(s);
+  if (flat.length) return { segments: [...(base?.segments ?? []), ...flat], circle: base?.circle ?? null, cursor: base?.cursor ?? null };
   if (!op || !c || !s.drag || !("handle" in s.drag) || op.value === null || op.value === undefined) return base;
   const r = Math.max(0.01, c.radius + (c.convex ? op.value : -op.value));
   const [u, v] = [0, 1, 2].filter((i) => i !== c.axis) as [number, number, number];
