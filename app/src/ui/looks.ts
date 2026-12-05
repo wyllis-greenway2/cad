@@ -8,7 +8,7 @@ import * as THREE from "three";
 
 export type Look = "solid" | "seeThrough";
 /** The see-through look's numbers (the wireframe the human likes, `in_383`, `in_1379`). */
-export const SEE_THROUGH = { color: 0x14161a, opacity: 0.14 } as const;
+const SEE_THROUGH = { color: 0x14161a, opacity: 0.14 } as const;
 /** How strong a marking is: a fill over the part, or a place that must be noticed. */
 export const MARK = { fill: 0.32, thin: 0.6, strong: 0.72 } as const;
 export const RED = 0xe5484d;

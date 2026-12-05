@@ -7740,3 +7740,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_1966 — 2026-12-05 — directive
 > [the human attached a screenshot, a screen recording and the project file model_22.json again. The screenshot: the cylinder with its two flats and the round at the foot of a flat, with thin flat faces standing out beside the flat and its round, and a circle drawn on the flat with a distance of 15. The recording: Ctrl+Z pressed, and the thin faces gone when the distance is undone.]
 > It doesn't look like a valid model, what are these paper thin wings and where did they come from? it seems like they just magically came into existence when I set the distance of the sidways hole from the top of the object. See me hit ctrl z in the video.
+
+## in_1967 — 2026-12-05 — directive
+> run a testing session
