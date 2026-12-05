@@ -7705,3 +7705,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1956 — 2026-12-05 — question
 > wouldn't this be really annoying for users because if there sketch has multiple parts that are intended to be independent bodies and then all those bodies and parts are glued together and following one bodies movements?
+
+## in_1957 — 2026-12-05 — question
+> so will this make it fully like a normal cad system? and will it work in our design with out breaking further things? What about body constraints to other body constraints? Or what about body edges that aren't part of the original sketch? like the edge of a fillet or later boolean operation etc?
