@@ -7484,3 +7484,8 @@ After trying the three slices in the old app.
 After trying the old app on the session's branch (the terminal output pasted with it showed the preview running commit 9ff6ca9c on `claude/exciting-ptolemy-rdfums`).
 
 > I dont see the dashed length arrow either, did I pull the right branch? Also the branch?
+
+## in_1892 — 2026-12-05 — directive
+After trying the guides in the old app (commit 45e97c5), with two screenshots (a circle with the line tool's badge near its centre and no guide shown; a line being drawn tangent to the circle with a dashed amber line running on past its end) and a screen recording.
+
+> okay it is not operating the alignments like the new app. Why is it offering an alignment in the line of the line? Also the new app would offer an alignement when this edge of the line is close to inline with the circle center. Also when I put the line start near the center of a circle the new app offered a dashed cross line horizontal and vertical showing it is aligned concentric in the middle of the circle. Also every time I grab a sketch tool it seems to flash in and out of ortho slightly

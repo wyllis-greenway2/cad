@@ -720,7 +720,9 @@ export function guidesOf(spent: Scene, pl: Plane, cursor: Vec3 | null): [Vec3, V
     if (same === 1) out.push([at, cursor]);
   }
   // the pointer on the middle of a round edge of the body: the cross through it, across the circle, so it is seen to be in line with the middle on both axes (`in_1353`)
-  for (const r of anchorRounds(scene, pl)) {
+  // (and on the centre of a drawn circle, whatever is being drawn or dragged: the same cross, as the rebuild shows it, `in_1892`; the circle tool had it already as its concentric hint, `in_921`)
+  const drawnRounds = Object.values(scene.parts).flatMap((p) => { if (p.kind !== "circle" || p.origin !== "drawn") return []; const c = scene.parts[p.center]; return c?.kind === "corner" && Math.abs(dot(sub(c.at, pl.at), normalOfPlane(pl))) <= 1e-3 ? [{ center: c.at, radius: p.radius }] : []; });
+  for (const r of [...anchorRounds(scene, pl), ...drawnRounds]) {
     const [qx, qy] = localOf(pl, r.center);
     if (Math.abs(qx - cx) > 1e-6 || Math.abs(qy - cy) > 1e-6) continue;
     const reach = r.radius * 1.25;
@@ -740,17 +742,6 @@ export function concentricGuides(scene: Scene, pl: Plane, hints: Hint[] | undefi
   }
   return out;
 }
-/**
- * A dashed line along a line that a hint is holding to a direction (level, upright, parallel, square, tangent), from `from` to the pointer and a little past both ends (`in_1889`, `in_1890`):
- * the way it runs is seen, as the guide to a corner is. Beside the hint's icon and the lit part it is held to, not in place of them.
- */
-export function hintGuides(from: Vec3 | null | undefined, cursor: Vec3 | null, hints: readonly Hint[] | undefined): [Vec3, Vec3][] {
-  if (!from || !cursor || !hints?.some((h) => h.kind === "horizontal" || h.kind === "vertical" || h.kind === "parallel" || h.kind === "perpendicular" || h.kind === "tangent")) return [];
-  const k = settings.sketch.guideOver;
-  const d: Vec3 = [(cursor[0] - from[0]) * k, (cursor[1] - from[1]) * k, (cursor[2] - from[2]) * k];
-  if (Math.hypot(d[0], d[1], d[2]) < 1e-9) return [];
-  return [[[from[0] - d[0], from[1] - d[1], from[2] - d[2]], from], [cursor, [cursor[0] + d[0], cursor[1] + d[1], cursor[2] + d[2]]]];
-}
 export function previewOf(scene: Scene, t: Tool): Preview | null {
   if (t.kind === "model") return modelPreview(scene, t);
   if (t.kind === "trim") return t.trimming ? { segments: t.trimming.span.slice(1).map((p, i): [Vec3, Vec3] => [t.trimming!.span[i]!, p]), circle: null, cursor: null } : null; // the part that would be cut off
@@ -762,7 +753,7 @@ export function previewOf(scene: Scene, t: Tool): Preview | null {
   const p0 = previewShape(scene, t, pl);
   const marks = p0 && t.kind === "gear" ? gearMarks(scene, t, pl) : [];
   const p = p0 && marks.length ? { ...p0, marks } : p0;
-  return p ? { ...p, guides: [...(t.gear?.editing || t.gear?.planetary ? [] : guidesOf(scene, pl, t.cursor)), ...concentricGuides(scene, pl, t.hints), ...(t.kind === "line" ? hintGuides(t.points[t.points.length - 1], t.cursor, t.hints) : [])] } : p; // (a gear being changed, or a planetary set, has no pointer to line up: its cursor is its own centre, which lines up with its own corners)
+  return p ? { ...p, guides: [...(t.gear?.editing || t.gear?.planetary ? [] : guidesOf(scene, pl, t.cursor)), ...concentricGuides(scene, pl, t.hints)] } : p; // (a gear being changed, or a planetary set, has no pointer to line up: its cursor is its own centre, which lines up with its own corners)
 }
 /**
  * The circle of a gear that the number being edited is, lit while it is typed (`in_1380`): the bore for the bore; the wall (a ring gear's outside) for the wall; the pitch circle for the teeth and the module;
