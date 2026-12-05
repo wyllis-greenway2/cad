@@ -43,10 +43,12 @@ Update it at the end of each session.
   - **The company is an LLC registered in Washington State (`in_1812`).** Check with the lawyer that the code, the name and the records are **assigned to the LLC** (the person who directed the work may own them personally until they are), and the state's business licence and tax rules; a merchant of record takes sales tax.
   - **Moving to our own kernel later (`in_1812`; `dec_kernel_hybrid`, `inv_kernel_boundary`):** the boundary keeps the app replaceable, but (a) the projects store imported STEP or BREP text and the kernel's BREP is OpenCASCADE's own format (`tools/kernel-build/wrappers/brep-io.cpp` says it is used for project save and load): keep a neutral copy; (b) a model may rebuild a little differently on a new kernel (fillets, tolerances), which meets the promise that files open for ever: keep a corpus of old models, and be ready to keep the old kernel to open old files, which also keeps the LGPL duties for as long as it is shipped; (c) write the new kernel without copying OpenCASCADE's code (a copy would inherit the LGPL), and check the AI's output for copied passages.
 
-## Direction under review (`in_1884` to `in_1887`)
-- **`dec_refactor_old_app` (provisional, waiting for the human):** keep `app/` and make it production ready in place; `next/` becomes a reference and the list below stops. Until it is accepted, nothing below is started.
+## The direction (`dec_refactor_old_app`, accepted `in_1888`)
+- **`app/` is the app; `next/` is a reference and is not built further.** Everything under the heading below is stopped, kept only as a record.
+- **Order:** 1. the new sketch's look brought into `app/` (bubble show and hide, hover highlight, bubbles moved by a drag, dashed alignment lines, the colours, the dashed length arrow); 2. the solver's numerical fixes in `app/src/compiler/solver/solver.mjs` and `solve.ts`; 3. one narrow place for what `interaction/` asks of the engine, area by area; 4. the engine's three traps (names from rounded coordinates, rounded numbers to the kernel, retry loops); 5. what `docs/rebuild/production_readiness.md` lists that `app/` lacks.
+- **How a change is checked:** by the human, by hand, in the old app; no tests are run unless a testing session is asked for. `CLAUDE.md` rule 12's list of checks is about `next/` and needs rewriting for `app/` (ask the human).
 
-## Pinned to do (rebuild in `next/`)
+## Stopped: what was pinned for the rebuild in `next/`
 - **Move / turn a body, what is left** (`dec_task_handles`, `in_1610`): moving one of several bodies (the step names the body by an `Id`, the page holds a string), numbers for a move on the info bar, the orb's own axes with the pull arrow's screen-based gain (`pullDelta`), grab (press a body and drag), a second move of the same body merged into the earlier steps.
 - **Marks on the things instead of the info bar for a sketch** (`dec_marks_on_things`, `in_1611`): built (`in_1612`, `in_1613`): the drawer, the rule, the drawing numbers on the figure, marks on the part and draggable; the human is to see it; see the entry.
 

@@ -7464,3 +7464,8 @@ After the AI's redone review (clean up `app/` in place, `next/` as the source of
 Answers the AI's three questions (are gears, mates, part makers and Fabricate parked for the first release; where the "dozens of bubble types" are seen; has the old app broken a model after an edit to an earlier step).
 
 > 1 yes we want to bring over all features in the first release. 2 I am not sure exactly I haven't ran the old app for a while, I don't think it was dozens, we can worry about that later. 3 No I dont have a file it broke, but I do think it is important to get the engine production ready because that is our whole goal. If you think it is best to save the engine edits for last then we can do that.
+
+## in_1888 — 2026-12-05 — approval
+Answers the AI's three questions: approval of `dec_refactor_old_app`; whether "all features" means Fabricate and the laser outline stay in the code and keep working while `dec_mvp_no_routes` still says what is shown at launch; which branch the work goes on.
+
+> 1 yes approved, 2 yes that's right, 3 work here

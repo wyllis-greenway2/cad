@@ -1,16 +1,16 @@
 ---
 id: dec_refactor_old_app
 kind: decision
-status: provisional
-origin: ai-unreviewed
-human_input: in_1884, in_1886, in_1887
+status: accepted
+origin: ai-proposed-human-approved
+human_input: in_1884, in_1886, in_1887, in_1888
 date: 2026-12-05
 depends_on:
-alternative_to: dec_rebuild_by_requirements
+alternative_to:
 ---
 # The old app is kept and made production ready in place; the rebuild is a reference
 
-**Proposed by the AI after the human's review request (`in_1884`); the human has leaned this way (`in_1886`, `in_1887`) but has not approved this entry.** It would replace `dec_rebuild_by_requirements` (accepted, `in_1396`), which stays as it is until the human says so.
+**Proposed by the AI after the human's review request (`in_1884`, `in_1886`, `in_1887`); approved by the human (`in_1888`).** It ends the building under `dec_rebuild_by_requirements` (`in_1396`); what was built there stays as a reference. The work goes on the branch `claude/exciting-ptolemy-rdfums` (`in_1888`).
 
 1. **`app/` is the app.** Its behaviour is the reference: nothing the human can touch changes unless the human asks. It stays whole, with every feature (`in_1887`: "we want to bring over all features in the first release").
 2. **`next/` is not built further.** It stays in the repository as a reference for approaches, not as code to copy (`in_1886`).
@@ -21,7 +21,7 @@ alternative_to: dec_rebuild_by_requirements
 7. **Leanness is not promised from merging visual parts** (measured by reading: about 300 to 500 lines). It comes from the narrow place in 6 and from special cases in `interaction/` being taken out one at a time, each checked by the human by hand.
 8. **Order:** the sketch look (3); the solver fixes (4); the narrow place, area by area (6); the engine's traps (6); then what `production_readiness.md` lists that `app/` lacks.
 
-**To settle with the human before this is accepted:** "all features in the first release" (`in_1887`) against `dec_mvp_no_routes` (accepted, `in_1850`: no manufacturing routes in the first release). Read here as: every feature the old app has stays in the code and keeps working; whether Fabricate and the laser outline are shown in the first release is `dec_mvp_no_routes`'s to say.
+**Every feature and the routes** (`in_1887`, `in_1888`): every feature the old app has stays in the code and keeps working, Fabricate and the laser outline included; what is shown in the first release is still `dec_mvp_no_routes`'s to say.
 
 ## Rationale
 
