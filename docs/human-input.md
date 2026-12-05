@@ -7743,3 +7743,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1967 — 2026-12-05 — directive
 > run a testing session
+
+## in_1968 — 2026-12-05 — directive
+> yes, read through stage 5 while we wait
