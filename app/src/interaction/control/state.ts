@@ -111,6 +111,8 @@ export interface AppState {
   hoverMark: string | null;
   /** the parts of a sketch that were just drawn or moved, and when: what they are close to is offered for a short time, selected or not (`in_1917`) */
   recent: { refs: Ref[]; at: number; /** the constraints the snaps of that click or drag are paired with (`in_1926`) */ snaps?: { kind: string; parts: Ref[] }[] } | null;
+  /** The sketch mode an operation ended when it began (`in_1938`): Esc on that operation, with nothing made, puts it back. */
+  sketchBack: AppState["sketchOn"];
   /** What the snaps of the click or the drag going on are paired with (`in_1926`, `snapmap.ts`): kept while it happens, handed to `recent` when the model changes, then emptied. */
   snapped: { kind: string; parts: Ref[] }[];
   /** The "⋯" of the offers was pressed (`in_1926`): everything that fits the selection is offered, until the selection changes. */
@@ -149,7 +151,7 @@ export interface AppState {
 }
 export interface Env { w: number; h: number; now: number }
 
-export const createState = (session: Session): AppState => ({ hoverMark: null, recent: null, snapped: [], offersAll: false, bubbleShift: {}, sketchOn: null, awaiting: null, building: null, motion: null, stepEdit: null, similar: null, optionAt: null, opBase: null, session, cam: homeCamera(), anim: null, spread: null, hoverPoint: null, menu: null, box: null, showAllConstraints: false, showCuts: false, bodyConstraints: [], consFor: null, adding: false, preview: null, handleSel: null, tape: false, wireframe: false, moverSphere: false, moverWas: null, moverPose: null, orbMovedAt: null, clipboard: null, sectionLive: null, sheetMove: null, worldHidden: false, picking: null, lastSeen: null, lockAxes: [], cut: null, dragHint: null, panel: null, repeat: null, resume: null, tool: null, op: null, focus: null, showSketch: null, drag: null, world: "XY", orthoDebt: 0, mixT0: null, mixBase: 0.03, paneHover: null, gizmoHover: null, flash: null });
+export const createState = (session: Session): AppState => ({ hoverMark: null, recent: null, snapped: [], offersAll: false, sketchBack: null, bubbleShift: {}, sketchOn: null, awaiting: null, building: null, motion: null, stepEdit: null, similar: null, optionAt: null, opBase: null, session, cam: homeCamera(), anim: null, spread: null, hoverPoint: null, menu: null, box: null, showAllConstraints: false, showCuts: false, bodyConstraints: [], consFor: null, adding: false, preview: null, handleSel: null, tape: false, wireframe: false, moverSphere: false, moverWas: null, moverPose: null, orbMovedAt: null, clipboard: null, sectionLive: null, sheetMove: null, worldHidden: false, picking: null, lastSeen: null, lockAxes: [], cut: null, dragHint: null, panel: null, repeat: null, resume: null, tool: null, op: null, focus: null, showSketch: null, drag: null, world: "XY", orthoDebt: 0, mixT0: null, mixBase: 0.03, paneHover: null, gizmoHover: null, flash: null });
 
 /**
  * The plane a figure is being drawn on while the view is straight at it (`in_194`): the tool's plane, else (a tool armed, nothing placed yet) the one plane selected that faces the camera.

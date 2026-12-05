@@ -50,6 +50,8 @@ export { advance, gridPlaneOf } from "./control/viewing.ts";
 export { stop as stopView } from "./control/state.ts";
 export { pivotOf, planeOf, objectOf } from "./objects.ts";
 
+/** The operations that make a body: beginning one ends the sketch (`in_1938`). */
+const ENDS_SKETCH = new Set<string>(["extrude", "pushpull", "revolve", "loft", "sweep"]);
 const RESUMING = new Set<Intent["type"]>(["hover", "hoverEnd", "click", "orbit", "pan", "zoom", "dragEnd", "look", "keepNormal", "typed", "entry"]);
 
 /** Apply one intent. A command that was refused for breaking constraints starts the flash. */
@@ -77,6 +79,15 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     }
   }
   if (next.sketchOn && !(next.sketchOn.ref in sceneOf(next.session).parts)) next = { ...next, sketchOn: null }; // (the plane is gone: undone or deleted)
+  // making a body ends the sketch (`in_1936`, `in_1938`): when an extrude, a push / pull, a revolve, a loft or a sweep begins, sketch mode, its plane and its cut go. The cut is for seeing the plane that is drawn
+  // on; a body pulled into the space it took away was clipped by it, and a pull into a body that it hid is a cut nobody could see. The view stays where it is. Esc on that operation, with nothing left
+  // made, puts the sketch back as it was; the other shapes of the sketch stay drawn and can be picked and extruded from outside it.
+  const begun = !!next.op && (!s.op || s.op.kind !== next.op.kind) && ENDS_SKETCH.has(next.op.kind);
+  if (begun && next.sketchOn) next = { ...next, sketchBack: next.sketchOn, sketchOn: null, tool: null };
+  else if (next.sketchBack && !next.op) {
+    const back = i.type === "escape" && !next.sketchOn && !next.tool && next.sketchBack.ref in sceneOf(next.session).parts && s.opBase !== null && next.session.history.cursor <= s.opBase;
+    next = { ...next, sketchBack: null, ...(back ? { sketchOn: next.sketchBack } : {}) };
+  }
   if (next.bubbleShift.measure && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) { const { measure: _gone, ...rest } = next.bubbleShift; next = { ...next, bubbleShift: rest }; } // (the measurement of another selection stands where it stands by itself, `in_1910`)
   // what was just drawn or moved in a sketch is remembered for a short time, for what it is close to to be offered (`in_1917`); any other change of the model forgets it
   if (next.session.history.scene !== s.session.history.scene) {
