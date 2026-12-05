@@ -154,6 +154,9 @@ function carried(names, tf) {
 const lineGap = (o, n, p) => { const d = [p[0] - o[0], p[1] - o[1], p[2] - o[2]]; const k = dot(d, n); return Math.hypot(d[0] - n[0] * k, d[1] - n[1] * k, d[2] - n[2] * k); };
 const near = (p, lo, hi, t) => [0, 1, 2].every((k) => p[k] >= lo[k] - t && p[k] <= hi[k] + t);
 
+/** Is the point `a` further along than `b`: by x, then y, then z, to a thousandth? */
+function further(a, b) { for (let k = 0; k < 3; k++) { const d = Math.round(a[k] * 1e3) - Math.round(b[k] * 1e3); if (d) return d > 0; } return false; }
+
 /**
  * The names of the faces of `shape` after an operation: `prev` are the names before it (`tf`: the motion the operation made of the whole body, if it was one). A face that is on the plane of a name, with the name's
  * point inside its box, is that name's (of two, the nearer); a face that matches none is new and is named `<opId>:<rank>`, the rank by the order of its normal and then of its place, so a change of a size makes the
@@ -253,7 +256,10 @@ export function nameFaces(prev, tf, shape, opId, roles) {
         if (f.kind === "cyl") { if (!sameCyl(f, r)) return; }
         else if (used.has(k) || Math.abs(Math.abs(dot(f.n, r.n)) - 1) > 1e-6 || Math.abs(dot(r.n, [r.c[0] - f.c[0], r.c[1] - f.c[1], r.c[2] - f.c[2]])) > tol) return;
         const g = Math.hypot(r.c[0] - f.c[0], r.c[1] - f.c[1], r.c[2] - f.c[2]);
-        if (g < gap) { gap = g; best = k; }
+        // (two sides as near as each other: a wall made of two lines in a row has its middle halfway between theirs, and which was nearer turned on the last digits, so the wall's name changed from one answer to the
+        // next and a step that named its edge lost it; the one further along x, then y, then z is taken, whatever the digits, `in_1966`)
+        const tie = best !== null && !roles[best].kind && !r.kind && f.kind !== "cyl" && Math.abs(g - gap) <= 1e-6;
+        if (tie ? further(r.c, roles[best].c) : g < gap) { gap = Math.min(g, gap); best = k; }
       });
       if (best !== null && roles[best].kind === "near") given[i] = `${opId}:${roles[best].role}${(used.set(best, (used.get(best) ?? 0) + 1), used.get(best) > 1 ? `#${used.get(best) - 1}` : "")}`;
       else if (best !== null) { const n = used.get(best) ?? 0; used.set(best, n + 1); given[i] = `${opId}:${roles[best].role}${n ? `#${n}` : ""}`; }

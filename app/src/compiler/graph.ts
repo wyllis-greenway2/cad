@@ -34,31 +34,51 @@ const to2d = (pl: Plane, p: Vec3, k = 1, exact = false): [number, number] => {
 /** How close a point must lie to a circle of a body to be taken as on it (mm): a snap places it there, a rounded copy or an older file has it up to a few hundred-thousandths off. */
 const ON_RIM = 1e-4;
 /** The circles of a body that a sketch can lie on: its circular edges and its round faces along a world axis, at the kernel's own numbers (`dec_exact_rim_numbers`). */
-function bodyRims(scene: Scene): { c: Vec3; n: Vec3; r: number }[] {
-  const out: { c: Vec3; n: Vec3; r: number }[] = [];
+type Rim = { c: Vec3; n: Vec3; r: number; /** the ends of a circular edge (none for a round face) */ ends?: Vec3[] };
+function bodyRims(scene: Scene): Rim[] {
+  const walls: Rim[] = [], edges: Rim[] = [];
+  const at = (ref: string): Vec3[] => { const q = scene.parts[ref]; return q?.kind === "corner" ? [q.at] : []; };
   for (const q of Object.values(scene.parts)) {
     if (q.origin !== "body") continue;
-    if (q.kind === "line" && q.circle) out.push({ c: q.circle.exact?.center ?? q.circle.center, n: q.circle.normal, r: q.circle.exact?.radius ?? q.circle.radius });
-    else if (q.kind === "plane" && q.curved && !q.curved.dir) out.push({ c: q.curved.exact?.center ?? q.curved.center, n: q.curved.axis === 0 ? [1, 0, 0] : q.curved.axis === 1 ? [0, 1, 0] : [0, 0, 1], r: q.curved.exact?.radius ?? q.curved.radius });
+    if (q.kind === "line" && q.circle) edges.push({ c: q.circle.exact?.center ?? q.circle.center, n: q.circle.normal, r: q.circle.exact?.radius ?? q.circle.radius, ends: [...at(q.a), ...at(q.b)] });
+    else if (q.kind === "plane" && q.curved && !q.curved.dir) walls.push({ c: q.curved.exact?.center ?? q.curved.center, n: q.curved.axis === 0 ? [1, 0, 0] : q.curved.axis === 1 ? [0, 1, 0] : [0, 0, 1], r: q.curved.exact?.radius ?? q.curved.radius });
   }
-  return out;
+  return [...walls, ...edges]; // (the round walls first: a wall's numbers are the surface's own, an edge's can be a fit a few millionths off, `in_1966`)
 }
 /**
  * A corner of a figure that lies within a ten-thousandth of a mm of a circle of a body in the figure's plane is put on that circle exactly (and is sent to the kernel unrounded): a corner meant to lie on a body's rim,
- * a hair inside it, leaves a sliver the mesher cannot do after a cut (`dec_exact_rim_numbers`). Null for a corner that is on no rim.
+ * a hair inside it, leaves a sliver the mesher cannot do after a cut (`dec_exact_rim_numbers`). Null for a corner that is on no rim. Of the circles it lies on, a round wall is taken before an edge and the nearest
+ * before the others, so the answer does not turn on the order the body's parts come in (`in_1966`).
  */
-function ontoRim(rims: { c: Vec3; n: Vec3; r: number }[], pl: Plane, p: Vec3, atVertex: (p: Vec3) => boolean): Vec3 | null {
+function ontoRim(rims: Rim[], pl: Plane, p: Vec3): Vec3 | null {
   const pn = normalOfPlane(pl);
+  let best: { R: Rim; rad: Vec3; L: number; off: number } | null = null;
   for (const R of rims) {
     if (Math.abs(R.n[0] * pn[0] + R.n[1] * pn[1] + R.n[2] * pn[2]) < 1 - 1e-6) continue; // (a rim across the figure's plane, not along it)
     const d = sub(p, R.c), h = d[0] * pn[0] + d[1] * pn[1] + d[2] * pn[2];
     const rad: Vec3 = [d[0] - pn[0] * h, d[1] - pn[1] * h, d[2] - pn[2] * h], L = Math.hypot(rad[0], rad[1], rad[2]);
-    if (L < 1e-9 || Math.abs(L - R.r) > ON_RIM) continue;
-    if (atVertex(p)) return null; // (a corner at the very end of a rim, where its halves meet: exactly there the kernel makes an invalid solid; it is left as it is, as the check of `in_1368` mends it)
-    const k = R.r / L - 1;
-    return [p[0] + rad[0] * k, p[1] + rad[1] * k, p[2] + rad[2] * k];
+    const off = Math.abs(L - R.r);
+    if (L < 1e-9 || off > ON_RIM) continue;
+    if (!best || (!!best.R.ends === !!R.ends ? off < best.off : !R.ends)) best = { R, rad, L, off };
   }
-  return null;
+  if (!best) return null;
+  if (atJoint(rims, best.R, p)) return null; // (a corner at the very end of a rim, where its halves meet: exactly there the kernel makes an invalid solid; it is left as it is, as the check of `in_1368` mends it)
+  const k = best.R.r / best.L - 1;
+  return [p[0] + best.rad[0] * k, p[1] + best.rad[1] * k, p[2] + best.rad[2] * k];
+}
+/**
+ * Is `p` where the halves of the rim `R` meet: do two ends of the body's edges on that circle lie there (the two halves', or the two ends of a whole one)? A corner of the body where one such edge ends is not: that is
+ * where something cut through the rim, the figure's own cut among them, and a figure that was put on the rim before its cut must be put there again after it or the body is made of other numbers each time (`in_1966`).
+ */
+function atJoint(rims: Rim[], R: Rim, p: Vec3): boolean {
+  let n = 0;
+  for (const E of rims) {
+    if (!E.ends || Math.abs(E.r - R.r) > 1e-3) continue;
+    const d = sub(E.c, R.c), h = d[0] * R.n[0] + d[1] * R.n[1] + d[2] * R.n[2];
+    if (Math.hypot(d[0] - R.n[0] * h, d[1] - R.n[1] * h, d[2] - R.n[2] * h) > 1e-3) continue; // (an edge about another axis)
+    for (const e of E.ends) if (Math.hypot(e[0] - p[0], e[1] - p[1], e[2] - p[2]) < 1e-3) n++;
+  }
+  return n >= 2;
 }
 
 /**
@@ -85,7 +105,7 @@ function keepStraight(at: readonly Vec3[], placed: (Vec3 | null)[]): (Vec3 | nul
 
 export function buildGraph(scene: Scene): GraphResult {
   const get = lookup(scene);
-  let rims: { c: Vec3; n: Vec3; r: number }[] | undefined; // (made when a figure first needs them)
+  let rims: Rim[] | undefined; // (made when a figure first needs them)
   const ops: KernelOp[] = [];
   const errors: Record<string, string> = {};
   let prev: string | null = null;
@@ -114,8 +134,7 @@ export function buildGraph(scene: Scene): GraphResult {
     if (loop.corners.some((c) => !pointOf(get, c))) return "a corner of the shape is gone";
     const steps = loopSteps(get, refs, loop.corners); // (a side that is an arc has its middle point: the kernel draws a true arc through the two corners and it)
     rims ??= bodyRims(scene);
-    const vertexNear = (p: Vec3): boolean => Object.values(scene.parts).some((q) => q.kind === "corner" && q.origin === "body" && Math.hypot(q.at[0] - p[0], q.at[1] - p[1], q.at[2] - p[2]) < 1e-3);
-    const placed = keepStraight(steps.map((p) => p.at), steps.map((p) => ontoRim(rims!, plane, p.at, vertexNear))); // (the corners on a body's rim: put on it exactly and sent unrounded, `dec_exact_rim_numbers`)
+    const placed = keepStraight(steps.map((p) => p.at), steps.map((p) => ontoRim(rims!, plane, p.at))); // (the corners on a body's rim: put on it exactly and sent unrounded, `dec_exact_rim_numbers`)
     return { id, type: "sketch", shape: "polygon", points: steps.map((p, i) => to2d(plane, placed[i] ?? p.at, back.k, !!placed[i])), sides: steps.map((p) => (p.line ? (p.piece ? `${p.line}~${p.piece}` : p.line) : "")), ...(steps.some((p) => p.mid) ? { mids: steps.map((p) => (p.mid ? to2d(plane, p.mid, back.k) : null)) } : {}), plane: "XY", origin: 0, frame: frameOf(plane, back) };
   };
 
