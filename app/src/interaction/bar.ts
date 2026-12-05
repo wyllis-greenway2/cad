@@ -1,5 +1,6 @@
 // The helpful bar (`in_1160`): every icon that belongs to what is selected (the eye and the play button of a body, the icon of its constraints once it has been double clicked, the gear's list, a sheet's four) is one row of round
 // buttons with the suggested constraints (`suggest.ts`): the icons to the left, the suggested constraints to the right. The constraints themselves keep their bubbles on the parts. Pure: the facts in, the row out.
+// Since `in_1952` the page shows each of these as a bubble (`actAnnotations`, `ui/bubbles.ts`), in a row beside the part; this file still says which icons there are.
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 

@@ -32,6 +32,8 @@ export interface BubbleHandlers {
   moved(): void;
   /** the bubble of a length was dragged this much further, in pixels: its arrow goes with it (`in_1910`) */
   shift(id: string, dx: number, dy: number): void;
+  /** a button of what is selected was clicked (`in_1952`): run its action, on `part` for a row of the gear's list */
+  act(id: string, part?: string): void;
 }
 
 interface Entry { el: HTMLElement; sig: string; editing: boolean; a: Annotation; tinted: boolean; /** where it is from the spot it belongs to, on its way to where it should stand */ off?: [number, number]; /** where the person dragged it to, from its spot (`in_1900`): it stays there, following the view, until the bubble goes away */ held?: [number, number] }
@@ -88,6 +90,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       const slides = !!pull.e.a.span?.off; // (a length: the bubble stands on its dashed arrow, so the arrow is what is moved, and the bubble with it)
       if (slides) { const from = pull.going ? pull.last : [pull.x, pull.y]; h.shift(pull.e.a.id, m.clientX - from[0]!, m.clientY - from[1]!); pull.last = [m.clientX, m.clientY]; }
       else pull.e.held = [pull.from[0] + d[0], pull.from[1] + d[1]];
+      if (!pull.going && menuOf === pull.e) closeMenu();
       pull.going = true;
       pull.e.el.style.cursor = "grabbing";
       h.moved();
@@ -97,7 +100,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", end);
       window.removeEventListener("pointercancel", end);
-      if (pull.going) { swallow = true; pull.e.el.style.cursor = pull.e.a.relationId || pull.e.a.offer ? "pointer" : "default"; setTimeout(() => { swallow = false; }, 0); }
+      if (pull.going) { swallow = true; pull.e.el.style.cursor = pull.e.a.relationId || pull.e.a.offer || pull.e.a.act ? "pointer" : "default"; setTimeout(() => { swallow = false; }, 0); }
       pull = null;
     };
     window.addEventListener("pointermove", move);
@@ -117,12 +120,57 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     if (svg) { svg.style.width = "9px"; svg.style.height = "9px"; }
     return b;
   };
+  // the short list of a button that has one (the gear's): under its bubble, closed by a click anywhere else, by a row of it, or when the bubble is dragged or drawn again
+  let menuOf: Entry | null = null;
+  const closeMenu = () => { if (menuOf) { menuOf.el.querySelector("[data-menu]")?.remove(); menuOf = null; } };
+  document.addEventListener("pointerdown", (ev) => { if (menuOf && !menuOf.el.contains(ev.target as Node)) closeMenu(); });
+  const openMenu = (e: Entry) => {
+    const menu = e.a.act?.menu;
+    if (!menu) return;
+    const list = document.createElement("div");
+    list.dataset.menu = "1";
+    list.style.cssText = "position:absolute;left:0;top:100%;margin-top:4px;display:flex;flex-direction:column;background:#fff;border:1px solid #cfd0d4;border-radius:10px;padding:4px;box-shadow:0 2px 8px rgba(0,0,0,.2);min-width:150px;z-index:9;cursor:default";
+    for (const ev of ["pointerdown", "click"]) list.addEventListener(ev, (x) => x.stopPropagation()); // (a press in the list neither drags the bubble nor presses it)
+    for (const it of menu.items) {
+      const item = document.createElement("div");
+      item.style.cssText = `display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;font:13px system-ui,sans-serif;white-space:nowrap;${it.enabled ? "cursor:pointer;color:#222" : "color:#999;cursor:default"}`;
+      item.innerHTML = `${iconSvg(it.icon)}<span>${it.label}</span>`;
+      item.title = it.enabled ? "" : it.why ?? "";
+      if (it.enabled) {
+        item.addEventListener("mouseenter", () => { item.style.background = "#eef7f7"; });
+        item.addEventListener("mouseleave", () => { item.style.background = ""; });
+        item.addEventListener("click", () => { closeMenu(); h.act(it.id, menu.part); });
+      }
+      list.appendChild(item);
+    }
+    e.el.appendChild(list);
+    e.el.style.zIndex = "3";
+    menuOf = e;
+  };
+  /** A button of what is selected was clicked: its list opens or closes, or its action is run (the icon pops, `in_1177`). */
+  const pressAct = (e: Entry) => {
+    const act = e.a.act!;
+    if (act.menu) { if (menuOf === e) closeMenu(); else { closeMenu(); openMenu(e); } return; }
+    (e.el.firstElementChild as HTMLElement | null)?.animate?.([{ transform: "scale(1)" }, { transform: "scale(1.4)" }, { transform: "scale(1)" }], { duration: 260, easing: "ease-out" });
+    h.act(act.id);
+  };
   const make = (a: Annotation, e: Entry) => {
     const el = e.el;
     e.a = a;
     el.replaceChildren();
     el.title = `${a.label}${a.value !== null ? ` ${shownNumber(a)}${a.unit === "deg" ? "°" : ` ${unitName(a.unit ?? "")}`}${a.locked ? " (locked)" : a.readOnly ? " (measured: it belongs to the body)" : " (measured: click the number to type one and lock it)"}` : ""}${a.broken ? ": a part it used is gone" : ""}`;
     el.style.cssText = bubbleCss(borderOf(a), `position:absolute;left:0;top:0;cursor:${a.relationId ? "pointer" : "default"}`);
+    if (a.act) { // a button of what is selected (`in_1952`): only its icon; blue while what it switches is on, amber for a constraint on offer; a click runs it, or opens its short list
+      const act = a.act;
+      if (menuOf === e) menuOf = null; // (it is drawn again: its list is gone with what was in it)
+      el.title = a.label;
+      el.style.cssText = bubbleCss(act.on ? "#2f6fe0" : act.amber ? ink.bubbleOffer : ink.bubbleBorder, `position:absolute;left:0;top:0;cursor:pointer;width:26px;padding:0;gap:0;justify-content:center${act.on ? ";background:#d6e8ff" : ""}`);
+      const ic = document.createElement("span");
+      ic.innerHTML = iconSvg(act.icon);
+      ic.style.cssText = "display:inline-flex";
+      el.appendChild(ic);
+      return;
+    }
     if (a.offer) { // on offer, not made: only its icon, edged amber; a click makes it (`in_1899`)
       el.title = `${a.label}: click to apply`;
       el.style.cssText = bubbleCss(ink.bubbleOffer, "position:absolute;left:0;top:0;cursor:pointer;height:22px;padding:0 4px;gap:0");
@@ -206,17 +254,17 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     rects(): DOMRect[] { return [...entries.values()].filter((e) => e.el.style.pointerEvents !== "none").map((e) => e.el.getBoundingClientRect()); },
     /** `project`: a point of the scene to a point on the page, in pixels. Called every frame the view changes. */
     /** Returns whether a bubble is still sliding to its place (the page should draw another frame). `before`: boxes of what comes before the bubbles, in page pixels. */
-    update(list: Annotation[], project: (p: Vec3) => [number, number], flash: Flash | null = null, avoid: { segs: [Vec3, Vec3][]; pts: Vec3[] } = { segs: [], pts: [] }, before: [number, number, number, number][] = []): boolean {
+    update(list: Annotation[], project: (p: Vec3, a?: Annotation) => [number, number], flash: Flash | null = null, avoid: { segs: [Vec3, Vec3][]; pts: Vec3[] } = { segs: [], pts: [] }, before: [number, number, number, number][] = []): boolean {
       const seen = new Set<string>();
       const placed: { a: Annotation; e: Entry; x: number; y: number }[] = [];
       for (const a of list) {
         seen.add(a.id);
         let e = entries.get(a.id);
-        const sig = JSON.stringify([units.system, a.kind, a.value, a.unit, a.locked, a.editable, a.readOnly, a.broken, a.open, a.symbol, a.tag, a.offer]);
+        const sig = JSON.stringify([units.system, a.kind, a.value, a.unit, a.locked, a.editable, a.readOnly, a.broken, a.open, a.symbol, a.tag, a.offer, a.act]);
         if (!e) {
           const entry: Entry = { el: document.createElement("div"), sig: "", editing: false, a, tinted: false };
           // listeners on the bubble itself are added once (the contents are rebuilt when it changes, the bubble is not), and read the current annotation
-          entry.el.addEventListener("click", () => { if (entry.a.relationId) h.focus(entry.a.relationId); else if (entry.a.offer) h.offer(entry.a.offer); }); // click the bubble: open it; click again: close it
+          entry.el.addEventListener("click", () => { if (entry.a.relationId) h.focus(entry.a.relationId); else if (entry.a.offer) h.offer(entry.a.offer); else if (entry.a.act) pressAct(entry); }); // click the bubble: open it; click again: close it
           entry.el.addEventListener("pointerenter", (ev) => { if (ev.pointerType === "mouse") { over = entry; h.hover(entry.a.id); } entry.el.style.zIndex = "2"; const x = entry.el.querySelector<HTMLElement>("[data-x]"); if (x) x.style.display = "inline-flex"; }); // (raised, so the ✕ it grows is not covered by a neighbouring bubble)
           entry.el.addEventListener("pointerleave", () => { if (over === entry) { over = null; h.hover(null); } entry.el.style.zIndex = ""; const x = entry.el.querySelector<HTMLElement>("[data-x]"); if (x && !entry.a.open) x.style.display = "none"; });
           entry.el.addEventListener("pointerdown", (ev) => press(entry, ev));
@@ -228,10 +276,10 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         const fresh = e.sig === "";
         if (e.sig !== sig && !e.editing) { e.sig = sig; make(a, e); }
         if (fresh && a.offer) e.el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: settings.sketch.offerFadeMs, easing: "ease-out" }); // (an offer comes in softly: it was not there a moment ago, `in_1908`)
-        const [x, y] = project(a.at);
+        const [x, y] = project(a.at, a); // (a button of what is selected is put by the page, in its row beside the part: `a` says which)
         placed.push({ a, e, x, y });
       }
-      for (const [id, e] of entries) if (!seen.has(id) && !e.editing) { if (over === e) { over = null; h.hover(null); } e.el.remove(); entries.delete(id); }
+      for (const [id, e] of entries) if (!seen.has(id) && !e.editing) { if (over === e) { over = null; h.hover(null); } if (menuOf === e) menuOf = null; e.el.remove(); entries.delete(id); }
       // where each stands (`bubbleplace.ts`: clear of lines, corners and what comes first; keeps its place while that is clear), and the way there is eased, so a bubble that has to give way slides
       // (a bubble put somewhere by hand stays there and comes first: the others are placed clear of it, as they are of the ring, `in_1912`)
       const byHand = placed.filter((p) => p.e.held).map((p): [number, number, number, number] => { const [l, t] = [p.x + p.e.held![0], p.y + p.e.held![1]]; return [l, t, l + (p.e.el.offsetWidth || 40), t + (p.e.el.offsetHeight || 26)]; });
@@ -239,7 +287,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         placed.filter((p) => !p.e.held).map((p) => {
           // (a column of numbers of one mate: each a step lower than the one before, so they are not laid side by side in a row, `in_320`; or a step higher each, when the column would run off the bottom, `in_327`)
           const column = p.a.stack === undefined ? [] : placed.filter((q) => q.a.stack !== undefined && q.x === p.x && Math.abs(q.y - p.y) < 1e-6);
-          return { id: p.a.id, x: p.x, y: p.y + (p.a.stack === undefined ? 0 : stackOffset(p.y, p.a.stack, Math.max(column.length, p.a.stack + 1), window.innerHeight)), w: p.e.el.offsetWidth || 40, ...(p.a.span ? { onSpot: true } : {}) };
+          return { id: p.a.id, x: p.x, y: p.y + (p.a.stack === undefined ? 0 : stackOffset(p.y, p.a.stack, Math.max(column.length, p.a.stack + 1), window.innerHeight)), w: p.e.el.offsetWidth || 40, ...(p.a.span || p.a.act ? { onSpot: true } : {}) };
         }),
         { lines: avoid.segs.map(([p, q]) => [project(p), project(q)] as [[number, number], [number, number]]), dots: avoid.pts.map((p) => project(p)), rects: [...before, ...byHand] },
         memory,
@@ -265,7 +313,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         e.el.style.transform = `translate(${Math.round(q.x + next[0] + dx)}px, ${Math.round(q.y + next[1])}px)${pop >= 0 ? ` scale(${(1 + 0.7 * Math.sin(Math.min(1, pop * 2.5) * Math.PI / 2)).toFixed(3)})` : ""}`;
         // under something that comes first with no room to go: faint, and clicks go through (`in_260`)
         const faded = !!to?.faded && !e.held; // (one put somewhere by hand is never the one that gives way)
-        e.el.style.opacity = pop >= 0 ? String(Math.max(0, 1 - pop * pop).toFixed(3)) : faded ? "0.3" : over && over !== e && !pull && over.a.offer !== "offers:all" ? String(settings.sketch.bubbleDimOpacity * (q.a.alpha ?? 1)) : q.a.alpha !== undefined && over !== e ? String(q.a.alpha.toFixed(3)) : ""; // (one pointed at: the others stand back, so it is clear which one the lit parts belong to, `in_1912`)
+        e.el.style.opacity = pop >= 0 ? String(Math.max(0, 1 - pop * pop).toFixed(3)) : faded ? "0.3" : over && over !== e && !pull && over.a.offer !== "offers:all" && !over.a.act ? String(settings.sketch.bubbleDimOpacity * (q.a.alpha ?? 1)) : q.a.alpha !== undefined && over !== e ? String(q.a.alpha.toFixed(3)) : ""; // (one pointed at: the others stand back, so it is clear which one the lit parts belong to, `in_1912`)
         e.el.style.pointerEvents = faded ? "none" : "";
         if (over === e) { const [l, t] = [q.x + next[0] + dx, q.y + next[1]]; pointTo([l, t, l + (e.el.offsetWidth || 40), t + (e.el.offsetHeight || 26)], [q.x, q.y], !!q.a.offer); }
       });

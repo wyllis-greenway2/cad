@@ -13,6 +13,8 @@ import type { Session } from "./interaction/session.ts";
 import type { ReceiverValues, ReceiverPlan } from "./interaction/addpart.ts";
 import { pickPlace, dragTarget, rowOf, movedBy, movedTarget } from "./interaction/holemove.ts";
 import type { Annotation } from "./interaction/annotations.ts";
+import { actAnnotations } from "./interaction/annotations.ts";
+import { iconKey } from "./ui/icons.ts";
 import { canExport } from "./interaction/exportstl.ts";
 import { canExportFlat } from "./interaction/exportsketch.ts";
 import { laserDialog, runLaser, findingsDialog, machineChoices, machineDialog, startValues, projectMachines, recordCommands, tableRows, rowFrom, tableDialog, layersDialog, layersCommand, whyNoLayers, marksSummary } from "./interaction/manufacture.ts";
@@ -82,7 +84,6 @@ import { createNotices } from "./ui/notices.ts";
 import { createResetView } from "./ui/resetview.ts";
 import { createCrosshair } from "./ui/crosshair.ts";
 import { createModeSwitch } from "./ui/modeswitch.ts";
-import { createSuggest } from "./ui/suggest.ts";
 import { createHints } from "./ui/hint.ts";
 import { createStandInLabels } from "./ui/standinlabel.ts";
 import { createBoxView } from "./ui/boxview.ts";
@@ -117,6 +118,7 @@ const bubbles = createBubbles(document.body, {
   measure: (value, id) => (id === "hole:moved" ? holesSetDistance(value) : dispatch({ type: "relation", act: "measure", id: id ?? null, value })),
   moved: () => { dirty = true; },
   shift: (id, dx, dy) => dispatch({ type: "relation", act: "shift", id, by: [dx, dy] }),
+  act: (id, part) => dispatch({ type: "runAction", id, ...(part ? { part: part as never } : {}) }), // (the buttons of what is selected: they were the helpful bar, `in_1160`, `in_1952`)
 });
 installTouchTips(); // (a held press shows the title of a button, for a finger has no hover, `in_300`)
 const bus = createBus<{ input: RawInput }>();
@@ -220,7 +222,6 @@ let touchRects: DOMRect[] = []; // (where the drag icons of a finger stood on th
 const touchHandle = createTouchCursor(document.body);
 const boxView = createBoxView(document.body);
 
-const suggest = createSuggest(document.body, (id, part) => dispatch({ type: "runAction", id, ...(part ? { part: part as never } : {}) })); // (the helpful bar: the icons of what is selected, the suggested constraints, `in_1160`)
 const crosshair = createCrosshair(document.body);
 const hardMarks = createHardMarks(document.body, (id) => dispatch({ type: "runAction", id }));
 const worldOrb = createWorldOrb(document.body, () => dispatch({ type: "runAction", id: "world:toggle" }));
@@ -810,18 +811,7 @@ function frame(now: number) {
     const project = projector(state.cam, size.w, size.h).project;
     // what comes before the constraint bubbles: the ring, and the number bubbles (and the helper bubble, the suggestions and the hint icons), as they stood on the last frame
     const inFront = [ring.rect(), ...chips.map((c) => c.rect()), notices.helpRect(), hintIcons.rect(), ...touchRects].flatMap((r) => (r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []));
-    if (bubbles.update([...f.annotations, ...holeNotes()], (p) => { const q = project(p); return [q[0] + page.left, q[1] + page.top]; }, f.flash, f.avoid, inFront)) dirty = true; // (a bubble still sliding to its place: another frame)
-    view.setNotes(f.annotations.flatMap((a) => a.lines), f.annotations.flatMap((a) => a.dashed ?? []), state.cam.distance * 0.012);
-    { // the Measure tab with two overlapping bodies selected asks the kernel for the volume they share, once; the answer is drawn when it comes (`dec_measure_report`, `in_622`)
-      const sc = scene(state.session);
-      const two = selection(state.session).filter((r) => sc.parts[r]?.kind === "body");
-      if (state.panel === "measure" && two.length === 2 && !state.session.outcome.kernel?.stale && clearanceBetween(sc, two[0]!, two[1]!)?.kind === "overlap") requestOverlap(engine, sc, two[0]!, two[1]!, () => { dirty = true; });
-    }
-    panel.update(f.panel);
-    const onPage = (p: Vec3 | null | undefined): [number, number] | null => { if (!p) return null; const q = project(p); return [q[0] + page.left, q[1] + page.top]; };
-    // the icon stands at the upper left of the handles, out of the way of the arrows and rings (`in_215`)
-    const corner = f.modeSwitch ? f.modeSwitch.pts.map((p) => onPage(p)!).reduce<[number, number]>((c, q) => [Math.min(c[0], q[0]), Math.min(c[1], q[1])], [Infinity, Infinity]) : null;
-    // the box on the page of the body or the face of a body that is selected (`in_1946`): the bar stands beside it, not on it
+    // the box on the page of the body or the face of a body that is selected (`in_1946`): its buttons stand beside it, not on it
     const partBox = ((): [number, number, number, number] | null => {
       const scB = scene(state.session);
       const pts: Vec3[] = [];
@@ -835,7 +825,38 @@ function frame(now: number) {
       for (const q of pts) { const c = project(q); if (!c || !Number.isFinite(c[0]) || !Number.isFinite(c[1])) continue; l = Math.min(l, c[0]); t = Math.min(t, c[1]); rr = Math.max(rr, c[0]); b = Math.max(b, c[1]); }
       return Number.isFinite(l) ? [l + page.left, t + page.top, rr + page.left, b + page.top] : null;
     })();
-    suggest.update(eyeOver ? { icons: [...(f.bar?.icons ?? []), { id: `body:eye:${eyeOver.ref}`, icon: "eyeOff", title: "Hidden: show this body" }], gear: f.bar?.gear ?? null } : f.bar, f.suggest ? f.suggest.items : null, f.suggest ? onPage(f.suggest.at) : f.bar?.at ? ((q) => (q ? [q[0], q[1] - 112] as [number, number] : null))(onPage(f.bar.at)) : eyeOver ? [eyeOver.at[0], eyeOver.at[1] - 88] : null, [ring.rect(), ...chips.map((c) => c.rect()), notices.helpRect(), ...touchRects, ...bubbles.rects()].flatMap((r) => (r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : [])), pointer ? [pointer.x + pgE.left - 90, pointer.y + pgE.top - 60, pointer.x + pgE.left + 90, pointer.y + pgE.top + 70] as [number, number, number, number] : null, partBox); // (the bar opens clear of where the pointer is, not under the click; once it is open it stays, so it can be hovered and clicked, `in_1345`)
+    // the buttons of what is selected are bubbles (`in_1952`; they were a bar of their own, `in_1160`): the icons of a body, a sheet or a cut, the gear with its list, the eye of a hidden body the pointer is over, and what is on
+    // offer that is not a constraint of a drawing (select similar, the mates of bodies). They stand in a row beside the part, not on it (`in_1946`): under it, else over it, else to its right or left, the first that is whole
+    // on the screen, by where it was clicked; a part that fills the screen leaves no such place, and the row then stands at the edge of the screen nearest under it. Each can be dragged off, as any bubble can.
+    const acts = actAnnotations([
+      ...(f.bar?.icons ?? []),
+      ...(f.bar?.gear ? [{ id: "gear", icon: "gear", title: "This is a gear: edit it or make one that meshes with it", menu: f.bar.gear }] : []),
+      ...(eyeOver ? [{ id: `body:eye:${eyeOver.ref}`, icon: "eyeOff", title: "Hidden: show this body" }] : []),
+      ...(f.suggest ? f.suggest.items.map((o) => ({ id: o.id, icon: o.id === "fixed" ? "unlock" : iconKey(o.id), title: o.label, amber: true as const })) : []),
+    ], f.suggest?.at ?? f.bar?.at ?? [0, 0, 0]);
+    const actRow = ((): [number, number] | null => { // (the left and the top of the row, on the page)
+      if (!acts.length) return null;
+      const toPage = (p: Vec3 | null | undefined): [number, number] | null => { if (!p) return null; const q = project(p); return q && Number.isFinite(q[0]) && Number.isFinite(q[1]) ? [q[0] + page.left, q[1] + page.top] : null; };
+      const at = (state.grab && selection(state.session).includes(state.grab.ref) ? toPage(state.grab.point) : null) ?? toPage(f.suggest?.at ?? f.bar?.at) ?? (eyeOver ? [eyeOver.at[0], eyeOver.at[1]] as [number, number] : null);
+      if (!at) return null;
+      const STEP = 30, GAP = 18, w = acts.length * STEP - 4, h = 26;
+      const onScreen = (left: number, top: number): [number, number] => [Math.max(10, Math.min(innerWidth - w - 10, left)), Math.max(56, Math.min(innerHeight - h - 10, top))]; // (the top keeps clear of the tools' bar)
+      if (!partBox) return onScreen(at[0] - w / 2, at[1] + 44); // (parts of a drawing, a sheet, a hidden body: under the spot, clear of the bubbles that stand round it)
+      const [l, t, r, b] = partBox, cx = Math.max(l, Math.min(r, at[0])) - w / 2, cy = Math.max(t, Math.min(b, at[1])) - h / 2;
+      const fits = ([x, y]: [number, number]) => { const [fx, fy] = onScreen(x, y); return Math.abs(fx - x) < 1 && Math.abs(fy - y) < 1; };
+      return ([[cx, b + GAP], [cx, t - GAP - h], [r + GAP, cy], [l - GAP - w, cy]] as [number, number][]).find(fits) ?? onScreen(cx, b + GAP);
+    })();
+    if (bubbles.update([...f.annotations, ...holeNotes(), ...(actRow ? acts : [])], (p, a) => { if (a?.act && actRow) return [actRow[0] + 13 + a.act.row * 30, actRow[1] + 13]; const q = project(p); return [q[0] + page.left, q[1] + page.top]; }, f.flash, f.avoid, inFront)) dirty = true; // (a bubble still sliding to its place: another frame)
+    view.setNotes(f.annotations.flatMap((a) => a.lines), f.annotations.flatMap((a) => a.dashed ?? []), state.cam.distance * 0.012);
+    { // the Measure tab with two overlapping bodies selected asks the kernel for the volume they share, once; the answer is drawn when it comes (`dec_measure_report`, `in_622`)
+      const sc = scene(state.session);
+      const two = selection(state.session).filter((r) => sc.parts[r]?.kind === "body");
+      if (state.panel === "measure" && two.length === 2 && !state.session.outcome.kernel?.stale && clearanceBetween(sc, two[0]!, two[1]!)?.kind === "overlap") requestOverlap(engine, sc, two[0]!, two[1]!, () => { dirty = true; });
+    }
+    panel.update(f.panel);
+    const onPage = (p: Vec3 | null | undefined): [number, number] | null => { if (!p) return null; const q = project(p); return [q[0] + page.left, q[1] + page.top]; };
+    // the icon stands at the upper left of the handles, out of the way of the arrows and rings (`in_215`)
+    const corner = f.modeSwitch ? f.modeSwitch.pts.map((p) => onPage(p)!).reduce<[number, number]>((c, q) => [Math.min(c[0], q[0]), Math.min(c[1], q[1])], [Infinity, Infinity]) : null;
     gearBox.update(f.entry?.panel ? f.entry : null);
     const valueBubbles = (f.entries.length ? f.entries : f.entry ? [f.entry] : []).filter((e) => !e.panel);
     valueBubbles.forEach((e, i) => chipAt(i).update(e.fields, e.unit || "mm", onPage(e.at), onPage(e.from), !!state.tool && lastDevice !== "touch", lastDevice === "touch", !!e.constraint, e.opacity ?? 1)); // (a mouse draws through the bubble: a finger can tap into it to type a size, `in_289`)

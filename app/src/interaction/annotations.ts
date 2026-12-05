@@ -63,6 +63,18 @@ export interface Annotation {
   alpha?: number;
   /** a constraint on offer for the selection, not yet made (`in_1889`: an amber bubble on the part, in place of the bar's button): the action a click runs */
   offer?: string;
+  /**
+   * a button of what is selected, not a constraint (`in_1952`: what the helpful bar held is bubbles too): the eye of a body, the lock that shows its constraints, a sheet's four, the gear and its short list, select similar.
+   * `id`: the action a click runs; `on`: what it switches is on; `amber`: a constraint or a mate on offer; `menu`: a click opens this short list instead, each row an action on `part`; `row`: its place in the row of them.
+   */
+  act?: { id: string; icon: string; on?: true; amber?: true; row: number; of: number; menu?: { part: Ref; items: { id: string; label: string; icon: string; enabled: boolean; why: string | null }[] } };
+}
+/** The buttons of what is selected as bubbles (`in_1952`): one annotation each, in the order given. `at` is only where the row is anchored; the page puts the row beside the part. Pure. */
+export function actAnnotations(items: readonly { id: string; icon: string; title: string; on?: true; amber?: true; menu?: NonNullable<Annotation["act"]>["menu"] }[], at: Vec3): Annotation[] {
+  return items.map((it, row): Annotation => ({
+    id: `act:${it.id}`, relationId: null, kind: it.icon, label: it.title, at, value: null, unit: null, locked: false, editable: false, readOnly: false, broken: false, open: false, others: [], lines: [],
+    act: { id: it.id, icon: it.icon, row, of: items.length, ...(it.on ? { on: true as const } : {}), ...(it.amber ? { amber: true as const } : {}), ...(it.menu ? { menu: it.menu } : {}) },
+  }));
 }
 /** The two ends a number measures between, the normal of the plane they lie in (null: not known, the view's own is used), and whether the arrow stands off the line (a length) or lies on it (a diameter). */
 export interface Span { a: Vec3; b: Vec3; n: Vec3 | null; off: boolean; /** a tip only at `b` (a radius: from the centre out to the rim) */ heads?: 1; /** the solid lines of the annotation are the plain form of the same thing: the arrow takes their place while it is shown */ plain?: true; /** the arrow stands on the side away from this point (the middle of the figure the line belongs to, `in_1909`) */ from?: Vec3 }
