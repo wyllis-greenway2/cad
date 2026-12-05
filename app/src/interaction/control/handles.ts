@@ -394,7 +394,7 @@ function moveCorner(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env
   const lines = Object.values(sc.parts).filter((p): p is Extract<typeof p, { kind: "line" }> => p.kind === "line" && p.origin === "drawn" && !p.derived && !p.center && (p.a === d.corner || p.b === d.corner));
   const mine = new Set<Ref>(Object.values(sc.parts).filter((p) => (p.kind === "line" && (p.a === d.corner || p.b === d.corner || p.center === d.corner)) || (p.kind === "circle" && p.center === d.corner)).map((p) => p.ref));
   const other = lines.length === 1 ? sc.parts[lines[0]!.a === d.corner ? lines[0]!.b : lines[0]!.a] : undefined;
-  let hint = other?.kind === "corner" ? lineHint(sc, pl, other.at, pv, snapped) : pointHint(sc, pl, pv, snapped, (r) => mine.has(r));
+  let hint = other?.kind === "corner" ? lineHint(sc, pl, other.at, pv, snapped, d.corner) : pointHint(sc, pl, pv, snapped, (r) => mine.has(r), d.corner);
   // the centre of a circle taken to where the circle touches another circle lands there (`in_294`)
   const own = Object.values(sc.parts).filter((q): q is Extract<typeof q, { kind: "circle" }> => q.kind === "circle" && q.center === d.corner);
   let at = hint.hints.length ? hint.at : snapped;
@@ -405,7 +405,7 @@ function moveCorner(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env
   }
   const line = lines.length === 1 ? lines[0]! : null;
   // what the dragged point lines up with is shown dashed, as it is while a figure is drawn (`in_1890`)
-  const lined = guidesOf(sc, pl, at);
+  const lined = guidesOf(sc, pl, at, d.corner);
   const moved = settledWith({ ...s, dragHint: hint.hints.length || lined.length ? { hints: hint.hints, at, guides: lined } : null }, d.base, [{ ref: d.corner, to: at }], (after) => {
     const out: { kind: Hint["kind"]; parts: Ref[] }[] = [];
     if (!hint.hints.length) return out;
