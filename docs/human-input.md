@@ -7655,3 +7655,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1942 — 2026-12-05 — question
 > why does the body flash so much as it is being edited?
+
+## in_1943 — 2026-12-05 — question
+> [the human attached three screenshots: a small circle drawn on the top of a cylinder; that circle pulled down into the body as a hole, -11.8, with nothing of the ghost to be seen; a cylinder's top pushed down to 7, with the outline at the top and lines standing up from it into the air]
+> okay the styling of the part that shows instant movement on modification is really not very pretty, what options do we have to how the movement instant other than this line example? If the operation is happing inside a body you cant see it at all, also it leaves lines in mid air describing part of the body that isn't even there anymore. Should we just show the edge of the moved part only? or maybe a blue ghost face instead of lines at all? what do you think?
