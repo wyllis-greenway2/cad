@@ -7494,3 +7494,8 @@ After trying the guides in the old app (commit 45e97c5), with two screenshots (a
 Answers the AI's two questions (does the flash into and out of the straight view also happen on the untouched old app; which to do next).
 
 > 1 I dont know if it happens on the untouched old app, I dont remember it happening. 2 lets look at how the new app does sketching better, can we make it operate like that in virtually all ways visually? do we need to make it copy the new apps solver too? Which sketching solver system is better for production?
+
+## in_1894 — 2026-12-05 — question
+After the AI's proposal to put the new solver under the old app's sketching.
+
+> do you think this is a good idea? why did we decide to keep the old solver?
