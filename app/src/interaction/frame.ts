@@ -53,7 +53,7 @@ import type { Option } from "./options.ts";
 import { sweepStart } from "./sweep.ts";
 import { moverOp } from "./control/pose.ts";
 import { mirrorPlane } from "./mirror.ts";
-import { startOp, opCommand, bodyMotion, valueOf, chamferFaces, chosenFace } from "./operations.ts";
+import { startOp, opCommand, bodyMotion, valueOf, chamferFaces, chosenFace, extrudeCap } from "./operations.ts";
 import { matrixOf, applyPoint, NONE } from "../operation/frames.ts";
 import type { Rigid } from "../operation/frames.ts";
 import type { Command } from "../operation/commands.ts";
@@ -774,67 +774,59 @@ function avoidFor(sc: Scene): Frame["avoid"] {
  * the pointer is at right now, at once, as thin rings at the two ends of the round face and a few lines between them; the body catches up (`in_165`).
  */
 /**
- * The ghost of a flat face that is pushed, pulled or extruded (`in_1940`, `in_1941`): the outline of the face moved along its normal by the number, and lines from where it was to where it is, worked out here every
- * frame with no kernel, so it follows the pointer at once as a round wall's ghost does (the body itself is the kernel's rough answer and comes a little after). The outline is the sides of the face's own triangles
- * that only one triangle has; the lines that join are at its corners (where it turns by more than `GHOST_CORNER_DEG`), and for a round outline twelve round it. Memoised by the face's triangles.
+ * What a pull shows the frame the pointer moves, before the kernel's rough body comes (`in_1941`, `in_1943`): the face being pushed, pulled or extruded where it is now, as a see-through tinted face with its outline, drawn through the body
+ * (a pull into a body shows too), and kept until the pointer is let go. A round wall being pulled is the wall at its new radius. No lines back to where the face was: pushed in, they stood in the air where the body no longer is.
+ * The face's triangles are from the scene as it was before the operation's step (the rough body shown during a drag has no faces), found once for a scene and an operation's parts.
  */
-const GHOST_CORNER_DEG = 25;
-const flatGhostMemo = new WeakMap<object, { rim: [Vec3, Vec3][]; posts: Vec3[] }>();
-function flatGhost(s: AppState): [Vec3, Vec3][] {
+const GHOST_RIM_MAX = 600; // (each line of the outline is a thing of its own, made every frame: an outline of very many sides, a gear's, is the tinted face alone)
+let flatGhostMemo: { scene: Scene; key: string; tris: number[]; rim: [Vec3, Vec3][] } | null = null;
+function flatGhost(s: AppState): { tris: number[]; rim: [Vec3, Vec3][] } | null {
   const op = s.op;
-  if (!op || (op.kind !== "pushpull" && op.kind !== "extrude") || op.curved || !op.normal || !s.drag || !("handle" in s.drag) || !op.value) return [];
-  const before = sceneOf(op.made ? undone(s.session) : s.session); // (the faces as they were before this pull: the rough body that is shown has none)
-  const out: [Vec3, Vec3][] = [];
-  const by = scale(op.normal, op.value);
-  for (const ref of op.parts) {
-    const part = before.parts[ref];
-    if (!part || (part.kind !== "plane" && part.kind !== "face") || (part.kind === "plane" && (part.curved || part.rounded))) continue;
-    let g = flatGhostMemo.get(part);
-    if (!g) {
-      const m = surfaceTriangles(lookup(before), part) ?? [];
-      const key = (i: number) => `${Math.round(m[i]! * 1e3)},${Math.round(m[i + 1]! * 1e3)},${Math.round(m[i + 2]! * 1e3)}`;
-      const sides = new Map<string, { a: Vec3; b: Vec3; n: number }>();
-      for (let i = 0; i + 8 < m.length; i += 9) for (const [x, y] of [[0, 3], [3, 6], [6, 0]] as const) {
-        const [ka, kb] = [key(i + x), key(i + y)];
-        if (ka === kb) continue;
-        const k = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
-        const e = sides.get(k) ?? { a: [m[i + x]!, m[i + x + 1]!, m[i + x + 2]!] as Vec3, b: [m[i + y]!, m[i + y + 1]!, m[i + y + 2]!] as Vec3, n: 0 };
-        e.n++;
-        sides.set(k, e);
-      }
-      const rim = [...sides.values()].filter((e) => e.n === 1).map((e): [Vec3, Vec3] => [e.a, e.b]);
-      // the corners: a point of the outline where its two sides turn
-      const at = new Map<string, { p: Vec3; dirs: Vec3[] }>();
-      const pk = (q: Vec3) => `${Math.round(q[0] * 1e3)},${Math.round(q[1] * 1e3)},${Math.round(q[2] * 1e3)}`;
-      for (const [a, b] of rim) for (const [q, o] of [[a, b], [b, a]] as const) { const v = at.get(pk(q)) ?? { p: q, dirs: [] }; v.dirs.push(normalize(sub(o, q))); at.set(pk(q), v); }
-      const turn = Math.cos((GHOST_CORNER_DEG * Math.PI) / 180);
-      const all = [...at.values()];
-      let posts = all.filter((v) => v.dirs.length === 2 && -dot(v.dirs[0]!, v.dirs[1]!) < turn).map((v) => v.p);
-      if (posts.length > 24) posts = posts.filter((_, i) => i % Math.ceil(posts.length / 24) === 0);
-      if (posts.length < 3 && all.length) posts = [...posts, ...all.filter((_, i) => i % Math.max(1, Math.floor(all.length / 12)) === 0).map((v) => v.p)]; // (a round outline has no corners: twelve round it)
-      g = rim.length <= 600 ? { rim, posts } : { rim: [], posts: [] }; // (each line is drawn as a thing of its own every frame: an outline of very many sides, a gear's, has no ghost and waits for the body)
-      flatGhostMemo.set(part, g);
+  if (!op || (op.kind !== "pushpull" && op.kind !== "extrude") || op.curved || !op.normal || !s.drag || !("handle" in s.drag) || !op.value) return null;
+  const before = sceneOf(op.made ? undone(s.session) : s.session);
+  const key = `${op.kind}|${op.parts.join(",")}`;
+  if (!flatGhostMemo || flatGhostMemo.scene !== before || flatGhostMemo.key !== key) {
+    const get = lookup(before);
+    const m = op.kind === "extrude" ? extrudeCap(before, op)?.tris ?? [] : op.parts.flatMap((ref) => { const part = before.parts[ref]; return part && (part.kind === "face" || (part.kind === "plane" && !part.curved && !part.rounded)) ? surfaceTriangles(get, part) ?? [] : []; });
+    const at = (i: number) => `${Math.round(m[i]! * 1e3)},${Math.round(m[i + 1]! * 1e3)},${Math.round(m[i + 2]! * 1e3)}`;
+    const sides = new Map<string, { a: Vec3; b: Vec3; n: number }>();
+    for (let i = 0; i + 8 < m.length; i += 9) for (const [x, y] of [[0, 3], [3, 6], [6, 0]] as const) {
+      const [ka, kb] = [at(i + x), at(i + y)];
+      if (ka === kb) continue;
+      const k = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+      const e = sides.get(k) ?? { a: [m[i + x]!, m[i + x + 1]!, m[i + x + 2]!] as Vec3, b: [m[i + y]!, m[i + y + 1]!, m[i + y + 2]!] as Vec3, n: 0 };
+      e.n++;
+      sides.set(k, e);
     }
-    for (const [a, b] of g.rim) out.push([add(a, by), add(b, by)]);
-    for (const q of g.posts) out.push([q, add(q, by)]);
+    const rim = [...sides.values()].filter((e) => e.n === 1).map((e): [Vec3, Vec3] => [e.a, e.b]); // (the sides one triangle alone has: the outline, and the outlines of its holes)
+    flatGhostMemo = { scene: before, key, tris: m, rim: rim.length <= GHOST_RIM_MAX ? rim : [] };
   }
-  return out;
+  const g = flatGhostMemo;
+  if (!g.tris.length) return null;
+  const by = scale(op.normal, op.value);
+  const tris = new Array<number>(g.tris.length);
+  for (let i = 0; i < g.tris.length; i++) tris[i] = g.tris[i]! + by[i % 3]!;
+  return { tris, rim: g.rim.map(([a, b]): [Vec3, Vec3] => [add(a, by), add(b, by)]) };
 }
 
 function withGhost(base: Preview | null, s: AppState): Preview | null {
   const op = s.op;
   const c = op?.curved;
   const flat = flatGhost(s);
-  if (flat.length) return { segments: [...(base?.segments ?? []), ...flat], circle: base?.circle ?? null, cursor: base?.cursor ?? null };
+  if (flat) return { segments: base?.segments ?? [], circle: base?.circle ?? null, cursor: base?.cursor ?? null, ghost: flat };
   if (!op || !c || !s.drag || !("handle" in s.drag) || op.value === null || op.value === undefined) return base;
   const r = Math.max(0.01, c.radius + (c.convex ? op.value : -op.value));
   const [u, v] = [0, 1, 2].filter((i) => i !== c.axis) as [number, number, number];
   const at = (t: number, h: number): Vec3 => { const p = [0, 0, 0]; p[u] = c.center[u]! + Math.cos(t) * r; p[v] = c.center[v]! + Math.sin(t) * r; p[c.axis] = h; return p as unknown as Vec3; };
-  const segments: [Vec3, Vec3][] = [];
+  const rim: [Vec3, Vec3][] = [];
+  const tris: number[] = [];
   const N = 64;
-  for (let k = 0; k < N; k++) for (const h of [c.lo, c.hi]) segments.push([at((k / N) * Math.PI * 2, h), at(((k + 1) / N) * Math.PI * 2, h)]);
-  for (let k = 0; k < 12; k++) segments.push([at((k / 12) * Math.PI * 2, c.lo), at((k / 12) * Math.PI * 2, c.hi)]);
-  return { segments: [...(base?.segments ?? []), ...segments], circle: base?.circle ?? null, cursor: base?.cursor ?? null };
+  for (let k = 0; k < N; k++) {
+    const [t0, t1] = [(k / N) * Math.PI * 2, ((k + 1) / N) * Math.PI * 2];
+    for (const h of [c.lo, c.hi]) rim.push([at(t0, h), at(t1, h)]);
+    tris.push(...at(t0, c.lo), ...at(t1, c.lo), ...at(t1, c.hi), ...at(t0, c.lo), ...at(t1, c.hi), ...at(t0, c.hi));
+  }
+  return { segments: base?.segments ?? [], circle: base?.circle ?? null, cursor: base?.cursor ?? null, ghost: { tris, rim } };
 }
 
 /** What is said about a motion above its bar: a jam (and the pin in a hole that would let a body turn, if there is one), a heavy push, or the pin in a hole when a body with no joint has been moved a good way by the play. */

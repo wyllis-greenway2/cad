@@ -706,6 +706,8 @@ export interface Preview {
   orange?: true;
   /** where the pointer is on the plane (a small ball marks it) */
   cursor: Vec3 | null;
+  /** the face a pull is moving, where it is now (`in_1943`): triangles (nine numbers each) drawn see-through over the body, and its outline */
+  ghost?: { tris: number[]; rim: [Vec3, Vec3][] };
 }
 /** Thin lines from the cursor to the corners it lines up with (level or upright), so you can see what it is aligned to. */
 export function guidesOf(spent: Scene, pl: Plane, cursor: Vec3 | null, /** the corner that is being dragged: no guide to where it was (`in_1920`) */ moving?: Ref): [Vec3, Vec3][] {

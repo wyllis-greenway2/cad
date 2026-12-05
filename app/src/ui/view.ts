@@ -20,7 +20,7 @@ import type { GizmoView } from "./view/gizmo.ts";
 import type { Highlight } from "./view/highlight.ts";
 
 export type { Highlight };
-type Preview = { segments: [Vec3, Vec3][]; guides?: [Vec3, Vec3][]; circle: { center: Vec3; radius: number; normal: Vec3 } | null; cursor: Vec3 | null; red?: true; orange?: true; marks?: [Vec3, Vec3][] };
+type Preview = { segments: [Vec3, Vec3][]; guides?: [Vec3, Vec3][]; circle: { center: Vec3; radius: number; normal: Vec3 } | null; cursor: Vec3 | null; red?: true; orange?: true; marks?: [Vec3, Vec3][]; ghost?: { tris: number[]; rim: [Vec3, Vec3][] } };
 
 export function createView(host: HTMLElement) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true });
@@ -310,6 +310,12 @@ export function createView(host: HTMLElement) {
       const colour = p.red ? RED : p.orange ? settings.theme.sketch.corrected : TEAL; // (a gear whose number was just put right flashes red, `in_690`)
       if (p.cursor) preview.add(sphereAt(p.cursor, cam.distance * settings.pick.vertexScale, TEAL));
       for (const [a, b] of p.segments) preview.add(pen.line([...a, ...b], colour, 2, false));
+      if (p.ghost) { // (the face a pull is moving: a tint that shows through the body, so a pull inward is seen, and a thin outline, `in_1943`)
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.Float32BufferAttribute(p.ghost.tris, 3));
+        preview.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: TEAL, transparent: true, opacity: settings.ghost.faceOpacity, side: THREE.DoubleSide, depthTest: false, depthWrite: false })));
+        for (const [a, b] of p.ghost.rim) preview.add(pen.line([...a, ...b], TEAL, settings.ghost.rimPx, false));
+      }
       for (const [a, b] of p.guides ?? []) preview.add(pen.dashed([...a, ...b], settings.theme.sketch.guideLine, 1.5, cam.distance * 0.012)); // (alignment guides are dashed so they read differently from the figure, `in_381`)
       for (const [a, b] of p.marks ?? []) preview.add(pen.line([...a, ...b], TEAL, 5, false)); // (the lines of the number being edited, lit over the rest: the Marked look, `in_1380`)
       if (p.circle) preview.add(pen.line(ringOf(p.circle.center, p.circle.radius, p.circle.normal), TEAL, 2, false));
