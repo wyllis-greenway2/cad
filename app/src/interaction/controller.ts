@@ -5,6 +5,7 @@ import { planeCutOf, planeOfTool } from "./control/section.ts";
 import { droppedBy } from "./dropped.ts";
 import type { Intent } from "../shared/input.ts";
 import { figureRefs } from "../operation/scene.ts";
+import { sketchIdOf } from "../operation/ownership.ts";
 import { isLive } from "./operations.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { AppState, Env } from "./control/state.ts";
@@ -109,7 +110,11 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   const shownStep = next.showSketch ? next.session.history.scene.steps.find((x) => x.id === next.showSketch) : undefined;
   const shownPlane = shownStep ? (next.session.history.scene.parts[figureRefs(shownStep)[0] ?? ""] as { plane?: Ref | null } | undefined)?.plane ?? null : null; // (the plane the extrusion's sketch is on, now: it may have been carried with the body)
   const reveal = next.tool?.reveal ? next.tool.plane : shownPlane;
-  if ((next.session.reveal ?? null) !== reveal) next = { ...next, session: { ...next.session, reveal } };
+  // (asked for by its body's pencil or its row: that one sketch of the plane, and what is drawn while it is shown belongs to it, `dec_normal_cad_sketches` stage 1)
+  const shownSketch = shownStep && !next.tool?.reveal ? sketchIdOf(next.session.history.scene, figureRefs(shownStep)[0] ?? ("" as Ref)) ?? null : null;
+  if ((next.session.reveal ?? null) !== reveal || (next.session.revealSketch ?? null) !== shownSketch) next = { ...next, session: { ...next.session, reveal, revealSketch: shownSketch } };
+  if (next.showSketch !== s.showSketch) next = { ...next, session: { ...next.session, sketchNow: shownSketch && shownPlane ? { id: shownSketch, plane: shownPlane } : null } }; // (a sketch opened again is the one drawn in; put away, none is)
+  if (s.sketchOn && !next.sketchOn && !next.sketchBack && next.session.sketchNow && next.showSketch === s.showSketch) next = { ...next, session: { ...next.session, sketchNow: null } }; // (sketching was left: the sketch is ended, and what is drawn next begins a new one)
   if (next.cut && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, cut: null }; // (a cut is about the bodies that were selected: choosing something else gives it up)
   if (next.handleSel && (i.type === "begin" || i.type === "runAction")) next = { ...next, handleSel: null }; // (a new operation starts with its arrows alone)
   // the axes chosen for a free drag belong to the body selected and the move: choosing something else, or a new operation, drops them (`in_299`)

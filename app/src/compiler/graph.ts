@@ -100,7 +100,8 @@ export function buildGraph(scene: Scene): GraphResult {
     // (the sketch is carried with the body; the extrude reads it back through the moves and turns that came after it, `in_204`; a move of one body of several counts for a sketch drawn on a face of that body, `in_277`)
     // (a gear's sketch is derived from its record, so a move of its body does not carry it: it is not read back through the move, or the bevel's loft stood where the move had taken it and its revolve, whose axis is numbers, where it was, `in_872`)
     const gearMade = !!scene.gears?.some((g) => first.ref.startsWith(`d/${g.id}.`));
-    const back = gearMade ? NONE : inverse(laterMotion(scene.steps, scene.steps.indexOf(st), (body) => plane.body === body));
+    // (`dec_normal_cad_sketches` stage 2, `in_1960`: only a sketch drawn on a face of the body is carried with it now, so only that one is read back; a sketch a body was made from stays where it was drawn)
+    const back = gearMade || plane.onBody !== true ? NONE : inverse(laterMotion(scene.steps, scene.steps.indexOf(st), (body) => plane.body === body));
     const id = sid;
     if (first.kind === "circle") {
       const c = pointOf(get, first.center);
@@ -231,7 +232,7 @@ export function buildGraph(scene: Scene): GraphResult {
           // "along the line" (`dec_sweep_modes`): a copy of the shape, the middle of its box on the start of the path, square to the path there
           const pl = get(get(figs[0]!.outer[0]!)?.plane ?? ("" as Ref));
           if (pl && pl.kind === "plane") {
-            const back = inverse(laterMotion(scene.steps, scene.steps.indexOf(st), (body) => pl.body === body));
+            const back = pl.onBody !== true ? NONE : inverse(laterMotion(scene.steps, scene.steps.indexOf(st), (body) => pl.body === body));
             const start = pathStart(walked.sides, { at: pl.at, n: normalOfPlane(pl) });
             const fr = { origin: [...start.point].map(r9), xDir: [...squareXDir(start.tangent, applyDir(back, normalize(pl.u)))].map(r9), normal: [...start.tangent].map(r9) };
             type Flat = { points?: number[][]; mids?: (number[] | null)[]; at?: number[]; frame?: unknown };

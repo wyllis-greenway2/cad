@@ -86,8 +86,38 @@ export function live(s: Scene): Scene {
 
 /** The hidden parts of the sketch plane being sketched in (`in_211`): what the caller must not count as used up. */
 function revealedOn(s: Scene): (r: Ref) => boolean {
-  const plane = s.reveal;
-  return (r) => !!plane && (s.parts[r] as { plane?: Ref | null } | undefined)?.plane === plane;
+  const plane = s.reveal, only = s.revealSketch;
+  // (one sketch asked for by its body or its row: only that one of the plane, `in_1960`; a part with no sketch of its own, drawn before sketches were things, goes with the plane as before)
+  return (r) => !!plane && (s.parts[r] as { plane?: Ref | null } | undefined)?.plane === plane && (!only || (sketchIdOf(s, r) ?? only) === only);
+}
+
+/**
+ * The sketch a drawn thing belongs to (`dec_normal_cad_sketches` stage 1): its own mark; for a figure, that of its circle or its first side; for a piece or a crossing the plane's curves were cut into, that of the curve
+ * it was cut from. Undefined for what was made another way (a gear's outline, a hand-made scene).
+ */
+export function sketchIdOf(s: Scene, r: Ref): string | undefined {
+  const p = s.parts[r];
+  if (!p) return undefined;
+  if (p.sketch) return p.sketch;
+  if (p.kind === "face") { const first = p.disk ?? p.loop[0]; return first && first !== r ? sketchIdOf(s, first) : undefined; }
+  if (r.includes("@")) { const src = sourcesOf(s, r)[0]; return src ? s.parts[src]?.sketch : undefined; }
+  return undefined;
+}
+const bySketchMemo = new WeakMap<Scene, Map<string, Ref[]>>();
+/** Every drawn part of each sketch, worked out once for a scene. */
+function bySketch(s: Scene): Map<string, Ref[]> {
+  const known = bySketchMemo.get(s);
+  if (known) return known;
+  const m = new Map<string, Ref[]>();
+  for (const p of Object.values(s.parts)) if (p.sketch) { const l = m.get(p.sketch); if (l) l.push(p.ref); else m.set(p.sketch, [p.ref]); }
+  bySketchMemo.set(s, m);
+  return m;
+}
+/** The names of the sketches, in the order they were begun ("Sketch 1", ...): a sketch keeps its number while it has a part. */
+export function sketchName(s: Scene, id: string): string {
+  const ids = [...bySketch(s).keys()].sort();
+  const i = ids.indexOf(id);
+  return i < 0 ? "Sketch" : `Sketch ${i + 1}`;
 }
 
 
@@ -145,6 +175,8 @@ function tiesOf(s: Scene): Ties {
  * The whole sketch a step was made from (`q_sketch_whole_after_extrude`, approved `in_1954`): the figures the step names, and everything drawn in the same plane before the step that is joined to them, by a shared corner, by
  * a constraint made before the step, or by crossing, touching or ending on one of them. A sketch is hidden and shown whole, never part by part. What is drawn after the step is not of it (it would otherwise be hidden the
  * moment it was tied to an edge of the body, which is the hidden sketch's part). A step whose name has no number (a hand-made test) takes everything joined.
+ * Since `dec_normal_cad_sketches` stage 1 (`in_1960`) a drawn part says which sketch it belongs to: a figure that does brings every part of its sketch, whenever it was drawn, and the joining above is only for figures
+ * that do not say (a gear's outline, a scene made by hand).
  */
 export function sketchOf(s: Scene, st: Scene["steps"][number]): Set<Ref> {
   const out = new Set<Ref>();
@@ -160,10 +192,14 @@ export function sketchOf(s: Scene, st: Scene["steps"][number]): Set<Ref> {
     todo.push(r);
   };
   // the figures the step names and the curves a figure copied from the body's edges was cut from (`used`, `in_1365`), with their corners; a piece of a cut shape brings what it was cut from
+  const marked = new Set<string>();
   for (const r of [...figureRefs(st), ...(splitRefs(String(st.params.used ?? "")) as Ref[])]) {
+    const id = sketchIdOf(s, r);
+    if (id) { out.add(r); marked.add(id); continue; } // (its whole sketch, below: nothing is reached by joining)
     take(r, true);
     if (r.includes("@")) for (const q of sourcesOf(s, r)) take(q);
   }
+  for (const id of marked) for (const r of bySketch(s).get(id) ?? []) out.add(r);
   while (todo.length) {
     const r = todo.pop()!;
     const p = s.parts[r];

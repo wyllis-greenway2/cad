@@ -24,6 +24,11 @@ The human asked (`in_1958`) to make sketches fully like a normal CAD program, an
 6. **Edges and curved faces get lasting names**, so a fillet, a reference or a sketch on a face still finds its edge after the body changes underneath. The largest piece; it belongs with the engine work.
 7. **The Model panel lists each sketch as a row of its own**, before the step that uses it, with its eye; a sketch used by two steps is listed once.
 
+**Built so far (typecheck only until the next testing session):**
+- Stage 1 (`in_1960`): a drawn part carries `sketch` (`operation/part.ts`), put on by `inSketch` when a command adds it (`interaction/session.ts`): the sketch open on that plane (`Session.sketchNow`), or a new one (`k_001`, ...). A sketch ends when a step is made, when drawing begins on another plane, and when sketch mode is left (Exit sketch, Escape out of it); putting a tool away does not end it, so a line and then a circle drawn in one go are one sketch. A step hides every part of the sketches its figures belong to (`sketchOf`, `operation/ownership.ts`). The pencil of a body and the row of its sketch show that one sketch (`Scene.revealSketch`), and what is drawn while it is shown belongs to it. `sketchName` gives "Sketch 1", ... (not shown anywhere yet: stage 7).
+- Stage 2 (`in_1960`): `carrySketches` (`interaction/operations.ts`) carries only what is drawn on a face of the body; `compiler/graph.ts` reads a sketch back through the body's later moves only when its plane is on a body. `transformFigure`, `follow` and `laterMotion` stay for that case (stage 5) and for moving a free figure.
+- **Between stage 2 and stages 3 and 4, on a body that has been moved:** an edge no longer finds its sketch part (it is looked for where the edge is: no radius to type on the edge, and a pull of a wall adds a step and does not change the sketch), and a constraint from a drawing to the body's hidden sketch holds to where the sketch was drawn, not to where the body is. Bodies that were not moved are as before.
+
 Order proposed: a testing session first (the rewrite of `consumed` has not been run); then 1 and 2 together; then 3; 4; 5 and 7; 6 with the engine.
 
 ## Rationale

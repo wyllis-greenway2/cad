@@ -12,6 +12,8 @@ depends_on:
 ---
 # The sketch that made a body is carried with the body, as a continuation of the recipe
 
+**Changed by `dec_normal_cad_sketches` stage 2 (`in_1959`, built `in_1960`):** a sketch a body was made from is no longer carried; it stays where it was drawn, and a move, turn or scale of the body is a step on top. Points 1 and 2 below now hold only for what is drawn on a face of the body (point 3b), which is tied to that face. The rest of this entry is how it was.
+
 Agreed with the human after `in_201` to `in_204`: it is not that "sketches are just the body's edges" (the recipe stays the truth); it is that the sketch must not be left behind as a separate copy where the body used to be.
 
 1. **A move, a turn or a scale of the whole body carries the sketches that made it.** The same command adds the step and moves, turns or scales every drawn part an extrude used, with its plane (`transformFigure`, which now also scales; the locked sizes on the carried sketch are made as many times bigger), so one undo takes both back. A scale and a turn are about the middle of the body's box as the kernel measures it (recorded in the step), so the sketch and the body agree.

@@ -7715,3 +7715,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_1959 — 2026-12-05 — approval
 > yes, approved, run the testing session first
 (approves: `dec_normal_cad_sketches`, the plan in seven stages with its two choices: a sketch ends when its plane is left, with no Finish button; a constraint from a sketch to a body is a reference. Asks for a testing session before stage 1)
+
+## in_1960 — 2026-12-05 — directive
+> yes, build stages 1 and 2

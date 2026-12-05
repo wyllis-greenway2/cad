@@ -22,10 +22,9 @@ import { planetaryOfGear } from "../operation/planetary.ts";
 import type { GearRecord } from "../operation/gearscene.ts";
 import type { Scene } from "../operation/scene.ts";
 import { surfaceTriangles } from "./surfaces.ts";
-import { lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs, usesFigures } from "../operation/scene.ts";
+import { lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs } from "../operation/scene.ts";
 import { materializeFigures } from "../operation/materialize.ts";
 import { rimRanks, edgeSignatures, facesOfEdge } from "../operation/rims.ts";
-import { consumed, sketchOf } from "../operation/ownership.ts";
 import type { Figure } from "../operation/scene.ts";
 import type { Part, Plane, PointerView } from "../operation/part.ts";
 import { normalOfPlane, pointOf, curveMid, loopPoints } from "../operation/part.ts";
@@ -905,29 +904,9 @@ export const axisVec = (op: Op): Vec3 => op.frame ? op.frame[op.axis] : ([[1, 0,
 const eulerTurns = (dir: Vec3, angle: number): { axis: 0 | 1 | 2; angle: number }[] => anglesOf(aboutDir(dir, angle)).map((a, k) => ({ axis: k as 0 | 1 | 2, angle: a })).filter((t) => Math.abs(t.angle) > 1e-9);
 
 export function carrySketches(scene: Scene, turns: { axis: 0 | 1 | 2; angle: number }[], translate: Vec3, pivot: Vec3, bigger = 1, only?: string): Command[] {
-  // one body of several: the sketches of the step that made it (its sides and circles, and their corners), not the others' (`in_271`)
-  const birth = only ? scene.steps.find((st) => `x_${st.id}` === only) : undefined;
-  const own = new Set<Ref>();
-  // (what was drawn joined to the figure is hidden with it, so it goes with it, `in_1954`; but never what another body was made from: a figure joined to this one that is a body of its own stays with its own body, `in_1956`)
-  const others = new Set<Ref>();
-  if (birth) for (const st of scene.steps) if (st !== birth && usesFigures(st)) for (const r of figureRefs(st)) {
-    for (const q of [r, ...((r.match(/e_\d+\.[a-z0-9]+/g) ?? []).map((t) => `d/${t}` as Ref))]) { others.add(q); const p = scene.parts[q]; if (p?.kind === "line") { others.add(p.a); others.add(p.b); if (p.center) others.add(p.center); } else if (p?.kind === "circle") others.add(p.center); }
-  }
-  if (birth) for (const r of sketchOf(scene, birth)) if (!r.includes("@") && !others.has(r)) own.add(r);
-  if (birth) for (const r of figureRefs(birth)) {
-    own.add(r);
-    const l = scene.parts[r];
-    if (l?.kind === "line") { own.add(l.a); own.add(l.b); if (l.center) own.add(l.center); } else if (l?.kind === "circle") own.add(l.center);
-    // a piece of a cut shape (an arc or a side cut from a circle or a line) is named after what it was cut from and where it ends ("d/arc@e_001.k@e_012.p0@x@..."): those curves and corners are the body's sketch too, or the piece loses them and the step breaks (the body is gone)
-    if (r.includes("@")) for (const t of r.split("@")) {
-      const q = /^e_\d+\.[a-z0-9]+$/.test(t) ? scene.parts[`d/${t}` as Ref] : undefined;
-      if (!q) continue;
-      own.add(q.ref);
-      if (q.kind === "circle") own.add(q.center);
-      else if (q.kind === "line") { own.add(q.a); own.add(q.b); if (q.center) own.add(q.center); }
-    }
-  }
-  const used = only ? own : consumed(scene);
+  // A sketch stays where it was drawn (`dec_normal_cad_sketches` stage 2, `in_1960`): a move, a turn or a scale of a body is a step on top of what the sketch made, and moves no sketch a body was made from. One
+  // sketch can make several bodies, and none of them drags it (`in_1956`). Only what is drawn on a face of the body is tied to that face and goes with it.
+  const used = new Set<Ref>();
   // what is drawn on a face of the body belongs to the body too and goes with it (`in_234`); what merely lies where a face is does not (it has no link)
   // what is drawn on a face of the body goes with it; with one body of several, only what is drawn on a face of that body (`in_277`)
   // (a plane made while there was one body has no owner: it belongs to the body whose box holds what is drawn on it, `inBox`)

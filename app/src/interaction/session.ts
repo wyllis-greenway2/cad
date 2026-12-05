@@ -51,6 +51,10 @@ export interface Session {
   readonly conflict: { culprits: string[]; victims: string[]; /** what to do once the constraints in `victims` are deleted (the button "Delete constraint to proceed", `in_366`): the refused command itself */ retry?: Command; /** parts of a refused step that are the problem (the edges that cannot take a fillet or chamfer of that size): they flash red (`in_266`) */ parts?: string[]; /** hard or fixed bodies whose hardness stopped the change: the constraint to delete is their hardness (`inv_constraint_uniformity`, `in_1087`): the body names */ soften?: string[] } | null;
   /** the sketch plane whose hidden sketch is shown while a tool sketches in it (`in_211`) */
   readonly reveal?: Ref | null;
+  /** with `reveal`: the one sketch of that plane that is shown, when it was asked for by its body or its row (`in_1960`) */
+  readonly revealSketch?: string | null;
+  /** the sketch being drawn in and its plane (`dec_normal_cad_sketches` stage 1): what is drawn on that plane next belongs to it. Null when none is open: the next thing drawn begins a new one. */
+  readonly sketchNow?: { id: string; plane: Ref } | null;
 }
 const revealed = new WeakMap<Scene, Map<string, Scene>>();
 /** The scene as it is worked on: with the hidden sketch of the plane being sketched in shown (`in_211`). One object for the same model and plane, so what is kept by scene stays kept. */
@@ -59,7 +63,8 @@ export function scene(s: Session): Scene {
   if (!s.reveal) return base;
   const m = revealed.get(base) ?? new Map<string, Scene>();
   revealed.set(base, m);
-  return m.get(s.reveal) ?? (m.set(s.reveal, { ...base, reveal: s.reveal }), m.get(s.reveal)!);
+  const key = s.revealSketch ? `${s.reveal}|${s.revealSketch}` : s.reveal;
+  return m.get(key) ?? (m.set(key, { ...base, reveal: s.reveal, ...(s.revealSketch ? { revealSketch: s.revealSketch } : {}) }), m.get(key)!);
 }
 export const selection = (s: Session): Selection => s.click.selection;
 
@@ -213,6 +218,28 @@ function heldBy(before: Scene, c: Command, after: Scene): string[] {
   }
   return after.relations.filter((r) => r.locked !== false && r.kind !== "arcEnds" && r.parts.some((x) => near.has(x)) && r.parts.some((x) => !goes.has(x))).map((r) => r.id);
 }
+/**
+ * The sketch of what a command draws (`dec_normal_cad_sketches` stage 1, `in_1960`): every corner, line and circle a command adds to a plane is marked with the sketch that is open on that plane; if none is, or the
+ * open one is on another plane, a new sketch begins there. The mark is put in the command itself, so the history, undo and a saved file hold it. Parts made another way (a gear's outline, a repeat's copies) have none.
+ */
+function inSketch(s: Session, c: Command): { c: Command; now: Session["sketchNow"] } {
+  let now = s.sketchNow ?? null;
+  let top = -1; // (the highest number a sketch has, found only if a new one is needed)
+  const fresh = (): string => {
+    if (top < 0) { top = 0; for (const p of Object.values(s.history.scene.parts)) { const m = p.sketch ? /^k_(\d+)$/.exec(p.sketch) : null; if (m) top = Math.max(top, Number(m[1])); } }
+    return `k_${String(++top).padStart(3, "0")}`;
+  };
+  const walk = (x: Command): Command => {
+    if (x.type === "batch") { const list = x.commands.map(walk); return list.some((y, i) => y !== x.commands[i]) ? { ...x, commands: list } : x; }
+    if (x.type !== "addPart") return x;
+    const p = x.part;
+    if (p.origin !== "drawn" || !p.plane || p.sketch || (p.kind !== "corner" && p.kind !== "line" && p.kind !== "circle") || ("derived" in p && p.derived)) return x;
+    if (!now || now.plane !== p.plane) now = { id: fresh(), plane: p.plane };
+    return { ...x, part: { ...p, sketch: now.id } };
+  };
+  return { c: walk(c), now };
+}
+
 export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: Command; /** the caller checks for moves that were held back itself (a body moved whole) */ ownHold?: boolean } = {}): Session {
   // `watchAll`: the command changes a step already in the history, so any step after it may stop working: those that worked before are watched too
   let steps = opts.watchAll ? s.history.scene.steps.map((x) => x.id).filter((id) => !s.outcome.errors[id]) : stepsOf(c);
@@ -235,9 +262,11 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
     }
     if (held !== c) { c = held; steps = stepsOf(c); }
   }
+  const drawn = inSketch(s, c); // (what is drawn belongs to the sketch that is open, or begins one, `in_1960`)
+  c = drawn.c;
   const r = exec(s.history, describedCommand(s.history.scene, c)); // (a relation to a part of the body is saved with its description, `in_316`)
   if (!r.ok) return { ...s, message: r.error };
-  const next = withHistory(s, r.value);
+  const next = withHistory({ ...s, sketchNow: steps.length && !opts.watchAll ? null : drawn.now }, r.value); // (a step that was made ends the sketch: what is drawn next is a new one)
   // a step the kernel cannot make is refused, not kept to break the steps after it
   const failed = next.outcome.kernel?.stale ? undefined : steps.find((id) => next.outcome.errors[id]);
   if (!next.outcome.kernel?.stale && (c.type === "gear" || c.type === "setGear" || c.type === "batch")) { // a spiral bevel gear's own steps that the kernel could not make: the next place of its cones is tried (`spiralretry.ts`)

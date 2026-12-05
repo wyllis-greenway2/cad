@@ -17,6 +17,8 @@ interface Base {
   plane: Ref | null;
   /** True for drawn parts only: body and world parts are always references. */
   movable: boolean;
+  /** the sketch a drawn part belongs to (`dec_normal_cad_sketches`, `in_1960`): everything drawn in a plane from when drawing began there until a step was made or the plane was left. Hidden and shown as one. */
+  sketch?: string;
   /** a face or an edge of a body: the body it is in, when there are several (`dec_independent_bodies`) */
   of?: Ref;
 }
