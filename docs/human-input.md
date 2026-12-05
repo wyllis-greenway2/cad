@@ -7628,3 +7628,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1933 — 2026-12-05 — directive
 > okay I reproduced it, I drew this line, and then dragged back and forth many many times before it seemed to drop the line, and then grab the world view and rotate even though there was no mouse up or a second mouse down event. This is the file.
+
+## in_1934 — 2026-12-05 — question
+> okay let me try it, in the meantime, can we talk about body rendering? So two things, first rendering is weird when you extrude a sketch into the cutaway space that was applied when you started sketching, it renders oddly, it doesn't update the object as you pull and after pull stop when it renders it doesn't seem to show normal edge lines and the base that comes off the sketch plane is odd. Secondly, rendering while making an edit in general is odd, if a face or edge is selected, it stays as a ghost through the body as it is modified.
