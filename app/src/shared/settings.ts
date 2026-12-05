@@ -97,7 +97,6 @@ export const settings = {
       bubbleOffer: "#f2c14e", // a constraint that is on offer, not yet made: its bubble on the part, edged in the amber of what it would tie (`in_1889`, `in_1899`)
       bubbleLocked: "#1a8f8b", // the lock of a number that is locked
       bubbleInk: "#2b2b2d",
-      // the thin line from a bubble moved far from its spot
       offerBorder: "#1ab8b3", // the bar of offers below a selection
     },
     hiddenBodyOpacity: 0.09, // a hidden body (`dec_hidden_bodies`): its surface this strong, its outline twice as strong
