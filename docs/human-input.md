@@ -7499,3 +7499,8 @@ Answers the AI's two questions (does the flash into and out of the straight view
 After the AI's proposal to put the new solver under the old app's sketching.
 
 > do you think this is a good idea? why did we decide to keep the old solver?
+
+## in_1895 — 2026-12-05 — directive
+After the AI asked whether to swap the solver with two safeguards or take the smaller step.
+
+> the new sketching system was good, the only problem I had was it offering dumb constraints that didn't make sense, and or inventing new constraint options that were different from the old one and also didn't make sense.
