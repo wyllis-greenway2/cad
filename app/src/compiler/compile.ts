@@ -35,6 +35,8 @@ export interface CompileOutcome {
   modes?: Record<string, "cut" | "add" | "new">;
   /** relations to an edge of the body that is gone and that no edge looks like now (`in_309`): they hold nothing until the body is as it was */
   lost?: string[];
+  /** Sketch id -> a sketch drawn on a face of a body whose face is gone, or faces another way now (`in_1978`): it stays where it was drawn, and it is said */
+  adrift?: Record<string, "gone" | "turned">;
 }
 
 /**
@@ -106,23 +108,28 @@ export function compile(scene: Scene, kernel: Kernel): CompileOutcome {
   // pieces named after the body's edges and the step is "gone" (`in_1354`: an arrow pulled, then a number typed). While the answer is awaited the parts the scene has are kept; the answer's parts come with it.
   const keep = !!result.stale && Object.values(solved.scene.parts).some((p) => p.origin === "body");
   const placed = keep ? solved.scene : withBody(solved.scene, bodyPartsOf(result, cuttingSheets(solved.scene), gearShapes(solved.scene)));
-  const bound = rebindAnchors(keep ? placed : onFaces(placed, graph, result)); // (a relation to an edge of the body that the change took away is moved to the edge that looks most like it, `in_309`)
+  const faced = keep ? { scene: placed, adrift: {} } : onFaces(placed, graph, result);
+  const bound = rebindAnchors(faced.scene); // (a relation to an edge of the body that the change took away is moved to the edge that looks most like it, `in_309`)
   // the drawn parts held to such an edge are solved again against the edge as it is now (the first solve was made before the body was)
   const again = bound.scene !== placed ? solveScene(bound.scene) : null;
   const derived = withSketchNames(withDerived(again ? again.scene : bound.scene));
-  return logged([T0, T1, T2, T3, performance.now()], graph.ops.length, remembered({ scene: Object.keys(cuts).length ? { ...derived, cutOf: cuts } : derived, solve: again ? { ...again, moves: [...solved.moves, ...again.moves] } : solved, kernel: result, errors, ...(bound.lost.length ? { lost: bound.lost } : {}), ...(Object.keys(notes).length ? { notes } : {}), ...(Object.keys(modes).length ? { modes } : {}), ...(Object.keys(problems).length ? { problems } : {}) }));
+  return logged([T0, T1, T2, T3, performance.now()], graph.ops.length, remembered({ scene: Object.keys(cuts).length ? { ...derived, cutOf: cuts } : derived, solve: again ? { ...again, moves: [...solved.moves, ...again.moves] } : solved, kernel: result, errors, ...(bound.lost.length ? { lost: bound.lost } : {}), ...(Object.keys(faced.adrift).length ? { adrift: faced.adrift } : {}), ...(Object.keys(notes).length ? { notes } : {}), ...(Object.keys(modes).length ? { modes } : {}), ...(Object.keys(problems).length ? { problems } : {}) }));
 }
 /**
  * The sketches drawn on a face that the kernel placed again where the face is now (`dec_normal_cad_sketches` stage 6, `in_1975`): their plane and what is drawn on it are put there in the scene too, so the drawing is
  * seen, picked and compared with the body where the body was made from it. Each drawn point is brought onto the plane's new place along the plane's facing, so one drawn after the face moved, already there, stays.
  * Worked out each time, kept nowhere: the stored drawing is as it was drawn.
  */
-function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): Scene {
+function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): { scene: Scene; adrift: Record<string, "gone" | "turned"> } {
   let parts: Record<string, Part> | null = null;
   const done = new Set<string>();
+  const adrift: Record<string, "gone" | "turned"> = {};
+  const lose = (plane: Ref, how: "gone" | "turned"): void => { for (const p of Object.values(scene.parts)) if (p.origin === "drawn" && p.plane === plane && p.sketch) adrift[p.sketch] ??= how; };
   for (const r of result.ops) {
-    if (!r.shift) continue;
+    if (!r.shift && !r.adrift) continue;
     const on = (graph.ops.find((o) => o.id === r.id) as { on?: { plane: Ref; step: string } } | undefined)?.on;
+    if (on && r.adrift) lose(on.plane, r.adrift);
+    if (!r.shift) continue;
     const pl = on ? scene.parts[on.plane] : undefined;
     if (!on || !pl || pl.kind !== "plane" || done.has(pl.ref)) continue;
     done.add(pl.ref);
@@ -145,9 +152,9 @@ function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): Scene 
     if (pl.kind !== "plane" || pl.origin !== "drawn" || !pl.face || asked.has(pl.ref)) continue;
     const n = normalOfPlane(pl);
     const face = Object.values(scene.parts).find((f) => f.kind === "plane" && f.origin === "body" && f.stable === pl.face);
-    if (!face || face.kind !== "plane") continue;
+    if (!face || face.kind !== "plane") { if (Object.values(scene.parts).some((f) => f.kind === "plane" && f.origin === "body" && !!f.stable)) lose(pl.ref, "gone"); continue; } // (the bodies have names and none is this face's)
     const fn = normalOfPlane(face);
-    if (fn[0] * n[0] + fn[1] * n[1] + fn[2] * n[2] < 1 - 1e-6) continue; // (a face that turned: the sketch stays where it was drawn)
+    if (fn[0] * n[0] + fn[1] * n[1] + fn[2] * n[2] < 1 - 1e-6) { lose(pl.ref, "turned"); continue; } // (a face that turned: the sketch stays where it was drawn)
     const d = face.at[0] * n[0] + face.at[1] * n[1] + face.at[2] * n[2], by = d - (pl.at[0] * n[0] + pl.at[1] * n[1] + pl.at[2] * n[2]);
     if (Math.abs(by) < 1e-7) continue;
     parts ??= { ...scene.parts };
@@ -158,7 +165,7 @@ function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): Scene 
       if (Math.abs(k) > 1e-9) parts[p.ref] = { ...p, at: [p.at[0] + n[0] * k, p.at[1] + n[1] * k, p.at[2] + n[2] * k] };
     }
   }
-  return parts ? { ...scene, parts } : scene;
+  return { scene: parts ? { ...scene, parts } : scene, adrift };
 }
 function remembered(o: CompileOutcome): CompileOutcome {
   settled.set(o.scene, { ...o.solve, scene: o.scene, moves: [] });

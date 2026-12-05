@@ -127,7 +127,7 @@ const panel = createPanel(document.body, {
   row: (id, act) => dispatch({ type: "panelRow", id, act }),
   action: (id) => dispatch({ type: "panelAction", id }),
   insert: () => dispatch({ type: "stepInsert" }),
-  tab: (id) => dispatch({ type: "panel", name: id as "bodies" | "history" | "parameters" | "constraints" | "measure" }),
+  tab: (id) => dispatch({ type: "panel", name: id as "bodies" | "history" | "sketches" | "parameters" | "constraints" | "measure" }),
   go: (id) => dispatch({ type: "stepGo", id }),
   edit: (id) => dispatch({ type: "stepEdit", id }),
   set: (id, key, value) => dispatch({ type: "stepSet", id, key, value }),
@@ -238,6 +238,7 @@ const toolChip = createToolChip(document.body, () => dispatch({ type: "escape" }
 const controls = createControls(document.body, {
   menu: (x, y) => dispatch({ type: "menu", x, y, button: true }),
   look: (plane) => dispatch({ type: "look", plane }),
+  list: (name) => dispatch({ type: "panel", name }),
 });
 const env = () => ({ w: view.size().w, h: view.size().h, now: performance.now() });
 const FILE_NAME = "model.cad.json";
@@ -865,6 +866,7 @@ function frame(now: number) {
     const working = notices.update(f.notices, { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
     controls.hint(f.lookHint);
     controls.menuOpen(menu.open);
+    controls.listOpen(state.panel);
     controls.facing(f.facing);
     hintIcons.update(f.hint?.kinds ?? [], onPage(f.hint?.at));
     // a finger has no hover and cannot drag small arrows: each point of a figure being drawn (the ones set, and the next one, held) has a drag icon, joined to it by a dotted line, and so has an arrow or ring that was tapped; a tap anywhere else sets the point held, or applies (`in_283`..`in_288`)

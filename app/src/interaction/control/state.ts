@@ -76,7 +76,7 @@ export interface AppState {
   /** sketching on a plane (`in_1375`): the view is cut along it, the half it looks out to cut away, until Exit sketch is pressed; it is taken when the view goes normal to a plane or a sketch, or a sketch tool begins on one */
   /** the view is kept square to the plane being sketched on: the button in the bar (`in_1385`); turning the view by hand is held off while it is on, a plane that takes the sketch is turned to at once */
   keepNormal?: boolean;
-  sketchOn: { ref: Ref; centre: Vec3; n: Vec3; /** the faces of the body when the sketch mode began: the cut is of these; a face made since (an extrusion into the cut-away space) is not cut (`in_1385`) */ known?: Ref[]; /** the cut is switched off with the bar's cut icon: sketch mode goes on without it */ off?: true } | null;
+  sketchOn: { ref: Ref; centre: Vec3; n: Vec3; /** the faces of the body when the sketch mode began: the cut is of these; a face made since (an extrusion into the cut-away space) is not cut (`in_1385`) */ known?: Ref[]; /** the cut is switched off with the bar's cut icon: sketch mode goes on without it */ off?: true; /** a sketch opened again to be drawn in (`in_1978`): the sketch that is open, and the step it is shown through when a step has hidden it (put away again when the sketch is left) */ edit?: { id: string; shown: string | null } } | null;
   /** the sheet's move icon (`in_459`): which state it is in for the sheet, and the free place it came from to go back to */
   sheetMove: { ref: Ref; mode: 0 | 1 } | null;
   /** the body (or "sketch") that was last in view: "Reset camera" goes back to it (`in_303`) */
@@ -92,7 +92,7 @@ export interface AppState {
   dragSelect?: boolean;
   box: { x0: number; y0: number; x: number; y: number; shift: boolean; remove?: boolean } | null;
   /** the list open from the ⋯ menu (`in_132`) */
-  panel: "bodies" | "history" | "groups" | "parameters" | "constraints" | "measure" | null;
+  panel: "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure" | null;
   /** a repeat being set up: it goes on until Apply or Cancel, and you can work in the world meanwhile (`in_141`) */
   repeat: Repeat | null;
   /** the last "select similar": the parts it began from, the rules in force, and what it selected (the chip shows only while the selection is still that) */

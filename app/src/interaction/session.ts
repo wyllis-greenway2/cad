@@ -298,6 +298,9 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   // a constraint to an edge of the body that the change took away, with no edge that looks like it: said, and the constraint flashes; the change stays (`in_309`)
   const lost = (next.outcome.lost ?? []).filter((id) => !(s.outcome.lost ?? []).includes(id));
   if (lost.length) return { ...next, message: `a constraint to an edge of the body has lost it (${lost.join(", ")}): no edge looks like it now; it holds nothing until the body is as it was`, conflict: { culprits: lost, victims: lost } }; // (the constraint holds nothing now: it flashes and can be deleted, `inv_constraint_uniformity`)
+  // a sketch on a face whose face the change took away, or turned: said once; the change stays and the sketch stays where it was drawn (`in_1978`)
+  const adrift = Object.entries(next.outcome.adrift ?? {}).filter(([k]) => !(k in (s.outcome.adrift ?? {})));
+  if (adrift.length && !next.message) return { ...next, message: adrift.map(([k, how]) => `Sketch ${Number(k.replace(/^\D+/, "")) || k} was drawn on a face of the body that ${how === "gone" ? "is gone" : "faces another way now"}: it stays where it was drawn and no longer follows the body`).join("; ") };
   let odds: string[] = []; // (the standing mates that cannot all hold, `in_329`)
   // standing mates (`in_321`): the ones the change broke are put back in the same step, so one undo takes back the change and the corrections together
   if (!next.outcome.kernel?.stale) {

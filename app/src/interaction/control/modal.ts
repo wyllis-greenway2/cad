@@ -1,5 +1,5 @@
 // Tools and operations that take typing: starting them, typed keys, finishing, cancelling; and the edits that do not depend on the pointer (delete, undo, relations).
-import { sketchesOfStep } from "../../operation/ownership.ts";
+import { sketchesOfStep, sketchOfSelection, planeOfSketch } from "../../operation/ownership.ts";
 import { settings } from "../../shared/settings.ts";
 import { isHard, isFixed, hardCopies } from "../hard.ts";
 import type { Command } from "../../operation/commands.ts";
@@ -44,7 +44,7 @@ import { normalOfPlane, roundOf } from "../../operation/part.ts";
 import type { Plane } from "../../operation/part.ts";
 import { doBodyEye, doDeleteBody, doHideBodies, selectedBodies } from "./bodies.ts";
 import { doParamRemove } from "./history.ts";
-import { constraintOwners } from "../panels.ts";
+import { constraintOwners, sketchLabel } from "../panels.ts";
 import type { AppState } from "./state.ts";
 import { activeOp, movePivot, movePivotTo, gizmoOf } from "./handles.ts";
 import { withPose, orientApply, moverOp, putMover } from "./pose.ts";
@@ -468,6 +468,10 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     if (s.sketchOn) return { ...s, menu: null, sketchOn: s.sketchOn.off ? (({ off: _off, ...rest }) => rest)(s.sketchOn) : { ...s.sketchOn, off: true } };
     return doPlaneNew({ ...s, menu: null }, true);
   }
+  if (id === "sketch:edit") { // (the ring's Edit sketch, `in_1978`: the sketch the selected lines belong to is opened again)
+    const k = sketchOfSelection(sceneOf(s.session), selectionOf(s.session));
+    return k ? doSketchEdit(s, k.id, now) : { ...s, menu: null, session: { ...s.session, message: "select something drawn in one sketch first" } };
+  }
   const closed = { ...s, menu: null };
   if (id === "look") {
     const get = lookup(sceneOf(s.session));
@@ -716,12 +720,28 @@ export function doRelation(s: AppState, i: Extract<Intent, { type: "relation" }>
 }
 
 /** The ⋯ menu's lists: choosing one opens it, choosing it again closes it. */
-export const doPanel = (s: AppState, name: "bodies" | "history" | "groups" | "parameters" | "constraints" | "measure"): AppState => ({ ...s, panel: s.panel === name ? null : name, menu: null });
+export const doPanel = (s: AppState, name: "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure"): AppState => ({ ...s, panel: s.panel === name ? null : name, menu: null });
 /** A row of the open list: a body is selected, a step is taken out of the history. */
 /** Choose a sketch (`in_621`): its drawn parts (the outer lines or the circle, and the figures inside it) are selected and it is shown in the picture, so it can be looked at, measured and held by constraints as any drawn figure. `id` is `fig:<step>:<which figure of the step>`, or the face of a figure no step has taken. */
 /** The first step made from the sketch `kid`, by its id (what shows a sketch is a step's id, `showSketch`), and the sketch a step was made from. */
 const stepOfSketch = (sc: ReturnType<typeof sceneOf>, kid: string): string | null => sc.steps.find((st) => sketchesOfStep(sc, st).includes(kid))?.id ?? null;
 const sketchOfStep = (sc: ReturnType<typeof sceneOf>, id: string): string | null => { const st = sc.steps.find((x) => x.id === id); return st ? sketchesOfStep(sc, st)[0] ?? null : null; };
+/**
+ * A sketch is opened again to be drawn in (`in_1978`): from its pencil in the lists, or from the ring's Edit sketch with any part of it selected. The view goes square to its plane and is cut along it,
+ * the sketch is shown if a step had hidden it, and what is drawn from now belongs to it, until Exit sketch (or Escape with nothing else open, or a body made from it).
+ */
+export function doSketchEdit(s: AppState, kid: string, now: number): AppState {
+  const sc = sceneOf(s.session);
+  const say = (message: string): AppState => ({ ...s, menu: null, session: { ...s.session, message } });
+  if (s.op || s.repeat) return say("finish or cancel what is open first");
+  const ref = planeOfSketch(sc, kid), pl = ref ? sc.parts[ref] : undefined;
+  if (!ref || pl?.kind !== "plane") return say("nothing is drawn in this sketch any more");
+  const st = stepOfSketch(sc, kid);
+  const turned = turnToPlane({ ...s, menu: null, tool: null }, pl, false, now);
+  if (!turned.sketchOn) return say("the plane of this sketch cannot be looked at");
+  return { ...turned, sketchOn: { ...turned.sketchOn, edit: { id: kid, shown: st && s.showSketch !== st ? st : null } }, showSketch: st ?? s.showSketch,
+    session: { ...turned.session, sketchNow: { id: kid, plane: ref }, message: `${sketchLabel(kid)} is open: what is drawn now belongs to it. Exit sketch closes it.` } };
+}
 function doSketchPick(s: AppState, id: string): AppState {
   const sc = sceneOf(s.session);
   let parts: Ref[] = [];
@@ -745,8 +765,9 @@ function doSketchPick(s: AppState, id: string): AppState {
   parts = parts.filter((q) => q in sc.parts);
   return withSession({ ...s, showSketch: show ?? s.showSketch, menu: null }, { ...s.session, click: { ...s.session.click, selection: parts }, message: null });
 }
-export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick"): AppState {
+export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick", now = 0): AppState {
   if (act === "pick") return doSketchPick(s, id);
+  if (act === "edit" && id.startsWith("sk:")) return s.sketchOn?.edit?.id === id.slice(3) ? { ...s, sketchOn: null, tool: null, resume: null } : doSketchEdit(s, id.slice(3), now); // (a sketch's pencil: it is opened to be drawn in, or, open already, closed, `in_1978`)
   if (act === "remove" && s.panel === "parameters") return doParamRemove(s, id); // (the cross of a parameter, `dec_named_parameters`)
   if (act === "remove" && s.panel === "constraints") return withSession(s, run(s.session, { type: "removeRelation", id })); // (the cross of a constraint)
   if (act === "select" && (s.panel === "constraints" || id.startsWith("rels:"))) { // (a constraint, or the constraints of a step: the parts they tie are selected)

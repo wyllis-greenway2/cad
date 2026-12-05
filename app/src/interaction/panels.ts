@@ -13,10 +13,10 @@ import type { Group } from "../operation/groups.ts";
 import { groupsOf, membersOf, parentOf } from "../operation/groups.ts";
 import { hardOverlaps, overlapBlame, hardNames } from "./hard.ts";
 
-export type PanelKind = "bodies" | "history" | "groups" | "parameters" | "constraints" | "measure";
+export type PanelKind = "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure";
 /** The lists that are the parts of the one Model panel, in the order of its tabs (`dec_model_panel`). */
-const MODEL_TABS: readonly { id: PanelKind; label: string }[] = [{ id: "history", label: "Steps" }, { id: "bodies", label: "Bodies" }, { id: "constraints", label: "Constraints" }, { id: "parameters", label: "Parameters" }, { id: "measure", label: "Measure" }];
-export interface PanelRow { id: string; label: string; /** selected (a body) */ active: boolean; /** can be taken out (a step) */ removable: boolean; /** a repeat of the body: it can be opened again to change its numbers (`in_257`) */ edit?: boolean; /** why this step could not be made, when it could not (it is shown in red) */ error?: string; /** an extrusion: its hidden sketch can be shown (`in_228`); true while it is shown */ sketch?: boolean; /** a body: the eye (`dec_hidden_bodies`): true when it is hidden, false when it is shown */ hidden?: boolean; /** a step that comes after the cursor (`dec_history_navigation`): faded, gone back to by choosing it */ future?: boolean; /** the step the cursor is at */ current?: boolean; /** the numbers of the step that can be changed (only at the last step), and whether they are open */ fields?: { key: string; label: string; value: number; /** the formula it is tied to */ expr?: string }[]; open?: boolean; /** a parameter (`dec_named_parameters`): its formula, and its value (`null` when the formula cannot be made, `error` says why) */ param?: { name: string; expr: string; value: number | null }; /** a second, smaller line under the label (a sketch: its step, its body and its status) */ detail?: string; /** a sketch: choosing its row selects the sketch's drawn parts and shows it (`dec_model_panel`, `in_621`); the id of what is chosen */ pickId?: string; /** a row shown under the step that owns it (a sketch, a body, its constraints): what choosing it does */ child?: "select" | "sketch" | "pick" }
+const MODEL_TABS: readonly { id: PanelKind; label: string }[] = [{ id: "history", label: "Steps" }, { id: "bodies", label: "Bodies" }, { id: "sketches", label: "Sketches" }, { id: "constraints", label: "Constraints" }, { id: "parameters", label: "Parameters" }, { id: "measure", label: "Measure" }];
+export interface PanelRow { id: string; label: string; /** selected (a body) */ active: boolean; /** can be taken out (a step) */ removable: boolean; /** a repeat of the body: it can be opened again to change its numbers (`in_257`) */ edit?: boolean; /** why this step could not be made, when it could not (it is shown in red) */ error?: string; /** an extrusion: its hidden sketch can be shown (`in_228`); true while it is shown */ sketch?: boolean; /** a sketch: its pencil opens it to be drawn in again (`in_1978`); true while it is open */ draw?: boolean; /** a body: the eye (`dec_hidden_bodies`): true when it is hidden, false when it is shown */ hidden?: boolean; /** a step that comes after the cursor (`dec_history_navigation`): faded, gone back to by choosing it */ future?: boolean; /** the step the cursor is at */ current?: boolean; /** the numbers of the step that can be changed (only at the last step), and whether they are open */ fields?: { key: string; label: string; value: number; /** the formula it is tied to */ expr?: string }[]; open?: boolean; /** a parameter (`dec_named_parameters`): its formula, and its value (`null` when the formula cannot be made, `error` says why) */ param?: { name: string; expr: string; value: number | null }; /** a second, smaller line under the label (a sketch: its step, its body and its status) */ detail?: string; /** a sketch: choosing its row selects the sketch's drawn parts and shows it (`dec_model_panel`, `in_621`); the id of what is chosen */ pickId?: string; /** a row shown under the step that owns it (a sketch, a body, its constraints): what choosing it does */ child?: "select" | "sketch" | "pick" }
 export interface Panel { kind: PanelKind; title: string; rows: PanelRow[]; /** the History: the cursor is at the last step (the numbers can be changed); else a line says where it is */ note?: string; /** buttons for the whole list (the Bodies list: select all and none, hide all and show all) */ actions?: { id: string; label: string; title: string }[]; /** the Measure tab: what the selection is, in numbers (`dec_measure_report`) */ sections?: { title: string; lines: { label: string; value: string }[] }[]; /** the History, before its last step: the switch that makes what is done go in at the cursor (`dec_insert_step`) */ insert?: { on: boolean }; /** the Model panel's tabs; the one that is open is `on` */ tabs?: { id: PanelKind; label: string; on: boolean }[] }
 
 const n = (v: unknown): string => String(Math.round(Number(v) * 100) / 100);
@@ -177,7 +177,7 @@ function stepFields(st: Step): { key: string; label: string; value: number; expr
  * The steps of the History (`dec_history_navigation`): those of the model at the cursor, then those that come after it (faded), each with its numbers when the cursor is at the last step; the step the cursor is at is
  * marked.
  */
-const historyPanel = (history: History, errors0: Record<string, string>, shown: string | null, editing: string | null, selection: readonly Ref[] = []): Panel => {
+const historyPanel = (history: History, errors0: Record<string, string>, shown: string | null, editing: string | null, selection: readonly Ref[] = [], open: string | null = null): Panel => {
   const scene = history.scene;
   // the hard bodies that overlap after the history is replayed: the step to look at is marked (`in_478`)
   const errors: Record<string, string> = { ...errors0 };
@@ -189,7 +189,7 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
   const listed = new Set<string>();
   const shownStep = shown ? scene.steps.find((x) => x.id === shown) : undefined;
   const shownSketch = shownStep ? sketchesOfStep(scene, shownStep)[0] ?? null : null;
-  const sketchRow = (k: string, on: boolean, used: boolean): PanelRow => ({ id: `sk:${k}`, pickId: `sk:${k}`, label: `Sketch ${Number(k.replace(/^\D+/, "")) || k}`, active: on, removable: false, ...(used ? { sketch: on } : { detail: "no step is made from it yet" }) });
+  const sketchRow = (k: string, on: boolean, used: boolean): PanelRow => sketchRowOf(k, on, used, open === k, errors[`sk:${k}`]);
   const rows: PanelRow[] = [
     ...scene.steps.flatMap((st, i): PanelRow[] => {
       const fields = atEnd ? stepFields(st) : [];
@@ -211,10 +211,22 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
   const inserting = !atEnd && !!history.inserting;
   return { kind: "history", title: "History", rows, ...(atEnd ? {} : { insert: { on: inserting }, note: inserting ? "Inserting after the marked step: what you make goes in here and the faded steps after it are made again." : "Looking at an earlier step. Doing something here drops the faded steps (or choose Insert here to put it in at this point); choose the last step to change numbers." }) };
 };
-const panelOf0 = (kind: PanelKind | null, scene: Scene, selection: readonly Ref[], errors: Record<string, string> = {}, shownSketch: string | null = null, history?: History, editing: string | null = null): Panel | null => (kind === "bodies" ? bodiesPanel(scene, selection) : kind === "history" ? historyPanel(history ?? ({ commands: [], cursor: 0, snapshots: [scene], scene } as unknown as History), errors, shownSketch, editing, selection) : kind === "groups" ? groupsPanel(scene, selection) : null);
+/** The name a sketch goes by: its number. */
+export const sketchLabel = (k: string): string => `Sketch ${Number(k.replace(/^\D+/, "")) || k}`;
+/** A sketch's row: its eye when a step has hidden it, and its pencil, which opens it to be drawn in again and is lit while it is open (`in_1978`). */
+const sketchRowOf = (k: string, on: boolean, used: boolean, open: boolean, error?: string): PanelRow => ({ ...(error ? { error } : {}), id: `sk:${k}`, pickId: `sk:${k}`, label: sketchLabel(k), active: on || open, removable: false, draw: open, ...(used ? { sketch: on } : { detail: "no step is made from it yet" }), ...(error ? { detail: error } : {}) });
+/** The Sketches list (`in_1978`): every sketch of the model in the order they were begun, each with its pencil. */
+function sketchesPanel(scene: Scene, shown: string | null, open: string | null, errors: Record<string, string> = {}): Panel {
+  const used = new Set(scene.steps.flatMap((st) => sketchesOfStep(scene, st)));
+  const shownStep = shown ? scene.steps.find((x) => x.id === shown) : undefined;
+  const shownSketch = shownStep ? sketchesOfStep(scene, shownStep)[0] ?? null : null;
+  const all = [...new Set(Object.values(scene.parts).flatMap((p) => (p.origin === "drawn" && p.sketch ? [p.sketch] : [])))].sort();
+  return { kind: "sketches", title: "Sketches", rows: all.map((k) => sketchRowOf(k, shownSketch === k, used.has(k), open === k, errors[`sk:${k}`])), ...(all.length ? {} : { note: "Nothing is drawn yet. A sketch begins when you draw on a plane or on a face of a body." }) };
+}
+const panelOf0 = (kind: PanelKind | null, scene: Scene, selection: readonly Ref[], errors: Record<string, string> = {}, shownSketch: string | null = null, history?: History, editing: string | null = null, open: string | null = null): Panel | null => (kind === "bodies" ? bodiesPanel(scene, selection) : kind === "history" ? historyPanel(history ?? ({ commands: [], cursor: 0, snapshots: [scene], scene } as unknown as History), errors, shownSketch, editing, selection, open) : kind === "sketches" ? sketchesPanel(scene, shownSketch, open, errors) : kind === "groups" ? groupsPanel(scene, selection) : null);
 /** The panel for a kind, the three lists of the Model panel with its tabs (`dec_model_panel`). */
-export const panelOf = (kind: PanelKind | null, scene: Scene, selection: readonly Ref[], errors: Record<string, string> = {}, shownSketch: string | null = null, history?: History, editing: string | null = null): Panel | null => {
-  const p = kind === "parameters" ? parametersPanel(scene) : kind === "constraints" ? constraintsPanel(scene, selection) : kind === "measure" ? ({ kind: "measure", title: "Measure", rows: [], sections: measureReport(scene, selection) } as Panel) : panelOf0(kind, scene, selection, errors, shownSketch, history, editing);
+export const panelOf = (kind: PanelKind | null, scene: Scene, selection: readonly Ref[], errors: Record<string, string> = {}, shownSketch: string | null = null, history?: History, editing: string | null = null, /** the sketch that is open to be drawn in (`in_1978`) */ open: string | null = null): Panel | null => {
+  const p = kind === "parameters" ? parametersPanel(scene) : kind === "constraints" ? constraintsPanel(scene, selection) : kind === "measure" ? ({ kind: "measure", title: "Measure", rows: [], sections: measureReport(scene, selection) } as Panel) : panelOf0(kind, scene, selection, errors, shownSketch, history, editing, open);
   return p && p.kind !== "groups" ? { ...p, title: "Model", tabs: MODEL_TABS.map((t) => ({ ...t, on: t.id === p.kind })) } : p;
 };
 

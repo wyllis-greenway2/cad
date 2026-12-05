@@ -5,7 +5,7 @@ import { planeCutOf, planeOfTool } from "./control/section.ts";
 import { droppedBy } from "./dropped.ts";
 import type { Intent } from "../shared/input.ts";
 import { figureRefs } from "../operation/scene.ts";
-import { sketchIdOf } from "../operation/ownership.ts";
+import { sketchIdOf, sketchOfSelection, planeOfSketch } from "../operation/ownership.ts";
 import { isLive } from "./operations.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { AppState, Env } from "./control/state.ts";
@@ -89,6 +89,9 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     const back = i.type === "escape" && !next.sketchOn && !next.tool && next.sketchBack.ref in sceneOf(next.session).parts && s.opBase !== null && next.session.history.cursor <= s.opBase;
     next = { ...next, sketchBack: null, ...(back ? { sketchOn: next.sketchBack } : {}) };
   }
+  // a sketch that was opened again is left (`in_1978`): if opening it had shown it through its step, it is put away as it was
+  { const was = s.sketchOn?.edit ?? s.sketchBack?.edit, is = next.sketchOn?.edit ?? next.sketchBack?.edit;
+    if (was && is?.id !== was.id && was.shown && next.showSketch === was.shown) next = { ...next, showSketch: null }; }
   if (next.bubbleShift.measure && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) { const { measure: _gone, ...rest } = next.bubbleShift; next = { ...next, bubbleShift: rest }; } // (the measurement of another selection stands where it stands by itself, `in_1910`)
   // what was just drawn or moved in a sketch is remembered for a short time, for what it is close to to be offered (`in_1917`); any other change of the model forgets it
   if (next.session.history.scene !== s.session.history.scene) {
@@ -111,10 +114,14 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   const shownPlane = shownStep ? (next.session.history.scene.parts[figureRefs(shownStep)[0] ?? ""] as { plane?: Ref | null } | undefined)?.plane ?? null : null; // (the plane the extrusion's sketch is on, now: it may have been carried with the body)
   const reveal = next.tool?.reveal ? next.tool.plane : shownPlane;
   // (asked for by its body's pencil or its row: that one sketch of the plane, and what is drawn while it is shown belongs to it, `dec_normal_cad_sketches` stage 1)
-  const shownSketch = shownStep && !next.tool?.reveal ? sketchIdOf(next.session.history.scene, figureRefs(shownStep)[0] ?? ("" as Ref)) ?? null : null;
+  const opened = next.sketchOn?.edit ?? next.sketchBack?.edit; // (a sketch opened again with its pencil: that one, not the first of the step it is shown through, `in_1978`)
+  const shownSketch = shownStep && !next.tool?.reveal ? (opened && opened.shown === next.showSketch ? opened.id : sketchIdOf(next.session.history.scene, figureRefs(shownStep)[0] ?? ("" as Ref)) ?? null) : null;
   if ((next.session.reveal ?? null) !== reveal || (next.session.revealSketch ?? null) !== shownSketch) next = { ...next, session: { ...next.session, reveal, revealSketch: shownSketch } };
   if (next.showSketch !== s.showSketch) next = { ...next, session: { ...next.session, sketchNow: shownSketch && shownPlane ? { id: shownSketch, plane: shownPlane } : null } }; // (a sketch opened again is the one drawn in; put away, none is)
   if (s.sketchOn && !next.sketchOn && !next.sketchBack && next.session.sketchNow && next.showSketch === s.showSketch) next = { ...next, session: { ...next.session, sketchNow: null } }; // (sketching was left: the sketch is ended, and what is drawn next begins a new one)
+  // a sketch that is open is the one drawn in, whatever else was shown or put away meanwhile (`in_1978`); a sketch tool begun with something of one sketch selected goes on in that sketch
+  if (next.sketchOn?.edit && next.session.sketchNow?.id !== next.sketchOn.edit.id) { const pl = planeOfSketch(sceneOf(next.session), next.sketchOn.edit.id); if (pl) next = { ...next, session: { ...next.session, sketchNow: { id: next.sketchOn.edit.id, plane: pl } } }; }
+  else if (next.tool && !s.tool && !next.sketchOn?.edit) { const k = sketchOfSelection(sceneOf(s.session), selectionOf(s.session)); if (k && next.session.sketchNow?.id !== k.id) next = { ...next, session: { ...next.session, sketchNow: k } }; }
   if (next.cut && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, cut: null }; // (a cut is about the bodies that were selected: choosing something else gives it up)
   if (next.handleSel && (i.type === "begin" || i.type === "runAction")) next = { ...next, handleSel: null }; // (a new operation starts with its arrows alone)
   // the axes chosen for a free drag belong to the body selected and the move: choosing something else, or a new operation, drops them (`in_299`)
@@ -253,7 +260,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "motionFix": return doMotionFix(s, i.act, env.now);
     case "motionClose": return { ...s, motion: null };
     case "panel": return doPanel(s, i.name);
-    case "panelRow": return doPanelRow(s, i.id, i.act);
+    case "panelRow": return doPanelRow(s, i.id, i.act, env.now);
     case "panelAction": return doBodiesAction(s, i.id);
     case "stepGo": return doStepGo(s, i.id);
     case "stepEdit": return doStepEdit(s, i.id);

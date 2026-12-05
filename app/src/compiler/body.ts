@@ -123,7 +123,10 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
       if (m) for (const r of (f.ranges as { start: number; count: number }[] | undefined) ?? [{ start: f.start, count: f.count }]) for (let i = r.start; i < r.start + r.count; i++) { const ix = m.triangles[i]!; mesh.push(m.vertices[ix * 3]!, m.vertices[ix * 3 + 1]!, m.vertices[ix * 3 + 2]!); }
       const ex = f.exact as { center: Vec3; radius: number } | undefined;
       const curved = { axis, center, radius: f.radius as number, lo: f.lo as number, hi: f.hi as number, convex: f.convex !== false, ...(ex ? { exact: { center: ex.center.map((v, i) => (i === axis ? (f.lo as number) : v)) as unknown as Vec3, radius: ex.radius } } : {}) };
-      out.push({ ...base, ref: cylName(curved), kind: "plane", at: center, u: dirs[0]!, v: dirs[1]!, curved, ...(mesh.length ? { mesh } : {}), ...(many && f.body !== undefined ? { of: bodyPart(f.body as number) } : {}) });
+      // its lasting name (`dec_stable_reference_mechanism`, `in_1978`): the round face the kernel named on this axis with this radius, a point of which lies between the wall's two ends
+      const named = (result.faceNames ?? []).filter((q) => q.kind === "cyl" && q.o && Math.abs(Math.abs(q.n[axis]!) - 1) < 1e-6 && Math.abs((q.r ?? -1) - curved.radius) < 1e-4 && e.every((i) => Math.abs(q.o![i]! - center[i]!) < 1e-4) && q.c[axis]! > curved.lo - 1e-4 && q.c[axis]! < curved.hi + 1e-4);
+      const stable = named.length === 1 ? named[0]!.name : undefined; // (two that fit, the halves of a wall split by a step: neither is taken)
+      out.push({ ...base, ref: cylName(curved), kind: "plane", at: center, u: dirs[0]!, v: dirs[1]!, curved, ...(stable ? { stable } : {}), ...(mesh.length ? { mesh } : {}), ...(many && f.body !== undefined ? { of: bodyPart(f.body as number) } : {}) });
       continue;
     }
     if (f.type === "surf") {

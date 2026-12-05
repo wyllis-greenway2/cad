@@ -3,7 +3,7 @@ id: dec_normal_cad_sketches
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1959, in_1958, in_1957, in_1956, in_1955
+human_input: in_1978, in_1959, in_1958, in_1957, in_1956, in_1955
 date: 2026-12-05
 depends_on:
   - dec_sketch_whole_after_extrude: this finishes it (rule 4', the sketch stays where it was drawn) and replaces its "joined before the step" rule with sketches that are things of their own
@@ -37,6 +37,15 @@ The human asked (`in_1958`) to make sketches fully like a normal CAD program, an
 - Stage 6 (`in_1975`), built on the names of `dec_stable_reference_mechanism`: (a) a reference to an edge or a flat face of a body keeps its lasting name (`EdgeAnchor.name`, `withAnchors`) and is found by it first (`rebindAnchors`), by likeness only when the body has no such name; (b) a plane drawn on a face keeps the face's name (`Plane.face`, `planeForDrawing`); the graph gives the sketch's operation the name and the body before its step (`on`), the kernel places the sketch where that face is now when it has moved along its facing and says by how much (`shift`), and `onFaces` (`compiler/compile.ts`) puts the plane and what is drawn on it there in the scene, each time, the stored drawing staying as drawn. A sketch on a face that no step is made from yet has no operation in the kernel: `onFaces` puts it where the body as it is now has the face of that name. Tests, six, passing when run alone (`in_1977`): `test/facesketch.test.ts` (stage 5: the owner named, carried by its body alone, a constraint let go and shown broken; stage 6: the pocket, the unused sketch, the reference by name). Looked at once in node: a pocket drawn on a block's top stays 3 deep from the top when the block is made 14 or 6 tall. Not built: a face that turned or is gone (the sketch stays where it was drawn, with no word); round faces and edges beside them as references by name (the app's parts for them carry no name); a sketch on a face scaled since.
 
 Order proposed: a testing session first (the rewrite of `consumed` has not been run); then 1 and 2 together; then 3; 4; 5 and 7; 6 with the engine.
+
+## Entering and leaving a sketch (`in_1978`)
+The human asked for a real way into and out of a sketch, and gave its shape: the view goes to the sketch's plane and is cut along it (as the other app did), the sketch is recorded, and there are two ways back into it: with any part of it selected, "sketch" goes on sketching in it; and from the sketches, its edit. Under the "..." icon there is a small icon for the bodies and one for the sketches. Built:
+- **In:** drawing on a plane or a face begins a sketch, as before. A sketch that is there is opened again by its pencil (its row in the Sketches list or in the steps) or by the ring's Sketch, Edit sketch with anything of it selected (`doSketchEdit`, `interaction/control/modal.ts`): the view turns square to its plane and is cut along it (`sketchOn`, with `edit: { id, shown }`), the sketch is shown if a step had hidden it, and what is drawn belongs to it (`Session.sketchNow`, held to the open sketch by the controller). A sketch tool begun with something of one sketch selected goes on in that sketch as well.
+- **Out:** Exit sketch in the bar, Escape with nothing else open, the pencil of the open sketch pressed again, or making a body from it. The cut goes, a sketch that opening had shown is put away again, and what is drawn next begins a new sketch.
+- **The lists:** two small icons under the "..." button open the Bodies list and the Sketches list (`ui/controls.ts`); the Sketches list is a tab of the Model panel again, one row for each sketch (not for each figure, and with no status), with its eye and its pencil.
+- **A face that is gone or has turned (`in_1978`, "the other problems"):** a sketch on a face whose face the body no longer has, or that faces another way, stays where it was drawn; it is said once when it happens and its row is red with the reason (`CompileOutcome.adrift`: from the kernel for a sketch a step is made from, as the body was before that step; from the body as it is for one no step uses).
+- **Round walls by name:** a full round wall of a body carries the lasting name the kernel gave it (`compiler/body.ts`), so a reference to it is found by name as edges and flat faces are; circular edges already carried theirs.
+Details the AI chose, not yet reviewed by the human: the camera turns to the plane when a sketch is opened; the button keeps the words "Exit sketch"; the Sketches list is also a tab; opening a sketch is refused while an operation or a repeat is open.
 
 ## Rationale
 

@@ -100,6 +100,22 @@ export function sketchesOfStep(s: Scene, st: Scene["steps"][number]): string[] {
  * The sketch a drawn thing belongs to (`dec_normal_cad_sketches` stage 1): its own mark; for a figure, that of its circle or its first side; for a piece or a crossing the plane's curves were cut into, that of the curve
  * it was cut from. Undefined for what was made another way (a gear's outline, a hand-made scene).
  */
+/** The one sketch the drawn parts of a selection belong to (`in_1978`): null with none drawn in it, or with parts of two sketches. */
+export function sketchOfSelection(s: Scene, sel: readonly Ref[]): { id: string; plane: Ref } | null {
+  let found: { id: string; plane: Ref } | null = null;
+  for (const r of sel) {
+    const p = s.parts[r];
+    if (!p || p.origin !== "drawn" || !p.sketch || !p.plane) continue;
+    if (found && found.id !== p.sketch) return null;
+    found = { id: p.sketch, plane: p.plane };
+  }
+  return found;
+}
+/** The plane a sketch is on: that of the first part drawn in it. */
+export function planeOfSketch(s: Scene, kid: string): Ref | null {
+  for (const p of Object.values(s.parts)) if (p.origin === "drawn" && p.sketch === kid && p.plane) return p.plane;
+  return null;
+}
 export function sketchIdOf(s: Scene, r: Ref): string | undefined {
   const p = s.parts[r];
   if (!p) return undefined;

@@ -140,11 +140,13 @@ test("when no edge looks like the one a relation named, or two look alike, it is
   const done = scene(run(s, actionsFor(scene(s), [circle.ref, edge.ref]).find((a) => a.id === "concentric")!.run()));
   const rel = done.relations.find((r) => r.kind === "concentric")!;
   const gone = "b/body/e@1,2,3~4,5,6~7,8,9" as Ref;
-  const fake = (anchor: Partial<NonNullable<typeof rel.anchors>[string]>) => ({ ...done, relations: done.relations.map((r) => (r === rel ? { ...r, parts: [r.parts[0]!, gone], anchors: { [gone]: { ...rel.anchors![edge.ref]!, ...anchor } } } : r)) });
+  const fake = (anchor: Partial<NonNullable<typeof rel.anchors>[string]>) => ({ ...done, relations: done.relations.map((r) => (r === rel ? { ...r, parts: [r.parts[0]!, gone], anchors: { [gone]: (({ name: _name, ...byLooks }) => ({ ...byLooks, ...anchor }))(rel.anchors![edge.ref]!) } } : r)) }); // (without the edge's lasting name: these are the cases where the edge is found by what it looks like; by name it is found first, `in_1975`)
   // facing a way no edge does: nothing to take
   const none = rebindAnchors(fake({ normal: [1, 0, 0] }));
   assert.deepEqual(none.lost, [rel.id]);
   assert.equal(none.scene.relations.find((r) => r.id === rel.id)!.parts[1], gone, "left as it was");
+  // with its lasting name it is found by the name, whatever the description says (`dec_normal_cad_sketches` stage 6, `in_1975`)
+  if (rel.anchors![edge.ref]!.name) assert.deepEqual(rebindAnchors(fake({ normal: [1, 0, 0], name: rel.anchors![edge.ref]!.name })).lost, []);
   // an edge that looks like the one that was there: taken
   const some = rebindAnchors(fake({}));
   assert.deepEqual(some.lost, []);
