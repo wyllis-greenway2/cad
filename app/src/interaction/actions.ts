@@ -79,7 +79,14 @@ function refusal(scene: Scene, r: { why: string; into?: Ref[] }, again: () => { 
 /** Every relation and operation that applies to the selection, relations first, in the order of the table. */
 export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
   // an edge of the body that lies where a sketch part was is that sketch part: the sketch belongs to the body but is still a regular sketch (`in_210`); a change it cannot take is refused and flashes
-  const selection = [...new Set(selection0.map((r) => sketchOfEdge(scene, r)?.ref ?? r))]; // (the two ends of one extrusion are one sketch part)
+  // (`dec_normal_cad_sketches` stage 4, `in_1963`: only when everything selected is of one sketch, which is then what is changed. An edge selected with a drawing of another sketch, or with an edge of another body, stays
+  // the edge: the relation is a reference to the body, which the drawing follows and which never holds the body.)
+  const sources = selection0.map((r) => sketchOfEdge(scene, r)?.ref ?? null);
+  const sketchKey = (r: Ref): string => { const p = scene.parts[r]; return p?.sketch ?? `plane:${p && "plane" in p ? p.plane ?? "" : ""}`; };
+  // (a part of the world, an axis or the origin, is of no sketch and of every one)
+  const keys = new Set(selection0.filter((r) => scene.parts[r]?.origin !== "world" && !r.startsWith("w/")).map((r) => selection0.indexOf(r)).map((i) => [selection0[i]!, i] as const).map(([r, i]) => (sources[i] ? sketchKey(sources[i]!) : scene.parts[r]?.origin === "drawn" && scene.parts[r]?.kind !== "plane" ? sketchKey(r) : `other:${r}`)));
+  const oneSketch = keys.size <= 1;
+  const selection = [...new Set(selection0.map((r, i) => (oneSketch ? sources[i] ?? r : r)))]; // (the two ends of one extrusion are one sketch part)
   const get = lookup(scene);
   const sel = ordered(selection, get).filter((r) => get(r));
   if (!sel.length) return [];

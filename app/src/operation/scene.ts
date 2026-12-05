@@ -24,6 +24,9 @@ export interface EdgeAnchor {
   kind?: "line" | "point" | "face";
   center: [number, number, number]; radius: number; normal: [number, number, number]; t: number;
   axis?: [number, number, number];
+  /** the last step there was when this was written ("" for none), and the body the part was of (its name; none with one body): the description is taken through the moves, turns and scales that body has had since, so the relation follows the body (`dec_normal_cad_sketches` stage 4) */
+  after?: string;
+  body?: string;
 }
 export interface Relation {
   id: string;

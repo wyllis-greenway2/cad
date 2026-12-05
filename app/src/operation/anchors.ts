@@ -5,6 +5,8 @@ import type { Scene, Relation, EdgeAnchor } from "./scene.ts";
 import { lookup } from "./scene.ts";
 import type { Plane } from "./part.ts";
 import { normalOfPlane, roundOf, traceOfFace } from "./part.ts";
+import { NONE, applyPoint, applyDir, compose, motionOf } from "./frames.ts";
+import type { Rigid } from "./frames.ts";
 
 export interface AnchorRound { ref: Ref; center: Vec3; radius: number; /** how far the edge is from the plane, along its facing (0: in it) */ offset: number }
 export interface AnchorLine { ref: Ref; a: Vec3; b: Vec3; offset: number }
@@ -177,8 +179,33 @@ export function withAnchors(scene: Scene, rel: Relation): Relation {
   const pl = drawn && "plane" in drawn && drawn.plane ? get(drawn.plane) : undefined;
   const axis = pl?.kind === "plane" ? normalOfPlane(pl) : null; // (the facing of the sketch the relation is in)
   const anchors: Record<string, EdgeAnchor> = { ...(rel.anchors ?? {}) };
-  for (const r of rel.parts) if (!(r in anchors)) { const a = describeEdge(scene, r, axis); if (a) anchors[r] = a; }
+  const after = scene.steps[scene.steps.length - 1]?.id ?? "";
+  for (const r of rel.parts) if (!(r in anchors)) {
+    const a = describeEdge(scene, r, axis);
+    const of = get(r)?.of, owner = of ? get(of) : undefined, body = owner?.kind === "body" ? owner.id : undefined;
+    if (a) anchors[r] = { ...a, after, ...(body ? { body } : {}) };
+  }
   return Object.keys(anchors).length ? { ...rel, anchors } : rel;
+}
+
+/**
+ * The description as the body has it now (`dec_normal_cad_sketches` stage 4, `in_1963`): taken through the moves, turns and scales its body has had since it was written. A relation to an edge of a body is a reference:
+ * it follows the body wherever a step takes it, and is looked for by likeness only for what else changed. One written before this was kept (no `after`) is as it was.
+ */
+function carried(scene: Scene, a: EdgeAnchor): EdgeAnchor {
+  if (a.after === undefined) return a;
+  const from = a.after === "" ? -1 : scene.steps.findIndex((st) => st.id === a.after);
+  if (from < 0 && a.after !== "") return a;
+  let m: Rigid = NONE;
+  for (const st of scene.steps.slice(from + 1)) {
+    if (st.params.body && st.params.body !== a.body) continue; // (a move of another body alone)
+    const r = motionOf(st);
+    if (r) m = compose(m, r);
+  }
+  if (m === NONE) return a;
+  const kind = a.kind ?? "circle";
+  // (a corner's `normal` and every `axis` are the facing of the sketch's plane, which stays)
+  return { ...a, center: applyPoint(m, a.center) as [number, number, number], radius: a.radius * m.k, ...(kind === "point" ? {} : { normal: applyDir(m, a.normal) as [number, number, number] }) };
 }
 
 /**
@@ -211,8 +238,9 @@ export function rebindAnchors(scene: Scene): { scene: Scene; lost: string[] } {
     let parts = rel.parts;
     let anchors = rel.anchors;
     for (const [i, ref] of rel.parts.entries()) {
-      const want = rel.anchors[ref];
-      if (!want || get(ref)) continue; // (not a named part of the body, or still there)
+      const kept = rel.anchors[ref];
+      if (!kept || get(ref)) continue; // (not a named part of the body, or still there)
+      const want = carried(scene, kept); // (where the body's moves since have taken it)
       const kind = kindOf(want) as "circle" | "line" | "point" | "face";
       lazy(kind);
       const axis = (want.axis ?? want.normal) as Vec3;
@@ -238,7 +266,7 @@ export function rebindAnchors(scene: Scene): { scene: Scene; lost: string[] } {
       if (!best || best.score > reach || (next && next.score - best.score < 0.5)) { lost.push(rel.id); continue; }
       parts = parts.map((q, k) => (k === i ? best.ref : q));
       const { [ref]: _old, ...rest } = anchors;
-      anchors = { ...rest, [best.ref]: want }; // (the description stays the one it was made with: the next change is judged against it)
+      anchors = { ...rest, [best.ref]: kept }; // (the description stays the one it was made with: the next change is judged against it)
     }
     return parts === rel.parts ? rel : { ...rel, parts, anchors };
   });
