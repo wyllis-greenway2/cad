@@ -1,9 +1,9 @@
 ---
 id: dec_normal_cad_sketches
 kind: decision
-status: provisional
-origin: ai-unreviewed
-human_input: in_1958, in_1957, in_1956, in_1955
+status: accepted
+origin: ai-proposed-human-approved
+human_input: in_1959, in_1958, in_1957, in_1956, in_1955
 date: 2026-12-05
 depends_on:
   - dec_sketch_whole_after_extrude: this finishes it (rule 4', the sketch stays where it was drawn) and replaces its "joined before the step" rule with sketches that are things of their own
@@ -12,9 +12,9 @@ depends_on:
   - dec_stable_references: stage 6 is that entry's unbuilt part (lasting names for edges and curved faces)
 alternative_to:
 ---
-# Sketches as usual CAD programs have them: a plan in stages (proposed, not approved)
+# Sketches as usual CAD programs have them: a plan in stages
 
-The human asked (`in_1958`) to make sketches fully like a normal CAD program, and said old files need not keep working. This is the AI's plan; nothing here is built or approved.
+The human asked (`in_1958`) to make sketches fully like a normal CAD program, and said old files need not keep working. **Approved (`in_1959`)**, with the two choices in it (stage 1: a sketch ends when its plane is left, no Finish button; stage 4: a constraint to a body is a reference). Nothing here is built yet.
 
 1. **A sketch is a thing of its own.** It has a name ("Sketch 1"), a plane, and everything drawn in it. It begins when drawing begins on a plane or a face, and ends when the plane is left (Escape, a right click, an extrude). Drawing on that plane again begins a new sketch; an old one is opened again from its row or its pencil, and what is drawn then belongs to it. It is hidden and shown as one. This replaces "everything joined before the step".
 2. **A sketch stays where it was drawn.** A move, turn or scale of a body is a step on top and moves no sketch. `transformFigure` for bodies, `follow` and the reading back (`laterMotion` in `compiler/graph.ts`) go; saved files that used them are not kept working (`in_1958`).
