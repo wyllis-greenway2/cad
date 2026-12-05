@@ -34,7 +34,7 @@ export interface BubbleHandlers {
   shift(id: string, dx: number, dy: number): void;
 }
 
-interface Entry { el: HTMLElement; sig: string; editing: boolean; a: Annotation; tinted: boolean; /** the thin line back to its spot, once it has moved far */ leader?: HTMLElement; /** where it is from the spot it belongs to, on its way to where it should stand */ off?: [number, number]; /** where the person dragged it to, from its spot (`in_1900`): it stays there, following the view, until the bubble goes away */ held?: [number, number] }
+interface Entry { el: HTMLElement; sig: string; editing: boolean; a: Annotation; tinted: boolean; /** where it is from the spot it belongs to, on its way to where it should stand */ off?: [number, number]; /** where the person dragged it to, from its spot (`in_1900`): it stays there, following the view, until the bubble goes away */ held?: [number, number] }
 /** A refused change while it flashes: how far through it is, what it would have broken (red, fading) and what tried it (it shakes). */
 export interface Flash { t: number; victims: readonly string[]; culprits: readonly string[]; /** constraints that already held when asked for again: mild green, fading (`in_1103`) */ green?: readonly string[]; /** constraints that went with a deleted part: red, they swell and fade (`in_1168`) */ popped?: readonly string[] }
 
@@ -189,7 +189,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         const [x, y] = project(a.at);
         placed.push({ a, e, x, y });
       }
-      for (const [id, e] of entries) if (!seen.has(id) && !e.editing) { if (over === e) { over = null; h.hover(null); } e.el.remove(); e.leader?.remove(); entries.delete(id); }
+      for (const [id, e] of entries) if (!seen.has(id) && !e.editing) { if (over === e) { over = null; h.hover(null); } e.el.remove(); entries.delete(id); }
       // where each stands (`bubbleplace.ts`: clear of lines, corners and what comes first; keeps its place while that is clear), and the way there is eased, so a bubble that has to give way slides
       // (a bubble put somewhere by hand stays there and comes first: the others are placed clear of it, as they are of the ring, `in_1912`)
       const byHand = placed.filter((p) => p.e.held).map((p): [number, number, number, number] => { const [l, t] = [p.x + p.e.held![0], p.y + p.e.held![1]]; return [l, t, l + (p.e.el.offsetWidth || 40), t + (p.e.el.offsetHeight || 26)]; });
@@ -224,19 +224,6 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         const faded = !!to?.faded && !e.held; // (one put somewhere by hand is never the one that gives way)
         e.el.style.opacity = pop >= 0 ? String(Math.max(0, 1 - pop * pop).toFixed(3)) : faded ? "0.3" : over && over !== e && !pull ? String(settings.sketch.bubbleDimOpacity) : ""; // (one pointed at: the others stand back, so it is clear which one the lit parts belong to, `in_1912`)
         e.el.style.pointerEvents = faded ? "none" : "";
-        // moved far from its spot: a thin line back to it, so it is still clear what it belongs to
-        const far = Math.hypot(next[0], next[1]) > 44;
-        if (far && !e.leader) { e.leader = document.createElement("div"); e.leader.style.cssText = `position:fixed;left:0;top:0;height:1px;background:${ink.bubbleLeader};transform-origin:0 0;pointer-events:none`; root.insertBefore(e.leader, e.el); }
-        if (e.leader) {
-          if (!far) e.leader.style.display = "none";
-          else {
-            const [bx, by] = [q.x + next[0] + dx + (e.el.offsetWidth || 40) / 2, q.y + next[1] + 13];
-            const len = Math.hypot(bx - q.x, by - q.y);
-            e.leader.style.display = "block";
-            e.leader.style.width = `${Math.round(len)}px`;
-            e.leader.style.transform = `translate(${Math.round(q.x)}px, ${Math.round(q.y)}px) rotate(${Math.atan2(by - q.y, bx - q.x)}rad)`;
-          }
-        }
       });
       return moving;
     },

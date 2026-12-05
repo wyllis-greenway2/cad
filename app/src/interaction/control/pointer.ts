@@ -589,6 +589,7 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
   if (settings.sketch.hintConstraints && t.kind === "circle" && fin && done !== base && !done.session.message) {
     const made = fin.select[0] ? Object.values(sceneOf(done.session).parts).find((q) => q.kind === "circle" && diskFaceRef(q.ref) === fin.select[0]) : undefined;
     let session = done.session;
+    for (const h of (hint?.hints ?? [])) if (made && h.kind === "onCircle" && h.ref) { session = run(session, { type: "addRelation", relation: { id: nextId(sceneOf(session), "r"), kind: "onCircle", parts: [h.ref, made.ref] } }); if (session.message) break; } // (its edge was taken through a corner: the corner is on it, `in_1913`)
     for (const h of (hint?.hints ?? [])) if (made && h.kind === "tangent" && h.ref) { session = run(session, { type: "addRelation", relation: { id: nextId(sceneOf(session), "r"), kind: "tangent", parts: [made.ref, h.ref] } }); if (session.message) break; }
     done = { ...done, session };
   }

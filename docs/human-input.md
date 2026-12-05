@@ -7561,3 +7561,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1912 — 2026-12-05 — directive
 > okay do the bubbles making room next
+
+## in_1913 — 2026-12-05 — directive
+> drop the leader, do the rim snaps next

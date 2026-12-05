@@ -171,7 +171,31 @@ export function circleRadiusHint(spent: Scene, pl: Plane, center: Vec3, pv: Poin
       if (px <= settings.sketch.snapPx && (!best || px < best.px)) best = { at, ref: o.ref, px };
     }
   }
-  return best ? { at: best.at, hints: [{ kind: "tangent", ref: best.ref }] } : null;
+  if (best) return { at: best.at, hints: [{ kind: "tangent", ref: best.ref }] };
+  // no circle to touch: where the edge would go through a corner, or just touch a straight line, the radius is taken exactly and says so (`in_1913`: the same snaps as dragging the edge of a circle already drawn, `moveRim`)
+  let met: { at: Vec3; hint: Hint; px: number } | null = null;
+  const tryAt = (want: number, hint: Hint) => {
+    if (want < 1e-6) return;
+    const at = add(center, scale(w, want / D));
+    const [x, y] = pv.project(at);
+    const px = Math.hypot(x - pv.x, y - pv.y);
+    if (px <= settings.sketch.snapPx && (!met || px < met.px)) met = { at, hint, px };
+  };
+  for (const o of Object.values(scene.parts)) {
+    if (o.origin !== "drawn") continue;
+    if (o.kind === "corner" && !o.derived && Math.abs(dot(sub(o.at, pl.at), n)) <= 1e-3) tryAt(dist(center, o.at), { kind: "onCircle", ref: o.ref });
+    if (o.kind === "line" && !o.center && !o.derived) {
+      const [a, b] = [scene.parts[o.a], scene.parts[o.b]];
+      if (a?.kind !== "corner" || b?.kind !== "corner" || Math.abs(dot(sub(a.at, pl.at), n)) > 1e-3 || Math.abs(dot(sub(b.at, pl.at), n)) > 1e-3) continue;
+      const ab = sub(b.at, a.at);
+      const L2 = dot(ab, ab);
+      if (L2 < 1e-12) continue;
+      const k = dot(sub(center, a.at), ab) / L2;
+      if (k >= 0 && k <= 1) tryAt(dist(center, add(a.at, scale(ab, k))), { kind: "tangent", ref: o.ref });
+    }
+  }
+  const got = met as { at: Vec3; hint: Hint; px: number } | null;
+  return got ? { at: got.at, hints: [got.hint] } : null;
 }
 
 /**
