@@ -7746,3 +7746,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1968 — 2026-12-05 — directive
 > yes, read through stage 5 while we wait
+
+## in_1969 — 2026-12-05 — approval
+> for change 2 I will take your recommendation, for unowned planes we can delete entirely, we dont need to maintain compatibility with old models
