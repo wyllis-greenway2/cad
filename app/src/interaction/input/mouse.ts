@@ -10,6 +10,11 @@ interface Drag { button: number; x0: number; y0: number; x: number; y: number; t
 
 export function createMouse(countClick: ClickCounter, spaceHeld: () => boolean, slopPx: () => number = () => settings.view.clickMovePx, holdMs: () => number = () => settings.input.boxHoldMs) {
   let g: Drag | null = null;
+  // A release in the middle of a drag that is followed at once by a press of the same button is a bounce, not a release (`in_1933`: the human's file showed a drag ended, and 70 to 110 ms later a press,
+  // while the button was held all along; the line in hand was dropped and the view or a circle taken instead). The end of a drag is held back for `settings.input.bounceMs`: a press within it goes on with
+  // the same drag from where the pointer is now; with none, the drag ends then (the tick says when).
+  let bounced: { g: Drag; t: number } | null = null;
+  const flush = (): Intent[] => { if (!bounced) return []; bounced = null; return [{ type: "dragEnd" }]; };
   const actionOf = (button: number, m: Mods): Action => {
     if (button === 1) return "pan";
     if (button === 2) return m.shift ? "pan" : "menu"; // a right click without moving is the menu; dragging orbits (decided on move)
@@ -18,6 +23,10 @@ export function createMouse(countClick: ClickCounter, spaceHeld: () => boolean, 
     return "click"; // a plain left press: a click if it does not move, else orbit; held, a selection rectangle
   };
   const feed = (e: Pointer): Intent[] => {
+    if (bounced && e.kind === "down" && e.button === bounced.g.button && e.t - bounced.t < settings.input.bounceMs) { g = bounced.g; bounced = null; return []; } // (the same drag goes on)
+    if (bounced && e.kind === "move" && e.t - bounced.t < settings.input.bounceMs) return []; // (not yet known whether it let go: the pointer's moves are neither the drag's nor a hover's)
+    const ended = flush(); // (anything else, or later: it did let go)
+    if (ended.length) return [...ended, ...feed(e)];
     if (e.kind === "down") {
       // both the left and the right button down together (one pressed while the other is held, still): a drag select begins at once, as a held left button does (`in_1281`); neither button then clicks or opens the menu
       if (g && !g.moved && g.action !== "chord" && g.button !== e.button && (g.button === 0 || g.button === 2) && (e.button === 0 || e.button === 2) && !spaceHeld()) {
@@ -41,7 +50,7 @@ export function createMouse(countClick: ClickCounter, spaceHeld: () => boolean, 
     const cur = g;
     g = null;
     if (cur?.action === "chord") return [{ type: "dragEnd" }]; // the rectangle is let go (a press that never moved picks nothing)
-    if (cur?.moved && cur.action !== "pan") return [{ type: "dragEnd" }]; // the drag (of the camera, of a handle or of a rectangle) is over
+    if (cur?.moved && cur.action !== "pan") { bounced = { g: cur, t: e.t }; return []; } // the drag (of the camera, of a handle or of a rectangle) is over, unless the button is down again at once (a bounce)
     if (e.kind === "cancel" || !cur || cur.moved) return [];
     if (cur.action === "menu") return [{ type: "menu", x: e.x, y: e.y }];
     if (cur.action === "click") return [{ type: "click", x: e.x, y: e.y, count: countClick(e.x, e.y, e.t, false), shift: cur.shift || cur.ctrl }];
@@ -49,6 +58,7 @@ export function createMouse(countClick: ClickCounter, spaceHeld: () => boolean, 
   };
   /** Time passes while a button is down: held still long enough, it is a hold. */
   feed.tick = (t: number): Intent[] => {
+    if (bounced && t - bounced.t >= settings.input.bounceMs) return flush();
     if (!g || g.action !== "click" || g.moved || g.held || t - g.t0 < holdMs()) return [];
     g.held = true;
     return [{ type: "hold", x: g.x0, y: g.y0, shift: g.shift, ...(g.ctrl ? { remove: true } : {}) }];

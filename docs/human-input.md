@@ -7625,3 +7625,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > There is also a similar problem where sometimes when you are rotating the world with the mouse, the little blue cursor hover thing doesn't stay where you initially clicked, and instead moves around instead of rotating even though there wasn't a mouse up event
 >
 > also this problem can also have other effects. For example if I am sketching I draw a circle and a line, if I grab the line and drag through the circle, it can stop dragging the line and instead start dragging the circle instead and then also start dragging the world view, all without a mouse up event and all while starting successfully dragging the line.
+
+## in_1933 — 2026-12-05 — directive
+> okay I reproduced it, I drew this line, and then dragged back and forth many many times before it seemed to drop the line, and then grab the world view and rotate even though there was no mouse up or a second mouse down event. This is the file.

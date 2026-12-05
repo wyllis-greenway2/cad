@@ -19,6 +19,7 @@ export function attachInput(el: HTMLElement, bus: InputBus): (() => void) & { to
     return [e.clientX - r.left, e.clientY - r.top] as const;
   };
   const down = new Set<number>();
+  let lastUp = -Infinity;
   let spaceDown = false; // (Space held; a drag with it pans, so only a Space pressed and let go alone turns game mode on or off, `in_383`)
   let freed = false; // (Alt held in game mode: the pointer is let go to use the bubbles and icons, and taken back when it is let go, `in_391`)
   let spaceUsed = false;
@@ -34,7 +35,7 @@ export function attachInput(el: HTMLElement, bus: InputBus): (() => void) & { to
   const startGame = () => { if (game) return; game = true; lockTries = 0; takeLock(); ticking(); };
   const endGame = () => { game = false; gameKeys.clear(); if (locked()) document.exitPointerLock(); ticking(); };
   const ticking = () => {
-    const want = game ? GAME_TICK_MS : down.size ? TICK_MS : 0;
+    const want = game ? GAME_TICK_MS : down.size || now() - lastUp < 400 ? TICK_MS : 0; // (and for a moment after a release: the end of a drag is held back a little, to see whether the button only bounced, `in_1933`)
     if (want !== tickMs) { if (timer) clearInterval(timer); timer = want ? setInterval(() => { bus.emit("input", { kind: "tick", t: now() }); if (game) syncHover(); ticking(); }, want) : null; tickMs = want; }
   };
   const listeners: [EventTarget, string, (e: never) => void, AddEventListenerOptions?][] = [];
@@ -95,7 +96,7 @@ export function attachInput(el: HTMLElement, bus: InputBus): (() => void) & { to
     if (kind === "down") {
       try { el.setPointerCapture(e.pointerId); } catch { /* a synthetic event has nothing to capture */ }
       down.add(e.pointerId);
-    } else if (kind === "up" || kind === "cancel") down.delete(e.pointerId);
+    } else if (kind === "up" || kind === "cancel") { down.delete(e.pointerId); lastUp = now(); }
     ticking();
     bus.emit("input", { kind, id: e.pointerId, device: deviceOf(e.pointerType), x, y, ...(held && kind === "move" ? { dx: e.movementX, dy: e.movementY } : {}), button: e.button, mods: modsOf(e), t: now() });
   };
