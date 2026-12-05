@@ -7564,3 +7564,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1913 — 2026-12-05 — directive
 > drop the leader, do the rim snaps next
+
+## in_1914 — 2026-12-05 — question
+> does it operate like the new app yet? when are we going to make the bubbles position and also the suggestions work like the new app?
