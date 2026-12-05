@@ -1,6 +1,6 @@
 // Constraint hints while a line is being drawn (`in_152`, `q_snap_suggestions`): when the end of the line is close to being level, upright, parallel or square to another line,
 // on another line, tangent to a circle, or as long as another line, the end takes that exactly and says so; a click then makes the line with that constraint.
-import { holdsAt } from "./hold.ts";
+import { holdsAt, alignPoints } from "./hold.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { add, scale, sub, dot, dist } from "../math/vec.ts";
@@ -282,6 +282,21 @@ export function lineHint(spent: Scene, pl: Plane, start: Vec3, pv: PointerView, 
     if (Math.abs(L - length) <= 0.02 * L) { length = L; hints.push({ kind: "equalLength", ref: l.ref }); break; }
   }
   if (!hints.length) return none;
+  // a line held to a direction whose end is also nearly level or upright with a corner or a centre ends exactly in line with it (`in_1892`, `dec_refactor_old_app` 4a: two things held at one point, as the rebuild does):
+  // the end is where the direction crosses that level or upright line, when that is within the aligning distance of the pointer (`alignPx`, as for any point); the guide to it is then drawn as for any point (`guidesOf`)
+  if (!hints.some((h) => h.kind === "equalLength")) {
+    let best: { t: number; px: number } | null = null;
+    for (const q of alignPoints(scene, pv, pl)) {
+      const [qx, qy] = localOf(pl, q);
+      for (const t of [Math.abs(dir[0]) > 1e-6 ? (qx - s[0]) / dir[0] : NaN, Math.abs(dir[1]) > 1e-6 ? (qy - s[1]) / dir[1] : NaN]) {
+        if (!(t > 1e-6)) continue;
+        const [hx, hy] = pv.project(liftOf(pl, [s[0] + dir[0] * t, s[1] + dir[1] * t]));
+        const px = Math.hypot(hx - pv.x, hy - pv.y);
+        if (px <= settings.sketch.alignPx && (!best || px < best.px)) best = { t, px };
+      }
+    }
+    if (best) length = best.t;
+  }
   return { at: liftOf(pl, [s[0] + dir[0] * length, s[1] + dir[1] * length]), hints };
 }
 

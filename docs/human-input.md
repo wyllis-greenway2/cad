@@ -7509,3 +7509,8 @@ After the AI asked whether to swap the solver with two safeguards or take the sm
 Answers the AI's three questions: approval of changing `dec_refactor_old_app` so the new solver and its guides, hints and look come over while the old app's list of constraints and its rules for what is offered stay; whether to run the head-to-head comparison of the two solvers (a testing session); whether any of the new-only constraints (Symmetric, At the middle, Points level, Points upright, the horizontal and vertical distances) are kept.
 
 > 1 yes approved, 2 yes run the comparison, 3 we can bring them over
+
+## in_1897 — 2026-12-05 — approval
+After the head-to-head run of the two solvers and the AI's advice not to swap the core (keep the old solver; bring over the guides and hints, the look, the naming of the smallest clashing set, and the new-only constraints).
+
+> yes approved, keep the old solver, bring over the better things
