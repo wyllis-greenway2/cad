@@ -25,7 +25,7 @@ import { createIntents } from "./app/intents.ts";
 import { createKeys } from "./app/keys.ts";
 import { moreItems } from "./interaction/moremenu.ts";
 import { createNotices } from "./interaction/notices.ts";
-import { extrudeOp } from "./interaction/operations.ts";
+import { extrudeOp, loftOp, revolveOp, sweepOp } from "./interaction/operations.ts";
 import { asideMm, spotBeside, wayAcross } from "./interaction/arrowspot.ts";
 import { insideLoops } from "./interaction/extrude.ts";
 import { editNumber, rowsOf } from "./interaction/steplist.ts";
@@ -44,6 +44,7 @@ import { vOf, worldFrame, type Frame } from "./view/planes.ts";
 import { createSelection } from "./controllers/selection.ts";
 import { gridLevel, gridLevelAt } from "./view/sense.ts";
 import { to2, to3, type ToolKind } from "./sketching/plane.ts";
+import { TOOLS } from "./interaction/toolspec.ts";
 import { createSketch } from "./sketching/control.ts";
 import { createStepList } from "./ui/steplistdraw.ts";
 import { createStudio } from "./app/studio.ts";
@@ -134,9 +135,10 @@ const plane = createSketchPlane({
 });
 const orbc = createOrbControl({
   // the orb's subject: the body being moved (a task's draft), else the sketch plane placed (out of the way while a drawing tool is on)
-  target: () => bmove.target() ?? (plane.placed() && !plane.placedKey() && !sk.active() ? { id: "sketch", frame: plane.placed()! } : null),
+  target: () => bmove.target() ?? ext.orbTarget() ?? (plane.placed() && !plane.placedKey() && !sk.active() ? { id: "sketch", frame: plane.placed()! } : null),
   set: (_id, f) => {
     if (bmove.on()) bmove.set(f);
+    else if (ext.orbTarget()) ext.setFrame(f);
     else plane.put(f);
   },
   copy: () => null,
@@ -203,17 +205,32 @@ const extrudeOfRegion = (r: Omit<NonNullable<ReturnType<typeof sk.regionAt>>, "c
     };
   return extrudeOp({ ...r, source: plane.liveSource(r.key), snap, at: base, current: () => studio.state().current });
 };
+/** the revolve of a closed figure: the orb is the axis, begun on the figure's left side along its plane's v axis (`dec_operation_drivers`) */
+const revolveOfRegion = (r: Omit<NonNullable<ReturnType<typeof sk.regionAt>>, "click">) =>
+  revolveOp({ ...r, current: () => studio.state().current, id: `revolve:${r.key}` });
+/** the loft of a closed figure: the first shape of it, the others are added by the next clicks (`LoftOperation.withPick`) */
+const loftOfRegion = (r: Omit<NonNullable<ReturnType<typeof sk.regionAt>>, "click">) =>
+  loftOp([{ key: r.key, frame: r.frame, def: r.def, region: r.region }], { current: () => studio.state().current });
+/** the sweep a click makes a part of: a click inside a closed figure is its shape, a click on a line or an arc of another drawing its path; the first of them opens it and the next is added (`SweepOperation.withPick`) */
+const sweepOfClick = (x: number, y: number) => {
+  const r = sk.regionAt(x, y),
+    cur = { current: () => studio.state().current };
+  if (r) return sweepOp({ key: r.key, frame: r.frame, def: r.def, region: r.region }, null, cur);
+  const p = sk.pathAt(x, y);
+  return p ? sweepOp(null, p, cur) : null;
+};
 const ext = createOperations({
   view: viewport,
-  pick: (x, y) => {
+  pick: (x, y, mode) => {
     const r = sk.regionAt(x, y);
-    return r ? extrudeOfRegion(r, r.click) : null;
+    if (mode === "sweep") return sweepOfClick(x, y);
+    return r ? (mode === "revolve" ? revolveOfRegion(r) : mode === "loft" ? loftOfRegion(r) : extrudeOfRegion(r, r.click)) : null;
   },
   recipe: () => studio.state().steps,
   busy: () => studio.state().busy,
-  change: (steps) => {
+  change: (steps, label) => {
     studio.change(steps);
-    record("Extrude");
+    record(label ?? "Extrude");
     selection.clear(); // (the figure was picked to be made: it is a body now)
   },
   ask: (a, key) => studio.ask(a, key),
@@ -241,17 +258,7 @@ const bodies = createBodySelect({
   square: (n) => {
     s = view.lookAlong(s, env(), scale(n, -1));
   },
-  press: (id) =>
-    tools.arm(
-      (
-        {
-          "body:sketch": "sketch-face",
-          "body:pull": "pull",
-          "body:round": "round",
-          "body:chamfer": "chamfer",
-        } as Record<string, string>
-      )[id] ?? id,
-    ),
+  press: (id) => tools.arm(TOOLS.find((t) => t.arg === id)?.id ?? id), // (a bar button is the tool whose `arg` it is)
   selection,
 });
 // ---- the helper bar: the page has one, and it says what the sketch's selection or the body's pick offers (`in_1576`) ----
@@ -281,6 +288,7 @@ const bodyOps = createBodyOps({
   faceFacts: plane.faceFacts,
   planes: scenePlanes,
   view: viewport,
+  say: (t) => say(t),
 });
 const bmove = createBodyMove({
   meshes: () => studio.state().meshes,
@@ -378,13 +386,13 @@ const tools = createToolControl({
   drawStep: () => sk.drawStep(),
   drawStop: () => sk.stop(),
   extrude: {
-    start: () => {
+    start: (mode) => {
       while (sk.stop()) {
         /* the sketch tool is put away */
       }
       sk.dismissOffers();
       selection.clear();
-      ext.start();
+      ext.start(mode);
     },
     active: () => ext.active(),
     open: () => ext.pulling(),
@@ -562,7 +570,7 @@ function frame(now: number) {
       e = env();
     infobar.show(sub?.info ?? null, sub?.at ?? null, sub?.on ?? null, e.w, e.h);
     const first = keys.takeTyped();
-    if (first !== null && infobar.startEdit("d", first)) ext.typedBegun();
+    if (first !== null && infobar.startEdit(ext.numberId(), first)) ext.typedBegun();
     markdraw.show(game.on ? [] : sk.marks(now), sk.handlers);
   }
   {

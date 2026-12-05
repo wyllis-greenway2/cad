@@ -1,0 +1,57 @@
+<!doctype html><meta charset=utf-8><body style="margin:0"><canvas id=c width=1280 height=720></canvas>
+<script type=importmap>{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type=module>
+import * as THREE from "three";
+import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
+import { LineMaterial } from "three/addons/lines/LineMaterial.js";
+const canvas = document.getElementById("c");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setSize(1280, 720, false);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1280 / 720, 1, 5000);
+cam.position.set(0, -260, 160); cam.lookAt(0, 0, 0);
+scene.add(new THREE.DirectionalLight(0xffffff, 2), new THREE.AmbientLight(0xffffff, 0.5));
+const gl = renderer.getContext(), px = new Uint8Array(4);
+const clear = () => { while (scene.children.length > 2) { const o = scene.children.pop(); o.geometry?.dispose(); o.material?.dispose(); } };
+// a sphere-ish patch of n triangles (a grid wrapped onto a sphere), spread at a position
+function patch(n, r = 40) {
+  const k = Math.max(1, Math.round(Math.sqrt(n / 2))), pos = new Float32Array((k + 1) * (k + 1) * 3), idx = new Uint32Array(k * k * 6);
+  for (let i = 0; i <= k; i++) for (let j = 0; j <= k; j++) {
+    const a = (i / k) * Math.PI, b = (j / k) * 2 * Math.PI, o = (i * (k + 1) + j) * 3;
+    pos[o] = r * Math.sin(a) * Math.cos(b); pos[o + 1] = r * Math.sin(a) * Math.sin(b); pos[o + 2] = r * Math.cos(a);
+  }
+  let t = 0;
+  for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) { const a = i * (k + 1) + j, b = a + 1, c = a + k + 1, d = c + 1; idx.set([a, c, b, b, c, d], t); t += 6; }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
+  return g;
+}
+const physical = () => new THREE.MeshPhysicalMaterial({ roughness: 0.5, clearcoat: 0.3, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+const basic = () => new THREE.MeshStandardMaterial({ side: THREE.DoubleSide });
+function time(frames = 8) {
+  const cpu = [], full = [];
+  for (let i = 0; i < frames + 2; i++) {
+    const t0 = performance.now(); renderer.render(scene, cam); const t1 = performance.now();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t2 = performance.now();
+    if (i >= 2) { cpu.push(t1 - t0); full.push(t2 - t0); }
+  }
+  const med = (a) => a.sort((x, y) => x - y)[a.length >> 1];
+  return { cpu: +med(cpu).toFixed(1), full: +med(full).toFixed(1), calls: renderer.info.render.calls, tris: renderer.info.render.triangles };
+}
+window.run = (kind, p) => {
+  clear(); const out = { kind, ...p };
+  const t0 = performance.now();
+  if (kind === "tris") { const m = new THREE.Mesh(patch(p.n), p.mat === "physical" ? physical() : basic()); scene.add(m); }
+  if (kind === "calls") { const g = patch(p.per); const side = Math.ceil(Math.cbrt(p.m)); for (let i = 0; i < p.m; i++) { const m = new THREE.Mesh(g, basic()); m.position.set((i % side - side / 2) * 12, (Math.floor(i / side) % side - side / 2) * 12, (Math.floor(i / side / side) - side / 2) * 12); m.scale.setScalar(0.1); scene.add(m); } }
+  if (kind === "calls-shared") { const g = patch(p.per), mat = basic(); const side = Math.ceil(Math.cbrt(p.m)); for (let i = 0; i < p.m; i++) { const m = new THREE.Mesh(g, mat); m.position.set((i % side - side / 2) * 12, (Math.floor(i / side) % side - side / 2) * 12, (Math.floor(i / side / side) - side / 2) * 12); m.scale.setScalar(0.1); scene.add(m); } }
+  if (kind === "lines") {
+    const n = p.n, a = new Float32Array(n * 6); let q = 0;
+    for (let i = 0; i < n; i++) { const t = i * 0.37; const x = 60 * Math.sin(t) * Math.cos(t * 0.31), y = 60 * Math.cos(t * 0.7), z = 60 * Math.sin(t * 1.3); a[q++] = x; a[q++] = y; a[q++] = z; a[q++] = x + 1.5 * Math.cos(t * 3); a[q++] = y + 1.5 * Math.sin(t * 5); a[q++] = z + 1.5; }
+    if (p.fat) { const g = new LineSegmentsGeometry(); g.setPositions(a); const m = new LineMaterial({ color: 0x223344, linewidth: 2, worldUnits: false }); m.resolution.set(1280, 720); scene.add(new LineSegments2(g, m)); }
+    else { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(a, 3)); scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x223344 }))); }
+  }
+  out.build = +(performance.now() - t0).toFixed(0);
+  Object.assign(out, time()); out.firstFrameOrUpload = out.build; return out;
+};
+window.info = () => { const d = gl.getExtension("WEBGL_debug_renderer_info"); return { gpu: d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : "?", maxVertexAttribs: gl.getParameter(gl.MAX_VERTEX_ATTRIBS), cores: navigator.hardwareConcurrency }; };
+window.ready = true;
+</script>

@@ -8,9 +8,10 @@ import { edgeAnchor, faceAnchor, nearOnFace, nearestOnEdges, normalAt } from "..
 import { asideMm, spotBeside, wayAcross } from "../interaction/arrowspot.ts";
 import { edgesAround } from "../interaction/pick.ts";
 import type { Operation } from "../interaction/operation.ts";
-import { pushOp, roundOp, type PullInfo } from "../interaction/operations.ts";
+import { hollowOp, copyOp, mirrorOp, repeatOp, scaleOp, pushOp, roundOp, type PullInfo } from "../interaction/operations.ts";
 import type { createStudio } from "../app/studio.ts";
 import { add, unit, type V3 } from "../geometry/vec.ts";
+import type { Frame } from "../view/planes.ts";
 
 export interface BodyOpsHost {
   /** the flat faces of the scene, as planes (`engine/steps/flush.ts`): what a pull can be flush with */
@@ -19,6 +20,8 @@ export interface BodyOpsHost {
   /** the camera, to put an arrow a little way from the click in pixels */
   view(): Viewport;
   faceFacts(body: string, id: string): { ne: readonly number[]; ce: readonly number[] } | null;
+  /** a sentence for the person (why a face cannot be pulled) */
+  say(text: string): void;
 }
 /** the triangles of a face (x y z each) */
 function facePositions(
@@ -32,10 +35,11 @@ function facePositions(
 }
 export function createBodyOps(host: BodyOpsHost) {
   const { studio, faceFacts, planes } = host;
+  let opened = 0; // (each mirror opened is a new thing to the orb: it remembers a pose by its name)
   /** how far from the click the arrow stands (`interaction/arrowspot.ts`) */
   const mmNear = (p: V3): number => asideMm(host.view().cam, host.view().h, p);
   return {
-    /** the operation for `body:round`, `body:chamfer` or `body:pull` on what is picked (null: it has none) */
+    /** the operation for `body:round`, `body:chamfer`, `body:pull` or `body:hollow` on what is picked (null: it has none) */
     async operationFor(id: string, sel: Selection): Promise<Operation | null> {
       const mesh = studio.state().meshes.find((x) => x.id === sel.body),
         f = sel.faces[0];
@@ -84,12 +88,84 @@ export function createBodyOps(host: BodyOpsHost) {
           size,
         );
       }
+      if (id === "body:mirror" && mesh && (f || sel.whole.length)) {
+        // the plane begins against the +X side of the body, facing out (the copy lands beside it); the orb takes it from there
+        const owner = f ? (f.body ?? "") : (sel.whole[0] ?? ""),
+          lo: V3 = [Infinity, Infinity, Infinity],
+          hi: V3 = [-Infinity, -Infinity, -Infinity];
+        for (const g of mesh.faces) {
+          if ((g.body ?? "") !== owner) continue;
+          for (let k = g.start; k < g.start + g.count; k++)
+            for (let c = 0; c < 3; c++) {
+              const v = mesh.positions[3 * mesh.indices[k]! + c]!;
+              lo[c] = Math.min(lo[c]!, v);
+              hi[c] = Math.max(hi[c]!, v);
+            }
+        }
+        if (!isFinite(lo[0])) return null;
+        const of = mesh.bodies.length > 1 ? mesh.bodies.find((b) => b.key === owner)?.id : undefined;
+        return mirrorOp({
+          body: sel.body,
+          ...(of ? { of } : {}),
+          id: `mirror:${++opened}`,
+          frame: { origin: [hi[0]!, (lo[1]! + hi[1]!) / 2, (lo[2]! + hi[2]!) / 2], normal: [1, 0, 0], u: [0, 1, 0] },
+        });
+      }
+      if ((id === "body:repeat" || id === "body:copy" || id === "body:scale") && mesh && (f || sel.whole.length)) {
+        // the orb begins at the body's middle, the second copy one width along X on: the human moves it to where the copies go
+        const owner = f ? (f.body ?? "") : (sel.whole[0] ?? ""),
+          lo: V3 = [Infinity, Infinity, Infinity],
+          hi: V3 = [-Infinity, -Infinity, -Infinity];
+        for (const g of mesh.faces) {
+          if ((g.body ?? "") !== owner) continue;
+          for (let k = g.start; k < g.start + g.count; k++)
+            for (let c = 0; c < 3; c++) {
+              const v = mesh.positions[3 * mesh.indices[k]! + c]!;
+              lo[c] = Math.min(lo[c]!, v);
+              hi[c] = Math.max(hi[c]!, v);
+            }
+        }
+        if (!isFinite(lo[0])) return null;
+        const of = mesh.bodies.length > 1 ? mesh.bodies.find((b) => b.key === owner)?.id : undefined,
+          mid: V3 = [(lo[0]! + hi[0]!) / 2, (lo[1]! + hi[1]!) / 2, (lo[2]! + hi[2]!) / 2];
+        const frame: Frame = { origin: [mid[0] + (hi[0]! - lo[0]!) * 1.25, mid[1], mid[2]], normal: [0, 0, 1], u: [1, 0, 0] },
+          named = { body: sel.body, ...(of ? { of } : {}), start: mid };
+        if (id === "body:scale")
+          return scaleOp({ body: sel.body, ...(of ? { of } : {}), several: mesh.bodies.length > 1, id: `scale:${++opened}` }, { origin: mid, normal: [0, 0, 1], u: [1, 0, 0] });
+        return id === "body:copy" ? copyOp({ ...named, id: `copy:${++opened}` }, frame) : repeatOp({ ...named, id: `repeat:${++opened}` }, frame);
+      }
+      if (id === "body:hollow" && mesh && (f || sel.whole.length)) {
+        // the faces picked are left open; the wall is about a tenth of the body's thinnest side, to type over or pull in
+        const lo = [Infinity, Infinity, Infinity],
+          hi = [-Infinity, -Infinity, -Infinity];
+        for (let i = 0; i < mesh.positions.length; i++) {
+          lo[i % 3] = Math.min(lo[i % 3]!, mesh.positions[i]!);
+          hi[i % 3] = Math.max(hi[i % 3]!, mesh.positions[i]!);
+        }
+        const thin = Math.min(...hi.map((h, k) => h - lo[k]!)),
+          t = Math.max(0.2, Math.round(thin) / 10),
+          owner = f ? (f.body ?? "") : (sel.whole[0] ?? ""),
+          all = mesh.faces.filter((g) => (g.body ?? "") === owner).map((g) => g.ref);
+        if (!f) {
+          // a whole body: closed, the arrow on the middle of its top, pulled down
+          const top = [(lo[0]! + hi[0]!) / 2, (lo[1]! + hi[1]!) / 2, hi[2]!] as V3;
+          return hollowOp({ body: sel.body, faces: [], all, at: top, normal: [0, 0, 1] }, t);
+        }
+        const click = faceAnchor(mesh, f, sel.at),
+          at = spotBeside(click, wayAcross(host.view().cam, normalAt(mesh, f, click)), mmNear(click), (p) => nearOnFace(mesh, f, p));
+        return hollowOp({ body: sel.body, faces: sel.faces.map((g) => g.ref), all, at, normal: normalAt(mesh, f, at) }, t);
+      }
       if (id === "body:pull" && mesh && f) {
         const ff = faceFacts(sel.body, f.id);
         if (!ff) return null;
         const positions = facePositions(mesh, f);
         const r = await studio.ask({ what: "pullModes", step: sel.body, face: f.ref }); // the kinds of pull this face has, from the worker
         const kinds = r.ok ? (r.data as PullInfo[]) : [{ mode: "push" as const, ok: true, why: "", suggested: true }];
+        if (!kinds.some((k) => k.ok)) {
+          // no way to pull this face (never push it by default: a round face is not a prism)
+          host.say(`This face cannot be pushed or pulled yet: ${kinds.find((k) => k.why)?.why ?? "no kind of pull applies"}`);
+          return null;
+        }
         const click = faceAnchor(mesh, f, sel.at),
           nc = normalAt(mesh, f, click),
           at = spotBeside(click, wayAcross(host.view().cam, nc), mmNear(click), (p) => nearOnFace(mesh, f, p)), // (the arrow stands on the face a little way from where it was clicked)

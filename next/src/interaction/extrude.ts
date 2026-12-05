@@ -1,7 +1,7 @@
 // Extruding a region of a sketch (`in_1566`): what a click inside a drawing picks, what the pull of the arrow comes to, and the recipe steps that make it. Pure: the definition and a place in the plane in, descriptions out. The arrow and the ghost are drawn by
 // the screen; the engine's worker makes the body (`engine/steps/steps.ts` `extrude`); a pick is the point inside the region, which the sketch step keeps (`pick`, E63) so the region is found again when the drawing changes.
 import { TOL } from "../geometry/tolerance.ts";
-import type { V2 } from "../geometry/vec.ts";
+import { unit, type V2, type V3 } from "../geometry/vec.ts";
 import { segsOf, solveDefinition } from "../engine/sketch/definition.ts";
 import type { EdgeRef, Id } from "../engine/kernel/id.ts";
 import { regions, type Loop } from "../engine/sketch/region.ts";
@@ -143,17 +143,148 @@ export function pushSteps(
   while (recipe.some((s) => s.id === `${prefix}${n}`)) n++;
   return [{ id: `${prefix}${n}`, kind, params: { face, dist: d }, inputs: [body] }];
 }
-/** edges of the body rounded (`fillet`) or cut flat (`chamfer`) by `size` */
+/** edges of the body rounded (`fillet`) or cut flat (`chamfer`) by `size`; a chamfer may have a `second` distance (measured on the other face of the edge; `swap` takes the sides the other way round) */
 export function roundSteps(
   recipe: readonly Step[],
   edges: readonly EdgeRef[],
   body: string,
   size: number,
   kind: "fillet" | "chamfer",
+  second?: { d2: number; swap: boolean },
 ): Step[] {
   let n = 1;
   while (recipe.some((s) => s.id === `r${n}`)) n++;
-  return [{ id: `r${n}`, kind: "round", params: { edges, size, mode: kind }, inputs: [body] }];
+  return [
+    {
+      id: `r${n}`,
+      kind: "round",
+      params: { edges, size, mode: kind, ...(second ? { size2: second.d2, ...(second.swap ? { swap: true } : {}) } : {}) },
+      inputs: [body],
+    },
+  ];
+}
+/** a copy of a body mirrored in the plane through `point` with the normal `normal` (`of`: which body, when the answer has several) */
+export function mirrorSteps(recipe: readonly Step[], body: string, point: V3, normal: V3, of?: Id): Step[] {
+  let n = 1;
+  while (recipe.some((s) => s.id === `m${n}`)) n++;
+  return [{ id: `m${n}`, kind: "mirror", params: { ...(of ? { body: of } : {}), plane: { point, normal: unit(normal) } }, inputs: [body] }];
+}
+/** a closed figure turned `deg` degrees about the axis through `point` along `dir`, joined to the model as it is now (as `extrudeSteps` does) */
+export function revolveSteps(
+  recipe: readonly Step[],
+  current: string | null,
+  def: SketchParams,
+  f: Frame,
+  pick: V2,
+  axis: { point: V3; dir: V3 },
+  deg: number,
+): Step[] {
+  const have = (p: string) => {
+    let n = 1;
+    while (recipe.some((s) => s.id === `${p}${n}`)) n++;
+    return `${p}${n}`;
+  };
+  const sid = have("s"),
+    rid = have("v"),
+    steps: Step[] = [
+      { id: sid, kind: "sketch", params: { ...def, frame: frameParams(f), pick: [pick] } as never, inputs: [] },
+      { id: rid, kind: "revolve", params: { axis: { point: axis.point, dir: unit(axis.dir) }, deg }, inputs: [sid] },
+    ];
+  if (current) steps.push({ id: have("c"), kind: "combine", params: { mode: "add" }, inputs: [current, rid] });
+  return steps;
+}
+/** a loft through closed figures, in the order given (each with its drawing, plane and a place inside it), joined to the model as it is now: a `sketch` step for each, one `loft` step, a `combine` */
+export function loftSteps(
+  recipe: readonly Step[],
+  current: string | null,
+  sections: readonly { def: SketchParams; f: Frame; pick: V2 }[],
+  how: { ruled?: boolean; split?: boolean; shift?: readonly number[]; rev?: readonly boolean[] },
+): Step[] {
+  const taken = new Set(recipe.map((s) => s.id)),
+    have = (p: string) => {
+      let n = 1;
+      while (taken.has(`${p}${n}`)) n++;
+      taken.add(`${p}${n}`);
+      return `${p}${n}`;
+    };
+  const ids = sections.map(() => have("s")),
+    lid = have("l"),
+    steps: Step[] = sections.map((x, i) => ({
+      id: ids[i]!,
+      kind: "sketch",
+      params: { ...x.def, frame: frameParams(x.f), pick: [x.pick] } as never,
+      inputs: [],
+    }));
+  const turned = how.shift?.some((s) => s !== 0) ? { shift: [...how.shift] } : {},
+    back = how.rev?.some((r) => r) ? { rev: [...how.rev] } : {};
+  steps.push({
+    id: lid,
+    kind: "loft",
+    params: { ...(how.ruled ? { ruled: true } : {}), ...(how.split ? { split: true } : {}), ...turned, ...back },
+    inputs: ids,
+  });
+  if (current) steps.push({ id: have("c"), kind: "combine", params: { mode: "add" }, inputs: [current, lid] });
+  return steps;
+}
+/** a closed figure carried along a path drawn in another sketch (a `sketch` step for each: the shape by a place inside it, the path as all that sketch's lines), one `sweep` step (`place`: "path" stands the shape on the start of the path, "sketch" carries it from where it is drawn), joined to the model as it is now */
+export function sweepSteps(
+  recipe: readonly Step[],
+  current: string | null,
+  shape: { def: SketchParams; f: Frame; pick: V2 },
+  path: { def: SketchParams; f: Frame },
+  place: "path" | "sketch",
+): Step[] {
+  const taken = new Set(recipe.map((s) => s.id)),
+    have = (p: string) => {
+      let n = 1;
+      while (taken.has(`${p}${n}`)) n++;
+      taken.add(`${p}${n}`);
+      return `${p}${n}`;
+    };
+  const { pick: _unpicked, ...whole } = path.def,
+    sid = have("s"),
+    pid = have("s"),
+    wid = have("w"),
+    steps: Step[] = [
+      { id: sid, kind: "sketch", params: { ...shape.def, frame: frameParams(shape.f), pick: [shape.pick] } as never, inputs: [] },
+      { id: pid, kind: "sketch", params: { ...whole, frame: frameParams(path.f) } as never, inputs: [] }, // (no pick: a drawing that makes no closed shape is an open path)
+      { id: wid, kind: "sweep", params: { place }, inputs: [sid, pid] },
+    ];
+  if (current) steps.push({ id: have("c"), kind: "combine", params: { mode: "add" }, inputs: [current, wid] });
+  return steps;
+}
+/** a body made `k` times as large about the point `pivot` (`of`: which body, when the answer has several) */
+export function scaleSteps(recipe: readonly Step[], body: string, k: number, pivot: V3, of?: Id): Step[] {
+  let n = 1;
+  while (recipe.some((s) => s.id === `k${n}`)) n++;
+  return [{ id: `k${n}`, kind: "scale", params: { k, pivot, ...(of ? { body: of } : {}) }, inputs: [body] }];
+}
+/** a body repeated: `count` bodies in all (the original included), each the step `by` from the one before (linear), or turned about the axis through `point` along `dir` (circular, `deg`: the whole turn); `of`: which body, when the answer has several */
+export function repeatSteps(
+  recipe: readonly Step[],
+  body: string,
+  how: { by: V3 } | { point: V3; dir: V3; deg: number },
+  count: number,
+  of?: Id,
+): Step[] {
+  let n = 1;
+  while (recipe.some((s) => s.id === `r${n}`)) n++;
+  const where = "by" in how ? { kind: "linear", by: how.by } : { kind: "circular", axis: { point: how.point, dir: unit(how.dir) }, deg: how.deg };
+  return [{ id: `r${n}`, kind: "pattern", params: { ...where, count, ...(of ? { body: of } : {}) }, inputs: [body] }];
+}
+/** a body hollowed: a wall of `t` left, the faces named left open; with none (`closed`, `in`: a face of the body) the wall is all round a cavity */
+export function hollowSteps(
+  recipe: readonly Step[],
+  faces: readonly Id[],
+  body: string,
+  t: number,
+  closed?: { in: Id },
+): Step[] {
+  let n = 1;
+  while (recipe.some((s) => s.id === `h${n}`)) n++;
+  return [
+    { id: `h${n}`, kind: "shell", params: closed ? { faces: [], closed: true, in: closed.in, t } : { faces, t }, inputs: [body] },
+  ];
 }
 export function extrudeSteps(
   recipe: readonly Step[],

@@ -425,12 +425,28 @@ export const kinds: Record<string, Kind> = {
                 return da <= db ? law : [...law].reverse().map(([u, z]) => [1 - u, z] as const);
               }
             : null;
+      // a chamfer of two distances: `size` is measured on one of the edge's two faces (the first, or the second when `swap`), `size2` on the other
+      const size2 = step.params.size2 as number | undefined;
+      if (size2 !== undefined && (mode !== "chamfer" || law || !(size2 > 0)))
+        throw new Error("a second distance is for a chamfer of one size, and is above nothing");
       const once = (from: Body, edgesOf: EdgeRec[]): Body => {
-        const m = K.roundEdges(
+        const faceOf = new Map(edgesOf.map((e) => [e.h, e.faces[step.params.swap === true ? 1 : 0]?.h] as const)),
+          m = K.roundEdges(
             from.solid,
             edgesOf.map((e) => e.h),
             lawFor ?? law ?? size,
             mode,
+            undefined,
+            size2 === undefined
+              ? undefined
+              : {
+                  d2: size2,
+                  face: (e) => {
+                    const f = faceOf.get(e);
+                    if (!f) throw new Error("an edge with no face beside it cannot be chamfered by two distances");
+                    return f;
+                  },
+                },
           ),
           claims: Claim[] = [];
         const edges = from.edges().filter((e) => m.rounded.some((x) => K.sameEdge(x, e.h)));
@@ -497,6 +513,15 @@ export const kinds: Record<string, Kind> = {
       return checked(carry(m.solid, m.report, [body], [], step.id, age), "the move");
     },
   },
+  /** the whole body made `k` times as large about the point `pivot` (the origin when not said); every face keeps its id */
+  scale: {
+    outputs: "body",
+    run: (inputs, { step, age }) => {
+      const body = needBody(inputs[0]),
+        m = K.scale(body.solid, num(step.params, "k"), (step.params.pivot as RV3 | undefined) ?? [0, 0, 0]);
+      return checked(carry(m.solid, m.report, [body], [], step.id, age), "the scale");
+    },
+  },
   /** the whole body turned about an axis (through the origin, or through `pivot`) */
   turn: {
     outputs: "body",
@@ -518,6 +543,7 @@ meta("round", { main: "size", changes: true, scope: (p) => (p.edges as { a: Id }
 meta("dimension", { main: "value", scope: (p) => p.b ?? null });
 meta("combine", { changes: true });
 meta("turn", { main: "deg", scope: (p) => (p.body && p.body !== "all" ? p.body : null), bodyRequired: true });
+meta("scale", { main: "k", scope: (p) => (p.body && p.body !== "all" ? p.body : null), bodyRequired: true });
 meta("move", { scope: (p) => (p.body && p.body !== "all" ? p.body : null), bodyRequired: true });
 meta("imprint", { scope: (_p, inputs) => (inputs[1] as { face?: Id } | undefined)?.face ?? null });
 

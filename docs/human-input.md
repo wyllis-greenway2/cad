@@ -7339,7 +7339,113 @@ After the AI's answer that a closed file protects little (the code is in the bro
 ## in_1849 — 2026-12-03 — directive
 > yes do the gap audit and write the decision
 
-## in_1850 — 2026-12-05 — directive
+## in_1850 — 2026-12-03 — directive
+Answering the AI's suggestion to take `q_first_customer_and_route` next.
+
+> we will do no manufacturing routes on the base release of minimum viable product. I am not sure exactly who the first customer is but I believe it is a general hobbyist
+
+## in_1851 — 2026-12-03 — approval
+> Yes, start with the measurements
+
+## in_1852 — 2026-12-03 — directive
+> I think there is a bunch of stuff we wont really know till we launch and get a handful of users, so why dont we orient to just getting the product launchable, what would we actually need to do? how do we split code in local or server split? how do we actually build the business layer for subscriptions, customer management, account management etc? Also I want to think about how this business layer can be generic because I intend to bundle this cad modeling software with other software to make a "creative space" where users can access writing tools, spreadsheet tools, modeling tools, image editing tools, video tools etc. My idea was that a subscription gives access to all of it as a base plan, but we split along similar lines so that additionally needed features can be added for extra cost on the subscription.
+
+## in_1853 — 2026-12-03 — directive
+> okay so lets then decide what needs to happen to this cad modeler alone to be ready for production, and the actual generic business environment (that could be used for any product, not just the cad) and the subscription storage etc will all be built later.
+
+## in_1854 — 2026-12-03 — directive
+> Let's move on to the Group B body operations
+
+## in_1855 — 2026-12-03 — directive
+> Maybe we should review it, will this allow us to have all the body operations the old prototype app had? and is this an intelligent clean way to rebuild things into our new system?
+
+(Asked as the answer to "Do you approve the plan in dec_operation_packaging". The same answer chose these Group B items from a list: "Hollow + two-distance chamfer", "Mirror, repeat, copy, scale", "Revolve, sweep, loft".)
+
+## in_1856 — 2026-12-03 — approval
+> Yes, amend it and accept it
+
+## in_1857 — 2026-12-03 — approval
+> yes, add the closed hollow now
+
+## in_1858 — 2026-12-03 — directive
+> yes, run a testing session
+
+## in_1859 — 2026-12-03 — directive
+> yes, write the second-slice addendum
+
+## in_1860 — 2026-12-03 — directive
+> yes, keep the two ghosts, can't we learn from the old prototype? I think it already had per axis scale and uniform? I dont understand question 3, we can also learn from the old prototype, it revolved based off the orb, and clicking on a line edge positioned the orb there so you can revolve along a sketch line as well.
+
+## in_1861 — 2026-12-03 — approval
+> yes why don't we make the new app work with sweep and loft like the old prototype too?
+
+## in_1862 — 2026-12-03 — directive
+> yes, start with the number fields and the handle
+
+## in_1863 — 2026-12-03 — directive
+> yes, start mirror
+
+## in_1864 — 2026-12-03 — directive
+> yes, start repeat
+
+## in_1865 — 2026-12-04 — directive
+> yes, start copy
+
+## in_1866 — 2026-12-04 — directive
+> yes, start scale
+
+## in_1867 — 2026-12-04 — directive
+> yes, run a testing session
+
+## in_1868 — 2026-12-04 — directive
+> yes, start per-axis scale
+
+## in_1869 — 2026-12-04 — directive
+> yes, run a testing session
+
+## in_1870 — 2026-12-04 — directive
+> yes, start slice 3
+
+## in_1871 — 2026-12-04 — directive
+> yes, start revolve
+
+## in_1872 — 2026-12-04 — directive
+> yes, run a testing session
+
+## in_1873 — 2026-12-04 — directive
+> yes, start loft
+
+## in_1874 — 2026-12-04 — directive
+> yes, run a testing session
+
+## in_1875 — 2026-12-04 — directive
+> yes, build the loft page side
+
+## in_1876 — 2026-12-04 — directive
+> yes, build it once the browser run ends
+
+## in_1877 — 2026-12-04 — directive
+> yes, run a testing session
+
+## in_1878 — 2026-12-04 — directive
+> yes, start sweep
+
+## in_1879 — 2026-12-04 — directive
+> yes, run a testing session
+
+## in_1880 — 2026-12-04 — question
+> okay so does the new prototype have all the abilities as the old one?
+
+## in_1881 — 2026-12-04 — question
+> does the new app look much better built?
+
+## in_1882 — 2026-12-04 — directive
+> the body modifications dont work anything like the old app and they dont seem to work at all. Look adjusting a cylinder diameter seems to just pull it sideways in preview? also adjusting a cylinder chamfer seems to pull the whole surface in space rather than adjust the chamfer?
+
+## in_1883 — 2026-12-04 — directive
+> can you start up the old and new app in a browser and compare all kinds of operations to get a list of things that behave differently in each? in most cases we want to make the new app behave like the old one
+
+## in_1884 — 2026-12-05 — directive
 Asks for a review of where the rebuild stands and help deciding between going on with the rebuild in `next/` and cleaning up the old prototype in place; states the goal (keep the polished behaviour, lean code) and what may be given up.
 
 > We built this branch pascal-l342k7 as a quick prototype. Then I tried rebuilding the app on branch cleanup in order to arrive at a real production ready app that learned everything from the prototype but rebuilt cleaner leaner and better. However that plan didn't really work out well, it lost almost all of the details I took forever to input into the original prototype to get the UI UX correct. So now I am wondering if it would be better just to toss cleanup, and just cleanup and restructure the existing old prototype instead of trying to rebuild it from ground up. The biggest problems with the old app is that it is kind of frankenstein where there is lots of unnecessary duplicate code. Instead of defining one bubble type, one or two model render types, one edit part menu, one notification system etc, it instead has dozens. Basically every time I asked for a new feature the claude rebuilt all sorts of things to support it instead of integrating it into our current system and this lead to a lot of overlapping pieces. Even in pretty root structures like the world view. I believe that there could be a simpler more unified way to handle the worldview. The new cleanup branch attempted this, and we did make some progress. For example we rebuilt the world view and unified methods that the game mode and regular mode use. We also unified the bubble system to some extent, and we unified the orb mover into one instead of a dozen etc. We also made some progress making the sketching system better with new rules for when constraints show up, and how they inform the user what they will do by using arrows dashed lines etc. The main problem is that the behavior was really polished in the old app and the new one just trashed it. Basically my goal is to preserve the behavior of the old app because it is really polished and captures a lot of testing and revision, I just want to recode to arrive at the mostly same result with a leaner cleaner code base. This means that the visual systems can be overhauled so that they use a smaller simpler base set of parts (only two or three body render types, only one or two bubble types, only one or two mover orb helper etc etc, only one or two menu input methods etc) also the code that arrives that the behavior can probably be simplified, for example the code that allows the worldview to work. The top interaction layer should behave mostly the same, but if we can think of a better way to arrive at those results then that is what I want to do. Also I am not strict on preserving 100% of the behavior of the old prototype if it is required to let some of it go to simplify then that is okay. For example the old prototype had a bubble to switch the orb from xyz method to rotate method, and the new one gets rid of that and replaces it with just one orb that has both xyz arrows and rotate, so this sacrafices some behavior, but I am willing to do that if it leads to simplification and the total end abilities dont really change. For example in that case, the way you arrive at rotate and move changed, but the abilities of rotating and moving didn't really change, so the core behaviors are still unchanged. What I want you to help me do is review where we are now, and help me decide which path to proceed. We can either keep rebuilding the old app in the new app under cleanup branch, or we can cancel that, and instead work on just cleaning up the old prototype itself instead of rebuilding it. Let me know what questions you may need answered to help decide. There is a list of differences claudes found from testing the two apps under docs/rebuild/behaviour_differences.md

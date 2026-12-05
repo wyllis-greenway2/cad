@@ -523,6 +523,15 @@ export function createSketch(host: SketchHost, on?: (label: string, merge?: stri
       }
       return null;
     },
+    /** The drawing that has a line, an arc or a circle under the pointer (one that is not behind a body), with its plane: what a sweep's path is made of (null: none). */
+    pathAt(x: number, y: number): { key: string; frame: Frame; def: SketchParams } | null {
+      for (const c of hereAll(x, y)) {
+        if (c.behind) continue;
+        const hit = hitAt(c.p, solOf(c.p), c.q, c.tol);
+        if (hit && hit.kind === "curve") return { key: c.key, frame: c.f, def: c.p };
+      }
+      return null;
+    },
     /** The parts of drawings wholly in a box on the screen and not hidden behind a body (curves: lines, circles, arcs; none of those: the points), on the plane that has most of them, picked. Returns whether any. */
     boxParts(box: { x0: number; y0: number; x1: number; y1: number }): boolean {
       const { cam, w, h } = host.view(),

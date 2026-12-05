@@ -492,8 +492,20 @@ export function loft(sections: readonly (readonly RV3[])[], ruled: boolean): Lof
 }
 /** a face swept along a path of straight legs (3D points); each edge of the profile makes a face for every leg */
 export function pipe(spine: readonly RV3[], profile: FaceH): Prism {
+  return pipePath(
+    spine.slice(0, -1).map((a, i) => ({ a, b: spine[i + 1]! })),
+    profile,
+  );
+}
+/** a face swept along a path of straight legs and arcs (each leg from `a` to `b`, through `mid` when it is an arc), one after the other */
+export function pipePath(legs: readonly { a: RV3; b: RV3; mid?: RV3 }[], profile: FaceH): Prism {
   return guard("the sweep", () => {
-    const mk = t(new oc.BRepOffsetAPI_MakePipe(wireOf(spine, false), profile.raw));
+    const edges = legs.map((l) =>
+      l.mid
+        ? makeThreePointArc([l.a[0], l.a[1], l.a[2]], [l.mid[0], l.mid[1], l.mid[2]], [l.b[0], l.b[1], l.b[2]])
+        : makeLine([l.a[0], l.a[1], l.a[2]], [l.b[0], l.b[1], l.b[2]]),
+    );
+    const mk = t(new oc.BRepOffsetAPI_MakePipe(t(assembleWire(edges).wrapped), profile.raw));
     return {
       solid: new Solid(mk.Shape()),
       report: reportOf(mk),
@@ -503,12 +515,12 @@ export function pipe(spine: readonly RV3[], profile: FaceH): Prism {
   });
 }
 /** the body hollowed: the face taken off, a wall of the thickness left (inward); the report's `fromFace` gives the inner face each face made */
-export function shell(a: Solid, remove: FaceH, thickness: number): Made {
+export function shell(a: Solid, remove: readonly FaceH[], thickness: number): Made {
   return guard("the shell", () => {
     const th = t(new oc.BRepOffsetAPI_MakeThickSolid());
     th.MakeThickSolidByJoin(
       a.raw,
-      toList([remove.raw]),
+      toList(remove.map((f) => f.raw)),
       -thickness,
       TOL.visible,
       oc.BRepOffset_Mode.BRepOffset_Skin,
@@ -555,6 +567,8 @@ export function roundEdges(
   size: number | SizeLaw | ((e: EdgeH) => SizeLaw),
   mode: "fillet" | "chamfer",
   shape: "Rational" | "QuasiAngular" | "Polynomial" = "Rational",
+  /** a chamfer of two distances: `size` is measured on the face `face(edge)` and `d2` on the other side of the edge */
+  two?: { d2: number; face: (e: EdgeH) => FaceH },
 ): Rounded {
   return guard(`the ${mode}`, () => {
     if (typeof size !== "number" && mode === "chamfer")
@@ -565,6 +579,15 @@ export function roundEdges(
         ? t(new oc.BRepFilletAPI_MakeFillet(cp.shape, oc.ChFi3d_FilletShape[`ChFi3d_${shape}`]))
         : t(new oc.BRepFilletAPI_MakeChamfer(cp.shape));
     for (const e of edges) {
+      if (typeof size === "number" && two && mode === "chamfer") {
+        (mk as unknown as { Add(a: number, b: number, e: unknown, f: unknown): void }).Add(
+          size,
+          two.d2,
+          t(downcast(cp.to(e.raw))),
+          t(downcast(cp.to(two.face(e).raw))),
+        );
+        continue;
+      }
       if (typeof size === "number") {
         mk.Add(size, t(downcast(cp.to(e.raw))));
         continue;
@@ -598,6 +621,15 @@ export function turn(a: Solid, axis: RV3, degrees: number, pivot: RV3 = [0, 0, 0
 export function move(a: Solid, by: RV3): Made {
   const tr = t(new oc.gp_Trsf());
   tr.SetTranslation(t(new oc.gp_Vec(by[0], by[1], by[2])));
+  const mk = t(new oc.BRepBuilderAPI_Transform(a.raw, tr, true));
+  mk.Build(progress());
+  return { solid: new Solid(mk.Shape()), report: reportOf(mk) };
+}
+/** the body made `k` times as large about the point `pivot` (`k` above nothing); every face is the face it was, scaled */
+export function scale(a: Solid, k: number, pivot: RV3 = [0, 0, 0]): Made {
+  if (!(k > 0) || !isFinite(k)) fail("the scale must be a number above nothing");
+  const tr = t(new oc.gp_Trsf());
+  tr.SetScale(t(new oc.gp_Pnt(pivot[0], pivot[1], pivot[2])), k);
   const mk = t(new oc.BRepBuilderAPI_Transform(a.raw, tr, true));
   mk.Build(progress());
   return { solid: new Solid(mk.Shape()), report: reportOf(mk) };

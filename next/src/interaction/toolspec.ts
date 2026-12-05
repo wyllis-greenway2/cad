@@ -10,6 +10,7 @@ export interface Need {
   pick: Pick;
   ask: string;
   many?: boolean;
+  /** a whole body picked will do in place of what is asked for (hollow: a closed hollow) */ orWhole?: boolean;
 }
 export type Group = "sketch" | "model" | "constraint";
 /** how the page runs a tool: `draw` (a figure of clicks, repeats), `extrude` (a click in a closed shape opens it), `plane` (a sketch plane placed, once), `face` (what is picked on a body), `move` (a body moved and turned by the mover orb), `constraint` (a relation on what is selected, repeats) */
@@ -83,6 +84,36 @@ const FIXED: ToolSpec[] = [
     needs: [{ pick: "region", ask: "Click a closed shape to extrude" }],
   },
   {
+    id: "revolve",
+    icon: "revolve",
+    label: "Revolve",
+    group: "model",
+    kind: "extrude",
+    arg: "revolve",
+    needs: [{ pick: "region", ask: "Click a closed shape to revolve (the orb is the axis)" }],
+  },
+  {
+    id: "loft",
+    icon: "loft",
+    label: "Loft",
+    group: "model",
+    kind: "extrude",
+    arg: "loft",
+    needs: [{ pick: "region", ask: "Click the shapes to join, in order (Enter when done)", many: true }],
+  },
+  {
+    id: "sweep",
+    icon: "sweep",
+    label: "Sweep",
+    group: "model",
+    kind: "extrude",
+    arg: "sweep",
+    needs: [
+      { pick: "region", ask: "Click the closed shape to carry" },
+      { pick: "line", ask: "Click the path (a line or arc of another drawing)" },
+    ],
+  },
+  {
     id: "pull",
     icon: "pushpull",
     label: "Push / pull a face",
@@ -108,6 +139,51 @@ const FIXED: ToolSpec[] = [
     kind: "face",
     arg: "body:chamfer",
     needs: [{ pick: "edge", ask: "Select the edges to chamfer", many: true }],
+  },
+  {
+    id: "hollow",
+    icon: "hollow",
+    label: "Hollow a body",
+    group: "model",
+    kind: "face",
+    arg: "body:hollow",
+    needs: [{ pick: "face", ask: "Select the faces to leave open (or the whole body, to hollow it closed)", many: true, orWhole: true }],
+  },
+  {
+    id: "mirror",
+    icon: "mirror",
+    label: "Mirror a body",
+    group: "model",
+    kind: "face",
+    arg: "body:mirror",
+    needs: [{ pick: "body", ask: "Select the body to mirror", orWhole: true }],
+  },
+  {
+    id: "repeat",
+    icon: "repeat",
+    label: "Repeat a body",
+    group: "model",
+    kind: "face",
+    arg: "body:repeat",
+    needs: [{ pick: "body", ask: "Select the body to repeat", orWhole: true }],
+  },
+  {
+    id: "copy",
+    icon: "copy",
+    label: "Copy a body",
+    group: "model",
+    kind: "face",
+    arg: "body:copy",
+    needs: [{ pick: "body", ask: "Select the body to copy", orWhole: true }],
+  },
+  {
+    id: "scale",
+    icon: "scale",
+    label: "Scale a body",
+    group: "model",
+    kind: "face",
+    arg: "body:scale",
+    needs: [{ pick: "body", ask: "Select the body to scale", orWhole: true }],
   },
   {
     id: "move",
@@ -216,8 +292,9 @@ export const kindsOfSelection = (S: System, ids: readonly string[]): string[] =>
       : [],
   );
 /** how what is picked on a body stands against a face tool: `met` (the face, or the edges, it needs), `partial` (nothing yet), `bad` (the other kind) */
-export function faceStatus(spec: ToolSpec, picked: { faces: number; edges: number } | null): Status {
+export function faceStatus(spec: ToolSpec, picked: { faces: number; edges: number; whole?: number } | null): Status {
   const need = spec.needs[0]?.pick;
+  if (picked && spec.needs[0]?.orWhole && picked.whole && !picked.faces && !picked.edges) return "met";
   if (!picked || (!picked.faces && !picked.edges)) return "partial";
   if (need === "body") return "met"; // (anything picked on a body picks the body)
   return need === "face"

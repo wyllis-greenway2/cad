@@ -143,7 +143,7 @@ function fake() {
     "a face tool with nothing picked asks and does not run",
     f.live().length === 1 && !f.log.some((l) => l.startsWith("face")),
   );
-  f.st.pick = { faces: ["f"], edges: [] };
+  f.st.pick = { faces: ["f"], edges: [], whole: [] };
   f.tc.update(1100);
   f.tc.update(1200);
   check(
@@ -156,7 +156,7 @@ function fake() {
     f.log.includes("cancel") && !f.log.includes("apply") && f.tc.armed() === null,
   );
   const g = fake();
-  g.st.pick = { faces: ["f"], edges: [] };
+  g.st.pick = { faces: ["f"], edges: [], whole: [] };
   g.tc.arm("pull");
   g.tc.update(9000);
   check(
