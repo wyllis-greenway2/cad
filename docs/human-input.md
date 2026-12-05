@@ -7525,3 +7525,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1900 — 2026-12-05 — directive
 > okay do the draggable bubbles next
+
+## in_1901 — 2026-12-05 — directive
+> okay do the clashing constraint naming next

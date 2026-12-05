@@ -13,6 +13,7 @@
 //   parallelDir / perpDir {a, b, dir}  the line ab is parallel / perpendicular to a fixed direction dir = [dx, dy] (a line of the body, seen on the sketch plane)
 // The solver moves everything the least it can to satisfy the constraints (Levenberg-Marquardt from the current positions).
 // Result: { status: "ok" | "conflict", points, scalars, dof, redundant: [ids], conflicts: [ids], residual, iterations }
+//   conflicts = one smallest set of constraints that cannot hold together (empty when the search ran out of time).
 //   dof = how many independent directions are still free (0 = fully constrained; a whole sketch that can slide counts too).
 
 const TOL = 1e-9; // converged when every residual is below this
@@ -441,6 +442,26 @@ function solveOne(system, constraints) {
   kept.set(key, structuredClone(r));
   return r;
 }
+/**
+ * Of constraints that cannot all hold, one smallest set that cannot: leave any one of it out and the rest of it holds. Found by halving (QuickXplain, as the rebuild's `narrow` does it): about
+ * k * log(n / k) solves for a set of k among n, where trying each constraint alone took n and named nothing when two clashes stood at once. `holds(set)`: whether the set can be satisfied.
+ * Returns [] when `deadline` (a time in ms) passes first.
+ */
+function smallestClash(all, holds, deadline) {
+  let late = false;
+  const ok = (set) => { if (late || Date.now() > deadline) { late = true; return true; } return set.length === 0 || holds(set); };
+  // `background`: taken as given; `grew`: whether it gained anything since it was last tried; `rest`: where the remainder of the clash is looked for
+  const within = (background, grew, rest) => {
+    if (grew && !ok(background)) return []; // (what is given already clashes: nothing of `rest` is needed)
+    if (rest.length === 1) return rest;
+    const mid = rest.length >> 1, a = rest.slice(0, mid), b = rest.slice(mid);
+    const fromB = within([...background, ...a], a.length > 0, b);
+    const fromA = within([...background, ...fromB], fromB.length > 0, a);
+    return [...fromA, ...fromB];
+  };
+  const set = all.length ? within([], false, all) : [];
+  return late ? [] : set;
+}
 function solveGroup(system, constraints) {
   const { index, x: x0, n } = layout(system);
   const toResult = (x) => {
@@ -465,15 +486,11 @@ function solveGroup(system, constraints) {
   // the hard constraints must hold exactly; soft ones are best effort
   const hardOnly = residuals(hard, first.x, index);
   if (maxAbs(hardOnly) > 1e-6) {
-    // conflict: find which single constraint, once left out, lets the rest be satisfied
-    const conflicts = [];
-    if (hard.length <= 80 && searchAllowed()) {
+    // conflict: name one smallest set of constraints that cannot hold together (none of them can be left out of it), in a group of any size (`in_1901`)
+    let conflicts = [];
+    if (searchAllowed()) {
       const started = Date.now();
-      for (const c of hard) {
-        if (Date.now() - started > CONFLICT_SEARCH_MS) break; // (a big conflicting sketch: name what was found in the time, not freeze the page while trying every one)
-        const r = lm(hard.filter((k) => k !== c), x0, index, 80);
-        if (maxAbs(residuals(hard.filter((k) => k !== c), r.x, index)) <= 1e-6) conflicts.push(c.id);
-      }
+      conflicts = smallestClash(hard, (set) => maxAbs(residuals(set, lm(set, x0, index, 80).x, index)) <= 1e-6, started + CONFLICT_SEARCH_MS).map((c) => c.id); // (out of time in a big sketch: none named, not a freeze)
       windowSpent += Date.now() - started;
     }
     return { status: "conflict", ...toResult(x0), dof: null, redundant: [], conflicts, residual: maxAbs(hardOnly), iterations: first.iterations };
