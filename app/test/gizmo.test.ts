@@ -2285,7 +2285,7 @@ test("Select all edges on a cylinder includes its circles (a rim is two half cir
   const st0 = { ...createState(s), cam: homeCamera() };
   const lines = (st: AppState) => selection(st.session).map((r) => scene(st.session).parts[r]).filter((p) => p?.kind === "line") as unknown as { circle?: unknown }[];
   const all = reduce(select(st0, [BODY_OBJECT]), { type: "runAction", id: "select:edges" }, env);
-  assert.equal(lines(all).length, 6, "the seam and the four halves of the two rims");
+  assert.equal(lines(all).length, 4, "the four halves of the two rims (the seam of the wall is not an edge, `in_1948`)");
   assert.equal(lines(all).filter((l) => l.circle).length, 4, "the circles are edges");
   const top = Object.values(scene(s).parts).find((p) => p.kind === "plane" && p.origin === "body" && !p.curved && p.mesh && Math.abs((p.mesh[2] ?? 0) - 20) < 1e-6)!;
   const face = reduce(select(st0, [top.ref]), { type: "runAction", id: "select:edges" }, env);

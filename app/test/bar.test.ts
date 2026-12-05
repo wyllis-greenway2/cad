@@ -30,7 +30,8 @@ test("nothing selected, no bar; a body selected has its eye in it, and not the i
   const st = box();
   assert.equal(frame(st).bar, null);
   const sel = select(st, [bodyOf(st)]);
-  assert.deepEqual(ids(sel), [`body:eye:${bodyOf(st)}`]);
+  const made = scene(st.session).steps.find((x) => x.type === "extrude")!.id;
+  assert.deepEqual(ids(sel), [`body:eye:${bodyOf(st)}`, `body:sketch:${made}`], "its eye, and the pencil that shows the sketch it was made from (`in_1954`)");
 });
 
 test("a double click on a body adds the icon of its constraints; it goes when the body is no longer selected, and pressing it shows the constraints of the body", () => {

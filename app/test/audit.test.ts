@@ -147,7 +147,7 @@ test("a circle drawn across the rim of a body that stands on the plane is cut by
 
 function near(a: number, b: number, tol = 1e-6) { assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`); }
 
-test("a square with a diagonal: one triangle extruded, the other is still there to extrude (the diagonal is not used up with the first)", () => {
+test("a square with a diagonal: one triangle extruded, the whole sketch is hidden with it; shown again, the other triangle is there to extrude (`dec_sketch_whole_after_extrude`, `in_1954`)", () => {
   let s = createSession(kernel);
   const r = drawRectangle(scene(s), XY, [0, 0, 0], [20, 20, 0], [1, 0, 0], [0, 1, 0]);
   s = run(s, r.command);
@@ -159,7 +159,8 @@ test("a square with a diagonal: one triangle extruded, the other is still there 
   s = run(s, opCommand(scene(s), { ...one.op, value: 5 })!);
   const left = parts(s).filter((p) => p.kind === "face" && p.ref !== faces[0]!.ref);
   assert.equal(left.length, 1);
-  assert.ok(!consumed(scene(s)).has(left[0]!.ref));
+  assert.ok(consumed(scene(s)).has(left[0]!.ref), "hidden with the sketch it is part of");
+  assert.ok(!consumed({ ...scene(s), reveal: XY }).has(left[0]!.ref), "there again while the sketch is shown");
   const two = startOp(scene(s), [left[0]!.ref], "extrude") as { ok: true; op: Parameters<typeof typeOp>[0] };
   s = run(s, opCommand(scene(s), { ...two.op, value: 5 })!);
   assert.deepEqual(s.outcome.errors, {});
@@ -206,7 +207,7 @@ test("nothing of an extruded shape is left visible where the body was: the arcs 
   const used = consumedOf(scene(s));
   const visible = parts(s).filter((p) => p.origin === "drawn" && p.movable && (p.kind === "line" || p.kind === "corner" || p.kind === "circle") && !used.has(p.ref));
   assert.deepEqual(visible.map((p) => p.ref), [], "no sketch line or point is left showing");
-  // and the two pieces of a circle cut by a line: the one extruded goes, the other is still there to extrude
+  // and the two pieces of a circle cut by a line: one extruded, the whole sketch is hidden (`in_1954`); it is all there again while the sketch is shown
   let q = createSession(kernel);
   q = run(q, drawCircle(scene(q), XY, [0, 0, 0], 10).command);
   q = run(q, drawChain(scene(q), XY, [[-15, 3, 0], [15, 3, 0]]).command);
@@ -215,8 +216,10 @@ test("nothing of an extruded shape is left visible where the body was: the arcs 
   q = run(q, opCommand(scene(q), { ...st.op, value: 5 })!);
   const left = parts(q).filter((p) => p.kind === "face" && p.ref !== faces[0]!.ref);
   assert.equal(left.length, 1);
-  assert.ok(!consumedOf(scene(q)).has(left[0]!.ref), "the other piece is not used up");
-  assert.ok(!consumedOf(scene(q)).has(parts(q).find((p) => p.kind === "circle")!.ref), "the circle is still there for the other piece");
+  assert.ok(consumedOf(scene(q)).has(left[0]!.ref), "the other piece is hidden with the sketch");
+  assert.ok(consumedOf(scene(q)).has(parts(q).find((p) => p.kind === "circle")!.ref), "and the circle");
+  assert.ok(parts(q).filter((p) => p.origin === "drawn" && (p.kind === "line" || p.kind === "circle")).every((p) => consumedOf(scene(q)).has(p.ref)), "and the line across it: nothing of the sketch is left showing");
+  assert.ok(!consumedOf({ ...scene(q), reveal: XY }).has(left[0]!.ref), "the other piece is there again while the sketch is shown");
 });
 
 // ---- the sketch follows the body (`in_204`) ----
