@@ -152,9 +152,10 @@ Object.assign(ICONS, {
   symmetric: svg('<path d="M8 1.8v12.4" stroke-dasharray="2.2 1.6"/><circle cx="3.6" cy="8" r="1.5"/><circle cx="12.4" cy="8" r="1.5"/>'),
   hdistance: svg('<path d="M2.5 4v8"/><path d="M13.5 4v8"/><path d="M4.5 8h7"/><path d="M6 6.5L4.5 8L6 9.5"/><path d="M10 6.5L11.5 8L10 9.5"/>'),
   vdistance: svg('<path d="M4 2.5h8"/><path d="M4 13.5h8"/><path d="M8 4.5v7"/><path d="M6.5 6L8 4.5L9.5 6"/><path d="M6.5 10L8 11.5L9.5 10"/>'),
+  more: svg('<circle cx="3.5" cy="8" r="1.3" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.3" fill="currentColor" stroke="none"/><circle cx="12.5" cy="8" r="1.3" fill="currentColor" stroke="none"/>'),
   sameAcross: svg('<circle cx="8" cy="3.6" r="1.5"/><circle cx="8" cy="12.4" r="1.5"/><path d="M8 5.5v5" stroke-dasharray="1.4 1.6"/>'),
 });
 
 /** Which icon a relation uses: the table's kinds share icons (equal length and equal radius are both "equal"; every number is a "dimension" or an "angle"). */
-export const iconKey = (kind: string): string => ({ equalLength: "equal", equalRadius: "equal", distance: "dimension", length: "dimension", diameter: "radius", "select:similar": "similar", "select:ungroup": "ungroup", "select:group": "group" }[kind as "equalLength"] ?? kind);
+export const iconKey = (kind: string): string => ({ equalLength: "equal", equalRadius: "equal", distance: "dimension", length: "dimension", diameter: "radius", "offers:all": "more", "select:similar": "similar", "select:ungroup": "ungroup", "select:group": "group" }[kind as "equalLength"] ?? kind);
 export const iconSvg = (key: string): string => ICONS[key] ?? ICONS.dimension!;

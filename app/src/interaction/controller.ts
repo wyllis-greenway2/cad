@@ -84,8 +84,11 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     const moved = i.type === "dragEnd" && d ? [d.corner, d.line, d.rim].filter((r): r is Ref => !!r && r in now) : [];
     const made = i.type === "click" || i.type === "dragEnd" ? Object.values(now).filter((p) => !(p.ref in was) && p.origin === "drawn" && p.movable && (p.kind === "corner" || p.kind === "circle" || (p.kind === "line" && !p.derived))).map((p) => p.ref) : [];
     const refs = [...new Set([...moved, ...made])].slice(0, 12);
-    next = { ...next, recent: refs.length ? { refs, at: env.now } : null };
+    const snaps = i.type === "dragEnd" ? s.snapped : i.type === "click" && next.snapped !== s.snapped ? next.snapped : []; // (a drag's are those of its last move; a click's are set by the click itself)
+    next = { ...next, recent: refs.length || snaps.length ? { refs, at: env.now, snaps } : null };
   }
+  if ((i.type === "click" || i.type === "dragEnd") && next.snapped.length) next = { ...next, snapped: [] };
+  if (next.offersAll && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, offersAll: false }; // (the whole list was asked for that selection, `in_1926`)
   if (next.resume && !RESUMING.has(i.type)) next = { ...next, resume: null }; // only a click, or moving the view, keeps "sketching goes on" waiting for a vertex
   // the hidden sketch of a plane is shown while a tool begun on the edge of a body sketches in it (`in_211`)
   const shownStep = next.showSketch ? next.session.history.scene.steps.find((x) => x.id === next.showSketch) : undefined;

@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Snaps and offered constraints stay paired (`in_1925`, `in_1926`).
+
+A read of two files, not a run: `app/src/interaction/rows.ts` (the relations table) and `app/src/interaction/snapmap.ts`.
+Fails when
+  - a constraint of the table has no line in HOW_OFFERED, or HOW_OFFERED names one the table does not have;
+  - a snap (SNAP_OF) is paired with a constraint the table does not have, or one not marked `snap`;
+  - a constraint marked `snap` has no snap paired with it;
+  - a constraint marked `near` or `list` gives no reason.
+That every kind of hint is in SNAP_OF is the compiler's check (`Record<Hint["kind"], string>`): `npm run typecheck`.
+"""
+import re, sys, pathlib
+
+root = pathlib.Path(__file__).resolve().parent.parent / "app" / "src" / "interaction"
+rows = (root / "rows.ts").read_text()
+snap = (root / "snapmap.ts").read_text()
+
+table = rows[rows.index("export const ROWS"):]
+helpers = {m.group(1): m.group(2) for m in re.finditer(r'^const (\w+) = \([^\n]*=> \(\{\s*\n?\s*id: "(\w+)"', rows, re.M)}  # (a helper that makes rows of one fixed id)
+ids = set(re.findall(r'\bid: "(\w+)"', table)) | set(re.findall(r'^\s+\w+\("(\w+)"', table, re.M)) | {i for h, i in helpers.items() if re.search(r'^\s+' + h + r'\(', table, re.M)}
+
+snap_of = dict(re.findall(r'(\w+): "(\w+)"', snap[snap.index("export const SNAP_OF"):snap.index("};", snap.index("export const SNAP_OF"))]))
+how = {}
+for m in re.finditer(r'^  (\w+): \{ by: "(\w+)"(?:, why: "([^"]*)")? \},', snap[snap.index("export const HOW_OFFERED"):], re.M):
+    how[m.group(1)] = (m.group(2), m.group(3))
+
+bad = []
+for i in sorted(ids - how.keys()): bad.append(f"constraint `{i}` of rows.ts has no line in HOW_OFFERED (snapmap.ts): say how it is offered")
+for i in sorted(how.keys() - ids): bad.append(f"HOW_OFFERED names `{i}`, which rows.ts does not have")
+for hint, rel in sorted(snap_of.items()):
+    if rel not in ids: bad.append(f"the snap `{hint}` is paired with `{rel}`, which rows.ts does not have")
+    elif how.get(rel, ("", None))[0] != "snap": bad.append(f"the snap `{hint}` is paired with `{rel}`, which HOW_OFFERED does not mark `snap`")
+for i, (by, why) in sorted(how.items()):
+    if by == "snap" and i not in snap_of.values(): bad.append(f"`{i}` is marked `snap` but no snap in SNAP_OF is paired with it")
+    if by in ("near", "list") and not why: bad.append(f"`{i}` is marked `{by}` without a reason")
+    if by not in ("snap", "near", "list", "number"): bad.append(f"`{i}`: unknown way `{by}`")
+if not ids or not how or not snap_of: bad.append("could not read the tables (the files changed shape: bring this check up to date, do not weaken it)")
+
+if bad:
+    print("check_snaps: FAILED")
+    for b in bad: print("  -", b)
+    sys.exit(1)
+print(f"check_snaps OK: {len(ids)} constraints, {len(snap_of)} snaps paired")

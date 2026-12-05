@@ -1,0 +1,42 @@
+// Snaps and offers kept paired (`in_1925`, `in_1926`): every snap a point or a line takes while it is drawn or dragged names the constraint that would keep it there, and every constraint of the relations
+// table says how it comes to be offered. `tools/check_snaps.py` reads this file and `rows.ts` and fails when a constraint is missing here, or one marked `snap` has no snap; the compiler fails when a hint has no constraint
+// (`SNAP_OF` is a `Record` over every kind of hint). A constraint added to the table has to be given a line here before the check passes.
+// Pure.
+import type { Hint } from "./hints.ts";
+
+/** The constraint each snap is paired with: taking the snap offers exactly this, on the parts the snap was between. */
+export const SNAP_OF: Record<Hint["kind"], string> = {
+  horizontal: "horizontal", vertical: "vertical", parallel: "parallel", perpendicular: "perpendicular", onLine: "onLine", onCircle: "onCircle",
+  midpoint: "midpoint", concentric: "concentric", tangent: "tangent", equalLength: "equalLength",
+};
+
+/**
+ * How each constraint of the relations table comes to be offered. `snap`: a snap is paired with it, and it is also offered for a selection when it is nearly true as drawn. `near`: no snap of its own, offered
+ * for a selection when nearly true. `list`: never offered by itself, only in the list of everything that fits (the "⋯" bubble) and in the ring. `number`: a size, asked for where it is shown.
+ */
+export const HOW_OFFERED: Record<string, { by: "snap" | "near" | "list" | "number"; why?: string }> = {
+  horizontal: { by: "snap" },
+  vertical: { by: "snap" },
+  parallel: { by: "snap" },
+  perpendicular: { by: "snap" },
+  onLine: { by: "snap" },
+  onCircle: { by: "snap" },
+  midpoint: { by: "snap" },
+  concentric: { by: "snap" },
+  tangent: { by: "snap" },
+  equalLength: { by: "snap" },
+  coincident: { by: "near", why: "a point put on a corner becomes that corner, so the snap leaves nothing to offer" },
+  sameHeight: { by: "near", why: "the level guide places the point but is not yet recorded as a snap: a gap, the offer comes from nearness" },
+  sameAcross: { by: "near", why: "the upright guide places the point but is not yet recorded as a snap: a gap, the offer comes from nearness" },
+  equalRadius: { by: "near", why: "no snap takes a radius to another circle's" },
+  fixed: { by: "list", why: "nothing drawn says a point should be fixed: it is always possible and never nearly true" },
+  symmetric: { by: "list", why: "three parts, and which line is the mirror is the human's to say" },
+  length: { by: "number" },
+  radius: { by: "number" },
+  arcAngle: { by: "number" },
+  diameter: { by: "number" },
+  distance: { by: "number" },
+  hdistance: { by: "number" },
+  vdistance: { by: "number" },
+  angle: { by: "number" },
+};

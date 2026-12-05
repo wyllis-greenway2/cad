@@ -450,7 +450,9 @@ function settledWith(s: AppState, base: Session, pins: { ref: Ref; to: Vec3 }[],
   const settled = apply(sc, moveAll);
   const kept: Command[] = [];
   if (settled.ok && settings.sketch.hintConstraints) { let cur = settled.value; for (const r of extra(cur)) { const c: Command = { type: "addRelation", relation: { id: nextId(cur, "r"), kind: r.kind, parts: r.parts } }; const n = apply(cur, c); if (!n.ok) break; kept.push(c); cur = n.value; } }
-  return { ...s, session: run(base, { type: "batch", commands: [...moves, ...kept] }) };
+  // what the snaps of the drag are paired with, as it stands now (`in_1926`): offered when the drag ends, unless the setting has just made them
+  const snapped = settled.ok && !settings.sketch.hintConstraints ? extra(settled.value).map((r) => ({ kind: r.kind, parts: r.parts })) : [];
+  return { ...s, snapped, session: run(base, { type: "batch", commands: [...moves, ...kept] }) };
 }
 
 /** A whole straight line or arc dragged across its plane (`in_290`, `in_292`): its ends (and an arc's centre) go by the same amount, with the rest solved. */

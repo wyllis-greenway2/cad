@@ -502,13 +502,15 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const hardWhy = noteOp && !gpu && sceneOf(s.session).hard?.length ? hardNote(sceneOf(s.session), noteOp) : null; // (what a repeat, a mirror or a pull that is open runs into, `in_475`)
   const flash: FlashFrame | null = hardWhy?.hit.length ? { t: 0, victims: [], culprits: [], parts: hardWhy.hit } : gpu?.hardHit?.length ? { t: 0, victims: [], culprits: [], parts: gpu.hardHit } : gpu?.blocked?.length ? { t: 0, victims: gpu.blocked, culprits: [], parts: flashParts(sc, gpu.blocked) } : s.op && previewHeld.length ? { t: 0, victims: previewHeld, culprits: [], parts: flashParts(sc, previewHeld) } : flashOf(s, sc, now); // (a pull held back by constraints of a sketch: they are red while it is held, `in_1173`)
   const busy = !!(s.tool || s.op); // while a tool or operation is running its number chip is shown, not the constraints
-  const suggest = busy || s.motion?.fix ? null : suggestionsFor(sc, sel, nearTolMm(s.cam), seenIn(s.cam, sc, size));
+  const suggest = busy || s.motion?.fix ? null : suggestionsFor(sc, sel, nearTolMm(s.cam), seenIn(s.cam, sc, size), s.offersAll);
   // the constraints on offer stand on the parts as amber bubbles (`in_1899`); the bar keeps what is not a constraint of a drawing (select similar, group, the mates of bodies)
   const onParts = (id: string): boolean => !id.startsWith("select:") && !id.startsWith("mate:");
   const offered = suggest ? suggest.items.filter((i) => onParts(i.id)) : [];
   // nothing on offer for a selection: what the parts just drawn or moved are close to is, for a short time, fading at the end (`in_1917`)
   const recentAge = s.recent ? now - s.recent.at : Infinity;
-  const recent = !offered.length && s.recent && !s.drag && !s.op && recentAge < settings.sketch.recentStayMs + settings.sketch.recentFadeMs ? recentOffers(sc, s.recent.refs.filter((r) => r in sc.parts), nearTolMm(s.cam), seenIn(s.cam, sc, size)) : [];
+  // (with offers for a selection too: what was just drawn is selected, and its snaps are still what to offer first, `in_1926`; one that the selection already offers is not said twice)
+  const sameOffer = (a: { id: string; kind?: string; parts?: Ref[] }, b: { id: string; kind?: string; parts?: Ref[] }): boolean => (a.kind ?? a.id) === (b.kind ?? b.id) && !!a.parts && !!b.parts && a.parts.length === b.parts.length && a.parts.every((r) => b.parts!.includes(r));
+  const recent = s.recent && !s.drag && !s.op && !s.offersAll && recentAge < settings.sketch.recentStayMs + settings.sketch.recentFadeMs ? recentOffers(sc, s.recent.refs.filter((r) => r in sc.parts), nearTolMm(s.cam), seenIn(s.cam, sc, size), s.recent.snaps ?? []).filter((r) => !offered.some((o) => sameOffer(o, r))) : [];
   const recentAlpha = Math.max(0, Math.min(1, (settings.sketch.recentStayMs + settings.sketch.recentFadeMs - recentAge) / settings.sketch.recentFadeMs));
   // an offer that is pointed at shows what making it would move: an amber dashed arrow for each corner, from where it is to where it would go (`in_1918`)
   const pointed = s.hoverMark?.startsWith("offer:") ? [...offered, ...recent].find((i) => `offer:${i.id}` === s.hoverMark) : undefined;

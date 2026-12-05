@@ -7600,3 +7600,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1925 — 2026-12-05 — question
 > I actually have a question about the constraint suggestions and the snapping. So is it true that any suggested snap could also be paired with a constraint? and if so, would it make sense that suggested constraints are always just the ones that happened from a snap? so if you draw line to orange tangent snap then let go, then it has a tangent suggestion constraint. If this system works, how can we always keep it synced so suggestion snapping and constraints stay paired over time and updating the app? Maybe all other available constraints  for a selection should be in a + or ... bubble that when clicked exposes all? because we need a method to keep things uncluttered. Or maybe it should always offer either the constraints found by alignment during sketch, or if none it just shows the closest available constraint if any, (so it always suggests at least one thing if anything is available) otherwise it is all always in the ... bubble? What do you think is a good system that helps the user but also isn't annoying?
+
+## in_1926 — 2026-12-05 — approval
+> yes build 1 to 3 and the check

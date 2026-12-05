@@ -18,18 +18,19 @@ import { impliedMate } from "./implied.ts";
 import { featureOf, existingMate, mateStatus } from "../operation/mates.ts";
 import { apply as applyCommand } from "../operation/commands.ts";
 import { solveScene } from "./engine.ts";
+import { HOW_OFFERED } from "./snapmap.ts";
 
 export interface Suggestions { at: Vec3; items: { id: string; label: string; /** what it would tie, the selection and whatever else it reaches for (a corner close by): lit while its bubble is pointed at, and where the bubble stands (`in_1908`) */ parts?: Ref[]; /** the constraint it makes, when the id is not its name (one found by nearness) */ kind?: string }[] }
-/** Constraints that fit a selection but are only taken from the list, never offered (`in_1908`): a corner and a line anywhere at all would be offered "at the middle". */
-const NOT_OFFERED = new Set(["midpoint"]);
+/** The offer that opens everything that fits the selection (`in_1926`): the "⋯" bubble. */
+export const OFFER_ALL = "offers:all";
 
 /** What could be applied to this selection: geometric constraints only (a number is asked for where it is shown), those not already holding, and where to put the buttons. Null for nothing to offer. */
 /** Whether a point of the model can be seen from the view while sketching on a plane (`in_312`): the parts of the body that cannot are not offered by proximity. */
 export type Seen = (plane: Plane, p: Vec3) => boolean;
 const optsFor = (plane: Plane, seen?: Seen) => (seen ? { seen: (p: Vec3) => seen(plane, p) } : {});
 
-export function suggestionsFor(scene: Scene, selection: readonly Ref[], tol = 0, seen?: Seen): Suggestions | null {
-  const constraints = constraintsFor(scene, selection, tol, seen);
+export function suggestionsFor(scene: Scene, selection: readonly Ref[], tol = 0, seen?: Seen, all = false): Suggestions | null {
+  const constraints = constraintsFor(scene, selection, tol, seen, all);
   // "select similar" is offered when two or more like things are selected and there are more like them (`in_268`, `in_381`); "group" for two or more things, "ungroup" when a whole group is selected (`in_269`, `in_381`: they are offered like a suggested icon), after the constraints
   const more = [similarOffer(scene, selection), groupOffer(scene, selection), ungroupOffer(scene, selection)].filter((o): o is { at: Vec3; item: { id: string; label: string } } => !!o);
   if (!more.length) return constraints;
@@ -81,14 +82,53 @@ function similarOffer(scene: Scene, selection: readonly Ref[]): { at: Vec3; item
   return { at, item: { id: "select:similar", label: `Select similar (${found.count} more)` } };
 }
 
-function constraintsFor(scene: Scene, selection: readonly Ref[], tol = 0, seen?: Seen): Suggestions | null {
+/**
+ * How far a constraint is from being true as drawn (`in_1925`, `in_1926`): the furthest any drawn corner would go, or a circle's radius would change, if it were made, in mm. Infinity when it cannot be made,
+ * when it would clash, or when what is already made implies it (nothing to offer: it holds). The one measure of "nearly true": the command is tried on the scene, the sketch solved, and nothing kept.
+ */
+const shiftMemo = new WeakMap<Scene, Map<string, number>>();
+function shiftOf(scene: Scene, key: string, make: () => Command | null): number {
+  const memo = shiftMemo.get(scene) ?? new Map<string, number>();
+  shiftMemo.set(scene, memo);
+  const had = memo.get(key);
+  if (had !== undefined) return had;
+  let far = Infinity;
+  const cmd = make();
+  const tried = cmd ? applyCommand(scene, cmd) : null;
+  if (cmd && tried?.ok) {
+    const solved = solveScene(tried.value);
+    const id = cmd.type === "addRelation" ? cmd.relation.id : null;
+    if (!solved.planes.some((p) => p.status === "conflict" || (id !== null && p.redundant.includes(id)))) {
+      const [get0, get1] = [lookup(scene), lookup(solved.scene)];
+      far = 0;
+      for (const p of Object.values(scene.parts)) {
+        const q = solved.scene.parts[p.ref];
+        if (p.kind === "corner" && q?.kind === "corner") far = Math.max(far, Math.hypot(q.at[0] - p.at[0], q.at[1] - p.at[1], q.at[2] - p.at[2]));
+        if (p.kind === "circle" && q?.kind === "circle") { const [a, b] = [circleOf(get0, p.ref), circleOf(get1, p.ref)]; if (a && b) far = Math.max(far, Math.abs(a.radius - b.radius)); }
+      }
+    }
+  }
+  memo.set(key, far);
+  return far;
+}
+
+/**
+ * The constraints on offer for a selection (`in_1926`, which changed `dec_refactor_old_app`'s "what is offered stays the old app's"): only what is nearly true as drawn and not yet held, the nearest first,
+ * `settings.sketch.offerMax` at most, and one "⋯" (`OFFER_ALL`) when more fit than are shown. `all`: the "⋯" was pressed: everything that fits, as the old app offered it.
+ */
+function constraintsFor(scene: Scene, selection: readonly Ref[], tol = 0, seen?: Seen, all = false): Suggestions | null {
   if (selection.length < 1 || selection.length > 2) return null;
   const get = lookup(scene);
   const parts = selection.map((r) => scene.parts[r]);
   if (!parts.every((p) => p && p.origin === "drawn" && p.movable && (p.kind === "corner" || p.kind === "line" || p.kind === "circle"))) return matesFor(scene, selection); // (faces and edges of bodies, and the world's planes, are offered the mates that fit them: `inv_constraint_uniformity`)
   const have = (id: string, refs: readonly Ref[]) => scene.relations.some((r) => r.kind === id && r.parts.length === refs.length && refs.every((x) => r.parts.includes(x)));
-  const items = actionsFor(scene, selection).filter((a) => a.group === "relation" && !a.dimensional && a.enabled && !NOT_OFFERED.has(a.id) && !have(a.id, a.parts)).map((a): Suggestions["items"][number] => ({ id: a.id, label: a.label, parts: a.parts }));
-  items.push(...nearItems(scene, selection, tol, seen).map((n) => ({ id: n.id, label: n.label, kind: n.kind, parts: n.kind === "onCircle" || n.kind === "onLine" ? [...n.corners, n.target] : [...selection, n.target] })));
+  const fits = actionsFor(scene, selection).filter((a) => a.group === "relation" && !a.dimensional && a.enabled && !have(a.id, a.parts));
+  const near: Suggestions["items"] = nearItems(scene, selection, tol, seen).map((n) => ({ id: n.id, label: n.label, kind: n.kind, parts: n.kind === "onCircle" || n.kind === "onLine" ? [...n.corners, n.target] : [...selection, n.target] }));
+  const reach = Math.max(tol, 1e-6);
+  const true_ = fits.filter((a) => HOW_OFFERED[a.id]?.by !== "list").map((a) => ({ a, far: shiftOf(scene, `${a.id}|${a.parts.join(",")}`, () => a.run()) })).filter((x) => x.far <= reach).sort((x, y) => x.far - y.far).map((x) => x.a);
+  const asItem = (a: (typeof fits)[number]): Suggestions["items"][number] => ({ id: a.id, label: a.label, parts: a.parts });
+  const shown = all ? [...fits.map(asItem), ...near] : [...near, ...true_.map(asItem)].slice(0, settings.sketch.offerMax);
+  const items = !all && fits.length + near.length > shown.length ? [...shown, { id: OFFER_ALL, label: "Everything that fits" }] : shown;
   if (!items.length) return null;
   // by the selection: the middle of what is selected
   const spots = selection.map((r): Vec3 | null => {
@@ -271,9 +311,17 @@ function nearCurves(scene: Scene, corner: Extract<Scene["parts"][string], { kind
  * What a part that was just drawn or moved could be tied to because it is close to it (`in_1917`, as the rebuild offers for a short time after a part is made or moved, selected or not): the nearness offers
  * this part would get if it alone were selected, and nothing else (a line anywhere at all is not offered "horizontal" unasked). The id carries the part, so the offer can be made with nothing selected.
  */
-export function recentOffers(scene: Scene, refs: readonly Ref[], tol = 0, seen?: Seen): Suggestions["items"] {
+export function recentOffers(scene: Scene, refs: readonly Ref[], tol = 0, seen?: Seen, snaps: readonly { kind: string; parts: Ref[] }[] = []): Suggestions["items"] {
   const out: Suggestions["items"] = [];
   const had = new Set<string>();
+  // first, exactly what the snaps did (`in_1926`): the record of the click or the drag, not what is found close by afterwards
+  for (const sn of snaps) {
+    const a = snapAction(scene, sn);
+    const key = `${sn.kind}|${[...sn.parts].sort().join("|")}`;
+    if (!a || had.has(key)) continue;
+    had.add(key);
+    out.push({ id: `recent:snap|${sn.kind}|${sn.parts.join("|")}`, label: a.label, kind: sn.kind, parts: [...sn.parts] });
+  }
   for (const ref of refs) {
     for (const n of nearItems(scene, [ref], tol, seen)) {
       const parts = n.kind === "onCircle" || n.kind === "onLine" ? [...n.corners, n.target] : [ref, n.target];
@@ -286,6 +334,11 @@ export function recentOffers(scene: Scene, refs: readonly Ref[], tol = 0, seen?:
   // a corner that was put at the middle of a line (the snap takes it there exactly, `hold.ts`) is offered "at the middle", first: it is the stronger of the two things that are true there (`in_1921`)
   const mids = refs.flatMap((ref) => middleOf(scene, ref).map((line): Suggestions["items"][number] => ({ id: `recent:${ref}|mid:${line}`, label: "At the middle", kind: "midpoint", parts: [ref, line] })));
   return [...mids, ...out].slice(0, 6);
+}
+/** The action that makes the constraint a snap is paired with, if it can still be made and is not made yet. */
+function snapAction(scene: Scene, sn: { kind: string; parts: readonly Ref[] }) {
+  if (!sn.parts.every((r) => r in scene.parts) || scene.relations.some((r) => r.kind === sn.kind && r.parts.length === sn.parts.length && sn.parts.every((x) => r.parts.includes(x)))) return null;
+  return actionsFor(scene, sn.parts).find((x) => x.id === sn.kind && x.group === "relation" && x.enabled) ?? null;
 }
 /** The straight lines you drew that a drawn corner is exactly at the middle of, and is not yet held there (nor is one of their ends). */
 function middleOf(scene: Scene, ref: Ref): Ref[] {
@@ -330,6 +383,7 @@ const MOVES_MIN_MM = 1e-4; // (a corner that goes less far than this does not mo
 /** The command of one of `recentOffers`, or null if it no longer applies. */
 export function recentCommand(scene: Scene, id: string, tol = 0, seen?: Seen): Command | null {
   const cut = id.indexOf("|");
+  if (id.startsWith("recent:snap|")) { const [, kind, ...parts] = id.split("|"); return snapAction(scene, { kind: kind!, parts: parts as Ref[] })?.run() ?? null; }
   if (id.startsWith("recent:") && cut > 0 && id.slice(cut + 1).startsWith("mid:")) {
     const corner = id.slice(7, cut) as Ref, line = id.slice(cut + 5) as Ref;
     return middleOf(scene, corner).includes(line) ? { type: "addRelation", relation: { id: nextId(scene, "r"), kind: "midpoint", parts: [corner, line] } } : null;
