@@ -460,7 +460,8 @@ function helperAt(s: AppState, g: { handles: Handle[] } | null): { at: Vec3; tex
 }
 
 const isSectionPlane = (sc: Scene, r: Ref | undefined | null): boolean => { const p = r ? sc.parts[r] : undefined; return p?.kind === "plane" && !!p.section; };
-export function frameOf(s: AppState, size: { w: number; h: number }, now = 0): Frame {
+/** `touch`: a finger is in use (it cannot point at a bubble without tapping it, so what pointing shows is shown another way, `in_1911`). */
+export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Frame {
   const f = frameBase(s, size, now);
   return { ...f, notices: noticesOf(f) };
 }
@@ -543,7 +544,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0): Omit<F
     avoid: busy || !annotationsPresent ? { segs: [], pts: [] } : avoidOf(sc),
     hint: s.tool?.hints?.length && s.tool.cursor ? { kinds: s.tool.hints.map((h) => h.kind), at: s.tool.cursor } : s.dragHint?.hints.length ? { kinds: s.dragHint.hints.map((h) => h.kind), at: s.dragHint.at } : null,
     panel: panelOf(s.panel, sceneOf(s.session), sel, s.session.outcome.errors, s.showSketch, s.session.history, s.stepEdit),
-    annotations: busy ? withFlashed([], sc, flash?.t === 0 && (gpu?.blocked?.length || (s.op && previewHeld.length)) ? flash : null) : withDimArrows([...withFlashed(shownConstraints(s, sc, sel), sc, flash), ...(s.tape ? tapeAnnotations(sc, sel) : []), ...(suggest && offered.length ? offerAnnotations(sc, sel, offered, suggest.at) : [])], (a) => a.open || a.id === s.hoverMark, nearTolMm(s.cam) / settings.sketch.snapPx, basis(s.cam).forward, (id) => { const by = s.bubbleShift[id]; if (!by) return null; const { right, up } = basis(s.cam), k = nearTolMm(s.cam) / settings.sketch.snapPx; return [(right[0] * by[0] - up[0] * by[1]) * k, (right[1] * by[0] - up[1] * by[1]) * k, (right[2] * by[0] - up[2] * by[1]) * k]; }),
+    annotations: busy ? withFlashed([], sc, flash?.t === 0 && (gpu?.blocked?.length || (s.op && previewHeld.length)) ? flash : null) : withDimArrows([...withFlashed(shownConstraints(s, sc, sel), sc, flash), ...(s.tape ? tapeAnnotations(sc, sel) : []), ...(suggest && offered.length ? offerAnnotations(sc, sel, offered, suggest.at) : [])], (a) => a.open || a.id === s.hoverMark || (touch && a.relationId === null) /* (a finger: the measurement of what is selected shows its arrow as it stands, for it has nothing to tap open; a locked number shows it once tapped) */, nearTolMm(s.cam) / settings.sketch.snapPx, basis(s.cam).forward, (id) => { const by = s.bubbleShift[id]; if (!by) return null; const { right, up } = basis(s.cam), k = nearTolMm(s.cam) / settings.sketch.snapPx; return [(right[0] * by[0] - up[0] * by[1]) * k, (right[1] * by[0] - up[1] * by[1]) * k, (right[2] * by[0] - up[2] * by[1]) * k]; }),
     flash,
     refusal: flash && (s.flash?.victims.length || s.flash?.soften?.length) ? { text: "", /* (no words: the constraint flashes red, beside it is the button, `in_1199`) */ beside: s.flash.victims[0] ?? s.flash.soften![0]!, button: `${(s.flash.victims.length + (s.flash.soften?.length ?? 0)) === 1 ? "Delete constraint" : "Delete constraints"}${s.flash.retry ? " to proceed" : ""}` } : null, // (`inv_constraint_uniformity`: a constraint that is violated always flashes and always offers to be deleted: with the change that was refused to go on with, or alone when the change stays)
     grid: gp && settings.grid.show ? gridFor(s.cam, gp, size.w, size.h) : null, // on: the world plane that is on always has its grid (`in_190`)

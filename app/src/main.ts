@@ -724,7 +724,7 @@ function frame(now: number) {
     const dragging = !!state.drag && !!state.op;
     engine.draft = dragging;
     engine.lite = dragging;
-    const f = frameOf(state, size, now);
+    const f = frameOf(state, size, now, lastDevice === "touch");
     lastFrame = f;
     engine.draft = false;
     engine.lite = false;
