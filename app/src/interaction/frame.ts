@@ -74,7 +74,7 @@ import type { Toolpath } from "../manufacturing/index.ts";
 let lastPreview: { tp: Toolpath; at: number; view: ToolpathView } | null = null;
 const previewView = (tp: Toolpath, at: number): ToolpathView => (lastPreview && lastPreview.tp === tp && lastPreview.at === at ? lastPreview.view : (lastPreview = { tp, at, view: viewOf(tp, at) }).view);
 import type { Grid } from "./grid.ts";
-import { annotationsFor, annotationsOf, annotationsOfBodies, focusParts, withDimArrows } from "./annotations.ts";
+import { annotationsFor, annotationsOf, annotationsOfBodies, focusParts, withDimArrows, offerAnnotations } from "./annotations.ts";
 import { suggestionsFor } from "./suggest.ts";
 import { barOf } from "./bar.ts";
 import { bodiesOfSelection } from "./objects.ts";
@@ -502,6 +502,10 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0): Omit<F
   const flash: FlashFrame | null = hardWhy?.hit.length ? { t: 0, victims: [], culprits: [], parts: hardWhy.hit } : gpu?.hardHit?.length ? { t: 0, victims: [], culprits: [], parts: gpu.hardHit } : gpu?.blocked?.length ? { t: 0, victims: gpu.blocked, culprits: [], parts: flashParts(sc, gpu.blocked) } : s.op && previewHeld.length ? { t: 0, victims: previewHeld, culprits: [], parts: flashParts(sc, previewHeld) } : flashOf(s, sc, now); // (a pull held back by constraints of a sketch: they are red while it is held, `in_1173`)
   const busy = !!(s.tool || s.op); // while a tool or operation is running its number chip is shown, not the constraints
   const suggest = busy || s.motion?.fix ? null : suggestionsFor(sc, sel, nearTolMm(s.cam), seenIn(s.cam, sc, size));
+  // the constraints on offer stand on the parts as amber bubbles (`in_1899`); the bar keeps what is not a constraint of a drawing (select similar, group, the mates of bodies)
+  const onParts = (id: string): boolean => !id.startsWith("select:") && !id.startsWith("mate:");
+  const offered = suggest ? suggest.items.filter((i) => onParts(i.id)) : [];
+  const barSuggest = suggest && suggest.items.some((i) => !onParts(i.id)) ? { ...suggest, items: suggest.items.filter((i) => !onParts(i.id)) } : null;
   const gp = gridPlaneOf(s);
   const annotationsPresent = !busy; // (the bubbles are the only user of `avoid`: none are shown while a tool or operation runs)
   return {
@@ -539,11 +543,11 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0): Omit<F
     avoid: busy || !annotationsPresent ? { segs: [], pts: [] } : avoidOf(sc),
     hint: s.tool?.hints?.length && s.tool.cursor ? { kinds: s.tool.hints.map((h) => h.kind), at: s.tool.cursor } : s.dragHint?.hints.length ? { kinds: s.dragHint.hints.map((h) => h.kind), at: s.dragHint.at } : null,
     panel: panelOf(s.panel, sceneOf(s.session), sel, s.session.outcome.errors, s.showSketch, s.session.history, s.stepEdit),
-    annotations: busy ? withFlashed([], sc, flash?.t === 0 && (gpu?.blocked?.length || (s.op && previewHeld.length)) ? flash : null) : withDimArrows([...withFlashed(shownConstraints(s, sc, sel), sc, flash), ...(s.tape ? tapeAnnotations(sc, sel) : [])], (a) => a.open || a.id === s.hoverMark, nearTolMm(s.cam) / settings.sketch.snapPx, basis(s.cam).forward),
+    annotations: busy ? withFlashed([], sc, flash?.t === 0 && (gpu?.blocked?.length || (s.op && previewHeld.length)) ? flash : null) : withDimArrows([...withFlashed(shownConstraints(s, sc, sel), sc, flash), ...(s.tape ? tapeAnnotations(sc, sel) : []), ...(suggest && offered.length ? offerAnnotations(sc, sel, offered, suggest.at) : [])], (a) => a.open || a.id === s.hoverMark, nearTolMm(s.cam) / settings.sketch.snapPx, basis(s.cam).forward),
     flash,
     refusal: flash && (s.flash?.victims.length || s.flash?.soften?.length) ? { text: "", /* (no words: the constraint flashes red, beside it is the button, `in_1199`) */ beside: s.flash.victims[0] ?? s.flash.soften![0]!, button: `${(s.flash.victims.length + (s.flash.soften?.length ?? 0)) === 1 ? "Delete constraint" : "Delete constraints"}${s.flash.retry ? " to proceed" : ""}` } : null, // (`inv_constraint_uniformity`: a constraint that is violated always flashes and always offers to be deleted: with the change that was refused to go on with, or alone when the change stays)
     grid: gp && settings.grid.show ? gridFor(s.cam, gp, size.w, size.h) : null, // on: the world plane that is on always has its grid (`in_190`)
-    suggest,
+    suggest: barSuggest,
     cut: s.cut ? { parts: cutParts(sceneOf(s.session), s.cut), join: s.cut.join } : null, // (the bodies as they are, not as the preview of the cut shows them)
     confirm: s.awaiting && !s.op && !s.tool && !s.repeat ? { kind: s.awaiting.icon, label: s.awaiting.label, text: s.awaiting.why.charAt(0).toUpperCase() + s.awaiting.why.slice(1) } : s.picking && !s.op && !s.tool && !s.repeat ? { kind: s.picking.kind, label: OPEN_LABELS[s.picking.kind] ?? s.picking.kind, text: s.picking.why ? s.picking.why.charAt(0).toUpperCase() + s.picking.why.slice(1) : "Click what it needs" } : s.moverSphere && moverOp(s) && !s.tool ? { kind: "orient", label: "Orient the mover", text: "Orient the mover" } : s.cut ? { kind: "subtract", label: "Cut" } : s.tool ? null : s.repeat && !s.op ? { kind: s.repeat.op.kind, label: OPEN_LABELS[s.repeat.op.kind] ?? s.repeat.op.kind } : s.op && s.op.kind !== "dimension" ? { kind: s.op.kind, label: OPEN_LABELS[s.op.kind] ?? s.op.kind } : !s.op && !s.picking && !s.repeat && !s.cut && similarOf(s) ? { kind: "similar", label: "Select similar", text: `${similarOf(s)!.count} similar ${similarOf(s)!.noun}${similarOf(s)!.count === 1 ? "" : "s"}` } : null,
     sketching: !!s.sketchOn,

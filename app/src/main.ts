@@ -108,6 +108,7 @@ const chips: ReturnType<typeof createChip>[] = []; // one value bubble, or sever
 const chipAt = (i: number) => (chips[i] ??= createChip(document.body, chipHandlers));
 const bubbles = createBubbles(document.body, {
   focus: (id) => dispatch({ type: "relation", act: "focus", id }),
+  offer: (id) => dispatch({ type: "runAction", id }),
   hover: (id) => queueMicrotask(() => { if (!ring.open && !menu.open) dispatch({ type: "relation", act: "hover", id }); }), // (not with a menu open: any intent but pointing closes it)
   // (after the frame that is being drawn: a bubble taken away under the pointer says so from inside it)
   remove: (id) => dispatch({ type: "relation", act: "remove", id }),

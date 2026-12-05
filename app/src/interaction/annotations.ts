@@ -55,6 +55,8 @@ export interface Annotation {
   dashed?: Vec3[][];
   /** what a length or a diameter measures between (`in_1889`): its dashed arrow is drawn from this while the bubble is pointed at or open */
   span?: Span;
+  /** a constraint on offer for the selection, not yet made (`in_1889`: an amber bubble on the part, in place of the bar's button): the action a click runs */
+  offer?: string;
 }
 /** The two ends a number measures between, the normal of the plane they lie in (null: not known, the view's own is used), and whether the arrow stands off the line (a length) or lies on it (a diameter). */
 export interface Span { a: Vec3; b: Vec3; n: Vec3 | null; off: boolean }
@@ -304,6 +306,18 @@ export function annotationsOfBodies(scene: Scene, bodies: readonly Ref[] | null,
   const out = rels.map((rel) => annotationOf(scene, rel, [], focus, map)).filter((a): a is Annotation => !!a);
   const mates = mateAnnotations(scene, everywhere ? [...live, ...scene.relations.flatMap((rel) => rel.parts)] : [...live, ...scope], focus);
   return [...out, ...mates];
+}
+
+/**
+ * The constraints on offer for the selection as bubbles on the parts (`in_1889`, `in_1899`; what is offered is still decided by `suggest.ts`, the old rules): each stands where the constraint itself would
+ * be shown once made (`place`), else at `spot` (the middle of the selection, where the bar stood). A click makes it.
+ */
+export function offerAnnotations(scene: Scene, selection: readonly Ref[], items: readonly { id: string; label: string }[], spot: Vec3): Annotation[] {
+  const get = lookup(scene);
+  return items.map((it): Annotation => ({
+    id: `offer:${it.id}`, relationId: null, kind: it.id, label: it.label, at: place(get, it.id, selection)?.at ?? spot, value: null, unit: null, locked: false, editable: false, readOnly: false,
+    broken: false, open: false, others: [], lines: [], offer: it.id,
+  }));
 }
 
 /**

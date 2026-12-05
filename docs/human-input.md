@@ -7519,3 +7519,6 @@ After the head-to-head run of the two solvers and the AI's advice not to swap th
 After the AI listed what the first piece of the hints did not cover (an end already on a line or a circle, the arc tool's ends, a dragged circle rim, a line also as long as another).
 
 > okay finish the cases above
+
+## in_1899 — 2026-12-05 — directive
+> okay do the offers as amber bubbles next

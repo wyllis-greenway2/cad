@@ -18,6 +18,8 @@ const ink = settings.theme.sketch;
 
 export interface BubbleHandlers {
   focus(id: string): void;
+  /** a constraint on offer was clicked: make it (the action's id) */
+  offer(id: string): void;
   /** the pointer is over this constraint's bubble (null: over none) */
   hover(id: string | null): void;
   remove(id: string): void;
@@ -46,6 +48,15 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     el.replaceChildren();
     el.title = `${a.label}${a.value !== null ? ` ${shownNumber(a)}${a.unit === "deg" ? "°" : ` ${unitName(a.unit ?? "")}`}${a.locked ? " (locked)" : a.readOnly ? " (measured: it belongs to the body)" : " (measured: click the number to type one and lock it)"}` : ""}${a.broken ? ": a part it used is gone" : ""}`;
     el.style.cssText = bubbleCss(a.broken ? ink.bubbleBroken : a.open ? ink.bubbleOpen : ink.bubbleBorder, `position:absolute;left:0;top:0;cursor:${a.relationId ? "pointer" : "default"}`);
+    if (a.offer) { // on offer, not made: only its icon, edged amber; a click makes it (`in_1899`)
+      el.title = `${a.label}: click to apply`;
+      el.style.cssText = bubbleCss(ink.bubbleOffer, "position:absolute;left:0;top:0;cursor:pointer;height:22px;padding:0 4px;gap:0");
+      const ic = document.createElement("span");
+      ic.innerHTML = iconSvg(a.offer === "fixed" ? "unlock" : iconKey(a.kind)); // (Fix in place offered: an open padlock to close, `in_292`)
+      ic.style.cssText = "display:inline-flex";
+      el.appendChild(ic);
+      return;
+    }
     const relation = a.relationId;
     const isMate = a.kind.startsWith("mate:");
     // a mate is only its icon until it is clicked; then it has its number (with the word for it, to type over) and the cross (`in_345`)
@@ -124,11 +135,11 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       for (const a of list) {
         seen.add(a.id);
         let e = entries.get(a.id);
-        const sig = JSON.stringify([units.system, a.kind, a.value, a.unit, a.locked, a.editable, a.readOnly, a.broken, a.open, a.symbol, a.tag]);
+        const sig = JSON.stringify([units.system, a.kind, a.value, a.unit, a.locked, a.editable, a.readOnly, a.broken, a.open, a.symbol, a.tag, a.offer]);
         if (!e) {
           const entry: Entry = { el: document.createElement("div"), sig: "", editing: false, a, tinted: false };
           // listeners on the bubble itself are added once (the contents are rebuilt when it changes, the bubble is not), and read the current annotation
-          entry.el.addEventListener("click", () => { if (entry.a.relationId) h.focus(entry.a.relationId); }); // click the bubble: open it; click again: close it
+          entry.el.addEventListener("click", () => { if (entry.a.relationId) h.focus(entry.a.relationId); else if (entry.a.offer) h.offer(entry.a.offer); }); // click the bubble: open it; click again: close it
           entry.el.addEventListener("pointerenter", (ev) => { if (ev.pointerType === "mouse") { over = entry; h.hover(entry.a.id); } entry.el.style.zIndex = "2"; const x = entry.el.querySelector<HTMLElement>("[data-x]"); if (x) x.style.display = "inline-flex"; }); // (raised, so the ✕ it grows is not covered by a neighbouring bubble)
           entry.el.addEventListener("pointerleave", () => { if (over === entry) { over = null; h.hover(null); } entry.el.style.zIndex = ""; const x = entry.el.querySelector<HTMLElement>("[data-x]"); if (x && !entry.a.open) x.style.display = "none"; });
           root.appendChild(entry.el);

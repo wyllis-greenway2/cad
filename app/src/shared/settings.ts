@@ -94,6 +94,7 @@ export const settings = {
       bubbleBorder: "#d6d7db",
       bubbleOpen: "#e0a82e", // a bubble that is open: its relation's parts are lit
       bubbleBroken: "#d33",
+      bubbleOffer: "#f2c14e", // a constraint that is on offer, not yet made: its bubble on the part, edged in the amber of what it would tie (`in_1889`, `in_1899`)
       bubbleLocked: "#1a8f8b", // the lock of a number that is locked
       bubbleInk: "#2b2b2d",
       bubbleLeader: "rgba(80,84,92,.55)", // the thin line from a bubble moved far from its spot
