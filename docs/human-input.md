@@ -7489,3 +7489,8 @@ After trying the old app on the session's branch (the terminal output pasted wit
 After trying the guides in the old app (commit 45e97c5), with two screenshots (a circle with the line tool's badge near its centre and no guide shown; a line being drawn tangent to the circle with a dashed amber line running on past its end) and a screen recording.
 
 > okay it is not operating the alignments like the new app. Why is it offering an alignment in the line of the line? Also the new app would offer an alignement when this edge of the line is close to inline with the circle center. Also when I put the line start near the center of a circle the new app offered a dashed cross line horizontal and vertical showing it is aligned concentric in the middle of the circle. Also every time I grab a sketch tool it seems to flash in and out of ortho slightly
+
+## in_1893 — 2026-12-05 — question
+Answers the AI's two questions (does the flash into and out of the straight view also happen on the untouched old app; which to do next).
+
+> 1 I dont know if it happens on the untouched old app, I dont remember it happening. 2 lets look at how the new app does sketching better, can we make it operate like that in virtually all ways visually? do we need to make it copy the new apps solver too? Which sketching solver system is better for production?
