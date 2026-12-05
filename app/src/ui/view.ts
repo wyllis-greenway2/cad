@@ -147,12 +147,15 @@ export function createView(host: HTMLElement) {
       if (l.isLine || l.isLine2 || l.isLineSegments2) { l.userData.order ??= l.renderOrder; l.renderOrder = clips.length ? Math.max(l.userData.order as number, 2) : (l.userData.order as number); }
     });
   }
+  /** The cut's planes for one thing drawn: a ball (a vertex's dot) is cut a radius further out, so one whose middle is on the plane, as every vertex of the sketch being drawn is, is whole and not half (on a face of a body the
+   * other half is inside the body: nothing was left to see, `in_1945`); a ball well into the cut-away space is still not drawn. */
+  const clipsOf = (o: THREE.Object3D): THREE.Plane[] => { const r = o.userData.ball as number | undefined; return r ? clips.map((q) => new THREE.Plane(q.normal.clone(), q.constant + r * 1.05)) : clips; };
   function applyClip() {
     raiseLines();
     syncHidden();
     content.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
-      for (const mat of Array.isArray(m) ? m : m ? [m] : []) { mat.clippingPlanes = clips.length ? clips : null; if (mat instanceof THREE.MeshBasicMaterial || mat instanceof THREE.MeshPhysicalMaterial || mat instanceof THREE.MeshStandardMaterial) { if (clips.length) { mat.userData.side ??= mat.side; mat.side = THREE.DoubleSide; } else if (mat.userData.side !== undefined) mat.side = mat.userData.side as THREE.Side; } mat.needsUpdate = true; }
+      for (const mat of Array.isArray(m) ? m : m ? [m] : []) { mat.clippingPlanes = clips.length ? clipsOf(o) : null; if (mat instanceof THREE.MeshBasicMaterial || mat instanceof THREE.MeshPhysicalMaterial || mat instanceof THREE.MeshStandardMaterial) { if (clips.length) { mat.userData.side ??= mat.side; mat.side = THREE.DoubleSide; } else if (mat.userData.side !== undefined) mat.side = mat.userData.side as THREE.Side; } mat.needsUpdate = true; }
     });
     syncHidden(); // (the traverse gave every material the cut's planes: the edges' own planes of the sketch are put with them)
     clearGroup(sectionGroup);
@@ -300,7 +303,7 @@ export function createView(host: HTMLElement) {
     buildHighlight(overlay, marks, lastScene, lastMesh, h, cam, pen, nowMs);
     if (clips.length) raiseLines();
     // what is selected or pointed at is cut where the part is: the teal of a face stops at the section plane, it does not go on into the cut-away space (`in_680`)
-    if (clips.length) for (const g of [overlay, marks]) g.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined; for (const mat of Array.isArray(m) ? m : m ? [m] : []) if (!(mat instanceof THREE.ShaderMaterial) || mat.clipping) mat.clippingPlanes = clips; });
+    if (clips.length) for (const g of [overlay, marks]) g.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined; for (const mat of Array.isArray(m) ? m : m ? [m] : []) if (!(mat instanceof THREE.ShaderMaterial) || mat.clipping) mat.clippingPlanes = clipsOf(o); });
   };
   /** The figure being drawn, or the prism an extrude would make (lines; not part of the scene). */
   function setPreview(p: Preview | null, cam: Camera) {

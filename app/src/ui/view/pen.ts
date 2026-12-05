@@ -36,6 +36,7 @@ export const spheresAt = (points: readonly { at: Vec3; radius: number }[], color
   balls.instanceMatrix.needsUpdate = true;
   balls.frustumCulled = false; // (its box is the one ball at the origin, not where the instances are)
   balls.renderOrder = 5;
+  balls.userData.ball = Math.max(0, ...points.map((p) => p.radius)); // (a cut leaves a ball whose middle is on its plane whole: it cuts a ball's radius further out, `in_1945`)
   return balls;
 };
 export const sphereAt = (p: Vec3, radius: number, color: number, depthTest = false): THREE.Mesh => {
@@ -43,6 +44,7 @@ export const sphereAt = (p: Vec3, radius: number, color: number, depthTest = fal
   ball.position.set(...p);
   ball.scale.setScalar(radius);
   ball.renderOrder = 5;
+  ball.userData.ball = radius;
   return ball;
 };
 

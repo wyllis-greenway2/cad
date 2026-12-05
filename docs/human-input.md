@@ -7662,3 +7662,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1944 — 2026-12-05 — approval
 > yes build it, keep the ghost until release
+
+## in_1945 — 2026-12-05 — directive
+> [the human attached a screenshot: a circle drawn on the top face of a cylinder, its centre vertex only a tiny outline]
+> when I stetch on a surface of an object, then those verticies are cut away almost invisible now
