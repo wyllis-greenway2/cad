@@ -97,7 +97,7 @@ export type Intent =
   | { type: "motionClose" }
   | { type: "previewClose" }
   /** open or close a list from the ⋯ menu (the bodies, the history) */
-  | { type: "panel"; name: "bodies" | "history" | "groups" | "sketches" | "parameters" | "constraints" | "measure" }
+  | { type: "panel"; name: "bodies" | "history" | "groups" | "parameters" | "constraints" | "measure" }
   /** a row of the open list: select it (a body) or take it out (a step) */
   | { type: "panelRow"; id: string; act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" }
   | { type: "panelAction"; id: string }

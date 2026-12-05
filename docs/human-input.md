@@ -7759,3 +7759,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1972 — 2026-12-05 — approval
 > yes, build stage 7
+
+## in_1973 — 2026-12-05 — directive
+> the sketches list can go away, run a testing session

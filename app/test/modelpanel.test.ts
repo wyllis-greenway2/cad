@@ -1,4 +1,4 @@
-// The Model panel (`dec_model_panel`, `in_546`, `in_556`): one panel with the tabs Steps, Bodies, Sketches; the sketches are named and have a status.
+// The Model panel (`dec_model_panel`, `in_546`, `in_556`): one panel with tabs; each sketch is a row of its own in the Steps tab, before the first step made from it (`dec_normal_cad_sketches` stage 7, `in_1972`; the Sketches tab is gone, `in_1973`).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { kernel } from "../src/compiler/kernel/index.ts";
@@ -24,32 +24,33 @@ function three() {
 }
 const panel = (st: ReturnType<typeof three>) => panelOf(st.panel, scene(st.session), [], st.session.outcome.errors, st.showSketch, st.session.history, st.stepEdit)!;
 
-test("the lists are the tabs of one panel called Model", () => {
+test("the lists are the tabs of one panel called Model; there is no Sketches tab (`in_1973`)", () => {
   let st = three();
   st = reduce(st, { type: "panel", name: "history" }, env);
   assert.equal(panel(st).title, "Model");
-  assert.deepEqual(panel(st).tabs!.map((t) => [t.label, t.on]), [["Steps", true], ["Bodies", false], ["Sketches", false], ["Constraints", false], ["Parameters", false], ["Measure", false]]);
-  st = reduce(st, { type: "panel", name: "sketches" }, env);
-  assert.equal(st.panel, "sketches");
-  assert.deepEqual(panel(st).tabs!.map((t) => t.on), [false, false, true, false, false, false]);
+  assert.deepEqual(panel(st).tabs!.map((t) => [t.label, t.on]), [["Steps", true], ["Bodies", false], ["Constraints", false], ["Parameters", false], ["Measure", false]]);
+  st = reduce(st, { type: "panel", name: "bodies" }, env);
+  assert.equal(st.panel, "bodies");
+  assert.deepEqual(panel(st).tabs!.map((t) => t.on), [false, true, false, false, false]);
 });
 
-test("each figure is a sketch, named in the order of its steps, with its step and its status", () => {
+test("each sketch is a row of its own before the first step made from it, with its eye (`in_1972`)", () => {
   let st = three();
-  st = reduce(st, { type: "panel", name: "sketches" }, env);
-  const rows = panel(st).rows;
-  assert.deepEqual(rows.map((r) => r.label), ["Sketch 1", "Sketch 2"]);
-  assert.match(rows[0]!.detail!, /Extrude 10 mm · carried by Move Y 5 mm/);
-  assert.match(rows[1]!.detail!, /Extrude 10 mm · as drawn/);
+  st = reduce(st, { type: "panel", name: "history" }, env);
+  const rows = panel(st).rows.filter((r) => !r.child);
+  assert.deepEqual(rows.map((r) => r.label), ["Sketch 1", "Extrude 10 mm", "Sketch 2", "Extrude 10 mm", "Move Y 5 mm"]);
+  assert.deepEqual(rows.filter((r) => r.id.startsWith("sk:")).map((r) => r.sketch), [false, false], "each has its eye, not shown");
+  assert.ok(rows.filter((r) => !r.id.startsWith("sk:")).every((r) => r.sketch === undefined), "the steps have no sketch button of their own");
 });
 
-test("choosing a sketch's row shows the sketch of its extrusion, and again puts it away", () => {
+test("the eye of a sketch's row shows the sketch, and again puts it away", () => {
   let st = three();
-  st = reduce(st, { type: "panel", name: "sketches" }, env);
-  st = reduce(st, { type: "panelRow", id: "s_101", act: "sketch" }, env);
-  assert.equal(st.showSketch, "s_101");
-  assert.equal(panel(st).rows[1]!.active, true);
-  st = reduce(st, { type: "panelRow", id: "s_101", act: "sketch" }, env);
+  st = reduce(st, { type: "panel", name: "history" }, env);
+  const row = panel(st).rows.filter((r) => r.id.startsWith("sk:"))[1]!;
+  st = reduce(st, { type: "panelRow", id: row.id, act: "sketch" }, env);
+  assert.equal(st.showSketch, "s_101", "shown through the step made from it");
+  assert.equal(panel(st).rows.find((r) => r.id === row.id)!.sketch, true);
+  st = reduce(st, { type: "panelRow", id: row.id, act: "sketch" }, env);
   assert.equal(st.showSketch, null);
 });
 
@@ -67,7 +68,7 @@ test("the Parameters tab: make, change, tie a step's number by typing a formula,
   // the pencil's field shows the formula
   st = reduce(st, { type: "panel", name: "history" }, env);
   st = reduce(st, { type: "stepEdit", id: "s_100" }, env);
-  assert.deepEqual(panel(st).rows[0]!.fields, [{ key: "depth", label: "Depth (mm)", value: 9, expr: "twice + 1" }]);
+  assert.deepEqual(panel(st).rows.find((r) => r.id === "s_100" && !r.child)!.fields, [{ key: "depth", label: "Depth (mm)", value: 9, expr: "twice + 1" }]);
   // the parameter changes, the step follows
   st = reduce(st, { type: "paramSet", name: "wall", expr: "5" }, env);
   assert.equal(scene(st.session).steps[0]!.params.depth, 11);
@@ -80,7 +81,7 @@ test("the Parameters tab: make, change, tie a step's number by typing a formula,
   assert.match(st.session.message ?? "", /step s_100 uses twice/);
 });
 
-test("the Steps tab shows what each step owns under it: its sketch, its constraints and the body it made", () => {
+test("the Steps tab shows what each step owns under it: its constraints and the body it made; its sketch is the row before it", () => {
   let st = three();
   st = reduce(st, { type: "panel", name: "history" }, env);
   const rows = panel(st).rows;
@@ -88,7 +89,8 @@ test("the Steps tab shows what each step owns under it: its sketch, its constrai
   assert.ok(at >= 0);
   const kids = [];
   for (let i = at + 1; i < rows.length && rows[i]!.child; i++) kids.push(rows[i]!);
-  assert.deepEqual(kids.map((r) => r.label.replace(/\d+ constraints?/, "N constraints")), ["Sketch 1", "N constraints", "Body 1"]);
+  assert.deepEqual(kids.map((r) => r.label.replace(/\d+ constraints?/, "N constraints")), ["N constraints", "Body 1"]);
+  assert.equal(rows[at - 1]!.label, "Sketch 1");
   assert.ok(kids.every((r) => r.child));
   // a body row selects the body; the constraints row selects the parts they tie
   const body = kids.find((r) => r.label === "Body 1")!;
@@ -118,86 +120,56 @@ test("the Constraints tab lists every constraint with the step whose sketch it i
   assert.equal(scene(st.session).relations.length, total - 1);
 });
 
-test("sketch statuses: unused until a step takes it; detached when the face it was drawn on is gone", () => {
+test("a sketch no step is made from yet is listed after the steps, with no eye; choosing its row selects what is drawn in it", () => {
   let s = createSession(kernel);
   const a = drawRectangle(scene(s), XY, [0, 0, 0], [10, 10, 0], [1, 0, 0], [0, 1, 0]); s = run(s, a.command);
-  const rowsOf = (sess: typeof s) => panelOf("sketches", scene(sess), [], {}, null, sess.history, null)!.rows;
+  const rowsOf = (sess: typeof s) => panelOf("history", scene(sess), [], {}, null, sess.history, null)!.rows;
   let rows = rowsOf(s);
-  assert.deepEqual(rows.map((r) => [r.label, r.detail]), [["Sketch 1", "unused · drawn, not taken by a step yet"]]);
-  assert.ok(rows[0]!.pickId);
-  // choosing it selects the lines it is drawn with
+  assert.deepEqual(rows.map((r) => [r.label, r.detail, r.sketch]), [["Sketch 1", "no step is made from it yet", undefined]]);
   let st = createState(s);
-  st = reduce(st, { type: "panel", name: "sketches" }, env);
+  st = reduce(st, { type: "panel", name: "history" }, env);
   st = reduce(st, { type: "panelRow", id: rows[0]!.pickId!, act: "pick" }, env);
   assert.deepEqual([...st.session.click.selection].sort(), [...a.lines].sort());
-  // a step takes it: no longer unused
+  // a step takes it: the row comes before the step, with its eye
   s = run(s, { type: "addStep", step: { id: "s_100", type: "extrude", parts: a.lines, params: { depth: 10 } } } as never);
-  rows = rowsOf(s);
-  assert.deepEqual(rows.map((r) => r.label), ["Sketch 1"]);
-  assert.match(rows[0]!.detail!, /as drawn/);
-  // a second figure is drawn on the top face of the body, extruded; then the first body is made shorter: the face the second figure was drawn on is gone
-  const top = (Object.values(scene(s).parts).filter((p) => p.kind === "plane" && p.origin === "body") as unknown as { ref: string; at: number[] }[]).find((p) => Math.abs(p.at[2]! - 10) < 1e-6 && p.ref.includes("0,0,1"))!;
-  const b = drawRectangle(scene(s), top.ref as never, [2, 2, 10], [6, 6, 10], [1, 0, 0], [0, 1, 0]); s = run(s, b.command);
-  s = run(s, { type: "addStep", step: { id: "s_101", type: "extrude", parts: b.lines, params: { depth: 3 } } } as never);
-  rows = rowsOf(s);
-  assert.deepEqual(rows.map((r) => r.label), ["Sketch 1", "Sketch 2"]);
-  assert.doesNotMatch(rows[1]!.detail!, /detached/);
-  s = run(s, { type: "setStepParams", id: "s_100", params: { depth: 5 } });
-  rows = rowsOf(s);
-  assert.match(rows[1]!.detail!, /detached: the face it was drawn on is gone/);
-  assert.doesNotMatch(rows[0]!.detail!, /detached/);
+  rows = rowsOf(s).filter((r) => !r.child);
+  assert.deepEqual(rows.map((r) => [r.label, r.sketch]), [["Sketch 1", false], ["Extrude 10 mm", undefined]]);
 });
 
 import { saveText, openSession } from "../src/interaction/session.ts";
-test("sketch names are kept for good: given when drawn, not by the order of the steps; not reused; the same after a save and open", () => {
+test("a sketch two steps are made from is listed once; what is drawn after a step is a new sketch; the same after a save and open", () => {
   let s = createSession(kernel);
   const a = drawRectangle(scene(s), XY, [0, 0, 0], [10, 10, 0], [1, 0, 0], [0, 1, 0]); s = run(s, a.command);
-  const b = drawRectangle(scene(s), XY, [30, 0, 0], [40, 10, 0], [1, 0, 0], [0, 1, 0]); s = run(s, b.command);
-  const rowsOf = (sess: typeof s) => panelOf("sketches", scene(sess), [], {}, null, sess.history, null)!.rows;
-  assert.deepEqual(rowsOf(s).map((r) => r.label), ["Sketch 1", "Sketch 2"]);
-  // B is extruded first, then A: the steps are in the other order, the names are not
+  const b = drawRectangle(scene(s), XY, [30, 0, 0], [40, 10, 0], [1, 0, 0], [0, 1, 0]); s = run(s, b.command); // (drawn in one go on one plane: one sketch)
+  const rowsOf = (sess: typeof s) => panelOf("history", scene(sess), [], {}, null, sess.history, null)!.rows.filter((r) => !r.child);
+  assert.deepEqual(rowsOf(s).map((r) => r.label), ["Sketch 1"]);
   s = run(s, { type: "addStep", step: { id: "s_100", type: "extrude", parts: b.lines, params: { depth: 10 } } } as never);
   s = run(s, { type: "addStep", step: { id: "s_101", type: "extrude", parts: a.lines, params: { depth: 10, mode: "new" } } } as never);
-  let rows = rowsOf(s);
-  assert.deepEqual(rows.map((r) => [r.label, r.id]), [["Sketch 1", "s_101"], ["Sketch 2", "s_100"]], "A drawn first is Sketch 1 although its step is the second");
-  // the step of B is taken out: B is unused but is still Sketch 2; a new figure is Sketch 3, not 2 again
-  s = run(s, { type: "removeStep", id: "s_100" });
+  assert.deepEqual(rowsOf(s).map((r) => r.label), ["Sketch 1", "Extrude 10 mm", "Extrude 10 mm"], "once, before the first step made from it");
   const c = drawRectangle(scene(s), XY, [60, 0, 0], [70, 10, 0], [1, 0, 0], [0, 1, 0]); s = run(s, c.command);
-  rows = rowsOf(s);
-  assert.deepEqual(rows.map((r) => r.label), ["Sketch 1", "Sketch 2", "Sketch 3"]);
-  assert.match(rows[1]!.detail!, /unused/);
-  assert.match(rows[0]!.detail!, /as drawn/);
-  // saved and opened again: the same
+  const rows = rowsOf(s);
+  assert.deepEqual(rows.map((r) => r.label), ["Sketch 1", "Extrude 10 mm", "Extrude 10 mm", "Sketch 2"]);
   const back = openSession(kernel, saveText(s));
   assert.ok(back.ok);
-  assert.deepEqual(rowsOf(back.value).map((r) => [r.label, /unused/.test(r.detail!)]), rows.map((r) => [r.label, /unused/.test(r.detail!)]));
-  // undone: the name goes with the figure that goes (and is given again if it is drawn again)
+  assert.deepEqual(rowsOf(back.value).map((r) => r.label), rows.map((r) => r.label));
   s = undoLast(s);
-  assert.deepEqual(rowsOf(s).map((r) => r.label), ["Sketch 1", "Sketch 2"]);
+  assert.deepEqual(rowsOf(s).map((r) => r.label), ["Sketch 1", "Extrude 10 mm", "Extrude 10 mm"]);
 });
 
-test("choosing a sketch's row selects the sketch and shows it: from the Sketches tab and from under its step", () => {
+test("choosing a sketch's row selects what is drawn in the sketch and shows it", () => {
   let st = three();
-  st = reduce(st, { type: "panel", name: "sketches" }, env);
-  const rows = panel(st).rows;
-  assert.deepEqual(rows.map((r) => r.pickId), ["fig:s_100:0", "fig:s_101:0"]);
-  st = reduce(st, { type: "panelRow", id: rows[1]!.pickId!, act: "pick" }, env);
+  st = reduce(st, { type: "panel", name: "history" }, env);
+  const row = panel(st).rows.filter((r) => r.id.startsWith("sk:"))[1]!;
+  st = reduce(st, { type: "panelRow", id: row.pickId!, act: "pick" }, env);
   const lines = scene(st.session).steps.find((x) => x.id === "s_101")!.parts;
   assert.deepEqual([...st.session.click.selection].sort(), [...lines].sort(), "the lines of the second sketch are selected");
   assert.equal(st.showSketch, "s_101", "and it is shown");
-  // from under the step in the Steps tab
-  st = reduce(st, { type: "panel", name: "history" }, env);
-  const kid = panel(st).rows.find((r) => r.child === "pick" && r.id === "s_100")!;
-  assert.equal(kid.pickId, "fig:s_100:0");
-  st = reduce(st, { type: "panelRow", id: kid.pickId!, act: "pick" }, env);
-  assert.deepEqual([...st.session.click.selection].sort(), [...scene(st.session).steps.find((x) => x.id === "s_100")!.parts].sort());
-  assert.equal(st.showSketch, "s_100");
-  // a figure with a hole: the hole is selected with it
+  // a figure with a hole drawn in the same sketch: the hole is selected with it
   let s = createSession(kernel);
   const outer = drawRectangle(scene(s), XY, [0, 0, 0], [20, 20, 0], [1, 0, 0], [0, 1, 0]); s = run(s, outer.command);
   const hole = drawRectangle(scene(s), XY, [5, 5, 0], [10, 10, 0], [1, 0, 0], [0, 1, 0]); s = run(s, hole.command);
   s = run(s, { type: "addStep", step: { id: "s_100", type: "extrude", parts: outer.lines, params: { depth: 5, holes: hole.lines.join(",") } } } as never);
   let st2 = createState(s);
-  st2 = reduce(st2, { type: "panelRow", id: "fig:s_100:0", act: "pick" }, env);
+  st2 = reduce(st2, { type: "panelRow", id: "sk:k_001", act: "pick" }, env);
   assert.deepEqual([...st2.session.click.selection].sort(), [...outer.lines, ...hole.lines].sort());
 });

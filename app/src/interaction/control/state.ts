@@ -92,7 +92,7 @@ export interface AppState {
   dragSelect?: boolean;
   box: { x0: number; y0: number; x: number; y: number; shift: boolean; remove?: boolean } | null;
   /** the list open from the ⋯ menu (`in_132`) */
-  panel: "bodies" | "history" | "groups" | "sketches" | "parameters" | "constraints" | "measure" | null;
+  panel: "bodies" | "history" | "groups" | "parameters" | "constraints" | "measure" | null;
   /** a repeat being set up: it goes on until Apply or Cancel, and you can work in the world meanwhile (`in_141`) */
   repeat: Repeat | null;
   /** the last "select similar": the parts it began from, the rules in force, and what it selected (the chip shows only while the selection is still that) */

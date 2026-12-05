@@ -13,9 +13,9 @@ import type { Group } from "../operation/groups.ts";
 import { groupsOf, membersOf, parentOf } from "../operation/groups.ts";
 import { hardOverlaps, overlapBlame, hardNames } from "./hard.ts";
 
-export type PanelKind = "bodies" | "history" | "groups" | "sketches" | "parameters" | "constraints" | "measure";
+export type PanelKind = "bodies" | "history" | "groups" | "parameters" | "constraints" | "measure";
 /** The lists that are the parts of the one Model panel, in the order of its tabs (`dec_model_panel`). */
-const MODEL_TABS: readonly { id: PanelKind; label: string }[] = [{ id: "history", label: "Steps" }, { id: "bodies", label: "Bodies" }, { id: "sketches", label: "Sketches" }, { id: "constraints", label: "Constraints" }, { id: "parameters", label: "Parameters" }, { id: "measure", label: "Measure" }];
+const MODEL_TABS: readonly { id: PanelKind; label: string }[] = [{ id: "history", label: "Steps" }, { id: "bodies", label: "Bodies" }, { id: "constraints", label: "Constraints" }, { id: "parameters", label: "Parameters" }, { id: "measure", label: "Measure" }];
 export interface PanelRow { id: string; label: string; /** selected (a body) */ active: boolean; /** can be taken out (a step) */ removable: boolean; /** a repeat of the body: it can be opened again to change its numbers (`in_257`) */ edit?: boolean; /** why this step could not be made, when it could not (it is shown in red) */ error?: string; /** an extrusion: its hidden sketch can be shown (`in_228`); true while it is shown */ sketch?: boolean; /** a body: the eye (`dec_hidden_bodies`): true when it is hidden, false when it is shown */ hidden?: boolean; /** a step that comes after the cursor (`dec_history_navigation`): faded, gone back to by choosing it */ future?: boolean; /** the step the cursor is at */ current?: boolean; /** the numbers of the step that can be changed (only at the last step), and whether they are open */ fields?: { key: string; label: string; value: number; /** the formula it is tied to */ expr?: string }[]; open?: boolean; /** a parameter (`dec_named_parameters`): its formula, and its value (`null` when the formula cannot be made, `error` says why) */ param?: { name: string; expr: string; value: number | null }; /** a second, smaller line under the label (a sketch: its step, its body and its status) */ detail?: string; /** a sketch: choosing its row selects the sketch's drawn parts and shows it (`dec_model_panel`, `in_621`); the id of what is chosen */ pickId?: string; /** a row shown under the step that owns it (a sketch, a body, its constraints): what choosing it does */ child?: "select" | "sketch" | "pick" }
 export interface Panel { kind: PanelKind; title: string; rows: PanelRow[]; /** the History: the cursor is at the last step (the numbers can be changed); else a line says where it is */ note?: string; /** buttons for the whole list (the Bodies list: select all and none, hide all and show all) */ actions?: { id: string; label: string; title: string }[]; /** the Measure tab: what the selection is, in numbers (`dec_measure_report`) */ sections?: { title: string; lines: { label: string; value: string }[] }[]; /** the History, before its last step: the switch that makes what is done go in at the cursor (`dec_insert_step`) */ insert?: { on: boolean }; /** the Model panel's tabs; the one that is open is `on` */ tabs?: { id: PanelKind; label: string; on: boolean }[] }
 
@@ -103,9 +103,6 @@ function sketchRows(scene: Scene, shown: string | null): PanelRow[] {
     rows.push({ n: num, id: p.ref, label: `Sketch ${num < unnumbered ? num : k}`, active: false, removable: false, pickId: p.ref, detail: `unused · drawn, not taken by a step yet` });
   }
   return rows.sort((a, b) => a.n - b.n).map(({ n: _n, ...r }) => r); // (in the order the figures were drawn)
-}
-function sketchesPanel(scene: Scene, shown: string | null): Panel {
-  return { kind: "sketches", title: "Sketches", rows: sketchRows(scene, shown), note: "Each is the recipe of the step that took it, kept as drawn; a figure no step has taken is listed last as unused. The pencil shows the sketch of an extrusion in the picture." };
 }
 /**
  * Which step each constraint belongs to (`dec_model_panel`): the first step whose drawn figures hold one of the constraint's parts, a part being a figure's line or circle, or a corner or centre one of them ends at.
@@ -217,7 +214,7 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
 const panelOf0 = (kind: PanelKind | null, scene: Scene, selection: readonly Ref[], errors: Record<string, string> = {}, shownSketch: string | null = null, history?: History, editing: string | null = null): Panel | null => (kind === "bodies" ? bodiesPanel(scene, selection) : kind === "history" ? historyPanel(history ?? ({ commands: [], cursor: 0, snapshots: [scene], scene } as unknown as History), errors, shownSketch, editing, selection) : kind === "groups" ? groupsPanel(scene, selection) : null);
 /** The panel for a kind, the three lists of the Model panel with its tabs (`dec_model_panel`). */
 export const panelOf = (kind: PanelKind | null, scene: Scene, selection: readonly Ref[], errors: Record<string, string> = {}, shownSketch: string | null = null, history?: History, editing: string | null = null): Panel | null => {
-  const p = kind === "sketches" ? sketchesPanel(scene, shownSketch) : kind === "parameters" ? parametersPanel(scene) : kind === "constraints" ? constraintsPanel(scene, selection) : kind === "measure" ? ({ kind: "measure", title: "Measure", rows: [], sections: measureReport(scene, selection) } as Panel) : panelOf0(kind, scene, selection, errors, shownSketch, history, editing);
+  const p = kind === "parameters" ? parametersPanel(scene) : kind === "constraints" ? constraintsPanel(scene, selection) : kind === "measure" ? ({ kind: "measure", title: "Measure", rows: [], sections: measureReport(scene, selection) } as Panel) : panelOf0(kind, scene, selection, errors, shownSketch, history, editing);
   return p && p.kind !== "groups" ? { ...p, title: "Model", tabs: MODEL_TABS.map((t) => ({ ...t, on: t.id === p.kind })) } : p;
 };
 
