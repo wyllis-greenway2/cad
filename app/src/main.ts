@@ -115,6 +115,7 @@ const bubbles = createBubbles(document.body, {
   lock: (id) => dispatch({ type: "relation", act: "lock", id }),
   set: (id, value) => dispatch({ type: "relation", act: "set", id, value }),
   measure: (value, id) => (id === "hole:moved" ? holesSetDistance(value) : dispatch({ type: "relation", act: "measure", id: id ?? null, value })),
+  moved: () => { dirty = true; },
 });
 installTouchTips(); // (a held press shows the title of a button, for a finger has no hover, `in_300`)
 const bus = createBus<{ input: RawInput }>();

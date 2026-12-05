@@ -28,19 +28,50 @@ export interface BubbleHandlers {
   set(id: string, value: number): void;
   /** lock the measure of the selection at a number */
   measure(value: number, id?: string): void;
+  /** a bubble was moved by hand: draw again */
+  moved(): void;
 }
 
-interface Entry { el: HTMLElement; sig: string; editing: boolean; a: Annotation; tinted: boolean; /** the thin line back to its spot, once it has moved far */ leader?: HTMLElement; /** where it is from the spot it belongs to, on its way to where it should stand */ off?: [number, number] }
+interface Entry { el: HTMLElement; sig: string; editing: boolean; a: Annotation; tinted: boolean; /** the thin line back to its spot, once it has moved far */ leader?: HTMLElement; /** where it is from the spot it belongs to, on its way to where it should stand */ off?: [number, number]; /** where the person dragged it to, from its spot (`in_1900`): it stays there, following the view, until the bubble goes away */ held?: [number, number] }
 /** A refused change while it flashes: how far through it is, what it would have broken (red, fading) and what tried it (it shakes). */
 export interface Flash { t: number; victims: readonly string[]; culprits: readonly string[]; /** constraints that already held when asked for again: mild green, fading (`in_1103`) */ green?: readonly string[]; /** constraints that went with a deleted part: red, they swell and fade (`in_1168`) */ popped?: readonly string[] }
 
 export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
   const root = document.createElement("div");
-  root.style.cssText = `position:fixed;left:0;top:0;width:0;height:0;z-index:8;font:13px system-ui,sans-serif;color:${ink.bubbleInk};user-select:none;-webkit-user-select:none`;
+  root.style.cssText = `position:fixed;left:0;top:0;width:0;height:0;z-index:8;font:13px system-ui,sans-serif;color:${ink.bubbleInk};user-select:none;-webkit-user-select:none;touch-action:none`;
   host.appendChild(root);
   let over: Entry | null = null; // the bubble the pointer is over (a mouse only: a finger opens it with a tap)
   const entries = new Map<string, Entry>();
   const memory: Memory = new Map(); // where each bubble stood last time
+
+  /** A bubble can be dragged off to where it reads better (`in_1900`): a press that moves further than a click does carries the bubble, and the click that would follow does nothing. */
+  let pull: { e: Entry; x: number; y: number; from: [number, number]; id: number; going: boolean } | null = null;
+  let swallow = false; // the click that ends a drag is not a click on the bubble
+  const press = (e: Entry, ev: PointerEvent) => {
+    if (ev.button !== 0 || e.editing || pull) return;
+    swallow = false;
+    pull = { e, x: ev.clientX, y: ev.clientY, from: e.held ?? e.off ?? [0, 0], id: ev.pointerId, going: false };
+    const move = (m: PointerEvent) => {
+      if (!pull || m.pointerId !== pull.id) return;
+      const d: [number, number] = [m.clientX - pull.x, m.clientY - pull.y];
+      if (!pull.going && Math.hypot(d[0], d[1]) <= settings.sketch.bubbleDragPx) return;
+      pull.going = true;
+      pull.e.held = [pull.from[0] + d[0], pull.from[1] + d[1]];
+      pull.e.el.style.cursor = "grabbing";
+      h.moved();
+    };
+    const end = (m: PointerEvent) => {
+      if (!pull || m.pointerId !== pull.id) return;
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      if (pull.going) { swallow = true; pull.e.el.style.cursor = pull.e.a.relationId || pull.e.a.offer ? "pointer" : "default"; setTimeout(() => { swallow = false; }, 0); }
+      pull = null;
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  };
 
   const make = (a: Annotation, e: Entry) => {
     const el = e.el;
@@ -142,6 +173,8 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
           entry.el.addEventListener("click", () => { if (entry.a.relationId) h.focus(entry.a.relationId); else if (entry.a.offer) h.offer(entry.a.offer); }); // click the bubble: open it; click again: close it
           entry.el.addEventListener("pointerenter", (ev) => { if (ev.pointerType === "mouse") { over = entry; h.hover(entry.a.id); } entry.el.style.zIndex = "2"; const x = entry.el.querySelector<HTMLElement>("[data-x]"); if (x) x.style.display = "inline-flex"; }); // (raised, so the ✕ it grows is not covered by a neighbouring bubble)
           entry.el.addEventListener("pointerleave", () => { if (over === entry) { over = null; h.hover(null); } entry.el.style.zIndex = ""; const x = entry.el.querySelector<HTMLElement>("[data-x]"); if (x && !entry.a.open) x.style.display = "none"; });
+          entry.el.addEventListener("pointerdown", (ev) => press(entry, ev));
+          entry.el.addEventListener("click", (ev) => { if (swallow) { swallow = false; ev.stopPropagation(); ev.preventDefault(); } }, true); // (before the number, the lock and the cross hear it)
           root.appendChild(entry.el);
           entries.set(a.id, entry);
           e = entry;
@@ -164,9 +197,9 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       let moving = false;
       placed.forEach((q) => {
         const to = put.find((u) => u.id === q.a.id)!;
-        const target: [number, number] = [to.left - q.x, to.top - q.y];
         const e = q.e;
-        const now = e.off ?? target;
+        const target: [number, number] = e.held ?? [to.left - q.x, to.top - q.y]; // (moved by hand: there, not where the placing would put it)
+        const now = e.held ?? e.off ?? target;
         const next: [number, number] = Math.hypot(target[0] - now[0], target[1] - now[1]) < 0.6 ? target : [now[0] + (target[0] - now[0]) * 0.4, now[1] + (target[1] - now[1]) * 0.4];
         if (next !== target) moving = true;
         e.off = next;
@@ -180,8 +213,9 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         const pop = flash?.popped?.includes(q.a.id) ? flash.t : -1; // (the pop: it swells as it fades, and is gone with the flash)
         e.el.style.transform = `translate(${Math.round(q.x + next[0] + dx)}px, ${Math.round(q.y + next[1])}px)${pop >= 0 ? ` scale(${(1 + 0.7 * Math.sin(Math.min(1, pop * 2.5) * Math.PI / 2)).toFixed(3)})` : ""}`;
         // under something that comes first with no room to go: faint, and clicks go through (`in_260`)
-        e.el.style.opacity = pop >= 0 ? String(Math.max(0, 1 - pop * pop).toFixed(3)) : to.faded ? "0.3" : "";
-        e.el.style.pointerEvents = to.faded ? "none" : "";
+        const faded = to.faded && !e.held; // (one put somewhere by hand is never the one that gives way)
+        e.el.style.opacity = pop >= 0 ? String(Math.max(0, 1 - pop * pop).toFixed(3)) : faded ? "0.3" : "";
+        e.el.style.pointerEvents = faded ? "none" : "";
         // moved far from its spot: a thin line back to it, so it is still clear what it belongs to
         const far = Math.hypot(next[0], next[1]) > 44;
         if (far && !e.leader) { e.leader = document.createElement("div"); e.leader.style.cssText = `position:fixed;left:0;top:0;height:1px;background:${ink.bubbleLeader};transform-origin:0 0;pointer-events:none`; root.insertBefore(e.leader, e.el); }
