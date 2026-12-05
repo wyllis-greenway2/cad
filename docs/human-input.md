@@ -7777,3 +7777,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1978 — 2026-12-05 — directive
 > lets fix those remaining things to make it like real cad. So how can we have it actually enter sketch and exit sketch reasonably? The other new app we worked on had a system where it put a world plane where you sketched and cut to it. Maybe we do that, and then record the sketch, and you could get back to it in two ways, either by selecting any of the sketch parts and say sketch which would continue sketching, or by selecting the sketch and clicking edit from the sketches. Maybe we have a little icon under the ... icon that is for bodies and another that is for sketches.  Lets fix the other problems too.
+
+## in_1979 — 2026-12-05 — directive
+> write tests for the new sketch mode then run a testing session
