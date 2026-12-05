@@ -7637,3 +7637,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1936 — 2026-12-05 — question
 > Do you think it would make sense to just end the sketch when a person starts extruding? because another issue is that if it is extruding into an already existing body then it is supposed to be a cut extrude, and that wont be obvious if the body is already cut from view, so I think maybe we should just drop the sketch and sketch plane and sketch cutaway on extrude? what do you think?
+
+## in_1937 — 2026-12-05 — question
+> why would you need to renter the sketch? wouldn't the enclosed sketches be floating in space and their enclosed faces be selectable and extrudable?
