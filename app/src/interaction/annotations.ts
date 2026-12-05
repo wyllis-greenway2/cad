@@ -59,7 +59,7 @@ export interface Annotation {
   offer?: string;
 }
 /** The two ends a number measures between, the normal of the plane they lie in (null: not known, the view's own is used), and whether the arrow stands off the line (a length) or lies on it (a diameter). */
-export interface Span { a: Vec3; b: Vec3; n: Vec3 | null; off: boolean }
+export interface Span { a: Vec3; b: Vec3; n: Vec3 | null; off: boolean; /** a tip only at `b` (a radius: from the centre out to the rim) */ heads?: 1; /** the solid lines of the annotation are the plain form of the same thing: the arrow takes their place while it is shown */ plain?: true; /** the arrow stands on the side away from this point (the middle of the figure the line belongs to, `in_1909`) */ from?: Vec3 }
 
 const labelOf = (kind: string): string => ROWS.find((r) => r.id === kind)?.label ?? kind;
 const isPart = (scene: Scene, r: Ref) => ["corner", "line", "circle"].includes(scene.parts[r]?.kind ?? "");
@@ -124,7 +124,7 @@ function place(get: Lookup, kind: string, parts: readonly Ref[]): Placed | null 
       if (!c1 || !c2 || !pl) return null;
       const way = kind === "hdistance" ? pl.u : pl.v;
       const foot = add(c1, scale(way, dot(sub(c2, c1), way)));
-      return { at: mid(c1, foot), lines: [[c1, foot]], dashed: [[foot, c2]] };
+      return { at: mid(c1, foot), lines: [[c1, foot]], dashed: [[foot, c2]], span: { a: c1, b: foot, n: normalOfPlane(pl), off: false, plain: true } };
     }
     case "diameter": {
       const c = circles[0] ? roundOf(get, circles[0]) : null;
@@ -160,10 +160,19 @@ function place(get: Lookup, kind: string, parts: readonly Ref[]): Placed | null 
       return { at: arc.middle, lines: [arc.points] };
     }
     case "distance": {
-      if (c1 && c2) return { at: mid(c1, c2), lines: [[c1, c2]] };
-      if (c1 && s1) { const f = footOn(c1, s1[0], s1[1]); return { at: mid(c1, f), lines: [[c1, f]] }; }
-      if (s1 && s2) { const m = mid(s1[0], s1[1]); const f = footOn(m, s2[0], s2[1]); return { at: mid(m, f), lines: [[m, f]] }; }
+      // (the way measured is a thin line; pointed at, the dashed arrow takes its place, `in_1909`)
+      const between = (a: Vec3, b: Vec3): Placed => ({ at: mid(a, b), lines: [[a, b]], span: { a, b, n: pl ? normalOfPlane(pl) : null, off: false, plain: true } });
+      if (c1 && c2) return between(c1, c2);
+      if (c1 && s1) return between(c1, footOn(c1, s1[0], s1[1]));
+      if (s1 && s2) { const m = mid(s1[0], s1[1]); return between(m, footOn(m, s2[0], s2[1])); }
       return null;
+    }
+    case "radius": {
+      // an arc's radius: from its centre out to the middle of the arc, where the number stands (`in_1909`)
+      const l = lines[0] ? get(lines[0]) : undefined;
+      if (l?.kind !== "line" || !l.center) return null;
+      const [o, m] = [pt(l.center), curveMid(get, l)];
+      return o && m ? { at: m, lines: [], span: { a: o, b: m, n: pl ? normalOfPlane(pl) : null, off: false, heads: 1 } } : null;
     }
     case "tangent": {
       // where the line touches the circle or the arc: the foot of its centre on the line (an arc is a line part that has a centre: the straight one is the other)
@@ -199,6 +208,26 @@ function place(get: Lookup, kind: string, parts: readonly Ref[]): Placed | null 
   }
 }
 
+/** The middle of the figure each drawn line belongs to (the lines joined to it corner to corner), worked out once for a scene: where a length's arrow stands away from (`in_1909`). */
+const middles = new WeakMap<Scene, Map<Ref, Vec3>>();
+function figureMiddle(scene: Scene, line: Ref): Vec3 | null {
+  let m = middles.get(scene);
+  if (!m) {
+    m = new Map();
+    const lines = Object.values(scene.parts).filter((p): p is Extract<typeof p, { kind: "line" }> => p.kind === "line" && p.origin === "drawn" && !p.derived);
+    const group = new Map<Ref, Ref>(); // corner -> the corner that stands for its figure
+    const find = (r: Ref): Ref => { let x = r; while (group.get(x) !== undefined && group.get(x) !== x) x = group.get(x)!; return x; };
+    for (const l of lines) { for (const c of [l.a, l.b]) if (!group.has(c)) group.set(c, c); group.set(find(l.a), find(l.b)); }
+    const sums = new Map<Ref, { p: Vec3; n: number }>();
+    for (const c of group.keys()) { const q = scene.parts[c]; if (q?.kind !== "corner") continue; const s = sums.get(find(c)) ?? { p: [0, 0, 0] as Vec3, n: 0 }; s.p = add(s.p, q.at); s.n++; sums.set(find(c), s); }
+    for (const l of lines) { const s = sums.get(find(l.a)); if (s && s.n > 2) m.set(l.ref, scale(s.p, 1 / s.n)); } // (a line on its own has no outside)
+    middles.set(scene, m);
+  }
+  return m.get(line) ?? null;
+}
+/** A length's span with the point its arrow stands away from. */
+const outward = (scene: Scene, span: Span, parts: readonly Ref[]): Span => { const from = span.off && parts.length === 1 ? figureMiddle(scene, parts[0]!) : null; return from ? { ...span, from } : span; };
+
 /** The annotation of one relation (where it is shown, its number, its state), or null if its parts are gone. */
 function annotationOf(scene: Scene, rel: Scene["relations"][number], sel: readonly Ref[], focus: string | null, map: ReturnType<typeof buildMap>): Annotation | null {
   const placed = place(lookup(scene), rel.kind, rel.parts);
@@ -212,7 +241,7 @@ function annotationOf(scene: Scene, rel: Scene["relations"][number], sel: readon
     unit: rel.value === undefined ? null : action?.unit ?? (rel.kind === "angle" ? "deg" : "mm"),
     locked, editable: rel.value !== undefined, readOnly: false,
     broken: map.items.get(rel.id)?.broken ?? false, open: focus === rel.id,
-    others: rel.parts.filter((p) => !sel.includes(p)), lines: placed.lines, ...(placed.dashed ? { dashed: placed.dashed } : {}), ...(placed.span ? { span: placed.span } : {}),
+    others: rel.parts.filter((p) => !sel.includes(p)), lines: placed.lines, ...(placed.dashed ? { dashed: placed.dashed } : {}), ...(placed.span ? { span: outward(scene, placed.span, rel.parts) } : {}),
   };
 }
 
@@ -232,7 +261,7 @@ function arcRadius(scene: Scene, ref: Ref): Annotation[] {
   const [c, a] = [scene.parts[l.center], scene.parts[l.a]];
   const m = curveMid(lookup(scene), l);
   if (c?.kind !== "corner" || a?.kind !== "corner" || !m) return [];
-  return [{ id: "radius", relationId: null, kind: "radius", label: "Radius", at: m, symbol: "R", value: Math.round(Math.hypot(...sub(a.at, c.at)) * 1e4) / 1e4, unit: "mm", locked: false, editable: false, readOnly: true, broken: false, open: false, others: [], lines: [] }];
+  return [{ id: "radius", relationId: null, kind: "radius", label: "Radius", at: m, symbol: "R", value: Math.round(Math.hypot(...sub(a.at, c.at)) * 1e4) / 1e4, unit: "mm", locked: false, editable: false, readOnly: true, broken: false, open: false, others: [], lines: [], ...(place(lookup(scene), "radius", [ref])?.span ? { span: place(lookup(scene), "radius", [ref])!.span! } : {}) }];
 }
 /** The marks of how far an arc goes (`in_463`): the lines from its centre to its two ends, dashed, and a little arc between them on the way the arc goes; where the number stands. */
 function arcAngleMarks(get: Lookup, ref: Ref): { at: Vec3; lines: Vec3[][]; dashed: Vec3[][] } | null {
@@ -343,7 +372,8 @@ export function withDimArrows(list: Annotation[], shown: (a: Annotation) => bool
     const len = sp ? length(sub(sp.b, sp.a)) : 0;
     if (!sp || len < 1e-9) return x;
     const dir = normalize(sub(sp.b, sp.a));
-    const side = normalize(cross(sp.n ?? forward, dir));
+    const side0 = normalize(cross(sp.n ?? forward, dir));
+    const side = sp.from && dot(side0, sub(mid(sp.a, sp.b), sp.from)) < -1e-9 ? scale(side0, -1) : side0; // (outside the figure, not across it)
     const o = scale(side, sp.off ? settings.sketch.dimOffsetPx * mm : 0);
     const [A, B] = [add(sp.a, o), add(sp.b, o)];
     const at = sp.off ? mid(A, B) : x.at;
@@ -351,7 +381,8 @@ export function withDimArrows(list: Annotation[], shown: (a: Annotation) => bool
     const gap = Math.min(settings.sketch.arrowGapPx * mm, len * 0.3), h = settings.sketch.arrowHeadPx * mm;
     const [from, to] = [add(A, scale(dir, gap)), sub(B, scale(dir, gap))];
     const head = (tip: Vec3, d: Vec3): Vec3[] => [1, -1].map((sg) => add(tip, add(scale(d, -h * Math.cos(0.45)), scale(side, sg * h * Math.sin(0.45))))).flatMap((w, i) => (i === 0 ? [w, tip] : [w]));
-    return { ...x, at, lines: [...x.lines, ...(sp.off ? [[sp.a, A], [sp.b, B]] : []), head(to, dir), head(from, scale(dir, -1))], dashed: [...(x.dashed ?? []), [from, to]] };
+    const start = sp.heads === 1 ? A : from; // (a radius starts at the centre itself: no tip there)
+    return { ...x, at, lines: [...(sp.plain ? [] : x.lines), ...(sp.off ? [[sp.a, A], [sp.b, B]] : []), head(to, dir), ...(sp.heads === 1 ? [] : [head(from, scale(dir, -1))])], dashed: [...(x.dashed ?? []), [start, to]] };
   });
 }
 
@@ -377,7 +408,7 @@ function measureOf(scene: Scene, selection: readonly Ref[]): Annotation | null {
   const placed = place(lookup(scene), a.id, a.parts);
   const at = placed?.at ?? a.spot();
   if (!at) return null;
-  return { id: "measure", relationId: null, kind: a.id, label: a.label, at, ...(a.id === "diameter" ? { symbol: "Ø" } : a.id === "radius" ? { symbol: "R" } : {}), value: v, unit: a.unit, locked: false, editable: a.enabled || bodyLine, readOnly: !a.enabled && !bodyLine, broken: false, open: false, others: [], lines: placed?.lines ?? [], ...(placed?.span ? { span: placed.span } : {}) };
+  return { id: "measure", relationId: null, kind: a.id, label: a.label, at, ...(a.id === "diameter" ? { symbol: "Ø" } : a.id === "radius" ? { symbol: "R" } : {}), value: v, unit: a.unit, locked: false, editable: a.enabled || bodyLine, readOnly: !a.enabled && !bodyLine, broken: false, open: false, others: [], lines: placed?.lines ?? [], ...(placed?.span ? { span: outward(scene, placed.span, a.parts) } : {}) };
 }
 
 /** What each kind of mate is called (the tooltip of its icon), and the word before its number when it has one. */
