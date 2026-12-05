@@ -25,9 +25,11 @@ export const trisMesh = (tris: number[], mat: THREE.Material): THREE.Mesh => {
 };
 /** The points of a circle in 3D (a closed polyline, flat xyz). */
 export const ringOf = (center: Vec3, radius: number, normal: Vec3): number[] => ringPoints(center, radius, normal);
+// (the balls are drawn on both sides, `in_1939`: a selected vertex on the plane a sketch cuts along is cut in half by the cut, as everything is, and with only its outside drawn the half that faced the eye was
+// gone and the rest was seen from within as nothing. Its inside is its colour too, flat, so the half that is left looks like the whole dot. What can be picked is worked out apart from what is drawn.)
 /** Many balls as one object (an instanced mesh: one draw call, one buffer): `points` each with its own radius. The same look as `sphereAt`. */
 export const spheresAt = (points: readonly { at: Vec3; radius: number }[], color: number, depthTest = false): THREE.InstancedMesh => {
-  const mat = new THREE.MeshBasicMaterial({ color, depthTest, transparent: true, opacity: 0.95, ...(depthTest ? { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 } : {}) });
+  const mat = new THREE.MeshBasicMaterial({ color, depthTest, side: THREE.DoubleSide, transparent: true, opacity: 0.95, ...(depthTest ? { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 } : {}) });
   const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), mat, points.length);
   const m = new THREE.Matrix4();
   points.forEach((p, i) => { m.makeScale(p.radius, p.radius, p.radius).setPosition(p.at[0], p.at[1], p.at[2]); balls.setMatrixAt(i, m); });
@@ -37,7 +39,7 @@ export const spheresAt = (points: readonly { at: Vec3; radius: number }[], color
   return balls;
 };
 export const sphereAt = (p: Vec3, radius: number, color: number, depthTest = false): THREE.Mesh => {
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color, depthTest, transparent: true, opacity: 0.95, ...(depthTest ? { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 } : {}) }));
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color, depthTest, side: THREE.DoubleSide, transparent: true, opacity: 0.95, ...(depthTest ? { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 } : {}) }));
   ball.position.set(...p);
   ball.scale.setScalar(radius);
   ball.renderOrder = 5;
