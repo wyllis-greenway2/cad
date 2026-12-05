@@ -7537,3 +7537,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1904 — 2026-12-05 — directive
 > okay do the narrow place for the engine next
+
+## in_1905 — 2026-12-05 — question
+> hang on before we go to the engine, should we finish the sketching first?
