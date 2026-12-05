@@ -7784,3 +7784,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_1980 — 2026-12-05 — directive
 > [attached: a screenshot of a grey cylinder with a teal ghost cylinder of a larger diameter standing off to one side of it, an arrow and a bubble "Ø 32.72"; the file model_26.json; a screen recording, Screencast_from_2026-12-05_20-49-24.webm]
 > while we wait, fix the let-go constraint repair path, and also can you help me look at this? it is doing weird stuff with the ghost preview when I change the diameter of a cylinder. Also chamfers and fillets still don't put the arrow where I select.
+
+## in_1981 — 2026-12-05 — correction
+> the pull arrow still doesn't show up where I click on chamfer and fillet
