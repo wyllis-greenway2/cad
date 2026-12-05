@@ -1,6 +1,7 @@
 // Paste (`in_435`): what Ctrl+C captured is pasted by Ctrl+V as ordinary parts of its own, not as a repeat that keeps ties to the original: they can be moved, deleted and changed on their own, and deleting
 // the original leaves them. A drawn figure is pasted beside the original at the distance a copy begins with, or onto the surface that is selected (a face of a body, a sketch's plane): the same figure, its middle
 // on that surface's middle, on a plane of its own there when it is not the figure's own.
+import { HOW_OFFERED } from "./snapmap.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { add, sub, dot, scale, cross, normalize } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
@@ -77,6 +78,9 @@ export function pasteFigure(scene: Scene, refs: readonly Ref[], offset: Vec3, on
   }
   // a rectangle stays level: its horizontal and vertical sides are kept (the relations between parts that were all copied and need no number)
   let k = Number(nextId(scene, "r").slice(2));
-  for (const r of scene.relations) if ((r.kind === "horizontal" || r.kind === "vertical") && r.parts.every((q) => made.includes(name(q)))) commands.push({ type: "addRelation", relation: { id: formatId("r", k++), kind: r.kind, parts: r.parts.map(name) } });
+  // (`in_1929`: and every other constraint that needs no number, between parts that were all copied: parallel, square, tangent, equal, on a line, at the middle, symmetric, level with one another... The copy is the
+  // same shape as the original, so each holds as it is pasted and keeps the copy's shape as the original's is kept. Not Fix, which holds a place, and not the numbers, as before: a copy's sizes are its own.)
+  const carried = (kind: string): boolean => { const how = HOW_OFFERED[kind]?.by; return !!how && how !== "number" && kind !== "fixed"; };
+  for (const r of scene.relations) if (carried(r.kind) && r.parts.every((q) => made.includes(name(q)))) commands.push({ type: "addRelation", relation: { id: formatId("r", k++), kind: r.kind, parts: r.parts.map(name) } });
   return commands.length ? { command: { type: "batch", commands }, made } : null;
 }

@@ -7609,3 +7609,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1928 — 2026-12-05 — directive
 > okay but it is kind of confusing because when you click the ... it immediately puts one of the options under the cursor which fades all the others. Also the ... goes away and there is no way put all the options back. Also does it show the ... when there is only one option? because the whole point is to make it hide too many options and that would just be confusing to have less than 2 packed into the ...
+
+## in_1929 — 2026-12-05 — directive
+> okay do mirror, copy and repeat with the new relations next
