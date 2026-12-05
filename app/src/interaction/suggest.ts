@@ -127,8 +127,11 @@ function constraintsFor(scene: Scene, selection: readonly Ref[], tol = 0, seen?:
   const reach = Math.max(tol, 1e-6);
   const true_ = fits.filter((a) => HOW_OFFERED[a.id]?.by !== "list").map((a) => ({ a, far: shiftOf(scene, `${a.id}|${a.parts.join(",")}`, () => a.run()) })).filter((x) => x.far <= reach).sort((x, y) => x.far - y.far).map((x) => x.a);
   const asItem = (a: (typeof fits)[number]): Suggestions["items"][number] => ({ id: a.id, label: a.label, parts: a.parts });
-  const shown = all ? [...fits.map(asItem), ...near] : [...near, ...true_.map(asItem)].slice(0, settings.sketch.offerMax);
-  const items = !all && fits.length + near.length > shown.length ? [...shown, { id: OFFER_ALL, label: "Everything that fits" }] : shown;
+  // (`in_1928`: the "⋯" hides two or more, never one, which is shown as it is; pressed, it stays where it is and the rest come out beside what was shown, in the same order, so nothing lands under the pointer
+  // and a second press puts them back)
+  const first = [...near, ...true_.map(asItem)].slice(0, settings.sketch.offerMax);
+  const rest = [...near, ...fits.map(asItem)].filter((x) => !first.some((f) => f.id === x.id));
+  const items = rest.length < 2 ? [...first, ...rest] : all ? [...first, ...rest, { id: OFFER_ALL, label: "Fewer: only what is nearly so" }] : [...first, { id: OFFER_ALL, label: `${rest.length} more that fit` }];
   if (!items.length) return null;
   // by the selection: the middle of what is selected
   const spots = selection.map((r): Vec3 | null => {

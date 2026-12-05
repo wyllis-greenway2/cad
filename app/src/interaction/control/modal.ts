@@ -631,7 +631,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "clipboard:paste") return doPaste(closed);
   if (id === "op:linear" || id === "op:circular") return doRepeatBegin(closed, id.slice(3) as "linear" | "circular");
   if (id.startsWith("op:")) return beginOp(closed, id.slice(3) as OpKind, now, s.menu?.plane ?? null);
-  if (id === OFFER_ALL) return { ...s, offersAll: true }; // (the "⋯" of the offers: everything that fits the selection, `in_1926`)
+  if (id === OFFER_ALL) return { ...s, offersAll: !s.offersAll }; // (the "⋯" of the offers: everything that fits the selection, `in_1926`)
   if (id.startsWith("recent:")) { // (an offer made for a part just drawn or moved: nothing need be selected, `in_1917`)
     const cmd = recentCommand(sceneOf(s.session), id, nearTolMm(s.cam), seenIn(s.cam, sceneOf(s.session), { w: 800, h: 600 }));
     return cmd ? { ...withSession(s, run(s.session, cmd)), menu: null } : closed;
