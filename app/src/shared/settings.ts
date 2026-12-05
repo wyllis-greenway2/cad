@@ -92,10 +92,8 @@ export const settings = {
       note: 0x55575c, // the lines that go with a mark: an angle's arc, the segment a distance measures
       dot: 0x2b2b2d, // the small dark dot at a centre or on a picked edge
       bubbleBorder: "#d6d7db",
-      bubbleOpen: "#e0a82e", // a bubble that is open: its relation's parts are lit
       bubbleBroken: "#d33",
-      bubbleOffer: "#f2c14e", bubbleArrow: "#8a8d94", // a constraint that is on offer, not yet made: its bubble on the part, edged in the amber of what it would tie (`in_1889`, `in_1899`)
-      bubbleLocked: "#1a8f8b", // the lock of a number that is locked
+      bubbleOffer: "#f2c14e", bubbleHeld: "#3fae6a", bubbleArrow: "#8a8d94", // a constraint that is on offer, not yet made: its bubble on the part, edged in the amber of what it would tie (`in_1889`, `in_1899`)
       bubbleInk: "#2b2b2d",
       offerBorder: "#1ab8b3", // the bar of offers below a selection
     },

@@ -19,6 +19,8 @@ export interface Highlight {
   selection: readonly Ref[];
   /** the parts a focused relation ties the selection to */
   amber?: readonly Ref[];
+  /** the parts a constraint that is made ties, while its bubble is pointed at or open: green, the colour of what is applied (`in_1916`) */
+  held?: readonly Ref[];
   /** what a refused change would have broken: mild red, fading */
   red?: { refs: readonly Ref[]; alpha: number };
   /** what already held when it was asked for again: green, fading (`in_1103`) */
@@ -28,7 +30,7 @@ export interface Highlight {
   /** the last selected surface spreads its colour from where it was clicked */
   spread: { ref: Ref; point: Vec3; startMs: number } | null;
 }
-type Kind = "select" | "hover" | "amber" | "red" | "green" | "temp";
+type Kind = "select" | "hover" | "amber" | "held" | "red" | "green" | "temp";
 
 const AXIS_LEN = 30; // the world axes are lines too: pointing at one highlights it to that length
 const { tied: AMBER, refused: RED, held: GREEN, copies: TEMP, dot: DOT } = settings.theme.sketch;
@@ -131,7 +133,7 @@ export function highlightKey(h: Highlight, nowMs: number, unit: number, stamp: s
   if (h.temp?.length || h.red?.refs.length || h.green?.refs.length) return null;
   const spreading = !!h.spread && nowMs - h.spread.startMs < settings.orb.fillMs + 50;
   if (spreading) return null;
-  return JSON.stringify([stamp, unit, h.hover ?? null, h.hoverPoint, h.selection, h.amber ?? [], h.spread ? [h.spread.ref, h.spread.point] : null]);
+  return JSON.stringify([stamp, unit, h.hover ?? null, h.hoverPoint, h.selection, h.amber ?? [], h.held ?? [], h.spread ? [h.spread.ref, h.spread.point] : null]);
 }
 
 /** What a part is drawn as, kept to be drawn together: the lines of one look are one object, and so are the balls (a selected gear is 800 parts, and was 800 objects built again for every frame). */
@@ -149,7 +151,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
   const pairsOf = (pts: readonly (readonly number[])[]): number[] => { const out: number[] = []; for (let i = 0; i + 1 < pts.length; i++) out.push(...pts[i]!, ...pts[i + 1]!); return out; };
   const flushBatches = () => {
     for (const b of batches.values()) {
-      const fade = <T extends THREE.Object3D>(m: T): T => { if (b.kind === "amber") m.traverse((c) => { c.renderOrder = 8; }); /* (the hint's orange is drawn over the blue of a selected circle or face it is about, `in_301`) */ if (b.alpha < 1) m.traverse((c) => { const mat = (c as THREE.Mesh).material as THREE.Material | undefined; if (mat) { mat.transparent = true; mat.opacity = b.alpha; } }); return m; };
+      const fade = <T extends THREE.Object3D>(m: T): T => { if (b.kind === "amber" || b.kind === "held") m.traverse((c) => { c.renderOrder = 8; }); /* (the hint's orange is drawn over the blue of a selected circle or face it is about, `in_301`) */ if (b.alpha < 1) m.traverse((c) => { const mat = (c as THREE.Mesh).material as THREE.Material | undefined; if (mat) { mat.transparent = true; mat.opacity = b.alpha; } }); return m; };
       if (b.segs.length) overlay.add(fade(pen.segments(b.segs, b.col, b.width, b.depth)));
       if (b.balls.length) overlay.add(fade(spheresAt(b.balls, b.col, b.depth)));
     }
@@ -183,7 +185,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
         return;
       }
     }
-    const tris = kind === "amber" || kind === "red" || kind === "green" || kind === "temp" ? null : fillTriangles(s, ref, kind, body, h.bodyTris?.[ref]);
+    const tris = kind === "amber" || kind === "held" || kind === "red" || kind === "green" || kind === "temp" ? null : fillTriangles(s, ref, kind, body, h.bodyTris?.[ref]);
     if (!tris && p.origin === "world" && p.kind === "plane") return; // nothing to draw for a picked world plane (its tint is the pulse below)
     if (tris && kind === "hover" && p.kind === "face" && p.origin === "drawn") {
       // a closed sketch under the pointer fills with teal all over: it is closed and can be extruded (`in_194`); the ring still follows the pointer on it
@@ -200,7 +202,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
     if (tris) return void overlay.add(surfaceOrb(kind, ref, tris, h, unit, nowMs));
     const o = outlineOf(get, p);
     const w = kind === "select" ? settings.pick.edgeWidthPx : settings.pick.edgeHoverWidthPx;
-    const col = kind === "amber" ? AMBER : kind === "red" ? RED : kind === "green" ? GREEN : kind === "temp" ? TEMP : tealHex;
+    const col = kind === "amber" ? AMBER : kind === "red" ? RED : kind === "green" || kind === "held" ? GREEN : kind === "temp" ? TEMP : tealHex;
     const alpha = kind === "red" ? h.red?.alpha ?? 1 : kind === "green" ? h.green?.alpha ?? 1 : kind === "temp" ? 0.5 + 0.4 * Math.sin(nowMs / 280) : 1; // (the copies breathe: they are not there yet)
     const wide = kind === "red" || kind === "green" || kind === "temp" ? 3.4 : w;
     const b = batchFor(kind, col, wide, true, alpha);
@@ -214,6 +216,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
   const dots = centreDots(s);
   if (dots.length) marks.add(spheresAt(dots.map((at) => ({ at, radius: unit * settings.pick.vertexScale * 0.7 })), DOT, true));
   for (const r of h.amber ?? []) mark(r, "amber");
+  for (const r of h.held ?? []) mark(r, "held");
   for (const r of h.red?.refs ?? []) mark(r, "red");
   for (const r of h.green?.refs ?? []) mark(r, "green");
   for (const r of h.temp ?? []) mark(r, "temp");
@@ -225,7 +228,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
   // a selected spline shows the points it passes through, to take hold of and move (`dec_spline_and_cams`)
   for (const r of h.selection) { const p = get(r); const w = p && p.kind === "line" && p.spline && p.movable ? splineWorld(get, p) : null; if (w) for (const q of w.slice(1, -1)) overlay.add(sphereAt(q, unit * settings.pick.vertexScale * 0.9, tealHex, false)); }
   // (a part a hint is about stays in the hint's amber: the hover blue would be drawn over it, and the circle or arc the line is tangent to would not look lit, `in_230`)
-  if (h.hover && !h.selection.includes(h.hover) && !(h.amber ?? []).includes(h.hover)) {
+  if (h.hover && !h.selection.includes(h.hover) && !(h.amber ?? []).includes(h.hover) && !(h.held ?? []).includes(h.hover)) {
     mark(h.hover, "hover");
     const hp = get(h.hover);
     if (hp && hp.kind === "line" && hp.twin && !h.selection.includes(hp.twin)) mark(hp.twin, "hover"); // (the other half of a rim)

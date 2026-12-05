@@ -105,12 +105,24 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     window.addEventListener("pointercancel", end);
   };
 
+  /** One lock, three states (`in_1916`, the rebuild's marks): made and holding is green with a closed lock; on offer is amber with an open lock; one that held a change back flashes red. A number that is only measured is neither: grey, its lock open. */
+  const applied = (a: Annotation): boolean => !!a.relationId && (a.value === null || a.locked);
+  const borderOf = (a: Annotation): string => (a.broken ? ink.bubbleBroken : a.offer ? ink.bubbleOffer : applied(a) ? ink.bubbleHeld : ink.bubbleBorder);
+  /** The little lock on the corner of a bubble that is only an icon. */
+  const cornerLock = (closed: boolean, colour: string): HTMLElement => {
+    const b = document.createElement("span");
+    b.innerHTML = iconSvg(closed ? "lock" : "unlock");
+    b.style.cssText = `position:absolute;right:-6px;top:-6px;width:13px;height:13px;border-radius:7px;background:#fff;display:flex;align-items:center;justify-content:center;color:${colour};pointer-events:none;box-shadow:0 0 0 1px ${colour}`;
+    const svg = b.firstElementChild as HTMLElement | null;
+    if (svg) { svg.style.width = "9px"; svg.style.height = "9px"; }
+    return b;
+  };
   const make = (a: Annotation, e: Entry) => {
     const el = e.el;
     e.a = a;
     el.replaceChildren();
     el.title = `${a.label}${a.value !== null ? ` ${shownNumber(a)}${a.unit === "deg" ? "°" : ` ${unitName(a.unit ?? "")}`}${a.locked ? " (locked)" : a.readOnly ? " (measured: it belongs to the body)" : " (measured: click the number to type one and lock it)"}` : ""}${a.broken ? ": a part it used is gone" : ""}`;
-    el.style.cssText = bubbleCss(a.broken ? ink.bubbleBroken : a.open ? ink.bubbleOpen : ink.bubbleBorder, `position:absolute;left:0;top:0;cursor:${a.relationId ? "pointer" : "default"}`);
+    el.style.cssText = bubbleCss(borderOf(a), `position:absolute;left:0;top:0;cursor:${a.relationId ? "pointer" : "default"}`);
     if (a.offer) { // on offer, not made: only its icon, edged amber; a click makes it (`in_1899`)
       el.title = `${a.label}: click to apply`;
       el.style.cssText = bubbleCss(ink.bubbleOffer, "position:absolute;left:0;top:0;cursor:pointer;height:22px;padding:0 4px;gap:0");
@@ -118,6 +130,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       ic.innerHTML = iconSvg(a.offer === "fixed" ? "unlock" : iconKey(a.kind)); // (Fix in place offered: an open padlock to close, `in_292`)
       ic.style.cssText = "display:inline-flex";
       el.appendChild(ic);
+      el.appendChild(cornerLock(false, ink.bubbleOffer));
       return;
     }
     const relation = a.relationId;
@@ -138,7 +151,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       if ((a.tag && !isMate) || a.unit === "deg") { const unit = document.createElement("span"); unit.textContent = a.unit === "deg" ? "°" : unitName(a.unit ?? ""); /* (every degree value has its mark, the angle of a constraint too, `in_434`) */ unit.style.cssText = "font-size:11px;opacity:.65"; el.appendChild(unit); }
       const lock = document.createElement("span");
       lock.innerHTML = iconSvg(a.kind === "tape" ? "dimension" : a.kind.startsWith("mate:") ? iconKey(a.kind) : a.locked ? "lock" : "unlock"); // (the tape measure shows the measuring stick: it is the one place it belongs, `in_338`) // (a mate shows what it is, not a padlock, `in_338`) // (a closed padlock when locked, an open one when it is only a measurement, `in_290`)
-      lock.style.cssText = `display:inline-flex;padding:2px;cursor:${a.editable ? "pointer" : "default"};opacity:${a.locked ? 1 : 0.8};color:${a.locked ? ink.bubbleLocked : "inherit"}`;
+      lock.style.cssText = `display:inline-flex;padding:2px;cursor:${a.editable ? "pointer" : "default"};opacity:${a.locked ? 1 : 0.8};color:${a.locked ? ink.bubbleHeld : "inherit"}`;
       lock.title = a.measureId ? "Make the mate at this number (type another to change it)" : a.locked ? "Locked: click to unlock (keep it as a measurement)" : a.readOnly ? "A measurement of the body: it cannot be locked" : "Measurement only: click to lock at this number";
       if (a.editable && !a.kind.startsWith("mate:")) lock.addEventListener("click", (ev) => { ev.stopPropagation(); relation ? h.lock(relation) : h.measure(a.value!, a.measureId); });
       el.appendChild(lock);
@@ -147,6 +160,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       ic.innerHTML = iconSvg(iconKey(a.kind));
       ic.style.cssText = "display:inline-flex";
       el.appendChild(ic);
+      if (applied(a) && !a.broken && !isMate) el.appendChild(cornerLock(true, ink.bubbleHeld));
     }
     if (relation) {
       const x = document.createElement("span");
@@ -245,7 +259,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         if (flash && flash.victims.includes(q.a.id)) { const k = 1 - flash.t; e.el.style.background = `rgb(255, ${Math.round(255 - 110 * k)}, ${Math.round(255 - 110 * k)})`; e.el.style.borderColor = `rgba(220, 70, 70, ${k})`; e.tinted = true; }
         else if (flash?.popped?.includes(q.a.id)) { const k = 1 - flash.t; e.el.style.background = `rgb(255, ${Math.round(255 - 110 * k)}, ${Math.round(255 - 110 * k)})`; e.el.style.borderColor = `rgba(220, 70, 70, ${k})`; e.tinted = true; }
         else if (flash?.green?.includes(q.a.id)) { const k = 1 - flash.t; e.el.style.background = `rgb(${Math.round(255 - 95 * k)}, 255, ${Math.round(255 - 95 * k)})`; e.el.style.borderColor = `rgba(50, 160, 90, ${k})`; e.tinted = true; }
-        else if (e.tinted) { e.el.style.background = "#fff"; e.el.style.borderColor = q.a.open ? ink.bubbleOpen : ink.bubbleBorder; e.tinted = false; }
+        else if (e.tinted) { e.el.style.background = "#fff"; e.el.style.borderColor = borderOf(q.a); e.tinted = false; }
         if (flash && flash.culprits.includes(q.a.id)) { const phase = (flash.t * settings.flash.ms) / settings.flash.shakeMs; if (phase < 1) dx = Math.sin(phase * Math.PI * 6) * 7 * (1 - phase); }
         const pop = flash?.popped?.includes(q.a.id) ? flash.t : -1; // (the pop: it swells as it fades, and is gone with the flash)
         e.el.style.transform = `translate(${Math.round(q.x + next[0] + dx)}px, ${Math.round(q.y + next[1])}px)${pop >= 0 ? ` scale(${(1 + 0.7 * Math.sin(Math.min(1, pop * 2.5) * Math.PI / 2)).toFixed(3)})` : ""}`;

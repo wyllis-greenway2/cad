@@ -7570,3 +7570,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1915 — 2026-12-05 — directive
 > we can work in the order you think i best, I was just asking
+
+## in_1916 — 2026-12-05 — directive
+> okay do the three states next
