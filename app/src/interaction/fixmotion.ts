@@ -6,7 +6,7 @@ import type { Vec3 } from "../math/vec.ts";
 import { cross, dot, normalize } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
-import type { CompileOutcome } from "../compiler/compile.ts";
+import type { CompileOutcome } from "./engine.ts";
 import { pathPlaces, placesExtent } from "./contact.ts";
 import type { Motion } from "./motion.ts";
 import { mateCommand } from "./mate.ts";

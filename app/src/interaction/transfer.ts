@@ -1,7 +1,7 @@
 // The Import and Export dialogs (`dec_import_export_menu`, `in_528`): what each asks, from what is selected and what there is, and what is done with the answers. A dialog is a description (fields with their choices); the page draws it and
 // hands back the values. Pure: a session in, descriptions and files out.
-import type { Kernel, StepSchema } from "../compiler/kernel/adapter.ts";
-import { zipStored } from "../compiler/threemf.ts";
+import type { Kernel, StepSchema } from "./engine.ts";
+import { zipStored } from "./enginefiles.ts";
 import type { Session } from "./session.ts";
 import { scene as sceneOf } from "./session.ts";
 import { canExport, selectedBodies } from "./exportstl.ts";

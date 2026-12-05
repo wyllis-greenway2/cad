@@ -6,7 +6,7 @@ import { cross, normalize, sub } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import { nextId } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
-import { BODY_OBJECT } from "../compiler/body.ts";
+import { BODY_OBJECT } from "./engine.ts";
 import type { Op } from "./operations.ts";
 
 const UNIT: Vec3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];

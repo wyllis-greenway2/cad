@@ -18,7 +18,7 @@ import { pivotOfBody, pivotsOf } from "../operation/pivot.ts";
 import { isHard, isFixed } from "./hard.ts";
 import type { Candidate } from "./contact.ts";
 import { restartContact } from "./contact.ts";
-import type { CompileOutcome } from "../compiler/compile.ts";
+import type { CompileOutcome } from "./engine.ts";
 import { followAmount } from "../operation/gearcouple.ts";
 import type { FixPlan } from "./fixmotion.ts";
 import { holeAndPin } from "./pinhole.ts";

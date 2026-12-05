@@ -8,8 +8,8 @@ import { settings } from "../shared/settings.ts";
 import { candidatesAt } from "./picking.ts";
 import { pickOpts } from "./control/state.ts";
 import { projector, eyeDistance, mixOf } from "./camera.ts";
-import { compileTimings } from "../compiler/compile.ts";
-import type { CompileOutcome } from "../compiler/compile.ts";
+import { compileTimings } from "./engine.ts";
+import type { CompileOutcome } from "./engine.ts";
 
 const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
 const camSummary = (c: AppState["cam"]) => ({ target: c.target.map(r4), distance: r4(c.distance), azimuth: r4(c.azimuth), elevation: r4(c.elevation), straight: c.straight, mix: c.mix === undefined ? 1 : r4(c.mix), eyeDistance: r4(eyeDistance(c)), perspective: r4(mixOf(c)) });

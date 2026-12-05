@@ -7,7 +7,7 @@ import type { Op } from "./operations.ts";
 import { bodyMotion, valueOf, extrudeCap } from "./operations.ts";
 import { axisOf, advanceOf } from "./revolve.ts";
 import { sweepCarry } from "./sweep.ts";
-import { decodeEdge } from "../compiler/body.ts";
+import { decodeEdge } from "./engine.ts";
 import { laterMotion, applyPoint } from "../operation/frames.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import { patternValues } from "./pattern.ts";
@@ -17,8 +17,8 @@ import { about, aboutDir } from "../math/rotation.ts";
 import { NONE } from "../operation/frames.ts";
 import { buildTree, collides, collidesMoving, moved, partOf, freePart, contactNormals } from "../operation/collide.ts";
 import type { Tree } from "../operation/collide.ts";
-import type { CompileOutcome } from "../compiler/compile.ts";
-import { outcomeOfScene } from "../compiler/compile.ts";
+import type { CompileOutcome } from "./engine.ts";
+import { outcomeOfScene } from "./engine.ts";
 
 export interface Mesh { tris: number[]; tree: Tree }
 const cache = new WeakMap<Scene, Map<Ref, Mesh>>();

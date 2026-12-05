@@ -1,9 +1,9 @@
 // Export in the formats the app writes (`dec_export_stl`, `dec_export_formats`): STL and 3MF from the kernel's fine mesh, STEP from the kernel's exact solid. One place that says what each is called and what it says when done.
-import type { Kernel, StepSchema } from "../compiler/kernel/adapter.ts";
-import { graphOf } from "../compiler/compile.ts";
-import { stlBytes, openEdges } from "../compiler/stl.ts";
-import { objBytes } from "../compiler/obj.ts";
-import { threeMfBytes, threeMfObjects, zipStored } from "../compiler/threemf.ts";
+import type { Kernel, StepSchema } from "./engine.ts";
+import { graphOf } from "./engine.ts";
+import { stlBytes, openEdges } from "./enginefiles.ts";
+import { objBytes } from "./enginefiles.ts";
+import { threeMfBytes, threeMfObjects, zipStored } from "./enginefiles.ts";
 import type { Session } from "./session.ts";
 import { EXPORT_QUALITY, EXPORT_NOTHING, canExport } from "./exportstl.ts";
 

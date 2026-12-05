@@ -9,7 +9,7 @@ import type { Scene, Figure } from "../operation/scene.ts";
 import { figureRefs, figuresOf, figureDepths } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import { apply } from "../operation/commands.ts";
-import { solveScene } from "../compiler/solve.ts";
+import { solveScene } from "./engine.ts";
 import { nextId } from "../operation/scene.ts";
 import { applyPoint, inverse, laterMotion } from "../operation/frames.ts";
 import type { Plane, Curved, Part } from "../operation/part.ts";

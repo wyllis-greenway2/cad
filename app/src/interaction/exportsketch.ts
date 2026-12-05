@@ -5,8 +5,8 @@ import type { Part, Plane, Line } from "../operation/part.ts";
 import { pointOf, localOf, curveMid, splineWorld, splineEnds } from "../operation/part.ts";
 import { splinePieces } from "../operation/spline.ts";
 import { bodyOutline, bodyOutlines } from "./offsetbody.ts";
-import { svgText, dxfText, boundsOf } from "../compiler/flatfile.ts";
-import type { Piece, V2 } from "../compiler/flatfile.ts";
+import { svgText, dxfText, boundsOf } from "./enginefiles.ts";
+import type { Piece, V2 } from "./enginefiles.ts";
 import type { FileOutcome } from "./exportfile.ts";
 import type { Session } from "./session.ts";
 

@@ -4,7 +4,7 @@ import type { Vec3 } from "../math/vec.ts";
 import type { Part, Plane, Lookup } from "../operation/part.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Session } from "./session.ts";
-import { BODY_OBJECT } from "../compiler/body.ts";
+import { BODY_OBJECT } from "./engine.ts";
 
 /**
  * What the view turns about: the middle of the model, and with several bodies the middle of the one nearest in view (`in_291`: turning about the point between two bodies far apart threw the one you were looking at out

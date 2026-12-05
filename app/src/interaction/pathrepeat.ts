@@ -15,7 +15,7 @@ import type { Path, Rules, RepeatNumbers } from "../operation/pathrepeat.ts";
 import { placeAlong, numbersOf, rulesFrom, lengthOf, PATH_NUMBERS } from "../operation/pathrepeat.ts";
 import { pathMaps, readPath, bodyPlaces, pathPlaneOf } from "../operation/pathmaps.ts";
 import { readSpacePath, rolledOf } from "../operation/spacepath.ts";
-import { BODY_OBJECT } from "../compiler/body.ts";
+import { BODY_OBJECT } from "./engine.ts";
 import { figurePartsOf } from "./objects.ts";
 import type { Session } from "./session.ts";
 import { scene as sceneOf, selection as selectionOf } from "./session.ts";

@@ -7534,3 +7534,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1903 — 2026-12-05 — directive
 > okay do the new-only relations as tools next
+
+## in_1904 — 2026-12-05 — directive
+> okay do the narrow place for the engine next

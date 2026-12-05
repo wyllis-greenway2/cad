@@ -1,7 +1,7 @@
 // Export the body as a binary STL file (`dec_export_stl`): the kernel meshes the final body of the model at the history's cursor, finely (not the screen's coarse mesh), and the mesh is written as bytes.
-import type { Kernel, ExportQuality } from "../compiler/kernel/adapter.ts";
-import { graphOf } from "../compiler/compile.ts";
-import { stlBytes, openEdges } from "../compiler/stl.ts";
+import type { Kernel, ExportQuality } from "./engine.ts";
+import { graphOf } from "./engine.ts";
+import { stlBytes, openEdges } from "./enginefiles.ts";
 import type { Session } from "./session.ts";
 
 /** 0.01 mm from the true surface, and no curve turning more than 0.1 rad (about 6 degrees) across one facet: one quality, no setting. */

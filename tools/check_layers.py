@@ -2,7 +2,8 @@
 """Enforce the layer rules of the clean app (`app/src`, inv_layer_adjacency, dec_clean_engine_design).
 
 Each layer may import only the layers listed below; only `ui` and `platform` may use the browser (window, document, DOM, three.js);
-only the kernel adapter folder (`compiler/kernel/occt`) may import a kernel library. Run: python3 tools/check_layers.py
+only the kernel adapter folder (`compiler/kernel/occt`) may import a kernel library; the interaction layer imports the compiler only in
+`interaction/engine.ts` and `interaction/enginefiles.ts` (dec_refactor_old_app item 6). Run: python3 tools/check_layers.py
 """
 import re
 import sys
@@ -23,6 +24,8 @@ ALLOWED = {
 }
 BROWSER = re.compile(r"\b(window|document|navigator|localStorage|sessionStorage|requestAnimationFrame|HTMLElement|HTMLCanvasElement|addEventListener)\b")
 IMPORT = re.compile(r"""^\s*(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]""", re.M)
+# the one place the interaction layer asks the engine through, and the one for other programs' files (dec_refactor_old_app item 6, in_1904)
+ENGINE_DOORS = ("interaction/engine.ts", "interaction/enginefiles.ts")
 KERNEL_PKGS = ("replicad", "replicad-opencascadejs", "opencascade")
 
 
@@ -58,6 +61,8 @@ def main() -> int:
                     continue
                 if tl != layer and tl not in ALLOWED[layer]:
                     problems.append(f"{rel}: the {layer} layer may not import the {tl} layer ({spec})")
+                elif layer == "interaction" and tl == "compiler" and rel.as_posix() not in ENGINE_DOORS:
+                    problems.append(f"{rel}: the interaction layer reaches the compiler only through interaction/engine.ts or interaction/enginefiles.ts ({spec})")
             else:
                 bare = spec.split("/")[0] if not spec.startswith("@") else "/".join(spec.split("/")[:2])
                 if spec.startswith("node:"):

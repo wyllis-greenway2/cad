@@ -7,7 +7,7 @@ import { add, sub, dot, cross, normalize } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Part, Line } from "../operation/part.ts";
 import { pointOf } from "../operation/part.ts";
-import { BODY_OBJECT } from "../compiler/body.ts";
+import { BODY_OBJECT } from "./engine.ts";
 
 export type SimilarRule = "kind" | "size" | "angle" | "direction";
 export const SIMILAR_RULES: { id: SimilarRule; label: string; title: string }[] = [

@@ -17,7 +17,7 @@ import type { Follower } from "../operation/gearcouple.ts";
 import { mateStatus } from "../operation/mates.ts";
 import { meshOf, isHard, meets } from "./hard.ts";
 import { pinInHole } from "./pinhole.ts";
-import type { CompileOutcome } from "../compiler/compile.ts";
+import type { CompileOutcome } from "./engine.ts";
 import type { Motion } from "./motion.ts";
 
 /** A body that yields: it turns about the axis through `point` with direction `dir` (or slides along `dir`), and stands at `value` degrees (mm) from where it was drawn. `rest`: where it goes back to when nothing holds it away (a spring, gravity: a follower dropping off a cam), as far as it is clear to. */
