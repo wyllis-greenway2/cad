@@ -7669,3 +7669,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1946 — 2026-12-05 — directive
 > the new app had a rule where it put the operation arrow fairly close to where you clicked it, can we have it do that in this app too? Also the tool bar thing for a part is really annoying and always covers stuff, can we make it show up further away? Prefferably off the part but never off the screen? (in case of really zoomed in part) also can we make it draggable and repositionable like other bubbles?
+
+## in_1947 — 2026-12-05 — question
+> [the human attached a screenshot (a round body hollowed, with a hole through its wall whose outline is rounded at one side and sharp at the other) and two saved projects, "model_13.json" and "model_14.json"]
+> Also what is going on with these two parts? why did the kernal seem to fillet asymmetrically even though the part is symmetrical? At least I think it was symmetrical.
