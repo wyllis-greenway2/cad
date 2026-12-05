@@ -46,7 +46,7 @@ export const settings = {
   op: { sizeStep: 0.1, distanceStep: 0.1 }, // the arrow keys change a fillet or chamfer size by sizeStep, other distances by distanceStep
   ghost: { faceOpacity: 0.28, rimPx: 1.5 }, // the face a pull is moving, shown at once where it is now: how see-through its tint is and how thick its outline (`in_1943`)
   gizmo: { steadyPxPerMmFactor: 0.5, sizeOfView: 0.11, hitPx: 12, angleStep: 0.5, opacity: 0.6, widthPx: 2.2, headScale: 0.7 }, // the helper handles: their length as a fraction of the view distance, how see-through they are, their line width, the size of their heads and balls (1 = the old size), how near the pointer must be, rotation snaps to this many degrees
-  pick: { cornerBonusPx: 7, pointPx: 10, linePx: 8, edgeWidthPx: 2.4, edgeHoverWidthPx: 1.8, vertexScale: 0.0042, vertexSelectScale: 1.25 }, // a picked line is this wide; a picked corner is a ball this big (in view distances), as in the prototype // pointing within this many pixels of a corner / a line picks it (the prototype used 10 and 6 to 8)
+  pick: { cornerBonusPx: 7, pointPx: 10, linePx: 8, edgeWidthPx: 2.4, edgeHoverWidthPx: 1.8, vertexScale: 0.0042, vertexSelectScale: 1.25, liftOfDistance: 0.004 }, // a picked line is this wide; a picked corner is a ball this big (in view distances), as in the prototype // pointing within this many pixels of a corner / a line picks it (the prototype used 10 and 6 to 8)
   orb: {
     radius: 0.025, // the hover ring's radius, in view-distances (`in_075`)
     ringPx: 1.6,

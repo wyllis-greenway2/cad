@@ -865,7 +865,8 @@ function doClickSelect(base: AppState, i: Extract<Intent, { type: "click" }>, en
   const picked = clickOn(sess, asBody.length ? asBody : selectable, i.shift);
   const next: Session = { ...picked, click: { ...picked.click, selection: withTwins(sc, selectionOf(sess), selectionOf(picked)) } };
   const top = selectionOf(next).at(-1);
-  const hit = cands.find((c) => c.ref === top);
+  // (a rim of two half circles: the half that was clicked brings its twin, which comes last in the selection and is not under the click; what was clicked is the last of the selection that is, `in_1953`)
+  const hit = cands.find((c) => c.ref === top) ?? [...selectionOf(next)].reverse().map((r) => cands.find((c) => c.ref === r)).find((c) => !!c);
   const point = hit && hit.rank === 2 ? surfacePoint(pv, hit.score) : null;
   const onEdge = hit && hit.rank === 1 && pv.ray ? edgePointAt(sc, hit.ref, pv.ray) : null; // (an edge of the body: where along it the click was, for the arrow of a round or chamfer, `in_1950`)
   return { ...withSession(base, next), spread: hit && point ? { ref: hit.ref, point, startMs: env.now } : null, grab: hit && (point ?? onEdge) ? { ref: hit.ref, point: (point ?? onEdge)! } : null };

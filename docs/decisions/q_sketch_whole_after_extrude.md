@@ -3,7 +3,7 @@ id: q_sketch_whole_after_extrude
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_1951, in_1952
+human_input: in_1951, in_1952, in_1953
 date: 2026-12-05
 depends_on:
   - dec_sketch_recipe_synced: this asks to change how a used sketch is shown and what can be made from it; that entry says a sketch is the one recipe of the step that took it
@@ -25,7 +25,12 @@ What is so today: the parts a step used are hidden one by one (`consumed`, `oper
 4. **The sketch is still the recipe and still goes with its body** (`dec_sketch_follows_body`, `dec_sketch_recipe_synced` rule 1 and 2 are kept): a move of the body carries it, a pull of a wall still changes its radius. "Separate" here means whole and free to use again, not left behind where the body was (what `in_201` complained of).
 5. **What is drawn later on a used sketch belongs to the sketch, not to the body:** a line that touches the circle does not change what the body is made from.
 
-What it would change in accepted entries: the piece-by-piece hiding of `in_191` / `in_201` (cited in `dec_sketch_follows_body` point 3), and "one step per sketch" where `dec_sketch_recipe_synced` rule 5 lists a sketch under the one step that owns it.
+**The human's answer (`in_1953`):** agrees with the rules except 4; asked what people expect of a normal CAD modeler, said the complaint was the clutter of sketches orphaned where their bodies were ("Maybe we should just hide the original sketch on extrude"), and "think we should probably just do what most cad modelers would want".
+
+**Rule 4 as the usual modelers have it (AI's reading, to be confirmed before it is built):** in Fusion, Onshape, SolidWorks and FreeCAD a sketch is a step of its own, in the plane it was drawn in. An extrude hides it; it is shown again only when asked for (its row, or a show-sketches switch), never by itself. A later move of the body is another step and does not move the sketch: shown again, it is where it was drawn, and an edit of it makes the body again through the move. A sketch drawn on a face of the body is tied to that face and does go with it. So: 4'. **A used sketch is hidden and stays where it was drawn; it is shown only when asked for; a move of the body does not carry it** (a sketch on a face still follows its face, `dec_sketch_on_face_follows_body`). Rule 2 then loses "when its body is hidden" and "when sketching in its plane" as times it shows by itself, or the clutter comes back.
+Two things that follow, for the human to weigh: everything drawn in one go in a plane is one sketch, so the line that touches the circle in `in_1951` is hidden with the circle when the circle is extruded (the usual modelers do this); and a sketch shown again after its body was moved appears at the old place, not under the body.
+
+What it would change in accepted entries (rule 4' adds `dec_sketch_follows_body` point 1 and 2, the carrying itself, which is built and would be taken out for new moves): the piece-by-piece hiding of `in_191` / `in_201` (cited in `dec_sketch_follows_body` point 3), and "one step per sketch" where `dec_sketch_recipe_synced` rule 5 lists a sketch under the one step that owns it.
 
 ## Rationale
 

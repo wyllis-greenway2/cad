@@ -152,7 +152,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
   const flushBatches = () => {
     for (const b of batches.values()) {
       const fade = <T extends THREE.Object3D>(m: T): T => { if (b.kind === "amber" || b.kind === "held") m.traverse((c) => { c.renderOrder = 8; }); /* (the hint's orange is drawn over the blue of a selected circle or face it is about, `in_301`) */ if (b.alpha < 1) m.traverse((c) => { const mat = (c as THREE.Mesh).material as THREE.Material | undefined; if (mat) { mat.transparent = true; mat.opacity = b.alpha; } }); return m; };
-      if (b.segs.length) overlay.add(fade(pen.segments(b.segs, b.col, b.width, b.depth)));
+      if (b.segs.length) overlay.add(fade(b.depth ? pen.raise(pen.segments(b.segs, b.col, b.width, true)) : pen.segments(b.segs, b.col, b.width, false)));
       if (b.balls.length) overlay.add(fade(spheresAt(b.balls, b.col, b.depth)));
     }
   };
@@ -197,7 +197,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
       // a selected face has its edges in the selected blue too
       // (a body's face: its own edges, since the triangles of a curved face can be split unevenly and their sides would show all over it)
       const edge = p.kind === "plane" && p.origin === "body" ? faceEdges(s, p).flatMap((r) => { const l = get(r); const o = l ? outlineOf(get, l) : null; return o?.shape === "polyline" ? o.pts.slice(1).flatMap((q, i) => [...o.pts[i]!, ...q]) : o?.shape === "segment" ? [...o.a, ...o.b] : o?.shape === "circle" ? ringPairs(o) : []; }) : outlineOfTriangles(tris);
-      if (edge.length) { const line = pen.segments(edge, tealHex, settings.pick.edgeWidthPx, true); line.renderOrder = 5; overlay.add(line); }
+      if (edge.length) { const line = pen.raise(pen.segments(edge, tealHex, settings.pick.edgeWidthPx, true)); line.renderOrder = 5; overlay.add(line); }
     }
     if (tris) return void overlay.add(surfaceOrb(kind, ref, tris, h, unit, nowMs));
     const o = outlineOf(get, p);

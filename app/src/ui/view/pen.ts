@@ -1,3 +1,4 @@
+import { settings } from "../../shared/settings.ts";
 // Small helpers that make the pieces the view is built from: thick lines (they need the screen size), dots, triangle meshes, rings.
 import * as THREE from "three";
 import { Line2 } from "three/addons/lines/Line2.js";
@@ -79,6 +80,20 @@ export function createPen() {
       mat.resolution.set(size.w, size.h);
       mats.push({ mat, tag });
       return new LineSegments2(geo, mat);
+    },
+    /**
+     * A line that is lit (selected, pointed at) is drawn a little nearer the eye than where it lies (`in_1953`): by `settings.pick.liftOfDistance` of how far away it is. It lay at the same depth as the body's own edge
+     * line and a hair from the facets of the faces beside it, so the three took turns in front and the lit line looked dashed. What is well in front of it still hides it.
+     */
+    raise<T extends Line2 | LineSegments2>(line: T): T {
+      const mat = line.material as LineMaterial;
+      mat.onBeforeCompile = (sh) => {
+        // (towards the eye in the view's own space: a share of the distance with a perspective, of the height of the view when it is straight on)
+        sh.vertexShader = sh.vertexShader.replace(/\}\s*$/, `  float liftBy = projectionMatrix[2][3] == -1.0 ? ${settings.pick.liftOfDistance.toFixed(5)} * gl_Position.w : ${settings.pick.liftOfDistance.toFixed(5)} / projectionMatrix[1][1];\n  gl_Position.z += projectionMatrix[2][2] * liftBy;\n}`);
+      };
+      mat.customProgramCacheKey = () => "raised";
+      mat.needsUpdate = true;
+      return line;
     },
     setSize(w: number, h: number) {
       size = { w, h };
