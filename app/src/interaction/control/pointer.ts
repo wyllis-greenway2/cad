@@ -689,7 +689,10 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
   if (s.op && !hasGizmo(s.op.kind)) return commitOp(base); // the dimension number chip: a click finishes it
   // the handles are dragged, so a click on one does nothing (it must not reselect what is under it)
   const g = gizmoOf(s);
-  const hit0 = g ? hitHandle(g, projector(s.cam, env.w, env.h).project, i.x, i.y, undefined, chosenId(s)) : null;
+  const hitAny = g ? hitHandle(g, projector(s.cam, env.w, env.h).project, i.x, i.y, undefined, chosenId(s)) : null;
+  // an arrow that showed up by itself for what is selected does not take a click that is right on a vertex (`in_1950`): the arrow of a circle's face stood on the circle's centre point, which could then not be selected (it
+  // is still dragged from there). An operation that was started keeps its handles' clicks.
+  const hit0 = hitAny && hitAny.kind === "arrow" && !s.op && !s.repeat && !s.moverSphere && cands[0]?.rank === 0 ? null : hitAny;
   const hit = hit0 && hit0.kind === "pane" && hit0.plane && s.moverSphere ? null : hit0; // (with the orb selected a click is for what is clicked, a corner, an edge or a face to put the mover on: an in-plane pane under it does not take it, though it still takes a drag)
   // the cross section plane's own mover (`in_1129`): a click on one of its three panes lays the plane across that axis; a click on its sphere selects it (a second lets it go), and with it selected a corner, an edge, a circle or a face clicked puts the plane there
   if (sectionNow(s) && !s.op && !s.repeat) {
@@ -785,6 +788,29 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
   return doClickSelect(left.op ? { ...left, op: null } : left, i, env, cands, refs, pv);
 }
 
+/** The point of a straight or round edge of the body nearest the line of sight (where it was clicked), or null for any other part. */
+function edgePointAt(sc: Scene, ref: Ref, ray: { o: Vec3; d: Vec3 }): Vec3 | null {
+  const l = sc.parts[ref];
+  if (!l || l.kind !== "line" || l.origin !== "body") return null;
+  if (l.circle) {
+    const n = normalize(l.circle.normal), den = dot(n, ray.d);
+    if (Math.abs(den) < 1e-6) return null;
+    const t = dot(n, sub(l.circle.center, ray.o)) / den;
+    const q: Vec3 = [ray.o[0] + ray.d[0] * t, ray.o[1] + ray.d[1] * t, ray.o[2] + ray.d[2] * t];
+    const out = sub(q, l.circle.center), len = Math.hypot(...out);
+    return len < 1e-9 ? null : [0, 1, 2].map((k) => l.circle!.center[k]! + (out[k]! / len) * l.circle!.radius) as unknown as Vec3;
+  }
+  if (l.mid || l.path) return null;
+  const [a, b] = [sc.parts[l.a], sc.parts[l.b]];
+  if (a?.kind !== "corner" || b?.kind !== "corner") return null;
+  const u = sub(b.at, a.at), w = sub(a.at, ray.o);
+  const [uu, ud, dd, uw, dw] = [dot(u, u), dot(u, ray.d), dot(ray.d, ray.d), dot(u, w), dot(ray.d, w)];
+  const den = uu * dd - ud * ud;
+  if (uu < 1e-12 || Math.abs(den) < 1e-12) return null;
+  const t = Math.max(0.05, Math.min(0.95, (ud * dw - dd * uw) / den)); // (not at its very end, where the arrow would stand on the corner)
+  return [a.at[0] + u[0] * t, a.at[1] + u[1] * t, a.at[2] + u[2] * t];
+}
+
 /** A normal click: select what is under it (cycling where things overlap), two select the whole object, three look straight at the plane. */
 function doClickSelect(base: AppState, i: Extract<Intent, { type: "click" }>, env: Env, cands: ReturnType<typeof candidatesAt>, refs: Ref[], pv: ReturnType<ReturnType<typeof projector>["view"]>): AppState {
   const sess = base.session;
@@ -841,7 +867,8 @@ function doClickSelect(base: AppState, i: Extract<Intent, { type: "click" }>, en
   const top = selectionOf(next).at(-1);
   const hit = cands.find((c) => c.ref === top);
   const point = hit && hit.rank === 2 ? surfacePoint(pv, hit.score) : null;
-  return { ...withSession(base, next), spread: hit && point ? { ref: hit.ref, point, startMs: env.now } : null, grab: hit && point ? { ref: hit.ref, point } : null };
+  const onEdge = hit && hit.rank === 1 && pv.ray ? edgePointAt(sc, hit.ref, pv.ray) : null; // (an edge of the body: where along it the click was, for the arrow of a round or chamfer, `in_1950`)
+  return { ...withSession(base, next), spread: hit && point ? { ref: hit.ref, point, startMs: env.now } : null, grab: hit && (point ?? onEdge) ? { ref: hit.ref, point: (point ?? onEdge)! } : null };
 }
 
 /** A right click opens the ring of operations on what is selected and changes nothing about the selection (`in_140`): select first (one click, a triple click, Shift for several), then right click. */

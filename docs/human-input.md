@@ -7680,3 +7680,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1949 — 2026-12-05 — approval
 > yes build it, but lets not add the size limit or chase the assymetrical fillet / chamfer problem now
+
+## in_1950 — 2026-12-05 — directive
+> [the human attached a screenshot: a sketch seen again after its circle was extruded, the circle's face lit and an offer bubble on it, a line tangent to the circle]
+> the arrow shows up close to a click only on flat surfaces but not on the wall of a cylinder or on the edges. Also the world XYZ letters seem to be selectable if you hit ctrl A. Also if you make a tangent line and circle, then extrud the circle, then select the tangent line and go to sketch on it again, the verticy of the circle center is really hard to select, it just keeps selecting the plane surface to extrude.

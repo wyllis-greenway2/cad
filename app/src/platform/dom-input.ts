@@ -132,7 +132,7 @@ export function attachInput(el: HTMLElement, bus: InputBus): (() => void) & { to
   const key = (down: boolean) => (e: KeyboardEvent) => {
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
-    if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "o" || e.key === "g")) e.preventDefault(); // save and open are ours, not the browser's
+    if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "o" || e.key === "g" || e.key === "a" || e.key === "A")) e.preventDefault(); // save and open are ours, not the browser's; Ctrl + A would select the words on the page (the letters of the axes), which are not things to select (`in_1950`)
     if (e.key === " " || e.key === "Tab" || e.key === "Backspace" || e.key.startsWith("Arrow")) e.preventDefault(); // Space + drag pans, Tab moves between typed fields: the page must not scroll, change focus or go back
     if (e.key === " ") { if (down) { if (!spaceDown) spaceUsed = false; spaceDown = true; } else { spaceDown = false; if (!spaceUsed) { if (game) endGame(); else startGame(); } } }
     if (!game && down && /^[wasd]$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) startGame(); // (W A S D begin game mode as Space does, `in_469`)

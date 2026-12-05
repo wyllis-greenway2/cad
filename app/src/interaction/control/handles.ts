@@ -2,7 +2,7 @@
 // works the handle and does not turn the camera; letting go does it (one step, one undo) and leaves the operation open for another drag. Esc or Enter ends it.
 import type { Intent } from "../../shared/input.ts";
 import type { Vec3 } from "../../math/vec.ts";
-import { sub, add, scale, normalize, dot } from "../../math/vec.ts";
+import { sub, add, scale, normalize, dot, cross } from "../../math/vec.ts";
 import { aboutDir } from "../../math/rotation.ts";
 import { scene as sceneOf, selection as selectionOf, run, undoLast } from "../session.ts";
 import type { Session } from "../session.ts";
@@ -56,17 +56,58 @@ export function gizmoOf(s: AppState): Gizmo | null {
   // looking straight at a plane (orthographic) the push / pull arrow points at you: it goes away (`in_137`)
   if (op && s.cam.straight && (op.kind === "pushpull" || op.kind === "extrude")) return null;
   const g0 = op ? gizmoFor(sceneOf(s.session), op, s.cam, s.moverSphere && hasOrb(op.kind)) : null; // (the sphere selected: its own arrows are there, `in_416`)
-  // the arrow of a flat face's push / pull or of an extrude stands where the face was clicked (`in_1946`, as in the rebuild), not in its middle: moved across the face, so the pull is the same; a face picked another way (a box,
-  // the step list) has no such place and keeps the middle. The operation's own origin is left alone: the step is made from it.
-  const grabbed = g0 && op && s.grab && (op.kind === "pushpull" || op.kind === "extrude") && op.origin && op.normal && !op.curved && !op.rounded && (s.op || selectionOf(s.session).includes(s.grab.ref)) ? (() => {
-    const d = sub(s.grab!.point, op.origin!), off = dot(d, op.normal!);
-    if (Math.abs(off) > Math.max(1e-3, s.cam.distance * 1e-4)) return null; // (not on this face's plane: a click from before, on something else)
-    const by = sub(d, scale(op.normal!, off));
-    return { centre: add(g0.centre, by), handles: g0.handles.map((h) => ({ ...h, points: h.points.map((q) => add(q, by)) })) };
-  })() : null;
-  const g = grabbed ?? g0; // (a linear repeat shows all three arrows from the start, `in_382`; the helper bubbles only point at one)
+  // the arrow stands where the part was clicked (`in_1946`, `in_1950`, as in the rebuild), not in its middle: on a flat face of a push / pull or an extrude, moved across the face; on a round wall, turned about the wall's axis and slid
+  // along it; on an edge to round or chamfer, slid along a straight edge or turned round a rim. The pull is the same wherever the arrow stands. A part picked another way (a box, the step list) has no such place and keeps the
+  // middle. The operation's own origin is left alone: the step is made from it.
+  const sceneNow = sceneOf(s.session);
+  const grabOk = !!g0 && !!op && !!s.grab && (!!s.op || selectionOf(s.session).includes(s.grab.ref));
+  const tol = Math.max(1e-3, s.cam.distance * 1e-4);
+  const movedBy = (g: Gizmo, f: (q: Vec3) => Vec3): Gizmo => ({ centre: f(g.centre), handles: g.handles.map((h) => ({ ...h, points: h.points.map(f) })) });
+  /** A turn about the line through `c` along `n` that takes the way `from` to the way `to` (both across `n`). */
+  const turn = (c: Vec3, n: Vec3, from: Vec3, to: Vec3) => {
+    const [cs, sn] = [dot(from, to), dot(n, cross(from, to))];
+    return (q: Vec3): Vec3 => { const r = sub(q, c), k = dot(n, r), x = cross(n, r); return [0, 1, 2].map((i) => c[i]! + r[i]! * cs + x[i]! * sn + n[i]! * k * (1 - cs)) as unknown as Vec3; };
+  };
+  const grabMove = ((): ((q: Vec3) => Vec3) | null => {
+    if (!grabOk || !g0 || !op || !s.grab) return null;
+    const p = s.grab.point;
+    if ((op.kind === "pushpull" || op.kind === "extrude") && op.origin && op.normal && !op.curved && !op.rounded) {
+      const d = sub(p, op.origin), off = dot(d, op.normal);
+      if (Math.abs(off) > tol) return null; // (not on this face's plane: a click from before, on something else)
+      const by = sub(d, scale(op.normal, off));
+      return (q) => add(q, by);
+    }
+    if (op.kind === "pushpull" && op.curved && op.origin) {
+      const c = op.curved, n: Vec3 = [c.axis === 0 ? 1 : 0, c.axis === 1 ? 1 : 0, c.axis === 2 ? 1 : 0];
+      const across = (q: Vec3): Vec3 => { const r = sub(q, c.center); return sub(r, scale(n, dot(n, r))); };
+      const [a, b] = [across(op.origin), across(p)];
+      const [la, lb] = [Math.hypot(...a), Math.hypot(...b)];
+      if (la < 1e-9 || Math.abs(lb - c.radius) > Math.max(tol, c.radius * 0.02)) return null; // (not on this wall; a wall's triangles lie a hair inside it)
+      const spin = turn(c.center, n, scale(a, 1 / la), scale(b, 1 / lb)), slide = scale(n, dot(n, sub(p, op.origin)));
+      return (q) => add(spin(q), slide);
+    }
+    if (op.kind === "edge" && op.edges?.length) {
+      const e = op.edges.at(-1)!, l = sceneNow.parts[s.grab.ref];
+      if (!l || l.kind !== "line") return null;
+      if (l.circle) {
+        const n = normalize(l.circle.normal), c = l.circle.center;
+        const [a, b] = [sub(e.mid, c), sub(p, c)];
+        if (Math.abs(dot(a, n)) > tol || Math.abs(Math.hypot(...a) - l.circle.radius) > tol || Math.hypot(...b) < 1e-9) return null; // (the arrow is on another edge)
+        return turn(c, n, normalize(a), normalize(b));
+      }
+      const [pa, pb] = [sceneNow.parts[l.a], sceneNow.parts[l.b]];
+      if (l.mid || l.path || pa?.kind !== "corner" || pb?.kind !== "corner") return null;
+      const u = normalize(sub(pb.at, pa.at)), off = sub(e.mid, pa.at);
+      if (Math.hypot(...sub(off, scale(u, dot(off, u)))) > tol) return null; // (the arrow is on another edge)
+      const by = scale(u, dot(sub(p, e.mid), u));
+      return (q) => add(q, by);
+    }
+    return null;
+  })();
+  const g = g0; // (a linear repeat shows all three arrows from the start, `in_382`; the helper bubbles only point at one)
   // the arrow of a push / pull or an extrude stands where the face is now: out by the value so far (it stays there when you let go, until the operation ends)
-  const shown = g && op && op.normal && (op.kind === "pushpull" || op.kind === "extrude" || op.kind === "offset" || op.kind === "hollow") ? followed(g, { dir: op.normal, kind: "arrow", id: "pull" }, op.value) : g;
+  const shown0 = g && op && op.normal && (op.kind === "pushpull" || op.kind === "extrude" || op.kind === "offset" || op.kind === "hollow") ? followed(g, { dir: op.normal, kind: "arrow", id: "pull" }, op.value) : g;
+  const shown = shown0 && grabMove ? movedBy(shown0, grabMove) : shown0; // (after it has gone out by the value: a round wall's arrow is turned with that, so it goes out its own way)
   // a body that is free to turn and slide on a mate has the ring and the arrow of its joint as well (`in_323`)
   const sel = selectionOf(s.session);
   const joint = !s.op && !s.repeat && sel.length === 1 ? jointHandles(sceneOf(s.session), sel[0]!, s.cam) : [];
