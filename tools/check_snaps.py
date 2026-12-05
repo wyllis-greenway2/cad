@@ -20,6 +20,7 @@ helpers = {m.group(1): m.group(2) for m in re.finditer(r'^const (\w+) = \([^\n]*
 ids = set(re.findall(r'\bid: "(\w+)"', table)) | set(re.findall(r'^\s+\w+\("(\w+)"', table, re.M)) | {i for h, i in helpers.items() if re.search(r'^\s+' + h + r'\(', table, re.M)}
 
 snap_of = dict(re.findall(r'(\w+): "(\w+)"', snap[snap.index("export const SNAP_OF"):snap.index("};", snap.index("export const SNAP_OF"))]))
+snap_of.update(re.findall(r'(\w+): "(\w+)"', snap[snap.index("export const GUIDE_SNAPS"):snap.index("}", snap.index("export const GUIDE_SNAPS"))]))  # (the dashed guides: level, upright)
 how = {}
 for m in re.finditer(r'^  (\w+): \{ by: "(\w+)"(?:, why: "([^"]*)")? \},', snap[snap.index("export const HOW_OFFERED"):], re.M):
     how[m.group(1)] = (m.group(2), m.group(3))

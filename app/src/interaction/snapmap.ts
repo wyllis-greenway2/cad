@@ -10,6 +10,9 @@ export const SNAP_OF: Record<Hint["kind"], string> = {
   midpoint: "midpoint", concentric: "concentric", tangent: "tangent", equalLength: "equalLength",
 };
 
+/** The snaps that are shown as a dashed guide and are not a hint on the line being drawn (`in_1927`): a point level or upright with another point. `guideSnaps` (`suggest.ts`) records them. */
+export const GUIDE_SNAPS = { level: "sameHeight", upright: "sameAcross" } as const;
+
 /**
  * How each constraint of the relations table comes to be offered. `snap`: a snap is paired with it, and it is also offered for a selection when it is nearly true as drawn. `near`: no snap of its own, offered
  * for a selection when nearly true. `list`: never offered by itself, only in the list of everything that fits (the "⋯" bubble) and in the ring. `number`: a size, asked for where it is shown.
@@ -26,8 +29,8 @@ export const HOW_OFFERED: Record<string, { by: "snap" | "near" | "list" | "numbe
   tangent: { by: "snap" },
   equalLength: { by: "snap" },
   coincident: { by: "near", why: "a point put on a corner becomes that corner, so the snap leaves nothing to offer" },
-  sameHeight: { by: "near", why: "the level guide places the point but is not yet recorded as a snap: a gap, the offer comes from nearness" },
-  sameAcross: { by: "near", why: "the upright guide places the point but is not yet recorded as a snap: a gap, the offer comes from nearness" },
+  sameHeight: { by: "snap" },
+  sameAcross: { by: "snap" },
   equalRadius: { by: "near", why: "no snap takes a radius to another circle's" },
   fixed: { by: "list", why: "nothing drawn says a point should be fixed: it is always possible and never nearly true" },
   symmetric: { by: "list", why: "three parts, and which line is the mirror is the human's to say" },

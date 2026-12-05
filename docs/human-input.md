@@ -7603,3 +7603,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1926 — 2026-12-05 — approval
 > yes build 1 to 3 and the check
+
+## in_1927 — 2026-12-05 — directive
+> okay record the level and upright guides as snaps next, why arent they snaps already? isn't any amber alignment a snap?

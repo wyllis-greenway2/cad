@@ -5,7 +5,7 @@ import { anchorRounds, anchorLines, anchorCorners } from "../operation/anchors.t
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
-import { pointOf, segmentOf, circleOf } from "../operation/part.ts";
+import { pointOf, segmentOf, circleOf, localOf } from "../operation/part.ts";
 import { lookup, nextId } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import { settings } from "../shared/settings.ts";
@@ -18,7 +18,7 @@ import { impliedMate } from "./implied.ts";
 import { featureOf, existingMate, mateStatus } from "../operation/mates.ts";
 import { apply as applyCommand } from "../operation/commands.ts";
 import { solveScene } from "./engine.ts";
-import { HOW_OFFERED } from "./snapmap.ts";
+import { HOW_OFFERED, GUIDE_SNAPS } from "./snapmap.ts";
 
 export interface Suggestions { at: Vec3; items: { id: string; label: string; /** what it would tie, the selection and whatever else it reaches for (a corner close by): lit while its bubble is pointed at, and where the bubble stands (`in_1908`) */ parts?: Ref[]; /** the constraint it makes, when the id is not its name (one found by nearness) */ kind?: string }[] }
 /** The offer that opens everything that fits the selection (`in_1926`): the "⋯" bubble. */
@@ -334,6 +334,33 @@ export function recentOffers(scene: Scene, refs: readonly Ref[], tol = 0, seen?:
   // a corner that was put at the middle of a line (the snap takes it there exactly, `hold.ts`) is offered "at the middle", first: it is the stronger of the two things that are true there (`in_1921`)
   const mids = refs.flatMap((ref) => middleOf(scene, ref).map((line): Suggestions["items"][number] => ({ id: `recent:${ref}|mid:${line}`, label: "At the middle", kind: "midpoint", parts: [ref, line] })));
   return [...mids, ...out].slice(0, 6);
+}
+/**
+ * The level and upright guides as snaps (`in_1927`): a corner that was put exactly level or upright with another corner you drew (the dashed guide was showing: nothing but the snap puts it there to the last
+ * digit) is paired with "same height" or "same position across" between the two. `corners`: the ones the click made or the drag moved; `others`: which corners count (not the ones of the same figure: a level
+ * line's two ends are level, and that is Horizontal). The nearest one each way for each corner.
+ */
+export function guideSnaps(scene: Scene, corners: readonly Ref[], others: (ref: Ref) => boolean): { kind: string; parts: Ref[] }[] {
+  const out: { kind: string; parts: Ref[] }[] = [];
+  for (const ref of corners) {
+    const c = scene.parts[ref];
+    const pl = c?.kind === "corner" && c.plane ? scene.parts[c.plane] : undefined;
+    if (c?.kind !== "corner" || c.origin !== "drawn" || c.derived || !c.movable || pl?.kind !== "plane") continue;
+    const [cx, cy] = localOf(pl, c.at);
+    const ownEnds = new Set<Ref>(Object.values(scene.parts).flatMap((p) => (p.kind === "line" && (p.a === ref || p.b === ref) ? [p.a, p.b] : []))); // (the other end of a line of its own: that is the line being level, Horizontal)
+    const best: Record<string, { ref: Ref; d: number } | undefined> = {};
+    for (const q of Object.values(scene.parts)) {
+      if (q.kind !== "corner" || q.ref === ref || q.origin !== "drawn" || q.derived || q.plane !== c.plane || corners.includes(q.ref) || ownEnds.has(q.ref) || !others(q.ref)) continue;
+      const [qx, qy] = localOf(pl, q.at);
+      const [level, upright] = [Math.abs(qy - cy) < 1e-6, Math.abs(qx - cx) < 1e-6];
+      if (level === upright) continue; // (neither, or the same place)
+      const kind = level ? GUIDE_SNAPS.level : GUIDE_SNAPS.upright;
+      const d = Math.abs(qx - cx) + Math.abs(qy - cy);
+      if (!best[kind] || d < best[kind]!.d) best[kind] = { ref: q.ref, d };
+    }
+    for (const [kind, b] of Object.entries(best)) if (b) out.push({ kind, parts: [ref, b.ref] });
+  }
+  return out;
 }
 /** The action that makes the constraint a snap is paired with, if it can still be made and is not made yet. */
 function snapAction(scene: Scene, sn: { kind: string; parts: readonly Ref[] }) {

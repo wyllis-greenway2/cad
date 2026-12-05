@@ -26,6 +26,7 @@ import { stepOption, activateOption, similarOf } from "./options.ts";
 import { loftChoice } from "./loft.ts";
 import { orientApply, storePose } from "./control/pose.ts";
 import { settings } from "../shared/settings.ts";
+import { guideSnaps } from "./suggest.ts";
 import type { Command } from "../operation/commands.ts";
 import { projector, frame, sideOf } from "./camera.ts";
 import { noteSeen } from "./lastseen.ts";
@@ -84,7 +85,10 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     const moved = i.type === "dragEnd" && d ? [d.corner, d.line, d.rim].filter((r): r is Ref => !!r && r in now) : [];
     const made = i.type === "click" || i.type === "dragEnd" ? Object.values(now).filter((p) => !(p.ref in was) && p.origin === "drawn" && p.movable && (p.kind === "corner" || p.kind === "circle" || (p.kind === "line" && !p.derived))).map((p) => p.ref) : [];
     const refs = [...new Set([...moved, ...made])].slice(0, 12);
-    const snaps = i.type === "dragEnd" ? s.snapped : i.type === "click" && next.snapped !== s.snapped ? next.snapped : []; // (a drag's are those of its last move; a click's are set by the click itself)
+    // the level and upright guides are snaps too (`in_1927`): a corner the click made, level or upright with one that was there before; a dragged corner, with any that is not the other end of one of its own lines
+    const fresh = i.type === "click" ? made.filter((r) => now[r]?.kind === "corner") : [];
+    const guided = fresh.length ? guideSnaps(next.session.history.scene, fresh, (r) => r in was) : i.type === "dragEnd" && d?.corner && d.corner in now ? guideSnaps(next.session.history.scene, [d.corner], () => true) : [];
+    const snaps = [...(i.type === "dragEnd" ? s.snapped : i.type === "click" && next.snapped !== s.snapped ? next.snapped : []), ...guided]; // (a drag's are those of its last move; a click's are set by the click itself)
     next = { ...next, recent: refs.length || snaps.length ? { refs, at: env.now, snaps } : null };
   }
   if ((i.type === "click" || i.type === "dragEnd") && next.snapped.length) next = { ...next, snapped: [] };
