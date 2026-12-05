@@ -7771,3 +7771,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1976 — 2026-12-05 — directive
 > write tests for stage 5 and stage 6
+
+## in_1977 — 2026-12-05 — approval
+> yes, run the new tests as part of this session
