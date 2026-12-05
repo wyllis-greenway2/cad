@@ -38,13 +38,15 @@ export type Command =
   | { type: "addRelation"; relation: Relation }
   | { type: "removeRelation"; id: string }
   | { type: "setRelationValue"; id: string; value: number; locked?: boolean }
+  /** constraints let go because the sketch they are in went with its face and what they tie it to stayed (`dec_normal_cad_sketches` stage 5, `in_1969`): kept and shown broken, not enforced, until deleted or locked again */
+  | { type: "lapseRelations"; ids: string[] }
   | { type: "addStep"; step: Step }
   | { type: "removeStep"; id: string }
   /** change numbers of a step that is already in the history (pulling a face the body has changes the step that made it: `in_173`) */
   | { type: "setStepParams"; id: string; params: Record<string, number | string> }
   /** Move or turn a drawn figure in space like an object (`in_135`): its corners (and circles, lines) with the plane they lie on. `turns` are about the world axes through `pivot`, in order, then `translate`.
    *  If the plane is shared with other drawings (a world plane, a face of the body) the figure gets a new drawn plane, named `newPlane`. */
-  | { type: "transformFigure"; parts: Ref[]; plane: Ref; newPlane: Ref; turns: { axis: 0 | 1 | 2; angle: number }[]; pivot: Vec3; translate: Vec3; /** made this many times bigger about `pivot`, after the turns (the same all ways; circles too) */ scale?: number; /** a plane drawn when there was one body has no owner: this names the body it belongs to, so a later move of that body is read back through for what is drawn on it (`in_277`) */ body?: string }
+  | { type: "transformFigure"; parts: Ref[]; plane: Ref; newPlane: Ref; turns: { axis: 0 | 1 | 2; angle: number }[]; pivot: Vec3; translate: Vec3; /** made this many times bigger about `pivot`, after the turns (the same all ways; circles too) */ scale?: number; }
   /** hide bodies or show them again (`dec_hidden_bodies`): `refs` are the bodies' refs; how the model is looked at, not a step */
   | { type: "hideBodies"; refs: Ref[]; hidden: boolean }
   /** a named parameter is given a formula, or made (`dec_named_parameters`); the numbers tied to it are made again */
@@ -222,10 +224,10 @@ export function apply(s: Scene, c: Command): Result<Scene> {
       const inPlace = pl.origin === "drawn" && !others;
       const target: Ref = inPlace ? pl.ref : c.newPlane;
       const parts: Record<Ref, Part> = { ...s.parts };
-      if (inPlace) parts[pl.ref] = { ...pl, at: move(pl.at), u: turn(pl.u), v: turn(pl.v), ...(c.body && !pl.body ? { body: c.body } : {}) };
+      if (inPlace) parts[pl.ref] = { ...pl, at: move(pl.at), u: turn(pl.u), v: turn(pl.v) };
       else {
         if (c.newPlane in s.parts) return err(`${c.newPlane} already exists`);
-        parts[c.newPlane] = { ref: c.newPlane, kind: "plane", origin: "drawn", plane: null, movable: false, at: move(pl.at), u: turn(pl.u), v: turn(pl.v), ...(pl.onBody ? { onBody: true as const } : {}), ...(pl.body || c.body ? { body: pl.body ?? c.body! } : {}) };
+        parts[c.newPlane] = { ref: c.newPlane, kind: "plane", origin: "drawn", plane: null, movable: false, at: move(pl.at), u: turn(pl.u), v: turn(pl.v), ...(pl.onBody ? { onBody: true as const } : {}), ...(pl.body ? { body: pl.body } : {}) };
       }
       for (const ref of c.parts) {
         const p = s.parts[ref];
@@ -271,8 +273,10 @@ export function apply(s: Scene, c: Command): Result<Scene> {
     }
     case "setRelationValue": {
       if (!s.relations.some((r) => r.id === c.id)) return err(`relation ${c.id} does not exist`);
-      return ok({ ...s, relations: s.relations.map((r) => (r.id === c.id ? { ...r, value: c.value, locked: c.locked ?? r.locked } : r)) });
+      return ok({ ...s, relations: s.relations.map((r) => { if (r.id !== c.id) return r; const { lapsed: _l, ...rest } = r; return { ...(c.locked === true ? rest : r), value: c.value, locked: c.locked ?? r.locked }; }) });
     }
+    case "lapseRelations":
+      return ok({ ...s, relations: s.relations.map((r) => (c.ids.includes(r.id) ? { ...r, locked: false, lapsed: true as const } : r)) });
     case "addStep":
       if (s.steps.some((x) => x.id === c.step.id)) return err(`step ${c.step.id} already exists`);
       return ok(bumpCounter({ ...s, steps: [...s.steps, c.step] }, c.step.id));
@@ -372,18 +376,11 @@ export function apply(s: Scene, c: Command): Result<Scene> {
       const moved = c.commands.find((sub) => sub.type === "addStep" && (sub.step.type === "move" || sub.step.type === "rotate" || sub.step.type === "scale") && Number(sub.step.params.follow) === 1);
       // (and a sketch on a face is carried only by the moves of the body whose face it is, or of every body)
       const mover = moved?.type === "addStep" ? moved.step.params.body : undefined;
-      const onFace = (pl: Ref, given?: string): boolean => { const q = s.parts[pl] ?? s.parts[s.planeAlias?.[pl] ?? ("" as Ref)]; return q?.kind === "plane" && q.onBody === true && (mover === undefined || (q.body ?? given) === mover); };
+      const onFace = (pl: Ref): boolean => { const q = s.parts[pl] ?? s.parts[s.planeAlias?.[pl] ?? ("" as Ref)]; return q?.kind === "plane" && q.onBody === true && (mover === undefined || q.body === mover); };
       // (a carrying that names a plane an earlier, left-out carrying would have made: its parts are still on the plane they were drawn on, so it is read as from there)
       const from = (sub: Extract<Command, { type: "transformFigure" }>): Ref => (s.parts[sub.plane] || s.planeAlias?.[sub.plane] ? sub.plane : s.parts[sub.parts[0] ?? ("" as Ref)]?.plane ?? sub.plane);
-      const stays = (sub: Command): boolean => sub.type === "transformFigure" && !onFace(from(sub), sub.body);
+      const stays = (sub: Command): boolean => sub.type === "transformFigure" && !onFace(from(sub));
       const list = moved && c.commands.some((sub) => stays(sub) || (sub.type === "transformFigure" && from(sub) !== sub.plane)) ? c.commands.map((sub) => (sub.type === "transformFigure" && from(sub) !== sub.plane ? { ...sub, plane: from(sub) } : sub)).filter((sub) => !stays(sub) && !(sub.type === "setRelationValue" && moved.type === "addStep" && moved.step.type === "scale" && !c.commands.some((x) => x.type === "transformFigure" && !stays(x)))) : c.commands;
-      // (a sketch on a face that no body was said to own, carried off by the body it made and not by the face's body: read now it stays where it was drawn, and it is tied to no face any more, so no later move takes it either)
-      if (moved && mover !== undefined) for (const sub of c.commands) {
-        if (sub.type !== "transformFigure" || sub.body) continue;
-        const ref = s.parts[from(sub)] ? from(sub) : s.planeAlias?.[from(sub)];
-        const q = ref ? cur.parts[ref] : undefined;
-        if (q?.kind === "plane" && q.onBody === true && !q.body) { const { onBody: _tied, ...free } = q; cur = { ...cur, parts: { ...cur.parts, [q.ref]: free } }; }
-      }
       for (const sub of list) {
         if (sub.type === "addPart") {
           work ??= { ...cur.parts };

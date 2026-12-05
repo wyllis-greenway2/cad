@@ -97,10 +97,15 @@ function runOpCore(sess: Session, op0: Op): { session: Session; cmd: Command } |
       const again = run(sess, whole);
       if (!again.message) return { session: again, cmd: whole };
     }
-    // a body moved, turned or scaled whole brings its sketches with it; a constraint that ties one of them to something that stays would pull it out of shape instead (`in_293`): that is refused, and the constraint is named
+    // a body moved, turned or scaled whole takes what is drawn on its faces with it; a constraint that ties such a sketch to something that stays would pull it out of shape instead. The body is not held by it
+    // (`dec_normal_cad_sketches` stage 5, `in_1969`; it was refused, `in_293`): the move is made, the constraint is let go and stays, shown broken, and it is said
     if (op.target === "body" && (op.kind === "move" || op.kind === "rotate" || op.kind === "scale") && !done.message) {
       const held = heldBack(sceneOf(sess), sceneOf(done), cmd, op.kind === "scale" ? (valueOf(op) ?? 1) : 1);
-      if (held) return { session: { ...sess, message: `this body cannot ${op.kind === "move" ? "move" : op.kind === "rotate" ? "turn" : "scale"}: a constraint ties its sketch to something that stays (${held.names}): remove it, or move that too`, conflict: { culprits: held.ids, victims: held.ids, retry: cmd } }, cmd } // (the constraints are named, they flash, and the button deletes them and makes the move: one refusal rule, `in_665`);
+      if (held) {
+        const whole: Command = { type: "batch", commands: [{ type: "lapseRelations", ids: held.ids }, ...(cmd.type === "batch" ? cmd.commands : [cmd])] };
+        const again = run(sess, whole);
+        if (!again.message) return { session: { ...again, message: `the sketch on this body's face went with it: a constraint that ties it to something that stays (${held.names}) no longer holds and is shown broken; delete it, or lock it again` }, cmd: whole };
+      }
     }
     return { session: done, cmd };
   }

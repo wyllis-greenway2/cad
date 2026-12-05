@@ -266,7 +266,7 @@ function annotationOf(scene: Scene, rel: Scene["relations"][number], sel: readon
     value: rel.value === undefined ? null : locked ? rel.value : measured ?? rel.value,
     unit: rel.value === undefined ? null : action?.unit ?? (rel.kind === "angle" ? "deg" : "mm"),
     locked, editable: rel.value !== undefined, readOnly: false,
-    broken: map.items.get(rel.id)?.broken ?? false, open: focus === rel.id,
+    broken: (map.items.get(rel.id)?.broken ?? false) || rel.lapsed === true, open: focus === rel.id,
     others: rel.parts.filter((p) => !sel.includes(p)), lines: placed.lines, ...(placed.dashed ? { dashed: placed.dashed } : {}), ...(placed.span ? { span: outward(scene, placed.span, rel.parts) } : {}), ...(placed.corner ? { corner: placed.corner } : {}), ...(placed.link ? { link: placed.link } : {}),
   };
 }

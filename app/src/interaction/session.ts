@@ -105,6 +105,7 @@ function withHistory(s: Session, h: History, message: string | null = null): Ses
 /** The relations a command adds or changes (the ones that "tried" if it cannot be done). */
 function relationsOf(c: Command): string[] {
   if (c.type === "addRelation") return [c.relation.id];
+  if (c.type === "lapseRelations") return c.ids;
   if (c.type === "setRelationValue") return [c.id];
   if (c.type === "batch") return c.commands.flatMap(relationsOf);
   return [];

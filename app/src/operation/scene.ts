@@ -38,6 +38,8 @@ export interface Relation {
   params?: Record<string, number>;
   /** for each part that is a circular edge of the body: how it looked when the relation was made, to find it again when the body changes (`in_309`) */
   anchors?: Record<string, EdgeAnchor>;
+  /** let go when the sketch it is in went with its face and what it ties the sketch to stayed (`in_1969`): it is not enforced (`locked` is false) and is shown broken, until it is deleted or locked again */
+  lapsed?: true;
 }
 /** A step of the history of building: extrude, round or bevel, move, rotate, scale, delete. It names the parts it uses by ref. */
 export interface Step {

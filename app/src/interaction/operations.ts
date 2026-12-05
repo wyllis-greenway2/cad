@@ -191,6 +191,14 @@ function drawnFaces(scene: Scene, parts: Part[]): Extract<Part, { kind: "face" }
   return all.length === parts.length && all.length > 0 && all.every((f) => f.plane === all[0]!.plane) ? all : [];
 }
 
+/** The drawn face whose outline is exactly these sides (a circle: its disk). */
+function faceOfSides(scene: Scene, sides: readonly Ref[]): Extract<Part, { kind: "face" }> | null {
+  if (sides.length === 1) { const p = scene.parts[sides[0]!]; return p ? drawnFace(scene, [p]) : null; }
+  const want = new Set<string>(sides);
+  for (const f of Object.values(scene.parts)) if (f.kind === "face" && f.origin === "drawn" && f.loop.length === want.size && f.loop.every((l) => want.has(l))) return f;
+  return null;
+}
+
 /** The triangles of the closed sketches an extrude or a revolve is made from, and the way a positive depth goes (`in_481`, `in_482`): null for any other operation. */
 export function extrudeCap(scene: Scene, op: Op): { tris: number[]; normal: Vec3 } | null {
   if (op.kind !== "extrude" && op.kind !== "revolve" && op.kind !== "sweep") return null;
@@ -198,7 +206,10 @@ export function extrudeCap(scene: Scene, op: Op): { tris: number[]; normal: Vec3
   const refs = op.kind === "revolve" && op.revFigs?.length ? op.revFigs.flatMap((f) => f.fig.outer) : op.kind === "sweep" && op.sweepFig ? op.sweepFig.outer : op.parts;
   const parts = refs.map((r) => scene.parts[r]).filter((p): p is Part => !!p);
   const get = lookup(scene);
-  const faces = drawnFaces(scene, parts);
+  // an extrude: every figure pulled (the first is the operation's parts, the others are with its numbers), each by the face that has exactly its sides. A side between two pieces of a shape cut by lines belongs to both
+  // pieces, so asking each side for its face gave the piece beside the one pulled, and the second figure was not shown at all (`in_1970`)
+  const whole = op.kind === "extrude" ? figuresOf({ id: "", type: "extrude", parts: op.parts, params: op.figs ?? {} }).map((fig) => faceOfSides(scene, fig.outer)) : [];
+  const faces = whole.length && whole.every((f) => f) ? (whole as Extract<Part, { kind: "face" }>[]) : drawnFaces(scene, parts);
   const tris = faces.filter((f, i) => faces.indexOf(f) === i).flatMap((f) => surfaceTriangles(get, f) ?? []);
   if (!tris.length) return null;
   const [a, b, c] = [0, 1, 2].map((k) => [tris[3 * k]!, tris[3 * k + 1]!, tris[3 * k + 2]!] as Vec3);
@@ -909,21 +920,13 @@ export function carrySketches(scene: Scene, turns: { axis: 0 | 1 | 2; angle: num
   const used = new Set<Ref>();
   // what is drawn on a face of the body belongs to the body too and goes with it (`in_234`); what merely lies where a face is does not (it has no link)
   // what is drawn on a face of the body goes with it; with one body of several, only what is drawn on a face of that body (`in_277`)
-  // (a plane made while there was one body has no owner: it belongs to the body whose box holds what is drawn on it, `inBox`)
-  const box = only ? Object.values(scene.parts).find((b): b is Extract<Part, { kind: "body" }> => b.kind === "body" && b.id === only)?.bbox : undefined;
-  const inBox = (p: Part): boolean => !!box && p.kind === "corner" && p.at.every((v, i) => v >= box.min[i]! - 1e-3 && v <= box.max[i]! + 1e-3);
-  const unowned = new Set<Ref>();
-  if (only && box) {
-    const centres = (pl: Ref) => Object.values(scene.parts).filter((q) => q.origin === "drawn" && q.plane === pl && q.kind === "corner");
-    for (const pl of Object.values(scene.parts)) if (pl.kind === "plane" && pl.onBody === true && !pl.body && centres(pl.ref).length && centres(pl.ref).every(inBox)) unowned.add(pl.ref);
-  }
-  const onFace = Object.values(scene.parts).filter((p) => { const pl = p.origin === "drawn" && p.plane ? (scene.parts[p.plane] as { onBody?: boolean; body?: string } | undefined) : undefined; return pl?.onBody === true && (!only || pl.body === only || unowned.has(p.plane!)); }).map((p) => p.ref);
+  const onFace = Object.values(scene.parts).filter((p) => { const pl = p.origin === "drawn" && p.plane ? (scene.parts[p.plane] as { onBody?: boolean; body?: string } | undefined) : undefined; return pl?.onBody === true && (!only || pl.body === only); }).map((p) => p.ref);
   const parts = [...new Set([...used, ...onFace])].filter((r) => { const p = scene.parts[r]; return p && p.origin === "drawn" && p.movable && (p.kind === "corner" || p.kind === "line" || p.kind === "circle") && !("derived" in p && p.derived) && !!p.plane; });
   if (!parts.length) return [];
   const byPlane = new Map<Ref, Ref[]>();
   for (const r of parts) { const pl = scene.parts[r]!.plane!; byPlane.set(pl, [...(byPlane.get(pl) ?? []), r]); }
   const base = nextId(scene, "p");
-  const moves = [...byPlane.entries()].map(([plane, ps], k): Command => ({ type: "transformFigure", parts: ps, plane, newPlane: drawnRef(`${base}.k${k}`), turns, pivot, translate, ...(bigger !== 1 ? { scale: bigger } : {}), ...(only && unowned.has(plane) ? { body: only } : {}) }));
+  const moves = [...byPlane.entries()].map(([plane, ps], k): Command => ({ type: "transformFigure", parts: ps, plane, newPlane: drawnRef(`${base}.k${k}`), turns, pivot, translate, ...(bigger !== 1 ? { scale: bigger } : {}) }));
   // a scale makes the numbers locked on the carried sketch (a length, a distance, a diameter, a radius) as many times bigger too, or they would hold the sketch at its old size
   const carried = new Set<Ref>(parts);
   const sized = bigger === 1 ? [] : scene.relations.filter((r) => r.value !== undefined && ["length", "distance", "diameter", "radius"].includes(r.kind) && r.parts.every((q) => carried.has(q) || (scene.parts[q]?.kind === "line" && carried.has((scene.parts[q] as { a: Ref }).a))));
