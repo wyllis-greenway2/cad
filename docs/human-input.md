@@ -7749,3 +7749,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1969 — 2026-12-05 — approval
 > for change 2 I will take your recommendation, for unowned planes we can delete entirely, we dont need to maintain compatibility with old models
+
+## in_1970 — 2026-12-05 — directive
+> [the human attached a screenshot and the project file model_25.json. The screenshot: a cylinder with a flat cut down each of two sides, the cut being pulled down with an arrow and the number -14.7; a teal filled area covers most of the circle at the level of the pull, with a notch cut out of it, and does not match the two flats being cut.]
+> while we wait, can you help me figure out why the ghost plane surfaces being modified are not previewed correctly here? look at the blue section, it is not the area being pulled down
