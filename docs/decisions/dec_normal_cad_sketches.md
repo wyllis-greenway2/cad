@@ -3,7 +3,7 @@ id: dec_normal_cad_sketches
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1978, in_1959, in_1958, in_1957, in_1956, in_1955
+human_input: in_1980, in_1978, in_1959, in_1958, in_1957, in_1956, in_1955
 date: 2026-12-05
 depends_on:
   - dec_sketch_whole_after_extrude: this finishes it (rule 4', the sketch stays where it was drawn) and replaces its "joined before the step" rule with sketches that are things of their own
@@ -45,6 +45,7 @@ The human asked for a real way into and out of a sketch, and gave its shape: the
 - **The lists:** two small icons under the "..." button open the Bodies list and the Sketches list (`ui/controls.ts`); the Sketches list is a tab of the Model panel again, one row for each sketch (not for each figure, and with no status), with its eye and its pencil.
 - **A face that is gone or has turned (`in_1978`, "the other problems"):** a sketch on a face whose face the body no longer has, or that faces another way, stays where it was drawn; it is said once when it happens and its row is red with the reason (`CompileOutcome.adrift`: from the kernel for a sketch a step is made from, as the body was before that step; from the body as it is for one no step uses).
 - **Round walls by name:** a full round wall of a body carries the lasting name the kernel gave it (`compiler/body.ts`), so a reference to it is found by name as edges and flat faces are; circular edges already carried theirs.
+- **A constraint that was let go is repaired (`in_1980`):** a click on its broken bubble makes it hold again (`restoreRelations`, `operation/commands.ts`; `doRelation`): the solver puts what it ties where it is true, and when it cannot, that is said and the constraint stays let go. How it is repaired (a click on the bubble, as a mate that is off is put back) is the AI's choice, not yet reviewed.
 Details the AI chose, not yet reviewed by the human: the camera turns to the plane when a sketch is opened; the button keeps the words "Exit sketch"; the Sketches list is also a tab; opening a sketch is refused while an operation or a repeat is open.
 
 ## Rationale

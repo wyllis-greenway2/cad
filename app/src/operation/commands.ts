@@ -40,6 +40,8 @@ export type Command =
   | { type: "setRelationValue"; id: string; value: number; locked?: boolean }
   /** constraints let go because the sketch they are in went with its face and what they tie it to stayed (`dec_normal_cad_sketches` stage 5, `in_1969`): kept and shown broken, not enforced, until deleted or locked again */
   | { type: "lapseRelations"; ids: string[] }
+  /** constraints that were let go hold again (`in_1980`): the solver puts what they tie back where they are true */
+  | { type: "restoreRelations"; ids: string[] }
   | { type: "addStep"; step: Step }
   | { type: "removeStep"; id: string }
   /** change numbers of a step that is already in the history (pulling a face the body has changes the step that made it: `in_173`) */
@@ -275,6 +277,8 @@ export function apply(s: Scene, c: Command): Result<Scene> {
       if (!s.relations.some((r) => r.id === c.id)) return err(`relation ${c.id} does not exist`);
       return ok({ ...s, relations: s.relations.map((r) => { if (r.id !== c.id) return r; const { lapsed: _l, ...rest } = r; return { ...(c.locked === true ? rest : r), value: c.value, locked: c.locked ?? r.locked }; }) });
     }
+    case "restoreRelations":
+      return ok({ ...s, relations: s.relations.map((r) => { if (!c.ids.includes(r.id) || !r.lapsed) return r; const { lapsed: _l, locked: _k, ...rest } = r; return (r.value !== undefined ? { ...rest, locked: true } : rest) as typeof r; }) });
     case "lapseRelations":
       return ok({ ...s, relations: s.relations.map((r) => (c.ids.includes(r.id) ? { ...r, locked: false, lapsed: true as const } : r)) });
     case "addStep":

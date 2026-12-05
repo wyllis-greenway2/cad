@@ -821,7 +821,13 @@ function withGhost(base: Preview | null, s: AppState): Preview | null {
   if (!op || !c || !s.drag || !("handle" in s.drag) || op.value === null || op.value === undefined) return base;
   const r = Math.max(0.01, c.radius + (c.convex ? op.value : -op.value));
   const [u, v] = [0, 1, 2].filter((i) => i !== c.axis) as [number, number, number];
-  const at = (t: number, h: number): Vec3 => { const p = [0, 0, 0]; p[u] = c.center[u]! + Math.cos(t) * r; p[v] = c.center[v]! + Math.sin(t) * r; p[c.axis] = h; return p as unknown as Vec3; };
+  // the wall goes where its circle goes (`in_1980`): a circle held by a constraint (tangent to a line) moves its centre as its radius changes, and the ghost of the wall round where the centre had been stood beside the body
+  const centre: Vec3 = (() => {
+    if (op.edit?.kind !== "radius" || op.edit.arc || !op.made) return c.center;
+    const [was, now] = [sceneOf(undone(s.session)), sceneOf(s.session)].map((sc) => { const k = sc.parts[(op.edit as { circle: Ref }).circle]; const m = k?.kind === "circle" ? sc.parts[k.center] : undefined; return m?.kind === "corner" ? m.at : null; });
+    return was && now ? add(c.center, sub(now, was)) : c.center;
+  })();
+  const at = (t: number, h: number): Vec3 => { const p = [0, 0, 0]; p[u] = centre[u]! + Math.cos(t) * r; p[v] = centre[v]! + Math.sin(t) * r; p[c.axis] = h; return p as unknown as Vec3; };
   const rim: [Vec3, Vec3][] = [];
   const tris: number[] = [];
   const N = 64;

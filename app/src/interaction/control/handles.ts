@@ -71,7 +71,26 @@ export function gizmoOf(s: AppState): Gizmo | null {
   const grabMove = ((): ((q: Vec3) => Vec3) | null => {
     if (!grabOk || !g0 || !op || !s.grab) return null;
     const p = s.grab.point;
-    if ((op.kind === "pushpull" || op.kind === "extrude") && op.origin && op.normal && !op.curved && !op.rounded) {
+    const face = op.kind === "pushpull" ? sceneNow.parts[op.parts[0]!] : undefined;
+    if (op.kind === "pushpull" && op.rounded && op.origin && op.normal && face?.kind === "plane" && face.rounded && face.mesh && s.grab.ref === face.ref) {
+      // the face of a round or of a chamfer round a rim (`in_1980`): the arrow goes to the triangle of the face that was clicked and points out of that triangle, as it does where it stands by itself
+      const m = face.mesh, o = op.origin, n1 = op.normal;
+      const body = Object.values(sceneNow.parts).filter((q): q is Extract<typeof q, { kind: "corner" }> => q.kind === "corner" && q.origin === "body").map((q) => q.at);
+      const middle: Vec3 = body.length ? (scale(body.reduce((t, q) => add(t, q), [0, 0, 0] as Vec3), 1 / body.length) as Vec3) : [0, 0, 0];
+      let best: { g: Vec3; n: Vec3; d: number } | null = null;
+      for (let i = 0; i + 8 < m.length; i += 9) {
+        const a: Vec3 = [m[i]!, m[i + 1]!, m[i + 2]!], b: Vec3 = [m[i + 3]!, m[i + 4]!, m[i + 5]!], c: Vec3 = [m[i + 6]!, m[i + 7]!, m[i + 8]!];
+        const t = cross(sub(b, a), sub(c, a)), g = scale(add(add(a, b), c), 1 / 3) as Vec3, d = Math.hypot(...sub(g, p));
+        if (Math.hypot(...t) < 1e-12 || (best && d >= best.d)) continue;
+        best = { g, n: normalize(dot(t, sub(g, middle)) < 0 ? (scale(t, -1) as Vec3) : t), d };
+      }
+      if (!best) return null;
+      const n2 = best.n, k = cross(n1, n2), by = sub(p, o);
+      if (Math.hypot(...k) < 1e-9) return dot(n1, n2) > 0 ? (q) => add(q, by) : null;
+      const spin = turn(o, normalize(k), n1, n2);
+      return (q) => add(spin(q), by);
+    }
+    if ((op.kind === "pushpull" || op.kind === "extrude") && op.origin && op.normal && !op.curved && !(face?.kind === "plane" && face.rounded)) { // (a flat chamfer face too: its arrow is moved across it)
       const d = sub(p, op.origin), off = dot(d, op.normal);
       if (Math.abs(off) > tol) return null; // (not on this face's plane: a click from before, on something else)
       const by = sub(d, scale(op.normal, off));

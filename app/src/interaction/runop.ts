@@ -104,7 +104,7 @@ function runOpCore(sess: Session, op0: Op): { session: Session; cmd: Command } |
       if (held) {
         const whole: Command = { type: "batch", commands: [{ type: "lapseRelations", ids: held.ids }, ...(cmd.type === "batch" ? cmd.commands : [cmd])] };
         const again = run(sess, whole);
-        if (!again.message) return { session: { ...again, message: `the sketch on this body's face went with it: a constraint that ties it to something that stays (${held.names}) no longer holds and is shown broken; delete it, or lock it again` }, cmd: whole };
+        if (!again.message) return { session: { ...again, message: `the sketch on this body's face went with it: a constraint that ties it to something that stays (${held.names}) no longer holds and is shown broken; click its bubble to make it hold again, or delete it` }, cmd: whole };
       }
     }
     return { session: done, cmd };

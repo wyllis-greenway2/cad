@@ -694,6 +694,13 @@ export function doRelation(s: AppState, i: Extract<Intent, { type: "relation" }>
     // a mate that is not true is put back by a click on its bubble (`in_338`); any other bubble opens, and a second click closes it
     const m = i.id ? mateStatus(sc).find((x) => x.id === i.id) : undefined;
     if (m && m.state === "off") return doRunAction(s, `mate:reapply:${m.id}`);
+    // a constraint that was let go when its body moved (`in_1969`) is put back the same way, by a click on its broken bubble (`in_1980`): it holds again and the sketch goes where it is true; when it cannot, that is said and it stays let go
+    const let_go = i.id ? sc.relations.find((r) => r.id === i.id && r.lapsed) : undefined;
+    if (let_go) {
+      const next = run(s.session, { type: "restoreRelations", ids: [let_go.id] }, { watchAll: true });
+      const held = sceneOf(next).relations.some((r) => r.id === let_go.id && !r.lapsed);
+      return withSession(s, held ? { ...next, message: next.message ?? "the constraint holds again" } : { ...next, message: next.message ?? "the constraint cannot hold as things are: move what it ties, or delete it" });
+    }
     return { ...s, focus: i.id === s.focus ? null : i.id };
   }
   if (i.act === "measure") {
