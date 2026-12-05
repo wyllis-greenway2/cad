@@ -7591,3 +7591,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1922 — 2026-12-05 — directive
 > okay do the ring with 16 entries next
+
+## in_1923 — 2026-12-05 — question
+> okay are we mostly done with sketching yet? should I expect it to behave like the new app?
