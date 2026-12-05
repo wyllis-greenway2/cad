@@ -7673,3 +7673,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_1947 — 2026-12-05 — question
 > [the human attached a screenshot (a round body hollowed, with a hole through its wall whose outline is rounded at one side and sharp at the other) and two saved projects, "model_13.json" and "model_14.json"]
 > Also what is going on with these two parts? why did the kernal seem to fillet asymmetrically even though the part is symmetrical? At least I think it was symmetrical.
+
+## in_1948 — 2026-12-05 — question
+> [the human attached three screenshots: a cylinder with its top edge rounded, part of the round lit as a face of its own; the same body with nothing selected; the same body with an upright line down its wall and over the round selected, a 13.9 bubble and an arrow on it]
+> so there is nothing we can do? it is just a quirk of the kernel? it seems odd that it would operate differently on both sides of the part when the part is symetrical and it is the same operation right? Also why does the fillet surface on the edge of cylinder get cut in two separate selectable faces? Also why do cylinders have this seam that is selectable? It even appears as though you can attempt to apply a chamfer to it
