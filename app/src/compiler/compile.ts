@@ -139,6 +139,25 @@ function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): Scene 
       if (Math.abs(k) > 1e-9) parts[p.ref] = { ...p, at: [p.at[0] + n[0] * k, p.at[1] + n[1] * k, p.at[2] + n[2] * k] };
     }
   }
+  // a sketch on a face that no step is made from yet has no operation in the kernel: it goes where the body as it is now has the face of that name (one a step is made from was placed, or left, by the kernel above)
+  const asked = new Set<string>(graph.ops.flatMap((o) => { const on = (o as { on?: { plane: Ref } }).on; return on ? [on.plane] : []; }));
+  for (const pl of Object.values(scene.parts)) {
+    if (pl.kind !== "plane" || pl.origin !== "drawn" || !pl.face || asked.has(pl.ref)) continue;
+    const n = normalOfPlane(pl);
+    const face = Object.values(scene.parts).find((f) => f.kind === "plane" && f.origin === "body" && f.stable === pl.face);
+    if (!face || face.kind !== "plane") continue;
+    const fn = normalOfPlane(face);
+    if (fn[0] * n[0] + fn[1] * n[1] + fn[2] * n[2] < 1 - 1e-6) continue; // (a face that turned: the sketch stays where it was drawn)
+    const d = face.at[0] * n[0] + face.at[1] * n[1] + face.at[2] * n[2], by = d - (pl.at[0] * n[0] + pl.at[1] * n[1] + pl.at[2] * n[2]);
+    if (Math.abs(by) < 1e-7) continue;
+    parts ??= { ...scene.parts };
+    parts[pl.ref] = { ...pl, at: [pl.at[0] + n[0] * by, pl.at[1] + n[1] * by, pl.at[2] + n[2] * by] };
+    for (const p of Object.values(scene.parts)) {
+      if (p.kind !== "corner" || p.origin !== "drawn" || p.plane !== pl.ref) continue;
+      const k = d - (p.at[0] * n[0] + p.at[1] * n[1] + p.at[2] * n[2]);
+      if (Math.abs(k) > 1e-9) parts[p.ref] = { ...p, at: [p.at[0] + n[0] * k, p.at[1] + n[1] * k, p.at[2] + n[2] * k] };
+    }
+  }
   return parts ? { ...scene, parts } : scene;
 }
 function remembered(o: CompileOutcome): CompileOutcome {

@@ -1,106 +1,134 @@
-// A sketch drawn on a face of the body belongs to it and goes with the whole body (`in_234`, `dec_sketch_on_face_follows_body`).
+// A sketch drawn on a face of a body (`dec_normal_cad_sketches` stages 5 and 6, `in_1969`, `in_1975`): it is tied to that body's face and goes where the face goes, and only that; a constraint from it to something
+// that stays does not hold the body; it and a reference to an edge of the body find their face and edge by lasting name.
 import test from "node:test";
 import assert from "node:assert/strict";
-import type { Vec3 } from "../src/math/vec.ts";
-import { dot, sub } from "../src/math/vec.ts";
 import { kernel } from "../src/compiler/kernel/index.ts";
-import { createSession, run, scene, undoLast } from "../src/interaction/session.ts";
-import type { Session } from "../src/interaction/session.ts";
-import { drawSquaredRectangle } from "../src/operation/build.ts";
-import { nextId } from "../src/operation/scene.ts";
 import { worldRef } from "../src/shared/ref.ts";
-import { startOp } from "../src/interaction/operations.ts";
+import type { Ref } from "../src/shared/ref.ts";
+import { createSession, run, scene } from "../src/interaction/session.ts";
+import type { Session } from "../src/interaction/session.ts";
+import { drawRectangle } from "../src/operation/build.ts";
+import { planeForDrawing } from "../src/interaction/tools.ts";
+import { startOp, carrySketches } from "../src/interaction/operations.ts";
 import { runOp } from "../src/interaction/runop.ts";
-import { BODY_OBJECT } from "../src/compiler/body.ts";
-import { createState } from "../src/interaction/controller.ts";
-import { frameOf } from "../src/interaction/frame.ts";
-import { normalOfPlane } from "../src/operation/part.ts";
+import { annotationsFor } from "../src/interaction/annotations.ts";
 import type { Part } from "../src/operation/part.ts";
 
 await kernel.init();
 const XY = worldRef("XY");
+type Body = Extract<Part, { kind: "body" }>;
+type Corner = Extract<Part, { kind: "corner" }>;
+const partsOf = (s: Session): Part[] => Object.values(scene(s).parts);
+const bodies = (s: Session): Body[] => partsOf(s).filter((p): p is Body => p.kind === "body");
+const at = (s: Session, r: string) => (scene(s).parts[r as Ref] as Corner).at;
+const firstCorner = (s: Session, line: string): Ref => (scene(s).parts[line as Ref] as Extract<Part, { kind: "line" }>).a;
+const volume = (s: Session): number => bodies(s).reduce((t, b) => t + (b.volume ?? 0), 0);
+/** The top face (z = `z`, facing up) of the body, or of the only body. */
+const topOf = (s: Session, z: number, body?: Body) => partsOf(s).find((p) => p.kind === "plane" && p.origin === "body" && (!body || p.of === body.ref) && Math.abs(p.at[2] - z) < 1e-6 && p.ref.includes("0,0,1")) as Extract<Part, { kind: "plane" }>;
 
-/** A 40 x 20 x 20 block, and a free drawing on the ground beside it. */
-function block(): Session {
+/** A 10 x 10 x 10 block at the origin (step `s_100`), and with `two` another the same 40 along x (`s_101`). */
+function blocks(two: boolean): Session {
   let s = createSession(kernel);
-  const r = drawSquaredRectangle(scene(s), XY, [0, 0, 0], [40, 20, 0], [1, 0, 0], [0, 1, 0]);
-  s = run(s, r.command);
-  s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: r.lines, params: { depth: 20 } } });
-  const free = drawSquaredRectangle(scene(s), XY, [60, 0, 0], [80, 10, 0], [1, 0, 0], [0, 1, 0]);
-  return run(s, free.command);
+  const a = drawRectangle(scene(s), XY, [0, 0, 0], [10, 10, 0], [1, 0, 0], [0, 1, 0]); s = run(s, a.command);
+  s = run(s, { type: "addStep", step: { id: "s_100", type: "extrude", parts: a.lines, params: { depth: 10 } } } as never);
+  if (!two) return s;
+  const b = drawRectangle(scene(s), XY, [40, 0, 0], [50, 10, 0], [1, 0, 0], [0, 1, 0]); s = run(s, b.command);
+  return run(s, { type: "addStep", step: { id: "s_101", type: "extrude", parts: b.lines, params: { depth: 10, mode: "new" } } } as never);
 }
-const bodyFace = (s: Session, z: number) => Object.values(scene(s).parts).find((p): p is Extract<Part, { kind: "plane" }> => p.kind === "plane" && p.origin === "body" && !p.curved && !p.rounded && Math.abs(p.at[2] - z) < 1e-6 && Math.abs(normalOfPlane(p)[2]) > 0.99)!;
-const drawnCorners = (s: Session) => Object.values(scene(s).parts).filter((p) => p.kind === "corner" && p.origin === "drawn" && !!p.plane && !p.derived);
-
-function withInset(): { s: Session; inset: Ref[]; top: Extract<Part, { kind: "plane" }> } {
-  let s = block();
-  const top = bodyFace(s, 20);
-  assert.ok(top, "the top face");
-  const op = startOp(scene(s), [top.ref], "offset");
-  assert.ok(op.ok, op.ok ? "" : op.why);
-  s = runOp(s, { ...op.op, value: -3 })!.session;
-  const insetPlane = Object.values(scene(s).parts).find((p) => p.kind === "plane" && p.origin === "drawn" && (p as { onBody?: boolean }).onBody);
-  assert.ok(insetPlane, "the plane made from the face says it belongs to the body");
-  const inset = Object.values(scene(s).parts).filter((p) => p.kind === "corner" && p.plane === insetPlane!.ref).map((p) => p.ref);
-  assert.equal(inset.length, 4);
-  return { s, inset, top };
+/** A 4 x 4 rectangle drawn on the top face of the first block, from (2, 2). */
+function onTop(s0: Session, body?: Body) {
+  const pd = planeForDrawing(scene(s0), topOf(s0, 10, body).ref);
+  let s = run(s0, pd.command!);
+  const c = drawRectangle(scene(s), pd.plane as never, [2, 2, 10], [6, 6, 10], [1, 0, 0], [0, 1, 0]);
+  s = run(s, c.command);
+  return { s, plane: pd.plane, lines: c.lines };
 }
-type Ref = import("../src/shared/ref.ts").Ref;
 
-test("a sketch drawn on a face goes with the body when it is turned; a free drawing that lies where a face is does not", () => {
-  const { s, inset } = withInset();
-  const before = new Map(drawnCorners(s).map((p) => [p.ref, (p as unknown as { at: Vec3 }).at]));
-  const op = startOp(scene(s), [BODY_OBJECT], "rotate");
-  assert.ok(op.ok);
-  const turned = runOp(s, { ...op.op, axis: 1, value: 30, pivot: [20, 10, 10] })!.session;
-  assert.equal(turned.message, null);
-  const after = new Map(drawnCorners(turned).map((p) => [p.ref, (p as unknown as { at: Vec3 }).at]));
-  for (const r of inset) assert.ok(Math.hypot(...sub(after.get(r)!, before.get(r)!)) > 1, `${r} moved with the body`);
-  // and it is still on the face: every corner of the inset lies in the body's face plane
-  const topNow = Object.values(scene(turned).parts).find((p): p is Extract<Part, { kind: "plane" }> => p.kind === "plane" && p.origin === "body" && !p.curved && !p.rounded && Math.abs(dot(normalOfPlane(p), [Math.sin(Math.PI / 6), 0, Math.cos(Math.PI / 6)])) > 0.999 && dot(normalOfPlane(p), [Math.sin(Math.PI / 6), 0, Math.cos(Math.PI / 6)]) > 0)!;
-  assert.ok(topNow, "the face, turned");
-  for (const r of inset) assert.ok(Math.abs(dot(normalOfPlane(topNow), sub(after.get(r)!, topNow.at))) < 1e-3, `${r} is on the face`);
-  // the free rectangle beside it stayed
-  const free = [...before.keys()].filter((r) => !inset.includes(r) && Math.abs(before.get(r)![0] - 60) < 1e-6 || Math.abs(before.get(r)![0] - 80) < 1e-6);
-  assert.ok(free.length >= 2);
-  for (const r of free) assert.ok(Math.hypot(...sub(after.get(r)!, before.get(r)!)) < 1e-9, `${r} (a free drawing) did not move`);
+// ---------- stage 5 ----------
+
+test("a plane drawn on a face names the face's body, with one body too, and the face by its lasting name (`in_1969`, `in_1975`)", () => {
+  const { s, plane } = onTop(blocks(false));
+  const pl = scene(s).parts[plane] as Extract<Part, { kind: "plane" }>;
+  assert.equal(pl.onBody, true);
+  assert.equal(pl.body, "x_s_100", "the one body is named");
+  assert.equal(pl.face, "x_s_100:end", "the face it is on, by its lasting name");
 });
 
-test("moved: the sketch on the face moves with the body, and undoing the turn puts both back", () => {
-  const { s, inset } = withInset();
-  const op = startOp(scene(s), [BODY_OBJECT], "move");
-  assert.ok(op.ok);
-  const moved = runOp(s, { ...op.op, axis: 0, value: 7 })!.session;
-  const at = (x: Session, r: Ref) => (scene(x).parts[r] as unknown as { at: Vec3 }).at;
-  for (const r of inset) assert.ok(Math.abs(at(moved, r)[0] - at(s, r)[0] - 7) < 1e-9, `${r} moved by 7`);
-  const back = undoLast(moved);
-  for (const r of inset) assert.ok(Math.hypot(...sub(at(back, r), at(s, r))) < 1e-9, `${r} is back`);
+test("what is drawn on a face is carried by a move of that face's body, and by no other body's (`in_1969`)", () => {
+  const two = blocks(true);
+  const [a, b] = [bodies(two).find((p) => p.bbox!.min[0] < 1)!, bodies(two).find((p) => p.bbox!.min[0] > 30)!];
+  const { s, lines } = onTop(two, a);
+  const mine = carrySketches(scene(s), [], [0, 7, 0], [0, 0, 0], 1, a.id);
+  const carried = mine.flatMap((c) => (c.type === "transformFigure" ? c.parts : []));
+  assert.ok(lines.every((l) => carried.includes(l as Ref)), "the face's body takes the sketch with it");
+  assert.deepEqual(carrySketches(scene(s), [], [0, 7, 0], [0, 0, 0], 1, b.id), [], "the other body takes nothing");
 });
 
-test("after the body is turned, the inset on its face can still be pushed into the part and cuts it", () => {
-  const { s, inset } = withInset();
-  const turn = startOp(scene(s), [BODY_OBJECT], "rotate");
-  assert.ok(turn.ok);
-  const turned = runOp(s, { ...turn.op, axis: 1, value: 30, pivot: [20, 10, 10] })!.session;
-  const sc = scene(turned);
-  const face = Object.values(sc.parts).find((p) => p.kind === "face" && p.origin === "drawn" && p.loop.length === 4 && p.corners.every((c) => inset.includes(c)))!;
-  assert.ok(face, "the inset is a face (a closed figure)");
-  const vol = turned.outcome.kernel!.volume!;
-  const ex = startOp(sc, [face.ref], "extrude");
-  assert.ok(ex.ok);
-  const cut = runOp(turned, { ...ex.op, value: -4 })!.session;
-  assert.equal(cut.message, null);
-  assert.ok(cut.outcome.kernel!.volume! < vol - 1, `the pocket is cut (${vol} -> ${cut.outcome.kernel!.volume})`);
+test("a constraint from a sketch on a face to something that stays does not hold the body: the move is made, the constraint is let go and shown broken (`in_1969`)", () => {
+  const two = blocks(true);
+  const a = bodies(two).find((p) => p.bbox!.min[0] < 1)!;
+  let { s, lines } = onTop(two, a);
+  // the second block's sketch is fixed where it is, and a corner of the sketch on the face is tied level with a corner of it
+  const stays = firstCorner(s, scene(s).steps.find((x) => x.id === "s_101")!.parts[0]!);
+  const tied = firstCorner(s, lines[0]!);
+  s = run(s, { type: "addRelation", relation: { id: "r_fix", kind: "fixed", parts: [stays] } } as never);
+  s = run(s, { type: "addRelation", relation: { id: "r_tie", kind: "sameHeight", parts: [tied, stays] } } as never);
+  assert.equal(s.message ?? null, null);
+  const before = at(s, tied);
+  const mv = startOp(scene(s), [a.ref], "move");
+  if (!mv.ok) return assert.fail("no move");
+  const out = runOp(s, { ...mv.op, axis: 1, value: 7 })!;
+  assert.ok(out, "the move is made");
+  assert.match(out.session.message ?? "", /no longer holds and is shown broken/);
+  assert.notEqual(out.session.history, s.history, "a step, not a refusal");
+  const box = bodies(out.session).find((p) => p.bbox!.min[0] < 1)!.bbox!;
+  assert.ok(Math.abs(box.min[1] - 7) < 1e-6 && Math.abs(box.max[1] - 17) < 1e-6, "the body went whole");
+  const now = at(out.session, tied);
+  assert.ok(Math.abs(now[0] - before[0]) < 1e-6 && Math.abs(now[1] - before[1] - 7) < 1e-6 && Math.abs(now[2] - before[2]) < 1e-6, "the sketch went with its face, not pulled back");
+  const rel = scene(out.session).relations.find((r) => r.id === "r_tie")!;
+  assert.ok(rel, "the constraint is kept");
+  assert.equal(rel.lapsed, true);
+  assert.equal(rel.locked, false, "and nothing enforces it");
+  const bubble = annotationsFor(scene(out.session), [tied], null, true).find((x) => x.relationId === "r_tie");
+  assert.equal(bubble?.broken, true, "its bubble is shown broken");
+  assert.ok(scene(out.session).relations.find((r) => r.id === "r_fix")!.lapsed !== true, "a constraint that is not between the sketch and what stays is left alone");
 });
 
-test("while the body is dragged round, the sketch on its face is drawn going with it (no kernel)", () => {
-  const { s, inset } = withInset();
-  const op = startOp(scene(s), [BODY_OBJECT], "rotate");
-  assert.ok(op.ok);
-  const st = { ...createState(s), op: { ...op.op, axis: 1 as const, value: 30, pivot: [20, 10, 10] as Vec3 } };
-  const f = frameOf(st, { w: 800, h: 600 });
-  assert.ok(f.bodyMatrix, "the body is drawn by a matrix");
-  const was = (scene(s).parts[inset[0]!] as unknown as { at: Vec3 }).at;
-  const now = (f.scene.parts[inset[0]!] as unknown as { at: Vec3 }).at;
-  assert.ok(Math.hypot(...sub(now, was)) > 1, "the sketch is drawn turned");
+// ---------- stage 6 ----------
+
+test("a pocket drawn on the top of a block stays as deep from the top when the block is made taller or shorter: the sketch follows its face (`in_1975`)", () => {
+  let { s, plane, lines } = onTop(blocks(false));
+  s = run(s, { type: "addStep", step: { id: "s_200", type: "extrude", parts: lines, params: { depth: -3, mode: "cut" } } } as never);
+  assert.ok(Math.abs(volume(s) - (1000 - 48)) < 1e-6, `as drawn: ${volume(s)}`);
+  for (const tall of [14, 6, 10]) {
+    s = run(s, { type: "setStepParams", id: "s_100", params: { depth: tall } });
+    assert.deepEqual(s.outcome.errors, {}, `${tall} tall: no error`);
+    assert.ok(Math.abs(volume(s) - (100 * tall - 48)) < 1e-6, `${tall} tall: the pocket is 3 deep from the top (${volume(s)})`);
+    assert.ok(Math.abs((scene(s).parts[plane] as Extract<Part, { kind: "plane" }>).at[2] - tall) < 1e-6, `${tall} tall: the plane is on the top`);
+    assert.ok(Math.abs(at(s, firstCorner(s, lines[0]!))[2] - tall) < 1e-6, `${tall} tall: what is drawn is on the top`);
+  }
+});
+
+test("a sketch on a face that no step is made from yet follows its face too (`in_1975`)", () => {
+  let { s, plane, lines } = onTop(blocks(false));
+  s = run(s, { type: "setStepParams", id: "s_100", params: { depth: 14 } });
+  assert.ok(Math.abs((scene(s).parts[plane] as Extract<Part, { kind: "plane" }>).at[2] - 14) < 1e-6);
+  assert.ok(lines.every((l) => Math.abs(at(s, firstCorner(s, l))[2] - 14) < 1e-6), "every corner is on the top");
+});
+
+test("a reference from a sketch to an edge of the body keeps the edge's lasting name and finds the edge by it, however far the edge went (`in_1975`)", () => {
+  let { s, lines } = onTop(blocks(false));
+  const edge = partsOf(s).find((p) => p.kind === "line" && p.origin === "body" && !!p.stable && [p.a, p.b].every((c) => at(s, c)[2] === 10 && at(s, c)[1] === 0)) as Extract<Part, { kind: "line" }>;
+  assert.ok(edge, "the top edge along x has a lasting name");
+  s = run(s, { type: "addRelation", relation: { id: "r_ref", kind: "distance", parts: [firstCorner(s, lines[0]!), edge.ref], value: 3 } } as never);
+  assert.equal(s.message ?? null, null);
+  assert.equal(scene(s).relations.find((r) => r.id === "r_ref")!.anchors?.[edge.ref]?.name, edge.stable, "the reference keeps the name");
+  for (const tall of [14, 40]) {
+    s = run(s, { type: "setStepParams", id: "s_100", params: { depth: tall } });
+    assert.equal(s.outcome.lost, undefined, `${tall} tall: the reference is not lost`);
+    const now = scene(s).parts[scene(s).relations.find((r) => r.id === "r_ref")!.parts[1]!] as Extract<Part, { kind: "line" }> | undefined;
+    assert.ok(now, `${tall} tall: it names an edge the body has`);
+    assert.equal(now!.stable, edge.stable, `${tall} tall: the same edge, by its name`);
+    assert.ok(Math.abs(at(s, now!.a)[2] - tall) < 1e-6, `${tall} tall: where the edge is now`);
+  }
 });
