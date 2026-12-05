@@ -246,7 +246,23 @@ export function recentOffers(scene: Scene, refs: readonly Ref[], tol = 0, seen?:
       out.push({ id: `recent:${ref}|${n.id}`, label: n.label, kind: n.kind, parts });
     }
   }
-  return out.slice(0, 6);
+  // a corner that was put at the middle of a line (the snap takes it there exactly, `hold.ts`) is offered "at the middle", first: it is the stronger of the two things that are true there (`in_1921`)
+  const mids = refs.flatMap((ref) => middleOf(scene, ref).map((line): Suggestions["items"][number] => ({ id: `recent:${ref}|mid:${line}`, label: "At the middle", kind: "midpoint", parts: [ref, line] })));
+  return [...mids, ...out].slice(0, 6);
+}
+/** The straight lines you drew that a drawn corner is exactly at the middle of, and is not yet held there (nor is one of their ends). */
+function middleOf(scene: Scene, ref: Ref): Ref[] {
+  const c = scene.parts[ref];
+  if (!c || c.kind !== "corner" || c.origin !== "drawn" || c.derived || !c.movable) return [];
+  const get = lookup(scene);
+  return Object.values(scene.parts).filter((l) => {
+    if (l.kind !== "line" || l.origin !== "drawn" || l.center || l.derived || l.plane !== c.plane || l.a === ref || l.b === ref) return false;
+    const q = segmentOf(get, l.ref);
+    if (!q) return false;
+    const len = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1], q[1][2] - q[0][2]);
+    const off = Math.hypot((q[0][0] + q[1][0]) / 2 - c.at[0], (q[0][1] + q[1][1]) / 2 - c.at[1], (q[0][2] + q[1][2]) / 2 - c.at[2]);
+    return len > 1e-9 && off <= 1e-6 * Math.max(1, len) && !scene.relations.some((r) => r.kind === "midpoint" && r.parts.includes(ref) && r.parts.includes(l.ref));
+  }).map((l) => l.ref);
 }
 /**
  * What making an offer would move (`in_1918`, the rebuild's movement arrows): each drawn corner that would go somewhere else, from where it is to where it would be. The command is tried on the scene and the
@@ -277,6 +293,10 @@ const MOVES_MIN_MM = 1e-4; // (a corner that goes less far than this does not mo
 /** The command of one of `recentOffers`, or null if it no longer applies. */
 export function recentCommand(scene: Scene, id: string, tol = 0, seen?: Seen): Command | null {
   const cut = id.indexOf("|");
+  if (id.startsWith("recent:") && cut > 0 && id.slice(cut + 1).startsWith("mid:")) {
+    const corner = id.slice(7, cut) as Ref, line = id.slice(cut + 5) as Ref;
+    return middleOf(scene, corner).includes(line) ? { type: "addRelation", relation: { id: nextId(scene, "r"), kind: "midpoint", parts: [corner, line] } } : null;
+  }
   return id.startsWith("recent:") && cut > 0 ? nearCommand(scene, [id.slice(7, cut) as Ref], id.slice(cut + 1), tol, seen) : null;
 }
 

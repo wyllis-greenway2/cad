@@ -14,7 +14,9 @@ import { visibleFrom } from "./picking.ts";
 import type { Command } from "../operation/commands.ts";
 import { settings } from "../shared/settings.ts";
 
-export interface Hint { /** (an arc's tangent: which end of the arc touches the circle) */ end?: 0 | 1; kind: "horizontal" | "vertical" | "parallel" | "perpendicular" | "onLine" | "onCircle" | "concentric" | "tangent" | "equalLength"; ref?: Ref }
+export interface Hint { /** (an arc's tangent: which end of the arc touches the circle) */ end?: 0 | 1; kind: "horizontal" | "vertical" | "parallel" | "perpendicular" | "onLine" | "onCircle" | "midpoint" | "concentric" | "tangent" | "equalLength"; ref?: Ref }
+/** A hint that is about where a point is put (on a line, on a circle, at the middle of a line), not about the line being drawn. */
+export const isPlace = (h: Hint): boolean => h.kind === "onLine" || h.kind === "onCircle" || h.kind === "midpoint";
 type V2 = [number, number];
 
 const lenOf = (v: V2) => Math.hypot(v[0], v[1]);
@@ -98,6 +100,10 @@ function outlineSnap(scene: Scene, pl: Plane, pv: PointerView, e: V2, skip: (ref
     const ab: V2 = [b[0] - a[0], b[1] - a[1]];
     const meets: V2[] = [];
     for (const [qx, qy] of aligns) for (const t of [Math.abs(ab[0]) > 1e-9 ? (qx - a[0]) / ab[0] : NaN, Math.abs(ab[1]) > 1e-9 ? (qy - a[1]) / ab[1] : NaN]) if (t >= 0.02 && t <= 0.98) meets.push([a[0] + ab[0] * t, a[1] + ab[1] * t]);
+    // the point was taken to the middle of a line you drew (`hold.ts` holds it there): it is "at the middle", which keeps it there, not only "on the line" (`in_1921`)
+    const half: V2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const drawn = scene.parts[best.ref];
+    if (drawn?.kind === "line" && drawn.origin === "drawn" && Math.hypot(e[0] - half[0], e[1] - half[1]) < 1e-6) return { at: half, hint: { kind: "midpoint", ref: best.ref } };
     return { at: nearest(meets) ?? best.at, hint: { kind: "onLine", ref: best.ref } };
   }
   // on a circle: the point is at the edge of a circle or an arc
@@ -399,9 +405,9 @@ export function hintRelations(scene: Scene, curve: Ref, ends: readonly (readonly
   const corner = (i: number) => (i === 0 ? part.a : part.b);
   const out: { kind: Hint["kind"]; parts: Ref[] }[] = [];
   const on = new Set<string>();
-  ends.forEach((hs, i) => { for (const h of hs) if (h.ref && (h.kind === "onLine" || h.kind === "onCircle")) { on.add(`${i}:${h.ref}`); out.push({ kind: h.kind, parts: [corner(i), h.ref] }); } });
+  ends.forEach((hs, i) => { for (const h of hs) if (h.ref && isPlace(h)) { on.add(`${i}:${h.ref}`); out.push({ kind: h.kind, parts: [corner(i), h.ref] }); } });
   for (const h of hints) {
-    if (h.kind === "onLine" || h.kind === "onCircle") continue; // (an end's: they are in `ends`)
+    if (isPlace(h)) continue; // (an end's: they are in `ends`)
     if (h.kind === "tangent" && h.ref && h.end !== undefined && !on.has(`${h.end}:${h.ref}`)) { on.add(`${h.end}:${h.ref}`); out.push({ kind: "onCircle", parts: [corner(h.end), h.ref] }); }
     out.push({ kind: h.kind, parts: h.kind === "horizontal" || h.kind === "vertical" ? [curve] : [curve, h.ref!] });
   }

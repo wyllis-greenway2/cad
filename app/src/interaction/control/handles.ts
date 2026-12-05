@@ -11,7 +11,7 @@ import type { Ref } from "../../shared/ref.ts";
 import { settings } from "../../shared/settings.ts";
 import type { Drag, Handle } from "../gizmo.ts";
 import { snapOnPlane, pointOnPlane, guidesOf } from "../tools.ts";
-import { lineHint, pointHint, hintRelations, tangentCentre } from "../hints.ts";
+import { lineHint, pointHint, hintRelations, tangentCentre, isPlace } from "../hints.ts";
 import type { Hint } from "../hints.ts";
 import type { Scene } from "../../operation/scene.ts";
 import { nextId } from "../../operation/scene.ts";
@@ -412,10 +412,10 @@ function moveCorner(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env
     if (line) { // the line the point is an end of: its constraints, with the point on a line or circle as its own
       const isStart = line.a === d.corner ? 1 : 0; // (the hints' "start" is the other end of the line)
       const ends: Hint[][] = [[], []];
-      ends[line.a === d.corner ? 0 : 1] = hint.hints.filter((x) => x.kind === "onLine" || x.kind === "onCircle");
-      return hintRelations(after, line.ref, ends, hint.hints.filter((x) => x.kind !== "onLine" && x.kind !== "onCircle").map((x) => (x.end !== undefined ? { ...x, end: isStart as 0 | 1 } : x)));
+      ends[line.a === d.corner ? 0 : 1] = hint.hints.filter(isPlace);
+      return hintRelations(after, line.ref, ends, hint.hints.filter((x) => !isPlace(x)).map((x) => (x.end !== undefined ? { ...x, end: isStart as 0 | 1 } : x)));
     }
-    for (const x of hint.hints) { if (x.ref && (x.kind === "onLine" || x.kind === "onCircle")) out.push({ kind: x.kind, parts: [d.corner, x.ref] }); if (x.ref && x.kind === "tangent" && own.length === 1) out.push({ kind: "tangent", parts: [own[0]!.ref, x.ref] }); }
+    for (const x of hint.hints) { if (x.ref && isPlace(x)) out.push({ kind: x.kind, parts: [d.corner, x.ref] }); if (x.ref && x.kind === "tangent" && own.length === 1) out.push({ kind: "tangent", parts: [own[0]!.ref, x.ref] }); }
     return out;
   });
   return moved;

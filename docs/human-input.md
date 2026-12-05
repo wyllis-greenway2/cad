@@ -7585,3 +7585,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1920 — 2026-12-05 — directive
 > okay do the dragged corner aligning next
+
+## in_1921 — 2026-12-05 — directive
+> okay do the hints for the four new relations next
