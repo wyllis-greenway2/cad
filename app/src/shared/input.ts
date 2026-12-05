@@ -29,7 +29,7 @@ export type Intent =
   | { type: "click"; x: number; y: number; count: number; shift: boolean }
   | { type: "menu"; x: number; y: number; /** from the menu button: act on the selection, ignore what is under the point */ button?: boolean; /** opened by a finger (a long press): it gets the options only a finger needs, like adding to the selection (`in_663`) */ touch?: boolean }
   /** a drag that orbits (or drags a handle): the movement since the last event and where the pointer is now; the drag began at (x - total dx, y - total dy) */
-  | { type: "orbit"; dx: number; dy: number; x: number; y: number; /** made with the right button: it only turns the view, it never drags a handle or a corner (`in_146`) */ view?: boolean }
+  | { type: "orbit"; dx: number; dy: number; x: number; y: number; /** made with the right button: it only turns the view, it never drags a handle or a corner (`in_146`) */ view?: boolean; /** not the first move of this press (a mouse): what the press took hold of was decided by the first, and is not decided again (`in_1932`) */ cont?: boolean }
   /** the left button has been held down on one spot for a while (`in_235`): what follows, still without letting up, draws a selection rectangle; let go, it selects. `shift`: it adds to the selection */
   | { type: "hold"; x: number; y: number; shift: boolean; /** Ctrl (Cmd): what is in the rectangle is taken out of the selection (`in_257`) */ remove?: boolean }
   /** the pointer went up after a drag */

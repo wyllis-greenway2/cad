@@ -31,11 +31,12 @@ export function createMouse(countClick: ClickCounter, spaceHeld: () => boolean, 
     if (e.kind === "move") {
       if (!g) return [{ type: "hover", x: e.x, y: e.y }];
       if (!g.moved && Math.hypot(e.x - g.x0, e.y - g.y0) < slopPx()) return [];
+      const cont = g.moved;
       g.moved = true;
       const [dx, dy] = [e.x - g.x, e.y - g.y];
       g.x = e.x;
       g.y = e.y;
-      return [g.action === "pan" ? { type: "pan", dx, dy } : { type: "orbit", dx, dy, x: e.x, y: e.y, ...(g.button === 2 ? { view: true } : {}) }];
+      return [g.action === "pan" ? { type: "pan", dx, dy } : { type: "orbit", dx, dy, x: e.x, y: e.y, ...(g.button === 2 ? { view: true } : {}), ...(cont ? { cont: true } : {}) }];
     }
     const cur = g;
     g = null;

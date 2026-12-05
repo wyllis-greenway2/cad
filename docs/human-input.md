@@ -7618,3 +7618,10 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1931 — 2026-12-05 — directive
 > run a testing session
+
+## in_1932 — 2026-12-05 — directive
+> there seems to be a problem where if you are ortho to a sketch, then you grab a line and drag it then sometimes especially as it goes through suggested alignments, it seems that the app starts to consider the mouse drag a world view rotate signal instead of a line drag. Even though there was never a mouseup event.
+>
+> There is also a similar problem where sometimes when you are rotating the world with the mouse, the little blue cursor hover thing doesn't stay where you initially clicked, and instead moves around instead of rotating even though there wasn't a mouse up event
+>
+> also this problem can also have other effects. For example if I am sketching I draw a circle and a line, if I grab the line and drag through the circle, it can stop dragging the line and instead start dragging the circle instead and then also start dragging the world view, all without a mouse up event and all while starting successfully dragging the line.
