@@ -8136,3 +8136,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2086 — 2026-12-06 — directive
 > go, build the real fix and pin the fault
+
+## in_2087 — 2026-12-06 — question
+> [model_47.json and a recording] Can you look at the model to see how it was built and be sure where it came from? Also What is going on here? I sketched right on this face, and then clicked the hole edge and drew an offset line, but it appears to be a whole circle instead of a ring? and it is a negative cut instead of positive?
