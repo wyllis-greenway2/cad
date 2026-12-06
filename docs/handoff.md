@@ -6313,3 +6313,6 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 - The cross of a row of the three lists is a trash can.
 **Said to the human, not built:** opening every kind of step exactly as it was made, by keeping with each step the state of the tool or operation that made it (saved with the file), is a piece of its own; what is built opens the kinds above by what the model already knows.
 **For the next testing session:** tests of a step's row going to the step, of a sketch's row setting its eye, and of `insertExec` refusing are expected to be out of date.
+
+## Handoff 1693
+**`in_2008`, a question, answered; nothing built.** The AI's recommendation (not a decision until the human approves): do not keep the whole state of the page with a step; keep what the model already knows (the step's kind, its parts and its numbers) and open it by one rule: go to the step, select what it is about, bring the camera to it if it is out of view, and open that kind's operation or box. For that each kind of step registers its own "open again" in one table, as `doStepPencil` does for five kinds now. Also recommended: the camera comes to what a chosen row is about only when it is out of view or very small.
