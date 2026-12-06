@@ -13,6 +13,10 @@ export const SNAP_OF: Record<Hint["kind"], string> = {
 /** The snaps that are shown as a dashed guide and are not a hint on the line being drawn (`in_1927`): a point level or upright with another point. `guideSnaps` (`suggest.ts`) records them. */
 export const GUIDE_SNAPS = { level: "sameHeight", upright: "sameAcross" } as const;
 
+/** The snaps between bodies (`bodysnap.ts`, `in_2018`) and the mate each is paired with: a flat face come face to face with another body's, come into its plane facing the same way, and a round face's axis come onto another's. `settleSnaps` names them from here, so a body snap with no offer cannot be written. */
+export const BODY_SNAPS = { touching: "mate:flush", level: "mate:level", sameAxis: "mate:coaxial" } as const;
+export const BODY_SNAP_OF: { readonly [K in keyof typeof BODY_SNAPS]: string } = BODY_SNAPS;
+
 /**
  * How each constraint of the relations table comes to be offered. `snap`: a snap is paired with it, and it is also offered for a selection when it is nearly true as drawn. `near`: no snap of its own, offered
  * for a selection when nearly true. `list`: never offered by itself, only in the list of everything that fits (the "⋯" bubble) and in the ring. `number`: a size, asked for where it is shown.

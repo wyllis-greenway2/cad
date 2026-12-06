@@ -7906,3 +7906,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2017 — 2026-12-06 — preference
 > shouldn't we keep the system simple and basically always offer a suggested constraint aligned with snaps?
+
+## in_2018 — 2026-12-06 — approval
+> go, build it

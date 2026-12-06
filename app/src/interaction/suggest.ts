@@ -372,6 +372,14 @@ export function guideSnaps(scene: Scene, corners: readonly Ref[], others: (ref: 
 }
 /** The action that makes the constraint a snap is paired with, if it can still be made and is not made yet. */
 function snapAction(scene: Scene, sn: { kind: string; parts: readonly Ref[] }) {
+  if (sn.kind.startsWith("mate:")) { // a snap between bodies (`in_2018`): its mate, made at what the faces are; level faces are a parallel mate nothing apart
+    if (!sn.parts.every((r) => r in scene.parts)) return null;
+    const level = sn.kind === "mate:level";
+    const mode: MateMode = level ? "parallel" : (sn.kind.slice(5) as MateMode);
+    const a = actionsFor(scene, sn.parts).find((x) => x.id === `mate:${mode}` && x.group === "relation" && x.enabled);
+    if (!a || mateMade(scene, mode, sn.parts)) return null;
+    return level ? { ...a, label: "Level with it", run: () => a.run(0) } : mode === "flush" ? { ...a, label: "Touching" } : a;
+  }
   if (!sn.parts.every((r) => r in scene.parts) || scene.relations.some((r) => r.kind === sn.kind && r.parts.length === sn.parts.length && sn.parts.every((x) => r.parts.includes(x)))) return null;
   return actionsFor(scene, sn.parts).find((x) => x.id === sn.kind && x.group === "relation" && x.enabled) ?? null;
 }

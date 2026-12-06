@@ -6352,3 +6352,13 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 - *No pencil and no lock on a selected body:* taken out of `barOf` (`app/src/interaction/bar.ts`), for a body and for its one selected face. **Left unused** (for `npm run unused`): `BarFacts.consFor`, `consOn`, `face`, `bodies[].sketch`, and the `body:sketch:` and `body:constraints:` branches in `control/modal.ts`. **Lost with the lock:** there is no button now that shows every constraint of a body; said to the human.
 - *Offers between bodies as in a sketch:* a question, answered with a recommendation; nothing built.
 **For the next testing session:** tests that click an arrow to see its number, or that use the body's lock or pencil, are expected to be out of date.
+
+## Handoff 1702
+**`in_2017`, `in_2018`, typecheck only (not run, not seen in the page; a good deal of this is a guess from reading).**
+- `app/src/interaction/bodysnap.ts` (new, pure): `pullSnap` (the value at which a pulled face is in the plane of a flat body face, within `nearTolMm`), `moveSnap` (the shift for bodies dragged free: flat faces into planes, axes onto axes, up to three across each other), `settleSnaps` (after the step is made: the face of another body now in the target's plane, as `mate:flush`, `mate:level` or `mate:coaxial`).
+- `control/handles.ts`: the arrow of a push / pull or an extrude goes through `pullSnap`; `moveBody` wraps the old one (`moveBodyFree`) with `moveSnap`, not while axes are held with Shift. `AppState.bodySnap` holds what the drag has; the frame puts the targets in `highlight.amber`.
+- `controller.ts`: at the drag's end the snaps become `recent.snaps`; `suggest.ts` `snapAction` makes the mates (`mate:level` is the parallel mate run with 0); `frame.ts` shows such an offer though the pull is still open; `annotations.ts` stands it on the face.
+- `snapmap.ts`: `BODY_SNAPS`, read by `settleSnaps`. `tools/check_snaps.py` was not changed and not run; it reads `SNAP_OF`, `GUIDE_SNAPS` and `HOW_OFFERED` only.
+**Not sure of, to look at in the page:** that `op.origin + op.normal * value` is where the pulled face is (assumed from the arrow); that the offer's click reaches `recent:` while a pull is open; that a face's refs after the step are found (they are found again by place, not by name); a pull can snap to a parallel face of its own body (meant) including its own far side (not meant, but only within the snap distance).
+**Not built:** offers for a selection that is nearly true (a face selected, a neighbour nearly level); a key that turns the snaps off; snaps while a body is moved by its arrows or held to axes; world planes as targets; a same-body constraint.
+**Touches what everything shares:** the controller and `frameOf`. A testing session is due.

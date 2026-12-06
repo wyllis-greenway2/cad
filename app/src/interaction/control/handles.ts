@@ -1,5 +1,7 @@
 // Dragging the helper handles (`in_117`): the arrows of Move, the double arrow of Fillet / chamfer, the curved arrows and the centre of Rotate. A drag that starts on a handle
 // works the handle and does not turn the camera; letting go does it (one step, one undo) and leaves the operation open for another drag. Esc or Enter ends it.
+import { pullSnap, moveSnap } from "../bodysnap.ts";
+import { bodyOfPart } from "../../operation/roundbody.ts";
 import type { Intent } from "../../shared/input.ts";
 import type { Vec3 } from "../../math/vec.ts";
 import { sub, add, scale, normalize, dot, cross } from "../../math/vec.ts";
@@ -326,6 +328,11 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     return { ...s, op: { ...s.op, axes, axis: k, value: r.value, typed: "" } };
   }
   if ("value" in r && s.op.kind === "scale") return { ...s, op: { ...s.op, axes: undefined, value: Math.round((s.drag.base + r.value) * 1e6) / 1e6, typed: "", rot: ["", "", ""] as [string, string, string] } }; // (the diagonal: all together again)
+  if ("value" in r && (s.op.kind === "pushpull" || s.op.kind === "extrude") && s.op.origin && s.op.normal) { // a face that is pulled stops in the plane of another body's face when it is near it (`in_2018`)
+    const v = Math.round((s.drag.base + r.value) * 1e6) / 1e6;
+    const hit = pullSnap(sceneOf(s.session), s.op.origin, s.op.normal, v, s.op.parts, s.op.made ? s.drag.base : null, nearTolMm(s.cam), onPage(pr, env));
+    return { ...s, bodySnap: hit ? [hit.snap] : [], op: { ...s.op, value: hit ? hit.value : v, typed: "", rot: ["", "", ""] as [string, string, string] } };
+  }
   if ("value" in r) return { ...s, op: { ...s.op, value: Math.round((s.drag.base + r.value) * 1e6) / 1e6, typed: "", rot: ["", "", ""] as [string, string, string], ...(s.drag.handle.axis !== null ? { axis: s.drag.handle.axis } : {}) } };
   if (s.drag.handle.kind === "pane" && s.op.kind === "scale" && s.drag.handle.offset) { // a pane of the scale: both its axes by the same factor, how many times as far from the middle as where it was taken
     const hd = s.drag.handle;
@@ -353,7 +360,18 @@ function withScreen(d: Drag, h: Handle, pr: ReturnType<typeof projector>, x0: nu
 }
 
 /** A selected whole body dragged free (`in_291`): it goes where the pointer goes on the plane through its middle that faces the camera, as one move step that is made when it is let go (the picture of it moving is the graphics card's). */
+/** A body dragged free stops where a face of it comes into the plane of another body's face, or an axis onto another's (`in_2018`); not while it is held to chosen axes. */
 function moveBody(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env): AppState {
+  const next = moveBodyFree(s, i, env);
+  const free = next.op?.free;
+  if (!free || next.op === s.op || s.lockAxes.length) return next.bodySnap.length ? { ...next, bodySnap: [] } : next;
+  const sc = sceneOf(next.session);
+  const bodies = new Set([...next.op!.parts, ...selectionOf(next.session)].map((r) => bodyOfPart(sc, r)).filter((b): b is Ref => !!b));
+  const hit = moveSnap(sc, bodies, free, nearTolMm(s.cam), onPage(projector(s.cam, env.w, env.h), env));
+  return hit ? { ...next, bodySnap: hit.snaps, op: { ...next.op!, free: hit.free } } : next.bodySnap.length ? { ...next, bodySnap: [] } : next;
+}
+const onPage = (pr: ReturnType<typeof projector>, env: Env) => (p: Vec3): boolean => { const [x, y] = pr.project(p); return x >= 0 && y >= 0 && x <= env.w && y <= env.h; };
+function moveBodyFree(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env): AppState {
   const d = s.drag as { body: Ref; from: Vec3; centre: Vec3; planar?: true };
   if (!s.op) return s;
   if (s.lockAxes.length === 2) { // two axes chosen: the body goes freely in the plane of the two, where the pointer's ray meets that plane (not the picture plane: the third axis never moves), `in_1207`

@@ -381,7 +381,7 @@ export function annotationsOfBodies(scene: Scene, bodies: readonly Ref[] | null,
  */
 export function offerAnnotations(scene: Scene, selection: readonly Ref[], items: readonly { id: string; label: string; parts?: Ref[]; kind?: string }[], spot: Vec3 | null, alpha = 1): Annotation[] {
   const get = lookup(scene);
-  return items.flatMap((it): Annotation[] => { const pd = place(get, it.kind ?? it.id, it.parts ?? selection); const at = pd?.at ?? spot; return !at ? [] : [{
+  return items.flatMap((it): Annotation[] => { const pd = place(get, it.kind ?? it.id, it.parts ?? selection); const at = pd?.at ?? spot ?? (it.parts?.[0] ? faceMiddle(scene, it.parts[0]) : null) /* (an offer between faces of bodies stands on the face that came to the other, `in_2018`) */; return !at ? [] : [{
     ...(pd?.corner ? { corner: pd.corner } : {}), ...(pd?.link ? { link: pd.link } : {}), // (what it would look like made: the square of a square corner, the line between what it would line up)
     // (one found by nearness stands where it would be made, between the selection and the part close by, with the icon of what it makes: not at the middle of the selection, `in_1908`)
     id: `offer:${it.id}`, relationId: null, kind: it.kind ?? it.id, label: it.label, at, ...(alpha < 1 ? { alpha } : {}), value: null, unit: null, locked: false, editable: false, readOnly: false,

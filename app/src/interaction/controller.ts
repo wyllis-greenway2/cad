@@ -1,6 +1,7 @@
 // The controller: applies one intent to the app state. All behaviour of the pointer, the click grammar, the camera and the menu is decided here, in plain
 // functions (`inv_no_logic_in_ui`): the UI only draws the state and the platform only reports devices. The work is in `control/`, one file per concern:
 // `viewing` (camera), `pointer` (hover, click, menu), `modal` (tools, operations, typing, edits).
+import { settleSnaps } from "./bodysnap.ts";
 import { planeCutOf, planeOfTool } from "./control/section.ts";
 import { droppedBy } from "./dropped.ts";
 import type { Intent } from "../shared/input.ts";
@@ -109,10 +110,12 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     // the level and upright guides are snaps too (`in_1927`): a corner the click made, level or upright with one that was there before; a dragged corner, with any that is not the other end of one of its own lines
     const fresh = i.type === "click" ? made.filter((r) => now[r]?.kind === "corner") : [];
     const guided = fresh.length ? guideSnaps(next.session.history.scene, fresh, (r) => r in was) : i.type === "dragEnd" && d?.corner && d.corner in now ? guideSnaps(next.session.history.scene, [d.corner], () => true) : [];
-    const snaps = [...(i.type === "dragEnd" ? s.snapped : i.type === "click" && next.snapped !== s.snapped ? next.snapped : []), ...guided]; // (a drag's are those of its last move; a click's are set by the click itself)
+    const mates = i.type === "dragEnd" && s.bodySnap.length ? settleSnaps(next.session.history.scene, s.bodySnap) : []; // (the snaps of a pulled face or a dragged body, as the mates they are paired with, `in_2018`)
+    const snaps = [...mates, ...(i.type === "dragEnd" ? s.snapped : i.type === "click" && next.snapped !== s.snapped ? next.snapped : []), ...guided]; // (a drag's are those of its last move; a click's are set by the click itself)
     next = { ...next, recent: refs.length || snaps.length ? { refs, at: env.now, snaps } : null };
   }
   if ((i.type === "click" || i.type === "dragEnd") && next.snapped.length) next = { ...next, snapped: [] };
+  if (next.bodySnap.length && !next.drag) next = { ...next, bodySnap: [] };
   if (next.offersAll && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, offersAll: false }; // (the whole list was asked for that selection, `in_1926`)
   if (next.resume && !RESUMING.has(i.type)) next = { ...next, resume: null }; // only a click, or moving the view, keeps "sketching goes on" waiting for a vertex
   // the hidden sketch of a plane is shown while a tool begun on the edge of a body sketches in it (`in_211`)
