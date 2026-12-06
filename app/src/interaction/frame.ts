@@ -922,6 +922,7 @@ function fadeBodyOf(s: AppState, mesh: { vertices: Float32Array } | null): boole
   if (s.cut) return true; // (the bodies being cut are seen through, so that the parts they make can be told apart, `in_296`)
   const pl = sketchPlaneOf(s);
   if (!pl || !mesh) return false;
+  if (s.sketchOn && !s.sketchOn.off) return false; // (the cut along the sketch's plane is on: what lay in front of it is cut away, so nothing is in the way and the body is not made see-through; it was, whenever a tool was armed, which changed the shades of the cut and of the face, `in_2067`)
   const n = normalOfPlane(pl);
   const side = sideOf(s.cam, n);
   if (!side) return false;
