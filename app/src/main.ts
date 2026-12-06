@@ -127,7 +127,7 @@ const panel = createPanel(document.body, {
   row: (id, act) => dispatch({ type: "panelRow", id, act }),
   action: (id) => dispatch({ type: "panelAction", id }),
   insert: () => dispatch({ type: "stepInsert" }),
-  tab: (id) => dispatch({ type: "panel", name: id as "bodies" | "history" | "sketches" | "parameters" | "constraints" | "measure" }),
+  tab: (id) => dispatch({ type: "panel", name: state.panel === id ? "history" : (id as "bodies" | "sketches") }), // (a filter pressed again: every step is shown, `in_1986`)
   go: (id) => dispatch({ type: "stepGo", id }),
   edit: (id) => dispatch({ type: "stepEdit", id }),
   set: (id, key, value) => dispatch({ type: "stepSet", id, key, value }),
@@ -196,7 +196,7 @@ const menu = createMenu(document.body, (id) => {
   else if (id === "laserTable") void laserTableFlow();
   else if (id === "laserLayers") void laserLayersFlow();
   else if (id === "clearAnswers") void resultStore?.clear();
-  else if (id === "bodies" || id === "history" || id === "groups") dispatch({ type: "panel", name: id });
+  else if (id === "groups" || id === "parameters") dispatch({ type: "panel", name: id });
   else if (id === "undo" || id === "redo") dispatch({ type: id });
   else dispatch({ type: "runAction", id });
 }, (why) => dispatch({ type: "runAction", id: `say:${why}` }));
@@ -238,7 +238,7 @@ const toolChip = createToolChip(document.body, () => dispatch({ type: "escape" }
 const controls = createControls(document.body, {
   menu: (x, y) => dispatch({ type: "menu", x, y, button: true }),
   look: (plane) => dispatch({ type: "look", plane }),
-  list: (name) => dispatch({ type: "panel", name }),
+  list: (name) => dispatch({ type: "panel", name: state.panel === "bodies" || state.panel === "sketches" ? state.panel : name }), // (pressed while a filter is on: the list closes)
 });
 const env = () => ({ w: view.size().w, h: view.size().h, now: performance.now() });
 const FILE_NAME = "model.cad.json";

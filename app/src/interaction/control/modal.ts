@@ -44,7 +44,7 @@ import { normalOfPlane, roundOf } from "../../operation/part.ts";
 import type { Plane } from "../../operation/part.ts";
 import { doBodyEye, doDeleteBody, doHideBodies, selectedBodies } from "./bodies.ts";
 import { doParamRemove } from "./history.ts";
-import { constraintOwners, sketchLabel } from "../panels.ts";
+import { constraintOwners, sketchLabel, stepOfBody } from "../panels.ts";
 import type { AppState } from "./state.ts";
 import { activeOp, movePivot, movePivotTo, gizmoOf } from "./handles.ts";
 import { withPose, orientApply, moverOp, putMover } from "./pose.ts";
@@ -776,8 +776,13 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   if (act === "pick") return doSketchPick(s, id);
   if (act === "edit" && id.startsWith("sk:")) return s.sketchOn?.edit?.id === id.slice(3) ? { ...s, sketchOn: null, tool: null, resume: null } : doSketchEdit(s, id.slice(3), now); // (a sketch's pencil: it is opened to be drawn in, or, open already, closed, `in_1978`)
   if (act === "remove" && s.panel === "parameters") return doParamRemove(s, id); // (the cross of a parameter, `dec_named_parameters`)
-  if (act === "remove" && s.panel === "constraints") return withSession(s, run(s.session, { type: "removeRelation", id })); // (the cross of a constraint)
-  if (act === "select" && (s.panel === "constraints" || id.startsWith("rels:"))) { // (a constraint, or the constraints of a step: the parts they tie are selected)
+  const isRel = sceneOf(s.session).relations.some((rel) => rel.id === id); // (a constraint's row: in the list of constraints, or under its sketch, `in_1986`)
+  if (act === "remove" && (s.panel === "constraints" || isRel)) return withSession(s, run(s.session, { type: "removeRelation", id })); // (the cross of a constraint)
+  if (act === "edit" && sceneOf(s.session).parts[id]?.kind === "body") { // (a body's pencil, `in_1986`: the numbers of the step that made it, in the list of all steps)
+    const b = sceneOf(s.session).parts[id] as { id?: string }, st = typeof b.id === "string" ? stepOfBody(b.id) : null;
+    return st && sceneOf(s.session).steps.some((x) => x.id === st) ? { ...s, panel: "history", stepEdit: st } : s;
+  }
+  if (act === "select" && (s.panel === "constraints" || isRel || id.startsWith("rels:"))) { // (a constraint, or the constraints of a step: the parts they tie are selected)
     const sc = sceneOf(s.session);
     const rels = id.startsWith("rels:") ? sc.relations.filter((rel) => constraintOwners(sc).get(rel.id) === id.slice(5)) : sc.relations.filter((rel) => rel.id === id);
     const parts = [...new Set(rels.flatMap((rel) => rel.parts))].filter((q) => q in sc.parts);

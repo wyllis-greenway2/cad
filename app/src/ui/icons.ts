@@ -10,6 +10,7 @@ const ICONS: Record<string, string> = {
   fastener: svg('<path d="M3 2.5h10l-3.2 2.2h-3.6z" fill="currentColor" fill-opacity=".18"/><path d="M6.2 4.7v8.8L8 15l1.8-1.5V4.7"/><path d="M6.2 7.2h3.6M6.2 9.6h3.6M6.2 12h3.6" stroke-width="1"/>'),
   fastenerHole: svg('<path d="M1.8 4h3.4L7 6.2v7.3M14.2 4h-3.4L9 6.2v7.3"/><path d="M1.8 4v9.5h5.2M14.2 4v9.5H9" stroke-width="1.2"/>'),
   // change the numbers of a step in the History (`dec_history_navigation`)
+  history: svg('<path d="M2.5 4h11"/><path d="M2.5 8h11"/><path d="M2.5 12h7"/>'),
   pencil: svg('<path d="M2.5 13.5l.8-3.2 7.6-7.6 2.4 2.4-7.6 7.6z"/><path d="M9.2 4.4l2.4 2.4"/>'),
   // a hard body (`in_473`): two blocks that stop against each other
   hard: svg('<rect x="1.8" y="5" width="5.2" height="6" rx=".8"/><rect x="9" y="5" width="5.2" height="6" rx=".8"/><path d="M7.6 8h.8" stroke-width="2"/>'),

@@ -4,8 +4,7 @@ export interface AppRow { id: string; label: string; enabled: boolean; why: stri
 export const appRows = (build = "", can: { undo?: boolean; redo?: boolean; export?: boolean; /** the kernel's answers are kept between sessions (`dec_description_cache`): a row to forget them */ clearAnswers?: boolean } = {}): AppRow[] => [
   { id: "undo", label: "Undo", enabled: can.undo ?? true, why: "nothing to undo" }, // (they are here and not in the ring, `in_1281`)
   { id: "redo", label: "Redo", enabled: can.redo ?? true, why: "nothing to redo" },
-  { id: "bodies", label: "Bodies", enabled: true, why: null },
-  { id: "history", label: "History", enabled: true, why: null },
+  { id: "parameters", label: "Parameters", enabled: true, why: null }, // (the named numbers of the model, a list of their own, `in_1986`; the History has its icon, upper left, with the bodies and the sketches as its filters)
   { id: "groups", label: "Groups", enabled: true, why: null },
   { id: "import", label: "Import…", enabled: true, why: null }, // (every file coming in, a project too; Open is gone, `in_1083`)
   { id: "export", label: "Export…", enabled: can.export ?? true, why: "nothing to export yet" }, // (every file going out, a project first; Save and Share state are gone, `in_1083`)

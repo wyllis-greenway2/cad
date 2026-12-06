@@ -7799,3 +7799,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1985 — 2026-12-06 — preference
 > okay how can we make our system better and more standard? It is kind of confusing that you have constraints parameters and measure because it seems like those would belong to things, and should show as attributes under those things if clicked on. What do you think? It seems like it should just he history with two filter buttons, bodies and sketches, otherwise it just shows all steps. It seems like navigating it should be a horizontal bar you can pull up or down the list. It seems like the bodies and sketches should have an eye to hide or show and a pencil to edit. What do you think?
+
+## in_1986 — 2026-12-06 — approval
+> yes build it, body pencil opens the step numbers, lets put the perameters as its own thing under ... lets put the history as its own icon in the upper left. Lets get rid of the bodies and sketches icon we put under the ... Also do we need to do anything now that testing is done?

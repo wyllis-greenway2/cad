@@ -1,7 +1,7 @@
 import { iconSvg } from "./icons.ts";
 // The small controls on the page: the ⋯ menu button (for a phone, where there is no right click) and the X Y Z buttons at the right edge, lower right (`in_068`).
 // They report what was pressed; the interaction layer decides what it means.
-export interface ControlHandlers { menu(x: number, y: number): void; look(plane: "X" | "Y" | "Z" | "N"): void; /** one of the two small icons under the ⋯ button: the Bodies list or the Sketches list (`in_1978`) */ list(name: "bodies" | "sketches"): void }
+export interface ControlHandlers { menu(x: number, y: number): void; look(plane: "X" | "Y" | "Z" | "N"): void; /** the icon of the History list, upper left (`in_1986`) */ list(name: "history"): void }
 
 export function createControls(host: HTMLElement, h: ControlHandlers) {
   const css = "position:fixed;z-index:7;user-select:none;-webkit-user-select:none;touch-action:manipulation;";
@@ -11,12 +11,12 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   menu.style.cssText = css + "z-index:11;top:12px;right:12px;width:40px;height:40px;border-radius:20px;background:#34363b;color:#fff;font:700 22px/38px system-ui,sans-serif;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)";
   menu.addEventListener("click", (e) => { e.stopPropagation(); const r = menu.getBoundingClientRect(); h.menu(r.left, r.bottom + 6); });
   host.appendChild(menu);
-  // under it, two small icons (`in_1978`): the bodies and the sketches, each opens its list (pressed again, closes it)
-  const lists = ([["bodies", "body", "Bodies"], ["sketches", "sketch", "Sketches"]] as const).map(([name, icon, title], i) => {
+  // the History list has its own icon, upper left (`in_1986`): it opens the list of steps, and closes it
+  const lists = ([["history", "history", "History: the steps, the bodies and the sketches"]] as const).map(([name, icon, title]) => {
     const b = document.createElement("div");
     b.innerHTML = iconSvg(icon);
     b.title = title;
-    b.style.cssText = css + `top:${60 + i * 38}px;right:16px;width:32px;height:32px;border-radius:16px;box-sizing:border-box;padding:7px;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)`;
+    b.style.cssText = css + "top:12px;left:12px;width:40px;height:40px;border-radius:20px;box-sizing:border-box;padding:10px;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)";
     b.addEventListener("click", (e) => { e.stopPropagation(); h.list(name); });
     host.appendChild(b);
     return { name, b };
@@ -34,8 +34,8 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
 
   return {
     /** The ⋯ button shows a cross while its menu is open, and stands above the menu so it can always be tapped to close it (`in_384`). */
-    /** The icon of the list that is open is lit. */
-    listOpen(name: string | null) { for (const l of lists) { const on = l.name === name; if (l.b.dataset.on !== (on ? "1" : "")) { l.b.dataset.on = on ? "1" : ""; l.b.style.background = on ? "#dff1f0" : "#fff"; } } },
+    /** The icon is lit while the History list is open (all steps, or one of its filters). */
+    listOpen(name: string | null) { for (const l of lists) { const on = name === "history" || name === "bodies" || name === "sketches"; if (l.b.dataset.on !== (on ? "1" : "")) { l.b.dataset.on = on ? "1" : ""; l.b.style.background = on ? "#dff1f0" : "#fff"; } } },
     menuOpen(on: boolean) { const t = on ? "×" : "⋯"; if (menu.textContent !== t) menu.textContent = t; },
     /** A ring round the button of the axis the selected plane lies across (`in_299`); the colour of the buttons is the view's (`facing`). */
     hint(hint: { axis: "X" | "Y" | "Z"; sign: 1 | -1 } | null) {

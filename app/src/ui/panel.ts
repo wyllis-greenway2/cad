@@ -1,12 +1,12 @@
 // The list card opened from the ⋯ menu (`in_132`): the bodies with their names, or the history of steps. It displays what the interaction layer says and reports which row was chosen.
 import { iconSvg } from "./icons.ts";
 
-export interface PanelData { kind: string; title: string; rows: { pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; error?: string; sketch?: boolean; draw?: boolean; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
+export interface PanelData { kind: string; title: string; rows: { pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; error?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
 export interface PanelHandlers { row(id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick"): void; action(id: string): void; go(id: string): void; tab(id: string): void; insert(): void; edit(id: string): void; set(id: string, key: string, value: number): void; link(id: string, key: string, expr: string): void; param(name: string, expr: string): void; unparam(name: string): void; undo(): void; redo(): void; close(): void }
 
 export function createPanel(host: HTMLElement, h: PanelHandlers) {
   const el = document.createElement("div");
-  el.style.cssText = "position:fixed;left:14px;top:14px;display:none;min-width:200px;max-width:340px;max-height:60vh;overflow:auto;background:#fff;border:1px solid #cfd0d4;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.14);padding:6px;font:13px system-ui,sans-serif;color:#2b2b2d;z-index:9;user-select:none;-webkit-user-select:none";
+  el.style.cssText = "position:fixed;left:14px;top:58px;display:none;min-width:200px;max-width:340px;max-height:60vh;overflow:auto;background:#fff;border:1px solid #cfd0d4;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.14);padding:6px;font:13px system-ui,sans-serif;color:#2b2b2d;z-index:9;user-select:none;-webkit-user-select:none";
   host.appendChild(el);
   let sig = "";
   const btn = (text: string, title: string, on: () => void): HTMLElement => {
@@ -38,7 +38,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       if (p.tabs?.length) {
         const bar = document.createElement("div");
         bar.style.cssText = "display:flex;flex-wrap:wrap;gap:2px;padding:0 4px 6px";
-        for (const t of p.tabs) { const b = btn(t.label, "", () => { if (!t.on) h.tab(t.id); }); b.style.cssText += `;flex:1 0 auto;padding:0 6px;font-size:11.5px;${t.on ? "background:#dff1f0;font-weight:600" : "border:1px solid #e1e2e5"}`; if (t.on) b.onpointerleave = () => (b.style.background = "#dff1f0"); bar.appendChild(b); }
+        for (const t of p.tabs) { const b = btn(t.label, t.on ? `Showing only the ${t.label.toLowerCase()}: press to show every step again` : `Show only the ${t.label.toLowerCase()}`, () => h.tab(t.id)); b.style.cssText += `;flex:1 0 auto;padding:0 6px;font-size:11.5px;${t.on ? "background:#dff1f0;font-weight:600" : "border:1px solid #e1e2e5"}`; if (t.on) b.onpointerleave = () => (b.style.background = "#dff1f0"); bar.appendChild(b); }
         el.appendChild(bar);
       }
       if (p.actions?.length) {
@@ -55,23 +55,50 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         bar.appendChild(b);
         el.appendChild(bar);
       }
+      const listKind = p.kind === "history" || p.kind === "bodies" || p.kind === "sketches";
+      const drawSections = () => {
       for (const sec of p.sections ?? []) {
-        const box = document.createElement("div");
-        box.style.cssText = "padding:4px 8px 8px";
-        const h2 = document.createElement("div"); h2.textContent = sec.title; h2.style.cssText = "font-weight:600;font-size:12px;padding-bottom:3px;color:#2b2b2d"; box.appendChild(h2);
-        for (const l of sec.lines) {
-          const line = document.createElement("div");
-          line.style.cssText = "display:flex;gap:8px;font-size:12px;padding:1px 0;user-select:text;-webkit-user-select:text";
-          const a = document.createElement("span"); a.textContent = l.label; a.style.cssText = "flex:0 0 38%;color:#6b6e75";
-          const b = document.createElement("span"); b.textContent = l.value; b.style.cssText = "flex:1";
-          if (l.label) line.append(a, b); else { b.style.color = "#6b6e75"; line.append(b); }
-          box.appendChild(line);
+          const box = document.createElement("div");
+          box.style.cssText = "padding:4px 8px 8px";
+          const h2 = document.createElement("div"); h2.textContent = sec.title; h2.style.cssText = "font-weight:600;font-size:12px;padding-bottom:3px;color:#2b2b2d"; box.appendChild(h2);
+          for (const l of sec.lines) {
+            const line = document.createElement("div");
+            line.style.cssText = "display:flex;gap:8px;font-size:12px;padding:1px 0;user-select:text;-webkit-user-select:text";
+            const a = document.createElement("span"); a.textContent = l.label; a.style.cssText = "flex:0 0 38%;color:#6b6e75";
+            const b = document.createElement("span"); b.textContent = l.value; b.style.cssText = "flex:1";
+            if (l.label) line.append(a, b); else { b.style.color = "#6b6e75"; line.append(b); }
+            box.appendChild(line);
+          }
+          el.appendChild(box);
         }
-        el.appendChild(box);
-      }
+      };
+      if (!listKind) drawSections();
       if (p.note) { const note = document.createElement("div"); note.textContent = p.note; note.style.cssText = "padding:0 8px 6px;font-size:12px;color:#6b6e75"; el.appendChild(note); }
+      // the bar of the history (`in_1986`): it lies under the step the model is at; dragged up or down the list, the model goes to the step it is let over
+      const bar = (): HTMLElement => {
+        const b = document.createElement("div");
+        b.title = "Drag up or down: the model goes to the step the bar is under";
+        b.style.cssText = "height:10px;margin:1px 4px;display:flex;align-items:center;cursor:ns-resize;touch-action:none";
+        const line = document.createElement("div"); line.style.cssText = "flex:1;height:4px;border-radius:2px;background:#1ab8b3"; b.appendChild(line);
+        b.addEventListener("pointerdown", (e) => {
+          e.preventDefault(); e.stopPropagation();
+          let last = "";
+          const move = (ev: PointerEvent) => {
+            const hit = (document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null)?.closest?.("[data-step]") as HTMLElement | null;
+            const id = hit?.dataset.step;
+            if (id && id !== last) { last = id; h.go(id); }
+          };
+          const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+          window.addEventListener("pointermove", move);
+          window.addEventListener("pointerup", up);
+        });
+        return b;
+      };
+      let barPut = p.kind !== "history" || !p.rows.some((r) => !r.child && !r.pickId);
       for (const r of p.rows) {
+        if (!barPut && r.future) { el.appendChild(bar()); barPut = true; }
         const row = document.createElement("div");
+        if (p.kind === "history" && !r.child && !r.pickId) row.dataset.step = r.id;
         row.style.cssText = `display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:7px;cursor:${p.kind === "bodies" || p.kind === "groups" || p.kind === "history" || p.kind === "sketches" || p.kind === "constraints" ? "pointer" : "default"};background:${r.active || r.current ? "#dff1f0" : ""};opacity:${r.future ? ".45" : "1"}`;
         const label = document.createElement("span");
         label.textContent = r.label;
@@ -97,6 +124,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         if (r.hidden !== undefined) { label.style.opacity = r.hidden ? ".45" : "1"; row.appendChild(btn(iconSvg(r.hidden ? "eyeOff" : "eye"), r.hidden ? "Hidden: show this body" : "Shown: hide this body", () => h.row(r.id, "hide"))); }
         if (r.sketch !== undefined) { const b = btn(iconSvg("sketch"), r.sketch ? "Put the sketch away" : r.id.startsWith("sk:") ? "Show this sketch" : "Show the sketch this extrusion was made from", () => h.row(r.id, "sketch")); if (r.sketch) b.style.background = "#dff1f0"; row.appendChild(b); }
         if (r.draw !== undefined) { const b = btn(iconSvg("pencil"), r.draw ? "This sketch is open: what is drawn belongs to it (Exit sketch closes it)" : "Edit this sketch: the view goes to its plane and what is drawn belongs to it", () => h.row(r.id, "edit")); if (r.draw) b.style.background = "#dff1f0"; row.appendChild(b); }
+        if (r.numbers) row.appendChild(btn(iconSvg("pencil"), "Change the numbers of the step that made this body", () => h.row(r.id, "edit")));
         if (r.edit) row.appendChild(btn(iconSvg("linear"), "Change the numbers of this repeat", () => h.row(r.id, "edit")));
         if (r.fields?.length) { const b = btn(iconSvg("pencil"), r.open ? "Close the numbers of this step" : "Change the numbers of this step", () => h.edit(r.id)); if (r.open) b.style.background = "#dff1f0"; row.appendChild(b); }
         if (r.removable) row.appendChild(btn(iconSvg("cross"), p.kind === "constraints" ? "Take this constraint away" : p.kind === "parameters" ? "Take this parameter away (refused while something uses it)" : p.kind === "groups" ? "Break this group (what is inside it stays grouped)" : p.kind === "bodies" ? "Delete this body (with the steps and sketches that made it)" : "Take this step out", () => h.row(r.id, "remove")));
@@ -128,6 +156,8 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
           el.appendChild(box);
         }
       }
+      if (!barPut) el.appendChild(bar());
+      if (listKind) drawSections();
       if (p.kind === "parameters") {
         const add = document.createElement("div");
         add.style.cssText = "display:flex;gap:4px;padding:6px 8px 4px;align-items:center";
