@@ -8142,3 +8142,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2088 — 2026-12-06 — question
 > I thought we decided that edges on the sketch plane can participate in the sketch? This is the whole reason why i can just draw one line across the top of a cylinder and it allows me to work with two enclosed pieces right? if the inner hole edge is on the plane, then should that behave as if a smaller circle was drawn inside a bigger circle> this making a ring area? Also if I drew the sketch exactly on the face then isn't it a bug that it considered it a cut extrude? that would only be true if it was intersecting with something on extrude. Also sketches still show their constraints listed in the history sketch list, I think they shouldn't.
+
+## in_2089 — 2026-12-06 — directive
+> go, make the mode fix now

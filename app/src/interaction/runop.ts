@@ -90,6 +90,8 @@ function runOpCore(sess: Session, op0: Op): { session: Session; cmd: Command } |
       // (decided from the answer for all of them together, the one the kernel already has from the preview: asking it for each step on its own would ask for lists it has not worked out, and in the browser its answer comes late)
       // the kernel's answer is still to come (the browser): the volumes of `done` are the older ones, so nothing is decided now; the session keeps what it needs and decides when the answer is here (`in_412`)
       if (done.outcome.kernel?.stale) return { session: { ...done, modeFrom: { volume: volume(sess), count: count(sess), extrudes: extrudes.length } }, cmd };
+      // a step that was refused, or that the kernel could not make, has no body to read the mode from: its volume reads as lower and it would be tagged a cut (`in_2088`): it is left as it is, with its reason
+      if (done.message || sceneOf(done).steps.length <= sceneOf(sess).steps.length || extrudes.some((c) => c.type === "addStep" && done.outcome.errors[c.step.id])) return { session: done, cmd };
       const grown = count(done) - count(sess);
       const mode = volume(done) < volume(sess) - 1e-6 * Math.max(1, volume(sess)) ? "cut" : grown >= extrudes.length ? "new" : "add"; // (a cut, pieces of their own, or joined to a body they touch)
       const tagged: Command[] = (extrudes as Extract<Command, { type: "addStep" }>[]).map((c) => ({ ...c, step: { ...c.step, params: { ...c.step.params, mode } } }));
