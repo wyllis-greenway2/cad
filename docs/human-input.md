@@ -8050,3 +8050,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2062 — 2026-12-06 — question
 > but why do lines already not offer this but faces do? I thought that we had the same system for sketching and bodies?
+
+## in_2063 — 2026-12-06 — directive
+> [model_36.json and a screenshot: a body like a teardrop prism, an edge round the small end picked with a 1.6 size bubble, the message "there is no body yet"]
+> okay lets plan on doing that when testing finishes. Lets also do a few other things. So can we have it so that there is a little orange circle at the end of the dashed line on the pull arrow when you click faces? the dashed line shows the measured distance spot, and a I think a little amber circle on the surfaces where the line meets the surface helps make it more clear what it is measuring. Also what is going on with this model? when I try to fillet the edge it says there is no body yet?
