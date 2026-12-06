@@ -24,6 +24,8 @@ const n = (v: unknown): string => String(Math.round(Number(v) * 100) / 100);
 /** A length of a step in the number system in use, with its unit (`in_661`). */
 const len = (v: unknown): string => `${lengthText(Number(v))} ${unitName("mm")}`;
 /** What a step says, in a few words. */
+/** The step a command adds (the first, of a command made of several). */
+const stepOfCommand = (c: { type: string; step?: unknown; commands?: readonly unknown[] }): Step | null => (c.type === "addStep" ? (c.step as Step) : c.type === "batch" ? ((c.commands ?? []) as { type: string }[]).map((x) => stepOfCommand(x)).find((x) => !!x) ?? null : null);
 function stepLabel(st: Step): string {
   const p = st.params;
   switch (st.type) {
@@ -210,7 +212,7 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
       ];
       // each sketch is a row of its own before the first step made from it, with its eye; one that two steps use is listed once (`dec_normal_cad_sketches` stage 7, `in_1972`)
       const before = sketchesOfStep(scene, st).filter((k) => !listed.has(k)).flatMap((k): PanelRow[] => { listed.add(k); return sketchRow(k, shownSketch === k, true); });
-      return [...before, { id: st.id, label: stepLabel(st), active: false, removable: atEnd, current: !atEnd && i === scene.steps.length - 1, ...(st.type === "pattern" ? { edit: true } : {}), ...(st.type === "extrude" && !sketchesOfStep(scene, st).length ? { sketch: shown === st.id } : {}), ...(errors[st.id] ? { error: errors[st.id] } : {}), ...(fields.length ? { fields, open: editing === st.id } : {}) }, ...kids];
+      return [...before, { id: st.id, label: stepLabel(st), active: false, removable: atEnd || !!history.inserting, current: !atEnd && i === scene.steps.length - 1, ...(st.type === "pattern" ? { edit: true } : {}), ...(st.type === "extrude" && !sketchesOfStep(scene, st).length ? { sketch: shown === st.id } : {}), ...(errors[st.id] ? { error: errors[st.id] } : {}), ...(fields.length ? { fields, open: editing === st.id } : {}) }, ...kids];
     }),
     // (the sketches no step is made from yet: after the steps, in the order they were begun; they are in view, so they have no eye)
     ...[...new Set(Object.values(scene.parts).flatMap((p) => (p.origin === "drawn" && p.sketch && !listed.has(p.sketch) ? [p.sketch] : [])))].sort().flatMap((k) => (usedLater.has(k) ? sketchRow(k, false, false).map((r): PanelRow => { if (r.id !== `sk:${k}`) return r; const { detail: _later, ...rest } = r; return rest; }) : sketchRow(k, false, false))), // (one a step to come is made from does not say that none is, `in_2002`)
@@ -221,6 +223,8 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
       // (and the bodies it makes, faded: the list keeps its rows as the bar goes up and down it, `in_2002`)
       ...Object.values(end.parts).filter((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${st.id}` || p.id.startsWith(`x_${st.id}.`))).map((p): PanelRow => ({ id: `later:${p.ref}`, label: bodyLabel(end, p.ref), active: false, removable: false, future: true })),
     ]),
+    // (the steps that could not be made again after a change before them, `in_2006`: kept, red, with why; they come back by themselves when what they need is there again)
+    ...[...(history.failed ?? [])].flatMap(([c, why]): PanelRow[] => { const st = stepOfCommand(c); return st ? [{ id: `failed:${st.id}`, label: stepLabel(st), active: false, removable: false, future: true, error: `could not be made after an earlier change: ${why}` }] : []; }),
   ];
   const inserting = !atEnd && !!history.inserting;
   // at an earlier step (`in_1989`): what is made there goes in at that point and the steps after it are made again; there is no button for it. Steps that were undone (not gone to) are dropped by what is made next, as undo does everywhere.

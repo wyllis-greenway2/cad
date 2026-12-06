@@ -21,9 +21,9 @@ import { doMotionKind, doMotionKeep, doMotionLink, doMotionRest, doMotionFix } f
 import { setPlaying, reverseMotion, motionHolds, setSpeed } from "./motion.ts";
 import { solveContact } from "./contact.ts";
 import { doStepGo, doStepEdit, doStepInsert, doStepSet, doStepLink, doParamSet, doParamRemove } from "./control/history.ts";
-import { doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
+import { doStepPencil, doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
 import { bodiesOfSelection } from "./objects.ts";
-import { hoverOn, run, scene as sceneOf, selection as selectionOf } from "./session.ts";
+import { goToCursor, hoverOn, run, scene as sceneOf, selection as selectionOf } from "./session.ts";
 import { stepOption, activateOption, similarOf } from "./options.ts";
 import { loftChoice } from "./loft.ts";
 import { orientApply, storePose } from "./control/pose.ts";
@@ -148,6 +148,15 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     else if (next.panel !== s.panel && (next.panel === "history" || next.panel === "sketches")) next = { ...next, sketchHid: null }; // (the list was opened: it has been found, `in_2003`)
     else if (h.said === null && !next.op) next = { ...next, sketchHid: { ...h, said: env.now } };
   }
+  // a step opened again with its pencil at an earlier point (`in_2006`): when its operation is closed (kept or given up) the model goes back to the end of the history, where it was
+  if (next.stepBack && !next.op) {
+    const h = next.session.history;
+    next = { ...next, stepBack: false, ...(i.type !== "stepGo" && i.type !== "undo" && i.type !== "redo" && h.cursor < h.commands.length ? { session: { ...goToCursor(next.session, h.commands.length), click: next.session.click, message: next.session.message } } : {}) };
+  }
+  // a later step that could not be made again after a change before it is kept and marked, and that is said (`in_2006`)
+  { const was = s.session.history.failed?.size ?? 0, now = next.session.history.failed?.size ?? 0;
+    if (now > was && !next.session.message) next = { ...next, session: { ...next.session, message: `${now} later step${now === 1 ? "" : "s"} could not be made after this change (marked in the History list): Undo takes the change back, or change ${now === 1 ? "it" : "them"} to fit` } }; }
+  if (next.deleteAsk && next.deleteAsk === s.deleteAsk && i.type !== "hover" && i.type !== "hoverEnd" && i.type !== "orbit") next = { ...next, deleteAsk: null }; // (the question about a step's cross is for the next press only)
   if (next.cut && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, cut: null }; // (a cut is about the bodies that were selected: choosing something else gives it up)
   if (next.handleSel && (i.type === "begin" || i.type === "runAction")) next = { ...next, handleSel: null }; // (a new operation starts with its arrows alone)
   // the axes chosen for a free drag belong to the body selected and the move: choosing something else, or a new operation, drops them (`in_299`)
@@ -171,7 +180,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   // the operation that is open remembers where the history stood, so Esc can cancel what it made (`in_244`)
   // (an operation begun while another is still open, such as a chamfer started from the body an extrusion just made, is a new one: Esc takes back only what it made, `in_264`)
   const fresh = !!next.op && (!s.op || next.op.kind !== s.op.kind || next.op.parts.join("|") !== s.op.parts.join("|"));
-  if (next.op && fresh) next = { ...next, opBase: s.session.history.cursor };
+  if (next.op && fresh) next = { ...next, opBase: i.type === "stepEdit" || i.type === "panelRow" ? next.session.history.cursor : s.session.history.cursor }; // (a step opened again with its pencil: from where the model went to, `in_2006`)
   else if (!next.op && next.opBase !== null) next = { ...next, opBase: null };
   const c = next.session.conflict;
   const al = next.session.already; // (a constraint that already held: it flashes green, `in_1103`)
@@ -291,7 +300,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "panelRow": return doPanelRow(s, i.id, i.act, env.now);
     case "panelAction": return doBodiesAction(s, i.id);
     case "stepGo": return doStepGo(s, i.id, i.before, i.start);
-    case "stepEdit": return doStepEdit(s, i.id);
+    case "stepEdit": return doStepPencil(s, i.id, env.now);
     case "stepInsert": return doStepInsert(s);
     case "stepSet": return doStepSet(s, i.id, i.key, i.value);
     case "stepLink": return doStepLink(s, i.id, i.key, i.expr);

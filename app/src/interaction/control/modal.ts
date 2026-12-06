@@ -4,7 +4,7 @@ import { settings } from "../../shared/settings.ts";
 import { isHard, isFixed, hardCopies } from "../hard.ts";
 import type { Command } from "../../operation/commands.ts";
 import type { Intent } from "../../shared/input.ts";
-import { scene as sceneOf, selection as selectionOf, run, undoLast, redoLast, clearSelection, goToCursor } from "../session.ts";
+import { takeBackLast, scene as sceneOf, selection as selectionOf, run, undoLast, redoLast, clearSelection, goToCursor } from "../session.ts";
 import type { Session } from "../session.ts";
 import { nearCommand, recentCommand, OFFER_ALL } from "../suggest.ts";
 import { actionsFor, measureAction } from "../actions.ts";
@@ -43,7 +43,9 @@ import { moveOffset } from "../gizmo.ts";
 import { normalOfPlane, roundOf } from "../../operation/part.ts";
 import type { Plane } from "../../operation/part.ts";
 import { doBodyEye, doDeleteBody, doHideBodies, selectedBodies } from "./bodies.ts";
-import { doParamRemove } from "./history.ts";
+import { faceEdit } from "../faceedit.ts";
+import { doParamRemove, doStepGo } from "./history.ts";
+import { bodiesOfSelection } from "../objects.ts";
 import { constraintOwners, sketchLabel, stepOfBody } from "../panels.ts";
 import type { AppState } from "./state.ts";
 import { activeOp, movePivot, movePivotTo, gizmoOf } from "./handles.ts";
@@ -218,7 +220,7 @@ export function commitFigure(s: AppState, fin: ReturnType<typeof finish>): AppSt
 }
 export function commitOp(s: AppState): AppState {
   if (!s.op) return s;
-  const sess = s.op.made ? undoLast(s.session) : s.session; // a step made by dragging is replaced by the typed number
+  const sess = s.op.made ? takeBackLast(s.session) : s.session; // a step made by dragging is replaced by the typed number
   const made = runOp(sess, s.op);
   if (!made) return s;
   const next = made.session;
@@ -409,7 +411,7 @@ export function doEscape(s: AppState): AppState {
 /** Esc on an operation that is open: what it made since it began (its steps) is taken back, and it is put away (`in_244`). */
 function cancelOp(s: AppState): AppState {
   let session = s.session;
-  for (let n = 0; s.opBase !== null && session.history.cursor > s.opBase && n < 1000; n++) session = undoLast(session);
+  for (let n = 0; s.opBase !== null && session.history.cursor > s.opBase && n < 1000; n++) session = takeBackLast(session); // (at an earlier step what the operation put in is taken out of the list, not left as a step to come, `in_2006`)
   return { ...s, session: { ...session, message: null, conflict: null }, op: null, opBase: null, drag: null, gizmoHover: null, handleSel: null, spread: null, hoverPoint: null };
 }
 
@@ -780,7 +782,7 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   if (act === "remove" && (s.panel === "constraints" || isRel)) return withSession(s, run(s.session, { type: "removeRelation", id })); // (the cross of a constraint)
   if (act === "edit" && sceneOf(s.session).parts[id]?.kind === "body") { // (a body's pencil, `in_1986`: the numbers of the step that made it, in the list of all steps)
     const b = sceneOf(s.session).parts[id] as { id?: string }, st = typeof b.id === "string" ? stepOfBody(b.id) : null;
-    return st && sceneOf(s.session).steps.some((x) => x.id === st) ? { ...s, panel: "history", stepEdit: st } : s;
+    return st && sceneOf(s.session).steps.some((x) => x.id === st) ? doStepPencil({ ...s, panel: "history" }, st, now) : s;
   }
   if (act === "select" && (s.panel === "constraints" || isRel || id.startsWith("rels:"))) { // (a constraint, or the constraints of a step: the parts they tie are selected)
     const sc = sceneOf(s.session);
@@ -799,7 +801,33 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
     return withSession(s, run(s.session, { type: "ungroup", id }));
   }
   if (act === "select") return id in sceneOf(s.session).parts ? withSession(s, { ...s.session, click: { ...s.session.click, selection: [id as never] } }) : s;
-  return withSession({ ...s, op: null }, run(s.session, { type: "removeStep", id }));
+  // the cross of a step (`in_2006`): the step is taken out. Later steps that work on what it made cannot be made without it: they stay in the list, marked, and the cross has to be pressed twice
+  const sc = sceneOf(s.session), at = sc.steps.findIndex((x) => x.id === id);
+  if (at >= 0 && s.deleteAsk !== id) {
+    const mine = new Set(Object.values(sc.parts).filter((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${id}` || p.id.startsWith(`x_${id}.`))).map((p) => p.ref));
+    const users = sc.steps.slice(at + 1).filter((st) => [...bodiesOfSelection(sc, st.parts)].some((b) => mine.has(b)));
+    if (users.length) return { ...s, deleteAsk: id, session: { ...s.session, message: `${users.length} later step${users.length === 1 ? " uses" : "s use"} what this step made and will not work without it: press the cross again to take it out anyway` } };
+  }
+  return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, { type: "removeStep", id }));
+}
+
+/**
+ * The pencil of a step (`in_2006`): the model goes to that step, in the view and in the list, and the step is opened again as it was made, its arrow on the face it moves and its number in the bubble, to be
+ * pulled or typed (an extrusion's end, a push / pull's, a round's or a chamfer's face). A step with no such face has its numbers opened in the list instead. The pencil again closes the numbers.
+ */
+export function doStepPencil(s: AppState, id: string | null, now = 0): AppState {
+  if (id === null || id === s.stepEdit) return { ...s, stepEdit: null };
+  const gone = doStepGo(s, id);
+  if (gone.session.message) return gone; // (a repeat is open: said)
+  const sc = sceneOf(gone.session);
+  const rank = (ref: Ref): number => { const e = faceEdit(sc, ref); return !e || !("step" in e) || e.step !== id ? 0 : e.kind === "depth" ? (e.along === 1 ? 3 : 2) : 1; };
+  let face: Ref | null = null, best = 0;
+  for (const p of Object.values(sc.parts)) if (p.kind === "plane" && p.origin === "body") { const k = rank(p.ref); if (k > best) { best = k; face = p.ref; } }
+  if (face) {
+    const begun = beginOp({ ...gone, grab: null, session: { ...gone.session, click: { ...gone.session.click, selection: [face] }, message: null } }, "pushpull", now);
+    if (begun.op) return { ...begun, stepEdit: null, stepBack: begun.session.history.cursor < begun.session.history.commands.length };
+  }
+  return { ...gone, stepEdit: id };
 }
 
 // ---- a repeat being set up (`in_141`): it is its own state, not an operation, so Move and the rest can still be used while it is up ----

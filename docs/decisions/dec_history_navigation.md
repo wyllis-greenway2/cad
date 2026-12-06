@@ -3,7 +3,7 @@ id: dec_history_navigation
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1992, in_1989, in_612, in_613, in_621
+human_input: in_2006, in_2005, in_1992, in_1989, in_612, in_613, in_621
 date: 2026-11-16
 depends_on:
   - prin_history_additive: the history is a list of commands with a cursor; moving to an earlier point only moves the cursor, nothing is removed
@@ -24,6 +24,11 @@ depends_on:
 3. **Doing something at an earlier point drops what comes after it, as after an undo** (`prin_history_additive`, the rule that was there before): the faded steps go. The panel says so while the cursor is not at the end. Making a new step in the middle of the history (inserting) is the switch Insert here (`dec_insert_step`), once stable names for faces and edges exist (`dec_stable_reference_mechanism`).
 4. **Change a step's numbers.** The row of a step that has numbers (an extrusion's depth, the size of a fillet or chamfer, a hollow's wall, a push or pull's distance, the amount of a move, a turn or a scale, a revolve's angle and advance) has a pencil: it opens the numbers in the panel; typing a number and Enter (or leaving the field) makes the command `setStepParams`, the model is made again from there, one undo takes it back. A step whose number the kernel cannot take is shown red, as before. A repeat keeps its own way of editing (its pencil opens the repeat, `in_257`).
 5. **Only at the last step.** The numbers can be changed only while the cursor is at the end of the history; at an earlier point the pencils are not shown (a change then would drop the later steps). The panel says "go to the last step to change numbers".
+
+## A step's pencil, a step's cross, and later steps that fail (`in_2005` asked, `in_2006` approved)
+- **The pencil of a step** takes the model to that step, in the view and in the list, and opens the step again as it was made: its arrow on the face it moves and its number in the bubble, to be pulled or typed (the end of an extrusion or of a push / pull, the face of a round or a chamfer). When that is closed, kept or given up, the model goes back to the end. A step with no such face has its numbers opened in the list.
+- **A change that later steps cannot follow is kept.** Each later step that cannot be made again stays in the list, red, with why, and does nothing; it is tried again whenever the history is made again from before it, so it comes back by itself when what it needs is there again. It is said when it happens, with Undo as the way back. (Before, such a change was refused.)
+- **A step can be taken out** with its cross, at the end or at an earlier step gone to. Only that step goes; later steps that worked on what it made fail as above. When there are such steps the cross says how many and has to be pressed again.
 
 ## Rationale
 

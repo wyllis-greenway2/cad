@@ -16,7 +16,7 @@ import { coneRetry } from "../operation/spiralretry.ts";
 import { apply } from "../operation/commands.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { History } from "../operation/history.ts";
-import { newHistory, exec, undo, redo, goTo, toggleInsert, sceneAt } from "../operation/history.ts";
+import { newHistory, exec, undo, redo, goTo, toggleInsert, sceneAt, takeBack } from "../operation/history.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Result } from "../shared/result.ts";
 import { ok } from "../shared/result.ts";
@@ -405,6 +405,8 @@ export function refresh(s: Session): Session {
   return { ...now, message: said, checkSteps: now.outcome.kernel?.stale ? s.checkSteps : undefined, fallback: now.outcome.kernel?.stale ? s.fallback : undefined, modeFrom: now.outcome.kernel?.stale ? s.modeFrom : undefined };
 }
 export const undoLast = (s: Session): Session => { const n = { ...withHistory(s, undo(s.history)), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };
+/** An operation takes back the step it made, to make it again (`takeBack`): out of the list for good while inserting, an undo otherwise. */
+export const takeBackLast = (s: Session): Session => { const n = { ...withHistory(s, takeBack(s.history)), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };
 /** Move the cursor of the history to any point (`dec_history_navigation`): the model is shown as it was then; the steps after it stay, to be gone back to. */
 /** Inserting on or off (`dec_insert_step`): while on, what is done before the end of the history goes in there and the steps after it are made again. */
 export const toggleInserting = (s: Session): Session => { const n = { ...withHistory(s, toggleInsert(s.history)), modeFrom: undefined, message: null }; return s.lagging ? refresh(n) : n; };

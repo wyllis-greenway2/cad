@@ -4,7 +4,7 @@ import type { Intent } from "../../shared/input.ts";
 import type { Vec3 } from "../../math/vec.ts";
 import { sub, add, scale, normalize, dot, cross } from "../../math/vec.ts";
 import { aboutDir } from "../../math/rotation.ts";
-import { scene as sceneOf, selection as selectionOf, run, undoLast } from "../session.ts";
+import { takeBackLast, scene as sceneOf, selection as selectionOf, run, undoLast } from "../session.ts";
 import type { Session } from "../session.ts";
 import type { Command } from "../../operation/commands.ts";
 import type { Ref } from "../../shared/ref.ts";
@@ -701,7 +701,7 @@ export function doDragEnd(s: AppState, env?: Env): AppState {
   if (d.handle.kind === "orb") return s.op.auto ? { ...cleared, op: null } : { ...cleared, ...(s.moverSphere && env ? { orbMovedAt: env.now } : {}) }; // (the whole orb moved in the orient mode: its numbers show a while, `in_439`)
   if (isLive(s.op)) {
     // one step for the whole operation: what was made before is taken out and made again with the total value (so the number does not start over between drags)
-    const sess = s.op.made ? undoLast(s.session) : s.session;
+    const sess = s.op.made ? takeBackLast(s.session) : s.session;
     const made = runOp(sess, s.op);
     if (!made) return { ...cleared, session: sess, op: { ...s.op, made: false } };
     const next = made.session;

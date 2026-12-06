@@ -20,7 +20,16 @@ export interface History {
   readonly derive: (s: Scene) => Scene;
   /** what is done at an earlier cursor goes in at the cursor and the steps after it are made again, instead of dropping them (`dec_insert_step`); only while the cursor is before the end */
   readonly inserting?: boolean;
+  /** the commands that could not be made again after something before them was changed, each with why (`in_2006`): they stay in the list, do nothing, and are tried again whenever the history is made again
+   *  from before them, so putting the change right brings them back. Absent when there are none. */
+  readonly failed?: ReadonlyMap<Command, string>;
 }
+/** The failures that are still about a command of the list. */
+const keptFailed = (was: ReadonlyMap<Command, string> | undefined, commands: readonly Command[], more?: Map<Command, string>): { failed?: ReadonlyMap<Command, string> } => {
+  const out = new Map<Command, string>(more);
+  if (was) for (const c of commands) { const why = was.get(c); if (why !== undefined && !out.has(c)) out.set(c, why); }
+  return out.size ? { failed: out } : {};
+};
 
 /**
  * How many of the latest snapshots are kept whole. The older ones lose their body parts (the faces, edges and corners of the kernel's answer: most of a scene, and each snapshot had its own): a model of a hundred parts held
@@ -74,25 +83,49 @@ export function newHistory(base: Scene = emptyScene(), derive: (s: Scene) => Sce
   return { base, commands: [], cursor: 0, scene: first, snapshots: [first], derive };
 }
 
-/** A command done at an earlier cursor, put in at the cursor with the commands after it made again on top of it (`dec_insert_step`). Refused, nothing changed, if one of them cannot be made again. */
+/** The commands of `tail` made again on `scene`: the scenes after each. One that cannot be made is left as it is in the list and does nothing (the scene after it is the scene before it); why is put in `failed`. */
+function remake(h: History, scene: Scene, tail: readonly Command[], failed: Map<Command, string>): Scene[] {
+  const out: Scene[] = [];
+  for (const c of tail) {
+    const r = apply(scene, c);
+    if (r.ok) scene = h.derive(r.value); else failed.set(c, r.error);
+    out.push(scene);
+  }
+  return out;
+}
+/**
+ * A command done at an earlier cursor, put in at the cursor with the commands after it made again on top of it (`dec_insert_step`). A later command that cannot be made again does not refuse the change
+ * (`in_2006`; it did): it is kept, marked as failed with its reason, and tried again the next time.
+ */
 function insertExec(h: History, c: Command): Result<History> {
   const tail = h.commands.slice(h.cursor);
   const first = apply(h.scene, c);
   if (!first.ok) return first;
-  let scene = h.derive(first.value);
-  const snapshots = [...h.snapshots.slice(0, h.cursor + 1), scene];
-  for (let i = 0; i < tail.length; i++) {
-    const r = apply(scene, tail[i]!);
-    if (!r.ok) return err(`the steps after this one could not be made again (${r.error})`);
-    scene = h.derive(r.value);
-    snapshots.push(scene);
-  }
+  const at = h.derive(first.value);
+  const failed = new Map<Command, string>();
+  const snapshots = [...h.snapshots.slice(0, h.cursor + 1), at, ...remake(h, at, tail, failed)];
   // the model that is shown is the one at the cursor: it is worked out once more, last, so that the newest thing asked of the kernel is the model shown and not the end of the history (`in_1995`: let go, the body
   // stood without the step just made, "still being worked out", until something else was done)
   if (tail.length) snapshots[h.cursor + 1] = h.derive({ ...first.value });
-  const thinned = thin(snapshots);
-  const here = { ...h, commands: [...h.commands.slice(0, h.cursor), c, ...tail], snapshots: thinned, cursor: h.cursor + 1 };
+  const commands = [...h.commands.slice(0, h.cursor), c, ...tail];
+  const here: History = { ...h, commands, snapshots: thin(snapshots), cursor: h.cursor + 1, failed: undefined, ...keptFailed(h.failed, commands.slice(0, h.cursor), failed) };
   return ok({ ...here, scene: shown(here, sceneAt(here, h.cursor + 1)) });
+}
+/**
+ * What was just done is taken out for good, to be done again another way: an operation that replaces the step it made (`in_2006`). At the end of the history, or after an undo, this is an undo: what is done next
+ * drops it. While inserting it is taken out of the list and the commands after it are made again without it; an undo there left it as the first of the commands after, so the step was made twice, or the old
+ * number came back over the new one.
+ */
+export function takeBack(h: History): History {
+  if (!canUndo(h)) return h;
+  if (!h.inserting || h.cursor >= h.commands.length) return undo(h);
+  const tail = h.commands.slice(h.cursor);
+  const failed = new Map<Command, string>();
+  const before = sceneAt(h, h.cursor - 1);
+  const snapshots = [...h.snapshots.slice(0, h.cursor), ...remake(h, before, tail, failed)];
+  const commands = [...h.commands.slice(0, h.cursor - 1), ...tail];
+  const here: History = { ...h, commands, snapshots: thin(snapshots), cursor: h.cursor - 1, failed: undefined, ...keptFailed(h.failed, commands.slice(0, h.cursor - 1), failed) };
+  return { ...here, scene: shown(here, sceneAt(here, h.cursor - 1)) };
 }
 
 export function exec(h: History, c: Command): Result<History> {
@@ -105,6 +138,7 @@ export function exec(h: History, c: Command): Result<History> {
     base: h.base,
     commands: [...h.commands.slice(0, h.cursor), c],
     cursor: h.cursor + 1,
+    ...keptFailed(h.failed, h.commands.slice(0, h.cursor)),
     scene,
     snapshots: thin([...h.snapshots.slice(0, h.cursor + 1), scene]),
   });
