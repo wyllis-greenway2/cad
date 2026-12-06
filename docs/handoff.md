@@ -6516,3 +6516,12 @@ A changes the names every model with a pull gets: a testing session right after 
 - Expected out of date: the subagent's test 2 of `gizmo.test.ts` (chamfered cylinder made narrower) now gets `early: 1` in the step's params and the chamfer should follow the wall (its volume bound still holds if so); tests that deep-compare the params of a pull made after a round; tests that expect a pulled face's name to be `<pull>:<rank>`.
 - What to look at first in the testing session if names break: `facenames.mjs`, the `if (pulled)` block; taking that block out restores the old names exactly (the early order then fails with "line not found").
 
+## Handoff 1724
+**The testing session of `in_2051`** (`check_docs` OK, `check_spec`: K98 has no test, `check_snaps` OK, typecheck clean, two full unit runs).
+- First run: 2158 of 2189: the 15 known and 16 new. Second run, after the mending, no source changed while it went: **2174 of 2189, the 15 known and nothing else.**
+- Faults in the code of this session, mended: `faceExtend` read the face's middle for `pulled` after the face was given back ("This object has been deleted": every Extend, one cut on a face); `early` was set for a pull whose kind was chosen as Extrude or Extend (now only the default kind); `nameFaces` lost a round wall's name when two halves became one face, and never took a flat face for the pulled one (`f.kind` is "plane", not empty): the old names are now paired with the faces that arrived, the plain name first, the rest in `also`.
+- A judgement changed: `mateFar` counts a mate as nearly so by how the faces stand, not how far apart they are (a pin 30 mm from its hole had coaxial behind the "⋯"); the distance only orders them.
+- Tests brought up to date, changed on purpose: `gizmo.test.ts` (the pull's arrow has one tip, `in_2045`), `hollow.test.ts` (a pull made before the chamfer that ends the list, `in_2049`), `suggestmates.test.ts` (the "⋯" among the offers of bodies, `in_2048`).
+- Covered by the units now: the chamfered cylinder made narrower with the chamfer made again on it. Not seen in the page: all of today's work. No unit test yet for: the measured number on a slanted far side, a mate's bubble on its face, a file made before that names `<pull>:<rank>`.
+**Next:** a round that cannot be made fails alone and is offered again (`in_2050`, the human has not said go); stage 2.
+
