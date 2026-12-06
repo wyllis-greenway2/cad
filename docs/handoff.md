@@ -6329,3 +6329,6 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 ## Handoff 1696
 **`in_2011`, typecheck only (the recording was not opened):** `ui/controls.ts` `turn`: an icon whose window closes keeps its bare cross for the 150 ms the window takes to shrink, then takes its own icon and its round box back with a short fade (a timer, dropped if the window is opened again). `ui/panel.ts`: a row of the three lists does not draw `detail` (it is the row's tooltip); `sketchRowOf` no longer gives "no step is made from it yet". Child rows (a sketch's constraints) keep their line.
 **For the next testing session:** a test that reads that line of a sketch's row is expected to be out of date.
+
+## Handoff 1697
+**`in_2012`, typecheck only:** the X Y Z buttons stand at the bottom centre in a row (`controls.update`, `ui/controls.ts`), a trial the human asked for; the selected one's border is 2 px (was 3). **To look at:** the status line begins at the bottom left and a long message can run under the buttons; on a finger the operation bar is at the bottom too; comments elsewhere still say "lower right" (the status line keeps clear of the old place on touch).

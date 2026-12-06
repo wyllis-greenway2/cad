@@ -55,8 +55,8 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
         const on = hint?.axis === "XYZ"[i];
         b.dataset.sel = on ? "1" : ""; // (the button's own border is bolder and in the colour of what is selected: no ring of its own, `in_382`, `in_1999`)
         b.style.boxSizing = "border-box";
-        b.style.borderWidth = on ? "3px" : "1px";
-        b.style.lineHeight = on ? "28px" : "32px";
+        b.style.borderWidth = on ? "2px" : "1px"; // (thinner: 3 px was heavy, `in_2012`)
+        b.style.lineHeight = on ? "30px" : "32px";
         b.title = on ? `The selected plane lies across ${"XYZ"[i]} (click to look along it; press again for the back)` : `Look along ${"XYZ"[i]} (press again for the back)`;
       });
     },
@@ -71,12 +71,13 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
         b.style.borderColor = b.dataset.sel ? mix([26, 184, 179], [12, 110, 107]) : mix([207, 208, 212], [26, 184, 179]);
       });
     },
-    /** Place the buttons at the right edge, lower right, one above the other (X on top). */
+    /** Place the buttons at the bottom of the page, in the middle, side by side (X on the left): a trial, `in_2012`; they stood at the right edge, lower right, one above the other. */
     update(pageW: number, pageH: number, margin: number, button: number) {
+      const step = button + 6, left = Math.round(pageW / 2 - (2 * step + button) / 2);
       buttons.forEach((b, i) => {
         b.style.display = "block";
-        b.style.left = `${pageW - margin - button}px`;
-        b.style.top = `${pageH - margin - 3 * 38 + 4 + i * 38}px`;
+        b.style.left = `${left + i * step}px`;
+        b.style.top = `${pageH - margin - button}px`;
       });
     },
   };

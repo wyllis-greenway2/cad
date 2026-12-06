@@ -7886,3 +7886,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2011 — 2026-12-06 — directive
 > [attached: a screen recording, Screencast_from_2026-12-06_08-13-48.webm]
 > Can we have the icon take a little longer to fade into the icon on menu close? it shows up as a full circle overlaying the box as it closes. It should show up at the same time or after box close to prevent it appearing to be a separate piece. Also I think we should keep the rows simple a new sketch has a bunch of description text saying "no step is made from it yet" that is obvious, lets have it just live as a row in the history with its name icons and or value like extrusions live with their value and name only, the rows should always be the same row height and not stuffed with info
+
+## in_2012 — 2026-12-06 — directive
+> can we make the selected blue border of the xyz icon selected be a thinner border, it is really thick now. Can we try placing them in the center bottom of the screen aligned horizontally
