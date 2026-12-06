@@ -536,7 +536,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const recentAlpha = Math.max(0, Math.min(1, (settings.sketch.recentStayMs + settings.sketch.recentFadeMs - recentAge) / settings.sketch.recentFadeMs));
   // an offer that is pointed at shows what making it would move: an amber dashed arrow for each corner, from where it is to where it would go (`in_1918`)
   const pointed = s.hoverMark?.startsWith("offer:") ? [...offered, ...recent].find((i) => `offer:${i.id}` === s.hoverMark) : undefined;
-  const moveArrows: [Vec3, Vec3][] = pointed ? offerMoves(sc, sel, pointed.id, nearTolMm(s.cam), seenIn(s.cam, sc, size)).flatMap(([a, b]): [Vec3, Vec3][] => {
+  const moveArrows: [Vec3, Vec3][] = pointed && !pointed.id.startsWith("mate:") /* (a mate moves a body, not corners: its faces are lit and a line runs between them, `in_2046`) */ ? offerMoves(sc, sel, pointed.id, nearTolMm(s.cam), seenIn(s.cam, sc, size)).flatMap(([a, b]): [Vec3, Vec3][] => {
     const d: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], len = Math.hypot(d[0], d[1], d[2]), fw = basis(s.cam).forward;
     const u: Vec3 = [d[0] / len, d[1] / len, d[2] / len], side: Vec3 = [fw[1] * u[2] - fw[2] * u[1], fw[2] * u[0] - fw[0] * u[2], fw[0] * u[1] - fw[1] * u[0]];
     const h = Math.min(len * 0.5, (settings.sketch.arrowHeadPx * nearTolMm(s.cam)) / settings.sketch.snapPx);

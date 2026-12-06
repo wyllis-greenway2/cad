@@ -3,13 +3,14 @@
 import type { Plane } from "../operation/part.ts";
 import { anchorRounds, anchorLines, anchorCorners } from "../operation/anchors.ts";
 import type { Vec3 } from "../math/vec.ts";
+import { dot, sub } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
 import { pointOf, segmentOf, circleOf, localOf } from "../operation/part.ts";
 import { lookup, nextId } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import { settings } from "../shared/settings.ts";
-import { formatId } from "../shared/ref.ts";
+import { formatId, worldRef } from "../shared/ref.ts";
 import { actionsFor } from "./actions.ts";
 import { similarTo } from "./similar.ts";
 import { breakable, topItems } from "../operation/groups.ts";
@@ -120,7 +121,7 @@ function constraintsFor(scene: Scene, selection: readonly Ref[], tol = 0, seen?:
   if (selection.length < 1 || selection.length > 2) return null;
   const get = lookup(scene);
   const parts = selection.map((r) => scene.parts[r]);
-  if (!parts.every((p) => p && p.origin === "drawn" && p.movable && (p.kind === "corner" || p.kind === "line" || p.kind === "circle"))) return matesFor(scene, selection); // (faces and edges of bodies, and the world's planes, are offered the mates that fit them: `inv_constraint_uniformity`)
+  if (!parts.every((p) => p && p.origin === "drawn" && p.movable && (p.kind === "corner" || p.kind === "line" || p.kind === "circle"))) return matesFor(scene, selection, tol, all); // (faces and edges of bodies, and the world's planes, are offered the mates that fit them: `inv_constraint_uniformity`)
   const have = (id: string, refs: readonly Ref[]) => scene.relations.some((r) => r.kind === id && r.parts.length === refs.length && refs.every((x) => r.parts.includes(x)));
   const fits = actionsFor(scene, selection).filter((a) => a.group === "relation" && !a.dimensional && a.enabled && !have(a.id, a.parts));
   const near: Suggestions["items"] = nearItems(scene, selection, tol, seen).map((n) => ({ id: n.id, label: n.label, kind: n.kind, parts: n.kind === "onCircle" || n.kind === "onLine" ? [...n.corners, n.target] : [...selection, n.target] }));
@@ -129,16 +130,8 @@ function constraintsFor(scene: Scene, selection: readonly Ref[], tol = 0, seen?:
   const ends = [...new Set(parts.flatMap((p) => (p?.kind === "line" ? [p.a, p.b] : p?.kind === "circle" ? [p.center] : p?.kind === "corner" ? [p.ref] : [])))];
   for (const sn of guideSnaps(scene, ends, () => true)) { const a = sn.parts.every((r) => selection.includes(r)) ? null : snapAction(scene, sn); if (a) near.push({ id: `recent:snap|${sn.kind}|${sn.parts.join("|")}`, label: a.label, kind: sn.kind, parts: [...sn.parts] }); }
   for (const e of ends) for (const line of middleOf(scene, e)) if (!selection.includes(line)) near.push({ id: `recent:${e}|mid:${line}`, label: "At the middle", kind: "midpoint", parts: [e, line] });
-  const reach = Math.max(tol, 1e-6);
-  const far = (a: (typeof fits)[number]) => shiftOf(scene, `${a.id}|${a.parts.join(",")}`, () => a.run());
-  const can = fits.filter((a) => far(a) !== Infinity); // (`in_2020`: nothing is offered that the try says cannot be made, in the list of everything that fits either: a line held horizontal is not offered vertical)
-  const true_ = fits.filter((a) => HOW_OFFERED[a.id]?.by !== "list").map((a) => ({ a, far: shiftOf(scene, `${a.id}|${a.parts.join(",")}`, () => a.run()) })).filter((x) => x.far <= reach).sort((x, y) => x.far - y.far).map((x) => x.a);
   const asItem = (a: (typeof fits)[number]): Suggestions["items"][number] => ({ id: a.id, label: a.label, parts: a.parts });
-  // (`in_1928`: the "⋯" hides two or more, never one, which is shown as it is; pressed, it stays where it is and the rest come out beside what was shown, in the same order, so nothing lands under the pointer
-  // and a second press puts them back)
-  const first = [...near, ...true_.map(asItem)].slice(0, settings.sketch.offerMax);
-  const rest = [...near, ...can.map(asItem)].filter((x) => !first.some((f) => f.id === x.id));
-  const items = rest.length < 2 ? [...first, ...rest] : all ? [...first, ...rest, { id: OFFER_ALL, label: "Fewer: only what is nearly so" }] : [...first, { id: OFFER_ALL, label: `${rest.length} more that fit` }];
+  const items = offerRows(near, fits.map((a) => ({ item: asItem(a), far: shiftOf(scene, `${a.id}|${a.parts.join(",")}`, () => a.run()), listOnly: HOW_OFFERED[a.id]?.by === "list" })), tol, all);
   if (!items.length) return null;
   // by the selection: the middle of what is selected
   const spots = selection.map((r): Vec3 | null => {
@@ -153,11 +146,61 @@ function constraintsFor(scene: Scene, selection: readonly Ref[], tol = 0, seen?:
   return { at, items };
 }
 
+/**
+ * Which offers are shown, the one rule for a sketch's constraints and for the mates of bodies alike (`in_2047`, `in_2048`: they were two pieces of code, and each rule the human gave reached one of them). `near`: what was
+ * found by nearness, always first. `fits`: everything that fits the selection and is not made, each with how far it is from being so already (`far`; Infinity: the try says it cannot be made, and it is not offered at
+ * all, `in_2020`). Shown at once: what is nearly so (within `tol`), the nearest first, up to `offerMax`. The rest that can be made is behind the "⋯", which hides two or more, never one (`in_1928`): pressed, it stays
+ * where it is and the rest come out beside what was shown, in the same order, and a second press puts them back.
+ */
+function offerRows(near: Suggestions["items"], fits: { item: Suggestions["items"][number]; far: number; /** offered in the list of all that fit only, however nearly so */ listOnly?: boolean }[], tol: number, all: boolean): Suggestions["items"] {
+  const reach = Math.max(tol, 1e-6);
+  const can = fits.filter((x) => x.far !== Infinity);
+  const true_ = can.filter((x) => !x.listOnly && x.far <= reach).sort((x, y) => x.far - y.far);
+  const first = [...near, ...true_.map((x) => x.item)].slice(0, settings.sketch.offerMax);
+  const rest = [...near, ...can.map((x) => x.item)].filter((x) => !first.some((f) => f.id === x.id));
+  return rest.length < 2 ? [...first, ...rest] : all ? [...first, ...rest, { id: OFFER_ALL, label: "Fewer: only what is nearly so" }] : [...first, { id: OFFER_ALL, label: `${rest.length} more that fit` }];
+}
+
+const UP: Vec3 = [0, 0, 1];
+/** The angle between two directions taken as lines, in degrees (0 to 90). */
+const lineDeg = (a: Vec3, b: Vec3): number => { const [la, lb] = [Math.hypot(...a), Math.hypot(...b)]; return la < 1e-12 || lb < 1e-12 ? 90 : (Math.acos(Math.min(1, Math.abs(dot(a, b)) / (la * lb))) * 180) / Math.PI; };
+/**
+ * How far a mate is from being so already, as a sketch's constraint is tried (`shiftOf`): 0 and up in mm when its faces or axes are within `settings.sketch.hintDeg` of the way it wants them (the gap of faces that
+ * would touch, the distance of axes that would be one); beyond any reach when they are not, so it is offered behind the "⋯" only. A mate with a number of its own, or one this does not know, is behind the "⋯" too.
+ */
+function mateFar(scene: Scene, id: string, parts: readonly Ref[]): number {
+  const FAR = 1e9, deg = settings.sketch.hintDeg;
+  const one = id === "mate:horizontal" || id === "mate:vertical";
+  if (one) {
+    const f = parts[0] ? featureOf(scene, parts[0], "parallel") ?? featureOf(scene, parts[0], "parallelAxes") : null;
+    if (!f) return FAR;
+    const flat = !!featureOf(scene, parts[0]!, "parallel");
+    const off = lineDeg(f.dir, UP); // (a flat face is level when its normal is upright; a round one when its axis lies level)
+    const level = flat ? off : 90 - off;
+    return (id === "mate:horizontal" ? level : 90 - level) <= deg ? 0 : FAR;
+  }
+  if (parts.length !== 2) return FAR;
+  const mode = id.slice(5) as MateMode;
+  const [a, b] = [featureOf(scene, parts[0]!, mode), featureOf(scene, parts[1]!, mode)];
+  if (!a || !b) return FAR;
+  const off = lineDeg(a.dir, b.dir), w = sub(a.point, b.point);
+  if (mode === "flush") return off <= deg && dot(a.dir, b.dir) < 0 ? Math.abs(dot(w, b.dir)) : FAR; // (faces that would touch look at each other)
+  if (mode === "parallel" || mode === "parallelAxes") return off <= deg ? 0 : FAR;
+  if (mode === "perpendicular" || mode === "perpendicularAxes") return 90 - off <= deg ? 0 : FAR;
+  if (mode === "coaxial") { if (off > deg) return FAR; const along = dot(w, b.dir) / Math.max(1e-12, dot(b.dir, b.dir)); return Math.hypot(w[0] - b.dir[0] * along, w[1] - b.dir[1] * along, w[2] - b.dir[2] * along); }
+  return FAR;
+}
+
 /** Faces and circular edges of bodies, and the world's planes: the mates that fit the selection and are not made yet, as the Constraints ring offers them (`in_1086`: a pin's wall and a hole's wall offered no coaxial mate, nor any other). A mate with an angle is not offered here: its number is asked for on its bubble. */
-function matesFor(scene: Scene, selection: readonly Ref[]): Suggestions | null {
+function matesFor(scene: Scene, selection: readonly Ref[], tol = 0, all = false): Suggestions | null {
   const mateable = selection.every((r) => { const p = scene.parts[r]; return !!p && ((p.kind === "plane" && (p.origin === "body" || p.origin === "world")) || (p.kind === "line" && p.origin === "body" && !!p.circle)); });
   if (!mateable) return null;
-  const items = actionsFor(scene, selection).filter((a) => a.id.startsWith("mate:") && a.enabled && a.id !== "mate:angle" && a.id !== "mate:angleAxes" && !mateMade(scene, a.id.slice(5) as MateMode, a.parts) && !(a.parts.length === 2 && impliedMate(scene, a.id.slice(5) as MateMode, a.parts[0]!, a.parts[1]!).length)).map((a) => ({ id: a.id, label: a.label }));
+  // (a face held level or upright already is offered neither, as a line held horizontal is not offered vertical, `in_2046`)
+  const one = selection.length === 1 ? featureOf(scene, selection[0]!, "flush") ?? featureOf(scene, selection[0]!, "coaxial") : null;
+  const held = !!one && scene.relations.some((r) => r.kind === "mate" && r.parts.includes(one.body) && r.parts.includes(worldRef("XY")));
+  const fits = actionsFor(scene, selection).filter((a) => a.id.startsWith("mate:") && a.enabled && !(held && (a.id === "mate:horizontal" || a.id === "mate:vertical")) && a.id !== "mate:angle" && a.id !== "mate:angleAxes" && !mateMade(scene, a.id.slice(5) as MateMode, a.parts) && !(a.parts.length === 2 && impliedMate(scene, a.id.slice(5) as MateMode, a.parts[0]!, a.parts[1]!).length));
+  // (shown by the same rule as a sketch's constraints, `in_2048`: what is nearly so at once, the rest that fits behind the "⋯"; they were all shown, whatever way the faces stood, `in_2046`)
+  const items = offerRows([], fits.map((a) => ({ item: { id: a.id, label: a.label, parts: [...selection] }, far: mateFar(scene, a.id, a.parts) })), tol, all);
   const at = items.length ? spotOf(scene, selection) : null;
   return at ? { at, items } : null;
 }

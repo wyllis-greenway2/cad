@@ -6,7 +6,8 @@ Fails when
   - a constraint of the table has no line in HOW_OFFERED, or HOW_OFFERED names one the table does not have;
   - a snap (SNAP_OF) is paired with a constraint the table does not have, or one not marked `snap`;
   - a constraint marked `snap` has no snap paired with it;
-  - a constraint marked `near` or `list` gives no reason.
+  - a constraint marked `near` or `list` gives no reason;
+  - a constraint of the table, or a mate of bodies (one of `MateMode`, or one face with the world), has no icon in `app/src/ui/icons.ts`.
 That every kind of hint is in SNAP_OF is the compiler's check (`Record<Hint["kind"], string>`): `npm run typecheck`.
 """
 import re, sys, pathlib
@@ -35,6 +36,19 @@ for i, (by, why) in sorted(how.items()):
     if by == "snap" and i not in snap_of.values(): bad.append(f"`{i}` is marked `snap` but no snap in SNAP_OF is paired with it")
     if by in ("near", "list") and not why: bad.append(f"`{i}` is marked `{by}` without a reason")
     if by not in ("snap", "near", "list", "number"): bad.append(f"`{i}`: unknown way `{by}`")
+# every offer has an icon of its own (`in_2048`): a constraint of the table, a mate of bodies, a mate with the world. One without showed the measuring stick, silently (`in_2046`).
+src = root.parent
+icons = (src / "ui" / "icons.ts").read_text()
+icon_keys = set(re.findall(r'^\s+"?([\w:]+)"?: svg\(', icons, re.M))
+shared = dict(re.findall(r'"?([\w:]+)"?: "(\w+)"', icons[icons.index("export const iconKey"):].split("\n")[0]))
+mates = (src / "operation" / "mates.ts").read_text()
+modes = re.findall(r'"(\w+)"', mates[mates.index("export type MateMode"):].split("\n")[0])
+world = re.findall(r'\["(\w+)", "\w+", "\w+", "\w+"\]', (root / "actions.ts").read_text())  # (the mates of one face with the world: horizontal, vertical)
+for i in sorted(ids):
+    if shared.get(i, i) not in icon_keys: bad.append(f"constraint `{i}` has no icon in ui/icons.ts (nor one it shares, in iconKey)")
+for m in modes + world:
+    if f"mate:{m}" not in icon_keys: bad.append(f"the mate `mate:{m}` has no icon in ui/icons.ts")
+if not modes or not world or not icon_keys: bad.append("could not read the mates or the icons (the files changed shape: bring this check up to date, do not weaken it)")
 if not ids or not how or not snap_of: bad.append("could not read the tables (the files changed shape: bring this check up to date, do not weaken it)")
 
 if bad:

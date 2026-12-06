@@ -6482,3 +6482,13 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 - 2163 of 2189. The 15 known. 11 out of date after `in_2036` (walls no longer change the sketch): to be brought up to date (a subagent in a worktree of its own, so the code can go on being changed here).
 - Everything else of today passed its unit tests as it was: the kernel's stand-in rules, the body in its step's row, the sketch of a cut found from any side, the copy of a figure that begins with a body's edge, the reason of a step taken back, the pull as a new step when later steps built on the face.
 **Next, approved:** one pipeline for every offer (`in_2048`), the pull's number measured at the spot with its dashed line (`in_2045`), stage 1 of `dec_rounds_belong_to_edges` (`in_2041`).
+
+## Handoff 1720
+**One pipeline for every offer (`in_2046`, `in_2047`, `in_2048`).** Typecheck clean, `check_snaps` OK, `check_docs`; no tests run, not seen in the page.
+- `offerRows` in `interaction/suggest.ts` is the one ranking, used by `constraintsFor` (sketch) and `matesFor` (bodies): nearly so at once, the rest that can be made behind the "⋯", never what cannot be made. Mates were all shown whatever way the faces stood.
+- `mateFar`: how far a mate is from being so, from its faces. A face already held level or upright by a mate with the world is offered neither.
+- `offerAnnotations`: a mate stands on its face (`faceMiddle`), with a line to the second face; `frame.ts` draws no corner arrows for a mate. Offers of bodies carry their `parts`, so pointing at one lights its faces.
+- Icons: `mate:horizontal`, `mate:vertical` (the sketch's), `arcAngle` uses `angle`. `tools/check_snaps.py` now fails on a constraint or mate without an icon. The silent fallback of `iconSvg` to the measuring stick is still there for other callers.
+- Changes what the first row of a body selection shows: tests of `matesFor`/suggestions for bodies may be out of date; a testing session will say.
+**Next, approved:** merge the wall-pull tests when the subagent reports; the pull's number at the spot (`in_2045`); stage 1 of `dec_rounds_belong_to_edges`.
+

@@ -383,7 +383,11 @@ export function annotationsOfBodies(scene: Scene, bodies: readonly Ref[] | null,
  */
 export function offerAnnotations(scene: Scene, selection: readonly Ref[], items: readonly { id: string; label: string; parts?: Ref[]; kind?: string }[], spot: Vec3 | null, alpha = 1): Annotation[] {
   const get = lookup(scene);
-  return items.flatMap((it): Annotation[] => { const pd = place(get, it.kind ?? it.id, it.parts ?? selection); const at = pd?.at ?? spot ?? (it.parts?.[0] ? faceMiddle(scene, it.parts[0]) : null) /* (an offer between faces of bodies stands on the face that came to the other, `in_2018`) */; return !at ? [] : [{
+  return items.flatMap((it): Annotation[] => {
+    // (a mate stands on the face it would move, with a dashed line to the face it would bring it to while it is pointed at, `in_2046`: placed as a sketch's constraint is, it stood off the body and pointed at nothing)
+    const faces = (it.kind ?? it.id).startsWith("mate:") ? (it.parts ?? selection).map((r) => faceMiddle(scene, r)).filter((q): q is Vec3 => !!q) : null;
+    const pd: Placed | null = faces ? (faces[0] ? { at: faces[0], lines: [], ...(faces[1] ? { link: [faces[0], faces[1]] as [Vec3, Vec3] } : {}) } : null) : place(get, it.kind ?? it.id, it.parts ?? selection);
+    const at = pd?.at ?? spot ?? (it.parts?.[0] ? faceMiddle(scene, it.parts[0]) : null) /* (an offer between faces of bodies stands on the face that came to the other, `in_2018`) */; return !at ? [] : [{
     ...(pd?.corner ? { corner: pd.corner } : {}), ...(pd?.link ? { link: pd.link } : {}), // (what it would look like made: the square of a square corner, the line between what it would line up)
     // (one found by nearness stands where it would be made, between the selection and the part close by, with the icon of what it makes: not at the middle of the selection, `in_1908`)
     id: `offer:${it.id}`, relationId: null, kind: it.kind ?? it.id, label: it.label, at, ...(alpha < 1 ? { alpha } : {}), value: null, unit: null, locked: false, editable: false, readOnly: false,
