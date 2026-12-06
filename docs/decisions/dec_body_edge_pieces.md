@@ -3,7 +3,7 @@ id: dec_body_edge_pieces
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1351, in_1352, in_1363, in_1364, in_1365, in_2073, in_2077, in_2079
+human_input: in_1351, in_1352, in_1363, in_1364, in_1365, in_2073, in_2077, in_2079, in_2078, in_2080
 date: 2026-11-20
 depends_on:
   - dec_sketch_lines_and_constraints: the body's edges that lie in a sketch's plane are lines of the drawing (`in_1338`); this says what becomes of the figure of such pieces once a step is made from it
@@ -22,6 +22,9 @@ alternative_to:
 
 ## A region of nothing but the body's edges is copied too (`in_2077`, `in_2079`)
 The human asked that the edges of the body that bound a chosen region be copied into the sketch when the step is made, as if they had been drawn, so every body from an extrude has a sketch behind it and the body can be moved and changed without the step losing its edges. Done in `operation/materialize.ts`: a figure whose sides are all edges of the body (a rim and a chord, `d/loop@body/e@...`) is drawn again as lines and arcs of its own on the plane of the face that is the region (else a sketch plane or face of the body that all its corners lie in, `operation/edgeplane.ts`, shared with `compiler/graph.ts`). The copies go in the open sketch if one is open on that plane, else a new sketch. Kept as they were: a region with a side that is a curve through space (`path`), or a corner or middle that is off the plane by more than 1e-4, is not copied and the step names the body's edges as before (`compiler/graph.ts` finds the plane, `in_2073`). **Not done:** a copy is not linked to its edge (an offer to tie it to the edge, later); nothing is constrained by itself (`in_2071`). **Not tested.**
+
+## A sketch line on a body edge: which is under the pointer (`in_2078`, `in_2080`)
+A copy lies exactly on its edge, so both are in the same place. `candidatesAt` (`interaction/picking.ts`) keeps both as candidates, and which comes first depends on what is being done (`PickOptions.prefer`, set in `pickOpts`): the sketch's while a sketch is open or a sketch tool is armed, else the body's (a fillet, a chamfer, a select). The preferred one is a hair nearer (0.75 px), so a line that is really nearer still wins. Pressing again on the same spot goes on to the other (`selection.click` cycles through the candidates). Before this a tie went to whichever name sorted first. **Not built:** a list on click when the action cannot choose (the cycling is the way to the other one), one highlight for both, the same offer not twice for a copy and its edge. **Not tested.**
 
 ## Rationale
 

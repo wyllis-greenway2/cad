@@ -32,6 +32,8 @@ export interface PickOptions {
   clips?: { at: Vec3; n: Vec3 }[];
   /** the faces made since the cut began (a sketch's cut is of the model as it was, `in_1385`): they are not cut, so they are there to point at */
   unclipped?: ReadonlySet<Ref>;
+  /** which of a sketch's line or point and a body's edge or corner that lie on each other (a sketch line copied from an edge of the body, `in_2079`) is first under the pointer: the sketch's while a sketch is open or a sketch tool is armed, else the body's. They are one place; the other is the next click (`selection.click` cycles). */
+  prefer?: "drawn" | "body";
 }
 const DEFAULT_PICK: PickOptions = { pointTol: 10, lineTol: 8 };
 
@@ -141,7 +143,8 @@ export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = 
   const order = (c: Candidate) => ORIGIN_ORDER[scene.parts[c.ref]!.origin];
   // corners and lines are ordered by how near the pointer is, a corner with a little advantage (you aim at a corner on purpose), not corners first however far they are: pointing at a circle's edge
   // a few pixels from its centre point picks the edge, not the point (`in_166`)
-  const near = (c: Candidate) => c.score - (c.rank === 0 ? settings.pick.cornerBonusPx : 0);
+  const first = opts.prefer ?? "body";
+  const near = (c: Candidate) => c.score - (c.rank === 0 ? settings.pick.cornerBonusPx : 0) - (scene.parts[c.ref]!.origin === first ? 0.75 : 0); // (a sketch line on a body edge is the same place: the one the action wants is a hair nearer, `in_2079`)
   return out.sort((a, b) => (a.rank === 2 || b.rank === 2 ? a.rank - b.rank : 0) || (a.rank === 2 ? order(a) - order(b) || a.score - b.score : near(a) - near(b) || a.rank - b.rank) || (a.ref < b.ref ? -1 : 1));
 }
 export const refsAt = (scene: Scene, pv: PointerView, opts?: PickOptions): Ref[] => candidatesAt(scene, pv, opts).map((c) => c.ref);

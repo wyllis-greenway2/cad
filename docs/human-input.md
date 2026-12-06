@@ -8113,3 +8113,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2079 — 2026-12-06 — directive
 > go, start with the sketch eye and the copying
+
+## in_2080 — 2026-12-06 — directive
+> okay lets build the pick rule
