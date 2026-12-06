@@ -7817,3 +7817,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1991 — 2026-12-06 — directive
 > can we get rid of the text at the top and make the size of the history box stable? it jumps all around when the words insert or not and when the scroll bar shows up
+
+## in_1992 — 2026-12-06 — approval
+> yes make the numbers editable at an earlier step

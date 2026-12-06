@@ -190,7 +190,7 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
   const sketchRow = (k: string, on: boolean, used: boolean): PanelRow[] => [sketchRowOf(k, on, used, open === k, errors[`sk:${k}`]), ...(k === chosen || k === open ? sketchConstraints(scene, k, selection) : [])];
   const rows: PanelRow[] = [
     ...scene.steps.flatMap((st, i): PanelRow[] => {
-      const fields = atEnd ? stepFields(st) : [];
+      const fields = atEnd || history.inserting ? stepFields(st) : []; // (at an earlier step gone to from the list too, `in_1992`)
       const own = constraintOwners(scene);
       const mine = scene.relations.filter((rel) => own.get(rel.id) === st.id);
       const kids: PanelRow[] = [

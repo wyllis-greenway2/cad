@@ -24,10 +24,10 @@ export function doStepGo(s: AppState, id: string): AppState {
 /** Open the numbers of a step, or close them. */
 export const doStepEdit = (s: AppState, id: string | null): AppState => ({ ...s, stepEdit: id === s.stepEdit ? null : id });
 
-/** Change one number of a step: the command `setStepParams`, at the last step only; the model is made again from there and one undo takes it back. */
+/** Change one number of a step: the command `setStepParams`; the model is made again from there and one undo takes it back. At the last step, or at an earlier step gone to from the list (`in_1992`): there the change goes in at that point and the later steps are made again on it. */
 export function doStepSet(s: AppState, id: string, key: string, value: number): AppState {
   const h = s.session.history;
-  if (h.cursor < h.commands.length) return { ...s, session: { ...s.session, message: "go to the last step to change numbers" } };
+  if (h.cursor < h.commands.length && !h.inserting) return { ...s, session: { ...s.session, message: "these steps were undone: redo, or go to a step in the list, to change numbers" } }; // (at a step gone to from the list the change goes in there and the later steps are made again, `in_1992`)
   if (!Number.isFinite(value)) return s;
   const step = sceneOf(s.session).steps.find((x) => x.id === id);
   if (!step || (Number(step.params[key]) === value && !step.links?.[key])) return s;
@@ -37,7 +37,7 @@ export function doStepSet(s: AppState, id: string, key: string, value: number): 
 /** Tie one number of a step to a formula of named parameters (`dec_named_parameters`): the command `linkParam`, at the last step only. */
 export function doStepLink(s: AppState, id: string, key: string, expr: string): AppState {
   const h = s.session.history;
-  if (h.cursor < h.commands.length) return { ...s, session: { ...s.session, message: "go to the last step to change numbers" } };
+  if (h.cursor < h.commands.length && !h.inserting) return { ...s, session: { ...s.session, message: "these steps were undone: redo, or go to a step in the list, to change numbers" } }; // (at a step gone to from the list the change goes in there and the later steps are made again, `in_1992`)
   return withSession({ ...s, menu: null }, run(s.session, { type: "linkParam", id, key, expr }));
 }
 /** Give a parameter a formula (or make it), or take it away (`dec_named_parameters`). */

@@ -3,7 +3,7 @@ id: dec_history_navigation
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1989, in_612, in_613, in_621
+human_input: in_1992, in_1989, in_612, in_613, in_621
 date: 2026-11-16
 depends_on:
   - prin_history_additive: the history is a list of commands with a cursor; moving to an earlier point only moves the cursor, nothing is removed
@@ -11,6 +11,8 @@ depends_on:
   - dec_hidden_bodies: the first item of the order of `in_612`, built before this one; it is the same panel and the same kind of row
 ---
 # The History panel: go to any step, and change the numbers of a step
+
+**Changed (`in_1992`):** at a step gone to from the list, the numbers of that step and of the steps before it can be changed (their pencils are there): the change goes in at that point and the later steps are made again. Before, numbers could be changed at the last step only.
 
 **Changed (`in_1989`):** a step gone to from the list (its row, or the bar) is a place to work at: what is made there goes in at that point and the later steps are made again (`dec_insert_step`, now always on there). Rule 3 below holds only for steps that were undone (Ctrl+Z), as after any undo.
 

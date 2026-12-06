@@ -6244,3 +6244,6 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 
 ## Handoff 1677
 **`in_1991`, typecheck only:** the History list has a fixed width with its scroll bar's room always kept, and its note is not drawn (`ui/panel.ts`; `historyPanel` still gives the note, for tests and for the other lists' shape). `in_1990` (new things jump to the end of the history?) was answered with a recommendation to keep inserting and to let a step's numbers be changed at an earlier step; **not answered by the human yet, nothing built**.
+
+## Handoff 1678
+**`in_1992`, typecheck only:** a step's numbers can be changed at an earlier step gone to from the list (`historyPanel` gives the fields while `history.inserting`; `doStepSet` and `doStepLink` allow it; the command goes in at the cursor and the later ones are made again, `insertExec`). After an undo (not inserting) it is still refused, with words that say why. Parameters are still changed at the last step only. A test that expects "go to the last step to change numbers" is expected to be out of date.
