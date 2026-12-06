@@ -125,7 +125,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   else if (next.tool && !s.tool && !next.sketchOn?.edit) { const k = sketchOfSelection(sceneOf(s.session), selectionOf(s.session)); if (k && next.session.sketchNow?.id !== k.id) next = { ...next, session: { ...next.session, sketchNow: k } }; }
   // a step made from a sketch puts the sketch away, and that is said every time, with a way to see it again (`in_1997`, `in_1998`): the sketch's lines, as they stood, fade out, and a notice with
   // Show stays for a few seconds after the operation is closed. Not for a step that came back (redo, a step gone to), nor while the sketch stays shown through another step.
-  if (next.session.history.scene.steps !== s.session.history.scene.steps && i.type !== "redo" && i.type !== "undo" && i.type !== "stepGo") {
+  if (next.session.history.scene.steps !== s.session.history.scene.steps && i.type !== "undo" && i.type !== "stepGo") { // (a redo of the step says it again, as its undo took it back, `in_2003`)
     const was = s.session.history.scene, now = next.session.history.scene;
     const had = new Set(was.steps.map((x) => x.id));
     const st = now.steps.length === was.steps.length + 1 ? now.steps.find((x) => !had.has(x.id)) : undefined;
@@ -141,6 +141,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   if (next.sketchHid) {
     const h = next.sketchHid;
     if (!next.session.history.scene.steps.some((x) => x.id === h.step) || next.showSketch === h.step || next.sketchOn?.edit?.id === h.sketch) next = { ...next, sketchHid: null }; // (the step was taken back, or the sketch is shown again)
+    else if (next.panel !== s.panel && (next.panel === "history" || next.panel === "sketches")) next = { ...next, sketchHid: null }; // (the list was opened: it has been found, `in_2003`)
     else if (h.said === null && !next.op) next = { ...next, sketchHid: { ...h, said: env.now } };
   }
   if (next.cut && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, cut: null }; // (a cut is about the bodies that were selected: choosing something else gives it up)

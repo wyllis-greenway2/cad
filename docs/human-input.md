@@ -7855,3 +7855,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2002 — 2026-12-06 — directive
 > [attached: a screen recording, Screencast_from_2026-12-06_07-32-41.webm]
 > Can we have the menus animate closed as smoothly as they animate open? maybe the same animation but in reverse? Also can we have all four of their corners the same radius? Also why does the history now hide rows as I move the history bar up and down? Also can we make the scroll bar thing prettier in the menu? see it cuts through the edge of the box.
+
+## in_2003 — 2026-12-06 — directive
+> [attached: a screenshot of the History list open with the notice "Sketch hidden after extrude", Show, lying over its first row]
+> Okay a few things, I think that the sketch fade and message should only start only happen after extrude drag end. Also if they ctrl z undo the extrude and ctrl y redo it should undo and redo the fade and hide. Also the message should go to the right of the history icon not under it. It should flash the history slower and smoother, and only twice also the message should go away when the history is opened even if it is sooner than the message fadeout time.

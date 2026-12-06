@@ -179,6 +179,8 @@ export interface Frame {
   standIns: StandIn[];
   /** a sketch a step just put away (`in_1997`): the notice that says so (the lines fade in the view, by themselves) */
   done: Notice | null;
+  /** an arrow is being pulled: a sketch the pull has taken out of view stays drawn until it is let go (`in_2003`) */
+  fadeHold: boolean;
   /** everything the person is told, as one list for one renderer (`in_665`) */
   notices: Notice[];
   /** the world axis the selected plane or face lies across and which end of it the camera must be at to see it (so that X Y Z button is lit, as + or −) */
@@ -530,6 +532,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const barSuggest = suggest && suggest.items.some((i) => !onParts(i.id)) ? { ...suggest, items: suggest.items.filter((i) => !onParts(i.id)) } : null;
   const gp = gridPlaneOf(s);
   const annotationsPresent = !busy; // (the bubbles are the only user of `avoid`: none are shown while a tool or operation runs)
+  const listOpen = s.panel === "history" || s.panel === "sketches" || s.panel === "bodies"; // (the list the notice points at is open: the sketch's row is there to see, `in_2003`)
   return {
     scene: sc,
     mesh: outcome.kernel?.mesh ?? null,
@@ -555,7 +558,8 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     entry: inUnits(movingOp || (shownOp && !s.tool && hasGizmo(shownOp.kind) && !numberShown) ? null : entryWhere(entryOf(sc, s.tool, shownOp), s, gizmo, shownOp)),
     entries: (s.moverSphere && moverOp(s) && !s.tool && gizmo ? moverPlaceEntries(gizmo, moverOp(s)!.frame, orbShow(s, now), s.lockAxes) : sectionNow(s) && !s.op && !s.repeat && !s.tool && gizmo ? sectionEntries({ at: sectionNow(s)!.centre, n: sectionNow(s)!.n }, gizmo, s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel) : shownOp?.kind === "revolve" && !s.tool ? revolveEntries(shownOp, gizmo, s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel) : shownOp?.kind === "loft" && !s.tool ? loftEntries(sceneOf(s.session), shownOp) : shownOp?.kind === "mirror" ? mirrorEntries(shownOp, gizmo)  : shownOp?.kind === "scale" && shownOp.axes ? scaleEntries(shownOp, gizmo) : s.repeat && !s.op ? repeatEntries(liveRepeat(sceneOf(s.session), s.repeat), gizmo, s.cam, s.repeat.chosen ?? null) : movingOp && numberShown ? moveEntries(s.handleSel?.startsWith("move:") ? { ...movingOp, axis: "xyz".indexOf(s.handleSel[5]!) as 0 | 1 | 2 } : movingOp, gizmo, moveOffset(sceneOf(s.session), movingOp), s.lockAxes) : []).map((e) => inUnits(e)),
     helper: helperAt(s, gizmo),
-    done: s.sketchHid ? { kind: "done", ...(s.sketchHid.centre ? { at: s.sketchHid.centre } : {}), text: `Sketch hidden after ${s.sketchHid.after}`, action: { label: "Show", title: "Open the History list and show this sketch again", intent: { type: "showHidden" }, hold: { type: "holdHidden" } } } : null,
+    fadeHold: !!s.drag && "handle" in s.drag,
+    done: s.sketchHid && !listOpen ? { kind: "done", ...(s.sketchHid.centre ? { at: s.sketchHid.centre } : {}), text: `Sketch hidden after ${s.sketchHid.after}`, action: { label: "Show", title: "Open the History list and show this sketch again", intent: { type: "showHidden" }, hold: { type: "holdHidden" } } } : null,
     busy: !!s.session.outcome.kernel?.stale || !!s.building,
     ...(s.building ? { busyText: buildingText(s.building) } : s.session.outcome.kernel?.partial ? { busyText: `Building ${s.session.outcome.kernel.partial.done} of ${s.session.outcome.kernel.partial.total} parts…` } : {}),
     standIns: standIns(sc, outcome.kernel),

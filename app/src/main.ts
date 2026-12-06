@@ -755,7 +755,7 @@ function frame(now: number) {
     view.setBehindPlane(f.behindPlane);
     view.setHighlight(f.highlight, state.cam, now);
     view.setPreview(f.preview, state.cam);
-    sketchFading = view.fadeTick(now);
+    sketchFading = view.fadeTick(now, f.fadeHold);
     view.setGizmo(f.gizmo, state.cam);
     panesFading = view.setPanes(f.panes);
     view.setBodyFade(f.fadeBody);

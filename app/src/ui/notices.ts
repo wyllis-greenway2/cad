@@ -26,12 +26,12 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   refusal.addEventListener("pointerdown", (e) => e.stopPropagation());
   host.appendChild(refusal);
   let hold: (() => void) | null = null;
-  // what the app did by itself, with the button that takes it back (`in_1997`): a pill under the History icon, upper left, with a small arrow up at the icon, because that is where the thing went
+  // what the app did by itself, with the button that takes it back (`in_1997`): a pill to the right of the History icon, upper left, with a small arrow at the icon, because that is where the thing went
   // (`in_2001`). It comes from the place in the scene the thing was, so the eye is led from there to the icon.
   const done = document.createElement("div");
-  done.style.cssText = PILL + `;top:${ICON_AT.top + ICON_AT.size + 12}px;left:${ICON_AT.side}px;max-width:92vw;overflow:visible;z-index:12`;
+  done.style.cssText = PILL + `;top:${ICON_AT.top + 2}px;left:${ICON_AT.side + ICON_AT.size + 12}px;max-width:80vw;overflow:visible;z-index:12`;
   const dArrow = document.createElement("div");
-  dArrow.style.cssText = `position:absolute;top:-7px;left:${ICON_AT.size / 2 - 7}px;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:8px solid rgba(32,34,38,.92)`;
+  dArrow.style.cssText = "position:absolute;left:-7px;top:11px;width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:8px solid rgba(32,34,38,.92)"; // (to the right of the icon, pointing at it, `in_2003`)
   const dText = document.createElement("span");
   const dButtons = document.createElement("span");
   done.append(dArrow, dText, dButtons);
