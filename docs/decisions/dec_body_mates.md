@@ -3,7 +3,7 @@ id: dec_body_mates
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_306, in_307, in_314, in_315, in_316, in_317, in_318, in_319, in_320, in_325, in_326, in_327, in_338, in_2017, in_2018, in_2046, in_2047, in_2048, in_2065
+human_input: in_306, in_307, in_314, in_315, in_316, in_317, in_318, in_319, in_320, in_325, in_326, in_327, in_338, in_2017, in_2018, in_2046, in_2047, in_2048, in_2065, in_2069
 date: 2026-11-14
 depends_on:
   - dec_independent_bodies: the bodies that are mated are the independent bodies of one model, each named by the step that made it
@@ -72,3 +72,5 @@ A placement mate needs no new subsystem: the kernel already moves and turns one 
 **Mates are offered by the rule of a sketch's constraints, through one piece of code (`in_2046`, `in_2047`, `in_2048`; the human approved the proposal).** `offerRows` (`interaction/suggest.ts`) ranks every offer, a sketch's or a body's: what is nearly so already is shown at once, the nearest first; the rest that can be made is behind the "⋯"; what cannot be made is not offered. A sketch's constraint is measured by trying it (`shiftOf`); a mate by its faces (`mateFar`: the angle between the normals or axes within `settings.sketch.hintDeg`, the gap or the distance of the axes against the reach). A face held level or upright by a mate with the world is offered neither. A mate's bubble stands on the face it would move, the faces it ties are lit while it is pointed at with a line between two, and it draws no arrows of corners. Level and upright have the sketch's two icons; `tools/check_snaps.py` fails when a constraint or a mate has no icon (it found `arcAngle`, which showed the measuring stick). Not seen in the page.
 
 **The opposite of what is nearly so is not offered (`in_2060` to `in_2062`, `in_2065`; built, not run).** A face that stands level is offered Horizontal and never Vertical, not even behind the "⋯" (and the other way); two faces nearly parallel are offered Parallel and never Perpendicular (and the other way). A sketch's lines already did this; `mateFar` (`interaction/suggest.ts`) now says "cannot" (`Infinity`) for the opposite.
+
+**One offer on show and the "⋯" (`in_2069`; built, seen in the page for the mixed selection, not tested).** `offerMax` is 1. While what the snaps just did is offered, the selection's own offers wait behind the same "⋯" (one offer, not three and one more). A drawn corner, line or circle selected with an edge or corner of the body is offered what they can share (a vertex on the body's edge, perpendicular, at the middle), as two sketch lines are: it used to go to the mates of bodies and offer nothing.

@@ -121,7 +121,10 @@ function constraintsFor(scene: Scene, selection: readonly Ref[], tol = 0, seen?:
   if (selection.length < 1 || selection.length > 2) return null;
   const get = lookup(scene);
   const parts = selection.map((r) => scene.parts[r]);
-  if (!parts.every((p) => p && p.origin === "drawn" && p.movable && (p.kind === "corner" || p.kind === "line" || p.kind === "circle"))) return matesFor(scene, selection, tol, all); // (faces and edges of bodies, and the world's planes, are offered the mates that fit them: `inv_constraint_uniformity`)
+  // (a drawn corner, line or circle with an edge or a corner of the body is offered what they can share too, as two sketch lines are, `in_2069`: a vertex on the body's edge)
+  const drawnOne = (p: (typeof parts)[number]) => !!p && p.origin === "drawn" && p.movable && (p.kind === "corner" || p.kind === "line" || p.kind === "circle");
+  const bodyOne = (p: (typeof parts)[number]) => !!p && p.origin === "body" && (p.kind === "line" || p.kind === "corner");
+  if (!parts.every(drawnOne) && !(parts.some(drawnOne) && parts.every((p) => drawnOne(p) || bodyOne(p)))) return matesFor(scene, selection, tol, all); // (faces and edges of bodies, and the world's planes, are offered the mates that fit them: `inv_constraint_uniformity`)
   const have = (id: string, refs: readonly Ref[]) => scene.relations.some((r) => r.kind === id && r.parts.length === refs.length && refs.every((x) => r.parts.includes(x)));
   const fits = actionsFor(scene, selection).filter((a) => a.group === "relation" && !a.dimensional && a.enabled && !have(a.id, a.parts));
   const near: Suggestions["items"] = nearItems(scene, selection, tol, seen).map((n) => ({ id: n.id, label: n.label, kind: n.kind, parts: n.kind === "onCircle" || n.kind === "onLine" ? [...n.corners, n.target] : [...selection, n.target] }));
