@@ -729,7 +729,7 @@ function frame(now: number) {
     const dragging = !!state.drag && !!state.op;
     engine.draft = dragging;
     engine.lite = dragging;
-    { const k = state.session.outcome.kernel; if (k && !k.stale) engine.showing?.(k); } // (what the kernel stands in with while it works is what is drawn now, not what it worked out last, `in_2028`)
+    { const k = state.session.outcome.kernel; if (k && !k.stale && !state.op && !state.drag) engine.showing?.(k); } // (what the kernel stands in with while it works is what is drawn now, not what it worked out last, `in_2028`; not while an operation is open: what is drawn then is its preview, which is not the session's result, and the stand-in for the next size must stay the last size drawn, not the model before the pull)
     const f = frameOf(state, size, now, lastDevice === "touch");
     lastFrame = f;
     engine.draft = false;
