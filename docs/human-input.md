@@ -7790,3 +7790,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1982 — 2026-12-06 — question
 > okay untill then let me ask a few questions. So are we sure it makes sense to have the sketch change when you change the body? for example if you extrude a cylinder, then you increase the diameter of the cylinder by pulling it? Is this how normal cad programs work?
+
+## in_1983 — 2026-12-06 — question
+> okay and is it normal to hide the sketch after extrude? or would that annoy people?
