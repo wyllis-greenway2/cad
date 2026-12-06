@@ -3,7 +3,7 @@ id: dec_interaction_spec
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2012, in_256, in_244, in_239, in_238, in_237, in_236, in_235, in_232, in_231, in_040, in_064, in_065, in_066, in_067, in_068, in_069, in_070, in_073, in_074, in_075, in_077, in_078, in_079, in_080, in_081, in_082, in_083, in_085, in_088, in_090, in_094, in_196, in_229, in_2016, in_2020, in_2022, in_2023, in_2026
+human_input: in_2012, in_256, in_244, in_239, in_238, in_237, in_236, in_235, in_232, in_231, in_040, in_064, in_065, in_066, in_067, in_068, in_069, in_070, in_073, in_074, in_075, in_077, in_078, in_079, in_080, in_081, in_082, in_083, in_085, in_088, in_090, in_094, in_196, in_229, in_2016, in_2020, in_2022, in_2023, in_2026, in_2027
 date: 2026-11-05
 depends_on:
   - prin_input_agnostic: the device behaviours below are the mapping from each device to the same intents
@@ -83,6 +83,8 @@ The sheet and dark styles and the style switcher, the touch shadow, the soft orb
 **`in_2023`:** the icon on the mover's orb shows the mode a click goes to (the turn icon while moving, the orient icon while turning, the move icon while orienting), round and round. The turn handles are three quarters of a circle each.
 
 **One mark for a snap (`in_2024`, `in_2025`, approved `in_2026`; built, not yet seen in the page):** the snap indicator is the offer bubble. While a drag holds a snap, the constraint it is paired with shows as its amber offer on the part (selected or not), and stays as the offer when the drag ends; the teal mark by the pointer is gone for drags. For a line being drawn, which is not there yet, the mark at the pointer stays and is amber. A point landing on a corner, and a snap whose constraint is already made, show no bubble.
+
+**The mover's icon, arcs and the flash (`in_2027`; built, not yet seen in the page):** the icon on the orb goes round move, turn, orient the orb and move again (the orient mode was put away in the same press that began it). The turning arcs are half circles, each with its middle between its two axes, so each crosses the other two a quarter of the way in from its ends (three circles square to each other have no one point in common, so they cannot all cross at their middles). What a row of the History list selects is drawn through the bodies at full strength for a moment and then fades out smoothly; the highlight itself stays under it.
 
 ## Rationale
 

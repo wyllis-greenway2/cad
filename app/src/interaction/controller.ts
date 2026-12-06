@@ -184,7 +184,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   // the tape measure shows what it measured for the thing it was applied to, and goes when that is let go or another is chosen (`in_391`)
   if (next.tape && s.tape && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, tape: false };
   // the mover's sphere is selected only while the mover is up for the same selection (`in_416`)
-  if (next.moverSphere && (next.session.click.selection.join("|") !== s.session.click.selection.join("|") || i.type === "begin" || (i.type === "runAction" && !i.id.startsWith("op:")))) next = { ...next, moverSphere: false, moverWas: null };
+  if (next.moverSphere && (next.session.click.selection.join("|") !== s.session.click.selection.join("|") || i.type === "begin" || (i.type === "runAction" && !i.id.startsWith("op:") && !i.id.startsWith("mover:")))) next = { ...next, moverSphere: false, moverWas: null }; // (the icon on the orb is the mover's own: the orient mode it went to stayed up for no frame at all, `in_2027`)
   // the oriented mover stays while its part is selected, and goes when something else is (`in_439`)
   if (next.moverPose && next.session.click.selection.join("|") !== next.moverPose.key) next = { ...next, moverPose: null };
   // a selected arrow stays selected while what it belongs to does: not when the selection changes or the operation ends (`in_238`)

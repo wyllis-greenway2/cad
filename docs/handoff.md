@@ -6408,3 +6408,11 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 - `frameOf` (`app/src/interaction/frame.ts`): while a part of a sketch is dragged, `s.snapped` (what the drag's snaps are paired with, set on every move) is shown as offers (`held`, through `recentOffers` and `offerAnnotations`), less those the selection already offers; `Frame.hint` no longer comes from `dragHint` (only with `settings.sketch.hintConstraints`, where the constraints are made by the drop).
 - `ui/hint.ts`: the mark of a line being drawn has the amber edge.
 **Not done:** the mark of a line being drawn is still its own mark at the pointer, not an offer bubble on the line. **Expected out of date:** tests that read `frame.hint` during a drag.
+
+## Handoff 1709
+**`in_2027`, typecheck only; written while the testing session's unit run of `in_2023` was going.**
+- The icon on the orb did not go to the orient mode: `reduce` (`app/src/interaction/controller.ts`) put `moverSphere` away after every `runAction` not of `op:`, so `mover:orient` was undone in the same press. `mover:` actions are now left alone.
+- `ring` (`interaction/gizmo.ts`): the mover's arcs are half circles from -45 to 135 degrees of their two axes.
+- The flash through bodies: `Frame.highlight.through` is a number (`throughNow` in `frame.ts`: full for `settings.view.throughHold` of `throughMs`, then a smooth fade); `buildHighlight` (`ui/view/highlight.ts`) adds faded copies drawn through, over the highlight, and builds again each frame while it fades.
+- **Asked, not built:** whether the extrude that makes a body should be one row with the body in History (the answer given is in the session's report; the human decides).
+**Expected out of date:** tests of the arcs' span, and of `highlight.through` as a boolean.

@@ -7935,3 +7935,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2026 — 2026-12-06 — approval
 > go, build it that way
+
+## in_2027 — 2026-12-06 — directive
+> report when the testing session is done, When you select a sketch or body in the history, it does flash, but I want the flash to be smoother and fade out, not just cut abruptly.  Also the orb still doesn't cycle between its modes by clicking on the icon available. Also the rotate arcs are still not right, lets try 1/2 arcs, and lets try having them all cross over each other at their mid point. Also what is the point of having an extrude entry and a body entry in history? arent they really the same thing? a body is always just the first extrude, other extrudes could happen, like possibly a negative cut extrude into a body etc etc, but would it make sense to just call the extrude that creates a body a body?

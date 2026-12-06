@@ -145,13 +145,13 @@ function moverHandles(kind: "move" | "rotate" | "both", centre: Vec3, L: number,
   return { centre, handles: kind === "move" ? [...arrows("move"), ball] : [...rings(), ball] };
 }
 
-const ARC_FROM = (45 * Math.PI) / 180, ARC_SPAN = (270 * Math.PI) / 180; // (three quarters of the circle, `in_2023`: a quarter was too little to see or to take)
+const ARC_FROM = (-45 * Math.PI) / 180, ARC_SPAN = Math.PI; // (half of the circle, its middle between its two axes, so each crosses the other two a quarter of the way in from its ends, `in_2027`; a quarter was too little, three quarters hid which was which)
 /** A full circle round `axis` through `centre`, so which plane it turns in is plain to see; the arrowhead sits a little way round. */
 function ring(id: string, centre: Vec3, axis: Vec3, R: number, i: 0 | 1 | 2 | null, arc?: readonly [Vec3, Vec3]): Handle {
   const u = arc ? normalize(arc[0]) : normalize(cross(Math.abs(axis[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], axis));
   const v = arc ? normalize(arc[1]) : cross(axis, u);
   const points: Vec3[] = [];
-  const [from, span] = arc ? [ARC_FROM, ARC_SPAN] : [0, Math.PI * 2]; // (an arc: three quarters of the circle, open towards the far side of the two axes)
+  const [from, span] = arc ? [ARC_FROM, ARC_SPAN] : [0, Math.PI * 2]; // (an arc: half of the circle, on the side of its two axes)
   for (let k = 0; k <= RING; k++) {
     const t = from + (k / RING) * span;
     points.push(add(centre, scale(add(scale(u, Math.cos(t)), scale(v, Math.sin(t))), R)));

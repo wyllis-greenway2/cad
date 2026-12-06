@@ -1,6 +1,6 @@
 // Every behavioural and look value lives here (`prin_variable_over_hardcoded`). The tuned values are the human's: copied from the prototype's settings, not changed.
 export const settings = {
-  view: { /** what a chosen row is about, smaller than this on the page, is too small to be seen: the camera comes to it (`in_2009`), px */ bringMinPx: 36, /** how long what a row of a list selects is drawn through the bodies in front of it (`in_2022`), ms */ throughMs: 1200,
+  view: { /** what a chosen row is about, smaller than this on the page, is too small to be seen: the camera comes to it (`in_2009`), px */ bringMinPx: 36, /** how long what a row of a list selects is drawn through the bodies in front of it (`in_2022`), ms */ throughMs: 1400, /** the part of that time it is at full strength before it fades out (`in_2027`) */ throughHold: 0.3,
     fovDeg: 35,
     homeAzimuth: Math.PI / 4, // radians around Z (0 = looking from +X); PI/4 = from the +X +Y corner (`in_069`)
     homeElevation: 0.5, // radians above the XY plane

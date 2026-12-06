@@ -12,7 +12,7 @@ import { clearGroup, trisMesh, ringOf, sphereAt, spheresAt, rgb } from "./pen.ts
 
 export interface Highlight {
   /** drawn through whatever is in front of it (`in_2022`): for a moment after a row of a list chose what is selected */
-  through?: boolean;
+  through?: number;
   /** the triangles of the bodies of several that are selected or pointed at (ranges of the index list of the mesh): the fill of a body is all of them, not only the faces that are parts (`in_867`) */
   bodyTris?: Record<string, [number, number][]>;
   hover: Ref | undefined;
@@ -125,13 +125,19 @@ export function buildHighlight(overlay: THREE.Group, marks: THREE.Group, s: Scen
   clearGroup(overlay);
   clearGroup(marks);
   pen.build("highlight", () => buildParts(overlay, marks, s, body, h, cam, pen, nowMs)); // (the lines it made before are let go)
-  if (h.through) for (const g of [overlay, marks]) g.traverse((o) => { // (its own copies of the materials: the ones the pen keeps are not changed)
-    const m = o as THREE.Mesh;
-    if (!m.material) return;
-    const see = (x: THREE.Material) => { const c = x.clone(); c.depthTest = false; c.depthWrite = false; return c; };
-    m.material = Array.isArray(m.material) ? m.material.map(see) : see(m.material);
-    m.renderOrder = Math.max(m.renderOrder, 9);
-  });
+  // a copy of each mark drawn through what is in front, as strong as `through` says: the highlight itself stays as it is under it, so as the copy fades nothing jumps (`in_2027`: it was the highlight itself, and cut off at the end)
+  const k = h.through ?? 0;
+  if (k > 0) for (const g of [overlay, marks]) {
+    const all: THREE.Mesh[] = [];
+    g.traverse((o) => { const m = o as THREE.Mesh; if (m.material && m.parent) all.push(m); });
+    for (const m of all) {
+      const see = (x: THREE.Material) => { const c = x.clone(); c.depthTest = false; c.depthWrite = false; c.transparent = true; c.opacity = x.opacity * k; return c; }; // (its own copies of the materials: the ones the pen keeps are not changed)
+      const copy = m.clone(false);
+      copy.material = Array.isArray(m.material) ? m.material.map(see) : see(m.material);
+      copy.renderOrder = Math.max(m.renderOrder, 9);
+      m.parent!.add(copy);
+    }
+  }
 }
 
 /**
@@ -142,7 +148,7 @@ export function highlightKey(h: Highlight, nowMs: number, unit: number, stamp: s
   if (h.temp?.length || h.red?.refs.length || h.green?.refs.length) return null;
   const spreading = !!h.spread && nowMs - h.spread.startMs < settings.orb.fillMs + 50;
   if (spreading) return null;
-  return JSON.stringify([stamp, unit, !!h.through, h.hover ?? null, h.hoverPoint, h.selection, h.amber ?? [], h.held ?? [], h.spread ? [h.spread.ref, h.spread.point] : null]);
+  return JSON.stringify([stamp, unit, h.through ?? 0, h.hover ?? null, h.hoverPoint, h.selection, h.amber ?? [], h.held ?? [], h.spread ? [h.spread.ref, h.spread.point] : null]);
 }
 
 /** What a part is drawn as, kept to be drawn together: the lines of one look are one object, and so are the balls (a selected gear is 800 parts, and was 800 objects built again for every frame). */
