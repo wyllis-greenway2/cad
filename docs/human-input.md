@@ -7879,3 +7879,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2009 — 2026-12-06 — approval
 > [attached: a screen recording, Screencast_from_2026-12-06_08-16-59.webm]
 > go, build the camera framing and the editor table, also after you are done with that, I think I found a bug, even after you toggle a sketch on, it seems to fade while adjusting an extrusions face, then when you are done with the operation it pops back. I think that auto hiding should only happen once until a human switches it back on, when toggled it stays in that state and doesn't auto hide anymore.
+
+## in_2010 — 2026-12-06 — directive
+> if you have the history open, or sketches bodies etc, when shouldn't selecting them select the row in history or sketches bodies? it seems like it doesn this with bodies but not with sketches, and the first sketch in the row is always selected no matter what, so if you select a body, the first sketch is selected at the same time.
