@@ -7814,3 +7814,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1990 — 2026-12-06 — question
 > Would it make sense to have the history so that you can only go back view earlier steps, edit and recompute, and if you start adding new things it just jumps back to the latest in history instead of erasing all of history?
+
+## in_1991 — 2026-12-06 — directive
+> can we get rid of the text at the top and make the size of the history box stable? it jumps all around when the words insert or not and when the scroll bar shows up

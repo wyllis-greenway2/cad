@@ -27,6 +27,11 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       sig = now;
       el.replaceChildren();
       const lists = p.kind === "history" || p.kind === "bodies" || p.kind === "sketches"; // (the History list has its three buttons at the top and nothing else: no title, no undo and redo, no cross; its icon closes it, `in_1988`)
+      // the History list keeps one width, with room kept for its scroll bar, and has no words above its rows (`in_1991`): it stood wider and narrower as a line of words came and went and as the scroll bar showed
+      el.style.width = lists ? "300px" : "";
+      el.style.boxSizing = "border-box";
+      el.style.overflowY = lists ? "scroll" : "auto";
+      el.style.setProperty("scrollbar-gutter", "stable");
       if (!lists) {
       const head = document.createElement("div");
         head.style.cssText = "display:flex;align-items:center;gap:4px;padding:2px 4px 6px";
@@ -76,7 +81,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         }
       };
       if (!listKind) drawSections();
-      if (p.note) { const note = document.createElement("div"); note.textContent = p.note; note.style.cssText = "padding:0 8px 6px;font-size:12px;color:#6b6e75"; el.appendChild(note); }
+      if (p.note && !lists) { const note = document.createElement("div"); note.textContent = p.note; note.style.cssText = "padding:0 8px 6px;font-size:12px;color:#6b6e75"; el.appendChild(note); }
       // the bar of the history (`in_1986`): it lies under the step the model is at; dragged up or down the list, the model goes to the step it is let over
       const bar = (): HTMLElement => {
         const b = document.createElement("div");
