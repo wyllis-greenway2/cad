@@ -571,6 +571,47 @@ function resolveEdges(t, refs) {
   return out;
 }
 
+/**
+ * The quarter rounds that end a round wall (`in_2055`): a torus face of the same axis that begins on the wall's end circle and runs to a flat face (its two boundary circles lie `r` apart across and `r` apart along the
+ * axis, so it is a quarter round, not any other piece of a torus). For each end of the wall: how high it is (0: none) and its radius.
+ */
+function wallBlends(t, exact, axis) {
+  const tol = 1e-3, out = { lo: { h: 0, r: 0 }, hi: { h: 0, r: 0 } };
+  const ax = (p) => [p.x, p.y, p.z][axis];
+  const rad = (p) => { const q = [p.x, p.y, p.z]; return Math.hypot(...[0, 1, 2].filter((i) => i !== axis).map((i) => q[i] - exact.center[i])); };
+  for (const f of facesOf(t)) {
+    if (f.geomType !== "TORUS") continue;
+    const pts = edgesOf(f).flatMap((e) => [e.startPoint, e.endPoint]);
+    if (!pts.length) continue;
+    const zs = pts.map(ax), a = Math.min(...zs), b = Math.max(...zs), h = b - a;
+    if (!(h > 1e-4)) continue;
+    const side = pts.some((p) => Math.abs(ax(p) - exact.hi) <= tol && Math.abs(rad(p) - exact.radius) <= tol) && Math.abs(a - exact.hi) <= tol ? "hi" : pts.some((p) => Math.abs(ax(p) - exact.lo) <= tol && Math.abs(rad(p) - exact.radius) <= tol) && Math.abs(b - exact.lo) <= tol ? "lo" : null;
+    if (!side) continue;
+    const far = pts.filter((p) => Math.abs(ax(p) - (side === "hi" ? b : a)) <= tol).map(rad);
+    if (!far.length || Math.abs(Math.abs(far[0] - exact.radius) - h) > tol) continue; // (not a quarter round)
+    if (h > out[side].h) out[side] = { h, r: h };
+  }
+  return out;
+}
+
+/** The corners of a wall moved, rounded again (`in_2055`): the circles at `radius` on each end plane, each filleted with its radius; null when the kernel cannot (the caller leaves the corner square and says so). */
+function roundAgain(shape, ends, axis, centre, radius) {
+  const tol = 1e-3;
+  const ax = (p) => [p.x, p.y, p.z][axis];
+  const rad = (p) => { const q = [p.x, p.y, p.z]; return Math.hypot(...[0, 1, 2].filter((i) => i !== axis).map((i) => q[i] - centre[i])); };
+  let cur = shape;
+  try {
+    for (const { z, rb } of ends) {
+      const set = new Set(edgesOf(cur).filter((e) => e.geomType === "CIRCLE" && [e.startPoint, e.pointAt(0.25), e.pointAt(0.5)].every((p) => Math.abs(ax(p) - z) <= tol && Math.abs(rad(p) - radius) <= tol)).map((e) => e.hashCode));
+      if (!set.size) return null;
+      const made = cur.fillet(rb, (ef) => ef.when(({ element }) => set.has(element.hashCode)));
+      if (!isValidSolid(made)) return null;
+      cur = made;
+    }
+  } catch { return null; }
+  return cur;
+}
+
 const OPS = {
   sketch(op, ctx) {
     const p = (k) => resolve(op[k], ctx.params);
@@ -1186,16 +1227,27 @@ const OPS = {
     const R2 = op.delta !== undefined ? (convex ? R + resolve(op.delta, ctx.params) : R - resolve(op.delta, ctx.params)) : resolve(op.radius, ctx.params);
     if (!(R2 > 1e-6)) throw new Error("the radius must be positive");
     if (Math.abs(R2 - R) < 1e-9) return { kind: "solid", shape: t };
-    const h = exact.hi - exact.lo;
+    // The wall's rounded ends (`in_2055`, `in_2057`): a quarter round of the same axis that runs on from the wall to a flat face (the inner corner a hollow leaves under its ceiling, the top of a post). The ring runs
+    // across it to that flat face, or the old round would be left as a slot or a lip beside the moved wall, and the round is made again at the new edge with its own radius.
+    const blends = wallBlends(t, exact, op.ref.axis);
+    const lo2 = exact.lo - blends.lo.h, hi2 = exact.hi + blends.hi.h;
+    const h = hi2 - lo2;
     const at = [...exact.center];
-    at[op.ref.axis] = exact.lo;
+    at[op.ref.axis] = lo2;
     // the ring runs from the old wall to the new one, and reaches a hair past the old wall on the side where the old wall is, so no paper-thin sheet of the old wall is left behind
     const eps = 1e-3;
     const [inner, outer] = R2 > R ? [R - eps, R2] : [R2, R + eps];
     const ring = revolved([[inner, 0], [outer, 0], [outer, h], [inner, h]], op.ref.axis, at);
     const add = convex ? R2 > R : R2 < R;
     const axisDir = [0, 1, 2].map((k) => (k === op.ref.axis ? 1 : 0));
-    return { kind: "solid", shape: add ? t.fuse(ring) : t.cut(ring), pulled: { cyl: true, o: [...exact.center], n: axisDir, r0: R, r1: R2 } }; // (the wall keeps its name at its new radius, `in_2041`)
+    let shape = add ? t.fuse(ring) : t.cut(ring), note;
+    const ends = [blends.lo.h ? { z: lo2, rb: blends.lo.r } : null, blends.hi.h ? { z: hi2, rb: blends.hi.r } : null].filter(Boolean);
+    if (ends.length) {
+      const again = roundAgain(shape, ends, op.ref.axis, exact.center, R2);
+      if (again) shape = again;
+      else note = "the rounded corner at the end of the wall could not be made again at its new place: the corner is square";
+    }
+    return { kind: "solid", shape, ...(note ? { note } : {}), pulled: { cyl: true, o: [...exact.center], n: axisDir, r0: R, r1: R2 } }; // (the wall keeps its name at its new radius, `in_2041`)
   },
 
   /** Taper (draft) a full round face by an angle, keeping the low end where it is. */

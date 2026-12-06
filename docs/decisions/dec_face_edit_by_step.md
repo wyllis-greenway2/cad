@@ -3,7 +3,7 @@ id: dec_face_edit_by_step
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_173, in_351, in_2032, in_2033, in_2035, in_2036
+human_input: in_173, in_351, in_2032, in_2033, in_2035, in_2036, in_2055, in_2057
 date: 2026-11-06
 depends_on:
 alternative_to:
@@ -26,3 +26,5 @@ Built (`interaction/faceedit.ts`, `runop.ts`): the end of an extrusion (its dept
 ## Rationale
 
 The human described the behaviour wanted (the whole body narrower, chamfer included, no cut at the chamfer's start, `in_171`) and took the recommendation to edit the history (`in_173`) over moving the face and healing the neighbours geometrically, which the kernel has no ready tool for and which would eat the chamfer instead of carrying it along.
+
+**A round wall pulled keeps the round at its end (`in_2055`, `in_2056`, `in_2057`; the human approved the proposal; built, not run, not seen in the page).** `cylRadius` (`compiler/kernel/occt/interpreter.mjs`) looks for a quarter round of the same axis that runs on from the wall to a flat face (`wallBlends`: the corner a hollow leaves under its ceiling, the round on top of a post); the ring it adds or cuts runs across it to the flat face, and the round is made again at the wall's new edge with its own radius (`roundAgain`). When the kernel cannot make it, the corner is left square and the step says so (`note`). Before, only the straight part moved and the old round was left as a slot under the ceiling (model_35) or a lip. A chamfer or cone at the end of a wall is not carried by this; one made by a step after the pull is made again by `dec_rounds_belong_to_edges`. Test: `test/wallround.test.ts` (not run).

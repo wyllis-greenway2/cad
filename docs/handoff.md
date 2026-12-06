@@ -6538,3 +6538,11 @@ A changes the names every model with a pull gets: a testing session right after 
 - Cause: `cylRadius` (`compiler/kernel/occt/interpreter.mjs`) adds a ring only over the wall's straight range `clo..chi`; the hollow's rounded inner corner above it is a separate face and stays, so a 1.7 mm undercut slot is left at the top.
 - Options put to the human: (A) the ring runs on to the ceiling and the corner is rounded again at the new edge with the same radius (the wall moves as a whole, the round follows its edge; belongs with stages 2 and 3 of `dec_rounds_belong_to_edges`, as the hollow's round is its offset of the outer one); (B) the ring only runs on to the ceiling, a square inner corner, small and quick, loses the round. Recommended: B now and A with stage 2.
 
+## Handoff 1727
+**A round wall pulled keeps the round at its end (`in_2057`).** Typecheck clean, `node --check`; nothing run (no testing session asked for), not seen in the page.
+- `cylRadius`: `wallBlends` finds the quarter round (a torus face whose boundary circles lie the same distance across and along the axis, the wall-side one on the wall's end circle); the ring runs across it to the flat face; `roundAgain` fillets the new edge with the round's radius, else the corner stays square and the step's `note` says so. Decision text in `dec_face_edit_by_step`.
+- Test written, not run: `test/wallround.test.ts` with `test/fixtures/wall-round-in_2055.cad.json` (model_35 up to the pull): the volume gained must be the ring of the whole height less the round's own material (an analytic number, within 10 mm³), at four depths, and at 19.5 either rounded or square-and-said. The slot would be 806 mm³ short.
+- Guesses to check first if it fails: the tolerance of 1e-3 in `wallBlends` (the torus's boundary points), that the fuse of a ring whose top lies on the ceiling gives a valid solid, and that the fillet finds the new circle (`geomType` "CIRCLE").
+- A change that touches what every round-wall pull goes through: a testing session should hold it (`gizmo`, `hollow`, `roundcontinuity` first).
+**Next:** you look at the page; then a testing session; then stage 2.
+
