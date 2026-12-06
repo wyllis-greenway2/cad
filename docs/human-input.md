@@ -7980,3 +7980,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2040 — 2026-12-06 — question
 > would we solve all these problems by just tracking if chamfers or fillets even have body modifications dependencies on them? a hollow would be one? in which case that is just a build order priority. so fillets belong to edges, edges have histories, and then fillets and chamfers have history relative to each other and relative to dependencies?
+
+## in_2041 — 2026-12-06 — approval
+> go, run a testing session first

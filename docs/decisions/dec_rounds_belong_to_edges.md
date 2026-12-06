@@ -1,0 +1,34 @@
+---
+id: dec_rounds_belong_to_edges
+kind: decision
+status: accepted
+origin: human
+human_input: in_2032, in_2037, in_2038, in_2040, in_2041
+date: 2026-12-06
+depends_on:
+  - dec_face_edit_by_step: it says what a pull of a face does (a step of the body, in order); if a pull changed the sketch again, rounds would follow by the old way and this order would not be needed
+alternative_to:
+---
+# A fillet or a chamfer belongs to its edge, and the body is built in the order of what depends on what
+
+The human's model (`in_2038`, `in_2040`), in their words: "modifications are always just additive. Fillets and chamfers are edge types not modifications, so they always just follow the edge around", and "fillets belong to edges, edges have histories, and then fillets and chamfers have history relative to each other and relative to dependencies".
+
+What that means for how the body is made:
+
+- **Changes to the shape** (an extrusion, a cut, a pull, a hollow) are added at the end, in the order they were made (`in_2032`).
+- **A fillet or a chamfer is of an edge.** It is made after every step that shapes that edge, however late that step was made: a wall beside it pulled afterwards, a depth changed, a cut across it. So it follows the edge, at its own size.
+- **Among themselves** fillets and chamfers keep the order they were made in (one that runs along another comes after it).
+- **A step that needs the rounded shape depends on the round** and is made after it: a hollow of that body, a sketch on the round's face or a pull of it, a later round along it. Nothing else depends on a round.
+- **A round that cannot be made** (its edge is gone, or the size does not fit any more) is only missing: the body is right and sharp there, the round stays in the History list marked with why, and is tried again whenever the model changes (`in_2006`). Only what depends on it (a hollow) is touched by that (`in_2039`).
+
+**The known limit (said to the human, `in_2040`'s answer):** a loop. A fillet, then a hollow of the body, then a pull of the wall beside the fillet's edge: the fillet should come after the pull, the hollow must come after the fillet, and the pull was made on the hollowed body, so it cannot go before the hollow without meaning something else (the fault of the human's model_32). There the pull stays last and cuts into the fillet, and that is to be said on the page, not done silently.
+
+**Not built yet.** A testing session comes first (`in_2041`). Stages, as proposed to the human (the stages and what counts as depending are the AI's, not reviewed line by line):
+1. A pull of a face, or a changed depth, made when only rounds and chamfers (and moves) came after the step that made the face: it is made before those rounds, which are made again on it. Needs checking first: that a round finds its edge again by its lasting name (`enames`: the two faces that meet there) after the face beside it is pulled.
+2. The same for every change to the shape, by what depends on what: the order in which the graph is made is worked out from the steps (`compiler/graph.ts`), not only read off the list.
+3. The History list shows a round with its edge, not as a row in the sequence; files made before keep their shapes (a round is free to move only when nothing after it depends on it).
+4. The loop is found and said.
+
+## Rationale
+
+The human asked for a cleaner way to think of changes to a body after three patches in a row had each met the same fault from another side: a pull that changed an old step went through a floor that was 7.3 mm thick (model_32); a pull as a step of its own cut into a chamfer (`in_171`'s complaint); a pull that changed the sketch was held back by constraints nobody was looking at. All three come from a round being a step in the sequence that later steps then meet as finished shape. As a property of its edge it is made last unless something needs it, which is also how people who use CAD programs work by hand ("fillets last"), and its failure costs a missing round, not a broken model.
