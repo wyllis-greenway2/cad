@@ -7796,3 +7796,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1984 — 2026-12-06 — question
 > okay, now does it really make sense to have our history bodies and sketches all together in one thing with filters to access each? or does it make more sense to have a dedicated history list, bodies list and sketches list?
+
+## in_1985 — 2026-12-06 — preference
+> okay how can we make our system better and more standard? It is kind of confusing that you have constraints parameters and measure because it seems like those would belong to things, and should show as attributes under those things if clicked on. What do you think? It seems like it should just he history with two filter buttons, bodies and sketches, otherwise it just shows all steps. It seems like navigating it should be a horizontal bar you can pull up or down the list. It seems like the bodies and sketches should have an eye to hide or show and a pencil to edit. What do you think?
