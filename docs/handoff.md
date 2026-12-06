@@ -6316,3 +6316,9 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 
 ## Handoff 1693
 **`in_2008`, a question, answered; nothing built.** The AI's recommendation (not a decision until the human approves): do not keep the whole state of the page with a step; keep what the model already knows (the step's kind, its parts and its numbers) and open it by one rule: go to the step, select what it is about, bring the camera to it if it is out of view, and open that kind's operation or box. For that each kind of step registers its own "open again" in one table, as `doStepPencil` does for five kinds now. Also recommended: the camera comes to what a chosen row is about only when it is out of view or very small.
+
+## Handoff 1694
+**`in_2009`, typecheck only (not run, not seen in the page; the recording was not opened: the fault was found by reading).**
+- `bringIntoView` (`interaction/control/viewing.ts`): the box of what is selected; if a corner of it is off the page or it is under `settings.view.bringMinPx` (36 px) on it, the camera goes to it from the direction it has (`frame`, `animateTo`). Called by the controller after a row is chosen (`panelRow` select or pick) and after a step's pencil; not in a sketch or a straight view.
+- `STEP_EDITOR` (`interaction/control/modal.ts`): every kind of step, `arrow`, `repeat` or `numbers`; `doStepPencil` reads it after the gear, cam and planetary boxes. **Still `numbers`** (no editor of their own in the view to open again): move, rotate, scale, revolve, loft, sweep, hollow, combine, reshape, the chamfers of teeth and bodies, sew, delete, import.
+- *A shown sketch faded while a face was pulled and came back:* `previewCommand` (`interaction/session.ts`) gave the picture of the operation without the session's shown sketch, so the view took the sketch as put away. It now goes through `withReveal`, as the model does.

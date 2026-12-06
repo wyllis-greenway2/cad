@@ -59,7 +59,10 @@ export interface Session {
 const revealed = new WeakMap<Scene, Map<string, Scene>>();
 /** The scene as it is worked on: with the hidden sketch of the plane being sketched in shown (`in_211`). One object for the same model and plane, so what is kept by scene stays kept. */
 export function scene(s: Session): Scene {
-  const base = s.history.scene;
+  return withReveal(s, s.history.scene);
+}
+/** A scene with the session's shown sketch shown in it: the model, or the picture of an operation being dragged (`in_2009`: there the sketch was left out, so a sketch that was shown faded while a face was pulled and came back when it was let go). */
+function withReveal(s: Session, base: Scene): Scene {
   if (!s.reveal) return base;
   const m = revealed.get(base) ?? new Map<string, Scene>();
   revealed.set(base, m);
@@ -431,7 +434,7 @@ export function previewCommand(s: Session, c: Command): { scene: Scene; outcome:
   // what is shown while a number is dragged is the model at the step being worked at, with the command; the steps after it are not made again for it (`in_1995`): at an earlier step every move of the pointer made
   // them all again, and the kernel's newest answer was for the last of them, so the body drawn flipped between the step in hand and the end of the history
   const r = exec(s.history.inserting ? { ...s.history, inserting: false } : s.history, c);
-  return r.ok ? { scene: r.value.scene, outcome: s.outcomeOf(r.value) } : null;
+  return r.ok ? { scene: withReveal(s, r.value.scene), outcome: s.outcomeOf(r.value) } : null;
 }
 /** Why a command would be refused, as `run` would say it (the preview shows what is there, not a move the commit would refuse, `in_366`). */
 export function previewRefusal(s: Session, c: Command, shown: { scene: Scene; outcome: CompileOutcome }): { why: string; ids: string[] } | null {

@@ -1,6 +1,6 @@
 // Every behavioural and look value lives here (`prin_variable_over_hardcoded`). The tuned values are the human's: copied from the prototype's settings, not changed.
 export const settings = {
-  view: {
+  view: { /** what a chosen row is about, smaller than this on the page, is too small to be seen: the camera comes to it (`in_2009`), px */ bringMinPx: 36,
     fovDeg: 35,
     homeAzimuth: Math.PI / 4, // radians around Z (0 = looking from +X); PI/4 = from the +X +Y corner (`in_069`)
     homeElevation: 0.5, // radians above the XY plane

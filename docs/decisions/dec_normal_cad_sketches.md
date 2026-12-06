@@ -3,7 +3,7 @@ id: dec_normal_cad_sketches
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2003, in_2001, in_1998, in_1997, in_1980, in_1978, in_1959, in_1958, in_1957, in_1956, in_1955
+human_input: in_2009, in_2003, in_2001, in_1998, in_1997, in_1980, in_1978, in_1959, in_1958, in_1957, in_1956, in_1955
 date: 2026-12-05
 depends_on:
   - dec_sketch_whole_after_extrude: this finishes it (rule 4', the sketch stays where it was drawn) and replaces its "joined before the step" rule with sketches that are things of their own
@@ -54,6 +54,8 @@ When a step is made from a sketch and the sketch is put away, its lines fade out
 Since `in_2001`: the fade begins when the lines leave the screen (while the extrude is still being pulled), not when the step is made. The notice comes from where the sketch was, up to its place under the History icon, upper left, with a small arrow at the icon, and the icon flashes for a moment: the sketch went into that list.
 
 Since `in_2003`: the sketch stays drawn while the arrow is still being pulled, and fades when it is let go; the notice comes then too. Undo brings the sketch back and takes the notice away; redo fades it and says it again. The notice stands to the right of the History icon with its arrow at the icon, the icon flashes twice, slowly, and the notice goes as soon as the History list is opened (it is not shown while the list is open: the sketch's row is there to see; the AI's reading, to be confirmed).
+
+Since `in_2009`: a sketch is put away by itself once, by the first step made from it. Once its eye has been turned on it stays shown, through more steps made from it and while a face is pulled, until its eye is turned off.
 
 ## Rationale
 

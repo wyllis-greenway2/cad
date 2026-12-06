@@ -7875,3 +7875,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2008 — 2026-12-06 — question
 > do you think the generic state is a good idea? I was thinking it wouldn't have to literally return to the same view, instead we could bring the camera to the object selected (which maybe we should do already for a clicked on row in history or dragged to row? so that things arent selected out of view? Anyway my thought would be that the part in question is selected the camera goes to it, and whatever edit menu associated with it is available and open again and it is in that operation state. Does this sound like what you were talking about? and do you think it is a good idea?
+
+## in_2009 — 2026-12-06 — approval
+> [attached: a screen recording, Screencast_from_2026-12-06_08-16-59.webm]
+> go, build the camera framing and the editor table, also after you are done with that, I think I found a bug, even after you toggle a sketch on, it seems to fade while adjusting an extrusions face, then when you are done with the operation it pops back. I think that auto hiding should only happen once until a human switches it back on, when toggled it stays in that state and doesn't auto hide anymore.

@@ -11,6 +11,7 @@ import type { Scene } from "../../operation/scene.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { normalOfPlane } from "../../operation/part.ts";
 import { lookup } from "../../operation/scene.ts";
+import { outlineOf } from "../../operation/part.ts";
 import { scene as sceneOf, selection as selectionOf } from "../session.ts";
 import type { Session } from "../session.ts";
 import { initialClick } from "../selection.ts";
@@ -106,6 +107,35 @@ function doLook0(s: AppState, i: Extract<Intent, { type: "look" }>, env: Env): A
   return animateTo({ ...withSession(s, selected), world: WORLD_PLANE[i.plane] }, planeView(s.cam, get(ref) as Plane, true), env.now); // (the plane that is on changes with it, `in_190`)
 }
 
+/**
+ * The camera comes to what a row of a list is about (`in_2009`), so that what is chosen is not chosen out of view: only when some of it is off the page or it is very small on it, and from the direction
+ * the view has. What is in view already is left alone: the view does not jump at every row.
+ */
+export function bringIntoView(s: AppState, refs: readonly Ref[], env: Env): AppState {
+  if (!refs.length || s.sketchOn || s.cam.straight) return s;
+  const sc = sceneOf(s.session), get = lookup(sc);
+  const lo: [number, number, number] = [Infinity, Infinity, Infinity], hi: [number, number, number] = [-Infinity, -Infinity, -Infinity];
+  const add = (p: readonly number[]): void => { for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a]!, p[a]!); hi[a] = Math.max(hi[a]!, p[a]!); } };
+  for (const r of refs) {
+    const p = sc.parts[r] as { bbox?: { min: readonly number[]; max: readonly number[] }; mesh?: readonly number[] } | undefined;
+    if (!p) continue;
+    if (p.bbox) { add(p.bbox.min); add(p.bbox.max); }
+    else if (p.mesh && p.mesh.length >= 3) for (let k = 0; k + 2 < p.mesh.length; k += 3) add([p.mesh[k]!, p.mesh[k + 1]!, p.mesh[k + 2]!]);
+    else { const o = outlineOf(get, sc.parts[r]!); if (o.shape === "segment") { add(o.a); add(o.b); } else if (o.shape === "polyline") o.pts.forEach(add); else if (o.shape === "circle") { add(o.center.map((v) => v - o.radius)); add(o.center.map((v) => v + o.radius)); } }
+  }
+  if (!Number.isFinite(lo[0]) || !Number.isFinite(hi[0])) return s;
+  const pr = projector(s.cam, env.w, env.h);
+  let [x0, y0, x1, y1, out] = [Infinity, Infinity, -Infinity, -Infinity, false];
+  for (const x of [lo[0], hi[0]]) for (const y of [lo[1], hi[1]]) for (const z of [lo[2], hi[2]]) {
+    const c = pr.project([x, y, z]);
+    if (!c || c[0] < 0 || c[1] < 0 || c[0] > env.w || c[1] > env.h) { out = true; continue; }
+    x0 = Math.min(x0, c[0]); y0 = Math.min(y0, c[1]); x1 = Math.max(x1, c[0]); y1 = Math.max(y1, c[1]);
+  }
+  if (!out && Math.max(x1 - x0, y1 - y0) >= settings.view.bringMinPx) return s;
+  const centre: Vec3 = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+  const radius = Math.max(1, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2);
+  return animateTo(s, frame(s.cam, centre, radius * 1.6), env.now); // (with room round it: it is looked at among what is beside it, not filling the page)
+}
 /** The Reset camera button: the view goes to the thing that was last in view (else the last there is), looked at from the home direction (`in_303`). */
 export function doResetView(s: AppState, env: Env): AppState {
   const t = resetTarget(s);

@@ -3,7 +3,7 @@ id: dec_model_panel
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2007, in_2006, in_2005, in_2004, in_2002, in_2001, in_2000, in_1999, in_1994, in_1993, in_1991, in_1989, in_1988, in_1987, in_1986, in_1985, in_612, in_613, in_622, in_632, in_636, in_637, in_638
+human_input: in_2009, in_2008, in_2007, in_2006, in_2005, in_2004, in_2002, in_2001, in_2000, in_1999, in_1994, in_1993, in_1991, in_1989, in_1988, in_1987, in_1986, in_1985, in_612, in_613, in_622, in_632, in_636, in_637, in_638
 date: 2026-11-16
 depends_on:
   - dec_history_navigation: the Steps tab is that History, unchanged
@@ -76,6 +76,8 @@ The older text below describes what was built before and is kept where it still 
 - **The icons of a row (`in_2005`).** An eye, a pencil and a cross, always in that order and in the same three places, so they line up down the list; a row that has not got one leaves its place empty. They show on the row that is chosen, open or under the pointer; on the other rows only a closed eye and a pencil that is on stay.
 
 - **Choosing a row, and what ends an operation (`in_2006`, `in_2007`).** A row that is chosen shows what it is about while it is chosen and changes no eye: a step's row lights the faces it made (a round, a chamfer), else its bodies, else what it worked on; a hidden sketch's row shows the sketch until something else is selected; only the eye keeps a thing shown or hidden. The bar and the pencil are what go to a step. The icons are an eye, a pencil and a trash can. The pencil of a step opens it again the way it was made, by its kind: a gear, a cam or a planetary set in its box, a repeat with its bubbles, a step with a face of its own by that face's arrow, the others by their numbers in the list. What belongs to an operation that is open and what ends it is one table, `interaction/opfamily.ts`: inside (never ends it: its helpers, the bubbles of constraints and of the X Y Z mover, looking round), own (click, drag, typing, Esc, undo: their code sees to the operation), outside (everything else: the operation is ended, what it made kept, and then the press acts).
+
+- **One rule for a step's pencil, and the camera (`in_2008`, `in_2009`).** Nothing of the page's state is kept with a step. The pencil goes to the step, selects what it is about, brings it into view and opens that kind's editor in its state; which editor each kind of step has is one table (`STEP_EDITOR`, `interaction/control/modal.ts`), and a kind that is added does not compile until it is in it. The camera comes to what a chosen row or a pencil is about only when some of it is off the page or it is very small on it, keeping its direction; not while the bar is dragged.
 
 ## Rationale
 

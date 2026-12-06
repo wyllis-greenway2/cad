@@ -14,7 +14,7 @@ import type { AppState, Env } from "./control/state.ts";
 import { animateTo, planeView } from "./control/state.ts";
 import { doHover, doClick, doMenu, doHold, doTapAim, doMovePoint, settleAwaiting } from "./control/pointer.ts";
 import { doCut } from "./control/select.ts";
-import { doPan, doWalk, doSwivel, doZoom, doLook, doKeepNormal, doHome, doResetView } from "./control/viewing.ts";
+import { bringIntoView, doPan, doWalk, doSwivel, doZoom, doLook, doKeepNormal, doHome, doResetView } from "./control/viewing.ts";
 import { doDragMove, doDragEnd } from "./control/handles.ts";
 import { doSimilarRule, doGroup, doUngroup } from "./control/select.ts";
 import { doBodiesAction } from "./control/bodies.ts";
@@ -152,6 +152,8 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     else if (next.panel !== s.panel && (next.panel === "history" || next.panel === "sketches")) next = { ...next, sketchHid: null }; // (the list was opened: it has been found, `in_2003`)
     else if (h.said === null && !next.op) next = { ...next, sketchHid: { ...h, said: env.now } };
   }
+  // what a row of a list is about is brought into view when it is out of it (`in_2009`): a row chosen, a step's pencil. Not while the bar is dragged: the model is changing under it
+  if (((i.type === "panelRow" && (i.act === "select" || i.act === "pick")) || i.type === "stepEdit") && !next.anim) next = bringIntoView(next, selectionOf(next.session), env);
   // a step opened again with its pencil at an earlier point (`in_2006`): when its operation is closed (kept or given up) the model goes back to the end of the history, where it was
   if (next.stepBack && !next.op) {
     const h = next.session.history;

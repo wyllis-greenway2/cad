@@ -820,6 +820,19 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
  * The pencil of a step (`in_2006`): the model goes to that step, in the view and in the list, and the step is opened again as it was made, its arrow on the face it moves and its number in the bubble, to be
  * pulled or typed (an extrusion's end, a push / pull's, a round's or a chamfer's face). A step with no such face has its numbers opened in the list instead. The pencil again closes the numbers.
  */
+/**
+ * HOW EACH KIND OF STEP IS OPENED AGAIN BY ITS PENCIL (`in_2009`): the one table. The rule is the same for all: the model goes to the step, what the step is about is selected and brought into view, and
+ * the step's own editor is opened in its state. A body that is a gear, a cam or a planetary set opens its box whatever step made it. A kind of step that is added does not compile until it is in here.
+ *   arrow:   the face the step made or moved, with its arrow and its number in the bubble (pulled or typed)
+ *   repeat:  the repeat's bubbles
+ *   numbers: its numbers in the list (it has no editor of its own in the view yet)
+ */
+const STEP_EDITOR: Record<ReturnType<typeof sceneOf>["steps"][number]["type"], "arrow" | "repeat" | "numbers"> = {
+  extrude: "arrow", pushPull: "arrow", edgeMod: "arrow",
+  pattern: "repeat",
+  move: "numbers", rotate: "numbers", scale: "numbers", revolve: "numbers", loft: "numbers", sweep: "numbers", hollow: "numbers", combine: "numbers", reshape: "numbers",
+  toothChamfer: "numbers", chamferBody: "numbers", chamferEnds: "numbers", sewBodies: "numbers", delete: "numbers", import: "numbers", importMesh: "numbers",
+};
 /** What a step is about, to be lit when its row is chosen (`in_2007`): the faces it made when it has faces of its own (a round's, a chamfer's), else the bodies it made, else what it worked on. */
 function partsOfStep(sc: ReturnType<typeof sceneOf>, id: string): Ref[] {
   const st = sc.steps.find((x) => x.id === id);
@@ -843,7 +856,10 @@ export function doStepPencil(s: AppState, id: string | null, now = 0): AppState 
   if (set) return { ...chosen, tool: editPlanetaryTool(set), op: null, stepEdit: null };
   const gear = about.map((r) => gearOfSelection(sc, r)).find((g) => !!g);
   if (gear) return { ...chosen, tool: gear.spec.cam ? editCamTool(gear) : editGearTool(gear), op: null, stepEdit: null };
-  if (sc.steps.find((x) => x.id === id)?.type === "pattern") return doRepeatEditStep(chosen, id);
+  const kind = sc.steps.find((x) => x.id === id)?.type;
+  const editor = kind ? STEP_EDITOR[kind] : "numbers";
+  if (editor === "repeat") return doRepeatEditStep(chosen, id);
+  if (editor === "numbers") return { ...chosen, stepEdit: id };
   const rank = (ref: Ref): number => { const e = faceEdit(sc, ref); return !e || !("step" in e) || e.step !== id ? 0 : e.kind === "depth" ? (e.along === 1 ? 3 : 2) : 1; };
   let face: Ref | null = null, best = 0;
   for (const p of Object.values(sc.parts)) if (p.kind === "plane" && p.origin === "body") { const k = rank(p.ref); if (k > best) { best = k; face = p.ref; } }
