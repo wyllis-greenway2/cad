@@ -108,6 +108,7 @@ export type Intent =
   | { type: "stepSet"; id: string; key: string; value: number }
   | { type: "stepLink"; id: string; key: string; expr: string }
   | { type: "paramSet"; name: string; expr: string }
+  | { type: "rename"; id: string; name: string }
   | { type: "paramRemove"; name: string }
   /** the text of a field of the value box changed (a tool's field, or the operation's one number) */
   | { type: "entry"; field: number; text: string }

@@ -7823,3 +7823,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1993 — 2026-12-06 — directive
 > after you edit an extrude and click it again then it never lets you edit anymore. Also the bodies don't have eye. The bodies should have eye and pencil just like the sketch, no delete. They should always be styled the same filtered or not.
+
+## in_1994 — 2026-12-06 — directive
+> can we have it so you can rename sketches and bodies?

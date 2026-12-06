@@ -68,6 +68,8 @@ export type Command =
   | { type: "setFixed"; body: string; on: boolean }
   /** what a body is made of (`in_565`): `body` is the name it keeps through the history, `material` a material id (empty takes the tag off) */
   | { type: "setMaterial"; body: string; material: string }
+  /** a body (by its name, as for `hard`) or a sketch (by its id) is given a name of the human's, or with an empty name goes back to its number (`in_1994`) */
+  | { type: "rename"; id: string; name: string }
   /** a gear assembly model that can be played (`modelplay.ts`): how it moves and which body is which of its parts */
   | { type: "modelPlay"; record: ModelPlay }
   | { type: "keyway"; record: KeywayRecord }
@@ -341,6 +343,12 @@ export function apply(s: Scene, c: Command): Result<Scene> {
     case "unglue": return removeGlue(s, c.body);
     case "keyway": return (s.keyways ?? []).some((k) => k.id === c.record.id) ? err(`the keyway ${c.record.id} is made already`) : ok({ ...s, keyways: [...(s.keyways ?? []), c.record] });
     case "modelPlay": return (s.models ?? []).some((m) => m.id === c.record.id) ? err(`the model ${c.record.id} is made already`) : ok({ ...s, models: [...(s.models ?? []), c.record] });
+    case "rename": {
+      const name = c.name.trim().slice(0, 60);
+      const { [c.id]: _old, ...rest } = s.names ?? {};
+      const names = name ? { ...rest, [c.id]: name } : rest;
+      return ok({ ...s, names: Object.keys(names).length ? names : undefined });
+    }
     case "setMaterial": {
       const m = c.material.trim();
       if (m.length > MATERIAL_MAX || /[\u0000-\u001f]/.test(m)) return err(`a material name is plain text of at most ${MATERIAL_MAX} letters`);

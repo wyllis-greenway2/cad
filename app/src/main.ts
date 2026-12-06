@@ -133,6 +133,7 @@ const panel = createPanel(document.body, {
   set: (id, key, value) => dispatch({ type: "stepSet", id, key, value }),
   link: (id, key, expr) => dispatch({ type: "stepLink", id, key, expr }),
   param: (name, expr) => dispatch({ type: "paramSet", name, expr }),
+  rename: (id, name) => dispatch({ type: "rename", id, name }),
   unparam: (name) => dispatch({ type: "paramRemove", name }),
   undo: () => dispatch({ type: "undo" }),
   redo: () => dispatch({ type: "redo" }),

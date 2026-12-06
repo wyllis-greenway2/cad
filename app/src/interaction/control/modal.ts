@@ -747,7 +747,7 @@ function doSketchEdit(s: AppState, kid: string, now: number): AppState {
   const turned = turnToPlane({ ...s, menu: null, tool: null }, pl, false, now);
   if (!turned.sketchOn) return say("the plane of this sketch cannot be looked at");
   return { ...turned, sketchOn: { ...turned.sketchOn, edit: { id: kid, shown: st && s.showSketch !== st ? st : null } }, showSketch: st ?? s.showSketch,
-    session: { ...turned.session, sketchNow: { id: kid, plane: ref }, message: `${sketchLabel(kid)} is open: what is drawn now belongs to it. Exit sketch closes it.` } };
+    session: { ...turned.session, sketchNow: { id: kid, plane: ref }, message: `${sketchLabel(kid, sc)} is open: what is drawn now belongs to it. Exit sketch closes it.` } };
 }
 function doSketchPick(s: AppState, id: string): AppState {
   const sc = sceneOf(s.session);
