@@ -149,7 +149,7 @@ test("a keyed hole is remembered in the command that made it (one undo takes bot
   const n = st.session.history.commands.length;
   const undone = reduce(st, { type: "undo" }, env);
   assert.ok(!(scene(undone.session).keyways ?? []).length, "one undo takes the cut and its record");
-  assert.ok(undone.session.history.commands.length === n && undone.session.history.cursor === n - 1, "one command was undone");
+  assert.ok(undone.session.history.commands.length === n - 1 && undone.session.history.cursor === n - 1, "one command was undone (and is off the list, `in_2023`)");
   // the chip of a keyed body
   const { frameOf } = await import("../src/interaction/frame.ts");
   const keyed = select({ ...st, tool: null }, bodies(st)[0]!.ref);
