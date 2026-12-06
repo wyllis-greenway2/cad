@@ -49,7 +49,7 @@ import { bodiesOfSelection } from "../objects.ts";
 import { constraintOwners, sketchLabel, stepOfBody } from "../panels.ts";
 import type { AppState } from "./state.ts";
 import { activeOp, movePivot, movePivotTo, gizmoOf } from "./handles.ts";
-import { withPose, orientApply, moverOp, putMover } from "./pose.ts";
+import { withPose, orientApply, moverOp, putMover, hasOrb } from "./pose.ts";
 import { doPlaneNew, doSheetMode, doSheetVisible, doSheetDelete, doSheetMove, typedSection, placeSection, sectionNow } from "./section.ts";
 import type { Vec3 } from "../../math/vec.ts";
 import { sub } from "../../math/vec.ts";
@@ -522,6 +522,13 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "combine:subtract") return startSubtract(closed);
   if (id === "combine:add" || id === "combine:intersect") return doCombine(closed, id.slice(8) as "add" | "intersect");
   if (id === "select:ungroup") return doUngroup(closed);
+  if (id === "mover:orient") { // the icon on the orb, from turning: the mover itself is oriented, as a click on the orb began it (`in_2020`)
+    const mover = s.op ?? activeOp(s);
+    if (!mover || !hasOrb(mover.kind)) return s;
+    const op0: Op = s.op ?? { ...mover, auto: false };
+    return { ...s, menu: null, moverSphere: true, moverWas: { pivot: op0.pivot, ...(op0.frame ? { frame: op0.frame } : {}), ...(op0.frameKept ? { frameKept: op0.frameKept } : {}) }, op: op0, handleSel: null, lockAxes: [] };
+  }
+  if (id === "mover:move") return doBegin(s.moverSphere ? orientApply(s) : s, "move", now); // (and round again: the orientation is kept, and the arrows move the body)
   if (id === "hollow:invert" && s.op?.kind === "hollow" && s.op.hollowMode && s.op.hollowMode !== "closed") return { ...s, op: { ...s.op, hollowMode: s.op.hollowMode === "keep" ? "open" : "keep" }, session: { ...s.session, message: null } };
   if (id === "view:section") return doPlaneNew(closed, true);
   if (id === "world:toggle") return { ...closed, worldHidden: !s.worldHidden };

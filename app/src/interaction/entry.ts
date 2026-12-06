@@ -287,7 +287,10 @@ export function moveEntries(op: Op, g: Gizmo | null, offset: Vec3, held: readonl
   const arrow = g.handles.find((h) => h.id === `move:${"xyz"[i]}`);
   if (!arrow) return [];
   const typed = op.typed !== "";
-  return [{
+  // every arrow that is chosen has its number, always (`in_2020`): the one being set can be typed into, the others say where the body has gone along them
+  const others: Entry[] = held.filter((k) => k !== i).flatMap((k) => { const a = g.handles.find((h) => h.id === `move:${"xyz"[k]}`); return a ? [{ fields: [{ label: `Move along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: roundedText(offset[k]!), active: false, typed: false, index: k }], unit: "mm", at: a.points.at(-1)!, from: g.centre }] : []; });
+  if (held.length && !held.includes(i as 0 | 1 | 2)) return others;
+  return [...others, {
     fields: [{ label: `Move along ${"XYZ"[i]}`, short: "XYZ"[i]!, value: typed ? op.typed : roundedText(offset[i]! + (valueOf(op) ?? 0)), active: true, typed, index: i }],
     unit: "mm", at: arrow.points.at(-1)!, from: g.centre,
   }];

@@ -360,11 +360,11 @@ function withScreen(d: Drag, h: Handle, pr: ReturnType<typeof projector>, x0: nu
 }
 
 /** A selected whole body dragged free (`in_291`): it goes where the pointer goes on the plane through its middle that faces the camera, as one move step that is made when it is let go (the picture of it moving is the graphics card's). */
-/** A body dragged free stops where a face of it comes into the plane of another body's face, or an axis onto another's (`in_2018`); not while it is held to chosen axes. */
+/** A body dragged free stops where a face of it comes into the plane of another body's face, or an axis onto another's (`in_2018`); only when all three arrows are chosen (a free move). */
 function moveBody(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env): AppState {
   const next = moveBodyFree(s, i, env);
   const free = next.op?.free;
-  if (!free || next.op === s.op || s.lockAxes.length) return next.bodySnap.length ? { ...next, bodySnap: [] } : next;
+  if (!free || next.op === s.op || s.lockAxes.length !== 3) return next.bodySnap.length ? { ...next, bodySnap: [] } : next;
   const sc = sceneOf(next.session);
   const bodies = new Set([...next.op!.parts, ...selectionOf(next.session)].map((r) => bodyOfPart(sc, r)).filter((b): b is Ref => !!b));
   const hit = moveSnap(sc, bodies, free, nearTolMm(s.cam), onPage(projector(s.cam, env.w, env.h), env));
@@ -429,7 +429,7 @@ function orbitOrCorner(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: 
       const body = first ? objectOf(sc, first.ref) : null;
       const sel = selectionOf(s.session);
       // the bodies that are selected are dragged together (`in_345`): pressing on any of them takes them all
-      if (body && sc.parts[body]?.kind === "body" && sel.length >= 1 && sel.includes(body) && sel.every((r) => sc.parts[r]?.kind === "body")) {
+      if (body && s.lockAxes.length /* (a body moves only along the arrows that are chosen, all three for a free move, `in_2020`) */ && sc.parts[body]?.kind === "body" && sel.length >= 1 && sel.includes(body) && sel.every((r) => sc.parts[r]?.kind === "body")) {
         const centre = bodyCentre(sc, body);
         const start = centre ? onViewPlane(s.cam, centre, pr.ray(i.x - i.dx, i.y - i.dy)) : null;
         const op = startOp(sc, sel, "move", viewAxes(s.cam));

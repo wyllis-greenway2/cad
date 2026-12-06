@@ -759,7 +759,7 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
   if (hit && hit.id.startsWith("move:") && (!s.op || s.op.kind === "move") && !s.repeat) {
     const k = "xyz".indexOf(hit.id[5]!) as 0 | 1 | 2;
     const only = s.lockAxes.length === 1 && s.lockAxes[0] === k;
-    return { ...base, lockAxes: only ? [] : [k], handleSel: hit.id, gizmoHover: hit.id, ...(sectionNow(s) ? { session: { ...base.session, message: heldWords(only ? [] : [k], "the plane") } } : {}) };
+    return { ...base, lockAxes: only ? [] : [k], handleSel: only ? null : hit.id, gizmoHover: hit.id, ...(sectionNow(s) ? { session: { ...base.session, message: heldWords(only ? [] : [k], "the plane") } } : {}) };
   }
   // the orb's position arrows hold its drag to the axes chosen (`in_652`): a click on one holds it to that axis alone (a second click lets it go free), Shift adds an axis or takes one out (two held: the plane of the two)
   if (hit && /^piv:[xyz]$/.test(hit.id) && (s.op?.kind === "revolve" || s.moverSphere) && !s.repeat) {

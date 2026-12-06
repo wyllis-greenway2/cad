@@ -6362,3 +6362,12 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 **Not sure of, to look at in the page:** that `op.origin + op.normal * value` is where the pulled face is (assumed from the arrow); that the offer's click reaches `recent:` while a pull is open; that a face's refs after the step are found (they are found again by place, not by name); a pull can snap to a parallel face of its own body (meant) including its own far side (not meant, but only within the snap distance).
 **Not built:** offers for a selection that is nearly true (a face selected, a neighbour nearly level); a key that turns the snaps off; snaps while a body is moved by its arrows or held to axes; world planes as targets; a same-body constraint.
 **Touches what everything shares:** the controller and `frameOf`. A testing session is due.
+
+## Handoff 1703
+**`in_2020`, typecheck only (written while the testing session's unit run was going; that run does not cover it).**
+- *Arrows chosen:* `control/pointer.ts` (a second click on the only chosen arrow also drops `handleSel`); `frame.ts` no longer lights the arrow of `op.axis` as chosen for a move (the likely cause of "does not select in and out": it stayed lit whatever Shift did); `entry.ts` `moveEntries` gives every chosen arrow its number; the numbers show whenever arrows are chosen.
+- *No free drag unless arrows are chosen:* `control/handles.ts`, the press on a selected body needs `lockAxes`; three chosen is the free move (and the only case the body snaps of `in_2018` act in).
+- *Arcs:* `gizmo.ts` `ring(..., arc)`: the mover's three, 66 degrees of the quarter between the other two axes, head at the end. The revolve's rings, the joint's and the section plane's (`rot:` at line 249) are still full circles.
+- *The switch on the orb:* `Frame.modeSwitch.on`; `ui/modeswitch.ts` puts it on the centre; `runAction` `mover:orient` and `mover:move` in `control/modal.ts`. **It covers the orb:** a click or a drag on the orb itself no longer reaches it for a move or a turn (the orb dragged free in the orient mode; the orb clicked to go between true and turned axes). Said to the human.
+- *Offers:* `suggest.ts` `constraintsFor`: the list of everything that fits is only what `shiftOf` can make. Mates of bodies are still offered by `enabled` alone, not by a try.
+**Out of date by this, for the testing session:** tests of the free drag with nothing chosen, of the rotate icon at the upper left, of full rings, of one leftover offer shown untried.

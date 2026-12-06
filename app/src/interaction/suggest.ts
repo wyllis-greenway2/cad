@@ -130,12 +130,14 @@ function constraintsFor(scene: Scene, selection: readonly Ref[], tol = 0, seen?:
   for (const sn of guideSnaps(scene, ends, () => true)) { const a = sn.parts.every((r) => selection.includes(r)) ? null : snapAction(scene, sn); if (a) near.push({ id: `recent:snap|${sn.kind}|${sn.parts.join("|")}`, label: a.label, kind: sn.kind, parts: [...sn.parts] }); }
   for (const e of ends) for (const line of middleOf(scene, e)) if (!selection.includes(line)) near.push({ id: `recent:${e}|mid:${line}`, label: "At the middle", kind: "midpoint", parts: [e, line] });
   const reach = Math.max(tol, 1e-6);
+  const far = (a: (typeof fits)[number]) => shiftOf(scene, `${a.id}|${a.parts.join(",")}`, () => a.run());
+  const can = fits.filter((a) => far(a) !== Infinity); // (`in_2020`: nothing is offered that the try says cannot be made, in the list of everything that fits either: a line held horizontal is not offered vertical)
   const true_ = fits.filter((a) => HOW_OFFERED[a.id]?.by !== "list").map((a) => ({ a, far: shiftOf(scene, `${a.id}|${a.parts.join(",")}`, () => a.run()) })).filter((x) => x.far <= reach).sort((x, y) => x.far - y.far).map((x) => x.a);
   const asItem = (a: (typeof fits)[number]): Suggestions["items"][number] => ({ id: a.id, label: a.label, parts: a.parts });
   // (`in_1928`: the "⋯" hides two or more, never one, which is shown as it is; pressed, it stays where it is and the rest come out beside what was shown, in the same order, so nothing lands under the pointer
   // and a second press puts them back)
   const first = [...near, ...true_.map(asItem)].slice(0, settings.sketch.offerMax);
-  const rest = [...near, ...fits.map(asItem)].filter((x) => !first.some((f) => f.id === x.id));
+  const rest = [...near, ...can.map(asItem)].filter((x) => !first.some((f) => f.id === x.id));
   const items = rest.length < 2 ? [...first, ...rest] : all ? [...first, ...rest, { id: OFFER_ALL, label: "Fewer: only what is nearly so" }] : [...first, { id: OFFER_ALL, label: `${rest.length} more that fit` }];
   if (!items.length) return null;
   // by the selection: the middle of what is selected
