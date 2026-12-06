@@ -7993,3 +7993,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2044 — 2026-12-06 — question
 > Maybe then instead it would make sense to go from middle of face to break through point or wherever the user clicked? So there is a fall back for face selections that don't have a user click? Also I think curved surfaces need to show their diameter or radius value not a material thickness value. Also how do we show to the user what is being measured? should we have one arrow tip coming normal out of the material, and then a dashed arrow in the other direction showing the measured points to make it more obvious?
+
+## in_2045 — 2026-12-06 — approval
+> go, build it that way
