@@ -7974,3 +7974,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2038 — 2026-12-06 — question
 > I feel like there must be a logically cleaner way to think about body modifications. Wouldn't the cleanest model be that modifications are always just additive. Fillets and chamfers are edge types not modifications, so they always just follow the edge around. They would belong to an edge and follow it around always, the edge has its position in history, the chamfers and fillets have relation to each other based off when the were applied relative to edge creation and each other?
+
+## in_2039 — 2026-12-06 — question
+> do you think this is a good idea or stupid? also if it did fail, would it just fail the chamfers and fillets and let the user reapply them? because that would be a less bad failure I think.
