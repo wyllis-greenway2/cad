@@ -8133,3 +8133,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2085 — 2026-12-06 — question
 > [three screenshots + model_46.json] what is this little part?
+
+## in_2086 — 2026-12-06 — directive
+> go, build the real fix and pin the fault
