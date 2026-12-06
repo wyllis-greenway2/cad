@@ -1,4 +1,4 @@
-// A drag that a constraint holds back follows the one rule while it is made and when it is let go (`inv_constraint_uniformity`, `in_1173`).
+// A side pulled by its arrow is a change to the body, not to the sketch (`in_2036`): a constraint on the sketch does not hold the drag back, while it is made or when it is let go. (Before, the pull moved the sketch's side and a locked length refused it, `in_1173`.)
 import test from "node:test";
 import assert from "node:assert/strict";
 import { kernel } from "../src/compiler/kernel/index.ts";
@@ -30,8 +30,10 @@ function lockedBox(): AppState {
   return { ...createState(s), cam: homeCamera() };
 }
 
-test("a side held by a locked length, dragged by its arrow: while it is pulled and when it is let go, the constraint is named, flashes, and offers to be deleted", () => {
+test("a side whose length is locked in the sketch, dragged by its arrow: the pull is a step of the body, so while it is pulled and when it is let go no constraint is named or flashes and nothing is refused; the sketch and its lock stay (`in_2036`)", () => {
   let st = lockedBox();
+  const drawn = () => Object.values(scene(st.session).parts).filter((p) => p.kind === "corner" && p.origin === "drawn").map((p) => (p as unknown as { at: Vec3 }).at.map((v) => Math.round(v * 1e6) / 1e6));
+  const [cornersBefore, relationsBefore, meshBefore] = [drawn(), scene(st.session).relations, st.session.outcome.kernel!.mesh];
   const side = Object.values(scene(st.session).parts).find((p) => p.kind === "plane" && p.origin === "body" && !p.curved && Math.abs(p.at[0] - 40) < 1e-6 && p.u[0] === 0 && p.v[0] === 0)!;
   st = { ...st, session: { ...st.session, click: { ...st.session.click, selection: [side.ref] } } };
   st = reduce(st, { type: "begin", name: "pushpull" }, env);
@@ -48,11 +50,26 @@ test("a side held by a locked length, dragged by its arrow: while it is pulled a
     [lx, ly] = [x, y];
   }
   const during = frameOf(mid, env, 0);
-  assert.ok(during.flash && during.flash.victims.length > 0, "while it is pulled and held back, the constraints that hold it flash red");
-  assert.match(during.message, /the constraints on the sketch would put it back/, "and it is said");
-  assert.ok(during.annotations.some((a) => during.flash!.victims.includes(a.id)), "their bubbles are shown, red");
+  assert.equal(during.flash, null, "while it is pulled nothing holds it back: no constraint flashes");
+  assert.equal(during.message, "", "and nothing is said");
+  assert.equal(during.notices.find((n) => n.kind === "refusal"), undefined);
+  assert.ok(Math.abs(mid.op!.value! - 10) < 1e-6, `the arrow followed the pointer the whole 10 mm (${mid.op!.value})`);
+  assert.notEqual(during.mesh, meshBefore, "the body is shown as it would be");
   const done = reduce(mid, { type: "dragEnd" }, env);
-  assert.ok(done.session.conflict && done.session.conflict.culprits.length > 0 && done.flash, "let go: refused, and they flash");
-  assert.equal(scene(done.session).steps.map((x) => x.type).join(","), "extrude", "nothing was added");
-  assert.equal(frameOf(done, env, 0).notices.find((n) => n.kind === "refusal")?.action?.label, "Delete constraints to proceed", "with the button that deletes them");
+  assert.equal(done.session.conflict, null, "let go: not refused");
+  assert.equal(done.flash, null, "nothing flashes");
+  assert.equal(done.session.message, null);
+  assert.equal(frameOf(done, env, 0).notices.find((n) => n.kind === "refusal"), undefined, "no button to delete constraints: none is in the way");
+  // the pull was made, as a push / pull step of the face at x = 40, 10 out: the block is 50 wide
+  assert.equal(scene(done.session).steps.map((x) => x.type).join(","), "extrude,pushPull");
+  const p = scene(done.session).steps[1]!.params;
+  assert.ok(Math.abs(Number(p.depth) - 10) < 1e-6 && Math.abs(Number(p.nx) - 1) < 1e-9 && Math.abs(Number(p.fd) - 40) < 1e-9, JSON.stringify(p));
+  assert.deepEqual(done.session.outcome.errors, {});
+  assert.ok(Math.abs(done.session.outcome.kernel!.volume! - 50 * 20 * 20) < 0.5, `a block of 50 x 20 x 20 (${done.session.outcome.kernel!.volume})`);
+  assert.ok(Math.abs(done.session.outcome.kernel!.bbox!.max[0] - 50) < 1e-6);
+  // the sketch is as drawn, 40 x 20, and its length is still locked at 40
+  st = done;
+  assert.deepEqual(drawn(), cornersBefore);
+  assert.deepEqual(scene(done.session).relations, relationsBefore);
+  assert.ok(scene(done.session).relations.some((r) => r.kind === "length" && r.value === 40 && r.locked), "the lock is there");
 });
