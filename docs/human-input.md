@@ -7925,3 +7925,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2023 — 2026-12-06 — directive
 > run a testing session, The icon on the mover orb is off. When in xyz it should show the rotate icon to indicate that is the next thing available on click. Also it doesn't have an icon to cycle into orb orientation mode at all. It should be able to fully cycle on clicks through all modes over and over. Also the rotate arrows I think need 3/4 arcs, not 1/4 arcs. Also I noticed that ctrlz and ctrl y dont actually undo and redo, it just seems to move in history. Don't you think it would make more sense that it actually undoes and redoes including the historical record?
+
+## in_2024 — 2026-12-06 — question
+> [screenshot attached: a selected line with one end being dragged; an amber horizontal bubble with a small open lock stands on the line, and a teal horizontal bubble stands by the dragged end.]
+> If I draw a line, and then grab a vertice and rotate it, it gets to a point where it snaps and that shows both a blue horizontal constraint icon and the suggested horizontal constraint icon, isn't this redundant? what is the purpose of the blue one? shouldn't it just rely on the suggested bubbles to indicate what it is snapping to since they are supposed to always be synced?
