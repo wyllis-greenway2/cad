@@ -6416,3 +6416,9 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 - The flash through bodies: `Frame.highlight.through` is a number (`throughNow` in `frame.ts`: full for `settings.view.throughHold` of `throughMs`, then a smooth fade); `buildHighlight` (`ui/view/highlight.ts`) adds faded copies drawn through, over the highlight, and builds again each frame while it fades.
 - **Asked, not built:** whether the extrude that makes a body should be one row with the body in History (the answer given is in the session's report; the human decides).
 **Expected out of date:** tests of the arcs' span, and of `highlight.through` as a boolean.
+
+## Handoff 1710
+**`in_2028`, typecheck only; written while the testing session's unit run of `in_2023` was going. It touches what everything shares (the kernel on its thread, the page's draw loop): a testing session in the page is worth asking for.**
+- **The model flashing back to before an undo.** The kernel on its thread (`app/src/kernel-async.ts`) gives, while it works, "the last result there was": `last`, which was what the thread *finished* last. An answer taken from its cache (the model after Ctrl+Z, or at an earlier step of History) never became `last`. So after a move and its undo, the next change showed the moved model until its own answer came. Now the page tells the kernel each frame which answer is drawn (`Kernel.showing`, called in `main.ts` before `frameOf`), and that is what stands in.
+- **Asked, not built:** one row for a body and the extrude that made it (`in_2027`, `in_2028`): recommended as a change to the list only (`panels.ts`), the model's steps and bodies staying two things; the human decides.
+**Not looked for:** the other places a picture is kept beside the state and can be out of date (the rough preview of a pull, the ghost face, the highlight's key, the sections' thread): each is its own cache with its own rule.

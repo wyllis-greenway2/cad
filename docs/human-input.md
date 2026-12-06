@@ -7938,3 +7938,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2027 — 2026-12-06 — directive
 > report when the testing session is done, When you select a sketch or body in the history, it does flash, but I want the flash to be smoother and fade out, not just cut abruptly.  Also the orb still doesn't cycle between its modes by clicking on the icon available. Also the rotate arcs are still not right, lets try 1/2 arcs, and lets try having them all cross over each other at their mid point. Also what is the point of having an extrude entry and a body entry in history? arent they really the same thing? a body is always just the first extrude, other extrudes could happen, like possibly a negative cut extrude into a body etc etc, but would it make sense to just call the extrude that creates a body a body?
+
+## in_2028 — 2026-12-06 — question
+> [attached: a screen recording, Screencast_from_2026-12-06_10-18-10.webm]
+> Do you think it is a good idea to go, build the merged body row? It might make the UI simpler for the human but will it cause bugs in the code and or problems in our logic model? Also I noticed an issue where if you move an object, then ctrl z, then modify the object like change its diameter, it flashes back to the position before ctrl z momentarily. See video. I noticed we have this state flash problems a lot, maybe we never did a good root cause fix for this type of problem? what do you think?

@@ -176,6 +176,11 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     eye: undefined as Vec | undefined,
     init: () => ready,
     clear() { last = EMPTY; },
+    /**
+     * The answer that is drawn now. `last` was only what the thread finished last, and an answer taken from the cache (the model after Ctrl+Z, or at an earlier step) is not that: the next change then showed, until
+     * its own answer came, the model as it was before the undo (`in_2028`: a body moved, the move undone, its diameter changed: it stood where it had been moved to for a moment).
+     */
+    showing(r: KernelResult) { if (!r.stale) last = r; },
     get pending() { return busy !== null || queued !== null || exports.length > 0; },
     exportMesh(graph: KernelGraph, quality: ExportQuality): Promise<ExportResult> {
       return new Promise((resolve) => { exports.push({ graph, quality, resolve: (r) => resolve(r as ExportResult) }); pump(); });

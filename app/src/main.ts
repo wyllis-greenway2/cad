@@ -729,6 +729,7 @@ function frame(now: number) {
     const dragging = !!state.drag && !!state.op;
     engine.draft = dragging;
     engine.lite = dragging;
+    { const k = state.session.outcome.kernel; if (k && !k.stale) engine.showing?.(k); } // (what the kernel stands in with while it works is what is drawn now, not what it worked out last, `in_2028`)
     const f = frameOf(state, size, now, lastDevice === "touch");
     lastFrame = f;
     engine.draft = false;
