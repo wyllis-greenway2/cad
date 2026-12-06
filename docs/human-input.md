@@ -8037,3 +8037,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2058 — 2026-12-06 — approval
 > okay it works, what next?
+
+## in_2059 — 2026-12-06 — directive
+> run a testing session
