@@ -7834,3 +7834,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_1996 — 2026-12-06 — directive
 > [attached: a screen recording, Screencast_from_2026-12-06_07-09-20.webm]
 > when I do a chamfer or fillet, the arrow pops around after I let go
+
+## in_1997 — 2026-12-06 — preference
+> okay now I am wondering if we should make hiding the sketch more obvious so that a user can find where to see it again. So I think when the system auto hides a sketch, it should fade the sketch slowly, and have a little message that says "Sketch hidden after extrude" Undo" if you click the undo button, I think  it should open the history highlight the sketch, and undo the hidden part. This helps make it clear to a user where the sketch went, where they can find it again, why it went hidden, and how to hide and show again. What do you think?
