@@ -8047,3 +8047,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2061 — 2026-12-06 — question
 > so why does it offer virtical if it is not even close to vritical? should it just offer things that are close?
+
+## in_2062 — 2026-12-06 — question
+> but why do lines already not offer this but faces do? I thought that we had the same system for sketching and bodies?
