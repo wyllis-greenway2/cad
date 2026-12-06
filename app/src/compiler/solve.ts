@@ -10,7 +10,7 @@ import type { Plane, Lookup } from "../operation/part.ts";
 import { planeOfParts, pointOf, roundOf, relationKind, traceOfFace, curveMid } from "../operation/part.ts";
 import type { Command } from "../operation/commands.ts";
 import { apply } from "../operation/commands.ts";
-import { consumed } from "../operation/ownership.ts";
+import { consumed, usedBySteps } from "../operation/ownership.ts";
 import { solve } from "./solver/solver.mjs";
 import type { SolverConstraint } from "./solver/solver.mjs";
 
@@ -305,7 +305,7 @@ export function solveScene(scene: Scene): SolveOutcome {
   }
   const reports: PlaneReport[] = [];
   const moves: Command[] = [];
-  const used = consumed(scene);
+  const used = usedBySteps(scene);
   let cur = scene;
   for (const [planeRef, rels] of byPlane) {
     const plane = get(planeRef) as Plane;

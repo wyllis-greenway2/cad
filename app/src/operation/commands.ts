@@ -51,6 +51,8 @@ export type Command =
   | { type: "transformFigure"; parts: Ref[]; plane: Ref; newPlane: Ref; turns: { axis: 0 | 1 | 2; angle: number }[]; pivot: Vec3; translate: Vec3; /** made this many times bigger about `pivot`, after the turns (the same all ways; circles too) */ scale?: number; }
   /** hide bodies or show them again (`dec_hidden_bodies`): `refs` are the bodies' refs; how the model is looked at, not a step */
   | { type: "hideBodies"; refs: Ref[]; hidden: boolean }
+  /** the eyes of sketches turned on or off (`in_2079`): by sketch id; how the model is looked at, not a step */
+  | { type: "sketchEyes"; set: Record<string, boolean> }
   /** a named parameter is given a formula, or made (`dec_named_parameters`); the numbers tied to it are made again */
   | { type: "setParameter"; name: string; expr: string }
   /** a parameter is taken away (refused while a formula or a step uses it) */
@@ -308,6 +310,7 @@ export function apply(s: Scene, c: Command): Result<Scene> {
       const { hiddenBodies: _old, ...rest } = s;
       return ok(now.size ? { ...rest, hiddenBodies: [...now].sort() } : rest);
     }
+    case "sketchEyes": return ok({ ...s, sketchEyes: { ...(s.sketchEyes ?? {}), ...c.set } });
     case "held": return ok(s);
     case "refuse": return ok(s); // (the session says it and does not keep it as a step)
     case "setHard": { const hard = (s.hard ?? []).filter((b) => b !== c.body); return ok({ ...s, ...(c.on ? { hard: [...hard, c.body] } : hard.length ? { hard } : { hard: undefined }) }); }

@@ -2,7 +2,7 @@
 // This is the one object the app holds. Commands are checked against the whole scene, so a relation to a body corner or a drawing on a body face is valid
 // (the gap noted in Handoff 084).
 import { ROWS } from "./rows.ts";
-import { consumed } from "../operation/ownership.ts";
+import { usedBySteps } from "../operation/ownership.ts";
 import { mateStatus } from "../operation/mates.ts";
 import { putMatesBack, solveStanding, projectOnMates, mateHolders } from "./mate.ts";
 import { changeWords } from "./changewords.ts";
@@ -309,7 +309,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   if (held.length) return { ...s, message: `that would break ${held.length === 1 ? "a constraint" : "constraints"} (${held.join(", ")}): delete ${held.length === 1 ? "it" : "them"} to go on`, conflict: { culprits: [], victims: held, retry: c } };
   // a constraint to an edge of the body that the change took away, with no edge that looks like it: said, and the constraint flashes; the change stays (`in_309`)
   // (not one of a sketch the step used up, to a corner the step itself took away: a corner drawn on the body's corner is tied to it, `in_310`, and the cut made from it then flashed that tie red, `in_2031`; it holds nothing and says nothing)
-  const spent = consumed(next.history.scene);
+  const spent = usedBySteps(next.history.scene);
   const lost = (next.outcome.lost ?? []).filter((id) => !(s.outcome.lost ?? []).includes(id)).filter((id) => { const rel = next.history.scene.relations.find((r) => r.id === id); const mine = (rel?.parts ?? []).filter((r) => r.startsWith("d/")); return !(mine.length && mine.every((r) => spent.has(r as Ref))); });
   if (lost.length) return { ...next, message: `a constraint to an edge of the body has lost it (${lost.join(", ")}): no edge looks like it now; it holds nothing until the body is as it was`, conflict: { culprits: lost, victims: lost } }; // (the constraint holds nothing now: it flashes and can be deleted, `inv_constraint_uniformity`)
   // a sketch on a face whose face the change took away, or turned: said once; the change stays and the sketch stays where it was drawn (`in_1978`)

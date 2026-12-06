@@ -8110,3 +8110,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2078 — 2026-12-06 — question
 > would it be possible to make it so that an edge line and sketch line both just share one line until they diverge? In fact this isn't really a problem is it? so first off, a sketch already doesn't come into existence until an extrude happens right? so that should already solve it because it either cuts and leaves behind a real edge, or it extrudes positive and makes a new body flush with a real body edge. So maybe we just need a method to handle when lines, vertices, faces, or bodies are directly on each other already, maybe on click it should just offer a drop down menu to select the one you want?
+
+## in_2079 — 2026-12-06 — directive
+> go, start with the sketch eye and the copying

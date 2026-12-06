@@ -145,25 +145,42 @@ function bySketch(s: Scene): Map<string, Ref[]> {
  * What the extrusions have used up. Worked out once for a scene (a scene is never changed, a change makes a new one) and shared: it is asked for many times in one picture, by what is drawn,
  * what is picked, what is suggested, and working it out walks every face (`in_246`: it was 60 % of the time of a frame on a sketch with a few dozen curves). Callers must not change the set.
  */
-export function consumed(s: Scene): ReadonlySet<Ref> {
-  const all = consumedAll(s);
+export function consumed(s: Scene, eyes = true): ReadonlySet<Ref> {
+  const all = eyes ? consumedAll(s) : consumedProfile(s);
   if (!s.reveal) return all;
+  const memo = eyes ? revealedMemo : revealedProfileMemo;
   const hide = revealedOn(s);
-  const shown = revealedMemo.get(s);
+  const shown = memo.get(s);
   if (shown) return shown;
   const some = new Set(all);
   for (const r of all) if (hide(r)) some.delete(r);
-  revealedMemo.set(s, some);
+  memo.set(s, some);
   return some;
 }
+/** What the steps have used, whatever the eyes of the sketches say: the solver and the changes that are refused or said look here (an eye is how the model is looked at, it changes nothing that is held). */
+export const usedBySteps = (s: Scene): ReadonlySet<Ref> => consumed(s, false);
+/** Whether a sketch is shown (`in_2079`): the person's eye if it was turned, else shown until a step takes it. */
+export function sketchShown(s: Scene, k: string): boolean {
+  const eye = s.sketchEyes?.[k];
+  return eye !== undefined ? eye : !s.steps.some((st) => sketchesOfStep(s, st).includes(k));
+}
 const consumedMemo = new WeakMap<Scene, Set<Ref>>();
+const consumedProfileMemo = new WeakMap<Scene, Set<Ref>>();
 const revealedMemo = new WeakMap<Scene, Set<Ref>>();
+const revealedProfileMemo = new WeakMap<Scene, Set<Ref>>();
 
 function consumedAll(s: Scene): Set<Ref> {
   const known = consumedMemo.get(s);
   if (known) return known;
-  const made = consumedFresh(s);
+  const made = consumedFresh(s, true);
   consumedMemo.set(s, made);
+  return made;
+}
+function consumedProfile(s: Scene): Set<Ref> {
+  const known = consumedProfileMemo.get(s);
+  if (known) return known;
+  const made = consumedFresh(s, false);
+  consumedProfileMemo.set(s, made);
   return made;
 }
 
@@ -233,9 +250,15 @@ function sketchOf(s: Scene, st: Scene["steps"][number]): Set<Ref> {
   return out;
 }
 
-function consumedFresh(s: Scene): Set<Ref> {
+function consumedFresh(s: Scene, eyes: boolean): Set<Ref> {
   const out = new Set<Ref>();
   for (const st of s.steps) if (usesFigures(st)) for (const r of sketchOf(s, st)) out.add(r);
+  // the eyes the person turned (`in_2079`): a sketch that is shown is not used up, and one that is hidden is, whether or not a step took it
+  const turned = eyes ? s.sketchEyes : undefined;
+  if (turned) {
+    for (const r of [...out]) { const k = sketchIdOf(s, r); if (k && turned[k] === true) out.delete(r); }
+    for (const [k, on] of Object.entries(turned)) if (!on) for (const r of bySketch(s).get(k) ?? []) out.add(r);
+  }
   if (!out.size) return out;
   // what the plane's curves were cut into goes with what it was cut from: a piece with its curve, a crossing when every curve through it is hidden
   for (const p of Object.values(s.parts)) {
@@ -268,7 +291,7 @@ const numberOf = (id: string): number => { const m = /_(\d+)$/.exec(id); return 
  * changed; the dimensions, the tangents (always, even where one is the only thing that keeps two curves touching: it is the control of that contact, `in_242`) and everything that ties the profile to something outside it are. Relations made on the sketch afterwards by the human are not here: they were put there on purpose.
  */
 export function structuralRelations(s: Scene): Set<string> {
-  const profile = consumedAll(s);
+  const profile = consumedProfile(s);
   const out = new Set<string>();
   if (!profile.size) return out;
   const firstStep = Math.min(...s.steps.filter(usesFigures).map((st) => numberOf(st.id)).filter((n) => n >= 0), Infinity);

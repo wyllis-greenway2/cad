@@ -1,5 +1,6 @@
 // The scene as an operation graph for the kernel (`dec_clean_engine_design` section 7): steps in order, closed loops of lines (or a circle) as the profiles.
 // Pure: no kernel, no browser. A step that cannot be built is reported with the reason, and the steps after it that need it are skipped by the kernel.
+import { planesContaining } from "../operation/edgeplane.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { normalize, sub } from "../math/vec.ts";
@@ -119,9 +120,7 @@ export function buildGraph(scene: Scene): GraphResult {
     const planeOfEdges = (): Plane | undefined => {
       const pts = refs.flatMap((r) => { const l = get(r); return l?.kind === "line" ? [get(l.a), get(l.b)].flatMap((c) => (c?.kind === "corner" ? [c.at] : [])) : []; });
       if (pts.length < 3) return undefined;
-      const lies = (pl: Plane): boolean => { const n = normalOfPlane(pl); return pts.every((q) => Math.abs((q[0] - pl.at[0]) * n[0] + (q[1] - pl.at[1]) * n[1] + (q[2] - pl.at[2]) * n[2]) < 1e-4); };
-      const planes = Object.values(scene.parts).filter((q): q is Plane => q.kind === "plane" && q.origin !== "world" && !!q.u && !!q.v && lies(q));
-      const pl = planes.find((q) => q.origin === "drawn") ?? planes[0];
+      const pl = planesContaining(scene, pts)[0];
       if (!pl) return undefined;
       // (its normal points out of the body, as the arrow of the face does: a positive depth is out, a negative one into the material)
       const bodyAt = Object.values(scene.parts).flatMap((q) => (q.kind === "corner" && q.origin === "body" ? [q.at] : []));

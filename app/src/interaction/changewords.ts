@@ -26,6 +26,7 @@ export function changeWords(scene: Scene, c: Command): string {
     case "stretch": return "that scale";
     case "placePlane": return "that move of the plane";
     case "hideBodies": return "that hiding of a body";
+    case "sketchEyes": return "that showing or hiding of a sketch";
     case "movePart": return "that move of a point of a drawing";
     case "setRadius": return "that change of a radius";
     case "setSpline": return "that change of a curve";
