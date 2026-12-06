@@ -3,7 +3,7 @@ id: dec_edits_saturate
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_402, in_405, in_406, in_409, in_410, in_411, in_507, in_508, in_510, in_511, in_514
+human_input: in_402, in_405, in_406, in_409, in_410, in_411, in_507, in_508, in_510, in_511, in_514, in_2015
 date: 2026-11-15
 depends_on:
   - dec_direct_modification: edits stay a list of specific operations built from kernel pieces (booleans, prisms, wedges, rings); this entry adds to the list and does not rebuild bodies from planes
@@ -36,6 +36,8 @@ alternative_to:
 **C (later, with our own kernel).** Rebuild bodies from their surfaces (half-spaces, cylinders) so that every number saturates by construction, and kinds of face edit that need it (extend across curved neighbours). It is a second geometry engine, which `dec_direct_modification` rejected for now; it belongs to the project of writing our own kernel (`dec_kernel_hybrid`, "our own later"). Listed in `docs/roadmap.md`.
 
 **Not decided:** a variable fillet (the library has a start and an end radius per edge, not a radius at several points; untested where a constant radius fails).
+
+**The pull stops at the limit (`in_2015`, in `app/`):** while a round or chamfer is pulled or typed, its size stops at the most the chosen edges can take (`edgeLimit` in `app/src/interaction/operations.ts`: the least, over the edges and the faces each lies on, of how far the face reaches from the edge; the end of a post gives its radius, less a hole through it), a hair short (0.999), so the step keeps the size that was made and a cylinder's chamfer ends just before a point. A chamfer reopened by its face's arrow is not held by this.
 
 ## Rationale
 

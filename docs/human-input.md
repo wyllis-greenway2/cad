@@ -7897,3 +7897,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2014 — 2026-12-06 — approval
 > [attached: a screen recording, Screencast_from_2026-12-06_09-15-29.webm]
 > go, hide the seam points and flash the row that changed, also when I chamfer a part really far, like a cylinder, it appears to star rendering the point as rounded instead of sharp? and then when I click on the chamfer I no longer get an arrow to modify the chamfer
+
+## in_2015 — 2026-12-06 — approval
+> yes stop the pull at the limit

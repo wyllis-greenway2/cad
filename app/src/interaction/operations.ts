@@ -76,6 +76,8 @@ export interface Op {
   faces?: { normal: Vec3; origin: Vec3 }[];
   /** fillet / chamfer: where each edge's arrow stands (the edges themselves are gone once the step is made) */
   edges?: { mid: Vec3; dir: Vec3 }[];
+  /** fillet / chamfer: the largest size the edges can take, from the faces they lie between (`in_2015`): the arrow and a typed number stop there */
+  max?: number;
   /** linear and circular repeat: what each field starts as, and what has been typed in it (empty = as it starts); `axis` is the field typing goes to */
   pat: string[];
   /** a repeat reopened: the record (a repeat of a drawn figure) or the step (a repeat of the body) whose numbers it sets again (`in_257`) */
@@ -503,7 +505,8 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       if (m) return [{ mid: m, dir: edgeDirection(scene, pa.at, pb.at) }]; // (a curve that is not a circle: the arrow stands on the curve, in the middle of it)
       return [{ mid: add(pa.at, scale(sub(pb.at, pa.at), 0.25)), dir: edgeDirection(scene, pa.at, pb.at) }];
     });
-    return { ok: true, op: { ...base, vary: lines.length > 0 && (lines.every((l) => l.kind === "line" && !l.circle && l.a !== l.b) || lines.every((l) => l.kind === "line" && !!l.circle && l.a === l.b)), rimVary: lines.length > 0 && lines.every((l) => l.kind === "line" && !!l.circle && l.a === l.b), parts: lines.map((p) => p.ref), edges, ranks: rimRanks(scene, lines.map((p) => p.ref)), sigs: edgeSignatures(scene, lines.map((p) => p.ref)) } }; // no size yet: drag the double arrow, or type one
+    const max = edgeLimit(scene, lines);
+    return { ok: true, op: { ...base, ...(max !== undefined ? { max } : {}), vary: lines.length > 0 && (lines.every((l) => l.kind === "line" && !l.circle && l.a !== l.b) || lines.every((l) => l.kind === "line" && !!l.circle && l.a === l.b)), rimVary: lines.length > 0 && lines.every((l) => l.kind === "line" && !!l.circle && l.a === l.b), parts: lines.map((p) => p.ref), edges, ranks: rimRanks(scene, lines.map((p) => p.ref)), sigs: edgeSignatures(scene, lines.map((p) => p.ref)) } }; // no size yet: drag the double arrow, or type one
   }
   if (kind === "copy") {
     // a copy is a repeat of two (the thing and one more beside it): the same arrows and numbers, to place the copy
@@ -629,8 +632,41 @@ export const valueOf = (op: Op): number | null => {
   const t = (op.unit ?? OP_UNIT[op.kind]) === "mm" ? typedLength(op.typed) : typedNumber(op.typed); // (a length is typed in the number system in use: the model keeps millimetres, `in_661`)
   if (t !== null && op.kind === "move" && op.typedBase !== undefined) return t - op.typedBase; // (a typed position along the axis: the step is how far that is from where it is)
   // a typed size is the size you want: how far to move is what is missing from the size now
-  return t !== null && op.dim ? (t - op.dim.base) / op.dim.scale : t ?? op.value;
+  const v = t !== null && op.dim ? (t - op.dim.base) / op.dim.scale : t ?? op.value;
+  // a round or a chamfer stops at the largest the edges can take (`in_2015`): pulled or typed past it, the kernel made what it could and the step kept a number that was not the size made
+  return v !== null && op.kind === "edge" && op.max !== undefined && Math.abs(v) > op.max ? Math.sign(v) * op.max : v;
 };
+/**
+ * The largest round or chamfer the edges can take: the least, over the edges and the faces each lies on, of how far the face goes from the edge. The rim of a post on its flat end: the rim's radius (less a
+ * hole's, if the end has one about the same middle); on its wall: the wall's height. A straight edge: the width of each face across it. A hair less, so a face is never taken away to nothing, which the
+ * kernel does not make. Undefined when nothing can be told (a curve that is no circle).
+ */
+function edgeLimit(scene: Scene, lines: readonly Part[]): number | undefined {
+  const faces = Object.values(scene.parts).filter((p): p is Extract<Part, { kind: "plane" }> => p.kind === "plane" && p.origin === "body" && !!p.mesh && p.mesh.length >= 9);
+  let limit = Infinity;
+  for (const l of lines) {
+    if (l.kind !== "line") continue;
+    const [pa, pb] = [scene.parts[l.a], scene.parts[l.b]];
+    if (pa?.kind !== "corner" || pb?.kind !== "corner") continue;
+    const c = l.circle;
+    if (!c && (l.mid || l.a === l.b)) continue; // (a curve that is no circle)
+    const axis = c ? normalize(c.normal) : normalize(sub(pb.at, pa.at));
+    const from = c ? c.center : pa.at;
+    const split = (p: Vec3): [number, number] => { const d = sub(p, from), z = dot(d, axis); return [Math.hypot(d[0] - z * axis[0], d[1] - z * axis[1], d[2] - z * axis[2]), z]; }; // (how far from the axis, how far along it)
+    const dist = (p: Vec3): number => { const [rho, z] = split(p); return c ? Math.hypot(rho - c.radius, z) : rho; };
+    for (const f of faces) {
+      const m = f.mesh!;
+      let on = 0, far = 0, flat = true, least = Infinity, most = 0;
+      for (let i = 0; i + 2 < m.length; i += 3) { const p: Vec3 = [m[i]!, m[i + 1]!, m[i + 2]!], d = dist(p); if (d < 1e-3) on++; far = Math.max(far, d); if (c) { const [rho, z] = split(p); if (Math.abs(z) > 1e-3) flat = false; least = Math.min(least, rho); most = Math.max(most, rho); } }
+      if (on < 2) continue;
+      // (the flat end a rim goes round: its triangles may have no point in the middle, so it is told by its being flat: the rim's radius, less a hole's)
+      // (a flat face that lies outside the circle is the face a hole is in: it goes as far as its points do)
+      const reach = c && flat && most <= c.radius + 1e-3 ? (least < c.radius - 1e-3 && least > 1e-3 ? c.radius - least : c.radius) : far;
+      if (reach > 1e-6) limit = Math.min(limit, reach);
+    }
+  }
+  return Number.isFinite(limit) ? limit * 0.999 : undefined;
+}
 /** The size the bubble shows for a push / pull or an extrude: what the body measures now along the face (or the diameter), with the distance so far. */
 export const sizeShown = (op: Op): number | null => (op.dim ? op.dim.base + op.dim.scale * (valueOf(op) ?? 0) : null);
 
