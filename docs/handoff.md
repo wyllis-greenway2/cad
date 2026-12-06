@@ -6247,3 +6247,7 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 
 ## Handoff 1678
 **`in_1992`, typecheck only:** a step's numbers can be changed at an earlier step gone to from the list (`historyPanel` gives the fields while `history.inserting`; `doStepSet` and `doStepLink` allow it; the command goes in at the cursor and the later ones are made again, `insertExec`). After an undo (not inserting) it is still refused, with words that say why. Parameters are still changed at the last step only. A test that expects "go to the last step to change numbers" is expected to be out of date.
+
+## Handoff 1679
+**`in_1993`, typecheck only.** *A step whose numbers were changed could not be edited again after its row was chosen:* choosing a row went to the point the step was first made, before the command that changed its numbers, so the last step stood as an earlier one with its change undone. `cursorOfStep` (`interaction/control/history.ts`) now goes on to just before the next command that makes a step (or the end). *Bodies:* one `bodyRow` (`interaction/panels.ts`) for the list of steps and the Bodies list: eye, pencil, no cross; `ui/panel.ts` treats a row with an eye as a body's in every list.
+**For the next testing session:** tests of where choosing a step's row lands (`historynav`), of the body rows under a step and of the Bodies list's cross are expected to be out of date.

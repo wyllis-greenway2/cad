@@ -3,10 +3,17 @@ import { scene as sceneOf, run, goToCursor, clearSelection, toggleInserting } fr
 import type { AppState } from "./state.ts";
 import { withSession } from "./state.ts";
 
-/** The cursor of the history after a step was made: the first point at which the step is in the scene. -1 when there is no such step. */
+/** The cursor of the history for a step: after it was made and after everything done since that made no other step. -1 when there is no such step. */
 function cursorOfStep(s: AppState, id: string): number {
   const h = s.session.history;
-  for (let i = 0; i <= h.commands.length; i++) if ((h.snapshots[i] ?? h.base).steps.some((x) => x.id === id)) return i;
+  const makesStep = (c: { type: string; commands?: unknown[] }): boolean => c.type === "addStep" || (c.type === "batch" && (c.commands as { type: string }[]).some((x) => makesStep(x)));
+  for (let i = 0; i <= h.commands.length; i++) if ((h.snapshots[i] ?? h.base).steps.some((x) => x.id === id)) {
+    // the step as it is now, with what was changed about it since (its numbers set again, a constraint added): up to where the next step is made (`in_1993`: gone to at the point it was first made, the last step
+    // lost the change of its numbers and stood as an earlier step for good)
+    let at = i;
+    while (at < h.commands.length && !makesStep(h.commands[at] as never)) at++;
+    return at;
+  }
   return -1;
 }
 

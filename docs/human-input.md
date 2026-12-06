@@ -7820,3 +7820,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1992 — 2026-12-06 — approval
 > yes make the numbers editable at an earlier step
+
+## in_1993 — 2026-12-06 — directive
+> after you edit an extrude and click it again then it never lets you edit anymore. Also the bodies don't have eye. The bodies should have eye and pencil just like the sketch, no delete. They should always be styled the same filtered or not.

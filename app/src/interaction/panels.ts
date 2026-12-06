@@ -55,13 +55,19 @@ function stepLabel(st: Step): string {
 export const bodyLabel = (scene: Scene, ref: Ref): string => `Body ${Object.values(scene.parts).filter((p) => p.kind === "body").findIndex((b) => b.ref === ref) + 1}`;
 /** The step that made a body, from the body's name (`x_<step>` or `x_<step>.<n>`). */
 export const stepOfBody = (id: string): string => id.replace(/^x_/, "").replace(/\.\d+$/, "");
+/** A body's row, the same in the list of every step and in the list of bodies (`in_1993`): choosing it selects the body; an eye to hide and show it, a pencil for the numbers of the step that made it; no cross. */
+function bodyRow(scene: Scene, ref: Ref, selection: readonly Ref[], hidden: ReadonlySet<Ref>): PanelRow {
+  const b = scene.parts[ref];
+  const id = b?.kind === "body" && typeof b.id === "string" ? b.id : null;
+  return { id: ref, label: `${bodyLabel(scene, ref)}${id && scene.materials?.[id] ? ` · ${scene.materials[id]}` : ""}`, active: selection.includes(ref), removable: false, hidden: hidden.has(ref), numbers: !!id && scene.steps.some((st) => st.id === stepOfBody(id)) };
+}
 function bodiesPanel(scene: Scene, selection: readonly Ref[]): Panel {
   const bodies = Object.values(scene.parts).filter((p) => p.kind === "body");
   const hidden = new Set(scene.hiddenBodies ?? []);
   return {
     kind: "bodies",
     title: "Bodies",
-    rows: bodies.map((b, i) => ({ id: b.ref, label: `Body ${i + 1}${b.kind === "body" && b.id && scene.materials?.[b.id] ? ` · ${scene.materials[b.id]}` : ""}`, active: selection.includes(b.ref), removable: true, hidden: hidden.has(b.ref), ...(b.kind === "body" && typeof b.id === "string" && scene.steps.some((st) => st.id === stepOfBody(b.id as string)) ? { numbers: true } : {}) })),
+    rows: bodies.map((b) => bodyRow(scene, b.ref, selection, hidden)),
   };
 }
 /**
@@ -186,6 +192,7 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
   const listed = new Set<string>();
   const shownStep = shown ? scene.steps.find((x) => x.id === shown) : undefined;
   const shownSketch = shownStep ? sketchesOfStep(scene, shownStep)[0] ?? null : null;
+  const hiddenBodies = new Set(scene.hiddenBodies ?? []);
   const chosen = chosenSketch(scene, selection);
   const sketchRow = (k: string, on: boolean, used: boolean): PanelRow[] => [sketchRowOf(k, on, used, open === k, errors[`sk:${k}`]), ...(k === chosen || k === open ? sketchConstraints(scene, k, selection) : [])];
   const rows: PanelRow[] = [
@@ -196,7 +203,7 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
       const kids: PanelRow[] = [
         ...(sketchesOfStep(scene, st).length ? [] : sketchRows(scene, shown).filter((r) => r.id === st.id).map((r): PanelRow => ({ ...r, child: "pick" as const, detail: r.detail?.split(" · ").slice(1).join(" · ") }))), // (a step whose figures belong to no sketch, made before sketches were things of their own: its figures, as before)
         ...mine.length && !sketchesOfStep(scene, st).length ? [{ id: `rels:${st.id}`, label: `${mine.length} constraint${mine.length === 1 ? "" : "s"}`, active: false, removable: false, child: "select" as const, detail: [...new Set(mine.map((rel) => WORDS[rel.kind] ?? ROWS.find((r) => r.id === rel.kind)?.label ?? rel.kind))].join(", ") }] : [],
-        ...Object.values(scene.parts).filter((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${st.id}` || p.id.startsWith(`x_${st.id}.`))).map((p): PanelRow => ({ id: p.ref, label: bodyLabel(scene, p.ref), active: selection.includes(p.ref), removable: false, child: "select" })),
+        ...Object.values(scene.parts).filter((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${st.id}` || p.id.startsWith(`x_${st.id}.`))).map((p): PanelRow => bodyRow(scene, p.ref, selection, hiddenBodies)),
       ];
       // each sketch is a row of its own before the first step made from it, with its eye; one that two steps use is listed once (`dec_normal_cad_sketches` stage 7, `in_1972`)
       const before = sketchesOfStep(scene, st).filter((k) => !listed.has(k)).flatMap((k): PanelRow[] => { listed.add(k); return sketchRow(k, shownSketch === k, true); });

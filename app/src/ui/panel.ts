@@ -106,7 +106,8 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       for (const r of p.rows) {
         if (!barPut && r.future) { el.appendChild(bar()); barPut = true; }
         const row = document.createElement("div");
-        if (p.kind === "history" && !r.child && !r.pickId) row.dataset.step = r.id;
+        const isBody = r.hidden !== undefined; // (a body's row looks and works the same in every list, `in_1993`)
+        if (p.kind === "history" && !r.child && !r.pickId && !isBody) row.dataset.step = r.id;
         row.style.cssText = `display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:7px;cursor:${p.kind === "bodies" || p.kind === "groups" || p.kind === "history" || p.kind === "sketches" || p.kind === "constraints" ? "pointer" : "default"};background:${r.active || r.current ? "#dff1f0" : ""};opacity:${r.future ? ".45" : "1"}`;
         const label = document.createElement("span");
         label.textContent = r.label;
@@ -136,12 +137,12 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         if (r.edit) row.appendChild(btn(iconSvg("linear"), "Change the numbers of this repeat", () => h.row(r.id, "edit")));
         if (r.fields?.length) { const b = btn(iconSvg("pencil"), r.open ? "Close the numbers of this step" : "Change the numbers of this step", () => h.edit(r.id)); if (r.open) b.style.background = "#dff1f0"; row.appendChild(b); }
         if (r.removable) row.appendChild(btn(iconSvg("cross"), p.kind === "constraints" ? "Take this constraint away" : p.kind === "parameters" ? "Take this parameter away (refused while something uses it)" : p.kind === "groups" ? "Break this group (what is inside it stays grouped)" : p.kind === "bodies" ? "Delete this body (with the steps and sketches that made it)" : "Take this step out", () => h.row(r.id, "remove")));
-        if (p.kind === "bodies" || p.kind === "groups") row.addEventListener("click", () => h.row(r.id, "select"));
+        if (p.kind === "bodies" || p.kind === "groups" || isBody) row.addEventListener("click", () => h.row(r.id, "select"));
         if (p.kind === "parameters") row.style.cursor = "default";
         if (p.kind === "constraints") row.addEventListener("click", () => h.row(r.id, "select"));
         if (r.child) { row.style.marginLeft = "20px"; row.style.padding = "3px 8px"; row.style.fontSize = "12px"; row.title = r.child === "pick" ? "Select this sketch and show it" : "Select"; row.addEventListener("click", () => h.row(r.pickId ?? r.id, r.child!)); }
         else if ((p.kind === "history" || p.kind === "sketches") && r.pickId) { row.title = "Select what is drawn in this sketch"; row.addEventListener("click", () => h.row(r.pickId!, "pick")); } // (a sketch's own row, `dec_normal_cad_sketches` stage 7)
-        else if (p.kind === "history") { row.title = r.future ? "A step that comes after: go to it" : "Go to this step: the model as it was when it had been made"; row.addEventListener("click", () => h.go(r.id)); }
+        else if (p.kind === "history" && !isBody) { row.title = r.future ? "A step that comes after: go to it" : "Go to this step: the model as it was when it had been made"; row.addEventListener("click", () => h.go(r.id)); }
         if (r.current) label.style.fontWeight = "600";
         el.appendChild(row);
         if (r.open && r.fields) {

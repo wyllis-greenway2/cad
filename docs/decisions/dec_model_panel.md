@@ -3,7 +3,7 @@ id: dec_model_panel
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1991, in_1989, in_1988, in_1987, in_1986, in_1985, in_612, in_613, in_622, in_632, in_636, in_637, in_638
+human_input: in_1993, in_1991, in_1989, in_1988, in_1987, in_1986, in_1985, in_612, in_613, in_622, in_632, in_636, in_637, in_638
 date: 2026-11-16
 depends_on:
   - dec_history_navigation: the Steps tab is that History, unchanged
@@ -19,6 +19,7 @@ depends_on:
 - **Plain lists (`in_1987`):** the Bodies list has no buttons of its own (select all, select none, hide all, show all are gone); a sketch that a step has hidden is shown and put away with an eye, as a body is, and the pencil is only for editing.
 - **Three buttons at the top and nothing else (`in_1988`):** History, Sketches, Bodies, the one that is shown lit (this replaces the two filters pressed on and off). No title, no undo and redo arrows, no cross: the icon in the upper left opens and closes the list. Undo and redo are in the "..." list and on the keys.
 - **A steady box (`in_1991`):** the list keeps one width (300 px) with the room for its scroll bar always kept, and no line of words stands above its rows (the note about an earlier step is gone from the page).
+- **A body's row is the same everywhere (`in_1993`):** in the list of every step (after the step that made it) and in the Bodies list it is a full row with an eye and a pencil, as a sketch has, and no cross (a body is deleted with the Delete key or the ring).
 - **Constraints belong to their sketch:** the constraints of the sketch that is chosen (everything selected is drawn in it) or open are rows under its row; choosing one selects what it ties, its cross takes it away. A step with a sketch no longer has a "constraints" row of its own.
 - **A row only selects (`in_1989`):** no numbers of the selected body or sketch are shown in the list; they are the tape measure's (View, Tape measure, with the thing selected).
 - **Parameters** are a list of their own, a row of the "..." list (they belong to no one thing).
