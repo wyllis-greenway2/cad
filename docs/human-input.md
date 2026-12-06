@@ -7802,3 +7802,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1986 — 2026-12-06 — approval
 > yes build it, body pencil opens the step numbers, lets put the perameters as its own thing under ... lets put the history as its own icon in the upper left. Lets get rid of the bodies and sketches icon we put under the ... Also do we need to do anything now that testing is done?
+
+## in_1987 — 2026-12-06 — directive
+> okay we dont need all the show all hide all buttons select all select none, just a list of bodies and sketches, also the show sketch icon is a pencil not an eye

@@ -62,12 +62,6 @@ function bodiesPanel(scene: Scene, selection: readonly Ref[]): Panel {
     kind: "bodies",
     title: "Bodies",
     rows: bodies.map((b, i) => ({ id: b.ref, label: `Body ${i + 1}${b.kind === "body" && b.id && scene.materials?.[b.id] ? ` · ${scene.materials[b.id]}` : ""}`, active: selection.includes(b.ref), removable: true, hidden: hidden.has(b.ref), ...(b.kind === "body" && typeof b.id === "string" && scene.steps.some((st) => st.id === stepOfBody(b.id as string)) ? { numbers: true } : {}) })),
-    actions: [
-      { id: "bodies:all", label: "Select all", title: "Select every body that is shown" },
-      { id: "bodies:none", label: "Select none", title: "Select nothing" },
-      { id: "bodies:hide", label: "Hide all", title: "Hide every body" },
-      { id: "bodies:show", label: "Show all", title: "Show every body" },
-    ],
   };
 }
 /**
