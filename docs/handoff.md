@@ -6598,3 +6598,6 @@ A changes the names every model with a pull gets: a testing session right after 
 
 ## Handoff 1742
 **`in_2075` follow-up and `in_2076` (questions, nothing built):** "used up" explained (`consumed`, `operation/ownership.ts`: a step's lines, corners and face are not drawn or picked while it uses them, a rule from the prototype). Proposed, not built, waiting for the human's go: sketches are only sketches, each with an eye and always pickable when shown; a region of body edges becomes sketch parts (projected edges, in a sketch on that plane) when the step is made; "used up" goes. Open point: copies of the body edges, or links that follow the body.
+
+## Handoff 1743
+**`in_2077` (question, nothing built):** recommended: the body's edges that bound a chosen region are copied into the sketch as ordinary sketch parts when the step is made (one undo with the step), exact lines, arcs and circles only; anything else keeps the body-edge path. Waiting for the human's go.

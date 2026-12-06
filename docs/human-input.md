@@ -8104,3 +8104,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2076 — 2026-12-06 — question
 > why do we have that rule? why cant sketches just be sketches independent of bodies? and why cant they always be selected and hidden. Why don't we just make this simpler. Sketches are sketches. Sketches can extrude bodies. Body surfaces can be pushed in and out of existence like the thin face of the through hole in that part. When body edges are used to enclose sketches Then they are actually just projected to the sketch and become sketch parts at extrusion time so that we always have a sketch behind a body? Does that sound like a good idea? or is there a better way?
+
+## in_2077 — 2026-12-06 — question
+> What do you recommend and what wont break? I want to be able to move and modify the body later without everything breaking. Just as if someone took the time to draw the edges at the time they used the edges as part of a sketch to extrude. For example if I sketch on top of a cylinder, and just draw a line across, I can extrude down either half, even though I didn't draw a perimeter edge, so can we just have it make a peremeter edge and add it to the sketch as if I had made one at the time I try to select the enclosed sketch and extrude? or do you think this is a bad idea? what is the best most robust design?
