@@ -5,6 +5,7 @@ import { add, sub } from "../../math/vec.ts";
 import { scene as sceneOf, selection as selectionOf } from "../session.ts";
 import { moveCentre } from "../gizmo.ts";
 import type { Op } from "../operations.ts";
+import { measuredAt } from "../operations.ts";
 import type { AppState } from "./state.ts";
 import { liveRepeat } from "../pattern.ts";
 
@@ -21,7 +22,8 @@ export function storePose(s: AppState): AppState {
   return { ...s, moverPose: { key: selectionKey(s), offset, ...(op.frame ? { frame: op.frame } : {}) } };
 }
 /** The operation with the remembered pose, if it is for this selection and the operation has none of its own. */
-export function withPose(s: AppState, op: Op | null): Op | null {
+export function withPose(s: AppState, op0: Op | null): Op | null {
+  const op = measuredAt(sceneOf(s.session), op0, s.grab); // (a pulled face's number is what is behind the spot that was clicked, `in_2045`)
   const p = s.moverPose;
   if (!op || !moves(op) || !p || p.key !== selectionKey(s) || op.frame) return op; // (a turn begins with the middle of the body as its pivot: that is not a place of its own)
   const c = moveCentre(sceneOf(s.session), op);

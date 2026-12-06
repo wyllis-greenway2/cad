@@ -3,7 +3,7 @@ id: dec_interaction_spec
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2012, in_256, in_244, in_239, in_238, in_237, in_236, in_235, in_232, in_231, in_040, in_064, in_065, in_066, in_067, in_068, in_069, in_070, in_073, in_074, in_075, in_077, in_078, in_079, in_080, in_081, in_082, in_083, in_085, in_088, in_090, in_094, in_196, in_229, in_2016, in_2020, in_2022, in_2023, in_2026, in_2027, in_2031
+human_input: in_2012, in_256, in_244, in_239, in_238, in_237, in_236, in_235, in_232, in_231, in_040, in_064, in_065, in_066, in_067, in_068, in_069, in_070, in_073, in_074, in_075, in_077, in_078, in_079, in_080, in_081, in_082, in_083, in_085, in_088, in_090, in_094, in_196, in_229, in_2016, in_2020, in_2022, in_2023, in_2026, in_2027, in_2031, in_2042, in_2043, in_2044, in_2045
 date: 2026-11-05
 depends_on:
   - prin_input_agnostic: the device behaviours below are the mapping from each device to the same intents
@@ -91,3 +91,5 @@ The sheet and dark styles and the style switcher, the touch shadow, the soft orb
 ## Rationale
 
 A rebuild is only safe if the behaviours the human liked are written down where a test can check them. This list is the contract between the prototype and the clean engine, and it is organised the way the engine will be: one selection grammar for every part, one camera, one set of devices mapped to intents.
+
+**The number of a pulled face is what is behind one spot of it (`in_2042` to `in_2045`; the human's design).** `measuredAt` (`interaction/operations.ts`, applied in `withPose`): from where the face was clicked (`s.grab`), or from the middle of the face when it was not clicked (a face with a hole in its middle: the middle of its first triangle), a ray straight back against the faces of the same body; the nearest hit is where the body ends, and the distance is the number (it was the body's extent along the normal, `in_2021`, which says nothing where the far side slopes). Typing a size makes the body that thick at that spot. The arrow has one tip, out of the material; a dashed line runs from the spot back to where the body ends (`measureLine` in `frame.ts`, a guide of the preview, drawn through the body). A whole round wall keeps its diameter, with the dashed line across it through the spot. Not built: the mark at the thinnest point behind the face; pieces of round walls; diameter or radius as the default is still open. Not seen in the page.

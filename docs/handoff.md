@@ -6492,3 +6492,11 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 - Changes what the first row of a body selection shows: tests of `matesFor`/suggestions for bodies may be out of date; a testing session will say.
 **Next, approved:** merge the wall-pull tests when the subagent reports; the pull's number at the spot (`in_2045`); stage 1 of `dec_rounds_belong_to_edges`.
 
+## Handoff 1721
+**The pull's number is measured at the spot (`in_2045`).** Typecheck clean, `check_docs`; no tests run, not seen in the page.
+- `measuredAt` in `interaction/operations.ts` (ray from the clicked spot, else the face's middle, straight back against the own body's face meshes; sets `dim.base` and `op.measured`), applied in `withPose` (`control/pose.ts`), so `activeOp`, a started push / pull and a typed number all have it. `startOp` itself is unchanged (its tests too).
+- `gizmo.ts`: a measured pull has a one-way arrow (out of the material). `frame.ts` `measureLine`/`withMeasure`: the dashed line from the spot (where the face is now) to where the body ends; a whole round wall: its diameter through the spot.
+- Touches what many things share (`withPose`, the pull's arrow): worth a testing session. A test that expects the two-way arrow of a face pull through the state may be out of date.
+- Not built: the thinnest-point mark; pieces of round walls.
+**Next, approved:** merge the wall-pull tests when the subagent reports; stage 1 of `dec_rounds_belong_to_edges`.
+

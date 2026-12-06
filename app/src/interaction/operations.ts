@@ -73,6 +73,8 @@ export interface Op {
   made: boolean;
   /** push / pull and extrude: the size the bubble shows and takes is `base + scale * value` (the thickness of the body along the face and typing the size you want; a round face shows its diameter) */
   dim?: { base: number; scale: number };
+  /** what the number of a pulled flat face measures (`in_2045`): from the spot on the face (where it was clicked, else its middle) straight back through the body to where the body ends */
+  measured?: { from: Vec3; to: Vec3 };
   /** push / pull of several flat faces at once: each face's own direction and middle (the first is `normal` and `origin`) */
   faces?: { normal: Vec3; origin: Vec3 }[];
   /** fillet / chamfer: where each edge's arrow stands (the edges themselves are gone once the step is made) */
@@ -681,6 +683,56 @@ function edgeLimit(scene: Scene, lines: readonly Part[]): number | undefined {
   return Number.isFinite(limit) ? limit * 0.999 : undefined;
 }
 /** The size the bubble shows for a push / pull or an extrude: what the body measures now along the face (or the diameter), with the distance so far. */
+const measuredMemo = new WeakMap<Scene, Map<string, Op["measured"] | null>>();
+/** Where a ray from `o` along `d` first meets a triangle of the flat list `m` (nine numbers a triangle): how far, or null. */
+function rayMesh(m: ArrayLike<number>, o: Vec3, d: Vec3): number | null {
+  let best: number | null = null;
+  for (let i = 0; i + 8 < m.length; i += 9) {
+    const a: Vec3 = [m[i]!, m[i + 1]!, m[i + 2]!], e1: Vec3 = [m[i + 3]! - a[0], m[i + 4]! - a[1], m[i + 5]! - a[2]], e2: Vec3 = [m[i + 6]! - a[0], m[i + 7]! - a[1], m[i + 8]! - a[2]];
+    const h = cross(d, e2), det = dot(e1, h);
+    if (Math.abs(det) < 1e-12) continue;
+    const s: Vec3 = [o[0] - a[0], o[1] - a[1], o[2] - a[2]], u = dot(s, h) / det;
+    if (u < -1e-9 || u > 1 + 1e-9) continue;
+    const q = cross(s, e1), v = dot(d, q) / det;
+    if (v < -1e-9 || u + v > 1 + 1e-9) continue;
+    const t = dot(e2, q) / det;
+    if (t > 1e-6 && (best === null || t < best)) best = t;
+  }
+  return best;
+}
+/**
+ * The number of a pulled flat face is what is behind one spot of it (`in_2042` to `in_2045`): from where the face was clicked (`spot`, when it is on this face), else from its middle, straight back to where the body
+ * ends. It was the body's whole extent along the face's normal, which says nothing where the far side slopes or has pockets (10.7 on the floor of a pocket over a slanted underside). Typing a size makes it that
+ * thick at that spot. A round wall keeps its diameter and a round or chamfer its size. Nothing behind the spot (an open sheet): the op as it was.
+ */
+export function measuredAt(scene: Scene, op: Op | null, spot: { ref: Ref; point: Vec3 } | null): Op | null {
+  if (!op || op.kind !== "pushpull" || !op.dim || op.dim.scale !== 1 || op.curved || op.rounded || !op.origin || !op.normal) return op;
+  const face = scene.parts[op.parts[0]!];
+  if (face?.kind !== "plane" || face.origin !== "body" || !face.mesh) return op;
+  const memo = measuredMemo.get(scene) ?? new Map<string, Op["measured"] | null>();
+  measuredMemo.set(scene, memo);
+  const n = normalize(op.normal), fm = face.mesh;
+  const clicked = spot && spot.ref === face.ref && Math.abs(dot(sub(spot.point, op.origin), n)) < 1e-3 ? spot.point : null;
+  const key = `${face.ref}|${clicked ? clicked.map((x) => x.toFixed(4)).join(",") : ""}`;
+  let got = memo.get(key);
+  if (got === undefined) {
+    // the middle of a face with a hole in its middle is not on the face: then the middle of its first triangle is taken
+    const onFace = (p: Vec3): boolean => rayMesh(fm, add(p, n), scale(n, -1)) !== null;
+    const from = clicked ?? (onFace(op.origin) ? op.origin : fm.length >= 9 ? ([(fm[0]! + fm[3]! + fm[6]!) / 3, (fm[1]! + fm[4]! + fm[7]!) / 3, (fm[2]! + fm[5]! + fm[8]!) / 3] as Vec3) : op.origin);
+    const own = bodyOfPart(scene, face.ref), back = scale(n, -1);
+    let t: number | null = null;
+    for (const p of Object.values(scene.parts)) {
+      if (p.kind !== "plane" || p.origin !== "body" || p.ref === face.ref || !p.mesh || (own && bodyOfPart(scene, p.ref) !== own)) continue;
+      const h = rayMesh(p.mesh, from, back);
+      if (h !== null && (t === null || h < t)) t = h;
+    }
+    got = t === null ? null : { from, to: add(from, scale(back, t)) };
+    memo.set(key, got);
+  }
+  if (!got) return op;
+  const depth = Math.hypot(...sub(got.from, got.to));
+  return { ...op, dim: { base: Math.round(depth * 1e6) / 1e6, scale: 1 }, measured: got };
+}
 export const sizeShown = (op: Op): number | null => (op.dim ? op.dim.base + op.dim.scale * (valueOf(op) ?? 0) : null);
 
 export function typeOp(op: Op, key: string): Op {

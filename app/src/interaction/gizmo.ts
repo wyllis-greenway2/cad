@@ -211,6 +211,8 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
   const L = cam.distance * settings.gizmo.sizeOfView;
   if ((op.kind === "extrude" || op.kind === "pushpull" || op.kind === "offset" || op.kind === "hollow") && op.origin && op.normal) {
     // the arrow normal to the figure or the face, pointing both ways: drag it out to pull, in to push
+    // (a pulled face whose number is measured back through the body, `in_2045`: one tip, out of the material; the dashed line the other way is what the number measures)
+    if (op.measured) return { centre: op.origin, handles: [{ id: "pull", kind: "arrow", axis: null, points: [op.origin, add(op.origin, scale(op.normal, 2 * HALF * L))] }] };
     return { centre: op.origin, handles: [arrowBoth("pull", op.origin, op.normal, HALF * L)] };
   }
   if (op.kind === "mirror" && op.mirrorBox && op.mirrorAt) {

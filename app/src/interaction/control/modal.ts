@@ -260,7 +260,7 @@ export function doTyped(s: AppState, key: string): AppState {
     const dim = ownNumber ? startOp(sc, sel, "dimension") : null;
     if (dim?.ok) return { ...s, op: typeOp(dim.op, key) };
     // a handle is showing for the selection: typing a number is the same as dragging it that far
-    const a = autoOp(sceneOf(s.session), selectionOf(s.session));
+    const a = withPose(s, autoOp(sceneOf(s.session), selectionOf(s.session)));
     if (a) return { ...s, op: typeOp(a.kind === "move" ? a : { ...a, auto: false }, key) };
   }
   if (s.repeat && !s.op) return key === "Enter" ? doApply(s) : s; // (a repeat takes its numbers in its bubbles; Enter applies it, `in_244`)
