@@ -55,6 +55,21 @@ function nearestOnScreen(pts: Vec3[], pv: PointerView): Vec3 {
 }
 const ORIGIN_ORDER = { drawn: 0, body: 1, world: 2 } as const;
 
+const seamMemo = new WeakMap<Scene, Set<string>>();
+/**
+ * The seam points of a body (`in_2013`): a round edge that closes on itself (the rim of a cylinder) begins and ends at one point, which the kernel keeps as a vertex. It is no corner of the body (no two
+ * edges meet there), so it is not offered to the pointer. A point where an edge that does not close ends is a corner and stays.
+ */
+function seamsOf(scene: Scene): Set<string> {
+  let out = seamMemo.get(scene);
+  if (!out) {
+    const closed = new Set<string>(), real = new Set<string>();
+    for (const p of Object.values(scene.parts)) if (p.kind === "line" && p.origin === "body") { if (p.a === p.b) closed.add(p.a); else { real.add(p.a); real.add(p.b); } }
+    out = new Set([...closed].filter((r) => !real.has(r)));
+    seamMemo.set(scene, out);
+  }
+  return out;
+}
 export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = DEFAULT_PICK): Candidate[] {
   const get = lookup(scene);
   const used = consumed(scene); // what an extrude has used up is neither drawn nor picked
@@ -70,7 +85,7 @@ export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = 
     if (p.kind === "line") { const [a, b] = [scene.parts[p.a], scene.parts[p.b]]; return a?.kind === "corner" && b?.kind === "corner" && ahead(a.at) > 1e-3 && ahead(b.at) > 1e-3; }
     return false;
   };
-  const parts = Object.values(scene.parts).filter((p) => !before(p) && !inHiddenBody(scene, p) && !(opts.world && p.origin === "world" && p.kind === "plane" && p.infinite && p.ref !== opts.world) && !used.has(p.ref) && !(p.kind === "plane" && !!p.section && !!p.hidden) && !((p.kind === "line" || p.kind === "corner") && p.derived));
+  const parts = Object.values(scene.parts).filter((p) => !before(p) && !inHiddenBody(scene, p) && !(opts.world && p.origin === "world" && p.kind === "plane" && p.infinite && p.ref !== opts.world) && !used.has(p.ref) && !(p.kind === "plane" && !!p.section && !!p.hidden) && !((p.kind === "line" || p.kind === "corner") && p.derived) && !(p.kind === "corner" && p.origin === "body" && seamsOf(scene).has(p.ref)));
   // surfaces first: only the nearest one counts, plus anything flush with it (a shape drawn on a face, a pane lying in a face); things behind it are hidden
   const surfaces: { p: Part; t: number }[] = [];
   for (const p of parts) {

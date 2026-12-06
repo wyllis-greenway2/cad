@@ -7893,3 +7893,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2013 — 2026-12-06 — question
 > [attached: a screenshot of a cylinder with a teal ball on one point of its top rim and a pencil icon beside it]
 > what types of operations should show up in our history?  It seems like resizing a cylinder diameter doesn't add anything to history? is that correct or not? Also why can I select this single verticy of a cylinder edge
+
+## in_2014 — 2026-12-06 — approval
+> [attached: a screen recording, Screencast_from_2026-12-06_09-15-29.webm]
+> go, hide the seam points and flash the row that changed, also when I chamfer a part really far, like a cylinder, it appears to star rendering the point as rounded instead of sharp? and then when I click on the chamfer I no longer get an arrow to modify the chamfer

@@ -193,6 +193,7 @@ function edgeStep(scene: Scene, face: Plane): FaceEdit | null {
   const m = face.mesh;
   if (!m || m.length < 9) return null;
   const found: FaceEdit[] = [];
+  const over: FaceEdit[] = []; // (steps that asked for more than the face is: a chamfer pulled past what the body has, which the kernel made as large as it could, `in_2014`)
   for (const st of scene.steps) {
     if (st.type !== "edgeMod") continue;
     // the face is measured where the step made it: the body may have been moved or turned since (`in_207`), which would otherwise stretch its box
@@ -203,8 +204,10 @@ function edgeStep(scene: Scene, face: Plane): FaceEdit | null {
     const size = Math.min(...[0, 1, 2].map((k) => hi[k]! - lo[k]!));
     const value = Number(st.params.value);
     if (Number.isFinite(value) && near(value, size, 2e-3)) found.push({ kind: "edgeSize", step: st.id, value });
+    else if (Number.isFinite(value) && value > size && size > 1e-6) over.push({ kind: "edgeSize", step: st.id, value: size });
   }
-  return found.length === 1 ? found[0]! : null;
+  // (a face no step fits by its size, and one step that asked for more: it is that step's, at the size it has, so it keeps its arrow)
+  return found.length === 1 ? found[0]! : !found.length && over.length === 1 && !!face.rounded ? over[0]! : null;
 }
 
 /** What editing this face of the body would change, or null when the step that made it cannot be told (then a prism is added, as before). */

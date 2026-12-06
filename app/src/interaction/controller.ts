@@ -154,6 +154,14 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   }
   // what a row of a list is about is brought into view when it is out of it (`in_2009`): a row chosen, a step's pencil. Not while the bar is dragged: the model is changing under it
   if (((i.type === "panelRow" && (i.act === "select" || i.act === "pick")) || i.type === "stepEdit") && !next.anim) next = bringIntoView(next, selectionOf(next.session), env);
+  // a change to something that has a row already adds no row: the row flashes, so it is seen where the change went (`in_2014`): a sketch whose parts changed, a step whose numbers changed
+  if (next.session.history.scene !== s.session.history.scene && next.panel && i.type !== "stepGo") {
+    const was = s.session.history.scene, now = next.session.history.scene;
+    const ids = new Set<string>();
+    if (was.steps !== now.steps) for (const st of now.steps) { const b = was.steps.find((x) => x.id === st.id); if (b && b !== st && JSON.stringify(b.params) !== JSON.stringify(st.params)) ids.add(st.id); }
+    if (was.parts !== now.parts) for (const p of Object.values(now.parts)) { if (p.origin !== "drawn" || !p.sketch || ids.has(`sk:${p.sketch}`)) continue; const b = was.parts[p.ref]; if (b && b !== p && JSON.stringify(b) !== JSON.stringify(p)) ids.add(`sk:${p.sketch}`); }
+    if (ids.size && ids.size <= 3) next = { ...next, rowFlash: { ids: [...ids], at: env.now } };
+  }
   // a step opened again with its pencil at an earlier point (`in_2006`): when its operation is closed (kept or given up) the model goes back to the end of the history, where it was
   if (next.stepBack && !next.op) {
     const h = next.session.history;

@@ -6335,3 +6335,10 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 
 ## Handoff 1698
 **`in_2013`, questions, answered; nothing built.** Said: the History lists what builds the model (sketches and steps); a change to something already there (a cylinder's diameter is its sketch's circle; a step's number) changes that row and adds none, and is still one undo. The point on a cylinder's rim is the kernel's seam vertex of a closed round edge (the edge begins and ends there); the AI's recommendation, not built: such a point is not offered to the pointer.
+
+## Handoff 1699
+**`in_2014`, typecheck only (not run; the recording was read as a contact sheet).**
+- *Seam points:* `candidatesAt` (`interaction/picking.ts`) leaves out a body's corner that only edges closing on themselves end at (`seamsOf`). The corner stays in the scene (its edge names it).
+- *The row that changed flashes:* the controller sets `AppState.rowFlash` when a committed change alters a step's numbers or a drawn part of a sketch that was there before, with a list open; `frameOf` marks the rows (`flash`), `ui/panel.ts` runs a teal pulse; `advance` drops it after `settings.sketch.rowFlashMs`.
+- *A chamfer pulled as far as it goes on a cylinder had no arrow:* the recording shows a cone to a small tip. `edgeStep` (`interaction/faceedit.ts`) knows a chamfer's face by its size being the step's value; pulled past what the body has, the kernel makes the largest it can and the size no longer fits. Now a rounded face that fits no step, with one step that asked for more, is that step's, at the size the face has. **A guess from reading, not seen to work.**
+**Not fixed, said to the human:** the tip looking round is the small face left at the top (or the smooth shading over the cone's point); pinned below.
