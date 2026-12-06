@@ -8089,3 +8089,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2072 — 2026-12-06 — question
 > I think that the trim might be the only exception for auto made constraints, lets add them back for trim. Should we look at the two limits on the face pull limits? and also why couldn't an operation eliminate an entire body? wouldn't that be the same as a large negative extrusion? would it break things to do that?
+
+## in_2073 — 2026-12-06 — directive
+> [model_43.json and a screen recording (15:20:57): a part being cut through]
+> okay lets make it so that a whole body could be cut away. Also why cant I cut this part through as shown in the video?

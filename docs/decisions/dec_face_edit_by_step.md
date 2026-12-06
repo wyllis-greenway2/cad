@@ -3,7 +3,7 @@ id: dec_face_edit_by_step
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_173, in_351, in_2032, in_2033, in_2035, in_2036, in_2055, in_2057
+human_input: in_173, in_351, in_2032, in_2033, in_2035, in_2036, in_2055, in_2057, in_2073
 date: 2026-11-06
 depends_on:
 alternative_to:
@@ -28,3 +28,5 @@ Built (`interaction/faceedit.ts`, `runop.ts`): the end of an extrusion (its dept
 The human described the behaviour wanted (the whole body narrower, chamfer included, no cut at the chamfer's start, `in_171`) and took the recommendation to edit the history (`in_173`) over moving the face and healing the neighbours geometrically, which the kernel has no ready tool for and which would eat the chamfer instead of carrying it along.
 
 **A round wall pulled keeps the round at its end (`in_2055`, `in_2056`, `in_2057`; the human approved the proposal; built, seen working in the page `in_2058`).** `cylRadius` (`compiler/kernel/occt/interpreter.mjs`) looks for a quarter round of the same axis that runs on from the wall to a flat face (`wallBlends`: the corner a hollow leaves under its ceiling, the round on top of a post); the ring it adds or cuts is the revolve of the wall's profile between the wall at its old and new radius, the round's arc included (`revolvedArcs`), so the round moves with the wall and nothing of the old one is left. When the kernel cannot make it, the corner is left square and the step says so (`note`). Before, only the straight part moved and the old round was left as a slot under the ceiling (model_35) or a lip. A chamfer or cone at the end of a wall is not carried by this; one made by a step after the pull is made again by `dec_rounds_belong_to_edges`. Test: `test/wallround.test.ts` (not run).
+
+**A body can be cut away whole (`in_2072`, `in_2073`; built, not tested).** A push or extend of a face, or a cut, that takes all of the body leaves an empty result (the kernel's `empty`, as Delete body does) and not an error; a later step that needs the body says "an earlier step cut the whole body away". A face pushed past the far side of the body cuts all the way through (the prism stands past the far side so no skin is left). Rounds that would take all of the body still refuse (the size is too large, not a removal). **A region made only of the body's own edges (a hole's rim and a chord) can be extruded (`in_2073`):** it has no plane of its own, so the plane of a sketch plane or face of the body that all its corners lie in is used, turned to look out of the body (`planeOfEdges` in `compiler/graph.ts`); it was refused with "the shape is not on a plane" (model_43).

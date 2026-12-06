@@ -928,7 +928,7 @@ const OPS = {
       return r.cut ? { kind: "solid", shape: r.shape, used: "cut", cutInto: cutInto(targetValue, solid) } : { kind: "solid", shape: r.shape, used: r.used };
     }
     if (op.mode === "new") { if (!isValidSolid(solid)) throw new Error("kernel returned an invalid solid"); return { kind: "solid", shape: makeCompound([...target.solids, ...(solid.solids ?? [solid])]), checked: true }; } // (the bodies it stands beside were checked when they were made: only the new piece is)
-    if (op.mode === "cut") return { kind: "solid", shape: cutChecked(target, solid, 0), cutInto: cutInto(targetValue, solid) };
+    if (op.mode === "cut") { const left = cutChecked(target, solid, 0); return measureVolume(left) > 1e-6 ? { kind: "solid", shape: left, cutInto: cutInto(targetValue, solid) } : { kind: "empty", cutAway: true }; } // (all of the body cut away, `in_2073`)
     return { kind: "solid", shape: fuseInto(target, solid) };
   },
 
@@ -969,7 +969,7 @@ const OPS = {
         if (!near) { const made = dist >= 0 ? lumps[mine].fuse(prism) : meshedCut(lumps[mine], prism); return { kind: "solid", shape: makeCompound([...lumps.filter((_, i) => i !== mine), ...made.solids]), pulled }; }
       }
     }
-    if (through) { const left = meshedCut(t, prism); if (!(volume(left) > 1e-6)) throw new Error("the push takes the whole body away"); return { kind: "solid", shape: left, pulled }; }
+    if (through) { const left = meshedCut(t, prism); if (!(volume(left) > 1e-6)) return { kind: "empty", cutAway: true }; return { kind: "solid", shape: left, pulled }; } // (a push through all of it takes the whole body away: a body cut away, `in_2073`)
     return { kind: "solid", shape: dist >= 0 ? t.fuse(prism, { optimisation: "commonFace" }) : meshedCut(t, prism), pulled }; // (the prism stands on the face and nowhere else: the kernel is told the two only share that face, which spares it looking for every other crossing, `in_449`) // (the prism stands on the face and nowhere else: the kernel is told the two only share that face, which spares it looking for every other crossing, `in_449`)
   },
 
@@ -1041,10 +1041,10 @@ const OPS = {
     const left = measureVolume(region);
     if (!(left > 1e-6)) {
       if (dist > 0) return { kind: "solid", shape: t }; // the neighbours have met: nothing more to add, and nothing is wrong
-      throw new Error("nothing of the body would be left");
+      return { kind: "empty", cutAway: true }; // (the body cut away, `in_2073`)
     }
     const made = dist > 0 ? t.fuse(region) : t.cut(region);
-    if (!(measureVolume(made) > 1e-6)) throw new Error("nothing of the body would be left");
+    if (!(measureVolume(made) > 1e-6)) return { kind: "empty", cutAway: true }; // (the body cut away, `in_2073`)
     return { kind: "solid", shape: made, pulled };
   },
 
@@ -2701,6 +2701,7 @@ export function compile(graph, quick = false) {
       const r = results.get(id);
       if (!r) throw new Error(`${id} not found (ops must be ordered after their dependencies)`);
       if (r.error) throw new Error(`upstream ${id} failed`);
+      if (kind === "solid" && r.value.kind === "empty") throw new Error("an earlier step cut the whole body away"); // (`in_2073`)
       if (kind && r.value.kind !== kind) throw new Error(`${id} is a ${r.value.kind}, expected ${kind}`);
       return r.value.kind === "solid" ? { ...r.value, shape: r.value.shape.clone() } : r.value; // a copy: what an op does to it must not touch the kept one
     },

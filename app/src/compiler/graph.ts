@@ -115,7 +115,21 @@ export function buildGraph(scene: Scene): GraphResult {
   const profile = (st: Step, refs: readonly Ref[] = st.parts, sid = `s_${st.id}`): KernelOp | string => {
     const first = refs.map((r) => get(r)).find((p) => p?.plane) ?? get(refs[0]!); // (a side that is an edge of the body has no plane of its own: the first that has one says where the shape is, `in_1360`)
     if (!first) return "a part of this step is gone";
-    const plane = first.plane ? get(first.plane) : undefined;
+    // (a shape whose sides are all edges of the body, a region of a face made of the hole's rim and the like, has no plane of its own: it is the plane of a sketch plane or face of the body that all its corners lie in, `in_2073`)
+    const planeOfEdges = (): Plane | undefined => {
+      const pts = refs.flatMap((r) => { const l = get(r); return l?.kind === "line" ? [get(l.a), get(l.b)].flatMap((c) => (c?.kind === "corner" ? [c.at] : [])) : []; });
+      if (pts.length < 3) return undefined;
+      const lies = (pl: Plane): boolean => { const n = normalOfPlane(pl); return pts.every((q) => Math.abs((q[0] - pl.at[0]) * n[0] + (q[1] - pl.at[1]) * n[1] + (q[2] - pl.at[2]) * n[2]) < 1e-4); };
+      const planes = Object.values(scene.parts).filter((q): q is Plane => q.kind === "plane" && q.origin !== "world" && !!q.u && !!q.v && lies(q));
+      const pl = planes.find((q) => q.origin === "drawn") ?? planes[0];
+      if (!pl) return undefined;
+      // (its normal points out of the body, as the arrow of the face does: a positive depth is out, a negative one into the material)
+      const bodyAt = Object.values(scene.parts).flatMap((q) => (q.kind === "corner" && q.origin === "body" ? [q.at] : []));
+      if (!bodyAt.length) return pl;
+      const mid = bodyAt.reduce((s, q) => [s[0] + q[0] / bodyAt.length, s[1] + q[1] / bodyAt.length, s[2] + q[2] / bodyAt.length] as Vec3, [0, 0, 0] as Vec3), n = normalOfPlane(pl);
+      return (pl.at[0] - mid[0]) * n[0] + (pl.at[1] - mid[1]) * n[1] + (pl.at[2] - mid[2]) * n[2] >= 0 ? pl : { ...pl, v: [-pl.v[0], -pl.v[1], -pl.v[2]] as Vec3 };
+    };
+    const plane = first.plane ? get(first.plane) : planeOfEdges();
     if (!plane || plane.kind !== "plane") return "the shape is not on a plane";
     // (the sketch is carried with the body; the extrude reads it back through the moves and turns that came after it, `in_204`; a move of one body of several counts for a sketch drawn on a face of that body, `in_277`)
     // (a gear's sketch is derived from its record, so a move of its body does not carry it: it is not read back through the move, or the bevel's loft stood where the move had taken it and its revolve, whose axis is numbers, where it was, `in_872`)
