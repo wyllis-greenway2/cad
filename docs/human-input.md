@@ -8003,3 +8003,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2047 — 2026-12-06 — question
 > does this point to a root problem with our sketching and body constraint system not staying synced?
+
+## in_2048 — 2026-12-06 — approval
+> okay go, but do you need to wait for testing to finish first?
