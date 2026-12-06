@@ -6402,3 +6402,9 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 - *Orb icon:* `ui/modeswitch.ts` shows `to` (the next mode) for the mover too; `mover:move` no longer begins a move that is already open (that would have put it away, which may be why the cycle stopped).
 - *Arcs:* `gizmo.ts`, 270 degrees from 45.
 - *Undo and redo:* `undoOff`, `redoOn`, `canRedoOn` (`app/src/operation/history.ts`), `History.undone`; `undoUser`, `redoUser` (`session.ts`) for Ctrl+Z and Ctrl+Y only (`control/modal.ts`). `undoLast` and `redoLast` still only move the cursor: the frame and the handles use them to look one step back. `insertExec` and `takeBack` forget what was undone; `exec` does by making a new history.
+
+## Handoff 1708
+**`in_2026`, typecheck only; written while the testing session's unit run of `in_2023` was going (see the next entry for what that means for the run).**
+- `frameOf` (`app/src/interaction/frame.ts`): while a part of a sketch is dragged, `s.snapped` (what the drag's snaps are paired with, set on every move) is shown as offers (`held`, through `recentOffers` and `offerAnnotations`), less those the selection already offers; `Frame.hint` no longer comes from `dragHint` (only with `settings.sketch.hintConstraints`, where the constraints are made by the drop).
+- `ui/hint.ts`: the mark of a line being drawn has the amber edge.
+**Not done:** the mark of a line being drawn is still its own mark at the pointer, not an offer bubble on the line. **Expected out of date:** tests that read `frame.hint` during a drag.

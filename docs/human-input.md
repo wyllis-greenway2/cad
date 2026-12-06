@@ -7932,3 +7932,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2025 — 2026-12-06 — question
 > but wouldn't they be mechanisms that always agree? If we always have a suggested constraint in a snapping point, and we have a mechanism to always show what the snap is about, then wouldn't they always be redundant?
+
+## in_2026 — 2026-12-06 — approval
+> go, build it that way
