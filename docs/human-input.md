@@ -7962,3 +7962,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2034 — 2026-12-06 — question
 > Do you think we need to fix these limits? wouldn't we get into similar trouble if pull a side wall or round wall changes the sketch? What if a user pulled the wall, then did an operation on it? wouldn't we always want the order to be that the operations are applied in the state it was in at operation time? so we don't have the cut through hole problem we just had in a different context?  How do other cad programs handle this problem?
+
+## in_2035 — 2026-12-06 — question
+> Do you think it would be better just to leave a stable sketch, and consider all operations post extrusion to be modifications only? What do you think most users want? does the solid works model annoy people?
