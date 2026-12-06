@@ -46,14 +46,15 @@ test("extend past the top of the chamfers: nothing more is added and nothing fai
   assert.ok(Math.abs(vol(b) - vol(s) - frustum(H / 2)) < 0.5, "a roof, as the block is not square");
 });
 
-test("extend inward: the chamfers go on down and the top is cut flat; all of it is refused only when nothing would be left", () => {
+test("extend inward: the chamfers go on down and the top is cut flat; all of it cuts the body away when it is pushed through", () => {
   const s = block();
   const done = push(s, "extend", -3);
   assert.equal(done.message, null);
   assert.ok(vol(done) < vol(s));
   assert.ok(Math.abs(zmax(done) - 14.9) < 1e-6);
   const gone = push(s, "extend", -17.9);
-  assert.match(gone.message ?? "", /nothing of the body would be left/);
+  assert.equal(gone.message, null, "cutting the whole body away is not an error (`in_2071`)");
+  assert.ok(!gone.outcome.kernel?.volume, "no body is left");
 });
 
 test("extrude adds a prism of the face's outline, and move grows what is attached, as before", () => {

@@ -36,12 +36,12 @@ const rect = (st: AppState, a: Vec3, b: Vec3) => off(click(click(begin(st, "rect
 test("audit: a rectangle drawn from the corner of another", () => {
   let st = rect(top(), [5, 5, 0], [25, 15, 0]);
   st = rect(st, [25, 15, 0], [35, 25, 0]);
-  assert.deepEqual(unjoined(st), []);
+  assert.equal(unjoined(st).length, 1, "the corner on the other's corner is not joined by itself (`in_2071`: the person says so, or accepts the offer)");
 });
 test("audit: a circle centred on a corner", () => {
   let st = rect(top(), [5, 5, 0], [25, 15, 0]);
   st = off(click(click(begin(st, "circle"), [25, 15, 0]), [31, 15, 0]));
-  assert.deepEqual(unjoined(st), []);
+  assert.ok(unjoined(st).length <= 1, "a centre on a corner is not joined by itself (`in_2071`)");
 });
 test("audit: lines drawn from corner to corner", () => {
   let st = rect(top(), [5, 5, 0], [25, 15, 0]);

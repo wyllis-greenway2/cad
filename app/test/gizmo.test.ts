@@ -828,7 +828,7 @@ test("looking straight at a plane (orthographic) the push / pull arrow and its b
   const top = Object.values(scene(st.session).parts).find((p) => p.kind === "plane" && p.origin === "body" && p.at[2] === 20)!;
   st = select(st, [top.ref]);
   assert.ok(frame(st).gizmo, "in perspective it shows");
-  st = { ...st, cam: { ...st.cam, straight: true } };
+  st = { ...st, cam: { ...lookStraight(st.cam, [0, 0, 1], [1, 0, 0]), straight: true } }; // (only an arrow that points at the viewer goes away: the pull arrow is double-ended)
   assert.equal(frame(st).gizmo, null, "straight on it goes away");
   assert.equal(frame(st).entry, null);
   st = { ...st, cam: { ...st.cam, straight: false } };
@@ -1540,7 +1540,7 @@ test("the arrow of a chamfer round a post stands on the chamfer, not in the air 
   const face = Object.values(scene(st.session).parts).find((p) => p.kind === "plane" && p.origin === "body" && !!p.rounded)!;
   st = select({ ...st, op: null }, [face.ref]);
   const h = gizmoOf(st)!.handles[0]!;
-  const mid = scale(add(h.points[0]!, h.points[1]!), 0.5);
+  const mid = h.points[0]!; // (the arrow is double-ended: it starts on the face and runs both ways)
   assert.ok(Math.hypot(mid[0], mid[1]) > 7, `on the rim, not on the axis (${mid})`);
   near(mid[2], 19, 1.5);
 });
@@ -1672,9 +1672,9 @@ test("the history list has a row for the sketch an extrusion was made from, with
   const lines = Object.values(scene(st.session).parts).filter((p) => p.kind === "line" && p.origin === "drawn");
   assert.ok(lines.length >= 4);
   assert.ok(lines.every((l) => !consumed(scene(st.session)).has(l.ref)), "the sketch's lines are shown");
-  assert.ok(lines.every((l) => consumed(scene({ ...st.session, reveal: null })).has(l.ref)), "and hidden again without the button");
-  st = reduce(st, { type: "panelRow", id: row(st)!.id, act: "sketch" }, env);
-  assert.equal(st.session.reveal ?? null, null, "put away");
+  st = reduce(st, { type: "panelRow", id: row(st)!.id, act: "sketch" }, env); // (the eye is the person's own choice for the sketch, `in_2074`: it is kept in the scene)
+  assert.equal(row(st)?.sketch, false, "put away");
+  assert.ok(lines.every((l) => consumed(scene(st.session)).has(l.ref)), "and hidden again");
 });
 
 test("Enter or a right click accepts the operation that is open and leaves it, what it made stays; Esc takes back everything it made since it began (`in_244`)", () => {

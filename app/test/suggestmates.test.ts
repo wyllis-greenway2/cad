@@ -38,7 +38,8 @@ test("a pin's wall and a hole's wall selected: the suggester offers a coaxial ma
   const sg = suggestionsFor(scene(s), [pin, hole]);
   assert.ok(sg, "something is offered");
   const ids = sg.items.map((i) => i.id);
-  assert.ok(ids.includes("mate:coaxial"), `coaxial is offered: ${ids}`);
+  assert.ok(ids.some((i) => i.startsWith("mate:")) && ids.includes("offers:all"), `one mate is offered, the rest are behind the "⋯": ${ids}`); // (one offer and the "⋯", as the sketch's, `in_2071`)
+  assert.ok(actionsFor(scene(s), [pin, hole]).some((a) => a.id === "mate:coaxial" && a.enabled), "and the coaxial mate is in the ring");
   assert.ok(ids.every((id) => id.startsWith("mate:") || id.startsWith("select:") || id === "offers:all"), ids.join()); // (the mates that are not nearly so are behind the "⋯", as a sketch's constraints are, `in_2048`)
   assert.ok(!ids.includes("mate:angle") && !ids.includes("mate:angleAxes"), "a mate with an angle waits for its number");
   // everything offered is what the Constraints ring offers for the same selection, enabled

@@ -115,8 +115,8 @@ test("push and pull a flat face of the body: out adds material, in cuts it (the 
   assert.deepEqual(out.errors, {});
   near(out.kernel!.volume!, 40 * 20 * 30);
   near(run(-5).kernel!.volume!, 40 * 20 * 15);
-  const through = run(-20); // all the way through the body: refused, never a body of paper-thin leftovers
-  assert.ok(Object.keys(through.errors).length > 0, "a push through the body is an error");
-  near(through.kernel!.volume!, 16000);
+  const through = run(-20); // all the way through the body: it is cut away, no error and no body of paper-thin leftovers (`in_2071`)
+  assert.deepEqual(through.errors, {}, "a push through the body is not an error");
+  assert.ok(!through.kernel?.volume, "and nothing is left of it");
   near(run(-19).kernel!.volume!, 40 * 20 * 1);
 });

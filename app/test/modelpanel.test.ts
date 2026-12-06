@@ -48,10 +48,10 @@ test("the eye of a sketch's row shows the sketch, and again puts it away", () =>
   st = reduce(st, { type: "panel", name: "history" }, env);
   const row = panel(st).rows.filter((r) => r.id.startsWith("sk:"))[1]!;
   st = reduce(st, { type: "panelRow", id: row.id, act: "sketch" }, env);
-  assert.equal(st.showSketch, "s_101", "shown through the step made from it");
+  assert.equal(st.showSketch, null, "the eye is the sketch's own, kept in the scene (`in_2074`)");
   assert.equal(panel(st).rows.find((r) => r.id === row.id)!.sketch, true);
   st = reduce(st, { type: "panelRow", id: row.id, act: "sketch" }, env);
-  assert.equal(st.showSketch, null);
+  assert.equal(panel(st).rows.find((r) => r.id === row.id)!.sketch, false);
 });
 
 test("the Parameters tab: make, change, tie a step's number by typing a formula, take away", () => {
@@ -116,12 +116,12 @@ test("the Constraints tab lists every constraint with the step whose sketch it i
   assert.equal(scene(st.session).relations.length, total - 1);
 });
 
-test("a sketch no step is made from yet is listed after the steps, with no eye; choosing its row selects what is drawn in it", () => {
+test("a sketch no step is made from yet is listed after the steps, with its eye on (`in_2074`); choosing its row selects what is drawn in it", () => {
   let s = createSession(kernel);
   const a = drawRectangle(scene(s), XY, [0, 0, 0], [10, 10, 0], [1, 0, 0], [0, 1, 0]); s = run(s, a.command);
   const rowsOf = (sess: typeof s) => panelOf("history", scene(sess), [], {}, null, sess.history, null)!.rows;
   let rows = rowsOf(s);
-  assert.deepEqual(rows.map((r) => [r.label, r.detail, r.sketch]), [["Sketch 1", undefined, undefined]]);
+  assert.deepEqual(rows.map((r) => [r.label, r.detail, r.sketch]), [["Sketch 1", undefined, true]]);
   let st = createState(s);
   st = reduce(st, { type: "panel", name: "history" }, env);
   st = reduce(st, { type: "panelRow", id: rows[0]!.pickId!, act: "pick" }, env);

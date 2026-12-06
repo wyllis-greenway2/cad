@@ -98,5 +98,5 @@ test("the suggester does not offer what the sketch already makes true, and the p
   const here = suggestionsFor(scene(s), [PIN, HOLE_HERE])?.items.map((i) => i.id) ?? [];
   assert.ok(!here.includes("mate:coaxial") && !here.includes("mate:parallelAxes"), here.join());
   const far = suggestionsFor(scene(s), [PIN, FAR_HOLE])?.items.map((i) => i.id) ?? [];
-  assert.ok(far.includes("mate:coaxial"), "not implied for another hole");
+  assert.ok(far.some((i) => i.startsWith("mate:")), "not implied for another hole: a mate is offered, the rest are behind the \"⋯\" (`in_2071`)");
 });
