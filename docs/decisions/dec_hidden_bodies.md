@@ -3,14 +3,16 @@ id: dec_hidden_bodies
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_612, in_613, in_620
+human_input: in_2005, in_612, in_613, in_620
 date: 2026-11-16
 depends_on:
   - dec_independent_bodies: a body is named and selected on its own; hiding works on those names
   - dec_sheet_planes: the invisible mode of a sheet (faint, no pointer pick, an icon that fades in on hover) is the model for this
   - prin_history_additive: hiding is saved as a command, like the sheet's modes, so it is undone and redone with the rest; it is not a step of the model
 ---
-# A body can be hidden: drawn very faintly, not interactive, with an icon on hover
+# A body can be hidden: not drawn, not interactive, shown again from its row in the list
+
+**Changed by `in_2005`:** a hidden body is not drawn at all (it was a very faint ghost), there is no eye on the body itself (neither in the bar of a selected body nor over a hidden one), and it is hidden and shown with the eye of its row in the History list (or the Bodies list), as a sketch is. Hiding fades it out and showing fades it in, over the time a sketch takes. What follows below is as it was first decided, where it does not say otherwise.
 
 **What the human asked (`in_612`, `in_620`):** bodies can be made invisible, as a plane can with its little icon that shows on hover. An invisible body is still ever so slightly visible, so you know it is there; the cursor does not interact with it, except that the icon fades in on hover so the body can be brought back. The Bodies list does the same, can select all or none of the bodies, hide or show all of them, and delete bodies.
 

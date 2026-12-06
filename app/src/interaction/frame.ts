@@ -144,7 +144,7 @@ export interface Frame {
   /** when the matrix moves one body of several: the triangles (ranges of the mesh's index list) and the box of that body, so only it is moved (`in_273`) */
   bodySplit: { tris: [number, number][]; box: { min: Vec3; max: Vec3 } } | null;
   /** the bodies that are hidden (`dec_hidden_bodies`), each as its triangles (ranges of the mesh's index list): drawn very faintly, not part of the body that is drawn in full */
-  hiddenBodies: { tris: [number, number][] }[] | null;
+  hiddenBodies: { /** the body, so the view knows one that was just hidden or shown and fades it (`in_2005`) */ ref: string; tris: [number, number][] }[] | null;
   /** the triangles of the places too thin to print, marked in the picture while the Measure tab is open (`in_626`) */
   thin: number[] | null;
   /** the two bodies of a jam, whole and in the pose where they met (nine numbers a triangle): drawn shaded red (`in_1191`) */
@@ -914,15 +914,15 @@ function variableStart(sc: Scene, op: AppState["op"]): Ref[] {
 }
 
 /** The triangles of each hidden body (`dec_hidden_bodies`): all of the mesh when it is the only body, else the faces the kernel says are its. Null when none is hidden. */
-function hiddenItemsOf(sc: Scene, outcome: CompileOutcome): { tris: [number, number][] }[] | null {
+function hiddenItemsOf(sc: Scene, outcome: CompileOutcome): { ref: string; tris: [number, number][] }[] | null {
   const hidden = sc.hiddenBodies;
   const k = outcome.kernel;
   if (!hidden?.length || !k?.mesh) return null;
-  const out: { tris: [number, number][] }[] = [];
+  const out: { ref: string; tris: [number, number][] }[] = [];
   for (const ref of hidden) {
     const body = sc.parts[ref];
     if (body?.kind !== "body") continue;
-    if (!k.bodies || k.bodies.length < 2) { out.push({ tris: [[0, k.mesh.triangles.length]] }); continue; }
+    if (!k.bodies || k.bodies.length < 2) { out.push({ ref, tris: [[0, k.mesh.triangles.length]] }); continue; }
     const index = k.bodies.findIndex((b) => b.id === body.id);
     if (index < 0) continue;
     const tris: [number, number][] = [];
@@ -931,7 +931,7 @@ function hiddenItemsOf(sc: Scene, outcome: CompileOutcome): { tris: [number, num
       const ranges = (f.ranges as { start: number; count: number }[] | undefined) ?? [{ start: f.start, count: f.count }];
       for (const r of ranges) tris.push([r.start, r.count]);
     }
-    if (tris.length) out.push({ tris });
+    if (tris.length) out.push({ ref, tris });
   }
   return out.length ? out : null;
 }

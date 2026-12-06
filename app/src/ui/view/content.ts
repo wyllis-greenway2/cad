@@ -89,34 +89,40 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   const faint = new THREE.Group();
   content.add(faint);
   let hideSig = "";
-  const hide = (items: { tris: [number, number][] }[] | null) => {
-    const sig = items && items.length ? JSON.stringify(items) : "";
-    if (sig === hideSig) return;
+  let veils: THREE.Mesh[] = [];
+  // a hidden body is not drawn at all (`in_2005`; it was a faint ghost): `alpha` is how much of it still shows while it fades out, or already shows while it fades back in; the view runs that
+  const hide = (items: { tris: [number, number][]; alpha?: number }[] | null) => {
+    const sig = items && items.length ? JSON.stringify(items.map((it) => it.tris)) : "";
+    const look = () => { items?.forEach((it, k) => { const v = veils[k]; if (v) { v.visible = (it.alpha ?? 0) > 0.003; (v.material as THREE.MeshBasicMaterial).opacity = it.alpha ?? 0; } }); };
+    if (sig === hideSig) { look(); return; }
     hideSig = sig;
     clearGroup(faint);
+    veils = [];
     if (!sig) { visibleIndex = fullIndex; hiddenTri = null; edgeBase = edgeOrig; }
     else {
       const flags = new Uint8Array(Math.ceil(fullIndex.length / 3));
-      for (const it of items!) for (const [start, count] of it.tris) for (let t = Math.floor(start / 3); t < Math.ceil((start + count) / 3); t++) flags[t] = 1;
+      const whose = new Int32Array(flags.length).fill(-1);
+      items!.forEach((it, k) => { for (const [start, count] of it.tris) for (let t = Math.floor(start / 3); t < Math.ceil((start + count) / 3); t++) { flags[t] = 1; whose[t] = k; } });
       const shown: number[] = [];
       const gone: number[] = [];
-      for (let t = 0; t < flags.length; t++) (flags[t] ? gone : shown).push(fullIndex[3 * t]!, fullIndex[3 * t + 1]!, fullIndex[3 * t + 2]!);
+      const each: number[][] = items!.map(() => []);
+      for (let t = 0; t < flags.length; t++) { const tri = [fullIndex[3 * t]!, fullIndex[3 * t + 1]!, fullIndex[3 * t + 2]!] as const; (flags[t] ? gone : shown).push(...tri); if (flags[t]) each[whose[t]!]!.push(...tri); }
       hiddenTri = flags;
       visibleIndex = Uint32Array.from(shown);
-      const { go, stay } = ownSegments(edgeOrig, orig, gone, shown);
+      const { stay } = ownSegments(edgeOrig, orig, gone, shown);
       edgeBase = Float32Array.from(stay);
-      const gm = new THREE.BufferGeometry();
-      gm.setAttribute("position", g.getAttribute("position")!);
-      gm.setAttribute("normal", g.getAttribute("normal")!);
-      gm.setIndex(new THREE.BufferAttribute(Uint32Array.from(gone), 1));
-      const veil = new THREE.Mesh(gm, new THREE.MeshBasicMaterial({ color: settings.theme.bodyColor, transparent: true, opacity: settings.theme.hiddenBodyOpacity, depthWrite: false, side: THREE.DoubleSide }));
-      veil.renderOrder = 1;
-      faint.add(veil);
-      const lg = new THREE.BufferGeometry();
-      lg.setAttribute("position", new THREE.Float32BufferAttribute(Float32Array.from(go), 3));
-      const lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge, transparent: true, opacity: settings.theme.hiddenBodyOpacity * 2, depthWrite: false }));
-      lines.renderOrder = 1;
-      faint.add(lines);
+      for (const idx of each) {
+        const gm = new THREE.BufferGeometry();
+        gm.setAttribute("position", g.getAttribute("position")!);
+        gm.setAttribute("normal", g.getAttribute("normal")!);
+        gm.setIndex(new THREE.BufferAttribute(Uint32Array.from(idx), 1));
+        const veil = new THREE.Mesh(gm, new THREE.MeshBasicMaterial({ color: settings.theme.bodyColor, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+        veil.renderOrder = 1;
+        veil.raycast = () => {};
+        faint.add(veil);
+        veils.push(veil);
+      }
+      look();
     }
     edgePos = edgeLines ? new THREE.Float32BufferAttribute(edgeBase, 3) : null;
     if (edgeLines && edgePos) edgeLines.geometry.setAttribute("position", edgePos);

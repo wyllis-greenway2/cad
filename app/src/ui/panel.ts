@@ -169,13 +169,26 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
           input.addEventListener("click", (e) => e.stopPropagation());
           row.appendChild(input);
         }
-        if (r.hidden !== undefined) { label.style.opacity = r.hidden ? ".45" : "1"; row.appendChild(btn(iconSvg(r.hidden ? "eyeOff" : "eye"), r.hidden ? "Hidden: show this body" : "Shown: hide this body", () => h.row(r.id, "hide"))); }
-        if (r.sketch !== undefined) { const b = btn(iconSvg(r.sketch ? "eye" : "eyeOff"), r.sketch ? "Shown: put the sketch away" : r.id.startsWith("sk:") ? "Hidden: show this sketch" : "Hidden: show the sketch this extrusion was made from", () => h.row(r.id, "sketch")); row.appendChild(b); } // (an eye, as a body has; the pencil is for editing, `in_1987`)
-        if (r.draw !== undefined) { const b = btn(iconSvg("pencil"), r.draw ? "This sketch is open: what is drawn belongs to it (Exit sketch closes it)" : "Edit this sketch: the view goes to its plane and what is drawn belongs to it", () => h.row(r.id, "edit")); if (r.draw) b.style.background = "#dff1f0"; row.appendChild(b); }
-        if (r.numbers) row.appendChild(btn(iconSvg("pencil"), "Change the numbers of the step that made this body", () => h.row(r.id, "edit")));
-        if (r.edit) row.appendChild(btn(iconSvg("linear"), "Change the numbers of this repeat", () => h.row(r.id, "edit")));
-        if (r.fields?.length) { const b = btn(iconSvg("pencil"), r.open ? "Close the numbers of this step" : "Change the numbers of this step", () => h.edit(r.id)); if (r.open) b.style.background = "#dff1f0"; row.appendChild(b); }
-        if (r.removable) row.appendChild(btn(iconSvg("cross"), p.kind === "constraints" ? "Take this constraint away" : p.kind === "parameters" ? "Take this parameter away (refused while something uses it)" : p.kind === "groups" ? "Break this group (what is inside it stays grouped)" : p.kind === "bodies" ? "Delete this body (with the steps and sketches that made it)" : "Take this step out", () => h.row(r.id, "remove")));
+        // the icons of a row of the History list stand in three places that never change, an eye, a pencil and a cross, so they line up down the list; a row that has not got one leaves its place empty.
+        // They are there to press on the row that is chosen (or open, or under the pointer); on the others only what says something stays (a closed eye, a pencil that is on) (`in_2005`)
+        const places: ({ b: HTMLElement; always: boolean } | null)[] = [null, null, null];
+        const put = (place: 0 | 1 | 2, b: HTMLElement, always = false): void => { if (listKind && !r.child) places[place] = { b, always }; else row.appendChild(b); };
+        const flush = (): void => {
+          if (!listKind || r.child) return;
+          const lit = r.active || !!r.current || !!r.open;
+          const shown = (on: boolean) => { for (const q of places) if (q && !q.always) q.b.style.visibility = on ? "visible" : "hidden"; };
+          for (const q of places) { if (q) row.appendChild(q.b); else { const gap = document.createElement("span"); gap.style.cssText = "display:inline-block;min-width:26px;height:26px;flex:none"; row.appendChild(gap); } }
+          shown(lit);
+          if (!lit) { row.addEventListener("pointerenter", () => shown(true)); row.addEventListener("pointerleave", () => shown(false)); }
+        };
+        if (r.hidden !== undefined) { label.style.opacity = r.hidden ? ".45" : "1"; put(0, btn(iconSvg(r.hidden ? "eyeOff" : "eye"), r.hidden ? "Hidden: show this body" : "Shown: hide this body", () => h.row(r.id, "hide")), r.hidden); }
+        if (r.sketch !== undefined) { const b = btn(iconSvg(r.sketch ? "eye" : "eyeOff"), r.sketch ? "Shown: put the sketch away" : r.id.startsWith("sk:") ? "Hidden: show this sketch" : "Hidden: show the sketch this extrusion was made from", () => h.row(r.id, "sketch")); put(0, b); } // (an eye, as a body has; the pencil is for editing, `in_1987`)
+        if (r.draw !== undefined) { const b = btn(iconSvg("pencil"), r.draw ? "This sketch is open: what is drawn belongs to it (Exit sketch closes it)" : "Edit this sketch: the view goes to its plane and what is drawn belongs to it", () => h.row(r.id, "edit")); if (r.draw) b.style.background = "#dff1f0"; put(1, b, r.draw); }
+        if (r.numbers) put(1, btn(iconSvg("pencil"), "Change the numbers of the step that made this body", () => h.row(r.id, "edit")));
+        if (r.edit) put(1, btn(iconSvg("linear"), "Change the numbers of this repeat", () => h.row(r.id, "edit")));
+        if (r.fields?.length) { const b = btn(iconSvg("pencil"), r.open ? "Close the numbers of this step" : "Change the numbers of this step", () => h.edit(r.id)); if (r.open) b.style.background = "#dff1f0"; put(1, b, r.open); }
+        if (r.removable) put(2, btn(iconSvg("cross"), p.kind === "constraints" ? "Take this constraint away" : p.kind === "parameters" ? "Take this parameter away (refused while something uses it)" : p.kind === "groups" ? "Break this group (what is inside it stays grouped)" : p.kind === "bodies" ? "Delete this body (with the steps and sketches that made it)" : "Take this step out", () => h.row(r.id, "remove")));
+        flush();
         if (p.kind === "bodies" || p.kind === "groups" || isBody) row.addEventListener("click", () => h.row(r.id, "select"));
         if (p.kind === "parameters") row.style.cursor = "default";
         if (p.kind === "constraints") row.addEventListener("click", () => h.row(r.id, "select"));

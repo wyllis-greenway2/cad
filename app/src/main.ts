@@ -756,6 +756,7 @@ function frame(now: number) {
     view.setHighlight(f.highlight, state.cam, now);
     view.setPreview(f.preview, state.cam);
     sketchFading = view.fadeTick(now, f.fadeHold);
+    if (view.bodyFadeTick(now)) sketchFading = true; // (a body just hidden or shown, `in_2005`)
     view.setGizmo(f.gizmo, state.cam);
     panesFading = view.setPanes(f.panes);
     view.setBodyFade(f.fadeBody);
@@ -767,8 +768,6 @@ function frame(now: number) {
     { const pg = host.getBoundingClientRect(); const pr = projector(state.cam, size.w, size.h); hardMarks.update(f.hardMarks, (q) => { const c = pr.project(q); return c && c[0] > -10 && c[1] > -10 && c[0] < size.w + 10 && c[1] < size.h + 10 ? [c[0] + pg.left, c[1] + pg.top] : null; }); }
     { const pg = host.getBoundingClientRect(); const c = projector(state.cam, size.w, size.h).project([0, 0, 0]); worldOrb.update(c && c[0] > -20 && c[1] > -20 && c[0] < size.w + 20 && c[1] < size.h + 20 ? [c[0] + pg.left, c[1] + pg.top] : null, f.worldHidden, view.originHidden(state.cam)); }
     { const pg = host.getBoundingClientRect(); const pr = projector(state.cam, size.w, size.h); sheetChips.update(f.sectionPlanes.filter((p) => !p.guide && p.hidden && !p.selected).map((p) => ({ ref: p.ref, mode: p.mode, hidden: p.hidden, move: p.move, selected: p.selected, corners: p.corners })), (q) => { const c = pr.project(q); return c ? [c[0] + pg.left, c[1] + pg.top] : null; }, pointer ? [pointer.x + pg.left, pointer.y + pg.top] : null); }
-    const pgE = host.getBoundingClientRect(), prE = projector(state.cam, size.w, size.h);
-    const eyeOver = hiddenBodyUnder(f.bodyEyes, (q) => { const c = prE.project(q); return c ? [c[0] + pgE.left, c[1] + pgE.top] : null; }, pointer ? [pointer.x + pgE.left, pointer.y + pgE.top] : null); // (a hidden body the pointer is over: its eye is in the bar, `in_1177`)
     toolChip.update(f.tool, f.confirm, lastDevice === "touch", f.options, f.undoRedo, f.sketching, f.sketchCut, f.keepNormal);
     { const pg = host.getBoundingClientRect(); const pj = projector(state.cam, size.w, size.h).project; cutParts.update(f.cut ? f.cut.parts.map((p) => { const q = pj(p.at); return { ...p, at: [q[0] + pg.left, q[1] + pg.top] as [number, number] }; }) : null); }
     { const h = hardware ? holesOptions() : null; holeBar.update(h ? h.bar : null); view.setToolpath(h && h.view ? h.view : f.toolpath, state.cam); } // (the holes the panel would cut are drawn over the model, `dec_parts_tool`)
@@ -836,13 +835,12 @@ function frame(now: number) {
     const acts = actAnnotations([
       ...(f.bar?.icons ?? []),
       ...(f.bar?.gear ? [{ id: "gear", icon: "gear", title: "This is a gear: edit it or make one that meshes with it", menu: f.bar.gear }] : []),
-      ...(eyeOver ? [{ id: `body:eye:${eyeOver.ref}`, icon: "eyeOff", title: "Hidden: show this body" }] : []),
       ...(f.suggest ? f.suggest.items.map((o) => ({ id: o.id, icon: o.id === "fixed" ? "unlock" : iconKey(o.id), title: o.label, amber: true as const })) : []),
     ], f.suggest?.at ?? f.bar?.at ?? [0, 0, 0]);
     const actRow = ((): [number, number] | null => { // (the left and the top of the row, on the page)
       if (!acts.length) return null;
       const toPage = (p: Vec3 | null | undefined): [number, number] | null => { if (!p) return null; const q = project(p); return q && Number.isFinite(q[0]) && Number.isFinite(q[1]) ? [q[0] + page.left, q[1] + page.top] : null; };
-      const at = (state.grab && selection(state.session).includes(state.grab.ref) ? toPage(state.grab.point) : null) ?? toPage(f.suggest?.at ?? f.bar?.at) ?? (eyeOver ? [eyeOver.at[0], eyeOver.at[1]] as [number, number] : null);
+      const at = (state.grab && selection(state.session).includes(state.grab.ref) ? toPage(state.grab.point) : null) ?? toPage(f.suggest?.at ?? f.bar?.at);
       if (!at) return null;
       const STEP = 30, GAP = 18, w = acts.length * STEP - 4, h = 26;
       const onScreen = (left: number, top: number): [number, number] => [Math.max(10, Math.min(innerWidth - w - 10, left)), Math.max(56, Math.min(innerHeight - h - 10, top))]; // (the top keeps clear of the tools' bar)

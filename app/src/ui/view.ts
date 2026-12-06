@@ -66,6 +66,7 @@ export function createView(host: HTMLElement) {
   /** Rebuild what is drawn from the scene (called when the scene changes). */
   function setScene(s: Scene, mesh: BodyMesh | null) {
     if (s === lastScene) return;
+    if (mesh !== lastMesh) for (const [ref, f] of hidFade) if (f.dir === "in") hidFade.delete(ref); // (the triangles of a body coming back were the old mesh's)
     const { pairs, sketches } = lastScene ? putAway(lastScene, s) : { pairs: [], sketches: [] };
     if (!pairs.length && fadeSketches.length && fadeSketches.some((k) => inView(s).has(k))) { clearGroup(fadeGroup); fadeSketches = []; } // (back in view: the pull was given up, or the step undone)
     if (pairs.length) {
@@ -120,7 +121,34 @@ export function createView(host: HTMLElement) {
   let hider: ((items: { tris: [number, number][] }[] | null) => void) | null = null;
   let hiddenNow: { tris: [number, number][] }[] | null = null; // (the hidden bodies, `dec_hidden_bodies`: kept so a picture built again has them)
   /** The bodies that are hidden: drawn very faintly, out of the body. */
-  function setHiddenBodies(items: { tris: [number, number][] }[] | null) { hiddenNow = items && items.length ? items : null; hider?.(hiddenNow); }
+  // a body that is hidden or shown fades out or in, as a sketch that is put away does (`in_2005`). A body coming back stays out of the drawing while its veil comes up, and is drawn itself when that is done.
+  let hidWant: { ref: string; tris: [number, number][] }[] = [];
+  let hidSeen = false;
+  const hidFade = new Map<string, { tris: [number, number][]; t0: number | null; dir: "out" | "in"; k: number }>();
+  const BODY_VEIL = 0.8;
+  function pushHidden() {
+    const list: { tris: [number, number][]; alpha: number }[] = hidWant.map((it) => { const f = hidFade.get(it.ref); return { tris: it.tris, alpha: f && f.dir === "out" ? BODY_VEIL * (1 - f.k) : 0 }; });
+    for (const [ref, f] of hidFade) if (f.dir === "in" && !hidWant.some((it) => it.ref === ref)) list.push({ tris: f.tris, alpha: BODY_VEIL * f.k });
+    hiddenNow = list.length ? list : null;
+    hider?.(hiddenNow);
+  }
+  function setHiddenBodies(items: { ref: string; tris: [number, number][] }[] | null) {
+    const now = items ?? [];
+    if (hidSeen) {
+      for (const it of now) if (!hidWant.some((w) => w.ref === it.ref)) hidFade.set(it.ref, { tris: it.tris, t0: null, dir: "out", k: 0 });
+      for (const w of hidWant) if (!now.some((it) => it.ref === w.ref)) hidFade.set(w.ref, { tris: w.tris, t0: null, dir: "in", k: 0 });
+    }
+    hidSeen = true;
+    hidWant = now;
+    pushHidden();
+  }
+  /** Runs the fade of bodies just hidden or shown; true while one is going. */
+  function bodyFadeTick(nowMs: number): boolean {
+    if (!hidFade.size) return false;
+    for (const [ref, f] of hidFade) { f.t0 ??= nowMs; f.k = Math.min(1, (nowMs - f.t0) / settings.sketch.hiddenFadeMs); if (f.k >= 1) hidFade.delete(ref); }
+    pushHidden();
+    return hidFade.size > 0;
+  }
   let moversOf: (() => import("three").Group[]) | null = null;
   let moverGroup: import("three").Group | null = null;
   let splitNow: Part[] | null = null;
@@ -556,5 +584,5 @@ export function createView(host: HTMLElement) {
     renderer.render(scene3, active);
   }
   resize();
-  return { rebuild, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setUnclipped, setBodyMatrix, setHighlight, fadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { rebuild, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }
