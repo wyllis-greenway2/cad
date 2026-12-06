@@ -77,7 +77,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
       buttons.forEach((b, i) => {
         b.style.display = "block";
         b.style.left = `${left + i * step}px`;
-        b.style.top = `${pageH - margin - button}px`;
+        b.style.top = `${pageH - margin - button - (parseFloat(document.documentElement.style.getPropertyValue("--status-h")) || 0)}px`;
       });
     },
   };

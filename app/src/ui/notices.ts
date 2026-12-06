@@ -68,7 +68,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       // status: the bottom line, above the operation bar of a finger and clear of the X Y Z buttons
       status.textContent = of("status")?.text ?? "";
       status.style.bottom = ctx.touch ? "108px" : "";
-      status.style.right = ctx.touch ? "64px" : "";
+      document.documentElement.style.setProperty("--status-h", status.textContent ? `${status.offsetHeight + (ctx.touch ? 108 : 0)}px` : "0px"); // (the X Y Z buttons stand above it while it is there, `in_2064`)
       // refusal
       const r = of("refusal");
       if (!r) { refusal.style.display = "none"; refusalShown = ""; hold = null; }

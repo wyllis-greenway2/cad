@@ -697,6 +697,8 @@ export interface Preview {
   segments: [Vec3, Vec3][];
   /** dashed lines from the cursor to what it lines up with (not part of the figure, `in_381`) */
   guides?: [Vec3, Vec3][];
+  /** small amber spots (the ends of the line a pull measures along, `in_2063`) */
+  dots?: Vec3[];
   circle: { center: Vec3; radius: number; normal: Vec3 } | null;
   /** the lines of the number being edited, lit over the rest (`in_1380`) */
   marks?: [Vec3, Vec3][];

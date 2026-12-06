@@ -63,7 +63,7 @@ export function gizmoOf(s: AppState): Gizmo | null {
   const sec = sectionNow(s);
   if (sec && !s.op && !s.repeat && !op) return sectionGizmo(sec.centre, s.cam, sec.n, sheetMoveOf(s, sec.ref)); // (the mover's arrows or rings, its three panes, and the arrow along the normal of a plane turned off the axes: `in_392`, `in_459`, `in_1129`)
   // looking straight at a plane (orthographic) the push / pull arrow points at you: it goes away (`in_137`)
-  if (op && s.cam.straight && (op.kind === "pushpull" || op.kind === "extrude")) return null;
+  if (op && s.cam.straight && (op.kind === "pushpull" || op.kind === "extrude") && (!op.normal || Math.abs(dot(basis(s.cam).forward, normalize(op.normal))) > 0.9)) return null; // (only when it points at you: the arrow of a wall seen from the side is still there, `in_2064`)
   const g0 = op ? gizmoFor(sceneOf(s.session), op, s.cam, s.moverSphere && hasOrb(op.kind)) : null; // (the sphere selected: its own arrows are there, `in_416`)
   // the arrow stands where the part was clicked (`in_1946`, `in_1950`, as in the rebuild), not in its middle: on a flat face of a push / pull or an extrude, moved across the face; on a round wall, turned about the wall's axis and slid
   // along it; on an edge to round or chamfer, slid along a straight edge or turned round a rim. The pull is the same wherever the arrow stands. A part picked another way (a box, the step list) has no such place and keeps the
