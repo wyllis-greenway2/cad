@@ -952,6 +952,7 @@ const OPS = {
     const fl = Math.hypot(fn.x, fn.y, fn.z);
     const n = [fn.x / fl, fn.y / fl, fn.z / fl];
     const c = best.center;
+    const pulled = { n, c: [c.x, c.y, c.z], dist }; // (read now: the face is given back to the kernel by what follows)
     const mine = new Set(edgesOf(best).map((e) => e.hashCode));
     const next = facesOf(t).filter((f) => f.hashCode !== best.hashCode && edgesOf(f).some((e) => mine.has(e.hashCode)));
     if (!next.length) throw new Error("this face has no neighbours to extend");
@@ -1008,7 +1009,7 @@ const OPS = {
     }
     const made = dist > 0 ? t.fuse(region) : t.cut(region);
     if (!(measureVolume(made) > 1e-6)) throw new Error("nothing of the body would be left");
-    return { kind: "solid", shape: made, pulled: { n, c: [best.center.x, best.center.y, best.center.z], dist } };
+    return { kind: "solid", shape: made, pulled };
   },
 
   /**

@@ -279,16 +279,26 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled) {
   if (pulled) {
     const has = new Set(given);
     const isNew = (i) => typeof given[i] === "string" && given[i].startsWith(`${opId}:`) && /^\d+$/.test(given[i].slice(opId.length + 1));
-    let was = null, wasGap = Infinity, now = -1, nowGap = Infinity;
+    const gap = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+    // the names that were on what was pulled and are on nothing now, and the new faces that stand where the pull put it (a round wall can be two halves before and one face after, or the other way round)
+    let olds, news;
     if (pulled.cyl) {
-      for (const m of old) { if (m.kind !== "cyl" || has.has(m.name) || Math.abs(Math.abs(dot(m.n, pulled.n)) - 1) > 1e-6 || Math.abs(m.r - pulled.r0) > tol || lineGap(pulled.o, pulled.n, m.o) > tol) continue; const g = Math.hypot(m.c[0] - pulled.o[0], m.c[1] - pulled.o[1], m.c[2] - pulled.o[2]); if (g < wasGap) { was = m; wasGap = g; } }
-      faces.forEach((f, i) => { if (f.kind !== "cyl" || !isNew(i) || Math.abs(Math.abs(dot(f.n, pulled.n)) - 1) > 1e-6 || Math.abs(f.r - pulled.r1) > tol || lineGap(pulled.o, pulled.n, f.o) > tol) return; const g = was ? Math.hypot(f.c[0] - was.c[0], f.c[1] - was.c[1], f.c[2] - was.c[2]) : 0; if (g < nowGap) { now = i; nowGap = g; } });
+      olds = old.filter((m) => m.kind === "cyl" && !has.has(m.name) && Math.abs(Math.abs(dot(m.n, pulled.n)) - 1) <= 1e-6 && Math.abs(m.r - pulled.r0) <= tol && lineGap(pulled.o, pulled.n, m.o) <= tol);
+      news = faces.map((f, i) => i).filter((i) => faces[i].kind === "cyl" && isNew(i) && Math.abs(Math.abs(dot(faces[i].n, pulled.n)) - 1) <= 1e-6 && Math.abs(faces[i].r - pulled.r1) <= tol && lineGap(pulled.o, pulled.n, faces[i].o) <= tol);
     } else {
       const to = [0, 1, 2].map((k) => pulled.c[k] + pulled.n[k] * pulled.dist);
-      for (const m of old) { if (m.kind || has.has(m.name) || dot(m.n, pulled.n) < 1 - 1e-6 || Math.abs(dot(pulled.n, [m.c[0] - pulled.c[0], m.c[1] - pulled.c[1], m.c[2] - pulled.c[2]])) > tol) continue; const g = Math.hypot(m.c[0] - pulled.c[0], m.c[1] - pulled.c[1], m.c[2] - pulled.c[2]); if (g < wasGap) { was = m; wasGap = g; } }
-      faces.forEach((f, i) => { if (f.kind || !isNew(i) || dot(f.n, pulled.n) < 1 - 1e-6 || Math.abs(dot(pulled.n, [f.c[0] - to[0], f.c[1] - to[1], f.c[2] - to[2]])) > tol) return; const g = Math.hypot(f.c[0] - to[0], f.c[1] - to[1], f.c[2] - to[2]); if (g < nowGap) { now = i; nowGap = g; } });
+      const on = (c, at) => Math.abs(dot(pulled.n, [c[0] - at[0], c[1] - at[1], c[2] - at[2]])) <= tol;
+      const one = old.filter((m) => !m.kind && !has.has(m.name) && dot(m.n, pulled.n) >= 1 - 1e-6 && on(m.c, pulled.c)).sort((x, y) => gap(x.c, pulled.c) - gap(y.c, pulled.c))[0];
+      olds = one ? [one] : [];
+      const got = faces.map((f, i) => i).filter((i) => faces[i].kind !== "cyl" && faces[i].kind !== "surf" && isNew(i) && dot(faces[i].n, pulled.n) >= 1 - 1e-6 && on(faces[i].c, to)).sort((x, y) => gap(faces[x].c, to) - gap(faces[y].c, to))[0];
+      news = got === undefined ? [] : [got];
     }
-    if (was && now >= 0) { const asNew = given[now]; given[now] = was.name; alsoOf.set(was.name, [...new Set([...(alsoOf.get(was.name) ?? []), asNew])]); }
+    olds.sort((x, y) => x.name.length - y.name.length || (x.name < y.name ? -1 : 1)); // (the plain name before its `#1`)
+    const left = [...olds];
+    const took = new Map(); // new face -> the old names it takes
+    if (news.length === 1) { if (left.length) took.set(news[0], left.splice(0)); }
+    else for (const i of news) { if (!left.length) break; let k = 0; left.forEach((m, j) => { if (gap(m.c, faces[i].c) < gap(left[k].c, faces[i].c)) k = j; }); took.set(i, left.splice(k, 1)); }
+    for (const [i, ms] of took) { const asNew = given[i]; given[i] = ms[0].name; alsoOf.set(ms[0].name, [...new Set([...(alsoOf.get(ms[0].name) ?? []), ...ms.slice(1).map((m) => m.name), ...ms.flatMap((m) => m.also ?? []), asNew])].filter((x) => x !== ms[0].name)); }
   }
   const names = faces.map((f, i) => ({ ...(f.kind === "cyl" ? { name: given[i], kind: "cyl", n: f.n, c: f.c, o: f.o, r: f.r } : f.kind === "surf" ? { name: given[i], kind: "surf", type: f.type, n: f.n, c: f.c, lo: f.lo, hi: f.hi } : { name: given[i], n: f.n, c: f.c }), ...(alsoOf.has(given[i]) ? { also: alsoOf.get(given[i]) } : {}) }));
   // the edge names are worked out when somebody asks (the next step that names an edge, or the answer): most steps are followed by one that does not, and each takes a look at every face's edges

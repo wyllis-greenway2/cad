@@ -947,7 +947,8 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     // with a lasting name) or by its axis (a round wall). A step of a file made before has no mark and is made where it stands.
     // (the steps that end the list: rounds and chamfers, and pulls made before them this way, at least one round among them)
     const tail = (() => { let i = scene.steps.length; while (i > 0 && (scene.steps[i - 1]!.type === "edgeMod" || (scene.steps[i - 1]!.type === "pushPull" && Number(scene.steps[i - 1]!.params.early) === 1))) i--; return scene.steps.slice(i); })();
-    const afterRounds = tail.some((x) => x.type === "edgeMod") && (params.fname !== undefined || params.cax !== undefined);
+    // (not when Extrude or Extend was chosen for the face: those say what is done to the face as it is now, the rounds beside it included, `facekinds`)
+    const afterRounds = (op.faceKind ?? "move") === "move" && tail.some((x) => x.type === "edgeMod") && (params.fname !== undefined || params.cax !== undefined);
     return { type: "addStep", step: { id, type: "pushPull", parts: op.parts, params: { ...params, ...(afterRounds ? { early: 1 } : {}) } } };
   }
   // one operation, two results: a positive size is a fillet, a negative one a chamfer of that size (drag the double arrow one way or the other, or type a minus)

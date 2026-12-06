@@ -515,7 +515,7 @@ test("after a pull the arrow stays on the new face and the value stays (the whol
   near(st.session.outcome.kernel!.volume!, 40 * 20 * 24, 0.5);
   const g1 = gizmoOf(st)!.handles[0]!;
   const mid1 = scale(add(g1.points[0]!, g1.points[1]!), 0.5);
-  nearV(mid1, [20, 10, 24]);
+  nearV(g1.points[0]!, [20, 10, 24]); // (the arrow has one tip, out of the material, and begins on the face, `in_2045`: it was two-way with its middle on the face)
   assert.equal(frame(st).entry!.fields[0]!.value, "24", "the size stays after you let go");
   st = drag(st, mid1, add(mid1, [0, 0, 2])); // 2 more: 6 in all
   near(st.session.outcome.kernel!.volume!, 40 * 20 * 26, 0.5);

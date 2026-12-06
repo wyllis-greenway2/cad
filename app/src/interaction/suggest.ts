@@ -165,8 +165,8 @@ const UP: Vec3 = [0, 0, 1];
 /** The angle between two directions taken as lines, in degrees (0 to 90). */
 const lineDeg = (a: Vec3, b: Vec3): number => { const [la, lb] = [Math.hypot(...a), Math.hypot(...b)]; return la < 1e-12 || lb < 1e-12 ? 90 : (Math.acos(Math.min(1, Math.abs(dot(a, b)) / (la * lb))) * 180) / Math.PI; };
 /**
- * How far a mate is from being so already, as a sketch's constraint is tried (`shiftOf`): 0 and up in mm when its faces or axes are within `settings.sketch.hintDeg` of the way it wants them (the gap of faces that
- * would touch, the distance of axes that would be one); beyond any reach when they are not, so it is offered behind the "⋯" only. A mate with a number of its own, or one this does not know, is behind the "⋯" too.
+ * How far a mate is from being so already, as a sketch's constraint is tried (`shiftOf`): within reach when its faces or axes are within `settings.sketch.hintDeg` of the way it wants them (how far apart they are
+ * does not count, it only orders them); beyond any reach when they are not, so it is offered behind the "⋯" only. A mate with a number of its own, or one this does not know, is behind the "⋯" too.
  */
 function mateFar(scene: Scene, id: string, parts: readonly Ref[]): number {
   const FAR = 1e9, deg = settings.sketch.hintDeg;
@@ -184,10 +184,12 @@ function mateFar(scene: Scene, id: string, parts: readonly Ref[]): number {
   const [a, b] = [featureOf(scene, parts[0]!, mode), featureOf(scene, parts[1]!, mode)];
   if (!a || !b) return FAR;
   const off = lineDeg(a.dir, b.dir), w = sub(a.point, b.point);
-  if (mode === "flush") return off <= deg && dot(a.dir, b.dir) < 0 ? Math.abs(dot(w, b.dir)) : FAR; // (faces that would touch look at each other)
+  // (nearly so is said of the way the faces stand, not of how far apart they are: bringing a pin to its hole from across the model is what a mate is for; the nearer pair is only offered first)
+  const first = (d: number): number => Math.min(1e-7, d * 1e-12);
+  if (mode === "flush") return off <= deg && dot(a.dir, b.dir) < 0 ? first(Math.abs(dot(w, b.dir))) : FAR; // (faces that would touch look at each other)
   if (mode === "parallel" || mode === "parallelAxes") return off <= deg ? 0 : FAR;
   if (mode === "perpendicular" || mode === "perpendicularAxes") return 90 - off <= deg ? 0 : FAR;
-  if (mode === "coaxial") { if (off > deg) return FAR; const along = dot(w, b.dir) / Math.max(1e-12, dot(b.dir, b.dir)); return Math.hypot(w[0] - b.dir[0] * along, w[1] - b.dir[1] * along, w[2] - b.dir[2] * along); }
+  if (mode === "coaxial") { if (off > deg) return FAR; const along = dot(w, b.dir) / Math.max(1e-12, dot(b.dir, b.dir)); return first(Math.hypot(w[0] - b.dir[0] * along, w[1] - b.dir[1] * along, w[2] - b.dir[2] * along)); }
   return FAR;
 }
 

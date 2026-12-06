@@ -272,7 +272,9 @@ test("a flat side of an extrusion whose walls are tangent to arcs, in a body tha
     assert.equal(after.steps.at(-1)!.type, "pushPull");
     assert.equal(after.steps.at(-1)!.params.depth, d);
     for (const ref of sc.steps[0]!.parts) assert.ok(after.parts[ref as never], `${ref} is still there`);
-    assert.ok(Math.abs(made.session.outcome.kernel!.volume! - (s.outcome.kernel!.volume! + area * d)) < 0.5, `${d}: the volume changed by the prism, ${area} x ${d} (${s.outcome.kernel!.volume} to ${made.session.outcome.kernel!.volume})`);
+    // (the list ends with the chamfer: the pull is made before it and the chamfer is made again on the pulled body, `dec_rounds_belong_to_edges` stage 1, `in_2049`; so the volume is near the prism's, not exactly it)
+    assert.equal(after.steps.at(-1)!.params.early, 1, `${d}: made before the chamfer that ends the list`);
+    assert.ok(Math.abs(made.session.outcome.kernel!.volume! - (s.outcome.kernel!.volume! + area * d)) < Math.abs(area * d) * 0.05, `${d}: the volume changed by about the prism, ${area} x ${d} (${s.outcome.kernel!.volume} to ${made.session.outcome.kernel!.volume})`);
     // the sketch: every corner and middle where it was drawn, its constraints as they were
     assert.equal(drawnOf(after), drawnOf(sc), `${d}: the sketch is as drawn`);
     assert.deepEqual(after.relations, sc.relations);
