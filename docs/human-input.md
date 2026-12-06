@@ -8145,3 +8145,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2089 — 2026-12-06 — directive
 > go, make the mode fix now
+
+## in_2090 — 2026-12-06 — directive
+> go, build the geometry-based mode fix
