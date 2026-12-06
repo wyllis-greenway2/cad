@@ -6396,3 +6396,9 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 4. *Through the bodies:* `AppState.through`, `Frame.highlight.through`, `ui/view/highlight.ts` (copies of the materials with no depth test). The thick lines' copied materials do not follow a window resize for that second.
 5. *Diameter:* `annotations.ts` `place`, case `diameter`: the span is the whole circle. Nothing else needed changing: a full circle is measured as a diameter already, an arc and a round as a radius, a round wall's arrow as a diameter.
 **For the next testing session, expected out of date:** tests of constraints under a sketch's row in the History, of the diameter's span from the centre, of a tool begun with a sketch's part selected (it now enters sketch mode), of the size on a pocket floor or with several bodies (`in_2021`).
+
+## Handoff 1707
+**`in_2023`, built before the testing session it also asks for (which then ran on it).**
+- *Orb icon:* `ui/modeswitch.ts` shows `to` (the next mode) for the mover too; `mover:move` no longer begins a move that is already open (that would have put it away, which may be why the cycle stopped).
+- *Arcs:* `gizmo.ts`, 270 degrees from 45.
+- *Undo and redo:* `undoOff`, `redoOn`, `canRedoOn` (`app/src/operation/history.ts`), `History.undone`; `undoUser`, `redoUser` (`session.ts`) for Ctrl+Z and Ctrl+Y only (`control/modal.ts`). `undoLast` and `redoLast` still only move the cursor: the frame and the handles use them to look one step back. `insertExec` and `takeBack` forget what was undone; `exec` does by making a new history.

@@ -20,6 +20,8 @@ export interface History {
   readonly derive: (s: Scene) => Scene;
   /** what is done at an earlier cursor goes in at the cursor and the steps after it are made again, instead of dropping them (`dec_insert_step`); only while the cursor is before the end */
   readonly inserting?: boolean;
+  /** what Ctrl+Z took off the end (`in_2023`), the last undone last, each with the scene it had made: Ctrl+Y puts them back; anything else that is done forgets them. They are not in `commands`, so the list of steps does not show them. */
+  readonly undone?: readonly { c: Command; scene: Scene }[];
   /** the commands that could not be made again after something before them was changed, each with why (`in_2006`): they stay in the list, do nothing, and are tried again whenever the history is made again
    *  from before them, so putting the change right brings them back. Absent when there are none. */
   readonly failed?: ReadonlyMap<Command, string>;
@@ -108,7 +110,7 @@ function insertExec(h: History, c: Command): Result<History> {
   // stood without the step just made, "still being worked out", until something else was done)
   if (tail.length) snapshots[h.cursor + 1] = h.derive({ ...first.value });
   const commands = [...h.commands.slice(0, h.cursor), c, ...tail];
-  const here: History = { ...h, commands, snapshots: thin(snapshots), cursor: h.cursor + 1, failed: undefined, ...keptFailed(h.failed, commands.slice(0, h.cursor), failed) };
+  const here: History = { ...h, undone: undefined, commands, snapshots: thin(snapshots), cursor: h.cursor + 1, failed: undefined, ...keptFailed(h.failed, commands.slice(0, h.cursor), failed) };
   return ok({ ...here, scene: shown(here, sceneAt(here, h.cursor + 1)) });
 }
 /**
@@ -124,7 +126,7 @@ export function takeBack(h: History): History {
   const before = sceneAt(h, h.cursor - 1);
   const snapshots = [...h.snapshots.slice(0, h.cursor), ...remake(h, before, tail, failed)];
   const commands = [...h.commands.slice(0, h.cursor - 1), ...tail];
-  const here: History = { ...h, commands, snapshots: thin(snapshots), cursor: h.cursor - 1, failed: undefined, ...keptFailed(h.failed, commands.slice(0, h.cursor - 1), failed) };
+  const here: History = { ...h, undone: undefined, commands, snapshots: thin(snapshots), cursor: h.cursor - 1, failed: undefined, ...keptFailed(h.failed, commands.slice(0, h.cursor - 1), failed) };
   return { ...here, scene: shown(here, sceneAt(here, h.cursor - 1)) };
 }
 
@@ -154,6 +156,29 @@ export const canUndo = (h: History) => h.cursor > 0;
 export const canRedo = (h: History) => h.cursor < h.commands.length;
 export const undo = (h: History): History => (canUndo(h) ? { ...h, cursor: h.cursor - 1, scene: shown(h, sceneAt(h, h.cursor - 1)) } : h);
 export const redo = (h: History): History => { if (!canRedo(h)) return h; const n = { ...h, cursor: h.cursor + 1, ...(h.cursor + 1 >= h.commands.length ? { inserting: false } : {}) }; return { ...n, scene: shown(n, h.snapshots[h.cursor + 1] ? sceneAt(h, h.cursor + 1) : h.scene) }; };
+
+/**
+ * Undo as the person means it (`in_2023`): at the end of the history the last command is taken off the list (and kept for redo), so the History shows it gone, not faded. At an earlier step gone to from the
+ * list it is the cursor that goes back, as before: the steps after it are still to come.
+ */
+export const undoOff = (h: History): History => {
+  if (!canUndo(h)) return h;
+  if (h.cursor < h.commands.length || h.inserting) return undo(h);
+  const c = h.commands[h.cursor - 1]!;
+  const before = sceneAt(h, h.cursor - 1);
+  const n: History = { ...h, commands: h.commands.slice(0, -1), snapshots: h.snapshots.slice(0, h.cursor), cursor: h.cursor - 1, undone: [...(h.undone ?? []), { c, scene: h.scene }] };
+  return { ...n, scene: shown(n, before) };
+};
+/** Redo: what Ctrl+Z took off is put back on the end, the last taken off first; at an earlier step the cursor goes forward. */
+export const redoOn = (h: History): History => {
+  if (h.cursor < h.commands.length) return redo(h);
+  const last = h.undone?.at(-1);
+  if (!last) return h;
+  const rest = h.undone!.slice(0, -1);
+  const n: History = { ...h, commands: [...h.commands, last.c], snapshots: thin([...h.snapshots.slice(0, h.cursor + 1), last.scene]), cursor: h.cursor + 1, undone: rest.length ? rest : undefined };
+  return { ...n, scene: last.scene };
+};
+export const canRedoOn = (h: History) => canRedo(h) || !!h.undone?.length;
 
 /** The cursor moved to any point: the scene there is the one kept for it (`dec_history_navigation`); nothing is removed, so redo goes forward again. */
 export const goTo = (h: History, cursor: number): History => { const c = Math.max(0, Math.min(h.commands.length, Math.round(cursor))); if (c === h.cursor) return h; const n = { ...h, cursor: c, ...(c >= h.commands.length ? { inserting: false } : {}) }; return { ...n, scene: shown(n, sceneAt(h, c)) }; };

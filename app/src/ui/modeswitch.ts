@@ -18,7 +18,7 @@ export function createModeSwitch(host: HTMLElement, go: (to: Go) => void) {
     update(what: { to: Go; label: string; on?: "move" | "rotate" | "orient" } | null, at: [number, number] | null, avoid: DOMRect[] = []) {
       if (!what || !at) { el.style.display = "none"; return; }
       to = what.to;
-      if (shown !== what.to + what.label) { shown = what.to + what.label; el.innerHTML = iconSvg(what.on ?? (what.to as Exclude<Go, "orient">)); el.title = what.label; }
+      if (shown !== what.to + what.label) { shown = what.to + what.label; el.innerHTML = iconSvg(what.to); el.title = what.label; } // (the icon is what a click goes to, the mover's too, `in_2023`)
       el.style.display = "flex";
       if (what.on) { el.style.transform = `translate(${Math.round(at[0] - 15)}px, ${Math.round(at[1] - 15)}px)`; return; } // (the mover's own: in the middle, on its orb, `in_2020`)
       const SIZE = 30;

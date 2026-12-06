@@ -1,5 +1,6 @@
 // What to draw for the current state: one plain description the view, the chip, the badges and the controls draw from. All the decisions about what is shown
 // (the big axes or the compass, which plane's grid, whether badges give way to a tool or operation) are made here, so the UI only draws.
+import { canRedoOn } from "../operation/history.ts";
 import { keywayOf } from "./keywaymesh.ts";
 import { fixOffered } from "./fixmotion.ts";
 import { cutParts, cutStep } from "./cut.ts";
@@ -570,7 +571,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     lookHint: lookOf(sc, sel, s.cam, s.world).lookHint,
     facing: facingOf(s.cam),
     touchHelper: touchHelperOf(s, gizmo),
-    undoRedo: { undo: s.session.history.cursor > 0, redo: s.session.history.cursor < s.session.history.commands.length },
+    undoRedo: { undo: s.session.history.cursor > 0, redo: canRedoOn(s.session.history) },
     box: s.box ? { ...s.box, touching: crossing(s.box) } : null,
     avoid: busy || !annotationsPresent ? { segs: [], pts: [] } : avoidOf(sc),
     hint: s.tool?.hints?.length && s.tool.cursor ? { kinds: s.tool.hints.map((h) => h.kind), at: s.tool.cursor } : s.dragHint?.hints.length ? { kinds: s.dragHint.hints.map((h) => h.kind), at: s.dragHint.at } : null,

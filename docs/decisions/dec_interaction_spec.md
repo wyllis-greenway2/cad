@@ -3,7 +3,7 @@ id: dec_interaction_spec
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2012, in_256, in_244, in_239, in_238, in_237, in_236, in_235, in_232, in_231, in_040, in_064, in_065, in_066, in_067, in_068, in_069, in_070, in_073, in_074, in_075, in_077, in_078, in_079, in_080, in_081, in_082, in_083, in_085, in_088, in_090, in_094, in_196, in_229, in_2016, in_2020, in_2022
+human_input: in_2012, in_256, in_244, in_239, in_238, in_237, in_236, in_235, in_232, in_231, in_040, in_064, in_065, in_066, in_067, in_068, in_069, in_070, in_073, in_074, in_075, in_077, in_078, in_079, in_080, in_081, in_082, in_083, in_085, in_088, in_090, in_094, in_196, in_229, in_2016, in_2020, in_2022, in_2023
 date: 2026-11-05
 depends_on:
   - prin_input_agnostic: the device behaviours below are the mapping from each device to the same intents
@@ -79,6 +79,8 @@ The sheet and dark styles and the style switcher, the touch shadow, the soft orb
 **The mover, changed (`in_2020`, in `app/`, built, not yet run):** a body moves only along the arrows that are chosen: none chosen, pressing on the body does not drag it; one, along that axis; two, in their plane; all three, freely (before, none chosen was the free move). A click on an arrow chooses it alone (again: lets it go), Shift adds one or takes one out, and only the chosen arrows are lit. Every chosen arrow has its number, always. The turn handles are arcs, each in the quarter between the other two axes, not full circles. The switch is on the orb itself, in the middle, shows the mode the mover is in, and goes round: move, turn, orient the orb, move. A constraint is offered only if trying it says it can be made, in the list of everything that fits too (a line held horizontal is not offered vertical).
 
 **`in_2022` (built, not yet run):** what a row of a list selects is drawn through the bodies in front of it for `settings.view.throughMs` (1.2 s), then as usual. A full circle and a round wall read a diameter everywhere, and the diameter's dashed arrow goes right across the circle with a head at each end (it went from the centre out, which read as a radius); arcs and rounds read a radius. The size on a flat face's pull arrow is from the far side of that face's own body to the face (`in_2021`).
+
+**`in_2023`:** the icon on the mover's orb shows the mode a click goes to (the turn icon while moving, the orient icon while turning, the move icon while orienting), round and round. The turn handles are three quarters of a circle each.
 
 ## Rationale
 

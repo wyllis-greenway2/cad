@@ -16,7 +16,7 @@ import { coneRetry } from "../operation/spiralretry.ts";
 import { apply } from "../operation/commands.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { History } from "../operation/history.ts";
-import { newHistory, exec, undo, redo, goTo, toggleInsert, sceneAt, takeBack } from "../operation/history.ts";
+import { newHistory, exec, undo, redo, goTo, toggleInsert, sceneAt, takeBack, undoOff, redoOn } from "../operation/history.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Result } from "../shared/result.ts";
 import { ok } from "../shared/result.ts";
@@ -407,6 +407,9 @@ export function refresh(s: Session): Session {
   const said = off.length ? `${off.length === 1 ? "a mate is" : `${off.length} mates are`} not true and could not be put back with the change (it may be at odds with another mate, or a face is gone)` : now.message;
   return { ...now, message: said, checkSteps: now.outcome.kernel?.stale ? s.checkSteps : undefined, fallback: now.outcome.kernel?.stale ? s.fallback : undefined, modeFrom: now.outcome.kernel?.stale ? s.modeFrom : undefined };
 }
+/** Ctrl+Z and Ctrl+Y (`in_2023`): at the end, the step is taken off the list and put back on it; `undoLast` and `redoLast` only move the cursor, for what looks at the model one step back. */
+export const undoUser = (s: Session): Session => { const n = { ...withHistory(s, undoOff(s.history)), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };
+export const redoUser = (s: Session): Session => { const n = { ...withHistory(s, redoOn(s.history)), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };
 export const undoLast = (s: Session): Session => { const n = { ...withHistory(s, undo(s.history)), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };
 /** An operation takes back the step it made, to make it again (`takeBack`): out of the list for good while inserting, an undo otherwise. */
 export const takeBackLast = (s: Session): Session => { const n = { ...withHistory(s, takeBack(s.history)), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };

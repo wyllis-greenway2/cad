@@ -3,7 +3,7 @@ id: dec_history_navigation
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2006, in_2005, in_1992, in_1989, in_612, in_613, in_621, in_2022
+human_input: in_2006, in_2005, in_1992, in_1989, in_612, in_613, in_621, in_2022, in_2023
 date: 2026-11-16
 depends_on:
   - prin_history_additive: the history is a list of commands with a cursor; moving to an earlier point only moves the cursor, nothing is removed
@@ -31,6 +31,8 @@ depends_on:
 - **A step can be taken out** with its cross, at the end or at an earlier step gone to. Only that step goes; later steps that worked on what it made fail as above. When there are such steps the cross says how many and has to be pressed again.
 
 **A step changed again later is opened at the end (`in_2021` asked, `in_2022` approved; built, not yet run):** a step whose numbers, parts or formulas were changed after later steps were made (a number set at the end, a formula tied to it, a face of its body pulled) is not gone back to by its pencil: it is opened as it is now, at the end, and the change goes after the others. Gone back to, it stood without those changes and a change made there was undone by them when the later steps were made again. A step not changed since is gone back to as before.
+
+**Undo takes the step off the list (`in_2023`; built):** Ctrl+Z at the end of the history takes the last command off the list, so the History shows it gone, not faded; Ctrl+Y puts it back; anything else that is done forgets what was undone, as everywhere. This changes rule 1 above: the faded rows after the cursor are only the steps after a step gone to from the list (its row, the bar), never what undo took off. At an earlier step gone to, Ctrl+Z and Ctrl+Y move the cursor as before. What was undone is not saved with the file.
 
 ## Rationale
 

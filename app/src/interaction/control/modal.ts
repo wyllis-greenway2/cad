@@ -4,7 +4,7 @@ import { settings } from "../../shared/settings.ts";
 import { isHard, isFixed, hardCopies } from "../hard.ts";
 import type { Command } from "../../operation/commands.ts";
 import type { Intent } from "../../shared/input.ts";
-import { takeBackLast, scene as sceneOf, selection as selectionOf, run, undoLast, redoLast, clearSelection, goToCursor } from "../session.ts";
+import { takeBackLast, scene as sceneOf, selection as selectionOf, run, undoUser, redoUser, clearSelection, goToCursor } from "../session.ts";
 import type { Session } from "../session.ts";
 import { nearCommand, recentCommand, OFFER_ALL } from "../suggest.ts";
 import { actionsFor, measureAction } from "../actions.ts";
@@ -531,7 +531,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const op0: Op = s.op ?? { ...mover, auto: false };
     return { ...s, menu: null, moverSphere: true, moverWas: { pivot: op0.pivot, ...(op0.frame ? { frame: op0.frame } : {}), ...(op0.frameKept ? { frameKept: op0.frameKept } : {}) }, op: op0, handleSel: null, lockAxes: [] };
   }
-  if (id === "mover:move") return doBegin(s.moverSphere ? orientApply(s) : s, "move", now); // (and round again: the orientation is kept, and the arrows move the body)
+  if (id === "mover:move") { const a = s.moverSphere ? orientApply(s) : s; return a.op?.kind === "move" ? { ...a, menu: null } : doBegin(a, "move", now); } // (a move that is open stays open: beginning it again would put it away) // (and round again: the orientation is kept, and the arrows move the body)
   if (id === "hollow:invert" && s.op?.kind === "hollow" && s.op.hollowMode && s.op.hollowMode !== "closed") return { ...s, op: { ...s.op, hollowMode: s.op.hollowMode === "keep" ? "open" : "keep" }, session: { ...s.session, message: null } };
   if (id === "view:section") return doPlaneNew(closed, true);
   if (id === "world:toggle") return { ...closed, worldHidden: !s.worldHidden };
@@ -693,9 +693,9 @@ export const doUndo = (s: AppState): AppState => {
   if (s.repeat) return { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } };
   // an operation that is open and has made nothing yet (an arrow was dragged, nothing was applied, or it was refused) is not on the history: the first undo puts it away, it does not undo the step before (`in_229`)
   if (s.op && !s.op.made && !s.op.auto) return { ...s, menu: null, op: null, drag: null, gizmoHover: null, session: { ...s.session, message: null, conflict: null } };
-  return settle({ ...withSession(s, undoLast(s.session)), menu: null, op: s.op?.made ? null : s.op }, undoLast);
+  return settle({ ...withSession(s, undoUser(s.session)), menu: null, op: s.op?.made ? null : s.op }, undoUser);
 };
-export const doRedo = (s: AppState): AppState => s.repeat ? { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } } : settle({ ...withSession(s, redoLast(s.session)), menu: null, op: s.op?.made ? null : s.op }, redoLast);
+export const doRedo = (s: AppState): AppState => s.repeat ? { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } } : settle({ ...withSession(s, redoUser(s.session)), menu: null, op: s.op?.made ? null : s.op }, redoUser);
 
 /** A constraint shown on a selected part: open or close it, delete it, lock or unlock its number, give it a new number, or lock the measure of the selection. */
 export function doRelation(s: AppState, i: Extract<Intent, { type: "relation" }>): AppState {

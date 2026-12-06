@@ -7922,3 +7922,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2022 — 2026-12-06 — approval
 > go, build all of them, pencil first
+
+## in_2023 — 2026-12-06 — directive
+> run a testing session, The icon on the mover orb is off. When in xyz it should show the rotate icon to indicate that is the next thing available on click. Also it doesn't have an icon to cycle into orb orientation mode at all. It should be able to fully cycle on clicks through all modes over and over. Also the rotate arrows I think need 3/4 arcs, not 1/4 arcs. Also I noticed that ctrlz and ctrl y dont actually undo and redo, it just seems to move in history. Don't you think it would make more sense that it actually undoes and redoes including the historical record?
