@@ -8097,3 +8097,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2074 — 2026-12-06 — directive
 > [model_44.json and two screenshots: the Sketches list with Sketch 6 (no eye), and the Export panel standing over the list]
 > Also why does the most recent sketch in this model not have the ability to view it with the eye icon? Also can we make it so that there is a unified menu that is basically the same as the history menu in terms of look and feel layout and size etc. When another system needs one like the gear menu or like file export etc, it places another one in the place of the history data. So basically everything reuses that area. Can we try that?
+
+## in_2075 — 2026-12-06 — question
+> [model_45.json and two screen recordings (15:32:37, 15:33:39)]
+> Shouldn't it just be that every sketch is in the sketch list and is toggle-able with an eye to hide or not? why would it have to have an extrusion step? Also what is going on here? What are these things? they are selectable as closed sketches, but they appear to not be sketches? selecting them doesn't highlight anything in the sketch list. Also What is this line? The long line can be selected like a sketch line, but the cross line cannot be selected at all, but still shows as a black line of something? presumably belonging to a sketch?
