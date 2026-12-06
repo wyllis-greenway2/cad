@@ -7953,3 +7953,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2031 — 2026-12-06 — approval
 > [attached: a screen recording, Screencast_from_2026-12-06_10-45-41.webm, and model_32.json (a saved model)]
 > go for all... Also when you are done, here are more problems..  the rotate arrows are still not right, can you please have them all facing upward, where there beginning and ending point terminate on the horizontal plane and one lives on the horizontal plane. Also look at this model, the thickness at the bottom of this hole is over 7mm, but when I drag the surface hole lower even 1mm it just cuts all the way through?
+
+## in_2032 — 2026-12-06 — preference
+> What do you think is best? I think it makes the most sense that operations happen in order. So if I extend a solid rod first, then extend a cut into it, then the cut happens in the context of the rod already being extended because that is the experience and workflow the user has.
