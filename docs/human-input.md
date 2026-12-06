@@ -8101,3 +8101,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2075 — 2026-12-06 — question
 > [model_45.json and two screen recordings (15:32:37, 15:33:39)]
 > Shouldn't it just be that every sketch is in the sketch list and is toggle-able with an eye to hide or not? why would it have to have an extrusion step? Also what is going on here? What are these things? they are selectable as closed sketches, but they appear to not be sketches? selecting them doesn't highlight anything in the sketch list. Also What is this line? The long line can be selected like a sketch line, but the cross line cannot be selected at all, but still shows as a black line of something? presumably belonging to a sketch?
+
+## in_2076 — 2026-12-06 — question
+> why do we have that rule? why cant sketches just be sketches independent of bodies? and why cant they always be selected and hidden. Why don't we just make this simpler. Sketches are sketches. Sketches can extrude bodies. Body surfaces can be pushed in and out of existence like the thin face of the through hole in that part. When body edges are used to enclose sketches Then they are actually just projected to the sketch and become sketch parts at extrusion time so that we always have a sketch behind a body? Does that sound like a good idea? or is there a better way?
