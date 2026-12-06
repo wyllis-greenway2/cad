@@ -473,7 +473,14 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     const pts: Vec3[] = [];
     for (let i = 0; i + 2 < m.length; i += 3) pts.push([m[i]!, m[i + 1]!, m[i + 2]!]);
     const n = normalOfPlane(f);
-    const edit = faceEdit(scene, f.ref) ?? undefined;
+    // What a pull does is done to the model as it is now, in the order things were made (`in_2032`, `in_2033`). The end of an extrusion or of an earlier pull is changed by changing its step's depth (`in_171`) only while
+    // that comes to the same thing: when nothing made after the step has built on it. Once something has (a hollow, another pull, a cut or an addition into the body), changing the old depth is done to the body as it was
+    // then, and the later steps are made again on that: the floor of a pocket with 7.3 mm under it, 5.3 of them put there later, went right through at 2 mm (the human's model_32). Then the pull is a step of its own at the end.
+    const edit0 = faceEdit(scene, f.ref) ?? undefined;
+    const from = edit0 && (edit0.kind === "depth" || edit0.kind === "stepDepth") ? scene.steps.findIndex((x) => x.id === edit0.step) : -1;
+    const ownBody = (x: Scene["steps"][number]): boolean => Object.values(scene.parts).some((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${x.id}` || p.id.startsWith(`x_${x.id}.`))); // (a step that made a body of its own did not build on this one)
+    const builtOn = from >= 0 && scene.steps.slice(from + 1).some((x) => x.type !== "move" && x.type !== "rotate" && x.type !== "edgeMod" && !ownBody(x)); // (moving and turning change no shape; a round or a chamfer follows its edge)
+    const edit = builtOn ? undefined : edit0;
     // the size across the body along the face's normal: from its far side to this face (typing 20 makes a 20 mm block however far the face is now)
     // (`in_2021`: from the far side of ITS body to THIS face, not the whole extent of every body: the floor of a pocket 2.5 deep in an 18 mm cylinder read 18, and is 15.5)
     const own = bodyOfPart(scene, f.ref);

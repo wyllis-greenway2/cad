@@ -6463,3 +6463,9 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 - **A cut's row lights the faces it made** (`partsOfStep` in `control/modal.ts`): the floor (the end of its step) and the flat walls on the sides of its figure. A round wall is not found this way.
 - **The arcs** (`gizmo.ts`, `middleOf`): the level one and two standing over it.
 - **Not built, the human is asked (model_32, pinned in the roadmap):** the pull of a pocket's floor that later steps built on.
+
+## Handoff 1717
+**`in_2032`, `in_2033`: a pull is done in order; typecheck only.**
+- `startOp` for a flat face of the body (`app/src/interaction/operations.ts`): the `depth` or `stepDepth` edit that `faceEdit` gives is dropped (`builtOn`) when a step after the one it names is neither a move, a turn, an `edgeMod`, nor a step that made a body of its own; `opCommand` then makes a `pushPull` step at the end, as for a face no step is known for. `dec_face_edit_by_step` says so.
+- A step is taken to have built on it whichever body it worked on (which body a cut went into is not read): at worst the History has a pull step where a changed depth would have done.
+**Expected out of date:** tests that pull the end of an extrusion after a hollow, a cut or another pull and expect `setStepParams` on the old step.
