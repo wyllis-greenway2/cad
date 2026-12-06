@@ -6476,3 +6476,9 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 - **A conflict with `in_171`, said to the human, not settled:** a side pulled as a prism cuts into or steps at a chamfer or round of the body, which is what the change of the sketch was chosen to avoid. `dec_face_edit_by_step` has it under "Open".
 - Dead now: `sideHeldBack` and the `side` branch of `editCommand` are reached by nothing new (files and tests may still name them).
 **Expected out of date:** tests that pull a side wall or a round wall and read the sketch's corners or the circle's radius (`feel`, `faceedit`, `curvededge`, `independent` are likely).
+
+## Handoff 1719
+**The testing session of `in_2041`** (`check_docs` OK, `check_spec`: K98 has no test, typecheck clean, `check_snaps` OK, the full unit run with no code changed while it went).
+- 2163 of 2189. The 15 known. 11 out of date after `in_2036` (walls no longer change the sketch): to be brought up to date (a subagent in a worktree of its own, so the code can go on being changed here).
+- Everything else of today passed its unit tests as it was: the kernel's stand-in rules, the body in its step's row, the sketch of a cut found from any side, the copy of a figure that begins with a body's edge, the reason of a step taken back, the pull as a new step when later steps built on the face.
+**Next, approved:** one pipeline for every offer (`in_2048`), the pull's number measured at the spot with its dashed line (`in_2045`), stage 1 of `dec_rounds_belong_to_edges` (`in_2041`).
