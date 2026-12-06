@@ -24,14 +24,14 @@ function three() {
 }
 const panel = (st: ReturnType<typeof three>) => panelOf(st.panel, scene(st.session), [], st.session.outcome.errors, st.showSketch, st.session.history, st.stepEdit)!;
 
-test("the lists are the tabs of one panel called Model; there is no Sketches tab (`in_1973`)", () => {
+test("the lists are the tabs of one panel called Model; the Sketches tab is the list of sketches, one row each (`in_1978`)", () => {
   let st = three();
   st = reduce(st, { type: "panel", name: "history" }, env);
   assert.equal(panel(st).title, "Model");
-  assert.deepEqual(panel(st).tabs!.map((t) => [t.label, t.on]), [["Steps", true], ["Bodies", false], ["Constraints", false], ["Parameters", false], ["Measure", false]]);
+  assert.deepEqual(panel(st).tabs!.map((t) => [t.label, t.on]), [["Steps", true], ["Bodies", false], ["Sketches", false], ["Constraints", false], ["Parameters", false], ["Measure", false]]);
   st = reduce(st, { type: "panel", name: "bodies" }, env);
   assert.equal(st.panel, "bodies");
-  assert.deepEqual(panel(st).tabs!.map((t) => t.on), [false, true, false, false, false]);
+  assert.deepEqual(panel(st).tabs!.map((t) => t.on), [false, true, false, false, false, false]);
 });
 
 test("each sketch is a row of its own before the first step made from it, with its eye (`in_1972`)", () => {

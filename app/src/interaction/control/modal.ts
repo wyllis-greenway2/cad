@@ -737,7 +737,7 @@ const sketchOfStep = (sc: ReturnType<typeof sceneOf>, id: string): string | null
  * A sketch is opened again to be drawn in (`in_1978`): from its pencil in the lists, or from the ring's Edit sketch with any part of it selected. The view goes square to its plane and is cut along it,
  * the sketch is shown if a step had hidden it, and what is drawn from now belongs to it, until Exit sketch (or Escape with nothing else open, or a body made from it).
  */
-export function doSketchEdit(s: AppState, kid: string, now: number): AppState {
+function doSketchEdit(s: AppState, kid: string, now: number): AppState {
   const sc = sceneOf(s.session);
   const say = (message: string): AppState => ({ ...s, menu: null, session: { ...s.session, message } });
   if (s.op || s.repeat) return say("finish or cancel what is open first");
