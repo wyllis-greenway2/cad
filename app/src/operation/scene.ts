@@ -55,7 +55,7 @@ export interface Step {
 /** A figure an extrude uses: the refs of its sides (or its circle), and those of each figure drawn inside it, which are holes. */
 export interface Figure { outer: Ref[]; holes: Ref[][] }
 /** A list of refs written as one string for a step's numbers: joined by commas, or, when a ref has a comma in it (a piece named after a body's edge, `body/e@12.2,25.3,5~...`), by the unit separator, which no name has (`in_1363`). */
-export const joinRefs = (refs: readonly string[]): string => (refs.some((r) => r.includes(",")) ? refs.join("\u001f") : refs.join(","));
+export const joinRefs = (refs: readonly string[]): string => (refs.some((r) => r.includes(",")) ? refs.join("\u001f") + (refs.length === 1 ? "\u001f" : "") : refs.join(",")); // (one such ref has the separator after it, or it would be read as three: `in_2088`)
 /** The refs of a list written by `joinRefs` (one written before, with commas, reads as it did). */
 export const splitRefs = (t: string): string[] => (t.includes("\u001f") ? t.split("\u001f") : t.split(",")).filter(Boolean);
 const group = (t: unknown, sep: string): string[][] => String(t ?? "").split(sep).filter(Boolean).map((g) => splitRefs(g));
@@ -267,7 +267,7 @@ function derivedFor(s: Scene): ReturnType<typeof derivedFaces> {
 export function withDerived(s0: Scene): Scene {
   const s = withGears(withPatterns(s0)); // (the copies of the repeats that keep their numbers, made from the originals as they are now, and the gears made from their numbers)
   const parts: Record<string, Part> = {};
-  for (const p of Object.values(s.parts)) if (p.kind !== "face" && !((p.kind === "line" || p.kind === "corner") && p.derived)) parts[p.ref] = p;
+  for (const p of Object.values(s.parts)) if (p.kind !== "face" && !((p.kind === "line" || p.kind === "corner" || p.kind === "circle") && p.derived)) parts[p.ref] = p;
   const { faces, parts: made } = derivedFor({ ...s, parts });
   for (const a of made) parts[a.ref] = a;
   for (const f of faces) parts[f.ref] = f;

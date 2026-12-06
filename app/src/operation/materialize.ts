@@ -11,7 +11,7 @@ import type { Scene, Figure } from "./scene.ts";
 import { lookup } from "./scene.ts";
 import { normalOfPlane, loopSteps } from "./part.ts";
 import { loopOf } from "./loops.ts";
-import { drawChain } from "./build.ts";
+import { drawChain, drawCircle } from "./build.ts";
 import { planesContaining } from "./edgeplane.ts";
 
 /** Whether a figure's sides are pieces derived from the drawing and the body's edges (named `d/seg@...` or `d/arc@...`), not sides drawn as they are. */
@@ -69,6 +69,20 @@ export function materializeFigures(scene: Scene, figs: readonly Figure[]): { com
     changed = true;
     return drawn.lines;
   };
-  const out = figs.map((f): Figure => ({ outer: copyOf(f.outer), holes: f.holes.map((h) => copyOf(h)) }));
+  // a hole that is the mouth of a hole in the body (a round edge of the body inside the figure, `in_2088`) is drawn as a circle of the sketch, as if it had been drawn there: the step does not depend on the body's edge
+  const holeOf = (h: readonly Ref[]): Ref[] => {
+    const c = h.length === 1 ? scene.parts[h[0]!] : undefined;
+    if (!c || c.kind !== "circle" || !c.derived || !c.plane) return copyOf(h);
+    const centre = get(c.center);
+    if (!centre || centre.kind !== "corner") return [...h];
+    const drawn = drawCircle(sc, c.plane, centre.at, c.radius);
+    const next = apply(sc, drawn.command);
+    if (!next.ok) return [...h];
+    sc = next.value;
+    commands.push(...(drawn.command.type === "batch" ? drawn.command.commands : [drawn.command]));
+    changed = true;
+    return [drawn.circle];
+  };
+  const out = figs.map((f): Figure => ({ outer: copyOf(f.outer), holes: f.holes.map((h) => holeOf(h)) }));
   return changed ? { commands, figs: out, used: [...used] } : null;
 }

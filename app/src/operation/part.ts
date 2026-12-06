@@ -35,7 +35,7 @@ export interface Line extends Base { kind: "line"; a: Ref; b: Ref; /** the name 
   circle?: { center: Vec3; normal: Vec3; radius: number; /** the circle's numbers as the kernel has them, unrounded (`dec_exact_rim_numbers`) */ exact?: { center: Vec3; radius: number } };
   /** a rim made of two half circles: the other half (picking one picks both) */
   twin?: Ref }
-export interface Circle extends Base { kind: "circle"; center: Ref; radius: number }
+export interface Circle extends Base { kind: "circle"; center: Ref; radius: number; /** a round edge of the body that a drawn figure goes round, as a circle of the drawing (made when the faces are, never saved, not picked: its face is, `in_2088`) */ derived?: boolean }
 /** A derived face of drawn lines: a closed loop (its lines and, in order, its corners), or a disk (a circle). Rebuilt from the lines; never saved. */
 export interface Face extends Base { kind: "face"; loop: Ref[]; corners: Ref[]; disk?: Ref; /** closed figures drawn inside this one (the nearest ones): the region is this figure without them, so each figure and each ring between them is picked and extruded by itself */ holes?: Ref[]; /** one of the pieces a circle is cut into by lines drawn across it */ pieces?: boolean }
 /** A plane you can look at, select and draw on. `infinite`: a world plane, hit anywhere on it (`in_116`). `extent`: a square pane from `at` to `at + extent` along u and v. `mesh`: a flat face of the body, as triangles (flat xyz). */

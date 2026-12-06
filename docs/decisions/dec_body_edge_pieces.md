@@ -3,7 +3,7 @@ id: dec_body_edge_pieces
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1351, in_1352, in_1363, in_1364, in_1365, in_2073, in_2077, in_2079, in_2078, in_2080, in_2081
+human_input: in_1351, in_1352, in_1363, in_1364, in_1365, in_2073, in_2077, in_2079, in_2078, in_2080, in_2081, in_2088
 date: 2026-11-20
 depends_on:
   - dec_sketch_lines_and_constraints: the body's edges that lie in a sketch's plane are lines of the drawing (`in_1338`); this says what becomes of the figure of such pieces once a step is made from it
@@ -29,3 +29,5 @@ A copy lies exactly on its edge, so both are in the same place. `candidatesAt` (
 ## Rationale
 
 A step that is made from something the body can change must not depend on it. Drawing the pieces into the sketch is the smallest change that makes the figure the step's own, and it is what the human described: the edges of the model that take part in a sketch are part of the sketch.
+
+**A round edge of the body inside a drawn figure (`in_2088`):** an edge of the body that lies in the sketch's plane and that nothing drawn crosses (the mouth of a hole) is a hole of the figure drawn round it, as a smaller circle drawn inside a bigger one is: the figure is a ring and the opening is a region of its own (`operation/regions.ts` `Rim`, `operation/loops.ts`). Its circle is derived (never saved, not picked); when a ring is extruded the opening is drawn into the sketch as a circle of its own (`materializeFigures`), so the step does not depend on the body's edge. A drawn figure that has no body edge inside it is as before.

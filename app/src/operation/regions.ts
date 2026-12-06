@@ -5,7 +5,7 @@ import type { Ref } from "../shared/ref.ts";
 import { ref as mkRef } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { sub, dot } from "../math/vec.ts";
-import type { Lookup, Face, Part, Line, Corner, Plane } from "./part.ts";
+import type { Lookup, Face, Part, Line, Corner, Plane, Circle } from "./part.ts";
 import { pointOf, normalOfPlane, loopPoints } from "./part.ts";
 import type { Scene } from "./scene.ts";
 import { figureRefs, usesFigures } from "./scene.ts";
@@ -137,11 +137,13 @@ export function curvesOn(s: Scene, plRef: Ref, spent: ReadonlySet<Ref> = new Set
   return { curves, pl, flat, extra };
 }
 
-export interface Regions { faces: Face[]; parts: Part[]; taken: Set<Ref> }
+/** A round edge of the body that lies in a plane drawn on, with nothing drawn across it (a hole's mouth): the circle and its centre as parts of their own, made into a face only where a drawn figure round it makes it a hole (`derivedFaces`, `in_2088`). */
+export interface Rim { plane: Ref; circle: Circle; centre: Corner }
+export interface Regions { faces: Face[]; parts: Part[]; taken: Set<Ref>; rims: Rim[] }
 
 /** The faces of the plane's drawing wherever the curves cross, touch or end on each other (anything that is not just separate closed shapes). */
 export function regionsOf(s: Scene): Regions {
-  const res: Regions = { faces: [], parts: [], taken: new Set() };
+  const res: Regions = { faces: [], parts: [], taken: new Set(), rims: [] };
   const get: Lookup = (r) => s.parts[r];
   // what an extrude has used up is out of the drawing: a new circle drawn over a circle that was extruded is not cut by it
   // (a piece of a cut shape is made of sides that other pieces still use: such a step says `cut`, or names derived parts; its circles are still used up)
@@ -288,6 +290,11 @@ export function regionsOf(s: Scene): Regions {
     const complex = new Set<Ref>();
     for (const p of live) if (!p.whole || p.curve.k === "circle" || (deg.get(p.from) ?? 0) > 2 || (deg.get(p.to) ?? 0) > 2) complex.add(root(p.from));
     live = live.filter((p) => complex.has(root(p.from)));
+    // a round edge of the body that nothing drawn crosses (a hole's mouth, a post's rim): kept to be a hole of the figure drawn round it, as a circle drawn there would be (`in_2088`)
+    for (const cu of curves) if (cu.k === "circle" && cu.ref.startsWith("b/") && !live.some((p) => p.curve === cu) && extra.has(cu.centre)) {
+      const circle: Circle = { origin: "drawn", movable: false, plane: plRef, derived: true, ref: mkRef(`d/rim@${cu.ref.slice(2)}`), kind: "circle", center: cu.centre, radius: cu.r };
+      res.rims.push({ plane: plRef, circle, centre: extra.get(cu.centre) as Corner });
+    }
     if (!live.length) continue;
     // the parts that stand for the nodes and the pieces
     const nodeMap = new Map(nodes.map((m) => [m.ref, m]));

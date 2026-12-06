@@ -3,7 +3,7 @@ id: dec_model_panel
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2014, in_2013, in_2011, in_2010, in_2009, in_2008, in_2007, in_2006, in_2005, in_2004, in_2002, in_2001, in_2000, in_1999, in_1994, in_1993, in_1991, in_1989, in_1988, in_1987, in_1986, in_1985, in_612, in_613, in_622, in_632, in_636, in_637, in_638, in_2022, in_2029, in_2074, in_2079, in_2083
+human_input: in_2014, in_2013, in_2011, in_2010, in_2009, in_2008, in_2007, in_2006, in_2005, in_2004, in_2002, in_2001, in_2000, in_1999, in_1994, in_1993, in_1991, in_1989, in_1988, in_1987, in_1986, in_1985, in_612, in_613, in_622, in_632, in_636, in_637, in_638, in_2022, in_2029, in_2074, in_2079, in_2083, in_2088
 date: 2026-11-16
 depends_on:
   - dec_history_navigation: the Steps tab is that History, unchanged
@@ -100,3 +100,5 @@ The older text below describes what was built before and is kept where it still 
 ## Rationale
 
 The tabs reuse the two lists the human already works with and add the one list the sketch decision needs, without a second way to open each. The status is read from the steps' own parameters, so it needs no new stored data; stored names are the part that cannot be done without a data change, so they are left as a stated limit rather than guessed.
+
+**No constraints under a sketch (`in_2088`):** the History and Sketches lists do not list a sketch's constraints, nor "N constraints" under a step; the Constraints list has them.

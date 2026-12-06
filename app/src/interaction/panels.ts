@@ -215,11 +215,8 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
   const rows: PanelRow[] = [
     ...scene.steps.flatMap((st, i): PanelRow[] => {
       const fields = atEnd || history.inserting ? stepFields(st) : []; // (at an earlier step gone to from the list too, `in_1992`)
-      const own = constraintOwners(scene);
-      const mine = scene.relations.filter((rel) => own.get(rel.id) === st.id);
       const kids: PanelRow[] = [
         ...(sketchesOfStep(scene, st).length ? [] : sketchRows(scene, shown).filter((r) => r.id === st.id).map((r): PanelRow => ({ ...r, child: "pick" as const, detail: r.detail?.split(" · ").slice(1).join(" · ") }))), // (a step whose figures belong to no sketch, made before sketches were things of their own: its figures, as before)
-        ...mine.length && !sketchesOfStep(scene, st).length ? [{ id: `rels:${st.id}`, label: `${mine.length} constraint${mine.length === 1 ? "" : "s"}`, active: false, removable: false, child: "select" as const, detail: [...new Set(mine.map((rel) => WORDS[rel.kind] ?? ROWS.find((r) => r.id === rel.kind)?.label ?? rel.kind))].join(", ") }] : [],
       ];
       // each sketch is a row of its own before the first step made from it, with its eye; one that two steps use is listed once (`dec_normal_cad_sketches` stage 7, `in_1972`)
       const before = sketchesOfStep(scene, st).filter((k) => !listed.has(k)).flatMap((k): PanelRow[] => { listed.add(k); return sketchRow(k, eyeOn(k), true); });
@@ -245,12 +242,7 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
 export const sketchLabel = (k: string, scene?: Scene): string => scene?.names?.[k] ?? `Sketch ${Number(k.replace(/^\D+/, "")) || k}`;
 /** A sketch's row: its eye when a step has hidden it, and its pencil, which opens it to be drawn in again and is lit while it is open (`in_1978`). */
 const sketchRowOf = (scene: Scene, k: string, on: boolean, used: boolean, open: boolean, error?: string, picked = false): PanelRow => ({ ...(error ? { error } : {}), id: `sk:${k}`, pickId: `sk:${k}`, rename: k, label: sketchLabel(k, scene), active: picked || open, /* (lit when what is drawn in it is selected, in the view or by its row, or it is open, as a body's row is; that it is shown is said by its eye, not by the row being lit: a shown sketch stood lit beside whatever else was selected, `in_2010`) */ removable: false, draw: open, sketch: on, ...(error ? { detail: error } : {}) });
-/** The constraints of a sketch, as rows under its row (`in_1986`): those that tie something drawn in it. Choosing one selects what it ties; the cross takes it away. */
-function sketchConstraints(scene: Scene, k: string, selection: readonly Ref[]): PanelRow[] {
-  const inIt = (r: Ref): boolean => { const p = scene.parts[r]; return !!p && p.origin === "drawn" && p.sketch === k; };
-  return scene.relations.filter((rel) => rel.kind !== "arcEnds" && rel.parts.some(inIt)).map((rel): PanelRow => ({ id: rel.id, label: relationWord(rel), active: rel.parts.length > 0 && rel.parts.every((q) => selection.includes(q)), removable: true, child: "select", ...(rel.lapsed ? { detail: "let go: choose its bubble to make it hold again" } : rel.locked === false ? { detail: "not locked" } : {}) }));
-}
-/** The sketch that was chosen: the one everything drawn in the selection belongs to. Its constraints are listed under it. */
+/** The sketch that was chosen: the one everything drawn in the selection belongs to. (No constraints are listed under a sketch's row, `in_2088`: they have the Constraints list.) */
 const chosenSketch = (scene: Scene, selection: readonly Ref[]): string | null => sketchOfSelection(scene, selection)?.id ?? null;
 /** The Sketches list (`in_1978`): every sketch of the model in the order they were begun, each with its pencil. */
 function sketchesPanel(scene: Scene, shown: string | null, open: string | null, errors: Record<string, string> = {}, selection: readonly Ref[] = []): Panel {
@@ -260,7 +252,7 @@ function sketchesPanel(scene: Scene, shown: string | null, open: string | null, 
   const shownSketches = new Set(shownStep ? sketchesOfStep(scene, shownStep) : []);
   const all = [...new Set(Object.values(scene.parts).flatMap((p) => (p.origin === "drawn" && p.sketch ? [p.sketch] : [])))].sort();
   const region = regionRow(scene, selection);
-  return { kind: "sketches", title: "Sketches", rows: [...(region ? [region] : []), ...all.flatMap((k) => [sketchRowOf(scene, k, shownSketches.has(k) || sketchShown(scene, k), used.has(k), open === k, errors[`sk:${k}`], k === chosen), ...(k === chosen || k === open ? sketchConstraints(scene, k, selection) : [])])], ...(all.length ? {} : { note: "Nothing is drawn yet. A sketch begins when you draw on a plane or on a face of a body." }) };
+  return { kind: "sketches", title: "Sketches", rows: [...(region ? [region] : []), ...all.flatMap((k) => [sketchRowOf(scene, k, shownSketches.has(k) || sketchShown(scene, k), used.has(k), open === k, errors[`sk:${k}`], k === chosen)])], ...(all.length ? {} : { note: "Nothing is drawn yet. A sketch begins when you draw on a plane or on a face of a body." }) };
 }
 const panelOf0 = (kind: PanelKind | null, scene: Scene, selection: readonly Ref[], errors: Record<string, string> = {}, shownSketch: string | null = null, history?: History, editing: string | null = null, open: string | null = null): Panel | null => (kind === "bodies" ? bodiesPanel(scene, selection) : kind === "history" ? historyPanel(history ?? ({ commands: [], cursor: 0, snapshots: [scene], scene } as unknown as History), errors, shownSketch, editing, selection, open) : kind === "sketches" ? sketchesPanel(scene, shownSketch, open, errors, selection) : kind === "groups" ? groupsPanel(scene, selection) : null);
 /** The panel for a kind, the three lists of the Model panel with its tabs (`dec_model_panel`). */
