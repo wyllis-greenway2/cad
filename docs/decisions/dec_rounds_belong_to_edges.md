@@ -3,7 +3,7 @@ id: dec_rounds_belong_to_edges
 kind: decision
 status: accepted
 origin: human
-human_input: in_2032, in_2037, in_2038, in_2040, in_2041, in_2049
+human_input: in_2032, in_2037, in_2038, in_2040, in_2041, in_2049, in_2050, in_2053
 date: 2026-12-06
 depends_on:
   - dec_face_edit_by_step: it says what a pull of a face does (a step of the body, in order); if a pull changed the sketch again, rounds would follow by the old way and this order would not be needed
@@ -32,7 +32,8 @@ What that means for how the body is made:
 **Stage 1 is built (`in_2049`), not tested, not seen in the page.**
 - *The check that had to come first failed, by reading:* a pulled face was given a new name (`<pull>:<rank>`), so a round made before would not have found its edge. Now a pull tells the naming what it moved (`pulled`, from `faceExtrude`, `faceExtend`, `cylRadius` in `compiler/kernel/occt/interpreter.mjs`), and `nameFaces` (`facenames.mjs`) gives the face that arrived the name the pulled face had; the name it would have had as a new face is one it answers to (`also`), and the ranks of the other new faces are unchanged, so files made before find their faces and edges as they did.
 - *The order:* a pull step made when the list ends in rounds and chamfers (and pulls made this way) carries `early: 1` (`opCommand`); `compiler/graph.ts` puts its op in front of the run of `edgeMod` ops just before it and makes them on it. The step list is not changed (history stays additive); a step without the mark is made where it stands, so files made before keep their shapes.
-- *Limits:* the face must have a lasting name (flat) or be a whole round wall; a pull whose face only a round made is not early; when a round cannot be made on the pulled body the whole pull is refused with the reason (not yet: the round alone failing and offered again).
+- *A round that cannot be made fails alone (`in_2050`, `in_2053`; built, not run, not seen in the page):* the rounds a pull was made before are marked `lenient` by the graph; when the kernel cannot make one on the pulled body it hands on the body it was to be made on (`skipped` on the op's answer, `outcome.skipped`), the pull and the steps after stay, the message line says so and the round's row in the History carries the reason. Making it again is done by hand (select the new edge, round it; delete the old row): no button yet. Only rounds a pull was made before are so; any other step that fails is still taken back.
+- *Limits:* the face must have a lasting name (flat) or be a whole round wall; a pull whose face only a round made is not early; a pull chosen as Extrude or Extend is made where it stands.
 
 ## Rationale
 

@@ -305,7 +305,8 @@ export function buildGraph(scene: Scene): GraphResult {
           let first = ops.length - 1;
           if (Number(p.early) === 1) while (first > 0 && ops[first - 1]!.type === "edgeMod" && ops[first - 1]!.id === (first === ops.length - 1 ? prev : (ops[first] as { target?: string }).target)) first--;
           if (first === ops.length - 1) { prev = xid; return; }
-          const run = ops.slice(first, ops.length - 1) as unknown as { target: string | null; together?: { base: string | null } }[];
+          const run = ops.slice(first, ops.length - 1) as unknown as { target: string | null; together?: { base: string | null }; lenient?: true }[];
+          for (const r of run) r.lenient = true; // (a round that cannot be made on the pulled body is left out and said, and the pull stays, `in_2050`, `in_2053`: the kernel hands on the body it was to be made on)
           const base = run[0]!.target;
           (mine as unknown as { target: string | null }).target = base;
           run[0]!.target = xid;

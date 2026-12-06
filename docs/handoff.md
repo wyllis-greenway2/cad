@@ -6525,3 +6525,11 @@ A changes the names every model with a pull gets: a testing session right after 
 - Covered by the units now: the chamfered cylinder made narrower with the chamfer made again on it. Not seen in the page: all of today's work. No unit test yet for: the measured number on a slanted far side, a mate's bubble on its face, a file made before that names `<pull>:<rank>`.
 **Next:** a round that cannot be made fails alone and is offered again (`in_2050`, the human has not said go); stage 2.
 
+## Handoff 1725
+**A round that cannot be made on a pulled body is left out, and the pull stays (`in_2050`, `in_2053`).** Typecheck clean, `node --check` of the kernel files, `check_docs`; no tests run (built after the testing session of `in_2051`), not seen in the page.
+- `compiler/graph.ts` `early()`: the rounds of the run get `lenient`. `interpreter.mjs`, the catch of the op loop: a lenient `edgeMod` that throws hands on its target's body with `skipped: <why>`. `evaluate.mjs`, `adapter.ts`, `compile.ts`: `skipped` to `outcome.skipped` (step id to reason).
+- `session.ts` `leftOutSaid`: said when the answer is there, at once or late. `frame.ts` `panelErrors`: the round's row shows it as its error.
+- No unit test covers it: a case to write is a chamfer on an edge, then the face beside it pushed in until the edge is gone, expecting the pull made, `outcome.skipped` for the chamfer and no error.
+- Open: a button on the row that makes the round again on the edge that took its place; `skipped` while the answer is a stand-in (may be said twice).
+**Next:** stage 2 of `dec_rounds_belong_to_edges`, after a testing session that holds this.
+

@@ -2693,6 +2693,10 @@ export function compile(graph, quick = false) {
       remember(key, { value, faces, own: Math.max(1, faces - (op.target ? results.get(op.target)?.faces ?? 0 : 0)), ...(skipChecks && !value.checked ? { unchecked: true } : {}) });
     } catch (e) {
       endStages();
+      // A round or a chamfer that belongs to an edge a later pull moved (`lenient`, set by the graph for the rounds a pull was made before, `dec_rounds_belong_to_edges`): when it cannot be made on the body as
+      // pulled it is left out, and the body it was to be made on goes on to the steps after it. Losing a round is said and can be made again; losing the pull, or the model after it, was the worse failure (`in_2050`).
+      const onto = op.lenient && op.type === "edgeMod" && op.target ? results.get(op.target) : null;
+      if (onto?.value?.kind === "solid") { const { note: _note, ...body } = onto.value; results.set(op.id, { value: body, skipped: describeError(e, op), ms: performance.now() - t0, faces: onto.faces }); continue; }
       results.set(op.id, { error: describeError(e, op), ms: performance.now() - t0, ...(e?.detail?.culprits?.length ? { culprits: e.detail.culprits } : {}) });
     }
   }

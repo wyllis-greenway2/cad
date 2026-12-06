@@ -245,6 +245,14 @@ function inSketch(s: Session, c: Command): { c: Command; now: Session["sketchNow
   return { c: walk(c), now };
 }
 
+/** What is said when a change leaves a round or a chamfer with nothing to be made on (`in_2050`): it is left out, the change stays; null when none is newly so. */
+function leftOutSaid(before: Record<string, string> | undefined, now: Record<string, string> | undefined): string | null {
+  const ids = Object.keys(now ?? {}).filter((id) => !(id in (before ?? {})));
+  if (!ids.length) return null;
+  const one = ids.length === 1;
+  return `${one ? "a round or chamfer" : `${ids.length} rounds or chamfers`} could not be made on the body as it is now and ${one ? "is" : "are"} left out (${now![ids[0]!]}): the History marks ${one ? "it" : "them"}; make ${one ? "it" : "them"} again on the new edge, or undo`;
+}
+
 export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: Command; /** the caller checks for moves that were held back itself (a body moved whole) */ ownHold?: boolean } = {}): Session {
   // `watchAll`: the command changes a step already in the history, so any step after it may stop working: those that worked before are watched too
   let steps = opts.watchAll ? s.history.scene.steps.map((x) => x.id).filter((id) => !s.outcome.errors[id]) : stepsOf(c);
@@ -334,6 +342,9 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   // a step made before that this change leaves unable to be made (its figure is gone, a size it needs): said, never silent (`in_1365`); the change stays, and one undo takes it back
   const broke = next.outcome.kernel?.stale ? [] : Object.keys(next.outcome.errors).filter((id) => !(id in s.outcome.errors) && !steps.includes(id));
   if (broke.length) return { ...next, conflict: null, message: `${broke.length === 1 ? `step ${broke[0]} cannot be made any more` : `steps ${broke.join(", ")} cannot be made any more`}: ${next.outcome.errors[broke[0]!]}; undo takes the change back` };
+  // a round or a chamfer this change left with nothing to be made on: left out and said; the change stays (`in_2050`)
+  const leftOut = next.outcome.kernel?.stale ? null : leftOutSaid(s.outcome.skipped, next.outcome.skipped);
+  if (leftOut) return { ...next, conflict: null, message: leftOut };
   const late = !!next.outcome.kernel?.stale && steps.length > 0;
   const said = steps.map((id) => next.outcome.notes?.[id]).find((n) => !!n); // (a step made in a way that is worth saying: a fillet with the edges at its corner, `in_379`)
   if (said && !late) return { ...next, conflict: null, message: said };
@@ -408,7 +419,8 @@ export function refresh(s: Session): Session {
   // and a mate that is not true now, with nothing said when the change was made (the answer was awaited): said once the answer is here
   const off = fresh && s.outcome.kernel?.stale && !now.message ? mateStatus(now.history.scene).filter((m) => m.state !== "ok" && m.standing) : []; // (a standing one the change broke and nothing could put back: the others were left off knowingly)
   const said = off.length ? `${off.length === 1 ? "a mate is" : `${off.length} mates are`} not true and could not be put back with the change (it may be at odds with another mate, or a face is gone)` : now.message;
-  return { ...now, message: said, checkSteps: now.outcome.kernel?.stale ? s.checkSteps : undefined, fallback: now.outcome.kernel?.stale ? s.fallback : undefined, modeFrom: now.outcome.kernel?.stale ? s.modeFrom : undefined };
+  const leftOut = !now.outcome.kernel?.stale && s.checkSteps ? leftOutSaid(s.outcome.skipped, now.outcome.skipped) : null; // (the answer came after the change was shown)
+  return { ...now, message: leftOut ?? said, checkSteps: now.outcome.kernel?.stale ? s.checkSteps : undefined, fallback: now.outcome.kernel?.stale ? s.fallback : undefined, modeFrom: now.outcome.kernel?.stale ? s.modeFrom : undefined };
 }
 /** Ctrl+Z and Ctrl+Y (`in_2023`): at the end, the step is taken off the list and put back on it; `undoLast` and `redoLast` only move the cursor, for what looks at the model one step back. */
 export const undoUser = (s: Session): Session => { const n = { ...withHistory(s, undoOff(s.history)), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };
