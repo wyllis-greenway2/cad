@@ -273,6 +273,9 @@ export interface Frame {
 let previewProblem: string | null = null;
 /** The constraints a drag that is held back runs into, while it is held: they flash red as for a drag against mates (`in_338`, `in_1173`). */
 let previewHeld: string[] = [];
+/** The operation those two are about (`in_2030`): they were read for whatever operation was open, so the refusal of one that was closed showed on the next. */
+let previewOf = "";
+const opKey = (op: AppState["op"] | null | undefined): string => (op ? `${op.kind}|${op.parts.join(",")}` : "");
 /**
  * The session as it was before the step the open operation made (the operation's value is the whole of what it did, so it is shown on that). Taking the step back can mean solving the sketch's constraints again,
  * so it is done once for a session and not once for every picture while the view is turned with the arrow still open (`in_247`: 100 ms a picture on a sketch of a hundred constraints).
@@ -286,7 +289,7 @@ function undone(session: Session): Session {
 let memo: { history: Session["history"]; outcome: Session["outcome"]; key: string; value: { scene: Scene; outcome: CompileOutcome } | null } | null = null;
 let gpuBase: { history: Session["history"]; outcome: Session["outcome"]; made: boolean; value: { scene: Scene; outcome: CompileOutcome } } | null = null;
 /** The last drag of a whole-body motion (its matrix and how many steps came before it): while the kernel is still working its result out, that is what the stale picture is moved by (`in_216`). */
-let lastDrag: { split?: Frame["bodySplit"]; matrix: number[]; steps: number } | null = null;
+let lastDrag: { split?: Frame["bodySplit"]; matrix: number[]; steps: number; /** the most steps the drag can have made (one for each body it moved, `in_2030`: with several bodies, or bodies carried by mates, all but one jumped back until the answer came) */ made?: number; /** the bodies that went with it by their mates, each by its own matrix */ followers?: Frame["followers"] } | null = null;
 /**
  * A drawn point, straight line or circle that is selected can be moved with a finger by its drag icon (`in_290`): the icon's proxy drag begins on the part (a corner, the middle of a line, a place on a circle's edge), where a
  * mouse drag would take it: the corner goes, the whole line goes, the circle's size changes.
@@ -385,6 +388,7 @@ function gpuMotion(s: AppState): { split?: Frame["bodySplit"]; matrix: number[];
   const first = group[0] ? sceneOf(base).parts[group[0]] : undefined;
   const centre: Vec3 | null = first?.kind === "body" && first.bbox ? [(first.bbox.min[0] + first.bbox.max[0]) / 2, (first.bbox.min[1] + first.bbox.max[1]) / 2, (first.bbox.min[2] + first.bbox.max[2]) / 2] : null;
   const went = (held || stopped) && m && centre ? applyPoint(m, centre) : null;
+  lastDrag = { ...lastDrag, made: Math.max(1, op.parts.length) + followers.length, followers };
   return { matrix, shown, split: lastDrag.split, ...(held ? { blocked: held.blocked } : {}), ...(blockedBodies.length ? { hardHit: blockedBodies } : {}), ...(stopped && stopped.hit.length && m ? { bumping: { movers: [...group], hit: stopped.hit, shift: m.shift } } : {}), ...(went && centre ? { shownFree: sub(went, centre) as Vec3 } : {}), followers };
 }
 
@@ -453,6 +457,7 @@ function operationResult(s: AppState): { scene: Scene; outcome: CompileOutcome }
   const putBack = !stillBad && value && s.op?.kind === "pushpull" && s.op.edit?.kind === "side" ? sideHeldBack(sceneOf(base), value.scene, cmd) : null; // (a side the constraints put back: refused as when it is let go, `in_208`, `in_1173`)
   const refused = !stillBad && value ? (putBack ? { why: "the constraints on the sketch would put it back", ids: putBack } : previewRefusal(base, cmd, value)) : null; // (a move the solver would undo: what is there stays, and the constraint is named, `in_366`)
   previewHeld = refused?.ids ?? [];
+  previewOf = opKey(s.op);
   if (stillBad) { previewProblem = stillBad[1]; value = null; } else if (refused) { previewProblem = refused.why; value = null; } else previewProblem = null;
   memo = { history: s.session.history, outcome: s.session.outcome, key, value };
   return value;
@@ -477,12 +482,13 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const gpu = gpuMotion(s);
   if (gpu?.shownFree && s.op?.free) s = { ...s, op: { ...s.op, free: gpu.shownFree } };
   const shown = gpu ? gpu.shown : operationResult(s);
+  if (previewOf !== opKey(s.op)) { previewHeld = []; previewProblem = null; previewOf = opKey(s.op); } // (what was said of another operation is not said of this one)
   const sc = shown?.scene ?? sceneOf(s.session);
   const sel = selectionOf(s.session);
   const selBodies = bodiesOfSelection(sc, sel); // (the bodies that are selected, or have a face selected)
   const outcome = shown?.outcome ?? s.session.outcome;
   // a whole-body drag is drawn by a matrix; when it is let go the picture stays moved until the kernel's answer for the new step comes (it would jump back otherwise)
-  const settling = !gpu && !!outcome.kernel?.stale && !!lastDrag && sc.steps.length === lastDrag.steps + 1;
+  const settling = !gpu && !!outcome.kernel?.stale && !!lastDrag && sc.steps.length > lastDrag.steps && sc.steps.length <= lastDrag.steps + (lastDrag.made ?? 1);
   if (!gpu && !settling && !outcome.kernel?.stale) lastDrag = null;
   const bodyMatrix = gpu ? gpu.matrix : settling ? lastDrag!.matrix : null;
   const bodySplit = bodyMatrix ? (gpu ? gpu.split ?? null : lastDrag?.split ?? null) : null;
@@ -556,7 +562,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     eyesQuiet: true, // (a body that is shown has no eye of its own now: Hide body is in the View menu, `in_697`; a hidden body keeps its eye)
     bar: busy || s.drag || s.repeat ? null : barOf(barFacts(s, sc, sel, selBodies, index, gearChipOf(sc, sel) ?? keywayChipOf(sc, sel)), suggest ? suggest.at : null),
     gearChip: s.tool || s.op || s.drag || s.repeat ? null : gearChipOf(sc, sel) ?? keywayChipOf(sc, sel), // (the gear's icon is there when the gear is selected, not when the pointer is over it, `in_962`)
-    followers: gpu?.followers ?? [],
+    followers: gpu?.followers ?? (settling ? lastDrag?.followers ?? [] : []),
     selectionMatrix: s.motion ? selectionMatrixOf(s.motion, selBodies) : null,
     selectionMoves: !!bodyMatrix && sel.length > 0 && sel.every((r) => { const p = sc.parts[r]; return !!p && (p.kind === "body" || p.origin === "body"); }),
     highlight: { ...(s.through !== null ? { through: throughNow(s.through, now) } : {}), bodyTris: sizing ? {} : bodyTrisOf(sc, s.session.outcome, [s.session.hover, ...sel]), hover: s.motion || sizing ? undefined : s.session.hover, /* (a visible sheet lights the blue hover disc as every surface does, `in_470`) */ hoverPoint: s.motion ? null : s.hoverPoint, selection: s.moverSphere || sizing ? [] : [...sel.filter((r) => !isSectionPlane(sc, r)), ...(s.op?.twoDist ? [chosenFace(sceneOf(s.op.made ? undone(s.session) : s.session), s.op)?.ref].filter((r): r is Ref => !!r) : [])], /* (the face the first distance is along is lit like a selected face, `dec_chamfer_two_distances`) */ /* (the object is not what is selected while the mover is oriented: it is only drawn as wireframe, `in_421`) */ // (a cross section plane is drawn by its own faint quad, not lit like a face, `in_396`)

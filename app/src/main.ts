@@ -262,7 +262,7 @@ async function openProjectText(text: string) {
   while (!tried.ok) { say("working out the wheel…"); await tried.ready; tried = sections.attempt(() => openSession(engine, text)); } // (a project with a worm wheel: its sections first, off the page's thread, `in_990`)
   return tried.value;
 }
-function adopt(session: Session) { openingGhosts = null; state = { ...createState(session), cam: state.cam }; menu.hide(); ring.hide(); dirty = true; }
+function adopt(session: Session) { openingGhosts = null; engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ state = { ...createState(session), cam: state.cam }; menu.hide(); ring.hide(); dirty = true; }
 // the last things done, kept so that a snapshot can show them (`in_200`): hovering is only kept as its last position
 const intentLog: unknown[] = [];
 let pointer: { x: number; y: number } | null = null;

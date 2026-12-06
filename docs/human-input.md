@@ -7945,3 +7945,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2029 — 2026-12-06 — approval
 > go, build the merged body row and do the audit pass
+
+## in_2030 — 2026-12-06 — directive
+> [attached: model_29.json, model_30.json (saved models) and three screen recordings, model-29.webm, model-30.webm, model-31.webm]
+> fix 1-5 go. on model 29 Also what is going on with this model? Shouldn't this operation just cut the cylinder? what doesn't it? Also can we make clicking both mouse buttons at the same time and dragging do drag select like it used to do in the new prototype clean that we built a while ago?  on model 30 Also look here, why does the negative extrusion show up before the sketch that was used to create it in the history? And why does a negative extrusion need to parent the sketch as a child? positive extrusions don't do this. Also could we have it so that negative extrusions still flash a shape on click? either it could be the cut surfaces, or maybe it could flash as a negative body? what do you think? Also see in model 30 video what is this constraint that seems to be violated but doesn't stop anything after negative extrude? Also I had suggested constraints but didn't click on any so where did it even come from? Also why is the sketch used for negative cut here not hidden like the cut used for a positive extrusion?  on model 31 video And this seems to be kind of inconsistent because when I draw a circle on top the block and negative extrude then it does hide the sketch?

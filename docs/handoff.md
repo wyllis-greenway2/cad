@@ -6440,3 +6440,12 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 - The code changed during the run (`in_2026` to `in_2029`). The 99 test files that read the hint, the rings, the flash, the panel's rows or undo were run again: 1233 of 1241; three known; five out of date after `in_2029` (the body in its step's row): `test/gizmo.test.ts` and four of `test/modelpanel.test.ts`, brought up to date; both files pass, and so does "the Parameters tab", which was left failing in the session of `in_2019`.
 - No failure in code was found. The tests expected to be out of date for the arcs, the orb's icon and the drag hints passed as they were: they do not read those.
 **Not tested at all:** what is only in the page (the kernel's stand-in, the flash's fade, the icon on the orb, the amber mark while drawing).
+
+## Handoff 1714
+**`in_2030`, the five stale pictures of the audit and the two-button drag select; typecheck only. It touches what everything shares (the kernel on its thread, the page's input, `frameOf`): a testing session in the page is worth asking for.**
+- **A late answer to a question that was left** (`app/src/kernel-async.ts`): `shownAt` is when the page last said another answer is the one drawn; an answer to a job asked before that is kept in the cache but does not become `last` (`left`).
+- **Several bodies dragged, or bodies carried by mates** (`interaction/frame.ts`): `lastDrag` keeps the followers and how many steps the drag can have made; the picture stays moved for all of them until the kernel answers.
+- **Opening a project** (`main.ts`, `adopt`): the kernel's stand-in is cleared.
+- **A refusal of one operation shown on the next** (`frame.ts`): `previewHeld` and `previewProblem` are for the operation in `previewOf` and are dropped when another is open.
+- **One body of many deleted** (`kernel-async.ts`, `without`): the stand-in is the last answer less the triangles of the bodies that are gone, not nothing. The lines of the corners are not drawn in it (they do not say whose they are), and a rough answer (no faces) still gives nothing.
+- **Both mouse buttons** (`platform/dom-input.ts`): the recogniser had the drag select of both buttons (`in_1281`, `interaction/input/mouse.ts`) but a browser sends the second button's press as a move with `button` set, not as a pointerdown, so it never came. It is now told on as a press, and one of two let go as a release.

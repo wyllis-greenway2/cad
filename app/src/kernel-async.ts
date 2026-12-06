@@ -52,6 +52,23 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
   let timer: ReturnType<typeof setTimeout> | null = null;
   const cache = new Map<string, KernelResult>();
   let last: KernelResult = EMPTY;
+  // when the page last said that another answer than `last` is the one drawn (`showing`): an answer to a question asked before that is for a model the person has since left (a step being made when it was undone),
+  // so it is kept for when it is asked for again but does not become what stands in (the audit of `in_2029`: the undone model came back for a moment when its late answer arrived)
+  let shownAt = -1;
+  const left = (job: { at?: number }): boolean => job.at !== undefined && job.at < shownAt;
+  let thinned: { of: KernelResult; ids: string; value: KernelResult } | null = null;
+  /** `r` without the bodies `gone` (their places in `r.bodies`): the triangles of the bodies that stay, so that deleting one body of many does not blank the rest while the answer is worked out; null when the answer does not say whose each triangle is (a rough one). */
+  const without = (r: KernelResult, gone: Set<number>): KernelResult | null => {
+    if (!r.mesh || !r.faces?.length || !r.bodies) return null;
+    const keep: number[] = [];
+    for (const f of r.faces) {
+      if (f.body === undefined) return null;
+      if (gone.has(f.body)) continue;
+      for (const g of (f.ranges as { start: number; count: number }[] | undefined) ?? [{ start: f.start, count: f.count }]) for (let i = g.start; i < g.start + g.count; i++) keep.push(r.mesh.triangles[i]!);
+    }
+    // (no faces, edges or corners: their places in the mesh are no longer these; the lines of the corners go with them, as they do not say whose they are)
+    return { ...r, mesh: { vertices: r.mesh.vertices, normals: r.mesh.normals, triangles: Uint32Array.from(keep) }, bodies: r.bodies.filter((_, i) => !gone.has(i)), faces: null, edges: null, vertices: null, vertexBodies: undefined };
+  };
   let busy: { id: number; key: string; graph: KernelGraph; asked?: { resolve: (r: ExportResult | StepResult) => void }; at?: number; posted?: number; /** the answers so far of a model made in pieces have begun to come (`dec_progressive_open`) */ pieces?: boolean; /** and the thread has been asked to stop (a newer question is waiting) */ stopping?: boolean } | null = null;
   const exports: { graph: KernelGraph; quality: ExportQuality; resolve: (r: ExportResult | StepResult) => void }[] = []; // (the exports waiting: each is answered, none is dropped for a newer one)
   let queued: { key: string; graph: KernelGraph; draft: boolean; lite: boolean; at: number; eye?: Vec } | null = null;
@@ -126,7 +143,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => stuck(job.id), limit);
       (timer as { unref?: () => void }).unref?.();
-      last = { ...m.result, stale: true };
+      if (!left(job)) last = { ...m.result, stale: true };
       onChange();
       return;
     }
@@ -157,7 +174,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
       cache.set(job.key, m.result);
       if (store && !job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale) store.put(job.key, m.result); // (the whole answers only: a rough one made while a size is dragged is not kept)
       if (cache.size > KEEP) cache.delete(cache.keys().next().value as string);
-      last = m.result;
+      if (!left(job)) last = m.result;
       onChange();
     }
     if ((heapMb > KERNEL_MEMORY_STOP_MB || (heapMb > restartMb && grown()) || tooFull()) && !queued && exports.length === 0) { restart("nothing is waiting"); return; }
@@ -175,12 +192,12 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     lite: false,
     eye: undefined as Vec | undefined,
     init: () => ready,
-    clear() { last = EMPTY; },
+    clear() { last = EMPTY; }, // (`shownAt` is left alone: a project being opened has asked its question before the page clears the model before it, and its parts must still show as they come)
     /**
      * The answer that is drawn now. `last` was only what the thread finished last, and an answer taken from the cache (the model after Ctrl+Z, or at an earlier step) is not that: the next change then showed, until
      * its own answer came, the model as it was before the undo (`in_2028`: a body moved, the move undone, its diameter changed: it stood where it had been moved to for a moment).
      */
-    showing(r: KernelResult) { if (!r.stale) last = r; },
+    showing(r: KernelResult) { if (r.stale || r === last) return; last = r; shownAt = performance.now(); },
     get pending() { return busy !== null || queued !== null || exports.length > 0; },
     exportMesh(graph: KernelGraph, quality: ExportQuality): Promise<ExportResult> {
       return new Promise((resolve) => { exports.push({ graph, quality, resolve: (r) => resolve(r as ExportResult) }); pump(); });
@@ -201,7 +218,13 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
         void store.get(key).then((kept) => { if (kept && !cache.has(key)) { cache.set(key, { ...kept, fromCache: true }); onChange(); } });
       }
       // what is shown meanwhile is the last finished result, unless it has a body that this graph no longer makes (a gear that was deleted): that one is not shown, nothing is, until the answer comes (`in_951`)
-      const shown = (): KernelResult => (last.bodies?.some((b) => !graph.ops.some((o) => o.id === b.id)) ? EMPTY : last);
+      const shown = (): KernelResult => {
+        const gone = new Set((last.bodies ?? []).flatMap((b, i) => (graph.ops.some((o) => o.id === b.id) ? [] : [i])));
+        if (!gone.size) return last;
+        const ids = [...gone].join(",");
+        if (thinned?.of !== last || thinned.ids !== ids) thinned = { of: last, ids, value: without(last, gone) ?? EMPTY }; // (the bodies that stay are still drawn, `in_2030`: the whole model went blank until the answer came)
+        return thinned.value;
+      };
       if (busy?.key === key) return { ...shown(), stale: true }; // already being worked out
       queued = { key, graph, draft, lite, at: performance.now(), ...(self.eye ? { eye: self.eye } : {}) }; // only the newest request is kept: what was asked before it is no longer wanted
       if (busy?.pieces && !busy.stopping) { busy.stopping = true; worker.postMessage({ cancel: busy.id }); } // (a model being made in pieces is not finished for a question that has been overtaken: the parts made are kept)

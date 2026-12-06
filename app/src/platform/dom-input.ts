@@ -68,7 +68,11 @@ export function attachInput(el: HTMLElement, bus: InputBus): (() => void) & { to
     chain = now;
   };
   const centre = (): [number, number] => { const r = el.getBoundingClientRect(); return [r.width / 2, r.height / 2]; };
-  const pointer = (kind: "down" | "move" | "up" | "cancel") => (e: PointerEvent) => {
+  const pointer = (kind0: "down" | "move" | "up" | "cancel") => (e: PointerEvent) => {
+    // A second mouse button pressed or let go while one is held is not a pointerdown or a pointerup in a browser: it comes as a move whose `button` says which one changed (-1 on a real move). It is told on as
+    // the press or the release it is, so both buttons together are seen (`in_2030`: the drag select of both buttons, `in_1281`, was in the recogniser but never got the second press).
+    const chord = kind0 === "move" && e.pointerType === "mouse" && e.button >= 0 && e.buttons !== 0;
+    const kind: "down" | "move" | "up" | "cancel" = chord ? (e.buttons & [1, 4, 2][e.button]! ? "down" : "up") : kind0;
     if (game && locked() && e.pointerType === "mouse" && !freed) { // (what the crosshair is over in the page takes the press, not the view, `in_467`)
       if (kind === "move") syncHover();
       const t = kind === "down" ? underCrosshair() : kind === "up" ? pressed : null;
@@ -96,7 +100,7 @@ export function attachInput(el: HTMLElement, bus: InputBus): (() => void) & { to
     if (kind === "down") {
       try { el.setPointerCapture(e.pointerId); } catch { /* a synthetic event has nothing to capture */ }
       down.add(e.pointerId);
-    } else if (kind === "up" || kind === "cancel") { down.delete(e.pointerId); lastUp = now(); }
+    } else if ((kind === "up" && !chord) || kind === "cancel") { down.delete(e.pointerId); lastUp = now(); } // (one of two buttons let go: the pointer is still down)
     ticking();
     bus.emit("input", { kind, id: e.pointerId, device: deviceOf(e.pointerType), x, y, ...(held && kind === "move" ? { dx: e.movementX, dy: e.movementY } : {}), button: e.button, mods: modsOf(e), t: now() });
   };
