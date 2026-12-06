@@ -6,10 +6,10 @@ import type { Vec3 } from "../math/vec.ts";
 import { normalize, sub } from "../math/vec.ts";
 import type { Scene, Step } from "../operation/scene.ts";
 import { lookup, figuresOf, figureDepths } from "../operation/scene.ts";
-import type { Plane } from "../operation/part.ts";
+import type { Plane, Part } from "../operation/part.ts";
 import { normalOfPlane, pointOf, loopSteps } from "../operation/part.ts";
 import type { KernelGraph, KernelOp } from "./kernel/adapter.ts";
-import { decodeEdge, decodeFace } from "./body.ts";
+import { decodeEdge, decodeFace, cornerName } from "./body.ts";
 import { loopOf } from "../operation/loops.ts";
 import { matchSections } from "./loftmatch.ts";
 import { walkPath, pathStart, squareXDir } from "../operation/path.ts";
@@ -106,6 +106,23 @@ function keepStraight(at: readonly Vec3[], placed: (Vec3 | null)[]): (Vec3 | nul
 
 export function buildGraph(scene: Scene): GraphResult {
   const get = lookup(scene);
+  const getScene = get;
+  // an edge of the body that a shape is made of, found again from its name when the body has no such edge now (`in_2079`): the name holds the two ends and the middle, so a step made of the body's edges, from before shapes were copied into the sketch, is made as it was drawn
+  const named = new Map<Ref, Part>();
+  const namedEdge = (r: Ref): Part | undefined => {
+    const hit = named.get(r);
+    if (hit) return hit;
+    const e = decodeEdge(r);
+    if (!e) return undefined;
+    const base = { origin: "body" as const, plane: null, movable: false };
+    const [ca, cb] = [cornerName(e.a), cornerName(e.b)];
+    for (const [ref, at] of [[ca, e.a], [cb, e.b]] as const) if (!named.has(ref)) named.set(ref, { ...base, ref, kind: "corner", at });
+    const mid = [0, 1, 2].map((i) => (e.a[i]! + e.b[i]!) / 2);
+    const straight = [0, 1, 2].every((i) => Math.abs(e.mid[i]! - mid[i]!) < 1e-3);
+    const line: Part = { ...base, ref: r, kind: "line", a: ca, b: cb, ...(straight ? {} : { mid: e.mid }) };
+    named.set(r, line);
+    return line;
+  };
   let rims: Rim[] | undefined; // (made when a figure first needs them)
   const ops: KernelOp[] = [];
   const errors: Record<string, string> = {};
@@ -114,6 +131,7 @@ export function buildGraph(scene: Scene): GraphResult {
   let chain: { base: string | null; mode: string; mods: { ref: unknown; value: number }[] } | null = null;
 
   const profile = (st: Step, refs: readonly Ref[] = st.parts, sid = `s_${st.id}`): KernelOp | string => {
+    const get = (r: Ref): Part | undefined => getScene(r) ?? namedEdge(r);
     const first = refs.map((r) => get(r)).find((p) => p?.plane) ?? get(refs[0]!); // (a side that is an edge of the body has no plane of its own: the first that has one says where the shape is, `in_1360`)
     if (!first) return "a part of this step is gone";
     // (a shape whose sides are all edges of the body, a region of a face made of the hole's rim and the like, has no plane of its own: it is the plane of a sketch plane or face of the body that all its corners lie in, `in_2073`)

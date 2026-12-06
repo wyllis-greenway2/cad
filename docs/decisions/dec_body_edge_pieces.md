@@ -3,7 +3,7 @@ id: dec_body_edge_pieces
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1351, in_1352, in_1363, in_1364, in_1365, in_2073, in_2077, in_2079, in_2078, in_2080
+human_input: in_1351, in_1352, in_1363, in_1364, in_1365, in_2073, in_2077, in_2079, in_2078, in_2080, in_2081
 date: 2026-11-20
 depends_on:
   - dec_sketch_lines_and_constraints: the body's edges that lie in a sketch's plane are lines of the drawing (`in_1338`); this says what becomes of the figure of such pieces once a step is made from it
@@ -16,7 +16,7 @@ alternative_to:
 **Chosen (`in_1365`, option A, the AI's recommendation, approved):** when the step is made, the figure's derived loops are **drawn again as lines and arcs of the sketch itself**, in the same plane (`operation/materialize.ts`; the loop's corners and the bulge of each arc, as `drawChain` draws them), and the step uses those. It no longer depends on the body's edges, and the body can change. The step does not carry `cut` or `rim` any more (those said "pieces"). The commands are one batch (the lines, then the step or steps), so one undo takes it all back. The picture while a size is set (the preview) keeps the pieces as they are (`opCommand(…, { raw: true })`); the step made for good has the copy.
 **What it costs:** the copy is the figure as it was when the step was made. A later change of the body's size does not move it (a pocket cut from the pieces of a disk's top keeps its size when the disk is made larger). Following the size is option C of the question this replaces (derive the figure against the body before the step); it stays possible later, and is not done.
 **Said, not silent:** a change that leaves an earlier step unable to be made is now reported ("step s_008 cannot be made any more: ...; undo takes the change back", `run` in `engine/host/session.ts`); the change stays.
-**Old files:** a step made before keeps pieces and `rim`; it keeps the fault of before (any later change loses it) and says so now. Not changed for them.
+**Old files:** a step made before keeps pieces and `rim`; it keeps the fault of before (any later change loses it) and says so now. Not changed for them. **Changed by `in_2081`:** a step made of nothing but the body's edges, from before they were copied, is made from the names of its edges (a name holds the two ends and the middle: `namedEdge` in `compiler/graph.ts`, used by `profile` only when the body has no such edge now), so it no longer says "a part of this step is gone" (the human's `model_46.json`, step s_020).
 
 **Tests:** `test/bodyedgecopy.test.ts` (the human's `model_5.json`: two end pieces of a cylinder's top pulled down, then the radius larger and smaller, the depth changed and the same number typed: the step stays, no error, and material stays cut), `figurerefs.test.ts`, `pullface.test.ts` (the late kernel). **Not done:** a relation from the copy to the edge it came from; the older files' steps; a revolve, sweep or loft of such figures (only the extrude copies).
 

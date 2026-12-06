@@ -8116,3 +8116,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2080 — 2026-12-06 — directive
 > okay lets build the pick rule
+
+## in_2081 — 2026-12-06 — question
+> [model_46.json and a screenshot: the message "a part of this step is gone" and a curved surface selected in separate patches]
+> Okay I will take your recommendations, build it please. What is going on here? why does the surface select in these different portions? it seems like the same cylinder surface.
