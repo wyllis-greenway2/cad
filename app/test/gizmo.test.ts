@@ -1220,7 +1220,7 @@ function cylinder(): ReturnType<typeof createSession> & { circle: string } {
 }
 const typeNumber = (st: AppState, text: string) => reduce(typeText(st, text), { type: "typed", key: "Enter", shift: false }, env);
 
-test("pulling a face the body already has changes the step that made it: the wall of a chamfered cylinder made narrower takes its chamfer with it, and no step is added", () => {
+test("pulling the wall of a chamfered cylinder narrower is a change to the body, a push / pull step of the round wall: the circle it was extruded from keeps its radius (`in_2036`)", () => {
   const s0 = cylinder();
   let st = select({ ...createState(s0), cam: homeCamera() }, Object.values(scene(s0).parts).filter((p) => p.kind === "line" && p.origin === "body" && (scene(s0).parts[p.a] as { at: Vec3 }).at[2] === 20).map((p) => p.ref));
   st = reduce(st, { type: "begin", name: "edge" }, env);
@@ -1229,34 +1229,72 @@ test("pulling a face the body already has changes the step that made it: the wal
   const wall = Object.values(scene(st.session).parts).find((p) => p.kind === "plane" && p.origin === "body" && !!p.curved)!;
   st = select(st, [wall.ref]);
   st = reduce(st, { type: "begin", name: "pushpull" }, env);
-  assert.equal(st.op!.edit?.kind, "radius", "the app knows the circle this wall comes from");
+  assert.equal(st.op!.edit, undefined, "no step is changed: the circle is not sized by pulling the wall");
+  assert.deepEqual(st.op!.dim, { base: 20, scale: 2 }, "the number shown is the wall's diameter");
   st = typeNumber(st, "14"); // a diameter of 14
   assert.equal(st.session.message, null);
-  assert.deepEqual(scene(st.session).steps.map((x) => x.type), ["extrude", "edgeMod"], "no push / pull step was added");
-  const bb = st.session.outcome.kernel!.bbox!;
-  near(bb.max[0] - bb.min[0], 14);
-  near(bb.max[2], 20);
   assert.deepEqual(st.session.outcome.errors, {});
-  assert.equal((scene(st.session).parts[(s0 as unknown as { circle: string }).circle] as { radius: number }).radius, 7);
-  // the chamfer is still there: the volume is that of a 7 post with the corner cut, not a plain one
-  near(st.session.outcome.kernel!.volume!, (volumeBefore * 49) / 100, 40);
-  assert.ok(st.session.outcome.kernel!.volume! < Math.PI * 49 * 20 - 50, "less than the plain cylinder: the chamfer went with the wall");
+  assert.deepEqual(scene(st.session).steps.map((x) => x.type), ["extrude", "edgeMod", "pushPull"], "a push / pull step was added at the end");
+  // the step is of the round wall as it was (radius 10 about the Z axis, from the base to where the chamfer begins), and takes 3 off its radius
+  const p = scene(st.session).steps[2]!.params;
+  assert.deepEqual({ depth: p.depth, cax: p.cax, ccx: p.ccx, ccy: p.ccy, ccz: p.ccz, cr: p.cr, clo: p.clo, chi: p.chi, cconvex: p.cconvex }, { depth: -3, cax: 2, ccx: 0, ccy: 0, ccz: 0, cr: 10, clo: 0, chi: 18, cconvex: 1 });
+  assert.equal((scene(st.session).parts[(s0 as unknown as { circle: string }).circle] as { radius: number }).radius, 10, "the sketch's circle is as drawn");
+  // the body is narrower at the wall: the round wall is of radius 7 now, over the same height
+  const walls = Object.values(scene(st.session).parts).filter((q) => q.kind === "plane" && q.origin === "body" && !!q.curved).map((q) => (q as { curved: { radius: number; lo: number; hi: number; convex: boolean } }).curved);
+  assert.equal(walls.length, 1);
+  near(walls[0]!.radius, 7);
+  near(walls[0]!.lo, 0);
+  near(walls[0]!.hi, 18);
+  assert.equal(walls[0]!.convex, true);
+  near(st.session.outcome.kernel!.bbox!.max[2], 20);
+  assert.ok(st.session.outcome.kernel!.volume! < volumeBefore - Math.PI * (100 - 49) * 18 + 1, "at least the ring taken off the wall is gone");
+  // stage 1 of dec_rounds_belong_to_edges: the chamfer is to follow the wall again; assert it here when that is built
 });
 
-test("a wall that is no longer the extruded circle's (an earlier push / pull changed it) is edited the old way, with a prism", () => {
+test("a whole round wall pulled again changes the pull that last sized it, while nothing has built on it; once something has, the pull is a new step at the end (`in_2036`)", () => {
   const s0 = cylinder();
-  let st = select({ ...createState(s0), cam: homeCamera() }, [Object.values(scene(s0).parts).find((p) => p.kind === "plane" && p.origin === "body" && !!p.curved)!.ref]);
+  const wallOf = (x: AppState) => Object.values(scene(x.session).parts).find((p) => p.kind === "plane" && p.origin === "body" && !!p.curved)!;
+  const pulls = (x: AppState) => scene(x.session).steps.filter((y) => y.type === "pushPull").map((y) => (y.params.cax !== undefined ? `round ${y.params.cr}${Number(y.params.depth) < 0 ? "" : "+"}${y.params.depth}` : `flat ${y.params.depth}`));
+  const circleRadius = (x: AppState) => (scene(x.session).parts[(s0 as unknown as { circle: string }).circle] as { radius: number }).radius;
+  let st = select({ ...createState(s0), cam: homeCamera() }, [wallOf({ ...createState(s0), cam: homeCamera() }).ref]);
   st = reduce(st, { type: "begin", name: "pushpull" }, env);
-  st = { ...st, op: { ...st.op!, noEdit: true } };
-  st = typeNumber(st, "30"); // a prism step: the wall is now radius 15 and no longer the circle's
+  assert.equal(st.op!.edit, undefined, "the first pull changes no step");
+  st = typeNumber(st, "30"); // a diameter of 30: the wall is now of radius 15
+  assert.equal(st.session.message, null);
   assert.deepEqual(scene(st.session).steps.map((x) => x.type), ["extrude", "pushPull"]);
-  const wall = Object.values(scene(st.session).parts).find((p) => p.kind === "plane" && p.origin === "body" && !!p.curved)!;
-  st = select({ ...st, op: null }, [wall.ref]);
+  assert.deepEqual(pulls(st), ["round 10+5"]);
+  assert.equal(circleRadius(st), 10, "the circle is as drawn");
+  near(st.session.outcome.kernel!.volume!, Math.PI * 15 * 15 * 20, 0.5);
+  // pulled again: the same step, its distance changed
+  st = select({ ...st, op: null }, [wallOf(st).ref]);
   st = reduce(st, { type: "begin", name: "pushpull" }, env);
-  assert.equal(st.op!.edit, undefined, "the circle is radius 10, the wall 15: no step to change");
+  assert.deepEqual(st.op!.edit, { kind: "stepDepth", step: scene(st.session).steps[1]!.id, depth: 5 }, "the pull that left the wall at radius 15");
+  assert.deepEqual(st.op!.dim, { base: 30, scale: 2 });
+  st = typeNumber(st, "24");
+  assert.equal(st.session.message, null);
+  assert.deepEqual(pulls(st), ["round 10+2"], "still one pull, from the circle's 10 to 12");
+  assert.equal(circleRadius(st), 10);
+  near(st.session.outcome.kernel!.volume!, Math.PI * 12 * 12 * 20, 0.5);
+  // the top is pulled up 5: that builds on the round pull
+  const top = Object.values(scene(st.session).parts).find((p) => p.kind === "plane" && p.origin === "body" && !p.curved && p.at[2] === 20)!;
+  st = select({ ...st, op: null }, [top.ref]);
+  st = reduce(st, { type: "begin", name: "pushpull" }, env);
+  st = typeNumber(st, "25");
+  assert.deepEqual(pulls(st), ["round 10+2", "flat 5"]);
+  // so the wall pulled now is a step of its own at the end, of the wall as it is (radius 12, 25 high)
+  st = select({ ...st, op: null }, [wallOf(st).ref]);
+  st = reduce(st, { type: "begin", name: "pushpull" }, env);
+  assert.equal(st.op!.edit, undefined, "the earlier pull has been built on: it is not changed");
+  st = typeNumber(st, "20");
+  assert.equal(st.session.message, null);
+  assert.deepEqual(st.session.outcome.errors, {});
+  assert.deepEqual(pulls(st), ["round 10+2", "flat 5", "round 12-2"]);
+  assert.equal(Number(scene(st.session).steps.at(-1)!.params.chi), 25);
+  assert.equal(circleRadius(st), 10);
+  near(st.session.outcome.kernel!.volume!, Math.PI * 10 * 10 * 25, 0.5);
 });
 
-test("a hole's wall: its diameter is the cutting circle's", () => {
+test("a hole's wall: pulling it changes the hole in the body with a push / pull step of the round wall, the cutting circle keeps its radius, and pulled again that step is changed (`in_2036`)", () => {
   // a block with a round hole cut into it from the XY plane: the circle is extruded backwards through the block
   let s = createSession(kernel);
   const r = drawSquaredRectangle(scene(s), XY, [-20, -20, 0], [20, 20, 0], [1, 0, 0], [0, 1, 0]);
@@ -1265,29 +1303,66 @@ test("a hole's wall: its diameter is the cutting circle's", () => {
   const c = drawCircle(scene(s), XY, [0, 0, 0], 5);
   s = run(s, c.command);
   s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: [c.circle], params: { depth: 10 } } });
-  const wall = Object.values(scene(s).parts).find((p) => p.kind === "plane" && p.origin === "body" && !!p.curved);
-  if (!wall) return; // (a circle pulled the same way as the block adds a post: not a hole)
-  let st = select({ ...createState(s), cam: homeCamera() }, [wall.ref]);
+  near(s.outcome.kernel!.volume!, 40 * 40 * 10 - Math.PI * 25 * 10, 0.5); // (the circle cut a hole through the block)
+  const wallOf = (x: ReturnType<typeof createSession>) => Object.values(scene(x).parts).find((p) => p.kind === "plane" && p.origin === "body" && !!p.curved)!;
+  const circleRadius = (x: ReturnType<typeof createSession>) => (scene(x).parts[c.circle] as { radius: number }).radius;
+  assert.equal((wallOf(s) as { curved: { convex: boolean } }).curved.convex, false, "the wall of a hole");
+  let st = select({ ...createState(s), cam: homeCamera() }, [wallOf(s).ref]);
   st = reduce(st, { type: "begin", name: "pushpull" }, env);
-  assert.equal(st.op!.edit?.kind, "radius");
+  assert.equal(st.op!.edit, undefined, "no step is changed: the circle is not sized by pulling the wall");
+  assert.deepEqual(st.op!.dim, { base: 10, scale: -2 }, "the number shown is the hole's diameter");
+  st = typeNumber(st, "14"); // a hole of diameter 14
+  assert.equal(st.session.message, null);
+  assert.deepEqual(st.session.outcome.errors, {});
+  assert.deepEqual(scene(st.session).steps.map((x) => x.type), ["extrude", "extrude", "pushPull"]);
+  const p = scene(st.session).steps[2]!.params;
+  assert.deepEqual({ depth: p.depth, cax: p.cax, ccx: p.ccx, ccy: p.ccy, ccz: p.ccz, cr: p.cr, clo: p.clo, chi: p.chi, cconvex: p.cconvex }, { depth: -2, cax: 2, ccx: 0, ccy: 0, ccz: 0, cr: 5, clo: 0, chi: 10, cconvex: 0 }, "the wall is pushed 2 into the block");
+  assert.equal(circleRadius(st.session), 5, "the sketch's circle is as drawn");
+  near(st.session.outcome.kernel!.volume!, 40 * 40 * 10 - Math.PI * 49 * 10, 0.5);
+  // pulled again, to a hole of 8: the same step
+  st = select({ ...st, op: null }, [wallOf(st.session).ref]);
+  st = reduce(st, { type: "begin", name: "pushpull" }, env);
+  assert.deepEqual(st.op!.edit, { kind: "stepDepth", step: scene(st.session).steps[2]!.id, depth: -2 });
+  st = typeNumber(st, "8");
+  assert.equal(st.session.message, null);
+  assert.deepEqual(scene(st.session).steps.map((x) => x.type + ":" + x.params.depth), ["extrude:10", "extrude:10", "pushPull:1"], "still one pull, its distance changed");
+  assert.equal(circleRadius(st.session), 5);
+  near(st.session.outcome.kernel!.volume!, 40 * 40 * 10 - Math.PI * 16 * 10, 0.5);
 });
 
-test("pulling the side of an extruded rectangle moves that side of the sketch: no step is added and the body is a bigger block", () => {
+/** Where the drawn corners are, rounded: to see that a sketch was left as it was drawn. */
+const drawnCorners = (st: AppState) => Object.values(scene(st.session).parts).filter((p) => p.kind === "corner" && p.origin === "drawn").map((p) => (p as { at: Vec3 }).at.map((v) => Math.round(v * 1e6) / 1e6));
+
+test("pulling the side of an extruded rectangle is a change to the body, a push / pull step at the end: the sketch stays as drawn and the body is a bigger block; pulled again, that step is changed (`in_2036`)", () => {
   let st = box(); // 40 x 20 x 20 from the origin
-  const side = Object.values(scene(st.session).parts).find((p) => p.kind === "plane" && p.origin === "body" && !p.curved && Math.abs(p.at[0] - 40) < 1e-6 && p.u[0] === 0 && p.v[0] === 0)!;
-  st = select(st, [side.ref]);
+  const sideAt = (x: AppState, at: number) => Object.values(scene(x.session).parts).find((p) => p.kind === "plane" && p.origin === "body" && !p.curved && Math.abs(p.at[0] - at) < 1e-6 && p.u[0] === 0 && p.v[0] === 0)!;
+  const drawn = drawnCorners(st);
+  st = select(st, [sideAt(st, 40).ref]);
   st = reduce(st, { type: "begin", name: "pushpull" }, env);
-  assert.equal(st.op!.edit?.kind, "side");
+  assert.equal(st.op!.edit, undefined, "no step is changed: the sketch's side is not moved");
   st = typeNumber(st, "50"); // 50 wide: typing the size you want
   assert.equal(st.session.message, null);
-  assert.deepEqual(scene(st.session).steps.map((x) => x.type), ["extrude"], "no push / pull step");
+  assert.deepEqual(st.session.outcome.errors, {});
+  assert.deepEqual(scene(st.session).steps.map((x) => x.type), ["extrude", "pushPull"], "a push / pull step was added");
+  const p = scene(st.session).steps[1]!.params;
+  nearV([Number(p.depth), Number(p.nx), Number(p.ny), Number(p.nz), Number(p.fd)], [10, 1, 0, 0, 40], 1e-9); // (the face at x = 40, 10 out)
+  assert.deepEqual(drawnCorners(st), drawn, "the rectangle is 40 x 20 as drawn");
   const bb = st.session.outcome.kernel!.bbox!;
   near(bb.max[0] - bb.min[0], 50);
   near(bb.max[1] - bb.min[1], 20);
   near(st.session.outcome.kernel!.volume!, 50 * 20 * 20, 0.5);
+  // the same side pushed back to 30 wide: the pull is changed (10 out becomes 10 in), no second step
+  st = select({ ...st, op: null }, [sideAt(st, 50).ref]);
+  st = reduce(st, { type: "begin", name: "pushpull" }, env);
+  assert.deepEqual(st.op!.edit, { kind: "stepDepth", step: scene(st.session).steps[1]!.id, depth: 10 });
+  st = typeNumber(st, "30");
+  assert.equal(st.session.message, null);
+  assert.deepEqual(scene(st.session).steps.map((x) => x.type + ":" + x.params.depth), ["extrude:20", "pushPull:-10"]);
+  assert.deepEqual(drawnCorners(st), drawn);
+  near(st.session.outcome.kernel!.volume!, 30 * 20 * 20, 0.5);
 });
 
-test("a rectangle with a locked width cannot be stretched from its side: it is refused and the constraints flash, no prism is added (`in_208`)", () => {
+test("a rectangle with a locked width can be stretched from its side: the pull is a step of the body, nothing is refused or flashes, and the lock still holds in the sketch (`in_208`, `in_2036`)", () => {
   let st = box();
   // lock the width: the two vertical lines' distance
   const lines = Object.values(scene(st.session).parts).filter((p) => p.kind === "line" && p.origin === "drawn");
@@ -1295,31 +1370,48 @@ test("a rectangle with a locked width cannot be stretched from its side: it is r
   const bottom = lines.find((l) => { if (l.kind !== "line") return false; const [a, b] = [scene(st.session).parts[l.a] as { at: Vec3 }, scene(st.session).parts[l.b] as { at: Vec3 }]; return a.at[1] === 0 && b.at[1] === 0; })!;
   const act = actionsFor(scene(st.session), [bottom.ref]).find((x) => x.id === "length")!;
   st = { ...st, session: run(st.session, act.run(40)) };
+  const relations = scene(st.session).relations;
+  assert.ok(relations.some((r) => r.kind === "length" && r.value === 40 && r.locked), "the width is locked at 40");
+  const drawn = drawnCorners(st);
   const side = Object.values(scene(st.session).parts).find((p) => p.kind === "plane" && p.origin === "body" && !p.curved && Math.abs(p.at[0] - 40) < 1e-6 && p.u[0] === 0 && p.v[0] === 0)!;
   st = select(st, [side.ref]);
   st = reduce(st, { type: "begin", name: "pushpull" }, env);
   st = typeNumber(st, "50");
-  assert.deepEqual(scene(st.session).steps.map((x) => x.type), ["extrude"], "the length is locked at 40: nothing was added");
-  assert.ok(st.session.conflict && st.session.conflict.culprits.length > 0, "the constraint that holds it flashes");
+  assert.equal(st.session.message, null, "not refused");
+  assert.equal(st.session.conflict, null, "no constraint is in the way");
+  assert.equal(st.flash, null, "and none flashes");
+  assert.deepEqual(scene(st.session).steps.map((x) => x.type + ":" + x.params.depth), ["extrude:20", "pushPull:10"], "the pull is a step of its own");
+  near(st.session.outcome.kernel!.volume!, 50 * 20 * 20, 0.5);
+  near(st.session.outcome.kernel!.bbox!.max[0], 50);
+  // the sketch is what it was: the line is 40 long and its lock is there
+  assert.deepEqual(scene(st.session).relations, relations, "the constraints are as they were");
+  assert.deepEqual(drawnCorners(st), drawn, "the rectangle is 40 x 20 as drawn");
+  const [a, b] = [scene(st.session).parts[(bottom as { a: string }).a as never] as { at: Vec3 }, scene(st.session).parts[(bottom as { b: string }).b as never] as { at: Vec3 }];
+  near(Math.hypot(...sub(b.at, a.at)), 40);
 });
 
-test("a side that a locked length holds is refused like any other change: the notice offers to delete the constraint and make it, and one undo takes both back (`in_665`)", () => {
+test("a side whose length is locked in the sketch is pulled like any other: no refusal notice and no button to delete the constraint, and one undo takes the pull back and leaves the constraint (`in_665`, `in_2036`)", () => {
   let st = box();
   const lines = Object.values(scene(st.session).parts).filter((p) => p.kind === "line" && p.origin === "drawn");
   const bottom = lines.find((l) => { if (l.kind !== "line") return false; const [a, b] = [scene(st.session).parts[l.a] as { at: Vec3 }, scene(st.session).parts[l.b] as { at: Vec3 }]; return a.at[1] === 0 && b.at[1] === 0; })!;
   st = { ...st, session: run(st.session, actionsFor(scene(st.session), [bottom.ref]).find((x) => x.id === "length")!.run(40)) };
   const side = Object.values(scene(st.session).parts).find((p) => p.kind === "plane" && p.origin === "body" && !p.curved && Math.abs(p.at[0] - 40) < 1e-6 && p.u[0] === 0 && p.v[0] === 0)!;
+  const before = scene(st.session).relations.length;
   st = reduce(select(st, [side.ref]), { type: "begin", name: "pushpull" }, env);
   st = typeNumber(st, "50");
-  const refusal = frame(st).notices.find((n) => n.kind === "refusal");
-  assert.ok(refusal?.action, "a refusal by a constraint has the button");
-  assert.deepEqual(refusal!.action!.intent, { type: "overrideRefusal" });
-  assert.ok(refusal!.beside, "it stands by the constraint that stopped it");
-  assert.equal(frame(st).refusal?.text, "", "no words: the constraint flashes and the button is beside it (`in_1199`)");
-  const before = scene(st.session).relations.length;
-  st = reduce(st, refusal!.action!.intent, env);
-  assert.ok(scene(st.session).relations.length < before, "the constraint that held it is deleted");
-  assert.equal(st.session.message, null, "and the change is made");
+  assert.equal(frame(st).notices.find((n) => n.kind === "refusal"), undefined, "nothing is refused, so there is no button");
+  assert.equal(frame(st).refusal, null);
+  assert.equal(frame(st).flash, null, "no constraint flashes");
+  assert.equal(st.session.message, null, "the change is made");
+  assert.deepEqual(scene(st.session).steps.map((x) => x.type), ["extrude", "pushPull"]);
+  near(st.session.outcome.kernel!.volume!, 50 * 20 * 20, 0.5);
+  assert.equal(scene(st.session).relations.length, before, "no constraint was deleted for it");
+  // one undo: the pull is gone, the block is 40 wide and the lock is still on the sketch
+  st = reduce(st, { type: "undo" } as never, env);
+  assert.deepEqual(scene(st.session).steps.map((x) => x.type), ["extrude"]);
+  near(st.session.outcome.kernel!.volume!, 40 * 20 * 20, 0.5);
+  assert.equal(scene(st.session).relations.length, before);
+  assert.ok(scene(st.session).relations.some((r) => r.kind === "length" && r.value === 40 && r.locked), "the width is still locked at 40");
 });
 
 test("a chamfer face of a box edge: pulling it out makes the chamfer smaller, as the step that made it; the end of an earlier prism push is its depth", () => {
@@ -1357,36 +1449,40 @@ test("the end made by a push / pull step (a prism, as made before) is edited thr
   near(st.session.outcome.kernel!.volume!, 40 * 20 * 35, 0.5);
 });
 
-test("pulling a side of an extruded hexagon extends and cuts its neighbours: the other sides keep their directions (they are extended or cut to meet it)", () => {
+test("pulling a side of an extruded hexagon adds the prism that side sweeps, straight out: the hexagon stays as drawn and its neighbours are not extended to meet it (`in_2036`)", () => {
   let s = createSession(kernel);
   const R = 10;
   const pts: Vec3[] = Array.from({ length: 6 }, (_, k) => [R * Math.cos((k * Math.PI) / 3), R * Math.sin((k * Math.PI) / 3), 0]);
   const h = drawChain(scene(s), XY, pts, true);
   s = run(s, h.command);
   s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: h.lines, params: { depth: 5 } } });
-  // the side on the right: from the corner at 300 degrees to the one at 0 and 60... pick the face whose normal points along +x with the largest area, i.e. the one at the corner pair (0, 60 degrees) is not flat on x: use the face facing +30 degrees
+  // the side between the corners at 0 and 60 degrees: the face facing 30 degrees
   const faces = Object.values(scene(s).parts).filter((p) => p.kind === "plane" && p.origin === "body" && !p.curved && p.mesh && Math.abs(normalOfPlane(p)[2]) < 1e-6);
   const face = faces.find((p) => { if (p.kind !== "plane") return false; const n = normalOfPlane(p); return Math.abs(n[0] - Math.cos(Math.PI / 6)) < 1e-3 && Math.abs(n[1] - Math.sin(Math.PI / 6)) < 1e-3; })!;
   assert.ok(face, "a side facing 30 degrees");
   let st = select({ ...createState(s), cam: homeCamera() }, [face.ref]);
   st = reduce(st, { type: "begin", name: "pushpull" }, env);
-  assert.equal(st.op!.edit?.kind, "side");
+  assert.equal(st.op!.edit, undefined, "no step is changed: the sketch's side is not moved");
   const before = Object.values(scene(st.session).parts).filter((p) => p.kind === "corner" && p.origin === "drawn").map((p) => (p as { at: Vec3 }).at);
   st = typeNumber(st, String(st.op!.dim!.base + 2)); // 2 mm out
   assert.equal(st.session.message, null);
-  const after = Object.values(scene(st.session).parts).filter((p) => p.kind === "corner" && p.origin === "drawn").map((p) => (p as { at: Vec3 }).at);
-  // the two corners of that side moved along their neighbours: the lines from them to the next corners keep their direction
-  const moved = after.filter((a) => !before.some((b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6));
-  assert.equal(moved.length, 2);
-  for (const m of moved) {
-    const old = before.find((b) => Math.abs(Math.hypot(b[0], b[1]) - R) < 1e-6 && Math.hypot(b[0] - m[0], b[1] - m[1]) < 5)!;
-    const d = [m[0] - old[0], m[1] - old[1]] as [number, number];
-    // along the neighbouring side, which points from the corner at 0 / 60 degrees to 300 / 120 degrees: not along the face normal
-    assert.ok(Math.abs(d[0] * Math.sin(Math.PI / 6) - d[1] * Math.cos(Math.PI / 6)) > 0.5, "moved along the neighbour, not straight out");
-  }
-  // the neighbours lean towards each other, so moved out by 2 the side gets shorter: 10 - 2 x 2 / tan(60 degrees); the area grows by 2 x (10 + that) / 2
-  const side2 = 10 - (2 * 2) / Math.tan(Math.PI / 3);
-  near(st.session.outcome.kernel!.volume!, (3 * Math.sqrt(3) / 2) * R * R * 5 + ((10 + side2) / 2) * 2 * 5, 0.5);
+  assert.deepEqual(st.session.outcome.errors, {});
+  assert.deepEqual(scene(st.session).steps.map((x) => x.type), ["extrude", "pushPull"], "a push / pull step was added");
+  const p = scene(st.session).steps[1]!.params;
+  near(Number(p.depth), 2, 1e-5);
+  nearV([Number(p.nx), Number(p.ny), Number(p.nz)], [Math.cos(Math.PI / 6), Math.sin(Math.PI / 6), 0], 1e-5);
+  // the sketch: every corner where it was drawn
+  const after = Object.values(scene(st.session).parts).filter((q) => q.kind === "corner" && q.origin === "drawn").map((q) => (q as { at: Vec3 }).at);
+  assert.equal(after.length, 6);
+  assert.deepEqual(after, before);
+  // the body: the hexagon and, on that side, a block as long as the side (10), 2 thick and 5 high; the neighbours were not extended to meet it (that would add ((10 + 10 - 4 / tan 60) / 2) x 2 x 5, less)
+  near(st.session.outcome.kernel!.volume!, (3 * Math.sqrt(3) / 2) * R * R * 5 + 10 * 2 * 5, 0.5);
+  // its far corners are the side's two corners moved 2 along the face's normal: (10, 0) and (5, 8.66) by (1.732, 1)
+  const bb = st.session.outcome.kernel!.bbox!;
+  near(bb.max[0], 10 + 2 * Math.cos(Math.PI / 6), 1e-3);
+  near(bb.max[1], R * Math.sin(Math.PI / 3) + 2 * Math.sin(Math.PI / 6), 1e-3);
+  near(bb.min[0], -10, 1e-3);
+  near(bb.min[1], -R * Math.sin(Math.PI / 3), 1e-3);
 });
 
 test("three fillets one after another at one corner: the third cannot be made alone, so it is made together with the ones before it (the kernel blends a corner when its edges are rounded together)", () => {
