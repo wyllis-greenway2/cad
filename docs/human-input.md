@@ -7977,3 +7977,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2039 — 2026-12-06 — question
 > do you think this is a good idea or stupid? also if it did fail, would it just fail the chamfers and fillets and let the user reapply them? because that would be a less bad failure I think.
+
+## in_2040 — 2026-12-06 — question
+> would we solve all these problems by just tracking if chamfers or fillets even have body modifications dependencies on them? a hollow would be one? in which case that is just a build order priority. so fillets belong to edges, edges have histories, and then fillets and chamfers have history relative to each other and relative to dependencies?
