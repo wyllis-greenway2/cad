@@ -6469,3 +6469,10 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 - `startOp` for a flat face of the body (`app/src/interaction/operations.ts`): the `depth` or `stepDepth` edit that `faceEdit` gives is dropped (`builtOn`) when a step after the one it names is neither a move, a turn, an `edgeMod`, nor a step that made a body of its own; `opCommand` then makes a `pushPull` step at the end, as for a face no step is known for. `dec_face_edit_by_step` says so.
 - A step is taken to have built on it whichever body it worked on (which body a cut went into is not read): at worst the History has a pull step where a changed depth would have done.
 **Expected out of date:** tests that pull the end of an extrusion after a hollow, a cut or another pull and expect `setStepParams` on the old step.
+
+## Handoff 1718
+**`in_2035`, `in_2036`: a sketch is changed only by changing the sketch; typecheck only.**
+- `startOp` (`app/src/interaction/operations.ts`): a flat side's `side` edit is dropped, so the pull is a `pushPull` step; a whole round wall's `radius` edit is replaced by `roundPullOf` (the pull that last sized it, as a `stepDepth` edit) under the same rule as depths (`inOrder`).
+- **A conflict with `in_171`, said to the human, not settled:** a side pulled as a prism cuts into or steps at a chamfer or round of the body, which is what the change of the sketch was chosen to avoid. `dec_face_edit_by_step` has it under "Open".
+- Dead now: `sideHeldBack` and the `side` branch of `editCommand` are reached by nothing new (files and tests may still name them).
+**Expected out of date:** tests that pull a side wall or a round wall and read the sketch's corners or the circle's radius (`feel`, `faceedit`, `curvededge`, `independent` are likely).

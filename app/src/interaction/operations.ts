@@ -467,7 +467,8 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       const at: [number, number, number] = [...c.center];
       at[c.axis] = (c.lo + c.hi) / 2;
       at[e[0]!] = at[e[0]!]! + c.radius; // the surface point on the +e side; the arrow points out of it for a post and into the hole's axis for a hole
-      return { ok: true, op: { ...base, parts: [f.ref], origin: at, normal: radial, curved: c, edit: faceEdit(scene, f.ref) ?? undefined, dim: { base: 2 * c.radius, scale: c.convex ? 2 : -2 } } };
+      // (a whole round wall pulled is a change to the body, a step of its own, `in_2036`: the circle it was extruded from keeps its size; pulled again, the pull that last sized it is changed, while nothing has built on it)
+      return { ok: true, op: { ...base, parts: [f.ref], origin: at, normal: radial, curved: c, edit: inOrder(scene, roundPullOf(scene, c)), dim: { base: 2 * c.radius, scale: c.convex ? 2 : -2 } } };
     }
     const m = f.mesh;
     const pts: Vec3[] = [];
@@ -476,11 +477,10 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     // What a pull does is done to the model as it is now, in the order things were made (`in_2032`, `in_2033`). The end of an extrusion or of an earlier pull is changed by changing its step's depth (`in_171`) only while
     // that comes to the same thing: when nothing made after the step has built on it. Once something has (a hollow, another pull, a cut or an addition into the body), changing the old depth is done to the body as it was
     // then, and the later steps are made again on that: the floor of a pocket with 7.3 mm under it, 5.3 of them put there later, went right through at 2 mm (the human's model_32). Then the pull is a step of its own at the end.
+    // A sketch is changed only by changing the sketch (`in_2035`, `in_2036`): the side of an extruded figure pulled is a change to the body, a step of its own, and the figure's corners stay where they were drawn
+    // (`side` moved them, `in_173`: the sketch then said what the body is, but the pull was done to the model as it was when the figure was extruded, and constraints nobody was looking at held it back).
     const edit0 = faceEdit(scene, f.ref) ?? undefined;
-    const from = edit0 && (edit0.kind === "depth" || edit0.kind === "stepDepth") ? scene.steps.findIndex((x) => x.id === edit0.step) : -1;
-    const ownBody = (x: Scene["steps"][number]): boolean => Object.values(scene.parts).some((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${x.id}` || p.id.startsWith(`x_${x.id}.`))); // (a step that made a body of its own did not build on this one)
-    const builtOn = from >= 0 && scene.steps.slice(from + 1).some((x) => x.type !== "move" && x.type !== "rotate" && x.type !== "edgeMod" && !ownBody(x)); // (moving and turning change no shape; a round or a chamfer follows its edge)
-    const edit = builtOn ? undefined : edit0;
+    const edit = edit0?.kind === "side" ? undefined : inOrder(scene, edit0);
     // the size across the body along the face's normal: from its far side to this face (typing 20 makes a 20 mm block however far the face is now)
     // (`in_2021`: from the far side of ITS body to THIS face, not the whole extent of every body: the floor of a pocket 2.5 deep in an 18 mm cylinder read 18, and is 15.5)
     const own = bodyOfPart(scene, f.ref);
@@ -701,6 +701,25 @@ export function typeOp(op: Op, key: string): Op {
 /** The face a push / pull works on, as numbers kept in the step: the body is changed by later steps (another push, a turn) so its named faces move, but this step always meant the face as it was. */
 /** The lasting name of a flat face of the body, kept in a push or pull so it finds the face again after an earlier step is changed or another is put before it (`dec_stable_reference_mechanism`). */
 const stableName = (scene: Scene, ref: Ref | undefined): Record<string, string> => { const p = ref ? scene.parts[ref] : undefined; return p?.kind === "plane" && p.stable && !p.curved ? { fname: p.stable } : {}; };
+/** The edit of a step's depth, or none when a step made after it has built on it (`builtOn`): then the pull is a step of its own at the end. Any other edit is given back as it is. */
+function inOrder(scene: Scene, edit: Op["edit"]): Op["edit"] {
+  if (!edit || (edit.kind !== "depth" && edit.kind !== "stepDepth")) return edit;
+  const from = scene.steps.findIndex((x) => x.id === edit.step);
+  const ownBody = (x: Scene["steps"][number]): boolean => Object.values(scene.parts).some((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${x.id}` || p.id.startsWith(`x_${x.id}.`))); // (a step that made a body of its own did not build on this one)
+  const builtOn = from >= 0 && scene.steps.slice(from + 1).some((x) => x.type !== "move" && x.type !== "rotate" && x.type !== "edgeMod" && !ownBody(x)); // (moving and turning change no shape; a round or a chamfer follows its edge)
+  return builtOn ? undefined : edit;
+}
+/** The pull that last changed this round wall's radius (a `pushPull` step of a round face about the same axis that left it at this radius), as the edit of its distance: pulling the wall again changes that step, so the list does not grow with every pull (`in_2036`). */
+function roundPullOf(scene: Scene, c: NonNullable<Op["curved"]>): Op["edit"] {
+  for (let i = scene.steps.length - 1; i >= 0; i--) {
+    const st = scene.steps[i]!, p = st.params;
+    if (st.type !== "pushPull" || p.cax === undefined || Number(p.cax) !== c.axis) continue;
+    const off = Math.hypot(Number(p.ccx) - c.center[0], Number(p.ccy) - c.center[1], Number(p.ccz) - c.center[2]);
+    const [was, by] = [Number(p.cr), Number(p.depth ?? 0)];
+    if (off < 1e-6 && (Math.abs(was + by - c.radius) < 1e-6 || Math.abs(was - by - c.radius) < 1e-6)) return { kind: "stepDepth", step: st.id, depth: by };
+  }
+  return undefined;
+}
 /** The lasting names of the edges of a fillet or chamfer, joined by `;` and in the order of its parts (empty where an edge has none): kept in the step so it finds its edges after an earlier step is changed. */
 const stableEdges = (scene: Scene, refs: readonly Ref[]): Record<string, string> => { const names = refs.map((r) => { const p = scene.parts[r]; return p?.kind === "line" && p.stable ? p.stable : ""; }); return names.some(Boolean) ? { enames: names.join(";") } : {}; };
 const faceParams = (op: Op): Record<string, number> => {

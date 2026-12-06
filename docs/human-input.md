@@ -7965,3 +7965,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2035 — 2026-12-06 — question
 > Do you think it would be better just to leave a stable sketch, and consider all operations post extrusion to be modifications only? What do you think most users want? does the solid works model annoy people?
+
+## in_2036 — 2026-12-06 — approval
+> go, build it that way

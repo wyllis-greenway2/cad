@@ -3,7 +3,7 @@ id: dec_face_edit_by_step
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_173, in_351, in_2032, in_2033
+human_input: in_173, in_351, in_2032, in_2033, in_2035, in_2036
 date: 2026-11-06
 depends_on:
 alternative_to:
@@ -18,6 +18,10 @@ Built (`interaction/faceedit.ts`, `runop.ts`): the end of an extrusion (its dept
 **Figures made together (`in_351`, `in_353`).** New extrusions no longer make any: separate figures selected together are extruded in one go but each is a step, and so a body, of its own with its own height (`dec_independent_bodies`). Files made before have steps with several figures (`also`); for those, pulling the end of one figure changes only that figure: the step has a `depth` for the first figure and `alsoDepth` (`a|b`, in the order of `also`) for the others, a sibling with none using `depth`; pulling a face writes every figure's depth, so the others keep theirs (`faceedit.ts`, `figureDepths` in `operation/scene.ts`, the kernel's extrude takes a distance per sibling), and the figure is told by where the face stands (its middle lies over that figure's sketch). An old shared step still has the limits of before: a figure made of arcs only is not told apart, and moving the second body of one does not carry its sketch.
 
 **What a pull does is done in order, to the model as it is now (`in_2032`, approved `in_2033`; built, not yet tested or seen in the page):** pulling the end of an extrusion, or of an earlier pull, changes that step's depth only while this comes to the same thing as doing the pull now: when no step made after it has built on it. Steps that move or turn a body, round or chamfer an edge, or make a body of their own do not count. Once a later step has built on it (a hollow, another pull, a cut or an addition), the pull is a new step at the end, so the number shown and what is made agree (the human's model_32: 7.3 mm shown under a pocket's floor, 5.3 of them made later; the old cut's depth was changed and went through at 2 mm). The pencil of a row of the History list still changes the old step where it stands, on purpose. Not looked at: the sides of a figure (`side`) and round walls, which still change their sketch.
+
+**A sketch is changed only by changing the sketch (`in_2035`, approved `in_2036`; built, not yet tested or seen in the page).** This replaces what is said above of walls: the side of an extruded figure pulled no longer moves the figure's corners, and a whole round wall pulled no longer changes its circle. Each is a change to the body, a `pushPull` step at the end (a flat side: the prism it sweeps, added or cut; a round wall: its radius, the kernel's `cylRadius`); pulled again, the pull that last did it is changed, while nothing has built on it. The end of an extrusion still changes its depth while nothing has built on it (the depth is not the sketch). Not changed: a piece of a round wall (cut from a circle by other lines) still changes its circle, as the kernel sizes whole round faces only; a fillet or chamfer face still changes its own step.
+
+**Open, the human is asked (found while this was built):** `in_171` and `in_173` chose the change of the sketch so that a body with a chamfer, made narrower by a wall, takes the chamfer along with no cut where it begins. A side pulled as a prism does not do that: pushed in, it cuts into the chamfer; pulled out, it leaves a step where the chamfer begins. The kernel's other way (`faceExtend`, the option "extend") carries the faces beside it on as surfaces, so a chamfer grows or shrinks instead of keeping its size. Neither is what `in_171` asked for.
 
 ## Rationale
 
