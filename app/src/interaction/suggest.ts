@@ -121,10 +121,12 @@ function constraintsFor(scene: Scene, selection: readonly Ref[], tol = 0, seen?:
   if (selection.length < 1 || selection.length > 2) return null;
   const get = lookup(scene);
   const parts = selection.map((r) => scene.parts[r]);
-  // (a drawn corner, line or circle with an edge or a corner of the body is offered what they can share too, as two sketch lines are, `in_2069`: a vertex on the body's edge)
+  // Which code offers is told by what is selected, not by a list of what is allowed (`in_2069`, `in_2071`): anything with a drawn part of a sketch in it is the sketch's constraints (what each can share with the body's edges,
+  // corners or faces is what `actionsFor` says; nothing, if nothing); only bodies, their faces and edges and the world are the mates of bodies. Before, a drawn part with anything of a body went to the mates, which
+  // cannot take it, and was offered nothing.
   const drawnOne = (p: (typeof parts)[number]) => !!p && p.origin === "drawn" && p.movable && (p.kind === "corner" || p.kind === "line" || p.kind === "circle");
-  const bodyOne = (p: (typeof parts)[number]) => !!p && p.origin === "body" && (p.kind === "line" || p.kind === "corner");
-  if (!parts.every(drawnOne) && !(parts.some(drawnOne) && parts.every((p) => drawnOne(p) || bodyOne(p)))) return matesFor(scene, selection, tol, all); // (faces and edges of bodies, and the world's planes, are offered the mates that fit them: `inv_constraint_uniformity`)
+  if (!parts.some(drawnOne)) return matesFor(scene, selection, tol, all);
+  if (!parts.every((p) => p && (drawnOne(p) || p.origin === "body" || p.origin === "world"))) return null; // (faces and edges of bodies, and the world's planes, are offered the mates that fit them: `inv_constraint_uniformity`)
   const have = (id: string, refs: readonly Ref[]) => scene.relations.some((r) => r.kind === id && r.parts.length === refs.length && refs.every((x) => r.parts.includes(x)));
   const fits = actionsFor(scene, selection).filter((a) => a.group === "relation" && !a.dimensional && a.enabled && !have(a.id, a.parts));
   const near: Suggestions["items"] = nearItems(scene, selection, tol, seen).map((n) => ({ id: n.id, label: n.label, kind: n.kind, parts: n.kind === "onCircle" || n.kind === "onLine" ? [...n.corners, n.target] : [...selection, n.target] }));
@@ -161,7 +163,7 @@ function offerRows(near: Suggestions["items"], fits: { item: Suggestions["items"
   const true_ = can.filter((x) => !x.listOnly && x.far <= reach).sort((x, y) => x.far - y.far);
   const first = [...near, ...true_.map((x) => x.item)].slice(0, settings.sketch.offerMax);
   const rest = [...near, ...can.map((x) => x.item)].filter((x) => !first.some((f) => f.id === x.id));
-  return rest.length < 2 ? [...first, ...rest] : all ? [...first, ...rest, { id: OFFER_ALL, label: "Fewer: only what is nearly so" }] : [...first, { id: OFFER_ALL, label: `${rest.length} more that fit` }];
+  return rest.length < 1 ? [...first] : all ? [...first, ...rest, { id: OFFER_ALL, label: "Fewer: only what is nearly so" }] : [...first, { id: OFFER_ALL, label: `${rest.length} more that fit` }];
 }
 
 const UP: Vec3 = [0, 0, 1];

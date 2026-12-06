@@ -8082,3 +8082,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2070 — 2026-12-06 — question
 > okay why was there more than 1 suggested constraint and ... ? I thought we just fixed that a few turns ago? Also why is it anto making constraints for me? I thought we had a rule to never never ever auto make constraints? only suggest and let a human make them? Why did the offer dissapear when I selected the body edge? Did we really root fix that bug or would it show up elsewhere?
+
+## in_2071 — 2026-12-06 — directive
+> [model_42.json and a screen recording (14:52:13): a face pulled through a body]
+> Okay I always want only one suggested offer with all the rest in the ... We can talk about rules about who wins the one suggested offer. I am not sure about that and will take your recommendation. Yes lets never ever auto make constraints, only snap, offer to lock with a suggested constraint, but never auto constrain unless it is part of an assembly building tool like the gear maker etc. Go, lets make all these changes and fix the routing root bug fix too. Once you are done with that, then look at this.. Why is this operation not working? I am trying to negative extrude all the way through, but sometimes I can only go so far one direction, then I want to complete the other direction. Even if this didn't start out as a negative extrusion, why wouldn't I be able to bring a face all the way through till it didn't exist anymore? Would that be a valid and useful ability for lots of moving and cutting operations?

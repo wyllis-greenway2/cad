@@ -543,7 +543,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     if (!recentOne.length || s.offersAll) return offered;
     const rows = offered.filter((i) => i.id !== OFFER_ALL), more = offered.find((i) => i.id === OFFER_ALL);
     const hidden = rows.length + (more ? parseInt(more.label, 10) || 0 : 0);
-    return hidden < 2 ? offered : [{ id: OFFER_ALL, label: `${hidden} more that fit` }];
+    return hidden < 1 ? offered : [{ id: OFFER_ALL, label: `${hidden} more that fit` }];
   })();
   const recentAlpha = Math.max(0, Math.min(1, (settings.sketch.recentStayMs + settings.sketch.recentFadeMs - recentAge) / settings.sketch.recentFadeMs));
   // an offer that is pointed at shows what making it would move: an amber dashed arrow for each corner, from where it is to where it would go (`in_1918`)

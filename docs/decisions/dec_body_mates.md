@@ -3,7 +3,7 @@ id: dec_body_mates
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_306, in_307, in_314, in_315, in_316, in_317, in_318, in_319, in_320, in_325, in_326, in_327, in_338, in_2017, in_2018, in_2046, in_2047, in_2048, in_2065, in_2069
+human_input: in_306, in_307, in_314, in_315, in_316, in_317, in_318, in_319, in_320, in_325, in_326, in_327, in_338, in_2017, in_2018, in_2046, in_2047, in_2048, in_2065, in_2069, in_2070, in_2071
 date: 2026-11-14
 depends_on:
   - dec_independent_bodies: the bodies that are mated are the independent bodies of one model, each named by the step that made it
@@ -74,3 +74,5 @@ A placement mate needs no new subsystem: the kernel already moves and turns one 
 **The opposite of what is nearly so is not offered (`in_2060` to `in_2062`, `in_2065`; built, not run).** A face that stands level is offered Horizontal and never Vertical, not even behind the "⋯" (and the other way); two faces nearly parallel are offered Parallel and never Perpendicular (and the other way). A sketch's lines already did this; `mateFar` (`interaction/suggest.ts`) now says "cannot" (`Infinity`) for the opposite.
 
 **One offer on show and the "⋯" (`in_2069`; built, seen in the page for the mixed selection, not tested).** `offerMax` is 1. While what the snaps just did is offered, the selection's own offers wait behind the same "⋯" (one offer, not three and one more). A drawn corner, line or circle selected with an edge or corner of the body is offered what they can share (a vertex on the body's edge, perpendicular, at the middle), as two sketch lines are: it used to go to the mates of bodies and offer nothing.
+
+**Nothing is constrained unless asked (`in_2070`, `in_2071`; built, seen in the page for the offers, not tested).** A corner drawn on a spot where another corner or a corner of the body stands is no longer joined to it by a Coincident made by itself (`joinedAtCorners` is gone): a snap only places it, and the constraint is offered, never made, except by a tool that builds an assembly (the gear maker and the like). A trim's partner corners keep their structural Coincident (`dec_hide_structural_constraints`): asked of the human. **One offer and the "⋯", always (`in_2071`; this overrides `in_1928`'s "never hides one"):** one offer on show, even when one other waits behind the "⋯". Which one wins: what the snap just did (or the middle of a line), else what is nearly so, nearest first; of what the snaps did, a join, then parallel or perpendicular, then level or upright. **Which code offers is told by what is selected (`in_2071`):** a selection with a drawn corner, line or circle in it is the sketch's constraints, whatever else of a body or the world is selected with it; only bodies, faces, edges and the world are the mates.

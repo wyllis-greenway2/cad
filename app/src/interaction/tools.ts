@@ -15,7 +15,7 @@ import type { Scene } from "../operation/scene.ts";
 import { nextId, lookup } from "../operation/scene.ts";
 import { live } from "../operation/ownership.ts";
 import type { Command } from "../operation/commands.ts";
-import { drawSquaredRectangle, drawPolygon, drawCircle, drawChain, drawArc, drawSpline, joinedAtCorners } from "../operation/build.ts";
+import { drawSquaredRectangle, drawPolygon, drawCircle, drawChain, drawArc, drawSpline } from "../operation/build.ts";
 import { distinctPoints, splinePoints } from "../operation/spline.ts";
 import { drawClosedSpline } from "../operation/splinering.ts";
 import type { CamKind, CamLaw, CamLayout, CamSpec } from "../operation/cams.ts";
@@ -1060,19 +1060,19 @@ export function finish(scene: Scene, t: Tool): Finished | null {
     const [ex, ey] = localOf(pl, e);
     if (Math.abs(ex - ax) < 1e-6 || Math.abs(ey - ay) < 1e-6) return null;
     const r = drawSquaredRectangle(scene, pl.ref, a, e, pl.u, pl.v);
-    return { command: joinedAtCorners(scene, pl.ref, r.command), select: [loopFaceRef(r.lines)] };
+    return { command: r.command, select: [loopFaceRef(r.lines)] };
   }
   if (t.kind === "polygon") {
     const g = polygonCorners(pl, t);
     if (!g) return null;
     const r = drawPolygon(scene, pl.ref, g.centre, g.radius, g.sides, g.first, pl.u, pl.v);
-    return { command: joinedAtCorners(scene, pl.ref, r.command), select: [loopFaceRef(r.lines)] };
+    return { command: r.command, select: [loopFaceRef(r.lines)] };
   }
   if (t.kind === "circle") {
     const radius = circleRadius(pl, t);
     if (radius < 1e-6) return null;
     const c = drawCircle(scene, pl.ref, t.points[0]!, radius);
-    return { command: joinedAtCorners(scene, pl.ref, c.command), select: [diskFaceRef(c.circle)] };
+    return { command: c.command, select: [diskFaceRef(c.circle)] };
   }
   if (t.kind === "gear" && t.gear?.planetary) { // a planetary set (`dec_planetary_gears`): made, or its numbers changed, as one command; its bodies are made with it, nothing is left selected
     const target = gearTarget(scene, t);
@@ -1097,7 +1097,7 @@ export function finish(scene: Scene, t: Tool): Finished | null {
     const arc = arcOf(pl, t);
     if (!arc) return null;
     const d = drawArc(scene, pl.ref, arc.a, arc.mid, arc.b, normalOfPlane(pl));
-    return d ? { command: joinedAtCorners(scene, pl.ref, d.command), select: [d.line] } : null;
+    return d ? { command: d.command, select: [d.line] } : null;
   }
   if (t.kind === "model") { const c = modelCommand(scene, t); return c.ok ? { command: c.value, select: [] } : null; }
   if (t.kind === "cam") {
@@ -1116,16 +1116,16 @@ export function finish(scene: Scene, t: Tool): Finished | null {
     const through = distinctPoints(t.points);
     if (t.points.length > 3 && dist(t.points[0]!, t.points[t.points.length - 1]!) < 1e-6) { // the last point is the first again: a closed curve (`dec_spline_and_cams`)
       const closed = drawClosedSpline(scene, pl.ref, through, normalOfPlane(pl));
-      return closed.ok ? { command: joinedAtCorners(scene, pl.ref, closed.value.command), select: closed.value.select } : null;
+      return closed.ok ? { command: closed.value.command, select: closed.value.select } : null;
     }
     if (through.length < 3 || dist(through[0]!, through[through.length - 1]!) < 1e-6) return null; // (two points are a line)
     const d = drawSpline(scene, pl.ref, through, normalOfPlane(pl));
-    return d ? { command: joinedAtCorners(scene, pl.ref, d.command), select: [d.line] } : null;
+    return d ? { command: d.command, select: [d.line] } : null;
   }
   const pts = [...t.points];
   if (pts.length < 2) return null;
   const d = drawChain(scene, pl.ref, pts, false, { reuse: true }); // a line: it ends at an existing corner when it is drawn to one (so lines meeting in a loop make a shape)
-  return { command: joinedAtCorners(scene, pl.ref, d.command), select: d.lines }; // (a line that ends at a corner of the body is held to it, `in_310`)
+  return { command: d.command, select: d.lines }; // (a line that ends at a corner of the body is held to it, `in_310`)
 }
 
 /** A drawn copy of a plane that is a face of the body (or any plane that is not already drawn or world), so a sketch on it does not depend on the body's name staying the same. */

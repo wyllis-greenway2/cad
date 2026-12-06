@@ -938,7 +938,7 @@ const OPS = {
    */
   faceExtrude(op, ctx) {
     const t = stage("copying the body it works on", () => ctx.get(op.target, "solid").shape);
-    const dist = resolve(op.distance, ctx.params);
+    let dist = resolve(op.distance, ctx.params);
     const best = stage("finding the face", () => findFace(t, namedRef(op, ctx)));
     const fn = stage("the face's normal", () => best.normalAt()); // the face's own normal, exactly: a rounded one slants the prism and leaves slivers (an invalid solid)
     const fl = Math.hypot(fn.x, fn.y, fn.z);
@@ -946,15 +946,17 @@ const OPS = {
     if (!Number.isFinite(dist)) throw new Error("bad distance");
     if (Math.abs(dist) < 1e-6) return { kind: "solid", shape: t }; // nothing to push
     const pulled = { n, c: [best.center.x, best.center.y, best.center.z], dist }; // (the face keeps its name where it goes, `in_2041`: told to the naming)
+    let through = false;
     if (dist < 0) {
-      // pushing in: the body must be deeper than the push, else the cut leaves paper-thin leftovers (or nothing)
+      // pushing in as far as the far side of the body or past it (`in_2071`): the face goes all the way through, cutting out what it sweeps. The prism is made to stand a little beyond the body, so the cut is clean and
+      // leaves no paper-thin skin (a push that ends at the far side to within a hair would). A push that takes the whole body away is still refused, below.
       const b = bounds(t);
       const c = best.center;
       let deepest = 0;
       for (const x of [b.min[0], b.max[0]]) for (const y of [b.min[1], b.max[1]]) for (const z of [b.min[2], b.max[2]]) {
         deepest = Math.max(deepest, -((x - c.x) * n[0] + (y - c.y) * n[1] + (z - c.z) * n[2]));
       }
-      if (-dist >= deepest - 1e-6) throw new Error("the push goes through the body");
+      if (-dist >= deepest - 1e-6) { through = true; dist = -(Math.max(-dist, deepest) + Math.max(1, 0.05 * deepest)); }
     }
     const prism = stage("the prism of the face", () => basicFaceExtrusion(best, new Vector(n.map((v) => v * dist))));
     // among several bodies the boolean is made on the body the face is on alone, when the prism comes nowhere near the others (a boolean on all of them takes as long as the biggest, `in_446`: a loft of a thousand faces)
@@ -967,6 +969,7 @@ const OPS = {
         if (!near) { const made = dist >= 0 ? lumps[mine].fuse(prism) : meshedCut(lumps[mine], prism); return { kind: "solid", shape: makeCompound([...lumps.filter((_, i) => i !== mine), ...made.solids]), pulled }; }
       }
     }
+    if (through) { const left = meshedCut(t, prism); if (!(volume(left) > 1e-6)) throw new Error("the push takes the whole body away"); return { kind: "solid", shape: left, pulled }; }
     return { kind: "solid", shape: dist >= 0 ? t.fuse(prism, { optimisation: "commonFace" }) : meshedCut(t, prism), pulled }; // (the prism stands on the face and nowhere else: the kernel is told the two only share that face, which spares it looking for every other crossing, `in_449`) // (the prism stands on the face and nowhere else: the kernel is told the two only share that face, which spares it looking for every other crossing, `in_449`)
   },
 
