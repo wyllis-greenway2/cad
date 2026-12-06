@@ -6601,3 +6601,6 @@ A changes the names every model with a pull gets: a testing session right after 
 
 ## Handoff 1743
 **`in_2077` (question, nothing built):** recommended: the body's edges that bound a chosen region are copied into the sketch as ordinary sketch parts when the step is made (one undo with the step), exact lines, arcs and circles only; anything else keeps the body-edge path. Waiting for the human's go.
+
+## Handoff 1744
+**`in_2077` and `in_2078` (questions, nothing built):** the picker's ties (a sketch line on a body edge, and likewise points, faces, bodies lying on each other): proposed one pick target that carries all the identities, one highlight, the action in hand choosing which it takes, repeated click cycling, a list only when the action cannot choose. Waiting for the human's go.
