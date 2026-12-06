@@ -7929,3 +7929,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2024 — 2026-12-06 — question
 > [screenshot attached: a selected line with one end being dragged; an amber horizontal bubble with a small open lock stands on the line, and a teal horizontal bubble stands by the dragged end.]
 > If I draw a line, and then grab a vertice and rotate it, it gets to a point where it snaps and that shows both a blue horizontal constraint icon and the suggested horizontal constraint icon, isn't this redundant? what is the purpose of the blue one? shouldn't it just rely on the suggested bubbles to indicate what it is snapping to since they are supposed to always be synced?
+
+## in_2025 — 2026-12-06 — question
+> but wouldn't they be mechanisms that always agree? If we always have a suggested constraint in a snapping point, and we have a mechanism to always show what the snap is about, then wouldn't they always be redundant?
