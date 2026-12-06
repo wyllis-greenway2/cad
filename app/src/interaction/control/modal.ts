@@ -772,7 +772,8 @@ function doSketchPick(s: AppState, id: string): AppState {
     parts = f.disk ? [f.disk, ...(f.holes ?? [])] : [...f.loop];
   }
   parts = parts.filter((q) => q in sc.parts);
-  return withSession({ ...s, showSketch: show ?? s.showSketch, menu: null }, { ...s.session, click: { ...s.session.click, selection: parts }, message: null });
+  // (a sketch that is hidden is shown while its row is chosen; its eye is not changed: only the eye keeps it shown, `in_2007`)
+  return withSession({ ...s, peekSketch: show && show !== s.showSketch ? show : null, stepSel: null, menu: null }, { ...s.session, click: { ...s.session.click, selection: parts }, message: null });
 }
 export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick", now = 0): AppState {
   if (act === "pick") return doSketchPick(s, id);
@@ -789,6 +790,10 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
     const rels = id.startsWith("rels:") ? sc.relations.filter((rel) => constraintOwners(sc).get(rel.id) === id.slice(5)) : sc.relations.filter((rel) => rel.id === id);
     const parts = [...new Set(rels.flatMap((rel) => rel.parts))].filter((q) => q in sc.parts);
     return withSession(s, { ...s.session, click: { ...s.session.click, selection: parts }, message: null });
+  }
+  if (act === "select" && sceneOf(s.session).steps.some((x) => x.id === id)) { // (a step's row is chosen, `in_2007`: it is lit and what the step is about is selected, so it is lit in the view)
+    const sc = sceneOf(s.session);
+    return withSession({ ...s, stepSel: id, peekSketch: null }, { ...s.session, click: { ...s.session.click, selection: partsOfStep(sc, id) }, message: null });
   }
   if (act === "hide") return doBodyEye(s, id as Ref); // (the eye of a row of the Bodies list, `dec_hidden_bodies`)
   if (act === "remove" && sceneOf(s.session).parts[id]?.kind === "body") return doDeleteBody(s, id as Ref); // (the cross of a row of the Bodies list: the body is deleted)
@@ -815,11 +820,30 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
  * The pencil of a step (`in_2006`): the model goes to that step, in the view and in the list, and the step is opened again as it was made, its arrow on the face it moves and its number in the bubble, to be
  * pulled or typed (an extrusion's end, a push / pull's, a round's or a chamfer's face). A step with no such face has its numbers opened in the list instead. The pencil again closes the numbers.
  */
+/** What a step is about, to be lit when its row is chosen (`in_2007`): the faces it made when it has faces of its own (a round's, a chamfer's), else the bodies it made, else what it worked on. */
+function partsOfStep(sc: ReturnType<typeof sceneOf>, id: string): Ref[] {
+  const st = sc.steps.find((x) => x.id === id);
+  if (!st) return [];
+  const faces = Object.values(sc.parts).filter((p) => p.kind === "plane" && p.origin === "body" && (() => { const e = faceEdit(sc, p.ref); return !!e && e.kind === "edgeSize" && e.step === id; })()).map((p) => p.ref);
+  if (faces.length) return faces;
+  const bodies = Object.values(sc.parts).filter((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${id}` || p.id.startsWith(`x_${id}.`))).map((p) => p.ref);
+  if (bodies.length) return bodies;
+  const on = [...bodiesOfSelection(sc, st.parts)];
+  return on.length ? on : st.parts.filter((r) => r in sc.parts);
+}
 export function doStepPencil(s: AppState, id: string | null, now = 0): AppState {
   if (id === null || id === s.stepEdit) return { ...s, stepEdit: null };
   const gone = doStepGo(s, id);
   if (gone.session.message) return gone; // (a repeat is open: said)
   const sc = sceneOf(gone.session);
+  // the step is opened again the way it was made, by its kind (`in_2007`): a gear, a cam or a planetary set in its box of numbers, a repeat with its bubbles, a step with a face of its own by that face's arrow
+  const about = partsOfStep(sc, id);
+  const chosen: AppState = { ...gone, grab: null, stepSel: id, session: { ...gone.session, click: { ...gone.session.click, selection: about }, message: null } };
+  const set = about.map((r) => planetaryOfPart(sc, r)).find((p) => !!p);
+  if (set) return { ...chosen, tool: editPlanetaryTool(set), op: null, stepEdit: null };
+  const gear = about.map((r) => gearOfSelection(sc, r)).find((g) => !!g);
+  if (gear) return { ...chosen, tool: gear.spec.cam ? editCamTool(gear) : editGearTool(gear), op: null, stepEdit: null };
+  if (sc.steps.find((x) => x.id === id)?.type === "pattern") return doRepeatEditStep(chosen, id);
   const rank = (ref: Ref): number => { const e = faceEdit(sc, ref); return !e || !("step" in e) || e.step !== id ? 0 : e.kind === "depth" ? (e.along === 1 ? 3 : 2) : 1; };
   let face: Ref | null = null, best = 0;
   for (const p of Object.values(sc.parts)) if (p.kind === "plane" && p.origin === "body") { const k = rank(p.ref); if (k > best) { best = k; face = p.ref; } }

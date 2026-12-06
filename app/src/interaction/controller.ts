@@ -7,6 +7,7 @@ import type { Intent } from "../shared/input.ts";
 import { figureRefs } from "../operation/scene.ts";
 import { sketchIdOf, sketchOfSelection, planeOfSketch, sketchesOfStep } from "../operation/ownership.ts";
 import { linePairs } from "./linepairs.ts";
+import { endsOperation } from "./opfamily.ts";
 import { isLive } from "./operations.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { AppState, Env } from "./control/state.ts";
@@ -59,9 +60,9 @@ const RESUMING = new Set<Intent["type"]>(["hover", "hoverEnd", "click", "orbit",
 /** Apply one intent. A command that was refused for breaking constraints starts the flash. */
 export function reduce(s: AppState, i: Intent, env: Env): AppState {
   if (s.adding && i.type === "click" && !i.shift && !s.tool && !s.op && !s.repeat && !s.cut && !s.picking) i = { ...i, shift: true }; // (adding: a tap is a Shift click, `in_539`)
-  // a press outside an operation that is open ends it, as a click in the view does (`in_2004`): Show on the notice of a sketch put away, a row of the History list (an eye, a pencil), the list being
-  // opened. What the operation made is kept (applied, as the check does), and then the press does what it does. The operation's own boxes (a gear's, a cutter's) are not in this list.
-  const outside = !!s.op && (i.type === "showHidden" || i.type === "panelRow" || (i.type === "panel" && (i.name === "history" || i.name === "sketches" || i.name === "bodies")));
+  // a press outside an operation that is open ends it, as a click in the view does: what the operation made is kept (applied, as the check does), and then the press does what it does.
+  // What is inside an operation's family and what is outside is one table (`opfamily.ts`, `in_2007`).
+  const outside = !!s.op && endsOperation(i);
   const applied = outside ? doApply(s) : s;
   let next = apply(outside && !applied.op ? { ...applied, drag: null, gizmoHover: null } : s, i, env);
   if (next.bodyConstraints.length) { // (the constraints of a body or a face that is no longer selected go back off, `in_1177`)
@@ -115,7 +116,10 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   if (next.offersAll && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, offersAll: false }; // (the whole list was asked for that selection, `in_1926`)
   if (next.resume && !RESUMING.has(i.type)) next = { ...next, resume: null }; // only a click, or moving the view, keeps "sketching goes on" waiting for a vertex
   // the hidden sketch of a plane is shown while a tool begun on the edge of a body sketches in it (`in_211`)
-  const shownStep = next.showSketch ? next.session.history.scene.steps.find((x) => x.id === next.showSketch) : undefined;
+  // a row of the list that is chosen shows what it is about while it is chosen, without its eye being changed (`in_2007`): a sketch looked at this way, and the step that is chosen, go when something else is selected
+  if ((next.peekSketch || next.stepSel) && i.type !== "panelRow" && i.type !== "stepEdit" && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, peekSketch: null, stepSel: null };
+  const seen = next.showSketch ?? next.peekSketch;
+  const shownStep = seen ? next.session.history.scene.steps.find((x) => x.id === seen) : undefined;
   const shownPlane = shownStep ? (next.session.history.scene.parts[figureRefs(shownStep)[0] ?? ""] as { plane?: Ref | null } | undefined)?.plane ?? null : null; // (the plane the extrusion's sketch is on, now: it may have been carried with the body)
   const reveal = next.tool?.reveal ? next.tool.plane : shownPlane;
   // (asked for by its body's pencil or its row: that one sketch of the plane, and what is drawn while it is shown belongs to it, `dec_normal_cad_sketches` stage 1)

@@ -6303,3 +6303,13 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 - `historyPanel`: a red row for each failed command that adds a step (`failed:<id>`); the controller says how many when the number grows.
 **Not done:** failed steps are not saved with the file (the file holds the model at the end, where they did nothing). A later step that fails in the kernel only (not as a command) is marked as before, at its own step. `doStepEdit` in `control/history.ts` is no longer called.
 **Asked by the human, answered, not built:** what belongs to an operation and does not end it (proposal in the reply: one table of what is inside an operation, everything else outside).
+
+## Handoff 1692
+**`in_2007`, typecheck only (not run, not seen in the page).**
+- `interaction/opfamily.ts`: `OP_RULE`, a `Record` over every intent's type (inside, own, outside), and `endsOperation`; `reduce` applies an open operation before an outside intent (it was a list of three). The ⋯ button is outside, the ring of a right click is not. A new intent does not compile until it is put in a group.
+- A step's row is chosen, not gone to (`ui/panel.ts`; a faded row still goes): `doPanelRow` select on a step sets `AppState.stepSel` and selects `partsOfStep` (faces of an edge step, else its bodies, else what it worked on); `frameOf` lights the row (`litStep`).
+- A sketch's row shows a hidden sketch through `AppState.peekSketch` (the controller reads `showSketch ?? peekSketch` for what is revealed); the eye still sets `showSketch`. Both `peekSketch` and `stepSel` go when the selection changes by anything but a row.
+- `doStepPencil` opens a step by its kind: planetary set, gear or cam in its box (`editPlanetaryTool`, `editGearTool`, `editCamTool`), a repeat (`doRepeatEditStep`), a face's arrow, else the numbers.
+- The cross of a row of the three lists is a trash can.
+**Said to the human, not built:** opening every kind of step exactly as it was made, by keeping with each step the state of the tool or operation that made it (saved with the file), is a piece of its own; what is built opens the kinds above by what the model already knows.
+**For the next testing session:** tests of a step's row going to the step, of a sketch's row setting its eye, and of `insertExec` refusing are expected to be out of date.
