@@ -7793,3 +7793,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1983 — 2026-12-06 — question
 > okay and is it normal to hide the sketch after extrude? or would that annoy people?
+
+## in_1984 — 2026-12-06 — question
+> okay, now does it really make sense to have our history bodies and sketches all together in one thing with filters to access each? or does it make more sense to have a dedicated history list, bodies list and sketches list?
