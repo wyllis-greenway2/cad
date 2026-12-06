@@ -3,7 +3,7 @@ id: dec_model_panel
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1994, in_1993, in_1991, in_1989, in_1988, in_1987, in_1986, in_1985, in_612, in_613, in_622, in_632, in_636, in_637, in_638
+human_input: in_1999, in_1994, in_1993, in_1991, in_1989, in_1988, in_1987, in_1986, in_1985, in_612, in_613, in_622, in_632, in_636, in_637, in_638
 date: 2026-11-16
 depends_on:
   - dec_history_navigation: the Steps tab is that History, unchanged
@@ -62,6 +62,8 @@ The older text below describes what was built before and is kept where it still 
 - **Said plainly:** showing a sketch shows all that is hidden on its plane (the way `in_211` shows the hidden drawing of a plane), not only this figure; and "editing" a sketch is what the drawing tools and constraints already do to the selected parts: a changed sketch makes the body again from it, as for any edit of a drawing. There is no separate editing mode.
 
 **Not done (each stays for later, with the rest of the order of `in_612`):** status that sees a push of a face that is not on the sketch's body by ref.
+
+- **The icons and the bar up to the sketch (`in_1999`).** The History icon is an arrow going back round a clock, and the ⋯ button is a white round button with a thin dark drawing, both as the other icons are. The X Y Z button of the selected plane has its bold border in the colour of what is selected (teal), not black. The bar can be dragged onto a sketch's row: the model goes to just before the first step made from that sketch (the sketch is there, the step is not).
 
 ## Rationale
 

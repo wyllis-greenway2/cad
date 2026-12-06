@@ -6,9 +6,9 @@ export interface ControlHandlers { menu(x: number, y: number): void; look(plane:
 export function createControls(host: HTMLElement, h: ControlHandlers) {
   const css = "position:fixed;z-index:7;user-select:none;-webkit-user-select:none;touch-action:manipulation;";
   const menu = document.createElement("div");
-  menu.textContent = "⋯";
+  menu.innerHTML = iconSvg("more"); // (drawn as the other icons are: a white round button with a thin dark drawing, `in_1999`)
   menu.title = "Settings and options";
-  menu.style.cssText = css + "z-index:11;top:12px;right:12px;width:40px;height:40px;border-radius:20px;background:#34363b;color:#fff;font:700 22px/38px system-ui,sans-serif;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)";
+  menu.style.cssText = css + "z-index:11;top:12px;right:12px;width:40px;height:40px;border-radius:20px;box-sizing:border-box;padding:10px;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)";
   menu.addEventListener("click", (e) => { e.stopPropagation(); const r = menu.getBoundingClientRect(); h.menu(r.left, r.bottom + 6); });
   host.appendChild(menu);
   // the History list has its own icon, upper left (`in_1986`): it opens the list of steps, and closes it
@@ -36,12 +36,12 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     /** The ⋯ button shows a cross while its menu is open, and stands above the menu so it can always be tapped to close it (`in_384`). */
     /** The icon is lit while the History list is open (all steps, or one of its filters). */
     listOpen(name: string | null) { for (const l of lists) { const on = name === "history" || name === "bodies" || name === "sketches"; if (l.b.dataset.on !== (on ? "1" : "")) { l.b.dataset.on = on ? "1" : ""; l.b.style.background = on ? "#dff1f0" : "#fff"; } } },
-    menuOpen(on: boolean) { const t = on ? "×" : "⋯"; if (menu.textContent !== t) menu.textContent = t; },
+    menuOpen(on: boolean) { const t = on ? "cross" : "more"; if (menu.dataset.icon !== t) { menu.dataset.icon = t; menu.innerHTML = iconSvg(t); menu.style.background = on ? "#dff1f0" : "#fff"; } },
     /** A ring round the button of the axis the selected plane lies across (`in_299`); the colour of the buttons is the view's (`facing`). */
     hint(hint: { axis: "X" | "Y" | "Z"; sign: 1 | -1 } | null) {
       buttons.forEach((b, i) => {
         const on = hint?.axis === "XYZ"[i];
-        b.dataset.sel = on ? "1" : ""; // (the button's own border is bolder and dark: no ring of its own, `in_382`)
+        b.dataset.sel = on ? "1" : ""; // (the button's own border is bolder and in the colour of what is selected: no ring of its own, `in_382`, `in_1999`)
         b.style.boxSizing = "border-box";
         b.style.borderWidth = on ? "3px" : "1px";
         b.style.lineHeight = on ? "28px" : "32px";
@@ -56,7 +56,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
         b.textContent = k > 0.5 ? `${f.sign > 0 ? "+" : "−"}${"XYZ"[i]}` : "XYZ"[i]!;
         b.style.background = mix([255, 255, 255], [26, 184, 179]);
         b.style.color = mix([43, 43, 45], [255, 255, 255]);
-        b.style.borderColor = b.dataset.sel ? "#2b2b2d" : mix([207, 208, 212], [26, 184, 179]);
+        b.style.borderColor = b.dataset.sel ? mix([26, 184, 179], [12, 110, 107]) : mix([207, 208, 212], [26, 184, 179]);
       });
     },
     /** Place the buttons at the right edge, lower right, one above the other (X on top). */

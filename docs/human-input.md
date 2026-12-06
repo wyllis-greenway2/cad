@@ -7840,3 +7840,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1998 — 2026-12-06 — approval
 > go, use Show and show it every time
+
+## in_1999 — 2026-12-06 — directive
+> [attached: a picture of an icon, a black disc with a white clock inside an arrow going back round it; a screen recording, Screencast_from_2026-12-06_07-18-22.webm]
+> Can we make the history icon something more like this? but of course we should style it ourselves to look like the same style as our other icons. Also the ... Icon should be restyled to be like or other icons. Also the XYZ icons are pretty good because they are already styled like our others but can we have the black border on the selected plane be our classic selected blue color? it makes it more obvious that this is a selected thing. Also is this normal? see in the video I cant bring the history horizontal bar back to the top all the way? It seems like the bar can't move past certain items and go all the way back to the sketch?

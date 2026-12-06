@@ -4,12 +4,13 @@ import type { AppState } from "./state.ts";
 import { withSession } from "./state.ts";
 
 /** The cursor of the history for a step: after it was made and after everything done since that made no other step. -1 when there is no such step. */
-function cursorOfStep(s: AppState, id: string): number {
+function cursorOfStep(s: AppState, id: string, before = false): number {
   const h = s.session.history;
   const makesStep = (c: { type: string; commands?: unknown[] }): boolean => c.type === "addStep" || (c.type === "batch" && (c.commands as { type: string }[]).some((x) => makesStep(x)));
   for (let i = 0; i <= h.commands.length; i++) if ((h.snapshots[i] ?? h.base).steps.some((x) => x.id === id)) {
     // the step as it is now, with what was changed about it since (its numbers set again, a constraint added): up to where the next step is made (`in_1993`: gone to at the point it was first made, the last step
     // lost the change of its numbers and stood as an earlier step for good)
+    if (before) return Math.max(0, i - 1); // (just before the command that makes it: what it is made from is there, the step is not)
     let at = i;
     while (at < h.commands.length && !makesStep(h.commands[at] as never)) at++;
     return at;
@@ -18,9 +19,9 @@ function cursorOfStep(s: AppState, id: string): number {
 }
 
 /** Go to a step: the model is shown as it was when the step had been made; the steps after it stay (faded in the list) and can be gone back to. */
-export function doStepGo(s: AppState, id: string): AppState {
+export function doStepGo(s: AppState, id: string, before = false): AppState {
   if (s.repeat) return { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } };
-  const at = cursorOfStep(s, id);
+  const at = cursorOfStep(s, id, before);
   if (at < 0) return s;
   // (gone to an earlier step from the list: what is made there is put in at that point and the later steps are made again, `in_1989`; there is no Insert here button to ask for it)
   const gone = goToCursor(s.session, at);

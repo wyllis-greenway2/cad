@@ -2,7 +2,7 @@
 import { iconSvg } from "./icons.ts";
 
 export interface PanelData { kind: string; title: string; rows: { pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; error?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
-export interface PanelHandlers { row(id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick"): void; action(id: string): void; go(id: string): void; tab(id: string): void; insert(): void; edit(id: string): void; set(id: string, key: string, value: number): void; link(id: string, key: string, expr: string): void; param(name: string, expr: string): void; rename(id: string, name: string): void; unparam(name: string): void; undo(): void; redo(): void; close(): void }
+export interface PanelHandlers { row(id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick"): void; action(id: string): void; go(id: string, /** to just before the step is made */ before?: boolean): void; tab(id: string): void; insert(): void; edit(id: string): void; set(id: string, key: string, value: number): void; link(id: string, key: string, expr: string): void; param(name: string, expr: string): void; rename(id: string, name: string): void; unparam(name: string): void; undo(): void; redo(): void; close(): void }
 
 export function createPanel(host: HTMLElement, h: PanelHandlers) {
   const el = document.createElement("div");
@@ -92,9 +92,11 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
           e.preventDefault(); e.stopPropagation();
           let last = "";
           const move = (ev: PointerEvent) => {
-            const hit = (document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null)?.closest?.("[data-step]") as HTMLElement | null;
-            const id = hit?.dataset.step;
+            const hit = (document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null)?.closest?.("[data-step],[data-before]") as HTMLElement | null;
+            // (over a step's row: the model at that step. Over a sketch's row: just before the first step made from it, so the bar can be taken back up to the sketch, `in_1999`)
+            const id = hit?.dataset.step, before = hit?.dataset.before;
             if (id && id !== last) { last = id; h.go(id); }
+            else if (!id && before && `<${before}` !== last) { last = `<${before}`; h.go(before, true); }
           };
           const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
           window.addEventListener("pointermove", move);
@@ -102,12 +104,14 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         });
         return b;
       };
+      let waiting: HTMLElement[] = []; // (the sketch rows that stand before the next step's row)
       let barPut = p.kind !== "history" || !p.rows.some((r) => !r.child && !r.pickId);
       for (const r of p.rows) {
         if (!barPut && r.future) { el.appendChild(bar()); barPut = true; }
         const row = document.createElement("div");
         const isBody = r.hidden !== undefined; // (a body's row looks and works the same in every list, `in_1993`)
-        if (p.kind === "history" && !r.child && !r.pickId && !isBody) row.dataset.step = r.id;
+        if (p.kind === "history" && !r.child && !r.pickId && !isBody) { row.dataset.step = r.id; for (const w of waiting) w.dataset.before = r.id; waiting = []; }
+        else if (p.kind === "history" && r.pickId?.startsWith("sk:")) waiting.push(row);
         row.style.cssText = `display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:7px;cursor:${p.kind === "bodies" || p.kind === "groups" || p.kind === "history" || p.kind === "sketches" || p.kind === "constraints" ? "pointer" : "default"};background:${r.active || r.current ? "#dff1f0" : ""};opacity:${r.future ? ".45" : "1"}`;
         const label = document.createElement("span");
         label.textContent = r.label;

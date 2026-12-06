@@ -283,7 +283,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "panel": return doPanel(s, i.name);
     case "panelRow": return doPanelRow(s, i.id, i.act, env.now);
     case "panelAction": return doBodiesAction(s, i.id);
-    case "stepGo": return doStepGo(s, i.id);
+    case "stepGo": return doStepGo(s, i.id, i.before);
     case "stepEdit": return doStepEdit(s, i.id);
     case "stepInsert": return doStepInsert(s);
     case "stepSet": return doStepSet(s, i.id, i.key, i.value);
