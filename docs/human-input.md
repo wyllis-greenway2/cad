@@ -8024,3 +8024,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2054 — 2026-12-06 — question
 > what do you recommend we do next?
+
+## in_2055 — 2026-12-06 — question
+> [model_35.json and a screenshot: a cut-through cap with a round inner wall; near the top the wall has a stepped recess, a ledge, where the inner wall had been pulled in]
+> Should it operate like this when I pull the inner wall in?

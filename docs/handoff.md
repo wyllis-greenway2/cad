@@ -6533,3 +6533,8 @@ A changes the names every model with a pull gets: a testing session right after 
 - Open: a button on the row that makes the round again on the edge that took its place; `skipped` while the answer is a stand-in (may be said twice).
 **Next:** stage 2 of `dec_rounds_belong_to_edges`, after a testing session that holds this.
 
+## Handoff 1726
+**A question (`in_2055`): should a wall pulled in leave a ledge? No: a fault, found by reading model_35 (steps `extrude`, `edgeMod` fillet 3.7, `hollow` 2 open, `pushPull` of the inner wall by 4.06 with `chi` 16.3 = 18 - 1.7), not run.** Pinned in `docs/roadmap.md`. No code changed.
+- Cause: `cylRadius` (`compiler/kernel/occt/interpreter.mjs`) adds a ring only over the wall's straight range `clo..chi`; the hollow's rounded inner corner above it is a separate face and stays, so a 1.7 mm undercut slot is left at the top.
+- Options put to the human: (A) the ring runs on to the ceiling and the corner is rounded again at the new edge with the same radius (the wall moves as a whole, the round follows its edge; belongs with stages 2 and 3 of `dec_rounds_belong_to_edges`, as the hollow's round is its offset of the outer one); (B) the ring only runs on to the ceiling, a square inner corner, small and quick, loses the round. Recommended: B now and A with stage 2.
+
