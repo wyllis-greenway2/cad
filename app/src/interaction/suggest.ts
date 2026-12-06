@@ -177,7 +177,9 @@ function mateFar(scene: Scene, id: string, parts: readonly Ref[]): number {
     const flat = !!featureOf(scene, parts[0]!, "parallel");
     const off = lineDeg(f.dir, UP); // (a flat face is level when its normal is upright; a round one when its axis lies level)
     const level = flat ? off : 90 - off;
-    return (id === "mate:horizontal" ? level : 90 - level) <= deg ? 0 : FAR;
+    // (the opposite of what is nearly so is not offered at all, not even behind the "⋯": a level face is never offered Vertical, `in_2065`)
+    const mine = id === "mate:horizontal" ? level : 90 - level, other = 90 - mine;
+    return mine <= deg ? 0 : other <= deg ? Infinity : FAR;
   }
   if (parts.length !== 2) return FAR;
   const mode = id.slice(5) as MateMode;
@@ -187,8 +189,8 @@ function mateFar(scene: Scene, id: string, parts: readonly Ref[]): number {
   // (nearly so is said of the way the faces stand, not of how far apart they are: bringing a pin to its hole from across the model is what a mate is for; the nearer pair is only offered first)
   const first = (d: number): number => Math.min(1e-7, d * 1e-12);
   if (mode === "flush") return off <= deg && dot(a.dir, b.dir) < 0 ? first(Math.abs(dot(w, b.dir))) : FAR; // (faces that would touch look at each other)
-  if (mode === "parallel" || mode === "parallelAxes") return off <= deg ? 0 : FAR;
-  if (mode === "perpendicular" || mode === "perpendicularAxes") return 90 - off <= deg ? 0 : FAR;
+  if (mode === "parallel" || mode === "parallelAxes") return off <= deg ? 0 : 90 - off <= deg ? Infinity : FAR; // (nearly square to each other: Parallel is not offered, `in_2065`)
+  if (mode === "perpendicular" || mode === "perpendicularAxes") return 90 - off <= deg ? 0 : off <= deg ? Infinity : FAR;
   if (mode === "coaxial") { if (off > deg) return FAR; const along = dot(w, b.dir) / Math.max(1e-12, dot(b.dir, b.dir)); return first(Math.hypot(w[0] - b.dir[0] * along, w[1] - b.dir[1] * along, w[2] - b.dir[2] * along)); }
   return FAR;
 }
