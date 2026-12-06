@@ -7996,3 +7996,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2045 — 2026-12-06 — approval
 > go, build it that way
+
+## in_2046 — 2026-12-06 — question
+> [attached: a screenshot of the slanted block with its top face selected and the pull arrow reading 15; two amber offer bubbles with a ruler icon stand below the body, one with a dashed arrow pointing down at nothing]
+> Okay also while we wait for testing to finish, there is another problem. Did we ever finish our design for making body and sketching constraints use the same system? why are body constraints showing suggested horizontal and vertical suggestions for everything? I thought we had a rule that if something is already perfectly horizontal it cant offer a suggestion to make it vertical and vise versa? Also hovering these bubbles points to nonsense places, not the thing that would actually be changed?
