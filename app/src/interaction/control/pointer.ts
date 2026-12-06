@@ -47,7 +47,7 @@ import { paneAt } from "../panes.ts";
 import type { WorldName } from "../panes.ts";
 import { isHard, isFixed } from "../hard.ts";
 import { doLook, selectedSurface } from "./viewing.ts";
-import { sketchOfSelection } from "../../operation/ownership.ts";
+import { sketchOfSelection, sourcesOf } from "../../operation/ownership.ts";
 import { turnToPlane } from "./section.ts";
 import { sectionNow, doSectionClick, doSectionPane, sheetPlaceAt, placeSection } from "./section.ts";
 import { sketchPlaneOf, pickOpts, withSession, surfacePoint, planeView, animateTo } from "./state.ts";
@@ -673,9 +673,13 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
   const pane = !s.tool && !s.op ? paneUnder(s, i.x, i.y, env) : null;
   if (pane) return doLook({ ...s, menu: null, focus: null, resume: null }, { type: "look", plane: PANE_BUTTON[pane] }, env);
   const pv = projector(s.cam, env.w, env.h).view(i.x, i.y);
-  const cands = candidatesAt(sc, pv, pickOpts(s));
+  const cands0 = candidatesAt(sc, pv, pickOpts(s));
+  // a click on a drawn piece of a line of a hidden sketch (`in_2083`): the line is what is picked, and its sketch is shown (its eye is turned on), so nothing that is drawn cannot be picked
+  const pieceOf = (r: Ref): Ref | null => { const p = sc.parts[r]; return p?.kind === "line" && p.origin === "drawn" && p.derived ? sourcesOf(sc, r)[0] ?? null : null; };
+  const shownNow = !s.tool && !s.op ? [...new Set(cands0.flatMap((c) => { const k = pieceOf(c.ref); const q = k ? sc.parts[k]?.sketch : undefined; return q ? [q] : []; }))] : [];
+  const cands = shownNow.length ? [...new Map(cands0.map((c) => { const k = pieceOf(c.ref); return k ? { ...c, ref: k, kind: sc.parts[k]!.kind } : c; }).map((c) => [c.ref, c] as const)).values()] : cands0;
   const refs = cands.map((c) => c.ref);
-  const base: AppState = { ...s, menu: null, focus: null, resume: null };
+  const base: AppState = { ...s, menu: null, focus: null, resume: null, ...(shownNow.length ? { session: { ...run(s.session, { type: "sketchEyes", set: Object.fromEntries(shownNow.map((k) => [k, true])) }), message: null } } : {}) };
   // a gear tool that is armed for the next gear stays on after a gear is made (`in_688`): a double click on a body then is a person selecting it, not starting a gear: the tool is put away and the double click selects the body
   if (s.tool?.kind === "gear" && i.count >= 2 && !i.shift && s.tool.points.length === 1 && !s.tool.sized && !s.tool.gear?.mesh && !s.tool.gear?.editing && !(s.tool.gear?.typed ?? []).some((x) => x !== "") && refs.some((r) => sc.parts[r]?.origin === "body")) {
     const free = { ...base, tool: null, resume: null };

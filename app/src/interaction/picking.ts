@@ -12,7 +12,7 @@ import type { Vec3 } from "../math/vec.ts";
 import { add, scale, sub, dot } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import { lookup } from "../operation/scene.ts";
-import { consumed } from "../operation/ownership.ts";
+import { consumed, sourcesOf } from "../operation/ownership.ts";
 import { inHiddenBody } from "./objects.ts";
 import { buildTree } from "../operation/collide.ts";
 import type { Tree } from "../operation/collide.ts";
@@ -87,7 +87,9 @@ export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = 
     if (p.kind === "line") { const [a, b] = [scene.parts[p.a], scene.parts[p.b]]; return a?.kind === "corner" && b?.kind === "corner" && ahead(a.at) > 1e-3 && ahead(b.at) > 1e-3; }
     return false;
   };
-  const parts = Object.values(scene.parts).filter((p) => !before(p) && !inHiddenBody(scene, p) && !(opts.world && p.origin === "world" && p.kind === "plane" && p.infinite && p.ref !== opts.world) && !used.has(p.ref) && !(p.kind === "plane" && !!p.section && !!p.hidden) && !((p.kind === "line" || p.kind === "corner") && p.derived) && !(p.kind === "corner" && p.origin === "body" && seamsOf(scene).has(p.ref)));
+  // (a drawn piece of a line of a sketch that is hidden, shown again to outline a region: it can be pointed at, and a click on it takes its line and shows its sketch, `in_2083`)
+  const hiddenPiece = (p: Part): boolean => { if (p.origin !== "drawn") return false; const src = sourcesOf(scene, p.ref); return src.length > 0 && src.every((q) => used.has(q)); };
+  const parts = Object.values(scene.parts).filter((p) => !before(p) && !inHiddenBody(scene, p) && !(opts.world && p.origin === "world" && p.kind === "plane" && p.infinite && p.ref !== opts.world) && !used.has(p.ref) && !(p.kind === "plane" && !!p.section && !!p.hidden) && !(p.kind === "corner" && p.derived) && !(p.kind === "line" && p.derived && !hiddenPiece(p)) && !(p.kind === "corner" && p.origin === "body" && seamsOf(scene).has(p.ref)));
   // surfaces first: only the nearest one counts, plus anything flush with it (a shape drawn on a face, a pane lying in a face); things behind it are hidden
   const surfaces: { p: Part; t: number }[] = [];
   for (const p of parts) {

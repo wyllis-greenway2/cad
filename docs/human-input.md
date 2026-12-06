@@ -8124,3 +8124,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2082 — 2026-12-06 — question
 > [two screenshots: the "a part of this step is gone" model, and a pocket with a selected long line and a black cross]
 > what about fixing the weird selection problems I found earlier? And why can I still only select this line but not the cross line? is that because this file was made before the fix or we never did the fix?
+
+## in_2083 — 2026-12-06 — directive
+> go, build the pick-and-show fix and the region label

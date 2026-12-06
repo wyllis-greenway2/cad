@@ -3,7 +3,7 @@ id: dec_model_panel
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2014, in_2013, in_2011, in_2010, in_2009, in_2008, in_2007, in_2006, in_2005, in_2004, in_2002, in_2001, in_2000, in_1999, in_1994, in_1993, in_1991, in_1989, in_1988, in_1987, in_1986, in_1985, in_612, in_613, in_622, in_632, in_636, in_637, in_638, in_2022, in_2029, in_2074, in_2079
+human_input: in_2014, in_2013, in_2011, in_2010, in_2009, in_2008, in_2007, in_2006, in_2005, in_2004, in_2002, in_2001, in_2000, in_1999, in_1994, in_1993, in_1991, in_1989, in_1988, in_1987, in_1986, in_1985, in_612, in_613, in_622, in_632, in_636, in_637, in_638, in_2022, in_2029, in_2074, in_2079, in_2083
 date: 2026-11-16
 depends_on:
   - dec_history_navigation: the Steps tab is that History, unchanged
@@ -93,6 +93,8 @@ The older text below describes what was built before and is kept where it still 
 - **The place is the History list's:** every window that stands on the left (the gear box, the fastener tool, the questions of Import and Export, the lists opened from the ⋯ list: parameters, constraints, measure) has the History list's corner, width (320), top and look, and a header row, with its title, where the History list has its three buttons. Built in `ui/slot.ts` (the place, the header, who is on top) and `panelShell` (`ui/panelkit.ts`).
 - **They take turns:** the newest covers the others; when it goes, the one under it is there again (the History list is still open under the gear box). The icon in the corner is the cross of the one on top, and pressing it closes that one. The ⋯ list itself stays on the right, out of its own icon.
 - **Sketches made only of body edges and one new arc (`in_2074`):** a step's sketches are all those its figures' sides come from (`sketchesOfStep`), not the first one's, so a sketch that only a region's arc was drawn in has its eye and is shown through the step. Every sketch has an eye (`in_2079`): the person's eye is kept in the scene (`sketchEyes`, the command `sketchEyes`, undoable); with none turned a sketch is shown until a step takes it, then hidden (`sketchShown`, `operation/ownership.ts`). `consumed(scene)` is what is drawn and picked, with the eyes; `usedBySteps(scene)` is what the steps have used, without them, for the solver and for what is refused. A sketch opened with its pencil is shown. A sketch shown through its step (`showSketch`) is kept shown when an eye is pressed, and that eye is turned.
+- **A drawn piece of a hidden sketch (`in_2082`, `in_2083`):** a piece of a line of a hidden sketch that is drawn to outline a region (`consumedFresh`, `in_2031`) can be pointed at (`candidatesAt`, `interaction/picking.ts`: a derived line whose every source is hidden). A click on it picks its line (`d/e_004.s0`) and turns that sketch's eye on (`doClick`, `control/pointer.ts`, `sourcesOf`): nothing drawn is out of reach.
+- **A selected region is named (`in_2082`, `in_2083`):** a region is no sketch, so no sketch row is lit for it; the Sketches list has a lit first row, "Region · Sketch 2, Sketch 5, 3 edges of the body" (`regionRow`, `interaction/panels.ts`), naming the sketches whose lines are its sides and the edges of the body.
 - **Not tried in the page:** built by reading and typecheck.
 
 ## Rationale

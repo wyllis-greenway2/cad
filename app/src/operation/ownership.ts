@@ -186,7 +186,7 @@ function consumedProfile(s: Scene): Set<Ref> {
 
 /** The drawn curves and corners a made name speaks of (a piece `d/arc@e_003.k@...`, a crossing `d/x@e_003.k@e_004.s0@0`): what it was cut from and what it ends on. */
 const TOKEN = /e_\d+\.[a-z0-9]+/g;
-const sourcesOf = (s: Scene, r: Ref): Ref[] => [...new Set((r.match(TOKEN) ?? []).map((t) => `d/${t}` as Ref))].filter((q) => q in s.parts);
+export const sourcesOf = (s: Scene, r: Ref): Ref[] => [...new Set((r.match(TOKEN) ?? []).map((t) => `d/${t}` as Ref))].filter((q) => q in s.parts);
 const partNo = (r: Ref): number => { const m = /e_(\d+)/.exec(r); return m ? Number(m[1]) : -1; };
 
 /** What ties drawn things into one sketch, worked out once for a scene: what stands on each corner, the relations of each part, and the curves that cross, touch or end on each other (read from the names of the pieces). */
