@@ -7987,3 +7987,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2042 — 2026-12-06 — question
 > [attached: a screenshot of a block with a slanted underside and a round pocket in its top; the pocket's floor is selected and its arrow's bubble reads 10.7]
 > while we wait for testing report, what does this number mean? It is showing the thickness of the object from this surface to the other side? but the other side is slanted so it has many surface depths?
+
+## in_2043 — 2026-12-06 — question
+> Would it make more sense to just take a sampling whever the user clicked? so the arrow normal to the breakthrough point on the other side?
