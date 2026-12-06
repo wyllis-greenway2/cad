@@ -2,7 +2,7 @@
 import { iconSvg } from "./icons.ts";
 import { WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
 
-export interface PanelData { kind: string; title: string; rows: { /** its thing was just changed: it flashes once */ flash?: boolean; pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; error?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
+export interface PanelData { kind: string; title: string; rows: { /** its thing was just changed: it flashes once */ flash?: boolean; /** a step that is also the one body it made (`in_2029`): the body */ body?: string; pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; error?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
 export interface PanelHandlers { row(id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick"): void; action(id: string): void; go(id: string, /** to just before the step is made; or to the very beginning */ before?: boolean | "start"): void; tab(id: string): void; insert(): void; edit(id: string): void; set(id: string, key: string, value: number): void; link(id: string, key: string, expr: string): void; param(name: string, expr: string): void; rename(id: string, name: string): void; unparam(name: string): void; undo(): void; redo(): void; close(): void }
 
 export function createPanel(host: HTMLElement, h: PanelHandlers) {
@@ -125,7 +125,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       for (const r of p.rows) {
         if (!barPut && r.future) { el.appendChild(bar()); barPut = true; }
         const row = document.createElement("div");
-        const isBody = r.hidden !== undefined; // (a body's row looks and works the same in every list, `in_1993`)
+        const isBody = r.hidden !== undefined && !r.body; // (a step's row that is also its one body is the step's row, `in_2029`) // (a body's row looks and works the same in every list, `in_1993`)
         if (p.kind === "history" && r.future && r.id.startsWith("later:")) { if (lastStep) row.dataset.step = lastStep; } // (a body to come: the bar over it is the bar over its step)
         else if (p.kind === "history" && !r.child && !r.pickId && !isBody && !r.id.startsWith("sk:")) { row.dataset.step = r.id; lastStep = r.id; for (const w of waiting) w.dataset.before = r.id; waiting = []; }
         else if (p.kind === "history" && (r.pickId?.startsWith("sk:") || (r.future && r.id.startsWith("sk:")))) waiting.push(row);
@@ -182,10 +182,10 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
           shown(lit);
           if (!lit) { row.addEventListener("pointerenter", () => shown(true)); row.addEventListener("pointerleave", () => shown(false)); }
         };
-        if (r.hidden !== undefined) { label.style.opacity = r.hidden ? ".45" : "1"; put(0, btn(iconSvg(r.hidden ? "eyeOff" : "eye"), r.hidden ? "Hidden: show this body" : "Shown: hide this body", () => h.row(r.id, "hide")), r.hidden); }
+        if (r.hidden !== undefined) { label.style.opacity = r.hidden ? ".45" : "1"; put(0, btn(iconSvg(r.hidden ? "eyeOff" : "eye"), r.hidden ? "Hidden: show this body" : "Shown: hide this body", () => h.row(r.body ?? r.id, "hide")), r.hidden); }
         if (r.sketch !== undefined) { const b = btn(iconSvg(r.sketch ? "eye" : "eyeOff"), r.sketch ? "Shown: put the sketch away" : r.id.startsWith("sk:") ? "Hidden: show this sketch" : "Hidden: show the sketch this extrusion was made from", () => h.row(r.id, "sketch")); put(0, b); } // (an eye, as a body has; the pencil is for editing, `in_1987`)
         if (r.draw !== undefined) { const b = btn(iconSvg("pencil"), r.draw ? "This sketch is open: what is drawn belongs to it (Exit sketch closes it)" : "Edit this sketch: the view goes to its plane and what is drawn belongs to it", () => h.row(r.id, "edit")); if (r.draw) b.style.background = "#dff1f0"; put(1, b, r.draw); }
-        if (r.numbers) put(1, btn(iconSvg("pencil"), "Change the numbers of the step that made this body", () => h.row(r.id, "edit")));
+        if (r.numbers) put(1, btn(iconSvg("pencil"), "Change the numbers of the step that made this body", () => h.row(r.body ?? r.id, "edit")));
         if (r.edit) put(1, btn(iconSvg("linear"), "Change the numbers of this repeat", () => h.row(r.id, "edit")));
         if (r.fields?.length) { const b = btn(iconSvg("pencil"), r.open ? "Close the numbers of this step" : "Change the numbers of this step", () => h.edit(r.id)); if (r.open) b.style.background = "#dff1f0"; put(1, b, r.open); }
         if (r.removable) put(2, btn(iconSvg(listKind ? "trash" : "cross"), p.kind === "constraints" ? "Take this constraint away" : p.kind === "parameters" ? "Take this parameter away (refused while something uses it)" : p.kind === "groups" ? "Break this group (what is inside it stays grouped)" : p.kind === "bodies" ? "Delete this body (with the steps and sketches that made it)" : "Take this step out", () => h.row(r.id, "remove")));

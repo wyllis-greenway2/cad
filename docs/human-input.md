@@ -7942,3 +7942,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2028 — 2026-12-06 — question
 > [attached: a screen recording, Screencast_from_2026-12-06_10-18-10.webm]
 > Do you think it is a good idea to go, build the merged body row? It might make the UI simpler for the human but will it cause bugs in the code and or problems in our logic model? Also I noticed an issue where if you move an object, then ctrl z, then modify the object like change its diameter, it flashes back to the position before ctrl z momentarily. See video. I noticed we have this state flash problems a lot, maybe we never did a good root cause fix for this type of problem? what do you think?
+
+## in_2029 — 2026-12-06 — approval
+> go, build the merged body row and do the audit pass

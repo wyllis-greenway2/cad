@@ -468,7 +468,7 @@ function helperAt(s: AppState, g: { handles: Handle[] } | null): { at: Vec3; tex
 const isSectionPlane = (sc: Scene, r: Ref | undefined | null): boolean => { const p = r ? sc.parts[r] : undefined; return p?.kind === "plane" && !!p.section; };
 /** `touch`: a finger is in use (it cannot point at a bubble without tapping it, so what pointing shows is shown another way, `in_1911`). */
 /** The row of the step that is chosen, lit (`in_2007`). */
-function litStep<P extends { rows: { id: string; active: boolean; flash?: boolean }[] } | null>(p: P, id: string | null, flash: readonly string[] = []): P { return p && (id || flash.length) ? { ...p, rows: p.rows.map((r) => (r.id === id || flash.includes(r.id) ? { ...r, ...(r.id === id ? { active: true } : {}), ...(flash.includes(r.id) ? { flash: true } : {}) } : r)) } : p; }
+function litStep<P extends { rows: { id: string; active: boolean; flash?: boolean; body?: string }[] } | null>(p: P, id: string | null, flash: readonly string[] = []): P { const fl = (r: { id: string; body?: string }) => flash.includes(r.id) || (!!r.body && flash.includes(r.body)); /* (a body in its step's row flashes there, `in_2029`) */ return p && (id || flash.length) ? { ...p, rows: p.rows.map((r) => (r.id === id || fl(r) ? { ...r, ...(r.id === id ? { active: true } : {}), ...(fl(r) ? { flash: true } : {}) } : r)) } : p; }
 export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Frame {
   const f = frameBase(s, size, now, touch);
   return { ...f, notices: noticesOf(f) };

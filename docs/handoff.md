@@ -6422,3 +6422,8 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 - **The model flashing back to before an undo.** The kernel on its thread (`app/src/kernel-async.ts`) gives, while it works, "the last result there was": `last`, which was what the thread *finished* last. An answer taken from its cache (the model after Ctrl+Z, or at an earlier step of History) never became `last`. So after a move and its undo, the next change showed the moved model until its own answer came. Now the page tells the kernel each frame which answer is drawn (`Kernel.showing`, called in `main.ts` before `frameOf`), and that is what stands in.
 - **Asked, not built:** one row for a body and the extrude that made it (`in_2027`, `in_2028`): recommended as a change to the list only (`panels.ts`), the model's steps and bodies staying two things; the human decides.
 **Not looked for:** the other places a picture is kept beside the state and can be out of date (the rough preview of a pull, the ghost face, the highlight's key, the sections' thread): each is its own cache with its own rule.
+
+## Handoff 1711
+**`in_2029`, typecheck only; written while the testing session's unit run of `in_2023` was going.**
+- The merged row: `withBodies` and `bodiesOfStep` in `app/src/interaction/panels.ts`; `PanelRow.body`. The row's id is the step's, so the bar, the cross, the numbers and choosing it are the step's as before; the eye and the pencil of a step with no open numbers go to `r.body` (`ui/panel.ts`); `litStep` flashes the row for its body too. The steps to come are merged the same way. The Bodies list is not changed.
+**Expected out of date:** tests that count the History's rows or read a body's row under its step (`modelpanel`, `hiddenbodies`, `historynav`).
