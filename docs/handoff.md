@@ -6546,3 +6546,6 @@ A changes the names every model with a pull gets: a testing session right after 
 - A change that touches what every round-wall pull goes through: a testing session should hold it (`gizmo`, `hollow`, `roundcontinuity` first).
 **Next:** you look at the page; then a testing session; then stage 2.
 
+## Handoff 1728
+**The human tried the wall pulled in on model_35 in the page and said it works (`in_2058`)**: the first of the work since `in_2020` that has been seen. Nothing else of it is known to have been looked at. The unit test `test/wallround.test.ts` is still not run.
+
