@@ -351,7 +351,7 @@ test("offsetting a flat face of the body that has a hole moves every loop of it:
     const cmd = offsetCommand(scene(s), src!, v);
     assert.ok(cmd, `offset ${v}`);
     const t = run(s, cmd!);
-    const radii = parts(t).filter((p) => p.kind === "circle" && p.origin === "drawn" && p.plane !== undefined && Math.abs(atOf((scene(t).parts[p.center] as unknown as { at: [number, number, number] }))[2] - 10) < 1e-6).map((p) => (p.kind === "circle" ? p.radius : 0)).sort((a, b) => a - b);
+    const radii = parts(t).filter((p) => p.kind === "circle" && p.origin === "drawn" && !p.derived && p.plane !== undefined && Math.abs(atOf((scene(t).parts[p.center] as unknown as { at: [number, number, number] }))[2] - 10) < 1e-6).map((p) => (p.kind === "circle" ? p.radius : 0)).sort((a, b) => a - b);
     assert.deepEqual(radii.map((r) => Math.round(r * 1e3) / 1e3), [inner, outer].sort((a, b) => a - b), `offset ${v}: the outer edge ${outer} and the hole ${inner}`);
   }
 });

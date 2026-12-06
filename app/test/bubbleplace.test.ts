@@ -20,8 +20,8 @@ test("it keeps the place it has while that is clear, even if a better one is fre
   memory.set("a", [-28, 0, 0]); // it was left of its spot
   const kept = one(100, 100, { lines: [[[100, 60], [160, 60]]], dots: [] }, memory);
   assert.deepEqual(offsetOf(100, 100, kept), [-28, 0], "the place it had");
-  // now a line right through that place: it goes to a clear one
-  const moved = one(100, 100, { lines: [[[40, 80], [40, 120]], [[30, 100], [75, 100]]], dots: [] }, memory);
+  // now something that comes first stands on that place: it goes to a clear one (drawn lines are no longer dodged, `in_2084`)
+  const moved = one(100, 100, { ...none, rects: [[60, 80, 100, 120]] }, memory);
   assert.notDeepEqual(offsetOf(100, 100, moved), [-28, 0]);
   void first;
 });
@@ -34,7 +34,7 @@ test("a bubble gives way to what comes first (the ring, the number being typed) 
   assert.ok(away.left + 60 <= rect[0] + 3 || away.left >= rect[2] - 3 || away.top + 26 <= rect[1] + 3 || away.top >= rect[3] - 3, "it does not stand on the box");
 });
 
-test("turning the view past a corner does not make a bubble jump about: far fewer changes of place than starting the search again every frame", () => {
+test("turning the view past a corner does not make a bubble jump about: no change of place for lines turning past it (`in_2084`)", () => {
   // a ring of radial lines like a gear's, turned a degree at a time, with a bubble on the rim
   const spokes = 24;
   const run = (keep: boolean): number => {
@@ -56,7 +56,8 @@ test("turning the view past a corner does not make a bubble jump about: far fewe
   const fresh = run(false);
   const kept = run(true);
   console.log(`bubble changed place ${kept} times in a full turn with memory, ${fresh} times without`);
-  assert.ok(kept < fresh, `${kept} changes with memory, ${fresh} without`); // (fewer, not "far fewer", since `in_1915`: with eight places on three rings a fresh search changes place less often than it did, so memory has less to save)
+  assert.equal(kept, 0, `${kept} changes of place with lines turning past it`); // (`in_2084`: drawn lines are not dodged, so a bubble does not move for them at all)
+  void fresh;
 });
 
 test("bubbles on one spot each take a place of their own and do not cover one another (`in_1915`: each is placed by itself, no longer laid in a row)", () => {

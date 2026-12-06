@@ -8151,3 +8151,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2091 — 2026-12-06 — question
 > [a screenshot, a recording and model_48.json] So is it fixed then? What is this? when I cut this part in half with a cross section plane, it shows a plane in the cylinder that was used to cut the hole through the piston head, it only shows when it is cut in half ? Also when the part interacts with itself, shouldn't it just merge the geometry not cut? If I draw the bottom up, then it erases everything except the bottom I drew up? This doesn't even make sense that it would operate like this if it was a negative cut extrusion. Anyway I think that self geometry should merge with itself, and a fresh extruded negative sketch should be a cut extrude if it interacts with a body. What do you think?
+
+## in_2092 — 2026-12-06 — directive
+> run a testing session

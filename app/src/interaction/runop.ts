@@ -1,6 +1,6 @@
 // Making the step of an operation (`operations.opCommand`) and handing it to the session. Pulling or pushing a face the body already has changes the step that made it (`faceedit.ts`); if
 // the steps after it cannot take the new size, the old way is used instead (a prism is added), and it says so.
-import { modeFromFace } from "../operation/extrudemode.ts";
+import { cannotCut } from "../operation/extrudemode.ts";
 import type { Session } from "./session.ts";
 import { scene as sceneOf, run } from "./session.ts";
 import type { Command } from "../operation/commands.ts";
@@ -95,8 +95,8 @@ function runOpCore(sess: Session, op0: Op): { session: Session; cmd: Command } |
       if (done.message || sceneOf(done).steps.length <= sceneOf(sess).steps.length || extrudes.some((c) => c.type === "addStep" && done.outcome.errors[c.step.id])) return { session: done, cmd };
       const grown = count(done) - count(sess);
       const mode = volume(done) < volume(sess) - 1e-6 * Math.max(1, volume(sess)) ? "cut" : grown >= extrudes.length ? "new" : "add"; // (a cut, pieces of their own, or joined to a body they touch)
-      // (a figure on a face of the body says it itself: out of the face adds, into it cuts, `in_2090`; the volume tells the rest)
-      const tagged: Command[] = (extrudes as Extract<Command, { type: "addStep" }>[]).map((c) => ({ ...c, step: { ...c.step, params: { ...c.step.params, mode: (c.step.type === "extrude" ? modeFromFace(sceneOf(done), c.step) : null) ?? mode } } }));
+      // (a step that goes out of a face of the body cannot cut, `in_2090`: where the volume says cut it was a wrong reading)
+      const tagged: Command[] = (extrudes as Extract<Command, { type: "addStep" }>[]).map((c) => ({ ...c, step: { ...c.step, params: { ...c.step.params, mode: mode === "cut" && c.step.type === "extrude" && cannotCut(sceneOf(done), c.step) ? (grown >= extrudes.length ? "new" : "add") : mode } } }));
       const whole: Command = tagged.length === 1 && !drawnParts.length ? tagged[0]! : { type: "batch", commands: [...drawnParts, ...tagged] };
       const again = run(sess, whole);
       if (!again.message) return { session: again, cmd: whole };
