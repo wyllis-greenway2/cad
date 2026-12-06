@@ -7968,3 +7968,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2036 — 2026-12-06 — approval
 > go, build it that way
+
+## in_2037 — 2026-12-06 — question
+> Wouldn't all of this be solved just by having chamfer and fillet operations belonging to a stable edge and just recomputing in order?
