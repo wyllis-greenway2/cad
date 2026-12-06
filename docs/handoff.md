@@ -6332,3 +6332,6 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 
 ## Handoff 1697
 **`in_2012`, typecheck only:** the X Y Z buttons stand at the bottom centre in a row (`controls.update`, `ui/controls.ts`), a trial the human asked for; the selected one's border is 2 px (was 3). **To look at:** the status line begins at the bottom left and a long message can run under the buttons; on a finger the operation bar is at the bottom too; comments elsewhere still say "lower right" (the status line keeps clear of the old place on touch).
+
+## Handoff 1698
+**`in_2013`, questions, answered; nothing built.** Said: the History lists what builds the model (sketches and steps); a change to something already there (a cylinder's diameter is its sketch's circle; a step's number) changes that row and adds none, and is still one undo. The point on a cylinder's rim is the kernel's seam vertex of a closed round edge (the edge begins and ends there); the AI's recommendation, not built: such a point is not offered to the pointer.

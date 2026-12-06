@@ -7889,3 +7889,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2012 — 2026-12-06 — directive
 > can we make the selected blue border of the xyz icon selected be a thinner border, it is really thick now. Can we try placing them in the center bottom of the screen aligned horizontally
+
+## in_2013 — 2026-12-06 — question
+> [attached: a screenshot of a cylinder with a teal ball on one point of its top rim and a pencil icon beside it]
+> what types of operations should show up in our history?  It seems like resizing a cylinder diameter doesn't add anything to history? is that correct or not? Also why can I select this single verticy of a cylinder edge
