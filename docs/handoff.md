@@ -6325,3 +6325,7 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 
 ## Handoff 1695
 **`in_2010`, typecheck only:** a sketch's row was lit while the sketch was shown (its eye on), so a shown sketch stood lit beside a selected body. `sketchRowOf` (`interaction/panels.ts`) lights it when the selection is of that sketch (`chosenSketch`) or it is open. A step's row is still lit only when chosen by its row (`stepSel`), not when its body is picked in the view: the body's row is.
+
+## Handoff 1696
+**`in_2011`, typecheck only (the recording was not opened):** `ui/controls.ts` `turn`: an icon whose window closes keeps its bare cross for the 150 ms the window takes to shrink, then takes its own icon and its round box back with a short fade (a timer, dropped if the window is opened again). `ui/panel.ts`: a row of the three lists does not draw `detail` (it is the row's tooltip); `sketchRowOf` no longer gives "no step is made from it yet". Child rows (a sketch's constraints) keep their line.
+**For the next testing session:** a test that reads that line of a sketch's row is expected to be out of date.

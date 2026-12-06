@@ -7882,3 +7882,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2010 — 2026-12-06 — directive
 > if you have the history open, or sketches bodies etc, when shouldn't selecting them select the row in history or sketches bodies? it seems like it doesn this with bodies but not with sketches, and the first sketch in the row is always selected no matter what, so if you select a body, the first sketch is selected at the same time.
+
+## in_2011 — 2026-12-06 — directive
+> [attached: a screen recording, Screencast_from_2026-12-06_08-13-48.webm]
+> Can we have the icon take a little longer to fade into the icon on menu close? it shows up as a full circle overlaying the box as it closes. It should show up at the same time or after box close to prevent it appearing to be a separate piece. Also I think we should keep the rows simple a new sketch has a bunch of description text saying "no step is made from it yet" that is obvious, lets have it just live as a row in the history with its name icons and or value like extrusions live with their value and name only, the rows should always be the same row height and not stuffed with info

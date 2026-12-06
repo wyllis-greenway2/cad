@@ -134,7 +134,8 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         const label = document.createElement("span");
         label.textContent = r.label;
         label.style.flex = "1";
-        if (r.detail) { label.textContent = ""; const a = document.createElement("div"); a.textContent = r.label; const d = document.createElement("div"); d.textContent = r.detail; d.style.cssText = "font-size:11px;color:#6b6e75;font-weight:400"; label.append(a, d); }
+        if (r.detail && listKind && !r.child) row.title = r.detail; // (a row of the History list is its name and its icons, always the same height: what else there is to say is on the pointer, `in_2011`)
+        else if (r.detail) { label.textContent = ""; const a = document.createElement("div"); a.textContent = r.label; const d = document.createElement("div"); d.textContent = r.detail; d.style.cssText = "font-size:11px;color:#6b6e75;font-weight:400"; label.append(a, d); }
         if (r.error) { label.style.color = "#c0392b"; row.title = r.error; label.textContent = `${r.label} ✕`; } // a step that could not be made: red, the reason on hover
         row.appendChild(label);
         if (r.rename) { // (a body or a sketch: a double click on its name puts a box there to type another; Enter keeps it, Escape leaves it, an empty name gives the number back, `in_1994`)

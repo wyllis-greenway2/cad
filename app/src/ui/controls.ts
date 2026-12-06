@@ -13,6 +13,15 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   host.appendChild(menu);
   // the History list has its own icon, upper left (`in_1986`): it opens the list of steps, and closes it
   const closed = "background:#fff;border-color:#cfd0d4;box-shadow:0 2px 8px rgba(0,0,0,.10)", opened = "background:transparent;border-color:transparent;box-shadow:none"; // (open, the icon is the corner of its window and its cross: it has no box of its own, `in_2000`)
+  // the icon is its window's corner while the window is open; when the window closes it goes back into the icon, and the icon's own round box comes back only once the window is gone, fading in
+  // (`in_2011`: it came back at once, a full circle lying over the window as it shrank, a piece of its own)
+  const waits = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+  const turn = (b: HTMLElement, on: boolean, icon: string, title: string): void => {
+    const w = waits.get(b); if (w !== undefined) { clearTimeout(w); waits.delete(b); }
+    b.title = on ? "Close" : title;
+    if (on) { b.style.transition = ""; b.innerHTML = iconSvg("cross"); b.style.cssText += ";" + opened; return; }
+    waits.set(b, setTimeout(() => { waits.delete(b); b.innerHTML = iconSvg(icon); b.style.transition = "background .18s ease-out, border-color .18s ease-out, box-shadow .18s ease-out"; b.style.cssText += ";" + closed; }, 150));
+  };
   const lists = ([["history", "history", "History: the steps, the bodies and the sketches"]] as const).map(([name, icon, title]) => {
     const b = document.createElement("div");
     b.innerHTML = iconSvg(icon);
@@ -36,10 +45,10 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   return {
     /** The ⋯ button shows a cross while its menu is open, and stands above the menu so it can always be tapped to close it (`in_384`). */
     /** The icon is lit while the History list is open (all steps, or one of its filters). */
-    listOpen(name: string | null) { for (const l of lists) { const on = name === "history" || name === "bodies" || name === "sketches"; if (l.b.dataset.on !== (on ? "1" : "")) { l.b.dataset.on = on ? "1" : ""; l.b.innerHTML = iconSvg(on ? "cross" : l.name); l.b.title = on ? "Close" : l.title; l.b.style.cssText += ";" + (on ? opened : closed); } } },
+    listOpen(name: string | null) { for (const l of lists) { const on = name === "history" || name === "bodies" || name === "sketches"; if (l.b.dataset.on !== (on ? "1" : "")) { l.b.dataset.on = on ? "1" : ""; turn(l.b, on, l.name, l.title); } } },
     /** The History icon flashes for a moment (`in_2001`): something was just put in the list it opens. It begins as the notice arrives under it. */
     flashList() { for (const l of lists) (l.b as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: "0 0 0 0 rgba(26,184,179,0)", background: "#fff" }, { boxShadow: "0 0 0 6px rgba(26,184,179,.35)", background: "#bfe9e7" }, { boxShadow: "0 0 0 12px rgba(26,184,179,0)", background: "#fff" }], { duration: 1300, iterations: 2, delay: 800, easing: "ease-in-out" }); }, // (twice, slowly, `in_2003`)
-    menuOpen(on: boolean) { const t = on ? "cross" : "more"; if (menu.dataset.icon !== t) { menu.dataset.icon = t; menu.innerHTML = iconSvg(t); menu.title = on ? "Close" : "Settings and options"; menu.style.cssText += ";" + (on ? opened : closed); } },
+    menuOpen(on: boolean) { const t = on ? "cross" : "more"; if (menu.dataset.icon !== t) { menu.dataset.icon = t; turn(menu, on, "more", "Settings and options"); } },
     /** A ring round the button of the axis the selected plane lies across (`in_299`); the colour of the buttons is the view's (`facing`). */
     hint(hint: { axis: "X" | "Y" | "Z"; sign: 1 | -1 } | null) {
       buttons.forEach((b, i) => {
