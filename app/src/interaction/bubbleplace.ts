@@ -1,5 +1,6 @@
 // Where the constraint and measure bubbles stand on the screen (`in_061`, `in_151`, `in_259`): each stands above the spot it belongs to, or in the first free place round it, clear of the drawn lines and corners, of the bubbles already put
 // down, and of anything higher up that is in the way (`rects`); bubbles of one spot each take a place of their own round it (`in_1915`). Pure: pixels in, pixels out, so it can be tested without a page.
+// (`in_2084`: only other bubbles and what comes first are avoided, not the drawn lines and corners.)
 // A bubble keeps the place it had while that place is still clear (`memory`): the search for a clear place used to start again every frame, so a bubble jumped between the places round its spot as the camera turned.
 
 export const GAP = 4;
@@ -24,32 +25,14 @@ const BACK_AFTER = 10;
 /** `faded`: no clear place within reach, and it is still under something that comes first (it is shown faint and takes no clicks until a place clears, `in_260`) */
 export interface Put { id: string; left: number; top: number; faded: boolean }
 
-/** Does the segment a-c pass through the rectangle (Liang-Barsky clipping)? */
-function crosses(a: [number, number], c: [number, number], r: [number, number, number, number]): boolean {
-  let [t0, t1] = [0, 1];
-  const [dx, dy] = [c[0] - a[0], c[1] - a[1]];
-  for (const [p, q] of [[-dx, a[0] - r[0]], [dx, r[2] - a[0]], [-dy, a[1] - r[1]], [dy, r[3] - a[1]]] as const) {
-    if (p === 0) { if (q < 0) return false; continue; }
-    const t = q / p;
-    if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
-  }
-  return true;
-}
-
 /** The place of every bubble, in the order given; `memory` is read and updated. */
 export function placeBubbles(want: readonly Want[], obs: Obstacles, memory: Memory): Put[] {
   const taken: [number, number, number, number][] = [];
-  const boxes = obs.lines.map(([a, c]) => [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[0], c[0]), Math.max(a[1], c[1])] as [number, number, number, number]);
-  /** How badly a box is in the way: a corner under it, a line through it, a bubble already there, something that comes first. 0 is clear. */
+  // `in_2084`: a bubble stands at its own place and gives way to nothing but another bubble or what comes first (the ring, the number being typed): drawn lines and corners are no longer dodged,
+  // because the dodging made bubbles hop as a line moved under them and carried a dimension's bubble off from under the hand that dragged it
+  /** How badly a box is in the way: a bubble already there, something that comes first. 0 is clear. */
   const hits = (r: [number, number, number, number]) => {
     let n = 0;
-    for (const [x, y] of obs.dots) if (x > r[0] - 4 && x < r[2] + 4 && y > r[1] - 4 && y < r[3] + 4) n += 2;
-    const big: [number, number, number, number] = [r[0] - 3, r[1] - 3, r[2] + 3, r[3] + 3];
-    for (let k = 0; k < obs.lines.length; k++) {
-      const bx = boxes[k]!;
-      if (bx[2] < big[0] || bx[0] > big[2] || bx[3] < big[1] || bx[1] > big[3]) continue; // (nowhere near)
-      if (crosses(obs.lines[k]![0], obs.lines[k]![1], big)) n++;
-    }
     for (const t of taken) if (r[0] < t[2] + 3 && r[2] > t[0] - 3 && r[1] < t[3] + 3 && r[3] > t[1] - 3) n += 3;
     for (const t of obs.rects ?? []) if (r[0] < t[2] + 3 && r[2] > t[0] - 3 && r[1] < t[3] + 3 && r[3] > t[1] - 3) n += 5; // (the ring and the number being typed come first: a bubble gives way to them)
     return n;
@@ -57,7 +40,7 @@ export function placeBubbles(want: readonly Want[], obs: Obstacles, memory: Memo
   const out: Put[] = [];
   const seen = new Set<string>();
   // every bubble is placed by itself (`in_1650`, `in_1915`: no pills; bubbles of one spot stand round it, each in the first free place, as the rebuild's `dec_mark_placement` has it)
-  for (const p of want) {
+  for (const p of [...want.filter((w) => w.onSpot), ...want.filter((w) => !w.onSpot)]) { // (a number on its own arrow is put first: the others give way to it, so it stays under the hand that drags it)
     const rectAt = (x: number, y: number): [number, number, number, number] => { const left0 = p.x - p.w / 2 + x; return [left0, p.y + y - 13, left0 + p.w, p.y + y + 13]; };
     // the place it had last time, kept while it is still clear: it moves only when something comes to be in the way
     const home: [number, number] = p.onSpot ? [0, 0] : [0, -RADII[0]!];

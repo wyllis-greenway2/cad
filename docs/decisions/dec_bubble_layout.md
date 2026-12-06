@@ -3,7 +3,7 @@ id: dec_bubble_layout
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_259, in_260
+human_input: in_259, in_260, in_2084
 date: 2026-11-10
 depends_on:
   - dec_interaction_spec: the bubbles it lists (constraint and number bubbles, the ring, the helper bubbles) are the ones this entry ranks; a change to what they are changes who gives way to whom
@@ -43,3 +43,5 @@ The jump was a bug and is fixed on its own. How overlapping is resolved is a rul
 - A bubble that gave way **goes back to its own place** once that has been clear for 10 frames in a row (not at the first clear frame, or it would hop as a line sweeps past).
 - The **suggestion row** is behind the ring, the number bubbles, the helper bubble and the constraint bubbles (it was fed in as in front by `in_261`): it slides out of their way, or fades to 0.3 and takes no clicks when there is no room. The hint icons stay in front of the constraint bubbles.
 
+
+**Changed by `in_2084`:** a bubble gives way only to another bubble or to what comes first (the ring, the number being typed). The drawn lines and corners are no longer dodged: the dodging made bubbles hop as a line moved under them, and moved a dimension's bubble off from under the hand that dragged it. A number on its own dashed arrow is placed first, so the others give way to it.

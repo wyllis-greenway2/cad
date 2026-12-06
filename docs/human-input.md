@@ -8127,3 +8127,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2083 — 2026-12-06 — directive
 > go, build the pick-and-show fix and the region label
+
+## in_2084 — 2026-12-06 — directive
+> [two screen recordings] Can we make these bubbles more stable? They are jumping all over the place all the time even when the arent going to collide. Also if I try to drag a dimension it flys out of your hand while dragging. Do we even need this code to reposition? if you drag the suggested constraints even a little they seem to go into another mode that is stable and doesn't move anymore. I think the bubble stability was probably better in the clean branch of the new prototype. Lets see what we can do to make it simple and stable and only avoid overlap when absolutely necessary.
