@@ -8093,3 +8093,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2073 — 2026-12-06 — directive
 > [model_43.json and a screen recording (15:20:57): a part being cut through]
 > okay lets make it so that a whole body could be cut away. Also why cant I cut this part through as shown in the video?
+
+## in_2074 — 2026-12-06 — directive
+> [model_44.json and two screenshots: the Sketches list with Sketch 6 (no eye), and the Export panel standing over the list]
+> Also why does the most recent sketch in this model not have the ability to view it with the eye icon? Also can we make it so that there is a unified menu that is basically the same as the history menu in terms of look and feel layout and size etc. When another system needs one like the gear menu or like file export etc, it places another one in the place of the history data. So basically everything reuses that area. Can we try that?

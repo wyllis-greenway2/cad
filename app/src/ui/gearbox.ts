@@ -7,7 +7,7 @@ import { textButton } from "./look.ts";
 export interface GearBoxHandlers { entry(field: number, text: string): void; enter(): void; cancel(): void }
 
 export function createGearBox(host: HTMLElement, h: GearBoxHandlers) {
-  const el = panelShell(host);
+  const el = panelShell(host, "gear", () => h.cancel());
   let sig = "";
   let inputs: HTMLInputElement[] = [];
   let toggles: (HTMLButtonElement[] | null)[] = [];

@@ -11,7 +11,7 @@ export interface HolePanelView { kinds: { id: string; label: string }[]; sizes: 
 export interface HolePanelHandlers { change(values: HolePanelValues): void; commit(): void; close(): void; /** the hole picked is moved `along` the line and `across` it from where the rules put it, mm (`in_1051`) */ moveBy(along: string, across: string): void; /** the hole picked goes back to where the rules put it */ putBack(): void; /** make points of the holes, to move with the move tools (`in_980`) */ points(): void }
 
 export function createHolePanel(host: HTMLElement, h: HolePanelHandlers) {
-  const el = panelShell(host);
+  const el = panelShell(host, "holes", () => h.close());
   const warn = noteBox("warn");
   const info = noteBox("info");
   const where = noteBox("info");

@@ -88,7 +88,7 @@ export function live(s: Scene): Scene {
 function revealedOn(s: Scene): (r: Ref) => boolean {
   const plane = s.reveal, only = s.revealSketch;
   // (one sketch asked for by its body or its row: only that one of the plane, `in_1960`; a part with no sketch of its own, drawn before sketches were things, goes with the plane as before)
-  return (r) => !!plane && (s.parts[r] as { plane?: Ref | null } | undefined)?.plane === plane && (!only || (sketchIdOf(s, r) ?? only) === only);
+  return (r) => !!plane && (s.parts[r] as { plane?: Ref | null } | undefined)?.plane === plane && (!only || only.split("|").includes(sketchIdOf(s, r) ?? only.split("|")[0]!));
 }
 
 /** The sketches a step is made from (`dec_normal_cad_sketches` stage 7): those of its figures, in their order, each once. None for a step that takes no figures, or whose figures belong to no sketch. */
@@ -96,7 +96,8 @@ export function sketchesOfStep(s: Scene, st: Scene["steps"][number]): string[] {
   if (!usesFigures(st)) return [];
   // (the first side that says: a figure can begin with an edge of the body, which is of no sketch, `in_2031`; then the curves the step's own copies were cut from, `params.used`)
   const usedUp = typeof st.params.used === "string" ? (splitRefs(st.params.used) as Ref[]) : [];
-  const found = figuresOf(st).flatMap((f): string[] => { for (const r of f.outer) { const k = sketchIdOf(s, r); if (k) return [k]; } return []; });
+  // (every sketch a side of the figure comes from, not only the first: a region made of the body's edges and a new arc is of the arc's sketch too, and that sketch is shown through this step, `in_2074`)
+  const found = figuresOf(st).flatMap((f): string[] => f.outer.flatMap((r) => { const k = sketchIdOf(s, r); return k ? [k] : []; }));
   if (!found.length) for (const r of usedUp) { const k = sketchIdOf(s, r); if (k) { found.push(k); break; } }
   return [...new Set<string>(found)];
 }

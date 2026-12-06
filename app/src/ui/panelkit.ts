@@ -1,13 +1,26 @@
 // The shared pieces of the labelled panels that stand still on the left of the page (`in_685` the gear box, `in_931`, `in_932` the fastener tool): the panel itself, a titled section, a row (the name, the box, its unit, a line saying
 // what it is) and the boxes in it, so every tool's settings look and sit the same. They know nothing of what a row means.
-import { textButton } from "./look.ts";
+import { textButton, WINDOW, windowScroll } from "./look.ts";
+import { slot, slotCss, slotHeader } from "./slot.ts";
 
 const BORDER = "#cfd0d4";
-/** The panel: a white card on the left of the page that does not let the pointer through to the view. */
-export function panelShell(host: HTMLElement): HTMLDivElement {
+/**
+ * The panel: the one window of the left (`in_2074`, `ui/slot.ts`): where the History list stands, as large, with the same corner. While it is shown it covers whatever stood there, and the corner's cross closes it with `close`.
+ * `watch` is the element whose display says it is shown (the panel itself unless it stands in a page that is shown and hidden).
+ */
+export function panelShell(host: HTMLElement, id: string, close: () => void, watch?: HTMLElement): HTMLDivElement {
   const el = document.createElement("div");
-  el.style.cssText = "position:fixed;left:14px;top:84px;width:min(300px,calc(100vw - 28px));max-height:calc(100vh - 140px);overflow-y:auto;display:none;box-sizing:border-box;padding:12px 14px;background:#fff;border:1px solid #cfd0d4;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.14);font:13px system-ui,sans-serif;color:#2b2b2d;z-index:9;user-select:none;-webkit-user-select:none";
+  el.style.cssText = `${slotCss};display:none;${WINDOW};padding:4px 14px 12px;z-index:9;user-select:none;-webkit-user-select:none`;
   host.appendChild(el);
+  windowScroll(el);
+  const seen = watch ?? el;
+  let shown = false;
+  new MutationObserver(() => {
+    const now = seen.style.display !== "none";
+    if (now === shown) return;
+    shown = now;
+    if (now) slot.take(id, el, close); else slot.leave(id);
+  }).observe(seen, { attributes: true, attributeFilter: ["style"] });
   for (const t of ["pointerdown", "pointerup", "wheel", "contextmenu", "click"]) el.addEventListener(t, (e) => { e.stopPropagation(); if (t === "contextmenu" && !(e.target instanceof HTMLInputElement)) e.preventDefault(); });
   return el;
 }
@@ -19,12 +32,7 @@ export function noteBox(tone: "warn" | "suggest" | "info"): HTMLDivElement {
   return d;
 }
 export const setNote = (d: HTMLElement, text: string | null | undefined): void => { d.textContent = text ?? ""; d.style.display = text ? "block" : "none"; };
-export function panelTitle(text: string): HTMLDivElement {
-  const t = document.createElement("div");
-  t.textContent = text;
-  t.style.cssText = "font-weight:600;font-size:15px;margin-bottom:6px";
-  return t;
-}
+export const panelTitle = (text: string): HTMLDivElement => slotHeader(text); // (the header row of the window, where the History list has its buttons)
 /** A heading over a group of rows. */
 export function sectionTitle(text: string): HTMLDivElement {
   const t = document.createElement("div");

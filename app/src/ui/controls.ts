@@ -26,7 +26,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     const b = document.createElement("div");
     b.innerHTML = iconSvg(icon);
     b.title = title;
-    b.style.cssText = css + "z-index:11;top:12px;left:12px;width:40px;height:40px;border-radius:20px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)";
+    b.style.cssText = css + "z-index:1002;top:12px;left:12px;width:40px;height:40px;border-radius:20px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)";
     b.addEventListener("click", (e) => { e.stopPropagation(); h.list(name); });
     host.appendChild(b);
     return { name, b, title };

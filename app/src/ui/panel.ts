@@ -1,5 +1,6 @@
 // The list card opened from the ⋯ menu (`in_132`): the bodies with their names, or the history of steps. It displays what the interaction layer says and reports which row was chosen.
 import { iconSvg } from "./icons.ts";
+import { slot, slotHeader, SLOT } from "./slot.ts";
 import { WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
 
 export interface PanelData { kind: string; title: string; rows: { /** its thing was just changed: it flashes once */ flash?: boolean; /** a step that is also the one body it made (`in_2029`): the body */ body?: string; pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; error?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
@@ -7,7 +8,7 @@ export interface PanelHandlers { row(id: string, act: "select" | "remove" | "ske
 
 export function createPanel(host: HTMLElement, h: PanelHandlers) {
   const el = document.createElement("div");
-  el.style.cssText = "position:fixed;left:14px;top:58px;display:none;min-width:200px;max-width:340px;max-height:60vh;overflow:auto;" + WINDOW + ";z-index:9;user-select:none;-webkit-user-select:none";
+  el.style.cssText = `position:fixed;left:${SLOT.left}px;top:${SLOT.top}px;display:none;width:${SLOT.width}px;max-width:calc(100vw - ${2 * SLOT.left}px);max-height:${SLOT.maxHeight};overflow:auto;` + WINDOW + ";z-index:9;user-select:none;-webkit-user-select:none"; // (every window on the left is this one, `in_2074`)
   host.appendChild(el);
   windowScroll(el);
   let sig = "";
@@ -25,7 +26,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
   return {
     update(p: PanelData | null) {
       if (!p) { // (the History list goes back into its icon, `in_2002`)
-        if (!shut) { shut = true; sig = ""; if (wasList) shrinkInto(el, "left", () => { if (shut) el.style.display = "none"; }); else el.style.display = "none"; }
+        if (!shut) { shut = true; sig = ""; slot.leave("list"); if (wasList) shrinkInto(el, "left", () => { if (shut) el.style.display = "none"; }); else el.style.display = "none"; }
         return;
       }
       const wasShut = shut;
@@ -36,24 +37,14 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       el.replaceChildren();
       const lists = p.kind === "history" || p.kind === "bodies" || p.kind === "sketches"; // (the History list has its three buttons at the top and nothing else: no title, no undo and redo, no cross; its icon closes it, `in_1988`)
       // the History list keeps one width, with room kept for its scroll bar, and has no words above its rows (`in_1991`): it stood wider and narrower as a line of words came and went and as the scroll bar showed
-      el.style.width = lists ? "320px" : "";
-      // the History list stands where its icon stood (`in_2000`): the icon is its corner and its cross, and its three buttons are beside it. The other lists (opened from ⋯) stand below the icon.
-      Object.assign(el.style, lists ? { left: `${ICON_AT.side}px`, top: `${ICON_AT.top}px`, maxHeight: "70vh" } : { left: "14px", top: "58px", maxHeight: "60vh" });
+      el.style.width = `${SLOT.width}px`;
+      // the History list stands where its icon stood (`in_2000`): the icon is its corner and its cross, and its three buttons are beside it. The other lists (opened from ⋯) stand in the same place with a title there instead (`in_2074`).
+      Object.assign(el.style, { left: `${SLOT.left}px`, top: `${SLOT.top}px`, maxHeight: SLOT.maxHeight });
       el.style.boxSizing = "border-box";
       wasList = lists;
       el.style.overflowY = "auto"; // (the room for the scroll bar is always kept, so the bar coming and going does not move the rows)
       el.style.setProperty("scrollbar-gutter", "stable");
-      if (!lists) {
-      const head = document.createElement("div");
-        head.style.cssText = "display:flex;align-items:center;gap:4px;padding:2px 4px 6px";
-        const title = document.createElement("span");
-        title.textContent = p.title;
-        title.style.cssText = "font-weight:600;flex:1";
-        head.appendChild(title);
-        if (p.kind === "history") { head.appendChild(btn("↶", "Undo", h.undo)); head.appendChild(btn("↷", "Redo", h.redo)); }
-        head.appendChild(btn(iconSvg("cross"), "Close", h.close));
-        el.appendChild(head);
-      }
+      if (!lists) el.appendChild(slotHeader(p.title)); // (the corner's cross closes it)
       if (p.tabs?.length) {
         const bar = document.createElement("div");
         bar.style.cssText = `display:flex;flex-wrap:wrap;gap:4px;align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;padding:0 4px 4px ${lists ? ICON_AT.size + 2 : 4}px`;
@@ -233,7 +224,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       }
       if (!p.rows.length && p.kind !== "parameters" && !p.sections) { const none = document.createElement("div"); none.textContent = "—"; none.style.cssText = "padding:6px 8px;opacity:.5"; el.appendChild(none); }
       el.style.display = "block";
-      if (wasShut && lists) growFrom(el, "left"); // (out of its icon, `in_2000`)
+      if (wasShut) slot.take("list", el, h.close); // (out of its icon, `in_2000`)
     },
   };
 }

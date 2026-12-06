@@ -71,6 +71,7 @@ import { createSheetChips } from "./ui/sheetchips.ts";
 import { createWorldOrb } from "./ui/worldorb.ts";
 import { createHardMarks } from "./ui/hardmarks.ts";
 import { createPanel } from "./ui/panel.ts";
+import { slot } from "./ui/slot.ts";
 import { hiddenBodyUnder } from "./ui/bodychips.ts";
 import { createControls } from "./ui/controls.ts";
 import { createGearBox } from "./ui/gearbox.ts";
@@ -240,8 +241,9 @@ const toolChip = createToolChip(document.body, () => dispatch({ type: "escape" }
 const controls = createControls(document.body, {
   menu: (x, y) => dispatch({ type: "menu", x, y, button: true }),
   look: (plane) => dispatch({ type: "look", plane }),
-  list: (name) => dispatch({ type: "panel", name: state.panel === "bodies" || state.panel === "sketches" ? state.panel : name }), // (pressed while a filter is on: the list closes)
+  list: (name) => { if (slot.closeTop()) return; dispatch({ type: "panel", name: state.panel === "bodies" || state.panel === "sketches" ? state.panel : name }); }, // (pressed while a filter is on: the list closes; while a window stands in the place, the icon is its cross, `in_2074`)
 });
+slot.onChange(() => controls.listOpen(slot.top ? "history" : null)); // (a question or a panel took the place, or left it: the icon is its cross, `in_2074`)
 const env = () => ({ w: view.size().w, h: view.size().h, now: performance.now() });
 const FILE_NAME = "model.cad.json";
 /** A ring opened in game mode is at the middle of the view and the view is fixed while it is open (`in_467`): the wheel lights one option after another, the mouse turns round it in clicks, a click chooses the lit one wherever the pointer is; a right click, or a click with none lit, closes it. */
@@ -871,7 +873,7 @@ function frame(now: number) {
     { const d = f.done?.text ?? ""; if (d && d !== doneWas) controls.flashList(); doneWas = d; }
     controls.hint(f.lookHint);
     controls.menuOpen(menu.open);
-    controls.listOpen(state.panel);
+    controls.listOpen(slot.top ? "history" : null);
     controls.facing(f.facing);
     hintIcons.update(f.hint?.kinds ?? [], onPage(f.hint?.at));
     // a finger has no hover and cannot drag small arrows: each point of a figure being drawn (the ones set, and the next one, held) has a drag icon, joined to it by a dotted line, and so has an arrow or ring that was tapped; a tap anywhere else sets the point held, or applies (`in_283`..`in_288`)
