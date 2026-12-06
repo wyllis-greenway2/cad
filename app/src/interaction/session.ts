@@ -426,7 +426,9 @@ export const clearSelection = (s: Session): Session => ({ ...s, click: initialCl
 
 /** What the scene would be if this command were done (not done): the compiled scene and its outcome, or null if the command is refused. Used to show an operation's real result while its number is set. */
 export function previewCommand(s: Session, c: Command): { scene: Scene; outcome: CompileOutcome } | null {
-  const r = exec(s.history, c);
+  // what is shown while a number is dragged is the model at the step being worked at, with the command; the steps after it are not made again for it (`in_1995`): at an earlier step every move of the pointer made
+  // them all again, and the kernel's newest answer was for the last of them, so the body drawn flipped between the step in hand and the end of the history
+  const r = exec(s.history.inserting ? { ...s.history, inserting: false } : s.history, c);
   return r.ok ? { scene: r.value.scene, outcome: s.outcomeOf(r.value) } : null;
 }
 /** Why a command would be refused, as `run` would say it (the preview shows what is there, not a move the commit would refuse, `in_366`). */

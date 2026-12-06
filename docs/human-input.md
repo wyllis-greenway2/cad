@@ -7826,3 +7826,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1994 — 2026-12-06 — directive
 > can we have it so you can rename sketches and bodies?
+
+## in_1995 — 2026-12-06 — question
+> [attached: a screen recording, Screencast_from_2026-12-05_21-57-39.webm, and the file model_28.json]
+> Why is this operation so shakey?

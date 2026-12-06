@@ -3,7 +3,7 @@ id: dec_insert_step
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1989, in_489, in_490, in_628, in_629
+human_input: in_1995, in_1989, in_489, in_490, in_628, in_629
 date: 2026-11-16
 depends_on:
   - dec_history_navigation: this is the one place that decision's "doing something at an earlier point drops what comes after" no longer holds, when the human switches Insert here on
@@ -11,6 +11,8 @@ depends_on:
   - prin_history_additive: the history stays a list of commands with a cursor; the insertion puts one command in the list, nothing is rewritten
 ---
 # Insert a step in the middle of the history
+
+**Fixed (`in_1995`):** while a number is dragged at an earlier step, the preview is the model at that step with the change, and the later steps are not made again until it is let go (`previewCommand`); when the step is put in, the model shown is asked of the kernel last (`insertExec`). Before, every move of the pointer made the later steps again and the body drawn flipped between the step in hand and the end of the history.
 
 **Changed (`in_1989`):** the human asked for the Insert here button to go and for work at an earlier step to be made again with the later steps, not to drop them. Inserting is now switched on whenever a step is gone to from the list (`doStepGo`, `interaction/control/history.ts`); there is no switch. If a later step cannot be made again the change is refused and said, as before.
 

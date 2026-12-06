@@ -87,6 +87,9 @@ function insertExec(h: History, c: Command): Result<History> {
     scene = h.derive(r.value);
     snapshots.push(scene);
   }
+  // the model that is shown is the one at the cursor: it is worked out once more, last, so that the newest thing asked of the kernel is the model shown and not the end of the history (`in_1995`: let go, the body
+  // stood without the step just made, "still being worked out", until something else was done)
+  if (tail.length) snapshots[h.cursor + 1] = h.derive({ ...first.value });
   const thinned = thin(snapshots);
   const here = { ...h, commands: [...h.commands.slice(0, h.cursor), c, ...tail], snapshots: thinned, cursor: h.cursor + 1 };
   return ok({ ...here, scene: shown(here, sceneAt(here, h.cursor + 1)) });
