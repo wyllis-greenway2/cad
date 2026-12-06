@@ -137,7 +137,15 @@ function moverHandles(kind: "move" | "rotate" | "both", centre: Vec3, L: number,
   const ball = orbAt("pivot", centre);
   const arrows = (id: string): Handle[] => axisArrows(id, ax, centre, 2 * HALF * L);
   // (the mover's turn handles are arcs, each between the other two axes, so which axis one turns about is plain to see, `in_2020`; a revolve's and a joint's stay full circles)
-  const rings = (): Handle[] => ax.map((d, i) => ring(`rot:${"xyz"[i]}`, centre, d, L * 0.8, i as 0 | 1 | 2, [ax[(i + 1) % 3]!, ax[(i + 2) % 3]!]));
+  // each is half a circle (`in_2031`): the one about the axis that stands most upright lies level, and the other two stand up over it, their two ends on the level plane and their middle at the top
+  const up = [0, 1, 2].reduce((b, i) => (Math.abs(ax[i]![2]) > Math.abs(ax[b]![2]) ? i : b), 0);
+  const middleOf = (i: number): Vec3 => {
+    const d = ax[i]!, flat = normalize(add(ax[(i + 1) % 3]!, ax[(i + 2) % 3]!));
+    if (i === up) return flat;
+    const rise: Vec3 = [-d[2] * d[0], -d[2] * d[1], 1 - d[2] * d[2]]; // (straight up, less what of it is along the axis: the highest way in the arc's plane)
+    return Math.hypot(...rise) > 1e-6 ? normalize(rise) : flat;
+  };
+  const rings = (): Handle[] => ax.map((d, i) => ring(`rot:${"xyz"[i]}`, centre, d, L * 0.8, i as 0 | 1 | 2, middleOf(i)));
   // with the sphere selected both sets are up and they work on the mover itself: the arrows move it, the rings turn its axes
   // move and turn are two tools, each with its own handles, acting on the object (`in_421`); the cross section plane has both, as it has no tool to be in
   if (sphere) return { centre, handles: [...arrows("piv"), ...rings(), ball] };
@@ -145,18 +153,18 @@ function moverHandles(kind: "move" | "rotate" | "both", centre: Vec3, L: number,
   return { centre, handles: kind === "move" ? [...arrows("move"), ball] : [...rings(), ball] };
 }
 
-const ARC_FROM = (-45 * Math.PI) / 180, ARC_SPAN = Math.PI; // (half of the circle, its middle between its two axes, so each crosses the other two a quarter of the way in from its ends, `in_2027`; a quarter was too little, three quarters hid which was which)
 /** A full circle round `axis` through `centre`, so which plane it turns in is plain to see; the arrowhead sits a little way round. */
-function ring(id: string, centre: Vec3, axis: Vec3, R: number, i: 0 | 1 | 2 | null, arc?: readonly [Vec3, Vec3]): Handle {
-  const u = arc ? normalize(arc[0]) : normalize(cross(Math.abs(axis[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], axis));
-  const v = arc ? normalize(arc[1]) : cross(axis, u);
+/** With `middle` (a direction square to the axis): half of the circle, its middle that way and its two ends square to it (`in_2031`). */
+function ring(id: string, centre: Vec3, axis: Vec3, R: number, i: 0 | 1 | 2 | null, middle?: Vec3): Handle {
+  const u = middle ? normalize(cross(middle, axis)) : normalize(cross(Math.abs(axis[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], axis));
+  const v = middle ? normalize(middle) : cross(axis, u);
   const points: Vec3[] = [];
-  const [from, span] = arc ? [ARC_FROM, ARC_SPAN] : [0, Math.PI * 2]; // (an arc: half of the circle, on the side of its two axes)
+  const [from, span] = middle ? [0, Math.PI] : [0, Math.PI * 2];
   for (let k = 0; k <= RING; k++) {
     const t = from + (k / RING) * span;
     points.push(add(centre, scale(add(scale(u, Math.cos(t)), scale(v, Math.sin(t))), R)));
   }
-  return { id, kind: "ring", axis: i, points, dir: axis, head: arc ? RING - 1 : Math.round(RING / 8) };
+  return { id, kind: "ring", axis: i, points, dir: axis, head: middle ? RING - 1 : Math.round(RING / 8) };
 }
 const cornersOf = (scene: Scene, refs: readonly string[]): Vec3[] => refs.map((r) => scene.parts[r]).filter((p): p is Extract<NonNullable<Scene["parts"][string]>, { kind: "corner" }> => p?.kind === "corner").map((p) => p.at);
 /** The box that holds the body's corners, or null with no body. With several bodies the box of the ones selected (`parts`), so the arrows and rings stand in the middle of what is selected, not of everything (`in_291`). */

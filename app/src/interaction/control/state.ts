@@ -131,6 +131,8 @@ export interface AppState {
   showSketch: string | null;
   /** the rows of the History list whose thing was just changed without a row being added (a sketch drawn in or resized, a step's number): they flash for a moment (`in_2014`) */
   rowFlash: { ids: string[]; at: number } | null;
+  /** a step the kernel could not make was taken back when its answer came (`in_2031`): why, kept on the page until something is made, Esc, or `settings.view.tookBackMs`; the message line alone was cleared by the next click, a third of a second later in the human's model_29 */
+  tookBack?: { why: string; at: number } | null;
   /** when a row of a list was last chosen (`in_2022`): for a moment what it selects is drawn through the bodies in front of it, so it is found */
   through: number | null;
   /** the sketch a chosen row shows while it is chosen (a step's id, as `showSketch`), and the step whose row is chosen (`in_2007`): neither changes an eye */

@@ -30,8 +30,8 @@ export function materializeFigures(scene: Scene, figs: readonly Figure[]): { com
   const copyOf = (refs: readonly Ref[]): Ref[] => {
     if (!derivedSides(sc, refs)) return [...refs];
     const loop = loopOf(get, refs);
-    const first = scene.parts[refs[0]!];
-    const plane = first && "plane" in first ? first.plane : null;
+    // (the first side that is on a plane: a figure whose first side is an edge of the body itself, which is on none, was not copied, so its step named the body's edges and its sketch was not found, `in_2031`)
+    const plane = refs.map((r) => scene.parts[r]).map((p) => (p && "plane" in p ? p.plane : null)).find((pl) => !!pl) ?? null;
     const pl = plane ? scene.parts[plane] : undefined;
     if (!loop.ok || !plane || !pl || pl.kind !== "plane") return [...refs];
     const steps = loopSteps(get, refs, loop.corners);

@@ -6453,3 +6453,13 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 ## Handoff 1715
 **The questions of `in_2030` about model_29, model_30 and model-31, answered by reading (two subagents); nothing built for them. The findings are pinned in `docs/roadmap.md` ("Pinned, `in_2030`"); what to build is the human's to say.**
 - Proposed, not built: (1) a step taken back late keeps its reason on the page until it is dismissed; (2) a step made from a figure on a face names its drawn lines (`materialize.ts`, the plane from the first side that has one) and `sketchesOfStep` reads every side, which also mends files saved like model_30; (3) the sides of a figure a cut used are not shown again when only body edges bound what is left; (4) a constraint to a body's corner that the same step's cut takes away lapses without a red flash (touches `inv_constraint_uniformity`); (5) a cut's row, when chosen, flashes the faces it made.
+
+## Handoff 1716
+**`in_2031`: the five of Handoff 1715 built, and the arcs; typecheck only. `operation/` is touched (`materialize.ts`, `ownership.ts`): a testing session is worth asking for (`regions`, `sketchmode`, `modelpanel`, `anchors` and the tests of pieces are the likely ones).**
+- **A step taken back late says why until it is read** (`AppState.tookBack`, set in `afterTakenBack`, shown by `frameOf` when the message line is empty, cleared by Esc, by something made, or after `settings.view.tookBackMs`).
+- **A figure that begins with an edge of the body is copied to drawn lines too** (`materializeFigures`: the plane is that of the first side that has one). `sketchesOfStep` asks every side and then `params.used`; `sketchIdOf` reads the name of a piece that is gone. So such a step has its sketch's row before it, the sketch is hidden with its notice, and files saved before (model_30) find their sketch.
+- **Used sides are shown again only for a region something drawn and still there bounds** (`ownership.ts`).
+- **A constraint of a used-up sketch to a corner of the body that the step took away is not flashed** (`session.ts`, `run`): it holds nothing and says nothing. `inv_constraint_uniformity` is touched: the constraint is still there and still deletable in the Sketches list; only the red flash at the moment of the cut is gone.
+- **A cut's row lights the faces it made** (`partsOfStep` in `control/modal.ts`): the floor (the end of its step) and the flat walls on the sides of its figure. A round wall is not found this way.
+- **The arcs** (`gizmo.ts`, `middleOf`): the level one and two standing over it.
+- **Not built, the human is asked (model_32, pinned in the roadmap):** the pull of a pocket's floor that later steps built on.

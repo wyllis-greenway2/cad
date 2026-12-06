@@ -45,8 +45,9 @@ export { createState } from "./control/state.ts";
  * The kernel's answer for the last step was an error and the step was taken back (the cursor is before where it was): an operation that goes on after the drag (a pull, a revolve, a fillet) stays open, as it does
  * when the step is refused at once, so the arrow can be taken again; anything else is over (`in_648`: a spiral arrow pulled a little made too small an advance and the whole revolve was dropped).
  */
-export function afterTakenBack(s: AppState, before: number): AppState {
+export function afterTakenBack(s: AppState, before: number, now = 0): AppState {
   if (s.session.history.cursor >= before) return s;
+  if (s.session.message) s = { ...s, tookBack: { why: s.session.message, at: now } }; // (the reason stays when the next click clears the message line, `in_2031`)
   return { ...s, drag: null, op: s.op && isLive(s.op) ? { ...s.op, made: false } : null };
 }
 export type { AppState } from "./control/state.ts";
@@ -179,6 +180,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   if (next.deleteAsk && next.deleteAsk === s.deleteAsk && i.type !== "hover" && i.type !== "hoverEnd" && i.type !== "orbit") next = { ...next, deleteAsk: null }; // (the question about a step's cross is for the next press only)
   if (next.cut && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, cut: null }; // (a cut is about the bodies that were selected: choosing something else gives it up)
   if (next.handleSel && (i.type === "begin" || i.type === "runAction")) next = { ...next, handleSel: null }; // (a new operation starts with its arrows alone)
+  if (next.tookBack && (i.type === "escape" || next.session.history.cursor > s.session.history.cursor)) next = { ...next, tookBack: null }; // (read, or something was made: the reason a step was taken back goes)
   // the axes chosen for a free drag belong to the body selected and the move: choosing something else, or a new operation, drops them (`in_299`)
   if (next.lockAxes.length && (next.session.click.selection.join("|") !== s.session.click.selection.join("|") || i.type === "begin" || i.type === "runAction")) next = { ...next, lockAxes: [] };
   // the tape measure shows what it measured for the thing it was applied to, and goes when that is let go or another is chosen (`in_391`)

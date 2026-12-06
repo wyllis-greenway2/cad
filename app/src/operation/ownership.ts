@@ -94,7 +94,11 @@ function revealedOn(s: Scene): (r: Ref) => boolean {
 /** The sketches a step is made from (`dec_normal_cad_sketches` stage 7): those of its figures, in their order, each once. None for a step that takes no figures, or whose figures belong to no sketch. */
 export function sketchesOfStep(s: Scene, st: Scene["steps"][number]): string[] {
   if (!usesFigures(st)) return [];
-  return [...new Set<string>(figuresOf(st).flatMap((f): string[] => { const k = f.outer[0] ? sketchIdOf(s, f.outer[0]) : undefined; return k ? [k] : []; }))];
+  // (the first side that says: a figure can begin with an edge of the body, which is of no sketch, `in_2031`; then the curves the step's own copies were cut from, `params.used`)
+  const usedUp = typeof st.params.used === "string" ? (splitRefs(st.params.used) as Ref[]) : [];
+  const found = figuresOf(st).flatMap((f): string[] => { for (const r of f.outer) { const k = sketchIdOf(s, r); if (k) return [k]; } return []; });
+  if (!found.length) for (const r of usedUp) { const k = sketchIdOf(s, r); if (k) { found.push(k); break; } }
+  return [...new Set<string>(found)];
 }
 /**
  * The sketch a drawn thing belongs to (`dec_normal_cad_sketches` stage 1): its own mark; for a figure, that of its circle or its first side; for a piece or a crossing the plane's curves were cut into, that of the curve
@@ -118,7 +122,7 @@ export function planeOfSketch(s: Scene, kid: string): Ref | null {
 }
 export function sketchIdOf(s: Scene, r: Ref): string | undefined {
   const p = s.parts[r];
-  if (!p) return undefined;
+  if (!p) { const src = r.includes("@") ? sourcesOf(s, r)[0] : undefined; return src ? s.parts[src]?.sketch : undefined; } // (a piece that is no longer there still says in its name what it was cut from: the step that named it used it up, `in_2031`)
   if (p.sketch) return p.sketch;
   if (p.kind === "face") { const first = p.disk ?? p.loop[0]; return first && first !== r ? sketchIdOf(s, first) : undefined; }
   if (r.includes("@")) { const src = sourcesOf(s, r)[0]; return src ? s.parts[src]?.sketch : undefined; }
@@ -244,7 +248,9 @@ function consumedFresh(s: Scene): Set<Ref> {
   const faces = Object.values(s.parts).filter((p): p is Extract<typeof p, { kind: "face" }> => p.kind === "face");
   const used = (f: (typeof faces)[number]) => (!!f.disk && out.has(f.disk)) || (f.loop.length > 0 && f.loop.every((l) => out.has(l)));
   const usedFaces = new Set(faces.filter(used));
-  for (const f of faces) if (!usedFaces.has(f)) for (const l of f.loop) if (l.includes("@") && out.has(l)) {
+  // (only when something drawn that is still there bounds it too: what a cut left between the used sides and the body's new edge is not a region to be used, and its sides hung in the air, `in_2031`)
+  const drawnSide = (l: Ref): boolean => !l.startsWith("b/") && (!l.includes("@") || sourcesOf(s, l).length > 0);
+  for (const f of faces) if (!usedFaces.has(f) && f.loop.some((l) => !out.has(l) && drawnSide(l))) for (const l of f.loop) if (l.includes("@") && out.has(l)) {
     out.delete(l);
     const p = s.parts[l];
     if (p) for (const a of anchorsOf(p)) if (a.includes("@")) out.delete(a);
