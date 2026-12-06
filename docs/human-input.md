@@ -8040,3 +8040,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2059 — 2026-12-06 — directive
 > run a testing session
+
+## in_2060 — 2026-12-06 — question
+> [screenshot: the top face of a cylinder selected, with two amber bubbles beside its rim, a horizontal bar and a vertical bar]
+> why is the suggested constraints on bodies still offering horizontal and vertical on perfectly horizontal surfaces? I thought we did something to make the sketching constraint system be the same as the body constraint system and the sketching system doesn't do this
