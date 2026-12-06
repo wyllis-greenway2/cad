@@ -7787,3 +7787,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1981 — 2026-12-05 — rejection
 > the pull arrow still doesn't show up where I click on chamfer and fillet
+
+## in_1982 — 2026-12-06 — question
+> okay untill then let me ask a few questions. So are we sure it makes sense to have the sketch change when you change the body? for example if you extrude a cylinder, then you increase the diameter of the cylinder by pulling it? Is this how normal cad programs work?
