@@ -7811,3 +7811,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1989 — 2026-12-06 — directive
 > okay can we have it not show all the detailed information about a body and sketch? it should just select the sketch or body. We can have that info available when you select a body and then click the eye and click the tape measure tool. Lets get rid of the insert here button, what is that for? Also why does altering an earlier step drop all past steps? wouldn't it just recompute if possible?
+
+## in_1990 — 2026-12-06 — question
+> Would it make sense to have the history so that you can only go back view earlier steps, edit and recompute, and if you start adding new things it just jumps back to the latest in history instead of erasing all of history?
