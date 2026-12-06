@@ -6500,3 +6500,11 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 - Not built: the thinnest-point mark; pieces of round walls.
 **Next, approved:** merge the wall-pull tests when the subagent reports; stage 1 of `dec_rounds_belong_to_edges`.
 
+## Handoff 1722
+**The 11 wall-pull tests are brought up to date (`in_2036`), merged from the subagent's worktree** (`app/test/gizmo.test.ts`, `dragheld.test.ts`, `hollow.test.ts` only; it ran those three files: 105/105, 1/1, 12/12; typecheck clean, `check_spec` OK). It found no code fault. It measured the known state: a chamfered cylinder made narrower leaves the chamfer ring overhanging (the chamfer does not follow yet).
+**Stage 1 of `dec_rounds_belong_to_edges`: the check that had to come first fails, by reading.** A face pull (`faceExtrude`, `faceExtend`, `cylRadius` in `compiler/kernel/occt/interpreter.mjs`) tells the naming nothing (`tf` is only set by move, turn, scale, reshape), so in `nameFaces` (`facenames.mjs`) the pulled face is on a new plane, matches no name and is named anew `<pull op>:<rank>`; its edges are named by their two faces, so a round made before whose `enames` holds the old name would get "line not found" if the pull were built before it. So stage 1 is three parts, none built:
+- A. the kernel: a pulled face keeps its name (the pull reports the face and the distance; `carried` moves that one name), and answers to the new-style name too (`also`), with the ranks of the other new faces as they are now, so files made before still find their edges;
+- B. `compiler/graph.ts`: a pull step marked so (a param set when it is made, so old files keep their shapes) is put before the run of `edgeMod` ops just before it, and their targets and `together.base` are moved onto it;
+- C. `opCommand`: sets the mark when the steps just before are rounds or chamfers.
+A changes the names every model with a pull gets: a testing session right after it.
+
