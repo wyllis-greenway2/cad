@@ -51,16 +51,8 @@ export function barOf(f: BarFacts, suggestAt: Vec3 | null): Bar | null {
   } else if (f.bodies.length === 1) {
     const b = f.bodies[0]!;
     // (no eye on the body itself: a body is hidden and shown with the eye of its row in the History list, as a sketch is, `in_2005`)
-    if (b.sketch) icons.push({ id: `body:sketch:${b.sketch.step}`, icon: "sketch", title: b.sketch.on ? "The sketch this body was made from is shown: hide it" : "Show the sketch this body was made from", ...(b.sketch.on ? { on: true as const } : {}) });
+    // (no pencil for its sketch and no lock for its constraints on the body either, `in_2016`: the sketch is shown from its row)
     if (f.play && f.play.body === b.ref) icons.push({ id: `body:play:${b.ref}`, icon: f.play.playing ? "pause" : "play", title: f.play.playing ? "Pause the animation" : "Play the animation" });
-    if (f.consFor === b.ref) {
-      const on = f.consOn.includes(b.ref);
-      icons.push({ id: `body:constraints:${b.ref}`, icon: on ? "lock" : "unlock", title: on ? "Constraints of this body are shown: hide them" : "Show every constraint that has to do with this body", ...(on ? { on: true as const } : {}) });
-    }
-    if (f.face) {
-      const on = f.consOn.includes(f.face);
-      icons.push({ id: `body:constraints:${f.face}`, icon: on ? "lock" : "unlock", title: on ? "Constraints of this face are shown: hide them" : "Show every constraint that has to do with this face", ...(on ? { on: true as const } : {}) });
-    }
   }
   if (f.cut) icons.push({ id: `cut:both:${f.cut.step}`, icon: "cutBoth", title: f.cut.both ? "This cut goes through both ways from its plane: tap to cut one way again" : "This cut goes one way from its plane: tap to cut through both ways", ...(f.cut.both ? { on: true as const } : {}) });
   const gear = f.gear ? { part: f.gear.part, items: f.gear.items } : null;

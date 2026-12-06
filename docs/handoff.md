@@ -6345,3 +6345,10 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 
 ## Handoff 1700
 **`in_2015`, typecheck only (not run, not seen in the page).** A round or chamfer's size stops at what its edges can take: `Op.max`, set by `startOp` from `edgeLimit` (`app/src/interaction/operations.ts`), and `valueOf` holds the dragged or typed size to it. The limit is the least, over the edges and the body faces each lies on, of how far the face reaches from the edge, times 0.999; a flat face inside a circular rim gives the radius (less a concentric hole's), a flat face outside the circle (the face a hole is in) goes as far as its points do. **Not held:** a chamfer reopened by its face's push/pull arrow; a typed number shows what was typed until it is applied, if the box does not read `valueOf` (not looked at). **A guess from reading:** the limit for faces that are neither flat nor round walls is the farthest point of the face from the edge, which may be more than the kernel can make; the kernel's own saturation is still behind it.
+
+## Handoff 1701
+**`in_2016`, typecheck only (not run, not seen in the page).**
+- *The pull arrow's number shows at once:* `frameOf` (`app/src/interaction/frame.ts`) no longer waits for the arrow to be selected when the operation is a push / pull, an extrude or a round / chamfer (`oneArrow`); the others keep `in_238`.
+- *No pencil and no lock on a selected body:* taken out of `barOf` (`app/src/interaction/bar.ts`), for a body and for its one selected face. **Left unused** (for `npm run unused`): `BarFacts.consFor`, `consOn`, `face`, `bodies[].sketch`, and the `body:sketch:` and `body:constraints:` branches in `control/modal.ts`. **Lost with the lock:** there is no button now that shows every constraint of a body; said to the human.
+- *Offers between bodies as in a sketch:* a question, answered with a recommendation; nothing built.
+**For the next testing session:** tests that click an arrow to see its number, or that use the body's lock or pencil, are expected to be out of date.
