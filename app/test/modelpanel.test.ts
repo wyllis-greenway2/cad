@@ -38,7 +38,7 @@ test("each sketch is a row of its own before the first step made from it, with i
   let st = three();
   st = reduce(st, { type: "panel", name: "history" }, env);
   const rows = panel(st).rows.filter((r) => !r.child && !r.id.startsWith("b/")); // (a body is a row of its own after the step that made it, `in_2005`)
-  assert.deepEqual(rows.map((r) => r.label), ["Sketch 1", "Extrude 10 mm", "Sketch 2", "Extrude 10 mm", "Move Y 5 mm"]);
+  assert.deepEqual(rows.map((r) => r.label), ["Sketch 1", "Body 1 · Extrude 10 mm", "Sketch 2", "Body 2 · Extrude 10 mm", "Move Y 5 mm"]); // (a step that made one body is one row with it, `in_2029`)
   assert.deepEqual(rows.filter((r) => r.id.startsWith("sk:")).map((r) => r.sketch), [false, false], "each has its eye, not shown");
   assert.ok(rows.filter((r) => !r.id.startsWith("sk:")).every((r) => r.sketch === undefined), "the steps have no sketch button of their own");
 });
@@ -81,19 +81,23 @@ test("the Parameters tab: make, change, tie a step's number by typing a formula,
   assert.match(st.session.message ?? "", /step s_100 uses twice/);
 });
 
-test("the History list: a step's sketch is the row before it and the body it made the row after it, each a row of its own (`in_2005`, `in_2011`: it was listed under the step)", () => {
+test("the History list: a step's sketch is the row before it, and the one body it made is in the step's own row, with the body's eye; choosing the row selects the body (`in_2005`, `in_2029`: the body was a row of its own after it)", () => {
   let st = three();
   st = reduce(st, { type: "panel", name: "history" }, env);
   const rows = panel(st).rows;
   const at = rows.findIndex((r) => r.id === "s_100" && !r.child);
   assert.ok(at >= 0);
   assert.equal(rows[at - 1]!.label, "Sketch 1");
-  const body = rows[at + 1]!;
-  assert.equal(body.label, "Body 1");
-  assert.ok(!body.child, "a row of its own");
-  // a body row selects the body
-  st = reduce(st, { type: "panelRow", id: body.id, act: "select" }, env);
-  assert.deepEqual(st.session.click.selection, [body.id]);
+  const row = rows[at]!;
+  assert.equal(row.label, "Body 1 · Extrude 10 mm");
+  assert.ok(row.body && row.hidden === false, "the body's eye is on the step's row");
+  assert.ok(!rows.some((r) => r.id === row.body), "the body has no row of its own");
+  // the row selects the body
+  st = reduce(st, { type: "panelRow", id: row.id, act: "select" }, env);
+  assert.deepEqual(st.session.click.selection, [row.body]);
+  // and its eye hides the body
+  st = reduce(st, { type: "panelRow", id: row.body!, act: "hide" }, env);
+  assert.equal(panel(st).rows.find((r) => r.id === row.id)!.hidden, true);
 });
 
 test("the Constraints tab lists every constraint with the step whose sketch it is on; choosing one selects its parts, the cross takes it away", () => {
@@ -125,7 +129,7 @@ test("a sketch no step is made from yet is listed after the steps, with no eye; 
   // a step takes it: the row comes before the step, with its eye
   s = run(s, { type: "addStep", step: { id: "s_100", type: "extrude", parts: a.lines, params: { depth: 10 } } } as never);
   rows = rowsOf(s).filter((r) => !r.child && !r.id.startsWith("b/"));
-  assert.deepEqual(rows.map((r) => [r.label, r.sketch]), [["Sketch 1", false], ["Extrude 10 mm", undefined]]);
+  assert.deepEqual(rows.map((r) => [r.label, r.sketch]), [["Sketch 1", false], ["Body 1 · Extrude 10 mm", undefined]]);
 });
 
 import { saveText, openSession } from "../src/interaction/session.ts";
@@ -137,15 +141,15 @@ test("a sketch two steps are made from is listed once; what is drawn after a ste
   assert.deepEqual(rowsOf(s).map((r) => r.label), ["Sketch 1"]);
   s = run(s, { type: "addStep", step: { id: "s_100", type: "extrude", parts: b.lines, params: { depth: 10 } } } as never);
   s = run(s, { type: "addStep", step: { id: "s_101", type: "extrude", parts: a.lines, params: { depth: 10, mode: "new" } } } as never);
-  assert.deepEqual(rowsOf(s).map((r) => r.label), ["Sketch 1", "Extrude 10 mm", "Extrude 10 mm"], "once, before the first step made from it");
+  assert.deepEqual(rowsOf(s).map((r) => r.label), ["Sketch 1", "Body 1 · Extrude 10 mm", "Body 2 · Extrude 10 mm"], "once, before the first step made from it");
   const c = drawRectangle(scene(s), XY, [60, 0, 0], [70, 10, 0], [1, 0, 0], [0, 1, 0]); s = run(s, c.command);
   const rows = rowsOf(s);
-  assert.deepEqual(rows.map((r) => r.label), ["Sketch 1", "Extrude 10 mm", "Extrude 10 mm", "Sketch 2"]);
+  assert.deepEqual(rows.map((r) => r.label), ["Sketch 1", "Body 1 · Extrude 10 mm", "Body 2 · Extrude 10 mm", "Sketch 2"]);
   const back = openSession(kernel, saveText(s));
   assert.ok(back.ok);
   assert.deepEqual(rowsOf(back.value).map((r) => r.label), rows.map((r) => r.label));
   s = undoLast(s);
-  assert.deepEqual(rowsOf(s).map((r) => r.label), ["Sketch 1", "Extrude 10 mm", "Extrude 10 mm"]);
+  assert.deepEqual(rowsOf(s).map((r) => r.label), ["Sketch 1", "Body 1 · Extrude 10 mm", "Body 2 · Extrude 10 mm"]);
 });
 
 test("choosing a sketch's row selects what is drawn in the sketch and shows it while it is chosen", () => {
