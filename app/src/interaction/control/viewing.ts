@@ -121,6 +121,7 @@ export function advance(s: AppState, now: number): AppState {
   if (s.flash && now - s.flash.at >= settings.flash.ms) s = { ...s, flash: null }; // the flash has faded
   if (s.tool?.gear?.bad && now - s.tool.gear.bad.at >= settings.flash.ms) s = { ...s, tool: { ...s.tool, gear: { ...s.tool.gear, bad: undefined } } }; // (so has a gear's number that was put right, `in_690`)
   if (s.recent && now - s.recent.at >= settings.sketch.recentStayMs + settings.sketch.recentFadeMs) s = { ...s, recent: null }; // (what was just drawn is no longer just drawn, `in_1917`)
+  if (s.sketchHid && s.sketchHid.said !== null && now - s.sketchHid.said >= settings.sketch.hiddenStayMs) s = { ...s, sketchHid: null }; // (the notice of a sketch put away has been read, `in_1997`)
   if (s.mixT0 !== null) {
     // the perspective coming in after a straight view was left
     const t0 = s.mixT0 < 0 ? now : s.mixT0;

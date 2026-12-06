@@ -5,7 +5,8 @@ import { planeCutOf, planeOfTool } from "./control/section.ts";
 import { droppedBy } from "./dropped.ts";
 import type { Intent } from "../shared/input.ts";
 import { figureRefs } from "../operation/scene.ts";
-import { sketchIdOf, sketchOfSelection, planeOfSketch } from "../operation/ownership.ts";
+import { sketchIdOf, sketchOfSelection, planeOfSketch, sketchesOfStep } from "../operation/ownership.ts";
+import { linePairs } from "./linepairs.ts";
 import { isLive } from "./operations.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { AppState, Env } from "./control/state.ts";
@@ -122,6 +123,24 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   // a sketch that is open is the one drawn in, whatever else was shown or put away meanwhile (`in_1978`); a sketch tool begun with something of one sketch selected goes on in that sketch
   if (next.sketchOn?.edit && next.session.sketchNow?.id !== next.sketchOn.edit.id) { const pl = planeOfSketch(sceneOf(next.session), next.sketchOn.edit.id); if (pl) next = { ...next, session: { ...next.session, sketchNow: { id: next.sketchOn.edit.id, plane: pl } } }; }
   else if (next.tool && !s.tool && !next.sketchOn?.edit) { const k = sketchOfSelection(sceneOf(s.session), selectionOf(s.session)); if (k && next.session.sketchNow?.id !== k.id) next = { ...next, session: { ...next.session, sketchNow: k } }; }
+  // a step made from a sketch puts the sketch away, and that is said every time, with a way to see it again (`in_1997`, `in_1998`): the sketch's lines, as they stood, fade out, and a notice with
+  // Show stays for a few seconds after the operation is closed. Not for a step that came back (redo, a step gone to), nor while the sketch stays shown through another step.
+  if (next.session.history.scene.steps !== s.session.history.scene.steps && i.type !== "redo" && i.type !== "undo" && i.type !== "stepGo") {
+    const was = s.session.history.scene, now = next.session.history.scene;
+    const had = new Set(was.steps.map((x) => x.id));
+    const st = now.steps.length === was.steps.length + 1 ? now.steps.find((x) => !had.has(x.id)) : undefined;
+    const k = st ? sketchesOfStep(now, st)[0] : undefined;
+    if (st && k && next.showSketch !== st.id && next.session.revealSketch !== k && Object.values(was.parts).some((p) => sketchIdOf(was, p.ref) === k)) {
+      const before = sceneOf(s.session);
+      const others = new Set(Object.values(before.parts).filter((p) => sketchIdOf(before, p.ref) !== k).map((p) => p.ref));
+      next = { ...next, sketchHid: { step: st.id, sketch: k, after: st.type === "pushPull" ? "extrude" : st.type, at: env.now, said: null, pairs: linePairs(before, others) } };
+    }
+  }
+  if (next.sketchHid) {
+    const h = next.sketchHid;
+    if (!next.session.history.scene.steps.some((x) => x.id === h.step) || next.showSketch === h.step || next.sketchOn?.edit?.id === h.sketch) next = { ...next, sketchHid: null }; // (the step was taken back, or the sketch is shown again)
+    else if (h.said === null && !next.op) next = { ...next, sketchHid: { ...h, said: env.now } };
+  }
   if (next.cut && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, cut: null }; // (a cut is about the bodies that were selected: choosing something else gives it up)
   if (next.handleSel && (i.type === "begin" || i.type === "runAction")) next = { ...next, handleSel: null }; // (a new operation starts with its arrows alone)
   // the axes chosen for a free drag belong to the body selected and the move: choosing something else, or a new operation, drops them (`in_299`)
@@ -222,6 +241,8 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
       return { ...s, op: { ...s.op, variable: i.kind === "variable", twoDist: i.kind === "twoDistances", varField: 0 } };
     }
     case "faceKind": return s.op?.kind === "pushpull" ? { ...s, op: { ...s.op, faceKind: i.kind } } : s;
+    case "showHidden": return s.sketchHid ? { ...s, panel: s.panel === "sketches" ? "sketches" : "history", showSketch: s.sketchHid.step, sketchHid: null } : s; // (Show on the notice: the list is opened, and the sketch is shown through its step, its row's eye on, `in_1997`)
+    case "holdHidden": return s.sketchHid && s.sketchHid.said !== null ? { ...s, sketchHid: { ...s.sketchHid, said: env.now } } : s;
     case "holdFlash": return s.flash ? { ...s, flash: { ...s.flash, at: env.now - settings.flash.holdMs } } : s;
     case "group": return doGroup(s);
     case "ungroup": return doUngroup(s);

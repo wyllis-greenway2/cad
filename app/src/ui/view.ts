@@ -40,12 +40,14 @@ export function createView(host: HTMLElement) {
   const overlay = new THREE.Group();
   const marks = new THREE.Group(); // (the middle dots of circles and arcs: never moved by the matrix of a body being dragged)
   const preview = new THREE.Group();
+  const fadeGroup = new THREE.Group(); // (the lines of a sketch a step just put away, going out, `in_1997`)
+  let fadeOf: number[] | null = null;
   const gizmo = new THREE.Group();
   const notes = new THREE.Group();
   const toolpath = new THREE.Group(); // (a manufacturing route's toolpath over the drawing, `in_570`)
   const standGroup = new THREE.Group(); // (the discs that stand for gear bodies the kernel has not made yet, `dec_gear_standin`)
   const thinGroup = new THREE.Group(); // (the places too thin to print, while the Measure tab is open: `in_626`)
-  scene3.add(content, overlay, marks, preview, gizmo, notes, toolpath, thinGroup, standGroup);
+  scene3.add(content, overlay, marks, preview, fadeGroup, gizmo, notes, toolpath, thinGroup, standGroup);
   const world = createWorld(scene3, host);
   const pen = createPen();
   const envMap = new THREE.PMREMGenerator(renderer).fromScene(studio(), 0.04).texture; // a soft studio, only reflected in the body
@@ -318,6 +320,22 @@ export function createView(host: HTMLElement) {
     // what is selected or pointed at is cut where the part is: the teal of a face stops at the section plane, it does not go on into the cut-away space (`in_680`)
     if (clips.length) for (const g of [overlay, marks]) g.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined; for (const mat of Array.isArray(m) ? m : m ? [m] : []) if (!(mat instanceof THREE.ShaderMaterial) || mat.clipping) mat.clippingPlanes = clipsOf(o); });
   };
+  /** The lines of a sketch that was just put away, fading out (`in_1997`): built once for a sketch, then only made fainter. */
+  function setFading(f: { pairs: number[]; alpha: number } | null) {
+    if ((f?.pairs ?? null) !== fadeOf) {
+      fadeOf = f?.pairs ?? null;
+      clearGroup(fadeGroup);
+      if (f) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.Float32BufferAttribute(f.pairs, 3));
+        const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge, transparent: true, depthTest: false }));
+        lines.raycast = () => {};
+        fadeGroup.add(lines);
+      }
+    }
+    const m = (fadeGroup.children[0] as THREE.LineSegments | undefined)?.material as THREE.LineBasicMaterial | undefined;
+    if (m && f) m.opacity = f.alpha;
+  }
   /** The figure being drawn, or the prism an extrude would make (lines; not part of the scene). */
   function setPreview(p: Preview | null, cam: Camera) {
     clearGroup(preview);
@@ -529,5 +547,5 @@ export function createView(host: HTMLElement) {
     renderer.render(scene3, active);
   }
   resize();
-  return { rebuild, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setUnclipped, setBodyMatrix, setHighlight, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { rebuild, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setUnclipped, setBodyMatrix, setHighlight, setFading, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

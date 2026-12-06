@@ -26,6 +26,18 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   refusal.addEventListener("pointerdown", (e) => e.stopPropagation());
   host.appendChild(refusal);
   let hold: (() => void) | null = null;
+  // what the app did by itself, with the button that takes it back (`in_1997`): a pill at the bottom, in the middle
+  const done = document.createElement("div");
+  done.style.cssText = PILL + ";bottom:56px;left:50%;transform:translateX(-50%);max-width:92vw";
+  const dText = document.createElement("span");
+  const dButtons = document.createElement("span");
+  done.append(dText, dButtons);
+  let doneHold: (() => void) | null = null;
+  let doneShown = "";
+  done.addEventListener("pointerenter", () => doneHold?.());
+  done.addEventListener("pointermove", () => doneHold?.());
+  done.addEventListener("pointerdown", (e) => e.stopPropagation());
+  host.appendChild(done);
   // the help on an arrow: it only draws, the pointer passes through it
   const help = document.createElement("div");
   help.style.cssText = "position:fixed;left:0;top:0;display:none;padding:4px 10px;border-radius:13px;background:#1a2b2b;color:#fff;font:12.5px system-ui,sans-serif;white-space:nowrap;pointer-events:none;z-index:9;box-shadow:0 1px 6px rgba(0,0,0,.25)";
@@ -73,6 +85,21 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           rText.textContent = r.text;
           rText.style.display = r.text ? "" : "none"; // (a refusal with no words is the button alone, beside the constraint that flashes, `in_1199`)
           choiceRow(rButtons, act ? [{ id: "go", text: act.label, title: act.title, on: true }] : [], () => send(act!.intent));
+        }
+      }
+      // done
+      const d = of("done");
+      if (!d) { done.style.display = "none"; doneShown = ""; doneHold = null; }
+      else {
+        const act: NoticeAction | undefined = d.action;
+        doneHold = act?.hold ? () => send(act.hold!) : null;
+        done.style.bottom = ctx.touch ? "150px" : "56px";
+        const sig = JSON.stringify([d.text, act?.label]);
+        if (sig !== doneShown) {
+          doneShown = sig;
+          done.style.display = "flex";
+          dText.textContent = d.text;
+          choiceRow(dButtons, act ? [{ id: "go", text: act.label, title: act.title, on: true }] : [], () => send(act!.intent));
         }
       }
       // help
