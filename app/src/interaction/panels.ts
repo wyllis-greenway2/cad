@@ -207,7 +207,8 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
     ...later.map((st): PanelRow => ({ id: st.id, label: stepLabel(st), active: false, removable: false, future: true })),
   ];
   const inserting = !atEnd && !!history.inserting;
-  return { kind: "history", title: "History", rows, ...(atEnd ? {} : { insert: { on: inserting }, note: inserting ? "Inserting after the marked step: what you make goes in here and the faded steps after it are made again." : "Looking at an earlier step. Doing something here drops the faded steps (or choose Insert here to put it in at this point); choose the last step to change numbers." }) };
+  // at an earlier step (`in_1989`): what is made there goes in at that point and the steps after it are made again; there is no button for it. Steps that were undone (not gone to) are dropped by what is made next, as undo does everywhere.
+  return { kind: "history", title: "History", rows, ...(atEnd ? {} : { note: inserting ? "The model as it was at the marked step. What you make now goes in here, and the faded steps after it are made again." : "The faded steps were undone: redo brings them back, and making something new drops them." }) };
 };
 /** The name a sketch goes by: its number. */
 export const sketchLabel = (k: string): string => `Sketch ${Number(k.replace(/^\D+/, "")) || k}`;
@@ -234,7 +235,7 @@ const panelOf0 = (kind: PanelKind | null, scene: Scene, selection: readonly Ref[
 export const panelOf = (kind: PanelKind | null, scene: Scene, selection: readonly Ref[], errors: Record<string, string> = {}, shownSketch: string | null = null, history?: History, editing: string | null = null, /** the sketch that is open to be drawn in (`in_1978`) */ open: string | null = null): Panel | null => {
   const p = kind === "parameters" ? parametersPanel(scene) : kind === "constraints" ? constraintsPanel(scene, selection) : kind === "measure" ? ({ kind: "measure", title: "Measure", rows: [], sections: measureReport(scene, selection) } as Panel) : panelOf0(kind, scene, selection, errors, shownSketch, history, editing, open);
   if (!p || (p.kind !== "history" && p.kind !== "bodies" && p.kind !== "sketches")) return p; // (the parameters, from the "..." list, and the others are lists of their own)
-  // what is selected says its numbers under the list (`in_1986`): the measurements belong to the thing, not to a tab of their own
-  return { ...p, title: "History", tabs: FILTERS.map((t) => ({ ...t, on: t.id === p.kind })), ...(selection.length ? { sections: measureReport(scene, selection) } : {}) };
+  // (a row only selects its sketch or its body, `in_1989`: the numbers of what is selected are the tape measure's, View, Tape measure)
+  return { ...p, title: "History", tabs: FILTERS.map((t) => ({ ...t, on: t.id === p.kind })) };
 };
 

@@ -15,7 +15,9 @@ export function doStepGo(s: AppState, id: string): AppState {
   if (s.repeat) return { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } };
   const at = cursorOfStep(s, id);
   if (at < 0) return s;
-  const moved = clearSelection(goToCursor(s.session, at));
+  // (gone to an earlier step from the list: what is made there is put in at that point and the later steps are made again, `in_1989`; there is no Insert here button to ask for it)
+  const gone = goToCursor(s.session, at);
+  const moved = clearSelection(gone.history.cursor < gone.history.commands.length && !gone.history.inserting ? toggleInserting(gone) : gone);
   return withSession({ ...s, menu: null, op: null, tool: null, drag: null, stepEdit: null }, moved);
 }
 

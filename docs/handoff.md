@@ -6237,3 +6237,7 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 
 ## Handoff 1675
 **`in_1988`, typecheck only:** the History list's top is three buttons (History, Sketches, Bodies; `FILTERS` in `interaction/panels.ts`), with no title, no undo and redo arrows and no cross (`ui/panel.ts`); the upper left icon opens and closes it. The other lists (Parameters, Groups, Measure) keep their title and cross.
+
+## Handoff 1676
+**`in_1989`, typecheck only.** The History list no longer shows the measurements of what is selected (the tape measure has them). The Insert here button is gone: a step gone to from the list (row or bar) switches inserting on (`doStepGo`), so what is made there goes in at that point and the later steps are made again; a step that was undone is still dropped by what is made next. `dec_history_navigation` and `dec_insert_step` say so. The panel's `insert` field and `stepInsert` intent are still in the code, unused by the page.
+**For the next testing session:** tests of Insert here and of "doing something at an earlier step drops the later ones" after going to a step are expected to be out of date (`historynav`, `insertstep` or the like).

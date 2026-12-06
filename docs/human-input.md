@@ -7808,3 +7808,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1988 — 2026-12-06 — directive
 > lets just make it simpler, it should have three buttons at the top only, history, sketches, bodies. No back and forth arrows, no x to close the thing.
+
+## in_1989 — 2026-12-06 — directive
+> okay can we have it not show all the detailed information about a body and sketch? it should just select the sketch or body. We can have that info available when you select a body and then click the eye and click the tape measure tool. Lets get rid of the insert here button, what is that for? Also why does altering an earlier step drop all past steps? wouldn't it just recompute if possible?
