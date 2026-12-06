@@ -7903,3 +7903,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2016 — 2026-12-06 — directive
 > Okay now can we clean up a few things. First can we make the pull arrow show its value as soon as it shows, right now it is hidden unless you click it. Also can we get rid of the pencil and lock icons that show up when a body is selected. And how can we make the suggestion constraints operate more the same as in sketch? Should we make it reuse the same code? Should it operate basically the same way where body surfaces within a certain range of being aligned with others offer alignement clicks with amber indicators and constraints that map them as well? how can we make it obvious, easy for the user to understand because it is the same as sketches, and also not annoying?
+
+## in_2017 — 2026-12-06 — preference
+> shouldn't we keep the system simple and basically always offer a suggested constraint aligned with snaps?
