@@ -1,5 +1,6 @@
 // The operations that take a number (`dec_interaction_spec`): extrude a closed figure, fillet or chamfer lines of the body (one operation: one way is a fillet, the other a chamfer), move, rotate or scale the body.
 // An operation starts from the selection (the menu or a key), shows its number, and is finished by Enter or a click: that adds ONE step to the scene, so it undoes in one go.
+import { bodyOfPart } from "../operation/roundbody.ts";
 import { typedNumber } from "../shared/numbers.ts";
 import { typedLength, units } from "../shared/units.ts";
 import type { Ref } from "../shared/ref.ts";
@@ -474,8 +475,13 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     const n = normalOfPlane(f);
     const edit = faceEdit(scene, f.ref) ?? undefined;
     // the size across the body along the face's normal: from its far side to this face (typing 20 makes a 20 mm block however far the face is now)
-    const along = Object.values(scene.parts).filter((p) => p.kind === "corner" && p.origin === "body").map((p) => dot(n, (p as { at: Vec3 }).at));
-    const thickness = along.length ? Math.max(...along) - Math.min(...along) : 0;
+    // (`in_2021`: from the far side of ITS body to THIS face, not the whole extent of every body: the floor of a pocket 2.5 deep in an 18 mm cylinder read 18, and is 15.5)
+    const own = bodyOfPart(scene, f.ref);
+    const box = own ? (scene.parts[own] as { bbox?: { min: Vec3; max: Vec3 } } | undefined)?.bbox : undefined;
+    const along = box
+      ? [0, 1, 2, 3, 4, 5, 6, 7].map((k) => dot(n, [k & 1 ? box.max[0] : box.min[0], k & 2 ? box.max[1] : box.min[1], k & 4 ? box.max[2] : box.min[2]]))
+      : Object.values(scene.parts).filter((p) => p.kind === "corner" && p.origin === "body" && (!own || bodyOfPart(scene, p.ref) === own)).map((p) => dot(n, (p as { at: Vec3 }).at));
+    const thickness = along.length ? Math.max(0, dot(n, f.at) - Math.min(...along)) : 0;
     return { ok: true, op: { ...base, parts: [f.ref], origin: centroid(pts), normal: n, edit, ...(edit?.kind === "edgeSize" ? { rounded: true } : {}), dim: edit?.kind === "edgeSize" ? { base: edit.value, scale: -1 } : { base: Math.round(thickness * 1e6) / 1e6, scale: 1 } } };
   }
   if (kind === "edge") {
