@@ -7971,3 +7971,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2037 — 2026-12-06 — question
 > Wouldn't all of this be solved just by having chamfer and fillet operations belonging to a stable edge and just recomputing in order?
+
+## in_2038 — 2026-12-06 — question
+> I feel like there must be a logically cleaner way to think about body modifications. Wouldn't the cleanest model be that modifications are always just additive. Fillets and chamfers are edge types not modifications, so they always just follow the edge around. They would belong to an edge and follow it around always, the edge has its position in history, the chamfers and fillets have relation to each other based off when the were applied relative to edge creation and each other?
