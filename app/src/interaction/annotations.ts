@@ -151,7 +151,9 @@ function place(get: Lookup, kind: string, parts: readonly Ref[]): Placed | null 
       if (!c) return null;
       if (!pl) return { at: c.center, lines: [] };
       const rim = add(c.center, scale(normalize(add(pl.u, pl.v)), c.radius));
-      return { at: mid(c.center, rim), lines: [], span: { a: c.center, b: rim, n: normalOfPlane(pl), off: false, heads: 1 } };
+      // (`in_2021`, `in_2022`: the number is a diameter, so its arrow goes right across the circle, a head at each end; from the centre out it read as a radius)
+      const far = add(c.center, scale(normalize(add(pl.u, pl.v)), -c.radius));
+      return { at: mid(c.center, rim), lines: [], span: { a: far, b: rim, n: normalOfPlane(pl), off: false } };
     }
     case "concentric": {
       const c = circles[0] ? roundOf(get, circles[0]) : null;

@@ -152,6 +152,7 @@ export function advance(s: AppState, now: number): AppState {
   if (s.tool?.gear?.bad && now - s.tool.gear.bad.at >= settings.flash.ms) s = { ...s, tool: { ...s.tool, gear: { ...s.tool.gear, bad: undefined } } }; // (so has a gear's number that was put right, `in_690`)
   if (s.recent && now - s.recent.at >= settings.sketch.recentStayMs + settings.sketch.recentFadeMs) s = { ...s, recent: null }; // (what was just drawn is no longer just drawn, `in_1917`)
   if (s.rowFlash && now - s.rowFlash.at >= settings.sketch.rowFlashMs) s = { ...s, rowFlash: null };
+  if (s.through !== null && now - s.through >= settings.view.throughMs) s = { ...s, through: null };
   if (s.sketchHid && s.sketchHid.said !== null && now - s.sketchHid.said >= settings.sketch.hiddenStayMs) s = { ...s, sketchHid: null }; // (the notice of a sketch put away has been read, `in_1997`)
   if (s.mixT0 !== null) {
     // the perspective coming in after a straight view was left

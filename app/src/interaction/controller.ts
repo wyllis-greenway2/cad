@@ -133,7 +133,8 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   if (s.sketchOn && !next.sketchOn && !next.sketchBack && next.session.sketchNow && next.showSketch === s.showSketch) next = { ...next, session: { ...next.session, sketchNow: null } }; // (sketching was left: the sketch is ended, and what is drawn next begins a new one)
   // a sketch that is open is the one drawn in, whatever else was shown or put away meanwhile (`in_1978`); a sketch tool begun with something of one sketch selected goes on in that sketch
   if (next.sketchOn?.edit && next.session.sketchNow?.id !== next.sketchOn.edit.id) { const pl = planeOfSketch(sceneOf(next.session), next.sketchOn.edit.id); if (pl) next = { ...next, session: { ...next.session, sketchNow: { id: next.sketchOn.edit.id, plane: pl } } }; }
-  else if (next.tool && !s.tool && !next.sketchOn?.edit) { const k = sketchOfSelection(sceneOf(s.session), selectionOf(s.session)); if (k && next.session.sketchNow?.id !== k.id) next = { ...next, session: { ...next.session, sketchNow: k } }; }
+  else if (next.tool && !s.tool && !next.sketchOn?.edit) { const k = sketchOfSelection(sceneOf(s.session), selectionOf(s.session)); if (k && next.session.sketchNow?.id !== k.id) next = { ...next, session: { ...next.session, sketchNow: k } };
+    else if (!k && !s.sketchOn && !next.sketchOn && next.session.sketchNow) next = { ...next, session: { ...next.session, sketchNow: null } }; } // (begun with nothing of a sketch selected and no sketch open: what is drawn is a new sketch, `in_2022`)
   // a step made from a sketch puts the sketch away, and that is said every time, with a way to see it again (`in_1997`, `in_1998`): the sketch's lines, as they stood, fade out, and a notice with
   // Show stays for a few seconds after the operation is closed. Not for a step that came back (redo, a step gone to), nor while the sketch stays shown through another step.
   if (next.session.history.scene.steps !== s.session.history.scene.steps && i.type !== "undo" && i.type !== "stepGo") { // (a redo of the step says it again, as its undo took it back, `in_2003`)
@@ -157,6 +158,8 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   }
   // what a row of a list is about is brought into view when it is out of it (`in_2009`): a row chosen, a step's pencil. Not while the bar is dragged: the model is changing under it
   if (((i.type === "panelRow" && (i.act === "select" || i.act === "pick")) || i.type === "stepEdit") && !next.anim) next = bringIntoView(next, selectionOf(next.session), env);
+  if ((i.type === "panelRow" && (i.act === "select" || i.act === "pick")) || i.type === "stepEdit") next = { ...next, through: selectionOf(next.session).length ? env.now : null };
+  else if (next.through !== null && next.session.click.selection !== s.session.click.selection) next = { ...next, through: null };
   // a change to something that has a row already adds no row: the row flashes, so it is seen where the change went (`in_2014`): a sketch whose parts changed, a step whose numbers changed
   if (next.session.history.scene !== s.session.history.scene && next.panel && i.type !== "stepGo") {
     const was = s.session.history.scene, now = next.session.history.scene;

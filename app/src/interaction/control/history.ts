@@ -18,6 +18,26 @@ function cursorOfStep(s: AppState, id: string, before = false): number {
   return -1;
 }
 
+/**
+ * Whether a step was changed again after later steps were made (`in_2021`, `in_2022`): a number of it set at the end, a formula tied to it, a face of its body pulled. Those are later commands: gone to at the
+ * point it was made, the step would stand without them, and a change made there would be undone by them when the later steps are made again. Such a step is opened at the end instead, as it is now.
+ */
+export function stepChangedLater(s: AppState, id: string): boolean {
+  const h = s.session.history;
+  const at = cursorOfStep(s, id);
+  if (at < 0) return false;
+  const pick = (i: number) => { const st = (h.snapshots[i] ?? h.base).steps.find((x) => x.id === id); return st ? JSON.stringify([st.params, st.parts, st.links ?? null]) : null; };
+  const [then, now] = [pick(at), pick(h.commands.length)];
+  return then !== null && now !== null && then !== now;
+}
+/** Back to the end of the history: the model as it is, and what is made is added there. */
+export function doStepEnd(s: AppState): AppState {
+  const h = s.session.history;
+  if (h.cursor >= h.commands.length) return s;
+  const gone = goToCursor(s.session, h.commands.length);
+  return withSession({ ...s, menu: null, op: null, tool: null, drag: null, stepEdit: null }, clearSelection(gone.history.inserting ? toggleInserting(gone) : gone));
+}
+
 /** Go to a step: the model is shown as it was when the step had been made; the steps after it stay (faded in the list) and can be gone back to. */
 export function doStepGo(s: AppState, id: string, before = false, start = false): AppState {
   if (s.repeat) return { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } };

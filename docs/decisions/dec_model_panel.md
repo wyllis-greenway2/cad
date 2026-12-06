@@ -3,7 +3,7 @@ id: dec_model_panel
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2014, in_2013, in_2011, in_2010, in_2009, in_2008, in_2007, in_2006, in_2005, in_2004, in_2002, in_2001, in_2000, in_1999, in_1994, in_1993, in_1991, in_1989, in_1988, in_1987, in_1986, in_1985, in_612, in_613, in_622, in_632, in_636, in_637, in_638
+human_input: in_2014, in_2013, in_2011, in_2010, in_2009, in_2008, in_2007, in_2006, in_2005, in_2004, in_2002, in_2001, in_2000, in_1999, in_1994, in_1993, in_1991, in_1989, in_1988, in_1987, in_1986, in_1985, in_612, in_613, in_622, in_632, in_636, in_637, in_638, in_2022
 date: 2026-11-16
 depends_on:
   - dec_history_navigation: the Steps tab is that History, unchanged
@@ -84,6 +84,8 @@ The older text below describes what was built before and is kept where it still 
 - **Plain rows, and the icon after its window (`in_2011`).** A row of the History, Sketches and Bodies lists is its name (a step's with its value) and its icons, always the same height; nothing is written under it ("no step is made from it yet" is gone; what else there is to say, such as why a sketch is adrift, is on the pointer). When a window closes, its icon's round box comes back only once the window has gone into it, fading in.
 
 - **What is in the list, and a row that flashes (`in_2013`, `in_2014`).** The list holds what builds the model: sketches and steps. A change to something that has a row adds none (a cylinder's diameter is its sketch's circle; a step's number): that row flashes for a moment instead.
+
+**No constraints in the History list (`in_2021` asked, `in_2022` approved):** a sketch's row in the History has no rows of its constraints under it; they are not steps, the list moves by sketches and steps, and undo still goes through each. The Sketches list keeps them under the chosen or open sketch.
 
 ## Rationale
 

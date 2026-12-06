@@ -3,7 +3,7 @@ id: dec_history_navigation
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2006, in_2005, in_1992, in_1989, in_612, in_613, in_621
+human_input: in_2006, in_2005, in_1992, in_1989, in_612, in_613, in_621, in_2022
 date: 2026-11-16
 depends_on:
   - prin_history_additive: the history is a list of commands with a cursor; moving to an earlier point only moves the cursor, nothing is removed
@@ -29,6 +29,8 @@ depends_on:
 - **The pencil of a step** takes the model to that step, in the view and in the list, and opens the step again as it was made: its arrow on the face it moves and its number in the bubble, to be pulled or typed (the end of an extrusion or of a push / pull, the face of a round or a chamfer). When that is closed, kept or given up, the model goes back to the end. A step with no such face has its numbers opened in the list.
 - **A change that later steps cannot follow is kept.** Each later step that cannot be made again stays in the list, red, with why, and does nothing; it is tried again whenever the history is made again from before it, so it comes back by itself when what it needs is there again. It is said when it happens, with Undo as the way back. (Before, such a change was refused.)
 - **A step can be taken out** with its cross, at the end or at an earlier step gone to. Only that step goes; later steps that worked on what it made fail as above. When there are such steps the cross says how many and has to be pressed again.
+
+**A step changed again later is opened at the end (`in_2021` asked, `in_2022` approved; built, not yet run):** a step whose numbers, parts or formulas were changed after later steps were made (a number set at the end, a formula tied to it, a face of its body pulled) is not gone back to by its pencil: it is opened as it is now, at the end, and the change goes after the others. Gone back to, it stood without those changes and a change made there was undone by them when the later steps were made again. A step not changed since is gone back to as before.
 
 ## Rationale
 

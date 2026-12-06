@@ -44,7 +44,7 @@ import { normalOfPlane, roundOf } from "../../operation/part.ts";
 import type { Plane } from "../../operation/part.ts";
 import { doBodyEye, doDeleteBody, doHideBodies, selectedBodies } from "./bodies.ts";
 import { faceEdit } from "../faceedit.ts";
-import { doParamRemove, doStepGo } from "./history.ts";
+import { doParamRemove, doStepGo, stepChangedLater, doStepEnd } from "./history.ts";
 import { bodiesOfSelection } from "../objects.ts";
 import { constraintOwners, sketchLabel, stepOfBody } from "../panels.ts";
 import type { AppState } from "./state.ts";
@@ -114,6 +114,9 @@ function beginTool(s: AppState, kind: ToolKind, now: number, over: Ref | null = 
   }
   const fill = model === "wheel" ? fillOf(s) : null;
   if (fill) return { ...s, tool: { ...make(), plane: worldRef("XY"), points: [fill.center], cursor: fill.center, sized: true, fill, model: { ...armModel("wheel").model!, typed: [String(Math.round(2 * fill.radius * 100) / 100), ...armModel("wheel").model!.typed.slice(1)], focus: true } }, op: null, menu: null }; // (a round object is selected: the wheel fills it, `dec_hub_spoke`)
+  // a drawing tool begun with something of one sketch selected enters that sketch and goes on in it (`in_2021`, `in_2022`): the sketch is opened as its pencil opens it, and the tool is on its plane
+  const into = !model && !cam && kind !== "gear" && !s.sketchOn?.edit && !s.op && !s.repeat ? sketchOfSelection(sceneOf(s.session), selectionOf(s.session)) : null;
+  if (into) { const opened = doSketchEdit({ ...s, tool: null }, into.id, now); if (opened.sketchOn?.edit) return { ...opened, tool: { ...make(), plane: opened.sketchOn.ref }, op: null, menu: null }; }
   const armed: AppState = { ...s, tool: make(), op: null, menu: null };
   const { plane, onSketch } = sketchPlane(s, over);
   if (plane && onSketch) return animateTo({ ...armed, tool: { ...make(), plane: plane.ref, reveal: true } }, planeView(s.cam, plane, false), now);
@@ -853,8 +856,10 @@ function partsOfStep(sc: ReturnType<typeof sceneOf>, id: string): Ref[] {
 }
 export function doStepPencil(s: AppState, id: string | null, now = 0): AppState {
   if (id === null || id === s.stepEdit) return { ...s, stepEdit: null };
-  const gone = doStepGo(s, id);
-  if (gone.session.message) return gone; // (a repeat is open: said)
+  if (s.repeat) return doStepGo(s, id); // (a repeat is open: said)
+  // (a step changed again later is opened as it is now, at the end, and its change goes after the others: the pencil showed the step without them and its change was undone by them, `in_2022`)
+  const gone = stepChangedLater(s, id) ? doStepEnd(s) : doStepGo(s, id);
+  if (gone.session.message) return gone;
   const sc = sceneOf(gone.session);
   // the step is opened again the way it was made, by its kind (`in_2007`): a gear, a cam or a planetary set in its box of numbers, a repeat with its bubbles, a step with a face of its own by that face's arrow
   const about = partsOfStep(sc, id);

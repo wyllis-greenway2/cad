@@ -199,7 +199,7 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
   const shownSketch = shownStep ? sketchesOfStep(scene, shownStep)[0] ?? null : null;
   const hiddenBodies = new Set(scene.hiddenBodies ?? []);
   const chosen = chosenSketch(scene, selection);
-  const sketchRow = (k: string, on: boolean, used: boolean): PanelRow[] => [sketchRowOf(scene, k, on, used, open === k, errors[`sk:${k}`], k === chosen), ...(k === chosen || k === open ? sketchConstraints(scene, k, selection) : [])];
+  const sketchRow = (k: string, on: boolean, used: boolean): PanelRow[] => [sketchRowOf(scene, k, on, used, open === k, errors[`sk:${k}`], k === chosen)]; // (no constraints under it in the History, `in_2022`: they are not steps and a busy sketch flooded the list; the Sketches list has them)
   const rows: PanelRow[] = [
     ...scene.steps.flatMap((st, i): PanelRow[] => {
       const fields = atEnd || history.inserting ? stepFields(st) : []; // (at an earlier step gone to from the list too, `in_1992`)
