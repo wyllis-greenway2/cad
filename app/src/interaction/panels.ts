@@ -191,6 +191,7 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
   const done = new Set(scene.steps.map((x) => x.id));
   const later = end.steps.filter((x) => !done.has(x.id));
   const listed = new Set<string>();
+  const usedLater = new Set(later.flatMap((st) => sketchesOfStep(end, st)));
   const here = new Set(Object.values(scene.parts).flatMap((p) => (p.origin === "drawn" && p.sketch ? [p.sketch] : []))); // (the sketches that are drawn at this point)
   const shownStep = shown ? scene.steps.find((x) => x.id === shown) : undefined;
   const shownSketch = shownStep ? sketchesOfStep(scene, shownStep)[0] ?? null : null;
@@ -212,11 +213,13 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
       return [...before, { id: st.id, label: stepLabel(st), active: false, removable: atEnd, current: !atEnd && i === scene.steps.length - 1, ...(st.type === "pattern" ? { edit: true } : {}), ...(st.type === "extrude" && !sketchesOfStep(scene, st).length ? { sketch: shown === st.id } : {}), ...(errors[st.id] ? { error: errors[st.id] } : {}), ...(fields.length ? { fields, open: editing === st.id } : {}) }, ...kids];
     }),
     // (the sketches no step is made from yet: after the steps, in the order they were begun; they are in view, so they have no eye)
-    ...[...new Set(Object.values(scene.parts).flatMap((p) => (p.origin === "drawn" && p.sketch && !listed.has(p.sketch) ? [p.sketch] : [])))].sort().flatMap((k) => sketchRow(k, false, false)),
+    ...[...new Set(Object.values(scene.parts).flatMap((p) => (p.origin === "drawn" && p.sketch && !listed.has(p.sketch) ? [p.sketch] : [])))].sort().flatMap((k) => (usedLater.has(k) ? sketchRow(k, false, false).map((r): PanelRow => { if (r.id !== `sk:${k}`) return r; const { detail: _later, ...rest } = r; return rest; }) : sketchRow(k, false, false))), // (one a step to come is made from does not say that none is, `in_2002`)
     // (the steps to come, faded, each after the sketches it is made from that are not drawn yet at this point, faded too: the bar taken to the very beginning leaves the whole list under it, `in_2001`)
     ...later.flatMap((st): PanelRow[] => [
       ...sketchesOfStep(end, st).filter((k) => !listed.has(k) && !here.has(k)).map((k): PanelRow => { listed.add(k); return { id: `sk:${k}`, label: sketchLabel(k, end), active: false, removable: false, future: true }; }),
       { id: st.id, label: stepLabel(st), active: false, removable: false, future: true },
+      // (and the bodies it makes, faded: the list keeps its rows as the bar goes up and down it, `in_2002`)
+      ...Object.values(end.parts).filter((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${st.id}` || p.id.startsWith(`x_${st.id}.`))).map((p): PanelRow => ({ id: `later:${p.ref}`, label: bodyLabel(end, p.ref), active: false, removable: false, future: true })),
     ]),
   ];
   const inserting = !atEnd && !!history.inserting;

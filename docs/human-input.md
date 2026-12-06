@@ -7851,3 +7851,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2001 — 2026-12-06 — directive
 > I think the history bar should be able to go back basically as far as all operations even to before the first sketch? What do you think? Also the sketch vanishes immediately on extrude, then comes back and then fades away after extrude drag end. Also can we have the message even more obvious? it could animate from the sketch up to the upper left next to the history and have a little arrow pointing at the history icon and flash it for a moment, this makes it really obvious that it was put in history. Also the history and ... icons are not centered in their icon bodies.
+
+## in_2002 — 2026-12-06 — directive
+> [attached: a screen recording, Screencast_from_2026-12-06_07-32-41.webm]
+> Can we have the menus animate closed as smoothly as they animate open? maybe the same animation but in reverse? Also can we have all four of their corners the same radius? Also why does the history now hide rows as I move the history bar up and down? Also can we make the scroll bar thing prettier in the menu? see it cuts through the edge of the box.

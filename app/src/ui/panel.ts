@@ -1,6 +1,6 @@
 // The list card opened from the ⋯ menu (`in_132`): the bodies with their names, or the history of steps. It displays what the interaction layer says and reports which row was chosen.
 import { iconSvg } from "./icons.ts";
-import { WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, growFrom } from "./look.ts";
+import { WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
 
 export interface PanelData { kind: string; title: string; rows: { pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; error?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
 export interface PanelHandlers { row(id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick"): void; action(id: string): void; go(id: string, /** to just before the step is made; or to the very beginning */ before?: boolean | "start"): void; tab(id: string): void; insert(): void; edit(id: string): void; set(id: string, key: string, value: number): void; link(id: string, key: string, expr: string): void; param(name: string, expr: string): void; rename(id: string, name: string): void; unparam(name: string): void; undo(): void; redo(): void; close(): void }
@@ -9,7 +9,9 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
   const el = document.createElement("div");
   el.style.cssText = "position:fixed;left:14px;top:58px;display:none;min-width:200px;max-width:340px;max-height:60vh;overflow:auto;" + WINDOW + ";z-index:9;user-select:none;-webkit-user-select:none";
   host.appendChild(el);
+  windowScroll(el);
   let sig = "";
+  let shut = true, wasList = false;
   const btn = (text: string, title: string, on: () => void): HTMLElement => {
     const b = document.createElement("div");
     b.innerHTML = text;
@@ -22,8 +24,12 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
   };
   return {
     update(p: PanelData | null) {
-      if (!p) { el.style.display = "none"; sig = ""; return; }
-      const wasShut = el.style.display === "none";
+      if (!p) { // (the History list goes back into its icon, `in_2002`)
+        if (!shut) { shut = true; sig = ""; if (wasList) shrinkInto(el, "left", () => { if (shut) el.style.display = "none"; }); else el.style.display = "none"; }
+        return;
+      }
+      const wasShut = shut;
+      if (shut) { shut = false; stay(el); }
       const now = JSON.stringify(p);
       if (now === sig) return;
       sig = now;
@@ -32,9 +38,10 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       // the History list keeps one width, with room kept for its scroll bar, and has no words above its rows (`in_1991`): it stood wider and narrower as a line of words came and went and as the scroll bar showed
       el.style.width = lists ? "320px" : "";
       // the History list stands where its icon stood (`in_2000`): the icon is its corner and its cross, and its three buttons are beside it. The other lists (opened from ⋯) stand below the icon.
-      Object.assign(el.style, lists ? { left: `${ICON_AT.side}px`, top: `${ICON_AT.top}px`, borderTopLeftRadius: `${ICON_AT.size / 2}px`, maxHeight: "70vh" } : { left: "14px", top: "58px", borderTopLeftRadius: "", maxHeight: "60vh" });
+      Object.assign(el.style, lists ? { left: `${ICON_AT.side}px`, top: `${ICON_AT.top}px`, maxHeight: "70vh" } : { left: "14px", top: "58px", maxHeight: "60vh" });
       el.style.boxSizing = "border-box";
-      el.style.overflowY = lists ? "scroll" : "auto";
+      wasList = lists;
+      el.style.overflowY = "auto"; // (the room for the scroll bar is always kept, so the bar coming and going does not move the rows)
       el.style.setProperty("scrollbar-gutter", "stable");
       if (!lists) {
       const head = document.createElement("div");
@@ -112,13 +119,15 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         });
         return b;
       };
+      let lastStep = "";
       let waiting: HTMLElement[] = []; // (the sketch rows that stand before the next step's row)
       let barPut = p.kind !== "history" || !p.rows.some((r) => !r.child && !r.pickId);
       for (const r of p.rows) {
         if (!barPut && r.future) { el.appendChild(bar()); barPut = true; }
         const row = document.createElement("div");
         const isBody = r.hidden !== undefined; // (a body's row looks and works the same in every list, `in_1993`)
-        if (p.kind === "history" && !r.child && !r.pickId && !isBody && !r.id.startsWith("sk:")) { row.dataset.step = r.id; for (const w of waiting) w.dataset.before = r.id; waiting = []; }
+        if (p.kind === "history" && r.future && r.id.startsWith("later:")) { if (lastStep) row.dataset.step = lastStep; } // (a body to come: the bar over it is the bar over its step)
+        else if (p.kind === "history" && !r.child && !r.pickId && !isBody && !r.id.startsWith("sk:")) { row.dataset.step = r.id; lastStep = r.id; for (const w of waiting) w.dataset.before = r.id; waiting = []; }
         else if (p.kind === "history" && (r.pickId?.startsWith("sk:") || (r.future && r.id.startsWith("sk:")))) waiting.push(row);
         row.style.cssText = `display:flex;align-items:center;gap:6px;box-sizing:border-box;${WINDOW_ROW};cursor:${p.kind === "bodies" || p.kind === "groups" || p.kind === "history" || p.kind === "sketches" || p.kind === "constraints" ? "pointer" : "default"};background:${r.active || r.current ? ROW_LIT : ""};opacity:${r.future ? ".45" : "1"}`;
         if (listKind && !(r.active || r.current)) { row.addEventListener("pointerenter", () => (row.style.background = ROW_HOVER)); row.addEventListener("pointerleave", () => (row.style.background = "")); } // (as a row of the ⋯ list is, `in_2000`)
@@ -172,7 +181,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         if (p.kind === "constraints") row.addEventListener("click", () => h.row(r.id, "select"));
         if (r.child) { row.style.marginLeft = "20px"; row.style.padding = "3px 8px"; row.style.fontSize = "12px"; row.title = r.child === "pick" ? "Select this sketch and show it" : "Select"; row.addEventListener("click", () => h.row(r.pickId ?? r.id, r.child!)); }
         else if ((p.kind === "history" || p.kind === "sketches") && r.pickId) { row.title = "Select what is drawn in this sketch"; row.addEventListener("click", () => h.row(r.pickId!, "pick")); } // (a sketch's own row, `dec_normal_cad_sketches` stage 7)
-        else if (p.kind === "history" && !isBody) { row.title = r.future ? "A step that comes after: go to it" : "Go to this step: the model as it was when it had been made"; row.addEventListener("click", () => h.go(r.id)); }
+        else if (p.kind === "history" && !isBody) { row.title = r.future ? "A step that comes after: go to it" : "Go to this step: the model as it was when it had been made"; row.addEventListener("click", () => h.go(row.dataset.step ?? r.id)); }
         if (r.current) label.style.fontWeight = "600";
         el.appendChild(row);
         if (r.open && r.fields) {

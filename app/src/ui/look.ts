@@ -68,14 +68,38 @@ export function guardOpenClicks(el: HTMLElement, ms = 450): () => void {
 
 // THE ONE LOOK OF A WINDOW THAT AN ICON OPENS (`in_2000`): the ⋯ list and the History list are the same box with the same rows. The box stands where its icon stood, so the icon is its corner and
 // turns into the cross that closes it; it grows out of that corner.
-export const WINDOW = "background:#fff;border:1px solid #cfd0d4;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.14);padding:4px;font:14px system-ui,sans-serif;color:#2b2b2d";
+export const WINDOW = "background:#fff;border:1px solid #cfd0d4;border-radius:20px;box-shadow:0 6px 24px rgba(0,0,0,.14);padding:4px;font:14px system-ui,sans-serif;color:#2b2b2d"; // (every corner as round as the icon it comes out of, `in_2002`)
 export const WINDOW_ROW = "padding:11px 14px;border-radius:7px;min-height:22px"; // (tap targets of about 44 px)
 export const ROW_HOVER = "#eef6f6";
 export const ROW_LIT = "#dff1f0";
 /** where the icons that open a window stand, and their size: the window's corner is the icon's */
 export const ICON_AT = { top: 12, side: 12, size: 40 };
+const moving = new WeakMap<HTMLElement, Animation>();
+const FRAMES = [{ transform: "scale(.12)", opacity: 0.3 }, { transform: "scale(1)", opacity: 1 }];
 /** The window comes out of its icon: it grows from the corner the icon is in. */
 export function growFrom(el: HTMLElement, side: "left" | "right"): void {
+  moving.get(el)?.cancel();
   el.style.transformOrigin = `top ${side}`;
-  (el as { animate?: HTMLElement["animate"] }).animate?.([{ transform: "scale(.12)", opacity: 0.3 }, { transform: "scale(1)", opacity: 1 }], { duration: 150, easing: "ease-out" });
+  const a = (el as { animate?: HTMLElement["animate"] }).animate?.(FRAMES, { duration: 150, easing: "ease-out" });
+  if (a) moving.set(el, a);
+}
+/** The window goes back into its icon (`in_2002`): the same, the other way round, and `then` once it is gone (at once where nothing can be animated). A window that is opened again meanwhile stays. */
+export function shrinkInto(el: HTMLElement, side: "left" | "right", then: () => void): void {
+  moving.get(el)?.cancel();
+  el.style.transformOrigin = `top ${side}`;
+  const a = (el as { animate?: HTMLElement["animate"] }).animate?.([...FRAMES].reverse(), { duration: 150, easing: "ease-in" });
+  if (!a) { then(); return; }
+  moving.set(el, a);
+  a.onfinish = () => { if (moving.get(el) === a) { moving.delete(el); then(); } };
+}
+/** A window that is opened while it was going away stays as it is. */
+export function stay(el: HTMLElement): void { moving.get(el)?.cancel(); moving.delete(el); }
+/** The scroll bar of a window (`in_2002`): thin, with no arrows, and kept clear of the round corners it cut through. */
+export function windowScroll(el: HTMLElement): void {
+  el.classList.add("cad-window");
+  if (document.getElementById("cad-window-style")) return;
+  const st = document.createElement("style");
+  st.id = "cad-window-style";
+  st.textContent = ".cad-window::-webkit-scrollbar{width:10px}.cad-window::-webkit-scrollbar-track{background:transparent;margin:20px 0}.cad-window::-webkit-scrollbar-thumb{background:#c9cbd0;border-radius:5px;border:3px solid #fff}.cad-window::-webkit-scrollbar-button{display:none}@supports not selector(::-webkit-scrollbar){.cad-window{scrollbar-width:thin;scrollbar-color:#c9cbd0 transparent}}";
+  document.head.appendChild(st);
 }
