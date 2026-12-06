@@ -12,14 +12,15 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   menu.addEventListener("click", (e) => { e.stopPropagation(); const r = menu.getBoundingClientRect(); h.menu(r.left, r.bottom + 6); });
   host.appendChild(menu);
   // the History list has its own icon, upper left (`in_1986`): it opens the list of steps, and closes it
+  const closed = "background:#fff;border-color:#cfd0d4;box-shadow:0 2px 8px rgba(0,0,0,.10)", opened = "background:transparent;border-color:transparent;box-shadow:none"; // (open, the icon is the corner of its window and its cross: it has no box of its own, `in_2000`)
   const lists = ([["history", "history", "History: the steps, the bodies and the sketches"]] as const).map(([name, icon, title]) => {
     const b = document.createElement("div");
     b.innerHTML = iconSvg(icon);
     b.title = title;
-    b.style.cssText = css + "top:12px;left:12px;width:40px;height:40px;border-radius:20px;box-sizing:border-box;padding:10px;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)";
+    b.style.cssText = css + "z-index:11;top:12px;left:12px;width:40px;height:40px;border-radius:20px;box-sizing:border-box;padding:10px;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)";
     b.addEventListener("click", (e) => { e.stopPropagation(); h.list(name); });
     host.appendChild(b);
-    return { name, b };
+    return { name, b, title };
   });
 
   const buttons = (["X", "Y", "Z"] as const).map((name) => {
@@ -35,8 +36,8 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   return {
     /** The ⋯ button shows a cross while its menu is open, and stands above the menu so it can always be tapped to close it (`in_384`). */
     /** The icon is lit while the History list is open (all steps, or one of its filters). */
-    listOpen(name: string | null) { for (const l of lists) { const on = name === "history" || name === "bodies" || name === "sketches"; if (l.b.dataset.on !== (on ? "1" : "")) { l.b.dataset.on = on ? "1" : ""; l.b.style.background = on ? "#dff1f0" : "#fff"; } } },
-    menuOpen(on: boolean) { const t = on ? "cross" : "more"; if (menu.dataset.icon !== t) { menu.dataset.icon = t; menu.innerHTML = iconSvg(t); menu.style.background = on ? "#dff1f0" : "#fff"; } },
+    listOpen(name: string | null) { for (const l of lists) { const on = name === "history" || name === "bodies" || name === "sketches"; if (l.b.dataset.on !== (on ? "1" : "")) { l.b.dataset.on = on ? "1" : ""; l.b.innerHTML = iconSvg(on ? "cross" : l.name); l.b.title = on ? "Close" : l.title; l.b.style.cssText += ";" + (on ? opened : closed); } } },
+    menuOpen(on: boolean) { const t = on ? "cross" : "more"; if (menu.dataset.icon !== t) { menu.dataset.icon = t; menu.innerHTML = iconSvg(t); menu.title = on ? "Close" : "Settings and options"; menu.style.cssText += ";" + (on ? opened : closed); } },
     /** A ring round the button of the axis the selected plane lies across (`in_299`); the colour of the buttons is the view's (`facing`). */
     hint(hint: { axis: "X" | "Y" | "Z"; sign: 1 | -1 } | null) {
       buttons.forEach((b, i) => {

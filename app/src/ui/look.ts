@@ -65,3 +65,17 @@ export function guardOpenClicks(el: HTMLElement, ms = 450): () => void {
   el.addEventListener("click", (e) => { if (performance.now() < until) { e.stopPropagation(); e.preventDefault(); } }, true);
   return () => { until = performance.now() + ms; };
 }
+
+// THE ONE LOOK OF A WINDOW THAT AN ICON OPENS (`in_2000`): the ⋯ list and the History list are the same box with the same rows. The box stands where its icon stood, so the icon is its corner and
+// turns into the cross that closes it; it grows out of that corner.
+export const WINDOW = "background:#fff;border:1px solid #cfd0d4;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.14);padding:4px;font:14px system-ui,sans-serif;color:#2b2b2d";
+export const WINDOW_ROW = "padding:11px 14px;border-radius:7px;min-height:22px"; // (tap targets of about 44 px)
+export const ROW_HOVER = "#eef6f6";
+export const ROW_LIT = "#dff1f0";
+/** where the icons that open a window stand, and their size: the window's corner is the icon's */
+export const ICON_AT = { top: 12, side: 12, size: 40 };
+/** The window comes out of its icon: it grows from the corner the icon is in. */
+export function growFrom(el: HTMLElement, side: "left" | "right"): void {
+  el.style.transformOrigin = `top ${side}`;
+  (el as { animate?: HTMLElement["animate"] }).animate?.([{ transform: "scale(.12)", opacity: 0.3 }, { transform: "scale(1)", opacity: 1 }], { duration: 150, easing: "ease-out" });
+}

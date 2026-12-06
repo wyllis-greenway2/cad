@@ -1,12 +1,13 @@
 // The list card opened from the ⋯ menu (`in_132`): the bodies with their names, or the history of steps. It displays what the interaction layer says and reports which row was chosen.
 import { iconSvg } from "./icons.ts";
+import { WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, growFrom } from "./look.ts";
 
 export interface PanelData { kind: string; title: string; rows: { pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; error?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
 export interface PanelHandlers { row(id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick"): void; action(id: string): void; go(id: string, /** to just before the step is made */ before?: boolean): void; tab(id: string): void; insert(): void; edit(id: string): void; set(id: string, key: string, value: number): void; link(id: string, key: string, expr: string): void; param(name: string, expr: string): void; rename(id: string, name: string): void; unparam(name: string): void; undo(): void; redo(): void; close(): void }
 
 export function createPanel(host: HTMLElement, h: PanelHandlers) {
   const el = document.createElement("div");
-  el.style.cssText = "position:fixed;left:14px;top:58px;display:none;min-width:200px;max-width:340px;max-height:60vh;overflow:auto;background:#fff;border:1px solid #cfd0d4;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.14);padding:6px;font:13px system-ui,sans-serif;color:#2b2b2d;z-index:9;user-select:none;-webkit-user-select:none";
+  el.style.cssText = "position:fixed;left:14px;top:58px;display:none;min-width:200px;max-width:340px;max-height:60vh;overflow:auto;" + WINDOW + ";z-index:9;user-select:none;-webkit-user-select:none";
   host.appendChild(el);
   let sig = "";
   const btn = (text: string, title: string, on: () => void): HTMLElement => {
@@ -14,7 +15,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
     b.innerHTML = text;
     b.title = title;
     b.style.cssText = "display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:7px;cursor:pointer";
-    b.addEventListener("pointerenter", () => (b.style.background = "#eef6f6"));
+    b.addEventListener("pointerenter", () => (b.style.background = ROW_HOVER));
     b.addEventListener("pointerleave", () => (b.style.background = ""));
     b.addEventListener("click", (e) => { e.stopPropagation(); on(); });
     return b;
@@ -22,13 +23,16 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
   return {
     update(p: PanelData | null) {
       if (!p) { el.style.display = "none"; sig = ""; return; }
+      const wasShut = el.style.display === "none";
       const now = JSON.stringify(p);
       if (now === sig) return;
       sig = now;
       el.replaceChildren();
       const lists = p.kind === "history" || p.kind === "bodies" || p.kind === "sketches"; // (the History list has its three buttons at the top and nothing else: no title, no undo and redo, no cross; its icon closes it, `in_1988`)
       // the History list keeps one width, with room kept for its scroll bar, and has no words above its rows (`in_1991`): it stood wider and narrower as a line of words came and went and as the scroll bar showed
-      el.style.width = lists ? "300px" : "";
+      el.style.width = lists ? "320px" : "";
+      // the History list stands where its icon stood (`in_2000`): the icon is its corner and its cross, and its three buttons are beside it. The other lists (opened from ⋯) stand below the icon.
+      Object.assign(el.style, lists ? { left: `${ICON_AT.side}px`, top: `${ICON_AT.top}px`, borderTopLeftRadius: `${ICON_AT.size / 2}px`, maxHeight: "70vh" } : { left: "14px", top: "58px", borderTopLeftRadius: "", maxHeight: "60vh" });
       el.style.boxSizing = "border-box";
       el.style.overflowY = lists ? "scroll" : "auto";
       el.style.setProperty("scrollbar-gutter", "stable");
@@ -45,8 +49,8 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       }
       if (p.tabs?.length) {
         const bar = document.createElement("div");
-        bar.style.cssText = "display:flex;flex-wrap:wrap;gap:2px;padding:2px 4px 6px";
-        for (const t of p.tabs) { const b = btn(t.label, "", () => { if (!t.on) h.tab(t.id); }); b.style.cssText += `;flex:1 0 auto;padding:0 6px;font-size:11.5px;${t.on ? "background:#dff1f0;font-weight:600" : "border:1px solid #e1e2e5"}`; if (t.on) b.onpointerleave = () => (b.style.background = "#dff1f0"); bar.appendChild(b); }
+        bar.style.cssText = `display:flex;flex-wrap:wrap;gap:4px;align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;padding:0 4px 4px ${lists ? ICON_AT.size + 2 : 4}px`;
+        for (const t of p.tabs) { const b = btn(t.label, "", () => { if (!t.on) h.tab(t.id); }); b.style.cssText += `;flex:1 0 auto;height:32px;padding:0 8px;${t.on ? `background:${ROW_LIT};font-weight:600` : ""}`; if (t.on) b.onpointerleave = () => (b.style.background = ROW_LIT); bar.appendChild(b); }
         el.appendChild(bar);
       }
       if (p.actions?.length) {
@@ -112,7 +116,8 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         const isBody = r.hidden !== undefined; // (a body's row looks and works the same in every list, `in_1993`)
         if (p.kind === "history" && !r.child && !r.pickId && !isBody) { row.dataset.step = r.id; for (const w of waiting) w.dataset.before = r.id; waiting = []; }
         else if (p.kind === "history" && r.pickId?.startsWith("sk:")) waiting.push(row);
-        row.style.cssText = `display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:7px;cursor:${p.kind === "bodies" || p.kind === "groups" || p.kind === "history" || p.kind === "sketches" || p.kind === "constraints" ? "pointer" : "default"};background:${r.active || r.current ? "#dff1f0" : ""};opacity:${r.future ? ".45" : "1"}`;
+        row.style.cssText = `display:flex;align-items:center;gap:6px;box-sizing:border-box;${WINDOW_ROW};cursor:${p.kind === "bodies" || p.kind === "groups" || p.kind === "history" || p.kind === "sketches" || p.kind === "constraints" ? "pointer" : "default"};background:${r.active || r.current ? ROW_LIT : ""};opacity:${r.future ? ".45" : "1"}`;
+        if (listKind && !(r.active || r.current)) { row.addEventListener("pointerenter", () => (row.style.background = ROW_HOVER)); row.addEventListener("pointerleave", () => (row.style.background = "")); } // (as a row of the ⋯ list is, `in_2000`)
         const label = document.createElement("span");
         label.textContent = r.label;
         label.style.flex = "1";
@@ -200,6 +205,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       }
       if (!p.rows.length && p.kind !== "parameters" && !p.sections) { const none = document.createElement("div"); none.textContent = "—"; none.style.cssText = "padding:6px 8px;opacity:.5"; el.appendChild(none); }
       el.style.display = "block";
+      if (wasShut && lists) growFrom(el, "left"); // (out of its icon, `in_2000`)
     },
   };
 }
