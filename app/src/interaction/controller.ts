@@ -21,7 +21,7 @@ import { doMotionKind, doMotionKeep, doMotionLink, doMotionRest, doMotionFix } f
 import { setPlaying, reverseMotion, motionHolds, setSpeed } from "./motion.ts";
 import { solveContact } from "./contact.ts";
 import { doStepGo, doStepEdit, doStepInsert, doStepSet, doStepLink, doParamSet, doParamRemove } from "./control/history.ts";
-import { doBegin, doTyped, doEntry, doPanel, doPanelRow, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
+import { doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
 import { bodiesOfSelection } from "./objects.ts";
 import { hoverOn, run, scene as sceneOf, selection as selectionOf } from "./session.ts";
 import { stepOption, activateOption, similarOf } from "./options.ts";
@@ -59,7 +59,11 @@ const RESUMING = new Set<Intent["type"]>(["hover", "hoverEnd", "click", "orbit",
 /** Apply one intent. A command that was refused for breaking constraints starts the flash. */
 export function reduce(s: AppState, i: Intent, env: Env): AppState {
   if (s.adding && i.type === "click" && !i.shift && !s.tool && !s.op && !s.repeat && !s.cut && !s.picking) i = { ...i, shift: true }; // (adding: a tap is a Shift click, `in_539`)
-  let next = apply(s, i, env);
+  // a press outside an operation that is open ends it, as a click in the view does (`in_2004`): Show on the notice of a sketch put away, a row of the History list (an eye, a pencil), the list being
+  // opened. What the operation made is kept (applied, as the check does), and then the press does what it does. The operation's own boxes (a gear's, a cutter's) are not in this list.
+  const outside = !!s.op && (i.type === "showHidden" || i.type === "panelRow" || (i.type === "panel" && (i.name === "history" || i.name === "sketches" || i.name === "bodies")));
+  const applied = outside ? doApply(s) : s;
+  let next = apply(outside && !applied.op ? { ...applied, drag: null, gizmoHover: null } : s, i, env);
   if (next.bodyConstraints.length) { // (the constraints of a body or a face that is no longer selected go back off, `in_1177`)
     const sel = selectionOf(next.session), bodies = bodiesOfSelection(sceneOf(next.session), sel);
     const kept = next.bodyConstraints.filter((r) => bodies.has(r) || sel.includes(r));

@@ -3,7 +3,7 @@ id: dec_model_panel
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2002, in_2001, in_2000, in_1999, in_1994, in_1993, in_1991, in_1989, in_1988, in_1987, in_1986, in_1985, in_612, in_613, in_622, in_632, in_636, in_637, in_638
+human_input: in_2004, in_2002, in_2001, in_2000, in_1999, in_1994, in_1993, in_1991, in_1989, in_1988, in_1987, in_1986, in_1985, in_612, in_613, in_622, in_632, in_636, in_637, in_638
 date: 2026-11-16
 depends_on:
   - dec_history_navigation: the Steps tab is that History, unchanged
@@ -70,6 +70,8 @@ The older text below describes what was built before and is kept where it still 
 - **The bar goes to the very beginning (`in_2001`).** Dragged above the first row, the model goes to before anything was drawn; the sketches and steps to come are listed faded under the bar.
 
 - **Closing, corners, scroll bar, steady rows (`in_2002`).** A window goes back into its icon the way it came out, in reverse. All four corners are as round as the icon. The scroll bar is thin, without arrows, and kept clear of the round corners. The History list keeps its rows as the bar moves: the bodies of the steps to come are listed faded under them, and a sketch a step to come is made from does not say that no step is made from it.
+
+- **A press on the list ends an operation that is open (`in_2004`).** As a click in the view does: what the operation made is kept, then the press does what it does. So far: Show on the notice of a sketch put away, a row of the History list (eye, pencil, the row), and opening the list. The operation's own boxes (a gear's, a cutter's) do not end it. Which other controls should (the ⋯ list, the X Y Z buttons) is not decided.
 
 ## Rationale
 
