@@ -135,7 +135,7 @@ test("the state snapshot has what is needed to see what the human sees, can be w
   for (const key of ["selection", "tool", "op", "world", "message", "kernel", "scene", "history", "settings", "underPointer", "viewport"]) assert.ok(key in back, key);
 });
 
-test("body: a switch icon by the move arrows goes to turning and by the rings back; a click on a ring chooses its axis before anything is dragged and its ring is lit; neither the preview nor the command made for good carries the sketches (`in_206`, `dec_normal_cad_sketches` stage 2)", () => {
+test("body: the switch icon on the orb goes from moving to turning, to orienting and back to moving (`in_2020`); a click on a ring chooses its axis before anything is dragged and its ring is lit; neither the preview nor the command made for good carries the sketches (`in_206`, `dec_normal_cad_sketches` stage 2)", () => {
   let s = createSession(kernel);
   const r = drawRectangle(scene(s), XY, [0, 0, 0], [20, 10, 0], [1, 0, 0], [0, 1, 0]);
   s = run(s, r.command);
@@ -146,7 +146,8 @@ test("body: a switch icon by the move arrows goes to turning and by the rings ba
   assert.equal(f1.modeSwitch?.to, "rotate", "by the move arrows: a way to turning");
   st = reduce(st, { type: "begin", name: "rotate" }, env);
   const f2 = frameOf(st, { w: 800, h: 600 });
-  assert.equal(f2.modeSwitch?.to, "move", "by the rings: a way back to moving");
+  assert.equal(f2.modeSwitch?.to, "orient", "on the orb while turning: on to orienting the mover, and from there back to moving (`in_2020`)");
+  assert.equal(frameOf({ ...st, moverSphere: true }, { w: 800, h: 600 }).modeSwitch?.to, "move");
   assert.equal(f2.entry, null, "no angle is shown until a ring is selected (`in_238`)");
   assert.equal(f2.gizmo!.chosen, "rot:z");
   // a click on the X ring chooses X

@@ -649,7 +649,7 @@ function edgeLimit(scene: Scene, lines: readonly Part[]): number | undefined {
     const [pa, pb] = [scene.parts[l.a], scene.parts[l.b]];
     if (pa?.kind !== "corner" || pb?.kind !== "corner") continue;
     const c = l.circle;
-    if (!c && (l.mid || l.a === l.b)) continue; // (a curve that is no circle)
+    if (!c) continue; // (only rims stop: a straight edge past its size crosses the faces beside it, which is valid and wanted, `dec_edits_saturate`, `in_405`; the testing session of `in_2019` found the limit held those too)
     const axis = c ? normalize(c.normal) : normalize(sub(pb.at, pa.at));
     const from = c ? c.center : pa.at;
     const split = (p: Vec3): [number, number] => { const d = sub(p, from), z = dot(d, axis); return [Math.hypot(d[0] - z * axis[0], d[1] - z * axis[1], d[2] - z * axis[2]), z]; }; // (how far from the axis, how far along it)

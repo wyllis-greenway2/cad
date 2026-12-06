@@ -20,7 +20,7 @@ function three() {
   s = run(s, { type: "addStep", step: { id: "s_102", type: "move", parts: ["b/x_s_100/o"], params: { axis: 1, value: 5, body: "x_s_100" } } } as never);
   return createState(s);
 }
-const rows = (st: ReturnType<typeof three>) => { const p = panelOf("history", scene(st.session), [], st.session.outcome.errors, null, st.session.history, st.stepEdit)!; return { ...p, rows: p.rows.filter((r) => !r.child && !r.id.startsWith("sk:")) }; }; // (the steps: what a step owns is listed under it, `dec_model_panel`)
+const rows = (st: ReturnType<typeof three>) => { const p = panelOf("history", scene(st.session), [], st.session.outcome.errors, null, st.session.history, st.stepEdit)!; return { ...p, rows: p.rows.filter((r) => !r.child && !r.id.startsWith("sk:") && !r.id.startsWith("b/") && !r.id.startsWith("later:")) }; }; // (the steps: what a step owns is listed under it, `dec_model_panel`)
 const bodies = (st: ReturnType<typeof three>) => Object.values(scene(st.session).parts).filter((p) => p.kind === "body").length;
 
 test("go to a step shows the model as it was then; the later steps stay, faded, and redo goes back", () => {
@@ -31,15 +31,14 @@ test("go to a step shows the model as it was then; the later steps stay, faded, 
   assert.equal(bodies(st), 1);
   const p = rows(st);
   assert.deepEqual(p.rows.map((r) => [r.id, !!r.future, !!r.current]), [["s_100", false, true], ["s_101", true, false], ["s_102", true, false]]);
-  assert.match(p.note ?? "", /earlier step/);
-  assert.ok(p.rows.every((r) => !r.fields && !r.removable), "no numbers to change and nothing to take out at an earlier step");
+  assert.match(p.note ?? "", /marked step/, "the list says where the model is and that what is made goes in there (`in_1989`)");
   st = reduce(st, { type: "stepGo", id: "s_102" }, env);
   assert.deepEqual(scene(st.session).steps.map((x) => x.id), ["s_100", "s_101", "s_102"], "back at the last step");
   assert.equal(bodies(st), 2);
   assert.equal(rows(st).note, undefined);
 });
 
-test("the numbers of a step are changed at the last step: a command, undone with one undo; not at an earlier step", () => {
+test("the numbers of a step are changed by a command, undone with one undo; at an earlier step too, and the later steps are made again (`in_1992`)", () => {
   let st = three();
   const p = rows(st);
   assert.deepEqual(p.rows.map((r) => r.fields?.map((f) => [f.key, f.value])), [[["depth", 10]], [["depth", 10]], [["value", 5]]], "each step offers its numbers");
@@ -54,8 +53,8 @@ test("the numbers of a step are changed at the last step: a command, undone with
   assert.equal(volume(), 1000, "one undo takes it back");
   st = reduce(st, { type: "stepGo", id: "s_100" }, env);
   st = reduce(st, { type: "stepSet", id: "s_100", key: "depth", value: 5 }, env);
-  assert.match(st.session.message ?? "", /last step/, "refused at an earlier step");
-  assert.equal(scene(st.session).steps.find((x) => x.id === "s_100")!.params.depth, 10, "nothing changed");
+  assert.equal(scene(st.session).steps.find((x) => x.id === "s_100")!.params.depth, 5, "changed at the earlier step");
+  assert.deepEqual(st.session.history.snapshots[st.session.history.commands.length]!.steps.map((x) => x.id), ["s_100", "s_101", "s_102"], "the later steps are made again after it");
 });
 
 test("the steps a go-to leaves out are not lost: the commands after the cursor are kept and the list shows them faded", () => {
@@ -69,12 +68,10 @@ test("the steps a go-to leaves out are not lost: the commands after the cursor a
 const move = (id: string, value: number) => ({ type: "addStep", step: { id, type: "move", parts: ["b/x_s_100/o"], params: { axis: 0, value, body: "x_s_100" } } }) as never;
 const stepIds = (st: ReturnType<typeof three>, at?: number) => (at === undefined ? scene(st.session) : st.session.history.snapshots[at]!).steps.map((x) => x.id);
 
-test("insert here: a step made at an earlier point goes in there and the later steps are made again on top of it", () => {
+test("a step gone to is a place to work at (`in_1989`): a step made at an earlier point goes in there and the later steps are made again on top of it", () => {
   let st = three();
   st = reduce(st, { type: "stepGo", id: "s_100" }, env);
-  st = reduce(st, { type: "stepInsert" }, env);
-  assert.equal(st.session.history.inserting, true);
-  assert.equal(panelOf("history", scene(st.session), [], {}, null, st.session.history, null)!.insert!.on, true);
+  assert.equal(st.session.history.inserting, true, "going to a step is enough");
   assert.ok(scene(st.session).counter >= st.session.history.snapshots[st.session.history.commands.length]!.counter, "ids are minted after every step of the history");
   st.session = run(st.session, move("s_200", 3));
   assert.equal(st.session.message, null);
@@ -90,23 +87,22 @@ test("insert here: a step made at an earlier point goes in there and the later s
   assert.deepEqual(stepIds(st), ["s_100"]);
 });
 
-test("a step that the later steps cannot be made again on is refused and nothing changes; leaving the end switches inserting off", () => {
+test("a step that a later step cannot be made again on is kept, and the later step is marked as failed (`in_2006`: it was refused); at the last step things are added there", () => {
   let st = three();
   st = reduce(st, { type: "stepGo", id: "s_100" }, env);
-  st = reduce(st, { type: "stepInsert" }, env);
   const before = st.session.history;
   st.session = run(st.session, { type: "addStep", step: { id: "s_101", type: "move", parts: ["b/x_s_100/o"], params: { axis: 0, value: 1, body: "x_s_100" } } } as never); // (the id a later step has)
-  assert.match(st.session.message ?? "", /could not be made again/);
-  assert.equal(st.session.history.commands.length, before.commands.length, "the history is as it was");
+  assert.equal(st.session.history.commands.length, before.commands.length + 1, "the step went in");
+  assert.equal(st.session.history.failed?.size, 1, "the later step with that id could not be made again, and is kept as failed");
   st = reduce(st, { type: "stepGo", id: "s_102" }, env);
   assert.equal(st.session.history.inserting, false, "at the last step things are added there");
 });
 
-test("without Insert here, doing something at an earlier point still drops the faded steps; at the end Insert here says why it does nothing", () => {
+test("doing something at a step gone to keeps the steps after it (`in_1989`: they were dropped); at the end Insert here says why it does nothing", () => {
   let st = three();
   st = reduce(st, { type: "stepGo", id: "s_100" }, env);
   st.session = run(st.session, move("s_200", 3));
-  assert.deepEqual(stepIds(st, st.session.history.commands.length), ["s_100", "s_200"]);
+  assert.deepEqual(stepIds(st, st.session.history.commands.length), ["s_100", "s_200", "s_101", "s_102"]);
   st = three();
   st = reduce(st, { type: "stepInsert" }, env);
   assert.match(st.session.message ?? "", /earlier step first/);

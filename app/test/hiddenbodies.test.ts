@@ -63,11 +63,11 @@ const env = { w: 800, h: 600, now: 0 };
 const state = () => createState(two());
 const hiddenOf = (st: ReturnType<typeof state>) => scene(st.session).hiddenBodies;
 
-test("the Bodies list shows an eye for each body and the buttons for the whole list", () => {
+test("the Bodies list shows an eye for each body, and is a plain list", () => {
   let s = two();
   let p = panelOf("bodies", scene(s), [])!;
-  assert.deepEqual(p.rows.map((r) => [r.id, r.hidden, r.removable]), [[A, false, true], [B, false, true]]);
-  assert.deepEqual(p.actions!.map((a) => a.id), ["bodies:all", "bodies:none", "bodies:hide", "bodies:show"]);
+  assert.deepEqual(p.rows.map((r) => [r.id, r.hidden, r.removable]), [[A, false, false], [B, false, false]]);
+  assert.equal(p.actions, undefined, "a plain list: no buttons for the whole list");
   s = run(s, { type: "hideBodies", refs: [B], hidden: true } as never);
   p = panelOf("bodies", scene(s), [])!;
   assert.deepEqual(p.rows.map((r) => r.hidden), [false, true]);

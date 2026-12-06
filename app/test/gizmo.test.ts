@@ -167,8 +167,8 @@ test("Rotate offers curved arrows round X Y Z and a ball at the centre; a drag o
   const g = gizmoOf(st)!;
   assert.deepEqual(g.handles.filter((h) => h.kind !== "pane").map((h) => h.id), ["rot:x", "rot:y", "rot:z", "pivot"]);
   const arc = g.handles[2]!;
-  assert.equal(arc.points.length, 49, "a full circle");
-  nearV(arc.points[0]!, arc.points[48]!, 1e-9);
+  assert.equal(arc.points.length, 49);
+  assert.ok(Math.hypot(...sub(arc.points[0]!, arc.points[48]!)) > 1, "an arc, not a full circle (`in_2020`)");
   const c = g.centre;
   const p = arc.points[10]!;
   const r = sub(p, c);
@@ -506,7 +506,7 @@ test("after a pull the arrow stays on the new face and the value stays (the whol
   const top = Object.values(scene(st.session).parts).find((p) => p.kind === "plane" && p.origin === "body" && p.at[2] === 20)!;
   st = select(st, [top.ref]);
   st = reduce(st, { type: "begin", name: "pushpull" }, env);
-  assert.equal(frame(st).entry, null, "no number until the arrow is selected");
+  assert.equal(frame(st).entry!.fields[0]!.value, "20", "the number is on the arrow as soon as it is there (`in_2016`)");
   st = pickArrow(st);
   assert.equal(frame(st).entry!.fields[0]!.value, "20", "the bubble shows the size: the block is 20 thick");
   const g0 = gizmoOf(st)!.handles[0]!;
@@ -704,13 +704,13 @@ test("the ⋯ menu opens a list of the bodies with their names and a list of the
   assert.deepEqual(selection(st.session), [BODY_OBJECT]);
   assert.equal(frame(st).panel!.rows[0]!.active, true);
   st = reduce(st, { type: "panel", name: "history" }, env);
-  assert.deepEqual(frame(st).panel!.rows.filter((r) => !r.child).map((r) => r.label), ["Sketch 1", "Extrude 20 mm"]); // (the sketch is a row of its own before its step, `dec_normal_cad_sketches` stage 7)
+  assert.deepEqual(frame(st).panel!.rows.filter((r) => !r.child).map((r) => r.label), ["Sketch 1", "Extrude 20 mm", "Body 1"]); // (the body is a row of its own after its step, `in_2005`; the sketch is a row of its own before its step, `dec_normal_cad_sketches` stage 7)
   st = reduce(st, { type: "panel", name: "history" }, env);
   assert.equal(frame(st).panel, null, "choosing it again closes it");
   st = reduce(st, { type: "panel", name: "history" }, env);
   st = reduce(st, { type: "panelRow", id: frame(st).panel!.rows.find((r) => r.removable)!.id, act: "remove" }, env);
   assert.equal(st.session.outcome.kernel, null, "taking the step out takes the body away");
-  assert.deepEqual(frame(st).panel!.rows.map((r) => [r.label, r.detail]), [["Sketch 1", "no step is made from it yet"]], "its sketch stays, a row of its own");
+  assert.deepEqual(frame(st).panel!.rows.map((r) => [r.label, r.detail]), [["Sketch 1", undefined]], "its sketch stays, a row of its own");
 });
 
 test("the arrow of a selected face has its size bubble at once; typing a size makes the block exactly that: a 40 x 20 x 20 block becomes a 20 mm cube", () => {
@@ -718,7 +718,7 @@ test("the arrow of a selected face has its size bubble at once; typing a size ma
   const faceAt = (n: Vec3, off: number) => Object.values(scene(st.session).parts).find((p) => p.kind === "plane" && p.origin === "body" && Math.abs(dot(normalOf(p), n) - 1) < 1e-6 && Math.abs(dot(p.at, n) - off) < 1e-3)!.ref;
   st = select(st, [faceAt([1, 0, 0], 40)]);
   assert.ok(frame(st).gizmo, "the arrow shows by itself");
-  assert.equal(frame(st).entry, null, "without a number until it is selected (`in_238`)");
+  assert.equal(frame(st).entry!.fields[0]!.value, "40", "with its number at once (`in_2016`)");
   st = pickArrow(st);
   assert.equal(frame(st).entry!.fields[0]!.value, "40", "and the bubble says how thick the block is across that face");
   st = reduce(st, { type: "entry", field: 0, text: "20" }, env);

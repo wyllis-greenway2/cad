@@ -91,7 +91,7 @@ test("[in_1978] a sketch tool begun with a part of a sketch selected goes on in 
   assert.equal(st.session.sketchNow?.id, k);
 });
 
-test("[in_1978] the Sketches list has one row for each sketch, with its pencil; one a step uses has its eye, one no step uses says so", () => {
+test("[in_1978] the Sketches list has one row for each sketch, with its pencil; one a step uses has its eye, one no step uses has none and says nothing more (`in_2011`)", () => {
   const { s, used, loose } = model();
   const p = panelOf("sketches", scene(s), [], {}, null, s.history, null, null)!;
   assert.equal(p.kind, "sketches");
@@ -100,8 +100,8 @@ test("[in_1978] the Sketches list has one row for each sketch, with its pencil; 
   assert.ok(p.rows.every((r) => r.draw === false), "each has its pencil, none is open");
   assert.equal(p.rows[0]!.sketch, false, "the used one has its eye");
   assert.equal(p.rows[1]!.sketch, undefined);
-  assert.match(p.rows[1]!.detail ?? "", /no step is made from it yet/);
-  assert.ok(p.tabs?.some((t) => t.id === "sketches" && t.on), "it is a tab of the Model panel");
+  assert.equal(p.rows[1]!.detail, undefined, "a plain row: its name only");
+  assert.ok(p.tabs?.some((t) => t.id === "sketches" && t.on), "it is one of the three buttons of the History list");
 });
 
 test("[in_1978] a sketch on a face that a later step takes away is said; it stays where it was drawn", () => {

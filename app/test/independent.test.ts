@@ -400,7 +400,7 @@ test("the view turns about the body in view: with two bodies far apart, turning 
   assert.ok(Math.hypot(after[0] - before[0], after[1] - before[1]) < 3, `the body in view stays: ${before} to ${after}`);
 });
 
-test("a body that is selected whole is dragged free by pressing on it: it moves by what the pointer moved, as one step, and the other body stays (`in_291`)", () => {
+test("a body that is selected whole, with all three arrows chosen, is dragged free by pressing on it (`in_2020`: with none chosen it does not move): it moves by what the pointer moved, as one step, and the other body stays (`in_291`)", () => {
   const s = box(box(createSession(kernel), 0, 0), 40, 0);
   const [a, b] = bodies(s);
   let st: AppState = pick({ ...createState(s), cam: { ...homeCamera(), target: [5, 5, 5] } }, [a!.ref]);
@@ -409,6 +409,9 @@ test("a body that is selected whole is dragged free by pressing on it: it moves 
   const steps0 = scene(st.session).steps.length;
   st = reduce(st, { type: "hover", x: on[0], y: on[1] }, env);
   let [x, y] = on;
+  const none = reduce(st, { type: "orbit", dx: 20, dy: -10, x: x + 20, y: y - 10 }, env);
+  assert.ok(!none.op?.free, "no arrow chosen: pressing on the body does not move it");
+  st = { ...st, lockAxes: [0, 1, 2] };
   for (const [dx, dy] of [[0, 0], [20, -10], [20, -10], [10, 0]] as [number, number][]) { x += dx; y += dy; st = reduce(st, { type: "orbit", dx, dy, x, y }, env); }
   assert.ok(st.op?.free, "the drag has taken hold of the body");
   // while it is dragged the arrows go with it, and no position numbers show (`in_293`; the numbers are not shown while a body is dragged free, `in_489`)
@@ -416,7 +419,7 @@ test("a body that is selected whole is dragged free by pressing on it: it moves 
   const c0 = bodyCentre(scene(st.session), a!.ref)!;
   const gc = fr.gizmo!.handles.find((h) => h.id === "move:x")!.points[0]!;
   assert.ok(Math.abs(gc[0] - (c0[0] + st.op!.free![0])) < 1e-6 && Math.abs(gc[1] - (c0[1] + st.op!.free![1])) < 1e-6, `the arrows stand on the body as it goes: ${gc} vs ${c0} + ${st.op!.free}`);
-  assert.equal(fr.entries.length, 0, "no X, Y or Z number while it is dragged free");
+  assert.equal(fr.entries.length, 3, "every chosen arrow has its number, as it goes (`in_2020`)");
   st = reduce(st, { type: "dragEnd" }, env);
   assert.equal(st.op, null);
   assert.equal(scene(st.session).steps.length, steps0 + 1, "one step");
