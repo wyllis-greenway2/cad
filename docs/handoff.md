@@ -6508,3 +6508,11 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 - C. `opCommand`: sets the mark when the steps just before are rounds or chamfers.
 A changes the names every model with a pull gets: a testing session right after it.
 
+## Handoff 1723
+**Stage 1 of `dec_rounds_belong_to_edges` is built (`in_2049`).** Typecheck clean, `node --check` of the two kernel files, `check_docs`; nothing run, not seen in the page. **It touches the kernel's naming and the order the graph is made in: a testing session is needed before anything else is built on it.**
+- Kernel: `pulled` on the answers of `faceExtrude`, `faceExtend`, `cylRadius`; `nameFaces(..., pulled)` hands the old name to the face that arrived and keeps the new-style name in `also`.
+- `compiler/graph.ts`: `early()` in the `pushPull` case moves the op in front of the run of `edgeMod` ops and re-targets them (and `together.base`, `chain.base`).
+- `opCommand`: `early: 1` when the list ends in rounds / chamfers (and early pulls) and the face has a lasting name or is a round wall.
+- Expected out of date: the subagent's test 2 of `gizmo.test.ts` (chamfered cylinder made narrower) now gets `early: 1` in the step's params and the chamfer should follow the wall (its volume bound still holds if so); tests that deep-compare the params of a pull made after a round; tests that expect a pulled face's name to be `<pull>:<rank>`.
+- What to look at first in the testing session if names break: `facenames.mjs`, the `if (pulled)` block; taking that block out restores the old names exactly (the early order then fails with "line not found").
+

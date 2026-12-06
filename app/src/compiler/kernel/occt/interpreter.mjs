@@ -912,6 +912,7 @@ const OPS = {
     const n = [fn.x / fl, fn.y / fl, fn.z / fl];
     if (!Number.isFinite(dist)) throw new Error("bad distance");
     if (Math.abs(dist) < 1e-6) return { kind: "solid", shape: t }; // nothing to push
+    const pulled = { n, c: [best.center.x, best.center.y, best.center.z], dist }; // (the face keeps its name where it goes, `in_2041`: told to the naming)
     if (dist < 0) {
       // pushing in: the body must be deeper than the push, else the cut leaves paper-thin leftovers (or nothing)
       const b = bounds(t);
@@ -930,10 +931,10 @@ const OPS = {
       if (mine >= 0) {
         const pb = boxOf(prism);
         const near = lumps.some((l, i) => i !== mine && (() => { const lb = boxOf(l); return [0, 1, 2].every((k) => pb.min[k] <= lb.max[k] + 1e-3 && pb.max[k] >= lb.min[k] - 1e-3); })());
-        if (!near) { const made = dist >= 0 ? lumps[mine].fuse(prism) : meshedCut(lumps[mine], prism); return { kind: "solid", shape: makeCompound([...lumps.filter((_, i) => i !== mine), ...made.solids]) }; }
+        if (!near) { const made = dist >= 0 ? lumps[mine].fuse(prism) : meshedCut(lumps[mine], prism); return { kind: "solid", shape: makeCompound([...lumps.filter((_, i) => i !== mine), ...made.solids]), pulled }; }
       }
     }
-    return { kind: "solid", shape: dist >= 0 ? t.fuse(prism, { optimisation: "commonFace" }) : meshedCut(t, prism) }; // (the prism stands on the face and nowhere else: the kernel is told the two only share that face, which spares it looking for every other crossing, `in_449`) // (the prism stands on the face and nowhere else: the kernel is told the two only share that face, which spares it looking for every other crossing, `in_449`)
+    return { kind: "solid", shape: dist >= 0 ? t.fuse(prism, { optimisation: "commonFace" }) : meshedCut(t, prism), pulled }; // (the prism stands on the face and nowhere else: the kernel is told the two only share that face, which spares it looking for every other crossing, `in_449`) // (the prism stands on the face and nowhere else: the kernel is told the two only share that face, which spares it looking for every other crossing, `in_449`)
   },
 
   /**
@@ -1007,7 +1008,7 @@ const OPS = {
     }
     const made = dist > 0 ? t.fuse(region) : t.cut(region);
     if (!(measureVolume(made) > 1e-6)) throw new Error("nothing of the body would be left");
-    return { kind: "solid", shape: made };
+    return { kind: "solid", shape: made, pulled: { n, c: [best.center.x, best.center.y, best.center.z], dist } };
   },
 
   /**
@@ -1192,7 +1193,8 @@ const OPS = {
     const [inner, outer] = R2 > R ? [R - eps, R2] : [R2, R + eps];
     const ring = revolved([[inner, 0], [outer, 0], [outer, h], [inner, h]], op.ref.axis, at);
     const add = convex ? R2 > R : R2 < R;
-    return { kind: "solid", shape: add ? t.fuse(ring) : t.cut(ring) };
+    const axisDir = [0, 1, 2].map((k) => (k === op.ref.axis ? 1 : 0));
+    return { kind: "solid", shape: add ? t.fuse(ring) : t.cut(ring), pulled: { cyl: true, o: [...exact.center], n: axisDir, r0: R, r1: R2 } }; // (the wall keeps its name at its new radius, `in_2041`)
   },
 
   /** Taper (draft) a full round face by an angle, keeping the low end where it is. */
@@ -2676,7 +2678,7 @@ export function compile(graph, quick = false) {
         const tM = performance.now();
         value.markers = trackBodies(prev, value.shape, op.id);
         markMs = performance.now() - tM;
-        if (graph.names) { const named = nameFaces(extras.length ? [...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])] : from?.faceNames, value.tf, value.shape, op.id, (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") && ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : op.type === "edgeMod" ? edgeRoles(op, from?.edgeNames) : null); value.faceNames = named.faces; Object.defineProperty(value, "edgeNames", { get: () => named.edges, enumerable: true, configurable: true }); } // (the names of the flat faces, carried from the body it was made from)
+        if (graph.names) { const named = nameFaces(extras.length ? [...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])] : from?.faceNames, value.tf, value.shape, op.id, (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") && ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : op.type === "edgeMod" ? edgeRoles(op, from?.edgeNames) : null, value.pulled); value.faceNames = named.faces; Object.defineProperty(value, "edgeNames", { get: () => named.edges, enumerable: true, configurable: true }); } // (the names of the flat faces, carried from the body it was made from)
       }
       const rigid = op.type === "transform" && (op.mode === "move" || op.mode === "rotate"); // (moving a valid body cannot make it invalid: the check is skipped, it costs as much as the move)
       const tC = performance.now();

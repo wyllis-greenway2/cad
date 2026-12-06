@@ -159,7 +159,7 @@ const near = (p, lo, hi, t) => [0, 1, 2].every((k) => p[k] >= lo[k] - t && p[k] 
  * point inside its box, is that name's (of two, the nearer); a face that matches none is new and is named `<opId>:<rank>`, the rank by the order of its normal and then of its place, so a change of a size makes the
  * same names. Returns the names in the order of the faces of `shape`, each with its normal and a point.
  */
-export function nameFaces(prev, tf, shape, opId, roles) {
+export function nameFaces(prev, tf, shape, opId, roles, pulled) {
   const faces = surfacesOf(shape);
   const old = carried(prev ?? [], tf);
   const diag = (() => { let m = 0; for (const f of faces) m = Math.max(m, Math.hypot(f.hi[0] - f.lo[0], f.hi[1] - f.lo[1], f.hi[2] - f.lo[2])); return m || 1; })();
@@ -273,6 +273,23 @@ export function nameFaces(prev, tf, shape, opId, roles) {
   const key = (f) => [f.kind === "surf" ? 2 : f.kind === "cyl" ? 1 : 0, ...f.n.map((v) => Math.round(v * 1e4)), Math.round((f.kind === "cyl" ? f.r : dot(f.n, f.c)) * 1e3), ...f.c.map((v) => Math.round(v * 1e3))];
   fresh.sort((a, b) => { const ka = key(a.f), kb = key(b.f); for (let k = 0; k < ka.length; k++) if (ka[k] !== kb[k]) return ka[k] - kb[k]; return 0; });
   fresh.forEach((x, rank) => { given[x.i] = `${opId}:${rank}`; });
+  // A face that was pulled keeps its name where it went (`in_2041`, `dec_rounds_belong_to_edges`): it is on another plane now (a round wall: at another radius), so nothing above matched it and it was named as a
+  // new face. The name it had, when no face has it any more, goes to the new face that stands where the pull put it; the name it was given as new stays one it answers to (`also`), so a step of a file made
+  // before, which named it or an edge of it that way, still finds it, and the ranks of the other new faces are what they were.
+  if (pulled) {
+    const has = new Set(given);
+    const isNew = (i) => typeof given[i] === "string" && given[i].startsWith(`${opId}:`) && /^\d+$/.test(given[i].slice(opId.length + 1));
+    let was = null, wasGap = Infinity, now = -1, nowGap = Infinity;
+    if (pulled.cyl) {
+      for (const m of old) { if (m.kind !== "cyl" || has.has(m.name) || Math.abs(Math.abs(dot(m.n, pulled.n)) - 1) > 1e-6 || Math.abs(m.r - pulled.r0) > tol || lineGap(pulled.o, pulled.n, m.o) > tol) continue; const g = Math.hypot(m.c[0] - pulled.o[0], m.c[1] - pulled.o[1], m.c[2] - pulled.o[2]); if (g < wasGap) { was = m; wasGap = g; } }
+      faces.forEach((f, i) => { if (f.kind !== "cyl" || !isNew(i) || Math.abs(Math.abs(dot(f.n, pulled.n)) - 1) > 1e-6 || Math.abs(f.r - pulled.r1) > tol || lineGap(pulled.o, pulled.n, f.o) > tol) return; const g = was ? Math.hypot(f.c[0] - was.c[0], f.c[1] - was.c[1], f.c[2] - was.c[2]) : 0; if (g < nowGap) { now = i; nowGap = g; } });
+    } else {
+      const to = [0, 1, 2].map((k) => pulled.c[k] + pulled.n[k] * pulled.dist);
+      for (const m of old) { if (m.kind || has.has(m.name) || dot(m.n, pulled.n) < 1 - 1e-6 || Math.abs(dot(pulled.n, [m.c[0] - pulled.c[0], m.c[1] - pulled.c[1], m.c[2] - pulled.c[2]])) > tol) continue; const g = Math.hypot(m.c[0] - pulled.c[0], m.c[1] - pulled.c[1], m.c[2] - pulled.c[2]); if (g < wasGap) { was = m; wasGap = g; } }
+      faces.forEach((f, i) => { if (f.kind || !isNew(i) || dot(f.n, pulled.n) < 1 - 1e-6 || Math.abs(dot(pulled.n, [f.c[0] - to[0], f.c[1] - to[1], f.c[2] - to[2]])) > tol) return; const g = Math.hypot(f.c[0] - to[0], f.c[1] - to[1], f.c[2] - to[2]); if (g < nowGap) { now = i; nowGap = g; } });
+    }
+    if (was && now >= 0) { const asNew = given[now]; given[now] = was.name; alsoOf.set(was.name, [...new Set([...(alsoOf.get(was.name) ?? []), asNew])]); }
+  }
   const names = faces.map((f, i) => ({ ...(f.kind === "cyl" ? { name: given[i], kind: "cyl", n: f.n, c: f.c, o: f.o, r: f.r } : f.kind === "surf" ? { name: given[i], kind: "surf", type: f.type, n: f.n, c: f.c, lo: f.lo, hi: f.hi } : { name: given[i], n: f.n, c: f.c }), ...(alsoOf.has(given[i]) ? { also: alsoOf.get(given[i]) } : {}) }));
   // the edge names are worked out when somebody asks (the next step that names an edge, or the answer): most steps are followed by one that does not, and each takes a look at every face's edges
   let edges = null;

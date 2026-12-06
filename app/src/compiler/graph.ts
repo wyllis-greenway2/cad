@@ -297,16 +297,32 @@ export function buildGraph(scene: Scene): GraphResult {
         // push or pull a flat face of the body along its normal: out adds material, in cuts it (the same helper arrow as an extrude)
         if (!prev) { errors[st.id] = "there is no body yet"; break; }
         const p = st.params;
+        // A pull marked `early` is made before the rounds and chamfers just before it, which are made again on the body as pulled (`dec_rounds_belong_to_edges`, stage 1): the op just pushed goes in front of
+        // the run of `edgeMod` ops that ends the list (each made on the one before), takes what the first of them was made on, and the first is made on it; rounds made together from that body are made
+        // together from the pulled one. The body after this step is still the last round's. Without the mark (every file made before): made where it stands.
+        const early = (): void => {
+          const mine = ops[ops.length - 1]!;
+          let first = ops.length - 1;
+          if (Number(p.early) === 1) while (first > 0 && ops[first - 1]!.type === "edgeMod" && ops[first - 1]!.id === (first === ops.length - 1 ? prev : (ops[first] as { target?: string }).target)) first--;
+          if (first === ops.length - 1) { prev = xid; return; }
+          const run = ops.slice(first, ops.length - 1) as unknown as { target: string | null; together?: { base: string | null } }[];
+          const base = run[0]!.target;
+          (mine as unknown as { target: string | null }).target = base;
+          run[0]!.target = xid;
+          for (const r of run) if (r.together && r.together.base === base) r.together = { ...r.together, base: xid };
+          if (chain && chain.base === base) chain = { ...chain, base: xid };
+          ops.splice(first, ops.length - first, mine, ...(run as unknown as typeof ops));
+        };
         if (p.cax !== undefined) {
           // a round face: its radius changes by the distance (the kernel knows whether it is a post or a hole)
           ops.push({ id: xid, type: "cylRadius", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}) }, delta: Number(p.depth ?? 0) });
-          prev = xid;
+          early();
           break;
         }
         if (p.nx !== undefined && p.px !== undefined) {
           // the face as it was when the step was made (later steps move the body's named faces, this one still means its own)
           ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname) } : {}) }, distance: Number(p.depth ?? 0) });
-          prev = xid;
+          early();
           break;
         }
         const face = get(st.parts[0]!);
