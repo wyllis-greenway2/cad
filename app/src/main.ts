@@ -127,7 +127,7 @@ const panel = createPanel(document.body, {
   row: (id, act) => dispatch({ type: "panelRow", id, act }),
   action: (id) => dispatch({ type: "panelAction", id }),
   insert: () => dispatch({ type: "stepInsert" }),
-  tab: (id) => dispatch({ type: "panel", name: state.panel === id ? "history" : (id as "bodies" | "sketches") }), // (a filter pressed again: every step is shown, `in_1986`)
+  tab: (id) => { if (state.panel !== id) dispatch({ type: "panel", name: id as "history" | "bodies" | "sketches" }); }, // (the three buttons of the History list, `in_1988`)
   go: (id) => dispatch({ type: "stepGo", id }),
   edit: (id) => dispatch({ type: "stepEdit", id }),
   set: (id, key, value) => dispatch({ type: "stepSet", id, key, value }),

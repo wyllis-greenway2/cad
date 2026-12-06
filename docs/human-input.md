@@ -7805,3 +7805,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_1987 — 2026-12-06 — directive
 > okay we dont need all the show all hide all buttons select all select none, just a list of bodies and sketches, also the show sketch icon is a pencil not an eye
+
+## in_1988 — 2026-12-06 — directive
+> lets just make it simpler, it should have three buttons at the top only, history, sketches, bodies. No back and forth arrows, no x to close the thing.

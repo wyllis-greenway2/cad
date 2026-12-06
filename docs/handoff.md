@@ -6234,3 +6234,6 @@ Next: stage 6 (lasting names for edges and curved faces), the largest piece. Sti
 
 ## Handoff 1674
 **`in_1987`, typecheck only:** the Bodies list lost its four buttons (`bodiesPanel` has no `actions`; the `panelAction` handler for them is still there, unused by the page), and a sketch's show and hide is an eye, not a pencil (`ui/panel.ts`). A test that reads the Bodies list's actions is expected to be out of date.
+
+## Handoff 1675
+**`in_1988`, typecheck only:** the History list's top is three buttons (History, Sketches, Bodies; `FILTERS` in `interaction/panels.ts`), with no title, no undo and redo arrows and no cross (`ui/panel.ts`); the upper left icon opens and closes it. The other lists (Parameters, Groups, Measure) keep their title and cross.

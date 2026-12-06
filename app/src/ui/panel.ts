@@ -26,19 +26,22 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       if (now === sig) return;
       sig = now;
       el.replaceChildren();
+      const lists = p.kind === "history" || p.kind === "bodies" || p.kind === "sketches"; // (the History list has its three buttons at the top and nothing else: no title, no undo and redo, no cross; its icon closes it, `in_1988`)
+      if (!lists) {
       const head = document.createElement("div");
-      head.style.cssText = "display:flex;align-items:center;gap:4px;padding:2px 4px 6px";
-      const title = document.createElement("span");
-      title.textContent = p.title;
-      title.style.cssText = "font-weight:600;flex:1";
-      head.appendChild(title);
-      if (p.kind === "history") { head.appendChild(btn("↶", "Undo", h.undo)); head.appendChild(btn("↷", "Redo", h.redo)); }
-      head.appendChild(btn(iconSvg("cross"), "Close", h.close));
-      el.appendChild(head);
+        head.style.cssText = "display:flex;align-items:center;gap:4px;padding:2px 4px 6px";
+        const title = document.createElement("span");
+        title.textContent = p.title;
+        title.style.cssText = "font-weight:600;flex:1";
+        head.appendChild(title);
+        if (p.kind === "history") { head.appendChild(btn("↶", "Undo", h.undo)); head.appendChild(btn("↷", "Redo", h.redo)); }
+        head.appendChild(btn(iconSvg("cross"), "Close", h.close));
+        el.appendChild(head);
+      }
       if (p.tabs?.length) {
         const bar = document.createElement("div");
-        bar.style.cssText = "display:flex;flex-wrap:wrap;gap:2px;padding:0 4px 6px";
-        for (const t of p.tabs) { const b = btn(t.label, t.on ? `Showing only the ${t.label.toLowerCase()}: press to show every step again` : `Show only the ${t.label.toLowerCase()}`, () => h.tab(t.id)); b.style.cssText += `;flex:1 0 auto;padding:0 6px;font-size:11.5px;${t.on ? "background:#dff1f0;font-weight:600" : "border:1px solid #e1e2e5"}`; if (t.on) b.onpointerleave = () => (b.style.background = "#dff1f0"); bar.appendChild(b); }
+        bar.style.cssText = "display:flex;flex-wrap:wrap;gap:2px;padding:2px 4px 6px";
+        for (const t of p.tabs) { const b = btn(t.label, "", () => { if (!t.on) h.tab(t.id); }); b.style.cssText += `;flex:1 0 auto;padding:0 6px;font-size:11.5px;${t.on ? "background:#dff1f0;font-weight:600" : "border:1px solid #e1e2e5"}`; if (t.on) b.onpointerleave = () => (b.style.background = "#dff1f0"); bar.appendChild(b); }
         el.appendChild(bar);
       }
       if (p.actions?.length) {
