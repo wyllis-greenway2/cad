@@ -377,6 +377,16 @@ function revolved(points, axis, at) {
   return solid.translate(at);
 }
 
+/** `revolved` for a profile with arcs: each item is a point [r, z] reached by a straight line, or { to, via } reached by the arc through `via`. */
+function revolvedArcs(items, axis, at) {
+  let pen = draw(items[0]);
+  for (let i = 1; i < items.length; i++) pen = Array.isArray(items[i]) ? pen.lineTo(items[i]) : pen.threePointsArcTo(items[i].to, items[i].via);
+  let solid = pen.close().sketchOnPlane("XZ").revolve("Z");
+  if (axis === 0) solid = solid.rotate(90, [0, 0, 0], [0, 1, 0]);
+  else if (axis === 1) solid = solid.rotate(-90, [0, 0, 0], [1, 0, 0]);
+  return solid.translate(at);
+}
+
 /** A full round (cylindrical) face described by ref = { axis, center (on the axis, at its low end), radius, lo, hi }; returns { face, convex }. */
 function findCylinder(shape, ref) {
   const tol = 1e-3;
@@ -592,24 +602,6 @@ function wallBlends(t, exact, axis) {
     if (h > out[side].h) out[side] = { h, r: h };
   }
   return out;
-}
-
-/** The corners of a wall moved, rounded again (`in_2055`): the circles at `radius` on each end plane, each filleted with its radius; null when the kernel cannot (the caller leaves the corner square and says so). */
-function roundAgain(shape, ends, axis, centre, radius) {
-  const tol = 1e-3;
-  const ax = (p) => [p.x, p.y, p.z][axis];
-  const rad = (p) => { const q = [p.x, p.y, p.z]; return Math.hypot(...[0, 1, 2].filter((i) => i !== axis).map((i) => q[i] - centre[i])); };
-  let cur = shape;
-  try {
-    for (const { z, rb } of ends) {
-      const set = new Set(edgesOf(cur).filter((e) => e.geomType === "CIRCLE" && [e.startPoint, e.pointAt(0.25), e.pointAt(0.5)].every((p) => Math.abs(ax(p) - z) <= tol && Math.abs(rad(p) - radius) <= tol)).map((e) => e.hashCode));
-      if (!set.size) return null;
-      const made = cur.fillet(rb, (ef) => ef.when(({ element }) => set.has(element.hashCode)));
-      if (!isValidSolid(made)) return null;
-      cur = made;
-    }
-  } catch { return null; }
-  return cur;
 }
 
 const OPS = {
@@ -1227,26 +1219,44 @@ const OPS = {
     const R2 = op.delta !== undefined ? (convex ? R + resolve(op.delta, ctx.params) : R - resolve(op.delta, ctx.params)) : resolve(op.radius, ctx.params);
     if (!(R2 > 1e-6)) throw new Error("the radius must be positive");
     if (Math.abs(R2 - R) < 1e-9) return { kind: "solid", shape: t };
-    // The wall's rounded ends (`in_2055`, `in_2057`): a quarter round of the same axis that runs on from the wall to a flat face (the inner corner a hollow leaves under its ceiling, the top of a post). The ring runs
-    // across it to that flat face, or the old round would be left as a slot or a lip beside the moved wall, and the round is made again at the new edge with its own radius.
+    // The wall's rounded ends (`in_2055`, `in_2057`): a quarter round of the same axis that runs on from the wall to a flat face (the inner corner a hollow leaves under its ceiling, the top of a post). The wall
+    // moves with its rounds: what is added or taken is the ring between the profile of the old wall, rounds and all, and the same profile at the new radius (the two arcs never cross, so the ring is one
+    // simple shape), not the straight part alone, which left the old round as a slot or a lip beside the moved wall. When the round does not fit at the new radius, the ring runs on to the flat face and the
+    // corner is left square, and the step says so.
     const blends = wallBlends(t, exact, op.ref.axis);
     const lo2 = exact.lo - blends.lo.h, hi2 = exact.hi + blends.hi.h;
-    const h = hi2 - lo2;
-    const at = [...exact.center];
-    at[op.ref.axis] = lo2;
-    // the ring runs from the old wall to the new one, and reaches a hair past the old wall on the side where the old wall is, so no paper-thin sheet of the old wall is left behind
-    const eps = 1e-3;
-    const [inner, outer] = R2 > R ? [R - eps, R2] : [R2, R + eps];
-    const ring = revolved([[inner, 0], [outer, 0], [outer, h], [inner, h]], op.ref.axis, at);
     const add = convex ? R2 > R : R2 < R;
     const axisDir = [0, 1, 2].map((k) => (k === op.ref.axis ? 1 : 0));
-    let shape = add ? t.fuse(ring) : t.cut(ring), note;
-    const ends = [blends.lo.h ? { z: lo2, rb: blends.lo.r } : null, blends.hi.h ? { z: hi2, rb: blends.hi.r } : null].filter(Boolean);
-    if (ends.length) {
-      const again = roundAgain(shape, ends, op.ref.axis, exact.center, R2);
-      if (again) shape = again;
-      else note = "the rounded corner at the end of the wall could not be made again at its new place: the corner is square";
+    const rounded = blends.lo.h > 0 || blends.hi.h > 0;
+    const fits = rounded && R2 > Math.max(blends.lo.r, blends.hi.r) + 1e-6;
+    const at = [...exact.center];
+    let ring, note;
+    if (fits) {
+      at[op.ref.axis] = 0; // (the profile is in the axis' own numbers)
+      const s = Math.SQRT1_2;
+      const there = (rad) => { // the wall at `rad` from the lower flat face to the upper, as points and arcs ([r, z] or { to, via })
+        const out = [];
+        if (blends.lo.h) { const rb = blends.lo.r, c0 = rad - rb; out.push([c0, lo2], { to: [rad, exact.lo], via: [c0 + rb * s, exact.lo - rb * s] }); } else out.push([rad, lo2]);
+        if (blends.hi.h) { const rb = blends.hi.r, c0 = rad - rb; out.push([rad, exact.hi], { to: [c0, hi2], via: [c0 + rb * s, exact.hi + rb * s] }); } else out.push([rad, hi2]);
+        return out;
+      };
+      const back = (rad) => { // the same wall from the upper flat face to the lower
+        const out = [];
+        if (blends.hi.h) { const rb = blends.hi.r, c0 = rad - rb; out.push([c0, hi2], { to: [rad, exact.hi], via: [c0 + rb * s, exact.hi + rb * s] }); } else out.push([rad, hi2]);
+        if (blends.lo.h) { const rb = blends.lo.r, c0 = rad - rb; out.push([rad, exact.lo], { to: [c0, lo2], via: [c0 + rb * s, exact.lo - rb * s] }); } else out.push([rad, lo2]);
+        return out;
+      };
+      ring = revolvedArcs([...there(R), ...back(R2)], op.ref.axis, at);
+    } else {
+      const h = hi2 - lo2;
+      at[op.ref.axis] = lo2;
+      // the ring runs from the old wall to the new one, and reaches a hair past the old wall on the side where the old wall is, so no paper-thin sheet of the old wall is left behind
+      const eps = 1e-3;
+      const [inner, outer] = R2 > R ? [R - eps, R2] : [R2, R + eps];
+      ring = revolved([[inner, 0], [outer, 0], [outer, h], [inner, h]], op.ref.axis, at);
+      if (rounded) note = "the rounded corner at the end of the wall does not fit at its new place: the corner is square";
     }
+    const shape = add ? t.fuse(ring) : t.cut(ring);
     return { kind: "solid", shape, ...(note ? { note } : {}), pulled: { cyl: true, o: [...exact.center], n: axisDir, r0: R, r1: R2 } }; // (the wall keeps its name at its new radius, `in_2041`)
   },
 

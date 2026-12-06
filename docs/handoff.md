@@ -6549,3 +6549,8 @@ A changes the names every model with a pull gets: a testing session right after 
 ## Handoff 1728
 **The human tried the wall pulled in on model_35 in the page and said it works (`in_2058`)**: the first of the work since `in_2020` that has been seen. Nothing else of it is known to have been looked at. The unit test `test/wallround.test.ts` is still not run.
 
+
+## Handoff 1729
+**model_36 (`in_2063`): "there is no body yet" when rounding the top edges.** Cause: the extrude step was made from a region (`rim:"1"`) before there was a body. Once the body exists its edges are in the drawing, and `oldPieces` (`operation/regions.ts`) stopped keeping the step's piece names; the pieces were then named by the body's vertices, the step found no figure, the extrude failed, and every later step said "there is no body yet". Fix: a `rim` step keeps its old names unless it names a body edge itself. Test `test/fillet-no-body.test.ts` (fixture model_36; each top edge alone and all four round with no errors; run once, passes). Also: the profile-ring rewrite of `cylRadius` (testing session of `in_2059`: 15 known failures, the one new failure fixed) and `dec_face_edit_by_step` text brought up to date. Touches region naming, which everything with a region shares: worth a testing session.
+**Not built yet:** the amber circle at the end of the dashed measure line (`in_2063`); opposites by geometry (Horizontal vs Vertical, Parallel vs Perpendicular).
+**Next:** those two.

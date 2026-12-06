@@ -154,7 +154,9 @@ export function regionsOf(s: Scene): Regions {
   // a plane where an extrude of pieces was made before the body's edges cut the drawing (no `rim` in its step) keeps its pieces as they were named: the edges are left out there, or the step would lose its parts (`in_1338`)
   const oldPieces = new Set<Ref>();
   for (const st of s.steps) {
-    if (!usesFigures(st) || st.params.rim === "1") continue;
+    // (a step marked `rim` that names no edge of the body was made before there was a body: its pieces are named by the drawing's own corners, and with the body's edges let in they are named by the body's
+    // vertices, which are the first nodes there: the step finds no figure, and nothing made after it can be made, `in_2063`: "there is no body yet")
+    if (!usesFigures(st) || (st.params.rim === "1" && figureRefs(st).some((r) => r.includes("body/")))) continue;
     for (const r of figureRefs(st)) {
       const m = /^d\/(?:seg|arc)@([^@]+)@/.exec(r);
       const src = m ? s.parts[`d/${m[1]}` as Ref] : undefined;

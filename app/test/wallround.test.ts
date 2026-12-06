@@ -34,7 +34,7 @@ test("the file's pull: the wall comes in to the ceiling, with the round made aga
   assert.equal(after.outcome.notes?.["s_005"], undefined, "the round was made again: nothing is said");
 });
 
-test("pulled less and more: the same, and a wall pulled in too far for its round is left square and said, never a slot", () => {
+test("pulled less (the round only partly eaten) and more: the same, and a wall pulled in too far for its round is left square and said, never a slot", () => {
   const before = upTo(4);
   for (const by of [1, 2.5, 8]) {
     const s = pulled(by);
@@ -45,7 +45,8 @@ test("pulled less and more: the same, and a wall pulled in too far for its round
   const deep = pulled(19.5); // (the wall at 1.1 mm from the axis: a round of 1.7 does not fit on it)
   assert.deepEqual(deep.outcome.errors, {}, "made");
   const gain = volume(deep) - volume(before);
-  const square = Math.PI * (R * R - (R - 19.5) ** 2) * CEILING;
-  assert.ok(gain <= square + 10 && gain >= ring(R - 19.5) - 10, `rounded or square, never a slot: ${gain} between ${ring(R - 19.5)} and ${square}`);
-  if (Math.abs(gain - square) < 10) assert.match(deep.outcome.notes?.["s_005"] ?? "", /square/, "the square corner is said");
+  const corner = 2 * Math.PI * (R - 0.2234 * RB) * RB * RB * (1 - Math.PI / 4); // (the old round's material, which the square corner has not)
+  const square = Math.PI * (R * R - (R - 19.5) ** 2) * CEILING - corner;
+  assert.ok(Math.abs(gain - square) < 10, `left square: ${gain} against ${square}`);
+  assert.match(deep.outcome.notes?.["s_005"] ?? "", /square/, "the square corner is said");
 });
