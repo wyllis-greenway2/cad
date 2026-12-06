@@ -97,6 +97,7 @@ const statusEl = document.getElementById("status")!;
 const view = createView(host);
 const chipHandlers = {
   entry: (field: number, text: string) => dispatch({ type: "entry", field, text }),
+  opLock: () => dispatch({ type: "runAction", id: "op:lock" }),
   enter: () => {
     dispatch({ type: "typed", key: "Enter", shift: false });
     // a finger applies a typed size and puts the tool away with it, as a tap that applies does (`in_290`)

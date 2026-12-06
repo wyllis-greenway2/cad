@@ -683,6 +683,15 @@ function edgeLimit(scene: Scene, lines: readonly Part[]): number | undefined {
   return Number.isFinite(limit) ? limit * 0.999 : undefined;
 }
 /** The size the bubble shows for a push / pull or an extrude: what the body measures now along the face (or the diameter), with the distance so far. */
+/**
+ * The step whose number a pull, a push or a round changes (`in_2066`): the end of an earlier push / pull, a round or chamfer face's step, an extrusion's depth. Its number can be locked: `locked` in its params, kept
+ * with the file, and while it is on the arrow and the typed number leave it as it is until the lock is let go (the lock by the number).
+ */
+export function lockStepOf(scene: Scene, op: Op | null): string | null {
+  const e = op?.edit as { kind?: string; step?: string } | undefined;
+  return e && (e.kind === "depth" || e.kind === "stepDepth" || e.kind === "edgeSize") && e.step && scene.steps.some((x) => x.id === e.step) ? e.step : null;
+}
+export const isLocked = (scene: Scene, op: Op | null): boolean => { const id = lockStepOf(scene, op); return !!id && Number(scene.steps.find((x) => x.id === id)?.params.locked) === 1; };
 const measuredMemo = new WeakMap<Scene, Map<string, Op["measured"] | null>>();
 /** Where a ray from `o` along `d` first meets a triangle of the flat list `m` (nine numbers a triangle): how far, or null. */
 function rayMesh(m: ArrayLike<number>, o: Vec3, d: Vec3): number | null {
@@ -949,7 +958,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     const tail = (() => { let i = scene.steps.length; while (i > 0 && (scene.steps[i - 1]!.type === "edgeMod" || (scene.steps[i - 1]!.type === "pushPull" && Number(scene.steps[i - 1]!.params.early) === 1))) i--; return scene.steps.slice(i); })();
     // (not when Extrude or Extend was chosen for the face: those say what is done to the face as it is now, the rounds beside it included, `facekinds`)
     const afterRounds = (op.faceKind ?? "move") === "move" && tail.some((x) => x.type === "edgeMod") && (params.fname !== undefined || params.cax !== undefined);
-    return { type: "addStep", step: { id, type: "pushPull", parts: op.parts, params: { ...params, ...(afterRounds ? { early: 1 } : {}) } } };
+    return { type: "addStep", step: { id, type: "pushPull", parts: op.parts, params: { ...params, ...(afterRounds ? { early: 1 } : {}), ...(op.typed !== "" ? { locked: 1 } : {}) } } };
   }
   // one operation, two results: a positive size is a fillet, a negative one a chamfer of that size (drag the double arrow one way or the other, or type a minus)
   if (op.kind === "edge" && op.twoDist && v !== 0) { // a chamfer with a distance along each face (`dec_chamfer_two_distances`)

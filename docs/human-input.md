@@ -8065,3 +8065,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 >
 > * Amber circle: a small circle at the end of the dashed measure line on the pull arrow, and where it meets the surface.
 > * Opposite offers: offer only one of Horizontal and Vertical (and Parallel vs Perpendicular) for faces and unconstrained sketch lines, whichever the geometry is nearly."  Also why do body operations with pull arrows not have dimension locks just like sketching constraints do? shouldn't you be able to lock a diameter, extrusion depth etc? Okay there are like a zillion suggested constraints popping up sometimes. See this screenshot example. So I thought we had a rule for one to stay out if it came from a snap? is this because some of these can have many because they snap to many things at the same time? If so can we have it still have it just suggeste one from snap and put the rest in the ... suggested constraint bubble? and if so, what suggested one should we show?
+
+## in_2066 — 2026-12-06 — approval
+> go, do both of those

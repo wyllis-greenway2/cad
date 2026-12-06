@@ -19,7 +19,7 @@ import type { Scene } from "../../operation/scene.ts";
 import { circleOf } from "../../operation/part.ts";
 import { nextId } from "../../operation/scene.ts";
 import { apply } from "../../operation/commands.ts";
-import { autoOp, isLive, startOp, valueOf } from "../operations.ts";
+import { autoOp, isLive, isLocked, startOp, valueOf } from "../operations.ts";
 import { advanceOf } from "../revolve.ts";
 import { orbSpotsOf, snapOrb } from "../orbsnap.ts";
 import { objectOf, bodyCentre } from "../objects.ts";
@@ -311,6 +311,7 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
   if (!("handle" in s.drag!) || !s.op) return doOrbit(s, i);
   const r = dragTo(s.drag.handle, pr.ray(i.x, i.y), [i.x, i.y]);
   if (!r) return s;
+  if ("value" in r && (s.op.kind === "pushpull" || s.op.kind === "extrude" || s.op.kind === "edge") && isLocked(sceneOf(s.session), s.op)) return { ...s, session: { ...s.session, message: "its number is locked: let go of the lock by the number to change it" } }; // (`in_2066`)
   if ("value" in r && s.op.kind === "revolve") {
     if (s.drag.handle.id.startsWith("rev:adv:")) return { ...s, op: { ...s.op, advValue: Math.round((s.drag.base + r.value) * 1e6) / 1e6, advTyped: "", revField: 1 } }; // (the arrow along the axis: the advance)
     // the ring: the turn goes on past one turn, by the change since the last move (each move is under half a turn)

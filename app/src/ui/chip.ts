@@ -3,11 +3,13 @@ import { bubbleCss } from "./look.ts";
 // The value bubble (`in_124`, `in_127`): while an operation or a tool runs, a small bubble like a constraint's number sits by what it sets (the tip of the push / pull arrow, the edge, the
 // middle of the handles) and takes a typed number: the amount to push or pull, the fillet or chamfer size, the angle, the distance. It shows the live value while an arrow is dragged; Enter
 // applies a typed one, Esc cancels. The words are in its tooltip. It displays what the interaction layer says.
-export interface ChipField { label: string; value: string; active: boolean; typed: boolean; short?: string; /** which numbered field of its operation it is, when the operation has several bubbles (a repeat has one per axis) */ index?: number; /** this field's own unit, when it differs from the bubble's */ unit?: string }
+export interface ChipField { /** the lock by the number can be pressed (`in_2066`) */ pullLock?: true; label: string; value: string; active: boolean; typed: boolean; short?: string; /** which numbered field of its operation it is, when the operation has several bubbles (a repeat has one per axis) */ index?: number; /** this field's own unit, when it differs from the bubble's */ unit?: string }
 const isDegrees = (u: string): boolean => u === "deg" || u === "°";
 export interface ChipHandlers {
   /** a field's text changed by typing in the bubble */
   entry(field: number, text: string): void;
+  /** the lock by the number of a pull, a push or a round was pressed (`in_2066`) */
+  opLock(): void;
   enter(): void;
   cancel(): void;
 }
@@ -26,7 +28,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
       el.style.opacity = String(opacity); // (a number that fades away, `in_439`)
       el.style.pointerEvents = through ? "none" : ""; // while a figure is being drawn its size is typed on the keyboard: the pointer passes over the bubble, so it cannot swallow the moves and clicks of drawing
       if (!fields || !fields.length) { el.style.display = "none"; sig = ""; inputs = []; return; }
-      const now = JSON.stringify([fields.map((f) => [f.label, f.index, f.unit]), unit, touch, constraint]);
+      const now = JSON.stringify([fields.map((f) => [f.label, f.index, f.unit]), unit, touch, constraint, fields.map((f) => !!f.pullLock)]);
       if (now !== sig) {
         sig = now;
         el.replaceChildren();
@@ -56,7 +58,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
           }
           el.appendChild(input);
           if (isDegrees(f.unit ?? unit)) { const mark = document.createElement("span"); mark.textContent = "°"; mark.style.cssText = "font:600 13px system-ui,sans-serif;opacity:.65;margin-left:-3px"; el.appendChild(mark); } // (a degree value always has its mark, `in_434`)
-          if (constraint) {
+          if (constraint || f.pullLock) {
             const lock = document.createElement("span");
             lock.dataset.lock = String(i);
             lock.style.cssText = "display:inline-flex;padding:1px;pointer-events:none";
@@ -69,6 +71,11 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
         const input = inputs[i]!;
         const lock = el.querySelector(`[data-lock="${i}"]`) as HTMLElement | null;
         if (lock) { const key = f.typed ? "lock" : "unlock"; if (lock.dataset.k !== key) { lock.dataset.k = key; lock.innerHTML = iconSvg(key); } lock.style.color = f.typed ? "#1a8f8b" : "#8a8c91"; lock.title = f.typed ? "Locked: the number typed is also a constraint, this size is kept" : "Type a number and it becomes a constraint: the size is kept"; }
+        if (lock && f.pullLock) { // (the lock of a pull's number can be pressed: it keeps the number in the step, `in_2066`)
+          lock.style.pointerEvents = "auto"; lock.style.cursor = "pointer";
+          lock.title = f.typed ? "Locked: this number is kept (press to let it go)" : "Press to keep this number: the arrow and typing leave it as it is";
+          if (!lock.dataset.bound) { lock.dataset.bound = "1"; lock.addEventListener("pointerdown", (ev) => ev.preventDefault()); lock.addEventListener("click", (ev) => { ev.stopPropagation(); h.opLock(); }); }
+        }
         input.style.textDecoration = f.active && fields.length > 1 ? "underline #1ab8b3" : "none";
         if (document.activeElement !== input) input.value = f.value; // what is being typed in the bubble is left alone
       });
