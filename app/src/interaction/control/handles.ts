@@ -47,6 +47,13 @@ export function activeOp(s: AppState): Op | null {
   return withPose(s, autoOp(sceneOf(s.session), selectionOf(s.session))); // (an oriented mover stays as oriented while the part is selected, `in_439`)
 }
 
+const beforeMemo = new WeakMap<object, ReturnType<typeof undoLast>>();
+/** The session one step back, kept for the session it was asked of (asked every frame while an operation that made its step stays open). */
+function beforeStep(session: Parameters<typeof undoLast>[0]): ReturnType<typeof undoLast> {
+  let b = beforeMemo.get(session);
+  if (!b) { b = undoLast(session); beforeMemo.set(session, b); }
+  return b;
+}
 /** The handles to show and work, or null. */
 export function gizmoOf(s: AppState): Gizmo | null {
   if (s.tool && !s.op) return null; // (a sketch tool is on: what is selected does not offer its handles under it)
@@ -106,7 +113,9 @@ export function gizmoOf(s: AppState): Gizmo | null {
       return (q) => add(spin(q), slide);
     }
     if (op.kind === "edge" && op.edges?.length) {
-      const e = op.edges.at(-1)!, l = sceneNow.parts[s.grab.ref];
+      // (after the round or chamfer is made the edge that was clicked is gone from the body: it is looked for in the model before the step, so the arrow stays where it was clicked and does not jump to the middle of the edge when the pointer is let go, `in_1996`)
+      const from = s.grab.ref in sceneNow.parts || !op.made ? sceneNow : sceneOf(beforeStep(s.session));
+      const e = op.edges.at(-1)!, l = from.parts[s.grab.ref];
       if (!l || l.kind !== "line") return null;
       if (l.circle) {
         const n = normalize(l.circle.normal), c = l.circle.center;
@@ -114,7 +123,7 @@ export function gizmoOf(s: AppState): Gizmo | null {
         if (Math.abs(dot(a, n)) > tol || Math.abs(Math.hypot(...a) - l.circle.radius) > tol || Math.hypot(...b) < 1e-9) return null; // (the arrow is on another edge)
         return turn(c, n, normalize(a), normalize(b));
       }
-      const [pa, pb] = [sceneNow.parts[l.a], sceneNow.parts[l.b]];
+      const [pa, pb] = [from.parts[l.a], from.parts[l.b]];
       if (l.mid || l.path || pa?.kind !== "corner" || pb?.kind !== "corner") return null;
       const u = normalize(sub(pb.at, pa.at)), off = sub(e.mid, pa.at);
       if (Math.hypot(...sub(off, scale(u, dot(off, u)))) > tol) return null; // (the arrow is on another edge)

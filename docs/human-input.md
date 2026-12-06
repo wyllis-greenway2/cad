@@ -7830,3 +7830,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_1995 — 2026-12-06 — question
 > [attached: a screen recording, Screencast_from_2026-12-05_21-57-39.webm, and the file model_28.json]
 > Why is this operation so shakey?
+
+## in_1996 — 2026-12-06 — directive
+> [attached: a screen recording, Screencast_from_2026-12-06_07-09-20.webm]
+> when I do a chamfer or fillet, the arrow pops around after I let go
