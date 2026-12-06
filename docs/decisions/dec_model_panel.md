@@ -3,7 +3,7 @@ id: dec_model_panel
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2000, in_1999, in_1994, in_1993, in_1991, in_1989, in_1988, in_1987, in_1986, in_1985, in_612, in_613, in_622, in_632, in_636, in_637, in_638
+human_input: in_2001, in_2000, in_1999, in_1994, in_1993, in_1991, in_1989, in_1988, in_1987, in_1986, in_1985, in_612, in_613, in_622, in_632, in_636, in_637, in_638
 date: 2026-11-16
 depends_on:
   - dec_history_navigation: the Steps tab is that History, unchanged
@@ -66,6 +66,8 @@ The older text below describes what was built before and is kept where it still 
 - **The icons and the bar up to the sketch (`in_1999`).** The History icon is an arrow going back round a clock, and the ⋯ button is a white round button with a thin dark drawing, both as the other icons are. The X Y Z button of the selected plane has its bold border in the colour of what is selected (teal), not black. The bar can be dragged onto a sketch's row: the model goes to just before the first step made from that sketch (the sketch is there, the step is not).
 
 - **One window for the two icons (`in_2000`).** The History list and the ⋯ list are the same box with the same rows (`ui/look.ts`: `WINDOW`, `WINDOW_ROW`, the hover and lit colours; the ⋯ list's look is the one kept). Each opens out of its icon: the window stands where the icon stood, so the icon is the window's corner and turns into the cross that closes it, and the window grows out of that corner. The History list's three buttons stand beside the cross.
+
+- **The bar goes to the very beginning (`in_2001`).** Dragged above the first row, the model goes to before anything was drawn; the sketches and steps to come are listed faded under the bar.
 
 ## Rationale
 

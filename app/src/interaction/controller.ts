@@ -133,7 +133,9 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     if (st && k && next.showSketch !== st.id && next.session.revealSketch !== k && Object.values(was.parts).some((p) => sketchIdOf(was, p.ref) === k)) {
       const before = sceneOf(s.session);
       const others = new Set(Object.values(before.parts).filter((p) => sketchIdOf(before, p.ref) !== k).map((p) => p.ref));
-      next = { ...next, sketchHid: { step: st.id, sketch: k, after: st.type === "pushPull" ? "extrude" : st.type, at: env.now, said: null, pairs: linePairs(before, others) } };
+      const pts = linePairs(before, others), n = pts.length / 3;
+      const centre = n ? ([0, 1, 2].map((a) => pts.reduce((sum, v, j) => (j % 3 === a ? sum + v : sum), 0) / n) as unknown as Vec3) : null;
+      next = { ...next, sketchHid: { step: st.id, sketch: k, after: st.type === "pushPull" ? "extrude" : st.type, said: null, centre } };
     }
   }
   if (next.sketchHid) {
@@ -283,7 +285,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "panel": return doPanel(s, i.name);
     case "panelRow": return doPanelRow(s, i.id, i.act, env.now);
     case "panelAction": return doBodiesAction(s, i.id);
-    case "stepGo": return doStepGo(s, i.id, i.before);
+    case "stepGo": return doStepGo(s, i.id, i.before, i.start);
     case "stepEdit": return doStepEdit(s, i.id);
     case "stepInsert": return doStepInsert(s);
     case "stepSet": return doStepSet(s, i.id, i.key, i.value);

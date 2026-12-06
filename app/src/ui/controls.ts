@@ -8,7 +8,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   const menu = document.createElement("div");
   menu.innerHTML = iconSvg("more"); // (drawn as the other icons are: a white round button with a thin dark drawing, `in_1999`)
   menu.title = "Settings and options";
-  menu.style.cssText = css + "z-index:11;top:12px;right:12px;width:40px;height:40px;border-radius:20px;box-sizing:border-box;padding:10px;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)";
+  menu.style.cssText = css + "z-index:11;top:12px;right:12px;width:40px;height:40px;border-radius:20px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)";
   menu.addEventListener("click", (e) => { e.stopPropagation(); const r = menu.getBoundingClientRect(); h.menu(r.left, r.bottom + 6); });
   host.appendChild(menu);
   // the History list has its own icon, upper left (`in_1986`): it opens the list of steps, and closes it
@@ -17,7 +17,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     const b = document.createElement("div");
     b.innerHTML = iconSvg(icon);
     b.title = title;
-    b.style.cssText = css + "z-index:11;top:12px;left:12px;width:40px;height:40px;border-radius:20px;box-sizing:border-box;padding:10px;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)";
+    b.style.cssText = css + "z-index:11;top:12px;left:12px;width:40px;height:40px;border-radius:20px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)";
     b.addEventListener("click", (e) => { e.stopPropagation(); h.list(name); });
     host.appendChild(b);
     return { name, b, title };
@@ -37,6 +37,8 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     /** The ⋯ button shows a cross while its menu is open, and stands above the menu so it can always be tapped to close it (`in_384`). */
     /** The icon is lit while the History list is open (all steps, or one of its filters). */
     listOpen(name: string | null) { for (const l of lists) { const on = name === "history" || name === "bodies" || name === "sketches"; if (l.b.dataset.on !== (on ? "1" : "")) { l.b.dataset.on = on ? "1" : ""; l.b.innerHTML = iconSvg(on ? "cross" : l.name); l.b.title = on ? "Close" : l.title; l.b.style.cssText += ";" + (on ? opened : closed); } } },
+    /** The History icon flashes for a moment (`in_2001`): something was just put in the list it opens. It begins as the notice arrives under it. */
+    flashList() { for (const l of lists) (l.b as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: "0 0 0 0 rgba(26,184,179,.9)", background: "#1ab8b3", color: "#fff" }, { boxShadow: "0 0 0 12px rgba(26,184,179,0)", background: "#fff", color: "#2b2b2d" }], { duration: 650, iterations: 3, delay: 700, easing: "ease-out" }); },
     menuOpen(on: boolean) { const t = on ? "cross" : "more"; if (menu.dataset.icon !== t) { menu.dataset.icon = t; menu.innerHTML = iconSvg(t); menu.title = on ? "Close" : "Settings and options"; menu.style.cssText += ";" + (on ? opened : closed); } },
     /** A ring round the button of the axis the selected plane lies across (`in_299`); the colour of the buttons is the view's (`facing`). */
     hint(hint: { axis: "X" | "Y" | "Z"; sign: 1 | -1 } | null) {

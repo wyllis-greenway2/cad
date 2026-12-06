@@ -19,9 +19,9 @@ function cursorOfStep(s: AppState, id: string, before = false): number {
 }
 
 /** Go to a step: the model is shown as it was when the step had been made; the steps after it stay (faded in the list) and can be gone back to. */
-export function doStepGo(s: AppState, id: string, before = false): AppState {
+export function doStepGo(s: AppState, id: string, before = false, start = false): AppState {
   if (s.repeat) return { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } };
-  const at = cursorOfStep(s, id, before);
+  const at = start ? 0 : cursorOfStep(s, id, before);
   if (at < 0) return s;
   // (gone to an earlier step from the list: what is made there is put in at that point and the later steps are made again, `in_1989`; there is no Insert here button to ask for it)
   const gone = goToCursor(s.session, at);

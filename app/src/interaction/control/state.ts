@@ -123,7 +123,7 @@ export interface AppState {
   bubbleShift: Record<string, [number, number]>;
   /** a step was just made from a sketch, which put the sketch away (`in_1997`, `in_1998`): said every time, with a Show button, and the sketch's lines (`pairs`, as they stood) fade out from `at`.
    *  The notice stays until `said` + a few seconds; `said` is null while the operation that made the step is still open. */
-  sketchHid: { step: string; sketch: string; after: string; at: number; said: number | null; pairs: number[] } | null;
+  sketchHid: { step: string; sketch: string; after: string; said: number | null; /** the middle of the sketch's lines, where the notice comes from */ centre: Vec3 | null } | null;
   /** the step (an extrusion) whose hidden sketch is shown from the history list (`in_228`) */
   showSketch: string | null;
   /** the step whose numbers are open in the History (`dec_history_navigation`) */

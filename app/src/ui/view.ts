@@ -1,5 +1,6 @@
 // The three.js view (`dec_clean_engine_design` section 8): it reads the scene, the selection and the camera, and draws. It never changes them.
 // The pieces are in `view/`: `content` (the scene), `highlight` (ring, teal, amber), `pen` (thick lines and shapes); the world dressing is `world.ts`.
+import { putAway } from "./view/sketchfade.ts";
 import { setLook, solidCopy, seeThroughMaterial, seeThroughLine, markMaterial, MARK, RED } from "./looks.ts";
 import * as THREE from "three";
 import { studio } from "./view/studio.ts";
@@ -41,7 +42,7 @@ export function createView(host: HTMLElement) {
   const marks = new THREE.Group(); // (the middle dots of circles and arcs: never moved by the matrix of a body being dragged)
   const preview = new THREE.Group();
   const fadeGroup = new THREE.Group(); // (the lines of a sketch a step just put away, going out, `in_1997`)
-  let fadeOf: number[] | null = null;
+  let fadeAt: number | null = null;
   const gizmo = new THREE.Group();
   const notes = new THREE.Group();
   const toolpath = new THREE.Group(); // (a manufacturing route's toolpath over the drawing, `in_570`)
@@ -64,6 +65,16 @@ export function createView(host: HTMLElement) {
   /** Rebuild what is drawn from the scene (called when the scene changes). */
   function setScene(s: Scene, mesh: BodyMesh | null) {
     if (s === lastScene) return;
+    const pairs = lastScene ? putAway(lastScene, s) : [];
+    if (pairs.length) {
+      clearGroup(fadeGroup);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pairs, 3));
+      const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge, transparent: true, depthTest: false }));
+      lines.raycast = () => {};
+      fadeGroup.add(lines);
+      fadeAt = null;
+    }
     lastScene = s;
     sceneStamp++;
     occluders = null;
@@ -320,21 +331,15 @@ export function createView(host: HTMLElement) {
     // what is selected or pointed at is cut where the part is: the teal of a face stops at the section plane, it does not go on into the cut-away space (`in_680`)
     if (clips.length) for (const g of [overlay, marks]) g.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined; for (const mat of Array.isArray(m) ? m : m ? [m] : []) if (!(mat instanceof THREE.ShaderMaterial) || mat.clipping) mat.clippingPlanes = clipsOf(o); });
   };
-  /** The lines of a sketch that was just put away, fading out (`in_1997`): built once for a sketch, then only made fainter. */
-  function setFading(f: { pairs: number[]; alpha: number } | null) {
-    if ((f?.pairs ?? null) !== fadeOf) {
-      fadeOf = f?.pairs ?? null;
-      clearGroup(fadeGroup);
-      if (f) {
-        const g = new THREE.BufferGeometry();
-        g.setAttribute("position", new THREE.Float32BufferAttribute(f.pairs, 3));
-        const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge, transparent: true, depthTest: false }));
-        lines.raycast = () => {};
-        fadeGroup.add(lines);
-      }
-    }
-    const m = (fadeGroup.children[0] as THREE.LineSegments | undefined)?.material as THREE.LineBasicMaterial | undefined;
-    if (m && f) m.opacity = f.alpha;
+  /** The lines of a sketch that has just gone out of view, fading out (`in_1997`): begun by `setScene` when the lines leave the screen (`in_2001`), made fainter here on every frame. True while they fade. */
+  function fadeTick(nowMs: number): boolean {
+    const lines = fadeGroup.children[0] as THREE.LineSegments | undefined;
+    if (!lines) return false;
+    fadeAt ??= nowMs;
+    const k = 1 - (nowMs - fadeAt) / settings.sketch.hiddenFadeMs;
+    if (k <= 0) { clearGroup(fadeGroup); return false; }
+    (lines.material as THREE.LineBasicMaterial).opacity = k;
+    return true;
   }
   /** The figure being drawn, or the prism an extrude would make (lines; not part of the scene). */
   function setPreview(p: Preview | null, cam: Camera) {
@@ -547,5 +552,5 @@ export function createView(host: HTMLElement) {
     renderer.render(scene3, active);
   }
   resize();
-  return { rebuild, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setUnclipped, setBodyMatrix, setHighlight, setFading, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { rebuild, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setUnclipped, setBodyMatrix, setHighlight, fadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

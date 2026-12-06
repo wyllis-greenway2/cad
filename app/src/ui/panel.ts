@@ -3,7 +3,7 @@ import { iconSvg } from "./icons.ts";
 import { WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, growFrom } from "./look.ts";
 
 export interface PanelData { kind: string; title: string; rows: { pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; error?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
-export interface PanelHandlers { row(id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick"): void; action(id: string): void; go(id: string, /** to just before the step is made */ before?: boolean): void; tab(id: string): void; insert(): void; edit(id: string): void; set(id: string, key: string, value: number): void; link(id: string, key: string, expr: string): void; param(name: string, expr: string): void; rename(id: string, name: string): void; unparam(name: string): void; undo(): void; redo(): void; close(): void }
+export interface PanelHandlers { row(id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick"): void; action(id: string): void; go(id: string, /** to just before the step is made; or to the very beginning */ before?: boolean | "start"): void; tab(id: string): void; insert(): void; edit(id: string): void; set(id: string, key: string, value: number): void; link(id: string, key: string, expr: string): void; param(name: string, expr: string): void; rename(id: string, name: string): void; unparam(name: string): void; undo(): void; redo(): void; close(): void }
 
 export function createPanel(host: HTMLElement, h: PanelHandlers) {
   const el = document.createElement("div");
@@ -101,6 +101,10 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
             const id = hit?.dataset.step, before = hit?.dataset.before;
             if (id && id !== last) { last = id; h.go(id); }
             else if (!id && before && `<${before}` !== last) { last = `<${before}`; h.go(before, true); }
+            else if (!hit && last !== "^") { // (above the first row: the very beginning, before anything was drawn, `in_2001`)
+              const first = el.querySelector("[data-step],[data-before]") as HTMLElement | null;
+              if (first && ev.clientY < first.getBoundingClientRect().top) { last = "^"; h.go("", "start"); }
+            }
           };
           const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
           window.addEventListener("pointermove", move);
@@ -114,8 +118,8 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         if (!barPut && r.future) { el.appendChild(bar()); barPut = true; }
         const row = document.createElement("div");
         const isBody = r.hidden !== undefined; // (a body's row looks and works the same in every list, `in_1993`)
-        if (p.kind === "history" && !r.child && !r.pickId && !isBody) { row.dataset.step = r.id; for (const w of waiting) w.dataset.before = r.id; waiting = []; }
-        else if (p.kind === "history" && r.pickId?.startsWith("sk:")) waiting.push(row);
+        if (p.kind === "history" && !r.child && !r.pickId && !isBody && !r.id.startsWith("sk:")) { row.dataset.step = r.id; for (const w of waiting) w.dataset.before = r.id; waiting = []; }
+        else if (p.kind === "history" && (r.pickId?.startsWith("sk:") || (r.future && r.id.startsWith("sk:")))) waiting.push(row);
         row.style.cssText = `display:flex;align-items:center;gap:6px;box-sizing:border-box;${WINDOW_ROW};cursor:${p.kind === "bodies" || p.kind === "groups" || p.kind === "history" || p.kind === "sketches" || p.kind === "constraints" ? "pointer" : "default"};background:${r.active || r.current ? ROW_LIT : ""};opacity:${r.future ? ".45" : "1"}`;
         if (listKind && !(r.active || r.current)) { row.addEventListener("pointerenter", () => (row.style.background = ROW_HOVER)); row.addEventListener("pointerleave", () => (row.style.background = "")); } // (as a row of the ⋯ list is, `in_2000`)
         const label = document.createElement("span");

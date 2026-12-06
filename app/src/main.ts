@@ -128,7 +128,7 @@ const panel = createPanel(document.body, {
   action: (id) => dispatch({ type: "panelAction", id }),
   insert: () => dispatch({ type: "stepInsert" }),
   tab: (id) => { if (state.panel !== id) dispatch({ type: "panel", name: id as "history" | "bodies" | "sketches" }); }, // (the three buttons of the History list, `in_1988`)
-  go: (id, before) => dispatch({ type: "stepGo", id, ...(before ? { before: true } : {}) }),
+  go: (id, before) => dispatch({ type: "stepGo", id, ...(before === "start" ? { start: true } : before ? { before: true } : {}) }),
   edit: (id) => dispatch({ type: "stepEdit", id }),
   set: (id, key, value) => dispatch({ type: "stepSet", id, key, value }),
   link: (id, key, expr) => dispatch({ type: "stepLink", id, key, expr }),
@@ -248,6 +248,8 @@ let wasGame = false; // (game mode was on at the last frame)
 let tilt: [number, number] = [0, 0]; // (how far the view has been tilted to look at a menu option, in swivel units)
 let ringAnchor: Vec3 | null = null; // (where a ring opened in game mode stands in the world)
 const inGame = (): boolean => recognizer.game && document.pointerLockElement !== null;
+let sketchFading = false; // (a sketch that went out of view is still fading: keep drawing, `in_1997`)
+let doneWas = ""; // (the notice of a sketch put away that is up: its coming flashes the History icon once, `in_2001`)
 let panesFading = false; // (the world panes are fading in or out: keep drawing, `in_442`)
 /** The boxes of the parts of a project that is being opened, drawn while its commands are replayed (`dec_progressive_open`, `in_1058`); null when nothing is being opened or the project has none. */
 let openingGhosts: StandIn[] | null = null;
@@ -753,7 +755,7 @@ function frame(now: number) {
     view.setBehindPlane(f.behindPlane);
     view.setHighlight(f.highlight, state.cam, now);
     view.setPreview(f.preview, state.cam);
-    view.setFading(f.fading);
+    sketchFading = view.fadeTick(now);
     view.setGizmo(f.gizmo, state.cam);
     panesFading = view.setPanes(f.panes);
     view.setBodyFade(f.fadeBody);
@@ -866,6 +868,7 @@ function frame(now: number) {
     for (let i = valueBubbles.length; i < chips.length; i++) chips[i]!.update(null, "mm", null);
     modeSwitch.update(f.modeSwitch, corner && Number.isFinite(corner[0]) ? corner : null, chips.flatMap((c) => c.rect() ?? [])); // (after the bubbles: it keeps off them, `in_231`)
     const working = notices.update(f.notices, { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
+    { const d = f.done?.text ?? ""; if (d && d !== doneWas) controls.flashList(); doneWas = d; }
     controls.hint(f.lookHint);
     controls.menuOpen(menu.open);
     controls.listOpen(state.panel);
@@ -909,7 +912,7 @@ function frame(now: number) {
     else if (!waiting && staleSince !== null) { timing.add("edit: waiting for the kernel until its answer is drawn", tEnd - staleSince); staleSince = null; }
     if (state.building && !waiting) { dispatch({ type: "buildNext" }); dirty = true; } // (a model made a part at a time: the part that was made is drawn, now the next, `dec_gear_models`)
     controls.update(window.innerWidth, window.innerHeight, settings.buttons.marginPx, settings.buttons.sizePx);
-    dirty = panesFading || !!f.flash || !!f.gizmo?.pulse || f.entries.some((e) => e.opacity !== undefined && e.opacity < 1) || working || !!f.highlight.temp?.length || touchMoved || (f.standIns.length > 0 && !standShown); // keep drawing while a refused change flashes, the "working" sign turns, or the copies of a repeat pulse
+    dirty = panesFading || sketchFading || !!f.flash || !!f.gizmo?.pulse || f.entries.some((e) => e.opacity !== undefined && e.opacity < 1) || working || !!f.highlight.temp?.length || touchMoved || (f.standIns.length > 0 && !standShown); // keep drawing while a refused change flashes, the "working" sign turns, or the copies of a repeat pulse
   }
   requestAnimationFrame(frame);
 }

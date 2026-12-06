@@ -3,7 +3,7 @@ id: dec_normal_cad_sketches
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1998, in_1997, in_1980, in_1978, in_1959, in_1958, in_1957, in_1956, in_1955
+human_input: in_2001, in_1998, in_1997, in_1980, in_1978, in_1959, in_1958, in_1957, in_1956, in_1955
 date: 2026-12-05
 depends_on:
   - dec_sketch_whole_after_extrude: this finishes it (rule 4', the sketch stays where it was drawn) and replaces its "joined before the step" rule with sketches that are things of their own
@@ -49,7 +49,9 @@ The human asked for a real way into and out of a sketch, and gave its shape: the
 Details the AI chose, not yet reviewed by the human: the camera turns to the plane when a sketch is opened; the button keeps the words "Exit sketch"; the Sketches list is also a tab; opening a sketch is refused while an operation or a repeat is open.
 
 ## A sketch put away says so (`in_1997`, `in_1998`)
-When a step is made from a sketch and the sketch is put away, its lines fade out over about half a second and a notice at the bottom says "Sketch hidden after extrude" (or revolve, loft, sweep) with a **Show** button. It is said every time. The notice goes by itself a few seconds after the operation is closed (the pointer on it keeps it). Show opens the History list and shows the sketch again through its step, so its row's eye is on: that is where it is hidden and shown from then on. Not said for a step that comes back (redo, a step gone to) or while the sketch stays shown through another step.
+When a step is made from a sketch and the sketch is put away, its lines fade out over about half a second and a notice says "Sketch hidden after extrude" (or revolve, loft, sweep) with a **Show** button. It is said every time. The notice goes by itself a few seconds after the operation is closed (the pointer on it keeps it). Show opens the History list and shows the sketch again through its step, so its row's eye is on: that is where it is hidden and shown from then on. Not said for a step that comes back (redo, a step gone to) or while the sketch stays shown through another step.
+
+Since `in_2001`: the fade begins when the lines leave the screen (while the extrude is still being pulled), not when the step is made. The notice comes from where the sketch was, up to its place under the History icon, upper left, with a small arrow at the icon, and the icon flashes for a moment: the sketch went into that list.
 
 ## Rationale
 

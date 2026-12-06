@@ -1,6 +1,6 @@
 // THE ONE RENDERER OF NOTICES (`in_665`, `dec_ui_unification`): draws the list `interaction/notice.ts` describes. Each kind has its place and look, but they are made here, by one code, and a notice with a button
 // reports it the same way whichever kind it is. Nothing else in the page puts words on the screen for the person (a dialog and the settings page are pages, not notices).
-import { PILL, choiceRow } from "./look.ts";
+import { PILL, ICON_AT, choiceRow } from "./look.ts";
 import type { Notice, NoticeAction } from "../interaction/notice.ts";
 import type { Intent } from "../shared/input.ts";
 
@@ -26,12 +26,15 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   refusal.addEventListener("pointerdown", (e) => e.stopPropagation());
   host.appendChild(refusal);
   let hold: (() => void) | null = null;
-  // what the app did by itself, with the button that takes it back (`in_1997`): a pill at the bottom, in the middle
+  // what the app did by itself, with the button that takes it back (`in_1997`): a pill under the History icon, upper left, with a small arrow up at the icon, because that is where the thing went
+  // (`in_2001`). It comes from the place in the scene the thing was, so the eye is led from there to the icon.
   const done = document.createElement("div");
-  done.style.cssText = PILL + ";bottom:56px;left:50%;transform:translateX(-50%);max-width:92vw";
+  done.style.cssText = PILL + `;top:${ICON_AT.top + ICON_AT.size + 12}px;left:${ICON_AT.side}px;max-width:92vw;overflow:visible;z-index:12`;
+  const dArrow = document.createElement("div");
+  dArrow.style.cssText = `position:absolute;top:-7px;left:${ICON_AT.size / 2 - 7}px;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:8px solid rgba(32,34,38,.92)`;
   const dText = document.createElement("span");
   const dButtons = document.createElement("span");
-  done.append(dText, dButtons);
+  done.append(dArrow, dText, dButtons);
   let doneHold: (() => void) | null = null;
   let doneShown = "";
   done.addEventListener("pointerenter", () => doneHold?.());
@@ -93,13 +96,18 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       else {
         const act: NoticeAction | undefined = d.action;
         doneHold = act?.hold ? () => send(act.hold!) : null;
-        done.style.bottom = ctx.touch ? "150px" : "56px";
         const sig = JSON.stringify([d.text, act?.label]);
         if (sig !== doneShown) {
           doneShown = sig;
           done.style.display = "flex";
           dText.textContent = d.text;
           choiceRow(dButtons, act ? [{ id: "go", text: act.label, title: act.title, on: true }] : [], () => send(act!.intent));
+          const from = d.at ? ctx.onPage(d.at) : null;
+          if (from) { // (from where the thing was, up to its place under the icon)
+            const box = done.getBoundingClientRect();
+            const [dx, dy] = [from[0] - (box.left + box.width / 2), from[1] - (box.top + box.height / 2)];
+            (done as { animate?: HTMLElement["animate"] }).animate?.([{ transform: `translate(${Math.round(dx)}px, ${Math.round(dy)}px) scale(.85)`, opacity: 0.2 }, { transform: `translate(${Math.round(dx)}px, ${Math.round(dy)}px) scale(1)`, opacity: 1, offset: 0.25 }, { transform: "none", opacity: 1 }], { duration: 900, easing: "ease-in-out" });
+          }
         }
       }
       // help

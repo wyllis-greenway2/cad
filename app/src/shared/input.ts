@@ -102,7 +102,7 @@ export type Intent =
   | { type: "panelRow"; id: string; act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" }
   | { type: "panelAction"; id: string }
   /** the History (`dec_history_navigation`): go to a step, open or close the numbers of a step, set one of them */
-  | { type: "stepGo"; id: string; /** to just before the step is made: the bar taken up to the sketch it is made from (`in_1999`) */ before?: boolean }
+  | { type: "stepGo"; id: string; /** to just before the step is made: the bar taken up to the sketch it is made from (`in_1999`) */ before?: boolean; /** to the very beginning, before anything was drawn (`in_2001`) */ start?: boolean }
   /** the notice that a step put its sketch away (`in_1997`): Show opens the History list with that sketch shown again; the pointer on the notice keeps it */
   | { type: "showHidden" }
   | { type: "holdHidden" }

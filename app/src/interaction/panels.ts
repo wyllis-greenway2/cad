@@ -191,6 +191,7 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
   const done = new Set(scene.steps.map((x) => x.id));
   const later = end.steps.filter((x) => !done.has(x.id));
   const listed = new Set<string>();
+  const here = new Set(Object.values(scene.parts).flatMap((p) => (p.origin === "drawn" && p.sketch ? [p.sketch] : []))); // (the sketches that are drawn at this point)
   const shownStep = shown ? scene.steps.find((x) => x.id === shown) : undefined;
   const shownSketch = shownStep ? sketchesOfStep(scene, shownStep)[0] ?? null : null;
   const hiddenBodies = new Set(scene.hiddenBodies ?? []);
@@ -212,7 +213,11 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
     }),
     // (the sketches no step is made from yet: after the steps, in the order they were begun; they are in view, so they have no eye)
     ...[...new Set(Object.values(scene.parts).flatMap((p) => (p.origin === "drawn" && p.sketch && !listed.has(p.sketch) ? [p.sketch] : [])))].sort().flatMap((k) => sketchRow(k, false, false)),
-    ...later.map((st): PanelRow => ({ id: st.id, label: stepLabel(st), active: false, removable: false, future: true })),
+    // (the steps to come, faded, each after the sketches it is made from that are not drawn yet at this point, faded too: the bar taken to the very beginning leaves the whole list under it, `in_2001`)
+    ...later.flatMap((st): PanelRow[] => [
+      ...sketchesOfStep(end, st).filter((k) => !listed.has(k) && !here.has(k)).map((k): PanelRow => { listed.add(k); return { id: `sk:${k}`, label: sketchLabel(k, end), active: false, removable: false, future: true }; }),
+      { id: st.id, label: stepLabel(st), active: false, removable: false, future: true },
+    ]),
   ];
   const inserting = !atEnd && !!history.inserting;
   // at an earlier step (`in_1989`): what is made there goes in at that point and the steps after it are made again; there is no button for it. Steps that were undone (not gone to) are dropped by what is made next, as undo does everywhere.
