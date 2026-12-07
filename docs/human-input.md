@@ -8154,3 +8154,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2092 — 2026-12-06 — directive
 > run a testing session
+
+## in_2093 — 2026-12-07 — directive
+> go, find why the page and node differ
