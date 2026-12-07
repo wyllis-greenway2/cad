@@ -8193,3 +8193,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > its not clear, lets just not use fading in the menu, also how can we clean up the menu when there are a lot of items? for example the constraints menu looks terrible and messy. Should we have a limit on how many icons each layer can have before requiring sub menus? or should we maybe allow the ring to just get larger in diameter when more options show up?
 (asks that the ring menu stop fading bubbles; asks how to clean up a ring with many items, the Constraints ring named as messy: a cap on the icons of a layer with submenus after it, or a ring that grows in diameter)
 
+## in_2105 — 2026-12-07 — directive
+> okay so you are saying that 10 icons per ring is a good ring size limit, and then there happens to be groups of cosntraints that go into familes of about 6? But other groupings may have more or less? can we audit the entire menu system to see which groupins make sense, and also lets audit for confusing, or identical icons
+(asks for an audit of every ring and submenu of the menu: whether its groupings make sense, and which icons are confusing or identical)
+
