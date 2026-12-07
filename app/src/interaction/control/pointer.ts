@@ -143,7 +143,7 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "model:cycloidal", label: "Cycloidal drive", icon: "cycloidal" }, // (a cycloidal reducer)
   { id: "fab:material", label: "Material", icon: "models" }, // (Shape, Fabricate: what a body is made of, `in_1083`; it was a row of the ⋯ list)
   { id: "tool:fasteners", label: "Fastener tool", icon: "fastener" }, // (Shape: the hole for a fastener cut into the face selected, with the hardware inserted if asked, `in_813`, `in_912`)
-  { id: "body:hard", label: "No overlap", icon: "hard", select: "hard" }, // (a constraint: no other body goes into it while one or the other is moved by hand, `in_473`, `in_490`)
+  { id: "body:hard", label: "Collide", icon: "hard", select: "hard" }, // (a constraint: no other body goes into it while one or the other is moved by hand, `in_473`, `in_490`)
   { id: "body:fixed", label: "Fixed body", icon: "fixed", select: "fixed" }, // (not in the ring: Fix does it for a body, `in_2108`; a body that stays where it is when a played body pushes on it: a wall; a hard body with no joint is otherwise pushed aside, `dec_contact_push`, `in_1049`)
   { id: "combine:add", label: "Add", icon: "union", select: "combine" }, // (the first body chosen stays and takes the others in; the tools are used up, `in_1320`)
   { id: "combine:subtract", label: "Subtract", icon: "subtract", select: "combine" }, // (the first body chosen, less the others)
@@ -240,7 +240,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     if (r.select === "hard") {
       const bodies = sel.filter((x) => sc.parts[x]?.kind === "body" && !!(sc.parts[x] as { id?: string }).id);
       const every = bodies.length > 0 && bodies.every((x) => isHard(sc, x));
-      return [r.id, { ...base, label: every ? "Allow overlap" : "No overlap", enabled: bodies.length > 0, why: bodies.length ? null : "select a body" }];
+      return [r.id, { ...base, label: every ? "Stop colliding" : "Collide", enabled: bodies.length > 0, why: bodies.length ? null : "select a body" }];
     }
     if (r.select === "fixed") {
       const bodies = sel.filter((x) => sc.parts[x]?.kind === "body" && !!(sc.parts[x] as { id?: string }).id);

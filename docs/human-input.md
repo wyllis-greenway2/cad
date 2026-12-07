@@ -8249,3 +8249,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2118 — 2026-12-07 — directive
 > yes go ahead with that testing session
 (asks: the testing session proposed: the quick checks, the full unit run with the ring tests brought up to date, page checks of what changed in the menu and keyway, and the three replay page checks)
+
+## in_2119 — 2026-12-07 — directive
+> why does the pencil sketching menu have an edit sketch icon within it? I thought that the whole menu was an edit sketch menu?  Also did we call hard body no overlap? maybe we should just call it collide. Can we try some new icons for body oerations, so lets try a new revovle icon, that looks like a rotated thing, maybe half wine glass with a rotate arrow, a new loft icon, that looks like a circle lofted to a square, a new hollow that looks like a box being hollowed, a new boolean that looks like two sphere halves merging together, lets try a new scale that is a smaller square to a bigger square with a plus, lets try a new sweep that is like a rectangle sweeping in an s shape.
+(asks: why the Sketch ring has Edit sketch; Hard body (now No overlap) called Collide; new icons to try for revolve, loft, hollow, boolean, scale and sweep)
