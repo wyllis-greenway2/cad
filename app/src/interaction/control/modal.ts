@@ -906,13 +906,13 @@ export function doStepPencil(s: AppState, id: string | null, now = 0): AppState 
   const kind = sc.steps.find((x) => x.id === id)?.type;
   const editor = kind ? STEP_EDITOR[kind] : "numbers";
   if (editor === "repeat") return doRepeatEditStep(chosen, id);
+  if (kind === "revolve") { // a revolve: back as the revolve operation on its figure, with its angle, spiral and line (`in_2139`)
+    const op = reopenRevolve(gone.session, id, s.cam);
+    if (op) return { ...chosen, op, stepEdit: null, stepBack: gone.session.history.cursor < gone.session.history.commands.length };
+  }
   if (editor === "numbers") return { ...chosen, stepEdit: id };
   if (kind === "edgeMod") { // a fillet or chamfer: back as the operation it was made by, in the state it was left in (`in_2139`)
     const op = reopenRound(gone.session, id, s.cam);
-    if (op) return { ...chosen, op, stepEdit: null, stepBack: gone.session.history.cursor < gone.session.history.commands.length };
-  }
-  if (kind === "revolve") { // a revolve: back as the revolve operation on its figure, with its angle, spiral and line (`in_2139`)
-    const op = reopenRevolve(gone.session, id, s.cam);
     if (op) return { ...chosen, op, stepEdit: null, stepBack: gone.session.history.cursor < gone.session.history.commands.length };
   }
   if (kind === "extrude") { // an extrusion: back as the extrude operation on its figure, with its depth (`in_2139`)
