@@ -5,6 +5,7 @@ import { setLook, solidCopy, seeThroughMaterial, seeThroughLine, markMaterial, M
 import * as THREE from "three";
 import { studio } from "./view/studio.ts";
 import type { Scene, Vec3, StandIn } from "../interaction/api.ts";
+import { normalize, sub, add, scale, dot, cross } from "../math/vec.ts";
 import { settings } from "../interaction/api.ts";
 import type { Camera } from "../interaction/camera.ts";
 import { basis, position, projector, mixOf, eyeDistance, ORTHO_MIX } from "../interaction/camera.ts";
@@ -21,7 +22,7 @@ import type { GizmoView } from "./view/gizmo.ts";
 import type { Highlight } from "./view/highlight.ts";
 
 export type { Highlight };
-type Preview = { segments: [Vec3, Vec3][]; guides?: [Vec3, Vec3][]; dots?: Vec3[]; dotNormal?: Vec3; circle: { center: Vec3; radius: number; normal: Vec3 } | null; cursor: Vec3 | null; red?: true; orange?: true; marks?: [Vec3, Vec3][]; ghost?: { tris: number[]; rim: [Vec3, Vec3][] } };
+type Preview = { segments: [Vec3, Vec3][]; guides?: [Vec3, Vec3][]; dots?: Vec3[]; dotNormal?: Vec3; dotCyl?: { center: Vec3; dir: Vec3; radius: number }; circle: { center: Vec3; radius: number; normal: Vec3 } | null; cursor: Vec3 | null; red?: true; orange?: true; marks?: [Vec3, Vec3][]; ghost?: { tris: number[]; rim: [Vec3, Vec3][] } };
 
 export function createView(host: HTMLElement) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true });
@@ -388,12 +389,26 @@ export function createView(host: HTMLElement) {
         for (const [a, b] of p.ghost.rim) preview.add(pen.line([...a, ...b], TEAL, settings.ghost.rimPx, false));
       }
       for (const [a, b] of p.guides ?? []) preview.add(pen.dashed([...a, ...b], settings.theme.sketch.guideLine, 1.5, cam.distance * 0.012)); // (alignment guides are dashed so they read differently from the figure, `in_381`)
-      for (const d of p.dots ?? []) { // (the ends of the line a pull measures along, in the amber of what is on offer: a circle lying on the surface it measures from, as the pointer's ring does, `in_2063`, `in_2123`)
-        const amber = new THREE.Color(settings.theme.sketch.bubbleOffer), n = p.dotNormal ?? [0, 0, 1], r = cam.distance * 0.014;
-        preview.add(pen.line(ringOf(d, r, n), amber.getHex(), 2.5, false));
-        const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ color: amber, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthTest: false, depthWrite: false }));
-        disc.position.set(...d); disc.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...n).normalize());
-        preview.add(disc);
+      for (const d of p.dots ?? []) { // (the ends of the line a pull measures along, in the amber of what is on offer: a circle lying on the surface it measures from, as the pointer's ring does, and wrapped round it when that is round, `in_2063`, `in_2129`)
+        const amber = new THREE.Color(settings.theme.sketch.bubbleOffer), n = p.dotNormal ?? [0, 0, 1], r = cam.distance * 0.014, cyl = p.dotCyl;
+        const mat = new THREE.MeshBasicMaterial({ color: amber, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
+        if (cyl) {
+          // a point of the wall at (a, b): a along the way round, b along the axis; a circle of radius r there is the points (r cos t, r sin t) mapped onto the wall
+          const ax = normalize(cyl.dir), rad = sub(d, add(cyl.center, scale(ax, dot(sub(d, cyl.center), ax)))), R = Math.hypot(...rad) || cyl.radius, u = scale(rad, 1 / R), w = cross(ax, u);
+          const on = (a: number, b: number): Vec3 => { const th = a / R, base = add(cyl.center, scale(ax, dot(sub(d, cyl.center), ax) + b)); return add(base, add(scale(u, R * Math.cos(th)), scale(w, R * Math.sin(th)))); };
+          const rim: number[] = [], fan: number[] = [];
+          const N = 32;
+          for (let k = 0; k <= N; k++) { const t = (2 * Math.PI * k) / N; rim.push(...on(r * Math.cos(t), r * Math.sin(t))); }
+          for (let k = 0; k < N; k++) { const t0 = (2 * Math.PI * k) / N, t1 = (2 * Math.PI * (k + 1)) / N; fan.push(...on(0, 0), ...on(r * Math.cos(t0), r * Math.sin(t0)), ...on(r * Math.cos(t1), r * Math.sin(t1))); }
+          preview.add(pen.line(rim, amber.getHex(), 2.5, false));
+          const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(fan, 3));
+          preview.add(new THREE.Mesh(g, mat));
+        } else {
+          preview.add(pen.line(ringOf(d, r, n), amber.getHex(), 2.5, false));
+          const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 32), mat);
+          disc.position.set(...d); disc.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...n).normalize());
+          preview.add(disc);
+        }
       }
       for (const [a, b] of p.marks ?? []) preview.add(pen.line([...a, ...b], TEAL, 5, false)); // (the lines of the number being edited, lit over the rest: the Marked look, `in_1380`)
       if (p.circle) preview.add(pen.line(ringOf(p.circle.center, p.circle.radius, p.circle.normal), TEAL, 2, false));

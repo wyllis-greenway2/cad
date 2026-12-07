@@ -258,6 +258,8 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
   };
 
   return {
+    /** The circle menu is open (`in_2129`): the bubbles behind it fade, so they do not clutter it, and the pointer passes through them. */
+    fade(on: boolean): void { root.style.transition = "opacity .15s"; root.style.opacity = on ? "0.22" : "1"; root.style.pointerEvents = on ? "none" : ""; },
     /** The boxes of the bubbles that are shown and take clicks (what the suggestion row gives way to, `in_264`). */
     /** The box of one constraint's bubble, if it is shown. */
     rectOf(id: string): DOMRect | null { const e = entries.get(id); return e ? e.el.getBoundingClientRect() : null; },

@@ -701,6 +701,8 @@ export interface Preview {
   dots?: Vec3[];
   /** the way the surfaces of `dots` face: the direction of the measured line */
   dotNormal?: Vec3;
+  /** the round wall the ends lie on (axis through `center`, along `dir`): the circles wrap round it instead of lying flat (`in_2129`) */
+  dotCyl?: { center: Vec3; dir: Vec3; radius: number };
   circle: { center: Vec3; radius: number; normal: Vec3 } | null;
   /** the lines of the number being edited, lit over the rest (`in_1380`) */
   marks?: [Vec3, Vec3][];

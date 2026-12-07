@@ -852,19 +852,19 @@ function flatGhost(s: AppState): { tris: number[]; rim: [Vec3, Vec3][] } | null 
  */
 /** The errors the History shows: the steps', and the sketches a face left behind. */
 const panelErrors = (s: AppState): Record<string, string> => ({ ...s.session.outcome.errors, ...Object.fromEntries(Object.entries(s.session.outcome.adrift ?? {}).map(([k, how]) => [`sk:${k}`, how === "gone" ? "the face it was drawn on is gone: it stays where it was drawn" : "the face it was drawn on faces another way now: it stays where it was drawn"])) });
-function measureLine(op: Op | null, grab: AppState["grab"]): [Vec3, Vec3] | null {
+function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3]; cyl?: { center: Vec3; dir: Vec3; radius: number } } | null {
   if (!op || op.kind !== "pushpull") return null;
-  if (op.measured && op.normal) return [add(op.measured.from, scale(op.normal, valueOf(op) ?? 0)), op.measured.to];
+  if (op.measured && op.normal) return { line: [add(op.measured.from, scale(op.normal, valueOf(op) ?? 0)), op.measured.to] };
   if (op.curved && op.origin && !op.rounded) {
     const c = op.curved, n: Vec3 = c.dir ?? [c.axis === 0 ? 1 : 0, c.axis === 1 ? 1 : 0, c.axis === 2 ? 1 : 0];
     const r = sub(grab && grab.ref === op.parts[0] ? grab.point : op.origin, c.center), along = dot(r, n), out = sub(r, scale(n, along)), len = Math.hypot(...out);
     if (len < 1e-9) return null;
     const mid = add(c.center, scale(n, along)), half = scale(out, (sizeShown(op) ?? 2 * c.radius) / 2 / len);
-    return [add(mid, half), sub(mid, half)];
+    return { line: [add(mid, half), sub(mid, half)], cyl: { center: mid, dir: n, radius: Math.hypot(...half) } }; // (the ends lie on the round wall as it is now: the circles at them follow it, `in_2129`)
   }
   return null;
 }
-const withMeasure = (p: Preview | null, line: [Vec3, Vec3] | null): Preview | null => (line ? { ...(p ?? { segments: [], circle: null, cursor: null }), guides: [...(p?.guides ?? []), line], dots: [...(p?.dots ?? []), line[0], line[1]], dotNormal: normalize(sub(line[1], line[0])) } : p);
+const withMeasure = (p: Preview | null, m: ReturnType<typeof measureLine>): Preview | null => (m ? ((line) => ({ ...(p ?? { segments: [], circle: null, cursor: null }), guides: [...(p?.guides ?? []), line], dots: [...(p?.dots ?? []), line[0], line[1]], dotNormal: normalize(sub(line[1], line[0])), ...(m.cyl ? { dotCyl: m.cyl } : {}) }))(m.line) : p);
 
 function withGhost(base: Preview | null, s: AppState): Preview | null {
   const op = s.op;

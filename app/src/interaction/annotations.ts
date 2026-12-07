@@ -283,7 +283,14 @@ export function annotationsFor(scene: Scene, selection0: readonly Ref[], focus: 
   const base = annotationsOf0(scene, selection, focus, all);
   const out0 = [...base, ...(src && !base.some((a) => a.kind === "radius") ? arcRadius(scene, src.ref) : [])];
   // (shown where the edge is: out along the extrusion and through the moves the body has had since the sketch made it, `dec_normal_cad_sketches` stage 3)
-  return src ? out0.map((a) => ({ ...a, at: src.place(a.at), lines: a.lines.map((ln) => ln.map((q) => src.place(q))) })) : out0;
+  return src ? out0.map((a) => ({
+    ...a, at: src.place(a.at), lines: a.lines.map((ln) => ln.map((q) => src.place(q))),
+    // (its arrow, dashed lines, corner mark and link go with it: the length of a top edge was drawn on the edge the body was extruded from, `in_2129`)
+    ...(a.span ? { span: { ...a.span, a: src.place(a.span.a), b: src.place(a.span.b), ...(a.span.from ? { from: src.place(a.span.from) } : {}) } } : {}),
+    ...(a.dashed ? { dashed: a.dashed.map((ln) => ln.map((q) => src.place(q))) } : {}),
+    ...(a.corner ? { corner: { ...a.corner, v: src.place(a.corner.v) } } : {}),
+    ...(a.link ? { link: [src.place(a.link[0]), src.place(a.link[1])] as [Vec3, Vec3] } : {}),
+  })) : out0;
 }
 /** The radius of an arc of a sketch (a whole circle already has its radius and diameter among the actions): the number is shown, it cannot be typed over here. */
 function arcRadius(scene: Scene, ref: Ref): Annotation[] {

@@ -8289,3 +8289,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2128 — 2026-12-07 — approval
 > yes build the section count version
 (approves: Variable fillet or chamfer asks for a number of sections along the edge and a value for each station; Two distances stays constant)
+
+## in_2129 — 2026-12-07 — directive
+> Okay a few other things, when you click on some edges, it doesn't actually show the length of the edge on the selected edge, but instead at the beginning edge of where it was extruded? Also the amber circles don't actually follow the surface? like on a cylinder they aren't on the surface, they are perfectly flat. Also can we have it so that when the circle menu is open, other bubbles are faded? Because this helps prevent bubbles behind from being cluttered.
+(asks: the length bubble of a selected edge should sit on that edge, not on the edge it was extruded from; the amber circles of a measured pull should lie on the curved surface, not flat; other bubbles fade while the circle menu is open)
