@@ -51,6 +51,16 @@ for m in modes + world:
 if not modes or not world or not icon_keys: bad.append("could not read the mates or the icons (the files changed shape: bring this check up to date, do not weaken it)")
 if not ids or not how or not snap_of: bad.append("could not read the tables (the files changed shape: bring this check up to date, do not weaken it)")
 
+# whatever is suggested can also be made by hand from the ring (`inv_suggested_is_in_ring`, `in_2113`): a constraint marked `snap` or `near`, and the mate of a body snap, is in the `of` of some entry of constraintlist.ts
+cl = (root / "constraintlist.ts").read_text()
+in_ring = set(re.findall(r'"([\w:]+)"', " ".join(re.findall(r'of: \[([^\]]*)\]', cl))))
+body_mates = set(re.findall(r'"(mate:\w+)"', snap[snap.index("export const BODY_SNAPS"):].split("\n")[0]))
+for i, (by, why) in sorted(how.items()):
+    if by in ("snap", "near") and i not in in_ring: bad.append(f"`{i}` is suggested (`{by}`) but no entry of the Constraints ring (constraintlist.ts) makes it (`inv_suggested_is_in_ring`)")
+for m in sorted(body_mates):
+    if m not in in_ring: bad.append(f"the body snap's mate `{m}` is suggested but no entry of the Constraints ring makes it (`inv_suggested_is_in_ring`)")
+if not in_ring: bad.append("could not read the ring's entries (constraintlist.ts changed shape: bring this check up to date, do not weaken it)")
+
 if bad:
     print("check_snaps: FAILED")
     for b in bad: print("  -", b)

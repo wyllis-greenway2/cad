@@ -8201,3 +8201,31 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > okay lets remove fading. Also I thought our cap was 10 not 15? Do you suggest we increase to 15? Regardless of the cap what are the constraint families that make the most sense for a user? also under move there are a lot of moving constraints that feel like constraints instead of move things but they are kind of both, what do you think? Also I don't want to move scale under move, I want all body modification operations under body group. Can you show me the icons you would replace and what you would replace them with? (btw I think the gear menu needs some icon replacements too, even though we will otherwise leave it alone)
 (asks: no fading in the ring; whether the cap is 10 or 15 and whether to raise it; the constraint families that make sense for a user; what to do with the motion items under Move that are both moves and constraints; Scale not under Move but all body-modifying operations in the body group; a picture of the icons to be replaced and their replacements, the gear menu's included)
 
+
+## in_2107 — 2026-12-07 — question
+> why do we have large and small icons? do you think we should go to large icons for all? I want them all standardized the same size. Also are any of these operations entirely redundant? like what is the difference between a fixed body and a hard body? and what are the difference between a pivot joint and a concentric constraint anyway?
+(asks: one icon size everywhere; which operations are redundant, Fixed body against Hard body, Pivot against Concentric)
+
+## in_2108 — 2026-12-07 — directive
+> okay but dont we already have a fixed constraint? so why not just apply a fix constraint to a body if you dont want it to move? why have a whole special fixed body constraint? For pivot concentric and coaxial mate, arent these really redundant though? wouldn't it just be what happens when you can a concentric constraint on a body instead of a sketch? like why do we need a whole special new icon? it just constraints in a slightly different way if it is applied to a surface rather than a sketch right? Like what is the difference between a concentric, a coaxial, and a pivot? aren't all really saying that a point is locked in space in two dimensions at a single vert-icy point but leaves rotation open in those 2 dimensions and basically says nothing about the 3rd dimension?
+(asks: Fix on a body instead of a separate Fixed body; concentric, coaxial and pivot as one idea)
+
+## in_2109 — 2026-12-07 — directive
+> okay but frankly I dont really see how concentric or coaxial are even their own thing anyway because all you are really saying is that their center points are coincident?  I am okay with keeping it as an option if it makes users happy, but my point is that it is redundant. What other ones are redundant? Okay pivot kind of makes sense because it is allowing you to set a constraint to a point in free space without a sketch or geometry. We can keep pivot.
+(decides: Pivot stays; asks which other constraints are redundant)
+
+## in_2110 — 2026-12-07 — directive
+> okay but we dont have to erase literally all redundant, what would normal cad users expect to have? That is the most important
+(decides: the list follows what ordinary CAD users expect, redundancy is not removed for its own sake)
+
+## in_2111 — 2026-12-07 — question
+> okay but what would this do to our suggested snapping system? because that is supposed to have a suggested constraint for everything that snaps? so for example how would a line end stay snapped with the center of a circle? So maybe dimensions need to be able to toggle between xyz distances and total direct distance? Or maybe we just keep or horizontal virtical distance cosntraints? what do you think? Also what else if anything would be lost from constraints that we have currently?
+(asks: the effect on the suggested snaps; a line end on a circle's centre; a dimension toggling between directions or separate horizontal and vertical distances; what the merge would lose)
+
+## in_2112 — 2026-12-07 — directive
+> okay but I want to be able to suggest a constraint for everything that can snap on bodies or sketches, and I also want every constraint to both be available under the circle menu and from suggestions, would that be true? and how can we keep that system always in sync?
+(asks: a suggestion for everything that can snap on bodies or sketches; every constraint in both the ring and the suggestions; how to keep them in sync)
+
+## in_2113 — 2026-12-07 — directive
+> okay it doesn't have to be that every constraint is suggested, but I just want whatever constraints are suggested to also be available from the circle menu, so there is nothing you can do with suggested constraints that you cant also just do by hand yourself
+(decides: a constraint need not be suggested, but every suggested one is in the circle menu)
