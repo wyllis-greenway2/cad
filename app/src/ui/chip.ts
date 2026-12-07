@@ -68,10 +68,11 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
         if (swap && h.swap) { // the type of the round, and the button that makes it the other (pulling the arrow in or out does too; a typed number never does, `in_2131`)
           const b = document.createElement("span"), to = swap === "chamfer" ? "fillet" : "chamfer";
           // a little corner: rounded for a fillet, cut straight for a chamfer; the one that shows is the kind it is now, a press makes the other (`in_2133`)
-          const path = swap === "chamfer" ? "M3 3 V9 L9 15 H15" : "M3 3 V9 Q3 15 9 15 H15";
-          b.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+          const path = swap === "chamfer" ? "M3 15 V9 L9 3 H15" : "M3 15 V9 Q3 3 9 3 H15"; // (the corner at the upper left)
+          b.innerHTML = `<svg viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
           b.title = `This is a ${swap}: press to make it a ${to} instead`;
-          b.style.cssText = "display:inline-flex;align-items:center;justify-content:center;width:24px;height:22px;border-radius:11px;background:#eef0f2;cursor:pointer;user-select:none;-webkit-user-select:none";
+          b.style.cssText = "display:inline-flex;padding:1px;color:#8a8c91;cursor:pointer;user-select:none;-webkit-user-select:none"; // (a drawing in the bubble like the lock, with no button behind it)
+          b.addEventListener("pointerenter", () => { b.style.color = "#1a8f8b"; }); b.addEventListener("pointerleave", () => { b.style.color = "#8a8c91"; });
           b.addEventListener("pointerdown", (ev) => ev.preventDefault());
           b.addEventListener("click", (ev) => { ev.stopPropagation(); h.swap!(to); });
           el.appendChild(b);

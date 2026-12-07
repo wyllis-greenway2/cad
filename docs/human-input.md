@@ -8314,3 +8314,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > also for to distance fillets, can we just have an arrow laying on each face? you can click and drag each one and it will show you the value and adjust etc
 (asks: Two distances has an arrow lying on each of the two faces, dragged to set the distance along that face, each with its value shown)
 
+## in_2135 — 2026-12-07 — directive
+> also you still cannot set chamfer or fillet before you start dragging the arrow, also the chamfer or fillet corner should be in the upper left corner not lower left, also it should be styled just like the lock thing, basically just a drawing directly in the bubble itself
+(asks: Fillet or Chamfer can be set before the arrow is dragged; the bubble's corner drawing has its corner at the upper left; it is drawn like the lock, directly in the bubble, with no button shape)
+

@@ -16,7 +16,7 @@ import { animateTo, planeView } from "./control/state.ts";
 import { doHover, doClick, doMenu, doHold, doTapAim, doMovePoint, settleAwaiting } from "./control/pointer.ts";
 import { doCut } from "./control/select.ts";
 import { bringIntoView, doPan, doWalk, doSwivel, doZoom, doLook, doKeepNormal, doHome, doResetView } from "./control/viewing.ts";
-import { doDragMove, doDragEnd } from "./control/handles.ts";
+import { doDragMove, doDragEnd, activeOp } from "./control/handles.ts";
 import { doSimilarRule, doGroup, doUngroup } from "./control/select.ts";
 import { doBodiesAction } from "./control/bodies.ts";
 import { doMotionKind, doMotionKeep, doMotionLink, doMotionRest, doMotionFix } from "./control/motion.ts";
@@ -275,6 +275,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "sweepPlace": return s.op?.kind === "sweep" ? { ...s, op: { ...s.op, sweepPlace: i.id === "sketch" ? "sketch" : "path" } } : s;
     case "loftKind": return s.op?.kind === "loft" ? { ...s, op: loftChoice(sceneOf(s.session), s.op, i.id) } : s;
     case "sizeKind": {
+      if (!s.op) { const auto = activeOp(s); if (auto?.kind === "edge") s = { ...s, op: { ...auto, auto: false } }; } // (the fillet or chamfer a selected edge brings up by itself is set before it is pulled, `in_2135`)
       if (s.op?.kind !== "edge") return s;
       if (i.kind === "swap") return { ...s, op: { ...s.op, dfaceIx: (s.op.dfaceIx ?? 0) + 1 } }; // (the first distance goes to the other face, `dec_chamfer_two_distances`)
       if (i.kind === "fillet" || i.kind === "chamfer") { // (the setting of the bar, `in_2130`: a typed number is of this kind; a number already there changes kind with it)

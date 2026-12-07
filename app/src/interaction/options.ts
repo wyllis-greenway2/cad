@@ -7,6 +7,7 @@ import { cutParts } from "./cut.ts";
 import { SIMILAR_RULES } from "./similar.ts";
 import type { SimilarRule } from "./similar.ts";
 import { chamferFaces, edgeIsChamfer, sectionsOf } from "./operations.ts";
+import { activeOp } from "./control/handles.ts";
 import { loftChips } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
 
@@ -31,7 +32,7 @@ export function faceKinds(s: AppState): FaceKind[] | null {
 }
 /** The choice between a fillet or chamfer that is the same size all along its edges and one with a size at each end of each edge (`in_406`, `in_410`): not for a rim, which has no ends. */
 export function sizeKinds(s: AppState): SizeKind[] | null {
-  const op = s.op;
+  const op = s.op ?? (s.tool ? null : activeOp(s));
   if (!op || op.kind !== "edge" || !op.vary) return null;
   const on = !!op.variable;
   const faces = chamferFaces(sceneOf(s.session), op); // (always offered, like Variable: it makes the operation a chamfer whatever way the arrow is pulled)
