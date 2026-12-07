@@ -24,8 +24,12 @@ it replays the file with the kernel at hand and sends back the scene after each 
 **Which files.** Those whose commands name the body (`body/` in the text: a relation to its edge, a sketch on its face, a line made of its edges): `readsBody`. A file that never does is made as before, since every step is then the
 kernel's work (a model of hundreds of parts is long on the thread: the first draw of a heavy model would wait for all of its steps).
 
-**Not covered, pinned.** Steps made again over a change in the middle of a history (`insertExec`, `takeBack`: `remake`), and the one that makes a history again from its file to put steps back (`refresh`), derive on the page's thread
-against its lagging kernel and can have the same fault. An alternative that was weighed and not taken: replaying again until the scene settles (the kernel keeps 24 answers, so a long history may not settle).
+**The other places a history is made again on the page's thread (`in_2102`).** Steps made again over a change in the middle (`insertExec`, `takeBack`: `remake`) and the history rewritten in `refresh` (a step that never said its mode is
+made to say it) are made at once here, as before, and when what comes after the change names the body the history says `unsettled`. The page then asks the kernel's thread to make the same history again (`settleHistory`
+in `main.ts`, one at a time, on a frame) and takes its scenes in (`settled` in `history.ts`, `settleSession`) if the commands are still the ones that were sent; a change made meanwhile is left alone and a new `unsettled` is
+asked for. A history that the thread cannot make again (a command that failed and stays in the list) is left as it was made here. What is shown first is what was shown before: the same idiom as an answer that comes late
+(`refresh`). Going to a step (`sceneAt`) made a scene whole and copied it, and the copy had no outcome for the session to read (a step older than the last thirty stopped the page in a session whose kernel lags): it now
+derives the scene made whole, as `fromSettled` does.
 
 ## Rationale
 

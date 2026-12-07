@@ -8,7 +8,7 @@ import { settings } from "./shared/settings.ts";
 import { attachInput } from "./platform/dom-input.ts";
 import { createRecognizer } from "./interaction/recognizer.ts";
 import { mateStatus } from "./operation/mates.ts";
-import { createSession, needsKernelReplay, openReplayed, openSession, saveText, run, scene, selection, refresh } from "./interaction/session.ts";
+import { createSession, needsKernelReplay, openReplayed, openSession, saveText, settleSession, run, scene, selection, refresh } from "./interaction/session.ts";
 import type { Session } from "./interaction/session.ts";
 import type { ReceiverValues, ReceiverPlan } from "./interaction/addpart.ts";
 import { pickPlace, dragTarget, rowOf, movedBy, movedTarget } from "./interaction/holemove.ts";
@@ -717,7 +717,23 @@ let keptHistory: unknown = null;
 const ahead = createAhead(() => new Worker(new URL("./contact-worker.ts", import.meta.url), { type: "module" })); // (the push worked out ahead of the picture, `in_1096`)
 let lastPlayFrame = 0;
 const PLAY_FRAME_MS = 26; // (a motion that plays is drawn about 38 times a second, not as fast as the screen refreshes: the play is by the clock, so it is as quick, and the processor and the graphics card work a third less)
+let settling = false;
+/** A history made again here over a kernel that may not have had its answers (`History.unsettled`, `in_2102`): the kernel's thread makes it once more and its scenes are taken in, if nothing was changed meanwhile. */
+function settleHistory() {
+  if (settling || !state.session.history.unsettled || !needsKernelReplay(engine, "body/")) return;
+  settling = true;
+  const text = saveText(state.session);
+  void engine.replay!(text).then((made) => {
+    settling = false;
+    if (saveText(state.session) !== text) return; // (changed meanwhile: the next frame asks again if it is still unsettled)
+    const s = made.ok ? settleSession(state.session, text, made.snapshots) : null;
+    if (s) { state = { ...state, session: s }; dirty = true; return; }
+    if (!made.ok && !made.file) console.warn(`the kernel's thread could not make the history again (${made.error})`);
+    state = { ...state, session: { ...state.session, history: { ...state.session.history, unsettled: undefined } } }; // (it cannot be made again, or not by the thread: left as it is)
+  });
+}
 function frame(now: number) {
+  settleHistory();
   if (state.motion) { const held = motionHolds(scene(state.session), state.motion); if (held !== state.motion) { state = { ...state, motion: held }; dirty = true; } } // (what it moves was deleted or undone: the motion stops and its bar goes, `in_1129`)
   if (state.motion?.playing && now - lastPlayFrame < PLAY_FRAME_MS) { requestAnimationFrame(frame); return; }
   if (state.motion?.playing) lastPlayFrame = now;

@@ -8,7 +8,7 @@ import { kernel } from "../src/compiler/kernel/index.ts";
 import type { Kernel, KernelResult } from "../src/compiler/kernel/adapter.ts";
 import { compile } from "../src/compiler/compile.ts";
 import { replayText } from "../src/kernel-replay.ts";
-import { needsKernelReplay, openReplayed, openSession, scene, undoUser, redoUser } from "../src/interaction/session.ts";
+import { goToCursor, needsKernelReplay, openReplayed, openSession, run, saveText, scene, settleSession, toggleInserting, undoUser, redoUser } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 
 await kernel.init();
@@ -62,4 +62,27 @@ test("a file that does not read the body is opened where it is, as before", () =
 test("a file that is not a project is refused as it is here", async () => {
   const made = await cold.replay!("not json");
   assert.ok(!made.ok && made.file);
+});
+
+test("going to a step as old as the first ones of a long history has a session with its outcome (the page stopped on it)", () => {
+  const g = goToCursor(value(openSession(cold, text)), 8);
+  assert.ok(g.outcome, "a scene made whole is the one the compiler made, not a copy of it");
+  assert.equal(g.history.cursor, 8);
+});
+
+test("steps made again over a change in the middle that read the body are asked of the kernel's thread, and its scenes are taken in", async () => {
+  const made = await cold.replay!(text);
+  let s = value(openReplayed(cold, text, made.ok ? made.snapshots : []));
+  s = toggleInserting(goToCursor(s, 8));
+  const corner = (JSON.parse(text).commands as { type: string; part?: { kind: string; ref: string; at: number[] } }[]).find((c) => c.type === "addPart" && c.part?.kind === "corner")!.part!;
+  s = run(s, { type: "movePart", ref: corner.ref as never, to: [corner.at[0]! + 1e-4, corner.at[1]!, corner.at[2]!] });
+  assert.ok(s.history.unsettled, "the steps after the change read the body: they were made again here");
+  const sent = saveText(s);
+  const again = await cold.replay!(sent);
+  const t = settleSession(s, sent, again.ok ? again.snapshots : []);
+  assert.ok(t && !t.history.unsettled, "the thread's scenes are in");
+  assert.equal(t!.history.cursor, s.history.cursor);
+  assert.ok(t!.history.inserting, "it is still inserting");
+  assert.ok(t!.outcome, "and has the outcome of its scene");
+  assert.equal(settleSession(undoUser(s), sent, again.ok ? again.snapshots : []), null, "a history changed meanwhile is left as it is");
 });

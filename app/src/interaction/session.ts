@@ -22,6 +22,7 @@ import { newHistory, exec, undo, redo, goTo, toggleInsert, sceneAt, takeBack, un
 import type { Scene } from "../operation/scene.ts";
 import type { Result } from "../shared/result.ts";
 import { ok } from "../shared/result.ts";
+import { settled as settledHistory } from "../operation/history.ts";
 import { fromSettled, fromText, readsBody, toText } from "../operation/file.ts";
 import type { About } from "../operation/file.ts";
 import { emptyScene } from "../operation/scene.ts";
@@ -105,6 +106,12 @@ export function openReplayed(kernel: Kernel, text: string, snapshots: readonly S
   const c = makeCompiler(kernel);
   const h = fromSettled(text, snapshots, c.derive);
   return h.ok ? ok(wrap(h.value, c.outcomeOf, !!kernel.lagging)) : h;
+}
+/** The session when the kernel's thread has made its history again (`History.unsettled`): its scenes replace the ones made here, if the commands are still the ones that were sent. */
+export function settleSession(s: Session, text: string, snapshots: readonly Scene[]): Session | null {
+  if (toText(s.history) !== text) return null;
+  const h = settledHistory(s.history, snapshots);
+  return h ? withHistory(s, h, s.message) : null;
 }
 /** The project as text. `extra` is written beside the model under its own names (`in_1083`: what the page knew when it was saved, for a file to send when something is to be looked into); opening a project ignores it. */
 export const saveText = (s: Session, about?: About, extra?: Record<string, unknown>): string => {
@@ -409,7 +416,7 @@ export function refresh(s: Session): Session {
       const file = JSON.parse(toText(h)) as { commands: Command[] };
       file.commands = file.commands.map(tag);
       const again = fromText(JSON.stringify(file), h.derive);
-      if (again.ok) return { ...withHistory(s, again.value), checkSteps: s.checkSteps, fallback: s.fallback };
+      if (again.ok) return { ...withHistory(s, readsBody(JSON.stringify(file)) ? { ...again.value, unsettled: true as const } : again.value), checkSteps: s.checkSteps, fallback: s.fallback }; // (made again here, over a kernel that may not have had its answers: the kernel's thread makes it once more, `in_2102`)
     }
   }
   // the answer has come for a change made while it was awaited (the browser): the standing mates it broke are put back now, in the same step as the change (`in_321`, `in_328`: they were not before)

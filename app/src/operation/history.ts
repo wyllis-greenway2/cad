@@ -25,7 +25,11 @@ export interface History {
   /** the commands that could not be made again after something before them was changed, each with why (`in_2006`): they stay in the list, do nothing, and are tried again whenever the history is made again
    *  from before them, so putting the change right brings them back. Absent when there are none. */
   readonly failed?: ReadonlyMap<Command, string>;
+  /** the steps after a change in the middle were made again where the kernel's answers for each step may not have been at hand, and they read the body (`in_2102`): the kernel's thread is asked to make them again (`settled`) */
+  readonly unsettled?: true;
 }
+/** The commands that make a scene of the body they read: they name it (`body/`). */
+const readBody = (cs: readonly Command[]): boolean => cs.some((c) => JSON.stringify(c).includes("body/"));
 /** The failures that are still about a command of the list. */
 const keptFailed = (was: ReadonlyMap<Command, string> | undefined, commands: readonly Command[], more?: Map<Command, string>): { failed?: ReadonlyMap<Command, string> } => {
   const out = new Map<Command, string>(more);
@@ -70,8 +74,8 @@ const thin = (snapshots: readonly Scene[]): Scene[] => {
 export function sceneAt(h: History, i: number): Scene {
   const kept = h.snapshots[i] ?? h.base;
   if (!kept.lean) return kept;
-  const { lean: _l, ...rest } = h.derive(kept) as Scene & { lean?: boolean };
-  return rest as Scene;
+  const { lean: _l, ...whole } = kept as Scene & { lean?: boolean };
+  return h.derive(whole as Scene); // (derived as it is made whole, not copied after: the compiler keeps its outcome by the very scene it made, which a session reads; a copy had none, and going to a step this old stopped the page, `in_2102`)
 }
 /** The scene kept for a cursor; while inserting, with the counter of the whole history, so what is made there gets ids no later step has (`dec_insert_step`). */
 function shown(h: History, scene: Scene): Scene {
@@ -110,7 +114,7 @@ function insertExec(h: History, c: Command): Result<History> {
   // stood without the step just made, "still being worked out", until something else was done)
   if (tail.length) snapshots[h.cursor + 1] = h.derive({ ...first.value });
   const commands = [...h.commands.slice(0, h.cursor), c, ...tail];
-  const here: History = { ...h, undone: undefined, commands, snapshots: thin(snapshots), cursor: h.cursor + 1, failed: undefined, ...keptFailed(h.failed, commands.slice(0, h.cursor), failed) };
+  const here: History = { ...h, undone: undefined, commands, snapshots: thin(snapshots), cursor: h.cursor + 1, failed: undefined, ...keptFailed(h.failed, commands.slice(0, h.cursor), failed), ...(readBody(tail) ? { unsettled: true as const } : {}) };
   return ok({ ...here, scene: shown(here, sceneAt(here, h.cursor + 1)) });
 }
 /**
@@ -126,8 +130,21 @@ export function takeBack(h: History): History {
   const before = sceneAt(h, h.cursor - 1);
   const snapshots = [...h.snapshots.slice(0, h.cursor), ...remake(h, before, tail, failed)];
   const commands = [...h.commands.slice(0, h.cursor - 1), ...tail];
-  const here: History = { ...h, undone: undefined, commands, snapshots: thin(snapshots), cursor: h.cursor - 1, failed: undefined, ...keptFailed(h.failed, commands.slice(0, h.cursor - 1), failed) };
+  const here: History = { ...h, undone: undefined, commands, snapshots: thin(snapshots), cursor: h.cursor - 1, failed: undefined, ...keptFailed(h.failed, commands.slice(0, h.cursor - 1), failed), ...(readBody(tail) ? { unsettled: true as const } : {}) };
   return { ...here, scene: shown(here, sceneAt(here, h.cursor - 1)) };
+}
+
+/**
+ * The history with the scenes the kernel's thread made for each command (`in_2102`, `kernel.replay`): they are lean, as the old ones of any history are, and the scene at the cursor is made whole from its own. The commands, what
+ * is undone and what failed stay as they are; only what was made again over a kernel that may not have had its answers is taken from the thread.
+ */
+export function settled(h: History, snapshots: readonly Scene[]): History | null {
+  if (snapshots.length !== h.commands.length + 1) return null;
+  const { unsettled: _u, ...rest } = h;
+  const leaned = snapshots.map((s) => (s.lean ? s : { ...s, lean: true as const }));
+  const { lean: _l, ...whole } = leaned[h.cursor]! as Scene & { lean?: true };
+  const next: History = { ...rest, snapshots: leaned, scene: h.scene };
+  return { ...next, scene: shown(next, h.derive(whole as Scene)) };
 }
 
 export function exec(h: History, c: Command): Result<History> {
