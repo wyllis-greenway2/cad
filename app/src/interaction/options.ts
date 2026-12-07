@@ -6,12 +6,12 @@ import { scene as sceneOf, selection as selectionOf } from "./session.ts";
 import { cutParts } from "./cut.ts";
 import { SIMILAR_RULES } from "./similar.ts";
 import type { SimilarRule } from "./similar.ts";
-import { chamferFaces } from "./operations.ts";
+import { chamferFaces, edgeIsChamfer, sectionsOf } from "./operations.ts";
 import { loftChips } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
 
 export interface FaceKind { id: "move" | "extrude" | "extend"; label: string; title: string; on: boolean }
-export interface SizeKind { id: "constant" | "variable" | "twoDistances" | "swap"; label: string; title: string; on: boolean }
+export interface SizeKind { id: "fillet" | "chamfer" | "constant" | "variable" | "twoDistances" | "swap" | "sections"; label: string; title: string; on: boolean }
 /** One option of the bar: its group's name, what pressing it sends, and whether it is a way among ways (`radio`: Tab steps to it) or a switch or an action. */
 export interface Option { group: string; id: string; label: string; title: string; on: boolean; radio: boolean; /** pressing it does something once, it is not on or off (swap the faces) */ action?: true; /** the one Tab last stepped to */ focus: boolean; intent: Intent }
 
@@ -35,11 +35,16 @@ export function sizeKinds(s: AppState): SizeKind[] | null {
   if (!op || op.kind !== "edge" || !op.vary) return null;
   const on = !!op.variable;
   const faces = chamferFaces(sceneOf(s.session), op); // (always offered, like Variable: it makes the operation a chamfer whatever way the arrow is pulled)
+  const chamfer = !!op.twoDist || edgeIsChamfer(op);
   return [
+    // the setting of the bar (`in_2130`): a typed number is of the kind that is on; pulling the arrow still turns it from one to the other
+    { id: "fillet", label: "Fillet", title: "A round: a number typed makes a fillet of that size (pulling the arrow out does too)", on: !chamfer },
+    { id: "chamfer", label: "Chamfer", title: "A bevel: a number typed makes a chamfer of that size (pulling the arrow in does too)", on: chamfer },
     { id: "constant", label: "Constant", title: "The same size all along the edge", on: !on && !op.twoDist },
-    { id: "variable", label: "Variable", title: "A size at the start of the edge (the end shown in amber) and a size at its other end (Tab goes between them); the round grows or shrinks along the edge", on },
+    { id: "variable", label: "Variable", title: "A size that changes along the edge: it is cut into sections, with an arrow and a size at each cut (Tab goes between them); the round grows or shrinks along the edge", on },
     ...(faces.length ? [{ id: "twoDistances" as const, label: "Two distances", title: "A chamfer with a distance along each face: the first along the face that is lit, the second along the other (Tab goes between them)", on: !!op.twoDist }] : []),
     ...(faces.length > 1 && op.twoDist ? [{ id: "swap" as const, label: "Swap faces", title: "Measure the first distance along the other face", on: false }] : []),
+    ...(on && !op.twoDist ? [{ id: "sections" as const, label: `Sections: ${sectionsOf(op)}`, title: "How many equal parts the edge is cut into (1 to 8): each press adds one, and it starts again after 8; a digit typed on the Sections number sets it", on: false }] : []),
   ];
 }
 
@@ -63,7 +68,7 @@ export function optionsOf(s: AppState): Option[] {
     const face = faceKinds(s);
     const size = sizeKinds(s);
     if (face) list = face.map((k) => ({ group: "Face", id: k.id, label: k.label, title: k.title, on: k.on, radio: true, intent: { type: "faceKind", kind: k.id } }));
-    else if (size) list = size.map((k) => ({ group: "Size", id: k.id, label: k.label, title: k.title, on: k.on, radio: k.id !== "swap", ...(k.id === "swap" ? { action: true as const } : {}), intent: { type: "sizeKind", kind: k.id } }));
+    else if (size) list = size.map((k) => ({ group: "Size", id: k.id, label: k.label, title: k.title, on: k.on, radio: k.id !== "swap" && k.id !== "sections", ...(k.id === "swap" || k.id === "sections" ? { action: true as const } : {}), intent: { type: "sizeKind", kind: k.id } }));
     else if (op.kind === "loft") list = loftChips(sceneOf(s.session), op).map((k) => ({ group: "Loft", id: k.id, label: k.label, title: k.title, on: k.on, radio: LOFT_RADIO.has(k.id), intent: { type: "loftKind", id: k.id } }));
     else if (op.kind === "sweep") list = sweepChips(op).map((k) => ({ group: "Sweep", id: k.id, label: k.label, title: k.title, on: k.on, radio: true, intent: { type: "sweepPlace", id: k.id } as Intent })); // (where the shape is put against the path, `in_644`)
   } else if (s.cut && !s.tool && !s.repeat && !s.picking) {

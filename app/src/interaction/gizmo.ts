@@ -8,6 +8,7 @@ import { add, scale, sub, dot, cross, normalize, centroid } from "../math/vec.ts
 import type { Scene } from "../operation/scene.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import type { Op } from "./operations.ts";
+import { sectionsOf } from "./operations.ts";
 import { patternValues, patternCentre } from "./pattern.ts";
 import type { Camera } from "./camera.ts";
 import { basis } from "./camera.ts";
@@ -246,7 +247,15 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
   }
   if (op.kind === "edge") {
     // one double arrow, on the edge selected last, through its middle, along the way out of the corner; the size you drag applies to all the selected edges, so one arrow and one bubble are all there is to work with
-    const handles: Handle[] = (op.edges ?? []).slice(-1).map((e, i) => arrowBoth(`edge:${i}`, e.mid, e.dir, HALF * L));
+    const last = (op.edges ?? []).at(-1);
+    // a size that changes along the edge (`in_2130`): an arrow at the start, one at each cut between the sections and one at the end, each sets its own size; the one at the start is the one that is pulled to make the round
+    const stations = !!last?.ends && !!op.variable && !!op.vary && !op.rimVary && !op.twoDist;
+    const handles: Handle[] = (op.edges ?? []).slice(-1).map((e, i) => arrowBoth(`edge:${i}`, stations ? e.ends![0] : e.mid, e.dir, HALF * L));
+    if (stations) {
+      const [a, b] = last!.ends!, n = sectionsOf(op);
+      for (let i = 1; i < n; i++) handles.push(arrowBoth(`edge:cut:${i - 1}`, add(a, scale(sub(b, a), i / n)), last!.dir, HALF * L));
+      handles.push(arrowBoth("edge:end", b, last!.dir, HALF * L));
+    }
     return handles.length ? { centre: scale(add(handles[0]!.points[0]!, handles[0]!.points[1]!), 0.5), handles } : null;
   }
   if (op.kind === "linear" || op.kind === "circular") {

@@ -65,7 +65,7 @@ export type Intent =
   | { type: "sweepPlace"; id: string }
   /** game mode (`in_467`): the mouse turning while the menu is open (its selection goes round the ring) */
   | { type: "menuTurn"; dx: number; dy: number }
-  | { type: "sizeKind"; kind: "constant" | "variable" | "twoDistances" | "swap" }
+  | { type: "sizeKind"; kind: "fillet" | "chamfer" | "constant" | "variable" | "twoDistances" | "swap" | "sections" }
   /** the pointer is over that button: the flash waits (`in_366`) */
   | { type: "holdFlash" }
   /** start a drawing tool or an operation (a key or the menu) */

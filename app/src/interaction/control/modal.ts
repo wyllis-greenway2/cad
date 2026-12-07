@@ -23,7 +23,7 @@ import { doMotionPlay, doCamFollow, doLink, doBodyPlay, doMakeTurn, doGlue, doUn
 import { gearOfPart, gearOfSelection } from "../../operation/gearscene.ts";
 import { planetaryOfPart } from "../../operation/planetary.ts";
 import type { OpKind } from "../operations.ts";
-import { startOp, typeOp, autoOp, drawnFigure, isLocked, lockStepOf, sectionsOf } from "../operations.ts";
+import { startOp, typeOp, autoOp, drawnFigure, isLocked, lockStepOf, sectionsOf, setSections, setStop } from "../operations.ts";
 import { pasteFigure, surfaceOf } from "../paste.ts";
 import { faceSketchCommand } from "../offsetbody.ts";
 import { placements } from "../../operation/repeat.ts";
@@ -1057,6 +1057,3 @@ export function setRepeatAxis(s: AppState, axis: number): AppState {
   return { ...s, repeat: { ...s.repeat, op: { ...s.repeat.op, pat } } };
 }
 
-/** The number of sections of a size that changes along the edge; the sizes of cuts that are no more are dropped (`in_2128`). */
-const setSections = (op: Op, n: number | undefined): Op => ({ ...op, ...(n === undefined ? { sections: undefined } : { sections: n }), stops: (op.stops ?? []).slice(0, Math.max(0, (n ?? 2) - 1)) });
-const setStop = (stops: string[] | undefined, i: number, text: string): string[] => { const next = [...(stops ?? [])]; while (next.length <= i) next.push(""); next[i] = text; return next; };

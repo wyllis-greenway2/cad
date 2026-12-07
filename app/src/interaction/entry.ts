@@ -18,7 +18,7 @@ import { basis } from "./camera.ts";
 import { settings } from "../shared/settings.ts";
 import { add, sub, scale, dot } from "../math/vec.ts";
 import { anglesOf, fromAngles } from "../math/rotation.ts";
-import { OP_FIELD, OP_UNIT, valueOf, turnAngles, sizeShown, isLocked, sectionsOf } from "./operations.ts";
+import { OP_FIELD, OP_UNIT, valueOf, turnAngles, sizeShown, isLocked, sectionsOf, stationSizes } from "./operations.ts";
 import { advanceOf } from "./revolve.ts";
 import { loftNumbers, loftGapNumbers } from "./loft.ts";
 import { modelEntry, modelTarget, modelChanged } from "./modeltool.ts";
@@ -77,7 +77,8 @@ export function entryOf(scene: Scene, tool: Tool | null, op: Op | null): Entry |
       const n = sectionsOf(op);
       const f = (label: string, short: string, value: string, i: number, typed: boolean, unit?: string) => ({ label, short, value, active: on === i, typed, index: i, ...(unit !== undefined ? { unit } : {}) });
       // the number of sections first, then the size at the start, at each cut (a dash: it runs on between its neighbours) and at the end (`in_2128`)
-      const cuts = Array.from({ length: n - 1 }, (_, i) => { const pc = Math.round(((i + 1) / n) * 1000) / 10; return f(`Size at ${pc}% of the edge`, `${pc}%`, dash(op.stops?.[i]), 2 + i, (op.stops?.[i] ?? "") !== ""); });
+      const sz = stationSizes(op, Math.abs(v ?? 0)); // (a cut not given shows the size the round runs through there: it follows the ones that are given, `in_2130`)
+      const cuts = Array.from({ length: n - 1 }, (_, i) => { const pc = Math.round(((i + 1) / n) * 1000) / 10; return f(`Size at ${pc}% of the edge`, `${pc}%`, (op.stops?.[i] ?? "") !== "" ? op.stops![i]! : roundedText(sz[i + 1]!.size), 2 + i, (op.stops?.[i] ?? "") !== ""); });
       const all = [f("Sections: how many equal parts the edge is cut into (1 to 8)", "Sections", String(n), 99, op.sections !== undefined, ""), f("Size at the start of the edge", "Start", first, 0, op.typed !== ""), ...cuts, ...(op.rimVary ? [] : [f("Size at the end of the edge", "End", second, 1, (op.endTyped ?? "") !== "")])];
       return { fields: all, unit: op.unit ?? OP_UNIT[op.kind] }; // (round a rim there is no end: the size comes back to the start)
     }
@@ -318,3 +319,25 @@ const boreNow = (g: { typed: string[]; internal: boolean }, shown: number[] | nu
   const t = parseFloat(g.typed[at] ?? "");
   return Number.isFinite(t) ? t : shown?.[at] ?? 0;
 };
+
+/**
+ * A size that changes along the edge, an arrow for each place that has a size and the number on it (`in_2130`): the start, each cut, the end. A size not given shows what the round runs through there, greyed, and follows
+ * the ones that are given. With more than four places the numbers are in a window instead (the chip's), and there are no bubbles.
+ */
+export function stationEntries(op: Op, g: Gizmo | null): Entry[] {
+  if (!g || op.kind !== "edge" || !op.variable || !op.vary || op.rimVary || op.twoDist || sectionsOf(op) + 1 > 4) return [];
+  const v = valueOf(op);
+  const sz = stationSizes(op, Math.abs(v ?? 0));
+  const n = sectionsOf(op), on = op.varField ?? 0;
+  const out: Entry[] = [];
+  const one = (id: string, label: string, index: number, i: number, typedText: string): void => {
+    const h = g.handles.find((x) => x.id === id);
+    if (!h) return;
+    const typed = typedText !== "";
+    out.push({ fields: [{ label, short: "", value: typed ? typedText : roundedText(sz[i]!.size), active: on === index, typed, index, unit: "mm" }], unit: "mm", at: h.points[1]!, from: h.points[0]! });
+  };
+  one("edge:0", "Size at the start of the edge", 0, 0, op.typed !== "" ? op.typed.replace(/^-/, "") : v !== null ? roundedText(Math.abs(v)) : "");
+  for (let i = 0; i < n - 1; i++) one(`edge:cut:${i}`, `Size at ${Math.round(((i + 1) / n) * 1000) / 10}% of the edge`, 2 + i, i + 1, op.stops?.[i] ?? "");
+  one("edge:end", "Size at the end of the edge", 1, n, op.endTyped ?? "");
+  return out;
+}

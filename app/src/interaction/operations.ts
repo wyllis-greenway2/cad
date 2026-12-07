@@ -78,7 +78,7 @@ export interface Op {
   /** push / pull of several flat faces at once: each face's own direction and middle (the first is `normal` and `origin`) */
   faces?: { normal: Vec3; origin: Vec3 }[];
   /** fillet / chamfer: where each edge's arrow stands (the edges themselves are gone once the step is made) */
-  edges?: { mid: Vec3; dir: Vec3 }[];
+  edges?: { mid: Vec3; dir: Vec3; /** a straight edge: its two ends, the first being where the sizes start (`in_2130`) */ ends?: [Vec3, Vec3] }[];
   /** fillet / chamfer: the largest size the edges can take, from the faces they lie between (`in_2015`): the arrow and a typed number stop there */
   max?: number;
   /** linear and circular repeat: what each field starts as, and what has been typed in it (empty = as it starts); `axis` is the field typing goes to */
@@ -158,6 +158,8 @@ export interface Op {
   endTyped?: string;
   /** a chamfer with a distance along each face (`dec_chamfer_two_distances`): `typed` is the distance along the face that is highlighted, `endTyped` the one along the other; `dfaceIx` is which of the faces the edges share it is */
   twoDist?: boolean;
+  /** the setting of the bar, Fillet or Chamfer (`in_2130`): a typed number is of this kind; pulling the arrow sets it from the way it is pulled (out a fillet, in a chamfer) */
+  mode?: "fillet" | "chamfer";
   /** the faces of the edges as they stood before any size was made (`in_2126`) */
   chamfer?: { ref: Ref; spec: string }[];
   dfaceIx?: number;
@@ -519,7 +521,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
         return [{ mid: m, dir: edgeDirection(scene, pa.at, pb.at, wall && wall.kind === "plane" && wall.curved && !wall.curved.convex ? scale(out, -1) : out) }];
       }
       if (m) return [{ mid: m, dir: edgeDirection(scene, pa.at, pb.at) }]; // (a curve that is not a circle: the arrow stands on the curve, in the middle of it)
-      return [{ mid: add(pa.at, scale(sub(pb.at, pa.at), 0.25)), dir: edgeDirection(scene, pa.at, pb.at) }];
+      return [{ mid: add(pa.at, scale(sub(pb.at, pa.at), 0.25)), dir: edgeDirection(scene, pa.at, pb.at), ends: [pa.at, pb.at] as [Vec3, Vec3] }];
     });
     const max = edgeLimit(scene, lines);
     const built: Op = { ...base, ...(max !== undefined ? { max } : {}), vary: lines.length > 0 && (lines.every((l) => l.kind === "line" && !l.circle && l.a !== l.b) || lines.every((l) => l.kind === "line" && !!l.circle && l.a === l.b)), rimVary: lines.length > 0 && lines.every((l) => l.kind === "line" && !!l.circle && l.a === l.b), parts: lines.map((p) => p.ref), edges, ranks: rimRanks(scene, lines.map((p) => p.ref)), sigs: edgeSignatures(scene, lines.map((p) => p.ref)) }; // no size yet: drag the double arrow, or type one
@@ -608,8 +610,26 @@ export function autoOp(scene: Scene, selection: readonly Ref[]): Op | null {
 }
 
 /** The size at the other end of a fillet or chamfer that changes along its edges (each edge from its own first end, `in_406`, `in_410`), or null when it is the same all along. */
+/** Whether the round being made is a chamfer: the setting of the bar, else the way the arrow was pulled (`in_2130`). */
+export const edgeIsChamfer = (op: Op): boolean => (op.mode ? op.mode === "chamfer" : (valueOf(op) ?? 0) < 0);
 /** The number of sections of a size that changes along the edge, 1 to 8 (`in_2128`). */
 export const sectionsOf = (op: Op): number => Math.max(1, Math.min(8, Math.round(op.sections ?? 2)));
+/**
+ * The size at each place along the edge, from the start to the end (`in_2130`): the start, a cut for each section but the first, the end. A cut that is not given has the size the round runs through there:
+ * a straight line between the nearest ones that are given, so the number shown on its arrow is what it will be, and it moves as the ones beside it are set.
+ */
+export function stationSizes(op: Op, start: number): { size: number; given: boolean }[] {
+  const n = sectionsOf(op);
+  const end = typedLength(op.endTyped ?? "");
+  const pts: { t: number; size: number | null }[] = [{ t: 0, size: start }, ...Array.from({ length: n - 1 }, (_, i) => { const x = typedLength(op.stops?.[i] ?? ""); return { t: (i + 1) / n, size: x !== null && x > 0 ? x : null }; }), { t: 1, size: op.rimVary ? start : end !== null && end > 0 ? end : start }];
+  return pts.map((q, i) => {
+    if (q.size !== null) return { size: q.size, given: i === 0 ? true : i === pts.length - 1 ? !op.rimVary && end !== null && end > 0 : true };
+    let lo = i - 1; while (lo > 0 && pts[lo]!.size === null) lo--;
+    let hi = i + 1; while (hi < pts.length - 1 && pts[hi]!.size === null) hi++;
+    const [a, b] = [pts[lo]!, pts[hi]!];
+    return { size: a.size! + ((b.size! - a.size!) * (q.t - a.t)) / (b.t - a.t), given: false };
+  });
+}
 /** The sizes typed at the cuts between the sections (`in_2128`), as the step's `sizes` ("a|b|c", a blank where none was typed): only when something is typed and the size at the other end is given too. */
 function variableStops(op: Op, v: number): { sizes?: string } {
   if (!op.variable || !op.vary || op.kind !== "edge" || v === 0 || variableEnd(op, v) === null) return {};
@@ -649,7 +669,8 @@ export const valueOf = (op: Op): number | null => {
   const t = (op.unit ?? OP_UNIT[op.kind]) === "mm" ? typedLength(op.typed) : typedNumber(op.typed); // (a length is typed in the number system in use: the model keeps millimetres, `in_661`)
   if (t !== null && op.kind === "move" && op.typedBase !== undefined) return t - op.typedBase; // (a typed position along the axis: the step is how far that is from where it is)
   // a typed size is the size you want: how far to move is what is missing from the size now
-  const v = t !== null && op.dim ? (t - op.dim.base) / op.dim.scale : t ?? op.value;
+  const v0 = t !== null && op.dim ? (t - op.dim.base) / op.dim.scale : t ?? op.value;
+  const v = op.kind === "edge" && t !== null && op.mode && t > 0 ? (op.mode === "chamfer" ? -t : t) : v0; // (a plain number typed is of the kind the bar says; a minus typed is a chamfer, `in_2130`)
   // a round or a chamfer stops at the largest the edges can take (`in_2015`): pulled or typed past it, the kernel made what it could and the step kept a number that was not the size made
   return v !== null && op.kind === "edge" && op.max !== undefined && Math.abs(v) > op.max ? Math.sign(v) * op.max : v;
 };
@@ -1155,3 +1176,7 @@ function figureOf(scene: Scene, face: Extract<Part, { kind: "face" }>): Figure {
   const refs = (f: Extract<Part, { kind: "face" }>): Ref[] => (f.disk ? [f.disk] : f.loop);
   return { outer: refs(face), holes: (face.holes ?? []).flatMap((h) => { const f = scene.parts[h]; return f?.kind === "face" ? [refs(f)] : []; }) };
 }
+
+/** The number of sections of a size that changes along the edge; the sizes of cuts that are no more are dropped (`in_2128`). */
+export const setSections = (op: Op, n: number | undefined): Op => ({ ...op, ...(n === undefined ? { sections: undefined } : { sections: n }), stops: (op.stops ?? []).slice(0, Math.max(0, (n ?? 2) - 1)) });
+export const setStop = (stops: string[] | undefined, i: number, text: string): string[] => { const next = [...(stops ?? [])]; while (next.length <= i) next.push(""); next[i] = text; return next; };

@@ -9,7 +9,7 @@ import { figureRefs } from "../operation/scene.ts";
 import { sketchIdOf, sketchOfSelection, planeOfSketch, sketchesOfStep } from "../operation/ownership.ts";
 import { linePairs } from "./linepairs.ts";
 import { endsOperation } from "./opfamily.ts";
-import { isLive } from "./operations.ts";
+import { isLive, setSections, sectionsOf } from "./operations.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { AppState, Env } from "./control/state.ts";
 import { animateTo, planeView } from "./control/state.ts";
@@ -277,7 +277,12 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "sizeKind": {
       if (s.op?.kind !== "edge") return s;
       if (i.kind === "swap") return { ...s, op: { ...s.op, dfaceIx: (s.op.dfaceIx ?? 0) + 1 } }; // (the first distance goes to the other face, `dec_chamfer_two_distances`)
-      return { ...s, op: { ...s.op, variable: i.kind === "variable", twoDist: i.kind === "twoDistances", varField: 0 } };
+      if (i.kind === "fillet" || i.kind === "chamfer") { // (the setting of the bar, `in_2130`: a typed number is of this kind; a number already there changes kind with it)
+        const v = s.op.value;
+        return { ...s, op: { ...s.op, mode: i.kind, twoDist: i.kind === "chamfer" ? s.op.twoDist : false, ...(v ? { value: Math.abs(v) * (i.kind === "chamfer" ? -1 : 1) } : {}) } };
+      }
+      if (i.kind === "sections") return { ...s, op: setSections(s.op, (sectionsOf(s.op) % 8) + 1) };
+      return { ...s, op: { ...s.op, variable: i.kind === "variable", twoDist: i.kind === "twoDistances", ...(i.kind === "twoDistances" ? { mode: "chamfer" as const } : {}), varField: 0 } };
     }
     case "faceKind": return s.op?.kind === "pushpull" ? { ...s, op: { ...s.op, faceKind: i.kind } } : s;
     case "showHidden": return s.sketchHid ? { ...s, panel: s.panel === "sketches" ? "sketches" : "history", showSketch: s.sketchHid.step, sketchHid: null } : s; // (Show on the notice: the list is opened, and the sketch is shown through its step, its row's eye on, `in_1997`)

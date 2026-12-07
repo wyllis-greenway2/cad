@@ -49,15 +49,15 @@ test("the chip, the two numbers and Tab: Variable, 5, Tab, 12, Enter makes one s
   })())!;
   let st = createState({ ...s, click: { ...s.click, selection: [edge.ref] as never } });
   st = reduce(st, { type: "begin", name: "edge" }, env);
-  assert.deepEqual(frameOf(st, { w: 800, h: 600 }).sizeKinds?.map((k) => k.id), ["constant", "variable", "twoDistances"]);
+  assert.deepEqual(frameOf(st, { w: 800, h: 600 }).sizeKinds?.map((k) => k.id), ["fillet", "chamfer", "constant", "variable", "twoDistances"]);
   st = reduce(st, { type: "sizeKind", kind: "variable" }, env);
   st = type(st, "5");
   let fields = frameOf(st, { w: 800, h: 600 }).entry?.fields;
-  assert.deepEqual(fields?.map((f) => [f.short, f.value, f.active]), [["Sections", "2", false], ["Start", "5", true], ["50%", "-", false], ["End", "5", false]], "the sections first (two by default), then the start, each cut and the end (`in_2128`)");
+  assert.deepEqual(fields?.map((f) => [f.short, f.value, f.active]), [["Sections", "2", false], ["Start", "5", true], ["50%", "5", false], ["End", "5", false]], "the sections first (two by default), then the start, each cut (the size the round runs through there, while none is given: `in_2130`) and the end");
   st = key(key(st, "Tab"), "Tab"); // (the cut at 50%, then the end)
   st = type(st, "12");
   fields = frameOf(st, { w: 800, h: 600 }).entry?.fields;
-  assert.deepEqual(fields?.map((f) => [f.short, f.value, f.active]), [["Sections", "2", false], ["Start", "5", false], ["50%", "-", false], ["End", "12", true]]);
+  assert.deepEqual(fields?.map((f) => [f.short, f.value, f.active]), [["Sections", "2", false], ["Start", "5", false], ["50%", "8.5", false], ["End", "12", true]]);
   st = key(st, "Enter");
   const step = scene(st.session).steps.at(-1)!;
   assert.equal(step.type, "edgeMod");
@@ -102,7 +102,7 @@ test("the choice is offered for a chamfer and for several edges, not for a rim",
   let st = createState({ ...s, click: { ...s.click, selection: lines.slice(0, 3).map((l) => l.ref) as never } });
   st = reduce(st, { type: "begin", name: "edge" }, env);
   st = type(st, "-2");
-  assert.deepEqual(frameOf(st, { w: 800, h: 600 }).sizeKinds?.map((k) => k.id), ["constant", "variable", "twoDistances"]);
+  assert.deepEqual(frameOf(st, { w: 800, h: 600 }).sizeKinds?.map((k) => k.id), ["fillet", "chamfer", "constant", "variable", "twoDistances"]);
 });
 
 test("a size at the middle of the edge too: Start, End and Middle with Tab, and the round goes through the three", () => {
@@ -184,7 +184,7 @@ test("the choice is offered for a closed rim, with no End, and Tab goes Start, t
   const rim = (Object.values(scene(s).parts) as Part[]).find((p): p is Extract<Part, { kind: "line" }> => p.kind === "line" && p.origin === "body" && !!p.circle && Math.abs(p.circle.center[2] - 20) < 1e-6)!;
   let st = createState({ ...s, click: { ...s.click, selection: [rim.ref] as never } });
   st = reduce(st, { type: "begin", name: "edge" }, env);
-  assert.deepEqual(frameOf(st, { w: 800, h: 600 }).sizeKinds?.map((k) => k.id), ["constant", "variable"]);
+  assert.deepEqual(frameOf(st, { w: 800, h: 600 }).sizeKinds?.map((k) => k.id), ["fillet", "chamfer", "constant", "variable"]);
   st = reduce(st, { type: "sizeKind", kind: "variable" }, env);
   st = key(type(st, "1"), "Tab"); // the cut at 50% (a rim has no end)
   st = key(type(st, "2.5"), "Enter");

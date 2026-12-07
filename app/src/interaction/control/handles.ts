@@ -19,7 +19,7 @@ import type { Scene } from "../../operation/scene.ts";
 import { circleOf } from "../../operation/part.ts";
 import { nextId } from "../../operation/scene.ts";
 import { apply } from "../../operation/commands.ts";
-import { autoOp, isLive, isLocked, startOp, valueOf } from "../operations.ts";
+import { autoOp, isLive, isLocked, startOp, valueOf, stationSizes, edgeIsChamfer, setStop } from "../operations.ts";
 import { advanceOf } from "../revolve.ts";
 import { orbSpotsOf, snapOrb } from "../orbsnap.ts";
 import { objectOf, bodyCentre } from "../objects.ts";
@@ -231,7 +231,7 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     }
     const started = s.op ?? activeOp(s)!;
     const op: Op = started.kind === "revolve" && (h!.id.startsWith("rev:turn:") || h!.id.startsWith("rev:adv:")) ? { ...started, auto: false, axis: d.axis ?? started.axis } : started.kind === "pushpull" || started.kind === "extrude" || started.kind === "edge" || started.kind === "offset" || started.kind === "hollow" || started.kind === "revolve" ? { ...started, auto: false } : started;
-    const base = op.kind === "revolve" ? (h!.id.startsWith("rev:adv:") ? advanceOf(op) : valueOf(op) ?? 0) : isLive(op) && op.kind !== "scale" ? op.value ?? 0 : 0; // (a revolve has two numbers: the angle of its ring and the advance of its arrow)
+    const base = op.kind === "edge" && (h!.id.startsWith("edge:cut:") || h!.id === "edge:end") ? stationBase(op, h!.id) : op.kind === "revolve" ? (h!.id.startsWith("rev:adv:") ? advanceOf(op) : valueOf(op) ?? 0) : isLive(op) && op.kind !== "scale" ? op.value ?? 0 : 0; // (a revolve has two numbers: the angle of its ring and the advance of its arrow)
     const taken = h!.id.startsWith("move:") && h!.axis !== null && !s.lockAxes.includes(h!.axis) ? { lockAxes: [h!.axis] as (0 | 1 | 2)[] } : {}; // (an arrow that is taken is the one chosen, as one that is clicked is, `in_2020`)
     s = { ...s, ...taken, handleSel: h!.id, op, drag: { handle: op.curved ? { ...d, step: settings.op.distanceStep / 5 } : d, base, ...(h!.id.startsWith("rev:turn") ? { turned: { last: 0, total: 0 } } : {}) }, gizmoHover: h!.id }; // (a round face changes by the radius, so the diameter moves twice as fast: a finer step, 0.02 mm of radius) // a handle that showed up by itself becomes the operation being worked
   }
@@ -322,6 +322,12 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     const total = t.total + dv;
     return { ...s, drag: { ...s.drag, turned: { last: r.value, total } }, op: { ...s.op, value: Math.round((s.drag.base + total) * 1e6) / 1e6, typed: "", revField: 0 } };
   }
+  if ("value" in r && s.op.kind === "edge" && (s.drag.handle.id.startsWith("edge:cut:") || s.drag.handle.id === "edge:end")) {
+    // the arrow at a cut or at the end of a size that changes along the edge: it sets the size there (out makes it larger for a fillet, smaller for a chamfer, as the arrow at the start does, `in_2130`)
+    const chamfer = edgeIsChamfer(s.op), size = Math.max(0.01, Math.round((s.drag.base + (chamfer ? -1 : 1) * r.value) * 100) / 100);
+    const id = s.drag.handle.id;
+    return { ...s, op: id === "edge:end" ? { ...s.op, endTyped: String(size), varField: 1 } : { ...s.op, stops: setStop(s.op.stops, Number(id.slice(9)), String(size)), varField: 2 + Number(id.slice(9)) } };
+  }
   if ("value" in r && s.op.kind === "scale" && (s.op.target === "body" || s.op.target === "shape") && s.drag.handle.id.startsWith("scale:")) {
     // an axis arrow of a scale: only that axis changes, the others stay as they were (`dec_scale_axes`)
     const k = s.drag.handle.axis as 0 | 1 | 2;
@@ -335,7 +341,7 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     const hit = pullSnap(sceneOf(s.session), s.op.origin, s.op.normal, v, s.op.parts, s.op.made ? s.drag.base : null, nearTolMm(s.cam), onPage(pr, env));
     return { ...s, bodySnap: hit ? [hit.snap] : [], op: { ...s.op, value: hit ? hit.value : v, typed: "", rot: ["", "", ""] as [string, string, string] } };
   }
-  if ("value" in r) return { ...s, op: { ...s.op, value: Math.round((s.drag.base + r.value) * 1e6) / 1e6, typed: "", rot: ["", "", ""] as [string, string, string], ...(s.drag.handle.axis !== null ? { axis: s.drag.handle.axis } : {}) } };
+  if ("value" in r) return { ...s, op: { ...s.op, value: Math.round((s.drag.base + r.value) * 1e6) / 1e6, ...(s.op.kind === "edge" && s.drag.base + r.value !== 0 ? { mode: s.drag.base + r.value < 0 ? "chamfer" as const : "fillet" as const } : {}), typed: "", rot: ["", "", ""] as [string, string, string], ...(s.drag.handle.axis !== null ? { axis: s.drag.handle.axis } : {}) } };
   if (s.drag.handle.kind === "pane" && s.op.kind === "scale" && s.drag.handle.offset) { // a pane of the scale: both its axes by the same factor, how many times as far from the middle as where it was taken
     const hd = s.drag.handle;
     const far = Math.hypot(...add(r.pivot, hd.offset!).map((v, k) => v - hd.origin[k]!) as [number, number, number]);
@@ -733,4 +739,10 @@ export function doDragEnd(s: AppState, env?: Env): AppState {
   const next = once.session;
   if (next.message && next.history === s.session.history) return { ...cleared, session: next, op: s.op.auto ? null : { ...s.op, value: null, typed: "", rot: ["", "", ""], free: undefined } }; // (refused: the arrow or ring goes back to where it was, the degrees do not stay, `in_436`)
   return { ...cleared, session: next, op: s.op.auto ? null : { ...s.op, value: null, typed: "" }, spread: null, hoverPoint: null };
+}
+
+/** The size at the cut or the end an arrow stands at, as the round has it now: what a drag of the arrow starts from (`in_2130`). */
+function stationBase(op: Op, id: string): number {
+  const sz = stationSizes(op, Math.abs(valueOf(op) ?? 0));
+  return id === "edge:end" ? sz.at(-1)!.size : sz[Number(id.slice(9)) + 1]!.size;
 }
