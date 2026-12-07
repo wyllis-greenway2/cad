@@ -76,7 +76,7 @@ export type Intent =
   | { type: "similarRule"; rule: "kind" | "size" | "angle" | "direction" }
   | { type: "begin"; name: "pushpull" | "rect" | "circle" | "polygon" | "line" | "arc" | "spline" | "cam" | "trim" | "gear" | "extrude" | "edge" | "move" | "rotate" | "scale" | "dimension" | "revolve" | "loft" | "sweep" | "mirror" }
   /** a constraint shown on a selected part: open or close it (its other parts show amber), delete it, lock or unlock its number, give it a new number (`set`), or lock the measure of the selection at a number (`measure`) */
-  | { type: "relation"; act: "focus" | "hover" | "remove" | "lock" | "set" | "measure" | "shift"; id: string | null; value?: number; /** `shift`: how far the bubble of a length was dragged since the last such intent, in pixels (`in_1910`) */ by?: [number, number] }
+  | { type: "relation"; act: "focus" | "hover" | "remove" | "lock" | "set" | "measure" | "shift" | "axis"; id: string | null; value?: number; /** `shift`: how far the bubble of a length was dragged since the last such intent, in pixels (`in_1910`) */ by?: [number, number] }
   /** a key for the number being typed (digits, ".", "-", Backspace, Tab, Enter, the arrows) */
   | { type: "typed"; key: string; shift: boolean }
   /** move the head of the toolpath preview (0 to 1), or end the preview (`in_570`) */

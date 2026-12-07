@@ -24,6 +24,8 @@ export interface BubbleHandlers {
   hover(id: string | null): void;
   remove(id: string): void;
   lock(id: string): void;
+  /** the way a distance between two points is taken (straight, across, up) goes on to the next (`in_2116`) */
+  axis(id: string): void;
   /** a new number for a constraint */
   set(id: string, value: number): void;
   /** lock the measure of the selection at a number */
@@ -195,6 +197,14 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         num.addEventListener("click", (ev) => { ev.stopPropagation(); edit(a, e, num); });
         num.title = "Type a new number";
       }
+      if (a.axis && relation) { // (straight, across or up: one button for the three, `in_2116`)
+        const way = document.createElement("span");
+        way.innerHTML = iconSvg(a.axis === "distance" ? "dimension" : a.axis);
+        way.style.cssText = "display:inline-flex;padding:2px;cursor:pointer;opacity:.8";
+        way.title = a.axis === "distance" ? "Straight between the two points: click for across" : a.axis === "hdistance" ? "Across: click for up" : "Up: click for straight";
+        way.addEventListener("click", (ev) => { ev.stopPropagation(); h.axis(relation); });
+        el.appendChild(way);
+      }
       el.appendChild(num);
       if ((a.tag && !isMate) || a.unit === "deg") { const unit = document.createElement("span"); unit.textContent = a.unit === "deg" ? "°" : unitName(a.unit ?? ""); /* (every degree value has its mark, the angle of a constraint too, `in_434`) */ unit.style.cssText = "font-size:11px;opacity:.65"; el.appendChild(unit); }
       const lock = document.createElement("span");
@@ -260,7 +270,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       for (const a of list) {
         seen.add(a.id);
         let e = entries.get(a.id);
-        const sig = JSON.stringify([units.system, a.kind, a.value, a.unit, a.locked, a.editable, a.readOnly, a.broken, a.open, a.symbol, a.tag, a.offer, a.act]);
+        const sig = JSON.stringify([units.system, a.kind, a.value, a.unit, a.locked, a.editable, a.readOnly, a.broken, a.open, a.symbol, a.tag, a.offer, a.act, a.axis]);
         if (!e) {
           const entry: Entry = { el: document.createElement("div"), sig: "", editing: false, a, tinted: false };
           // listeners on the bubble itself are added once (the contents are rebuilt when it changes, the bubble is not), and read the current annotation

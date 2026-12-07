@@ -734,6 +734,16 @@ export function doRelation(s: AppState, i: Extract<Intent, { type: "relation" }>
   const rel = i.id ? sc.relations.find((r) => r.id === i.id) : undefined;
   if (!rel) return s;
   if (i.act === "remove") return { ...withSession(s, run(s.session, { type: "removeRelation", id: rel.id })), focus: null };
+  if (i.act === "axis") { // the way a distance between two points is taken, one button (`in_2116`): straight between them, along the plane's across, along its up; the number is what the points measure the new way
+    const order = ["distance", "hdistance", "vdistance"], at = order.indexOf(rel.kind);
+    if (at < 0 || rel.parts.length !== 2) return s;
+    for (let k = 1; k <= order.length; k++) {
+      const next = actionsFor(sc, rel.parts).find((x) => x.id === order[(at + k) % order.length] && x.dimensional && x.enabled);
+      const value = next?.measure();
+      if (next && value !== null && value !== undefined && value > 0) return withSession(s, run(s.session, { type: "batch", commands: [{ type: "removeRelation", id: rel.id }, next.run(value)] }, { watchAll: true }));
+    }
+    return s;
+  }
   if (i.act === "set" && rel.kind === "mate") { // a mate's number, typed over on its bubble: the mate is made again at it (`in_338`)
     const cmd = i.value !== undefined ? setMateValue(sc, rel.id, i.value) : null;
     return cmd ? withSession(s, run(s.session, cmd)) : s;

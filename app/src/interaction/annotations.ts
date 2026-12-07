@@ -40,6 +40,8 @@ export interface Annotation {
   readOnly: boolean;
   broken: boolean;
   open: boolean;
+  /** a distance between two points: the way it is taken now (the bubble has a button for the next, `in_2116`) */
+  axis?: "distance" | "hdistance" | "vdistance";
   /** a mark shown before the number: Ø for a diameter, R for a radius */
   symbol?: string;
   /** a number of the selection that is not a relation (a mate's gap or angle): the action a typed value is for (`in_318`) */
@@ -264,7 +266,7 @@ function annotationOf(scene: Scene, rel: Scene["relations"][number], sel: readon
   const measured = action ? action.measure() : null;
   const locked = rel.value !== undefined && rel.locked !== false;
   return {
-    id: rel.id, relationId: rel.id, kind: rel.kind, label: labelOf(rel.kind), at: placed.at, ...(rel.kind === "diameter" ? { symbol: "Ø" } : rel.kind === "radius" ? { symbol: "R" } : {}),
+    id: rel.id, relationId: rel.id, kind: rel.kind, label: labelOf(rel.kind), ...(["distance", "hdistance", "vdistance"].includes(rel.kind) && rel.parts.length === 2 && rel.parts.every((p) => lookup(scene)(p)?.kind === "corner") ? { axis: rel.kind as "distance" | "hdistance" | "vdistance" } : {}), at: placed.at, ...(rel.kind === "diameter" ? { symbol: "Ø" } : rel.kind === "radius" ? { symbol: "R" } : {}),
     value: rel.value === undefined ? null : locked ? rel.value : measured ?? rel.value,
     unit: rel.value === undefined ? null : action?.unit ?? (rel.kind === "angle" ? "deg" : "mm"),
     locked, editable: rel.value !== undefined, readOnly: false,

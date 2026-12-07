@@ -8237,3 +8237,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2115 — 2026-12-07 — approval
 > okay all approved except keep the old bore key cut. 1 yes, the makers and mesh operations can use the same icons. 2 yes, a mesh on a shaft makes a bore, and a mesh on a bore makes a shaft.
 (approves the icon sheet except the bore: the old key-cut icon stays; the keyway makers and the mesh operations share the same two icons; a mesh on a shaft makes a bore, a mesh on a bore makes a shaft)
+
+## in_2116 — 2026-12-07 — approval
+> yes do Collinear and the Dimension toggle next
+(approves: build Collinear and the Dimension toggle, after the question of which comes first)

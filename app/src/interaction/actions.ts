@@ -17,7 +17,7 @@ import type { Command } from "../operation/commands.ts";
 import { relationKind, planeOfParts, roundOf } from "../operation/part.ts";
 import type { Kind } from "../operation/part.ts";
 import { whyNotMate, mateCommand, driveCommand, hardDrive, limitCommand, unlimitCommand, jointOf } from "./mate.ts";
-import { worldRef } from "../shared/ref.ts";
+import { worldRef, formatId } from "../shared/ref.ts";
 import type { MateMode } from "../operation/mates.ts";
 import { featureOf, existingMate, faceMiddle, isFlatMode, mateStatus, isWorldPlane } from "../operation/mates.ts";
 import { ordered } from "./selection.ts";
@@ -126,6 +126,23 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
         const moves = row.id === "radius" && v !== undefined && v > 0 && scene.parts[sel[0]!]?.kind === "line" ? arcRadiusCommand(scene, sel[0]!, v) : null;
         return moves ? { type: "batch", commands: [moves, { type: "addRelation", relation: rel }] } : { type: "addRelation", relation: rel };
       },
+    });
+  }
+
+  // Collinear (`in_2110`, `in_2116`): two straight lines on one line. It is not a relation of its own: it makes the two that say so, Parallel and one end of the first On the second, so a saved file and the solver
+  // know nothing new. Offered where Parallel is, for two straight lines.
+  const par = out.find((x) => x.id === "parallel" && x.group === "relation");
+  const straight = sel.length === 2 && sel.every((r) => { const l = get(r); return l?.kind === "line" && !l.center; });
+  if (par && straight) {
+    const [first, second] = [get(sel[0]!), sel[1]!];
+    const end = first?.kind === "line" ? first.a : null;
+    if (end) out.push({
+      id: "collinear", label: "Collinear", group: "relation", dimensional: false, unit: null, parts: sel, enabled: par.enabled, why: par.why,
+      measure: () => null, spot: () => null,
+      run: () => ({ type: "batch", commands: [
+        { type: "addRelation", relation: { id: formatId("r", scene.counter + 1), kind: "parallel", parts: sel } },
+        { type: "addRelation", relation: { id: formatId("r", scene.counter + 2), kind: "onLine", parts: [end, second] } },
+      ] }),
     });
   }
 

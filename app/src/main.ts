@@ -116,6 +116,7 @@ const bubbles = createBubbles(document.body, {
   // (after the frame that is being drawn: a bubble taken away under the pointer says so from inside it)
   remove: (id) => dispatch({ type: "relation", act: "remove", id }),
   lock: (id) => dispatch({ type: "relation", act: "lock", id }),
+  axis: (id) => dispatch({ type: "relation", act: "axis", id }),
   set: (id, value) => dispatch({ type: "relation", act: "set", id, value }),
   measure: (value, id) => (id === "hole:moved" ? holesSetDistance(value) : dispatch({ type: "relation", act: "measure", id: id ?? null, value })),
   moved: () => { dirty = true; },
