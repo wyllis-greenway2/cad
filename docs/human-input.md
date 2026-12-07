@@ -8178,3 +8178,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2100 — 2026-12-07 — directive
 > yes, check those first, then build the correct root cause solution please
+
+## in_2101 — 2026-12-07 — directive
+> yes go ahead
