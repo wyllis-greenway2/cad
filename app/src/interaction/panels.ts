@@ -186,7 +186,7 @@ function stepFields(st: Step): { key: string; label: string; value: number; expr
     case "move": return p.vx !== undefined ? [...one("vx", "X (mm)"), ...one("vy", "Y (mm)"), ...one("vz", "Z (mm)")] : one("value", "Distance (mm)");
     case "rotate": return one("value", "Angle (°)");
     case "scale": return one("value", "Factor");
-    case "revolve": return [...one("angle", "Angle (°)"), ...one("advance", "Advance (mm)")];
+    case "revolve": return [...one("angle", "Angle (°)"), ...one("advance", "Spiral (mm)")];
     default: return [];
   }
 }

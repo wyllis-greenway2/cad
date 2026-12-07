@@ -242,7 +242,8 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
     const ax: readonly Vec3[] = op.frame ?? AXES;
     const rings = ax.map((d, i) => ring(`rev:turn:${"xyz"[i]}`, c, d, L * 0.5, i as 0 | 1 | 2));
     const place = axisArrows("piv", ax, c, L * 0.8);
-    const spiral = ax.map((d, i) => arrowAlong(`rev:adv:${"xyz"[i]}`, i as 0 | 1 | 2, add(c, scale(d, L * 0.95)), d, L * 0.35));
+    // (the spiral shifts the figure along the line it turns about, across the plane of the turn: only that one arrow, `in_2137`)
+    const spiral = ax.flatMap((d, i) => i !== op.axis ? [] : [arrowAlong(`rev:adv:${"xyz"[i]}`, i as 0 | 1 | 2, add(c, scale(d, L * 0.95)), d, L * 0.35)]);
     return { centre: c, handles: [orb, ...rings, ...place, ...spiral] };
   }
   if (op.kind === "edge") {

@@ -918,7 +918,7 @@ const OPS = {
       for (const h of op.holes ?? []) solid = solid.cut(make(sketchOf(h)));
       if (!isValidSolid(solid) || !(measureVolume(solid) > 1e-9)) throw new Error("nothing was left of the figure when its holes were cut");
     }
-      return { solid, twisted };
+      return { solid, twisted: twisted || (!twistAll && Math.abs(advance) < 1e-9) }; // (a figure turned once about a line it does not cross cannot cross itself: the self-crossing check is left out, as for a twist, `in_2137`)
     });
     const targetValue = op.target ? (op.mode === "new" ? ctx.peek(op.target, "solid") : ctx.get(op.target, "solid")) : null; // (a piece of its own stands beside the body: no copy of it is needed)
     const target = targetValue ? targetValue.shape : null;

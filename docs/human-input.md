@@ -8322,3 +8322,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Also why is the arrow jumping all over the place as I drag it here?
 (asks why the pull arrow of a round jumps while dragged; with a screen recording and the model, model_49.json: a cylinder with a fillet on its rim)
 
+## in_2137 — 2026-12-07 — directive
+> I want to fix a few other things before testing session, so the rotate extrude tool has some problems. It shows spiral shift arrows for axis that are not perpendicular to the rotate axis, which doesn't make any sense, so I think it only should show that arrow for the perpendicular direction to rotate loft. Also When you click the shift arrow it gets rid of the degrees input bubble, it should always show both the degrees input and shift values, also I think we should just call it spiral so it is more obvious what it does. Also it takes a million years to render even a simple circle in a rotate loft, why does it take so long? does are speedy render system not help here?
+(asks: the revolve's spiral arrow only along the one direction that makes sense; the degrees bubble stays up with the spiral's; call the advance "Spiral"; why a revolve of a circle is slow to render and whether the fast drawing helps)
+
