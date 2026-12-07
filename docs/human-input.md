@@ -8301,3 +8301,8 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2131 — 2026-12-07 — directive
 > Also are the surfaces that are made from these variable fillets or chamfers are they real body cad surfaces or mesh surfaces? If you start a chamfer, it shows a positive number in the input field, then if I type in that it switches to fillet. Can we just have a fillet to chamfer swap bubble on the bubble and when you pull it into one or the other with the arrow then the input is for that type, so it wouldn't swap from chamfer to fillet just because you typed a value input. Pulling the arrow in one direction or the other or clicking the bubble button that swaps types should swap types.
 (asks: whether the faces of a variable fillet or chamfer are real CAD surfaces or mesh; a typed number must never turn a chamfer into a fillet; a swap button on the value bubble, and pulling the arrow, are what change the type)
+
+## in_2132 — 2026-12-07 — directive
+> Also the bubbles are annoyingly crowded and jumpy. They often jump out of each others way, and bounce around, also sometimes they even cover the pull arrow. Can we make it so that when it is crowded they just stand out further to a point so they aren't so crowded and they can just be more stable and not have to constantly shift? Also the center vert-icy center of curves shows up when you select edges, do you think we should hide these vertices unless you are sketching?
+(asks: crowded bubbles stand further out, up to a point, and shift less; none covers the pull arrow; the middle points of curves are hidden unless sketching; with a screenshot and a screen recording)
+

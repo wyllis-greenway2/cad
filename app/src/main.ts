@@ -847,7 +847,14 @@ function frame(now: number) {
     toolCursor.update(f.tool ? f.tool.kind : null);
     const project = projector(state.cam, size.w, size.h).project;
     // what comes before the constraint bubbles: the ring, and the number bubbles (and the helper bubble, the suggestions and the hint icons), as they stood on the last frame
-    const inFront = [ring.rect(), ...chips.map((c) => c.rect()), notices.helpRect(), hintIcons.rect(), ...touchRects].flatMap((r) => (r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []));
+    // the pull arrows of the value bubbles are kept clear too, in small steps along each (`in_2132`): a bubble no longer stands on the arrow that is being pulled
+    const arrowBoxes = (f.entries.length ? f.entries : f.entry ? [f.entry] : []).flatMap((e) => {
+      if (!e.at || !e.from) return [];
+      const [a, b] = [e.from, e.at].map((v) => { const q = project(v); return [q[0] + page.left, q[1] + page.top] as [number, number]; }) as [[number, number], [number, number]];
+      const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 20));
+      return Array.from({ length: n + 1 }, (_, i) => { const x = a[0] + ((b[0] - a[0]) * i) / n, y = a[1] + ((b[1] - a[1]) * i) / n; return [x - 9, y - 9, x + 9, y + 9] as [number, number, number, number]; });
+    });
+    const inFront = [...arrowBoxes.map((r) => ({ left: r[0], top: r[1], right: r[2], bottom: r[3] })), ring.rect(), ...chips.map((c) => c.rect()), notices.helpRect(), hintIcons.rect(), ...touchRects].flatMap((r) => (r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []));
     // the box on the page of the body or the face of a body that is selected (`in_1946`): its buttons stand beside it, not on it
     const partBox = ((): [number, number, number, number] | null => {
       const scB = scene(state.session);

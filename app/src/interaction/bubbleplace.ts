@@ -6,7 +6,7 @@
 export const GAP = 4;
 /** The places round a bubble's spot, in the order they are tried (degrees, 90 is up the page), and how far out, px (the rebuild's `settings.marks.slotAnglesDeg` and `slotRadiiPx`). */
 const ANGLES = [90, 45, 135, 0, 180, 315, 225, 270];
-const RADII = [30, 48, 66];
+const RADII = [30, 48, 66, 88, 110, 134]; // (a crowd spreads out to a point: further out rather than shifting among the near places, `in_2132`)
 
 export interface Want { id: string; /** where the thing it belongs to is on the page */ x: number; y: number; /** how wide the bubble is */ w: number; /** it stands on its spot when that is free (a number on its own dashed arrow), not beside it */ onSpot?: boolean }
 export interface Obstacles {

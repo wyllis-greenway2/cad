@@ -18,6 +18,8 @@ export interface Highlight {
   hover: Ref | undefined;
   /** the point under the pointer on the hovered surface, for the ring */
   hoverPoint: Vec3 | null;
+  /** a sketch is being drawn on or a tool is in use: the middle points of curves show only then (`in_2132`) */
+  sketching?: boolean;
   selection: readonly Ref[];
   /** the parts a focused relation ties the selection to */
   amber?: readonly Ref[];
@@ -148,7 +150,7 @@ export function highlightKey(h: Highlight, nowMs: number, unit: number, stamp: s
   if (h.temp?.length || h.red?.refs.length || h.green?.refs.length) return null;
   const spreading = !!h.spread && nowMs - h.spread.startMs < settings.orb.fillMs + 50;
   if (spreading) return null;
-  return JSON.stringify([stamp, unit, h.through ?? 0, h.hover ?? null, h.hoverPoint, h.selection, h.amber ?? [], h.held ?? [], h.spread ? [h.spread.ref, h.spread.point] : null]);
+  return JSON.stringify([stamp, unit, h.through ?? 0, h.hover ?? null, h.hoverPoint, !!h.sketching, h.selection, h.amber ?? [], h.held ?? [], h.spread ? [h.spread.ref, h.spread.point] : null]);
 }
 
 /** What a part is drawn as, kept to be drawn together: the lines of one look are one object, and so are the balls (a selected gear is 800 parts, and was 800 objects built again for every frame). */
@@ -175,7 +177,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
   const unit = cam.distance;
   // the middle point of a selected curved edge of the body is drawn on the edge: pointed at, it lights there (`in_214`)
   const centreAt = new Map<Ref, Vec3>();
-  for (const r of h.selection) { const e = sketchOfEdge(s, r); if (e?.centre && e.centreRef) centreAt.set(e.centreRef, e.centre); }
+  if (h.sketching) for (const r of h.selection) { const e = sketchOfEdge(s, r); if (e?.centre && e.centreRef) centreAt.set(e.centreRef, e.centre); }
   const mark = (ref: Ref, kind: Kind) => {
     const p = get(ref);
     if (!p) return;
@@ -228,7 +230,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
     else if (p.kind === "axis") overlay.add(pen.line([...p.at, ...[0, 1, 2].map((i) => p.at[i]! + p.dir[i]! * AXIS_LEN)], col, w, false));
   };
   // the middle of a circle or an arc is always shown: a small dot, so it can be picked to line the curve up with other things (`in_159`). It is in `marks`, not in `overlay`: a body dragged on the graphics card moves the overlay (its highlight) by the body's matrix, and a dot of a sketch that is not the body's must not go with it (what is the body's is already carried in the scene shown)
-  const dots = centreDots(s);
+  const dots = h.sketching ? centreDots(s) : [];
   if (dots.length) marks.add(spheresAt(dots.map((at) => ({ at, radius: unit * settings.pick.vertexScale * 0.7 })), DOT, true));
   for (const r of h.amber ?? []) mark(r, "amber");
   for (const r of h.held ?? []) mark(r, "held");
@@ -237,9 +239,9 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
   for (const r of h.temp ?? []) mark(r, "temp");
   for (const r of h.selection) mark(r, "select");
   // a selected arc or circle shows its centre vertex too, so it can be picked to line the curve up with other things (`in_143`)
-  for (const r of h.selection) { const p = get(r); if (p && (p.kind === "circle" || (p.kind === "line" && p.center)) && p.center && !h.selection.includes(p.center)) mark(p.center, "hover"); }
+  if (h.sketching) for (const r of h.selection) { const p = get(r); if (p && (p.kind === "circle" || (p.kind === "line" && p.center)) && p.center && !h.selection.includes(p.center)) mark(p.center, "hover"); }
   // a selected curved edge of the body shows its middle too, as the curve of a sketch does (`in_209`)
-  for (const r of h.selection) { const p = get(r); const c = p && p.kind === "line" && p.origin === "body" ? edgeCentre(s, p) : null; if (c) overlay.add(sphereAt(c, unit * settings.pick.vertexScale * 0.7, DOT, false)); }
+  if (h.sketching) for (const r of h.selection) { const p = get(r); const c = p && p.kind === "line" && p.origin === "body" ? edgeCentre(s, p) : null; if (c) overlay.add(sphereAt(c, unit * settings.pick.vertexScale * 0.7, DOT, false)); }
   // a selected spline shows the points it passes through, to take hold of and move (`dec_spline_and_cams`)
   for (const r of h.selection) { const p = get(r); const w = p && p.kind === "line" && p.spline && p.movable ? splineWorld(get, p) : null; if (w) for (const q of w.slice(1, -1)) overlay.add(sphereAt(q, unit * settings.pick.vertexScale * 0.9, tealHex, false)); }
   // (a part a hint is about stays in the hint's amber: the hover blue would be drawn over it, and the circle or arc the line is tangent to would not look lit, `in_230`)
