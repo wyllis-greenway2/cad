@@ -8241,3 +8241,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2116 — 2026-12-07 — approval
 > yes do Collinear and the Dimension toggle next
 (approves: build Collinear and the Dimension toggle, after the question of which comes first)
+
+## in_2117 — 2026-12-07 — directive
+> do the still open things next
+(asks: the key as an option of either mesh, and removing the outer-row stagger code)

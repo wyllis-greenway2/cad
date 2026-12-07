@@ -163,6 +163,7 @@ function keywayDef(mode: KeywayMode): Def {
       { ...F("part", "Keyed part", "which part of the shaft is keyed: all of it, or only an end (a splined stub, a keyseat under a hub: the far end is the one the axis points to), or both ends"), choices: ["All", "Far end", "Near end", "Both ends"] },
       { ...F("span", "Keyed length", "mm from the end: 0 takes one and a half diameters, at most half the shaft (the shaft is round, as wide as the diameter or the spline, elsewhere)", true), when: { key: "part", is: 0, not: true as const } },
     ] : []),
+    ...(mode === "shaft" || mode === "hub" ? [{ ...F("withKey", "Make the key too", "the key of the keyway as a body of its own, standing in the slot (a key only: a flat or a spline has none; a shaft keyed at an end only: the key is not made)"), choices: ["No", "Yes"], when: when(0) }] : []),
     F("play", "Play", hole ? "mm: how much wider than the standard the hole is made, for a shaft to fit it (0: the nominal)" : "mm: how much narrower than the standard the shaft is made, for it to fit a hole (0: the nominal)", true),
     ...(mode === "hole" ? [{ ...F("thick", "Thickness", "mm: the body's, along its axis", true), fixed: true as const }, { ...F("bodyR", "Reach", "mm: how far from the axis the hole may go (the body's outside, or a gear's roots)", true), hidden: true as const }, { ...F("boreOwned", "Own bore", ""), hidden: true as const }] : []),
     ...(mode === "fit" ? [{ ...F("thick", "Length", "mm: the shaft's, along its axis", true), fixed: true as const }] : []),

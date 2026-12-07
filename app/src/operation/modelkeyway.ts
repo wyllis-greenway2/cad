@@ -23,8 +23,8 @@ const isHole = (m: KeywayMode): boolean => m === "hole" || m === "hub";
  * (the outside, or a gear's roots); `key` the key's width (0: the standard's for the bore), `keyDepth` its depth (0: the standard's, else the usual), `flat` the depth of a D flat (0: 0.15 of the diameter); `series` 0 light, 1 medium; `size` the
  * minor diameter of the spline (0: the one the bore or shaft takes); `len` a shaft's length and `off` where it starts along the axis; `play` the room of a fit (mm); `outer` a hub's diameter (a body's, for the hole); `part` which part of a shaft is keyed (0 all of it, 1 the end the axis points to, 2 the other end, 3 both ends) and `span` how long that part is (0: one and a half diameters, at most half the shaft).
  */
-export interface KeywaySpec { outer: number; kind: number; bore: number; boreOwned: number; thick: number; bodyR: number; key: number; keyDepth: number; flat: number; series: number; size: number; len: number; off: number; play: number; part: number; span: number }
-export const KEYWAY_START: KeywaySpec = { outer: 40, kind: 0, bore: 10, boreOwned: 0, thick: 10, bodyR: 20, key: 0, keyDepth: 0, flat: 0, series: 1, size: 0, len: 30, off: 0, play: 0, part: 0, span: 0 };
+export interface KeywaySpec { outer: number; kind: number; bore: number; boreOwned: number; thick: number; bodyR: number; key: number; keyDepth: number; flat: number; series: number; size: number; len: number; off: number; play: number; part: number; span: number; /** 1: the key is made too, as a body of its own (`in_2117`) */ withKey: number }
+export const KEYWAY_START: KeywaySpec = { outer: 40, kind: 0, bore: 10, boreOwned: 0, thick: 10, bodyR: 20, key: 0, keyDepth: 0, flat: 0, series: 1, size: 0, len: 30, off: 0, play: 0, part: 0, span: 0, withKey: 0 };
 
 type Resolved = { kind: 0; r: number; w: number; depth: number } | { kind: 1; r: number; flat: number } | { kind: 2; r: number; row: SplineRow };
 const r1 = (v: number): number => Math.round(v * 10) / 10;
@@ -135,6 +135,7 @@ export function keyholeSteps(n: KeywaySpec, place: Place, mode: "hole" | "hub" =
       holeShape = loop ? outline(loop.points, loop.bulges) : disc(0, 0, R.r + p / 2);
     }
     b.extrude(b.plane(-T), disc(0, 0, n.outer / 2), [holeShape], n.thick);
+    if (R.kind === 0) madeKey(b, n, R.w, 0, n.thick);
     return ok(b.build());
   }
   const hole = (r: number): void => { b.extrude(b.plane(-T - 1), disc(0, 0, r), [], depth, { mode: "cut" }); };
@@ -197,6 +198,7 @@ export function keyshaftSteps(n: KeywaySpec, place: Place): Result<ModelBuild> {
     const r = R.r - p / 2;
     b.extrude(b.plane(n.off), disc(0, 0, r), [], n.len);
     shaftCuts(b, R, n, r, [[n.off - 1, n.off + n.len + 1]]);
+    if (R.kind === 0) madeKey(b, n, R.w, n.off + n.len / 2, n.len);
   }
   return ok(b.build());
 }
@@ -227,17 +229,29 @@ export function keyProblem(n: KeySpec): string | null {
   if (!(n.base > 0)) return "the key stands on the floor of the slot: its distance from the axis must be more than 0";
   return null;
 }
+/** The key too, when asked (`withKey`, `in_2117`): a keyway's key as a part of its own, standing on the floor of the shaft's slot at `z` along the axis, as the key maker makes it for a keyed shaft or hole that is there */
+function madeKey(b: Builder, n: KeywaySpec, w: number, z: number, run: number): void {
+  if (Math.round(n.withKey) !== 1) return;
+  const sd = n.keyDepth > 0 ? n.keyDepth : Math.max(0.1, r1(0.55 * w)); // (the shaft's slot, as `keywayResolve` has it)
+  const hd = keyDepthOf({ bore: n.bore, key: w, ...(n.keyDepth > 0 ? { keyDepth: n.keyDepth } : {}) } as GearSpec) ?? Math.max(0.1, r1(0.45 * w));
+  const len = Math.round(Math.max(w + 1, Math.min(run - 2, Math.max(10, 1.5 * n.bore))));
+  keyPart(b, { key: w, h: Math.round((sd + hd - 0.1) * 100) / 100, len, ends: 0, base: Math.round((n.bore / 2 - sd) * 100) / 100, play: 0.1, outer: 20 }, z);
+}
 export function keySteps(n: KeySpec, place: Place): Result<ModelBuild> {
   const bad = keyProblem(n);
   if (bad) return err(bad);
-  const w = n.key - n.play, b = new Builder(place);
+  const b = new Builder(place);
+  keyPart(b, n, 0);
+  return ok(b.build());
+}
+function keyPart(b: Builder, n: KeySpec, z: number): void {
+  const w = n.key - n.play;
   b.part("Key");
   // the key's plan (across y, along the axis z) on a plane that stands on the slot's floor and is made up the key's height along x
-  const side = b.frame([n.base + KEY_GAP, 0, 0], [0, 1, 0], [0, 0, 1]); // (0.05 mm above the floor, so that the key and the shaft stay two bodies: bodies that touch on a face are made one)
+  const side = b.frame([n.base + KEY_GAP, 0, z], [0, 1, 0], [0, 0, 1]); // (0.05 mm above the floor, so that the key and the shaft stay two bodies: bodies that touch on a face are made one)
   const half = w / 2, L = n.len;
   if (Math.round(n.ends) === 0 && L > w + 1e-6) {
     const [p1, p2, p3, p4]: [P, P, P, P] = [[-half, -L / 2 + half], [-half, L / 2 - half], [half, L / 2 - half], [half, -L / 2 + half]];
     b.extrude(side, outline([p1, p2, p3, p4], [0, bulgeOf(p2, [0, L / 2] as P, p3), 0, bulgeOf(p4, [0, -L / 2] as P, p1)]), [], n.h);
   } else b.extrude(side, box(-half, -L / 2, half, L / 2), [], n.h);
-  return ok(b.build());
 }

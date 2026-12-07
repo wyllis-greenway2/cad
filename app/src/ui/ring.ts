@@ -9,11 +9,8 @@ const SIZE = 36;
 const GAP = 8;
 const MS = 280; // the unfolding
 const STAGGER = 22;
-/** The most bubbles one round holds (`in_1922`): the ring is sized for this many at most, and a ring with more (the constraints: 16, two for bodies, and Back) puts every other bubble one row further out, so its angles and its order stay as they are and the ring does not grow with the list. */
-const ROUND = 15;
+/** A ring has at most fifteen options (`in_2106`, the cap of `in_1922`) and a Back bubble: the circle is as wide as its bubbles need, one round, never a second row. */
 const ROW = SIZE + GAP;
-/** Whether slot `k` of `n` stands in the outer row: every other one of a ring too long for one round (and the last of an odd count, which would otherwise stand beside the first in the inner row). */
-const outer = (k: number, n: number): boolean => n > ROUND && (k % 2 === 1 || (n % 2 === 1 && k === n - 1));
 const BACK: RingItem = { id: "back", label: "Back", icon: "cross", enabled: true, why: null };
 
 const depthN = (items: RingItem[]): number => Math.max(items.length + 1, ...items.map((i) => (i.children ? depthN(i.children) : 0)));
@@ -43,7 +40,7 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
       if (a?.live) b.style.borderColor = on ? (a.id === "back" ? "#c0392b" : "#1ab8b3") : a.id === "back" ? "#c0392b" : "#d6d7db";
     });
   };
-  const pos = (a: number, out = false) => { const r = C.R + (out ? ROW : 0); return { left: Math.round(C.x + Math.cos(a) * r - SIZE / 2), top: Math.round(C.y + Math.sin(a) * r - SIZE / 2) }; };
+  const pos = (a: number) => { const r = C.R; return { left: Math.round(C.x + Math.cos(a) * r - SIZE / 2), top: Math.round(C.y + Math.sin(a) * r - SIZE / 2) }; };
   const bubble = (it: RingItem, at: { left: number; top: number }, from: { left: number; top: number } | null, k: number, go: () => void) => {
     const live = it.enabled; // (what pressing it does: it runs, or it says what it needs and the ring stays; no bubble is drawn faded, `in_2106`: every one looks the same, and the reason comes when it is pressed)
     const start = from ?? at;
@@ -78,12 +75,12 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
           onOpen(it.id); // (a bubble that opens a ring of its own: the pencil turns the view to the surface at once)
           const idx = slots.indexOf(it);
           path.length = depth + 1;
-          const at = pos(start + (idx / slots.length) * Math.PI * 2, outer(idx, slots.length));
+          const at = pos(start + (idx / slots.length) * Math.PI * 2);
           path.push({ items: it.children, start: start + (idx / slots.length) * Math.PI * 2, at });
           draw(depth + 1, at);
         } else onChoose(it.id);
       };
-      return bubble(it, pos(a, outer(k, slots.length)), from, k, go);
+      return bubble(it, pos(a), from, k, go);
     });
     if (keepSel) light(0); // (a ring opened by choosing in game mode has its first option lit)
   };
@@ -95,9 +92,9 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
       shown = [];
       if (!items.length) return;
       const most = depthN(items);
-      const R = Math.max(SIZE + 14, (ROW * Math.min(most, ROUND)) / (2 * Math.PI)); // far enough out that neighbours do not touch, the same for every ring
-      // the whole ring is kept on the screen (its outer row too, when a ring under it has one): the centre moves in from an edge
-      const m = R + (most > ROUND ? ROW : 0) + SIZE / 2 + 6;
+      const R = Math.max(SIZE + 14, (ROW * most) / (2 * Math.PI)); // far enough out that neighbours do not touch, the same for every ring
+      // the whole ring is kept on the screen the centre moves in from an edge
+      const m = R + SIZE / 2 + 6;
       C = free ? { x, y, R } : { x: Math.max(m, Math.min(window.innerWidth - m, x)), y: Math.max(m, Math.min(window.innerHeight - m, y)), R }; // (a ring that stands in the world is not kept on the screen: it goes out of view, `in_463`)
       path = [{ items, start: -Math.PI / 2 }];
       draw(0, null);
