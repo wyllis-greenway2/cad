@@ -8245,3 +8245,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2117 — 2026-12-07 — directive
 > do the still open things next
 (asks: the key as an option of either mesh, and removing the outer-row stagger code)
+
+## in_2118 — 2026-12-07 — directive
+> yes go ahead with that testing session
+(asks: the testing session proposed: the quick checks, the full unit run with the ring tests brought up to date, page checks of what changed in the menu and keyway, and the three replay page checks)
