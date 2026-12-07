@@ -8257,3 +8257,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2120 — 2026-12-07 — directive
 > yes put them all in, also lets organize the models area better, can we have a statue for the models icon? can we organize the things in the models area? maybe engine stuff together, maybe drives in general with engines as just one type of drive, wheel stuff together wheels hubs spokes bores and shafts can all go there. also I dont think we should have mesh shaft and bore as seperate things, just like we dont have mesh gear as seperate thing in the menu, isntead it is something you can do if you have a bore or shaft by clicking on it, just like the gear offers a gear icon on gear parts to do gear operation stuff like meshing.
 (asks: the six new body icons in; a statue as the Models icon; the Models area organized: drives with engines as one kind, wheels with hubs, spokes, bores and shafts; no separate Mesh shaft and Mesh bore in the ring: meshing is offered on a keyed bore or shaft by an icon on the part, as a gear's)
+
+## in_2121 — 2026-12-07 — approval
+> yes remove edit sketch from the ring, yes try the figure on pedestal icon for the models
+(approves: Edit sketch out of the Sketch ring; the figure on a pedestal as the Models icon)

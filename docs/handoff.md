@@ -6680,3 +6680,6 @@ A changes the names every model with a pull gets: a testing session right after 
 
 ## Handoff 1768
 **`in_2119`, `in_2120`: typecheck, `check_docs`, `check_snaps` clean; no test run by me, the page not seen:** Hard body is *Collide* / *Stop colliding*; icons in (`revolve`, `loft`, `hollow`, `union`, `scale`, `sweep`, new `statue`); Models ring regrouped in `pointer.ts` (`DRIVES` with a nested Engine group, `WHEELS`; four groups, `m1.mts` shows the tree); mesh entries out of the ring (the chip still offers them). Asked of the human: whether *Edit sketch* should go from the Sketch ring. **The testing session (`in_2118`)** started: the unit run was still going when this was written; the page checks are not done. Tests that list the rings are out of date.
+
+## Handoff 1769
+**`in_2121`: typecheck, `check_docs` clean; no test run, the page not seen:** *Edit sketch* is out of the Sketch ring (its leaf, the menu state and the handler removed; `beginTool` already continues the sketch of a selected part, and the Sketches list edits); the statue stays as drawn (figure on a pedestal). Tests that name `sketch:edit` or list the Sketch ring are out of date.

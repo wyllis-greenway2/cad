@@ -77,7 +77,6 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "tool:disc:harmonic", label: "Harmonic", icon: "cam", tool: "cam" },
   { id: "tool:disc:parabolic", label: "Parabolic", icon: "cam", tool: "cam" },
   { id: "tool:trim", label: "Trim", icon: "scissors", tool: "trim" },
-  { id: "sketch:edit", label: "Edit sketch", icon: "pencil" }, // (the sketch the selected lines belong to is opened again to be drawn in, `in_1978`)
   { id: "tool:gear", label: "Spur gear", icon: "gear", tool: "gear" },
   { id: "tool:bevel", label: "Bevel", icon: "bevelgear", tool: "gear" },
   { id: "tool:crown", label: "Crown gear", icon: "crowngear", tool: "gear" },
@@ -180,7 +179,7 @@ const DRIVES: Group = { id: "drives", label: "Drives", icon: "gearbox", items: [
 /** wheels with their hubs and spokes, and the bores and shafts that go with them (`in_2120`) */
 const WHEELS: Group = { id: "wheels", label: "Wheels and shafts", icon: "wheel", items: ["model:wheel", "model:wheelcut", "model:keyhole", "model:keyshaft"] };
 const CATEGORIES: { id: string; label: string; icon: string; items: (string | Group)[] }[] = [
-  { id: "sketch", label: "Sketch", icon: "sketch", items: ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "op:offset", "sketch:edit"] },
+  { id: "sketch", label: "Sketch", icon: "sketch", items: ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "op:offset"] },
   { id: "shape", label: "Shape", icon: "body", items: ["op:pushpull", "op:edge", "op:hollow", "op:revolve", "op:loft", "op:sweep", "op:scale", { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["fab:material", "tool:fasteners"] }] },
   { id: "mechanisms", label: "Models", icon: "statue", items: [GEARS, BEARINGS_MENU, DRIVES, WHEELS] }, // (grouped by what they are for, `in_2120`: gears, bearings, drives (an engine is one kind), wheels with their hubs, spokes, bores and shafts; a keyed bore or shaft is meshed from the icon on the part, not from here) // (the gears, and the devices made of them, `in_1145`; the gears were in Sketch and the devices in Shape, Fabricate, Models)
   { id: "place", label: "Move", icon: "move", items: ["op:move", "op:rotate", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue"] },
@@ -230,7 +229,6 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
       return [r.id, { ...base, enabled: !why, why }];
     }
     if (r.id === "gear:edit" || r.id === "gear:mesh" || r.id === "gear:meshrack" || r.id === "gear:meshring") { const has = sel.some((x) => !!gearOfSelection(sc, x) || (r.id === "gear:edit" && !!planetaryOfPart(sc, x))); return [r.id, { ...base, enabled: has, why: has ? null : "select a gear" }]; }
-    if (r.id === "sketch:edit") { const k = sketchOfSelection(sc, sel); return [r.id, { ...base, enabled: !!k, why: k ? null : "select something drawn in one sketch" }]; }
     if (r.id === "repeat:path") { const why = whyNoPathRepeat(session); return [r.id, { ...base, enabled: !why, why }]; }
     if (r.id === "keyway:key") { const rec = sel.map((x) => keywayOf(sc, x)).find((k) => !!k), why = !rec ? "select a keyed hole or a keyed shaft" : rec.nums.kind !== 0 ? "only a keyway takes a key" : null; return [r.id, { ...base, enabled: !why, why }]; }
     if (r.id === "keyway:meshshaft" || r.id === "keyway:meshbore") { const role = r.id === "keyway:meshshaft" ? "hole" : "shaft", has = sel.some((x) => keywayOf(sc, x)?.role === role); return [r.id, { ...base, enabled: has, why: has ? null : role === "hole" ? "select a keyed bore" : "select a keyed shaft" }]; }

@@ -479,10 +479,6 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     if (s.sketchOn) return { ...s, menu: null, sketchOn: s.sketchOn.off ? (({ off: _off, ...rest }) => rest)(s.sketchOn) : { ...s.sketchOn, off: true } };
     return doPlaneNew({ ...s, menu: null }, true);
   }
-  if (id === "sketch:edit") { // (the ring's Edit sketch, `in_1978`: the sketch the selected lines belong to is opened again)
-    const k = sketchOfSelection(sceneOf(s.session), selectionOf(s.session));
-    return k ? doSketchEdit(s, k.id, now) : { ...s, menu: null, session: { ...s.session, message: "select something drawn in one sketch first" } };
-  }
   const closed = { ...s, menu: null };
   if (id === "look") {
     const get = lookup(sceneOf(s.session));
