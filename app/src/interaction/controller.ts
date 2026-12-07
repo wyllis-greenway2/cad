@@ -279,7 +279,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
       if (i.kind === "swap") return { ...s, op: { ...s.op, dfaceIx: (s.op.dfaceIx ?? 0) + 1 } }; // (the first distance goes to the other face, `dec_chamfer_two_distances`)
       if (i.kind === "fillet" || i.kind === "chamfer") { // (the setting of the bar, `in_2130`: a typed number is of this kind; a number already there changes kind with it)
         const v = s.op.value;
-        return { ...s, op: { ...s.op, mode: i.kind, twoDist: i.kind === "chamfer" ? s.op.twoDist : false, ...(v ? { value: Math.abs(v) * (i.kind === "chamfer" ? -1 : 1) } : {}) } };
+        return { ...s, op: { ...s.op, mode: i.kind, pick: i.kind, twoDist: i.kind === "chamfer" ? s.op.twoDist : false, ...(v ? { value: Math.abs(v) * (i.kind === "chamfer" ? -1 : 1) } : {}) } };
       }
       if (i.kind === "sections") return { ...s, op: setSections(s.op, (sectionsOf(s.op) % 8) + 1) };
       return { ...s, op: { ...s.op, variable: i.kind === "variable", twoDist: i.kind === "twoDistances", ...(i.kind === "twoDistances" ? { mode: "chamfer" as const } : {}), varField: 0 } };

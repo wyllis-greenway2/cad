@@ -231,7 +231,7 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     }
     const started = s.op ?? activeOp(s)!;
     const op: Op = started.kind === "revolve" && (h!.id.startsWith("rev:turn:") || h!.id.startsWith("rev:adv:")) ? { ...started, auto: false, axis: d.axis ?? started.axis } : started.kind === "pushpull" || started.kind === "extrude" || started.kind === "edge" || started.kind === "offset" || started.kind === "hollow" || started.kind === "revolve" ? { ...started, auto: false } : started;
-    const base = op.kind === "edge" && (h!.id.startsWith("edge:cut:") || h!.id === "edge:end") ? stationBase(op, h!.id) : op.kind === "revolve" ? (h!.id.startsWith("rev:adv:") ? advanceOf(op) : valueOf(op) ?? 0) : isLive(op) && op.kind !== "scale" ? op.value ?? 0 : 0; // (a revolve has two numbers: the angle of its ring and the advance of its arrow)
+    const base = op.kind === "edge" && (h!.id.startsWith("edge:cut:") || h!.id === "edge:end") ? stationBase(op, h!.id) : op.kind === "revolve" ? (h!.id.startsWith("rev:adv:") ? advanceOf(op) : valueOf(op) ?? 0) : op.kind === "edge" ? Math.abs(op.value ?? 0) * ((edgeIsChamfer(op) ? "chamfer" : "fillet") === (op.pick ?? "fillet") ? 1 : -1) /* (the pull: out is the kind that was chosen, in is the other, `in_2133`) */ : isLive(op) && op.kind !== "scale" ? op.value ?? 0 : 0; // (a revolve has two numbers: the angle of its ring and the advance of its arrow)
     const taken = h!.id.startsWith("move:") && h!.axis !== null && !s.lockAxes.includes(h!.axis) ? { lockAxes: [h!.axis] as (0 | 1 | 2)[] } : {}; // (an arrow that is taken is the one chosen, as one that is clicked is, `in_2020`)
     s = { ...s, ...taken, handleSel: h!.id, op, drag: { handle: op.curved ? { ...d, step: settings.op.distanceStep / 5 } : d, base, ...(h!.id.startsWith("rev:turn") ? { turned: { last: 0, total: 0 } } : {}) }, gizmoHover: h!.id }; // (a round face changes by the radius, so the diameter moves twice as fast: a finer step, 0.02 mm of radius) // a handle that showed up by itself becomes the operation being worked
   }
@@ -340,6 +340,11 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     const v = Math.round((s.drag.base + r.value) * 1e6) / 1e6;
     const hit = pullSnap(sceneOf(s.session), s.op.origin, s.op.normal, v, s.op.parts, s.op.made ? s.drag.base : null, nearTolMm(s.cam), onPage(pr, env));
     return { ...s, bodySnap: hit ? [hit.snap] : [], op: { ...s.op, value: hit ? hit.value : v, typed: "", rot: ["", "", ""] as [string, string, string] } };
+  }
+  if ("value" in r && s.op.kind === "edge") { // the arrow pulled out makes the kind that was chosen (Fillet unless Chamfer was), pulled in makes the other (`in_2133`)
+    const pull = Math.round((s.drag.base + r.value) * 1e6) / 1e6, pick = s.op.pick ?? "fillet";
+    const kind = pull < 0 ? (pick === "fillet" ? "chamfer" : "fillet") : pick;
+    return { ...s, op: { ...s.op, value: Math.abs(pull) * (kind === "chamfer" ? -1 : 1), ...(pull !== 0 ? { mode: kind } : {}), typed: "", rot: ["", "", ""] as [string, string, string], ...(s.drag.handle.axis !== null ? { axis: s.drag.handle.axis } : {}) } };
   }
   if ("value" in r) return { ...s, op: { ...s.op, value: Math.round((s.drag.base + r.value) * 1e6) / 1e6, ...(s.op.kind === "edge" && s.drag.base + r.value !== 0 ? { mode: s.drag.base + r.value < 0 ? "chamfer" as const : "fillet" as const } : {}), typed: "", rot: ["", "", ""] as [string, string, string], ...(s.drag.handle.axis !== null ? { axis: s.drag.handle.axis } : {}) } };
   if (s.drag.handle.kind === "pane" && s.op.kind === "scale" && s.drag.handle.offset) { // a pane of the scale: both its axes by the same factor, how many times as far from the middle as where it was taken

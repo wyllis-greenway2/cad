@@ -160,6 +160,8 @@ export interface Op {
   twoDist?: boolean;
   /** the setting of the bar, Fillet or Chamfer (`in_2130`): a typed number is of this kind; pulling the arrow sets it from the way it is pulled (out a fillet, in a chamfer) */
   mode?: "fillet" | "chamfer";
+  /** the kind that was chosen (the bar or the bubble's icon): the arrow pulled out makes it, pulled in makes the other (`in_2133`) */
+  pick?: "fillet" | "chamfer";
   /** the faces of the edges as they stood before any size was made (`in_2126`) */
   chamfer?: { ref: Ref; spec: string }[];
   dfaceIx?: number;

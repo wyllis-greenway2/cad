@@ -67,9 +67,11 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
         el.replaceChildren();
         if (swap && h.swap) { // the type of the round, and the button that makes it the other (pulling the arrow in or out does too; a typed number never does, `in_2131`)
           const b = document.createElement("span"), to = swap === "chamfer" ? "fillet" : "chamfer";
-          b.textContent = swap === "chamfer" ? "Chamfer ⇄" : "Fillet ⇄";
+          // a little corner: rounded for a fillet, cut straight for a chamfer; the one that shows is the kind it is now, a press makes the other (`in_2133`)
+          const path = swap === "chamfer" ? "M3 3 V9 L9 15 H15" : "M3 3 V9 Q3 15 9 15 H15";
+          b.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
           b.title = `This is a ${swap}: press to make it a ${to} instead`;
-          b.style.cssText = "display:inline-flex;align-items:center;padding:1px 8px;margin-left:-2px;border-radius:11px;background:#eef0f2;font:600 12px system-ui,sans-serif;cursor:pointer;user-select:none;-webkit-user-select:none";
+          b.style.cssText = "display:inline-flex;align-items:center;justify-content:center;width:24px;height:22px;border-radius:11px;background:#eef0f2;cursor:pointer;user-select:none;-webkit-user-select:none";
           b.addEventListener("pointerdown", (ev) => ev.preventDefault());
           b.addEventListener("click", (ev) => { ev.stopPropagation(); h.swap!(to); });
           el.appendChild(b);
