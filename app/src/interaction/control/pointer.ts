@@ -175,10 +175,14 @@ const GEARS: Group = {
 };
 /** the bearings, by type (`in_1163`): each type opens its box, where a catalogue bearing is picked or one made of numbers, simple or detailed */
 const BEARINGS_MENU: Group = { id: "bearings", label: "Bearings", icon: "bearing", items: ["model:ballbearing"] };
+/** the drives (`in_2120`): an engine, with its piston and rod, is one kind of drive among the gearbox, the differential, the cycloidal reducer and the Geneva drive */
+const DRIVES: Group = { id: "drives", label: "Drives", icon: "gearbox", items: [{ id: "engines", label: "Engine", icon: "engine", items: ["model:engine", "model:piston", "model:rod"] }, "model:gearbox", "model:differential", "model:cycloidal", "tool:geneva:model"] };
+/** wheels with their hubs and spokes, and the bores and shafts that go with them (`in_2120`) */
+const WHEELS: Group = { id: "wheels", label: "Wheels and shafts", icon: "wheel", items: ["model:wheel", "model:wheelcut", "model:keyhole", "model:keyshaft"] };
 const CATEGORIES: { id: string; label: string; icon: string; items: (string | Group)[] }[] = [
   { id: "sketch", label: "Sketch", icon: "sketch", items: ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "op:offset", "sketch:edit"] },
   { id: "shape", label: "Shape", icon: "body", items: ["op:pushpull", "op:edge", "op:hollow", "op:revolve", "op:loft", "op:sweep", "op:scale", { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["fab:material", "tool:fasteners"] }] },
-  { id: "mechanisms", label: "Models", icon: "gear", items: [GEARS, BEARINGS_MENU, "model:gearbox", "model:differential", "model:cycloidal", "model:engine", "model:piston", "model:rod", "model:wheel", "model:wheelcut", "model:keyhole", "model:keyshaft", "keyway:meshshaft", "keyway:meshbore", "tool:geneva:model"] }, // (the gears, and the devices made of them, `in_1145`; the gears were in Sketch and the devices in Shape, Fabricate, Models)
+  { id: "mechanisms", label: "Models", icon: "statue", items: [GEARS, BEARINGS_MENU, DRIVES, WHEELS] }, // (grouped by what they are for, `in_2120`: gears, bearings, drives (an engine is one kind), wheels with their hubs, spokes, bores and shafts; a keyed bore or shaft is meshed from the icon on the part, not from here) // (the gears, and the devices made of them, `in_1145`; the gears were in Sketch and the devices in Shape, Fabricate, Models)
   { id: "place", label: "Move", icon: "move", items: ["op:move", "op:rotate", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue"] },
   { id: "repeat", label: "Repeat", icon: "copy", items: ["op:copy", "clipboard:paste", "op:mirror", "op:linear", "op:circular", "repeat:path"] },
   { id: "select", label: "Select", icon: "pointer", items: ["select:add", "select:drag", "select:similar", "select:bodies", "select:faces", "select:edges", "select:vertices", "select:group", "select:ungroup"] },

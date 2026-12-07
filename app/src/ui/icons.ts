@@ -19,6 +19,7 @@ const ICONS: Record<string, string> = {
   isosprocket: svg('<text x="8" y="10.4" font-size="6.4" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">ISO</text>'),
   clockrack: svg('<path d="M1.5 13.2h13M1.5 13.2v-2.6M14.5 13.2v-2.6M1.5 10.6h1.2l.6-2h1.2l.6 2h1l.6-2h1.2l.6 2h1l.6-2h1.2l.6 2h.8" stroke-width="1.2"/><circle cx="8" cy="4.2" r="2.7"/><path d="M8 2.8v1.5l1 .7" stroke-width="1.1"/>'),
   collinear: svg('<path d="M2 12.5L14 3.5"/><circle cx="8" cy="8" r="1.9" fill="currentColor"/>'), // (two lines on one line: the old midpoint drawing, `in_2114`)
+  statue: svg('<circle cx="8" cy="3.6" r="1.8"/><path d="M5.6 11.6V8.4c0-1.6.9-2.6 2.4-2.6s2.4 1 2.4 2.6v3.2"/><path d="M4 14.6h8M5 11.6h6v3H5z"/>'),
   hard: svg('<rect x="1.8" y="5" width="5.2" height="6" rx=".8"/><rect x="9" y="5" width="5.2" height="6" rx=".8"/><path d="M7.6 8h.8" stroke-width="2"/>'),
   // the world orb (`in_463`): an eye (a click would show the world), a crossed eye (a click would put it away)
   eye: svg('<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>'),
@@ -29,8 +30,8 @@ const ICONS: Record<string, string> = {
   sheetPlain: svg('<path d="M2.5 11.5l3-7h8l-3 7z"/>'),
   sheetHidden: svg('<path d="M2.5 11.5l3-7h8l-3 7z" stroke-dasharray="1.6 1.6" opacity=".6"/><path d="M2 2.5l12 11"/>'),
   mirror: svg('<path d="M8 1.5v13" stroke-dasharray="1.8 1.4"/><path d="M6.4 4.5L2.5 11.5h3.9z"/><path d="M9.6 4.5l3.9 7h-3.9z" fill="currentColor" fill-opacity=".35"/>'), // (a shape and its reflection across a dashed line: a mirror copy, `in_433`)
-  sweep: svg('<circle cx="3.5" cy="12.5" r="2"/><path d="M5.5 12.5C10 12.5 12.5 10 12.5 3.5"/><path d="M10.5 3.5h4" />'), // (a shape carried along a curved path: a sweep, `in_444`)
-  loft: svg('<path d="M3 13h10"/><path d="M5.5 3h5"/><path d="M3 13l2.5-10M13 13L10.5 3"/><path d="M4.4 8h7.2" stroke-dasharray="1.6 1.4"/>'), // (two sketches of different sizes joined: a loft, `in_431`)
+  sweep: svg('<path d="M3 13C3 8 9.6 9.4 9.6 4"/><path d="M6.4 13C6.4 9.6 13 10.6 13 4"/><path d="M3 13h3.4M9.6 4H13"/>'), // (a shape carried along a curved path: a sweep, `in_444`)
+  loft: svg('<ellipse cx="8" cy="12" rx="5" ry="2.2"/><path d="M4.5 2.6h7v3.4h-7z"/><path d="M4.5 6L3.2 11M11.5 6l1.3 5"/>'), // (two sketches of different sizes joined: a loft, `in_431`)
   orient: svg('<circle cx="8" cy="8" r="2.1" fill="currentColor"/><path d="M8 5.5V1.8M9.9 9.1l3.3 1.9M6.1 9.1l-3.3 1.9"/><path d="M7 2.8L8 1.7l1 1.1M12.4 10.2l.2 1.5-1.4-.4M3.6 10.2l-.2 1.5 1.4-.4"/>'), // (the mover's sphere with its three axes: orienting the mover, `in_421`)
   // the Select menu's all faces / all edges / all vertices (`in_419`): the same block three ways, so what is chosen is what is picked out of it
   selfaces: svg('<path d="M8 1.6l5.6 3.1v6.6L8 14.4l-5.6-3.1V4.7z" stroke-width="1.1"/><path d="M8 1.6l5.6 3.1L8 7.8 2.4 4.7z" fill="currentColor" fill-opacity=".5"/><path d="M2.4 4.7L8 7.8l5.6-3.1M8 7.8v6.6" stroke-width="1.1"/>'),
@@ -53,9 +54,9 @@ const ICONS: Record<string, string> = {
 };
 
 Object.assign(ICONS, {
-  revolve: svg('<path d="M4 1.5v10.5" stroke-dasharray="1.6 1.3"/><path d="M4 2.8c5.2 0 7.6 2.2 6.4 4.4S8.2 9.6 11.2 11.6H4z" fill="currentColor" fill-opacity=".2"/><path d="M1.6 13.6c3.2 1.8 9.4 1.6 12.6-.8"/><path d="M11.8 11.6l2.5 1.3-1.9 2"/>'), // (a profile beside its axis turned round it: the arc under it with its head is the turn, `in_427`, `in_1194`)
+  revolve: svg('<path d="M9.5 1.5v13" stroke-dasharray="1.5 1.3" stroke-width="1.1"/><path d="M9.5 14H5M7.2 14v-3.4C3.8 9.8 2.8 6.4 3.2 2.8h6.3" fill="currentColor" fill-opacity=".22"/><path d="M11.4 3.2a5 5 0 0 1 2.6 5"/><path d="M12.2 7.4l1.8 1 .9-1.9" stroke-width="1.3"/>'), // (a profile beside its axis turned round it: the arc under it with its head is the turn, `in_427`, `in_1194`)
   wireframe: svg('<path d="M2.5 5.5l5.5-3 5.5 3v6l-5.5 3-5.5-3z"/><path d="M2.5 5.5L8 8.5l5.5-3M8 8.5v6" stroke-dasharray="1.6 1.4"/>'), // (a block seen through, `in_386`)
-  hollow: svg('<path d="M2.5 5.5l5.5-3 5.5 3v6l-5.5 3-5.5-3z"/><path d="M5.5 7.2L8 5.8l2.5 1.4v3L8 11.6 5.5 10.2z" fill="currentColor" fill-opacity=".18"/>'), // (a block with a cavity inside, `in_391`)
+  hollow: svg('<path d="M2.5 5.5l5.5-3 5.5 3v6l-5.5 3-5.5-3z"/><path d="M2.5 5.5L8 8.5l5.5-3M8 8.5v6"/><path d="M5.3 5.4L8 4l2.7 1.4L8 6.9z" fill="currentColor" fill-opacity=".55" stroke-width="1"/>'), // (a block with a cavity inside, `in_391`)
   invert: svg('<path d="M3 5.5h8.5"/><path d="M9.5 3.2L12 5.5 9.5 7.8"/><path d="M13 10.5H4.5"/><path d="M6.5 8.2L4 10.5 6.5 12.8"/>'), // (swap: the other way round, `in_393`)
   look: svg('<rect x="3" y="3" width="10" height="10" rx="1" stroke-dasharray="2 1.6"/><path d="M8 5.5V10.5M5.5 8H10.5"/><path d="M1.5 5V2.5H4M12 2.5h2.5V5M14.5 11v2.5H12M4 13.5H1.5V11"/>'), // (looking straight at a plane: the square seen square on, `in_393`)
   game: svg('<circle cx="8" cy="8" r="4.2"/><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3"/><circle cx="8" cy="8" r=".9" fill="currentColor" stroke="none"/>'), // (a crosshair: flying through the model, `in_393`)
@@ -66,7 +67,7 @@ Object.assign(ICONS, {
   ungroup: svg('<rect x="2" y="2" width="3.6" height="3.6"/><rect x="10.4" y="10.4" width="3.6" height="3.6"/><path d="M7 7l2 2"/>'),
   unlink: svg('<rect x="2" y="6" width="5" height="4" rx="1"/><rect x="9" y="6" width="5" height="4" rx="1"/><path d="M7.5 3.5l1 2M8.5 12.5l-1-2"/>'),
   add: svg('<circle cx="6" cy="8" r="4.2"/><circle cx="10" cy="8" r="4.2"/>'),
-  union: svg('<path d="M6 3.8a4.2 4.2 0 0 0 0 8.4h4a4.2 4.2 0 0 0 0-8.4z"/>'),
+  union: svg('<path d="M7 3.5a4.5 4.5 0 0 0 0 9z" fill="currentColor" fill-opacity=".22"/><path d="M9 3.5a4.5 4.5 0 0 1 0 9z" fill="currentColor" fill-opacity=".22"/>'),
   parts: svg('<path transform="translate(-1.9 0)" d="M8 4.78A3.6 3.6 0 1 0 8 11.22A3.6 3.6 0 0 1 8 4.78z"/><path transform="translate(1.9 0)" d="M8 4.78A3.6 3.6 0 1 1 8 11.22A3.6 3.6 0 0 0 8 4.78z"/><path d="M8 4.78A3.6 3.6 0 0 1 8 11.22A3.6 3.6 0 0 1 8 4.78z" fill="currentColor" fill-opacity=".3"/>'),
   subtract: svg('<circle cx="6" cy="8" r="4.2"/><path d="M10 3.8a4.2 4.2 0 0 1 0 8.4" stroke-dasharray="2 1.6"/>'),
   intersect: svg('<circle cx="6" cy="8" r="4.2" stroke-dasharray="2 1.6"/><circle cx="10" cy="8" r="4.2" stroke-dasharray="2 1.6"/><path d="M8 4.5a4.2 4.2 0 0 1 0 7"/>'),
@@ -126,7 +127,7 @@ Object.assign(ICONS, {
   pushpull: svg('<path d="M2.5 11.5L8 8.7l5.5 2.8L8 14.3z"/><path d="M8 7V2"/><path d="M5.6 4.4L8 2l2.4 2.4"/>'), // (a face and one arrow up from it: simple, `in_538`)
   move: svg('<path d="M8 2v12M2 8h12"/><path d="M6 4l2-2 2 2M6 12l2 2 2-2M4 6L2 8l2 2M12 6l2 2-2 2"/>'),
   rotate: svg('<path d="M13 8a5 5 0 11-1.6-3.7"/><path d="M13.2 2.4v3h-3"/>'),
-  scale: svg('<rect x="2.5" y="7.5" width="6" height="6" rx="0.6"/><path d="M8 8l5.5-5.5"/><path d="M9.5 2.5h4v4"/>'),
+  scale: svg('<rect x="2.5" y="2.5" width="11" height="11" rx=".8"/><rect x="2.5" y="9" width="4.5" height="4.5" rx=".6" fill="currentColor" fill-opacity=".22"/><path d="M10.2 4.6v3.8M8.3 6.5h3.8"/>'),
   paste: svg('<rect x="3" y="3.2" width="10" height="11" rx="1.2"/><path d="M6 3.2V2.4a.9.9 0 01.9-.9h2.2a.9.9 0 01.9.9v.8"/><path d="M5.6 8h4.8M5.6 10.6h4.8"/>'), // (a clipboard, `in_538`)
   selbodies: svg('<rect x="2" y="6" width="7" height="7" rx=".8"/><rect x="8" y="2.5" width="6" height="6" rx=".8"/>'), // (blocks: all the bodies, `in_538`)
   seladd: svg('<rect x="2" y="6" width="7" height="7" rx=".8"/><path d="M11.5 2.5v5M9 5h5"/>'), // (a thing and a plus: add to the selection, `in_539`)
