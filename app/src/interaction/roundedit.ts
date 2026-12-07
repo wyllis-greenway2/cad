@@ -7,6 +7,7 @@ import { startOp } from "./operations.ts";
 import { viewAxes } from "./camera.ts";
 import type { Camera } from "./camera.ts";
 import type { Ref } from "../shared/ref.ts";
+import { loopFaceRef, diskFaceRef } from "../operation/loops.ts";
 
 /** The cursor of the history just before the command that makes a step (what it is made from is there, the step is not), or -1. */
 function cursorBefore(s: Session, id: string): number {
@@ -45,4 +46,26 @@ export function roundOpOf(session: Session, id: string, cam: Camera): Op | null 
   if (!m) { m = new Map(); kept.set(session.history, m); }
   if (!m.has(id)) m.set(id, reopenRound(session, id, cam));
   return m.get(id)!;
+}
+
+/**
+ * An extrusion opened again (`dec_step_reopen`, `in_2139`): the extrude operation on its figure as it stood before the step, with the depth it has (and the way it went, a negative depth); what it makes
+ * changes the depth of the step and nothing else, so what the step decided when it was made (adding, taking away, a body of its own) and its holes stay. Null for what is not one plain figure (several
+ * figures extruded together, a figure made of a body's edges): those are opened by the face as before.
+ */
+export function reopenExtrude(session: Session, id: string, cam: Camera): Op | null {
+  const st = sceneOf(session).steps.find((x) => x.id === id);
+  if (!st || st.type !== "extrude" || st.params.also !== undefined || st.params.alsoDepth !== undefined || !st.parts.length) return null;
+  const depth = Number(st.params.depth);
+  if (!Number.isFinite(depth) || depth === 0) return null;
+  const at = cursorBefore(session, id);
+  if (at < 0) return null;
+  const before = sceneOf(goToCursor(session, at));
+  const first = before.parts[st.parts[0]!];
+  if (!first) return null;
+  const face = first.kind === "circle" ? diskFaceRef(first.ref) : loopFaceRef(st.parts as Ref[]);
+  if (!before.parts[face]) return null;
+  const r = startOp(before, [face], "extrude", viewAxes(cam));
+  if (!r.ok || r.op.parts.length !== st.parts.length || r.op.parts.some((q, i) => q !== st.parts[i])) return null; // (the figure is the one the step was made of)
+  return { ...r.op, auto: false, stepOpen: id, value: depth, typed: "" };
 }

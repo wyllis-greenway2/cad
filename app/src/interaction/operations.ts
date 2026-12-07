@@ -94,6 +94,8 @@ export interface Op {
   editStep?: string;
   /** a fillet or chamfer opened again (`in_2139`): the step it changes; what it makes replaces that step's numbers, the rest of the step stays */
   roundStep?: string;
+  /** an extrusion opened again (`in_2139`): the step whose depth it changes */
+  stepOpen?: string;
   patStart?: number[];
   /** linear repeat: the direction the helper bubbles stand on (`in_236`) */
   along?: 0 | 1 | 2;
@@ -960,6 +962,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     return a && v > 0 ? a.run(v) : null;
   }
   if (op.kind === "revolve") return revolveCommand(scene, op, v);
+  if (op.kind === "extrude" && op.stepOpen) return v === 0 ? null : { type: "setStepParams", id: op.stepOpen, params: { depth: v } }; // (opened again: the depth of the step changes, what else it decided stays)
   if (op.kind === "extrude") {
     if (v === 0) return null;
     // separate figures selected together are extruded in one go but each is a step, and so a body, of its own, with its own height (`in_353`); a hole inside a figure stays with it

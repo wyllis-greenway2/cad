@@ -14,6 +14,8 @@ alternative_to:
 
 **Rounds, built.** `roundedit.ts` reads the step's `parts` and finds the edges as they stood just before the step (the history's cursor before the command that makes it), starts the fillet / chamfer operation on them (so the arrows, the faces a chamfer measures along and the limit are the operation's own), and fills it from the step's `mode`, `value`, `d2` and `face`, `end` and `sizes`. A selected round's face brings the operation up by itself (`activeOp`); the pencil of its step opens it. When the edges cannot be found as they were (an earlier step was changed since), the face is pulled as before (a push / pull of the face, which can only change the size, the kind and, for two distances, both together).
 
+**Extrusions, built (the pencil only).** `reopenExtrude`: the extrude operation on the figure as it stood before the step, with the step's depth (a negative one is the other way); what it makes changes the depth of the step only (`Op.stepOpen`), so what the step decided (adding, taking away, a body of its own) and its holes stay. Several figures extruded together, and a figure made of a body's edges, are opened by the end face as before. Clicking the end face still pulls the face (its arrow stands on the end, and it changes the same depth).
+
 **Other steps (not built yet).** Each kind of step needs its own way back: the options it was made with are in its params (an extrusion's depth and mode, a revolve's angle, advance and axis, a hollow's faces, a loft's start numbers, a pattern's counts); the rule is the same, and the work is to fill the operation from the params instead of from the selection.
 
 ## Rationale
