@@ -8187,3 +8187,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2103 — 2026-12-07 — directive
 > yes run the testing session
+
+## in_2104 — 2026-12-07 — directive
+> [a screenshot of the Constraints ring: sixteen bubbles in two staggered rows round the cross, most of them pale]
+> its not clear, lets just not use fading in the menu, also how can we clean up the menu when there are a lot of items? for example the constraints menu looks terrible and messy. Should we have a limit on how many icons each layer can have before requiring sub menus? or should we maybe allow the ring to just get larger in diameter when more options show up?
+(asks that the ring menu stop fading bubbles; asks how to clean up a ring with many items, the Constraints ring named as messy: a cap on the icons of a layer with submenus after it, or a ring that grows in diameter)
+
