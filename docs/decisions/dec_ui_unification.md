@@ -58,3 +58,6 @@ alternative_to:
 
 The interface had grown one way of doing each thing per feature (nine ways to show a message, fifteen pill files, four ways to finish an operation, a menu that changed shape). Each step puts one description and one renderer where there were several, so a new feature adds a description, not a widget; and each is reachable from the keyboard, which is the only way into the operation bar in game mode.
 
+## The operation bar is the strip at the bottom (`in_2125`)
+The tool's icon, words, options, check and cross (and, while sketching, Exit sketch, Cut view, Keep square) stand in a full-width white strip at the very bottom, on every device; the status line stands on it and the X Y Z row (with Undo and Redo) on both (`--bar-h`, `--status-h`). The black pill at the top is gone, and so are the Undo and Redo of the touch bar (the round ones beside X Y Z serve every device). **The rule for too big:** an operation with more than 6 options, or more than 60 letters in them, is shown as a window of the History kind, as the gear creator is (`ui/toolchip.ts` `TOO_BIG`): the words and the check at its top, the options under, the corner's cross cancels. The number chips by the geometry stay where they are.
+

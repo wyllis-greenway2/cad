@@ -67,8 +67,9 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       const of = (k: Notice["kind"]) => list.find((n) => n.kind === k);
       // status: the bottom line, above the operation bar of a finger and clear of the X Y Z buttons
       status.textContent = of("status")?.text ?? "";
-      status.style.bottom = ctx.touch ? "108px" : "";
-      document.documentElement.style.setProperty("--status-h", status.textContent ? `${status.offsetHeight + (ctx.touch ? 108 : 0)}px` : "0px"); // (the X Y Z buttons stand above it while it is there, `in_2064`)
+      const bar = parseFloat(document.documentElement.style.getPropertyValue("--bar-h")) || 0; // (the operation bar is the strip at the very bottom; the status line stands on it, `in_2125`)
+      status.style.bottom = bar ? `${bar}px` : "";
+      document.documentElement.style.setProperty("--status-h", `${bar + (status.textContent ? status.offsetHeight : 0)}px`); // (the X Y Z buttons stand above it while it is there, `in_2064`)
       // refusal
       const r = of("refusal");
       if (!r) { refusal.style.display = "none"; refusalShown = ""; hold = null; }

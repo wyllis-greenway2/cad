@@ -1,32 +1,31 @@
 // THE OPERATION BAR (`in_664`, `dec_ui_unification`): the one place that says what is open, with its options and its apply and cancel. On a mouse it is a pill at the top; on a finger it is at the bottom, with undo and redo in it.
 // The sketching tool that is on (`in_193`): a little pill at the top of the page with the tool's icon and a cross; the tool stays on until a right click or this cross puts it away. Once a figure has been made the cross becomes a check (the work is done, the check puts the tool away: it is not a cancel, `in_283`) and it flashes green, fading, at every figure and every operation that opens, to show it is there to press.
 import { iconSvg } from "./icons.ts";
-import { choiceRow, roundButton, onPress } from "./look.ts";
+import { choiceRow, roundButton, onPress, windowFrame, WINDOW, ICON_AT } from "./look.ts";
+import { slot, SLOT } from "./slot.ts";
 import type { Option } from "../interaction/options.ts";
 
 export function createToolChip(host: HTMLElement, cancel: () => void, apply: () => void, pick: (o: Option) => void = () => {}, undo: () => void = () => {}, redo: () => void = () => {}, exitSketch: () => void = () => {}, cutView: () => void = () => {}, keepSquare: () => void = () => {}) {
   const chip = document.createElement("div");
-  chip.style.cssText = "position:fixed;z-index:7;top:12px;left:50%;transform:translateX(-50%);display:none;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;min-height:40px;max-width:calc(100vw - 16px);padding:4px 6px 4px 14px;border-radius:20px;background:#34363b;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);user-select:none;-webkit-user-select:none;touch-action:manipulation";
+  chip.style.cssText = "position:fixed;z-index:7;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;min-height:48px;box-sizing:border-box;padding:6px 16px;background:#fff;color:#2b2b2d;border-top:1px solid #d6d7db;box-shadow:0 -2px 10px rgba(0,0,0,.08);user-select:none;-webkit-user-select:none;touch-action:manipulation"; // (the operation bar is the full width strip at the bottom, above the Undo X Y Z Redo row, `in_2125`)
   const icon = document.createElement("span");
   icon.style.cssText = "display:inline-flex;width:20px;height:20px";
-  const x = roundButton({ icon: "cross", size: 28, tone: "dark" });
+  const x = roundButton({ icon: "cross", size: 28, tone: "light" });
   x.addEventListener("click", (e) => { e.stopPropagation(); cancel(); });
-  const tick = roundButton({ icon: "check", size: 28, tone: "dark" });
+  const tick = roundButton({ icon: "check", size: 28, tone: "light" });
   tick.addEventListener("click", (e) => { e.stopPropagation(); if (tick.dataset.mode === "done") cancel(); else apply(); });
   const words = document.createElement("span");
   words.style.cssText = "display:none;font:600 13px system-ui,sans-serif;white-space:nowrap";
   const options = document.createElement("span");
   options.style.cssText = "display:none;gap:6px;align-items:center";
   // undo and redo, for a finger: they are in the bar, which is at the bottom, where a thumb reaches (`in_664`)
-  const round = (name: string, title: string, fire: () => void): HTMLElement => { const b = roundButton({ icon: name, size: 36, tone: "dark", title }); onPress(b, fire); return b; };
-  const undoB = round("undo", "Undo", undo);
-  const redoB = round("redo", "Redo", redo);
+  const round = (name: string, title: string, fire: () => void): HTMLElement => { const b = roundButton({ icon: name, size: 36, tone: "light", title }); onPress(b, fire); return b; };
   // Exit sketch (`in_1375`): while the view is cut along the plane being sketched on, this leaves it (the cut goes with the tool)
   const leave = document.createElement("button");
   leave.type = "button";
   leave.textContent = "Exit sketch";
   leave.title = "Exit sketch: the view is whole again";
-  leave.style.cssText = "display:none;border:0;border-radius:14px;padding:5px 12px;font:600 13px system-ui,sans-serif;background:#2f3136;color:#fff;cursor:pointer;white-space:nowrap";
+  leave.style.cssText = "display:none;border:0;border-radius:14px;padding:5px 12px;font:600 13px system-ui,sans-serif;background:#eef0f2;color:#2b2b2d;border:1px solid #cfd0d4;cursor:pointer;white-space:nowrap";
   leave.addEventListener("click", (e) => { e.stopPropagation(); exitSketch(); });
   // the cut view on and off while sketching (`in_1377`): the same icon as the cross section plane's
   const cutB = round("section", "Cut view: on", cutView);
@@ -35,7 +34,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   const squareB = round("look", "Keep the view square to the sketch", keepSquare);
   squareB.style.display = "none";
   const squareBase = squareB.style.background;
-  chip.append(undoB, redoB, icon, words, options, tick, x, cutB, squareB, leave);
+  chip.append(icon, words, options, tick, x, cutB, squareB, leave);
   host.appendChild(chip);
   const tickBase = tick.style.background;
   /** green, fading out: "this is there to press" (`in_283`) */
@@ -46,18 +45,37 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
     tick.style.transition = "background 1.6s ease-out";
     tick.style.background = tickBase;
   };
+  // when the options are too many for the strip, the operation is a window of the History kind, as the gear creator is (`in_2125`): the words and the check at its top, the options under, the corner's cross cancels
+  const win = document.createElement("div");
+  win.style.cssText = `position:fixed;left:${SLOT.left}px;top:${SLOT.top}px;width:${SLOT.width}px;max-width:calc(100vw - ${2 * SLOT.left}px);max-height:${SLOT.maxHeight};box-sizing:border-box;display:none;flex-direction:column;z-index:9;` + WINDOW + ";user-select:none;-webkit-user-select:none";
+  host.appendChild(win);
+  let inWin = false;
+  const toWindow = (on: boolean): void => {
+    if (on === inWin) return;
+    inWin = on;
+    if (on) {
+      const { head, body } = windowFrame(win);
+      head.style.cssText += `;display:flex;align-items:center;gap:8px;min-height:${ICON_AT.size - 2}px;padding:0 4px 6px ${ICON_AT.size + 2}px`;
+      words.style.whiteSpace = "normal"; words.style.flex = "1";
+      head.append(words, tick); body.append(options);
+      options.style.flexWrap = "wrap"; options.style.padding = "4px";
+      win.style.display = "flex"; slot.take("tool", win, cancel);
+    } else {
+      slot.leave("tool"); win.style.display = "none";
+      words.style.whiteSpace = "nowrap"; words.style.flex = ""; options.style.flexWrap = ""; options.style.padding = "";
+      chip.append(icon, words, options, tick, x, cutB, squareB, leave);
+    }
+  };
+  /** more than this many options, or this many letters in them, do not fit a strip: the operation is a window */
+  const TOO_BIG = { options: 6, letters: 60 };
   let shown = "";
   let optionsShown = "";
   let madeSeen = 0;
   return {
+    /** Tell the page how tall the strip stands, so the status line and the X Y Z row keep above it. */
+    publish(): void { document.documentElement.style.setProperty("--bar-h", `${chip.style.display === "none" ? 0 : chip.offsetHeight}px`); },
     /** The tool that is on (its icon key and the words for the tooltip; `made` figures so far, `drawing` one half drawn), or an operation open that is applied with the check; or null. */
     update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean } | null, confirm: { kind: string; label: string; text?: string } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true, keep = false): boolean {
-      // a finger: at the bottom with undo and redo; else at the top
-      chip.style.top = touch ? "auto" : "12px";
-      chip.style.bottom = touch ? "40px" : "";
-      undoB.style.display = redoB.style.display = touch ? "flex" : "none";
-      undoB.style.opacity = can.undo ? "1" : "0.35";
-      redoB.style.opacity = can.redo ? "1" : "0.35";
       const on = confirm ?? tool;
       leave.style.display = sketching ? "inline-block" : "none";
       cutB.style.display = sketching ? "flex" : "none";
@@ -67,14 +85,16 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
       squareB.title = keep ? "The view is kept square to the sketch (click to let it turn again)" : "Keep the view square to the sketch (turns to it now, and stays)";
       cutB.style.opacity = cutOn ? "1" : "0.45";
       cutB.title = cutOn ? "Cut view: on (click to see the whole part)" : "Cut view: off (click to cut along the sketch plane)";
-      chip.style.display = on || touch || sketching ? "flex" : "none";
-      if (!on) { madeSeen = 0; shown = ""; optionsShown = ""; icon.style.display = "none"; tick.style.display = x.style.display = "none"; options.style.display = "none"; words.style.display = "none"; return touch; } // (a finger always has the bar: undo and redo are in it)
+      chip.style.display = on || sketching ? "flex" : "none";
+      if (!on) { madeSeen = 0; shown = ""; optionsShown = ""; icon.style.display = "none"; tick.style.display = x.style.display = "none"; options.style.display = "none"; words.style.display = "none"; toWindow(false); return false; }
       icon.style.display = "inline-flex";
       const done = !confirm && !!tool?.done; // (the interaction layer says: a figure is made and nothing is half drawn, so the tool can be put away with the check)
       tick.style.display = confirm || done ? "inline-flex" : "none"; // (every operation has its check, on every device: a tap away from it still applies, like a right click, `in_664`)
       tick.dataset.mode = confirm ? "apply" : "done";
       x.style.display = confirm || !done ? "inline-flex" : "none"; // (an operation: apply or cancel; a tool: the check once there is something done, else the cross)
       if (!confirm && tool && (tool.made ?? 0) > madeSeen) flash();
+      toWindow(!!confirm && (opts.length > TOO_BIG.options || opts.reduce((n, o) => n + o.label.length, 0) > TOO_BIG.letters));
+      if (inWin) x.style.display = "none"; // (the corner's cross cancels)
       madeSeen = tool ? tool.made ?? 0 : 0;
       words.textContent = confirm?.text ?? "";
       words.style.display = confirm?.text ? "inline" : "none";
@@ -84,7 +104,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
         optionsShown = osig;
         const list = confirm ? opts : [];
         options.style.display = list.length ? "inline-flex" : "none";
-        choiceRow(options, list.map((o) => ({ id: o.group + ":" + o.id, text: o.radio || o.action ? o.label : `${o.on ? "✓" : "○"} ${o.label}`, title: o.title, on: o.on, focus: o.focus })), (id) => { const o = list.find((q) => q.group + ":" + q.id === id); if (o) pick(o); });
+        choiceRow(options, list.map((o) => ({ id: o.group + ":" + o.id, text: o.radio || o.action ? o.label : `${o.on ? "✓" : "○"} ${o.label}`, title: o.title, on: o.on, focus: o.focus })), (id) => { const o = list.find((q) => q.group + ":" + q.id === id); if (o) pick(o); }, true);
       }
       const key = `${confirm ? "c" : "t"}:${on.kind}:${confirm?.text ?? ""}:${done ? "done" : ""}:${touch ? "touch" : ""}`;
       if (key === shown) return true;

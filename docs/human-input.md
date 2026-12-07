@@ -8273,3 +8273,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2124 — 2026-12-07 — approval
 > bearing B and gearbox A
 (picks: the 3D bearing B (ring with cut-away) and the gearbox A (gears in a box) from the icon sheet)
+
+## in_2125 — 2026-12-07 — directive
+> yes go ahead but lets have a rule that if it gets too big then at a certain point we just use the history style menu like the gear creator does?
+(asks: build the one bottom operation bar for tools, options, apply and cancel; with a rule that when its content gets too big it becomes the History-style window, as the gear creator is)

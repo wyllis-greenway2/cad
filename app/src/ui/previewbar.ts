@@ -3,7 +3,7 @@ import { PILL } from "./look.ts";
 
 export function createPreviewBar(host: HTMLElement, at: (t: number) => void, close: () => void) {
   const bar = document.createElement("div");
-  bar.style.cssText = PILL + ";bottom:60px;left:50%;transform:translateX(-50%);pointer-events:auto;gap:10px";
+  bar.style.cssText = PILL + ";bottom:calc(60px + var(--bar-h, 0px));left:50%;transform:translateX(-50%);pointer-events:auto;gap:10px";
   const slider = document.createElement("input");
   slider.type = "range"; slider.min = "0"; slider.max = "1000"; slider.step = "1";
   slider.style.cssText = "width:min(36vw,260px);accent-color:#e03131";
