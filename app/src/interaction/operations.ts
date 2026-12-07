@@ -670,7 +670,7 @@ export const valueOf = (op: Op): number | null => {
   if (t !== null && op.kind === "move" && op.typedBase !== undefined) return t - op.typedBase; // (a typed position along the axis: the step is how far that is from where it is)
   // a typed size is the size you want: how far to move is what is missing from the size now
   const v0 = t !== null && op.dim ? (t - op.dim.base) / op.dim.scale : t ?? op.value;
-  const v = op.kind === "edge" && t !== null && op.mode && t > 0 ? (op.mode === "chamfer" ? -t : t) : v0; // (a plain number typed is of the kind the bar says; a minus typed is a chamfer, `in_2130`)
+  const v = op.kind === "edge" && t !== null && t > 0 ? ((op.mode ?? ((op.value ?? 0) < 0 ? "chamfer" : "fillet")) === "chamfer" ? -t : t) : v0; // (a chamfer that was pulled stays a chamfer when a number is typed over it: only the arrow and the button change the type, `in_2131`) // (a plain number typed is of the kind the bar says; a minus typed is a chamfer, `in_2130`)
   // a round or a chamfer stops at the largest the edges can take (`in_2015`): pulled or typed past it, the kernel made what it could and the step kept a number that was not the size made
   return v !== null && op.kind === "edge" && op.max !== undefined && Math.abs(v) > op.max ? Math.sign(v) * op.max : v;
 };

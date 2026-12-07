@@ -13,6 +13,8 @@ export interface ChipHandlers {
   opLock(): void;
   enter(): void;
   cancel(): void;
+  /** the button of a fillet or chamfer's bubble: make it the other (`in_2131`) */
+  swap?(to: "fillet" | "chamfer"): void;
 }
 
 /** more numbers than this do not fit a bubble by the geometry: they stand in a window of the History kind, with the rows of the gear box (`in_2125`, `in_2128`, `in_2130`) */
@@ -53,16 +55,25 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
     /** Where the bubble is on the page now (null while it is hidden): the switch beside the handles keeps off it. */
     rect(): DOMRect | null { return el.style.display === "none" ? null : el.getBoundingClientRect(); },
     /** `at`: what the bubble is by, in pixels (null: the bottom middle); `from`: the other end of the arrow `at` is the tip of, so the bubble stands out past the tip */
-    update(fields: ChipField[] | null, unit: string, at: [number, number] | null, from: [number, number] | null = null, through = false, touch = false, constraint = false, opacity = 1) {
+    update(fields: ChipField[] | null, unit: string, at: [number, number] | null, from: [number, number] | null = null, through = false, touch = false, constraint = false, opacity = 1, swap: "fillet" | "chamfer" | null = null) {
       el.style.opacity = String(opacity); // (a number that fades away, `in_439`)
       el.style.pointerEvents = through ? "none" : ""; // while a figure is being drawn its size is typed on the keyboard: the pointer passes over the bubble, so it cannot swallow the moves and clicks of drawing
       if (!fields || !fields.length) { hideWin(); el.style.display = "none"; sig = ""; inputs = []; return; }
       if (fields.length > TOO_MANY && !constraint) { el.style.display = "none"; sig = ""; inputs = []; showWin(fields, unit); return; }
       hideWin();
-      const now = JSON.stringify([fields.map((f) => [f.label, f.index, f.unit]), unit, touch, constraint, fields.map((f) => !!f.pullLock)]);
+      const now = JSON.stringify([fields.map((f) => [f.label, f.index, f.unit]), unit, touch, constraint, fields.map((f) => !!f.pullLock), swap]);
       if (now !== sig) {
         sig = now;
         el.replaceChildren();
+        if (swap && h.swap) { // the type of the round, and the button that makes it the other (pulling the arrow in or out does too; a typed number never does, `in_2131`)
+          const b = document.createElement("span"), to = swap === "chamfer" ? "fillet" : "chamfer";
+          b.textContent = swap === "chamfer" ? "Chamfer ⇄" : "Fillet ⇄";
+          b.title = `This is a ${swap}: press to make it a ${to} instead`;
+          b.style.cssText = "display:inline-flex;align-items:center;padding:1px 8px;margin-left:-2px;border-radius:11px;background:#eef0f2;font:600 12px system-ui,sans-serif;cursor:pointer;user-select:none;-webkit-user-select:none";
+          b.addEventListener("pointerdown", (ev) => ev.preventDefault());
+          b.addEventListener("click", (ev) => { ev.stopPropagation(); h.swap!(to); });
+          el.appendChild(b);
+        }
         inputs = fields.map((f, i) => {
           const input = document.createElement("input");
           input.type = "text";
