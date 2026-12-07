@@ -8157,3 +8157,24 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2093 — 2026-12-07 — directive
 > go, find why the page and node differ
+
+## in_2094 — 2026-12-07 — question
+> is this a problem for supporting old models only or a problem that could occur always moving foward? and is this a good root cause fix?
+
+## in_2095 — 2026-12-07 — question
+> how did the body data ever go missing anyway?
+
+## in_2096 — 2026-12-07 — question
+> so what do you recommend?
+
+## in_2097 — 2026-12-07 — question
+> and do we need to do anything active to get an answer when it doesn't have one? or is this really just about making our design sync properly with the kernel when it is being slow?
+
+## in_2098 — 2026-12-07 — question
+> so with the active part in mind, what would be the best root cause fix?
+
+## in_2099 — 2026-12-07 — question
+> for going to an earlier step and recompute, why wouldn't it cover that? Why rely on the incomplete mark for that? couldn't we rebuild properly in that case too? or would it just take too long?
+
+## in_2100 — 2026-12-07 — directive
+> yes, check those first, then build the correct root cause solution please

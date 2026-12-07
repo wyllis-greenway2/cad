@@ -38,7 +38,7 @@ const keptFailed = (was: ReadonlyMap<Command, string> | undefined, commands: rea
  * 385 MB of scenes (175 parts, a gigabyte), growing as the square of the steps. Going back to one makes its bodies again from the kernel (`sceneAt`), as the kernel keeps its answers for the graphs it has seen (`in_899`).
  */
 const KEEP_WHOLE = 30;
-const lean = (s: Scene): Scene => {
+export const lean = (s: Scene): Scene => {
   if (s.lean) return s;
   const parts: Record<string, Part> = {};
   for (const p of Object.values(s.parts)) if (p.origin !== "body") parts[p.ref] = p;

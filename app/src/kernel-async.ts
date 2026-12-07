@@ -1,7 +1,7 @@
 // The kernel as the app sees it, but worked out on its own thread (`in_132`). `evaluate` stays the same call: it answers at once with the result for this graph if it is known
 // (the cache), else with the last result there was (the picture lags a little) and asks the worker, newest request first, one at a time. When an answer comes `onChange` is called
 // so the app compiles again and picks the new result up from the cache. A heavy model therefore never freezes the page; it just takes a moment to appear.
-import type { ExportQuality, ExportResult, Kernel, KernelGraph, KernelResult, StepResult, ExactFormat, Vec } from "./compiler/kernel/adapter.ts";
+import type { ExportQuality, ExportResult, Kernel, KernelGraph, KernelResult, ReplayAnswer, StepResult, ExactFormat, Vec } from "./compiler/kernel/adapter.ts";
 import type { ResultStore as Store } from "./platform/result-store.ts";
 type ResultStore = Store<KernelResult>; // (the store is made for the kernel's answer without knowing it: the platform layer does not import the compiler)
 
@@ -9,6 +9,7 @@ type ResultStore = Store<KernelResult>; // (the store is made for the kernel's a
 const KERNEL_MEMORY_STOP_MB = 3300;
 const EMPTY: KernelResult = { ops: [], finalId: null, volume: null, bbox: null, mesh: null, faces: null, edges: null, vertices: null, totalMs: 0 };
 const KEEP = 24; // results kept, newest last
+const REPLAY_LIMIT_MS = 600000; // (a project made again step by step may take minutes when it is big; a thread stuck for longer than this is given up)
 
 export interface AsyncKernel extends Kernel {
   draft: boolean;
@@ -69,7 +70,8 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     // (no faces, edges or corners: their places in the mesh are no longer these; the lines of the corners go with them, as they do not say whose they are)
     return { ...r, mesh: { vertices: r.mesh.vertices, normals: r.mesh.normals, triangles: Uint32Array.from(keep) }, bodies: r.bodies.filter((_, i) => !gone.has(i)), faces: null, edges: null, vertices: null, vertexBodies: undefined };
   };
-  let busy: { id: number; key: string; graph: KernelGraph; asked?: { resolve: (r: ExportResult | StepResult) => void }; at?: number; posted?: number; /** the answers so far of a model made in pieces have begun to come (`dec_progressive_open`) */ pieces?: boolean; /** and the thread has been asked to stop (a newer question is waiting) */ stopping?: boolean } | null = null;
+  let busy: { id: number; key: string; graph: KernelGraph; asked?: { resolve: (r: ExportResult | StepResult | ReplayAnswer) => void }; /** the job is a project being made again, not a model */ replay?: true; at?: number; posted?: number; /** the answers so far of a model made in pieces have begun to come (`dec_progressive_open`) */ pieces?: boolean; /** and the thread has been asked to stop (a newer question is waiting) */ stopping?: boolean } | null = null;
+  const replays: { text: string; resolve: (r: ReplayAnswer) => void }[] = []; // (the projects waiting to be made again against the kernel's answers, `in_2100`: each is answered, none is dropped for a newer one)
   const exports: { graph: KernelGraph; quality: ExportQuality; resolve: (r: ExportResult | StepResult) => void }[] = []; // (the exports waiting: each is answered, none is dropped for a newer one)
   let queued: { key: string; graph: KernelGraph; draft: boolean; lite: boolean; at: number; eye?: Vec } | null = null;
   let counter = 0;
@@ -90,9 +92,18 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     if (busy) return;
     if ((heapMb > KERNEL_MEMORY_STOP_MB || (heapMb > hardMb && grown()) || tooFull()) && up) { restart(tooFull() && heapMb <= KERNEL_MEMORY_STOP_MB ? "no room for the next job" : "too big to go on"); return; } // (the jobs wait for the new thread: it says when it is ready, and the next pump posts them)
     if (!up) return;
+    const again = replays.shift();
+    if (again) {
+      const job = { id: ++counter, key: "", graph: { params: {}, ops: [] } as KernelGraph, asked: { resolve: again.resolve as (r: ExportResult | StepResult | ReplayAnswer) => void }, replay: true as const };
+      busy = job;
+      worker.postMessage({ id: job.id, graph: job.graph, replay: again.text });
+      timer = setTimeout(() => stuck(job.id), Math.max(limit, REPLAY_LIMIT_MS)); // (a model of hundreds of steps takes a while, and every step is made)
+      (timer as { unref?: () => void }).unref?.();
+      return;
+    }
     const wanted = exports.shift();
     if (wanted) {
-      const job = { id: ++counter, key: "", graph: wanted.graph, asked: { resolve: wanted.resolve } };
+      const job = { id: ++counter, key: "", graph: wanted.graph, asked: { resolve: wanted.resolve as (r: ExportResult | StepResult | ReplayAnswer) => void } };
       busy = job;
       worker.postMessage({ id: job.id, graph: wanted.graph, export: wanted.quality });
       timer = setTimeout(() => stuck(job.id), limit);
@@ -116,6 +127,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     up = false;
     try { worker.terminate?.(); } catch { /* (already gone) */ }
     console.error(`the kernel's thread was stopped after ${Math.round(limit / 1000)} seconds on a job`);
+    if (job.asked && job.replay) { job.asked.resolve({ ok: false, error: `the kernel was still making the project again after ${Math.round(Math.max(limit, REPLAY_LIMIT_MS) / 1000)} seconds and was stopped` }); worker = respawn(); attach(worker); pump(); return; }
     if (job.asked) { job.asked.resolve({ ok: false, error: `the kernel was still working on the export after ${Math.round(limit / 1000)} seconds and was stopped` }); worker = respawn(); attach(worker); pump(); return; }
     cache.set(job.key, failedResult(job.graph, `the kernel was still working on that after ${Math.round(limit / 1000)} seconds and was stopped: it cannot be made (try something smaller)`, limit, last));
     worker = respawn();
@@ -125,7 +137,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
   let resolveReady: () => void = () => {};
   let rejectReady: (e: Error) => void = () => {};
   const ready = new Promise<void>((resolve, reject) => { resolveReady = resolve; rejectReady = reject; });
-  const onMessage = (e: MessageEvent<{ ready?: boolean; failed?: string; id?: number; heapMB?: number; partial?: boolean; cancelled?: boolean; result?: KernelResult; exported?: ExportResult | StepResult; at?: { started: number; sent: number } }>) => {
+  const onMessage = (e: MessageEvent<{ ready?: boolean; failed?: string; id?: number; heapMB?: number; partial?: boolean; cancelled?: boolean; result?: KernelResult; exported?: ExportResult | StepResult; replayed?: ReplayAnswer; at?: { started: number; sent: number } }>) => {
     const received = performance.timeOrigin + performance.now();
     const m = e.data;
     if (m.ready) {
@@ -152,7 +164,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     if (timer) clearTimeout(timer);
     if (typeof m.heapMB === "number") { if (jobStartMb > 0) maxGrow = Math.max(maxGrow * 0.9, m.heapMB - jobStartMb); heapMb = m.heapMB; if (!baseMb) baseMb = heapMb; }
     if (job.asked) {
-      job.asked.resolve(m.exported ?? { ok: false, error: m.failed ?? "the kernel could not make the mesh" });
+      job.asked.resolve(m.replayed ?? m.exported ?? { ok: false, error: m.failed ?? (job.replay ? "the kernel could not make the project again" : "the kernel could not make the mesh") });
       pump();
       return;
     }
@@ -198,7 +210,10 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
      * its own answer came, the model as it was before the undo (`in_2028`: a body moved, the move undone, its diameter changed: it stood where it had been moved to for a moment).
      */
     showing(r: KernelResult) { if (r.stale || r === last) return; last = r; shownAt = performance.now(); },
-    get pending() { return busy !== null || queued !== null || exports.length > 0; },
+    get pending() { return busy !== null || queued !== null || exports.length > 0 || replays.length > 0; },
+    replay(text: string): Promise<ReplayAnswer> {
+      return new Promise((resolve) => { replays.push({ text, resolve }); pump(); });
+    },
     exportMesh(graph: KernelGraph, quality: ExportQuality): Promise<ExportResult> {
       return new Promise((resolve) => { exports.push({ graph, quality, resolve: (r) => resolve(r as ExportResult) }); pump(); });
     },

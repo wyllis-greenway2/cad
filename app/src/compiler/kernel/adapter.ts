@@ -2,6 +2,7 @@
 // Only files under compiler/kernel/occt/ may import OCCT or replicad; everything else talks to this interface.
 export type Vec = [number, number, number];
 
+import type { Scene } from "../../operation/scene.ts";
 export interface KernelOp { id: string; type: string; [key: string]: unknown }
 export interface KernelGraph { params: Record<string, number>; ops: KernelOp[]; /** the flat faces of the body are given names that last through the steps (`dec_stable_reference_mechanism`) */ names?: boolean }
 
@@ -53,6 +54,8 @@ export type ExportResult =
 export type StepResult =
   | { ok: true; bytes: Uint8Array; volume: number; bbox: { min: Vec; max: Vec } }
   | { ok: false; error: string };
+/** What a replay of a project made against the kernel's own answers comes to (`in_2100`): the scene after each command, without its body parts, or why the file does not replay. */
+export type ReplayAnswer = { ok: true; snapshots: Scene[] } | { ok: false; error: string; /** the file itself is refused (not a project, damaged, does not replay): the same refusal as opening it here */ file?: true };
 export interface Kernel {
   name: string;
   /** the answer may come later than the question (the kernel works on its own thread): `evaluate` then gives the last result until the new one is ready */
@@ -67,6 +70,8 @@ export interface Kernel {
   exportStep(graph: KernelGraph, bodies?: string[], unit?: "in", schema?: ExactFormat): Promise<StepResult>;
   /** where the eye is (the kernel on its own thread makes a model of many parts apart nearest the eye first, `dec_progressive_open`); it is not part of the question: the same answer comes whichever it is */
   eye?: Vec;
+  /** a project's commands made again step by step against this kernel's answers for each step (`in_2100`): a kernel on its own thread does it there, where an answer is at hand, so that what a step reads of the body is what the body was and not what the page had by then; absent where the kernel answers at once, there it is done in place */
+  replay?(text: string): Promise<ReplayAnswer>;
   /** nothing is being made now (a scene with no steps): the picture the kernel last gave is not the picture of what comes next, so it is forgotten (`in_951`: deleted gears showed for a moment while new ones were made); a kernel that keeps no last picture ignores it */
   clear?(): void;
   /** ask for rough meshes (set while a size is being dragged, cleared when it is let go); a kernel that does not know it ignores it */

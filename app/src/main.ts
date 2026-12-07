@@ -8,7 +8,7 @@ import { settings } from "./shared/settings.ts";
 import { attachInput } from "./platform/dom-input.ts";
 import { createRecognizer } from "./interaction/recognizer.ts";
 import { mateStatus } from "./operation/mates.ts";
-import { createSession, openSession, saveText, run, scene, selection, refresh } from "./interaction/session.ts";
+import { createSession, needsKernelReplay, openReplayed, openSession, saveText, run, scene, selection, refresh } from "./interaction/session.ts";
 import type { Session } from "./interaction/session.ts";
 import type { ReceiverValues, ReceiverPlan } from "./interaction/addpart.ts";
 import { pickPlace, dragTarget, rowOf, movedBy, movedTarget } from "./interaction/holemove.ts";
@@ -261,8 +261,18 @@ const nextPaint = () => new Promise<void>((resolve) => requestAnimationFrame(() 
 async function openProjectText(text: string) {
   const parts = ghostsFromProject(text);
   if (parts) { openingGhosts = parts.map((g): StandIn => ({ step: g.id, centre: [0, 0, 0], normal: [0, 0, 1], depth: 0, radius: 0, hole: 0, box: g.box })); dirty = true; await nextPaint(); }
-  let tried = sections.attempt(() => openSession(engine, text));
-  while (!tried.ok) { say("working out the wheel…"); await tried.ready; tried = sections.attempt(() => openSession(engine, text)); } // (a project with a worm wheel: its sections first, off the page's thread, `in_990`)
+  // a project whose steps read the body is made again by the kernel's own thread, where each step finds the body the steps before it made (`in_2100`): made here, with the thread's answers still to come, a step found no body and
+  // was left unsolved, and the same file opened as another model
+  let snapshots: Awaited<ReturnType<NonNullable<typeof engine.replay>>> | null = null;
+  if (needsKernelReplay(engine, text)) {
+    say("making the model step by step…");
+    snapshots = await engine.replay!(text);
+    if (!snapshots.ok && snapshots.file) return { ok: false as const, error: snapshots.error };
+    if (!snapshots.ok) console.warn(`the kernel's thread could not make the project again (${snapshots.error}): it is opened here`);
+  }
+  const open = () => (snapshots?.ok ? openReplayed(engine, text, snapshots.snapshots) : openSession(engine, text));
+  let tried = sections.attempt(open);
+  while (!tried.ok) { say("working out the wheel…"); await tried.ready; tried = sections.attempt(open); } // (a project with a worm wheel: its sections first, off the page's thread, `in_990`)
   return tried.value;
 }
 function adopt(session: Session) { openingGhosts = null; engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ state = { ...createState(session), cam: state.cam }; menu.hide(); ring.hide(); dirty = true; }

@@ -22,7 +22,7 @@ import { newHistory, exec, undo, redo, goTo, toggleInsert, sceneAt, takeBack, un
 import type { Scene } from "../operation/scene.ts";
 import type { Result } from "../shared/result.ts";
 import { ok } from "../shared/result.ts";
-import { fromText, toText } from "../operation/file.ts";
+import { fromSettled, fromText, readsBody, toText } from "../operation/file.ts";
 import type { About } from "../operation/file.ts";
 import { emptyScene } from "../operation/scene.ts";
 import type { Selection } from "./selection.ts";
@@ -94,6 +94,16 @@ export function createSession(kernel: Kernel, base: Scene = emptyScene()): Sessi
 export function openSession(kernel: Kernel, text: string): Result<Session> {
   const c = makeCompiler(kernel);
   const h = fromText(text, c.derive);
+  return h.ok ? ok(wrap(h.value, c.outcomeOf, !!kernel.lagging)) : h;
+}
+/**
+ * Whether a project has to be made again against the kernel's answers (`in_2100`): its kernel is on a thread of its own and its steps read the body (`readsBody`). Anywhere else `openSession` makes it, as it always did.
+ */
+export const needsKernelReplay = (kernel: Kernel, text: string): boolean => !!kernel.replay && readsBody(text);
+/** A session from a project made again by the kernel's thread (`kernel.replay`): the scenes after each command are the thread's, this kernel makes the bodies of the scene shown. */
+export function openReplayed(kernel: Kernel, text: string, snapshots: readonly Scene[]): Result<Session> {
+  const c = makeCompiler(kernel);
+  const h = fromSettled(text, snapshots, c.derive);
   return h.ok ? ok(wrap(h.value, c.outcomeOf, !!kernel.lagging)) : h;
 }
 /** The project as text. `extra` is written beside the model under its own names (`in_1083`: what the page knew when it was saved, for a file to send when something is to be looked into); opening a project ignores it. */

@@ -4,6 +4,7 @@ import { kernel } from "./compiler/kernel/index.ts";
 import { initWeb, heapBytes } from "./compiler/kernel/occt/web.mjs";
 import type { ExportQuality, KernelGraph, KernelResult, Vec } from "./compiler/kernel/adapter.ts";
 import { evaluateInPieces } from "./kernel-pieces.ts";
+import { replayText } from "./kernel-replay.ts";
 
 const post = (message: unknown, transfer: Transferable[] = []) => (self as unknown as { postMessage(m: unknown, t: Transferable[]): void }).postMessage(message, transfer);
 
@@ -21,9 +22,16 @@ initWeb().then(
 );
 let stopId = -1; // (the job the page has asked to stop: a newer question is waiting, `dec_progressive_open`)
 const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
-self.onmessage = (e: MessageEvent<{ id: number; graph: KernelGraph; draft?: boolean; lite?: boolean; eye?: Vec; cancel?: number; export?: ExportQuality }>) => {
+self.onmessage = (e: MessageEvent<{ id: number; graph: KernelGraph; draft?: boolean; lite?: boolean; eye?: Vec; cancel?: number; export?: ExportQuality; replay?: string }>) => {
   if (e.data.cancel !== undefined) { stopId = e.data.cancel; return; }
   try {
+    if (e.data.replay !== undefined) { // a project made again here, where the kernel answers at once (`in_2100`)
+      kernel.draft = false;
+      kernel.lite = false;
+      const replayed = replayText(kernel, e.data.replay);
+      post({ id: e.data.id, replayed, heapMB: Math.round(heapBytes() / 1048576) });
+      return;
+    }
     if (e.data.export?.step) {
       void kernel.exportStep(e.data.graph, e.data.export.bodies, e.data.export.unit, e.data.export.schema).then((exported) => post({ id: e.data.id, exported }, exported.ok ? [exported.bytes.buffer] : []), (err: unknown) => post({ id: e.data.id, failed: String(err) }));
       return;

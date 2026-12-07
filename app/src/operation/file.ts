@@ -6,7 +6,7 @@ import type { Scene, SceneJson } from "./scene.ts";
 import { toJSON, fromJSON } from "./scene.ts";
 import type { Command } from "./commands.ts";
 import type { History } from "./history.ts";
-import { replay } from "./history.ts";
+import { replay, sceneAt } from "./history.ts";
 
 /** What made a project file (`dec_import_export_menu`, `in_528`): the app, which build of it, and when it was saved, at the top of the file so a project sent with a bug report says what it came from. Nothing reads it back but the person (and the message on opening). */
 export interface About { app: string; build: string; saved: string }
@@ -21,8 +21,8 @@ export interface ProjectFile {
 
 const toFile = (h: History, about?: About): ProjectFile => ({ format: "cad-project", version: 1, ...(about ? { about } : {}), base: toJSON(h.base), commands: [...h.commands], cursor: h.cursor });
 
-/** Read a project from text, replaying its commands through `derive` (the compiler). A file that is not ours, or does not replay, is refused with the reason. */
-export function fromText(text: string, derive: (s: Scene) => Scene): Result<History> {
+/** The project's text read: its base, its commands and where the cursor stands; or why it is not a project. */
+function readProject(text: string): Result<{ base: Scene; commands: Command[]; cursor: number }> {
   let j: unknown;
   try {
     j = JSON.parse(text);
@@ -33,14 +33,39 @@ export function fromText(text: string, derive: (s: Scene) => Scene): Result<Hist
   if (!f || f.format !== "cad-project") return err("this is not a project file");
   if (f.version !== 1) return err(`this project file is from a newer version (${String(f.version)})`);
   if (!f.base || !Array.isArray(f.commands) || typeof f.cursor !== "number") return err("this project file is damaged");
-  let base: Scene;
   try {
-    base = fromJSON(f.base);
+    return ok({ base: fromJSON(f.base), commands: f.commands, cursor: f.cursor });
   } catch (e) {
     return err(`this project file is damaged: ${String((e as Error).message)}`);
   }
-  const r = replay(base, f.commands, f.cursor, derive);
+}
+
+/** Read a project from text, replaying its commands through `derive` (the compiler). A file that is not ours, or does not replay, is refused with the reason. */
+export function fromText(text: string, derive: (s: Scene) => Scene): Result<History> {
+  const f = readProject(text);
+  if (!f.ok) return f;
+  const r = replay(f.value.base, f.value.commands, f.value.cursor, derive);
   return r.ok ? ok(r.value) : err(`this project file does not replay: ${r.error}`);
+}
+
+/**
+ * Whether making the model from its commands reads the body the kernel makes (`in_2100`): a relation to an edge of the body, a sketch on a face of it, a line made of its edges. Their names say `body/`. Such a
+ * history can only be replayed against the answers of the kernel for each step; one that never names the body does not need them.
+ */
+export const readsBody = (text: string): boolean => text.includes("body/");
+
+/**
+ * A history from the scenes a replay made against the kernel's answers (`in_2100`, made where the kernel answers at once: `kernel-replay.ts`): the scenes after each command, without their body parts (`lean`), as they
+ * are in a history that has been worked on for long; the scene at the cursor is made whole from its own, with whatever answer the kernel has now (`sceneAt`). The commands are the file's own, so `failed` and the like name them.
+ */
+export function fromSettled(text: string, snapshots: readonly Scene[], derive: (s: Scene) => Scene): Result<History> {
+  const f = readProject(text);
+  if (!f.ok) return f;
+  const { base, commands, cursor } = f.value;
+  if (snapshots.length !== commands.length + 1 || cursor < 0 || cursor > commands.length) return err("this project file does not replay: the replay and the file do not agree");
+  const lean = snapshots.map((s) => (s.lean ? s : { ...s, lean: true as const }));
+  const h: History = { base, commands, cursor, scene: base, snapshots: lean, derive };
+  return ok({ ...h, scene: sceneAt(h, cursor) });
 }
 export const toText = (h: History, about?: About): string => JSON.stringify(toFile(h, about));
 
