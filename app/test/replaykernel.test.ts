@@ -74,7 +74,9 @@ test("steps made again over a change in the middle that read the body are asked 
   const made = await cold.replay!(text);
   let s = value(openReplayed(cold, text, made.ok ? made.snapshots : []));
   s = toggleInserting(goToCursor(s, 8));
-  const corner = (JSON.parse(text).commands as { type: string; part?: { kind: string; ref: string; at: number[] } }[]).find((c) => c.type === "addPart" && c.part?.kind === "corner")!.part!;
+  type Cmd = { type: string; part?: { kind: string; ref: string; at: number[] }; commands?: Cmd[] };
+  const flat = (cs: Cmd[]): Cmd[] => cs.flatMap((c) => (c.commands ? flat(c.commands) : [c]));
+  const corner = flat(JSON.parse(text).commands as Cmd[]).find((c) => c.type === "addPart" && c.part?.kind === "corner")!.part!;
   s = run(s, { type: "movePart", ref: corner.ref as never, to: [corner.at[0]! + 1e-4, corner.at[1]!, corner.at[2]!] });
   assert.ok(s.history.unsettled, "the steps after the change read the body: they were made again here");
   const sent = saveText(s);
