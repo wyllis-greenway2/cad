@@ -17,8 +17,7 @@ export const CONSTRAINT_ENTRIES: readonly ConstraintEntry[] = [
   { id: "c:parallel", label: "Parallel", icon: "parallel", of: ["parallel", "mate:parallel", "mate:parallelAxes"], what: "two lines, two faces or axes of two bodies, or a face and a world plane" },
   { id: "c:perpendicular", label: "Perpendicular", icon: "perpendicular", of: ["perpendicular", "mate:perpendicular", "mate:perpendicularAxes", "mate:axisToFace"], what: "two lines, two faces or axes of two bodies, or a face and a world plane" },
   { id: "c:angle", label: "Angle", icon: "angle", of: ["angle", "arcAngle", "mate:angle", "mate:angleAxes"], what: "two lines or an arc, or two faces or axes of two bodies" },
-  { id: "c:coincident", label: "Coincident", icon: "coincident", of: ["coincident", "mate:flush"], what: "two points, two flat faces of two bodies, or a flat face and a world plane" },
-  { id: "c:on", label: "On", icon: "onLine", of: ["onLine", "onCircle"], what: "a point and a line or a circle" },
+  { id: "c:coincident", label: "Coincident", icon: "coincident", of: ["coincident", "onLine", "onCircle", "mate:flush", "mate:level"], what: "two points, a point and a line or a circle, two flat faces of two bodies, or a flat face and a world plane" }, // (a point on a line or a circle is Coincident, as in other CAD programs; flush and level are the two ways two flat faces meet, `in_2110`, `in_2113`)
   { id: "c:tangent", label: "Tangent", icon: "tangent", of: ["tangent", "mate:tangent"], what: "two lines, two circles, a line and a circle, or a round face, a ball or a cone of a body and a flat or round face of another (or a world plane)" },
   { id: "c:concentric", label: "Concentric", icon: "concentric", of: ["concentric", "mate:coaxial"], what: "two circles, or two round faces of two bodies" },
   { id: "c:equal", label: "Equal", icon: "equalLength", of: ["equalLength", "equalRadius"], what: "two lines or two circles" },

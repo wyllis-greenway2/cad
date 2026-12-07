@@ -63,7 +63,7 @@ test("a keyed hole and a keyed shaft are remembered: the record names the body, 
 test("Mesh on a splined shaft makes the hub that fits it, from scratch: a disc with the spline's bore, the same shape, 0.1 of play", () => {
   const shaft = splinedShaft();
   let st = select(shaft, bodies(shaft)[0]!.ref);
-  st = reduce(st, { type: "runAction", id: "keyway:mesh" }, env);
+  st = reduce(st, { type: "runAction", id: "keyway:meshbore" }, env);
   assert.equal(st.tool?.model?.kind, "keyhub", st.session.message ?? "");
   const g = modelTarget(scene(st.session), st.tool!)!;
   assert.equal(g.problem, null, g.problem ?? "");
@@ -85,7 +85,7 @@ test("Mesh on a keyed hole makes the shaft that fits it, from scratch: the same 
   st = reduce(st, { type: "runAction", id: "model:keyhole" }, env);
   st = build(st);
   st = select({ ...st, tool: null }, bodies(st)[0]!.ref);
-  st = reduce(st, { type: "runAction", id: "keyway:mesh" }, env);
+  st = reduce(st, { type: "runAction", id: "keyway:meshshaft" }, env);
   assert.equal(st.tool?.model?.kind, "keyshaft", st.session.message ?? "");
   const g = modelTarget(scene(st.session), st.tool!)!;
   assert.equal(g.problem, null, g.problem ?? "");
@@ -136,7 +136,7 @@ test("Mesh then a click on round geometry cuts the matching keyway into it: a sp
 test("without a keyed hole or shaft selected Mesh says so, and the menu item is dimmed", () => {
   let st = state(cylinder(20, 15));
   st = select(st, bodies({ session: cylinder(20, 15) })[0]!.ref);
-  const out = reduce(st, { type: "runAction", id: "keyway:mesh" }, env);
+  const out = reduce(st, { type: "runAction", id: "keyway:meshshaft" }, env);
   assert.match(out.session.message ?? "", /keyway maker/);
   assert.equal(out.tool, null);
 });
@@ -154,14 +154,14 @@ test("a keyed hole is remembered in the command that made it (one undo takes bot
   const { frameOf } = await import("../src/interaction/frame.ts");
   const keyed = select({ ...st, tool: null }, bodies(st)[0]!.ref);
   const chip = frameOf(keyed, { w: 800, h: 600 }).gearChip;
-  assert.ok(chip && chip.items.some((i) => i.id === "keyway:mesh"), "the icon offers Mesh");
+  assert.ok(chip && chip.items.some((i) => i.id === "keyway:meshshaft"), "the icon offers Mesh");
   // a rod next to the keyed body: both selected, Mesh cuts the key into the rod
   let both = st.session;
   const c = drawCircle(scene(both), XY, [100, 0, 0], 5); both = run(both, c.command);
   both = run(both, { type: "addStep", step: { id: nextId(scene(both), "s"), type: "extrude", parts: [c.circle], params: { depth: 30, mode: "new", ...figureParams([{ outer: [c.circle], holes: [] }]) } } } as Command);
   const [hub, rod] = [bodies({ session: both }).find((b) => b.id === scene(both).keyways![0]!.host)!, bodies({ session: both }).find((b) => b.id !== scene(both).keyways![0]!.host)!];
   let m: AppState = { ...state(both), session: { ...both, click: { ...both.click, selection: [hub.ref as never, rod.ref as never] } } };
-  m = reduce(m, { type: "runAction", id: "keyway:mesh" }, env);
+  m = reduce(m, { type: "runAction", id: "keyway:meshshaft" }, env);
   assert.equal(m.tool?.model?.kind, "keyfit", m.session.message ?? "");
   const before = rod.volume;
   m = build(m);

@@ -94,19 +94,19 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "tool:htd5", label: "HTD 5M", icon: "txt5M", tool: "gear" },
   { id: "tool:htd8", label: "HTD 8M", icon: "txt8M", tool: "gear" },
   { id: "tool:sprocket", label: "ANSI sprocket", icon: "sprocket", tool: "gear" },
-  { id: "tool:isosprocket", label: "ISO sprocket", icon: "sprocket", tool: "gear" },
+  { id: "tool:isosprocket", label: "ISO sprocket", icon: "isosprocket", tool: "gear" },
   { id: "tool:clock", label: "Clock gear", icon: "clockgear", tool: "gear" },
   { id: "tool:clockring", label: "Clock ring", icon: "clockring", tool: "gear" },
-  { id: "tool:clockrack", label: "Clock rack", icon: "rack", tool: "gear" },
+  { id: "tool:clockrack", label: "Clock rack", icon: "clockrack", tool: "gear" },
   { id: "gear:edit", label: "Edit gear", icon: "gear" },
   { id: "cam:edit", label: "Edit cam", icon: "cam" },
   { id: "cam:follow", label: "Follower", icon: "cam" },
   { id: "motion:play", label: "Play", icon: "play" },
-  { id: "motion:link", label: "Link joints", icon: "play" },
-  { id: "motion:pivot", label: "Pivot", icon: "play" },
-  { id: "motion:unpivot", label: "Stop turning", icon: "play" },
+  { id: "motion:link", label: "Link joints", icon: "link" },
+  { id: "motion:pivot", label: "Pivot", icon: "pivot" },
+  { id: "motion:unpivot", label: "Stop turning", icon: "pivot" },
   { id: "motion:glue", label: "Glue", icon: "glue" }, // (bodies that move as one for motion, `in_1146`)
-  { id: "motion:unglue", label: "Unglue", icon: "glue" },
+  { id: "motion:unglue", label: "Unglue", icon: "unglue" },
   { id: "gear:helix", label: "Helix", icon: "helical" },
   { id: "gear:mesh", label: "Mesh gear", icon: "meshgear" },
   { id: "gear:meshrack", label: "Mesh rack", icon: "meshrack" },
@@ -136,14 +136,15 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "model:wheel", label: "Wheel", icon: "wheel" }, // (hub, spokes and rim: alone, or filling a selected round object, `dec_hub_spoke`)
   { id: "model:keyhole", label: "Keyed hole", icon: "keyhole" }, // (a key, a flat or a spline cut into the hole of a round body, `dec_keyway_maker`)
   { id: "model:keyshaft", label: "Keyed shaft", icon: "keyshaft" },
-  { id: "keyway:mesh", label: "Mesh keyway", icon: "keyshaft" }, // (the shaft that fits a keyed hole, or the hub that fits a shaft, `in_1279`)
+  { id: "keyway:meshshaft", label: "Mesh shaft to bore", icon: "keyshaft" }, // (select a keyed bore: the shaft that fits it, `in_1279`, `in_2115`)
+  { id: "keyway:meshbore", label: "Mesh bore to shaft", icon: "keyhole" }, // (select a keyed shaft: the bore, a hub, that fits it)
   { id: "keyway:key", label: "Make the key", icon: "keyshaft" }, // (the key of a keyed hole or shaft, as a body of its own, `in_1305`)
   { id: "model:wheelcut", label: "Cut spokes", icon: "wheelcut" }, // (the wheel cut into a round body that is selected: its bore and outside edge kept, `dec_hub_spoke`)
   { id: "model:cycloidal", label: "Cycloidal drive", icon: "cycloidal" }, // (a cycloidal reducer)
   { id: "fab:material", label: "Material", icon: "models" }, // (Shape, Fabricate: what a body is made of, `in_1083`; it was a row of the ⋯ list)
   { id: "tool:fasteners", label: "Fastener tool", icon: "fastener" }, // (Shape: the hole for a fastener cut into the face selected, with the hardware inserted if asked, `in_813`, `in_912`)
-  { id: "body:hard", label: "Hard body", icon: "hard", select: "hard" }, // (a constraint: no other body goes into it while one or the other is moved by hand, `in_473`, `in_490`)
-  { id: "body:fixed", label: "Fixed body", icon: "hard", select: "fixed" }, // (a body that stays where it is when a played body pushes on it: a wall; a hard body with no joint is otherwise pushed aside, `dec_contact_push`, `in_1049`)
+  { id: "body:hard", label: "No overlap", icon: "hard", select: "hard" }, // (a constraint: no other body goes into it while one or the other is moved by hand, `in_473`, `in_490`)
+  { id: "body:fixed", label: "Fixed body", icon: "fixed", select: "fixed" }, // (not in the ring: Fix does it for a body, `in_2108`; a body that stays where it is when a played body pushes on it: a wall; a hard body with no joint is otherwise pushed aside, `dec_contact_push`, `in_1049`)
   { id: "combine:add", label: "Add", icon: "union", select: "combine" }, // (the first body chosen stays and takes the others in; the tools are used up, `in_1320`)
   { id: "combine:subtract", label: "Subtract", icon: "subtract", select: "combine" }, // (the first body chosen, less the others)
   { id: "combine:intersect", label: "Intersect", icon: "intersect", select: "combine" }, // (only where all the bodies chosen meet)
@@ -168,7 +169,7 @@ const GEARS: Group = {
     { id: "worms", label: "Worm", icon: "worm", items: ["tool:worm", "tool:wormwheel"] },
     { id: "clockgears", label: "Clock", icon: "clockgear", items: ["tool:clock", "tool:clockring", "tool:clockrack"] },
     { id: "pulleys", label: "Pulley", icon: "pulley", items: ["tool:gt2", "tool:gt3", "tool:htd5", "tool:htd8"] },
-    { id: "sprockets", label: "Sprocket", icon: "sprocket", items: ["tool:sprocket", "tool:isosprocket"] },
+    { id: "sprockets", label: "Sprocket", icon: "sprocketgroup", items: ["tool:sprocket", "tool:isosprocket"] },
     // (Edit, Helix and Mesh are not in the ring: they are on the gear's own icon, `in_771`)
   ],
 };
@@ -177,7 +178,7 @@ const BEARINGS_MENU: Group = { id: "bearings", label: "Bearings", icon: "bearing
 const CATEGORIES: { id: string; label: string; icon: string; items: (string | Group)[] }[] = [
   { id: "sketch", label: "Sketch", icon: "sketch", items: ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "op:offset", "sketch:edit"] },
   { id: "shape", label: "Shape", icon: "body", items: ["op:pushpull", "op:edge", "op:hollow", "op:revolve", "op:loft", "op:sweep", "op:scale", { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["fab:material", "tool:fasteners"] }] },
-  { id: "mechanisms", label: "Models", icon: "gear", items: [GEARS, BEARINGS_MENU, "model:gearbox", "model:differential", "model:cycloidal", "model:engine", "model:piston", "model:rod", "model:wheel", "model:wheelcut", "model:keyhole", "model:keyshaft", "keyway:mesh", "keyway:key", "tool:geneva:model"] }, // (the gears, and the devices made of them, `in_1145`; the gears were in Sketch and the devices in Shape, Fabricate, Models)
+  { id: "mechanisms", label: "Models", icon: "gear", items: [GEARS, BEARINGS_MENU, "model:gearbox", "model:differential", "model:cycloidal", "model:engine", "model:piston", "model:rod", "model:wheel", "model:wheelcut", "model:keyhole", "model:keyshaft", "keyway:meshshaft", "keyway:meshbore", "keyway:key", "tool:geneva:model"] }, // (the gears, and the devices made of them, `in_1145`; the gears were in Sketch and the devices in Shape, Fabricate, Models)
   { id: "place", label: "Move", icon: "move", items: ["op:move", "op:rotate", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue"] },
   { id: "repeat", label: "Repeat", icon: "copy", items: ["op:copy", "clipboard:paste", "op:mirror", "op:linear", "op:circular", "repeat:path"] },
   { id: "select", label: "Select", icon: "pointer", items: ["select:add", "select:drag", "select:similar", "select:bodies", "select:faces", "select:edges", "select:vertices", "select:group", "select:ungroup"] },
@@ -228,7 +229,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     if (r.id === "sketch:edit") { const k = sketchOfSelection(sc, sel); return [r.id, { ...base, enabled: !!k, why: k ? null : "select something drawn in one sketch" }]; }
     if (r.id === "repeat:path") { const why = whyNoPathRepeat(session); return [r.id, { ...base, enabled: !why, why }]; }
     if (r.id === "keyway:key") { const rec = sel.map((x) => keywayOf(sc, x)).find((k) => !!k), why = !rec ? "select a keyed hole or a keyed shaft" : rec.nums.kind !== 0 ? "only a keyway takes a key" : null; return [r.id, { ...base, enabled: !why, why }]; }
-    if (r.id === "keyway:mesh") { const has = sel.some((x) => !!keywayOf(sc, x)); return [r.id, { ...base, enabled: has, why: has ? null : "select a keyed hole or a keyed shaft" }]; }
+    if (r.id === "keyway:meshshaft" || r.id === "keyway:meshbore") { const role = r.id === "keyway:meshshaft" ? "hole" : "shaft", has = sel.some((x) => keywayOf(sc, x)?.role === role); return [r.id, { ...base, enabled: has, why: has ? null : role === "hole" ? "select a keyed bore" : "select a keyed shaft" }]; }
     if (r.id.startsWith("model:")) return [r.id, { ...base, enabled: true, why: null }]; // (a dialog for the numbers, `dec_gear_models`)
     if (r.id === "fab:material") { const why = whyNoMaterial(session); return [r.id, { ...base, enabled: !why, why }]; }
     if (r.id === "tool:fasteners") return [r.id, { ...base, enabled: true, why: null }]; // (it opens a panel that says what to select, `dec_parts_tool`)
@@ -239,7 +240,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     if (r.select === "hard") {
       const bodies = sel.filter((x) => sc.parts[x]?.kind === "body" && !!(sc.parts[x] as { id?: string }).id);
       const every = bodies.length > 0 && bodies.every((x) => isHard(sc, x));
-      return [r.id, { ...base, label: every ? "Soft body" : "Hard body", enabled: bodies.length > 0, why: bodies.length ? null : "select a body" }];
+      return [r.id, { ...base, label: every ? "Allow overlap" : "No overlap", enabled: bodies.length > 0, why: bodies.length ? null : "select a body" }];
     }
     if (r.select === "fixed") {
       const bodies = sel.filter((x) => sc.parts[x]?.kind === "body" && !!(sc.parts[x] as { id?: string }).id);
@@ -259,17 +260,25 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
   const acts = actionsFor(sc, sel);
   // every constraint and mate once, in one flat list by what a person means (`in_975`): Parallel is two lines or two faces; the ring never changes shape with the selection; an entry that nothing selected fits is dimmed and says what to select (`in_666`)
   const live = acts.filter((a) => a.group === "relation");
-  const entries: MenuItem[] = CONSTRAINT_ENTRIES.map((e): MenuItem => { const a = resolveEntry(e, live); return { id: e.id, label: e.label, icon: e.icon, enabled: !!a, why: a ? null : `select ${e.what} first` }; });
-  const groups: MenuItem[] = [...entries, leaf.get("body:hard")!, leaf.get("body:fixed")!];
+  const bodiesSel = sel.filter((x) => sc.parts[x]?.kind === "body" && !!(sc.parts[x] as { id?: string }).id);
+  const entries: MenuItem[] = CONSTRAINT_ENTRIES.map((e): MenuItem => {
+    const a = resolveEntry(e, live);
+    if (e.id === "c:fixed" && bodiesSel.length) return { id: e.id, label: bodiesSel.every((x) => isFixed(sc, x)) ? "Free" : e.label, icon: e.icon, enabled: true, why: null }; // (Fix on a body: it stays where it is, `in_2108`: there is no other "fixed body" button)
+    return { id: e.id, label: e.label, icon: e.icon, enabled: !!a, why: a ? null : `select ${e.what} first` };
+  });
+  const groups: MenuItem[] = [...entries, leaf.get("body:hard")!];
+  // one button for a thing and its undoing (`in_2110`): Pivot is Stop turning when a body that turns is selected, Glue is Unglue when a glued body is
+  const pivoted = sel.some((x) => !!pivotOfBody(sc, x)), glued = sel.some((x) => { const b = sc.parts[x]; return b?.kind === "body" && !!b.id && !!glueOf(sc, b.id); });
+  const toggled = (i: string | Group): boolean => i === "motion:pivot" ? !pivoted : i === "motion:unpivot" ? pivoted : i === "motion:glue" ? !glued : i === "motion:unglue" ? glued : true;
   const del = acts.find((a) => a.id === "delete");
   const overDel = over && !sel.length ? actionsFor(sc, [over]).find((a) => a.id === "delete") : undefined; // (nothing selected: what the right click was on)
   // looking straight at the selected plane or face, or at the one the click was on (`in_171`: the eye lives here, not on the screen)
   const clicked = over ? planeOf(lookup(sc), over) : null; // (the surface the right click was on: a face, a sketch's plane, a world plane; a sketch tool chosen from the ring turns to it when the selection does not say which plane)
   const target = lookTarget(sc, sel, over);
   const items: MenuItem[] = [
-    ...CATEGORIES.slice(0, 1).map((c) => category(c.id, c.label, c.icon, c.items.filter((i) => (i !== "select:add" && i !== "select:drag") || view.touch || adding || (i === "select:drag" && view.dragSelect)).map(build))),
+    ...CATEGORIES.slice(0, 1).map((c) => category(c.id, c.label, c.icon, c.items.filter((i) => toggled(i) && (i !== "select:add" && i !== "select:drag") || view.touch || adding || (i === "select:drag" && view.dragSelect)).map(build))),
     category("constraints", "Constraints", "constraint", groups), // (a hard body is a constraint on every body that meets it, `in_490`; the constraints are one flat list, `in_969`)
-    ...CATEGORIES.slice(1).map((c) => category(c.id, c.label, c.icon, c.items.filter((i) => (i !== "select:add" && i !== "select:drag") || view.touch || adding || (i === "select:drag" && view.dragSelect)).map(build))),
+    ...CATEGORIES.slice(1).map((c) => category(c.id, c.label, c.icon, c.items.filter((i) => toggled(i) && (i !== "select:add" && i !== "select:drag") || view.touch || adding || (i === "select:drag" && view.dragSelect)).map(build))),
     // the eye (`in_1387`): one action, not a list: a cross section plane on what is selected (in sketch mode it turns the cut on and off); the other ways of looking are in the ⋯ list under View
     { id: "view:eye", label: "Cross section", icon: "eye", enabled: true, why: null },
     // delete: one item with no list under it, that deletes what is selected, or the thing the right click was on when nothing is (`in_1281`); undo and redo are in the ⋯ list

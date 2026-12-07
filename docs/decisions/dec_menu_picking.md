@@ -3,7 +3,7 @@ id: dec_menu_picking
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_951, in_666, in_661, in_542, in_541, in_540, in_539, in_538, in_463, in_464, in_465
+human_input: in_2106, in_2110, in_2113, in_2114, in_2115, in_951, in_666, in_661, in_542, in_541, in_540, in_539, in_538, in_463, in_464, in_465
 date: 2026-11-15
 depends_on:
 alternative_to:
@@ -43,3 +43,10 @@ It changes how every operation of the menu starts; kept the select-first path so
 **Nothing is left out (`in_661`):** an icon or a row that cannot be applied is dimmed and says why when pressed, never left out: the Constraints category lists every relation that fits the selection (dimmed when it cannot be applied), and the ⋯ list always has Reapply mates, Clear cache and Build. The Edge lines, Pan and Scroll rows moved to the settings page (`dec_settings_page`).
 
 **The constraint list is whole (`in_666`):** the Constraints category lists every constraint and mate the relations table knows, in sub-rings by what they apply to (Point, Line, Circle, Two points, Point-line, Point-circle, Two lines, Line-circle, Two circles, Faces axes, Bodies), whatever is selected; one that the selection is not for is dimmed and says what to select ("select two lines first"). The ring never changes shape with the selection (`constraintlist.ts`).
+
+## The ring after `in_2106` to `in_2115`
+- **No bubble is drawn faded** (`in_2106`): one that cannot start from what is selected says what it needs when pressed. **One icon size** everywhere.
+- **The Constraints ring follows what ordinary CAD users expect** (`in_2110`), and everything suggested is in it (`inv_suggested_is_in_ring`): *On* is Coincident (a point on a line or circle), the two ways two flat faces meet (`mate:flush`, `mate:level`) are Coincident, *Fixed body* is **Fix** on a body, *Hard body* is **No overlap** (**Allow overlap** when it is on); Concentric stays. **Built:** these. **Not built yet:** Collinear (no such relation exists: two lines on one line), Dimension with a direct/horizontal/vertical toggle in place of the separate Horizontal distance and Vertical distance entries (the ring has 16 entries until then: 15 after both, which is the cap).
+- **Move ring:** Pivot reads **Stop turning** when a body that turns is selected, Glue reads **Unglue** when a glued body is (one button each). Scale is in the body group (Shape), as before.
+- **Keyway:** *Mesh shaft to bore* (select a keyed bore: makes the shaft that fits) and *Mesh bore to shaft* (select a keyed shaft: makes the bore, a hub); the key as an option of either (instead of a separate *Make the key*) is **not built**: *Make the key* is still its own entry. The makers and the mesh operations share the icons: the bore's is the old key cut, the shaft's one circle with a key on it.
+- New icons (`ui/icons.ts`): Coincident a dot, Midpoint a line with a dashed line from its middle, Pivot a dot with a circular arrow, Glue and Unglue a line, an arrow or an x, a line, Link joints two links, Parts three separate parts, Planetary a central gear with three smaller, ANSI and ISO sprockets and the clock rack. The padlock is Fix and the Constraints button both.

@@ -499,6 +499,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "undo") return doUndo(closed); // (undo, redo and delete are the Actions of the ring, `in_538`)
   if (id === "redo") return doRedo(closed);
   if (id === "select:faces" || id === "select:edges" || id === "select:vertices") return doSelectAll(closed, id.slice(7) as "faces" | "edges" | "vertices");
+  if (id === "c:fixed" && selectionOf(closed.session).some((r) => sceneOf(closed.session).parts[r]?.kind === "body")) return doRunAction(closed, "body:fixed", now); // (Fix on a body, `in_2108`)
   if (id.startsWith("body:hard:")) { // the mark of a hard body pressed: it is soft again (`in_476`)
     const sc = sceneOf(closed.session);
     const p = sc.parts[id.slice(10) as never] as { kind?: string; id?: string } | undefined;
@@ -599,9 +600,9 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "tool:clock" || id === "tool:clockring" || id === "tool:clockrack") return beginTool(closed, "gear", now, s.menu?.plane ?? null, id === "tool:clock" ? "clock" : id === "tool:clockring" ? "clockring" : "clockrack"); // (a cycloidal clock gear, `in_585`)
   if (id === "tool:sprocket" || id === "tool:isosprocket") return beginTool(closed, "gear", now, s.menu?.plane ?? null, id === "tool:sprocket" ? "sprocket" : "isosprocket"); // (a roller chain sprocket, `in_584`)
   if (id === "tool:gt2" || id === "tool:gt3" || id === "tool:htd5" || id === "tool:htd8") return beginTool(closed, "gear", now, s.menu?.plane ?? null, id === "tool:gt2" ? "gt2" : id === "tool:gt3" ? "gt3" : id === "tool:htd8" ? "htd8" : "htd5"); // (a timing pulley, `in_583`)
-  if (id === "keyway:mesh") { // the shaft that fits a keyed hole that is selected, or the hub that fits a shaft (`dec_keyway_maker`, `in_1298`)
-    const sc = sceneOf(s.session), rec = selectionOf(s.session).map((r) => keywayOf(sc, r)).find((k) => !!k);
-    if (!rec) return { ...closed, session: { ...s.session, message: "select a keyed hole or a keyed shaft made with the keyway maker first" } };
+  if (id === "keyway:meshshaft" || id === "keyway:meshbore") { // a mesh on a bore makes the shaft that fits it, a mesh on a shaft makes the bore (the hub) that fits it (`dec_keyway_maker`, `in_1298`, `in_2115`)
+    const sc = sceneOf(s.session), want = id === "keyway:meshshaft" ? "hole" : "shaft", rec = selectionOf(s.session).map((r) => keywayOf(sc, r)).find((k) => !!k && k.role === want);
+    if (!rec) return { ...closed, session: { ...s.session, message: want === "hole" ? "select a keyed bore made with the keyway maker first" : "select a keyed shaft made with the keyway maker first" } };
     for (const r of selectionOf(s.session)) { // (a round body selected too: the keyway is cut into it at once: the hole's shape into a rod, the shaft's into a body, `in_1287`)
       const got = cutFillOf(sc, r);
       if (typeof got === "string" || got.cut.host === rec.host || (rec.role === "hole" && got.cut.bore > 0)) continue;
