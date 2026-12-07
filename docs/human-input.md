@@ -8318,3 +8318,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > also you still cannot set chamfer or fillet before you start dragging the arrow, also the chamfer or fillet corner should be in the upper left corner not lower left, also it should be styled just like the lock thing, basically just a drawing directly in the bubble itself
 (asks: Fillet or Chamfer can be set before the arrow is dragged; the bubble's corner drawing has its corner at the upper left; it is drawn like the lock, directly in the bubble, with no button shape)
 
+## in_2136 — 2026-12-07 — directive
+> Also why is the arrow jumping all over the place as I drag it here?
+(asks why the pull arrow of a round jumps while dragged; with a screen recording and the model, model_49.json: a cylinder with a fillet on its rim)
+

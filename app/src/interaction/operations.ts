@@ -450,6 +450,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       const middle = body.length ? centroid(body) : ([0, 0, 0] as Vec3);
       // the arrow stands ON the face (the middle of a ring-shaped chamfer round a post is in the air, on the axis): at the triangle nearest the face's middle, pointing along that triangle's normal, turned away from the middle of the body
       let best: { at: Vec3; n: Vec3; d: number } | null = null;
+      const cand: { at: Vec3; n: Vec3; d: number }[] = [];
       for (let i = 0; i + 8 < m.length; i += 9) {
         const a: Vec3 = [m[i]!, m[i + 1]!, m[i + 2]!];
         const b: Vec3 = [m[i + 3]!, m[i + 4]!, m[i + 5]!];
@@ -457,9 +458,12 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
         const t = cross(sub(b, a), sub(c, a));
         const g = scale(add(add(a, b), c), 1 / 3);
         const d = Math.hypot(...sub(g, mid));
-        if (Math.hypot(...t) < 1e-12 || (best && d >= best.d)) continue;
-        best = { at: g, n: dot(t, sub(g, middle)) < 0 ? scale(t, -1) : t, d };
+        if (Math.hypot(...t) < 1e-12) continue;
+        cand.push({ at: g, n: dot(t, sub(g, middle)) < 0 ? scale(t, -1) : t, d });
       }
+      // (a ring round a post has its middle on the axis, so every triangle of it is about as near: the nearest one jumped from side to side as the size changed and the mesh with it, `in_2136`. Of the near ones the arrow stands at the one furthest along +x, then +y: the same side whatever the size)
+      const dMin = Math.min(...cand.map((c) => c.d));
+      for (const c of cand) if (c.d <= dMin * 1.2 + 1e-6 && (!best || (c.at[0] - mid[0]) + 1e-3 * (c.at[1] - mid[1]) > (best.at[0] - mid[0]) + 1e-3 * (best.at[1] - mid[1]))) best = c;
       if (!best) return { ok: false, why: "this curved face has no direction to push along" };
       const at = best.at, nsum = best.n;
       const len = Math.hypot(...nsum);
