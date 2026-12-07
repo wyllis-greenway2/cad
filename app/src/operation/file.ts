@@ -6,7 +6,7 @@ import type { Scene, SceneJson } from "./scene.ts";
 import { toJSON, fromJSON } from "./scene.ts";
 import type { Command } from "./commands.ts";
 import type { History } from "./history.ts";
-import { replay, sceneAt } from "./history.ts";
+import { replay } from "./history.ts";
 
 /** What made a project file (`dec_import_export_menu`, `in_528`): the app, which build of it, and when it was saved, at the top of the file so a project sent with a bug report says what it came from. Nothing reads it back but the person (and the message on opening). */
 export interface About { app: string; build: string; saved: string }
@@ -63,9 +63,10 @@ export function fromSettled(text: string, snapshots: readonly Scene[], derive: (
   if (!f.ok) return f;
   const { base, commands, cursor } = f.value;
   if (snapshots.length !== commands.length + 1 || cursor < 0 || cursor > commands.length) return err("this project file does not replay: the replay and the file do not agree");
-  const lean = snapshots.map((s) => (s.lean ? s : { ...s, lean: true as const }));
-  const h: History = { base, commands, cursor, scene: base, snapshots: lean, derive };
-  return ok({ ...h, scene: sceneAt(h, cursor) });
+  const leaned = snapshots.map((s) => (s.lean ? s : { ...s, lean: true as const }));
+  const h: History = { base, commands, cursor, scene: base, snapshots: leaned, derive };
+  const { lean: _lean, ...whole } = leaned[cursor]! as Scene & { lean?: true };
+  return ok({ ...h, scene: derive(whole as Scene) }); // (derived itself, not by `sceneAt`: that hands back a copy, and the compiler keeps its outcome by the very scene it made, which the session reads)
 }
 export const toText = (h: History, about?: About): string => JSON.stringify(toFile(h, about));
 

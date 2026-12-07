@@ -28,6 +28,7 @@ test("a file that reads the body is made again by the kernel's thread and opens 
   const made = await cold.replay!(text);
   assert.ok(made.ok);
   const s = value(openReplayed(cold, text, made.ok ? made.snapshots : []));
+  assert.ok(s.outcome, "the session has the outcome of its scene (the page reads it)");
   assert.ok(Math.abs(centre(s) - 5.3) < 1e-6, "the relation is solved against the body");
   const o = compile(scene(s), kernel); // (the scene opened, made by the kernel with its answer)
   assert.ok(Math.abs(o.kernel!.volume! - 3900.954) < 0.01);
