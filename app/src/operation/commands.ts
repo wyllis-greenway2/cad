@@ -45,7 +45,7 @@ export type Command =
   | { type: "addStep"; step: Step }
   | { type: "removeStep"; id: string }
   /** change numbers of a step that is already in the history (pulling a face the body has changes the step that made it: `in_173`) */
-  | { type: "setStepParams"; id: string; params: Record<string, number | string> }
+  | { type: "setStepParams"; id: string; params: Record<string, number | string>; /** the numbers given are all of the step's (a step opened again as it was made: what it no longer has is gone, `in_2139`) */ replace?: true }
   /** Move or turn a drawn figure in space like an object (`in_135`): its corners (and circles, lines) with the plane they lie on. `turns` are about the world axes through `pivot`, in order, then `translate`.
    *  If the plane is shared with other drawings (a world plane, a face of the body) the figure gets a new drawn plane, named `newPlane`. */
   | { type: "transformFigure"; parts: Ref[]; plane: Ref; newPlane: Ref; turns: { axis: 0 | 1 | 2; angle: number }[]; pivot: Vec3; translate: Vec3; /** made this many times bigger about `pivot`, after the turns (the same all ways; circles too) */ scale?: number; }
@@ -291,7 +291,7 @@ export function apply(s: Scene, c: Command): Result<Scene> {
     case "setStepParams": {
       const st = s.steps.find((x) => x.id === c.id);
       if (!st) return err(`step ${c.id} does not exist`);
-      return ok({ ...s, steps: s.steps.map((x) => (x.id === c.id ? unlinked({ ...x, params: { ...x.params, ...c.params } }, Object.keys(c.params)) : x)) }); // (a number typed over a tied one lets it go)
+      return ok({ ...s, steps: s.steps.map((x) => (x.id === c.id ? unlinked({ ...x, params: c.replace ? { ...c.params } : { ...x.params, ...c.params } }, Object.keys(c.params)) : x)) }); // (a number typed over a tied one lets it go)
     }
     case "removeStep":
       if (!s.steps.some((x) => x.id === c.id)) return err(`step ${c.id} does not exist`);

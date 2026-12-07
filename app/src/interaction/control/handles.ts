@@ -7,6 +7,7 @@ import type { Vec3 } from "../../math/vec.ts";
 import { sub, add, scale, normalize, dot, cross } from "../../math/vec.ts";
 import { aboutDir } from "../../math/rotation.ts";
 import { takeBackLast, scene as sceneOf, selection as selectionOf, run, undoLast } from "../session.ts";
+import { faceEdit } from "../faceedit.ts";
 import type { Session } from "../session.ts";
 import type { Command } from "../../operation/commands.ts";
 import type { Ref } from "../../shared/ref.ts";
@@ -21,6 +22,7 @@ import { nextId } from "../../operation/scene.ts";
 import { apply } from "../../operation/commands.ts";
 import { autoOp, isLive, isLocked, startOp, valueOf, stationSizes, edgeIsChamfer, setStop } from "../operations.ts";
 import { advanceOf } from "../revolve.ts";
+import { roundOpOf } from "../roundedit.ts";
 import { orbSpotsOf, snapOrb } from "../orbsnap.ts";
 import { objectOf, bodyCentre } from "../objects.ts";
 import { runOp } from "../runop.ts";
@@ -46,6 +48,14 @@ import { pickOpts } from "./state.ts";
 export function activeOp(s: AppState): Op | null {
   if (s.op) return hasGizmo(s.op.kind) ? s.op : null;
   if (s.repeat) return liveRepeat(sceneOf(s.session), s.repeat); // a repeat being set up shows its handles until another operation is started
+  { // a round's or chamfer's face selected: the fillet / chamfer operation it was made by, in the state it was left in (`in_2139`)
+    const sel = selectionOf(s.session), sc = sceneOf(s.session), p = sel.length === 1 ? sc.parts[sel[0]!] : undefined;
+    if (p && p.kind === "plane" && p.origin === "body" && p.rounded) {
+      const e = faceEdit(sc, p.ref);
+      const op = e && e.kind === "edgeSize" ? roundOpOf(s.session, e.step, s.cam) : null;
+      if (op) return withPose(s, { ...op, auto: true });
+    }
+  }
   return withPose(s, autoOp(sceneOf(s.session), selectionOf(s.session))); // (an oriented mover stays as oriented while the part is selected, `in_439`)
 }
 

@@ -92,6 +92,8 @@ export interface Op {
   /** a move, turn or scale of one body of several: whose sketches go with it (its name; "-": none) */
   carryOnly?: string;
   editStep?: string;
+  /** a fillet or chamfer opened again (`in_2139`): the step it changes; what it makes replaces that step's numbers, the rest of the step stays */
+  roundStep?: string;
   patStart?: number[];
   /** linear repeat: the direction the helper bubbles stand on (`in_236`) */
   along?: 0 | 1 | 2;
@@ -992,6 +994,17 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     return { type: "addStep", step: { id, type: "pushPull", parts: op.parts, params: { ...params, ...(afterRounds ? { early: 1 } : {}), ...(op.typed !== "" ? { locked: 1 } : {}) } } };
   }
   // one operation, two results: a positive size is a fillet, a negative one a chamfer of that size (drag the double arrow one way or the other, or type a minus)
+  if (op.kind === "edge" && op.roundStep) { // opened again: the same step, with the numbers the options now say (what it was made with that it no longer has is gone)
+    const was = scene.steps.find((x) => x.id === op.roundStep);
+    if (!was || v === 0) return null;
+    const keep = Object.fromEntries(Object.entries(was.params).filter(([k]) => !["mode", "value", "d2", "face", "end", "sizes", "mid", "q1", "q3"].includes(k)));
+    const face = op.twoDist ? chosenFace(scene, op) : null;
+    const second = typedLength(op.endTyped ?? "");
+    const params: Record<string, string | number> = op.twoDist && face
+      ? { ...keep, mode: "chamfer", value: Math.abs(v), d2: second !== null && second > 0 ? second : Math.abs(v), face: face.spec }
+      : { ...keep, mode: v > 0 ? "fillet" : "chamfer", value: Math.abs(v), ...(variableEnd(op, v) !== null ? { end: variableEnd(op, v)! } : {}), ...variableStops(op, v) };
+    return { type: "setStepParams", id: op.roundStep, params, replace: true };
+  }
   if (op.kind === "edge" && op.twoDist && v !== 0) { // a chamfer with a distance along each face (`dec_chamfer_two_distances`)
     const face = chosenFace(scene, op);
     if (!face) return null;
