@@ -8281,3 +8281,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2126 — 2026-12-07 — directive
 > okay now can we work on the chamfer fillet tool? it is really funny, first off the two distance option seems to dissapear when you start pulling in a direction, also the variable option is super confusing what is an ABMQR?
 (asks: work on the Fillet chamfer tool: the "two distance" option disappears when pulling in a direction; the Variable option shows an unexplained A B M Q R strip)
+
+## in_2127 — 2026-12-07 — question
+> would it make more sense to just ask the user how many sections they want the length of the edge to be divided into and let the user specify a value for each? Also does this work only for fillet or chamfer or both? and what about two distance chamfers? could those be variable? And do you this would be big enough to pop into the history menu style menu when you go into variable mode?
+(asks: whether Variable should ask for a number of sections along the edge with a value for each; whether Variable works for fillet, chamfer or both; whether a two-distance chamfer could be variable; whether Variable should open the History-style window)
