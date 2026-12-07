@@ -23,7 +23,7 @@ import { doMotionPlay, doCamFollow, doLink, doBodyPlay, doMakeTurn, doGlue, doUn
 import { gearOfPart, gearOfSelection } from "../../operation/gearscene.ts";
 import { planetaryOfPart } from "../../operation/planetary.ts";
 import type { OpKind } from "../operations.ts";
-import { startOp, typeOp, autoOp, drawnFigure, isLocked, lockStepOf } from "../operations.ts";
+import { startOp, typeOp, autoOp, drawnFigure, isLocked, lockStepOf, sectionsOf } from "../operations.ts";
 import { pasteFigure, surfaceOf } from "../paste.ts";
 import { faceSketchCommand } from "../offsetbody.ts";
 import { placements } from "../../operation/repeat.ts";
@@ -279,8 +279,15 @@ export function doTyped(s: AppState, key: string): AppState {
   }
   if (s.op && s.op.kind === "edge" && (s.op.variable || s.op.twoDist) && s.op.vary && key !== "Enter") {
     // a fillet whose size changes along the edge: Tab goes between the size at its start and the size at its end (`in_406`)
-    if (key === "Tab") { const order = s.op.twoDist ? [0, 1] : s.op.rimVary ? [0, 2, 3, 4] : [0, 1, 2, 3, 4]; return { ...s, op: { ...s.op, varField: order[(Math.max(0, order.indexOf(s.op.varField ?? 0)) + 1) % order.length] as 0 | 1 | 2 | 3 | 4 } }; }
-    const slot = (["", "endTyped", "midTyped", "q1Typed", "q3Typed"] as const)[s.op.varField ?? 0];
+    if (key === "Tab") { const n = sectionsOf(s.op); const order = s.op.twoDist ? [0, 1] : [0, ...Array.from({ length: n - 1 }, (_, i) => 2 + i), ...(s.op.rimVary ? [] : [1]), 99]; return { ...s, op: { ...s.op, varField: order[(Math.max(0, order.indexOf(s.op.varField ?? 0)) + 1) % order.length] } }; }
+    const vf = s.op.varField ?? 0;
+    if (vf === 99 && !s.op.twoDist) { // the number of sections: a digit sets it, a backspace gives the default back (`in_2128`)
+      if (/^[1-8]$/.test(key)) return { ...s, op: setSections(s.op, Number(key)) };
+      if (key === "Backspace") return { ...s, op: setSections(s.op, undefined) };
+      return s;
+    }
+    if (vf >= 2 && !s.op.twoDist) { const i = vf - 2; const typed = typeOp({ ...s.op, typed: s.op.stops?.[i] ?? "" }, key); return { ...s, op: { ...s.op, stops: setStop(s.op.stops, i, typed.typed.replace(/^-/, "")) } }; }
+    const slot = (["", "endTyped"] as const)[vf];
     if (slot) { const typed = typeOp({ ...s.op, typed: s.op[slot] ?? "" }, key); return { ...s, op: { ...s.op, [slot]: typed.typed.replace(/^-/, "") } }; }
   }
   if (s.op) {
@@ -350,7 +357,11 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
     return { ...s, op: { ...s.op, rot, axis: (field as 0 | 1 | 2), value: null, typed: "" } };
   }
   if (s.op && s.op.kind === "revolve" && (field === 0 || field === 1)) return { ...s, op: { ...s.op, ...(field === 0 ? { typed: text } : { advTyped: text }), revField: field as 0 | 1 } };
-  if (s.op && s.op.kind === "edge" && (s.op.variable || s.op.twoDist) && s.op.vary && (field >= 0 && field <= (s.op.twoDist ? 1 : 4))) { const slot = (["typed", "endTyped", "midTyped", "q1Typed", "q3Typed"] as const)[field]!; return { ...s, op: { ...s.op, [slot]: text, varField: field as 0 | 1 | 2 | 3 | 4 } }; }
+  if (s.op && s.op.kind === "edge" && (s.op.variable || s.op.twoDist) && s.op.vary && (s.op.twoDist ? field >= 0 && field <= 1 : field === 99 || (field >= 0 && field < sectionsOf(s.op) + 1))) {
+    if (field === 99) { const k = Number(text.replace(/\D/g, "").slice(-1)); return { ...s, op: { ...setSections(s.op, k >= 1 && k <= 8 ? k : undefined), varField: 99 } }; }
+    if (field >= 2) return { ...s, op: { ...s.op, stops: setStop(s.op.stops, field - 2, text), varField: field } };
+    const slot = (["typed", "endTyped"] as const)[field]!; return { ...s, op: { ...s.op, [slot]: text, varField: field } };
+  }
   const mover = s.op ?? activeOp(s);
   if (mover && mover.kind === "move" && (mover.target === "body" || mover.target === "plane") && !s.repeat && !s.tool && field >= 0 && field < 3) {
     // the bubble on one of the move arrows (`in_215`): a distance typed along that axis; another axis starts again
@@ -1045,3 +1056,7 @@ export function setRepeatAxis(s: AppState, axis: number): AppState {
   pat[2] = String(axis);
   return { ...s, repeat: { ...s.repeat, op: { ...s.repeat.op, pat } } };
 }
+
+/** The number of sections of a size that changes along the edge; the sizes of cuts that are no more are dropped (`in_2128`). */
+const setSections = (op: Op, n: number | undefined): Op => ({ ...op, ...(n === undefined ? { sections: undefined } : { sections: n }), stops: (op.stops ?? []).slice(0, Math.max(0, (n ?? 2) - 1)) });
+const setStop = (stops: string[] | undefined, i: number, text: string): string[] => { const next = [...(stops ?? [])]; while (next.length <= i) next.push(""); next[i] = text; return next; };

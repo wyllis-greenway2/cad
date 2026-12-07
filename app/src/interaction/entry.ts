@@ -18,7 +18,7 @@ import { basis } from "./camera.ts";
 import { settings } from "../shared/settings.ts";
 import { add, sub, scale, dot } from "../math/vec.ts";
 import { anglesOf, fromAngles } from "../math/rotation.ts";
-import { OP_FIELD, OP_UNIT, valueOf, turnAngles, sizeShown, isLocked } from "./operations.ts";
+import { OP_FIELD, OP_UNIT, valueOf, turnAngles, sizeShown, isLocked, sectionsOf } from "./operations.ts";
 import { advanceOf } from "./revolve.ts";
 import { loftNumbers, loftGapNumbers } from "./loft.ts";
 import { modelEntry, modelTarget, modelChanged } from "./modeltool.ts";
@@ -74,9 +74,12 @@ export function entryOf(scene: Scene, tool: Tool | null, op: Op | null): Entry |
       const second = (op.endTyped ?? "") !== "" ? op.endTyped! : first;
       const dash = (s: string | undefined) => (s ?? "") !== "" ? s! : "-";
       const on = op.varField ?? 0;
-      const f = (label: string, short: string, value: string, i: number, typed: boolean) => ({ label, short, value, active: on === i, typed, index: i });
-      const all = [f("Start", "Start", first, 0, op.typed !== ""), f("End", "End", second, 1, (op.endTyped ?? "") !== ""), f("Middle", "Mid", dash(op.midTyped), 2, (op.midTyped ?? "") !== ""), f("1/4", "¼", dash(op.q1Typed), 3, (op.q1Typed ?? "") !== ""), f("3/4", "¾", dash(op.q3Typed), 4, (op.q3Typed ?? "") !== "")];
-      return { fields: op.rimVary ? all.filter((x) => x.index !== 1) : all, unit: op.unit ?? OP_UNIT[op.kind] }; // (round a rim there is no end: the size comes back to the start)
+      const n = sectionsOf(op);
+      const f = (label: string, short: string, value: string, i: number, typed: boolean, unit?: string) => ({ label, short, value, active: on === i, typed, index: i, ...(unit !== undefined ? { unit } : {}) });
+      // the number of sections first, then the size at the start, at each cut (a dash: it runs on between its neighbours) and at the end (`in_2128`)
+      const cuts = Array.from({ length: n - 1 }, (_, i) => { const pc = Math.round(((i + 1) / n) * 1000) / 10; return f(`Size at ${pc}% of the edge`, `${pc}%`, dash(op.stops?.[i]), 2 + i, (op.stops?.[i] ?? "") !== ""); });
+      const all = [f("Sections: how many equal parts the edge is cut into (1 to 8)", "Sections", String(n), 99, op.sections !== undefined, ""), f("Size at the start of the edge", "Start", first, 0, op.typed !== ""), ...cuts, ...(op.rimVary ? [] : [f("Size at the end of the edge", "End", second, 1, (op.endTyped ?? "") !== "")])];
+      return { fields: all, unit: op.unit ?? OP_UNIT[op.kind] }; // (round a rim there is no end: the size comes back to the start)
     }
     return { fields: [{ label, ...(op.curved ? { short: "Ø" } : {}), value: op.typed !== "" ? op.typed.replace(/^-/, "") : shown === null ? "0" : roundedText(shown), active: true, typed: op.typed !== "" || isLocked(scene, op), pullLock: true }], unit: op.unit ?? OP_UNIT[op.kind] };
   }

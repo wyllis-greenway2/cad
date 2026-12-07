@@ -1,5 +1,6 @@
 import { iconSvg } from "./icons.ts";
-import { bubbleCss } from "./look.ts";
+import { bubbleCss, WINDOW, ICON_AT } from "./look.ts";
+import { slot, SLOT, slotHeader } from "./slot.ts";
 // The value bubble (`in_124`, `in_127`): while an operation or a tool runs, a small bubble like a constraint's number sits by what it sets (the tip of the push / pull arrow, the edge, the
 // middle of the handles) and takes a typed number: the amount to push or pull, the fillet or chamfer size, the angle, the distance. It shows the live value while an arrow is dragged; Enter
 // applies a typed one, Esc cancels. The words are in its tooltip. It displays what the interaction layer says.
@@ -14,12 +15,17 @@ export interface ChipHandlers {
   cancel(): void;
 }
 
+/** more numbers than this do not fit a bubble by the geometry: they stand in a window of the History kind, one row each, as the gear creator's do (`in_2125`, `in_2128`) */
+const TOO_MANY = 4;
 export function createChip(host: HTMLElement, h: ChipHandlers) {
   const el = document.createElement("div");
   el.style.cssText = bubbleCss("#d6d7db", "position:fixed;left:0;top:0;display:none;gap:4px;padding:0 6px;z-index:9");
   host.appendChild(el);
   let sig = "";
   let inputs: HTMLInputElement[] = [];
+  let inWin = false;
+  const bubbleStyle = el.style.cssText;
+  const leaveWindow = (): void => { if (!inWin) return; inWin = false; slot.leave("chip"); el.style.cssText = bubbleStyle; sig = ""; };
   return {
     /** Where the bubble is on the page now (null while it is hidden): the switch beside the handles keeps off it. */
     rect(): DOMRect | null { return el.style.display === "none" ? null : el.getBoundingClientRect(); },
@@ -27,12 +33,23 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
     update(fields: ChipField[] | null, unit: string, at: [number, number] | null, from: [number, number] | null = null, through = false, touch = false, constraint = false, opacity = 1) {
       el.style.opacity = String(opacity); // (a number that fades away, `in_439`)
       el.style.pointerEvents = through ? "none" : ""; // while a figure is being drawn its size is typed on the keyboard: the pointer passes over the bubble, so it cannot swallow the moves and clicks of drawing
-      if (!fields || !fields.length) { el.style.display = "none"; sig = ""; inputs = []; return; }
-      const now = JSON.stringify([fields.map((f) => [f.label, f.index, f.unit]), unit, touch, constraint, fields.map((f) => !!f.pullLock)]);
+      if (!fields || !fields.length) { leaveWindow(); el.style.display = "none"; sig = ""; inputs = []; return; }
+      const win = fields.length > TOO_MANY && !constraint;
+      if (!win) leaveWindow();
+      else if (!inWin) {
+        inWin = true; sig = "";
+        el.style.cssText = `position:fixed;left:${SLOT.left}px;top:${SLOT.top}px;width:${SLOT.width}px;max-width:calc(100vw - ${2 * SLOT.left}px);max-height:${SLOT.maxHeight};overflow-y:auto;box-sizing:border-box;display:none;flex-direction:column;gap:2px;z-index:9;transform:none;` + WINDOW;
+        slot.take("chip", el, h.cancel);
+      }
+      const now = JSON.stringify([fields.map((f) => [f.label, f.index, f.unit]), unit, touch, constraint, fields.map((f) => !!f.pullLock), win]);
       if (now !== sig) {
         sig = now;
         el.replaceChildren();
+        if (win) el.appendChild(slotHeader("Sizes along the edge"));
+        const into = el; // (a row of its own for each number in the window)
         inputs = fields.map((f, i) => {
+          const el = win ? document.createElement("div") : into;
+          if (win) { el.style.cssText = "display:flex;align-items:center;gap:8px;padding:2px 8px"; into.appendChild(el); }
           const input = document.createElement("input");
           input.type = "text";
           input.inputMode = "decimal";
@@ -45,7 +62,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
             ev.stopPropagation(); // the keys typed here are for this bubble
             if (ev.key === "Enter") { ev.preventDefault(); h.enter(); input.blur(); } else if (ev.key === "Escape") { ev.preventDefault(); input.blur(); h.cancel(); }
           });
-          if (f.short) { const tag = document.createElement("span"); tag.textContent = f.short; tag.title = f.label; tag.style.cssText = "font-weight:700;opacity:.6"; el.appendChild(tag); }
+          if (f.short) { const tag = document.createElement("span"); tag.textContent = win ? f.label : f.short; tag.title = f.label; tag.style.cssText = win ? "flex:1;font-weight:600;font-size:13px" : "font-weight:700;opacity:.6"; el.appendChild(tag); }
           if (touch) {
             // a phone's number keyboard has no minus: a button flips the sign of the number in the field (an inward offset, a move back), `in_292`; it stands on the left so the lock on the right is clear of it (`in_384`)
             const sign = document.createElement("span");
@@ -80,6 +97,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
         if (document.activeElement !== input) input.value = f.value; // what is being typed in the bubble is left alone
       });
       el.style.display = "flex";
+      if (win) return; // (the window stands in its place)
       const w = el.offsetWidth;
       const hgt = el.offsetHeight;
       let [x, y] = at ?? [window.innerWidth / 2, window.innerHeight - 40];

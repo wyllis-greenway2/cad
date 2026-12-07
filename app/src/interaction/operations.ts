@@ -162,12 +162,11 @@ export interface Op {
   chamfer?: { ref: Ref; spec: string }[];
   dfaceIx?: number;
   /** the number being typed is the end one (Tab switches) */
-  /** a size at the middle of the edge too, and which of the three numbers is being typed: 0 the start, 1 the end, 2 the middle (Tab goes round, `in_410`) */
-  midTyped?: string;
-  /** and at a quarter and three quarters of the way along (`in_410`) */
-  q1Typed?: string;
-  q3Typed?: string;
-  varField?: 0 | 1 | 2 | 3 | 4;
+  /** a size that changes along the edge is given by sections (`in_2128`): the edge is cut into `sections` equal parts (default 2), `stops` are the sizes typed at the cuts between them, in order (empty: the round runs on between its neighbours) */
+  sections?: number;
+  stops?: string[];
+  /** which number is being typed: 0 the start, 1 the end, 2 and on the cuts in order, 99 the number of sections (Tab goes round, `in_410`, `in_2128`) */
+  varField?: number;
   /** rotate: the point it turns about (the rotator's centre; you can move it) */
   pivot: Vec3 | null;
   /** move and rotate: the body, or a drawn shape (its corners are `parts`, its plane is `plane`) */
@@ -609,18 +608,16 @@ export function autoOp(scene: Scene, selection: readonly Ref[]): Op | null {
 }
 
 /** The size at the other end of a fillet or chamfer that changes along its edges (each edge from its own first end, `in_406`, `in_410`), or null when it is the same all along. */
-/** The size at the middle of the edge, when one is given (the round then goes through the start, the middle and the end sizes, `in_410`), else null. */
-function variableMid(op: Op, v: number): number | null {
-  if (!op.variable || !op.vary || op.kind !== "edge" || v === 0 || variableEnd(op, v) === null) return null;
-  const t = typedLength(op.midTyped ?? "");
-  return t !== null && t > 0 ? t : null;
-}
-/** The sizes typed at a quarter and at three quarters of the way along the edges (`in_410`), as the step's `q1` and `q3` (only when the size at the other end is given too). */
-function variableQuarters(op: Op, v: number): { q1?: number; q3?: number } {
+/** The number of sections of a size that changes along the edge, 1 to 8 (`in_2128`). */
+export const sectionsOf = (op: Op): number => Math.max(1, Math.min(8, Math.round(op.sections ?? 2)));
+/** The sizes typed at the cuts between the sections (`in_2128`), as the step's `sizes` ("a|b|c", a blank where none was typed): only when something is typed and the size at the other end is given too. */
+function variableStops(op: Op, v: number): { sizes?: string } {
   if (!op.variable || !op.vary || op.kind !== "edge" || v === 0 || variableEnd(op, v) === null) return {};
-  const [a, b] = [typedLength(op.q1Typed ?? ""), typedLength(op.q3Typed ?? "")];
-  return { ...(a !== null && a > 0 ? { q1: a } : {}), ...(b !== null && b > 0 ? { q3: b } : {}) };
+  const n = sectionsOf(op);
+  const list = Array.from({ length: n - 1 }, (_, i) => { const t = typedLength(op.stops?.[i] ?? ""); return t !== null && t > 0 ? String(t) : ""; });
+  return list.some((x) => x !== "") ? { sizes: list.join("|") } : {};
 }
+const anyStop = (op: Op): boolean => (op.stops ?? []).slice(0, sectionsOf(op) - 1).some((x) => { const t = typedLength(x); return t !== null && t > 0; });
 /** The flat faces all of an operation's straight edges lie on: the ones a chamfer's first distance can be measured along, each as a part and as the kernel names it (`n,d,point`). */
 export function chamferFaces(scene: Scene, op: Op): { ref: Ref; spec: string }[] {
   if (op.kind !== "edge" || !op.parts.length) return [];
@@ -642,8 +639,9 @@ export const chosenFace = (scene: Scene, op: Op): { ref: Ref; spec: string } | n
 function variableEnd(op: Op, v: number): number | null {
   if (!op.variable || !op.vary || op.kind !== "edge" || v === 0) return null;
   // round a rim there is no end: the size comes back to where it began, so the end is the start, and the rim changes only if a size is given somewhere round it
-  if (op.rimVary) return [op.midTyped, op.q1Typed, op.q3Typed].some((x) => typedNumber(x ?? "") !== null) ? Math.abs(v) : null;
+  if (op.rimVary) return anyStop(op) ? Math.abs(v) : null;
   const t = typedLength(op.endTyped ?? "");
+  if (anyStop(op)) return t !== null && t > 0 ? t : Math.abs(v); // (a size at a cut, and no end typed: the end is the start's size)
   return t !== null && t > 0 && Math.abs(t - Math.abs(v)) > 1e-9 ? t : null;
 }
 /** The number the operation will use: what was typed, else the pointer's or default value. */
@@ -971,7 +969,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     const second = typedLength(op.endTyped ?? "");
     return { type: "addStep", step: { id, type: "edgeMod", parts: op.parts, params: { mode: "chamfer", value: Math.abs(v), d2: second !== null && second > 0 ? second : Math.abs(v), face: face.spec, ...(op.ranks ? { ranks: op.ranks } : {}), ...(op.sigs ? { sigs: op.sigs } : {}) , ...stableEdges(scene, op.parts) } } };
   }
-  if (op.kind === "edge") return v === 0 ? null : { type: "addStep", step: { id, type: "edgeMod", parts: op.parts, params: { mode: v > 0 ? "fillet" : "chamfer", value: Math.abs(v), ...(variableEnd(op, v) !== null ? { end: variableEnd(op, v)! } : {}), ...(variableMid(op, v) !== null ? { mid: variableMid(op, v)! } : {}), ...variableQuarters(op, v), ...(op.ranks ? { ranks: op.ranks } : {}), ...(op.sigs ? { sigs: op.sigs } : {}), ...stableEdges(scene, op.parts) } } };
+  if (op.kind === "edge") return v === 0 ? null : { type: "addStep", step: { id, type: "edgeMod", parts: op.parts, params: { mode: v > 0 ? "fillet" : "chamfer", value: Math.abs(v), ...(variableEnd(op, v) !== null ? { end: variableEnd(op, v)! } : {}), ...variableStops(op, v), ...(op.ranks ? { ranks: op.ranks } : {}), ...(op.sigs ? { sigs: op.sigs } : {}), ...stableEdges(scene, op.parts) } } };
   if (op.kind === "scale" && op.target === "shape" && !op.axes) return v <= 0 ? null : scaleShapeCommand(scene, op, v);
   if (op.kind === "scale" && op.axes) {
     // factors along the axes alone (`dec_scale_axes`): the recipe is stretched, about the middle of the body

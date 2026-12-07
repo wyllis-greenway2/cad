@@ -500,6 +500,10 @@ export function buildGraph(scene: Scene): GraphResult {
 
 /** The sizes along the edge of a fillet or chamfer that changes along it (`in_406`, `in_410`): [place from 0 at the start to 1 at the other end, size] at the start, at a quarter, the middle and three quarters when they are given, and at the end. */
 function stationsOf(value: number, end: number, p: Record<string, string | number>): [number, number][] {
+  if (p.sizes !== undefined) { // (the edge in equal sections, a size at each cut where one was given, `in_2128`)
+    const cuts = String(p.sizes).split("|");
+    return [[0, value], ...cuts.flatMap((c, i): [number, number][] => (Number(c) > 0 ? [[(i + 1) / (cuts.length + 1), Number(c)]] : [])), [1, end]];
+  }
   const at = (key: string, t: number): [number, number][] => (p[key] !== undefined && Number(p[key]) > 0 ? [[t, Number(p[key])]] : []);
   return [[0, value], ...at("q1", 0.25), ...at("mid", 0.5), ...at("q3", 0.75), [1, end]];
 }

@@ -19,3 +19,7 @@ alternative_to:
 ## Rationale
 
 The first face is the real choice: the kernel needs it, and a rule that is invisible (the face with the lower reference) would make d1 and d2 swap for no reason the person can see.
+
+## A size that changes along the edge is given by sections (`in_2127`, `in_2128`)
+Variable no longer has five fixed places (start, a quarter, the middle, three quarters, end). The chip asks for **Sections** (1 to 8, two by default): the edge is cut into that many equal parts, and there is a number for the **Start**, one for each cut (a dash: the round runs on between its neighbours) and one for the **End** (a rim has none). Tab goes Start, the cuts, End, Sections; a digit typed on Sections sets it. The step keeps `value`, `end` and `sizes` ("a|b|c", a blank where none was typed; `compiler/graph.ts` `stationsOf` makes the stations); the old `mid`, `q1`, `q3` of earlier files are still read. It works for a fillet and a chamfer (the sign of the size); **Two distances stays constant** (not combined with Variable: two numbers at every cut and a kernel that sweeps both is left for later). With more than 4 numbers the chip is a window of the History kind (`ui/chip.ts`, `TOO_MANY`), one row each. Not built: small marks on the edge where each number applies.
+

@@ -8285,3 +8285,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2127 — 2026-12-07 — question
 > would it make more sense to just ask the user how many sections they want the length of the edge to be divided into and let the user specify a value for each? Also does this work only for fillet or chamfer or both? and what about two distance chamfers? could those be variable? And do you this would be big enough to pop into the history menu style menu when you go into variable mode?
 (asks: whether Variable should ask for a number of sections along the edge with a value for each; whether Variable works for fillet, chamfer or both; whether a two-distance chamfer could be variable; whether Variable should open the History-style window)
+
+## in_2128 — 2026-12-07 — approval
+> yes build the section count version
+(approves: Variable fillet or chamfer asks for a number of sections along the edge and a value for each station; Two distances stays constant)
