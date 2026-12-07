@@ -66,7 +66,7 @@ export function entryOf(scene: Scene, tool: Tool | null, op: Op | null): Entry |
       const first = op.typed !== "" ? op.typed.replace(/^-/, "") : shown === null ? "0" : roundedText(shown);
       const second = (op.endTyped ?? "") !== "" ? op.endTyped! : first;
       const on = op.varField ?? 0;
-      return { fields: [{ label: "Along the lit face", short: "1", value: first, active: on === 0, typed: op.typed !== "", index: 0 }, { label: "Along the other face", short: "2", value: second, active: on === 1, typed: (op.endTyped ?? "") !== "", index: 1 }], unit: op.unit ?? OP_UNIT[op.kind] };
+      return { fields: [{ label: "Along the lit face", short: "Lit face", value: first, active: on === 0, typed: op.typed !== "", index: 0 }, { label: "Along the other face", short: "Other face", value: second, active: on === 1, typed: (op.endTyped ?? "") !== "", index: 1 }], unit: op.unit ?? OP_UNIT[op.kind] };
     }
     if (op.kind === "edge" && op.variable && op.vary) {
       // a fillet or chamfer whose size changes along the edge: the size at its start and at its end (`in_406`)
@@ -75,7 +75,7 @@ export function entryOf(scene: Scene, tool: Tool | null, op: Op | null): Entry |
       const dash = (s: string | undefined) => (s ?? "") !== "" ? s! : "-";
       const on = op.varField ?? 0;
       const f = (label: string, short: string, value: string, i: number, typed: boolean) => ({ label, short, value, active: on === i, typed, index: i });
-      const all = [f("Start", "A", first, 0, op.typed !== ""), f("End", "B", second, 1, (op.endTyped ?? "") !== ""), f("Middle", "M", dash(op.midTyped), 2, (op.midTyped ?? "") !== ""), f("1/4", "Q", dash(op.q1Typed), 3, (op.q1Typed ?? "") !== ""), f("3/4", "R", dash(op.q3Typed), 4, (op.q3Typed ?? "") !== "")];
+      const all = [f("Start", "Start", first, 0, op.typed !== ""), f("End", "End", second, 1, (op.endTyped ?? "") !== ""), f("Middle", "Mid", dash(op.midTyped), 2, (op.midTyped ?? "") !== ""), f("1/4", "¼", dash(op.q1Typed), 3, (op.q1Typed ?? "") !== ""), f("3/4", "¾", dash(op.q3Typed), 4, (op.q3Typed ?? "") !== "")];
       return { fields: op.rimVary ? all.filter((x) => x.index !== 1) : all, unit: op.unit ?? OP_UNIT[op.kind] }; // (round a rim there is no end: the size comes back to the start)
     }
     return { fields: [{ label, ...(op.curved ? { short: "Ø" } : {}), value: op.typed !== "" ? op.typed.replace(/^-/, "") : shown === null ? "0" : roundedText(shown), active: true, typed: op.typed !== "" || isLocked(scene, op), pullLock: true }], unit: op.unit ?? OP_UNIT[op.kind] };

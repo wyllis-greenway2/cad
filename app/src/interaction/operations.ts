@@ -158,6 +158,8 @@ export interface Op {
   endTyped?: string;
   /** a chamfer with a distance along each face (`dec_chamfer_two_distances`): `typed` is the distance along the face that is highlighted, `endTyped` the one along the other; `dfaceIx` is which of the faces the edges share it is */
   twoDist?: boolean;
+  /** the faces of the edges as they stood before any size was made (`in_2126`) */
+  chamfer?: { ref: Ref; spec: string }[];
   dfaceIx?: number;
   /** the number being typed is the end one (Tab switches) */
   /** a size at the middle of the edge too, and which of the three numbers is being typed: 0 the start, 1 the end, 2 the middle (Tab goes round, `in_410`) */
@@ -521,7 +523,8 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       return [{ mid: add(pa.at, scale(sub(pb.at, pa.at), 0.25)), dir: edgeDirection(scene, pa.at, pb.at) }];
     });
     const max = edgeLimit(scene, lines);
-    return { ok: true, op: { ...base, ...(max !== undefined ? { max } : {}), vary: lines.length > 0 && (lines.every((l) => l.kind === "line" && !l.circle && l.a !== l.b) || lines.every((l) => l.kind === "line" && !!l.circle && l.a === l.b)), rimVary: lines.length > 0 && lines.every((l) => l.kind === "line" && !!l.circle && l.a === l.b), parts: lines.map((p) => p.ref), edges, ranks: rimRanks(scene, lines.map((p) => p.ref)), sigs: edgeSignatures(scene, lines.map((p) => p.ref)) } }; // no size yet: drag the double arrow, or type one
+    const built: Op = { ...base, ...(max !== undefined ? { max } : {}), vary: lines.length > 0 && (lines.every((l) => l.kind === "line" && !l.circle && l.a !== l.b) || lines.every((l) => l.kind === "line" && !!l.circle && l.a === l.b)), rimVary: lines.length > 0 && lines.every((l) => l.kind === "line" && !!l.circle && l.a === l.b), parts: lines.map((p) => p.ref), edges, ranks: rimRanks(scene, lines.map((p) => p.ref)), sigs: edgeSignatures(scene, lines.map((p) => p.ref)) }; // no size yet: drag the double arrow, or type one
+    return { ok: true, op: { ...built, chamfer: chamferFaces(scene, built) } }; // (the faces the first distance can be measured along, found now, while the edges are still whole: once the pull has made the round the edges are gone from the scene, and Two distances went with them, `in_2126`)
   }
   if (kind === "copy") {
     // a copy is a repeat of two (the thing and one more beside it): the same arrows and numbers, to place the copy
@@ -621,6 +624,7 @@ function variableQuarters(op: Op, v: number): { q1?: number; q3?: number } {
 /** The flat faces all of an operation's straight edges lie on: the ones a chamfer's first distance can be measured along, each as a part and as the kernel names it (`n,d,point`). */
 export function chamferFaces(scene: Scene, op: Op): { ref: Ref; spec: string }[] {
   if (op.kind !== "edge" || !op.parts.length) return [];
+  if (op.chamfer) return op.chamfer;
   const per = op.parts.map((r) => facesOfEdge(scene, r));
   const common = (per[0] ?? []).filter((f) => per.every((list) => list.some((g) => g.ref === f.ref)));
   return common.map((f) => {

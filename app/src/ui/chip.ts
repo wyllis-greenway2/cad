@@ -45,7 +45,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
             ev.stopPropagation(); // the keys typed here are for this bubble
             if (ev.key === "Enter") { ev.preventDefault(); h.enter(); input.blur(); } else if (ev.key === "Escape") { ev.preventDefault(); input.blur(); h.cancel(); }
           });
-          if (f.short) { const tag = document.createElement("span"); tag.textContent = f.short; tag.style.cssText = "font-weight:700;opacity:.6"; el.appendChild(tag); }
+          if (f.short) { const tag = document.createElement("span"); tag.textContent = f.short; tag.title = f.label; tag.style.cssText = "font-weight:700;opacity:.6"; el.appendChild(tag); }
           if (touch) {
             // a phone's number keyboard has no minus: a button flips the sign of the number in the field (an inward offset, a move back), `in_292`; it stands on the left so the lock on the right is clear of it (`in_384`)
             const sign = document.createElement("span");

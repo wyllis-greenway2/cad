@@ -8277,3 +8277,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2125 — 2026-12-07 — directive
 > yes go ahead but lets have a rule that if it gets too big then at a certain point we just use the history style menu like the gear creator does?
 (asks: build the one bottom operation bar for tools, options, apply and cancel; with a rule that when its content gets too big it becomes the History-style window, as the gear creator is)
+
+## in_2126 — 2026-12-07 — directive
+> okay now can we work on the chamfer fillet tool? it is really funny, first off the two distance option seems to dissapear when you start pulling in a direction, also the variable option is super confusing what is an ABMQR?
+(asks: work on the Fillet chamfer tool: the "two distance" option disappears when pulling in a direction; the Variable option shows an unexplained A B M Q R strip)
