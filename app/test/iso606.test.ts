@@ -143,7 +143,7 @@ test("the Models ring (a gear icon) holds one Gears submenu with every gear tool
   assert.equal(mech.label, "Models");
   const gears = mech.children!.find((i) => i.id === "gears")!;
   assert.equal(gears.label, "Gears");
-  assert.deepEqual(gears.children!.map((i) => i.id), ["tool:gear", "tool:ring", "tool:rack", "tool:planetary", "bevels", "crowns", "worms", "clockgears", "pulleys", "sprockets"]);
+  assert.deepEqual(gears.children!.map((i) => i.id), ["tool:gear", "tool:ring", "tool:rack", "tool:planetary", "model:gearbox", "bevels", "crowns", "worms", "clockgears", "pulleys", "sprockets"]);
   const bevels = gears.children!.find((i) => i.id === "bevels")!; // (one Bevel entry: straight, spiral and hypoid spiral, `in_1129`)
   assert.deepEqual(bevels.children!.map((i) => i.id), ["tool:bevel", "tool:spiral", "tool:hypoid"]);
   assert.deepEqual(bevels.children!.map((i) => i.label), ["Bevel", "Spiral bevel", "Hypoid spiral"]);
