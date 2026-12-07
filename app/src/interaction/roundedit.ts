@@ -8,6 +8,8 @@ import { viewAxes } from "./camera.ts";
 import type { Camera } from "./camera.ts";
 import type { Ref } from "../shared/ref.ts";
 import { loopFaceRef, diskFaceRef } from "../operation/loops.ts";
+import type { Vec3 } from "../math/vec.ts";
+import { cross, normalize } from "../math/vec.ts";
 
 /** The cursor of the history just before the command that makes a step (what it is made from is there, the step is not), or -1. */
 function cursorBefore(s: Session, id: string): number {
@@ -68,4 +70,30 @@ export function reopenExtrude(session: Session, id: string, cam: Camera): Op | n
   const r = startOp(before, [face], "extrude", viewAxes(cam));
   if (!r.ok || r.op.parts.length !== st.parts.length || r.op.parts.some((q, i) => q !== st.parts[i])) return null; // (the figure is the one the step was made of)
   return { ...r.op, auto: false, stepOpen: id, value: depth, typed: "" };
+}
+
+/**
+ * A revolve opened again (`dec_step_reopen`, `in_2139`): the revolve operation on its figure as it stood before the step, turning about the line the step names (the orb stands on it, its first axis along it),
+ * with the angle and the spiral (the step keeps the advance of all its turns; the operation has the advance of one turn). What it makes changes those numbers and the line of the step, and nothing else.
+ * Null for several figures turned together (a step each) and for a figure that is not the step's own.
+ */
+export function reopenRevolve(session: Session, id: string, cam: Camera): Op | null {
+  const st = sceneOf(session).steps.find((x) => x.id === id);
+  if (!st || st.type !== "revolve" || !st.parts.length) return null;
+  const p = st.params, angle = Number(p.angle), advance = Number(p.advance ?? 0);
+  const at: Vec3 = [Number(p.ax), Number(p.ay), Number(p.az)], d0: Vec3 = [Number(p.dx), Number(p.dy), Number(p.dz)];
+  if (!Number.isFinite(angle) || angle === 0 || ![...at, ...d0].every(Number.isFinite) || Math.hypot(...d0) < 1e-9) return null;
+  const idx = cursorBefore(session, id);
+  if (idx < 0) return null;
+  const before = sceneOf(goToCursor(session, idx));
+  const first = before.parts[st.parts[0]!];
+  if (!first) return null;
+  const face = first.kind === "circle" ? diskFaceRef(first.ref) : loopFaceRef(st.parts as Ref[]);
+  if (!before.parts[face]) return null;
+  const r = startOp(before, [face], "revolve", viewAxes(cam));
+  if (!r.ok || (r.op.revFigs?.length ?? 1) !== 1 || r.op.parts.length !== st.parts.length) return null;
+  const d = normalize(d0);
+  const u = normalize(cross(Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], d));
+  const turns = Math.abs(angle) / 360;
+  return { ...r.op, auto: false, stepOpen: id, pivot: at, frame: [d, u, cross(d, u)], axis: 0, value: angle, typed: "", ...(Math.abs(advance) > 1e-9 ? { advValue: advance / turns, advTyped: "" } : {}) };
 }

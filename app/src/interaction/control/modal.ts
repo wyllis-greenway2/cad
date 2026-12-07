@@ -49,7 +49,7 @@ import { bodiesOfSelection } from "../objects.ts";
 import { constraintOwners, sketchLabel, stepOfBody } from "../panels.ts";
 import type { AppState } from "./state.ts";
 import { activeOp, movePivot, movePivotTo, gizmoOf } from "./handles.ts";
-import { reopenRound, reopenExtrude } from "../roundedit.ts";
+import { reopenRound, reopenExtrude, reopenRevolve } from "../roundedit.ts";
 import { withPose, orientApply, moverOp, putMover, hasOrb } from "./pose.ts";
 import { doPlaneNew, doSheetMode, doSheetVisible, doSheetDelete, doSheetMove, typedSection, placeSection, sectionNow } from "./section.ts";
 import type { Vec3 } from "../../math/vec.ts";
@@ -909,6 +909,10 @@ export function doStepPencil(s: AppState, id: string | null, now = 0): AppState 
   if (editor === "numbers") return { ...chosen, stepEdit: id };
   if (kind === "edgeMod") { // a fillet or chamfer: back as the operation it was made by, in the state it was left in (`in_2139`)
     const op = reopenRound(gone.session, id, s.cam);
+    if (op) return { ...chosen, op, stepEdit: null, stepBack: gone.session.history.cursor < gone.session.history.commands.length };
+  }
+  if (kind === "revolve") { // a revolve: back as the revolve operation on its figure, with its angle, spiral and line (`in_2139`)
+    const op = reopenRevolve(gone.session, id, s.cam);
     if (op) return { ...chosen, op, stepEdit: null, stepBack: gone.session.history.cursor < gone.session.history.commands.length };
   }
   if (kind === "extrude") { // an extrusion: back as the extrude operation on its figure, with its depth (`in_2139`)
