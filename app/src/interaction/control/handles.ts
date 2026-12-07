@@ -231,7 +231,7 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     }
     const started = s.op ?? activeOp(s)!;
     const op: Op = started.kind === "revolve" && (h!.id.startsWith("rev:turn:") || h!.id.startsWith("rev:adv:")) ? { ...started, auto: false, axis: d.axis ?? started.axis } : started.kind === "pushpull" || started.kind === "extrude" || started.kind === "edge" || started.kind === "offset" || started.kind === "hollow" || started.kind === "revolve" ? { ...started, auto: false } : started;
-    const base = op.kind === "edge" && (h!.id.startsWith("edge:cut:") || h!.id === "edge:end") ? stationBase(op, h!.id) : op.kind === "revolve" ? (h!.id.startsWith("rev:adv:") ? advanceOf(op) : valueOf(op) ?? 0) : op.kind === "edge" ? Math.abs(op.value ?? 0) * ((edgeIsChamfer(op) ? "chamfer" : "fillet") === (op.pick ?? "fillet") ? 1 : -1) /* (the pull: out is the kind that was chosen, in is the other, `in_2133`) */ : isLive(op) && op.kind !== "scale" ? op.value ?? 0 : 0; // (a revolve has two numbers: the angle of its ring and the advance of its arrow)
+    const base = op.kind === "edge" && h!.id.startsWith("edge:d") ? distanceBase(op, h!.id === "edge:d1") : op.kind === "edge" && (h!.id.startsWith("edge:cut:") || h!.id === "edge:end") ? stationBase(op, h!.id) : op.kind === "revolve" ? (h!.id.startsWith("rev:adv:") ? advanceOf(op) : valueOf(op) ?? 0) : op.kind === "edge" ? Math.abs(op.value ?? 0) * ((edgeIsChamfer(op) ? "chamfer" : "fillet") === (op.pick ?? "fillet") ? 1 : -1) /* (the pull: out is the kind that was chosen, in is the other, `in_2133`) */ : isLive(op) && op.kind !== "scale" ? op.value ?? 0 : 0; // (a revolve has two numbers: the angle of its ring and the advance of its arrow)
     const taken = h!.id.startsWith("move:") && h!.axis !== null && !s.lockAxes.includes(h!.axis) ? { lockAxes: [h!.axis] as (0 | 1 | 2)[] } : {}; // (an arrow that is taken is the one chosen, as one that is clicked is, `in_2020`)
     s = { ...s, ...taken, handleSel: h!.id, op, drag: { handle: op.curved ? { ...d, step: settings.op.distanceStep / 5 } : d, base, ...(h!.id.startsWith("rev:turn") ? { turned: { last: 0, total: 0 } } : {}) }, gizmoHover: h!.id }; // (a round face changes by the radius, so the diameter moves twice as fast: a finer step, 0.02 mm of radius) // a handle that showed up by itself becomes the operation being worked
   }
@@ -321,6 +321,13 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     while (dv <= -180) dv += 360;
     const total = t.total + dv;
     return { ...s, drag: { ...s.drag, turned: { last: r.value, total } }, op: { ...s.op, value: Math.round((s.drag.base + total) * 1e6) / 1e6, typed: "", revField: 0 } };
+  }
+  if ("value" in r && s.op.kind === "edge" && s.op.twoDist && (s.drag.handle.id === "edge:d0" || s.drag.handle.id === "edge:d1")) {
+    // the arrow lying on a face (`in_2134`): the distance along that face; the other follows the first until it is set, and the first is made if only the second was pulled
+    const size = String(Math.max(0.01, Math.round((s.drag.base + r.value) * 100) / 100));
+    if (s.drag.handle.id === "edge:d0") return { ...s, op: { ...s.op, typed: size, mode: "chamfer", varField: 0 } };
+    const none = s.op.typed === "" && !(valueOf(s.op) ?? 0);
+    return { ...s, op: { ...s.op, endTyped: size, mode: "chamfer", varField: 1, ...(none ? { typed: size } : {}) } };
   }
   if ("value" in r && s.op.kind === "edge" && (s.drag.handle.id.startsWith("edge:cut:") || s.drag.handle.id === "edge:end")) {
     // the arrow at a cut or at the end of a size that changes along the edge: it sets the size there (out makes it larger for a fillet, smaller for a chamfer, as the arrow at the start does, `in_2130`)
@@ -746,6 +753,11 @@ export function doDragEnd(s: AppState, env?: Env): AppState {
   return { ...cleared, session: next, op: s.op.auto ? null : { ...s.op, value: null, typed: "" }, spread: null, hoverPoint: null };
 }
 
+/** The distance along a face that its arrow starts a drag from (`in_2134`): the typed one, else the pulled value; the second is the first until it is set. */
+function distanceBase(op: Op, second: boolean): number {
+  const first = op.typed !== "" ? Math.abs(Number(op.typed) || 0) : Math.abs(valueOf(op) ?? 0);
+  return second && (op.endTyped ?? "") !== "" ? Math.abs(Number(op.endTyped) || 0) : first;
+}
 /** The size at the cut or the end an arrow stands at, as the round has it now: what a drag of the arrow starts from (`in_2130`). */
 function stationBase(op: Op, id: string): number {
   const sz = stationSizes(op, Math.abs(valueOf(op) ?? 0));

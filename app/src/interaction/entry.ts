@@ -325,6 +325,14 @@ const boreNow = (g: { typed: string[]; internal: boolean }, shown: number[] | nu
  * the ones that are given. With more than four places the numbers are in a window instead (the chip's), and there are no bubbles.
  */
 export function stationEntries(op: Op, g: Gizmo | null): Entry[] {
+  if (g && op.kind === "edge" && op.twoDist && op.vary && g.handles.some((x) => x.id === "edge:d0")) { // two distances: a bubble at the tip of each face's arrow (`in_2134`)
+    const v = valueOf(op), first = op.typed !== "" ? op.typed.replace(/^-/, "") : v !== null && v !== 0 ? roundedText(Math.abs(v)) : "0";
+    const second = (op.endTyped ?? "") !== "" ? op.endTyped! : first, on = op.varField ?? 0;
+    return (["edge:d0", "edge:d1"] as const).map((id, i) => {
+      const h = g.handles.find((x) => x.id === id)!, typed = i === 0 ? op.typed !== "" : (op.endTyped ?? "") !== "";
+      return { fields: [{ label: i === 0 ? "Along the lit face" : "Along the other face", short: "", value: i === 0 ? first : second, active: on === i, typed, index: i, unit: "mm" }], unit: "mm", at: h.points[1]!, from: h.points[0]! };
+    });
+  }
   if (!g || op.kind !== "edge" || !op.variable || !op.vary || op.rimVary || op.twoDist || sectionsOf(op) + 1 > 4) return [];
   const v = valueOf(op);
   const sz = stationSizes(op, Math.abs(v ?? 0));

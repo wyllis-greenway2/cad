@@ -8310,3 +8310,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > okay clicking the fillet button doesn't actually do anything until you start dragging. I think it should let you select, and then whatever direction you drag the arrow does that operation and the other direction does the opposite operation. Also it should just be a little icon that looks like a fillet and swaps to look like a chamfer.
 (asks: the Fillet or Chamfer button chooses the kind at once; the arrow pulled out makes the chosen kind, pulled in the other; the bubble's swap is a little icon, a rounded corner that becomes a cut one)
 
+## in_2134 — 2026-12-07 — directive
+> also for to distance fillets, can we just have an arrow laying on each face? you can click and drag each one and it will show you the value and adjust etc
+(asks: Two distances has an arrow lying on each of the two faces, dragged to set the distance along that face, each with its value shown)
+

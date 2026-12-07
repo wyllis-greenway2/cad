@@ -250,6 +250,16 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
     const last = (op.edges ?? []).at(-1);
     // a size that changes along the edge (`in_2130`): an arrow at the start, one at each cut between the sections and one at the end, each sets its own size; the one at the start is the one that is pulled to make the round
     const stations = !!last?.ends && !!op.variable && !!op.vary && !op.rimVary && !op.twoDist;
+    // two distances (`in_2134`): an arrow lying on each of the two faces, from the edge into the face; each one sets the distance along its face
+    if (op.twoDist && op.vary && last?.ends && op.chamfer && op.chamfer.length > 1) {
+      const [a, b] = last.ends, e = normalize(sub(b, a)), n = op.chamfer.length, ix = (op.dfaceIx ?? 0) % n;
+      const into = (spec: string): Vec3 => {
+        const v = spec.split(",").map(Number), nrm: Vec3 = [v[0]!, v[1]!, v[2]!], p: Vec3 = [v[4]!, v[5]!, v[6]!];
+        const u = normalize(cross(e, nrm));
+        return dot(u, sub(p, last.mid)) >= 0 ? u : scale(u, -1);
+      };
+      return { centre: last.mid, handles: [arrowAlong("edge:d0", null, last.mid, into(op.chamfer[ix]!.spec), 1.6 * HALF * L), arrowAlong("edge:d1", null, last.mid, into(op.chamfer[(ix + 1) % n]!.spec), 1.6 * HALF * L)] };
+    }
     const handles: Handle[] = (op.edges ?? []).slice(-1).map((e, i) => arrowBoth(`edge:${i}`, stations ? e.ends![0] : e.mid, e.dir, HALF * L));
     if (stations) {
       const [a, b] = last!.ends!, n = sectionsOf(op);
