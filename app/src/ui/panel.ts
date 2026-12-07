@@ -1,16 +1,15 @@
 // The list card opened from the ⋯ menu (`in_132`): the bodies with their names, or the history of steps. It displays what the interaction layer says and reports which row was chosen.
 import { iconSvg } from "./icons.ts";
 import { slot, slotHeader, SLOT } from "./slot.ts";
-import { WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
+import { windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
 
 export interface PanelData { kind: string; title: string; rows: { /** its thing was just changed: it flashes once */ flash?: boolean; /** a step that is also the one body it made (`in_2029`): the body */ body?: string; pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; error?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
 export interface PanelHandlers { row(id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick"): void; action(id: string): void; go(id: string, /** to just before the step is made; or to the very beginning */ before?: boolean | "start"): void; tab(id: string): void; insert(): void; edit(id: string): void; set(id: string, key: string, value: number): void; link(id: string, key: string, expr: string): void; param(name: string, expr: string): void; rename(id: string, name: string): void; unparam(name: string): void; undo(): void; redo(): void; close(): void }
 
 export function createPanel(host: HTMLElement, h: PanelHandlers) {
   const el = document.createElement("div");
-  el.style.cssText = `position:fixed;left:${SLOT.left}px;top:${SLOT.top}px;display:none;width:${SLOT.width}px;max-width:calc(100vw - ${2 * SLOT.left}px);max-height:${SLOT.maxHeight};overflow:auto;` + WINDOW + ";z-index:9;user-select:none;-webkit-user-select:none"; // (every window on the left is this one, `in_2074`)
+  el.style.cssText = `position:fixed;left:${SLOT.left}px;top:${SLOT.top}px;display:none;width:${SLOT.width}px;max-width:calc(100vw - ${2 * SLOT.left}px);max-height:${SLOT.maxHeight};` + WINDOW + ";z-index:9;user-select:none;-webkit-user-select:none"; // (every window on the left is this one, `in_2074`)
   host.appendChild(el);
-  windowScroll(el);
   let sig = "";
   let shut = true, wasList = false;
   const btn = (text: string, title: string, on: () => void): HTMLElement => {
@@ -34,7 +33,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       const now = JSON.stringify(p);
       if (now === sig) return;
       sig = now;
-      el.replaceChildren();
+      const { head, body } = windowFrame(el); // (a header that stays and a body that scrolls under it, `in_2123`: the cross and the tabs do not scroll over the rows)
       const lists = p.kind === "history" || p.kind === "bodies" || p.kind === "sketches"; // (the History list has its three buttons at the top and nothing else: no title, no undo and redo, no cross; its icon closes it, `in_1988`)
       // the History list keeps one width, with room kept for its scroll bar, and has no words above its rows (`in_1991`): it stood wider and narrower as a line of words came and went and as the scroll bar showed
       el.style.width = `${SLOT.width}px`;
@@ -42,20 +41,18 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       Object.assign(el.style, { left: `${SLOT.left}px`, top: `${SLOT.top}px`, maxHeight: SLOT.maxHeight });
       el.style.boxSizing = "border-box";
       wasList = lists;
-      el.style.overflowY = "auto"; // (the room for the scroll bar is always kept, so the bar coming and going does not move the rows)
-      el.style.setProperty("scrollbar-gutter", "stable");
-      if (!lists) el.appendChild(slotHeader(p.title)); // (the corner's cross closes it)
+      if (!lists) head.appendChild(slotHeader(p.title)); // (the corner's cross closes it)
       if (p.tabs?.length) {
         const bar = document.createElement("div");
         bar.style.cssText = `display:flex;flex-wrap:wrap;gap:4px;align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;padding:0 4px 4px ${lists ? ICON_AT.size + 2 : 4}px`;
         for (const t of p.tabs) { const b = btn(t.label, "", () => { if (!t.on) h.tab(t.id); }); b.style.cssText += `;flex:1 0 auto;height:32px;padding:0 8px;${t.on ? `background:${ROW_LIT};font-weight:600` : ""}`; if (t.on) b.onpointerleave = () => (b.style.background = ROW_LIT); bar.appendChild(b); }
-        el.appendChild(bar);
+        head.appendChild(bar);
       }
       if (p.actions?.length) {
         const bar = document.createElement("div");
         bar.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;padding:0 4px 6px";
         for (const a of p.actions) { const b = btn(a.label, a.title, () => h.action(a.id)); b.style.cssText += ";padding:0 8px;font-size:12px;border:1px solid #cfd0d4"; bar.appendChild(b); }
-        el.appendChild(bar);
+        head.appendChild(bar);
       }
       if (p.insert) {
         const bar = document.createElement("div");
@@ -63,7 +60,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         const b = btn(p.insert.on ? "Inserting here: stop" : "Insert here", p.insert.on ? "Go back to dropping the faded steps when something is made here" : "What is made now goes in at this step, and the faded steps after it are made again", h.insert);
         b.style.cssText += `;padding:0 8px;font-size:12px;border:1px solid #cfd0d4;${p.insert.on ? "background:#dff1f0;font-weight:600" : ""}`;
         bar.appendChild(b);
-        el.appendChild(bar);
+        head.appendChild(bar);
       }
       const listKind = p.kind === "history" || p.kind === "bodies" || p.kind === "sketches";
       const drawSections = () => {
@@ -79,11 +76,11 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
             if (l.label) line.append(a, b); else { b.style.color = "#6b6e75"; line.append(b); }
             box.appendChild(line);
           }
-          el.appendChild(box);
+          body.appendChild(box);
         }
       };
       if (!listKind) drawSections();
-      if (p.note && !lists) { const note = document.createElement("div"); note.textContent = p.note; note.style.cssText = "padding:0 8px 6px;font-size:12px;color:#6b6e75"; el.appendChild(note); }
+      if (p.note && !lists) { const note = document.createElement("div"); note.textContent = p.note; note.style.cssText = "padding:0 8px 6px;font-size:12px;color:#6b6e75"; body.appendChild(note); }
       // the bar of the history (`in_1986`): it lies under the step the model is at; dragged up or down the list, the model goes to the step it is let over
       const bar = (): HTMLElement => {
         const b = document.createElement("div");
@@ -100,7 +97,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
             if (id && id !== last) { last = id; h.go(id); }
             else if (!id && before && `<${before}` !== last) { last = `<${before}`; h.go(before, true); }
             else if (!hit && last !== "^") { // (above the first row: the very beginning, before anything was drawn, `in_2001`)
-              const first = el.querySelector("[data-step],[data-before]") as HTMLElement | null;
+              const first = body.querySelector("[data-step],[data-before]") as HTMLElement | null;
               if (first && ev.clientY < first.getBoundingClientRect().top) { last = "^"; h.go("", "start"); }
             }
           };
@@ -114,7 +111,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       let waiting: HTMLElement[] = []; // (the sketch rows that stand before the next step's row)
       let barPut = p.kind !== "history" || !p.rows.some((r) => !r.child && !r.pickId);
       for (const r of p.rows) {
-        if (!barPut && r.future) { el.appendChild(bar()); barPut = true; }
+        if (!barPut && r.future) { body.appendChild(bar()); barPut = true; }
         const row = document.createElement("div");
         const isBody = r.hidden !== undefined && !r.body; // (a step's row that is also its one body is the step's row, `in_2029`) // (a body's row looks and works the same in every list, `in_1993`)
         if (p.kind === "history" && r.future && r.id.startsWith("later:")) { if (lastStep) row.dataset.step = lastStep; } // (a body to come: the bar over it is the bar over its step)
@@ -189,7 +186,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         else if (p.kind === "history" && !isBody) { row.title = r.future ? "A step that comes after: go to it" : "Choose this step: what it is about is lit"; row.addEventListener("click", () => (r.future ? h.go(row.dataset.step ?? r.id) : h.row(r.id, "select"))); } // (a step's row is chosen, and what it is about is lit; the bar and the pencil are what go to it, `in_2007`)
         if (r.current) label.style.fontWeight = "600";
         if (r.flash) (row as { animate?: HTMLElement["animate"] }).animate?.([{ background: "#1ab8b3" }, { background: r.active || r.current ? ROW_LIT : "transparent" }], { duration: 800, easing: "ease-out" }); // (its thing was just changed, `in_2014`)
-        el.appendChild(row);
+        body.appendChild(row);
         if (r.open && r.fields) {
           const box = document.createElement("div");
           box.style.cssText = "display:flex;flex-direction:column;gap:4px;padding:2px 8px 8px 20px";
@@ -207,10 +204,10 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
             line.append(name, input);
             box.appendChild(line);
           }
-          el.appendChild(box);
+          body.appendChild(box);
         }
       }
-      if (!barPut) el.appendChild(bar());
+      if (!barPut) body.appendChild(bar());
       if (listKind) drawSections();
       if (p.kind === "parameters") {
         const add = document.createElement("div");
@@ -220,10 +217,10 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         const go = () => { const n = nm.value.trim(), x = ex.value.trim(); if (n && x) { h.param(n, x); } };
         ex.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
         add.append(nm, ex, btn("+", "Add this parameter", go));
-        el.appendChild(add);
+        body.appendChild(add);
       }
-      if (!p.rows.length && p.kind !== "parameters" && !p.sections) { const none = document.createElement("div"); none.textContent = "—"; none.style.cssText = "padding:6px 8px;opacity:.5"; el.appendChild(none); }
-      el.style.display = "block";
+      if (!p.rows.length && p.kind !== "parameters" && !p.sections) { const none = document.createElement("div"); none.textContent = ({ history: "No history", sketches: "No sketches", bodies: "No bodies", groups: "No groups", constraints: "No constraints" } as Record<string, string>)[p.kind] ?? "Nothing here"; none.style.cssText = "padding:6px 8px;opacity:.5"; body.appendChild(none); }
+      el.style.display = "flex";
       if (wasShut) slot.take("list", el, h.close); // (out of its icon, `in_2000`)
     },
   };

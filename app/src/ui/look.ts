@@ -103,3 +103,14 @@ export function windowScroll(el: HTMLElement): void {
   st.textContent = ".cad-window::-webkit-scrollbar{width:10px}.cad-window::-webkit-scrollbar-track{background:transparent;margin:20px 0}.cad-window::-webkit-scrollbar-thumb{background:#c9cbd0;border-radius:5px;border:3px solid #fff}.cad-window::-webkit-scrollbar-button{display:none}@supports not selector(::-webkit-scrollbar){.cad-window{scrollbar-width:thin;scrollbar-color:#c9cbd0 transparent}}";
   document.head.appendChild(st);
 }
+
+/** A window with a header that stays and a body that scrolls under it (`in_2123`): the ⋯ list and the History list are built the same, so a long one of either scrolls the same way and the icon in the corner never covers a row. */
+export function windowFrame(el: HTMLElement): { head: HTMLDivElement; body: HTMLDivElement } {
+  const head = document.createElement("div"), body = document.createElement("div");
+  head.style.cssText = "flex:none";
+  body.style.cssText = "flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-gutter:stable";
+  windowScroll(body);
+  Object.assign(el.style, { flexDirection: "column", overflow: "hidden" });
+  el.replaceChildren(head, body);
+  return { head, body };
+}

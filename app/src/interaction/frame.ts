@@ -864,7 +864,7 @@ function measureLine(op: Op | null, grab: AppState["grab"]): [Vec3, Vec3] | null
   }
   return null;
 }
-const withMeasure = (p: Preview | null, line: [Vec3, Vec3] | null): Preview | null => (line ? { ...(p ?? { segments: [], circle: null, cursor: null }), guides: [...(p?.guides ?? []), line], dots: [...(p?.dots ?? []), line[0], line[1]] } : p);
+const withMeasure = (p: Preview | null, line: [Vec3, Vec3] | null): Preview | null => (line ? { ...(p ?? { segments: [], circle: null, cursor: null }), guides: [...(p?.guides ?? []), line], dots: [...(p?.dots ?? []), line[0], line[1]], dotNormal: normalize(sub(line[1], line[0])) } : p);
 
 function withGhost(base: Preview | null, s: AppState): Preview | null {
   const op = s.op;

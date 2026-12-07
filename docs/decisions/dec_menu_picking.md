@@ -63,3 +63,7 @@ It changes how every operation of the menu starts; kept the select-first path so
 - **Undo and Redo** are round buttons either side of X Y Z at the bottom of the page (dimmed when there is nothing to do), not rows of the ⋯ list.
 - *Show cuts* draws the cutting tools of cuts (holes, pockets) as ghost bodies: all of them when on, otherwise only those of the selected figure (`dec_cut_tools`).
 - Icon options for Drives (an engine block), the bearings (more 3D) and the gearbox (gears in a box) were offered as a sheet; the pick is not made yet.
+
+## One window frame for ⋯ and History (`in_2123`)
+`ui/look.ts` `windowFrame`: a header that stays and a body that scrolls under it. The History list (X corner, tabs, Actions, Insert in the header) and the ⋯ list (the icon's room in the header) are both built on it, so a long list of either scrolls the same way and the cross never covers a row. An empty list says *No history*, *No sketches*, *No bodies* (and likewise groups, constraints) instead of a dash. The Drives icon is a round block with a bore and three plates over it. The ends of a pull's measuring line are amber circles lying on the surfaces, square to the line (`Preview.dotNormal`), not spheres.
+

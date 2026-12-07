@@ -1,12 +1,11 @@
 // The menu (a right click, a long press, the two-finger click): a short list at the pointer. It displays what the actions service says and reports which row was chosen.
-import { WINDOW, WINDOW_ROW, ROW_HOVER, ICON_AT, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
+import { windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ICON_AT, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
 export interface Row { id: string; label: string; enabled: boolean; why: string | null; group?: string }
 
 export function createMenu(host: HTMLElement, onChoose: (id: string) => void, onBlocked: (why: string) => void = () => {}) {
   const el = document.createElement("div");
-  el.style.cssText = "position:fixed;display:none;min-width:180px;" + WINDOW + ";z-index:10;max-height:calc(100vh - 16px);overflow-y:auto;user-select:none;-webkit-user-select:none";
+  el.style.cssText = "position:fixed;display:none;min-width:180px;" + WINDOW + ";z-index:10;max-height:calc(100vh - 16px);user-select:none;-webkit-user-select:none";
   host.appendChild(el);
-  windowScroll(el);
   let shut = true; // (closed, or going back into its icon)
   let fromIcon = false;
   el.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -14,9 +13,9 @@ export function createMenu(host: HTMLElement, onChoose: (id: string) => void, on
   return {
     show(x: number | "icon", y: number, list: Row[], extra: Row[] = []) {
       rows = [...list, ...extra];
-      el.replaceChildren();
+      const { head, body } = windowFrame(el); // (the same frame as the History list: a header that stays, the rows scrolling under it, `in_2123`)
       for (const [i, r] of rows.entries()) {
-        if (i > 0 && (i === list.length || (rows[i - 1]!.group ?? "") !== (r.group ?? ""))) { const hr = document.createElement("div"); hr.style.cssText = "height:1px;background:#e4e5e8;margin:4px 6px"; el.appendChild(hr); }
+        if (i > 0 && (i === list.length || (rows[i - 1]!.group ?? "") !== (r.group ?? ""))) { const hr = document.createElement("div"); hr.style.cssText = "height:1px;background:#e4e5e8;margin:4px 6px"; body.appendChild(hr); }
         const b = document.createElement("div");
         b.textContent = r.label;
         b.style.cssText = `${WINDOW_ROW};cursor:${r.enabled ? "pointer" : "default"};opacity:${r.enabled ? 1 : 0.4}`; // tap targets of about 44 px
@@ -25,14 +24,15 @@ export function createMenu(host: HTMLElement, onChoose: (id: string) => void, on
           b.addEventListener("pointerleave", () => (b.style.background = ""));
           b.addEventListener("pointerup", (e) => { e.stopPropagation(); onChoose(r.id); });
         } else if (r.why) b.addEventListener("pointerup", (e) => { e.stopPropagation(); onBlocked(r.why!); }); // (a dimmed row says why when it is pressed: no long tooltips, `in_541`)
-        el.appendChild(b);
+        body.appendChild(b);
       }
       const was = shut;
       shut = false;
       stay(el);
-      el.style.display = "block";
+      el.style.display = "flex";
       if (x === "icon") { // (out of the ⋯ icon, upper right: the icon is the window's corner and its cross, `in_2000`)
-        Object.assign(el.style, { left: "", right: `${ICON_AT.side}px`, top: `${ICON_AT.top}px`, paddingTop: `${ICON_AT.size + 2}px`, maxHeight: `calc(100vh - ${ICON_AT.top + 8}px)`, boxSizing: "border-box" });
+        Object.assign(el.style, { left: "", right: `${ICON_AT.side}px`, top: `${ICON_AT.top}px`, maxHeight: `calc(100vh - ${ICON_AT.top + 8}px)`, boxSizing: "border-box" });
+        head.style.height = `${ICON_AT.size + 2}px`; // (the room of the icon at the corner, which is the cross)
         fromIcon = true;
         if (was) growFrom(el, "right");
         return;
@@ -40,7 +40,7 @@ export function createMenu(host: HTMLElement, onChoose: (id: string) => void, on
       const w = el.offsetWidth;
       const h = el.offsetHeight;
       fromIcon = false;
-      Object.assign(el.style, { right: "", paddingTop: "" });
+      Object.assign(el.style, { right: "" });
       el.style.left = `${Math.max(4, Math.min(x, window.innerWidth - w - 4))}px`;
       el.style.top = `${Math.max(4, Math.min(y, window.innerHeight - h - 4))}px`;
     },
