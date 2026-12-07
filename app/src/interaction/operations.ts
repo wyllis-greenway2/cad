@@ -160,6 +160,8 @@ export interface Op {
   twoDist?: boolean;
   /** the setting of the bar, Fillet or Chamfer (`in_2130`): a typed number is of this kind; pulling the arrow sets it from the way it is pulled (out a fillet, in a chamfer) */
   mode?: "fillet" | "chamfer";
+  /** a round or chamfer's face pulled to change its step: the kind it is to be after (the bubble's icon swaps it, `in_2138`) */
+  roundMode?: "fillet" | "chamfer";
   /** the kind that was chosen (the bar or the bubble's icon): the arrow pulled out makes it, pulled in makes the other (`in_2133`) */
   pick?: "fillet" | "chamfer";
   /** the faces of the edges as they stood before any size was made (`in_2126`) */
@@ -976,7 +978,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     if (v === 0) return null;
     return { type: "batch", commands: op.faces.map((f, k): Command => ({ type: "addStep", step: { id: `${id}f${k}`, type: "pushPull", parts: [op.parts[k]!], params: { depth: v, ...faceParams({ ...op, normal: f.normal, origin: f.origin }), ...stableName(scene, op.parts[k]), ...(op.faceKind === "extend" ? { extend: 1 } : {}) } } })) };
   }
-  if (op.kind === "pushpull" && op.edit && !op.noEdit && (op.faceKind ?? "move") === "move") return v === 0 ? null : editCommand(scene, op.edit, v);
+  if (op.kind === "pushpull" && op.edit && !op.noEdit && (op.faceKind ?? "move") === "move") return v === 0 && !(op.edit.kind === "edgeSize" && op.roundMode && op.roundMode !== (op.edit.mode ?? "fillet")) ? null : editCommand(scene, op.edit, v ?? 0, op.roundMode);
   if (op.kind === "pushpull") {
     if (v === 0) return null;
     const params: Record<string, string | number> = { depth: v, ...faceParams(op), ...stableName(scene, op.parts[0]), ...(op.faceKind === "extend" ? { extend: 1 } : {}) };

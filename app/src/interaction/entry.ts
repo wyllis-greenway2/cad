@@ -82,7 +82,7 @@ export function entryOf(scene: Scene, tool: Tool | null, op: Op | null): Entry |
       const all = [f("Sections: how many equal parts the edge is cut into (1 to 8)", "Sections", String(n), 99, op.sections !== undefined, ""), f("Size at the start of the edge", "Start", first, 0, op.typed !== ""), ...cuts, ...(op.rimVary ? [] : [f("Size at the end of the edge", "End", second, 1, (op.endTyped ?? "") !== "")])];
       return { swap: edgeIsChamfer(op) ? "chamfer" as const : "fillet" as const, fields: all, unit: op.unit ?? OP_UNIT[op.kind] }; // (round a rim there is no end: the size comes back to the start)
     }
-    return { ...(op.kind === "edge" && !op.twoDist ? { swap: edgeIsChamfer(op) ? "chamfer" as const : "fillet" as const } : {}), fields: [{ label, ...(op.curved ? { short: "Ø" } : {}), value: op.typed !== "" ? op.typed.replace(/^-/, "") : shown === null ? "0" : roundedText(shown), active: true, typed: op.typed !== "" || isLocked(scene, op), pullLock: true }], unit: op.unit ?? OP_UNIT[op.kind] };
+    return { ...(op.kind === "edge" && !op.twoDist ? { swap: edgeIsChamfer(op) ? "chamfer" as const : "fillet" as const } : op.kind === "pushpull" && op.edit?.kind === "edgeSize" ? { swap: op.roundMode ?? op.edit.mode ?? "fillet" } : {}), fields: [{ label, ...(op.curved ? { short: "Ø" } : {}), value: op.typed !== "" ? op.typed.replace(/^-/, "") : shown === null ? "0" : roundedText(shown), active: true, typed: op.typed !== "" || isLocked(scene, op), pullLock: true }], unit: op.unit ?? OP_UNIT[op.kind] };
   }
   if (tool && tool.kind === "model" && tool.model && modelCutsBody(tool.model.kind) && !tool.points.length) { // (Cut spokes with no body yet: the box is up, and says to click the round body, `in_1254`)
     const e = modelEntry(scene, tool);

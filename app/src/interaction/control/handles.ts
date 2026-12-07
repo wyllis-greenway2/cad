@@ -348,10 +348,11 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     const hit = pullSnap(sceneOf(s.session), s.op.origin, s.op.normal, v, s.op.parts, s.op.made ? s.drag.base : null, nearTolMm(s.cam), onPage(pr, env));
     return { ...s, bodySnap: hit ? [hit.snap] : [], op: { ...s.op, value: hit ? hit.value : v, typed: "", rot: ["", "", ""] as [string, string, string] } };
   }
-  if ("value" in r && s.op.kind === "edge") { // the arrow pulled out makes the kind that was chosen (Fillet unless Chamfer was), pulled in makes the other (`in_2133`)
-    const pull = Math.round((s.drag.base + r.value) * 1e6) / 1e6, pick = s.op.pick ?? "fillet";
+  if ("value" in r && s.op.kind === "edge") { // the first way the arrow is pulled makes the kind that was chosen (Fillet unless Chamfer was), the other way the other kind (`in_2133`, `in_2138`)
+    const side: 1 | -1 = s.drag.side ?? (Math.abs(r.value) < 1e-6 ? 1 : r.value > 0 ? 1 : -1), pick = s.op.pick ?? "fillet";
+    const pull = Math.round((s.drag.base + side * r.value) * 1e6) / 1e6; // (more along the first way is more of the chosen kind; back past nothing is the other kind)
     const kind = pull < 0 ? (pick === "fillet" ? "chamfer" : "fillet") : pick;
-    return { ...s, op: { ...s.op, value: Math.abs(pull) * (kind === "chamfer" ? -1 : 1), ...(pull !== 0 ? { mode: kind } : {}), typed: "", rot: ["", "", ""] as [string, string, string], ...(s.drag.handle.axis !== null ? { axis: s.drag.handle.axis } : {}) } };
+    return { ...s, drag: { ...s.drag, ...(s.drag.side === undefined && Math.abs(r.value) >= 1e-6 ? { side } : {}) }, op: { ...s.op, value: Math.abs(pull) * (kind === "chamfer" ? -1 : 1), ...(pull !== 0 ? { mode: kind } : {}), typed: "", rot: ["", "", ""] as [string, string, string], ...(s.drag.handle.axis !== null ? { axis: s.drag.handle.axis } : {}) } };
   }
   if ("value" in r) return { ...s, op: { ...s.op, value: Math.round((s.drag.base + r.value) * 1e6) / 1e6, ...(s.op.kind === "edge" && s.drag.base + r.value !== 0 ? { mode: s.drag.base + r.value < 0 ? "chamfer" as const : "fillet" as const } : {}), typed: "", rot: ["", "", ""] as [string, string, string], ...(s.drag.handle.axis !== null ? { axis: s.drag.handle.axis } : {}) } };
   if (s.drag.handle.kind === "pane" && s.op.kind === "scale" && s.drag.handle.offset) { // a pane of the scale: both its axes by the same factor, how many times as far from the middle as where it was taken

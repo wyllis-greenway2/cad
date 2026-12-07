@@ -25,7 +25,7 @@ export type FaceEdit =
   /** the side of an extruded sketch: the sketch's corners on that side move along the face's outward normal */
   | { kind: "side"; corners: Ref[]; normal: Vec3 }
   /** a fillet or chamfer face: the size of the step that rounded or bevelled the edge (pulling the face out towards the sharp corner makes it smaller) */
-  | { kind: "edgeSize"; step: string; value: number }
+  | { kind: "edgeSize"; step: string; value: number; /** the second distance of a chamfer with two (`dec_chamfer_two_distances`) */ d2?: number; /** what the step made */ mode?: "fillet" | "chamfer" }
   | { kind: "radius"; circle: Ref; radius: number; convex: boolean; /** a locked diameter on the circle, which has to be the one changed */ diameter?: string; /** the circle was cut into arcs by lines and is gone: `circle` is the arc of the sketch this wall comes from, and its two ends move along the lines they are on */ arc?: true };
 
 const near = (a: number, b: number, tol = 1e-3) => Math.abs(a - b) <= tol;
@@ -203,8 +203,12 @@ function edgeStep(scene: Scene, face: Plane): FaceEdit | null {
     for (let i = 0; i + 2 < m.length; i += 3) { const q = applyPoint(back, [m[i]!, m[i + 1]!, m[i + 2]!]); for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k]!, q[k]!); hi[k] = Math.max(hi[k]!, q[k]!); } }
     const size = Math.min(...[0, 1, 2].map((k) => hi[k]! - lo[k]!));
     const value = Number(st.params.value);
-    if (Number.isFinite(value) && near(value, size, 2e-3)) found.push({ kind: "edgeSize", step: st.id, value });
-    else if (Number.isFinite(value) && value > size && size > 1e-6) over.push({ kind: "edgeSize", step: st.id, value: size });
+    const d2 = st.params.d2 !== undefined && String(st.params.face ?? "").split(",").length === 7 ? Number(st.params.d2) : NaN; // (a chamfer with two distances: the face is as narrow as the smaller, `in_2138`)
+    const mode: "fillet" | "chamfer" = st.params.mode === "chamfer" ? "chamfer" : "fillet";
+    const reach = Number.isFinite(d2) && d2 > 0 ? Math.min(value, d2) : value;
+    const made: FaceEdit = { kind: "edgeSize", step: st.id, value, ...(Number.isFinite(d2) ? { d2 } : {}), mode };
+    if (Number.isFinite(value) && near(reach, size, 2e-3)) found.push(made);
+    else if (Number.isFinite(value) && reach > size && size > 1e-6) over.push({ ...made, value: Number.isFinite(d2) && d2 > 0 ? value * (size / reach) : size, ...(Number.isFinite(d2) ? { d2: d2 * (size / reach) } : {}) });
   }
   // (a face no step fits by its size, and one step that asked for more: it is that step's, at the size it has, so it keeps its arrow)
   return found.length === 1 ? found[0]! : !found.length && over.length === 1 && !!face.rounded ? over[0]! : null;
@@ -224,7 +228,7 @@ export function faceEdit(scene: Scene, ref: Ref): FaceEdit | null {
 }
 
 /** The command that moves the face by `v` along its outward normal (a negative `v` pushes it in), or null when that is no size at all. */
-export function editCommand(scene: Scene, edit: FaceEdit, v: number): Command | null {
+export function editCommand(scene: Scene, edit: FaceEdit, v: number, mode?: "fillet" | "chamfer"): Command | null {
   if (edit.kind === "stepDepth") {
     const depth = edit.depth + v;
     // pulled all the way back to nothing: it is a sketch again, the step that extruded it goes and the drawing stays (`in_387`)
@@ -233,7 +237,14 @@ export function editCommand(scene: Scene, edit: FaceEdit, v: number): Command | 
   if (edit.kind === "edgeSize") {
     const value = Math.round((edit.value - v) * 1e6) / 1e6;
     // pulled all the way back to nothing: there is no fillet or chamfer any more, the step that made it goes
-    return value > 1e-6 ? { type: "setStepParams", id: edit.step, params: { value } } : { type: "removeStep", id: edit.step };
+    if (!(value > 1e-6)) return { type: "removeStep", id: edit.step };
+    // (a chamfer of two distances keeps the way its two relate: both change together; the kind can be swapped, `in_2138`: a fillet has no second distance, so the face that said it is let go)
+    const was = edit.mode ?? "fillet", now = mode ?? was;
+    const params: Record<string, number | string> = { value };
+    if (edit.d2 !== undefined && edit.value > 0) params.d2 = Math.round(edit.d2 * (value / edit.value) * 1e6) / 1e6;
+    if (now !== was) params.mode = now;
+    if (now === "fillet" && edit.d2 !== undefined) params.face = "";
+    return { type: "setStepParams", id: edit.step, params };
   }
   if (edit.kind === "side") {
     const nf = edit.normal;
