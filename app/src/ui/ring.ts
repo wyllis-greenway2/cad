@@ -1,5 +1,5 @@
 // The right-click menu (`in_133`, `in_143`): the operations as little round bubbles in the style of the constraint bubbles, laid in a ring around the click point. Each shows its icon, the
-// words are in the tooltip; one that cannot start from what is selected is dimmed. A bubble with sub-items opens them as a new ring that unfolds from it (and the bubble itself turns into a ✕
+// words are in the tooltip; none is drawn faded (`in_2106`): one that cannot start from what is selected says what it needs when pressed. A bubble with sub-items opens them as a new ring that unfolds from it (and the bubble itself turns into a ✕
 // that closes them again); the rings are all the same size and share a centre. It displays what the interaction layer says and reports which was chosen.
 import { iconKey } from "./icons.ts";
 import { roundButton } from "./look.ts";
@@ -45,12 +45,11 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
   };
   const pos = (a: number, out = false) => { const r = C.R + (out ? ROW : 0); return { left: Math.round(C.x + Math.cos(a) * r - SIZE / 2), top: Math.round(C.y + Math.sin(a) * r - SIZE / 2) }; };
   const bubble = (it: RingItem, at: { left: number; top: number }, from: { left: number; top: number } | null, k: number, go: () => void) => {
-    const live = it.enabled;
-    const faint = !it.enabled || !!it.dim;
+    const live = it.enabled; // (what pressing it does: it runs, or it says what it needs and the ring stays; no bubble is drawn faded, `in_2106`: every one looks the same, and the reason comes when it is pressed)
     const start = from ?? at;
     // (the same round button as every other, standing where the ring puts it; the reason an option cannot be used is said when it is pressed, `in_538`)
-    const b = roundButton({ icon: iconKey(it.icon), size: SIZE, tone: it.id === "back" ? "danger" : "light", title: it.label, live });
-    b.style.cssText += `;position:absolute;left:${start.left}px;top:${start.top}px;opacity:${from ? 0 : faint ? 0.38 : 1};transform:scale(${from ? 0.4 : 1})`;
+    const b = roundButton({ icon: iconKey(it.icon), size: SIZE, tone: it.id === "back" ? "danger" : "light", title: it.label });
+    b.style.cssText += `;position:absolute;left:${start.left}px;top:${start.top}px;opacity:${from ? 0 : 1};transform:scale(${from ? 0.4 : 1})`;
     if (live) b.addEventListener("pointerup", (e) => { e.stopPropagation(); go(); });
     else b.addEventListener("pointerup", (e) => { e.stopPropagation(); onBlocked(it.id); }); // (a dimmed option says why it cannot be used, and the ring stays open)
     acts.set(b, { live, id: it.id, go });
@@ -58,7 +57,7 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
     if (from) {
       void b.offsetWidth; // (so the start is drawn before the move)
       b.style.transition = `left ${MS}ms cubic-bezier(.2,.8,.2,1) ${k * STAGGER}ms,top ${MS}ms cubic-bezier(.2,.8,.2,1) ${k * STAGGER}ms,opacity ${MS}ms ${k * STAGGER}ms,transform ${MS}ms cubic-bezier(.2,.8,.2,1) ${k * STAGGER}ms`;
-      b.style.left = `${at.left}px`; b.style.top = `${at.top}px`; b.style.opacity = faint ? "0.38" : "1"; b.style.transform = "scale(1)";
+      b.style.left = `${at.left}px`; b.style.top = `${at.top}px`; b.style.opacity = "1"; b.style.transform = "scale(1)";
     }
     return b;
   };
