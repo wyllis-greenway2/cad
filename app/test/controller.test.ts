@@ -71,7 +71,7 @@ test("a selected face across a world axis lights that axis's button; the eye is 
   assert.equal(f.lookHint?.axis, "X", "the face lies across the X axis");
   assert.equal(f.lookHint?.sign, 1, "and the camera sees it from the + end");
   assert.ok(!f.annotations.some((a) => a.kind === "eye"), "no eye bubble on the screen");
-  assert.ok(reduce(st, { type: "menu", x: 400, y: 300, button: true }, env).menu!.items.some((i) => i.id === "view:eye"), "the ring's eye is one action");
+  assert.ok(reduce(st, { type: "menu", x: 400, y: 300, button: true }, env).menu!.items.find((i) => i.id === "view")!.children!.some((i) => i.id === "view:eye"), "the View ring holds the cross section");
   const turned = reduce(st, { type: "runAction", id: "look" }, env);
   assert.ok(turned.anim, "and it turns the view");
   st = settle(turned);
@@ -204,7 +204,7 @@ test("the menu: a right click offers the operations on what is selected and does
   assert.deepEqual(selection(st.session), [a.circle, b.circle]);
   const [x, y] = px(st, [63, 0, 0]);
   st = reduce(st, { type: "menu", x, y }, env);
-  assert.deepEqual(st.menu!.items.map((i) => i.label), ["Sketch", "Constraints", "Shape", "Models", "Move", "Repeat", "Select", "Cross section", "Delete"], "the right click offers the operations (constraints are on the left click)");
+  assert.deepEqual(st.menu!.items.map((i) => i.label), ["Sketch", "Constraints", "Shape", "Models", "Move", "Repeat", "Select", "View", "Delete"], "the right click offers the operations (constraints are on the left click)");
   assert.ok(flat(st.menu!.items).find((i) => i.id === "delete")!.enabled);
   assert.deepEqual(flat(st.menu!.items).map((i) => i.label).slice(0, 5), ["Rectangle", "Circle", "Polygon", "Line", "Curve"], "and the categories hold the tools");
   const radiusBefore = (scene(st.session).parts[b.circle] as { radius: number }).radius;

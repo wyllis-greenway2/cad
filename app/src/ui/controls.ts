@@ -1,7 +1,7 @@
 import { iconSvg } from "./icons.ts";
 // The small controls on the page: the ⋯ menu button (for a phone, where there is no right click) and the X Y Z buttons at the right edge, lower right (`in_068`).
 // They report what was pressed; the interaction layer decides what it means.
-export interface ControlHandlers { menu(x: number, y: number): void; look(plane: "X" | "Y" | "Z" | "N"): void; /** the icon of the History list, upper left (`in_1986`) */ list(name: "history"): void }
+export interface ControlHandlers { menu(x: number, y: number): void; look(plane: "X" | "Y" | "Z" | "N"): void; /** the icon of the History list, upper left (`in_1986`) */ list(name: "history"): void; /** the round Undo and Redo buttons either side of X Y Z (`in_2122`) */ step(which: "undo" | "redo"): void }
 
 export function createControls(host: HTMLElement, h: ControlHandlers) {
   const css = "position:fixed;z-index:7;user-select:none;-webkit-user-select:none;touch-action:manipulation;";
@@ -42,7 +42,20 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     return b;
   });
 
+  // Undo and Redo, one either side of X Y Z at the bottom (`in_2122`; they left the ⋯ list): dimmed while there is nothing to undo or redo
+  const steps = (["undo", "redo"] as const).map((which) => {
+    const b = document.createElement("div");
+    b.innerHTML = iconSvg(which);
+    b.title = which === "undo" ? "Undo" : "Redo";
+    b.style.cssText = css + "display:none;width:34px;height:34px;border-radius:17px;box-sizing:border-box;display:none;align-items:center;justify-content:center;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)";
+    b.addEventListener("click", (e) => { e.stopPropagation(); if (b.dataset.off !== "1") h.step(which); });
+    host.appendChild(b);
+    return b;
+  });
+
   return {
+    /** Undo and Redo are dimmed when there is nothing to undo or redo. */
+    canStep(undo: boolean, redo: boolean) { [undo, redo].forEach((on, i) => { const b = steps[i]!; b.dataset.off = on ? "" : "1"; b.style.opacity = on ? "1" : "0.35"; b.style.cursor = on ? "pointer" : "default"; }); },
     /** The ⋯ button shows a cross while its menu is open, and stands above the menu so it can always be tapped to close it (`in_384`). */
     /** The icon is lit while the History list is open (all steps, or one of its filters). */
     listOpen(name: string | null) { for (const l of lists) { const on = name === "history" || name === "bodies" || name === "sketches"; if (l.b.dataset.on !== (on ? "1" : "")) { l.b.dataset.on = on ? "1" : ""; turn(l.b, on, l.name, l.title); } } },
@@ -74,10 +87,17 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     /** Place the buttons at the bottom of the page, in the middle, side by side (X on the left): a trial, `in_2012`; they stood at the right edge, lower right, one above the other. */
     update(pageW: number, pageH: number, margin: number, button: number) {
       const step = button + 6, left = Math.round(pageW / 2 - (2 * step + button) / 2);
+      const top = `${pageH - margin - button - (parseFloat(document.documentElement.style.getPropertyValue("--status-h")) || 0)}px`;
       buttons.forEach((b, i) => {
         b.style.display = "block";
         b.style.left = `${left + i * step}px`;
-        b.style.top = `${pageH - margin - button - (parseFloat(document.documentElement.style.getPropertyValue("--status-h")) || 0)}px`;
+        b.style.top = top;
+      });
+      steps.forEach((b, i) => { // (Undo on the left of X, Redo on the right of Z)
+        b.style.display = "flex";
+        b.style.width = b.style.height = `${button}px`; b.style.borderRadius = `${button / 2}px`;
+        b.style.left = `${i === 0 ? left - step : left + 3 * step}px`;
+        b.style.top = top;
       });
     },
   };

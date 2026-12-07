@@ -70,19 +70,6 @@ test("[in_1978] the pencil of the open sketch closes it, and so does Escape with
   assert.equal(st.session.sketchNow ?? null, null);
 });
 
-test("[in_1978] Edit sketch in the ring opens the sketch a selected part belongs to, and asks for one when nothing of a sketch is selected", () => {
-  const { s, loose } = model();
-  const k = sketchOf(s, loose[0]!)!;
-  let none = reduce(createState(s), { type: "runAction", id: "sketch:edit" } as never, env);
-  assert.equal(none.sketchOn, null);
-  assert.match(none.session.message ?? "", /select something drawn in one sketch/);
-  let st = createState({ ...s, click: { ...s.click, selection: [loose[1]!] as never } });
-  st = reduce(st, { type: "runAction", id: "sketch:edit" } as never, env);
-  assert.equal(st.sketchOn?.edit?.id, k);
-  assert.equal(st.session.sketchNow?.id, k);
-  assert.ok(cut(st));
-});
-
 test("[in_1978] a sketch tool begun with a part of a sketch selected goes on in that sketch", () => {
   const { s, loose } = model();
   const k = sketchOf(s, loose[0]!)!;

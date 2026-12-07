@@ -54,8 +54,7 @@ test("Delete is one item of the ring with no list under it, and undo and redo ar
   const del = items.find((i) => i.id === "delete")!;
   assert.ok(del && !del.children && del.icon === "trash", "a trash bubble that does it at once");
   assert.ok(!every(items).some((i) => i.id === "undo" || i.id === "redo"), "undo and redo are not in the ring");
-  const rows = appRows("", { undo: true, redo: false });
-  assert.deepEqual(rows.slice(0, 2).map((r) => [r.id, r.enabled]), [["undo", true], ["redo", false]]);
+  assert.ok(!appRows("", {}).some((r) => r.id === "undo" || r.id === "redo"), "nor in the ⋯ list: they are round buttons beside X Y Z (`in_2122`)");
   // undo and redo still work as actions
   const gone = reduce(st, { type: "runAction", id: "undo" }, env);
   assert.ok(scene(gone.session).steps.length === 0);
@@ -126,7 +125,8 @@ test("nothing is left out of the ring: every relation that fits the selection is
     for (const e of CONSTRAINT_ENTRIES) {
       const kid = kids.find((k) => k.id === e.id)!;
       assert.ok(kid, `${name}: ${e.id} is in the ring`);
-      assert.equal(kid.enabled, !!resolveEntry(e, acts), `${name}: ${e.id} is clickable only when something it stands for can be applied`);
+      const fixesBody = e.id === "c:fixed" && selection(st.session).some((r) => scene(st.session).parts[r]?.kind === "body"); // (Fix on a body is the old Fixed body, `in_2108`)
+      assert.equal(kid.enabled, !!resolveEntry(e, acts) || fixesBody, `${name}: ${e.id} is clickable only when something it stands for can be applied`);
       if (!kid.enabled) { blocked++; assert.match(kid.why ?? "", /^select /, `${name}: ${e.id} says what to select`); }
     }
   }
@@ -140,7 +140,7 @@ test("the Constraints ring is one flat list of the same entries whatever is sele
   const { st } = states().find((x) => x.name === "empty")!;
   const kids = kidsOf(st) as Item[];
   assert.ok(kids.every((k) => !k.children), "flat: no ring inside it");
-  assert.deepEqual(kids.map((k) => k.label), ["Horizontal", "Vertical", "Parallel", "Perpendicular", "Angle", "Coincident", "On", "Tangent", "Concentric", "Equal", "Dimension", "Midpoint", "Symmetric", "Horizontal distance", "Vertical distance", "Fix", "Hard body", "Fixed body"]);
+  assert.deepEqual(kids.map((k) => k.label), ["Horizontal", "Vertical", "Parallel", "Perpendicular", "Angle", "Coincident", "Collinear", "Tangent", "Concentric", "Equal", "Dimension", "Midpoint", "Symmetric", "Fix", "Collide"]);
   assert.equal(new Set(kids.map((k) => k.label)).size, kids.length, "each once: tangent is tangent");
   assert.ok(kids.filter((k) => k.id.startsWith("c:")).every((k) => !k.enabled && k.why), "with nothing selected all are dimmed and say what to select");
   assert.match(kids.find((k) => k.id === "c:parallel")!.why!, /select two lines/);

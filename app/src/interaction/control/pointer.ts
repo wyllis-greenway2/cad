@@ -162,7 +162,7 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
 interface Group { id: string; label: string; icon: string; items: (string | Group)[] }
 const GEARS: Group = {
   id: "gears", label: "Gears", icon: "meshgear", items: [
-    "tool:gear", "tool:ring", "tool:rack", "tool:planetary",
+    "tool:gear", "tool:ring", "tool:rack", "tool:planetary", "model:gearbox",
     { id: "bevels", label: "Bevel", icon: "bevelgear", items: ["tool:bevel", "tool:spiral", "tool:hypoid"] }, // (one bevel gear in the ring: straight, spiral or hypoid spiral, `in_1129`)
     { id: "crowns", label: "Crown", icon: "crowngear", items: ["tool:crown", "tool:face"] }, // (a face gear is a crown gear with a spur pinion, `in_1030`)
     { id: "worms", label: "Worm", icon: "worm", items: ["tool:worm", "tool:wormwheel"] },
@@ -175,9 +175,9 @@ const GEARS: Group = {
 /** the bearings, by type (`in_1163`): each type opens its box, where a catalogue bearing is picked or one made of numbers, simple or detailed */
 const BEARINGS_MENU: Group = { id: "bearings", label: "Bearings", icon: "bearing", items: ["model:ballbearing"] };
 /** the drives (`in_2120`): an engine, with its piston and rod, is one kind of drive among the gearbox, the differential, the cycloidal reducer and the Geneva drive */
-const DRIVES: Group = { id: "drives", label: "Drives", icon: "gearbox", items: [{ id: "engines", label: "Engine", icon: "engine", items: ["model:engine", "model:piston", "model:rod"] }, "model:gearbox", "model:differential", "model:cycloidal", "tool:geneva:model"] };
+const DRIVES: Group = { id: "drives", label: "Drives", icon: "gearbox", items: [{ id: "engines", label: "Engine", icon: "engine", items: ["model:engine", "model:piston", "model:rod"] }, "model:differential", "model:cycloidal", "tool:geneva:model"] };
 /** wheels with their hubs and spokes, and the bores and shafts that go with them (`in_2120`) */
-const WHEELS: Group = { id: "wheels", label: "Wheels and shafts", icon: "wheel", items: ["model:wheel", "model:wheelcut", "model:keyhole", "model:keyshaft"] };
+const WHEELS: Group = { id: "wheels", label: "Wheels, shafts", icon: "wheel", items: ["model:wheel", "model:wheelcut", "model:keyhole", "model:keyshaft"] };
 const CATEGORIES: { id: string; label: string; icon: string; items: (string | Group)[] }[] = [
   { id: "sketch", label: "Sketch", icon: "sketch", items: ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "op:offset"] },
   { id: "shape", label: "Shape", icon: "body", items: ["op:pushpull", "op:edge", "op:hollow", "op:revolve", "op:loft", "op:sweep", "op:scale", { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["fab:material", "tool:fasteners"] }] },
@@ -281,8 +281,18 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     ...CATEGORIES.slice(0, 1).map((c) => category(c.id, c.label, c.icon, c.items.filter((i) => toggled(i) && (i !== "select:add" && i !== "select:drag") || view.touch || adding || (i === "select:drag" && view.dragSelect)).map(build))),
     category("constraints", "Constraints", "constraint", groups), // (a hard body is a constraint on every body that meets it, `in_490`; the constraints are one flat list, `in_969`)
     ...CATEGORIES.slice(1).map((c) => category(c.id, c.label, c.icon, c.items.filter((i) => toggled(i) && (i !== "select:add" && i !== "select:drag") || view.touch || adding || (i === "select:drag" && view.dragSelect)).map(build))),
-    // the eye (`in_1387`): one action, not a list: a cross section plane on what is selected (in sketch mode it turns the cut on and off); the other ways of looking are in the ⋯ list under View
-    { id: "view:eye", label: "Cross section", icon: "eye", enabled: true, why: null },
+    // the View ring (`in_2122`): every way of looking is here and none is in the ⋯ list (cross section, look straight at, wireframe, hide, all constraints, show cuts, tape measure, game mode, groups)
+    category("view", "View", "eye", [
+      { id: "view:eye", label: "Cross section", icon: "section", enabled: true, why: null },
+      { id: "look", label: "Look at", icon: "look", enabled: true, why: null },
+      { id: "view:wireframe", label: view.wireframe ? "Solid" : "Wireframe", icon: "wireframe", enabled: true, why: null },
+      { id: "view:hide", label: "Hide body", icon: "eyeOff", enabled: true, why: null },
+      { id: "view:constraints", label: view.constraints ? "Hide constraints" : "All constraints", icon: "constraint", enabled: true, why: null },
+      { id: "view:cuts", label: view.cuts ? "Hide cuts" : "Show cuts", icon: "cutghost", enabled: true, why: null },
+      { id: "tape:measure", label: "Tape measure", icon: "dimension", enabled: true, why: null },
+      { id: "view:game", label: "Game mode", icon: "game", enabled: true, why: null },
+      { id: "groups", label: "Groups", icon: "group", enabled: true, why: null },
+    ]),
     // delete: one item with no list under it, that deletes what is selected, or the thing the right click was on when nothing is (`in_1281`); undo and redo are in the ⋯ list
     { id: "delete", label: "Delete", icon: "trash", enabled: !!del?.enabled || (!sel.length && !!overDel?.enabled), why: del?.why ?? "select something to delete, or right click on it" },
   ];

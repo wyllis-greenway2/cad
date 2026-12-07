@@ -361,7 +361,7 @@ test("glue: a body glued to a part that moves moves with it, however it was chos
   const sel = (state: typeof st, refs: string[]) => ({ ...state, session: { ...state.session, click: { ...state.session.click, selection: refs as never } } });
   const none = ring(sel(st, [])).find((i: any) => i.id === "motion:glue");
   assert.ok(none && !none.enabled && /two bodies/.test(none.why ?? ""));
-  const two = ring(sel(st, [plate, gear1])).find((i: any) => i.id === "motion:glue");
+  const two = ring(sel(st, [plate, gear1])).find((i: any) => i.id === "motion:glue" || i.id === "motion:unglue"); // (one button for both: Unglue when they are glued already, `in_2110`)
   assert.ok(two.enabled);
   const glued = reduce(sel(st, [plate, gear1]), { type: "runAction", id: "motion:glue" }, env as never);
   assert.ok(glueOf(scene(glued.session), idPlate), "Glue glued them");

@@ -6683,3 +6683,7 @@ A changes the names every model with a pull gets: a testing session right after 
 
 ## Handoff 1769
 **`in_2121`: typecheck, `check_docs` clean; no test run, the page not seen:** *Edit sketch* is out of the Sketch ring (its leaf, the menu state and the handler removed; `beginTool` already continues the sketch of a selected part, and the Sketches list edits); the statue stays as drawn (figure on a pedestal). Tests that name `sketch:edit` or list the Sketch ring are out of date.
+
+## Handoff 1770
+**`in_2122`: typecheck clean; no page seen; unit run in progress.** Gearbox moved into Gears. New **View** ring (`pointer.ts`, replaces the lone Cross section bubble): Cross section, Look at, Wireframe/Solid, Hide body, All constraints, Show cuts, Tape measure, Game mode, Groups (the ring handler in `main.ts` opens the Groups panel). ⋯ list (`appmenu.ts`): Undo, Redo, Parameters, Groups and View rows removed; Settings opens a list of Parameters and Settings page (`settingsRows`); `viewRows` deleted. Undo and Redo are round buttons either side of X Y Z (`ui/controls.ts` `step`, `canStep`; dimming wired in `main.ts`). Icon sheet of engine blocks A–D, 3D bearings A/B, gearboxes A/B sent; **the user has not picked yet**, so the icons in `icons.ts` for engine/bearing/gearbox are unchanged. Tests brought up to date: controller (ring labels, View), tools (ring order), menutips, world, hidejoins. Touches `main.ts` and `controls.ts`: worth a page check of the bottom buttons and the View ring.
+

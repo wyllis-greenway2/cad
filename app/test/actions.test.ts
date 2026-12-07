@@ -37,7 +37,7 @@ test("the table: which relations exist for which kinds of parts (the whole matri
   assert.deepEqual(labels(h, [k1.circle]), ["Diameter"]);
   assert.deepEqual(labels(h, [a0]), ["Fix in place"]);
   assert.deepEqual(labels(h, [a0, b0]), ["Coincident", "Same height", "Same position across", "Distance", "Horizontal distance", "Vertical distance"]); // (the two distances along the plane's axes, Handoff 1603)
-  assert.deepEqual(labels(h, [la, lb]), ["Equal length", "Parallel", "Perpendicular", "Distance", "Angle"]);
+  assert.deepEqual(labels(h, [la, lb]), ["Equal length", "Parallel", "Perpendicular", "Distance", "Angle", "Collinear"]);
   assert.deepEqual(labels(h, [a0, lb]), ["On line", "At the middle", "Distance"]); // (Handoff 1603)
   assert.deepEqual(labels(h, [lb, a0]), ["On line", "At the middle", "Distance"], "a corner and a line in either order");
   assert.deepEqual(labels(h, [k1.circle, k2.circle]), ["Tangent", "Equal radius", "Concentric"]);

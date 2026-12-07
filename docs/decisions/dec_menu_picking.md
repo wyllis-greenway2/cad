@@ -55,3 +55,11 @@ It changes how every operation of the menu starts; kept the select-first path so
 - **Models** (icon: a statue) has four groups: **Gears** (as it was), **Bearings**, **Drives** (an **Engine** group of engine, piston and rod; gearbox, differential, cycloidal drive, Geneva drive) and **Wheels and shafts** (wheel, cut spokes, keyed hole, keyed shaft). The keyed bore and shaft are **meshed from the icon on the part** (as a gear's), not from the ring: *Mesh shaft to bore* and *Mesh bore to shaft* are no longer ring entries (`keyway:meshshaft`, `keyway:meshbore`, still run by the chip, `frame.ts`).
 - New icons for Revolve (half a goblet turning), Loft (a circle to a square), Hollow (a box opened on top), Boolean (two half discs), Scale (a small square in a bigger one, with a plus), Sweep (an S ribbon).
 - *Edit sketch* is out of the Sketch ring (`in_2121`): a sketch tool chosen with a part of a sketch selected already continues that sketch (`beginTool`, `into`), and the Sketches list has its own edit (`in_1978`).
+
+## The View ring, Undo and Redo, Settings (`in_2122`)
+- **Gearbox** is in the Gears group (Drives keeps the engine group, the differential, the cycloidal reducer and the Geneva drive).
+- **One home for each thing:** the ring is for what is done to the model, the ⋯ list is for the app (Import, Export, Fabricate, Clear cache, Settings). Every way of looking is in the **View** ring, which took the place of the lone Cross section bubble: Cross section, Look at, Wireframe/Solid, Hide body, All constraints, Show cuts, Tape measure, Game mode and Groups. The View sub-list of the ⋯ list (`in_1387`) is gone, so nothing is in both.
+- **Settings** in the ⋯ list opens a short list: Parameters and the Settings page. Groups left the ⋯ list for the View ring.
+- **Undo and Redo** are round buttons either side of X Y Z at the bottom of the page (dimmed when there is nothing to do), not rows of the ⋯ list.
+- *Show cuts* draws the cutting tools of cuts (holes, pockets) as ghost bodies: all of them when on, otherwise only those of the selected figure (`dec_cut_tools`).
+- Icon options for Drives (an engine block), the bearings (more 3D) and the gearbox (gears in a box) were offered as a sheet; the pick is not made yet.
