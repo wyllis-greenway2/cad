@@ -55,7 +55,7 @@ export function snapshotOf(s: AppState, extras: Extras): Record<string, unknown>
     underPointer: under,
     world: s.world, paneHover: s.paneHover, orthoDebt: r4(s.orthoDebt), mixT0: s.mixT0,
     tool: s.tool ? { kind: s.tool.kind, plane: s.tool.plane, points: s.tool.points, cursor: s.tool.cursor, hints: s.tool.hints?.map((h) => h.kind) ?? [] } : null,
-    op: s.op ? { kind: s.op.kind, typed: s.op.typed, value: s.op.value, axis: s.op.axis, parts: s.op.parts, made: s.op.made, auto: s.op.auto } : null,
+    op: s.op ? { kind: s.op.kind, typed: s.op.typed, value: s.op.value, axis: s.op.axis, parts: s.op.parts, made: s.op.made, auto: s.op.auto, full: s.op } : null, // (the whole operation too, with its pivot and frame, so a model saved while it fails can be replayed as it was, `in_2229`)
     repeat: !!s.repeat, panel: s.panel, menuOpen: !!s.menu, animating: !!s.anim, resume: s.resume, focus: s.focus,
     message: s.session.message, conflict: s.session.conflict, lagging: s.session.lagging,
     kernel: { errors: outcome.errors, volume: k?.volume ?? null, bbox: k?.bbox ?? null, faces: k?.faces?.length ?? null, edges: k?.edges?.length ?? null, totalMs: k ? Math.round(k.totalMs) : null, perf: k?.perf ? Object.fromEntries(Object.entries(k.perf).map(([n, v]) => [n, Math.round(v)])) : null },

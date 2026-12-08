@@ -8701,3 +8701,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2228 — 2026-12-08 — directive
 > show the bar as soon as a chamfer's face is selected
 (asks: the bar of options (Fillet, Chamfer, ... Swap faces) must show as soon as the face of a chamfer or fillet is selected, not only after an arrow is taken)
+
+## in_2229 — 2026-12-08 — directive
+> do option 1 first
+(approves finding the failing case of "that would make the body pass through itself" for a revolve, before any exemption of revolve from the self-crossing check)
