@@ -8689,3 +8689,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2225 — 2026-12-08 — directive
 > lets pin those ideas for now, first why isn't it working? look I open file 56 and it just says it cannot do the revolve
 (the message in the picture: "that size cannot be made: select lines to extrude"; pins the ideas of the snap of a near-axis side and of exact body-edge geometry for later)
+
+## in_2226 — 2026-12-08 — directive
+> arrows for reopened chamfers too
+(asks: a chamfer opened again, by selecting its face, must also show the two arrows, including beside a round face)

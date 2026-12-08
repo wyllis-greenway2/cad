@@ -227,6 +227,7 @@ function edgeStep(scene: Scene, face: Plane): FaceEdit | null {
     const mode: "fillet" | "chamfer" = st.params.mode === "chamfer" ? "chamfer" : "fillet";
     const reach = Number.isFinite(d2) && d2 > 0 ? Math.min(value, d2) : value;
     const made: FaceEdit = { kind: "edgeSize", step: st.id, value, ...(Number.isFinite(d2) ? { d2 } : {}), mode };
+    if (Number.isFinite(value) && face.stable?.startsWith(`x_${st.id}:round`)) return made; // (a flat face the step itself made carries its name: found by that, not by its extent, which is its distance only where the walls stand square to the axes, `in_2226`)
     if (Number.isFinite(value) && near(reach, size, 2e-3)) found.push(made);
     else if (Number.isFinite(value) && reach > size && size > 1e-6) over.push({ ...made, value: Number.isFinite(d2) && d2 > 0 ? value * (size / reach) : size, ...(Number.isFinite(d2) ? { d2: d2 * (size / reach) } : {}) });
   }
