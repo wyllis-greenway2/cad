@@ -218,18 +218,24 @@ function made(s: Session, kind: "hollow" | "mirror", sel: string[], over: Partia
 }
 
 test("a hollow opened again has its wall and its mode; a changed wall changes that step only", () => {
-  const s = made(block(), "hollow", [bodyOf(block())], { value: 1.5, hollowMode: "closed", openFaces: "" });
+  let plain = createSession(kernel); // (a plain block: the fixture has a round on it that the wall would not clear)
+  const q = rect(scene(plain), worldRef("XY"), [2, 1, 0], [12, 7, 0], [1, 0, 0], [0, 1, 0]);
+  plain = run(plain, q.command);
+  plain = run(plain, { type: "addStep", step: { id: nextId(scene(plain), "s"), type: "extrude", parts: q.lines, params: { depth: 4 } } });
+  const s = made(plain, "hollow", [bodyOf(plain)], { value: 1.5, hollowMode: "open", openFaces: "0,0,1,4,7,4,4" }); // (the top face, z = 4, left open)
   const id = scene(s).steps.at(-1)!.id;
   assert.equal(step(s, id).type, "hollow");
   const st = open(s, id);
   assert.equal(st.op!.stepOpen, id);
-  assert.equal(st.op!.hollowMode, "closed");
+  assert.equal(st.op!.hollowMode, "open");
+  assert.equal(st.op!.openFaces, "0,0,1,4,7,4,4");
   assert.equal(st.op!.value, 1.5);
   const before = scene(s).steps.length;
   const done = commitOp(withOp(st, { value: 2 }));
   assert.equal(scene(done.session).steps.length, before, "no step added");
   assert.equal(Number(step(done.session, id).params.thickness), 2);
-  assert.equal(step(done.session, id).params.mode, "closed");
+  assert.equal(step(done.session, id).params.mode, "open");
+  assert.equal(step(done.session, id).params.faces, "0,0,1,4,7,4,4");
   assert.deepEqual(done.session.outcome.errors, {});
 });
 

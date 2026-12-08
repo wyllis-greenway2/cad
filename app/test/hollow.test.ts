@@ -162,7 +162,7 @@ test("the middle point drawn on a selected curved edge of the body can be picked
   const s = open();
   const sc = scene(s);
   const e = (Object.values(sc.parts) as Part[]).find((p) => p.kind === "line" && p.origin === "body" && p.mid && sketchOfEdge(sc, p.ref)?.ref === "d/e_015.s0")!;
-  const st = { ...createState({ ...s, click: { ...s.click, selection: [e.ref] as never } }), cam: homeCamera() };
+  const st = { ...createState({ ...s, click: { ...s.click, selection: [e.ref] as never } }), cam: homeCamera(), sketchOn: { ref: "w/XY", centre: [0, 0, 0], n: [0, 0, 1] } as never }; // (the middle points show only while sketching, \`in_2132\`)
   const src = sketchOfEdge(sc, e.ref)!;
   const pj = projector(st.cam, 800, 600);
   const q = pj.project(src.centre!);
