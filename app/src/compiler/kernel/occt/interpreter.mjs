@@ -867,8 +867,27 @@ const OPS = {
       if (r0 < 1e-6) throw new Error("the figure lies on the axis");
       const U = far.map((x) => x / r0);
       const side = rel.map((w) => dot(w, U));
-      if (side.some((x) => x < -1e-4)) throw new Error("the axis crosses the figure: draw the figure on one side of it");
-      if (Math.abs(advance) < 1e-9) {
+      // an axis across the figure (`in_2193`): each side is turned on its own and the two are joined, so a disc turned about its diameter is two wedges of a ball (a half turn or more: the whole ball); with an advance the turns would cross each other all along it, so that stays refused
+      const across = side.some((x) => x < -1e-4);
+      if (across && Math.abs(advance) >= 1e-9) throw new Error("the axis crosses the figure: draw the figure on one side of it, or turn it with no advance");
+      if (Math.abs(advance) < 1e-9 && across) {
+        const ang = Math.min(360, Math.abs(angle)), dirv = angle > 0 ? D : D.map((x) => -x);
+        const W = (() => { const w = [N[1] * D[2] - N[2] * D[1], N[2] * D[0] - N[0] * D[2], N[0] * D[1] - N[1] * D[0]]; const l = Math.hypot(...w); return w.map((x) => x / l); })();
+        const M = 4 * Math.max(...pts.map((q) => Math.hypot(...sub(q, A)))) + 1;
+        make = (sk) => {
+          const fig = sk.face();
+          const halves = [1, -1].flatMap((sg) => {
+            const rect = drawRectangle(2 * M, M).sketchOnPlane(new Plane(A.map((v, i) => v + sg * W[i] * M / 2), D, N)).face(); // (a big rectangle over one side of the axis, in the figure's plane)
+            return facesOf(commonOfFaces(fig, rect));
+          });
+          if (halves.length < 2) return revolution(fig, A, dirv, ang);
+          const parts = halves.map((f) => revolution(f, A, dirv, ang));
+          if (ang < 180 - 1e-6) return makeCompound(parts); // (two pieces that meet along the axis: bodies of their own)
+          const joined = parts.reduce((x, y) => x.fuse(y, { fuzzy: 1e-3, simplify: false }));
+          if (!isValidSolid(joined)) throw new Error("the two sides of the figure could not be joined into one body");
+          return joined;
+        };
+      } else if (Math.abs(advance) < 1e-9) {
         // (past one turn with no advance the figure goes over the same solid again: merged with itself it is the one turn, so it is made as that, `in_2192`)
         make = (sk) => revolution(sk.face(), A, angle > 0 ? D : D.map((x) => -x), Math.min(360, Math.abs(angle)));
       } else {
@@ -1792,6 +1811,19 @@ function hollowByShells(outer, inner) {
   return out;
 }
 
+/** The part of the face `a` that lies in the face `b` (both in one plane): a compound of faces (the library's intersect is for solids only). */
+function commonOfFaces(a, b) {
+  const oc = getOC();
+  const builder = new oc.BRepAlgoAPI_Common();
+  const args = new oc.NCollection_List_TopoDS_Shape();
+  const tools = new oc.NCollection_List_TopoDS_Shape();
+  try {
+    args.Append(a.wrapped); tools.Append(b.wrapped);
+    builder.SetArguments(args); builder.SetTools(tools);
+    builder.Build();
+    return cast(builder.Shape());
+  } finally { args.delete(); tools.delete(); builder.delete(); }
+}
 /** A helix about the axis through `centre` along `dir`, starting at `radius` from it in the direction `xDir`: `pitch` mm a turn, `height` mm long (the library's own helix always starts in a direction it picks). */
 function helix(pitch, height, radius, centre, dir, xDir, left) {
   const oc = getOC();

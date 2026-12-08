@@ -104,6 +104,7 @@ export function revolveCommand(scene: Scene, op: Op, angle: number): Command | n
 export function axisAcross(scene: Scene, op: Op): string | null {
   const a = axisOf(op);
   if (!a || !op.normal) return null;
+  if (advanceOf(op) === 0) return null; // (with no advance each side of the figure is turned on its own and the two are joined, `in_2193`: only a spiral across the axis is refused)
   const get = lookup(scene);
   const n = normalize(op.normal);
   const d = normalize(a.d);
@@ -125,7 +126,7 @@ export function axisAcross(scene: Scene, op: Op): string | null {
     const across = cross3(n, d); // (in the plane, square to the axis)
     const side = pts.map((q) => dot(sub(q, a.p), across));
     const tol = 1e-6 * Math.max(1, ...side.map(Math.abs));
-    if (Math.max(...side) > tol && Math.min(...side) < -tol) return "the axis cuts across the figure, which would turn into itself: put the orb on one of its edges, or out beside it";
+    if (Math.max(...side) > tol && Math.min(...side) < -tol) return "the axis cuts across the figure, which would turn into itself: put the orb on one of its edges, or out beside it, or turn it with no advance";
   }
   return null;
 }

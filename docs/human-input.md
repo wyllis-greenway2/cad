@@ -8555,3 +8555,8 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 > @"/root/.claude/uploads/c581f07f-6ec4-5fcc-a94e-73c3c4cf73e1/2ff4daa4-model_53.json" okay I noticed that rotate wont allow more than 360 degrees if it interacts with itself and the shift is not enough to entirely avoid collision. Why do this? couldn't we just have the part merge with itself? Also I noticed that the blue lines on selection are kind of rough, (large straight lines between points on the curved edge) should we make these finer to follow the actual shape better? or would that make it slower? Or possible just blue highlight the actual edge? what is fast and would look the best?
 (asks: why a turn past 360° that meets itself is refused and whether it could merge with itself; whether the blue selection lines on curved edges should be finer, or the actual edge highlighted, which is fast and best looking; with a model file)
+
+## in_2193 — 2026-12-08 — directive
+
+> Could we make it smart enough to just make the solids anyway? arent they valid? like for example this one would basically make two quarter spheres right? if rotated 90 degrees, if 180 then it would make a full sphere?
+(asks: turn a figure the axis crosses anyway, as its two sides turned separately; a disc about its diameter makes two wedges of a ball at 90°, the whole ball at 180°; with a picture of a disc and the rotate orb)
