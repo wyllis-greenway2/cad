@@ -8572,3 +8572,8 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 > okay a few more problems, it seems to hide the sketch even before the extrude or revolve action is actually applied? right when you start advancing. Also it shows me the value of the surface of a rotated body, like if I make a sphere it shows me the radius, but it doesn't let me change it like normal bodies do. Is this a necessary restriction?
 (asks: the sketch is hidden as soon as the advance is begun, before the extrude or revolve is applied; the radius shown on a face of a revolved body (a sphere) cannot be changed as on other bodies, is that restriction needed; with two pictures)
+
+## in_2197 — 2026-12-08 — directive
+
+> @"/root/.claude/uploads/c581f07f-6ec4-5fcc-a94e-73c3c4cf73e1/9f2dab5c-model_54.json" Okay can we make it so operations in the history are more brief? it doesn't need to say all the info about the operation, it just needs to name the operation, you can click the pencil if you want to go into the operation state and see all the information about it. Also on this particular model, if you go to the operation and change the advance value of the rotation, it takes exactly 1 million years to compute. Is there any way we can make this operation and rotation operations in general faster?
+(asks: history rows only name the operation, the pencil shows the details; the revolve of this model is very slow when its advance is changed: make it and revolves in general faster; with a model file and a picture of the history)

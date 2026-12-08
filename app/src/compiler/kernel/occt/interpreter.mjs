@@ -41,7 +41,7 @@ import { facesOf, edgesOf, shellsOf, solidsOf } from "./topo.mjs";
 import { reshape } from "./reshape.mjs";
 import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
-import "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
+import { fuseMany } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
 import { clearNameCaches, nameFaces, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, revolveRoles, loftRoles, sweepRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, box as boxOf, quickBox, solidKey } from "./bodies.mjs";
 
@@ -825,6 +825,11 @@ const OPS = {
    * a ring or a bowl with no advance (at most one turn: more would lie on itself), a screw thread or a spring with one. Added to the body, cut from it, or a body of its own, as an extrusion is (`mode`).
    */
   revolve(op, ctx) {
+    roughRevolve = false;
+    const v = OPS.revolveOnce(op, ctx);
+    return roughRevolve && v.kind === "solid" ? { ...v, checked: false } : v; // (a rough answer, not fused: kept as unchecked, so the whole one is made when the pointer is let go, `in_2197`)
+  },
+  revolveOnce(op, ctx) {
     const { solid, twisted } = ownSolid(ctx, op, "revolve", [op.profile, ...(op.holes ?? [])], () => {    const angle = resolve(op.angle, ctx.params);
     const advance = resolve(op.advance ?? 0, ctx.params);
     if (!Number.isFinite(angle) || Math.abs(angle) < 1e-6) throw new Error("the turn must be more than nothing");
@@ -908,18 +913,14 @@ const OPS = {
         make = (sk) => {
           const part = turns / pieces; // (each piece but the last runs a little past its share, so two pieces share some volume and not a face: the kernel joins those far more surely)
           const more = Math.min(part, 3 / 360);
-          const sweepOf = (len) => { const w = genericSweep(sk.wire, helix(pitch, pitch * len, r, centre, dir, U, !helixCcw), { frenet: true }); if (!isValidSolid(w)) throw new Error("the spiral could not be made at this size"); return w; };
-          const placed = (w, k) => w.clone().rotate((helixCcw ? 1 : -1) * 360 * part * k, centre, dir).translate(dir.map((x) => x * pitch * part * k));
+          const sweepOf = (len) => stage("spiral: one piece swept", () => { const w = genericSweep(sk.wire, helix(pitch, pitch * len, r, centre, dir, U, !helixCcw), { frenet: true }); if (!isValidSolid(w)) throw new Error("the spiral could not be made at this size"); return w; });
+          const placed = (w, k) => stage("spiral: a piece turned into place", () => w.clone().rotate((helixCcw ? 1 : -1) * 360 * part * k, centre, dir).translate(dir.map((x) => x * pitch * part * k)));
           if (pieces === 1) return sweepOf(turns);
           const long = sweepOf(part + more), last = sweepOf(part);
-          let layer = [];
+          const layer = [];
           for (let k = 0; k < pieces; k++) layer.push(k === pieces - 1 ? placed(last, k) : placed(long, k));
-          while (layer.length > 1) { // (fused two by two, so the solids joined stay small)
-            const next = [];
-            for (let k = 0; k < layer.length; k += 2) next.push(k + 1 < layer.length ? layer[k].fuse(layer[k + 1], { fuzzy: 1e-3, simplify: false }) : layer[k]);
-            layer = next;
-          }
-          const all = layer[0];
+          if (quickNow) { roughRevolve = true; return makeCompound(layer); } // (while a size is dragged the turns that overlap are left as pieces, drawn as they are: the fuse is most of the time, and it is made when the pointer is let go, `in_2197`)
+          const all = stage("spiral: the pieces fused", () => fuseMany(layer, { fuzzy: 1e-3, simplify: false }));
           if (!isValidSolid(all) || !(measureVolume(all) > 1e-9)) throw new Error("the overlapping turns of the spiral could not be joined into one body at this size");
           return all;
         };
@@ -940,7 +941,7 @@ const OPS = {
       for (const h of op.holes ?? []) solid = solid.cut(make(sketchOf(h)));
       if (!isValidSolid(solid) || !(measureVolume(solid) > 1e-9)) throw new Error("nothing was left of the figure when its holes were cut");
     }
-      return { solid, twisted: twisted || (!twistAll && Math.abs(advance) < 1e-9) }; // (a figure turned once about a line it does not cross cannot cross itself: the self-crossing check is left out, as for a twist, `in_2137`)
+      return { solid, twisted: twisted || (!twistAll && Math.abs(advance) < 1e-9), ...(roughRevolve ? { rough: true } : {}) }; // (a figure turned once about a line it does not cross cannot cross itself: the self-crossing check is left out, as for a twist, `in_2137`)
     });
     const targetValue = op.target ? (op.mode === "new" ? ctx.peek(op.target, "solid") : ctx.get(op.target, "solid")) : null; // (a piece of its own stands beside the body: no copy of it is needed)
     const target = targetValue ? targetValue.shape : null;
@@ -1879,6 +1880,7 @@ function thickSolidChecked(t, open, th) {
 }
 /** Whether the answer being made is a rough one for a picture while a size is dragged (set by `compile`). */
 let quickNow = false;
+let roughRevolve = false;
 /** The way that last worked, by the kind of work (`orderWays`, `learnWay`): kept in every answer, used only by a rough one. */
 const wonWays = new Map();
 /** `ways` in the order to try them: while the answer is a rough one the way that last worked for this kind of body goes first and the rest follow in their own order (none is left out); a whole answer keeps the order given. */
@@ -2657,7 +2659,7 @@ function ownSolid(ctx, op, kind, ids, build) {
   kernelStats.prismsBuilt++;
   const had = new Set(ctx.roleFigs ? ctx.roleFigs.keys() : []);
   const value = build();
-  if (ownKey) {
+  if (ownKey && !value.rough) { // (a rough one, the pieces not fused, is not kept: the whole one is asked for next, `in_2197`)
     prisms.set(ownKey, { value, solid: value.solid, roles: ctx.roleFigs ? [...ctx.roleFigs.entries()].filter(([k]) => !had.has(k)) : null, note: ctx.sweepNote ? ctx.sweepNote.note ?? null : undefined });
     keepWithin(prisms, ownKey, value.solid);
   }

@@ -28,26 +28,27 @@ const len = (v: unknown): string => `${lengthText(Number(v))} ${unitName("mm")}`
 const stepOfCommand = (c: { type: string; step?: unknown; commands?: readonly unknown[] }): Step | null => (c.type === "addStep" ? (c.step as Step) : c.type === "batch" ? ((c.commands ?? []) as { type: string }[]).map((x) => stepOfCommand(x)).find((x) => !!x) ?? null : null);
 function stepLabel(st: Step): string {
   const p = st.params;
+  // only the name of the operation (`in_2197`): its numbers are in the pencil
   switch (st.type) {
-    case "extrude": return `Extrude ${len(p.depth)}`;
-    case "hollow": return `Hollow, ${len(p.thickness)} walls`;
-    case "pattern": return p.mode === "mirror" ? "Mirror copy" : p.mode === "circular" ? `Circular repeat ${n(p.count)}` : `Linear repeat ${n(p.nx)} × ${n(p.ny)} × ${n(p.nz)}`;
-    case "sweep": return "Sweep along a path";
+    case "extrude": return "Extrude";
+    case "hollow": return "Hollow";
+    case "pattern": return p.mode === "mirror" ? "Mirror copy" : p.mode === "circular" ? "Circular repeat" : "Linear repeat";
+    case "sweep": return "Sweep";
     case "importMesh": return `Import ${String(p.name ?? "mesh")} (mesh)`;
     case "import": return `Import ${String(p.name ?? "STEP file")}`;
-    case "loft": return `Loft through ${1 + String(p.also ?? "").split("|").filter(Boolean).length} sketches${p.ruled ? " (ruled)" : ""}`;
-    case "revolve": return Number(p.advance ?? 0) ? `Spiral ${n(p.angle)}°, ${len(p.advance)} along the axis` : `Revolve ${n(p.angle)}°`;
-    case "pushPull": return `Push / pull ${len(p.depth)}`;
-    case "edgeMod": return `${p.mode === "chamfer" ? "Chamfer" : "Fillet"} ${len(p.value)}`;
-    case "sewBodies": return `Join ${st.parts.length} pieces of a gear`;
-    case "chamferBody": return `Gear with a ${len(p.edge)} edge chamfer`;
-    case "toothChamfer": return `Tooth chamfer ${len(p.depth)}`;
-    case "chamferEnds": return p.tipDir === undefined ? `Edge chamfer ${len(p.size)}` : `Tip chamfer ${len(p.size)}`;
-    case "combine": return `${p.mode === "subtract" ? "Subtract" : p.mode === "intersect" ? "Intersect" : "Add"} bodies${Number(p.keep) === 1 ? " (tools kept)" : ""}`;
-    case "rotate": return `Rotate ${"XYZ"[Number(p.axis ?? 0)]} ${n(p.value)}°`;
-    case "move": return `Move ${"XYZ"[Number(p.axis ?? 0)]} ${len(p.value)}`;
-    case "scale": return `Scale ×${n(p.value)}`;
-    case "reshape": return `Reshape by ${String(p.moves ?? "").split(";").filter(Boolean).length} corner(s)`;
+    case "loft": return p.ruled ? "Loft (ruled)" : "Loft";
+    case "revolve": return Number(p.advance ?? 0) ? "Spiral" : "Revolve";
+    case "pushPull": return "Push / pull";
+    case "edgeMod": return p.mode === "chamfer" ? "Chamfer" : "Fillet";
+    case "sewBodies": return "Join pieces of a gear";
+    case "chamferBody": return "Gear edge chamfer";
+    case "toothChamfer": return "Tooth chamfer";
+    case "chamferEnds": return p.tipDir === undefined ? "Edge chamfer" : "Tip chamfer";
+    case "combine": return `${p.mode === "subtract" ? "Subtract" : p.mode === "intersect" ? "Intersect" : "Add"} bodies`;
+    case "rotate": return "Rotate";
+    case "move": return "Move";
+    case "scale": return "Scale";
+    case "reshape": return "Reshape";
     default: return st.type;
   }
 }

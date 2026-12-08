@@ -39,6 +39,8 @@ alternative_to:
 
 **`in_2195` (changes `in_520`):** an axis across the figure, with no advance, is allowed: each side of the figure is turned on its own (the figure cut by a rectangle over each side of the axis) and the two are joined. Under a half turn they are two bodies meeting along the axis; a half turn or more, fused into one body (a disc about its diameter: the whole ball at 180°). With an advance an axis across the figure is still refused (the turns would cross all along it).
 
+**`in_2197` (speed):** the time of an overlapping spiral is the fuse of its pieces (model_54, 1000°, a circle of 9.2 mm turned 18 mm off the axis, a pitch under 18.4 mm: 3.3 s in node, 2.2 s of it the boolean, the sweeps 10 ms, the check 0.27 s; a pitch over it, no overlap: 0.6 s). While a size is dragged (`quick`) the pieces are **left unfused** as a compound (0.3 s; drawn as they are, several bodies for the moment) and are not kept (`ownSolid` does not store a rough one, the step is marked unchecked), so the whole fused body is made when the pointer is let go. Pieces of other sizes (90° to 300°) and one fuse of all the pieces at once (`fuseMany`) were timed and were no faster than 180° pairwise; the fuse of freeform helicoids is what costs.
+
 ## Rationale
 
 Revolve is in the blueprint's operation list (`docs/origin/CAD_Blueprint.original.md`, "Revolve sketch around axis") and threads are a stated goal; a spiral is a revolve with an advance, so one operation with two numbers covers rings, bowls, screws and springs. Accepted with the axis and arrow layout chosen by the human (`in_428`).
