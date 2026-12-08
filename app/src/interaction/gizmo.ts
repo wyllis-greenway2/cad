@@ -109,7 +109,7 @@ export const axisPanes = (ax: readonly Vec3[], centre: Vec3, len: number): Handl
 const orbAt = (id: string, at: Vec3): Handle => ({ id, kind: "orb", axis: null, points: [at] });
 
 /**
- * The handles of the cross section plane that is selected (`in_2177`): the regular orb of a body's move, arrows along x, y, z and the sphere at the junction. An arrow clicked lays the plane across it, and pulled moves it
+ * The handles of the cross section plane that is selected (`in_2179`): the regular orb of a body's move, arrows along x, y, z and the sphere at the junction. An arrow clicked lays the plane across it, and pulled moves it
  * (`pointer.ts`, `handles.ts`); the plane has no icons and no panes of its own.
  */
 export function sectionGizmo(at: Vec3, cam: Camera): Gizmo {

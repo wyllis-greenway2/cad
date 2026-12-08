@@ -308,7 +308,7 @@ export function createView(host: HTMLElement) {
       const c = p.corners;
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute([...c[0]!, ...c[1]!, ...c[2]!, ...c[0]!, ...c[2]!, ...c[3]!], 3));
-      // a cross section plane is only a frame (`in_2177`): no fill, nothing inside it to point at; a guide a tool draws (the mirror's plane) keeps its faint teal fill
+      // a cross section plane is only a frame (`in_2179`): no fill, nothing inside it to point at; a guide a tool draws (the mirror's plane) keeps its faint teal fill
       const colour = p.guide ? new THREE.Color(settings.theme.sketch.guide) : new THREE.Color().setRGB(settings.theme.pane[0], settings.theme.pane[1], settings.theme.pane[2], THREE.SRGBColorSpace);
       if (p.guide) {
         const quad = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }));
@@ -425,7 +425,7 @@ export function createView(host: HTMLElement) {
 
   /** The lines that go with constraints: the arc of an angle, the segment a distance measures. */
   function setNotes(lines: Vec3[][], dashed: Vec3[][] = [], dash = 1) {
-    setFadedDash(dash); // (the faded sketches have the dash of the measured arrows, `in_2177`)
+    setFadedDash(dash); // (the faded sketches have the dash of the measured arrows, `in_2179`)
     clearGroup(notes);
     pen.build("notes", () => {
     for (const l of dashed) { const m = pen.dashed(l.flat(), settings.theme.sketch.note, 1.4, dash); m.renderOrder = 4; notes.add(m); } // (the lines from an arc's centre to its ends, `in_463`)

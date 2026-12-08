@@ -10,7 +10,7 @@ Update it at the end of each session.
 
 - **Pinned after the targeted run of `in_2144` (Handoff 1798):** the two `gizmo` tests out of date after `in_2138` are rewritten (Handoff 1799, not yet run); `independent.test.ts` test 3 was out of date (Subtract asks for the bodies to cut and then the cutters, Enter each time) and is brought up to date (Handoff 1805). Two-distance arrows shaking, and grey panels with the cut on after moving the body, are not found.
 
-- **Pinned after `in_2177` (Handoff 1836):** the tests `sheet`, `sectiongizmo`, `panes`, `gizmo`, `bar` are out of date (icons, panes, modes of the cross section plane are gone): a testing session brings them up to date.
+- **Pinned after `in_2179` (Handoff 1838):** the tests `sheet`, `sectiongizmo`, `panes`, `gizmo`, `bar` are out of date (icons, panes, modes of the cross section plane are gone): a testing session brings them up to date.
 
 - **Slow previews (Handoff 1801, 1802):** whole-body move, turn and scale are drawn on the graphics card (no kernel). The rest are kernel answers per drag position, already in the worker with the draft mesh and newest-wins (`dec_speed_rules`, `dec_drag_preview_without_kernel`), and every step is already kept by its inputs (a step is not made again unless it or what it depends on changed). Measured on `hollow-pockets.cad.json`: the time was one way of thickening a hollow that took 10 s to fail before the second made it in 70 ms; now skipped while dragging (about 0.3 s a drag position for an early extrude, 0.25 s for the hollow). Then (Handoff 1804) a learned try order instead of skipping, and a rough round leaves out its own self-crossing check: a fillet on a pocketed body 0.4 s a position, on the lofts model 0.63 s from 1.15 s. Left: a revolve of a circle about 150 ms per angle (the library's); replaying less and a coarser mesh are not done.
 
@@ -181,4 +181,3 @@ Unit tests of `app/` at `70667ec` (before the refactor of `dec_refactor_old_app`
 - **Targeted unit run (Handoff 1789):** `centredots`, `anchors` (the concentric circle's dashed lines, 4 for 2) and `awaiting` (the redo item stays enabled) fail the same way on the code before this stretch (checked on `6440d10~1`): not from these changes, not fixed. `spiral.test.ts` does not finish in 190 s on the old code either (a heavy kernel file, run it alone with a long timeout). The full `npm test` stalls at about 274 tests in this sandbox; use files.
 
 
-- **History: a body chosen by its row does not fade out of the see-through highlight as a sketch does** (`in_2150`): the sketch's highlight eases away, the body's goes at once. Look at `through` (`in_2022`) and the body's highlight in `frame.ts`; not looked into yet.

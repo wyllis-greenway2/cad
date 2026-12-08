@@ -51,7 +51,7 @@ function fillTriangles(s: Scene, ref: Ref, kind: Kind, body: { vertices: Float32
   const p = s.parts[ref];
   if (!p) return null;
   if (p.origin === "world" && kind === "select") return null; // a world plane is never filled blue when picked (`in_116`); the hover ring still shows
-  if (p.kind === "plane" && p.section && p.extent !== undefined) return null; // a cross section plane is only its frame, never filled (`in_2177`)
+  if (p.kind === "plane" && p.section && p.extent !== undefined) return null; // a cross section plane is only its frame, never filled (`in_2179`)
   if (p.kind === "body" && body && ranges) { // one body of several: all its triangles, from the kernel's faces of it
     const tris: number[] = [];
     for (const [start, count] of ranges) for (let k = start; k < start + count; k++) { const ix = body.triangles[k]!; tris.push(body.vertices[ix * 3]!, body.vertices[ix * 3 + 1]!, body.vertices[ix * 3 + 2]!); }
@@ -135,7 +135,7 @@ export function buildHighlight(overlay: THREE.Group, marks: THREE.Group, s: Scen
       let up: THREE.Object3D | null = m, thru = false; while (up) { if (up.userData.through) thru = true; up = up.parent; } // (the mark itself, or a group it is in, is of the open sketch)
       const k = thru ? 1 : k0;
       if (k <= 0) continue;
-      const see = (x: THREE.Material) => { const c = x.clone(); c.depthTest = false; c.depthWrite = false; c.transparent = true; c.opacity = x.opacity * k; return c; }; // (its own copies of the materials: the ones the pen keeps are not changed)
+      const see = (x: THREE.Material) => { const c = x.clone(); c.depthTest = false; c.depthWrite = false; c.transparent = true; c.opacity = x.opacity * k; const u = (c as THREE.ShaderMaterial).uniforms; if (u) for (const n of ["uOrbA", "uOrbRingA", "uOrbDisc"]) if (u[n]) u[n].value *= k; /* (a surface's fill is a shader: its strength is these, not `opacity`, so it faded at once, not with the rest) */ return c; }; // (its own copies of the materials: the ones the pen keeps are not changed)
       const copy = m.clone(false);
       copy.material = Array.isArray(m.material) ? m.material.map(see) : see(m.material);
       copy.renderOrder = Math.max(m.renderOrder, 9);

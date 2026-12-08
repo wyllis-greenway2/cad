@@ -3,6 +3,7 @@ import type { Ref } from "../shared/ref.ts";
 import type { Scene } from "../operation/scene.ts";
 import { lookup } from "../operation/scene.ts";
 import { outlineOf } from "../operation/part.ts";
+import { sketchIdOf } from "../operation/ownership.ts";
 import { ringPoints } from "../math/ring.ts";
 
 export function linePairs(s: Scene, skip: ReadonlySet<Ref>): number[] { return [...linePairsBySketch(s, skip).values()].flat(); }
@@ -11,7 +12,7 @@ export function linePairsBySketch(s: Scene, skip: ReadonlySet<Ref>): Map<string,
   const get = lookup(s);
   const by = new Map<string, number[]>();
   for (const p of Object.values(s.parts)) {
-    const key = p.origin === "drawn" && p.sketch ? p.sketch : "";
+    const key = p.origin === "drawn" ? p.sketch ?? sketchIdOf(s, p.ref) ?? "" : ""; // (a piece cut from a drawn line by an edge of the body has no sketch of its own: that of the line it was cut from, `in_2177`; else it would stay solid over a sketch that is faded)
     let out = by.get(key);
     if (!out) by.set(key, (out = []));
     if (skip.has(p.ref) || p.origin === "world" || p.origin === "body") continue; // the world is drawn by ui/world.ts; the body's lines come from its mesh

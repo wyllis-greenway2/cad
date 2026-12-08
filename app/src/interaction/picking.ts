@@ -136,7 +136,7 @@ export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = 
     }
     out.push({ ref: p.ref, kind: p.kind, rank, score: d });
   }
-  // a cross section plane is nothing but its frame: the pointer finds the plane only at the four edges of its square, and what lies inside it is whatever is behind (`in_2177`)
+  // a cross section plane is nothing but its frame: the pointer finds the plane only at the four edges of its square, and what lies inside it is whatever is behind (`in_2179`)
   for (const p of Object.values(scene.parts)) {
     if (p.kind !== "plane" || !p.section || p.extent === undefined) continue;
     const q = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, k]) => pv.project(add(add(p.at, scale(p.u, a! * p.extent!)), scale(p.v, k! * p.extent!))));

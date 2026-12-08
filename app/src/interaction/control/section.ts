@@ -117,7 +117,7 @@ export function turnToPlane(s: AppState, pl: Plane, alternate: boolean, now: num
 /** The cut made for the surface being sketched on (`in_1351`): it stays until Exit sketch is pressed (`in_1375`). It is no part of the model. */
 function sketchCut(s: AppState): { ref: Ref; centre: Vec3; n: Vec3; extent: number } | null {
   if (!s.sketchOn || s.sketchOn.off) return null;
-  // an Offset plane being pulled: the cut goes with the plane, live (`in_2177`)
+  // an Offset plane being pulled: the cut goes with the plane, live (`in_2179`)
   const dist = s.op?.kind === "offsetplane" ? valueOf(s.op) : null;
   const by = s.op?.kind === "offsetplane" && s.op.normal && dist ? scale(normalize(s.op.normal), dist) : null;
   return { ref: "sketch:cut" as Ref, centre: by ? (add(s.sketchOn.centre, by) as Vec3) : s.sketchOn.centre, n: s.sketchOn.n, extent: 60 };
@@ -222,7 +222,7 @@ export function sheetPlaceAt(sc: Scene, ref: Ref, hit: Vec3 | null, centre: Vec3
 }
 
 /**
- * A click on an arrow of the plane's orb (`in_2177`): the cut plane lies across that arrow (its normal is the arrow's, the half the arrow points to is cut away); the next click on the same arrow turns the cut round, so the other half is cut away.
+ * A click on an arrow of the plane's orb (`in_2179`): the cut plane lies across that arrow (its normal is the arrow's, the half the arrow points to is cut away); the next click on the same arrow turns the cut round, so the other half is cut away.
  * A plane that does not cut yet (an old one) cuts from the first click.
  */
 export function doSectionArrow(s: AppState, k: 0 | 1 | 2): AppState {

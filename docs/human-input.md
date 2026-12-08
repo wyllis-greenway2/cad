@@ -8483,6 +8483,14 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 (asks: a hollow to be made, and reopened, with several bodies in the scene)
 
 ## in_2177 — 2026-12-08 — directive
+> check the other sketch things in a real page too
+(asks: the other sketch features to be rendered and checked in a real page)
+
+## in_2178 — 2026-12-08 — directive
+> do the bisector snap and the body highlight fade please
+(asks: the perpendicular bisector snap to be finished beyond `snapOnPlane`, and the body's see-through highlight to fade out as a sketch's does)
+
+## in_2179 — 2026-12-08 — directive
 > Can you help me work on the cross section tool? Lets make it simpler. So first lets make it so that the cross section plane is always completely invisible and non reactive except for a wireframe frame around the outside edge. This part is selectable to select the cross section plane. Also lets simplify its icon set entirely away. get rid of all of them. instead lets make it use the regular xyz orb on selection and not the special one with the little panes. Instead whatever arrow you select should just set the cut plane normal to that arrow, and pulling moves it. Ever other click on the same arrow should toggle the cut direction 180 degrees.
 >
 > Also a few other issues. When you sketch, and offset the sketch plane, the arrow in the middle of the sketch plane to drag jumps back to its original position after drag. It should stay in the sketch plane. Also offsetting the sketch plane can put the offset arrow in really hard to see places, like exactly in the middle of the world xyz plane arrow which obviously makes it virtually invisible. Instead can we just always have it show the arrow in the middle of the camera view aprox? Also if the cut to sketch plane mode is on, it should live cut while it live moves the plane when you pull the arrow. Also can we have it so that the sketch plane drag offers snapping to near and parallel surfaces it comes next to?

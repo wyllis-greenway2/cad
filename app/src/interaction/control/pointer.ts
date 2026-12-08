@@ -722,11 +722,11 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
   // an arrow that showed up by itself for what is selected does not take a click that is right on a vertex (`in_1950`): the arrow of a circle's face stood on the circle's centre point, which could then not be selected (it
   // is still dragged from there). An operation that was started keeps its handles' clicks.
   // Nor a second or third quick click (`in_1954`): the arrow now stands where the part was clicked, so it was under the second click of a double click, which then no longer took the whole body.
-  const hit0 = hitAny && hitAny.kind === "arrow" && !s.op && !s.repeat && !s.moverSphere && !sectionNow(s) /* (the plane's arrows take every click, a quick second one too: it turns the cut round, `in_2177`) */ && (cands[0]?.rank === 0 || (i.count >= 2 && !i.shift)) ? null : hitAny;
+  const hit0 = hitAny && hitAny.kind === "arrow" && !s.op && !s.repeat && !s.moverSphere && !sectionNow(s) /* (the plane's arrows take every click, a quick second one too: it turns the cut round, `in_2179`) */ && (cands[0]?.rank === 0 || (i.count >= 2 && !i.shift)) ? null : hitAny;
   const hit = hit0 && hit0.kind === "pane" && hit0.plane && s.moverSphere ? null : hit0; // (with the orb selected a click is for what is clicked, a corner, an edge or a face to put the mover on: an in-plane pane under it does not take it, though it still takes a drag)
   // the cross section plane's own mover (`in_1129`): a click on one of its three panes lays the plane across that axis; a click on its sphere selects it (a second lets it go), and with it selected a corner, an edge, a circle or a face clicked puts the plane there
   if (sectionNow(s) && !s.op && !s.repeat) {
-    if (hit?.id.startsWith("move:")) return { ...doSectionArrow(base, "xyz".indexOf(hit.id[5]!) as 0 | 1 | 2), handleSel: hit.id, gizmoHover: hit.id }; // (an arrow of the plane's orb lays the plane across it; the next click on it turns the cut round, `in_2177`)
+    if (hit?.id.startsWith("move:")) return { ...doSectionArrow(base, "xyz".indexOf(hit.id[5]!) as 0 | 1 | 2), handleSel: hit.id, gizmoHover: hit.id }; // (an arrow of the plane's orb lays the plane across it; the next click on it turns the cut round, `in_2179`)
     if (hit?.id === "pivot") return { ...base, moverSphere: !s.moverSphere, handleSel: null, gizmoHover: hit.id, session: { ...base.session, message: s.moverSphere ? null : "click a corner, an edge or a face to put the plane there (the sphere again to stop)" } };
     if (!hit && s.moverSphere) {
       const sec = sectionNow(s)!;

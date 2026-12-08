@@ -66,7 +66,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   if (pairs.length) {
     // each sketch's lines are drawn in a group of their own, twice: as they are, and faded and dashed; while a sketch is open the sketches that are not it are shown the second way (`in_2151`)
     let extent = 1; for (let i = 0; i < pairs.length; i++) extent = Math.max(extent, Math.abs(pairs[i]!));
-    // the dash of a measured arrow (`pen.dashed`: the note ink, dashes of `cam.distance * 0.012` with gaps of 0.7 of that), so there is one faded dashed line in the whole picture (`in_2177`); the size is set each picture (`setFadedDash`)
+    // the dash of a measured arrow (`pen.dashed`: the note ink, dashes of `cam.distance * 0.012` with gaps of 0.7 of that), so there is one faded dashed line in the whole picture (`in_2179`); the size is set each picture (`setFadedDash`)
     const faded = new THREE.LineDashedMaterial({ color: settings.theme.sketch.note, dashSize: Math.max(0.6, extent / 16), gapSize: Math.max(0.6, extent / 16) * 0.7, depthWrite: false });
     fadedNow = faded;
     const groups: { key: string; solid: THREE.LineSegments; dim: THREE.LineSegments }[] = [];

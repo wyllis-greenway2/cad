@@ -1,6 +1,6 @@
 // Constraint hints while a line is being drawn (`in_152`, `q_snap_suggestions`): when the end of the line is close to being level, upright, parallel or square to another line,
 // on another line, tangent to a circle, or as long as another line, the end takes that exactly and says so; a click then makes the line with that constraint.
-import { holdsAt, alignPoints } from "./hold.ts";
+import { holdsAt, alignPoints, bisectors } from "./hold.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { add, scale, sub, dot, dist } from "../math/vec.ts";
@@ -90,6 +90,8 @@ function outlineSnap(scene: Scene, pl: Plane, pv: PointerView, e: V2, skip: (ref
   }
   // a point on a line or a circle that is also nearly level or upright with a corner or a centre goes to where the two meet (`in_1898`, `dec_refactor_old_app` 4a): it stays on the line or the circle and is exactly in line; `guidesOf` then draws the guide
   const aligns = alignPoints(scene, pv, pl, moving).map((q) => localOf(pl, q));
+  // the perpendicular bisectors of the lines, as lines on the plane (the middle and the direction, in the plane's own numbers): a point on a line or a circle that is near one goes to where they meet (`in_2149`)
+  const bis = bisectors(scene, pl).map((b) => { const m = localOf(pl, b.mid); const o = localOf(pl, pl.at); const d = localOf(pl, add(pl.at, b.dir)); return { m, d: [d[0] - o[0], d[1] - o[1]] as V2 }; });
   const nearest = (cands: V2[]): V2 | null => {
     let got: { at: V2; px: number } | null = null;
     for (const c of cands) { const [x, y] = pv.project(liftOf(pl, c)); const px = Math.hypot(x - pv.x, y - pv.y); if (px <= settings.sketch.alignPx && (!got || px < got.px)) got = { at: c, px }; }
@@ -101,6 +103,7 @@ function outlineSnap(scene: Scene, pl: Plane, pv: PointerView, e: V2, skip: (ref
     const meets: V2[] = [];
     for (const [qx, qy] of aligns) for (const t of [Math.abs(ab[0]) > 1e-9 ? (qx - a[0]) / ab[0] : NaN, Math.abs(ab[1]) > 1e-9 ? (qy - a[1]) / ab[1] : NaN]) if (t >= 0.02 && t <= 0.98) meets.push([a[0] + ab[0] * t, a[1] + ab[1] * t]);
     // the point was taken to the middle of a line you drew (`hold.ts` holds it there): it is "at the middle", which keeps it there, not only "on the line" (`in_1921`)
+    for (const B of bis) { const den = ab[0] * B.d[1] - ab[1] * B.d[0]; if (Math.abs(den) < 1e-9) continue; const t = ((B.m[0] - a[0]) * B.d[1] - (B.m[1] - a[1]) * B.d[0]) / den; if (t >= 0.02 && t <= 0.98) meets.push([a[0] + ab[0] * t, a[1] + ab[1] * t]); }
     const half: V2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     const drawn = scene.parts[best.ref];
     if (drawn?.kind === "line" && drawn.origin === "drawn" && Math.hypot(e[0] - half[0], e[1] - half[1]) < 1e-6) return { at: half, hint: { kind: "midpoint", ref: best.ref } };
@@ -127,6 +130,12 @@ function outlineSnap(scene: Scene, pl: Plane, pv: PointerView, e: V2, skip: (ref
     const [hx, hy] = [R.radius * R.radius - (qx - m[0]) ** 2, R.radius * R.radius - (qy - m[1]) ** 2];
     if (hx > 1e-12) for (const sg of [-1, 1]) meets.push([qx, m[1] + sg * Math.sqrt(hx)]);
     if (hy > 1e-12) for (const sg of [-1, 1]) meets.push([m[0] + sg * Math.sqrt(hy), qy]);
+  }
+  for (const B of bis) { // (a bisector crosses the circle where |m + s d - centre| = radius)
+    const w: V2 = [B.m[0] - m[0], B.m[1] - m[1]];
+    const dd = B.d[0] ** 2 + B.d[1] ** 2, bb = w[0] * B.d[0] + w[1] * B.d[1], disc = bb * bb - dd * (w[0] ** 2 + w[1] ** 2 - R.radius ** 2);
+    if (dd < 1e-12 || disc < 1e-12) continue;
+    for (const sg of [-1, 1]) { const s = (-bb + sg * Math.sqrt(disc)) / dd; meets.push([B.m[0] + B.d[0] * s, B.m[1] + B.d[1] * s]); }
   }
   return { at: nearest(meets.filter((p) => withinArc(pl, R, p))) ?? onCircle.at, hint: { kind: "onCircle", ref: onCircle.ref } };
 }
