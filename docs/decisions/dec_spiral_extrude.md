@@ -37,7 +37,7 @@ alternative_to:
 
 **`in_2192`:** a turn of more than 360° with no advance is made as one turn (the figure going over the same solid again is the same solid merged with itself), where it was refused with "lies on itself".
 
-**`in_2193` (changes `in_520`):** an axis across the figure, with no advance, is allowed: each side of the figure is turned on its own (the figure cut by a rectangle over each side of the axis) and the two are joined. Under a half turn they are two bodies meeting along the axis; a half turn or more, fused into one body (a disc about its diameter: the whole ball at 180°). With an advance an axis across the figure is still refused (the turns would cross all along it).
+**`in_2195` (changes `in_520`):** an axis across the figure, with no advance, is allowed: each side of the figure is turned on its own (the figure cut by a rectangle over each side of the axis) and the two are joined. Under a half turn they are two bodies meeting along the axis; a half turn or more, fused into one body (a disc about its diameter: the whole ball at 180°). With an advance an axis across the figure is still refused (the turns would cross all along it).
 
 ## Rationale
 

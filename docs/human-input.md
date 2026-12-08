@@ -8557,6 +8557,13 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 (asks: why a turn past 360° that meets itself is refused and whether it could merge with itself; whether the blue selection lines on curved edges should be finer, or the actual edge highlighted, which is fast and best looking; with a model file)
 
 ## in_2193 — 2026-12-08 — directive
+> @"/root/.claude/uploads/5763179c-3770-568a-86c3-8942ec16aa5b/80df63bc-Screencast_from_2026-12-08_09-36-06.webm" Okay what is going on here? it seems that the rendering for pushing a wall that has a chamfer operates different on the first push and the second? The first push renders properly and is the same as the settled render, the second shoots the chamfer out to its origin point, but still settles properly on drag end? Also if the chamfer is a double distance type, it operates entirely differently and seems to just delete the chamfer on wall push?
+(asks: why the second push of a wall with a chamfer is drawn wrongly while dragged though it settles right; why a two-distance chamfer is deleted on a wall push; with a screen recording)
 
+## in_2194 — 2026-12-08 — directive
+> Its really easy to reproduce, chamfer an edge, push the wall in, mouse click up, then click on the arrow again, and drag again. It seems to randomly do it, so you will have to try several times.
+(asks: how to reproduce it: chamfer an edge, push the wall in, release, take the arrow again and drag again; it happens at random)
+
+## in_2195 — 2026-12-08 — directive
 > Could we make it smart enough to just make the solids anyway? arent they valid? like for example this one would basically make two quarter spheres right? if rotated 90 degrees, if 180 then it would make a full sphere?
 (asks: turn a figure the axis crosses anyway, as its two sides turned separately; a disc about its diameter makes two wedges of a ball at 90°, the whole ball at 180°; with a picture of a disc and the rotate orb)

@@ -104,7 +104,7 @@ export function revolveCommand(scene: Scene, op: Op, angle: number): Command | n
 export function axisAcross(scene: Scene, op: Op): string | null {
   const a = axisOf(op);
   if (!a || !op.normal) return null;
-  if (advanceOf(op) === 0) return null; // (with no advance each side of the figure is turned on its own and the two are joined, `in_2193`: only a spiral across the axis is refused)
+  if (advanceOf(op) === 0) return null; // (with no advance each side of the figure is turned on its own and the two are joined, `in_2195`: only a spiral across the axis is refused)
   const get = lookup(scene);
   const n = normalize(op.normal);
   const d = normalize(a.d);

@@ -349,6 +349,9 @@ function findFace(shape, ref) {
     if (!best || area < best.area) best = { f, area };
   }
   if (best) return best.f;
+  // the plane is where it was but the point the face was found by is no longer on it (a pull shrank the face past the point): the one face of that plane is it
+  const onPlane = flatFacing(shape, n).filter((f) => Math.abs(n[0] * f.center.x + n[1] * f.center.y + n[2] * f.center.z - d) <= tol);
+  if (onPlane.length === 1) return onPlane[0];
   // not where it was: an earlier step (a sketch resized, a face pulled) moved it. The face facing the same way that is nearest to where it was and under the point it was found by,
   // if clearly the nearest, is the same face (`in_175`)
   const bb = shape.boundingBox.bounds;
@@ -867,7 +870,7 @@ const OPS = {
       if (r0 < 1e-6) throw new Error("the figure lies on the axis");
       const U = far.map((x) => x / r0);
       const side = rel.map((w) => dot(w, U));
-      // an axis across the figure (`in_2193`): each side is turned on its own and the two are joined, so a disc turned about its diameter is two wedges of a ball (a half turn or more: the whole ball); with an advance the turns would cross each other all along it, so that stays refused
+      // an axis across the figure (`in_2195`): each side is turned on its own and the two are joined, so a disc turned about its diameter is two wedges of a ball (a half turn or more: the whole ball); with an advance the turns would cross each other all along it, so that stays refused
       const across = side.some((x) => x < -1e-4);
       if (across && Math.abs(advance) >= 1e-9) throw new Error("the axis crosses the figure: draw the figure on one side of it, or turn it with no advance");
       if (Math.abs(advance) < 1e-9 && across) {
