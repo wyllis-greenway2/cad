@@ -8567,3 +8567,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2195 — 2026-12-08 — directive
 > Could we make it smart enough to just make the solids anyway? arent they valid? like for example this one would basically make two quarter spheres right? if rotated 90 degrees, if 180 then it would make a full sphere?
 (asks: turn a figure the axis crosses anyway, as its two sides turned separately; a disc about its diameter makes two wedges of a ball at 90°, the whole ball at 180°; with a picture of a disc and the rotate orb)
+
+## in_2196 — 2026-12-08 — directive
+> okay it seemed to have fixed the single chamfer, but a dougle distance chamfer still dissapears on face push
+(asks: a two-distance chamfer must also survive pushing a face)
