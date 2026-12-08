@@ -9,6 +9,8 @@ import { kernel } from "../src/compiler/kernel/index.ts";
 import { openSession, createSession, scene as sceneAt, run, takeBackLast, goToCursor } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 import { createState } from "../src/interaction/controller.ts";
+import { normalOfPlane } from "../src/operation/part.ts";
+import { activeOp } from "../src/interaction/control/handles.ts";
 import type { AppState } from "../src/interaction/control/state.ts";
 import { homeCamera } from "../src/interaction/camera.ts";
 import { doStepPencil, commitOp, doEscape } from "../src/interaction/control/modal.ts";
@@ -294,4 +296,16 @@ test("a sweep opened again has its shape, its path and how it is placed", () => 
   const done = commitOp(withOp(st, { sweepPlace: "path" }));
   assert.equal(step(done.session, id).params.place, "path");
   assert.equal(String(step(done.session, id).params.path), String(step(s, id).params.path), "the path stays");
+});
+
+test("a flat chamfer face selected comes up as its operation, with its two distances (not as a plain face)", () => {
+  const s = run(block(), { type: "setStepParams", id: "s_014", params: { mode: "chamfer", value: 3, d2: 6, face: faceX } } as never);
+  const sc = scene(s);
+  const face = Object.values(sc.parts).find((p) => p.kind === "plane" && p.origin === "body" && !!p.mesh && !(p as { curved?: unknown }).curved && normalOfPlane(p).every((v) => Math.abs(v) < 0.9999));
+  assert.ok(face, "the chamfer's slanted face is there");
+  const st = { ...stateOf(s), session: { ...s, click: { ...s.click, selection: [face!.ref] } } } as AppState;
+  const op = activeOp(st);
+  assert.equal(op?.kind, "edge");
+  assert.equal(op?.twoDist, true);
+  assert.equal(String(op?.endTyped), "6");
 });

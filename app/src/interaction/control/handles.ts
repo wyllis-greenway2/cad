@@ -50,7 +50,7 @@ export function activeOp(s: AppState): Op | null {
   if (s.repeat) return liveRepeat(sceneOf(s.session), s.repeat); // a repeat being set up shows its handles until another operation is started
   { // a round's or chamfer's face selected: the fillet / chamfer operation it was made by, in the state it was left in (`in_2139`)
     const sel = selectionOf(s.session), sc = sceneOf(s.session), p = sel.length === 1 ? sc.parts[sel[0]!] : undefined;
-    if (p && p.kind === "plane" && p.origin === "body" && p.rounded) {
+    if (p && p.kind === "plane" && p.origin === "body" && (p.rounded || (p.mesh && !p.curved))) { // (a flat chamfer face too: it is not marked rounded, the step is found by its size)
       const e = faceEdit(sc, p.ref);
       const op = e && e.kind === "edgeSize" ? roundOpOf(s.session, e.step, s.cam) : null;
       if (op) return withPose(s, { ...op, auto: true });
