@@ -15,7 +15,7 @@ import type { AppState, Env } from "./control/state.ts";
 import { animateTo, planeView } from "./control/state.ts";
 import { doHover, doClick, doMenu, doHold, doTapAim, doMovePoint, settleAwaiting } from "./control/pointer.ts";
 import { doCut } from "./control/select.ts";
-import { bringIntoView, doPan, doWalk, doSwivel, doZoom, doLook, doKeepNormal, doNormalToSketch, doHome, doResetView } from "./control/viewing.ts";
+import { bringIntoView, doPan, doWalk, doSwivel, doZoom, doLook, doHome, doResetView } from "./control/viewing.ts";
 import { doDragMove, doDragEnd, activeOp } from "./control/handles.ts";
 import { doSimilarRule, doGroup, doUngroup } from "./control/select.ts";
 import { doBodiesAction } from "./control/bodies.ts";
@@ -59,7 +59,7 @@ export { pivotOf, planeOf, objectOf } from "./objects.ts";
 
 /** The operations that make a body: beginning one ends the sketch (`in_1938`). */
 const ENDS_SKETCH = new Set<string>(["extrude", "pushpull", "revolve", "loft", "sweep"]);
-const RESUMING = new Set<Intent["type"]>(["hover", "hoverEnd", "click", "orbit", "pan", "zoom", "dragEnd", "look", "keepNormal", "normalToSketch", "typed", "entry"]);
+const RESUMING = new Set<Intent["type"]>(["hover", "hoverEnd", "click", "orbit", "pan", "zoom", "dragEnd", "look", "typed", "entry"]);
 
 /** Apply one intent. A command that was refused for breaking constraints starts the flash. */
 export function reduce(s: AppState, i: Intent, env: Env): AppState {
@@ -84,10 +84,6 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     const on = planeCutOf(next, planeOfTool(next), false);
     const same = (a: { centre: Vec3; n: Vec3 }, b: { centre: Vec3; n: Vec3 }) => Math.abs(dot(a.n, b.n)) > 1 - 1e-6 && Math.abs(dot(sub(a.centre, b.centre), b.n)) < 1e-4;
     if (on && (!next.sketchOn || !same(next.sketchOn, on))) next = { ...next, sketchOn: !next.sketchOn || next.sketchOn.off ? { ...on, off: true } : on }; // (the view is not cut by default, `in_2143`; the choice of the cut icon is kept, `in_1378`)
-    if (on && next.keepNormal && next.sketchOn?.ref === on.ref && next.sketchOn !== s.sketchOn) { // (kept square to the sketch: the plane that has taken the tool is turned to at once, `in_1385`)
-      const pl = sceneOf(next.session).parts[on.ref];
-      if (pl?.kind === "plane" && sideOf(next.cam, normalOfPlane(pl)) === 0) next = animateTo(next, planeView(next.cam, pl, false), env.now);
-    }
   }
   if (next.sketchOn && !(next.sketchOn.ref in sceneOf(next.session).parts)) next = { ...next, sketchOn: null }; // (the plane is gone: undone or deleted)
   // making a body ends the sketch (`in_1936`, `in_1938`): when an extrude, a push / pull, a revolve, a loft or a sweep begins, sketch mode, its plane and its cut go. The cut is for seeing the plane that is drawn
@@ -279,8 +275,6 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "swivel": return doSwivel(s, i);
     case "zoom": return doZoom(s, i, env);
     case "look": return doLook(s, i, env);
-    case "keepNormal": return doKeepNormal(s, env);
-    case "normalToSketch": return doNormalToSketch(s, env);
     case "home": return doHome(s, env);
     case "buildNext": return doBuildNext(s);
     case "runAction": return doRunAction(i.part && i.id.startsWith("gear:") && !s.session.click.selection.includes(i.part as never) ? { ...s, session: { ...s.session, click: { ...s.session.click, selection: [i.part as never] } } } : s, i.id, env.now); // (the icon of a gear that is only pointed at: its Edit, Helix and Mesh are for that gear, `in_864`)
