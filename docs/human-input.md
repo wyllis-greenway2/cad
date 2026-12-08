@@ -8638,3 +8638,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2212 — 2026-12-08 — directive
 > build the derived planes and the constraint hold next
 (asks to build, after `in_2210`: planes made from a moved plane go with it, and a constraint from a sketch on a body's face to something that stays holds the body like any constraint)
+
+## in_2213 — 2026-12-08 — directive
+> [two pictures, model_56.json] Do you think we should make it that a sketch plane with no sketches or things built on it can still get moved too? isn't this the initial state when you start sketching but haven't drew anything yet? What i is going on here? when I try to snap the line to the cross point of the middle of this object and the top of this little rectangle sketch to the left, the dot seems to shift over to the right and down? even though it is showing the dashed amber lines that is supposed to indicate it is in alignment? Also look when I try to rotate extrude these two rectangles, nothing happens? Why?
+(asks: whether a sketch plane with nothing on it should be movable; why a line's dot lands away from where the amber alignment lines cross; why a rotate extrude of two rectangles does nothing; with the file)
