@@ -8466,3 +8466,10 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2172 — 2026-12-08 — directive
 > no it clearly just doesn't work. It doesn't work under any circumstances now, either before or after a body exists
 (reports: the fade and dash of the other sketches does not work at all, with or without a body)
+
+## in_2173 — 2026-12-08 — directive
+> okay so how are we doing?  what are all the things we planned to build but didn't build yet?
+
+## in_2174 — 2026-12-08 — directive
+> lets finish the reopening problems
+(asks: the two reopening gaps to be finished: a hollow reopened with several bodies, and a loft reopened with the distances typed between its sketches)

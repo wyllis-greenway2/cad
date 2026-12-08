@@ -965,6 +965,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
   }
   if (op.kind === "mirror") return mirrorCommand(scene, op);
   if (op.kind === "sweep" && op.stepOpen) return { type: "setStepParams", id: op.stepOpen, params: { place: op.sweepPlace === "sketch" ? "sketch" : "path" } }; // (opened again: how the shape is placed; its shape and path stay)
+  if (op.kind === "loft" && op.stepOpen && op.wasCmd) return loftCommand(scene, op); // (made whole again: the moves for the typed distances, then the step, which takes its old name in `runOp`)
   if (op.kind === "loft" && op.stepOpen) { // opened again: how the sketches are joined (smooth or ruled, split, the start points and directions); the sketches and the step's name stay. A distance typed between sketches moves them: not offered here
     const c = loftCommand(scene, { ...op, loftGaps: [] });
     const made = c?.type === "batch" ? c.commands.find((x) => x.type === "addStep") : c;
@@ -1174,7 +1175,7 @@ function scaleShapeCommand(scene: Scene, op: Op, f: number): Command | null {
 /** A move, turn or scale of a body that was made before and is open again (`in_2140`): it is live, one step for the whole, and takes the old one out the first time. */
 export const motionOpen = (op: Op): boolean => !!op.stepOpen && !!op.wasCmd && op.target === "body" && (op.kind === "move" || op.kind === "rotate" || op.kind === "scale");
 /** The old step is still there and the operation is to take it out before it makes its own. */
-export const takesOld = (op: Op): boolean => motionOpen(op) && !op.made;
+export const takesOld = (op: Op): boolean => (motionOpen(op) || (op.kind === "loft" && !!op.stepOpen && !!op.wasCmd)) && !op.made; // (a loft opened again with distances typed between its sketches is made whole again, not changed in place)
 /** A command with the step of `kind` in it given the id of the step it replaces, so the steps after it still find it. */
 export function withStepId(c: Command, kind: string, id: string): Command {
   if (c.type === "addStep") return c.step.type === kind ? { ...c, step: { ...c.step, id } } : c;

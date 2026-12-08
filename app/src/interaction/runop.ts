@@ -69,7 +69,7 @@ function runOpCore(sess: Session, op0: Op): { session: Session; cmd: Command } |
     return { session: { ...sess, message: "the mates of this body leave it nowhere to go that way", ...(blocked.length && plain ? { conflict: { culprits: [], victims: blocked, retry: plain } } : {}) }, cmd: held };
   }
   const made0 = held ?? opCommand(sceneOf(sess), op);
-  const cmd = made0 && !held && op.stepOpen && motionOpen(op) ? withStepId(made0, op.kind, op.stepOpen) : made0; // (opened again: the step keeps its name, the steps after it name it)
+  const cmd = made0 && !held && op.stepOpen && (motionOpen(op) || (op.kind === "loft" && !!op.wasCmd)) ? withStepId(made0, op.kind, op.stepOpen) : made0; // (opened again: the step keeps its name, the steps after it name it)
   if (!cmd) {
     // a size that is nothing, or less (a radius of zero, a fillet of nothing): said, not ignored
     const v = valueOf(op);

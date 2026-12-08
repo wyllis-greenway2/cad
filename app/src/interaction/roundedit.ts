@@ -9,10 +9,12 @@ import type { Camera } from "./camera.ts";
 import type { Ref } from "../shared/ref.ts";
 import { loopFaceRef, diskFaceRef } from "../operation/loops.ts";
 import type { Vec3 } from "../math/vec.ts";
-import { cross, normalize } from "../math/vec.ts";
+import { cross, normalize, dot } from "../math/vec.ts";
+import { normalOfPlane } from "../operation/part.ts";
 import { figuresOf } from "../operation/scene.ts";
 import type { Figure } from "../operation/scene.ts";
 import { mirrorCentre } from "./mirror.ts";
+import { loftGapNumbers } from "./loft.ts";
 
 /** The cursor of the history just before the command that makes a step (what it is made from is there, the step is not), or -1. */
 function cursorBefore(s: Session, id: string): number {
@@ -158,7 +160,7 @@ function figureFace(scene: ReturnType<typeof sceneOf>, f: Figure): Ref | null {
 
 /**
  * A hollow opened again (`dec_step_reopen`, `in_2141`): the hollow operation on the body as it stood before the step, with its wall, its mode (open, keep, closed) and the faces named. The step records no body
- * (it hollows the one before it), so this is for one body only. What it makes changes the wall, the mode and the faces of the step.
+ * (it hollows the one before it): with several bodies the one is found from the first face named, or for a closed one by the body the step changed. What it makes changes the wall, the mode and the faces of the step.
  */
 export function reopenHollow(session: Session, id: string, cam: Camera): Op | null {
   const st = sceneOf(session).steps.find((x) => x.id === id);
@@ -168,8 +170,25 @@ export function reopenHollow(session: Session, id: string, cam: Camera): Op | nu
   const before = sceneOf(goToCursor(session, at));
   const bodies = Object.values(before.parts).filter((q) => q.kind === "body");
   const thickness = Number(st.params.thickness ?? 0), mode = String(st.params.mode ?? "open"), faces = String(st.params.faces ?? "");
-  if (bodies.length !== 1 || !Number.isFinite(thickness) || thickness === 0 || (mode !== "closed" && !faces)) return null;
-  const r = startOp(before, [bodies[0]!.ref], "hollow", viewAxes(cam));
+  if (!bodies.length || !Number.isFinite(thickness) || thickness === 0 || (mode !== "closed" && !faces)) return null;
+  // (the step records no body: with several, it is the one that has the first face named, else, for a closed one, the only body that is changed by the step)
+  let body = bodies.length === 1 ? bodies[0]! : null;
+  if (!body && mode !== "closed") {
+    const f = faces.split(";")[0]!.split(",").map(Number);
+    if (f.length === 7 && f.every((v) => Number.isFinite(v))) {
+      const hit = Object.values(before.parts).find((q) => q.kind === "plane" && q.origin === "body" && !!q.mesh && Math.abs(dot(normalOfPlane(q), [f[0]!, f[1]!, f[2]!]) - 1) < 1e-6 && Math.abs(dot(normalOfPlane(q), q.at) - f[3]!) < 1e-4);
+      const named = hit && hit.kind === "plane" ? hit.body : undefined;
+      const owners = bodies.filter((q) => q.kind === "body" && (q.ref === named || q.id === named));
+      if (owners.length === 1) body = owners[0]!;
+    }
+  }
+  if (!body && mode === "closed") {
+    const after = sceneOf(session);
+    const changed = bodies.filter((q) => { const a = after.parts[q.ref]; return !a || a.kind !== "body" || Math.abs((a.volume ?? 0) - (q.kind === "body" ? q.volume ?? 0 : 0)) > 1e-6 * Math.max(1, q.kind === "body" ? q.volume ?? 0 : 0); });
+    if (changed.length === 1) body = changed[0]!;
+  }
+  if (!body) return null;
+  const r = startOp(before, [body.ref], "hollow", viewAxes(cam));
   if (!r.ok) return null;
   const op: Op = { ...r.op, auto: false, stepOpen: id, value: thickness, typed: "", hollowMode: mode === "closed" ? "closed" : mode === "keep" ? "keep" : "open", openFaces: mode === "closed" ? "" : faces };
   if (mode === "closed") return op;
@@ -192,7 +211,14 @@ export function reopenLoft(session: Session, id: string, cam: Camera): Op | null
   if (!r.ok || r.op.loftFigs?.length !== figs.length) return null;
   const list = (k: string): number[] => (st.params[k] === undefined ? [] : String(st.params[k]).split(",").map(Number));
   const shift = list("shift"), rev = list("rev");
-  return { ...r.op, auto: false, stepOpen: id, loftRuled: !!st.params.ruled, loftSplit: !!st.params.split, loftShift: figs.map((_, i) => shift[i] ?? 0), loftRev: figs.map((_, i) => !!rev[i]) };
+  const op: Op = { ...r.op, auto: false, stepOpen: id, loftRuled: !!st.params.ruled, loftSplit: !!st.params.split, loftShift: figs.map((_, i) => shift[i] ?? 0), loftRev: figs.map((_, i) => !!rev[i]) };
+  // the distances typed between the sketches moved them, in commands beside the step (`in_535`): when the step is the last command and has such moves, it comes back as a whole (the command is taken out and made again, as a move's is, `Op.wasCmd`), with the distances as they are now typed in
+  const h = session.history, was = h.commands[h.cursor - 1];
+  const inside = was ? (was.type === "batch" ? was.commands : [was]) : [];
+  const own = inside.filter((c) => c.type === "addStep");
+  if (!was || own.length !== 1 || own[0]!.type !== "addStep" || own[0]!.step.id !== id || !inside.some((c) => c.type === "transformFigure")) return op;
+  const gaps = loftGapNumbers(sceneOf(session), op).map((g) => String(Math.round(g.distance * 1e6) / 1e6));
+  return { ...op, wasCmd: was, loftGaps: gaps };
 }
 
 /** A sweep opened again: the sweep operation on its shape and path as they stood before the step, placed as it was ("Along the line" or "From the sketch"). */
