@@ -2473,7 +2473,7 @@ test("[in_2148] a body dragged free on two arrows after the mover was oriented k
   assert.ok(st.moverPose, "the pose is kept");
   st = { ...st, lockAxes: [0, 1] };
   const c = gizmoOf(reduce(st, { type: "begin", name: "move" }, env))!.centre;
-  const [x0, y0] = px(st, c);
+  const [x0, y0] = px(st, c).map((v, k) => v + (k ? 0 : 30)) as [number, number]; // (a point of the body beside the orb: the orb is a handle of its own now, `in_2184`)
   let d = reduce(st, { type: "orbit", dx: 20, dy: 10, x: x0 + 20, y: y0 + 10 }, env);
   assert.ok(d.op?.frame, "the drag runs on the oriented axes");
   nearV(d.op!.frame![0], [0, 1, 0], 1e-6);

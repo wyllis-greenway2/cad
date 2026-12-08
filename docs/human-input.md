@@ -8897,3 +8897,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2284 — 2026-12-08 — directive
 > okay so the fix for 1 and 2 is to update the tests? dropping history length was intentional, yes pulling the scale arrow out should make it bigger, the mover orienter works the way it is supposed to now so it is probably out of date? hidden bodies feature was moved only to the history, it no longer should have one as a bubble on the body, the eye in the history seems to work properly. 4 yes you should be able to extrude both halves of a circle cut in half, it sounds like everything in section 4 is a real bug.
 (answers the questions of the failure list: update the tests of groups 1 and 2, the history label and the mover orienter; the scale arrow pulled out makes the body bigger; the body's eye bubble is gone and only the history's eye stays; the regions and similar failures are real bugs)
+
+## in_2285 — 2026-12-08 — approval
+> yes, fix the Shift+Tab start and then look into in_2148
+(answers the proposal to start Shift+Tab from the way and to look into the mover drag test)

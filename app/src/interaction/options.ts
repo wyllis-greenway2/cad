@@ -103,7 +103,9 @@ export function stepOption(s: AppState, dir: 1 | -1): { optionAt: NonNullable<Ap
   const all = optionsOf(s);
   if (all.length < 2) return null;
   const focus = all.findIndex((o) => o.focus);
-  const now = focus >= 0 ? focus : all.some((o) => o.radio) ? all.findIndex((o) => o.radio && o.on) : -1; // (from the one that is on, as a first Tab goes to the next)
+  // from the one that is on, as a first Tab goes to the next; a first Shift+Tab goes back from the last one that is on (the way, after the Fillet and Chamfer chips, `in_2130`), not from the first, which would wrap past the ways to the end of the ring
+  const radiosOn = all.map((o, i) => (o.radio && o.on ? i : -1)).filter((i) => i >= 0);
+  const now = focus >= 0 ? focus : radiosOn.length ? (dir === 1 ? radiosOn[0]! : radiosOn[radiosOn.length - 1]!) : -1;
   const index = (now + dir + all.length) % all.length;
   const o = all[index]!;
   return { optionAt: { index, sig: all.map((q) => q.id).join(",") }, intent: o.radio ? o.intent : null };
