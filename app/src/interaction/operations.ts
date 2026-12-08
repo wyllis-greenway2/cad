@@ -302,12 +302,6 @@ export function surfaceAxes(scene: Scene, part: Part | undefined): [Vec3, Vec3, 
 }
 /** The mover put on one flat face or plane has an arrow normal to it (`in_419`). */
 export function startOp(scene: Scene, selection: readonly Ref[], kind: OpKind, view: ViewAxes | null = null): StartResult {
-  const r = startOpOf(scene, selection, kind, view);
-  if (!r.ok || r.op.kind !== "pushpull") return r;
-  const fc = faceCapabilities(scene, r.op.parts); // (what the face can do is worked out once, `in_2241`: the readers read `op.face`, they do not test flags)
-  return fc.ok ? { ok: true, op: { ...r.op, face: fc.caps } } : r;
-}
-function startOpOf(scene: Scene, selection: readonly Ref[], kind: OpKind, view: ViewAxes | null = null): StartResult {
   // the cut face of a sheet is a face of the cut view (`in_681`): it is looked at, picked and sketched on; the body is changed through its own faces
   if (selection.some((r) => { const p = scene.parts[r]; return p?.kind === "plane" && !!p.cap; })) return { ok: false, why: "the cut face is only a view of the cut: sketch on it or look at it; put the cutting sheet away to work on the body" };
   const r = startOpMoved(scene, selection, kind, view);
@@ -455,22 +449,24 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     return { ok: true, op: { ...base, parts: revFigs[0]!.fig.outer, origin: revFigs[0]!.middle, normal: normalOfPlane(pl), plane: face.plane, revFigs, pivot: start.pivot, frame: start.frame, ...(start.beside ? { revBeside: true as const } : {}), axis: 0, value: 90, advTyped: "", advValue: null, revField: 0 } };
   }
   if (kind === "pushpull" && drawnFaces(scene, parts).length) return startOp(scene, selection, "extrude"); // a sketch plane is pushed or pulled by extruding it: the same operation
-  if (kind === "pushpull" && parts.length > 1) {
+  // what the face can do is worked out once (`operation/facecaps.ts`, `in_2241`, `in_2275`): its class says which of the branches below makes the operation, and it stays on the operation (`op.face`) for the readers
+  const fc = kind === "pushpull" ? faceCapabilities(scene, parts.map((p) => p.ref)) : null;
+  if (fc && !fc.ok) return { ok: false, why: fc.why };
+  const caps = fc?.ok ? fc.caps : undefined;
+  if (caps?.kind === "flats") {
     // several flat faces of the body: each moves along its own normal by the same distance
-    const flat = parts.filter((p): p is Extract<Part, { kind: "plane" }> => p.kind === "plane" && p.origin === "body" && !p.curved && !p.rounded && !!p.mesh && p.mesh.length >= 9);
-    if (flat.length !== parts.length) return { ok: false, why: "select flat faces of the body" };
+    const flat = parts as Extract<Part, { kind: "plane" }>[]; // (the class says every one is a flat face of the body)
     const faces = flat.map((f) => {
       const m = f.mesh!;
       const pts: Vec3[] = [];
       for (let i = 0; i + 2 < m.length; i += 3) pts.push([m[i]!, m[i + 1]!, m[i + 2]!]);
       return { normal: normalOfPlane(f), origin: centroid(pts) };
     });
-    return { ok: true, op: { ...base, parts: flat.map((f) => f.ref), origin: faces[0]!.origin, normal: faces[0]!.normal, faces } };
+    return { ok: true, op: { ...base, parts: flat.map((f) => f.ref), origin: faces[0]!.origin, normal: faces[0]!.normal, faces, face: caps } };
   }
-  if (kind === "pushpull") {
-    const f = parts.length === 1 ? parts[0] : undefined;
-    if (!f || f.kind !== "plane" || f.origin !== "body" || !f.mesh || f.mesh.length < 9) return { ok: false, why: "select a flat face of the body first" };
-    if (f.rounded && f.round && f.radius && faceEdit(scene, f.ref)?.kind === "radius") {
+  if (caps) {
+    const f = parts[0] as Extract<Part, { kind: "plane" }> & { mesh: number[] }; // (one flat face of the body with a mesh: the class says so)
+    if ((caps.kind === "wall" || caps.kind === "turned") && f.rounded) {
       // a piece of a round wall (cut from a circle): the arrow stands on it, out of a post or into a hole, and pulling changes the circle's radius
       const m = f.mesh;
       const tris: Vec3[] = [];
@@ -481,22 +477,21 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       const radial = (q: Vec3): Vec3 => { const o = sub(q, rd.center); const d = sub(o, scale(axisDir, dot(o, axisDir))); const l = Math.hypot(...d); return l < 1e-9 ? [1, 0, 0] : scale(d, (rd.convex ? 1 : -1) / l); };
       const at = tris.reduce((b, q) => (Math.hypot(...sub(q, mid)) < Math.hypot(...sub(b, mid)) ? q : b), tris[0]!);
       const edit = faceEdit(scene, f.ref)!;
-      return { ok: true, op: { ...base, parts: [f.ref], origin: at, normal: radial(at), ...(rd.dir ? { rounded: true, roundAxis: { center: rd.center, dir: rd.dir } } : { curved: { axis: rd.axis, center: rd.center, radius: f.radius, lo: 0, hi: 0, convex: rd.convex } }), edit, dim: { base: 2 * f.radius, scale: f.round.convex ? 2 : -2 } } };
+      return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial(at), ...(rd.dir ? { rounded: true, roundAxis: { center: rd.center, dir: rd.dir } } : { curved: { axis: rd.axis, center: rd.center, radius: f.radius!, lo: 0, hi: 0, convex: rd.convex } }), edit, dim: { base: 2 * f.radius!, scale: f.round!.convex ? 2 : -2 } } };
     }
-    if (f.rounded === "SPHERE" && f.sphere && f.radius && faceEdit(scene, f.ref)?.kind === "radius") {
+    if (caps.kind === "ball") {
       // a ball made by turning a circle (`in_2196`): the arrow stands out of its surface, pulling it makes the ball bigger and changes the circle's radius, the number is the radius
-      const c = f.sphere, m = f.mesh;
+      const c = f.sphere!, m = f.mesh;
       const tris: Vec3[] = [];
       for (let i = 0; i + 8 < m.length; i += 9) tris.push(scale(add(add([m[i]!, m[i + 1]!, m[i + 2]!], [m[i + 3]!, m[i + 4]!, m[i + 5]!]), [m[i + 6]!, m[i + 7]!, m[i + 8]!]), 1 / 3));
       const mid = centroid(tris);
       const near0 = tris.reduce((b, q) => (Math.hypot(...sub(q, mid)) < Math.hypot(...sub(b, mid)) ? q : b), tris[0]!);
       const out = normalize(sub(near0, c));
-      return { ok: true, op: { ...base, parts: [f.ref], origin: add(c, scale(out, f.radius)), normal: out, edit: faceEdit(scene, f.ref)!, rounded: true, dim: { base: f.radius, scale: 1 } } };
+      return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: add(c, scale(out, f.radius!)), normal: out, edit: faceEdit(scene, f.ref)!, rounded: true, dim: { base: f.radius!, scale: 1 } } };
     }
-    if (f.rounded) {
+    if (caps.kind === "bevel" && f.rounded) {
       // a fillet or chamfer face: pulling it (out, towards the sharp corner) makes the rounding smaller, pushing it makes it bigger: the size of the step that made it
-      const edit = faceEdit(scene, f.ref);
-      if (!edit || edit.kind !== "edgeSize") return { ok: false, why: "this curved face can be selected but not pushed or pulled yet (only round posts and holes along an axis, and fillets and chamfers)" };
+      const edit = faceEdit(scene, f.ref) as Extract<NonNullable<ReturnType<typeof faceEdit>>, { kind: "edgeSize" }>; // (the class says it is the size of a step)
       const m = f.mesh;
       const pts: Vec3[] = [];
       for (let i = 0; i + 2 < m.length; i += 3) pts.push([m[i]!, m[i + 1]!, m[i + 2]!]);
@@ -522,9 +517,9 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       if (!best) return { ok: false, why: "this curved face has no direction to push along" };
       const at = best.at, nsum = best.n;
       const len = Math.hypot(...nsum);
-      return { ok: true, op: { ...base, parts: [f.ref], origin: at, normal: scale(nsum, 1 / len), edit, rounded: true, dim: { base: edit.value, scale: -1 } } };
+      return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: scale(nsum, 1 / len), edit, rounded: true, dim: { base: edit.value, scale: -1 } } };
     }
-    if (f.curved) {
+    if (caps.kind === "wall" && f.curved) {
       // a round face: the arrow stands out of its surface (a post) or into the hole, in the middle of its height; pulling adds material, which changes the radius
       const c = f.curved;
       const e = [0, 1, 2].filter((i) => i !== c.axis);
@@ -534,7 +529,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       at[c.axis] = (c.lo + c.hi) / 2;
       at[e[0]!] = at[e[0]!]! + c.radius; // the surface point on the +e side; the arrow points out of it for a post and into the hole's axis for a hole
       // (a whole round wall pulled is a change to the body, a step of its own, `in_2036`: the circle it was extruded from keeps its size; pulled again, the pull that last sized it is changed, while nothing has built on it)
-      return { ok: true, op: { ...base, parts: [f.ref], origin: at, normal: radial, curved: c, edit: inOrder(scene, roundPullOf(scene, c)), dim: { base: 2 * c.radius, scale: c.convex ? 2 : -2 } } };
+      return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial, curved: c, edit: inOrder(scene, roundPullOf(scene, c)), dim: { base: 2 * c.radius, scale: c.convex ? 2 : -2 } } };
     }
     const m = f.mesh;
     const pts: Vec3[] = [];
@@ -555,7 +550,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       ? [0, 1, 2, 3, 4, 5, 6, 7].map((k) => dot(n, [k & 1 ? box.max[0] : box.min[0], k & 2 ? box.max[1] : box.min[1], k & 4 ? box.max[2] : box.min[2]]))
       : Object.values(scene.parts).filter((p) => p.kind === "corner" && p.origin === "body" && (!own || bodyOfPart(scene, p.ref) === own)).map((p) => dot(n, (p as { at: Vec3 }).at));
     const thickness = along.length ? Math.max(0, dot(n, f.at) - Math.min(...along)) : 0;
-    return { ok: true, op: { ...base, parts: [f.ref], origin: centroid(pts), normal: n, edit, ...(f.stable && !f.curved ? { stable: f.stable } : {}), ...(edit?.kind === "edgeSize" ? { rounded: true } : {}), dim: edit?.kind === "edgeSize" ? { base: edit.value, scale: -1 } : { base: Math.round(thickness * 1e6) / 1e6, scale: 1 } } };
+    return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: centroid(pts), normal: n, edit, ...(f.stable && !f.curved ? { stable: f.stable } : {}), ...(edit?.kind === "edgeSize" ? { rounded: true } : {}), dim: edit?.kind === "edgeSize" ? { base: edit.value, scale: -1 } : { base: Math.round(thickness * 1e6) / 1e6, scale: 1 } } };
   }
   if (kind === "edge") {
     // faces of the body stand for their edges (`in_257`, `dec_selection_tools`): every edge on the boundary of a selected face is rounded or bevelled, as if the edges had been selected one by one

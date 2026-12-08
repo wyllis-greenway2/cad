@@ -7154,3 +7154,7 @@ Targeted testing session (in_2274) for the kernel-named round neighbour (`in_227
 
 ## Handoff 1922
 `in_2277`: asked to do the (b) and (c) slice; **not built, because it is not a slice**. A figure of the body's edges is copied into the sketch as drawn lines and arcs (`materializeFigures`, `drawChain`) before a step is made, so the kernel never sees the body's curve: an exact side needs the sketch to hold the exact curve (a new drawn kind: saved, drawn, picked, moved with its ends, crossed, constrained, made by the kernel). Written in `dec_exact_curve_edges` and as the question S1/S2 in `q_curve_in_pieces` (S1 a new drawn curve kind; S2 the drawn spline made exact in the kernel). No code changed. Steps (a) are in (ellipse, hyperbola, spline, and the line within 2e-4 of its chord) and still unchecked in a page: the testing session is the next thing to do.
+
+## Handoff 1923
+`in_2278`: the faces `startOp` by class. `interaction/operations.ts` asks `faceCapabilities` once and its push / pull branches are the classes (`flats`, `wall`/`turned`, `ball`, `bevel`, `flat`); `op.face` is set there, the wrapper is gone. `npx tsc --noEmit` clean for `src`. Seen in a page, before and after, identical: the 7 saved models (`wall-round`, `axis-near-wall`, `sweep-chamfer`, `block-fillet`, `chord-cut-post`, `two-blocks`, `chamfered-block`), every face alone, two and three together, and the cube, cylinder, chamfered and filleted cubes. Not covered: a turned wall and a ball. Not run: any test (not asked); `operations.ts` is shared, so a testing session is wanted.
+

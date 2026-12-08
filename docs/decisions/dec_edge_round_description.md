@@ -3,7 +3,7 @@ id: dec_edge_round_description
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2233, in_2234, in_2237, in_2241, in_2256, in_2258, in_2270
+human_input: in_2233, in_2234, in_2237, in_2241, in_2256, in_2258, in_2270, in_2278
 date: 2026-12-08
 depends_on:
   - dec_rounds_belong_to_edges: the description is about the edges a fillet or chamfer belongs to, and what the step records stays what an edge's own history can find again; a change there changes what the description may hold
@@ -90,3 +90,4 @@ Not done: giving the round neighbour by the kernel's own face (a name or index) 
 
 **The round neighbour is named by the kernel (`in_2270`):** for a straight edge, each round side of `Line.sides` that is a cylinder carries the kernel's own `cyl` (a point of its axis, the axis direction, the radius). `roundNeighbour` finds the face part that is that cylinder (same axis, same radius, centre on the axis) instead of looking for the edge's ends among the wall's triangle corners. A wall may be a post, a hole or a turned (tilted-axis) cylinder: all are cylinders to the kernel, so the turned walls are exact too. Still by the old search: a side that is a cone, a sphere or a torus (no `cyl`), as before. The radius test stays as a second check.
 
+**`startOp` for a face goes by class (`in_2278`):** the push / pull part of `startOp` asks `faceCapabilities` once (it refuses with its words when the selection is none of the classes) and its branches are the classes: `flats`, `wall` / `turned` (a round piece cut from a circle, or a whole round wall), `ball`, `bevel` (the round face of a fillet or chamfer; a flat chamfer face goes by the flat branch with its size) and `flat`. The class goes on the operation (`op.face`) from there, so the old wrapper that worked it out again is gone. Seen in a page, before and after: 7 saved models (every face one at a time, two, three) and the cube, cylinder, chamfered and filleted cubes gave the same operation, bar and handles. Not covered: a turned (tilted-axis) wall and a ball (no model of them at hand).
