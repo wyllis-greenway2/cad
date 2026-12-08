@@ -8497,3 +8497,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 >
 > Can we make the dashing on the faded dashed sketches use the same faded dashed sketch line that measured arrows use on sketching? that way we keep our total set of visual modes smaller and simpler.
 (asks: cross section plane invisible except a wireframe frame, which selects it; its icons removed; the regular orb on selection, an arrow sets the cut normal and pulling moves it, a second click on the same arrow flips the cut; the sketch-plane offset arrow stays in the plane after a drag, is shown near the middle of the camera view, cuts live while pulled when cut-to-sketch-plane is on, and snaps to near parallel surfaces; faded dashed sketches use the same dash as measured arrows)
+
+## in_2180 — 2026-12-08 — directive
+> a few other details, when you rotate in the world, the xyz icons in the center bottom of the screen fade into the one you are most normal to. it uses a fading blue border, however we also have a blue border on the selected one which can be confusing. to make it more obvious that it is trying to show what you are viewing but not selected, can we have the fading borders be dashed? 
+>
+> Also it is still not very clear which sketch parts belong to a sketch. Because of this, when no sketch is active, can we have it so that a hovered or selected sketch part faintly highlights the other parts on the same sketch in faded amber?
+(asks: the fading border of the bottom XYZ view buttons, which shows the view you are most normal to, to be dashed so it differs from the selected one's blue border; with no sketch active, a hovered or selected sketch part to faintly light the other parts of its sketch in faded amber)

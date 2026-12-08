@@ -49,7 +49,7 @@ import { loftChips, loftStarts } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
 import { faceKinds, sizeKinds, optionsOf, similarOf } from "./options.ts";
 import { noticesOf } from "./notice.ts";
-import { sketchOfSelection, planeOfSketch } from "../operation/ownership.ts";
+import { sketchOfSelection, planeOfSketch, sketchIdOf } from "../operation/ownership.ts";
 import type { Notice } from "./notice.ts";
 import type { Option } from "./options.ts";
 import { sweepStart } from "./sweep.ts";
@@ -170,7 +170,7 @@ export interface Frame {
   selectionMoves: boolean;
   /** while a motion plays: the matrix the selected body is drawn by (the driver's, a follower's, or none for a body that stays), so what is highlighted goes with the body and not by the driver's matrix (`in_984`); null when there is no motion */
   selectionMatrix: number[] | null;
-  highlight: { sketching?: boolean; /** the open sketch: what belongs to it is lit through the bodies, all the time (`in_2164`) */ seeThrough?: string | null; /** what is selected is drawn through the bodies in front of it, for a moment after a row of a list chose it (`in_2022`) */ through?: number; /** the triangles of a body of several that is selected or pointed at, as ranges of the mesh's index list: every face of it, the teeth of a gear too, which are not parts (`in_867`) */ bodyTris?: Record<string, [number, number][]>; held?: readonly Ref[]; hover: Ref | undefined; hoverPoint: Vec3 | null; selection: readonly Ref[]; amber: readonly Ref[]; /** the parts of constraints a refused change would have broken, and how red they still are */ red: { refs: readonly Ref[]; alpha: number }; /** constraints that already held, asked for again: green, fading (`in_1103`) */ green: { refs: readonly Ref[]; alpha: number }; /** the copies a repeat that is open would make, drawn pulsing (`in_244`) */ temp: readonly Ref[]; spread: AppState["spread"]; };
+  highlight: { /** the other parts of the sketch of what is pointed at or selected, while no sketch is open (`in_2180`) */ mates?: readonly Ref[]; sketching?: boolean; /** the open sketch: what belongs to it is lit through the bodies, all the time (`in_2164`) */ seeThrough?: string | null; /** what is selected is drawn through the bodies in front of it, for a moment after a row of a list chose it (`in_2022`) */ through?: number; /** the triangles of a body of several that is selected or pointed at, as ranges of the mesh's index list: every face of it, the teeth of a gear too, which are not parts (`in_867`) */ bodyTris?: Record<string, [number, number][]>; held?: readonly Ref[]; hover: Ref | undefined; hoverPoint: Vec3 | null; selection: readonly Ref[]; amber: readonly Ref[]; /** the parts of constraints a refused change would have broken, and how red they still are */ red: { refs: readonly Ref[]; alpha: number }; /** constraints that already held, asked for again: green, fading (`in_1103`) */ green: { refs: readonly Ref[]; alpha: number }; /** the copies a repeat that is open would make, drawn pulsing (`in_244`) */ temp: readonly Ref[]; spread: AppState["spread"]; };
   preview: Preview | null;
   entry: Entry | null;
   /** the several value bubbles of a repeat being set up (one on each axis, or one by the rings) */
@@ -623,6 +623,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     selectionMatrix: s.motion ? selectionMatrixOf(s.motion, selBodies) : null,
     selectionMoves: !!bodyMatrix && sel.length > 0 && sel.every((r) => { const p = sc.parts[r]; return !!p && (p.kind === "body" || p.origin === "body"); }),
     highlight: { sketching: !!(s.tool || s.sketchOn), ...(s.sketchOn ? { seeThrough: s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null } : {}), ...(s.through !== null ? { through: throughNow(s.through, now) } : {}), bodyTris: sizing ? {} : bodyTrisOf(sc, s.session.outcome, [s.session.hover, ...sel]), hover: s.motion || sizing ? undefined : s.session.hover, /* (a visible sheet lights the blue hover disc as every surface does, `in_470`) */ hoverPoint: s.motion ? null : s.hoverPoint, selection: s.moverSphere || sizing ? [] : [...sel.filter((r) => !isSectionPlane(sc, r)), ...(s.op?.twoDist ? [chosenFace(sceneOf(s.op.made ? undone(s.session) : s.session), s.op)?.ref].filter((r): r is Ref => !!r) : [])], /* (the face the first distance is along is lit like a selected face, `dec_chamfer_two_distances`) */ /* (the object is not what is selected while the mover is oriented: it is only drawn as wireframe, `in_421`) */ // (a cross section plane is drawn by its own faint quad, not lit like a face, `in_396`)
+    mates: s.sketchOn || s.tool || s.motion ? [] : sketchMates(sc, [s.session.hover, ...sel]),
     held: [...new Set([...focusParts(sc, s.focus), ...focusParts(sc, s.hoverMark)])], // (what a made constraint ties, its bubble open or pointed at: green, the colour of what is applied; amber is for what is on offer, `in_1916`)
     amber: [...new Set([...s.bodySnap.map((b) => b.target).filter((r) => r in sc.parts), ...(s.op?.kind === "loft" ? loftStarts(sceneOf(s.session), s.op) : []), ...(s.op?.kind === "sweep" ? sweepStart(sceneOf(s.session), s.op) : []), ...(s.hoverMark?.startsWith("offer:") ? ([...offered, ...recentOne].find((i) => `offer:${i.id}` === s.hoverMark)?.parts ?? []).filter((r) => r in sc.parts) : []), /* (an offer pointed at: what it would tie, `in_1908`) */ ...variableStart(sceneOf(s.op?.made ? undone(s.session) : s.session), s.op), ...[...(s.tool?.hints ?? []), ...(s.dragHint?.hints ?? []), ...(s.tool && s.tool.points.length === 2 ? (s.tool.ends ?? []).flat() : [])].flatMap((h) => h.ref ? [h.ref] : [])])], red: { refs: flash?.parts ?? [], alpha: flash ? 1 - flash.t : 0 }, green: { refs: flash?.greenParts ?? [], alpha: flash ? 1 - flash.t : 0 }, temp: s.repeat && !s.op ? temporaryParts(sceneOf(s.session), sc) : [], spread: s.spread },
     preview: mergedGuides(withMeasure(withGhost(previewFor(sc, s.tool), s) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : moveArrows.length ? { segments: [], guides: moveArrows, circle: null, cursor: null } : null), armed || typing || !!(s.drag && "handle" in s.drag) ? measureLine(shownOp, s.grab) : null)), // (the line and its two spots show only while the arrow is taken or its number is being typed, `in_2064`)  (the picture itself moves now: the thin rings that stood in for it are not needed)
@@ -733,6 +734,14 @@ const withFlashed = (list: Annotation[], sc: Scene, flash: FlashFrame | null): A
   return [...list, ...annotationsOf(sc, [...new Set([...flash.victims, ...flash.culprits, ...(flash.green ?? [])])]).filter((a) => !have.has(a.id)), ...(flash.ghosts ?? []).filter((a) => !have.has(a.id))]; // (a bubble that pops is of a constraint that is gone: shown as it was)
 };
 /** The small plane drawn for the mirror's chosen arrow (`in_437`): a square across that axis where the plane stands, a little bigger than what is mirrored. */
+/** The drawn corners, lines and circles of the sketches that the parts named belong to, except those parts themselves (`in_2180`). */
+function sketchMates(sc: Scene, named: readonly (Ref | undefined)[]): Ref[] {
+  const refs = named.filter((r): r is Ref => !!r && sc.parts[r]?.origin === "drawn");
+  const ids = new Set(refs.map((r) => sketchIdOf(sc, r)).filter((k): k is string => !!k));
+  if (!ids.size) return [];
+  const skip = new Set(refs);
+  return Object.values(sc.parts).filter((p) => p.origin === "drawn" && !!p.sketch && ids.has(p.sketch) && !skip.has(p.ref) && (p.kind === "line" || p.kind === "circle" || p.kind === "corner") && !(p as { derived?: boolean }).derived).map((p) => p.ref);
+}
 function mirrorGuide(s: AppState): Frame["sectionPlanes"] {
   const op = s.op;
   const pl = op && op.kind === "mirror" ? mirrorPlane(op) : null;

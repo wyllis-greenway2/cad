@@ -84,6 +84,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
         b.style.background = "#fff";
         b.style.color = sel ? "#0f8f8b" : "#2b2b2d";
         b.style.borderColor = sel ? "#1ab8b3" : mix([207, 208, 212], [26, 184, 179]);
+        b.style.borderStyle = !sel && k > 0.02 ? "dashed" : "solid"; // (the border that fades in with the view is dashed: it says what is viewed, not what is selected, `in_2180`)
       });
     },
     /** Place the buttons at the bottom of the page, in the middle, side by side (X on the left): a trial, `in_2012`; they stood at the right edge, lower right, one above the other. */
