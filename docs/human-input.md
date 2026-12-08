@@ -8638,3 +8638,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2212 — 2026-12-08 — directive
 > build the derived planes and the constraint hold next
 (asks to build, after `in_2210`: planes made from a moved plane go with it, and a constraint from a sketch on a body's face to something that stays holds the body like any constraint)
+
+## in_2213 — 2026-12-08 — directive
+> hide two distances on tangent edges
+(asks: do not offer Two distances on an edge where a flat face runs into a round one without a corner)

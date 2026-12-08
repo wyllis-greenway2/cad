@@ -25,7 +25,7 @@ import type { Scene } from "../operation/scene.ts";
 import { surfaceTriangles } from "./surfaces.ts";
 import { lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs } from "../operation/scene.ts";
 import { materializeFigures } from "../operation/materialize.ts";
-import { rimRanks, edgeSignatures, facesOfEdge } from "../operation/rims.ts";
+import { rimRanks, edgeSignatures, facesOfEdge, meetsSmoothly } from "../operation/rims.ts";
 import type { Figure } from "../operation/scene.ts";
 import type { Part, Plane, PointerView } from "../operation/part.ts";
 import { normalOfPlane, pointOf, curveMid, loopPoints } from "../operation/part.ts";
@@ -190,7 +190,7 @@ export interface Op {
   sub?: Vec3[];
   bodyId?: string;
   plane: Ref | null;
-  /** a sketch plane moved whole (`in_2210`, `in_2212`): it, the planes made from it and all they hold go together */
+  /** a sketch plane moved whole (`in_2210`, `in_2213`): it, the planes made from it and all they hold go together */
   wholePlane?: Ref;
   /** the operation came from selecting something (its handle showed up by itself): it ends when the drag does, instead of staying open */
   auto: boolean;
@@ -211,7 +211,7 @@ const centroid = (pts: Vec3[]): Vec3 => scale(pts.reduce((a, p) => add(a, p), [0
 export function planeFigure(scene: Scene, plane: Ref): Ref[] {
   return Object.values(scene.parts).filter((p) => p.origin === "drawn" && p.plane === plane && (p.kind === "corner" || p.kind === "circle" || p.kind === "line")).map((p) => p.ref);
 }
-/** The planes made from this one as offsets, and from those in turn (`Plane.from`, `in_2212`). */
+/** The planes made from this one as offsets, and from those in turn (`Plane.from`, `in_2213`). */
 export function derivedPlanes(scene: Scene, plane: Ref): Ref[] {
   const out: Ref[] = [];
   for (let again = true; again;) {
@@ -703,6 +703,7 @@ const anyStop = (op: Op): boolean => (op.stops ?? []).slice(0, sectionsOf(op) - 
 export function chamferFaces(scene: Scene, op: Op): { ref: Ref; spec: string }[] {
   if (op.kind !== "edge" || !op.parts.length) return [];
   if (op.chamfer) return op.chamfer;
+  if (op.parts.some((r) => meetsSmoothly(scene, r))) return []; // (a flat wall running into a round one without a corner: no chamfer can be cut there, so no two distances either, `in_2213`)
   const per = op.parts.map((r) => facesOfEdge(scene, r));
   const common = (per[0] ?? []).filter((f) => per.every((list) => list.some((g) => g.ref === f.ref)));
   return common.map((f) => {
