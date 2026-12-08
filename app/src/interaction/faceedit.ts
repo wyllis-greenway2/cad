@@ -120,6 +120,26 @@ function wallOfCircle(scene: Scene, c0: Curved, where0?: readonly Vec3[]): FaceE
   return found.length === 1 ? found[0]! : null;
 }
 
+/** The sphere of a revolved circle (a ball made by turning a disc about its diameter): the circle whose radius and middle the sphere has, if exactly one is; its radius is the sphere's (`in_2196`). */
+function sphereOfRevolve(scene: Scene, f: Extract<ReturnType<typeof faceOf>, object>): FaceEdit | null {
+  if (!f.sphere || !f.radius) return null;
+  const found: FaceEdit[] = [];
+  for (const st of scene.steps) {
+    if (st.type !== "revolve") continue;
+    const back = bodyToSketch(scene, st);
+    const at = pointBack(back, f.sphere);
+    for (const r of st.parts) {
+      const part = scene.parts[r];
+      if (part?.kind !== "circle" || !near(part.radius, f.radius, 2e-3)) continue;
+      const centre = scene.parts[part.center];
+      if (centre?.kind !== "corner" || Math.hypot(...sub(centre.at, at)) > 2e-3 || found.some((x) => x.kind === "radius" && x.circle === r)) continue;
+      const rel = scene.relations.find((q) => q.kind === "diameter" && q.parts.length === 1 && q.parts[0] === r && q.locked !== false);
+      found.push({ kind: "radius", circle: r, radius: part.radius, convex: true, ...(rel ? { diameter: rel.id } : {}) });
+    }
+  }
+  return found.length === 1 ? found[0]! : null;
+}
+
 /** The wall of an arc of an extruded sketch (its circle was cut into arcs by lines and is gone): the sketch's own arc this derived piece comes from, if it has the face's radius and axis. */
 function arcWall(scene: Scene, piece: Ref, c: Curved, where?: readonly Vec3[]): Extract<FaceEdit, { kind: "radius" }> | null {
   const own = scene.parts[piece];
@@ -220,7 +240,7 @@ export function faceEdit(scene: Scene, ref: Ref): FaceEdit | null {
   if (!f || f.origin !== "body") return null;
   const pts = (): Vec3[] => { const m = f.mesh ?? []; const out: Vec3[] = []; for (let i = 0; i + 2 < m.length; i += 3) out.push([m[i]!, m[i + 1]!, m[i + 2]!]); return out; };
   if (f.curved) return wallOfCircle(scene, f.curved, f.mesh ? pts() : undefined);
-  if (f.rounded) return (f.round && f.radius ? wallOfCircle(scene, { ...f.round, radius: f.radius, lo: 0, hi: 0 }, f.mesh ? pts() : undefined) : null) ?? edgeStep(scene, f); // (a piece of a round wall, else a fillet or chamfer)
+  if (f.rounded) return (f.round && f.radius ? wallOfCircle(scene, { ...f.round, radius: f.radius, lo: 0, hi: 0 }, f.mesh ? pts() : undefined) : null) ?? (f.rounded === "SPHERE" ? sphereOfRevolve(scene, f) : null) ?? edgeStep(scene, f); // (a piece of a round wall, else a fillet or chamfer)
   if (!f.mesh) return null;
   const n = normalOfPlane(f);
   const diagonal = n.every((v) => Math.abs(v) < 0.9999);

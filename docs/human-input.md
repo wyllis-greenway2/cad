@@ -8569,5 +8569,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 (asks: turn a figure the axis crosses anyway, as its two sides turned separately; a disc about its diameter makes two wedges of a ball at 90°, the whole ball at 180°; with a picture of a disc and the rotate orb)
 
 ## in_2196 — 2026-12-08 — directive
+> okay a few more problems, it seems to hide the sketch even before the extrude or revolve action is actually applied? right when you start advancing. Also it shows me the value of the surface of a rotated body, like if I make a sphere it shows me the radius, but it doesn't let me change it like normal bodies do. Is this a necessary restriction?
+(asks: the sketch is hidden as soon as the advance is begun, before the extrude or revolve is applied; the radius shown on a face of a revolved body (a sphere) cannot be changed as on other bodies, is that restriction needed; with two pictures)
+
+## in_2197 — 2026-12-08 — directive
 > okay it seemed to have fixed the single chamfer, but a dougle distance chamfer still dissapears on face push
 (asks: a two-distance chamfer must also survive pushing a face)
