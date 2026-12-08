@@ -3,7 +3,7 @@ id: dec_exact_curve_edges
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2268, in_2269, in_2271
+human_input: in_2268, in_2269, in_2271, in_2272
 date: 2026-12-08
 depends_on:
   - dec_body_edge_pieces: the body's edges in a sketch's plane are the lines of the drawing and a figure made of them is copied into the sketch; a curve edge must go through both
@@ -27,7 +27,7 @@ alternative_to:
 
 **Step (a), ellipse, done (`in_2271`):** `sections.mjs` gives each ellipse of the cut face as one curve in `CutFace.curves` (a closed one as two halves that know each other, as a circle's are): the ends, a middle, 24 or 48 points along it and the ellipse's numbers; its chords are still in `edges`, each saying which curve it is of (`curve`). `compiler/body.ts` makes a line part for each curve (`curve`, `path`, `mid`, `twin`) and marks the chords `piece`; a `piece` is not picked (`picking.ts`) and is no line to lean on (`anchorLines`); regions and figures still use the chords (the curve has a `path`, which `regions.ts` skips). Checked in node on a cylinder cut at 30 degrees (two halves, 32 chords tagged, radii 11.547 and 10); **not** checked in a page or against a file, and model_62's curve is not an ellipse (it showed no `curve`: its pieces come from another kind of edge, to be read the same way next). Not done: the curve is not yet drawn or highlighted by its `path` (the chords still draw), steps (b) to (e), splines.
 
-**Costs and open points:** a spline of the sketch is a new drawn kind (so far: lines, arcs, circles), and its dragging, trimming and numbers are not decided here; the exact kernel call for a profile with a spline side is to be tried in a prototype first (`prototypes/`, rule 9); an ellipse could be a simpler first case than a spline. **Not decided:** whether a drawn spline (a person's own curve) comes with this or later.
+**What model_62's curves are (`in_2272`, read in node by opening the file and logging the type of each edge of the cut face):** four edges, each made into 32 chords: two `HYPERBOLA` (a plane cutting a cone aslant; chord length 1.414, starting at x 32.69 and 17.69, z 19 and 20) and two `BSPLINE_CURVE` (1.927 between their ends, at x 34.69 and 16.69, z 11), a mirror pair each. The rest of the cut face is lines and circles. So for this file the next kinds are the hyperbola (a conic like the ellipse: `gp_Hypr`, an open branch with two ends, so the same one-edge-with-ends form) and the spline (poles, knots, degree). **Costs and open points:** a spline of the sketch is a new drawn kind (so far: lines, arcs, circles), and its dragging, trimming and numbers are not decided here; the exact kernel call for a profile with a spline side is to be tried in a prototype first (`prototypes/`, rule 9); an ellipse could be a simpler first case than a spline. **Not decided:** whether a drawn spline (a person's own curve) comes with this or later.
 
 **Rejected:** (A') tagging the pieces with their curve (`q_curve_in_pieces`): it keeps the chord geometry and every feature has to know the tag; (C) a tangent held to one piece: it says "parallel to 0.06 mm".
 
