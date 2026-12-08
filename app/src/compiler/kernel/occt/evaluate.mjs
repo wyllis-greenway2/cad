@@ -280,7 +280,7 @@ function describeSolid(shape, tess0, lite, vol0) {
           circle = { center: [r4(lc.X()), r4(lc.Y()), r4(lc.Z())], normal: [r4(ax.X()), r4(ax.Y()), r4(ax.Z())], radius: r4(ci.Radius()), exact: { center: [lc.X(), lc.Y(), lc.Z()], radius: ci.Radius() } }; // (the numbers as they are, beside the rounded ones that name the edge: what a sketch is held to, `dec_exact_rim_numbers`)
         } catch { circle = undefined; }
       }
-      edges.push({ type: e.geomType, pts, a: [r4(a.x), r4(a.y), r4(a.z)], b: [r4(z.x), r4(z.y), r4(z.z)], ax: [a.x, a.y, a.z], bx: [z.x, z.y, z.z], /* (the ends as they are: the names go by the rounded ones, a sketch snapped to a corner goes where the corner is, `in_2242`) */ mid: [r4(mid.x), r4(mid.y), r4(mid.z)], ...(circle ? { circle } : {}) });
+      edges.push({ type: e.geomType, pts, a: [r4(a.x), r4(a.y), r4(a.z)], b: [r4(z.x), r4(z.y), r4(z.z)], ax: [a.x, a.y, a.z], bx: [z.x, z.y, z.z], mx: [mid.x, mid.y, mid.z], /* (the ends as they are: the names go by the rounded ones, a sketch snapped to a corner goes where the corner is, `in_2242`) */ mid: [r4(mid.x), r4(mid.y), r4(mid.z)], ...(circle ? { circle } : {}) });
       for (const v of [a, z]) seen.set(`${r4(v.x)},${r4(v.y)},${r4(v.z)}`, [r4(v.x), r4(v.y), r4(v.z)]);
     }
     const vertices = [...seen.values()];

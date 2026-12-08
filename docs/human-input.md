@@ -8755,6 +8755,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes fix the rounding of body corners next
 (approves fixing the rounding of the body's corners to a ten-thousandth, after `in_2240`)
 
-## in_2243 — 2026-12-08 — directive
-> run a testing session
+## in_2243 — 2026-12-08 — approval
+> yes go ahead and fix the circle edges and arc midpoints
+(approves, after the question "should we fix the other still rounded things in case they cause problems?": the circle edges and the middle of an arc edge as the kernel has them, `in_2242`)
 
+## in_2244 — 2026-12-08 — directive
+> run a testing session

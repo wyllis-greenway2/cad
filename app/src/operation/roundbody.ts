@@ -46,7 +46,7 @@ export function roundBodyOf(scene: Scene, body: Ref): RoundBody | string {
     if (p.kind !== "line" || p.origin !== "body" || !p.circle) return [];
     if (several ? p.of !== body : !inBox(p.circle.center)) return [];
     const whole = p.a === p.b || !!p.twin;
-    return [{ c: p.circle.center, n: p.circle.normal, r: p.circle.radius, whole }];
+    return [{ c: p.circle.exact?.center ?? p.circle.center, n: p.circle.normal, r: p.circle.exact?.radius ?? p.circle.radius, whole }]; // (as the kernel has it, `in_2243`)
   });
   if (!circles.length) return "the body has no round edge: select a gear, a disc or a ring";
   const big = circles.reduce((m, x) => (x.r > m.r ? x : m));

@@ -117,16 +117,17 @@ export function curvesOn(s: Scene, plRef: Ref, spent: ReadonlySet<Ref> = new Set
       const [a, b] = [pos(p.a), pos(p.b)];
       if (!a || !b) continue;
       if (!p.circle) { if (p.a !== p.b && dist(a, b) > TOL) bodyCurves.push({ k: "seg", ref: p.ref, a: p.a, b: p.b, p: a, q: b }); continue; }
-      const cen = flat(p.circle.center);
-      if (Math.abs(dot(sub(p.circle.center, pl.at), n)) > 1e-6 || Math.abs(Math.abs(dot(p.circle.normal, n)) - 1) > 1e-6) continue; // (a round edge that is not across this plane's facing)
+      const rim = { center: p.circle.exact?.center ?? p.circle.center, radius: p.circle.exact?.radius ?? p.circle.radius }; // (the circle as the kernel has it, not rounded to a ten-thousandth: a figure closed on a rim meets it, `in_2243`)
+      const cen = flat(rim.center);
+      if (Math.abs(dot(sub(rim.center, pl.at), n)) > 1e-6 || Math.abs(Math.abs(dot(p.circle.normal, n)) - 1) > 1e-6) continue; // (a round edge that is not across this plane's facing)
       const centre = mkRef(`d/rimc@${p.ref.slice(2)}`);
-      extra.set(centre, { origin: "drawn", movable: false, plane: plRef, derived: true, ref: centre, kind: "corner", at: p.circle.center } as Corner);
-      if (p.a === p.b || dist(a, b) < TOL) { bodyCurves.push({ k: "circle", ref: p.ref, centre, c: cen, r: p.circle.radius }); continue; }
+      extra.set(centre, { origin: "drawn", movable: false, plane: plRef, derived: true, ref: centre, kind: "corner", at: rim.center } as Corner);
+      if (p.a === p.b || dist(a, b) < TOL) { bodyCurves.push({ k: "circle", ref: p.ref, centre, c: cen, r: rim.radius }); continue; }
       const mid = p.mid ? flat(p.mid) : null;
       if (!mid) continue;
       const [a0, a1] = [ang(cen, a), ang(cen, b)];
       const ccw = mod(ang(cen, mid) - a0) < mod(a1 - a0);
-      bodyCurves.push({ k: "arc", ref: p.ref, a: p.a, b: p.b, centre, c: cen, r: p.circle.radius, a0, sweep: ccw ? mod(a1 - a0) : -mod(a0 - a1), p: a, q: b });
+      bodyCurves.push({ k: "arc", ref: p.ref, a: p.a, b: p.b, centre, c: cen, r: rim.radius, a0, sweep: ccw ? mod(a1 - a0) : -mod(a0 - a1), p: a, q: b });
     }
   }
   // a plane of the world that a body stands on (the base of an extruded circle) is cut by the body's round edges only where a line drawn on it really crosses one (a line across the base cuts it into pieces up to the rim, `in_1359`);
