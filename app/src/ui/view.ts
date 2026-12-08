@@ -95,7 +95,7 @@ export function createView(host: HTMLElement) {
     moversOf = built ? built.movers : null;
     ghoster = built ? built.ghost : null;
     throughSetter = built ? built.sketchThrough : null;
-    throughSetter?.(throughOn);
+    throughSetter?.(throughOn, throughFocus);
     syncHidden();
     behinder = built ? built.behind : null;
     splitNow = null;
@@ -106,8 +106,9 @@ export function createView(host: HTMLElement) {
     if (clips.length) applyClip();
   }
   let ghoster: ((on: boolean) => void) | null = null;
-  let throughSetter: ((on: Plane3 | null) => void) | null = null;
+  let throughSetter: ((on: Plane3 | null, focus?: string | null) => void) | null = null;
   let throughOn: Plane3 | null = null;
+  let throughFocus: string | null | undefined;
   let behinder: ((p: { n: readonly [number, number, number]; at: readonly [number, number, number] } | null, cuts?: readonly THREE.Plane[]) => void) | null = null;
   let behindNow: { n: readonly [number, number, number]; at: readonly [number, number, number] } | null = null;
   const behindKey = (p: typeof behindNow) => (p ? p.n.concat(p.at).map((x) => x.toFixed(4)).join() : "");
@@ -357,7 +358,7 @@ export function createView(host: HTMLElement) {
     keptGroup.add(new THREE.Mesh(g, mat));
   }
   const setWireframe = (on: boolean) => { if (on !== wire) { wire = on; applyLook(); } };
-  const setSketchThrough = (on: Plane3 | null) => { const same = on === throughOn || (!!on && !!throughOn && on.at.every((v, i) => v === throughOn!.at[i]) && on.n.every((v, i) => v === throughOn!.n[i])); if (!same) { throughOn = on; throughSetter?.(on); } };
+  const setSketchThrough = (on: Plane3 | null, focus?: string | null) => { const same = focus === throughFocus && (on === throughOn || (!!on && !!throughOn && on.at.every((v: number, i: number) => v === throughOn!.at[i]) && on.n.every((v: number, i: number) => v === throughOn!.n[i]))); if (!same) { throughOn = on; throughFocus = focus; throughSetter?.(on, focus); } };
   const setBodyFade = (on: boolean) => { if (on !== fade) { fade = on; applyLook(); } };
   const setHighlight = (h: Highlight, cam: Camera, nowMs: number) => {
     // turning the view changes nothing the highlight is made from (only a zoom does, by the size of its balls): it is not built again while it is the same

@@ -776,6 +776,8 @@ const sketchOfStep = (sc: ReturnType<typeof sceneOf>, id: string): string | null
  * A sketch is opened again to be drawn in (`in_1978`): from its pencil in the lists, or from the ring's Edit sketch with any part of it selected. The view goes square to its plane and is cut along it,
  * the sketch is shown if a step had hidden it, and what is drawn from now belongs to it, until Exit sketch (or Escape with nothing else open, or a body made from it).
  */
+/** A tool that was armed stays armed when its sketch is changed to the one it was offered (`in_2151`): it goes on in that sketch's plane. */
+function keepTool(before: AppState, after: AppState): AppState { return before.tool && after.sketchOn?.edit && !after.tool ? { ...after, tool: { ...before.tool, plane: after.sketchOn.ref, points: [] } } : after; }
 function doSketchEdit(s: AppState, kid: string, now: number): AppState {
   const sc = sceneOf(s.session);
   const say = (message: string): AppState => ({ ...s, menu: null, session: { ...s.session, message } });
@@ -814,7 +816,7 @@ function doSketchPick(s: AppState, id: string): AppState {
 }
 export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick", now = 0): AppState {
   if (act === "pick") return doSketchPick(s, id);
-  if (act === "edit" && id.startsWith("sk:")) return s.sketchOn?.edit?.id === id.slice(3) ? { ...s, sketchOn: null, tool: null, resume: null } : doSketchEdit(s, id.slice(3), now); // (a sketch's pencil: it is opened to be drawn in, or, open already, closed, `in_1978`)
+  if (act === "edit" && id.startsWith("sk:")) return s.sketchOn?.edit?.id === id.slice(3) ? { ...s, sketchOn: null, tool: null, resume: null } : keepTool(s, doSketchEdit(s, id.slice(3), now)); // (a sketch's pencil: it is opened to be drawn in, or, open already, closed, `in_1978`)
   if (act === "remove" && s.panel === "parameters") return doParamRemove(s, id); // (the cross of a parameter, `dec_named_parameters`)
   const isRel = sceneOf(s.session).relations.some((rel) => rel.id === id); // (a constraint's row: in the list of constraints, or under its sketch, `in_1986`)
   if (act === "remove" && (s.panel === "constraints" || isRel)) return withSession(s, run(s.session, { type: "removeRelation", id })); // (the cross of a constraint)

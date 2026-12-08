@@ -17,6 +17,8 @@ alternative_to:
 2. **What is drawn shows through** (`ui/view/content.ts`): while a sketch is open (`Frame.sketching`) the drawn lines are drawn a second time with no depth test, in the same ink. (Faces of closed sketches and the amber and teal marks were already drawn over the body.)
 3. **Picking before the bodies** (`pickPlaneOf` in `control/state.ts`): while a sketch is open, the plane it is on is the plane whose near side takes no click, from any view and with or without a tool (it was only in a straight view with a tool armed): a body face nearer than the plane is not hit, so a drawn part behind it is.
 
+4. **Only the open sketch shows through** (`in_2149`): the lines on its plane; others stay behind the body.
+
 **Not changed:** the looks of the view are still `solid`, `see-through` (the View menu's wire-frame, the bodies being cut), `cut` (a plane's hatch and cap), `marked` (teal, red); the cut along the sketch plane is still off by default and has its icon (`in_2143`). The faint far-side edges of a body while a tool is armed (`hiddenEdges`) are as they were.
 
 ## Rationale

@@ -3,7 +3,7 @@ import * as THREE from "three";
 import type { Scene, Ref } from "../../interaction/api.ts";
 import { outlineOf, lookup, settings, consumed } from "../../interaction/api.ts";
 import { surfaceTriangles } from "../../interaction/surfaces.ts";
-import { linePairs } from "../../interaction/linepairs.ts";
+import { linePairsBySketch } from "../../interaction/linepairs.ts";
 import type { Pen } from "./pen.ts";
 import { clearGroup, trisMesh, rgb } from "./pen.ts";
 import { cornerEdgesOf } from "./edges.ts";
@@ -21,6 +21,8 @@ export const buildStats = { runs: 0, totalMs: 0, cornersMs: 0, triangles: 0 };
 /** a plane (a normal and a point on it) */
 export type Plane3 = { n: readonly [number, number, number]; at: readonly [number, number, number] };
 let sketchThroughNow: Plane3 | null = null;
+/** the sketch that is open (null: a new one, nothing drawn in it yet; undefined: no sketch is open): the other sketches are faded and dashed (`in_2151`) */
+let sketchFocusNow: string | null | undefined;
 const onPlane = (pl: Plane3, x: number, y: number, z: number): boolean => Math.abs((x - pl.at[0]) * pl.n[0] + (y - pl.at[1]) * pl.n[1] + (z - pl.at[2]) * pl.n[2]) < 1e-4;
 /** the lines of the pairs that lie on the plane, as a flat list of positions */
 function onlyOn(pairs: ArrayLike<number>, pl: Plane3): number[] {
@@ -28,7 +30,7 @@ function onlyOn(pairs: ArrayLike<number>, pl: Plane3): number[] {
   for (let i = 0; i + 5 < pairs.length; i += 6) if (onPlane(pl, pairs[i]!, pairs[i + 1]!, pairs[i + 2]!) && onPlane(pl, pairs[i + 3]!, pairs[i + 4]!, pairs[i + 5]!)) out.push(...Array.from({ length: 6 }, (_, k) => pairs[i + k]!));
   return out;
 }
-export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | null, pen: Pen, envMap: THREE.Texture): { material: THREE.MeshPhysicalMaterial; body: THREE.Group; /** the body's edges that lie behind a face, drawn faintly or not (`in_324`) */ ghost: (on: boolean) => void; /** what is drawn shows through the bodies while a sketch is open (`in_2146`) */ sketchThrough: (on: Plane3 | null) => void; /** the edges on the far side of the plane being sketched on drawn faintly, those on it and in front in full (`in_1045`); null puts them back */ behind: (plane: { n: readonly [number, number, number]; at: readonly [number, number, number] } | null, cuts?: readonly THREE.Plane[]) => void; split: (items: { tris: [number, number][]; box: { min: readonly number[]; max: readonly number[] } }[] | null) => void; mover: THREE.Group; /** the group of each body that moves on its own, in the order of the items last given to `split` */ movers: () => THREE.Group[]; /** the bodies that are hidden (`dec_hidden_bodies`): their triangles and outline lines are drawn very faintly in a group of their own and are left out of the body; null or none brings them back */ hide: (items: { tris: [number, number][] }[] | null) => void } | null {
+export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | null, pen: Pen, envMap: THREE.Texture): { material: THREE.MeshPhysicalMaterial; body: THREE.Group; /** the body's edges that lie behind a face, drawn faintly or not (`in_324`) */ ghost: (on: boolean) => void; /** what is drawn shows through the bodies while a sketch is open (`in_2146`) */ sketchThrough: (on: Plane3 | null, focus?: string | null) => void; /** the edges on the far side of the plane being sketched on drawn faintly, those on it and in front in full (`in_1045`); null puts them back */ behind: (plane: { n: readonly [number, number, number]; at: readonly [number, number, number] } | null, cuts?: readonly THREE.Plane[]) => void; split: (items: { tris: [number, number][]; box: { min: readonly number[]; max: readonly number[] } }[] | null) => void; mover: THREE.Group; /** the group of each body that moves on its own, in the order of the items last given to `split` */ movers: () => THREE.Group[]; /** the bodies that are hidden (`dec_hidden_bodies`): their triangles and outline lines are drawn very faintly in a group of their own and are left out of the body; null or none brings them back */ hide: (items: { tris: [number, number][] }[] | null) => void } | null {
   const tBuild = performance.now();
   clearGroup(content);
   pen.reset();
@@ -36,11 +38,30 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   const used = consumed(s);
   const edge = new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge });
   let seenSetter: ((pl: Plane3 | null) => void) | null = null;
-  const pairs = linePairs(s, used);
+  let focusSetter: ((focus: string | null | undefined) => void) | null = null;
+  const bySketch = linePairsBySketch(s, used);
+  const pairs = [...bySketch.values()].flat();
   if (pairs.length) {
+    // each sketch's lines are drawn in a group of their own, twice: as they are, and faded and dashed; while a sketch is open the sketches that are not it are shown the second way (`in_2151`)
+    let extent = 1; for (let i = 0; i < pairs.length; i++) extent = Math.max(extent, Math.abs(pairs[i]!));
+    const dash = Math.max(0.3, extent / 60); // (the dashes keep the same look whatever the size of the drawing)
+    const faded = new THREE.LineDashedMaterial({ color: settings.theme.bodyEdge, transparent: true, opacity: 0.4, dashSize: dash, gapSize: dash * 0.8, depthWrite: false });
+    const groups: { key: string; solid: THREE.LineSegments; dim: THREE.LineSegments }[] = [];
+    for (const [key, list] of bySketch) {
+      if (!list.length) continue;
+      const gg = new THREE.BufferGeometry();
+      gg.setAttribute("position", new THREE.Float32BufferAttribute(list, 3));
+      const solid = new THREE.LineSegments(gg, edge);
+      const dim = new THREE.LineSegments(gg, faded);
+      dim.computeLineDistances();
+      dim.visible = false;
+      content.add(solid, dim);
+      groups.push({ key, solid, dim });
+    }
+    focusSetter = (focus) => { for (const q of groups) { const dimmed = focus !== undefined && q.key !== "" && q.key !== focus; q.solid.visible = !dimmed; q.dim.visible = dimmed; } };
+    focusSetter(sketchFocusNow);
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pairs, 3));
-    content.add(new THREE.LineSegments(g, edge));
     // the same lines again with no depth test, while a sketch is open: what is drawn shows through the bodies, in the same ink (`in_2146`)
     const sg = new THREE.BufferGeometry();
     const seen = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge, depthTest: false, depthWrite: false }));
@@ -188,7 +209,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     if (edgeLines && edgePos) edgeLines.geometry.setAttribute("position", new THREE.Float32BufferAttribute(Float32Array.from(remaining), 3));
   };
   buildStats.runs++; buildStats.totalMs = performance.now() - tBuild;
-  return { material, body, split, hide, mover, movers: () => kids, ghost: (on: boolean) => { if (ghostLines) ghostLines.visible = on; }, sketchThrough: (on: Plane3 | null) => { sketchThroughNow = on; seenSetter?.(on); }, behind: (plane, cuts = []) => {
+  return { material, body, split, hide, mover, movers: () => kids, ghost: (on: boolean) => { if (ghostLines) ghostLines.visible = on; }, sketchThrough: (on: Plane3 | null, focus?: string | null) => { sketchThroughNow = on; sketchFocusNow = focus; seenSetter?.(on); focusSetter?.(focus); }, behind: (plane, cuts = []) => {
     if (!edgeLines) return;
     // the sheets that cut the view cut the edges too, with the plane being sketched on: an edge in the half that is cut away is not drawn, near or far (letting the plane's own planes go took the cut's with them, so those edges showed, `in_1374`)
     const cut = [...cuts];

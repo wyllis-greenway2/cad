@@ -55,3 +55,17 @@ test("the Normal to sketch button turns the view square to the sketch plane once
   assert.equal(back.keepNormal, free.keepNormal, "and the lock is as it was");
   assert.equal(reduce(createState(s), { type: "normalToSketch" }, env).anim, null, "with no sketch open it does nothing");
 });
+
+test("[in_2151] the bar names a chosen sketch and offers Edit sketch, also while another is open; a new sketch on a plane that has one offers the old one", () => {
+  let s = createSession(kernel);
+  const a = drawCircle(scene(s), XY, [0, 0, 0], 5);
+  s = run(s, a.command);
+  let st = createState(s);
+  st = reduce(st, { type: "look", plane: "Z" }, env);
+  st = advance({ ...st, anim: st.anim ? { ...st.anim, t0: -1e6 } : null }, 1e6);
+  st = reduce(st, { type: "begin", name: "rect" }, env); // sketch mode begins on the plane, a tool armed, nothing drawn
+  assert.ok(st.sketchOn);
+  const note = frameOf(st, { w: 800, h: 600 }).notices.find((n) => n.action?.label.startsWith("Edit "));
+  assert.ok(note, "the old sketch on this plane is offered");
+  assert.equal(frameOf(st, { w: 800, h: 600 }).sketchFocus, null, "the new sketch is the focus: the old one is faded");
+});

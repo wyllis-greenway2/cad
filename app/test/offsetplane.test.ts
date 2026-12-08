@@ -50,7 +50,7 @@ test("a selected sketch is named on the bottom line with a button that goes on i
   const note = frameOf(st, { w: 900, h: 700 }).notices.find((n) => n.kind === "status");
   assert.ok(note, "a notice stands on the bottom line");
   assert.match(note!.text, /Sketch \d+/);
-  assert.equal(note!.action?.label, "Continue sketch");
+  assert.equal(note!.action?.label, "Edit sketch");
   assert.deepEqual(note!.action?.intent, { type: "panelRow", id: `sk:${sketch}`, act: "edit" });
   const none = frameOf({ ...st, session: { ...st.session, click: { ...st.session.click, selection: [] } } }, { w: 900, h: 700 }).notices.find((n) => n.kind === "status");
   assert.equal(none, undefined, "nothing selected, nothing said");

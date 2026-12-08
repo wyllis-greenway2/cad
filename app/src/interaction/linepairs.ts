@@ -5,10 +5,15 @@ import { lookup } from "../operation/scene.ts";
 import { outlineOf } from "../operation/part.ts";
 import { ringPoints } from "../math/ring.ts";
 
-export function linePairs(s: Scene, skip: ReadonlySet<Ref>): number[] {
+export function linePairs(s: Scene, skip: ReadonlySet<Ref>): number[] { return [...linePairsBySketch(s, skip).values()].flat(); }
+/** The same pairs, in a list for each sketch they were drawn in (the key is the sketch's id; "" for what belongs to none), so one sketch can be drawn on its own way (`in_2151`). */
+export function linePairsBySketch(s: Scene, skip: ReadonlySet<Ref>): Map<string, number[]> {
   const get = lookup(s);
-  const out: number[] = [];
+  const by = new Map<string, number[]>();
   for (const p of Object.values(s.parts)) {
+    const key = p.origin === "drawn" && p.sketch ? p.sketch : "";
+    let out = by.get(key);
+    if (!out) by.set(key, (out = []));
     if (skip.has(p.ref) || p.origin === "world" || p.origin === "body") continue; // the world is drawn by ui/world.ts; the body's lines come from its mesh
     const o = outlineOf(get, p);
     if (o.shape === "segment") out.push(...o.a, ...o.b);
@@ -18,5 +23,5 @@ export function linePairs(s: Scene, skip: ReadonlySet<Ref>): number[] {
       for (let i = 0; i + 5 < ring.length; i += 3) out.push(ring[i]!, ring[i + 1]!, ring[i + 2]!, ring[i + 3]!, ring[i + 4]!, ring[i + 5]!);
     }
   }
-  return out;
+  return by;
 }

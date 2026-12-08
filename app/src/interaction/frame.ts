@@ -145,6 +145,8 @@ export interface Frame {
   behindPlane: { n: [number, number, number]; at: [number, number, number] } | null;
   /** the plane of the sketch that is open: only what is drawn on it shows through the bodies (`in_2149`) */
   sketchPlane: { n: [number, number, number]; at: [number, number, number] } | null;
+  /** the sketch that is open (null: a new one with nothing drawn yet; undefined: none open): the others are faded and dashed (`in_2151`) */
+  sketchFocus?: string | null;
   /** when the matrix moves one body of several: the triangles (ranges of the mesh's index list) and the box of that body, so only it is moved (`in_273`) */
   bodySplit: { tris: [number, number][]; box: { min: Vec3; max: Vec3 } } | null;
   /** the bodies that are hidden (`dec_hidden_bodies`), each as its triangles (ranges of the mesh's index list): drawn very faintly, not part of the body that is drawn in full */
@@ -482,13 +484,28 @@ function litStep<P extends { rows: { id: string; active: boolean; flash?: boolea
  * button is the pencil of the sketch's row (`panelRow`, `sk:<id>`, edit), so the view turns square to its plane and what is drawn belongs to it.
  */
 function continueNote(s: AppState): Notice | null {
-  if (s.tool || s.op || s.drag || s.repeat || s.sketchOn || s.picking || s.awaiting) return null;
+  // a new sketch is about to be begun on a plane that already holds one (`in_2151`): say so, and offer to draw in the sketch there instead (a tool armed with nothing drawn yet)
+  if (s.sketchOn && !s.sketchOn.edit && s.tool && !s.op && !s.session.sketchNow?.id && !s.tool.points.length) {
+    const sc0 = sceneOf(s.session);
+    const here = [...new Set(Object.values(sc0.parts).flatMap((p) => (p.origin === "drawn" && p.sketch && p.plane === s.sketchOn!.ref ? [p.sketch] : [])))].sort((a, b) => Number(a.replace(/^\D+/, "")) - Number(b.replace(/^\D+/, "")));
+    const last = here.at(-1);
+    if (last) return { kind: "status", text: `A new sketch begins here. ${sketchLabel(last, sc0)} is already on this plane`, action: { label: `Edit ${sketchLabel(last, sc0)}`, title: "Draw in the sketch already on this plane, not in a new one", intent: { type: "panelRow", id: `sk:${last}`, act: "edit" } } };
+  }
+  if (s.tool || s.op || s.drag || s.repeat || s.picking || s.awaiting) return null;
   const sc = sceneOf(s.session), sel = selectionOf(s.session);
-  if (!sel.length || !sel.every((r) => sc.parts[r]?.origin === "drawn")) return null;
-  const k = sketchOfSelection(sc, sel);
-  if (!k) return null;
-  const on = k.plane.startsWith("w/") ? `the ${k.plane.slice(2)} plane` : "a plane";
-  return { kind: "status", text: `${sketchLabel(k.id, sc)}, on ${on}`, action: { label: "Continue sketch", title: "Draw in this sketch again: the view turns square to its plane, and what is drawn belongs to it", intent: { type: "panelRow", id: `sk:${k.id}`, act: "edit" } } };
+  const openId = s.sketchOn ? s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null : null;
+  const planeWords = (plane: string) => (plane.startsWith("w/") ? `the ${plane.slice(2)} plane` : "a plane");
+  const chosen = sel.length && sel.every((r) => sc.parts[r]?.origin === "drawn") ? sketchOfSelection(sc, sel) : null;
+  if (chosen) {
+    if (s.sketchOn?.edit?.id === chosen.id) return null; // (that sketch is the open one: nothing to offer)
+    // another sketch while one is open (`in_2151`): the bar names it and offers to edit it instead; what was drawn in the new sketch stays where it is
+    const open = s.sketchOn ? " (the sketch open now stays as it is)" : "";
+    return { kind: "status", text: `${sketchLabel(chosen.id, sc)}, on ${planeWords(chosen.plane)}${open}`, action: { label: "Edit sketch", title: "Draw in this sketch: the view turns square to its plane, and what is drawn belongs to it", intent: { type: "panelRow", id: `sk:${chosen.id}`, act: "edit" } } };
+  }
+  // the pointer over a sketch of the drawing with nothing chosen: its name, and that a click chooses it (`in_2151`)
+  const over = s.session.hover ? sc.parts[s.session.hover] : undefined;
+  if (!sel.length && over?.origin === "drawn" && over.sketch && over.sketch !== openId) return { kind: "status", text: `${sketchLabel(over.sketch, sc)}: click it to choose it, then Edit sketch` };
+  return null;
 }
 export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Frame {
   const f = frameBase(s, size, now, touch);
@@ -582,6 +599,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     hiddenEdges: !!s.tool && hasBody,
     behindPlane: hasBody ? behindPlaneOf(s) : null,
     sketchPlane: s.sketchOn ? sketchPlaneNow(s) : null,
+    ...(s.sketchOn ? { sketchFocus: s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null } : {}),
     bodySplit,
     hiddenBodies: hiddenItemsOf(sc, outcome),
     thin: s.panel === "measure" && !outcome.kernel?.stale ? thinPlacesOf(sc, sel) : null,
