@@ -101,8 +101,22 @@ function fillOf(s: AppState): { center: Vec3; normal: Vec3; radius: number } | n
   if (!normal && part && part.plane) { const pl = get(part.plane); if (pl?.kind === "plane") normal = normalOfPlane(pl); }
   return normal ? { center: r.center, normal, radius: r.radius } : null;
 }
-function beginTool(s: AppState, kind: ToolKind, now: number, over: Ref | null = null, variant: GearVariant = "gear", cam?: CamKind, law?: CamLaw, layout?: CamLayout, model?: ModelKind): AppState {
-  if (s.tool?.kind === kind && s.tool.model?.kind === model && !s.tool.plane && variantOf(s.tool.gear) === (kind === "gear" ? variant : "gear") && s.tool.cam?.kind === cam && s.tool.cam?.law === law && s.tool.cam?.layout === layout) return { ...s, tool: null }; // pressing it again puts it away
+/**
+ * An Offset plane that is still open (its plane pulled off the face and not yet accepted) is accepted when something else is begun on it: a sketch tool chosen, the view turned square to it (`in_2199`). It was dropped,
+ * and the sketch went back to the face it began on. The plane it made is selected and the view turned to it, as when it is accepted by Enter. A refusal leaves it open.
+ */
+function acceptOffsetPlane(s: AppState, now: number): AppState {
+  if (s.op?.kind !== "offsetplane") return s;
+  const c = commitOp(s);
+  if (c.op) return c;
+  const last = c.session.history.commands[c.session.history.cursor - 1];
+  const made = last?.type === "addPart" && last.part.kind === "plane" ? sceneOf(c.session).parts[last.part.ref] : undefined;
+  if (made?.kind !== "plane") return c;
+  return turnToPlane({ ...c, session: { ...c.session, click: { ...c.session.click, selection: [made.ref] }, message: null } }, made, false, now);
+}
+function beginTool(s0: AppState, kind: ToolKind, now: number, over: Ref | null = null, variant: GearVariant = "gear", cam?: CamKind, law?: CamLaw, layout?: CamLayout, model?: ModelKind): AppState {
+  if (s0.tool?.kind === kind && s0.tool.model?.kind === model && !s0.tool.plane && variantOf(s0.tool.gear) === (kind === "gear" ? variant : "gear") && s0.tool.cam?.kind === cam && s0.tool.cam?.law === law && s0.tool.cam?.layout === layout) return { ...s0, tool: null }; // pressing it again puts it away
+  const s = acceptOffsetPlane(s0, now);
   const make = (): Tool => (model ? armModel(model) : cam ? armCam(cam, law, layout) : armTool(kind, variant));
   if (model && modelCutsBody(model)) { // (cut spokes / a keyed hole into the round body that is selected: its outside, its bore and its thickness are kept, `dec_hub_spoke`; with none selected the box opens and waits for a click on one)
     const sc = sceneOf(s.session), sel = selectionOf(s.session), got = sel.length ? cutFillOf(sc, sel[0]!) : (model === "keyhole" ? "click the round body to key the hole of: a gear, a disc, a cylinder or a ring" : model === "keyfit" ? "click the round shaft to cut the keyway into" : "click the round body to cut spokes into: a gear, a disc, a cylinder or a ring");
@@ -500,6 +514,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     return doPlaneNew({ ...s, menu: null }, true);
   }
   const closed = { ...s, menu: null };
+  if (id === "normalTo" && s.op?.kind === "offsetplane") { const t = acceptOffsetPlane(s, now); if (!t.op) return { ...t, menu: null }; } // (the plane pulled off the face is accepted and the view turned to it, `in_2199`)
   if (id === "normalTo") { // the one operation that turns the view square to a plane: the ring's and the sketch bar's button (`in_2183`)
     const get = lookup(sceneOf(s.session));
     const planes = [...new Map(selectionOf(s.session).flatMap((r) => { const p = planeOf(get, r); return p ? [[p.ref, p] as const] : []; })).values()];

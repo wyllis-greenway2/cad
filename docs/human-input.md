@@ -8579,3 +8579,8 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2198 — 2026-12-08 — directive
 > @"/root/.claude/uploads/c581f07f-6ec4-5fcc-a94e-73c3c4cf73e1/9f2dab5c-model_54.json" Okay can we make it so operations in the history are more brief? it doesn't need to say all the info about the operation, it just needs to name the operation, you can click the pencil if you want to go into the operation state and see all the information about it. Also on this particular model, if you go to the operation and change the advance value of the rotation, it takes exactly 1 million years to compute. Is there any way we can make this operation and rotation operations in general faster?
 (asks: history rows only name the operation, the pencil shows the details; the revolve of this model is very slow when its advance is changed: make it and revolves in general faster; with a model file and a picture of the history)
+
+## in_2199 — 2026-12-08 — directive
+
+> Okay there seems to be some bugs with the sketch plane offset. If you click on a plane to sketch, then offset, then pull plane off face, then hit the normal to plane button then click to select a sketch tool then sketch, it appears to lose the plane offset and go back to the original plane surface.
+(asks: sketch plane offset is lost: click a plane to sketch, offset, pull the plane off the face, press Normal to, pick a sketch tool and sketch: the sketch lands on the original plane)
