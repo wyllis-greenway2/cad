@@ -775,6 +775,12 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
     const lock = same ? [] : ([a, b].sort() as (0 | 1 | 2)[]);
     return { ...base, lockAxes: lock, handleSel: null, gizmoHover: hit.id, session: { ...base.session, message: heldWords(lock, sectionNow(s) && !s.op ? "the plane" : s.moverSphere ? "the orb" : "the body") } };
   }
+  // Shift on a scale arrow chooses it with the others already chosen: pulling one of them then scales all those axes by the same factor (`in_2189`)
+  if (hit && i.shift && hit.id.startsWith("scale:") && hit.axis !== null && !s.repeat && (s.op ?? activeOp(s))?.kind === "scale") {
+    const k = hit.axis as 0 | 1 | 2;
+    const held = s.lockAxes.includes(k) ? s.lockAxes.filter((a) => a !== k) : [...s.lockAxes, k].sort() as (0 | 1 | 2)[];
+    return { ...base, lockAxes: held, handleSel: null, gizmoHover: hit.id };
+  }
   // Shift on a move arrow chooses it with the others already chosen: a body dragged free then moves only along those axes (`in_299`)
   if (hit && i.shift && hit.id.startsWith("move:") && (!s.op || s.op.kind === "move") && !s.repeat) {
     const k = "xyz".indexOf(hit.id[5]!) as 0 | 1 | 2;

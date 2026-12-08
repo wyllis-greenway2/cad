@@ -8535,3 +8535,8 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 > yes start on it, I want to get rid of the old orbs and use the new one for operations, we need to make sure they are wired up properly though. For example in rotate extrude, it needs to only show an advance arrow perpendicular to the rotate direction. I also think we should have the rotate arrows faded in general unless selected in which case it is active and drag-gable as a handle, because it can be cluttered to show all three rotate circles in bold regular. let me know if the other operations need special conditions for using the same orb
 (asks: go on with the one-orb work (stage 2) and retire the old orbs; the revolve's advance arrow only across the turn; rotate rings faded unless selected; say what the other operations need to share the orb)
+
+## in_2189 — 2026-12-08 — directive
+
+> yes do that, opposite side diagonal plus shift-select
+(asks: scale's all-together arrow on the opposite side of the orb; Shift on scale arrows chooses several, and pulling one scales them all by the same factor)

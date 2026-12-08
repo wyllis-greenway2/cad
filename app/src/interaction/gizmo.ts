@@ -285,7 +285,7 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
     const pts = cornersOf(scene, op.parts);
     const ext = (i: number) => (first?.kind === "circle" ? first.radius : pts.length ? Math.max(...pts.map((q) => Math.abs(q[i]! - op.pivot![i]!))) : 0);
     const arrows = c === undefined ? [] : AXES.flatMap((d, i): Handle[] => (i === c ? [] : [arrowAlong(`scale:${"xyz"[i]}`, i as 0 | 1 | 2, op.pivot!, d, ext(i) + 0.5 * L, true)]));
-    const across = c === undefined ? normalize(pl?.kind === "plane" ? pl.u : [1, 0, 0]) : normalize(AXES.reduce<Vec3>((a, d, i) => (i === c ? a : add(a, d)), [0, 0, 0])); // (the all-together arrow runs out at the same angle to the axes of the figure's plane)
+    const across = c === undefined ? scale(normalize(pl?.kind === "plane" ? pl.u : [1, 0, 0]), -1) : normalize(AXES.reduce<Vec3>((a, d, i) => (i === c ? a : sub(a, d)), [0, 0, 0])); // (the all-together arrow runs out from the other side, at the same angle to the axes of the figure's plane, `in_2189`)
     return { centre: op.pivot, handles: [...arrows, arrowAlong("scale", null, op.pivot, across, Math.max(...[0, 1, 2].map((i) => (i === c ? 0 : ext(i)))) + 0.5 * L, true)] };
   }
   if (op.target === "part" && op.sub) {
@@ -311,7 +311,7 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
     // (all of them stand at the middle and are as long as the mover's, not tied to the body's own size: on a thin body they stay apart and clear of it; the all-together arrow runs out at the same angle to the three)
     const len = 2 * HALF * L;
     const arrows = axisArrows("scale", AXES, centre, len, true);
-    return { centre, handles: [...arrows, arrowAlong("scale", null, centre, normalize([1, 1, 1]), len, true)] };
+    return { centre, handles: [...arrows, arrowAlong("scale", null, centre, normalize([-1, -1, -1]), len, true)] };
   }
   return null;
 }
