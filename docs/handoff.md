@@ -7118,3 +7118,6 @@ Targeted testing session (`in_2259`) for `in_2258` (curved edges keep the arrow)
 
 ## Handoff 1912
 `in_2266`: asked to build the tangent target for the whole curve. Not built: the curve is 131 separate straight edges with no curve of its own, and the solver has no tangent to a path; a tangent to one piece would be a parallel to 0.06 mm. Asked as `q_curve_in_pieces` (options A: find the curve where the kernel makes the edges, recommended; B: chain after the fact; C: tangent at the start corner only). No code changed.
+
+## Handoff 1913
+`in_2267`: stage 1 (the curve as one edge with a `path`) not built: `regions.ts` skips body lines with a `path` and `materialize.ts` does not copy a figure with one, so the cut face's outline would stop being a figure. Recorded in `q_curve_in_pieces` with the safer A' (pieces kept, each tagged with its curve). No code changed beyond Handoff 1910's `curvePieces`.
