@@ -8485,3 +8485,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2177 — 2026-12-08 — directive
 > check the other sketch things in a real page too
 (asks: the other sketch features to be rendered and checked in a real page)
+
+## in_2178 — 2026-12-08 — directive
+> do the bisector snap and the body highlight fade please
+(asks: the perpendicular bisector snap to be finished beyond `snapOnPlane`, and the body's see-through highlight to fade out as a sketch's does)

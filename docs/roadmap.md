@@ -179,4 +179,3 @@ Unit tests of `app/` at `70667ec` (before the refactor of `dec_refactor_old_app`
 - **Targeted unit run (Handoff 1789):** `centredots`, `anchors` (the concentric circle's dashed lines, 4 for 2) and `awaiting` (the redo item stays enabled) fail the same way on the code before this stretch (checked on `6440d10~1`): not from these changes, not fixed. `spiral.test.ts` does not finish in 190 s on the old code either (a heavy kernel file, run it alone with a long timeout). The full `npm test` stalls at about 274 tests in this sandbox; use files.
 
 
-- **History: a body chosen by its row does not fade out of the see-through highlight as a sketch does** (`in_2150`): the sketch's highlight eases away, the body's goes at once. Look at `through` (`in_2022`) and the body's highlight in `frame.ts`; not looked into yet.
