@@ -8,7 +8,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   const menu = document.createElement("div");
   menu.innerHTML = iconSvg("more"); // (drawn as the other icons are: a white round button with a thin dark drawing, `in_1999`)
   menu.title = "Settings and options";
-  menu.style.cssText = css + "z-index:11;top:12px;right:12px;width:40px;height:40px;border-radius:20px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)";
+  menu.style.cssText = css + "z-index:1002;top:12px;right:12px;width:40px;height:40px;border-radius:20px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)";
   menu.addEventListener("click", (e) => { e.stopPropagation(); const r = menu.getBoundingClientRect(); h.menu(r.left, r.bottom + 6); });
   host.appendChild(menu);
   // the History list has its own icon, upper left (`in_1986`): it opens the list of steps, and closes it

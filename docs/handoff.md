@@ -7088,3 +7088,6 @@ Session: the same rule for faces (`in_2241`, `dec_edge_round_description`, secti
 
 ## Handoff 1902
 Testing session (`in_2244`). `check_docs` ok; `check_spec` ok but row K98 has no test; `app/` typecheck: 19 errors in `test/` only (renamed things from the section/sketch work), none in `src`; `app/` unit: 1912 of 1982 pass, 59 fail, 11 cancelled by the 120 s limit; `next/` (after `npm ci`): typecheck clean, 226 unit, 90 browser rows, 52 dev checks pass. `chamfer2` was out of date on purpose (`in_2203`) and is brought up to date; the rest is pinned in `docs/roadmap.md`. Not run: `checks:all`; the `app/` unit run needs files run alone for the heavy kernel ones.
+
+## Handoff 1903
+`in_2252`: Export is a window of the right. `ui/slot.ts` makes the slot for a side (`slot` the left's, `rightSlot` the right's, each its own stack), `panelShell`, `panelTitle` and `createDialog` take the side, `main.ts` has a second dialog `exportBox` (right) for Export only, the ⋯ icon (z-index 1002, above the window) is the window's cross (`rightSlot.onChange`, and pressing it closes the window first). Looked at in a page: the window stands at the upper right with the cross where the ⋯ icon is, and a press on it closes the window. Import and the other dialogs stay on the left. Typecheck only otherwise.

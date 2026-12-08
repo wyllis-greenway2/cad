@@ -8789,3 +8789,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2251 — 2026-12-08 — question
 > why are these all jumpy when I pull move this? it flashes the other parts for a moment after each move. Also why cant I delete and entire sketch or body from the history sketch or body menu? I should be able to I think.
 (with a screen recording and the file model_60.json; this overrides the "no delete" of `in_1993` for bodies)
+
+## in_2252 — 2026-12-08 — directive
+> Also can we have our export tool use the right hand side menu just like the gear tool uses the left side menu?
