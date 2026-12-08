@@ -8802,3 +8802,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2255 — 2026-12-08 — directive
 > add a test for the model_61 chord case, is this a good root cause fix?
 
+## in_2256 — 2026-12-08 — approval
+> do the kernel adjacency version
+(approves the proper fix offered after `in_2255`: what lies beside an edge is read from the kernel's own faces)
+
