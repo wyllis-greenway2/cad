@@ -184,3 +184,5 @@ Unit tests of `app/` at `70667ec` (before the refactor of `dec_refactor_old_app`
 - **Targeted unit run (Handoff 1789):** `centredots`, `anchors` (the concentric circle's dashed lines, 4 for 2) and `awaiting` (the redo item stays enabled) fail the same way on the code before this stretch (checked on `6440d10~1`): not from these changes, not fixed. `spiral.test.ts` does not finish in 190 s on the old code either (a heavy kernel file, run it alone with a long timeout). The full `npm test` stalls at about 274 tests in this sandbox; use files.
 
 
+
+- Pinned (`in_2225`): revolve with the axis on or within ~0.001 mm of a side of the figure is still refused or flaky in the kernel (the 0.1 µm retry is not reliable); ideas: snap near-axis sides onto the axis, and give body-edge pieces exact geometry (their names carry mesh coordinates, possibly a polyline of the cut through a curved wall). Check first whether a body-edge piece is a polyline.

@@ -8685,3 +8685,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2224 — 2026-12-08 — directive
 > make Swap faces work with a round neighbour
 (asks: Swap faces for a two-distance chamfer must also work when one of the two faces beside the edge is round)
+
+## in_2225 — 2026-12-08 — directive
+> lets pin those ideas for now, first why isn't it working? look I open file 56 and it just says it cannot do the revolve
+(the message in the picture: "that size cannot be made: select lines to extrude"; pins the ideas of the snap of a near-axis side and of exact body-edge geometry for later)

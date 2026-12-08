@@ -963,7 +963,7 @@ function markedPreview(c: Command | null): Command | null {
 export function opCommand(scene: Scene, op: Op, opts: { preview?: boolean; /** the step as the operation has it, with the pieces of its figure as they are (the picture while a size is set) */ raw?: boolean } = {}): Command | null {
   // one place for every step made from drawn figures (extrude, revolve, loft, sweep): a figure that has sides cut from the body's edges is drawn again as sketch lines before the step is made, so no operation has to remember it (`in_2217`)
   const c = opCommandCore(scene, op, opts);
-  return c && !opts.raw && !opts.preview ? materializedSteps(scene, c) : c;
+  return c && !opts.raw ? materializedSteps(scene, c) : c;
 }
 function opCommandCore(scene: Scene, op: Op, opts: { preview?: boolean; /** the step as the operation has it, with the pieces of its figure as they are (the picture while a size is set) */ raw?: boolean } = {}): Command | null {
   if (opts.preview && op.kind === "extrude") return markedPreview(opCommand(scene, op, { raw: true }));
