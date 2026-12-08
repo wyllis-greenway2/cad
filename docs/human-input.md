@@ -8584,3 +8584,8 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 > Okay there seems to be some bugs with the sketch plane offset. If you click on a plane to sketch, then offset, then pull plane off face, then hit the normal to plane button then click to select a sketch tool then sketch, it appears to lose the plane offset and go back to the original plane surface.
 (asks: sketch plane offset is lost: click a plane to sketch, offset, pull the plane off the face, press Normal to, pick a sketch tool and sketch: the sketch lands on the original plane)
+
+## in_2200 — 2026-12-08 — directive
+
+> yes go ahead with the first one
+(asks: typed numbers on a spiral show the quick unjoined version at once and finish the join in the background, so typing never waits)

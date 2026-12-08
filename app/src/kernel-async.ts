@@ -70,10 +70,10 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     // (no faces, edges or corners: their places in the mesh are no longer these; the lines of the corners go with them, as they do not say whose they are)
     return { ...r, mesh: { vertices: r.mesh.vertices, normals: r.mesh.normals, triangles: Uint32Array.from(keep) }, bodies: r.bodies.filter((_, i) => !gone.has(i)), faces: null, edges: null, vertices: null, vertexBodies: undefined };
   };
-  let busy: { id: number; key: string; graph: KernelGraph; asked?: { resolve: (r: ExportResult | StepResult | ReplayAnswer) => void }; /** the job is a project being made again, not a model */ replay?: true; at?: number; posted?: number; /** the answers so far of a model made in pieces have begun to come (`dec_progressive_open`) */ pieces?: boolean; /** and the thread has been asked to stop (a newer question is waiting) */ stopping?: boolean } | null = null;
+  let busy: { id: number; key: string; graph: KernelGraph; /** the whole answer to ask for when this rough one is in (`in_2200`) */ after?: { key: string; graph: KernelGraph }; asked?: { resolve: (r: ExportResult | StepResult | ReplayAnswer) => void }; /** the job is a project being made again, not a model */ replay?: true; at?: number; posted?: number; /** the answers so far of a model made in pieces have begun to come (`dec_progressive_open`) */ pieces?: boolean; /** and the thread has been asked to stop (a newer question is waiting) */ stopping?: boolean } | null = null;
   const replays: { text: string; resolve: (r: ReplayAnswer) => void }[] = []; // (the projects waiting to be made again against the kernel's answers, `in_2100`: each is answered, none is dropped for a newer one)
   const exports: { graph: KernelGraph; quality: ExportQuality; resolve: (r: ExportResult | StepResult) => void }[] = []; // (the exports waiting: each is answered, none is dropped for a newer one)
-  let queued: { key: string; graph: KernelGraph; draft: boolean; lite: boolean; at: number; eye?: Vec } | null = null;
+  let queued: { key: string; graph: KernelGraph; draft: boolean; lite: boolean; at: number; eye?: Vec; /** the whole answer asked for after this rough one (`in_2200`) */ after?: { key: string; graph: KernelGraph } } | null = null;
   let counter = 0;
   /** A thread whose memory has grown big is stopped and a new one started (the memory of a kernel only grows: a heavy model leaves it big for the rest of the session, and the next edits add to it until the browser stops it). What it kept is lost: the next answer is worked out from nothing, and the answers the page has kept (the last few) are still shown. */
   const restart = (why: string) => {
@@ -111,9 +111,9 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
       return;
     }
     if (!queued) return;
-    const { key, graph, draft, lite, at, eye } = queued;
+    const { key, graph, draft, lite, at, eye, after } = queued;
     queued = null;
-    const job = { id: ++counter, key, graph, at, posted: performance.now() };
+    const job = { id: ++counter, key, graph, at, posted: performance.now(), ...(after ? { after } : {}) };
     jobStartMb = baseMb ? heapMb : 0; // (the first job of a thread makes the whole model: its growth says nothing of what an edit costs)
     busy = job;
     worker.postMessage({ id: job.id, graph, draft, lite, ...(eye ? { eye } : {}) });
@@ -189,6 +189,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
       if (!left(job)) last = m.result;
       onChange();
     }
+    if (job.after && m.result && !queued) queued = { key: job.after.key, graph: job.after.graph, draft: false, lite: false, at: performance.now() }; // (the rough answer is in and drawn: the whole one is made now, `in_2200`)
     if ((heapMb > KERNEL_MEMORY_STOP_MB || (heapMb > restartMb && grown()) || tooFull()) && !queued && exports.length === 0) { restart("nothing is waiting"); return; }
     pump();
   };
@@ -241,6 +242,12 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
         return thinned.value;
       };
       if (busy?.key === key) return { ...shown(), stale: true }; // already being worked out
+      // a spiral typed or changed otherwise than by a drag (`in_2200`): its overlapping turns take seconds to fuse, so the rough answer (the turns not fused, as while a size is dragged) is asked for first and drawn, and the whole one after it
+      const rough = "draft:" + key;
+      if (!draft && !lite && graph.ops.some((o) => o.type === "revolve" && Number((o as { advance?: unknown }).advance ?? 0) !== 0)) {
+        if (busy?.key === rough || queued?.key === rough || queued?.after?.key === key || (busy?.after?.key === key)) return { ...shown(), stale: true };
+        if (!cache.has(rough)) { queued = { key: rough, graph, draft: true, lite: false, at: performance.now(), after: { key, graph }, ...(self.eye ? { eye: self.eye } : {}) }; pump(); return { ...shown(), stale: true }; }
+      }
       queued = { key, graph, draft, lite, at: performance.now(), ...(self.eye ? { eye: self.eye } : {}) }; // only the newest request is kept: what was asked before it is no longer wanted
       if (busy?.pieces && !busy.stopping) { busy.stopping = true; worker.postMessage({ cancel: busy.id }); } // (a model being made in pieces is not finished for a question that has been overtaken: the parts made are kept)
       pump();
