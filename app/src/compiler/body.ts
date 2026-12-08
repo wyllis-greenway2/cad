@@ -9,6 +9,8 @@ import { cross, normalize } from "../math/vec.ts";
 import type { Part } from "../operation/part.ts";
 import type { KernelResult, KernelEdge } from "./kernel/adapter.ts";
 import { sectionFaces, axesOf } from "../operation/cutface.ts";
+/** The sections of a kernel answer are for these sheets (to the digit the graph carried). */
+const sameSheets = (a: readonly { at: readonly number[]; n: readonly number[] }[] | undefined, b: readonly { at: readonly number[]; n: readonly number[] }[]): boolean => !!a && a.length === b.length && a.every((s, i) => s.at.every((v, k) => v === b[i]!.at[k]) && s.n.every((v, k) => v === b[i]!.n[k]));
 import type { Sheet } from "../operation/cutface.ts";
 import type { GearShape } from "../operation/gearshape.ts";
 import { reducedGearBodies, keepsGearFace, keepsGearEdge } from "./gearfeature.ts";
@@ -188,7 +190,8 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
       const mesh = { vertices: result.mesh.vertices, triangles: triangles(body) };
       const of = body === null ? {} : { of: bodyPart(body) };
       sheets.forEach((sheet, i) => {
-        for (const f of sectionFaces(mesh, sheet, sheets.filter((_, j) => j !== i))) {
+        const exact = sameSheets(result.sectionSheets, sheets) ? result.sections?.[body ?? 0]?.[i] : undefined; // (the kernel's cut of the solid itself, `in_2240`; the mesh's only where it has none)
+        for (const f of exact ?? sectionFaces(mesh, sheet, sheets.filter((_, j) => j !== i))) {
           const k = f.mesh.length / 3;
           const mid: Vec3 = [0, 1, 2].map((a) => { let t = 0; for (let j = 0; j < f.mesh.length; j += 3) t += f.mesh[j + a]!; return t / k; }) as unknown as Vec3;
           const [u, v] = axesOf(f.n);
