@@ -8831,3 +8831,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2264 — 2026-12-08 — approval
 > yes make that change
+
+## in_2265 — 2026-12-08 — approval
+> yes build the tangent target for the whole curve
