@@ -8646,3 +8646,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2214 — 2026-12-08 — directive
 > hide two distances on tangent edges
 (asks: do not offer Two distances on an edge where a flat face runs into a round one without a corner)
+
+## in_2215 — 2026-12-08 — directive
+> hide plain chamfer and fillet on tangent edges too
+(asks: do not offer a plain chamfer or fillet on an edge where a flat face runs into a round one without a corner)

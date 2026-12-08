@@ -562,6 +562,10 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     const lines: Part[] = [...own];
     for (const f of faces) for (const r of faceEdges(scene, f)) { const l = get(r); if (l && !seen.has(r)) { seen.add(r); lines.push(l); } }
     if (!lines.length) return { ok: false, why: "that face has no edges to round or bevel" };
+    // an edge where a flat face runs into a round one without a corner has nothing to round or bevel (the kernel refuses it): left out, and if that is every edge there is nothing to start (`in_2215`)
+    const smooth = lines.filter((l) => meetsSmoothly(scene, l.ref));
+    if (smooth.length === lines.length) return { ok: false, why: lines.length === 1 ? "there is no corner to round or bevel there: the faces run into each other smoothly" : "there is no corner to round or bevel on those edges: the faces run into each other smoothly" };
+    if (smooth.length) lines.splice(0, lines.length, ...lines.filter((l) => !smooth.includes(l)));
     const edges = lines.flatMap((l) => {
       if (l.kind !== "line") return [];
       if (l.twin && l.ref > l.twin && lines.some((x) => x.ref === l.twin)) return []; // (one arrow for a rim of two halves)
