@@ -343,20 +343,21 @@ function insidePoly(pts: readonly (readonly [number, number])[], x: number, y: n
 }
 export function hitHandle(g: Gizmo, project: (p: Vec3) => [number, number], x: number, y: number, tolPx = settings.gizmo.hitPx, prefer?: string): Handle | null {
   let best: { h: Handle; d: number } | null = null;
-  let wanted: Handle | null = null;
+  let wanted: { h: Handle; d: number } | null = null;
   for (const h of g.handles) {
     const pts = h.points.map(project);
     if (h.kind === "pane") { // a pane is hit anywhere inside it, and only inside it, a little behind the arrows and rings (a handle that is near wins, `in_1127`, `in_1129`)
       const inside = insidePoly(pts, x, y);
       if (inside && (!best || tolPx < best.d)) best = { h, d: tolPx };
-      if (inside && h.id === prefer) wanted = h;
+      if (inside && h.id === prefer) wanted = { h, d: tolPx };
       continue;
     }
     const d = (h.kind === "orb" ? Math.hypot(x - pts[0]![0], y - pts[0]![1]) - 4 : Math.min(...pts.slice(1).map((q, i) => segDist([x, y], pts[i]!, q)))) - (h.id.startsWith("joint:") ? 3 : 0); // (a joint's handle wins over a move arrow along the same axis, `in_323`)
     if (d <= tolPx && (!best || d < best.d)) best = { h, d };
-    if (d <= tolPx && h.id === prefer) wanted = h;
+    if (d <= tolPx && h.id === prefer) wanted = { h, d };
   }
-  return wanted ?? best?.h ?? null; // (where two rings are close, the one already chosen keeps the touch: a finger near another ring does not swap the axis, `in_383`)
+  // where two rings are close, the one already chosen keeps the touch, but only while the pointer is not plainly on another: a finger near another ring does not swap the axis (`in_383`), a pointer on it does (`in_2191`: the chosen ring kept every touch within the whole reach, so another ring could not be taken)
+  return wanted && (!best || wanted.d <= best.d + 4) ? wanted.h : best?.h ?? null;
 }
 
 // ---- what a drag means ----

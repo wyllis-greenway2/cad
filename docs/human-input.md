@@ -8545,3 +8545,8 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 > merge now then we can test
 (asks: merge the four ball ids into one now, the behaviour that differs per operation chosen by the operation, dragging the mirror's and repeat's orb places it as the mover's does; a testing session after)
+
+## in_2191 — 2026-12-08 — directive
+
+> @"/root/.claude/uploads/c581f07f-6ec4-5fcc-a94e-73c3c4cf73e1/79237f4b-Screencast_from_2026-12-08_09-59-14.webm" The rotate doesn't seem to switch axis properly? look at this? It seems to rotate on the same axis even though I change it but it just does less rotational degrees?
+(asks: in the Rotate tool, choosing another ring still turns about the same axis, only by fewer degrees; with a screen recording)
