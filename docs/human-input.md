@@ -8481,3 +8481,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2176 — 2026-12-08 — directive
 > yes make the hollow work with several bodies
 (asks: a hollow to be made, and reopened, with several bodies in the scene)
+
+## in_2177 — 2026-12-08 — directive
+> check the other sketch things in a real page too
+(asks: the other sketch features to be rendered and checked in a real page)
