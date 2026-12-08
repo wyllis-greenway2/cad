@@ -8728,3 +8728,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2235 — 2026-12-08 — question
 > what I did is load the file, select the two rectangles as selected in the screenshot, then I selected the rotate tool from the circle menu, then clicked on the center line, typed 360 and hit enter, and it says the kernel returned an invalid body. It sounds like you finally arrived at the same conclusion. Why is it invalid? and how will doing one sweep at a time help? I agree that is a good idea in general to do, but in this case each sweep is already invalid, but why? what makes it fail?
+
+## in_2236 — 2026-12-08 — question
+> does it have something to do with this? when I try on a simpler model, just a cylinder, if I sketch using the cylinders edge as a sketch line (body edges can interact to help enclose a sketch) then I revolve, it seems to leave behind a tiny sliver even though my sketch connected at the surface of the cylinder in the cross section cut. Could this be the cause of the invalid body kernal warnings? It sounds like you may have just come to the same conclusion?
+(with a picture of the sliver and the file model_58.json, a cylinder with one revolve cut)
