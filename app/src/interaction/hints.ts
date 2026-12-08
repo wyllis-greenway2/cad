@@ -302,7 +302,7 @@ export function lineHint(spent: Scene, pl: Plane, start: Vec3, pv: PointerView, 
     const first = ok[0]!;
     dir = first.hint.kind === "tangent" ? first.dir : (dot([d[0], d[1], 0], [first.dir[0], first.dir[1], 0]) >= 0 ? first.dir : [-first.dir[0], -first.dir[1]]);
     hints.push(first.hint);
-    for (const o of ok.slice(1)) if (Math.abs(dot([dir[0], dir[1], 0], [o.dir[0], o.dir[1], 0])) > Math.cos(1e-3) && o.hint.kind !== first.hint.kind) hints.push(o.hint); // another that gives the same direction
+    for (const o of ok.slice(1)) if (Math.abs(dot([dir[0], dir[1], 0], [o.dir[0], o.dir[1], 0])) > Math.cos(1e-3) && !hints.some((h) => h.kind === o.hint.kind)) hints.push(o.hint); // another that gives the same direction: one of each kind (a body cut into a hundred short edges had a line level or upright with dozens of them, and a row of dozens of chips, `in_2253`)
   }
   // the end on a circle or a line takes the place; when the line is also level, upright, parallel, square or tangent from where it starts, and the end is where that direction meets the circle, it keeps that too (`in_301`: a line tangent to one circle that ends on another)
   if (snapped) {

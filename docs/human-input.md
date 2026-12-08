@@ -8792,3 +8792,10 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2252 — 2026-12-08 — directive
 > Also can we have our export tool use the right hand side menu just like the gear tool uses the left side menu?
+
+## in_2253 — 2026-12-08 — bug report
+> When I go to sketch on this edge it shows zillions of suggested
+(truncated message, with a screenshot and the file model_62.json)
+
+## in_2254 — 2026-12-08 — bug report
+> open up the file, sketch on the cut face, get a line, and click in the lower left corner of the object surface, and then all the constraints show up

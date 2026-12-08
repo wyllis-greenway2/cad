@@ -7091,3 +7091,6 @@ Testing session (`in_2244`). `check_docs` ok; `check_spec` ok but row K98 has no
 
 ## Handoff 1903
 `in_2252`: Export is a window of the right. `ui/slot.ts` makes the slot for a side (`slot` the left's, `rightSlot` the right's, each its own stack), `panelShell`, `panelTitle` and `createDialog` take the side, `main.ts` has a second dialog `exportBox` (right) for Export only, the ⋯ icon (z-index 1002, above the window) is the window's cross (`rightSlot.onChange`, and pressing it closes the window first). Looked at in a page: the window stands at the upper right with the cross where the ⋯ icon is, and a press on it closes the window. Import and the other dialogs stay on the left. Typecheck only otherwise.
+
+## Handoff 1904
+`in_2253`, `in_2254`, model_62. Drawing a line from a corner of the cut face showed dozens of `//` and `⌞` hint chips. Cause, found by reading `lineHint` in `interaction/hints.ts`: the cut face's edge is many short pieces, and every one of them is a line to be parallel or perpendicular to; the extra-hints loop let through every candidate that gave the same direction and was not of the first one's kind. Now one hint of each kind at most. **Not reproduced in a page** (two replays showed no hint chips either way), so the fix is by reading and typecheck only; the human should look at model_62 again. No tests run.
