@@ -25,7 +25,9 @@ import type { Scene } from "../operation/scene.ts";
 import { surfaceTriangles } from "./surfaces.ts";
 import { lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs } from "../operation/scene.ts";
 import { materializeFigures, materializedSteps } from "../operation/materialize.ts";
-import { rimRanks, edgeSignatures, facesOfEdge, meetsSmoothly, roundNeighbour } from "../operation/rims.ts";
+import { rimRanks, edgeSignatures } from "../operation/rims.ts";
+import { roundCapabilities } from "../operation/roundcaps.ts";
+import type { RoundCaps } from "../operation/roundcaps.ts";
 import type { Figure } from "../operation/scene.ts";
 import type { Part, Plane, PointerView } from "../operation/part.ts";
 import { normalOfPlane, pointOf, curveMid, loopPoints } from "../operation/part.ts";
@@ -79,8 +81,6 @@ export interface Op {
   faces?: { normal: Vec3; origin: Vec3 }[];
   /** fillet / chamfer: where each edge's arrow stands (the edges themselves are gone once the step is made) */
   edges?: { mid: Vec3; dir: Vec3; /** a straight edge: its two ends, the first being where the sizes start (`in_2130`) */ ends?: [Vec3, Vec3] }[];
-  /** fillet / chamfer: the largest size the edges can take, from the faces they lie between (`in_2015`): the arrow and a typed number stop there */
-  max?: number;
   /** linear and circular repeat: what each field starts as, and what has been typed in it (empty = as it starts); `axis` is the field typing goes to */
   pat: string[];
   /** a repeat reopened: the record (a repeat of a drawn figure) or the step (a repeat of the body) whose numbers it sets again (`in_257`) */
@@ -156,10 +156,8 @@ export interface Op {
   /** what pushing or pulling a flat face does (`in_405`): `move` (the default: the step that made the face changes), `extrude` (a prism of the face's outline is added or taken), `extend` (the face moves and its neighbours are carried on until they meet) */
   faceKind?: "move" | "extrude" | "extend";
   /** a fillet of one edge whose size changes along it (`in_406`): `value` is the size at the start of the edge and `endTyped` (empty: the same) the size at its other end */
-  /** the edges chosen can have a size at each end: none of them is a rim (`in_406`, `in_410`) */
-  vary?: boolean;
-  /** the edges chosen are rims (a circle): the size changes round the rim, with no end of its own (`in_410`) */
-  rimVary?: boolean;
+  /** what can be done to the edges chosen (`dec_edge_round_description`): which can be rounded, the sizes they can take, the largest size, the faces a first distance can lie along; made once by `startOp` */
+  round?: RoundCaps;
   variable?: boolean;
   endTyped?: string;
   /** a chamfer with a distance along each face (`dec_chamfer_two_distances`): `typed` is the distance along the face that is highlighted, `endTyped` the one along the other; `dfaceIx` is which of the faces the edges share it is */
@@ -172,8 +170,6 @@ export interface Op {
   roundMode?: "fillet" | "chamfer";
   /** the kind that was chosen (the bar or the bubble's icon): the arrow pulled out makes it, pulled in makes the other (`in_2133`) */
   pick?: "fillet" | "chamfer";
-  /** the faces of the edges as they stood before any size was made (`in_2126`) */
-  chamfer?: { ref: Ref; spec: string }[];
   dfaceIx?: number;
   /** the number being typed is the end one (Tab switches) */
   /** a size that changes along the edge is given by sections (`in_2128`): the edge is cut into `sections` equal parts (default 2), `stops` are the sizes typed at the cuts between them, in order (empty: the round runs on between its neighbours) */
@@ -562,10 +558,11 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     const lines: Part[] = [...own];
     for (const f of faces) for (const r of faceEdges(scene, f)) { const l = get(r); if (l && !seen.has(r)) { seen.add(r); lines.push(l); } }
     if (!lines.length) return { ok: false, why: "that face has no edges to round or bevel" };
-    // an edge where a flat face runs into a round one without a corner has nothing to round or bevel (the kernel refuses it): left out, and if that is every edge there is nothing to start (`in_2215`)
-    const smooth = lines.filter((l) => meetsSmoothly(scene, l.ref));
-    if (smooth.length === lines.length) return { ok: false, why: lines.length === 1 ? "there is no corner to round or bevel there: the faces run into each other smoothly" : "there is no corner to round or bevel on those edges: the faces run into each other smoothly" };
-    if (smooth.length) lines.splice(0, lines.length, ...lines.filter((l) => !smooth.includes(l)));
+    // what can be done to them is worked out once (`dec_edge_round_description`): an edge with no corner is left out of the edges (and if that is every edge there is nothing to start, `in_2215`)
+    const found = roundCapabilities(scene, lines.map((l) => l.ref));
+    if (!found.ok) return { ok: false, why: found.why };
+    const round = found.caps;
+    if (round.dropped.length) lines.splice(0, lines.length, ...lines.filter((l) => !round.dropped.includes(l.ref)));
     const edges = lines.flatMap((l) => {
       if (l.kind !== "line") return [];
       if (l.twin && l.ref > l.twin && lines.some((x) => x.ref === l.twin)) return []; // (one arrow for a rim of two halves)
@@ -583,9 +580,8 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       if (m) return [{ mid: m, dir: edgeDirection(scene, pa.at, pb.at) }]; // (a curve that is not a circle: the arrow stands on the curve, in the middle of it)
       return [{ mid: add(pa.at, scale(sub(pb.at, pa.at), 0.25)), dir: edgeDirection(scene, pa.at, pb.at), ends: [pa.at, pb.at] as [Vec3, Vec3] }];
     });
-    const max = edgeLimit(scene, lines);
-    const built: Op = { ...base, ...(max !== undefined ? { max } : {}), vary: lines.length > 0 && (lines.every((l) => l.kind === "line" && !l.circle && l.a !== l.b) || lines.every((l) => l.kind === "line" && !!l.circle && l.a === l.b)), rimVary: lines.length > 0 && lines.every((l) => l.kind === "line" && !!l.circle && l.a === l.b), parts: lines.map((p) => p.ref), edges, ranks: rimRanks(scene, lines.map((p) => p.ref)), sigs: edgeSignatures(scene, lines.map((p) => p.ref)) }; // no size yet: drag the double arrow, or type one
-    return { ok: true, op: { ...built, chamfer: chamferFaces(scene, built) } }; // (the faces the first distance can be measured along, found now, while the edges are still whole: once the pull has made the round the edges are gone from the scene, and Two distances went with them, `in_2126`)
+    // (the faces the first distance can be measured along are found now, while the edges are still whole: once the pull has made the round the edges are gone from the scene, and Two distances went with them, `in_2126`)
+    return { ok: true, op: { ...base, round, parts: lines.map((p) => p.ref), edges, ranks: rimRanks(scene, lines.map((p) => p.ref)), sigs: edgeSignatures(scene, lines.map((p) => p.ref)) } }; // no size yet: drag the double arrow, or type one
   }
   if (kind === "copy") {
     // a copy is a repeat of two (the thing and one more beside it): the same arrows and numbers, to place the copy
@@ -686,9 +682,9 @@ export const sectionsOf = (op: Op): number => Math.max(1, Math.min(8, Math.round
 export function stationSizes(op: Op, start: number): { size: number; given: boolean }[] {
   const n = sectionsOf(op);
   const end = typedLength(op.endTyped ?? "");
-  const pts: { t: number; size: number | null }[] = [{ t: 0, size: start }, ...Array.from({ length: n - 1 }, (_, i) => { const x = typedLength(op.stops?.[i] ?? ""); return { t: (i + 1) / n, size: x !== null && x > 0 ? x : null }; }), { t: 1, size: op.rimVary ? start : end !== null && end > 0 ? end : start }];
+  const pts: { t: number; size: number | null }[] = [{ t: 0, size: start }, ...Array.from({ length: n - 1 }, (_, i) => { const x = typedLength(op.stops?.[i] ?? ""); return { t: (i + 1) / n, size: x !== null && x > 0 ? x : null }; }), { t: 1, size: op.round?.rimVary ? start : end !== null && end > 0 ? end : start }];
   return pts.map((q, i) => {
-    if (q.size !== null) return { size: q.size, given: i === 0 ? true : i === pts.length - 1 ? !op.rimVary && end !== null && end > 0 : true };
+    if (q.size !== null) return { size: q.size, given: i === 0 ? true : i === pts.length - 1 ? !op.round?.rimVary && end !== null && end > 0 : true };
     let lo = i - 1; while (lo > 0 && pts[lo]!.size === null) lo--;
     let hi = i + 1; while (hi < pts.length - 1 && pts[hi]!.size === null) hi++;
     const [a, b] = [pts[lo]!, pts[hi]!];
@@ -697,38 +693,23 @@ export function stationSizes(op: Op, start: number): { size: number; given: bool
 }
 /** The sizes typed at the cuts between the sections (`in_2128`), as the step's `sizes` ("a|b|c", a blank where none was typed): only when something is typed and the size at the other end is given too. */
 function variableStops(op: Op, v: number): { sizes?: string } {
-  if (!op.variable || !op.vary || op.kind !== "edge" || v === 0 || variableEnd(op, v) === null) return {};
+  if (!op.variable || !op.round?.vary || op.kind !== "edge" || v === 0 || variableEnd(op, v) === null) return {};
   const n = sectionsOf(op);
   const list = Array.from({ length: n - 1 }, (_, i) => { const t = typedLength(op.stops?.[i] ?? ""); return t !== null && t > 0 ? String(t) : ""; });
   return list.some((x) => x !== "") ? { sizes: list.join("|") } : {};
 }
 const anyStop = (op: Op): boolean => (op.stops ?? []).slice(0, sectionsOf(op) - 1).some((x) => { const t = typedLength(x); return t !== null && t > 0; });
-/** The flat faces all of an operation's straight edges lie on: the ones a chamfer's first distance can be measured along, each as a part and as the kernel names it (`n,d,point`). */
-export function chamferFaces(scene: Scene, op: Op): { ref: Ref; spec: string }[] {
-  if (op.kind !== "edge" || !op.parts.length) return [];
-  if (op.chamfer) return op.chamfer;
-  if (op.parts.some((r) => meetsSmoothly(scene, r))) return []; // (a flat wall running into a round one without a corner: no chamfer can be cut there, so no two distances either, `in_2214`)
-  const per = op.parts.map((r) => facesOfEdge(scene, r));
-  const common = (per[0] ?? []).filter((f) => per.every((list) => list.some((g) => g.ref === f.ref)));
-  const round = op.parts.length === 1 && common.length === 1 ? roundNeighbour(scene, op.parts[0]!) : null; // (one flat face and a round one beside the edge: the round face can have the first distance too, so Swap faces works; its direction at the edge stands for it, `in_2224`)
-  const roundSpec = round?.face.mesh && round.face.mesh.length >= 9 ? { ref: round.face.ref, spec: [...round.out, dot(round.out, round.mid), (round.face.mesh[0]! + round.face.mesh[3]! + round.face.mesh[6]!) / 3, (round.face.mesh[1]! + round.face.mesh[4]! + round.face.mesh[7]!) / 3, (round.face.mesh[2]! + round.face.mesh[5]! + round.face.mesh[8]!) / 3].join(",") } : null;
-  return [...common, ...(roundSpec ? [{ ref: roundSpec.ref, spec: roundSpec.spec }] : [])].map((f) => {
-    if ("spec" in f) return f as { ref: Ref; spec: string };
-    const n = normalOfPlane(f);
-    const m = f.mesh!;
-    const point = [(m[0]! + m[3]! + m[6]!) / 3, (m[1]! + m[4]! + m[7]!) / 3, (m[2]! + m[5]! + m[8]!) / 3];
-    return { ref: f.ref, spec: [...n, dot(n, f.at), ...point].join(",") };
-  }).sort((a, b) => (a.ref < b.ref ? -1 : 1)); // (a fixed order, so the swap goes between the same two faces)
-}
+/** The faces an edge operation's first distance can be measured along (`dec_chamfer_two_distances`), as `startOp` found them (`Op.round`, `dec_edge_round_description`): nothing is worked out again here. */
+export const chamferFaces = (_scene: Scene, op: Op): { ref: Ref; spec: string }[] => op.round?.faces ?? [];
 /** The face the first distance is measured along: the one chosen (the swap goes round them), else the first. */
 export const chosenFace = (scene: Scene, op: Op): { ref: Ref; spec: string } | null => {
   const faces = chamferFaces(scene, op);
   return faces.length ? faces[(op.dfaceIx ?? 0) % faces.length]! : null;
 };
 function variableEnd(op: Op, v: number): number | null {
-  if (!op.variable || !op.vary || op.kind !== "edge" || v === 0) return null;
+  if (!op.variable || !op.round?.vary || op.kind !== "edge" || v === 0) return null;
   // round a rim there is no end: the size comes back to where it began, so the end is the start, and the rim changes only if a size is given somewhere round it
-  if (op.rimVary) return anyStop(op) ? Math.abs(v) : null;
+  if (op.round?.rimVary) return anyStop(op) ? Math.abs(v) : null;
   const t = typedLength(op.endTyped ?? "");
   if (anyStop(op)) return t !== null && t > 0 ? t : Math.abs(v); // (a size at a cut, and no end typed: the end is the start's size)
   return t !== null && t > 0 && Math.abs(t - Math.abs(v)) > 1e-9 ? t : null;
@@ -741,39 +722,9 @@ export const valueOf = (op: Op): number | null => {
   const v0 = t !== null && op.dim ? (t - op.dim.base) / op.dim.scale : t ?? op.value;
   const v = op.kind === "edge" && t !== null && t > 0 ? ((op.mode ?? ((op.value ?? 0) < 0 ? "chamfer" : "fillet")) === "chamfer" ? -t : t) : v0; // (a chamfer that was pulled stays a chamfer when a number is typed over it: only the arrow and the button change the type, `in_2131`) // (a plain number typed is of the kind the bar says; a minus typed is a chamfer, `in_2130`)
   // a round or a chamfer stops at the largest the edges can take (`in_2015`): pulled or typed past it, the kernel made what it could and the step kept a number that was not the size made
-  return v !== null && op.kind === "edge" && op.max !== undefined && Math.abs(v) > op.max ? Math.sign(v) * op.max : v;
+  const limit = op.kind === "edge" ? op.round?.limit : undefined;
+  return v !== null && limit !== undefined && Math.abs(v) > limit ? Math.sign(v) * limit : v;
 };
-/**
- * The largest round or chamfer the edges can take: the least, over the edges and the faces each lies on, of how far the face goes from the edge. The rim of a post on its flat end: the rim's radius (less a
- * hole's, if the end has one about the same middle); on its wall: the wall's height. A straight edge: the width of each face across it. A hair less, so a face is never taken away to nothing, which the
- * kernel does not make. Undefined when nothing can be told (a curve that is no circle).
- */
-function edgeLimit(scene: Scene, lines: readonly Part[]): number | undefined {
-  const faces = Object.values(scene.parts).filter((p): p is Extract<Part, { kind: "plane" }> => p.kind === "plane" && p.origin === "body" && !!p.mesh && p.mesh.length >= 9);
-  let limit = Infinity;
-  for (const l of lines) {
-    if (l.kind !== "line") continue;
-    const [pa, pb] = [scene.parts[l.a], scene.parts[l.b]];
-    if (pa?.kind !== "corner" || pb?.kind !== "corner") continue;
-    const c = l.circle;
-    if (!c) continue; // (only rims stop: a straight edge past its size crosses the faces beside it, which is valid and wanted, `dec_edits_saturate`, `in_405`; the testing session of `in_2019` found the limit held those too)
-    const axis = c ? normalize(c.normal) : normalize(sub(pb.at, pa.at));
-    const from = c ? c.center : pa.at;
-    const split = (p: Vec3): [number, number] => { const d = sub(p, from), z = dot(d, axis); return [Math.hypot(d[0] - z * axis[0], d[1] - z * axis[1], d[2] - z * axis[2]), z]; }; // (how far from the axis, how far along it)
-    const dist = (p: Vec3): number => { const [rho, z] = split(p); return c ? Math.hypot(rho - c.radius, z) : rho; };
-    for (const f of faces) {
-      const m = f.mesh!;
-      let on = 0, far = 0, flat = true, least = Infinity, most = 0;
-      for (let i = 0; i + 2 < m.length; i += 3) { const p: Vec3 = [m[i]!, m[i + 1]!, m[i + 2]!], d = dist(p); if (d < 1e-3) on++; far = Math.max(far, d); if (c) { const [rho, z] = split(p); if (Math.abs(z) > 1e-3) flat = false; least = Math.min(least, rho); most = Math.max(most, rho); } }
-      if (on < 2) continue;
-      // (the flat end a rim goes round: its triangles may have no point in the middle, so it is told by its being flat: the rim's radius, less a hole's)
-      // (a flat face that lies outside the circle is the face a hole is in: it goes as far as its points do)
-      const reach = c && flat && most <= c.radius + 1e-3 ? (least < c.radius - 1e-3 && least > 1e-3 ? c.radius - least : c.radius) : far;
-      if (reach > 1e-6) limit = Math.min(limit, reach);
-    }
-  }
-  return Number.isFinite(limit) ? limit * 0.999 : undefined;
-}
 /** The size the bubble shows for a push / pull or an extrude: what the body measures now along the face (or the diameter), with the distance so far. */
 /**
  * The step whose number a pull, a push or a round changes (`in_2066`): the end of an earlier push / pull, a round or chamfer face's step, an extrusion's depth. Its number can be locked: `locked` in its params, kept

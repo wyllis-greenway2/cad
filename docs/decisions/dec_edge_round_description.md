@@ -1,9 +1,9 @@
 ---
 id: dec_edge_round_description
 kind: decision
-status: provisional
-origin: ai-unreviewed
-human_input: in_2233, in_2234
+status: accepted
+origin: ai-proposed-human-approved
+human_input: in_2233, in_2234, in_2237
 date: 2026-12-08
 depends_on:
   - dec_rounds_belong_to_edges: the description is about the edges a fillet or chamfer belongs to, and what the step records stays what an edge's own history can find again; a change there changes what the description may hold
@@ -12,7 +12,7 @@ alternative_to:
 ---
 # What can be done to an edge is worked out once, in one place
 
-**Asked** (`in_2233`): "instead of having zillions of edge cases, should we just have a unifying rule and singular declaration and group somewhere in our code?" The AI's answer was yes, and the human asked for this entry (`in_2234`). **Nothing here is approved or built**: the design is the AI's.
+**Asked** (`in_2233`): "instead of having zillions of edge cases, should we just have a unifying rule and singular declaration and group somewhere in our code?" The AI's answer was yes, and the human asked for this entry (`in_2234`). **Approved (`in_2237`: "approve it, do all three stages"); built as below.**
 
 ## The problem, as it stands
 
@@ -45,11 +45,11 @@ The same few facts about the edges a person has selected are decided again in se
 
 How the kernel makes a round or a chamfer, the steps in files already made, the order a body is made in, and the interface a person sees (this is meant to be invisible).
 
-## Choices for the human
+## Choices for the human (answered, `in_2237`)
 
-1. Do it, in the stages above, or only stage 1 and see.
-2. The place: a new `operation/roundcaps.ts` (recommended: it needs the scene and nothing of the interface), or inside `operations.ts`.
-3. Whether the same should later be done for a face (push / pull has its own set of conditions: `faceKinds`, `chosenFace`), by the same rule.
+1. Do it, in the stages above, or only stage 1 and see. **All three stages.**
+2. The place: a new `operation/roundcaps.ts` (recommended: it needs the scene and nothing of the interface), or inside `operations.ts`. **`operation/roundcaps.ts`.**
+3. Whether the same should later be done for a face (push / pull has its own set of conditions: `faceKinds`, `chosenFace`), by the same rule. **Not answered: still open.**
 
 ## Risks
 
@@ -58,3 +58,11 @@ It touches `operations.ts`, `options.ts`, `gizmo.ts`, `entry.ts`, `controller.ts
 ## Rationale
 
 Every case added so far was a new combination of the same facts (what the faces beside the edge are, whether they share a face, whether the edge has ends, whether a step is open), and a new condition in each reader that cared. One description turns a new case into one change in one function, and makes "does the bar show, are there arrows, is Swap offered" follow from the same answer instead of agreeing by accident.
+
+## What was built (`in_2237`, Handoff 1892)
+
+- **`operation/roundcaps.ts`** has `roundCapabilities(scene, refs)` giving `{ edges, dropped, vary, rimVary, limit, faces, twoDistances, swap }` (or `ok: false` with the words); `facesOfEdge`, `roundNeighbour`, `meetsSmoothly` (from `operation/rims.ts`) and `edgeLimit` (from `interaction/operations.ts`) live there. `startOp` makes it once and keeps it as `Op.round`; the Op's `vary`, `rimVary`, `max` and `chamfer` are gone (the compiler found every reader).
+- **Readers now only read:** the options (`sizeKinds`: Two distances is `round.twoDistances`, Swap is `round.swap`), the arrows and bubbles (`gizmo.ts`, `entry.ts`), the keys (`modal.ts`, `controller.ts`), the size limit (`operations.ts`), a reopened step (`roundedit.ts`), `frame.ts`. `chamferFaces` is a plain read of `round.faces`.
+- **Checked in a page:** 16 selections on four bodies (a cube; a body with a shallow arc side; one with a tangent semicircle side; a cylinder) with the old code and the new one gave the same operation, bar, arrows and answers to Two distances / Swap / Variable; the reopened bevel beside a round face, Swap and Enter, and a swapped chamfer through pushes, gave what they did before.
+
+**Not as proposed (said, not hidden):** (1) *Where each arrow goes* (`Op.edges`: the middle, direction and ends of each edge) is still made in `startOp`, with `curveMid` and `edgeDirection`; moving it is a smaller step still to take. (2) `kinds` is not data: the options code turns the flags into its list. (3) *Stage 3 (`edgeStep`)*: a flat face the step made is known by its lasting name (`in_2226`); a fillet's face (a rolled face) has no lasting name in the scene (`stable` is null), so it is still found by its size; giving rolled faces a name is a change in `compiler/body.ts` and the kernel's naming, not done.

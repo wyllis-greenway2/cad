@@ -304,9 +304,9 @@ export function doTyped(s: AppState, key: string): AppState {
     if (key === "Tab") return { ...s, op: { ...s.op, revField: s.op.revField === 1 ? 0 : 1 } };
     if (s.op.revField === 1) { const t = typeOp({ ...s.op, typed: s.op.advTyped ?? "" }, key); return { ...s, op: { ...s.op, advTyped: t.typed } }; }
   }
-  if (s.op && s.op.kind === "edge" && (s.op.variable || s.op.twoDist) && s.op.vary && key !== "Enter") {
+  if (s.op && s.op.kind === "edge" && (s.op.variable || s.op.twoDist) && s.op.round?.vary && key !== "Enter") {
     // a fillet whose size changes along the edge: Tab goes between the size at its start and the size at its end (`in_406`)
-    if (key === "Tab") { const n = sectionsOf(s.op); const order = s.op.twoDist ? [0, 1] : [0, ...Array.from({ length: n - 1 }, (_, i) => 2 + i), ...(s.op.rimVary ? [] : [1]), 99]; return { ...s, op: { ...s.op, varField: order[(Math.max(0, order.indexOf(s.op.varField ?? 0)) + 1) % order.length] } }; }
+    if (key === "Tab") { const n = sectionsOf(s.op); const order = s.op.twoDist ? [0, 1] : [0, ...Array.from({ length: n - 1 }, (_, i) => 2 + i), ...(s.op.round?.rimVary ? [] : [1]), 99]; return { ...s, op: { ...s.op, varField: order[(Math.max(0, order.indexOf(s.op.varField ?? 0)) + 1) % order.length] } }; }
     const vf = s.op.varField ?? 0;
     if (vf === 99 && !s.op.twoDist) { // the number of sections: a digit sets it, a backspace gives the default back (`in_2128`)
       if (/^[1-8]$/.test(key)) return { ...s, op: setSections(s.op, Number(key)) };
@@ -384,7 +384,7 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
     return { ...s, op: { ...s.op, rot, axis: (field as 0 | 1 | 2), value: null, typed: "" } };
   }
   if (s.op && s.op.kind === "revolve" && (field === 0 || field === 1)) return { ...s, op: { ...s.op, ...(field === 0 ? { typed: text } : { advTyped: text }), revField: field as 0 | 1 } };
-  if (s.op && s.op.kind === "edge" && (s.op.variable || s.op.twoDist) && s.op.vary && (s.op.twoDist ? field >= 0 && field <= 1 : field === 99 || (field >= 0 && field < sectionsOf(s.op) + 1))) {
+  if (s.op && s.op.kind === "edge" && (s.op.variable || s.op.twoDist) && s.op.round?.vary && (s.op.twoDist ? field >= 0 && field <= 1 : field === 99 || (field >= 0 && field < sectionsOf(s.op) + 1))) {
     if (field === 99) { const k = Number(text.replace(/\D/g, "").slice(-1)); return { ...s, op: { ...setSections(s.op, k >= 1 && k <= 8 ? k : undefined), varField: 99 } }; }
     if (field >= 2) return { ...s, op: { ...s.op, stops: setStop(s.op.stops, field - 2, text), varField: field } };
     const slot = (["typed", "endTyped"] as const)[field]!; return { ...s, op: { ...s.op, [slot]: text, varField: field } };

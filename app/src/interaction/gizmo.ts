@@ -222,10 +222,10 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
     // one double arrow, on the edge selected last, through its middle, along the way out of the corner; the size you drag applies to all the selected edges, so one arrow and one bubble are all there is to work with
     const last = (op.edges ?? []).at(-1);
     // a size that changes along the edge (`in_2130`): an arrow at the start, one at each cut between the sections and one at the end, each sets its own size; the one at the start is the one that is pulled to make the round
-    const stations = !!last?.ends && !!op.variable && !!op.vary && !op.rimVary && !op.twoDist;
+    const stations = !!last?.ends && !!op.variable && !!op.round?.vary && !op.round?.rimVary && !op.twoDist;
     // two distances (`in_2134`): an arrow lying on each of the two faces, from the edge into the face; each one sets the distance along its face
-    if (op.twoDist && op.vary && last?.ends && op.chamfer && op.chamfer.length > 1) {
-      const [a, b] = last.ends, e = normalize(sub(b, a)), n = op.chamfer.length, ix = (op.dfaceIx ?? 0) % n;
+    if (op.twoDist && op.round?.vary && last?.ends && op.round.swap) { // (two faces to measure along)
+      const [a, b] = last.ends, e = normalize(sub(b, a)), faces = op.round.faces, n = faces.length, ix = (op.dfaceIx ?? 0) % n;
       const into = (spec: string): Vec3 => {
         const v = spec.split(",").map(Number), nrm: Vec3 = [v[0]!, v[1]!, v[2]!], p: Vec3 = [v[4]!, v[5]!, v[6]!];
         const u = normalize(cross(e, nrm));
@@ -235,7 +235,7 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
       const first = op.typed !== "" ? Math.abs(Number(op.typed) || 0) : Math.abs(valueOf(op) ?? 0);
       const second = (op.endTyped ?? "") !== "" ? Math.abs(Number(op.endTyped) || 0) : first;
       const reach = (d: number): number => (d > 1e-6 ? Math.max(d, 0.15 * HALF * L) : 1.6 * HALF * L); // (a very small distance still leaves an arrow that can be taken)
-      return { centre: last.mid, handles: [arrowAlong("edge:d0", null, last.mid, into(op.chamfer[ix]!.spec), reach(first)), arrowAlong("edge:d1", null, last.mid, into(op.chamfer[(ix + 1) % n]!.spec), reach(second))] };
+      return { centre: last.mid, handles: [arrowAlong("edge:d0", null, last.mid, into(faces[ix]!.spec), reach(first)), arrowAlong("edge:d1", null, last.mid, into(faces[(ix + 1) % n]!.spec), reach(second))] };
     }
     const handles: Handle[] = (op.edges ?? []).slice(-1).map((e, i) => arrowBoth(`edge:${i}`, stations ? e.ends![0] : e.mid, e.dir, HALF * L));
     if (stations) {

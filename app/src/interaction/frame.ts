@@ -55,7 +55,7 @@ import type { Option } from "./options.ts";
 import { sweepStart } from "./sweep.ts";
 import { moverOp } from "./control/pose.ts";
 import { mirrorPlane } from "./mirror.ts";
-import { takesOld, startOp, opCommand, bodyMotion, valueOf, sizeShown, chamferFaces, chosenFace, extrudeCap } from "./operations.ts";
+import { takesOld, startOp, opCommand, bodyMotion, valueOf, sizeShown, chosenFace, extrudeCap } from "./operations.ts";
 import { matrixOf, applyPoint, NONE } from "../operation/frames.ts";
 import type { Rigid } from "../operation/frames.ts";
 import type { Command } from "../operation/commands.ts";
@@ -1025,8 +1025,8 @@ function modeSwitchOf(op: AppState["op"], orienting: boolean, at: Vec3, pts: Vec
 
 /** The end of the edge where the first size of a fillet that changes along it applies, in amber (`in_406`). */
 function variableStart(sc: Scene, op: AppState["op"]): Ref[] {
-  if (!op || op.kind !== "edge" || !op.variable || !op.vary) return [];
-  return op.parts.flatMap((r) => { const l = sc.parts[r]; return l?.kind === "line" && l.origin === "body" && (l.a !== l.b || op.rimVary) ? [l.a] : []; });
+  if (!op || op.kind !== "edge" || !op.variable || !op.round?.vary) return [];
+  return op.parts.flatMap((r) => { const l = sc.parts[r]; return l?.kind === "line" && l.origin === "body" && (l.a !== l.b || op.round?.rimVary) ? [l.a] : []; });
 }
 
 /** The triangles of each hidden body (`dec_hidden_bodies`): all of the mesh when it is the only body, else the faces the kernel says are its. Null when none is hidden. */

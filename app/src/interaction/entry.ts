@@ -60,14 +60,14 @@ export function entryOf(scene: Scene, tool: Tool | null, op: Op | null): Entry |
     const label = op.kind === "edge" ? (op.twoDist || (v !== null && v < 0) ? "Chamfer" : "Fillet") : op.dim ? (op.curved ? "Diameter" : op.kind === "pushpull" ? "Size" : op.kind === "hollow" ? "Wall" : "Distance") : (op.field ?? OP_FIELD[op.kind]) + axis;
     const size = sizeShown(op); // a push / pull or an extrude shows the size (the thickness, the diameter) you are making, and a typed size is that size
     const shown = size !== null ? size : op.kind === "edge" && v !== null ? Math.abs(v) : v;
-    if (op.kind === "edge" && op.twoDist && op.vary) {
+    if (op.kind === "edge" && op.twoDist && op.round?.vary) {
       // a chamfer with a distance along each face: the one along the face that is lit, and the one along the other (`dec_chamfer_two_distances`)
       const first = op.typed !== "" ? op.typed.replace(/^-/, "") : shown === null ? "0" : roundedText(shown);
       const second = (op.endTyped ?? "") !== "" ? op.endTyped! : first;
       const on = op.varField ?? 0;
       return { fields: [{ label: "Along the lit face", short: "Lit face", value: first, active: on === 0, typed: op.typed !== "", index: 0 }, { label: "Along the other face", short: "Other face", value: second, active: on === 1, typed: (op.endTyped ?? "") !== "", index: 1 }], unit: op.unit ?? OP_UNIT[op.kind] };
     }
-    if (op.kind === "edge" && op.variable && op.vary) {
+    if (op.kind === "edge" && op.variable && op.round?.vary) {
       // a fillet or chamfer whose size changes along the edge: the size at its start and at its end (`in_406`)
       const first = op.typed !== "" ? op.typed.replace(/^-/, "") : shown === null ? "0" : roundedText(shown);
       const second = (op.endTyped ?? "") !== "" ? op.endTyped! : first;
@@ -78,7 +78,7 @@ export function entryOf(scene: Scene, tool: Tool | null, op: Op | null): Entry |
       // the number of sections first, then the size at the start, at each cut (a dash: it runs on between its neighbours) and at the end (`in_2128`)
       const sz = stationSizes(op, Math.abs(v ?? 0)); // (a cut not given shows the size the round runs through there: it follows the ones that are given, `in_2130`)
       const cuts = Array.from({ length: n - 1 }, (_, i) => { const pc = Math.round(((i + 1) / n) * 1000) / 10; return f(`Size at ${pc}% of the edge`, `${pc}%`, (op.stops?.[i] ?? "") !== "" ? op.stops![i]! : roundedText(sz[i + 1]!.size), 2 + i, (op.stops?.[i] ?? "") !== ""); });
-      const all = [f("Sections: how many equal parts the edge is cut into (1 to 8)", "Sections", String(n), 99, op.sections !== undefined, ""), f("Size at the start of the edge", "Start", first, 0, op.typed !== ""), ...cuts, ...(op.rimVary ? [] : [f("Size at the end of the edge", "End", second, 1, (op.endTyped ?? "") !== "")])];
+      const all = [f("Sections: how many equal parts the edge is cut into (1 to 8)", "Sections", String(n), 99, op.sections !== undefined, ""), f("Size at the start of the edge", "Start", first, 0, op.typed !== ""), ...cuts, ...(op.round?.rimVary ? [] : [f("Size at the end of the edge", "End", second, 1, (op.endTyped ?? "") !== "")])];
       return { swap: edgeIsChamfer(op) ? "chamfer" as const : "fillet" as const, fields: all, unit: op.unit ?? OP_UNIT[op.kind] }; // (round a rim there is no end: the size comes back to the start)
     }
     return { ...(op.kind === "edge" && !op.twoDist ? { swap: edgeIsChamfer(op) ? "chamfer" as const : "fillet" as const } : op.kind === "pushpull" && op.edit?.kind === "edgeSize" ? { swap: op.roundMode ?? op.edit.mode ?? "fillet" } : {}), fields: [{ label, ...(op.curved ? { short: "Ø" } : {}), value: op.typed !== "" ? op.typed.replace(/^-/, "") : shown === null ? "0" : roundedText(shown), active: true, typed: op.typed !== "" || isLocked(scene, op), pullLock: true }], unit: op.unit ?? OP_UNIT[op.kind] };
@@ -308,7 +308,7 @@ const boreNow = (g: { typed: string[]; internal: boolean }, shown: number[] | nu
  * the ones that are given. With more than four places the numbers are in a window instead (the chip's), and there are no bubbles.
  */
 export function stationEntries(op: Op, g: Gizmo | null): Entry[] {
-  if (g && op.kind === "edge" && op.twoDist && op.vary && g.handles.some((x) => x.id === "edge:d0")) { // two distances: a bubble at the tip of each face's arrow (`in_2134`)
+  if (g && op.kind === "edge" && op.twoDist && op.round?.vary && g.handles.some((x) => x.id === "edge:d0")) { // two distances: a bubble at the tip of each face's arrow (`in_2134`)
     const v = valueOf(op), first = op.typed !== "" ? op.typed.replace(/^-/, "") : v !== null && v !== 0 ? roundedText(Math.abs(v)) : "0";
     const second = (op.endTyped ?? "") !== "" ? op.endTyped! : first, on = op.varField ?? 0;
     return (["edge:d0", "edge:d1"] as const).map((id, i) => {
@@ -316,7 +316,7 @@ export function stationEntries(op: Op, g: Gizmo | null): Entry[] {
       return { fields: [{ label: i === 0 ? "Along the lit face" : "Along the other face", short: "", value: i === 0 ? first : second, active: on === i, typed, index: i, unit: "mm" }], unit: "mm", at: h.points[1]!, from: h.points[0]! };
     });
   }
-  if (!g || op.kind !== "edge" || !op.variable || !op.vary || op.rimVary || op.twoDist || sectionsOf(op) + 1 > 4) return [];
+  if (!g || op.kind !== "edge" || !op.variable || !op.round?.vary || op.round?.rimVary || op.twoDist || sectionsOf(op) + 1 > 4) return [];
   const v = valueOf(op);
   const sz = stationSizes(op, Math.abs(v ?? 0));
   const n = sectionsOf(op), on = op.varField ?? 0;

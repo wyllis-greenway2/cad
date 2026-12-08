@@ -8732,3 +8732,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2236 — 2026-12-08 — question
 > does it have something to do with this? when I try on a simpler model, just a cylinder, if I sketch using the cylinders edge as a sketch line (body edges can interact to help enclose a sketch) then I revolve, it seems to leave behind a tiny sliver even though my sketch connected at the surface of the cylinder in the cross section cut. Could this be the cause of the invalid body kernal warnings? It sounds like you may have just come to the same conclusion?
 (with a picture of the sliver and the file model_58.json, a cylinder with one revolve cut)
+
+## in_2237 — 2026-12-08 — approval
+> approve it, do all three stages
+(approves `dec_edge_round_description` and asks for all three of its stages to be built)

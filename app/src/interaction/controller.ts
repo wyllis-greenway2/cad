@@ -310,7 +310,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "begin": return doBegin(s, i.name, env.now);
     case "typed": {
       // Tab and Shift+Tab step through the options of the open operation, each step choosing it (`in_664`); the left and right arrows go between its numbers, which Tab does when it has no options or has several numbers to type
-      const numbers = s.op?.kind === "edge" && !!(s.op.variable || s.op.twoDist) && !!s.op.vary; // (several numbers to type: Tab goes between them as it always did; Shift+Tab still steps the options)
+      const numbers = s.op?.kind === "edge" && !!(s.op.variable || s.op.twoDist) && !!s.op.round?.vary; // (several numbers to type: Tab goes between them as it always did; Shift+Tab still steps the options)
       if (i.key === "Tab" && (i.shift || !numbers)) { const step = stepOption(s, i.shift ? -1 : 1); if (step) return { ...(step.intent ? reduce(s, step.intent, env) : s), optionAt: step.optionAt }; }
       // Shift+Enter flips the switch the bar's focus is on (Enter applies; a switch is not a choice between ways: Tab only lands on it, `in_670`)
       if (i.key === "Enter" && i.shift) { const act = activateOption(s); if (act) return { ...reduce(s, act, env), optionAt: s.optionAt }; }
