@@ -8889,4 +8889,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 (approves S1, ellipse and spline first, old files untouched, body edges only, as set out after in_2280)
 
 ## in_2282 — 2026-12-08 — directive
+> run a targeted testing session on that
+
+## in_2283 — 2026-12-08 — directive
 > yes run the testing session now
