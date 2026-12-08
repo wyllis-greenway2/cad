@@ -251,8 +251,8 @@ function sketchesPanel(scene: Scene, shown: string | null, open: string | null, 
   const shownStep = shown ? scene.steps.find((x) => x.id === shown) : undefined;
   const shownSketches = new Set(shownStep ? sketchesOfStep(scene, shownStep) : []);
   const all = [...new Set(Object.values(scene.parts).flatMap((p) => (p.origin === "drawn" && p.sketch ? [p.sketch] : [])))].sort();
-  const region = regionRow(scene, selection);
-  return { kind: "sketches", title: "Sketches", rows: [...(region ? [region] : []), ...all.flatMap((k) => [sketchRowOf(scene, k, shownSketches.has(k) || sketchShown(scene, k), used.has(k), open === k, errors[`sk:${k}`], k === chosen)])], ...(all.length ? {} : { note: "Nothing is drawn yet. A sketch begins when you draw on a plane or on a face of a body." }) };
+  const bounding = regionSketches(scene, selection); // (a region is no sketch and has no row of its own: the sketches that bound it are lit, `in_2150`)
+  return { kind: "sketches", title: "Sketches", rows: [...all.flatMap((k) => [sketchRowOf(scene, k, shownSketches.has(k) || sketchShown(scene, k), used.has(k), open === k, errors[`sk:${k}`], k === chosen || bounding.has(k))])], ...(all.length ? {} : { note: "Nothing is drawn yet. A sketch begins when you draw on a plane or on a face of a body." }) };
 }
 const panelOf0 = (kind: PanelKind | null, scene: Scene, selection: readonly Ref[], errors: Record<string, string> = {}, shownSketch: string | null = null, history?: History, editing: string | null = null, open: string | null = null): Panel | null => (kind === "bodies" ? bodiesPanel(scene, selection) : kind === "history" ? historyPanel(history ?? ({ commands: [], cursor: 0, snapshots: [scene], scene } as unknown as History), errors, shownSketch, editing, selection, open) : kind === "sketches" ? sketchesPanel(scene, shownSketch, open, errors, selection) : kind === "groups" ? groupsPanel(scene, selection) : null);
 /** The panel for a kind, the three lists of the Model panel with its tabs (`dec_model_panel`). */
@@ -264,13 +264,9 @@ export const panelOf = (kind: PanelKind | null, scene: Scene, selection: readonl
 };
 
 
-/** What a selected region is (`in_2083`): it is no sketch, so no row of the list is lit for it; this row says what bounds it: the sketches whose lines are its sides and how many edges of the body. */
-function regionRow(scene: Scene, selection: readonly Ref[]): PanelRow | null {
+/** The sketches whose lines are the sides of a selected region (`in_2083`, `in_2150`): a region is no sketch, so no row of its own is listed; these rows are lit. */
+function regionSketches(scene: Scene, selection: readonly Ref[]): Set<string> {
   const faces = selection.flatMap((r) => { const p = scene.parts[r]; return p?.kind === "face" && p.origin === "drawn" ? [p] : []; });
-  if (!faces.length) return null;
   const sides = faces.flatMap((f) => (f.disk ? [f.disk] : f.loop));
-  const sketches = [...new Set(sides.flatMap((r) => { const k = sketchIdOf(scene, r); return k ? [k] : []; }))].sort().map((k) => sketchLabel(k, scene));
-  const edges = new Set(sides.filter((r) => r.startsWith("b/") || r.includes("@body/"))).size;
-  const bounds = [...sketches, ...(edges ? [`${edges} edge${edges === 1 ? "" : "s"} of the body`] : [])];
-  return { id: "region", label: `${faces.length === 1 ? "Region" : `${faces.length} regions`}${bounds.length ? ` · ${bounds.join(", ")}` : ""}`, active: true, removable: false };
+  return new Set(sides.flatMap((r) => { const k = sketchIdOf(scene, r); return k ? [k] : []; }));
 }
