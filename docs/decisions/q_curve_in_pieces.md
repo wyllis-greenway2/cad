@@ -27,3 +27,7 @@ Not built: nothing of this; waiting for a choice.
 ## Rationale
 
 A constraint must name the thing the human means, and be one the solver can keep (`dec_constraint_solver_small`). A and B change what a curve is in the model; C only draws a picture of it.
+
+
+## What the sketch's exact curve is (`in_2277`)
+Steps (b) and (c) of `dec_exact_curve_edges` need the sketch to hold a curve exactly, because a figure of the body's edges is copied into the sketch before a step is made. Options: **S1** a new drawn curve kind `Line.curve` (conic or spline as numbers relative to its chord, so it moves with its ends), made by the copy, and every consumer (regions, solver, kernel, view, picking, files) taught it; **S2** make the existing drawn spline exact in the kernel (a B-spline through its points, not arcs) and copy a body's curve as a spline through its points: no new kind, but a conic is then a fit, not exact. The AI would take S1 for the conics and splines the kernel gives, and S2 first if a smaller step is wanted. Not decided.
