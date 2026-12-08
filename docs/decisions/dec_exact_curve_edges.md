@@ -1,9 +1,9 @@
 ---
 id: dec_exact_curve_edges
 kind: decision
-status: provisional
-origin: ai-unreviewed
-human_input: in_2268
+status: accepted
+origin: ai-proposed-human-approved
+human_input: in_2268, in_2269
 date: 2026-12-08
 depends_on:
   - dec_body_edge_pieces: the body's edges in a sketch's plane are the lines of the drawing and a figure made of them is copied into the sketch; a curve edge must go through both
@@ -12,7 +12,7 @@ alternative_to:
 ---
 # A curve that is not an arc is one exact edge, not many short lines
 
-**Proposed, not approved.** The human asked for the design to be written (`in_2268`); the choice of it is theirs.
+**Approved (`in_2269`):** the human asked for the design to be written (`in_2268`), approved it and said to start with the ellipse prototype (`prototypes/ellipse-edge`: the kernel gives the exact ellipse of a cut face and an ellipse figure extrudes with the analytic volume, where 32 chords are 0.16 % short; step (c)'s call is shown to work, not yet through the app's own profile).
 
 **The fault (model_62, `in_2253` to `in_2267`):** the kernel's cut face (`occt/sections.mjs`) gives an edge that is neither a line nor a circle as `CHORDS` (32) short straight pieces, each a line of the body (`compiler/body.ts`). So (1) a drawn line is offered a constraint to every piece (a flood of chips; stopped for now by `curvePieces` in `operation/anchors.ts`), (2) the curve is a hundred parts, picked and lit one by one, (3) nothing can be tangent to it, and (4) its geometry is a chord figure up to the sag of a chord inside the true curve, the same fault `in_2240` removed for walls.
 

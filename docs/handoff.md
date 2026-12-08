@@ -7124,3 +7124,6 @@ Targeted testing session (`in_2259`) for `in_2258` (curved edges keep the arrow)
 
 ## Handoff 1914
 `in_2268`: wrote `dec_exact_curve_edges` (provisional, ai-unreviewed): a curve that is not an arc is one exact edge from the kernel to the constraint, in five steps (kernel gives the curve; curve edge kind; figures follow it; tangent constraint; remove `curvePieces`), each leaving the app working. Not built; the human decides. `q_curve_in_pieces` points to it. No code changed.
+
+## Handoff 1915
+`in_2269`: `dec_exact_curve_edges` is accepted. `prototypes/ellipse-edge/spike.mjs` (README says what it learned): the kernel's cut face has a true `ELLIPSE` edge (read with `_geomAdaptor().Ellipse()`), and a figure with an ellipse side made from that data extrudes to the analytic volume exactly, the 32-chord figure 0.16 % short. Not done: step (a) of the design (`sections.mjs` giving the curve, the model carrying it) and the rest; no production code changed.
