@@ -26,6 +26,34 @@ export interface AnchorOpts { seen?: (p: Vec3) => boolean }
 const near3 = (a: Vec3, b: Vec3, t = 1e-3): boolean => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) <= t;
 
 /**
+ * The short straight edges that are a curve drawn in pieces (`in_2260`): a rim made of a hundred 0.06 edges, each turning a few degrees from the last, is one curve, not a hundred lines. A line is a piece of one when it is short and, at each end, meets another
+ * short body edge turning less than 25 degrees; they are no lines to be level with or square to (the curve is no straight edge to lean a line on).
+ */
+function curvePieces(scene: Scene): Set<Ref> {
+  const get = lookup(scene);
+  const short = 0.5, turn = Math.cos((25 * Math.PI) / 180);
+  const ends = new Map<Ref, { ref: Ref; d: Vec3 }[]>();
+  for (const p of Object.values(scene.parts)) {
+    if (p.kind !== "line" || p.origin !== "body" || p.circle || p.mid) continue;
+    const [a, b] = [get(p.a), get(p.b)];
+    if (a?.kind !== "corner" || b?.kind !== "corner") continue;
+    const d: Vec3 = [b.at[0] - a.at[0], b.at[1] - a.at[1], b.at[2] - a.at[2]];
+    const len = Math.hypot(d[0], d[1], d[2]);
+    if (!(len > 1e-9) || len >= short) continue;
+    const u: Vec3 = [d[0] / len, d[1] / len, d[2] / len];
+    for (const [c, v] of [[p.a, u], [p.b, [-u[0], -u[1], -u[2]] as Vec3]] as const) ends.set(c, [...(ends.get(c) ?? []), { ref: p.ref, d: v }]);
+  }
+  const out = new Set<Ref>();
+  const joined = (c: Ref, ref: Ref, d: Vec3): boolean => (ends.get(c) ?? []).some((o) => o.ref !== ref && -(o.d[0] * d[0] + o.d[1] * d[1] + o.d[2] * d[2]) > turn);
+  for (const p of Object.values(scene.parts)) {
+    if (p.kind !== "line" || p.origin !== "body" || p.circle || p.mid) continue;
+    const mine = ends.get(p.a)?.find((o) => o.ref === p.ref);
+    if (mine && joined(p.a, p.ref, mine.d) && joined(p.b, p.ref, ends.get(p.b)!.find((o) => o.ref === p.ref)!.d)) out.add(p.ref);
+  }
+  return out;
+}
+
+/**
  * The straight edges of the body as they fall on this plane (`in_310`, and not only the ones in it, `in_311`): a line drawn there can be level with them, parallel, square, on them. An edge that runs along the plane's
  * facing falls on a point and is left out; of two that fall on one line (the top and the bottom of a wall) the nearer to the plane is the one. `a` and `b` are the ends as they fall on the plane.
  */
@@ -33,8 +61,9 @@ export function anchorLines(scene: Scene, pl: Plane, opts: AnchorOpts = {}): Anc
   const get = lookup(scene);
   const n = normalOfPlane(pl);
   const found: AnchorLine[] = [];
+  const pieces = curvePieces(scene);
   for (const p of Object.values(scene.parts)) {
-    if (p.kind !== "line" || p.origin !== "body" || p.circle || p.mid) continue;
+    if (p.kind !== "line" || p.origin !== "body" || p.circle || p.mid || pieces.has(p.ref)) continue;
     const [a, b] = [get(p.a), get(p.b)];
     if (a?.kind !== "corner" || b?.kind !== "corner") continue;
     const [pa, pb] = [onto(pl, n, a.at), onto(pl, n, b.at)];
