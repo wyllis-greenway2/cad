@@ -23,6 +23,8 @@ interface Base {
   of?: Ref;
 }
 export interface Corner extends Base { kind: "corner"; at: Vec3; /** a place where drawn curves cross (made when the faces are, never saved, not picked) */ derived?: boolean }
+/** A curve as the kernel has it: an ellipse or a hyperbola (centre, unit directions of its two axes and its normal, the two radii, the parameters of its ends), or a spline (degree, poles, the knots and how many times each, weights when rational, the parameters of its ends). */
+export type ExactCurve = { kind: "ellipse" | "hyperbola"; centre: Vec3; x: Vec3; y: Vec3; n: Vec3; major: number; minor: number; first: number; last: number } | { kind: "spline"; degree: number; poles: Vec3[]; weights?: number[]; knots: number[]; mults: number[]; first: number; last: number };
 export interface Line extends Base { kind: "line"; a: Ref; b: Ref; /** the name of an edge of the body between two flat faces that lasts through the steps (`dec_stable_reference_mechanism`) */ stable?: string; /** a point halfway along a curved edge (body edges only; straight lines omit it) */ mid?: Vec3; /** body edges, as the kernel has them (`in_2255`): the surfaces beside the edge (direction at its middle, flat or not), and whether the two run into each other smoothly */ sides?: { n: Vec3; plane: boolean; cyl?: { o: Vec3; d: Vec3; r: number } }[]; smooth?: boolean;
   /** the curve itself, for a body edge that is neither a straight line nor part of a circle (an ellipse, a curve where two round faces cross): the points along it, from `a` to `b`. A circle through the ends and the middle is not the curve for these (`in_372`) */ path?: Vec3[];
   /** a drawn arc: how far its middle is out from the chord, as a fraction of the chord's length (positive towards the plane's normal crossed with the chord's direction); a straight line omits it */ bulge?: number;
@@ -35,7 +37,7 @@ export interface Line extends Base { kind: "line"; a: Ref; b: Ref; /** the name 
   circle?: { center: Vec3; normal: Vec3; radius: number; /** the circle's numbers as the kernel has them, unrounded (`dec_exact_rim_numbers`) */ exact?: { center: Vec3; radius: number } };
   /** a rim made of two half circles: the other half (picking one picks both) */
   twin?: Ref;
-  /** a body edge that is an ellipse or a hyperbola, with the numbers the kernel has (`dec_exact_curve_edges`): the part that stands for the whole curve, with `path` for the picture; the chords it is made of (`piece`) are kept for figures only */ curve?: { kind: "ellipse" | "hyperbola"; centre: Vec3; x: Vec3; y: Vec3; n: Vec3; major: number; minor: number; first: number; last: number };
+  /** a body edge that is a curve with numbers the kernel has (`dec_exact_curve_edges`): the part that stands for the whole curve, with `path` for the picture; the chords it is made of (`piece`) are kept for figures only */ curve?: ExactCurve;
   /** a short straight edge that is a chord of the curve with this name: kept for the figures that are made of it, never picked and no line to lean a drawing on */ piece?: Ref }
 export interface Circle extends Base { kind: "circle"; center: Ref; radius: number; /** a round edge of the body that a drawn figure goes round, as a circle of the drawing (made when the faces are, never saved, not picked: its face is, `in_2088`) */ derived?: boolean }
 /** A derived face of drawn lines: a closed loop (its lines and, in order, its corners), or a disk (a circle). Rebuilt from the lines; never saved. */

@@ -98,7 +98,18 @@ export function sectionOf(shape, sheet, others) {
         const conic = type === "ELLIPSE" ? "ellipse" : type === "HYPERBOLA" ? "hyperbola" : null; // (the two conics a plane makes of a cylinder or a cone; a hyperbola is one branch, never closed)
         const ranges = !conic ? [] : whole ? [[0, 0.5], [0.5, 1]] : [[0, 1]];
         let ell = null;
-        if (conic === "ellipse") { const ad = e._geomAdaptor(), el = ad.Ellipse(), loc = el.Location(), xd = el.XAxis().Direction(), yd = el.YAxis().Direction(), nd = el.Axis().Direction(); ell = { kind: conic, centre: onto([loc.X(), loc.Y(), loc.Z()]), x: [xd.X(), xd.Y(), xd.Z()], y: [yd.X(), yd.Y(), yd.Z()], n: [nd.X(), nd.Y(), nd.Z()], major: el.MajorRadius(), minor: el.MinorRadius(), first: ad.FirstParameter(), last: ad.LastParameter() }; }
+        const spline = type === "BSPLINE_CURVE" || type === "BEZIER_CURVE";
+        if (spline && !whole) { // (a freeform edge: its poles, knots and degree as the kernel has them; its chords are still made, as for the conics)
+          try { const ad = e._geomAdaptor(), g = type === "BEZIER_CURVE" ? ad.Bezier() : ad.BSpline(), c = g.get ? g.get() : g; const d = c.Degree(), n = c.NbPoles(); const arr = (a, k) => Array.from({ length: k }, (_, i) => a.Value ? a.Value(i + 1) : a.get(i + 1));
+            const P = c.Poles(), poles = Array.from({ length: n }, (_, i) => { const p = P.Value ? P.Value(i + 1) : P.get(i + 1); return onto([p.X(), p.Y(), p.Z()]); });
+            const rat = c.IsRational(), W = rat ? c.Weights() : null;
+            let knots = [0, 1], mults = [d + 1, d + 1];
+            if (type === "BSPLINE_CURVE") { const K = c.Knots(), M = c.Multiplicities(); knots = Array.from({ length: c.NbKnots() }, (_, i) => (K.Value ? K.Value(i + 1) : K.get(i + 1))); mults = Array.from({ length: c.NbKnots() }, (_, i) => (M.Value ? M.Value(i + 1) : M.get(i + 1))); }
+            ell = { kind: "spline", degree: d, poles, ...(rat ? { weights: Array.from({ length: n }, (_, i) => (W.Value ? W.Value(i + 1) : W.get(i + 1))) } : {}), knots, mults, first: ad.FirstParameter(), last: ad.LastParameter() };
+          } catch { ell = null; }
+        }
+        if (spline && !whole && ell) ranges.push([0, 1]);
+        else if (conic === "ellipse") { const ad = e._geomAdaptor(), el = ad.Ellipse(), loc = el.Location(), xd = el.XAxis().Direction(), yd = el.YAxis().Direction(), nd = el.Axis().Direction(); ell = { kind: conic, centre: onto([loc.X(), loc.Y(), loc.Z()]), x: [xd.X(), xd.Y(), xd.Z()], y: [yd.X(), yd.Y(), yd.Z()], n: [nd.X(), nd.Y(), nd.Z()], major: el.MajorRadius(), minor: el.MinorRadius(), first: ad.FirstParameter(), last: ad.LastParameter() }; }
         else if (conic === "hyperbola") { // (the build does not bind `gp_Hypr`: the numbers come from the cone the edge lies on and the plane, `conic.mjs`; an edge on no cone stays as chords)
           const pts = Array.from({ length: 33 }, (_, i) => pt(e.pointAt(i / 32))); // (the curve's own points, not as they fall on the sheet's plane: they are on the cone)
           const m = pts[16];

@@ -4,6 +4,7 @@
 import type { Vec3 } from "../math/vec.ts";
 import { add, sub, scale, dot, cross, normalize } from "../math/vec.ts";
 import type { Scene } from "./scene.ts";
+import type { ExactCurve } from "./part.ts";
 import { triangulate, withHoles2d, joinTouching } from "./polygon.ts";
 
 /** A sheet that cuts: a point on its plane and the normal that points to the half that is cut away. */
@@ -12,7 +13,7 @@ export interface Sheet { at: Vec3; n: Vec3 }
 export interface CutFace { n: Vec3; d: number; loops: Vec3[][]; /** the edges of the outlines: straight sides and arcs (a circle is two half arcs that know each other) */ edges: CutEdge[]; /** the curves that are not arcs, each as one exact edge (`dec_exact_curve_edges`); the chords of `edges` that are pieces of one say which (`curve`) */ curves?: CutCurve[]; mesh: number[] }
 /** One edge of the cut: its ends, and when it is an arc the circle it lies on and a point halfway round it. A circle is two of these, `half` set on both. */
 /** An ellipse or hyperbola of the cut: its ends, a point halfway, the points along it, and the conic as the kernel has it (the centre, the unit directions of its two axes and of its normal, the two radii (a hyperbola's: the real and the imaginary), the parameters of its ends). */
-export interface CutCurve { /** a closed ellipse is two halves: the index of the other */ twin?: number; a: Vec3; b: Vec3; mid: Vec3; path: Vec3[]; curve: { kind: "ellipse" | "hyperbola"; centre: Vec3; x: Vec3; y: Vec3; n: Vec3; major: number; minor: number; first: number; last: number } }
+export interface CutCurve { /** a closed ellipse is two halves: the index of the other */ twin?: number; a: Vec3; b: Vec3; mid: Vec3; path: Vec3[]; curve: ExactCurve }
 export interface CutEdge { /** the curve this is a chord of (an index into `CutFace.curves`) */ curve?: number; a: Vec3; b: Vec3; arc?: { center: Vec3; normal: Vec3; radius: number; mid: Vec3 }; half?: true }
 
 const EPS = 1e-6;

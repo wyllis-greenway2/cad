@@ -8866,3 +8866,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2275 — 2026-12-08 — approval
 > yes do the closed form from the cone
+
+## in_2276 — 2026-12-08 — directive
+> lets do splines then b to e then testing
