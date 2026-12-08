@@ -8857,3 +8857,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2272 — 2026-12-08 — approval
 > yes find out what kind of edge it is
+
+## in_2273 — 2026-12-08 — approval
+> yes do the hyperbola next

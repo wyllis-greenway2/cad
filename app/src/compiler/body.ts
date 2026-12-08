@@ -206,7 +206,7 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
           (f.curves ?? []).forEach((c, j) => {
             if (lines.has(curveRefs[j]!)) return;
             lines.add(curveRefs[j]!);
-            out.push({ ...base, ref: curveRefs[j]!, kind: "line", a: corner(c.a, body ?? undefined), b: corner(c.b, body ?? undefined), mid: c.mid, path: c.path, curve: { kind: "ellipse", ...c.ellipse }, ...(c.twin !== undefined ? { twin: curveRefs[c.twin]! } : {}), ...of });
+            out.push({ ...base, ref: curveRefs[j]!, kind: "line", a: corner(c.a, body ?? undefined), b: corner(c.b, body ?? undefined), mid: c.mid, path: c.path, curve: c.curve, ...(c.twin !== undefined ? { twin: curveRefs[c.twin]! } : {}), ...of });
           });
           const twinOf: number[] = [];
           let open: number | null = null; // (the halves of a circle come two by two)

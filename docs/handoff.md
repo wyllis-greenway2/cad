@@ -7139,3 +7139,6 @@ Targeted testing session (`in_2259`) for `in_2258` (curved edges keep the arrow)
 
 ## Handoff 1917
 `in_2272`: model_62's curves found by opening the file in node and logging the kernel's type of each edge of the cut face: two `HYPERBOLA` (a cone cut aslant) and two `BSPLINE_CURVE`, 32 chords each (4 x 32 = the 131 short pieces counted before, with a few more). Recorded in `dec_exact_curve_edges`. Next, if the human agrees: the hyperbola in `sections.mjs` the way the ellipse is (a conic, two ends), then the spline. No code changed (a log line was added and taken out).
+
+## Handoff 1918
+`in_2273`: the hyperbola for step (a). `sections.mjs` gives it as a curve (`kind: "hyperbola"`); `occt/conic.mjs` is new (fit of a hyperbola to points, since `gp_Hypr` is not bound in the build). Types in `cutface.ts`, `part.ts`, `kernel/adapter.ts` (`CutCurve.curve` replaces `ellipse`). Works in node on a cone cut aslant (two curve parts, 64 chords tagged); a fit that does not lie on the points (residual over 1e-6) leaves the chords as they were. **model_62's two hyperbola arcs are short and nearly straight: the fit fails, they stay chords, the file is unchanged.** Typecheck clean; not run in a page; no tests. Choice for the human: closed form from the cone, a kernel rebuild with `gp_Hypr`, or the spline first (in `dec_exact_curve_edges`).

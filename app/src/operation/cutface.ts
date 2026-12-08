@@ -11,8 +11,8 @@ export interface Sheet { at: Vec3; n: Vec3 }
 /** One face of the cut: the plane (outward normal and offset), its outlines in 3D (the first is the outside, the rest are holes) and its triangles (flat x, y, z). */
 export interface CutFace { n: Vec3; d: number; loops: Vec3[][]; /** the edges of the outlines: straight sides and arcs (a circle is two half arcs that know each other) */ edges: CutEdge[]; /** the curves that are not arcs, each as one exact edge (`dec_exact_curve_edges`); the chords of `edges` that are pieces of one say which (`curve`) */ curves?: CutCurve[]; mesh: number[] }
 /** One edge of the cut: its ends, and when it is an arc the circle it lies on and a point halfway round it. A circle is two of these, `half` set on both. */
-/** An ellipse of the cut that is not closed: its ends, a point halfway, the points along it, and the ellipse as the kernel has it (the centre, the unit directions of its two axes and of its normal, the two radii, the parameters of its ends). */
-export interface CutCurve { /** a closed ellipse is two halves: the index of the other */ twin?: number; a: Vec3; b: Vec3; mid: Vec3; path: Vec3[]; ellipse: { centre: Vec3; x: Vec3; y: Vec3; n: Vec3; major: number; minor: number; first: number; last: number } }
+/** An ellipse or hyperbola of the cut: its ends, a point halfway, the points along it, and the conic as the kernel has it (the centre, the unit directions of its two axes and of its normal, the two radii (a hyperbola's: the real and the imaginary), the parameters of its ends). */
+export interface CutCurve { /** a closed ellipse is two halves: the index of the other */ twin?: number; a: Vec3; b: Vec3; mid: Vec3; path: Vec3[]; curve: { kind: "ellipse" | "hyperbola"; centre: Vec3; x: Vec3; y: Vec3; n: Vec3; major: number; minor: number; first: number; last: number } }
 export interface CutEdge { /** the curve this is a chord of (an index into `CutFace.curves`) */ curve?: number; a: Vec3; b: Vec3; arc?: { center: Vec3; normal: Vec3; radius: number; mid: Vec3 }; half?: true }
 
 const EPS = 1e-6;

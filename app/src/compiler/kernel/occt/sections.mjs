@@ -7,6 +7,7 @@
 import { makeCylinder, measureArea, measureVolume } from "replicad";
 import { facesOf, edgesOf } from "./topo.mjs";
 import { box as boxOf } from "./bodies.mjs";
+import { fitHyperbola } from "./conic.mjs";
 
 const HAIR = 2e-5; // (the plane is taken a hair to the cut-away side, as `cutface.ts` does: a plane through a face of the body still cuts cleanly)
 const MAX_FACES = 500; // (a body of more faces than this is left to the mesh: the boolean is the dearer for it)
@@ -64,18 +65,23 @@ export function sectionOf(shape, sheet, others) {
           } else edges.push({ a, b, arc: { center, normal: n, radius, mid: at(0.5) } });
           continue;
         }
-        // an ellipse (a plane cutting a cylinder aslant): the exact curve is given as one edge, or as two halves that know each other when it is closed, as a circle's are (`dec_exact_curve_edges` step a); its chords are still made, for the figures, and say which curve they are of
+        // an ellipse or a hyperbola (a plane cutting a cylinder or a cone aslant): the exact curve is given as one edge, or as two halves that know each other when it is closed, as a circle's are (`dec_exact_curve_edges` step a); its chords are still made, for the figures, and say which curve they are of
         const whole = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-6;
-        const ranges = type !== "ELLIPSE" ? [] : whole ? [[0, 0.5], [0.5, 1]] : [[0, 1]];
+        const conic = type === "ELLIPSE" ? "ellipse" : type === "HYPERBOLA" ? "hyperbola" : null; // (the two conics a plane makes of a cylinder or a cone; a hyperbola is one branch, never closed)
+        const ranges = !conic ? [] : whole ? [[0, 0.5], [0.5, 1]] : [[0, 1]];
         let ell = null;
-        if (ranges.length) { const ad = e._geomAdaptor(), el = ad.Ellipse(), loc = el.Location(), xd = el.XAxis().Direction(), yd = el.YAxis().Direction(), nd = el.Axis().Direction(); ell = { centre: onto([loc.X(), loc.Y(), loc.Z()]), x: [xd.X(), xd.Y(), xd.Z()], y: [yd.X(), yd.Y(), yd.Z()], n: [nd.X(), nd.Y(), nd.Z()], major: el.MajorRadius(), minor: el.MinorRadius(), first: ad.FirstParameter(), last: ad.LastParameter() }; }
+        if (conic === "ellipse") { const ad = e._geomAdaptor(), el = ad.Ellipse(), loc = el.Location(), xd = el.XAxis().Direction(), yd = el.YAxis().Direction(), nd = el.Axis().Direction(); ell = { kind: conic, centre: onto([loc.X(), loc.Y(), loc.Z()]), x: [xd.X(), xd.Y(), xd.Z()], y: [yd.X(), yd.Y(), yd.Z()], n: [nd.X(), nd.Y(), nd.Z()], major: el.MajorRadius(), minor: el.MinorRadius(), first: ad.FirstParameter(), last: ad.LastParameter() }; }
+        else if (conic === "hyperbola") { // (the build does not bind `gp_Hypr`: the numbers are fitted to points on the curve, `conic.mjs`; a curve that does not fit stays as chords)
+          const h = fitHyperbola(Array.from({ length: 33 }, (_, i) => (i === 0 ? a : i === 32 ? b : onto(pt(e.pointAt(i / 32))))), n);
+          if (h && h.residual < 1e-6) ell = { kind: conic, centre: h.centre, x: h.x, y: h.y, n: h.n, major: h.major, minor: h.minor, first: h.first, last: h.last }; else ranges.length = 0;
+        }
         const first = faceCurves.length;
         for (const [t0, t1] of ranges) {
           const at = (t) => (t === 0 ? a : t === 1 ? (whole ? a : b) : onto(pt(e.pointAt(t))));
           const [pa, pb] = [at(t0), at(t1)];
           const np = PATH / ranges.length;
           const path = Array.from({ length: np + 1 }, (_, i) => (i === 0 ? pa : i === np ? pb : at(t0 + ((t1 - t0) * i) / np)));
-          faceCurves.push({ a: pa, b: pb, mid: at((t0 + t1) / 2), path, ellipse: ell, ...(ranges.length === 2 ? { twin: first + (faceCurves.length === first ? 1 : 0) } : {}) });
+          faceCurves.push({ a: pa, b: pb, mid: at((t0 + t1) / 2), path, curve: ell, ...(ranges.length === 2 ? { twin: first + (faceCurves.length === first ? 1 : 0) } : {}) });
           const k = faceCurves.length - 1, n2 = CHORDS / ranges.length;
           let prev = pa;
           for (let i = 1; i <= n2; i++) { const q = i === n2 ? pb : at(t0 + ((t1 - t0) * i) / n2); edges.push({ a: prev, b: q, curve: k }); prev = q; }

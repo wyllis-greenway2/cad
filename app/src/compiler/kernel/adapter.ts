@@ -29,7 +29,7 @@ export interface KernelResult {
   /** with several bodies: for each corner, the place of the body it is a corner of in `bodies` (the first, where two bodies share a place) */
   vertexBodies?: number[];
   /** with `graph.sheets`: the exact cut faces, for each body (its place in `bodies`) and each sheet, as `operation/cutface.ts` gives them; an entry that is missing is cut from the mesh instead */
-  sections?: ({ n: Vec; d: number; loops: Vec[][]; edges: { a: Vec; b: Vec; arc?: { center: Vec; normal: Vec; radius: number; mid: Vec }; half?: true; curve?: number }[]; curves?: { twin?: number; a: Vec; b: Vec; mid: Vec; path: Vec[]; ellipse: { centre: Vec; x: Vec; y: Vec; n: Vec; major: number; minor: number; first: number; last: number } }[]; mesh: number[] }[] | undefined)[][] | undefined[];
+  sections?: ({ n: Vec; d: number; loops: Vec[][]; edges: { a: Vec; b: Vec; arc?: { center: Vec; normal: Vec; radius: number; mid: Vec }; half?: true; curve?: number }[]; curves?: { twin?: number; a: Vec; b: Vec; mid: Vec; path: Vec[]; curve: { kind: "ellipse" | "hyperbola"; centre: Vec; x: Vec; y: Vec; n: Vec; major: number; minor: number; first: number; last: number } }[]; mesh: number[] }[] | undefined)[][] | undefined[];
   /** the sheets the sections were made for: they are used only if these are the sheets asked about */
   sectionSheets?: { at: Vec; n: Vec }[];
   totalMs: number;
