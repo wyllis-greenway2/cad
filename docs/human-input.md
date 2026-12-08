@@ -8666,3 +8666,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2219 — 2026-12-08 — approval
 > build the offers cap and grouping next
 (approves building, after `in_2216`: a cap and grouping for the long row of repeated suggested constraints that overflowed to the right while sketching in the cut view)
+
+## in_2220 — 2026-12-08 — approval
+> build the merge of faces after a fillet
+(approves building, after `in_2216`: joining the pieces of one cylinder that the face selection showed apart after a fillet)
