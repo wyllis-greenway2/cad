@@ -8713,3 +8713,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2231 — 2026-12-08 — directive
 > show the bar for several edges selected too
 (asks: the bar of options must also show when several body edges are selected, before an arrow is pulled)
+
+## in_2232 — 2026-12-08 — directive
+> show the bar for edges that share no flat face too
+(asks: the bar of options must also show when the selected edges share no flat face, before an arrow is pulled)

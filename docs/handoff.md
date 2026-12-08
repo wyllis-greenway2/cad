@@ -7038,3 +7038,6 @@ The options bar for a selected edge (`in_2230`): `autoRoundOp` (`options.ts`) no
 
 ## Handoff 1887
 Several edges selected (`in_2231`): already done by the change of Handoff 1886, no code change. Seen in a page (scratch scripts): a cube with two of its top edges selected, then all four: each time no operation open, the bar (Fillet, Chamfer, Constant, Variable, Two distances) and one arrow `edge:0`; a real click on Chamfer opened the operation with the same bar and arrow; Esc closed it. Two distances is listed because the edges lie on one flat face. Not tried: edges that share no flat face (the list should lack Two distances then; `chamferFaces` says so, not seen in a page). No tests run.
+
+## Handoff 1888
+Edges that share no flat face (`in_2232`): already shown, no code change (the change of Handoff 1886 does not look at the faces). Seen in a page (scratch scripts): a cube's top edge at y = -20 and its vertical edge at (20, 20) selected: no operation open, the bar with Fillet, Chamfer, Constant, Variable (no Two distances, as `chamferFaces` has no common face) and one arrow `edge:0`; a click on Chamfer opened the operation with the same bar. No tests run.
