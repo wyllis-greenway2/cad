@@ -6829,3 +6829,6 @@ A changes the names every model with a pull gets: a testing session right after 
 
 ## Handoff 1817
 **`in_2156`, check_docs; no code changed; nothing applied.** Three knives at 45 degrees for the cross section (long slim blade about 1.5 times the handle's thickness, a bevel line for depth, rivets on the handle, a small circle with a highlight in front covering about half or three quarters of the blade's width) were shown to the human. The tip touches the edge of the 16-pixel box in B and C and would be pulled in a little when applied. `section` in `icons.ts` is unchanged until the human picks.
+
+## Handoff 1818
+**`in_2157`, check_docs; no code changed; nothing applied.** Another round of the cross-section knife for the human: tip upper left, handle lower right, the blade's edge down, the handle level with the spine and the blade 1.75 handle-widths deep, spine nearly straight with a slight curve, edge parallel then curving to the tip; two plain circles (one behind the blade, one in front, staggered) in A and B, one in C. Flaws seen in the sheet: the masks leave faint grey slivers where the circles meet the blade (a mask edge, to be drawn out by hand if this one is chosen), and C looks like a magnifying glass. `section` in `icons.ts` is unchanged until the human picks.
