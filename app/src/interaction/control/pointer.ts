@@ -59,7 +59,7 @@ import { patternValues } from "../pattern.ts";
 import { hasGizmo, hitHandle, moveOffset } from "../gizmo.ts";
 
 /** The operations a right click offers (`in_133`), in categories (`in_143`): sketching, constraints, shape, moving and repeating, and delete. The ones that cannot start from the selection are there too, dimmed, with the reason. */
-const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: ToolKind; /** a way of selecting more (`in_257`) */ select?: "fixed" | "similar" | "group" | "ungroup" | "combine" | "faces" | "edges" | "vertices" | "paste" | "hard" | "bodies" | "add" | "drag" }[] = [
+const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: ToolKind; /** a way of selecting more (`in_257`) */ select?: "fixed" | "similar" | "surface" | "group" | "ungroup" | "combine" | "faces" | "edges" | "vertices" | "paste" | "hard" | "bodies" | "add" | "drag" }[] = [
   { id: "tool:rect", label: "Rectangle", icon: "rect", tool: "rect" },
   { id: "tool:circle", label: "Circle", icon: "circle", tool: "circle" },
   { id: "tool:polygon", label: "Polygon", icon: "polygon", tool: "polygon" },
@@ -150,6 +150,7 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "combine:intersect", label: "Intersect", icon: "intersect", select: "combine" }, // (only where all the bodies chosen meet)
   { id: "combine:parts", label: "Parts", icon: "parts", select: "combine" }, // (add, cut and what is left of both: the parts the bodies make are each kept or tossed, `in_298`)
   { id: "select:similar", label: "Select similar", icon: "similar", select: "similar" },
+  { id: "select:surface", label: "Same surface", icon: "similar", select: "surface" }, // (every face of the surface a face is on, `in_2221`)
   { id: "select:faces", label: "All faces", icon: "selfaces", select: "faces" },
   { id: "select:edges", label: "All edges", icon: "seledges", select: "edges" },
   { id: "select:vertices", label: "All vertices", icon: "selvertices", select: "vertices" },
@@ -185,7 +186,7 @@ const CATEGORIES: { id: string; label: string; icon: string; items: (string | Gr
   { id: "mechanisms", label: "Models", icon: "statue", items: [GEARS, BEARINGS_MENU, DRIVES, WHEELS] }, // (grouped by what they are for, `in_2120`: gears, bearings, drives (an engine is one kind), wheels with their hubs, spokes, bores and shafts; a keyed bore or shaft is meshed from the icon on the part, not from here) // (the gears, and the devices made of them, `in_1145`; the gears were in Sketch and the devices in Shape, Fabricate, Models)
   { id: "place", label: "Move", icon: "move", items: ["op:move", "op:rotate", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue"] },
   { id: "repeat", label: "Repeat", icon: "copy", items: ["op:copy", "clipboard:paste", "op:mirror", "op:linear", "op:circular", "repeat:path"] },
-  { id: "select", label: "Select", icon: "pointer", items: ["select:add", "select:drag", "select:similar", "select:bodies", "select:faces", "select:edges", "select:vertices", "select:group", "select:ungroup"] },
+  { id: "select", label: "Select", icon: "pointer", items: ["select:add", "select:drag", "select:similar", "select:surface", "select:bodies", "select:faces", "select:edges", "select:vertices", "select:group", "select:ungroup"] },
 ];
 /** While a repeat is open only drawing, Move and Rotate (and constraints) are offered (the rest could change what is being repeated or the pivot's parts). */
 const IN_REPEAT = new Set(["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:eccentric", "tool:snail", "tool:ratchet", "tool:linear", "tool:geneva", "tool:geneva:assembled", "tool:geneva:model", "tool:disc:cycloidal", "tool:disc:harmonic", "tool:disc:parabolic", "tool:gear", "tool:worm", "tool:wormwheel", "tool:ring", "tool:rack", "tool:gt2", "tool:gt3", "tool:htd5", "tool:htd8", "tool:sprocket", "tool:isosprocket", "tool:clock", "tool:clockring", "tool:clockrack", "tool:trim", "op:move", "op:rotate", "op:copy", "op:mirror", "op:linear", "op:circular"]);
@@ -238,6 +239,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     if (r.id === "tool:fasteners") return [r.id, { ...base, enabled: true, why: null }]; // (it opens a panel that says what to select, `dec_parts_tool`)
     if (r.tool) return [r.id, { ...base, enabled: true, why: null }];
     if (r.select === "similar") { const q = similarTo(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
+    if (r.select === "surface") { const q = similarTo(sc, sel, ["surface"]); const face = sel.length > 0 && sel.every((x) => sc.parts[x]?.kind === "plane" && sc.parts[x]?.origin === "body"); return [r.id, { ...base, enabled: q.ok && face, why: q.ok && face ? null : q.ok ? "select a face of the body first" : q.why }]; }
     if (r.select === "combine" && r.id !== "combine:parts") { const why = whyNoBoolean(session); return [r.id, { ...base, enabled: !why, why }]; } // (every boolean can be chosen whenever the model has two bodies: Add and Intersect take all of them unless some are selected, Subtract asks which cut and which are cut, `in_1337`)
     if (r.select === "combine") { const why = whyNotCombine(session); return [r.id, { ...base, enabled: !why, why }]; }
     if (r.select === "hard") {

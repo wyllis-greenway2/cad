@@ -72,7 +72,7 @@ export type Intent =
   /** Ctrl + G and Ctrl + Shift + G (`in_257`) */
   | { type: "group" }
   | { type: "ungroup" }
-  | { type: "similarRule"; rule: "kind" | "size" | "angle" | "direction" }
+  | { type: "similarRule"; rule: "kind" | "size" | "angle" | "direction" | "surface" }
   | { type: "begin"; name: "pushpull" | "rect" | "circle" | "polygon" | "line" | "arc" | "spline" | "cam" | "trim" | "gear" | "extrude" | "edge" | "move" | "rotate" | "scale" | "dimension" | "revolve" | "loft" | "sweep" | "mirror" | "offsetplane" }
   /** a constraint shown on a selected part: open or close it (its other parts show amber), delete it, lock or unlock its number, give it a new number (`set`), or lock the measure of the selection at a number (`measure`) */
   | { type: "relation"; act: "focus" | "hover" | "remove" | "lock" | "set" | "measure" | "shift" | "axis"; id: string | null; value?: number; /** `shift`: how far the bubble of a length was dragged since the last such intent, in pixels (`in_1910`) */ by?: [number, number] }

@@ -80,6 +80,10 @@ export function doSimilar(s: AppState): AppState {
   const base = selectionOf(s.session);
   return apply({ ...s, menu: null }, base, [...DEFAULT_RULES]);
 }
+/** Every face of the surface the selected face is on (`in_2221`): the pieces of one cylinder that a cut or a round leaves apart, the faces of one plane. */
+export function doSameSurface(s: AppState): AppState {
+  return apply({ ...s, menu: null }, selectionOf(s.session), ["surface"]);
+}
 /** A box of the chip: one rule on or off, then the same search again from the parts it began with. */
 export function doSimilarRule(s: AppState, rule: SimilarRule): AppState {
   if (!s.similar || !SIMILAR_RULES.some((r) => r.id === rule)) return s;

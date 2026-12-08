@@ -9,18 +9,20 @@ import type { Part, Line } from "../operation/part.ts";
 import { pointOf } from "../operation/part.ts";
 import { BODY_OBJECT } from "./engine.ts";
 
-export type SimilarRule = "kind" | "size" | "angle" | "direction";
+export type SimilarRule = "kind" | "size" | "angle" | "direction" | "surface";
 export const SIMILAR_RULES: { id: SimilarRule; label: string; title: string }[] = [
   { id: "kind", label: "kind", title: "the same kind: straight, arc or circle; flat or round" },
   { id: "size", label: "size", title: "the same length, radius or area" },
   { id: "angle", label: "angle", title: "the same angle between the two faces an edge lies between, convex or concave" },
   { id: "direction", label: "direction", title: "pointing the same way (off: a turned copy matches)" },
+  { id: "surface", label: "surface", title: "on the same surface: faces of one plane, or of one round (the same axis and radius), apart or not (`in_2221`)" },
 ];
 export const DEFAULT_RULES: readonly SimilarRule[] = ["kind", "size", "angle"];
 
 type Face = Extract<Part, { kind: "plane" }>;
 /** What an example and a candidate are compared by. `null` for a value that does not apply to the kind (a sketch part has no angle). */
-interface Props { category: string; kind: string; size: number[]; angle: number | null; convex: boolean | null; dir: Vec3 | null; tol: number }
+interface Surface { k: "plane" | "round"; dir: Vec3; /** a plane: its distance along `dir`; a round: where its axis is nearest the origin */ at: Vec3; radius: number; convex: boolean | null }
+interface Props { category: string; kind: string; size: number[]; angle: number | null; convex: boolean | null; dir: Vec3 | null; tol: number; /** the surface a face lies on, when it is one a face can be told by (a plane, a cylinder) */ surface?: Surface | null }
 
 const r = (v: number, d = 3) => Math.round(v * 10 ** d) / 10 ** d;
 /** The cell of a point on a grid of 2 mm thousandths: two corners that are the same point can fall either side of a cell's edge, so a corner is looked for in the cells round its own (`in_267`). */
@@ -111,8 +113,30 @@ function faceProps(f: Face): Props | null {
   }
   const round = !!(f.curved || f.rounded);
   const radius = f.curved?.radius ?? f.radius ?? 0;
-  return { category: "face", kind: round ? "round" : "flat", size: round ? [radius, area] : [area], angle: null, convex: null, dir: round ? (f.curved?.dir ?? f.round?.dir ?? null) : normalizeOrNull(f), tol: round ? 2e-2 : 5e-3 };
+  return { category: "face", kind: round ? "round" : "flat", size: round ? [radius, area] : [area], angle: null, convex: null, dir: round ? (f.curved?.dir ?? f.round?.dir ?? null) : normalizeOrNull(f), tol: round ? 2e-2 : 5e-3, surface: surfaceOf(f) };
 }
+/** The surface a face lies on (`in_2221`): its plane (the way it faces and how far along that), or the cylinder it is a piece of (its axis and radius). A round that is not a cylinder has none. */
+function surfaceOf(f: Face): Surface | null {
+  if (f.curved || f.rounded === "CYLINDRE") {
+    const radius = f.curved?.radius ?? f.radius ?? 0;
+    const centre = f.curved?.center ?? f.round?.center;
+    const unitAxis = (i: 0 | 1 | 2): Vec3 => (i === 0 ? [1, 0, 0] : i === 1 ? [0, 1, 0] : [0, 0, 1]);
+    const axis: Vec3 | null = f.curved?.dir ?? f.round?.dir ?? (f.curved ? unitAxis(f.curved.axis) : f.round ? unitAxis(f.round.axis) : null);
+    if (!centre || !axis || !(radius > 0)) return null;
+    let d = normalize(axis);
+    if (d[[0, 1, 2].find((i) => Math.abs(d[i]!) > 1e-9) ?? 0]! < 0) d = [-d[0], -d[1], -d[2]] as Vec3; // (an axis has no way along it)
+    const along = dot(centre, d);
+    return { k: "round", dir: d, at: [centre[0] - d[0] * along, centre[1] - d[1] * along, centre[2] - d[2] * along], radius, convex: f.round?.convex ?? null };
+  }
+  if (f.rounded) return null;
+  const n = normalizeOrNull(f);
+  return n ? { k: "plane", dir: n, at: [dot(n, f.at), 0, 0], radius: 0, convex: null } : null;
+}
+const sameSurface = (a: Surface, b: Surface): boolean => {
+  if (a.k !== b.k) return false;
+  if (a.k === "plane") return dot(a.dir, b.dir) > 1 - 1e-6 && Math.abs(a.at[0] - b.at[0]) < 1e-3;
+  return Math.abs(dot(a.dir, b.dir)) > 1 - 1e-6 && Math.hypot(...sub(a.at, b.at)) < 1e-2 && Math.abs(a.radius - b.radius) < 1e-3 && (a.convex === null || b.convex === null || a.convex === b.convex);
+};
 const normalizeOrNull = (f: Face): Vec3 | null => { const n = cross(f.u, f.v); return Math.hypot(...n) > 1e-12 ? normalize(n) : null; };
 
 /** A sketch part: a line or an arc, or a circle, on its plane. */
@@ -154,6 +178,7 @@ function matches(a: Props, b: Props, rules: ReadonlySet<SimilarRule>): boolean {
   // a size means the same only for the same kind (a length is not a radius): across kinds it is not compared
   if (rules.has("size") && a.kind === b.kind && !(a.size.length === b.size.length && a.size.every((v, i) => close(v, b.size[i]!, a.kind === "arc" && i === 1 ? 0.1 : a.tol)))) return false;
   if (rules.has("angle") && a.category === "edge" && (a.angle !== b.angle || a.convex !== b.convex)) return false;
+  if (rules.has("surface") && !(a.surface && b.surface && sameSurface(a.surface, b.surface))) return false;
   if (rules.has("direction") && a.dir && b.dir && Math.abs(Math.abs(dot(a.dir, b.dir)) - 1) > 1e-4) return false;
   return true;
 }
