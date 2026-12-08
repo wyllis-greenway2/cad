@@ -20,6 +20,9 @@ export const buildStats = { runs: 0, totalMs: 0, cornersMs: 0, triangles: 0 };
 /** whether a sketch is open: the lines drawn show through the bodies (kept here so a picture built again starts as it was) */
 /** a plane (a normal and a point on it) */
 export type Plane3 = { n: readonly [number, number, number]; at: readonly [number, number, number] };
+let sketchApply: ((on: Plane3 | null, focus?: string | null) => void) | null = null;
+/** Put the open sketch into what was last built: what is drawn shows through the bodies, the other sketches fade (`in_2146`, `in_2151`). Works with no body in the scene too. */
+export const setSketchSeen = (on: Plane3 | null, focus?: string | null): void => { sketchApply?.(on, focus); };
 let sketchThroughNow: Plane3 | null = null;
 /** the sketch that is open (null: a new one, nothing drawn in it yet; undefined: no sketch is open): the other sketches are faded and dashed (`in_2151`) */
 let sketchFocusNow: string | null | undefined;
@@ -53,6 +56,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   const edge = new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge });
   let seenSetter: ((pl: Plane3 | null) => void) | null = null;
   let focusSetter: ((focus: string | null | undefined) => void) | null = null;
+  sketchApply = (on, focus) => { sketchThroughNow = on; sketchFocusNow = focus; seenSetter?.(on); focusSetter?.(focus); }; // (kept outside the result: with no body there is none, and the lines still are)
   const bySketch = linePairsBySketch(s, used);
   const pairs = [...bySketch.values()].flat();
   if (pairs.length) {

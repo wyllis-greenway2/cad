@@ -8442,3 +8442,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2166 — 2026-12-08 — directive
 > Also I meant that we have a full width space and that space is used for all the things we stick in there, like the sketch info etc, right now it is additive, and just adds a white full width block on top of the ones we insert in there. We should only increase the height if needed for more info, otherwise use our reserved full width space for whatever needs it.
 (asks: one reserved full-width strip at the bottom that everything shown there (the sketch info, the tool bar) shares; it grows taller only when the content needs it, instead of stacking another white block)
+
+## in_2167 — 2026-12-08 — directive
+> did you fix the sketch plane problem? also sketches still are not fading and dashing. take a new cad session, just draw a circle, then exit sketch, then draw another circle, the first circle sketch doesnt grey and dash. It seems to only start doing this after the first body is created?
+(asks whether the sketch plane (grid) problem is fixed; reports that with no body, a first sketch does not fade and dash when a second is drawn, and guesses it only works after the first body is made)

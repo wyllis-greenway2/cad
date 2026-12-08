@@ -12,7 +12,7 @@ import { basis, position, projector, mixOf, eyeDistance, ORTHO_MIX } from "../in
 import type { Grid } from "../interaction/api.ts";
 import { createWorld } from "./world.ts";
 import { createPen, clearGroup, ringOf, sphereAt } from "./view/pen.ts";
-import { buildContent, type Plane3 } from "./view/content.ts";
+import { buildContent, setSketchSeen, type Plane3 } from "./view/content.ts";
 import type { BodyMesh } from "./view/content.ts";
 import { buildHighlight, highlightKey, TEAL } from "./view/highlight.ts";
 import { sectionClip } from "./orb.ts";
@@ -94,7 +94,7 @@ export function createView(host: HTMLElement) {
     moverGroup = built ? built.mover : null;
     moversOf = built ? built.movers : null;
     ghoster = built ? built.ghost : null;
-    throughSetter = built ? built.sketchThrough : null;
+    throughSetter = setSketchSeen; // (not from `built`: with no body there is none, and the sketches are still drawn)
     throughSetter?.(throughOn, throughFocus);
     syncHidden();
     behinder = built ? built.behind : null;
