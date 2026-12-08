@@ -12,7 +12,7 @@ import { basis, position, projector, mixOf, eyeDistance, ORTHO_MIX } from "../in
 import type { Grid } from "../interaction/api.ts";
 import { createWorld } from "./world.ts";
 import { createPen, clearGroup, ringOf, sphereAt } from "./view/pen.ts";
-import { buildContent } from "./view/content.ts";
+import { buildContent, type Plane3 } from "./view/content.ts";
 import type { BodyMesh } from "./view/content.ts";
 import { buildHighlight, highlightKey, TEAL } from "./view/highlight.ts";
 import { sectionClip } from "./orb.ts";
@@ -106,8 +106,8 @@ export function createView(host: HTMLElement) {
     if (clips.length) applyClip();
   }
   let ghoster: ((on: boolean) => void) | null = null;
-  let throughSetter: ((on: boolean) => void) | null = null;
-  let throughOn = false;
+  let throughSetter: ((on: Plane3 | null) => void) | null = null;
+  let throughOn: Plane3 | null = null;
   let behinder: ((p: { n: readonly [number, number, number]; at: readonly [number, number, number] } | null, cuts?: readonly THREE.Plane[]) => void) | null = null;
   let behindNow: { n: readonly [number, number, number]; at: readonly [number, number, number] } | null = null;
   const behindKey = (p: typeof behindNow) => (p ? p.n.concat(p.at).map((x) => x.toFixed(4)).join() : "");
@@ -291,6 +291,7 @@ export function createView(host: HTMLElement) {
       face.matrix.copy(mesh.matrixWorld);
       face.renderOrder = 1.15 + idx * 0.2;
       sectionGroup.add(face);
+      twins.push({ mesh, twin: face }); // (it follows the body when the body is moved by the matrix: it stayed at the old place as a grey panel, `in_2149`)
     });
     });
   }
@@ -356,7 +357,7 @@ export function createView(host: HTMLElement) {
     keptGroup.add(new THREE.Mesh(g, mat));
   }
   const setWireframe = (on: boolean) => { if (on !== wire) { wire = on; applyLook(); } };
-  const setSketchThrough = (on: boolean) => { if (on !== throughOn) { throughOn = on; throughSetter?.(on); } };
+  const setSketchThrough = (on: Plane3 | null) => { const same = on === throughOn || (!!on && !!throughOn && on.at.every((v, i) => v === throughOn!.at[i]) && on.n.every((v, i) => v === throughOn!.n[i])); if (!same) { throughOn = on; throughSetter?.(on); } };
   const setBodyFade = (on: boolean) => { if (on !== fade) { fade = on; applyLook(); } };
   const setHighlight = (h: Highlight, cam: Camera, nowMs: number) => {
     // turning the view changes nothing the highlight is made from (only a zoom does, by the size of its balls): it is not built again while it is the same

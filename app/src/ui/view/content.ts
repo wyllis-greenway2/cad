@@ -18,25 +18,36 @@ export interface BodyMesh { vertices: Float32Array; normals: Float32Array; trian
 /** How long the last build took, and the part of it that found the body's sharp edges (`cornerEdges`): read by the page's timing (`in_494`). */
 export const buildStats = { runs: 0, totalMs: 0, cornersMs: 0, triangles: 0 };
 /** whether a sketch is open: the lines drawn show through the bodies (kept here so a picture built again starts as it was) */
-let sketchThroughNow = false;
-export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | null, pen: Pen, envMap: THREE.Texture): { material: THREE.MeshPhysicalMaterial; body: THREE.Group; /** the body's edges that lie behind a face, drawn faintly or not (`in_324`) */ ghost: (on: boolean) => void; /** what is drawn shows through the bodies while a sketch is open (`in_2146`) */ sketchThrough: (on: boolean) => void; /** the edges on the far side of the plane being sketched on drawn faintly, those on it and in front in full (`in_1045`); null puts them back */ behind: (plane: { n: readonly [number, number, number]; at: readonly [number, number, number] } | null, cuts?: readonly THREE.Plane[]) => void; split: (items: { tris: [number, number][]; box: { min: readonly number[]; max: readonly number[] } }[] | null) => void; mover: THREE.Group; /** the group of each body that moves on its own, in the order of the items last given to `split` */ movers: () => THREE.Group[]; /** the bodies that are hidden (`dec_hidden_bodies`): their triangles and outline lines are drawn very faintly in a group of their own and are left out of the body; null or none brings them back */ hide: (items: { tris: [number, number][] }[] | null) => void } | null {
+/** a plane (a normal and a point on it) */
+export type Plane3 = { n: readonly [number, number, number]; at: readonly [number, number, number] };
+let sketchThroughNow: Plane3 | null = null;
+const onPlane = (pl: Plane3, x: number, y: number, z: number): boolean => Math.abs((x - pl.at[0]) * pl.n[0] + (y - pl.at[1]) * pl.n[1] + (z - pl.at[2]) * pl.n[2]) < 1e-4;
+/** the lines of the pairs that lie on the plane, as a flat list of positions */
+function onlyOn(pairs: ArrayLike<number>, pl: Plane3): number[] {
+  const out: number[] = [];
+  for (let i = 0; i + 5 < pairs.length; i += 6) if (onPlane(pl, pairs[i]!, pairs[i + 1]!, pairs[i + 2]!) && onPlane(pl, pairs[i + 3]!, pairs[i + 4]!, pairs[i + 5]!)) out.push(...Array.from({ length: 6 }, (_, k) => pairs[i + k]!));
+  return out;
+}
+export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | null, pen: Pen, envMap: THREE.Texture): { material: THREE.MeshPhysicalMaterial; body: THREE.Group; /** the body's edges that lie behind a face, drawn faintly or not (`in_324`) */ ghost: (on: boolean) => void; /** what is drawn shows through the bodies while a sketch is open (`in_2146`) */ sketchThrough: (on: Plane3 | null) => void; /** the edges on the far side of the plane being sketched on drawn faintly, those on it and in front in full (`in_1045`); null puts them back */ behind: (plane: { n: readonly [number, number, number]; at: readonly [number, number, number] } | null, cuts?: readonly THREE.Plane[]) => void; split: (items: { tris: [number, number][]; box: { min: readonly number[]; max: readonly number[] } }[] | null) => void; mover: THREE.Group; /** the group of each body that moves on its own, in the order of the items last given to `split` */ movers: () => THREE.Group[]; /** the bodies that are hidden (`dec_hidden_bodies`): their triangles and outline lines are drawn very faintly in a group of their own and are left out of the body; null or none brings them back */ hide: (items: { tris: [number, number][] }[] | null) => void } | null {
   const tBuild = performance.now();
   clearGroup(content);
   pen.reset();
   const get = lookup(s);
   const used = consumed(s);
   const edge = new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge });
-  let throughLines: THREE.LineSegments | null = null;
+  let seenSetter: ((pl: Plane3 | null) => void) | null = null;
   const pairs = linePairs(s, used);
   if (pairs.length) {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pairs, 3));
     content.add(new THREE.LineSegments(g, edge));
     // the same lines again with no depth test, while a sketch is open: what is drawn shows through the bodies, in the same ink (`in_2146`)
-    const seen = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge, depthTest: false, depthWrite: false }));
+    const sg = new THREE.BufferGeometry();
+    const seen = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge, depthTest: false, depthWrite: false }));
     seen.renderOrder = 5;
-    seen.visible = sketchThroughNow;
-    throughLines = seen;
+    const setSeen = (pl: Plane3 | null) => { sg.setAttribute("position", new THREE.Float32BufferAttribute(pl ? onlyOn(pairs, pl) : [], 3)); seen.visible = !!pl; };
+    setSeen(sketchThroughNow);
+    seenSetter = setSeen;
     content.add(seen);
   }
   for (const p of Object.values(s.parts)) {
@@ -177,7 +188,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     if (edgeLines && edgePos) edgeLines.geometry.setAttribute("position", new THREE.Float32BufferAttribute(Float32Array.from(remaining), 3));
   };
   buildStats.runs++; buildStats.totalMs = performance.now() - tBuild;
-  return { material, body, split, hide, mover, movers: () => kids, ghost: (on: boolean) => { if (ghostLines) ghostLines.visible = on; }, sketchThrough: (on: boolean) => { sketchThroughNow = on; if (throughLines) throughLines.visible = on; }, behind: (plane, cuts = []) => {
+  return { material, body, split, hide, mover, movers: () => kids, ghost: (on: boolean) => { if (ghostLines) ghostLines.visible = on; }, sketchThrough: (on: Plane3 | null) => { sketchThroughNow = on; seenSetter?.(on); }, behind: (plane, cuts = []) => {
     if (!edgeLines) return;
     // the sheets that cut the view cut the edges too, with the plane being sketched on: an edge in the half that is cut away is not drawn, near or far (letting the plane's own planes go took the cut's with them, so those edges showed, `in_1374`)
     const cut = [...cuts];

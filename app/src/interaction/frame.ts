@@ -61,7 +61,7 @@ import type { Rigid } from "../operation/frames.ts";
 import type { Command } from "../operation/commands.ts";
 import type { CompileOutcome } from "./engine.ts";
 import type { AppState } from "./control/state.ts";
-import { sketchPlaneOf } from "./control/state.ts";
+import { sketchPlaneOf, pickPlaneOf } from "./control/state.ts";
 import { gridPlaneOf, selectedSurface } from "./control/viewing.ts";
 import { nothingInView } from "./lastseen.ts";
 import { gridFor } from "./grid.ts";
@@ -143,6 +143,8 @@ export interface Frame {
   hiddenEdges: boolean;
   /** the plane being sketched on, as a point of it and its normal toward the camera: the body's edges past it are drawn faintly (`in_1045`) */
   behindPlane: { n: [number, number, number]; at: [number, number, number] } | null;
+  /** the plane of the sketch that is open: only what is drawn on it shows through the bodies (`in_2149`) */
+  sketchPlane: { n: [number, number, number]; at: [number, number, number] } | null;
   /** when the matrix moves one body of several: the triangles (ranges of the mesh's index list) and the box of that body, so only it is moved (`in_273`) */
   bodySplit: { tris: [number, number][]; box: { min: Vec3; max: Vec3 } } | null;
   /** the bodies that are hidden (`dec_hidden_bodies`), each as its triangles (ranges of the mesh's index list): drawn very faintly, not part of the body that is drawn in full */
@@ -579,6 +581,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     bodyMatrix,
     hiddenEdges: !!s.tool && hasBody,
     behindPlane: hasBody ? behindPlaneOf(s) : null,
+    sketchPlane: s.sketchOn ? sketchPlaneNow(s) : null,
     bodySplit,
     hiddenBodies: hiddenItemsOf(sc, outcome),
     thin: s.panel === "measure" && !outcome.kernel?.stale ? thinPlacesOf(sc, sel) : null,
@@ -935,6 +938,12 @@ function unclippedOf(s: AppState): Float32Array | null {
 }
 
 /** The plane a sketch tool is on (the tool's, else the one selected) with its normal turned toward the camera, from wherever the camera is: what is past it is not what is being worked on. */
+function sketchPlaneNow(s: AppState): Frame["sketchPlane"] {
+  const pl = pickPlaneOf(s);
+  if (!pl) return null;
+  const n = normalOfPlane(pl);
+  return { n: [n[0], n[1], n[2]], at: [pl.at[0], pl.at[1], pl.at[2]] };
+}
 function behindPlaneOf(s: AppState): Frame["behindPlane"] {
   if (!s.tool || s.tool.kind === "trim" || s.tool.kind === "gear" || s.tool.kind === "cam" || s.tool.kind === "model" || s.sectionLive || s.cut) return null;
   const sc = sceneOf(s.session);

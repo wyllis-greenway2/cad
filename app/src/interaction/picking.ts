@@ -120,7 +120,7 @@ export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = 
     for (const o of occluders) {
       const t = depthOf(get, o, { ...pv, ray });
       if (t !== null && opts.clips?.length && !opts.unclipped?.has(o.ref) && cut(add(ray.o, scale(ray.d, t)))) continue; // (a face cut away on the screen hides nothing behind it: the inside edges of a body opened by a cross section are there to point at)
-      if (t !== null && t < tp - 1e-3 - 1.5e-3 * tp && !(tPlane !== null && t < tPlane - 1e-3)) return false; // (a face between the camera and the plane being sketched on hides nothing) // (the mesh of a curved face lies a hair inside the true surface, so an edge between two curved faces must not be taken for hidden behind them)
+      if (t !== null && t < tp - 1e-3 - 1.5e-3 * tp && !(tPlane !== null && t < tPlane - 1e-3) && !(f && ahead(add(ray.o, scale(ray.d, t))) > 1e-3)) return false; /* (a face on the camera's side of the sketch plane hides nothing drawn on it, whichever ray is asked: the middle of a circle and the rim pointed at have rays that meet the plane at different depths, `in_2149`) */ // (a face between the camera and the plane being sketched on hides nothing) // (the mesh of a curved face lies a hair inside the true surface, so an edge between two curved faces must not be taken for hidden behind them)
     }
     return true;
   };

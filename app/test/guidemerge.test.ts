@@ -16,3 +16,22 @@ test("guides on one line that overlap are one piece; lines that cross, and piece
   assert.equal(apart.length, 2, "two pieces with a gap between stay two");
   assert.equal(mergeGuides([g([0, 5, 0], [10, 5, 0]), g([10, 5, 0], [0, 5, 0])]).length, 1, "the same line the other way round");
 });
+
+test("[in_2149] a point near the perpendicular bisector of a line is held on it, and its guide is drawn", async () => {
+  const { kernel } = await import("../src/compiler/kernel/index.ts");
+  const { worldRef } = await import("../src/shared/ref.ts");
+  const { createSession, run, scene } = await import("../src/interaction/session.ts");
+  const { drawChain } = await import("../src/operation/build.ts");
+  const { snapOnPlane, guidesOf } = await import("../src/interaction/tools.ts");
+  const { homeCamera, projector } = await import("../src/interaction/camera.ts");
+  await kernel.init();
+  let s = createSession(kernel);
+  const l = drawChain(scene(s), worldRef("XY"), [[0, 0, 0], [20, 0, 0]]);
+  s = run(s, l.command);
+  const pl = scene(s).parts[worldRef("XY")] as never;
+  const pj = projector(homeCamera(), 800, 600);
+  const [x, y] = pj.project([10.05, 12, 0]); // a hair off the line x = 10
+  const at = snapOnPlane(scene(s), { ...pj, x, y } as never, pl)!;
+  assert.ok(Math.abs(at[0] - 10) < 1e-6, "held on the bisector x = 10");
+  assert.ok(guidesOf(scene(s), pl, at).length >= 1, "its guide");
+});

@@ -7,7 +7,7 @@ import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { add, scale, sub, dot, dist, cross } from "../math/vec.ts";
 import type { PointerView, Plane } from "../operation/part.ts";
-import { holdsAt, alignPoints, roundCentres, lineMiddles } from "./hold.ts";
+import { holdsAt, alignPoints, roundCentres, lineMiddles, bisectors } from "./hold.ts";
 export { roundCentres };
 import { regularCentres } from "./polygoncentre.ts";
 import { normalOfPlane, pointOf, segmentOf, arcPoints, localOf, liftOf, roundOf } from "../operation/part.ts";
@@ -234,6 +234,24 @@ export function snapOnPlane(spent: Scene, pv: PointerView, pl: Plane, skip?: Ref
     if (!ax && near(liftOf(pl, [qx, y]))) { sx = qx; ax = true; }
     if (!ay && near(liftOf(pl, [x, qy]))) { sy = qy; ay = true; }
   }
+  // on the perpendicular bisector of a line (the line through its middle, at right angles to it) within the snap distance on the screen: the pointer takes that line, or where it crosses the level or upright line already held (`in_2149`; `guidesOf` draws the guide)
+  const lit = (p: [number, number]): boolean => near(liftOf(pl, p));
+  let bestB: { at: [number, number]; px: number } | null = null;
+  for (const b of bisectors(scene, pl)) {
+    const [mx, my] = localOf(pl, b.mid);
+    const [dx, dy] = [localOf(pl, add(pl.at, b.dir))[0] - localOf(pl, pl.at)[0], localOf(pl, add(pl.at, b.dir))[1] - localOf(pl, pl.at)[1]];
+    let s: number;
+    if (ax && ay) continue;
+    if (ax) { if (Math.abs(dx) < 1e-9) continue; s = (sx - mx) / dx; }
+    else if (ay) { if (Math.abs(dy) < 1e-9) continue; s = (sy - my) / dy; }
+    else s = (x - mx) * dx + (y - my) * dy;
+    const c: [number, number] = [mx + dx * s, my + dy * s];
+    if (!lit(c)) continue;
+    const [qx, qy] = pv.project(liftOf(pl, c));
+    const px = Math.hypot(qx - pv.x, qy - pv.y);
+    if (!bestB || px < bestB.px) bestB = { at: c, px };
+  }
+  if (bestB) { sx = bestB.at[0]; sy = bestB.at[1]; }
   return liftOf(pl, [sx, sy]);
 }
 
@@ -726,6 +744,14 @@ export function guidesOf(spent: Scene, pl: Plane, cursor: Vec3 | null, /** the c
     const [qx, qy] = localOf(pl, at);
     const same = (Math.abs(qx - cx) < 1e-6 ? 1 : 0) + (Math.abs(qy - cy) < 1e-6 ? 1 : 0);
     if (same === 1) out.push([at, cursor]);
+  }
+  // the pointer on the perpendicular bisector of a line: the dashed line from the middle to the pointer (`in_2149`)
+  for (const b of bisectors(scene, pl)) {
+    const [mx, my] = localOf(pl, b.mid);
+    const o = localOf(pl, pl.at);
+    const [dx, dy] = [localOf(pl, add(pl.at, b.dir))[0] - o[0], localOf(pl, add(pl.at, b.dir))[1] - o[1]];
+    const off = (cx - mx) * -dy + (cy - my) * dx; // (the distance from the line)
+    if (Math.abs(off) < 1e-6 && Math.hypot(cx - mx, cy - my) > 1e-6) out.push([b.mid, cursor]);
   }
   // the pointer on the middle of a round edge of the body: the cross through it, across the circle, so it is seen to be in line with the middle on both axes (`in_1353`)
   // (and on the centre of a drawn circle, whatever is being drawn or dragged: the same cross, as the rebuild shows it, `in_1892`; the circle tool had it already as its concentric hint, `in_921`)

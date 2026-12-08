@@ -23,13 +23,24 @@ export function roundCentres(scene: Scene, pl: Plane, seen?: (q: Vec3) => boolea
 
 /** The middles of the straight lines on the plane, drawn ones and the body's edges and flat faces as they fall on it: a point can line up level or upright with them as with a corner (`in_2146`). */
 export function lineMiddles(scene: Scene, pl: Plane, seen?: (q: Vec3) => boolean): Vec3[] {
+  return bisectors(scene, pl, seen).map((b) => b.mid);
+}
+
+/** The perpendicular bisectors of the straight lines on the plane: the middle of each line and the unit direction at right angles to it, on the plane (`in_2149`). */
+export function bisectors(scene: Scene, pl: Plane, seen?: (q: Vec3) => boolean): { mid: Vec3; dir: Vec3 }[] {
   const projected = new Map(anchorLines(scene, pl, seen ? { seen } : {}).map((l) => [l.ref, [l.a, l.b] as [Vec3, Vec3]]));
-  const out: Vec3[] = [];
+  const out: { mid: Vec3; dir: Vec3 }[] = [];
   for (const l of Object.values(scene.parts)) {
     if (!(l.kind === "line" || (l.kind === "plane" && l.origin === "body" && projected.has(l.ref))) || (l.kind === "line" && (l.center || l.derived)) || (l.origin !== "drawn" && !projected.has(l.ref))) continue;
     const q = projected.get(l.ref) ?? segmentOf((r) => scene.parts[r], l.ref);
     if (!q || !inPlane(pl, q[0]) || !inPlane(pl, q[1])) continue;
-    out.push(scale(add(q[0], q[1]), 0.5) as Vec3);
+    const along = sub(q[1], q[0]);
+    const len = Math.hypot(along[0], along[1], along[2]);
+    if (len < 1e-9) continue;
+    const n = normalOfPlane(pl);
+    const perp: Vec3 = [n[1] * along[2] - n[2] * along[1], n[2] * along[0] - n[0] * along[2], n[0] * along[1] - n[1] * along[0]];
+    const pl2 = Math.hypot(perp[0], perp[1], perp[2]);
+    out.push({ mid: scale(add(q[0], q[1]), 0.5) as Vec3, dir: [perp[0] / pl2, perp[1] / pl2, perp[2] / pl2] });
   }
   return out;
 }
