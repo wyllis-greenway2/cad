@@ -20,7 +20,7 @@ import type { Scene } from "../../operation/scene.ts";
 import { circleOf } from "../../operation/part.ts";
 import { nextId } from "../../operation/scene.ts";
 import { apply } from "../../operation/commands.ts";
-import { autoOp, isLive, isLocked, startOp, valueOf, stationSizes, edgeIsChamfer, setStop } from "../operations.ts";
+import { autoOp, isLive, takesOld, motionOpen, isLocked, startOp, valueOf, stationSizes, edgeIsChamfer, setStop } from "../operations.ts";
 import { advanceOf } from "../revolve.ts";
 import { roundOpOf } from "../roundedit.ts";
 import { orbSpotsOf, snapOrb } from "../orbsnap.ts";
@@ -241,7 +241,7 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     }
     const started = s.op ?? activeOp(s)!;
     const op: Op = started.kind === "revolve" && (h!.id.startsWith("rev:turn:") || h!.id.startsWith("rev:adv:")) ? { ...started, auto: false, axis: d.axis ?? started.axis } : started.kind === "pushpull" || started.kind === "extrude" || started.kind === "edge" || started.kind === "offset" || started.kind === "hollow" || started.kind === "revolve" ? { ...started, auto: false } : started;
-    const base = op.kind === "edge" && h!.id.startsWith("edge:d") ? distanceBase(op, h!.id === "edge:d1") : op.kind === "edge" && (h!.id.startsWith("edge:cut:") || h!.id === "edge:end") ? stationBase(op, h!.id) : op.kind === "revolve" ? (h!.id.startsWith("rev:adv:") ? advanceOf(op) : valueOf(op) ?? 0) : op.kind === "edge" ? Math.abs(op.value ?? 0) * ((edgeIsChamfer(op) ? "chamfer" : "fillet") === (op.pick ?? "fillet") ? 1 : -1) /* (the pull: out is the kind that was chosen, in is the other, `in_2133`) */ : isLive(op) && op.kind !== "scale" ? op.value ?? 0 : 0; // (a revolve has two numbers: the angle of its ring and the advance of its arrow)
+    const base = op.kind === "edge" && h!.id.startsWith("edge:d") ? distanceBase(op, h!.id === "edge:d1") : op.kind === "edge" && (h!.id.startsWith("edge:cut:") || h!.id === "edge:end") ? stationBase(op, h!.id) : op.kind === "revolve" ? (h!.id.startsWith("rev:adv:") ? advanceOf(op) : valueOf(op) ?? 0) : op.kind === "edge" ? Math.abs(op.value ?? 0) * ((edgeIsChamfer(op) ? "chamfer" : "fillet") === (op.pick ?? "fillet") ? 1 : -1) /* (the pull: out is the kind that was chosen, in is the other, `in_2133`) */ : motionOpen(op) && op.kind !== "scale" ? (h!.axis === op.axis ? op.value ?? 0 : 0) /* (opened again: the pull goes on from the total, along the same axis) */ : isLive(op) && op.kind !== "scale" ? op.value ?? 0 : 0; // (a revolve has two numbers: the angle of its ring and the advance of its arrow)
     const taken = h!.id.startsWith("move:") && h!.axis !== null && !s.lockAxes.includes(h!.axis) ? { lockAxes: [h!.axis] as (0 | 1 | 2)[] } : {}; // (an arrow that is taken is the one chosen, as one that is clicked is, `in_2020`)
     s = { ...s, ...taken, handleSel: h!.id, op, drag: { handle: op.curved ? { ...d, step: settings.op.distanceStep / 5 } : d, base, ...(h!.id.startsWith("rev:turn") ? { turned: { last: 0, total: 0 } } : {}) }, gizmoHover: h!.id }; // (a round face changes by the radius, so the diameter moves twice as fast: a finer step, 0.02 mm of radius) // a handle that showed up by itself becomes the operation being worked
   }
@@ -750,11 +750,12 @@ export function doDragEnd(s: AppState, env?: Env): AppState {
   if (d.handle.kind === "orb") return s.op.auto ? { ...cleared, op: null } : { ...cleared, ...(s.moverSphere && env ? { orbMovedAt: env.now } : {}) }; // (the whole orb moved in the orient mode: its numbers show a while, `in_439`)
   if (isLive(s.op)) {
     // one step for the whole operation: what was made before is taken out and made again with the total value (so the number does not start over between drags)
-    const sess = s.op.made ? takeBackLast(s.session) : s.session;
+    const sess = s.op.made || takesOld(s.op) ? takeBackLast(s.session) : s.session; // (a move, turn or scale opened again takes its old step out the first time)
     const made = runOp(sess, s.op);
-    if (!made) return { ...cleared, session: sess, op: { ...s.op, made: false } };
+    const old = takesOld(s.op); // (refused: the old step is put back, it was not taken out for nothing)
+    if (!made) return { ...cleared, session: old ? s.session : sess, op: { ...s.op, made: false } };
     const next = made.session;
-    if (next.message && next.history === sess.history) return { ...cleared, session: next, op: { ...s.op, made: false } };
+    if (next.message && next.history === sess.history) return { ...cleared, session: old ? { ...s.session, message: next.message } : next, op: { ...s.op, made: false } };
     return { ...cleared, session: { ...next, hover: undefined, click: { ...next.click, selection: [] } }, op: { ...s.op, made: true }, spread: null, hoverPoint: null };
   }
   const once = runOp(s.session, s.op);

@@ -97,3 +97,48 @@ export function reopenRevolve(session: Session, id: string, cam: Camera): Op | n
   const turns = Math.abs(angle) / 360;
   return { ...r.op, auto: false, stepOpen: id, pivot: at, frame: [d, u, cross(d, u)], axis: 0, value: angle, typed: "", ...(Math.abs(advance) > 1e-9 ? { advValue: advance / turns, advTyped: "" } : {}) };
 }
+
+/**
+ * A move, turn or scale of a whole body opened again (`dec_step_reopen`, `in_2140`): the operation on the body as it stood before the step, with the total the step made (the history is at the step, inserting,
+ * as the pencil leaves it). It is live: the first change takes the old step and the sketches it carried (the command beside it) out and makes one again with the total; Esc puts the old command back
+ * (`Op.wasCmd`). Null when the step is not the last command made at the cursor, or is not one plain step of a body (several turns typed together, a stretch along axes, a part of a body, a figure).
+ */
+export function reopenMotion(session: Session, id: string, cam: Camera): Op | null {
+  const h = session.history;
+  const st = sceneOf(session).steps.find((x) => x.id === id);
+  if (!st || (st.type !== "move" && st.type !== "rotate" && st.type !== "scale") || !st.parts.length || h.cursor < 1) return null;
+  const was = h.commands[h.cursor - 1]!;
+  const inside = was.type === "batch" ? was.commands : [was];
+  const own = inside.filter((c) => c.type === "addStep");
+  if (own.length !== 1 || own[0]!.type !== "addStep" || own[0]!.step.id !== id) return null;
+  const p = st.params;
+  if (p.sx !== undefined || p.sy !== undefined || p.sz !== undefined || p.axes !== undefined) return null;
+  const before = sceneOf(goToCursor(session, h.cursor - 1));
+  const r = startOp(before, st.parts as Ref[], st.type, viewAxes(cam));
+  if (!r.ok || r.op.target !== "body" || r.op.parts.length !== st.parts.length) return null;
+  const base: Op = { ...r.op, auto: false, stepOpen: id, wasCmd: was, typed: "", made: false };
+  const num = (k: string): number | null => (p[k] === undefined ? null : Number(p[k]));
+  const at: Vec3 | null = num("px") !== null && num("py") !== null && num("pz") !== null ? [num("px")!, num("py")!, num("pz")!] : null;
+  if (st.type === "scale") { const f = Number(p.value); return Number.isFinite(f) && f > 0 ? { ...base, value: f, ...(at ? { pivot: at } : {}) } : null; }
+  if (st.type === "move") {
+    if (p.vx !== undefined) {
+      const v: Vec3 = [Number(p.vx), Number(p.vy), Number(p.vz)], len = Math.hypot(...v);
+      if (!(len > 1e-9)) return null;
+      const lone = [0, 1, 2].filter((k) => Math.abs(v[k]!) > 1e-9);
+      if (lone.length === 1) return { ...base, frame: undefined, axis: lone[0] as 0 | 1 | 2, value: v[lone[0]!]! }; // (along one of the world's axes: its arrow)
+      const d = normalize(v), u = normalize(cross(Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], d));
+      return { ...base, frame: [d, u, cross(d, u)], axis: 0, value: len };
+    }
+    const value = Number(p.value);
+    return Number.isFinite(value) && value !== 0 ? { ...base, axis: Number(p.axis ?? 0) as 0 | 1 | 2, value } : null;
+  }
+  const value = Number(p.value);
+  if (!Number.isFinite(value) || value === 0) return null;
+  const pivot = at ? { pivot: at } : {};
+  if (p.dx !== undefined) {
+    const d = normalize([Number(p.dx), Number(p.dy), Number(p.dz)]);
+    const u = normalize(cross(Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], d));
+    return { ...base, ...pivot, frame: [d, u, cross(d, u)], axis: 0, value };
+  }
+  return { ...base, ...pivot, axis: Number(p.axis ?? 2) as 0 | 1 | 2, value };
+}

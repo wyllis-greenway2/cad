@@ -23,7 +23,7 @@ import { doMotionPlay, doCamFollow, doLink, doBodyPlay, doMakeTurn, doGlue, doUn
 import { gearOfPart, gearOfSelection } from "../../operation/gearscene.ts";
 import { planetaryOfPart } from "../../operation/planetary.ts";
 import type { OpKind } from "../operations.ts";
-import { startOp, typeOp, autoOp, drawnFigure, isLocked, lockStepOf, sectionsOf, setSections, setStop } from "../operations.ts";
+import { startOp, typeOp, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, sectionsOf, setSections, setStop } from "../operations.ts";
 import { pasteFigure, surfaceOf } from "../paste.ts";
 import { faceSketchCommand } from "../offsetbody.ts";
 import { placements } from "../../operation/repeat.ts";
@@ -49,7 +49,7 @@ import { bodiesOfSelection } from "../objects.ts";
 import { constraintOwners, sketchLabel, stepOfBody } from "../panels.ts";
 import type { AppState } from "./state.ts";
 import { activeOp, movePivot, movePivotTo, gizmoOf } from "./handles.ts";
-import { reopenRound, reopenExtrude, reopenRevolve } from "../roundedit.ts";
+import { reopenRound, reopenExtrude, reopenRevolve, reopenMotion } from "../roundedit.ts";
 import { withPose, orientApply, moverOp, putMover, hasOrb } from "./pose.ts";
 import { doPlaneNew, doSheetMode, doSheetVisible, doSheetDelete, doSheetMove, typedSection, placeSection, sectionNow } from "./section.ts";
 import type { Vec3 } from "../../math/vec.ts";
@@ -224,11 +224,12 @@ export function commitFigure(s: AppState, fin: ReturnType<typeof finish>): AppSt
 }
 export function commitOp(s: AppState): AppState {
   if (!s.op) return s;
-  const sess = s.op.made ? takeBackLast(s.session) : s.session; // a step made by dragging is replaced by the typed number
+  const old = takesOld(s.op); // (a move, turn or scale opened again: its old step is taken out and made again, `in_2140`)
+  const sess = s.op.made || old ? takeBackLast(s.session) : s.session; // a step made by dragging is replaced by the typed number
   const made = runOp(sess, s.op);
-  if (!made) return s;
+  if (!made) return old ? { ...s, session: { ...s.session, message: "nothing to change" }, op: null } : s;
   const next = made.session;
-  if (next.message && next.history === sess.history) return { ...s, session: next };
+  if (next.message && next.history === sess.history) return old ? { ...s, session: { ...s.session, message: next.message } } : { ...s, session: next };
   if (s.op.kind === "dimension") return { ...s, session: next, op: null }; // a number on a relation: the selection stays, so its badge shows
   const settled = { spread: null, hoverPoint: null }; // what was under the pointer before the step is not what is under it now
   // an extrude leaves nothing selected (the new body shows as itself); the other steps keep what was selected so they can go on (move, then rotate)
@@ -295,7 +296,7 @@ export function doTyped(s: AppState, key: string): AppState {
     if (key === "Enter") return doApply(s);
     const typed = typeOp(s.op, key);
     // a number typed for a move is the position along the axis since the move began: the step is what is missing (`in_230`)
-    return { ...s, op: s.op.kind === "move" && s.op.typed === "" && typed.typed !== "" ? { ...typed, typedBase: moveOffset(sceneOf(s.session), s.op)[s.op.axis]! } : typed };
+    return { ...s, op: s.op.kind === "move" && s.op.typed === "" && typed.typed !== "" ? { ...typed, typedBase: motionOpen(s.op) ? 0 : moveOffset(sceneOf(s.session), s.op)[s.op.axis]! } : typed };
   }
   const t = s.tool;
   if (t && t.kind === "polygon" && !t.points.length && key !== "Enter") return { ...s, tool: typeKey(t, key) }; // (the polygon asks for its number of edges as soon as it is armed, `dec_polygon_tool`)
@@ -367,7 +368,7 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
   if (mover && mover.kind === "move" && (mover.target === "body" || mover.target === "plane") && !s.repeat && !s.tool && field >= 0 && field < 3) {
     // the bubble on one of the move arrows (`in_215`): a distance typed along that axis; another axis starts again
     const same = mover.axis === field;
-    return { ...s, op: { ...mover, auto: false, axis: field as 0 | 1 | 2, typed: text, typedBase: moveOffset(sceneOf(s.session), mover)[field]!, ...(same ? {} : { value: null }) } };
+    return { ...s, op: { ...mover, auto: false, axis: field as 0 | 1 | 2, typed: text, typedBase: motionOpen(mover) ? 0 : moveOffset(sceneOf(s.session), mover)[field]!, ...(same ? {} : { value: null }) } };
   }
   const sec = sectionNow(s);
   if (sec && !s.op && !s.repeat && !s.tool && field >= 0 && field <= 6) { // a number typed for the cross section plane (`in_395`)
@@ -427,6 +428,7 @@ export function doEscape(s: AppState): AppState {
 /** Esc on an operation that is open: what it made since it began (its steps) is taken back, and it is put away (`in_244`). */
 function cancelOp(s: AppState): AppState {
   let session = s.session;
+  if (s.op?.wasCmd && s.op.made) { session = takeBackLast(session); session = run(session, s.op.wasCmd); } // (a move, turn or scale opened again and changed: the step it was is put back, `in_2140`)
   for (let n = 0; s.opBase !== null && session.history.cursor > s.opBase && n < 1000; n++) session = takeBackLast(session); // (at an earlier step what the operation put in is taken out of the list, not left as a step to come, `in_2006`)
   return { ...s, session: { ...session, message: null, conflict: null }, op: null, opBase: null, drag: null, gizmoHover: null, handleSel: null, spread: null, hoverPoint: null };
 }
@@ -906,6 +908,10 @@ export function doStepPencil(s: AppState, id: string | null, now = 0): AppState 
   const kind = sc.steps.find((x) => x.id === id)?.type;
   const editor = kind ? STEP_EDITOR[kind] : "numbers";
   if (editor === "repeat") return doRepeatEditStep(chosen, id);
+  if (kind === "move" || kind === "rotate" || kind === "scale") { // a move, turn or scale of a body: back as that operation with its total, one step (`in_2140`)
+    const op = reopenMotion(gone.session, id, s.cam);
+    if (op) return { ...chosen, op, stepEdit: null, stepBack: gone.session.history.cursor < gone.session.history.commands.length };
+  }
   if (kind === "revolve") { // a revolve: back as the revolve operation on its figure, with its angle, spiral and line (`in_2139`)
     const op = reopenRevolve(gone.session, id, s.cam);
     if (op) return { ...chosen, op, stepEdit: null, stepBack: gone.session.history.cursor < gone.session.history.commands.length };

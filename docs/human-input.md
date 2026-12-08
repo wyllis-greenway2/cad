@@ -8334,3 +8334,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes build it for all steps, starting with rounds
 (approves building the rule that a step opened again returns to the state it was left in, for every step, rounds first; the answer to the question of how it should work, with later steps following it, was not given: the existing way is kept)
 
+
+## in_2140 — 2026-12-08 — directive
+> yes fix the docs then do the mover change
+(approves correcting the wording of `dec_step_reopen` about carried sketches, and making move, rotate and scale live so a step opened again returns to its state)

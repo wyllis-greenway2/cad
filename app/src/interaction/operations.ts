@@ -96,6 +96,8 @@ export interface Op {
   roundStep?: string;
   /** an extrusion opened again (`in_2139`): the step whose depth it changes */
   stepOpen?: string;
+  /** a move, turn or scale of a body opened again (`in_2140`): the command that made it (the step and the sketches it carried); the first change takes it out and makes it again with the total, and Esc puts it back */
+  wasCmd?: Command;
   patStart?: number[];
   /** linear repeat: the direction the helper bubbles stand on (`in_236`) */
   along?: 0 | 1 | 2;
@@ -1144,8 +1146,19 @@ function scaleShapeCommand(scene: Scene, op: Op, f: number): Command | null {
   return { type: "batch", commands: [...released.map((r): Command => ({ type: "removeRelation", id: r.id })), ...commands] };
 }
 
+/** A move, turn or scale of a body that was made before and is open again (`in_2140`): it is live, one step for the whole, and takes the old one out the first time. */
+export const motionOpen = (op: Op): boolean => !!op.stepOpen && !!op.wasCmd && op.target === "body" && (op.kind === "move" || op.kind === "rotate" || op.kind === "scale");
+/** The old step is still there and the operation is to take it out before it makes its own. */
+export const takesOld = (op: Op): boolean => motionOpen(op) && !op.made;
+/** A command with the step of `kind` in it given the id of the step it replaces, so the steps after it still find it. */
+export function withStepId(c: Command, kind: string, id: string): Command {
+  if (c.type === "addStep") return c.step.type === kind ? { ...c, step: { ...c.step, id } } : c;
+  if (c.type === "batch") { let done = false; return { ...c, commands: c.commands.map((x) => { if (done) return x; const y = withStepId(x, kind, id); if (y !== x) done = true; return y; }) }; }
+  return c;
+}
+
 /** Operations that make one step and then change it as you drag or type again, until you click away: the value is the total since the operation began. */
-export const isLive = (op: Op): boolean => !op.auto && (op.kind === "extrude" || op.kind === "pushpull" || op.kind === "edge" || op.kind === "offset" || op.kind === "hollow" || op.kind === "revolve" || (op.kind === "scale" && !!op.axes)); // (a stretch along axes: the factors are totals, so a later pull takes the earlier one out and makes it again, not on top of it)
+export const isLive = (op: Op): boolean => !op.auto && (motionOpen(op) || op.kind === "extrude" || op.kind === "pushpull" || op.kind === "edge" || op.kind === "offset" || op.kind === "hollow" || op.kind === "revolve" || (op.kind === "scale" && !!op.axes)); // (a stretch along axes: the factors are totals, so a later pull takes the earlier one out and makes it again, not on top of it)
 
 /**
  * The figures an extrude is made of when several faces are selected (`in_1306`): regions that touch along a side (the halves a line drawn across a circle makes of it) are one figure, their shared sides taken away, so they are cut or pushed together

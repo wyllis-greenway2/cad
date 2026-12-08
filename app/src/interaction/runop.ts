@@ -7,7 +7,7 @@ import type { Command } from "../operation/commands.ts";
 import type { Ref } from "../shared/ref.ts";
 import { apply } from "../operation/commands.ts";
 import type { Op } from "./operations.ts";
-import { opCommand, valueOf, bodyMotion } from "./operations.ts";
+import { opCommand, valueOf, bodyMotion, motionOpen, withStepId } from "./operations.ts";
 import { heldCommand, constrainedMotion } from "./mate.ts";
 import { mateStatus, canonBody } from "../operation/mates.ts";
 import { isTangentArc } from "./faceedit.ts";
@@ -68,7 +68,8 @@ function runOpCore(sess: Session, op0: Op): { session: Session; cmd: Command } |
     const plain = blocked.length ? opCommand(sceneOf(sess), op) : null;
     return { session: { ...sess, message: "the mates of this body leave it nowhere to go that way", ...(blocked.length && plain ? { conflict: { culprits: [], victims: blocked, retry: plain } } : {}) }, cmd: held };
   }
-  const cmd = held ?? opCommand(sceneOf(sess), op);
+  const made0 = held ?? opCommand(sceneOf(sess), op);
+  const cmd = made0 && !held && op.stepOpen && motionOpen(op) ? withStepId(made0, op.kind, op.stepOpen) : made0; // (opened again: the step keeps its name, the steps after it name it)
   if (!cmd) {
     // a size that is nothing, or less (a radius of zero, a fillet of nothing): said, not ignored
     const v = valueOf(op);
