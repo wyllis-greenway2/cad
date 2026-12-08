@@ -284,16 +284,18 @@ function describeSolid(shape, tess0, lite, vol0) {
       }
       // what lies beside the edge, as the kernel has it (`in_2255`, `dec_edge_round_description`): one entry for each surface that meets there, with its direction at the edge's middle and whether it is flat. Two surfaces with the same
       // direction there run into each other smoothly (`smooth`): no corner to round or bevel. Read from the shape's own faces, not found again from where the triangles are.
+      // (only for a straight edge, the one the answer is used for: a gear has thousands of curved edges and the normals of its faces at them took the kernel's memory, `in_2260`; a flat face's direction is the same everywhere, asked without a point, and what is made is freed)
       let sides;
-      try {
+      if (e.geomType === "LINE") try {
         const seenSurface = new Set();
         sides = [];
         for (const h of facesOfEdge.get(g.edgeId) ?? []) {
           const t = top(h);
           if (seenSurface.has(t)) continue;
           seenSurface.add(t);
-          const f = faceByHash.get(h), n = f.normalAt(mid), l = Math.hypot(n.x, n.y, n.z) || 1;
-          sides.push({ n: [n.x / l, n.y / l, n.z / l], plane: f.geomType === "PLANE" });
+          const f = faceByHash.get(h), plane = f.geomType === "PLANE", n = plane ? f.normalAt() : f.normalAt(mid), l = Math.hypot(n.x, n.y, n.z) || 1;
+          sides.push({ n: [n.x / l, n.y / l, n.z / l], plane });
+          n.delete?.();
         }
       } catch { sides = undefined; }
       const smooth = sides && sides.length === 2 ? Math.abs(sides[0].n[0] * sides[1].n[0] + sides[0].n[1] * sides[1].n[1] + sides[0].n[2] * sides[1].n[2]) > 1 - 1e-6 : undefined;
