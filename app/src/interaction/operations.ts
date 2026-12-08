@@ -24,7 +24,7 @@ import type { GearRecord } from "../operation/gearscene.ts";
 import type { Scene } from "../operation/scene.ts";
 import { surfaceTriangles } from "./surfaces.ts";
 import { lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs } from "../operation/scene.ts";
-import { materializeFigures } from "../operation/materialize.ts";
+import { materializeFigures, materializedSteps } from "../operation/materialize.ts";
 import { rimRanks, edgeSignatures, facesOfEdge, meetsSmoothly } from "../operation/rims.ts";
 import type { Figure } from "../operation/scene.ts";
 import type { Part, Plane, PointerView } from "../operation/part.ts";
@@ -958,6 +958,11 @@ function markedPreview(c: Command | null): Command | null {
   return { ...c, step: { ...c.step, params: { ...c.step.params, preview: 1 } } };
 }
 export function opCommand(scene: Scene, op: Op, opts: { preview?: boolean; /** the step as the operation has it, with the pieces of its figure as they are (the picture while a size is set) */ raw?: boolean } = {}): Command | null {
+  // one place for every step made from drawn figures (extrude, revolve, loft, sweep): a figure that has sides cut from the body's edges is drawn again as sketch lines before the step is made, so no operation has to remember it (`in_2217`)
+  const c = opCommandCore(scene, op, opts);
+  return c && !opts.raw && !opts.preview ? materializedSteps(scene, c) : c;
+}
+function opCommandCore(scene: Scene, op: Op, opts: { preview?: boolean; /** the step as the operation has it, with the pieces of its figure as they are (the picture while a size is set) */ raw?: boolean } = {}): Command | null {
   if (opts.preview && op.kind === "extrude") return markedPreview(opCommand(scene, op, { raw: true }));
   // several bodies dragged together (`in_345`): each is moved by the same, one after another, so each step has its own number and its own sketches carried
   if (op.target === "body" && op.kind === "move" && op.free && op.parts.length > 1 && op.parts.every((r) => scene.parts[r]?.kind === "body")) {
@@ -1035,12 +1040,12 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     return a && v > 0 ? a.run(v) : null;
   }
   if (op.kind === "revolve" && op.stepOpen) { // opened again: the angle, the spiral and the line of the step change, what else it has stays
-    const c = revolveCommand(scene, op, v, true);
+    const c = revolveCommand(scene, op, v);
     if (c?.type !== "addStep") return null;
     const keep = ["angle", "advance", "ax", "ay", "az", "dx", "dy", "dz"];
     return { type: "setStepParams", id: op.stepOpen, params: Object.fromEntries(Object.entries(c.step.params).filter(([k]) => keep.includes(k))) as Record<string, number | string> };
   }
-  if (op.kind === "revolve") return revolveCommand(scene, op, v, opts.raw);
+  if (op.kind === "revolve") return revolveCommand(scene, op, v);
   if (op.kind === "extrude" && op.stepOpen) return v === 0 ? null : { type: "setStepParams", id: op.stepOpen, params: { depth: v } }; // (opened again: the depth of the step changes, what else it decided stays)
   if (op.kind === "extrude") {
     if (v === 0) return null;

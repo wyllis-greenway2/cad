@@ -8654,3 +8654,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2216 — 2026-12-08 — directive
 > [three pictures, model_55.json] Wouldn't it make more sense that if you sketch on the surface of a cut object, then the sketch plane is actually just in space at that cut surface? Even if the cut later goes away for moves. Also could this also be related to the reason why the rotate extrude is not working? You have the file, can you try the rotate yourself to see what is going on? Also what is going on here? the face selection of this model seems to have little square corners pieces around this curved part? Isn't this the same cylinder face? Also look at what happened as I was sketching here in the cross section cut, a zillion repeating suggested constraints overflowed to the right.
 (asks: whether a sketch on a cut surface should be on a plane fixed in space at the cut; whether that is why the rotate extrude fails and to try it with the file; why a cylinder's face selection shows corner pieces; why a long row of repeated suggested constraints appeared while sketching in the cut view)
+
+## in_2217 — 2026-12-08 — directive
+> is this a good root cause fix for things that need closed sketches using bodies edges elsewhere? We want a good root cause fix so similar issues don't crop up elsewhere
+(asks whether the revolve-only copy of body-edge pieces is a root cause fix, and wants one that stops the same fault in other operations; the AI said it was not and moved it to one place)

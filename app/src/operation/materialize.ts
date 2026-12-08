@@ -8,7 +8,7 @@ import { add, sub, scale, dot, cross, length, normalize } from "../math/vec.ts";
 import type { Command } from "./commands.ts";
 import { apply } from "./commands.ts";
 import type { Scene, Figure } from "./scene.ts";
-import { lookup } from "./scene.ts";
+import { lookup, figuresOf, figureParams, joinRefs } from "./scene.ts";
 import { normalOfPlane, loopSteps } from "./part.ts";
 import { loopOf } from "./loops.ts";
 import { drawChain, drawCircle } from "./build.ts";
@@ -85,4 +85,32 @@ export function materializeFigures(scene: Scene, figs: readonly Figure[]): { com
   };
   const out = figs.map((f): Figure => ({ outer: copyOf(f.outer), holes: f.holes.map((h) => holeOf(h)) }));
   return changed ? { commands, figs: out, used: [...used] } : null;
+}
+
+/** The steps that are made from drawn figures: the figures are the step's `parts`, `holes` and `also`. */
+const FIGURE_STEPS = new Set(["extrude", "revolve", "loft", "sweep"]);
+/**
+ * A command made by an operation, with every step made from figures (an extrude, a turn, a loft, a sweep) having the pieces of the body's edges in its figures drawn again as lines and arcs of the sketch first (`dec_body_edge_pieces`),
+ * the same for each. The pieces exist only in the scene as it is shown, so a step that names them cannot be made when it is kept (`in_2217`: a turn of a region of a cut face said "select lines to extrude"). A figure of sides that were drawn
+ * is left as it is, so doing it twice changes nothing. Several steps are done one after another, each on the scene the one before made, so the lines they add have names of their own.
+ */
+export function materializedSteps(scene: Scene, c: Command): Command {
+  const list = c.type === "batch" ? c.commands : [c];
+  let sc = scene;
+  const out: Command[] = [];
+  let changed = false;
+  for (const x of list) {
+    let made: Command[] = [x];
+    if (x.type === "addStep" && FIGURE_STEPS.has(x.step.type)) {
+      const copy = materializeFigures(sc, figuresOf(x.step));
+      if (copy) {
+        const { holes: _h, also: _a, ...rest } = x.step.params as Record<string, string | number>;
+        const used = [...new Set([...String(rest.used ?? "").split(",").filter(Boolean), ...copy.used])];
+        made = [...copy.commands, { ...x, step: { ...x.step, parts: copy.figs[0]!.outer, params: { ...rest, ...figureParams(copy.figs), ...(used.length ? { used: joinRefs(used as Ref[]) } : {}) } } }];
+        changed = true;
+      }
+    }
+    for (const m of made) { out.push(m); const next = apply(sc, m); if (next.ok) sc = next.value; }
+  }
+  return changed ? (out.length === 1 ? out[0]! : { type: "batch", commands: out }) : c;
 }
