@@ -164,6 +164,8 @@ export interface Op {
   endTyped?: string;
   /** a chamfer with a distance along each face (`dec_chamfer_two_distances`): `typed` is the distance along the face that is highlighted, `endTyped` the one along the other; `dfaceIx` is which of the faces the edges share it is */
   twoDist?: boolean;
+  /** the lasting name of the face a push or pull began on, kept with the operation: the model one step back, which the picture is made from while the arrow is dragged again, may not have the face yet (its answer is the kernel's last, a preview) */
+  stable?: string;
   /** the setting of the bar, Fillet or Chamfer (`in_2130`): a typed number is of this kind; pulling the arrow sets it from the way it is pulled (out a fillet, in a chamfer) */
   mode?: "fillet" | "chamfer";
   /** a round or chamfer's face pulled to change its step: the kind it is to be after (the bubble's icon swaps it, `in_2138`) */
@@ -517,7 +519,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       ? [0, 1, 2, 3, 4, 5, 6, 7].map((k) => dot(n, [k & 1 ? box.max[0] : box.min[0], k & 2 ? box.max[1] : box.min[1], k & 4 ? box.max[2] : box.min[2]]))
       : Object.values(scene.parts).filter((p) => p.kind === "corner" && p.origin === "body" && (!own || bodyOfPart(scene, p.ref) === own)).map((p) => dot(n, (p as { at: Vec3 }).at));
     const thickness = along.length ? Math.max(0, dot(n, f.at) - Math.min(...along)) : 0;
-    return { ok: true, op: { ...base, parts: [f.ref], origin: centroid(pts), normal: n, edit, ...(edit?.kind === "edgeSize" ? { rounded: true } : {}), dim: edit?.kind === "edgeSize" ? { base: edit.value, scale: -1 } : { base: Math.round(thickness * 1e6) / 1e6, scale: 1 } } };
+    return { ok: true, op: { ...base, parts: [f.ref], origin: centroid(pts), normal: n, edit, ...(f.stable && !f.curved ? { stable: f.stable } : {}), ...(edit?.kind === "edgeSize" ? { rounded: true } : {}), dim: edit?.kind === "edgeSize" ? { base: edit.value, scale: -1 } : { base: Math.round(thickness * 1e6) / 1e6, scale: 1 } } };
   }
   if (kind === "edge") {
     // faces of the body stand for their edges (`in_257`, `dec_selection_tools`): every edge on the boundary of a selected face is rounded or bevelled, as if the edges had been selected one by one
@@ -1024,7 +1026,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
   if (op.kind === "pushpull" && op.edit && !op.noEdit && (op.faceKind ?? "move") === "move") return v === 0 && !(op.edit.kind === "edgeSize" && op.roundMode && op.roundMode !== (op.edit.mode ?? "fillet")) ? null : editCommand(scene, op.edit, v ?? 0, op.roundMode);
   if (op.kind === "pushpull") {
     if (v === 0) return null;
-    const params: Record<string, string | number> = { depth: v, ...faceParams(op), ...stableName(scene, op.parts[0]), ...(op.faceKind === "extend" ? { extend: 1 } : {}) };
+    const params: Record<string, string | number> = { depth: v, ...faceParams(op), ...(op.stable ? { fname: op.stable } : {}), ...stableName(scene, op.parts[0]), ...(op.faceKind === "extend" ? { extend: 1 } : {}) };
     // A round or a chamfer belongs to its edge and follows it (`dec_rounds_belong_to_edges`, stage 1, `in_2041`, `in_2049`): a face pulled when the steps just before are rounds and chamfers is made before them
     // (`early`, read by `compiler/graph.ts`), and they are made again on the body as pulled, each finding its edge by its lasting name. The face must be one the body before the rounds has by name (a flat face
     // with a lasting name) or by its axis (a round wall). A step of a file made before has no mark and is made where it stands.

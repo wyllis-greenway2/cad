@@ -8530,3 +8530,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 > @"/root/.claude/uploads/5763179c-3770-568a-86c3-8942ec16aa5b/f3f4f276-Screencast_from_2026-12-08_09-32-13.webm" still shaikes
 (asks: the two-distance arrows still shake; with a screen recording)
+
+## in_2193 — 2026-12-08 — directive
+> @"/root/.claude/uploads/5763179c-3770-568a-86c3-8942ec16aa5b/80df63bc-Screencast_from_2026-12-08_09-36-06.webm" Okay what is going on here? it seems that the rendering for pushing a wall that has a chamfer operates different on the first push and the second? The first push renders properly and is the same as the settled render, the second shoots the chamfer out to its origin point, but still settles properly on drag end? Also if the chamfer is a double distance type, it operates entirely differently and seems to just delete the chamfer on wall push?
+(asks: why the second push of a wall with a chamfer is drawn wrongly while dragged though it settles right; why a two-distance chamfer is deleted on a wall push; with a screen recording)
+
+## in_2194 — 2026-12-08 — directive
+> Its really easy to reproduce, chamfer an edge, push the wall in, mouse click up, then click on the arrow again, and drag again. It seems to randomly do it, so you will have to try several times.
+(asks: how to reproduce it: chamfer an edge, push the wall in, release, take the arrow again and drag again; it happens at random)

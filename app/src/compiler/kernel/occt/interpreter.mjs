@@ -349,6 +349,9 @@ function findFace(shape, ref) {
     if (!best || area < best.area) best = { f, area };
   }
   if (best) return best.f;
+  // the plane is where it was but the point the face was found by is no longer on it (a pull shrank the face past the point): the one face of that plane is it
+  const onPlane = flatFacing(shape, n).filter((f) => Math.abs(n[0] * f.center.x + n[1] * f.center.y + n[2] * f.center.z - d) <= tol);
+  if (onPlane.length === 1) return onPlane[0];
   // not where it was: an earlier step (a sketch resized, a face pulled) moved it. The face facing the same way that is nearest to where it was and under the point it was found by,
   // if clearly the nearest, is the same face (`in_175`)
   const bb = shape.boundingBox.bounds;
