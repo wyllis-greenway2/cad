@@ -8606,3 +8606,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2204 — 2026-12-08 — directive
 > do both, setting on by default off
 (answers: build the optional setting for the log in saved files and trim the log; the wording "on by default off" was taken as: a setting, on by default, that can be turned off; to be confirmed)
+
+## in_2205 — 2026-12-08 — directive
+> okay if I edit a sketch that already has sketches on it, then I ajust the position of the sketch plane, shouldn't it bring all sketches with it on that plane?
+(asks whether moving a sketch plane that already has sketches on it should carry those sketches; the AI explained how Offset plane works now and asked which case was meant, no change made)

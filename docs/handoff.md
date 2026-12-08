@@ -6957,3 +6957,6 @@ Two-distance chamfer kept on a face push, by the edge (`in_2202`, `in_2203`). Th
 
 ## Handoff 1860
 `in_2204`: the log of what was done (`intents`) in a saved project is now a setting (Settings, "Saved files", kept as `cad.keepHistory`; on unless turned off; off writes an empty log, the model, steps and the rest of the snapshot stay). The log also keeps a run of the same move (hover, pan, zoom, orbit, look) as its last entry. The human's "on by default off" was read as "on by default, can be turned off": to confirm. Typecheck only; `main.ts` and `ui/settings.ts` touched.
+
+## Handoff 1861
+`in_2205`: a question, no code. Offset plane (`in_2143`/`in_2144`) makes a new plane at the distance, and the sketches already on the first plane stay on it (`operations.ts` `offsetplane` is an `addPart`). The human expects the sketches on a plane to come with it when the plane's position is adjusted. Asked which case: (a) Offset plane from a plane that has sketches, (b) moving an existing plane (mover). Not built until answered.
