@@ -49,7 +49,7 @@ import { isHard, isFixed } from "../hard.ts";
 import { doLook, selectedSurface } from "./viewing.ts";
 import { sketchOfSelection, sourcesOf } from "../../operation/ownership.ts";
 import { turnToPlane } from "./section.ts";
-import { sectionNow, doSectionClick, doSectionArrow, sheetPlaceAt, placeSection } from "./section.ts";
+import { sectionNow, doSectionClick, doSectionArrow, sheetPlaceAt, placeSection, cutSurfaceRef } from "./section.ts";
 import { sketchPlaneOf, pickOpts, withSession, surfacePoint, planeView, animateTo } from "./state.ts";
 import { selectedBodies } from "./bodies.ts";
 import { commitFigure, commitOp, setRepeatAxis, doApply, finishPicking, picksMany, doRunAction, instruction } from "./modal.ts";
@@ -932,7 +932,11 @@ export function doMenu(s: AppState, i: Extract<Intent, { type: "menu" }>, env: E
     if (hit?.id.startsWith("move:")) return doClick(s, { type: "click", x: i.x, y: i.y, count: 1, shift: true }, env);
   }
   // what is under the point (a finger has no hover: a long press must be told what is under it the same way a right click is, or a tool chosen from the ring would not turn the view straight to the plane there, `in_283`)
-  const under = i.button ? null : candidatesAt(sceneOf(s.session), projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s))[0]?.ref ?? null;
+  const top = i.button ? null : candidatesAt(sceneOf(s.session), projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s))[0]?.ref ?? null;
+  // over nothing of the body (the world plane behind, or nothing) while the view is cut: the cut is what the point is on, so a sketch begun from the menu goes on the plane of the cut, not 30 mm behind it on a world plane (`in_2218`)
+  const topPart = top ? sceneOf(s.session).parts[top] : undefined;
+  const behind = !top || (topPart?.kind === "plane" && topPart.origin === "world");
+  const under = !i.button && behind ? cutSurfaceRef(s) ?? top : top;
   return { ...s, menu: menuFor(s.session, i.x, i.y, !!s.repeat, under ?? undefined, { wireframe: s.wireframe, tape: s.tape, section: !!sectionNow(s), clip: !!s.clipboard?.length, adding: s.adding, dragSelect: s.dragSelect, touch: i.touch, constraints: s.showAllConstraints, cuts: s.showCuts }) };
 }
 

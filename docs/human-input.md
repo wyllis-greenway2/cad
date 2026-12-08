@@ -8658,3 +8658,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2217 — 2026-12-08 — directive
 > is this a good root cause fix for things that need closed sketches using bodies edges elsewhere? We want a good root cause fix so similar issues don't crop up elsewhere
 (asks whether the revolve-only copy of body-edge pieces is a root cause fix, and wants one that stops the same fault in other operations; the AI said it was not and moved it to one place)
+
+## in_2218 — 2026-12-08 — approval
+> build the cut face plane first
+(approves building, from the AI's offer after `in_2216`: a sketch begun on the cut puts its plane in space at the cut, as the human asked there: "if you sketch on the surface of a cut object, then the sketch plane is actually just in space at that cut surface")

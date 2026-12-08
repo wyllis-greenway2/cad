@@ -6,7 +6,7 @@ import { add, sub, scale, dot, cross, normalize, centroid } from "../../math/vec
 import { about } from "../../math/rotation.ts";
 import type { Scene } from "../../operation/scene.ts";
 import { lookup } from "../../operation/scene.ts";
-import { segmentOf, circleOf } from "../../operation/part.ts";
+import { segmentOf, circleOf, normalOfPlane } from "../../operation/part.ts";
 import { partIndex } from "../../operation/partindex.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { drawnRef } from "../../shared/ref.ts";
@@ -66,6 +66,22 @@ export function cutsNow(s: AppState): { ref: Ref; centre: Vec3; n: Vec3; extent:
     const n = normalize(cross(p.u, p.v));
     return [{ ref: p.ref, centre: by ? (add(c, by) as Vec3) : c, n: p.flip ? (scale(n, -1) as Vec3) : n, extent: p.extent }];
   })];
+}
+
+/**
+ * The plane of the cut the view is cut by, as a surface a right click can be on (`in_2218`): the surface being sketched on while its cut is on, else the cut face (`cap`) of a sheet that is cutting. Where the pointer is over
+ * nothing of the body (a hollow of the cut, the empty space past the part), the cut is what is there: what shows through is behind it. Null when no cut gives a plane.
+ */
+export function cutSurfaceRef(s: AppState): Ref | null {
+  if (s.sketchOn && !s.sketchOn.off) return s.sketchOn.ref;
+  const sheets = cutsNow(s).filter((c) => c.ref !== ("sketch:cut" as Ref));
+  if (!sheets.length) return null;
+  const sc = sceneOf(s.session);
+  for (const c of sheets) {
+    const cap = Object.values(sc.parts).find((p) => p.kind === "plane" && !!p.cap && Math.abs(dot(normalOfPlane(p), c.n)) > 0.999 && Math.abs(dot(sub(p.at, c.centre), c.n)) < 1e-3);
+    if (cap) return cap.ref;
+  }
+  return null;
 }
 
 const SKETCHING = new Set(["rect", "circle", "polygon", "line", "arc", "spline"]);
