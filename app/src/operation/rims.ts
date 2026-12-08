@@ -51,8 +51,8 @@ export function facesOfEdge(scene: Scene, ref: Ref): Extract<Scene["parts"][stri
   });
 }
 
-/** The outward direction of the round face (a cylinder wall or a turned one) that has a straight edge as a side, at the edge's middle; null if no round face does. */
-export function roundOutward(scene: Scene, ref: Ref): Vec3 | null {
+/** The round face (a cylinder wall or a turned one) that has a straight edge as a side, its outward direction at the edge's middle and that middle; null if no round face does. */
+export function roundNeighbour(scene: Scene, ref: Ref): { face: Extract<Scene["parts"][string], { kind: "plane" }>; out: Vec3; mid: Vec3 } | null {
   const get = (r: Ref) => scene.parts[r];
   const l = scene.parts[ref];
   if (l?.kind !== "line" || l.circle || l.mid) return null;
@@ -70,7 +70,7 @@ export function roundOutward(scene: Scene, ref: Ref): Vec3 | null {
     const len = Math.hypot(out[0], out[1], out[2]);
     if (len < 1e-9) continue;
     const k = (c.convex ? 1 : -1) / len; // (a hole's surface faces its axis)
-    return [out[0] * k, out[1] * k, out[2] * k];
+    return { face: f, out: [out[0] * k, out[1] * k, out[2] * k], mid };
   }
   return null;
 }
@@ -79,7 +79,7 @@ export function roundOutward(scene: Scene, ref: Ref): Vec3 | null {
  * the kernel refuses it. Found from the round face's axis and the edge's middle: the face's outward direction there against the flat face's (`in_2214`).
  */
 export function meetsSmoothly(scene: Scene, ref: Ref): boolean {
-  const out = roundOutward(scene, ref);
+  const out = roundNeighbour(scene, ref)?.out;
   return !!out && facesOfEdge(scene, ref).some((f) => Math.abs(dot(normalOfPlane(f), out)) > 1 - 1e-4);
 }
 

@@ -8681,3 +8681,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2223 — 2026-12-08 — question
 > should the revolve operation work now if I load the same model again? Also I thought we had a rule where if an enclosed sketch or any part of a sketch is selected when you go the the circle menu and click sketching tools then it goes into edit mode on that sketch? it doesn't appear to work like that? Also how do we handle if the user has parts from multiple sketches selected?
+
+## in_2224 — 2026-12-08 — directive
+> make Swap faces work with a round neighbour
+(asks: Swap faces for a two-distance chamfer must also work when one of the two faces beside the edge is round)

@@ -31,5 +31,5 @@ test("a face that is not there, or that the edge does not lie on, is refused wit
   assert.ok(Object.values(gone.outcome.errors).length > 0, "a face that is not there");
   const far = set(block(), { mode: "chamfer", value: 3, d2: 4, face: "0,1,0,21.51,22,21.51,9" }); // (the opposite face: the edge is not on it)
   assert.ok(Object.values(far.outcome.errors).length > 0, "an edge not on the face");
-  assert.ok(/could not be made|not there|does not lie/.test(String(Object.values(far.outcome.errors)[0])), String(Object.values(far.outcome.errors)[0]));
+  assert.ok(/could not be made|not there|does not lie|not beside/.test(String(Object.values(far.outcome.errors)[0])), String(Object.values(far.outcome.errors)[0]));
 });

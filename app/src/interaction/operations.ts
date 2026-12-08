@@ -25,7 +25,7 @@ import type { Scene } from "../operation/scene.ts";
 import { surfaceTriangles } from "./surfaces.ts";
 import { lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs } from "../operation/scene.ts";
 import { materializeFigures, materializedSteps } from "../operation/materialize.ts";
-import { rimRanks, edgeSignatures, facesOfEdge, meetsSmoothly, roundOutward } from "../operation/rims.ts";
+import { rimRanks, edgeSignatures, facesOfEdge, meetsSmoothly, roundNeighbour } from "../operation/rims.ts";
 import type { Figure } from "../operation/scene.ts";
 import type { Part, Plane, PointerView } from "../operation/part.ts";
 import { normalOfPlane, pointOf, curveMid, loopPoints } from "../operation/part.ts";
@@ -174,8 +174,6 @@ export interface Op {
   pick?: "fillet" | "chamfer";
   /** the faces of the edges as they stood before any size was made (`in_2126`) */
   chamfer?: { ref: Ref; spec: string }[];
-  /** an edge with one flat face and a round one beside it: the round face's outward direction at the edge, which says where the second distance's arrow lies (`in_2216`) */
-  roundOut?: Vec3;
   dfaceIx?: number;
   /** the number being typed is the end one (Tab switches) */
   /** a size that changes along the edge is given by sections (`in_2128`): the edge is cut into `sections` equal parts (default 2), `stops` are the sizes typed at the cuts between them, in order (empty: the round runs on between its neighbours) */
@@ -587,9 +585,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     });
     const max = edgeLimit(scene, lines);
     const built: Op = { ...base, ...(max !== undefined ? { max } : {}), vary: lines.length > 0 && (lines.every((l) => l.kind === "line" && !l.circle && l.a !== l.b) || lines.every((l) => l.kind === "line" && !!l.circle && l.a === l.b)), rimVary: lines.length > 0 && lines.every((l) => l.kind === "line" && !!l.circle && l.a === l.b), parts: lines.map((p) => p.ref), edges, ranks: rimRanks(scene, lines.map((p) => p.ref)), sigs: edgeSignatures(scene, lines.map((p) => p.ref)) }; // no size yet: drag the double arrow, or type one
-    const chamfer = chamferFaces(scene, built);
-    const roundOut = chamfer.length === 1 && lines.length === 1 ? roundOutward(scene, lines[0]!.ref) : null; // (one flat face and a round one: the round face has the other distance)
-    return { ok: true, op: { ...built, chamfer, ...(roundOut ? { roundOut } : {}) } }; // (the faces the first distance can be measured along, found now, while the edges are still whole: once the pull has made the round the edges are gone from the scene, and Two distances went with them, `in_2126`)
+    return { ok: true, op: { ...built, chamfer: chamferFaces(scene, built) } }; // (the faces the first distance can be measured along, found now, while the edges are still whole: once the pull has made the round the edges are gone from the scene, and Two distances went with them, `in_2126`)
   }
   if (kind === "copy") {
     // a copy is a repeat of two (the thing and one more beside it): the same arrows and numbers, to place the copy
@@ -714,7 +710,10 @@ export function chamferFaces(scene: Scene, op: Op): { ref: Ref; spec: string }[]
   if (op.parts.some((r) => meetsSmoothly(scene, r))) return []; // (a flat wall running into a round one without a corner: no chamfer can be cut there, so no two distances either, `in_2214`)
   const per = op.parts.map((r) => facesOfEdge(scene, r));
   const common = (per[0] ?? []).filter((f) => per.every((list) => list.some((g) => g.ref === f.ref)));
-  return common.map((f) => {
+  const round = op.parts.length === 1 && common.length === 1 ? roundNeighbour(scene, op.parts[0]!) : null; // (one flat face and a round one beside the edge: the round face can have the first distance too, so Swap faces works; its direction at the edge stands for it, `in_2224`)
+  const roundSpec = round?.face.mesh && round.face.mesh.length >= 9 ? { ref: round.face.ref, spec: [...round.out, dot(round.out, round.mid), (round.face.mesh[0]! + round.face.mesh[3]! + round.face.mesh[6]!) / 3, (round.face.mesh[1]! + round.face.mesh[4]! + round.face.mesh[7]!) / 3, (round.face.mesh[2]! + round.face.mesh[5]! + round.face.mesh[8]!) / 3].join(",") } : null;
+  return [...common, ...(roundSpec ? [{ ref: roundSpec.ref, spec: roundSpec.spec }] : [])].map((f) => {
+    if ("spec" in f) return f as { ref: Ref; spec: string };
     const n = normalOfPlane(f);
     const m = f.mesh!;
     const point = [(m[0]! + m[3]! + m[6]!) / 3, (m[1]! + m[4]! + m[7]!) / 3, (m[2]! + m[5]! + m[8]!) / 3];
