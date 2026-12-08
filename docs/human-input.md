@@ -8503,3 +8503,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 >
 > Also it is still not very clear which sketch parts belong to a sketch. Because of this, when no sketch is active, can we have it so that a hovered or selected sketch part faintly highlights the other parts on the same sketch in faded amber?
 (asks: the fading border of the bottom XYZ view buttons, which shows the view you are most normal to, to be dashed so it differs from the selected one's blue border; with no sketch active, a hovered or selected sketch part to faintly light the other parts of its sketch in faded amber)
+
+## in_2181 — 2026-12-08 — directive
+> okay can you help me audit the total number of different orb types the app uses? there are apparently a billion and the one used for the cross section plane is not the normal one used for body movement.
+(asks: an audit of every kind of orb the app uses, including how the cross section plane's orb differs from the one a body's move uses)
