@@ -3,7 +3,8 @@
 import type { Vec3 } from "../math/vec.ts";
 import { add, scale, sub, dot, normalize } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
-import { lookup, nextId, figureParams } from "../operation/scene.ts";
+import { lookup, nextId, figureParams, joinRefs } from "../operation/scene.ts";
+import { materializeFigures } from "../operation/materialize.ts";
 import { formatId } from "../shared/ref.ts";
 import type { Part } from "../operation/part.ts";
 import { pointOf, loopPoints } from "../operation/part.ts";
@@ -83,18 +84,22 @@ export const revolveCentre = (op: Op): Vec3 | null => op.pivot ?? null;
  * The step: the figure, the line it turns about (as numbers), the angle and the advance. Null with no angle yet. Several figures selected together are a step each, and so a body each, as for an extrusion (`in_353`),
  * all turned the same; about "each figure's middle" each turns about its own.
  */
-export function revolveCommand(scene: Scene, op: Op, angle: number): Command | null {
+export function revolveCommand(scene: Scene, op: Op, angle: number, raw = false): Command | null {
   const a = axisOf(op);
   if (!a || angle === 0) return null;
   const id = nextId(scene, "s");
-  const figs = op.revFigs?.length ? op.revFigs : [{ fig: { outer: op.parts, holes: [] }, middle: op.origin ?? a.p }];
+  const figs0 = op.revFigs?.length ? op.revFigs : [{ fig: { outer: op.parts, holes: [] }, middle: op.origin ?? a.p }];
+  // a figure made partly of the body's edges (a region of a cut face) is drawn again as lines and arcs of its own when the step is made, as an extrude's is (`dec_body_edge_pieces`): the step named pieces that only the shown scene has, and could not be made (`in_2216`)
+  const copy = raw ? null : materializeFigures(scene, figs0.map((f) => f.fig));
+  const figs = copy ? figs0.map((f, i) => ({ ...f, fig: copy.figs[i]! })) : figs0;
   const first = Number(id.slice(id.lastIndexOf("_") + 1));
   const one = (f: (typeof figs)[number], i: number): Command => {
     const twist = !!op.normal && Math.abs(Math.abs(dot(a.d, op.normal)) - 1) < 1e-9 && !!op.origin && Math.hypot(...sub(a.p, op.origin)) < 1e-6; // (about the plane's normal through the first figure's middle: each figure about its own middle, a twist)
     const at = twist ? f.middle : a.p;
-    return { type: "addStep", step: { id: figs.length > 1 ? formatId("s", first + i) : id, type: "revolve", parts: f.fig.outer, params: { ...figureParams([f.fig]), angle, advance: raised(scene, op, angle), ax: at[0], ay: at[1], az: at[2], dx: a.d[0], dy: a.d[1], dz: a.d[2] } } };
+    return { type: "addStep", step: { id: figs.length > 1 ? formatId("s", first + i) : id, type: "revolve", parts: f.fig.outer, params: { ...figureParams([f.fig]), angle, advance: raised(scene, op, angle), ax: at[0], ay: at[1], az: at[2], dx: a.d[0], dy: a.d[1], dz: a.d[2], ...(copy && copy.used.length ? { used: joinRefs(copy.used) } : {}) } } };
   };
-  return figs.length > 1 ? { type: "batch", commands: figs.map(one) } : one(figs[0]!, 0);
+  const steps = figs.map(one);
+  return copy?.commands.length || steps.length > 1 ? { type: "batch", commands: [...(copy?.commands ?? []), ...steps] } : steps[0]!;
 }
 
 /**

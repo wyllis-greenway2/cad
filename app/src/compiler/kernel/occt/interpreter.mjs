@@ -897,7 +897,15 @@ const OPS = {
         };
       } else if (Math.abs(advance) < 1e-9) {
         // (past one turn with no advance the figure goes over the same solid again: merged with itself it is the one turn, so it is made as that, `in_2192`)
-        make = (sk) => revolution(sk.face(), A, angle > 0 ? D : D.map((x) => -x), Math.min(360, Math.abs(angle)));
+        make = (sk) => {
+          const f = sk.face(), dir = angle > 0 ? D : D.map((x) => -x), turn = Math.min(360, Math.abs(angle));
+          try { return revolution(f, A, dir, turn); } catch (e) {
+            // (a side of the figure exactly on the axis can be refused by the kernel with no reason; the axis moved off the figure by a tenth of a thousandth of a mm is the same turn, `in_2216`)
+            let last = e;
+            for (const off of [1e-4, 1e-3]) { try { return revolution(f, A.map((v, i) => v - U[i] * off), dir, turn); } catch (e2) { last = e2; } }
+            throw last;
+          }
+        };
       } else {
         const turns = Math.abs(angle) / 360;
         const pitch = Math.abs(advance) / turns;

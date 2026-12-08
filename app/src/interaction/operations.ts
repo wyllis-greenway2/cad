@@ -1035,12 +1035,12 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     return a && v > 0 ? a.run(v) : null;
   }
   if (op.kind === "revolve" && op.stepOpen) { // opened again: the angle, the spiral and the line of the step change, what else it has stays
-    const c = revolveCommand(scene, op, v);
+    const c = revolveCommand(scene, op, v, true);
     if (c?.type !== "addStep") return null;
     const keep = ["angle", "advance", "ax", "ay", "az", "dx", "dy", "dz"];
     return { type: "setStepParams", id: op.stepOpen, params: Object.fromEntries(Object.entries(c.step.params).filter(([k]) => keep.includes(k))) as Record<string, number | string> };
   }
-  if (op.kind === "revolve") return revolveCommand(scene, op, v);
+  if (op.kind === "revolve") return revolveCommand(scene, op, v, opts.raw);
   if (op.kind === "extrude" && op.stepOpen) return v === 0 ? null : { type: "setStepParams", id: op.stepOpen, params: { depth: v } }; // (opened again: the depth of the step changes, what else it decided stays)
   if (op.kind === "extrude") {
     if (v === 0) return null;
