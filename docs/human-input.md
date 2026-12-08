@@ -8725,3 +8725,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2234 — 2026-12-08 — approval
 > yes, write the provisional decision entry
 (asks: write the design of that one rule as a provisional decision entry; not an approval of the design)
+
+## in_2235 — 2026-12-08 — question
+> what I did is load the file, select the two rectangles as selected in the screenshot, then I selected the rotate tool from the circle menu, then clicked on the center line, typed 360 and hit enter, and it says the kernel returned an invalid body. It sounds like you finally arrived at the same conclusion. Why is it invalid? and how will doing one sweep at a time help? I agree that is a good idea in general to do, but in this case each sweep is already invalid, but why? what makes it fail?
