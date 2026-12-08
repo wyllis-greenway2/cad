@@ -21,6 +21,19 @@ export function roundCentres(scene: Scene, pl: Plane, seen?: (q: Vec3) => boolea
   return anchorRounds(scene, pl, seen ? { seen } : {}).map((r) => r.center);
 }
 
+/** The middles of the straight lines on the plane, drawn ones and the body's edges and flat faces as they fall on it: a point can line up level or upright with them as with a corner (`in_2146`). */
+export function lineMiddles(scene: Scene, pl: Plane, seen?: (q: Vec3) => boolean): Vec3[] {
+  const projected = new Map(anchorLines(scene, pl, seen ? { seen } : {}).map((l) => [l.ref, [l.a, l.b] as [Vec3, Vec3]]));
+  const out: Vec3[] = [];
+  for (const l of Object.values(scene.parts)) {
+    if (!(l.kind === "line" || (l.kind === "plane" && l.origin === "body" && projected.has(l.ref))) || (l.kind === "line" && (l.center || l.derived)) || (l.origin !== "drawn" && !projected.has(l.ref))) continue;
+    const q = projected.get(l.ref) ?? segmentOf((r) => scene.parts[r], l.ref);
+    if (!q || !inPlane(pl, q[0]) || !inPlane(pl, q[1])) continue;
+    out.push(scale(add(q[0], q[1]), 0.5) as Vec3);
+  }
+  return out;
+}
+
 const inPlane = (pl: Plane, p: Vec3): boolean => Math.abs(dot(sub(p, pl.at), normalOfPlane(pl))) < 1e-3;
 
 /**
@@ -59,5 +72,5 @@ export function alignPoints(scene: Scene, pv: PointerView, pl: Plane, skip?: Ref
   const n = normalOfPlane(pl);
   const seen = (q: Vec3) => visibleFrom(scene, pv, q, { at: pl.at, n });
   const drawn = Object.values(scene.parts).flatMap((p) => (p.kind === "corner" && p.ref !== skip && inPlane(pl, p.at) ? [p.at] : []));
-  return [...drawn, ...regularCentres(scene, pl), ...roundCentres(scene, pl, seen), ...anchorCorners(scene, pl, { seen }).filter((c) => Math.abs(c.offset) > 1e-3).map((c) => c.at)];
+  return [...drawn, ...regularCentres(scene, pl), ...roundCentres(scene, pl, seen), ...lineMiddles(scene, pl, seen), ...anchorCorners(scene, pl, { seen }).filter((c) => Math.abs(c.offset) > 1e-3).map((c) => c.at)];
 }

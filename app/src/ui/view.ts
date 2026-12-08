@@ -94,6 +94,8 @@ export function createView(host: HTMLElement) {
     moverGroup = built ? built.mover : null;
     moversOf = built ? built.movers : null;
     ghoster = built ? built.ghost : null;
+    throughSetter = built ? built.sketchThrough : null;
+    throughSetter?.(throughOn);
     syncHidden();
     behinder = built ? built.behind : null;
     splitNow = null;
@@ -104,6 +106,8 @@ export function createView(host: HTMLElement) {
     if (clips.length) applyClip();
   }
   let ghoster: ((on: boolean) => void) | null = null;
+  let throughSetter: ((on: boolean) => void) | null = null;
+  let throughOn = false;
   let behinder: ((p: { n: readonly [number, number, number]; at: readonly [number, number, number] } | null, cuts?: readonly THREE.Plane[]) => void) | null = null;
   let behindNow: { n: readonly [number, number, number]; at: readonly [number, number, number] } | null = null;
   const behindKey = (p: typeof behindNow) => (p ? p.n.concat(p.at).map((x) => x.toFixed(4)).join() : "");
@@ -352,6 +356,7 @@ export function createView(host: HTMLElement) {
     keptGroup.add(new THREE.Mesh(g, mat));
   }
   const setWireframe = (on: boolean) => { if (on !== wire) { wire = on; applyLook(); } };
+  const setSketchThrough = (on: boolean) => { if (on !== throughOn) { throughOn = on; throughSetter?.(on); } };
   const setBodyFade = (on: boolean) => { if (on !== fade) { fade = on; applyLook(); } };
   const setHighlight = (h: Highlight, cam: Camera, nowMs: number) => {
     // turning the view changes nothing the highlight is made from (only a zoom does, by the size of its balls): it is not built again while it is the same
@@ -606,5 +611,5 @@ export function createView(host: HTMLElement) {
     renderer.render(scene3, active);
   }
   resize();
-  return { rebuild, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { rebuild, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setSketchThrough, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

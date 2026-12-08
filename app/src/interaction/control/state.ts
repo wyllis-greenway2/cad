@@ -186,8 +186,20 @@ export function sketchPlaneOf(s: AppState): Plane | null {
   return planes.length === 1 && sideOf(s.cam, normalOfPlane(planes[0]!)) !== 0 ? planes[0]! : null;
 }
 
+/**
+ * The plane whose far side is the sketch (`in_2146`): while a sketch is open, the plane it is on, from any view and with or without a tool (what lies between the camera and the plane takes no click, so what is drawn there can be pointed
+ * at through a body); else the plane of the tool in a straight view, as `sketchPlaneOf` has it.
+ */
+export function pickPlaneOf(s: AppState): Plane | null {
+  if (s.sketchOn) {
+    const p = planeOf(lookup(sceneOf(s.session)), s.sketchOn.ref);
+    if (p && sideOf(s.cam, normalOfPlane(p)) !== 0) return p;
+  }
+  return sketchPlaneOf(s);
+}
+
 export const pickOpts = (s?: AppState) => {
-  const behind = s ? sketchPlaneOf(s) : null;
+  const behind = s ? pickPlaneOf(s) : null;
   // the middle point drawn on a selected curved edge of the body can be picked: it is the middle point of the sketch behind the edge (`in_214`)
   const centres = s && (s.tool || s.sketchOn) ? selectionOf(s.session).flatMap((r) => { const e = sketchOfEdge(sceneOf(s.session), r); return e?.centre && e.centreRef ? [{ at: e.centre, ref: e.centreRef }] : []; }) : [];
   return { ...(s && (s.tool || s.sketchOn) ? { prefer: "drawn" as const } : {}), ...(centres.length ? { centres } : {}), pointTol: settings.pick.pointPx, lineTol: settings.pick.linePx, ...(s ? { world: worldRef(s.world) } : {}), ...(s && cutsNow(s).length ? { clips: cutsNow(s).map((c) => ({ at: c.centre, n: c.n })) } : {}), ...(s && newFaces(s).length ? { unclipped: new Set(newFaces(s)) } : {}), ...(behind && s ? { inFront: { at: behind.at, n: normalOfPlane(behind), side: sideOf(s.cam, normalOfPlane(behind)) as 1 | -1 } } : {}) };

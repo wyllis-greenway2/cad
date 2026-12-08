@@ -7,7 +7,7 @@ import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { add, scale, sub, dot, dist, cross } from "../math/vec.ts";
 import type { PointerView, Plane } from "../operation/part.ts";
-import { holdsAt, alignPoints, roundCentres } from "./hold.ts";
+import { holdsAt, alignPoints, roundCentres, lineMiddles } from "./hold.ts";
 export { roundCentres };
 import { regularCentres } from "./polygoncentre.ts";
 import { normalOfPlane, pointOf, segmentOf, arcPoints, localOf, liftOf, roundOf } from "../operation/part.ts";
@@ -721,7 +721,7 @@ export function guidesOf(spent: Scene, pl: Plane, cursor: Vec3 | null, /** the c
   const scene = live(spent);
   const [cx, cy] = localOf(pl, cursor);
   const out: [Vec3, Vec3][] = [];
-  const there = [...Object.values(scene.parts).flatMap((p) => (p.kind === "corner" && p.ref !== moving && Math.abs(dot(sub(p.at, pl.at), normalOfPlane(pl))) <= 1e-3 ? [p.at] : [])), ...regularCentres(scene, pl), ...roundCentres(scene, pl)]; // (the corners, the middles of regular polygons, and the centres of the round edges and faces of a body)
+  const there = [...Object.values(scene.parts).flatMap((p) => (p.kind === "corner" && p.ref !== moving && Math.abs(dot(sub(p.at, pl.at), normalOfPlane(pl))) <= 1e-3 ? [p.at] : [])), ...regularCentres(scene, pl), ...roundCentres(scene, pl), ...lineMiddles(scene, pl)]; // (the corners, the middles of regular polygons, and the centres of the round edges and faces of a body)
   for (const at of there) {
     const [qx, qy] = localOf(pl, at);
     const same = (Math.abs(qx - cx) < 1e-6 ? 1 : 0) + (Math.abs(qy - cy) < 1e-6 ? 1 : 0);
@@ -1142,4 +1142,33 @@ export function planeForDrawing(scene: Scene, planeRef: Ref): { plane: Ref; comm
   if (same) return { plane: same.ref, command: null };
   const ref = drawnRef(nextId(scene, "p"));
   return { plane: ref, command: { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: false, at: pl.at, u: pl.u, v: pl.v, onBody: true, ...(owner ? { body: owner } : {}), ...(pl.stable ? { face: pl.stable } : {}) } } };
+}
+
+/**
+ * Dashed guides that lie along one line are one guide (`in_2146`): two corners on the same level line each gave a guide to the pointer, each dashed from its own end, so the dashes of one filled the gaps of the other and the line looked solid.
+ * The overlapping or touching pieces of a line are joined into one piece (the lines that cross are left as they are).
+ */
+export function mergeGuides(guides: readonly [Vec3, Vec3][], tol = 1e-6): [Vec3, Vec3][] {
+  type G = { o: Vec3; d: Vec3; spans: [number, number][] };
+  const lines: G[] = [];
+  for (const [a, b] of guides) {
+    const len = dist(a, b);
+    if (len < tol) continue;
+    let d = scale(sub(b, a), 1 / len) as Vec3;
+    const first = d.find((x) => Math.abs(x) > 1e-9) ?? 1;
+    const flip = first < 0;
+    if (flip) d = scale(d, -1) as Vec3;
+    let g = lines.find((l) => Math.hypot(...cross(l.d, d)) < 1e-6 && Math.hypot(...cross(l.d, sub(a, l.o))) < 1e-5);
+    if (!g) { g = { o: a, d, spans: [] }; lines.push(g); }
+    const ta = dot(sub(a, g.o), g.d), tb = dot(sub(b, g.o), g.d);
+    g.spans.push(ta < tb ? [ta, tb] : [tb, ta]);
+  }
+  const out: [Vec3, Vec3][] = [];
+  for (const g of lines) {
+    const spans = g.spans.slice().sort((p, q) => p[0] - q[0]);
+    const joined: [number, number][] = [];
+    for (const s of spans) { const last = joined[joined.length - 1]; if (last && s[0] <= last[1] + 1e-6) last[1] = Math.max(last[1], s[1]); else joined.push([s[0], s[1]]); }
+    for (const [t0, t1] of joined) out.push([add(g.o, scale(g.d, t0)) as Vec3, add(g.o, scale(g.d, t1)) as Vec3]);
+  }
+  return out;
 }

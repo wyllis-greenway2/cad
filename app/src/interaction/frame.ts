@@ -36,7 +36,7 @@ import { axisAcross } from "./revolve.ts";
 import { cutGhosts } from "./cutghost.ts";
 import { gearOfPart, gearOfSelection } from "../operation/gearscene.ts";
 import { planetaryOfGear } from "../operation/planetary.ts";
-import { canHelix, finish as finishTool } from "./tools.ts";
+import { canHelix, finish as finishTool, mergeGuides } from "./tools.ts";
 import { hasBody } from "../operation/gear.ts";
 import { hardMotion, hardNote, limitedOp, hardCollision, hardOverlaps, hardNames } from "./hard.ts";
 import type { KernelResult } from "./engine.ts";
@@ -594,7 +594,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     highlight: { sketching: !!(s.tool || s.sketchOn), ...(s.through !== null ? { through: throughNow(s.through, now) } : {}), bodyTris: sizing ? {} : bodyTrisOf(sc, s.session.outcome, [s.session.hover, ...sel]), hover: s.motion || sizing ? undefined : s.session.hover, /* (a visible sheet lights the blue hover disc as every surface does, `in_470`) */ hoverPoint: s.motion ? null : s.hoverPoint, selection: s.moverSphere || sizing ? [] : [...sel.filter((r) => !isSectionPlane(sc, r)), ...(s.op?.twoDist ? [chosenFace(sceneOf(s.op.made ? undone(s.session) : s.session), s.op)?.ref].filter((r): r is Ref => !!r) : [])], /* (the face the first distance is along is lit like a selected face, `dec_chamfer_two_distances`) */ /* (the object is not what is selected while the mover is oriented: it is only drawn as wireframe, `in_421`) */ // (a cross section plane is drawn by its own faint quad, not lit like a face, `in_396`)
     held: [...new Set([...focusParts(sc, s.focus), ...focusParts(sc, s.hoverMark)])], // (what a made constraint ties, its bubble open or pointed at: green, the colour of what is applied; amber is for what is on offer, `in_1916`)
     amber: [...new Set([...s.bodySnap.map((b) => b.target).filter((r) => r in sc.parts), ...(s.op?.kind === "loft" ? loftStarts(sceneOf(s.session), s.op) : []), ...(s.op?.kind === "sweep" ? sweepStart(sceneOf(s.session), s.op) : []), ...(s.hoverMark?.startsWith("offer:") ? ([...offered, ...recentOne].find((i) => `offer:${i.id}` === s.hoverMark)?.parts ?? []).filter((r) => r in sc.parts) : []), /* (an offer pointed at: what it would tie, `in_1908`) */ ...variableStart(sceneOf(s.op?.made ? undone(s.session) : s.session), s.op), ...[...(s.tool?.hints ?? []), ...(s.dragHint?.hints ?? []), ...(s.tool && s.tool.points.length === 2 ? (s.tool.ends ?? []).flat() : [])].flatMap((h) => h.ref ? [h.ref] : [])])], red: { refs: flash?.parts ?? [], alpha: flash ? 1 - flash.t : 0 }, green: { refs: flash?.greenParts ?? [], alpha: flash ? 1 - flash.t : 0 }, temp: s.repeat && !s.op ? temporaryParts(sceneOf(s.session), sc) : [], spread: s.spread },
-    preview: withMeasure(withGhost(previewFor(sc, s.tool), s) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : moveArrows.length ? { segments: [], guides: moveArrows, circle: null, cursor: null } : null), armed || typing || !!(s.drag && "handle" in s.drag) ? measureLine(shownOp, s.grab) : null), // (the line and its two spots show only while the arrow is taken or its number is being typed, `in_2064`)  (the picture itself moves now: the thin rings that stood in for it are not needed)
+    preview: mergedGuides(withMeasure(withGhost(previewFor(sc, s.tool), s) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : moveArrows.length ? { segments: [], guides: moveArrows, circle: null, cursor: null } : null), armed || typing || !!(s.drag && "handle" in s.drag) ? measureLine(shownOp, s.grab) : null)), // (the line and its two spots show only while the arrow is taken or its number is being typed, `in_2064`)  (the picture itself moves now: the thin rings that stood in for it are not needed)
     entry: inUnits(movingOp || (shownOp && !s.tool && hasGizmo(shownOp.kind) && !numberShown && !oneArrow) ? null : entryWhere(entryOf(sc, s.tool, shownOp), s, gizmo, shownOp)),
     entries: (s.moverSphere && moverOp(s) && !s.tool && gizmo ? moverPlaceEntries(gizmo, moverOp(s)!.frame, orbShow(s, now), s.lockAxes) : sectionNow(s) && !s.op && !s.repeat && !s.tool && gizmo ? sectionEntries({ at: sectionNow(s)!.centre, n: sectionNow(s)!.n }, gizmo, s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel) : shownOp?.kind === "edge" && !s.tool && numberShown && stationEntries(shownOp, gizmo).length ? stationEntries(shownOp, gizmo) : shownOp?.kind === "revolve" && !s.tool ? withAngle(revolveEntries(shownOp, gizmo, s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel), s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, entryWhere(entryOf(sc, s.tool, shownOp), s, gizmo, shownOp)) : shownOp?.kind === "loft" && !s.tool ? loftEntries(sceneOf(s.session), shownOp) : shownOp?.kind === "mirror" ? mirrorEntries(shownOp, gizmo)  : shownOp?.kind === "scale" && shownOp.axes ? scaleEntries(shownOp, gizmo) : s.repeat && !s.op ? repeatEntries(liveRepeat(sceneOf(s.session), s.repeat), gizmo, s.cam, s.repeat.chosen ?? null) : movingOp && (numberShown || s.lockAxes.length > 0) ? moveEntries(s.handleSel?.startsWith("move:") ? { ...movingOp, axis: "xyz".indexOf(s.handleSel[5]!) as 0 | 1 | 2 } : movingOp, gizmo, moveOffset(sceneOf(s.session), movingOp), s.lockAxes) : []).map((e) => inUnits(e)),
     helper: helperAt(s, gizmo),
@@ -883,6 +883,8 @@ function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3
   }
   return null;
 }
+/** Guides along one line are one dashed line (`in_2146`). */
+const mergedGuides = (p: Preview | null): Preview | null => (p?.guides && p.guides.length > 1 ? { ...p, guides: mergeGuides(p.guides) } : p);
 const withMeasure = (p: Preview | null, m: ReturnType<typeof measureLine>): Preview | null => (m ? ((line) => ({ ...(p ?? { segments: [], circle: null, cursor: null }), guides: [...(p?.guides ?? []), line], dots: [...(p?.dots ?? []), line[0], line[1]], dotNormal: normalize(sub(line[1], line[0])), ...(m.cyl ? { dotCyl: m.cyl } : {}) }))(m.line) : p);
 
 function withGhost(base: Preview | null, s: AppState): Preview | null {
@@ -943,17 +945,12 @@ function behindPlaneOf(s: AppState): Frame["behindPlane"] {
   return { n: [n[0] * side, n[1] * side, n[2] * side], at: [pl.at[0], pl.at[1], pl.at[2]] };
 }
 
-/** Does any of the body lie between the camera and the plane being sketched on? (Only when looking straight at that plane: in 3D it is all as it was.) */
-function fadeBodyOf(s: AppState, mesh: { vertices: Float32Array } | null): boolean {
-  if (s.cut) return true; // (the bodies being cut are seen through, so that the parts they make can be told apart, `in_296`)
-  const pl = sketchPlaneOf(s);
-  if (!pl || !mesh) return false;
-  if (s.sketchOn && !s.sketchOn.off) return false; // (the cut along the sketch's plane is on: what lay in front of it is cut away, so nothing is in the way and the body is not made see-through; it was, whenever a tool was armed, which changed the shades of the cut and of the face, `in_2067`)
-  const n = normalOfPlane(pl);
-  const side = sideOf(s.cam, n);
-  if (!side) return false;
-  for (let i = 0; i + 2 < mesh.vertices.length; i += 3) if (((mesh.vertices[i]! - pl.at[0]) * n[0] + (mesh.vertices[i + 1]! - pl.at[1]) * n[1] + (mesh.vertices[i + 2]! - pl.at[2]) * n[2]) * side > 1e-3) return true;
-  return false;
+/**
+ * Are the bodies drawn see-through? Only while they are being cut (`in_296`). A sketch that is open leaves the bodies as they are (`in_2146`: they were made see-through whenever a tool was armed and a body lay in front of the plane in a
+ * straight view, which changed the picture with every tool and with every turn of the view); what is drawn shows through them instead (`ui/view/content.ts`) and is picked before them (`pickPlaneOf`).
+ */
+function fadeBodyOf(s: AppState, _mesh: { vertices: Float32Array } | null): boolean {
+  return !!s.cut;
 }
 
 /** How strong the flash through the bodies is now (`in_2027`): full for the first part of its time, then fading out smoothly to nothing. */

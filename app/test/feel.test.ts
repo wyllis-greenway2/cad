@@ -82,7 +82,7 @@ test("a second extrusion stays a new piece while it only touches or stands apart
   assert.ok(Math.abs(down.outcome.kernel!.volume! - (4000 - 125)) < 1, `${down.outcome.kernel!.volume}`);
 });
 
-test("sketching on a plane with a block between it and the camera: the block does not take the drawing, and goes see-through; in 3D it is all as it was (`in_194`)", () => {
+test("sketching on a plane with a block between it and the camera: the block does not take the drawing and stays solid (`in_194`, `in_2146`)", () => {
   let s = createSession(kernel);
   const r = drawRectangle(scene(s), XY, [5, 0, 0], [25, 20, 0], [1, 0, 0], [0, 1, 0]);
   s = run(s, r.command);
@@ -92,7 +92,7 @@ test("sketching on a plane with a block between it and the camera: the block doe
   st = advance({ ...st, anim: st.anim ? { ...st.anim, t0: -1e6 } : null }, 1e6);
   assert.equal(st.cam.straight, true);
   st = reduce(st, { type: "begin", name: "rect" }, env);
-  assert.equal(frameOf(st, { w: 800, h: 600 }).fadeBody, true, "the body is see-through");
+  assert.equal(frameOf(st, { w: 800, h: 600 }).fadeBody, false, "the body stays solid while sketching (`in_2146`; see-through before, `in_194`)");
   const [x, y] = projector(st.cam, 800, 600).project([0, 10, 5]);
   const clicked = reduce(st, { type: "click", x, y, count: 1, shift: false }, env);
   assert.equal(clicked.tool!.plane, worldRef("YZ"), "the drawing is on the plane that was chosen, not on the face of the block in front of it");
