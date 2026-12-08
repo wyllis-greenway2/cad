@@ -26,11 +26,6 @@ const ICONS: Record<string, string> = {
   // the world orb (`in_463`): an eye (a click would show the world), a crossed eye (a click would put it away)
   eye: svg('<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>'),
   eyeOff: svg('<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 13.5l11-11"/>'),
-  // the modes of a sheet's icon (`in_459`): the plane edge on, and the half that is cut away dashed (above, below), no cut, invisible
-  sheetCutUp: svg('<path d="M2 10h12"/><path d="M3 6h10M3 3.5h10" stroke-dasharray="1.6 1.4" opacity=".7"/><path d="M8 8.4V7.6" />'),
-  sheetCutDown: svg('<path d="M2 6h12"/><path d="M3 10h10M3 12.5h10" stroke-dasharray="1.6 1.4" opacity=".7"/>'),
-  sheetPlain: svg('<path d="M2.5 11.5l3-7h8l-3 7z"/>'),
-  sheetHidden: svg('<path d="M2.5 11.5l3-7h8l-3 7z" stroke-dasharray="1.6 1.6" opacity=".6"/><path d="M2 2.5l12 11"/>'),
   mirror: svg('<path d="M8 1.5v13" stroke-dasharray="1.8 1.4"/><path d="M6.4 4.5L2.5 11.5h3.9z"/><path d="M9.6 4.5l3.9 7h-3.9z" fill="currentColor" fill-opacity=".35"/>'), // (a shape and its reflection across a dashed line: a mirror copy, `in_433`)
   sweep: svg('<path d="M3 13C3 8 9.6 9.4 9.6 4"/><path d="M6.4 13C6.4 9.6 13 10.6 13 4"/><path d="M3 13h3.4M9.6 4H13"/>'), // (a shape carried along a curved path: a sweep, `in_444`)
   loft: svg('<ellipse cx="8" cy="12" rx="5" ry="2.2"/><path d="M4.5 2.6h7v3.4h-7z"/><path d="M4.5 6L3.2 11M11.5 6l1.3 5"/>'), // (two sketches of different sizes joined: a loft, `in_431`)

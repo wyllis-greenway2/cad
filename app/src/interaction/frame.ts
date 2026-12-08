@@ -49,7 +49,7 @@ import { loftChips, loftStarts } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
 import { faceKinds, sizeKinds, optionsOf, similarOf } from "./options.ts";
 import { noticesOf } from "./notice.ts";
-import { sketchOfSelection, planeOfSketch } from "../operation/ownership.ts";
+import { sketchOfSelection, planeOfSketch, sketchIdOf } from "../operation/ownership.ts";
 import type { Notice } from "./notice.ts";
 import type { Option } from "./options.ts";
 import { sweepStart } from "./sweep.ts";
@@ -84,7 +84,7 @@ import { bodiesOfSelection } from "./objects.ts";
 import type { Bar, BarFacts } from "./bar.ts";
 import type { Suggestions } from "./suggest.ts";
 import type { Annotation } from "./annotations.ts";
-import { newFaces, sectionQuad, sectionNow, cutsNow, modeOf, sheetMoveOf, activePane } from "./control/section.ts";
+import { newFaces, sectionQuad, sectionNow, cutsNow } from "./control/section.ts";
 import { buildingText } from "./modeltool.ts";
 import { inUnits, entryOf, revolveEntries, loftEntries, previewFor, repeatEntries, moveEntries, moverPlaceEntries, mirrorEntries, scaleEntries, sectionEntries, stationEntries } from "./entry.ts";
 import { helperOf } from "./pattern.ts";
@@ -170,7 +170,7 @@ export interface Frame {
   selectionMoves: boolean;
   /** while a motion plays: the matrix the selected body is drawn by (the driver's, a follower's, or none for a body that stays), so what is highlighted goes with the body and not by the driver's matrix (`in_984`); null when there is no motion */
   selectionMatrix: number[] | null;
-  highlight: { sketching?: boolean; /** the open sketch: what belongs to it is lit through the bodies, all the time (`in_2164`) */ seeThrough?: string | null; /** what is selected is drawn through the bodies in front of it, for a moment after a row of a list chose it (`in_2022`) */ through?: number; /** the triangles of a body of several that is selected or pointed at, as ranges of the mesh's index list: every face of it, the teeth of a gear too, which are not parts (`in_867`) */ bodyTris?: Record<string, [number, number][]>; held?: readonly Ref[]; hover: Ref | undefined; hoverPoint: Vec3 | null; selection: readonly Ref[]; amber: readonly Ref[]; /** the parts of constraints a refused change would have broken, and how red they still are */ red: { refs: readonly Ref[]; alpha: number }; /** constraints that already held, asked for again: green, fading (`in_1103`) */ green: { refs: readonly Ref[]; alpha: number }; /** the copies a repeat that is open would make, drawn pulsing (`in_244`) */ temp: readonly Ref[]; spread: AppState["spread"]; };
+  highlight: { /** the other parts of the sketch of what is pointed at or selected, while no sketch is open (`in_2180`) */ mates?: readonly Ref[]; sketching?: boolean; /** the open sketch: what belongs to it is lit through the bodies, all the time (`in_2164`) */ seeThrough?: string | null; /** what is selected is drawn through the bodies in front of it, for a moment after a row of a list chose it (`in_2022`) */ through?: number; /** the triangles of a body of several that is selected or pointed at, as ranges of the mesh's index list: every face of it, the teeth of a gear too, which are not parts (`in_867`) */ bodyTris?: Record<string, [number, number][]>; held?: readonly Ref[]; hover: Ref | undefined; hoverPoint: Vec3 | null; selection: readonly Ref[]; amber: readonly Ref[]; /** the parts of constraints a refused change would have broken, and how red they still are */ red: { refs: readonly Ref[]; alpha: number }; /** constraints that already held, asked for again: green, fading (`in_1103`) */ green: { refs: readonly Ref[]; alpha: number }; /** the copies a repeat that is open would make, drawn pulsing (`in_244`) */ temp: readonly Ref[]; spread: AppState["spread"]; };
   preview: Preview | null;
   entry: Entry | null;
   /** the several value bubbles of a repeat being set up (one on each axis, or one by the rings) */
@@ -218,7 +218,7 @@ export interface Frame {
   wireframe: boolean;
   /** the cross section plane (`in_392`) and, while it is being chosen, the three planes offered */
   /** every cross section plane in the part, faint when it is not selected (`in_396`) */
-  sectionPlanes: { ref: Ref; /** a guide drawn for a tool (the mirror's plane), not a sheet: no icons */ guide?: true; selected: boolean; cutting: boolean; /** the mode of its icon (`in_459`): 0 cuts the half its normal points to, 1 the other half, 2 no cut, 3 invisible */ mode: 0 | 1 | 2; /** invisible: it cannot be pointed at (`in_466`) */ hidden: boolean; /** the state of its move icon, for the one that is selected */ move: 0 | 1; corners: Vec3[] }[];
+  sectionPlanes: { ref: Ref; /** a guide drawn for a tool (the mirror's plane), not a sheet: no icons */ guide?: true; selected: boolean; cutting: boolean; corners: Vec3[] }[];
   /** the sheets that are cutting the view (`in_416`, any number: `in_459`); the normal points to the half cut away */
   sections: { at: Vec3; n: Vec3; corners: Vec3[] }[];
   /** the constraints that could be put on the selected parts, as buttons by them (`in_195`) */
@@ -531,7 +531,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const hasBody = index.bodies.length > 0;
   // the handles follow what they drag, live (a body being moved takes its arrows with it)
   const raw = gizmoOf(s);
-  const live = s.op?.kind === "pushpull" || s.op?.kind === "extrude"; // (their arrows follow inside `gizmoOf`)
+  const live = s.op?.kind === "pushpull" || s.op?.kind === "extrude" || s.op?.kind === "offsetplane"; // (their arrows follow inside `gizmoOf`)
   const followedGizmo = raw && !live ? followed(raw, s.drag && "handle" in s.drag ? s.drag.handle : null, s.op?.value ?? null) : raw;
   // the arrows of a body's move that stood up by themselves come back at the kernel's box, which is still the old one for a moment after the drag: they stay where the body was drawn (`in_230`)
   const m = settling && !s.op && lastDrag?.matrix && activeOp(s)?.kind === "move" ? lastDrag.matrix : null;
@@ -623,6 +623,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     selectionMatrix: s.motion ? selectionMatrixOf(s.motion, selBodies) : null,
     selectionMoves: !!bodyMatrix && sel.length > 0 && sel.every((r) => { const p = sc.parts[r]; return !!p && (p.kind === "body" || p.origin === "body"); }),
     highlight: { sketching: !!(s.tool || s.sketchOn), ...(s.sketchOn ? { seeThrough: s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null } : {}), ...(s.through !== null ? { through: throughNow(s.through, now) } : {}), bodyTris: sizing ? {} : bodyTrisOf(sc, s.session.outcome, [s.session.hover, ...sel]), hover: s.motion || sizing ? undefined : s.session.hover, /* (a visible sheet lights the blue hover disc as every surface does, `in_470`) */ hoverPoint: s.motion ? null : s.hoverPoint, selection: s.moverSphere || sizing ? [] : [...sel.filter((r) => !isSectionPlane(sc, r)), ...(s.op?.twoDist ? [chosenFace(sceneOf(s.op.made ? undone(s.session) : s.session), s.op)?.ref].filter((r): r is Ref => !!r) : [])], /* (the face the first distance is along is lit like a selected face, `dec_chamfer_two_distances`) */ /* (the object is not what is selected while the mover is oriented: it is only drawn as wireframe, `in_421`) */ // (a cross section plane is drawn by its own faint quad, not lit like a face, `in_396`)
+    mates: s.sketchOn || s.tool || s.motion ? [] : sketchMates(sc, [s.session.hover, ...sel]),
     held: [...new Set([...focusParts(sc, s.focus), ...focusParts(sc, s.hoverMark)])], // (what a made constraint ties, its bubble open or pointed at: green, the colour of what is applied; amber is for what is on offer, `in_1916`)
     amber: [...new Set([...s.bodySnap.map((b) => b.target).filter((r) => r in sc.parts), ...(s.op?.kind === "loft" ? loftStarts(sceneOf(s.session), s.op) : []), ...(s.op?.kind === "sweep" ? sweepStart(sceneOf(s.session), s.op) : []), ...(s.hoverMark?.startsWith("offer:") ? ([...offered, ...recentOne].find((i) => `offer:${i.id}` === s.hoverMark)?.parts ?? []).filter((r) => r in sc.parts) : []), /* (an offer pointed at: what it would tie, `in_1908`) */ ...variableStart(sceneOf(s.op?.made ? undone(s.session) : s.session), s.op), ...[...(s.tool?.hints ?? []), ...(s.dragHint?.hints ?? []), ...(s.tool && s.tool.points.length === 2 ? (s.tool.ends ?? []).flat() : [])].flatMap((h) => h.ref ? [h.ref] : [])])], red: { refs: flash?.parts ?? [], alpha: flash ? 1 - flash.t : 0 }, green: { refs: flash?.greenParts ?? [], alpha: flash ? 1 - flash.t : 0 }, temp: s.repeat && !s.op ? temporaryParts(sceneOf(s.session), sc) : [], spread: s.spread },
     preview: mergedGuides(withMeasure(withGhost(previewFor(sc, s.tool), s) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : moveArrows.length ? { segments: [], guides: moveArrows, circle: null, cursor: null } : null), armed || typing || !!(s.drag && "handle" in s.drag) ? measureLine(shownOp, s.grab) : null)), // (the line and its two spots show only while the arrow is taken or its number is being typed, `in_2064`)  (the picture itself moves now: the thin rings that stood in for it are not needed)
@@ -656,7 +657,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     tool: s.tool ? { kind: s.tool.kind, label: ({ rect: "Rectangle", circle: "Circle", polygon: "Polygon", line: "Line", arc: "Curve", spline: "Spline", cam: "Cam", trim: "Trim", gear: "Gear", model: "Model" } as const)[s.tool.kind], made: s.tool.made ?? 0, drawing: s.tool.points.length > 0, done: (s.tool.made ?? 0) > 0 && s.tool.points.length === 0 } : null,
     wireframe: s.wireframe || (s.moverSphere && !!moverOp(s)) || s.op?.kind === "revolve" || s.op?.kind === "mirror" || s.op?.kind === "sweep" || s.op?.kind === "loft" || ((s.picking?.kind === "sweep" || s.picking?.kind === "loft") && !!pickingOp(s)) /* (what a sweep would make is drawn as wireframe, not as a made body, `in_529`, `in_530`) */ || /* the object goes wireframe while the mover itself is oriented, `in_421` */ (s.op?.kind === "hollow" && !!s.drag && "handle" in s.drag), // (the body fades to wireframe while the wall is pulled, so the wall can be seen, `in_394`)
     sections: cutsNow(s).map((c) => ({ at: c.centre, n: c.n, corners: sectionQuad(c.centre, c.n, c.extent) })),
-    sectionPlanes: [...index.sections.filter((p) => p.extent !== undefined).map((p) => { const pl = p; return { ref: pl.ref, selected: sectionNow(s)?.ref === pl.ref, cutting: !!pl.cut, mode: modeOf(pl), hidden: !!pl.hidden, move: sheetMoveOf(s, pl.ref), corners: s.sectionLive && s.sectionLive.ref === pl.ref ? sectionQuad(s.sectionLive.centre, s.sectionLive.n, pl.extent!) : [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, k]) => add(add(pl.at, scale(pl.u, a! * pl.extent!)), scale(pl.v, k! * pl.extent!)) as Vec3) }; }), ...mirrorGuide(s)],
+    sectionPlanes: [...index.sections.filter((p) => p.extent !== undefined).map((p) => { const pl = p; return { ref: pl.ref, selected: sectionNow(s)?.ref === pl.ref, cutting: !!pl.cut, corners: s.sectionLive && s.sectionLive.ref === pl.ref ? sectionQuad(s.sectionLive.centre, s.sectionLive.n, pl.extent!) : [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, k]) => add(add(pl.at, scale(pl.u, a! * pl.extent!)), scale(pl.v, k! * pl.extent!)) as Vec3) }; }), ...mirrorGuide(s)],
     fadeBody: fadeBodyOf(s, outcome.kernel?.mesh ?? null),
     worldHidden: s.worldHidden,
     hardMarks: sc.hard?.length ? Object.values(sc.parts).flatMap((p) => {
@@ -670,7 +671,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
       return [{ ref: p.ref, at: [at[0] + sh[0], at[1] + sh[1], at[2] + sh[2]] as Vec3, ...over, ...(bump ? { bumps: bump.names } : {}) }];
     }) : [],
     panes: s.cam.straight || s.worldHidden ? [] : WORLD_NAMES.map((name) => ({ name, corners: paneCorners(name), active: name === s.world, hover: name === s.paneHover })),
-    gizmo: gizmo ? { handles: gizmo.handles, pulse: s.moverSphere ? "pivot" : s.op?.kind === "revolve" ? "rev:orb" : undefined, /* (only the orient mode pulses, and the revolve's orb that is ready to be oriented; the mirror's and the copies' orbs do not, `in_439`) */ hover: s.gizmoHover, active: s.drag && "handle" in s.drag ? s.drag.handle.id : null, chosen: armed ? s.handleSel! : s.op?.kind === "revolve" && !s.moverSphere ? `rev:turn:${"xyz"[s.op.axis]}` : s.op?.kind === "rotate" ? `rot:${"xyz"[s.op.axis]}` : null /* (a move's arrows are lit by being chosen, `locked`, and by nothing else: the arrow of the axis the move happens to have looked chosen when it was not, `in_2020`) */, locked: s.repeat && !s.op && s.repeat.op.kind === "linear" && s.repeat.chosen ? [`lin:${s.repeat.chosen.slice(4, 5)}`, `cnt:${s.repeat.chosen.slice(4, 5)}`] : [...s.lockAxes.map((k) => `move:${"xyz"[k]}`), ...(activePane(s) ? [activePane(s)!] : [])] } : null,
+    gizmo: gizmo ? { handles: gizmo.handles, pulse: s.moverSphere ? "pivot" : s.op?.kind === "revolve" ? "rev:orb" : undefined, /* (only the orient mode pulses, and the revolve's orb that is ready to be oriented; the mirror's and the copies' orbs do not, `in_439`) */ hover: s.gizmoHover, active: s.drag && "handle" in s.drag ? s.drag.handle.id : null, chosen: armed ? s.handleSel! : s.op?.kind === "revolve" && !s.moverSphere ? `rev:turn:${"xyz"[s.op.axis]}` : s.op?.kind === "rotate" ? `rot:${"xyz"[s.op.axis]}` : null /* (a move's arrows are lit by being chosen, `locked`, and by nothing else: the arrow of the axis the move happens to have looked chosen when it was not, `in_2020`) */, locked: s.repeat && !s.op && s.repeat.op.kind === "linear" && s.repeat.chosen ? [`lin:${s.repeat.chosen.slice(4, 5)}`, `cnt:${s.repeat.chosen.slice(4, 5)}`] : [...s.lockAxes.map((k) => `move:${"xyz"[k]}`)] } : null,
     similar: similarOf(s),
     toolpath: s.preview ? previewView(s.preview.toolpath, s.preview.at) : null,
     motionBar: s.motion ? { amount: shownAmount(s.motion), lo: s.motion.lo, hi: s.motion.hi, kind: s.motion.kind, playing: s.motion.playing, speedK: s.motion.speedK ?? 1, noteDetail: s.motion.contact?.jam ? `${s.motion.contact.jam}: click to see where` : null, reversed: s.motion.speed < 0, springs: springsOf(sc, s.motion), links: s.motion.mate ? linksOf(sc, s.motion.mate, s.motion.kind).map((l) => ({ id: l.id, ratio: l.k, kind: l.kind })) : [], label: `${s.motion.kind === "turn" ? "turned" : "slid"} ${steadyNumber(shownAmount(s.motion))}${s.motion.kind === "turn" ? "°" : " mm"}`, note: motionNote(s.motion), fix: { offer: !s.motion.fix && fixOffered(sceneOf(s.session), s.session.outcome, s.motion), step: s.motion.fix ? (() => { const f = s.motion.fix!.plan.fixes[s.motion.fix!.i]; return f ? { text: f.text, n: s.motion.fix!.i + 1, of: s.motion.fix!.plan.fixes.length, how: f.how } : null; })() : null } } : null,
@@ -723,12 +724,9 @@ function barFacts(s: AppState, sc: Scene, sel: readonly Ref[], selBodies: Readon
     return { ref: p.ref, top: [(p.bbox!.min[0] + p.bbox!.max[0]) / 2, (p.bbox!.min[1] + p.bbox!.max[1]) / 2, p.bbox!.max[2]] as Vec3, ...(birth ? { sketch: { step: birth.id, on: s.showSketch === birth.id } } : {}) };
   });
   const drives = bodies.length === 1 ? animated(sc).get(bodies[0]!.ref) : undefined;
-  const sec = sectionNow(s);
-  const sh = sec ? sc.parts[sec.ref] : undefined;
-  const sheet = sec && sh?.kind === "plane" && sh.extent !== undefined ? { ref: sec.ref, mode: modeOf(sh), hidden: !!sh.hidden, move: sheetMoveOf(s, sec.ref), corner: sh.at } : null;
   const cutOf = cutGhosts(sc).find((g) => g.parts.length > 0 && g.parts.every((p) => sel.includes(p)));
   const cutAt = cutOf ? ((): Vec3 => { const t = cutOf.tris; let [x, y, z, hi] = [0, 0, 0, -Infinity]; for (let i = 0; i + 2 < t.length; i += 3) { x += t[i]!; y += t[i + 1]!; z += t[i + 2]!; hi = Math.max(hi, t[i + 2]!); } const n = t.length / 3; return [x / n, y / n, hi]; })() : null;
-  return { cut: cutOf && cutAt ? { step: cutOf.step, both: cutOf.both, at: cutAt } : null, bodies: sheet ? [] : bodies, play: drives ? { body: bodies[0]!.ref, playing: !!s.motion && s.motion.body === drives && s.motion.playing } : null, consFor: s.consFor, consOn: s.bodyConstraints, face: sel.length === 1 && sc.parts[sel[0]!]?.kind === "plane" && sc.parts[sel[0]!]?.origin === "body" ? sel[0]! : null, sheet, gear: gear ? { part: gear.part, at: gear.at, items: gear.items } : null };
+  return { cut: cutOf && cutAt ? { step: cutOf.step, both: cutOf.both, at: cutAt } : null, bodies, play: drives ? { body: bodies[0]!.ref, playing: !!s.motion && s.motion.body === drives && s.motion.playing } : null, consFor: s.consFor, consOn: s.bodyConstraints, face: sel.length === 1 && sc.parts[sel[0]!]?.kind === "plane" && sc.parts[sel[0]!]?.origin === "body" ? sel[0]! : null, gear: gear ? { part: gear.part, at: gear.at, items: gear.items } : null };
 }
 const withFlashed = (list: Annotation[], sc: Scene, flash: FlashFrame | null): Annotation[] => {
   if (!flash) return list;
@@ -736,12 +734,20 @@ const withFlashed = (list: Annotation[], sc: Scene, flash: FlashFrame | null): A
   return [...list, ...annotationsOf(sc, [...new Set([...flash.victims, ...flash.culprits, ...(flash.green ?? [])])]).filter((a) => !have.has(a.id)), ...(flash.ghosts ?? []).filter((a) => !have.has(a.id))]; // (a bubble that pops is of a constraint that is gone: shown as it was)
 };
 /** The small plane drawn for the mirror's chosen arrow (`in_437`): a square across that axis where the plane stands, a little bigger than what is mirrored. */
+/** The drawn corners, lines and circles of the sketches that the parts named belong to, except those parts themselves (`in_2180`). */
+function sketchMates(sc: Scene, named: readonly (Ref | undefined)[]): Ref[] {
+  const refs = named.filter((r): r is Ref => !!r && sc.parts[r]?.origin === "drawn");
+  const ids = new Set(refs.map((r) => sketchIdOf(sc, r)).filter((k): k is string => !!k));
+  if (!ids.size) return [];
+  const skip = new Set(refs);
+  return Object.values(sc.parts).filter((p) => p.origin === "drawn" && !!p.sketch && ids.has(p.sketch) && !skip.has(p.ref) && (p.kind === "line" || p.kind === "circle" || p.kind === "corner") && !(p as { derived?: boolean }).derived).map((p) => p.ref);
+}
 function mirrorGuide(s: AppState): Frame["sectionPlanes"] {
   const op = s.op;
   const pl = op && op.kind === "mirror" ? mirrorPlane(op) : null;
   if (!op || !pl || !op.mirrorBox) return [];
   const ext = Math.max(...[0, 1, 2].map((i) => op.mirrorBox!.hi[i]! - op.mirrorBox!.lo[i]!), 1) * 1.3;
-  return [{ ref: "mirror" as Ref, guide: true, mode: 2 as const, hidden: false, move: 0 as const, selected: true, cutting: false, corners: sectionQuad(pl.p, pl.n, ext) }];
+  return [{ ref: "mirror" as Ref, guide: true, selected: true, cutting: false, corners: sectionQuad(pl.p, pl.n, ext) }];
 }
 /** What the orient mode's bubbles show (`in_439`): all three positions and turns while the whole orb is moved and a moment after (fading), else only the value of the arrow or ring that was clicked. */
 function orbShow(s: AppState, now: number | undefined): { all: false; handle: string | null } | { all: true; opacity: number } {

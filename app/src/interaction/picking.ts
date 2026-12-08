@@ -89,7 +89,7 @@ export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = 
   };
   // (a drawn piece of a line of a sketch that is hidden, shown again to outline a region: it can be pointed at, and a click on it takes its line and shows its sketch, `in_2083`)
   const hiddenPiece = (p: Part): boolean => { if (p.origin !== "drawn") return false; const src = sourcesOf(scene, p.ref); return src.length > 0 && src.every((q) => used.has(q)); };
-  const parts = Object.values(scene.parts).filter((p) => !before(p) && !(p.kind === "circle" && p.derived) && !inHiddenBody(scene, p) && !(opts.world && p.origin === "world" && p.kind === "plane" && p.infinite && p.ref !== opts.world) && !used.has(p.ref) && !(p.kind === "plane" && !!p.section && !!p.hidden) && !(p.kind === "corner" && p.derived) && !(p.kind === "line" && p.derived && !hiddenPiece(p)) && !(p.kind === "corner" && p.origin === "body" && seamsOf(scene).has(p.ref)));
+  const parts = Object.values(scene.parts).filter((p) => !before(p) && !(p.kind === "circle" && p.derived) && !inHiddenBody(scene, p) && !(opts.world && p.origin === "world" && p.kind === "plane" && p.infinite && p.ref !== opts.world) && !used.has(p.ref) && !(p.kind === "plane" && !!p.section) && !(p.kind === "corner" && p.derived) && !(p.kind === "line" && p.derived && !hiddenPiece(p)) && !(p.kind === "corner" && p.origin === "body" && seamsOf(scene).has(p.ref)));
   // surfaces first: only the nearest one counts, plus anything flush with it (a shape drawn on a face, a pane lying in a face); things behind it are hidden
   const surfaces: { p: Part; t: number }[] = [];
   for (const p of parts) {
@@ -135,6 +135,20 @@ export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = 
       if (at && !visible(at)) continue;
     }
     out.push({ ref: p.ref, kind: p.kind, rank, score: d });
+  }
+  // a cross section plane is nothing but its frame: the pointer finds the plane only at the four edges of its square, and what lies inside it is whatever is behind (`in_2179`)
+  for (const p of Object.values(scene.parts)) {
+    if (p.kind !== "plane" || !p.section || p.extent === undefined) continue;
+    const q = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, k]) => pv.project(add(add(p.at, scale(p.u, a! * p.extent!)), scale(p.v, k! * p.extent!))));
+    let best = Infinity;
+    for (let i = 0; i < 4; i++) {
+      const [a, b] = [q[i]!, q[(i + 1) % 4]!];
+      const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+      const len2 = dx * dx + dy * dy;
+      const k = len2 < 1e-9 ? 0 : Math.min(1, Math.max(0, ((pv.x - a[0]) * dx + (pv.y - a[1]) * dy) / len2));
+      best = Math.min(best, Math.hypot(pv.x - (a[0] + k * dx), pv.y - (a[1] + k * dy)));
+    }
+    if (best <= opts.lineTol) out.push({ ref: p.ref, kind: p.kind, rank: 1, score: best });
   }
   for (const c of opts.centres ?? []) {
     const [x, y] = pv.project(c.at);

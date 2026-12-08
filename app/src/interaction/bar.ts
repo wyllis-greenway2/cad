@@ -21,34 +21,15 @@ export interface BarFacts {
   consOn: readonly Ref[];
   /** the one face of a body that is selected: it has the lock for its constraints too (`in_1177`) */
   face: Ref | null;
-  /** the sheet that is selected: its mode, whether it is invisible, what its move icon has the handles in, and its first corner */
-  sheet: { ref: Ref; mode: 0 | 1 | 2; hidden: boolean; move: 0 | 1; corner: Vec3 } | null;
   gear: { part: Ref; at: Vec3; items: BarGear["items"] } | null;
   /** the figure of a cut is selected (its ghost was clicked): the step, whether it goes both ways, and where its row stands (`dec_cut_tools`, `in_1348`) */
   cut?: { step: string; both: boolean; at: Vec3 } | null;
 }
 
-const MODE_ICON = ["sheetCutUp", "sheetCutDown", "sheetPlain"] as const;
-const MODE_TITLE = [
-  "Cuts away the half the plane faces (tap for the next mode)",
-  "Cuts away the other half (tap for the next mode)",
-  "Does not cut (tap for the next mode)",
-] as const;
-const MOVE_TITLE = [
-  "Its arrows move it along x, y and z; tap to turn it with the rings instead",
-  "Its rings turn it about x, y and z; tap to move it with the arrows instead",
-] as const;
-
 /** The row: the icons of what is selected, in a fixed order (the same place for the same icon), where the row is anchored, and the gear. Null when there is nothing to put in it. */
 export function barOf(f: BarFacts, suggestAt: Vec3 | null): Bar | null {
   const icons: BarIcon[] = [];
-  if (f.sheet) {
-    const sh = f.sheet;
-    icons.push({ id: `sheet:mode:${sh.ref}`, icon: MODE_ICON[sh.mode], title: MODE_TITLE[sh.mode] });
-    icons.push({ id: `sheet:visible:${sh.ref}`, icon: sh.hidden ? "eyeOff" : "eye", title: sh.hidden ? "Invisible: it cannot be pointed at; tap to make it visible" : "Visible; tap to make it invisible" });
-    icons.push({ id: "sheet:move", icon: sh.move === 0 ? "move" : "rotate", title: MOVE_TITLE[sh.move] });
-    icons.push({ id: `sheet:delete:${sh.ref}`, icon: "trash", title: "Delete this plane" });
-  } else if (f.bodies.length === 1) {
+  if (f.bodies.length === 1) {
     const b = f.bodies[0]!;
     // (no eye on the body itself: a body is hidden and shown with the eye of its row in the History list, as a sketch is, `in_2005`)
     // (no pencil for its sketch and no lock for its constraints on the body either, `in_2016`: the sketch is shown from its row)
@@ -57,6 +38,6 @@ export function barOf(f: BarFacts, suggestAt: Vec3 | null): Bar | null {
   if (f.cut) icons.push({ id: `cut:both:${f.cut.step}`, icon: "cutBoth", title: f.cut.both ? "This cut goes through both ways from its plane: tap to cut one way again" : "This cut goes one way from its plane: tap to cut through both ways", ...(f.cut.both ? { on: true as const } : {}) });
   const gear = f.gear ? { part: f.gear.part, items: f.gear.items } : null;
   if (!icons.length && !gear) return null;
-  const at = suggestAt ?? (f.sheet ? f.sheet.corner : f.gear ? f.gear.at : f.bodies[0]?.top ?? f.cut?.at ?? null);
+  const at = suggestAt ?? (f.gear ? f.gear.at : f.bodies[0]?.top ?? f.cut?.at ?? null);
   return { at, icons, gear };
 }

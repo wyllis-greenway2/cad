@@ -26,6 +26,8 @@ export interface Highlight {
   selection: readonly Ref[];
   /** the parts a focused relation ties the selection to */
   amber?: readonly Ref[];
+  /** the other parts of the sketch of what is pointed at or selected, with no sketch open: faint amber, so what belongs together shows (`in_2180`) */
+  mates?: readonly Ref[];
   /** the parts a constraint that is made ties, while its bubble is pointed at or open: green, the colour of what is applied (`in_1916`) */
   held?: readonly Ref[];
   /** what a refused change would have broken: mild red, fading */
@@ -37,7 +39,7 @@ export interface Highlight {
   /** the last selected surface spreads its colour from where it was clicked */
   spread: { ref: Ref; point: Vec3; startMs: number } | null;
 }
-type Kind = "select" | "hover" | "amber" | "held" | "red" | "green" | "temp";
+type Kind = "select" | "hover" | "amber" | "held" | "red" | "green" | "temp" | "mates";
 
 const AXIS_LEN = 30; // the world axes are lines too: pointing at one highlights it to that length
 const { tied: AMBER, refused: RED, held: GREEN, copies: TEMP, dot: DOT } = settings.theme.sketch;
@@ -51,11 +53,7 @@ function fillTriangles(s: Scene, ref: Ref, kind: Kind, body: { vertices: Float32
   const p = s.parts[ref];
   if (!p) return null;
   if (p.origin === "world" && kind === "select") return null; // a world plane is never filled blue when picked (`in_116`); the hover ring still shows
-  if (p.kind === "plane" && p.section && p.extent !== undefined) { // a sheet (`in_466`): the blue disc follows the pointer over it as on every surface; picked, it is not filled
-    if (kind !== "hover") return null;
-    const q = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, b]) => [p.at[0] + p.u[0] * a! * p.extent! + p.v[0] * b! * p.extent!, p.at[1] + p.u[1] * a! * p.extent! + p.v[1] * b! * p.extent!, p.at[2] + p.u[2] * a! * p.extent! + p.v[2] * b! * p.extent!]);
-    return [...q[0]!, ...q[1]!, ...q[2]!, ...q[0]!, ...q[2]!, ...q[3]!];
-  }
+  if (p.kind === "plane" && p.section && p.extent !== undefined) return null; // a cross section plane is only its frame, never filled (`in_2179`)
   if (p.kind === "body" && body && ranges) { // one body of several: all its triangles, from the kernel's faces of it
     const tris: number[] = [];
     for (const [start, count] of ranges) for (let k = start; k < start + count; k++) { const ix = body.triangles[k]!; tris.push(body.vertices[ix * 3]!, body.vertices[ix * 3 + 1]!, body.vertices[ix * 3 + 2]!); }
@@ -156,7 +154,7 @@ export function highlightKey(h: Highlight, nowMs: number, unit: number, stamp: s
   if (h.temp?.length || h.red?.refs.length || h.green?.refs.length) return null;
   const spreading = !!h.spread && nowMs - h.spread.startMs < settings.orb.fillMs + 50;
   if (spreading) return null;
-  return JSON.stringify([stamp, unit, h.through ?? 0, h.seeThrough, h.hover ?? null, h.hoverPoint, !!h.sketching, h.selection, h.amber ?? [], h.held ?? [], h.spread ? [h.spread.ref, h.spread.point] : null]);
+  return JSON.stringify([stamp, unit, h.through ?? 0, h.seeThrough, h.hover ?? null, h.hoverPoint, !!h.sketching, h.selection, h.amber ?? [], h.mates ?? [], h.held ?? [], h.spread ? [h.spread.ref, h.spread.point] : null]);
 }
 
 /** What a part is drawn as, kept to be drawn together: the lines of one look are one object, and so are the balls (a selected gear is 800 parts, and was 800 objects built again for every frame). */
@@ -217,7 +215,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
         return;
       }
     }
-    const tris = kind === "amber" || kind === "held" || kind === "red" || kind === "green" || kind === "temp" ? null : fillTriangles(s, ref, kind, body, h.bodyTris?.[ref]);
+    const tris = kind === "amber" || kind === "mates" || kind === "held" || kind === "red" || kind === "green" || kind === "temp" ? null : fillTriangles(s, ref, kind, body, h.bodyTris?.[ref]);
     if (!tris && p.origin === "world" && p.kind === "plane") return; // nothing to draw for a picked world plane (its tint is the pulse below)
     if (tris && kind === "hover" && p.kind === "face" && p.origin === "drawn") {
       // a closed sketch under the pointer fills with teal all over: it is closed and can be extruded (`in_194`); the ring still follows the pointer on it
@@ -234,8 +232,8 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
     if (tris) return void overlay.add(surfaceOrb(kind, ref, tris, h, unit, nowMs));
     const o = outlineOf(get, p);
     const w = kind === "select" ? settings.pick.edgeWidthPx : settings.pick.edgeHoverWidthPx;
-    const col = kind === "amber" ? AMBER : kind === "red" ? RED : kind === "green" || kind === "held" ? GREEN : kind === "temp" ? TEMP : tealHex;
-    const alpha = kind === "red" ? h.red?.alpha ?? 1 : kind === "green" ? h.green?.alpha ?? 1 : kind === "temp" ? 0.5 + 0.4 * Math.sin(nowMs / 280) : 1; // (the copies breathe: they are not there yet)
+    const col = kind === "amber" || kind === "mates" ? AMBER : kind === "red" ? RED : kind === "green" || kind === "held" ? GREEN : kind === "temp" ? TEMP : tealHex;
+    const alpha = kind === "red" ? h.red?.alpha ?? 1 : kind === "green" ? h.green?.alpha ?? 1 : kind === "temp" ? 0.5 + 0.4 * Math.sin(nowMs / 280) : kind === "mates" ? 0.4 : 1; // (the copies breathe: they are not there yet)
     const wide = kind === "red" || kind === "green" || kind === "temp" ? 3.4 : w;
     const b = batchFor(kind, col, wide, true, alpha);
     if (o.shape === "point") batchFor(kind, col, 0, true, alpha).balls.push({ at: o.at, radius: unit * settings.pick.vertexScale * (kind === "select" ? settings.pick.vertexSelectScale : 1) });
@@ -247,6 +245,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
   // the middle of a circle or an arc is always shown: a small dot, so it can be picked to line the curve up with other things (`in_159`). It is in `marks`, not in `overlay`: a body dragged on the graphics card moves the overlay (its highlight) by the body's matrix, and a dot of a sketch that is not the body's must not go with it (what is the body's is already carried in the scene shown)
   const dots = h.sketching ? centreDots(s) : [];
   if (dots.length) { const d = spheresAt(dots.map((at) => ({ at, radius: unit * settings.pick.vertexScale * 0.7 })), DOT, true); if (h.seeThrough !== undefined) d.userData.through = true; marks.add(d); }
+  for (const r of h.mates ?? []) mark(r, "mates");
   for (const r of h.amber ?? []) mark(r, "amber");
   for (const r of h.held ?? []) mark(r, "held");
   for (const r of h.red?.refs ?? []) mark(r, "red");

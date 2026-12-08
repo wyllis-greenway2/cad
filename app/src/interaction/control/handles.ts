@@ -27,7 +27,7 @@ import { orbSpotsOf, snapOrb } from "../orbsnap.ts";
 import { objectOf, bodyCentre } from "../objects.ts";
 import { runOp } from "../runop.ts";
 import { sectionGizmo } from "../gizmo.ts";
-import { draggedSection, sectionNow, placeSection, sheetMoveOf } from "./section.ts";
+import { draggedSection, sectionNow, placeSection } from "./section.ts";
 import { withPose, hasOrb, moverOp, putMover } from "./pose.ts";
 import { patternBase, dragPattern, panePattern, liveRepeat, advanceHelp } from "../pattern.ts";
 import type { Op } from "../operations.ts";
@@ -71,10 +71,12 @@ export function gizmoOf(s: AppState): Gizmo | null {
   if (s.tool && !s.op) return null; // (a sketch tool is on: what is selected does not offer its handles under it)
   const op = activeOp(s);
   const sec = sectionNow(s);
-  if (sec && !s.op && !s.repeat && !op) return sectionGizmo(sec.centre, s.cam, sec.n, sheetMoveOf(s, sec.ref)); // (the mover's arrows or rings, its three panes, and the arrow along the normal of a plane turned off the axes: `in_392`, `in_459`, `in_1129`)
+  if (sec && !s.op && !s.repeat && !op) return sectionGizmo(sec.centre, s.cam); // (the regular orb: arrows along x, y, z and the sphere, `in_2179`)
   // looking straight at a plane (orthographic) the push / pull arrow points at you: it goes away (`in_137`)
   if (op && s.cam.straight && (op.kind === "pushpull" || op.kind === "extrude") && (!op.normal || Math.abs(dot(basis(s.cam).forward, normalize(op.normal))) > 0.9)) return null; // (only when it points at you: the arrow of a wall seen from the side is still there, `in_2064`)
-  const g0 = op ? gizmoFor(sceneOf(s.session), op, s.cam, s.moverSphere && hasOrb(op.kind)) : null; // (the sphere selected: its own arrows are there, `in_416`)
+  const g00 = op ? gizmoFor(sceneOf(s.session), op, s.cam, s.moverSphere && hasOrb(op.kind)) : null; // (the sphere selected: its own arrows are there, `in_416`)
+  // an offset plane's arrow stands in the plane at about the middle of the view, not at the middle of the plane (which can be hidden behind the world's own arrows or off the screen, `in_2179`)
+  const g0 = g00 && op?.kind === "offsetplane" && op.origin && op.normal ? (() => { const n = normalize(op.normal), by = scale(n, -dot(n, sub(s.cam.target, op.origin))), to = add(s.cam.target, by); const mv = sub(to, op.origin); return { centre: add(g00.centre, mv), handles: g00.handles.map((h) => ({ ...h, points: h.points.map((q) => add(q, mv)) })) }; })() : g00;
   // the arrow stands where the part was clicked (`in_1946`, `in_1950`, as in the rebuild), not in its middle: on a flat face of a push / pull or an extrude, moved across the face; on a round wall, turned about the wall's axis and slid
   // along it; on an edge to round or chamfer, slid along a straight edge or turned round a rim. The pull is the same wherever the arrow stands. A part picked another way (a box, the step list) has no such place and keeps the
   // middle. The operation's own origin is left alone: the step is made from it.
@@ -146,7 +148,7 @@ export function gizmoOf(s: AppState): Gizmo | null {
   })();
   const g = g0; // (a linear repeat shows all three arrows from the start, `in_382`; the helper bubbles only point at one)
   // the arrow of a push / pull or an extrude stands where the face is now: out by the value so far (it stays there when you let go, until the operation ends)
-  const shown0 = g && op && op.normal && (op.kind === "pushpull" || op.kind === "extrude" || op.kind === "offset" || op.kind === "hollow") ? followed(g, { dir: op.normal, kind: "arrow", id: "pull" }, op.value) : g;
+  const shown0 = g && op && op.normal && (op.kind === "pushpull" || op.kind === "extrude" || op.kind === "offset" || op.kind === "hollow" || op.kind === "offsetplane") ? followed(g, { dir: op.normal, kind: "arrow", id: "pull" }, op.value) : g;
   const shown = shown0 && grabMove ? movedBy(shown0, grabMove) : shown0; // (after it has gone out by the value: a round wall's arrow is turned with that, so it goes out its own way)
   // a body that is free to turn and slide on a mate has the ring and the arrow of its joint as well (`in_323`)
   const sel = selectionOf(s.session);
@@ -353,9 +355,9 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     return { ...s, op: { ...s.op, axes, axis: k, value: r.value, typed: "" } };
   }
   if ("value" in r && s.op.kind === "scale") return { ...s, op: { ...s.op, axes: undefined, value: Math.round((s.drag.base + r.value) * 1e6) / 1e6, typed: "", rot: ["", "", ""] as [string, string, string] } }; // (the diagonal: all together again)
-  if ("value" in r && (s.op.kind === "pushpull" || s.op.kind === "extrude") && s.op.origin && s.op.normal) { // a face that is pulled stops in the plane of another body's face when it is near it (`in_2018`)
+  if ("value" in r && (s.op.kind === "pushpull" || s.op.kind === "extrude" || s.op.kind === "offsetplane") && s.op.origin && s.op.normal) { // a face that is pulled stops in the plane of another body's face when it is near it (`in_2018`); so does an offset plane, which is pulled to the faces it comes next to (`in_2179`)
     const v = Math.round((s.drag.base + r.value) * 1e6) / 1e6;
-    const hit = pullSnap(sceneOf(s.session), s.op.origin, s.op.normal, v, s.op.parts, s.op.made ? s.drag.base : null, nearTolMm(s.cam), onPage(pr, env));
+    const hit = pullSnap(sceneOf(s.session), s.op.origin, s.op.normal, v, s.op.parts, s.op.made && s.op.kind !== "offsetplane" ? s.drag.base : null, nearTolMm(s.cam), onPage(pr, env));
     return { ...s, bodySnap: hit ? [hit.snap] : [], op: { ...s.op, value: hit ? hit.value : v, typed: "", rot: ["", "", ""] as [string, string, string] } };
   }
   if ("value" in r && s.op.kind === "edge") { // the first way the arrow is pulled makes the kind that was chosen (Fillet unless Chamfer was), the other way the other kind (`in_2133`, `in_2138`)

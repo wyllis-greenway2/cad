@@ -8491,9 +8491,31 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 (asks: the perpendicular bisector snap to be finished beyond `snapOnPlane`, and the body's see-through highlight to fade out as a sketch's does)
 
 ## in_2179 — 2026-12-08 — directive
+> Can you help me work on the cross section tool? Lets make it simpler. So first lets make it so that the cross section plane is always completely invisible and non reactive except for a wireframe frame around the outside edge. This part is selectable to select the cross section plane. Also lets simplify its icon set entirely away. get rid of all of them. instead lets make it use the regular xyz orb on selection and not the special one with the little panes. Instead whatever arrow you select should just set the cut plane normal to that arrow, and pulling moves it. Ever other click on the same arrow should toggle the cut direction 180 degrees.
+>
+> Also a few other issues. When you sketch, and offset the sketch plane, the arrow in the middle of the sketch plane to drag jumps back to its original position after drag. It should stay in the sketch plane. Also offsetting the sketch plane can put the offset arrow in really hard to see places, like exactly in the middle of the world xyz plane arrow which obviously makes it virtually invisible. Instead can we just always have it show the arrow in the middle of the camera view aprox? Also if the cut to sketch plane mode is on, it should live cut while it live moves the plane when you pull the arrow. Also can we have it so that the sketch plane drag offers snapping to near and parallel surfaces it comes next to?
+>
+> Can we make the dashing on the faded dashed sketches use the same faded dashed sketch line that measured arrows use on sketching? that way we keep our total set of visual modes smaller and simpler.
+(asks: cross section plane invisible except a wireframe frame, which selects it; its icons removed; the regular orb on selection, an arrow sets the cut normal and pulling moves it, a second click on the same arrow flips the cut; the sketch-plane offset arrow stays in the plane after a drag, is shown near the middle of the camera view, cuts live while pulled when cut-to-sketch-plane is on, and snaps to near parallel surfaces; faded dashed sketches use the same dash as measured arrows)
+
+## in_2180 — 2026-12-08 — directive
+> a few other details, when you rotate in the world, the xyz icons in the center bottom of the screen fade into the one you are most normal to. it uses a fading blue border, however we also have a blue border on the selected one which can be confusing. to make it more obvious that it is trying to show what you are viewing but not selected, can we have the fading borders be dashed? 
+>
+> Also it is still not very clear which sketch parts belong to a sketch. Because of this, when no sketch is active, can we have it so that a hovered or selected sketch part faintly highlights the other parts on the same sketch in faded amber?
+(asks: the fading border of the bottom XYZ view buttons, which shows the view you are most normal to, to be dashed so it differs from the selected one's blue border; with no sketch active, a hovered or selected sketch part to faintly light the other parts of its sketch in faded amber)
+
+## in_2181 — 2026-12-08 — directive
+> okay can you help me audit the total number of different orb types the app uses? there are apparently a billion and the one used for the cross section plane is not the normal one used for body movement.
+(asks: an audit of every kind of orb the app uses, including how the cross section plane's orb differs from the one a body's move uses)
+
+## in_2182 — 2026-12-08 — directive
+> Okay so for the orbs with handles, can we simplify that set into basically one orb that uses the current one used for body movements. However it can optionally have repeat / shift arrows added (those are the second arrows added for repeat patterns or rotate shift amount) Will that work for everything? basically just one orb with optional extra arrows and also an option additional view state that shows shows both rotate and zyx arrows at the same time? Also can we have it so that when you select sketch plane offset it auto goes to a 3d perspective on it?
+(asks: whether the orb handle sets can be one orb, the body move orb, with optional extra repeat / shift arrows and an extra view state showing the rotate rings and the xyz arrows together; and the Offset plane operation to turn the view to a 3D perspective of the plane when it is chosen)
+
+## in_2183 — 2026-12-08 — directive
 > okay now work on the two distance arrow shake. it is really easy to reproduce, just apply a two distance chamfer to any straight edge and pull the arrows, the two arrows pull in and out in a shake on each pull drag and stop
 (asks: the two-distance arrows not to shake when pulled)
 
-## in_2180 — 2026-12-08 — directive
+## in_2184 — 2026-12-08 — directive
 > make the arrow tips follow the distance as I pull
 (asks: the tip of each two-distance arrow to stand at its distance and follow it as it is pulled)

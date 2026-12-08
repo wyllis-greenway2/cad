@@ -12,7 +12,7 @@ import { basis, position, projector, mixOf, eyeDistance, ORTHO_MIX } from "../in
 import type { Grid } from "../interaction/api.ts";
 import { createWorld } from "./world.ts";
 import { createPen, clearGroup, ringOf, sphereAt } from "./view/pen.ts";
-import { buildContent, setSketchSeen, type Plane3 } from "./view/content.ts";
+import { buildContent, setSketchSeen, setFadedDash, type Plane3 } from "./view/content.ts";
 import type { BodyMesh } from "./view/content.ts";
 import { buildHighlight, highlightKey, TEAL } from "./view/highlight.ts";
 import { sectionClip } from "./orb.ts";
@@ -299,7 +299,7 @@ export function createView(host: HTMLElement) {
   const planesGroup = new THREE.Group(); // (the cross section planes in the part: faint when not selected, fainter still when they are cutting, `in_396`)
   scene3.add(planesGroup);
   let planesKey = "";
-  const setSectionPlanes = (list: { guide?: true; selected: boolean; cutting: boolean; hidden?: boolean; corners: Vec3[] }[]) => {
+  const setSectionPlanes = (list: { guide?: true; selected: boolean; cutting: boolean; corners: Vec3[] }[]) => {
     const key = JSON.stringify(list);
     if (key === planesKey) return;
     planesKey = key;
@@ -308,14 +308,14 @@ export function createView(host: HTMLElement) {
       const c = p.corners;
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute([...c[0]!, ...c[1]!, ...c[2]!, ...c[0]!, ...c[2]!, ...c[3]!], 3));
-      // a sheet is translucent grey like the little world panes (`in_459`); its invisible mode is fainter still; a guide a tool draws (the mirror's plane) stays teal
-      const hidden = !!p.hidden;
+      // a cross section plane is only a frame (`in_2179`): no fill, nothing inside it to point at; a guide a tool draws (the mirror's plane) keeps its faint teal fill
       const colour = p.guide ? new THREE.Color(settings.theme.sketch.guide) : new THREE.Color().setRGB(settings.theme.pane[0], settings.theme.pane[1], settings.theme.pane[2], THREE.SRGBColorSpace);
-      const fillOpacity = p.guide ? 0.07 : hidden ? 0.03 : p.selected ? settings.world.paneActiveOpacity * 0.7 : settings.world.paneOpacity;
-      const quad = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: fillOpacity, side: THREE.DoubleSide, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 })); // (a plane in the part, hidden by the part where the part is in front of it, `in_416`)
-      quad.renderOrder = 3;
-      planesGroup.add(quad);
-      const edge = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(c.map((q) => new THREE.Vector3(...q))), new THREE.LineBasicMaterial({ color: colour, transparent: true, opacity: p.guide ? 0.55 : hidden ? 0.3 : p.selected ? 0.9 : 0.5, depthTest: true }));
+      if (p.guide) {
+        const quad = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }));
+        quad.renderOrder = 3;
+        planesGroup.add(quad);
+      }
+      const edge = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(c.map((q) => new THREE.Vector3(...q))), new THREE.LineBasicMaterial({ color: colour, transparent: true, opacity: p.guide ? 0.55 : p.selected ? 0.95 : 0.7, depthTest: true }));
       edge.renderOrder = 3;
       planesGroup.add(edge);
     }
@@ -425,6 +425,7 @@ export function createView(host: HTMLElement) {
 
   /** The lines that go with constraints: the arc of an angle, the segment a distance measures. */
   function setNotes(lines: Vec3[][], dashed: Vec3[][] = [], dash = 1) {
+    setFadedDash(dash); // (the faded sketches have the dash of the measured arrows, `in_2179`)
     clearGroup(notes);
     pen.build("notes", () => {
     for (const l of dashed) { const m = pen.dashed(l.flat(), settings.theme.sketch.note, 1.4, dash); m.renderOrder = 4; notes.add(m); } // (the lines from an arc's centre to its ends, `in_463`)
