@@ -72,7 +72,11 @@ test("Add, Subtract and Intersect are three plain operations; the first body cho
     if (!mv.ok) return assert.fail("no move");
     s = run(s, opCommand(scene(s), { ...mv.op, axis: 0, value: -35 })!);
     const [a2, b2] = bodies(s);
-    const st = reduce(pick({ ...createState(s), cam: homeCamera() }, [a2!.ref, b2!.ref]), { type: "runAction", id: `combine:${mode}` }, env);
+    let st = reduce(pick({ ...createState(s), cam: homeCamera() }, [a2!.ref, b2!.ref]), { type: "runAction", id: `combine:${mode}` }, env);
+    if (mode === "subtract") { // (Subtract asks first for the bodies to cut, Enter, then for the bodies that cut them, Enter)
+      st = reduce(pick(st, [a2!.ref]), { type: "typed", key: "Enter", shift: false }, env);
+      st = reduce(pick(st, [b2!.ref]), { type: "typed", key: "Enter", shift: false }, env);
+    }
     const made = scene(st.session).steps.at(-1)!;
     assert.equal(made.params.mode, mode);
     assert.equal(bodies(st.session).length, 1, `${mode} leaves one body`);
