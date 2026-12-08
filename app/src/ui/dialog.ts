@@ -8,10 +8,10 @@ export type { Values } from "./fields.ts";
 type Values = import("./fields.ts").Values;
 const valuesOf = (d: Dialog): Values => Object.fromEntries(d.fields.map((f) => [f.id, f.value]));
 
-export function createDialog(host: HTMLElement) {
+export function createDialog(host: HTMLElement, side: "left" | "right" = "left") {
   const veil = document.createElement("div");
   veil.style.cssText = "position:fixed;inset:0;display:none;background:transparent;z-index:1000;font:14px system-ui,sans-serif"; // (not dimmed: the panel stands on the left and the model stays in view, `in_933`)
-  const card = panelShell(veil, "dialog", () => close(null), veil); // (the same panel as the gear box and the fastener tool, `in_933`)
+  const card = panelShell(veil, "dialog", () => close(null), veil, side); // (the same panel as the gear box and the fastener tool, `in_933`)
   card.style.zIndex = "1001";
   const armed = guardOpenClicks(veil); // (the press that opened the dialog must not click on it, `in_599`)
   host.appendChild(veil);
@@ -33,7 +33,7 @@ export function createDialog(host: HTMLElement) {
     const dlg = build(values);
     // a value the description no longer offers (a format that has gone) falls back to what it says now
     for (const f of dlg.fields) if (!(f.id in values) || (f.type === "choice" && !f.choices!.some((c) => c.value === values[f.id] && !c.disabled))) values[f.id] = f.value;
-    card.replaceChildren(panelTitle(dlg.title));
+    card.replaceChildren(panelTitle(dlg.title, side));
     const redraw = () => draw(build, values);
     live = dlg.fields.some((f) => f.type === "picture"); // (a dialog that shows a picture of the answers draws it again when a typed answer is finished)
     for (const f of dlg.fields) card.appendChild(panelFieldRow(f, values, redraw, live));
