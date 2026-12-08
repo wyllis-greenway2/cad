@@ -55,7 +55,7 @@ export function bodyToSketch(scene: Scene, st: Scene["steps"][number]): Rigid {
 
 /** The centre of a circular body edge (the circle the kernel says it is part of); an edge that is any other curve has none (`in_375`). */
 export function edgeCentre(scene: Scene, l: Line): Vec3 | null {
-  return l.circle ? l.circle.center : null;
+  return l.circle ? l.circle.exact?.center ?? l.circle.center : null; // (as the kernel has it, `in_2243`)
 }
 
 /** The sketch part (one an extrusion used) that lies where this edge of the body is, or null. */
