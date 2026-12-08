@@ -3,7 +3,7 @@ id: dec_edge_round_description
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2233, in_2234, in_2237, in_2241, in_2256
+human_input: in_2233, in_2234, in_2237, in_2241, in_2256, in_2258
 date: 2026-12-08
 depends_on:
   - dec_rounds_belong_to_edges: the description is about the edges a fillet or chamfer belongs to, and what the step records stays what an edge's own history can find again; a change there changes what the description may hold
@@ -85,3 +85,5 @@ Readers only read `op.face.kind` / `op.face.kinds`. Data the arrow needs (`curve
 Now the kernel says it (`compiler/kernel/occt/evaluate.mjs`): for each edge of the part, `sides` (one entry for each surface that meets there: its unit direction at the edge's middle, `plane` or not) and `smooth` (two surfaces with the same direction there). They are on the line part (`Line.sides`, `Line.smooth`, `compiler/body.ts`). `meetsSmoothly` reads `smooth`; `roundNeighbour` returns null when every side is flat. What is left of the old search is only to find which face part is the round one (for its axis and arrow place); the radius test stays for that. Parts from older kernels or other sources without `sides` fall back to the old search.
 
 Not done: giving the round neighbour by the kernel's own face (a name or index) instead of finding its part by its vertices, which would end the search altogether and make a turned wall (no single radius) exact too. **Not seen in a page** at the time of writing: no page check was asked for (`in_1773`); the test `roundcaps.test.ts` (`in_2255`) and the earlier recorders should be run in a testing session.
+
+**Curved edges keep their arrow (`in_2258`):** the kernel's `smooth` is read only for straight edges. A curved edge (a rim, an arc) is never refused as smooth, as before the kernel version, even where the kernel says its two surfaces run into each other (a fillet's seam).

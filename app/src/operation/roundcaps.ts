@@ -81,6 +81,7 @@ export function roundNeighbour(scene: Scene, ref: Ref): { face: Extract<Scene["p
  */
 export function meetsSmoothly(scene: Scene, ref: Ref): boolean {
   const line = scene.parts[ref];
+  if (line?.kind === "line" && (line.circle || line.mid)) return false; // (a curved edge keeps its arrow whatever the kernel says of its seam, `in_2258`)
   if (line?.kind === "line" && line.smooth !== undefined) return line.smooth; // (the kernel's own answer: the two surfaces beside the edge have the same direction at it, `in_2255`)
   const out = roundNeighbour(scene, ref)?.out;
   return !!out && facesOfEdge(scene, ref).some((f) => Math.abs(dot(normalOfPlane(f), out)) > 1 - 1e-4);
