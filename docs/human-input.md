@@ -8781,3 +8781,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > on the mover orb can we have a little icon in the movement input / showing box that swaps to reference value as absolute position to origin 000, or relative position, and relative position has the option to reset current position to new relative 000, these options should probably be in the full width bar area on the bottom of the screen.
 >
 > Also I think the revolve tool needs to not relocate all the time when you click a new area. can we have it so that if you click the pulsing orb, it turns off so it doesn't go wherever you click, this allows you to position it somwhere and leave it there while you select faces etc to work with. It should still be moveable if you pull the move arrows.
+
+## in_2250 — 2026-12-08 — directive
+> I just made a new model in the new system, and it still makes the tiny sliver even though I snapped the sketches to the surface of the cut object. Also I noticed that previews of operations don't happen in cut space because they are cut, can we have it so that they do show in cut space and then are just cut after the operation is applied? Most previews like rovolves and things are already wireframe, maybe we should make all portions that go into cut areas always be wireframe but still show?
+(with a picture and the file model_59.json)

@@ -30,3 +30,13 @@ test("the figure on the wall edge closes and turns through the quarter, half, th
     assert.ok(Math.abs(volumeOf(q.session) - (Math.PI * R * R * length - ring * turns / 360)) < 2e-3, `${turns}: volume ${volumeOf(q.session)}`);
   }
 });
+
+test("a revolve about a line a few ten millionths off the wall's axis leaves no skin of the wall (`in_2250`)", () => {
+  // the axis of this file's revolve was snapped to the middle of a face of the mesh: x 25.5300002 for a wall about 25.53
+  const s = (openSession(kernel, readFileSync(new URL("./fixtures/axis-near-wall-in_2250.cad.json", import.meta.url), "utf8")) as unknown as { value: Session }).value;
+  assert.deepEqual(s.outcome.errors, {});
+  const faces = ((s.outcome as unknown as { kernel: { faces: { type?: string; convex?: boolean }[] } }).kernel.faces);
+  assert.equal(faces.filter((f) => f.type === "cyl" && f.convex === false).length, 0, "no hollow wall face, which is the skin");
+  const R = 16.435343014369977, r = 36.68 - 25.53;
+  assert.ok(Math.abs(volumeOf(s) - (Math.PI * R * R * 23.3 - Math.PI * (R * R - r * r) * 3.76)) < 1e-4);
+});

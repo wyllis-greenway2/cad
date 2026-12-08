@@ -796,6 +796,7 @@ function frame(now: number) {
     panesFading = view.setPanes(f.panes);
     view.setBodyFade(f.fadeBody);
     view.setWireframe(f.wireframe);
+    view.setCutWire(f.cutWire);
     view.setSectionPlanes(f.sectionPlanes);
     view.setSection(f.sections);
     view.setUnclipped(f.unclipped);
