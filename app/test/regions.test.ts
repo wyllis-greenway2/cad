@@ -88,10 +88,11 @@ test("a circle cut by two radii is two pieces, a quarter and three quarters, and
   const v1 = s.outcome.kernel!.volume!;
   const share = v1 / (area * 10);
   assert.ok(Math.abs(share - 0.25) < 0.0005 || Math.abs(share - 0.75) < 0.0005, `a quarter or three quarters of the disk (${share})`);
-  // the other piece is still there to pick and extrude
+  // the whole sketch is hidden with the piece that was extruded (`dec_sketch_whole_after_extrude`, `in_1954`); with the sketch shown again the other piece is there to pick and extrude
   const rest = facesOf(s).filter((f) => f.ref !== first.ref);
   assert.equal(rest.length, 1);
-  assert.ok(!consumed(scene(s)).has(rest[0]!.ref));
+  assert.ok(consumed(scene(s)).has(rest[0]!.ref), "hidden with its sketch");
+  assert.ok(!consumed({ ...scene(s), reveal: XY }).has(rest[0]!.ref), "there again while the sketch is shown");
   s = extrude(s, [rest[0]!.ref], "10");
   assert.deepEqual(s.outcome.errors, {});
   assert.ok(Math.abs(s.outcome.kernel!.volume! - area * 10) < area * 10 * 0.0005, `${s.outcome.kernel!.volume} vs ${area * 10}`);
@@ -180,7 +181,8 @@ test("after one region is extruded the others next to it can still be picked and
   s = extrude(s, [fs[0]!.ref], "5");
   const rest = facesOf(s).filter((f) => f.ref !== fs[0]!.ref);
   assert.equal(rest.length, 3);
-  assert.ok(rest.every((f) => !consumed(scene(s)).has(f.ref)));
+  assert.ok(rest.every((f) => consumed(scene(s)).has(f.ref)), "hidden with the sketch, `in_1954`");
+  assert.ok(rest.every((f) => !consumed({ ...scene(s), reveal: XY }).has(f.ref)), "there again while the sketch is shown");
   s = extrude(s, rest.map((f) => f.ref), "5");
   assert.deepEqual(s.outcome.errors, {});
   near(s.outcome.kernel!.volume!, Math.PI * 100 * 5, 1);

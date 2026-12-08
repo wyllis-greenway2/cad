@@ -129,7 +129,7 @@ test("Select similar's rules are in the bar: Tab lands on each, Shift+Enter flip
   assert.notEqual(frameOf(st, { w: 800, h: 600 }).options.find((o) => o.id === rule.id)!.on, rule.on, "Shift+Enter flipped it");
   assert.equal(frameOf(st, { w: 800, h: 600 }).options.find((o) => o.focus)?.id, rule.id, "and the focus stays");
   st = reduce(st, { type: "typed", key: "Enter", shift: false }, env);
-  assert.equal(frameOf(st, { w: 800, h: 600 }).options.length, 0, "Enter puts the rules away");
+  assert.ok(frameOf(st, { w: 800, h: 600 }).options.every((o) => o.group !== "Similar"), "Enter puts the rules away (the selected edges' round choices come back, `in_2230`)");
   assert.ok(selection(st.session).length >= 1, "what is selected stays");
 });
 

@@ -65,6 +65,7 @@ export function similarOf(s: AppState): { rules: { id: SimilarRule; label: strin
 /** The fillet or chamfer a selected edge or a selected round's face brings up by itself (`autoOp`, `roundOpOf`): not open yet (`s.op` is null) but its choices are shown, so Swap faces and the rest can be set before it is pulled (`in_2230`); pressing one opens it (`sizeKind`, `controller.ts`). */
 export function autoRoundOp(s: AppState): Op | null {
   if (s.op || s.tool || s.repeat || s.picking || s.cut) return null;
+  if (similarOf(s)) return null; // (the rules of Select similar are on the bar while the selection is what it chose, `in_670`: the round's choices come back when it changes)
   const a = activeOp(s);
   return a && a.kind === "edge" ? a : null;
 }

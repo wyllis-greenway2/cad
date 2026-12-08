@@ -47,11 +47,13 @@ function normalAt(f: Face, p: Vec3, away: Vec3[]): { n: Vec3; far: Vec3 } | null
   const m = f.mesh!;
   let n: Vec3 = [0, 0, 0];
   let far: Vec3 | null = null;
+  let reach = 2e-3;
   for (let i = 0; i + 8 < m.length; i += 9) {
     const t = [0, 3, 6].map((o) => [m[i + o]!, m[i + o + 1]!, m[i + o + 2]!] as Vec3);
     if (!t.some((q) => Math.hypot(...sub(q, p)) < 2e-3)) continue;
     n = add(n, cross(sub(t[1]!, t[0]!), sub(t[2]!, t[0]!)));
-    far ??= t.find((q) => Math.hypot(...sub(q, p)) > 2e-3 && away.every((w) => Math.hypot(...sub(q, w)) > 2e-3)) ?? null;
+    // the point of the face farthest from the edge's end, not the first found: beside a curved edge the first is often along the edge, in the tangent plane, and says nothing
+    for (const q of t) { const d = Math.hypot(...sub(q, p)); if (d > reach && away.every((w) => Math.hypot(...sub(q, w)) > 2e-3)) { reach = d; far = q; } }
   }
   const len = Math.hypot(...n);
   return len < 1e-12 || !far ? null : { n: normalize(n), far };
@@ -97,7 +99,9 @@ function lineProps(scene: Scene, l: Line, faces: Faces): Props | null {
     const [n1, n2] = [normalAt(both[0]!, a, closed ? [] : [b]), normalAt(both[1]!, a, closed ? [] : [b])];
     if (n1 && n2) {
       angle = r((angleOf(n1.n, n2.n) * 180) / Math.PI, 1);
-      convex = angle < 0.05 ? null : dot(sub(n2.far, a), n1.n) < -1e-6; // (the other face lies behind this face's plane: a corner that points out)
+      // (each face's plane is a witness for the other; the one that sees the other farther off its plane is the sure one, so the answer does not depend on which face came first)
+      const [d1, d2] = [dot(sub(n2.far, a), n1.n), dot(sub(n1.far, a), n2.n)];
+      convex = angle < 0.05 ? null : (Math.abs(d1) >= Math.abs(d2) ? d1 : d2) < -1e-6; // (the other face lies behind this face's plane: a corner that points out)
     }
   }
   const dir = closed || kind !== "line" ? (l.circle ? normalize(l.circle.normal) : null) : normalize(sub(b, a));
