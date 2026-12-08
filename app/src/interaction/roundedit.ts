@@ -31,7 +31,9 @@ export function reopenRound(session: Session, id: string, cam: Camera): Op | nul
   let op: Op = { ...r.op, auto: false, roundStep: id, mode, pick: mode, value: mode === "chamfer" ? -value : value, typed: "" };
   if (p.d2 !== undefined && String(p.face ?? "").split(",").length === 7) {
     // two distances: the face the first is measured along is the one the step names
-    const ix = (r.op.chamfer ?? []).findIndex((f) => f.spec === String(p.face));
+    const faces = r.op.chamfer ?? [], named = String(p.face), normal = (t: string) => t.split(",").slice(0, 3).map((x) => Math.round(Number(x) * 1e3)).join(",");
+    let ix = faces.findIndex((f) => f.spec === named);
+    if (ix < 0) ix = faces.findIndex((f) => normal(f.spec) === normal(named)); // (the same face when its point reads a little differently: found by which way it faces)
     op = { ...op, twoDist: true, dfaceIx: ix >= 0 ? ix : 0, endTyped: String(p.d2), mode: "chamfer", pick: "chamfer", value: -value };
   } else if (r.op.vary && (p.end !== undefined || p.sizes)) {
     const stops = p.sizes ? String(p.sizes).split("|") : [];

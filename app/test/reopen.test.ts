@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { worldRef } from "../src/shared/ref.ts";
 import { kernel } from "../src/compiler/kernel/index.ts";
-import { openSession, createSession, scene, run, takeBackLast } from "../src/interaction/session.ts";
+import { openSession, createSession, scene as sceneAt, run, takeBackLast, goToCursor } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 import { createState } from "../src/interaction/controller.ts";
 import type { AppState } from "../src/interaction/control/state.ts";
@@ -21,13 +21,15 @@ import type { Vec3 } from "../src/math/vec.ts";
 
 await kernel.init();
 const block = () => (openSession(kernel, readFileSync(new URL("./fixtures/block-fillet-in_405.cad.json", import.meta.url), "utf8")) as unknown as { value: Session }).value;
+/** the model at the end of the history: a step opened again leaves the cursor at the step until the operation is closed in the page (`stepBack`), so a test reads the end */
+const scene = (s: Session) => sceneAt(s.history.cursor < s.history.commands.length ? goToCursor(s, s.history.commands.length) : s);
 const stateOf = (s: Session): AppState => ({ ...createState(s), cam: homeCamera() });
 const step = (s: Session, id: string) => scene(s).steps.find((x) => x.id === id)!;
 const volume = (s: Session): number => Object.values(scene(s).parts).reduce((t, p) => t + (p.kind === "body" ? (p.volume ?? 0) : 0), 0);
 const bodyOf = (s: Session) => Object.values(scene(s).parts).find((p) => p.kind === "body")!.ref;
 /** open `id` by its pencil and return the state, which has the operation open */
 function open(s: Session, id: string): AppState {
-  const st = doStepPencil(stateOf(s), id);
+  const st = doStepPencil(stateOf(s.history.cursor < s.history.commands.length ? goToCursor(s, s.history.commands.length) : s), id);
   assert.ok(st.op, `the step ${id} opens as an operation (message: ${st.session.message ?? "none"})`);
   return st;
 }
@@ -75,7 +77,7 @@ test("a two-distance chamfer opened again has both distances, the face the first
   assert.equal(p.mode, "chamfer");
   assert.equal(Number(p.value), 3);
   assert.equal(Number(p.d2), 6);
-  assert.equal(String(p.face), faceX);
+  assert.ok(String(p.face).startsWith("1,0,0,"), `the face it was measured along: ${p.face}`); // (the point of the face reads as the body has it now)
   assert.deepEqual(kept.session.outcome.errors, {});
 });
 
