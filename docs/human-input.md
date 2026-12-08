@@ -8823,7 +8823,15 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2261 — 2026-12-08 — directive
 > open up the file, sketch on the cut face, get a line, and click in the lower left corner of the object surface, and then all the constraints show up
 
-## in_2260 — 2026-12-08 — approval
+## in_2262 — 2026-12-08 — question
+> but why where there so many lines? isnt the cut intersection just one line point?
+
+## in_2263 — 2026-12-08 — question
+> but don't the constraints need to be to the mathematically true description of the edge or line and the visual tiny lines are just for rendering? Or would it also work as it is and we should just prevent too many cosntraint suggestions? but also how do you know which one you are even constraining with if it is a zillion little lines making a curve?
+
+## in_2264 — 2026-12-08 — approval
+> yes make that change
+
+## in_2265 — 2026-12-08 — approval
 > yes, start with the full unit run and the gizmo test repair
 (approves the recommendation after Handoff 1908: a full `app/` unit run with the heavy kernel files alone, and repairing `gizmo.test.ts`)
-
