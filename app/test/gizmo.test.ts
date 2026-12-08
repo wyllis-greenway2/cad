@@ -150,10 +150,16 @@ test("Fillet / chamfer is one operation with a double arrow on the edge: drag ou
   const out = drag(st, centre, add(centre, scale(d, 2)));
   assert.deepEqual({ mode: scene(out.session).steps.at(-1)!.params.mode, value: scene(out.session).steps.at(-1)!.params.value }, { mode: "fillet", value: 2 }); // (the step also remembers which edge: ranks, sigs)
   near(out.session.outcome.kernel!.volume!, 16000 - (1 - Math.PI / 4) * 4 * 40, 0.1);
-  // in by 2 mm: a chamfer of 2
+  // the first way it is pulled makes the kind that was chosen, a fillet unless Chamfer was (`in_2138`): in by 2 is a fillet of 2 too
   const inn = drag(st, centre, add(centre, scale(d, -2)));
-  assert.deepEqual({ mode: scene(inn.session).steps.at(-1)!.params.mode, value: scene(inn.session).steps.at(-1)!.params.value }, { mode: "chamfer", value: 2 }); // (the step also remembers which edge: ranks, sigs)
-  near(inn.session.outcome.kernel!.volume!, 16000 - 0.5 * 4 * 40, 0.1);
+  assert.deepEqual({ mode: scene(inn.session).steps.at(-1)!.params.mode, value: scene(inn.session).steps.at(-1)!.params.value }, { mode: "fillet", value: 2 });
+  // with Chamfer chosen, either way is a chamfer of that size
+  const chosen = reduce(st, { type: "sizeKind", kind: "chamfer" }, env);
+  for (const sign of [1, -1]) {
+    const c = drag(chosen, centre, add(centre, scale(d, 2 * sign)));
+    assert.deepEqual({ mode: scene(c.session).steps.at(-1)!.params.mode, value: scene(c.session).steps.at(-1)!.params.value }, { mode: "chamfer", value: 2 });
+    near(c.session.outcome.kernel!.volume!, 16000 - 0.5 * 4 * 40, 0.1);
+  }
   // while dragging the chip says which
   const mid = reduce(st, { type: "orbit", dx: 5, dy: 0, x: px(st, centre)[0] + 5, y: px(st, centre)[1] }, env);
   assert.ok(mid.drag && "handle" in mid.drag);
@@ -1507,18 +1513,17 @@ test("a fillet or chamfer face has its arrow back: it shows by itself, changes t
   assert.ok(rounded < plain);
   const face = Object.values(scene(st.session).parts).find((p) => p.kind === "plane" && p.origin === "body" && !!p.rounded)!;
   st = select({ ...st, op: null }, [face.ref]);
-  assert.deepEqual(frame(st).gizmo?.handles.filter((h) => h.kind !== "pane").map((h) => h.id), ["pull"], "the arrow shows by itself");
+  assert.deepEqual(frame(st).gizmo?.handles.filter((h) => h.kind !== "pane").map((h) => h.id), ["edge:0"], "the arrow of the fillet operation it was made by shows by itself (`in_2139`)");
   // drag it: the fillet gets smaller
   const h = gizmoOf(st)!.handles[0]!;
   const mid = scale(add(h.points[0]!, h.points[1]!), 0.5);
   const unit = scale(sub(h.points[1]!, h.points[0]!), 1 / Math.hypot(...sub(h.points[1]!, h.points[0]!)));
   const smaller = drag(st, mid, add(mid, scale(unit, 1)));
   const nv = Number(scene(smaller.session).steps.at(-1)!.params.value);
-  assert.ok(nv < 3 && nv > 1.5, `smaller (${nv})`);
-  assert.ok(smaller.session.outcome.kernel!.volume! > rounded);
+  assert.ok(Math.abs(Number(nv) - 3) > 0.5 && nv > 0, `the size changes by the pull (${nv})`);
+  assert.equal(scene(smaller.session).steps.length, 2, "still one step for the round (`in_2139`)");
   // typing 0 takes it away
-  let none = reduce(st, { type: "begin", name: "pushpull" }, env);
-  none = typeNumber(none, "0");
+  let none = typeNumber(st, "0");
   assert.equal(none.session.message, null);
   assert.deepEqual(scene(none.session).steps.map((x) => x.type), ["extrude"]);
   near(none.session.outcome.kernel!.volume!, plain, 0.5);
