@@ -8450,3 +8450,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2168 — 2026-12-08 — directive
 > can we have it so that when you go to offset plane, it updates live on arrow pull?
 (asks: the Offset plane to show live as its arrow is pulled)
+
+## in_2169 — 2026-12-08 — directive
+> can we have the cut surface hatch lines further apart and the surface more dark?
+(asks: the hatch lines of a cut surface further apart, and the surface darker)

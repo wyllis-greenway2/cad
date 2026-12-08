@@ -6865,3 +6865,6 @@ A changes the names every model with a pull gets: a testing session right after 
 
 ## Handoff 1829
 **`in_2168`, typecheck, `check_docs`; no test run; the page not looked at.** The Offset plane operation was already live (the plane is re-made as the arrow moves, `isLive`), but nothing seen followed it: the grid stayed on the plane being offset from. In `frameBase` (`frame.ts`) the grid plane is now, while an `offsetplane` op is open, the selected plane moved along its normal by the op's value, so the grid moves with the arrow. If the human also wants a sheet or outline drawn at the new plane, that is not built.
+
+## Handoff 1830
+**`in_2169`, typecheck, `check_docs`; no test run; not looked at.** The cut surface in `view.ts`: hatch pitch is body size / 45 (was / 80; minimum 0.32, was 0.18), about 1.8 times as far apart; the surface colour 0.63/0.64/0.68 (was 0.78/0.79/0.82) and the lines 0.50/0.52/0.56 (was 0.65/0.67/0.71).
