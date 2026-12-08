@@ -3,7 +3,7 @@
 import type { Vec3 } from "../../math/vec.ts";
 import { add, sub } from "../../math/vec.ts";
 import { scene as sceneOf, selection as selectionOf } from "../session.ts";
-import { moveCentre } from "../gizmo.ts";
+import { moveCentre, moveOffset } from "../gizmo.ts";
 import type { Op } from "../operations.ts";
 import { measuredAt } from "../operations.ts";
 import type { AppState } from "./state.ts";
@@ -18,7 +18,9 @@ export function storePose(s: AppState): AppState {
   if (!moves(op)) return s;
   const c = moveCentre(sceneOf(s.session), op);
   if (!op.pivot && !op.frame) return { ...s, moverPose: null };
-  const offset: Vec3 = op.pivot && c ? sub(op.pivot, c) : [0, 0, 0];
+  // (where the orb stands is the pivot and how far the move has taken it since the operation began: the pivot alone is where it began, `in_2143`; stored without that, the orb jumped by the move when the pose was put back)
+  const at: Vec3 | null = op.pivot ? (op.kind === "move" ? add(op.pivot, moveOffset(sceneOf(s.session), op)) : op.pivot) : null;
+  const offset: Vec3 = at && c ? sub(at, c) : [0, 0, 0];
   return { ...s, moverPose: { key: selectionKey(s), offset, ...(op.frame ? { frame: op.frame } : {}) } };
 }
 /** The operation with the remembered pose, if it is for this selection and the operation has none of its own. */

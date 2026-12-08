@@ -3,7 +3,7 @@ id: dec_normal_cad_sketches
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2009, in_2003, in_2001, in_1998, in_1997, in_1980, in_1978, in_1959, in_1958, in_1957, in_1956, in_1955, in_2022
+human_input: in_2009, in_2003, in_2001, in_1998, in_1997, in_1980, in_1978, in_1959, in_1958, in_1957, in_1956, in_1955, in_2022, in_2143
 date: 2026-12-05
 depends_on:
   - dec_sketch_whole_after_extrude: this finishes it (rule 4', the sketch stays where it was drawn) and replaces its "joined before the step" rule with sketches that are things of their own
@@ -62,3 +62,5 @@ Since `in_2009`: a sketch is put away by itself once, by the first step made fro
 ## Rationale
 
 `in_1956` showed that a sketch carried by its body cannot be right once one sketch makes several bodies, and `in_1955` to `in_1957` that the human wants what users of other programs expect. Without old files to keep, the carrying can be taken out, which removes more code than it adds.
+
+**Not cut by default (`in_2143`; built, not yet seen in the page):** going into a sketch turns the view square to its plane and does **not** cut the view along it; the bar's cut icon (and the eye) turns the cut on, and that choice is kept from one surface to the next until Exit sketch. This changes the cut being on whenever sketch mode began (`in_1351`, `in_1375`, `in_1378`, `in_1385`).

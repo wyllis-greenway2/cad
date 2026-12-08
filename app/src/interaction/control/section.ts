@@ -116,7 +116,7 @@ export function newFaces(s: AppState): Ref[] {
 export function turnToPlane(s: AppState, pl: Plane, alternate: boolean, now: number): AppState {
   const turned = animateTo(s, planeView(s.cam, pl, alternate), now);
   const on = planeCutOf(s, pl.ref);
-  return on ? { ...turned, sketchOn: s.sketchOn?.off ? { ...on, off: true } : on } : turned;
+  return on ? { ...turned, sketchOn: !s.sketchOn || s.sketchOn.off ? { ...on, off: true } : on } : turned; // (not cut unless the cut icon was turned on, which is kept from one surface to the next; `in_2143`)
 }
 /** The cut made for the surface being sketched on (`in_1351`): it stays until Exit sketch is pressed (`in_1375`). It is no part of the model. */
 function sketchCut(s: AppState): { ref: Ref; centre: Vec3; n: Vec3; extent: number } | null {
