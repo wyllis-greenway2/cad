@@ -8410,3 +8410,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2158 — 2026-12-08 — directive
 > okay closer, try slightly shorter handle with knife blade starting sooner and showing on both sides of circle, try slightly smaller circle, try with one circle, and the second staggered circle being in the upper right, and the front circle being in the lower left
 (asks: the knife again: a slightly shorter handle, the blade starting sooner and showing on both sides of the circle; a slightly smaller circle; the two staggered circles, one in the upper right (behind) and the front one in the lower left)
+
+## in_2159 — 2026-12-08 — directive
+> okay B is pretty close, try orienting the bottom circle a little lower to the left
+(asks: version B of the knife is close; move the bottom (front, lower-left) circle a little further down and to the left)

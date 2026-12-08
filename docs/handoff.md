@@ -6835,3 +6835,6 @@ A changes the names every model with a pull gets: a testing session right after 
 
 ## Handoff 1819
 **`in_2158`, check_docs; no code changed; nothing applied.** Knife round four shown: a shorter handle, the blade starting nearer the handle end and showing on both sides of the circles, a smaller circle (r 3.1, 2.8, 3.3 on a 16-unit box), the back circle upper right and the front circle lower left. The faint grey sliver where the front circle meets the blade is still there (a mask edge). `section` in `icons.ts` is unchanged until the human picks.
+
+## Handoff 1820
+**`in_2159`, check_docs; no code changed; nothing applied.** Knife B with the front circle moved lower left: B1 by (-0.5, +0.5), B2 by (-1.0, +1.0) on the 16-unit box (B had it at 6.2, 8.8). `section` in `icons.ts` is unchanged until the human picks.
