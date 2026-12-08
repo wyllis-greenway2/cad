@@ -7107,3 +7107,6 @@ Targeted testing session (`in_2257`) for the kernel adjacency change (`in_2256`)
 ## Handoff 1907
 `in_2258`: `meetsSmoothly` (`roundcaps.ts`) returns false for a curved edge (a circle or an arc), so the round / chamfer arrow stays on the seam circles of `wall-round-in_2055` and `wheel-notch-in_922`, as before the kernel version. `smooth` is still recorded for every edge. Typecheck of `src` clean; not run in a page or as a test (not asked).
 
+
+## Handoff 1908
+Targeted testing session (`in_2259`) for `in_2258` (curved edges keep the arrow). `check_docs` ok; `check_spec` ok (K98 still has no test); typecheck: no error in `src`. Unit: `roundcaps`, `chamfer2`, `variablefillet` pass (14 of 14). Page: `model_61` all 15 edges have an arrow; `wall-round-in_2055` and `wheel-notch-in_922` all 6 edges have an arrow again (the three seam circles are back); only the straight fillet seams in `block-fillet-in_405` and `two-blocks-in_350` are refused, as before; the 16-selection recorder on arc, semicircle, cylinder and cube bodies is identical to before. Not run: the whole `npm test`, `test:browser`, `checks`.

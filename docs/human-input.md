@@ -8813,3 +8813,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > keep the arrow on those curved edges
 (answers the question of Handoff 1906: curved edges keep the round / chamfer arrow)
 
+## in_2259 — 2026-12-08 — directive
+> run a targeted testing session on that
+
