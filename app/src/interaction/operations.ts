@@ -14,6 +14,7 @@ import type { Curved } from "../operation/part.ts";
 import type { FaceEdit } from "./faceedit.ts";
 import type { OffsetSource } from "./offset.ts";
 import { offsetSource, offsetCommand } from "./offset.ts";
+import { faceCapabilities, type FaceCaps } from "../operation/facecaps.ts";
 import { faceEdit, editCommand, arcRadiusCommand, figureBehindFace } from "./faceedit.ts";
 import { faceEdges } from "./offsetbody.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -158,6 +159,8 @@ export interface Op {
   /** a fillet of one edge whose size changes along it (`in_406`): `value` is the size at the start of the edge and `endTyped` (empty: the same) the size at its other end */
   /** what can be done to the edges chosen (`dec_edge_round_description`): which can be rounded, the sizes they can take, the largest size, the faces a first distance can lie along; made once by `startOp` */
   round?: RoundCaps;
+  /** what the face pushed or pulled can do (`operation/facecaps.ts`, `in_2238`): its class and the choices the bar offers */
+  face?: FaceCaps;
   variable?: boolean;
   endTyped?: string;
   /** a chamfer with a distance along each face (`dec_chamfer_two_distances`): `typed` is the distance along the face that is highlighted, `endTyped` the one along the other; `dfaceIx` is which of the faces the edges share it is */
@@ -299,6 +302,12 @@ export function surfaceAxes(scene: Scene, part: Part | undefined): [Vec3, Vec3, 
 }
 /** The mover put on one flat face or plane has an arrow normal to it (`in_419`). */
 export function startOp(scene: Scene, selection: readonly Ref[], kind: OpKind, view: ViewAxes | null = null): StartResult {
+  const r = startOpOf(scene, selection, kind, view);
+  if (!r.ok || r.op.kind !== "pushpull") return r;
+  const fc = faceCapabilities(scene, r.op.parts); // (what the face can do is worked out once, `in_2238`: the readers read `op.face`, they do not test flags)
+  return fc.ok ? { ok: true, op: { ...r.op, face: fc.caps } } : r;
+}
+function startOpOf(scene: Scene, selection: readonly Ref[], kind: OpKind, view: ViewAxes | null = null): StartResult {
   // the cut face of a sheet is a face of the cut view (`in_681`): it is looked at, picked and sketched on; the body is changed through its own faces
   if (selection.some((r) => { const p = scene.parts[r]; return p?.kind === "plane" && !!p.cap; })) return { ok: false, why: "the cut face is only a view of the cut: sketch on it or look at it; put the cutting sheet away to work on the body" };
   const r = startOpMoved(scene, selection, kind, view);
@@ -758,7 +767,7 @@ function rayMesh(m: ArrayLike<number>, o: Vec3, d: Vec3): number | null {
  * thick at that spot. A round wall keeps its diameter and a round or chamfer its size. Nothing behind the spot (an open sheet): the op as it was.
  */
 export function measuredAt(scene: Scene, op: Op | null, spot: { ref: Ref; point: Vec3 } | null): Op | null {
-  if (!op || op.kind !== "pushpull" || !op.dim || op.dim.scale !== 1 || op.curved || op.rounded || !op.origin || !op.normal) return op;
+  if (!op || op.kind !== "pushpull" || !op.dim || op.dim.scale !== 1 || op.face?.kind !== "flat" || !op.origin || !op.normal) return op;
   const face = scene.parts[op.parts[0]!];
   if (face?.kind !== "plane" || face.origin !== "body" || !face.mesh) return op;
   const memo = measuredMemo.get(scene) ?? new Map<string, Op["measured"] | null>();

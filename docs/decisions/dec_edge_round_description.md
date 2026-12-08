@@ -3,7 +3,7 @@ id: dec_edge_round_description
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2233, in_2234, in_2237
+human_input: in_2233, in_2234, in_2237, in_2238
 date: 2026-12-08
 depends_on:
   - dec_rounds_belong_to_edges: the description is about the edges a fillet or chamfer belongs to, and what the step records stays what an edge's own history can find again; a change there changes what the description may hold
@@ -49,7 +49,7 @@ How the kernel makes a round or a chamfer, the steps in files already made, the 
 
 1. Do it, in the stages above, or only stage 1 and see. **All three stages.**
 2. The place: a new `operation/roundcaps.ts` (recommended: it needs the scene and nothing of the interface), or inside `operations.ts`. **`operation/roundcaps.ts`.**
-3. Whether the same should later be done for a face (push / pull has its own set of conditions: `faceKinds`, `chosenFace`), by the same rule. **Not answered: still open.**
+3. Whether the same should later be done for a face (push / pull has its own set of conditions: `faceKinds`, `chosenFace`), by the same rule. **Yes (`in_2238`): see "The same for faces" below.**
 
 ## Risks
 
@@ -66,3 +66,14 @@ Every case added so far was a new combination of the same facts (what the faces 
 - **Checked in a page:** 16 selections on four bodies (a cube; a body with a shallow arc side; one with a tangent semicircle side; a cylinder) with the old code and the new one gave the same operation, bar, arrows and answers to Two distances / Swap / Variable; the reopened bevel beside a round face, Swap and Enter, and a swapped chamfer through pushes, gave what they did before.
 
 **Not as proposed (said, not hidden):** (1) *Where each arrow goes* (`Op.edges`: the middle, direction and ends of each edge) is still made in `startOp`, with `curveMid` and `edgeDirection`; moving it is a smaller step still to take. (2) `kinds` is not data: the options code turns the flags into its list. (3) *Stage 3 (`edgeStep`)*: a flat face the step made is known by its lasting name (`in_2226`); a fillet's face (a rolled face) has no lasting name in the scene (`stable` is null), so it is still found by its size; giving rolled faces a name is a change in `compiler/body.ts` and the kernel's naming, not done.
+
+## The same for faces (`in_2238`)
+
+What a selected face can do was decided in many readers by combinations of `curved`, `rounded`, `roundAxis`, `edit.kind` and `faces.length` (the options bar, the growth limit, the arrow's grab, the drag frame, the dimension). Now one function, `faceCapabilities(scene, refs)` in `operation/facecaps.ts`, says it once and `startOp` keeps it as `Op.face`:
+- `kind`: `flat` (one flat face of the body), `flats` (several flat faces, each along its own normal), `wall` (a round post or hole along an axis; pulling changes the radius), `turned` (a wall made by turning, with an axis in space), `ball` (a sphere made by turning), `bevel` (the face of a fillet or chamfer: its size changes).
+- `kinds`: the choices of Move / Extrude / Extend the bar offers (`[]` for everything but `flat` and `flats`; no Move for `flats`).
+- `ok: false` with the words when the selection is none of these.
+
+Readers only read `op.face.kind` / `op.face.kinds`. Data the arrow needs (`curved`, `roundAxis`, `edit`, `origin`, `normal`) stays on the Op, as the edge's arrow places did.
+
+**Built in this session (`in_2238`):** `faceCapabilities` and `Op.face`; the readers that tested the flag combinations (`faceKinds` in `options.ts`, `growth` in `hard.ts`, the dimension in `operations.ts`, the drag frame in `frame.ts`, the arrow grab in `control/handles.ts`) read the kind. The face's arrow place (`origin`, `normal`) is still made in `startOp` per kind, as for edges. Checked in a page: the same operation, bar and arrow for a flat face, several faces, a round post, a bevel and a fillet, before and after.

@@ -413,7 +413,7 @@ function ownersOnFace(scene: Scene, tris: readonly number[], dir: Vec3 | null): 
 function growth(scene: Scene, op: Op): { t: number; hit: Ref[]; owners: Ref[] } | null {
   if (!scene.hard?.length || (op.kind !== "pushpull" && op.kind !== "extrude" && op.kind !== "revolve")) return null;
   const d0 = valueOf(op);
-  const rounding = op.kind === "pushpull" && op.rounded && !op.roundAxis && op.edit?.kind === "edgeSize"; // (the face of a fillet or a chamfer: its size changes, either way)
+  const rounding = op.kind === "pushpull" && op.face?.kind === "bevel"; // (the face of a fillet or a chamfer: its size changes, either way)
   if (d0 === null || (op.kind === "pushpull" && d0 <= 0 && !rounding) || d0 === 0) return null; // (pushed in, a body does not grow into anything; a sketch is extruded, or turned, either way)
   const d = Math.abs(d0);
   const clearance = scene.clearance ?? 0;

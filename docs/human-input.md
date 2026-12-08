@@ -8736,3 +8736,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2237 — 2026-12-08 — approval
 > approve it, do all three stages
 (approves `dec_edge_round_description` and asks for all three of its stages to be built)
+
+## in_2238 — 2026-12-08 — approval
+> do the same for faces
+(answers choice 3 of `dec_edge_round_description`: the same rule for what a pushed or pulled face can do)

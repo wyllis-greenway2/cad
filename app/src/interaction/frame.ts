@@ -873,7 +873,7 @@ const GHOST_RIM_MAX = 600; // (each line of the outline is a thing of its own, m
 let flatGhostMemo: { scene: Scene; key: string; tris: number[]; rim: [Vec3, Vec3][] } | null = null;
 function flatGhost(s: AppState): { tris: number[]; rim: [Vec3, Vec3][] } | null {
   const op = s.op;
-  if (!op || (op.kind !== "pushpull" && op.kind !== "extrude") || op.curved || !op.normal || !s.drag || !("handle" in s.drag) || !op.value) return null;
+  if (!op || (op.kind !== "pushpull" && op.kind !== "extrude") || op.face?.kind === "wall" || !op.normal || !s.drag || !("handle" in s.drag) || !op.value) return null;
   const before = sceneOf(op.made ? undone(s.session) : s.session);
   const key = `${op.kind}|${op.parts.join(",")}`;
   if (!flatGhostMemo || flatGhostMemo.scene !== before || flatGhostMemo.key !== key) {
@@ -911,7 +911,7 @@ const panelErrors = (s: AppState): Record<string, string> => ({ ...s.session.out
 function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3]; cyl?: { center: Vec3; dir: Vec3; radius: number } } | null {
   if (!op || op.kind !== "pushpull") return null;
   if (op.measured && op.normal) return { line: [add(op.measured.from, scale(op.normal, valueOf(op) ?? 0)), op.measured.to] };
-  if (op.curved && op.origin && !op.rounded) {
+  if (op.face?.kind === "wall" && op.curved && op.origin) {
     const c = op.curved, n: Vec3 = c.dir ?? [c.axis === 0 ? 1 : 0, c.axis === 1 ? 1 : 0, c.axis === 2 ? 1 : 0];
     const r = sub(grab && grab.ref === op.parts[0] ? grab.point : op.origin, c.center), along = dot(r, n), out = sub(r, scale(n, along)), len = Math.hypot(...out);
     if (len < 1e-9) return null;

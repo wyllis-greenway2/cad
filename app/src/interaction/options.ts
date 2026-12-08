@@ -25,11 +25,10 @@ const FACE_KINDS: { id: "move" | "extrude" | "extend"; label: string; title: str
 /** The choice of what a push / pull of one flat face does (`in_405`): only for a flat face (a round wall, a fillet or chamfer face and several faces have their own meaning). */
 export function faceKinds(s: AppState): FaceKind[] | null {
   const op = s.op;
-  if (!op || op.kind !== "pushpull" || op.curved || op.rounded || op.roundAxis) return null;
-  // several flat faces: each is pushed along its own normal by the same amount, as a prism (extrude) or extended with its neighbours (extend); there is no step to move for any of them (`in_410`)
-  if ((op.faces?.length ?? 0) > 1) return FACE_KINDS.filter((k) => k.id !== "move").map((k) => ({ ...k, on: (op.faceKind ?? "extrude") === k.id }));
-  if (op.parts.length !== 1) return null;
-  return FACE_KINDS.map((k) => ({ ...k, on: (op.faceKind ?? "move") === k.id }));
+  if (!op || op.kind !== "pushpull" || !op.face?.kinds.length) return null;
+  // (several flat faces have no step to move, `in_410`: `op.face.kinds` says which are offered, `operation/facecaps.ts`)
+  const first = op.face.kinds[0]!;
+  return FACE_KINDS.filter((k) => op.face!.kinds.includes(k.id)).map((k) => ({ ...k, on: (op.faceKind ?? first) === k.id }));
 }
 /** The choice between a fillet or chamfer that is the same size all along its edges and one with a size at each end of each edge (`in_406`, `in_410`): not for a rim, which has no ends. */
 export function sizeKinds(s: AppState): SizeKind[] | null {

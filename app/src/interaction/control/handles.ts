@@ -107,13 +107,13 @@ export function gizmoOf(s: AppState): Gizmo | null {
       const spin = turn(o, normalize(k), n1, n2);
       return (q) => add(spin(q), by);
     }
-    if ((op.kind === "pushpull" || op.kind === "extrude") && op.origin && op.normal && !op.curved && !(face?.kind === "plane" && face.rounded)) { // (a flat chamfer face too: its arrow is moved across it)
+    if ((op.kind === "pushpull" || op.kind === "extrude") && op.origin && op.normal && op.face?.kind !== "wall" && !(face?.kind === "plane" && face.rounded)) { // (a flat chamfer face too: its arrow is moved across it)
       const d = sub(p, op.origin), off = dot(d, op.normal);
       if (Math.abs(off) > tol) return null; // (not on this face's plane: a click from before, on something else)
       const by = sub(d, scale(op.normal, off));
       return (q) => add(q, by);
     }
-    if (op.kind === "pushpull" && op.curved && op.origin) {
+    if (op.kind === "pushpull" && op.face?.kind === "wall" && op.curved && op.origin) {
       const c = op.curved, n: Vec3 = [c.axis === 0 ? 1 : 0, c.axis === 1 ? 1 : 0, c.axis === 2 ? 1 : 0];
       const across = (q: Vec3): Vec3 => { const r = sub(q, c.center); return sub(r, scale(n, dot(n, r))); };
       const [a, b] = [across(op.origin), across(p)];
