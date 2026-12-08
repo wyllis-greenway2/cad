@@ -48,6 +48,18 @@ export function doDeleteBody(s: AppState, ref: Ref): AppState {
   return withSession({ ...s, menu: null }, { ...session, click: { ...session.click, selection: [] } });
 }
 
+/** The cross of a sketch's row (`in_2251`): what is drawn in the sketch is deleted, with the steps that took it, as when it is selected and Delete is pressed. */
+export function doDeleteSketch(s: AppState, key: string): AppState {
+  if (s.tool || s.op || s.repeat) return s;
+  const sc = sceneOf(s.session);
+  const parts = Object.values(sc.parts).filter((p) => p.origin === "drawn" && (p as { sketch?: string }).sketch === key && p.kind !== "plane").map((p) => p.ref);
+  if (!parts.length) return { ...s, session: { ...s.session, message: "nothing is drawn in that sketch" } };
+  const a = actionsFor(sc, parts).find((x) => x.id === "delete");
+  if (!a) return { ...s, session: { ...s.session, message: "that sketch cannot be deleted" } };
+  const session = run({ ...s.session, click: { ...s.session.click, selection: parts } }, a.run());
+  return withSession({ ...s, menu: null }, { ...session, click: { ...session.click, selection: [] } });
+}
+
 /** The bodies a selection is, or its faces, edges and corners are in (the ones Hide body hides): a part says its body, or, with one body only, it is that one's (`in_697`). */
 export function selectedBodies(sc: ReturnType<typeof sceneOf>, sel: readonly Ref[]): Ref[] {
   const all = bodyRefs(sc);

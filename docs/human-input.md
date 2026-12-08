@@ -8785,3 +8785,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2250 — 2026-12-08 — directive
 > I just made a new model in the new system, and it still makes the tiny sliver even though I snapped the sketches to the surface of the cut object. Also I noticed that previews of operations don't happen in cut space because they are cut, can we have it so that they do show in cut space and then are just cut after the operation is applied? Most previews like rovolves and things are already wireframe, maybe we should make all portions that go into cut areas always be wireframe but still show?
 (with a picture and the file model_59.json)
+
+## in_2251 — 2026-12-08 — question
+> why are these all jumpy when I pull move this? it flashes the other parts for a moment after each move. Also why cant I delete and entire sketch or body from the history sketch or body menu? I should be able to I think.
+(with a screen recording and the file model_60.json; this overrides the "no delete" of `in_1993` for bodies)
