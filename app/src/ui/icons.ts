@@ -55,8 +55,6 @@ Object.assign(ICONS, {
   wireframe: svg('<path d="M2.5 5.5l5.5-3 5.5 3v6l-5.5 3-5.5-3z"/><path d="M2.5 5.5L8 8.5l5.5-3M8 8.5v6" stroke-dasharray="1.6 1.4"/>'), // (a block seen through, `in_386`)
   hollow: svg('<path d="M2.5 5.5l5.5-3 5.5 3v6l-5.5 3-5.5-3z"/><path d="M2.5 5.5L8 8.5l5.5-3M8 8.5v6"/><path d="M5.3 5.4L8 4l2.7 1.4L8 6.9z" fill="currentColor" fill-opacity=".55" stroke-width="1"/>'), // (a block with a cavity inside, `in_391`)
   invert: svg('<path d="M3 5.5h8.5"/><path d="M9.5 3.2L12 5.5 9.5 7.8"/><path d="M13 10.5H4.5"/><path d="M6.5 8.2L4 10.5 6.5 12.8"/>'), // (swap: the other way round, `in_393`)
-  look: svg('<rect x="3" y="3" width="10" height="10" rx="1" stroke-dasharray="2 1.6"/><path d="M8 5.5V10.5M5.5 8H10.5"/><path d="M1.5 5V2.5H4M12 2.5h2.5V5M14.5 11v2.5H12M4 13.5H1.5V11"/>'), // (looking straight at a plane: the square seen square on, `in_393`)
-  squareLock: svg('<rect x="2" y="2" width="12" height="12" rx="1.2" stroke-dasharray="2.2 1.8"/><path d="M6.4 8V6.7a1.6 1.6 0 0 1 3.2 0V8"/><rect x="5.5" y="8" width="5" height="3.6" rx=".7"/>'), // (the view kept square to the sketch: a lock in a dashed square, `in_2154`)
   game: svg('<circle cx="8" cy="8" r="4.2"/><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3"/><circle cx="8" cy="8" r=".9" fill="currentColor" stroke="none"/>'), // (a crosshair: flying through the model, `in_393`)
   // cross section (`in_2147`): a body with a plane through it and a knife cutting it; the half-cut body below is the bar's cut view
   // cross section: a knife through two circles, one behind the blade and one in front, the blade faint through the front one (`in_2162`, after a round of shapes `in_2156` to `in_2161`); the ids are made new for each use

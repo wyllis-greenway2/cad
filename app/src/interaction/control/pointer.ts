@@ -285,7 +285,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     // the View ring (`in_2122`): every way of looking is here and none is in the ⋯ list (cross section, look straight at, wireframe, hide, all constraints, show cuts, tape measure, game mode, groups)
     category("view", "View", "eye", [
       { id: "view:eye", label: "Cross section", icon: "section", enabled: true, why: null },
-      { id: "look", label: "Look at", icon: "look", enabled: true, why: null },
+      { id: "normalTo", label: "Normal to", icon: "normalTo", enabled: true, why: null },
       { id: "view:wireframe", label: view.wireframe ? "Solid" : "Wireframe", icon: "wireframe", enabled: true, why: null },
       { id: "view:hide", label: "Hide body", icon: "eyeOff", enabled: true, why: null },
       { id: "view:constraints", label: view.constraints ? "Hide constraints" : "All constraints", icon: "constraint", enabled: true, why: null },

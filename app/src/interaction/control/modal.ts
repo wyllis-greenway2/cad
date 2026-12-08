@@ -155,14 +155,14 @@ function beginOp(s0: AppState, kind: OpKind, now = 0, over: Ref | null = null): 
   if (kind === "offsetplane" && r.op.normal) return viewOffsetPlane(started, r.op.normal, now);
   return IS_SKETCH_OP[kind] ? facePlane(started, over, now) : started;
 }
-/** An Offset plane begun (`in_2182`): looking straight at the plane hides the offset, so the view turns to a 3D perspective of it (from the side the eye is on, a little to the right and above); a view that is already slanted is left. The held-square state is let go, so the view can be turned by hand. */
+/** An Offset plane begun (`in_2182`): looking straight at the plane hides the offset, so the view turns to a 3D perspective of it (from the side the eye is on, a little to the right and above); a view that is already slanted is left. */
 function viewOffsetPlane(s: AppState, normal: Vec3, now: number): AppState {
   const n0 = normalize(normal), f = basis(s.cam), eye = f.forward;
   if (!s.cam.straight && Math.abs(dot(eye, n0)) < 0.9) return s;
   const n = dot(eye, n0) > 0 ? (scale(n0, -1) as Vec3) : n0; // (towards the eye)
   const d = normalize(add(add(scale(n, 0.75), scale(f.right, 0.5)), scale(f.up, 0.45)));
   const cam = { ...s.cam, azimuth: Math.atan2(d[1], d[0]), elevation: Math.asin(Math.max(-1, Math.min(1, d[2]))), straight: false };
-  return animateTo({ ...s, keepNormal: false }, cam, now);
+  return animateTo(s, cam, now);
 }
 export function doBegin(s: AppState, name: Extract<Intent, { type: "begin" }>["name"], now = 0): AppState {
   if (name === "offsetplane" && s.sketchOn) return beginOp({ ...s, tool: null, session: { ...s.session, click: { ...s.session.click, selection: [s.sketchOn.ref] } } }, "offsetplane", now); // (from the sketch bar: the plane being sketched on is the one it is offset from, `in_2143`)
@@ -505,10 +505,11 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     return doPlaneNew({ ...s, menu: null }, true);
   }
   const closed = { ...s, menu: null };
-  if (id === "look") {
+  if (id === "normalTo") { // the one operation that turns the view square to a plane: the ring's and the sketch bar's button (`in_2183`)
     const get = lookup(sceneOf(s.session));
     const planes = [...new Map(selectionOf(s.session).flatMap((r) => { const p = planeOf(get, r); return p ? [[p.ref, p] as const] : []; })).values()];
-    const pl = planes.length === 1 ? planes[0]! : s.menu?.plane ? planeOf(get, s.menu.plane) : null;
+    const sketchPlane = s.sketchOn ? (get(s.sketchOn.ref) as Plane | undefined) : undefined;
+    const pl = planes.length === 1 ? planes[0]! : s.menu?.plane ? planeOf(get, s.menu.plane) : sketchPlane?.kind === "plane" ? sketchPlane : null; // (nothing chosen while sketching: the plane being sketched on)
     if (!pl) return { ...closed, session: { ...closed.session, message: "select a plane or a face first" } };
     return turnToPlane(closed, pl, true, now); // (pressed again: the back; the view is cut along it, `in_1378`)
   }
