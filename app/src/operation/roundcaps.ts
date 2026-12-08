@@ -65,7 +65,7 @@ export function roundNeighbour(scene: Scene, ref: Ref): { face: Extract<Scene["p
     const c = f.curved ?? (f.round && f.radius ? { axis: f.round.axis, dir: f.round.dir, center: f.round.center, convex: f.round.convex } : null);
     if (!c) continue;
     const d: Vec3 = c.dir ?? [c.axis === 0 ? 1 : 0, c.axis === 1 ? 1 : 0, c.axis === 2 ? 1 : 0];
-    if (cyls.length) { // the kernel named the round surface beside the edge: the face part that is that cylinder (the same axis, the same radius), `in_2266`
+    if (cyls.length) { // the kernel named the round surface beside the edge: the face part that is that cylinder (the same axis, the same radius), `in_2270`
       const radius = f.curved?.radius ?? f.radius;
       const same = cyls.some((q) => {
         if (Math.abs(Math.abs(dot(d, q.d)) - 1) > 1e-6 || !radius || Math.abs(radius - q.r) > 1e-3 * Math.max(1, q.r)) return false;

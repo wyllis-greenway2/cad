@@ -294,7 +294,7 @@ function describeSolid(shape, tess0, lite, vol0) {
           if (seenSurface.has(t)) continue;
           seenSurface.add(t);
           const f = faceByHash.get(h), plane = f.geomType === "PLANE", n = plane ? f.normalAt() : f.normalAt(mid), l = Math.hypot(n.x, n.y, n.z) || 1;
-          // a round side says which surface it is (a cylinder: a point of its axis, the axis's direction and its radius, as the kernel has them), so the face part that is that surface is found by it and not by where its triangles are (`in_2266`)
+          // a round side says which surface it is (a cylinder: a point of its axis, the axis's direction and its radius, as the kernel has them), so the face part that is that surface is found by it and not by where its triangles are (`in_2270`)
           let cyl;
           if (f.geomType === "CYLINDRE") { const c = f._geomAdaptor().Cylinder(), lc = c.Axis().Location(), dr = c.Axis().Direction(); cyl = { o: [lc.X(), lc.Y(), lc.Z()], d: [dr.X(), dr.Y(), dr.Z()], r: c.Radius() }; }
           sides.push({ n: [n.x / l, n.y / l, n.z / l], plane, ...(cyl ? { cyl } : {}) });

@@ -3,7 +3,7 @@ id: dec_edge_round_description
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2233, in_2234, in_2237, in_2241, in_2256, in_2258, in_2266
+human_input: in_2233, in_2234, in_2237, in_2241, in_2256, in_2258, in_2270
 date: 2026-12-08
 depends_on:
   - dec_rounds_belong_to_edges: the description is about the edges a fillet or chamfer belongs to, and what the step records stays what an edge's own history can find again; a change there changes what the description may hold
@@ -88,5 +88,5 @@ Not done: giving the round neighbour by the kernel's own face (a name or index) 
 
 **Curved edges keep their arrow (`in_2258`):** the kernel's `smooth` is read only for straight edges. A curved edge (a rim, an arc) is never refused as smooth, as before the kernel version, even where the kernel says its two surfaces run into each other (a fillet's seam).
 
-**The round neighbour is named by the kernel (`in_2266`):** for a straight edge, each round side of `Line.sides` that is a cylinder carries the kernel's own `cyl` (a point of its axis, the axis direction, the radius). `roundNeighbour` finds the face part that is that cylinder (same axis, same radius, centre on the axis) instead of looking for the edge's ends among the wall's triangle corners. A wall may be a post, a hole or a turned (tilted-axis) cylinder: all are cylinders to the kernel, so the turned walls are exact too. Still by the old search: a side that is a cone, a sphere or a torus (no `cyl`), as before. The radius test stays as a second check.
+**The round neighbour is named by the kernel (`in_2270`):** for a straight edge, each round side of `Line.sides` that is a cylinder carries the kernel's own `cyl` (a point of its axis, the axis direction, the radius). `roundNeighbour` finds the face part that is that cylinder (same axis, same radius, centre on the axis) instead of looking for the edge's ends among the wall's triangle corners. A wall may be a post, a hole or a turned (tilted-axis) cylinder: all are cylinders to the kernel, so the turned walls are exact too. Still by the old search: a side that is a cone, a sphere or a torus (no `cyl`), as before. The radius test stays as a second check.
 
