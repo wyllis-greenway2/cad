@@ -506,7 +506,7 @@ test("after a pull the arrow stays on the new face and the value stays (the whol
   const top = Object.values(scene(st.session).parts).find((p) => p.kind === "plane" && p.origin === "body" && p.at[2] === 20)!;
   st = select(st, [top.ref]);
   st = reduce(st, { type: "begin", name: "pushpull" }, env);
-  assert.equal(frame(st).entry!.fields[0]!.value, "20", "the number is on the arrow as soon as it is there (`in_2016`)");
+  assert.equal(frame(st).entry, null, "the bubble comes when the arrow is picked (`in_2131`; at once before, `in_2016`)");
   st = pickArrow(st);
   assert.equal(frame(st).entry!.fields[0]!.value, "20", "the bubble shows the size: the block is 20 thick");
   const g0 = gizmoOf(st)!.handles[0]!;
@@ -718,7 +718,6 @@ test("the arrow of a selected face has its size bubble at once; typing a size ma
   const faceAt = (n: Vec3, off: number) => Object.values(scene(st.session).parts).find((p) => p.kind === "plane" && p.origin === "body" && Math.abs(dot(normalOf(p), n) - 1) < 1e-6 && Math.abs(dot(p.at, n) - off) < 1e-3)!.ref;
   st = select(st, [faceAt([1, 0, 0], 40)]);
   assert.ok(frame(st).gizmo, "the arrow shows by itself");
-  assert.equal(frame(st).entry!.fields[0]!.value, "40", "with its number at once (`in_2016`)");
   st = pickArrow(st);
   assert.equal(frame(st).entry!.fields[0]!.value, "40", "and the bubble says how thick the block is across that face");
   st = reduce(st, { type: "entry", field: 0, text: "20" }, env);

@@ -38,7 +38,9 @@ test("[in_1978] a sketch's pencil opens it: the view is cut along its plane, a s
   let st = createState(s);
   st = reduce(st, { type: "panelRow", id: `sk:${k}`, act: "edit" }, env);
   assert.equal(st.sketchOn?.edit?.id, k, "the sketch is open");
-  assert.ok(cut(st), "the view is cut along its plane");
+  assert.ok(!cut(st), "not cut by default (`in_2143`)");
+  st = reduce(st, { type: "sketchCut" }, env);
+  assert.ok(cut(st), "the view is cut along its plane once the cut icon is on");
   assert.equal(st.showSketch, "s_100", "shown through the step that had hidden it");
   assert.equal(st.session.sketchNow?.id, k);
   assert.match(st.session.message ?? "", /Sketch 1 is open/);
