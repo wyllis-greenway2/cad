@@ -6969,3 +6969,6 @@ Two-distance chamfer kept on a face push, by the edge (`in_2202`, `in_2203`). Th
 
 ## Handoff 1864
 Swap faces and a curved neighbour checked after the edge-relative side (`in_2208`). Seen in a page (scratch scripts): *Swap faces*: with the faces swapped the first distance runs along the wall (wall 29.99, top edge 16.29 for 0.01/3.71; unswapped 24.8 and 15.9 for 4.1/5.2) and the chamfer stays through the top face pushed in 6, 16, 22 and the wall pushed in 6, 16, 22. *Curved neighbour*: not testable, a two-distance chamfer cannot be made there at all, with or without this session's change (kernel exception with no message); pinned in `docs/roadmap.md`. No source change this entry. Not run: the test suites.
+
+## Handoff 1865
+`in_2209`: a design question, no code. Confirmed from `dec_helpers_one_rule` rule 7 (`dec_hints_place_only`): constraints are made only when asked, so a sketch-to-body constraint exists only if the human added it. Recommended: do not forbid moving a plane that has bodies on it; treat it as a parametric edit (the bodies are remade from the moved sketches, so there is no rigid group move and no "fused across planes" problem), check it with a dry run before it is applied, and when it cannot be applied say which step fails and why and change nothing. Planes derived from the moved plane move with it. Awaiting the human's go.

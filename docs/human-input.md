@@ -8622,3 +8622,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2208 — 2026-12-08 — directive
 > check swap faces and a curved neighbour
 (asks: check the two-distance chamfer after a push with Swap faces, and with a curved face beside the edge)
+
+## in_2209 — 2026-12-08 — directive
+> okay but we also no longer auto add constraints right? so there would only be a constraint from a body to a sketch of a person deliberately added one right? That is a lot of other bad states, how do we prevent those bad states? Maybe we should just only let a person move a sketch plane as long as it doesn't have bodies built on top of it? Or perhaps that would be annoying and we just need to make event outcomes clear why they happened?
+(confirms constraints are only made when asked; asks how to prevent the other bad states of moving a sketch plane: forbid it when bodies are built on it, or allow it and make the outcome clear; the AI answered, nothing built)
