@@ -8750,3 +8750,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2241 — 2026-12-08 — approval
 > do the same for faces
 (answers choice 3 of `dec_edge_round_description`: the same rule for what a pushed or pulled face can do)
+
+## in_2242 — 2026-12-08 — approval
+> yes fix the rounding of body corners next
+(approves fixing the rounding of the body's corners to a ten-thousandth, after `in_2240`)

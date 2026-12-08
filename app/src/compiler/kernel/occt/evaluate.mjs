@@ -175,7 +175,7 @@ function describeSolid(shape, tess0, lite, vol0) {
       const d = Math.round((nv[0] * c.x + nv[1] * c.y + nv[2] * c.z) * 1e4) / 1e4;
       const axis = nv.findIndex((v) => Math.abs(v) > 0.9999);
       // every flat face, at any angle: its unit normal n and offset d (n . p = d); axis, sign and offset also when it faces along an axis
-      faces.push({ start: g.start, count: g.count, n: nv, d, ...(axis >= 0 ? { axis, sign: Math.sign(nv[axis]), offset: Math.round([c.x, c.y, c.z][axis] * 1e4) / 1e4 } : {}) });
+      faces.push({ start: g.start, count: g.count, n: nv, d, dx: nv[0] * c.x + nv[1] * c.y + nv[2] * c.z, ...(axis >= 0 ? { axis, sign: Math.sign(nv[axis]), offset: Math.round([c.x, c.y, c.z][axis] * 1e4) / 1e4 } : {}) });
     }
     for (const c of round.values()) if (Math.abs(c.turn - 2 * Math.PI) >= 1e-6) other.push(...c.faces); // part of a round face (a fillet): selectable like any other curved face
     // which faces each edge lies between (`in_1948`): the kernel keeps a round surface as a sheet rolled up, and the line where the sheet's two sides meet (its seam) is an edge with the same face on both sides; it also cuts such a
@@ -280,7 +280,7 @@ function describeSolid(shape, tess0, lite, vol0) {
           circle = { center: [r4(lc.X()), r4(lc.Y()), r4(lc.Z())], normal: [r4(ax.X()), r4(ax.Y()), r4(ax.Z())], radius: r4(ci.Radius()), exact: { center: [lc.X(), lc.Y(), lc.Z()], radius: ci.Radius() } }; // (the numbers as they are, beside the rounded ones that name the edge: what a sketch is held to, `dec_exact_rim_numbers`)
         } catch { circle = undefined; }
       }
-      edges.push({ type: e.geomType, pts, a: [r4(a.x), r4(a.y), r4(a.z)], b: [r4(z.x), r4(z.y), r4(z.z)], mid: [r4(mid.x), r4(mid.y), r4(mid.z)], ...(circle ? { circle } : {}) });
+      edges.push({ type: e.geomType, pts, a: [r4(a.x), r4(a.y), r4(a.z)], b: [r4(z.x), r4(z.y), r4(z.z)], ax: [a.x, a.y, a.z], bx: [z.x, z.y, z.z], /* (the ends as they are: the names go by the rounded ones, a sketch snapped to a corner goes where the corner is, `in_2242`) */ mid: [r4(mid.x), r4(mid.y), r4(mid.z)], ...(circle ? { circle } : {}) });
       for (const v of [a, z]) seen.set(`${r4(v.x)},${r4(v.y)},${r4(v.z)}`, [r4(v.x), r4(v.y), r4(v.z)]);
     }
     const vertices = [...seen.values()];

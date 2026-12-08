@@ -54,11 +54,14 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
   const out: Part[] = [];
   const base = { origin: "body" as const, plane: null, movable: false };
   const corners = new Set<string>();
+  // where each corner is, as the kernel has it: the name goes by the rounded place (a ten-thousandth), the corner is where it is, so a sketch snapped to it meets the surface and does not stand up to 5e-5 off it (`in_2242`)
+  const exactAt = new Map<Ref, Vec3>();
+  for (const e of result.edges ?? []) { if (e.ax) exactAt.set(cornerName(e.a as Vec3), e.ax as Vec3); if (e.bx) exactAt.set(cornerName(e.b as Vec3), e.bx as Vec3); }
   const corner = (p: Vec3, body?: number) => {
     const ref = cornerName(p);
     if (!corners.has(ref)) {
       corners.add(ref);
-      out.push({ ...base, ref, kind: "corner", at: p, ...(body !== undefined && body >= 0 ? { of: bodyPart(body) } : {}) });
+      out.push({ ...base, ref, kind: "corner", at: exactAt.get(ref) ?? p, ...(body !== undefined && body >= 0 ? { of: bodyPart(body) } : {}) });
     }
     return ref;
   };
@@ -91,7 +94,7 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
     const twin = pair && pair.length === 2 && ends.get(pair[0]!) === ends.get(pair[1]!) ? pair.find((r) => r !== name) : undefined;
     out.push({ ...base, ref: name, kind: "line", ...(stableEdges.get(edgeKey(e.a, e.b, e.mid)) ? { stable: stableEdges.get(edgeKey(e.a, e.b, e.mid))! } : {}), a: corner(e.a), b: corner(e.b), ...(straight ? {} : { mid: e.mid }), ...(!straight && !e.circle ? { path: pathOf(e.pts, e.a as Vec3, e.b as Vec3) } : {}), ...(e.circle ? { circle: e.circle as { center: Vec3; normal: Vec3; radius: number; exact?: { center: Vec3; radius: number } } } : {}), ...(twin ? { twin } : {}), ...(many && e.body !== undefined ? { of: bodyPart(e.body) } : {}) });
   }
-  const flats: { n: Vec3; d: number; u: Vec3; v: Vec3; mesh: number[]; body?: number; stable?: string }[] = [];
+  const flats: { n: Vec3; d: number; dx: number; u: Vec3; v: Vec3; mesh: number[]; body?: number; stable?: string }[] = [];
   /** The lasting name the kernel gave the flat face on this plane whose middle is nearest the middle of the triangles shown (`dec_stable_reference_mechanism`). */
   const stableOf = (n: Vec3, d: number, mesh: number[]): string | undefined => {
     const names = result.faceNames;
@@ -156,7 +159,7 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
         mesh.push(m.vertices[ix * 3]!, m.vertices[ix * 3 + 1]!, m.vertices[ix * 3 + 2]!);
       }
     }
-    flats.push({ n, d: f.d, u, v, mesh, ...(stableOf(n, f.d, mesh) ? { stable: stableOf(n, f.d, mesh)! } : {}), ...(many && f.body !== undefined ? { body: f.body } : {}) });
+    flats.push({ n, d: f.d, dx: f.dx ?? f.d, u, v, mesh, ...(stableOf(n, f.d, mesh) ? { stable: stableOf(n, f.d, mesh)! } : {}), ...(many && f.body !== undefined ? { body: f.body } : {}) });
   }
   for (const [bi, tt] of teeth) { // the teeth of a gear as one face (its surface that no other face of the gear is): named by its centre and radius
     if (!tt.mesh.length) continue;
@@ -174,7 +177,7 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
       for (let i = 0; i < f.mesh.length; i += 3) { x += f.mesh[i]!; y += f.mesh[i + 1]!; z += f.mesh[i + 2]!; }
       ref = faceName(f.n, f.d, [x / k, y / k, z / k]);
     }
-    out.push({ ...base, ref, kind: "plane", at: [f.n[0] * f.d, f.n[1] * f.d, f.n[2] * f.d], u: f.u, v: f.v, ...(f.stable ? { stable: f.stable } : {}), ...(f.mesh.length ? { mesh: f.mesh } : {}), ...(f.body !== undefined ? { of: bodyPart(f.body) } : {}) });
+    out.push({ ...base, ref, kind: "plane", at: [f.n[0] * f.dx, f.n[1] * f.dx, f.n[2] * f.dx], u: f.u, v: f.v, ...(f.stable ? { stable: f.stable } : {}), ...(f.mesh.length ? { mesh: f.mesh } : {}), ...(f.body !== undefined ? { of: bodyPart(f.body) } : {}) });
   }
   // where a sheet that is cutting passes through the body the cut is a face too, with its edges and corners (`in_681`): named by where they are, like the rest
   if (sheets.length && result.mesh) {
