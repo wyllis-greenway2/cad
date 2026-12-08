@@ -8517,5 +8517,13 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 (asks: the in-plane panes of the handle sets removed; an opinion on merging the four ball ids; which three handle sets are not orbs and what to do with them; the sketch bar's normal-to-sketch button and the View ring's Look at made one operation called Normal to with the eye-in-dashed-box icon; the lock-to-view option (keepNormal) removed)
 
 ## in_2184 — 2026-12-08 — directive
+> okay now work on the two distance arrow shake. it is really easy to reproduce, just apply a two distance chamfer to any straight edge and pull the arrows, the two arrows pull in and out in a shake on each pull drag and stop
+(asks: the two-distance arrows not to shake when pulled)
+
+## in_2185 — 2026-12-08 — directive
+> make the arrow tips follow the distance as I pull
+(asks: the tip of each two-distance arrow to stand at its distance and follow it as it is pulled)
+
+## in_2186 — 2026-12-08 — directive
 > okay that is fine, we can have four total, the mover orb, and the other 3 handles. yes start with the cross section plane
 (asks: four kinds of handle set in all: the mover orb and the three other sets (pull, round / chamfer, joint); the one-orb work to begin with the cross section plane)

@@ -182,7 +182,7 @@ export interface Op {
   /** rotate: the point it turns about (the rotator's centre; you can move it) */
   pivot: Vec3 | null;
   /** move and rotate: the body, or a drawn shape (its corners are `parts`, its plane is `plane`) */
-  /** `sheet`: a cross section plane, moved by its arrows as a body is (`in_2184`) */
+  /** `sheet`: a cross section plane, moved by its arrows as a body is (`in_2186`) */
   target: "body" | "shape" | "plane" | "part" | "sheet";
   /** a corner, an edge or a face of the body moved or turned (`target` "part", `dec_direct_shape_editing`): the corners it is made of as it began, the body they are in (its name when there are several) and where the steps made since began */
   sub?: Vec3[];
@@ -574,7 +574,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     if (!a || !a.unit) return { ok: false, why: "select two parts that can be measured (two corners, a corner and a line, two lines)" };
     return { ok: true, op: { ...base, parts: a.parts, value: a.measure(), field: a.label, unit: a.unit } };
   }
-  // a cross section plane: moved by the mover as a body is; its position along each axis is the number the bubbles show (`in_2184`)
+  // a cross section plane: moved by the mover as a body is; its position along each axis is the number the bubbles show (`in_2186`)
   if (kind === "move" && parts.length === 1 && parts[0]!.kind === "plane" && !!parts[0]!.section) return { ok: true, op: { ...base, parts: [parts[0]!.ref], target: "sheet", from: [0, 0, 0] } };
   // a corner, an edge or a face of the body (not the whole body): it takes the corners it is made of with it and the body is shaped (`dec_direct_shape_editing`)
   if ((kind === "move" || kind === "rotate") && parts.length && !parts.some((p) => p.kind === "body") && parts.every((p) => p.origin === "body")) {
@@ -624,7 +624,7 @@ export function autoOp(scene: Scene, selection: readonly Ref[]): Op | null {
   if (parts.length !== selection.length) return null;
   const flatBody = parts.every((p) => p.kind === "plane" && p.origin === "body" && (!p.rounded || faceEdit(scene, p.ref)?.kind === "edgeSize" || (!!p.round && faceEdit(scene, p.ref)?.kind === "radius"))); // (a fillet or chamfer face gets its arrow back: its size)
   const kind: OpKind | null =
-    parts.length === 1 && parts[0]!.kind === "plane" && !!parts[0]!.section ? "move" // (a cross section plane has the mover, `in_2184`)
+    parts.length === 1 && parts[0]!.kind === "plane" && !!parts[0]!.section ? "move" // (a cross section plane has the mover, `in_2186`)
     : parts.every((p) => p.kind === "face") && drawnFaces(scene, parts).length ? "extrude" // (the figure itself, not a side or a corner of it: those have numbers of their own, `in_235`)
     : flatBody ? "pushpull"
     : parts.every((p) => p.kind === "line" && p.origin === "body") ? "edge"
@@ -1075,7 +1075,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     const carry = carrySketches(scene, [], [0, 0, 0], pivot, v, op.carryOnly);
     return carry.length ? { type: "batch", commands: [step, ...carry] } : step;
   }
-  if (op.target === "sheet") { // a cross section plane moved along an axis of its mover (`in_2184`)
+  if (op.target === "sheet") { // a cross section plane moved along an axis of its mover (`in_2186`)
     const pl = scene.parts[op.parts[0]!];
     return v === 0 || pl?.kind !== "plane" ? null : { type: "placePlane", ref: pl.ref, at: add(pl.at, scale(axisVec(op), v)) as Vec3, u: pl.u, v: pl.v };
   }

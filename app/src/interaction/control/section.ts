@@ -44,7 +44,7 @@ function planeFrom(centre: Vec3, n: Vec3, extent: number): { at: Vec3; u: Vec3; 
 }
 
 /** The cross section that is on (`in_396`): the plane part that is selected, with where its middle is, its normal and the sizes the handles work with; while its handles are dragged, the place the drag has taken it to. Null when no such plane is selected: it is then only a plane inserted in the part. */
-/** How far the plane `ref` is being taken along an axis of its mover by a drag or a number, live, before the step is made (`in_2184`); null when it is not. */
+/** How far the plane `ref` is being taken along an axis of its mover by a drag or a number, live, before the step is made (`in_2186`); null when it is not. */
 const shiftOf = (s: AppState, ref: Ref): Vec3 | null => (s.op && s.op.kind === "move" && s.op.target === "sheet" && s.op.parts[0] === ref ? (scale(axisVec(s.op), valueOf(s.op) ?? 0) as Vec3) : null);
 export function sectionNow(s: AppState): { ref: Ref; centre: Vec3; n: Vec3; extent: number } | null {
   const sc = sceneOf(s.session);

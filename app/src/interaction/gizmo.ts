@@ -8,7 +8,7 @@ import { add, scale, sub, dot, cross, normalize, centroid } from "../math/vec.ts
 import type { Scene } from "../operation/scene.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import type { Op } from "./operations.ts";
-import { sectionsOf } from "./operations.ts";
+import { sectionsOf, valueOf } from "./operations.ts";
 import { patternValues, patternCentre } from "./pattern.ts";
 import type { Camera } from "./camera.ts";
 import { basis } from "./camera.ts";
@@ -231,7 +231,11 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
         const u = normalize(cross(e, nrm));
         return dot(u, sub(p, last.mid)) >= 0 ? u : scale(u, -1);
       };
-      return { centre: last.mid, handles: [arrowAlong("edge:d0", null, last.mid, into(op.chamfer[ix]!.spec), 1.6 * HALF * L), arrowAlong("edge:d1", null, last.mid, into(op.chamfer[(ix + 1) % n]!.spec), 1.6 * HALF * L)] };
+      // the tip of each arrow stands at its distance along its face, so it follows the pointer as it is pulled; before there is a distance it has its own length
+      const first = op.typed !== "" ? Math.abs(Number(op.typed) || 0) : Math.abs(valueOf(op) ?? 0);
+      const second = (op.endTyped ?? "") !== "" ? Math.abs(Number(op.endTyped) || 0) : first;
+      const reach = (d: number): number => (d > 1e-6 ? Math.max(d, 0.15 * HALF * L) : 1.6 * HALF * L); // (a very small distance still leaves an arrow that can be taken)
+      return { centre: last.mid, handles: [arrowAlong("edge:d0", null, last.mid, into(op.chamfer[ix]!.spec), reach(first)), arrowAlong("edge:d1", null, last.mid, into(op.chamfer[(ix + 1) % n]!.spec), reach(second))] };
     }
     const handles: Handle[] = (op.edges ?? []).slice(-1).map((e, i) => arrowBoth(`edge:${i}`, stations ? e.ends![0] : e.mid, e.dir, HALF * L));
     if (stations) {
@@ -296,7 +300,7 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
     const centre = op.kind === "rotate" || op.kind === "move" ? (op.pivot ?? centroid(pts)) : centroid(pts);
     return op.kind === "move" || op.kind === "rotate" ? moverHandles(op.kind, centre, L, sphere, op.frame) : null;
   }
-  if (op.target === "sheet") { const c = moveCentre(scene, op); return c && op.kind === "move" ? moverHandles("move", c, L, false, op.frame) : null; } // (a cross section plane: the same orb as a body's, at its middle, `in_2184`)
+  if (op.target === "sheet") { const c = moveCentre(scene, op); return c && op.kind === "move" ? moverHandles("move", c, L, false, op.frame) : null; } // (a cross section plane: the same orb as a body's, at its middle, `in_2186`)
   const box = bodyBox(scene, op.parts);
   if (!box) return null;
   // a move that has begun keeps its arrows where the body is by the steps made (the kernel's box lags behind them: the arrows would jump back for a moment, `in_230`)
