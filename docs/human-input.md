@@ -8882,4 +8882,4 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2280 — 2026-12-08 — directive
 > I want to build a real solid cad system, isn't this needed for that? and if we dont have real curves, wont this likely come back to haunt us later?
-(the human's aim for the system, for the exact-curve question )
+(the human's aim for the system, for the exact-curve question `q_curve_in_pieces`)
