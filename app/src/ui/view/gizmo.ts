@@ -10,9 +10,9 @@ import { TEAL } from "./highlight.ts";
 
 export interface GizmoView { handles: Handle[]; hover: string | null; active: string | null; /** the ring of the axis a turn is set up about: shown in the selected blue before anything is dragged */ chosen?: string | null; /** the arrows chosen with Shift for a free drag along only those axes (`in_299`) */ locked?: string[]; /** the handle that pulses blue (`in_421`) */ pulse?: string }
 
-const cone = (tip: Vec3, dir: Vec3, unit: number, color: number): THREE.Mesh => {
+const cone = (tip: Vec3, dir: Vec3, unit: number, color: number, fade = 1): THREE.Mesh => {
   const h = unit * 0.02 * settings.gizmo.headScale;
-  const m = new THREE.Mesh(new THREE.ConeGeometry(unit * 0.0055 * settings.gizmo.headScale, h, 16), new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true, opacity: settings.gizmo.opacity }));
+  const m = new THREE.Mesh(new THREE.ConeGeometry(unit * 0.0055 * settings.gizmo.headScale, h, 16), new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true, opacity: settings.gizmo.opacity * fade }));
   m.position.set(tip[0] - dir[0] * h / 2, tip[1] - dir[1] * h / 2, tip[2] - dir[2] * h / 2); // the tip is at the end of the handle
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...dir).normalize());
   m.renderOrder = 6;
@@ -58,16 +58,18 @@ function buildGizmoLines(group: THREE.Group, g: GizmoView | null, unit: number, 
       group.add(edge);
       continue;
     }
+    // a turn ring is faded unless it is the one taken (hovered, chosen or being dragged): three bold circles are clutter (`in_2188`)
+    const fade = h.kind === "ring" && !hot ? 0.3 : 1;
     const line = pen.line(pts.flat(), col, hot ? settings.gizmo.widthPx + 1 : settings.gizmo.widthPx, false);
     (line.material as { transparent: boolean; opacity: number }).transparent = true;
-    (line.material as { opacity: number }).opacity = hot ? 1 : settings.gizmo.opacity;
+    (line.material as { opacity: number }).opacity = hot ? 1 : settings.gizmo.opacity * fade;
     line.renderOrder = 6;
     group.add(line);
     const n = pts.length;
     if (h.kind === "ring") {
       // a full circle, so the plane it turns in is plain; one arrowhead says which way
       const k = h.head ?? 6;
-      group.add(cone(pts[k + 1]!, unitDir(pts[k]!, pts[k + 1]!), unit, col));
+      group.add(cone(pts[k + 1]!, unitDir(pts[k]!, pts[k + 1]!), unit, col, fade));
       continue;
     }
     group.add(cone(pts[n - 1]!, unitDir(pts[n - 2]!, pts[n - 1]!), unit, col)); // (a scale handle is an arrow too: pull it out for bigger; a push / pull has a head at each end)

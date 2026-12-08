@@ -8530,3 +8530,8 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 > @"/root/.claude/uploads/5763179c-3770-568a-86c3-8942ec16aa5b/f3f4f276-Screencast_from_2026-12-08_09-32-13.webm" still shaikes
 (asks: the two-distance arrows still shake; with a screen recording)
+
+## in_2188 — 2026-12-08 — directive
+
+> yes start on it, I want to get rid of the old orbs and use the new one for operations, we need to make sure they are wired up properly though. For example in rotate extrude, it needs to only show an advance arrow perpendicular to the rotate direction. I also think we should have the rotate arrows faded in general unless selected in which case it is active and drag-gable as a handle, because it can be cluttered to show all three rotate circles in bold regular. let me know if the other operations need special conditions for using the same orb
+(asks: go on with the one-orb work (stage 2) and retire the old orbs; the revolve's advance arrow only across the turn; rotate rings faded unless selected; say what the other operations need to share the orb)
