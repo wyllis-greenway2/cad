@@ -8709,3 +8709,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2230 — 2026-12-08 — directive
 > show the bar for a selected edge too
 (asks: the bar of options must also show when a body edge is selected, before its arrow is pulled)
+
+## in_2231 — 2026-12-08 — directive
+> show the bar for several edges selected too
+(asks: the bar of options must also show when several body edges are selected, before an arrow is pulled)
