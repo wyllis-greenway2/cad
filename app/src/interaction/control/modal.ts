@@ -35,7 +35,7 @@ import { worldRef } from "../../shared/ref.ts";
 import { cutFillOf } from "../../operation/roundbody.ts";
 import { planeOf } from "../objects.ts";
 import { sketchOfEdge } from "../../operation/edgesource.ts";
-import { sideOf, viewAxes, nearTolMm } from "../camera.ts";
+import { sideOf, viewAxes, nearTolMm, basis } from "../camera.ts";
 import { seenIn } from "../picking.ts";
 import { putMatesBack, setMateValue } from "../mate.ts";
 import { mateStatus } from "../../operation/mates.ts";
@@ -53,7 +53,7 @@ import { reopenRound, reopenExtrude, reopenRevolve, reopenMotion, reopenHollow, 
 import { withPose, orientApply, moverOp, putMover, hasOrb } from "./pose.ts";
 import { doPlaneNew, typedSection, placeSection, sectionNow } from "./section.ts";
 import type { Vec3 } from "../../math/vec.ts";
-import { sub } from "../../math/vec.ts";
+import { sub, add, scale, dot, normalize } from "../../math/vec.ts";
 import { loftStartTyped } from "../loft.ts";
 import { frameAngles, frameOfAngles } from "../entry.ts";
 import { typedNumber } from "../../shared/numbers.ts";
@@ -152,7 +152,17 @@ function beginOp(s0: AppState, kind: OpKind, now = 0, over: Ref | null = null): 
   // what it needs is not selected: it waits for what is clicked next, and says what that is (`in_464`)
   if (!r.ok) return { ...s, picking: s.repeat ? null : { kind, why: r.why }, session: { ...s.session, message: s.repeat ? r.why : `${r.why}: click it now (Esc to leave)` }, menu: null };
   const started: AppState = { ...s, picking: null, op: withPose(s, r.op), tool: null, menu: null, session: { ...s.session, message: r.op.kind === "revolve" ? `${r.op.revBeside ? "turning about a line beside the figure, out of its plane" : "turning about the longest straight line"}: click another line, a point or a face to move the orb there, or click the orb to turn it any way` : null } };
+  if (kind === "offsetplane" && r.op.normal) return viewOffsetPlane(started, r.op.normal, now);
   return IS_SKETCH_OP[kind] ? facePlane(started, over, now) : started;
+}
+/** An Offset plane begun (`in_2182`): looking straight at the plane hides the offset, so the view turns to a 3D perspective of it (from the side the eye is on, a little to the right and above); a view that is already slanted is left. The held-square state is let go, so the view can be turned by hand. */
+function viewOffsetPlane(s: AppState, normal: Vec3, now: number): AppState {
+  const n0 = normalize(normal), f = basis(s.cam), eye = f.forward;
+  if (!s.cam.straight && Math.abs(dot(eye, n0)) < 0.9) return s;
+  const n = dot(eye, n0) > 0 ? (scale(n0, -1) as Vec3) : n0; // (towards the eye)
+  const d = normalize(add(add(scale(n, 0.75), scale(f.right, 0.5)), scale(f.up, 0.45)));
+  const cam = { ...s.cam, azimuth: Math.atan2(d[1], d[0]), elevation: Math.asin(Math.max(-1, Math.min(1, d[2]))), straight: false };
+  return animateTo({ ...s, keepNormal: false }, cam, now);
 }
 export function doBegin(s: AppState, name: Extract<Intent, { type: "begin" }>["name"], now = 0): AppState {
   if (name === "offsetplane" && s.sketchOn) return beginOp({ ...s, tool: null, session: { ...s.session, click: { ...s.session.click, selection: [s.sketchOn.ref] } } }, "offsetplane", now); // (from the sketch bar: the plane being sketched on is the one it is offset from, `in_2143`)

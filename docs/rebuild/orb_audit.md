@@ -52,3 +52,13 @@ These seven are the places `sectionNow(` is tested in `handles.ts`, `pointer.ts`
 - **B. Merge the four balls into one id** (`pivot`) and one click rule, keeping what each tool does with it: small, and fewer places to read.
 - **C. Leave as is** and only list it here.
 Recommendation: A, then B. Not started: `dec_unified_orb` (`in_1181` to `in_1190`) had this direction and was left at its stage 1c; this audit is its next stage.
+
+## Would one orb with optional extras work for everything? (`in_2182`, the AI's reading, for the human to confirm)
+**Yes for sets 1 to 9; no for 10 to 12, which are not orbs.**
+- *One orb = the body's move orb:* ball + arrows along x, y, z, in the mover's own frame (the turned frame of orient mode already exists, `op.frame`). The tool decides what a drag of an arrow means (a distance, a scale factor `ratio`, a spacing, where a mirror plane stands); the hit test, the look, the click and the number bubble are the orb's. That is what makes sets 1 to 9 one thing.
+- *Optional extra arrows, along an axis, past the main one:* the repeats' spacing and count stubs (`lin:`, `cnt:`), the revolve's spiral advance (`rev:adv:`), the scale's all-together diagonal. These are "extra arrows" with their own ids and meanings and they fit as a list the tool adds.
+- *The view state that shows turn and move together:* the builder has it already (`moverHandles("both")`: arrows, rings and ball), and orient mode (set 3) already shows both at once, so it is a switch on the one orb, not new drawing. The turn rings (`rot:`) and the revolve's rings (`rev:turn:`) become the same rings.
+- *Needs a decision:* (a) the in-plane panes (repeats, scale): keep as an optional extra or drop (they are the only handle that is not an arrow, ring or ball); (b) the four ball ids become one, and what a click on the ball does (orient mode for a body; put-it-there for the plane and the revolve) stays per tool.
+- *Not orbs, stay as they are:* the pull arrow (one double arrow along a face's normal), the round / chamfer arrows (placed along an edge, one per station) and the joint's ring and arrow. They have no ball and no x, y, z; they could take the ball-less form of the same builder, but there is nothing to gain by it.
+- *Risk:* the tools' drag code reads handle ids (`move:`, `rot:`, `piv:`, `lin:`, `mir:`, `rev:`, `scale:`); one orb means either one id scheme or a thin map, and about 60 sites test those ids (`handles.ts`, `pointer.ts`, `entry.ts`, `frame.ts`), plus the tests that name them (a testing session would bring them up to date). It is a change of what everything shares: it should be done in stages, the plane first (option A above), then the repeats, mirror and revolve.
+Not built; waiting for the human's word.

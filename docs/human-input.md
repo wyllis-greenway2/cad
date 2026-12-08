@@ -8507,3 +8507,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2181 — 2026-12-08 — directive
 > okay can you help me audit the total number of different orb types the app uses? there are apparently a billion and the one used for the cross section plane is not the normal one used for body movement.
 (asks: an audit of every kind of orb the app uses, including how the cross section plane's orb differs from the one a body's move uses)
+
+## in_2182 — 2026-12-08 — directive
+> Okay so for the orbs with handles, can we simplify that set into basically one orb that uses the current one used for body movements. However it can optionally have repeat / shift arrows added (those are the second arrows added for repeat patterns or rotate shift amount) Will that work for everything? basically just one orb with optional extra arrows and also an option additional view state that shows shows both rotate and zyx arrows at the same time? Also can we have it so that when you select sketch plane offset it auto goes to a 3d perspective on it?
+(asks: whether the orb handle sets can be one orb, the body move orb, with optional extra repeat / shift arrows and an extra view state showing the rotate rings and the xyz arrows together; and the Offset plane operation to turn the view to a 3D perspective of the plane when it is chosen)
