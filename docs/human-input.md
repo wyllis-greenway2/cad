@@ -8761,3 +8761,23 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2244 — 2026-12-08 — directive
 > run a testing session
+
+## in_2245 — 2026-12-08 — approval
+> yes build that test case now
+(approves the end-to-end test: a cylinder with a cut, a rectangle snapped to the exact cut edge and turned, `in_2238` to `in_2243`)
+
+## in_2246 — 2026-12-08 — directive
+> fix the silent body loss when a cut leaves nothing
+
+## in_2247 — 2026-12-08 — approval
+> yes replay model_56 in the browser
+(approves a page replay of model_56's revolve, after the silent cut-away fix, `in_2246`)
+
+## in_2248 — 2026-12-08 — directive
+> is this only to support old files? because I dont really care about supporting old files. Or is it a good fix to have in general? or could it cause problems?
+(asked of the proposal to move the corners of an old file onto the exact edge when it is opened; the answer was not to build it: old files are not kept working for their own sake)
+
+## in_2249 — 2026-12-08 — directive
+> on the mover orb can we have a little icon in the movement input / showing box that swaps to reference value as absolute position to origin 000, or relative position, and relative position has the option to reset current position to new relative 000, these options should probably be in the full width bar area on the bottom of the screen.
+>
+> Also I think the revolve tool needs to not relocate all the time when you click a new area. can we have it so that if you click the pulsing orb, it turns off so it doesn't go wherever you click, this allows you to position it somwhere and leave it there while you select faces etc to work with. It should still be moveable if you pull the move arrows.

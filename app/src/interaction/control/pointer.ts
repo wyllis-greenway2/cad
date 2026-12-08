@@ -744,6 +744,8 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
   // every orb is the mover's orb (`in_440`): the move and turn, the revolve, the mirror and the two repeats; the repeat being set up is not an operation of its own state, its mover is written into it
   const orbHit = !!hit && hit.id === "pivot";
   const canOrient = !!mover && hasOrb(mover.kind) && (!s.repeat || !s.op);
+  // the revolve's orb pulses while it follows the clicks; a click on it lets it stay where it is, free of them, and the arrows still move it (`in_2247`); a second click makes it follow again
+  if (orbHit && s.op?.kind === "revolve" && !s.moverSphere && !s.repeat) return { ...base, orbPinned: !s.orbPinned, op: { ...s.op, auto: false }, handleSel: null, gizmoHover: hit!.id, session: { ...base.session, message: s.orbPinned ? "the orb follows your clicks again" : "the orb stays where it is: click what you like (click the orb again to let it follow)" } };
   // the sphere clicked again while it is selected and the mover has been turned (or was): it goes between true x, y, z and its turned axes, staying where it is (`in_419`)
   if (orbHit && s.moverSphere && canOrient && (mover!.frame || mover!.frameKept)) {
     const { frame, frameKept, ...rest } = mover!;
@@ -759,7 +761,7 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
   // a revolve takes a click on a line, a vertex or a face for the orb even before the sphere is selected: it puts the orb there, its axis along the line or across the face (`in_438`)
   // a click on one of the revolve's rings makes that the axis, with no drag needed (`in_468`)
   if (hit && (hit.id.startsWith("rev:turn:") || hit.id.startsWith("rev:adv:")) && s.op?.kind === "revolve") return { ...base, op: { ...s.op, auto: false, axis: "xyz".indexOf(hit.id[hit.id.startsWith("rev:adv:") ? 8 : 9]!) as 0 | 1 | 2, revField: hit.id.startsWith("rev:adv:") ? 1 : 0 }, gizmoHover: hit.id, handleSel: hit.id };
-  if (!hit && (s.moverSphere || mover?.kind === "revolve") && canOrient) {
+  if (!hit && (s.moverSphere || (mover?.kind === "revolve" && !s.orbPinned)) && canOrient) {
     const at = moverPlace(sc, cands[0], pv, mover!);
     const turned = moverTurned(sc, cands[0]);
     if (at) {

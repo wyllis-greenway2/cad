@@ -193,13 +193,13 @@ export function mirrorEntries(op: Op, g: Gizmo | null): Entry[] {
  * The number bubble of a revolve's arrow that is taken (`in_531`): at the tip of a position arrow (`piv:`) the orb's place along that axis (its distance from the origin along that arrow's axis, which is the world coordinate when the orb is not turned; typed to put it: field 10 + the axis), at the tip of a
  * spiral arrow (`rev:adv:`) the advance (field 1, the same number as the chip's). Nothing for an arrow not taken.
  */
-export function revolveEntries(op: Op, g: Gizmo | null, chosen: string | null): Entry[] {
+export function revolveEntries(op: Op, g: Gizmo | null, chosen: string | null, ref: Vec3 | null = null): Entry[] {
   if (!g || op.kind !== "revolve" || !chosen) return [];
   const h = g.handles.find((x) => x.id === chosen);
   if (!h) return [];
   if (/^piv:[xyz]$/.test(chosen)) {
     const k = "xyz".indexOf(chosen[4]!);
-    const along = dot(g.centre, (op.frame ?? [[1, 0, 0], [0, 1, 0], [0, 0, 1]] as const)[k]!); // (measured along the arrow as it stands: the orb's own axis when it is turned, `in_532`)
+    const along = dot(ref ? sub(g.centre, ref) : g.centre, (op.frame ?? [[1, 0, 0], [0, 1, 0], [0, 0, 1]] as const)[k]!); // (measured along the arrow as it stands: the orb's own axis when it is turned, `in_532`)
     return [{ fields: [{ label: `The orb's place along its ${"XYZ"[k]}`, short: "XYZ"[k]!, value: roundedText(along), active: false, typed: false, index: 10 + k, unit: "mm" }], unit: "mm", at: h.points.at(-1)!, from: g.centre }];
   }
   if (/^rev:adv:[xyz]$/.test(chosen)) {
@@ -225,8 +225,9 @@ export function scaleEntries(op: Op, g: Gizmo | null): Entry[] {
   });
 }
 /** The mover's own place as three numbers (world x, y, z), one on each of the sphere's arrows, while the sphere is selected (`in_418`). */
-export function moverPlaceEntries(g: Gizmo | null, frame: readonly [Vec3, Vec3, Vec3] | undefined, show: { all: false; handle: string | null } | { all: true; opacity: number }, held: readonly number[] = []): Entry[] {
+export function moverPlaceEntries(g: Gizmo | null, frame: readonly [Vec3, Vec3, Vec3] | undefined, show: { all: false; handle: string | null } | { all: true; opacity: number }, held: readonly number[] = [], ref: Vec3 | null = null): Entry[] {
   if (!g) return [];
+  const place = (k: number): number => g.centre[k]! - (ref ? ref[k]! : 0); // (from the world's origin, or from the point the person set as 0, `in_2247`)
   const turned = frameAngles(frame);
   // the whole orb being moved: all three positions and turns, which fade out; else only the value of the arrow or ring that was clicked (`in_439`)
   if (!show.all) {
@@ -235,7 +236,7 @@ export function moverPlaceEntries(g: Gizmo | null, frame: readonly [Vec3, Vec3, 
     if (k < 0) return [];
     const handle = g.handles.find((x) => x.id === h);
     if (!handle) return [];
-    if (h!.startsWith("piv:")) return [{ fields: [{ label: `Mover's position along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: roundedText(g.centre[k]!), active: false, typed: false, index: k, unit: "mm" }], unit: "mm", at: handle.points.at(-1)!, from: g.centre }];
+    if (h!.startsWith("piv:")) return [{ fields: [{ label: `Mover's position along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: roundedText(place(k)), active: false, typed: false, index: k, unit: "mm" }], unit: "mm", at: handle.points.at(-1)!, from: g.centre }];
     const head = handle.points[Math.floor(handle.points.length / 8)]!;
     return [{ fields: [{ label: `Mover's turn about ${"XYZ"[k]}`, short: "↻", value: roundedText(turned[k]!), active: false, typed: false, index: 3 + k, unit: "°" }], unit: "°", at: add(g.centre, scale(sub(head, g.centre), 1.25)), from: g.centre }];
   }
@@ -244,7 +245,7 @@ export function moverPlaceEntries(g: Gizmo | null, frame: readonly [Vec3, Vec3, 
     if (!held.includes(k)) return []; // (only the axes chosen show their numbers, `in_1181`: nothing chosen, nothing shown)
     const arrow = g.handles.find((h) => h.id === `piv:${"xyz"[k]}`);
     return arrow ? [{ opacity: show.opacity, fields: [
-      { label: `Mover's position along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: roundedText(g.centre[k]!), active: false, typed: false, index: k, unit: "mm" },
+      { label: `Mover's position along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: roundedText(place(k)), active: false, typed: false, index: k, unit: "mm" },
       { label: `Mover's turn about ${"XYZ"[k]}`, short: "↻", value: roundedText(turned[k]!), active: false, typed: false, index: 3 + k, unit: "°" },
     ], unit: "mm", at: arrow.points.at(-1)!, from: g.centre }] : [];
   });
