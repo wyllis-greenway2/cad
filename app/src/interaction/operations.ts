@@ -190,6 +190,8 @@ export interface Op {
   sub?: Vec3[];
   bodyId?: string;
   plane: Ref | null;
+  /** a sketch plane moved whole (`in_2210`, `in_2212`): it, the planes made from it and all they hold go together */
+  wholePlane?: Ref;
   /** the operation came from selecting something (its handle showed up by itself): it ends when the drag does, instead of staying open */
   auto: boolean;
   /** dimension: what the number is called and its unit */
@@ -208,6 +210,20 @@ const centroid = (pts: Vec3[]): Vec3 => scale(pts.reduce((a, p) => add(a, p), [0
 /** Everything drawn on a plane: the parts that move with it when the plane is moved (`in_2210`). */
 export function planeFigure(scene: Scene, plane: Ref): Ref[] {
   return Object.values(scene.parts).filter((p) => p.origin === "drawn" && p.plane === plane && (p.kind === "corner" || p.kind === "circle" || p.kind === "line")).map((p) => p.ref);
+}
+/** The planes made from this one as offsets, and from those in turn (`Plane.from`, `in_2212`). */
+export function derivedPlanes(scene: Scene, plane: Ref): Ref[] {
+  const out: Ref[] = [];
+  for (let again = true; again;) {
+    again = false;
+    for (const p of Object.values(scene.parts)) if (p.kind === "plane" && p.origin === "drawn" && p.from && (p.from === plane || out.includes(p.from)) && !out.includes(p.ref)) { out.push(p.ref); again = true; }
+  }
+  return out;
+}
+/** The plane and the planes made from it, with everything drawn on them: what a whole sketch plane takes along. */
+export function planeWithDerived(scene: Scene, plane: Ref): { planes: Ref[]; figure: Ref[] } {
+  const planes = [plane, ...derivedPlanes(scene, plane)];
+  return { planes, figure: planes.flatMap((r) => planeFigure(scene, r)) };
 }
 
 /** The drawn closed figures selected, when they are all on one plane (a sibling figure, or one inside another, is extruded together with it). */
@@ -622,12 +638,13 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     const centre = circle?.kind === "circle" ? pointOf(get, circle.center) : centroid(face.corners.map((c) => pointOf(get, c)).filter((p): p is Vec3 => !!p));
     return { ok: true, op: { ...base, parts: face.disk ? [face.disk] : face.corners, target: "shape", plane: face.plane, pivot: centre } };
   }
-  const own = parts.length === 1 && parts[0]!.kind === "plane" && parts[0]!.origin === "drawn" && !parts[0]!.section ? planeFigure(scene, parts[0]!.ref) : [];
-  const figure = own.length ? own : drawnFigure(scene, parts); // (a sketch plane selected on its own moves with every sketch on it, `in_2210`)
+  const whole = parts.length === 1 && parts[0]!.kind === "plane" && parts[0]!.origin === "drawn" && !parts[0]!.section ? planeWithDerived(scene, parts[0]!.ref).figure : [];
+  const wholeRef = whole.length ? parts[0]!.ref : undefined;
+  const figure = whole.length ? whole : drawnFigure(scene, parts); // (a sketch plane selected on its own moves with every sketch on it, `in_2210`)
   if (figure.length) {
     // drawn things move and turn like an object (`in_135`): X Y Z arrows, X Y Z rings, with their planes; several selected together move and turn together about their common middle
     const pts = figure.map((c) => pointOf(get, c)).filter((p): p is Vec3 => !!p);
-    return { ok: true, op: { ...base, parts: figure, target: "plane", plane: scene.parts[figure[0]!]?.plane ?? null, axis: kind === "rotate" ? 2 : 0, pivot: kind === "rotate" ? centroid(pts) : null } };
+    return { ok: true, op: { ...base, parts: figure, target: "plane", plane: scene.parts[figure[0]!]?.plane ?? null, ...(wholeRef ? { wholePlane: wholeRef } : {}), axis: kind === "rotate" ? 2 : 0, pivot: kind === "rotate" ? centroid(pts) : null } };
   }
   return { ok: false, why: kind === "scale" ? "select the body first (click it three times): scale works on the body" : "select the body or a closed figure first" };
 }
@@ -916,7 +933,8 @@ function figureCommand(scene: Scene, op: Op, turns: { axis: 0 | 1 | 2; angle: nu
     if (p?.plane) byPlane.set(p.plane, [...(byPlane.get(p.plane) ?? []), r]);
   }
   const base = nextId(scene, "p");
-  const moves = [...byPlane.entries()].map(([plane, parts], k): Command => ({ type: "transformFigure", parts, plane, newPlane: drawnRef(`${base}.c${k}`), turns, pivot, translate }));
+  const together = op.wholePlane ? planeWithDerived(scene, op.wholePlane).planes.filter((r) => !byPlane.has(r)) : []; // (planes with no sketch on them go with the plane they were made from)
+  const moves = [...byPlane.entries()].map(([plane, parts], k): Command => ({ type: "transformFigure", parts, plane, newPlane: drawnRef(`${base}.c${k}`), turns, pivot, translate, ...(k === 0 && together.length ? { planes: together } : {}) }));
   return { type: "batch", commands: [...released.map((r): Command => ({ type: "removeRelation", id: r.id })), ...moves] };
 }
 const rotTarget = (scene: Scene, op: Op): Angles => { const cur = turnAngles(scene, op); return cur.map((c, i) => (typedNumber(op.rot[i]!) ?? c)) as Angles; };
@@ -1002,7 +1020,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     const pl = scene.parts[op.parts[0]!];
     if (v === 0 || !pl || pl.kind !== "plane") return null;
     const n = normalOfPlane(pl);
-    return { type: "addPart", part: { ref: drawnRef(nextId(scene, "p")), kind: "plane", origin: "drawn", plane: null, movable: true, at: add(pl.at, scale(n, v)), u: pl.u, v: pl.v } };
+    return { type: "addPart", part: { ref: drawnRef(nextId(scene, "p")), kind: "plane", origin: "drawn", plane: null, movable: true, at: add(pl.at, scale(n, v)), u: pl.u, v: pl.v, ...(pl.origin === "drawn" ? { from: pl.ref } : {}) } as Part };
   }
   const id = nextId(scene, "s");
   if (op.kind === "hollow" && op.stepOpen) return v !== 0 && (op.hollowMode === "closed" || op.openFaces) ? { type: "setStepParams", id: op.stepOpen, params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op) } } : null; // (opened again: the wall, the mode and the open faces of the step)

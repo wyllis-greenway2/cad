@@ -8634,3 +8634,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2211 — 2026-12-08 — directive
 > look into the kernel failure
 (asks: find why the kernel refuses the two-distance chamfer beside a curved face)
+
+## in_2212 — 2026-12-08 — directive
+> build the derived planes and the constraint hold next
+(asks to build, after `in_2210`: planes made from a moved plane go with it, and a constraint from a sketch on a body's face to something that stays holds the body like any constraint)

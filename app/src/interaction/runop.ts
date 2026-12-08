@@ -7,7 +7,7 @@ import type { Command } from "../operation/commands.ts";
 import type { Ref } from "../shared/ref.ts";
 import { apply } from "../operation/commands.ts";
 import type { Op } from "./operations.ts";
-import { opCommand, valueOf, bodyMotion, motionOpen, withStepId, planeFigure } from "./operations.ts";
+import { opCommand, valueOf, bodyMotion, motionOpen, withStepId } from "./operations.ts";
 import { heldCommand, constrainedMotion } from "./mate.ts";
 import { mateStatus, canonBody } from "../operation/mates.ts";
 import { isTangentArc } from "./faceedit.ts";
@@ -80,7 +80,7 @@ function runOpCore(sess: Session, op0: Op): { session: Session; cmd: Command } |
   }
   if (!op.edit || op.noEdit || (op.faceKind && op.faceKind !== "move")) {
     const corner = op.kind === "edge" ? withCorner(cmd) : null; // (a fillet or chamfer the kernel cannot make on the edge alone is made with the edges that meet it at a corner, `in_379`)
-    const done = run(sess, cmd, { ...(op.target === "body" ? { ownHold: true } : {}), ...(op.target === "plane" && op.plane && (op.kind === "move" || op.kind === "rotate") && op.parts.length && planeFigure(sceneOf(sess), op.plane).every((r) => op.parts.includes(r)) ? { watchAll: true } : {}), /* (a whole sketch plane moved: the steps made from its sketches are watched, and a constraint it would break is named, `in_2210`) */ ...(corner ? { fallback: corner } : {}) }); // (a body that is moved has its own check below, which names the sketch it would stretch)
+    const done = run(sess, cmd, { ...(op.target === "body" ? { ownHold: true } : {}), ...(op.target === "plane" && op.wholePlane && (op.kind === "move" || op.kind === "rotate") ? { watchAll: true } : {}), /* (a whole sketch plane moved: the steps made from its sketches are watched, and a constraint it would break is named, `in_2210`) */ ...(corner ? { fallback: corner } : {}) }); // (a body that is moved has its own check below, which names the sketch it would stretch)
     if (corner && done.message && sceneOf(done).steps.length === sceneOf(sess).steps.length) { const again = run(sess, corner); if (sceneOf(again).steps.length > sceneOf(sess).steps.length) return { session: again, cmd: corner }; }
     // an extrusion onto bodies: whether it adds a piece or cuts is decided now, once, and kept in the step (`in_295`); decided again at every replay, a body that grew later would be cut by a piece that only stood beside it
     // (figures extruded together are steps of their own, `in_353`: they are decided together, below)
@@ -102,14 +102,13 @@ function runOpCore(sess: Session, op0: Op): { session: Session; cmd: Command } |
       const again = run(sess, whole);
       if (!again.message) return { session: again, cmd: whole };
     }
-    // a body moved, turned or scaled whole takes what is drawn on its faces with it; a constraint that ties such a sketch to something that stays would pull it out of shape instead. The body is not held by it
+    // a body moved, turned or scaled whole takes what is drawn on its faces with it; a constraint that ties such a sketch to something that stays would pull it out of shape instead, so it holds the body (`in_2212`)
     // (`dec_normal_cad_sketches` stage 5, `in_1969`; it was refused, `in_293`): the move is made, the constraint is let go and stays, shown broken, and it is said
     if (op.target === "body" && (op.kind === "move" || op.kind === "rotate" || op.kind === "scale") && !done.message) {
       const held = heldBack(sceneOf(sess), sceneOf(done), cmd, op.kind === "scale" ? (valueOf(op) ?? 1) : 1);
       if (held) {
-        const whole: Command = { type: "batch", commands: [{ type: "lapseRelations", ids: held.ids }, ...(cmd.type === "batch" ? cmd.commands : [cmd])] };
-        const again = run(sess, whole);
-        if (!again.message) return { session: { ...again, message: `the sketch on this body's face went with it: a constraint that ties it to something that stays (${held.names}) no longer holds and is shown broken; click its bubble to make it hold again, or delete it` }, cmd: whole };
+        // a constraint that ties the sketch on the body's face to something that stays holds like any other: the body does not move and the constraint is named; deleting it lets the move go on (`in_2207`, `in_2212`; it lapsed instead in stage 5, `in_1969`)
+        return { session: { ...sess, message: `the body cannot move: ${held.names} ties the sketch on its face to something that stays; delete ${held.ids.length === 1 ? "it" : "them"} to go on`, conflict: { culprits: [], victims: held.ids, retry: cmd } }, cmd };
       }
     }
     return { session: done, cmd };
