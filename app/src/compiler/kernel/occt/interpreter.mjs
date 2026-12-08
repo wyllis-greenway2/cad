@@ -959,7 +959,7 @@ const OPS = {
       return r.cut ? { kind: "solid", shape: r.shape, used: "cut", cutInto: cutInto(targetValue, solid) } : { kind: "solid", shape: r.shape, used: r.used };
     }
     if (op.mode === "new") { if (!isValidSolid(solid)) throw new Error("kernel returned an invalid solid"); return { kind: "solid", shape: makeCompound([...target.solids, ...(solid.solids ?? [solid])]), checked: true }; } // (the bodies it stands beside were checked when they were made: only the new piece is)
-    if (op.mode === "cut") { const left = cutChecked(target, solid, 0); return measureVolume(left) > 1e-6 ? { kind: "solid", shape: left, cutInto: cutInto(targetValue, solid) } : { kind: "empty", cutAway: true }; } // (all of the body cut away, `in_2073`)
+    if (op.mode === "cut") { const left = cutChecked(target, solid, 0); return measureVolume(left) > 1e-6 ? { kind: "solid", shape: left, cutInto: cutInto(targetValue, solid) } : cutAwayWhole(target, solid); } // (all of the body cut away, `in_2073`)
     return { kind: "solid", shape: fuseInto(target, solid) };
   },
 
@@ -1000,7 +1000,7 @@ const OPS = {
         if (!near) { const made = dist >= 0 ? lumps[mine].fuse(prism) : meshedCut(lumps[mine], prism); return { kind: "solid", shape: makeCompound([...lumps.filter((_, i) => i !== mine), ...made.solids]), pulled }; }
       }
     }
-    if (through) { const left = meshedCut(t, prism); if (!(volume(left) > 1e-6)) return { kind: "empty", cutAway: true }; return { kind: "solid", shape: left, pulled }; } // (a push through all of it takes the whole body away: a body cut away, `in_2073`)
+    if (through) { const left = meshedCut(t, prism); if (!(volume(left) > 1e-6)) return cutAwayWhole(t, prism); return { kind: "solid", shape: left, pulled }; } // (a push through all of it takes the whole body away: a body cut away, `in_2073`)
     return { kind: "solid", shape: dist >= 0 ? t.fuse(prism, { optimisation: "commonFace" }) : meshedCut(t, prism), pulled }; // (the prism stands on the face and nowhere else: the kernel is told the two only share that face, which spares it looking for every other crossing, `in_449`) // (the prism stands on the face and nowhere else: the kernel is told the two only share that face, which spares it looking for every other crossing, `in_449`)
   },
 
@@ -1075,7 +1075,7 @@ const OPS = {
       return { kind: "empty", cutAway: true }; // (the body cut away, `in_2073`)
     }
     const made = dist > 0 ? t.fuse(region) : t.cut(region);
-    if (!(measureVolume(made) > 1e-6)) return { kind: "empty", cutAway: true }; // (the body cut away, `in_2073`)
+    if (!(measureVolume(made) > 1e-6)) return dist > 0 ? { kind: "empty", cutAway: true } : cutAwayWhole(t, region); // (the body cut away, `in_2073`)
     return { kind: "solid", shape: made, pulled };
   },
 
@@ -1754,6 +1754,14 @@ function fuseInto(target, solid) {
   if (!t) { if (apartFrom(target, solid)) { kernelStats.apartSkipped++; return makeCompound([...target.solids, ...(solid.solids ?? [solid])]); } return keptBoolean("fuse", target.solids, solid, () => target.fuse(solid)); }
   if (t.hit.length && apartFrom(partMet(target, solid), solid)) { kernelStats.apartSkipped++; return makeCompound([...target.solids, ...(solid.solids ?? [solid])]); } // (apart from the bodies it is near: they stand as they are)
   return putBack(t.rest, t.hit.length ? keptBoolean("fuse", t.hit, solid, () => partMet(target, solid).fuse(solid)) : solid);
+}
+/** A cut that leaves nothing is a body cut away (`in_2073`) only when the tool really covers the body: the kernel also returns nothing for a boolean it failed, and the body then vanished with no word said (`in_2246`). Else the cut is refused, saying so. */
+function cutAwayWhole(before, tool) {
+  const had = measureVolume(before);
+  let covered = 0;
+  try { covered = measureVolume(before.clone().intersect(tool.clone())); } catch { covered = 0; }
+  if (covered >= had * 0.999 - 1e-6) return { kind: "empty", cutAway: true };
+  throw new Error("the kernel could not make that cut: it left nothing, but the shape cutting does not cover the whole body (a smaller or different cut, or a hair of change to its size, usually works)");
 }
 /** `target` with `tool` cut out of it, on the bodies the tool meets only (one that meets none cuts nothing). */
 /** Does every face of the solid come out of the mesher (a coarse mesh: only the count is looked at)? A boolean can leave a face of a body that is valid and has its volume, but that cannot be meshed, so it is not drawn (`in_1368`). */

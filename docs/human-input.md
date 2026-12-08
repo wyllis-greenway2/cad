@@ -8765,3 +8765,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2245 — 2026-12-08 — approval
 > yes build that test case now
 (approves the end-to-end test: a cylinder with a cut, a rectangle snapped to the exact cut edge and turned, `in_2238` to `in_2243`)
+
+## in_2246 — 2026-12-08 — directive
+> fix the silent body loss when a cut leaves nothing
