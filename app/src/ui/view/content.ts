@@ -23,7 +23,7 @@ export type Plane3 = { n: readonly [number, number, number]; at: readonly [numbe
 let sketchThroughNow: Plane3 | null = null;
 /** the sketch that is open (null: a new one, nothing drawn in it yet; undefined: no sketch is open): the other sketches are faded and dashed (`in_2151`) */
 let sketchFocusNow: string | null | undefined;
-const onPlane = (pl: Plane3, x: number, y: number, z: number): boolean => Math.abs((x - pl.at[0]) * pl.n[0] + (y - pl.at[1]) * pl.n[1] + (z - pl.at[2]) * pl.n[2]) < 1e-4;
+const onPlane = (pl: Plane3, x: number, y: number, z: number): boolean => Math.abs((x - pl.at[0]) * pl.n[0] + (y - pl.at[1]) * pl.n[1] + (z - pl.at[2]) * pl.n[2]) < 5e-3;
 /** the lines of the pairs that lie on the plane, as a flat list of positions */
 function onlyOn(pairs: ArrayLike<number>, pl: Plane3): number[] {
   const out: number[] = [];
@@ -66,6 +66,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     const sg = new THREE.BufferGeometry();
     const seen = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge, depthTest: false, depthWrite: false }));
     seen.renderOrder = 5;
+    seen.frustumCulled = false; // (its lines are put in again as the sketch changes: a box worked out for the first ones would cull the rest)
     const setSeen = (pl: Plane3 | null) => { sg.setAttribute("position", new THREE.Float32BufferAttribute(pl ? onlyOn(pairs, pl) : [], 3)); seen.visible = !!pl; };
     setSeen(sketchThroughNow);
     seenSetter = setSeen;

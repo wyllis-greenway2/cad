@@ -596,8 +596,8 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     scene: sc,
     mesh: outcome.kernel?.mesh ?? null,
     bodyMatrix,
-    hiddenEdges: !!s.tool && hasBody,
-    behindPlane: hasBody ? behindPlaneOf(s) : null,
+    hiddenEdges: false, // (the body's edges behind a face were drawn faintly while a tool was armed: a half see-through body; the body is as it is, `in_2152`)
+    behindPlane: null, // (the far side of the sketch plane drawn faintly, `in_1045`: not any more, `in_2152`)
     sketchPlane: s.sketchOn ? sketchPlaneNow(s) : null,
     ...(s.sketchOn ? { sketchFocus: s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null } : {}),
     bodySplit,
