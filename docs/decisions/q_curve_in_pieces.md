@@ -18,6 +18,8 @@ Options (the AI recommends A):
 - **B. Chain the pieces after the fact** (in `bodyParts`): the same run found by the turn between neighbours, one part with a `path`. Cheaper, but the same new constraint, and a chain depends on a guess (25 degrees) about what is a curve.
 - **C. Tangent at the start corner only**: offer the direction of the chain at a corner the line starts on, held as a parallel to the piece there. No new solver work, but the constraint says parallel to a piece, which is not what is meant, and moves if the curve is cut finer.
 
+The design that replaces these options is `dec_exact_curve_edges` (proposed, `in_2268`).
+
 **Found when starting stage 1 of A (`in_2267`):** the pieces are made by `sections.mjs` (`CHORDS`, 32 to an edge) and become body lines in `compiler/body.ts`. One edge with a `path` instead would take the curve out of the regions: `operation/regions.ts` (line 116) skips body lines with a `path`, and `materialize.ts` (line 41) does not copy a figure with one, so the cut face's outline with such a curve would stop being a figure to extrude or turn. So A needs regions, loops, materialize and the kernel's profile to follow a path first. **A'** (the AI now recommends it instead): keep the pieces (regions and figures keep working) and have `sections.mjs` give each piece the name of its curve (`chain`), so hints, picking and highlight take the chain as one thing; a tangent to a chain is then the later, solver-side step.
 
 Not built: nothing of this; waiting for a choice.

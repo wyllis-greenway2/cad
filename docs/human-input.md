@@ -8841,3 +8841,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2267 — 2026-12-08 — approval
 > yes go ahead with stage 1
+
+## in_2268 — 2026-12-08 — approval
+> yes write the design decision entry

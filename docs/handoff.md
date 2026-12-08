@@ -7121,3 +7121,6 @@ Targeted testing session (`in_2259`) for `in_2258` (curved edges keep the arrow)
 
 ## Handoff 1913
 `in_2267`: stage 1 (the curve as one edge with a `path`) not built: `regions.ts` skips body lines with a `path` and `materialize.ts` does not copy a figure with one, so the cut face's outline would stop being a figure. Recorded in `q_curve_in_pieces` with the safer A' (pieces kept, each tagged with its curve). No code changed beyond Handoff 1910's `curvePieces`.
+
+## Handoff 1914
+`in_2268`: wrote `dec_exact_curve_edges` (provisional, ai-unreviewed): a curve that is not an arc is one exact edge from the kernel to the constraint, in five steps (kernel gives the curve; curve edge kind; figures follow it; tangent constraint; remove `curvePieces`), each leaving the app working. Not built; the human decides. `q_curve_in_pieces` points to it. No code changed.
