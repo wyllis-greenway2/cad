@@ -53,7 +53,7 @@ export function facesOfEdge(scene: Scene, ref: Ref): Extract<Scene["parts"][stri
 
 /**
  * Whether a straight edge runs where a flat face meets a round one without a corner (the round face leaves it along the flat one, as a post wall does where it is drawn out of a flat wall): a chamfer has no corner to cut there, and
- * the kernel refuses it. Found from the round face's axis and the edge's middle: the face's outward direction there against the flat face's (`in_2213`).
+ * the kernel refuses it. Found from the round face's axis and the edge's middle: the face's outward direction there against the flat face's (`in_2214`).
  */
 export function meetsSmoothly(scene: Scene, ref: Ref): boolean {
   const get = (r: Ref) => scene.parts[r];
