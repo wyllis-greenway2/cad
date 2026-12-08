@@ -90,12 +90,12 @@ test("the Revolve operation shows a ring and an arrow on the axis, takes the ang
   assert.equal(st.op?.kind, "revolve");
   st = { ...st, op: Z(st.op!) };
   const g = gizmoOf(st)!;
-  assert.deepEqual(g.handles.filter((h) => h.kind !== "pane").map((h) => h.id).sort(), ["piv:x", "piv:y", "piv:z", "rev:adv:x", "rev:adv:y", "rev:adv:z", "rev:orb", "rev:turn:x", "rev:turn:y", "rev:turn:z"]);
+  assert.deepEqual(g.handles.filter((h) => h.kind !== "pane").map((h) => h.id).sort(), ["piv:x", "piv:y", "piv:z", "rev:adv:x", "rev:orb", "rev:turn:x", "rev:turn:y", "rev:turn:z"]);
   for (const k of "900") st = reduce(st, { type: "typed", key: k, shift: false }, env);
   st = reduce(st, { type: "typed", key: "Tab", shift: false }, env);
   for (const k of "10") st = reduce(st, { type: "typed", key: k, shift: false }, env);
   const f1 = frameOf(st, { w: 800, h: 600 });
-  assert.deepEqual(f1.entry?.fields.map((x) => [x.label, x.value, x.active]), [["Angle", "900", false], ["Advance a turn", "10", true]]);
+  assert.deepEqual(f1.entry?.fields.map((x) => [x.label, x.value, x.active]), [["Angle", "900", false], ["Spiral: how far it advances in a turn", "10", true]]);
   st = reduce(st, { type: "typed", key: "Enter", shift: false }, env);
   const step = scene(st.session).steps.at(-1)!;
   assert.equal(step.type, "revolve");
@@ -361,10 +361,11 @@ test("the orb has an arrow on each axis to put it, and a second one past it that
   drag("piv:x", 1);
   assert.ok(Math.abs(st.op!.pivot![2]! - before[2]) > 1e-3 && Math.abs(st.op!.pivot![0]! - before[0]) < 1e-9, `the orb moved along its first axis (here z): ${JSON.stringify(st.op!.pivot)}`);
   assert.equal(st.op!.kind, "revolve");
-  // the spiral arrow of the z axis chooses z and gives an advance
+  // the spiral arrow stands only on the line turned about (`in_2137`): the first axis here, which is along z; it gives an advance
   st = { ...st, op: Z(st.op!) };
-  drag("rev:adv:z", 1);
-  assert.equal(st.op!.axis, 2);
+  assert.ok(!gizmoOf(st)!.handles.some((h) => h.id === "rev:adv:y" || h.id === "rev:adv:z"), "no spiral arrow across the turn");
+  drag("rev:adv:x", 1);
+  assert.equal(st.op!.axis, 0);
   assert.ok(Math.abs(advanceOfOp(st.op!)) > 1, `an advance was set: ${advanceOfOp(st.op!)}`);
   // a turn of 900 with that advance (if it is wide enough) is a real spiral in the picture
   const spiral = frameOf({ ...st, op: { ...st.op!, value: 900, advValue: 10, typed: "", advTyped: "" } }, { w: 800, h: 600 });
@@ -385,14 +386,15 @@ test("an arrow of the orb that is taken has a number bubble: the orb's place on 
   st = reduce(st, { type: "click", x: px1, y: py1, count: 1, shift: false }, env);
   st = { ...st, handleSel: "piv:x" };
   const e = frameOf(st, { w: 800, h: 600 }).entries;
-  assert.equal(e.length, 1);
+  assert.equal(e.length, 2, "the orb's place, and the bubble of the angle and the spiral stays (`in_2137`)");
   assert.equal(e[0]!.fields[0]!.index, 10);
   st = reduce(st, { type: "entry", field: 10, text: "7" } as never, env);
   assert.equal(st.op!.pivot![2], 7, "the number typed puts the orb 7 along its first axis (z here)");
-  st = { ...st, handleSel: "rev:adv:z" };
+  st = { ...st, handleSel: "rev:adv:x" };
   const a = frameOf(st, { w: 800, h: 600 }).entries;
-  assert.equal(a.length, 1);
+  assert.equal(a.length, 2, "the spiral's bubble and the angle's (`in_2137`)");
   assert.equal(a[0]!.fields[0]!.index, 1);
+  assert.deepEqual(a[1]!.fields.map((x) => x.index), [0], "the degrees alone beside it");
   st = reduce(st, { type: "entry", field: 1, text: "12" } as never, env);
   assert.equal(advanceOfOp(st.op!), 12);
 });
@@ -404,7 +406,7 @@ test("the position bubble of a turned orb is the place along its own axis, and t
   const d: Vec3 = [0, 0.6, 0.8]; // a frame whose first axis is slanted
   st = { ...st, op: along(st.op!, [1, 2, 3], d), handleSel: "piv:x" };
   const e = frameOf(st, { w: 800, h: 600 }).entries;
-  assert.equal(e.length, 1);
+  assert.equal(e.length, 2, "(the angle and the spiral stay up, `in_2137`)");
   assert.ok(Math.abs(Number(e[0]!.fields[0]!.value) - (2 * 0.6 + 3 * 0.8)) < 0.01, `the place along the slanted axis: ${e[0]!.fields[0]!.value}`);
   st = reduce(st, { type: "entry", field: 10, text: "10" } as never, env);
   const p = st.op!.pivot!;
@@ -592,6 +594,6 @@ test("the Revolve operation opens with the bubble of its angle and its advance f
   assert.equal(st.op?.kind, "revolve");
   assert.equal(st.handleSel, null, "no arrow or ring has been taken");
   const f = frameOf(st, { w: 800, h: 600 });
-  assert.deepEqual(f.entry?.fields.map((x) => x.label), ["Angle", "Advance a turn"], "both numbers are there to type in");
+  assert.deepEqual(f.entry?.fields.map((x) => x.label), ["Angle", "Spiral: how far it advances in a turn"], "both numbers are there to type in");
   assert.equal(f.entry?.fields[0]?.value, "90", "the angle it begins with");
 });
