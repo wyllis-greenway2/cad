@@ -8602,3 +8602,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2203 — 2026-12-08 — approval
 > yes, read those first and do the edge-relative side, make sure it wont conflict with our design to have chamfers and fillets fit in their order in reference to edges
 (approves: read the kernel and the decision first, then keep the two-distance chamfer's first face as a side of its edge, in step with `dec_rounds_belong_to_edges`)
+
+## in_2204 — 2026-12-08 — directive
+> do both, setting on by default off
+(answers: build the optional setting for the log in saved files and trim the log; the wording "on by default off" was taken as: a setting, on by default, that can be turned off; to be confirmed)
