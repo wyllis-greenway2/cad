@@ -10,6 +10,9 @@ import type { Ref } from "../shared/ref.ts";
 import { loopFaceRef, diskFaceRef } from "../operation/loops.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { cross, normalize } from "../math/vec.ts";
+import { figuresOf } from "../operation/scene.ts";
+import type { Figure } from "../operation/scene.ts";
+import { mirrorCentre } from "./mirror.ts";
 
 /** The cursor of the history just before the command that makes a step (what it is made from is there, the step is not), or -1. */
 function cursorBefore(s: Session, id: string): number {
@@ -143,4 +146,85 @@ export function reopenMotion(session: Session, id: string, cam: Camera): Op | nu
     return { ...base, ...pivot, frame: [d, u, cross(d, u)], axis: 0, value };
   }
   return { ...base, ...pivot, axis: Number(p.axis ?? 2) as 0 | 1 | 2, value };
+}
+
+/** The ref a figure is selected by to start an operation on it (its face), or null when it is not there. */
+function figureFace(scene: ReturnType<typeof sceneOf>, f: Figure): Ref | null {
+  const first = scene.parts[f.outer[0]!];
+  if (!first) return null;
+  const ref = first.kind === "circle" ? diskFaceRef(first.ref) : loopFaceRef(f.outer);
+  return scene.parts[ref] ? ref : null;
+}
+
+/**
+ * A hollow opened again (`dec_step_reopen`, `in_2141`): the hollow operation on the body as it stood before the step, with its wall, its mode (open, keep, closed) and the faces named. The step records no body
+ * (it hollows the one before it), so this is for one body only. What it makes changes the wall, the mode and the faces of the step.
+ */
+export function reopenHollow(session: Session, id: string, cam: Camera): Op | null {
+  const st = sceneOf(session).steps.find((x) => x.id === id);
+  if (!st || st.type !== "hollow") return null;
+  const at = cursorBefore(session, id);
+  if (at < 0) return null;
+  const before = sceneOf(goToCursor(session, at));
+  const bodies = Object.values(before.parts).filter((q) => q.kind === "body");
+  const thickness = Number(st.params.thickness ?? 0), mode = String(st.params.mode ?? "open"), faces = String(st.params.faces ?? "");
+  if (bodies.length !== 1 || !Number.isFinite(thickness) || thickness === 0 || (mode !== "closed" && !faces)) return null;
+  const r = startOp(before, [bodies[0]!.ref], "hollow", viewAxes(cam));
+  if (!r.ok) return null;
+  const op: Op = { ...r.op, auto: false, stepOpen: id, value: thickness, typed: "", hollowMode: mode === "closed" ? "closed" : mode === "keep" ? "keep" : "open", openFaces: mode === "closed" ? "" : faces };
+  if (mode === "closed") return op;
+  const first = faces.split(";")[0]!.split(",").map(Number); // (the arrow stands on the first face named, pointing into the body)
+  if (first.length !== 7 || first.some((v) => !Number.isFinite(v))) return null;
+  return { ...op, origin: [first[4]!, first[5]!, first[6]!], normal: [-first[0]!, -first[1]!, -first[2]!] };
+}
+
+/** A loft opened again: the loft operation on its sketches as they stood before the step, joined as they were (smooth or ruled, split, the start points, the directions). The distances typed between sketches are not offered. */
+export function reopenLoft(session: Session, id: string, cam: Camera): Op | null {
+  const st = sceneOf(session).steps.find((x) => x.id === id);
+  if (!st || st.type !== "loft") return null;
+  const at = cursorBefore(session, id);
+  if (at < 0) return null;
+  const before = sceneOf(goToCursor(session, at));
+  const figs = figuresOf(st);
+  const faces = figs.map((f) => figureFace(before, f));
+  if (faces.some((f) => !f)) return null;
+  const r = startOp(before, faces as Ref[], "loft", viewAxes(cam));
+  if (!r.ok || r.op.loftFigs?.length !== figs.length) return null;
+  const list = (k: string): number[] => (st.params[k] === undefined ? [] : String(st.params[k]).split(",").map(Number));
+  const shift = list("shift"), rev = list("rev");
+  return { ...r.op, auto: false, stepOpen: id, loftRuled: !!st.params.ruled, loftSplit: !!st.params.split, loftShift: figs.map((_, i) => shift[i] ?? 0), loftRev: figs.map((_, i) => !!rev[i]) };
+}
+
+/** A sweep opened again: the sweep operation on its shape and path as they stood before the step, placed as it was ("Along the line" or "From the sketch"). */
+export function reopenSweep(session: Session, id: string, cam: Camera): Op | null {
+  const st = sceneOf(session).steps.find((x) => x.id === id);
+  if (!st || st.type !== "sweep") return null;
+  const at = cursorBefore(session, id);
+  if (at < 0) return null;
+  const before = sceneOf(goToCursor(session, at));
+  const face = figureFace(before, figuresOf(st)[0]!);
+  const path = String(st.params.path ?? "").split(",").filter(Boolean) as Ref[];
+  if (!face || !path.length || path.some((q) => !before.parts[q])) return null;
+  const r = startOp(before, [face, ...path], "sweep", viewAxes(cam));
+  if (!r.ok) return null;
+  return { ...r.op, auto: false, stepOpen: id, sweepPlace: st.params.place === "sketch" ? "sketch" : "path" };
+}
+
+/**
+ * A mirror of a body opened again (`in_2141`; it was opened as a linear repeat): the mirror operation with the plane the step has (the mover put on the plane, its first arrow across it). A mirror of a drawn figure
+ * is not a step but a record of copies and is opened as it was.
+ */
+export function reopenMirror(session: Session, id: string, cam: Camera): Op | null {
+  const st = sceneOf(session).steps.find((x) => x.id === id);
+  if (!st || st.type !== "pattern" || st.params.mode !== "mirror" || !st.parts.length) return null;
+  const at = cursorBefore(session, id);
+  if (at < 0) return null;
+  const before = sceneOf(goToCursor(session, at));
+  const p: Vec3 = [Number(st.params.px), Number(st.params.py), Number(st.params.pz)], n0: Vec3 = [Number(st.params.nx), Number(st.params.ny), Number(st.params.nz)];
+  if (![...p, ...n0].every(Number.isFinite) || Math.hypot(...n0) < 1e-9) return null;
+  const r = startOp(before, st.parts as Ref[], "mirror", viewAxes(cam));
+  if (!r.ok || r.op.target === "plane" || !r.op.mirrorBox) return null;
+  const n = normalize(n0), u = normalize(cross(Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], n));
+  const c = mirrorCentre(r.op);
+  return { ...r.op, auto: false, stepOpen: id, pivot: p, frame: [n, u, cross(n, u)], mirrorAxis: 0, mirrorAt: [c[0], c[1], c[2]] };
 }

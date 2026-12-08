@@ -49,7 +49,7 @@ import { bodiesOfSelection } from "../objects.ts";
 import { constraintOwners, sketchLabel, stepOfBody } from "../panels.ts";
 import type { AppState } from "./state.ts";
 import { activeOp, movePivot, movePivotTo, gizmoOf } from "./handles.ts";
-import { reopenRound, reopenExtrude, reopenRevolve, reopenMotion } from "../roundedit.ts";
+import { reopenRound, reopenExtrude, reopenRevolve, reopenMotion, reopenHollow, reopenLoft, reopenSweep, reopenMirror } from "../roundedit.ts";
 import { withPose, orientApply, moverOp, putMover, hasOrb } from "./pose.ts";
 import { doPlaneNew, doSheetMode, doSheetVisible, doSheetDelete, doSheetMove, typedSection, placeSection, sectionNow } from "./section.ts";
 import type { Vec3 } from "../../math/vec.ts";
@@ -907,6 +907,10 @@ export function doStepPencil(s: AppState, id: string | null, now = 0): AppState 
   if (gear) return { ...chosen, tool: gear.spec.cam ? editCamTool(gear) : editGearTool(gear), op: null, stepEdit: null };
   const kind = sc.steps.find((x) => x.id === id)?.type;
   const editor = kind ? STEP_EDITOR[kind] : "numbers";
+  { // hollow, loft, sweep and the mirror of a body: back as the operation that made them, with its options (`in_2141`)
+    const op = kind === "hollow" ? reopenHollow(gone.session, id, s.cam) : kind === "loft" ? reopenLoft(gone.session, id, s.cam) : kind === "sweep" ? reopenSweep(gone.session, id, s.cam) : kind === "pattern" ? reopenMirror(gone.session, id, s.cam) : null;
+    if (op) return { ...chosen, op, stepEdit: null, stepBack: gone.session.history.cursor < gone.session.history.commands.length };
+  }
   if (editor === "repeat") return doRepeatEditStep(chosen, id);
   if (kind === "move" || kind === "rotate" || kind === "scale") { // a move, turn or scale of a body: back as that operation with its total, one step (`in_2140`)
     const op = reopenMotion(gone.session, id, s.cam);

@@ -202,3 +202,90 @@ test("a move made new is not live: each drag is a step on top, as before", () =>
   assert.ok(!motionOpen(op));
   assert.ok(!isLive(op));
 });
+
+// ---- hollow, loft, sweep, mirror (`in_2141`) ----
+import { drawnRef } from "../src/shared/ref.ts";
+import { nextId } from "../src/operation/scene.ts";
+import { drawRectangle as rect } from "../src/operation/build.ts";
+import { BODY_OBJECT } from "../src/compiler/body.ts";
+
+function made(s: Session, kind: "hollow" | "mirror", sel: string[], over: Partial<Op>): Session {
+  const st = startOp(scene(s), sel as never, kind);
+  assert.ok(st.ok, st.ok ? "" : st.why);
+  const r = runOp(s, { ...(st as { op: Op }).op, auto: false, ...over })!;
+  assert.deepEqual(r.session.outcome.errors, {}, kind);
+  return r.session;
+}
+
+test("a hollow opened again has its wall and its mode; a changed wall changes that step only", () => {
+  const s = made(block(), "hollow", [bodyOf(block())], { value: 1.5, hollowMode: "closed", openFaces: "" });
+  const id = scene(s).steps.at(-1)!.id;
+  assert.equal(step(s, id).type, "hollow");
+  const st = open(s, id);
+  assert.equal(st.op!.stepOpen, id);
+  assert.equal(st.op!.hollowMode, "closed");
+  assert.equal(st.op!.value, 1.5);
+  const before = scene(s).steps.length;
+  const done = commitOp(withOp(st, { value: 2 }));
+  assert.equal(scene(done.session).steps.length, before, "no step added");
+  assert.equal(Number(step(done.session, id).params.thickness), 2);
+  assert.equal(step(done.session, id).params.mode, "closed");
+  assert.deepEqual(done.session.outcome.errors, {});
+});
+
+test("a mirror of a body opened again is the mirror operation with the plane it has (it was opened as a repeat)", () => {
+  let s = createSession(kernel);
+  const r = rect(scene(s), worldRef("XY"), [2, 1, 0], [12, 7, 0], [1, 0, 0], [0, 1, 0]);
+  s = run(s, r.command);
+  s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: r.lines, params: { depth: 4 } } });
+  s = made(s, "mirror", [BODY_OBJECT], { mirrorAxis: 0 });
+  const id = scene(s).steps.at(-1)!.id;
+  assert.equal(step(s, id).params.mode, "mirror");
+  const was = { ...step(s, id).params };
+  const st = open(s, id);
+  assert.equal(st.op!.kind, "mirror", "it comes back as a mirror, not a linear repeat");
+  assert.equal(st.op!.stepOpen, id);
+  const kept = commitOp(st);
+  const p = step(kept.session, id).params;
+  for (const k of ["px", "py", "pz", "nx", "ny", "nz"]) assert.ok(Math.abs(Number(p[k]) - Number(was[k])) < 1e-6, `${k}: ${p[k]} was ${was[k]}`);
+  assert.equal(p.mode, "mirror");
+  assert.deepEqual(kept.session.outcome.errors, {});
+});
+
+test("a loft opened again has its sketches and how they were joined; a changed choice changes that step only", () => {
+  let s = createSession(kernel);
+  const r1 = rect(scene(s), worldRef("XY"), [-5, -5, 0], [5, 5, 0], [1, 0, 0], [0, 1, 0]);
+  s = run(s, r1.command);
+  const ref = drawnRef(nextId(scene(s), "p"));
+  s = run(s, { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: true, at: [0, 0, 20], u: [1, 0, 0], v: [0, 1, 0] } } as never);
+  const r2 = rect(scene(s), ref as never, [-2, -2, 20], [2, 2, 20], [1, 0, 0], [0, 1, 0]);
+  s = run(s, r2.command);
+  const started = startOp(scene(s), [loopFaceRef(r1.lines), loopFaceRef(r2.lines)] as never, "loft");
+  assert.ok(started.ok);
+  s = runOp(s, { ...(started as { op: Op }).op, loftRuled: true })!.session;
+  const id = scene(s).steps.at(-1)!.id;
+  assert.equal(step(s, id).type, "loft");
+  const st = open(s, id);
+  assert.equal(st.op!.stepOpen, id);
+  assert.equal(st.op!.loftRuled, true, "ruled, as it was left");
+  assert.equal(st.op!.loftFigs!.length, 2);
+  const done = commitOp(withOp(st, { loftRuled: false, loftSplit: true }));
+  const p = step(done.session, id).params;
+  assert.equal(p.ruled, undefined);
+  assert.equal(Number(p.split), 1);
+  assert.equal(scene(done.session).steps.length, scene(s).steps.length);
+  assert.deepEqual(done.session.outcome.errors, {});
+});
+
+test("a sweep opened again has its shape, its path and how it is placed", () => {
+  const d = JSON.parse(readFileSync(new URL("./fixtures/sweep-chamfer-in_653.cad.json", import.meta.url), "utf8"));
+  d.commands[25].step.params.place = "sketch";
+  const s = (openSession(kernel, JSON.stringify(d)) as unknown as { value: Session }).value;
+  const id = "s_027";
+  const st = open(s, id);
+  assert.equal(st.op!.stepOpen, id);
+  assert.equal(st.op!.sweepPlace, "sketch");
+  const done = commitOp(withOp(st, { sweepPlace: "path" }));
+  assert.equal(step(done.session, id).params.place, "path");
+  assert.equal(String(step(done.session, id).params.path), String(step(s, id).params.path), "the path stays");
+});

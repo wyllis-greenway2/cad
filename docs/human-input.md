@@ -8338,3 +8338,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2140 — 2026-12-08 — directive
 > yes fix the docs then do the mover change
 (approves correcting the wording of `dec_step_reopen` about carried sketches, and making move, rotate and scale live so a step opened again returns to its state)
+
+## in_2141 — 2026-12-08 — directive
+> build the reopening for hollow, loft, sweep and mirror
+(asks for the rule of `dec_step_reopen` to be built for the four kinds left: hollow, loft, sweep, mirror)

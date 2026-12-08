@@ -951,13 +951,24 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     const follow: Record<string, number> = op.pivot ? { follow: 1 } : {};
     return { type: "batch", commands: [...steps.map((t, k): Command => ({ type: "addStep", step: { id: `${id}${"xyz"[t.axis]}${k}`, type: "rotate", parts: op.parts, params: { axis: t.axis, value: t.angle, ...pivot, ...follow } } })), ...(op.pivot ? carrySketches(scene, steps.map((t) => ({ axis: t.axis, angle: t.angle })), [0, 0, 0], op.pivot, 1, op.carryOnly) : [])] };
   }
+  if (op.kind === "mirror" && op.stepOpen) { // opened again: the plane of the step changes (its numbers), the body and the mode stay
+    const c = mirrorCommand(scene, op);
+    return c?.type === "addStep" ? { type: "setStepParams", id: op.stepOpen, params: Object.fromEntries(Object.entries(c.step.params).filter(([k]) => ["px", "py", "pz", "nx", "ny", "nz"].includes(k))) as Record<string, number | string> } : null;
+  }
   if (op.kind === "mirror") return mirrorCommand(scene, op);
+  if (op.kind === "sweep" && op.stepOpen) return { type: "setStepParams", id: op.stepOpen, params: { place: op.sweepPlace === "sketch" ? "sketch" : "path" } }; // (opened again: how the shape is placed; its shape and path stay)
+  if (op.kind === "loft" && op.stepOpen) { // opened again: how the sketches are joined (smooth or ruled, split, the start points and directions); the sketches and the step's name stay. A distance typed between sketches moves them: not offered here
+    const c = loftCommand(scene, { ...op, loftGaps: [] });
+    const made = c?.type === "batch" ? c.commands.find((x) => x.type === "addStep") : c;
+    return made?.type === "addStep" ? { type: "setStepParams", id: op.stepOpen, params: { ...made.step.params } as Record<string, number | string>, replace: true } : null;
+  }
   if (op.kind === "sweep") return sweepCommand(scene, op); // (no number: the shape and its path)
   if (op.kind === "loft") return loftCommand(scene, op); // (no number: the sketches, and how they are joined)
   const v = valueOf(op);
   if (v === null) return null;
   if (op.kind === "offset") return op.off ? offsetCommand(scene, op.off, v) : null;
   const id = nextId(scene, "s");
+  if (op.kind === "hollow" && op.stepOpen) return v !== 0 && (op.hollowMode === "closed" || op.openFaces) ? { type: "setStepParams", id: op.stepOpen, params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "" } } : null; // (opened again: the wall, the mode and the open faces of the step)
   if (op.kind === "hollow") return v !== 0 && (op.hollowMode === "closed" || op.openFaces) ? { type: "addStep", step: { id, type: "hollow", parts: [], params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "" } } } : null; // (a wall inward is positive, outward negative)
   if (op.kind === "dimension") {
     const a = measureAction(actionsFor(scene, op.parts), (x) => x.enabled);
