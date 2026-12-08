@@ -8806,3 +8806,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > do the kernel adjacency version
 (approves the proper fix offered after `in_2255`: what lies beside an edge is read from the kernel's own faces)
 
+## in_2257 — 2026-12-08 — directive
+> can we run a targeted testing session only?
+
