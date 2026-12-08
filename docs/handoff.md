@@ -6844,3 +6844,6 @@ A changes the names every model with a pull gets: a testing session right after 
 
 ## Handoff 1822
 **`in_2161`, check_docs; no code changed; nothing applied.** Knife C1 with the blade drawn again inside the front circle at 0.22, 0.4 and 0.6 opacity (in B1 it was a mask sliver, here it is done on purpose). `section` in `icons.ts` is unchanged until the human picks.
+
+## Handoff 1823
+**`in_2162`, typecheck, `check_docs`; no test run; the page seen only as the icon sheet.** The new icons are applied: the knife C1 with the blade faint (0.22) through the front circle is `section` in `icons.ts` (the ring's "Cross section" and any other user of that key); the lock in a dashed square is `squareLock` (the bar's keep-square button) and the eye in a dashed square is `normalTo` (applied in 1815). The knife's picture has masks, so `iconSvg` gives each use new ids (a mask in a copy that is hidden would otherwise not draw). The cut-view button keeps the half-cut cube (`sectionHalf`). Rendered from the real `iconSvg` at 15 px and large: all read.

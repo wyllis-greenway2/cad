@@ -8422,3 +8422,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2161 — 2026-12-08 — directive
 > lets try c1 but with the blade slightly showing through the front circle like it does in b1
 (asks: version C1 of the knife, with the blade showing faintly through the front circle, as it does in B1)
+
+## in_2162 — 2026-12-08 — approval
+> okay c1 faint is great, lets go with that, please apply the new icons
+(approves: the knife C1 with the blade faint through the front circle (low strength) as the cross-section icon; apply the new icons)
