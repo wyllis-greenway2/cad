@@ -1,0 +1,60 @@
+---
+id: dec_edge_round_description
+kind: decision
+status: provisional
+origin: ai-unreviewed
+human_input: in_2233, in_2234
+date: 2026-12-08
+depends_on:
+  - dec_rounds_belong_to_edges: the description is about the edges a fillet or chamfer belongs to, and what the step records stays what an edge's own history can find again; a change there changes what the description may hold
+  - dec_chamfer_two_distances: the faces, arrows and Swap faces it describes are that decision's, and `in_2224` and `in_2226` changed them
+alternative_to:
+---
+# What can be done to an edge is worked out once, in one place
+
+**Asked** (`in_2233`): "instead of having zillions of edge cases, should we just have a unifying rule and singular declaration and group somewhere in our code?" The AI's answer was yes, and the human asked for this entry (`in_2234`). **Nothing here is approved or built**: the design is the AI's.
+
+## The problem, as it stands
+
+The same few facts about the edges a person has selected are decided again in several places, each with its own conditions, and each fix of this session (tangent edges, a round neighbour, a reopened step, the bar before a pull) patched one of them:
+- `startOp`, edge case (`interaction/operations.ts`): leaves out edges with no corner, refuses if none is left, builds the arrows' places and `vary`, `rimVary`, `max`.
+- `chamferFaces` (same file): which faces the two distances can lie along, and in which order (including the round face beside one flat face).
+- `sizeKinds` (`interaction/options.ts`): which choices are offered (Variable needs `vary`, Two distances needs a face, Swap needs two).
+- `gizmo.ts`: asks again for `vary`, `last.ends` and two faces before it draws the two arrows; `entry.ts` asks again for the bubbles.
+- `autoRoundOp` (`options.ts`) and `confirm` (`frame.ts`): when the bar shows.
+- `edgeStep` (`interaction/faceedit.ts`): which face belongs to which step.
+- the kernel's `edgeMod` (`compiler/kernel/occt/interpreter.mjs`): which face is the first one.
+
+## The rule
+
+**One function, `roundCapabilities(scene, edges)`, says everything the other places need, and they only read it.** Proposed shape (names are the AI's):
+- `edges`: the selected edges that can be rounded, each with its kind (`flat-flat`, `flat-round`, `rim`, `curve`, `tangent`), its ends and middle; `dropped` with a reason for the ones left out; `ok: false` with the line for the person when none is left.
+- `faces`: the faces a first distance can be measured along (flat or round), in a fixed order, each with its direction at the edge, a point on it and where an arrow along it lies; empty unless the edges share a face.
+- `kinds`: the choices offered, as data (fillet, chamfer, constant, variable, two distances, swap, sections), each with `on`.
+- `limit`: the largest size (`max`).
+
+`startOp` makes it once and keeps it on the operation (`Op.round`); the options bar, the gizmo, the bubbles, the controller's `sizeKind` and `autoRoundOp` read it; a reopened step (`reopenRound`) makes it the same way, from the body before the step. What a step records stays small and stable: the edge's lasting name, the first face's direction (`face`), the numbers. The kernel keeps its one edge-relative lookup of the first face (`dec_rounds_belong_to_edges`: the face is found beside the edge, never by where it was).
+
+## Stages
+
+1. **Build it beside the old code.** `roundCapabilities` in one file (`operation/roundcaps.ts`, with `meetsSmoothly`, `roundNeighbour` and `facesOfEdge` moved or called from it); `startOp` stores it; nothing reads it yet. Seen in a page that it says what the old code says, for the bodies this session used (cube, shallow arc, tangent semicircle, rim, several edges, edges with no common face).
+2. **Move the readers one at a time** (options, gizmo, entry, controller, `autoRoundOp`), each seen in a page after, delete the check it replaces.
+3. **Then the same for `edgeStep`** (the face of a step by its name, `in_2226`) so that it asks the description, not its own geometry.
+
+## What it does not change
+
+How the kernel makes a round or a chamfer, the steps in files already made, the order a body is made in, and the interface a person sees (this is meant to be invisible).
+
+## Choices for the human
+
+1. Do it, in the stages above, or only stage 1 and see.
+2. The place: a new `operation/roundcaps.ts` (recommended: it needs the scene and nothing of the interface), or inside `operations.ts`.
+3. Whether the same should later be done for a face (push / pull has its own set of conditions: `faceKinds`, `chosenFace`), by the same rule.
+
+## Risks
+
+It touches `operations.ts`, `options.ts`, `gizmo.ts`, `entry.ts`, `controller.ts`, `frame.ts` and `faceedit.ts`; the only check is looking at a page, and the tests that read `sizeKinds` and options (`gizmo.test.ts`, `variablefillet.test.ts`) would need bringing up to date in a testing session (`in_1384`). The AI has not read every reader: stage 1 starts by listing them all, and anything found that decides this too is added here before stage 2.
+
+## Rationale
+
+Every case added so far was a new combination of the same facts (what the faces beside the edge are, whether they share a face, whether the edge has ends, whether a step is open), and a new condition in each reader that cared. One description turns a new case into one change in one function, and makes "does the bar show, are there arrows, is Swap offered" follow from the same answer instead of agreeing by accident.

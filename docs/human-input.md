@@ -8717,3 +8717,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2232 — 2026-12-08 — directive
 > show the bar for edges that share no flat face too
 (asks: the bar of options must also show when the selected edges share no flat face, before an arrow is pulled)
+
+## in_2233 — 2026-12-08 — directive
+> instead of having zillions of edge cases, should we just have a unifying rule and singular declaration and group somwhere in our code?
+(asks: whether the many cases for what can be done to an edge should be one rule, declared and grouped in one place in the code)
+
+## in_2234 — 2026-12-08 — approval
+> yes, write the provisional decision entry
+(asks: write the design of that one rule as a provisional decision entry; not an approval of the design)

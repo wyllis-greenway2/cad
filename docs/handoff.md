@@ -7041,3 +7041,6 @@ Several edges selected (`in_2231`): already done by the change of Handoff 1886, 
 
 ## Handoff 1888
 Edges that share no flat face (`in_2232`): already shown, no code change (the change of Handoff 1886 does not look at the faces). Seen in a page (scratch scripts): a cube's top edge at y = -20 and its vertical edge at (20, 20) selected: no operation open, the bar with Fillet, Chamfer, Constant, Variable (no Two distances, as `chamferFaces` has no common face) and one arrow `edge:0`; a click on Chamfer opened the operation with the same bar. No tests run.
+
+## Handoff 1889
+Wrote `dec_edge_round_description` (provisional, `ai-unreviewed`; `in_2233`, `in_2234`): one function, `roundCapabilities(scene, edges)`, says which edges can be rounded, the faces a first distance can lie along, the choices to offer and the largest size; `startOp` keeps it on the operation and the options bar, gizmo, bubbles, controller and `autoRoundOp` only read it; three stages (build beside the old code; move the readers one at a time; then `edgeStep`). The entry lists every place that decides this today, the choices for the human (do it in stages or only stage 1; the file; later the same for a face) and the risks. No code changed; nothing approved. The human has not approved the design: the next session asks before building anything (rule 9).
