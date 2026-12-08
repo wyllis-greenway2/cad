@@ -8693,3 +8693,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2226 — 2026-12-08 — directive
 > arrows for reopened chamfers too
 (asks: a chamfer opened again, by selecting its face, must also show the two arrows, including beside a round face)
+
+## in_2227 — 2026-12-08 — directive
+> look into why the options bar is empty on reopen
+(asks: why the bar of options (Fillet, Chamfer, Two distances, Swap faces ...) is empty when a chamfer is opened again by selecting its face)
