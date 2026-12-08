@@ -7158,3 +7158,6 @@ Targeted testing session (in_2274) for the kernel-named round neighbour (`in_227
 ## Handoff 1923
 `in_2278`: the faces `startOp` by class. `interaction/operations.ts` asks `faceCapabilities` once and its push / pull branches are the classes (`flats`, `wall`/`turned`, `ball`, `bevel`, `flat`); `op.face` is set there, the wrapper is gone. `npx tsc --noEmit` clean for `src`. Seen in a page, before and after, identical: the 7 saved models (`wall-round`, `axis-near-wall`, `sweep-chamfer`, `block-fillet`, `chord-cut-post`, `two-blocks`, `chamfered-block`), every face alone, two and three together, and the cube, cylinder, chamfered and filleted cubes. Not covered: a turned wall and a ball. Not run: any test (not asked); `operations.ts` is shared, so a testing session is wanted.
 
+
+## Handoff 1923
+`in_2281`: the human approved S1 ("build it right from the start"). Wrote `dec_sketch_exact_curve` (accepted): the kind (`Line.exact`, numbers relative to the chord), six stages each with its check (the kind alone; the copy; regions; the kernel; the solver's tangent; nothing left over), what is not done. `q_curve_in_pieces` says it is answered. No code. Next: the testing session (step (a) of `dec_exact_curve_edges` has not run in a page), then stage 1.

@@ -34,3 +34,5 @@ Steps (b) and (c) of `dec_exact_curve_edges` need the sketch to hold a curve exa
 
 ## The human's aim (`in_2280`)
 The human wants a real solid CAD system and asked whether going without real curves would come back later. The AI's answer: yes. A real CAD exchanges exact curves (STEP and IGES carry conics and splines; the app already reads and writes them) and a figure made of chords is a hair off the true surface (`in_2240`). The AI's first advice to wait for a file that needs it (`in_2279`) was wrong for this aim. Recommended: S1, in stages (the kind drawn from its definition, picked, saved and carried with its ends; the copy from a body edge; regions crossing it; the kernel; the solver's tangent), a testing session before the first. Not approved yet.
+
+Answered: S1, approved (`in_2281`): `dec_sketch_exact_curve`.
