@@ -28,7 +28,8 @@ test("a chamfer with distances d1 along one face and d2 along the other takes a 
 
 test("a face that is not there, or that the edge does not lie on, is refused with the reason (no region to fall back on)", () => {
   const gone = set(block(), { mode: "chamfer", value: 3, d2: 4, face: "1,0,0,99,99,15,9" });
-  assert.ok(Object.values(gone.outcome.errors).length > 0, "a face that is not there");
+  // (the first face is a side of the edge, found beside it by its direction, `in_2203`: where it was recorded no longer matters, so a stale place is not an error)
+  assert.equal(Object.values(gone.outcome.errors).length, 0, "a stale place is found beside the edge by its direction");
   const far = set(block(), { mode: "chamfer", value: 3, d2: 4, face: "0,1,0,21.51,22,21.51,9" }); // (the opposite face: the edge is not on it)
   assert.ok(Object.values(far.outcome.errors).length > 0, "an edge not on the face");
   assert.ok(/could not be made|not there|does not lie|not beside/.test(String(Object.values(far.outcome.errors)[0])), String(Object.values(far.outcome.errors)[0]));
