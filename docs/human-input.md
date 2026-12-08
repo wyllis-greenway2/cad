@@ -8473,3 +8473,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2174 — 2026-12-08 — directive
 > lets finish the reopening problems
 (asks: the two reopening gaps to be finished: a hollow reopened with several bodies, and a loft reopened with the distances typed between its sketches)
+
+## in_2175 — 2026-12-08 — directive
+> render both in a real page and check them
+(asks: the reopened loft with typed distances and the reopened hollow with several bodies to be rendered and checked in a real page)
