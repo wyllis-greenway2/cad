@@ -8876,3 +8876,10 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2278 — 2026-12-08 — directive
 > do the faces startOp by class now please
 
+
+## in_2279 — 2026-12-08 — question
+> so how should we do this? should we do this new line type and will it work well in our system? render fast, be selectable? or is the preview still the short segments toegether and you are talking about a mathematically pure line only?
+
+## in_2280 — 2026-12-08 — directive
+> I want to build a real solid cad system, isn't this needed for that? and if we dont have real curves, wont this likely come back to haunt us later?
+(the human's aim for the system, for the exact-curve question )
