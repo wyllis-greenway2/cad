@@ -26,8 +26,6 @@ import { roundOpOf } from "../roundedit.ts";
 import { orbSpotsOf, snapOrb } from "../orbsnap.ts";
 import { objectOf, bodyCentre } from "../objects.ts";
 import { runOp } from "../runop.ts";
-import { sectionGizmo } from "../gizmo.ts";
-import { draggedSection, sectionNow, placeSection } from "./section.ts";
 import { withPose, hasOrb, moverOp, putMover } from "./pose.ts";
 import { patternBase, dragPattern, panePattern, liveRepeat, advanceHelp } from "../pattern.ts";
 import type { Op } from "../operations.ts";
@@ -70,8 +68,6 @@ function beforeStep(session: Parameters<typeof undoLast>[0]): ReturnType<typeof 
 export function gizmoOf(s: AppState): Gizmo | null {
   if (s.tool && !s.op) return null; // (a sketch tool is on: what is selected does not offer its handles under it)
   const op = activeOp(s);
-  const sec = sectionNow(s);
-  if (sec && !s.op && !s.repeat && !op) return sectionGizmo(sec.centre, s.cam); // (the regular orb: arrows along x, y, z and the sphere, `in_2179`)
   // looking straight at a plane (orthographic) the push / pull arrow points at you: it goes away (`in_137`)
   if (op && s.cam.straight && (op.kind === "pushpull" || op.kind === "extrude") && (!op.normal || Math.abs(dot(basis(s.cam).forward, normalize(op.normal))) > 0.9)) return null; // (only when it points at you: the arrow of a wall seen from the side is still there, `in_2064`)
   const g00 = op ? gizmoFor(sceneOf(s.session), op, s.cam, s.moverSphere && hasOrb(op.kind)) : null; // (the sphere selected: its own arrows are there, `in_416`)
@@ -218,12 +214,10 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     if (h!.kind === "pane" && h!.plane && !s.repeat) { // a pane of the mover (`in_1181`): the drag is held to its plane (the two axes are held for the drag and let go after it)
       const [held, lockBefore] = [h!.plane as (0 | 1 | 2)[], s.lockAxes];
       const mover = s.op ?? activeOp(s);
-      if (!s.op && sectionNow(s) && !mover) { const sec = sectionNow(s)!; return { ...s, lockAxes: held, handleSel: null, drag: { handle: d, base: 0, paneLock: lockBefore, section: { ref: sec.ref, centre: sec.centre, n: sec.n } }, gizmoHover: h!.id }; }
       if (mover && mover.kind === "move" && mover.target === "body" && !s.moverSphere) return { ...s, handleSel: null, lockAxes: held, op: { ...mover, auto: false, free: [0, 0, 0] }, drag: { handle: d, base: 0, paneLock: lockBefore, pane: { centre: g.centre, keep: s.op ?? mover } }, gizmoHover: h!.id }; // (the two axes are held for the drag, so their numbers show, and let go after it, `in_1207`)
       if (s.moverSphere && moverOp(s)) { const started = moverOp(s)!; return { ...putMover(s, { ...started, auto: false }), lockAxes: held, handleSel: null, drag: { handle: d, base: 0, paneLock: lockBefore, piv: { centre: g.centre, offset: started.kind === "move" ? moveOffset(sceneOf(s.session), started) : [0, 0, 0] } }, gizmoHover: h!.id }; }
       if (!(mover && mover.kind === "scale")) return orbitOrCorner(s, i, env); // (the scale's pane goes on in the way of the arrows below)
     }
-    if (!s.op && !s.repeat && sectionNow(s) && !activeOp(s)) { const sec = sectionNow(s)!; return { ...s, handleSel: h!.id, drag: { handle: d, base: 0, section: { ref: sec.ref, centre: sec.centre, n: sec.n } }, gizmoHover: h!.id }; } // (a handle of the cross section plane, `in_392`)
     if (h!.id.startsWith("joint:")) { // the ring or the arrow of a joint: the amount is the drag; the step is made when it is let go (`in_323`)
       const body = selectionOf(s.session)[0];
       const j = body ? jointOfBody(sceneOf(s.session), body) : null;
@@ -284,16 +278,6 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     const mo = moverOp(s)!;
     if (mo.kind === "circular" && s.repeat && !s.op) return movePivotTo(s, centre); // (a circular repeat's pivot is a point of the drawing: it goes there)
     return putMover(s, { ...mo, pivot: sub(centre, s.drag.piv.offset) });
-  }
-  if ("handle" in s.drag! && s.drag.section) {
-    const r = dragTo(s.drag.handle, pr.ray(i.x, i.y), [i.x, i.y]);
-    if (r && "pivot" in r) { // the blue orb of the plane, taken as every orb is (`in_1181`): held to the axes chosen with Shift, sticking to a place the pointer is near, else lined up with the places
-      const placed = orbPlace(s, r.pivot, s.drag.handle.origin, i.x, i.y, env);
-      return { ...s, sectionLive: { ref: s.drag.section.ref, centre: placed.at, n: s.drag.section.n }, ...(placed.note ? { session: { ...s.session, message: placed.note } } : {}) };
-    }
-    if (!r || !("value" in r)) return s;
-    const dr = draggedSection({ at: s.drag.section.centre, n: s.drag.section.n }, s.drag.handle.id, r.value);
-    return { ...s, sectionLive: { ref: s.drag.section.ref, centre: dr.at, n: dr.n } };
   }
   if ("handle" in s.drag! && s.drag.joint) {
     const jd = s.drag.joint;
@@ -733,10 +717,7 @@ export function doDragEnd(s: AppState, env?: Env): AppState {
     return made ? { ...cleared, session: made.session, op: kept, spread: null, hoverPoint: null } : { ...cleared, op: kept };
   }
   if (d && "handle" in d && (d.piv || d.frameTurn || d.mir)) return cleared; // (the sphere's arrows and rings only place and orient the mover: nothing is made, `in_416`, `in_417`)
-  if (d && "handle" in d && d.section) { // a drag of the cross section plane's handle: one step, the plane where it was taken (`in_396`)
-    const live = s.sectionLive;
-    return live ? placeSection({ ...cleared, sectionLive: live }, live.centre, live.n) : cleared;
-  } // (no ring stays lit as hovered after the finger is up, or two look chosen, `in_383`)
+  // (no ring stays lit as hovered after the finger is up, or two look chosen, `in_383`)
   if (d && "handle" in d && d.joint) { // a joint dragged: one drive step, as a typed amount makes (`in_323`)
     const c = d.joint.amount !== 0 ? driveCommand(sceneOf(s.session), d.joint.mate, d.joint.kind, d.joint.amount) : null;
     return c ? { ...cleared, session: run(s.session, c) } : cleared;

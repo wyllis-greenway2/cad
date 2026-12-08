@@ -16,7 +16,7 @@ import { scene as sceneOf, selection as selectionOf, run } from "../session.ts";
 import type { AppState } from "./state.ts";
 import { animateTo, planeView } from "./state.ts";
 import type { Plane } from "../../operation/part.ts";
-import { surfaceAxes, valueOf } from "../operations.ts";
+import { surfaceAxes, valueOf, axisVec } from "../operations.ts";
 
 const AXES: Vec3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 
@@ -44,13 +44,15 @@ function planeFrom(centre: Vec3, n: Vec3, extent: number): { at: Vec3; u: Vec3; 
 }
 
 /** The cross section that is on (`in_396`): the plane part that is selected, with where its middle is, its normal and the sizes the handles work with; while its handles are dragged, the place the drag has taken it to. Null when no such plane is selected: it is then only a plane inserted in the part. */
+/** How far the plane `ref` is being taken along an axis of its mover by a drag or a number, live, before the step is made (`in_2184`); null when it is not. */
+const shiftOf = (s: AppState, ref: Ref): Vec3 | null => (s.op && s.op.kind === "move" && s.op.target === "sheet" && s.op.parts[0] === ref ? (scale(axisVec(s.op), valueOf(s.op) ?? 0) as Vec3) : null);
 export function sectionNow(s: AppState): { ref: Ref; centre: Vec3; n: Vec3; extent: number } | null {
   const sc = sceneOf(s.session);
   const ref = selectionOf(s.session).find((r) => { const p = sc.parts[r]; return p?.kind === "plane" && !!p.section; });
   const p = ref ? sc.parts[ref] : undefined;
   if (!ref || p?.kind !== "plane" || !p.section || p.extent === undefined) return null;
-  const live = s.sectionLive && s.sectionLive.ref === ref ? s.sectionLive : null;
-  return { ref, centre: live ? live.centre : (add(p.at, scale(add(p.u, p.v), p.extent / 2)) as Vec3), n: live ? live.n : normalize(cross(p.u, p.v)), extent: p.extent };
+  const by = shiftOf(s, ref), c = add(p.at, scale(add(p.u, p.v), p.extent / 2)) as Vec3;
+  return { ref, centre: by ? (add(c, by) as Vec3) : c, n: normalize(cross(p.u, p.v)), extent: p.extent };
 }
 
 
@@ -60,9 +62,9 @@ export function cutsNow(s: AppState): { ref: Ref; centre: Vec3; n: Vec3; extent:
   const temp = sketchCut(s);
   return [...(temp ? [temp] : []), ...partIndex(sc).sections.flatMap((p) => {
     if (!p.cut || p.extent === undefined) return [];
-    const live = s.sectionLive && s.sectionLive.ref === p.ref ? s.sectionLive : null;
-    const n = live ? live.n : normalize(cross(p.u, p.v));
-    return [{ ref: p.ref, centre: live ? live.centre : (add(p.at, scale(add(p.u, p.v), p.extent / 2)) as Vec3), n: p.flip ? (scale(n, -1) as Vec3) : n, extent: p.extent }];
+    const by = shiftOf(s, p.ref), c = add(p.at, scale(add(p.u, p.v), p.extent / 2)) as Vec3;
+    const n = normalize(cross(p.u, p.v));
+    return [{ ref: p.ref, centre: by ? (add(c, by) as Vec3) : c, n: p.flip ? (scale(n, -1) as Vec3) : n, extent: p.extent }];
   })];
 }
 
@@ -127,7 +129,7 @@ function sketchCut(s: AppState): { ref: Ref; centre: Vec3; n: Vec3; extent: numb
 export function doSectionClick(s: AppState, ref: Ref): AppState {
   const p = sceneOf(s.session).parts[ref];
   if (p?.kind !== "plane" || !p.section) return s;
-  return select({ ...s, menu: null, sectionLive: null, session: { ...s.session, message: null } }, [ref]);
+  return select({ ...s, menu: null, session: { ...s.session, message: null } }, [ref]);
 }
 
 const select = (s: AppState, refs: Ref[]): AppState => ({ ...s, session: { ...s.session, click: { ...s.session.click, selection: refs } } });
@@ -155,7 +157,7 @@ export function doPlaneNew(s: AppState, cutting: boolean): AppState {
   const ref = drawnRef(nextId(sc, "p"));
   const g = planeFrom(centre, normal, extent);
   const session = run(s.session, { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: true, section: true, cut: cutting, extent, ...g } });
-  return select({ ...s, menu: null, sectionLive: null, session: { ...session, message: cutting ? "sliced: the half nearer you is not drawn (nothing is cut); the icon on the plane goes through its modes; deselect it and it stays as a plane in the part" : "a plane: the icon on it goes through its modes (cuts one way, the other, does not cut, invisible)" } }, [ref]);
+  return select({ ...s, menu: null, session: { ...session, message: cutting ? "sliced: the half nearer you is not drawn (nothing is cut); the icon on the plane goes through its modes; deselect it and it stays as a plane in the part" : "a plane: the icon on it goes through its modes (cuts one way, the other, does not cut, invisible)" } }, [ref]);
 }
 
 /** The plane put at a new middle and normal: one step. */
@@ -163,40 +165,13 @@ export function placeSection(s: AppState, centre: Vec3, n: Vec3): AppState {
   const now = sectionNow(s);
   if (!now) return s;
   const g = planeFrom(centre, n, now.extent);
-  return { ...s, sectionLive: null, session: run(s.session, { type: "placePlane", ref: now.ref, ...g }) };
+  return { ...s, session: run(s.session, { type: "placePlane", ref: now.ref, ...g }) };
 }
 
 /** The corners of the square of a plane at `centre` with normal `n` and side `extent`. */
 export function sectionQuad(centre: Vec3, n: Vec3, extent: number): Vec3[] {
   const g = planeFrom(centre, n, extent);
   return [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, k]) => add(add(g.at, scale(g.u, a! * extent)), scale(g.v, k! * extent)) as Vec3);
-}
-
-/** The plane a drag of one of its handles makes (`move:x` the mover's arrow along x, `rot:x` its ring about x, the very handles of a body's mover, `in_419`), from the plane as it was and the drag's value. */
-export function draggedSection(from: { at: Vec3; n: Vec3 }, id: string, value: number): { at: Vec3; n: Vec3 } {
-  const k = "xyz".indexOf(id[id.indexOf(":") + 1]!) as 0 | 1 | 2;
-  if (id.startsWith("rot:")) {
-    const m = about(k, value);
-    const n: Vec3 = [m[0] * from.n[0] + m[1] * from.n[1] + m[2] * from.n[2], m[3] * from.n[0] + m[4] * from.n[1] + m[5] * from.n[2], m[6] * from.n[0] + m[7] * from.n[1] + m[8] * from.n[2]];
-    return { at: from.at, n: normalize(n) };
-  }
-  return { at: add(from.at, scale(AXES[k]!, value)) as Vec3, n: from.n };
-}
-
-/** The angle in degrees the plane's normal makes about world axis `k`, measured from the next axis towards the one after it (x: y to z, y: z to x, z: x to y), as `about` turns. */
-export function normalAngle(n: Vec3, k: 0 | 1 | 2): number {
-  const [a, b] = [(k + 1) % 3, (k + 2) % 3];
-  return Math.round(((Math.atan2(n[b]!, n[a]!) * 180) / Math.PI) * 1e4) / 1e4;
-}
-
-/** A number typed for the plane (`in_395`): `field` 0 to 2 is where the plane's middle is along x, y, z; 3 to 5 the angle its normal makes about x, y, z. */
-export function typedSection(sec: { centre: Vec3; n: Vec3 }, field: number, value: number): { centre: Vec3; n: Vec3 } {
-  if (field === 6) return { ...sec, centre: add(sec.centre, scale(sec.n, value - dot(sec.centre, sec.n))) as Vec3 }; // (how far along its normal from the origin, the number of the sheet's own arrow, `in_459`)
-  if (field < 3) return { ...sec, centre: sec.centre.map((c, i) => (i === field ? value : c)) as unknown as Vec3 };
-  const k = (field - 3) as 0 | 1 | 2;
-  const m = about(k, value - normalAngle(sec.n, k));
-  const n: Vec3 = [m[0] * sec.n[0] + m[1] * sec.n[1] + m[2] * sec.n[2], m[3] * sec.n[0] + m[4] * sec.n[1] + m[5] * sec.n[2], m[6] * sec.n[0] + m[7] * sec.n[1] + m[8] * sec.n[2]];
-  return { ...sec, n: normalize(n) };
 }
 
 /** What a click on the part under the pointer does to the plane while its sphere is selected (`in_1129`, as the mover's sphere goes where a click says): a corner or the centre of a circle is where the middle goes; a straight edge, its middle, and the plane stands across it; a flat face of a body, the place clicked
@@ -233,5 +208,5 @@ export function doSectionArrow(s: AppState, k: 0 | 1 | 2): AppState {
   const flip = along && !!p.cut ? !p.flip : false; // (already across this axis and cutting: the other half; else the half the arrow points to)
   const g = planeFrom(now.centre, along ? now.n : (AXES[k] as Vec3), now.extent);
   const session = run(s.session, { type: "placePlane", ref: now.ref, ...g, cut: true, flip });
-  return { ...s, sectionLive: null, session: { ...session, message: flip ? "the other half is cut away (click the arrow again to turn it back)" : "the plane lies across this arrow, the half it points to is cut away (click it again to turn the cut round)" } };
+  return { ...s, session: { ...session, message: flip ? "the other half is cut away (click the arrow again to turn it back)" : "the plane lies across this arrow, the half it points to is cut away (click it again to turn the cut round)" } };
 }

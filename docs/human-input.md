@@ -8515,3 +8515,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2183 — 2026-12-08 — directive
 > The panes can go. Yes we can merge ball Ids I think, what do you think? Also you said it only works for 9 of 12 handle sets, what are the remaining 3 that we need to figure something out for? Also we seem to have a duplicate operation, when it sketch mode there is a button to normal to sketch, and from the circle menu view section there is a look at thing, these are both just going normal to. Lets make this one operation, using one icon which is the eye in dashed box, and it is called normal to. Also lets get rid of the lock to view option which I think only exists in the sketching mode.
 (asks: the in-plane panes of the handle sets removed; an opinion on merging the four ball ids; which three handle sets are not orbs and what to do with them; the sketch bar's normal-to-sketch button and the View ring's Look at made one operation called Normal to with the eye-in-dashed-box icon; the lock-to-view option (keepNormal) removed)
+
+## in_2184 — 2026-12-08 — directive
+> okay that is fine, we can have four total, the mover orb, and the other 3 handles. yes start with the cross section plane
+(asks: four kinds of handle set in all: the mover orb and the three other sets (pull, round / chamfer, joint); the one-orb work to begin with the cross section plane)

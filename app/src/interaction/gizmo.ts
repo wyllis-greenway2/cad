@@ -109,14 +109,6 @@ export const axisPanes = (ax: readonly Vec3[], centre: Vec3, len: number): Handl
 const orbAt = (id: string, at: Vec3): Handle => ({ id, kind: "orb", axis: null, points: [at] });
 
 /**
- * The handles of the cross section plane that is selected (`in_2179`): the regular orb of a body's move, arrows along x, y, z and the sphere at the junction. An arrow clicked lays the plane across it, and pulled moves it
- * (`pointer.ts`, `handles.ts`); the plane has no icons and no panes of its own.
- */
-export function sectionGizmo(at: Vec3, cam: Camera): Gizmo {
-  return moverHandles("move", at, cam.distance * settings.gizmo.sizeOfView, false);
-}
-
-/**
  * The handles of the mover (`in_416`): arrows along x, y, z for a move, rings about them for a turn, and the sphere at their junction, which is where the mover measures from and turns about. With the sphere selected the
  * arrows that move it (`piv:`) are there in either tool (the move tool's own arrows give way to them, the turn tool's rings stay).
  */
@@ -163,6 +155,7 @@ function bodyBox(scene: Scene, parts: readonly string[] = []): { lo: Vec3; hi: V
 
 /** Where the arrows of a move stand as it begins: the middle of the body's box, or of the corners of the drawn figure. Null with nothing to move. */
 export function moveCentre(scene: Scene, op: Op): Vec3 | null {
+  if (op.target === "sheet") { const p = scene.parts[op.parts[0]!]; return p?.kind === "plane" && p.extent !== undefined ? (add(p.at, scale(add(p.u, p.v), p.extent / 2)) as Vec3) : null; }
   if (op.target === "part" && op.sub) return centroid(currentCorners(scene, op.sub, op.stepsAt ?? scene.steps.length));
   if (op.target === "plane") { const pts = cornersOf(scene, op.parts); return pts.length ? centroid(pts) : null; }
   const box = bodyBox(scene, op.parts);
@@ -175,7 +168,7 @@ export function moveCentre(scene: Scene, op: Op): Vec3 | null {
 export function moveOffset(scene: Scene, op: Op): Vec3 {
   if (op.kind !== "move" || !op.from) return [0, 0, 0];
   if (op.target === "part") { const c = moveCentre(scene, op); return c ? sub(c, op.from) : [0, 0, 0]; }
-  if (op.target === "plane") { const c = moveCentre(scene, op); return c ? sub(c, op.from) : [0, 0, 0]; }
+  if (op.target === "plane" || op.target === "sheet") { const c = moveCentre(scene, op); return c ? sub(c, op.from) : [0, 0, 0]; }
   const out: [number, number, number] = [0, 0, 0];
   for (const st of scene.steps.slice(op.stepsAt ?? scene.steps.length)) {
     if (st.type !== "move" || st.parts[0] !== op.parts[0]) continue;
@@ -303,6 +296,7 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
     const centre = op.kind === "rotate" || op.kind === "move" ? (op.pivot ?? centroid(pts)) : centroid(pts);
     return op.kind === "move" || op.kind === "rotate" ? moverHandles(op.kind, centre, L, sphere, op.frame) : null;
   }
+  if (op.target === "sheet") { const c = moveCentre(scene, op); return c && op.kind === "move" ? moverHandles("move", c, L, false, op.frame) : null; } // (a cross section plane: the same orb as a body's, at its middle, `in_2184`)
   const box = bodyBox(scene, op.parts);
   if (!box) return null;
   // a move that has begun keeps its arrows where the body is by the steps made (the kernel's box lags behind them: the arrows would jump back for a moment, `in_230`)

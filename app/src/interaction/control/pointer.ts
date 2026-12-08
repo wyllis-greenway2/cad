@@ -911,7 +911,7 @@ export function doMenu(s: AppState, i: Extract<Intent, { type: "menu" }>, env: E
   if (!i.button && s.op) return doApply(s);
   if (!i.button && (s.picking || s.awaiting?.manual) && !s.tool) return doApply(s); // (a right click starts what was clicked for it, as Enter does, `in_464`)
   // the cross section is put away by a right click as a tool is (`in_394`); the wireframe stays until it is taken out (`in_965`), so a right click opens the menu with it on; the ⋯ button still opens the menu
-  if (!i.button && !s.tool && !s.op && !s.repeat && !s.cut && sectionNow(s)) return { ...s, sectionLive: null, menu: null, session: { ...s.session, click: { ...s.session.click, selection: sectionNow(s) ? [] : s.session.click.selection }, message: null } };
+  if (!i.button && !s.tool && !s.op && !s.repeat && !s.cut && sectionNow(s)) return { ...s, menu: null, session: { ...s.session, click: { ...s.session.click, selection: sectionNow(s) ? [] : s.session.click.selection }, message: null } };
   // while a sketching tool is on, a right click puts it away (the ⋯ button still opens the menu): the tool stays on until then or the cancel icon (`in_193`)
   // (a spline being drawn is applied by a right click out in space, not thrown away: the points so far make it, `in_1281`)
   if (s.tool?.kind === "spline" && !i.button && s.tool.points.length >= 2) {
