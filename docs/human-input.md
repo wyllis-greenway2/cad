@@ -8854,3 +8854,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2271 — 2026-12-08 — approval
 > yes start step (a)
+
+## in_2272 — 2026-12-08 — directive
+> run a targeted testing session on that
+
