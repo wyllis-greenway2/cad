@@ -318,7 +318,7 @@ export function buildGraph(scene: Scene): GraphResult {
         const p = st.params;
         const refs = String(p.faces ?? "").split(";").filter(Boolean).map((f) => { const [nx, ny, nz, fd, px, py, pz] = f.split(",").map(Number); return { n: [nx, ny, nz], d: fd, point: [px, py, pz] }; });
         const mode = String(p.mode ?? "open");
-        if (mode === "closed") ops.push({ id: xid, type: "shell", target: prev, thickness: Number(p.thickness ?? 0), closed: true });
+        if (mode === "closed") ops.push({ id: xid, type: "shell", target: prev, thickness: Number(p.thickness ?? 0), closed: true, ...(p.px !== undefined && p.py !== undefined && p.pz !== undefined ? { point: [Number(p.px), Number(p.py), Number(p.pz)] } : {}) });
         else if (!refs.length) { errors[st.id] = "choose the faces"; break; }
         else ops.push({ id: xid, type: "shell", target: prev, thickness: Number(p.thickness ?? 0), ...(mode === "keep" ? { keep: refs } : { refs }) });
         prev = xid;

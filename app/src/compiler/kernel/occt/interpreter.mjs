@@ -2676,6 +2676,7 @@ const LOCAL = {
   cylRadius: (op) => [op.ref?.center],
   cylDraft: (op) => [op.ref?.center],
   edgeMod: (op) => [].concat(op.ref ?? []).map((r) => r.mid),
+  shell: (op) => [op.refs?.[0]?.point ?? op.keep?.[0]?.point ?? op.point], // (a hollow of one of several bodies: the body that has the first face named, or the point a closed one was made at)
 };
 // a preview of an extrusion (`in_1064`) may leave out the boolean for a figure that is apart from the bodies it is near
 {

@@ -9,8 +9,7 @@ import type { Camera } from "./camera.ts";
 import type { Ref } from "../shared/ref.ts";
 import { loopFaceRef, diskFaceRef } from "../operation/loops.ts";
 import type { Vec3 } from "../math/vec.ts";
-import { cross, normalize, dot } from "../math/vec.ts";
-import { normalOfPlane } from "../operation/part.ts";
+import { cross, normalize } from "../math/vec.ts";
 import { figuresOf } from "../operation/scene.ts";
 import type { Figure } from "../operation/scene.ts";
 import { mirrorCentre } from "./mirror.ts";
@@ -173,19 +172,13 @@ export function reopenHollow(session: Session, id: string, cam: Camera): Op | nu
   if (!bodies.length || !Number.isFinite(thickness) || thickness === 0 || (mode !== "closed" && !faces)) return null;
   // (the step records no body: with several, it is the one that has the first face named, else, for a closed one, the only body that is changed by the step)
   let body = bodies.length === 1 ? bodies[0]! : null;
-  if (!body && mode !== "closed") {
+  // (the body whose box holds the point the step names: the first face named, or the point a closed one was made at)
+  const holding = (at: Vec3): typeof bodies => bodies.filter((q) => q.kind === "body" && !!q.bbox && [0, 1, 2].every((i) => at[i]! >= q.bbox!.min[i]! - 1e-3 && at[i]! <= q.bbox!.max[i]! + 1e-3));
+  if (!body) {
     const f = faces.split(";")[0]!.split(",").map(Number);
-    if (f.length === 7 && f.every((v) => Number.isFinite(v))) {
-      const hit = Object.values(before.parts).find((q) => q.kind === "plane" && q.origin === "body" && !!q.mesh && Math.abs(dot(normalOfPlane(q), [f[0]!, f[1]!, f[2]!]) - 1) < 1e-6 && Math.abs(dot(normalOfPlane(q), q.at) - f[3]!) < 1e-4);
-      const named = hit && hit.kind === "plane" ? hit.body : undefined;
-      const owners = bodies.filter((q) => q.kind === "body" && (q.ref === named || q.id === named));
-      if (owners.length === 1) body = owners[0]!;
-    }
-  }
-  if (!body && mode === "closed") {
-    const after = sceneOf(session);
-    const changed = bodies.filter((q) => { const a = after.parts[q.ref]; return !a || a.kind !== "body" || Math.abs((a.volume ?? 0) - (q.kind === "body" ? q.volume ?? 0 : 0)) > 1e-6 * Math.max(1, q.kind === "body" ? q.volume ?? 0 : 0); });
-    if (changed.length === 1) body = changed[0]!;
+    const named: Vec3 | null = mode !== "closed" && f.length === 7 && f.every((v) => Number.isFinite(v)) ? [f[4]!, f[5]!, f[6]!] : st.params.px !== undefined ? [Number(st.params.px), Number(st.params.py), Number(st.params.pz)] : null;
+    const owners = named && named.every((v) => Number.isFinite(v)) ? holding(named) : [];
+    if (owners.length === 1) body = owners[0]!;
   }
   if (!body) return null;
   const r = startOp(before, [body.ref], "hollow", viewAxes(cam));

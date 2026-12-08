@@ -180,4 +180,3 @@ Unit tests of `app/` at `70667ec` (before the refactor of `dec_refactor_old_app`
 
 
 - **History: a body chosen by its row does not fade out of the see-through highlight as a sketch does** (`in_2150`): the sketch's highlight eases away, the body's goes at once. Look at `through` (`in_2022`) and the body's highlight in `frame.ts`; not looked into yet.
-- **A hollow cannot be made while two bodies exist** (found in the page, `in_2175`): the step fails with "the kernel could not make this step (it gave no reason)" (`shell` takes the chain's last body as one solid). The hollow step records no body; a hollow of one of several bodies needs the step to name it. `reopenHollow` already looks the body up by its first face or its volume change for when that is built (`in_2174`; not proven).

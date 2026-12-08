@@ -983,8 +983,8 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     return { type: "addPart", part: { ref: drawnRef(nextId(scene, "p")), kind: "plane", origin: "drawn", plane: null, movable: true, at: add(pl.at, scale(n, v)), u: pl.u, v: pl.v } };
   }
   const id = nextId(scene, "s");
-  if (op.kind === "hollow" && op.stepOpen) return v !== 0 && (op.hollowMode === "closed" || op.openFaces) ? { type: "setStepParams", id: op.stepOpen, params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "" } } : null; // (opened again: the wall, the mode and the open faces of the step)
-  if (op.kind === "hollow") return v !== 0 && (op.hollowMode === "closed" || op.openFaces) ? { type: "addStep", step: { id, type: "hollow", parts: [], params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "" } } } : null; // (a wall inward is positive, outward negative)
+  if (op.kind === "hollow" && op.stepOpen) return v !== 0 && (op.hollowMode === "closed" || op.openFaces) ? { type: "setStepParams", id: op.stepOpen, params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op) } } : null; // (opened again: the wall, the mode and the open faces of the step)
+  if (op.kind === "hollow") return v !== 0 && (op.hollowMode === "closed" || op.openFaces) ? { type: "addStep", step: { id, type: "hollow", parts: [], params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op) } } } : null; // (a wall inward is positive, outward negative)
   if (op.kind === "dimension") {
     const a = measureAction(actionsFor(scene, op.parts), (x) => x.enabled);
     return a && v > 0 ? a.run(v) : null;
@@ -1177,6 +1177,9 @@ export const motionOpen = (op: Op): boolean => !!op.stepOpen && !!op.wasCmd && o
 /** The old step is still there and the operation is to take it out before it makes its own. */
 export const takesOld = (op: Op): boolean => (motionOpen(op) || (op.kind === "loft" && !!op.stepOpen && !!op.wasCmd)) && !op.made; // (a loft opened again with distances typed between its sketches is made whole again, not changed in place)
 /** A command with the step of `kind` in it given the id of the step it replaces, so the steps after it still find it. */
+/** A closed hollow names no face: the point of the body it was made at (the middle of its top) says which body of several it is. */
+const hollowPoint = (op: Op): Record<string, number> => (op.hollowMode === "closed" && op.origin ? { px: op.origin[0], py: op.origin[1], pz: op.origin[2] } : {});
+
 export function withStepId(c: Command, kind: string, id: string): Command {
   if (c.type === "addStep") return c.step.type === kind ? { ...c, step: { ...c.step, id } } : c;
   if (c.type === "batch") { let done = false; return { ...c, commands: c.commands.map((x) => { if (done) return x; const y = withStepId(x, kind, id); if (y !== x) done = true; return y; }) }; }

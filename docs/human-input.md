@@ -8477,3 +8477,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2175 — 2026-12-08 — directive
 > render both in a real page and check them
 (asks: the reopened loft with typed distances and the reopened hollow with several bodies to be rendered and checked in a real page)
+
+## in_2176 — 2026-12-08 — directive
+> yes make the hollow work with several bodies
+(asks: a hollow to be made, and reopened, with several bodies in the scene)
