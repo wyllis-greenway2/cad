@@ -3,7 +3,7 @@ id: dec_normal_cad_sketches
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2009, in_2003, in_2001, in_1998, in_1997, in_1980, in_1978, in_1959, in_1958, in_1957, in_1956, in_1955, in_2022, in_2143
+human_input: in_2009, in_2003, in_2001, in_1998, in_1997, in_1980, in_1978, in_1959, in_1958, in_1957, in_1956, in_1955, in_2022, in_2143, in_2144
 date: 2026-12-05
 depends_on:
   - dec_sketch_whole_after_extrude: this finishes it (rule 4', the sketch stays where it was drawn) and replaces its "joined before the step" rule with sketches that are things of their own
@@ -64,3 +64,9 @@ Since `in_2009`: a sketch is put away by itself once, by the first step made fro
 `in_1956` showed that a sketch carried by its body cannot be right once one sketch makes several bodies, and `in_1955` to `in_1957` that the human wants what users of other programs expect. Without old files to keep, the carrying can be taken out, which removes more code than it adds.
 
 **Not cut by default (`in_2143`; built, not yet seen in the page):** going into a sketch turns the view square to its plane and does **not** cut the view along it; the bar's cut icon (and the eye) turns the cut on, and that choice is kept from one surface to the next until Exit sketch. This changes the cut being on whenever sketch mode began (`in_1351`, `in_1375`, `in_1378`, `in_1385`).
+
+**Turning to another plane closes the open sketch (`in_2143`, `in_2144`; built, not yet seen in the page):** when the view is turned square to a plane other than the one being sketched on (double click, Look, N, a tool begun on another surface), the open sketch is closed ("Sketch N closed" is said) and what is drawn next begins a new sketch; a sketch opened again by its pencil is not closed by this (`controller.ts`).
+
+**A selected sketch offers to go on (`in_2143`, `in_2144`; built, not yet seen in the page):** with only drawn parts of one sketch selected and nothing else going on, the bottom line says "Sketch N, on the XY plane" and has a "Continue sketch" button, which is the pencil of the sketch's row (`continueNote`, `frame.ts`; `ui/notices.ts` draws a status notice's button).
+
+**Offset plane (`in_2143`, `in_2144`; built, not yet seen in the page):** the Sketch menu has Offset plane (`op:offsetplane`, `OpKind` "offsetplane"): with a plane or a flat face selected, an arrow stands on it along its normal and its number is typed in the bubble or pulled (live, one plane); the plane it makes is a drawn plane of its own (`at` moved by the number, the same `u` and `v`), which stays in the model, and when the operation is accepted it is selected and sketched on (the view square to it, not cut unless the cut icon is on).

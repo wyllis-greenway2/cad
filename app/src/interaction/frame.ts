@@ -8,7 +8,7 @@ import { pieceMiddle } from "../operation/trim.ts";
 import type { Ref } from "../shared/ref.ts";
 import { worldRef } from "../shared/ref.ts";
 import type { Gizmo } from "./gizmo.ts";
-import { panelOf } from "./panels.ts";
+import { panelOf, sketchLabel } from "./panels.ts";
 import { patternCentre, liveRepeat } from "./pattern.ts";
 import type { Panel } from "./panels.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -49,6 +49,7 @@ import { loftChips, loftStarts } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
 import { faceKinds, sizeKinds, optionsOf, similarOf } from "./options.ts";
 import { noticesOf } from "./notice.ts";
+import { sketchOfSelection } from "../operation/ownership.ts";
 import type { Notice } from "./notice.ts";
 import type { Option } from "./options.ts";
 import { sweepStart } from "./sweep.ts";
@@ -474,9 +475,22 @@ const isSectionPlane = (sc: Scene, r: Ref | undefined | null): boolean => { cons
 /** `touch`: a finger is in use (it cannot point at a bubble without tapping it, so what pointing shows is shown another way, `in_1911`). */
 /** The row of the step that is chosen, lit (`in_2007`). */
 function litStep<P extends { rows: { id: string; active: boolean; flash?: boolean; body?: string }[] } | null>(p: P, id: string | null, flash: readonly string[] = []): P { const fl = (r: { id: string; body?: string }) => flash.includes(r.id) || (!!r.body && flash.includes(r.body)); /* (a body in its step's row flashes there, `in_2029`) */ return p && (id || flash.length) ? { ...p, rows: p.rows.map((r) => (r.id === id || fl(r) ? { ...r, ...(r.id === id ? { active: true } : {}), ...(fl(r) ? { flash: true } : {}) } : r)) } : p; }
+/**
+ * A sketch is selected (what is selected is drawn, and all of one sketch) and nothing else is going on: the bottom line says which sketch it is and what it is on, and offers to go on drawing in it (`in_2143`): the
+ * button is the pencil of the sketch's row (`panelRow`, `sk:<id>`, edit), so the view turns square to its plane and what is drawn belongs to it.
+ */
+function continueNote(s: AppState): Notice | null {
+  if (s.tool || s.op || s.drag || s.repeat || s.sketchOn || s.picking || s.awaiting) return null;
+  const sc = sceneOf(s.session), sel = selectionOf(s.session);
+  if (!sel.length || !sel.every((r) => sc.parts[r]?.origin === "drawn")) return null;
+  const k = sketchOfSelection(sc, sel);
+  if (!k) return null;
+  const on = k.plane.startsWith("w/") ? `the ${k.plane.slice(2)} plane` : "a plane";
+  return { kind: "status", text: `${sketchLabel(k.id, sc)}, on ${on}`, action: { label: "Continue sketch", title: "Draw in this sketch again: the view turns square to its plane, and what is drawn belongs to it", intent: { type: "panelRow", id: `sk:${k.id}`, act: "edit" } } };
+}
 export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Frame {
   const f = frameBase(s, size, now, touch);
-  return { ...f, notices: noticesOf(f) };
+  return { ...f, notices: noticesOf(f, continueNote(s)) };
 }
 function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Omit<Frame, "notices"> {
   const gpu = gpuMotion(s);

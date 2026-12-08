@@ -124,6 +124,7 @@ Object.assign(ICONS, {
   meshring: svg('<path d="M1.1 8a6.9 6.9 0 1 0 13.8 0a6.9 6.9 0 1 0 -13.8 0z M8.53 8.63L9.68 8.81L9.68 9.59L8.53 9.77L7.96 10.76L8.37 11.84L7.7 12.23L6.97 11.33L5.83 11.33L5.1 12.23L4.43 11.84L4.84 10.76L4.27 9.77L3.12 9.59L3.12 8.81L4.27 8.63L4.84 7.64L4.43 6.56L5.1 6.17L5.83 7.07L6.97 7.07L7.7 6.17L8.37 6.56L7.96 7.64z"/>'),
   meshrack: svg('<path d="M10.92 4.53L12.18 4.78L12.18 5.62L10.92 5.87L10.35 7.07L10.94 8.2L10.27 8.73L9.3 7.9L8 8.2L7.48 9.37L6.66 9.18L6.7 7.9L5.65 7.07L4.42 7.39L4.05 6.63L5.08 5.87L5.08 4.53L4.05 3.77L4.42 3.01L5.65 3.33L6.7 2.5L6.66 1.22L7.48 1.03L8 2.2L9.3 2.5L10.27 1.67L10.94 2.2L10.35 3.33z M1.5 14.8h13 M1.5 14.8l.9-3h2.2l.9 3 M6.5 14.8l.9-3h2.2l.9 3 M11.5 14.8l.9-3h1.6"/>'),
   line: svg('<path d="M3 13L13 3"/><circle cx="3" cy="13" r="1" /><circle cx="13" cy="3" r="1"/>'),
+  offsetplane: svg('<path d="M2.5 13L8 10.6l5.5 2.4L8 15.4z"/><path d="M2.5 7.5L8 5.1l5.5 2.4L8 9.9z"/><path d="M8 4V1.5"/>'), // (two planes, one over the other, and a short arrow: a plane at a distance)
   pushpull: svg('<path d="M2.5 11.5L8 8.7l5.5 2.8L8 14.3z"/><path d="M8 7V2"/><path d="M5.6 4.4L8 2l2.4 2.4"/>'), // (a face and one arrow up from it: simple, `in_538`)
   move: svg('<path d="M8 2v12M2 8h12"/><path d="M6 4l2-2 2 2M6 12l2 2 2-2M4 6L2 8l2 2M12 6l2 2-2 2"/>'),
   rotate: svg('<path d="M13 8a5 5 0 11-1.6-3.7"/><path d="M13.2 2.4v3h-3"/>'),

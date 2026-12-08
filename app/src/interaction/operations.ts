@@ -44,7 +44,7 @@ import { mirrorStart, mirrorCommand } from "./mirror.ts";
 import { partCorners, reshapeCommand, bodyIdOf } from "./reshape.ts";
 import { settings } from "../shared/settings.ts";
 
-export type OpKind = "extrude" | "pushpull" | "offset" | "edge" | "move" | "rotate" | "scale" | "dimension" | "linear" | "circular" | "copy" | "hollow" | "revolve" | "loft" | "sweep" | "mirror";
+export type OpKind = "extrude" | "pushpull" | "offset" | "edge" | "move" | "rotate" | "scale" | "dimension" | "linear" | "circular" | "copy" | "hollow" | "revolve" | "loft" | "sweep" | "mirror" | "offsetplane";
 export interface Op {
   kind: OpKind;
   /** the parts it works on: the lines or circle of a figure, a face of the body, the lines of the body, the body, or the corners of a drawn figure */
@@ -194,8 +194,8 @@ export interface Op {
   unit?: string;
 }
 
-export const OP_UNIT: Record<OpKind, string> = { mirror: "", loft: "", sweep: "", revolve: "deg", hollow: "mm", extrude: "mm", pushpull: "mm", offset: "mm", edge: "mm", move: "mm", rotate: "deg", scale: "x", dimension: "mm", linear: "mm", circular: "mm", copy: "mm" };
-export const OP_FIELD: Record<OpKind, string> = { mirror: "Mirror", loft: "Loft", sweep: "Sweep", revolve: "Angle", hollow: "Wall", extrude: "Distance", pushpull: "Distance", offset: "Offset", edge: "Fillet", move: "Move", rotate: "Angle", scale: "Factor", linear: "Repeat", circular: "Repeat", copy: "Repeat", dimension: "Value" };
+export const OP_UNIT: Record<OpKind, string> = { offsetplane: "mm", mirror: "", loft: "", sweep: "", revolve: "deg", hollow: "mm", extrude: "mm", pushpull: "mm", offset: "mm", edge: "mm", move: "mm", rotate: "deg", scale: "x", dimension: "mm", linear: "mm", circular: "mm", copy: "mm" };
+export const OP_FIELD: Record<OpKind, string> = { offsetplane: "Offset plane", mirror: "Mirror", loft: "Loft", sweep: "Sweep", revolve: "Angle", hollow: "Wall", extrude: "Distance", pushpull: "Distance", offset: "Offset", edge: "Fillet", move: "Move", rotate: "Angle", scale: "Factor", linear: "Repeat", circular: "Repeat", copy: "Repeat", dimension: "Value" };
 
 export type StartResult = { ok: true; op: Op } | { ok: false; why: string };
 
@@ -336,6 +336,14 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     const first = info[0]!;
     const openFaces = info.map((x) => [...x.n, x.n[0] * x.c[0] + x.n[1] * x.c[1] + x.n[2] * x.c[2], ...x.c].map((v) => Math.round(v * 1e6) / 1e6).join(",")).join(";");
     return { ok: true, op: { ...base, parts: flats.map((f) => f.ref), origin: first.c, normal: scale(first.n, -1), openFaces, hollowMode: "open" } };
+  }
+  if (kind === "offsetplane") {
+    // a plane at a distance from the plane or flat face selected (`in_2143`, `in_2144`): the arrow stands on it and goes along its normal; the plane that is made stays in the model and is sketched on
+    const pl = parts.length === 1 && parts[0]!.kind === "plane" ? parts[0] : null;
+    if (!pl || pl.kind !== "plane" || pl.section || pl.cap || pl.curved || pl.round || pl.rounded) return { ok: false, why: "select a plane or a flat face to offset a plane from" };
+    let o: Vec3 = pl.at;
+    if (pl.mesh && pl.mesh.length >= 9) { let [x, y, z, k] = [0, 0, 0, 0]; for (let i = 0; i + 2 < pl.mesh.length; i += 3) { x += pl.mesh[i]!; y += pl.mesh[i + 1]!; z += pl.mesh[i + 2]!; k++; } o = [x / k, y / k, z / k]; }
+    return { ok: true, op: { ...base, parts: [pl.ref], origin: o, normal: normalOfPlane(pl) } };
   }
   if (kind === "offset") {
     const off = offsetSource(scene, parts);
@@ -967,6 +975,12 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
   const v = valueOf(op);
   if (v === null) return null;
   if (op.kind === "offset") return op.off ? offsetCommand(scene, op.off, v) : null;
+  if (op.kind === "offsetplane") { // the new plane: the one selected moved along its normal by the number; it stays in the model, a plane of its own
+    const pl = scene.parts[op.parts[0]!];
+    if (v === 0 || !pl || pl.kind !== "plane") return null;
+    const n = normalOfPlane(pl);
+    return { type: "addPart", part: { ref: drawnRef(nextId(scene, "p")), kind: "plane", origin: "drawn", plane: null, movable: true, at: add(pl.at, scale(n, v)), u: pl.u, v: pl.v } };
+  }
   const id = nextId(scene, "s");
   if (op.kind === "hollow" && op.stepOpen) return v !== 0 && (op.hollowMode === "closed" || op.openFaces) ? { type: "setStepParams", id: op.stepOpen, params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "" } } : null; // (opened again: the wall, the mode and the open faces of the step)
   if (op.kind === "hollow") return v !== 0 && (op.hollowMode === "closed" || op.openFaces) ? { type: "addStep", step: { id, type: "hollow", parts: [], params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "" } } } : null; // (a wall inward is positive, outward negative)
@@ -1169,7 +1183,7 @@ export function withStepId(c: Command, kind: string, id: string): Command {
 }
 
 /** Operations that make one step and then change it as you drag or type again, until you click away: the value is the total since the operation began. */
-export const isLive = (op: Op): boolean => !op.auto && (motionOpen(op) || op.kind === "extrude" || op.kind === "pushpull" || op.kind === "edge" || op.kind === "offset" || op.kind === "hollow" || op.kind === "revolve" || (op.kind === "scale" && !!op.axes)); // (a stretch along axes: the factors are totals, so a later pull takes the earlier one out and makes it again, not on top of it)
+export const isLive = (op: Op): boolean => !op.auto && (op.kind === "offsetplane" || motionOpen(op) || op.kind === "extrude" || op.kind === "pushpull" || op.kind === "edge" || op.kind === "offset" || op.kind === "hollow" || op.kind === "revolve" || (op.kind === "scale" && !!op.axes)); // (a stretch along axes: the factors are totals, so a later pull takes the earlier one out and makes it again, not on top of it)
 
 /**
  * The figures an extrude is made of when several faces are selected (`in_1306`): regions that touch along a side (the halves a line drawn across a circle makes of it) are one figure, their shared sides taken away, so they are cut or pushed together

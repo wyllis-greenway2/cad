@@ -23,6 +23,8 @@ import { doMotionKind, doMotionKeep, doMotionLink, doMotionRest, doMotionFix } f
 import { setPlaying, reverseMotion, motionHolds, setSpeed } from "./motion.ts";
 import { solveContact } from "./contact.ts";
 import { doStepGo, doStepEdit, doStepInsert, doStepSet, doStepLink, doParamSet, doParamRemove } from "./control/history.ts";
+import { sketchLabel } from "./panels.ts";
+import { turnToPlane } from "./control/section.ts";
 import { doStepPencil, doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
 import { bodiesOfSelection } from "./objects.ts";
 import { goToCursor, hoverOn, run, scene as sceneOf, selection as selectionOf } from "./session.ts";
@@ -133,6 +135,17 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   if ((next.session.reveal ?? null) !== reveal || (next.session.revealSketch ?? null) !== shownAll) next = { ...next, session: { ...next.session, reveal, revealSketch: shownAll } };
   if (next.showSketch !== s.showSketch) next = { ...next, session: { ...next.session, sketchNow: shownSketch && shownPlane ? { id: shownSketch, plane: shownPlane } : null } }; // (a sketch opened again is the one drawn in; put away, none is)
   if (s.sketchOn && !next.sketchOn && !next.sketchBack && next.session.sketchNow && next.showSketch === s.showSketch) next = { ...next, session: { ...next.session, sketchNow: null } }; // (sketching was left: the sketch is ended, and what is drawn next begins a new one)
+  // the view turned to another plane than the one being sketched on: the open sketch is closed, and what is drawn next on the new plane begins a new one (`in_2143`; a sketch ends when its plane is left, stage 1)
+  if (s.sketchOn && next.sketchOn && s.sketchOn.ref !== next.sketchOn.ref && next.session.sketchNow && !next.sketchOn.edit && !next.sketchBack) next = { ...next, session: { ...next.session, sketchNow: null, message: `${sketchLabel(next.session.sketchNow.id, sceneOf(next.session))} closed` } };
+  // an Offset plane that was accepted: the plane it made is selected and sketched on, the view square to it (`in_2143`, `in_2144`; it stays in the model as a plane of its own)
+  if (s.op?.kind === "offsetplane" && !next.op && !next.tool) {
+    const [was, now2] = [s.session.history, next.session.history];
+    const last = now2.commands[now2.cursor - 1];
+    if (last?.type === "addPart" && last.part.kind === "plane" && (s.op.made || now2.commands.length > was.commands.length)) {
+      const made = sceneOf(next.session).parts[last.part.ref];
+      if (made?.kind === "plane") next = turnToPlane({ ...next, session: { ...next.session, click: { ...next.session.click, selection: [made.ref] }, message: null } }, made, false, env.now);
+    }
+  }
   // a sketch that is open is the one drawn in, whatever else was shown or put away meanwhile (`in_1978`); a sketch tool begun with something of one sketch selected goes on in that sketch
   if (next.sketchOn?.edit && next.session.sketchNow?.id !== next.sketchOn.edit.id) { const pl = planeOfSketch(sceneOf(next.session), next.sketchOn.edit.id); if (pl) next = { ...next, session: { ...next.session, sketchNow: { id: next.sketchOn.edit.id, plane: pl } } }; }
   else if (next.tool && !s.tool && !next.sketchOn?.edit) { const k = sketchOfSelection(sceneOf(s.session), selectionOf(s.session)); if (k && next.session.sketchNow?.id !== k.id) next = { ...next, session: { ...next.session, sketchNow: k } };

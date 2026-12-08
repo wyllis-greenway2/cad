@@ -202,7 +202,7 @@ export function moveOffset(scene: Scene, op: Op): Vec3 {
 /** The handles for the operation that is being set up (or whose handle shows up by itself), sized to the view (about a sixth of the view distance). */
 export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Gizmo | null {
   const L = cam.distance * settings.gizmo.sizeOfView;
-  if ((op.kind === "extrude" || op.kind === "pushpull" || op.kind === "offset" || op.kind === "hollow") && op.origin && op.normal) {
+  if ((op.kind === "extrude" || op.kind === "pushpull" || op.kind === "offset" || op.kind === "hollow" || op.kind === "offsetplane") && op.origin && op.normal) {
     // the arrow normal to the figure or the face, pointing both ways: drag it out to pull, in to push
     // (a pulled face whose number is measured back through the body, `in_2045`: one tip, out of the material; the dashed line the other way is what the number measures)
     // (a face of the body: a head at each end, the inward one ON the face and not inside the body, `in_2064`)

@@ -55,6 +55,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   host.appendChild(busy);
   let since: number | null = null;
   let refusalShown = "";
+  let statusShown = "";
   let helpShown = "";
 
   return {
@@ -66,7 +67,18 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
     update(list: readonly Notice[], ctx: NoticeContext): boolean {
       const of = (k: Notice["kind"]) => list.find((n) => n.kind === k);
       // status: the bottom line, above the operation bar of a finger and clear of the X Y Z buttons
-      status.textContent = of("status")?.text ?? "";
+      const st = of("status"); // (a status with a button, `in_2143`: the words, and the button after them)
+      const stSig = JSON.stringify([st?.text ?? "", st?.action?.label ?? ""]);
+      if (stSig !== statusShown) {
+        statusShown = stSig;
+        status.textContent = st?.text ?? "";
+        if (st?.action) {
+          const act = st.action, row = document.createElement("span");
+          row.style.cssText = "margin-left:14px;display:inline-flex";
+          choiceRow(row, [{ id: "go", text: act.label, title: act.title, on: true }], () => send(act.intent));
+          status.append(row);
+        }
+      } else if (!st && status.textContent) status.textContent = "";
       const bar = parseFloat(document.documentElement.style.getPropertyValue("--bar-h")) || 0; // (the operation bar is the strip at the very bottom; the status line stands on it, `in_2125`)
       status.style.bottom = bar ? `${bar}px` : "";
       document.documentElement.style.setProperty("--status-h", `${bar + (status.textContent ? status.offsetHeight : 0)}px`); // (the X Y Z buttons stand above it while it is there, `in_2064`)
