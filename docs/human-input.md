@@ -8489,3 +8489,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2178 — 2026-12-08 — directive
 > do the bisector snap and the body highlight fade please
 (asks: the perpendicular bisector snap to be finished beyond `snapOnPlane`, and the body's see-through highlight to fade out as a sketch's does)
+
+## in_2179 — 2026-12-08 — directive
+> okay now work on the two distance arrow shake. it is really easy to reproduce, just apply a two distance chamfer to any straight edge and pull the arrows, the two arrows pull in and out in a shake on each pull drag and stop
+(asks: the two-distance arrows not to shake when pulled)
+
+## in_2180 — 2026-12-08 — directive
+> make the arrow tips follow the distance as I pull
+(asks: the tip of each two-distance arrow to stand at its distance and follow it as it is pulled)
