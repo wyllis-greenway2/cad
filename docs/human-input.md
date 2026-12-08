@@ -8414,3 +8414,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2159 — 2026-12-08 — directive
 > okay B is pretty close, try orienting the bottom circle a little lower to the left
 (asks: version B of the knife is close; move the bottom (front, lower-left) circle a little further down and to the left)
+
+## in_2160 — 2026-12-08 — directive
+> okay try making the knife blade slightly wider, and handle slightly shorter and the bottom circle more to the left
+(asks: the knife (version B): the blade slightly wider, the handle slightly shorter, and the bottom (front) circle more to the left)
