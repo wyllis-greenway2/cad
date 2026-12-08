@@ -8614,3 +8614,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2206 — 2026-12-08 — directive
 > would it be cleaner to move all sketches, and move all bodies as actual body moves? which normally goes through the constraint system to prevent breakages? and then it could stop the plane movement if it would be put into a bad state and or offer the delete constraints button to free it up? Would that solve all situations where moving a plane could put things into a bad state?
 (asks whether moving a plane should move its sketches and the bodies as real body moves through the constraint system, stopping the move or offering to delete constraints, and whether that covers every bad state; the AI answered, nothing built)
+
+## in_2207 — 2026-12-08 — directive
+> lets go back to making it so that a constraint that is applied to a body from a sketch does actually behave as a regular constriant, would that fix it? Also what are the other bad states we need to protect against?
+(asks to return to a constraint from a sketch to a body holding like any constraint (reversing the lapse of `dec_normal_cad_sketches` stage 5), whether that alone would fix moving a plane, and which other bad states need protecting against; the AI answered, nothing built)
