@@ -8398,3 +8398,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2155 — 2026-12-08 — directive
 > hmm maybe try a hand saw cutting a circle in half
 (asks: a hand saw cutting a circle in half as the cross-section icon idea, instead of the knife)
+
+## in_2156 — 2026-12-08 — directive
+> lets go back to the knife, lets try a more 3d perspective, try a longer skinner blade, maybe only 1.5 the handle thickness, maybe if it goes about 45 across the circle it can be longer, the circle can be small and occlude 1/2 to 3/4 of the blades width
+(asks: back to the knife for the cross-section icon: a more 3D perspective; a longer, skinnier blade, perhaps 1.5 times the handle's thickness; the knife at about 45 degrees across so it can be longer; a small circle occluding half to three quarters of the blade's width)

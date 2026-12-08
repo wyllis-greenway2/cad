@@ -6826,3 +6826,6 @@ A changes the names every model with a pull gets: a testing session right after 
 
 ## Handoff 1816
 **`in_2155`, check_docs; no code changed; nothing applied.** Three hand-saw icons for the cross section were drawn as a sheet for the human (A: a saw through the middle of a circle that is split by it; B: a tapered saw over a circle; C: a saw angled into a circle with a slit). The knife variants of 1815 are still on offer. The cross-section icon (`section`) is unchanged until the human picks.
+
+## Handoff 1817
+**`in_2156`, check_docs; no code changed; nothing applied.** Three knives at 45 degrees for the cross section (long slim blade about 1.5 times the handle's thickness, a bevel line for depth, rivets on the handle, a small circle with a highlight in front covering about half or three quarters of the blade's width) were shown to the human. The tip touches the edge of the 16-pixel box in B and C and would be pulled in a little when applied. `section` in `icons.ts` is unchanged until the human picks.
