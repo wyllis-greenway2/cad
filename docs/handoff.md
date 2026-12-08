@@ -7011,3 +7011,6 @@ Two-distance arrows with a round neighbour (`in_2221`). An edge with one flat fa
 
 ## Handoff 1878
 `in_2222`: select the same surface. New rule `surface` in `similar.ts` (`surfaceOf`: a plane by normal and offset, a cylinder by axis line and radius; `sameSurface`), a menu entry "Same surface" (`select:surface`, `pointer.ts`, `doSameSurface` in `control/select.ts`, wired in `modal.ts`). Checked in a node script on model_55 (`ba163696`): picking a `CYLINDRE r12.5` piece gives three faces (the two pieces and the `cyl` face), the `r5` round faces stay apart, planes give themselves. Typecheck only; not tried in a page.
+
+## Handoff 1879
+`in_2223`: the rule of `in_2021` (part of one sketch selected, a sketch tool chosen: that sketch is entered) was only in `beginTool`; the ring's pencil (`sketch:open`) went to the plane and did not enter. Now the pencil enters the sketch too, and `sketchOfSelection` counts an enclosed sketch's face as part of its sketch. Parts of more than one sketch selected: the tools fall to the plane as before; the pencil says "the selection is in more than one sketch: select parts of one sketch to edit it". Typecheck only, not tried in a page. Revolve on model_55: both causes fixed and replayed in node, not in a page.

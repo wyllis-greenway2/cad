@@ -8678,3 +8678,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2222 — 2026-12-08 — approval
 > build the select-same-surface selection
 (approves building, after `in_2220`: selecting every face of one surface, the answer to a cylinder shown as separate pieces after a round)
+
+## in_2223 — 2026-12-08 — question
+> should the revolve operation work now if I load the same model again? Also I thought we had a rule where if an enclosed sketch or any part of a sketch is selected when you go the the circle menu and click sketching tools then it goes into edit mode on that sketch? it doesn't appear to work like that? Also how do we handle if the user has parts from multiple sketches selected?

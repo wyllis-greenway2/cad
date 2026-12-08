@@ -502,6 +502,10 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   // the pencil of the ring opened (`in_1385`, `in_1387`): sketch mode begins at once on the plane under the right click, else the plane or face selected: the view square to it (cut along it only if the cut icon is on, `in_2143`), the ring staying open on the tools; with neither it says so
   if (id === "sketch:open") {
     const get = lookup(sceneOf(s.session));
+    const into = !s.sketchOn?.edit && !s.op && !s.repeat ? sketchOfSelection(sceneOf(s.session), selectionOf(s.session)) : null;
+    if (into) { const opened = doSketchEdit({ ...s, menu: null, tool: null }, into.id, now); if (opened.sketchOn?.edit) return { ...opened, menu: s.menu }; } // (part of one sketch selected: the pencil goes into that sketch, as a drawing tool does, `in_2021`)
+    const sketchIds = new Set(selectionOf(s.session).map((r) => sceneOf(s.session).parts[r]).filter((p) => p?.origin === "drawn" && p.sketch).map((p) => p!.sketch));
+    if (sketchIds.size > 1) return { ...s, session: { ...s.session, message: "the selection is in more than one sketch: select parts of one sketch to edit it" } };
     const sel = selectionOf(s.session).map((r) => planeOf(get, r)).find((p) => p);
     // a plane that is selected (the Offset plane just made) is the one sketched on, as for a sketch tool chosen from the ring (`sketchPlane`): the surface the right click was on is only the choice when no plane is selected (`in_2201`: the sketch went on the face behind the plane that had just been made)
     const pl = selectionOf(s.session).length === 1 && sel ? sel : s.menu?.plane ? planeOf(get, s.menu.plane) : sel ?? null;

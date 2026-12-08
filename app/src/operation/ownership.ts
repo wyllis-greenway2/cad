@@ -110,9 +110,13 @@ export function sketchOfSelection(s: Scene, sel: readonly Ref[]): { id: string; 
   let found: { id: string; plane: Ref } | null = null;
   for (const r of sel) {
     const p = s.parts[r];
-    if (!p || p.origin !== "drawn" || !p.sketch || !p.plane) continue;
-    if (found && found.id !== p.sketch) return null;
-    found = { id: p.sketch, plane: p.plane };
+    if (!p) continue;
+    let id: string | undefined, plane: Ref | undefined;
+    if (p.origin === "drawn" && p.sketch && p.plane) { id = p.sketch; plane = p.plane; }
+    else if (p.kind === "face") { id = sketchIdOf(s, r); plane = id ? planeOfSketch(s, id) ?? undefined : undefined; } // (an enclosed sketch, its face: part of the sketch too)
+    if (!id || !plane) continue;
+    if (found && found.id !== id) return null;
+    found = { id, plane };
   }
   return found;
 }
