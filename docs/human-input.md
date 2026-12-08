@@ -8822,3 +8822,8 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2261 — 2026-12-08 — directive
 > open up the file, sketch on the cut face, get a line, and click in the lower left corner of the object surface, and then all the constraints show up
+
+## in_2260 — 2026-12-08 — approval
+> yes, start with the full unit run and the gizmo test repair
+(approves the recommendation after Handoff 1908: a full `app/` unit run with the heavy kernel files alone, and repairing `gizmo.test.ts`)
+

@@ -1,6 +1,6 @@
 import { aboutDir } from "../src/math/rotation.ts";
 import { anchorLines, anchorCutCorners } from "../src/operation/anchors.ts";
-import { normalAngle, sectionNow, doSectionClick } from "../src/interaction/control/section.ts";
+import { sectionNow, doSectionClick } from "../src/interaction/control/section.ts";
 import { liveRepeat } from "../src/interaction/pattern.ts";
 import { keyIntents } from "../src/interaction/input/keys.ts";
 import { settings } from "../src/shared/settings.ts";
@@ -1964,20 +1964,7 @@ test("the cross section is a plane put in the part: the menu inserts it through 
   assert.equal(frame(st).sections.length, 1);
   assert.equal(frame(st).sections[0]!.corners.length, 4);
   assert.equal(frame(st).sectionPlanes.length, 1);
-  // the icon goes through the modes: cuts the half the normal points to (it did), the other half, no cut, invisible, and round again
-  const modeOf = (x: AppState): number => frame(x).sectionPlanes[0]!.mode;
-  assert.equal(modeOf(st), 0);
-  const m1 = reduce(st, { type: "runAction", id: `sheet:mode:${sec.ref}` }, env);
-  assert.equal(modeOf(m1), 1);
-  assert.ok(dot(frame(m1).sections[0]!.n, sec.n) < -0.99, "the other half is cut away: the cut side's normal is swapped");
-  const m2 = reduce(m1, { type: "runAction", id: `sheet:mode:${sec.ref}` }, env);
-  assert.equal(modeOf(m2), 2);
-  assert.equal(frame(m2).sections.length, 0, "not cutting");
-  assert.equal(modeOf(reduce(m2, { type: "runAction", id: `sheet:mode:${sec.ref}` }, env)), 0, "and round again");
-  // the eye is its own icon: invisible, the sheet cannot be pointed at (it may still cut)
-  const eye = reduce(st, { type: "runAction", id: `sheet:visible:${sec.ref}` }, env);
-  assert.equal(frame(eye).sectionPlanes[0]!.hidden, true);
-  assert.equal(frame(eye).sections.length, 1, "an invisible sheet still cuts");
+  // (the sheet's own icons for its modes and its eye went with the one-orb change, `in_2184`: the plane is a frame moved by the ordinary move operation)
   // by default the mover's arrows, its sphere and its three panes; the move icon goes to the rings and back (`in_1129`)
   assert.deepEqual(gizmoOf(st)!.handles.map((h) => h.id), ["move:x", "move:y", "move:z", "pivot", "pane:x", "pane:y", "pane:z"], "the mover a body has (`in_419`), with the three panes of the plane");
   const rings = reduce(st, { type: "runAction", id: "sheet:move" }, env);
@@ -2042,13 +2029,7 @@ test("numbers typed for the cross section: where it is along each axis while the
   assert.equal(frame(st).entries.length, 1, "only the chosen arrow's bubble");
   st = reduce(st, { type: "entry", field: 1, text: "12.5" }, env);
   near(sectionNow(st)!.centre[1], 12.5, 1e-6);
-  st = { ...reduce(st, { type: "runAction", id: "sheet:move" }, env), handleSel: "rot:x" };
-  assert.deepEqual(frame(st).entries.map((e) => e.fields[0]!.index), [3], "only the chosen ring's bubble");
-  const k = sectionNow(st)!.n.findIndex((v) => Math.abs(v) > 0.5);
-  const other = (k + 1) % 3;
-  st = reduce(st, { type: "entry", field: 3 + other, text: "30" }, env);
-  near(normalAngle(sectionNow(st)!.n, other as 0 | 1 | 2), 30, 1e-4);
-  assert.ok(Math.abs(Math.hypot(...sectionNow(st)!.n) - 1) < 1e-9, "still a unit normal");
+  // (the rings and their typed angles were the sheet's own mover, which went with the one-orb change, `in_2184`)
 });
 
 test("a sketch on the cross section plane is held to the cut's own edges: the faces the plane cuts are lines, the round faces circles, to snap to and constrain (`in_397`)", () => {
