@@ -68,8 +68,8 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
         const on = hint?.axis === "XYZ"[i];
         b.dataset.sel = on ? "1" : ""; // (the button's own border is bolder and in the colour of what is selected: no ring of its own, `in_382`, `in_1999`)
         b.style.boxSizing = "border-box";
-        b.style.borderWidth = on ? "2px" : "1px"; // (thinner: 3 px was heavy, `in_2012`)
-        b.style.lineHeight = on ? "30px" : "32px";
+        b.style.borderWidth = "2px"; // (always the same width, so the ring can come and go without the button changing, `in_2153`)
+        b.style.lineHeight = "30px";
         b.title = on ? `The selected plane lies across ${"XYZ"[i]} (click to look along it; press again for the back)` : `Look along ${"XYZ"[i]} (press again for the back)`;
       });
     },
@@ -78,10 +78,12 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
       buttons.forEach((b, i) => {
         const k = f.axis === "XYZ"[i] ? f.strength : 0;
         const mix = (from: number[], to: number[]) => `rgb(${from.map((c, j) => Math.round(c + (to[j]! - c) * k)).join(",")})`;
+        const sel = !!b.dataset.sel;
         b.textContent = k > 0.5 ? `${f.sign > 0 ? "+" : "−"}${"XYZ"[i]}` : "XYZ"[i]!;
-        b.style.background = mix([255, 255, 255], [26, 184, 179]);
-        b.style.color = mix([43, 43, 45], [255, 255, 255]);
-        b.style.borderColor = b.dataset.sel ? mix([26, 184, 179], [12, 110, 107]) : mix([207, 208, 212], [26, 184, 179]);
+        // the icon is not turned colour by the view (`in_2153`): a ring comes into the edge as the view comes square to the axis; the one that is selected has a solid steady ring and its letter in the colour
+        b.style.background = "#fff";
+        b.style.color = sel ? "#0f8f8b" : "#2b2b2d";
+        b.style.borderColor = sel ? "#1ab8b3" : mix([207, 208, 212], [26, 184, 179]);
       });
     },
     /** Place the buttons at the bottom of the page, in the middle, side by side (X on the left): a trial, `in_2012`; they stood at the right edge, lower right, one above the other. */

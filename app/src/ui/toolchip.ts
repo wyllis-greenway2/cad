@@ -33,7 +33,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   // the view kept square to the plane being sketched on (`in_1385`): lit while it is on
   const squareB = round("look", "Keep the view square to the sketch", keepSquare);
   squareB.style.display = "none";
-  const squareBase = squareB.style.background;
+  const ON_ICON = "#0f8f8b";
   // turn the view square to the sketch plane now, once (`in_2147`): beside the cut and the keep-square buttons
   const normalB = round("normalTo", "Turn the view square to the sketch", normalTo);
   normalB.style.display = "none";
@@ -84,10 +84,9 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
       cutB.style.display = sketching ? "flex" : "none";
       squareB.style.display = sketching ? "flex" : "none";
       normalB.style.display = sketching ? "flex" : "none";
-      squareB.style.opacity = keep ? "1" : "0.45";
-      squareB.style.background = keep ? "#1ab8b3" : squareBase; // (teal while the view is kept square)
+      squareB.style.color = keep ? ON_ICON : ""; // (on: the icon in the colour; off: the plain icon; faded is only for what cannot be pressed, `in_2153`)
       squareB.title = keep ? "The view is kept square to the sketch (click to let it turn again)" : "Keep the view square to the sketch (turns to it now, and stays)";
-      cutB.style.opacity = cutOn ? "1" : "0.45";
+      cutB.style.color = cutOn ? ON_ICON : "";
       cutB.title = cutOn ? "Cut view: on (click to see the whole part)" : "Cut view: off (click to cut along the sketch plane)";
       chip.style.display = on || sketching ? "flex" : "none";
       if (!on) { madeSeen = 0; shown = ""; optionsShown = ""; icon.style.display = "none"; tick.style.display = x.style.display = "none"; options.style.display = "none"; words.style.display = "none"; toWindow(false); return false; }
