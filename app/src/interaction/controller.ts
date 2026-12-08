@@ -37,6 +37,7 @@ import type { Command } from "../operation/commands.ts";
 import { projector, frame, sideOf } from "./camera.ts";
 import { noteSeen } from "./lastseen.ts";
 import type { Vec3 } from "../math/vec.ts";
+import { gizmoOf } from "./control/handles.ts";
 import { offsetNear } from "./offset.ts";
 import { armTool } from "./tools.ts";
 import { normalOfPlane } from "../operation/part.ts";
@@ -197,6 +198,9 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   if (next.tape && s.tape && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, tape: false };
   // the mover's sphere is selected only while the mover is up for the same selection (`in_416`)
   if (next.moverSphere && (next.session.click.selection.join("|") !== s.session.click.selection.join("|") || i.type === "begin" || (i.type === "runAction" && !i.id.startsWith("op:") && !i.id.startsWith("mover:")))) next = { ...next, moverSphere: false, moverWas: null }; // (the icon on the orb is the mover's own: the orient mode it went to stayed up for no frame at all, `in_2027`)
+  // the orb's own point of reference and its pin last only as long as the orb is up (`in_2247`)
+  if (next.orbPinned && next.op?.kind !== "revolve") next = { ...next, orbPinned: false };
+  if (next.orbRef && !next.op && !next.moverSphere && !next.repeat) next = { ...next, orbRef: null };
   // the oriented mover stays while its part is selected, and goes when something else is (`in_439`)
   if (next.moverPose && next.session.click.selection.join("|") !== next.moverPose.key) next = { ...next, moverPose: null };
   // a selected arrow stays selected while what it belongs to does: not when the selection changes or the operation ends (`in_238`)
@@ -280,6 +284,12 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "runAction": return doRunAction(i.part && i.id.startsWith("gear:") && !s.session.click.selection.includes(i.part as never) ? { ...s, session: { ...s.session, click: { ...s.session.click, selection: [i.part as never] } } } : s, i.id, env.now); // (the icon of a gear that is only pointed at: its Edit, Helix and Mesh are for that gear, `in_864`)
     case "overrideRefusal": return overrideRefusal(s);
     case "menuTurn": return s; // (game mode's: the menu is turned by the page, `in_467`)
+    case "orbRef": { // (`in_2247`)
+      const c = gizmoOf(s)?.centre;
+      if (!c) return s;
+      if (i.act === "swap") return { ...s, orbRef: s.orbRef ? null : ([c[0], c[1], c[2]] as Vec3), session: { ...s.session, message: s.orbRef ? "the orb's numbers are from the origin" : "the orb's numbers are from here (0, 0, 0)" } };
+      return s.orbRef ? { ...s, orbRef: [c[0], c[1], c[2]] as Vec3, session: { ...s.session, message: "the orb's 0, 0, 0 is here now" } } : s;
+    }
     case "sweepPlace": return s.op?.kind === "sweep" ? { ...s, op: { ...s.op, sweepPlace: i.id === "sketch" ? "sketch" : "path" } } : s;
     case "loftKind": return s.op?.kind === "loft" ? { ...s, op: loftChoice(sceneOf(s.session), s.op, i.id) } : s;
     case "sizeKind": {

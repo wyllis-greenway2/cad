@@ -70,6 +70,10 @@ export interface AppState {
   /** when the whole orb was last moved (`in_439`): all three positions and turns show then and fade */
   orbMovedAt: number | null;
   moverSphere: boolean;
+  /** the revolve's orb is left where it was put: a click elsewhere no longer carries it there, and the arrows still move it (`in_2247`) */
+  orbPinned: boolean;
+  /** the numbers of the orb's place are read from this point (the relative 0, `in_2247`); null: from the world's origin */
+  orbRef: Vec3 | null;
   /** the mover's place and axes as they were when the sphere was selected: Cancel puts them back (`in_421`) */
   moverWas: { pivot: Vec3 | null; frame?: [Vec3, Vec3, Vec3]; frameKept?: [Vec3, Vec3, Vec3] } | null;
   /** sketching on a plane (`in_1375`): the view is cut along it, the half it looks out to cut away, until Exit sketch is pressed; it is taken when the view goes normal to a plane or a sketch, or a sketch tool begins on one */
@@ -167,7 +171,7 @@ export interface AppState {
 }
 export interface Env { w: number; h: number; now: number }
 
-export const createState = (session: Session): AppState => ({ through: null, bodySnap: [], sketchHid: null, rowFlash: null, peekSketch: null, stepSel: null, stepBack: false, deleteAsk: null, hoverMark: null, grab: null, recent: null, snapped: [], offersAll: false, sketchBack: null, bubbleShift: {}, sketchOn: null, awaiting: null, building: null, motion: null, stepEdit: null, similar: null, optionAt: null, opBase: null, session, cam: homeCamera(), anim: null, spread: null, hoverPoint: null, menu: null, box: null, showAllConstraints: false, showCuts: false, bodyConstraints: [], consFor: null, adding: false, preview: null, handleSel: null, tape: false, wireframe: false, moverSphere: false, moverWas: null, moverPose: null, orbMovedAt: null, clipboard: null, worldHidden: false, picking: null, lastSeen: null, lockAxes: [], cut: null, dragHint: null, panel: null, repeat: null, resume: null, tool: null, op: null, focus: null, showSketch: null, drag: null, world: "XY", orthoDebt: 0, mixT0: null, mixBase: 0.03, paneHover: null, gizmoHover: null, flash: null });
+export const createState = (session: Session): AppState => ({ through: null, bodySnap: [], sketchHid: null, rowFlash: null, peekSketch: null, stepSel: null, stepBack: false, deleteAsk: null, hoverMark: null, grab: null, recent: null, snapped: [], offersAll: false, sketchBack: null, bubbleShift: {}, sketchOn: null, awaiting: null, building: null, motion: null, stepEdit: null, similar: null, optionAt: null, opBase: null, session, cam: homeCamera(), anim: null, spread: null, hoverPoint: null, menu: null, box: null, showAllConstraints: false, showCuts: false, bodyConstraints: [], consFor: null, adding: false, preview: null, handleSel: null, tape: false, wireframe: false, moverSphere: false, orbPinned: false, orbRef: null, moverWas: null, moverPose: null, orbMovedAt: null, clipboard: null, worldHidden: false, picking: null, lastSeen: null, lockAxes: [], cut: null, dragHint: null, panel: null, repeat: null, resume: null, tool: null, op: null, focus: null, showSketch: null, drag: null, world: "XY", orthoDebt: 0, mixT0: null, mixBase: 0.03, paneHover: null, gizmoHover: null, flash: null });
 
 /**
  * The plane a figure is being drawn on while the view is straight at it (`in_194`): the tool's plane, else (a tool armed, nothing placed yet) the one plane selected that faces the camera.

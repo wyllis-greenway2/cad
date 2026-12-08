@@ -62,6 +62,8 @@ export type Intent =
   /** a fillet of one edge: the same size all along, or a size at each end (`in_406`) */
   | { type: "loftKind"; id: string }
   | { type: "sweepPlace"; id: string }
+  /** the orb's numbers read from the world's origin or from a point of its own, and that point put where the orb stands now (`in_2247`) */
+  | { type: "orbRef"; act: "swap" | "zero" }
   /** game mode (`in_467`): the mouse turning while the menu is open (its selection goes round the ring) */
   | { type: "menuTurn"; dx: number; dy: number }
   | { type: "sizeKind"; kind: "fillet" | "chamfer" | "constant" | "variable" | "twoDistances" | "swap" | "sections" }

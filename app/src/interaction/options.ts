@@ -2,6 +2,7 @@
 // Shift+Tab stepping through the ones that are a choice between ways (not the ones that are switches). A step chooses the option, so it needs no aiming: it works in game mode, with the keyboard alone, and on a phone with the bar's own buttons.
 import type { AppState } from "./control/state.ts";
 import type { Intent } from "../shared/input.ts";
+import { moverOp } from "./control/pose.ts";
 import { scene as sceneOf, selection as selectionOf } from "./session.ts";
 import { cutParts } from "./cut.ts";
 import { SIMILAR_RULES } from "./similar.ts";
@@ -86,6 +87,10 @@ export function optionsOf(s: AppState): Option[] {
   } else if (!s.tool && !s.repeat && !s.picking) {
     const sim = similarOf(s);
     if (sim) list = sim.rules.map((r) => ({ group: "Similar", id: r.id, label: r.label, title: r.title, on: r.on, radio: false, intent: { type: "similarRule", rule: r.id } }));
+  }
+  if ((s.moverSphere && moverOp(s)) || s.op?.kind === "revolve") { // the orb's numbers: from the origin, or from a point of its own (`in_2247`)
+    list = [...list, { group: "Orb", id: "orb:ref", label: s.orbRef ? "Relative" : "Absolute", title: s.orbRef ? "The orb's numbers are from the point set as 0: press for numbers from the origin" : "The orb's numbers are from the origin (0, 0, 0): press for numbers from a point of your own, where the orb stands now", on: !!s.orbRef, radio: false, action: true, intent: { type: "orbRef", act: "swap" } },
+      ...(s.orbRef ? [{ group: "Orb", id: "orb:zero", label: "0 here", title: "Make where the orb stands now the 0, 0, 0 of the relative numbers", on: false, radio: false, action: true as const, intent: { type: "orbRef", act: "zero" } as Intent }] : [])];
   }
   const sig = list.map((o) => o.id).join(",");
   const at = s.optionAt && s.optionAt.sig === sig ? s.optionAt.index : -1; // (a place kept for another set of options is not this one's)

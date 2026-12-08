@@ -352,7 +352,7 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
     const n = typedLength(text);
     const g = gizmoOf(s);
     if (n === null || !g) return s;
-    const at = g.centre.map((c, j) => (j === field ? n : c)) as unknown as Vec3;
+    const at = g.centre.map((c, j) => (j === field ? n + (s.orbRef ? s.orbRef[j]! : 0) : c)) as unknown as Vec3; // (typed from the point set as 0, when there is one, `in_2247`)
     if (mo.kind === "circular" && s.repeat && !s.op) return movePivotTo(s, at); // (a circular repeat's pivot is a point of the drawing)
     const off = mo.kind === "move" ? moveOffset(sceneOf(s.session), mo) : ([0, 0, 0] as Vec3);
     return putMover(s, { ...mo, auto: false, pivot: sub(at, off) });
@@ -362,7 +362,8 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
     const g = gizmoOf(s);
     if (n === null || !g || !s.op.pivot) return s;
     const d = (s.op.frame ?? [[1, 0, 0], [0, 1, 0], [0, 0, 1]])[field - 10]!; // (along the arrow as it stands: only that part of the place changes, `in_532`)
-    const more = n - (s.op.pivot[0] * d[0] + s.op.pivot[1] * d[1] + s.op.pivot[2] * d[2]);
+    const base = s.orbRef ? sub(s.op.pivot, s.orbRef) : s.op.pivot; // (the number is from the point set as 0, when there is one, `in_2247`)
+    const more = n - (base[0] * d[0] + base[1] * d[1] + base[2] * d[2]);
     return { ...s, op: { ...s.op, auto: false, pivot: [s.op.pivot[0] + more * d[0], s.op.pivot[1] + more * d[1], s.op.pivot[2] + more * d[2]] as Vec3 } };
   }
   if (s.op?.kind === "loft") { // the corner a sketch starts at, typed on its start dot's bubble (`in_533`)
