@@ -8618,3 +8618,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2207 — 2026-12-08 — directive
 > lets go back to making it so that a constraint that is applied to a body from a sketch does actually behave as a regular constriant, would that fix it? Also what are the other bad states we need to protect against?
 (asks to return to a constraint from a sketch to a body holding like any constraint (reversing the lapse of `dec_normal_cad_sketches` stage 5), whether that alone would fix moving a plane, and which other bad states need protecting against; the AI answered, nothing built)
+
+## in_2208 — 2026-12-08 — directive
+> check swap faces and a curved neighbour
+(asks: check the two-distance chamfer after a push with Swap faces, and with a curved face beside the edge)
