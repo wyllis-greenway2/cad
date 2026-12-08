@@ -31,7 +31,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   const cutB = round("sectionHalf", "Cut view: on", cutView);
   cutB.style.display = "none";
   // the view kept square to the plane being sketched on (`in_1385`): lit while it is on
-  const squareB = round("look", "Keep the view square to the sketch", keepSquare);
+  const squareB = round("squareLock", "Keep the view square to the sketch", keepSquare);
   squareB.style.display = "none";
   const ON_ICON = "#0f8f8b";
   // turn the view square to the sketch plane now, once (`in_2147`): beside the cut and the keep-square buttons
