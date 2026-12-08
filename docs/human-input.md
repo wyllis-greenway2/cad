@@ -8799,3 +8799,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2254 — 2026-12-08 — question
 > [a picture of a cylinder cut flat on one side with its top chord edge selected and only a length "19.21" shown, no arrow; with the file model_61.json]
 
+## in_2255 — 2026-12-08 — directive
+> add a test for the model_61 chord case, is this a good root cause fix?
+

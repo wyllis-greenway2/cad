@@ -7095,3 +7095,6 @@ Testing session (`in_2244`). `check_docs` ok; `check_spec` ok but row K98 has no
 ## Handoff 1903
 `in_2253`, `in_2254`: no edge arrow on `model_61`. Cause: `roundNeighbour` (`operation/roundcaps.ts`) took a cylinder wall that has both ends of a chord (cut across a post) as vertices for a neighbour, so the chord read as tangent and was refused (my change of the tangent refusal, `in_2214`). Fixed by requiring the edge's middle to lie on the wall (at its radius). Checked in a page: all 15 edges of `model_61` now have an arrow; the true tangent edges (fillet seams) are still refused as before; 16-selection recorder on arc, semicircle and cylinder bodies unchanged. Not run: the test suites.
 
+## Handoff 1904
+`in_2255`: a test for the model_61 chord case (`test/roundcaps.test.ts`, fixture `chord-cut-post-in_2254.cad.json`: the chord has no round neighbour, is not smooth and can be rounded; a fillet seam is still refused). Written, not run (`in_1773`): the next testing session runs it. Asked whether the fix is a root-cause fix: see the answer in the chat (exact for cylinder walls; a turned wall without a radius is still judged by its end vertices).
+
