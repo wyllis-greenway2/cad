@@ -58,12 +58,22 @@ export function roundNeighbour(scene: Scene, ref: Ref): { face: Extract<Scene["p
   const [a, b] = [pointOf(get, l.a), pointOf(get, l.b)];
   if (!a || !b) return null;
   const mid: Vec3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+  const cyls = (l.sides ?? []).flatMap((x) => (x.cyl ? [x.cyl] : []));
   const hasVertex = (m: readonly number[], p: Vec3) => { for (let i = 0; i + 2 < m.length; i += 3) if (Math.abs(m[i]! - p[0]) < 1e-3 && Math.abs(m[i + 1]! - p[1]) < 1e-3 && Math.abs(m[i + 2]! - p[2]) < 1e-3) return true; return false; };
   for (const f of Object.values(scene.parts)) {
     if (f.kind !== "plane" || f.origin !== "body" || !f.mesh || f.mesh.length < 9) continue;
     const c = f.curved ?? (f.round && f.radius ? { axis: f.round.axis, dir: f.round.dir, center: f.round.center, convex: f.round.convex } : null);
-    if (!c || !hasVertex(f.mesh, a) || !hasVertex(f.mesh, b)) continue;
+    if (!c) continue;
     const d: Vec3 = c.dir ?? [c.axis === 0 ? 1 : 0, c.axis === 1 ? 1 : 0, c.axis === 2 ? 1 : 0];
+    if (cyls.length) { // the kernel named the round surface beside the edge: the face part that is that cylinder (the same axis, the same radius), `in_2270`
+      const radius = f.curved?.radius ?? f.radius;
+      const same = cyls.some((q) => {
+        if (Math.abs(Math.abs(dot(d, q.d)) - 1) > 1e-6 || !radius || Math.abs(radius - q.r) > 1e-3 * Math.max(1, q.r)) return false;
+        const o = sub(c.center, q.o), along = dot(o, q.d);
+        return Math.hypot(o[0] - q.d[0] * along, o[1] - q.d[1] * along, o[2] - q.d[2] * along) < 1e-3 * Math.max(1, q.r);
+      });
+      if (!same) continue;
+    } else if (!hasVertex(f.mesh, a) || !hasVertex(f.mesh, b)) continue; // (no cylinder named, a cone or a turned surface: found as before, by the edge's ends among the face's triangle corners)
     const r = sub(mid, c.center), along = dot(r, d);
     const out: Vec3 = [r[0] - d[0] * along, r[1] - d[1] * along, r[2] - d[2] * along];
     const len = Math.hypot(out[0], out[1], out[2]);

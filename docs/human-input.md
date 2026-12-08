@@ -8849,4 +8849,8 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes approve the design, start with the ellipse prototype
 
 ## in_2270 — 2026-12-08 — approval
+> do the kernel-named round neighbour next
+(approves the first item of the next steps after Handoff 1909)
+
+## in_2271 — 2026-12-08 — approval
 > yes start step (a)

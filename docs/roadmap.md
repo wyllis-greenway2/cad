@@ -195,3 +195,13 @@ Unit tests of `app/` at `70667ec` (before the refactor of `dec_refactor_old_app`
   - `check_spec`: row K98 needs a test and has none.
 - `model_61` (in_2254): a cylinder cut flat; the chord at the top had no round or chamfer arrow because `roundNeighbour` took the cylinder wall (which has both ends of the chord as vertices) for a neighbour, and the edge was then read as tangent. Fixed: a side of a wall lies ON it (its middle is at the wall's radius). No test was written for it; the file is not kept in the fixtures.
 
+
+- Pinned (testing session `in_2265`, second full `app/` unit run, after the kernel adjacency change): 2079 tests, 2004 pass, 63 fail, 12 cancelled (the first run: 1982, 1912, 59, 11). **A real regression was found and fixed**: the kernel's `sides` for every edge made the gear and bevel files run out of the kernel's memory ("too big for the kernel's memory", about 50 failures in `bevel`, `bevelchamfer`, `gearaxes`, `planetary`, `worm`, `helical`, `wheelchamfer`, ...); now they are made only for straight edges and freed, and those files pass again. What is left is the earlier pinned list plus these, which show now that `gizmo.test.ts` compiles (100 of 106 pass; the sheet's modes, eye and typed angles were taken out of it, `in_2184`). Not mine, not fixed (`in_1614`), each says what the code gives now:
+  - "Scale has an all-together arrow": the arrows' direction has the opposite sign (`-0.577` against `0.577`).
+  - "the ⋯ menu opens a list of the bodies": a step's row is `Body 1 · Extrude`, the test expects `Body 1 · Extrude 20 mm` (the length went from the label; on purpose? `in_2029`, the history lists of `in_2251`).
+  - "a linear repeat of the body": the orb of its arrows is `pivot` now, the test expects `lin:orb`.
+  - "the cross section is a plane put in the part": the mover has no `pane:x/y/z` handles now (one-orb change, `in_2184`).
+  - "Look straight at the cross section plane": the view is not turning to it (no `turning` state).
+  - "[in_2148] a body dragged free on two arrows after the mover was oriented": reads a missing `[0]` at line 2484 (the arrows' handles are not as the test expects).
+  - `hiddenbodies` "the Bodies list shows an eye for each body": the eye is on where the test expects off.
+  - `worm.test.ts` failed as a whole file in the loaded run (a 120 s limit) and passes alone (13 of 13).
