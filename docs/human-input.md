@@ -8394,3 +8394,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2154 — 2026-12-08 — directive
 > lets try to apply the new icons but first lets try a few different knife ones, try a longer handle and a slightly curved knive blade
 (asks: apply the new icons (lock to ortho, normal), but first a few different knife icons for the cross section: a longer handle and a slightly curved blade)
+
+## in_2155 — 2026-12-08 — directive
+> hmm maybe try a hand saw cutting a circle in half
+(asks: a hand saw cutting a circle in half as the cross-section icon idea, instead of the knife)
