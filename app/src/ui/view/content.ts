@@ -54,9 +54,9 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   const get = lookup(s);
   const used = consumed(s);
   const edge = new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge });
-  let seenSetter: ((pl: Plane3 | null) => void) | null = null;
+  let seenSetter: ((pl: Plane3 | null, focus?: string | null) => void) | null = null;
   let focusSetter: ((focus: string | null | undefined) => void) | null = null;
-  sketchApply = (on, focus) => { sketchThroughNow = on; sketchFocusNow = focus; seenSetter?.(on); focusSetter?.(focus); }; // (kept outside the result: with no body there is none, and the lines still are)
+  sketchApply = (on, focus) => { sketchThroughNow = on; sketchFocusNow = focus; seenSetter?.(on, focus); focusSetter?.(focus); }; // (kept outside the result: with no body there is none, and the lines still are)
   const bySketch = linePairsBySketch(s, used);
   const pairs = [...bySketch.values()].flat();
   if (pairs.length) {
@@ -85,8 +85,9 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     const seen = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge, depthTest: false, depthWrite: false }));
     seen.renderOrder = 5;
     seen.frustumCulled = false; // (its lines are put in again as the sketch changes: a box worked out for the first ones would cull the rest)
-    const setSeen = (pl: Plane3 | null) => { sg.setAttribute("position", new THREE.Float32BufferAttribute(pl ? onlyOn(pairs, pl) : [], 3)); seen.visible = !!pl; };
-    setSeen(sketchThroughNow);
+    // only the open sketch's own lines are seen through (the other sketches are faded and dashed, and a solid copy of them over that would undo it, `in_2171`)
+    const setSeen = (pl: Plane3 | null, focus?: string | null) => { const mine = focus === undefined ? pairs : focus === null ? [] : bySketch.get(focus) ?? []; sg.setAttribute("position", new THREE.Float32BufferAttribute(pl ? onlyOn(mine, pl) : [], 3)); seen.visible = !!pl; };
+    setSeen(sketchThroughNow, sketchFocusNow);
     seenSetter = setSeen;
     content.add(seen);
   }
@@ -228,7 +229,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     if (edgeLines && edgePos) edgeLines.geometry.setAttribute("position", new THREE.Float32BufferAttribute(Float32Array.from(remaining), 3));
   };
   buildStats.runs++; buildStats.totalMs = performance.now() - tBuild;
-  return { material, body, split, hide, mover, movers: () => kids, ghost: (on: boolean) => { if (ghostLines) ghostLines.visible = on; }, sketchThrough: (on: Plane3 | null, focus?: string | null) => { sketchThroughNow = on; sketchFocusNow = focus; seenSetter?.(on); focusSetter?.(focus); }, behind: (plane, cuts = []) => {
+  return { material, body, split, hide, mover, movers: () => kids, ghost: (on: boolean) => { if (ghostLines) ghostLines.visible = on; }, sketchThrough: (on: Plane3 | null, focus?: string | null) => { sketchThroughNow = on; sketchFocusNow = focus; seenSetter?.(on, focus); focusSetter?.(focus); }, behind: (plane, cuts = []) => {
     if (!edgeLines) return;
     // the sheets that cut the view cut the edges too, with the plane being sketched on: an edge in the half that is cut away is not drawn, near or far (letting the plane's own planes go took the cut's with them, so those edges showed, `in_1374`)
     const cut = [...cuts];

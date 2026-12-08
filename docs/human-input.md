@@ -8458,3 +8458,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2170 — 2026-12-08 — directive
 > [Screencast_from_2026-12-08_08-26-50.webm] okay it still doesn't fade and dash the other sketches sometimes when I start a new sketch. Why is this so so buggy and hard to get right?
 (reports: the other sketches are still not seen faded and dashed when a new sketch is begun, in some cases; asks why it is so buggy; with a screen recording)
+
+## in_2171 — 2026-12-08 — directive
+> render it in a real page and check the fade
+(asks: the fade of the other sketches to be checked in a real page, after the dash size fix)
+
+## in_2172 — 2026-12-08 — directive
+> no it clearly just doesn't work. It doesn't work under any circumstances now, either before or after a body exists
+(reports: the fade and dash of the other sketches does not work at all, with or without a body)

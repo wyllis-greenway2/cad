@@ -599,6 +599,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     }
     return gridPlaneOf(s);
   })();
+  const drawingNow = !!s.tool && s.tool.kind !== "trim" && s.tool.kind !== "gear" && s.tool.kind !== "cam" && s.tool.kind !== "model"; // (a drawing tool armed on the world plane with no sketch mode: it is a sketch too, `in_2171`)
   const annotationsPresent = !busy; // (the bubbles are the only user of `avoid`: none are shown while a tool or operation runs)
   const listOpen = s.panel === "history" || s.panel === "sketches" || s.panel === "bodies"; // (the list the notice points at is open: the sketch's row is there to see, `in_2003`)
   return {
@@ -607,8 +608,8 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     bodyMatrix,
     hiddenEdges: false, // (the body's edges behind a face were drawn faintly while a tool was armed: a half see-through body; the body is as it is, `in_2152`)
     behindPlane: null, // (the far side of the sketch plane drawn faintly, `in_1045`: not any more, `in_2152`)
-    sketchPlane: s.sketchOn ? sketchPlaneNow(s) : null,
-    ...(s.sketchOn ? { sketchFocus: s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null } : {}),
+    sketchPlane: s.sketchOn || drawingNow ? sketchPlaneNow(s) : null,
+    ...(s.sketchOn || drawingNow ? { sketchFocus: s.sketchOn?.edit?.id ?? s.session.sketchNow?.id ?? null } : {}),
     bodySplit,
     hiddenBodies: hiddenItemsOf(sc, outcome),
     thin: s.panel === "measure" && !outcome.kernel?.stale ? thinPlacesOf(sc, sel) : null,
