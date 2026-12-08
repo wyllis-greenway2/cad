@@ -8795,3 +8795,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2253 — 2026-12-08 — question
 > okay now I dont have an edge arrow for chamfers or fillets at all anymore when I select an edge
+
+## in_2254 — 2026-12-08 — question
+> [a picture of a cylinder cut flat on one side with its top chord edge selected and only a length "19.21" shown, no arrow; with the file model_61.json]
+

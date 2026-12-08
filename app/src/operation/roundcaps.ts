@@ -67,6 +67,8 @@ export function roundNeighbour(scene: Scene, ref: Ref): { face: Extract<Scene["p
     const out: Vec3 = [r[0] - d[0] * along, r[1] - d[1] * along, r[2] - d[2] * along];
     const len = Math.hypot(out[0], out[1], out[2]);
     if (len < 1e-9) continue;
+    const radius = f.curved?.radius ?? f.radius;
+    if (radius && Math.abs(len - radius) > 1e-3 * Math.max(1, radius)) continue; // (a side of the wall lies ON it: a chord whose ends are on the wall, cut across a post, runs through the inside and is no side of it, so it has a corner to round)
     const k = (c.convex ? 1 : -1) / len; // (a hole's surface faces its axis)
     return { face: f, out: [out[0] * k, out[1] * k, out[2] * k], mid };
   }

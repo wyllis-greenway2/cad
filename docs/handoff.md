@@ -7091,3 +7091,7 @@ Testing session (`in_2244`). `check_docs` ok; `check_spec` ok but row K98 has no
 
 ## Handoff 1903
 `in_2252`: Export is a window of the right. `ui/slot.ts` makes the slot for a side (`slot` the left's, `rightSlot` the right's, each its own stack), `panelShell`, `panelTitle` and `createDialog` take the side, `main.ts` has a second dialog `exportBox` (right) for Export only, the ⋯ icon (z-index 1002, above the window) is the window's cross (`rightSlot.onChange`, and pressing it closes the window first). Looked at in a page: the window stands at the upper right with the cross where the ⋯ icon is, and a press on it closes the window. Import and the other dialogs stay on the left. Typecheck only otherwise.
+
+## Handoff 1903
+`in_2253`, `in_2254`: no edge arrow on `model_61`. Cause: `roundNeighbour` (`operation/roundcaps.ts`) took a cylinder wall that has both ends of a chord (cut across a post) as vertices for a neighbour, so the chord read as tangent and was refused (my change of the tangent refusal, `in_2214`). Fixed by requiring the edge's middle to lie on the wall (at its radius). Checked in a page: all 15 edges of `model_61` now have an arrow; the true tangent edges (fillet seams) are still refused as before; 16-selection recorder on arc, semicircle and cylinder bodies unchanged. Not run: the test suites.
+
