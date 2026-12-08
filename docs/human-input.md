@@ -8540,3 +8540,8 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 > yes do that, opposite side diagonal plus shift-select
 (asks: scale's all-together arrow on the opposite side of the orb; Shift on scale arrows chooses several, and pulling one scales them all by the same factor)
+
+## in_2190 — 2026-12-08 — directive
+
+> merge now then we can test
+(asks: merge the four ball ids into one now, the behaviour that differs per operation chosen by the operation, dragging the mirror's and repeat's orb places it as the mover's does; a testing session after)

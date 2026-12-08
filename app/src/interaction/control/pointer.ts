@@ -737,10 +737,10 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
   }
   // the sphere at the junction of the mover (`in_416`): a click selects it, a second click lets it go; selected, a vertex, an edge or a face clicked puts the mover there
   // a figure being revolved waits for the line to turn about: a click on a straight line or an axis chooses it (`in_435`)
-  if (hit && hit.id.startsWith("mir:") && hit.id !== "mir:orb" && s.op?.kind === "mirror") return { ...base, op: { ...s.op, mirrorAxis: "xyz".indexOf(hit.id[4]!) as 0 | 1 | 2 }, handleSel: hit.id, gizmoHover: hit.id }; // (taking an arrow of the mirror chooses its plane, `in_437`)
+  if (hit && hit.id.startsWith("mir:") && hit.id !== "pivot" && s.op?.kind === "mirror") return { ...base, op: { ...s.op, mirrorAxis: "xyz".indexOf(hit.id[4]!) as 0 | 1 | 2 }, handleSel: hit.id, gizmoHover: hit.id }; // (taking an arrow of the mirror chooses its plane, `in_437`)
   const mover = s.op ?? activeOp(s);
   // every orb is the mover's orb (`in_440`): the move and turn, the revolve, the mirror and the two repeats; the repeat being set up is not an operation of its own state, its mover is written into it
-  const orbHit = !!hit && (hit.id === "pivot" || hit.id === "rev:orb" || hit.id === "mir:orb" || hit.id === "lin:orb");
+  const orbHit = !!hit && hit.id === "pivot";
   const canOrient = !!mover && hasOrb(mover.kind) && (!s.repeat || !s.op);
   // the sphere clicked again while it is selected and the mover has been turned (or was): it goes between true x, y, z and its turned axes, staying where it is (`in_419`)
   if (orbHit && s.moverSphere && canOrient && (mover!.frame || mover!.frameKept)) {
