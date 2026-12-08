@@ -8626,3 +8626,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2209 — 2026-12-08 — directive
 > okay but we also no longer auto add constraints right? so there would only be a constraint from a body to a sketch of a person deliberately added one right? That is a lot of other bad states, how do we prevent those bad states? Maybe we should just only let a person move a sketch plane as long as it doesn't have bodies built on top of it? Or perhaps that would be annoying and we just need to make event outcomes clear why they happened?
 (confirms constraints are only made when asked; asks how to prevent the other bad states of moving a sketch plane: forbid it when bodies are built on it, or allow it and make the outcome clear; the AI answered, nothing built)
+
+## in_2210 — 2026-12-08 — approval
+> okay I will take your recommendations, please build it
+(approves the AI's recommendation after `in_2209`: moving a sketch plane that has bodies built on it is allowed and is a parametric edit, checked before it is applied, with the failing step and the constraints named; planes derived from it follow it; world planes and fixed bodies do not move)

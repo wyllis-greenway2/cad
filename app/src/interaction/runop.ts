@@ -7,7 +7,7 @@ import type { Command } from "../operation/commands.ts";
 import type { Ref } from "../shared/ref.ts";
 import { apply } from "../operation/commands.ts";
 import type { Op } from "./operations.ts";
-import { opCommand, valueOf, bodyMotion, motionOpen, withStepId } from "./operations.ts";
+import { opCommand, valueOf, bodyMotion, motionOpen, withStepId, planeFigure } from "./operations.ts";
 import { heldCommand, constrainedMotion } from "./mate.ts";
 import { mateStatus, canonBody } from "../operation/mates.ts";
 import { isTangentArc } from "./faceedit.ts";
@@ -80,7 +80,7 @@ function runOpCore(sess: Session, op0: Op): { session: Session; cmd: Command } |
   }
   if (!op.edit || op.noEdit || (op.faceKind && op.faceKind !== "move")) {
     const corner = op.kind === "edge" ? withCorner(cmd) : null; // (a fillet or chamfer the kernel cannot make on the edge alone is made with the edges that meet it at a corner, `in_379`)
-    const done = run(sess, cmd, { ...(op.target === "body" ? { ownHold: true } : {}), ...(corner ? { fallback: corner } : {}) }); // (a body that is moved has its own check below, which names the sketch it would stretch)
+    const done = run(sess, cmd, { ...(op.target === "body" ? { ownHold: true } : {}), ...(op.target === "plane" && op.plane && (op.kind === "move" || op.kind === "rotate") && op.parts.length && planeFigure(sceneOf(sess), op.plane).every((r) => op.parts.includes(r)) ? { watchAll: true } : {}), /* (a whole sketch plane moved: the steps made from its sketches are watched, and a constraint it would break is named, `in_2210`) */ ...(corner ? { fallback: corner } : {}) }); // (a body that is moved has its own check below, which names the sketch it would stretch)
     if (corner && done.message && sceneOf(done).steps.length === sceneOf(sess).steps.length) { const again = run(sess, corner); if (sceneOf(again).steps.length > sceneOf(sess).steps.length) return { session: again, cmd: corner }; }
     // an extrusion onto bodies: whether it adds a piece or cuts is decided now, once, and kept in the step (`in_295`); decided again at every replay, a body that grew later would be cut by a piece that only stood beside it
     // (figures extruded together are steps of their own, `in_353`: they are decided together, below)

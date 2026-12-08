@@ -205,6 +205,11 @@ export type StartResult = { ok: true; op: Op } | { ok: false; why: string };
 const centroid = (pts: Vec3[]): Vec3 => scale(pts.reduce((a, p) => add(a, p), [0, 0, 0] as Vec3), 1 / Math.max(1, pts.length));
 
 /** The drawn closed figure in this selection (its face), if the selection is exactly that. */
+/** Everything drawn on a plane: the parts that move with it when the plane is moved (`in_2210`). */
+export function planeFigure(scene: Scene, plane: Ref): Ref[] {
+  return Object.values(scene.parts).filter((p) => p.origin === "drawn" && p.plane === plane && (p.kind === "corner" || p.kind === "circle" || p.kind === "line")).map((p) => p.ref);
+}
+
 /** The drawn closed figures selected, when they are all on one plane (a sibling figure, or one inside another, is extruded together with it). */
 function drawnFaces(scene: Scene, parts: Part[]): Extract<Part, { kind: "face" }>[] {
   const faces = parts.map((p) => drawnFace(scene, [p]));
@@ -617,7 +622,8 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     const centre = circle?.kind === "circle" ? pointOf(get, circle.center) : centroid(face.corners.map((c) => pointOf(get, c)).filter((p): p is Vec3 => !!p));
     return { ok: true, op: { ...base, parts: face.disk ? [face.disk] : face.corners, target: "shape", plane: face.plane, pivot: centre } };
   }
-  const figure = drawnFigure(scene, parts);
+  const own = parts.length === 1 && parts[0]!.kind === "plane" && parts[0]!.origin === "drawn" && !parts[0]!.section ? planeFigure(scene, parts[0]!.ref) : [];
+  const figure = own.length ? own : drawnFigure(scene, parts); // (a sketch plane selected on its own moves with every sketch on it, `in_2210`)
   if (figure.length) {
     // drawn things move and turn like an object (`in_135`): X Y Z arrows, X Y Z rings, with their planes; several selected together move and turn together about their common middle
     const pts = figure.map((c) => pointOf(get, c)).filter((p): p is Vec3 => !!p);
