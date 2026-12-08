@@ -8589,3 +8589,8 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 > yes go ahead with the first one
 (asks: typed numbers on a spiral show the quick unjoined version at once and finish the join in the background, so typing never waits)
+
+## in_2201 — 2026-12-08 — directive
+
+> @"/root/.claude/uploads/c581f07f-6ec4-5fcc-a94e-73c3c4cf73e1/399c0072-model_55.json" I just tested the sketch plane offset bug and it is still there, can you see it show up from the history of this file? do our files have operation history and user input history or state information? Maybe if not then we should include that for debugging as long as it doesn't bloat the file too much? maybe an optional setting under settings.
+(asks: whether the sketch plane offset bug can be seen in this file's history; whether saved files hold the operation history, the user's input history or state; if not, an optional setting to include them for debugging, without bloating the file)
