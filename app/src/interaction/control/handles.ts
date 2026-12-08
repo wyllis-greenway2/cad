@@ -210,7 +210,8 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     }
     const d0 = h ? startDrag(g, h, pr.ray(i.x - i.dx, i.y - i.dy), s.cam) : null;
     const d = d0 && h ? withScreen(d0, h, pr, i.x - i.dx, i.y - i.dy, env.h) : d0;
-    if (!d || h!.id === "mir:orb" || h!.id === "lin:orb") return orbitOrCorner(s, i, env); // (the revolve's orb is dragged to move it, `in_468`)
+    if (!d || (h!.id === "pivot" && ["mirror", "linear", "revolve"].includes((s.op?.kind ?? s.repeat?.op.kind) as string))) return orbitOrCorner(s, i, env); // (one orb for every operation, `in_2190`: on a mirror, a repeat or a revolve it is placed by clicking, so a drag on it turns the view)
+    // (the revolve's orb is dragged to move it, `in_468`)
     if (h!.id.startsWith("mir:") && s.op?.kind === "mirror" && s.op.mirrorAt) { const k = d.axis as 0 | 1 | 2; return { ...s, handleSel: h!.id, op: { ...s.op, auto: false, mirrorAxis: k }, drag: { handle: d, base: 0, mir: { k, from: s.op.mirrorAt[k]! } }, gizmoHover: h!.id }; } // (an arrow of the mirror: it chooses the plane across its axis and moves it, `in_437`) // not on a handle (the revolve's orb is only moved by clicking a line): this drag turns the camera (or drags a corner of a drawing)
     if (h!.kind === "pane" && h!.plane && !s.repeat) { // a pane of the mover (`in_1181`): the drag is held to its plane (the two axes are held for the drag and let go after it)
       const [held, lockBefore] = [h!.plane as (0 | 1 | 2)[], s.lockAxes];
@@ -336,7 +337,7 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     // an axis arrow of a scale: only that axis changes, the others stay as they were (`dec_scale_axes`)
     const k = s.drag.handle.axis as 0 | 1 | 2;
     const axes: [number, number, number] = [...(s.op.axes ?? [1, 1, 1])] as [number, number, number];
-    axes[k] = r.value;
+    for (const j of s.lockAxes.length > 1 && s.lockAxes.includes(k) ? s.lockAxes : [k]) axes[j] = r.value; // (arrows chosen with Shift: all of them by the same factor, `in_2189`)
     return { ...s, op: { ...s.op, axes, axis: k, value: r.value, typed: "" } };
   }
   if ("value" in r && s.op.kind === "scale") return { ...s, op: { ...s.op, axes: undefined, value: Math.round((s.drag.base + r.value) * 1e6) / 1e6, typed: "", rot: ["", "", ""] as [string, string, string] } }; // (the diagonal: all together again)

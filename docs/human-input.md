@@ -8531,6 +8531,31 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > @"/root/.claude/uploads/5763179c-3770-568a-86c3-8942ec16aa5b/f3f4f276-Screencast_from_2026-12-08_09-32-13.webm" still shaikes
 (asks: the two-distance arrows still shake; with a screen recording)
 
+## in_2188 — 2026-12-08 — directive
+
+> yes start on it, I want to get rid of the old orbs and use the new one for operations, we need to make sure they are wired up properly though. For example in rotate extrude, it needs to only show an advance arrow perpendicular to the rotate direction. I also think we should have the rotate arrows faded in general unless selected in which case it is active and drag-gable as a handle, because it can be cluttered to show all three rotate circles in bold regular. let me know if the other operations need special conditions for using the same orb
+(asks: go on with the one-orb work (stage 2) and retire the old orbs; the revolve's advance arrow only across the turn; rotate rings faded unless selected; say what the other operations need to share the orb)
+
+## in_2189 — 2026-12-08 — directive
+
+> yes do that, opposite side diagonal plus shift-select
+(asks: scale's all-together arrow on the opposite side of the orb; Shift on scale arrows chooses several, and pulling one scales them all by the same factor)
+
+## in_2190 — 2026-12-08 — directive
+
+> merge now then we can test
+(asks: merge the four ball ids into one now, the behaviour that differs per operation chosen by the operation, dragging the mirror's and repeat's orb places it as the mover's does; a testing session after)
+
+## in_2191 — 2026-12-08 — directive
+
+> @"/root/.claude/uploads/c581f07f-6ec4-5fcc-a94e-73c3c4cf73e1/79237f4b-Screencast_from_2026-12-08_09-59-14.webm" The rotate doesn't seem to switch axis properly? look at this? It seems to rotate on the same axis even though I change it but it just does less rotational degrees?
+(asks: in the Rotate tool, choosing another ring still turns about the same axis, only by fewer degrees; with a screen recording)
+
+## in_2192 — 2026-12-08 — directive
+
+> @"/root/.claude/uploads/c581f07f-6ec4-5fcc-a94e-73c3c4cf73e1/2ff4daa4-model_53.json" okay I noticed that rotate wont allow more than 360 degrees if it interacts with itself and the shift is not enough to entirely avoid collision. Why do this? couldn't we just have the part merge with itself? Also I noticed that the blue lines on selection are kind of rough, (large straight lines between points on the curved edge) should we make these finer to follow the actual shape better? or would that make it slower? Or possible just blue highlight the actual edge? what is fast and would look the best?
+(asks: why a turn past 360° that meets itself is refused and whether it could merge with itself; whether the blue selection lines on curved edges should be finer, or the actual edge highlighted, which is fast and best looking; with a model file)
+
 ## in_2193 — 2026-12-08 — directive
 > @"/root/.claude/uploads/5763179c-3770-568a-86c3-8942ec16aa5b/80df63bc-Screencast_from_2026-12-08_09-36-06.webm" Okay what is going on here? it seems that the rendering for pushing a wall that has a chamfer operates different on the first push and the second? The first push renders properly and is the same as the settled render, the second shoots the chamfer out to its origin point, but still settles properly on drag end? Also if the chamfer is a double distance type, it operates entirely differently and seems to just delete the chamfer on wall push?
 (asks: why the second push of a wall with a chamfer is drawn wrongly while dragged though it settles right; why a two-distance chamfer is deleted on a wall push; with a screen recording)

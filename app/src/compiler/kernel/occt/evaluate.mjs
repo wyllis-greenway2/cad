@@ -256,7 +256,9 @@ function describeSolid(shape, tess0, lite, vol0) {
       faces.push({ type: "surf", surface: String(f.geomType), start: g.start, count: g.count, ...(more.length ? { ranges: [{ start: g.start, count: g.count }, ...more.map((x) => ({ start: x.start, count: x.count }))] } : {}), lo: lo.map(r4s), hi: hi.map(r4s), ...(radius ? { radius: Math.round(radius * 1e4) / 1e4 } : {}), ...(centre ? { centre } : {}), ...(cone ? { cone } : {}), ...(partOf.has(f.hashCode) ? { axisOf: partOf.get(f.hashCode) } : {}) });
     }
     // edges as polylines, and their end points as vertices (for selecting lines and corners)
-    const em = shape.meshEdges({ tolerance: tess.tolerance, angularTolerance: tess.angular });
+    // the edges are lines, a few points each, so they are cut much finer than the faces (the blue of a pick follows them, and a curved edge cut like its face showed long straight stretches, `in_2192`)
+    const edgeTess = tess0.draft ? tess : { tolerance: Math.min(tess.tolerance, Math.max(0.001, diag * 0.0005)), angular: Math.min(tess.angular, heavy ? 0.12 : 0.05) };
+    const em = shape.meshEdges({ tolerance: edgeTess.tolerance, angularTolerance: edgeTess.angular });
     const byHash = new Map(edgesOf(shape).map((e) => [e.hashCode, e]));
     const r4 = (v) => Math.round(v * 1e4) / 1e4;
     const seen = new Map();

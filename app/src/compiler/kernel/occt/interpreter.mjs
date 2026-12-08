@@ -872,8 +872,8 @@ const OPS = {
       const side = rel.map((w) => dot(w, U));
       if (side.some((x) => x < -1e-4)) throw new Error("the axis crosses the figure: draw the figure on one side of it");
       if (Math.abs(advance) < 1e-9) {
-        if (Math.abs(angle) > 360 + 1e-6) throw new Error("a turn of more than 360 degrees with no advance lies on itself: give it an advance, or turn it once");
-        make = (sk) => revolution(sk.face(), A, angle > 0 ? D : D.map((x) => -x), Math.abs(angle));
+        // (past one turn with no advance the figure goes over the same solid again: merged with itself it is the one turn, so it is made as that, `in_2192`)
+        make = (sk) => revolution(sk.face(), A, angle > 0 ? D : D.map((x) => -x), Math.min(360, Math.abs(angle)));
       } else {
         const turns = Math.abs(angle) / 360;
         const pitch = Math.abs(advance) / turns;

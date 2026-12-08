@@ -194,7 +194,7 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
     const centre = mirrorCentre(op);
     const c = op.pivot ?? centre; // (the orb, where the arrows start: the middle of what is mirrored unless it was put elsewhere, `in_440`)
     if (sphere) return moverHandles("move", c, L, true, op.frame);
-    const handles: Handle[] = [orbAt("mir:orb", c)];
+    const handles: Handle[] = [orbAt("pivot", c)];
     (op.frame ?? AXES).forEach((d, i) => {
       const away = op.mirrorAt![i]! - centre[i]!; // (how far the plane stands from the orb along this axis)
       const len = Math.sign(away || 1) * Math.max(Math.abs(away), 0.35 * L);
@@ -208,7 +208,7 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
     const a = axisOf(op);
     const c = revolveCentre(op);
     if (!a || !c) return null;
-    const orb = orbAt("rev:orb", c); // (the mover's orb: it moves when another line is clicked or when it is dragged, `in_436`, `in_468`)
+    const orb = orbAt("pivot", c); // (the mover's orb: it moves when another line is clicked or when it is dragged, `in_436`, `in_468`)
     // the rotate orb: a ring about each of the three axes, wherever the orb stands and however it is turned; the ring taken is the axis that is turned about (`in_468`). On each axis, as on the linear repeat, two arrows
     // in line: the first (`piv:`) puts the orb along that axis, the second, past it (`rev:adv:`), sets the spiral along that axis (`in_529`)
     const ax: readonly Vec3[] = op.frame ?? AXES;
@@ -260,7 +260,7 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
     }
     // an arrow along each axis whose end is where the next copy goes (pull it for the distance between them), and a short arrow past the last copy (pull it for how many)
     const c = op.pivot ?? patternCentre(scene, op);
-    const handles: Handle[] = [orbAt("lin:orb", c)]; // (the mover's orb where the arrows start, `in_437`)
+    const handles: Handle[] = [orbAt("pivot", c)]; // (the mover's orb where the arrows start, `in_437`)
     ax.forEach((d, i) => {
       const sp = v[2 * i + 1]!;
       const n = Math.max(1, Math.round(v[2 * i]!));
@@ -285,7 +285,7 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
     const pts = cornersOf(scene, op.parts);
     const ext = (i: number) => (first?.kind === "circle" ? first.radius : pts.length ? Math.max(...pts.map((q) => Math.abs(q[i]! - op.pivot![i]!))) : 0);
     const arrows = c === undefined ? [] : AXES.flatMap((d, i): Handle[] => (i === c ? [] : [arrowAlong(`scale:${"xyz"[i]}`, i as 0 | 1 | 2, op.pivot!, d, ext(i) + 0.5 * L, true)]));
-    const across = c === undefined ? normalize(pl?.kind === "plane" ? pl.u : [1, 0, 0]) : normalize(AXES.reduce<Vec3>((a, d, i) => (i === c ? a : add(a, d)), [0, 0, 0])); // (the all-together arrow runs out at the same angle to the axes of the figure's plane)
+    const across = c === undefined ? scale(normalize(pl?.kind === "plane" ? pl.u : [1, 0, 0]), -1) : normalize(AXES.reduce<Vec3>((a, d, i) => (i === c ? a : sub(a, d)), [0, 0, 0])); // (the all-together arrow runs out from the other side, at the same angle to the axes of the figure's plane, `in_2189`)
     return { centre: op.pivot, handles: [...arrows, arrowAlong("scale", null, op.pivot, across, Math.max(...[0, 1, 2].map((i) => (i === c ? 0 : ext(i)))) + 0.5 * L, true)] };
   }
   if (op.target === "part" && op.sub) {
@@ -311,7 +311,7 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
     // (all of them stand at the middle and are as long as the mover's, not tied to the body's own size: on a thin body they stay apart and clear of it; the all-together arrow runs out at the same angle to the three)
     const len = 2 * HALF * L;
     const arrows = axisArrows("scale", AXES, centre, len, true);
-    return { centre, handles: [...arrows, arrowAlong("scale", null, centre, normalize([1, 1, 1]), len, true)] };
+    return { centre, handles: [...arrows, arrowAlong("scale", null, centre, normalize([-1, -1, -1]), len, true)] };
   }
   return null;
 }
@@ -343,20 +343,21 @@ function insidePoly(pts: readonly (readonly [number, number])[], x: number, y: n
 }
 export function hitHandle(g: Gizmo, project: (p: Vec3) => [number, number], x: number, y: number, tolPx = settings.gizmo.hitPx, prefer?: string): Handle | null {
   let best: { h: Handle; d: number } | null = null;
-  let wanted: Handle | null = null;
+  let wanted: { h: Handle; d: number } | null = null;
   for (const h of g.handles) {
     const pts = h.points.map(project);
     if (h.kind === "pane") { // a pane is hit anywhere inside it, and only inside it, a little behind the arrows and rings (a handle that is near wins, `in_1127`, `in_1129`)
       const inside = insidePoly(pts, x, y);
       if (inside && (!best || tolPx < best.d)) best = { h, d: tolPx };
-      if (inside && h.id === prefer) wanted = h;
+      if (inside && h.id === prefer) wanted = { h, d: tolPx };
       continue;
     }
     const d = (h.kind === "orb" ? Math.hypot(x - pts[0]![0], y - pts[0]![1]) - 4 : Math.min(...pts.slice(1).map((q, i) => segDist([x, y], pts[i]!, q)))) - (h.id.startsWith("joint:") ? 3 : 0); // (a joint's handle wins over a move arrow along the same axis, `in_323`)
     if (d <= tolPx && (!best || d < best.d)) best = { h, d };
-    if (d <= tolPx && h.id === prefer) wanted = h;
+    if (d <= tolPx && h.id === prefer) wanted = { h, d };
   }
-  return wanted ?? best?.h ?? null; // (where two rings are close, the one already chosen keeps the touch: a finger near another ring does not swap the axis, `in_383`)
+  // where two rings are close, the one already chosen keeps the touch, but only while the pointer is not plainly on another: a finger near another ring does not swap the axis (`in_383`), a pointer on it does (`in_2191`: the chosen ring kept every touch within the whole reach, so another ring could not be taken)
+  return wanted && (!best || wanted.d <= best.d + 4) ? wanted.h : best?.h ?? null;
 }
 
 // ---- what a drag means ----
