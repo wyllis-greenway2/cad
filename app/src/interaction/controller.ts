@@ -15,7 +15,7 @@ import type { AppState, Env } from "./control/state.ts";
 import { animateTo, planeView } from "./control/state.ts";
 import { doHover, doClick, doMenu, doHold, doTapAim, doMovePoint, settleAwaiting } from "./control/pointer.ts";
 import { doCut } from "./control/select.ts";
-import { bringIntoView, doPan, doWalk, doSwivel, doZoom, doLook, doKeepNormal, doHome, doResetView } from "./control/viewing.ts";
+import { bringIntoView, doPan, doWalk, doSwivel, doZoom, doLook, doKeepNormal, doNormalToSketch, doHome, doResetView } from "./control/viewing.ts";
 import { doDragMove, doDragEnd, activeOp } from "./control/handles.ts";
 import { doSimilarRule, doGroup, doUngroup } from "./control/select.ts";
 import { doBodiesAction } from "./control/bodies.ts";
@@ -59,7 +59,7 @@ export { pivotOf, planeOf, objectOf } from "./objects.ts";
 
 /** The operations that make a body: beginning one ends the sketch (`in_1938`). */
 const ENDS_SKETCH = new Set<string>(["extrude", "pushpull", "revolve", "loft", "sweep"]);
-const RESUMING = new Set<Intent["type"]>(["hover", "hoverEnd", "click", "orbit", "pan", "zoom", "dragEnd", "look", "keepNormal", "typed", "entry"]);
+const RESUMING = new Set<Intent["type"]>(["hover", "hoverEnd", "click", "orbit", "pan", "zoom", "dragEnd", "look", "keepNormal", "normalToSketch", "typed", "entry"]);
 
 /** Apply one intent. A command that was refused for breaking constraints starts the flash. */
 export function reduce(s: AppState, i: Intent, env: Env): AppState {
@@ -280,6 +280,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "zoom": return doZoom(s, i, env);
     case "look": return doLook(s, i, env);
     case "keepNormal": return doKeepNormal(s, env);
+    case "normalToSketch": return doNormalToSketch(s, env);
     case "home": return doHome(s, env);
     case "buildNext": return doBuildNext(s);
     case "runAction": return doRunAction(i.part && i.id.startsWith("gear:") && !s.session.click.selection.includes(i.part as never) ? { ...s, session: { ...s.session, click: { ...s.session.click, selection: [i.part as never] } } } : s, i.id, env.now); // (the icon of a gear that is only pointed at: its Edit, Helix and Mesh are for that gear, `in_864`)

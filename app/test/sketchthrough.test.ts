@@ -38,3 +38,20 @@ test("a circle drawn on the sketch plane behind a block is picked before the blo
   assert.equal(frameOf(noTool, { w: 800, h: 600 }).fadeBody, false, "the block is solid");
   assert.equal(frameOf(noTool, { w: 800, h: 600 }).sketching, true);
 });
+
+test("the Normal to sketch button turns the view square to the sketch plane once, and leaves it free after (`in_2147`)", () => {
+  let s = createSession(kernel);
+  const r = drawRectangle(scene(s), XY, [5, 0, 0], [25, 20, 0], [1, 0, 0], [0, 1, 0]);
+  s = run(s, r.command);
+  let st = createState(s);
+  st = reduce(st, { type: "look", plane: "Z" }, env);
+  st = advance({ ...st, anim: st.anim ? { ...st.anim, t0: -1e6 } : null }, 1e6);
+  st = reduce(st, { type: "begin", name: "rect" }, env);
+  assert.ok(st.sketchOn, "a sketch is open");
+  const turned = reduce(st, { type: "orbit", x: 400, y: 300, dx: 120, dy: 60 }, env);
+  const free = advance({ ...turned, anim: null }, 1e6);
+  const back = reduce(free, { type: "normalToSketch" }, env);
+  assert.ok(back.anim, "the view turns to the plane");
+  assert.equal(back.keepNormal, free.keepNormal, "and the lock is as it was");
+  assert.equal(reduce(createState(s), { type: "normalToSketch" }, env).anim, null, "with no sketch open it does nothing");
+});

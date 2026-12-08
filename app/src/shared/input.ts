@@ -45,6 +45,7 @@ export type Intent =
   | { type: "look"; plane: LookPlane }
   /** the bar's button while sketching: the view is kept square to the plane, or let go (`in_1385`) */
   | { type: "keepNormal" }
+  | { type: "normalToSketch" }
   | { type: "home" }
   | { type: "undo" }
   | { type: "redo" }

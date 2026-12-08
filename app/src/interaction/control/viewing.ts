@@ -34,6 +34,12 @@ export function doKeepNormal(s: AppState, env: Env): AppState {
   return pl?.kind === "plane" && sideOf(s.cam, normalOfPlane(pl)) === 0 ? animateTo(next, planeView(s.cam, pl, false), env.now) : next;
 }
 
+/** The view turned square to the plane being sketched on, once (`in_2147`): the button beside the cut and the keep-square buttons; the view stays free after. */
+export function doNormalToSketch(s: AppState, env: Env): AppState {
+  const pl = s.sketchOn ? (lookup(sceneOf(s.session))(s.sketchOn.ref) as Plane | undefined) : undefined;
+  return pl?.kind === "plane" ? animateTo(s, planeView(s.cam, pl, false), env.now) : s;
+}
+
 export function doOrbit(s: AppState, i0: Extract<Intent, { type: "orbit" }>): AppState {
   if (s.keepNormal && s.sketchOn) return { ...s, menu: null }; // (kept square to the sketch: the view is not turned by hand; pan and zoom still go)
   const g = fineGain(Math.hypot(i0.dx, i0.dy)); // (the finest movements turn the view a little less, `in_420`)

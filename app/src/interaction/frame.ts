@@ -862,6 +862,8 @@ function flatGhost(s: AppState): { tris: number[]; rim: [Vec3, Vec3][] } | null 
   const by = scale(op.normal, op.value);
   const tris = new Array<number>(g.tris.length);
   for (let i = 0; i < g.tris.length; i++) tris[i] = g.tris[i]! + by[i % 3]!;
+  // the walls of what is swept, from where the face stood to where it is: a cut or a push inside the body is seen as the volume it takes out or puts in, through the body (`in_2147`)
+  for (const [a, b] of g.rim) { const [a2, b2] = [add(a, by), add(b, by)]; tris.push(...a, ...b, ...b2, ...a, ...b2, ...a2); }
   return { tris, rim: g.rim.map(([a, b]): [Vec3, Vec3] => [add(a, by), add(b, by)]) };
 }
 
