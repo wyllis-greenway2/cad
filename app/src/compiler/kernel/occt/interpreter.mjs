@@ -366,7 +366,7 @@ function findFace(shape, ref) {
     cands.push({ f, dist: Math.abs(off) });
   }
   cands.sort((x, y) => x.dist - y.dist);
-  if (!cands.length || cands[0].dist > 0.35 * diag || (cands[1] && cands[1].dist < cands[0].dist * 1.5)) throw new Error("face not found (the model changed since this step was made)");
+  if (!cands.length || (cands.length > 1 && cands[0].dist > 0.35 * diag) || (cands[1] && cands[1].dist < cands[0].dist * 1.5)) throw new Error("face not found (the model changed since this step was made)");
   return cands[0].f;
 }
 
@@ -827,7 +827,7 @@ const OPS = {
   revolve(op, ctx) {
     roughRevolve = false;
     const v = OPS.revolveOnce(op, ctx);
-    return roughRevolve && v.kind === "solid" ? { ...v, checked: false } : v; // (a rough answer, not fused: kept as unchecked, so the whole one is made when the pointer is let go, `in_2197`)
+    return roughRevolve && v.kind === "solid" ? { ...v, checked: false } : v; // (a rough answer, not fused: kept as unchecked, so the whole one is made when the pointer is let go, `in_2198`)
   },
   revolveOnce(op, ctx) {
     const { solid, twisted } = ownSolid(ctx, op, "revolve", [op.profile, ...(op.holes ?? [])], () => {    const angle = resolve(op.angle, ctx.params);
@@ -919,7 +919,7 @@ const OPS = {
           const long = sweepOf(part + more), last = sweepOf(part);
           const layer = [];
           for (let k = 0; k < pieces; k++) layer.push(k === pieces - 1 ? placed(last, k) : placed(long, k));
-          if (quickNow) { roughRevolve = true; return makeCompound(layer); } // (while a size is dragged the turns that overlap are left as pieces, drawn as they are: the fuse is most of the time, and it is made when the pointer is let go, `in_2197`)
+          if (quickNow) { roughRevolve = true; return makeCompound(layer); } // (while a size is dragged the turns that overlap are left as pieces, drawn as they are: the fuse is most of the time, and it is made when the pointer is let go, `in_2198`)
           const all = stage("spiral: the pieces fused", () => fuseMany(layer, { fuzzy: 1e-3, simplify: false }));
           if (!isValidSolid(all) || !(measureVolume(all) > 1e-9)) throw new Error("the overlapping turns of the spiral could not be joined into one body at this size");
           return all;
@@ -1172,7 +1172,9 @@ const OPS = {
         if (op.dist2) { // a chamfer with a distance along each face (`dec_chamfer_two_distances`): `size` along the named face, `dist2` along the other
           const face = op.face ? findFace(t, op.face) : null;
           if (!face) throw Object.assign(new Error("the face the first distance is measured along is not there (the model changed since this step was made)"), { final: true });
-          const { n: fn, d: fd } = refPlane(op.face);
+          // (the plane of the face as it is now: a pull may have moved it from where the step was made, and the edges are on it where it is)
+          const fn0 = face.normalAt(), fl = Math.hypot(fn0.x, fn0.y, fn0.z) || 1, fn = [fn0.x / fl, fn0.y / fl, fn0.z / fl];
+          const fd = fn[0] * face.center.x + fn[1] * face.center.y + fn[2] * face.center.z;
           const off = (pt) => Math.abs(fn[0] * pt.x + fn[1] * pt.y + fn[2] * pt.z - fd);
           if (edgesOf(t).some((x) => set.has(x.hashCode) && (off(x.startPoint) > 1e-3 || off(x.endPoint) > 1e-3))) throw Object.assign(new Error("an edge selected does not lie on the face the first distance is measured along: select edges of one face"), { final: true });
           const second = resolve(op.dist2, ctx.params);
@@ -2659,7 +2661,7 @@ function ownSolid(ctx, op, kind, ids, build) {
   kernelStats.prismsBuilt++;
   const had = new Set(ctx.roleFigs ? ctx.roleFigs.keys() : []);
   const value = build();
-  if (ownKey && !value.rough) { // (a rough one, the pieces not fused, is not kept: the whole one is asked for next, `in_2197`)
+  if (ownKey && !value.rough) { // (a rough one, the pieces not fused, is not kept: the whole one is asked for next, `in_2198`)
     prisms.set(ownKey, { value, solid: value.solid, roles: ctx.roleFigs ? [...ctx.roleFigs.entries()].filter(([k]) => !had.has(k)) : null, note: ctx.sweepNote ? ctx.sweepNote.note ?? null : undefined });
     keepWithin(prisms, ownKey, value.solid);
   }

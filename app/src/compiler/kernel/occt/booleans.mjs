@@ -29,7 +29,7 @@ _3DShape.prototype.fuse = function (other, options = {}) { return made("fuse", t
 _3DShape.prototype.cut = function (tool, options = {}) { return made("cut", this, tool, options); };
 _3DShape.prototype.intersect = function (tool, options = {}) { return made("common", this, tool, options); };
 
-/** Several solids fused in one pass of the kernel (`in_2197`): the first is the argument, the others the tools, so the pieces are met all together and the work is not done again for each pair. The same options as `fuse`. */
+/** Several solids fused in one pass of the kernel (`in_2198`): the first is the argument, the others the tools, so the pieces are met all together and the work is not done again for each pair. The same options as `fuse`. */
 export function fuseMany(shapes, options = {}) {
   if (shapes.length === 1) return shapes[0];
   const oc = getOC();

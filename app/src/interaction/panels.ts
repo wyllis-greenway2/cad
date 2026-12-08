@@ -28,7 +28,7 @@ const len = (v: unknown): string => `${lengthText(Number(v))} ${unitName("mm")}`
 const stepOfCommand = (c: { type: string; step?: unknown; commands?: readonly unknown[] }): Step | null => (c.type === "addStep" ? (c.step as Step) : c.type === "batch" ? ((c.commands ?? []) as { type: string }[]).map((x) => stepOfCommand(x)).find((x) => !!x) ?? null : null);
 function stepLabel(st: Step): string {
   const p = st.params;
-  // only the name of the operation (`in_2197`): its numbers are in the pencil
+  // only the name of the operation (`in_2198`): its numbers are in the pencil
   switch (st.type) {
     case "extrude": return "Extrude";
     case "hollow": return "Hollow";
