@@ -162,8 +162,15 @@ function offerRows(near: Suggestions["items"], fits: { item: Suggestions["items"
   const can = fits.filter((x) => x.far !== Infinity);
   const true_ = can.filter((x) => !x.listOnly && x.far <= reach).sort((x, y) => x.far - y.far);
   const first = [...near, ...true_.map((x) => x.item)].slice(0, settings.sketch.offerMax);
-  const rest = [...near, ...can.map((x) => x.item)].filter((x) => !first.some((f) => f.id === x.id));
-  return rest.length < 1 ? [...first] : all ? [...first, ...rest, { id: OFFER_ALL, label: "Fewer: only what is nearly so" }] : [...first, { id: OFFER_ALL, label: `${rest.length} more that fit` }];
+  const rest = [...near, ...[...can].sort((x, y) => x.far - y.far).map((x) => x.item)].filter((x) => !first.some((f) => f.id === x.id));
+  // everything that fits, grouped (`in_2219`): a line beside a dozen others fits "parallel" a dozen times, and a row of a dozen chips that look the same cannot be told apart. One chip for each kind, the nearest of its kind (the rest of
+  // that kind are chosen by selecting the other part), its label saying how many there are
+  const grouped = ((): Suggestions["items"] => {
+    const kinds = new Map<string, { item: Suggestions["items"][number]; n: number }>();
+    for (const x of rest) { const k = x.kind ?? x.id.split(/[|:]/)[0]!; const have = kinds.get(k); if (have) have.n++; else kinds.set(k, { item: x, n: 1 }); }
+    return [...kinds.values()].slice(0, 8).map(({ item, n }) => (n > 1 ? { ...item, label: `${item.label} (the nearest of ${n}: select the other part to choose)` } : item));
+  })();
+  return rest.length < 1 ? [...first] : all ? [...first, ...grouped, { id: OFFER_ALL, label: "Fewer: only what is nearly so" }] : [...first, { id: OFFER_ALL, label: `${rest.length} more that fit` }];
 }
 
 const UP: Vec3 = [0, 0, 1];

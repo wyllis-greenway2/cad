@@ -8662,3 +8662,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2218 — 2026-12-08 — approval
 > build the cut face plane first
 (approves building, from the AI's offer after `in_2216`: a sketch begun on the cut puts its plane in space at the cut, as the human asked there: "if you sketch on the surface of a cut object, then the sketch plane is actually just in space at that cut surface")
+
+## in_2219 — 2026-12-08 — approval
+> build the offers cap and grouping next
+(approves building, after `in_2216`: a cap and grouping for the long row of repeated suggested constraints that overflowed to the right while sketching in the cut view)
