@@ -1164,7 +1164,7 @@ const OPS = {
         const reach = Math.max(size, rel ? size * Math.max(...rel.map(([, r]) => r)) : 0);
         if (!stage("checking the round's size", () => roundIsSane(t, made, reach, set))) throw new Error("kernel returned an invalid solid"); // (more taken or added than a round of this size can: the hollow of a thin body gone)
         if (stage("checking the round's volume", () => Math.abs(measureVolume(made) - measureVolume(t)) < 1e-9 * measureVolume(t))) throw new Error("the kernel made nothing of it"); // (a size it cannot take can come out as the body unchanged)
-        if (stage("checking the round does not cross itself", () => crossesItself(made, t))) throw new Error("kernel returned an invalid solid"); // (the hollow of a thin body sticking out through the round)
+        if (!quickNow && stage("checking the round does not cross itself", () => crossesItself(made, t))) throw new Error("kernel returned an invalid solid"); // (the hollow of a thin body sticking out through the round; left out of a rough answer, which is kept as unchecked and made again whole when the pointer is let go, `dec_speed_rules`)
         return made;
       } catch (e) {
         // two distances have no region to fall back on (`dec_chamfer_two_distances`): refused, with the reason
@@ -1833,22 +1833,30 @@ function thickSolidChecked(t, open, th) {
     const ob = bounds(o);
     return [0, 1, 2].every((i) => ob.min[i] >= tb.min[i] - 1e-3 && ob.max[i] <= tb.max[i] + 1e-3 && ob.max[i] - ob.min[i] >= tb.max[i] - tb.min[i] - 2 * th - 1e-3 - (open.length ? th : 0));
   };
-  // a way that took long and failed for a body of this make is not tried again while a size is dragged (`quickNow`): on a body of pockets the first way took 10 s to give up, the second made it in 70 ms (`in_2145`);
-  // the whole answer, when the pointer is let go, tries every way in the order above, so what is kept is as it was
-  const shapeKey = `${facesOf(t).length}|${open.length}|${th > 0}`;
-  for (const [join, inter] of [["Intersection", false], ["Arc", true], ["Intersection", true], ["Arc", false]]) {
-    const wayKey = `${shapeKey}|${join}|${inter}`;
-    if (quickNow && slowWays.has(wayKey)) continue;
-    const t0 = performance.now();
-    try { const o = thickSolid(t, open, th, join, inter); if (fits(o)) return o; } catch { /* the next way */ }
-    if (performance.now() - t0 > 400) { slowWays.add(wayKey); if (slowWays.size > 200) slowWays.delete(slowWays.values().next().value); }
+  // the way that made the wall last time for a body of this kind is tried first while a size is dragged (`orderWays`); the whole answer tries them in the order above, so what is kept does not depend on what was dragged before
+  const shapeKey = `shell|${open.length}|${th > 0}`;
+  const ways = [["Intersection", false], ["Arc", true], ["Intersection", true], ["Arc", false]];
+  for (const way of orderWays(shapeKey, ways)) {
+    const [join, inter] = way;
+    try { const o = thickSolid(t, open, th, join, inter); if (fits(o)) { learnWay(shapeKey, way); return o; } } catch { /* the next way */ }
   }
   return thickSolid(t, open, th);
 }
 /** Whether the answer being made is a rough one for a picture while a size is dragged (set by `compile`). */
 let quickNow = false;
-/** The ways of thickening a body that took over 0.4 s and gave nothing, by the make of the body. */
-const slowWays = new Set();
+/** The way that last worked, by the kind of work (`orderWays`, `learnWay`): kept in every answer, used only by a rough one. */
+const wonWays = new Map();
+/** `ways` in the order to try them: while the answer is a rough one the way that last worked for this kind of body goes first and the rest follow in their own order (none is left out); a whole answer keeps the order given. */
+function orderWays(key, ways) {
+  const won = wonWays.get(key);
+  if (!quickNow || won === undefined) return ways;
+  const first = ways.find((w) => JSON.stringify(w) === won);
+  return first ? [first, ...ways.filter((w) => w !== first)] : ways;
+}
+function learnWay(key, way) {
+  wonWays.delete(key); wonWays.set(key, JSON.stringify(way));
+  if (wonWays.size > 200) wonWays.delete(wonWays.keys().next().value);
+}
 
 /** The value at x of the curve through the points [x, y] that goes through them all and does not overshoot between them (a monotone cubic: Fritsch and Carlson); beyond the first and last it goes on in a straight line. */
 function pchip(points, x) {
