@@ -8594,3 +8594,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 > @"/root/.claude/uploads/c581f07f-6ec4-5fcc-a94e-73c3c4cf73e1/399c0072-model_55.json" I just tested the sketch plane offset bug and it is still there, can you see it show up from the history of this file? do our files have operation history and user input history or state information? Maybe if not then we should include that for debugging as long as it doesn't bloat the file too much? maybe an optional setting under settings.
 (asks: whether the sketch plane offset bug can be seen in this file's history; whether saved files hold the operation history, the user's input history or state; if not, an optional setting to include them for debugging, without bloating the file)
+
+## in_2202 — 2026-12-08 — directive
+> hang on, does the stable name version conflict with our prior reasoning that chamfers and fillets belong to an edge? so that face operations redefine edges, and then fillets are applied as a property of that edge?
+(asks: whether a stable name for the chamfer's face conflicts with rounds belonging to their edges)
+
+## in_2203 — 2026-12-08 — approval
+> yes, read those first and do the edge-relative side, make sure it wont conflict with our design to have chamfers and fillets fit in their order in reference to edges
+(approves: read the kernel and the decision first, then keep the two-distance chamfer's first face as a side of its edge, in step with `dec_rounds_belong_to_edges`)

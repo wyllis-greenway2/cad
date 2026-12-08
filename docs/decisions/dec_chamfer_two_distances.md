@@ -16,6 +16,9 @@ alternative_to:
 
 **Changed (`in_517`):** the chip is offered whenever the edges lie on a flat face, as Variable is, not only while the size is negative: it used to vanish as the pointer left the arrow for the chip (the live size changed sign on the way). Choosing it makes the operation a chamfer whatever the sign of the arrow.
 
+## The first face is a side of the edge (`in_2203`)
+The step still records `face` (`nx,ny,nz,d,px,py,pz`), but the kernel (`edgeMod`, `interpreter.mjs`) uses only its normal: of the flat faces that have every selected edge on them, the one that faces most nearly that way is the first face. It is not looked up by where it was, so a pull of that face or of a wall (`dec_rounds_belong_to_edges`) cannot lose it; if no face beside the edges faces that way, or the edges share no flat face, the chamfer is refused (left out as a round a pull was made before) with the reason. Files made before work unchanged.
+
 ## Rationale
 
 The first face is the real choice: the kernel needs it, and a rule that is invisible (the face with the lower reference) would make d1 and d2 swap for no reason the person can see.

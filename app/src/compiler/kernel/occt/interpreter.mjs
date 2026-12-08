@@ -366,7 +366,7 @@ function findFace(shape, ref) {
     cands.push({ f, dist: Math.abs(off) });
   }
   cands.sort((x, y) => x.dist - y.dist);
-  if (!cands.length || (cands.length > 1 && cands[0].dist > 0.35 * diag) || (cands[1] && cands[1].dist < cands[0].dist * 1.5)) throw new Error("face not found (the model changed since this step was made)");
+  if (!cands.length || cands[0].dist > 0.35 * diag || (cands[1] && cands[1].dist < cands[0].dist * 1.5)) throw new Error("face not found (the model changed since this step was made)");
   return cands[0].f;
 }
 
@@ -1170,13 +1170,14 @@ const OPS = {
         if (rel && edgesOf(t).some((x) => set.has(x.hashCode) && x.geomType === "CIRCLE" && Math.hypot(x.startPoint.x - x.endPoint.x, x.startPoint.y - x.endPoint.y, x.startPoint.z - x.endPoint.z) > 1e-6)) throw Object.assign(new Error("a rim made of two halves cannot change its size round it yet: it can when it is one closed edge"), { final: true });
         if (rel && op.mode === "chamfer") throw new Error("the library has no chamfer that changes along the edge"); // (it is made as a region, below)
         if (op.dist2) { // a chamfer with a distance along each face (`dec_chamfer_two_distances`): `size` along the named face, `dist2` along the other
-          const face = op.face ? findFace(t, op.face) : null;
-          if (!face) throw Object.assign(new Error("the face the first distance is measured along is not there (the model changed since this step was made)"), { final: true });
-          // (the plane of the face as it is now: a pull may have moved it from where the step was made, and the edges are on it where it is)
-          const fn0 = face.normalAt(), fl = Math.hypot(fn0.x, fn0.y, fn0.z) || 1, fn = [fn0.x / fl, fn0.y / fl, fn0.z / fl];
-          const fd = fn[0] * face.center.x + fn[1] * face.center.y + fn[2] * face.center.z;
-          const off = (pt) => Math.abs(fn[0] * pt.x + fn[1] * pt.y + fn[2] * pt.z - fd);
-          if (edgesOf(t).some((x) => set.has(x.hashCode) && (off(x.startPoint) > 1e-3 || off(x.endPoint) > 1e-3))) throw Object.assign(new Error("an edge selected does not lie on the face the first distance is measured along: select edges of one face"), { final: true });
+          // the first face is a side of the edge (`dec_rounds_belong_to_edges`): of the faces that have every selected edge on them, the one that faces the way the step recorded (the outward direction it had where the step was made). It does not look for a face by where it was, so a pull of that face or of a wall moves nothing of what this finds
+          const want = op.face ? refPlane(op.face).n : null;
+          const unit = (f) => { const q = f.normalAt(), l = Math.hypot(q.x, q.y, q.z) || 1; return [q.x / l, q.y / l, q.z / l]; };
+          const beside = want && set ? facesOf(t).filter((f) => f.geomType === "PLANE" && [...set].every((h) => f.edges.some((x) => x.hashCode === h))) : [];
+          if (want && set && !beside.length) throw Object.assign(new Error("the edges selected do not lie on one flat face: select edges of one face"), { final: true });
+          const ranked = beside.map((f) => ({ f, dot: unit(f).reduce((acc, v, i) => acc + v * want[i], 0) })).sort((x, y) => y.dot - x.dot);
+          if (!ranked.length || ranked[0].dot < 0.2) throw Object.assign(new Error("the face the first distance is measured along is not beside this edge any more (the model changed since this step was made)"), { final: true });
+          const face = ranked[0].f;
           const second = resolve(op.dist2, ctx.params);
           const two = t.chamfer({ distances: [size, second], selectedFace: (ff) => ff.when(({ element }) => element.hashCode === face.hashCode) }, pick);
           if (!isValidSolid(two) || Math.abs(measureVolume(two) - measureVolume(t)) < 1e-9 * measureVolume(t)) throw new Error("the kernel made nothing of it");
