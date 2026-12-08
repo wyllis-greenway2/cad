@@ -51,19 +51,14 @@ export function facesOfEdge(scene: Scene, ref: Ref): Extract<Scene["parts"][stri
   });
 }
 
-/**
- * Whether a straight edge runs where a flat face meets a round one without a corner (the round face leaves it along the flat one, as a post wall does where it is drawn out of a flat wall): a chamfer has no corner to cut there, and
- * the kernel refuses it. Found from the round face's axis and the edge's middle: the face's outward direction there against the flat face's (`in_2214`).
- */
-export function meetsSmoothly(scene: Scene, ref: Ref): boolean {
+/** The outward direction of the round face (a cylinder wall or a turned one) that has a straight edge as a side, at the edge's middle; null if no round face does. */
+export function roundOutward(scene: Scene, ref: Ref): Vec3 | null {
   const get = (r: Ref) => scene.parts[r];
   const l = scene.parts[ref];
-  if (l?.kind !== "line" || l.circle || l.mid) return false;
+  if (l?.kind !== "line" || l.circle || l.mid) return null;
   const [a, b] = [pointOf(get, l.a), pointOf(get, l.b)];
-  if (!a || !b) return false;
+  if (!a || !b) return null;
   const mid: Vec3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
-  const flats = facesOfEdge(scene, ref).map(normalOfPlane);
-  if (!flats.length) return false;
   const hasVertex = (m: readonly number[], p: Vec3) => { for (let i = 0; i + 2 < m.length; i += 3) if (Math.abs(m[i]! - p[0]) < 1e-3 && Math.abs(m[i + 1]! - p[1]) < 1e-3 && Math.abs(m[i + 2]! - p[2]) < 1e-3) return true; return false; };
   for (const f of Object.values(scene.parts)) {
     if (f.kind !== "plane" || f.origin !== "body" || !f.mesh || f.mesh.length < 9) continue;
@@ -74,9 +69,18 @@ export function meetsSmoothly(scene: Scene, ref: Ref): boolean {
     const out: Vec3 = [r[0] - d[0] * along, r[1] - d[1] * along, r[2] - d[2] * along];
     const len = Math.hypot(out[0], out[1], out[2]);
     if (len < 1e-9) continue;
-    if (flats.some((n) => Math.abs(dot(n, out)) / len > 1 - 1e-4)) return true;
+    const k = (c.convex ? 1 : -1) / len; // (a hole's surface faces its axis)
+    return [out[0] * k, out[1] * k, out[2] * k];
   }
-  return false;
+  return null;
+}
+/**
+ * Whether a straight edge runs where a flat face meets a round one without a corner (the round face leaves it along the flat one, as a post wall does where it is drawn out of a flat wall): a chamfer has no corner to cut there, and
+ * the kernel refuses it. Found from the round face's axis and the edge's middle: the face's outward direction there against the flat face's (`in_2214`).
+ */
+export function meetsSmoothly(scene: Scene, ref: Ref): boolean {
+  const out = roundOutward(scene, ref);
+  return !!out && facesOfEdge(scene, ref).some((f) => Math.abs(dot(normalOfPlane(f), out)) > 1 - 1e-4);
 }
 
 /**

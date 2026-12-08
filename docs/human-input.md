@@ -8670,3 +8670,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2220 — 2026-12-08 — approval
 > build the merge of faces after a fillet
 (approves building, after `in_2216`: joining the pieces of one cylinder that the face selection showed apart after a fillet)
+
+## in_2221 — 2026-12-08 — directive
+> yes, draw arrows with a round neighbour
+(approves: draw the two size arrows of a two-distance chamfer when one of the two faces beside the edge is round)

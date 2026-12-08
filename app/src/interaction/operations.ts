@@ -25,7 +25,7 @@ import type { Scene } from "../operation/scene.ts";
 import { surfaceTriangles } from "./surfaces.ts";
 import { lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs } from "../operation/scene.ts";
 import { materializeFigures, materializedSteps } from "../operation/materialize.ts";
-import { rimRanks, edgeSignatures, facesOfEdge, meetsSmoothly } from "../operation/rims.ts";
+import { rimRanks, edgeSignatures, facesOfEdge, meetsSmoothly, roundOutward } from "../operation/rims.ts";
 import type { Figure } from "../operation/scene.ts";
 import type { Part, Plane, PointerView } from "../operation/part.ts";
 import { normalOfPlane, pointOf, curveMid, loopPoints } from "../operation/part.ts";
@@ -174,6 +174,8 @@ export interface Op {
   pick?: "fillet" | "chamfer";
   /** the faces of the edges as they stood before any size was made (`in_2126`) */
   chamfer?: { ref: Ref; spec: string }[];
+  /** an edge with one flat face and a round one beside it: the round face's outward direction at the edge, which says where the second distance's arrow lies (`in_2216`) */
+  roundOut?: Vec3;
   dfaceIx?: number;
   /** the number being typed is the end one (Tab switches) */
   /** a size that changes along the edge is given by sections (`in_2128`): the edge is cut into `sections` equal parts (default 2), `stops` are the sizes typed at the cuts between them, in order (empty: the round runs on between its neighbours) */
@@ -585,7 +587,9 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     });
     const max = edgeLimit(scene, lines);
     const built: Op = { ...base, ...(max !== undefined ? { max } : {}), vary: lines.length > 0 && (lines.every((l) => l.kind === "line" && !l.circle && l.a !== l.b) || lines.every((l) => l.kind === "line" && !!l.circle && l.a === l.b)), rimVary: lines.length > 0 && lines.every((l) => l.kind === "line" && !!l.circle && l.a === l.b), parts: lines.map((p) => p.ref), edges, ranks: rimRanks(scene, lines.map((p) => p.ref)), sigs: edgeSignatures(scene, lines.map((p) => p.ref)) }; // no size yet: drag the double arrow, or type one
-    return { ok: true, op: { ...built, chamfer: chamferFaces(scene, built) } }; // (the faces the first distance can be measured along, found now, while the edges are still whole: once the pull has made the round the edges are gone from the scene, and Two distances went with them, `in_2126`)
+    const chamfer = chamferFaces(scene, built);
+    const roundOut = chamfer.length === 1 && lines.length === 1 ? roundOutward(scene, lines[0]!.ref) : null; // (one flat face and a round one: the round face has the other distance)
+    return { ok: true, op: { ...built, chamfer, ...(roundOut ? { roundOut } : {}) } }; // (the faces the first distance can be measured along, found now, while the edges are still whole: once the pull has made the round the edges are gone from the scene, and Two distances went with them, `in_2126`)
   }
   if (kind === "copy") {
     // a copy is a repeat of two (the thing and one more beside it): the same arrows and numbers, to place the copy
