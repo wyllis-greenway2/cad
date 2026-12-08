@@ -464,7 +464,8 @@ function orbitOrCorner(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: 
         const centre = bodyCentre(sc, body);
         const start = centre ? onViewPlane(s.cam, centre, pr.ray(i.x - i.dx, i.y - i.dy)) : null;
         const op = startOp(sc, sel, "move", viewAxes(s.cam));
-        if (centre && start && op.ok) return { ...s, op: { ...op.op, free: [0, 0, 0], ...(s.op?.frame ? { frame: s.op.frame } : {}), ...(s.op?.pivot ? { pivot: s.op.pivot } : {}) }, drag: { body, from: start, centre, ...(s.op ? { keep: s.op } : {}) }, hoverPoint: null };
+        const posed = s.op ?? (op.ok ? withPose(s, op.op) : null); // (no operation open but the mover was oriented: its axes and place come from the pose that was kept, `in_2148`; without them the drag took the world axes while the arrows stood on the oriented ones, and the arrows and the body jumped)
+        if (centre && start && op.ok) return { ...s, op: { ...op.op, free: [0, 0, 0], ...(posed?.frame ? { frame: posed.frame } : {}), ...(posed?.pivot ? { pivot: posed.pivot } : {}) }, drag: { body, from: start, centre, ...(s.op ? { keep: s.op } : {}) }, hoverPoint: null };
       }
     }
     if (c) return { ...s, drag: { corner: c.ref, base: s.session }, hoverPoint: null };

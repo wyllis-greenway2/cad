@@ -2482,3 +2482,23 @@ test("a violated constraint flashes and offers to be deleted even when the chang
   assert.equal(st.flash, null, "the flash is done");
   assert.ok(st.session.history.cursor > steps, "as a step of its own: one undo brings it back");
 });
+
+test("[in_2148] a body dragged free on two arrows after the mover was oriented keeps the oriented axes, so the arrows and the body do not jump", () => {
+  let st = select(box(), [BODY_OBJECT]);
+  st = reduce(st, { type: "begin", name: "move" }, env);
+  const [bx, by] = px(st, gizmoOf(st)!.centre);
+  st = reduce(st, { type: "click", x: bx, y: by, count: 1, shift: false }, env); // the orb: orient mode
+  st = reduce(st, { type: "entry", field: 5, text: "90" }, env); // turned a quarter about Z
+  st = reduce(st, { type: "typed", key: "Enter", shift: false }, env); // back to xyz mode; the pose is kept
+  assert.ok(st.moverPose, "the pose is kept");
+  st = { ...st, lockAxes: [0, 1] };
+  const c = gizmoOf(reduce(st, { type: "begin", name: "move" }, env))!.centre;
+  const [x0, y0] = px(st, c);
+  let d = reduce(st, { type: "orbit", dx: 20, dy: 10, x: x0 + 20, y: y0 + 10 }, env);
+  assert.ok(d.op?.frame, "the drag runs on the oriented axes");
+  nearV(d.op!.frame![0], [0, 1, 0], 1e-6);
+  const before = d.op!.free!;
+  d = reduce(d, { type: "orbit", dx: 1, dy: 0, x: x0 + 21, y: y0 + 10 }, env);
+  const after = d.op!.free!;
+  assert.ok(Math.hypot(after[0]! - before[0]!, after[1]! - before[1]!, after[2]! - before[2]!) < 5, "one pixel moves the body a little, not a jump");
+});
