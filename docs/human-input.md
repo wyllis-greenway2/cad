@@ -8354,3 +8354,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2144 — 2026-12-08 — approval
 > yes build 1 and 2, typed distance and arrow, stays in model
 (approves: turning the view to another plane closes the open sketch; a continue-sketch notice for a selected sketch; and the Offset plane, whose distance is typed or pulled by an arrow and which stays in the model, as the AI proposed in answer to in_2143)
+
+## in_2145 — 2026-12-08 — directive
+> what do you recommend? We had a lot of render and speed tools in the cad system already, is this utilizing those? I will take your recommendations, please fix it
+(asks: the AI's recommendation for the slow previews of the live operations, whether the existing speed system is used, and that it be fixed)

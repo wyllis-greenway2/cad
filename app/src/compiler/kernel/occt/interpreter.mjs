@@ -1833,11 +1833,22 @@ function thickSolidChecked(t, open, th) {
     const ob = bounds(o);
     return [0, 1, 2].every((i) => ob.min[i] >= tb.min[i] - 1e-3 && ob.max[i] <= tb.max[i] + 1e-3 && ob.max[i] - ob.min[i] >= tb.max[i] - tb.min[i] - 2 * th - 1e-3 - (open.length ? th : 0));
   };
+  // a way that took long and failed for a body of this make is not tried again while a size is dragged (`quickNow`): on a body of pockets the first way took 10 s to give up, the second made it in 70 ms (`in_2145`);
+  // the whole answer, when the pointer is let go, tries every way in the order above, so what is kept is as it was
+  const shapeKey = `${facesOf(t).length}|${open.length}|${th > 0}`;
   for (const [join, inter] of [["Intersection", false], ["Arc", true], ["Intersection", true], ["Arc", false]]) {
+    const wayKey = `${shapeKey}|${join}|${inter}`;
+    if (quickNow && slowWays.has(wayKey)) continue;
+    const t0 = performance.now();
     try { const o = thickSolid(t, open, th, join, inter); if (fits(o)) return o; } catch { /* the next way */ }
+    if (performance.now() - t0 > 400) { slowWays.add(wayKey); if (slowWays.size > 200) slowWays.delete(slowWays.values().next().value); }
   }
   return thickSolid(t, open, th);
 }
+/** Whether the answer being made is a rough one for a picture while a size is dragged (set by `compile`). */
+let quickNow = false;
+/** The ways of thickening a body that took over 0.4 s and gave nothing, by the make of the body. */
+const slowWays = new Set();
 
 /** The value at x of the curve through the points [x, y] that goes through them all and does not overshoot between them (a monotone cubic: Fritsch and Carlson); beyond the first and last it goes on in a straight line. */
 function pchip(points, x) {
@@ -2690,6 +2701,7 @@ function safeRoles(...args) { try { return figureRoles(...args); } catch { retur
 /** Compile the whole graph. Returns per-op results; never throws for op-level failures. */
 /** `quick`: a rough answer for a picture while a size is dragged (`dec_speed_rules`): the safety checks are left out, and what was made without them is kept as unchecked, so that a whole answer asked for later makes it again with them. */
 export function compile(graph, quick = false) {
+  quickNow = quick;
   const params = graph.params ?? {};
   const results = new Map(); // id -> {value?, error?, ms}
   const keys = new Map(); // id -> what it was worked out from
