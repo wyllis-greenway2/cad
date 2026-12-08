@@ -149,7 +149,8 @@ export function gizmoOf(s: AppState): Gizmo | null {
   const g = g0; // (a linear repeat shows all three arrows from the start, `in_382`; the helper bubbles only point at one)
   // the arrow of a push / pull or an extrude stands where the face is now: out by the value so far (it stays there when you let go, until the operation ends)
   const shown0 = g && op && op.normal && (op.kind === "pushpull" || op.kind === "extrude" || op.kind === "offset" || op.kind === "hollow" || op.kind === "offsetplane") ? followed(g, { dir: op.normal, kind: "arrow", id: "pull" }, op.value) : g;
-  const shown = shown0 && grabMove ? movedBy(shown0, grabMove) : shown0; // (after it has gone out by the value: a round wall's arrow is turned with that, so it goes out its own way)
+  const twoDistArrows = !!g && g.handles.some((h) => h.id === "edge:d0"); // (the two arrows of two distances stand at the edge's middle and stay there: sliding them to the click came and went with the drag and made them jump, `in_2186`)
+  const shown = shown0 && grabMove && !twoDistArrows ? movedBy(shown0, grabMove) : shown0; // (after it has gone out by the value: a round wall's arrow is turned with that, so it goes out its own way)
   // a body that is free to turn and slide on a mate has the ring and the arrow of its joint as well (`in_323`)
   const sel = selectionOf(s.session);
   const joint = !s.op && !s.repeat && sel.length === 1 ? jointHandles(sceneOf(s.session), sel[0]!, s.cam) : [];
