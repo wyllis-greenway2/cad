@@ -137,16 +137,8 @@ function moverHandles(kind: "move" | "rotate" | "both", centre: Vec3, L: number,
   const ax: readonly Vec3[] = frame ?? AXES; // (the mover's own axes when it has been turned, `in_417`)
   const ball = orbAt("pivot", centre);
   const arrows = (id: string): Handle[] => axisArrows(id, ax, centre, 2 * HALF * L);
-  // (the mover's turn handles are arcs, each between the other two axes, so which axis one turns about is plain to see, `in_2020`; a revolve's and a joint's stay full circles)
-  // each is half a circle (`in_2031`): the one about the axis that stands most upright lies level, and the other two stand up over it, their two ends on the level plane and their middle at the top
-  const up = [0, 1, 2].reduce((b, i) => (Math.abs(ax[i]![2]) > Math.abs(ax[b]![2]) ? i : b), 0);
-  const middleOf = (i: number): Vec3 => {
-    const d = ax[i]!, flat = normalize(add(ax[(i + 1) % 3]!, ax[(i + 2) % 3]!));
-    if (i === up) return flat;
-    const rise: Vec3 = [-d[2] * d[0], -d[2] * d[1], 1 - d[2] * d[2]]; // (straight up, less what of it is along the axis: the highest way in the arc's plane)
-    return Math.hypot(...rise) > 1e-6 ? normalize(rise) : flat;
-  };
-  const rings = (): Handle[] => ax.map((d, i) => ring(`rot:${"xyz"[i]}`, centre, d, L * 0.8, i as 0 | 1 | 2, middleOf(i)));
+  // (the mover's turn handles are full circles again (`in_2142`; they were half arcs, `in_2020`, `in_2031`), as the revolve's and a joint's are: each round its own axis)
+  const rings = (): Handle[] => ax.map((d, i) => ring(`rot:${"xyz"[i]}`, centre, d, L * 0.8, i as 0 | 1 | 2));
   // with the sphere selected both sets are up and they work on the mover itself: the arrows move it, the rings turn its axes
   // move and turn are two tools, each with its own handles, acting on the object (`in_421`); the cross section plane has both, as it has no tool to be in
   if (sphere) return { centre, handles: [...arrows("piv"), ...rings(), ball] };

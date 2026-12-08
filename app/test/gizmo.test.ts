@@ -161,14 +161,14 @@ test("Fillet / chamfer is one operation with a double arrow on the edge: drag ou
   assert.ok(label === "Fillet" || label === "Chamfer");
 });
 
-test("Rotate offers curved arrows round X Y Z and a ball at the centre; a drag on an arrow turns the body that many degrees about the centre", () => {
+test("Rotate offers full circles round X Y Z and a ball at the centre; a drag on an arrow turns the body that many degrees about the centre", () => {
   let st = select(box(), [BODY_OBJECT]);
   st = reduce(st, { type: "begin", name: "rotate" }, env);
   const g = gizmoOf(st)!;
   assert.deepEqual(g.handles.filter((h) => h.kind !== "pane").map((h) => h.id), ["rot:x", "rot:y", "rot:z", "pivot"]);
   const arc = g.handles[2]!;
   assert.equal(arc.points.length, 49);
-  assert.ok(Math.hypot(...sub(arc.points[0]!, arc.points[48]!)) > 1, "an arc, not a full circle (`in_2020`)");
+  assert.ok(Math.hypot(...sub(arc.points[0]!, arc.points[48]!)) < 1e-6, "a full circle, as the orb of the revolve has (`in_2142`; half arcs before, `in_2020`)");
   const c = g.centre;
   const p = arc.points[10]!;
   const r = sub(p, c);

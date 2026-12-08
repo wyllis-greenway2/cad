@@ -8342,3 +8342,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2141 — 2026-12-08 — directive
 > build the reopening for hollow, loft, sweep and mirror
 (asks for the rule of `dec_step_reopen` to be built for the four kinds left: hollow, loft, sweep, mirror)
+
+## in_2142 — 2026-12-08 — directive
+> [screencast + model_50.json] okay can we put the rotate arrows back to the old style of full circles? basically like how they are on the orb used for the loft rotate tool. Also there are these weird shady things that float around when I am in a sketch and move the block
+(asks: the rotate tool's arrows as full circles again, as on the loft's orb; reports shaded shapes floating around while in a sketch and moving the block; with a screen recording and model_50.json)
