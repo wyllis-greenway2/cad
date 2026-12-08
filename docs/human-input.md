@@ -8550,3 +8550,8 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 > @"/root/.claude/uploads/c581f07f-6ec4-5fcc-a94e-73c3c4cf73e1/79237f4b-Screencast_from_2026-12-08_09-59-14.webm" The rotate doesn't seem to switch axis properly? look at this? It seems to rotate on the same axis even though I change it but it just does less rotational degrees?
 (asks: in the Rotate tool, choosing another ring still turns about the same axis, only by fewer degrees; with a screen recording)
+
+## in_2192 — 2026-12-08 — directive
+
+> @"/root/.claude/uploads/c581f07f-6ec4-5fcc-a94e-73c3c4cf73e1/2ff4daa4-model_53.json" okay I noticed that rotate wont allow more than 360 degrees if it interacts with itself and the shift is not enough to entirely avoid collision. Why do this? couldn't we just have the part merge with itself? Also I noticed that the blue lines on selection are kind of rough, (large straight lines between points on the curved edge) should we make these finer to follow the actual shape better? or would that make it slower? Or possible just blue highlight the actual edge? what is fast and would look the best?
+(asks: why a turn past 360° that meets itself is refused and whether it could merge with itself; whether the blue selection lines on curved edges should be finer, or the actual edge highlighted, which is fast and best looking; with a model file)
