@@ -34,7 +34,9 @@ export interface Line extends Base { kind: "line"; a: Ref; b: Ref; /** the name 
   /** a body edge that is (part of) a circle: the circle it lies on; the rim of a post or a hole */
   circle?: { center: Vec3; normal: Vec3; radius: number; /** the circle's numbers as the kernel has them, unrounded (`dec_exact_rim_numbers`) */ exact?: { center: Vec3; radius: number } };
   /** a rim made of two half circles: the other half (picking one picks both) */
-  twin?: Ref }
+  twin?: Ref;
+  /** a body edge that is an ellipse, with the numbers the kernel has (`dec_exact_curve_edges`): the part that stands for the whole curve, with `path` for the picture; the chords it is made of (`piece`) are kept for figures only */ curve?: { kind: "ellipse"; centre: Vec3; x: Vec3; y: Vec3; n: Vec3; major: number; minor: number; first: number; last: number };
+  /** a short straight edge that is a chord of the curve with this name: kept for the figures that are made of it, never picked and no line to lean a drawing on */ piece?: Ref }
 export interface Circle extends Base { kind: "circle"; center: Ref; radius: number; /** a round edge of the body that a drawn figure goes round, as a circle of the drawing (made when the faces are, never saved, not picked: its face is, `in_2088`) */ derived?: boolean }
 /** A derived face of drawn lines: a closed loop (its lines and, in order, its corners), or a disk (a circle). Rebuilt from the lines; never saved. */
 export interface Face extends Base { kind: "face"; loop: Ref[]; corners: Ref[]; disk?: Ref; /** closed figures drawn inside this one (the nearest ones): the region is this figure without them, so each figure and each ring between them is picked and extruded by itself */ holes?: Ref[]; /** one of the pieces a circle is cut into by lines drawn across it */ pieces?: boolean }

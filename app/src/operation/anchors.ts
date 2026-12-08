@@ -63,7 +63,7 @@ export function anchorLines(scene: Scene, pl: Plane, opts: AnchorOpts = {}): Anc
   const found: AnchorLine[] = [];
   const pieces = curvePieces(scene);
   for (const p of Object.values(scene.parts)) {
-    if (p.kind !== "line" || p.origin !== "body" || p.circle || p.mid || pieces.has(p.ref)) continue;
+    if (p.kind !== "line" || p.origin !== "body" || p.circle || p.mid || p.piece || pieces.has(p.ref)) continue;
     const [a, b] = [get(p.a), get(p.b)];
     if (a?.kind !== "corner" || b?.kind !== "corner") continue;
     const [pa, pb] = [onto(pl, n, a.at), onto(pl, n, b.at)];

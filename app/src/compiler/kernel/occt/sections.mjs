@@ -10,6 +10,7 @@ import { box as boxOf } from "./bodies.mjs";
 
 const HAIR = 2e-5; // (the plane is taken a hair to the cut-away side, as `cutface.ts` does: a plane through a face of the body still cuts cleanly)
 const MAX_FACES = 500; // (a body of more faces than this is left to the mesh: the boolean is the dearer for it)
+const PATH = 48; // (the points a curve is drawn through)
 const CHORDS = 32; // (the pieces of an edge that is neither a line nor a circle)
 const unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -44,7 +45,7 @@ export function sectionOf(shape, sheet, others) {
     if (f.geomType !== "PLANE") continue;
     const nrm = unit(pt(f.normalAt()));
     if (dot(nrm, n) < 1 - 1e-6 || Math.abs(dot(n, pt(f.center)) - (d + HAIR)) > 1e-5) continue;
-    const edges = [];
+    const edges = [], faceCurves = [];
     for (const e of edgesOf(f)) { // (the edges of the face, the outside and the holes alike)
       {
         const a = onto(pt(e.startPoint)), b = onto(pt(e.endPoint));
@@ -63,6 +64,23 @@ export function sectionOf(shape, sheet, others) {
           } else edges.push({ a, b, arc: { center, normal: n, radius, mid: at(0.5) } });
           continue;
         }
+        // an ellipse (a plane cutting a cylinder aslant): the exact curve is given as one edge, or as two halves that know each other when it is closed, as a circle's are (`dec_exact_curve_edges` step a); its chords are still made, for the figures, and say which curve they are of
+        const whole = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-6;
+        const ranges = type !== "ELLIPSE" ? [] : whole ? [[0, 0.5], [0.5, 1]] : [[0, 1]];
+        let ell = null;
+        if (ranges.length) { const ad = e._geomAdaptor(), el = ad.Ellipse(), loc = el.Location(), xd = el.XAxis().Direction(), yd = el.YAxis().Direction(), nd = el.Axis().Direction(); ell = { centre: onto([loc.X(), loc.Y(), loc.Z()]), x: [xd.X(), xd.Y(), xd.Z()], y: [yd.X(), yd.Y(), yd.Z()], n: [nd.X(), nd.Y(), nd.Z()], major: el.MajorRadius(), minor: el.MinorRadius(), first: ad.FirstParameter(), last: ad.LastParameter() }; }
+        const first = faceCurves.length;
+        for (const [t0, t1] of ranges) {
+          const at = (t) => (t === 0 ? a : t === 1 ? (whole ? a : b) : onto(pt(e.pointAt(t))));
+          const [pa, pb] = [at(t0), at(t1)];
+          const np = PATH / ranges.length;
+          const path = Array.from({ length: np + 1 }, (_, i) => (i === 0 ? pa : i === np ? pb : at(t0 + ((t1 - t0) * i) / np)));
+          faceCurves.push({ a: pa, b: pb, mid: at((t0 + t1) / 2), path, ellipse: ell, ...(ranges.length === 2 ? { twin: first + (faceCurves.length === first ? 1 : 0) } : {}) });
+          const k = faceCurves.length - 1, n2 = CHORDS / ranges.length;
+          let prev = pa;
+          for (let i = 1; i <= n2; i++) { const q = i === n2 ? pb : at(t0 + ((t1 - t0) * i) / n2); edges.push({ a: prev, b: q, curve: k }); prev = q; }
+        }
+        if (ranges.length) continue;
         let prev = a;
         for (let i = 1; i <= CHORDS; i++) { const q = i === CHORDS ? b : onto(pt(e.pointAt(i / CHORDS))); edges.push({ a: prev, b: q }); prev = q; }
       }
@@ -72,7 +90,7 @@ export function sectionOf(shape, sheet, others) {
     for (const ix of m.triangles) { const p = onto([m.vertices[ix * 3], m.vertices[ix * 3 + 1], m.vertices[ix * 3 + 2]]); tris.push(p[0], p[1], p[2]); }
     if (!tris.length || !edges.length) continue;
     area += measureArea(f);
-    faces.push({ n, d, loops: [], edges, mesh: tris });
+    faces.push({ n, d, loops: [], edges, mesh: tris, ...(faceCurves.length ? { curves: faceCurves } : {}) });
   }
   // (material on both sides of the plane: a plane that only touches the body, or lies in a face of it, cuts nothing new; the slab a hair thick that such a plane leaves is not a cut)
   if (!faces.length || keptVolume < area * 1e-3) return [];

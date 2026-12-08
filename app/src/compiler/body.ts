@@ -201,6 +201,13 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
           out.push({ ...base, ref: faceName(f.n, f.d, mid), kind: "plane", at: [f.n[0] * f.d, f.n[1] * f.d, f.n[2] * f.d], u, v, mesh: f.mesh, cap: true, ...of });
           // the edges of the cut: straight sides, and arcs where the cut goes round a curved face (a circle is two half arcs that know each other, as the kernel's rims are)
           const names = f.edges.map((e) => edgeName(e.a, e.b, e.arc ? e.arc.mid : ([(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2, (e.a[2] + e.b[2]) / 2] as Vec3)));
+          // the curves that are not arcs: one part for each (the exact ellipse, drawn through its points), and its chords say they are pieces of it, `dec_exact_curve_edges`
+          const curveRefs = (f.curves ?? []).map((c) => edgeName(c.a, c.b, c.mid));
+          (f.curves ?? []).forEach((c, j) => {
+            if (lines.has(curveRefs[j]!)) return;
+            lines.add(curveRefs[j]!);
+            out.push({ ...base, ref: curveRefs[j]!, kind: "line", a: corner(c.a, body ?? undefined), b: corner(c.b, body ?? undefined), mid: c.mid, path: c.path, curve: { kind: "ellipse", ...c.ellipse }, ...(c.twin !== undefined ? { twin: curveRefs[c.twin]! } : {}), ...of });
+          });
           const twinOf: number[] = [];
           let open: number | null = null; // (the halves of a circle come two by two)
           f.edges.forEach((e, j) => { if (!e.half) return; if (open === null) open = j; else { twinOf[open] = j; twinOf[j] = open; open = null; } });
@@ -209,7 +216,7 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
             if (lines.has(name)) return;
             lines.add(name);
             const twin = e.half ? names[twinOf[j]!] : undefined;
-            out.push({ ...base, ref: name, kind: "line", a: corner(e.a, body ?? undefined), b: corner(e.b, body ?? undefined), ...(e.arc ? { mid: e.arc.mid, circle: { center: e.arc.center, normal: e.arc.normal, radius: e.arc.radius } } : {}), ...(twin ? { twin } : {}), ...of });
+            out.push({ ...base, ref: name, kind: "line", a: corner(e.a, body ?? undefined), b: corner(e.b, body ?? undefined), ...(e.arc ? { mid: e.arc.mid, circle: { center: e.arc.center, normal: e.arc.normal, radius: e.arc.radius } } : {}), ...(twin ? { twin } : {}), ...(e.curve !== undefined ? { piece: curveRefs[e.curve]! } : {}), ...of });
           });
         }
       });

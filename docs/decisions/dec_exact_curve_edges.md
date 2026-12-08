@@ -3,7 +3,7 @@ id: dec_exact_curve_edges
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2268, in_2269
+human_input: in_2268, in_2269, in_2270
 date: 2026-12-08
 depends_on:
   - dec_body_edge_pieces: the body's edges in a sketch's plane are the lines of the drawing and a figure made of them is copied into the sketch; a curve edge must go through both
@@ -24,6 +24,8 @@ alternative_to:
 5. **Old files.** A file that holds the pieces (a figure closed on chords) keeps working as it is while it is not changed; there is no re-reading of it into a curve (`in_2248`: old files are not supported).
 
 **Order (each step leaves the app working):** (a) the kernel gives the curve and the model carries it, drawn and picked as one, with the pieces still made for figures (nothing breaks); (b) regions, loops and materialize follow a curve edge, and the pieces are not made; (c) the profile in the kernel makes a figure with a curve exactly; (d) the tangent constraint and its hint; (e) `curvePieces` is removed. Each step has a test on a real file (model_62) written when it is built.
+
+**Step (a), ellipse, done (`in_2270`):** `sections.mjs` gives each ellipse of the cut face as one curve in `CutFace.curves` (a closed one as two halves that know each other, as a circle's are): the ends, a middle, 24 or 48 points along it and the ellipse's numbers; its chords are still in `edges`, each saying which curve it is of (`curve`). `compiler/body.ts` makes a line part for each curve (`curve`, `path`, `mid`, `twin`) and marks the chords `piece`; a `piece` is not picked (`picking.ts`) and is no line to lean on (`anchorLines`); regions and figures still use the chords (the curve has a `path`, which `regions.ts` skips). Checked in node on a cylinder cut at 30 degrees (two halves, 32 chords tagged, radii 11.547 and 10); **not** checked in a page or against a file, and model_62's curve is not an ellipse (it showed no `curve`: its pieces come from another kind of edge, to be read the same way next). Not done: the curve is not yet drawn or highlighted by its `path` (the chords still draw), steps (b) to (e), splines.
 
 **Costs and open points:** a spline of the sketch is a new drawn kind (so far: lines, arcs, circles), and its dragging, trimming and numbers are not decided here; the exact kernel call for a profile with a spline side is to be tried in a prototype first (`prototypes/`, rule 9); an ellipse could be a simpler first case than a spline. **Not decided:** whether a drawn spline (a person's own curve) comes with this or later.
 
