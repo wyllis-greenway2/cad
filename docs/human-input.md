@@ -8793,9 +8793,32 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2252 — 2026-12-08 — directive
 > Also can we have our export tool use the right hand side menu just like the gear tool uses the left side menu?
 
-## in_2253 — 2026-12-08 — bug report
+## in_2253 — 2026-12-08 — question
+> okay now I dont have an edge arrow for chamfers or fillets at all anymore when I select an edge
+
+## in_2254 — 2026-12-08 — question
+> [a picture of a cylinder cut flat on one side with its top chord edge selected and only a length "19.21" shown, no arrow; with the file model_61.json]
+
+## in_2255 — 2026-12-08 — directive
+> add a test for the model_61 chord case, is this a good root cause fix?
+
+## in_2256 — 2026-12-08 — approval
+> do the kernel adjacency version
+(approves the proper fix offered after `in_2255`: what lies beside an edge is read from the kernel's own faces)
+
+## in_2257 — 2026-12-08 — directive
+> can we run a targeted testing session only?
+
+## in_2258 — 2026-12-08 — directive
+> keep the arrow on those curved edges
+(answers the question of Handoff 1906: curved edges keep the round / chamfer arrow)
+
+## in_2259 — 2026-12-08 — directive
+> run a targeted testing session on that
+
+## in_2260 — 2026-12-08 — directive
 > When I go to sketch on this edge it shows zillions of suggested
 (truncated message, with a screenshot and the file model_62.json)
 
-## in_2254 — 2026-12-08 — bug report
+## in_2261 — 2026-12-08 — directive
 > open up the file, sketch on the cut face, get a line, and click in the lower left corner of the object surface, and then all the constraints show up

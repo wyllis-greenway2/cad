@@ -3,7 +3,7 @@ id: dec_edge_round_description
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2233, in_2234, in_2237, in_2241
+human_input: in_2233, in_2234, in_2237, in_2241, in_2256, in_2258
 date: 2026-12-08
 depends_on:
   - dec_rounds_belong_to_edges: the description is about the edges a fillet or chamfer belongs to, and what the step records stays what an edge's own history can find again; a change there changes what the description may hold
@@ -77,3 +77,13 @@ What a selected face can do was decided in many readers by combinations of `curv
 Readers only read `op.face.kind` / `op.face.kinds`. Data the arrow needs (`curved`, `roundAxis`, `edit`, `origin`, `normal`) stays on the Op, as the edge's arrow places did.
 
 **Built in this session (`in_2241`):** `faceCapabilities` and `Op.face`; the readers that tested the flag combinations (`faceKinds` in `options.ts`, `growth` in `hard.ts`, the dimension in `operations.ts`, the drag frame in `frame.ts`, the arrow grab in `control/handles.ts`) read the kind. The face's arrow place (`origin`, `normal`) is still made in `startOp` per kind, as for edges. Checked in a page: the same operation, bar and arrow for a flat face, several faces, a round post, a bevel and a fillet, before and after.
+
+## What lies beside an edge comes from the kernel (`in_2256`)
+
+`roundNeighbour` and `meetsSmoothly` found the faces beside an edge from the scene's face parts (an end point of the edge among a wall's triangle vertices, then the wall's axis and the edge's middle). That is a guess from shapes the kernel had already cut up: a chord cut across a post has the wall at both its ends and was taken for a side of it (`in_2254`), and the radius test that stopped that works only for a wall with one radius.
+
+Now the kernel says it (`compiler/kernel/occt/evaluate.mjs`): for each edge of the part, `sides` (one entry for each surface that meets there: its unit direction at the edge's middle, `plane` or not) and `smooth` (two surfaces with the same direction there). They are on the line part (`Line.sides`, `Line.smooth`, `compiler/body.ts`). `meetsSmoothly` reads `smooth`; `roundNeighbour` returns null when every side is flat. What is left of the old search is only to find which face part is the round one (for its axis and arrow place); the radius test stays for that. Parts from older kernels or other sources without `sides` fall back to the old search.
+
+Not done: giving the round neighbour by the kernel's own face (a name or index) instead of finding its part by its vertices, which would end the search altogether and make a turned wall (no single radius) exact too. **Not seen in a page** at the time of writing: no page check was asked for (`in_1773`); the test `roundcaps.test.ts` (`in_2255`) and the earlier recorders should be run in a testing session.
+
+**Curved edges keep their arrow (`in_2258`):** the kernel's `smooth` is read only for straight edges. A curved edge (a rim, an arc) is never refused as smooth, as before the kernel version, even where the kernel says its two surfaces run into each other (a fillet's seam).

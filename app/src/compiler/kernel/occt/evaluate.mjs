@@ -181,6 +181,8 @@ function describeSolid(shape, tess0, lite, vol0) {
     // which faces each edge lies between (`in_1948`): the kernel keeps a round surface as a sheet rolled up, and the line where the sheet's two sides meet (its seam) is an edge with the same face on both sides; it also cuts such a
     // surface into pieces (a round along a rim comes as two), with a smooth line between pieces of the one surface. Neither line is an edge of the part: they are not given as edges, and the pieces that touch are one face.
     const facesOfEdge = new Map();
+    const faceByHash = new Map(); // (the kernel's own faces, to say what lies beside an edge: `in_2255`)
+    for (const f of facesOf(shape)) faceByHash.set(f.hashCode, f);
     for (const f of facesOf(shape)) for (const e of edgesOf(f)) { const l = facesOfEdge.get(e.hashCode); if (l) { if (!l.includes(f.hashCode)) l.push(f.hashCode); } else facesOfEdge.set(e.hashCode, [f.hashCode]); }
     const group = new Map(); // (the hash of a face -> the hash of the first face of its surface)
     const top = (h) => { let g = h; while (group.has(g) && group.get(g) !== g) g = group.get(g); return g; };
@@ -280,7 +282,22 @@ function describeSolid(shape, tess0, lite, vol0) {
           circle = { center: [r4(lc.X()), r4(lc.Y()), r4(lc.Z())], normal: [r4(ax.X()), r4(ax.Y()), r4(ax.Z())], radius: r4(ci.Radius()), exact: { center: [lc.X(), lc.Y(), lc.Z()], radius: ci.Radius() } }; // (the numbers as they are, beside the rounded ones that name the edge: what a sketch is held to, `dec_exact_rim_numbers`)
         } catch { circle = undefined; }
       }
-      edges.push({ type: e.geomType, pts, a: [r4(a.x), r4(a.y), r4(a.z)], b: [r4(z.x), r4(z.y), r4(z.z)], ax: [a.x, a.y, a.z], bx: [z.x, z.y, z.z], mx: [mid.x, mid.y, mid.z], /* (the ends as they are: the names go by the rounded ones, a sketch snapped to a corner goes where the corner is, `in_2242`) */ mid: [r4(mid.x), r4(mid.y), r4(mid.z)], ...(circle ? { circle } : {}) });
+      // what lies beside the edge, as the kernel has it (`in_2255`, `dec_edge_round_description`): one entry for each surface that meets there, with its direction at the edge's middle and whether it is flat. Two surfaces with the same
+      // direction there run into each other smoothly (`smooth`): no corner to round or bevel. Read from the shape's own faces, not found again from where the triangles are.
+      let sides;
+      try {
+        const seenSurface = new Set();
+        sides = [];
+        for (const h of facesOfEdge.get(g.edgeId) ?? []) {
+          const t = top(h);
+          if (seenSurface.has(t)) continue;
+          seenSurface.add(t);
+          const f = faceByHash.get(h), n = f.normalAt(mid), l = Math.hypot(n.x, n.y, n.z) || 1;
+          sides.push({ n: [n.x / l, n.y / l, n.z / l], plane: f.geomType === "PLANE" });
+        }
+      } catch { sides = undefined; }
+      const smooth = sides && sides.length === 2 ? Math.abs(sides[0].n[0] * sides[1].n[0] + sides[0].n[1] * sides[1].n[1] + sides[0].n[2] * sides[1].n[2]) > 1 - 1e-6 : undefined;
+      edges.push({ type: e.geomType, pts, a: [r4(a.x), r4(a.y), r4(a.z)], b: [r4(z.x), r4(z.y), r4(z.z)], ax: [a.x, a.y, a.z], bx: [z.x, z.y, z.z], mx: [mid.x, mid.y, mid.z], /* (the ends as they are: the names go by the rounded ones, a sketch snapped to a corner goes where the corner is, `in_2242`) */ mid: [r4(mid.x), r4(mid.y), r4(mid.z)], ...(circle ? { circle } : {}), ...(sides ? { sides } : {}), ...(smooth !== undefined ? { smooth } : {}) });
       for (const v of [a, z]) seen.set(`${r4(v.x)},${r4(v.y)},${r4(v.z)}`, [r4(v.x), r4(v.y), r4(v.z)]);
     }
     const vertices = [...seen.values()];

@@ -54,6 +54,7 @@ export function roundNeighbour(scene: Scene, ref: Ref): { face: Extract<Scene["p
   const get = (r: Ref) => scene.parts[r];
   const l = scene.parts[ref];
   if (l?.kind !== "line" || l.circle || l.mid) return null;
+  if (l.sides && l.sides.every((x) => x.plane)) return null; // (the kernel says every surface beside the edge is flat: there is no round neighbour, whatever the faces' triangles share, `in_2255`)
   const [a, b] = [pointOf(get, l.a), pointOf(get, l.b)];
   if (!a || !b) return null;
   const mid: Vec3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
@@ -67,6 +68,8 @@ export function roundNeighbour(scene: Scene, ref: Ref): { face: Extract<Scene["p
     const out: Vec3 = [r[0] - d[0] * along, r[1] - d[1] * along, r[2] - d[2] * along];
     const len = Math.hypot(out[0], out[1], out[2]);
     if (len < 1e-9) continue;
+    const radius = f.curved?.radius ?? f.radius;
+    if (radius && Math.abs(len - radius) > 1e-3 * Math.max(1, radius)) continue; // (a side of the wall lies ON it: a chord whose ends are on the wall, cut across a post, runs through the inside and is no side of it, so it has a corner to round)
     const k = (c.convex ? 1 : -1) / len; // (a hole's surface faces its axis)
     return { face: f, out: [out[0] * k, out[1] * k, out[2] * k], mid };
   }
@@ -77,6 +80,9 @@ export function roundNeighbour(scene: Scene, ref: Ref): { face: Extract<Scene["p
  * the kernel refuses it. Found from the round face's axis and the edge's middle: the face's outward direction there against the flat face's (`in_2214`).
  */
 export function meetsSmoothly(scene: Scene, ref: Ref): boolean {
+  const line = scene.parts[ref];
+  if (line?.kind === "line" && (line.circle || line.mid)) return false; // (a curved edge keeps its arrow whatever the kernel says of its seam, `in_2258`)
+  if (line?.kind === "line" && line.smooth !== undefined) return line.smooth; // (the kernel's own answer: the two surfaces beside the edge have the same direction at it, `in_2255`)
   const out = roundNeighbour(scene, ref)?.out;
   return !!out && facesOfEdge(scene, ref).some((f) => Math.abs(dot(normalOfPlane(f), out)) > 1 - 1e-4);
 }
