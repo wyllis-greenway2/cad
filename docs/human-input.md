@@ -8434,3 +8434,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2164 — 2026-12-08 — directive
 > [Screencast_from_2026-12-08_08-11-52.webm] Look, the sketch highlight just doesn't show through the body. Also it doesn't offer to edit sketch when I select an enclosed portion of a sketch and I think it should. also having the full width bar come in and out of existence all the time makes it kind of jumpy, can we have it persist as a full width bar even if it is empty?
 (asks: the highlight of the open sketch to show through the body; Edit sketch offered when an enclosed region is selected; the full-width bar always shown, even empty, so it does not jump; with a screen recording)
+
+## in_2165 — 2026-12-08 — directive
+> [Screencast_from_2026-12-08_08-15-55.webm] Also when you apply the sketch plane offset, it doesn't actually visually move the sketch plane. In fact another problem is that it doesn't even seem to actually apply the sketch plane at first, see look if I click to sketch on the side of a block, then rotate into 3d to see the sketch plane (world plane grid etc) it just swaps back to being on the xy plane
+(reports: after an Offset plane is applied the sketch plane does not visibly move; sketching on the side of a block and then turning the view shows the world XY grid, not the sketch plane; with a screen recording)
