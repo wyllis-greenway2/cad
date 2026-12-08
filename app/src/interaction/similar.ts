@@ -15,7 +15,7 @@ export const SIMILAR_RULES: { id: SimilarRule; label: string; title: string }[] 
   { id: "size", label: "size", title: "the same length, radius or area" },
   { id: "angle", label: "angle", title: "the same angle between the two faces an edge lies between, convex or concave" },
   { id: "direction", label: "direction", title: "pointing the same way (off: a turned copy matches)" },
-  { id: "surface", label: "surface", title: "on the same surface: faces of one plane, or of one round (the same axis and radius), apart or not (`in_2221`)" },
+  { id: "surface", label: "surface", title: "on the same surface: faces of one plane, or of one round (the same axis and radius), apart or not (`in_2222`)" },
 ];
 export const DEFAULT_RULES: readonly SimilarRule[] = ["kind", "size", "angle"];
 
@@ -115,7 +115,7 @@ function faceProps(f: Face): Props | null {
   const radius = f.curved?.radius ?? f.radius ?? 0;
   return { category: "face", kind: round ? "round" : "flat", size: round ? [radius, area] : [area], angle: null, convex: null, dir: round ? (f.curved?.dir ?? f.round?.dir ?? null) : normalizeOrNull(f), tol: round ? 2e-2 : 5e-3, surface: surfaceOf(f) };
 }
-/** The surface a face lies on (`in_2221`): its plane (the way it faces and how far along that), or the cylinder it is a piece of (its axis and radius). A round that is not a cylinder has none. */
+/** The surface a face lies on (`in_2222`): its plane (the way it faces and how far along that), or the cylinder it is a piece of (its axis and radius). A round that is not a cylinder has none. */
 function surfaceOf(f: Face): Surface | null {
   if (f.curved || f.rounded === "CYLINDRE") {
     const radius = f.curved?.radius ?? f.radius ?? 0;

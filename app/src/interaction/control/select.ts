@@ -80,7 +80,7 @@ export function doSimilar(s: AppState): AppState {
   const base = selectionOf(s.session);
   return apply({ ...s, menu: null }, base, [...DEFAULT_RULES]);
 }
-/** Every face of the surface the selected face is on (`in_2221`): the pieces of one cylinder that a cut or a round leaves apart, the faces of one plane. */
+/** Every face of the surface the selected face is on (`in_2222`): the pieces of one cylinder that a cut or a round leaves apart, the faces of one plane. */
 export function doSameSurface(s: AppState): AppState {
   return apply({ ...s, menu: null }, selectionOf(s.session), ["surface"]);
 }
