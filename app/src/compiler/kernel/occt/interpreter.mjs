@@ -1194,7 +1194,7 @@ const OPS = {
         return made;
       } catch (e) {
         // two distances have no region to fall back on (`dec_chamfer_two_distances`): refused, with the reason
-        if (op.dist2) throw e.final ? e : Object.assign(new Error(`a chamfer of ${size} mm along that face and ${resolve(op.dist2, ctx.params)} mm along the other could not be made here (the kernel: ${e.message}); try smaller distances, or an edge that lies on that face`), { final: true });
+        if (op.dist2) throw e.final ? e : Object.assign(new Error(`a chamfer of ${size} mm along that face and ${resolve(op.dist2, ctx.params)} mm along the other could not be made here (the kernel: ${e.message ?? "it gave no reason; a chamfer needs a corner, and an edge where two faces meet smoothly, a flat wall running into a round one without a bend, has none"}); try smaller distances, or an edge that lies on that face`), { final: true });
         // straight edges between flat faces: the corner is made as a region that is cut or added, which has no size that fails (`in_405`, `dec_edits_saturate`)
         const region = neighbours && set ? regionRound(t, set, size, op.mode, stationsFor(size)) : null;
         if (region === "empty") throw Object.assign(new Error(`a ${op.mode === "chamfer" ? "chamfer" : "fillet"} of that size would take all of the body`), { final: true });

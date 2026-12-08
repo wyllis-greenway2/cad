@@ -8630,3 +8630,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2210 — 2026-12-08 — approval
 > okay I will take your recommendations, please build it
 (approves the AI's recommendation after `in_2209`: moving a sketch plane that has bodies built on it is allowed and is a parametric edit, checked before it is applied, with the failing step and the constraints named; planes derived from it follow it; world planes and fixed bodies do not move)
+
+## in_2211 — 2026-12-08 — directive
+> look into the kernel failure
+(asks: find why the kernel refuses the two-distance chamfer beside a curved face)
