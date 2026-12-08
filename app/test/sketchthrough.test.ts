@@ -16,27 +16,26 @@ await kernel.init();
 const XY = worldRef("XY");
 const env = { w: 800, h: 600, now: 0 };
 
-test("a circle drawn on the sketch plane behind a block is picked before the block, with or without a tool, and the block stays solid (`in_2146`)", () => {
+test("a circle drawn on the open sketch's plane behind a block is picked before the block, in a straight view and in a turned one (`in_2146`, `in_2152`)", () => {
   let s = createSession(kernel);
   const r = drawRectangle(scene(s), XY, [5, 0, 0], [25, 20, 0], [1, 0, 0], [0, 1, 0]);
   s = run(s, r.command);
   s = run(s, { type: "addStep", step: { id: "s_100", type: "extrude", parts: r.lines, params: { depth: 10 } } });
-  const c = drawCircle(scene(s), worldRef("YZ"), [0, 10, 5], 3);
-  s = run(s, c.command);
+  const face = Object.values(scene(s).parts).find((p) => p.kind === "plane" && p.origin === "body" && Math.abs(p.at[1]) < 1e-6 && Math.abs(p.u[1]) + Math.abs(p.v[1]) < 1e-6 && Math.abs(p.at[2]) < 1e-6 && Math.abs(p.u[0]) + Math.abs(p.v[0]) > 0.9)!;
+  s = run(s, drawCircle(scene(s), face.ref, [15, 0, 5], 3).command);
   let st = createState(s);
-  st = reduce(st, { type: "look", plane: "X" }, env); // the YZ plane looked at straight, from +X: the block is between the camera and it
+  st = { ...st, session: { ...st.session, click: { ...st.session.click, selection: [face.ref] as never } } };
+  st = reduce(st, { type: "begin", name: "circle" }, env);
   st = advance({ ...st, anim: st.anim ? { ...st.anim, t0: -1e6 } : null }, 1e6);
-  st = reduce(st, { type: "begin", name: "rect" }, env); // sketch mode begins on the plane
   assert.ok(st.sketchOn, "a sketch is open");
-  const [x, y] = projector(st.cam, 800, 600).project([0, 10, 8]); // the circle's rim, behind the block
-  const asked = (t: typeof st) => candidatesAt(scene(t.session), { ...projector(t.cam, 800, 600), x, y } as never, pickOpts(t) as never).map((q) => q.kind);
-  assert.ok(asked(st).length > 0);
-  assert.notEqual(asked(st)[0], "plane", "not the block's face");
-  const noTool = reduce(st, { type: "escape" }, env); // the tool put away; the sketch stays
-  assert.ok(noTool.sketchOn && !noTool.tool);
-  assert.notEqual(asked(noTool)[0], "plane", "with no tool the same");
-  assert.equal(frameOf(noTool, { w: 800, h: 600 }).fadeBody, false, "the block is solid");
-  assert.equal(frameOf(noTool, { w: 800, h: 600 }).sketching, true);
+  for (const [dx, dy] of [[0, 0], [300, 0], [-300, 100], [700, 100]] as const) { // (the view turned: it was only picked in the straight view, `sideOf` being 0 elsewhere)
+    const q = dx || dy ? advance({ ...reduce(st, { type: "orbit", x: 400, y: 300, dx, dy }, env), anim: null }, 1e6) : st;
+    const pj = projector(q.cam, 800, 600);
+    const [x, y] = pj.project([15, 0, 8.1]); // the circle's rim, on the plane
+    const top = candidatesAt(scene(q.session), pj.view(x, y) as never, pickOpts(q) as never)[0];
+    assert.equal(top?.kind, "circle", `turned by ${dx},${dy}: the circle, not the block`);
+    assert.ok(frameOf(q, { w: 800, h: 600 }).sketchPlane, "and it is shown through the body");
+  }
 });
 
 test("the Normal to sketch button turns the view square to the sketch plane once, and leaves it free after (`in_2147`)", () => {
