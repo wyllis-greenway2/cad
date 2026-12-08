@@ -63,11 +63,11 @@ export function similarOf(s: AppState): { rules: { id: SimilarRule; label: strin
 }
 
 /** Every option of the bar for the state, in order (empty when what is open has none): an operation's, a Cut's (each part kept or tossed, and joined or separate), a Select similar's rules (`in_670`). */
-/** The fillet or chamfer a selected round's face brings up by itself (`roundOpOf`): not open yet (`s.op` is null) but its choices are shown, so Swap faces and the rest can be set before it is pulled (`in_2228`); pressing one opens it (`sizeKind`, `controller.ts`). */
+/** The fillet or chamfer a selected edge or a selected round's face brings up by itself (`autoOp`, `roundOpOf`): not open yet (`s.op` is null) but its choices are shown, so Swap faces and the rest can be set before it is pulled (`in_2230`); pressing one opens it (`sizeKind`, `controller.ts`). */
 export function autoRoundOp(s: AppState): Op | null {
   if (s.op || s.tool || s.repeat || s.picking || s.cut) return null;
   const a = activeOp(s);
-  return a && a.kind === "edge" && a.roundStep ? a : null;
+  return a && a.kind === "edge" ? a : null;
 }
 export function optionsOf(s: AppState): Option[] {
   const op = s.op ?? autoRoundOp(s);

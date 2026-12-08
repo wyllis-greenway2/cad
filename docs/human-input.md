@@ -8705,3 +8705,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2229 — 2026-12-08 — directive
 > do option 1 first
 (approves finding the failing case of "that would make the body pass through itself" for a revolve, before any exemption of revolve from the self-crossing check)
+
+## in_2230 — 2026-12-08 — directive
+> show the bar for a selected edge too
+(asks: the bar of options must also show when a body edge is selected, before its arrow is pulled)
