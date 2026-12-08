@@ -457,6 +457,16 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       const edit = faceEdit(scene, f.ref)!;
       return { ok: true, op: { ...base, parts: [f.ref], origin: at, normal: radial(at), ...(rd.dir ? { rounded: true, roundAxis: { center: rd.center, dir: rd.dir } } : { curved: { axis: rd.axis, center: rd.center, radius: f.radius, lo: 0, hi: 0, convex: rd.convex } }), edit, dim: { base: 2 * f.radius, scale: f.round.convex ? 2 : -2 } } };
     }
+    if (f.rounded === "SPHERE" && f.sphere && f.radius && faceEdit(scene, f.ref)?.kind === "radius") {
+      // a ball made by turning a circle (`in_2196`): the arrow stands out of its surface, pulling it makes the ball bigger and changes the circle's radius, the number is the radius
+      const c = f.sphere, m = f.mesh;
+      const tris: Vec3[] = [];
+      for (let i = 0; i + 8 < m.length; i += 9) tris.push(scale(add(add([m[i]!, m[i + 1]!, m[i + 2]!], [m[i + 3]!, m[i + 4]!, m[i + 5]!]), [m[i + 6]!, m[i + 7]!, m[i + 8]!]), 1 / 3));
+      const mid = centroid(tris);
+      const near0 = tris.reduce((b, q) => (Math.hypot(...sub(q, mid)) < Math.hypot(...sub(b, mid)) ? q : b), tris[0]!);
+      const out = normalize(sub(near0, c));
+      return { ok: true, op: { ...base, parts: [f.ref], origin: add(c, scale(out, f.radius)), normal: out, edit: faceEdit(scene, f.ref)!, rounded: true, dim: { base: f.radius, scale: 1 } } };
+    }
     if (f.rounded) {
       // a fillet or chamfer face: pulling it (out, towards the sharp corner) makes the rounding smaller, pushing it makes it bigger: the size of the step that made it
       const edit = faceEdit(scene, f.ref);
@@ -624,7 +634,7 @@ export function autoOp(scene: Scene, selection: readonly Ref[]): Op | null {
   if (!selection.length) return null;
   const parts = selection.map((r) => scene.parts[r]).filter((p): p is Part => !!p);
   if (parts.length !== selection.length) return null;
-  const flatBody = parts.every((p) => p.kind === "plane" && p.origin === "body" && (!p.rounded || faceEdit(scene, p.ref)?.kind === "edgeSize" || (!!p.round && faceEdit(scene, p.ref)?.kind === "radius"))); // (a fillet or chamfer face gets its arrow back: its size)
+  const flatBody = parts.every((p) => p.kind === "plane" && p.origin === "body" && (!p.rounded || faceEdit(scene, p.ref)?.kind === "edgeSize" || faceEdit(scene, p.ref)?.kind === "radius")); // (a fillet or chamfer face gets its arrow back: its size)
   const kind: OpKind | null =
     parts.length === 1 && parts[0]!.kind === "plane" && !!parts[0]!.section ? "move" // (a cross section plane has the mover, `in_2186`)
     : parts.every((p) => p.kind === "face") && drawnFaces(scene, parts).length ? "extrude" // (the figure itself, not a side or a corner of it: those have numbers of their own, `in_235`)

@@ -13,6 +13,7 @@ import { lookup, splitRefs } from "../operation/scene.ts";
 import { buildMap, structuralRelations } from "../operation/ownership.ts";
 import { sketchOfEdge } from "../operation/edgesource.ts";
 import type { Lookup } from "../operation/part.ts";
+import { faceEdit } from "./faceedit.ts";
 import { pointOf, segmentOf, roundOf, relationKind, curveMid, planeOfParts, normalOfPlane } from "../operation/part.ts";
 import { actionsFor, measureAction } from "./actions.ts";
 import type { MateMode } from "../operation/mates.ts";
@@ -502,6 +503,7 @@ export function focusParts(scene: Scene, focus: string | null): Ref[] {
 function radiusOf(scene: Scene, selection: readonly Ref[]): Annotation | null {
   const p = selection.length === 1 ? scene.parts[selection[0]!] : undefined;
   if (!p || p.kind !== "plane" || p.origin !== "body" || !p.rounded || !p.radius) return null;
+  if (p.rounded === "SPHERE" && faceEdit(scene, p.ref)?.kind === "radius") return null; // (a ball of a revolved circle has its arrow and its radius number: the read-only one is not shown beside them, `in_2196`)
   const tris = surfaceTriangles(lookup(scene), p);
   if (!tris || tris.length < 9) return null;
   let [x, y, z] = [0, 0, 0];
