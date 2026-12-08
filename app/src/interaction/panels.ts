@@ -265,7 +265,7 @@ export const panelOf = (kind: PanelKind | null, scene: Scene, selection: readonl
 
 
 /** The sketches whose lines are the sides of a selected region (`in_2083`, `in_2150`): a region is no sketch, so no row of its own is listed; these rows are lit. */
-function regionSketches(scene: Scene, selection: readonly Ref[]): Set<string> {
+export function regionSketches(scene: Scene, selection: readonly Ref[]): Set<string> {
   const faces = selection.flatMap((r) => { const p = scene.parts[r]; return p?.kind === "face" && p.origin === "drawn" ? [p] : []; });
   const sides = faces.flatMap((f) => (f.disk ? [f.disk] : f.loop));
   return new Set(sides.flatMap((r) => { const k = sketchIdOf(scene, r); return k ? [k] : []; }));

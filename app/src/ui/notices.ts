@@ -81,7 +81,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       } else if (!st && status.textContent) status.textContent = "";
       const bar = parseFloat(document.documentElement.style.getPropertyValue("--bar-h")) || 0; // (the operation bar is the strip at the very bottom; the status line stands on it, `in_2125`)
       status.style.bottom = bar ? `${bar}px` : "";
-      document.documentElement.style.setProperty("--status-h", `${bar + (status.textContent ? status.offsetHeight : 0)}px`); // (the X Y Z buttons stand above it while it is there, `in_2064`)
+      document.documentElement.style.setProperty("--status-h", `${bar + status.offsetHeight}px`); // (the X Y Z buttons stand above it: the bar is always there, empty or not, so nothing jumps, `in_2164`)
       // refusal
       const r = of("refusal");
       if (!r) { refusal.style.display = "none"; refusalShown = ""; hold = null; }

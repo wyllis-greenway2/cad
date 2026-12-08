@@ -1,5 +1,6 @@
 // The highlight (`in_073` to `in_075`): a thin ring on the surface under the pointer, the teal that spreads over a clicked surface from where it was clicked, teal lines and
 // balls for picked lines and corners, amber for what a relation ties the selection to.
+import { sketchIdOf } from "../../operation/ownership.ts";
 import * as THREE from "three";
 import type { Scene, Ref, Vec3, Plane } from "../../interaction/api.ts";
 import { outlineOf, lookup, settings, normalOfPlane, consumed, faceEdges, edgeCentre, sketchOfEdge, splineWorld } from "../../interaction/api.ts";
@@ -13,6 +14,8 @@ import { clearGroup, trisMesh, ringOf, sphereAt, spheresAt, rgb } from "./pen.ts
 export interface Highlight {
   /** drawn through whatever is in front of it (`in_2022`): for a moment after a row of a list chose what is selected */
   through?: number;
+  /** the sketch that is open (null: a new one): what belongs to it is lit through the bodies in front of it, all the time (`in_2164`); undefined when none is open */
+  seeThrough?: string | null;
   /** the triangles of the bodies of several that are selected or pointed at (ranges of the index list of the mesh): the fill of a body is all of them, not only the faces that are parts (`in_867`) */
   bodyTris?: Record<string, [number, number][]>;
   hover: Ref | undefined;
@@ -128,11 +131,14 @@ export function buildHighlight(overlay: THREE.Group, marks: THREE.Group, s: Scen
   clearGroup(marks);
   pen.build("highlight", () => buildParts(overlay, marks, s, body, h, cam, pen, nowMs)); // (the lines it made before are let go)
   // a copy of each mark drawn through what is in front, as strong as `through` says: the highlight itself stays as it is under it, so as the copy fades nothing jumps (`in_2027`: it was the highlight itself, and cut off at the end)
-  const k = h.through ?? 0;
-  if (k > 0) for (const g of [overlay, marks]) {
+  const k0 = h.through ?? 0;
+  if (k0 > 0 || h.seeThrough !== undefined) for (const g of [overlay, marks]) {
     const all: THREE.Mesh[] = [];
     g.traverse((o) => { const m = o as THREE.Mesh; if (m.material && m.parent) all.push(m); });
     for (const m of all) {
+      let up: THREE.Object3D | null = m, thru = false; while (up) { if (up.userData.through) thru = true; up = up.parent; } // (the mark itself, or a group it is in, is of the open sketch)
+      const k = thru ? 1 : k0;
+      if (k <= 0) continue;
       const see = (x: THREE.Material) => { const c = x.clone(); c.depthTest = false; c.depthWrite = false; c.transparent = true; c.opacity = x.opacity * k; return c; }; // (its own copies of the materials: the ones the pen keeps are not changed)
       const copy = m.clone(false);
       copy.material = Array.isArray(m.material) ? m.material.map(see) : see(m.material);
@@ -150,27 +156,29 @@ export function highlightKey(h: Highlight, nowMs: number, unit: number, stamp: s
   if (h.temp?.length || h.red?.refs.length || h.green?.refs.length) return null;
   const spreading = !!h.spread && nowMs - h.spread.startMs < settings.orb.fillMs + 50;
   if (spreading) return null;
-  return JSON.stringify([stamp, unit, h.through ?? 0, h.hover ?? null, h.hoverPoint, !!h.sketching, h.selection, h.amber ?? [], h.held ?? [], h.spread ? [h.spread.ref, h.spread.point] : null]);
+  return JSON.stringify([stamp, unit, h.through ?? 0, h.seeThrough, h.hover ?? null, h.hoverPoint, !!h.sketching, h.selection, h.amber ?? [], h.held ?? [], h.spread ? [h.spread.ref, h.spread.point] : null]);
 }
 
 /** What a part is drawn as, kept to be drawn together: the lines of one look are one object, and so are the balls (a selected gear is 800 parts, and was 800 objects built again for every frame). */
-interface Batch { kind: Kind; col: number; width: number; depth: boolean; alpha: number; segs: number[]; balls: { at: Vec3; radius: number }[] }
+interface Batch { thru: boolean; kind: Kind; col: number; width: number; depth: boolean; alpha: number; segs: number[]; balls: { at: Vec3; radius: number }[] }
 
 function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, body: { vertices: Float32Array; triangles: Uint32Array } | null, h: Highlight, cam: Camera, pen: Pen, nowMs: number) {
   if (!s) return;
   const batches = new Map<string, Batch>();
+  let thruNow = false; // (the part being marked belongs to the open sketch: what it lights is seen through the bodies)
   const batchFor = (kind: Kind, col: number, width: number, depth: boolean, alpha: number): Batch => {
-    const key = `${kind}|${col}|${width}|${depth}|${alpha}`;
+    const key = `${kind}|${col}|${width}|${depth}|${alpha}|${thruNow}`;
     let b = batches.get(key);
-    if (!b) { b = { kind, col, width, depth, alpha, segs: [], balls: [] }; batches.set(key, b); }
+    if (!b) { b = { thru: thruNow, kind, col, width, depth, alpha, segs: [], balls: [] }; batches.set(key, b); }
     return b;
   };
   const pairsOf = (pts: readonly (readonly number[])[]): number[] => { const out: number[] = []; for (let i = 0; i + 1 < pts.length; i++) out.push(...pts[i]!, ...pts[i + 1]!); return out; };
   const flushBatches = () => {
     for (const b of batches.values()) {
       const fade = <T extends THREE.Object3D>(m: T): T => { if (b.kind === "amber" || b.kind === "held") m.traverse((c) => { c.renderOrder = 8; }); /* (the hint's orange is drawn over the blue of a selected circle or face it is about, `in_301`) */ if (b.alpha < 1) m.traverse((c) => { const mat = (c as THREE.Mesh).material as THREE.Material | undefined; if (mat) { mat.transparent = true; mat.opacity = b.alpha; } }); return m; };
-      if (b.segs.length) overlay.add(fade(b.depth ? pen.raise(pen.segments(b.segs, b.col, b.width, true)) : pen.segments(b.segs, b.col, b.width, false)));
-      if (b.balls.length) overlay.add(fade(spheresAt(b.balls, b.col, b.depth)));
+      const tag = <T extends THREE.Object3D>(m: T): T => { if (b.thru) m.userData.through = true; return m; };
+      if (b.segs.length) overlay.add(tag(fade(b.depth ? pen.raise(pen.segments(b.segs, b.col, b.width, true)) : pen.segments(b.segs, b.col, b.width, false))));
+      if (b.balls.length) overlay.add(tag(fade(spheresAt(b.balls, b.col, b.depth))));
     }
   };
   const get = lookup(s);
@@ -181,6 +189,13 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
   const mark = (ref: Ref, kind: Kind) => {
     const p = get(ref);
     if (!p) return;
+    thruNow = h.seeThrough !== undefined && p.origin === "drawn" && (p.sketch ?? (p.kind === "face" ? sketchIdOf(s, (p.disk ?? p.loop[0])!) : undefined) ?? null) === h.seeThrough; // (a region has no sketch of its own: that of its sides)
+    const n0 = overlay.children.length;
+    mark0(ref, kind, p);
+    if (thruNow) for (let i = n0; i < overlay.children.length; i++) overlay.children[i]!.userData.through = true;
+    thruNow = false;
+  };
+  const mark0 = (ref: Ref, kind: Kind, p: NonNullable<ReturnType<typeof get>>) => {
     const onEdge = centreAt.get(ref);
     if (onEdge && kind === "hover" && p.kind === "corner") { overlay.add(sphereAt(onEdge, unit * settings.pick.vertexScale * 1.0, tealHex, false)); return; }
     if (kind === "hover" && p.kind === "plane" && p.origin === "world") {
@@ -231,7 +246,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
   };
   // the middle of a circle or an arc is always shown: a small dot, so it can be picked to line the curve up with other things (`in_159`). It is in `marks`, not in `overlay`: a body dragged on the graphics card moves the overlay (its highlight) by the body's matrix, and a dot of a sketch that is not the body's must not go with it (what is the body's is already carried in the scene shown)
   const dots = h.sketching ? centreDots(s) : [];
-  if (dots.length) marks.add(spheresAt(dots.map((at) => ({ at, radius: unit * settings.pick.vertexScale * 0.7 })), DOT, true));
+  if (dots.length) { const d = spheresAt(dots.map((at) => ({ at, radius: unit * settings.pick.vertexScale * 0.7 })), DOT, true); if (h.seeThrough !== undefined) d.userData.through = true; marks.add(d); }
   for (const r of h.amber ?? []) mark(r, "amber");
   for (const r of h.held ?? []) mark(r, "held");
   for (const r of h.red?.refs ?? []) mark(r, "red");
