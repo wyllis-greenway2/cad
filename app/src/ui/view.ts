@@ -179,6 +179,8 @@ export function createView(host: HTMLElement) {
   }
   let lastSplitKey = "";
   const twins: { mesh: THREE.Mesh; twin: THREE.Mesh }[] = [];
+  let cutWire = false; // (an operation is open: the cut-away space shows the bodies as thin edges, `in_2250`)
+  const ghostEdges = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
   let fade = false;
   let wire = false;
   let sectionKey = "";
@@ -212,6 +214,24 @@ export function createView(host: HTMLElement) {
     twins.length = 0;
     if (!clips.length || !bodyGroup) return;
     const body = bodyGroup;
+    // while an operation is open, what its result puts into the cut-away space is not lost: the edges of the bodies there are drawn thin and pale, and the cut takes the rest when it is applied (`in_2250`)
+    if (cutWire) clips.forEach((q, idx) => {
+      const planes = [new THREE.Plane(q.normal.clone().negate(), -q.constant), ...clips.filter((_, j) => j !== idx)]; // (the side this sheet takes away, where the others still keep it)
+      const mat = new THREE.LineBasicMaterial({ color: 0x7a8696, transparent: true, opacity: 0.7, depthWrite: false, clippingPlanes: planes });
+      for (const root of [body, moverGroup]) root?.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh || !mesh.geometry.getAttribute("position") || mesh.userData.noGhost) return;
+        let edges = ghostEdges.get(mesh.geometry);
+        if (!edges) { edges = new THREE.EdgesGeometry(mesh.geometry, 25); ghostEdges.set(mesh.geometry, edges); }
+        const twin = new THREE.LineSegments(edges, mat);
+        twin.matrixAutoUpdate = false;
+        mesh.updateWorldMatrix(true, false);
+        twin.matrix.copy(mesh.matrixWorld);
+        twin.renderOrder = 3;
+        sectionGroup.add(twin);
+        twins.push({ mesh, twin: twin as unknown as THREE.Mesh });
+      });
+    });
     secs.forEach((secNow, idx) => {
     const clip = clips[idx]!;
     const others = clips.filter((_, j) => j !== idx); // (the cut face of a sheet is cut by the others, `in_459`)
@@ -357,6 +377,7 @@ export function createView(host: HTMLElement) {
     applyLook();
     keptGroup.add(new THREE.Mesh(g, mat));
   }
+  const setCutWire = (on: boolean) => { if (on !== cutWire) { cutWire = on; if (clips.length) applyClip(); } };
   const setWireframe = (on: boolean) => { if (on !== wire) { wire = on; applyLook(); } };
   const setSketchThrough = (on: Plane3 | null, focus?: string | null) => { const same = focus === throughFocus && (on === throughOn || (!!on && !!throughOn && on.at.every((v: number, i: number) => v === throughOn!.at[i]) && on.n.every((v: number, i: number) => v === throughOn!.n[i]))); if (!same) { throughOn = on; throughFocus = focus; throughSetter?.(on, focus); } };
   const setBodyFade = (on: boolean) => { if (on !== fade) { fade = on; applyLook(); } };
@@ -614,5 +635,5 @@ export function createView(host: HTMLElement) {
     renderer.render(scene3, active);
   }
   resize();
-  return { rebuild, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setSketchThrough, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { rebuild, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setSketchThrough, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

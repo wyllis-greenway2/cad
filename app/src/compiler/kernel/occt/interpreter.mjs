@@ -833,8 +833,8 @@ const OPS = {
     const { solid, twisted } = ownSolid(ctx, op, "revolve", [op.profile, ...(op.holes ?? [])], () => {    const angle = resolve(op.angle, ctx.params);
     const advance = resolve(op.advance ?? 0, ctx.params);
     if (!Number.isFinite(angle) || Math.abs(angle) < 1e-6) throw new Error("the turn must be more than nothing");
-    const A = op.axis.p;
     const D = (() => { const l = Math.hypot(...op.axis.d); return op.axis.d.map((x) => x / l); })();
+    const A = axisOnWall(op.axis.p, D, op.target && op.mode !== "new" ? ctx.peek(op.target, "solid")?.shape : null); // (a line that was meant to be the axis of a round wall is made so: `in_2250`)
     const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
     // the figure and the figures drawn inside it (holes), each a sketch in the same plane
@@ -1747,6 +1747,25 @@ function apartMade(a, b) {
       try { return !ex.More(); } finally { ex.delete(); }
     } finally { args.delete(); tools.delete(); section.delete(); }
   } catch { return false; }
+}
+/** A point of the axis a revolve turns about, brought onto the axis of a round wall of the body it cuts when it is parallel to that and a hair from it (a ten thousandth of a mm: the orb was snapped to the middle of a face of the mesh, which is a few ten millionths off); else as it is. Turned about a line that near and not on the axis, the groove's outer surface lies a hair beside the wall and leaves a skin of it (`in_2250`). */
+function axisOnWall(A, D, shape) {
+  if (!shape) return A;
+  try {
+    let best = null;
+    for (const f of facesOf(shape)) {
+      if (f.geomType !== "CYLINDRE") continue;
+      const ax = f._geomAdaptor().Cylinder().Axis();
+      const L = ax.Location(), d = ax.Direction();
+      const dir = [d.X(), d.Y(), d.Z()], loc = [L.X(), L.Y(), L.Z()];
+      if (Math.abs(dir[0] * D[0] + dir[1] * D[1] + dir[2] * D[2]) < 1 - 1e-9) continue;
+      const w = [A[0] - loc[0], A[1] - loc[1], A[2] - loc[2]];
+      const along = w[0] * dir[0] + w[1] * dir[1] + w[2] * dir[2];
+      const off = Math.hypot(w[0] - along * dir[0], w[1] - along * dir[1], w[2] - along * dir[2]);
+      if (off < 1e-4 && (!best || off < best.off)) best = { off, at: [A[0] - (w[0] - along * dir[0]), A[1] - (w[1] - along * dir[1]), A[2] - (w[2] - along * dir[2])] };
+    }
+    return best && best.off > 0 ? best.at : A;
+  } catch { return A; }
 }
 /** `target` with `solid` fused to it, on the bodies the piece meets only (a piece that meets none is a body of its own). */
 function fuseInto(target, solid) {

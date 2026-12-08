@@ -796,6 +796,7 @@ function frame(now: number) {
     panesFading = view.setPanes(f.panes);
     view.setBodyFade(f.fadeBody);
     view.setWireframe(f.wireframe);
+    view.setCutWire(f.cutWire);
     view.setSectionPlanes(f.sectionPlanes);
     view.setSection(f.sections);
     view.setUnclipped(f.unclipped);
@@ -852,7 +853,9 @@ function frame(now: number) {
     const arrowBoxes = (f.entries.length ? f.entries : f.entry ? [f.entry] : []).flatMap((e) => {
       if (!e.at || !e.from) return [];
       const [a, b] = [e.from, e.at].map((v) => { const q = project(v); return [q[0] + page.left, q[1] + page.top] as [number, number]; }) as [[number, number], [number, number]];
-      const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 20));
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (!Number.isFinite(len)) return []; // (an arrow tip far behind the eye or at the end of the world has no place on the page: the frame went wrong over it and the bodies were not drawn that frame, `in_2251`)
+      const n = Math.min(80, Math.max(1, Math.ceil(len / 20)));
       return Array.from({ length: n + 1 }, (_, i) => { const x = a[0] + ((b[0] - a[0]) * i) / n, y = a[1] + ((b[1] - a[1]) * i) / n; return [x - 9, y - 9, x + 9, y + 9] as [number, number, number, number]; });
     });
     const inFront = [...arrowBoxes.map((r) => ({ left: r[0], top: r[1], right: r[2], bottom: r[3] })), ring.rect(), ...chips.map((c) => c.rect()), notices.helpRect(), hintIcons.rect(), ...touchRects].flatMap((r) => (r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []));

@@ -42,7 +42,7 @@ import { mateStatus } from "../../operation/mates.ts";
 import { moveOffset } from "../gizmo.ts";
 import { normalOfPlane, roundOf } from "../../operation/part.ts";
 import type { Plane } from "../../operation/part.ts";
-import { doBodyEye, doDeleteBody, doHideBodies, selectedBodies } from "./bodies.ts";
+import { doBodyEye, doDeleteBody, doDeleteSketch, doHideBodies, selectedBodies } from "./bodies.ts";
 import { faceEdit } from "../faceedit.ts";
 import { doParamRemove, doStepGo, stepChangedLater, doStepEnd } from "./history.ts";
 import { bodiesOfSelection } from "../objects.ts";
@@ -861,6 +861,7 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   }
   if (act === "hide") return doBodyEye(s, id as Ref); // (the eye of a row of the Bodies list, `dec_hidden_bodies`)
   if (act === "remove" && sceneOf(s.session).parts[id]?.kind === "body") return doDeleteBody(s, id as Ref); // (the cross of a row of the Bodies list: the body is deleted)
+  if (act === "remove" && id.startsWith("sk:")) return doDeleteSketch(s, id.slice(3)); // (the cross of a sketch's row, `in_2251`)
   if (act === "edit") return doRepeatEditStep(s, id); // (a step that is a repeat of the body: its numbers are set again, `in_257`)
   if (act === "sketch" && id.startsWith("sk:")) { // (the eye of a sketch's row, `in_2079`: every sketch has one, whether or not a step took it; it is the person's, kept with the model; a sketch shown through its step is kept shown, then this one is turned)
     const sc = sceneOf(s.session), k = id.slice(3), via = s.showSketch ? sc.steps.find((x) => x.id === s.showSketch) : undefined;

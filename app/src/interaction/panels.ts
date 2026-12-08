@@ -59,11 +59,11 @@ export const bodyLabel = (scene: Scene, ref: Ref): string => { const b = scene.p
 const bodyNumber = (scene: Scene, ref: Ref): string => `Body ${Object.values(scene.parts).filter((p) => p.kind === "body").findIndex((b) => b.ref === ref) + 1}`;
 /** The step that made a body, from the body's name (`x_<step>` or `x_<step>.<n>`). */
 export const stepOfBody = (id: string): string => id.replace(/^x_/, "").replace(/\.\d+$/, "");
-/** A body's row, the same in the list of every step and in the list of bodies (`in_1993`): choosing it selects the body; an eye to hide and show it, a pencil for the numbers of the step that made it; no cross. */
+/** A body's row, the same in the list of every step and in the list of bodies (`in_1993`): choosing it selects the body; an eye to hide and show it, a pencil for the numbers of the step that made it; and a cross, since `in_2251` (it was none by `in_1993`): the body goes with its steps and sketches. */
 function bodyRow(scene: Scene, ref: Ref, selection: readonly Ref[], hidden: ReadonlySet<Ref>): PanelRow {
   const b = scene.parts[ref];
   const id = b?.kind === "body" && typeof b.id === "string" ? b.id : null;
-  return { id: ref, label: `${bodyLabel(scene, ref)}${id && scene.materials?.[id] ? ` · ${scene.materials[id]}` : ""}`, active: selection.includes(ref), removable: false, hidden: hidden.has(ref), ...(id ? { rename: id } : {}), numbers: !!id && scene.steps.some((st) => st.id === stepOfBody(id)) };
+  return { id: ref, label: `${bodyLabel(scene, ref)}${id && scene.materials?.[id] ? ` · ${scene.materials[id]}` : ""}`, active: selection.includes(ref), removable: true, hidden: hidden.has(ref), ...(id ? { rename: id } : {}), numbers: !!id && scene.steps.some((st) => st.id === stepOfBody(id)) };
 }
 const bodiesOfStep = (scene: Scene, id: string): Ref[] => Object.values(scene.parts).filter((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${id}` || p.id.startsWith(`x_${id}.`))).map((p) => p.ref);
 /**
@@ -242,7 +242,7 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
 /** The name a sketch goes by: its number. */
 export const sketchLabel = (k: string, scene?: Scene): string => scene?.names?.[k] ?? `Sketch ${Number(k.replace(/^\D+/, "")) || k}`;
 /** A sketch's row: its eye when a step has hidden it, and its pencil, which opens it to be drawn in again and is lit while it is open (`in_1978`). */
-const sketchRowOf = (scene: Scene, k: string, on: boolean, used: boolean, open: boolean, error?: string, picked = false): PanelRow => ({ ...(error ? { error } : {}), id: `sk:${k}`, pickId: `sk:${k}`, rename: k, label: sketchLabel(k, scene), active: picked || open, /* (lit when what is drawn in it is selected, in the view or by its row, or it is open, as a body's row is; that it is shown is said by its eye, not by the row being lit: a shown sketch stood lit beside whatever else was selected, `in_2010`) */ removable: false, draw: open, sketch: on, ...(error ? { detail: error } : {}) });
+const sketchRowOf = (scene: Scene, k: string, on: boolean, used: boolean, open: boolean, error?: string, picked = false): PanelRow => ({ ...(error ? { error } : {}), id: `sk:${k}`, pickId: `sk:${k}`, rename: k, label: sketchLabel(k, scene), active: picked || open, removable: true, /* (lit when what is drawn in it is selected, in the view or by its row, or it is open, as a body's row is; that it is shown is said by its eye, not by the row being lit: a shown sketch stood lit beside whatever else was selected, `in_2010`; and its cross deletes the sketch and what is drawn in it, `in_2251`) */ draw: open, sketch: on, ...(error ? { detail: error } : {}) });
 /** The sketch that was chosen: the one everything drawn in the selection belongs to. (No constraints are listed under a sketch's row, `in_2088`: they have the Constraints list.) */
 const chosenSketch = (scene: Scene, selection: readonly Ref[]): string | null => sketchOfSelection(scene, selection)?.id ?? null;
 /** The Sketches list (`in_1978`): every sketch of the model in the order they were begun, each with its pencil. */
