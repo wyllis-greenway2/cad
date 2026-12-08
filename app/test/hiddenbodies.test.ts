@@ -66,7 +66,7 @@ const hiddenOf = (st: ReturnType<typeof state>) => scene(st.session).hiddenBodie
 test("the Bodies list shows an eye for each body, and is a plain list", () => {
   let s = two();
   let p = panelOf("bodies", scene(s), [])!;
-  assert.deepEqual(p.rows.map((r) => [r.id, r.hidden, r.removable]), [[A, false, false], [B, false, false]]);
+  assert.deepEqual(p.rows.map((r) => [r.id, r.hidden, r.removable]), [[A, false, true], [B, false, true]]);
   assert.equal(p.actions, undefined, "a plain list: no buttons for the whole list");
   s = run(s, { type: "hideBodies", refs: [B], hidden: true } as never);
   p = panelOf("bodies", scene(s), [])!;

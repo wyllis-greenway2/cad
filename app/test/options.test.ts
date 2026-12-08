@@ -49,16 +49,18 @@ test("a fillet's Tab: with one number Tab steps the ways (constant, variable, tw
     const [a, b] = [sc.parts[p.a] as unknown as { at: number[] }, sc.parts[p.b] as unknown as { at: number[] }];
     return a.at[2] !== b.at[2] && Math.abs(a.at[0]! - 29.7) < 1e-3 && Math.abs(a.at[1]! - 8.37) < 1e-3;
   })())!;
+  const ways = (x: AppState) => on(x).filter((id) => ["constant", "variable", "twoDistances"].includes(id)); // (the Fillet and Chamfer chips are on beside the way, `in_2130`)
   let st = reduce(createState({ ...s, click: { ...s.click, selection: [edge.ref] as never } }), { type: "begin", name: "edge" }, env);
-  assert.deepEqual(on(st), ["constant"]);
-  st = tab(st); assert.deepEqual(on(st), ["variable"]);
+  assert.deepEqual(ways(st), ["constant"]);
+  st = tab(st); st = tab(st); st = tab(st); assert.deepEqual(ways(st), ["variable"], "the ring starts at the Fillet and Chamfer chips (`in_2130`): the third Tab is on Variable");
+  st = reduce(st, { type: "sizeKind", kind: "fillet" }, env); // (the Tab went over Chamfer: back to the fillet this test is about)
   // now several numbers: Tab goes to the next number, Shift+Tab steps the way
   const f = (x: AppState) => frameOf(x, { w: 800, h: 600 }).entry?.fields.findIndex((q) => q.active);
   st = reduce(st, { type: "typed", key: "5", shift: false }, env);
-  assert.equal(f(st), 0);
-  st = tab(st); assert.equal(f(st), 1, "Tab: the next number");
-  assert.deepEqual(on(st), ["variable"]);
-  st = tab(st, true); assert.deepEqual(on(st), ["constant"], "Shift+Tab: the previous way");
+  assert.equal(f(st), 1, "the first size: field 0 is the number of sections of a variable fillet");
+  st = tab(st); assert.equal(f(st), 2, "Tab: the next number");
+  assert.deepEqual(ways(st), ["variable"]);
+  st = tab(st, true); assert.deepEqual(ways(st), ["constant"], "Shift+Tab: the previous way");
   // the right arrow goes between the numbers too
   st = reduce(st, { type: "sizeKind", kind: "variable" }, env);
   const before = f(st);

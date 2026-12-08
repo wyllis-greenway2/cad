@@ -322,7 +322,7 @@ test("Scale has an all-together arrow at the same angle to X, Y and Z: pull it o
   nearV(c!, [20, 10, 10]);
   const dirs = g.handles.filter((h) => h.id !== "scale" && h.kind !== "pane").map((h) => normalize(sub(h.points[1]!, h.points[0]!)));
   const all = normalize(sub(corner!, c!));
-  for (const d of dirs) near(dot(d, all), 1 / Math.sqrt(3), 1e-6); // (45-degree-style: the same angle to each axis)
+  for (const d of dirs) near(Math.abs(dot(d, all)), 1 / Math.sqrt(3), 1e-6); // (the same angle to each axis: the all-together arrow leans toward the side the camera looks from, so it may point against the axes' arrows)
   for (const h of g.handles.filter((q) => q.kind !== "pane")) nearV(h.points[0]!, c!); // (every handle stands at the middle, none is tied to the body's corner)
   const out: Vec3 = add(c!, scale(sub(corner!, c!), 2)); // twice as far from the centre
   st = drag(st, corner!, out, 6);
@@ -710,11 +710,11 @@ test("the ⋯ menu opens a list of the bodies with their names and a list of the
   assert.deepEqual(selection(st.session), [BODY_OBJECT]);
   assert.equal(frame(st).panel!.rows[0]!.active, true);
   st = reduce(st, { type: "panel", name: "history" }, env);
-  assert.deepEqual(frame(st).panel!.rows.filter((r) => !r.child).map((r) => r.label), ["Sketch 1", "Body 1 · Extrude 20 mm"]); // (the body is in the row of the step that made it, `in_2029`; the sketch is a row of its own before its step, `dec_normal_cad_sketches` stage 7)
+  assert.deepEqual(frame(st).panel!.rows.filter((r) => !r.child).map((r) => r.label), ["Sketch 1", "Body 1 · Extrude"]); // (the body is in the row of the step that made it, `in_2029`; the sketch is a row of its own before its step, `dec_normal_cad_sketches` stage 7)
   st = reduce(st, { type: "panel", name: "history" }, env);
   assert.equal(frame(st).panel, null, "choosing it again closes it");
   st = reduce(st, { type: "panel", name: "history" }, env);
-  st = reduce(st, { type: "panelRow", id: frame(st).panel!.rows.find((r) => r.removable)!.id, act: "remove" }, env);
+  st = reduce(st, { type: "panelRow", id: frame(st).panel!.rows.find((r) => r.removable && r.label.includes("Extrude"))!.id, act: "remove" }, env); // (the step's row: a sketch's row has a cross too now, `in_2251`)
   assert.equal(st.session.outcome.kernel, null, "taking the step out takes the body away");
   assert.deepEqual(frame(st).panel!.rows.map((r) => [r.label, r.detail]), [["Sketch 1", undefined]], "its sketch stays, a row of its own");
 });
@@ -912,7 +912,7 @@ test("a linear repeat of the body: one copy on one axis to begin with, that axis
   assert.equal(frame(st).helper, null);
   assert.equal(scene(st.session).steps.length, 1);
   const g = gizmoOf(st)!;
-  assert.deepEqual(g.handles.filter((h) => h.kind !== "pane").map((h) => h.id), ["lin:orb", "lin:x", "cnt:x", "lin:y", "cnt:y", "lin:z", "cnt:z"], "all three directions show from the start (`in_382`)");
+  assert.deepEqual(g.handles.filter((h) => h.kind !== "pane").map((h) => h.id), ["pivot", "lin:x", "cnt:x", "lin:y", "cnt:y", "lin:z", "cnt:z"], "all three directions show from the start (`in_382`)");
   const mid = (id: string) => { const h = gizmoOf(st)!.handles.find((q) => q.id === id)!; return scale(add(h.points[0]!, h.points[1]!), 0.5); };
   // pull the spacing arrow out by 10: the number shown for the pair follows
   const m = mid("lin:x");
@@ -1965,10 +1965,9 @@ test("the cross section is a plane put in the part: the menu inserts it through 
   assert.equal(frame(st).sections[0]!.corners.length, 4);
   assert.equal(frame(st).sectionPlanes.length, 1);
   // (the sheet's own icons for its modes and its eye went with the one-orb change, `in_2184`: the plane is a frame moved by the ordinary move operation)
-  // by default the mover's arrows, its sphere and its three panes; the move icon goes to the rings and back (`in_1129`)
-  assert.deepEqual(gizmoOf(st)!.handles.map((h) => h.id), ["move:x", "move:y", "move:z", "pivot", "pane:x", "pane:y", "pane:z"], "the mover a body has (`in_419`), with the three panes of the plane");
-  const rings = reduce(st, { type: "runAction", id: "sheet:move" }, env);
-  assert.deepEqual(gizmoOf(rings)!.handles.map((h) => h.id), ["rot:x", "rot:y", "rot:z", "pivot", "pane:x", "pane:y", "pane:z"]);
+  // the plane is moved by the ordinary mover: its arrows and its sphere
+  assert.deepEqual(gizmoOf(st)!.handles.map((h) => h.id), ["move:x", "move:y", "move:z", "pivot"], "the mover a body has (`in_419`); the plane has no panes of its own now, `in_2184`");
+  // (the sheet's own move icon, which went to the rings and back, is gone with its mover, `in_2184`; the rings are the ordinary operation's)
   const free = st;
   // an arrow along its own axis moves it, as one step
   const k = sec.n.findIndex((v) => Math.abs(v) > 0.5);
@@ -2051,7 +2050,7 @@ test("a sketch on the cross section plane is held to the cut's own edges: the fa
 
 test("Look straight at the cross section plane turns the view to it (`in_397`)", () => {
   let st = reduce(box(), { type: "runAction", id: "view:section" }, env);
-  st = reduce(st, { type: "runAction", id: "look" }, env); // (Look at is in the ⋯ list under View now, `in_1387`)
+  st = reduce(st, { type: "look", plane: "N" }, env); // (Look at, the view turned square to what is selected; its menu row is under View in the ⋯ list, `in_1387`)
   assert.ok(st.anim, "the view is turning to it");
 });
 

@@ -80,7 +80,7 @@ test("the orient mode on a mirror: the orb is clicked, the mover turned by a typ
   const s = block();
   let st = { ...createState({ ...s, click: { ...s.click, selection: [BODY_OBJECT] as never } }), cam: homeCamera() };
   st = reduce(st, { type: "begin", name: "mirror" }, env);
-  const orb = gizmoOf(st)!.handles.find((h) => h.id === "mir:orb")!;
+  const orb = gizmoOf(st)!.handles.find((h) => h.id === "pivot")!;
   const [x, y] = projector(st.cam, 800, 600).project(orb.points[0]!);
   st = reduce(st, { type: "click", x, y, count: 1, shift: false }, env);
   assert.equal(st.moverSphere, true, "the orient mode");
@@ -109,7 +109,7 @@ test("the orient mode on a linear repeat: the orb of its arrows is clicked, the 
   let st = { ...createState({ ...s, click: { ...s.click, selection: [BODY_OBJECT] as never } }), cam: homeCamera() };
   st = reduce(st, { type: "runAction", id: "op:linear" }, env);
   assert.ok(st.repeat, "a repeat is open");
-  const orb = gizmoOf(st)!.handles.find((h) => h.id === "lin:orb")!;
+  const orb = gizmoOf(st)!.handles.find((h) => h.id === "pivot")!;
   const [x, y] = projector(st.cam, 800, 600).project(orb.points[0]!);
   st = reduce(st, { type: "click", x, y, count: 1, shift: false }, env);
   assert.equal(st.moverSphere, true, "the orient mode on the repeat");
