@@ -8454,3 +8454,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2169 — 2026-12-08 — directive
 > can we have the cut surface hatch lines further apart and the surface more dark?
 (asks: the hatch lines of a cut surface further apart, and the surface darker)
+
+## in_2170 — 2026-12-08 — directive
+> [Screencast_from_2026-12-08_08-26-50.webm] okay it still doesn't fade and dash the other sketches sometimes when I start a new sketch. Why is this so so buggy and hard to get right?
+(reports: the other sketches are still not seen faded and dashed when a new sketch is begun, in some cases; asks why it is so buggy; with a screen recording)

@@ -62,7 +62,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   if (pairs.length) {
     // each sketch's lines are drawn in a group of their own, twice: as they are, and faded and dashed; while a sketch is open the sketches that are not it are shown the second way (`in_2151`)
     let extent = 1; for (let i = 0; i < pairs.length; i++) extent = Math.max(extent, Math.abs(pairs[i]!));
-    const dash = Math.max(0.3, extent / 60); // (the dashes keep the same look whatever the size of the drawing)
+    const dash = Math.max(0.6, extent / 16); // (the dashes keep the same look whatever the size of the drawing)
     const faded = new THREE.LineDashedMaterial({ color: settings.theme.bodyEdge, transparent: true, opacity: 0.4, dashSize: dash, gapSize: dash * 0.8, depthWrite: false });
     const groups: { key: string; solid: THREE.LineSegments; dim: THREE.LineSegments }[] = [];
     for (const [key, list] of bySketch) {

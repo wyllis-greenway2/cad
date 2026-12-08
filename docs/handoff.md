@@ -6868,3 +6868,6 @@ A changes the names every model with a pull gets: a testing session right after 
 
 ## Handoff 1830
 **`in_2169`, typecheck, `check_docs`; no test run; not looked at.** The cut surface in `view.ts`: hatch pitch is body size / 45 (was / 80; minimum 0.32, was 0.18), about 1.8 times as far apart; the surface colour 0.63/0.64/0.68 (was 0.78/0.79/0.82) and the lines 0.50/0.52/0.56 (was 0.65/0.67/0.71).
+
+## Handoff 1831
+**`in_2170`, typecheck, `check_docs`; no test run; the page not looked at.** In the recording (a block with four circle sketches on its face, the fourth being drawn) the other circles read as thin solid lines. Likely cause: the dash length was the largest coordinate / 60, so about 0.7 mm on a 40 mm block: a circle of radius 8 had some 70 dashes of 3 pixels, which the eye takes as a solid line. It is now the largest coordinate / 16 (at least 0.6 mm). The fade (0.4) is unchanged. Whether the fade and dash are switched on in the real page was not checked: only the size of the dashes was found by looking at the frames.
