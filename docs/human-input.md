@@ -8446,3 +8446,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2167 — 2026-12-08 — directive
 > did you fix the sketch plane problem? also sketches still are not fading and dashing. take a new cad session, just draw a circle, then exit sketch, then draw another circle, the first circle sketch doesnt grey and dash. It seems to only start doing this after the first body is created?
 (asks whether the sketch plane (grid) problem is fixed; reports that with no body, a first sketch does not fade and dash when a second is drawn, and guesses it only works after the first body is made)
+
+## in_2168 — 2026-12-08 — directive
+> can we have it so that when you go to offset plane, it updates live on arrow pull?
+(asks: the Offset plane to show live as its arrow is pulled)

@@ -591,7 +591,14 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     return [[a, b], [wing(1), b], [wing(-1), b]];
   }) : [];
   const barSuggest = suggest && suggest.items.some((i) => !onParts(i.id)) ? { ...suggest, items: suggest.items.filter((i) => !onParts(i.id)) } : null;
-  const gp = gridPlaneOf(s);
+  // an Offset plane being pulled: the grid is on the plane as it is now, moving with the arrow, not left on the plane it is offset from (`in_2168`)
+  const gp = (() => {
+    if (s.op?.kind === "offsetplane") {
+      const from = sceneOf(s.session).parts[s.op.parts[0]!], v = valueOf(s.op);
+      if (from?.kind === "plane" && v) return { ...from, at: add(from.at, scale(normalOfPlane(from), v)) };
+    }
+    return gridPlaneOf(s);
+  })();
   const annotationsPresent = !busy; // (the bubbles are the only user of `avoid`: none are shown while a tool or operation runs)
   const listOpen = s.panel === "history" || s.panel === "sketches" || s.panel === "bodies"; // (the list the notice points at is open: the sketch's row is there to see, `in_2003`)
   return {

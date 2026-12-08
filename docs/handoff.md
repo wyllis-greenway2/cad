@@ -6862,3 +6862,6 @@ A changes the names every model with a pull gets: a testing session right after 
 
 ## Handoff 1828
 **`in_2167`, typecheck, `check_docs`; no test run; the page not looked at.** The human's guess was right. `buildContent` returns null when there is no body mesh, and `view.ts` took the fade-and-dash and show-through setters from that result, so with no body they were never connected (they never worked in a scene with only sketches, which is also why the through-lines were not seen then). Now `setSketchSeen` in `content.ts` (set by every build, body or not) is what the view calls. The sketch plane grid fix (1826) answers the first question; it is not looked at in the page either.
+
+## Handoff 1829
+**`in_2168`, typecheck, `check_docs`; no test run; the page not looked at.** The Offset plane operation was already live (the plane is re-made as the arrow moves, `isLive`), but nothing seen followed it: the grid stayed on the plane being offset from. In `frameBase` (`frame.ts`) the grid plane is now, while an `offsetplane` op is open, the selected plane moved along its normal by the op's value, so the grid moves with the arrow. If the human also wants a sheet or outline drawn at the new plane, that is not built.
