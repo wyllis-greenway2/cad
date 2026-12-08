@@ -7,7 +7,7 @@ import type { Option } from "../interaction/options.ts";
 
 export function createToolChip(host: HTMLElement, cancel: () => void, apply: () => void, pick: (o: Option) => void = () => {}, undo: () => void = () => {}, redo: () => void = () => {}, exitSketch: () => void = () => {}, cutView: () => void = () => {}, offsetPlane: () => void = () => {}, keepSquare: () => void = () => {}, normalTo: () => void = () => {}) {
   const chip = document.createElement("div");
-  chip.style.cssText = "position:fixed;z-index:7;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;min-height:48px;box-sizing:border-box;padding:6px 16px;background:#fff;color:#2b2b2d;border-top:1px solid #d6d7db;box-shadow:0 -2px 10px rgba(0,0,0,.08);user-select:none;-webkit-user-select:none;touch-action:manipulation"; // (the operation bar is the full width strip at the bottom, above the Undo X Y Z Redo row, `in_2125`)
+  chip.style.cssText = "display:none;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;color:#2b2b2d;user-select:none;-webkit-user-select:none;touch-action:manipulation"; // (the operation bar stands in the full width strip at the bottom, with the words, `in_2125`, `in_2166`)
   const icon = document.createElement("span");
   icon.style.cssText = "display:inline-flex;width:20px;height:20px";
   const x = roundButton({ icon: "cross", size: 28, tone: "light" });
@@ -79,7 +79,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   let madeSeen = 0;
   return {
     /** Tell the page how tall the strip stands, so the status line and the X Y Z row keep above it. */
-    publish(): void { document.documentElement.style.setProperty("--bar-h", `${chip.style.display === "none" ? 0 : chip.offsetHeight}px`); },
+    publish(): void { document.documentElement.style.setProperty("--bar-h", `${(chip.parentElement ?? chip).offsetHeight}px`); },
     /** The tool that is on (its icon key and the words for the tooltip; `made` figures so far, `drawing` one half drawn), or an operation open that is applied with the check; or null. */
     update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean } | null, confirm: { kind: string; label: string; text?: string } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true, keep = false): boolean {
       const on = confirm ?? tool;

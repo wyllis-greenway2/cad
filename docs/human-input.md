@@ -8438,3 +8438,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2165 — 2026-12-08 — directive
 > [Screencast_from_2026-12-08_08-15-55.webm] Also when you apply the sketch plane offset, it doesn't actually visually move the sketch plane. In fact another problem is that it doesn't even seem to actually apply the sketch plane at first, see look if I click to sketch on the side of a block, then rotate into 3d to see the sketch plane (world plane grid etc) it just swaps back to being on the xy plane
 (reports: after an Offset plane is applied the sketch plane does not visibly move; sketching on the side of a block and then turning the view shows the world XY grid, not the sketch plane; with a screen recording)
+
+## in_2166 — 2026-12-08 — directive
+> Also I meant that we have a full width space and that space is used for all the things we stick in there, like the sketch info etc, right now it is additive, and just adds a white full width block on top of the ones we insert in there. We should only increase the height if needed for more info, otherwise use our reserved full width space for whatever needs it.
+(asks: one reserved full-width strip at the bottom that everything shown there (the sketch info, the tool bar) shares; it grows taller only when the content needs it, instead of stacking another white block)
