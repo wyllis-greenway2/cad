@@ -8512,10 +8512,10 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Okay so for the orbs with handles, can we simplify that set into basically one orb that uses the current one used for body movements. However it can optionally have repeat / shift arrows added (those are the second arrows added for repeat patterns or rotate shift amount) Will that work for everything? basically just one orb with optional extra arrows and also an option additional view state that shows shows both rotate and zyx arrows at the same time? Also can we have it so that when you select sketch plane offset it auto goes to a 3d perspective on it?
 (asks: whether the orb handle sets can be one orb, the body move orb, with optional extra repeat / shift arrows and an extra view state showing the rotate rings and the xyz arrows together; and the Offset plane operation to turn the view to a 3D perspective of the plane when it is chosen)
 
-## in_2183 — 2026-12-08 — directive
+## in_2184 — 2026-12-08 — directive
 > okay now work on the two distance arrow shake. it is really easy to reproduce, just apply a two distance chamfer to any straight edge and pull the arrows, the two arrows pull in and out in a shake on each pull drag and stop
 (asks: the two-distance arrows not to shake when pulled)
 
-## in_2184 — 2026-12-08 — directive
+## in_2185 — 2026-12-08 — directive
 > make the arrow tips follow the distance as I pull
 (asks: the tip of each two-distance arrow to stand at its distance and follow it as it is pulled)
