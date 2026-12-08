@@ -6841,3 +6841,6 @@ A changes the names every model with a pull gets: a testing session right after 
 
 ## Handoff 1821
 **`in_2160`, check_docs; no code changed; nothing applied.** Knife from B1: C1 has the blade's depth 2.6 (was 2.1), the handle starting at 4.2 (was 3.8) and the front circle at x 5.2 (was 5.7); C2 goes to a depth of 3.0 and x 4.8. The sheet's script is in the scratchpad (`knives3.js`), not the repository. `section` in `icons.ts` is unchanged until the human picks.
+
+## Handoff 1822
+**`in_2161`, check_docs; no code changed; nothing applied.** Knife C1 with the blade drawn again inside the front circle at 0.22, 0.4 and 0.6 opacity (in B1 it was a mask sliver, here it is done on purpose). `section` in `icons.ts` is unchanged until the human picks.

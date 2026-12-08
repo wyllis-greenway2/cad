@@ -8418,3 +8418,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2160 — 2026-12-08 — directive
 > okay try making the knife blade slightly wider, and handle slightly shorter and the bottom circle more to the left
 (asks: the knife (version B): the blade slightly wider, the handle slightly shorter, and the bottom (front) circle more to the left)
+
+## in_2161 — 2026-12-08 — directive
+> lets try c1 but with the blade slightly showing through the front circle like it does in b1
+(asks: version C1 of the knife, with the blade showing faintly through the front circle, as it does in B1)
