@@ -91,7 +91,6 @@ export function edgeDirection(scene: Scene, a: Vec3, b: Vec3, radial?: Vec3): Ve
   return normalize(cross(along, helper)); // a straight edge between parallel faces: any way across it
 }
 
-/** The handles of the cross section plane (`in_392`, `in_394`): arrows along the axes move it, or rings about them turn it, as its chip says. */
 // ---- the three kinds, made one way (`in_593`) ----
 /** An arrow from `from` along the unit `dir`, `len` long (a negative length points the other way). `ratio`: its value is a factor (a scale handle). */
 const arrowAlong = (id: string, axis: 0 | 1 | 2 | null, from: Vec3, dir: Vec3, len: number, ratio?: true): Handle => ({ id, kind: "arrow", axis, points: [from, add(from, scale(dir, len))], ...(ratio ? { ratio } : {}) });
@@ -110,24 +109,12 @@ export const axisPanes = (ax: readonly Vec3[], centre: Vec3, len: number): Handl
 const orbAt = (id: string, at: Vec3): Handle => ({ id, kind: "orb", axis: null, points: [at] });
 
 /**
- * The handles of the cross section plane that is selected (`in_1129`): the mover a body has (the arrows along x, y, z to move it or the rings about them to turn it, whichever `mode` says: 0 moves, 1 turns; the sphere at the junction is where it is put by clicking a
- * corner, an edge or a face), the arrow along its own normal when it has been turned off the axes, and three panes (a square across each axis, beside the junction): a click on one makes the plane lie across that axis and cut away on that side.
+ * The handles of the cross section plane that is selected (`in_2177`): the regular orb of a body's move, arrows along x, y, z and the sphere at the junction. An arrow clicked lays the plane across it, and pulled moves it
+ * (`pointer.ts`, `handles.ts`); the plane has no icons and no panes of its own.
  */
-export function sectionGizmo(at: Vec3, cam: Camera, n: Vec3 = [0, 0, 1], mode: 0 | 1 = 0): Gizmo {
-  const L = cam.distance * settings.gizmo.sizeOfView;
-  const nn = normalize(n);
-  const aligned = AXES.some((a) => Math.abs(Math.abs(dot(a, nn)) - 1) < 1e-6);
-  const mover = moverHandles(mode === 1 ? "rotate" : "move", at, L, false);
-  const normal = mode === 0 && !aligned ? [arrowBoth("sheet:n", at, nn, HALF * L * 1.2)] : [];
-  return { centre: at, handles: [...mover.handles.filter((h) => !h.plane), ...normal, ...[0, 1, 2].map((k) => paneAt(`pane:${"xyz"[k]}`, at, k as 0 | 1 | 2, L))] }; // (the plane has its own three panes, clicked to lay it across an axis, `in_1129`: the mover's in-plane panes, which are dragged, are left out)
+export function sectionGizmo(at: Vec3, cam: Camera): Gizmo {
+  return moverHandles("move", at, cam.distance * settings.gizmo.sizeOfView, false);
 }
-/** The pane across axis `k`: a square in the quadrant between the other two axes, clear of the arrows and the rings' first strokes. */
-const paneAt = (id: string, at: Vec3, k: 0 | 1 | 2, L: number): Handle => {
-  const [a, b] = [AXES[(k + 1) % 3]!, AXES[(k + 2) % 3]!];
-  const [o, w] = [0.12 * L, 0.26 * L];
-  const corner = (x: number, y: number): Vec3 => add(at, add(scale(a, x), scale(b, y)));
-  return { id, kind: "pane", axis: k, points: [corner(o, o), corner(o + w, o), corner(o + w, o + w), corner(o, o + w)], dir: AXES[k]! };
-};
 
 /**
  * The handles of the mover (`in_416`): arrows along x, y, z for a move, rings about them for a turn, and the sphere at their junction, which is where the mover measures from and turns about. With the sphere selected the

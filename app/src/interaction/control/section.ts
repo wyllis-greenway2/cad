@@ -16,7 +16,7 @@ import { scene as sceneOf, selection as selectionOf, run } from "../session.ts";
 import type { AppState } from "./state.ts";
 import { animateTo, planeView } from "./state.ts";
 import type { Plane } from "../../operation/part.ts";
-import { surfaceAxes } from "../operations.ts";
+import { surfaceAxes, valueOf } from "../operations.ts";
 
 const AXES: Vec3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 
@@ -53,10 +53,6 @@ export function sectionNow(s: AppState): { ref: Ref; centre: Vec3; n: Vec3; exte
   return { ref, centre: live ? live.centre : (add(p.at, scale(add(p.u, p.v), p.extent / 2)) as Vec3), n: live ? live.n : normalize(cross(p.u, p.v)), extent: p.extent };
 }
 
-/** A sheet: the planes of `in_459` (a cross section is one in a cutting mode). Its four modes, in the order its icon goes through them: it cuts away the half its normal points to, the other half, it does not cut, it is invisible. */
-export type SheetMode = 0 | 1 | 2;
-export const modeOf = (p: { cut?: boolean; flip?: boolean }): SheetMode => (!p.cut ? 2 : p.flip ? 1 : 0);
-const MODE_FLAGS: Record<SheetMode, { cut: boolean; flip: boolean }> = { 0: { cut: true, flip: false }, 1: { cut: true, flip: true }, 2: { cut: false, flip: false } };
 
 /** Every sheet that is cutting the view (`in_416`, `in_459`: any number at once): its middle, and the normal that points to the half cut away (the place a drag has taken it to while its handles are dragged). */
 export function cutsNow(s: AppState): { ref: Ref; centre: Vec3; n: Vec3; extent: number }[] {
@@ -120,32 +116,11 @@ export function turnToPlane(s: AppState, pl: Plane, alternate: boolean, now: num
 }
 /** The cut made for the surface being sketched on (`in_1351`): it stays until Exit sketch is pressed (`in_1375`). It is no part of the model. */
 function sketchCut(s: AppState): { ref: Ref; centre: Vec3; n: Vec3; extent: number } | null {
-  return s.sketchOn && !s.sketchOn.off ? { ref: "sketch:cut" as Ref, centre: s.sketchOn.centre, n: s.sketchOn.n, extent: 60 } : null;
-}
-
-/** A press on a sheet's delete icon (`in_470`): the plane goes (one step; what was drawn on it stays as it is). */
-export function doSheetDelete(s: AppState, ref: Ref): AppState {
-  const p = sceneOf(s.session).parts[ref];
-  if (p?.kind !== "plane" || !p.section) return s;
-  const session = run(s.session, { type: "deletePart", ref });
-  return select({ ...s, menu: null, sectionLive: null, sheetMove: s.sheetMove?.ref === ref ? null : s.sheetMove, session: { ...session, message: null } }, selectionOf(s.session).filter((r) => r !== ref));
-}
-
-/** A press on a sheet's eye icon: visible or invisible (an invisible sheet cannot be pointed at; it may still cut, `in_466`). */
-export function doSheetVisible(s: AppState, ref: Ref): AppState {
-  const p = sceneOf(s.session).parts[ref];
-  if (p?.kind !== "plane" || !p.section) return s;
-  const session = run(s.session, { type: "placePlane", ref, at: p.at, u: p.u, v: p.v, hidden: !p.hidden });
-  return { ...s, menu: null, session: { ...session, message: null } };
-}
-
-/** A press on a sheet's mode icon: the next mode (one step, so undo takes it back). */
-export function doSheetMode(s: AppState, ref: Ref): AppState {
-  const p = sceneOf(s.session).parts[ref];
-  if (p?.kind !== "plane" || !p.section) return s;
-  const next = ((modeOf(p) + 1) % 3) as SheetMode;
-  const session = run(s.session, { type: "placePlane", ref, at: p.at, u: p.u, v: p.v, ...MODE_FLAGS[next] });
-  return { ...s, menu: null, session: { ...session, message: null } };
+  if (!s.sketchOn || s.sketchOn.off) return null;
+  // an Offset plane being pulled: the cut goes with the plane, live (`in_2177`)
+  const dist = s.op?.kind === "offsetplane" ? valueOf(s.op) : null;
+  const by = s.op?.kind === "offsetplane" && s.op.normal && dist ? scale(normalize(s.op.normal), dist) : null;
+  return { ref: "sketch:cut" as Ref, centre: by ? (add(s.sketchOn.centre, by) as Vec3) : s.sketchOn.centre, n: s.sketchOn.n, extent: 60 };
 }
 
 /** A click on a sheet: it is selected, as a face is (its icon goes through its modes, `in_459`; the click no longer switches its cut, `in_416`). */
@@ -199,7 +174,6 @@ export function sectionQuad(centre: Vec3, n: Vec3, extent: number): Vec3[] {
 
 /** The plane a drag of one of its handles makes (`move:x` the mover's arrow along x, `rot:x` its ring about x, the very handles of a body's mover, `in_419`), from the plane as it was and the drag's value. */
 export function draggedSection(from: { at: Vec3; n: Vec3 }, id: string, value: number): { at: Vec3; n: Vec3 } {
-  if (id === "sheet:n") return { at: add(from.at, scale(from.n, value)) as Vec3, n: from.n }; // (the sheet's own arrow: along its normal, `in_459`)
   const k = "xyz".indexOf(id[id.indexOf(":") + 1]!) as 0 | 1 | 2;
   if (id.startsWith("rot:")) {
     const m = about(k, value);
@@ -225,26 +199,6 @@ export function typedSection(sec: { centre: Vec3; n: Vec3 }, field: number, valu
   return { ...sec, n: normalize(n) };
 }
 
-/** What the sheet's move icon has its handles in (`in_1129`): 0 the arrows along x, y, z that move it, 1 the rings about them that turn it. */
-export function sheetMoveOf(s: AppState, ref: Ref): 0 | 1 {
-  return s.sheetMove && s.sheetMove.ref === ref ? s.sheetMove.mode : 0;
-}
-
-/** A press on the move icon: the handles go between the arrows (move) and the rings (turn), as a body's do. */
-export function doSheetMove(s: AppState): AppState {
-  const sec = sectionNow(s);
-  if (!sec) return s;
-  return { ...s, sectionLive: null, moverSphere: false, sheetMove: { ref: sec.ref, mode: sheetMoveOf(s, sec.ref) === 0 ? 1 : 0 } };
-}
-
-/** A click on one of the three panes of the sheet's mover (`in_1129`): the plane lies across that axis, where its middle is, the half towards the camera (or the half it already faced, if it was already across that axis) cut away. */
-export function doSectionPane(s: AppState, k: 0 | 1 | 2): AppState {
-  const sec = sectionNow(s);
-  if (!sec) return s;
-  const sign = Math.abs(sec.n[k]!) > 0.5 ? Math.sign(sec.n[k]!) : dot(AXES[k]!, sub(position(s.cam), sec.centre)) >= 0 ? 1 : -1;
-  return placeSection({ ...s, moverSphere: false }, sec.centre, scale(AXES[k]!, sign) as Vec3);
-}
-
 /** What a click on the part under the pointer does to the plane while its sphere is selected (`in_1129`, as the mover's sphere goes where a click says): a corner or the centre of a circle is where the middle goes; a straight edge, its middle, and the plane stands across it; a flat face of a body, the place clicked
  * on it, the plane lying on it (facing out, so moving it in slices that side off); anything else curved, the place clicked. `hit` is where the click lands on a surface, when it lands on one. */
 export function sheetPlaceAt(sc: Scene, ref: Ref, hit: Vec3 | null, centre: Vec3, n: Vec3): { centre: Vec3; n: Vec3 } | null {
@@ -267,9 +221,17 @@ export function sheetPlaceAt(sc: Scene, ref: Ref, hit: Vec3 | null, centre: Vec3
   return null;
 }
 
-/** The pane of the sheet's mover that the plane lies across now (the one that is lit, `in_1129`), or null when the plane has been turned off the axes. */
-export function activePane(s: AppState): string | null {
-  const sec = sectionNow(s);
-  const k = sec ? sectionAxis(sec.n) : null;
-  return k === null ? null : `pane:${"xyz"[k]}`;
+/**
+ * A click on an arrow of the plane's orb (`in_2177`): the cut plane lies across that arrow (its normal is the arrow's, the half the arrow points to is cut away); the next click on the same arrow turns the cut round, so the other half is cut away.
+ * A plane that does not cut yet (an old one) cuts from the first click.
+ */
+export function doSectionArrow(s: AppState, k: 0 | 1 | 2): AppState {
+  const now = sectionNow(s);
+  const p = now ? sceneOf(s.session).parts[now.ref] : undefined;
+  if (!now || p?.kind !== "plane") return s;
+  const along = sectionAxis(now.n) === k;
+  const flip = along && !!p.cut ? !p.flip : false; // (already across this axis and cutting: the other half; else the half the arrow points to)
+  const g = planeFrom(now.centre, along ? now.n : (AXES[k] as Vec3), now.extent);
+  const session = run(s.session, { type: "placePlane", ref: now.ref, ...g, cut: true, flip });
+  return { ...s, sectionLive: null, session: { ...session, message: flip ? "the other half is cut away (click the arrow again to turn it back)" : "the plane lies across this arrow, the half it points to is cut away (click it again to turn the cut round)" } };
 }

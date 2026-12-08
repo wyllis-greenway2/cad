@@ -24,6 +24,10 @@ let sketchApply: ((on: Plane3 | null, focus?: string | null) => void) | null = n
 /** Put the open sketch into what was last built: what is drawn shows through the bodies, the other sketches fade (`in_2146`, `in_2151`). Works with no body in the scene too. */
 export const setSketchSeen = (on: Plane3 | null, focus?: string | null): void => { sketchApply?.(on, focus); };
 let sketchThroughNow: Plane3 | null = null;
+/** the material of the faded dashed sketches as last built */
+let fadedNow: THREE.LineDashedMaterial | null = null;
+/** The length of a dash of a measured arrow in the view as it is now: the faded sketches take it (`pen.dashed` has the dash and the gap of 0.7 of it). */
+export const setFadedDash = (dash: number): void => { if (fadedNow && dash > 0 && Math.abs(fadedNow.dashSize - dash) > dash * 1e-3) { fadedNow.dashSize = dash; fadedNow.gapSize = dash * 0.7; } };
 /** the sketch that is open (null: a new one, nothing drawn in it yet; undefined: no sketch is open): the other sketches are faded and dashed (`in_2151`) */
 let sketchFocusNow: string | null | undefined;
 const onPlane = (pl: Plane3, x: number, y: number, z: number): boolean => Math.abs((x - pl.at[0]) * pl.n[0] + (y - pl.at[1]) * pl.n[1] + (z - pl.at[2]) * pl.n[2]) < 5e-3;
@@ -62,8 +66,9 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   if (pairs.length) {
     // each sketch's lines are drawn in a group of their own, twice: as they are, and faded and dashed; while a sketch is open the sketches that are not it are shown the second way (`in_2151`)
     let extent = 1; for (let i = 0; i < pairs.length; i++) extent = Math.max(extent, Math.abs(pairs[i]!));
-    const dash = Math.max(0.6, extent / 16); // (the dashes keep the same look whatever the size of the drawing)
-    const faded = new THREE.LineDashedMaterial({ color: settings.theme.bodyEdge, transparent: true, opacity: 0.4, dashSize: dash, gapSize: dash * 0.8, depthWrite: false });
+    // the dash of a measured arrow (`pen.dashed`: the note ink, dashes of `cam.distance * 0.012` with gaps of 0.7 of that), so there is one faded dashed line in the whole picture (`in_2177`); the size is set each picture (`setFadedDash`)
+    const faded = new THREE.LineDashedMaterial({ color: settings.theme.sketch.note, dashSize: Math.max(0.6, extent / 16), gapSize: Math.max(0.6, extent / 16) * 0.7, depthWrite: false });
+    fadedNow = faded;
     const groups: { key: string; solid: THREE.LineSegments; dim: THREE.LineSegments }[] = [];
     for (const [key, list] of bySketch) {
       if (!list.length) continue;

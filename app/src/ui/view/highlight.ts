@@ -51,11 +51,7 @@ function fillTriangles(s: Scene, ref: Ref, kind: Kind, body: { vertices: Float32
   const p = s.parts[ref];
   if (!p) return null;
   if (p.origin === "world" && kind === "select") return null; // a world plane is never filled blue when picked (`in_116`); the hover ring still shows
-  if (p.kind === "plane" && p.section && p.extent !== undefined) { // a sheet (`in_466`): the blue disc follows the pointer over it as on every surface; picked, it is not filled
-    if (kind !== "hover") return null;
-    const q = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, b]) => [p.at[0] + p.u[0] * a! * p.extent! + p.v[0] * b! * p.extent!, p.at[1] + p.u[1] * a! * p.extent! + p.v[1] * b! * p.extent!, p.at[2] + p.u[2] * a! * p.extent! + p.v[2] * b! * p.extent!]);
-    return [...q[0]!, ...q[1]!, ...q[2]!, ...q[0]!, ...q[2]!, ...q[3]!];
-  }
+  if (p.kind === "plane" && p.section && p.extent !== undefined) return null; // a cross section plane is only its frame, never filled (`in_2177`)
   if (p.kind === "body" && body && ranges) { // one body of several: all its triangles, from the kernel's faces of it
     const tris: number[] = [];
     for (const [start, count] of ranges) for (let k = start; k < start + count; k++) { const ix = body.triangles[k]!; tris.push(body.vertices[ix * 3]!, body.vertices[ix * 3 + 1]!, body.vertices[ix * 3 + 2]!); }

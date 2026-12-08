@@ -51,7 +51,7 @@ import type { AppState } from "./state.ts";
 import { activeOp, movePivot, movePivotTo, gizmoOf } from "./handles.ts";
 import { reopenRound, reopenExtrude, reopenRevolve, reopenMotion, reopenHollow, reopenLoft, reopenSweep, reopenMirror } from "../roundedit.ts";
 import { withPose, orientApply, moverOp, putMover, hasOrb } from "./pose.ts";
-import { doPlaneNew, doSheetMode, doSheetVisible, doSheetDelete, doSheetMove, typedSection, placeSection, sectionNow } from "./section.ts";
+import { doPlaneNew, typedSection, placeSection, sectionNow } from "./section.ts";
 import type { Vec3 } from "../../math/vec.ts";
 import { sub } from "../../math/vec.ts";
 import { loftStartTyped } from "../loft.ts";
@@ -553,13 +553,9 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "hollow:invert" && s.op?.kind === "hollow" && s.op.hollowMode && s.op.hollowMode !== "closed") return { ...s, op: { ...s.op, hollowMode: s.op.hollowMode === "keep" ? "open" : "keep" }, session: { ...s.session, message: null } };
   if (id === "view:section") return doPlaneNew(closed, true);
   if (id === "world:toggle") return { ...closed, worldHidden: !s.worldHidden };
-  if (id.startsWith("sheet:delete:")) return doSheetDelete(closed, id.slice(13) as never);
-  if (id.startsWith("sheet:visible:")) return doSheetVisible(closed, id.slice(14) as never);
   if (id.startsWith("body:play:")) return doBodyPlay(closed, id.slice(10) as Ref); // (the play button on a body that is hooked up to an animation, `in_876`)
   if (id.startsWith("body:sketch:")) { const st = id.slice(12); return { ...closed, showSketch: s.showSketch === st ? null : st }; } // (the pencil on a body: the sketch it was made from is shown, or put away again, `in_1954`)
   if (id.startsWith("body:eye:")) return doBodyEye(closed, id.slice(9) as Ref); // (the eye on a body, `dec_hidden_bodies`)
-  if (id.startsWith("sheet:mode:")) return doSheetMode(closed, id.slice(11) as never);
-  if (id === "sheet:move") return doSheetMove(closed);
   if (id === "view:hide") { // the selected bodies are hidden (the eye of a body is in the View menu, `in_697`)
     const sc = sceneOf(s.session);
     const refs = selectedBodies(sc, selectionOf(s.session));
