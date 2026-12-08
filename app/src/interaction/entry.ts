@@ -1,6 +1,5 @@
 // What the view shows while a tool or an operation is running: the figure or prism being made and the number chip. Derived from the state; nothing here changes it.
 import { modelCutsBody } from "../operation/modelkinds.ts";
-import { normalAngle } from "./control/section.ts";
 import { localOf } from "../operation/part.ts";
 import { roundedText } from "../shared/numbers.ts";
 import { lengthText, unitName, units } from "../shared/units.ts";
@@ -189,18 +188,6 @@ export function mirrorEntries(op: Op, g: Gizmo | null): Entry[] {
   const k = op.mirrorAxis ?? 0;
   const arrow = g.handles.find((h) => h.id === `mir:${"xyz"[k]}`);
   return arrow ? [{ fields: [{ label: `Mirror plane along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: roundedText(op.mirrorAt[k]!), active: true, typed: false, index: k, unit: "mm" }], unit: "mm", at: arrow.points.at(-1)!, from: g.centre }] : [];
-}
-export function sectionEntries(sec: { at: Vec3; n: Vec3 }, g: Gizmo | null, chosen: string | null): Entry[] {
-  if (!g || !chosen) return []; // (as for a body: the number of the arrow or ring that is taken, not of all of them, `in_419`)
-  return ([0, 1, 2] as const).flatMap((k) => {
-    const moving = chosen === `move:${"xyz"[k]}`;
-    if (!moving && chosen !== `rot:${"xyz"[k]}`) return [];
-    const h = g.handles.find((x) => x.id === chosen);
-    if (!h) return [];
-    const head = h.points[Math.floor(h.points.length / 8)]!;
-    const at = moving ? h.points.at(-1)! : add(g.centre, scale(sub(head, g.centre), 1.25)); // (the number of a ring stands a little further out than its arrowhead, `in_436`)
-    return [{ fields: [{ label: moving ? `Where the plane is along ${"XYZ"[k]}` : `The angle of the plane about ${"XYZ"[k]}`, short: "XYZ"[k]!, value: roundedText(moving ? sec.at[k]! : normalAngle(sec.n, k)), active: false, typed: false, index: moving ? k : 3 + k }], unit: moving ? "mm" : "°", at, ...(moving ? { from: g.centre } : {}) }];
-  });
 }
 /**
  * The number bubble of a revolve's arrow that is taken (`in_531`): at the tip of a position arrow (`piv:`) the orb's place along that axis (its distance from the origin along that arrow's axis, which is the world coordinate when the orb is not turned; typed to put it: field 10 + the axis), at the tip of a

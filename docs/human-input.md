@@ -8525,5 +8525,8 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 (asks: the tip of each two-distance arrow to stand at its distance and follow it as it is pulled)
 
 ## in_2186 — 2026-12-08 — directive
+> okay that is fine, we can have four total, the mover orb, and the other 3 handles. yes start with the cross section plane
+(asks: four kinds of handle set in all: the mover orb and the three other sets (pull, round / chamfer, joint); the one-orb work to begin with the cross section plane)
+
 > @"/root/.claude/uploads/5763179c-3770-568a-86c3-8942ec16aa5b/f3f4f276-Screencast_from_2026-12-08_09-32-13.webm" still shaikes
 (asks: the two-distance arrows still shake; with a screen recording)

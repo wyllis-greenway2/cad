@@ -51,7 +51,7 @@ import type { AppState } from "./state.ts";
 import { activeOp, movePivot, movePivotTo, gizmoOf } from "./handles.ts";
 import { reopenRound, reopenExtrude, reopenRevolve, reopenMotion, reopenHollow, reopenLoft, reopenSweep, reopenMirror } from "../roundedit.ts";
 import { withPose, orientApply, moverOp, putMover, hasOrb } from "./pose.ts";
-import { doPlaneNew, typedSection, placeSection, sectionNow } from "./section.ts";
+import { doPlaneNew, sectionNow } from "./section.ts";
 import type { Vec3 } from "../../math/vec.ts";
 import { sub, add, scale, dot, normalize } from "../../math/vec.ts";
 import { loftStartTyped } from "../loft.ts";
@@ -376,15 +376,10 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
     const slot = (["typed", "endTyped"] as const)[field]!; return { ...s, op: { ...s.op, [slot]: text, varField: field } };
   }
   const mover = s.op ?? activeOp(s);
-  if (mover && mover.kind === "move" && (mover.target === "body" || mover.target === "plane") && !s.repeat && !s.tool && field >= 0 && field < 3) {
+  if (mover && mover.kind === "move" && (mover.target === "body" || mover.target === "plane" || mover.target === "sheet") && !s.repeat && !s.tool && field >= 0 && field < 3) {
     // the bubble on one of the move arrows (`in_215`): a distance typed along that axis; another axis starts again
     const same = mover.axis === field;
     return { ...s, op: { ...mover, auto: false, axis: field as 0 | 1 | 2, typed: text, typedBase: motionOpen(mover) ? 0 : moveOffset(sceneOf(s.session), mover)[field]!, ...(same ? {} : { value: null }) } };
-  }
-  const sec = sectionNow(s);
-  if (sec && !s.op && !s.repeat && !s.tool && field >= 0 && field <= 6) { // a number typed for the cross section plane (`in_395`)
-    const n = field < 3 || field === 6 ? typedLength(text) : typedNumber(text); // (a place is a length, a turn is degrees)
-    return n === null ? s : placeSection(s, ...(() => { const t = typedSection(sec, field, n); return [t.centre, t.n] as [Vec3, Vec3]; })());
   }
   if (s.op?.kind === "scale" && s.op.axes && field >= 0 && field <= 2) { // a number typed for one axis of a scale along axes (`in_390`)
     const n = typedNumber(text);
@@ -422,7 +417,7 @@ export function doEscape(s: AppState): AppState {
   if (s.awaiting) return { ...s, awaiting: null, session: { ...s.session, message: null } }; // (the item that waited for a selection is given up, `in_951`)
   if (s.picking && !s.op) return { ...s, picking: null, session: { ...s.session, message: null } }; // (the operation that was waiting for what to click is given up, `in_464`)
   if (s.moverSphere) return cancelOrient(s); // (the mover is put back as it was, `in_421`)
-  if (sectionNow(s) && !s.tool && !s.op && !s.repeat) return { ...s, sectionLive: null, session: { ...s.session, click: { ...s.session.click, selection: [] }, message: null } }; // (the plane is let go, as a tool is put away: it stays as a plane in the part, `in_394`, `in_396`)
+  if (sectionNow(s) && !s.tool && !s.op && !s.repeat) return { ...s, session: { ...s.session, click: { ...s.session.click, selection: [] }, message: null } }; // (the plane is let go, as a tool is put away: it stays as a plane in the part, `in_394`, `in_396`)
   if (s.tape && !s.tool && !s.op && !s.repeat && !s.cut) return { ...s, tape: false, session: { ...s.session, message: null } }; // (the tape measure is put away first, `in_338`)
   if (s.cut) return { ...s, cut: null, session: { ...s.session, message: null } };
   if (s.focus && !s.tool && !s.op) return { ...s, focus: null };
