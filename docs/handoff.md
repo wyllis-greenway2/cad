@@ -6960,3 +6960,6 @@ Two-distance chamfer kept on a face push, by the edge (`in_2202`, `in_2203`). Th
 
 ## Handoff 1861
 `in_2205`: a question, no code. Offset plane (`in_2143`/`in_2144`) makes a new plane at the distance, and the sketches already on the first plane stay on it (`operations.ts` `offsetplane` is an `addPart`). The human expects the sketches on a plane to come with it when the plane's position is adjusted. Asked which case: (a) Offset plane from a plane that has sketches, (b) moving an existing plane (mover). Not built until answered.
+
+## Handoff 1862
+`in_2206`: a design question, no code. Answer given: moving a plane as a group move of its sketches and bodies is a real option, but it is not the model of `dec_normal_cad_sketches` (a body's move is a step on top and moves no sketch; a sketch-to-body constraint lapses instead of holding, stage 5, which gave up the refusal of `in_205`), so building it would need a `question` entry first. It does not cover: bodies fused or cut from sketches of other planes, planes derived from this plane, steps that fail when the kernel remakes them, lasting names that no longer match. A dry run (solver for constraints, kernel for the remake) before accepting the move, with a list of what breaks, would cover more. Awaiting the human's choice.

@@ -8610,3 +8610,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2205 — 2026-12-08 — directive
 > okay if I edit a sketch that already has sketches on it, then I ajust the position of the sketch plane, shouldn't it bring all sketches with it on that plane?
 (asks whether moving a sketch plane that already has sketches on it should carry those sketches; the AI explained how Offset plane works now and asked which case was meant, no change made)
+
+## in_2206 — 2026-12-08 — directive
+> would it be cleaner to move all sketches, and move all bodies as actual body moves? which normally goes through the constraint system to prevent breakages? and then it could stop the plane movement if it would be put into a bad state and or offer the delete constraints button to free it up? Would that solve all situations where moving a plane could put things into a bad state?
+(asks whether moving a plane should move its sketches and the bodies as real body moves through the constraint system, stopping the move or offering to delete constraints, and whether that covers every bad state; the AI answered, nothing built)
