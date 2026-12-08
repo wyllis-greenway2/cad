@@ -1,4 +1,4 @@
-// What a selected face can do when it is pushed or pulled, worked out once (`dec_edge_round_description`, `in_2238`). Readers read `Op.face`; none of them tests flag combinations.
+// What a selected face can do when it is pushed or pulled, worked out once (`dec_edge_round_description`, `in_2241`). Readers read `Op.face`; none of them tests flag combinations.
 import type { Ref } from "../shared/ref.ts";
 import type { Scene } from "./scene.ts";
 import type { Part } from "./part.ts";

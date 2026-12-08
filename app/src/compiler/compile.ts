@@ -87,7 +87,9 @@ export function compile(scene: Scene, kernel: Kernel): CompileOutcome {
   const known = settled.get(scene);
   const solved = known ? { ...known, scene, moves: [] } : solveScene(scene);
   const T1 = performance.now();
-  const { graph, errors } = buildGraph(withDerived(solved.scene)); // (a step may name a piece of a cut figure, which exists only once the faces are derived from the solved drawing)
+  const { graph: graph0, errors } = buildGraph(withDerived(solved.scene));
+  const sheets0 = cuttingSheets(solved.scene);
+  const graph: KernelGraph = sheets0.length ? { ...graph0, sheets: sheets0.map((h) => ({ at: [h.at[0], h.at[1], h.at[2]] as [number, number, number], n: [h.n[0], h.n[1], h.n[2]] as [number, number, number] })) } : graph0; // (the kernel cuts the body at the sheets itself, for faces that lie on the true surface, `in_2240`) // (a step may name a piece of a cut figure, which exists only once the faces are derived from the solved drawing)
   const T2 = performance.now();
   // (a model with nothing for the kernel asks it nothing; what the kernel drew last is put away by the page when such a model is what is drawn, `in_951`, not here: the picture of a size being dragged takes the step back to work
   // out each size, and that emptied what was drawn between the kernel's answers, so the body went and came back all through the drag, `in_1942`)

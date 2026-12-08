@@ -8737,6 +8737,16 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > approve it, do all three stages
 (approves `dec_edge_round_description` and asks for all three of its stages to be built)
 
-## in_2238 — 2026-12-08 — approval
+## in_2238 — 2026-12-08 — question
+> okay the real fix sounds good, but also are we sure that we dont have a sketching snapping problem? did the sketch actually snap exactly to the surface? and if so, you are saying that the instructions essentially said to cut a revolve exactly to the surface of the cylinder but the mesh was causing the problem? why did we ever use the mesh at all?
+
+## in_2239 — 2026-12-08 — question
+> yes it sounds like we need to build the exact version, but would it be fast?
+
+## in_2240 — 2026-12-08 — approval
+> yes go ahead and build it
+(approves building the exact cut face: the kernel's own section of the solid, `in_2238`, `in_2239`)
+
+## in_2241 — 2026-12-08 — approval
 > do the same for faces
 (answers choice 3 of `dec_edge_round_description`: the same rule for what a pushed or pulled face can do)

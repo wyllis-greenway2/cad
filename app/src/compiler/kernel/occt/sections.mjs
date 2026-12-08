@@ -1,0 +1,93 @@
+// THE EXACT CUT FACE (`in_2240`): where a sheet that is cutting passes through a body, the face of the cut made by the kernel from the solid itself, so its edges lie on the true surfaces (a wall's cut is the
+// wall's own line, not a chord of its meshing: `operation/cutface.ts` slices the triangles, which leaves an edge up to a few hundredths of a millimetre inside a round wall, and a sketch closed on it, turned about
+// a line, then leaves a skin or fails as an invalid body). Plain data out, in the shape of `operation/cutface.ts`'s `CutFace` (its `loops` are not given: nothing reads them).
+//
+// The body is cut by the half-space each sheet leaves (a big cylinder on the sheet's plane), the faces of the result that lie in the sheet's plane and face out of it are the cut, and their edges are read as they
+// are: a line, an arc (or a whole circle as two half arcs, as the mesh version makes them) and, for anything else (an ellipse where a plane cuts a cylinder aslant, a spline), short straight pieces whose ends are on the curve.
+import { makeCylinder, measureArea, measureVolume } from "replicad";
+import { facesOf, edgesOf } from "./topo.mjs";
+import { box as boxOf } from "./bodies.mjs";
+
+const HAIR = 2e-5; // (the plane is taken a hair to the cut-away side, as `cutface.ts` does: a plane through a face of the body still cuts cleanly)
+const MAX_FACES = 500; // (a body of more faces than this is left to the mesh: the boolean is the dearer for it)
+const CHORDS = 32; // (the pieces of an edge that is neither a line nor a circle)
+const unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); };
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const pt = (v) => [v.x, v.y, v.z];
+
+/** The half of space a sheet leaves, as a solid big enough to hold `body`: the cylinder on the plane, standing on the kept side. */
+function keptHalf(sheet, lo, hi, shift) {
+  const n = unit(sheet.n);
+  const d = dot(n, sheet.at) + shift;
+  const centre = [0, 1, 2].map((i) => (lo[i] + hi[i]) / 2);
+  const diag = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+  const k = dot(n, centre) - d;
+  const base = centre.map((c, i) => c - n[i] * k);
+  return makeCylinder(diag + 1, 2 * diag + 2, base, n.map((x) => -x));
+}
+
+/** The faces the sheet cuts out of `shape` (one solid), less what the `others` cut away: null when the kernel cannot say (the mesh's cut is used then). */
+export function sectionOf(shape, sheet, others) {
+  if (facesOf(shape).length > MAX_FACES) return null;
+  const { min: lo, max: hi } = boxOf(shape);
+  const n = unit(sheet.n);
+  const d = dot(n, sheet.at);
+  let work = shape;
+  for (const o of others) { work = work.intersect(keptHalf(o, lo, hi, 0)); if (!(measureVolume(work) > 1e-9)) return []; }
+  const kept = work.intersect(keptHalf(sheet, lo, hi, HAIR));
+  const keptVolume = measureVolume(kept);
+  if (!(keptVolume > 1e-9)) return [];
+  const onto = (p) => { const k = dot(n, p) - d; return [p[0] - n[0] * k, p[1] - n[1] * k, p[2] - n[2] * k]; }; // (a point of the cut, on the sheet's plane)
+  const faces = [];
+  let area = 0;
+  for (const f of facesOf(kept)) {
+    if (f.geomType !== "PLANE") continue;
+    const nrm = unit(pt(f.normalAt()));
+    if (dot(nrm, n) < 1 - 1e-6 || Math.abs(dot(n, pt(f.center)) - (d + HAIR)) > 1e-5) continue;
+    const edges = [];
+    for (const e of edgesOf(f)) { // (the edges of the face, the outside and the holes alike)
+      {
+        const a = onto(pt(e.startPoint)), b = onto(pt(e.endPoint));
+        const type = e.geomType;
+        if (type === "LINE") { edges.push({ a, b }); continue; }
+        if (type === "CIRCLE") {
+          const ci = e._geomAdaptor().Circle();
+          const c = ci.Location();
+          const center = onto([c.X(), c.Y(), c.Z()]);
+          const radius = ci.Radius();
+          const whole = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-6;
+          const at = (t) => onto(pt(e.pointAt(t)));
+          if (whole) { // (a whole circle is two half arcs that know each other, as the mesh's are)
+            const m = at(0.5);
+            edges.push({ a, b: m, arc: { center, normal: n, radius, mid: at(0.25) }, half: true }, { a: m, b, arc: { center, normal: n, radius, mid: at(0.75) }, half: true });
+          } else edges.push({ a, b, arc: { center, normal: n, radius, mid: at(0.5) } });
+          continue;
+        }
+        let prev = a;
+        for (let i = 1; i <= CHORDS; i++) { const q = i === CHORDS ? b : onto(pt(e.pointAt(i / CHORDS))); edges.push({ a: prev, b: q }); prev = q; }
+      }
+    }
+    const m = f.mesh({ tolerance: 0.02, angularTolerance: 0.3 });
+    const tris = [];
+    for (const ix of m.triangles) { const p = onto([m.vertices[ix * 3], m.vertices[ix * 3 + 1], m.vertices[ix * 3 + 2]]); tris.push(p[0], p[1], p[2]); }
+    if (!tris.length || !edges.length) continue;
+    area += measureArea(f);
+    faces.push({ n, d, loops: [], edges, mesh: tris });
+  }
+  // (material on both sides of the plane: a plane that only touches the body, or lies in a face of it, cuts nothing new; the slab a hair thick that such a plane leaves is not a cut)
+  if (!faces.length || keptVolume < area * 1e-3) return [];
+  return faces;
+}
+
+const kept = new Map(); // (the cut of a body by the sheets, by the body's identity and the sheets: a body that a change did not touch is not cut again)
+export function sectionsOf(lump, key, sheets) {
+  const id = `${key}|${JSON.stringify(sheets)}`;
+  const known = kept.get(id);
+  if (known) { kept.delete(id); kept.set(id, known); return known; }
+  let made;
+  try { made = sheets.map((s, i) => sectionOf(lump, s, sheets.filter((_, j) => j !== i))); } catch { made = null; }
+  if (made && made.some((m) => m === null)) made = made.map((m) => m ?? undefined);
+  kept.set(id, made);
+  while (kept.size > 100) kept.delete(kept.keys().next().value);
+  return made;
+}

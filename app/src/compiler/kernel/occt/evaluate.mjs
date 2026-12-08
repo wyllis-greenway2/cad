@@ -8,6 +8,7 @@ import { writeIgesFile } from "./igesio.mjs";
 import { facesOf, edgesOf } from "./topo.mjs";
 import { lumpsOf, lumpsByName, solidKey, box as boxOf } from "./bodies.mjs";
 import { cornerEdges } from "../../../shared/sharp.mjs";
+import { sectionsOf } from "./sections.mjs";
 
 const described = new Map();
 const lumpDescribed = new Map();
@@ -403,7 +404,17 @@ export function evaluate(graph, tess = { tolerance: 0.05, angular: 0.3 }) {
       while (described.size > 6) described.delete(described.keys().next().value);
     }
   }
-  return { ops, finalId: present?.id ?? null, ...(present?.faceNames ? { faceNames: present.faceNames.map((m) => ({ name: m.name, ...(m.kind === "cyl" ? { kind: m.kind, o: [...m.o], r: m.r } : m.kind === "surf" ? { kind: m.kind, type: m.type, lo: [...m.lo], hi: [...m.hi] } : {}), n: [...m.n], c: [...m.c] })), edgeNames: (present.edgeNames ?? []).map((m) => ({ name: m.name, a: [...m.a], b: [...m.b], mid: [...m.mid] })) } : {}), volume: vol, bbox, bodies, faces, edges, vertices, totalMs: performance.now() - t0, mesh, ...(describeInfo ? { describe: describeInfo } : {}), ...(vertexBodies ? { vertexBodies } : {}), perf: { ops: tCompile - t0, box: tBox, mesh: tMesh - tCompile - tBox, faces: tFaces - tMesh, edges: performance.now() - tFaces } };
+  // the cut faces of the sheets that are cutting, made from the solid itself (`in_2240`): one list for each body, one for each sheet; a body or sheet the kernel could not cut has none, and the page cuts its mesh instead
+  let sections = null;
+  if (present && graph.sheets?.length && !lite && !tess.draft) {
+    try {
+      const ls = lumpsOf(present.shape);
+      const bodyOf = new Map((present.markers ?? []).map((m, bi) => [m.lump, bi]));
+      sections = [];
+      ls.forEach((l, li) => { const bi = ls.length > 1 ? bodyOf.get(li) : 0; if (bi !== undefined) sections[bi] = sectionsOf(l, solidKey(l), graph.sheets) ?? undefined; });
+    } catch { sections = null; }
+  }
+  return { ops, finalId: present?.id ?? null, ...(sections ? { sections, sectionSheets: graph.sheets } : {}), ...(present?.faceNames ? { faceNames: present.faceNames.map((m) => ({ name: m.name, ...(m.kind === "cyl" ? { kind: m.kind, o: [...m.o], r: m.r } : m.kind === "surf" ? { kind: m.kind, type: m.type, lo: [...m.lo], hi: [...m.hi] } : {}), n: [...m.n], c: [...m.c] })), edgeNames: (present.edgeNames ?? []).map((m) => ({ name: m.name, a: [...m.a], b: [...m.b], mid: [...m.mid] })) } : {}), volume: vol, bbox, bodies, faces, edges, vertices, totalMs: performance.now() - t0, mesh, ...(describeInfo ? { describe: describeInfo } : {}), ...(vertexBodies ? { vertexBodies } : {}), perf: { ops: tCompile - t0, box: tBox, mesh: tMesh - tCompile - tBox, faces: tFaces - tMesh, edges: performance.now() - tFaces } };
 }
 
 /**

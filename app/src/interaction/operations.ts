@@ -159,7 +159,7 @@ export interface Op {
   /** a fillet of one edge whose size changes along it (`in_406`): `value` is the size at the start of the edge and `endTyped` (empty: the same) the size at its other end */
   /** what can be done to the edges chosen (`dec_edge_round_description`): which can be rounded, the sizes they can take, the largest size, the faces a first distance can lie along; made once by `startOp` */
   round?: RoundCaps;
-  /** what the face pushed or pulled can do (`operation/facecaps.ts`, `in_2238`): its class and the choices the bar offers */
+  /** what the face pushed or pulled can do (`operation/facecaps.ts`, `in_2241`): its class and the choices the bar offers */
   face?: FaceCaps;
   variable?: boolean;
   endTyped?: string;
@@ -304,7 +304,7 @@ export function surfaceAxes(scene: Scene, part: Part | undefined): [Vec3, Vec3, 
 export function startOp(scene: Scene, selection: readonly Ref[], kind: OpKind, view: ViewAxes | null = null): StartResult {
   const r = startOpOf(scene, selection, kind, view);
   if (!r.ok || r.op.kind !== "pushpull") return r;
-  const fc = faceCapabilities(scene, r.op.parts); // (what the face can do is worked out once, `in_2238`: the readers read `op.face`, they do not test flags)
+  const fc = faceCapabilities(scene, r.op.parts); // (what the face can do is worked out once, `in_2241`: the readers read `op.face`, they do not test flags)
   return fc.ok ? { ok: true, op: { ...r.op, face: fc.caps } } : r;
 }
 function startOpOf(scene: Scene, selection: readonly Ref[], kind: OpKind, view: ViewAxes | null = null): StartResult {

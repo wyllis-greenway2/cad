@@ -4,7 +4,7 @@ export type Vec = [number, number, number];
 
 import type { Scene } from "../../operation/scene.ts";
 export interface KernelOp { id: string; type: string; [key: string]: unknown }
-export interface KernelGraph { params: Record<string, number>; ops: KernelOp[]; /** the flat faces of the body are given names that last through the steps (`dec_stable_reference_mechanism`) */ names?: boolean }
+export interface KernelGraph { params: Record<string, number>; ops: KernelOp[]; /** the flat faces of the body are given names that last through the steps (`dec_stable_reference_mechanism`) */ names?: boolean; /** the sheets that are cutting the view: the kernel makes their cut faces from the solid itself (`in_2240`) */ sheets?: { at: Vec; n: Vec }[] }
 
 export interface KernelEdge { type: string; body?: number; pts: Float32Array; a: Vec; b: Vec; mid: Vec; /** an edge that is (part of) a circle: its circle */ circle?: { center: Vec; normal: Vec; radius: number; /** the same circle's numbers unrounded (what a sketch is held to) */ exact?: { center: Vec; radius: number } } }
 export interface KernelFace { start: number; count: number; body?: number; type?: string; n?: Vec; d?: number; axis?: number; [key: string]: unknown }
@@ -28,6 +28,10 @@ export interface KernelResult {
   trip?: { waitMs: number; tripMs: number; messageMs: number; /** the request on its way to the thread (the graph copied, and the thread busy with something else), what the thread itself took from taking the request to sending the answer, and the answer on its way back (the copy, and the page's own thread busy drawing) */ toThreadMs?: number; threadMs?: number; backMs?: number };
   /** with several bodies: for each corner, the place of the body it is a corner of in `bodies` (the first, where two bodies share a place) */
   vertexBodies?: number[];
+  /** with `graph.sheets`: the exact cut faces, for each body (its place in `bodies`) and each sheet, as `operation/cutface.ts` gives them; an entry that is missing is cut from the mesh instead */
+  sections?: ({ n: Vec; d: number; loops: Vec[][]; edges: { a: Vec; b: Vec; arc?: { center: Vec; normal: Vec; radius: number; mid: Vec }; half?: true }[]; mesh: number[] }[] | undefined)[][] | undefined[];
+  /** the sheets the sections were made for: they are used only if these are the sheets asked about */
+  sectionSheets?: { at: Vec; n: Vec }[];
   totalMs: number;
   /** where the time went (ms): working the operations out, meshing the body, classifying its faces, its edges (`in_216`) */
   perf?: { ops: number; box?: number; mesh: number; faces: number; edges: number };
