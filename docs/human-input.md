@@ -8887,3 +8887,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2281 — 2026-12-08 — approval
 > I will take your recommendations, you know better then me with this, I want it to be a real cad system, and I want to build it right from the start
 (approves S1, ellipse and spline first, old files untouched, body edges only, as set out after in_2280)
+
+## in_2282 — 2026-12-08 — directive
+> yes run the testing session now
