@@ -8426,3 +8426,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2162 — 2026-12-08 — approval
 > okay c1 faint is great, lets go with that, please apply the new icons
 (approves: the knife C1 with the blade faint through the front circle (low strength) as the cross-section icon; apply the new icons)
+
+## in_2163 — 2026-12-08 — directive
+> okay the cross section on the sketch (now called cut to view) should be the same cross section tool and icon as cross section, it just happens to cut to sketch plane when offered in the sketch tool. Also The sketches still don't show through and interat through a body as if the body isn't there. Also I thought we were going to build a feature on the sketch where it can offset the sketch plane from the sketching plane you selected? also I still do not see the other sketches going faded and dashed when I enter a new sketch? What happened to all these things we agreed to build?
+(asks: the sketch bar's cut-to-view button to be the Cross section tool with its icon; sketches to show and be picked through a body; the offset-plane feature in the sketch; the other sketches faded and dashed when a new sketch is entered; reports the last three not seen; two screenshots)

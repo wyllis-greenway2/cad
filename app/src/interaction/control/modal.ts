@@ -155,6 +155,7 @@ function beginOp(s0: AppState, kind: OpKind, now = 0, over: Ref | null = null): 
   return IS_SKETCH_OP[kind] ? facePlane(started, over, now) : started;
 }
 export function doBegin(s: AppState, name: Extract<Intent, { type: "begin" }>["name"], now = 0): AppState {
+  if (name === "offsetplane" && s.sketchOn) return beginOp({ ...s, tool: null, session: { ...s.session, click: { ...s.session.click, selection: [s.sketchOn.ref] } } }, "offsetplane", now); // (from the sketch bar: the plane being sketched on is the one it is offset from, `in_2143`)
   return isSketchTool(name) ? beginTool(s, name, now) : beginOp(s, name, now);
 }
 

@@ -5,7 +5,7 @@ import { choiceRow, roundButton, onPress, windowFrame, WINDOW, ICON_AT } from ".
 import { slot, SLOT } from "./slot.ts";
 import type { Option } from "../interaction/options.ts";
 
-export function createToolChip(host: HTMLElement, cancel: () => void, apply: () => void, pick: (o: Option) => void = () => {}, undo: () => void = () => {}, redo: () => void = () => {}, exitSketch: () => void = () => {}, cutView: () => void = () => {}, keepSquare: () => void = () => {}, normalTo: () => void = () => {}) {
+export function createToolChip(host: HTMLElement, cancel: () => void, apply: () => void, pick: (o: Option) => void = () => {}, undo: () => void = () => {}, redo: () => void = () => {}, exitSketch: () => void = () => {}, cutView: () => void = () => {}, offsetPlane: () => void = () => {}, keepSquare: () => void = () => {}, normalTo: () => void = () => {}) {
   const chip = document.createElement("div");
   chip.style.cssText = "position:fixed;z-index:7;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;min-height:48px;box-sizing:border-box;padding:6px 16px;background:#fff;color:#2b2b2d;border-top:1px solid #d6d7db;box-shadow:0 -2px 10px rgba(0,0,0,.08);user-select:none;-webkit-user-select:none;touch-action:manipulation"; // (the operation bar is the full width strip at the bottom, above the Undo X Y Z Redo row, `in_2125`)
   const icon = document.createElement("span");
@@ -27,17 +27,20 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   leave.title = "Exit sketch: the view is whole again";
   leave.style.cssText = "display:none;border:0;border-radius:14px;padding:5px 12px;font:600 13px system-ui,sans-serif;background:#eef0f2;color:#2b2b2d;border:1px solid #cfd0d4;cursor:pointer;white-space:nowrap";
   leave.addEventListener("click", (e) => { e.stopPropagation(); exitSketch(); });
-  // the cut view on and off while sketching (`in_1377`): the same icon as the cross section plane's
-  const cutB = round("sectionHalf", "Cut view: on", cutView);
+  // the cut view on and off while sketching (`in_1377`): the same cross section as the ring's, here along the sketch plane
+  const cutB = round("section", "Cross section", cutView);
   cutB.style.display = "none";
   // the view kept square to the plane being sketched on (`in_1385`): lit while it is on
+  // a plane at a distance from the sketch plane, to sketch on instead (`in_2143`): the ring's Offset plane, started from the bar
+  const offsetB = round("offsetplane", "Offset plane: sketch on a plane at a distance from this one", offsetPlane);
+  offsetB.style.display = "none";
   const squareB = round("squareLock", "Keep the view square to the sketch", keepSquare);
   squareB.style.display = "none";
   const ON_ICON = "#0f8f8b";
   // turn the view square to the sketch plane now, once (`in_2147`): beside the cut and the keep-square buttons
   const normalB = round("normalTo", "Turn the view square to the sketch", normalTo);
   normalB.style.display = "none";
-  chip.append(icon, words, options, tick, x, cutB, normalB, squareB, leave);
+  chip.append(icon, words, options, tick, x, cutB, offsetB, normalB, squareB, leave);
   host.appendChild(chip);
   const tickBase = tick.style.background;
   /** green, fading out: "this is there to press" (`in_283`) */
@@ -66,7 +69,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
     } else {
       slot.leave("tool"); win.style.display = "none";
       words.style.whiteSpace = "nowrap"; words.style.flex = ""; options.style.flexWrap = ""; options.style.padding = "";
-      chip.append(icon, words, options, tick, x, cutB, normalB, squareB, leave);
+      chip.append(icon, words, options, tick, x, cutB, offsetB, normalB, squareB, leave);
     }
   };
   /** more than this many options, or this many letters in them, do not fit a strip: the operation is a window */
@@ -84,10 +87,11 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
       cutB.style.display = sketching ? "flex" : "none";
       squareB.style.display = sketching ? "flex" : "none";
       normalB.style.display = sketching ? "flex" : "none";
+      offsetB.style.display = sketching ? "flex" : "none";
       squareB.style.color = keep ? ON_ICON : ""; // (on: the icon in the colour; off: the plain icon; faded is only for what cannot be pressed, `in_2153`)
       squareB.title = keep ? "The view is kept square to the sketch (click to let it turn again)" : "Keep the view square to the sketch (turns to it now, and stays)";
       cutB.style.color = cutOn ? ON_ICON : "";
-      cutB.title = cutOn ? "Cut view: on (click to see the whole part)" : "Cut view: off (click to cut along the sketch plane)";
+      cutB.title = cutOn ? "Cross section along the sketch plane: on (click to see the whole part)" : "Cross section along the sketch plane: off (click to cut the view along it)";
       chip.style.display = on || sketching ? "flex" : "none";
       if (!on) { madeSeen = 0; shown = ""; optionsShown = ""; icon.style.display = "none"; tick.style.display = x.style.display = "none"; options.style.display = "none"; words.style.display = "none"; toWindow(false); return false; }
       icon.style.display = "inline-flex";
