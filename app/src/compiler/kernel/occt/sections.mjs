@@ -7,7 +7,8 @@
 import { makeCylinder, measureArea, measureVolume } from "replicad";
 import { facesOf, edgesOf } from "./topo.mjs";
 import { box as boxOf } from "./bodies.mjs";
-import { fitHyperbola } from "./conic.mjs";
+import { hyperbolaOfCone } from "./conic.mjs";
+import { getOC } from "replicad";
 
 const HAIR = 2e-5; // (the plane is taken a hair to the cut-away side, as `cutface.ts` does: a plane through a face of the body still cuts cleanly)
 const MAX_FACES = 500; // (a body of more faces than this is left to the mesh: the boolean is the dearer for it)
@@ -16,6 +17,20 @@ const CHORDS = 32; // (the pieces of an edge that is neither a line nor a circle
 const unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const pt = (v) => [v.x, v.y, v.z];
+
+const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+/** The cones among the faces of a solid: the apex, the unit axis and the half angle, as the kernel has them (its face's own placement included). */
+function conesOf(shape) {
+  const oc = getOC();
+  const out = [];
+  for (const f of facesOf(shape)) {
+    if (f.geomType !== "CONE") continue;
+    const cs = oc.BRep_Tool.Surface(f.wrapped);
+    const ap = cs.Apex(), ax = cs.Axis().Direction();
+    out.push({ apex: [ap.X(), ap.Y(), ap.Z()], axis: [ax.X(), ax.Y(), ax.Z()], semi: cs.SemiAngle() });
+  }
+  return out;
+}
 
 /** The half of space a sheet leaves, as a solid big enough to hold `body`: the cylinder on the plane, standing on the kept side. */
 function keptHalf(sheet, lo, hi, shift) {
@@ -41,6 +56,7 @@ export function sectionOf(shape, sheet, others) {
   if (!(keptVolume > 1e-9)) return [];
   const onto = (p) => { const k = dot(n, p) - d; return [p[0] - n[0] * k, p[1] - n[1] * k, p[2] - n[2] * k]; }; // (a point of the cut, on the sheet's plane)
   const faces = [];
+  let cones = null; // (the cones of the kept solid, read when a hyperbola needs one)
   let area = 0;
   for (const f of facesOf(kept)) {
     if (f.geomType !== "PLANE") continue;
@@ -65,15 +81,30 @@ export function sectionOf(shape, sheet, others) {
           } else edges.push({ a, b, arc: { center, normal: n, radius, mid: at(0.5) } });
           continue;
         }
+        // an edge that is no more than 2e-4 from its chord is a line: a plane through a cone's axis, taken a hair to one side (`HAIR`), cuts it in a hyperbola of radius 2e-5, which is the cone's two straight sides to that (model_62: four such, each as 32 chords)
+        {
+          const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L2 = ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2];
+          if (L2 > 1e-12) {
+            let dev = 0;
+            for (let i = 1; i < 16; i++) {
+              const q = onto(pt(e.pointAt(i / 16))), t = Math.max(0, Math.min(1, ((q[0] - a[0]) * ab[0] + (q[1] - a[1]) * ab[1] + (q[2] - a[2]) * ab[2]) / L2));
+              dev = Math.max(dev, Math.hypot(q[0] - a[0] - ab[0] * t, q[1] - a[1] - ab[1] * t, q[2] - a[2] - ab[2] * t));
+            }
+            if (dev < 2e-4) { edges.push({ a, b }); continue; }
+          }
+        }
         // an ellipse or a hyperbola (a plane cutting a cylinder or a cone aslant): the exact curve is given as one edge, or as two halves that know each other when it is closed, as a circle's are (`dec_exact_curve_edges` step a); its chords are still made, for the figures, and say which curve they are of
         const whole = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-6;
         const conic = type === "ELLIPSE" ? "ellipse" : type === "HYPERBOLA" ? "hyperbola" : null; // (the two conics a plane makes of a cylinder or a cone; a hyperbola is one branch, never closed)
         const ranges = !conic ? [] : whole ? [[0, 0.5], [0.5, 1]] : [[0, 1]];
         let ell = null;
         if (conic === "ellipse") { const ad = e._geomAdaptor(), el = ad.Ellipse(), loc = el.Location(), xd = el.XAxis().Direction(), yd = el.YAxis().Direction(), nd = el.Axis().Direction(); ell = { kind: conic, centre: onto([loc.X(), loc.Y(), loc.Z()]), x: [xd.X(), xd.Y(), xd.Z()], y: [yd.X(), yd.Y(), yd.Z()], n: [nd.X(), nd.Y(), nd.Z()], major: el.MajorRadius(), minor: el.MinorRadius(), first: ad.FirstParameter(), last: ad.LastParameter() }; }
-        else if (conic === "hyperbola") { // (the build does not bind `gp_Hypr`: the numbers are fitted to points on the curve, `conic.mjs`; a curve that does not fit stays as chords)
-          const h = fitHyperbola(Array.from({ length: 33 }, (_, i) => (i === 0 ? a : i === 32 ? b : onto(pt(e.pointAt(i / 32))))), n);
-          if (h && h.residual < 1e-6) ell = { kind: conic, centre: h.centre, x: h.x, y: h.y, n: h.n, major: h.major, minor: h.minor, first: h.first, last: h.last }; else ranges.length = 0;
+        else if (conic === "hyperbola") { // (the build does not bind `gp_Hypr`: the numbers come from the cone the edge lies on and the plane, `conic.mjs`; an edge on no cone stays as chords)
+          const pts = Array.from({ length: 33 }, (_, i) => pt(e.pointAt(i / 32))); // (the curve's own points, not as they fall on the sheet's plane: they are on the cone)
+          const m = pts[16];
+          const cone = (cones ??= conesOf(kept)).find((c) => Math.abs(dot(sub3(m, c.apex), c.axis) - Math.hypot(...sub3(m, c.apex)) * Math.cos(c.semi)) < 1e-6 || Math.abs(dot(sub3(m, c.apex), c.axis) + Math.hypot(...sub3(m, c.apex)) * Math.cos(c.semi)) < 1e-6);
+          const h = cone ? hyperbolaOfCone(cone, pts, n) : null;
+          if (h && h.residual < 1e-6) ell = { kind: conic, centre: onto(h.centre), x: h.x, y: h.y, n: h.n, major: h.major, minor: h.minor, first: h.first, last: h.last }; else ranges.length = 0;
         }
         const first = faceCurves.length;
         for (const [t0, t1] of ranges) {
