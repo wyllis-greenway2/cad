@@ -8697,3 +8697,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2227 — 2026-12-08 — directive
 > look into why the options bar is empty on reopen
 (asks: why the bar of options (Fillet, Chamfer, Two distances, Swap faces ...) is empty when a chamfer is opened again by selecting its face)
+
+## in_2228 — 2026-12-08 — directive
+> show the bar as soon as a chamfer's face is selected
+(asks: the bar of options (Fillet, Chamfer, ... Swap faces) must show as soon as the face of a chamfer or fillet is selected, not only after an arrow is taken)
