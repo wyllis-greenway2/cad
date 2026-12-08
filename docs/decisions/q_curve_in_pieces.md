@@ -3,7 +3,7 @@ id: q_curve_in_pieces
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_2264
+human_input: in_2266
 date: 2026-12-08
 depends_on:
   - dec_body_edge_pieces: the body's edges in a sketch's plane are the lines of the drawing; this asks what a curve held as many short straight edges is
@@ -11,7 +11,7 @@ alternative_to:
 ---
 # A curve the body holds as many short straight edges: what is the line tangent to?
 
-`in_2264` asked for a tangent target for the whole curve. Found while building it (model_62): the body holds the curve as 131 straight `LINE` edges 0.06 long, with no circle, no `mid`, no `path`; `curvePieces` (`operation/anchors.ts`) now leaves them out of the lines a sketch can lean on. A tangent to "the whole curve" needs a thing to be tangent to, and the solver has none: `tangentCircle` / `tangentArc` / `tangentCircles` are for circles and arcs; a chain of pieces has no centre and radius, and a tangent held to one piece is a parallel to 0.06 mm of it, which is true of nothing else on the curve.
+`in_2266` asked for a tangent target for the whole curve. Found while building it (model_62): the body holds the curve as 131 straight `LINE` edges 0.06 long, with no circle, no `mid`, no `path`; `curvePieces` (`operation/anchors.ts`) now leaves them out of the lines a sketch can lean on. A tangent to "the whole curve" needs a thing to be tangent to, and the solver has none: `tangentCircle` / `tangentArc` / `tangentCircles` are for circles and arcs; a chain of pieces has no centre and radius, and a tangent held to one piece is a parallel to 0.06 mm of it, which is true of nothing else on the curve.
 
 Options (the AI recommends A):
 - **A. Find the curve where the body is made.** Where the kernel makes the edges (`occt/`), a run of edges that came from one curved edge of the shape (a spline, an ellipse, a fillet of a polyline) is given as one edge with its `path`; the pieces are not parts at all. A tangent to it is then a new solver constraint on a path (the direction at the point of the curve nearest the line's end). Cost: a new constraint kind and a kernel change; fixes it for every use of the edge (picking, fillet, selection), not only hints.
