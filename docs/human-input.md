@@ -8793,5 +8793,5 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2252 — 2026-12-08 — directive
 > Also can we have our export tool use the right hand side menu just like the gear tool uses the left side menu?
 
-## in_2253 — 2026-12-08 — report
+## in_2253 — 2026-12-08 — question
 > okay now I dont have an edge arrow for chamfers or fillets at all anymore when I select an edge
