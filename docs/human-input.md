@@ -8933,3 +8933,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2293 — 2026-12-09 — approval
 > yes do stage 5
 (answers the report that stage 4 was committed and stage 5, the solver tangent to an exact curve, was next)
+
+## in_2294 — 2026-12-09 — directive
+> Can we have a rule to always only  do targeted testing when authorized unless i ask for full tests?
+(a rule for `CLAUDE.md`: a go-ahead for a check is a targeted check; full tests only when asked)
