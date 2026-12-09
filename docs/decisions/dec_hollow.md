@@ -3,7 +3,7 @@ id: dec_hollow
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_391, in_393, in_394, in_1339, in_2316
+human_input: in_391, in_393, in_394, in_1339, in_2321
 date: 2026-11-15
 depends_on:
 alternative_to:
@@ -14,7 +14,7 @@ alternative_to:
 
 **A body the kernel cannot offset (`in_1339`).** The wall is the body less its inward offset. The offset with sharp corners (`Intersection` join) comes back a sliver or invalid on a body with filleted pockets, so the kernel tries the other ways it has in turn (rounded corners, the intersection flag) and takes the first solid that stands inside the body's box and is not narrower than the box less a wall each side (`thickSolidChecked`). A wall made that way can have rounded corners on the inside where the sharp way failed.
 
-**A wall that cannot be made is said (`in_2316`).** On `model_65` a wall of 4 mm or more came back as the body unchanged, with no word (the last way's raw answer was returned unchecked; a way that took nothing away passed the size check), or as "an invalid solid" or "the kernel gave no reason". Now a way that takes nothing away from an inward wall does not count, and when no way gives a valid solid that does, the step says: *the wall could not be made at this thickness: the body is thinner than twice the wall somewhere, or the kernel cannot offset its shape*. (At 4 mm the other ways give valid-looking hollows only as invalid solids; the body there has walls near features thinner than 8 mm, so it is the offset that fails, not an empty cavity.) **Found, not built:** an outward wall with faces left open fails at any size on this body (the kernel's thick solid comes back as the body turned inside out, or throws), while an outward closed wall works (7256 mm3 at 2.3); the open outward wall needs a decision on what it is (see the handoff).
+**A wall that cannot be made is said (`in_2321`).** On `model_65` a wall of 4 mm or more came back as the body unchanged, with no word (the last way's raw answer was returned unchecked; a way that took nothing away passed the size check), or as "an invalid solid" or "the kernel gave no reason". Now a way that takes nothing away from an inward wall does not count, and when no way gives a valid solid that does, the step says: *the wall could not be made at this thickness: the body is thinner than twice the wall somewhere, or the kernel cannot offset its shape*. (At 4 mm the other ways give valid-looking hollows only as invalid solids; the body there has walls near features thinner than 8 mm, so it is the offset that fails, not an empty cavity.) **Found, not built:** an outward wall with faces left open fails at any size on this body (the kernel's thick solid comes back as the body turned inside out, or throws), while an outward closed wall works (7256 mm3 at 2.3); the open outward wall needs a decision on what it is (see the handoff).
 
 ## Rationale
 

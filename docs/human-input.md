@@ -9034,5 +9034,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 (asks for a kernel where much falls out for free; booleans as a user's choice of pieces; fillets by what a tool can reach, with run-out and variable size; why precision is hard and whether a grid would do)
 
 ## in_2320 — 2026-12-09 — approval
+> yes try it on the tilted cylinder
+(answers the offer to try a sketch on the cut face of the tilted cylinder, the one with ellipse edges)
+
+## in_2321 — 2026-12-09 — approval
 > yes, add the message, then look at outward walls
 (answers the offer to say "the wall is as thick as the body" when a hollow leaves no cavity, and to look at why an outward wall fails on model_65)
