@@ -9052,3 +9052,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2324 — 2026-12-09 — question
 > why is it so hard to find perfect intersections? and for what surfaces specifically? you said cylinders are easy? Is it ellipse or other curves that are hard?
 (asks which surface pairs have no exact intersection and why)
+
+## in_2325 — 2026-12-09 — approval
+> yes try a closed shape that splits the cap
+(answers the offer to draw a closed shape across the ellipse edge of the tilted cylinder's cut face and look at the regions)
