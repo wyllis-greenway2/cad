@@ -1,0 +1,37 @@
+---
+id: dec_one_pull_push
+kind: decision
+status: provisional
+origin: ai-unreviewed
+human_input: in_2311, in_2314, in_2351, in_2354, in_2358, in_2359, in_2360
+date: 2026-12-09
+depends_on:
+  - dec_rounds_belong_to_edges: the pull is made early, in front of the rounds and chamfers after it, which follow their edges; this entry extends that order to the one pull
+  - dec_face_edit_by_step: the first case below is its rule (change the step that made the face while that comes to the same thing); this entry replaces its prism fallback
+  - dec_extrude_cut_or_add_rule: pull adds, push removes only its own body; the mode is read from the volume; unchanged
+alternative_to:
+---
+# One push/pull of a face: reposition its surface, rounds follow their edges; no face-extrude kind
+
+**Provisional: the AI's reading of what the human asked for (`in_2311`, `in_2351`, `in_2354`, `in_2359`); not reviewed line by line.** Nothing is built.
+
+**What the human asked for.** A single push/pull method that works consistently as they would expect; faces repositioned as surfaces, the new intersections being the body's edges; fillets and chamfers belong to edges and follow them; the order of the current method kept (additive, or editing earlier history, as now); no separate extrude tool for a face (a person can sketch the face and extrude it) (`in_2359`).
+
+**The method.**
+1. If the face has a step that made it and changing that step comes to the same thing as doing the pull now, change that step (its depth, radius or size). Unchanged from `dec_face_edit_by_step` and its order rule (`in_2032`).
+2. Otherwise the face's surface is repositioned along its normal: the faces beside it are carried on until they meet it (the kernel's `faceExtend` region). Pull adds, push removes only its own body's material (`dec_extrude_cut_or_add_rule`). The numbers saturate: past the point where the neighbours meet it adds or takes nothing more (`dec_edits_saturate`), it does not refuse. It is made **early**, in front of the rounds and chamfers made after the step that made the face, which are made again on it (`dec_rounds_belong_to_edges`, stage 1 extended to this pull).
+3. A round or chamfer whose edge is lost or whose size no longer fits stays in the History, not applied, marked with why, and is tried again when the model changes (already so in `dec_rounds_belong_to_edges`, `in_2050`). A step that needs a round's shape (a sketch on its face, a cut from it) depends on the round and is made after it; decoration faces can be sketched on and cut from (`in_2359`).
+4. No Extrude kind and no kind chip: the three kinds Move, Extend and Extrude (`facekindchip`) go; so does the prism fallback of `dec_face_edit_by_step`. Several selected faces are each repositioned along their own normal by the same amount.
+5. No compatibility with files made before is kept for this (`in_2359`).
+
+**Lines of accepted entries this would replace (they stay as they are until the human approves).** `dec_edits_saturate`, A (1): the three kinds on a chip. `dec_face_edit_by_step`: "a prism is added as before" where the step cannot be told, and "several faces selected together still use prisms"; its open item (a side pulled as a prism cuts into the chamfer, extend makes it grow or shrink) is what step 2 made early is meant to remove.
+
+**Open, for the human.**
+- *Faces beside the pulled face that are not flat or cylinders* (cone, sphere, torus): `faceExtend` refuses them today ("move it instead"). A pull that sometimes refuses is less consistent. The AI's suggestion: say clearly that the face cannot be repositioned there; a fallback is the human's to choose. Not answered.
+- Whether a pull of a face made by a round or chamfer step (it changes that step's size today) stays as it is.
+
+**Not looked at / not known.** How often the fallback in step 2 is met in real models; whether the interrupted-edge case (a round that ends against a later hole's wall) is a problem; a scratch run on 16 old fixtures with rounds moved to the end (Handoff 1964) gave 7 unchanged, 1 different, 5 rounds lost by the old coordinate naming, 2 not replayable.
+
+## Rationale
+
+The human wants one push/pull that behaves as expected on any body. The existing order (change the maker's step when equivalent, else a step made early in front of the rounds) is the one they said works well (`in_2359`); what is left is the choice of three kinds, which makes the same drag mean different things, and the prism fallback, which cuts into chamfers. Repositioning the surface with the rounds made again on it is the model of `in_2311` and `in_2314` and the order of `dec_rounds_belong_to_edges`.

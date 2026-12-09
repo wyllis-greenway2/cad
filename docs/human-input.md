@@ -9192,3 +9192,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2359 — 2026-12-09 — directive
 > 1 okay we keep in history but have it disabled, 2 no we want to be able to select a decoration face to sketch on it and or extrude cut, I didn't mean operations are literally blind to decorations I basically just meant that decorations belong to edges, our current model handles this okay. 3 we dont care about being compatible with old models for now, 4 I think we should copy the order we do now because we already looked carefully in to order being additive or editing earlier history and our current method works well. I just want a singular push pull method that works consistently as I would expect. (also lets not make the face extrude tool because a person can already just sketch a face and extrude it manually anyway)
 (answers the four points: keep a lost decoration disabled in history; decoration faces stay selectable for sketching and cutting, decorations only belong to edges; no compatibility with old models; keep the current additive-or-edit-earlier-history order; one consistent push/pull; no separate face extrude tool)
+
+## in_2360 — 2026-12-09 — approval
+> yes write the entry
+(answers the offer to write the provisional entry for the one push/pull method)
