@@ -8959,3 +8959,28 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2300 — 2026-12-09 — directive
 > okay but now I am having a different problem, the cut surface isn't selectable as a normal face at all so I cannot sketch on it
 (with the file model_66.json; a model cut through the middle by a sheet)
+
+## in_2301 — 2026-12-09 — directive
+> this sounds pretty good, except I am not sure I like the idea of having to manually remember and decide how and what to apply the ghost to, I like systems that are rules based generic. So Is there some way we can apply the ghost system so that it works on its own when we introduce new models that need it? or maybe it is always prepared to work with anything anytime when the more precise preview is taking too long?
+(asks: a ghost that comes from a rule, not from a list of operations someone has to keep)
+
+## in_2302 — 2026-12-09 — question
+> so is this basically a design where we try to use our current more precise preview for everything, and everything switches to the ghost if that preview takes too long?
+
+## in_2303 — 2026-12-09 — preference
+> okay would this actually be helpful though? because how fast would the ghost be? it would need to be pretty fast if we only start preparing it after waiting the fully limit for the other preview, or should we prepare both just in case we need the ghost? and is that resource intensive and wasteful? also should we visually style the ghost exactly the same as our current preview in terms of color shade etc? because what if the real answer arrives almost immediately after we apply the ghost? that would be a flashing experience for the user if the two looked different. Ideally the ghost would have already gotten it right faster and the real answer doesn't update anything, so in those cases flashing the color and style would not feel great
+(asks: the ghost styled like the real preview so the real answer does not flash; both prepared at once)
+
+## in_2304 — 2026-12-09 — question
+> okay this sounds pretty good, so basically we will start using ghosts for everything and everything will start being really fast because we just use them immediately. So we get our speed, but we also get our accuracy because we also try to prepare a precise preview before the kernel produces the final output? This sounds like a pretty good system, what do you think?
+
+## in_2305 — 2026-12-09 — question
+> okay so before we build it, should we look at all our operations and see if we have ghost estimate method for it? also dont we basically already have this since we used ghosts before by retired them for the precise model?
+(asks: a survey of the operations, and whether the earlier ghosts are the same thing)
+
+## in_2306 — 2026-12-09 — question
+> could we think of a new simpler rule for how to build a ghost so we dont need to re design a ghost method for every operation?
+
+## in_2307 — 2026-12-09 — directive
+> yes, write up the decision entry
+(answers the offer to write the arrow-driven ghost rule up, with the survey)

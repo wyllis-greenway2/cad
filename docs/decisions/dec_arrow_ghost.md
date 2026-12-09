@@ -1,0 +1,53 @@
+---
+id: dec_arrow_ghost
+kind: decision
+status: provisional
+origin: ai-unreviewed
+human_input: in_2297, in_2298, in_2299, in_2301, in_2302, in_2303, in_2304, in_2305, in_2306, in_2307
+date: 2026-12-09
+depends_on:
+  - dec_drag_preview_without_kernel: says what is drawn while a handle is dragged is "never an estimate"; this entry adds an estimate drawn until the kernel's answer replaces it, so that rule has to be amended (see Conflicts)
+  - dec_gear_standin: its rule 2 draws an estimate so that nobody can take it for the part; this entry asks for the opposite look, so one of the two changes (see Conflicts)
+  - dec_speed_rules: rough and lite answers and the newest-wins queue; the ghost is drawn while those are awaited
+  - dec_hollow_ways_first: the hollow wall's kernel time falls once a body is known, which lowers how often a hollow ghost is seen
+---
+# A ghost comes from the operation's own arrow, for every operation, and the kernel's answer replaces it
+
+**Asked (`in_2297`, `in_2301`):** the hollow preview on `model_65` was so slow it gave none; the human wants a ghost that works on its own for any operation, by a rule and not a list, and prepared in case the precise preview is slow. **The AI's reading, not yet approved (`provisional`):**
+
+## The rule
+1. **What the ghost is.** The parts the operation acts on (`op.parts`), moved by the dragged value (`op.value`) along the arrow (`op.normal`), drawn where they would be. Two ways of moving only: a face moves along its normal (or one shared direction), or a part moves by a matrix. A whole-body operation (hollow) moves every face along its own normal. No operation has ghost code of its own; the one function that makes the ghost reads the operation's description, so an operation with an arrow has a ghost when it is added. An operation with no arrow shows the last real answer, dimmed in place, and nothing more.
+2. **When.** Prepared at the same time as the kernel request, on the page, a few milliseconds a frame at most (a ghost that would exceed that is skipped and the last answer stays). It is drawn at once for a step whose recent kernel times are slow (the profile's `kernel.slowest`, the page's own timings), and not at all for one that is fast, so a fast operation never shows one. Which are slow is measured, not listed.
+3. **Look.** The same colour, shade and line weight as the kernel's preview. The real answer replaces it by easing the shape over about 100 ms, not by a change of look. A small "refining…" mark at the screen's edge shows while the kernel has not answered.
+4. **Never built from.** The step made when the pointer is let go is the kernel's whole answer. A ghost cannot be picked, hovered, measured or exported.
+5. **An error clears it.** When the kernel answers with an error (a wall too thick, a pull that cannot be made) the ghost goes and the error shows as it does now.
+6. **It keeps its own score.** When the answer arrives, the ghost's volume and box are compared with it; the miss rate per kind of operation is kept, and a kind that misses by more than a set share is switched to the dimmed last answer. The human accepts a small share of wrong ghosts (`in_2299`); the share is to be set with the human from measured numbers.
+
+## What exists (survey, read of `frame.ts` and the kernel's table; times are the recorded ones, not new runs)
+| Operation | Ghost today | Under the rule |
+|---|---|---|
+| `extrude`, `faceExtrude`, `faceExtend` (flat face) | yes, `flatGhost` | folded into the one function |
+| `cylRadius`, `cylDraft` (round wall) | yes, `withGhost` | folded in |
+| move, turn, uniform scale | yes, a matrix | the same rule, a rigid motion |
+| cut tools | yes, `cutghost.ts` | kept (it is the tool's own body) |
+| gear body in progress | yes, `standin.ts` | kept or folded; see Conflicts |
+| `shell` (hollow) | none | the case that asked for this: every face along its normal by the thickness |
+| `hole` | none | the cylinder swept to the depth |
+| `revolve`, `revolveOnce`, `sweep`, `loft`, `pattern`, `transform` | none | the parts moved by a transform of the value |
+| `fillet`, `chamfer`, `chamferBody`, `chamferEnds`, `toothChamfer` | none | none needed: about 40 ms |
+| `combine`, `join`, `sewBodies`, `reshape`, `cropBox`, `faceTilt`, `edgeMod` | none | no arrow: the dimmed last answer |
+
+## Stages (each a thing to approve before it is built)
+1. The time trigger, the dimmed last answer, the "refining…" mark, the error clears it.
+2. One function making the ghost from parts, value and arrow; `flatGhost` and the round-wall ghost move into it; hollow gets its ghost.
+3. The score and the automatic switch to the dimmed answer.
+4. Transforms for revolve, sweep, pattern.
+
+## Conflicts that need the human, not a quiet change (`CLAUDE.md` rule 4)
+- `dec_drag_preview_without_kernel` says the picture is "never an estimate" (`in_362` removed the stretched previews). This entry adds an estimate, shown until the answer comes. It needs that entry amended in the human's words, with the exception stated.
+- `dec_gear_standin` says the stand-in is drawn so nobody can take it for the part. The human asked for the opposite for ghosts (`in_2303`: the same look, so nothing flashes). Either the gear stand-in keeps its look and the arrow ghost does not, or both change.
+- The cost of the identical look: a ghost that is wrong cannot be told by eye from a real preview. The only guards are the "refining…" mark, the error rule and the score.
+
+## Rationale
+
+The slowness found in `model_65` was in the kernel's trying of ways, which `dec_hollow_ways_first` fixes; what is left is a first drag on a new body and genuinely slow operations. A ghost that comes from the arrow every operation already has is one place to keep right, and the kernel's answer stays the only thing the model is built from.
