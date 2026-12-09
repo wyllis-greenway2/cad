@@ -181,6 +181,8 @@ export interface Frame {
   busy: boolean;
   /** what the working sign says: how far a model made in pieces is (`dec_progressive_open`) */
   busyText?: string;
+  /** the picture of an operation being dragged is waiting for the kernel's answer (the last answer stays drawn meanwhile, `dec_arrow_ghost`) */
+  refining?: boolean;
   /** the discs that stand for gear bodies the kernel has not made yet (`dec_gear_standin`) */
   standIns: StandIn[];
   /** a sketch a step just put away (`in_1997`): the notice that says so (the lines fade in the view, by themselves) */
@@ -633,7 +635,8 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     helper: helperAt(s, gizmo),
     fadeHold: (!!s.drag && "handle" in s.drag) || !!s.op, /* (an operation still open keeps its sketch as it was: it is put away when the operation is closed, not when the step first shows, `in_2196`) */
     done: s.sketchHid && !listOpen && !s.op ? { kind: "done", ...(s.sketchHid.centre ? { at: s.sketchHid.centre } : {}), text: `Sketch hidden after ${s.sketchHid.after}`, action: { label: "Show", title: "Open the History list and show this sketch again", intent: { type: "showHidden" }, hold: { type: "holdHidden" } } } : null,
-    busy: !!s.session.outcome.kernel?.stale || !!s.building,
+    busy: !!s.session.outcome.kernel?.stale || !!s.building || !!(shown && s.op && outcome.kernel?.stale),
+    ...(shown && s.op && outcome.kernel?.stale ? { refining: true } : {}),
     ...(s.building ? { busyText: buildingText(s.building) } : s.session.outcome.kernel?.partial ? { busyText: `Building ${s.session.outcome.kernel.partial.done} of ${s.session.outcome.kernel.partial.total} parts…` } : {}),
     standIns: standIns(sc, outcome.kernel),
     lookHint: lookOf(sc, sel, s.cam, s.world).lookHint,

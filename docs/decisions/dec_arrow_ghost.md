@@ -1,9 +1,9 @@
 ---
 id: dec_arrow_ghost
 kind: decision
-status: provisional
-origin: ai-unreviewed
-human_input: in_2297, in_2298, in_2299, in_2301, in_2302, in_2303, in_2304, in_2305, in_2306, in_2307
+status: accepted
+origin: ai-proposed-human-approved
+human_input: in_2297, in_2298, in_2299, in_2301, in_2302, in_2303, in_2304, in_2305, in_2306, in_2307, in_2309
 date: 2026-12-09
 depends_on:
   - dec_drag_preview_without_kernel: says what is drawn while a handle is dragged is "never an estimate"; this entry adds an estimate drawn until the kernel's answer replaces it, so that rule has to be amended (see Conflicts)
@@ -13,15 +13,15 @@ depends_on:
 ---
 # A ghost comes from the operation's own arrow, for every operation, and the kernel's answer replaces it
 
-**Asked (`in_2297`, `in_2301`):** the hollow preview on `model_65` was so slow it gave none; the human wants a ghost that works on its own for any operation, by a rule and not a list, and prepared in case the precise preview is slow. **The AI's reading, not yet approved (`provisional`):**
+**Asked (`in_2297`, `in_2301`):** the hollow preview on `model_65` was so slow it gave none; the human wants a ghost that works on its own for any operation, by a rule and not a list, and prepared in case the precise preview is slow. **Approved with its stages (`in_2309`); the stages are built one at a time:**
 
 ## The rule
-1. **What the ghost is.** The parts the operation acts on (`op.parts`), moved by the dragged value (`op.value`) along the arrow (`op.normal`), drawn where they would be. Two ways of moving only: a face moves along its normal (or one shared direction), or a part moves by a matrix. A whole-body operation (hollow) moves every face along its own normal. No operation has ghost code of its own; the one function that makes the ghost reads the operation's description, so an operation with an arrow has a ghost when it is added. An operation with no arrow shows the last real answer, dimmed in place, and nothing more.
+1. **What the ghost is.** The parts the operation acts on (`op.parts`), moved by the dragged value (`op.value`) along the arrow (`op.normal`), drawn where they would be. Two ways of moving only: a face moves along its normal (or one shared direction), or a part moves by a matrix. A whole-body operation (hollow) moves every face along its own normal. No operation has ghost code of its own; the one function that makes the ghost reads the operation's description, so an operation with an arrow has a ghost when it is added. An operation with no arrow shows the last real answer as it stands (not dimmed: a dim is a change of look, and `in_2303` asks for none), with the "refining…" mark, and nothing more.
 2. **When.** Prepared at the same time as the kernel request, on the page, a few milliseconds a frame at most (a ghost that would exceed that is skipped and the last answer stays). It is drawn at once for a step whose recent kernel times are slow (the profile's `kernel.slowest`, the page's own timings), and not at all for one that is fast, so a fast operation never shows one. Which are slow is measured, not listed.
 3. **Look.** The same colour, shade and line weight as the kernel's preview. The real answer replaces it by easing the shape over about 100 ms, not by a change of look. A small "refining…" mark at the screen's edge shows while the kernel has not answered.
 4. **Never built from.** The step made when the pointer is let go is the kernel's whole answer. A ghost cannot be picked, hovered, measured or exported.
 5. **An error clears it.** When the kernel answers with an error (a wall too thick, a pull that cannot be made) the ghost goes and the error shows as it does now.
-6. **It keeps its own score.** When the answer arrives, the ghost's volume and box are compared with it; the miss rate per kind of operation is kept, and a kind that misses by more than a set share is switched to the dimmed last answer. The human accepts a small share of wrong ghosts (`in_2299`); the share is to be set with the human from measured numbers.
+6. **It keeps its own score.** When the answer arrives, the ghost's volume and box are compared with it; the miss rate per kind of operation is kept, and a kind that misses by more than a set share is switched to the last answer as it stands. The human accepts a small share of wrong ghosts (`in_2299`); the share is to be set with the human from measured numbers.
 
 ## What exists (survey, read of `frame.ts` and the kernel's table; times are the recorded ones, not new runs)
 | Operation | Ghost today | Under the rule |
@@ -38,15 +38,14 @@ depends_on:
 | `combine`, `join`, `sewBodies`, `reshape`, `cropBox`, `faceTilt`, `edgeMod` | none | no arrow: the dimmed last answer |
 
 ## Stages (each a thing to approve before it is built)
-1. The time trigger, the dimmed last answer, the "refining…" mark, the error clears it.
+1. **Built (`in_2309`):** the "Refining…" mark, shown after 150 ms while the picture of a dragged operation waits for the kernel (`frame.refining`, `Notice.soon`); the last answer stays drawn as it stands; an error already clears the picture and says why (`previewProblem`, `in_229`). Found while reading: the page's "Working…" sign (350 ms) only watched the session's kernel, not the answer for an operation being dragged, so a slow drag showed no sign at all. Not built in stage 1: the per-operation timing memory (it has no user until a ghost needs it, stage 2).
 2. One function making the ghost from parts, value and arrow; `flatGhost` and the round-wall ghost move into it; hollow gets its ghost.
 3. The score and the automatic switch to the dimmed answer.
 4. Transforms for revolve, sweep, pattern.
 
-## Conflicts that need the human, not a quiet change (`CLAUDE.md` rule 4)
-- `dec_drag_preview_without_kernel` says the picture is "never an estimate" (`in_362` removed the stretched previews). This entry adds an estimate, shown until the answer comes. It needs that entry amended in the human's words, with the exception stated.
-- `dec_gear_standin` says the stand-in is drawn so nobody can take it for the part. The human asked for the opposite for ghosts (`in_2303`: the same look, so nothing flashes). Either the gear stand-in keeps its look and the arrow ghost does not, or both change.
-- The cost of the identical look: a ghost that is wrong cannot be told by eye from a real preview. The only guards are the "refining…" mark, the error rule and the score.
+## Conflicts, settled by the human (`in_2309`)
+- `dec_drag_preview_without_kernel` now has the one exception (an estimate only until the answer comes); `dec_gear_standin` keeps its grey place holder for a body not yet drawn, and says the arrow ghost takes the preview's look.
+- The cost of the identical look stays: a wrong ghost cannot be told by eye from a real preview. The guards are the "refining…" mark, the error rule and the score (stage 3).
 
 ## Rationale
 
