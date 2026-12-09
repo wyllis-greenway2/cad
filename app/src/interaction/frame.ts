@@ -34,7 +34,7 @@ import { pivotOfBody } from "../operation/pivot.ts";
 import { jointOf as jointOfMate } from "./mate.ts";
 import { axisAcross } from "./revolve.ts";
 import { cutGhosts } from "./cutghost.ts";
-import { wallBase, wallGhost, bodyOfFaces } from "./arrowghost.ts";
+import { wallBase, wallGhost, bodyOfFaces, ghostShare, recordGhost, ghostAllowed, GHOST_GOOD_SHARE } from "./arrowghost.ts";
 import { gearOfPart, gearOfSelection } from "../operation/gearscene.ts";
 import { planetaryOfGear } from "../operation/planetary.ts";
 import { canHelix, finish as finishTool, mergeGuides } from "./tools.ts";
@@ -630,7 +630,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     mates: s.sketchOn || s.tool || s.motion ? [] : sketchMates(sc, [s.session.hover, ...sel]),
     held: [...new Set([...focusParts(sc, s.focus), ...focusParts(sc, s.hoverMark)])], // (what a made constraint ties, its bubble open or pointed at: green, the colour of what is applied; amber is for what is on offer, `in_1916`)
     amber: [...new Set([...s.bodySnap.map((b) => b.target).filter((r) => r in sc.parts), ...(s.op?.kind === "loft" ? loftStarts(sceneOf(s.session), s.op) : []), ...(s.op?.kind === "sweep" ? sweepStart(sceneOf(s.session), s.op) : []), ...(s.hoverMark?.startsWith("offer:") ? ([...offered, ...recentOne].find((i) => `offer:${i.id}` === s.hoverMark)?.parts ?? []).filter((r) => r in sc.parts) : []), /* (an offer pointed at: what it would tie, `in_1908`) */ ...variableStart(sceneOf(s.op?.made ? undone(s.session) : s.session), s.op), ...[...(s.tool?.hints ?? []), ...(s.dragHint?.hints ?? []), ...(s.tool && s.tool.points.length === 2 ? (s.tool.ends ?? []).flat() : [])].flatMap((h) => h.ref ? [h.ref] : [])])], red: { refs: flash?.parts ?? [], alpha: flash ? 1 - flash.t : 0 }, green: { refs: flash?.greenParts ?? [], alpha: flash ? 1 - flash.t : 0 }, temp: s.repeat && !s.op ? temporaryParts(sceneOf(s.session), sc) : [], spread: s.spread },
-    preview: mergedGuides(withMeasure(withGhost(previewFor(sc, s.tool), s, !shown || !!outcome.kernel?.stale) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : moveArrows.length ? { segments: [], guides: moveArrows, circle: null, cursor: null } : null), armed || typing || !!(s.drag && "handle" in s.drag) ? measureLine(shownOp, s.grab) : null)), // (the line and its two spots show only while the arrow is taken or its number is being typed, `in_2064`)  (the picture itself moves now: the thin rings that stood in for it are not needed)
+    preview: mergedGuides(withMeasure(withGhost(previewFor(sc, s.tool), s, shown && !outcome.kernel?.stale ? outcome.kernel?.mesh ?? null : null) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : moveArrows.length ? { segments: [], guides: moveArrows, circle: null, cursor: null } : null), armed || typing || !!(s.drag && "handle" in s.drag) ? measureLine(shownOp, s.grab) : null)), // (the line and its two spots show only while the arrow is taken or its number is being typed, `in_2064`)  (the picture itself moves now: the thin rings that stood in for it are not needed)
     entry: inUnits(movingOp || (shownOp && !s.tool && hasGizmo(shownOp.kind) && !numberShown && !oneArrow) ? null : entryWhere(entryOf(sc, s.tool, shownOp), s, gizmo, shownOp)),
     entries: (s.moverSphere && moverOp(s) && !s.tool && gizmo ? moverPlaceEntries(gizmo, moverOp(s)!.frame, orbShow(s, now), s.lockAxes, s.orbRef) : shownOp?.kind === "edge" && !s.tool && numberShown && stationEntries(shownOp, gizmo).length ? stationEntries(shownOp, gizmo) : shownOp?.kind === "revolve" && !s.tool ? withAngle(revolveEntries(shownOp, gizmo, s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, s.orbRef), s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, entryWhere(entryOf(sc, s.tool, shownOp), s, gizmo, shownOp)) : shownOp?.kind === "loft" && !s.tool ? loftEntries(sceneOf(s.session), shownOp) : shownOp?.kind === "mirror" ? mirrorEntries(shownOp, gizmo)  : shownOp?.kind === "scale" && shownOp.axes ? scaleEntries(shownOp, gizmo) : s.repeat && !s.op ? repeatEntries(liveRepeat(sceneOf(s.session), s.repeat), gizmo, s.cam, s.repeat.chosen ?? null) : movingOp && (numberShown || s.lockAxes.length > 0) ? moveEntries(s.handleSel?.startsWith("move:") ? { ...movingOp, axis: "xyz".indexOf(s.handleSel[5]!) as 0 | 1 | 2 } : movingOp, gizmo, moveOffset(sceneOf(s.session), movingOp), s.lockAxes) : []).map((e) => inUnits(e)),
     helper: helperAt(s, gizmo),
@@ -946,16 +946,29 @@ function hollowGhost(s: AppState, op: Op): { tris: number[]; rim: [Vec3, Vec3][]
   return wallMemo.base && op.value ? wallGhost(wallMemo.base, op.value) : null;
 }
 
+/** The hollow ghost to draw (`dec_arrow_ghost`): only while the kernel's answer is awaited (`answer` null) and while ghosts of this kind score well; when the answer is there the ghost for the same size is made once and compared with it (`ghostShare`), whether or not it was drawn. */
+const scoredFor = new WeakMap<object, number>();
+function scoredWall(s: AppState, op: Op, answer: KernelResult["mesh"] | null): { tris: number[]; rim: [Vec3, Vec3][] } | null {
+  const ghost = hollowGhost(s, op);
+  if (!answer) return ghost && ghostAllowed("hollow") ? ghost : null;
+  if (ghost && scoredFor.get(answer) !== op.value) {
+    scoredFor.set(answer, op.value!);
+    const share = ghostShare(ghost.tris, answer);
+    if (share !== null) recordGhost("hollow", share >= GHOST_GOOD_SHARE);
+  }
+  return null;
+}
+
 /** Guides along one line are one dashed line (`in_2146`). */
 const mergedGuides = (p: Preview | null): Preview | null => (p?.guides && p.guides.length > 1 ? { ...p, guides: mergeGuides(p.guides) } : p);
 const withMeasure = (p: Preview | null, m: ReturnType<typeof measureLine>): Preview | null => (m ? ((line) => ({ ...(p ?? { segments: [], circle: null, cursor: null }), guides: [...(p?.guides ?? []), line], dots: [...(p?.dots ?? []), line[0], line[1]], dotNormal: normalize(sub(line[1], line[0])), ...(m.cyl ? { dotCyl: m.cyl } : {}) }))(m.line) : p);
 
-function withGhost(base: Preview | null, s: AppState, waiting = true): Preview | null {
+function withGhost(base: Preview | null, s: AppState, answer: KernelResult["mesh"] = null): Preview | null {
   const op = s.op;
   const c = op?.curved;
   const flat = flatGhost(s);
   if (flat) return { segments: base?.segments ?? [], circle: base?.circle ?? null, cursor: base?.cursor ?? null, ghost: flat };
-  const wall = waiting && op?.kind === "hollow" && s.drag && "handle" in s.drag && op.value ? hollowGhost(s, op) : null;
+  const wall = op?.kind === "hollow" && s.drag && "handle" in s.drag && op.value ? scoredWall(s, op, answer) : null;
   if (wall) return { segments: base?.segments ?? [], circle: base?.circle ?? null, cursor: base?.cursor ?? null, ghost: wall };
   if (!op || !c || !s.drag || !("handle" in s.drag) || op.value === null || op.value === undefined) return base;
   const r = Math.max(0.01, c.radius + (c.convex ? op.value : -op.value));

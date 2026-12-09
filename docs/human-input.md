@@ -9160,3 +9160,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2351 — 2026-12-09 — question
 > I thought we simplified it to one surface pull push type with a separate surface extrude tool and decorations just always follow the edges around?
 (corrects the previous answer: the simplified model has one surface pull/push, a separate extrude tool, and decorations that follow their edges)
+
+## in_2352 — 2026-12-09 — approval
+> yes, continue with stage 3
+(answers the offer to build stage 3 of `dec_arrow_ghost`: the score and the switch-off)

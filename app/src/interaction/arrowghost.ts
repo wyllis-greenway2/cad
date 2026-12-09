@@ -93,3 +93,75 @@ export function bodyOfFaces(k: Pick<KernelResult, "faces">, openFaces: string): 
   for (const f of k.faces ?? []) if (f.body !== undefined && f.n && f.d !== undefined && named.some((q) => Math.abs(q.n[0] - f.n![0]!) + Math.abs(q.n[1] - f.n![1]!) + Math.abs(q.n[2] - f.n![2]!) < 1e-3 && Math.abs(q.d - f.d!) < 1e-2)) return f.body;
   return null;
 }
+
+// ---- the ghost's score (`dec_arrow_ghost`, stage 3): each time the kernel's answer comes for a size the ghost was made for, how close the ghost was; a kind of operation whose ghosts miss too often is not drawn ----
+/** A ghost triangle is close when its middle is this near the kernel's surface (mm). */
+export const GHOST_NEAR_MM = 0.5;
+/** A ghost is a good one when this share of the triangles sampled is close. */
+export const GHOST_GOOD_SHARE = 0.7;
+/** How many answers are remembered for a kind, how many it takes before the kind can be switched off, and the share of misses over which it is. To be set with the human from measured numbers (`in_2299`: a small share wrong is accepted). */
+export const GHOST_WINDOW = 20, GHOST_MIN_SCORED = 5, GHOST_MAX_MISS = 0.25;
+/** At most this many triangles of the ghost are looked at, against at most this many of the answer (a bigger answer is not scored: the score must cost a few milliseconds). */
+const SAMPLE = 60, ANSWER_MAX = 3000;
+
+function pointTriangle(p: Vec3, a: Vec3, b: Vec3, c: Vec3): number {
+  const sub = (x: Vec3, y: Vec3): Vec3 => [x[0] - y[0], x[1] - y[1], x[2] - y[2]];
+  const dot = (x: Vec3, y: Vec3) => x[0] * y[0] + x[1] * y[1] + x[2] * y[2];
+  const to = (q: Vec3) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  const ab = sub(b, a), ac = sub(c, a), ap = sub(p, a);
+  const d1 = dot(ab, ap), d2 = dot(ac, ap);
+  if (d1 <= 0 && d2 <= 0) return to(a);
+  const bp = sub(p, b), d3 = dot(ab, bp), d4 = dot(ac, bp);
+  if (d3 >= 0 && d4 <= d3) return to(b);
+  const vc = d1 * d4 - d3 * d2;
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) { const v = d1 / (d1 - d3); return to([a[0] + v * ab[0], a[1] + v * ab[1], a[2] + v * ab[2]]); }
+  const cp = sub(p, c), d5 = dot(ab, cp), d6 = dot(ac, cp);
+  if (d6 >= 0 && d5 <= d6) return to(c);
+  const vb = d5 * d2 - d1 * d6;
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) { const w = d2 / (d2 - d6); return to([a[0] + w * ac[0], a[1] + w * ac[1], a[2] + w * ac[2]]); }
+  const va = d3 * d6 - d5 * d4;
+  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const w = (d4 - d3) / (d4 - d3 + (d5 - d6)); return to([b[0] + w * (c[0] - b[0]), b[1] + w * (c[1] - b[1]), b[2] + w * (c[2] - b[2])]); }
+  const den = 1 / (va + vb + vc), v = vb * den, w = vc * den;
+  return to([a[0] + ab[0] * v + ac[0] * w, a[1] + ab[1] * v + ac[1] * w, a[2] + ab[2] * v + ac[2] * w]);
+}
+
+/**
+ * The share of the ghost's triangles (a spread of them, by their middles) that lie within `GHOST_NEAR_MM` of the surface the kernel answered with; null when the answer is too big to be looked at or the ghost has nothing.
+ * Both surfaces are the whole body's (the answer has the outer faces too), so a ghost triangle that lands on any face of the answer counts as close.
+ */
+export function ghostShare(ghost: readonly number[], answer: { vertices: ArrayLike<number>; triangles: ArrayLike<number> }): number | null {
+  const nGhost = Math.floor(ghost.length / 9), nAnswer = Math.floor(answer.triangles.length / 3);
+  if (nGhost === 0 || nAnswer === 0 || nAnswer > ANSWER_MAX) return null;
+  const step = Math.max(1, Math.floor(nGhost / SAMPLE));
+  const at = (i: number): Vec3 => [answer.vertices[answer.triangles[i]! * 3]!, answer.vertices[answer.triangles[i]! * 3 + 1]!, answer.vertices[answer.triangles[i]! * 3 + 2]!];
+  let near = 0, seen = 0;
+  for (let g = 0; g < nGhost; g += step) {
+    const o = g * 9;
+    const p: Vec3 = [(ghost[o]! + ghost[o + 3]! + ghost[o + 6]!) / 3, (ghost[o + 1]! + ghost[o + 4]! + ghost[o + 7]!) / 3, (ghost[o + 2]! + ghost[o + 5]! + ghost[o + 8]!) / 3];
+    let best = Infinity;
+    for (let t = 0; t < nAnswer * 3 && best > GHOST_NEAR_MM / 100; t += 3) { const d = pointTriangle(p, at(t), at(t + 1), at(t + 2)); if (d < best) best = d; }
+    seen++;
+    if (best <= GHOST_NEAR_MM) near++;
+  }
+  return seen ? near / seen : null;
+}
+
+const scores = new Map<string, boolean[]>();
+/** Record one answer's score for a kind of operation (true: the ghost was a good one). */
+export function recordGhost(kind: string, good: boolean): void {
+  const list = scores.get(kind) ?? [];
+  list.push(good);
+  if (list.length > GHOST_WINDOW) list.shift();
+  scores.set(kind, list);
+}
+/** Whether ghosts of this kind may be drawn: until enough have been scored, yes; then while no more than `GHOST_MAX_MISS` of the last answers missed. A kind that is off keeps being scored (its ghost is still made and compared), so it comes back when it is right again. */
+export function ghostAllowed(kind: string): boolean {
+  const list = scores.get(kind);
+  if (!list || list.length < GHOST_MIN_SCORED) return true;
+  return list.filter((g) => !g).length / list.length <= GHOST_MAX_MISS;
+}
+/** What has been scored, by kind: for the page's own report and for tests. */
+export function ghostStats(): Record<string, { scored: number; missed: number; allowed: boolean }> {
+  return Object.fromEntries([...scores].map(([k, l]) => [k, { scored: l.length, missed: l.filter((g) => !g).length, allowed: ghostAllowed(k) }]));
+}
+export function resetGhostScores(): void { scores.clear(); }
