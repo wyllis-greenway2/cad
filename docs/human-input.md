@@ -9132,3 +9132,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2344 — 2026-12-09 — question
 > Yes that is probably a bad idea. What if everything was described as lines? So every surface was a grid of intersecting lines that could either be straight or curved. Then we went back to our surface intersection model?
 (drops the all-planes idea; proposes describing every surface as a grid of straight or curved lines, then returning to the surface-intersection model)
+
+## in_2345 — 2026-12-09 — question
+> so what is the simplest reusable combo of elements that can be used to describe a body without the need to define zillions of edge cases to capture everything?
+(asks for the simplest small set of reusable elements that can describe any body without many special cases)
