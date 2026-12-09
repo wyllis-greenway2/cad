@@ -1919,6 +1919,7 @@ function thickSolidChecked(t, open, th) {
   const fits = (o) => {
     if (!isValidSolid(o) || !(Math.abs(measureVolume(o)) > 1e-9)) return false;
     if (th <= 0) return true;
+    if (Math.abs(measureVolume(o)) >= measureVolume(t) * (1 - 1e-6)) return false; // (an inward wall that took nothing away: the body back whole, `in_2316`)
     const ob = bounds(o);
     return [0, 1, 2].every((i) => ob.min[i] >= tb.min[i] - 1e-3 && ob.max[i] <= tb.max[i] + 1e-3 && ob.max[i] - ob.min[i] >= tb.max[i] - tb.min[i] - 2 * th - 1e-3 - (open.length ? th : 0));
   };
@@ -1929,7 +1930,11 @@ function thickSolidChecked(t, open, th) {
     const [join, inter] = way;
     try { const o = thickSolid(t, open, th, join, inter); if (fits(o)) { learnWay(shapeKey, way); return o; } } catch { /* the next way */ }
   }
-  return thickSolid(t, open, th);
+  let last = null;
+  try { last = thickSolid(t, open, th); } catch (e) { if (th <= 0) throw e; } // (a kernel exception on an inward wall is said below, in words)
+  // an inward wall that none of the ways could make as a valid solid that took something away: the body is thinner than twice the wall somewhere (the offset faces cross) or the kernel cannot offset its shape. Said, not passed on as the body unchanged or as "an invalid solid" (`dec_hollow`, `in_2316`)
+  if (th > 0 && (!last || !isValidSolid(last) || Math.abs(measureVolume(last)) >= measureVolume(t) * (1 - 1e-6))) throw new Error("the wall could not be made at this thickness: the body is thinner than twice the wall somewhere, or the kernel cannot offset its shape");
+  return last;
 }
 /** Whether the answer being made is a rough one for a picture while a size is dragged (set by `compile`). */
 let quickNow = false;
