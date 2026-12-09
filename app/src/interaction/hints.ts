@@ -73,7 +73,7 @@ function outlineSnap(scene: Scene, pl: Plane, pv: PointerView, e: V2, skip: (ref
   const onPlane = (p: Vec3) => Math.abs(dot(sub(p, pl.at), n)) < 1e-3;
   const seen = seenFrom(scene, pv, pl);
   const projected = new Map(anchorLines(scene, pl, { seen }).map((l) => [l.ref, [l.a, l.b] as [Vec3, Vec3]])); // (the straight edges of the body as they fall on this plane are lines too, read-only, `in_310`, `in_311`; the ones out of sight are not offered, `in_312`)
-  const lines = Object.values(scene.parts).filter((p) => (p.kind === "line" && ((p.origin === "drawn" && !p.center && !p.derived) || projected.has(p.ref))) || (p.kind === "plane" && p.origin === "body" && projected.has(p.ref))); // (a flat face the plane cuts is a line where it does, `in_313`, `in_397`)
+  const lines = Object.values(scene.parts).filter((p) => (p.kind === "line" && ((p.origin === "drawn" && !p.center && !p.exact && !p.derived) || projected.has(p.ref))) || (p.kind === "plane" && p.origin === "body" && projected.has(p.ref))); // (a flat face the plane cuts is a line where it does, `in_313`, `in_397`)
   // on a line: close to a line (not one that starts here)
   let best: { at: V2; ref: Ref; px: number; q: [V2, V2] } | null = null;
   for (const l of lines) {
@@ -200,7 +200,7 @@ export function circleRadiusHint(spent: Scene, pl: Plane, center: Vec3, pv: Poin
   for (const o of Object.values(scene.parts)) {
     if (o.origin !== "drawn") continue;
     if (o.kind === "corner" && !o.derived && Math.abs(dot(sub(o.at, pl.at), n)) <= 1e-3) tryAt(dist(center, o.at), { kind: "onCircle", ref: o.ref });
-    if (o.kind === "line" && !o.center && !o.derived) {
+    if (o.kind === "line" && !o.center && !o.exact && !o.derived) {
       const [a, b] = [scene.parts[o.a], scene.parts[o.b]];
       if (a?.kind !== "corner" || b?.kind !== "corner" || Math.abs(dot(sub(a.at, pl.at), n)) > 1e-3 || Math.abs(dot(sub(b.at, pl.at), n)) > 1e-3) continue;
       const ab = sub(b.at, a.at);

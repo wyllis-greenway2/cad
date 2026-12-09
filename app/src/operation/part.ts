@@ -6,6 +6,7 @@ import type { Vec3 } from "../math/vec.ts";
 import { length, add, scale, sub, dot, cross, normalize } from "../math/vec.ts";
 import type { Ends } from "./spline.ts";
 import { splinePoints, splinePieces, reversedEnds } from "./spline.ts";
+import { exactSamples } from "./exactside.ts";
 
 export type Kind = "corner" | "line" | "circle" | "face" | "plane" | "axis" | "body";
 export type Origin = "drawn" | "body" | "world";
@@ -24,11 +25,14 @@ interface Base {
 }
 export interface Corner extends Base { kind: "corner"; at: Vec3; /** a place where drawn curves cross (made when the faces are, never saved, not picked) */ derived?: boolean }
 /** A curve as the kernel has it: an ellipse or a hyperbola (centre, unit directions of its two axes and its normal, the two radii, the parameters of its ends), or a spline (degree, poles, the knots and how many times each, weights when rational, the parameters of its ends). */
+/** An exact side (`dec_sketch_exact_curve`): the curve's own numbers along and out from the chord of its line (`t` along it, `u` out to the left, both as a fraction of the chord's length): an arc of an ellipse (centre, angle of its major axis from the chord, the two radii, the parameters of its ends, `first` may be more than `last`), or a (rational) B-spline (degree, poles, weights, knots and their multiplicities, the parameters of its ends). */
+export type ExactSide = { kind: "ellipse"; centre: [number, number]; angle: number; major: number; minor: number; first: number; last: number } | { kind: "spline"; degree: number; poles: [number, number][]; weights?: number[]; knots: number[]; mults: number[]; first: number; last: number };
 export type ExactCurve = { kind: "ellipse" | "hyperbola"; centre: Vec3; x: Vec3; y: Vec3; n: Vec3; major: number; minor: number; first: number; last: number } | { kind: "spline"; degree: number; poles: Vec3[]; weights?: number[]; knots: number[]; mults: number[]; first: number; last: number };
 export interface Line extends Base { kind: "line"; a: Ref; b: Ref; /** the name of an edge of the body between two flat faces that lasts through the steps (`dec_stable_reference_mechanism`) */ stable?: string; /** a point halfway along a curved edge (body edges only; straight lines omit it) */ mid?: Vec3; /** body edges, as the kernel has them (`in_2255`): the surfaces beside the edge (direction at its middle, flat or not), and whether the two run into each other smoothly */ sides?: { n: Vec3; plane: boolean; cyl?: { o: Vec3; d: Vec3; r: number } }[]; smooth?: boolean;
   /** the curve itself, for a body edge that is neither a straight line nor part of a circle (an ellipse, a curve where two round faces cross): the points along it, from `a` to `b`. A circle through the ends and the middle is not the curve for these (`in_372`) */ path?: Vec3[];
   /** a drawn arc: how far its middle is out from the chord, as a fraction of the chord's length (positive towards the plane's normal crossed with the chord's direction); a straight line omits it */ bulge?: number;
   /** a drawn spline (`dec_spline_and_cams`): the points it passes through between its two ends, each as how far along the chord from `a` to `b` (0 to 1) and how far out from it to the left, both as a fraction of the chord's length, so the curve goes with its ends when they are moved, turned or stretched */ spline?: [number, number][];
+  /** an exact side (`dec_sketch_exact_curve`): this line is that curve between its ends, not its chord; `bulge`, `spline` and `center` are not set with it */ exact?: ExactSide;
   /** a spline that is half of a closed one (`dec_spline_and_cams`): the points of the closed curve just before its start and just after its end, in the same terms as `spline`, so the two halves meet smoothly */ around?: { before: [number, number]; after: [number, number] };
   /** a drawn arc about a centre point (a corner, so it can be positioned with constraints): the arc runs from `a` to `b` round `center`, counter-clockwise (seen from the plane's normal) or not; its radius is the distance from the centre to `a` */
   center?: Ref; ccw?: boolean;
@@ -222,6 +226,15 @@ export function splineWorld(get: Lookup, part: Line): Vec3[] | null {
   const f = chordFrame(get, part);
   return f ? [f.a, ...part.spline.map(f.at), f.b] : null;
 }
+/** The points of an exact side in the world, from `a` to `b` (one function for every consumer: drawing, picking, the regions; `dec_sketch_exact_curve`); null when the line has none or no chord. */
+export function curveOf(get: Lookup, part: Line): Vec3[] | null {
+  if (!part.exact) return null;
+  const f = chordFrame(get, part);
+  if (!f) return null;
+  const pts = exactSamples(part.exact).map(f.at);
+  pts[0] = f.a; pts[pts.length - 1] = f.b;
+  return pts;
+}
 /** The points just outside the ends of a spline that is half of a closed one, in the world (`Line.around`); null for any other. */
 export function splineEnds(get: Lookup, part: Line): Ends | undefined {
   if (!part.around) return undefined;
@@ -262,6 +275,7 @@ export function curvePoints(get: Lookup, part: Line): Vec3[] | null {
     const [a, b] = [pointOf(get, part.a), pointOf(get, part.b)];
     return part.circle && a && b ? arcPoints(a, part.mid, b) : [a, part.mid, b].filter((x): x is Vec3 => !!x); // (a circle's arc is the circle through its ends and middle: exact; a curve with no path is the chords)
   }
+  if (part.exact) return curveOf(get, part);
   if (part.spline) { const w = splineWorld(get, part); return w ? splinePoints(w, 16, splineEnds(get, part)) : null; }
   const s = segmentOf(get, part.ref);
   const cm = curveMid(get, part);

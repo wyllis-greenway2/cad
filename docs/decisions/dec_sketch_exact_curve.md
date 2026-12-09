@@ -3,7 +3,7 @@ id: dec_sketch_exact_curve
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2281, in_2280
+human_input: in_2281, in_2280, in_2286
 date: 2026-12-08
 depends_on:
   - dec_exact_curve_edges: the model's curve edges are exact from the kernel; this is how the sketch holds one, since a figure of the body's edges is copied into the sketch before a step is made
@@ -23,7 +23,7 @@ A drawn line with `exact` (an `ExactSide`) beside its two corners `a` and `b`. T
 It is no new part kind: `Line.exact` set means this side is that curve and not the chord; `bulge`, `spline` and `center` are not set with it.
 
 ## What it must do (each is a stage with its own check; a stage is done when its check passes in node or a page, and the testing session is run after it)
-1. **Stage 1, the kind alone.** `part.ts` (type, `curveOf`: the exact side as points in the world, one function every consumer samples, cached by its numbers), drawn and picked from those points (`ui/view/highlight.ts`, picking, hit test), saved and read back (`commands.ts`, the file format, a version note), carried by moves, turns, stretches and by its ends dragged (`handles.ts`, `repeat.ts`, `paste.ts`, `offset.ts`, `exportsketch.ts`). Figures still use the chord: nothing about a step changes. Check: a node test that makes one by hand, samples it, saves it, reads it back, moves it; a page check that it is drawn, picked as one part and follows an end.
+1. **Stage 1, the kind alone (built, `in_2286`, test written and not yet run).** `part.ts` (type, `curveOf`: the exact side as points in the world, one function every consumer samples, cached by its numbers), drawn and picked from those points (`ui/view/highlight.ts`, picking, hit test), saved and read back (`commands.ts`, the file format, a version note), carried by moves, turns, stretches and by its ends dragged (`handles.ts`, `repeat.ts`, `paste.ts`, `offset.ts`, `exportsketch.ts`). Figures still use the chord: nothing about a step changes. Check: a node test that makes one by hand, samples it, saves it, reads it back, moves it; a page check that it is drawn, picked as one part and follows an end.
 2. **Stage 2, the copy.** `materializeFigures` (`operation/materialize.ts`): a run of chords that are pieces (`Line.piece`) of one curve (`Line.curve` on the body part) and cover it is drawn as one `exact` side with the body part's numbers made chord-relative (`drawChain` in `build.ts`), not 32 lines. A run that does not cover the curve (a drawn line crossed it) stays as chords. Check: model_62-like and the tilted cylinder: the copy has one side.
 3. **Stage 3, regions.** `operation/regions.ts`: an `exact` side is a fourth curve (`k: "exact"`: points for the splitting, the crossing of a drawn line with it found by bisection on the sampled curve then Newton on the exact one, to 1e-9), so a line drawn across it cuts a figure as one across an arc does. Until this stage a figure with an `exact` side is its chord's. Check: a line across an ellipse side makes two figures with the right areas.
 4. **Stage 4, the kernel.** `graph.ts` `profile` sends the side with its numbers (in the sketch's own plane, `to2d`), `interpreter.mjs` makes the edge: an ellipse as an elliptical arc (replicad's `ellipseTo` or `gp_Elips`), a spline as a `Geom2d_BSplineCurve` (to be tried in `prototypes/` first, `prototypes/ellipse-edge` showed the ellipse). Check: extrude and revolve of a figure with an ellipse side: the volume is the analytic one to 1e-9 (the chord figure is 0.16 % short).

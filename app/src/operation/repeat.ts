@@ -13,6 +13,7 @@ import { figureRefs } from "./scene.ts";
 import type { Part } from "./part.ts";
 import { normalOfPlane } from "./part.ts";
 import { pathMaps } from "./pathmaps.ts";
+import { mirroredExact } from "./exactside.ts";
 
 /** `params` are the numbers of the repeat tool (a mirror: the mirror plane, [x, y, z of a point on it, then its normal]): linear [nX, dX, nY, dY, nZ, dZ] (how many along each axis, how far apart), circular [count, degrees, axis (0 X, 1 Y, 2 Z), x, y, z of the point it turns about]; a repeat made with the mover turned has nine more, the three axes of the mover (`in_440`): the axes the copies run along, or turn about. */
 export interface PatternRecord { id: string; kind: "linear" | "circular" | "mirror" | "path"; parts: Ref[]; plane: Ref; params: number[]; /** a path repeat: the lines and arcs the copies follow (`pathmaps.ts`), whose rules are `params` (`pathrepeat.ts`) */ path?: Ref[] }
@@ -88,7 +89,7 @@ function copiesOf(s: Scene, rec: PatternRecord): Part[] {
     const base = { origin: "drawn" as const, plane: target, movable: false };
     for (const p of sources) if (p.kind === "corner") out.push({ ...base, ref: nameOf(rec.id, k, p.ref), kind: "corner", at: place(p.at) });
     for (const p of sources) {
-      if (p.kind === "line" && corners.has(p.a) && corners.has(p.b) && (!p.center || corners.has(p.center))) out.push({ ...base, ref: nameOf(rec.id, k, p.ref), kind: "line", a: nameOf(rec.id, k, p.a), b: nameOf(rec.id, k, p.b), ...(p.bulge ? { bulge: turnedOver ? -p.bulge : p.bulge } : {}), ...(p.spline ? { spline: p.spline.map(([t, h]): [number, number] => [t, turnedOver ? -h : h]) } : {}), ...(p.around ? { around: { before: [p.around.before[0], turnedOver ? -p.around.before[1] : p.around.before[1]] as [number, number], after: [p.around.after[0], turnedOver ? -p.around.after[1] : p.around.after[1]] as [number, number] } } : {}), ...(p.center ? { center: nameOf(rec.id, k, p.center), ccw: turnedOver ? !p.ccw : p.ccw } : {}) });
+      if (p.kind === "line" && corners.has(p.a) && corners.has(p.b) && (!p.center || corners.has(p.center))) out.push({ ...base, ref: nameOf(rec.id, k, p.ref), kind: "line", a: nameOf(rec.id, k, p.a), b: nameOf(rec.id, k, p.b), ...(p.bulge ? { bulge: turnedOver ? -p.bulge : p.bulge } : {}), ...(p.spline ? { spline: p.spline.map(([t, h]): [number, number] => [t, turnedOver ? -h : h]) } : {}), ...(p.exact ? { exact: turnedOver ? mirroredExact(p.exact) : p.exact } : {}), ...(p.around ? { around: { before: [p.around.before[0], turnedOver ? -p.around.before[1] : p.around.before[1]] as [number, number], after: [p.around.after[0], turnedOver ? -p.around.after[1] : p.around.after[1]] as [number, number] } } : {}), ...(p.center ? { center: nameOf(rec.id, k, p.center), ccw: turnedOver ? !p.ccw : p.ccw } : {}) });
       else if (p.kind === "circle" && corners.has(p.center)) out.push({ ...base, ref: nameOf(rec.id, k, p.ref), kind: "circle", center: nameOf(rec.id, k, p.center), radius: p.radius });
     }
   });

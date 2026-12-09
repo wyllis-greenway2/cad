@@ -61,7 +61,7 @@ export function offsetSource(scene: Scene, parts: Part[]): OffsetSource | null {
     const picked = lineRefs ? lineRefs.map((r) => get(r)).filter((l): l is Line => l?.kind === "line") : chain;
     const rest = !faces.length && parts.every((p) => p.kind === "line" || (p.kind === "corner" && chain.some((l) => l.a === p.ref || l.b === p.ref)));
     const curvy = picked.some((l) => l.center);
-    const usable = picked.length > 0 && (lineRefs || rest) && !picked.some((l) => l.bulge || l.spline);
+    const usable = picked.length > 0 && (lineRefs || rest) && !picked.some((l) => l.bulge || l.spline || l.exact);
     if (usable && curvy) return drawnOutline(scene, picked); // arcs in it
     if (usable && !lineRefs && picked.length > 1) return drawnOutline(scene, picked) ?? separateLines(scene, picked); // a chain of straight sides picked by its sides; lines that are not one chain, each on its own
     if (usable && lineRefs && parts.length > 1) return offsetSource(scene, [face!]); // a closed figure of straight sides picked with its sides and corners: as the face alone
@@ -78,7 +78,7 @@ export function offsetSource(scene: Scene, parts: Part[]): OffsetSource | null {
   }
   if (face) {
     const lines = face.loop.map((r) => get(r));
-    if (lines.some((l) => l?.kind !== "line" || l.center || l.bulge || l.spline)) return null; // straight sides only
+    if (lines.some((l) => l?.kind !== "line" || l.center || l.bulge || l.spline || l.exact)) return null; // straight sides only
     const pts = face.corners.map((c) => pointOf(get, c));
     if (pts.length < 3 || pts.some((p) => !p)) return null;
     const P = pts as Vec3[];
@@ -90,7 +90,7 @@ export function offsetSource(scene: Scene, parts: Part[]): OffsetSource | null {
     const out: V2 = [(s * d[1]) / len, (-s * d[0]) / len];
     return { kind: "loop", plane: planeRef, pts: P, origin: liftOf(pl, [(a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2]), normal: add(scale(pl.u, out[0]), scale(pl.v, out[1])) };
   }
-  if (first.kind === "line" && !first.center && !first.bulge && !first.spline) {
+  if (first.kind === "line" && !first.center && !first.bulge && !first.spline && !first.exact) {
     const [a, b] = [pointOf(get, first.a), pointOf(get, first.b)];
     if (!a || !b) return null;
     const dir = normalize(sub(b, a));
@@ -102,7 +102,7 @@ export function offsetSource(scene: Scene, parts: Part[]): OffsetSource | null {
 /** Straight lines on one plane that do not make a chain: each is offset alone, all to the same side as the first. */
 function separateLines(scene: Scene, lines: Line[]): OffsetSource | null {
   const get = lookup(scene);
-  if (lines.some((l) => l.center || l.bulge || l.spline || !l.plane || l.plane !== lines[0]!.plane)) return null;
+  if (lines.some((l) => l.center || l.bulge || l.spline || l.exact || !l.plane || l.plane !== lines[0]!.plane)) return null;
   const pl = get(lines[0]!.plane!);
   if (!pl || pl.kind !== "plane") return null;
   const items: { a: Vec3; b: Vec3; normal: Vec3 }[] = [];

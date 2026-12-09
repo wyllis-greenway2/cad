@@ -4,6 +4,8 @@ import { drawnRef } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { sub, dot, cross } from "../math/vec.ts";
 import { circumcentre, splineStored } from "./part.ts";
+import type { ExactCurve } from "./part.ts";
+import { exactStored } from "./exactside.ts";
 import { anchorCorners } from "./anchors.ts";
 import type { Scene } from "./scene.ts";
 import { nextId } from "./scene.ts";
@@ -109,6 +111,16 @@ export function drawSpline(s: Scene, plane: Ref, pts: readonly Vec3[], normal: V
   const d = drawChain(s, plane, [pts[0]!, pts[pts.length - 1]!], false, { reuse: true });
   const commands: Command[] = [];
   for (const c2 of (d.command as { type: "batch"; commands: Command[] }).commands) commands.push(c2.type === "addPart" && c2.part.kind === "line" ? { type: "addPart", part: { ...c2.part, spline: inner } } : c2);
+  return { command: { type: "batch", commands }, line: d.lines[0]! };
+}
+
+/** A side that is an exact curve of the kernel between these two ends (`Line.exact`, `dec_sketch_exact_curve`): one line like a spline's, with the curve's numbers made relative to its chord. Null when the curve is not on the plane or is one a side cannot hold yet. */
+export function drawExact(s: Scene, plane: Ref, a: Vec3, b: Vec3, curve: ExactCurve, normal: Vec3): { command: Command; line: Ref } | null {
+  const exact = exactStored(curve, a, b, normal);
+  if (!exact) return null;
+  const d = drawChain(s, plane, [a, b], false, { reuse: true });
+  const commands: Command[] = [];
+  for (const c2 of (d.command as { type: "batch"; commands: Command[] }).commands) commands.push(c2.type === "addPart" && c2.part.kind === "line" ? { type: "addPart", part: { ...c2.part, exact } } : c2);
   return { command: { type: "batch", commands }, line: d.lines[0]! };
 }
 

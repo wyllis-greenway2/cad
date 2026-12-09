@@ -8901,3 +8901,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2285 — 2026-12-08 — approval
 > yes, fix the Shift+Tab start and then look into in_2148
 (answers the proposal to start Shift+Tab from the way and to look into the mover drag test)
+
+## in_2286 — 2026-12-09 — approval
+> okay start stage 1
+(answers "do you want me to start stage 1 of dec_sketch_exact_curve now?")

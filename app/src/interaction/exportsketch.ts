@@ -2,7 +2,7 @@
 import type { Ref } from "../shared/ref.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Part, Plane, Line } from "../operation/part.ts";
-import { pointOf, localOf, curveMid, splineWorld, splineEnds } from "../operation/part.ts";
+import { pointOf, localOf, curveMid, splineWorld, splineEnds, curveOf } from "../operation/part.ts";
 import { splinePieces } from "../operation/spline.ts";
 import { bodyOutline, bodyOutlines } from "./offsetbody.ts";
 import { svgText, dxfText, boundsOf } from "./enginefiles.ts";
@@ -31,6 +31,10 @@ function circleThrough(a: V2, m: V2, b: V2): { c: V2; r: number } | null {
 /** What is drawn of one line or circle of a sketch, in its plane's own coordinates (an arc by its centre or by its bulge); null when it has no size. */
 /** A spline is several arcs and lines (`dec_spline_and_cams`): what is drawn of one part, as the pieces it is made of. */
 function piecesOf(scene: Scene, pl: Plane, part: Part): Piece[] {
+  if (part.kind === "line" && part.exact) { // an exact side (`dec_sketch_exact_curve`): short straight pieces of the curve's own points, until the file has conics of its own
+    const w = curveOf((r: Ref) => scene.parts[r], part);
+    return w ? w.slice(1).map((q, i): Piece => ({ k: "seg", p: localOf(pl, w[i]!), q: localOf(pl, q) })) : [];
+  }
   if (part.kind === "line" && part.spline) {
     const w = splineWorld((r: Ref) => scene.parts[r], part);
     if (!w) return [];
