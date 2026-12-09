@@ -8913,3 +8913,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2288 — 2026-12-09 — approval
 > yes do stage 3
 (answers "stage 3, where a line drawn across an exact side cuts a figure properly, or a testing session on stages 1 and 2 first?")
+
+## in_2289 — 2026-12-09 — directive
+> are we doing testing on targeted things only or full suite testing? because full suite testing takes forever and I think we only need targeted testing
+(answers the question of the testing session on stages 1 to 3: targeted only; the full-suite run was stopped)
