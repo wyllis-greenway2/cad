@@ -9104,3 +9104,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2337 — 2026-12-09 — question
 > How many problems would go away and how many new problems would we have it we tried something slightly different, we use everything only for what it is best at to within tolorance. So we collect pure math intent from user in the front, we make a pure mesh engine to render and interact in order to collect that intent, and then the final product is just the front end pure math and the mesh is only used to arrive at complex solutions that we can't otherwise do. So basically all the easy stuff stays in pure math and never leaves. Then we have one unified generic tool for all complex stuff which is grabbing a trance from our mesh, and splining it or otherwise fitting a pure math shape to it, then inserting that back into the pure math recipe on export for a pure math object?
 (proposes pure math for the easy cases and a mesh trace fitted to a curve for the hard ones; asks which problems go away and which are new)
+
+## in_2338 — 2026-12-09 — question
+> so lets think fresh, big picture again, what are the fundamental problems we run into when we want to build our own kernal and why are they problems?
+(asks for the fundamental problems of building our own kernel, and why each is a problem)
