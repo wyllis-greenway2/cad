@@ -34,6 +34,7 @@ import { pivotOfBody } from "../operation/pivot.ts";
 import { jointOf as jointOfMate } from "./mate.ts";
 import { axisAcross } from "./revolve.ts";
 import { cutGhosts } from "./cutghost.ts";
+import { wallBase, wallGhost, bodyOfFaces } from "./arrowghost.ts";
 import { gearOfPart, gearOfSelection } from "../operation/gearscene.ts";
 import { planetaryOfGear } from "../operation/planetary.ts";
 import { canHelix, finish as finishTool, mergeGuides } from "./tools.ts";
@@ -926,6 +927,25 @@ function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3
   }
   return null;
 }
+/**
+ * The ghost of a hollow wall while its arrow is dragged (`dec_arrow_ghost`): the body's surface as it was before the step, moved inward by the thickness along its normals (`arrowghost.ts`). The base surface is worked out once for the answer
+ * and the faces it was asked for; each frame only moves it. Null (the kernel's picture alone) when the body cannot be told from others or is too big for a few milliseconds a frame.
+ */
+let wallMemo: { kernel: unknown; key: string; base: ReturnType<typeof wallBase> } | null = null;
+function hollowGhost(s: AppState, op: Op): { tris: number[]; rim: [Vec3, Vec3][] } | null {
+  const sess = op.made ? undone(s.session) : s.session;
+  const k = sess.outcome.kernel;
+  if (!k || !k.mesh || !k.faces || k.stale) return null;
+  const mode = op.hollowMode ?? "open", open = op.openFaces ?? "";
+  const key = `${op.parts.join(",")}|${mode}|${open}`;
+  if (!wallMemo || wallMemo.kernel !== k || wallMemo.key !== key) {
+    const bodyPart = sceneOf(sess).parts[op.parts[0]!];
+    const index = mode === "closed" ? (bodyPart?.kind === "body" && bodyPart.id && k.bodies ? k.bodies.findIndex((b) => b.id === bodyPart.id) : (k.bodies?.length ?? 1) < 2 ? 0 : -1) : bodyOfFaces(k, open);
+    wallMemo = { kernel: k, key, base: index === -1 ? null : wallBase(k, index, mode, open) };
+  }
+  return wallMemo.base && op.value ? wallGhost(wallMemo.base, op.value) : null;
+}
+
 /** Guides along one line are one dashed line (`in_2146`). */
 const mergedGuides = (p: Preview | null): Preview | null => (p?.guides && p.guides.length > 1 ? { ...p, guides: mergeGuides(p.guides) } : p);
 const withMeasure = (p: Preview | null, m: ReturnType<typeof measureLine>): Preview | null => (m ? ((line) => ({ ...(p ?? { segments: [], circle: null, cursor: null }), guides: [...(p?.guides ?? []), line], dots: [...(p?.dots ?? []), line[0], line[1]], dotNormal: normalize(sub(line[1], line[0])), ...(m.cyl ? { dotCyl: m.cyl } : {}) }))(m.line) : p);
@@ -935,6 +955,8 @@ function withGhost(base: Preview | null, s: AppState): Preview | null {
   const c = op?.curved;
   const flat = flatGhost(s);
   if (flat) return { segments: base?.segments ?? [], circle: base?.circle ?? null, cursor: base?.cursor ?? null, ghost: flat };
+  const wall = op?.kind === "hollow" && s.drag && "handle" in s.drag && op.value ? hollowGhost(s, op) : null;
+  if (wall) return { segments: base?.segments ?? [], circle: base?.circle ?? null, cursor: base?.cursor ?? null, ghost: wall };
   if (!op || !c || !s.drag || !("handle" in s.drag) || op.value === null || op.value === undefined) return base;
   const r = Math.max(0.01, c.radius + (c.convex ? op.value : -op.value));
   const [u, v] = [0, 1, 2].filter((i) => i !== c.axis) as [number, number, number];

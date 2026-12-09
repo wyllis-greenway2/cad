@@ -3,7 +3,7 @@ id: dec_arrow_ghost
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2297, in_2298, in_2299, in_2301, in_2302, in_2303, in_2304, in_2305, in_2306, in_2307, in_2309
+human_input: in_2297, in_2298, in_2299, in_2301, in_2302, in_2303, in_2304, in_2305, in_2306, in_2307, in_2309, in_2312
 date: 2026-12-09
 depends_on:
   - dec_drag_preview_without_kernel: says what is drawn while a handle is dragged is "never an estimate"; this entry adds an estimate drawn until the kernel's answer replaces it, so that rule has to be amended (see Conflicts)
@@ -39,7 +39,7 @@ depends_on:
 
 ## Stages (each a thing to approve before it is built)
 1. **Built (`in_2309`):** the "Refining…" mark, shown after 150 ms while the picture of a dragged operation waits for the kernel (`frame.refining`, `Notice.soon`); the last answer stays drawn as it stands; an error already clears the picture and says why (`previewProblem`, `in_229`). Found while reading: the page's "Working…" sign (350 ms) only watched the session's kernel, not the answer for an operation being dragged, so a slow drag showed no sign at all. Not built in stage 1: the per-operation timing memory (it has no user until a ghost needs it, stage 2).
-2. One function making the ghost from parts, value and arrow; `flatGhost` and the round-wall ghost move into it; hollow gets its ghost.
+2. **Built in part (`in_2312`):** the hollow ghost (`interaction/arrowghost.ts`: the body's surface before the step, moved inward along its normals by the thickness; `frame.ts` `hollowGhost`, memoised per kernel answer and faces, left out above 150000 triangles or when the body cannot be told from others). **Not built:** folding `flatGhost` and the round-wall ghost into the one function (a move of working code with no test run; to be done in a testing session), and the per-operation timing memory (hollow's ghost is drawn at once whenever it can be made, and the gate for slow steps comes with the third stage's score).
 3. The score and the automatic switch to the dimmed answer.
 4. Transforms for revolve, sweep, pattern.
 
