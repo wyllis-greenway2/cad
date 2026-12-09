@@ -31,7 +31,7 @@ function exactRuns(scene: Scene, steps: readonly Step[]): { steps: Step[]; exact
   for (let i = 0; i < steps.length; i++) {
     const st = steps[i]!, l = st.line ? scene.parts[st.line] : undefined;
     const pa = l?.kind === "line" ? pointOf(get, l.a) : null;
-    if (l?.kind === "line" && l.origin === "body" && l.exact && st.piece === undefined && pa) {
+    if (l?.kind === "line" && l.exact && st.piece === undefined && pa) { // (a curve of the body, or a piece of one cut by a drawing across it, `d/seg@...`: both carry the curve's numbers)
       const same = Math.hypot(pa[0] - st.at[0], pa[1] - st.at[1], pa[2] - st.at[2]) < 1e-6;
       outSteps.push({ ...st, mid: null }); exacts.push(same ? l.exact : exactFromOtherEnd(l.exact));
       while (i + 1 < steps.length && steps[i + 1]!.line === st.line && steps[i + 1]!.piece !== undefined) i++; // (the later arcs that stood for the curve are part of it)

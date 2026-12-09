@@ -9116,3 +9116,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2340 — 2026-12-09 — question
 > and how would our latest kernel mesh design help solve any of these problems if at all?
 (asks which of the seven kernel problems the exact-kernel-plus-mesh-trace design would help with, if any)
+
+## in_2341 — 2026-12-09 — approval
+> yes check the exact volume from the solid
+(answers the open point that the volume of the extruded piece differed by 0.13 mm3 from a worked-out one and the cause was not separated)
