@@ -9145,6 +9145,10 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes run the exactside tests
 (answers the open point that the tests of the exact side were not run after the change to the copy of a piece)
 
-## in_2348 — 2026-12-09 — directive
+## in_2348 — 2026-12-09 — approval
+> yes, run those two tests
+(answers the offer to run `hollowlimits.test.ts`)
+
+## in_2349 — 2026-12-09 — directive
 > lets park our findings for now in something called kernel research so we can find our brainstorming later and lets park the kernel build idea
 (asks that the findings be kept in "kernel research" and the kernel build idea be parked)

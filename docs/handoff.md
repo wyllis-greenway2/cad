@@ -7275,5 +7275,8 @@ Targeted check of `dec_extrude_cut_or_add_rule` (the human said yes to `extrudec
 ## Handoff 1957
 `in_2347`: `node --test test/exactside.test.ts` after the change of `materialize.ts` `exactRuns` (Handoff 1948): 12 of 12 pass (the copy of a body curve, the areas and volumes of the pieces, the solver). Nothing else run.
 
-## Handoff 1958 — 2026-12-09
-`in_2311` to `in_2348`: a long design talk on face pulls and building our own kernel; **no code, no tests, no decision accepted.** The findings are in `docs/kernel-research.md` (face pull modes and the region rule, the surface model, seven kernel problems, architectures A and C, planes-only and line-grid ideas, test shapes, open choices) and the build idea is parked as `q_own_kernel_build` (also a line under Later in the roadmap). Offered and not written: `dec_pull_is_a_region_rule`, `dec_surface_model`, `dec_sandwich_kernel`; a prototype under `prototypes/`; a profiling run (needs the human's go-ahead).
+## Handoff 1958
+`in_2348`: ran `test/hollowlimits.test.ts` (the two tests of Handoff before this one, written not run): 2 tests, 2 pass, 0 fail. Nothing else run.
+
+## Handoff 1959 — 2026-12-09
+`in_2311` to `in_2349`: a long design talk on face pulls and building our own kernel; **no code, no tests, no decision accepted.** The findings are in `docs/kernel-research.md` (face pull modes and the region rule, the surface model, seven kernel problems, architectures A and C, planes-only and line-grid ideas, test shapes, open choices) and the build idea is parked as `q_own_kernel_build` (also a line under Later in the roadmap). Offered and not written: `dec_pull_is_a_region_rule`, `dec_surface_model`, `dec_sandwich_kernel`; a prototype under `prototypes/`; a profiling run (needs the human's go-ahead).

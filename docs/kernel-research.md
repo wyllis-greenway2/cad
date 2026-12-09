@@ -1,6 +1,6 @@
 # Kernel research (brainstorm, parked)
 
-Findings from a long design conversation on `claude/exciting-ptolemy-rdfums` (2026-12-09, `in_2311` to `in_2348`; the questions are in `docs/human-input.md`). **Nothing here is decided.** It is the AI's reading of the discussion, kept so it can be found later. The parked build idea is `q_own_kernel_build`. No code was written; no measurement was made, so every "guess" below is a guess.
+Findings from a long design conversation on `claude/exciting-ptolemy-rdfums` (2026-12-09, `in_2311` to `in_2349`; the questions are in `docs/human-input.md`). **Nothing here is decided.** It is the AI's reading of the discussion, kept so it can be found later. The parked build idea is `q_own_kernel_build`. No code was written; no measurement was made, so every "guess" below is a guess.
 
 ## 1. Face pulls in the rebuild (`next/`)
 - Code `edit` = UI "Move" (change the step that made the face); `push` = UI "Extrude" (outline prism); `move`/`moveFace` = UI "Extend" (plane moves, neighbours carried on until they meet, refused at the collapse distance); `offset` = round walls. **The code and UI names for Move and Extend are crossed.**
