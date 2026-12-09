@@ -9112,3 +9112,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2339 — 2026-12-09 — approval
 > yes, write those two tests
 (answers the offer to write tests for the hollow message and the flush outward wall)
+
+## in_2340 — 2026-12-09 — question
+> and how would our latest kernel mesh design help solve any of these problems if at all?
+(asks which of the seven kernel problems the exact-kernel-plus-mesh-trace design would help with, if any)
