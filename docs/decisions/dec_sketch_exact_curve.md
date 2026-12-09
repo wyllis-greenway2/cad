@@ -3,7 +3,7 @@ id: dec_sketch_exact_curve
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2281, in_2280, in_2286, in_2287, in_2288, in_2290, in_2291
+human_input: in_2281, in_2280, in_2286, in_2287, in_2288, in_2290, in_2293
 date: 2026-12-08
 depends_on:
   - dec_exact_curve_edges: the model's curve edges are exact from the kernel; this is how the sketch holds one, since a figure of the body's edges is copied into the sketch before a step is made

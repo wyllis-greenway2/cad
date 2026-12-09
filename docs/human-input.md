@@ -8930,6 +8930,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes, all three readings are right, build it, one key distinction is that the initial extrude does not stop at arrow drag end, the user can take several drags or typing input to set the value, it is simple the first extrude operation which is applied after the operation tool applies it either via click out in space or hitting the checkmark button on the app etc.
 (approves the three readings of `in_2291` as written in the question; the mode is read when the operation is applied, not at the end of a drag)
 
-## in_2291 — 2026-12-09 — approval
+## in_2293 — 2026-12-09 — approval
 > yes do stage 5
 (answers the report that stage 4 was committed and stage 5, the solver tangent to an exact curve, was next)
