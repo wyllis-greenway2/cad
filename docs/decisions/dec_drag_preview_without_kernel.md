@@ -11,10 +11,11 @@ depends_on:
   - prin_graph_is_truth: nothing is stored; the kernel's answer for the step is the truth, and the picture is that answer at the size the pointer is at
   - inv_kernel_boundary: the kernel is asked through the same boundary (a graph in, a result out), with two flags that make the answer cheaper: `draft` and `lite`
 ---
-# While a handle is dragged the picture is a matrix or the kernel's own result, never an estimate
+# While a handle is dragged the picture is a matrix or the kernel's own result; an estimate is drawn only until that result comes (`dec_arrow_ghost`)
 
 **What is drawn.** While the pointer drags a handle of an operation:
 - a **move, turn or uniform scale of the whole body** is drawn by a matrix on the graphics card (the body's mesh moved; its sketches carried by the same numbers). A rigid motion, or a uniform scale, is exact: there is no guess in it, and the kernel is not asked;
+- **an estimate, only until the kernel's result comes (`dec_arrow_ghost`, `in_2308`):** an operation's own arrow moves its parts by the dragged value; that picture, in the look of the kernel's preview, stands until the kernel's answer for the size replaces it, and is dropped if the answer is an error. It is never what the step is made from and cannot be picked. This is the one exception to "never an estimate"; the stretch of `in_362` stays removed (it was drawn **instead of** the answer, not before it);
 - **everything else** (a new or pulled fillet or chamfer, the end of an extrusion or a push / pull prism, the wall of a round face, a side or an arc of a sketch, an extrusion, a repeat) is drawn from **the kernel's own result for the size the pointer is at**, the newest request winning (the kernel keeps only the newest request and cannot stop one that has begun, so a size waits for the one in progress and the sizes in between are dropped). The request is *rough* (`draft`: a coarse mesh) and *lite* (the mesh, volume and box, and the names and boxes of the bodies, but no faces, edges or corners: `kernel.lite`, `occt/evaluate.mjs`; asked for and cached apart from the whole answer, `kernel-async.ts`). The whole fine answer, with the faces and edges, is made when the pointer is let go.
 
 So the picture of a size cannot disagree with what is made at that size: it is the same step worked out by the same kernel. (`test/exactpreview.test.ts`: for a new and an existing fillet, a chamfer, the end of an extrusion, a side, the wall of a hole, the picture's volume is the result's.)

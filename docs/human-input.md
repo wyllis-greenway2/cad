@@ -8984,3 +8984,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2307 — 2026-12-09 — directive
 > yes, write up the decision entry
 (answers the offer to write the arrow-driven ghost rule up, with the survey)
+
+## in_2308 — 2026-12-09 — approval
+> yes, amend them and start stage 1
+(answers the offer to amend `dec_drag_preview_without_kernel` and `dec_gear_standin` as `dec_arrow_ghost` lists, accept `dec_arrow_ghost` and build its stage 1)

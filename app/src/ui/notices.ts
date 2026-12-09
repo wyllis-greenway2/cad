@@ -135,7 +135,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       const b = of("busy");
       if (!b) { since = null; busy.style.display = "none"; return false; }
       since ??= ctx.now;
-      const show = ctx.now - since >= delayMs;
+      const show = ctx.now - since >= (b.soon ? Math.min(150, delayMs) : delayMs); // (a picture being refined while an operation is dragged shows its sign sooner)
       busy.style.display = show ? "flex" : "none";
       bText.textContent = b.text;
       if (show) spin.style.transform = `rotate(${Math.round(((ctx.now - since) / 4) % 360)}deg)`;
