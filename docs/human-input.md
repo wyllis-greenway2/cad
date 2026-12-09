@@ -9040,3 +9040,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2321 — 2026-12-09 — approval
 > yes, add the message, then look at outward walls
 (answers the offer to say "the wall is as thick as the body" when a hollow leaves no cavity, and to look at why an outward wall fails on model_65)
+
+## in_2322 — 2026-12-09 — question
+> okay so it sounds like precision isn't a problem and snapping to a grid isn't going to help. The main problem is interpreting what exactly a user means with precision to map operations from input into a model? Or did I mis-understand? And why are curved surfaces so much more difficult than flat surfaces? isn't it still basically the same math but defining curves which are just described as rates of change in xyz instead of slope in xyz?
+(asks whether the real problem is interpreting what the user means, and why curved surfaces are harder than flat ones)
