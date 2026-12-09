@@ -51,8 +51,9 @@ export function sectionOf(shape, sheet, others) {
   const d = dot(n, sheet.at);
   let work = shape;
   for (const o of others) { work = work.intersect(keptHalf(o, lo, hi, 0)); if (!(measureVolume(work) > 1e-9)) return []; }
-  const kept = work.intersect(keptHalf(sheet, lo, hi, HAIR));
-  const keptVolume = measureVolume(kept);
+  // (a plane that goes through the axis of a round part, or through a seam of the body, can make the boolean give an empty solid: the plane is then taken a little farther or to the other side, up to a thousandth of a millimetre, before the kernel is said not to know)
+  let hair = HAIR, kept = work.intersect(keptHalf(sheet, lo, hi, hair)), keptVolume = measureVolume(kept);
+  for (const h of [1e-4, -HAIR, 1e-3]) { if (keptVolume > 1e-9) break; hair = h; kept = work.intersect(keptHalf(sheet, lo, hi, hair)); keptVolume = measureVolume(kept); }
   if (!(keptVolume > 1e-9)) {
     // (nothing is left of the half: true when the plane misses the body, but a plane that goes through the middle of it, through its own axis of turning, can make the boolean return an empty solid: the kernel cannot say then, and the mesh is cut instead)
     const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => dot(n, [i & 1 ? hi[0] : lo[0], i & 2 ? hi[1] : lo[1], i & 4 ? hi[2] : lo[2]]));
@@ -66,7 +67,7 @@ export function sectionOf(shape, sheet, others) {
   for (const f of facesOf(kept)) {
     if (f.geomType !== "PLANE") continue;
     const nrm = unit(pt(f.normalAt()));
-    if (dot(nrm, n) < 1 - 1e-6 || Math.abs(dot(n, pt(f.center)) - (d + HAIR)) > 1e-5) continue;
+    if (dot(nrm, n) < 1 - 1e-6 || Math.abs(dot(n, pt(f.center)) - (d + hair)) > 1e-5) continue;
     const edges = [], faceCurves = [];
     for (const e of edgesOf(f)) { // (the edges of the face, the outside and the holes alike)
       {

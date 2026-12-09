@@ -3,7 +3,7 @@ id: dec_arrow_ghost
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2297, in_2298, in_2299, in_2301, in_2302, in_2303, in_2304, in_2305, in_2306, in_2307, in_2308
+human_input: in_2297, in_2298, in_2299, in_2301, in_2302, in_2303, in_2304, in_2305, in_2306, in_2307, in_2309
 date: 2026-12-09
 depends_on:
   - dec_drag_preview_without_kernel: says what is drawn while a handle is dragged is "never an estimate"; this entry adds an estimate drawn until the kernel's answer replaces it, so that rule has to be amended (see Conflicts)
@@ -13,7 +13,7 @@ depends_on:
 ---
 # A ghost comes from the operation's own arrow, for every operation, and the kernel's answer replaces it
 
-**Asked (`in_2297`, `in_2301`):** the hollow preview on `model_65` was so slow it gave none; the human wants a ghost that works on its own for any operation, by a rule and not a list, and prepared in case the precise preview is slow. **Approved with its stages (`in_2308`); the stages are built one at a time:**
+**Asked (`in_2297`, `in_2301`):** the hollow preview on `model_65` was so slow it gave none; the human wants a ghost that works on its own for any operation, by a rule and not a list, and prepared in case the precise preview is slow. **Approved with its stages (`in_2309`); the stages are built one at a time:**
 
 ## The rule
 1. **What the ghost is.** The parts the operation acts on (`op.parts`), moved by the dragged value (`op.value`) along the arrow (`op.normal`), drawn where they would be. Two ways of moving only: a face moves along its normal (or one shared direction), or a part moves by a matrix. A whole-body operation (hollow) moves every face along its own normal. No operation has ghost code of its own; the one function that makes the ghost reads the operation's description, so an operation with an arrow has a ghost when it is added. An operation with no arrow shows the last real answer as it stands (not dimmed: a dim is a change of look, and `in_2303` asks for none), with the "refining…" mark, and nothing more.
@@ -38,12 +38,12 @@ depends_on:
 | `combine`, `join`, `sewBodies`, `reshape`, `cropBox`, `faceTilt`, `edgeMod` | none | no arrow: the dimmed last answer |
 
 ## Stages (each a thing to approve before it is built)
-1. **Built (`in_2308`):** the "Refining…" mark, shown after 150 ms while the picture of a dragged operation waits for the kernel (`frame.refining`, `Notice.soon`); the last answer stays drawn as it stands; an error already clears the picture and says why (`previewProblem`, `in_229`). Found while reading: the page's "Working…" sign (350 ms) only watched the session's kernel, not the answer for an operation being dragged, so a slow drag showed no sign at all. Not built in stage 1: the per-operation timing memory (it has no user until a ghost needs it, stage 2).
+1. **Built (`in_2309`):** the "Refining…" mark, shown after 150 ms while the picture of a dragged operation waits for the kernel (`frame.refining`, `Notice.soon`); the last answer stays drawn as it stands; an error already clears the picture and says why (`previewProblem`, `in_229`). Found while reading: the page's "Working…" sign (350 ms) only watched the session's kernel, not the answer for an operation being dragged, so a slow drag showed no sign at all. Not built in stage 1: the per-operation timing memory (it has no user until a ghost needs it, stage 2).
 2. One function making the ghost from parts, value and arrow; `flatGhost` and the round-wall ghost move into it; hollow gets its ghost.
 3. The score and the automatic switch to the dimmed answer.
 4. Transforms for revolve, sweep, pattern.
 
-## Conflicts, settled by the human (`in_2308`)
+## Conflicts, settled by the human (`in_2309`)
 - `dec_drag_preview_without_kernel` now has the one exception (an estimate only until the answer comes); `dec_gear_standin` keeps its grey place holder for a body not yet drawn, and says the arrow ghost takes the preview's look.
 - The cost of the identical look stays: a wrong ghost cannot be told by eye from a real preview. The guards are the "refining…" mark, the error rule and the score (stage 3).
 
