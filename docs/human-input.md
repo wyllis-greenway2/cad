@@ -9120,3 +9120,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2341 — 2026-12-09 — approval
 > yes check the exact volume from the solid
 (answers the open point that the volume of the extruded piece differed by 0.13 mm3 from a worked-out one and the cause was not separated)
+
+## in_2342 — 2026-12-09 — question
+> lets go back to our intersecting surface model, where it is all pure math, with surfaces in space and the intersection describes the object. Then we just add a mesh intersection find method only for complex surfaces?
+(proposes returning to the persistent-surface model and adding a mesh intersection finder only for complex surfaces)
