@@ -9061,6 +9061,10 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes, end flush with the open face
 (answers the question whether an outward wall with an open face ends flush with that face)
 
-## in_2327 — 2026-12-09 — approval
+## in_2327 — 2026-12-09 — question
+> so you are saying if you intersect a cylinder, with another cylinder of different radia that are off center, then the intersection seam is really hard to compute?
+(asks whether two offset cylinders of different radii have a hard seam)
+
+## in_2328 — 2026-12-09 — approval
 > yes, run those four hollow tests
 (answers the offer to run `hollow`, `hollowpockets`, `hollowrolled` and `exactwall`)
