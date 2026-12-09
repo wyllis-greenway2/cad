@@ -7,7 +7,6 @@ import { kernel } from "../src/compiler/kernel/index.ts";
 import { openSession, run, scene } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 import { drawCircle } from "../src/operation/build.ts";
-import { loopFaceRef } from "../src/operation/loops.ts";
 import { startOp } from "../src/interaction/operations.ts";
 import type { Op } from "../src/interaction/operations.ts";
 import { runOp } from "../src/interaction/runop.ts";
@@ -17,12 +16,14 @@ await kernel.init();
 const open = (): Session => { const o = openSession(kernel, readFileSync(new URL("./fixtures/hole-end-d-in_2292.cad.json", import.meta.url), "utf8")); assert.ok(o.ok); return o.ok ? o.value : (undefined as never); };
 const volume = (s: Session): number => s.outcome.kernel!.volume!;
 const lastStep = (s: Session) => scene(s).steps[scene(s).steps.length - 1]!;
+/** the region a drawn circle makes, as the page offers it */
+const regionOf = (s: Session, circle: string): string => { const f = Object.values(scene(s).parts).find((p) => p.kind === "face" && (p.ref.includes(circle.slice(2)) || ((p as { loop?: string[] }).loop ?? []).includes(circle))); assert.ok(f, "the circle makes a region"); return f!.ref; };
 /** the figure drawn on the plane of the wall, over the end of the hole, extruded by `depth` (a positive depth goes +x, into the fillet's skin and out into the air) */
 const pull = (s: Session, depth: number): Session => {
   const c = drawCircle(scene(s), "d/p_011" as never, [30.93, 23.19, 11.8], 1.5);
   const s2 = run(s, c.command);
-  const made = startOp(scene(s2), [loopFaceRef([c.circle]) as never], "extrude") as { ok: true; op: Op };
-  assert.ok(made.ok);
+  const made = startOp(scene(s2), [regionOf(s2, c.circle) as never], "extrude") as { ok: true; op: Op };
+  assert.ok(made.ok, made.ok ? "" : (made as unknown as { why: string }).why);
   return runOp(s2, { ...made.op, value: depth })!.session;
 };
 
@@ -36,12 +37,12 @@ test("[dec_extrude_cut_or_add_rule] a figure on the plane of a body face, pulled
   assert.ok(done.outcome.kernel!.bbox!.max[0]! <= 35.44, "nothing stands out of the body on the +x side");
 });
 
-test("[dec_extrude_cut_or_add_rule] a figure that meets no material is not a cut: it stands apart as a piece, or joins what it touches", () => {
+test("[dec_extrude_cut_or_add_rule] a figure that meets no material is not a cut: it stands apart as a piece", () => {
   const base = run(open(), { type: "removeStep", id: "s_015" } as never);
-  const c = drawCircle(scene(base), "d/p_011" as never, [30.93, 23.19, 17], 1.5); // above the fillet: the plane there is the open air beside the wall
+  const c = drawCircle(scene(base), "d/p_003" as never, [33.2, 23.19, 20], 1.5); // on the top plane, over the notch: nothing of the body is under it or above it
   const s2 = run(base, c.command);
-  const made = startOp(scene(s2), [loopFaceRef([c.circle]) as never], "extrude") as { ok: true; op: Op };
+  const made = startOp(scene(s2), [regionOf(s2, c.circle) as never], "extrude") as { ok: true; op: Op };
   const done = runOp(s2, { ...made.op, value: 3 })!.session;
   assert.notEqual(lastStep(done).params.mode, "cut");
-  assert.ok(volume(done) > volume(base), "a boss: the volume went up");
+  assert.ok(volume(done) > volume(base), "a piece of its own: the volume went up");
 });

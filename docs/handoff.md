@@ -7204,3 +7204,7 @@ Built `dec_extrude_cut_or_add_rule` (`in_2291`, `in_2292`, was `q_extrude_cut_or
 ## Handoff 1935
 
 `CLAUDE.md` (Testing): a new rule from `in_2294`. When a check is authorized, run it targeted (what the go-ahead names and what bears on the change: the test files of the area, the one page check or script, `typecheck`, `check_docs`, `check_spec`), never the whole `npm test`, `test:browser`, `checks` or `checks:all`; those only when the human asks for full tests. An authorization for one case does not carry to the next. No code changed, nothing run.
+
+## Handoff 1936
+
+Targeted check of `dec_extrude_cut_or_add_rule` (the human said yes to `extrudecut`, `apartfuse`, `regions`, `extrude-browser`). Run: `check_docs`, `check_spec`, `typecheck` (no error in `src`), and the unit files `extrudecut`, `apartfuse`, `regions`: 18 of 18 pass. The first run of `extrudecut` failed on the test, not the code: the region of the drawn circle was looked up by a reference the app does not use (now found as the page does, through the face part that holds the circle), and the second case drew on a plane that a locked Distance constraint holds, so it was moved to the top plane over the notch (a piece of its own, not a cut). `extrude-browser` was not run: it is a check of the rebuild in `next/` and does not load `app/src`, where this change is; the case is covered by `extrudecut` on the human's model_64. Not run: `holes`, `cutface`, `face-browser`, the page of `app/` (no check exists for it; a scratch script against the dev server would be needed).
