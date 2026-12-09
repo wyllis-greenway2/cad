@@ -3,7 +3,7 @@ id: dec_arrow_ghost
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2297, in_2298, in_2299, in_2301, in_2302, in_2303, in_2304, in_2305, in_2306, in_2307, in_2309, in_2312, in_2313
+human_input: in_2297, in_2298, in_2299, in_2301, in_2302, in_2303, in_2304, in_2305, in_2306, in_2307, in_2309, in_2312, in_2315
 date: 2026-12-09
 depends_on:
   - dec_drag_preview_without_kernel: says what is drawn while a handle is dragged is "never an estimate"; this entry adds an estimate drawn until the kernel's answer replaces it, so that rule has to be amended (see Conflicts)
@@ -51,5 +51,5 @@ depends_on:
 
 The slowness found in `model_65` was in the kernel's trying of ways, which `dec_hollow_ways_first` fixes; what is left is a first drag on a new body and genuinely slow operations. A ghost that comes from the arrow every operation already has is one place to keep right, and the kernel's answer stays the only thing the model is built from.
 
-## Measured (`in_2313`, `model_65` before its hollow step, wall 2.3, node, the kernel's real hollow as the reference)
+## Measured (`in_2315`, `model_65` before its hollow step, wall 2.3, node, the kernel's real hollow as the reference)
 The ghost's triangle centres to the real wall surface: median 0.005 mm, 83% within 0.1 mm, 93% within 0.5 mm, worst 1.14 mm (at the rounds and the pocket's rim). Moving each face along its own normal alone was worse (63% within 0.1 mm, 81% within 0.5 mm, worst 1.15 mm: a flat face keeps its footprint and sticks out past the walls), so corners are mitred. In a page (headless Chromium, software drawing): the ghost is drawn from the first frame the kernel's answer is late (never when it answers inside about 150 ms: it did so for about a third of the sizes after the first hollow of the body, 0.3 s against 4 to 8 s for the first), carries "Refining…", and goes when the answer comes. A size of 6.2 on that body was refused by the kernel and the picture showed the body unchanged.
