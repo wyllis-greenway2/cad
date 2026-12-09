@@ -9196,3 +9196,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2360 — 2026-12-09 — approval
 > yes write the entry
 (answers the offer to write the provisional entry for the one push/pull method)
+
+## in_2361 — 2026-12-09 — approval
+> yes go ahead and update the old entries and build it
+(approves `dec_one_pull_push`: update `dec_edits_saturate` and `dec_face_edit_by_step`, and build the one push/pull in `app/`)
