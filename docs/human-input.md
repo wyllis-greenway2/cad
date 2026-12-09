@@ -8945,3 +8945,13 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2296 — 2026-12-09 — approval
 > yes do a page check on a real cut file
 (answers the report that stage 6 was not checked on a real cut face in a page)
+
+## in_2297 — 2026-12-09 — directive
+> Can you help me look at this? this hollow operation took a million years. Is there any way to make it happen faster? or at least feedback faster? Also the preview in wireframe on arrow pull is so slow that it basically gave no preview at all, I just had to set blindly and wait
+(with `model_65.json`)
+
+## in_2298 — 2026-12-09 — question
+> okay these are all good ideas, but what about previewing it more like the way that we preview other things like pulling the wall of a cylinder where it shows the glue ghost surface? would that be faster? also what about multi threading or other ways to make it genuinely faster?
+
+## in_2299 — 2026-12-09 — approval
+> okay I agree with your assessment, letes do 1 and 2 and we can skip the others except lets talk about ghost previews more in general, so my primary concern with them was that they would be wrong, and it is better to be slow then wrong, however it doesn't have to be 100%, I am okay with a ghost preview that is only wrong a small percent of the time, so given this preference, what are some good candidates in our system? And or do you think it would make sense to actually just always have a ghost preview for speed, then have that updated as soon as possible with our real preview or informed preview, then obviously the kernel does the real build?

@@ -1922,8 +1922,8 @@ function thickSolidChecked(t, open, th) {
     const ob = bounds(o);
     return [0, 1, 2].every((i) => ob.min[i] >= tb.min[i] - 1e-3 && ob.max[i] <= tb.max[i] + 1e-3 && ob.max[i] - ob.min[i] >= tb.max[i] - tb.min[i] - 2 * th - 1e-3 - (open.length ? th : 0));
   };
-  // the way that made the wall last time for a body of this kind is tried first while a size is dragged (`orderWays`); the whole answer tries them in the order above, so what is kept does not depend on what was dragged before
-  const shapeKey = `shell|${open.length}|${th > 0}`;
+  // the way that made the wall last time for this body is tried first (`orderWays`); each way is still checked by `fits`, so a way that stops working falls through to the rest
+  const shapeKey = `shell|${open.length}|${th > 0}|${Math.round(measureVolume(t) * 100)}`; // (this body: a failed first way costs seconds on a body with rounds and pockets, so the way that worked for it goes first in every answer, `dec_hollow_ways_first`)
   const ways = [["Intersection", false], ["Arc", true], ["Intersection", true], ["Arc", false]];
   for (const way of orderWays(shapeKey, ways)) {
     const [join, inter] = way;
@@ -1934,12 +1934,12 @@ function thickSolidChecked(t, open, th) {
 /** Whether the answer being made is a rough one for a picture while a size is dragged (set by `compile`). */
 let quickNow = false;
 let roughRevolve = false;
-/** The way that last worked, by the kind of work (`orderWays`, `learnWay`): kept in every answer, used only by a rough one. */
+/** The way that last worked, by the kind of work (`orderWays`, `learnWay`): kept in every answer and tried first in the next. */
 const wonWays = new Map();
-/** `ways` in the order to try them: while the answer is a rough one the way that last worked for this kind of body goes first and the rest follow in their own order (none is left out); a whole answer keeps the order given. */
+/** `ways` in the order to try them: the way that last worked for this body goes first and the rest follow in their own order (none is left out). */
 function orderWays(key, ways) {
   const won = wonWays.get(key);
-  if (!quickNow || won === undefined) return ways;
+  if (won === undefined) return ways;
   const first = ways.find((w) => JSON.stringify(w) === won);
   return first ? [first, ...ways.filter((w) => w !== first)] : ways;
 }
