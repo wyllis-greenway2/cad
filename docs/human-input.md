@@ -9176,3 +9176,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2355 — 2026-12-09 — approval
 > yes run the plane drag tests
 (answers the open point that the plane-drag tests were not run after the changes to the cut face)
+
+## in_2356 — 2026-12-09 — rejection
+> I thought we agreed to have the ghost and the preview styled the same? Or maybe this is caused by something else? Something is making it flash from blue to wireframe dark
+(with a screen recording of a box being made hollow: a teal filled ghost, then the body's grey see-through wireframe, alternating while the arrow is dragged)

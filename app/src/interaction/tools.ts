@@ -731,7 +731,8 @@ export interface Preview {
   /** where the pointer is on the plane (a small ball marks it) */
   cursor: Vec3 | null;
   /** the face a pull is moving, where it is now (`in_1943`): triangles (nine numbers each) drawn see-through over the body, and its outline */
-  ghost?: { tris: number[]; rim: [Vec3, Vec3][] };
+  /** the moved face of a pull (a teal tint); with `look: "body"` the body's own see-through look and its edges, so what stands in for the kernel's picture does not change look when that comes (`dec_arrow_ghost`, `in_2356`) */
+  ghost?: { tris: number[]; rim: [Vec3, Vec3][]; look?: "body" };
 }
 /** Thin lines from the cursor to the corners it lines up with (level or upright), so you can see what it is aligned to. */
 export function guidesOf(spent: Scene, pl: Plane, cursor: Vec3 | null, /** the corner that is being dragged: no guide to where it was (`in_1920`) */ moving?: Ref): [Vec3, Vec3][] {

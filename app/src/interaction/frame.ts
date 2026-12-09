@@ -932,7 +932,7 @@ function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3
  * and the faces it was asked for; each frame only moves it. Null (the kernel's picture alone) when the body cannot be told from others or is too big for a few milliseconds a frame.
  */
 let wallMemo: { kernel: unknown; key: string; base: ReturnType<typeof wallBase> } | null = null;
-function hollowGhost(s: AppState, op: Op): { tris: number[]; rim: [Vec3, Vec3][] } | null {
+function hollowGhost(s: AppState, op: Op): { tris: number[]; rim: [Vec3, Vec3][]; look: "body" } | null {
   const sess = op.made ? undone(s.session) : s.session;
   const k = sess.outcome.kernel;
   if (!k || !k.mesh || !k.faces || k.stale) return null;
@@ -948,7 +948,7 @@ function hollowGhost(s: AppState, op: Op): { tris: number[]; rim: [Vec3, Vec3][]
 
 /** The hollow ghost to draw (`dec_arrow_ghost`): only while the kernel's answer is awaited (`answer` null) and while ghosts of this kind score well; when the answer is there the ghost for the same size is made once and compared with it (`ghostShare`), whether or not it was drawn. */
 const scoredFor = new WeakMap<object, number>();
-function scoredWall(s: AppState, op: Op, answer: KernelResult["mesh"] | null): { tris: number[]; rim: [Vec3, Vec3][] } | null {
+function scoredWall(s: AppState, op: Op, answer: KernelResult["mesh"] | null): { tris: number[]; rim: [Vec3, Vec3][]; look: "body" } | null {
   const ghost = hollowGhost(s, op);
   if (!answer) return ghost && ghostAllowed("hollow") ? ghost : null;
   if (ghost && scoredFor.get(answer) !== op.value) {

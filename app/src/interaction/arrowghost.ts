@@ -81,10 +81,10 @@ function solve(ns: Vec3[]): Vec3 {
 }
 
 /** The base surface moved inward by `thickness` (outward when negative): along its normals, and at a corner to where the moved faces meet. */
-export function wallGhost(base: WallBase, thickness: number): { tris: number[]; rim: [Vec3, Vec3][] } {
+export function wallGhost(base: WallBase, thickness: number): { tris: number[]; rim: [Vec3, Vec3][]; look: "body" } {
   const out = new Array<number>(base.positions.length);
   for (let i = 0; i < out.length; i++) out[i] = base.positions[i]! - base.shift[i]! * thickness;
-  return { tris: out, rim: [] };
+  return { tris: out, rim: [], look: "body" };
 }
 
 /** The place among the kernel's bodies of the body that has one of the faces `openFaces` names (null when none is found). */
