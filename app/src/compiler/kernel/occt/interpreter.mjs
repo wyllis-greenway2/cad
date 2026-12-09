@@ -1654,21 +1654,47 @@ const OPS = {
     if (op.keep) { const keepH = new Set(op.keep.map((r) => findFace(t, r).hashCode)); open = facesOf(t).filter((f) => !keepH.has(f.hashCode)); }
     else if (op.closed) open = [];
     else open = (op.refs ?? []).map((r) => findFace(t, r));
+    // an outward wall with faces left open: the kernel's thick solid cannot make it (it comes back as the body turned inside out, or throws); it is made as the closed outward wall less everything beyond each open face's plane, so the wall ends flush with the open face (`in_2326`)
+    if (!op.closed && th < 0 && open.length) {
+      let wall = closedWall(t, th);
+      for (const f of open) {
+        if (f.geomType !== "PLANE") throw new Error("an outward wall can leave only flat faces open");
+        wall = wall.cut(halfSpaceBeyond(f, wall));
+      }
+      if (!isValidSolid(wall) || !(measureVolume(wall) > 1e-9)) throw new Error("the wall could not be made at this thickness");
+      return { kind: "solid", shape: wall };
+    }
     // the corners stay sharp whichever way the wall goes: the join is made by meeting the offset faces, not by rounding them
-    const offset = thickSolidChecked(t, open, th);
-    if (!op.closed) return { kind: "solid", shape: offset };
-    // no face open: the kernel's shell with nothing removed gives the offset solid alone, so the wall is what lies between that and the body
-    // an outward offset of some bodies comes back turned inside out (a negative volume): turned right again before it is used
-    const grown = measureVolume(offset) < 0 ? cast(offset.wrapped.Reversed()) : offset;
-    const [outer, inner] = th > 0 ? [t, grown] : [grown, t];
-    const expected = measureVolume(outer) - measureVolume(inner);
-    let made = null;
-    try { made = outer.cut(inner); if (!isValidSolid(made) || Math.abs(measureVolume(made) - expected) > 0.01 * Math.abs(expected)) made = null; } catch { made = null; }
-    // the boolean can fail, or give the wrong body, where the two surfaces are close kin (a rolled edge whose rolling circle is nearly the radius of the cylinder, a torus that crosses its own axis, `in_425`): the wall is then
-    // made as a solid of two shells, the outer one and the inner reversed, which asks for no boolean at all
-    return { kind: "solid", shape: made ?? hollowByShells(outer, inner) };
+    if (!op.closed) return { kind: "solid", shape: thickSolidChecked(t, open, th) };
+    return { kind: "solid", shape: closedWall(t, th) };
   },
 };
+
+/** The wall of a body with no face open: the offset solid alone is the kernel's shell with nothing removed, so the wall is what lies between that and the body (an outward offset of some bodies comes back turned inside out, a negative volume: turned right again before it is used). */
+function closedWall(t, th) {
+  const offset = thickSolidChecked(t, [], th);
+  const grown = measureVolume(offset) < 0 ? cast(offset.wrapped.Reversed()) : offset;
+  const [outer, inner] = th > 0 ? [t, grown] : [grown, t];
+  const expected = measureVolume(outer) - measureVolume(inner);
+  let made = null;
+  try { made = outer.cut(inner); if (!isValidSolid(made) || Math.abs(measureVolume(made) - expected) > 0.01 * Math.abs(expected)) made = null; } catch { made = null; }
+  // the boolean can fail, or give the wrong body, where the two surfaces are close kin (a rolled edge whose rolling circle is nearly the radius of the cylinder, a torus that crosses its own axis, `in_425`): the wall is then
+  // made as a solid of two shells, the outer one and the inner reversed, which asks for no boolean at all
+  return made ?? hollowByShells(outer, inner);
+}
+/** A big box with one face on the plane of the flat face `f`, reaching away from the body along the face's outward normal: what lies beyond the face. `near` is a shape it must cover (its box sets the size). */
+function halfSpaceBeyond(f, near) {
+  const nb = bounds(near);
+  const M = 2 * Math.max(...[0, 1, 2].map((i) => nb.max[i] - nb.min[i])) + 10;
+  const fn = f.normalAt(), l = Math.hypot(fn.x, fn.y, fn.z), n = [fn.x / l, fn.y / l, fn.z / l];
+  const c = f.center;
+  let box = makeBox([-M, -M, 0], [M, M, M]); // one face on z = 0, reaching along +z
+  const ax = [-n[1], n[0], 0], al = Math.hypot(...ax);
+  const ang = (Math.acos(Math.max(-1, Math.min(1, n[2]))) * 180) / Math.PI;
+  if (al > 1e-9) box = box.rotate(ang, [0, 0, 0], ax);
+  else if (n[2] < 0) box = box.rotate(180, [0, 0, 0], [1, 0, 0]);
+  return box.translate([c.x, c.y, c.z]);
+}
 
 /** The bodies (their names) that a tool cuts into: the ones it takes material from (`in_436`: deleting a body takes out the cuts made only in it). */
 function cutInto(value, tool) {

@@ -9056,3 +9056,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2325 — 2026-12-09 — approval
 > yes try a closed shape that splits the cap
 (answers the offer to draw a closed shape across the ellipse edge of the tilted cylinder's cut face and look at the regions)
+
+## in_2326 — 2026-12-09 — approval
+> yes, end flush with the open face
+(answers the question whether an outward wall with an open face ends flush with that face)
