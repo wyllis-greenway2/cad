@@ -9142,5 +9142,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 (asks which classic shapes to test the surface/function model against)
 
 ## in_2347 — 2026-12-09 — approval
+> yes run the exactside tests
+(answers the open point that the tests of the exact side were not run after the change to the copy of a piece)
+
+## in_2348 — 2026-12-09 — approval
 > yes, run those two tests
 (answers the offer to run `hollowlimits.test.ts`)
