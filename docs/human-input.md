@@ -9136,3 +9136,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2345 — 2026-12-09 — question
 > so what is the simplest reusable combo of elements that can be used to describe a body without the need to define zillions of edge cases to capture everything?
 (asks for the simplest small set of reusable elements that can describe any body without many special cases)
+
+## in_2346 — 2026-12-09 — question
+> what are some classic shapes we should consider to see if our model holds? a sphere? screw spring torus cone loft ellipse etc?
+(asks which classic shapes to test the surface/function model against)
