@@ -9128,3 +9128,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2343 — 2026-12-09 — question
 > maybe this is a stupid idea, but what if you had a model where the entire model was just plane intersection and you approximated curves with planes? so planes can always go forever and always have an intersection point
 (proposes a model made only of intersecting planes, with curves approximated by many planes)
+
+## in_2344 — 2026-12-09 — question
+> Yes that is probably a bad idea. What if everything was described as lines? So every surface was a grid of intersecting lines that could either be straight or curved. Then we went back to our surface intersection model?
+(drops the all-planes idea; proposes describing every surface as a grid of straight or curved lines, then returning to the surface-intersection model)
