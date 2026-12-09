@@ -9020,3 +9020,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2316 — 2026-12-09 — question
 > how is this different from what we already have? and would it be better than what we already have? and what would it really even do? because it is not the kernel, it is really just a rule-set for interpreting what the user means and what should happen, but how would this actually work? do we need to translate these ideas into something the kernel can understand in order to actually build what we want? And what even is a kernel? is our plane intersection model basically already the foundations of a kernel?
 (asks how the surface model differs from what exists, whether it is better, what it does, how it reaches the kernel, and what a kernel is)
+
+## in_2317 — 2026-12-09 — question
+> how does the open cascade kernel work? honestly the current kernel we use seems kind of terrible, it takes a million years to compute things and constantly seems to have problems. would our plane intersection make a better simpler leaner kernal because it is a simpler conceptual set to check and work with?
+(asks how OpenCASCADE works, and whether a kernel made from plane intersection would be simpler, leaner and faster)
