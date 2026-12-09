@@ -93,7 +93,7 @@ test("it is saved and read back as it was, and a bad one is refused when it is a
 
 test("stage 2: a run of chords that is the whole of a body's curve is copied into the sketch as one exact side; a run that is not the whole stays chords", () => {
   const ref = (s: string) => s as never;
-  const base = { origin: "body" as const, movable: false };
+  const base = { origin: "body" as const, movable: false, plane: XY };
   const N = 8;
   const pts: Vec3[] = Array.from({ length: N + 1 }, (_, i): Vec3 => { const th = Math.PI * (1 - i / N); return [20 + 20 * Math.cos(th), 10 * Math.sin(th), 0]; });
   const build = (extraChord: boolean) => {
@@ -105,8 +105,9 @@ test("stage 2: a run of chords that is the whole of a body's curve is copied int
       { type: "addPart" as const, part: { ...base, ref: ref("body/close"), kind: "line" as const, a: ref(`body/c${N}`), b: ref("body/c0") } },
       ...(extraChord ? [{ type: "addPart" as const, part: { ...base, ref: ref("body/extra"), kind: "line" as const, a: ref("body/c0"), b: ref("body/c1"), piece: ref("body/curve") } }] : []),
     ];
-    sc = run(sc, { type: "batch", commands: cmds as never });
-    return scene(sc);
+    let out = scene(sc); // (applied straight to the scene: a session derives its body parts from the kernel and would drop these)
+    for (const c of cmds) { const r = apply(out, c as never); assert.ok(r.ok, String(!r.ok && r.error)); if (r.ok) out = r.value; }
+    return out;
   };
   const outer = [...pts.slice(0, N).map((_, i) => `body/s${i}`), "body/close"].map(ref);
   const whole = materializeFigures(build(false), [{ outer, holes: [] }]);
