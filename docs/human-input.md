@@ -9004,3 +9004,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2312 — 2026-12-09 — approval
 > yes, start stage 2
 (answers the offer to start stage 2 of `dec_arrow_ghost`: the one function for the ghost, hollow's ghost and the timing memory)
+
+## in_2313 — 2026-12-09 — approval
+> yes, run the targeted page check on model_65
+(answers the offer of a targeted page check of the hollow drag: ghost, Refining sign, final wall)
