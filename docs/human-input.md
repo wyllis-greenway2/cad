@@ -9172,3 +9172,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2354 — 2026-12-09 — question
 > no the pyramid is no longer a wanted result, if you pull an edge with decorations it doesn't matter, all that matters is that decorations follow edges and other operations are blind to decorations, they just care about positioning the edge that owns a decoration. I think if the edge is lost or the new decoration cannot be applied then the decoration should be dropped. What are your recommendations for the other problems? how would this change our current model? would it work? and be fast and efficient?
 (settles two points: the pyramid is not wanted, and a decoration whose edge is lost or that cannot be applied is dropped; other operations are blind to decorations; asks for recommendations on the other problems, the change to the current model, and whether it works and is fast)
+
+## in_2355 — 2026-12-09 — approval
+> yes run the plane drag tests
+(answers the open point that the plane-drag tests were not run after the changes to the cut face)
