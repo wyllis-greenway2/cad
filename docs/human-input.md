@@ -9180,3 +9180,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2356 — 2026-12-09 — rejection
 > I thought we agreed to have the ghost and the preview styled the same? Or maybe this is caused by something else? Something is making it flash from blue to wireframe dark
 (with a screen recording of a box being made hollow: a teal filled ghost, then the body's grey see-through wireframe, alternating while the arrow is dragged)
+
+## in_2357 — 2026-12-09 — approval
+> yes run the script on a few fixtures
+(answers the offer to run a scratch script that moves the rounds to the end of a few fixtures and counts how many still build)
