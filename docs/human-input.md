@@ -8992,3 +8992,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2309 — 2026-12-09 — approval
 > yes, amend them and start stage 1
 (answers the offer to amend `dec_drag_preview_without_kernel` and `dec_gear_standin` as `dec_arrow_ghost` lists, accept `dec_arrow_ghost` and build its stage 1)
+
+## in_2310 — 2026-12-09 — directive
+> Yes lets use the mesh cut method only while the plane is dragging then use kernel cut on every cut apply
+(answers the proposal to use the mesh cut while a cross section plane is moved and the kernel's exact cut when it is let go)
