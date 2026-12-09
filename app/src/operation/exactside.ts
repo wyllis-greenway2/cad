@@ -113,3 +113,36 @@ export function reversedExact(e: ExactSide): ExactSide {
   const K = e.knots[0]! + e.knots[e.knots.length - 1]!;
   return { ...e, poles: [...e.poles].reverse(), ...(e.weights ? { weights: [...e.weights].reverse() } : {}), knots: e.knots.map((k) => K - k).reverse(), mults: [...e.mults].reverse(), first: K - e.last, last: K - e.first };
 }
+
+/** the parameter of the curve (the kernel's own) at `tau`, 0 to 1 along it from its first end to its last */
+const nativeAt = (e: ExactSide, tau: number): number => e.first + tau * (e.last - e.first);
+const knotsOf = new WeakMap<ExactSide, number[]>();
+/** The point of the curve at `tau` (0 at its first end, 1 at its last; not even in length) in its chord's terms. The exact curve, not the samples: what the crossings of a line with it are found on. */
+export function exactAt(e: ExactSide, tau: number): V2 {
+  const th = nativeAt(e, tau);
+  if (e.kind === "ellipse") {
+    const [x, y] = [e.major * Math.cos(th), e.minor * Math.sin(th)];
+    const [cs, sn] = [Math.cos(e.angle), Math.sin(e.angle)];
+    return [e.centre[0] + x * cs - y * sn, e.centre[1] + x * sn + y * cs];
+  }
+  let U = knotsOf.get(e);
+  if (!U) { U = expandKnots(e.knots, e.mults); knotsOf.set(e, U); }
+  if (e.poles.length < e.degree + 1 || U.length !== e.poles.length + e.degree + 1) return e.poles[0] ?? [0, 0];
+  return splineAt(e, U, th);
+}
+
+/**
+ * The part of a curve between two of its places (`t1` to `t2`, as `exactAt` takes them) as a side of its own, in the terms of the chord between its own two ends: the same curve, its numbers turned and scaled to that chord. (A spline keeps its poles
+ * and all its knots, with the parameters of the new ends: the part of a B-spline between two parameters is that B-spline with those ends.) Null when the two places are one point.
+ */
+export function exactPiece(e: ExactSide, t1: number, t2: number): ExactSide | null {
+  const [p, q] = [exactAt(e, t1), exactAt(e, t2)];
+  const d: V2 = [q[0] - p[0], q[1] - p[1]];
+  const L2 = d[0] * d[0] + d[1] * d[1];
+  if (L2 < 1e-24) return null;
+  const L = Math.sqrt(L2), turn = Math.atan2(d[1], d[0]);
+  const map = (z: readonly [number, number]): [number, number] => { const w: V2 = [z[0] - p[0], z[1] - p[1]]; return [(w[0] * d[0] + w[1] * d[1]) / L2, (w[1] * d[0] - w[0] * d[1]) / L2]; }; // (z - p) / d as complex numbers
+  const [first, last] = [nativeAt(e, t1), nativeAt(e, t2)];
+  if (e.kind === "ellipse") return { kind: "ellipse", centre: map(e.centre), angle: e.angle - turn, major: e.major / L, minor: e.minor / L, first, last };
+  return { ...e, poles: e.poles.map(map), first, last };
+}

@@ -5,7 +5,8 @@ import type { Ref } from "../shared/ref.ts";
 import { ref as mkRef } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { sub, dot } from "../math/vec.ts";
-import type { Lookup, Face, Part, Line, Corner, Plane, Circle } from "./part.ts";
+import type { Lookup, Face, Part, Line, Corner, Plane, Circle, ExactSide } from "./part.ts";
+import { exactAt, exactPiece } from "./exactside.ts";
 import { pointOf, normalOfPlane, loopPoints } from "./part.ts";
 import type { Scene } from "./scene.ts";
 import { figureRefs, usesFigures } from "./scene.ts";
@@ -14,9 +15,11 @@ export type V2 = [number, number];
 export type Curve =
   | { k: "seg"; ref: Ref; a: Ref; b: Ref; p: V2; q: V2 }
   | { k: "arc"; ref: Ref; a: Ref; b: Ref; centre: Ref; c: V2; r: number; a0: number; sweep: number; p: V2; q: V2 }
-  | { k: "circle"; ref: Ref; centre: Ref; c: V2; r: number };
+  | { k: "circle"; ref: Ref; centre: Ref; c: V2; r: number }
+  /** an exact side (`Line.exact`, `dec_sketch_exact_curve` stage 3): `at(tau)` is the point of the curve from its first end (0) to its last (1), in the plane's own coordinates */
+  | { k: "exact"; ref: Ref; a: Ref; b: Ref; p: V2; q: V2; side: ExactSide; at: (tau: number) => V2 };
 interface Node { ref: Ref; at: V2; part?: Corner }
-interface Piece { curve: Curve; from: Ref; to: Ref; ref: Ref; arc: boolean; ccw: boolean; whole: boolean }
+interface Piece { curve: Curve; from: Ref; to: Ref; ref: Ref; arc: boolean; ccw: boolean; whole: boolean; /** an exact curve: where along it the piece begins and ends */ t0?: number; t1?: number }
 interface Half { from: Ref; to: Ref; piece: Piece; dir: number; twin: number; /** which way it curves as it leaves (1/radius turning left, minus turning right, 0 straight): told apart when two leave a point the same way, as a line does where it is tangent to a circle */ curv: number }
 
 const TOL = 1e-4;
@@ -35,6 +38,7 @@ export function along(cu: Curve, pt: V2): number | null {
     const foot: V2 = [cu.p[0] + d[0] * t, cu.p[1] + d[1] * t];
     return dist(foot, pt) <= TOL && t >= -TOL / Math.sqrt(len2) && t <= 1 + TOL / Math.sqrt(len2) ? Math.min(1, Math.max(0, t)) : null;
   }
+  if (cu.k === "exact") return alongExact(cu, pt);
   if (Math.abs(dist(cu.c, pt) - cu.r) > TOL) return null;
   if (cu.k === "circle") return mod(ang(cu.c, pt));
   const turn = cu.sweep > 0 ? mod(ang(cu.c, pt) - cu.a0) : mod(cu.a0 - ang(cu.c, pt));
@@ -45,8 +49,51 @@ export function along(cu: Curve, pt: V2): number | null {
   return f >= -slack && f <= 1 + slack ? Math.min(1, Math.max(0, f)) : null;
 }
 
+/** a curve that is a line, an arc or a circle */
+type Plain = Exclude<Curve, { k: "exact" }>;
+/** Where along an exact curve a point is (0 to 1, from its first end), or null if it is not on it: the nearest of 256 places on it, then the exact curve closed in on that place. */
+function alongExact(cu: Extract<Curve, { k: "exact" }>, pt: V2): number | null {
+  const N = 256;
+  let best = 0, bd = Infinity;
+  for (let i = 0; i <= N; i++) { const d = dist(cu.at(i / N), pt); if (d < bd) { bd = d; best = i; } }
+  let [lo, hi] = [Math.max(0, (best - 1) / N), Math.min(1, (best + 1) / N)];
+  const g = (t: number) => dist(cu.at(t), pt);
+  const phi = (Math.sqrt(5) - 1) / 2;
+  for (let it = 0; it < 70; it++) { // (golden section on the distance: a curve is not far from a straight line this close)
+    const [m1, m2] = [hi - phi * (hi - lo), lo + phi * (hi - lo)];
+    if (g(m1) < g(m2)) hi = m2; else lo = m1;
+  }
+  const t = (lo + hi) / 2;
+  return g(t) <= TOL ? Math.min(1, Math.max(0, t)) : null;
+}
+/** The places where an exact curve crosses another curve (taken as a whole line or circle, as `meet` does): a change of side found on 256 places along it, then closed in by halving on the exact curve. Two exact curves are not met yet. */
+function meetExact(x: Extract<Curve, { k: "exact" }>, y0: Curve): V2[] {
+  if (y0.k === "exact") return [];
+  const y: Plain = y0;
+  const f = (q: V2): number => {
+    if (y.k === "seg") { const d: V2 = [y.q[0] - y.p[0], y.q[1] - y.p[1]]; return (d[0] * (q[1] - y.p[1]) - d[1] * (q[0] - y.p[0])) / (Math.hypot(d[0], d[1]) || 1); }
+    return dist(q, y.c) - y.r;
+  };
+  const N = 256, out: V2[] = [];
+  let [t0, f0] = [0, f(x.at(0))];
+  for (let i = 1; i <= N; i++) {
+    const [t1, f1] = [i / N, f(x.at(i / N))];
+    if (f0 === 0 && i === 1) out.push(x.at(0));
+    if ((f0 < 0 && f1 > 0) || (f0 > 0 && f1 < 0)) {
+      let [lo, hi, flo] = [t0, t1, f0];
+      for (let it = 0; it < 60; it++) { const m = (lo + hi) / 2, fm = f(x.at(m)); if ((fm < 0) === (flo < 0) && fm !== 0) { lo = m; flo = fm; } else hi = m; }
+      out.push(x.at((lo + hi) / 2));
+    } else if (f1 === 0 && i < N) out.push(x.at(t1));
+    [t0, f0] = [t1, f1];
+  }
+  return out;
+}
+
 /** The points where two curves meet (as whole lines and circles; `along` then says which of them are on the real curves). */
-export function meet(x: Curve, y: Curve): V2[] {
+export function meet(x0: Curve, y0: Curve): V2[] {
+  if (x0.k === "exact") return meetExact(x0, y0);
+  if (y0.k === "exact") return meetExact(y0, x0);
+  const [x, y]: [Plain, Plain] = [x0, y0];
   const line = (c: Curve): c is Extract<Curve, { k: "seg" }> => c.k === "seg";
   if (line(x) && line(y)) {
     const d1: V2 = [x.q[0] - x.p[0], x.q[1] - x.p[1]];
@@ -58,7 +105,7 @@ export function meet(x: Curve, y: Curve): V2[] {
   }
   if (line(x) !== line(y)) {
     const s = (line(x) ? x : y) as Extract<Curve, { k: "seg" }>;
-    const c = (line(x) ? y : x) as Exclude<Curve, { k: "seg" }>;
+    const c = (line(x) ? y : x) as Exclude<Plain, { k: "seg" }>;
     const d: V2 = [s.q[0] - s.p[0], s.q[1] - s.p[1]];
     const len = Math.hypot(d[0], d[1]);
     if (len < 1e-9) return [];
@@ -71,7 +118,7 @@ export function meet(x: Curve, y: Curve): V2[] {
     const half = Math.sqrt(c.r * c.r - h * h) / len;
     return [[foot[0] - d[0] * half, foot[1] - d[1] * half], [foot[0] + d[0] * half, foot[1] + d[1] * half]];
   }
-  const [a, b] = [x as Exclude<Curve, { k: "seg" }>, y as Exclude<Curve, { k: "seg" }>];
+  const [a, b] = [x as Exclude<Plain, { k: "seg" }>, y as Exclude<Plain, { k: "seg" }>];
   const D = dist(a.c, b.c);
   if (D < 1e-9 || D > a.r + b.r + TOL || D < Math.abs(a.r - b.r) - TOL) return [];
   const l = (a.r * a.r - b.r * b.r + D * D) / (2 * D);
@@ -82,7 +129,7 @@ export function meet(x: Curve, y: Curve): V2[] {
 }
 
 /** The curves drawn on a plane (sides, arcs, circles), in the plane's own coordinates; what is in `spent` is left out. */
-export function curvesOn(s: Scene, plRef: Ref, spent: ReadonlySet<Ref> = new Set(), withBody = false): { curves: Curve[]; pl: Plane; flat: (q: Vec3) => V2; /** the centres of the body's arcs, as parts of their own (the pieces of an arc name their centre) */ extra: Map<Ref, Part> } | null {
+export function curvesOn(s: Scene, plRef: Ref, spent: ReadonlySet<Ref> = new Set(), withBody = false, withExact = false): { curves: Curve[]; pl: Plane; flat: (q: Vec3) => V2; /** the centres of the body's arcs, as parts of their own (the pieces of an arc name their centre) */ extra: Map<Ref, Part> } | null {
   const get: Lookup = (r) => s.parts[r];
   const pl = get(plRef);
   if (!pl || pl.kind !== "plane") return null;
@@ -96,6 +143,12 @@ export function curvesOn(s: Scene, plRef: Ref, spent: ReadonlySet<Ref> = new Set
     if (p.kind === "circle") {
       const c = pos(p.center);
       if (c && p.radius > TOL) curves.push({ k: "circle", ref: p.ref, centre: p.center, c, r: p.radius });
+    } else if (p.kind === "line" && p.exact && withExact && !p.derived && !p.center && !p.bulge && !p.spline) { // (an exact side cuts what it crosses, and is cut: its crossings are found on the exact curve, `dec_sketch_exact_curve` stage 3)
+      const [a, b] = [pos(p.a), pos(p.b)];
+      if (!a || !b || p.a === p.b || dist(a, b) < TOL) continue;
+      const d: V2 = [b[0] - a[0], b[1] - a[1]];
+      const side = p.exact;
+      curves.push({ k: "exact", ref: p.ref, a: p.a, b: p.b, p: a, q: b, side, at: (tau) => { const [t, u] = exactAt(side, tau); return [a[0] + t * d[0] - u * d[1], a[1] + t * d[1] + u * d[0]]; } });
     } else if (p.kind === "line" && !p.derived && !p.bulge && !p.spline && !p.exact) { // (a spline does not cut the shapes it crosses, yet: `dec_spline_and_cams`)
       const [a, b] = [pos(p.a), pos(p.b)];
       if (!a || !b || p.a === p.b) continue;
@@ -138,6 +191,24 @@ export function curvesOn(s: Scene, plRef: Ref, spent: ReadonlySet<Ref> = new Set
   return { curves, pl, flat, extra };
 }
 
+/** the box of an exact curve (a little wider than its samples, which are a hair inside it) */
+function exactBox(c: Extract<Curve, { k: "exact" }>): [number, number, number, number] {
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let i = 0; i <= 128; i++) { const q = c.at(i / 128); x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); }
+  const pad = 2 * TOL + 2e-3 * Math.max(x1 - x0, y1 - y0);
+  return [x0 - pad, y0 - pad, x1 + pad, y1 + pad];
+}
+/** how far along an exact curve a place is nudged to see which way it leaves a node, and how it bends there */
+const NUDGE = 1e-4;
+/** The way an exact piece leaves a node (the angle of its tangent) and how it bends there (1/radius, turning left positive), walking from `t` towards `to`. */
+function leaving(cu: Extract<Curve, { k: "exact" }>, t: number, to: number): { dir: number; curv: number } {
+  const h = (to - t) * NUDGE;
+  const [p0, p1, p2] = [cu.at(t), cu.at(t + h), cu.at(t + 2 * h)];
+  const [u, v, w] = [dist(p0, p1), dist(p1, p2), dist(p0, p2)];
+  const cross = (p1[0] - p0[0]) * (p2[1] - p1[1]) - (p1[1] - p0[1]) * (p2[0] - p1[0]);
+  return { dir: Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), curv: u * v * w > 1e-30 ? (2 * cross) / (u * v * w) : 0 };
+}
+
 /** A round edge of the body that lies in a plane drawn on, with nothing drawn across it (a hole's mouth): the circle and its centre as parts of their own, made into a face only where a drawn figure round it makes it a hole (`derivedFaces`, `in_2088`). */
 export interface Rim { plane: Ref; circle: Circle; centre: Corner }
 export interface Regions { faces: Face[]; parts: Part[]; taken: Set<Ref>; rims: Rim[] }
@@ -170,7 +241,7 @@ export function regionsOf(s: Scene): Regions {
   const planes = new Set<Ref>();
   for (const p of Object.values(s.parts)) if ((p.kind === "line" || p.kind === "circle") && p.origin === "drawn" && p.plane && !(p.kind === "line" && p.derived)) planes.add(p.plane);
   for (const plRef of planes) {
-    const built = curvesOn(s, plRef, spent, !oldPieces.has(plRef));
+    const built = curvesOn(s, plRef, spent, !oldPieces.has(plRef), true);
     if (!built) continue;
     const { curves, flat, pl, extra } = built;
     if (curves.length < 2) continue;
@@ -201,7 +272,7 @@ export function regionsOf(s: Scene): Regions {
     const cutAt = (cu: Curve, node: Node, t: number) => { const m = cuts.get(cu.ref) ?? new Map<Ref, number>(); if (!m.has(node.ref)) m.set(node.ref, t); cuts.set(cu.ref, m); };
     for (const c of curves) if (c.k !== "circle") { cutAt(c, nodeAt(c.p), 0); cutAt(c, nodeAt(c.q), 1); }
     // where each curve lies (its box, a little wider than the tolerance): only curves that can reach a node, or each other, are looked at closely
-    const box = curves.map((c): [number, number, number, number] => c.k === "seg" ? [Math.min(c.p[0], c.q[0]) - 2 * TOL, Math.min(c.p[1], c.q[1]) - 2 * TOL, Math.max(c.p[0], c.q[0]) + 2 * TOL, Math.max(c.p[1], c.q[1]) + 2 * TOL] : [c.c[0] - c.r - 2 * TOL, c.c[1] - c.r - 2 * TOL, c.c[0] + c.r + 2 * TOL, c.c[1] + c.r + 2 * TOL]);
+    const box = curves.map((c): [number, number, number, number] => c.k === "exact" ? exactBox(c) : c.k === "seg" ? [Math.min(c.p[0], c.q[0]) - 2 * TOL, Math.min(c.p[1], c.q[1]) - 2 * TOL, Math.max(c.p[0], c.q[0]) + 2 * TOL, Math.max(c.p[1], c.q[1]) + 2 * TOL] : [c.c[0] - c.r - 2 * TOL, c.c[1] - c.r - 2 * TOL, c.c[0] + c.r + 2 * TOL, c.c[1] + c.r + 2 * TOL]);
     // (a grid of the curves' boxes: a node looks only at the curves whose box covers its cell, and the few big ones)
     const size = Math.max(1e-3, 2 * (box.reduce((a, b) => a + Math.max(b[2] - b[0], b[3] - b[1]), 0) / box.length));
     const cells = new Map<number, number[]>();
@@ -259,7 +330,7 @@ export function regionsOf(s: Scene): Regions {
         const [e, nx] = [list[i]!, list[i + 1]!];
         const whole = list.length === 2 && e.ref === cu.a && nx.ref === cu.b;
         const arc = cu.k === "arc";
-        pieces.push({ curve: cu, from: e.ref, to: nx.ref, ref: whole ? cu.ref : mkRef(`d/${arc ? "arc" : "seg"}@${cu.ref.slice(2)}@${e.ref.slice(2)}@${nx.ref.slice(2)}`), arc, ccw: cu.k === "arc" ? cu.sweep > 0 : true, whole });
+        pieces.push({ curve: cu, from: e.ref, to: nx.ref, ref: whole ? cu.ref : mkRef(`d/${arc ? "arc" : "seg"}@${cu.ref.slice(2)}@${e.ref.slice(2)}@${nx.ref.slice(2)}`), arc, ccw: cu.k === "arc" ? cu.sweep > 0 : true, whole, ...(cu.k === "exact" ? { t0: e.t, t1: nx.t } : {}) });
       }
     }
     // two curves drawn one over the other make the same piece twice: one of them is enough
@@ -267,7 +338,7 @@ export function regionsOf(s: Scene): Regions {
     const unique = pieces.filter((p) => {
       const cu = p.curve;
       const [x, y] = p.from < p.to ? [p.from, p.to] : [p.to, p.from];
-      const shape = cu.k === "seg" ? "s" : `a${cu.c[0].toFixed(3)},${cu.c[1].toFixed(3)},${cu.r.toFixed(3)},${(p.from < p.to) === p.ccw ? "+" : "-"}`; // (an arc is the same arc if it has the same circle and runs the same way between the same two points)
+      const shape = cu.k === "seg" ? "s" : cu.k === "exact" ? `x${cu.ref}` : `a${cu.c[0].toFixed(3)},${cu.c[1].toFixed(3)},${cu.r.toFixed(3)},${(p.from < p.to) === p.ccw ? "+" : "-"}`; // (an arc is the same arc if it has the same circle and runs the same way between the same two points)
       const key = `${x}|${y}|${shape}`;
       if (seenPiece.has(key)) return false;
       seenPiece.add(key);
@@ -304,8 +375,8 @@ export function regionsOf(s: Scene): Regions {
       for (const r of [p.from, p.to]) { const nd = nodeMap.get(r); if (nd?.part) made.set(nd.ref, nd.part); }
       if (!p.whole) {
         const cu = p.curve;
-        made.set(p.ref, { origin: "drawn", movable: false, plane: plRef, derived: true, ref: p.ref, kind: "line", a: p.from, b: p.to, ...(cu.k !== "seg" ? { center: cu.centre, ccw: p.ccw } : {}) } as Line);
-        if (cu.k !== "seg" && extra.has(cu.centre)) made.set(cu.centre, extra.get(cu.centre)!);
+        made.set(p.ref, { origin: "drawn", movable: false, plane: plRef, derived: true, ref: p.ref, kind: "line", a: p.from, b: p.to, ...(cu.k === "exact" ? (() => { const e = exactPiece(cu.side, p.t0!, p.t1!); return e ? { exact: e } : {}; })() : cu.k !== "seg" ? { center: cu.centre, ccw: p.ccw } : {}) } as Line);
+        if (cu.k !== "seg" && cu.k !== "exact" && extra.has(cu.centre)) made.set(cu.centre, extra.get(cu.centre)!);
       }
       res.taken.add(p.curve.ref);
     }
@@ -315,11 +386,17 @@ export function regionsOf(s: Scene): Regions {
     for (const p of live) {
       const [a, b] = [nodeMap.get(p.from)!.at, nodeMap.get(p.to)!.at];
       const cu = p.curve;
-      const arcDir = (at: V2, forward: boolean) => ang((cu as Exclude<Curve, { k: "seg" }>).c, at) + (p.ccw === forward ? Math.PI / 2 : -Math.PI / 2);
+      const arcDir = (at: V2, forward: boolean) => ang((cu as Exclude<Plain, { k: "seg" }>).c, at) + (p.ccw === forward ? Math.PI / 2 : -Math.PI / 2);
+      if (cu.k === "exact") { // (the tangent and the bend at each end of the piece, from the exact curve)
+        const [o, bk] = [leaving(cu, p.t0!, p.t1!), leaving(cu, p.t1!, p.t0!)];
+        const j = halves.length;
+        halves.push({ from: p.from, to: p.to, piece: p, dir: o.dir, twin: j + 1, curv: o.curv }, { from: p.to, to: p.from, piece: p, dir: bk.dir, twin: j, curv: bk.curv });
+        continue;
+      }
       const out = p.arc ? arcDir(a, true) : Math.atan2(b[1] - a[1], b[0] - a[0]);
       const back = p.arc ? arcDir(b, false) : Math.atan2(a[1] - b[1], a[0] - b[0]);
       const i = halves.length;
-      const k = p.arc ? (p.ccw ? 1 : -1) / (cu as Exclude<Curve, { k: "seg" }>).r : 0;
+      const k = p.arc ? (p.ccw ? 1 : -1) / (cu as Exclude<Plain, { k: "seg" }>).r : 0;
       halves.push({ from: p.from, to: p.to, piece: p, dir: out, twin: i + 1, curv: k }, { from: p.to, to: p.from, piece: p, dir: back, twin: i, curv: -k });
     }
     const around = new Map<Ref, number[]>();

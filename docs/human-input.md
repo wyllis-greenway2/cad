@@ -8909,3 +8909,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2287 — 2026-12-09 — approval
 > yes do stage 2
 (answers "do you want stage 2, where a body's curved cut edge is copied into the sketch as one exact side, or a testing session on stage 1 first?")
+
+## in_2288 — 2026-12-09 — approval
+> yes do stage 3
+(answers "stage 3, where a line drawn across an exact side cuts a figure properly, or a testing session on stages 1 and 2 first?")

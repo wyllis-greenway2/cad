@@ -5,9 +5,10 @@ import { worldRef } from "../src/shared/ref.ts";
 import type { Vec3 } from "../src/math/vec.ts";
 import { kernel } from "../src/compiler/kernel/index.ts";
 import { createSession, run, scene } from "../src/interaction/session.ts";
-import { drawExact } from "../src/operation/build.ts";
+import { drawExact, drawChain } from "../src/operation/build.ts";
 import { materializeFigures } from "../src/operation/materialize.ts";
-import { curvePoints, curveMid } from "../src/operation/part.ts";
+import { curvePoints, curveMid, loopPoints } from "../src/operation/part.ts";
+import { regionsOf } from "../src/operation/regions.ts";
 import type { ExactCurve, Line } from "../src/operation/part.ts";
 import { exactSamples, exactStored, mirroredExact, reversedExact } from "../src/operation/exactside.ts";
 import { toJSON, fromJSON } from "../src/operation/scene.ts";
@@ -118,4 +119,21 @@ test("stage 2: a run of chords that is the whole of a body's curve is copied int
   assert.ok(part && curvePoints((r) => sc2.parts[r as never], part)!.length > 20);
   const partial = materializeFigures(build(true), [{ outer, holes: [] }]);
   assert.equal(partial!.figs[0]!.outer.length, N + 1, "one chord more than the run has: not the whole curve, so chords");
+});
+
+test("stage 3: a line drawn across an exact side cuts the figure in two, with the areas the ellipse gives", () => {
+  let s = createSession(kernel);
+  s = run(s, drawExact(scene(s), XY, [0, 0, 0], [40, 0, 0], half, N)!.command);
+  s = run(s, drawChain(scene(s), XY, [[40, 0, 0], [0, 0, 0]], false, { reuse: true }).command);
+  s = run(s, drawChain(scene(s), XY, [[-5, 5, 0], [45, 5, 0]], false, { reuse: true }).command);
+  const res = regionsOf(scene(s));
+  const parts = new Map(res.parts.map((p) => [p.ref, p]));
+  const look = (r: string) => parts.get(r as never) ?? scene(s).parts[r as never];
+  const areas = res.faces.map((f) => { const poly = loopPoints(look as never, f.loop, f.corners); return Math.abs(poly.reduce((a, p, k) => a + (p[0] * poly[(k + 1) % poly.length]![1] - poly[(k + 1) % poly.length]![0] * p[1]), 0) / 2); }).sort((x, y) => x - y);
+  assert.equal(areas.length, 2, "two faces");
+  const above = 200 * (Math.acos(0.5) - 0.5 * Math.sqrt(0.75)); // the ellipse above y = 5
+  assert.ok(Math.abs(areas[0]! - above) < 1.5, `${areas[0]} vs ${above}`);
+  assert.ok(Math.abs(areas[0]! + areas[1]! - (Math.PI * 200) / 2) < 1.5, "together they are the half ellipse");
+  // the pieces of the curve carry the curve's numbers, not chords
+  assert.ok(res.parts.some((p) => p.kind === "line" && (p as Line).exact), "a piece of the curve is an exact side of its own");
 });
