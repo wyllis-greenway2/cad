@@ -9124,3 +9124,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2342 — 2026-12-09 — question
 > lets go back to our intersecting surface model, where it is all pure math, with surfaces in space and the intersection describes the object. Then we just add a mesh intersection find method only for complex surfaces?
 (proposes returning to the persistent-surface model and adding a mesh intersection finder only for complex surfaces)
+
+## in_2343 — 2026-12-09 — question
+> maybe this is a stupid idea, but what if you had a model where the entire model was just plane intersection and you approximated curves with planes? so planes can always go forever and always have an intersection point
+(proposes a model made only of intersecting planes, with curves approximated by many planes)
