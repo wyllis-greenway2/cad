@@ -9060,3 +9060,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2326 — 2026-12-09 — approval
 > yes, end flush with the open face
 (answers the question whether an outward wall with an open face ends flush with that face)
+
+## in_2327 — 2026-12-09 — approval
+> yes, run those four hollow tests
+(answers the offer to run `hollow`, `hollowpockets`, `hollowrolled` and `exactwall`)
