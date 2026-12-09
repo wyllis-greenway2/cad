@@ -9,7 +9,9 @@ import type { Command } from "./commands.ts";
 import { apply } from "./commands.ts";
 import type { Scene, Figure } from "./scene.ts";
 import { lookup, figuresOf, figureParams, joinRefs } from "./scene.ts";
-import { normalOfPlane, loopSteps } from "./part.ts";
+import type { ExactSide } from "./part.ts";
+import { normalOfPlane, loopSteps, pointOf } from "./part.ts";
+import { exactStored } from "./exactside.ts";
 import { loopOf } from "./loops.ts";
 import { drawChain, drawCircle } from "./build.ts";
 import { planesContaining } from "./edgeplane.ts";
@@ -18,6 +20,39 @@ import { planesContaining } from "./edgeplane.ts";
 const derivedSides = (scene: Scene, refs: readonly Ref[]): boolean => refs.some((r) => { const p = scene.parts[r]; return p?.kind === "line" && ((p.derived === true && r.includes("@body/")) || p.origin === "body"); });
 /** A side that is an edge of the body itself, not a piece (`in_2079`: a region of a face made of nothing but the body's edges is copied into a sketch too). */
 const bodyEdge = (scene: Scene, r: Ref): boolean => { const p = scene.parts[r]; return p?.kind === "line" && p.origin === "body"; };
+type Step = ReturnType<typeof loopSteps>[number];
+/**
+ * The steps of a loop with each run of chords that is the whole of one exact curve of the body made one step, and the exact side (in the plane with this normal) of each such step. A run counts when its chords are all the body's
+ * pieces of that one curve (`Line.piece`), as many as the curve has, and it starts and ends at the curve's two ends.
+ */
+function exactRuns(scene: Scene, steps: readonly Step[], normal: Vec3): { steps: Step[]; exacts: (ExactSide | null)[] } {
+  const get = lookup(scene);
+  const pieceOf = (st: Step): Ref | null => { const l = st.line ? scene.parts[st.line] : undefined; return l?.kind === "line" && l.origin === "body" && l.piece ? l.piece : null; };
+  const plain = { steps: [...steps], exacts: steps.map(() => null) };
+  const total = new Map<Ref, number>();
+  const count = (k: Ref): number => { if (!total.size) for (const p of Object.values(scene.parts)) if (p.kind === "line" && p.origin === "body" && p.piece) total.set(p.piece, (total.get(p.piece) ?? 0) + 1); return total.get(k) ?? 0; };
+  const n = steps.length;
+  const start = steps.findIndex((st, i) => { const k = pieceOf(st); return !k || pieceOf(steps[(i + n - 1) % n]!) !== k; }); // (a step that begins a run, or is not in one)
+  if (start < 0 || !steps.some(pieceOf)) return plain;
+  const outSteps: Step[] = [], exacts: (ExactSide | null)[] = [];
+  for (let k = 0; k < n; ) {
+    const i = (start + k) % n, piece = pieceOf(steps[i]!);
+    let len = 1;
+    if (piece) while (k + len < n && pieceOf(steps[(start + k + len) % n]!) === piece) len++;
+    const curve = piece ? scene.parts[piece] : undefined;
+    let exact: ExactSide | null = null;
+    if (piece && curve?.kind === "line" && curve.curve && len === count(piece)) {
+      const [from, to] = [steps[i]!.at, steps[(i + len) % n]!.at];
+      const [pa, pb] = [pointOf(get, curve.a), pointOf(get, curve.b)];
+      const same = (p: Vec3 | null, q: Vec3) => !!p && Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-6;
+      if ((same(pa, from) && same(pb, to)) || (same(pb, from) && same(pa, to))) exact = exactStored(curve.curve, from, to, normal);
+    }
+    if (exact) { outSteps.push({ ...steps[i]!, mid: null }); exacts.push(exact); k += len; }
+    else { outSteps.push(steps[i]!); exacts.push(null); k++; }
+  }
+  return { steps: outSteps, exacts };
+}
+
 /** The drawn curves the pieces of a figure were cut from (a piece's name says: `d/seg@e_005.s0@...` was cut from `d/e_005.s0`). */
 const sourcesOf = (scene: Scene, refs: readonly Ref[]): Ref[] => [...new Set(refs.flatMap((r) => r.split("@").filter((t) => /^e_\d+\.[a-z0-9]+$/.test(t)).map((t) => `d/${t}` as Ref)))].filter((r) => { const p = scene.parts[r]; return !!p && p.origin === "drawn"; });
 
@@ -51,9 +86,11 @@ export function materializeFigures(scene: Scene, figs: readonly Figure[]): { com
     const n = normalize(normalOfPlane(pl));
     // (the copy is of what is exactly in the plane: a corner or a middle off it by more than a hair says the side is not flat, and the region stays as it is, `in_2079`)
     if (allBody && steps.some((st) => [st.at, ...(st.mid ? [st.mid] : [])].some((q) => Math.abs(dot(sub(q, pl.at), n)) > 1e-4))) return [...refs];
-    const bulges = steps.map((st, i) => {
+    // a run of chords that are pieces of one exact curve of the body and cover it is one side with the curve's own numbers, not its chords (`dec_sketch_exact_curve`, stage 2); a run that does not cover it (a line was drawn across it) stays as chords
+    const kept = exactRuns(scene, steps, n);
+    const bulges = kept.steps.map((st, i) => {
       if (!st.mid) return 0;
-      const [a, b] = [st.at, steps[(i + 1) % steps.length]!.at];
+      const [a, b] = [st.at, kept.steps[(i + 1) % kept.steps.length]!.at];
       const chord = sub(b, a);
       const len = length(chord);
       if (len < 1e-9) return 0;
@@ -61,7 +98,7 @@ export function materializeFigures(scene: Scene, figs: readonly Figure[]): { com
       return dot(sub(st.mid, add(a, scale(chord, 0.5))), perp) / len;
     });
     for (const q of sourcesOf(scene, refs)) used.add(q);
-    const drawn = drawChain(sc, plane, steps.map((st): Vec3 => st.at), true, { bulges });
+    const drawn = drawChain(sc, plane, kept.steps.map((st): Vec3 => st.at), true, { bulges, exacts: kept.exacts });
     const next = apply(sc, drawn.command);
     if (!next.ok) return [...refs];
     sc = next.value;

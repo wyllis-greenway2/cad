@@ -348,9 +348,9 @@ function stepsOf(get: Lookup, loop: readonly Ref[], corners: readonly Ref[]): { 
     const next = corners[(i + 1) % corners.length]!;
     const line = between.get(c < next ? `${c}|${next}` : `${next}|${c}`)?.find((l) => !used.has(l.ref));
     if (line) used.add(line.ref);
-    const sw = line?.spline ? splineWorld(get, line) : null;
+    const sw = line?.spline ? splineWorld(get, line) : line?.exact ? curveOf(get, line) : null; // (an exact side is the arcs that stand for its points until the kernel is given the curve itself, `dec_sketch_exact_curve` stage 4)
     if (line && sw) { // a spline side: the arcs that stand for it, in the way the loop goes (`dec_spline_and_cams`)
-      const ends = splineEnds(get, line);
+      const ends = line.exact ? undefined : splineEnds(get, line);
       const pieces = line.a === c ? splinePieces(sw, undefined, ends) : splinePieces([...sw].reverse(), undefined, reversedEnds(ends));
       pieces.forEach((pc, k) => out.push({ at: k ? pc.a : here, mid: pc.mid, line: line.ref, ...(k ? { piece: k } : {}) }));
       return;

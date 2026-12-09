@@ -8905,3 +8905,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2286 — 2026-12-09 — approval
 > okay start stage 1
 (answers "do you want me to start stage 1 of dec_sketch_exact_curve now?")
+
+## in_2287 — 2026-12-09 — approval
+> yes do stage 2
+(answers "do you want stage 2, where a body's curved cut edge is copied into the sketch as one exact side, or a testing session on stage 1 first?")

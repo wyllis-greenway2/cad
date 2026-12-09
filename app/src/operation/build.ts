@@ -4,7 +4,7 @@ import { drawnRef } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { sub, dot, cross } from "../math/vec.ts";
 import { circumcentre, splineStored } from "./part.ts";
-import type { ExactCurve } from "./part.ts";
+import type { ExactCurve, ExactSide } from "./part.ts";
 import { exactStored } from "./exactside.ts";
 import { anchorCorners } from "./anchors.ts";
 import type { Scene } from "./scene.ts";
@@ -14,7 +14,7 @@ import { formatId } from "../shared/ref.ts";
 import type { Command } from "./commands.ts";
 
 /** A line chain through points on a plane: corners d/e_N.p0.. and lines d/e_N.s0.. (closed adds the last line back to the first corner). Returns the command and the refs. */
-export function drawChain(s: Scene, plane: Ref, points: Vec3[], closed = false, opts: { bulges?: number[]; reuse?: boolean } = {}): { command: Command; corners: Ref[]; lines: Ref[] } {
+export function drawChain(s: Scene, plane: Ref, points: Vec3[], closed = false, opts: { bulges?: number[]; reuse?: boolean; /** a side that is an exact curve (`Line.exact`) instead of a chord, by its index */ exacts?: (ExactSide | null | undefined)[] } = {}): { command: Command; corners: Ref[]; lines: Ref[] } {
   const id = nextId(s, "e");
   const spent = live(s); // (a corner an extrude used up is not joined to)
   // with `reuse`, a point where a drawn corner already is on this plane is that corner (lines that meet share it, so a loop of them is a shape)
@@ -30,7 +30,7 @@ export function drawChain(s: Scene, plane: Ref, points: Vec3[], closed = false, 
   const base = { origin: "drawn" as const, plane, movable: true };
   const commands: Command[] = [
     ...points.flatMap((at, i): Command[] => (existing[i] ? [] : [{ type: "addPart", part: { ...base, ref: corners[i]!, kind: "corner", at } }])),
-    ...lines.map((ref, i): Command => ({ type: "addPart", part: { ...base, ref, kind: "line", a: corners[i]!, b: corners[(i + 1) % points.length]!, ...(opts.bulges?.[i] ? { bulge: opts.bulges[i] } : {}) } })),
+    ...lines.map((ref, i): Command => ({ type: "addPart", part: { ...base, ref, kind: "line", a: corners[i]!, b: corners[(i + 1) % points.length]!, ...(opts.bulges?.[i] ? { bulge: opts.bulges[i] } : {}), ...(opts.exacts?.[i] ? { exact: opts.exacts[i] } : {}) } })),
   ];
   return { command: { type: "batch", commands }, corners, lines };
 }

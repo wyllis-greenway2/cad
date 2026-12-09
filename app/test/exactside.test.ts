@@ -6,6 +6,7 @@ import type { Vec3 } from "../src/math/vec.ts";
 import { kernel } from "../src/compiler/kernel/index.ts";
 import { createSession, run, scene } from "../src/interaction/session.ts";
 import { drawExact } from "../src/operation/build.ts";
+import { materializeFigures } from "../src/operation/materialize.ts";
 import { curvePoints, curveMid } from "../src/operation/part.ts";
 import type { ExactCurve, Line } from "../src/operation/part.ts";
 import { exactSamples, exactStored, mirroredExact, reversedExact } from "../src/operation/exactside.ts";
@@ -87,4 +88,34 @@ test("it is saved and read back as it was, and a bad one is refused when it is a
   assert.ok(!bad({ kind: "ellipse", centre: [0, 0], angle: 0, major: -1, minor: 1, first: 0, last: 1 }).ok, "a radius below zero");
   assert.ok(!bad({ kind: "spline", degree: 2, poles: [[0, 0], [1, 1]], knots: [0, 1], mults: [3, 3], first: 0, last: 1 }).ok, "too few poles");
   assert.ok(!bad(good.exact, { bulge: 0.2 }).ok, "an arc's number as well");
+});
+
+test("stage 2: a run of chords that is the whole of a body's curve is copied into the sketch as one exact side; a run that is not the whole stays chords", () => {
+  const ref = (s: string) => s as never;
+  const base = { origin: "body" as const, movable: false };
+  const N = 8;
+  const pts: Vec3[] = Array.from({ length: N + 1 }, (_, i): Vec3 => { const th = Math.PI * (1 - i / N); return [20 + 20 * Math.cos(th), 10 * Math.sin(th), 0]; });
+  const build = (extraChord: boolean) => {
+    let sc = createSession(kernel);
+    const cmds = [
+      ...pts.map((at, i) => ({ type: "addPart" as const, part: { ...base, ref: ref(`body/c${i}`), kind: "corner" as const, at } })),
+      ...pts.slice(0, N).map((_, i) => ({ type: "addPart" as const, part: { ...base, ref: ref(`body/s${i}`), kind: "line" as const, a: ref(`body/c${i}`), b: ref(`body/c${i + 1}`), piece: ref("body/curve") } })),
+      { type: "addPart" as const, part: { ...base, ref: ref("body/curve"), kind: "line" as const, a: ref("body/c0"), b: ref(`body/c${N}`), curve: half, path: pts } },
+      { type: "addPart" as const, part: { ...base, ref: ref("body/close"), kind: "line" as const, a: ref(`body/c${N}`), b: ref("body/c0") } },
+      ...(extraChord ? [{ type: "addPart" as const, part: { ...base, ref: ref("body/extra"), kind: "line" as const, a: ref("body/c0"), b: ref("body/c1"), piece: ref("body/curve") } }] : []),
+    ];
+    sc = run(sc, { type: "batch", commands: cmds as never });
+    return scene(sc);
+  };
+  const outer = [...pts.slice(0, N).map((_, i) => `body/s${i}`), "body/close"].map(ref);
+  const whole = materializeFigures(build(false), [{ outer, holes: [] }]);
+  assert.ok(whole, "copied");
+  const lines = whole.figs[0]!.outer;
+  assert.equal(lines.length, 2, "the curve is one side and the closing line the other");
+  const sc2 = (() => { let s = createSession(kernel); s = run(s, { type: "batch", commands: whole.commands }); return scene(s); })();
+  assert.equal(lines.filter((l) => (sc2.parts[l] as Line).exact).length, 1);
+  const part = whole.commands.length > 0 ? lines.map((l) => sc2.parts[l] as Line).find((l) => l.exact)! : null;
+  assert.ok(part && curvePoints((r) => sc2.parts[r as never], part)!.length > 20);
+  const partial = materializeFigures(build(true), [{ outer, holes: [] }]);
+  assert.equal(partial!.figs[0]!.outer.length, N + 1, "one chord more than the run has: not the whole curve, so chords");
 });
