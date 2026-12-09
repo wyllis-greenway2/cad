@@ -53,7 +53,12 @@ export function sectionOf(shape, sheet, others) {
   for (const o of others) { work = work.intersect(keptHalf(o, lo, hi, 0)); if (!(measureVolume(work) > 1e-9)) return []; }
   const kept = work.intersect(keptHalf(sheet, lo, hi, HAIR));
   const keptVolume = measureVolume(kept);
-  if (!(keptVolume > 1e-9)) return [];
+  if (!(keptVolume > 1e-9)) {
+    // (nothing is left of the half: true when the plane misses the body, but a plane that goes through the middle of it, through its own axis of turning, can make the boolean return an empty solid: the kernel cannot say then, and the mesh is cut instead)
+    const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => dot(n, [i & 1 ? hi[0] : lo[0], i & 2 ? hi[1] : lo[1], i & 4 ? hi[2] : lo[2]]));
+    const across = Math.min(...corners) < d - 1e-3 && Math.max(...corners) > d + 1e-3;
+    return across && measureVolume(work) > 1e-6 ? null : [];
+  }
   const onto = (p) => { const k = dot(n, p) - d; return [p[0] - n[0] * k, p[1] - n[1] * k, p[2] - n[2] * k]; }; // (a point of the cut, on the sheet's plane)
   const faces = [];
   let cones = null; // (the cones of the kept solid, read when a hyperbola needs one)
