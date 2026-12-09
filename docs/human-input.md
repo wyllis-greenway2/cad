@@ -9076,3 +9076,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2330 — 2026-12-09 — approval
 > yes extrude the inside piece and check the volume
 (answers the offer to extrude the piece of the rectangle inside the tilted cylinder's cap and compare the volume with a worked-out one)
+
+## in_2331 — 2026-12-09 — question
+> why do cad modelers even need mathematically pure engines?
+(asks why exact geometry is needed at all, instead of meshes)
