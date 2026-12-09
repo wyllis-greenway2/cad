@@ -9024,3 +9024,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2317 — 2026-12-09 — question
 > how does the open cascade kernel work? honestly the current kernel we use seems kind of terrible, it takes a million years to compute things and constantly seems to have problems. would our plane intersection make a better simpler leaner kernal because it is a simpler conceptual set to check and work with?
 (asks how OpenCASCADE works, and whether a kernel made from plane intersection would be simpler, leaner and faster)
+
+## in_2318 — 2026-12-09 — approval
+> yes try sketching on the cut face
+(answers the offer to try a sketch on the cut face of model_66 after the cut face was made again)
