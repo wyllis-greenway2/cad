@@ -9048,3 +9048,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2323 — 2026-12-09 — question
 > but if everything is already being approximate, because you cant find intersection with precision anyway, then why not just mesh things? mesh intersections are fast and easy right? Would it help to aproximate pure math shapes into meshes before intersect, then intersect. You still have pure math describing the surface, its only the intersection seam that is described by a mesh.
 (asks whether to mesh the surfaces for the intersection step only and keep the exact surfaces, the seam being a mesh)
+
+## in_2324 — 2026-12-09 — question
+> why is it so hard to find perfect intersections? and for what surfaces specifically? you said cylinders are easy? Is it ellipse or other curves that are hard?
+(asks which surface pairs have no exact intersection and why)
