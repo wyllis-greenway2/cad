@@ -232,6 +232,14 @@ function constraintFor(m: Model, rel: Relation): Omit<SolverConstraint, "id"> | 
         const [s1, s2] = [size(x), size(y)];
         return { type: "tangentCircles", a: x.c, b: y.c, ...(x.r ? { r: x.r } : { ea: x.e }), ...(y.r ? { s: y.r } : { eb: y.e }), mode: Math.abs(d - (s1 + s2)) <= Math.abs(d - Math.abs(s1 - s2)) ? 1 : -1 } as Omit<SolverConstraint, "id">;
       }
+      // a line touches an exact curve (`dec_sketch_exact_curve` stage 5): the line is tangent where the curve runs along it
+      const exactPart = (r: Ref | undefined) => { const q = r ? m.get(r) : undefined; return q?.kind === "line" && q.exact ? q : null; };
+      const [e1, e2] = [exactPart(l1), exactPart(l2)];
+      if ((e1 || e2) && !(e1 && e2)) {
+        const ex = (e1 ?? e2)!, straight = e1 ? L2 : L1;
+        const [pa, pb] = [m.cornerId(ex.a), m.cornerId(ex.b)];
+        return straight && pa && pb ? { type: "tangentCurve", a: straight[0], b: straight[1], p: pa, q: pb, side: ex.exact } as Omit<SolverConstraint, "id"> : null;
+      }
       // a line touches a circle, or an arc
       if (L1 && k1) { const r = m.radiusId(k1); const cen = m.roundCentre(k1); return r && cen ? { type: "tangentCircle", a: L1[0], b: L1[1], c: cen, r } : null; }
       const [x1, x2] = [l1 ? m.get(l1) : null, l2 ? m.get(l2) : null];

@@ -16,6 +16,8 @@
 //   conflicts = one smallest set of constraints that cannot hold together (empty when the search ran out of time).
 //   dof = how many independent directions are still free (0 = fully constrained; a whole sketch that can slide counts too).
 
+import { exactAt } from "../../math/exactcurve.mjs";
+
 const TOL = 1e-9; // converged when every residual is below this
 const FD = 1e-6; // finite-difference step
 const CONFLICT_SEARCH_MS = 400; // how long to spend looking for which constraint breaks the others
@@ -141,6 +143,29 @@ function residualsOf(c, x, index) {
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]) + 1e-12;
       const d = ((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])) / len;
       return [(Math.abs(d) - (c.type === "tangentCircle" ? S(c.r) : dir(c.c, c.p)[2])) * w];
+    }
+    case "tangentCurve": {
+      // the line ab touches an exact curve (`dec_sketch_exact_curve` stage 5): the curve is c.side in the terms of its chord from the point p to the point q; the line is tangent where the curve runs parallel to it, and the
+      // residual is how far the line is from the curve there (of the places the curve runs parallel to the line, the nearest one: as a circle's tangent is the distance from its centre less its radius)
+      const [a, b, p, q] = [P(c.a), P(c.b), P(c.p), P(c.q)];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]) + 1e-12;
+      const [lx, ly] = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+      const d = [q[0] - p[0], q[1] - p[1]];
+      const at = (t) => { const z = exactAt(c.side, t); return [p[0] + z[0] * d[0] - z[1] * d[1], p[1] + z[0] * d[1] + z[1] * d[0]]; };
+      const off = (t) => { const x = at(t); return lx * (x[1] - a[1]) - ly * (x[0] - a[0]); }; // (signed distance from the line)
+      const para = (t) => { const h = 1e-6, u = at(Math.max(0, t - h)), v = at(Math.min(1, t + h)); return lx * (v[1] - u[1]) - ly * (v[0] - u[0]); }; // (how far the curve is from running along the line, as a length)
+      const N = 128;
+      const s0 = Array.from({ length: N + 1 }, (_, i) => para(i / N));
+      let best = null;
+      for (let i = 0; i < N; i++) {
+        if (!((s0[i] < 0 && s0[i + 1] >= 0) || (s0[i] > 0 && s0[i + 1] <= 0))) continue;
+        let lo = i / N, hi = (i + 1) / N, flo = s0[i];
+        for (let it = 0; it < 50; it++) { const m = (lo + hi) / 2, fm = para(m); if ((fm < 0) === (flo < 0) && fm !== 0) { lo = m; flo = fm; } else hi = m; }
+        const dd = off((lo + hi) / 2);
+        if (best === null || Math.abs(dd) < Math.abs(best)) best = dd;
+      }
+      if (best === null) { let k = 0; for (let i = 1; i <= N; i++) if (Math.abs(s0[i]) < Math.abs(s0[k])) k = i; best = off(k / N); } // (never runs along it: the place that comes nearest)
+      return [best * w];
     }
     case "tangentCircles": {
       // two circles or arcs touch: the distance between their centres is the sum of the radii (outside each other: mode 1) or their difference (one inside the other: mode -1)

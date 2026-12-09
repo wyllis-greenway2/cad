@@ -13,6 +13,7 @@ import { anchorRounds, anchorLines, anchorCorners, anchorCutCorners } from "../o
 import { visibleFrom } from "./picking.ts";
 import type { Command } from "../operation/commands.ts";
 import { settings } from "../shared/settings.ts";
+import { exactAt } from "../math/exactcurve.mjs";
 
 export interface Hint { /** (an arc's tangent: which end of the arc touches the circle) */ end?: 0 | 1; kind: "horizontal" | "vertical" | "parallel" | "perpendicular" | "onLine" | "onCircle" | "midpoint" | "concentric" | "tangent" | "equalLength"; ref?: Ref }
 /** A hint that is about where a point is put (on a line, on a circle, at the middle of a line), not about the line being drawn. */
@@ -271,7 +272,7 @@ export function lineHint(spent: Scene, pl: Plane, start: Vec3, pv: PointerView, 
   const own = (ref: Ref): boolean => { const p = scene.parts[ref]; return !!moving && p?.kind === "line" && (p.a === moving || p.b === moving); }; // (the line whose end is being dragged, as it was: nothing to be square to or as long as, `in_1920`)
   for (const l of lines) {
     const q = seg(l.ref);
-    if (!q || own(l.ref)) continue;
+    if (!q || own(l.ref) || (l.kind === "line" && l.exact)) continue; // (an exact curve is not parallel or square to anything: its chord says nothing)
     const ld = unit([q[1][0] - q[0][0], q[1][1] - q[0][1]]);
     if (!touchesStart(l.ref)) cands.push({ dir: ld, err: angleTo(ld), hint: { kind: "parallel", ref: l.ref } });
     const perp: V2 = [-ld[1], ld[0]];
@@ -293,6 +294,26 @@ export function lineHint(spent: Scene, pl: Plane, start: Vec3, pv: PointerView, 
     for (const sgn of [-1, 1]) {
       const dir: V2 = [Math.cos(a0 + sgn * off), Math.sin(a0 + sgn * off)];
       cands.push({ dir, err: Math.acos(Math.max(-1, Math.min(1, dot([d[0], d[1], 0], [dir[0], dir[1], 0]) / len))), hint: { kind: "tangent", ref: c.ref } }); // (the signed direction: a tangent is one way only)
+    }
+  }
+  // an exact curve of the sketch (`dec_sketch_exact_curve` stage 5): the lines from the start that touch it, as for a circle; a start on the curve gives the curve's own direction there
+  for (const E of lines) {
+    if (E.kind !== "line" || !E.exact || own(E.ref)) continue;
+    const q = seg(E.ref);
+    if (!q) continue;
+    const ex = E.exact, ch: V2 = [q[1][0] - q[0][0], q[1][1] - q[0][1]];
+    const at = (t: number): V2 => { const z = exactAt(ex, t); return [q[0][0] + z[0] * ch[0] - z[1] * ch[1], q[0][1] + z[0] * ch[1] + z[1] * ch[0]]; };
+    // the places where the curve's tangent points at the start (the cross product of the tangent and the way to the start changes sign), closed in by halving
+    const gap = (t: number): number => { const [u, v] = [at(Math.max(0, t - 1e-6)), at(Math.min(1, t + 1e-6))]; const x = at(t); return (v[0] - u[0]) * (s[1] - x[1]) - (v[1] - u[1]) * (s[0] - x[0]); };
+    const N = 96, g = Array.from({ length: N + 1 }, (_, i) => gap(i / N));
+    for (let i = 0; i < N; i++) {
+      if (!((g[i]! < 0 && g[i + 1]! >= 0) || (g[i]! > 0 && g[i + 1]! <= 0))) continue;
+      let [lo, hi] = [i / N, (i + 1) / N];
+      for (let it = 0; it < 50; it++) { const m = (lo + hi) / 2; if ((gap(m) < 0) === (g[i]! < 0) && gap(m) !== 0) lo = m; else hi = m; }
+      const x = at((lo + hi) / 2), w: V2 = [x[0] - s[0], x[1] - s[1]], D = lenOf(w);
+      if (D < 1e-9) { const [u, v] = [at(Math.max(0, (lo + hi) / 2 - 1e-6)), at(Math.min(1, (lo + hi) / 2 + 1e-6))]; const t0 = unit([v[0] - u[0], v[1] - u[1]]); const dir: V2 = dot([d[0], d[1], 0], [t0[0], t0[1], 0]) >= 0 ? t0 : [-t0[0], -t0[1]]; cands.push({ dir, err: angleTo(dir), hint: { kind: "tangent", ref: E.ref } }); continue; }
+      const dir: V2 = [w[0] / D, w[1] / D];
+      cands.push({ dir, err: Math.acos(Math.max(-1, Math.min(1, dot([d[0], d[1], 0], [dir[0], dir[1], 0]) / len))), hint: { kind: "tangent", ref: E.ref } });
     }
   }
   const ok = cands.filter((c) => c.err <= tol).sort((a, b) => a.err - b.err);

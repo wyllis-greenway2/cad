@@ -185,3 +185,43 @@ test("stage 3 and 4: the piece of a half ellipse a line cuts off extrudes to the
   assert.ok(!made.message, made.message ?? "");
   near(volume(made), 200 * (Math.acos(0.5) - 0.5 * Math.sqrt(0.75)) * 4, 1e-4); // (the cut points are rounded to a millionth of a mm in the sketch: 9e-9 of the volume)
 });
+
+// ---- stage 5: tangent to an exact curve
+import { solve } from "../src/compiler/solver/solver.mjs";
+import { lineHint } from "../src/interaction/hints.ts";
+/** how far a line through `a` and `b` is from being tangent to the ellipse of radii 20 and 10 about (20, 0): its distance from the centre less the support of the ellipse in that direction */
+const tangentGap = (a: [number, number], b: [number, number]) => {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L];
+  return Math.abs(n[0]! * (20 - a[0]) + n[1]! * (0 - a[1])) - Math.sqrt(400 * n[0]! ** 2 + 100 * n[1]! ** 2);
+};
+
+test("stage 5: the solver keeps a line tangent to an exact curve while an end of it is held", () => {
+  const side = exactStored(half, [0, 0, 0], [40, 0, 0], N)!;
+  const r = solve({ points: { p: [0, 0], q: [40, 0], a: [-5, 12], b: [45, 14] } }, [
+    { id: "f1", type: "fixed", p: "p", at: [0, 0] }, { id: "f2", type: "fixed", p: "q", at: [40, 0] }, { id: "f3", type: "fixed", p: "a", at: [-5, 12] },
+    { id: "t", type: "tangentCurve", a: "a", b: "b", p: "p", q: "q", side },
+  ]);
+  assert.equal(r.status, "ok");
+  assert.ok(Math.abs(tangentGap(r.points.a!, r.points.b!)) < 1e-6, `gap ${tangentGap(r.points.a!, r.points.b!)}`);
+  // and again with the other end of the line held and the curve's end moved: the curve goes with its chord
+  const r2 = solve({ points: { p: [0, 0], q: [40, 0], a: [-5, 12], b: [45, 14] } }, [
+    { id: "f1", type: "fixed", p: "p", at: [0, 0] }, { id: "f2", type: "fixed", p: "q", at: [40, 0] }, { id: "f3", type: "fixed", p: "b", at: [45, 14] },
+    { id: "t", type: "tangentCurve", a: "a", b: "b", p: "p", q: "q", side },
+  ]);
+  assert.equal(r2.status, "ok");
+  assert.ok(Math.abs(tangentGap(r2.points.a!, r2.points.b!)) < 1e-6, `gap ${tangentGap(r2.points.a!, r2.points.b!)}`);
+});
+
+test("stage 5: a line begun above a half ellipse and aimed near its tangent takes it, and says tangent to the curve", () => {
+  let s = createSession(kernel);
+  const d = drawExact(scene(s), XY, [0, 0, 0], [40, 0, 0], half, N)!;
+  s = run(s, d.command);
+  const plane = scene(s).parts[XY] as never;
+  const pv = { x: 0, y: 0, project: (p: Vec3): [number, number] => [p[0], p[1]] };
+  const S: Vec3 = [0, 20, 0]; // (one of the two tangents from here touches the ellipse at (32, 8), the other at its end (0, 0))
+  const aim = Math.atan2(8 - 20, 32 - 0) + 0.01; // (a little off the tangent)
+  const base: Vec3 = [S[0] + 30 * Math.cos(aim), S[1] + 30 * Math.sin(aim), 0];
+  const h = lineHint(scene(s), plane, S, pv as never, base);
+  assert.ok(h.hints.some((x) => x.kind === "tangent" && x.ref === d.line), JSON.stringify(h.hints));
+  assert.ok(Math.abs(tangentGap([S[0], S[1]], [h.at[0], h.at[1]])) < 1e-6, `the end is where the line is tangent: ${tangentGap([S[0], S[1]], [h.at[0], h.at[1]])}`);
+});

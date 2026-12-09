@@ -4,6 +4,8 @@
 import type { Vec3 } from "../math/vec.ts";
 import { sub, dot, cross, length, normalize } from "../math/vec.ts";
 import type { ExactCurve, ExactSide } from "./part.ts";
+import { expandKnots, splineAt, exactAt, nativeAt } from "../math/exactcurve.mjs";
+export { exactAt };
 
 type V2 = [number, number];
 
@@ -31,30 +33,6 @@ function ellipseSamples(e: Extract<ExactSide, { kind: "ellipse" }>): V2[] {
     out.push([e.centre[0] + x * cs - y * sn, e.centre[1] + x * sn + y * cs]);
   }
   return out;
-}
-
-/** the knot vector with each knot as many times as its multiplicity says */
-const expandKnots = (knots: readonly number[], mults: readonly number[]): number[] => knots.flatMap((k, i) => Array<number>(mults[i] ?? 1).fill(k));
-
-/** A point of a (rational) B-spline at the parameter `u` (the NURBS Book, A2.1 and A2.2). */
-function splineAt(e: Extract<ExactSide, { kind: "spline" }>, U: readonly number[], u: number): V2 {
-  const p = e.degree, n = e.poles.length - 1;
-  const uu = Math.min(U[n + 1]!, Math.max(U[p]!, u));
-  let k = p;
-  while (k < n && uu >= U[k + 1]!) k++;
-  const N = [1], left: number[] = [], right: number[] = [];
-  for (let j = 1; j <= p; j++) {
-    left[j] = uu - U[k + 1 - j]!; right[j] = U[k + j]! - uu;
-    let saved = 0;
-    for (let r = 0; r < j; r++) { const d = right[r + 1]! + left[j - r]!; const tmp = d === 0 ? 0 : N[r]! / d; N[r] = saved + right[r + 1]! * tmp; saved = left[j - r]! * tmp; }
-    N[j] = saved;
-  }
-  let [x, y, w] = [0, 0, 0];
-  for (let i = 0; i <= p; i++) {
-    const q = e.poles[k - p + i]!, wt = e.weights?.[k - p + i] ?? 1, b = N[i]! * wt;
-    x += b * q[0]; y += b * q[1]; w += b;
-  }
-  return w === 0 ? [e.poles[0]![0], e.poles[0]![1]] : [x / w, y / w];
 }
 
 function splineSamples(e: Extract<ExactSide, { kind: "spline" }>): V2[] {
@@ -112,23 +90,6 @@ export function reversedExact(e: ExactSide): ExactSide {
   if (e.kind === "ellipse") return { ...e, first: e.last, last: e.first };
   const K = e.knots[0]! + e.knots[e.knots.length - 1]!;
   return { ...e, poles: [...e.poles].reverse(), ...(e.weights ? { weights: [...e.weights].reverse() } : {}), knots: e.knots.map((k) => K - k).reverse(), mults: [...e.mults].reverse(), first: K - e.last, last: K - e.first };
-}
-
-/** the parameter of the curve (the kernel's own) at `tau`, 0 to 1 along it from its first end to its last */
-const nativeAt = (e: ExactSide, tau: number): number => e.first + tau * (e.last - e.first);
-const knotsOf = new WeakMap<ExactSide, number[]>();
-/** The point of the curve at `tau` (0 at its first end, 1 at its last; not even in length) in its chord's terms. The exact curve, not the samples: what the crossings of a line with it are found on. */
-export function exactAt(e: ExactSide, tau: number): V2 {
-  const th = nativeAt(e, tau);
-  if (e.kind === "ellipse") {
-    const [x, y] = [e.major * Math.cos(th), e.minor * Math.sin(th)];
-    const [cs, sn] = [Math.cos(e.angle), Math.sin(e.angle)];
-    return [e.centre[0] + x * cs - y * sn, e.centre[1] + x * sn + y * cs];
-  }
-  let U = knotsOf.get(e);
-  if (!U) { U = expandKnots(e.knots, e.mults); knotsOf.set(e, U); }
-  if (e.poles.length < e.degree + 1 || U.length !== e.poles.length + e.degree + 1) return e.poles[0] ?? [0, 0];
-  return splineAt(e, U, th);
 }
 
 /**
