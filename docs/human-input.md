@@ -9016,3 +9016,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2315 — 2026-12-09 — approval
 > yes, run the targeted page check on model_65
 (answers the offer of a targeted page check of the hollow drag: ghost, Refining sign, final wall)
+
+## in_2316 — 2026-12-09 — question
+> how is this different from what we already have? and would it be better than what we already have? and what would it really even do? because it is not the kernel, it is really just a rule-set for interpreting what the user means and what should happen, but how would this actually work? do we need to translate these ideas into something the kernel can understand in order to actually build what we want? And what even is a kernel? is our plane intersection model basically already the foundations of a kernel?
+(asks how the surface model differs from what exists, whether it is better, what it does, how it reaches the kernel, and what a kernel is)
