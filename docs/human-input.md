@@ -8941,3 +8941,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2295 — 2026-12-09 — approval
 > Start stage 6 please
 (answers the report that stage 5 was built and stage 6, the cleanup, was next)
+
+## in_2296 — 2026-12-09 — approval
+> yes do a page check on a real cut file
+(answers the report that stage 6 was not checked on a real cut face in a page)
