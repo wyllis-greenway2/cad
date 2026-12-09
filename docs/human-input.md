@@ -9164,3 +9164,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2352 — 2026-12-09 — approval
 > yes, continue with stage 3
 (answers the offer to build stage 3 of `dec_arrow_ghost`: the score and the switch-off)
+
+## in_2353 — 2026-12-09 — approval
+> yes run the other copy and cut tests
+(answers the open point that the copy and cut tests were not run after the changes to the copy of a piece and to the kernel's cut face)
