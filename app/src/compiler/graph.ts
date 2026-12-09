@@ -3,11 +3,13 @@
 import { planesContaining } from "../operation/edgeplane.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
-import { normalize, sub } from "../math/vec.ts";
+import { normalize, sub, cross } from "../math/vec.ts";
 import type { Scene, Step } from "../operation/scene.ts";
 import { lookup, figuresOf, figureDepths } from "../operation/scene.ts";
 import type { Plane, Part } from "../operation/part.ts";
 import { normalOfPlane, pointOf, loopSteps } from "../operation/part.ts";
+import { sketchSide } from "../operation/exactside.ts";
+import type { SketchSide } from "../operation/exactside.ts";
 import type { KernelGraph, KernelOp } from "./kernel/adapter.ts";
 import { decodeEdge, decodeFace, cornerName } from "./body.ts";
 import { loopOf } from "../operation/loops.ts";
@@ -130,7 +132,7 @@ export function buildGraph(scene: Scene): GraphResult {
   // consecutive fillets (or chamfers) of one kind: the body before the first of them and all of them so far, so that a fillet that cannot be made on its own (next to ones already made) can be tried together with them
   let chain: { base: string | null; mode: string; mods: { ref: unknown; value: number }[] } | null = null;
 
-  const profile = (st: Step, refs: readonly Ref[] = st.parts, sid = `s_${st.id}`): KernelOp | string => {
+  const profile = (st: Step, refs: readonly Ref[] = st.parts, sid = `s_${st.id}`, withExact = true): KernelOp | string => {
     const get = (r: Ref): Part | undefined => getScene(r) ?? namedEdge(r);
     const first = refs.map((r) => get(r)).find((p) => p?.plane) ?? get(refs[0]!); // (a side that is an edge of the body has no plane of its own: the first that has one says where the shape is, `in_1360`)
     if (!first) return "a part of this step is gone";
@@ -168,7 +170,32 @@ export function buildGraph(scene: Scene): GraphResult {
     const steps = loopSteps(get, refs, loop.corners); // (a side that is an arc has its middle point: the kernel draws a true arc through the two corners and it)
     rims ??= bodyRims(scene);
     const placed = keepStraight(steps.map((p) => p.at), steps.map((p) => ontoRim(rims!, plane, p.at))); // (the corners on a body's rim: put on it exactly and sent unrounded, `dec_exact_rim_numbers`)
-    return { id, type: "sketch", shape: "polygon", points: steps.map((p, i) => to2d(plane, placed[i] ?? p.at, back.k, !!placed[i])), sides: steps.map((p) => (p.line ? (p.piece ? `${p.line}~${p.piece}` : p.line) : "")), ...(steps.some((p) => p.mid) ? { mids: steps.map((p) => (p.mid ? to2d(plane, p.mid, back.k) : null)) } : {}), plane: "XY", origin: 0, frame: frameOf(plane, back), ...on };
+    const all = steps.map((p, i) => to2d(plane, placed[i] ?? p.at, back.k, !!placed[i]));
+    // a side that is an exact curve of the sketch (`Line.exact`, `dec_sketch_exact_curve` stage 4) is given to the pen as the curve, not as the arcs that stand for it: the steps that are only its later arcs are left out
+    const kept: number[] = [];
+    const exacts: (SketchSide | null)[] = [];
+    for (let i = 0; i < steps.length; i++) {
+      const line = steps[i]!.line ? get(steps[i]!.line!) : undefined;
+      let side: SketchSide | null = null, end = i + 1;
+      if (withExact && line?.kind === "line" && line.exact && steps[i]!.piece === undefined) {
+        while (end < steps.length && steps[end]!.line === line.ref && steps[end]!.piece !== undefined) end++;
+        const [pa, pb] = [pointOf(get, line.a), pointOf(get, line.b)];
+        const start = steps[i]!.at, stop = steps[end % steps.length]!.at;
+        if (pa && pb) {
+          const reverse = Math.hypot(pb[0] - start[0], pb[1] - start[1], pb[2] - start[2]) < Math.hypot(pa[0] - start[0], pa[1] - start[1], pa[2] - start[2]);
+          const [from, to] = reverse ? [stop, start] : [start, stop]; // (the chord of the line, a to b)
+          const [a2, b2] = [to2d(plane, from, back.k), to2d(plane, to, back.k)];
+          const len = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+          const perp = cross(normalOfPlane(plane), sub(to, from));
+          const left = to2d(plane, [from[0] + perp[0] / (Math.hypot(...perp) || 1) * len, from[1] + perp[1] / (Math.hypot(...perp) || 1) * len, from[2] + perp[2] / (Math.hypot(...perp) || 1) * len], back.k);
+          const mirrored = (b2[0] - a2[0]) * (left[1] - a2[1]) - (b2[1] - a2[1]) * (left[0] - a2[0]) < 0;
+          side = sketchSide(line.exact, a2, b2, mirrored, reverse);
+        }
+      }
+      kept.push(i); exacts.push(side);
+      if (side) i = end - 1;
+    }
+    return { id, type: "sketch", shape: "polygon", points: kept.map((i) => all[i]!), sides: kept.map((i) => { const p = steps[i]!; return p.line ? (p.piece ? `${p.line}~${p.piece}` : p.line) : ""; }), ...(kept.some((i) => steps[i]!.mid && !exacts[kept.indexOf(i)]) ? { mids: kept.map((i, k) => (steps[i]!.mid && !exacts[k] ? to2d(plane, steps[i]!.mid!, back.k) : null)) } : {}), ...(exacts.some((x) => x) ? { exacts } : {}), plane: "XY", origin: 0, frame: frameOf(plane, back), ...on };
   };
 
   // Each gear's steps are a chain of their own, joined where a step that is not a gear's comes and at the end (`dec_gear_islands`): a gear is made of its own numbers and stands beside the other bodies, so what is worked out for it must not
@@ -248,10 +275,10 @@ export function buildGraph(scene: Scene): GraphResult {
         let bad = "";
         figs.forEach((fig, n) => {
           if (bad) return;
-          const sk = profile(st, fig.outer, `s_${st.id}_f${n}`);
+          const sk = profile(st, fig.outer, `s_${st.id}_f${n}`, false);
           if (typeof sk === "string") { bad = sk; return; }
           const holes: KernelOp[] = [];
-          fig.holes.forEach((h, i) => { const hs = profile(st, h, `s_${st.id}_f${n}h${i}`); if (typeof hs === "string") bad = hs; else holes.push(hs); });
+          fig.holes.forEach((h, i) => { const hs = profile(st, h, `s_${st.id}_f${n}h${i}`, false); if (typeof hs === "string") bad = hs; else holes.push(hs); });
           sections.push({ sk, holes });
         });
         if (bad) { errors[st.id] = bad; break; }

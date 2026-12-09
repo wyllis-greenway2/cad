@@ -146,3 +146,54 @@ export function exactPiece(e: ExactSide, t1: number, t2: number): ExactSide | nu
   if (e.kind === "ellipse") return { kind: "ellipse", centre: map(e.centre), angle: e.angle - turn, major: e.major / L, minor: e.minor / L, first, last };
   return { ...e, poles: e.poles.map(map), first, last };
 }
+
+/** What the kernel's pen is given for a side that is an exact curve, in the sketch's own coordinates (`dec_sketch_exact_curve` stage 4): an arc of an ellipse (the radii, the turn of its major axis in degrees, which way it goes, whether it is more than half a turn), or Bezier pieces (each piece the control points between its ends, and its end, all as offsets from where the side starts). */
+export type SketchSide = { kind: "ellipse"; rx: number; ry: number; rot: number; ccw: boolean; large: boolean } | { kind: "beziers"; pieces: [number, number][][] };
+
+/** B-spline poles cut into Bezier pieces, one for each span of its knots between `first` and `last` (by blossoming, exact); null for a rational spline, which a Bezier piece is not. */
+export function splineBeziers(e: Extract<ExactSide, { kind: "spline" }>): V2[][] | null {
+  if (e.weights && e.weights.some((w) => Math.abs(w - e.weights![0]!) > 1e-12)) return null;
+  const U = expandKnots(e.knots, e.mults), p = e.degree, n = e.poles.length - 1;
+  if (p < 1 || n < p || U.length !== n + p + 2) return null;
+  const [lo, hi] = [Math.min(e.first, e.last), Math.max(e.first, e.last)];
+  const cuts = [...new Set([lo, ...e.knots.filter((k) => k > lo && k < hi), hi])].sort((a, b) => a - b);
+  const blossom = (k: number, args: number[]): V2 => {
+    const d = e.poles.slice(k - p, k + 1).map((q): V2 => [q[0], q[1]]);
+    for (let r = 1; r <= p; r++) for (let j = p; j >= r; j--) {
+      const i = k - p + j, den = U[i + p - r + 1]! - U[i]!, al = den === 0 ? 0 : (args[r - 1]! - U[i]!) / den;
+      d[j] = [(1 - al) * d[j - 1]![0] + al * d[j]![0], (1 - al) * d[j - 1]![1] + al * d[j]![1]];
+    }
+    return d[p]!;
+  };
+  const out: V2[][] = [];
+  for (let s = 0; s + 1 < cuts.length; s++) {
+    const [a, b] = [cuts[s]!, cuts[s + 1]!];
+    let k = p;
+    while (k < n && a >= U[k + 1]!) k++;
+    out.push(Array.from({ length: p + 1 }, (_, j) => blossom(k, [...Array<number>(p - j).fill(a), ...Array<number>(j).fill(b)])));
+  }
+  return e.first <= e.last ? out : out.reverse().map((pc) => [...pc].reverse());
+}
+
+/**
+ * The numbers for the pen of a side whose chord runs from `a` to `b` in the sketch's coordinates (the curve's own frame: `u` out to the left of that chord; `mirrored` when the sketch's coordinates turn the other way from the plane's),
+ * walked from `a` to `b` or, with `reverse`, from `b` to `a`. Null when the pen cannot draw it exactly (a rational spline), and the arcs that stand for it are used.
+ */
+export function sketchSide(e: ExactSide, a: V2, b: V2, mirrored: boolean, reverse: boolean): SketchSide | null {
+  const d: V2 = [b[0] - a[0], b[1] - a[1]];
+  const L = Math.hypot(d[0], d[1]);
+  if (L < 1e-9) return null;
+  const turn = Math.atan2(d[1], d[0]);
+  if (e.kind === "ellipse") {
+    const ang = turn + (mirrored ? -e.angle : e.angle);
+    const ccw = (e.last > e.first) !== mirrored;
+    return { kind: "ellipse", rx: e.major * L, ry: e.minor * L, rot: (ang * 180) / Math.PI, ccw: reverse ? !ccw : ccw, large: Math.abs(e.last - e.first) > Math.PI };
+  }
+  const bz = splineBeziers(e);
+  if (!bz) return null;
+  const at = (q: V2): V2 => { const u = mirrored ? -q[1] : q[1]; return [a[0] + (q[0] * d[0] - u * d[1]), a[1] + (q[0] * d[1] + u * d[0])]; };
+  const abs = bz.map((pc) => pc.map(at));
+  const ordered = reverse ? abs.map((pc) => [...pc].reverse()).reverse() : abs;
+  const start = reverse ? b : a;
+  return { kind: "beziers", pieces: ordered.map((pc) => pc.slice(1).map((q): V2 => [q[0] - start[0], q[1] - start[1]])) };
+}

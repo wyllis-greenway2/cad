@@ -138,3 +138,50 @@ test("stage 3: a line drawn across an exact side cuts the figure in two, with th
   // the pieces of the curve carry the curve's numbers, not chords
   assert.ok(res.parts.some((p) => p.kind === "line" && (p as Line).exact), "a piece of the curve is an exact side of its own");
 });
+
+// ---- stage 4: the kernel is given the curve itself
+import { loopFaceRef } from "../src/operation/loops.ts";
+import { startOp } from "../src/interaction/operations.ts";
+import { runOp } from "../src/interaction/runop.ts";
+import type { Op } from "../src/interaction/operations.ts";
+const volume = (s: ReturnType<typeof createSession>) => Object.values(scene(s).parts).filter((p) => p.kind === "body").reduce((t, p) => t + ((p as { volume?: number }).volume ?? 0), 0);
+const extrudeOf = (curve: ExactCurve, a: Vec3, b: Vec3, depth: number) => {
+  let s = createSession(kernel);
+  const d = drawExact(scene(s), XY, a, b, curve, N)!;
+  s = run(s, d.command);
+  const close = drawChain(scene(s), XY, [b, a], false, { reuse: true });
+  s = run(s, close.command);
+  const face = loopFaceRef([d.line, ...close.lines] as never);
+  assert.ok(scene(s).parts[face], "the loop is a face");
+  const op = startOp(scene(s), [face as never], "extrude");
+  assert.ok(op.ok, JSON.stringify(op));
+  const made = runOp(s, { ...(op as { op: Op }).op, value: depth })!.session;
+  assert.ok(!made.message, made.message ?? "");
+  return volume(made);
+};
+
+test("stage 4: a half ellipse side extrudes to the analytic volume (the arcs that stood for it were off by a few parts in a thousand)", () => {
+  near(extrudeOf(half, [0, 0, 0], [40, 0, 0], 7), (Math.PI * 20 * 10 / 2) * 7, 1e-6);
+  near(extrudeOf(half, [40, 0, 0], [0, 0, 0], 7), (Math.PI * 20 * 10 / 2) * 7, 1e-6); // (the side drawn the other way round)
+});
+
+test("stage 4: a Bezier side extrudes to the area under it", () => {
+  // y = 40 t (1 - t), x = 30 t: the area under it is 30 * 40 * (1/2 - 1/3) = 200
+  near(extrudeOf(bez, [0, 0, 0], [30, 0, 0], 5), 200 * 5, 1e-6);
+});
+
+test("stage 3 and 4: the piece of a half ellipse a line cuts off extrudes to the exact segment's volume", () => {
+  let s = createSession(kernel);
+  s = run(s, drawExact(scene(s), XY, [0, 0, 0], [40, 0, 0], half, N)!.command);
+  s = run(s, drawChain(scene(s), XY, [[40, 0, 0], [0, 0, 0]], false, { reuse: true }).command);
+  s = run(s, drawChain(scene(s), XY, [[-5, 5, 0], [45, 5, 0]], false, { reuse: true }).command);
+  const faces = Object.values(scene(s).parts).filter((p) => p.kind === "face" && (p as { pieces?: boolean }).pieces) as unknown as { ref: string; loop: string[]; corners: string[] }[];
+  assert.equal(faces.length, 2);
+  const area = (f: { loop: string[]; corners: string[] }) => { const poly = loopPoints((r) => scene(s).parts[r], f.loop as never, f.corners as never); return Math.abs(poly.reduce((a, p, k) => a + (p[0] * poly[(k + 1) % poly.length]![1] - poly[(k + 1) % poly.length]![0] * p[1]), 0) / 2); };
+  const top = faces.sort((x, y) => area(x) - area(y))[0]!;
+  const op = startOp(scene(s), [top.ref as never], "extrude");
+  assert.ok(op.ok, JSON.stringify(op));
+  const made = runOp(s, { ...(op as { op: Op }).op, value: 4 })!.session;
+  assert.ok(!made.message, made.message ?? "");
+  near(volume(made), 200 * (Math.acos(0.5) - 0.5 * Math.sqrt(0.75)) * 4, 1e-4); // (the cut points are rounded to a millionth of a mm in the sketch: 9e-9 of the volume)
+});

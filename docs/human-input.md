@@ -8917,3 +8917,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2289 — 2026-12-09 — directive
 > are we doing testing on targeted things only or full suite testing? because full suite testing takes forever and I think we only need targeted testing
 (answers the question of the testing session on stages 1 to 3: targeted only; the full-suite run was stopped)
+
+## in_2290 — 2026-12-09 — approval
+> yes keep going with stage 4
+(answers the report that stage 4 had a prototype and was starting in src)

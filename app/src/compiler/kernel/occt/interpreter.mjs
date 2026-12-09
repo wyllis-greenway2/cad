@@ -617,14 +617,27 @@ const OPS = {
     else if (op.shape === "polygon") {
       const pts = resolve(op.points, ctx.params);
       const mids = op.mids; // a side that is an arc: its middle point, so it is drawn as a true arc (a curved wall), not as short straight sides
+      const exacts = op.exacts; // a side that is an exact curve (`dec_sketch_exact_curve` stage 4): the ellipse arc or the Bezier pieces themselves, not the arcs that stand for it
       const side = (pen, i) => {
         const end = pts[(i + 1) % pts.length];
+        const ex = exacts && exacts[i];
+        if (ex && ex.kind === "ellipse") return pen.ellipseTo(end, ex.rx, ex.ry, ex.rot, ex.large, ex.ccw);
+        if (ex && ex.kind === "beziers") {
+          const s0 = pts[i];
+          ex.pieces.forEach((pc, k) => {
+            const abs = pc.map((q) => [s0[0] + q[0], s0[1] + q[1]]);
+            const to = k === ex.pieces.length - 1 ? end : abs[abs.length - 1];
+            if (abs.length === 1) pen = pen.lineTo(to);
+            else pen = pen.bezierCurveTo(to, abs.slice(0, -1));
+          });
+          return pen;
+        }
         return mids && mids[i] ? pen.threePointsArcTo(end, mids[i]) : pen.lineTo(end);
       };
       let pen = draw(pts[0]);
       for (let i = 0; i < pts.length - 1; i++) pen = side(pen, i);
       const last = pts.length - 1;
-      drawing = mids && mids[last] ? side(pen, last).close() : pen.close();
+      drawing = (mids && mids[last]) || (exacts && exacts[last]) ? side(pen, last).close() : pen.close();
     }
     else throw new Error(`unknown sketch shape ${op.shape}`);
     if (op.at) {
