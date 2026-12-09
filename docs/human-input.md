@@ -9072,3 +9072,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2329 — 2026-12-09 — question
 > so in summary what parts of a kernel would we know how to build easily, and what parts would be very difficult or bug prone?
 (asks for a summary of the easy and the hard parts of a kernel of our own)
+
+## in_2330 — 2026-12-09 — approval
+> yes extrude the inside piece and check the volume
+(answers the offer to extrude the piece of the rectangle inside the tilted cylinder's cap and compare the volume with a worked-out one)
