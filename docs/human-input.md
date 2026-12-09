@@ -8937,3 +8937,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2294 — 2026-12-09 — directive
 > Can we have a rule to always only  do targeted testing when authorized unless i ask for full tests?
 (a rule for `CLAUDE.md`: a go-ahead for a check is a targeted check; full tests only when asked)
+
+## in_2295 — 2026-12-09 — approval
+> Start stage 6 please
+(answers the report that stage 5 was built and stage 6, the cleanup, was next)

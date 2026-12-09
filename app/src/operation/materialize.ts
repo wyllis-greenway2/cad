@@ -11,7 +11,7 @@ import type { Scene, Figure } from "./scene.ts";
 import { lookup, figuresOf, figureParams, joinRefs } from "./scene.ts";
 import type { ExactSide } from "./part.ts";
 import { normalOfPlane, loopSteps, pointOf } from "./part.ts";
-import { exactStored } from "./exactside.ts";
+import { exactFromOtherEnd } from "./exactside.ts";
 import { loopOf } from "./loops.ts";
 import { drawChain, drawCircle } from "./build.ts";
 import { planesContaining } from "./edgeplane.ts";
@@ -22,33 +22,20 @@ const derivedSides = (scene: Scene, refs: readonly Ref[]): boolean => refs.some(
 const bodyEdge = (scene: Scene, r: Ref): boolean => { const p = scene.parts[r]; return p?.kind === "line" && p.origin === "body"; };
 type Step = ReturnType<typeof loopSteps>[number];
 /**
- * The steps of a loop with each run of chords that is the whole of one exact curve of the body made one step, and the exact side (in the plane with this normal) of each such step. A run counts when its chords are all the body's
- * pieces of that one curve (`Line.piece`), as many as the curve has, and it starts and ends at the curve's two ends.
+ * The steps of a loop with the exact side of each step whose line is a curve of the body (`Line.exact`: one side for the whole curve, `dec_sketch_exact_curve`), walked the way the loop goes, so it is drawn as the curve and not
+ * as the arcs that stand for it. A curve the sketch cannot hold (a hyperbola) is still its chords.
  */
-function exactRuns(scene: Scene, steps: readonly Step[], normal: Vec3): { steps: Step[]; exacts: (ExactSide | null)[] } {
+function exactRuns(scene: Scene, steps: readonly Step[]): { steps: Step[]; exacts: (ExactSide | null)[] } {
   const get = lookup(scene);
-  const pieceOf = (st: Step): Ref | null => { const l = st.line ? scene.parts[st.line] : undefined; return l?.kind === "line" && l.origin === "body" && l.piece ? l.piece : null; };
-  const plain = { steps: [...steps], exacts: steps.map(() => null) };
-  const total = new Map<Ref, number>();
-  const count = (k: Ref): number => { if (!total.size) for (const p of Object.values(scene.parts)) if (p.kind === "line" && p.origin === "body" && p.piece) total.set(p.piece, (total.get(p.piece) ?? 0) + 1); return total.get(k) ?? 0; };
-  const n = steps.length;
-  const start = steps.findIndex((st, i) => { const k = pieceOf(st); return !k || pieceOf(steps[(i + n - 1) % n]!) !== k; }); // (a step that begins a run, or is not in one)
-  if (start < 0 || !steps.some(pieceOf)) return plain;
   const outSteps: Step[] = [], exacts: (ExactSide | null)[] = [];
-  for (let k = 0; k < n; ) {
-    const i = (start + k) % n, piece = pieceOf(steps[i]!);
-    let len = 1;
-    if (piece) while (k + len < n && pieceOf(steps[(start + k + len) % n]!) === piece) len++;
-    const curve = piece ? scene.parts[piece] : undefined;
-    let exact: ExactSide | null = null;
-    if (piece && curve?.kind === "line" && curve.curve && len === count(piece)) {
-      const [from, to] = [steps[i]!.at, steps[(i + len) % n]!.at];
-      const [pa, pb] = [pointOf(get, curve.a), pointOf(get, curve.b)];
-      const same = (p: Vec3 | null, q: Vec3) => !!p && Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-6;
-      if ((same(pa, from) && same(pb, to)) || (same(pb, from) && same(pa, to))) exact = exactStored(curve.curve, from, to, normal);
-    }
-    if (exact) { outSteps.push({ ...steps[i]!, mid: null }); exacts.push(exact); k += len; }
-    else { outSteps.push(steps[i]!); exacts.push(null); k++; }
+  for (let i = 0; i < steps.length; i++) {
+    const st = steps[i]!, l = st.line ? scene.parts[st.line] : undefined;
+    const pa = l?.kind === "line" ? pointOf(get, l.a) : null;
+    if (l?.kind === "line" && l.origin === "body" && l.exact && st.piece === undefined && pa) {
+      const same = Math.hypot(pa[0] - st.at[0], pa[1] - st.at[1], pa[2] - st.at[2]) < 1e-6;
+      outSteps.push({ ...st, mid: null }); exacts.push(same ? l.exact : exactFromOtherEnd(l.exact));
+      while (i + 1 < steps.length && steps[i + 1]!.line === st.line && steps[i + 1]!.piece !== undefined) i++; // (the later arcs that stood for the curve are part of it)
+    } else { outSteps.push(st); exacts.push(null); }
   }
   return { steps: outSteps, exacts };
 }
@@ -87,7 +74,7 @@ export function materializeFigures(scene: Scene, figs: readonly Figure[]): { com
     // (the copy is of what is exactly in the plane: a corner or a middle off it by more than a hair says the side is not flat, and the region stays as it is, `in_2079`)
     if (allBody && steps.some((st) => [st.at, ...(st.mid ? [st.mid] : [])].some((q) => Math.abs(dot(sub(q, pl.at), n)) > 1e-4))) return [...refs];
     // a run of chords that are pieces of one exact curve of the body and cover it is one side with the curve's own numbers, not its chords (`dec_sketch_exact_curve`, stage 2); a run that does not cover it (a line was drawn across it) stays as chords
-    const kept = exactRuns(scene, steps, n);
+    const kept = exactRuns(scene, steps);
     const bulges = kept.steps.map((st, i) => {
       if (!st.mid) return 0;
       const [a, b] = [st.at, kept.steps[(i + 1) % kept.steps.length]!.at];

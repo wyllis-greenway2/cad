@@ -166,6 +166,13 @@ export function curvesOn(s: Scene, plRef: Ref, spent: ReadonlySet<Ref> = new Set
   const bodyCurves: Curve[] = [];
   if (withBody) {
     for (const p of Object.values(s.parts)) {
+      if (p.kind === "line" && p.origin === "body" && p.exact && withExact && !spent.has(p.ref)) { // (a curve of the cut: one exact side, `dec_sketch_exact_curve` stage 6)
+        const [a, b] = [pos(p.a), pos(p.b)];
+        if (!a || !b || dist(a, b) < TOL) continue;
+        const d: V2 = [b[0] - a[0], b[1] - a[1]], side = p.exact;
+        bodyCurves.push({ k: "exact", ref: p.ref, a: p.a, b: p.b, p: a, q: b, side, at: (tau) => { const [t, u] = exactAt(side, tau); return [a[0] + t * d[0] - u * d[1], a[1] + t * d[1] + u * d[0]]; } });
+        continue;
+      }
       if (p.kind !== "line" || p.origin !== "body" || spent.has(p.ref) || p.path || p.spline || p.bulge) continue;
       const [a, b] = [pos(p.a), pos(p.b)];
       if (!a || !b) continue;

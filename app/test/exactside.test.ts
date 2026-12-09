@@ -91,35 +91,29 @@ test("it is saved and read back as it was, and a bad one is refused when it is a
   assert.ok(!bad(good.exact, { bulge: 0.2 }).ok, "an arc's number as well");
 });
 
-test("stage 2: a run of chords that is the whole of a body's curve is copied into the sketch as one exact side; a run that is not the whole stays chords", () => {
+test("stage 2 and 6: a curve of the body is one exact side, and its copy into the sketch is one exact side, the same curve", () => {
   const ref = (s: string) => s as never;
   const base = { origin: "body" as const, movable: false, plane: XY };
-  const N = 8;
-  const pts: Vec3[] = Array.from({ length: N + 1 }, (_, i): Vec3 => { const th = Math.PI * (1 - i / N); return [20 + 20 * Math.cos(th), 10 * Math.sin(th), 0]; });
-  const build = (extraChord: boolean) => {
-    let sc = createSession(kernel);
-    const cmds = [
-      ...pts.map((at, i) => ({ type: "addPart" as const, part: { ...base, ref: ref(`body/c${i}`), kind: "corner" as const, at } })),
-      ...pts.slice(0, N).map((_, i) => ({ type: "addPart" as const, part: { ...base, ref: ref(`body/s${i}`), kind: "line" as const, a: ref(`body/c${i}`), b: ref(`body/c${i + 1}`), piece: ref("body/curve") } })),
-      { type: "addPart" as const, part: { ...base, ref: ref("body/curve"), kind: "line" as const, a: ref("body/c0"), b: ref(`body/c${N}`), curve: half, path: pts } },
-      { type: "addPart" as const, part: { ...base, ref: ref("body/close"), kind: "line" as const, a: ref(`body/c${N}`), b: ref("body/c0") } },
-      ...(extraChord ? [{ type: "addPart" as const, part: { ...base, ref: ref("body/extra"), kind: "line" as const, a: ref("body/c0"), b: ref("body/c1"), piece: ref("body/curve") } }] : []),
-    ];
-    let out = scene(sc); // (applied straight to the scene: a session derives its body parts from the kernel and would drop these)
-    for (const c of cmds) { const r = apply(out, c as never); assert.ok(r.ok, String(!r.ok && r.error)); if (r.ok) out = r.value; }
-    return out;
-  };
-  const outer = [...pts.slice(0, N).map((_, i) => `body/s${i}`), "body/close"].map(ref);
-  const whole = materializeFigures(build(false), [{ outer, holes: [] }]);
-  assert.ok(whole, "copied");
-  const lines = whole.figs[0]!.outer;
-  assert.equal(lines.length, 2, "the curve is one side and the closing line the other");
-  const sc2 = (() => { let s = createSession(kernel); s = run(s, { type: "batch", commands: whole.commands }); return scene(s); })();
-  assert.equal(lines.filter((l) => (sc2.parts[l] as Line).exact).length, 1);
-  const part = whole.commands.length > 0 ? lines.map((l) => sc2.parts[l] as Line).find((l) => l.exact)! : null;
-  assert.ok(part && curvePoints((r) => sc2.parts[r as never], part)!.length > 20);
-  const partial = materializeFigures(build(true), [{ outer, holes: [] }]);
-  assert.equal(partial!.figs[0]!.outer.length, N + 1, "one chord more than the run has: not the whole curve, so chords");
+  const exact = exactStored(half, [0, 0, 0], [40, 0, 0], N)!;
+  const cmds = [
+    { type: "addPart" as const, part: { ...base, ref: ref("body/c0"), kind: "corner" as const, at: [0, 0, 0] as Vec3 } },
+    { type: "addPart" as const, part: { ...base, ref: ref("body/c1"), kind: "corner" as const, at: [40, 0, 0] as Vec3 } },
+    { type: "addPart" as const, part: { ...base, ref: ref("body/curve"), kind: "line" as const, a: ref("body/c0"), b: ref("body/c1"), exact, curve: half } },
+    { type: "addPart" as const, part: { ...base, ref: ref("body/close"), kind: "line" as const, a: ref("body/c1"), b: ref("body/c0") } },
+  ];
+  let sc = scene(createSession(kernel)); // (applied straight to the scene: a session derives its body parts from the kernel and would drop these)
+  for (const c of cmds) { const r = apply(sc, c as never); assert.ok(r.ok, String(!r.ok && r.error)); if (r.ok) sc = r.value; }
+  for (const outer of [["body/curve", "body/close"], ["body/close", "body/curve"]].map((l) => l.map(ref))) {
+    const whole = materializeFigures(sc, [{ outer, holes: [] }]);
+    assert.ok(whole, "copied");
+    const lines = whole.figs[0]!.outer;
+    assert.equal(lines.length, 2, "the curve is one side and the closing line the other");
+    let s2 = createSession(kernel); s2 = run(s2, { type: "batch", commands: whole.commands });
+    const side = lines.map((l) => scene(s2).parts[l] as Line).filter((l) => l.exact);
+    assert.equal(side.length, 1);
+    const pts = curvePoints((r) => scene(s2).parts[r as never], side[0]!)!;
+    for (const q of pts) near(((q[0] - 20) / 20) ** 2 + (q[1] / 10) ** 2, 1, 1e-9);
+  }
 });
 
 test("stage 3: a line drawn across an exact side cuts the figure in two, with the areas the ellipse gives", () => {

@@ -6,7 +6,9 @@ import type { Ref } from "../shared/ref.ts";
 import { bodyRef } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { cross, normalize } from "../math/vec.ts";
-import type { Part } from "../operation/part.ts";
+import type { Part, Plane } from "../operation/part.ts";
+import { normalOfPlane } from "../operation/part.ts";
+import { exactStored } from "../operation/exactside.ts";
 import type { KernelResult, KernelEdge } from "./kernel/adapter.ts";
 import { sectionFaces, axesOf } from "../operation/cutface.ts";
 /** The sections of a kernel answer are for these sheets (to the digit the graph carried). */
@@ -198,15 +200,19 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
           const k = f.mesh.length / 3;
           const mid: Vec3 = [0, 1, 2].map((a) => { let t = 0; for (let j = 0; j < f.mesh.length; j += 3) t += f.mesh[j + a]!; return t / k; }) as unknown as Vec3;
           const [u, v] = axesOf(f.n);
-          out.push({ ...base, ref: faceName(f.n, f.d, mid), kind: "plane", at: [f.n[0] * f.d, f.n[1] * f.d, f.n[2] * f.d], u, v, mesh: f.mesh, cap: true, ...of });
+          const planeRef = faceName(f.n, f.d, mid);
+          const planePart = { ...base, ref: planeRef, kind: "plane" as const, at: [f.n[0] * f.d, f.n[1] * f.d, f.n[2] * f.d] as Vec3, u, v, mesh: f.mesh, cap: true, ...of };
+          out.push(planePart as unknown as Part);
           // the edges of the cut: straight sides, and arcs where the cut goes round a curved face (a circle is two half arcs that know each other, as the kernel's rims are)
           const names = f.edges.map((e) => edgeName(e.a, e.b, e.arc ? e.arc.mid : ([(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2, (e.a[2] + e.b[2]) / 2] as Vec3)));
           // the curves that are not arcs: one part for each (the exact ellipse, drawn through its points), and its chords say they are pieces of it, `dec_exact_curve_edges`
           const curveRefs = (f.curves ?? []).map((c) => edgeName(c.a, c.b, c.mid));
+          // (a curve the sketch can hold exactly, `dec_sketch_exact_curve`: one side with the curve's numbers in the terms of its chord, on the cut's plane, and no chords of it; any other keeps its chords)
+          const exactOf = (f.curves ?? []).map((c) => exactStored(c.curve, c.a, c.b, normalOfPlane(planePart as unknown as Plane)));
           (f.curves ?? []).forEach((c, j) => {
             if (lines.has(curveRefs[j]!)) return;
             lines.add(curveRefs[j]!);
-            out.push({ ...base, ref: curveRefs[j]!, kind: "line", a: corner(c.a, body ?? undefined), b: corner(c.b, body ?? undefined), mid: c.mid, path: c.path, curve: c.curve, ...(c.twin !== undefined ? { twin: curveRefs[c.twin]! } : {}), ...of });
+            out.push({ ...base, ref: curveRefs[j]!, kind: "line", a: corner(c.a, body ?? undefined), b: corner(c.b, body ?? undefined), mid: c.mid, path: c.path, curve: c.curve, ...(exactOf[j] ? { exact: exactOf[j]!, plane: planeRef } : {}), ...(c.twin !== undefined ? { twin: curveRefs[c.twin]! } : {}), ...of });
           });
           const twinOf: number[] = [];
           let open: number | null = null; // (the halves of a circle come two by two)
@@ -214,6 +220,7 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
           f.edges.forEach((e, j) => {
             const name = names[j]!;
             if (lines.has(name)) return;
+            if (e.curve !== undefined && exactOf[e.curve]) return; // (a chord of a curve that is one exact side)
             lines.add(name);
             const twin = e.half ? names[twinOf[j]!] : undefined;
             out.push({ ...base, ref: name, kind: "line", a: corner(e.a, body ?? undefined), b: corner(e.b, body ?? undefined), ...(e.arc ? { mid: e.arc.mid, circle: { center: e.arc.center, normal: e.arc.normal, radius: e.arc.radius } } : {}), ...(twin ? { twin } : {}), ...(e.curve !== undefined ? { piece: curveRefs[e.curve]! } : {}), ...of });

@@ -158,3 +158,9 @@ export function sketchSide(e: ExactSide, a: V2, b: V2, mirrored: boolean, revers
   const start = reverse ? b : a;
   return { kind: "beziers", pieces: ordered.map((pc) => pc.slice(1).map((q): V2 => [q[0] - start[0], q[1] - start[1]])) };
 }
+
+/** The same curve for the same chord walked from its other end (`a` and `b` of the line swapped): turned half way round the middle of the chord, then walked from its other end. */
+export function exactFromOtherEnd(e: ExactSide): ExactSide {
+  if (e.kind === "ellipse") return reversedExact({ ...e, centre: [1 - e.centre[0], -e.centre[1]], angle: e.angle + Math.PI });
+  return reversedExact({ ...e, poles: e.poles.map(([t, u]): V2 => [1 - t, -u]) });
+}
