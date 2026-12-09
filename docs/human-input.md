@@ -9184,3 +9184,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2357 — 2026-12-09 — approval
 > yes run the script on a few fixtures
 (answers the offer to run a scratch script that moves the rounds to the end of a few fixtures and counts how many still build)
+
+## in_2358 — 2026-12-09 — question
+> okay should we build it now?
+(asks whether to build the one-pull, separate-extrude, decorations-last model now)
