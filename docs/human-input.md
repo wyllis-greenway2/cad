@@ -8984,3 +8984,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2307 — 2026-12-09 — directive
 > yes, write up the decision entry
 (answers the offer to write the arrow-driven ghost rule up, with the survey)
+
+## in_2308 — 2026-12-09 — question
+> yes try the exact kernel cut for that plane, would it make sense to use kernel exact cuts for all cross section planes? or maybe only when you try to sketch on one or set a constraint to an edge from one etc?
+(answers the report that the mesh cut of model_66 has edges a few hundredths inside a round wall)
