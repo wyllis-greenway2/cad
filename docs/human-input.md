@@ -9156,3 +9156,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2350 — 2026-12-09 — question
 > let's get back to the face push and pull model, okay so given my original requests to have a simpler method for a user to pull push faces on an object, how can we have it work as described in the app given we are working with the current kernel? Remember what I want the user to be able to modify bodies as if the were repositioning surfaces, the new intersections are the body edges and fillets and chamfers are edge decorations. Plus remember the rules about new sketch extrude, body push versus pull rules etc
 (returns to face push and pull: asks how the surface-repositioning model, with fillets and chamfers as edge decorations and the extrude/push/pull rules, can work on the current kernel)
+
+## in_2351 — 2026-12-09 — question
+> I thought we simplified it to one surface pull push type with a separate surface extrude tool and decorations just always follow the edges around?
+(corrects the previous answer: the simplified model has one surface pull/push, a separate extrude tool, and decorations that follow their edges)
