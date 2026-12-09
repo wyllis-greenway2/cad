@@ -74,6 +74,7 @@ Update it at the end of each session.
 
 ## Later
 - **Our own kernel (`dec_kernel_hybrid`, "our own later"), and with it option C of `dec_edits_saturate` (`in_405`):** bodies rebuilt from their surfaces (half-spaces, cylinders) so every edit's numbers saturate by construction, and the face edits that need it (extend across curved neighbours). A second geometry engine: not before the operations on OpenCASCADE (A and B of `dec_edits_saturate`) have been used and shown what is still refused.
+- **Our own kernel, parked (`in_2347`, `q_own_kernel_build`):** the brainstorm is `docs/kernel-research.md`; nothing built.
 - Blueprint phases 2-5 (solver feel, analytical fillets and STEP, polish, then AI generation, assemblies, threads).
 
 

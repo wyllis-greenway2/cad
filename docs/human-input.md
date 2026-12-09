@@ -9140,3 +9140,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2346 — 2026-12-09 — question
 > what are some classic shapes we should consider to see if our model holds? a sphere? screw spring torus cone loft ellipse etc?
 (asks which classic shapes to test the surface/function model against)
+
+## in_2347 — 2026-12-09 — directive
+> lets park our findings for now in something called kernel research so we can find our brainstorming later and lets park the kernel build idea
+(asks that the findings be kept in "kernel research" and the kernel build idea be parked)
