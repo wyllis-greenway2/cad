@@ -9080,3 +9080,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2331 — 2026-12-09 — question
 > why do cad modelers even need mathematically pure engines?
 (asks why exact geometry is needed at all, instead of meshes)
+
+## in_2332 — 2026-12-09 — question
+> Could you have an kernal that used the best of all worlds? So basically use each piece for what it is best suited for. You would have an interface layer that is described in pure math. The history, references build etc would say this is a cylinder of x radia, this is a sheet, this is a torus etc. But the actual engine itself was purely mesh? because math is already a zillion times more accurate than it needs to be for any practical purpose, so the primary reasons to keep it is for reference stability in the front end, and also you need pure math on export for compatibility. So why not have a sandwich? Pure math references frontend UI, pure mesh engine, and conversion to pure math (approximated to fit mesh) at export time?
+(proposes a sandwich: exact surfaces in the front end and history, a mesh engine in the middle, exact surfaces made again from the mesh at export)
