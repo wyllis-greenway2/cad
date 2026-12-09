@@ -77,7 +77,7 @@ function runOpCore(sess: Session, op0: Op): { session: Session; cmd: Command } |
     const holders = op.edit && v !== null && v !== 0 ? holdingPart(sceneOf(sess), op.edit.kind === "radius" ? [op.edit.circle] : op.parts) : [];
     return op.edit && v !== null && v !== 0 ? { session: { ...sess, message: `that size is not possible: ${why}`, ...(holders.length ? { conflict: { culprits: holders, victims: holders } } : {}) }, cmd: { type: "batch", commands: [] } } : null;
   }
-  if (!op.edit || op.noEdit || (op.faceKind && op.faceKind !== "move")) {
+  if (!op.edit || op.noEdit) {
     const corner = op.kind === "edge" ? withCorner(cmd) : null; // (a fillet or chamfer the kernel cannot make on the edge alone is made with the edges that meet it at a corner, `in_379`)
     const done = run(sess, cmd, { ...(op.target === "body" ? { ownHold: true } : {}), ...(op.target === "plane" && op.wholePlane && (op.kind === "move" || op.kind === "rotate") ? { watchAll: true } : {}), /* (a whole sketch plane moved: the steps made from its sketches are watched, and a constraint it would break is named, `in_2210`) */ ...(corner ? { fallback: corner } : {}) }); // (a body that is moved has its own check below, which names the sketch it would stretch)
     if (corner && done.message && sceneOf(done).steps.length === sceneOf(sess).steps.length) { const again = run(sess, corner); if (sceneOf(again).steps.length > sceneOf(sess).steps.length) return { session: again, cmd: corner }; }

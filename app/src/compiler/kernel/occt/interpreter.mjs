@@ -1020,7 +1020,7 @@ const OPS = {
   /**
    * Move a flat face along its normal by `distance` and carry the faces next to it along as surfaces, until they meet (`in_405`, "extend"): the material added (pulled out) or taken (pushed in) is the slab between the
    * old and the new plane, kept to the side of each neighbouring face that the body is on (for a neighbour that lies across the face, the other side). A chamfered top pulled up grows as a pyramid; past the apex nothing
-   * is left of the slab, so nothing is added and nothing fails. Needs flat neighbours; a push that leaves nothing of the body is refused.
+   * is left of the slab, so nothing is added and nothing fails. Needs flat or cylinder neighbours (the one push / pull of a face that no step made, `dec_one_pull_push`); a push that leaves nothing of the body cuts it away whole.
    */
   faceExtend(op, ctx) {
     const t = ctx.get(op.target, "solid").shape;
@@ -1060,7 +1060,7 @@ const OPS = {
         const start = [L.X() - D.X() * big, L.Y() - D.Y() * big, L.Z() - D.Z() * big];
         return makeCylinder(cy.Radius(), 2 * big, start, [D.X(), D.Y(), D.Z()]);
       }
-      if (f.geomType !== "PLANE") throw new Error("the faces next to this face are not all flat or round, so it cannot be extended (move it instead)");
+      if (f.geomType !== "PLANE") throw new Error("this face cannot be repositioned: a face next to it is a cone, sphere, torus or free-form surface, and only flat and round-wall (cylinder) neighbours can be carried on until they meet it");
       const m0 = f.normalAt();
       const ml = Math.hypot(m0.x, m0.y, m0.z);
       const m = [m0.x / ml, m0.y / ml, m0.z / ml];

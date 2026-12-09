@@ -13,24 +13,10 @@ import { activeOp } from "./control/handles.ts";
 import { loftChips } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
 
-export interface FaceKind { id: "move" | "extrude" | "extend"; label: string; title: string; on: boolean }
 export interface SizeKind { id: "fillet" | "chamfer" | "constant" | "variable" | "twoDistances" | "swap" | "sections"; label: string; title: string; on: boolean }
 /** One option of the bar: its group's name, what pressing it sends, and whether it is a way among ways (`radio`: Tab steps to it) or a switch or an action. */
 export interface Option { group: string; id: string; label: string; title: string; on: boolean; radio: boolean; /** pressing it does something once, it is not on or off (swap the faces) */ action?: true; /** the one Tab last stepped to */ focus: boolean; intent: Intent }
 
-const FACE_KINDS: { id: "move" | "extrude" | "extend"; label: string; title: string }[] = [
-  { id: "move", label: "Move", title: "Move the face by changing the step that made it: the height of what is attached grows or shrinks" },
-  { id: "extrude", label: "Extrude", title: "Add (or take) a prism of the face's outline: a square growing out of the face" },
-  { id: "extend", label: "Extend", title: "Move the face and carry the faces next to it on until they meet: a chamfered top grows into a pyramid, and past the top nothing more happens" },
-];
-/** The choice of what a push / pull of one flat face does (`in_405`): only for a flat face (a round wall, a fillet or chamfer face and several faces have their own meaning). */
-export function faceKinds(s: AppState): FaceKind[] | null {
-  const op = s.op;
-  if (!op || op.kind !== "pushpull" || !op.face?.kinds.length) return null;
-  // (several flat faces have no step to move, `in_410`: `op.face.kinds` says which are offered, `operation/facecaps.ts`)
-  const first = op.face.kinds[0]!;
-  return FACE_KINDS.filter((k) => op.face!.kinds.includes(k.id)).map((k) => ({ ...k, on: (op.faceKind ?? first) === k.id }));
-}
 /** The choice between a fillet or chamfer that is the same size all along its edges and one with a size at each end of each edge (`in_406`, `in_410`): not for a rim, which has no ends. */
 export function sizeKinds(s: AppState): SizeKind[] | null {
   const op = s.op ?? (s.tool ? null : activeOp(s));
@@ -73,10 +59,8 @@ export function optionsOf(s: AppState): Option[] {
   const op = s.op ?? autoRoundOp(s);
   let list: Omit<Option, "focus">[] = [];
   if (op) {
-    const face = faceKinds(s);
     const size = sizeKinds(s);
-    if (face) list = face.map((k) => ({ group: "Face", id: k.id, label: k.label, title: k.title, on: k.on, radio: true, intent: { type: "faceKind", kind: k.id } }));
-    else if (size) list = size.map((k) => ({ group: "Size", id: k.id, label: k.label, title: k.title, on: k.on, radio: k.id !== "swap" && k.id !== "sections", ...(k.id === "swap" || k.id === "sections" ? { action: true as const } : {}), intent: { type: "sizeKind", kind: k.id } }));
+    if (size) list = size.map((k) => ({ group: "Size", id: k.id, label: k.label, title: k.title, on: k.on, radio: k.id !== "swap" && k.id !== "sections", ...(k.id === "swap" || k.id === "sections" ? { action: true as const } : {}), intent: { type: "sizeKind", kind: k.id } }));
     else if (op.kind === "loft") list = loftChips(sceneOf(s.session), op).map((k) => ({ group: "Loft", id: k.id, label: k.label, title: k.title, on: k.on, radio: LOFT_RADIO.has(k.id), intent: { type: "loftKind", id: k.id } }));
     else if (op.kind === "sweep") list = sweepChips(op).map((k) => ({ group: "Sweep", id: k.id, label: k.label, title: k.title, on: k.on, radio: true, intent: { type: "sweepPlace", id: k.id } as Intent })); // (where the shape is put against the path, `in_644`)
   } else if (s.cut && !s.tool && !s.repeat && !s.picking) {

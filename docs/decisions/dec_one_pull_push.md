@@ -1,9 +1,9 @@
 ---
 id: dec_one_pull_push
 kind: decision
-status: provisional
-origin: ai-unreviewed
-human_input: in_2311, in_2314, in_2351, in_2354, in_2358, in_2359, in_2360
+status: accepted
+origin: ai-proposed-human-approved
+human_input: in_2311, in_2314, in_2351, in_2354, in_2358, in_2359, in_2360, in_2361
 date: 2026-12-09
 depends_on:
   - dec_rounds_belong_to_edges: the pull is made early, in front of the rounds and chamfers after it, which follow their edges; this entry extends that order to the one pull
@@ -13,7 +13,7 @@ alternative_to:
 ---
 # One push/pull of a face: reposition its surface, rounds follow their edges; no face-extrude kind
 
-**Provisional: the AI's reading of what the human asked for (`in_2311`, `in_2351`, `in_2354`, `in_2359`); not reviewed line by line.** Nothing is built.
+**The AI's reading of what the human asked for (`in_2311`, `in_2351`, `in_2354`, `in_2359`), approved to be built (`in_2361`, "yes go ahead and update the old entries and build it"). Built in `app/`, not tested, not seen in the page** (Handoff below the date of this entry in `docs/handoff.md`): the chip, `faceKind` and the prism fallback are gone (`options.ts`, `controller.ts`, `operations.ts` `opCommand`, `runop.ts`, `facecaps.ts`, `frame.ts`); every new pull step is `extend: 1`, and `early: 1` when rounds trail it and the face has a lasting name; the kernel's refusal for a cone, sphere, torus or free-form neighbour now says so (`interpreter.mjs`). `test/facekinds.test.ts` and `test/options.test.ts` were brought up to date and not run.
 
 **What the human asked for.** A single push/pull method that works consistently as they would expect; faces repositioned as surfaces, the new intersections being the body's edges; fillets and chamfers belong to edges and follow them; the order of the current method kept (additive, or editing earlier history, as now); no separate extrude tool for a face (a person can sketch the face and extrude it) (`in_2359`).
 
@@ -24,11 +24,11 @@ alternative_to:
 4. No Extrude kind and no kind chip: the three kinds Move, Extend and Extrude (`facekindchip`) go; so does the prism fallback of `dec_face_edit_by_step`. Several selected faces are each repositioned along their own normal by the same amount.
 5. No compatibility with files made before is kept for this (`in_2359`).
 
-**Lines of accepted entries this would replace (they stay as they are until the human approves).** `dec_edits_saturate`, A (1): the three kinds on a chip. `dec_face_edit_by_step`: "a prism is added as before" where the step cannot be told, and "several faces selected together still use prisms"; its open item (a side pulled as a prism cuts into the chamfer, extend makes it grow or shrink) is what step 2 made early is meant to remove.
+**Lines of accepted entries this replaced (edited in place, `in_2361`).** `dec_edits_saturate`, A (1): the three kinds on a chip. `dec_face_edit_by_step`: "a prism is added as before" where the step cannot be told, and "several faces selected together still use prisms"; its open item (a side pulled as a prism cuts into the chamfer, extend makes it grow or shrink) is what step 2 made early is meant to remove.
 
 **Open, for the human.**
-- *Faces beside the pulled face that are not flat or cylinders* (cone, sphere, torus): `faceExtend` refuses them today ("move it instead"). A pull that sometimes refuses is less consistent. The AI's suggestion: say clearly that the face cannot be repositioned there; a fallback is the human's to choose. Not answered.
-- Whether a pull of a face made by a round or chamfer step (it changes that step's size today) stays as it is.
+- *Faces beside the pulled face that are not flat or cylinders* (cone, sphere, torus): the pull refuses, and the message says why (built as the AI suggested; the human did not choose a fallback, so a fallback is still theirs to choose).
+- A pull of a face made by a round or chamfer step changes that step's size, as before (not changed; the human did not say otherwise).
 
 **Not looked at / not known.** How often the fallback in step 2 is met in real models; whether the interrupted-edge case (a round that ends against a later hole's wall) is a problem; a scratch run on 16 old fixtures with rounds moved to the end (Handoff 1964) gave 7 unchanged, 1 different, 5 rounds lost by the old coordinate naming, 2 not replayable.
 

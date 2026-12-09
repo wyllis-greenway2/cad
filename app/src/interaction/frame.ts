@@ -48,7 +48,7 @@ import { BODY_OBJECT } from "./engine.ts";
 import { SIMILAR_RULES } from "./similar.ts";
 import { loftChips, loftStarts } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
-import { faceKinds, sizeKinds, optionsOf, similarOf, autoRoundOp } from "./options.ts";
+import { sizeKinds, optionsOf, similarOf, autoRoundOp } from "./options.ts";
 import { noticesOf } from "./notice.ts";
 import { sketchOfSelection, planeOfSketch, sketchIdOf } from "../operation/ownership.ts";
 import type { Notice } from "./notice.ts";
@@ -234,10 +234,8 @@ export interface Frame {
   resetView: boolean;
   /** a change refused for the constraints it would break, while it flashes: the button that deletes them and goes on (`in_366`) */
   refusal: { text: string; button: string; /** the constraint it stands beside */ beside: string } | null;
-  /** push / pull of one flat face: what it does, to choose (`in_405`) */
   /** every option of the operation bar, in order (`in_664`) */
   options: Option[];
-  faceKinds: { id: "move" | "extrude" | "extend"; label: string; title: string; on: boolean }[] | null;
   /** a fillet of one edge: the same size all along, or a size at each end (`in_406`) */
   /** a revolve: the lines the figure can turn about, one chosen (`dec_spiral_extrude`) */
   sweepKinds: { id: string; label: string; title: string; on: boolean }[] | null;
@@ -685,7 +683,6 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     resetView: !s.anim && !s.tool && nothingInView(s, size.w, size.h, projector(s.cam, size.w, size.h).project as (p: Vec3) => [number, number]),
     modeSwitch: gizmo ? (s.repeat ? repeatSwitchOf(s.repeat, gizmo.centre, gizmo.handles.flatMap((h) => h.points)) : modeSwitchOf(s.op ?? activeOp(s), s.moverSphere, gizmo.centre, gizmo.handles.flatMap((h) => h.points))) : null,
     options: optionsOf(s),
-    faceKinds: faceKinds(s),
     sweepKinds: s.op?.kind === "sweep" ? sweepChips(s.op) : null,
     loftKinds: s.op?.kind === "loft" ? loftChips(sceneOf(s.session), s.op) : null,
     sizeKinds: sizeKinds(s),

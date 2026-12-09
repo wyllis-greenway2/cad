@@ -22,24 +22,9 @@ function pushpull(): AppState {
   return reduce(createState({ ...s, click: { ...s.click, selection: [top.ref] as never } }), { type: "begin", name: "pushpull" }, env);
 }
 
-test("Tab steps through what a push / pull of a face does, round, and Shift+Tab back; each step chooses it", () => {
-  let st = pushpull();
-  assert.deepEqual(frameOf(st, { w: 800, h: 600 }).options.map((o) => o.id), ["move", "extrude", "extend"]);
-  assert.deepEqual(on(st), ["move"]);
-  st = tab(st); assert.deepEqual(on(st), ["extrude"]);
-  assert.equal(frameOf(st, { w: 800, h: 600 }).options.find((o) => o.focus)?.id, "extrude", "the bar outlines the one Tab is on");
-  st = tab(st); assert.deepEqual(on(st), ["extend"]);
-  st = tab(st); assert.deepEqual(on(st), ["move"], "round to the first");
-  st = tab(st, true); assert.deepEqual(on(st), ["extend"], "Shift+Tab goes back");
-  assert.equal(st.op!.faceKind, "extend", "the choice is the operation's, as a click makes it");
-});
-
-test("a click on an option puts Tab where the click was, not where Tab last was", () => {
-  let st = pushpull();
-  st = tab(st); st = tab(st); // extend
-  st = reduce(st, { type: "faceKind", kind: "move" }, env);
-  assert.equal(st.optionAt, null);
-  st = tab(st); assert.deepEqual(on(st), ["extrude"], "the next after the one clicked");
+test("a push / pull of a face has no kinds to step through: the bar offers none (`dec_one_pull_push`)", () => {
+  const st = pushpull();
+  assert.deepEqual(frameOf(st, { w: 800, h: 600 }).options.map((o) => o.id), []);
 });
 
 test("a fillet's Tab: with one number Tab steps the ways (constant, variable, two distances); with several numbers Tab goes between them and Shift+Tab steps the ways", () => {
