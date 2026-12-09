@@ -8925,3 +8925,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2291 — 2026-12-09 — directive
 > no no no, the rule should be that the first operation of a sketch extrude turns to a cut operation if it interacts with a solid body. When bodies exist (presumably a second step of an extrude because the first was a positive extrude to make a body exist at all) then bodies merge. Essentially boolean add. Its a simple rule. initial extrusions cut if hitting body, body faces can be pulled to add material, pushed to remove, when bodies are pulled to interact with each other they add, body geometry pushed to remove only ever removes itself but does not extend a cut into free space or other bodies like a negative extrusion
 (answers the proposal to change `cannotCut`; the human states the rule for add and cut instead; follows `in_193`: a figure extruded into a body is a cut)
+
+## in_2292 — 2026-12-09 — approval
+> yes, all three readings are right, build it, one key distinction is that the initial extrude does not stop at arrow drag end, the user can take several drags or typing input to set the value, it is simple the first extrude operation which is applied after the operation tool applies it either via click out in space or hitting the checkmark button on the app etc.
+(approves the three readings of `in_2291` as written in the question; the mode is read when the operation is applied, not at the end of a drag)
