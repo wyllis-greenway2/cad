@@ -9096,3 +9096,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2335 — 2026-12-09 — question
 > is this even a good approach to take? Would it be worth it? would it even make the kernel simpler or would it just make rendering faster and do we even need rendering faster?
 (asks whether the mesh-and-sew architecture is worth building, whether it simplifies the kernel, and whether speed is needed)
+
+## in_2336 — 2026-12-09 — question
+> But how would it not make the kernel simpler? I thought all of the really hard problems with the kernel were figuring out where complex shapes intersect? With this method you would estimate that intersection with a mesh tuned to a granularity that would arrive within the tolerance window for export. Would this work? would having all the points of an intersection mapped out actually allow you to just trace it instead of calculate or sample in order to solve complex intersections? Basically one tool for all complex intersections instead of needing a lot of different special cases
+(asks whether one mesh-based intersection tool, tracing the mapped points, would replace the many special cases and so simplify the kernel)
