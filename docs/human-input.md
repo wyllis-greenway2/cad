@@ -9140,3 +9140,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2346 — 2026-12-09 — question
 > what are some classic shapes we should consider to see if our model holds? a sphere? screw spring torus cone loft ellipse etc?
 (asks which classic shapes to test the surface/function model against)
+
+## in_2347 — 2026-12-09 — approval
+> yes run the exactside tests
+(answers the open point that the tests of the exact side were not run after the change to the copy of a piece)
