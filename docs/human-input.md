@@ -8921,3 +8921,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2290 — 2026-12-09 — approval
 > yes keep going with stage 4
 (answers the report that stage 4 had a prototype and was starting in src)
+
+## in_2291 — 2026-12-09 — directive
+> no no no, the rule should be that the first operation of a sketch extrude turns to a cut operation if it interacts with a solid body. When bodies exist (presumably a second step of an extrude because the first was a positive extrude to make a body exist at all) then bodies merge. Essentially boolean add. Its a simple rule. initial extrusions cut if hitting body, body faces can be pulled to add material, pushed to remove, when bodies are pulled to interact with each other they add, body geometry pushed to remove only ever removes itself but does not extend a cut into free space or other bodies like a negative extrusion
+(answers the proposal to change `cannotCut`; the human states the rule for add and cut instead; follows `in_193`: a figure extruded into a body is a cut)
