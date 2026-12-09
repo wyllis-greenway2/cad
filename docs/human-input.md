@@ -8956,6 +8956,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2299 — 2026-12-09 — approval
 > okay I agree with your assessment, letes do 1 and 2 and we can skip the others except lets talk about ghost previews more in general, so my primary concern with them was that they would be wrong, and it is better to be slow then wrong, however it doesn't have to be 100%, I am okay with a ghost preview that is only wrong a small percent of the time, so given this preference, what are some good candidates in our system? And or do you think it would make sense to actually just always have a ghost preview for speed, then have that updated as soon as possible with our real preview or informed preview, then obviously the kernel does the real build?
 
-## in_2300 — 2026-12-09 — report
+## in_2300 — 2026-12-09 — directive
 > okay but now I am having a different problem, the cut surface isn't selectable as a normal face at all so I cannot sketch on it
 (with the file model_66.json; a model cut through the middle by a sheet)
