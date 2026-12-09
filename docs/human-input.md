@@ -9108,3 +9108,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2338 — 2026-12-09 — question
 > so lets think fresh, big picture again, what are the fundamental problems we run into when we want to build our own kernal and why are they problems?
 (asks for the fundamental problems of building our own kernel, and why each is a problem)
+
+## in_2339 — 2026-12-09 — approval
+> yes, write those two tests
+(answers the offer to write tests for the hollow message and the flush outward wall)
