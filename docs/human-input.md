@@ -9470,3 +9470,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2430 — 2026-12-10 — question
 > See this video, why does it render deformed edges as I move? is this because it is using a mesh for the render and the triangles are stretching instead of the surface just cutting?
 (a screencast and model_80.json came with it: a face at an angle on a prism pulled, its neighbouring walls drawn sheared)
+
+## in_2431 — 2026-12-10 — rejection
+> Unbelievable. It still has blue ghosts for non occluded operations. Look if you just make a cylinder, then pull its op, the move is a blue ghost.
+(a screencast came with it: a cylinder pulled out is drawn as the blue ghost though nothing hides it)
