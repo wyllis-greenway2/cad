@@ -3,7 +3,7 @@ id: dec_arrow_ghost
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2297, in_2298, in_2299, in_2301, in_2302, in_2303, in_2304, in_2305, in_2306, in_2307, in_2309, in_2312, in_2315, in_2352, in_2356, in_2377, in_2378, in_2381, in_2382
+human_input: in_2297, in_2298, in_2299, in_2301, in_2302, in_2303, in_2304, in_2305, in_2306, in_2307, in_2309, in_2312, in_2315, in_2352, in_2356, in_2377, in_2378, in_2382
 date: 2026-12-09
 depends_on:
   - dec_drag_preview_without_kernel: says what is drawn while a handle is dragged is "never an estimate"; this entry adds an estimate drawn until the kernel's answer replaces it, so that rule has to be amended (see Conflicts)
