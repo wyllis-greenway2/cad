@@ -9905,3 +9905,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2540 — 2026-12-10 — question
 > can we just make everything use this so it stays synced? but can we make it prettier? so it moves chamfers with it etc?
 (answered with what one kernel request can and cannot show, and a proposal in two stages; not yet approved)
+
+## in_2541 — 2026-12-10 — question
+> what was the preview that made this one? when I pushed in the face it lit the face up and pushed the chamfer in with it? There still seems to be two things happeneing. When I first load the model, and push or pull a face, it looks like in the screen shot, then in the second pull or push it seems to use something else that highlights just the selected plane not the whole surface with the chamfer?
+(with the screenshot of `model_97`'s push at 18.6, the wall and its round lit and carried inward)
