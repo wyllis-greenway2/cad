@@ -9544,3 +9544,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2449 — 2026-12-10 — directive
 > Okay there are still lots of preview problems. First off, do we have any of our old rendering preview stuff still operating in there or is it entirely replaced with our new system? also the new system seems to keep showing artifacts of the original object as the object is being dragged and it shouldn't. Also I think our occlusion rules are not quite right, I think lets try the ghost blue preview when the moving surface itself is occluded
 (a question about what of the old preview is left, a report of leftovers of the original while dragging, and a change of the blue rule: blue only for the moving surface when it is hidden)
+
+## in_2450 — 2026-12-10 — approval
+> okay it seems to work now, should we hunt for other problems like this?
+(then, to my offer of a scripted sweep of edits made after rounds and hollows) yes run the sweep
