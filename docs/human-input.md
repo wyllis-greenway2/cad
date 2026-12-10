@@ -9450,3 +9450,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2425 — 2026-12-10 — directive
 > stretch what can be level, prism for the rest
 (answers the choice for the three hollow tests: the stretch of in_2363 where the walls beside the face are level, the face's prism where they are not)
+
+## in_2426 — 2026-12-10 — question
+> @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/94f2b6c4-Screencast_from_2026-12-10_10-55-52.webm" @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/c17650be-model_79.json" I can't drag this face up, it says it returns an invalid solid?
+(attaches a screencast and model_79: pulling a face up is refused with "kernel returned an invalid solid")
