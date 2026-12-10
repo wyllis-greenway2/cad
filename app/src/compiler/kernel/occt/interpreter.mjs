@@ -1326,7 +1326,7 @@ const OPS = {
       }
       for (const g of facesOf(t)) if (concaveWall(g)) scoops.push(sideOf(g, false)); // (cut after the material is joined on, not out of it first: the new cylinder face would lie on the old one, and the join was refused as invalid once the pull rose past the top of the scoop)
     }
-    if (op.region) return { kind: "solid", shape: region }; // (the region alone, before it is joined to the body or taken from it: what the preview of a pull is clipped from, `dec_tool_region`)
+    if (op.region) { let r = region; for (const tool of scoops) r = r.cut(tool); return { kind: "solid", shape: r }; } // (the region alone, before it is joined to the body or taken from it: what the preview of a pull is clipped from, `dec_tool_region`; the scoops are cut out of it as they are cut out of the joined body below: without them it is a slab that nothing bounds, `in_2520`)
     const left = measureVolume(region);
     if (!(left > 1e-6)) {
       if (dist > 0) return { kind: "solid", shape: t }; // the neighbours have met: nothing more to add, and nothing is wrong

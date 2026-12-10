@@ -9821,3 +9821,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2519 — 2026-12-10 — approval
 > Yes run the logging check on model_93 and model_94
 (authorizes one logging run of the wall pull on the two models; temporary logs, reverted)
+
+## in_2520 — 2026-12-10 — question
+> Why does it look so much like it is still a mesh, and why does it look so much like it still shoots off forever like the old one.
+(a new video of a pocket wall pull: a coarse curved piece and a very tall thin sheet; answered from the kernel's code: the region left out the scoop cut, and it was meshed coarsely)
