@@ -9,6 +9,7 @@ import {
   drawCircle,
   draw,
   makeCylinder,
+  measureArea,
   makeSphere,
   makeBox,
   makeCompound,
@@ -390,6 +391,36 @@ function revolvedArcs(items, axis, at) {
   return solid.translate(at);
 }
 
+/** The area of a face, or NaN when the kernel cannot say. */
+function faceArea(f) { try { return measureArea(f); } catch { return NaN; } }
+
+/**
+ * A round-wall op on a wall about a tilted axis (`ref.dir`, a turned body, `dec_surfaces_by_geometry`): the shape is turned so the axis lies along the nearest world axis, `fn(shape, ref, turn)` is done there
+ * (`turn` carries a vector from the model's axes into the turned ones), and the result is turned back. `ref.lo` and `ref.hi` are then taken along the axis direction.
+ */
+function inAxisFrame(t, ref, fn) {
+  if (!ref.dir) return fn(t, ref, null);
+  let dir = ref.dir.map(Number);
+  const len = Math.hypot(...dir);
+  dir = dir.map((v) => v / len);
+  const e = [0, 0, 0];
+  e[ref.axis] = 1;
+  let { lo, hi } = ref;
+  if (dir[ref.axis] < 0) { dir = dir.map((v) => -v); [lo, hi] = [-hi, -lo]; }
+  const k = [dir[1] * e[2] - dir[2] * e[1], dir[2] * e[0] - dir[0] * e[2], dir[0] * e[1] - dir[1] * e[0]];
+  const sin = Math.hypot(...k), cos = dir[ref.axis];
+  if (sin < 1e-9) return fn(t, { ...ref, dir: undefined, lo, hi }, null);
+  const kn = k.map((v) => v / sin);
+  const rad = Math.atan2(sin, cos), deg = (rad * 180) / Math.PI;
+  const rodrigues = (v, a) => { const c = Math.cos(a), sn = Math.sin(a); const kv = kn[0] * v[0] + kn[1] * v[1] + kn[2] * v[2]; const cr = [kn[1] * v[2] - kn[2] * v[1], kn[2] * v[0] - kn[0] * v[2], kn[0] * v[1] - kn[1] * v[0]]; return v.map((x, i) => x * c + cr[i] * sn + kn[i] * kv * (1 - c)); };
+  const turned = t.rotate(deg, [0, 0, 0], kn);
+  const ref2 = { ...ref, dir: undefined, center: rodrigues(ref.center.map(Number), rad), lo, hi };
+  const r = fn(turned, ref2, (v) => rodrigues(v, rad));
+  const out = { ...r, shape: r.shape.rotate(-deg, [0, 0, 0], kn) };
+  if (r.pulled) out.pulled = { ...r.pulled, o: rodrigues(r.pulled.o, -rad), ...(r.pulled.o1 ? { o1: rodrigues(r.pulled.o1, -rad) } : {}), n: dir };
+  return out;
+}
+
 /** A full round (cylindrical) face described by ref = { axis, center (on the axis, at its low end), radius, lo, hi }; returns { face, convex }. */
 function findCylinder(shape, ref) {
   const tol = 1e-3;
@@ -427,7 +458,7 @@ function findCylinder(shape, ref) {
   const n = best.f.normalAt(pt);
   const radial = [pt.x - (ref.axis === 0 ? pt.x : ref.center[0]), pt.y - (ref.axis === 1 ? pt.y : ref.center[1]), pt.z - (ref.axis === 2 ? pt.z : ref.center[2])];
   // the face's own numbers, not the rounded ones of the reference: a radius or an end that is off by a hair leaves a paper-thin sheet when the ring is cut or fused
-  return { face: best.f, convex: n.x * radial[0] + n.y * radial[1] + n.z * radial[2] > 0, exact: { radius: best.cyl.Radius(), center: best.l, lo: best.lo, hi: best.hi } };
+  return { face: best.f, convex: n.x * radial[0] + n.y * radial[1] + n.z * radial[2] > 0, exact: { radius: best.cyl.Radius(), center: best.l, lo: best.lo, hi: best.hi, area: faceArea(best.f) } };
 }
 
 /** Does this edge match ref = { a, b, mid } (its end points and its middle)? */
@@ -1307,7 +1338,9 @@ const OPS = {
 
   /** Change the radius of a full round face: material is added or removed in a ring (outside it for a post, inside it for a hole). */
   cylRadius(op, ctx) {
-    const t = ctx.get(op.target, "solid").shape;
+    return inAxisFrame(ctx.get(op.target, "solid").shape, op.ref, (t, ref) => OPS.cylRadiusOn(t, { ...op, ref }, ctx));
+  },
+  cylRadiusOn(t, op, ctx) {
     const { convex, exact } = findCylinder(t, op.ref);
     const R = exact.radius;
     // `delta`: how far the face moves along its own outward normal (a post grows, a hole shrinks): positive adds material either way
@@ -1361,16 +1394,24 @@ const OPS = {
    */
   cylMove(op, ctx) {
     const t = ctx.get(op.target, "solid").shape;
+    // the move is given in the model's own axes; for a wall about a tilted axis the shape is turned, so the move is turned with it
+    return inAxisFrame(t, op.ref, (t2, ref, turn) => OPS.cylMoveOn(t2, { ...op, ref, delta: turn ? turn(op.delta.map((v) => Number(resolve(v, ctx.params)))) : op.delta }, ctx));
+  },
+  cylMoveOn(t, op, ctx) {
     const { convex, exact } = findCylinder(t, op.ref);
     const ax = op.ref.axis;
     const d = op.delta.map((v) => Number(resolve(v, ctx.params)));
     d[ax] = 0;
+    // only a whole wall (all the way round) is moved by its own surface: a piece of one (an arc of a post, a wall cut in two) would take what is not its own with it
+    const area = exact.area;
+    if (Number.isFinite(area) && area > 0 && Math.abs(area - 2 * Math.PI * exact.radius * (exact.hi - exact.lo)) > 0.02 * area) throw new Error("only a whole round wall can be moved by itself: this one is a piece of a wall");
     if (Math.hypot(...d) < 1e-9) return { kind: "solid", shape: t };
     const R = exact.radius, h = exact.hi - exact.lo;
     const tool = (c) => { const at = [...c]; at[ax] = exact.lo; return revolved([[0, 0], [R, 0], [R, h], [0, h]], ax, at); };
     const old = tool(exact.center), now = tool(exact.center.map((v, i) => v + d[i]));
     const shape = convex ? t.cut(old).fuse(now) : t.fuse(old).cut(now);
-    return { kind: "solid", shape };
+    // the wall keeps its name where it goes (`o1`: the line of its axis now, `facenames.mjs`)
+    return { kind: "solid", shape, pulled: { cyl: true, o: [...exact.center], o1: exact.center.map((v, i) => v + d[i]), n: [0, 1, 2].map((k) => (k === ax ? 1 : 0)), r0: R, r1: R } };
   },
 
   /** Taper (draft) a full round face by an angle, keeping the low end where it is. */

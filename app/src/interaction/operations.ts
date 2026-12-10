@@ -500,8 +500,8 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       if (!edit) {
         // a round wall with no step or circle to change (its radius was changed by a push, it was turned, it came from a cut): it is moved by its own surface, as any round wall (`dec_surfaces_by_geometry`, `in_2395`)
         let lo = Infinity, hi = -Infinity;
-        for (let i = rd.axis; i < m.length; i += 3) { lo = Math.min(lo, m[i]!); hi = Math.max(hi, m[i]!); }
-        const c = { axis: rd.axis, center: rd.center, radius: f.radius!, lo, hi, convex: rd.convex };
+        for (let i = 0; i + 2 < m.length; i += 3) { const h = dot([m[i]!, m[i + 1]!, m[i + 2]!], axisDir); lo = Math.min(lo, h); hi = Math.max(hi, h); } // (along the axis: a tilted axis takes the length along its direction)
+        const c = { axis: rd.axis, ...(rd.dir ? { dir: rd.dir } : {}), center: rd.center, radius: f.radius!, lo, hi, convex: rd.convex };
         return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial(at), curved: c, edit: inOrder(scene, roundPullOf(scene, c)), dim: { base: 2 * f.radius!, scale: rd.convex ? 2 : -2 } } };
       }
       return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial(at), ...(rd.dir ? { rounded: true, roundAxis: { center: rd.center, dir: rd.dir } } : { curved: { axis: rd.axis, center: rd.center, radius: f.radius!, lo: 0, hi: 0, convex: rd.convex } }), edit, dim: { base: 2 * f.radius!, scale: f.round!.convex ? 2 : -2 } } };
@@ -642,10 +642,12 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
   if ((kind === "move" || kind === "rotate") && parts.length === 1 && parts[0]!.kind === "plane" && !!parts[0]!.section) return { ok: true, op: { ...base, parts: [parts[0]!.ref], target: "sheet", from: [0, 0, 0] } };
   // a corner, an edge or a face of the body (not the whole body): it takes the corners it is made of with it and the body is shaped (`dec_direct_shape_editing`)
   if ((kind === "move" || kind === "rotate") && parts.length && !parts.some((p) => p.kind === "body") && parts.every((p) => p.origin === "body")) {
+    if (kind === "rotate" && parts.length === 1 && wholeWall(parts[0]!)) return { ok: false, why: "a round wall turned about its own axis is the same wall: move it sideways, push or pull it to change its diameter, or turn the whole body" };
     const wall = kind === "move" && parts.length === 1 ? wholeWall(parts[0]!) : null;
     if (wall) {
       // a whole round wall with no sketch figure behind it is moved by its own surface (`dec_surfaces_by_geometry`, `in_2395`): the arrows are on the wall's middle, the step moves it sideways
-      const mid: [number, number, number] = [...wall.center]; mid[wall.axis] = (wall.lo + wall.hi) / 2;
+      const wdir: Vec3 = wall.dir ?? (wall.axis === 0 ? [1, 0, 0] : wall.axis === 1 ? [0, 1, 0] : [0, 0, 1]);
+      const mid = add(wall.center, scale(wdir, (wall.lo + wall.hi) / 2 - dot(wall.center, wdir)));
       const id = bodyIdOf(scene, objectOf(scene, parts[0]!.ref));
       return { ok: true, op: { ...base, parts: [parts[0]!.ref], target: "part", sub: [mid], wall, ...(id ? { bodyId: id } : {}), pivot: null, from: mid, stepsAt: scene.steps.length } };
     }
@@ -865,22 +867,31 @@ function roundPullOf(scene: Scene, c: NonNullable<Op["curved"]>): Op["edit"] {
 /** The lasting names of the edges of a fillet or chamfer, joined by `;` and in the order of its parts (empty where an edge has none): kept in the step so it finds its edges after an earlier step is changed. */
 const stableEdges = (scene: Scene, refs: readonly Ref[]): Record<string, string> => { const names = refs.map((r) => { const p = scene.parts[r]; return p?.kind === "line" && p.stable ? p.stable : ""; }); return names.some(Boolean) ? { enames: names.join(";") } : {}; };
 /** The whole round wall (a post or a hole along a world axis) of a face of the body, or none (a piece of a wall, a fillet, a turned wall about a tilted axis): what the Mover can carry by its own surface. */
-function wholeWall(p: Part): Curved | null { return p.kind === "plane" && p.origin === "body" && p.curved && !p.curved.dir ? p.curved : null; }
+function wholeWall(p: Part): Curved | null {
+  if (p.kind !== "plane" || p.origin !== "body") return null;
+  if (p.curved) return p.curved;
+  if (!p.rounded || !p.round || !p.radius || !p.mesh || p.mesh.length < 9) return null;
+  if (!/^CYLIND/i.test(p.rounded)) return null; // (a round wall: not a fillet's or a chamfer's, which belong to their edges; a piece of a wall is refused by the kernel)
+  const axisDir: Vec3 = p.round.dir ?? (p.round.axis === 0 ? [1, 0, 0] : p.round.axis === 1 ? [0, 1, 0] : [0, 0, 1]);
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i + 2 < p.mesh.length; i += 3) { const h = dot([p.mesh[i]!, p.mesh[i + 1]!, p.mesh[i + 2]!], axisDir); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+  return { axis: p.round.axis, ...(p.round.dir ? { dir: p.round.dir } : {}), center: p.round.center, radius: p.radius, lo, hi, convex: p.round.convex };
+}
 /** The step that moves a round wall sideways by `v` along `dir` (the part along its axis changes nothing): a pull step with a move, made before the rounds that follow, as a pull is (`dec_one_pull_push`). */
 function wallMoveCommand(scene: Scene, c: Curved, v: number, dir: Vec3): Command | null {
   if (v === 0) return null;
-  const d: [number, number, number] = [dir[0] * v, dir[1] * v, dir[2] * v];
-  d[c.axis] = 0;
+  const wdir: Vec3 = c.dir ?? (c.axis === 0 ? [1, 0, 0] : c.axis === 1 ? [0, 1, 0] : [0, 0, 1]);
+  const d = sub(scale(dir, v), scale(wdir, dot(scale(dir, v), wdir))); // (the part along the axis changes nothing)
   if (Math.hypot(...d) < 1e-9) return null;
   const tail = (() => { let i = scene.steps.length; while (i > 0 && (scene.steps[i - 1]!.type === "edgeMod" || (scene.steps[i - 1]!.type === "pushPull" && Number(scene.steps[i - 1]!.params.early) === 1))) i--; return scene.steps.slice(i); })();
   const early = tail.some((x) => x.type === "edgeMod");
-  return { type: "addStep", step: { id: nextId(scene, "s"), type: "pushPull", parts: [], params: { depth: 0, cmove: 1, mx: d[0], my: d[1], mz: d[2], cax: c.axis, ccx: c.center[0], ccy: c.center[1], ccz: c.center[2], cr: c.radius, clo: c.lo, chi: c.hi, cconvex: c.convex ? 1 : 0, extend: 1, ...(early ? { early: 1 } : {}) } } };
+  return { type: "addStep", step: { id: nextId(scene, "s"), type: "pushPull", parts: [], params: { depth: 0, cmove: 1, mx: d[0], my: d[1], mz: d[2], cax: c.axis, ...(c.dir ? { cdx: c.dir[0], cdy: c.dir[1], cdz: c.dir[2] } : {}), ccx: c.center[0], ccy: c.center[1], ccz: c.center[2], cr: c.radius, clo: c.lo, chi: c.hi, cconvex: c.convex ? 1 : 0, extend: 1, ...(early ? { early: 1 } : {}) } } };
 }
 const faceParams = (op: Op): Record<string, number> => {
   const n = op.normal;
   const p = op.origin;
   const c = op.curved;
-  if (c && n && p) return { cax: c.axis, ccx: c.center[0], ccy: c.center[1], ccz: c.center[2], cr: c.radius, clo: c.lo, chi: c.hi, cconvex: c.convex ? 1 : 0 };
+  if (c && n && p) return { cax: c.axis, ...(c.dir ? { cdx: c.dir[0], cdy: c.dir[1], cdz: c.dir[2] } : {}), ccx: c.center[0], ccy: c.center[1], ccz: c.center[2], cr: c.radius, clo: c.lo, chi: c.hi, cconvex: c.convex ? 1 : 0 };
   return n && p ? { nx: n[0], ny: n[1], nz: n[2], fd: n[0] * p[0] + n[1] * p[1] + n[2] * p[2], px: p[0], py: p[1], pz: p[2] } : {};
 };
 

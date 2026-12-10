@@ -21,7 +21,7 @@ are skipped (`upstream <id> failed`); independent ops still build. The final bod
 | `faceTilt` | `target`, `ref`, `axis` (0..2), `angle` (deg) | turn a flat face about a world axis lying in it, through the face's middle |
 | `edgeMod` | `target`, `ref { a, b, mid }`, `mode` (`fillet` or `chamfer`), `value` (mm) | round or bevel one line |
 | `cylRadius` | `target`, `ref { kind: "cyl", axis, center, radius, lo, hi }`, `radius` | change the radius of a full round face |
-| `cylMove` | `target`, `ref` (as above), `delta [x, y, z]` | move a whole round wall sideways (the part along its axis is dropped): a post is taken away and made again there, a hole filled and cut again there |
+| `cylMove` | `target`, `ref` (as above; `ref.dir` for a wall about a tilted axis, as for `cylRadius`), `delta [x, y, z]` | move a whole round wall sideways (the part along its axis is dropped): a post is taken away and made again there, a hole filled and cut again there |
 | `cylDraft` | `target`, `ref` (as above), `angle` (deg) | taper a full round face, keeping its low end |
 | `transform` | `target`, `mode` (`move` mm, `rotate` deg, `scale` factor), `axis`, `value` | whole body, about the box centre for rotate and scale |
 | `cropBox` | `target`, `min`, `max` | keep the part inside a box (for measuring) |

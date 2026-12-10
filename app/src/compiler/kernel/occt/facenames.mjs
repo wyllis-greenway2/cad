@@ -284,7 +284,7 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled) {
     let olds, news;
     if (pulled.cyl) {
       olds = old.filter((m) => m.kind === "cyl" && !has.has(m.name) && Math.abs(Math.abs(dot(m.n, pulled.n)) - 1) <= 1e-6 && Math.abs(m.r - pulled.r0) <= tol && lineGap(pulled.o, pulled.n, m.o) <= tol);
-      news = faces.map((f, i) => i).filter((i) => faces[i].kind === "cyl" && isNew(i) && Math.abs(Math.abs(dot(faces[i].n, pulled.n)) - 1) <= 1e-6 && Math.abs(faces[i].r - pulled.r1) <= tol && lineGap(pulled.o, pulled.n, faces[i].o) <= tol);
+      news = faces.map((f, i) => i).filter((i) => faces[i].kind === "cyl" && isNew(i) && Math.abs(Math.abs(dot(faces[i].n, pulled.n)) - 1) <= 1e-6 && Math.abs(faces[i].r - pulled.r1) <= tol && lineGap(pulled.o1 ?? pulled.o, pulled.n, faces[i].o) <= tol);
     } else {
       const to = [0, 1, 2].map((k) => pulled.c[k] + pulled.n[k] * pulled.dist);
       const on = (c, at) => Math.abs(dot(pulled.n, [c[0] - at[0], c[1] - at[1], c[2] - at[2]])) <= tol;

@@ -32,7 +32,9 @@ alternative_to:
 
 - Push/pull of a round wall of a world axis whose step cannot be found (`facecaps.ts`, `operations.ts`): it is a pull step on its own surface (`cylRadius`), as a whole round wall already was; a wall about a tilted axis is still refused unless its circle is found.
 - The Mover on a whole round wall (`c@`) with no figure behind it: a pull step with `cmove: 1` and `mx my mz` (`graph.ts`, kernel `cylMove` in `interpreter.mjs`): a post is cut out and put where the wall now is, a hole is filled and cut again; made before the rounds that follow, as a pull is.
-- Not built: the Mover on a piece of a wall (an arc, an `s@` face), a turned wall about a tilted axis, a revolve's profile line as the maker-step edit, rotate.
+- Then (`in_2398`): a wall about a **tilted axis** (a turned body) takes the same two operations: the kernel turns the shape so the axis lies along a world axis, does the op, and turns it back (`inAxisFrame`; the step stores the axis direction as `cdx cdy cdz`, and `lo`/`hi` are taken along it). **Pieces:** the Mover is offered on any round wall that is not a fillet or a chamfer (`wholeWall`), and the kernel refuses a piece of a wall (its area is not the whole way round) with a message instead of taking what is not its own. **Rotate** on a wall says why it does nothing (a wall turned about its own axis is the same wall). **A lasting name:** a moved wall keeps its name at its new place (`pulled.o1`, `facenames.mjs`).
+- Changed from the first plan: a revolve's profile line is **not** edited as the maker step. `in_2036` (a sketch is changed only by changing the sketch; the side of an extruded figure pulled is a step of its own) says the same for a turned wall, and the generic step already changes the diameter about the axis with the shoulders following.
+- Not built: moving a piece of a wall (an arc of a post, a wall cut in two) by itself; the Mover and push/pull on a wall that is stacked of several faces one above another.
 
 ## Rationale
 
