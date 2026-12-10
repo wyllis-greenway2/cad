@@ -9579,3 +9579,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2458 — 2026-12-10 — approval
 > can you open the file and try to hollow 1 inward and see what happens and why it fails?
 (answers the offer of one diagnostic: open the saved file and hollow 1 mm inward)
+
+## in_2459 — 2026-12-10 — question
+> why on earth would there ever be an edge without a name?
