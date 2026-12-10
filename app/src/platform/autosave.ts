@@ -3,16 +3,17 @@
 // reload that is only looked at, then another reload, still has the work. A copy that does not fit in the browser's storage is not kept and the person is told once.
 import type { Result } from "../shared/result.ts";
 
-export interface KeptCopy { text: string; savedAt: number; steps: number }
+/** `stoppedOn`: the page was working a step out in its own thread when it stopped (frozen and closed, or killed): the id of the operation it was on (`dec_frozen_page_recovery`). */
+export interface KeptCopy { text: string; savedAt: number; steps: number; stoppedOn?: string }
 interface Store { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
-const NOW_KEY = "cad.autosave", PREV_KEY = "cad.autosave.prev";
+const NOW_KEY = "cad.autosave", PREV_KEY = "cad.autosave.prev", BUSY_KEY = "cad.autosave.busy";
 
 const read = (s: Store, key: string): KeptCopy | null => {
   try {
     const raw = s.getItem(key);
     if (!raw) return null;
     const j = JSON.parse(raw) as Partial<KeptCopy>;
-    return typeof j.text === "string" && typeof j.savedAt === "number" && typeof j.steps === "number" ? { text: j.text, savedAt: j.savedAt, steps: j.steps } : null;
+    return typeof j.text === "string" && typeof j.savedAt === "number" && typeof j.steps === "number" ? { text: j.text, savedAt: j.savedAt, steps: j.steps, ...(typeof j.stoppedOn === "string" ? { stoppedOn: j.stoppedOn } : {}) } : null;
   } catch { return null; }
 };
 
@@ -20,7 +21,14 @@ export function createAutosave(store: Store | null, opts: { delayMs?: number; no
   const delay = opts.delayMs ?? 1500, now = opts.now ?? Date.now;
   const later = opts.later ?? ((f, ms) => setTimeout(f, ms)), cancel = opts.cancel ?? ((h) => clearTimeout(h as ReturnType<typeof setTimeout>));
   // the copy of the session before this one moves to its own place when there is something in it
-  if (store) { const before = read(store, NOW_KEY); if (before && before.steps > 0) { try { store.setItem(PREV_KEY, JSON.stringify(before)); } catch { /* (full: the old one stays) */ } } try { store.removeItem(NOW_KEY); } catch { /* (no storage) */ } }
+  // (a busy mark that is still there means the page stopped while it was working a step out: the copy keeps which one, so a restore can leave that step out)
+  if (store) {
+    const before = read(store, NOW_KEY);
+    let busy: string | null = null; try { busy = store.getItem(BUSY_KEY); } catch { /* (no storage) */ }
+    if (before && before.steps > 0) { try { store.setItem(PREV_KEY, JSON.stringify(busy ? { ...before, stoppedOn: busy } : before)); } catch { /* (full: the old one stays) */ } }
+    else if (busy) { const old = read(store, PREV_KEY); if (old) { try { store.setItem(PREV_KEY, JSON.stringify({ ...old, stoppedOn: busy })); } catch { /* (full) */ } } }
+    try { store.removeItem(NOW_KEY); store.removeItem(BUSY_KEY); } catch { /* (no storage) */ }
+  }
   let pending: { text: () => string; steps: number } | null = null;
   let timer: unknown = null;
   let full = false;
@@ -37,10 +45,34 @@ export function createAutosave(store: Store | null, opts: { delayMs?: number; no
       if (timer !== null) cancel(timer);
       timer = later(() => { const r = write(); if (!r.ok && r.error) tell(r.error); }, delay);
     },
+    /** The page is about to work a step out on its own thread, which cannot be stopped from inside it: what waits is written now, and the step is marked, so a page that never comes back is restored without it. */
+    busy(op: string): void { if (timer !== null) cancel(timer); if (pending) write(); try { store?.setItem(BUSY_KEY, op); } catch { /* (no storage) */ } },
+    /** The step was worked out. */
+    idle(): void { try { store?.removeItem(BUSY_KEY); } catch { /* (no storage) */ } },
     /** Write what is waiting at once (the page is being closed or hidden). */
     flush(): void { if (timer !== null) cancel(timer); if (pending) write(); },
     /** What the session before this one had when the page was opened, if it had anything. */
     previous: (): KeptCopy | null => (store ? read(store, PREV_KEY) : null),
     forgetPrevious(): void { try { store?.removeItem(PREV_KEY); } catch { /* (no storage) */ } },
   };
+}
+
+/** The kept project without the step that the page stopped on: its commands (and the ones that change it) are taken out of the file's list and of the project's, and the cursor is moved back by the ones taken out before it. The text as it was when the step cannot be found. */
+export function withoutStep(text: string, opId: string): { text: string; step: string | null } {
+  const step = /^x_([A-Za-z]+_\d+)/.exec(opId)?.[1] ?? null;
+  if (!step) return { text, step: null };
+  try {
+    const j = JSON.parse(text) as { commands?: unknown[]; cursor?: number; project?: { commands?: unknown[]; cursor?: number } };
+    const mine = (c: unknown): boolean => { const o = c as { type?: string; id?: string; step?: { id?: string } }; return (o.type === "addStep" && o.step?.id === step) || o.id === step; };
+    const cut = (holder: { commands?: unknown[]; cursor?: number }): number => {
+      if (!Array.isArray(holder.commands)) return 0;
+      const cursor = typeof holder.cursor === "number" ? holder.cursor : holder.commands.length;
+      const gone = holder.commands.slice(0, cursor).filter(mine).length;
+      holder.commands = holder.commands.filter((c) => !mine(c));
+      if (typeof holder.cursor === "number") holder.cursor = cursor - gone;
+      return gone;
+    };
+    const n = cut(j) + (j.project ? cut(j.project) : 0);
+    return n ? { text: JSON.stringify(j), step } : { text, step: null };
+  } catch { return { text, step: null }; }
 }

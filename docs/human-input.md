@@ -9705,3 +9705,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2490 — 2026-12-10 — approval
 > yes run the check on model_91
 (answers the ask to run model_91 once and see whether the last step now widens the whole wall)
+
+## in_2491 — 2026-12-10 — question
+> why cant we make cancellable operations? Would it make sense to just have cancel save the state and reload for the user? I wouldn't ever want the user to lose any work
+(asks why the kernel in the page cannot be cancelled, and proposes saving the state and reloading instead; the rule is that the person never loses work)
+
+## in_2492 — 2026-12-10 — approval
+> yes build it, and write the provisional entry
+(answers the proposal: write what is kept before a kernel call on the page's own thread and mark the step, and on the next start offer the project without that step)
