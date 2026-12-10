@@ -9351,3 +9351,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2399 — 2026-12-10 — directive
 > rotating or moving body should exit sketch mode, 2 you cant delete a world plane. Sketches on body surfaces should just remain on a world plane in the same place the body plane was after the body plane is deleted. 3 Yes actually I think to make it simple, lets just have it so that sketch mode is left if you go into any non sketch operation except view operations. 4 yes.
 (answers the four questions of q_sketch_mode_state: moving or rotating a body leaves sketch mode; a world plane cannot be deleted, a sketch on a body face stays on a world plane where the face was once the face's plane is gone; any non-sketch operation leaves sketch mode except view operations; going 3D keeps the selection)
+
+## in_2400 — 2026-12-10 — approval
+> yes run the check on those
+(answers the offer to run the targeted check: a post and a hole moved sideways, and the 15 fixtures that still refused Move)
