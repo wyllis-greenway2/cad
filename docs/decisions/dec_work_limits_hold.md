@@ -21,7 +21,7 @@ depends_on:
 - The work ahead of a played motion is bounded by its own distance and is stopped when the play stops; its loops end when the pairs or the chain are used up. No change.
 
 ## 2. Cancel on the working notice
-The working notice has a **Cancel** button once it has been up for 3 seconds (a quick operation never shows it; this only decides when the button appears, nothing is stopped by it). It does what Esc does (the open operation takes back what it made, a model made in parts stops) and also **stops the kernel's job and what waits for it** (the thread is replaced). What was drawn before stays drawn. A cancelled question is not asked again for a few seconds (so the picture does not start the same work again while the operation is being taken back).
+The working notice has a **Cancel** button once it has been up for 3 seconds (a quick operation never shows it; this only decides when the button appears, nothing is stopped by it). It does what Esc does (the open operation takes back what it made, a model made in parts stops) and also **stops the kernel's job and what waits for it** (the thread is replaced). What was drawn before stays drawn. When the kernel could not start in its own thread and runs in the page, nothing can be cancelled (the page itself is what is busy, even the button cannot be pressed): the page says so once at the start (`in_2484`). A cancelled question is not asked again for a few seconds (so the picture does not start the same work again while the operation is being taken back).
 
 ## 3. When a drag applies
 One table, `isHeld` in `interaction/operations.ts`:

@@ -673,6 +673,7 @@ const input = attachInput(host, bus);
 let resultStore: ReturnType<typeof openResultStore<KernelResult>> = null;
 const resultStoreOn = (): boolean => { const q = new URLSearchParams(location.search).get("cache"); return q === "1" || (q !== "0" && !import.meta.env.DEV); };
 
+let inPage = false; // (the kernel runs on the page's own thread: nothing can stop a long operation there, not even Cancel, as the page itself is what is busy)
 async function boot() {
   notices.say("loading the geometry kernel…");
   // the kernel works on its own thread so a heavy model does not freeze the page; if that cannot start, it runs here instead
@@ -688,12 +689,14 @@ async function boot() {
     await worked.init();
     engine = worked;
   } catch {
+    inPage = true;
     const web = await import("./compiler/kernel/web.ts"); // (the kernel in this page: not in the app's own code, which does not need it when the thread starts)
     await web.initKernelWeb();
     engine = web.kernel;
   }
   notices.say("");
   let session = createSession(engine);
+  if (inPage) session = { ...session, message: "The geometry kernel could not start in its own thread, so it runs in this page: a long operation cannot be cancelled here and the page waits for it. Reloading the page is the way out" };
   if (new URLSearchParams(location.search).get("demo") === "box") {
     const r = drawRectangle(scene(session), "w/XY" as Ref, [-20, -10, 0], [20, 10, 0], [1, 0, 0], [0, 1, 0]);
     session = run(session, r.command);

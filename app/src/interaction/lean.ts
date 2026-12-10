@@ -98,11 +98,23 @@ export function sweepOf(mesh: DrawnMesh, face: readonly number[], n: Vec3, middl
   const key = (i: number): string => keyOf(v[3 * i]!, v[3 * i + 1]!, v[3 * i + 2]!);
   const own = new Set<number>(f.face);
   const at = new Set<string>();
-  for (const i of own) at.add(key(i));
+  // the normals the carried set has at each place: a round goes on from where it is tangent to it, so a triangle of a curved wall that meets the set at a kink (the cylinder a notch's wall ends on) is not taken with it
+  const normalsAt = new Map<string, Vec3[]>();
+  const noteNormal = (i: number): void => { const q = key(i), list = normalsAt.get(q) ?? []; list.push([nr[3 * i]!, nr[3 * i + 1]!, nr[3 * i + 2]!]); normalsAt.set(q, list); };
+  const sameNormal = (i: number): boolean => { const list = normalsAt.get(key(i)); return !!list && list.some((m) => m[0] * nr[3 * i]! + m[1] * nr[3 * i + 1]! + m[2] * nr[3 * i + 2]! >= 0.999); };
+  const flat = (k: number): boolean => { // (a chamfer: one plane, so one normal exactly, and a real strip: a sliver of a finely cut curved wall has normals alike too, and is not a chamfer)
+    const a = t[k]!, b = t[k + 1]!, c = t[k + 2]!;
+    if (![b, c].every((j) => nr[3 * j]! * nr[3 * a]! + nr[3 * j + 1]! * nr[3 * a + 1]! + nr[3 * j + 2]! * nr[3 * a + 2]! >= 0.999999)) return false;
+    const e1 = [v[3 * b]! - v[3 * a]!, v[3 * b + 1]! - v[3 * a + 1]!, v[3 * b + 2]! - v[3 * a + 2]!], e2 = [v[3 * c]! - v[3 * a]!, v[3 * c + 1]! - v[3 * a + 1]!, v[3 * c + 2]! - v[3 * a + 2]!];
+    const area2 = Math.hypot(e1[1]! * e2[2]! - e1[2]! * e2[1]!, e1[2]! * e2[0]! - e1[0]! * e2[2]!, e1[0]! * e2[1]! - e1[1]! * e2[0]!);
+    const longest = Math.max(Math.hypot(...(e1 as [number, number, number])), Math.hypot(...(e2 as [number, number, number])), Math.hypot(e2[0]! - e1[0]!, e2[1]! - e1[1]!, e2[2]! - e1[2]!));
+    return area2 >= 0.02 * longest * longest;
+  };
+  for (const i of own) { at.add(key(i)); if (nr[3 * i]! * n[0] + nr[3 * i + 1]! * n[1] + nr[3 * i + 2]! * n[2] >= 0.999) noteNormal(i); } // (only the face's own normal: the places of the face are shared with the walls beside it, whose normals are theirs)
   const slopes: number[] = [];
   for (let k = 0; k + 2 < t.length; k += 3) {
     const d = [along(t[k]!), along(t[k + 1]!), along(t[k + 2]!)];
-    if (d.every((x) => x < 1e-3) || d.every((x) => x >= 0.999)) continue; // (a wall, or a flat face across the pull)
+    if (d.every((x) => x < 1e-3) || d.every((x) => x >= 0.999999)) continue; // (a wall, or a flat face across the pull; the first row of a round is nearly flat, so a degree or two off is a slope)
     slopes.push(k);
   }
   const taken = new Set<number>();
@@ -112,9 +124,10 @@ export function sweepOf(mesh: DrawnMesh, face: readonly number[], n: Vec3, middl
       if (taken.has(k)) continue;
       const ids = [t[k]!, t[k + 1]!, t[k + 2]!];
       if (!ids.some((i) => at.has(key(i)))) continue;
+      if (!flat(k) && !ids.some((i) => at.has(key(i)) && sameNormal(i))) continue; // (a curved piece must be tangent to what it joins)
       taken.add(k);
       grew = true;
-      for (const i of ids) { own.add(i); at.add(key(i)); }
+      for (const i of ids) { own.add(i); at.add(key(i)); noteNormal(i); }
     }
   }
   const tris: number[] = [];
@@ -136,6 +149,8 @@ export function sweepOf(mesh: DrawnMesh, face: readonly number[], n: Vec3, middl
  * moved point runs along the wall, and the point goes along that edge, so the wall stays in its plane and the face's rim slides along it, as the true surface does, instead of the wall's triangles being sheared. The edge is the one of the triangles
  * from the point to a point that stays that leans least from the pull (a wall's own edge, not its diagonal). Null when every point goes along the pull.
  */
+/** The least a neighbouring edge may face along the pull for a point to slide along it (the point goes 1 / this far along the edge for one unit of the pull: a smaller one throws it far off, as the fillet of `model_90` did). */
+const SLIDE_MIN = 0.5;
 function slideOf(mesh: DrawnMesh, moved: Int32Array, n: Vec3): Float32Array | null {
   const v = mesh.vertices, t = mesh.triangles;
   const key = (i: number): string => keyOf(v[3 * i]!, v[3 * i + 1]!, v[3 * i + 2]!);
@@ -155,7 +170,7 @@ function slideOf(mesh: DrawnMesh, moved: Int32Array, n: Vec3): Float32Array | nu
         const along = (e[0]! * n[0] + e[1]! * n[1] + e[2]! * n[2]) / len;
         const score = Math.abs(along);
         const cur = best.get(ks[a]!);
-        if (score >= 0.2 && (!cur || score > cur.score)) { const sg = along < 0 ? -1 : 1; best.set(ks[a]!, { score, d: [(sg * e[0]!) / len / score, (sg * e[1]!) / len / score, (sg * e[2]!) / len / score] }); }
+        if (score >= SLIDE_MIN && (!cur || score > cur.score)) { const sg = along < 0 ? -1 : 1; best.set(ks[a]!, { score, d: [(sg * e[0]!) / len / score, (sg * e[1]!) / len / score, (sg * e[2]!) / len / score] }); }
       }
     }
   }
