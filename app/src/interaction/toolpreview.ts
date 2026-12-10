@@ -13,6 +13,8 @@ export interface ToolShape {
   /** the surface the handle moves (the new face, the new wall) and its outline: the only part drawn in blue when something is in front of it */
   moving: Float32Array;
   movingLines: Float32Array;
+  /** the tool is clipped there: only what lies at most `d` along `n` is drawn, and the cut is capped (the region of a pull at a value, `dec_tool_region`); the positions are the whole region */
+  clip?: { n: Vec3; d: number };
 }
 
 /** What a frame hands the view (`dec_tool_preview`): the tool, how to draw it, and the body as it was (the one the tool is added to or taken from) */
@@ -257,4 +259,70 @@ export function revolveTool(profile: readonly [number, number][], c: { axis: 0 |
     for (let k = 0; k < SEG; k++) lines.push(...pt((k / SEG) * Math.PI * 2, q[0], q[1]), ...pt(((k + 1) / SEG) * Math.PI * 2, q[0], q[1]));
   });
   return { kind, positions: Float32Array.from(pos), lines: Float32Array.from(lines), moving: Float32Array.from(mv), movingLines: Float32Array.from(mvl) };
+}
+
+/** What is kept of a region's mesh for the frames that follow: its triangles facing outward, and its sharp edges (found once for a mesh). */
+const regionMemo = new WeakMap<object, { soup: Float32Array; edges: Float32Array }>();
+function regionParts(m: { vertices: Float32Array; triangles: Uint32Array }): { soup: Float32Array; edges: Float32Array } {
+  const hit = regionMemo.get(m);
+  if (hit) return hit;
+  const [v, t] = [m.vertices, m.triangles];
+  const nt = Math.floor(t.length / 3);
+  let vol = 0;
+  for (let i = 0; i < nt; i++) {
+    const [a, b, c] = [t[3 * i]! * 3, t[3 * i + 1]! * 3, t[3 * i + 2]! * 3];
+    vol += v[a]! * (v[b + 1]! * v[c + 2]! - v[b + 2]! * v[c + 1]!) + v[a + 1]! * (v[b + 2]! * v[c]! - v[b]! * v[c + 2]!) + v[a + 2]! * (v[b]! * v[c + 1]! - v[b + 1]! * v[c]!);
+  }
+  const flip = vol < 0; // (outward facing: the sum of the signed volumes of the pieces from the origin is positive)
+  const soup = new Float32Array(nt * 9);
+  const normals: Vec3[] = [];
+  for (let i = 0; i < nt; i++) {
+    const ids = flip ? [t[3 * i]!, t[3 * i + 2]!, t[3 * i + 1]!] : [t[3 * i]!, t[3 * i + 1]!, t[3 * i + 2]!];
+    ids.forEach((q, k) => { soup[9 * i + 3 * k] = v[3 * q]!; soup[9 * i + 3 * k + 1] = v[3 * q + 1]!; soup[9 * i + 3 * k + 2] = v[3 * q + 2]!; });
+    const [ux, uy, uz, wx, wy, wz] = [soup[9 * i + 3]! - soup[9 * i]!, soup[9 * i + 4]! - soup[9 * i + 1]!, soup[9 * i + 5]! - soup[9 * i + 2]!, soup[9 * i + 6]! - soup[9 * i]!, soup[9 * i + 7]! - soup[9 * i + 1]!, soup[9 * i + 8]! - soup[9 * i + 2]!];
+    const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.hypot(nx, ny, nz) || 1;
+    normals.push([nx / l, ny / l, nz / l]);
+  }
+  const at = (i: number) => `${Math.round(soup[i]! * KEY)},${Math.round(soup[i + 1]! * KEY)},${Math.round(soup[i + 2]! * KEY)}`;
+  const sides = new Map<string, { a: number; b: number; ns: Vec3[] }>();
+  for (let i = 0; i < nt; i++) for (const [x, y] of [[0, 3], [3, 6], [6, 0]] as const) {
+    const [ka, kb] = [at(9 * i + x), at(9 * i + y)];
+    if (ka === kb) continue;
+    const k = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+    const e = sides.get(k) ?? { a: 9 * i + x, b: 9 * i + y, ns: [] };
+    e.ns.push(normals[i]!);
+    sides.set(k, e);
+  }
+  const out: number[] = [];
+  for (const e of sides.values()) {
+    const sharp = e.ns.length !== 2 || e.ns[0]![0] * e.ns[1]![0] + e.ns[0]![1] * e.ns[1]![1] + e.ns[0]![2] * e.ns[1]![2] < 0.866; // (an edge one triangle has, or a corner of more than 30 degrees; the seams of a round wall's strips are not lines)
+    if (sharp) out.push(soup[e.a]!, soup[e.a + 1]!, soup[e.a + 2]!, soup[e.b]!, soup[e.b + 1]!, soup[e.b + 2]!);
+  }
+  const r = { soup, edges: new Float32Array(out) };
+  regionMemo.set(m, r);
+  return r;
+}
+
+/**
+ * The tool of a pull from the kernel's region of it at a far reach (`dec_tool_region`): the region as it is, to be clipped at `value` along the face's normal from a point `c` of the face. The outline of the cut is found here (the section
+ * of the region's triangles by the plane); the cap itself is drawn by the view.
+ */
+export function regionTool(m: { vertices: Float32Array; triangles: Uint32Array }, n: Vec3, c: Vec3, value: number): ToolShape {
+  const { soup, edges } = regionParts(m);
+  const d = n[0] * c[0] + n[1] * c[1] + n[2] * c[2] + value;
+  const sec: number[] = [];
+  const s = (i: number) => n[0] * soup[i]! + n[1] * soup[i + 1]! + n[2] * soup[i + 2]! - d;
+  for (let i = 0; i + 8 < soup.length; i += 9) {
+    const ds = [s(i), s(i + 3), s(i + 6)];
+    const up = ds.map((x) => x > 0);
+    if (up[0] === up[1] && up[1] === up[2]) continue;
+    const pts: number[] = [];
+    for (const [a, b] of [[0, 1], [1, 2], [2, 0]] as const) {
+      if (up[a] === up[b]) continue;
+      const k = ds[a]! / (ds[a]! - ds[b]!);
+      for (let q = 0; q < 3; q++) pts.push(soup[i + 3 * a + q]! + (soup[i + 3 * b + q]! - soup[i + 3 * a + q]!) * k);
+    }
+    if (pts.length === 6) sec.push(...pts);
+  }
+  return { kind: "add", positions: soup, lines: edges, moving: new Float32Array(0), movingLines: new Float32Array(sec), clip: { n, d } };
 }
