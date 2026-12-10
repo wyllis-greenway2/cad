@@ -3,7 +3,7 @@ id: dec_tool_region
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_2498, in_2499, in_2500, in_2504, in_2510, in_2511, in_2522, in_2531, in_2532, in_2536, in_2538
+human_input: in_2498, in_2499, in_2500, in_2504, in_2510, in_2511, in_2522, in_2531, in_2532, in_2536, in_2538, in_2543, in_2544
 date: 2026-12-10
 depends_on:
   - dec_tool_preview: this entry replaces the sampled walls of its rule 5 for a pull; the body-plus-tool drawing, the blue and the eps of rules 1 to 4 stay
@@ -22,6 +22,7 @@ depends_on:
 5. **The blue** (the pulled face hidden behind the body) is not drawn for a region tool; the pulled face is the teal cap.
 6. **Known limits.** The region is meshed once, finer than the screen's (0.02 mm, 0.1 rad: it is small, and the coarse mesh showed the round walls as flat facets, `in_2522`); a pull longer than `H` stops at `H`; the cap's outline is the section of the region's mesh, not the exact curve; first-time checks in a page of a pull with a carried round, a cylinder neighbour at the far reach and a body with several lumps are open.
 7. **The sampled tool gives way to the kernel's answer (`in_2537`, `in_2538`, to be tried by the human).** While the arrow moves and the kernel is behind, the sampled tool is drawn. When the kernel's answer for the value the arrow is at has come, that answer is drawn instead. The tool's moved surface is compared with that answer once (`ghostShare`, the measure of `dec_arrow_ghost`: 70 per cent of the sampled triangles within 0.5 mm); when it does not match, the sampled tool is not drawn again until the arrow is let go, and the kernel's answers are, a little behind the arrow. The region tool (rule 2) is not compared: it is the kernel's.
+8. **A switch to try the kernel's answers alone (`in_2543`, `in_2544`; off unless the address ends with `?preview=kernel`).** No tool and no region: the kernel's answer for each value is the picture, and between answers the face being pulled is carried along the pull to where the arrow is (`carried` in `frame.ts`: the flat patch of the answer over the face's place, with the wall points that end on it). The human prefers one system; if this is liked, rules 1 to 7 and the sampled tool of `dec_tool_preview` are what would go. Measured in `prototypes/kernel-drag`.
 
 ## Rationale
 The sampled walls (`in_2484`, `in_2485`) were a second solver that had to agree with the kernel's and sprang a spike on `model_90`. Taking the shape from the kernel cannot disagree with it. The prototype showed the region is small (72 triangles on `model_90`), cheap to ask for once and exact to clip, where asking per drag value costs the lag that `dec_drag_preview_without_kernel` measured.

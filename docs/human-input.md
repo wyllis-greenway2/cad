@@ -9917,3 +9917,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2543 — 2026-12-10 — preference
 > okay yea the first one is the one that causes trouble, the real kernel one works better. So what can we do to make the kernel one a better user experience? can we make it appear smoother and faster? maybe have it smoothly transition between each step instead of jumping? and or using the first non kernel method only to start moving the face untill the first kernel answer comes then we just smooth out the kernel answers? What do you think? I would prefer to only have the kernel system to avoid multiple methods to sync and keep track of, so what can we do to make it look better and feel faster?
 (a proposal was given in answer: the kernel's answers made to come sooner, and the last answer's moved face carried to the arrow between answers; not approved)
+
+## in_2544 — 2026-12-10 — approval
+> yes build it please
+(approves building the proposal of `in_2543` as a prototype and running it in a headless page on `model_97` and `model_90` to measure the lag and check the look)

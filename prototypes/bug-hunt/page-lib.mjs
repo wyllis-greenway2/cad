@@ -4,12 +4,13 @@ import { readFileSync } from "node:fs";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 export const OUT = process.env.OUT ?? "/tmp/";
-export async function open(url = process.env.URL ?? "http://localhost:5210/") {
+export async function open(url = process.env.URL ?? "http://localhost:5210/", { init = null } = {}) {
   const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 687 }, deviceScaleFactor: 1 });
   const log = [];
   page.on("console", (m) => { const t = m.text(); if (m.type() === "error" || m.type() === "warning" || /\[tool region\]/.test(t)) log.push(`[${m.type()}] ${t.slice(0, 400)}`); });
   page.on("pageerror", (e) => log.push("[pageerror] " + String(e).slice(0, 400) + " @ " + (e.stack ?? "").split("\n").slice(1, 4).join(" | ")));
+  if (init) await page.addInitScript(init); // (run in the page before the app starts: to watch its threads, say)
   await page.goto(url);
   await page.waitForFunction(() => !!window.__cad?.state, null, { timeout: 60000 });
   const ev = (f, a) => page.evaluate(f, a);

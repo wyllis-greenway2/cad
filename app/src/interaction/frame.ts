@@ -616,11 +616,11 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const annotationsPresent = !busy; // (the bubbles are the only user of `avoid`: none are shown while a tool or operation runs)
   const listOpen = s.panel === "history" || s.panel === "sketches" || s.panel === "bodies"; // (the list the notice points at is open: the sketch's row is there to see, `in_2003`)
   askRegionEarly(s, shownOp);
-  const toolNow = shown ? toolOf(s, outcome.kernel?.mesh ?? null) : null;
+  const toolNow = shown ? toolOf(s, outcome.kernel?.mesh ?? null, outcome.kernel && !outcome.kernel.stale && outcome.kernel.mesh && outcome.kernel.mesh.triangles.length ? outcome.kernel.mesh : null) : null;
   const previewNow = mergedGuides(withMeasure(withGhost(previewFor(sc, s.tool), s, shown && !outcome.kernel?.stale ? outcome.kernel?.mesh ?? null : null) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : moveArrows.length ? { segments: [], guides: moveArrows, circle: null, cursor: null } : null), s.fieldFocus ? measureLine(shownOp, s.grab) : null)); // (drawn above the notices: a ghost on the screen is the answer to the pointer, so the working sign keeps away while one is shown, `dec_arrow_ghost`)
   return {
     scene: sc,
-    mesh: toolNow ? toolNow.mesh : outcome.kernel?.mesh ?? null,
+    mesh: toolNow ? toolNow.mesh : carried(s, outcome.kernel?.mesh ?? null),
     pending: toolNow ? toolNow.tool : null,
     bodyMatrix,
     hiddenEdges: false, // (the body's edges behind a face were drawn faintly while a tool was armed: a half see-through body; the body is as it is, `in_2152`)
@@ -889,6 +889,70 @@ function avoidFor(sc: Scene): Frame["avoid"] {
  * The triangles of the face being pulled, pushed or extruded, from the scene as it was before the operation's step (the body's picture has no faces), found once for a scene and an operation's parts (`toolOf` builds the tool from them).
  */
 const GHOST_RIM_MAX = 600; // (each line of the outline is a thing of its own, made every frame: an outline of very many sides, a gear's, is the tinted face alone)
+/**
+ * To try (`in_2543`, `in_2544`; only with `settings.preview.kernelOnly` and `carry`): the kernel's last answer with the face that is being pulled carried along the pull to where the arrow is now. The kernel answers some way behind the
+ * arrow; between answers the picture would stand still and then jump. The moved face is found in the answer (the flat patch facing along the pull, over the face's own place, nearest to where the arrow is), and its points, with the
+ * points of the walls that end on it, are moved by what is missing. Nothing else is moved: a round beside the face waits for the next answer. Exact again at every answer.
+ */
+type DrawnBody = NonNullable<KernelResult["mesh"]>;
+const carryFound = new WeakMap<object, { key: string; d: number | null; points: number[]; sharp: number[] }>();
+let carryLast: { of: object; key: string; delta: number; out: DrawnBody } | null = null;
+function carried(s: AppState, mesh: KernelResult["mesh"]): KernelResult["mesh"] {
+  const op = s.op;
+  if (!mesh || !settings.preview.kernelOnly || !settings.preview.carry || !op || op.kind !== "pushpull" || op.curved || op.face?.kind === "wall" || !op.normal || !op.origin || !s.drag || !("handle" in s.drag) || (op.faces && op.faces.length > 1)) return mesh;
+  const value = valueOf(op) ?? op.value;
+  if (value === null || value === undefined || mesh.vertices.length > 600000) return mesh;
+  const n = op.normal, v = mesh.vertices, t = mesh.triangles;
+  const before = sceneOf(op.made ? undone(s.session) : s.session);
+  const part = before.parts[op.parts[0]!];
+  const fm = part && (part.kind === "plane" || part.kind === "face") ? (part as { mesh?: number[] }).mesh : undefined;
+  if (!fm || fm.length < 9) return mesh;
+  const d0 = n[0] * fm[0]! + n[1] * fm[1]! + n[2] * fm[2]!; // (the face's plane as the scene before the step has it)
+  const key = `${op.parts.join(",")}|${n.join(",")}|${d0}`;
+  let found = carryFound.get(mesh);
+  if (!found || found.key !== key) {
+    // the face's place across the pull: the box of its points with the part along the pull taken off
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i + 2 < fm.length; i += 3) { const h = n[0] * fm[i]! + n[1] * fm[i + 1]! + n[2] * fm[i + 2]!; for (let a = 0; a < 3; a++) { const x = fm[i + a]! - h * n[a]!; lo[a] = Math.min(lo[a]!, x); hi[a] = Math.max(hi[a]!, x); } }
+    const m = 1e-3;
+    const by = new Map<number, { area: number; tris: number[] }>();
+    for (let k = 0; k + 2 < t.length; k += 3) {
+      const [A, B, C] = [t[k]! * 3, t[k + 1]! * 3, t[k + 2]! * 3];
+      const u = [v[B]! - v[A]!, v[B + 1]! - v[A + 1]!, v[B + 2]! - v[A + 2]!], w = [v[C]! - v[A]!, v[C + 1]! - v[A + 1]!, v[C + 2]! - v[A + 2]!];
+      const c = [u[1]! * w[2]! - u[2]! * w[1]!, u[2]! * w[0]! - u[0]! * w[2]!, u[0]! * w[1]! - u[1]! * w[0]!], l = Math.hypot(c[0]!, c[1]!, c[2]!);
+      if (l < 1e-12 || (c[0]! * n[0] + c[1]! * n[1] + c[2]! * n[2]) / l < 0.99999) continue;
+      const g = [(v[A]! + v[B]! + v[C]!) / 3, (v[A + 1]! + v[B + 1]! + v[C + 1]!) / 3, (v[A + 2]! + v[B + 2]! + v[C + 2]!) / 3], h = n[0] * g[0]! + n[1] * g[1]! + n[2] * g[2]!;
+      if ([0, 1, 2].some((a) => g[a]! - h * n[a]! < lo[a]! - m || g[a]! - h * n[a]! > hi[a]! + m)) continue;
+      const q = Math.round(h * 1e4) / 1e4, e = by.get(q) ?? { area: 0, tris: [] };
+      e.area += l / 2; e.tris.push(k); by.set(q, e);
+    }
+    let d: number | null = null;
+    for (const q of by.keys()) if (d === null || Math.abs(q - (d0 + value)) < Math.abs(d - (d0 + value))) d = q;
+    const points: number[] = [], sharp: number[] = [];
+    if (d !== null) {
+      const at = (i: number) => `${Math.round(v[i]! * 1e4)},${Math.round(v[i + 1]! * 1e4)},${Math.round(v[i + 2]! * 1e4)}`;
+      const keys = new Set<string>();
+      for (const k of by.get(d)!.tris) for (let j = 0; j < 3; j++) keys.add(at(t[k + j]! * 3));
+      for (let i = 0; i + 2 < v.length; i += 3) if (keys.has(at(i))) points.push(i);
+      const sh = mesh.sharp;
+      if (sh) for (let i = 0; i + 2 < sh.length; i += 3) if (keys.has(`${Math.round(sh[i]! * 1e4)},${Math.round(sh[i + 1]! * 1e4)},${Math.round(sh[i + 2]! * 1e4)}`)) sharp.push(i);
+    }
+    found = { key, d, points, sharp };
+    carryFound.set(mesh, found);
+  }
+  if (found.d === null) return mesh;
+  const delta = d0 + value - found.d;
+  if (Math.abs(delta) < 1e-6) return mesh;
+  if (carryLast && carryLast.of === mesh && carryLast.key === key && carryLast.delta === delta) return carryLast.out;
+  const vertices = new Float32Array(v);
+  for (const i of found.points) { vertices[i] = v[i]! + n[0] * delta; vertices[i + 1] = v[i + 1]! + n[1] * delta; vertices[i + 2] = v[i + 2]! + n[2] * delta; }
+  let sharp = mesh.sharp;
+  if (sharp && found.sharp.length) { sharp = new Float32Array(sharp); for (const i of found.sharp) { sharp[i] = sharp[i]! + n[0] * delta; sharp[i + 1] = sharp[i + 1]! + n[1] * delta; sharp[i + 2] = sharp[i + 2]! + n[2] * delta; } }
+  const out: DrawnBody = { ...mesh, vertices, ...(sharp ? { sharp } : {}) };
+  carryLast = { of: mesh, key, delta, out };
+  return out;
+}
+
 let flatFaceMemo: { scene: Scene; key: string; tris: number[]; rim: [Vec3, Vec3][] } | null = null;
 function flatFace(s: AppState): { tris: number[]; rim: [Vec3, Vec3][] } | null {
   const op = s.op;
@@ -979,8 +1043,9 @@ let revolveMemo: { mesh: object; key: string; found: ReturnType<typeof revolveOf
 let toolDistrust: object | null = null;
 const toolScored = new WeakMap<object, boolean>();
 let sweepMemo: { mesh: object; tris: object; n: string; found: ReturnType<typeof sweepOf> } | null = null;
-function toolOf(s: AppState, answer: KernelResult["mesh"] | null): { tool: ToolFrame; mesh: KernelResult["mesh"] } | null {
+function toolOf(s: AppState, answer: KernelResult["mesh"] | null, /** the kernel's answer for the value the operation is at now, when it has come (the answer of the operation's preview, not the session's: the step is not in the session while its arrow is first dragged) */ fresh: NonNullable<KernelResult["mesh"]> | null = null): { tool: ToolFrame; mesh: KernelResult["mesh"] } | null {
   const op = s.op;
+  if (settings.preview.kernelOnly) return null; // (no tool at all: the kernel's answers alone are drawn, to try that way and to measure it, `in_2544`)
   if (!op || (op.kind !== "pushpull" && op.kind !== "extrude") || !s.drag || !("handle" in s.drag) || !op.value || s.drag === null) { toolDistrust = null; return null; }
   const before = op.made ? undone(s.session) : s.session;
   const k = before.outcome.kernel;
@@ -1047,12 +1112,11 @@ function toolOf(s: AppState, answer: KernelResult["mesh"] | null): { tool: ToolF
   if (!shape) return null;
   // A tool worked out in the page (not the kernel's region) gives way to the kernel's own answer (`in_2538`): when the answer for the value the arrow is at has come (the arrow rests, or the kernel has caught up) that answer is drawn; and when
   // the tool's moved surface does not lie on that answer (a round that no longer fits at the new place, a step the kernel refused) the tool is not drawn again for this body until the arrow is let go: the kernel's last answer is, a little behind the arrow.
-  if (boolean && baseMesh && op.made && !shape.clip && shape.positions.length) {
+  if (boolean && baseMesh && !shape.clip && shape.positions.length) {
     if (toolDistrust === baseMesh) return null;
-    const kn = s.session.outcome.kernel;
-    if (kn && !kn.stale && kn.mesh && kn.mesh.triangles.length) {
-      let good = toolScored.get(kn.mesh);
-      if (good === undefined) { const share = ghostShare(Array.from(shape.moving), kn.mesh); good = share === null || share >= GHOST_GOOD_SHARE; toolScored.set(kn.mesh, good); }
+    if (fresh && fresh !== baseMesh) {
+      let good = toolScored.get(fresh);
+      if (good === undefined) { const share = ghostShare(Array.from(shape.moving), fresh); good = share === null || share >= GHOST_GOOD_SHARE; toolScored.set(fresh, good); }
       if (!good) { toolDistrust = baseMesh; console.info("[tool] the sampled tool did not match the kernel's answer: the kernel's answers are drawn for this drag"); }
       return null;
     }

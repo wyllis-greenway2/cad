@@ -716,6 +716,7 @@ async function boot() {
   notices.say("");
   let session = createSession(engine);
   if (inPage) session = { ...session, message: "The geometry kernel could not start in its own thread, so it runs in this page: a long operation cannot be cancelled here and the page waits for it. Reloading the page is the way out" };
+  if (new URLSearchParams(location.search).get("preview") === "kernel") { settings.preview.kernelOnly = true; settings.preview.carry = true; } // (to try, `in_2544`: a pull or push drawn from the kernel's answers alone, the face carried to the arrow between them; the address ends with ?preview=kernel)
   if (new URLSearchParams(location.search).get("demo") === "box") {
     const r = drawRectangle(scene(session), "w/XY" as Ref, [-20, -10, 0], [20, 10, 0], [1, 0, 0], [0, 1, 0]);
     session = run(session, r.command);

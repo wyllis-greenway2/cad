@@ -1,5 +1,6 @@
 // Every behavioural and look value lives here (`prin_variable_over_hardcoded`). The tuned values are the human's: copied from the prototype's settings, not changed.
 export const settings = {
+  preview: { /** a pull or push is drawn from the kernel's answers alone, with no tool worked out in the page and no region (`in_2543`, `in_2544`: to try that way and measure it; off) */ kernelOnly: false, /** with `kernelOnly`: between the kernel's answers the face being pulled is carried to where the arrow is (`carried` in `frame.ts`); off */ carry: false },
   view: { /** what a chosen row is about, smaller than this on the page, is too small to be seen: the camera comes to it (`in_2009`), px */ bringMinPx: 36, /** how long what a row of a list selects is drawn through the bodies in front of it (`in_2022`), ms */ throughMs: 1400, /** how long the reason a step was taken back stays on the page (`in_2031`), ms */ tookBackMs: 15000, /** the part of that time it is at full strength before it fades out (`in_2027`) */ throughHold: 0.3,
     fovDeg: 35,
     homeAzimuth: Math.PI / 4, // radians around Z (0 = looking from +X); PI/4 = from the +X +Y corner (`in_069`)
