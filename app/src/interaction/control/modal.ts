@@ -34,6 +34,7 @@ import type { Ref } from "../../shared/ref.ts";
 import { worldRef } from "../../shared/ref.ts";
 import { cutFillOf } from "../../operation/roundbody.ts";
 import { planeOf } from "../objects.ts";
+import { planeAcrossCurve } from "../curveplane.ts";
 import { sketchOfEdge } from "../../operation/edgesource.ts";
 import { sideOf, viewAxes, nearTolMm, basis } from "../camera.ts";
 import { seenIn } from "../picking.ts";
@@ -487,6 +488,12 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   // Delete in the ring: what is selected, or, with nothing selected, the thing the right click was on (`in_1281`)
   if (id === "delete" && s0.menu?.over && !selectionOf(s0.session).length) return doDelete({ ...s0, session: { ...s0.session, click: { ...s0.session.click, selection: [s0.menu.over] } } });
   const s = s0.awaiting && !id.startsWith("why:") ? { ...s0, awaiting: null } : s0; // (another choice gives up the one that waited, `in_951`)
+  // a sketch begun from the ring on a curve: the plane square to the curve at the point clicked is made, and the sketch is on it (`in_2400`)
+  if (s.menu?.curve && (id === "sketch:open" || /^tool:(rect|circle|polygon|line|arc|spline)$/.test(id)) && selectionOf(s.session).every((r) => r === s.menu!.curve!.ref)) {
+    const { plane, command } = planeAcrossCurve(sceneOf(s.session), s.menu.curve);
+    const made = run({ ...s.session, click: { ...s.session.click, selection: [] } }, command);
+    return doRunAction({ ...s, session: { ...made, click: { ...made.click, selection: [plane] } }, menu: { ...s.menu, curve: null, plane } }, id, now);
+  }
   if (id === "op:lock" && s.op) { // the lock by an operation's number (`in_2066`): its step keeps the number, or lets it go
     const sc = sceneOf(s.session), step = lockStepOf(sc, s.op);
     if (!step) return { ...s, session: { ...s.session, message: "make the step first, then its number can be locked" } };
