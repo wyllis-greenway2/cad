@@ -9204,3 +9204,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2362 — 2026-12-09 — approval
 > yes run a testing session on those
 (answers the offer of a testing session on the face, hollow, chamfer and round tests after the one push/pull change)
+
+## in_2363 — 2026-12-10 — approval
+> try option 2, move the arcs with the side
+(chooses option 2 for a flat side tangent to arcs: the arcs move with the side, so the slot widens)
