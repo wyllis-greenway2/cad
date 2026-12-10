@@ -9548,3 +9548,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2450 — 2026-12-10 — approval
 > okay it seems to work now, should we hunt for other problems like this?
 (then, to my offer of a scripted sweep of edits made after rounds and hollows) yes run the sweep
+
+## in_2451 — 2026-12-10 — rejection
+> @"/root/.claude/uploads/5763179c-3770-568a-86c3-8942ec16aa5b/9f232656-Screencast_from_2026-12-10_12-40-25.webm" I thought we decided not to have artifacts of the original left behind during drag? what are these things?
+(a video of a cylinder's diameter being dragged: thin ellipse arcs at the old size stay in the air, and a teal tint covers the top and the wall)

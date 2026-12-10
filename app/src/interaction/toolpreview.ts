@@ -21,7 +21,7 @@ export interface ToolFrame extends ToolShape {
   mode: "boolean" | "xray";
   /** the body as it was (closed meshes), null when there was none: a first extrusion */
   base: { vertices: Float32Array; triangles: Uint32Array } | null;
-  /** for a pull: the old body's outline lines that lie where the tool stands on it (the old face's outline), which are not edges of the result: a line is left out when both its ends satisfy this; `dropKey` tells one from another */
+  /** the old body's outline lines that lie where the tool stands on it (the old face's outline), which are not edges of the result (a pull stands on them, a push takes them away): a line is left out when both its ends satisfy this; `dropKey` tells one from another */
   drop: ((x: number, y: number, z: number) => boolean) | null;
   dropKey: string;
 }
