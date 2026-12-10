@@ -9661,3 +9661,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2479 — 2026-12-10 — approval
 > yes run the new body check
 (answers the ask to extrude the larger half ring as a new body instead of joined to the ring, to tell a bad prism from a bad join)
+
+## in_2480 — 2026-12-10 — approval
+> Option 1, please fix it
+(answers the three offers for the larger half ring that fails when joined to the ring: clean up the coincident cylinder walls after the fuse)
