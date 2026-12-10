@@ -59,6 +59,8 @@ export { stop as stopView } from "./control/state.ts";
 export { pivotOf, planeOf, objectOf } from "./objects.ts";
 
 /** The operations that make a body: beginning one ends the sketch (`in_1938`). */
+/** operations that leave sketch mode when they work on a body or a plane (`in_2398`) */
+const LEAVES_ON_BODY = new Set<string>(["move", "rotate", "scale", "hollow", "edge", "mirror", "linear", "circular", "copy"]);
 const ENDS_SKETCH = new Set<string>(["extrude", "pushpull", "revolve", "loft", "sweep"]);
 const RESUMING = new Set<Intent["type"]>(["hover", "hoverEnd", "click", "orbit", "pan", "zoom", "dragEnd", "look", "typed", "entry"]);
 
@@ -90,7 +92,11 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   // making a body ends the sketch (`in_1936`, `in_1938`): when an extrude, a push / pull, a revolve, a loft or a sweep begins, sketch mode, its plane and its cut go. The cut is for seeing the plane that is drawn
   // on; a body pulled into the space it took away was clipped by it, and a pull into a body that it hid is a cut nobody could see. The view stays where it is. Esc on that operation, with nothing left
   // made, puts the sketch back as it was; the other shapes of the sketch stay drawn and can be picked and extruded from outside it.
-  const begun = !!next.op && (!s.op || s.op.kind !== next.op.kind) && ENDS_SKETCH.has(next.op.kind);
+  // any operation that is not sketching or viewing leaves sketch mode (`in_2398`): a move, turn, scale or hollow of a body or plane (of a drawn figure it is sketching), and the gear and model tools
+  const ofBody = (o: NonNullable<typeof next.op>) => !!o.parts.length && !o.parts.every((r) => sceneOf(next.session).parts[r]?.origin === "drawn");
+  const leaves = (o: NonNullable<typeof next.op>) => ENDS_SKETCH.has(o.kind) || (LEAVES_ON_BODY.has(o.kind) && ofBody(o));
+  const begun = !!next.op && (!s.op || s.op.kind !== next.op.kind) && leaves(next.op);
+  if (next.sketchOn && !next.op && next.tool && (next.tool.kind === "gear" || next.tool.kind === "model")) next = { ...next, sketchOn: null, sketchBack: null };
   if (begun && next.sketchOn) next = { ...next, sketchBack: next.sketchOn, sketchOn: null, tool: null };
   else if (next.sketchBack && !next.op) {
     const back = i.type === "escape" && !next.sketchOn && !next.tool && next.sketchBack.ref in sceneOf(next.session).parts && s.opBase !== null && next.session.history.cursor <= s.opBase;

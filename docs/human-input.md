@@ -9347,3 +9347,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2398 — 2026-12-10 — approval
 > okay lets build the not yet built stuff
 (asks to build the parts of dec_surfaces_by_geometry listed as not built: the Mover on a piece of a wall, a turned wall about a tilted axis, the revolve profile line, rotate, a lasting name after a move)
+
+## in_2399 — 2026-12-10 — directive
+> rotating or moving body should exit sketch mode, 2 you cant delete a world plane. Sketches on body surfaces should just remain on a world plane in the same place the body plane was after the body plane is deleted. 3 Yes actually I think to make it simple, lets just have it so that sketch mode is left if you go into any non sketch operation except view operations. 4 yes.
+(answers the four questions of q_sketch_mode_state: moving or rotating a body leaves sketch mode; a world plane cannot be deleted, a sketch on a body face stays on a world plane where the face was once the face's plane is gone; any non-sketch operation leaves sketch mode except view operations; going 3D keeps the selection)
