@@ -11,16 +11,18 @@ export type NoticeKind =
   | "done" // something the app did by itself, said with a button that takes it back ("Sketch hidden after extrude", Show; `in_1997`)
   | "busy"; // the kernel is working
 export interface NoticeAction { label: string; title: string; /** what pressing it sends */ intent: Intent; /** what the pointer being on the notice sends, to keep it from fading */ hold?: Intent }
-export interface Notice { kind: NoticeKind; text: string; /** a place in the scene it stands at (help) */ at?: Vec3; /** the constraint whose bubble it stands beside (a refusal) */ beside?: string; action?: NoticeAction; /** a busy notice for the picture of an operation being dragged: shown after a shorter wait (`dec_arrow_ghost`) */ soon?: boolean }
+export interface Notice { kind: NoticeKind; text: string; /** a place in the scene it stands at (help) */ at?: Vec3; /** the constraint whose bubble it stands beside (a refusal) */ beside?: string; action?: NoticeAction; /** a busy notice for the picture of an operation being dragged (`dec_arrow_ghost`): shown only after a longer wait than the working sign, and after a shorter one when the kernel's last answer was slow */ soon?: boolean; /** the kernel's last answer took long, so this one will too: the sign shows sooner */ slow?: boolean }
 
 /** The notices of a frame, in the order they are drawn. At most one of each kind. */
-export function noticesOf(f: { message: string; refusal: { text: string; button: string; beside: string } | null; helper: { at: Vec3; text: string } | null; busy: boolean; refining?: boolean; /** what the app did by itself, and the button that takes it back */ done?: Notice | null; /** what the working sign says (a model made in pieces says how far it is) */ busyText?: string }, cont: Notice | null = null): Notice[] {
+/** A kernel answer that took longer than this (ms) makes the next one of the same drag be announced sooner (`dec_arrow_ghost`). */
+export const SLOW_ANSWER_MS = 400;
+export function noticesOf(f: { message: string; refusal: { text: string; button: string; beside: string } | null; helper: { at: Vec3; text: string } | null; busy: boolean; refining?: boolean; slow?: boolean; /** what the app did by itself, and the button that takes it back */ done?: Notice | null; /** what the working sign says (a model made in pieces says how far it is) */ busyText?: string }, cont: Notice | null = null): Notice[] {
   const out: Notice[] = [];
   if (f.refusal) out.push({ kind: "refusal", text: f.refusal.text, beside: f.refusal.beside, action: { label: f.refusal.button, title: "Delete the constraints that stopped it, and make the change (one undo takes both back)", intent: { type: "overrideRefusal" }, hold: { type: "holdFlash" } } });
   else if (f.message) out.push({ kind: "status", text: f.message });
   else if (cont) out.push(cont); // (a sketch is selected: the bottom line says which and offers to go on in it, `in_2143`)
   if (f.done) out.push(f.done);
   if (f.helper) out.push({ kind: "help", text: f.helper.text, at: f.helper.at });
-  if (f.busy) out.push({ kind: "busy", text: f.busyText ?? (f.refining ? "Refining…" : "Working…"), ...(f.refining && !f.busyText ? { soon: true } : {}) });
+  if (f.busy) out.push({ kind: "busy", text: f.busyText ?? (f.refining ? "Refining…" : "Working…"), ...(f.refining && !f.busyText ? { soon: true, ...(f.slow ? { slow: true } : {}) } : {}) });
   return out;
 }

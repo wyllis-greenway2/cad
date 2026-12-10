@@ -13,6 +13,8 @@ export interface NoticeContext {
   now: number;
 }
 
+/** The wait before "Refining…" shows (ms): on a request not yet answered; after a slow answer; and how long the sign stays once nothing is waited for. First values, the human's to set (`dec_arrow_ghost`). */
+const REFINE_WAIT_MS = 700, REFINE_SLOW_WAIT_MS = 250, REFINE_HOLD_MS = 500;
 export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: Intent) => void, delayMs = 350) {
   // the refusal: a pill with its words and the button that goes through
   const refusal = document.createElement("div");
@@ -54,6 +56,9 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   busy.append(spin, bText);
   host.appendChild(busy);
   let since: number | null = null;
+  let shownSign = false;
+  let softSign = false;
+  let lastBusy: number | null = null;
   let refusalShown = "";
   let statusShown = "";
   let helpShown = "";
@@ -131,11 +136,19 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
         help.style.display = "block";
         help.style.transform = `translate(${Math.round(at[0] + 12)}px, ${Math.round(at[1] - 34)}px)`;
       }
-      // busy
+      // busy: a sign for the picture of an operation being dragged ("Refining…", `soon`) does not blink with each answer (`dec_arrow_ghost`): it waits REFINE_WAIT_MS on one request that has not been answered
+      // (REFINE_SLOW_WAIT_MS when the last answer was slow), the wait starts over with every answer, and once shown it stays until nothing has been waited for for REFINE_HOLD_MS
       const b = of("busy");
-      if (!b) { since = null; busy.style.display = "none"; return false; }
+      if (!b) {
+        if (shownSign && softSign && lastBusy !== null && ctx.now - lastBusy < REFINE_HOLD_MS) return true; // (the answers come one after another: the sign stays through the gaps between them)
+        since = null; shownSign = false; softSign = false; lastBusy = null; busy.style.display = "none"; return false;
+      }
       since ??= ctx.now;
-      const show = ctx.now - since >= (b.soon ? Math.min(150, delayMs) : delayMs); // (a picture being refined while an operation is dragged shows its sign sooner)
+      lastBusy = ctx.now;
+      softSign = !!b.soon;
+      const wait = b.soon ? (b.slow ? REFINE_SLOW_WAIT_MS : REFINE_WAIT_MS) : delayMs;
+      if (ctx.now - since >= wait) shownSign = true;
+      const show = shownSign;
       busy.style.display = show ? "flex" : "none";
       bText.textContent = b.text;
       if (show) spin.style.transform = `rotate(${Math.round(((ctx.now - since) / 4) % 360)}deg)`;

@@ -9263,3 +9263,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2376 — 2026-12-10 — approval
 > yes, write that test
 (answers the offer to write a test for the cylinder pull after a pushed-in wall)
+
+## in_2377 — 2026-12-10 — directive
+> okay now lets work on the ghost system a bit more, so I am not so sure the blue ghost always makes sense, and also, if we can basically render the body and what it will do instantly, why not just render the body as it normally looks so that the user feels like they are just editing the real model and it is instantly responding? I think the ghost view is most useful for cut operations, or possibly generically operations that happen inside the body or are covered by a body where you couldn't see anything happening unless there was the ghost. What do you think? Also the rendering refining loading thing flashes a lot for every microsecond update and it is really annoying. Maybe we should only show it if we know the operation will take a certain amount to complete and or possibly a good fallback where we dont know but it has already been operating for x amount of time and isn't done
+(asks for the ghost to look like the real body where the change shows, the see-through ghost kept for what happens inside or behind the body, and the "refining" sign to show only for waits known or found to be long)
+
+## in_2378 — 2026-12-10 — approval
+> yes, write the amendment and build the sign change
+(answers the proposal of rules 7 and 8 with their first numbers; the look change is not asked for yet)
