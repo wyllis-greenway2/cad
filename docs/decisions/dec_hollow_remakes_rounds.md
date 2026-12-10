@@ -3,7 +3,7 @@ id: dec_hollow_remakes_rounds
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_2436, in_2437, in_2438
+human_input: in_2436, in_2437, in_2440
 date: 2026-12-10
 depends_on:
   - dec_rounds_belong_to_edges: a round or chamfer is made again on the body as changed; this is the same rule for a hollow that comes after it
@@ -12,7 +12,7 @@ alternative_to:
 ---
 # A hollow goes before the rounds and chamfers just before it, and they come back inside as well
 
-**The human's case (`in_2436`, `in_2437`, `model_81`):** a cylinder with a chamfer, then a hollow, then pulls of its walls: the chamfer's cones stayed where they were and the wall came out uneven. Hollowing the plain cylinder and then chamfering the corners by hand worked, "when you pull the walls the chamfers follow like they are supposed to". The cause was the order of the steps: the hollow was made on the body with its chamfer, so the chamfer was baked into the body, and a wall pull made later could not go in front of it. The human chose option 2 of three (`in_2438`).
+**The human's case (`in_2436`, `in_2437`, `model_81`):** a cylinder with a chamfer, then a hollow, then pulls of its walls: the chamfer's cones stayed where they were and the wall came out uneven. Hollowing the plain cylinder and then chamfering the corners by hand worked, "when you pull the walls the chamfers follow like they are supposed to". The cause was the order of the steps: the hollow was made on the body with its chamfer, so the chamfer was baked into the body, and a wall pull made later could not go in front of it. The human chose option 2 of three (`in_2440`).
 
 **The rule (built):**
 1. A hollow made after rounds or chamfers is marked `early` (the app writes it, as it does for a pull). `graph.ts` then makes it in front of the run of `edgeMod` ops that ends the list, on the body before them; the run is made on the hollowed body (each a `lenient` op).
