@@ -7502,3 +7502,6 @@ Things the human should look at first, since none of it has been seen in a page:
 
 ## Handoff 2032
 `in_2453`: the first extrusion has no body yet, so the tool pass had no body material to copy and drew its tool in a plain default `MeshPhysicalMaterial` (no body colour, no sheen, no studio reflection). It now builds that stand-in from the same settings as `content.ts`' body material (`toolpass.ts` `bodyLike`, with the view's `envMap`). Typecheck only; once a body exists the tool copies the real material as before.
+
+## Handoff 2033
+`in_2454`: the nine fixtures rerun with the rank fallback (same sweep script, only those files): the round comes back on `blend-ends-fillet` (wall pull), `chamfer-flat-cut` and `sketch-two-faces` (hollowed, then wall pull). Still left out, a different cause, pinned in the roadmap: edges with no name (a cone or torus beside them) that are found by place and no longer are (`cyl-fillet`, `circle-on-body-face`, `face-shift-ears`, `rolled-cylinder-hollow`, `sweep-chamfer`, `inner-fillet`), and `blend-ends-fillet` after a hollow (its face name was changed). The volume losses and body splits are as before. Nothing else was run.

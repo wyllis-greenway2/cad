@@ -9560,3 +9560,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2453 — 2026-12-10 — rejection
 > why does the intial extrude have a grey body that looks different than other grey bodies?
 (the first extrusion's preview, drawn by the tool pass, does not look like a body)
+
+## in_2454 — 2026-12-10 — approval
+> yes rerun those nine fixtures
