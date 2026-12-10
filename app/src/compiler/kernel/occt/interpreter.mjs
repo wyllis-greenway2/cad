@@ -1164,6 +1164,7 @@ const OPS = {
     }
     const groups = new Map();
     let sweepOnly = false;
+    const scoops = [];
     for (const f of next) { const w = wireOf(f); groups.set(w, [...(groups.get(w) ?? []), f]); }
     for (const [w, fs] of groups) {
       if (w < 0) {
@@ -1194,14 +1195,15 @@ const OPS = {
         const holds = [0, 1, 2, 3, 4, 5, 6, 7].every((k) => ((k & 1 ? bb.max[0] : bb.min[0]) - gc.x) * gm[0] + ((k & 2 ? bb.max[1] : bb.min[1]) - gc.y) * gm[1] + ((k & 4 ? bb.max[2] : bb.min[2]) - gc.z) * gm[2] <= 1e-6);
         if (holds) region = region.intersect(slab([gc.x, gc.y, gc.z], gm, -big, 0));
       }
-      for (const g of facesOf(t)) if (concaveWall(g)) region = region.cut(sideOf(g, false));
+      for (const g of facesOf(t)) if (concaveWall(g)) scoops.push(sideOf(g, false)); // (cut after the material is joined on, not out of it first: the new cylinder face would lie on the old one, and the join was refused as invalid once the pull rose past the top of the scoop)
     }
     const left = measureVolume(region);
     if (!(left > 1e-6)) {
       if (dist > 0) return { kind: "solid", shape: t }; // the neighbours have met: nothing more to add, and nothing is wrong
       return { kind: "empty", cutAway: true }; // (the body cut away, `in_2073`)
     }
-    const made = dist > 0 ? t.fuse(region) : t.cut(region);
+    let made = dist > 0 ? t.fuse(region) : t.cut(region);
+    if (dist > 0) for (const tool of scoops) made = made.cut(tool);
     if (!(measureVolume(made) > 1e-6)) return dist > 0 ? { kind: "empty", cutAway: true } : cutAwayWhole(t, region); // (the body cut away, `in_2073`)
     return { kind: "solid", shape: made, pulled };
   },
