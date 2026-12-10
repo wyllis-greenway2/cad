@@ -9394,3 +9394,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2411 — 2026-12-10 — rejection
 > Why is it still doing ghost when you pull edge next to chamfer? cant it just show the regular body moving?
 (a screenshot: a box with a chamfered edge, a side face pulled, the teal ghost drawn)
+
+## in_2412 — 2026-12-10 — question
+> @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/765ddd7e-Screencast_from_2026-12-10_10-19-18.webm" @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/93a43be0-model_74.json" What the heck is going on here? see video. Shouldn't it extend the body into the cut cylinder? not make a positive cylinder half?
+(attaches a screencast and model_74: a pull that made a positive half cylinder where the human expected the body to extend into the cut cylinder)
