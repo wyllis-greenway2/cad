@@ -12,3 +12,5 @@
 - The kernel's 100 ms is two steps: the pull itself 30 ms (two booleans) and **the round made again after it 60 to 70 ms**, because this round does not fit as a smooth one and is made "as a region" by two more booleans. A push is 69 ms. The steps before are kept and cost nothing. Rough and lite save little here (100 ms against 115 for the whole answer).
 - With the face carried (`CARRY=1`) the drawn wall is where the arrow is in every frame sampled, and the frame time does not change (median 19 ms with and without). The round beside the wall waits for the next answer (a tenth of a second).
 - Not tried: asking ahead of the arrow; `model_90`; a large model (the carried copy of the mesh is made each frame the value changes; left out above 200000 points); a face whose plane holds other faces over the same place.
+
+**Since `in_2550`:** the switch is on by default (`?preview=tool` turns it off), the pulled face and its round are lit (`litFace`), and `two-pulls.mjs` (written, not run: refused) is the page check of a first and a second pull. `measure.mjs`'s `KO` and `CARRY` now only matter when set against the default.

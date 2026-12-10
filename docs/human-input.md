@@ -9937,3 +9937,10 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2548 — 2026-12-10 — directive
 > I think the other old one was actually better, maybe we can just stabalize it more so it doesn't have these spike problems and teal surface selection problems?
 (taken to mean: keep the sampled tool, the teal one that carries the round, mend its spike and stop it alternating with the kernel's grey picture)
+
+## in_2549 — 2026-12-10 — question
+> when I operate the cad program not in preview=kernel, it still has the two types, the first pull and then the second pull, the second pull seems to be more stable, what does that use?
+(answered: the kernel's own answer for each value, drawn as it arrives; a second pull edits the step the first made)
+
+## in_2550 — 2026-12-10 — directive
+> okay can we try using exactly that method, and can we just smooth the transition in frames? because the frame transitions are pretty chunky, and can we make it select the surface like the first method where it makes the surface and the chamfer/fillet teal?

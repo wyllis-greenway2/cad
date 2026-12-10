@@ -616,12 +616,13 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const annotationsPresent = !busy; // (the bubbles are the only user of `avoid`: none are shown while a tool or operation runs)
   const listOpen = s.panel === "history" || s.panel === "sketches" || s.panel === "bodies"; // (the list the notice points at is open: the sketch's row is there to see, `in_2003`)
   askRegionEarly(s, shownOp);
+  const drawnNow = carried(s, outcome.kernel?.mesh ?? null); // (with the kernel's answers alone: the last answer, its pulled face carried to the arrow)
   const toolNow = shown ? toolOf(s, outcome.kernel?.mesh ?? null, outcome.kernel && !outcome.kernel.stale && outcome.kernel.mesh && outcome.kernel.mesh.triangles.length ? outcome.kernel.mesh : null) : null;
   const previewNow = mergedGuides(withMeasure(withGhost(previewFor(sc, s.tool), s, shown && !outcome.kernel?.stale ? outcome.kernel?.mesh ?? null : null) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : moveArrows.length ? { segments: [], guides: moveArrows, circle: null, cursor: null } : null), s.fieldFocus ? measureLine(shownOp, s.grab) : null)); // (drawn above the notices: a ghost on the screen is the answer to the pointer, so the working sign keeps away while one is shown, `dec_arrow_ghost`)
   return {
     scene: sc,
-    mesh: toolNow ? toolNow.mesh : carried(s, outcome.kernel?.mesh ?? null),
-    pending: toolNow ? toolNow.tool : null,
+    mesh: toolNow ? toolNow.mesh : drawnNow,
+    pending: toolNow ? toolNow.tool : litFace(s, drawnNow),
     bodyMatrix,
     hiddenEdges: false, // (the body's edges behind a face were drawn faintly while a tool was armed: a half see-through body; the body is as it is, `in_2152`)
     behindPlane: null, // (the far side of the sketch plane drawn faintly, `in_1045`: not any more, `in_2152`)
@@ -895,15 +896,16 @@ const GHOST_RIM_MAX = 600; // (each line of the outline is a thing of its own, m
  * points of the walls that end on it, are moved by what is missing. Nothing else is moved: a round beside the face waits for the next answer. Exact again at every answer.
  */
 type DrawnBody = NonNullable<KernelResult["mesh"]>;
-const carryFound = new WeakMap<object, { key: string; d: number | null; points: number[]; sharp: number[] }>();
+const carryFound = new WeakMap<object, { key: string; d: number | null; points: number[]; sharp: number[]; tris: number[] }>();
 let carryLast: { of: object; key: string; delta: number; out: DrawnBody } | null = null;
 function carried(s: AppState, mesh: KernelResult["mesh"]): KernelResult["mesh"] {
   const op = s.op;
-  if (!mesh || !settings.preview.kernelOnly || !settings.preview.carry || !op || op.kind !== "pushpull" || op.curved || op.face?.kind === "wall" || !op.normal || !op.origin || !s.drag || !("handle" in s.drag) || (op.faces && op.faces.length > 1)) return mesh;
+  if (!mesh || !settings.preview.kernelOnly || !op || op.kind !== "pushpull" || op.curved || op.face?.kind === "wall" || !op.normal || !op.origin || !s.drag || !("handle" in s.drag) || (op.faces && op.faces.length > 1)) return mesh;
   const value = valueOf(op) ?? op.value;
   if (value === null || value === undefined || mesh.vertices.length > 600000) return mesh;
   const n = op.normal, v = mesh.vertices, t = mesh.triangles;
-  const before = sceneOf(op.made ? undone(s.session) : s.session);
+  // (a pull that changes a step already made, `op.edit`: the face is the scene's own now and nothing is carried, since how far the arrow's value is from the answer's is not known here; the face is still found, to be lit)
+  const before = sceneOf(op.made && !op.edit ? undone(s.session) : s.session);
   const part = before.parts[op.parts[0]!];
   const fm = part && (part.kind === "plane" || part.kind === "face") ? (part as { mesh?: number[] }).mesh : undefined;
   if (!fm || fm.length < 9) return mesh;
@@ -937,10 +939,11 @@ function carried(s: AppState, mesh: KernelResult["mesh"]): KernelResult["mesh"] 
       const sh = mesh.sharp;
       if (sh) for (let i = 0; i + 2 < sh.length; i += 3) if (keys.has(`${Math.round(sh[i]! * 1e4)},${Math.round(sh[i + 1]! * 1e4)},${Math.round(sh[i + 2]! * 1e4)}`)) sharp.push(i);
     }
-    found = { key, d, points, sharp };
+    found = { key, d, points, sharp, tris: d !== null ? by.get(d)!.tris : [] };
     carryFound.set(mesh, found);
+    carriedOf.set(mesh, mesh);
   }
-  if (found.d === null) return mesh;
+  if (found.d === null || op.edit || !settings.preview.carry) return mesh;
   const delta = d0 + value - found.d;
   if (Math.abs(delta) < 1e-6) return mesh;
   if (carryLast && carryLast.of === mesh && carryLast.key === key && carryLast.delta === delta) return carryLast.out;
@@ -950,7 +953,42 @@ function carried(s: AppState, mesh: KernelResult["mesh"]): KernelResult["mesh"] 
   if (sharp && found.sharp.length) { sharp = new Float32Array(sharp); for (const i of found.sharp) { sharp[i] = sharp[i]! + n[0] * delta; sharp[i + 1] = sharp[i + 1]! + n[1] * delta; sharp[i + 2] = sharp[i + 2]! + n[2] * delta; } }
   const out: DrawnBody = { ...mesh, vertices, ...(sharp ? { sharp } : {}) };
   carryLast = { of: mesh, key, delta, out };
+  carriedOf.set(out, mesh);
   return out;
+}
+/** the kernel's answer a drawn body was carried from (itself when nothing was moved) */
+const carriedOf = new WeakMap<object, object>();
+let litMemo: { of: object; n: string; tool: ToolFrame } | null = null;
+/**
+ * What is lit while a face is pulled with the kernel's answers alone (`in_2550`): the face where it is drawn, with the round or chamfer it carries, in the look of a selected surface, as the tool of the other way lit them. A tool
+ * with no volume: only its moving surface and that surface's outline. Found in the drawn body itself (`sweepOf`: the flat patch and every slope that touches it), so it is what the kernel made.
+ */
+function litFace(s: AppState, drawn: KernelResult["mesh"]): ToolFrame | null {
+  const op = s.op;
+  if (!drawn || !op || !op.normal || !settings.preview.kernelOnly || !s.drag || !("handle" in s.drag)) return null;
+  const from = carriedOf.get(drawn), found = from ? carryFound.get(from) : undefined;
+  if (!found || !found.tris.length) return null;
+  const nk = op.normal.join(",");
+  if (litMemo && litMemo.of === drawn && litMemo.n === nk) return litMemo.tool;
+  const v = drawn.vertices, t = drawn.triangles;
+  const face: number[] = [];
+  for (const k of found.tris) for (let j = 0; j < 3; j++) { const i = t[k + j]! * 3; face.push(v[i]!, v[i + 1]!, v[i + 2]!); }
+  const sw = t.length <= 600000 ? sweepOf(drawn, face, op.normal, true) : null;
+  const tris = sw ? sw.tris : face;
+  // the outline: the sides that only one of the lit triangles has
+  const at = (i: number) => `${Math.round(tris[i]! * 1e4)},${Math.round(tris[i + 1]! * 1e4)},${Math.round(tris[i + 2]! * 1e4)}`;
+  const sides = new Map<string, number[] | null>();
+  for (let i = 0; i + 8 < tris.length; i += 9) for (const [a, b] of [[0, 3], [3, 6], [6, 0]] as const) {
+    const [ka, kb] = [at(i + a), at(i + b)];
+    if (ka === kb) continue;
+    const key = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+    sides.set(key, sides.has(key) ? null : [tris[i + a]!, tris[i + a + 1]!, tris[i + a + 2]!, tris[i + b]!, tris[i + b + 1]!, tris[i + b + 2]!]);
+  }
+  const lines: number[] = [];
+  for (const e of sides.values()) if (e) lines.push(...e);
+  const tool: ToolFrame = { kind: "add", positions: new Float32Array(0), lines: new Float32Array(0), moving: Float32Array.from(tris), movingLines: Float32Array.from(lines), mode: "boolean", base: null, drop: null, dropKey: "" };
+  litMemo = { of: drawn, n: nk, tool };
+  return tool;
 }
 
 let flatFaceMemo: { scene: Scene; key: string; tris: number[]; rim: [Vec3, Vec3][] } | null = null;
@@ -1016,7 +1054,7 @@ function regionState(op: Op, before: Session, baseMesh: NonNullable<KernelResult
 }
 /** The region is asked for as soon as a flat face's arrow is shown, so that it is there when the arrow is pressed (`in_2532`). Nothing is drawn from it here. */
 function askRegionEarly(s: AppState, op: Op | null): void {
-  if (!op || op.kind !== "pushpull" || op.edit) return;
+  if (!op || op.kind !== "pushpull" || op.edit || settings.preview.kernelOnly) return;
   const before = op.made ? undone(s.session) : s.session;
   const k = before.outcome.kernel;
   if (k && !k.stale && k.mesh && k.mesh.triangles.length) regionState(op, before, k.mesh, false);
