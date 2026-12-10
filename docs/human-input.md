@@ -9754,6 +9754,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > move on to the sweep gaps
 (answers the list of what was left: the tiny-value sweep's gaps are the offset operation, sketch-side tiny numbers, long models and rounds on a ring of edges)
 
-## in_2495 — 2026-12-10 — approval
+## in_2497 — 2026-12-10 — approval
 > yes run model_91 and the older models
 (answers the ask to run model_91 and the older saved models once, to see whether the new refusal in the round wall lookup shows up)
