@@ -942,9 +942,10 @@ function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3
 let stretchMemo: { mesh: object; key: string; found: { indices: Int32Array; shown: number } | null } | null = null;
 function stretchOf(s: AppState, mesh: KernelResult["mesh"] | null): Stretch | null {
   const op = s.op;
-  if (!op || op.kind !== "pushpull" || !mesh || !s.drag || !("handle" in s.drag) || !op.value || (op.faces && op.faces.length > 1)) return null;
+  if (!op || (op.kind !== "pushpull" && op.kind !== "extrude") || !mesh || !s.drag || !("handle" in s.drag) || !op.value || (op.faces && op.faces.length > 1)) return null;
   // (a pull that edits a step already made, the depth of the extrude the face ends or the radius of the circle the post stands on, moves the same points: only an edit that moves the wall's axis or is not a face moving is left to the ghost)
-  if (op.edit && op.edit.kind !== "depth" && !(op.edit.kind === "radius" && !op.edit.arc)) return null;
+  const follows = op.edit?.kind === "depth" || op.edit?.kind === "stepDepth" || op.edit?.kind === "side"; // (a face that is the end of an extrusion or of a prism, or the side of an extruded sketch: the step that made it changes, so what was made after it, a chamfer or a round on its edge, is made again and goes with it)
+  if (op.edit && !follows && !(op.edit.kind === "radius" && !op.edit.arc)) return null;
   const c = op.curved;
   if (op.face?.kind === "wall") {
     if (!c) return null;
@@ -955,8 +956,9 @@ function stretchOf(s: AppState, mesh: KernelResult["mesh"] | null): Stretch | nu
     return f ? { mesh, indices: f.indices, mode: "radial", axis: c.axis as 0 | 1 | 2, centre: c.center, radius: Math.max(0.01, c.radius + (c.convex ? op.value : -op.value)), shown: f.shown } : null;
   }
   if (!op.normal || !flatGhost(s)) return null; // (flatGhost has found the face's triangles as the scene had them before the step)
-  const key = `flat|${op.parts.join(",")}|${op.normal.join(",")}`;
-  if (!stretchMemo || stretchMemo.mesh !== mesh || stretchMemo.key !== key) stretchMemo = { mesh, key, found: flatStretch(mesh, flatGhostMemo?.tris ?? [], op.normal) };
+  const carry = follows;
+  const key = `flat|${op.parts.join(",")}|${op.normal.join(",")}|${carry}`;
+  if (!stretchMemo || stretchMemo.mesh !== mesh || stretchMemo.key !== key) stretchMemo = { mesh, key, found: flatStretch(mesh, flatGhostMemo?.tris ?? [], op.normal, carry) };
   const f = stretchMemo.found;
   return f ? { mesh, indices: f.indices, mode: "shift", n: op.normal, by: op.value - f.shown, shown: f.shown } : null;
 }

@@ -9355,3 +9355,42 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2400 — 2026-12-10 — approval
 > yes run the check on those
 (answers the offer to run the targeted check: a post and a hole moved sideways, and the 15 fixtures that still refused Move)
+
+## in_2401 — 2026-12-10 — directive
+> do the 3D selection one first
+(answers which of the three open items to do first: going 3D in sketch mode must keep the selection)
+
+## in_2402 — 2026-12-10 — rejection
+> Okay it is extremely shaky, and unstable feeling, I think we need to code this better, first off the ghost still shows up randomly all the time even when it wouldn't be an occluded operation. Also when it is just the body appearance or the ghost appearance it shakes allot. it seems to flash back to prior steps for an instant and then pickup where it left off.  Look at these videos.
+(the direct move of rule 7 still shakes and the ghost still shows when nothing is hidden; two videos)
+
+## in_2403 — 2026-12-10 — question
+> are these good root cause fixes? why is the glue ghost appearing at all in operations that are not occluded?
+
+## in_2404 — 2026-12-10 — question
+> it doesn't sound like a bad default to have the ghost show up if the face search failed, but then why is the face search constantly failing?
+
+## in_2405 — 2026-12-10 — approval
+> yes, run that diagnostic
+(answers the offer of one scratch diagnostic of when the stretch is not applied during a drag)
+
+## in_2406 — 2026-12-10 — rejection
+> I just drew a cylinder first, which was really shaky and sometimes flashed a ghost, then I added a chamfer to that cylinder and pulled the top surface, then it persistently had a blue ghost, and was still shaky
+
+## in_2407 — 2026-12-10 — directive
+> isn't there a simpler fix here? also isn't are face search stuff being dumb? there is clearly a face, and it is clearly found and operated on, the chamfer is an edge decoration and added after the move. I feel like we have deeper problems here, it should be easy to have our render and ghost rules work off one or two simple rules not 5, we shouldn't need so many edge case exceptions.
+
+## in_2408 — 2026-12-10 — question
+> Will this make editing feel fast and smooth and responsive without shaking and ghosts flickering?
+
+## in_2409 — 2026-12-10 — approval
+> yes, amend rule 7 and build it
+(approves the two rules: the drawn body is the kernel's last answer with the pulled face and what is joined to it moved, for push / pull and extrude alike; the ghost only where the operation is mostly hidden)
+
+## in_2410 — 2026-12-10 — directive
+> there is no deselect on left click that I am aware of either. lets do the body faces after plane deletion, world planes cannot be deleted so this isnt a problem, lets verify the other rules
+(withdraws the left-click deselect report; asks for sketches on a body's faces to stay when the body goes, and for the other sketch mode rules to be checked)
+
+## in_2411 — 2026-12-10 — rejection
+> Why is it still doing ghost when you pull edge next to chamfer? cant it just show the regular body moving?
+(a screenshot: a box with a chamfered edge, a side face pulled, the teal ghost drawn)

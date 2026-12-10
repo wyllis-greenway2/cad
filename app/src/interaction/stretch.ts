@@ -39,10 +39,39 @@ function neighboursOk(mesh: DrawnMesh, moved: Int32Array, ok: (nx: number, ny: n
 }
 
 /**
+ * The points that follow a pulled face when its neighbours follow it: from the face's points, every triangle that is neither a wall (all its normals run along the plane) nor a flat face of the same plane (all its normals along the pull) is a slope (a chamfer's, a
+ * round's), and all of its points go with the face, found again from those, until no slope is left touching. A wall is not entered: its points at the moved places move, its far end stays, so it stretches.
+ */
+function carried(mesh: DrawnMesh, moved: Int32Array, n: Vec3): Int32Array {
+  const v = mesh.vertices, nr = mesh.normals, t = mesh.triangles;
+  const dot = (i: number): number => Math.abs(nr[3 * i]! * n[0] + nr[3 * i + 1]! * n[1] + nr[3 * i + 2]! * n[2]);
+  const at = new Set<string>();
+  const add = (i: number): boolean => { const k = keyOf(v[3 * i]!, v[3 * i + 1]!, v[3 * i + 2]!); if (at.has(k)) return false; at.add(k); return true; };
+  for (const i of moved) add(i);
+  const slopes: number[] = [];
+  for (let k = 0; k + 2 < t.length; k += 3) {
+    const d = [dot(t[k]!), dot(t[k + 1]!), dot(t[k + 2]!)];
+    if (d.every((x) => x < 1e-3) || d.every((x) => x >= 0.999)) continue; // (a wall, or a flat face across the pull)
+    slopes.push(k);
+  }
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const k of slopes) {
+      const ids = [t[k]!, t[k + 1]!, t[k + 2]!];
+      if (!ids.some((i) => at.has(keyOf(v[3 * i]!, v[3 * i + 1]!, v[3 * i + 2]!)))) continue;
+      for (const i of ids) if (add(i)) grew = true;
+    }
+  }
+  const out: number[] = [];
+  for (let i = 0; i < v.length / 3; i++) if (at.has(keyOf(v[3 * i]!, v[3 * i + 1]!, v[3 * i + 2]!))) out.push(i);
+  return Int32Array.from(out);
+}
+
+/**
  * A flat face pulled or pushed (`face`: the triangles it had before the step, flat xyz; `n`: its outward normal). Found in the picture as the vertices that face the same way and stand in one plane over the same footprint; the picture may
  * be an earlier size of the same pull, so where it stands (`shown`, along `n` from the face before) is worked out from it.
  */
-export function flatStretch(mesh: DrawnMesh, face: readonly number[], n: Vec3): { indices: Int32Array; shown: number } | null {
+export function flatStretch(mesh: DrawnMesh, face: readonly number[], n: Vec3, carry = false): { indices: Int32Array; shown: number } | null {
   if (face.length < 9) return null;
   // the footprint of a face: the box of its points as they lie over the plane (without their height along the normal). The picture may be tessellated differently from the scene's face (a rough picture has fewer points on a
   // round edge), so faces are told apart by that box and not by their points.
@@ -74,8 +103,11 @@ export function flatStretch(mesh: DrawnMesh, face: readonly number[], n: Vec3): 
     if (!best || Math.abs(h / KEY - d0) < Math.abs(best.h / KEY - d0)) best = { h, seed };
   }
   if (!best) return null;
-  const moved = sharing(mesh, best.seed);
-  if (!neighboursOk(mesh, moved, (x, y, z) => Math.abs(x * n[0] + y * n[1] + z * n[2]) < 1e-3)) return null; // (a chamfer or a slope beside it: it would be skewed, not carried on until it meets the plane)
+  let moved = sharing(mesh, best.seed);
+  // what goes with the face: when the history makes the neighbours follow it (`carry`: the pull changes the step that made the face, so a chamfer or a round on its rim is made again at the new place) the slopes joined to it move whole with it, and the
+  // walls under them stretch; when it does not (a prism is added) a slope beside it would be skewed, and the picture is not made.
+  if (carry) moved = carried(mesh, moved, n);
+  else if (!neighboursOk(mesh, moved, (x, y, z) => Math.abs(x * n[0] + y * n[1] + z * n[2]) < 1e-3)) return null;
   return { indices: moved, shown: best.h / KEY - d0 };
 }
 

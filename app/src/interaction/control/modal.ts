@@ -130,7 +130,7 @@ function beginTool(s0: AppState, kind: ToolKind, now: number, over: Ref | null =
   const fill = model === "wheel" ? fillOf(s) : null;
   if (fill) return { ...s, tool: { ...make(), plane: worldRef("XY"), points: [fill.center], cursor: fill.center, sized: true, fill, model: { ...armModel("wheel").model!, typed: [String(Math.round(2 * fill.radius * 100) / 100), ...armModel("wheel").model!.typed.slice(1)], focus: true } }, op: null, menu: null }; // (a round object is selected: the wheel fills it, `dec_hub_spoke`)
   // a drawing tool begun with something of one sketch selected enters that sketch and goes on in it (`in_2021`, `in_2022`): the sketch is opened as its pencil opens it, and the tool is on its plane
-  const into = !model && !cam && kind !== "gear" && !s.sketchOn?.edit && !s.op && !s.repeat ? sketchOfSelection(sceneOf(s.session), selectionOf(s.session)) : null;
+  const into = !model && !cam && kind !== "gear" && !s.op && !s.repeat ? otherSketch(s) : null;
   if (into) { const opened = doSketchEdit({ ...s, tool: null }, into.id, now); if (opened.sketchOn?.edit) return { ...opened, tool: { ...make(), plane: opened.sketchOn.ref }, op: null, menu: null }; }
   const armed: AppState = { ...s, tool: make(), op: null, menu: null };
   const { plane, onSketch } = sketchPlane(s, over);
@@ -503,7 +503,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   // the pencil of the ring opened (`in_1385`, `in_1387`): sketch mode begins at once on the plane under the right click, else the plane or face selected: the view square to it (cut along it only if the cut icon is on, `in_2143`), the ring staying open on the tools; with neither it says so
   if (id === "sketch:open") {
     const get = lookup(sceneOf(s.session));
-    const into = !s.sketchOn?.edit && !s.op && !s.repeat ? sketchOfSelection(sceneOf(s.session), selectionOf(s.session)) : null;
+    const into = !s.op && !s.repeat ? otherSketch(s) : null;
     if (into) { const opened = doSketchEdit({ ...s, menu: null, tool: null }, into.id, now); if (opened.sketchOn?.edit) return { ...opened, menu: s.menu }; } // (part of one sketch selected: the pencil goes into that sketch, as a drawing tool does, `in_2021`)
     const sketchIds = new Set(selectionOf(s.session).map((r) => sceneOf(s.session).parts[r]).filter((p) => p?.origin === "drawn" && p.sketch).map((p) => p!.sketch));
     if (sketchIds.size > 1) return { ...s, session: { ...s.session, message: "the selection is in more than one sketch: select parts of one sketch to edit it" } };
@@ -804,6 +804,11 @@ const sketchOfStep = (sc: ReturnType<typeof sceneOf>, id: string): string | null
  * the sketch is shown if a step had hidden it, and what is drawn from now belongs to it, until Exit sketch (or Escape with nothing else open, or a body made from it).
  */
 /** A tool that was armed stays armed when its sketch is changed to the one it was offered (`in_2151`): it goes on in that sketch's plane. */
+/** the sketch the selection is part of when it is not the one open now: going into it leaves the open one (`in_2397`; the open sketch is never entered again) */
+function otherSketch(s: AppState): { id: string; plane: Ref } | null {
+  const k = sketchOfSelection(sceneOf(s.session), selectionOf(s.session));
+  return k && k.id !== (s.sketchOn?.edit?.id ?? (s.sketchOn ? s.session.sketchNow?.id : undefined)) ? k : null;
+}
 function keepTool(before: AppState, after: AppState): AppState { return before.tool && after.sketchOn?.edit && !after.tool ? { ...after, tool: { ...before.tool, plane: after.sketchOn.ref, points: [] } } : after; }
 function doSketchEdit(s: AppState, kid: string, now: number): AppState {
   const sc = sceneOf(s.session);

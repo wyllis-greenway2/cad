@@ -293,10 +293,12 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
         const leaving = new Set<Ref>(refs0), keptSteps = scene.steps.filter((st) => !steps.includes(st));
         const planes = Object.values(scene.parts).filter((q) => q.kind === "plane" && q.origin === "drawn" && !q.movable && !leaving.has(q.ref) && Object.values(scene.parts).some((x) => leaving.has(x.ref) && (x as { plane?: Ref | null }).plane === q.ref) && !Object.values(scene.parts).some((x) => !leaving.has(x.ref) && x.kind !== "face" && (x as { plane?: Ref | null }).plane === q.ref) && !keptSteps.some((st) => JSON.stringify(st).includes(q.ref))).map((q) => q.ref);
         const refs = [...refs0, ...planes]; 
+        // the planes drawn on a face of a body that goes stay where they are, free: the sketch on them stays (`in_2399`)
+        const freed = Object.values(scene.parts).filter((q) => q.kind === "plane" && q.origin === "drawn" && !!q.onBody && !!q.body && ids.has(q.body) && !refs.includes(q.ref)).map((q) => q.ref);
         const mates = scene.relations.filter((r) => r.kind === "mate" && r.parts.some((q) => whole.includes(q))).map((r): Command => ({ type: "removeRelation", id: r.id })); // (a mate of a body that is deleted goes with it, `in_315`)
         const drops = [...dropped].map(([id, tools]): Command => ({ type: "setStepParams", id, params: { drop: [...String(scene.steps.find((x) => x.id === id)?.params.drop ?? "").split(",").filter(Boolean), ...tools].join(",") } }));
         const skipCmds = [...skips].map(([id, n]): Command => ({ type: "setStepParams", id, params: { skip: [...new Set([...String(scene.steps.find((x) => x.id === id)?.params.skip ?? "").split(",").filter(Boolean).map(Number), ...n])].sort((a, b) => a - b).join(",") } }));
-        return { type: "batch", commands: [...mates, ...drops, ...skipCmds, ...[...steps].reverse().map((st): Command => ({ type: "removeStep", id: st.id })), ...(refs.length ? [{ type: "deleteParts", refs } as Command] : [])] };
+        return { type: "batch", commands: [...mates, ...drops, ...skipCmds, ...[...steps].reverse().map((st): Command => ({ type: "removeStep", id: st.id })), ...(refs.length ? [{ type: "deleteParts", refs } as Command] : []), ...(freed.length ? [{ type: "freePlanes", refs: freed } as Command] : [])] };
       },
     });
   } else {
