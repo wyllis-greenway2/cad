@@ -9657,3 +9657,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2478 — 2026-12-10 — approval
 > yes extend the sweep to those
 (answers the offer to extend the tiny-value sweep to extrude, offset, move, rotate, scale and rounds on bodies with several edges)
+
+## in_2479 — 2026-12-10 — approval
+> yes run the new body check
+(answers the ask to extrude the larger half ring as a new body instead of joined to the ring, to tell a bad prism from a bad join)
