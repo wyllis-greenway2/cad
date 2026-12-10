@@ -237,11 +237,15 @@ function edgeStep(scene: Scene, face: Plane): FaceEdit | null {
 
 const cornerMemo = new WeakMap<Plane, FaceEdit | null>();
 /**
- * A corner patch, the face where rounds meet (it is neither flat nor a cylinder), is the corner of every round that touches it, not of its own step alone (`dec_corner_rounds_together`, `in_2367`, `in_2369`): one number
- * changes them all to the same size, which is also the corner the kernel makes best (equal rounds meeting). A round face touches the patch when they share a point of their meshes; a step whose size is locked stays as it is.
+ * A corner patch, the face where rounds meet (a sphere, a torus or another surface that is neither flat nor a cylinder), is the corner of every round that touches it, not of one step alone
+ * (`dec_corner_rounds_together`, `in_2367`, `in_2369`, `in_2375`): one number changes them all to the same size, which is also the corner the kernel makes best (equal rounds meeting). The rounds are the steps that
+ * made the faces that touch the patch (they share a point of their meshes; each face is told its step as it is on its own, `edgeStep`), and, when the patch's own step is known, the steps its edges name a round of or
+ * that name a round of it. The patch is found without its own size: a round saturated at a size its faces cannot take no longer has a face of that size. A step whose size is locked stays as it is. A cylinder (the
+ * round of one straight edge) is not a corner: it changes its own step only.
  */
 function cornerRounds(scene: Scene, face: Plane, own: FaceEdit | null): FaceEdit | null {
-  if (!own || own.kind !== "edgeSize" || !face.mesh || face.mesh.length < 9) return own;
+  if (!face.mesh || face.mesh.length < 9 || typeof face.rounded !== "string" || /^CYL/i.test(face.rounded)) return own;
+  if (own && own.kind !== "edgeSize") return own;
   const memo = cornerMemo.get(face);
   if (memo !== undefined) return memo;
   const box = (m: readonly number[]) => { const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i + 2 < m.length; i += 3) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k]!, m[i + k]!); hi[k] = Math.max(hi[k]!, m[i + k]!); } return { lo, hi }; };
@@ -253,26 +257,39 @@ function cornerRounds(scene: Scene, face: Plane, own: FaceEdit | null): FaceEdit
     for (let i = 0; i + 2 < m.length; i += 3) for (let j = 0; j + 2 < mine.length; j += 3) if (Math.abs(m[i]! - mine[j]!) < tol && Math.abs(m[i + 1]! - mine[j + 1]!) < tol && Math.abs(m[i + 2]! - mine[j + 2]!) < tol) return true;
     return false;
   };
-  const also: { step: string; value: number; d2?: number }[] = [];
-  const add = (id: string | undefined): void => {
-    if (!id || id === own.step || also.some((a) => a.step === id)) return;
+  const steps = new Map<string, { value: number; d2?: number; mode?: "fillet" | "chamfer" }>();
+  const take = (id: string | undefined): void => {
+    if (!id || steps.has(id)) return;
     const st = scene.steps.find((x) => x.id === id && x.type === "edgeMod");
     const value = Number(st?.params.value);
     if (!st || !(value > 0) || Number(st.params.locked) === 1) return;
     const d2 = st.params.d2 !== undefined ? Number(st.params.d2) : NaN;
-    also.push({ step: id, value, ...(Number.isFinite(d2) ? { d2 } : {}) });
+    steps.set(id, { value, ...(Number.isFinite(d2) ? { d2 } : {}), mode: st.params.mode === "chamfer" ? "chamfer" : "fillet" });
   };
-  // the steps the corner's own step names a round of among its edges (an edge along another round), and the steps that name a round of this one: those rounds meet it by what the steps say
-  const named = (text: unknown): string[] => [...String(text ?? "").matchAll(/x_(s_\d+):round/g)].map((m) => m[1]!);
-  for (const id of named(scene.steps.find((x) => x.id === own.step)?.params.enames)) add(id);
-  for (const st of scene.steps) if (st.type === "edgeMod" && named(st.params.enames).includes(own.step)) add(st.id);
-  // and the rounds whose faces touch the patch in the body as it is
-  for (const p of Object.values(scene.parts)) {
-    if (p.kind !== "plane" || p.origin !== "body" || p === face || !p.mesh || !p.stable) continue;
-    const id = /^x_(s_\d+):round/.exec(p.stable)?.[1];
-    if (id && touches(p.mesh)) add(id);
+  if (own?.kind === "edgeSize") {
+    take(own.step);
+    // what the patch's own step says: an edge along another round, and the steps that run along a round of this one
+    const named = (text: unknown): string[] => [...String(text ?? "").matchAll(/x_(s_\d+):round/g)].map((m) => m[1]!);
+    for (const id of named(scene.steps.find((x) => x.id === own.step)?.params.enames)) take(id);
+    for (const st of scene.steps) if (st.type === "edgeMod" && named(st.params.enames).includes(own.step)) take(st.id);
   }
-  const made: FaceEdit = also.length ? { ...own, also } : own;
+  // the steps of the faces that touch the patch
+  for (const p of Object.values(scene.parts)) {
+    if (p.kind !== "plane" || p.origin !== "body" || p === face || !p.mesh || p.curved || !(p.rounded || p.stable?.includes(":round"))) {
+      if (!(p.kind === "plane" && p.origin === "body" && p !== face && p.mesh && !p.curved && !p.rounded)) continue; // (a flat face: a chamfer's, found by its size below)
+    }
+    if (!touches(p.mesh!)) continue;
+    const made = /^x_(s_\d+):/.exec(p.stable ?? ""); // a face the round step itself made (a flat piece of a corner made in regions)
+    if (made && scene.steps.find((x) => x.id === made[1])?.type === "edgeMod") take(made[1]);
+    const e = p.rounded || p.stable?.includes(":round") || normalOfPlane(p).every((v) => Math.abs(v) < 0.9999) ? edgeStep(scene, p) : null;
+    if (e?.kind === "edgeSize") take(e.step);
+  }
+  if (!steps.size) { cornerMemo.set(face, own); return own; }
+  const ids = [...steps.keys()];
+  const primary = own?.kind === "edgeSize" && steps.has(own.step) ? own.step : ids.reduce((b, id) => (steps.get(id)!.value > steps.get(b)!.value ? id : b), ids[0]!);
+  const p0 = steps.get(primary)!;
+  const also = ids.filter((id) => id !== primary).map((id) => ({ step: id, value: steps.get(id)!.value, ...(steps.get(id)!.d2 !== undefined ? { d2: steps.get(id)!.d2! } : {}) }));
+  const made: FaceEdit = { kind: "edgeSize", step: primary, value: p0.value, ...(p0.d2 !== undefined ? { d2: p0.d2 } : {}), mode: p0.mode ?? "fillet", ...(also.length ? { also } : {}) };
   cornerMemo.set(face, made);
   return made;
 }
