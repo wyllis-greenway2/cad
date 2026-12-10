@@ -9,6 +9,8 @@ const isDegrees = (u: string): boolean => u === "deg" || u === "°";
 export interface ChipHandlers {
   /** a field's text changed by typing in the bubble */
   entry(field: number, text: string): void;
+  /** the focus is in (or has left) a number box of the bubble (`in_2402`): what the number measures is drawn only while it is in */
+  focus?(on: boolean): void;
   /** the lock by the number of a pull, a push or a round was pressed (`in_2066`) */
   opLock(): void;
   enter(): void;
@@ -84,7 +86,8 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
           input.autocomplete = "off";
           input.title = `${f.label} (${isDegrees(f.unit ?? unit) ? "°" : f.unit ?? unit}): type a number and press Enter`;
           input.style.cssText = `width:${fields.length > 1 ? 46 : 54}px;font:600 13px system-ui,sans-serif;text-align:center;border:none;outline:none;background:transparent;padding:0`;
-          input.addEventListener("focus", () => input.select());
+          input.addEventListener("focus", () => { input.select(); h.focus?.(true); });
+          input.addEventListener("blur", () => h.focus?.(false));
           input.addEventListener("input", () => h.entry(f.index ?? i, input.value));
           input.addEventListener("keydown", (ev) => {
             ev.stopPropagation(); // the keys typed here are for this bubble

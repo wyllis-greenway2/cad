@@ -123,6 +123,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   if ((i.type === "click" || i.type === "dragEnd") && next.snapped.length) next = { ...next, snapped: [] };
   if (next.bodySnap.length && !next.drag) next = { ...next, bodySnap: [] };
   if (next.session.message?.endsWith("Exit sketch closes it.") && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, session: { ...next.session, message: null } }; // (the note that a sketch is open gives way to what is selected, which may offer another sketch, `in_2397`)
+  if (next.fieldFocus && !next.op) next = { ...next, fieldFocus: false }; // (the box is gone with its operation)
   if (next.offersAll && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, offersAll: false }; // (the whole list was asked for that selection, `in_1926`)
   if (next.resume && !RESUMING.has(i.type)) next = { ...next, resume: null }; // only a click, or moving the view, keeps "sketching goes on" waiting for a vertex
   // the hidden sketch of a plane is shown while a tool begun on the edge of a body sketches in it (`in_211`)
@@ -335,6 +336,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
       return doTyped(s, i.key === "ArrowLeft" || i.key === "ArrowRight" ? "Tab" : i.key);
     }
     case "entry": return doEntry(s, i.field, i.text);
+    case "fieldFocus": return s.fieldFocus === i.on ? s : { ...s, fieldFocus: i.on };
     case "repeatApply": return doRepeatApply(s);
     case "repeatCancel": return doRepeatCancel(s);
     case "previewAt": return s.preview ? { ...s, preview: { ...s.preview, at: Math.min(1, Math.max(0, Number.isFinite(i.at) ? i.at : 0)) } } : s;

@@ -114,6 +114,8 @@ export type Intent =
   | { type: "paramRemove"; name: string }
   /** the text of a field of the value box changed (a tool's field, or the operation's one number) */
   | { type: "entry"; field: number; text: string }
+  /** the focus went into or out of a number box of an operation's bubble (`in_2402`) */
+  | { type: "fieldFocus"; on: boolean }
   /** the Apply and Cancel buttons of a repeat being set up (`in_141`) */
   | { type: "repeatApply" }
   | { type: "repeatCancel" };

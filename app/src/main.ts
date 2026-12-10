@@ -97,6 +97,7 @@ const statusEl = document.getElementById("status")!;
 const view = createView(host);
 const chipHandlers = {
   entry: (field: number, text: string) => dispatch({ type: "entry", field, text }),
+  focus: (on: boolean) => dispatch({ type: "fieldFocus", on }),
   opLock: () => dispatch({ type: "runAction", id: "op:lock" }),
   swap: (to: "fillet" | "chamfer") => dispatch({ type: "sizeKind", kind: to }), // (the button on a fillet or chamfer's bubble, `in_2131`)
   enter: () => {

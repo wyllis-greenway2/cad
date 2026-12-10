@@ -9438,3 +9438,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2422 — 2026-12-10 — approval
 > I will take your recommendation
 (answers the offer: the round side of a body takes a flat plane touching it at the clicked point, its normal the way the surface looks out there; edges keep the plane square to the curve)
+
+## in_2423 — 2026-12-10 — directive
+> okay it seems to work. One small edit, when you click a surface there is a pull arrow and then an amber dashed line and circles showing measured depth of the click point. Can we have it so that that amber dashed line and circles don't show up until you focus into the depth input box?
+(approves the sketch on a round side as working; asks the dashed line and circles that a pull's number measures to show only once the focus is in the depth box)
