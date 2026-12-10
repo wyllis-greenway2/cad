@@ -87,7 +87,7 @@ function atJoint(rims: Rim[], R: Rim, p: Vec3): boolean {
 /**
  * An arc drawn between two points that lie on one circle of a body (a rim) follows that circle: the middle point the kernel is given for it is the rim's own, of the arc of the rim that lies on the side the drawn middle
  * does, not the drawn middle. The corners were put on the rim exactly but a drawn arc between them was left as drawn (a smaller circle through the same two points, centre off the rim's), so a half ring drawn on a ring's
- * face stood off the ring's walls: a ledge outside and a notch in the bore. Null when the two ends are not on one rim, or the middle already is on it (`in_2515`).
+ * face stood off the ring's walls: a ledge outside and a notch in the bore. Null when the two ends are not on one rim, or the middle already is on it (`in_2525`).
  */
 function snapArcMid(rims: Rim[], pl: Plane, a: Vec3, b: Vec3, mid: Vec3): Vec3 | null {
   const pn = normalOfPlane(pl);

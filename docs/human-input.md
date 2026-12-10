@@ -9833,3 +9833,15 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2522 — 2026-12-10 — question
 > Why does it look so much like it is still a mesh, and why does it look so much like it still shoots off forever like the old one.
 (a new video of a pocket wall pull: a coarse curved piece and a very tall thin sheet; answered from the kernel's code: the region left out the scoop cut, and it was meshed coarsely)
+
+## in_2523 — 2026-12-10 — question
+> What is this?
+(with a screenshot and `model_95.json`: a half ring extruded from a ring's top face stands off the ring's walls, a ledge outside and a notch in the bore)
+
+## in_2524 — 2026-12-10 — question
+> I thought you fixed this problem?
+(asks whether the half ring problem was fixed; answered: the join error was, the hand-drawn arcs off the rim were not)
+
+## in_2525 — 2026-12-10 — approval
+> yes build it
+(answers the offer to make an arc between two points of one rim follow that rim)
