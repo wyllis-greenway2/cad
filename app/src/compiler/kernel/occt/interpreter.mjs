@@ -1234,7 +1234,9 @@ const OPS = {
         for (const f of fs) {
           // a round wall on the outline of the face with the air inside it (a notch or a channel along the edge, `in_2413`): the inside of its cylinder is air, not new material. Carried on, it need not meet the
           // moved plane at all (a scoop along the edge), so the face's own outline, swept along the normal, bounds the new material there
-          if (concaveWall(f)) { sweepOnly = true; continue; } // (it cuts the new material, below)
+          // (a wall whose axis runs along the push surrounds the face, as the wall of a hollow does its ceiling: it bounds the slab like any round wall, else a push up through the ceiling takes the whole slab, wall and all, and the top comes off)
+          const alongAxis = concaveWall(f) && (() => { const D = f._geomAdaptor().Cylinder().Axis().Direction(); return Math.abs(D.X() * n[0] + D.Y() * n[1] + D.Z() * n[2]) > 1 - 1e-6; })();
+          if (concaveWall(f) && !alongAxis) { sweepOnly = true; continue; } // (it cuts the new material, below)
           region = region.intersect(sideOf(f, false));
           if (!(measureVolume(region) > 1e-6)) break;
         }

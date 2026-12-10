@@ -9516,3 +9516,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2442 — 2026-12-10 — rejection
 > [Image: source: /tmp/claude-0/-home-user-cad/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/images/3.png] @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/b9f89f46-model_83.json" Now it does this. Also now if I apply the chamfers after hollowing a circle, then adjust a circle wall, it just entirely deletes the chamfer
 (a screenshot and model_83: the hollowed, chamfered cylinder has its top ring floating apart from the cup; and a chamfer made after a hollow vanishes when a round wall is adjusted)
+
+## in_2443 — 2026-12-10 — directive
+> @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/0a70b04d-model_84.json" Maybe the problem is related to this behavior that I noticed before your last changes. If you hollow a cylinder, then take the inner top surface and push up, it entirely separates the top off the cylinder, instead of just extending the circular surface upward.
+(model_84: a hollow cylinder, 2.5 wall, its cavity ceiling pushed up 0.5; the top comes off)
