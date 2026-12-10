@@ -9571,3 +9571,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2456 — 2026-12-10 — rejection
 > I thought we agreed that if a surface is not visible then it ghosts on move? this circle surface is visible the camera is staring at the front face, yet the back face is still showing through as ghost?
 (a screenshot of a cylinder whose diameter is dragged: the back half of the wall and the top are tinted although the front of the wall is in view)
+
+## in_2457 — 2026-12-10 — question
+> Why did the hollow operation on this model take a billion years and then not work?
+(with the saved model_86.json: asks why a hollow took so long and failed)
+
+## in_2458 — 2026-12-10 — approval
+> can you open the file and try to hollow 1 inward and see what happens and why it fails?
+(answers the offer of one diagnostic: open the saved file and hollow 1 mm inward)
