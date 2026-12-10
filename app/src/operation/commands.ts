@@ -34,6 +34,7 @@ export type Command =
   | { type: "placePlane"; ref: Ref; at: Vec3; u: Vec3; v: Vec3; /** switches the cut on or off (left as it is when absent) */ cut?: boolean; /** the side cut away is the other one (left as it is when absent) */ flip?: boolean; /** the invisible mode (left as it is when absent) */ hidden?: boolean }
   | { type: "setRadius"; ref: Ref; radius: number }
   | { type: "setSpline"; ref: Ref; /** the points between the ends, as along the chord and out from it (`Line.spline`) */ spline: [number, number][]; /** a half of a closed spline: the points of the closed curve either side (`Line.around`); absent leaves it as it is, null takes it away */ around?: { before: [number, number]; after: [number, number] } | null }
+  | { type: "freePlanes"; refs: Ref[] } // planes drawn on a body's face that stay where they are when the body goes: they no longer belong to it (`in_2399`)
   | { type: "deletePart"; ref: Ref }
   | { type: "deleteParts"; refs: Ref[] }
   | { type: "addRelation"; relation: Relation }
@@ -198,6 +199,11 @@ export function apply(s: Scene, c: Command): Result<Scene> {
       return ok({ ...s, parts: { ...s.parts, [c.ref]: { ...p, at: c.to } } });
     }
     case "stretch": return stretchScene(s, c.factors, c.pivot, { ...(c.body ? { body: c.body } : {}), ...(c.parts ? { parts: c.parts } : {}) });
+    case "freePlanes": {
+      const parts = { ...s.parts };
+      for (const r of c.refs) { const p = parts[r]; if (p?.kind === "plane" && p.onBody) { const { onBody: _a, body: _b, ...rest } = p as typeof p & { body?: string }; parts[r] = rest as typeof p; } }
+      return ok({ ...s, parts });
+    }
     case "placePlane": {
       const p = s.parts[c.ref];
       if (p?.kind !== "plane" || !p.section) return err(`${c.ref} is not a cross section plane`);

@@ -9387,6 +9387,10 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes, amend rule 7 and build it
 (approves the two rules: the drawn body is the kernel's last answer with the pulled face and what is joined to it moved, for push / pull and extrude alike; the ghost only where the operation is mostly hidden)
 
-## in_2410 — 2026-12-10 — rejection
+## in_2410 — 2026-12-10 — directive
+> there is no deselect on left click that I am aware of either. lets do the body faces after plane deletion, world planes cannot be deleted so this isnt a problem, lets verify the other rules
+(withdraws the left-click deselect report; asks for sketches on a body's faces to stay when the body goes, and for the other sketch mode rules to be checked)
+
+## in_2411 — 2026-12-10 — rejection
 > Why is it still doing ghost when you pull edge next to chamfer? cant it just show the regular body moving?
 (a screenshot: a box with a chamfered edge, a side face pulled, the teal ghost drawn)
