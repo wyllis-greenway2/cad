@@ -93,6 +93,7 @@ function endOfExtrusion(scene: Scene, face: Extract<ReturnType<typeof faceOf>, o
 /** The extruded circle whose wall this round face is, if exactly one is. */
 function wallOfCircle(scene: Scene, c0: Curved, where0?: readonly Vec3[]): FaceEdit | null {
   const found: FaceEdit[] = [];
+  const reach = new Map<Ref, (number | null)[] | null>();
   for (const st of scene.steps) {
     if (st.type !== "extrude") continue;
     const back = bodyToSketch(scene, st);
@@ -115,9 +116,15 @@ function wallOfCircle(scene: Scene, c0: Curved, where0?: readonly Vec3[]): FaceE
       if (Math.hypot(...sub(off, scale(axis, dot(off, axis)))) > 2e-3) continue;
       const rel = scene.relations.find((r) => r.kind === "diameter" && r.parts.length === 1 && r.parts[0] === ref && r.locked !== false);
       found.push({ kind: "radius", circle: ref, radius: part.radius, convex: c.convex, ...(rel ? { diameter: rel.id } : {}) });
+      // how far along its axis the step's solid reaches (for telling co-cylindrical circles apart, below)
+      const d0 = figureDepths(st)[0], p0 = dot(n, pl.at);
+      reach.set(ref, Number.isFinite(d0) && figuresOf(st).length === 1 ? [Math.min(p0, p0 + d0!), Math.max(p0, p0 + d0!), 0, c.lo, c.hi] : null);
     }
   }
-  return found.length === 1 ? found[0]! : null;
+  if (found.length === 1) return found[0]!;
+  // circles of one radius and one axis (the first prism's, and the one drawn on its top that later cuts are bounded by) are all candidates: the wall is the one whose prism reaches over the whole wall (`in_2383`)
+  const whole = found.filter((x) => { const r = x.kind === "radius" ? reach.get(x.circle) : null; return !!r && Number.isFinite(r[3]!) && r[3]! >= r[0]! - 1e-3 && r[4]! <= r[1]! + 1e-3; });
+  return whole.length === 1 ? whole[0]! : null;
 }
 
 /** The sphere of a revolved circle (a ball made by turning a disc about its diameter): the circle whose radius and middle the sphere has, if exactly one is; its radius is the sphere's (`in_2196`). */
