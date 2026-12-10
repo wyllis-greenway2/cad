@@ -9617,3 +9617,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2468 — 2026-12-10 — approval
 > yes write the provisional entry and build it in that order
 (answers the proposal: the ceilings audit, the cancel button, then heavy operations held until applied while fast ones keep applying on the drag)
+
+## in_2469 — 2026-12-10 — question
+> Why does this operation fail? The screenshot shows the preview, but when I drag end it fails
+(with model_89.json and a screenshot of the preview: a half ring extruded 11.1 from the top face of a ring, which fails when the drag ends)
+
+## in_2470 — 2026-12-10 — approval
+> yes run it and confirm the error
+(answers the offer to run the file and read the error)
