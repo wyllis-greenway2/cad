@@ -9548,3 +9548,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2450 — 2026-12-10 — approval
 > okay it seems to work now, should we hunt for other problems like this?
 (then, to my offer of a scripted sweep of edits made after rounds and hollows) yes run the sweep
+
+## in_2451 — 2026-12-10 — approval
+> yes fix the rank fallback first
+(answers the offer to fix the lost edge-name rank `#k` found by the sweep, then look at the volume losses and the body splits)

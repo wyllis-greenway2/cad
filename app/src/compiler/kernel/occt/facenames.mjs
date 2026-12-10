@@ -394,15 +394,20 @@ function namedEdgesOf(faces, given, alsoOf = new Map()) {
   return out;
 }
 
-/** The edges a step names, as the lines they are now (`dec_stable_reference_mechanism`): a reference with a `name` takes the ends and middle the body has for that name; a name the body has lost is an error, never another edge; a body with no names leaves the reference as it is. */
+/** The edges a step names, as the lines they are now (`dec_stable_reference_mechanism`): a reference with a `name` takes the ends and middle the body has for that name; a name the body has lost is an error, never another edge (but a lost rank `#k` means the edges between the same two faces); a body with no names leaves the reference as it is. */
 export function namedEdgeRefs(names, refs) {
   if (!names) return refs;
-  return refs.map((r) => {
-    if (!r?.name) return r;
+  return refs.flatMap((r) => {
+    if (!r?.name) return [r];
     const m = names.find((x) => x.name === r.name) ?? names.find((x) => x.also?.includes(r.name));
-    if (!m) throw new Error(`line not found (${r.name} is not an edge of the body any more)`);
     const { rank: _rank, sig: _sig, ...rest } = r;
-    return { ...rest, a: m.a, b: m.b, mid: m.mid };
+    if (m) return [{ ...rest, a: m.a, b: m.b, mid: m.mid }];
+    // The rank `#k` (the k-th of several edges between the same two faces) is lost when the number of pieces changes (a rim of two halves made one, or one cut in two): the edges between the same two faces are what the name
+    // means then, not another edge (a model whose wall was pulled lost its round to this)
+    const base = (n) => n.replace(/#\d+$/, "");
+    const same = names.filter((x) => base(x.name) === base(r.name) || x.also?.some((o) => base(o) === base(r.name)));
+    if (!same.length) throw new Error(`line not found (${r.name} is not an edge of the body any more)`);
+    return same.map((x) => ({ ...rest, name: x.name, a: x.a, b: x.b, mid: x.mid }));
   });
 }
 
