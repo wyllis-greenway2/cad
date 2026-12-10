@@ -9761,3 +9761,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2504 — 2026-12-10 — approval
 > prototype the press-time region and slice it on the card
 (authorizes the prototype in `prototypes/region-slice`; its run, with the kernel's interpreter patched by one temporary line, was taken as part of it)
+
+## in_2505 — 2026-12-10 — question
+> so is it all fixed then?
+(asks whether everything found has been fixed; answered with what is handled and what is not)
+
+## in_2506 — 2026-12-10 — directive
+> lets work on the not fixed stuff now
+(asks to work on what was left: the volume losses and body splits, the six old fixtures, tiny scale, the unknown causes)
