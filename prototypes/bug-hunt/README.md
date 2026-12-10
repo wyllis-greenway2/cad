@@ -27,3 +27,5 @@ In a page (needs `npx vite --port 5210` in `app/` and Playwright): `node ../prot
 **Not production code**; nothing in `app/` imports it.
 
 Since `in_2532`: `page-early-region.mjs` (written, not run) checks that the region is asked and ready before the arrow is pressed; `page-slow-region.mjs` should now show only the moved face, no spike.
+
+Since `in_2534`: `sampled-tool.mjs` (node, no page) prints the bounds of the sampled tool of model_97's wall for pushes and pulls; before the fix in `neighbours.ts` z ran to -1846 and 130.9, after it 10 to 25.

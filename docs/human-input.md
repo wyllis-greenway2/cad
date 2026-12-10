@@ -9877,3 +9877,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2533 — 2026-12-10 — directive
 > I ran zorin@Zorin:~/Documents/cad$ bash tools/preview.sh which I think is supposed to get your latest edits, then I loaded file 97 and pulled the face and it had the same spike
 (after the preview change of `in_2532`; before it the human asked "okay what next?" and was given a list, no decision made)
+
+## in_2534 — 2026-12-10 — directive
+> Okay its better, now it only has spike on first model load on first pull when I push inward.
+(with a screenshot: `model_97`'s wall pushed inward, value 18.28, the tool a tall spike through the body)

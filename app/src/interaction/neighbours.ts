@@ -44,6 +44,8 @@ function along(s: Surface, q: Vec3, u: Vec3): Vec3 {
   w[s.axis] = 0; o[s.axis] = 0;
   const a = o[0]! * o[0]! + o[1]! * o[1]! + o[2]! * o[2]!;
   if (a < 1e-12) return q;
+  // a direction that runs mostly along the cylinder's axis reaches its wall only far away, if at all (the foot of a round that ends on the wall: `model_97`'s spike, `in_2534`): the point goes across the axis instead, the way that does change its distance from it
+  if (a < 0.25) { const k = 1 / Math.sqrt(a); return along(s, q, [o[0]! * k, o[1]! * k, o[2]! * k]); }
   const b = 2 * (w[0]! * o[0]! + w[1]! * o[1]! + w[2]! * o[2]!), cc = w[0]! * w[0]! + w[1]! * w[1]! + w[2]! * w[2]! - s.r * s.r;
   const disc = b * b - 4 * a * cc;
   const l = disc < 0 ? -b / (2 * a) : (() => { const [r1, r2] = [(-b - Math.sqrt(disc)) / (2 * a), (-b + Math.sqrt(disc)) / (2 * a)]; return Math.abs(r1) <= Math.abs(r2) ? r1 : r2; })();
@@ -57,7 +59,16 @@ function along(s: Surface, q: Vec3, u: Vec3): Vec3 {
 export function surfacePoint(p: Vec3, h: number, n: Vec3, out: Vec3, ss: readonly Surface[]): Vec3 {
   const q0: Vec3 = [p[0] + n[0] * h, p[1] + n[1] * h, p[2] + n[2] * h];
   if (!ss.length || h === 0) return q0;
-  if (ss.length === 1) return along(ss[0]!, q0, out);
+  if (ss.length === 1) {
+    const s0 = ss[0]!;
+    // a pull across a cylinder's axis: a point of the outline on its wall keeps its height along the axis and goes round the wall (the rim of a round carried with the face is the same curve moved, `in_2534`), whichever way the outline faces there
+    if (s0.kind === "cyl" && Math.abs(n[s0.axis]!) < 1e-3) {
+      const o = [out[0], out[1], out[2]]; o[s0.axis] = 0;
+      const l = Math.hypot(o[0]!, o[1]!, o[2]!);
+      if (l > 1e-6) return along(s0, q0, [o[0]! / l, o[1]! / l, o[2]! / l]);
+    }
+    return along(s0, q0, out);
+  }
   const ref: Vec3 = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
   const e1r: Vec3 = [n[1] * ref[2] - n[2] * ref[1], n[2] * ref[0] - n[0] * ref[2], n[0] * ref[1] - n[1] * ref[0]];
   const l1 = Math.hypot(...e1r), e1: Vec3 = [e1r[0] / l1, e1r[1] / l1, e1r[2] / l1];
