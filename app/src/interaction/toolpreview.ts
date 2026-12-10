@@ -183,3 +183,59 @@ export function tubeTool(c: { axis: 0 | 1 | 2; centre: Vec3; radius: number; lo:
   }
   return { kind, positions: Float32Array.from(pos), lines: Float32Array.from(lines) };
 }
+
+/**
+ * The tool of a round wall with what its size change carries: the profile of the wall and its chamfers or rounds, (radius, height) from the lowest to the highest, moved outward by `delta`, as the region between the profile and its moved
+ * copy turned round the axis. Made bigger by `eps` on every side when it takes (the old profile lies on the body's surface, the ends in its faces).
+ */
+export function revolveTool(profile: readonly [number, number][], c: { axis: 0 | 1 | 2; centre: Vec3 }, delta: number, kind: "add" | "cut", eps: number): ToolShape | null {
+  const m = profile.length;
+  if (m < 2 || Math.abs(delta) < 1e-6) return null;
+  let L: [number, number][] = [...profile.map((p): [number, number] => [p[0], p[1]]), ...[...profile].reverse().map((p): [number, number] => [Math.max(0.001, p[0] + delta), p[1]])];
+  let area = 0;
+  for (let i = 0; i < L.length; i++) { const [a, b] = [L[i]!, L[(i + 1) % L.length]!]; area += a[0] * b[1] - b[0] * a[1]; }
+  if (area < 0) L = L.reverse();
+  const SEG = 128;
+  const rmax = Math.max(...L.map((p) => p[0]));
+  const grow = kind === "cut" ? eps + rmax * (1 - Math.cos(Math.PI / SEG)) : 0;
+  const N = L.length;
+  const nrm = (a: [number, number], b: [number, number]): [number, number] => { const dr = b[0] - a[0], dh = b[1] - a[1], len = Math.hypot(dr, dh) || 1; return [dh / len, -dr / len]; };
+  const P: [number, number][] = L.map((p, i) => {
+    if (!grow) return p;
+    const n1 = nrm(L[(i + N - 1) % N]!, p), n2 = nrm(p, L[(i + 1) % N]!);
+    const sx = n1[0] + n2[0], sy = n1[1] + n2[1], len = Math.hypot(sx, sy);
+    if (len < 1e-9) return p;
+    const mx = sx / len, my = sy / len, k = grow / Math.max(0.25, mx * n1[0] + my * n1[1]);
+    return [Math.max(0.001, p[0] + mx * k), p[1] + my * k];
+  });
+  const [u, v] = [0, 1, 2].filter((i) => i !== c.axis) as [number, number];
+  const pt = (t: number, r: number, h: number): Vec3 => { const p = [0, 0, 0]; p[u] = c.centre[u]! + Math.cos(t) * r; p[v] = c.centre[v]! + Math.sin(t) * r; p[c.axis] = h; return p as unknown as Vec3; };
+  const pos: number[] = [];
+  const lines: number[] = [];
+  const tri = (a: Vec3, b: Vec3, d: Vec3, out: Vec3): void => {
+    const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
+    const cr = [e1[1]! * e2[2]! - e1[2]! * e2[1]!, e1[2]! * e2[0]! - e1[0]! * e2[2]!, e1[0]! * e2[1]! - e1[1]! * e2[0]!];
+    if (cr[0]! * out[0] + cr[1]! * out[1] + cr[2]! * out[2] >= 0) pos.push(...a, ...b, ...d); else pos.push(...a, ...d, ...b);
+  };
+  for (let i = 0; i < N; i++) {
+    const [a, b] = [P[i]!, P[(i + 1) % N]!];
+    const [nr, nh] = nrm(L[i]!, L[(i + 1) % N]!);
+    for (let k = 0; k < SEG; k++) {
+      const [t0, t1] = [(k / SEG) * Math.PI * 2, ((k + 1) / SEG) * Math.PI * 2];
+      const tm = (t0 + t1) / 2;
+      const out: Vec3 = [0, 0, 0] as unknown as Vec3;
+      (out as unknown as number[])[u] = Math.cos(tm) * nr; (out as unknown as number[])[v] = Math.sin(tm) * nr; (out as unknown as number[])[c.axis] = nh;
+      tri(pt(t0, a[0], a[1]), pt(t1, a[0], a[1]), pt(t0, b[0], b[1]), out);
+      tri(pt(t1, a[0], a[1]), pt(t1, b[0], b[1]), pt(t0, b[0], b[1]), out);
+    }
+  }
+  // the circles where the new profile turns (its ends, and where it bends): the edges of the body that will be
+  const Q = profile.map((p): [number, number] => [Math.max(0.001, p[0] + delta), p[1]]);
+  Q.forEach((q, i) => {
+    let corner = i === 0 || i === Q.length - 1;
+    if (!corner) { const a = Q[i - 1]!, b = Q[i + 1]!, d1 = [q[0] - a[0], q[1] - a[1]], d2 = [b[0] - q[0], b[1] - q[1]]; corner = (d1[0]! * d2[0]! + d1[1]! * d2[1]!) / ((Math.hypot(...d1) * Math.hypot(...d2)) || 1) < Math.cos((20 * Math.PI) / 180); }
+    if (!corner) return;
+    for (let k = 0; k < SEG; k++) lines.push(...pt((k / SEG) * Math.PI * 2, q[0], q[1]), ...pt(((k + 1) / SEG) * Math.PI * 2, q[0], q[1]));
+  });
+  return { kind, positions: Float32Array.from(pos), lines: Float32Array.from(lines) };
+}

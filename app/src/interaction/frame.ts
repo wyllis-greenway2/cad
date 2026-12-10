@@ -50,8 +50,8 @@ import { loftChips, loftStarts } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
 import { sizeKinds, optionsOf, similarOf, autoRoundOp } from "./options.ts";
 import { noticesOf, SLOW_ANSWER_MS } from "./notice.ts";
-import { prismBase, prismTool, tubeTool, prismDrop, tubeDrop, keysDrop, type ToolFrame, type PrismBase, type ToolShape } from "./toolpreview.ts";
-import { sweepOf } from "./lean.ts";
+import { prismBase, prismTool, tubeTool, revolveTool, prismDrop, tubeDrop, keysDrop, type ToolFrame, type PrismBase, type ToolShape } from "./toolpreview.ts";
+import { sweepOf, revolveOf } from "./lean.ts";
 import { sketchOfSelection, planeOfSketch, sketchIdOf } from "../operation/ownership.ts";
 import type { Notice } from "./notice.ts";
 import type { Option } from "./options.ts";
@@ -942,6 +942,7 @@ function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3
  * body then (`mode: "xray"`) and the tool shows only in blue, where something is in front of it. Null for anything else; the kernel's answer is drawn as it is.
  */
 let prismMemo: { tris: object; base: PrismBase | null; drop: ToolFrame["drop"]; lean: (Vec3 | null)[] | null } | null = null;
+let revolveMemo: { mesh: object; key: string; found: ReturnType<typeof revolveOf> } | null = null;
 let sweepMemo: { mesh: object; tris: object; n: string; found: ReturnType<typeof sweepOf> } | null = null;
 function toolOf(s: AppState, answer: KernelResult["mesh"] | null): { tool: ToolFrame; mesh: KernelResult["mesh"] } | null {
   const op = s.op;
@@ -956,8 +957,16 @@ function toolOf(s: AppState, answer: KernelResult["mesh"] | null): { tool: ToolF
   const c = op.curved;
   if (op.face?.kind === "wall") {
     if (!c || wallCentre(s, op, c).some((x, i) => Math.abs(x - c.center[i]!) > 1e-6)) return null;
-    shape = tubeTool({ axis: c.axis as 0 | 1 | 2, centre: c.center, radius: c.radius, lo: c.lo, hi: c.hi, convex: !!c.convex }, op.value, Math.max(0.02, 4e-4 * (c.hi - c.lo + 2 * c.radius)));
-    drop = tubeDrop({ axis: c.axis as 0 | 1 | 2, centre: c.center, radius: c.radius, lo: c.lo, hi: c.hi }); dropKey = `t|${c.axis}|${c.center.join(",")}|${c.radius}|${c.lo}|${c.hi}`;
+    const cc = { axis: c.axis as 0 | 1 | 2, centre: c.center, radius: c.radius, lo: c.lo, hi: c.hi, convex: !!c.convex };
+    const eps = Math.max(0.02, 4e-4 * (c.hi - c.lo + 2 * c.radius));
+    // the wall with the chamfers or rounds on its rim, found in the picture of the body as it was, turned round the axis (`dec_one_pull_push`: they are made again on the moved wall); a wall not found in it is the plain ring
+    const rkey = `${c.axis}|${c.center.join(",")}|${c.radius}|${c.lo}|${c.hi}`;
+    if (boolean && baseMesh && (!revolveMemo || revolveMemo.mesh !== baseMesh || revolveMemo.key !== rkey)) revolveMemo = { mesh: baseMesh, key: rkey, found: revolveOf(baseMesh, cc) };
+    const rv = boolean && baseMesh && revolveMemo ? revolveMemo.found : null;
+    const r2 = Math.max(0.01, c.radius + (c.convex ? op.value : -op.value));
+    if (rv) shape = revolveTool(rv.profile, cc, r2 - c.radius, !!c.convex === r2 > c.radius ? "add" : "cut", eps);
+    else shape = tubeTool(cc, op.value, eps);
+    drop = rv ? keysDrop(rv.keys) : tubeDrop({ axis: c.axis as 0 | 1 | 2, centre: c.center, radius: c.radius, lo: c.lo, hi: c.hi }); dropKey = `${rv ? "r" : "t"}|${c.axis}|${c.center.join(",")}|${c.radius}|${c.lo}|${c.hi}`;
   } else {
     if (!op.normal || !flatGhost(s)) return null; // (flatGhost has found the face's triangles as the scene had them before the step)
     const g = flatGhostMemo!;

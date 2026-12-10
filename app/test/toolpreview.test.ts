@@ -1,7 +1,7 @@
 // The tool of a pending pull or push (`dec_tool_preview`, `in_2444`): closed, outward facing, a hair bigger where a cut would lie on the body's faces. Written to be run in a testing session.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { prismBase, prismTool, tubeTool } from "../src/interaction/toolpreview.ts";
+import { prismBase, prismTool, tubeTool, revolveTool } from "../src/interaction/toolpreview.ts";
 
 /** the volume a closed triangle soup holds (positive when the faces face outward) */
 function volume(p: Float32Array): number {
@@ -47,4 +47,13 @@ test("[in_2444] a post that grows adds a ring, a hole that grows takes one; both
   assert.equal(tubeTool({ ...post, convex: false }, 2, 0.03)!.kind, "cut");
   assert.equal(tubeTool({ ...post, convex: false }, -2, 0.03)!.kind, "add");
   for (const axis of [0, 1, 2] as const) assert.ok(volume(tubeTool({ ...post, axis }, 2, 0.03)!.positions) > 0);
+});
+
+test("[in_2448] a wall with a chamfer on its rim is a closed ring of the profile moved outward", () => {
+  // wall at radius 5 from 0 to 8, then a chamfer in to (4, 10): moved out by 2 it adds the region between the two profiles
+  const t = revolveTool([[5, 0], [5, 8], [4, 10]], { axis: 2, centre: [0, 0, 0] }, 2, "add", 0.03)!;
+  assert.equal(t.kind, "add");
+  const exact = Math.PI * (7 * 7 - 5 * 5) * 8 + (Math.PI * (6 * 6 - 4 * 4) * 2 + Math.PI * (7 * 7 - 5 * 5) * 2) / 2 - Math.PI * 0; // (the wall's ring, and the chamfer's between two cones)
+  assert.ok(volume(t.positions) > 0 && Math.abs(volume(t.positions) - exact) / exact < 0.2);
+  assert.ok(volume(revolveTool([[5, 0], [5, 8], [4, 10]], { axis: 0, centre: [0, 0, 0] }, 2, "add", 0.03)!.positions) > 0);
 });

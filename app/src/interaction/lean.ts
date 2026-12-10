@@ -169,3 +169,46 @@ function slideOf(mesh: DrawnMesh, moved: Int32Array, n: Vec3): Float32Array | nu
   });
   return differs ? out : null;
 }
+
+/**
+ * The profile of a full round wall with what its size change carries (`dec_one_pull_push`: a chamfer or a round on the wall's rim is made again on the moved wall): the wall's own points of the picture (round `axis` at `radius`, between `lo` and
+ * `hi`) and every slope that touches them, joined through slopes, as (radius, height) pairs from the lowest height to the highest, and the places of their points. Null when no wall is found.
+ */
+export function revolveOf(mesh: DrawnMesh, c: { axis: 0 | 1 | 2; centre: Vec3; radius: number; lo: number; hi: number }): { profile: [number, number][]; keys: Set<string>; slope: boolean } | null {
+  const v = mesh.vertices, nr = mesh.normals, t = mesh.triangles;
+  const [u, w] = [0, 1, 2].filter((i) => i !== c.axis) as [number, number];
+  const rad = (i: number): number => Math.hypot(v[3 * i + u]! - c.centre[u]!, v[3 * i + w]! - c.centre[w]!);
+  const alongAxis = (i: number): number => Math.abs(nr[3 * i + c.axis]!);
+  const key = (i: number): string => keyOf(v[3 * i]!, v[3 * i + 1]!, v[3 * i + 2]!);
+  const tol = 0.01 * c.radius + 0.01;
+  const own = new Set<number>();
+  for (let i = 0; i < v.length / 3; i++) {
+    const h = v[3 * i + c.axis]!;
+    if (Math.abs(rad(i) - c.radius) < tol && h >= c.lo - tol && h <= c.hi + tol && alongAxis(i) < 1e-3) own.add(i);
+  }
+  if (!own.size) return null;
+  const at = new Set<string>();
+  for (const i of own) at.add(key(i));
+  const slopes: number[] = [];
+  for (let k = 0; k + 2 < t.length; k += 3) {
+    const d = [alongAxis(t[k]!), alongAxis(t[k + 1]!), alongAxis(t[k + 2]!)];
+    if (d.every((x) => x < 1e-3) || d.every((x) => x >= 0.999)) continue; // (a wall, or a flat face across the axis)
+    slopes.push(k);
+  }
+  const taken = new Set<number>();
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const k of slopes) {
+      if (taken.has(k)) continue;
+      const ids = [t[k]!, t[k + 1]!, t[k + 2]!];
+      if (!ids.some((i) => at.has(key(i)))) continue;
+      taken.add(k);
+      grew = true;
+      for (const i of ids) { own.add(i); at.add(key(i)); }
+    }
+  }
+  const seen = new Map<string, [number, number]>();
+  for (const i of own) { const p: [number, number] = [rad(i), v[3 * i + c.axis]!]; seen.set(`${Math.round(p[0] * KEY)},${Math.round(p[1] * KEY)}`, p); }
+  const profile = [...seen.values()].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  return profile.length >= 2 ? { profile, keys: at, slope: taken.size > 0 } : null;
+}

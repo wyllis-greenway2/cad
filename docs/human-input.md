@@ -9536,3 +9536,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2447 — 2026-12-10 — rejection
 > It doesn't handle pushing walls next to chamfers or fillets well at all. Maybe you should look at our code about how wall surfaces push and pull so that the preview can be synced with those rules?
 (on the first trial of `dec_tool_preview`; points at `dec_one_pull_push`)
+
+## in_2448 — 2026-12-10 — approval
+> yes do the round wall with chamfers too
+(answers the offer to sweep a round wall's profile with its rim chamfers; the flat face's version was `in_2447`)
