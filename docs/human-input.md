@@ -9410,3 +9410,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2415 — 2026-12-10 — approval
 > yes run a targeted page check on it
 (answers the offer of one targeted page check of the sketch mode changes of in_2397 and its answers)
+
+## in_2416 — 2026-12-10 — approval
+> yes run that check
+(answers the offer to run the targeted check on the scoop pull: model_74's steps undone in turn, a push, and the stadium and hollow tests)
