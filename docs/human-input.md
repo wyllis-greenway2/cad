@@ -9586,3 +9586,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2460 — 2026-12-10 — authored
 > I had the top face selected and typed 1
 (answers what was selected and typed when the hollow of model_86.json was slow and failed)
+
+## in_2461 — 2026-12-10 — question
+> [Image: source: /tmp/claude-0/-home-user-cad/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/images/4.png] @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/6341b849-model_88.json" Anyway aside more testing, are there any known issues we have or does the system look good? Also what is going on here? if I try to chamfer this cylinder edge, it goes into working forever and never does anything
+(a screenshot and model_88: a cylinder (rotated five times, pulled walls, two tiny fillets on its top rim) with the Fillet / Chamfer bar open and "Working..." shown)
