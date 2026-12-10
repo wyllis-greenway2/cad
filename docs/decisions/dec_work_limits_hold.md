@@ -3,7 +3,7 @@ id: dec_work_limits_hold
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_2467, in_2468, in_2469
+human_input: in_2467, in_2468, in_2471, in_2473
 date: 2026-12-10
 depends_on:
   - dec_arrow_ghost: the working notice is the one it describes; this adds a Cancel button to it
@@ -14,12 +14,11 @@ depends_on:
 
 **Asked (`in_2467`):** no process may go on for ever (long is fine); a cancel button on the working notice; and operations that start too soon (hollow, the moment the arrow is let go) should keep showing their preview until the tool is dropped. **Approved to build in that order (`in_2468`); provisional until the human has tried it.**
 
-## 1. Nothing can be left waiting for ever, and there are no new time limits (`in_2469`)
-The human does not want an arbitrary clock; the guard is that a wait always has a way to end, and the person can end it.
-- **A dead thread is not waited for:** when the kernel's thread reports an error, the job it had is answered as an error ("the kernel's thread failed: ...") and a new thread is started.
-- **A start that hangs** (a thread that never says it is ready) has no timer; **Cancel replaces the thread** and drops what waits.
-- The limits that were already there stay as they were (a kernel job 60 s, a project made again 10 min, a wheel's sections 60 s; `in_255`): they are not new and not raised or added to. Whether they too should go is the human's to say.
-- The work ahead of a played motion is bounded by its own distance and stops with the play; the loops end when their pairs or chain are used up.
+## 1. Every wait has a ceiling
+- A kernel job: **no short limit (`in_2471`): 15 min as a backstop only** (a project made again step by step: 10 min); the person stops a job sooner with Cancel (section 2). After the backstop its thread is stopped and a new one started, and the step that asked is refused with the reason (`kernel-async.ts`, as before).
+- A wheel's sections in their own thread: 60 s, then they are worked out in place (as before).
+- **No timer for a start that hangs (`in_2473`; the human does not want an arbitrary time limit).** A thread whose `error` event fires answers the job it had as an error ("the kernel's thread failed: ...") and a new thread is started; Cancel also replaces a thread that never became ready.
+- The work ahead of a played motion is bounded by its own distance and is stopped when the play stops; its loops end when the pairs or the chain are used up. No change.
 
 ## 2. Cancel on the working notice
 The working notice has a **Cancel** button once it has been up for 3 seconds (a quick operation never shows it; this only decides when the button appears, nothing is stopped by it). It does what Esc does (the open operation takes back what it made, a model made in parts stops) and also **stops the kernel's job and what waits for it** (the thread is replaced). What was drawn before stays drawn. A cancelled question is not asked again for a few seconds (so the picture does not start the same work again while the operation is being taken back).

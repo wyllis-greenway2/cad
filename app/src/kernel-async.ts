@@ -10,6 +10,7 @@ const KERNEL_MEMORY_STOP_MB = 3300;
 const EMPTY: KernelResult = { ops: [], finalId: null, volume: null, bbox: null, mesh: null, faces: null, edges: null, vertices: null, totalMs: 0 };
 const KEEP = 24; // results kept, newest last
 const WARM_LIMIT_MS = 30000;
+const BACKSTOP_MS = 900000; // (a job still going after a quarter of an hour is taken for broken; the person stops one sooner with Cancel, `in_2471`: no shorter wait is a limit, since some work takes minutes)
 const CANCEL_QUIET_MS = 3000; // (a question that was cancelled is not asked again for this long: the page is taking the step back meanwhile)
 const REPLAY_LIMIT_MS = 600000; // (a project made again step by step may take minutes when it is big; a thread stuck for longer than this is given up)
 
@@ -39,7 +40,7 @@ const failedResult = (graph: KernelGraph, error: string, ms = 0, shown: KernelRe
 export function createAsyncKernel(onChange: () => void, first: WorkerLike = spawn(), opts: { limitMs?: number; respawn?: () => WorkerLike; /** the size (MB) the thread's memory may grow to before it is restarted when nothing waits (default 1800), and before it is restarted even though jobs wait (default 3000; the most the kernel can have is 4096) */ restartMb?: number; hardMb?: number; /** answers kept from earlier sessions (`dec_description_cache`) */ store?: ResultStore | null; } = {}): AsyncKernel {
   const store = opts.store ?? null;
   const asked = new Set<string>(); // (the graphs the store has been asked for: once each)
-  const limit = opts.limitMs ?? 60000;
+  const limit = opts.limitMs ?? BACKSTOP_MS;
   const respawn = opts.respawn ?? spawn;
   const [restartMb, hardMb] = [opts.restartMb ?? 1800, opts.hardMb ?? 3000];
   let heapMb = 0; // (how big the thread's memory has grown, as its last answer said)
@@ -124,8 +125,8 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     timer = setTimeout(() => stuck(job.id), jobLimit());
     (timer as { unref?: () => void }).unref?.(); // (a timer must not keep a process alive that has nothing else to do)
   };
-  /** a thread that has made the model once answers an edit in seconds: one that has not answered in `WARM_LIMIT_MS` is sitting in a boolean that does not end (`model_88`: a second fillet of 0.0014 mm on a rim the first had rounded) and is stopped sooner than the whole-job limit, so the page is not at "Working…" for a minute (`in_2457`-range) */
-  const jobLimit = () => (baseMb > 0 ? Math.min(limit, WARM_LIMIT_MS) : limit);
+  /** how long a job may go on: only the backstop (`BACKSTOP_MS`); a stuck one is stopped by the person with Cancel (`in_2471`) */
+  const jobLimit = () => limit;
   /** the step lists that stopped a thread: a graph that begins with one of them is answered at once with the error on the step that was last, not sent to the thread to hang it again */
   const stoppedLists: { params: string; ops: string[] }[] = [];
   const cancelled = new Map<string, number>(); // (the questions the person cancelled, and until when they are not asked again)

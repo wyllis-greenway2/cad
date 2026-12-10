@@ -9618,6 +9618,22 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes write the provisional entry and build it in that order
 (answers the proposal: the ceilings audit, the cancel button, then heavy operations held until applied while fast ones keep applying on the drag)
 
-## in_2469 — 2026-12-10 — directive
+## in_2469 — 2026-12-10 — question
+> Why does this operation fail? The screenshot shows the preview, but when I drag end it fails
+(with model_89.json and a screenshot of the preview: a half ring extruded 11.1 from the top face of a ring, which fails when the drag ends)
+
+## in_2470 — 2026-12-10 — approval
+> yes run it and confirm the error
+(answers the offer to run the file and read the error)
+
+## in_2471 — 2026-12-10 — directive
+> some operations can take really long, I think we shouldn't put an arbitrary time limit, we should instead just let the user cancel which I think we already do, and also make sure that operations can't take literally forever because they are in an open loop or broken etc
+(asks for no short time limit on a kernel job: the person cancels; and a backstop so nothing runs for ever)
+
+## in_2472 — 2026-12-10 — approval
+> run the check with the ring and region extrude
+(answers the offer of one check: a ring with a line across it, pick a half ring as a region, extrude it)
+
+## in_2473 — 2026-12-10 — directive
 > I dont think we should have an abritrary time limit, we should just make sure operations cant get stuck into a forever state, and also let the user cancel
 (answers the ceilings: no new clock; the guard is that nothing is left waiting with no way to end, plus Cancel)
