@@ -881,18 +881,16 @@ function avoidFor(sc: Scene): Frame["avoid"] {
  * the pointer is at right now, at once, as thin rings at the two ends of the round face and a few lines between them; the body catches up (`in_165`).
  */
 /**
- * What a pull shows the frame the pointer moves, before the kernel's rough body comes (`in_1941`, `in_1943`): the face being pushed, pulled or extruded where it is now, as a see-through tinted face with its outline, drawn through the body
- * (a pull into a body shows too), and kept until the pointer is let go. A round wall being pulled is the wall at its new radius. No lines back to where the face was: pushed in, they stood in the air where the body no longer is.
- * The face's triangles are from the scene as it was before the operation's step (the rough body shown during a drag has no faces), found once for a scene and an operation's parts.
+ * The triangles of the face being pulled, pushed or extruded, from the scene as it was before the operation's step (the body's picture has no faces), found once for a scene and an operation's parts (`toolOf` builds the tool from them).
  */
 const GHOST_RIM_MAX = 600; // (each line of the outline is a thing of its own, made every frame: an outline of very many sides, a gear's, is the tinted face alone)
-let flatGhostMemo: { scene: Scene; key: string; tris: number[]; rim: [Vec3, Vec3][] } | null = null;
-function flatGhost(s: AppState): { tris: number[]; rim: [Vec3, Vec3][] } | null {
+let flatFaceMemo: { scene: Scene; key: string; tris: number[]; rim: [Vec3, Vec3][] } | null = null;
+function flatFace(s: AppState): { tris: number[]; rim: [Vec3, Vec3][] } | null {
   const op = s.op;
   if (!op || (op.kind !== "pushpull" && op.kind !== "extrude") || op.face?.kind === "wall" || !op.normal || !s.drag || !("handle" in s.drag) || !op.value) return null;
   const before = sceneOf(op.made ? undone(s.session) : s.session);
   const key = `${op.kind}|${op.parts.join(",")}`;
-  if (!flatGhostMemo || flatGhostMemo.scene !== before || flatGhostMemo.key !== key) {
+  if (!flatFaceMemo || flatFaceMemo.scene !== before || flatFaceMemo.key !== key) {
     const get = lookup(before);
     const m = op.kind === "extrude" ? extrudeCap(before, op)?.tris ?? [] : op.parts.flatMap((ref) => { const part = before.parts[ref]; return part && (part.kind === "face" || (part.kind === "plane" && !part.curved && !part.rounded)) ? surfaceTriangles(get, part) ?? [] : []; });
     const at = (i: number) => `${Math.round(m[i]! * 1e3)},${Math.round(m[i + 1]! * 1e3)},${Math.round(m[i + 2]! * 1e3)}`;
@@ -906,16 +904,9 @@ function flatGhost(s: AppState): { tris: number[]; rim: [Vec3, Vec3][] } | null 
       sides.set(k, e);
     }
     const rim = [...sides.values()].filter((e) => e.n === 1).map((e): [Vec3, Vec3] => [e.a, e.b]); // (the sides one triangle alone has: the outline, and the outlines of its holes)
-    flatGhostMemo = { scene: before, key, tris: m, rim: rim.length <= GHOST_RIM_MAX ? rim : [] };
+    flatFaceMemo = { scene: before, key, tris: m, rim: rim.length <= GHOST_RIM_MAX ? rim : [] };
   }
-  const g = flatGhostMemo;
-  if (!g.tris.length) return null;
-  const by = scale(op.normal, op.value);
-  const tris = new Array<number>(g.tris.length);
-  for (let i = 0; i < g.tris.length; i++) tris[i] = g.tris[i]! + by[i % 3]!;
-  // the walls of what is swept, from where the face stood to where it is: a cut or a push inside the body is seen as the volume it takes out or puts in, through the body (`in_2147`)
-  for (const [a, b] of g.rim) { const [a2, b2] = [add(a, by), add(b, by)]; tris.push(...a, ...b, ...b2, ...a, ...b2, ...a2); }
-  return { tris, rim: g.rim.map(([a, b]): [Vec3, Vec3] => [add(a, by), add(b, by)]) };
+  return flatFaceMemo.tris.length ? flatFaceMemo : null;
 }
 
 /**
@@ -968,8 +959,8 @@ function toolOf(s: AppState, answer: KernelResult["mesh"] | null): { tool: ToolF
     else shape = tubeTool(cc, op.value, eps);
     drop = rv ? keysDrop(rv.keys) : tubeDrop({ axis: c.axis as 0 | 1 | 2, centre: c.center, radius: c.radius, lo: c.lo, hi: c.hi }); dropKey = `${rv ? "r" : "t"}|${c.axis}|${c.center.join(",")}|${c.radius}|${c.lo}|${c.hi}`;
   } else {
-    if (!op.normal || !flatGhost(s)) return null; // (flatGhost has found the face's triangles as the scene had them before the step)
-    const g = flatGhostMemo!;
+    if (!op.normal || !flatFace(s)) return null; // (flatFace has found the face's triangles as the scene had them before the step)
+    const g = flatFaceMemo!;
     // the face with what the pull carries (`dec_one_pull_push`: a chamfer or a round on its edge is made again on the moved face), found in the picture of the body as it was, and the lean of the walls beside it; a face not found in it is the scene's face alone
     if (boolean && baseMesh && (!sweepMemo || sweepMemo.mesh !== baseMesh || sweepMemo.tris !== g.tris || sweepMemo.n !== op.normal.join(","))) sweepMemo = { mesh: baseMesh, tris: g.tris, n: op.normal.join(","), found: sweepOf(baseMesh, g.tris, op.normal, op.kind === "pushpull") };
     const sw = boolean && baseMesh && sweepMemo ? sweepMemo.found : null;

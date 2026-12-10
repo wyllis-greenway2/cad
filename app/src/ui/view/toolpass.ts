@@ -28,7 +28,7 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
   const pocketMat = bodyLike.clone(); // (the walls of a pocket: the tool's back faces)
   const solid = mk(empty(), solidMat, group);
   const pocket = mk(empty(), pocketMat, group);
-  const xrayMat = new THREE.MeshBasicMaterial({ color: TEAL, transparent: true, opacity: settings.ghost.faceOpacity, depthFunc: S.GreaterDepth, depthWrite: false, side: S.DoubleSide });
+  const xrayMat = new THREE.MeshBasicMaterial({ color: TEAL, transparent: true, opacity: settings.ghost.faceOpacity, depthFunc: S.GreaterDepth, depthWrite: false, side: S.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); // (a hair toward the eye, so the surface that is drawn in the picture itself is never blue)
   const xray = mk(empty(), xrayMat, group);
   const lineMat = new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge, transparent: true });
   const xrayLineMat = new THREE.LineBasicMaterial({ color: TEAL, depthFunc: S.GreaterDepth, depthWrite: false, transparent: true });
@@ -40,6 +40,8 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
   let tool: ToolFrame | null = null;
   let toolGeo: THREE.BufferGeometry | null = null;
   let lineGeo: THREE.BufferGeometry | null = null;
+  let movingGeo: THREE.BufferGeometry | null = null;
+  let movingLineGeo: THREE.BufferGeometry | null = null;
   let baseGeo: THREE.BufferGeometry | null = null;
   let baseOf: object | null = null;
   const dispose = (g: THREE.BufferGeometry | null) => g?.dispose();
@@ -50,14 +52,19 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
   function set(t: ToolFrame | null): void {
     tool = t;
     if (!t) { for (const o of [solid, pocket, xray, lines, xrayLines, aDepth, bParity, bBackDepth, aParity]) o.visible = false; return; }
-    dispose(toolGeo); dispose(lineGeo);
+    dispose(toolGeo); dispose(lineGeo); dispose(movingGeo); dispose(movingLineGeo);
+    movingGeo = new THREE.BufferGeometry();
+    movingGeo.setAttribute("position", new THREE.BufferAttribute(t.moving, 3));
+    movingLineGeo = new THREE.BufferGeometry();
+    movingLineGeo.setAttribute("position", new THREE.BufferAttribute(t.movingLines, 3));
     toolGeo = new THREE.BufferGeometry();
     toolGeo.setAttribute("position", new THREE.BufferAttribute(t.positions, 3));
     toolGeo.computeVertexNormals(); // (a soup of triangles: flat, one normal to a face)
     lineGeo = new THREE.BufferGeometry();
     lineGeo.setAttribute("position", new THREE.BufferAttribute(t.lines, 3));
-    for (const o of [solid, pocket, xray, bParity, bBackDepth]) setGeometry(o, toolGeo);
-    setGeometry(lines, lineGeo); setGeometry(xrayLines, lineGeo);
+    for (const o of [solid, pocket, bParity, bBackDepth]) setGeometry(o, toolGeo);
+    setGeometry(xray, movingGeo); // (the blue is the moving surface alone: it shows when that surface is behind something)
+    setGeometry(lines, lineGeo); setGeometry(xrayLines, movingLineGeo);
     if (t.base) {
       if (baseOf !== t.base) {
         dispose(baseGeo);
@@ -120,6 +127,6 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
     if (armedNow) renderer.autoClear = true;
     armedNow = false;
   }
-  const clear = () => { set(null); dispose(toolGeo); dispose(lineGeo); dispose(baseGeo); toolGeo = lineGeo = baseGeo = null; baseOf = null; };
+  const clear = () => { set(null); dispose(movingGeo); dispose(movingLineGeo); dispose(toolGeo); dispose(lineGeo); dispose(baseGeo); toolGeo = lineGeo = baseGeo = null; baseOf = null; };
   return { set, prepare, finish, clear, active: () => !!tool };
 }

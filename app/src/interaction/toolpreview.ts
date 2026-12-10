@@ -10,6 +10,9 @@ export interface ToolShape {
   positions: Float32Array;
   /** the outline of the tool (flat xyz pairs) */
   lines: Float32Array;
+  /** the surface the handle moves (the new face, the new wall) and its outline: the only part drawn in blue when something is in front of it */
+  moving: Float32Array;
+  movingLines: Float32Array;
 }
 
 /** What a frame hands the view (`dec_tool_preview`): the tool, how to draw it, and the body as it was (the one the tool is added to or taken from) */
@@ -128,20 +131,22 @@ export function prismTool(b: PrismBase, value: number, eps: number, lean: ((p: n
   };
   const pos: number[] = [];
   const tri = (a: Vec3, c: Vec3, d: Vec3): void => { pos.push(a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]); };
+  const mv: number[] = [], mvl: number[] = [];
   const top: Vec3[] = [], bot: Vec3[] = [];
   for (let p = 0; p < N; p++) { top.push(at(p, hi)); bot.push(at(p, lo)); }
   for (let k = 0; k < b.tris.length; k += 3) {
     const [a, c, d] = [b.tris[k]!, b.tris[k + 1]!, b.tris[k + 2]!];
     tri(top[a]!, top[c]!, top[d]!); // faces along n
-    if (cut) tri(bot[a]!, bot[d]!, bot[c]!); // (a pull has no floor: it stands on the body, and the floor would lie on the body's face)
+    if (!cut) mv.push(...top[a]!, ...top[c]!, ...top[d]!);
+    if (cut) { tri(bot[a]!, bot[d]!, bot[c]!); mv.push(...bot[a]!, ...bot[d]!, ...bot[c]!); } // (a pull has no floor: it stands on the body, and the floor would lie on the body's face)
   }
   for (const [a, c] of b.edges) { tri(bot[a]!, bot[c]!, top[c]!); tri(bot[a]!, top[c]!, top[a]!); }
   const lines: number[] = [];
   const seg = (p: Vec3, q: Vec3): void => { lines.push(p[0], p[1], p[2], q[0], q[1], q[2]); };
-  for (const [a, c] of b.edges) { seg(top[a]!, top[c]!); if (cut) seg(bot[a]!, bot[c]!); }
+  for (const [a, c] of b.edges) { seg(top[a]!, top[c]!); if (cut) seg(bot[a]!, bot[c]!); const [q, r] = cut ? [bot[a]!, bot[c]!] : [top[a]!, top[c]!]; mvl.push(...q, ...r); }
   const done = new Set<number>();
   for (const [a, c] of b.edges) for (const p of [a, c]) if (b.corner[p] && !done.has(p)) { done.add(p); seg(cut ? bot[p]! : at(p, 0), top[p]!); }
-  return { kind: cut ? "cut" : "add", positions: Float32Array.from(pos), lines: Float32Array.from(lines) };
+  return { kind: cut ? "cut" : "add", positions: Float32Array.from(pos), lines: Float32Array.from(lines), moving: Float32Array.from(mv), movingLines: Float32Array.from(mvl) };
 }
 
 /**
@@ -168,7 +173,7 @@ export function tubeTool(c: { axis: 0 | 1 | 2; centre: Vec3; radius: number; lo:
   const tri = (a: Vec3, b: Vec3, d: Vec3): void => { pos.push(a[0], a[1], a[2], b[0], b[1], b[2], d[0], d[1], d[2]); };
   // (the order of the axes decides which way is counter-clockwise: `up` is +1 when (u, v, axis) is a right-handed set)
   const up = c.axis === 2 ? 1 : c.axis === 0 ? 1 : -1; // (axis 0: u=1, v=2; axis 1: u=0, v=2; axis 2: u=0, v=1)
-  const lines: number[] = [];
+  const lines: number[] = [], mv: number[] = [], mvl: number[] = [];
   const seg = (p: Vec3, q: Vec3): void => { lines.push(p[0], p[1], p[2], q[0], q[1], q[2]); };
   for (let k = 0; k < SEG; k++) {
     const [t0, t1] = [(k / SEG) * Math.PI * 2, ((k + 1) / SEG) * Math.PI * 2];
@@ -178,10 +183,13 @@ export function tubeTool(c: { axis: 0 | 1 | 2; centre: Vec3; radius: number; lo:
     quad(pt(t0, r0, lo), pt(t1, r0, lo), pt(t0, r0, hi), pt(t1, r0, hi), up > 0);
     quad(pt(t0, r0, hi), pt(t1, r0, hi), pt(t0, r1, hi), pt(t1, r1, hi), up > 0);
     quad(pt(t0, r0, lo), pt(t1, r0, lo), pt(t0, r1, lo), pt(t1, r1, lo), up < 0);
+    const rn = grows ? r1 : r0; // (the wall that is where the handle puts it)
+    mv.push(...pt(t0, rn, lo), ...pt(t1, rn, lo), ...pt(t0, rn, hi), ...pt(t1, rn, lo), ...pt(t1, rn, hi), ...pt(t0, rn, hi));
+    mvl.push(...pt(t0, rn, lo), ...pt(t1, rn, lo), ...pt(t0, rn, hi), ...pt(t1, rn, hi));
     if (kind === "add" || k % 2 === 0) { seg(pt(t0, r1, hi), pt(t1, r1, hi)); seg(pt(t0, r0, hi), pt(t1, r0, hi)); }
     if (kind === "cut") { seg(pt(t0, r0, lo), pt(t1, r0, lo)); seg(pt(t0, r1, lo), pt(t1, r1, lo)); }
   }
-  return { kind, positions: Float32Array.from(pos), lines: Float32Array.from(lines) };
+  return { kind, positions: Float32Array.from(pos), lines: Float32Array.from(lines), moving: Float32Array.from(mv), movingLines: Float32Array.from(mvl) };
 }
 
 /**
@@ -192,9 +200,10 @@ export function revolveTool(profile: readonly [number, number][], c: { axis: 0 |
   const m = profile.length;
   if (m < 2 || Math.abs(delta) < 1e-6) return null;
   let L: [number, number][] = [...profile.map((p): [number, number] => [p[0], p[1]]), ...[...profile].reverse().map((p): [number, number] => [Math.max(0.001, p[0] + delta), p[1]])];
+  let moved = L.map((_, i) => i >= m); // (the points of the moved profile)
   let area = 0;
   for (let i = 0; i < L.length; i++) { const [a, b] = [L[i]!, L[(i + 1) % L.length]!]; area += a[0] * b[1] - b[0] * a[1]; }
-  if (area < 0) L = L.reverse();
+  if (area < 0) { L = L.reverse(); moved = moved.reverse(); }
   const SEG = 128;
   const rmax = Math.max(...L.map((p) => p[0]));
   const grow = kind === "cut" ? eps + rmax * (1 - Math.cos(Math.PI / SEG)) : 0;
@@ -211,15 +220,19 @@ export function revolveTool(profile: readonly [number, number][], c: { axis: 0 |
   const [u, v] = [0, 1, 2].filter((i) => i !== c.axis) as [number, number];
   const pt = (t: number, r: number, h: number): Vec3 => { const p = [0, 0, 0]; p[u] = c.centre[u]! + Math.cos(t) * r; p[v] = c.centre[v]! + Math.sin(t) * r; p[c.axis] = h; return p as unknown as Vec3; };
   const pos: number[] = [];
-  const lines: number[] = [];
+  const lines: number[] = [], mv: number[] = [], mvl: number[] = [];
+  let into = pos;
   const tri = (a: Vec3, b: Vec3, d: Vec3, out: Vec3): void => {
     const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
     const cr = [e1[1]! * e2[2]! - e1[2]! * e2[1]!, e1[2]! * e2[0]! - e1[0]! * e2[2]!, e1[0]! * e2[1]! - e1[1]! * e2[0]!];
-    if (cr[0]! * out[0] + cr[1]! * out[1] + cr[2]! * out[2] >= 0) pos.push(...a, ...b, ...d); else pos.push(...a, ...d, ...b);
+    const o = cr[0]! * out[0] + cr[1]! * out[1] + cr[2]! * out[2] >= 0 ? [...a, ...b, ...d] : [...a, ...d, ...b];
+    pos.push(...o);
+    if (into === mv) mv.push(...o);
   };
   for (let i = 0; i < N; i++) {
     const [a, b] = [P[i]!, P[(i + 1) % N]!];
     const [nr, nh] = nrm(L[i]!, L[(i + 1) % N]!);
+    into = moved[i] && moved[(i + 1) % N] ? mv : pos;
     for (let k = 0; k < SEG; k++) {
       const [t0, t1] = [(k / SEG) * Math.PI * 2, ((k + 1) / SEG) * Math.PI * 2];
       const tm = (t0 + t1) / 2;
@@ -227,6 +240,7 @@ export function revolveTool(profile: readonly [number, number][], c: { axis: 0 |
       (out as unknown as number[])[u] = Math.cos(tm) * nr; (out as unknown as number[])[v] = Math.sin(tm) * nr; (out as unknown as number[])[c.axis] = nh;
       tri(pt(t0, a[0], a[1]), pt(t1, a[0], a[1]), pt(t0, b[0], b[1]), out);
       tri(pt(t1, a[0], a[1]), pt(t1, b[0], b[1]), pt(t0, b[0], b[1]), out);
+      if (into === mv) mvl.push(...pt(t0, a[0], a[1]), ...pt(t1, a[0], a[1]), ...pt(t0, b[0], b[1]), ...pt(t1, b[0], b[1]));
     }
   }
   // the circles where the new profile turns (its ends, and where it bends): the edges of the body that will be
@@ -237,5 +251,5 @@ export function revolveTool(profile: readonly [number, number][], c: { axis: 0 |
     if (!corner) return;
     for (let k = 0; k < SEG; k++) lines.push(...pt((k / SEG) * Math.PI * 2, q[0], q[1]), ...pt(((k + 1) / SEG) * Math.PI * 2, q[0], q[1]));
   });
-  return { kind, positions: Float32Array.from(pos), lines: Float32Array.from(lines) };
+  return { kind, positions: Float32Array.from(pos), lines: Float32Array.from(lines), moving: Float32Array.from(mv), movingLines: Float32Array.from(mvl) };
 }
