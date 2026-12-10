@@ -50,8 +50,8 @@ import { loftChips, loftStarts } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
 import { sizeKinds, optionsOf, similarOf, autoRoundOp } from "./options.ts";
 import { noticesOf, SLOW_ANSWER_MS } from "./notice.ts";
-import { prismBase, prismTool, tubeTool, prismDrop, tubeDrop, type ToolFrame, type PrismBase, type ToolShape } from "./toolpreview.ts";
-import { flatStretch } from "./lean.ts";
+import { prismBase, prismTool, tubeTool, prismDrop, tubeDrop, keysDrop, type ToolFrame, type PrismBase, type ToolShape } from "./toolpreview.ts";
+import { sweepOf } from "./lean.ts";
 import { sketchOfSelection, planeOfSketch, sketchIdOf } from "../operation/ownership.ts";
 import type { Notice } from "./notice.ts";
 import type { Option } from "./options.ts";
@@ -941,8 +941,8 @@ function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3
  * the body as it was before the step (`mesh`) and the tool with it. Not for what edits a step already made (a depth, a radius: what follows the step goes with it, which the picture before the step does not have): the kernel's last answer is the
  * body then (`mode: "xray"`) and the tool shows only in blue, where something is in front of it. Null for anything else; the kernel's answer is drawn as it is.
  */
-let prismMemo: { tris: object; base: PrismBase | null; drop: ToolFrame["drop"] } | null = null;
-let leanMemo: { mesh: object; tris: object; points: (Vec3 | null)[] } | null = null;
+let prismMemo: { tris: object; base: PrismBase | null; drop: ToolFrame["drop"]; lean: (Vec3 | null)[] | null } | null = null;
+let sweepMemo: { mesh: object; tris: object; n: string; found: ReturnType<typeof sweepOf> } | null = null;
 function toolOf(s: AppState, answer: KernelResult["mesh"] | null): { tool: ToolFrame; mesh: KernelResult["mesh"] } | null {
   const op = s.op;
   if (!op || (op.kind !== "pushpull" && op.kind !== "extrude") || !s.drag || !("handle" in s.drag) || !op.value || s.drag === null) return null;
@@ -961,28 +961,20 @@ function toolOf(s: AppState, answer: KernelResult["mesh"] | null): { tool: ToolF
   } else {
     if (!op.normal || !flatGhost(s)) return null; // (flatGhost has found the face's triangles as the scene had them before the step)
     const g = flatGhostMemo!;
-    if (!prismMemo || prismMemo.tris !== g.tris) { const base = prismBase(g.tris, op.normal); prismMemo = { tris: g.tris, base, drop: base ? prismDrop(base) : null }; }
-    drop = prismMemo.drop; dropKey = `p|${g.tris.slice(0, 3).join(",")}|${g.tris.length}|${op.normal.join(",")}`;
+    // the face with what the pull carries (`dec_one_pull_push`: a chamfer or a round on its edge is made again on the moved face), found in the picture of the body as it was, and the lean of the walls beside it; a face not found in it is the scene's face alone
+    if (boolean && baseMesh && (!sweepMemo || sweepMemo.mesh !== baseMesh || sweepMemo.tris !== g.tris || sweepMemo.n !== op.normal.join(","))) sweepMemo = { mesh: baseMesh, tris: g.tris, n: op.normal.join(","), found: sweepOf(baseMesh, g.tris, op.normal, op.kind === "pushpull") };
+    const sw = boolean && baseMesh && sweepMemo ? sweepMemo.found : null;
+    const faceTris = sw ? sw.tris : g.tris;
+    if (!prismMemo || prismMemo.tris !== faceTris) { const base = prismBase(faceTris, op.normal); prismMemo = { tris: faceTris, base, drop: base ? (sw ? keysDrop(sw.keys) : prismDrop(base)) : null, lean: base && sw?.lean ? Array.from({ length: base.pts.length / 3 }, (_, p) => sw.lean!.get(`${Math.round(base.pts[3 * p]! * 1e3)},${Math.round(base.pts[3 * p + 1]! * 1e3)},${Math.round(base.pts[3 * p + 2]! * 1e3)}`) ?? null) : null }; }
+    drop = prismMemo.drop; dropKey = `${sw ? "s" : "p"}|${faceTris.slice(0, 3).join(",")}|${faceTris.length}|${op.normal.join(",")}`;
     const pb = prismMemo.base;
     if (!pb) return null;
-    // where the walls beside the face lean, read from the picture of the body as it was (a face not found in it gives a straight prism)
-    let lean: ((p: number) => Vec3 | null) | null = null;
-    if (boolean && baseMesh) {
-      if (!leanMemo || leanMemo.mesh !== baseMesh || leanMemo.tris !== g.tris) {
-        const f = flatStretch(baseMesh, g.tris, op.normal, op.kind === "pushpull");
-        const at = new Map<string, Vec3>();
-        const key = (x: number, y: number, z: number): string => `${Math.round(x * 1e3)},${Math.round(y * 1e3)},${Math.round(z * 1e3)}`;
-        if (f && f.slide) f.indices.forEach((i, q) => at.set(key(baseMesh.vertices[3 * i]!, baseMesh.vertices[3 * i + 1]!, baseMesh.vertices[3 * i + 2]!), [f.slide![3 * q]!, f.slide![3 * q + 1]!, f.slide![3 * q + 2]!]));
-        const points: (Vec3 | null)[] = [];
-        for (let p = 0; p < pb.pts.length / 3; p++) points.push(at.get(key(pb.pts[3 * p]!, pb.pts[3 * p + 1]!, pb.pts[3 * p + 2]!)) ?? null);
-        leanMemo = { mesh: baseMesh, tris: g.tris, points };
-      }
-      const pts = leanMemo.points;
-      if (pts.some((d) => d)) lean = (p) => pts[p] ?? null;
-    }
+    const pts = prismMemo.lean;
+    const lean: ((p: number) => Vec3 | null) | null = pts && pts.some((d) => d) ? (p) => pts[p] ?? null : null;
     let size = 0;
-    for (let a = 0; a < 3; a++) { let [lo, hi] = [Infinity, -Infinity]; for (let i = a; i < g.tris.length; i += 3) { lo = Math.min(lo, g.tris[i]!); hi = Math.max(hi, g.tris[i]!); } size = Math.max(size, hi - lo); }
-    shape = prismTool(pb, op.value, Math.max(0.02, 4e-4 * (size + Math.abs(op.value))), lean);
+    for (let a = 0; a < 3; a++) { let [lo, hi] = [Infinity, -Infinity]; for (let i = a; i < faceTris.length; i += 3) { lo = Math.min(lo, faceTris[i]!); hi = Math.max(hi, faceTris[i]!); } size = Math.max(size, hi - lo); }
+    const eps = Math.max(0.02, 4e-4 * (size + Math.abs(op.value)));
+    shape = prismTool(pb, op.value, eps, lean, eps / Math.max(0.25, sw?.minDot ?? 1)); // (a slope faces little along the pull: its tool is lifted more to clear it)
   }
   if (!shape) return null;
   const tool: ToolFrame = { ...shape, mode: boolean ? "boolean" : "xray", base: boolean ? baseMesh : null, drop: boolean && shape.kind === "add" ? drop : null, dropKey: boolean && shape.kind === "add" ? dropKey : "" };

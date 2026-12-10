@@ -31,6 +31,11 @@ export function prismDrop(b: PrismBase): (x: number, y: number, z: number) => bo
   return (x, y, z) => Math.abs(x * b.n[0] + y * b.n[1] + z * b.n[2] - h0) < t && x >= lo[0]! - t && x <= hi[0]! + t && y >= lo[1]! - t && y <= hi[1]! + t && z >= lo[2]! - t && z <= hi[2]! + t;
 }
 
+/** the points of a set of places (the face and the slopes a pull carries) */
+export function keysDrop(keys: ReadonlySet<string>): (x: number, y: number, z: number) => boolean {
+  return (x, y, z) => keys.has(`${Math.round(x * KEY)},${Math.round(y * KEY)},${Math.round(z * KEY)}`);
+}
+
 /** the points on the circle a round wall stood at, at either end */
 export function tubeDrop(c: { axis: 0 | 1 | 2; centre: Vec3; radius: number; lo: number; hi: number }): (x: number, y: number, z: number) => boolean {
   const [u, v] = [0, 1, 2].filter((i) => i !== c.axis) as [number, number];
@@ -110,10 +115,10 @@ export function prismBase(face: readonly number[], n: Vec3): PrismBase | null {
  * footprint, a hair out of the face's plane and a hair past the far end, so that its faces never lie on the body's: a boolean of faces that lie on each other is slow on a processor and breaks the stencil's count on the graphics card.
  * `lean`: where a point of the face's outline goes for each unit of height along the normal, when the wall beside it leans (null for all straight along the normal).
  */
-export function prismTool(b: PrismBase, value: number, eps: number, lean: ((p: number) => Vec3 | null) | null): ToolShape {
+export function prismTool(b: PrismBase, value: number, eps: number, lean: ((p: number) => Vec3 | null) | null, epsTop = eps): ToolShape {
   const n = b.n;
   const cut = value < 0;
-  const hi = cut ? eps : value, lo = cut ? value - eps : 0;
+  const hi = cut ? epsTop : value, lo = cut ? value - eps : 0;
   const grow = cut ? eps : 0;
   const N = b.pts.length / 3;
   const at = (p: number, h: number): Vec3 => {

@@ -9532,3 +9532,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2446 — 2026-12-10 — rejection
 > okay problems, every other time I grab the top of a cylinder and pull up or down, it leaves behind a circle edge in place while the part moves. Also when you increase or decrease diameter it seems to leave artifacts of the original in place while it moves through it.
 (a screenshot of the cylinder with its diameter handle; the first trial of `dec_tool_preview`)
+
+## in_2447 — 2026-12-10 — rejection
+> It doesn't handle pushing walls next to chamfers or fillets well at all. Maybe you should look at our code about how wall surfaces push and pull so that the preview can be synced with those rules?
+(on the first trial of `dec_tool_preview`; points at `dec_one_pull_push`)

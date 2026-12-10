@@ -38,7 +38,7 @@ function pieces(mesh: DrawnMesh, group: readonly number[]): number[][] {
  * A flat face pulled or pushed (`face`: the triangles it had before the step, flat xyz; `n`: its outward normal). Found in the picture as the vertices that face the same way and stand in one plane over the same footprint; the picture may
  * be an earlier size of the same pull.
  */
-export function flatStretch(mesh: DrawnMesh, face: readonly number[], n: Vec3, middle = true): { indices: Int32Array; slide: Float32Array | null } | null {
+export function flatStretch(mesh: DrawnMesh, face: readonly number[], n: Vec3, middle = true): { indices: Int32Array; slide: Float32Array | null; face: Int32Array } | null {
   if (face.length < 9) return null;
   // the footprint of a face: the box of its points as they lie over the plane (without their height along the normal). The picture may be tessellated differently from the scene's face (a rough picture has fewer points on a
   // round edge), so faces are told apart by that box and not by their points.
@@ -83,7 +83,52 @@ export function flatStretch(mesh: DrawnMesh, face: readonly number[], n: Vec3, m
   }
   if (!best) return null;
   const moved = sharing(mesh, best.seed);
-  return { indices: moved, slide: slideOf(mesh, moved, n) };
+  return { indices: moved, slide: slideOf(mesh, moved, n), face: Int32Array.from(best.seed) };
+}
+
+/**
+ * What a pulled or pushed face takes with it (`dec_one_pull_push`: the faces beside it that are not walls, a chamfer or a round on its edge, are carried and made again on the moved face): the face and every slope that touches it, joined
+ * through slopes, as triangles of the picture (flat xyz); the places of their points; the least of how much they face along `n` (a slope near a wall faces little along it); and the direction of the walls at its outline. Null when the face is not found.
+ */
+export function sweepOf(mesh: DrawnMesh, face: readonly number[], n: Vec3, middle = true): { tris: number[]; keys: Set<string>; minDot: number; slope: boolean; lean: Map<string, Vec3> | null } | null {
+  const f = flatStretch(mesh, face, n, middle);
+  if (!f) return null;
+  const v = mesh.vertices, nr = mesh.normals, t = mesh.triangles;
+  const along = (i: number): number => Math.max(0, nr[3 * i]! * n[0] + nr[3 * i + 1]! * n[1] + nr[3 * i + 2]! * n[2]);
+  const key = (i: number): string => keyOf(v[3 * i]!, v[3 * i + 1]!, v[3 * i + 2]!);
+  const own = new Set<number>(f.face);
+  const at = new Set<string>();
+  for (const i of own) at.add(key(i));
+  const slopes: number[] = [];
+  for (let k = 0; k + 2 < t.length; k += 3) {
+    const d = [along(t[k]!), along(t[k + 1]!), along(t[k + 2]!)];
+    if (d.every((x) => x < 1e-3) || d.every((x) => x >= 0.999)) continue; // (a wall, or a flat face across the pull)
+    slopes.push(k);
+  }
+  const taken = new Set<number>();
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const k of slopes) {
+      if (taken.has(k)) continue;
+      const ids = [t[k]!, t[k + 1]!, t[k + 2]!];
+      if (!ids.some((i) => at.has(key(i)))) continue;
+      taken.add(k);
+      grew = true;
+      for (const i of ids) { own.add(i); at.add(key(i)); }
+    }
+  }
+  const tris: number[] = [];
+  let minDot = 1;
+  for (let k = 0; k + 2 < t.length; k += 3) {
+    if (!(own.has(t[k]!) && own.has(t[k + 1]!) && own.has(t[k + 2]!))) continue;
+    for (let j = 0; j < 3; j++) { const i = t[k + j]!; tris.push(v[3 * i]!, v[3 * i + 1]!, v[3 * i + 2]!); minDot = Math.min(minDot, along(i)); }
+  }
+  if (!tris.length) return null;
+  const moved = sharing(mesh, [...own]);
+  const slide = slideOf(mesh, moved, n);
+  let lean: Map<string, Vec3> | null = null;
+  if (slide) { lean = new Map(); moved.forEach((i, q) => lean!.set(key(i), [slide[3 * q]!, slide[3 * q + 1]!, slide[3 * q + 2]!])); }
+  return { tris, keys: at, minDot, slope: taken.size > 0, lean };
 }
 
 /**
