@@ -93,6 +93,7 @@ export function createView(host: HTMLElement) {
     if (clips.length) raiseLines();
     splitter = built ? built.split : null;
     hider = built ? built.hide : null;
+    edgeDropper = built ? built.dropEdges : null;
     hider?.(hiddenNow);
     moverGroup = built ? built.mover : null;
     moversOf = built ? built.movers : null;
@@ -108,6 +109,7 @@ export function createView(host: HTMLElement) {
     applyLook();
     if (clips.length) applyClip();
   }
+  let edgeDropper: ((pred: ((x: number, y: number, z: number) => boolean) | null, sig: string) => void) | null = null;
   let ghoster: ((on: boolean) => void) | null = null;
   let throughSetter: ((on: Plane3 | null, focus?: string | null) => void) | null = null;
   let throughOn: Plane3 | null = null;
@@ -649,6 +651,6 @@ export function createView(host: HTMLElement) {
   }
   resize();
   /** The tool of a pending pull or push (`dec_tool_preview`): drawn with the body as it was; null clears it. */
-  function setTool(t: ToolFrame | null) { toolPass.set(t); }
+  function setTool(t: ToolFrame | null) { toolPass.set(t); edgeDropper?.(t ? t.drop : null, t ? t.dropKey : ""); }
   return { rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setSketchThrough, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

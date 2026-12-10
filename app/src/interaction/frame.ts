@@ -50,7 +50,7 @@ import { loftChips, loftStarts } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
 import { sizeKinds, optionsOf, similarOf, autoRoundOp } from "./options.ts";
 import { noticesOf, SLOW_ANSWER_MS } from "./notice.ts";
-import { prismBase, prismTool, tubeTool, type ToolFrame, type PrismBase, type ToolShape } from "./toolpreview.ts";
+import { prismBase, prismTool, tubeTool, prismDrop, tubeDrop, type ToolFrame, type PrismBase, type ToolShape } from "./toolpreview.ts";
 import { flatStretch } from "./lean.ts";
 import { sketchOfSelection, planeOfSketch, sketchIdOf } from "../operation/ownership.ts";
 import type { Notice } from "./notice.ts";
@@ -941,7 +941,7 @@ function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3
  * the body as it was before the step (`mesh`) and the tool with it. Not for what edits a step already made (a depth, a radius: what follows the step goes with it, which the picture before the step does not have): the kernel's last answer is the
  * body then (`mode: "xray"`) and the tool shows only in blue, where something is in front of it. Null for anything else; the kernel's answer is drawn as it is.
  */
-let prismMemo: { tris: object; base: PrismBase | null } | null = null;
+let prismMemo: { tris: object; base: PrismBase | null; drop: ToolFrame["drop"] } | null = null;
 let leanMemo: { mesh: object; tris: object; points: (Vec3 | null)[] } | null = null;
 function toolOf(s: AppState, answer: KernelResult["mesh"] | null): { tool: ToolFrame; mesh: KernelResult["mesh"] } | null {
   const op = s.op;
@@ -952,14 +952,17 @@ function toolOf(s: AppState, answer: KernelResult["mesh"] | null): { tool: ToolF
   const empty = !k || (!k.stale && (!k.mesh || !k.mesh.triangles.length)); // (no body yet: the first extrusion)
   const boolean = !op.edit && (!!baseMesh || empty);
   let shape: ToolShape | null = null;
+  let drop: ToolFrame["drop"] = null, dropKey = "";
   const c = op.curved;
   if (op.face?.kind === "wall") {
     if (!c || wallCentre(s, op, c).some((x, i) => Math.abs(x - c.center[i]!) > 1e-6)) return null;
     shape = tubeTool({ axis: c.axis as 0 | 1 | 2, centre: c.center, radius: c.radius, lo: c.lo, hi: c.hi, convex: !!c.convex }, op.value, Math.max(0.02, 4e-4 * (c.hi - c.lo + 2 * c.radius)));
+    drop = tubeDrop({ axis: c.axis as 0 | 1 | 2, centre: c.center, radius: c.radius, lo: c.lo, hi: c.hi }); dropKey = `t|${c.axis}|${c.center.join(",")}|${c.radius}|${c.lo}|${c.hi}`;
   } else {
     if (!op.normal || !flatGhost(s)) return null; // (flatGhost has found the face's triangles as the scene had them before the step)
     const g = flatGhostMemo!;
-    if (!prismMemo || prismMemo.tris !== g.tris) prismMemo = { tris: g.tris, base: prismBase(g.tris, op.normal) };
+    if (!prismMemo || prismMemo.tris !== g.tris) { const base = prismBase(g.tris, op.normal); prismMemo = { tris: g.tris, base, drop: base ? prismDrop(base) : null }; }
+    drop = prismMemo.drop; dropKey = `p|${g.tris.slice(0, 3).join(",")}|${g.tris.length}|${op.normal.join(",")}`;
     const pb = prismMemo.base;
     if (!pb) return null;
     // where the walls beside the face lean, read from the picture of the body as it was (a face not found in it gives a straight prism)
@@ -982,7 +985,7 @@ function toolOf(s: AppState, answer: KernelResult["mesh"] | null): { tool: ToolF
     shape = prismTool(pb, op.value, Math.max(0.02, 4e-4 * (size + Math.abs(op.value))), lean);
   }
   if (!shape) return null;
-  const tool: ToolFrame = { ...shape, mode: boolean ? "boolean" : "xray", base: boolean ? baseMesh : null };
+  const tool: ToolFrame = { ...shape, mode: boolean ? "boolean" : "xray", base: boolean ? baseMesh : null, drop: boolean && shape.kind === "add" ? drop : null, dropKey: boolean && shape.kind === "add" ? dropKey : "" };
   return { tool, mesh: boolean ? baseMesh : answer };
 }
 

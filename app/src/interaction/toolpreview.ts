@@ -18,6 +18,24 @@ export interface ToolFrame extends ToolShape {
   mode: "boolean" | "xray";
   /** the body as it was (closed meshes), null when there was none: a first extrusion */
   base: { vertices: Float32Array; triangles: Uint32Array } | null;
+  /** for a pull: the old body's outline lines that lie where the tool stands on it (the old face's outline), which are not edges of the result: a line is left out when both its ends satisfy this; `dropKey` tells one from another */
+  drop: ((x: number, y: number, z: number) => boolean) | null;
+  dropKey: string;
+}
+
+/** the points on the plane of a face and over its footprint (a hair out) */
+export function prismDrop(b: PrismBase): (x: number, y: number, z: number) => boolean {
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < b.pts.length; i++) { const a = i % 3; lo[a] = Math.min(lo[a]!, b.pts[i]!); hi[a] = Math.max(hi[a]!, b.pts[i]!); }
+  const h0 = b.pts[0]! * b.n[0] + b.pts[1]! * b.n[1] + b.pts[2]! * b.n[2], t = 2e-3;
+  return (x, y, z) => Math.abs(x * b.n[0] + y * b.n[1] + z * b.n[2] - h0) < t && x >= lo[0]! - t && x <= hi[0]! + t && y >= lo[1]! - t && y <= hi[1]! + t && z >= lo[2]! - t && z <= hi[2]! + t;
+}
+
+/** the points on the circle a round wall stood at, at either end */
+export function tubeDrop(c: { axis: 0 | 1 | 2; centre: Vec3; radius: number; lo: number; hi: number }): (x: number, y: number, z: number) => boolean {
+  const [u, v] = [0, 1, 2].filter((i) => i !== c.axis) as [number, number];
+  const t = 2e-3 + c.radius * 1e-4;
+  return (x, y, z) => { const p = [x, y, z]; return Math.abs(Math.hypot(p[u]! - c.centre[u]!, p[v]! - c.centre[v]!) - c.radius) < t && (Math.abs(p[c.axis]! - c.lo) < t || Math.abs(p[c.axis]! - c.hi) < t); };
 }
 
 const KEY = 1e3;

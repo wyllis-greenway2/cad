@@ -9528,3 +9528,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2445 — 2026-12-10 — approval
 > yes, write the provisional entry and build all the steps and put it into the app replacing the old render system and I will try it
 (approves the render-side boolean preview proposed after the stencil prototype: the body as it was before the step, the tool drawn with it or subtracted from it on the graphics card, blue where the tool is behind the body; replaces the stretch, the occlusion test and the flat and round-wall ghosts)
+
+## in_2446 — 2026-12-10 — rejection
+> okay problems, every other time I grab the top of a cylinder and pull up or down, it leaves behind a circle edge in place while the part moves. Also when you increase or decrease diameter it seems to leave artifacts of the original in place while it moves through it.
+(a screenshot of the cylinder with its diameter handle; the first trial of `dec_tool_preview`)
