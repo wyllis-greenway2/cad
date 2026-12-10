@@ -9279,3 +9279,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2380 — 2026-12-10 — approval
 > yes run the survey on all the models
 (answers the offer to survey, with a scratch replay, every face of every model for push/pull and Move refusals)
+
+## in_2382 — 2026-12-10 — approval
+> yes, build rule 7 as described
+(answers the offer to build the look rule: opaque like the body for material added outside, see-through for material removed or inside)
