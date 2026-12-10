@@ -65,6 +65,10 @@ export function surfacePoint(p: Vec3, h: number, n: Vec3, out: Vec3, ss: readonl
     if (s0.kind === "cyl" && Math.abs(n[s0.axis]!) < 1e-3) {
       const o = [out[0], out[1], out[2]]; o[s0.axis] = 0;
       const l = Math.hypot(o[0]!, o[1]!, o[2]!);
+      // past the cylinder's side there is no place on its wall at this height along the pull (a round whose foot has run off the body, `in_2546`): the point stays on the wall, at the place nearest to where it would be, and nothing stands out of the body
+      const w = [q0[0] - s0.c[0], q0[1] - s0.c[1], q0[2] - s0.c[2]]; w[s0.axis] = 0;
+      const acr = l > 1e-6 ? (w[0]! * o[0]! + w[1]! * o[1]! + w[2]! * o[2]!) / l : 0, off2 = w[0]! * w[0]! + w[1]! * w[1]! + w[2]! * w[2]! - acr * acr;
+      if (off2 > s0.r * s0.r) { const k = s0.r / Math.hypot(w[0]!, w[1]!, w[2]!); const p3 = [s0.c[0] + w[0]! * k, s0.c[1] + w[1]! * k, s0.c[2] + w[2]! * k]; p3[s0.axis] = q0[s0.axis]!; return [p3[0]!, p3[1]!, p3[2]!]; }
       if (l > 1e-6) return along(s0, q0, [o[0]! / l, o[1]! / l, o[2]! / l]);
     }
     return along(s0, q0, out);

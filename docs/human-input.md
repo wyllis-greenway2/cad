@@ -9929,3 +9929,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2546 — 2026-12-10 — directive
 > @"/root/.claude/uploads/85be8141-4132-502c-a700-69c17c3ec386/f7694403-Screencast_from_2026-12-10_20-27-47.webm" look at the bottom edge of this fillet curve, it has a spike sticking out of it in flashes as I full the face
 (a screen recording, `Screencast_from_2026-12-10_20-27-47.webm`)
+
+## in_2547 — 2026-12-10 — question
+> so what is causing the spike and the teal wall problems? is it not really using your kernel only pull?
+(answered: the recording was the default way; the kernel-only way is on only with `?preview=kernel`)
+
+## in_2548 — 2026-12-10 — directive
+> I think the other old one was actually better, maybe we can just stabalize it more so it doesn't have these spike problems and teal surface selection problems?
+(taken to mean: keep the sampled tool, the teal one that carries the round, mend its spike and stop it alternating with the kernel's grey picture)

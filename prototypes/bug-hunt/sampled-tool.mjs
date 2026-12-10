@@ -25,10 +25,10 @@ function tool(session, value, label) {
     const curved = !!sf && sf.some((l) => l.some((q) => q.kind === "cyl"));
     const sh = pb ? prismTool(pb, value, 0.02, lean, 0.02 / Math.max(0.25, sw?.minDot ?? 1), slide, curved ? 16 : 1) : null;
     if (0) console.log("faces", JSON.stringify(k.faces.map((f) => ({ ...f, tris: undefined, triangles: undefined })), (kk, v) => typeof v === "number" ? +v.toFixed(3) : ArrayBuffer.isView(v) ? `[${v.length}]` : v).slice(0, 1800));
-    for (let p = 0; p < pb.pts.length / 3; p++) { const q = [pb.pts[3 * p], pb.pts[3 * p + 1], pb.pts[3 * p + 2]]; const r = slide ? slide(p, value) : null; const l = lean ? lean(p) : null; if ((r && Math.abs(r[2]) > 25) || (l && Math.hypot(...l) > 5) ) console.log("pt", p, q.map((x) => +x.toFixed(2)), "out", pb.out[p].map((x) => +x.toFixed(2)), "slide", r && r.map((x) => +x.toFixed(1)), "lean", l && l.map((x) => +x.toFixed(2)), "surf", JSON.stringify(sf[p], (kk, v) => typeof v === "number" ? +v.toFixed(2) : v)); }
+    for (let p = 0; p < pb.pts.length / 3; p++) { const q = [pb.pts[3 * p], pb.pts[3 * p + 1], pb.pts[3 * p + 2]]; const r = slide ? slide(p, value) : null; const l = lean ? lean(p) : null; if (value === 2 && ((r ?? [q[0] + pb.n[0] * value])[0] < 13.7)) console.log("pt", p, q.map((x) => +x.toFixed(2)), "out", pb.out[p].map((x) => +x.toFixed(2)), "slide", r && r.map((x) => +x.toFixed(1)), "lean", l && l.map((x) => +x.toFixed(2)), "surf", JSON.stringify(sf[p], (kk, v) => typeof v === "number" ? +v.toFixed(2) : v)); }
     const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
     if (sh) for (let i = 0; i < sh.positions.length; i++) { lo[i % 3] = Math.min(lo[i % 3], sh.positions[i]); hi[i % 3] = Math.max(hi[i % 3], sh.positions[i]); }
     console.log(label, op.parts[0], "n", op.normal.map((x) => +x.toFixed(2)).join(","), "v", value, "sweep", !!sw, "slope", sw?.slope, "faces", k.faces?.length, "tris", k.mesh.triangles.length / 3, "surf kinds", sf ? [...new Set(sf.flat().map((q) => q.kind))].join("/") : null, "tool", sh ? `${sh.kind} ${lo.map((x) => +x.toFixed(1))} .. ${hi.map((x) => +x.toFixed(1))}` : null);
   }
 }
-for (const v of [-0.5, -2, -5, 2, 0.5]) tool(o.session, v, "first");
+for (const v of [-0.5, -2, -5, 0.5, 1, 1.5, 2, 4]) tool(o.session, v, "first");

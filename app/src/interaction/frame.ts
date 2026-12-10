@@ -1110,15 +1110,15 @@ function toolOf(s: AppState, answer: KernelResult["mesh"] | null, /** the kernel
     }
   }
   if (!shape) return null;
-  // A tool worked out in the page (not the kernel's region) gives way to the kernel's own answer (`in_2538`): when the answer for the value the arrow is at has come (the arrow rests, or the kernel has caught up) that answer is drawn; and when
+  // A tool worked out in the page (not the kernel's region) gives way to the kernel's own answer (`in_2538`): when the answer for the value the arrow is at has come it is compared with the tool, which stays drawn while they match (`in_2548`); when
   // the tool's moved surface does not lie on that answer (a round that no longer fits at the new place, a step the kernel refused) the tool is not drawn again for this body until the arrow is let go: the kernel's last answer is, a little behind the arrow.
   if (boolean && baseMesh && !shape.clip && shape.positions.length) {
     if (toolDistrust === baseMesh) return null;
     if (fresh && fresh !== baseMesh) {
       let good = toolScored.get(fresh);
       if (good === undefined) { const share = ghostShare(Array.from(shape.moving), fresh); good = share === null || share >= GHOST_GOOD_SHARE; toolScored.set(fresh, good); }
-      if (!good) { toolDistrust = baseMesh; console.info("[tool] the sampled tool did not match the kernel's answer: the kernel's answers are drawn for this drag"); }
-      return null;
+      if (!good) { toolDistrust = baseMesh; console.info("[tool] the sampled tool did not match the kernel's answer: the kernel's answers are drawn for this drag"); return null; }
+      // (a tool that matches stays drawn: changing to the kernel's picture at every answer and back at the next move made the lit face flash, `in_2546`, `in_2548`)
     }
   }
   const tool: ToolFrame = { ...shape, mode: boolean ? "boolean" : "xray", base: boolean ? baseMesh : null, drop: boolean ? drop : null, dropKey: boolean ? dropKey : "" };
