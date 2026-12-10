@@ -3,7 +3,7 @@ id: dec_tool_region
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_2498, in_2499, in_2500, in_2504, in_2510, in_2511, in_2522, in_2531, in_2532, in_2536
+human_input: in_2498, in_2499, in_2500, in_2504, in_2510, in_2511, in_2522, in_2531, in_2532, in_2536, in_2538
 date: 2026-12-10
 depends_on:
   - dec_tool_preview: this entry replaces the sampled walls of its rule 5 for a pull; the body-plus-tool drawing, the blue and the eps of rules 1 to 4 stay
@@ -21,6 +21,7 @@ depends_on:
 4. **A face that carries a round or a chamfer on its edge is not drawn from the region** (`in_2535`, `in_2536`). The region is the plain pulled piece and the round is made again only when the step is made, so the pull showed a block with the old round left under it while a push carried the round. Such a pull is drawn by the sampled tool, as the push is (`sweepOf` says the face carries a slope). The sampled tool starts from the kernel's picture of the body but works the moved shape out in the page: it can differ from what the kernel makes (a round that no longer fits at the new place).
 5. **The blue** (the pulled face hidden behind the body) is not drawn for a region tool; the pulled face is the teal cap.
 6. **Known limits.** The region is meshed once, finer than the screen's (0.02 mm, 0.1 rad: it is small, and the coarse mesh showed the round walls as flat facets, `in_2522`); a pull longer than `H` stops at `H`; the cap's outline is the section of the region's mesh, not the exact curve; first-time checks in a page of a pull with a carried round, a cylinder neighbour at the far reach and a body with several lumps are open.
+7. **The sampled tool gives way to the kernel's answer (`in_2537`, `in_2538`, to be tried by the human).** While the arrow moves and the kernel is behind, the sampled tool is drawn. When the kernel's answer for the value the arrow is at has come, that answer is drawn instead. The tool's moved surface is compared with that answer once (`ghostShare`, the measure of `dec_arrow_ghost`: 70 per cent of the sampled triangles within 0.5 mm); when it does not match, the sampled tool is not drawn again until the arrow is let go, and the kernel's answers are, a little behind the arrow. The region tool (rule 2) is not compared: it is the kernel's.
 
 ## Rationale
 The sampled walls (`in_2484`, `in_2485`) were a second solver that had to agree with the kernel's and sprang a spike on `model_90`. Taking the shape from the kernel cannot disagree with it. The prototype showed the region is small (72 triangles on `model_90`), cheap to ask for once and exact to clip, where asking per drag value costs the lag that `dec_drag_preview_without_kernel` measured.

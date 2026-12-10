@@ -975,10 +975,13 @@ function regionGraph(scene: Scene, op: Op, baseMesh: NonNullable<KernelResult["m
 
 let prismMemo: { tris: object; mesh: object | null; base: PrismBase | null; drop: ToolFrame["drop"]; lean: (Vec3 | null)[] | null; surfaces: Surface[][] | null } | null = null;
 let revolveMemo: { mesh: object; key: string; found: ReturnType<typeof revolveOf> } | null = null;
+/** the body (its picture before the step) whose sampled tool did not match the kernel's answer in the drag going on, and the answers already compared (`in_2538`) */
+let toolDistrust: object | null = null;
+const toolScored = new WeakMap<object, boolean>();
 let sweepMemo: { mesh: object; tris: object; n: string; found: ReturnType<typeof sweepOf> } | null = null;
 function toolOf(s: AppState, answer: KernelResult["mesh"] | null): { tool: ToolFrame; mesh: KernelResult["mesh"] } | null {
   const op = s.op;
-  if (!op || (op.kind !== "pushpull" && op.kind !== "extrude") || !s.drag || !("handle" in s.drag) || !op.value || s.drag === null) return null;
+  if (!op || (op.kind !== "pushpull" && op.kind !== "extrude") || !s.drag || !("handle" in s.drag) || !op.value || s.drag === null) { toolDistrust = null; return null; }
   const before = op.made ? undone(s.session) : s.session;
   const k = before.outcome.kernel;
   const baseMesh = k && !k.stale && k.mesh && k.mesh.triangles.length ? k.mesh : null;
@@ -1042,6 +1045,18 @@ function toolOf(s: AppState, answer: KernelResult["mesh"] | null): { tool: ToolF
     }
   }
   if (!shape) return null;
+  // A tool worked out in the page (not the kernel's region) gives way to the kernel's own answer (`in_2538`): when the answer for the value the arrow is at has come (the arrow rests, or the kernel has caught up) that answer is drawn; and when
+  // the tool's moved surface does not lie on that answer (a round that no longer fits at the new place, a step the kernel refused) the tool is not drawn again for this body until the arrow is let go: the kernel's last answer is, a little behind the arrow.
+  if (boolean && baseMesh && op.made && !shape.clip && shape.positions.length) {
+    if (toolDistrust === baseMesh) return null;
+    const kn = s.session.outcome.kernel;
+    if (kn && !kn.stale && kn.mesh && kn.mesh.triangles.length) {
+      let good = toolScored.get(kn.mesh);
+      if (good === undefined) { const share = ghostShare(Array.from(shape.moving), kn.mesh); good = share === null || share >= GHOST_GOOD_SHARE; toolScored.set(kn.mesh, good); }
+      if (!good) { toolDistrust = baseMesh; console.info("[tool] the sampled tool did not match the kernel's answer: the kernel's answers are drawn for this drag"); }
+      return null;
+    }
+  }
   const tool: ToolFrame = { ...shape, mode: boolean ? "boolean" : "xray", base: boolean ? baseMesh : null, drop: boolean ? drop : null, dropKey: boolean ? dropKey : "" };
   return { tool, mesh: boolean ? baseMesh : answer };
 }

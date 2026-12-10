@@ -9893,3 +9893,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2537 — 2026-12-10 — preference
 > I like the sampled preview, but I also want it to stay fairly synced with the kernel, what does sampled mean? doesn't that mean it takes kernel samples?
 (answered: it samples the kernel's surfaces of the body as it is now, not the kernel's answer for the moved body; a proposal to show the kernel's own answer when the arrow rests was put, not decided)
+
+## in_2538 — 2026-12-10 — approval
+> okay lets try it
+(approves trying: the kernel's real result drawn when the arrow rests or its answer for the current distance arrives, and for the rest of the drag when the sampled preview disagrees with it)
