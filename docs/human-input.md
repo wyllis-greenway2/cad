@@ -9645,3 +9645,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2475 — 2026-12-10 — approval
 > yes run the sweep for tiny values and solve these problems please
 (answers whether the hang class is solved and could show up elsewhere: run a sweep of tiny values over the operations, and fix what it finds)
+
+## in_2476 — 2026-12-10 — approval
+> yes look into why the larger half fails
+(answers the offer to find why the larger half of the ring, cut by a line, fails to extrude while the smaller half works)
+
+## in_2477 — 2026-12-10 — approval
+> yes run that targeted page check
+(answers the ask to print the outline the kernel is given for each half ring)
