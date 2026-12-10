@@ -647,7 +647,7 @@ export function createView(host: HTMLElement) {
     pen.setSize(size.w, size.h);
     toolPass.prepare(active, !clips.length && !bodyMatrix);
     renderer.render(scene3, active);
-    toolPass.finish();
+    toolPass.finish(active);
   }
   resize();
   /** The tool of a pending pull or push (`dec_tool_preview`): drawn with the body as it was; null clears it. */

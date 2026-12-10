@@ -9567,3 +9567,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2455 — 2026-12-10 — rejection
 > where did you get the plain default grey material? did you just invent a new one? because all our other bodies already use the default grey material which is what the body turns into after extrude
 (on the first extrusion's tool material: it must be the body's own material, not a second one)
+
+## in_2456 — 2026-12-10 — rejection
+> I thought we agreed that if a surface is not visible then it ghosts on move? this circle surface is visible the camera is staring at the front face, yet the back face is still showing through as ghost?
+(a screenshot of a cylinder whose diameter is dragged: the back half of the wall and the top are tinted although the front of the wall is in view)

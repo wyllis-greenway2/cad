@@ -39,6 +39,15 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
   const xrayLines = mkLines(xrayLineMat);
   xray.renderOrder = 2; xrayLines.renderOrder = 2; solid.renderOrder = 3; lines.renderOrder = 4;
 
+  // Is any of the moving surface seen? An occlusion query asks the graphics card after the picture is drawn: the surface is drawn again (no colour, no depth written) against what the picture holds, and the card says whether any sample passed. The
+  // answer comes a frame or so later. The blue shows only when none did (the surface as a whole is hidden); a closed surface's back half behind its own front half never makes it blue (`in_2456`).
+  const gl = renderer.getContext() as WebGL2RenderingContext;
+  const canQuery = typeof gl.createQuery === "function";
+  const qScene = new THREE.Scene();
+  const qMesh = mk(empty(), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: S.DoubleSide, depthFunc: S.LessEqualDepth, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), qScene);
+  let query: WebGLQuery | null = null;
+  let seen = true;
+  const dropQuery = () => { if (query) { gl.deleteQuery(query); query = null; } };
   let tool: ToolFrame | null = null;
   let toolGeo: THREE.BufferGeometry | null = null;
   let lineGeo: THREE.BufferGeometry | null = null;
@@ -53,7 +62,7 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
   /** The tool of this frame (null: none). Builds the geometry now; `prepare` draws it. */
   function set(t: ToolFrame | null): void {
     tool = t;
-    if (!t) { for (const o of [solid, pocket, xray, lines, xrayLines, aDepth, bParity, bBackDepth, aParity]) o.visible = false; return; }
+    if (!t) { for (const o of [solid, pocket, xray, lines, xrayLines, aDepth, bParity, bBackDepth, aParity]) o.visible = false; dropQuery(); seen = true; return; }
     dispose(toolGeo); dispose(lineGeo); dispose(movingGeo); dispose(movingLineGeo);
     movingGeo = new THREE.BufferGeometry();
     movingGeo.setAttribute("position", new THREE.BufferAttribute(t.moving, 3));
@@ -65,6 +74,7 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
     lineGeo = new THREE.BufferGeometry();
     lineGeo.setAttribute("position", new THREE.BufferAttribute(t.lines, 3));
     for (const o of [solid, pocket, bParity, bBackDepth]) setGeometry(o, toolGeo);
+    setGeometry(qMesh, movingGeo);
     setGeometry(xray, movingGeo); // (the blue is the moving surface alone: it shows when that surface is behind something)
     setGeometry(lines, lineGeo); setGeometry(xrayLines, movingLineGeo);
     if (t.base) {
@@ -88,7 +98,7 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
     if (!t) return;
     const b = body();
     const boolean = t.mode === "boolean";
-    xray.visible = true; xrayLines.visible = true;
+    xray.visible = !seen; xrayLines.visible = !seen; // (blue only when none of the moving surface is seen)
     lines.visible = boolean;
     if (boolean && t.kind === "add") {
       solid.visible = true;
@@ -123,12 +133,26 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
     armedNow = true;
   }
   /** After the picture is drawn: the body's materials as they were. */
-  function finish(): void {
+  function finish(cam: THREE.Camera): void {
+    if (tool && canQuery && tool.moving.length) {
+      if (query && gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) { seen = !!gl.getQueryParameter(query, gl.QUERY_RESULT); dropQuery(); }
+      if (!query) {
+        const ac = renderer.autoClear;
+        renderer.autoClear = false;
+        query = gl.createQuery();
+        gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, query!);
+        qMesh.visible = true;
+        renderer.render(qScene, cam);
+        qMesh.visible = false;
+        gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE);
+        renderer.autoClear = ac;
+      }
+    }
     for (const [m, a] of saved) { m.side = a.side; m.stencilWrite = a.write; m.stencilFunc = a.func; m.stencilRef = a.ref; m.stencilFuncMask = a.mask; m.stencilWriteMask = a.wmask; }
     saved.clear();
     if (armedNow) renderer.autoClear = true;
     armedNow = false;
   }
-  const clear = () => { set(null); dispose(movingGeo); dispose(movingLineGeo); dispose(toolGeo); dispose(lineGeo); dispose(baseGeo); toolGeo = lineGeo = baseGeo = null; baseOf = null; };
+  const clear = () => { set(null); dropQuery(); dispose(movingGeo); dispose(movingLineGeo); dispose(toolGeo); dispose(lineGeo); dispose(baseGeo); toolGeo = lineGeo = baseGeo = null; baseOf = null; };
   return { set, prepare, finish, clear, active: () => !!tool };
 }
