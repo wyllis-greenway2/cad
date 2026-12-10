@@ -9275,3 +9275,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2379 — 2026-12-10 — question
 > @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/5e0778e3-model_71.json" Can you see what happend from the model?
 (attaches the model where moving a hole's wall is refused)
+
+## in_2380 — 2026-12-10 — approval
+> yes run the survey on all the models
+(answers the offer to survey, with a scratch replay, every face of every model for push/pull and Move refusals)
