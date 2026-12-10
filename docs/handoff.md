@@ -7385,3 +7385,6 @@ Targeted check of `dec_extrude_cut_or_add_rule` (the human said yes to `extrudec
 
 ## Handoff 1994
 `in_2401`: going 3D in sketch mode dropping the selection: **not found, nothing changed.** Read: the view buttons (`doLook`), the orbit (`doOrbit`, `handles.ts` drag routing) and every place that sets `selection: []`; none clears the selection on a turn of the view when sketch mode is open (`doLook0` only selects a world plane when no sketch, tool or cut is on). So the cause is probably in a click that ends the drag, or in what the user pressed to go 3D; it needs one targeted page check (a sketch drawn, the tool put away with a left click, the sketch selected, then the way of going 3D, selection read before and after) to find. Not run: not authorized.
+
+## Handoff 1995
+Correction to the last handoff: the human did not report that going 3D drops the selection; that was my reading of `in_2397`, and the human's "yes" to the question about the view buttons keeping the selection is a rule (going 3D keeps it, as it does in the code), not a bug report. The report says the selection was lost after a left click that puts the sketch tool away, then going 3D: the likelier place is that left click on empty space, which clears the selection. Not looked at, nothing changed; a page check of that click would settle it, not authorized.
