@@ -13,7 +13,7 @@ export const OP_RULE: Record<Intent["type"], Rule> = {
   hover: "inside", hoverEnd: "inside", tapAim: "inside", movePoint: "inside", hold: "inside", holdFlash: "inside", holdHidden: "inside",
   orbit: "inside", pan: "inside", zoom: "inside", walk: "inside", swivel: "inside", look: "inside", resetView: "inside", home: "inside",
   // the operation's helpers: its kinds and places, the bubbles of constraints, a refusal's way through, the box of a number
-  loftKind: "inside", sweepPlace: "inside", orbRef: "inside", sizeKind: "inside", menuTurn: "inside", relation: "inside", overrideRefusal: "inside", entry: "inside", fieldFocus: "inside", similarRule: "inside",
+  loftKind: "inside", sweepPlace: "inside", orbRef: "inside", sizeKind: "inside", menuTurn: "inside", relation: "inside", overrideRefusal: "inside", cancelWork: "inside", entry: "inside", fieldFocus: "inside", similarRule: "inside",
   cut: "inside", sketchCut: "inside",
   // what the page sends by itself, and the bars of a preview or a motion
   buildNext: "inside", previewAt: "inside", previewClose: "inside",

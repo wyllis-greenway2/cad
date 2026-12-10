@@ -129,3 +129,33 @@ test("what is shown while the answer is awaited is not a picture of what was del
   k.clear?.();
   assert.equal(k.evaluate({ params: {}, ops: [{ id: "x_s_20", type: "x" }] } as KernelGraph).volume, null, "after nothing was made, the last picture is forgotten");
 });
+
+test("Cancel stops the job in hand and what waits, and the same question is not asked again at once (`dec_work_limits_hold`)", async () => {
+  const first = fake(), second = fake();
+  let stopped = 0;
+  first.w.terminate = () => { stopped++; };
+  const k = createAsyncKernel(() => {}, first.w, { respawn: () => second.w });
+  first.say({ ready: true });
+  await k.init();
+  k.evaluate(graph(1));
+  k.evaluate(graph(2)); // waits behind it
+  k.cancel();
+  assert.equal(stopped, 1, "the thread was stopped");
+  const a = k.evaluate(graph(1));
+  assert.equal(a.stale, undefined, "the cancelled question has an answer: an error");
+  assert.equal(a.ops[0]!.error, "cancelled");
+  second.say({ ready: true });
+  assert.equal(second.sent.length, 0, "the question that waited was dropped, and the cancelled one is not asked again");
+});
+
+test("a thread that never says it is ready is started again, and after three tries what waits is answered as an error (`dec_work_limits_hold`)", async () => {
+  const fakes = [fake(), fake(), fake(), fake()];
+  let n = 1;
+  const k = createAsyncKernel(() => {}, fakes[0]!.w, { startMs: 20, respawn: () => fakes[n++]!.w });
+  const a = k.evaluate(graph(1)); // asked while the thread is still not ready
+  assert.equal(a.stale, true);
+  await new Promise((r) => setTimeout(r, 120));
+  assert.ok(n >= 3, "it was started again");
+  const b = k.evaluate(graph(1));
+  assert.match(b.ops[0]!.error ?? "", /would not start/);
+});

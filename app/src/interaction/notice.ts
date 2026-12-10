@@ -23,6 +23,6 @@ export function noticesOf(f: { message: string; refusal: { text: string; button:
   else if (cont) out.push(cont); // (a sketch is selected: the bottom line says which and offers to go on in it, `in_2143`)
   if (f.done) out.push(f.done);
   if (f.helper) out.push({ kind: "help", text: f.helper.text, at: f.helper.at });
-  if (f.busy) out.push({ kind: "busy", text: f.busyText ?? "Working…", ...(f.refining && !f.busyText ? { soon: true, ...(f.slow ? { slow: true } : {}) } : {}) });
+  if (f.busy) out.push({ kind: "busy", text: f.busyText ?? "Working…", action: { label: "Cancel", title: "Stop working this out and take back what was begun (Esc does the same)", intent: { type: "cancelWork" } }, ...(f.refining && !f.busyText ? { soon: true, ...(f.slow ? { slow: true } : {}) } : {}) });
   return out;
 }

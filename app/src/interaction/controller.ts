@@ -291,6 +291,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "buildNext": return doBuildNext(s);
     case "runAction": return doRunAction(i.part && i.id.startsWith("gear:") && !s.session.click.selection.includes(i.part as never) ? { ...s, session: { ...s.session, click: { ...s.session.click, selection: [i.part as never] } } } : s, i.id, env.now); // (the icon of a gear that is only pointed at: its Edit, Helix and Mesh are for that gear, `in_864`)
     case "overrideRefusal": return overrideRefusal(s);
+    case "cancelWork": return doEscape(s); // (the page stops the kernel's job itself)
     case "menuTurn": return s; // (game mode's: the menu is turned by the page, `in_467`)
     case "orbRef": { // (`in_2247`)
       const c = gizmoOf(s)?.centre;

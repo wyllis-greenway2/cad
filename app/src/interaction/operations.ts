@@ -1284,6 +1284,12 @@ export function withStepId(c: Command, kind: string, id: string): Command {
 export const isLive = (op: Op): boolean => !op.auto && (op.kind === "offsetplane" || motionOpen(op) || op.kind === "extrude" || op.kind === "pushpull" || op.kind === "edge" || op.kind === "offset" || op.kind === "hollow" || op.kind === "revolve" || (op.kind === "scale" && !!op.axes)); // (a stretch along axes: the factors are totals, so a later pull takes the earlier one out and makes it again, not on top of it)
 
 /**
+ * Operations whose step is made when the tool is applied, not when the arrow is let go (`dec_work_limits_hold`): the heavy ones. Letting go of the arrow only sets the value; the picture of that value stays, and Enter, the check,
+ * a press outside or another tool makes the step (`commitOp`); Esc gives it up. The fast ones (a face pushed or pulled, an extrude, a move) still make the step when the arrow is let go. The one table: move a kind between the groups here.
+ */
+export const isHeld = (op: Op): boolean => isLive(op) && (op.kind === "hollow" || op.kind === "edge" || op.kind === "revolve");
+
+/**
  * The figures an extrude is made of when several faces are selected (`in_1306`): regions that touch along a side (the halves a line drawn across a circle makes of it) are one figure, their shared sides taken away, so they are cut or pushed together
  * as one prism and not one after the other (the second would have to meet the faces the first left, and the kernel refused it: "an invalid solid", the half that was never made). A group whose outline cannot be followed is left as it was.
  */

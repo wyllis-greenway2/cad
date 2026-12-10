@@ -66,6 +66,8 @@ export interface Kernel {
   lagging?: boolean;
   /** a lagging kernel is told which of its answers is the one drawn: that is what it gives, marked stale, until the next answer is ready (`in_2028`) */
   showing?(r: KernelResult): void;
+  /** stop the job being worked on and what waits for it (a kernel on its own thread; the one in the page cannot) */
+  cancel?(): void;
   init(options?: object): Promise<unknown>;
   evaluate(graph: KernelGraph, tess?: { tolerance: number; angular: number; /** a rough mesh, quickly (while a size is being dragged) */ draft?: boolean; /** the mesh, volume and box only: no faces, edges or corners (the picture of a size being dragged, `in_358`) */ lite?: boolean }): KernelResult;
   /** the final body of the graph as a mesh made for a file at the given quality (not the screen's coarse one); answers later when the kernel works on its own thread */

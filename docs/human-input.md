@@ -9609,3 +9609,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2466 — 2026-12-10 — approval
 > do 1 and 2 first then 3
 (answers the three proposed fixes for the model_88 hang: a smallest size for a fillet or chamfer, a time limit on a step, and why a drag left two identical fillet steps)
+
+## in_2467 — 2026-12-10 — directive
+> Some operations take a really long time and or seem to be frozen. I think we need to make sure we dont have processes that can go on forever. We should let them go on for a long time, but not have open holes that are literally forever. Also maybe we should offer a cancel button on the working notification thing so that a human can cancel if it is taking too long? Also some operations I think start too soon before the user is ready, for example the hollow operation starts as soon as you stop dragging the arrow and then it applies. Do you think we should make it so that operations in general just stay showing their preview but don't actually apply until you drop the operation tool which I think can be done already in multiple ways, hitting enter, clicking out it empty space, clicking an apply button on some operations like gears etc. Do you think this is a good idea for all operations? or should we have some fast ones like face pulls happen as you drag the arrow? Or on arrow drag end?
+(three asks and a question: nothing may wait for ever; a cancel button on the working notice; and whether operations should keep their preview until the tool is dropped, or only the fast ones apply on the drag)
+
+## in_2468 — 2026-12-10 — approval
+> yes write the provisional entry and build it in that order
+(answers the proposal: the ceilings audit, the cancel button, then heavy operations held until applied while fast ones keep applying on the drag)

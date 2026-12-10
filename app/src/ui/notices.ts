@@ -14,6 +14,7 @@ export interface NoticeContext {
 }
 
 /** The wait before "Refining…" shows (ms): on a request not yet answered; after a slow answer; and how long the sign stays once nothing is waited for. First values, the human's to set (`dec_arrow_ghost`). */
+const CANCEL_AFTER_MS = 3000; // (how long the working sign has been up before it offers Cancel)
 const REFINE_WAIT_MS = 700, REFINE_SLOW_WAIT_MS = 250, REFINE_HOLD_MS = 500;
 export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: Intent) => void, delayMs = 350) {
   // the refusal: a pill with its words and the button that goes through
@@ -53,7 +54,14 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   const spin = document.createElement("div");
   spin.style.cssText = "width:14px;height:14px;border-radius:50%;border:2px solid #cfd0d4;border-top-color:#1ab8b3";
   const bText = document.createTextNode("Working…");
-  busy.append(spin, bText);
+  // Cancel: shown once the sign has been up for CANCEL_AFTER_MS, so a quick answer never offers it (`dec_work_limits_hold`)
+  const bCancel = document.createElement("button");
+  bCancel.textContent = "Cancel";
+  bCancel.style.cssText = "display:none;margin-left:4px;padding:2px 10px;border-radius:12px;border:1px solid #d6d7db;background:#f4f5f7;color:#2b2b2d;font:12.5px system-ui,sans-serif;cursor:pointer";
+  bCancel.addEventListener("pointerdown", (e) => e.stopPropagation());
+  bCancel.addEventListener("click", (e) => { e.stopPropagation(); if (cancelIntent) send(cancelIntent); });
+  let cancelIntent: Intent | null = null;
+  busy.append(spin, bText, bCancel);
   host.appendChild(busy);
   let since: number | null = null;
   let shownSign = false;
@@ -151,6 +159,10 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       const show = shownSign;
       busy.style.display = show ? "flex" : "none";
       bText.textContent = b.text;
+      const offer = show && !!b.action && ctx.now - since >= CANCEL_AFTER_MS;
+      cancelIntent = b.action?.intent ?? null;
+      bCancel.style.display = offer ? "" : "none";
+      busy.style.pointerEvents = offer ? "auto" : "none";
       if (show) spin.style.transform = `rotate(${Math.round(((ctx.now - since) / 4) % 360)}deg)`;
       return true;
     },

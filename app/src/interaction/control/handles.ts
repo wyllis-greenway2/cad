@@ -20,7 +20,7 @@ import type { Scene } from "../../operation/scene.ts";
 import { circleOf } from "../../operation/part.ts";
 import { nextId } from "../../operation/scene.ts";
 import { apply } from "../../operation/commands.ts";
-import { autoOp, isLive, takesOld, motionOpen, isLocked, startOp, valueOf, stationSizes, edgeIsChamfer, setStop } from "../operations.ts";
+import { autoOp, isLive, isHeld, takesOld, motionOpen, isLocked, startOp, valueOf, stationSizes, edgeIsChamfer, setStop } from "../operations.ts";
 import { advanceOf } from "../revolve.ts";
 import { roundOpOf } from "../roundedit.ts";
 import { orbSpotsOf, snapOrb } from "../orbsnap.ts";
@@ -734,6 +734,7 @@ export function doDragEnd(s: AppState, env?: Env): AppState {
   }
   if (!d || !("handle" in d) || !s.op) return cleared; // (a handle of a repeat being set up only set its numbers)
   if (d.handle.kind === "orb") return s.op.auto ? { ...cleared, op: null } : { ...cleared, ...(s.moverSphere && env ? { orbMovedAt: env.now } : {}) }; // (the whole orb moved in the orient mode: its numbers show a while, `in_439`)
+  if (isHeld(s.op)) return { ...cleared, spread: null, hoverPoint: null }; // (a heavy operation: the value is set and its picture stays; the step is made when the tool is applied, `dec_work_limits_hold`)
   if (isLive(s.op)) {
     // one step for the whole operation: what was made before is taken out and made again with the total value (so the number does not start over between drags)
     const sess = s.op.made || takesOld(s.op) ? takeBackLast(s.session) : s.session; // (a move, turn or scale opened again takes its old step out the first time)

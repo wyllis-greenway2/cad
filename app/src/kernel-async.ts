@@ -10,6 +10,10 @@ const KERNEL_MEMORY_STOP_MB = 3300;
 const EMPTY: KernelResult = { ops: [], finalId: null, volume: null, bbox: null, mesh: null, faces: null, edges: null, vertices: null, totalMs: 0 };
 const KEEP = 24; // results kept, newest last
 const WARM_LIMIT_MS = 30000;
+const START_LIMIT_MS = 60000; // (a thread that has not said it is ready by then is started again, up to START_TRIES times; then what waits for it is answered as an error: nothing waits for ever, `dec_work_limits_hold`)
+const START_TRIES = 3;
+const INIT_LIMIT_MS = 120000; // (the first start: past this the page uses the kernel in itself)
+const CANCEL_QUIET_MS = 3000; // (a question that was cancelled is not asked again for this long: the page is taking the step back meanwhile)
 const REPLAY_LIMIT_MS = 600000; // (a project made again step by step may take minutes when it is big; a thread stuck for longer than this is given up)
 
 export interface AsyncKernel extends Kernel {
@@ -17,6 +21,8 @@ export interface AsyncKernel extends Kernel {
   lite: boolean;
   /** is the worker still working something out */
   readonly pending: boolean;
+  /** stop what the thread is working on and what waits for it (the Cancel of the working notice, `dec_work_limits_hold`); the thread is replaced */
+  cancel(): void;
 }
 
 /** The part of a worker this needs (so a test can stand in for it). */
@@ -33,7 +39,7 @@ const failedResult = (graph: KernelGraph, error: string, ms = 0, shown: KernelRe
  * `limitMs`: how long a job may take (`in_255`: a body scaled to half a million times its size did not come back from the kernel, and with the worker stuck on it nothing after it was ever answered). A job that
  * takes longer is given up: the worker is stopped and a new one started, and the job is answered as an error, so the step that asked for it is refused and the page works again.
  */
-export function createAsyncKernel(onChange: () => void, first: WorkerLike = spawn(), opts: { limitMs?: number; respawn?: () => WorkerLike; /** the size (MB) the thread's memory may grow to before it is restarted when nothing waits (default 1800), and before it is restarted even though jobs wait (default 3000; the most the kernel can have is 4096) */ restartMb?: number; hardMb?: number; /** answers kept from earlier sessions (`dec_description_cache`) */ store?: ResultStore | null } = {}): AsyncKernel {
+export function createAsyncKernel(onChange: () => void, first: WorkerLike = spawn(), opts: { limitMs?: number; respawn?: () => WorkerLike; /** the size (MB) the thread's memory may grow to before it is restarted when nothing waits (default 1800), and before it is restarted even though jobs wait (default 3000; the most the kernel can have is 4096) */ restartMb?: number; hardMb?: number; /** answers kept from earlier sessions (`dec_description_cache`) */ store?: ResultStore | null; /** how long a thread may take to say it is ready (default 60 s), and how long the first start may take (default 120 s) */ startMs?: number; initMs?: number } = {}): AsyncKernel {
   const store = opts.store ?? null;
   const asked = new Set<string>(); // (the graphs the store has been asked for: once each)
   const limit = opts.limitMs ?? 60000;
@@ -89,10 +95,31 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     worker = respawn();
     attach(worker);
   };
+  // a thread that does not become ready (a start that hangs) must not leave what waits for it waiting for ever
+  let startTimer: ReturnType<typeof setTimeout> | null = null, startTries = 0;
+  const startMs = opts.startMs ?? START_LIMIT_MS;
+  const armStart = () => {
+    if (startTimer || up) return;
+    startTimer = setTimeout(() => {
+      startTimer = null;
+      if (up) return;
+      try { worker.terminate?.(); } catch { /* (already gone) */ }
+      worker = respawn();
+      attach(worker);
+      if (++startTries < START_TRIES) { armStart(); return; }
+      startTries = 0;
+      const why = `the kernel's thread would not start (tried ${START_TRIES} times, ${Math.round(startMs / 1000)} seconds each)`;
+      if (queued) { cache.set(queued.key, failedResult(queued.graph, why, 0, last)); queued = null; }
+      for (const e of exports.splice(0)) e.resolve({ ok: false, error: why } as ExportResult | StepResult);
+      for (const r of replays.splice(0)) r.resolve({ ok: false, error: why });
+      onChange();
+    }, startMs);
+    (startTimer as { unref?: () => void }).unref?.();
+  };
   const pump = () => {
     if (busy) return;
     if ((heapMb > KERNEL_MEMORY_STOP_MB || (heapMb > hardMb && grown()) || tooFull()) && up) { restart(tooFull() && heapMb <= KERNEL_MEMORY_STOP_MB ? "no room for the next job" : "too big to go on"); return; } // (the jobs wait for the new thread: it says when it is ready, and the next pump posts them)
-    if (!up) return;
+    if (!up) { if (queued || exports.length || replays.length) armStart(); return; }
     const again = replays.shift();
     if (again) {
       const job = { id: ++counter, key: "", graph: { params: {}, ops: [] } as KernelGraph, asked: { resolve: again.resolve as (r: ExportResult | StepResult | ReplayAnswer) => void }, replay: true as const };
@@ -125,17 +152,20 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
   const jobLimit = () => (baseMb > 0 ? Math.min(limit, WARM_LIMIT_MS) : limit);
   /** the step lists that stopped a thread: a graph that begins with one of them is answered at once with the error on the step that was last, not sent to the thread to hang it again */
   const stoppedLists: { params: string; ops: string[] }[] = [];
-  const stuck = (id: number) => {
+  const cancelled = new Map<string, number>(); // (the questions the person cancelled, and until when they are not asked again)
+  const stuck = (id: number, byHand = false) => {
     if (!busy || busy.id !== id) return;
     const job = busy;
     busy = null;
     up = false;
+    if (timer) clearTimeout(timer);
     try { worker.terminate?.(); } catch { /* (already gone) */ }
-    console.error(`the kernel's thread was stopped after ${Math.round(jobLimit() / 1000)} seconds on a job`);
-    if (job.asked && job.replay) { job.asked.resolve({ ok: false, error: `the kernel was still making the project again after ${Math.round(Math.max(limit, REPLAY_LIMIT_MS) / 1000)} seconds and was stopped` }); worker = respawn(); attach(worker); pump(); return; }
-    if (job.asked) { job.asked.resolve({ ok: false, error: `the kernel was still working on the export after ${Math.round(limit / 1000)} seconds and was stopped` }); worker = respawn(); attach(worker); pump(); return; }
-    if (!job.key.startsWith("draft:") && !job.key.startsWith("lite:")) { stoppedLists.push({ params: JSON.stringify(job.graph.params), ops: job.graph.ops.map((o) => JSON.stringify(o)) }); if (stoppedLists.length > 5) stoppedLists.shift(); }
-    cache.set(job.key, failedResult(job.graph, `the kernel was still working on that after ${Math.round(jobLimit() / 1000)} seconds and was stopped: it cannot be made (try something smaller)`, jobLimit(), last));
+    if (!byHand) console.error(`the kernel's thread was stopped after ${Math.round(jobLimit() / 1000)} seconds on a job`);
+    if (job.asked && job.replay) { job.asked.resolve({ ok: false, error: byHand ? "cancelled" : `the kernel was still making the project again after ${Math.round(Math.max(limit, REPLAY_LIMIT_MS) / 1000)} seconds and was stopped` }); worker = respawn(); attach(worker); pump(); return; }
+    if (job.asked) { job.asked.resolve({ ok: false, error: byHand ? "cancelled" : `the kernel was still working on the export after ${Math.round(limit / 1000)} seconds and was stopped` }); worker = respawn(); attach(worker); pump(); return; }
+    if (byHand) cancelled.set(job.key, performance.now() + CANCEL_QUIET_MS);
+    else if (!job.key.startsWith("draft:") && !job.key.startsWith("lite:")) { stoppedLists.push({ params: JSON.stringify(job.graph.params), ops: job.graph.ops.map((o) => JSON.stringify(o)) }); if (stoppedLists.length > 5) stoppedLists.shift(); }
+    cache.set(job.key, failedResult(job.graph, byHand ? "cancelled" : `the kernel was still working on that after ${Math.round(jobLimit() / 1000)} seconds and was stopped: it cannot be made (try something smaller)`, jobLimit(), last));
     worker = respawn();
     attach(worker);
     onChange();
@@ -148,6 +178,8 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     const m = e.data;
     if (m.ready) {
       up = true; resolveReady();
+      if (startTimer) { clearTimeout(startTimer); startTimer = null; }
+      startTries = 0;
       if (!queued && !busy && warm) { queued = { key: warm.key, graph: warm.graph, draft: false, lite: false, at: performance.now() }; } // (nothing is asked yet: the model is made again while the page is idle, so the next edit finds it warm)
       warm = null;
       pump();
@@ -210,7 +242,15 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     draft: false,
     lite: false,
     eye: undefined as Vec | undefined,
-    init: () => ready,
+    init: () => Promise.race([ready, new Promise<void>((_, reject) => { const t = setTimeout(() => { try { worker.terminate?.(); } catch { /* (already gone) */ } reject(new Error("the kernel's thread did not start in time")); }, opts.initMs ?? INIT_LIMIT_MS); (t as { unref?: () => void }).unref?.(); void ready.then(() => clearTimeout(t), () => clearTimeout(t)); })]),
+    cancel() {
+      const job = busy;
+      queued = null;
+      for (const e of exports.splice(0)) e.resolve({ ok: false, error: "cancelled" } as ExportResult | StepResult);
+      for (const r of replays.splice(0)) r.resolve({ ok: false, error: "cancelled" });
+      if (job) stuck(job.id, true);
+      else onChange();
+    },
     clear() { last = EMPTY; }, // (`shownAt` is left alone: a project being opened has asked its question before the page clears the model before it, and its parts must still show as they come)
     /**
      * The answer that is drawn now. `last` was only what the thread finished last, and an answer taken from the cache (the model after Ctrl+Z, or at an earlier step) is not that: the next change then showed, until
@@ -232,7 +272,8 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
       const [draft, lite] = [self.draft, self.lite]; // (a rough mesh while a size is dragged, `in_216`, and with no faces and edges, `in_358`: asked for and kept apart from the fine and whole one)
       const key = (draft ? "draft:" : "") + (lite ? "lite:" : "") + JSON.stringify(graph);
       const hit = cache.get(key);
-      if (hit) { cache.delete(key); cache.set(key, hit); return hit; } // (`last` is only what the worker finished last: a hit on an old graph must not make the picture jump back to it)
+      if (hit && cancelled.has(key) && performance.now() >= cancelled.get(key)!) { cancelled.delete(key); cache.delete(key); } // (asked again after the quiet time: worked out afresh)
+      else if (hit) { cache.delete(key); cache.set(key, hit); return hit; } // (`last` is only what the worker finished last: a hit on an old graph must not make the picture jump back to it)
       if (store && !draft && !lite && !asked.has(key)) {
         // an answer kept from an earlier session: shown the moment it is found, while the thread works the model out (and its own answer replaces it)
         asked.add(key);
