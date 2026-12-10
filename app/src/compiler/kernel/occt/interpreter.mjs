@@ -749,7 +749,7 @@ function innerTwin(op, ctx, t, v) {
         if (hit) best = hit;
       }
       const size = sizeFor(wall);
-      if (!(size > 1e-6)) { left++; continue; }
+      if (!(size >= 0.01)) { left++; continue; }
       if (!best) { left++; continue; }
       if (op.inner.auto && (!convex || outer.has(best.x.hashCode))) continue; // (a round made after the hollow: only an outside edge gets a twin, and not when its inside is picked as well)
       const m = best.x.pointAt(0.5);
@@ -1406,7 +1406,7 @@ const OPS = {
   edgeMod(op, ctx) {
     const t = ctx.get(op.target, "solid").shape;
     let v = resolve(op.value, ctx.params);
-    if (!(v > 1e-6)) throw new Error("the size must be positive");
+    if (!(v >= 0.01)) throw Object.assign(new Error("the size must be at least 0.01 mm: a round or chamfer of less is not made (a size that small cannot be told from none, and the kernel does not finish it)"), { final: true });
     let refs, twinNote = null;
     if (op.inner) { // (the inside of a hollow made after this round: the edges and the size come from the outer one, `innerTwin`)
       const twin = innerTwin(op, ctx, t, v);

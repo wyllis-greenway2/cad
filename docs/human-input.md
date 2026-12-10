@@ -9605,3 +9605,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2465 — 2026-12-10 — approval
 > yes replay model_88 as is, and a chamfer of 3
+
+## in_2466 — 2026-12-10 — approval
+> do 1 and 2 first then 3
+(answers the three proposed fixes for the model_88 hang: a smallest size for a fillet or chamfer, a time limit on a step, and why a drag left two identical fillet steps)

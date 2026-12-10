@@ -9,6 +9,7 @@ type ResultStore = Store<KernelResult>; // (the store is made for the kernel's a
 const KERNEL_MEMORY_STOP_MB = 3300;
 const EMPTY: KernelResult = { ops: [], finalId: null, volume: null, bbox: null, mesh: null, faces: null, edges: null, vertices: null, totalMs: 0 };
 const KEEP = 24; // results kept, newest last
+const WARM_LIMIT_MS = 30000;
 const REPLAY_LIMIT_MS = 600000; // (a project made again step by step may take minutes when it is big; a thread stuck for longer than this is given up)
 
 export interface AsyncKernel extends Kernel {
@@ -117,19 +118,24 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     jobStartMb = baseMb ? heapMb : 0; // (the first job of a thread makes the whole model: its growth says nothing of what an edit costs)
     busy = job;
     worker.postMessage({ id: job.id, graph, draft, lite, ...(eye ? { eye } : {}) });
-    timer = setTimeout(() => stuck(job.id), limit);
+    timer = setTimeout(() => stuck(job.id), jobLimit());
     (timer as { unref?: () => void }).unref?.(); // (a timer must not keep a process alive that has nothing else to do)
   };
+  /** a thread that has made the model once answers an edit in seconds: one that has not answered in `WARM_LIMIT_MS` is sitting in a boolean that does not end (`model_88`: a second fillet of 0.0014 mm on a rim the first had rounded) and is stopped sooner than the whole-job limit, so the page is not at "Working…" for a minute (`in_2457`-range) */
+  const jobLimit = () => (baseMb > 0 ? Math.min(limit, WARM_LIMIT_MS) : limit);
+  /** the step lists that stopped a thread: a graph that begins with one of them is answered at once with the error on the step that was last, not sent to the thread to hang it again */
+  const stoppedLists: { params: string; ops: string[] }[] = [];
   const stuck = (id: number) => {
     if (!busy || busy.id !== id) return;
     const job = busy;
     busy = null;
     up = false;
     try { worker.terminate?.(); } catch { /* (already gone) */ }
-    console.error(`the kernel's thread was stopped after ${Math.round(limit / 1000)} seconds on a job`);
+    console.error(`the kernel's thread was stopped after ${Math.round(jobLimit() / 1000)} seconds on a job`);
     if (job.asked && job.replay) { job.asked.resolve({ ok: false, error: `the kernel was still making the project again after ${Math.round(Math.max(limit, REPLAY_LIMIT_MS) / 1000)} seconds and was stopped` }); worker = respawn(); attach(worker); pump(); return; }
     if (job.asked) { job.asked.resolve({ ok: false, error: `the kernel was still working on the export after ${Math.round(limit / 1000)} seconds and was stopped` }); worker = respawn(); attach(worker); pump(); return; }
-    cache.set(job.key, failedResult(job.graph, `the kernel was still working on that after ${Math.round(limit / 1000)} seconds and was stopped: it cannot be made (try something smaller)`, limit, last));
+    if (!job.key.startsWith("draft:") && !job.key.startsWith("lite:")) { stoppedLists.push({ params: JSON.stringify(job.graph.params), ops: job.graph.ops.map((o) => JSON.stringify(o)) }); if (stoppedLists.length > 5) stoppedLists.shift(); }
+    cache.set(job.key, failedResult(job.graph, `the kernel was still working on that after ${Math.round(jobLimit() / 1000)} seconds and was stopped: it cannot be made (try something smaller)`, jobLimit(), last));
     worker = respawn();
     attach(worker);
     onChange();
@@ -153,7 +159,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     if (m.partial && m.result) { // the parts made so far of a model made in pieces: shown at once, the job goes on (`dec_progressive_open`); each answer is a sign that it is alive, so its time starts again
       job.pieces = true;
       if (timer) clearTimeout(timer);
-      timer = setTimeout(() => stuck(job.id), limit);
+      timer = setTimeout(() => stuck(job.id), jobLimit());
       (timer as { unref?: () => void }).unref?.();
       if (!left(job)) last = { ...m.result, stale: true };
       onChange();
@@ -241,6 +247,19 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
         if (thinned?.of !== last || thinned.ids !== ids) thinned = { of: last, ids, value: without(last, gone) ?? EMPTY }; // (the bodies that stay are still drawn, `in_2030`: the whole model went blank until the answer came)
         return thinned.value;
       };
+      // a graph that begins with the steps that stopped the thread before: the step that came after them is the one that is refused, at once (the thread is not hung again for it)
+      if (!draft && !lite && stoppedLists.length) {
+        const mine = graph.ops.map((o) => JSON.stringify(o));
+        const params = JSON.stringify(graph.params);
+        const at = stoppedLists.find((st) => st.params === params && mine.length >= st.ops.length && st.ops.every((o, i) => o === mine[i]));
+        if (at) {
+          const culprit = at.ops.length - 1;
+          const failed = failedResult(graph, "the kernel was stopped on this step before and could not finish it: change it or take it away", 0, last);
+          failed.ops = failed.ops.map((o, i) => ({ ...o, error: i === culprit ? "stopped before: this step (with the ones before it) never finished; change it or take it away" : null }));
+          cache.set(key, failed);
+          return failed;
+        }
+      }
       if (busy?.key === key) return { ...shown(), stale: true }; // already being worked out
       // a spiral typed or changed otherwise than by a drag (`in_2200`): its overlapping turns take seconds to fuse, so the rough answer (the turns not fused, as while a size is dragged) is asked for first and drawn, and the whole one after it
       const rough = "draft:" + key;

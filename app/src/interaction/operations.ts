@@ -47,6 +47,9 @@ import { mirrorStart, mirrorCommand } from "./mirror.ts";
 import { partCorners, reshapeCommand, bodyIdOf } from "./reshape.ts";
 import { settings } from "../shared/settings.ts";
 
+/** The smallest fillet or chamfer a step is made with: a drag that lets go at a thousandth of a millimetre made two steps that the kernel could not finish (`model_88`, `in_2457`-range). */
+export const MIN_ROUND_MM = 0.01;
+
 export type OpKind = "extrude" | "pushpull" | "offset" | "edge" | "move" | "rotate" | "scale" | "dimension" | "linear" | "circular" | "copy" | "hollow" | "revolve" | "loft" | "sweep" | "mirror" | "offsetplane";
 export interface Op {
   kind: OpKind;
@@ -1108,7 +1111,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
   // one operation, two results: a positive size is a fillet, a negative one a chamfer of that size (drag the double arrow one way or the other, or type a minus)
   if (op.kind === "edge" && op.roundStep) { // opened again: the same step, with the numbers the options now say (what it was made with that it no longer has is gone)
     const was = scene.steps.find((x) => x.id === op.roundStep);
-    if (!was || v === 0) return null;
+    if (!was || Math.abs(v) < MIN_ROUND_MM) return null;
     const keep = Object.fromEntries(Object.entries(was.params).filter(([k]) => !["mode", "value", "d2", "face", "end", "sizes", "mid", "q1", "q3"].includes(k)));
     const face = op.twoDist ? chosenFace(scene, op) : null;
     const second = typedLength(op.endTyped ?? "");
@@ -1117,13 +1120,18 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
       : { ...keep, mode: v > 0 ? "fillet" : "chamfer", value: Math.abs(v), ...(variableEnd(op, v) !== null ? { end: variableEnd(op, v)! } : {}), ...variableStops(op, v) };
     return { type: "setStepParams", id: op.roundStep, params, replace: true };
   }
-  if (op.kind === "edge" && op.twoDist && v !== 0) { // a chamfer with a distance along each face (`dec_chamfer_two_distances`)
+  if (op.kind === "edge" && op.twoDist && Math.abs(v) >= MIN_ROUND_MM) { // a chamfer with a distance along each face (`dec_chamfer_two_distances`)
     const face = chosenFace(scene, op);
     if (!face) return null;
     const second = typedLength(op.endTyped ?? "");
     return { type: "addStep", step: { id, type: "edgeMod", parts: op.parts, params: { mode: "chamfer", value: Math.abs(v), d2: second !== null && second > 0 ? second : Math.abs(v), face: face.spec, ...(op.ranks ? { ranks: op.ranks } : {}), ...(op.sigs ? { sigs: op.sigs } : {}) , ...stableEdges(scene, op.parts) } } };
   }
-  if (op.kind === "edge") return v === 0 ? null : { type: "addStep", step: { id, type: "edgeMod", parts: op.parts, params: { mode: v > 0 ? "fillet" : "chamfer", value: Math.abs(v), ...(variableEnd(op, v) !== null ? { end: variableEnd(op, v)! } : {}), ...variableStops(op, v), ...(op.ranks ? { ranks: op.ranks } : {}), ...(op.sigs ? { sigs: op.sigs } : {}), ...stableEdges(scene, op.parts) } } };
+  if (op.kind === "edge" && Math.abs(v) >= MIN_ROUND_MM) {
+    // the step before it is the same round on the same edges (a drag that was let go twice, `model_88`: two fillets of 0.0013741922999084353): the edge is already rounded, a second one is not made
+    const prev = scene.steps[scene.steps.length - 1];
+    if (prev?.type === "edgeMod" && !op.roundStep && JSON.stringify(prev.parts) === JSON.stringify(op.parts) && prev.params.mode === (v > 0 ? "fillet" : "chamfer") && Number(prev.params.value) === Math.abs(v) && prev.params.end === undefined && !op.twoDist) return null;
+  }
+  if (op.kind === "edge") return Math.abs(v) < MIN_ROUND_MM ? null : { type: "addStep", step: { id, type: "edgeMod", parts: op.parts, params: { mode: v > 0 ? "fillet" : "chamfer", value: Math.abs(v), ...(variableEnd(op, v) !== null ? { end: variableEnd(op, v)! } : {}), ...variableStops(op, v), ...(op.ranks ? { ranks: op.ranks } : {}), ...(op.sigs ? { sigs: op.sigs } : {}), ...stableEdges(scene, op.parts) } } };
   if (op.kind === "scale" && op.target === "shape" && !op.axes) return v <= 0 ? null : scaleShapeCommand(scene, op, v);
   if (op.kind === "scale" && op.axes) {
     // factors along the axes alone (`dec_scale_axes`): the recipe is stretched, about the middle of the body
