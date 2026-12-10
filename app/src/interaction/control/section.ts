@@ -3,7 +3,7 @@
 // Pure state changes on the app state; the picture (the clipping, the solid cut face with its hatching) is the view's.
 import type { Vec3 } from "../../math/vec.ts";
 import { add, sub, scale, dot, cross, normalize, centroid } from "../../math/vec.ts";
-import { about } from "../../math/rotation.ts";
+import { about, aboutDir } from "../../math/rotation.ts";
 import type { Scene } from "../../operation/scene.ts";
 import { lookup } from "../../operation/scene.ts";
 import { segmentOf, circleOf, normalOfPlane } from "../../operation/part.ts";
@@ -46,13 +46,20 @@ function planeFrom(centre: Vec3, n: Vec3, extent: number): { at: Vec3; u: Vec3; 
 /** The cross section that is on (`in_396`): the plane part that is selected, with where its middle is, its normal and the sizes the handles work with; while its handles are dragged, the place the drag has taken it to. Null when no such plane is selected: it is then only a plane inserted in the part. */
 /** How far the plane `ref` is being taken along an axis of its mover by a drag or a number, live, before the step is made (`in_2186`); null when it is not. */
 const shiftOf = (s: AppState, ref: Ref): Vec3 | null => (s.op && s.op.kind === "move" && s.op.target === "sheet" && s.op.parts[0] === ref ? (scale(axisVec(s.op), valueOf(s.op) ?? 0) as Vec3) : null);
+/** The normal `n` of the plane `ref` as a turn of its mover is taking it (about the axis of the ring, live, before the step is made); `n` itself when it is not being turned. */
+const turnedNormal = (s: AppState, ref: Ref, n: Vec3): Vec3 => {
+  const o = s.op;
+  if (!o || o.kind !== "rotate" || o.target !== "sheet" || o.parts[0] !== ref) return n;
+  const m = aboutDir(axisVec(o), valueOf(o) ?? 0);
+  return [m[0] * n[0] + m[1] * n[1] + m[2] * n[2], m[3] * n[0] + m[4] * n[1] + m[5] * n[2], m[6] * n[0] + m[7] * n[1] + m[8] * n[2]];
+};
 export function sectionNow(s: AppState): { ref: Ref; centre: Vec3; n: Vec3; extent: number } | null {
   const sc = sceneOf(s.session);
   const ref = selectionOf(s.session).find((r) => { const p = sc.parts[r]; return p?.kind === "plane" && !!p.section; });
   const p = ref ? sc.parts[ref] : undefined;
   if (!ref || p?.kind !== "plane" || !p.section || p.extent === undefined) return null;
   const by = shiftOf(s, ref), c = add(p.at, scale(add(p.u, p.v), p.extent / 2)) as Vec3;
-  return { ref, centre: by ? (add(c, by) as Vec3) : c, n: normalize(cross(p.u, p.v)), extent: p.extent };
+  return { ref, centre: by ? (add(c, by) as Vec3) : c, n: turnedNormal(s, ref, normalize(cross(p.u, p.v))), extent: p.extent };
 }
 
 
@@ -63,7 +70,7 @@ export function cutsNow(s: AppState): { ref: Ref; centre: Vec3; n: Vec3; extent:
   return [...(temp ? [temp] : []), ...partIndex(sc).sections.flatMap((p) => {
     if (!p.cut || p.extent === undefined) return [];
     const by = shiftOf(s, p.ref), c = add(p.at, scale(add(p.u, p.v), p.extent / 2)) as Vec3;
-    const n = normalize(cross(p.u, p.v));
+    const n = turnedNormal(s, p.ref, normalize(cross(p.u, p.v)));
     return [{ ref: p.ref, centre: by ? (add(c, by) as Vec3) : c, n: p.flip ? (scale(n, -1) as Vec3) : n, extent: p.extent }];
   })];
 }

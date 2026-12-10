@@ -68,6 +68,7 @@ export const settings = {
     bodyColor: 0xc9c9cd,
     bodyEdge: 0x2a2a2d,
     /** a drawn line marked score or engrave (`in_564`): on screen blue dashes and a thicker orange line; cut is the usual charcoal line */
+    sheetSelected: 0x2f6fdd, // the border of a selected cross section plane (blue, `in_2356`)
     markScore: 0x2f6fdd,
     markEngrave: 0xd9822b,
     /** the toolpath preview (`in_570`): a cut line is red, score and engrave are the colours of their marks, a travel move a pale grey */

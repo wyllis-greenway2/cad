@@ -300,7 +300,7 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
     const centre = op.kind === "rotate" || op.kind === "move" ? (op.pivot ?? centroid(pts)) : centroid(pts);
     return op.kind === "move" || op.kind === "rotate" ? moverHandles(op.kind, centre, L, sphere, op.frame) : null;
   }
-  if (op.target === "sheet") { const c = moveCentre(scene, op); return c && op.kind === "move" ? moverHandles("move", c, L, false, op.frame) : null; } // (a cross section plane: the same orb as a body's, at its middle, `in_2186`)
+  if (op.target === "sheet") { const c = moveCentre(scene, op); return c && (op.kind === "move" || op.kind === "rotate") ? moverHandles(op.kind, c, L, false, op.frame) : null; } // (a cross section plane: the same orb as a body's, at its middle, `in_2186`)
   const box = bodyBox(scene, op.parts);
   if (!box) return null;
   // a move that has begun keeps its arrows where the body is by the steps made (the kernel's box lags behind them: the arrows would jump back for a moment, `in_230`)

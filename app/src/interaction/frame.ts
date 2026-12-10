@@ -223,7 +223,7 @@ export interface Frame {
   cutWire: boolean;
   /** the cross section plane (`in_392`) and, while it is being chosen, the three planes offered */
   /** every cross section plane in the part, faint when it is not selected (`in_396`) */
-  sectionPlanes: { ref: Ref; /** a guide drawn for a tool (the mirror's plane), not a sheet: no icons */ guide?: true; selected: boolean; cutting: boolean; corners: Vec3[] }[];
+  sectionPlanes: { ref: Ref; /** a guide drawn for a tool (the mirror's plane), not a sheet: no icons */ guide?: true; selected: boolean; /** the pointer is on its edge */ hover?: boolean; cutting: boolean; corners: Vec3[] }[];
   /** the sheets that are cutting the view (`in_416`, any number: `in_459`); the normal points to the half cut away */
   sections: { at: Vec3; n: Vec3; corners: Vec3[] }[];
   /** the constraints that could be put on the selected parts, as buttons by them (`in_195`) */
@@ -273,7 +273,7 @@ export interface Frame {
   panes: { name: WorldName; corners: Vec3[]; active: boolean; hover: boolean }[];
   /** the helper handles of the running operation (arrows, a double arrow, curved arrows), or null */
   gizmo: GizmoFrame | null;
-  cursor: "crosshair" | "grab" | "";
+  cursor: "crosshair" | "grab" | "pointer" | "";
   /** the message to show: a refusal, or the first step that failed to build */
   message: string;
 }
@@ -662,7 +662,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     cutWire: !!s.op || !!s.repeat,
     wireframe: s.wireframe || (s.moverSphere && !!moverOp(s)) || s.op?.kind === "revolve" || s.op?.kind === "mirror" || s.op?.kind === "sweep" || s.op?.kind === "loft" || ((s.picking?.kind === "sweep" || s.picking?.kind === "loft") && !!pickingOp(s)) /* (what a sweep would make is drawn as wireframe, not as a made body, `in_529`, `in_530`) */ || /* the object goes wireframe while the mover itself is oriented, `in_421` */ (s.op?.kind === "hollow" && !!s.drag && "handle" in s.drag), // (the body fades to wireframe while the wall is pulled, so the wall can be seen, `in_394`)
     sections: cutsNow(s).map((c) => ({ at: c.centre, n: c.n, corners: sectionQuad(c.centre, c.n, c.extent) })),
-    sectionPlanes: [...index.sections.filter((p) => p.extent !== undefined).map((p) => { const pl = p; return { ref: pl.ref, selected: sectionNow(s)?.ref === pl.ref, cutting: !!pl.cut, corners: (() => { const live = sectionNow(s); return live && live.ref === pl.ref ? sectionQuad(live.centre, live.n, pl.extent!) : [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, k]) => add(add(pl.at, scale(pl.u, a! * pl.extent!)), scale(pl.v, k! * pl.extent!)) as Vec3); })() }; }), ...mirrorGuide(s)],
+    sectionPlanes: [...index.sections.filter((p) => p.extent !== undefined).map((p) => { const pl = p; return { ref: pl.ref, selected: sectionNow(s)?.ref === pl.ref, hover: s.session.hover === pl.ref, cutting: !!pl.cut, corners: (() => { const live = sectionNow(s); return live && live.ref === pl.ref ? sectionQuad(live.centre, live.n, pl.extent!) : [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, k]) => add(add(pl.at, scale(pl.u, a! * pl.extent!)), scale(pl.v, k! * pl.extent!)) as Vec3); })() }; }), ...mirrorGuide(s)],
     fadeBody: fadeBodyOf(s, outcome.kernel?.mesh ?? null),
     worldHidden: s.worldHidden,
     hardMarks: sc.hard?.length ? Object.values(sc.parts).flatMap((p) => {
@@ -689,7 +689,8 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     sweepKinds: s.op?.kind === "sweep" ? sweepChips(s.op) : null,
     loftKinds: s.op?.kind === "loft" ? loftChips(sceneOf(s.session), s.op) : null,
     sizeKinds: sizeKinds(s),
-    cursor: s.tool || s.box ? "crosshair" : s.gizmoHover ? "grab" : "", // (held for a drag select: the cursor changes, `in_235`)
+    cursor: s.tool || s.box ? "crosshair" : s.gizmoHover ? "grab" : isSectionPlane(sc, s.session.hover) ? "pointer" : "", // (the edge of a cross section plane is clickable: the hand, `in_2356`)
+    // (held for a drag select: the cursor changes, `in_235`)
     message: (s.op?.kind === "revolve" ? axisAcross(sceneOf(s.op.made ? undone(s.session) : s.session), s.op) : null) ?? s.session.message ?? (s.tookBack ? `That was not made: ${s.tookBack.why}` : null) ?? hardWhy?.why ?? hardOverlapMessage(sc) ?? (s.op && previewProblem ? `that size cannot be made: ${previewProblem}` : null) ?? Object.values(outcome.errors)[0] ?? (s.op ? Object.values(outcome.notes ?? {}).at(-1) : undefined) ?? "",
   };
 }
@@ -1055,7 +1056,7 @@ function repeatSwitchOf(r: NonNullable<AppState["repeat"]>, at: Vec3, pts: Vec3[
 /** Which way the switch by the handles of a move or a turn goes: to turning from moving, to moving from turning. */
 function modeSwitchOf(op: AppState["op"], orienting: boolean, at: Vec3, pts: Vec3[]): Frame["modeSwitch"] {
   if (op?.kind === "hollow" && op.hollowMode && op.hollowMode !== "closed") return { at, pts, to: "invert", label: op.hollowMode === "open" ? "The selected faces are open: tap to make them the walls" : "The selected faces are the walls: tap to make them the open ones" };
-  if (!op || (op.target !== "body" && op.target !== "plane")) return null;
+  if (!op || (op.target !== "body" && op.target !== "plane" && op.target !== "sheet")) return null;
   // the mover goes round its three modes from the icon on its orb (`in_2020`): move, turn, orient the orb, and move again
   if (orienting && (op.kind === "move" || op.kind === "rotate")) return { at, pts: [at], to: "move", on: "orient", label: "Orienting the mover: tap to move with it" };
   if (op.kind === "move") return { at, pts: [at], to: "rotate", on: "move", label: "Moving: tap to turn" };

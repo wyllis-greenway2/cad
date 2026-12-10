@@ -9176,3 +9176,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2355 — 2026-12-09 — approval
 > yes run the plane drag tests
 (answers the open point that the plane-drag tests were not run after the changes to the cut face)
+
+## in_2356 — 2026-12-10 — directive
+> can we make the edge of the scross section plane show a different cursor on hover to indicate that it is clickable? Can we also have the cross section plane border turn selected blue when selected? Also the cross section plane doesn't have the normal orb it is supposed to which is the mover orb. That one can change from xyz to rotation, to orb orientation mode. Orb orientation mode should put the cross section plane on the surface of the clicked on surface.
+(asks for a hand cursor on the edge of a cross section plane, a blue border when it is selected, and the mover orb with its three modes on it: move, turn, orient the orb, which puts the plane on the clicked surface)

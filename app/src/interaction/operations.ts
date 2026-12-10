@@ -612,7 +612,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     return { ok: true, op: { ...base, parts: a.parts, value: a.measure(), field: a.label, unit: a.unit } };
   }
   // a cross section plane: moved by the mover as a body is; its position along each axis is the number the bubbles show (`in_2186`)
-  if (kind === "move" && parts.length === 1 && parts[0]!.kind === "plane" && !!parts[0]!.section) return { ok: true, op: { ...base, parts: [parts[0]!.ref], target: "sheet", from: [0, 0, 0] } };
+  if ((kind === "move" || kind === "rotate") && parts.length === 1 && parts[0]!.kind === "plane" && !!parts[0]!.section) return { ok: true, op: { ...base, parts: [parts[0]!.ref], target: "sheet", from: [0, 0, 0] } };
   // a corner, an edge or a face of the body (not the whole body): it takes the corners it is made of with it and the body is shaped (`dec_direct_shape_editing`)
   if ((kind === "move" || kind === "rotate") && parts.length && !parts.some((p) => p.kind === "body") && parts.every((p) => p.origin === "body")) {
     const got = partCorners(scene, parts);
@@ -1081,7 +1081,13 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
   }
   if (op.target === "sheet") { // a cross section plane moved along an axis of its mover (`in_2186`)
     const pl = scene.parts[op.parts[0]!];
-    return v === 0 || pl?.kind !== "plane" ? null : { type: "placePlane", ref: pl.ref, at: add(pl.at, scale(axisVec(op), v)) as Vec3, u: pl.u, v: pl.v };
+    if (v === 0 || pl?.kind !== "plane") return null;
+    if (op.kind === "rotate") { // turned about its own middle, about the axis of the ring taken (the plane's normal turns, the half it cuts away goes with it)
+      const m = aboutDir(axisVec(op), v), turn = (q: Vec3): Vec3 => [m[0] * q[0] + m[1] * q[1] + m[2] * q[2], m[3] * q[0] + m[4] * q[1] + m[5] * q[2], m[6] * q[0] + m[7] * q[1] + m[8] * q[2]];
+      const mid = pl.extent !== undefined ? (add(pl.at, scale(add(pl.u, pl.v), pl.extent / 2)) as Vec3) : pl.at;
+      return { type: "placePlane", ref: pl.ref, at: add(mid, turn(sub(pl.at, mid))) as Vec3, u: turn(pl.u), v: turn(pl.v) };
+    }
+    return { type: "placePlane", ref: pl.ref, at: add(pl.at, scale(axisVec(op), v)) as Vec3, u: pl.u, v: pl.v };
   }
   if (op.target === "part") return reshapeCommand(scene, op, v, axisVec(op));
   if (op.target === "plane") {

@@ -574,6 +574,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "mover:orient") { // the icon on the orb, from turning: the mover itself is oriented, as a click on the orb began it (`in_2020`)
     const mover = s.op ?? activeOp(s);
     if (!mover || !hasOrb(mover.kind)) return s;
+    if (mover.target === "sheet") return { ...s, menu: null, op: null, moverSphere: true, handleSel: null, lockAxes: [], session: { ...s.session, message: "click a corner, an edge or a face to put the plane there (the sphere again to stop)" } }; // (a cross section plane: the plane is put on what is clicked, `in_2356`)
     const op0: Op = s.op ?? { ...mover, auto: false };
     return { ...s, menu: null, moverSphere: true, moverWas: { pivot: op0.pivot, ...(op0.frame ? { frame: op0.frame } : {}), ...(op0.frameKept ? { frameKept: op0.frameKept } : {}) }, op: op0, handleSel: null, lockAxes: [] };
   }
