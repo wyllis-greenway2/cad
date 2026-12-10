@@ -9355,3 +9355,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2400 — 2026-12-10 — approval
 > yes run the check on those
 (answers the offer to run the targeted check: a post and a hole moved sideways, and the 15 fixtures that still refused Move)
+
+## in_2401 — 2026-12-10 — directive
+> do the 3D selection one first
+(answers which of the three open items to do first: going 3D in sketch mode must keep the selection)
