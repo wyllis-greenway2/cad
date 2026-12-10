@@ -50,6 +50,7 @@ import { loftChips, loftStarts } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
 import { sizeKinds, optionsOf, similarOf, autoRoundOp } from "./options.ts";
 import { noticesOf, SLOW_ANSWER_MS } from "./notice.ts";
+import { flatStretch, radialStretch, type Stretch } from "./stretch.ts";
 import { sketchOfSelection, planeOfSketch, sketchIdOf } from "../operation/ownership.ts";
 import type { Notice } from "./notice.ts";
 import type { Option } from "./options.ts";
@@ -138,6 +139,8 @@ export interface GizmoFrame { handles: Handle[]; hover: string | null; active: s
 export interface Frame {
   scene: Scene;
   mesh: KernelResult["mesh"];
+  /** the drawn body with some of its points moved while a pull or a wall is pending (`dec_arrow_ghost` rule 7, `stretch.ts`) */
+  stretch: Stretch | null;
   /** the body is drawn moved by this matrix (16 numbers, column by column) while its move, turn or scale is dragged or waits for the kernel (`in_216`) */
   bodyMatrix: number[] | null;
   /** the edges of a body that are behind a face are drawn faintly: while a sketch tool is on and there is a body to draw on or against (`in_324`) */
@@ -605,10 +608,12 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const drawingNow = !!s.tool && s.tool.kind !== "trim" && s.tool.kind !== "gear" && s.tool.kind !== "cam" && s.tool.kind !== "model"; // (a drawing tool armed on the world plane with no sketch mode: it is a sketch too, `in_2171`)
   const annotationsPresent = !busy; // (the bubbles are the only user of `avoid`: none are shown while a tool or operation runs)
   const listOpen = s.panel === "history" || s.panel === "sketches" || s.panel === "bodies"; // (the list the notice points at is open: the sketch's row is there to see, `in_2003`)
-  const previewNow = mergedGuides(withMeasure(withGhost(previewFor(sc, s.tool), s, shown && !outcome.kernel?.stale ? outcome.kernel?.mesh ?? null : null) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : moveArrows.length ? { segments: [], guides: moveArrows, circle: null, cursor: null } : null), armed || typing || !!(s.drag && "handle" in s.drag) ? measureLine(shownOp, s.grab) : null)); // (drawn above the notices: a ghost on the screen is the answer to the pointer, so the working sign keeps away while one is shown, `dec_arrow_ghost`)
+  const stretchNow = shown ? stretchOf(s, outcome.kernel?.mesh ?? null) : null;
+  const previewNow = mergedGuides(withMeasure(withGhost(previewFor(sc, s.tool), s, shown && !outcome.kernel?.stale ? outcome.kernel?.mesh ?? null : null, !!stretchNow) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : moveArrows.length ? { segments: [], guides: moveArrows, circle: null, cursor: null } : null), armed || typing || !!(s.drag && "handle" in s.drag) ? measureLine(shownOp, s.grab) : null)); // (drawn above the notices: a ghost on the screen is the answer to the pointer, so the working sign keeps away while one is shown, `dec_arrow_ghost`)
   return {
     scene: sc,
     mesh: outcome.kernel?.mesh ?? null,
+    stretch: stretchNow,
     bodyMatrix,
     hiddenEdges: false, // (the body's edges behind a face were drawn faintly while a tool was armed: a half see-through body; the body is as it is, `in_2152`)
     behindPlane: null, // (the far side of the sketch plane drawn faintly, `in_1045`: not any more, `in_2152`)
@@ -878,7 +883,7 @@ function avoidFor(sc: Scene): Frame["avoid"] {
  */
 const GHOST_RIM_MAX = 600; // (each line of the outline is a thing of its own, made every frame: an outline of very many sides, a gear's, is the tinted face alone)
 let flatGhostMemo: { scene: Scene; key: string; tris: number[]; rim: [Vec3, Vec3][] } | null = null;
-function flatGhost(s: AppState): { tris: number[]; rim: [Vec3, Vec3][]; look?: "solid" } | null {
+function flatGhost(s: AppState): { tris: number[]; rim: [Vec3, Vec3][] } | null {
   const op = s.op;
   if (!op || (op.kind !== "pushpull" && op.kind !== "extrude") || op.face?.kind === "wall" || !op.normal || !s.drag || !("handle" in s.drag) || !op.value) return null;
   const before = sceneOf(op.made ? undone(s.session) : s.session);
@@ -906,10 +911,7 @@ function flatGhost(s: AppState): { tris: number[]; rim: [Vec3, Vec3][]; look?: "
   for (let i = 0; i < g.tris.length; i++) tris[i] = g.tris[i]! + by[i % 3]!;
   // the walls of what is swept, from where the face stood to where it is: a cut or a push inside the body is seen as the volume it takes out or puts in, through the body (`in_2147`)
   for (const [a, b] of g.rim) { const [a2, b2] = [add(a, by), add(b, by)]; tris.push(...a, ...b, ...b2, ...a, ...b2, ...a2); }
-  // (dec_arrow_ghost rule 7: material added outside the body is drawn as the body is; a push in, a cut, or an extrude whose sketch is not on a face of the body (it may go into one) stays the see-through tint)
-  const plane = op.kind === "extrude" ? before.parts[op.parts[0]!]?.plane : undefined;
-  const adds = op.value > 0 && (op.kind === "pushpull" || (!!plane && (before.parts[plane] as { onBody?: boolean } | undefined)?.onBody === true));
-  return { tris, rim: g.rim.map(([a, b]): [Vec3, Vec3] => [add(a, by), add(b, by)]), ...(adds ? { look: "solid" as const } : {}) };
+  return { tris, rim: g.rim.map(([a, b]): [Vec3, Vec3] => [add(a, by), add(b, by)]) };
 }
 
 /**
@@ -930,6 +932,29 @@ function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3
   }
   return null;
 }
+/**
+ * The drawn body moved by a pending pull or wall size (`dec_arrow_ghost` rule 7, step one): the points of the picture that the face (or the round wall) is made of go where the dragged value puts them. Worked out once for a picture and
+ * an operation; each frame only the amount changes. Null for anything else, and for a face the picture does not show in one plane or whose neighbours are not straight along the pull: the old ghost is drawn then.
+ */
+let stretchMemo: { mesh: object; key: string; found: { indices: Int32Array; shown: number } | null } | null = null;
+function stretchOf(s: AppState, mesh: KernelResult["mesh"] | null): Stretch | null {
+  const op = s.op;
+  if (!op || op.kind !== "pushpull" || !mesh || !s.drag || !("handle" in s.drag) || !op.value || op.edit || (op.faces && op.faces.length > 1)) return null;
+  const c = op.curved;
+  if (op.face?.kind === "wall") {
+    if (!c) return null;
+    const key = `wall|${op.parts.join(",")}|${c.axis}|${c.radius}|${c.lo}|${c.hi}`;
+    if (!stretchMemo || stretchMemo.mesh !== mesh || stretchMemo.key !== key) stretchMemo = { mesh, key, found: radialStretch(mesh, { axis: c.axis as 0 | 1 | 2, centre: c.center, radius: c.radius, lo: c.lo, hi: c.hi, convex: !!c.convex }) };
+    const f = stretchMemo.found;
+    return f ? { mesh, indices: f.indices, mode: "radial", axis: c.axis as 0 | 1 | 2, centre: c.center, radius: Math.max(0.01, c.radius + (c.convex ? op.value : -op.value)), shown: f.shown } : null;
+  }
+  if (!op.normal || !flatGhost(s)) return null; // (flatGhost has found the face's triangles as the scene had them before the step)
+  const key = `flat|${op.parts.join(",")}|${op.normal.join(",")}`;
+  if (!stretchMemo || stretchMemo.mesh !== mesh || stretchMemo.key !== key) stretchMemo = { mesh, key, found: flatStretch(mesh, flatGhostMemo?.tris ?? [], op.normal) };
+  const f = stretchMemo.found;
+  return f ? { mesh, indices: f.indices, mode: "shift", n: op.normal, by: op.value - f.shown, shown: f.shown } : null;
+}
+
 /**
  * The ghost of a hollow wall while its arrow is dragged (`dec_arrow_ghost`): the body's surface as it was before the step, moved inward by the thickness along its normals (`arrowghost.ts`). The base surface is worked out once for the answer
  * and the faces it was asked for; each frame only moves it. Null (the kernel's picture alone) when the body cannot be told from others or is too big for a few milliseconds a frame.
@@ -966,7 +991,8 @@ function scoredWall(s: AppState, op: Op, answer: KernelResult["mesh"] | null): {
 const mergedGuides = (p: Preview | null): Preview | null => (p?.guides && p.guides.length > 1 ? { ...p, guides: mergeGuides(p.guides) } : p);
 const withMeasure = (p: Preview | null, m: ReturnType<typeof measureLine>): Preview | null => (m ? ((line) => ({ ...(p ?? { segments: [], circle: null, cursor: null }), guides: [...(p?.guides ?? []), line], dots: [...(p?.dots ?? []), line[0], line[1]], dotNormal: normalize(sub(line[1], line[0])), ...(m.cyl ? { dotCyl: m.cyl } : {}) }))(m.line) : p);
 
-function withGhost(base: Preview | null, s: AppState, answer: KernelResult["mesh"] = null): Preview | null {
+function withGhost(base: Preview | null, s: AppState, answer: KernelResult["mesh"] = null, stretching = false): Preview | null {
+  if (stretching) return base; // (the body's own picture is what moves, `dec_arrow_ghost` rule 7: no ghost beside it)
   const op = s.op;
   const c = op?.curved;
   const flat = flatGhost(s);
@@ -990,14 +1016,6 @@ function withGhost(base: Preview | null, s: AppState, answer: KernelResult["mesh
     const [t0, t1] = [(k / N) * Math.PI * 2, ((k + 1) / N) * Math.PI * 2];
     for (const h of [c.lo, c.hi]) rim.push([at(t0, h), at(t1, h)]);
     tris.push(...at(t0, c.lo), ...at(t1, c.lo), ...at(t1, c.hi), ...at(t0, c.lo), ...at(t1, c.hi), ...at(t0, c.hi));
-  }
-  if (op.value > 0) { // (material added to a round wall, a post grown or a hole made smaller: the ring between the old wall and the new, drawn as the body is, `dec_arrow_ghost` rule 7)
-    const r0 = c.radius, at0 = (t: number, h: number): Vec3 => { const p = [0, 0, 0]; p[u] = centre[u]! + Math.cos(t) * r0; p[v] = centre[v]! + Math.sin(t) * r0; p[c.axis] = h; return p as unknown as Vec3; };
-    for (let k = 0; k < N; k++) {
-      const [t0, t1] = [(k / N) * Math.PI * 2, ((k + 1) / N) * Math.PI * 2];
-      for (const h of [c.lo, c.hi]) tris.push(...at0(t0, h), ...at(t0, h), ...at(t1, h), ...at0(t0, h), ...at(t1, h), ...at0(t1, h));
-    }
-    return { segments: base?.segments ?? [], circle: base?.circle ?? null, cursor: base?.cursor ?? null, ghost: { tris, rim: [], look: "solid" } };
   }
   return { segments: base?.segments ?? [], circle: base?.circle ?? null, cursor: base?.cursor ?? null, ghost: { tris, rim } };
 }

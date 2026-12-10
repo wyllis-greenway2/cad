@@ -3,12 +3,12 @@
 import { putAway, inView } from "./view/sketchfade.ts";
 import { setLook, solidCopy, seeThroughMaterial, seeThroughLine, markMaterial, MARK, RED } from "./looks.ts";
 import * as THREE from "three";
-import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { studio } from "./view/studio.ts";
 import type { Scene, Vec3, StandIn } from "../interaction/api.ts";
 import { normalize, sub, add, scale, dot, cross } from "../math/vec.ts";
 import { settings } from "../interaction/api.ts";
 import type { Camera } from "../interaction/camera.ts";
+import type { Stretch } from "../interaction/stretch.ts";
 import { basis, position, projector, mixOf, eyeDistance, ORTHO_MIX } from "../interaction/camera.ts";
 import type { Grid } from "../interaction/api.ts";
 import { createWorld } from "./world.ts";
@@ -23,7 +23,7 @@ import type { GizmoView } from "./view/gizmo.ts";
 import type { Highlight } from "./view/highlight.ts";
 
 export type { Highlight };
-type Preview = { segments: [Vec3, Vec3][]; guides?: [Vec3, Vec3][]; dots?: Vec3[]; dotNormal?: Vec3; dotCyl?: { center: Vec3; dir: Vec3; radius: number }; circle: { center: Vec3; radius: number; normal: Vec3 } | null; cursor: Vec3 | null; red?: true; orange?: true; marks?: [Vec3, Vec3][]; ghost?: { tris: number[]; rim: [Vec3, Vec3][]; look?: "body" | "solid" } };
+type Preview = { segments: [Vec3, Vec3][]; guides?: [Vec3, Vec3][]; dots?: Vec3[]; dotNormal?: Vec3; dotCyl?: { center: Vec3; dir: Vec3; radius: number }; circle: { center: Vec3; radius: number; normal: Vec3 } | null; cursor: Vec3 | null; red?: true; orange?: true; marks?: [Vec3, Vec3][]; ghost?: { tris: number[]; rim: [Vec3, Vec3][]; look?: "body" } };
 
 export function createView(host: HTMLElement) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true });
@@ -90,6 +90,7 @@ export function createView(host: HTMLElement) {
     bodyGroup = built ? built.body : null;
     if (clips.length) raiseLines();
     splitter = built ? built.split : null;
+    stretcher = built ? built.stretch : null;
     hider = built ? built.hide : null;
     hider?.(hiddenNow);
     moverGroup = built ? built.mover : null;
@@ -106,6 +107,7 @@ export function createView(host: HTMLElement) {
     applyLook();
     if (clips.length) applyClip();
   }
+  let stretcher: ((st: Stretch | null) => void) | null = null;
   let ghoster: ((on: boolean) => void) | null = null;
   let throughSetter: ((on: Plane3 | null, focus?: string | null) => void) | null = null;
   let throughOn: Plane3 | null = null;
@@ -330,7 +332,7 @@ export function createView(host: HTMLElement) {
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute([...c[0]!, ...c[1]!, ...c[2]!, ...c[0]!, ...c[2]!, ...c[3]!], 3));
       // a cross section plane is only a frame (`in_2179`): no fill, nothing inside it to point at; a guide a tool draws (the mirror's plane) keeps its faint teal fill
-      const colour = p.guide ? new THREE.Color(settings.theme.sketch.guide) : p.selected ? new THREE.Color(settings.theme.sheetSelected) : new THREE.Color().setRGB(settings.theme.pane[0], settings.theme.pane[1], settings.theme.pane[2], THREE.SRGBColorSpace);
+      const colour = p.guide ? new THREE.Color(settings.theme.sketch.guide) : p.selected ? new THREE.Color().setRGB(settings.orb.color[0], settings.orb.color[1], settings.orb.color[2], THREE.SRGBColorSpace) /* (the one selected colour, as a selected world plane has, `in_206`) */ : new THREE.Color().setRGB(settings.theme.pane[0], settings.theme.pane[1], settings.theme.pane[2], THREE.SRGBColorSpace);
       if (p.guide) {
         const quad = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }));
         quad.renderOrder = 3;
@@ -414,13 +416,7 @@ export function createView(host: HTMLElement) {
       if (p.ghost) { // (the face a pull is moving: a tint that shows through the body, so a pull inward is seen, and a thin outline, `in_1943`)
         const g = new THREE.BufferGeometry();
         g.setAttribute("position", new THREE.Float32BufferAttribute(p.ghost.tris, 3));
-        if (p.ghost.look === "solid") { // (material an exact pull adds outside the body: drawn as the body is, opaque and lit with its outline, so it looks like the model itself being edited and the kernel's answer changes nothing one can see, `dec_arrow_ghost` rule 7)
-          const lit = toCreasedNormals(g, (30 * Math.PI) / 180);
-          const faces = new THREE.Mesh(lit, new THREE.MeshPhysicalMaterial({ color: settings.theme.bodyColor, roughness: settings.light.roughness, metalness: 0, clearcoat: settings.light.sheen, clearcoatRoughness: settings.light.sheenRoughness, envMap, envMapIntensity: settings.light.reflect, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
-          const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge }));
-          faces.frustumCulled = false; edges.frustumCulled = false;
-          preview.add(faces, edges);
-        } else if (p.ghost.look === "body") { // (what stands in for the kernel's picture of a body being changed: the look of that picture, the body's see-through faces and its edges, so nothing changes look when the answer comes, `dec_arrow_ghost`, `in_2368`)
+        if (p.ghost.look === "body") { // (what stands in for the kernel's picture of a body being changed: the look of that picture, the body's see-through faces and its edges, so nothing changes look when the answer comes, `dec_arrow_ghost`, `in_2368`)
           const faces = new THREE.Mesh(g, seeThroughMaterial());
           faces.renderOrder = 2; faces.frustumCulled = false;
           const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), seeThroughLine());
@@ -650,5 +646,7 @@ export function createView(host: HTMLElement) {
     renderer.render(scene3, active);
   }
   resize();
-  return { rebuild, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setSketchThrough, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  /** The drawn body with some of its points moved while an operation is pending (`dec_arrow_ghost` rule 7); null puts them back. */
+  function setStretch(st: Stretch | null) { stretcher?.(st); }
+  return { rebuild, setStretch, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setSketchThrough, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

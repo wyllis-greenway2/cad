@@ -9287,3 +9287,19 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2383 — 2026-12-10 — approval
 > yes look at the 22 refused drawn cylinders
 (answers the offer to examine why the 22 drawn-cylinder faces refuse Move)
+
+## in_2384 — 2026-12-10 — rejection
+> Okay it has problems. I was intending it to basically just look like the model as it was but the face is changing, now it still shows ghost for negative parts even though they are not occluded by the model, and also positive seems to make a another body with edges joined to the first to make the positive portion
+(with a recording of a flat face pulled and pushed on a box: the opaque added material drawn as a second body with seam lines at the old face, and the teal slab still shown for a push in)
+
+## in_2385 — 2026-12-10 — directive
+> can we have a really simple rule? how about it just directly moves the body ( visually because I know the real operation is pending ) and it always shows a ghost if x amount of the operation is occluded by any body. Do you think that is good?
+(the simple rule: the picture of the body moves directly, and a ghost shows only when enough of the operation is hidden behind a body)
+
+## in_2386 — 2026-12-10 — approval
+> yes, revert it, write the corrected rule 7, and build step one
+(answers the plan: take out the opaque add-on, rewrite rule 7 as the direct move plus the occlusion ghost with X at 30% as a first guess, build the direct move first)
+
+## in_2387 — 2026-12-10 — rejection
+> okay why did you invent a new selected blue color? we already have a selected blue color. Also our sketching still doesn't work like it is supposed to. If you sketch something, then click edit sketch and move the sketch planes, I thought we agreed that the sketches were supposed to follow the sketch plane they belong to? but they do not do this
+(rejects the new colour for the selected cross section plane: the one selected colour is to be used; reports that moving a sketch plane after Edit sketch leaves its sketches behind, against `dec_normal_cad_sketches` "Moving a sketch plane")
