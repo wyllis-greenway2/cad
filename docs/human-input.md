@@ -9252,3 +9252,10 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2374 — 2026-12-10 — approval
 > yes, check those other places for the same seam mismatch
 (answers the open point of Handoff 1971: whether other tools built to coincide with an existing wall have the same fault)
+
+## in_2375 — 2026-12-10 — question
+> lets do "I haven't checked that the patch finds its own step at every corner. It is found by the face's size or name, as before.
+>
+> * I didn't change the fallback that made the lopsided corner. If a size is still too large, you could see something similar. " Also I am trying to move a hole in a body, it says I cannot do this? Why? I used to be able to do this.
+> [Image: source: /tmp/claude-0/-home-user-cad/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/images/1.webp]
+(asks to check that the corner patch finds its own step at every corner and to fix the lopsided fallback; and reports that moving a hole in a body now says "a round face cannot be moved on its own", which used to work; the picture shows a cylinder with a hole selected and that message)
