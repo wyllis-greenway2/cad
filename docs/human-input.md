@@ -9822,6 +9822,14 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Yes run the logging check on model_93 and model_94
 (authorizes one logging run of the wall pull on the two models; temporary logs, reverted)
 
-## in_2520 — 2026-12-10 — question
+## in_2520 — 2026-12-10 — directive
+> yes lets solve slicer ring and slower retries
+(asks to remove the thin ring left on the end face by the limited round, and to make the retries of `approximateRound` cheaper)
+
+## in_2521 — 2026-12-10 — directive
+> lets do the pocket floor pull
+(asks to find and fix the pull of a pocket floor that gave the same wrong volume on two floors)
+
+## in_2522 — 2026-12-10 — question
 > Why does it look so much like it is still a mesh, and why does it look so much like it still shoots off forever like the old one.
 (a new video of a pocket wall pull: a coarse curved piece and a very tall thin sheet; answered from the kernel's code: the region left out the scoop cut, and it was meshed coarsely)

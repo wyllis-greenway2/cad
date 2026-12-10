@@ -3,7 +3,7 @@ id: dec_tool_region
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_2498, in_2499, in_2500, in_2504, in_2510, in_2511, in_2520
+human_input: in_2498, in_2499, in_2500, in_2504, in_2510, in_2511, in_2522
 date: 2026-12-10
 depends_on:
   - dec_tool_preview: this entry replaces the sampled walls of its rule 5 for a pull; the body-plus-tool drawing, the blue and the eps of rules 1 to 4 stay
@@ -20,7 +20,7 @@ depends_on:
 3. **What it covers.** A pull (a positive value) of a flat face that has a plain region. **Not covered, and drawn as before by the sampled tool (`toolOf`, `neighbours.ts`):** a push or a cut (the cap needs the stencil bits its boolean uses); a round wall; an edit of a step; a face whose neighbours are tangent round walls (the kernel moves them with the face and makes no region) or are a cone, a sphere, a torus or a free-form surface (the kernel refuses them); the moment between the press and the kernel's answer; a request the kernel refused or lost.
 4. **Rounds and chamfers on the face's edge are not in the region.** They are made again after the pull, so the tool is the plain pulled piece and the old round stands under it until the step is made.
 5. **The blue** (the pulled face hidden behind the body) is not drawn for a region tool; the pulled face is the teal cap.
-6. **Known limits.** The region is meshed once, finer than the screen's (0.02 mm, 0.1 rad: it is small, and the coarse mesh showed the round walls as flat facets, `in_2520`); a pull longer than `H` stops at `H`; the cap's outline is the section of the region's mesh, not the exact curve; first-time checks in a page of a pull with a carried round, a cylinder neighbour at the far reach and a body with several lumps are open.
+6. **Known limits.** The region is meshed once, finer than the screen's (0.02 mm, 0.1 rad: it is small, and the coarse mesh showed the round walls as flat facets, `in_2522`); a pull longer than `H` stops at `H`; the cap's outline is the section of the region's mesh, not the exact curve; first-time checks in a page of a pull with a carried round, a cylinder neighbour at the far reach and a body with several lumps are open.
 
 ## Rationale
 The sampled walls (`in_2484`, `in_2485`) were a second solver that had to agree with the kernel's and sprang a spike on `model_90`. Taking the shape from the kernel cannot disagree with it. The prototype showed the region is small (72 triangles on `model_90`), cheap to ask for once and exact to clip, where asking per drag value costs the lag that `dec_drag_preview_without_kernel` measured.
