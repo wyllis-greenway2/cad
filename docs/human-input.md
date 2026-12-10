@@ -9721,3 +9721,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2494 — 2026-12-10 — approval
 > yes do point 2 first
 (answers the offer to make the tie fallback of the round wall lookup refuse instead of picking the first face)
+
+## in_2495 — 2026-12-10 — approval
+> move on to the sweep gaps
+(answers the list of what was left: the tiny-value sweep's gaps are the offset operation, sketch-side tiny numbers, long models and rounds on a ring of edges)
