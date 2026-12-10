@@ -9228,3 +9228,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2368 — 2026-12-10 — directive
 > can we make the edge of the scross section plane show a different cursor on hover to indicate that it is clickable? Can we also have the cross section plane border turn selected blue when selected? Also the cross section plane doesn't have the normal orb it is supposed to which is the mover orb. That one can change from xyz to rotation, to orb orientation mode. Orb orientation mode should put the cross section plane on the surface of the clicked on surface.
 (asks for a hand cursor on the edge of a cross section plane, a blue border when it is selected, and the mover orb with its three modes on it: move, turn, orient the orb, which puts the plane on the clicked surface)
+
+## in_2369 — 2026-12-10 — rejection
+> okay why did you invent a new selected blue color? we already have a selected blue color. Also our sketching still doesn't work like it is supposed to. If you sketch something, then click edit sketch and move the sketch planes, I thought we agreed that the sketches were supposed to follow the sketch plane they belong to? but they do not do this
+(rejects the new colour for the selected cross section plane: the one selected colour is to be used; reports that moving a sketch plane after Edit sketch leaves its sketches behind, against `dec_normal_cad_sketches` "Moving a sketch plane")

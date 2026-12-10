@@ -329,7 +329,7 @@ export function createView(host: HTMLElement) {
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute([...c[0]!, ...c[1]!, ...c[2]!, ...c[0]!, ...c[2]!, ...c[3]!], 3));
       // a cross section plane is only a frame (`in_2179`): no fill, nothing inside it to point at; a guide a tool draws (the mirror's plane) keeps its faint teal fill
-      const colour = p.guide ? new THREE.Color(settings.theme.sketch.guide) : p.selected ? new THREE.Color(settings.theme.sheetSelected) : new THREE.Color().setRGB(settings.theme.pane[0], settings.theme.pane[1], settings.theme.pane[2], THREE.SRGBColorSpace);
+      const colour = p.guide ? new THREE.Color(settings.theme.sketch.guide) : p.selected ? new THREE.Color().setRGB(settings.orb.color[0], settings.orb.color[1], settings.orb.color[2], THREE.SRGBColorSpace) /* (the one selected colour, as a selected world plane has, `in_206`) */ : new THREE.Color().setRGB(settings.theme.pane[0], settings.theme.pane[1], settings.theme.pane[2], THREE.SRGBColorSpace);
       if (p.guide) {
         const quad = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }));
         quad.renderOrder = 3;
