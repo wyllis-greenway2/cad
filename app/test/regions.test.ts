@@ -1,7 +1,7 @@
 // The kernel's region of a pull, asked once and looked up by a key (`dec_tool_region`, `in_2510`). Written to be run in a testing session.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { useRegions, regionFor, identityOf } from "../src/interaction/regions.ts";
+import { useRegions, regionFor } from "../src/interaction/regions.ts";
 import type { KernelGraph } from "../src/interaction/engine.ts";
 
 const graph: KernelGraph = { params: {}, ops: [] };
@@ -36,10 +36,4 @@ test("[in_2510] no way to ask, or no graph to ask with, is no region and no requ
   useRegions(async () => { asked++; return { ok: false, error: "x" }; }, () => {});
   assert.equal(regionFor("d", () => null)?.status, "failed");
   assert.equal(asked, 0);
-});
-
-test("[in_2510] an object keeps its number", () => {
-  const o = {};
-  assert.equal(identityOf(o), identityOf(o));
-  assert.notEqual(identityOf(o), identityOf({}));
 });

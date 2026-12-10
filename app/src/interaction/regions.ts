@@ -15,11 +15,6 @@ const KEPT = 12;
 /** The page says how the kernel is asked and how to draw again (the kernel in use can change: it is read when asked). */
 export function useRegions(a: Ask | null, c: () => void): void { ask = a; changed = c; memo.clear(); }
 
-const ids = new WeakMap<object, number>();
-let counter = 0;
-/** A number for an object that stays the same while the object does (a key for a scene). */
-export const identityOf = (o: object): number => { let i = ids.get(o); if (i === undefined) { i = ++counter; ids.set(o, i); } return i; };
-
 /** The region for `key`: asked for (with the graph `make` gives, only when it is asked) the first time; null when there is no way to ask. */
 export function regionFor(key: string, make: () => KernelGraph | null, now = Date.now()): RegionState | null {
   const hit = memo.get(key);
