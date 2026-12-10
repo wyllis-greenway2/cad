@@ -9402,3 +9402,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2413 — 2026-12-10 — approval
 > yes that way to enter a sketch is okay. Okay is it done then?
 (approves a drawing tool chosen from the ring entering the selected sketch as a fourth way to add to a sketch)
+
+## in_2414 — 2026-12-10 — question
+> okay isn't it the case it the case that the cylinder cuts a negative space through the block, I can pull a cut plane from one side of the block and the top side of the block, if pull those planes back, then the intersections should basically just undo back to the original block right? Why is it starting to turn the cylinder cut hole into positive space?
+(about model_74: pulled faces should reverse back to the original block with its cylinder cut, as the surfaces' intersections say, not turn the cut into positive material)
