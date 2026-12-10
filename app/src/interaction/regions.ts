@@ -23,11 +23,23 @@ export function regionFor(key: string, make: () => KernelGraph | null, now = Dat
   let graph: KernelGraph | null = null;
   try { graph = make(); } catch { graph = null; }
   if (!graph) { const f: RegionState = { status: "failed", at: now }; memo.set(key, f); return f; }
+  console.info("[tool region] asked");
   const pending: RegionState = { status: "pending" };
   memo.delete(key);
   memo.set(key, pending);
   while (memo.size > KEPT) memo.delete(memo.keys().next().value as string);
-  const done = (s: RegionState) => { if (memo.get(key) === pending) { memo.set(key, s); changed(); } };
-  ask(graph).then((r) => done(r.ok && r.triangles.length >= 12 && r.vertices.length >= 12 ? { status: "ready", mesh: { vertices: r.vertices, triangles: r.triangles } } : { status: "failed", at: Date.now() }), () => done({ status: "failed", at: Date.now() }));
+  const done = (s: RegionState) => {
+    if (memo.get(key) !== pending) return;
+    memo.set(key, s);
+    // (said once in the console: what the kernel's region is, so a preview that is not the region can be told from one that is, `dec_tool_region`)
+    if (s.status === "ready") {
+      const v = s.mesh.vertices, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+      for (let i = 0; i + 2 < v.length; i += 3) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a]!, v[i + a]!); hi[a] = Math.max(hi[a]!, v[i + a]!); }
+      console.info("[tool region] ready:", s.mesh.triangles.length / 3, "triangles, from", lo.map((x) => Math.round(x * 100) / 100).join(","), "to", hi.map((x) => Math.round(x * 100) / 100).join(","));
+    } else console.info("[tool region] failed:", why);
+    changed();
+  };
+  let why = "no answer";
+  ask(graph).then((r) => { if (!r.ok) why = r.error; else if (r.triangles.length < 12) why = "an empty region"; done(r.ok && r.triangles.length >= 12 && r.vertices.length >= 12 ? { status: "ready", mesh: { vertices: r.vertices, triangles: r.triangles } } : { status: "failed", at: Date.now() }); }, (e) => { why = String(e); done({ status: "failed", at: Date.now() }); });
   return pending;
 }

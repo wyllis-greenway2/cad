@@ -9826,6 +9826,38 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes lets solve slicer ring and slower retries
 (asks to remove the thin ring left on the end face by the limited round, and to make the retries of `approximateRound` cheaper)
 
-## in_2521 — 2026-12-10 — approval
+## in_2521 — 2026-12-10 — directive
+> lets do the pocket floor pull
+(asks to find and fix the pull of a pocket floor that gave the same wrong volume on two floors)
+
+## in_2522 — 2026-12-10 — question
+> Why does it look so much like it is still a mesh, and why does it look so much like it still shoots off forever like the old one.
+(a new video of a pocket wall pull: a coarse curved piece and a very tall thin sheet; answered from the kernel's code: the region left out the scoop cut, and it was meshed coarsely)
+
+## in_2523 — 2026-12-10 — question
+> What is this?
+(with a screenshot and `model_95.json`: a half ring extruded from a ring's top face stands off the ring's walls, a ledge outside and a notch in the bore)
+
+## in_2524 — 2026-12-10 — question
+> I thought you fixed this problem?
+(asks whether the half ring problem was fixed; answered: the join error was, the hand-drawn arcs off the rim were not)
+
+## in_2525 — 2026-12-10 — approval
+> yes build it
+(answers the offer to make an arc between two points of one rim follow that rim)
+
+## in_2526 — 2026-12-10 — question
+> are you sure your fix just didn't work? and also cant you just model this operation yourself to see if your fixes work and what the core problem is?
+(asks whether the fix failed and asks me to reproduce it myself; taken as the go-ahead to run the model, done: the right wall's region is bounded and the left wall is an edit of the step before it)
+
+## in_2527 — 2026-12-10 — directive
+> Just load this model and pull this face
+(a screenshot of `model_90`'s wall pulled with a tall sheet, and the model file; I loaded and pulled it in a headless page: the region was used and the pocket filled to the cylinder, no sheet)
+
+## in_2528 — 2026-12-10 — directive
+> console had errors before anything was even loaded.
+(the browser console of the page with the sheet: `Cannot read properties of undefined (reading 'adding')` from `reduce` for input events before the page started, and a favicon 404; with a screenshot of the sheet at 18.4)
+
+## in_2529 — 2026-12-10 — approval
 > yes do 1 and 2 together
 (approves the targeted run of the edge-round tests and the look into why model_92's s_008 errors at the current code)
