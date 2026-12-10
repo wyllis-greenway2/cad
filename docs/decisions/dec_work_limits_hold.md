@@ -3,7 +3,7 @@ id: dec_work_limits_hold
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_2467, in_2468
+human_input: in_2467, in_2468, in_2471
 date: 2026-12-10
 depends_on:
   - dec_arrow_ghost: the working notice is the one it describes; this adds a Cancel button to it
@@ -15,7 +15,7 @@ depends_on:
 **Asked (`in_2467`):** no process may go on for ever (long is fine); a cancel button on the working notice; and operations that start too soon (hollow, the moment the arrow is let go) should keep showing their preview until the tool is dropped. **Approved to build in that order (`in_2468`); provisional until the human has tried it.**
 
 ## 1. Every wait has a ceiling
-- A kernel job: 60 s (a project made again step by step: 10 min), then its thread is stopped and a new one started, and the step that asked is refused with the reason (`kernel-async.ts`, as before).
+- A kernel job: **no short limit (`in_2471`): 15 min as a backstop only** (a project made again step by step: 10 min); the person stops a job sooner with Cancel (section 2). After the backstop its thread is stopped and a new one started, and the step that asked is refused with the reason (`kernel-async.ts`, as before).
 - A wheel's sections in their own thread: 60 s, then they are worked out in place (as before).
 - **New:** a kernel thread that never says it is ready (the first start, or after a restart) is given up after 60 s, started again up to three times, and then every job that waits for it is answered as an error ("the kernel's thread would not start"), so the working notice cannot stay for ever. The first start falls back to the kernel in the page after 120 s.
 - The work ahead of a played motion is bounded by its own distance and is stopped when the play stops; its loops end when the pairs or the chain are used up. No change.

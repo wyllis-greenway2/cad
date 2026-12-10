@@ -9625,3 +9625,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2470 — 2026-12-10 — approval
 > yes run it and confirm the error
 (answers the offer to run the file and read the error)
+
+## in_2471 — 2026-12-10 — directive
+> some operations can take really long, I think we shouldn't put an arbitrary time limit, we should instead just let the user cancel which I think we already do, and also make sure that operations can't take literally forever because they are in an open loop or broken etc
+(asks for no short time limit on a kernel job: the person cancels; and a backstop so nothing runs for ever)
