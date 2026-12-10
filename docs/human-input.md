@@ -9769,3 +9769,15 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2506 — 2026-12-10 — directive
 > lets work on the not fixed stuff now
 (asks to work on what was left: the volume losses and body splits, the six old fixtures, tiny scale, the unknown causes)
+
+## in_2507 — 2026-12-10 — approval
+> yes
+(answers the offer to take on point 1 of the stacked-wall work: the app's wall extent and the kernel's differ under a top round)
+
+## in_2508 — 2026-12-10 — approval
+> yes run the check
+(answers the ask to compare a wall face's bounding-box height with the height from its edges on model_91)
+
+## in_2509 — 2026-12-10 — approval
+> yes run that check
+(answers the ask to print the round faces the naming pass sees on model_91 at the step before the last)
