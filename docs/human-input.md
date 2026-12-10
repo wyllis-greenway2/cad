@@ -9874,6 +9874,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes please
 (approves building both changes to the pull's preview: no sampled tool for a pull the region covers, only the moved face until the region arrives; and the region asked when the arrow appears, not when it is pressed)
 
-## in_2533 — 2026-12-10 — report
+## in_2533 — 2026-12-10 — directive
 > I ran zorin@Zorin:~/Documents/cad$ bash tools/preview.sh which I think is supposed to get your latest edits, then I loaded file 97 and pulled the face and it had the same spike
 (after the preview change of `in_2532`; before it the human asked "okay what next?" and was given a list, no decision made)
