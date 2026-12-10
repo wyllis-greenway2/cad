@@ -9259,3 +9259,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > * I didn't change the fallback that made the lopsided corner. If a size is still too large, you could see something similar. " Also I am trying to move a hole in a body, it says I cannot do this? Why? I used to be able to do this.
 > [Image: source: /tmp/claude-0/-home-user-cad/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/images/1.webp]
 (asks to check that the corner patch finds its own step at every corner and to fix the lopsided fallback; and reports that moving a hole in a body now says "a round face cannot be moved on its own", which used to work; the picture shows a cylinder with a hole selected and that message)
+
+## in_2376 — 2026-12-10 — approval
+> yes, write that test
+(answers the offer to write a test for the cylinder pull after a pushed-in wall)
