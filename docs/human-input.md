@@ -9386,3 +9386,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2409 — 2026-12-10 — approval
 > yes, amend rule 7 and build it
 (approves the two rules: the drawn body is the kernel's last answer with the pulled face and what is joined to it moved, for push / pull and extrude alike; the ghost only where the operation is mostly hidden)
+
+## in_2410 — 2026-12-10 — rejection
+> Why is it still doing ghost when you pull edge next to chamfer? cant it just show the regular body moving?
+(a screenshot: a box with a chamfered edge, a side face pulled, the teal ghost drawn)
