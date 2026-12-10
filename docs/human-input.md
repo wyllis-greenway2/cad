@@ -9447,6 +9447,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > okay please fix it, I want one simple system, not a pile of patches. I want it to look as if the body is just being directly edited. I want it to be fast and not shake through different render states if it can help it. I want a blue ghost to show for occluded operations. That is it.
 (answers in_2423: the body is drawn as directly edited, fast and without changing look from state to state; a blue ghost only for an operation that is hidden)
 
-## in_2425 — 2026-12-10 — decision
+## in_2425 — 2026-12-10 — directive
 > stretch what can be level, prism for the rest
 (answers the choice for the three hollow tests: the stretch of in_2363 where the walls beside the face are level, the face's prism where they are not)
