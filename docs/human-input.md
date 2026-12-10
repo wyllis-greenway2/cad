@@ -9869,3 +9869,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2531 — 2026-12-10 — directive
 > 1 Spike, why does it do the old sampled preview at all? we are supposed to have a new preview type that stays synced with the kernel but is fast. Okay lets take snapArcMid out if you think it is bad, Yes please take the virtical line extrude problem and fix it.
 (after the findings of `in_2530`: asks why the sampled tool is drawn at all; approves taking `snapArcMid` out; approves the fix of the vertical line across a ring)
+
+## in_2532 — 2026-12-10 — approval
+> yes please
+(approves building both changes to the pull's preview: no sampled tool for a pull the region covers, only the moved face until the region arrives; and the region asked when the arrow appears, not when it is pressed)

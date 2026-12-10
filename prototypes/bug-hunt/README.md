@@ -25,3 +25,5 @@ In a page (needs `npx vite --port 5210` in `app/` and Playwright): `node ../prot
 **Since (`in_2531`):** 2 is fixed (the ring sweep now reports 4: the tangent line twice, and two thin faces that are real geometry); `snapArcMid` is taken out.
 
 **Not production code**; nothing in `app/` imports it.
+
+Since `in_2532`: `page-early-region.mjs` (written, not run) checks that the region is asked and ready before the arrow is pressed; `page-slow-region.mjs` should now show only the moved face, no spike.

@@ -615,6 +615,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const drawingNow = !!s.tool && s.tool.kind !== "trim" && s.tool.kind !== "gear" && s.tool.kind !== "cam" && s.tool.kind !== "model"; // (a drawing tool armed on the world plane with no sketch mode: it is a sketch too, `in_2171`)
   const annotationsPresent = !busy; // (the bubbles are the only user of `avoid`: none are shown while a tool or operation runs)
   const listOpen = s.panel === "history" || s.panel === "sketches" || s.panel === "bodies"; // (the list the notice points at is open: the sketch's row is there to see, `in_2003`)
+  askRegionEarly(s, shownOp);
   const toolNow = shown ? toolOf(s, outcome.kernel?.mesh ?? null) : null;
   const previewNow = mergedGuides(withMeasure(withGhost(previewFor(sc, s.tool), s, shown && !outcome.kernel?.stale ? outcome.kernel?.mesh ?? null : null) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : moveArrows.length ? { segments: [], guides: moveArrows, circle: null, cursor: null } : null), s.fieldFocus ? measureLine(shownOp, s.grab) : null)); // (drawn above the notices: a ghost on the screen is the answer to the pointer, so the working sign keeps away while one is shown, `dec_arrow_ghost`)
   return {
@@ -937,17 +938,24 @@ function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3
  * body then (`mode: "xray"`) and the tool shows only in blue, where something is in front of it. Null for anything else; the kernel's answer is drawn as it is.
  */
 /**
- * The tool of a pull from the kernel's region (`dec_tool_region`): asked once for the face and the body as they are (the region at a far reach, `regions.ts`), then clipped at the dragged value by the view. Null for what it does not
- * cover (a push, a round wall, an edit, a face the kernel makes no region of) and while the answer is awaited.
+ * The kernel's region of a pull (`dec_tool_region`): asked once for the face and the body as they are (the region at a far reach, `regions.ts`), then clipped at the dragged value by the view. Null for what it does not cover (a round wall,
+ * an edit, several faces, no way to ask); `pending` while the answer is awaited, `failed` for a face the kernel makes no region of. The value is not looked at: the region is the same at every value, so it is asked for when the arrow is
+ * shown, before it is pressed (`in_2532`).
  */
-function regionShape(op: Op, before: Session, baseMesh: NonNullable<KernelResult["mesh"]>): ToolShape | null {
-  if (op.kind !== "pushpull" || op.edit || op.curved || !op.normal || !op.origin || !(op.value! > 0) || (op.faces && op.faces.length > 1)) return null;
+function regionState(op: Op, before: Session, baseMesh: NonNullable<KernelResult["mesh"]>, again = true): ReturnType<typeof regionFor> {
+  if (op.kind !== "pushpull" || op.edit || op.curved || op.face?.kind === "wall" || !op.normal || !op.origin || (op.faces && op.faces.length > 1)) return null;
   const scene = sceneOf(before);
   // (the key is what the steps say, not the scene's object: the scene is made again whenever the kernel answers, which it does on every move of the arrow, and a key that changed with it asked for the region on every frame and never held it, `dec_tool_region`)
   const steps = scene.steps;
   const key = `${steps.length}|${steps.map((x) => x.id).join(",")}|${steps.slice(-4).map((x) => JSON.stringify(x.params)).join("|")}|${op.parts.join(",")}|${op.normal.join(",")}|${op.origin.join(",")}`;
-  const st = regionFor(key, () => regionGraph(scene, op, baseMesh));
-  return st && st.status === "ready" ? regionTool(st.mesh, op.normal, op.origin, op.value!) : null;
+  return regionFor(key, () => regionGraph(scene, op, baseMesh), Date.now(), again);
+}
+/** The region is asked for as soon as a flat face's arrow is shown, so that it is there when the arrow is pressed (`in_2532`). Nothing is drawn from it here. */
+function askRegionEarly(s: AppState, op: Op | null): void {
+  if (!op || op.kind !== "pushpull" || op.edit) return;
+  const before = op.made ? undone(s.session) : s.session;
+  const k = before.outcome.kernel;
+  if (k && !k.stale && k.mesh && k.mesh.triangles.length) regionState(op, before, k.mesh, false);
 }
 /** The kernel's graph for a face's region: the steps before the pull (without the rounds that end the list when the pull is made before them, `early`), then the pull to a far reach with the `region` mark. */
 function regionGraph(scene: Scene, op: Op, baseMesh: NonNullable<KernelResult["mesh"]>): KernelGraph | null {
@@ -994,11 +1002,18 @@ function toolOf(s: AppState, answer: KernelResult["mesh"] | null): { tool: ToolF
   } else {
     if (!op.normal || !flatFace(s)) return null; // (flatFace has found the face's triangles as the scene had them before the step)
     const g = flatFaceMemo!;
-    const rs = boolean && baseMesh ? regionShape(op, before, baseMesh) : null; // (a pull from the kernel's own region, `dec_tool_region`; null while it is asked for and for what it does not cover: the sampled tool below)
-    if (rs) {
+    const rst = boolean && baseMesh && op.value > 0 ? regionState(op, before, baseMesh) : null; // (a pull from the kernel's own region, `dec_tool_region`; null for what it does not cover and `failed` for what the kernel makes no region of: the sampled tool below)
+    if (rst?.status === "ready") {
       const pb0 = prismBase(g.tris, op.normal);
       drop = pb0 ? prismDrop(pb0) : null; dropKey = `g|${g.tris.slice(0, 3).join(",")}|${g.tris.length}|${op.normal.join(",")}`;
-      shape = rs;
+      shape = regionTool(rst.mesh, op.normal, op.origin!, op.value);
+    } else if (rst?.status === "pending") {
+      // the region is on its way: the body as it was and the face alone where the arrow has taken it, no walls guessed (`in_2531`, `in_2532`: the sampled tool is not drawn for a pull the region covers)
+      const off = scale(op.normal, op.value);
+      const moving = Float32Array.from(g.tris, (x, i) => x + off[i % 3]!);
+      const movingLines = Float32Array.from(g.rim.flatMap(([p, q]) => [...add(p, off), ...add(q, off)]));
+      shape = { kind: "add", positions: new Float32Array(0), lines: new Float32Array(0), moving, movingLines };
+      dropKey = "w";
     } else {
       // the face with what the pull carries (`dec_one_pull_push`: a chamfer or a round on its edge is made again on the moved face), found in the picture of the body as it was, and the lean of the walls beside it; a face not found in it is the scene's face alone
       if (boolean && baseMesh && (!sweepMemo || sweepMemo.mesh !== baseMesh || sweepMemo.tris !== g.tris || sweepMemo.n !== op.normal.join(","))) sweepMemo = { mesh: baseMesh, tris: g.tris, n: op.normal.join(","), found: sweepOf(baseMesh, g.tris, op.normal, op.kind === "pushpull") };

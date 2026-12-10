@@ -15,10 +15,10 @@ const KEPT = 12;
 /** The page says how the kernel is asked and how to draw again (the kernel in use can change: it is read when asked). */
 export function useRegions(a: Ask | null, c: () => void): void { ask = a; changed = c; memo.clear(); }
 
-/** The region for `key`: asked for (with the graph `make` gives, only when it is asked) the first time; null when there is no way to ask. */
-export function regionFor(key: string, make: () => KernelGraph | null, now = Date.now()): RegionState | null {
+/** The region for `key`: asked for (with the graph `make` gives, only when it is asked) the first time; null when there is no way to ask. With `again` false one that failed is not asked a second time (the ask made when an arrow is only shown, which is there for as long as the face is selected). */
+export function regionFor(key: string, make: () => KernelGraph | null, now = Date.now(), again = true): RegionState | null {
   const hit = memo.get(key);
-  if (hit && !(hit.status === "failed" && now - hit.at > RETRY_MS)) return hit;
+  if (hit && !(again && hit.status === "failed" && now - hit.at > RETRY_MS)) return hit;
   if (!ask) return null;
   let graph: KernelGraph | null = null;
   try { graph = make(); } catch { graph = null; }
