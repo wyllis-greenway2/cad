@@ -977,7 +977,7 @@ function toolOf(s: AppState, answer: KernelResult["mesh"] | null): { tool: ToolF
     shape = prismTool(pb, op.value, eps, lean, eps / Math.max(0.25, sw?.minDot ?? 1)); // (a slope faces little along the pull: its tool is lifted more to clear it)
   }
   if (!shape) return null;
-  const tool: ToolFrame = { ...shape, mode: boolean ? "boolean" : "xray", base: boolean ? baseMesh : null, drop: boolean && shape.kind === "add" ? drop : null, dropKey: boolean && shape.kind === "add" ? dropKey : "" };
+  const tool: ToolFrame = { ...shape, mode: boolean ? "boolean" : "xray", base: boolean ? baseMesh : null, drop: boolean ? drop : null, dropKey: boolean ? dropKey : "" };
   return { tool, mesh: boolean ? baseMesh : answer };
 }
 
