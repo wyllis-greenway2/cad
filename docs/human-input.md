@@ -9496,3 +9496,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2437 — 2026-12-10 — directive
 > if you hollow a cylinder without chamfers and then apply the chamfers to the corners manually it works. I just did it, then when you pull the walls the chamfers follow like they are supposed to.
+
+## in_2438 — 2026-12-10 — approval
+> only while focused, not while dragging
+(answers the question: the pull's measured line shows only while the depth box has the focus, not while the arrow is dragged)
