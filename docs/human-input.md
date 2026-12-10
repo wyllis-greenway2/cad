@@ -9496,3 +9496,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2437 — 2026-12-10 — directive
 > if you hollow a cylinder without chamfers and then apply the chamfers to the corners manually it works. I just did it, then when you pull the walls the chamfers follow like they are supposed to.
+
+## in_2438 — 2026-12-10 — approval
+> option 2, write the provisional entry and build it
+(answering the three options for a hollow on a body with chamfers or rounds before it: option 2 = the hollow goes in front of them and also makes an inner chamfer or round on the matching inner edge, so the wall stays equal in thickness)

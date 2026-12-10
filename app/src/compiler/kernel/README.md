@@ -19,7 +19,7 @@ are skipped (`upstream <id> failed`); independent ops still build. The final bod
 | `extrude` | `profile`, `distance`, `target?`, `mode` (`add` or `cut`) | pull a sketch along the plane's normal; cut removes it from `target` |
 | `faceExtrude` | `target`, `ref`, `distance` | move a flat face along its normal (out adds, in cuts) |
 | `faceTilt` | `target`, `ref`, `axis` (0..2), `angle` (deg) | turn a flat face about a world axis lying in it, through the face's middle |
-| `edgeMod` | `target`, `ref { a, b, mid }`, `mode` (`fillet` or `chamfer`), `value` (mm) | round or bevel one line |
+| `edgeMod` | `target`, `ref { a, b, mid }`, `mode` (`fillet` or `chamfer`), `value` (mm) | round or bevel one line; with `inner` ({ from, ref, t }) the twin of an outer round on the inside of a hollow, its edge and size worked out from the outer edge (`dec_hollow_remakes_rounds`) |
 | `cylRadius` | `target`, `ref { kind: "cyl", axis, center, radius, lo, hi }`, `radius` | change the radius of a full round face |
 | `cylMove` | `target`, `ref` (as above; `ref.dir` for a wall about a tilted axis, as for `cylRadius`), `delta [x, y, z]` | move a whole round wall sideways (the part along its axis is dropped): a post is taken away and made again there, a hole filled and cut again there |
 | `cylDraft` | `target`, `ref` (as above), `angle` (deg) | taper a full round face, keeping its low end |

@@ -36,6 +36,8 @@ import {
   addHolesInFace,
   loft,
   makeCircle,
+  makeVertex,
+  DistanceTool,
 } from "replicad";
 import { decodeMesh } from "./meshdata.mjs";
 import { facesOf, edgesOf, shellsOf, solidsOf } from "./topo.mjs";
@@ -649,6 +651,67 @@ function wallBlends(t, exact, axis) {
     if (h > out[side].h) out[side] = { h, r: h };
   }
   return out;
+}
+
+/**
+ * The inner twin of a round or chamfer on the outside of a hollow (`dec_hollow_remakes_rounds`): the hollow is made on the body without them, and each is made again on the edge it belongs to and, so that the wall keeps
+ * its thickness the way a shell's does, on the edge that edge becomes inside. `op.inner` = { from: the hollowed body, ref: the outer edges, t: the wall (inward when positive) }. The inner edge is where the two offset faces
+ * meet, found from the normals beside the outer edge; its size is the outer one moved by the wall: a round's radius less (a convex edge) or more (a concave one) than the wall, a chamfer's leg by the wall times tan(half / 2) / cos(half),
+ * half being half the angle between the two normals. Returns the edges of `t` ({ a, b, mid }), the size, and a note for what was left out.
+ */
+function innerTwin(op, ctx, t, v) {
+  const from = ctx.get(op.inner.from, "solid").shape;
+  const outer = resolveEdges(from, namedEdgeRefs(ctx.peek(op.inner.from, "solid").edgeNames, [].concat(op.inner.ref)));
+  if (!outer) throw Object.assign(new Error("the edge this hollow's inner round follows was not found"), { final: true });
+  const th = op.inner.t;
+  const byEdge = new Map();
+  for (const f of facesOf(from)) for (const e of edgesOf(f)) byEdge.set(e.hashCode, [...(byEdge.get(e.hashCode) ?? []), { f, rev: e.wrapped.Orientation() === getOC().TopAbs_Orientation.TopAbs_REVERSED }]);
+  const dotp = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = (x) => { const l = Math.hypot(x[0], x[1], x[2]); return l > 1e-12 ? [x[0] / l, x[1] / l, x[2] / l] : null; };
+  const tool = new DistanceTool();
+  const refs = [], sizes = [];
+  let left = 0;
+  try {
+    const candidates = edgesOf(t);
+    for (const e of edgesOf(from)) {
+      if (!outer.has(e.hashCode)) continue;
+      const fs = byEdge.get(e.hashCode) ?? [];
+      if (fs.length !== 2) { left++; continue; }
+      const P = e.pointAt(0.5);
+      const tg = e.tangentAt(0.5);
+      const T = unit([tg.x, tg.y, tg.z]);
+      const nn = fs.map((x) => { const q = x.f.normalAt(P); return unit([q.x, q.y, q.z]); });
+      if (!T || nn.some((q) => !q)) { left++; continue; }
+      const a1 = unit(cross3(nn[1], fs[1].rev ? [-T[0], -T[1], -T[2]] : T));
+      const cos2 = Math.max(-1, Math.min(1, dotp(nn[0], nn[1])));
+      if (!a1 || 1 + cos2 < 1e-3) { left++; continue; }
+      const convex = dotp(nn[0], a1) < 0;
+      const cosH = Math.sqrt((1 + cos2) / 2), sinH = Math.sqrt(Math.max(0, 1 - cosH * cosH));
+      const tanQ = sinH > 1e-9 ? (1 - cosH) / sinH : 0; // (tan of a quarter of the angle between the normals)
+      const size = op.mode === "chamfer" ? v + (convex ? -1 : 1) * th * tanQ / cosH : v + (convex ? -th : th);
+      if (!(size > 1e-6)) { left++; continue; }
+      const k = th / (1 + cos2);
+      const at = [P.x - k * (nn[0][0] + nn[1][0]), P.y - k * (nn[0][1] + nn[1][1]), P.z - k * (nn[0][2] + nn[1][2])];
+      const vertex = makeVertex(at);
+      let best = null;
+      for (const x of candidates) {
+        const d = tool.distanceBetween(vertex, x);
+        if (d < 0.02 * Math.abs(th) + 1e-4 && (!best || d < best.d)) best = { x, d };
+      }
+      vertex.delete();
+      if (!best) { left++; continue; }
+      const m = best.x.pointAt(0.5);
+      if (!refs.some((r) => Math.hypot(r.mid[0] - m.x, r.mid[1] - m.y, r.mid[2] - m.z) < 1e-6)) {
+        refs.push({ a: [best.x.startPoint.x, best.x.startPoint.y, best.x.startPoint.z], b: [best.x.endPoint.x, best.x.endPoint.y, best.x.endPoint.z], mid: [m.x, m.y, m.z] });
+        sizes.push(size);
+      }
+    }
+  } finally { tool.delete(); }
+  if (!refs.length) return { refs: [], size: v, note: "the inside of the hollow has no matching edge, so it keeps its corner" };
+  const keep = refs.filter((_, i) => Math.abs(sizes[i] - sizes[0]) < 1e-6);
+  const note = left || keep.length < refs.length ? "some inside edges of the hollow keep their corner (the wall leaves no room for a round, or the edges differ in size)" : null;
+  return { refs: keep, size: sizes[0], note };
 }
 
 const OPS = {
@@ -1289,9 +1352,14 @@ const OPS = {
   /** Round (fillet) or bevel (chamfer) one or several lines of the target at once. ref = { a, b, mid } finds a line (or an array of them: all are done together); value is the size in mm. */
   edgeMod(op, ctx) {
     const t = ctx.get(op.target, "solid").shape;
-    const v = resolve(op.value, ctx.params);
+    let v = resolve(op.value, ctx.params);
     if (!(v > 1e-6)) throw new Error("the size must be positive");
-    const refs = namedEdgeRefs(ctx.peek(op.target, "solid").edgeNames, [].concat(op.ref));
+    let refs, twinNote = null;
+    if (op.inner) { // (the inside of a hollow made after this round: the edges and the size come from the outer one, `innerTwin`)
+      const twin = innerTwin(op, ctx, t, v);
+      if (!twin.refs.length) return { kind: "solid", shape: t, note: twin.note };
+      refs = twin.refs; v = twin.size; twinNote = twin.note;
+    } else refs = namedEdgeRefs(ctx.peek(op.target, "solid").edgeNames, [].concat(op.ref));
     const found = refs.length ? resolveEdges(t, refs) : null;
     // a fillet or chamfer that changes along its edges (`in_406`, `in_410`): sizes at places along each edge (0 its start, 1 its other end); smaller sizes keep the proportions
     const rel = op.stations && op.stations.length >= 2 ? op.stations.map(([x, s]) => [x, s / v]) : null;
@@ -1370,7 +1438,7 @@ const OPS = {
     };
     try {
       const shape = make(v, refs);
-      return { kind: "solid", shape, ...(note ? { note } : {}) };
+      return { kind: "solid", shape, ...(note || twinNote ? { note: note ?? twinNote } : {}) };
     } catch (e) {
       // on failing for good: which of the edges cannot take the size on their own, and the most they can take, so the step can say (and the page can flash the ones that are the problem, `in_266`)
       if (!e.final && found && found.size) e.detail = diagnose((size, list) => make(size, list, false), refs, found.size, v);

@@ -1,0 +1,27 @@
+---
+id: dec_hollow_remakes_rounds
+kind: decision
+status: provisional
+origin: ai-proposed-human-approved
+human_input: in_2436, in_2437, in_2438
+date: 2026-12-10
+depends_on:
+  - dec_rounds_belong_to_edges: a round or chamfer is made again on the body as changed; this is the same rule for a hollow that comes after it
+  - dec_hollow: the wall is the one that decision makes; this changes only what is made first and what is made again
+alternative_to:
+---
+# A hollow goes before the rounds and chamfers just before it, and they come back inside as well
+
+**The human's case (`in_2436`, `in_2437`, `model_81`):** a cylinder with a chamfer, then a hollow, then pulls of its walls: the chamfer's cones stayed where they were and the wall came out uneven. Hollowing the plain cylinder and then chamfering the corners by hand worked, "when you pull the walls the chamfers follow like they are supposed to". The cause was the order of the steps: the hollow was made on the body with its chamfer, so the chamfer was baked into the body, and a wall pull made later could not go in front of it. The human chose option 2 of three (`in_2438`).
+
+**The rule (built):**
+1. A hollow made after rounds or chamfers is marked `early` (the app writes it, as it does for a pull). `graph.ts` then makes it in front of the run of `edgeMod` ops that ends the list, on the body before them; the run is made on the hollowed body (each a `lenient` op).
+2. Each of those rounds or chamfers gets a twin on the edge it becomes inside, so that the wall stays as thick as a shell's: the inner edge is where the two offset faces meet (found from the normals beside the outer edge), and its size is the outer one moved by the wall. A round: radius less than (a convex edge) or more than (a concave one) the outer by the wall. A chamfer: the leg changes by the wall times tan(a quarter of the angle between the normals) / cos(half of it), the same sign rule; on a right-angle corner that is 0.586 of the wall (`2 - sqrt 2`). A twin whose size comes to nothing is left out and the step says so.
+3. A chamfer with two distances has no twin (its inside stays as the hollow made it). A step made before this (no `early` on the hollow) is made where it stands, as before.
+4. The twin is made after the whole run, so a pull marked `early` still goes in front of all of them.
+
+**Not built / said plainly:** a hollow whose open face is one that a round or chamfer made (it is not on the plain body, so the hollow cannot find it); several edges of one step that need different inner sizes (only the first size is made, the rest keep their corner, and the step says so); files made before this keep their old order, so `model_81` itself is not changed by it (hollow and pulls would have to be made again).
+
+## Rationale
+
+`dec_rounds_belong_to_edges` says rounds are decorations of edges and follow them when the body changes. A hollow offsets every face, so the inside of an edge that is rounded has an edge of its own that a shell would round too. Making the hollow on the plain body and the rounds after it is the order that already works for pulls; the twin supplies the part a shell does without being asked: an even wall.
