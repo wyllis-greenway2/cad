@@ -84,34 +84,45 @@ function atJoint(rims: Rim[], R: Rim, p: Vec3): boolean {
   return n >= 2;
 }
 
+type LoopStep = { at: Vec3; mid: Vec3 | null; line?: Ref; piece?: number };
 /**
- * An arc drawn between two points that lie on one circle of a body (a rim) follows that circle: the middle point the kernel is given for it is the rim's own, of the arc of the rim that lies on the side the drawn middle
- * does, not the drawn middle. The corners were put on the rim exactly but a drawn arc between them was left as drawn (a smaller circle through the same two points, centre off the rim's), so a half ring drawn on a ring's
- * face stood off the ring's walls: a ledge outside and a notch in the bore. Null when the two ends are not on one rim, or the middle already is on it (`in_2525`).
+ * An arc side that lies on a whole rim of a body (a circle that is one edge, its two ends in one place) and runs over the point of the rim opposite that place is given a corner there, so it is sent as two arcs of
+ * the same circle (the second named as the line's second piece). The kernel cuts a closed edge in two at its middle when it joins; a piece whose edge lay across that middle came out with the rim's wall broken
+ * ("kernel returned an invalid solid"): the side of a ring towards +x, cut off by a line and pulled up, at every distance of the line from the centre (`in_2531`). Sides that are not such arcs are left as they are.
  */
-function snapArcMid(rims: Rim[], pl: Plane, a: Vec3, b: Vec3, mid: Vec3): Vec3 | null {
+function cornerAtFarPoint(rims: Rim[], pl: Plane, get: (r: Ref) => Part | undefined, steps: LoopStep[]): LoopStep[] {
   const pn = normalOfPlane(pl);
-  const radial = (R: Rim, p: Vec3): { rad: Vec3; L: number } => {
-    const d = sub(p, R.c), h = d[0] * pn[0] + d[1] * pn[1] + d[2] * pn[2];
-    const rad: Vec3 = [d[0] - pn[0] * h, d[1] - pn[1] * h, d[2] - pn[2] * h];
-    return { rad, L: Math.hypot(rad[0], rad[1], rad[2]) };
-  };
-  for (const R of rims) {
-    if (Math.abs(R.n[0] * pn[0] + R.n[1] * pn[1] + R.n[2] * pn[2]) < 1 - 1e-6) continue; // (a rim across the figure's plane, not along it)
-    const [ra, rb, rm] = [radial(R, a), radial(R, b), radial(R, mid)];
-    if (Math.abs(ra.L - R.r) > ON_RIM || Math.abs(rb.L - R.r) > ON_RIM) continue;
-    if (Math.abs(rm.L - R.r) <= ON_RIM) return null; // (already on it)
-    // the middle of the arc of the rim between the two ends: along the bisector of the two radii, or across the chord's own direction when the ends are opposite
-    let bis: Vec3 = [ra.rad[0] / ra.L + rb.rad[0] / rb.L, ra.rad[1] / ra.L + rb.rad[1] / rb.L, ra.rad[2] / ra.L + rb.rad[2] / rb.L];
-    let bl = Math.hypot(bis[0], bis[1], bis[2]);
-    if (bl < 1e-6) { bis = cross(pn, ra.rad); bl = Math.hypot(bis[0], bis[1], bis[2]); if (bl < 1e-12) continue; }
-    const u: Vec3 = [bis[0] / bl, bis[1] / bl, bis[2] / bl];
-    const at = (sg: number): Vec3 => [R.c[0] + sg * u[0] * R.r + pn[0] * ((a[0] - R.c[0]) * pn[0] + (a[1] - R.c[1]) * pn[1] + (a[2] - R.c[2]) * pn[2]), R.c[1] + sg * u[1] * R.r + pn[1] * ((a[0] - R.c[0]) * pn[0] + (a[1] - R.c[1]) * pn[1] + (a[2] - R.c[2]) * pn[2]), R.c[2] + sg * u[2] * R.r + pn[2] * ((a[0] - R.c[0]) * pn[0] + (a[1] - R.c[1]) * pn[1] + (a[2] - R.c[2]) * pn[2])];
-    const [m1, m2] = [at(1), at(-1)];
-    const dist = (p: Vec3): number => Math.hypot(p[0] - mid[0], p[1] - mid[1], p[2] - mid[2]);
-    return dist(m1) <= dist(m2) ? m1 : m2;
+  const dot = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const out: LoopStep[] = [];
+  for (let i = 0; i < steps.length; i++) {
+    const q = steps[i]!, next = steps[(i + 1) % steps.length]!;
+    out.push(q);
+    if (!q.mid || q.piece !== undefined || !q.line || next.piece !== undefined) continue;
+    const l = get(q.line);
+    if (l?.kind !== "line" || l.spline || l.exact) continue;
+    for (const R of rims) {
+      if (!R.ends || R.ends.length !== 2 || Math.hypot(R.ends[0]![0] - R.ends[1]![0], R.ends[0]![1] - R.ends[1]![1], R.ends[0]![2] - R.ends[1]![2]) > 1e-6) continue; // (only a rim that is one closed edge)
+      if (Math.abs(dot(R.n, pn)) < 1 - 1e-6) continue;
+      const c: Vec3 = (() => { const h = dot(sub(q.at, R.c), pn); return [R.c[0] + pn[0] * h, R.c[1] + pn[1] * h, R.c[2] + pn[2] * h]; })(); // (the rim's centre, in the figure's plane)
+      const rad = (p: Vec3): Vec3 => { const d = sub(p, c), h = dot(d, pn); return [d[0] - pn[0] * h, d[1] - pn[1] * h, d[2] - pn[2] * h]; };
+      const [ra, rb, rm, rj] = [rad(q.at), rad(next.at), rad(q.mid), rad(R.ends[0]!)];
+      const len = (v: Vec3): number => Math.hypot(v[0], v[1], v[2]);
+      if (Math.abs(len(ra) - R.r) > ON_RIM || Math.abs(len(rb) - R.r) > ON_RIM || Math.abs(len(rm) - R.r) > 1e-3 || len(rj) < 1e-9) continue;
+      // angles round the rim from the arc's start, counted the way the arc runs (through its middle)
+      const u: Vec3 = [ra[0] / len(ra), ra[1] / len(ra), ra[2] / len(ra)], v = cross(pn, u);
+      const ang = (w: Vec3): number => { const t = Math.atan2(dot(w, v), dot(w, u)); return t < 0 ? t + 2 * Math.PI : t; };
+      const [tb, tm] = [ang(rb), ang(rm)];
+      const ccw = tm < tb, span = ccw ? tb : 2 * Math.PI - tb;
+      const far: Vec3 = [-rj[0], -rj[1], -rj[2]];
+      const tf = ccw ? ang(far) : 2 * Math.PI - ang(far);
+      if (!(tf * R.r > 1e-3 && (span - tf) * R.r > 1e-3)) continue; // (the far point is not on this arc, or is at one of its ends)
+      const at = (t: number): Vec3 => { const a = ccw ? t : -t; return [c[0] + R.r * (Math.cos(a) * u[0] + Math.sin(a) * v[0]), c[1] + R.r * (Math.cos(a) * u[1] + Math.sin(a) * v[1]), c[2] + R.r * (Math.cos(a) * u[2] + Math.sin(a) * v[2])]; };
+      out[out.length - 1] = { ...q, mid: at(tf / 2) };
+      out.push({ at: at(tf), mid: at((tf + span) / 2), line: q.line, piece: 1 });
+      break;
+    }
   }
-  return null;
+  return out;
 }
 
 /**
@@ -199,13 +210,7 @@ export function buildGraph(scene: Scene): GraphResult {
     if (!loop.ok) return loop.error;
     if (loop.corners.some((c) => !pointOf(get, c))) return "a corner of the shape is gone";
     rims ??= bodyRims(scene);
-    const steps = loopSteps(get, refs, loop.corners).map((q, i, all) => { // (a side that is an arc has its middle point: the kernel draws a true arc through the two corners and it)
-      if (!q.mid || q.piece !== undefined || !q.line) return q;
-      const l = get(q.line), next = all[(i + 1) % all.length]!;
-      if (l?.kind !== "line" || l.spline || l.exact || next.piece !== undefined) return q;
-      const m = snapArcMid(rims!, plane, q.at, next.at, q.mid); // (an arc between two points of one rim of the body follows the rim)
-      return m ? { ...q, mid: m } : q;
-    });
+    const steps = loopSteps(get, refs, loop.corners); // (a side that is an arc has its middle point: the kernel draws a true arc through the two corners and it)
     const placed = keepStraight(steps.map((p) => p.at), steps.map((p) => ontoRim(rims!, plane, p.at))); // (the corners on a body's rim: put on it exactly and sent unrounded, `dec_exact_rim_numbers`)
     const all = steps.map((p, i) => to2d(plane, placed[i] ?? p.at, back.k, !!placed[i]));
     // a side that is an exact curve of the sketch (`Line.exact`, `dec_sketch_exact_curve` stage 4) is given to the pen as the curve, not as the arcs that stand for it: the steps that are only its later arcs are left out
@@ -232,7 +237,13 @@ export function buildGraph(scene: Scene): GraphResult {
       kept.push(i); exacts.push(side);
       if (side) i = end - 1;
     }
-    return { id, type: "sketch", shape: "polygon", points: kept.map((i) => all[i]!), sides: kept.map((i) => { const p = steps[i]!; return p.line ? (p.piece ? `${p.line}~${p.piece}` : p.line) : ""; }), ...(kept.some((i) => steps[i]!.mid && !exacts[kept.indexOf(i)]) ? { mids: kept.map((i, k) => (steps[i]!.mid && !exacts[k] ? to2d(plane, steps[i]!.mid!, back.k) : null)) } : {}), ...(exacts.some((x) => x) ? { exacts } : {}), plane: "XY", origin: 0, frame: frameOf(plane, back), ...on };
+    // the same figure with a corner where an arc runs over the far point of a body's whole rim: the kernel joins the piece made of it when the join of the plain one comes out broken (`in_2531`, `cornerAtFarPoint`)
+    const far = exacts.some((x) => x) ? steps : cornerAtFarPoint(rims, plane, get, steps);
+    const alt = far.length === steps.length ? {} : (() => {
+      const put = keepStraight(far.map((p) => p.at), far.map((p) => ontoRim(rims!, plane, p.at)));
+      return { alt: { points: far.map((p, i) => to2d(plane, put[i] ?? p.at, back.k, !!put[i])), mids: far.map((p) => (p.mid ? to2d(plane, p.mid, back.k) : null)), sides: far.map((p) => (p.line ? (p.piece ? `${p.line}~${p.piece}` : p.line) : "")) } };
+    })();
+    return { id, type: "sketch", shape: "polygon", ...alt, points: kept.map((i) => all[i]!), sides: kept.map((i) => { const p = steps[i]!; return p.line ? (p.piece ? `${p.line}~${p.piece}` : p.line) : ""; }), ...(kept.some((i) => steps[i]!.mid && !exacts[kept.indexOf(i)]) ? { mids: kept.map((i, k) => (steps[i]!.mid && !exacts[k] ? to2d(plane, steps[i]!.mid!, back.k) : null)) } : {}), ...(exacts.some((x) => x) ? { exacts } : {}), plane: "XY", origin: 0, frame: frameOf(plane, back), ...on };
   };
 
   // Each gear's steps are a chain of their own, joined where a step that is not a gear's comes and at the end (`dec_gear_islands`): a gear is made of its own numbers and stands beside the other bodies, so what is worked out for it must not

@@ -779,7 +779,7 @@ function innerTwin(op, ctx, t, v) {
 const OPS = {
   sketch(op, ctx) {
     const p = (k) => resolve(op[k], ctx.params);
-    let drawing;
+    let drawing, drawingAlt = null;
     if (op.shape === "rect") drawing = drawRectangle(p("w"), p("d"));
     else if (op.shape === "rounded_rect") drawing = drawRoundedRectangle(p("w"), p("d"), p("r"));
     else if (op.shape === "circle") drawing = drawCircle(p("radius"));
@@ -807,12 +807,21 @@ const OPS = {
       for (let i = 0; i < pts.length - 1; i++) pen = side(pen, i);
       const last = pts.length - 1;
       drawing = (mids && mids[last]) || (exacts && exacts[last]) ? side(pen, last).close() : pen.close();
+      // the same figure with a corner more on an arc that runs over the far point of a body's whole rim (`in_2531`): what an extrusion joins to the body when the join of the plain figure comes out broken
+      if (op.alt) {
+        const ap = resolve(op.alt.points, ctx.params), am = op.alt.mids;
+        let pa = draw(ap[0]);
+        for (let i = 0; i < ap.length; i++) { const end = ap[(i + 1) % ap.length]; if (i === ap.length - 1) pa = am[i] ? pa.threePointsArcTo(end, am[i]).close() : pa.close(); else pa = am[i] ? pa.threePointsArcTo(end, am[i]) : pa.lineTo(end); }
+        drawingAlt = pa;
+      }
     }
     else throw new Error(`unknown sketch shape ${op.shape}`);
     if (op.at) {
       const [x, y] = resolve(op.at, ctx.params);
       drawing = drawing.translate(x, y);
+      if (drawingAlt) drawingAlt = drawingAlt.translate(x, y);
     }
+    const other = drawingAlt ? { drawingAlt, sidesAlt: op.alt.sides } : {};
     // op.frame = { origin, xDir, normal }: an explicit plane (e.g. a face of the body); otherwise the named base plane
     if (op.frame) {
       // a sketch drawn on a face of the body goes where that face is now (`dec_normal_cad_sketches` stage 6, `in_1975`): the face is found by its lasting name on the body as it is before this step, and when it has
@@ -827,9 +836,9 @@ const OPS = {
           if (Math.abs(by) > 1e-7) { shift = n.map((v) => v * by); origin = origin.map((v, k) => v + shift[k]); }
         } else if (names) adrift = found ? "turned" : "gone";
       }
-      return { kind: "sketch", drawing, plane: new Plane(origin, op.frame.xDir, op.frame.normal), origin: undefined, sides: op.sides, ...(shift ? { shift } : {}), ...(adrift ? { adrift } : {}) };
+      return { kind: "sketch", drawing, ...other, plane: new Plane(origin, op.frame.xDir, op.frame.normal), origin: undefined, sides: op.sides, ...(shift ? { shift } : {}), ...(adrift ? { adrift } : {}) };
     }
-    return { kind: "sketch", drawing, plane: op.plane ?? "XY", origin: p("origin") ?? 0, sides: op.sides };
+    return { kind: "sketch", drawing, ...other, plane: op.plane ?? "XY", origin: p("origin") ?? 0, sides: op.sides };
   },
 
   /**
@@ -938,22 +947,23 @@ const OPS = {
     // a cut that starts on a face of the body (a figure drawn on the face and pushed in) has its tool begin a little behind that face, in the air: begun exactly on it, the kernel leaves the face as a skin over the pocket,
     // and the top of a hole stays shut (`in_426`)
     const BACK = 1e-3;
-    const prism = (profile, holes, d = dist, back = 0) => {
+    const prism = (profile, holes, d = dist, back = 0, alt = false) => { // (`alt`: of the figure's other drawing, with a corner at a rim's far point, `in_2531`)
       const dir = d < 0 ? -1 : 1;
       // the sketch's plane moved `back` against the way it is extruded (a named plane takes an offset along its normal; a plane of its own is moved along its normal)
       const sketch = (h) => {
         const q = ctx.get(h, "sketch");
-        if (typeof q.plane === "string") return q.drawing.sketchOnPlane(q.plane, (q.origin ?? 0) - dir * back);
+        const drawing = alt && h === profile && q.drawingAlt ? q.drawingAlt : q.drawing;
+        if (typeof q.plane === "string") return drawing.sketchOnPlane(q.plane, (q.origin ?? 0) - dir * back);
         const z = q.plane.zDir;
-        return q.drawing.sketchOnPlane(back ? q.plane.translate(-dir * back * z.x, -dir * back * z.y, -dir * back * z.z) : q.plane, q.origin);
+        return drawing.sketchOnPlane(back ? q.plane.translate(-dir * back * z.x, -dir * back * z.y, -dir * back * z.z) : q.plane, q.origin);
       };
       const sk0 = sketch(profile);
-      const ends0 = ctx.roleFigs && !ctx.roleFigs.has(profile) ? edgeEnds(sk0) : null; // (the sketch is used up by the extrusion: its edges are read first)
+      const ends0 = ctx.roleFigs && (alt || !ctx.roleFigs.has(profile)) ? edgeEnds(sk0) : null; // (the sketch is used up by the extrusion: its edges are read first)
       // a slanted extrusion (`op.slant`, `in_783`): sideways by this much for each mm of depth, in the sketch's own x and y (a helical rack: its section slid along the rack)
       const lean = op.slant && (op.slant[0] || op.slant[1]) ? { extrusionDirection: [op.slant[0], op.slant[1], 1] } : undefined;
       const reach = lean ? Math.hypot(op.slant[0], op.slant[1], 1) : 1;
       let solid = lean ? sk0.extrude((d + dir * back) * reach, lean) : sk0.extrude(d + dir * back);
-      if (ctx.roleFigs && !ctx.roleFigs.has(profile)) ctx.roleFigs.set(profile, safeRoles(ends0, d, ctx.get(profile, "sketch").sides, profile === op.profile)); // (the roles of its faces by the sketch's own edges, worked out from the prism made here: `dec_stable_reference_mechanism`)
+      if (ctx.roleFigs && (alt || !ctx.roleFigs.has(profile))) ctx.roleFigs.set(profile, safeRoles(ends0, d, alt ? ctx.get(profile, "sketch").sidesAlt : ctx.get(profile, "sketch").sides, profile === op.profile)); // (the roles of its faces by the sketch's own edges, worked out from the prism made here: `dec_stable_reference_mechanism`)
       for (const h of holes ?? []) { const skh = sketch(h); const endsH = ctx.roleFigs && !ctx.roleFigs.has(h) ? edgeEnds(skh) : null; const sh = lean ? skh.extrude((d + dir * back) * reach, lean) : skh.extrude(d + dir * back); if (endsH) ctx.roleFigs.set(h, safeRoles(endsH, d, ctx.get(h, "sketch").sides, false)); solid = solid.cut(sh); } // figures drawn inside this one are holes in it
       return solid;
     };
@@ -980,6 +990,24 @@ const OPS = {
       return sld;
     };
     let solid = toolOf(0);
+    // A piece joined to the body: when the join comes out broken and the figure has its other drawing (an arc of it runs over the far point of a whole rim of the body, where the kernel cuts a closed edge in two,
+    // `in_2531`), the piece is made of that drawing and joined; the first answer stands if that is no better. The walls' names are then the other drawing's.
+    const orWithCorner = (join) => {
+      const first = join(solid);
+      let can = false;
+      try { can = !!ctx.get(op.profile, "sketch").drawingAlt && !(op.also ?? []).length && !op.slant; } catch { can = false; }
+      if (!can) return first;
+      let ok = false;
+      try { ok = isValidSolid(first.shape); } catch { ok = false; }
+      if (ok) return first;
+      const roles = ctx.roleFigs ? ctx.roleFigs.get(op.profile) : null;
+      try {
+        const second = join(prism(op.profile, op.holes, dist, 0, true));
+        if (isValidSolid(second.shape)) { kernelStats.fuseRetried = (kernelStats.fuseRetried ?? 0) + 1; return second; }
+      } catch { /* the first answer stands */ }
+      if (ctx.roleFigs && roles) ctx.roleFigs.set(op.profile, roles);
+      return first;
+    };
     const targetValue = op.target ? (op.mode === "new" ? ctx.peek(op.target, "solid") : ctx.get(op.target, "solid")) : null; // (a piece of its own stands beside the body: no copy of it is needed)
     const target = targetValue ? targetValue.shape : null;
     if (!target) return { kind: "solid", shape: solid };
@@ -994,12 +1022,12 @@ const OPS = {
         const r = cutOrAdd(target, tool);
         if (r.cut) return { kind: "solid", shape: r.shape, used: "cut", cutInto: cutInto(targetValue, tool) };
       }
-      return joined(target, solid);
+      return orWithCorner((piece) => joined(target, piece));
     }
     // "new" (`in_295`): a piece that stood apart when it was made stays a body of its own, however the others grow later: no join, one compound
     if (op.mode === "new") { if (!isValidSolid(solid)) throw new Error("kernel returned an invalid solid"); return { kind: "solid", shape: makeCompound([...target.solids, ...(solid.solids ?? [solid])]), checked: true }; } // (the bodies it stands beside were checked when they were made: only the new piece is)
     if (op.mode === "cut") { const tool = toolOf(back); return { kind: "solid", shape: cutChecked(target, tool, op.fuzzy ?? 0), cutInto: cutInto(targetValue, tool) }; }
-    return { kind: "solid", shape: fuseInto(target, solid) };
+    return orWithCorner((piece) => ({ kind: "solid", shape: fuseInto(target, piece) }));
   },
 
   /**

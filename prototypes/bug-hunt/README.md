@@ -22,4 +22,6 @@ In a page (needs `npx vite --port 5210` in `app/` and Playwright): `node ../prot
 6. **A fillet or chamfer larger than the wall is made at the wall's width with nothing said, and leaves a ring face about 0.006 mm wide** (area 0.47) on the outer rims; two on one face that have no room (5.9 + 5.9 on 6.31) the same (area 0.03).
 7. **Right:** every fillet and chamfer that fits (124 cases, volume within 2 % of the exact), the variable fillets round a rim (14), the piston's wall at every size (a pull that fills the pocket leaves the round out and says so).
 
+**Since (`in_2531`):** 2 is fixed (the ring sweep now reports 4: the tangent line twice, and two thin faces that are real geometry); `snapArcMid` is taken out.
+
 **Not production code**; nothing in `app/` imports it.
