@@ -85,6 +85,36 @@ function atJoint(rims: Rim[], R: Rim, p: Vec3): boolean {
 }
 
 /**
+ * An arc drawn between two points that lie on one circle of a body (a rim) follows that circle: the middle point the kernel is given for it is the rim's own, of the arc of the rim that lies on the side the drawn middle
+ * does, not the drawn middle. The corners were put on the rim exactly but a drawn arc between them was left as drawn (a smaller circle through the same two points, centre off the rim's), so a half ring drawn on a ring's
+ * face stood off the ring's walls: a ledge outside and a notch in the bore. Null when the two ends are not on one rim, or the middle already is on it (`in_2515`).
+ */
+function snapArcMid(rims: Rim[], pl: Plane, a: Vec3, b: Vec3, mid: Vec3): Vec3 | null {
+  const pn = normalOfPlane(pl);
+  const radial = (R: Rim, p: Vec3): { rad: Vec3; L: number } => {
+    const d = sub(p, R.c), h = d[0] * pn[0] + d[1] * pn[1] + d[2] * pn[2];
+    const rad: Vec3 = [d[0] - pn[0] * h, d[1] - pn[1] * h, d[2] - pn[2] * h];
+    return { rad, L: Math.hypot(rad[0], rad[1], rad[2]) };
+  };
+  for (const R of rims) {
+    if (Math.abs(R.n[0] * pn[0] + R.n[1] * pn[1] + R.n[2] * pn[2]) < 1 - 1e-6) continue; // (a rim across the figure's plane, not along it)
+    const [ra, rb, rm] = [radial(R, a), radial(R, b), radial(R, mid)];
+    if (Math.abs(ra.L - R.r) > ON_RIM || Math.abs(rb.L - R.r) > ON_RIM) continue;
+    if (Math.abs(rm.L - R.r) <= ON_RIM) return null; // (already on it)
+    // the middle of the arc of the rim between the two ends: along the bisector of the two radii, or across the chord's own direction when the ends are opposite
+    let bis: Vec3 = [ra.rad[0] / ra.L + rb.rad[0] / rb.L, ra.rad[1] / ra.L + rb.rad[1] / rb.L, ra.rad[2] / ra.L + rb.rad[2] / rb.L];
+    let bl = Math.hypot(bis[0], bis[1], bis[2]);
+    if (bl < 1e-6) { bis = cross(pn, ra.rad); bl = Math.hypot(bis[0], bis[1], bis[2]); if (bl < 1e-12) continue; }
+    const u: Vec3 = [bis[0] / bl, bis[1] / bl, bis[2] / bl];
+    const at = (sg: number): Vec3 => [R.c[0] + sg * u[0] * R.r + pn[0] * ((a[0] - R.c[0]) * pn[0] + (a[1] - R.c[1]) * pn[1] + (a[2] - R.c[2]) * pn[2]), R.c[1] + sg * u[1] * R.r + pn[1] * ((a[0] - R.c[0]) * pn[0] + (a[1] - R.c[1]) * pn[1] + (a[2] - R.c[2]) * pn[2]), R.c[2] + sg * u[2] * R.r + pn[2] * ((a[0] - R.c[0]) * pn[0] + (a[1] - R.c[1]) * pn[1] + (a[2] - R.c[2]) * pn[2])];
+    const [m1, m2] = [at(1), at(-1)];
+    const dist = (p: Vec3): number => Math.hypot(p[0] - mid[0], p[1] - mid[1], p[2] - mid[2]);
+    return dist(m1) <= dist(m2) ? m1 : m2;
+  }
+  return null;
+}
+
+/**
  * After corners were moved onto a rim: a corner that lay on the straight run between its two neighbours (a side drawn as two lines in a row) is kept on the run between where they are now, or the run gets a kink of the
  * size of the move and the kernel makes an invalid solid of it. `at` are the corners, `placed` the new places of the ones that moved (null for the others); the answer is `placed` with those kept straight added.
  */
@@ -168,8 +198,14 @@ export function buildGraph(scene: Scene): GraphResult {
     const loop = loopOf(get, refs);
     if (!loop.ok) return loop.error;
     if (loop.corners.some((c) => !pointOf(get, c))) return "a corner of the shape is gone";
-    const steps = loopSteps(get, refs, loop.corners); // (a side that is an arc has its middle point: the kernel draws a true arc through the two corners and it)
     rims ??= bodyRims(scene);
+    const steps = loopSteps(get, refs, loop.corners).map((q, i, all) => { // (a side that is an arc has its middle point: the kernel draws a true arc through the two corners and it)
+      if (!q.mid || q.piece !== undefined || !q.line) return q;
+      const l = get(q.line), next = all[(i + 1) % all.length]!;
+      if (l?.kind !== "line" || l.spline || l.exact || next.piece !== undefined) return q;
+      const m = snapArcMid(rims!, plane, q.at, next.at, q.mid); // (an arc between two points of one rim of the body follows the rim)
+      return m ? { ...q, mid: m } : q;
+    });
     const placed = keepStraight(steps.map((p) => p.at), steps.map((p) => ontoRim(rims!, plane, p.at))); // (the corners on a body's rim: put on it exactly and sent unrounded, `dec_exact_rim_numbers`)
     const all = steps.map((p, i) => to2d(plane, placed[i] ?? p.at, back.k, !!placed[i]));
     // a side that is an exact curve of the sketch (`Line.exact`, `dec_sketch_exact_curve` stage 4) is given to the pen as the curve, not as the arcs that stand for it: the steps that are only its later arcs are left out
