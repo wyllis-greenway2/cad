@@ -467,7 +467,17 @@ function findCylinder(shape, ref) {
   const byNearness = found.sort((x, y) => x.off - y.off);
   const other = byNearness.find((c) => Math.abs(c.cyl.Radius() - byNearness[0].cyl.Radius()) > 1e-4); // (the two halves of one wall are one wall: only a wall of another size can be the rival)
   if (!whole && !covers && other && other.off < byNearness[0].off * 1.5) throw new Error("round face not found (two walls are about as near to where it was: the model changed since this step was made)"); // (better no answer than the wrong wall)
-  const best = whole ?? (covers ? stacked[0] : byNearness[0]);
+  // none is the wall whole and they do not cover it: of the faces of the wall's size the one that lies most within the range the step remembers is it; two of different extent that are equally within it
+  // cannot be told apart, and picking one (as the first of the list) moved the upper part of a wall and left the lower (`in_2488`): better no answer than half the wall (the two halves of a round face, of one extent, are not this)
+  let nearest = byNearness[0];
+  if (!whole && !covers && nearest) {
+    const within = (c) => Math.max(0, Math.min(c.hi, ref.hi) - Math.max(c.lo, ref.lo));
+    const same = byNearness.filter((c) => Math.abs(c.cyl.Radius() - nearest.cyl.Radius()) <= 1e-4).sort((x, y) => within(y) - within(x));
+    const rival = same.find((c) => Math.abs(c.lo - same[0].lo) > tol || Math.abs(c.hi - same[0].hi) > tol);
+    if (rival && Math.abs(within(rival) - within(same[0])) <= tol) throw new Error("round face not found (two faces of the wall are equally near to where it was: the model changed since this step was made)");
+    nearest = same[0];
+  }
+  const best = whole ?? (covers ? stacked[0] : nearest);
   if (covers) best.lo = stacked[0].lo, best.hi = stacked.at(-1).hi;
   if (!best) throw new Error("round face not found (the model changed since this step was made)");
   const pt = best.f.pointOnSurface(0.25, 0.5);
