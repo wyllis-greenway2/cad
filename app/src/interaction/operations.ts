@@ -47,7 +47,7 @@ import { mirrorStart, mirrorCommand } from "./mirror.ts";
 import { partCorners, reshapeCommand, bodyIdOf } from "./reshape.ts";
 import { settings } from "../shared/settings.ts";
 
-/** The smallest fillet or chamfer a step is made with: a drag that lets go at a thousandth of a millimetre made two steps that the kernel could not finish (`model_88`, `in_2457`-range). */
+/** The smallest fillet, chamfer or hollow wall a step is made with (a hollow of 0.001 mm came back as the body unchanged, with no word, in the sweep of `in_2472`): a drag that lets go at a thousandth of a millimetre made two steps that the kernel could not finish (`model_88`, `in_2457`-range). */
 export const MIN_ROUND_MM = 0.01;
 
 export type OpKind = "extrude" | "pushpull" | "offset" | "edge" | "move" | "rotate" | "scale" | "dimension" | "linear" | "circular" | "copy" | "hollow" | "revolve" | "loft" | "sweep" | "mirror" | "offsetplane";
@@ -1056,12 +1056,12 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     return { type: "addPart", part: { ref: drawnRef(nextId(scene, "p")), kind: "plane", origin: "drawn", plane: null, movable: true, at: add(pl.at, scale(n, v)), u: pl.u, v: pl.v, ...(pl.origin === "drawn" ? { from: pl.ref } : {}) } as Part };
   }
   const id = nextId(scene, "s");
-  if (op.kind === "hollow" && op.stepOpen) return v !== 0 && (op.hollowMode === "closed" || op.openFaces) ? { type: "setStepParams", id: op.stepOpen, params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op) } } : null; // (opened again: the wall, the mode and the open faces of the step)
+  if (op.kind === "hollow" && op.stepOpen) return Math.abs(v) >= MIN_ROUND_MM && (op.hollowMode === "closed" || op.openFaces) ? { type: "setStepParams", id: op.stepOpen, params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op) } } : null; // (opened again: the wall, the mode and the open faces of the step)
   if (op.kind === "hollow") {
     // rounds and chamfers made just before it are made again on the hollowed body, with a twin inside (`early`, read by `compiler/graph.ts`, `dec_hollow_remakes_rounds`)
     const tail = (() => { let i = scene.steps.length; while (i > 0 && (scene.steps[i - 1]!.type === "edgeMod" || ((scene.steps[i - 1]!.type === "pushPull" || scene.steps[i - 1]!.type === "hollow") && Number(scene.steps[i - 1]!.params.early) === 1))) i--; return scene.steps.slice(i); })();
     const early = tail.some((x) => x.type === "edgeMod");
-    return v !== 0 && (op.hollowMode === "closed" || op.openFaces) ? { type: "addStep", step: { id, type: "hollow", parts: [], params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op), ...(early ? { early: 1 } : {}) } } } : null; // (a wall inward is positive, outward negative)
+    return Math.abs(v) >= MIN_ROUND_MM && (op.hollowMode === "closed" || op.openFaces) ? { type: "addStep", step: { id, type: "hollow", parts: [], params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op), ...(early ? { early: 1 } : {}) } } } : null; // (a wall inward is positive, outward negative)
   }
   if (op.kind === "dimension") {
     const a = measureAction(actionsFor(scene, op.parts), (x) => x.enabled);

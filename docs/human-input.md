@@ -9641,3 +9641,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2474 — 2026-12-10 — approval
 > yes remove those two limits too
 (answers the offer: the 10 minute limit on a project made again, and the 60 second limit on a wheel's sections, are removed)
+
+## in_2475 — 2026-12-10 — approval
+> yes run the sweep for tiny values and solve these problems please
+(answers whether the hang class is solved and could show up elsewhere: run a sweep of tiny values over the operations, and fix what it finds)

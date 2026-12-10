@@ -1915,7 +1915,7 @@ const OPS = {
   shell(op, ctx) {
     const t = ctx.get(op.target, "solid").shape;
     const th = resolve(op.thickness, ctx.params);
-    if (!(Math.abs(th) > 1e-6)) throw new Error("the wall must be thicker than nothing");
+    if (!(Math.abs(th) >= 0.01)) throw Object.assign(new Error("the wall must be at least 0.01 mm thick (a thinner one is not made: the kernel gave the body back unchanged)"), { final: true });
     // the faces left open (`in_391`, `in_393`): named by where they were (`op.refs`, as a push / pull names a face); or the faces named are the walls and every other is open (`op.keep`); or none is open (`op.closed`)
     let open;
     if (op.keep) { const keepH = new Set(op.keep.map((r) => findFace(t, r).hashCode)); open = facesOf(t).filter((f) => !keepH.has(f.hashCode)); }
