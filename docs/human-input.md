@@ -9909,3 +9909,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2541 — 2026-12-10 — question
 > what was the preview that made this one? when I pushed in the face it lit the face up and pushed the chamfer in with it? There still seems to be two things happeneing. When I first load the model, and push or pull a face, it looks like in the screen shot, then in the second pull or push it seems to use something else that highlights just the selected plane not the whole surface with the chamfer?
 (with the screenshot of `model_97`'s push at 18.6, the wall and its round lit and carried inward)
+
+## in_2542 — 2026-12-10 — question
+> so its the same moving logic but the visual selected faces are different?
+(answered: no, the first is worked out in the page, the second is the kernel's answer for each value)
+
+## in_2543 — 2026-12-10 — preference
+> okay yea the first one is the one that causes trouble, the real kernel one works better. So what can we do to make the kernel one a better user experience? can we make it appear smoother and faster? maybe have it smoothly transition between each step instead of jumping? and or using the first non kernel method only to start moving the face untill the first kernel answer comes then we just smooth out the kernel answers? What do you think? I would prefer to only have the kernel system to avoid multiple methods to sync and keep track of, so what can we do to make it look better and feel faster?
+(a proposal was given in answer: the kernel's answers made to come sooner, and the last answer's moved face carried to the arrow between answers; not approved)
