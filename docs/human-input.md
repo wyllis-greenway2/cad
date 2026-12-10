@@ -9889,3 +9889,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2536 — 2026-12-10 — approval
 > option 1 sounds good, but is this the system that will stay synced with the kernel well because it uses kernal inputs?
 (option 1: a pull of a face that carries a round or a chamfer is drawn by the sampled tool, as a push is; the question was answered: no, the sampled tool starts from the kernel's picture but works the moved shape out itself)
+
+## in_2537 — 2026-12-10 — preference
+> I like the sampled preview, but I also want it to stay fairly synced with the kernel, what does sampled mean? doesn't that mean it takes kernel samples?
+(answered: it samples the kernel's surfaces of the body as it is now, not the kernel's answer for the moved body; a proposal to show the kernel's own answer when the arrow rests was put, not decided)
