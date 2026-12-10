@@ -774,6 +774,7 @@ function frame(now: number) {
     const page = host.getBoundingClientRect();
     const buildsBefore = buildStats.runs;
     view.setScene(f.scene, f.mesh);
+    view.setStretch(f.stretch);
     view.setHiddenBodies(f.hiddenBodies);
     view.setThin(f.thin);
     view.setClash(f.clash);

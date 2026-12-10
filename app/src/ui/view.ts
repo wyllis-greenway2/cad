@@ -8,6 +8,7 @@ import type { Scene, Vec3, StandIn } from "../interaction/api.ts";
 import { normalize, sub, add, scale, dot, cross } from "../math/vec.ts";
 import { settings } from "../interaction/api.ts";
 import type { Camera } from "../interaction/camera.ts";
+import type { Stretch } from "../interaction/stretch.ts";
 import { basis, position, projector, mixOf, eyeDistance, ORTHO_MIX } from "../interaction/camera.ts";
 import type { Grid } from "../interaction/api.ts";
 import { createWorld } from "./world.ts";
@@ -89,6 +90,7 @@ export function createView(host: HTMLElement) {
     bodyGroup = built ? built.body : null;
     if (clips.length) raiseLines();
     splitter = built ? built.split : null;
+    stretcher = built ? built.stretch : null;
     hider = built ? built.hide : null;
     hider?.(hiddenNow);
     moverGroup = built ? built.mover : null;
@@ -105,6 +107,7 @@ export function createView(host: HTMLElement) {
     applyLook();
     if (clips.length) applyClip();
   }
+  let stretcher: ((st: Stretch | null) => void) | null = null;
   let ghoster: ((on: boolean) => void) | null = null;
   let throughSetter: ((on: Plane3 | null, focus?: string | null) => void) | null = null;
   let throughOn: Plane3 | null = null;
@@ -643,5 +646,7 @@ export function createView(host: HTMLElement) {
     renderer.render(scene3, active);
   }
   resize();
-  return { rebuild, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setSketchThrough, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  /** The drawn body with some of its points moved while an operation is pending (`dec_arrow_ghost` rule 7); null puts them back. */
+  function setStretch(st: Stretch | null) { stretcher?.(st); }
+  return { rebuild, setStretch, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setSketchThrough, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

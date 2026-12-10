@@ -3,7 +3,7 @@
 // circle (a post, or the wall of a hole) changes that circle's radius, so a chamfer on its rim goes with it. Where the step that made the face cannot be told, the old way (a prism) is used.
 import { TAU } from "../operation/regions.ts";
 import type { Ref } from "../shared/ref.ts";
-import { dot, sub, scale, cross, normalize } from "../math/vec.ts";
+import { dot, sub, add, scale, cross, normalize } from "../math/vec.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene, Figure } from "../operation/scene.ts";
 import { figureRefs, figuresOf, figureDepths } from "../operation/scene.ts";
@@ -25,7 +25,7 @@ export type FaceEdit =
   /** the side of an extruded sketch: the sketch's corners on that side move along the face's outward normal */
   | { kind: "side"; corners: Ref[]; normal: Vec3 }
   /** a fillet or chamfer face: the size of the step that rounded or bevelled the edge (pulling the face out towards the sharp corner makes it smaller) */
-  | { kind: "edgeSize"; step: string; value: number; /** the second distance of a chamfer with two (`dec_chamfer_two_distances`) */ d2?: number; /** what the step made */ mode?: "fillet" | "chamfer" }
+  | { kind: "edgeSize"; step: string; value: number; /** the second distance of a chamfer with two (`dec_chamfer_two_distances`) */ d2?: number; /** what the step made */ mode?: "fillet" | "chamfer"; /** a corner patch only: the other rounds and chamfers that meet at it, which change to the same size with it (`dec_corner_rounds_together`) */ also?: { step: string; value: number; d2?: number }[] }
   | { kind: "radius"; circle: Ref; radius: number; convex: boolean; /** a locked diameter on the circle, which has to be the one changed */ diameter?: string; /** the circle was cut into arcs by lines and is gone: `circle` is the arc of the sketch this wall comes from, and its two ends move along the lines they are on */ arc?: true };
 
 const near = (a: number, b: number, tol = 1e-3) => Math.abs(a - b) <= tol;
@@ -235,13 +235,72 @@ function edgeStep(scene: Scene, face: Plane): FaceEdit | null {
   return found.length === 1 ? found[0]! : !found.length && over.length === 1 && !!face.rounded ? over[0]! : null;
 }
 
+const cornerMemo = new WeakMap<Plane, FaceEdit | null>();
+/**
+ * A corner patch, the face where rounds meet (a sphere, a torus or another surface that is neither flat nor a cylinder), is the corner of every round that touches it, not of one step alone
+ * (`dec_corner_rounds_together`, `in_2367`, `in_2369`, `in_2375`): one number changes them all to the same size, which is also the corner the kernel makes best (equal rounds meeting). The rounds are the steps that
+ * made the faces that touch the patch (they share a point of their meshes; each face is told its step as it is on its own, `edgeStep`), and, when the patch's own step is known, the steps its edges name a round of or
+ * that name a round of it. The patch is found without its own size: a round saturated at a size its faces cannot take no longer has a face of that size. A step whose size is locked stays as it is. A cylinder (the
+ * round of one straight edge) is not a corner: it changes its own step only.
+ */
+function cornerRounds(scene: Scene, face: Plane, own: FaceEdit | null): FaceEdit | null {
+  if (!face.mesh || face.mesh.length < 9 || typeof face.rounded !== "string" || /^CYL/i.test(face.rounded)) return own;
+  if (own && own.kind !== "edgeSize") return own;
+  const memo = cornerMemo.get(face);
+  if (memo !== undefined) return memo;
+  const box = (m: readonly number[]) => { const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i + 2 < m.length; i += 3) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k]!, m[i + k]!); hi[k] = Math.max(hi[k]!, m[i + k]!); } return { lo, hi }; };
+  const tol = 1e-3;
+  const mine = face.mesh, myBox = box(mine);
+  const touches = (m: readonly number[]): boolean => {
+    const b = box(m);
+    if ([0, 1, 2].some((k) => b.lo[k]! > myBox.hi[k]! + tol || b.hi[k]! < myBox.lo[k]! - tol)) return false;
+    for (let i = 0; i + 2 < m.length; i += 3) for (let j = 0; j + 2 < mine.length; j += 3) if (Math.abs(m[i]! - mine[j]!) < tol && Math.abs(m[i + 1]! - mine[j + 1]!) < tol && Math.abs(m[i + 2]! - mine[j + 2]!) < tol) return true;
+    return false;
+  };
+  const steps = new Map<string, { value: number; d2?: number; mode?: "fillet" | "chamfer" }>();
+  const take = (id: string | undefined): void => {
+    if (!id || steps.has(id)) return;
+    const st = scene.steps.find((x) => x.id === id && x.type === "edgeMod");
+    const value = Number(st?.params.value);
+    if (!st || !(value > 0) || Number(st.params.locked) === 1) return;
+    const d2 = st.params.d2 !== undefined ? Number(st.params.d2) : NaN;
+    steps.set(id, { value, ...(Number.isFinite(d2) ? { d2 } : {}), mode: st.params.mode === "chamfer" ? "chamfer" : "fillet" });
+  };
+  if (own?.kind === "edgeSize") {
+    take(own.step);
+    // what the patch's own step says: an edge along another round, and the steps that run along a round of this one
+    const named = (text: unknown): string[] => [...String(text ?? "").matchAll(/x_(s_\d+):round/g)].map((m) => m[1]!);
+    for (const id of named(scene.steps.find((x) => x.id === own.step)?.params.enames)) take(id);
+    for (const st of scene.steps) if (st.type === "edgeMod" && named(st.params.enames).includes(own.step)) take(st.id);
+  }
+  // the steps of the faces that touch the patch
+  for (const p of Object.values(scene.parts)) {
+    if (p.kind !== "plane" || p.origin !== "body" || p === face || !p.mesh || p.curved || !(p.rounded || p.stable?.includes(":round"))) {
+      if (!(p.kind === "plane" && p.origin === "body" && p !== face && p.mesh && !p.curved && !p.rounded)) continue; // (a flat face: a chamfer's, found by its size below)
+    }
+    if (!touches(p.mesh!)) continue;
+    const made = /^x_(s_\d+):/.exec(p.stable ?? ""); // a face the round step itself made (a flat piece of a corner made in regions)
+    if (made && scene.steps.find((x) => x.id === made[1])?.type === "edgeMod") take(made[1]);
+    const e = p.rounded || p.stable?.includes(":round") || normalOfPlane(p).every((v) => Math.abs(v) < 0.9999) ? edgeStep(scene, p) : null;
+    if (e?.kind === "edgeSize") take(e.step);
+  }
+  if (!steps.size) { cornerMemo.set(face, own); return own; }
+  const ids = [...steps.keys()];
+  const primary = own?.kind === "edgeSize" && steps.has(own.step) ? own.step : ids.reduce((b, id) => (steps.get(id)!.value > steps.get(b)!.value ? id : b), ids[0]!);
+  const p0 = steps.get(primary)!;
+  const also = ids.filter((id) => id !== primary).map((id) => ({ step: id, value: steps.get(id)!.value, ...(steps.get(id)!.d2 !== undefined ? { d2: steps.get(id)!.d2! } : {}) }));
+  const made: FaceEdit = { kind: "edgeSize", step: primary, value: p0.value, ...(p0.d2 !== undefined ? { d2: p0.d2 } : {}), mode: p0.mode ?? "fillet", ...(also.length ? { also } : {}) };
+  cornerMemo.set(face, made);
+  return made;
+}
+
 /** What editing this face of the body would change, or null when the step that made it cannot be told (then a prism is added, as before). */
 export function faceEdit(scene: Scene, ref: Ref): FaceEdit | null {
   const f = faceOf(scene, ref);
   if (!f || f.origin !== "body") return null;
   const pts = (): Vec3[] => { const m = f.mesh ?? []; const out: Vec3[] = []; for (let i = 0; i + 2 < m.length; i += 3) out.push([m[i]!, m[i + 1]!, m[i + 2]!]); return out; };
   if (f.curved) return wallOfCircle(scene, f.curved, f.mesh ? pts() : undefined);
-  if (f.rounded) return (f.round && f.radius ? wallOfCircle(scene, { ...f.round, radius: f.radius, lo: 0, hi: 0 }, f.mesh ? pts() : undefined) : null) ?? (f.rounded === "SPHERE" ? sphereOfRevolve(scene, f) : null) ?? edgeStep(scene, f); // (a piece of a round wall, else a fillet or chamfer)
+  if (f.rounded) return (f.round && f.radius ? wallOfCircle(scene, { ...f.round, radius: f.radius, lo: 0, hi: 0 }, f.mesh ? pts() : undefined) : null) ?? (f.rounded === "SPHERE" ? sphereOfRevolve(scene, f) : null) ?? cornerRounds(scene, f, edgeStep(scene, f)); // (a piece of a round wall, else a fillet or chamfer, with the rounds that meet at it when it is a corner patch)
   if (!f.mesh) return null;
   const n = normalOfPlane(f);
   const diagonal = n.every((v) => Math.abs(v) < 0.9999);
@@ -258,14 +317,23 @@ export function editCommand(scene: Scene, edit: FaceEdit, v: number, mode?: "fil
   if (edit.kind === "edgeSize") {
     const value = Math.round((edit.value - v) * 1e6) / 1e6;
     // pulled all the way back to nothing: there is no fillet or chamfer any more, the step that made it goes
-    if (!(value > 1e-6)) return { type: "removeStep", id: edit.step };
+    if (!(value > 1e-6)) return edit.also?.length ? { type: "batch", commands: [edit.step, ...edit.also.map((o) => o.step)].map((id): Command => ({ type: "removeStep", id })) } : { type: "removeStep", id: edit.step };
     // (a chamfer of two distances keeps the way its two relate: both change together; the kind can be swapped, `in_2138`: a fillet has no second distance, so the face that said it is let go)
     const was = edit.mode ?? "fillet", now = mode ?? was;
     const params: Record<string, number | string> = { value };
     if (edit.d2 !== undefined && edit.value > 0) params.d2 = Math.round(edit.d2 * (value / edit.value) * 1e6) / 1e6;
     if (now !== was) params.mode = now;
     if (now === "fillet" && edit.d2 !== undefined) params.face = "";
-    return { type: "setStepParams", id: edit.step, params };
+    const first: Command = { type: "setStepParams", id: edit.step, params };
+    if (!edit.also?.length) return first;
+    // the rounds that meet at a corner patch change with it, to the same size (`dec_corner_rounds_together`)
+    const rest = edit.also.map((o): Command => {
+      const p: Record<string, number | string> = { value };
+      if (o.d2 !== undefined && o.value > 0) p.d2 = Math.round(o.d2 * (value / o.value) * 1e6) / 1e6;
+      if (now !== was) p.mode = now;
+      return { type: "setStepParams", id: o.step, params: p };
+    });
+    return { type: "batch", commands: [first, ...rest] };
   }
   if (edit.kind === "side") {
     const nf = edit.normal;
@@ -447,7 +515,40 @@ export function figureBehindFace(scene: Scene, selection: readonly Ref[]): Ref[]
   const f = scene.parts[selection[0]!];
   if (f?.kind !== "plane" || f.origin !== "body") return null;
   const e = faceEdit(scene, f.ref);
-  if (e?.kind !== "radius") return null;
+  if (e?.kind !== "radius") return f.curved ? bulgeFigureBehind(scene, f.curved) : null;
   const c = scene.parts[e.circle];
   return c?.kind === "circle" && c.origin === "drawn" ? [c.ref] : null;
+}
+
+/**
+ * The figure (or figures, cut each way from one plane) whose wall this round face is when the figure was drawn as arcs of a given bulge (a circle that a face's edge cut, so no circle is left, `in_2376`): the parts of the one extruded figure that has such an
+ * arc with the face's radius, its axis along the sketch's normal and its middle on the face's axis. Moving that figure moves the wall. None is not found.
+ */
+function bulgeFigureBehind(scene: Scene, c: Curved): Ref[] | null {
+  const found: Ref[][] = [];
+  for (const st of scene.steps) {
+    if (st.type !== "extrude") continue;
+    const back = bodyToSketch(scene, st);
+    const cb = curvedBack(back, c);
+    const refs = figureRefs(st);
+    const hit = refs.some((r) => {
+      const l = scene.parts[r];
+      if (l?.kind !== "line" || !l.bulge || l.center || l.spline || l.exact) return false;
+      const [a, b] = [scene.parts[l.a], scene.parts[l.b]];
+      const pl = l.plane ? scene.parts[l.plane] : undefined;
+      if (a?.kind !== "corner" || b?.kind !== "corner" || !pl || pl.kind !== "plane") return false;
+      const n = normalOfPlane(pl);
+      const ax: Vec3 = cb.dir ?? (cb.axis === 0 ? [1, 0, 0] : cb.axis === 1 ? [0, 1, 0] : [0, 0, 1]);
+      if (Math.abs(Math.abs(dot(n, ax)) - 1) > 1e-5) return false;
+      const beta = Math.abs(l.bulge), chord = Math.hypot(...sub(b.at, a.at));
+      const sag = beta * chord, radius = ((chord / 2) ** 2 + sag * sag) / (2 * sag); // (the bulge is the arc's height over its chord)
+      if (!near(radius, cb.radius, 2e-3)) return false;
+      const m = scale(add(a.at, b.at), 0.5), off = sub(cb.center, m);
+      const along = dot(off, sub(b.at, a.at)) / (chord || 1), across = Math.hypot(...sub(off, scale(ax, dot(off, ax)))); // (the middle lies on the chord's bisector, the right distance from its middle)
+      return Math.abs(along) < 2e-3 && Math.abs(across - Math.abs(radius - sag)) < 2e-3;
+    });
+    if (hit) found.push(refs.filter((r) => scene.parts[r]?.origin === "drawn"));
+  }
+  // a wall cut from both sides of one sketch plane (two steps, one each way) is one wall: both figures move together
+  return found.length ? [...new Set(found.flat())] : null;
 }

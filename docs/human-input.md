@@ -9229,6 +9229,77 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > can we make the edge of the scross section plane show a different cursor on hover to indicate that it is clickable? Can we also have the cross section plane border turn selected blue when selected? Also the cross section plane doesn't have the normal orb it is supposed to which is the mover orb. That one can change from xyz to rotation, to orb orientation mode. Orb orientation mode should put the cross section plane on the surface of the clicked on surface.
 (asks for a hand cursor on the edge of a cross section plane, a blue border when it is selected, and the mover orb with its three modes on it: move, turn, orient the orb, which puts the plane on the clicked surface)
 
-## in_2369 — 2026-12-10 — rejection
+## in_2369 — 2026-12-10 — approval
+> yes write the entry and build it
+(approves writing the entry for the corner drag that changes all the fillets meeting at the corner together, and building it)
+
+## in_2370 — 2026-12-10 — question
+> What is going on here? see video, if I pull the cylinder up here it fails and says invalid?
+(with a recording and `model_69.json`: a cylinder whose wall was pulled out, its top pulled up, its wall pushed back in, then its top pulled up again, which the kernel refused)
+
+## in_2371 — 2026-12-10 — question
+> can you see what happened by looking at the model history?
+(asks whether the history alone shows the cause)
+
+## in_2372 — 2026-12-10 — approval
+> yes, run that diagnostic
+(answers the offer to run one scratch script on `model_69.json`)
+
+## in_2373 — 2026-12-10 — directive
+> shouldn't we fix the root cause? we shouldn't be able to get cylinders in a bad state just by adjusting their diameter should we?
+(answers the proposal to fall back to sweeping the face when the fuse is invalid: wants the cause fixed, not the symptom)
+
+## in_2374 — 2026-12-10 — approval
+> yes, check those other places for the same seam mismatch
+(answers the open point of Handoff 1971: whether other tools built to coincide with an existing wall have the same fault)
+
+## in_2375 — 2026-12-10 — question
+> lets do "I haven't checked that the patch finds its own step at every corner. It is found by the face's size or name, as before.
+>
+> * I didn't change the fallback that made the lopsided corner. If a size is still too large, you could see something similar. " Also I am trying to move a hole in a body, it says I cannot do this? Why? I used to be able to do this.
+> [Image: source: /tmp/claude-0/-home-user-cad/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/images/1.webp]
+(asks to check that the corner patch finds its own step at every corner and to fix the lopsided fallback; and reports that moving a hole in a body now says "a round face cannot be moved on its own", which used to work; the picture shows a cylinder with a hole selected and that message)
+
+## in_2376 — 2026-12-10 — approval
+> yes, write that test
+(answers the offer to write a test for the cylinder pull after a pushed-in wall)
+
+## in_2377 — 2026-12-10 — directive
+> okay now lets work on the ghost system a bit more, so I am not so sure the blue ghost always makes sense, and also, if we can basically render the body and what it will do instantly, why not just render the body as it normally looks so that the user feels like they are just editing the real model and it is instantly responding? I think the ghost view is most useful for cut operations, or possibly generically operations that happen inside the body or are covered by a body where you couldn't see anything happening unless there was the ghost. What do you think? Also the rendering refining loading thing flashes a lot for every microsecond update and it is really annoying. Maybe we should only show it if we know the operation will take a certain amount to complete and or possibly a good fallback where we dont know but it has already been operating for x amount of time and isn't done
+(asks for the ghost to look like the real body where the change shows, the see-through ghost kept for what happens inside or behind the body, and the "refining" sign to show only for waits known or found to be long)
+
+## in_2378 — 2026-12-10 — approval
+> yes, write the amendment and build the sign change
+(answers the proposal of rules 7 and 8 with their first numbers; the look change is not asked for yet)
+
+## in_2379 — 2026-12-10 — question
+> @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/5e0778e3-model_71.json" Can you see what happend from the model?
+(attaches the model where moving a hole's wall is refused)
+
+## in_2380 — 2026-12-10 — approval
+> yes run the survey on all the models
+(answers the offer to survey, with a scratch replay, every face of every model for push/pull and Move refusals)
+
+## in_2382 — 2026-12-10 — approval
+> yes, build rule 7 as described
+(answers the offer to build the look rule: opaque like the body for material added outside, see-through for material removed or inside)
+
+## in_2383 — 2026-12-10 — approval
+> yes look at the 22 refused drawn cylinders
+(answers the offer to examine why the 22 drawn-cylinder faces refuse Move)
+
+## in_2384 — 2026-12-10 — rejection
+> Okay it has problems. I was intending it to basically just look like the model as it was but the face is changing, now it still shows ghost for negative parts even though they are not occluded by the model, and also positive seems to make a another body with edges joined to the first to make the positive portion
+(with a recording of a flat face pulled and pushed on a box: the opaque added material drawn as a second body with seam lines at the old face, and the teal slab still shown for a push in)
+
+## in_2385 — 2026-12-10 — directive
+> can we have a really simple rule? how about it just directly moves the body ( visually because I know the real operation is pending ) and it always shows a ghost if x amount of the operation is occluded by any body. Do you think that is good?
+(the simple rule: the picture of the body moves directly, and a ghost shows only when enough of the operation is hidden behind a body)
+
+## in_2386 — 2026-12-10 — approval
+> yes, revert it, write the corrected rule 7, and build step one
+(answers the plan: take out the opaque add-on, rewrite rule 7 as the direct move plus the occlusion ghost with X at 30% as a first guess, build the direct move first)
+
+## in_2387 — 2026-12-10 — rejection
 > okay why did you invent a new selected blue color? we already have a selected blue color. Also our sketching still doesn't work like it is supposed to. If you sketch something, then click edit sketch and move the sketch planes, I thought we agreed that the sketches were supposed to follow the sketch plane they belong to? but they do not do this
 (rejects the new colour for the selected cross section plane: the one selected colour is to be used; reports that moving a sketch plane after Edit sketch leaves its sketches behind, against `dec_normal_cad_sketches` "Moving a sketch plane")
