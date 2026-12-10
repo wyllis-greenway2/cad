@@ -9653,3 +9653,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2477 — 2026-12-10 — approval
 > yes run that targeted page check
 (answers the ask to print the outline the kernel is given for each half ring)
+
+## in_2478 — 2026-12-10 — approval
+> yes extend the sweep to those
+(answers the offer to extend the tiny-value sweep to extrude, offset, move, rotate, scale and rounds on bodies with several edges)
