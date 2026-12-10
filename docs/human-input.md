@@ -9283,3 +9283,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2382 — 2026-12-10 — approval
 > yes, build rule 7 as described
 (answers the offer to build the look rule: opaque like the body for material added outside, see-through for material removed or inside)
+
+## in_2383 — 2026-12-10 — approval
+> yes look at the 22 refused drawn cylinders
+(answers the offer to examine why the 22 drawn-cylinder faces refuse Move)
