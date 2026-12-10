@@ -1076,11 +1076,11 @@ const OPS = {
     const fl = Math.hypot(fn.x, fn.y, fn.z);
     const n = [fn.x / fl, fn.y / fl, fn.z / fl];
     const c = best.center;
+    const bestHash = best.hashCode; // (the face is given back to the kernel by what follows: its number is kept)
     const pulled = { n, c: [c.x, c.y, c.z], dist }; // (read now: the face is given back to the kernel by what follows)
     const mine = new Set(edgesOf(best).map((e) => e.hashCode));
     const next = facesOf(t).filter((f) => f.hashCode !== best.hashCode && edgesOf(f).some((e) => mine.has(e.hashCode)));
     if (!next.length) throw new Error("this face has no neighbours to extend");
-    const sweptFace = next.some(concaveWall) ? basicFaceExtrusion(best, new Vector(n.map((v) => v * dist))) : null; // (made first: what follows hands the face back to the kernel)
     const b = bounds(t);
     const big = Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]) * 2 + Math.abs(dist) + 50;
     const slab = (p, m, from, to) => {
@@ -1165,7 +1165,7 @@ const OPS = {
         for (const f of fs) {
           // a round wall on the outline of the face with the air inside it (a notch or a channel along the edge, `in_2413`): the inside of its cylinder is air, not new material. Carried on, it need not meet the
           // moved plane at all (a scoop along the edge), so the face's own outline, swept along the normal, bounds the new material there
-          if (concaveWall(f)) { sweepOnly = true; continue; }
+          if (concaveWall(f)) { sweepOnly = true; continue; } // (it cuts the new material, below)
           region = region.intersect(sideOf(f, false));
           if (!(measureVolume(region) > 1e-6)) break;
         }
@@ -1177,7 +1177,20 @@ const OPS = {
       }
       if (!(measureVolume(region) > 1e-6)) break;
     }
-    if (sweepOnly && sweptFace) region = region.intersect(sweptFace);
+    if (sweepOnly) {
+      // The body is what its surfaces enclose (`dec_surfaces_by_geometry`): the new material is bounded by every surface of the body that bounds all of it (the top of a block whose scoop is on its edge, though the
+      // moved face does not touch it), and the scoop (a round wall with air inside) cuts it, so a face pulled back out reverses the push and the scoop carries on through it, not as new material
+      const bb = bounds(t);
+      for (const g of facesOf(t)) {
+        if (g.hashCode === bestHash || g.geomType !== "PLANE") continue;
+        const gm0 = g.normalAt(), gl = Math.hypot(gm0.x, gm0.y, gm0.z), gm = [gm0.x / gl, gm0.y / gl, gm0.z / gl];
+        if (Math.abs(gm[0] * n[0] + gm[1] * n[1] + gm[2] * n[2]) > 1 - 1e-9) continue; // (a face parallel to the moved one bounds nothing across its way)
+        const gc = g.center;
+        const holds = [0, 1, 2, 3, 4, 5, 6, 7].every((k) => ((k & 1 ? bb.max[0] : bb.min[0]) - gc.x) * gm[0] + ((k & 2 ? bb.max[1] : bb.min[1]) - gc.y) * gm[1] + ((k & 4 ? bb.max[2] : bb.min[2]) - gc.z) * gm[2] <= 1e-6);
+        if (holds) region = region.intersect(slab([gc.x, gc.y, gc.z], gm, -big, 0));
+      }
+      for (const g of facesOf(t)) if (concaveWall(g)) region = region.cut(sideOf(g, false));
+    }
     const left = measureVolume(region);
     if (!(left > 1e-6)) {
       if (dist > 0) return { kind: "solid", shape: t }; // the neighbours have met: nothing more to add, and nothing is wrong

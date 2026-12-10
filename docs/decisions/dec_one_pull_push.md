@@ -34,7 +34,7 @@ alternative_to:
 
 **Not looked at / not known.** How often the fallback in step 2 is met in real models; whether the interrupted-edge case (a round that ends against a later hole's wall) is a problem; a scratch run on 16 old fixtures with rounds moved to the end (Handoff 1964) gave 7 unchanged, 1 different, 5 rounds lost by the old coordinate naming, 2 not replayable.
 
-**A notch or channel along the edge of the face (`in_2413`, `model_74`):** a round wall on the outline of the pulled face with the air inside it (a scoop along the top edge) is not carried on as a surface: it need not meet the moved plane at all, and the old rule kept the inside of its cylinder, so a pull added a positive half cylinder. The new material there is the face's own outline swept along the normal (the face's prism), so the notch's edge simply continues; the scoop is not copied into the added part. Not done: continuing the scoop's curve into the added material (the surface-intersection reading), which needs the body's other surfaces as bounds.
+**A notch or channel along the edge of the face (`in_2413`, `in_2414`, `model_74`):** a round wall on the outline of the pulled face with the air inside it (a scoop along the top edge) is a cut, not a bound. The old rule kept the inside of its cylinder, so a pull added a positive half cylinder. Now the new material is bounded by every flat face of the body that has all of the body on one side (the top of the block, though the moved face does not touch it) and the scoop's cylinder is cut out of it, so the surfaces' intersections say what they say: pull a face back out and the block comes back with its scoop going on through it. A face parallel to the moved one bounds nothing across its way.
 
 ## Rationale
 
