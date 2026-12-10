@@ -9311,3 +9311,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2389 — 2026-12-10 — approval
 > yes run a page check on moving a sketch plane
 (answers the offer of one targeted page check: a sketch, Edit sketch, then a move of its plane)
+
+## in_2390 — 2026-12-10 — approval
+> yes, run that diagnostic script
+(answers the offer of one scratch script on a drawn cylinder to see why the direct move was not applied)
