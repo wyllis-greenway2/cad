@@ -7571,3 +7571,6 @@ Things the human should look at first, since none of it has been seen in a page:
 
 ## Handoff 2055
 `in_2480`: fix for the larger half ring that fails when joined (`in_2479`). `fuseSound` in `compiler/kernel/occt/interpreter.mjs`, used by `fuseInto`: the fuse is made as before; if it is not a valid solid it is made again without the face merge, then without it and with a 1e-4 tolerance, then with the merge and the tolerance, and the first valid one stands (none: the first answer stands and is refused as before). Joins that are valid are unchanged. **Typecheck only; not run on the model_89 case** (needs its own go-ahead from the human). Does it work is unknown.
+
+## Handoff 2056
+`in_2481`: the join retry (`in_2480`) checked on model_89 (authorized; scratch `r89g.cjs`, nothing written as a test). The file's own last step (the larger half ring, joined) now builds with no error (volume 7448.8, it was "kernel returned an invalid solid"); the same half at 5 mm joined gives volume 5479.088, equal to the new-body result (5479.088) so the join added exactly the prism. Which retry way produced it was not looked at. The smaller half was not run again. No other model was checked.
