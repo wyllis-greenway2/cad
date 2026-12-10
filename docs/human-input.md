@@ -9323,3 +9323,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2391 — 2026-12-10 — approval
 > yes, run that targeted page check
 (answers the offer of one page check: a drawn cylinder, its top and its wall pulled)
+
+## in_2393 — 2026-12-10 — approval
+> yes write the provisional entry
+(answers the offer to write the round-wall push/pull and Move entry as a provisional entry)
