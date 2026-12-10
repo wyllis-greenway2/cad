@@ -26,6 +26,7 @@ import { diskFaceRef } from "../../operation/loops.ts";
 import { lineHint, arcEndHint, hintRelations, circleCentredAt, anchorCentreAt, pointHint, arcBulgeHint, circleRadiusHint, tangentCentre, isPlace } from "../hints.ts";
 import type { Hint } from "../hints.ts";
 import { SNAP_OF } from "../snapmap.ts";
+import { curveHit } from "../curveplane.ts";
 import { snapOnPlane, guidesOf, concentricGuides, finish, planeForDrawing, armTool, pointOnPlane, canHelix, meshSuggestion, snapToMesh } from "../tools.ts";
 import { splineEdit } from "../splineedit.ts";
 import { startPlain } from "../motion.ts";
@@ -941,7 +942,9 @@ export function doMenu(s: AppState, i: Extract<Intent, { type: "menu" }>, env: E
   const topPart = top ? sceneOf(s.session).parts[top] : undefined;
   const behind = !top || (topPart?.kind === "plane" && topPart.origin === "world");
   const under = !i.button && behind ? cutSurfaceRef(s) ?? top : top;
-  return { ...s, menu: menuFor(s.session, i.x, i.y, !!s.repeat, under ?? undefined, { wireframe: s.wireframe, tape: s.tape, section: !!sectionNow(s), clip: !!s.clipboard?.length, adding: s.adding, dragSelect: s.dragSelect, touch: i.touch, constraints: s.showAllConstraints, cuts: s.showCuts }) };
+  const hit = !i.button && top && sceneOf(s.session).parts[top]?.origin !== "drawn" ? curveHit(sceneOf(s.session), top, projector(s.cam, env.w, env.h).ray(i.x, i.y)) : null; // (a right click on a curve: the ring's sketch goes on the plane square to it there, `in_2400`)
+  const menu = menuFor(s.session, i.x, i.y, !!s.repeat, under ?? undefined, { wireframe: s.wireframe, tape: s.tape, section: !!sectionNow(s), clip: !!s.clipboard?.length, adding: s.adding, dragSelect: s.dragSelect, touch: i.touch, constraints: s.showAllConstraints, cuts: s.showCuts });
+  return { ...s, menu: menu && hit ? { ...menu, curve: hit } : menu };
 }
 
 /**

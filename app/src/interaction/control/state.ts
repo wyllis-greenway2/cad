@@ -39,7 +39,7 @@ export interface AppState {
   grab: { ref: Ref; point: Vec3 } | null;
   /** the point under the pointer on the hovered surface (for the ring) */
   hoverPoint: Vec3 | null;
-  menu: { x: number; y: number; items: MenuItem[]; /** the part the right click was on: Delete takes it when nothing is selected (`in_1281`) */ over?: Ref | null; /** the world plane the pointer was over when it opened: a sketch tool chosen from it turns to that plane */ plane?: Ref | null } | null;
+  menu: { x: number; y: number; items: MenuItem[]; /** the part the right click was on: Delete takes it when nothing is selected (`in_1281`) */ over?: Ref | null; /** the world plane the pointer was over when it opened: a sketch tool chosen from it turns to that plane */ plane?: Ref | null; /** a curve the right click was on, the point of it and its direction there: a sketch begun from the ring is on the plane square to it (`in_2400`) */ curve?: { ref: Ref; at: Vec3; tangent: Vec3 } | null } | null;
   /** every constraint is shown, also the ones that only join the outline of a body's sketch (`in_239`) */
   showAllConstraints: boolean;
   /** the tools of the cuts are shown as ghost bodies (`dec_cut_tools`, `in_1348`) */

@@ -9422,3 +9422,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2418 — 2026-12-10 — approval
 > go ahead
 (sends `model_75.json` and answers the offer of one scratch diagnostic of why the stretch is refused on that face)
+
+## in_2419 — 2026-12-10 — directive
+> I will try myself, okay now can we make it so that you can sketch to a curve? It should set a sketch plane normal  to the click point on the curve
+(says the sketch mode changes will be tried by the human; asks for a sketch on a curve, on a plane square to the curve at the clicked point)
