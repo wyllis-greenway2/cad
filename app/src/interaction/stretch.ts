@@ -38,11 +38,27 @@ function neighboursOk(mesh: DrawnMesh, moved: Int32Array, ok: (nx: number, ny: n
   return true;
 }
 
+/** The vertices of `group` split into the pieces their triangles join (a plane cut by a groove has two). */
+function pieces(mesh: DrawnMesh, group: readonly number[]): number[][] {
+  const part = new Map<number, number>();
+  for (const i of group) part.set(i, i);
+  const root = (i: number): number => { let r = i; while (part.get(r) !== r) r = part.get(r)!; part.set(i, r); return r; };
+  const t = mesh.triangles;
+  for (let k = 0; k + 2 < t.length; k += 3) {
+    const ids = [t[k]!, t[k + 1]!, t[k + 2]!];
+    if (!ids.every((i) => part.has(i))) continue;
+    for (const i of ids.slice(1)) part.set(root(i), root(ids[0]!));
+  }
+  const out = new Map<number, number[]>();
+  for (const i of group) (out.get(root(i)) ?? out.set(root(i), []).get(root(i))!).push(i);
+  return [...out.values()];
+}
+
 /**
  * The points that follow a pulled face when its neighbours follow it: from the face's points, every triangle that is neither a wall (all its normals run along the plane) nor a flat face of the same plane (all its normals along the pull) is a slope (a chamfer's, a
  * round's), and all of its points go with the face, found again from those, until no slope is left touching. A wall is not entered: its points at the moved places move, its far end stays, so it stretches.
  */
-function carried(mesh: DrawnMesh, moved: Int32Array, n: Vec3): Int32Array {
+function carried(mesh: DrawnMesh, moved: Int32Array, n: Vec3): Int32Array | null {
   const v = mesh.vertices, nr = mesh.normals, t = mesh.triangles;
   const dot = (i: number): number => Math.abs(nr[3 * i]! * n[0] + nr[3 * i + 1]! * n[1] + nr[3 * i + 2]! * n[2]);
   const at = new Set<string>();
@@ -54,14 +70,19 @@ function carried(mesh: DrawnMesh, moved: Int32Array, n: Vec3): Int32Array {
     if (d.every((x) => x < 1e-3) || d.every((x) => x >= 0.999)) continue; // (a wall, or a flat face across the pull)
     slopes.push(k);
   }
+  let [lo, hi] = [Infinity, -Infinity];
+  const taken = new Set<number>();
   for (let grew = true; grew;) {
     grew = false;
     for (const k of slopes) {
+      if (taken.has(k)) continue;
       const ids = [t[k]!, t[k + 1]!, t[k + 2]!];
       if (!ids.some((i) => at.has(keyOf(v[3 * i]!, v[3 * i + 1]!, v[3 * i + 2]!)))) continue;
-      for (const i of ids) if (add(i)) grew = true;
+      taken.add(k);
+      for (const i of ids) { lo = Math.min(lo, dot(i)); hi = Math.max(hi, dot(i)); if (add(i)) grew = true; }
     }
   }
+  if (hi - lo > 0.05) return null; // (a chamfer leans one way all over, a plane or a cone: a surface that turns away as it goes, a hole's wall that the face runs into, stays where it is; the points of it at the face's edge are the only ones that move)
   const out: number[] = [];
   for (let i = 0; i < v.length / 3; i++) if (at.has(keyOf(v[3 * i]!, v[3 * i + 1]!, v[3 * i + 2]!))) out.push(i);
   return Int32Array.from(out);
@@ -97,17 +118,27 @@ export function flatStretch(mesh: DrawnMesh, face: readonly number[], n: Vec3, c
     (groups.get(h) ?? groups.set(h, []).get(h)!).push(i);
   }
   let best: { h: number; seed: number[] } | null = null;
-  for (const [h, seed] of groups) {
-    const got = box((i) => [v[3 * seed[i]!]!, v[3 * seed[i]! + 1]!, v[3 * seed[i]! + 2]!], seed.length);
-    if (got.some((x, k) => Math.abs(x - want[k]!) > tol)) continue;
-    if (!best || Math.abs(h / KEY - d0) < Math.abs(best.h / KEY - d0)) best = { h, seed };
+  const fits = (seed: number[]): boolean => { const got = box((i) => [v[3 * seed[i]!]!, v[3 * seed[i]! + 1]!, v[3 * seed[i]! + 2]!], seed.length); return !got.some((x, k) => Math.abs(x - want[k]!) > tol); };
+  for (const [h, group] of groups) {
+    // the face is the group, or, when the same plane holds several pieces (a groove across the face), the one piece of it whose triangles hold together
+    const found = fits(group) ? [group] : pieces(mesh, group).filter(fits);
+    for (const seed of found) if (!best || Math.abs(h / KEY - d0) < Math.abs(best.h / KEY - d0)) best = { h, seed };
+  }
+  if (!best) {
+    // the picture's face may not be the shape the face had when the drag began (a pull out of a groove makes two strips into one face, a pull into a body makes a face smaller): then the face is the one of the same way that lies over the middle of
+    // the face as it was, nearest the height it was at
+    const mid = [0, 1, 2].map((k) => (want[k]! + want[3 + k]!) / 2);
+    for (const [h, group] of groups) {
+      const got = box((i) => [v[3 * group[i]!]!, v[3 * group[i]! + 1]!, v[3 * group[i]! + 2]!], group.length);
+      if (!mid.every((x, k) => x >= got[k]! - tol && x <= got[3 + k]! + tol)) continue;
+      if (!best || Math.abs(h / KEY - d0) < Math.abs(best.h / KEY - d0)) best = { h, seed: group };
+    }
   }
   if (!best) return null;
   let moved = sharing(mesh, best.seed);
-  // what goes with the face: when the history makes the neighbours follow it (`carry`: the pull changes the step that made the face, so a chamfer or a round on its rim is made again at the new place) the slopes joined to it move whole with it, and the
-  // walls under them stretch; when it does not (a prism is added) a slope beside it would be skewed, and the picture is not made.
-  if (carry) moved = carried(mesh, moved, n);
-  else if (!neighboursOk(mesh, moved, (x, y, z) => Math.abs(x * n[0] + y * n[1] + z * n[2]) < 1e-3)) return null;
+  // what goes with the face: its points, and the neighbours' points at the same places (a wall beside it stretches, a surface it runs into is drawn a little skewed at the edge until the answer is in); when the history makes the neighbours follow
+  // it (`carry`: the pull changes the step that made the face, so a chamfer on its rim is made again at the new place) the chamfer's own slope goes whole with it.
+  if (carry) moved = carried(mesh, moved, n) ?? moved;
   return { indices: moved, shown: best.h / KEY - d0 };
 }
 

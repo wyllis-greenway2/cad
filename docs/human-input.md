@@ -9414,3 +9414,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2416 — 2026-12-10 — approval
 > yes run that check
 (answers the offer to run the targeted check on the scoop pull: model_74's steps undone in turn, a push, and the stadium and hollow tests)
+
+## in_2417 — 2026-12-10 — directive
+> okay fix it. Also why does it need to show ghost when the wall hits an hole like this? I just want to render visually as the body unless we need a ghost to show because the part is occluded
+(a screenshot: a box with a hole through it, a flat face pushed in so that it runs into the hole, the teal ghost drawn)
+
+## in_2418 — 2026-12-10 — approval
+> go ahead
+(sends `model_75.json` and answers the offer of one scratch diagnostic of why the stretch is refused on that face)
