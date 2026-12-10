@@ -9466,3 +9466,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2429 — 2026-12-10 — directive
 > okay can we just have it so that the ghost that needs to show for non occluded objects just looks like the actual body, and if it is occluded then it looks like the blue ghost
 (answers in_2428: where a ghost is still needed, it has the body's look when the operation can be seen, and the blue ghost when it is hidden)
+
+## in_2430 — 2026-12-10 — question
+> See this video, why does it render deformed edges as I move? is this because it is using a mesh for the render and the triangles are stretching instead of the surface just cutting?
+(a screencast and model_80.json came with it: a face at an angle on a prism pulled, its neighbouring walls drawn sheared)

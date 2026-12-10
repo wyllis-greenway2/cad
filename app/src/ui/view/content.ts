@@ -239,6 +239,8 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   // move the same way, found by the place they end at.
   let work: Float32Array | null = null;
   let stretchSig = "";
+  let slideAt: Map<string, [number, number, number]> | null = null; // (a point's place -> where it goes for each unit of the pull)
+  let slideFor: Float32Array | null = null;
   let faceCut = false; // (the picture's index has the stretched face's triangles taken out)
   let movedKeys: { indices: Int32Array; keys: Set<string> } | null = null;
   const stretch = (st: Stretch | null) => {
@@ -247,9 +249,12 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     stretchSig = sig;
     const k = (x: number, y: number, z: number) => `${Math.round(x * 1e3)},${Math.round(y * 1e3)},${Math.round(z * 1e3)}`;
     const live = st && st.mesh === mesh ? st : null;
+    // where each point goes (`Stretch.slide`): by its place, so the outline lines that end there go the same way
+    if (!live || live.mode !== "shift" || !live.slide) slideAt = null;
+    else if (!slideFor || slideFor !== live.slide) { slideFor = live.slide; slideAt = new Map(); live.indices.forEach((i, q) => slideAt!.set(k(mesh.vertices[3 * i]!, mesh.vertices[3 * i + 1]!, mesh.vertices[3 * i + 2]!), [live.slide![3 * q]!, live.slide![3 * q + 1]!, live.slide![3 * q + 2]!])); }
     const move = (x: number, y: number, z: number): [number, number, number] => {
       if (!live) return [x, y, z];
-      if (live.mode === "shift") return [x + live.n[0] * live.by, y + live.n[1] * live.by, z + live.n[2] * live.by];
+      if (live.mode === "shift") { const d = slideAt?.get(k(x, y, z)); return d ? [x + d[0] * live.by, y + d[1] * live.by, z + d[2] * live.by] : [x + live.n[0] * live.by, y + live.n[1] * live.by, z + live.n[2] * live.by]; }
       const p = [x, y, z], [u, w] = [0, 1, 2].filter((i) => i !== live.axis) as [number, number];
       const [du, dw] = [p[u]! - live.centre[u]!, p[w]! - live.centre[w]!];
       const r = Math.hypot(du, dw), f = r < 1e-9 ? 1 : live.radius / live.shown;

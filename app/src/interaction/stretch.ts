@@ -8,7 +8,7 @@ export interface DrawnMesh { vertices: Float32Array; normals: Float32Array; tria
 
 /** What a frame hands the view: the points of the drawn mesh to move (by index) and how. `by` and `scale` are what is left to move from where the picture stands. */
 export type Stretch =
-  | { mesh: object; indices: Int32Array; mode: "shift"; n: Vec3; by: number; shown: number; /** the face's own points */ face: Int32Array; /** the face has gone through the body: it is not drawn (there is no face there any more) */ through: boolean; /** it went through the whole body: nothing is drawn */ gone: boolean }
+  | { mesh: object; indices: Int32Array; mode: "shift"; n: Vec3; by: number; shown: number; /** the face's own points */ face: Int32Array; /** where a point goes for each unit of `by`, 3 numbers for each of `indices`: along the pull for most, along the wall's own edge for a point on a wall that is not square to the pull (null when all go along the pull) */ slide: Float32Array | null; /** the face has gone through the body: it is not drawn (there is no face there any more) */ through: boolean; /** it went through the whole body: nothing is drawn */ gone: boolean }
   | { mesh: object; indices: Int32Array; mode: "radial"; axis: 0 | 1 | 2; centre: Vec3; radius: number; shown: number };
 
 const KEY = 1e3; // (a position as it is told apart: a thousandth of a millimetre)
@@ -92,7 +92,7 @@ function carried(mesh: DrawnMesh, moved: Int32Array, n: Vec3): Int32Array | null
  * A flat face pulled or pushed (`face`: the triangles it had before the step, flat xyz; `n`: its outward normal). Found in the picture as the vertices that face the same way and stand in one plane over the same footprint; the picture may
  * be an earlier size of the same pull, so where it stands (`shown`, along `n` from the face before) is worked out from it.
  */
-export function flatStretch(mesh: DrawnMesh, face: readonly number[], n: Vec3, carry = false, middle = true): { indices: Int32Array; face: Int32Array; shown: number; from: number; floor: number | null; covers: boolean } | null {
+export function flatStretch(mesh: DrawnMesh, face: readonly number[], n: Vec3, carry = false, middle = true): { indices: Int32Array; slide: Float32Array | null; face: Int32Array; shown: number; from: number; floor: number | null; covers: boolean } | null {
   if (face.length < 9) return null;
   // the footprint of a face: the box of its points as they lie over the plane (without their height along the normal). The picture may be tessellated differently from the scene's face (a rough picture has fewer points on a
   // round edge), so faces are told apart by that box and not by their points.
@@ -141,7 +141,7 @@ export function flatStretch(mesh: DrawnMesh, face: readonly number[], n: Vec3, c
   // it (`carry`: the pull changes the step that made the face, so a chamfer on its rim is made again at the new place) the chamfer's own slope goes whole with it.
   if (carry) moved = carried(mesh, moved, n) ?? moved;
   const from = best.h / KEY;
-  return { indices: moved, face: Int32Array.from(best.seed), shown: from - d0, from, floor: floorUnder(mesh, best.seed, n, from), covers: covers(mesh, best.seed, n, tol) };
+  return { indices: moved, slide: slideOf(mesh, moved, n), face: Int32Array.from(best.seed), shown: from - d0, from, floor: floorUnder(mesh, best.seed, n, from), covers: covers(mesh, best.seed, n, tol) };
 }
 
 /**
@@ -229,4 +229,44 @@ export function radialStretch(mesh: DrawnMesh, c: { axis: 0 | 1 | 2; centre: Vec
   const moved = sharing(mesh, best.seed);
   if (!neighboursOk(mesh, moved, (x, y, z) => Math.abs([x, y, z][c.axis]!) > 0.999)) return null; // (a round at the end of the wall or a cone beside it: not a wall that goes to a new radius)
   return { indices: moved, shown: best.r };
+}
+
+
+/**
+ * Where each moved point goes for one unit along the pull. A point on a wall that is square to the pull goes along the pull, and the wall stretches. A wall that leans (the side of a prism whose corner is not square, a face at an angle) is a plane: its edge at the
+ * moved point runs along the wall, and the point goes along that edge, so the wall stays in its plane and the face's rim slides along it, as the true surface does, instead of the wall's triangles being sheared. The edge is the one of the triangles
+ * from the point to a point that stays that leans least from the pull (a wall's own edge, not its diagonal). Null when every point goes along the pull.
+ */
+function slideOf(mesh: DrawnMesh, moved: Int32Array, n: Vec3): Float32Array | null {
+  const v = mesh.vertices, t = mesh.triangles;
+  const key = (i: number): string => keyOf(v[3 * i]!, v[3 * i + 1]!, v[3 * i + 2]!);
+  const movedKeys = new Set<string>();
+  for (const i of moved) movedKeys.add(key(i));
+  const best = new Map<string, { score: number; d: Vec3 }>();
+  for (let k = 0; k + 2 < t.length; k += 3) {
+    const ids = [t[k]!, t[k + 1]!, t[k + 2]!];
+    const ks = ids.map(key), isMoved = ks.map((q) => movedKeys.has(q));
+    for (let a = 0; a < 3; a++) {
+      if (!isMoved[a]) continue;
+      for (let b = 0; b < 3; b++) {
+        if (isMoved[b]) continue;
+        const e = [v[3 * ids[b]!]! - v[3 * ids[a]!]!, v[3 * ids[b]! + 1]! - v[3 * ids[a]! + 1]!, v[3 * ids[b]! + 2]! - v[3 * ids[a]! + 2]!];
+        const len = Math.hypot(e[0]!, e[1]!, e[2]!);
+        if (len < 1e-9) continue;
+        const along = (e[0]! * n[0] + e[1]! * n[1] + e[2]! * n[2]) / len;
+        const score = Math.abs(along);
+        const cur = best.get(ks[a]!);
+        if (score >= 0.2 && (!cur || score > cur.score)) { const sg = along < 0 ? -1 : 1; best.set(ks[a]!, { score, d: [(sg * e[0]!) / len / score, (sg * e[1]!) / len / score, (sg * e[2]!) / len / score] }); }
+      }
+    }
+  }
+  const out = new Float32Array(3 * moved.length);
+  let differs = false;
+  moved.forEach((i, q) => {
+    const b = best.get(key(i));
+    const d: Vec3 = b ? b.d : n;
+    out[3 * q] = d[0]; out[3 * q + 1] = d[1]; out[3 * q + 2] = d[2];
+    if (Math.hypot(d[0] - n[0], d[1] - n[1], d[2] - n[2]) > 1e-3) differs = true;
+  });
+  return differs ? out : null;
 }

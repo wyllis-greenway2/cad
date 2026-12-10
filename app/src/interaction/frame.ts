@@ -1027,7 +1027,7 @@ function stretchOf(s: AppState, mesh: KernelResult["mesh"] | null): Stretch | nu
   // the face goes where the pointer is, but not past the far side of the body: when it gets there it is through (a hole that breaks through has no bottom, a face that crosses the whole body leaves nothing), and it stops there
   const d0 = f.from - f.shown, target = d0 + op.value;
   const through = f.floor !== null && target < f.from && target <= f.floor + 1e-6;
-  return { mesh, indices: f.indices, mode: "shift", n: op.normal, by: (through ? f.floor! : target) - f.from, shown: f.shown, face: f.face, through, gone: through && f.covers };
+  return { mesh, indices: f.indices, mode: "shift", n: op.normal, by: (through ? f.floor! : target) - f.from, shown: f.shown, slide: f.slide, face: f.face, through, gone: through && f.covers };
 }
 
 /**
