@@ -1,0 +1,15 @@
+# region-slice (THROWAWAY prototype, `in_2495`–`in_2501`)
+
+**Meant to learn:** can the drag preview of a face pull be *the kernel's own region, asked once on press at full reach `H`, then clipped and capped on the graphics card for each dragged value* — so the shape is the kernel's, exact, and dragging costs no kernel calls? (A plain pull's region at `h` is the region at `H` cut by the plane `h` along the normal: the neighbours do not depend on `h`.)
+
+**Run** (the app's dev server must be up with the one-line patch below applied to `app/src/compiler/kernel/occt/interpreter.mjs`; revert it afterwards, it is not production code):
+1. In `faceExtend`, one line before `const left = measureVolume(region);`: `if (globalThis.__regionOnly) return { kind: "solid", shape: region, pulled };`
+2. `cd app && npx vite --port 5199 --strictPort`, then here `node dump.cjs <model.json> [H]` (writes `region.json`: the body before, the region at `H`, the kernel's real result).
+3. `npm install && npx vite --port 5190`, then `/slice.html` (`?h=10.9`, `?ex=1` the kernel's real result, `?frames=60` times the slice).
+
+**What it did learn** (`model_90`, the wall at x = 37.54 pulled to 10.9, `H` = 40; headless Chromium with a software renderer):
+- **The kernel's region once is cheap and small.** `faceExtend` with the fuse left out answered in 17 to 32 ms in the page (the first call 32, the second 17), as a closed mesh of **72 triangles**. The body before the pull took 87 ms and the real pull 41 ms.
+- **The slice is exact and costs nothing.** Clipping the region at `h` along the normal and capping it (stencil: back faces up, front faces down, a quad on the clip plane drawn where the count is not zero) took **0.15 ms a frame** over a sweep 0.5 to 40 mm (60 frames; software renderer, so only "flat in the size" is meant). No kernel call while dragging.
+- **The picture is the kernel's.** `slice_10.9.png`: the teal piece fills exactly the gap that `kernel_10.9.png` (the kernel's real result) does not have: the wall carried round into the full cylinder, no spike, no wedge in the air, a flat teal top at `h` (`slice_2.0.png` at 2 mm). A pixel comparison was not made, only the pictures.
+- **A pull needs no stencil bit of the boolean**, so the cap's stencil is free; a push (a cut) does use them (`csg-preview` stencil.html) and would need the cap done another way (cutting the region mesh on the plane on the CPU is cheap at 72 triangles).
+- **Not tried:** the region drawn inside the app's own renderer with the body's outline lines and selection; a push; a wall with a fillet carried (the kernel remakes the round after the pull, so the region at `H` is not the region at `h` there; this model's wall has one on its edge and the region here does not include it); a wall the tangent-walls or unlevel paths take (they return before the region and would need their own answer); other neighbours (cone, sphere, spline are refused by the kernel); the region at `H` for a pull shorter than `H` where the neighbours stop mattering; a big body (the region's cost grows with the neighbour count); the real graphics card.

@@ -9757,3 +9757,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2503 — 2026-12-10 — approval
 > yes run model_91 and the older models
 (answers the ask to run model_91 and the older saved models once, to see whether the new refusal in the round wall lookup shows up)
+
+## in_2504 — 2026-12-10 — approval
+> prototype the press-time region and slice it on the card
+(authorizes the prototype in `prototypes/region-slice`; its run, with the kernel's interpreter patched by one temporary line, was taken as part of it)
