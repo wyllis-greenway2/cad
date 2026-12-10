@@ -9722,6 +9722,34 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes do point 2 first
 (answers the offer to make the tie fallback of the round wall lookup refuse instead of picking the first face)
 
-## in_2495 — 2026-12-10 — approval
+## in_2495 — 2026-12-10 — question
+> Do you think this preview is healthy and normal?
+(a screenshot of a tall spike above the body, a pull of the cylinder part; answered: no, the new neighbour-surface walls are the likely cause, not diagnosed)
+
+## in_2496 — 2026-12-10 — question
+> listen, how are the surfaces even stored to handle our surface based pull system? Why don't we just have our surfaces intersect, and the intersection point is the preview line and we draw a face on it?
+(asks why the preview does not intersect the stored surfaces; answered with how faces are stored and a clipped slab ∩ neighbour solids idea)
+
+## in_2497 — 2026-12-10 — question
+> is this a good design and would it work?
+(asks about the surface-intersection preview; answered with risks, recommended diagnosing the spike first)
+
+## in_2498 — 2026-12-10 — question
+> What if we just tossed the preview and used the kernel only? so it is always entirely synced with what it will actually do? Is there any way to make that fast and responsive?
+(answered from `dec_drag_preview_without_kernel`: kernel-only lagged; offered the kernel's region once on press plus slicing on the card)
+
+## in_2499 — 2026-12-10 — question
+> so what is our best option to preview what the kernel will actually do? can we basically just do a really fast version of what the kernel will actually do?
+(answered: the kernel's own region step, once on press, sliced on the card while dragging; offered to measure)
+
+## in_2500 — 2026-12-10 — question
+> would this method be fast? and what would it look like visually?
+(answered with an estimate of 5 to 40 ms on press, unmeasured, and a description of the look)
+
+## in_2501 — 2026-12-10 — approval
+> yes run the measurement on model_90
+(authorizes one timing run of the face pull on model_90)
+
+## in_2502 — 2026-12-10 — approval
 > move on to the sweep gaps
 (answers the list of what was left: the tiny-value sweep's gaps are the offset operation, sketch-side tiny numbers, long models and rounds on a ring of edges)
