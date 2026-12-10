@@ -9220,3 +9220,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2366 — 2026-12-10 — question
 > @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/7dbe7f01-Screencast_from_2026-12-10_08-45-03.webm" @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/1723e1ff-model_70.json" Why does this happen? see the video
 (attaches a screen recording and a model file, model_70, and asks why what the video shows happens)
+
+## in_2367 — 2026-12-10 — question
+> if I select the corner where three fillets meet, and use the pull arrow on it like I did here, why wouldn't it just adjust the three intersecting fillets equally?
+(asks why pulling the arrow on a three-fillet corner does not simply change the three fillets that meet there by the same amount)
