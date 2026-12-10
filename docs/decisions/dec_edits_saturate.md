@@ -3,7 +3,7 @@ id: dec_edits_saturate
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_402, in_405, in_406, in_409, in_410, in_411, in_507, in_508, in_510, in_511, in_514, in_2015, in_2513
+human_input: in_402, in_405, in_406, in_409, in_410, in_411, in_507, in_508, in_510, in_511, in_514, in_2015, in_2513, in_2514
 date: 2026-11-15
 depends_on:
   - dec_direct_modification: edits stay a list of specific operations built from kernel pieces (booleans, prisms, wedges, rings); this entry adds to the list and does not rebuild bodies from planes
@@ -41,7 +41,7 @@ alternative_to:
 
 **The pull stops at the limit (`in_2015`, in `app/`):** while a round or chamfer is pulled or typed, its size stops at the most the chosen edges can take (`edgeLimit` in `app/src/interaction/operations.ts`: the least, over the edges and the faces each lies on, of how far the face reaches from the edge; the end of a post gives its radius, less a hole through it), a hair short (0.999), so the step keeps the size that was made and a cylinder's chamfer ends just before a point. A chamfer reopened by its face's arrow is not held by this.
 
-**A round is limited to the flat it runs on (`in_2513`).** `curvedRegion` (the region fallback) takes, at each section, how far each flat face runs from the edge (the next edge of its outline along the face) and makes the round no wider than that, so its tool does not go on past the flat into the rim of an earlier round and leave a lens-shaped sliver of the face (model_92: a 1.7123 mm round on a 1.7 mm flat). The tool then ends exactly on the next face's edge, which the kernel's boolean sometimes refuses, so `approximateRound` tries the width a hair short (1e-5, 3e-5, 1e-4, 1e-3 of it) until the cut is valid; the step's note says the round was limited.
+**A round is limited to the flat it runs on (`in_2513`).** `curvedRegion` (the region fallback) takes, at each section, how far each flat face runs from the edge (the next edge of its outline along the face) and makes the round no wider than that, so its tool does not go on past the flat into the rim of an earlier round and leave a lens-shaped sliver of the face (model_92: a 1.7123 mm round on a 1.7 mm flat). A tool that ends exactly on the next face's edge came back invalid from the kernel's boolean and one a hair short left a ring of the face about 2e-5 mm wide, so `approximateRound` tries the width 0.2, 0.4 and 0.9 per cent past it first, then exactly and a hair short (`in_2514`): on model_92 the first try is valid (4.3 s, as one round was before) and what is left of the flat is a lens a few millimetres long and under a micrometre thick, not a ring; the step's note says the round was limited.
 
 ## Rationale
 

@@ -2355,9 +2355,10 @@ function mixedRound(t, set, list, size, mode, stations) {
 function approximateRound(t, set, size, mode, stations, info = {}) {
   const byEdge = new Map();
   for (const f of facesOf(t)) for (const e of edgesOf(f)) byEdge.set(e.hashCode, [...(byEdge.get(e.hashCode) ?? []), { f, rev: e.wrapped.Orientation() === getOC().TopAbs_Orientation.TopAbs_REVERSED }]); // (the edge as the face's own outline has it: forward or reversed)
-  // a round limited to the width of a flat face ends exactly where the flat ends, at the edge of the next face, and the kernel's boolean does not always take a tool that touches that edge exactly (it comes back invalid): then the width is
-  // taken a hair short, a little more each time (`in_2513`; the hair is left as a strip of the face that is not seen)
-  for (const scale of [1, 1 - 1e-5, 1 - 3e-5, 1 - 1e-4, 1 - 1e-3]) {
+  // a round limited to the width of a flat face ends where the flat ends, at the edge of the next face, and the kernel's boolean takes that badly: a tool that ends exactly there came back invalid (model_92: 1 and 1-1e-4 invalid, 1-1e-5 valid),
+  // one that stops a hair short leaves a strip of the face, a ring about 2e-5 wide. A tool that goes a little past (0.2 per cent of the width, about 3 micrometres) took the whole flat in the tries made and left only a speck of it (a lens
+  // 4 mm long and under a micrometre thick, `in_2514`), and it was valid on the first try; the others are for when it is not, each costing a boolean (a second or two)
+  for (const scale of [1.002, 1.004, 1.009, 1, 1 - 1e-5, 1 - 1e-4]) {
     const tools = [];
     let limited = false;
     for (const e of edgesOf(t).filter((x) => set.has(x.hashCode))) {

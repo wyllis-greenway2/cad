@@ -9797,3 +9797,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2513 — 2026-12-10 — directive
 > limit the round to the flat's width
 (answers the open question of Handoff 2070: when the region round of a fillet is bigger than the flat face it runs on, it is limited to the flat's width)
+
+## in_2514 — 2026-12-10 — directive
+> yes lets solve slicer ring and slower retries
+(asks to remove the thin ring left on the end face by the limited round, and to make the retries of `approximateRound` cheaper)
