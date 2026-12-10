@@ -9897,3 +9897,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2538 — 2026-12-10 — approval
 > okay lets try it
 (approves trying: the kernel's real result drawn when the arrow rests or its answer for the current distance arrives, and for the rest of the drag when the sampled preview disagrees with it)
+
+## in_2539 — 2026-12-10 — question
+> okay and I believe we were working on a preview type that just used the kernel but got a very fast answer, do you see that option?
+(answered: it is the region of `dec_tool_region`, which draws a pull of a plain flat face)
+
+## in_2540 — 2026-12-10 — question
+> can we just make everything use this so it stays synced? but can we make it prettier? so it moves chamfers with it etc?
+(answered with what one kernel request can and cannot show, and a proposal in two stages; not yet approved)
