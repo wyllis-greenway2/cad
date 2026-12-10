@@ -9681,3 +9681,15 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2484 — 2026-12-10 — approval
 > yes run dup.ts and move on to item 3
 (authorizes the check that a second identical round is refused, and the work on item 3, a Cancel for the kernel running in the page)
+
+## in_2485 — 2026-12-10 — question
+> okay so is the problem fixed?
+(asks whether the larger half ring now extrudes joined to the ring, after the join retry)
+
+## in_2486 — 2026-12-10 — question
+> what the heck is going on here? look I draw this wall out and it splits into multiple pieces of different diameter, this happend after I drew the bottom face down more than its original extrusion starting point. It was originally extruded up, when I later drew the face down it seems to be split at that point somehow.
+(with a screenshot, a screen recording and `model_91.json`: pulling out a round wall widens only its upper part)
+
+## in_2487 — 2026-12-10 — approval
+> yes run it
+(answers the ask to load model_91 and print the wall's cylinder faces at the last step)
