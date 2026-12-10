@@ -9335,3 +9335,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2395 — 2026-12-10 — approval
 > I like your recommendations, accept it and build it
 (approves dec_surfaces_by_geometry with its recommended answers to the open points, and asks for it to be built)
+
+## in_2396 — 2026-12-10 — approval
+> yes run the mouse drag case
+(answers the offer of a page check of moving a sketch plane by dragging its arrow with the mouse)
