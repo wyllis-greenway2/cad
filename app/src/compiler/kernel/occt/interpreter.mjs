@@ -2073,12 +2073,26 @@ function axisOnWall(A, D, shape) {
     return best && best.off > 0 ? best.at : A;
   } catch { return A; }
 }
+/**
+ * A fuse that comes out as a valid solid. The kernel's fuse merges faces that lie on one surface afterwards; where a piece stands on a body with its wall on the body's own cylinder (a half of a ring cut by a line, its arcs over
+ * half a turn), that merge can leave a broken solid. Then the join is made again without the merge, and with a small tolerance, and the first that is valid stands; if none is, the first answer stands and is refused as before.
+ */
+function fuseSound(a, b) {
+  const first = a.fuse(b);
+  let ok = false;
+  try { ok = isValidSolid(first); } catch { ok = false; }
+  if (ok) return first;
+  for (const opt of [{ simplify: false }, { simplify: false, fuzzy: 1e-4 }, { fuzzy: 1e-4 }]) {
+    try { const next = a.clone().fuse(b.clone(), opt); if (isValidSolid(next)) { kernelStats.fuseRetried = (kernelStats.fuseRetried ?? 0) + 1; return next; } } catch { /* the next way */ }
+  }
+  return first;
+}
 /** `target` with `solid` fused to it, on the bodies the piece meets only (a piece that meets none is a body of its own). */
 function fuseInto(target, solid) {
   const t = touching(target, solid);
-  if (!t) { if (apartFrom(target, solid)) { kernelStats.apartSkipped++; return makeCompound([...target.solids, ...(solid.solids ?? [solid])]); } return keptBoolean("fuse", target.solids, solid, () => target.fuse(solid)); }
+  if (!t) { if (apartFrom(target, solid)) { kernelStats.apartSkipped++; return makeCompound([...target.solids, ...(solid.solids ?? [solid])]); } return keptBoolean("fuse", target.solids, solid, () => fuseSound(target, solid)); }
   if (t.hit.length && apartFrom(partMet(target, solid), solid)) { kernelStats.apartSkipped++; return makeCompound([...target.solids, ...(solid.solids ?? [solid])]); } // (apart from the bodies it is near: they stand as they are)
-  return putBack(t.rest, t.hit.length ? keptBoolean("fuse", t.hit, solid, () => partMet(target, solid).fuse(solid)) : solid);
+  return putBack(t.rest, t.hit.length ? keptBoolean("fuse", t.hit, solid, () => fuseSound(partMet(target, solid), solid)) : solid);
 }
 /** A cut that leaves nothing is a body cut away (`in_2073`) only when the tool really covers the body: the kernel also returns nothing for a boolean it failed, and the body then vanished with no word said (`in_2246`). Else the cut is refused, saying so. */
 function cutAwayWhole(before, tool) {
