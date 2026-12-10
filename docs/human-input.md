@@ -9845,3 +9845,15 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2525 — 2026-12-10 — approval
 > yes build it
 (answers the offer to make an arc between two points of one rim follow that rim)
+
+## in_2526 — 2026-12-10 — question
+> are you sure your fix just didn't work? and also cant you just model this operation yourself to see if your fixes work and what the core problem is?
+(asks whether the fix failed and asks me to reproduce it myself; taken as the go-ahead to run the model, done: the right wall's region is bounded and the left wall is an edit of the step before it)
+
+## in_2527 — 2026-12-10 — directive
+> Just load this model and pull this face
+(a screenshot of `model_90`'s wall pulled with a tall sheet, and the model file; I loaded and pulled it in a headless page: the region was used and the pocket filled to the cylinder, no sheet)
+
+## in_2528 — 2026-12-10 — directive
+> console had errors before anything was even loaded.
+(the browser console of the page with the sheet: `Cannot read properties of undefined (reading 'adding')` from `reduce` for input events before the page started, and a favicon 404; with a screenshot of the sheet at 18.4)
