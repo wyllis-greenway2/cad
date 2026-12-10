@@ -7455,3 +7455,6 @@ Correction to the last handoff: the human did not report that going 3D drops the
 
 ## Handoff 2017
 `in_2438`: the pull's measured line (`measureLine`, `frame.ts`) now shows only while the depth box has the focus: the drag and the typed-number cases are taken out. A number typed on the keyboard with the box not focused no longer shows it either. Typecheck only, nothing run.
+
+## Handoff 2018
+`in_2439`: the pull's measured line never showed. Found by reading, not run: my rule that cleared `fieldFocus` when no operation was open ran at once, because a pull that is only offered (arrow chosen, nothing typed) has no `s.op` yet; it now clears only when there is also nothing selected (the box's blur clears it as well). Typecheck only. If it still does not show, the next thing to look at is whether `measureLine` has what it needs (`op.measured`, or the round wall case) for a pull that is not yet an operation.
