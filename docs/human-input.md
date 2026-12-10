@@ -9303,3 +9303,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2387 — 2026-12-10 — rejection
 > okay why did you invent a new selected blue color? we already have a selected blue color. Also our sketching still doesn't work like it is supposed to. If you sketch something, then click edit sketch and move the sketch planes, I thought we agreed that the sketches were supposed to follow the sketch plane they belong to? but they do not do this
 (rejects the new colour for the selected cross section plane: the one selected colour is to be used; reports that moving a sketch plane after Edit sketch leaves its sketches behind, against `dec_normal_cad_sketches` "Moving a sketch plane")
+
+## in_2388 — 2026-12-10 — rejection
+> okay if a draw a cylinder, then grab the top surface of the cylinder and drag upward, it still shows a ghost even though it is fully visible
+(the direct move of Handoff 1980 is not applied to the top of a cylinder: the old ghost is drawn)
