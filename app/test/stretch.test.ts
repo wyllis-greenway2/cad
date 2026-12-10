@@ -91,3 +91,26 @@ test("[in_2409] the face is found when it is not the shape it was at the start o
 test("[in_2409] a face that is not in the picture is not found", () => {
   assert.equal(flatStretch(plain(), lathe([{ a: [0, 0], b: [R * 3, 0], nr: 0, nz: 1 }]).top.map((x, i) => (i % 3 === 0 ? x + 500 : x)), [0, 0, 1]), null);
 });
+
+test("[in_2424] a face with the body's far side under it knows how far it can go, and a face that covers the whole body says so", () => {
+  const m = plain();
+  const f = flatStretch(m, plain().top, [0, 0, 1]);
+  assert.ok(f);
+  assert.equal(f.floor, 0, "the bottom of the cylinder is the far side");
+  assert.equal(f.covers, true, "the top is as wide as the body: going through it takes the whole body");
+  assert.deepEqual(heights(m, f.face), [H], "the face's own points are the top ring and cap only");
+});
+
+test("[in_2424] a face that is not backed by a far side below it does not go through", () => {
+  // a top over a body with no bottom in the picture (a sheet): nothing is below it
+  const m = lathe([{ a: [R, 0], b: [R, H], nr: 1, nz: 0 }, { a: [R, H], b: [0, H], nr: 0, nz: 1 }]);
+  const f = flatStretch(m, m.top, [0, 0, 1]);
+  assert.ok(f);
+  assert.equal(f.floor, null);
+});
+
+test("[in_2424] a face that is not in the picture is not taken from the body's own face when it is only the sketch of an extrude", () => {
+  const cap = lathe([{ a: [0, H], b: [5, H], nr: 0, nz: 1 }]).top; // (a small circle on the top: no hole in the picture yet)
+  assert.equal(flatStretch(plain(), cap, [0, 0, 1], false, false), null, "no face of that size: not found");
+  assert.ok(flatStretch(plain(), cap, [0, 0, 1], false, true), "a pushed face: the face over its middle");
+});

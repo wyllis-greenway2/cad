@@ -239,9 +239,10 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   // move the same way, found by the place they end at.
   let work: Float32Array | null = null;
   let stretchSig = "";
+  let faceCut = false; // (the picture's index has the stretched face's triangles taken out)
   let movedKeys: { indices: Int32Array; keys: Set<string> } | null = null;
   const stretch = (st: Stretch | null) => {
-    const sig = !st || st.mesh !== mesh ? "" : st.mode === "shift" ? `${st.indices.length}|${st.by}` : `${st.indices.length}|${st.radius}`;
+    const sig = !st || st.mesh !== mesh ? "" : st.mode === "shift" ? `${st.indices.length}|${st.by}|${st.through ? 1 : 0}${st.gone ? 1 : 0}` : `${st.indices.length}|${st.radius}`;
     if (sig === stretchSig) return;
     stretchSig = sig;
     const k = (x: number, y: number, z: number) => `${Math.round(x * 1e3)},${Math.round(y * 1e3)},${Math.round(z * 1e3)}`;
@@ -255,6 +256,14 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
       p[u] = live.centre[u]! + du * f; p[w] = live.centre[w]! + dw * f;
       return [p[0]!, p[1]!, p[2]!];
     };
+    // a face that has gone through the body is not drawn, and a body that has gone entirely is not drawn at all (`dec_arrow_ghost` rule 7)
+    body.visible = !(live && live.mode === "shift" && live.gone);
+    const cut = live && live.mode === "shift" && live.through && !live.gone ? live.face : null;
+    if (cut || faceCut) {
+      if (cut) { const out: number[] = [], own = new Set<number>(cut); for (let q = 0; q + 2 < visibleIndex.length; q += 3) if (!(own.has(visibleIndex[q]!) && own.has(visibleIndex[q + 1]!) && own.has(visibleIndex[q + 2]!))) out.push(visibleIndex[q]!, visibleIndex[q + 1]!, visibleIndex[q + 2]!); g.setIndex(new THREE.BufferAttribute(Uint32Array.from(out), 1)); }
+      else g.setIndex(new THREE.BufferAttribute(visibleIndex, 1));
+      faceCut = !!cut;
+    }
     if (!live && !work) return;
     if (!work) { work = Float32Array.from(mesh.vertices); g.setAttribute("position", new THREE.BufferAttribute(work, 3)); }
     work.set(mesh.vertices);

@@ -9438,3 +9438,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2422 — 2026-12-10 — approval
 > I will take your recommendation
 (answers the offer: the round side of a body takes a flat plane touching it at the clicked point, its normal the way the surface looks out there; edges keep the plane square to the curve)
+
+## in_2423 — 2026-12-10 — rejection
+> it is so bad, it has so many problems. Look if I pull a hole extrude through this body, then it renders another separate body behind when the hole breaks through? If I make a cube, and cut a hole through it, then pull  a face through that hole rapidly over and over it flashes ghosts, it renders the cylinder surface super chunky and faceted with protruding faces. If I take the block and then draw a face till the whole block is entirely gone, it should just be gone but instead it starts rendering a ghost for the whole space. I am starting o think this isn't salvageable and we should just throw the whole system away and start from scratch. What do you think?
+(three videos and model_76.json sent with it: the drag preview still shows a second body when a hole breaks through, flashing ghosts and a chunky, faceted round face, and a ghost for a block pulled away to nothing; asks whether to start over)
+
+## in_2424 — 2026-12-10 — directive
+> okay please fix it, I want one simple system, not a pile of patches. I want it to look as if the body is just being directly edited. I want it to be fast and not shake through different render states if it can help it. I want a blue ghost to show for occluded operations. That is it.
+(answers in_2423: the body is drawn as directly edited, fast and without changing look from state to state; a blue ghost only for an operation that is hidden)

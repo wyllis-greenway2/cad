@@ -32,3 +32,12 @@ test("[in_2385] the picture as the stretch draws it is what hides: a face moved 
   assert.equal(hiddenShare(eye, [[0, 0, 0]], b, { moved, shift: [0, 0.5, 0] }, 0.05), 1, "the face is still in front of the point, a little deeper");
   assert.equal(hiddenShare(eye, [[0, 0, 0]], b, { moved, shift: [0, 3, 0] }, 0.05), 0, "pushed past the point, nothing is in front of it but the body's other faces, which are behind");
 });
+
+test("[in_2424] the triangles of a face that is not drawn hide nothing", () => {
+  const eye: [number, number, number] = [0, -10, 0];
+  const b = box();
+  const skip = new Uint8Array(8);
+  for (let i = 0; i < 8; i++) if (b.vertices[3 * i + 1] === -1) skip[i] = 1; // (the face the eye sees)
+  assert.equal(hiddenShare(eye, [[0, 0, 0]], b, { moved: new Uint8Array(8), shift: [0, 0, 0], skip }, 0.05), 1, "the far face still hides it");
+  assert.equal(hiddenShare(eye, [[0, -1.5, 0]], b, { moved: new Uint8Array(8), shift: [0, 0, 0], skip }, 0.05), 0);
+});
