@@ -1255,6 +1255,7 @@ const OPS = {
       return { along, R, tangent: Math.abs(D.X() * n[0] + D.Y() * n[1] + D.Z() * n[2]) < 1e-6 && Math.abs(along + R) < 1e-5 * Math.max(1, R) };
     }).filter((a) => a.tangent);
     const unlevel = tangentWalls.length > 1 && Math.max(...tangentWalls.map((a) => a.along)) - Math.min(...tangentWalls.map((a) => a.along)) > 1e-5 * Math.max(1, ...tangentWalls.map((a) => a.R));
+    if (op.region && (unlevel || tangentWalls.length)) throw new Error("this face has no single region: the round walls beside it move with it"); // (the preview asks for the region alone, `dec_tool_region`)
     if (unlevel) {
       // walls beside the face whose axes are not level with each other cannot move with it (`in_2363`): the face's prism is added or taken, as a face no step made always was (`in_2417`)
       return { kind: "solid", shape: dist >= 0 ? t.fuse(earlyPrism, { optimisation: "commonFace" }) : meshedCut(t, earlyPrism), pulled };
@@ -1324,6 +1325,7 @@ const OPS = {
       }
       for (const g of facesOf(t)) if (concaveWall(g)) scoops.push(sideOf(g, false)); // (cut after the material is joined on, not out of it first: the new cylinder face would lie on the old one, and the join was refused as invalid once the pull rose past the top of the scoop)
     }
+    if (op.region) return { kind: "solid", shape: region }; // (the region alone, before it is joined to the body or taken from it: what the preview of a pull is clipped from, `dec_tool_region`)
     const left = measureVolume(region);
     if (!(left > 1e-6)) {
       if (dist > 0) return { kind: "solid", shape: t }; // the neighbours have met: nothing more to add, and nothing is wrong

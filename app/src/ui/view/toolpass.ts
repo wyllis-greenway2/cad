@@ -45,6 +45,22 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
   const xrayLines = mkLines(xrayLineMat);
   xray.renderOrder = 2; xrayLines.renderOrder = 2; solid.renderOrder = 3; lines.renderOrder = 4;
 
+  // The region of a pull (`dec_tool_region`): the tool is cut at the dragged value by a clipping plane and the cut is capped with the stencil (a pull uses none of the boolean's bits): the clipped back faces count up, the clipped front
+  // faces count down, and a quad on the plane is drawn where the count is not zero.
+  const clipPlane = new THREE.Plane();
+  const capCount = (side: THREE.Side, op: THREE.StencilOp) => dark({ side, depthWrite: false, depthTest: false, clippingPlanes: [clipPlane], stencilWrite: true, stencilFunc: S.AlwaysStencilFunc, stencilRef: 0, stencilFuncMask: 0xff, stencilWriteMask: 0xff, stencilFail: op, stencilZFail: op, stencilZPass: op });
+  const capBack = mk(empty(), capCount(S.BackSide, S.IncrementWrapStencilOp), group);
+  const capFront = mk(empty(), capCount(S.FrontSide, S.DecrementWrapStencilOp), group);
+  const quad = new THREE.PlaneGeometry(1, 1);
+  const where = { stencilWrite: true, stencilFunc: S.NotEqualStencilFunc, stencilRef: 0, stencilFuncMask: 0xff, stencilWriteMask: 0, stencilFail: S.KeepStencilOp, stencilZFail: S.KeepStencilOp, stencilZPass: S.KeepStencilOp };
+  const capMat = bodyLike.clone();
+  const capSelMat = new THREE.MeshBasicMaterial({ color: TEAL, transparent: true, opacity: settings.orb.selectOpacity, side: S.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...where });
+  const capBody = mk(quad, capMat, group);
+  const capSel = mk(quad, capSelMat, group);
+  for (const o of [capBack, capFront, capBody, capSel]) o.matrixAutoUpdate = false;
+  capBack.renderOrder = 10; capFront.renderOrder = 11; capBody.renderOrder = 12; capSel.renderOrder = 13;
+  capSel.onAfterRender = () => renderer.clearStencil(); // (the count is not left for what is drawn next)
+
   // Is any of the moving surface seen? An occlusion query asks the graphics card after the picture is drawn: the surface is drawn again (no colour, no depth written) against what the picture holds, and the card says whether any sample passed. The
   // answer comes a frame or so later. The blue shows only when none did (the surface as a whole is hidden); a closed surface's back half behind its own front half never makes it blue (`in_2456`).
   const gl = renderer.getContext() as WebGL2RenderingContext;
@@ -68,7 +84,7 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
   /** The tool of this frame (null: none). Builds the geometry now; `prepare` draws it. */
   function set(t: ToolFrame | null): void {
     tool = t;
-    if (!t) { for (const o of [solid, pocket, xray, lines, xrayLines, sel, selLines, aDepth, bParity, bBackDepth, aParity]) o.visible = false; dropQuery(); seen = true; return; }
+    if (!t) { for (const o of [solid, pocket, xray, lines, xrayLines, sel, selLines, aDepth, bParity, bBackDepth, aParity, capBack, capFront, capBody, capSel]) o.visible = false; dropQuery(); seen = true; return; }
     dispose(toolGeo); dispose(lineGeo); dispose(movingGeo); dispose(movingLineGeo);
     movingGeo = new THREE.BufferGeometry();
     movingGeo.setAttribute("position", new THREE.BufferAttribute(t.moving, 3));
@@ -80,6 +96,21 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
     lineGeo = new THREE.BufferGeometry();
     lineGeo.setAttribute("position", new THREE.BufferAttribute(t.lines, 3));
     for (const o of [solid, pocket, bParity, bBackDepth]) setGeometry(o, toolGeo);
+    setGeometry(capBack, toolGeo); setGeometry(capFront, toolGeo);
+    if (t.clip) { // (the plane keeps what lies at most `d` along `n`; the quad that caps the cut is made big enough for the region and set on the plane)
+      const { n, d } = t.clip;
+      clipPlane.set(new THREE.Vector3(-n[0], -n[1], -n[2]), d);
+      const [lo, hi] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
+      for (let i = 0; i + 2 < t.positions.length; i += 3) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a]!, t.positions[i + a]!); hi[a] = Math.max(hi[a]!, t.positions[i + a]!); }
+      const mid = new THREE.Vector3((lo[0]! + hi[0]!) / 2, (lo[1]! + hi[1]!) / 2, (lo[2]! + hi[2]!) / 2);
+      const nn = new THREE.Vector3(n[0], n[1], n[2]);
+      const at = mid.clone().addScaledVector(nn, d - nn.dot(mid));
+      const u = new THREE.Vector3().crossVectors(nn, Math.abs(n[0]) < 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0)).normalize();
+      const v = new THREE.Vector3().crossVectors(nn, u);
+      const size = 2 * Math.hypot(hi[0]! - lo[0]!, hi[1]! - lo[1]!, hi[2]! - lo[2]!) + 1;
+      capBody.matrix.makeBasis(u.multiplyScalar(size), v.multiplyScalar(size), nn).setPosition(at);
+      capSel.matrix.copy(capBody.matrix);
+    }
     setGeometry(qMesh, movingGeo); setGeometry(sel, movingGeo); setGeometry(selLines, movingLineGeo);
     setGeometry(xray, movingGeo); // (the blue is the moving surface alone: it shows when that surface is behind something)
     setGeometry(lines, lineGeo); setGeometry(xrayLines, movingLineGeo);
@@ -100,7 +131,8 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
   function prepare(cam: THREE.Camera, on: boolean): void {
     armedNow = false;
     const t = on ? tool : null;
-    for (const o of [solid, pocket, xray, lines, xrayLines, sel, selLines]) o.visible = false;
+    for (const o of [solid, pocket, xray, lines, xrayLines, sel, selLines, capBack, capFront, capBody, capSel]) o.visible = false;
+    lineMat.clippingPlanes = null;
     if (!t) return;
     sel.visible = true; selLines.visible = true;
     const b = body();
@@ -110,6 +142,11 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
     if (boolean && t.kind === "add") {
       solid.visible = true;
       solidMat.copy(b.material as THREE.MeshPhysicalMaterial ?? bodyLike); solidMat.side = S.FrontSide; solidMat.transparent = true; solidMat.opacity = 1; solidMat.polygonOffset = true; solidMat.polygonOffsetFactor = 1; solidMat.polygonOffsetUnits = 1; solidMat.clippingPlanes = null;
+      if (t.clip) {
+        solidMat.clippingPlanes = [clipPlane]; lineMat.clippingPlanes = [clipPlane];
+        capMat.copy(b.material as THREE.MeshPhysicalMaterial ?? bodyLike); capMat.side = S.DoubleSide; capMat.clippingPlanes = null; Object.assign(capMat, where);
+        for (const o of [capBack, capFront, capBody, capSel]) o.visible = true;
+      }
       return;
     }
     if (!boolean || t.kind !== "cut" || !t.base) return;

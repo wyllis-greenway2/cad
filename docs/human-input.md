@@ -9781,3 +9781,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2509 — 2026-12-10 — approval
 > yes run that check
 (answers the ask to print the round faces the naming pass sees on model_91 at the step before the last)
+
+## in_2510 — 2026-12-10 — question
+> so do you think this is a good way to do the render?
+(asks whether the press-time region sliced on the card is a good way to draw the preview; answered yes for plain pulls, with the carried-round and tangent-wall limits)
+
+## in_2511 — 2026-12-10 — approval
+> yes write the provisional entry and build it
+(approves `dec_tool_region` and its build)

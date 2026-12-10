@@ -1,7 +1,7 @@
 // The tool of a pending pull or push (`dec_tool_preview`, `in_2444`): closed, outward facing, a hair bigger where a cut would lie on the body's faces. Written to be run in a testing session.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { prismBase, prismTool, tubeTool, revolveTool } from "../src/interaction/toolpreview.ts";
+import { prismBase, prismTool, tubeTool, revolveTool, regionTool } from "../src/interaction/toolpreview.ts";
 import { surfacePoint, type Surface } from "../src/interaction/neighbours.ts";
 
 /** the volume a closed triangle soup holds (positive when the faces face outward) */
@@ -76,4 +76,19 @@ test("[in_2484] a point of the outline moves onto the surface beside it: a cylin
   const wall: Surface = { kind: "plane", n: [0, 0, 1], d: 20 };
   const c = surfacePoint([37.54, y0, 20], -13, [1, 0, 0], [0, -1, 0], [cyl, wall]);
   assert.ok(Math.abs(c[2] - 20) < 1e-6 && Math.abs(Math.hypot(c[0] - 29.54, c[1] - 27.89) - 12.5) < 1e-6);
+});
+
+test("[in_2510] the tool of a pull from the kernel's region is the whole region, cut at the value: outward facing whichever way the mesh winds, the cut's outline found, the plane kept", () => {
+  // a unit cube (0..1) as an indexed mesh, wound inward on purpose
+  const vertices = new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1]);
+  const outward = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7];
+  const triangles = new Uint32Array(outward.map((_, i) => outward[i - (i % 3) + ((3 - (i % 3)) % 3)]!)); // (each triangle's order reversed: inward)
+  const r = regionTool({ vertices, triangles }, [0, 0, 1], [0, 0, 0], 0.5);
+  assert.equal(r.kind, "add");
+  assert.equal(r.positions.length, 12 * 9);
+  assert.ok(Math.abs(volume(r.positions) - 1) < 1e-6, "outward facing: its volume is 1");
+  assert.deepEqual(r.clip, { n: [0, 0, 1], d: 0.5 });
+  assert.equal(r.movingLines.length / 6, 8, "the side walls are cut by the plane: two triangles of each of four sides");
+  for (let i = 2; i < r.movingLines.length; i += 3) assert.ok(Math.abs(r.movingLines[i]! - 0.5) < 1e-6, "every end of the outline lies on the plane");
+  assert.equal(r.moving.length, 0, "the cap is the view's: nothing to draw as the moving face on the CPU");
 });
