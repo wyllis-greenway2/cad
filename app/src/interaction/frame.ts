@@ -52,6 +52,7 @@ import { sizeKinds, optionsOf, similarOf, autoRoundOp } from "./options.ts";
 import { noticesOf, SLOW_ANSWER_MS } from "./notice.ts";
 import { prismBase, prismTool, tubeTool, revolveTool, prismDrop, tubeDrop, keysDrop, type ToolFrame, type PrismBase, type ToolShape } from "./toolpreview.ts";
 import { sweepOf, revolveOf } from "./lean.ts";
+import { neighbourSurfaces, surfacePoint, type Surface, type FaceRecord } from "./neighbours.ts";
 import { sketchOfSelection, planeOfSketch, sketchIdOf } from "../operation/ownership.ts";
 import type { Notice } from "./notice.ts";
 import type { Option } from "./options.ts";
@@ -932,7 +933,7 @@ function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3
  * the body as it was before the step (`mesh`) and the tool with it. Not for what edits a step already made (a depth, a radius: what follows the step goes with it, which the picture before the step does not have): the kernel's last answer is the
  * body then (`mode: "xray"`) and the tool shows only in blue, where something is in front of it. Null for anything else; the kernel's answer is drawn as it is.
  */
-let prismMemo: { tris: object; base: PrismBase | null; drop: ToolFrame["drop"]; lean: (Vec3 | null)[] | null } | null = null;
+let prismMemo: { tris: object; mesh: object | null; base: PrismBase | null; drop: ToolFrame["drop"]; lean: (Vec3 | null)[] | null; surfaces: Surface[][] | null } | null = null;
 let revolveMemo: { mesh: object; key: string; found: ReturnType<typeof revolveOf> } | null = null;
 let sweepMemo: { mesh: object; tris: object; n: string; found: ReturnType<typeof sweepOf> } | null = null;
 function toolOf(s: AppState, answer: KernelResult["mesh"] | null): { tool: ToolFrame; mesh: KernelResult["mesh"] } | null {
@@ -965,7 +966,12 @@ function toolOf(s: AppState, answer: KernelResult["mesh"] | null): { tool: ToolF
     if (boolean && baseMesh && (!sweepMemo || sweepMemo.mesh !== baseMesh || sweepMemo.tris !== g.tris || sweepMemo.n !== op.normal.join(","))) sweepMemo = { mesh: baseMesh, tris: g.tris, n: op.normal.join(","), found: sweepOf(baseMesh, g.tris, op.normal, op.kind === "pushpull") };
     const sw = boolean && baseMesh && sweepMemo ? sweepMemo.found : null;
     const faceTris = sw ? sw.tris : g.tris;
-    if (!prismMemo || prismMemo.tris !== faceTris) { const base = prismBase(faceTris, op.normal); prismMemo = { tris: faceTris, base, drop: base ? (sw ? keysDrop(sw.keys) : prismDrop(base)) : null, lean: base && sw?.lean ? Array.from({ length: base.pts.length / 3 }, (_, p) => sw.lean!.get(`${Math.round(base.pts[3 * p]! * 1e3)},${Math.round(base.pts[3 * p + 1]! * 1e3)},${Math.round(base.pts[3 * p + 2]! * 1e3)}`) ?? null) : null }; }
+    if (!prismMemo || prismMemo.tris !== faceTris || prismMemo.mesh !== baseMesh) {
+      const base = prismBase(faceTris, op.normal);
+      const faces = k && !k.stale ? (k.faces as FaceRecord[] | null) : null;
+      const surfaces = base && boolean && baseMesh && faces ? neighbourSurfaces(baseMesh, faces, base.pts, base.edges) : null; // (the surfaces beside the face: its new outline is where the moved plane meets them, `dec_tool_preview`)
+      prismMemo = { tris: faceTris, mesh: baseMesh, base, drop: base ? (sw ? keysDrop(sw.keys) : prismDrop(base)) : null, lean: base && sw?.lean ? Array.from({ length: base.pts.length / 3 }, (_, p) => sw.lean!.get(`${Math.round(base.pts[3 * p]! * 1e3)},${Math.round(base.pts[3 * p + 1]! * 1e3)},${Math.round(base.pts[3 * p + 2]! * 1e3)}`) ?? null) : null, surfaces: surfaces && surfaces.some((l) => l.length) ? surfaces : null };
+    }
     drop = prismMemo.drop; dropKey = `${sw ? "s" : "p"}|${faceTris.slice(0, 3).join(",")}|${faceTris.length}|${op.normal.join(",")}`;
     const pb = prismMemo.base;
     if (!pb) return null;
@@ -974,7 +980,10 @@ function toolOf(s: AppState, answer: KernelResult["mesh"] | null): { tool: ToolF
     let size = 0;
     for (let a = 0; a < 3; a++) { let [lo, hi] = [Infinity, -Infinity]; for (let i = a; i < faceTris.length; i += 3) { lo = Math.min(lo, faceTris[i]!); hi = Math.max(hi, faceTris[i]!); } size = Math.max(size, hi - lo); }
     const eps = Math.max(0.02, 4e-4 * (size + Math.abs(op.value)));
-    shape = prismTool(pb, op.value, eps, lean, eps / Math.max(0.25, sw?.minDot ?? 1)); // (a slope faces little along the pull: its tool is lifted more to clear it)
+    const sf = prismMemo.surfaces;
+    const slide = sf ? (p: number, h: number): Vec3 | null => (sf[p]!.length ? surfacePoint([pb.pts[3 * p]!, pb.pts[3 * p + 1]!, pb.pts[3 * p + 2]!], h, pb.n, pb.out[p]!, sf[p]!) : null) : null;
+    const curved = !!sf && sf.some((l) => l.some((q) => q.kind === "cyl"));
+    shape = prismTool(pb, op.value, eps, lean, eps / Math.max(0.25, sw?.minDot ?? 1), slide, curved ? 16 : 1); // (a slope faces little along the pull: its tool is lifted more to clear it)
   }
   if (!shape) return null;
   const tool: ToolFrame = { ...shape, mode: boolean ? "boolean" : "xray", base: boolean ? baseMesh : null, drop: boolean ? drop : null, dropKey: boolean ? dropKey : "" };

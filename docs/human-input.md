@@ -9681,3 +9681,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2484 — 2026-12-10 — approval
 > yes run dup.ts and move on to item 3
 (authorizes the check that a second identical round is refused, and the work on item 3, a Cancel for the kernel running in the page)
+
+## in_2485 — 2026-12-10 — question
+> Wouldn't it make more sense to have the preview follow the same rules as our face push pull rules? I thought our face push pull rules were based off intersection of existing surfaces, so this cylinder has persistent cylinder in space right? if I pull this wall into that cylinder, the it should basically draw the wall into a cylinder untill it becomes a full cylinder? and the opposite direction would just keep cutting that surface into the cylinder right?
+(asks that the preview use the pull rule: the moved face meets the surfaces beside it, here a cylinder that goes on in space, instead of a straight slide of the outline)
+
+## in_2486 — 2026-12-10 — approval
+> I agree build it
+(answers the proposal: the tool's walls follow the neighbouring planes and cylinders; cut first, then add)
