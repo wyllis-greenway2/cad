@@ -9474,3 +9474,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2431 — 2026-12-10 — rejection
 > Unbelievable. It still has blue ghosts for non occluded operations. Look if you just make a cylinder, then pull its op, the move is a blue ghost.
 (a screencast came with it: a cylinder pulled out is drawn as the blue ghost though nothing hides it)
+
+## in_2432 — 2026-12-10 — directive
+> both strips rise, tunnel is fine
+(answers the choice for the model_79 pull: both strips rise together and the channel becomes a closed tunnel)
