@@ -689,18 +689,69 @@ function innerTwin(op, ctx, t, v) {
       const convex = dotp(nn[0], a1) < 0;
       const cosH = Math.sqrt((1 + cos2) / 2), sinH = Math.sqrt(Math.max(0, 1 - cosH * cosH));
       const tanQ = sinH > 1e-9 ? (1 - cosH) / sinH : 0; // (tan of a quarter of the angle between the normals)
-      const size = op.mode === "chamfer" ? v + (convex ? -1 : 1) * th * tanQ / cosH : v + (convex ? -th : th);
-      if (!(size > 1e-6)) { left++; continue; }
-      const k = th / (1 + cos2);
-      const at = [P.x - k * (nn[0][0] + nn[1][0]), P.y - k * (nn[0][1] + nn[1][1]), P.z - k * (nn[0][2] + nn[1][2])];
-      const vertex = makeVertex(at);
-      let best = null;
-      for (const x of candidates) {
-        const d = tool.distanceBetween(vertex, x);
-        if (d < 0.02 * Math.abs(th) + 1e-4 && (!best || d < best.d)) best = { x, d };
+      const sizeFor = (w) => op.mode === "chamfer" ? v + (convex ? -1 : 1) * w * tanQ / cosH : v + (convex ? -w : w);
+      const b = [nn[0][0] + nn[1][0], nn[0][1] + nn[1][1], nn[0][2] + nn[1][2]];
+      const where = (w) => { const k = w / (1 + cos2); return [P.x - k * b[0], P.y - k * b[1], P.z - k * b[2]]; };
+      const nearest = (at, tol) => {
+        const vertex = makeVertex(at);
+        let hit = null;
+        for (const x of candidates) {
+          const d = tool.distanceBetween(vertex, x);
+          if (d < tol && (!hit || d < hit.d)) hit = { x, d };
+        }
+        vertex.delete();
+        return hit;
+      };
+      let wall = th;
+      let best = nearest(where(th), 0.02 * Math.abs(th) + 1e-4);
+      if (!best) {
+        // The wall is not the even one the hollow made (a pull of a wall since has made it thicker or thinner, one side more than the other): the inner edge is the edge the two faces inside have in common, the
+        // face inside each of the outer ones being the one that faces it (flat: the other way and below it; round: on the same axis, the other way round)
+        const dirOf = (q) => { const l = Math.hypot(q.x, q.y, q.z) || 1; return [q.x / l, q.y / l, q.z / l]; };
+        const partners = (f, nF) => {
+          const out = [];
+          for (const g of facesOf(t)) {
+            if (g.hashCode === f.f.hashCode) continue;
+            if (f.f.geomType === "PLANE") {
+              if (g.geomType !== "PLANE") continue;
+              const c = g.center, nG = dirOf(g.normalAt());
+              if (dotp(nG, nF) > -1 + 1e-6) continue;
+              // (a face inside the body, not the far side of it: the opposite face of a solid block is no inside)
+              const bx = t.boundingBox.bounds;
+              const far = Math.max(...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => ((k & 1 ? bx[1][0] : bx[0][0]) - c.x) * nG[0] + ((k & 2 ? bx[1][1] : bx[0][1]) - c.y) * nG[1] + ((k & 4 ? bx[1][2] : bx[0][2]) - c.z) * nG[2]));
+              if (far <= 1e-6) continue;
+              if ((c.x - P.x) * nF[0] + (c.y - P.y) * nF[1] + (c.z - P.z) * nF[2] >= -1e-6) continue;
+              out.push(g);
+            } else if (/^CYLINDR/.test(f.f.geomType)) {
+              if (!/^CYLINDR/.test(g.geomType) || concaveWall(g) === concaveWall(f.f)) continue;
+              const [c1, c2] = [f.f._geomAdaptor().Cylinder(), g._geomAdaptor().Cylinder()];
+              const [d1, d2, l1, l2] = [c1.Axis().Direction(), c2.Axis().Direction(), c1.Location(), c2.Location()];
+              if (Math.abs(Math.abs(d1.X() * d2.X() + d1.Y() * d2.Y() + d1.Z() * d2.Z()) - 1) > 1e-6) continue;
+              const o = [l2.X() - l1.X(), l2.Y() - l1.Y(), l2.Z() - l1.Z()], al = o[0] * d1.X() + o[1] * d1.Y() + o[2] * d1.Z();
+              if (Math.hypot(o[0] - al * d1.X(), o[1] - al * d1.Y(), o[2] - al * d1.Z()) > 1e-6) continue;
+              if (convex ? c2.Radius() >= c1.Radius() : c2.Radius() <= c1.Radius()) continue;
+              out.push(g);
+            }
+          }
+          return out;
+        };
+        const [pa, pb] = [partners(fs[0], nn[0]), partners(fs[1], nn[1])];
+        const ha = new Set(pa.map((g) => g.hashCode)), hb = new Set(pb.map((g) => g.hashCode));
+        const vP = makeVertex([P.x, P.y, P.z]);
+        let hit = null;
+        for (const x of candidates) {
+          const on = facesOf(t).filter((g) => edgesOf(g).some((q) => q.hashCode === x.hashCode)).map((g) => g.hashCode);
+          if (!on.some((h) => ha.has(h)) || !on.some((h) => hb.has(h))) continue;
+          const d = tool.distanceBetween(vP, x);
+          if (!hit || d < hit.d) hit = { x, d };
+        }
+        vP.delete();
+        if (hit) best = hit;
       }
-      vertex.delete();
+      const size = sizeFor(wall);
+      if (!(size > 1e-6)) { left++; continue; }
       if (!best) { left++; continue; }
+      if (op.inner.auto && (!convex || outer.has(best.x.hashCode))) continue; // (a round made after the hollow: only an outside edge gets a twin, and not when its inside is picked as well)
       const m = best.x.pointAt(0.5);
       if (!refs.some((r) => Math.hypot(r.mid[0] - m.x, r.mid[1] - m.y, r.mid[2] - m.z) < 1e-6)) {
         refs.push({ a: [best.x.startPoint.x, best.x.startPoint.y, best.x.startPoint.z], b: [best.x.endPoint.x, best.x.endPoint.y, best.x.endPoint.z], mid: [m.x, m.y, m.z] });
@@ -708,9 +759,9 @@ function innerTwin(op, ctx, t, v) {
       }
     }
   } finally { tool.delete(); }
-  if (!refs.length) return { refs: [], size: v, note: "the inside of the hollow has no matching edge, so it keeps its corner" };
+  if (!refs.length) return { refs: [], size: v, note: op.inner.auto ? null : "the inside of the hollow has no matching edge, so it keeps its corner" };
   const keep = refs.filter((_, i) => Math.abs(sizes[i] - sizes[0]) < 1e-6);
-  const note = left || keep.length < refs.length ? "some inside edges of the hollow keep their corner (the wall leaves no room for a round, or the edges differ in size)" : null;
+  const note = !op.inner.auto && (left || keep.length < refs.length) ? "some inside edges of the hollow keep their corner (the wall leaves no room for a round, or the edges differ in size)" : null;
   return { refs: keep, size: sizes[0], note };
 }
 

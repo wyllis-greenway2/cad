@@ -888,7 +888,7 @@ function wallMoveCommand(scene: Scene, c: Curved, v: number, dir: Vec3): Command
   const wdir: Vec3 = c.dir ?? (c.axis === 0 ? [1, 0, 0] : c.axis === 1 ? [0, 1, 0] : [0, 0, 1]);
   const d = sub(scale(dir, v), scale(wdir, dot(scale(dir, v), wdir))); // (the part along the axis changes nothing)
   if (Math.hypot(...d) < 1e-9) return null;
-  const tail = (() => { let i = scene.steps.length; while (i > 0 && (scene.steps[i - 1]!.type === "edgeMod" || (scene.steps[i - 1]!.type === "pushPull" && Number(scene.steps[i - 1]!.params.early) === 1))) i--; return scene.steps.slice(i); })();
+  const tail = (() => { let i = scene.steps.length; while (i > 0 && (scene.steps[i - 1]!.type === "edgeMod" || ((scene.steps[i - 1]!.type === "pushPull" || scene.steps[i - 1]!.type === "hollow") && Number(scene.steps[i - 1]!.params.early) === 1))) i--; return scene.steps.slice(i); })();
   const early = tail.some((x) => x.type === "edgeMod");
   return { type: "addStep", step: { id: nextId(scene, "s"), type: "pushPull", parts: [], params: { depth: 0, cmove: 1, mx: d[0], my: d[1], mz: d[2], cax: c.axis, ...(c.dir ? { cdx: c.dir[0], cdy: c.dir[1], cdz: c.dir[2] } : {}), ccx: c.center[0], ccy: c.center[1], ccz: c.center[2], cr: c.radius, clo: c.lo, chi: c.hi, cconvex: c.convex ? 1 : 0, extend: 1, ...(early ? { early: 1 } : {}) } } };
 }
@@ -1056,7 +1056,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
   if (op.kind === "hollow" && op.stepOpen) return v !== 0 && (op.hollowMode === "closed" || op.openFaces) ? { type: "setStepParams", id: op.stepOpen, params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op) } } : null; // (opened again: the wall, the mode and the open faces of the step)
   if (op.kind === "hollow") {
     // rounds and chamfers made just before it are made again on the hollowed body, with a twin inside (`early`, read by `compiler/graph.ts`, `dec_hollow_remakes_rounds`)
-    const tail = (() => { let i = scene.steps.length; while (i > 0 && (scene.steps[i - 1]!.type === "edgeMod" || (scene.steps[i - 1]!.type === "pushPull" && Number(scene.steps[i - 1]!.params.early) === 1))) i--; return scene.steps.slice(i); })();
+    const tail = (() => { let i = scene.steps.length; while (i > 0 && (scene.steps[i - 1]!.type === "edgeMod" || ((scene.steps[i - 1]!.type === "pushPull" || scene.steps[i - 1]!.type === "hollow") && Number(scene.steps[i - 1]!.params.early) === 1))) i--; return scene.steps.slice(i); })();
     const early = tail.some((x) => x.type === "edgeMod");
     return v !== 0 && (op.hollowMode === "closed" || op.openFaces) ? { type: "addStep", step: { id, type: "hollow", parts: [], params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op), ...(early ? { early: 1 } : {}) } } } : null; // (a wall inward is positive, outward negative)
   }
@@ -1100,7 +1100,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     // (`early`, read by `compiler/graph.ts`), and they are made again on the body as pulled, each finding its edge by its lasting name. The face must be one the body before the rounds has by name (a flat face
     // with a lasting name) or by its axis (a round wall). A step of a file made before has no mark and is made where it stands.
     // (the steps that end the list: rounds and chamfers, and pulls made before them this way, at least one round among them)
-    const tail = (() => { let i = scene.steps.length; while (i > 0 && (scene.steps[i - 1]!.type === "edgeMod" || (scene.steps[i - 1]!.type === "pushPull" && Number(scene.steps[i - 1]!.params.early) === 1))) i--; return scene.steps.slice(i); })();
+    const tail = (() => { let i = scene.steps.length; while (i > 0 && (scene.steps[i - 1]!.type === "edgeMod" || ((scene.steps[i - 1]!.type === "pushPull" || scene.steps[i - 1]!.type === "hollow") && Number(scene.steps[i - 1]!.params.early) === 1))) i--; return scene.steps.slice(i); })();
     // (the one push / pull, `dec_one_pull_push`: the face's surface is repositioned, so the rounds beside it are not carried on as surfaces but made again on the pulled body)
     const afterRounds = tail.some((x) => x.type === "edgeMod") && (params.fname !== undefined || params.cax !== undefined);
     return { type: "addStep", step: { id, type: "pushPull", parts: op.parts, params: { ...params, ...(afterRounds ? { early: 1 } : {}), ...(op.typed !== "" ? { locked: 1 } : {}) } } };

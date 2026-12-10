@@ -180,6 +180,18 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled) {
   faces.forEach((f, i) => { if (f.kind === "surf") return; if (f.kind === "cyl") { const a = axisOf(f.n); if (a < 0) cyls.push(i); else { const k = cylKey(a, f.o, f.r, 0, 0, 0); cylBuckets.set(k, [...(cylBuckets.get(k) ?? []), i]); } return; } const k = bucket(f.n, dot(f.n, f.c)); buckets.set(k, [...(buckets.get(k) ?? []), i]); });
   // a round face is the same surface when its axis is the same line and its radius the same
   const sameCyl = (f, m) => Math.abs(Math.abs(dot(f.n, m.n)) - 1) < 1e-6 && Math.abs(f.r - m.r) <= tol && lineGap(f.o, f.n, m.o) <= tol && lineGap(m.o, m.n, f.o) <= tol;
+  // A name whose face is now one face with another (the two halves a wall or a floor is cut in, made one by a boolean): the face answers to both names, as a wall of two sides does, so a step that named an edge by the
+  // half it was on still finds it (a chamfer round a hollow's inside, its wall made again by a pull of the outer wall)
+  const merged = (pool, m) => {
+    for (const i of pool) {
+      const f = faces[i];
+      if (i < 0 || !taken.has(i) || !given[i]) continue;
+      const same = m.kind === "cyl" ? f.kind === "cyl" && sameCyl(f, m) : f.kind !== "cyl" && f.kind !== "surf" && dot(f.n, m.n) >= 1 - 1e-6 && Math.abs(dot(f.n, [m.c[0] - f.c[0], m.c[1] - f.c[1], m.c[2] - f.c[2]])) <= tol;
+      if (!same || !near(m.c, f.lo, f.hi, tol)) continue;
+      alsoOf.set(given[i], [...new Set([...(alsoOf.get(given[i]) ?? []), m.name, ...(m.also ?? [])])].filter((x) => x !== given[i]));
+      return;
+    }
+  };
   for (const m of old) {
     let best = -1, bestGap = Infinity;
     if (m.kind === "surf") {
@@ -206,6 +218,7 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled) {
         if (score < bestGap) { best = i; bestGap = score; }
       }
       if (best >= 0) { taken.add(best); given[best] = m.name; }
+      else merged(pool, m);
       continue;
     }
     const d0 = Math.round(dot(m.n, m.c) / 0.05);
@@ -220,6 +233,7 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled) {
       if (score < bestGap) { best = i; bestGap = score; }
     }
     if (best >= 0) { taken.add(best); given[best] = m.name; }
+    else merged([...[d0 - 1, d0, d0 + 1].flatMap((dk) => buckets.get(`${a0}${dk}`) ?? [])], m);
   }
   // the faces no name matched that lie on the plane of a role (the sketch's own edge, a cap): named by the role
   if (roles?.length) {

@@ -130,6 +130,7 @@ export function buildGraph(scene: Scene): GraphResult {
   const errors: Record<string, string> = {};
   let prev: string | null = null;
   // consecutive fillets (or chamfers) of one kind: the body before the first of them and all of them so far, so that a fillet that cannot be made on its own (next to ones already made) can be tried together with them
+  let hollowT: number | null = null; // (the wall of the last hollow: a round or chamfer made on the body after it gets a twin inside, `dec_hollow_remakes_rounds`)
   let chain: { base: string | null; mode: string; mods: { ref: unknown; value: number }[] } | null = null;
 
   const profile = (st: Step, refs: readonly Ref[] = st.parts, sid = `s_${st.id}`, withExact = true): KernelOp | string => {
@@ -348,6 +349,7 @@ export function buildGraph(scene: Scene): GraphResult {
         if (mode === "closed") ops.push({ id: xid, type: "shell", target: prev, thickness: Number(p.thickness ?? 0), closed: true, ...(p.px !== undefined && p.py !== undefined && p.pz !== undefined ? { point: [Number(p.px), Number(p.py), Number(p.pz)] } : {}) });
         else if (!refs.length) { errors[st.id] = "choose the faces"; break; }
         else ops.push({ id: xid, type: "shell", target: prev, thickness: Number(p.thickness ?? 0), ...(mode === "keep" ? { keep: refs } : { refs }) });
+        hollowT = Number(p.thickness ?? 0);
         // A hollow marked `early` is made before the rounds and chamfers just before it, which are made again on the hollowed body, each with a twin on the edge it becomes inside, so the wall keeps its thickness the way a
         // shell's does (`dec_hollow_remakes_rounds`). The way it is done for a pull (`early`, above): the hollow goes in front of the run of `edgeMod` ops that ends the list and takes what the first of them was made on.
         const before = prev;
@@ -438,9 +440,16 @@ export function buildGraph(scene: Scene): GraphResult {
         if (refs.some((r) => !r)) { errors[st.id] = "select lines of the body"; break; }
         const mode = String(st.params.mode ?? "fillet");
         const value = Number(st.params.value ?? 0);
-        const last = ops[ops.length - 1];
         const end = st.params.end !== undefined ? Number(st.params.end) : undefined; // (a fillet whose size changes along the edge: its own, never rounded together with others)
         const two = st.params.d2 !== undefined && st.params.face !== undefined ? String(st.params.face).split(",").map(Number) : null; // (a chamfer with a distance along each face: its own step, `dec_chamfer_two_distances`)
+        // On a hollowed body: the inside of the edge is made first, so that a size bigger than the wall cannot cut it through, and is rounded or bevelled to match (`dec_hollow_remakes_rounds`); the kernel leaves it out when the edge has no inside
+        if (hollowT !== null && !two && end === undefined && Math.abs(hollowT) > 1e-9) {
+          const tid = `${xid}_in`;
+          ops.push({ id: tid, type: "edgeMod", target: prev, ref: [], mode, value, lenient: true, inner: { ref: refs, t: hollowT, auto: true } } as unknown as (typeof ops)[number]);
+          prev = tid;
+          chain = null;
+        }
+        const last = ops[ops.length - 1];
         const continues: boolean = !two && !!chain && last?.type === "edgeMod" && last.id === prev && chain.mode === mode && end === undefined && !(last as { end?: number }).end;
         const here = { ref: refs, value };
         chain = continues ? { ...chain!, mods: [...chain!.mods, here] } : { base: prev, mode, mods: [here] };
