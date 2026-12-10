@@ -461,8 +461,9 @@ function findCylinder(shape, ref) {
   // the one the step means; else a wall that is made of several faces one above another (a pull of the top of a post adds a new face of the same radius): all of them that lie within the step's
   // range, if they cover it; else the hole or post on the same axis whose size is not what the step remembers (an earlier step changed it), the nearest in size
   const whole = found.find((c) => c.exactly);
-  const stacked = whole ? [] : found.filter((c) => Math.abs(c.cyl.Radius() - ref.radius) <= tol && c.lo >= ref.lo - tol && c.hi <= ref.hi + tol).sort((x, y) => x.lo - y.lo);
-  const covers = stacked.length > 1 && Math.abs(stacked[0].lo - ref.lo) <= tol && Math.abs(stacked.at(-1).hi - ref.hi) <= tol && stacked.every((c, k) => k === 0 || Math.abs(c.lo - stacked[k - 1].hi) <= tol);
+  // (a face of the stack may run past the end the step remembers, as the top of a wall that goes on under a round does: the faces that overlap the range count, and they cover it if they join end to end from its bottom to its top)
+  const stacked = whole ? [] : found.filter((c) => Math.abs(c.cyl.Radius() - ref.radius) <= tol && c.hi > ref.lo + tol && c.lo < ref.hi - tol).sort((x, y) => x.lo - y.lo);
+  const covers = stacked.length > 1 && stacked[0].lo <= ref.lo + tol && stacked.at(-1).hi >= ref.hi - tol && stacked.every((c, k) => k === 0 || Math.abs(c.lo - stacked[k - 1].hi) <= tol);
   const byNearness = found.sort((x, y) => x.off - y.off);
   const other = byNearness.find((c) => Math.abs(c.cyl.Radius() - byNearness[0].cyl.Radius()) > 1e-4); // (the two halves of one wall are one wall: only a wall of another size can be the rival)
   if (!whole && !covers && other && other.off < byNearness[0].off * 1.5) throw new Error("round face not found (two walls are about as near to where it was: the model changed since this step was made)"); // (better no answer than the wrong wall)
