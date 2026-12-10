@@ -9825,3 +9825,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2520 — 2026-12-10 — directive
 > yes lets solve slicer ring and slower retries
 (asks to remove the thin ring left on the end face by the limited round, and to make the retries of `approximateRound` cheaper)
+
+## in_2521 — 2026-12-10 — approval
+> yes do 1 and 2 together
+(approves the targeted run of the edge-round tests and the look into why model_92's s_008 errors at the current code)
