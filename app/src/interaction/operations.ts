@@ -642,8 +642,8 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
   if ((kind === "move" || kind === "rotate") && parts.length === 1 && parts[0]!.kind === "plane" && !!parts[0]!.section) return { ok: true, op: { ...base, parts: [parts[0]!.ref], target: "sheet", from: [0, 0, 0] } };
   // a corner, an edge or a face of the body (not the whole body): it takes the corners it is made of with it and the body is shaped (`dec_direct_shape_editing`)
   if ((kind === "move" || kind === "rotate") && parts.length && !parts.some((p) => p.kind === "body") && parts.every((p) => p.origin === "body")) {
-    if (kind === "rotate" && parts.length === 1 && wholeWall(parts[0]!)) return { ok: false, why: "a round wall turned about its own axis is the same wall: move it sideways, push or pull it to change its diameter, or turn the whole body" };
-    const wall = kind === "move" && parts.length === 1 ? wholeWall(parts[0]!) : null;
+    if (kind === "rotate" && parts.length === 1 && wholeWall(parts[0]!, scene)) return { ok: false, why: "a round wall turned about its own axis is the same wall: move it sideways, push or pull it to change its diameter, or turn the whole body" };
+    const wall = kind === "move" && parts.length === 1 ? wholeWall(parts[0]!, scene) : null;
     if (wall) {
       // a whole round wall with no sketch figure behind it is moved by its own surface (`dec_surfaces_by_geometry`, `in_2395`): the arrows are on the wall's middle, the step moves it sideways
       const wdir: Vec3 = wall.dir ?? (wall.axis === 0 ? [1, 0, 0] : wall.axis === 1 ? [0, 1, 0] : [0, 0, 1]);
@@ -867,14 +867,19 @@ function roundPullOf(scene: Scene, c: NonNullable<Op["curved"]>): Op["edit"] {
 /** The lasting names of the edges of a fillet or chamfer, joined by `;` and in the order of its parts (empty where an edge has none): kept in the step so it finds its edges after an earlier step is changed. */
 const stableEdges = (scene: Scene, refs: readonly Ref[]): Record<string, string> => { const names = refs.map((r) => { const p = scene.parts[r]; return p?.kind === "line" && p.stable ? p.stable : ""; }); return names.some(Boolean) ? { enames: names.join(";") } : {}; };
 /** The whole round wall (a post or a hole along a world axis) of a face of the body, or none (a piece of a wall, a fillet, a turned wall about a tilted axis): what the Mover can carry by its own surface. */
-function wholeWall(p: Part): Curved | null {
+function wholeWall(p: Part, scene?: Scene): Curved | null {
   if (p.kind !== "plane" || p.origin !== "body") return null;
   if (p.curved) return p.curved;
+  if (scene && faceEdit(scene, p.ref)?.kind === "edgeSize") return null; // (a round or a chamfer belongs to its edge, `dec_rounds_belong_to_edges`)
   if (!p.rounded || !p.round || !p.radius || !p.mesh || p.mesh.length < 9) return null;
   if (!/^CYLIND/i.test(p.rounded)) return null; // (a round wall: not a fillet's or a chamfer's, which belong to their edges; a piece of a wall is refused by the kernel)
   const axisDir: Vec3 = p.round.dir ?? (p.round.axis === 0 ? [1, 0, 0] : p.round.axis === 1 ? [0, 1, 0] : [0, 0, 1]);
   let lo = Infinity, hi = -Infinity;
   for (let i = 0; i + 2 < p.mesh.length; i += 3) { const h = dot([p.mesh[i]!, p.mesh[i + 1]!, p.mesh[i + 2]!], axisDir); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+  // all the way round: the area of the mesh is the wall's (a piece of a wall or the quarter of a round is not carried by itself)
+  let area = 0;
+  for (let i = 0; i + 8 < p.mesh.length; i += 9) { const a: Vec3 = [p.mesh[i]!, p.mesh[i + 1]!, p.mesh[i + 2]!]; area += Math.hypot(...cross(sub([p.mesh[i + 3]!, p.mesh[i + 4]!, p.mesh[i + 5]!], a), sub([p.mesh[i + 6]!, p.mesh[i + 7]!, p.mesh[i + 8]!], a))) / 2; }
+  if (!(hi > lo) || Math.abs(area - 2 * Math.PI * p.radius * (hi - lo)) > 0.03 * area) return null;
   return { axis: p.round.axis, ...(p.round.dir ? { dir: p.round.dir } : {}), center: p.round.center, radius: p.radius, lo, hi, convex: p.round.convex };
 }
 /** The step that moves a round wall sideways by `v` along `dir` (the part along its axis changes nothing): a pull step with a move, made before the rounds that follow, as a pull is (`dec_one_pull_push`). */

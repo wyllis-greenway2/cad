@@ -1408,8 +1408,10 @@ const OPS = {
     if (Math.hypot(...d) < 1e-9) return { kind: "solid", shape: t };
     const R = exact.radius, h = exact.hi - exact.lo;
     const tool = (c) => { const at = [...c]; at[ax] = exact.lo; return revolved([[0, 0], [R, 0], [R, h], [0, h]], ax, at); };
-    const old = tool(exact.center), now = tool(exact.center.map((v, i) => v + d[i]));
-    const shape = convex ? t.cut(old).fuse(now) : t.fuse(old).cut(now);
+    const old = tool(exact.center);
+    const move = (v) => v.translate(d);
+    // what is inside the wall goes with it: a post takes its material (a pocket or a hollow in it too), a hole takes its empty space
+    const shape = convex ? t.cut(old).fuse(move(t.intersect(old))) : t.fuse(old).cut(move(old.cut(t)));
     // the wall keeps its name where it goes (`o1`: the line of its axis now, `facenames.mjs`)
     return { kind: "solid", shape, pulled: { cyl: true, o: [...exact.center], o1: exact.center.map((v, i) => v + d[i]), n: [0, 1, 2].map((k) => (k === ax ? 1 : 0)), r0: R, r1: R } };
   },
