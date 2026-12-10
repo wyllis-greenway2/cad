@@ -3,7 +3,7 @@
 // circle (a post, or the wall of a hole) changes that circle's radius, so a chamfer on its rim goes with it. Where the step that made the face cannot be told, the old way (a prism) is used.
 import { TAU } from "../operation/regions.ts";
 import type { Ref } from "../shared/ref.ts";
-import { dot, sub, scale, cross, normalize } from "../math/vec.ts";
+import { dot, sub, add, scale, cross, normalize } from "../math/vec.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene, Figure } from "../operation/scene.ts";
 import { figureRefs, figuresOf, figureDepths } from "../operation/scene.ts";
@@ -515,7 +515,40 @@ export function figureBehindFace(scene: Scene, selection: readonly Ref[]): Ref[]
   const f = scene.parts[selection[0]!];
   if (f?.kind !== "plane" || f.origin !== "body") return null;
   const e = faceEdit(scene, f.ref);
-  if (e?.kind !== "radius") return null;
+  if (e?.kind !== "radius") return f.curved ? bulgeFigureBehind(scene, f.curved) : null;
   const c = scene.parts[e.circle];
   return c?.kind === "circle" && c.origin === "drawn" ? [c.ref] : null;
+}
+
+/**
+ * The figure (or figures, cut each way from one plane) whose wall this round face is when the figure was drawn as arcs of a given bulge (a circle that a face's edge cut, so no circle is left, `in_2376`): the parts of the one extruded figure that has such an
+ * arc with the face's radius, its axis along the sketch's normal and its middle on the face's axis. Moving that figure moves the wall. None is not found.
+ */
+function bulgeFigureBehind(scene: Scene, c: Curved): Ref[] | null {
+  const found: Ref[][] = [];
+  for (const st of scene.steps) {
+    if (st.type !== "extrude") continue;
+    const back = bodyToSketch(scene, st);
+    const cb = curvedBack(back, c);
+    const refs = figureRefs(st);
+    const hit = refs.some((r) => {
+      const l = scene.parts[r];
+      if (l?.kind !== "line" || !l.bulge || l.center || l.spline || l.exact) return false;
+      const [a, b] = [scene.parts[l.a], scene.parts[l.b]];
+      const pl = l.plane ? scene.parts[l.plane] : undefined;
+      if (a?.kind !== "corner" || b?.kind !== "corner" || !pl || pl.kind !== "plane") return false;
+      const n = normalOfPlane(pl);
+      const ax: Vec3 = cb.dir ?? (cb.axis === 0 ? [1, 0, 0] : cb.axis === 1 ? [0, 1, 0] : [0, 0, 1]);
+      if (Math.abs(Math.abs(dot(n, ax)) - 1) > 1e-5) return false;
+      const beta = Math.abs(l.bulge), chord = Math.hypot(...sub(b.at, a.at));
+      const sag = beta * chord, radius = ((chord / 2) ** 2 + sag * sag) / (2 * sag); // (the bulge is the arc's height over its chord)
+      if (!near(radius, cb.radius, 2e-3)) return false;
+      const m = scale(add(a.at, b.at), 0.5), off = sub(cb.center, m);
+      const along = dot(off, sub(b.at, a.at)) / (chord || 1), across = Math.hypot(...sub(off, scale(ax, dot(off, ax)))); // (the middle lies on the chord's bisector, the right distance from its middle)
+      return Math.abs(along) < 2e-3 && Math.abs(across - Math.abs(radius - sag)) < 2e-3;
+    });
+    if (hit) found.push(refs.filter((r) => scene.parts[r]?.origin === "drawn"));
+  }
+  // a wall cut from both sides of one sketch plane (two steps, one each way) is one wall: both figures move together
+  return found.length ? [...new Set(found.flat())] : null;
 }

@@ -9271,3 +9271,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2378 — 2026-12-10 — approval
 > yes, write the amendment and build the sign change
 (answers the proposal of rules 7 and 8 with their first numbers; the look change is not asked for yet)
+
+## in_2379 — 2026-12-10 — question
+> @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/5e0778e3-model_71.json" Can you see what happend from the model?
+(attaches the model where moving a hole's wall is refused)
