@@ -9582,3 +9582,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2459 — 2026-12-10 — question
 > why on earth would there ever be an edge without a name?
+
+## in_2460 — 2026-12-10 — authored
+> I had the top face selected and typed 1
+(answers what was selected and typed when the hollow of model_86.json was slow and failed)
