@@ -122,6 +122,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   }
   if ((i.type === "click" || i.type === "dragEnd") && next.snapped.length) next = { ...next, snapped: [] };
   if (next.bodySnap.length && !next.drag) next = { ...next, bodySnap: [] };
+  if (next.session.message?.endsWith("Exit sketch closes it.") && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, session: { ...next.session, message: null } }; // (the note that a sketch is open gives way to what is selected, which may offer another sketch, `in_2397`)
   if (next.offersAll && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, offersAll: false }; // (the whole list was asked for that selection, `in_1926`)
   if (next.resume && !RESUMING.has(i.type)) next = { ...next, resume: null }; // only a click, or moving the view, keeps "sketching goes on" waiting for a vertex
   // the hidden sketch of a plane is shown while a tool begun on the edge of a body sketches in it (`in_211`)
