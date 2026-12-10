@@ -58,7 +58,7 @@ export function flatStretch(mesh: DrawnMesh, face: readonly number[], n: Vec3): 
   };
   const want = box((i) => [face[3 * i]!, face[3 * i + 1]!, face[3 * i + 2]!], face.length / 3);
   const size = Math.max(...[0, 1, 2].map((k) => want[3 + k]! - want[k]!));
-  const tol = Math.max(0.02, 2e-3 * size);
+  const tol = Math.max(0.05, 0.02 * size); // (a round edge drawn as a polygon is short of the true circle by a hundredth of its radius or so, and the scene and the picture do not use the same polygon)
   const d0 = face[0]! * n[0] + face[1]! * n[1] + face[2]! * n[2];
   const v = mesh.vertices, nr = mesh.normals;
   const groups = new Map<number, number[]>(); // (by height along the normal, a thousandth of a millimetre)
