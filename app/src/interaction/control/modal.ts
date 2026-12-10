@@ -34,9 +34,9 @@ import type { Ref } from "../../shared/ref.ts";
 import { worldRef } from "../../shared/ref.ts";
 import { cutFillOf } from "../../operation/roundbody.ts";
 import { planeOf } from "../objects.ts";
-import { planeAcrossCurve } from "../curveplane.ts";
+import { planeAcrossCurve, planeTouchingFace } from "../curveplane.ts";
 import { sketchOfEdge } from "../../operation/edgesource.ts";
-import { sideOf, viewAxes, nearTolMm, basis } from "../camera.ts";
+import { position, sideOf, viewAxes, nearTolMm, basis } from "../camera.ts";
 import { seenIn } from "../picking.ts";
 import { putMatesBack, setMateValue } from "../mate.ts";
 import { mateStatus } from "../../operation/mates.ts";
@@ -488,6 +488,20 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   // Delete in the ring: what is selected, or, with nothing selected, the thing the right click was on (`in_1281`)
   if (id === "delete" && s0.menu?.over && !selectionOf(s0.session).length) return doDelete({ ...s0, session: { ...s0.session, click: { ...s0.session.click, selection: [s0.menu.over] } } });
   const s = s0.awaiting && !id.startsWith("why:") ? { ...s0, awaiting: null } : s0; // (another choice gives up the one that waited, `in_951`)
+  // a sketch begun on the round side of a body (selected): the flat plane that touches it where the pointer was last on it, else the part of it nearest the eye (`in_2400`)
+  if (!s.menu?.curve && (id === "sketch:open" || /^tool:(rect|circle|polygon|line|arc|spline)$/.test(id)) && selectionOf(s.session).length === 1 && !s.tool && !s.op) {
+    const sc = sceneOf(s.session), face = selectionOf(s.session)[0]!, fp = sc.parts[face];
+    if (fp?.kind === "plane" && fp.origin === "body" && (fp.curved || fp.rounded)) {
+      const eye = position(s.cam), mesh = (fp as { mesh?: number[] }).mesh ?? [];
+      let near: Vec3 | null = null, best = Infinity;
+      for (let k = 0; k + 2 < mesh.length; k += 3) { const q: Vec3 = [mesh[k]!, mesh[k + 1]!, mesh[k + 2]!]; const d = Math.hypot(q[0] - eye[0], q[1] - eye[1], q[2] - eye[2]); if (d < best) { best = d; near = q; } }
+      const point = s.hoverPoint && s.session.hover === face ? s.hoverPoint : near;
+      const made = point ? planeTouchingFace(sc, face, point) : null;
+      if (!made) return { ...s, menu: null, session: { ...s.session, message: "this round surface cannot be sketched on: click a flat face, or an edge" } };
+      const next = run({ ...s.session, click: { ...s.session.click, selection: [] } }, made.command);
+      return doRunAction({ ...s, session: { ...next, click: { ...next.click, selection: [made.plane] } }, menu: s.menu ? { ...s.menu, plane: made.plane } : s.menu }, id, now);
+    }
+  }
   // a sketch begun from the ring on a curve: the plane square to the curve at the point clicked is made, and the sketch is on it (`in_2400`)
   if (s.menu?.curve && (id === "sketch:open" || /^tool:(rect|circle|polygon|line|arc|spline)$/.test(id)) && selectionOf(s.session).every((r) => r === s.menu!.curve!.ref)) {
     const { plane, command } = planeAcrossCurve(sceneOf(s.session), s.menu.curve);

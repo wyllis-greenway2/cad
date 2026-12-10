@@ -9430,3 +9430,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2420 — 2026-12-10 — approval
 > build the occlusion ghost for hidden operations
 (asks to build the second part of rule 7: a ghost for an operation the body's moving cannot show because it is hidden behind a body)
+
+## in_2421 — 2026-12-10 — rejection
+> it doesn't work, I just extruded a cylinder, selected the side and started sketching on it and then nothing happened
+(the sketch on a curve built for in_2400 did nothing for the round side of a cylinder: it only took edges)
+
+## in_2422 — 2026-12-10 — approval
+> I will take your recommendation
+(answers the offer: the round side of a body takes a flat plane touching it at the clicked point, its normal the way the surface looks out there; edges keep the plane square to the curve)

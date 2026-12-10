@@ -3,7 +3,7 @@ import type { Vec3 } from "../math/vec.ts";
 import { add, sub, dot, cross, scale, normalize } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import { lookup, nextId } from "../operation/scene.ts";
-import { outlineOf } from "../operation/part.ts";
+import { outlineOf, roundOf } from "../operation/part.ts";
 import type { Command } from "../operation/commands.ts";
 import type { Ref } from "../shared/ref.ts";
 import { drawnRef } from "../shared/ref.ts";
@@ -59,4 +59,36 @@ export function planeAcrossCurve(scene: Scene, hit: CurveHit): { plane: Ref; com
   const u = normalize(cross(h, t)), v = cross(t, u); // (u x v = the curve's direction: the plane looks along the curve)
   const ref = drawnRef(nextId(scene, "p"));
   return { plane: ref, command: { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: false, at: hit.at, u, v } } };
+}
+
+/** Two directions across a normal: u x v = n. */
+function across(n: Vec3, hint: Vec3): { u: Vec3; v: Vec3 } {
+  const h: Vec3 = Math.abs(dot(n, hint)) < 0.9 ? hint : Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+  const u = normalize(cross(h, n)), v = cross(n, u);
+  return { u, v };
+}
+
+/**
+ * A round face of a body (the side of a cylinder, a ball) and a point on it: the flat plane that touches it there, its normal the way the face looks out at that point (`in_2400`); a drawn plane of its own.
+ * Null for a face that is not round, or has no radius known.
+ */
+export function planeTouchingFace(scene: Scene, face: Ref, point: Vec3): { plane: Ref; command: Command } | null {
+  const p = scene.parts[face];
+  if (!p || p.kind !== "plane" || p.origin !== "body") return null;
+  const r = roundOf(lookup(scene), face);
+  let at: Vec3, n: Vec3, hint: Vec3;
+  const ball = (p as { sphere?: Vec3 }).sphere;
+  if (r && r.normal && !ball) { // a cylinder's wall: out from its axis
+    const axis = normalize(r.normal), rel = sub(point, r.center), along = dot(rel, axis);
+    const radial = sub(rel, scale(axis, along));
+    if (Math.hypot(...radial) < 1e-9) return null;
+    n = normalize(radial); at = add(add(r.center, scale(axis, along)), scale(n, r.radius)); hint = axis;
+  } else if (ball && (p as { radius?: number }).radius) { // a ball: out from its middle
+    const d = sub(point, ball);
+    if (Math.hypot(...d) < 1e-9) return null;
+    n = normalize(d); at = add(ball, scale(n, (p as { radius: number }).radius)); hint = [0, 0, 1];
+  } else return null;
+  const { u, v } = across(n, hint);
+  const ref = drawnRef(nextId(scene, "p"));
+  return { plane: ref, command: { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: false, at, u, v } } };
 }
