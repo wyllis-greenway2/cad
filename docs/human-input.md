@@ -9493,3 +9493,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2436 — 2026-12-10 — approval
 > okay lets try it
 (answers the offer of a prototype: the base body plus the tool combined every frame, the hidden part of the tool drawn in blue by reversing the depth test)
+
+## in_2437 — 2026-12-10 — directive
+> if you hollow a cylinder without chamfers and then apply the chamfers to the corners manually it works. I just did it, then when you pull the walls the chamfers follow like they are supposed to.
