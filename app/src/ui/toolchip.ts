@@ -27,6 +27,13 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   leave.title = "Exit sketch: the view is whole again";
   leave.style.cssText = "display:none;border:0;border-radius:14px;padding:5px 12px;font:600 13px system-ui,sans-serif;background:#eef0f2;color:#2b2b2d;border:1px solid #cfd0d4;cursor:pointer;white-space:nowrap";
   leave.addEventListener("click", (e) => { e.stopPropagation(); exitSketch(); });
+  // while sketch mode is on the button breathes blue, slowly, so it is plain that a mode is open (`in_2397`); the blue is the selected blue
+  const pulse = document.createElement("style");
+  pulse.textContent = "@keyframes sketchBreath{0%,100%{box-shadow:0 0 0 0 rgba(26,184,179,0);background:#eef0f2}50%{box-shadow:0 0 0 4px rgba(26,184,179,.45);background:#d6f2f1}}";
+  document.head.appendChild(pulse);
+  leave.style.animation = "sketchBreath 2.6s ease-in-out infinite";
+  const sketchWords = document.createElement("span");
+  sketchWords.style.cssText = "display:none;font:600 13px system-ui,sans-serif;white-space:nowrap;color:#0f8f8b";
   // the cut view on and off while sketching (`in_1377`): the same cross section as the ring's, here along the sketch plane
   const cutB = round("section", "Cross section", cutView);
   cutB.style.display = "none";
@@ -37,7 +44,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   // Normal to (`in_2183`): the one operation that turns the view square to a plane, the same as the circle menu's
   const normalB = round("normalTo", "Normal to: turn the view square to the sketch plane (pressed again: the back)", normalTo);
   normalB.style.display = "none";
-  chip.append(icon, words, options, tick, x, cutB, offsetB, normalB, leave);
+  chip.append(icon, words, options, tick, x, cutB, offsetB, normalB, sketchWords, leave);
   host.appendChild(chip);
   const tickBase = tick.style.background;
   /** green, fading out: "this is there to press" (`in_283`) */
@@ -66,7 +73,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
     } else {
       slot.leave("tool"); win.style.display = "none";
       words.style.whiteSpace = "nowrap"; words.style.flex = ""; options.style.flexWrap = ""; options.style.padding = "";
-      chip.append(icon, words, options, tick, x, cutB, offsetB, normalB, leave);
+      chip.append(icon, words, options, tick, x, cutB, offsetB, normalB, sketchWords, leave);
     }
   };
   /** more than this many options, or this many letters in them, do not fit a strip: the operation is a window */
@@ -78,9 +85,11 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
     /** Tell the page how tall the strip stands, so the status line and the X Y Z row keep above it. */
     publish(): void { document.documentElement.style.setProperty("--bar-h", `${(chip.parentElement ?? chip).offsetHeight}px`); },
     /** The tool that is on (its icon key and the words for the tooltip; `made` figures so far, `drawing` one half drawn), or an operation open that is applied with the check; or null. */
-    update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean } | null, confirm: { kind: string; label: string; text?: string } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true): boolean {
+    update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean } | null, confirm: { kind: string; label: string; text?: string } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true, sketchName: string | null = null): boolean {
       const on = confirm ?? tool;
       leave.style.display = sketching ? "inline-block" : "none";
+      sketchWords.style.display = sketching ? "inline" : "none";
+      if (sketching) sketchWords.textContent = sketchName ?? "";
       cutB.style.display = sketching ? "flex" : "none";
       normalB.style.display = sketching ? "flex" : "none";
       offsetB.style.display = sketching ? "flex" : "none";

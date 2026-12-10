@@ -516,7 +516,8 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   }
   // the eye (`in_1387`): one thing. In sketch mode it turns the cut along the plane on and off; otherwise it puts a cross section plane on what is selected
   if (id === "view:eye") {
-    if (s.sketchOn) return { ...s, menu: null, sketchOn: s.sketchOn.off ? (({ off: _off, ...rest }) => rest)(s.sketchOn) : { ...s.sketchOn, off: true } };
+    // something selected: the cross section goes on it, sketch mode or not (`in_2397`: it does not disturb the sketch; the bar's cut icon is the sketch's own cut); nothing selected while sketching: the sketch's cut is turned
+    if (s.sketchOn && !selectionOf(s.session).length) return { ...s, menu: null, sketchOn: s.sketchOn.off ? (({ off: _off, ...rest }) => rest)(s.sketchOn) : { ...s.sketchOn, off: true } };
     return doPlaneNew({ ...s, menu: null }, true);
   }
   const closed = { ...s, menu: null };

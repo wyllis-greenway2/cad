@@ -257,6 +257,8 @@ export interface Frame {
   /** the sketching tool that is on, for the pill at the top (`in_193`) */
   /** the view is cut along the plane being sketched on, until Exit sketch (`in_1375`) */
   sketching: boolean;
+  /** while sketching: the name of the sketch that is open (what is drawn now belongs to it), shown next to Exit sketch (`in_2397`); a plane with nothing drawn yet is a new sketch */
+  sketchName: string | null;
   /** while sketching: whether the view is cut along the plane (the bar's cut icon switches it) */
   sketchCut: boolean;
   /** while sketching: the view is kept square to the plane (the bar's button, `in_1385`) */
@@ -505,7 +507,7 @@ function continueNote(s: AppState): Notice | null {
   const ofRegion = (): { id: string; plane: string } | null => { const ks = [...regionSketches(sc, sel)]; const pl = ks.length === 1 ? planeOfSketch(sc, ks[0]!) : null; return pl ? { id: ks[0]!, plane: pl } : null; };
   const chosen = sel.length && sel.every((r) => sc.parts[r]?.origin === "drawn") ? sketchOfSelection(sc, sel) ?? ofRegion() : null;
   if (chosen) {
-    if (s.sketchOn?.edit?.id === chosen.id) return null; // (that sketch is the open one: nothing to offer)
+    if (openId === chosen.id) return null; // (that sketch is the open one, opened with Edit or drawn in now: nothing to offer, `in_2397`)
     // another sketch while one is open (`in_2151`): the bar names it and offers to edit it instead; what was drawn in the new sketch stays where it is
     const open = s.sketchOn ? " (the sketch open now stays as it is)" : "";
     return { kind: "status", text: `${sketchLabel(chosen.id, sc)}, on ${planeWords(chosen.plane)}${open}`, action: { label: "Edit sketch", title: "Draw in this sketch: the view turns square to its plane, and what is drawn belongs to it", intent: { type: "panelRow", id: `sk:${chosen.id}`, act: "edit" } } };
@@ -661,6 +663,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     cut: s.cut ? { parts: cutParts(sceneOf(s.session), s.cut), join: s.cut.join } : null, // (the bodies as they are, not as the preview of the cut shows them)
     confirm: s.awaiting && !s.op && !s.tool && !s.repeat ? { kind: s.awaiting.icon, label: s.awaiting.label, text: s.awaiting.why.charAt(0).toUpperCase() + s.awaiting.why.slice(1) } : s.picking && !s.op && !s.tool && !s.repeat ? { kind: s.picking.kind, label: OPEN_LABELS[s.picking.kind] ?? s.picking.kind, text: s.picking.why ? s.picking.why.charAt(0).toUpperCase() + s.picking.why.slice(1) : "Click what it needs" } : s.moverSphere && moverOp(s) && !s.tool ? { kind: "orient", label: "Orient the mover", text: "Orient the mover" } : s.cut ? { kind: "subtract", label: "Cut" } : s.tool ? null : s.repeat && !s.op ? { kind: s.repeat.op.kind, label: OPEN_LABELS[s.repeat.op.kind] ?? s.repeat.op.kind } : s.op && s.op.kind !== "dimension" ? { kind: s.op.kind, label: OPEN_LABELS[s.op.kind] ?? s.op.kind } : autoRoundOp(s) ? { kind: "edge", label: OPEN_LABELS.edge ?? "edge" } : !s.op && !s.picking && !s.repeat && !s.cut && similarOf(s) ? { kind: "similar", label: "Select similar", text: `${similarOf(s)!.count} similar ${similarOf(s)!.noun}${similarOf(s)!.count === 1 ? "" : "s"}` } : null,
     sketching: !!s.sketchOn,
+    sketchName: s.sketchOn ? ((id) => (id ? sketchLabel(id, sc) : "New sketch"))(s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null) : null,
     sketchCut: !!s.sketchOn && !s.sketchOn.off,
     unclipped: unclippedOf(s),
     tool: s.tool ? { kind: s.tool.kind, label: ({ rect: "Rectangle", circle: "Circle", polygon: "Polygon", line: "Line", arc: "Curve", spline: "Spline", cam: "Cam", trim: "Trim", gear: "Gear", model: "Model" } as const)[s.tool.kind], made: s.tool.made ?? 0, drawing: s.tool.points.length > 0, done: (s.tool.made ?? 0) > 0 && s.tool.points.length === 0 } : null,
