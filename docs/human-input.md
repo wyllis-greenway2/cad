@@ -9793,3 +9793,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2512 — 2026-12-10 — directive
 > lets move to body splits
 (asks to move on from the volume losses to the pulls that split a body)
+
+## in_2513 — 2026-12-10 — directive
+> limit the round to the flat's width
+(answers the open question of Handoff 2070: when the region round of a fillet is bigger than the flat face it runs on, it is limited to the flat's width)

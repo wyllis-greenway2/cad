@@ -1486,8 +1486,9 @@ const OPS = {
           // else (`in_379`): together with the fewest of the edges that meet it at its ends, which the kernel needs rounded with it; only for a step made that way (`corner` on the step: the step said so when it was made, so a later change cannot start it rounding another edge) where they meet at a corner it cannot blend alone
           const more = neighbours && op.corner && set ? withNeighbours(t, set, size, op.mode) : null;
           if (more) { note = more.note; return more.shape; }
-          const approx = neighbours && op.corner && set ? approximateRound(t, set, size, op.mode, stationsFor(size)) : null; // (the last thing tried, in the retry made with corner: the neighbours come first)
-          if (approx) { note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} could not be made by the kernel, so it was made as a region that follows the edge (the faces beside it are taken as flat across it: approximate, and it can take noticeably less than a true round where the faces curve strongly across its size)`; return approx; }
+          const lim = { limited: false };
+          const approx = neighbours && op.corner && set ? approximateRound(t, set, size, op.mode, stationsFor(size), lim) : null; // (the last thing tried, in the retry made with corner: the neighbours come first)
+          if (approx) { note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} could not be made by the kernel, so it was made as a region that follows the edge (the faces beside it are taken as flat across it: approximate, and it can take noticeably less than a true round where the faces curve strongly across its size)${lim.limited ? "; where a flat face is narrower than the size it was made as wide as the flat (in_2513)" : ""}`; return approx; }
           throw e;
         }
         const sizes = new Map();
@@ -2351,23 +2352,31 @@ function mixedRound(t, set, list, size, mode, stations) {
 }
 
 /** Every edge of `set` made by `curvedRegion` from the body as it was, all cut or added; null if any cannot be. */
-function approximateRound(t, set, size, mode, stations) {
+function approximateRound(t, set, size, mode, stations, info = {}) {
   const byEdge = new Map();
   for (const f of facesOf(t)) for (const e of edgesOf(f)) byEdge.set(e.hashCode, [...(byEdge.get(e.hashCode) ?? []), { f, rev: e.wrapped.Orientation() === getOC().TopAbs_Orientation.TopAbs_REVERSED }]); // (the edge as the face's own outline has it: forward or reversed)
-  const tools = [];
-  for (const e of edgesOf(t).filter((x) => set.has(x.hashCode))) {
-    let r = null;
-    const here = byEdge.get(e.hashCode) ?? [];
-    try { r = curvedRegion(t, e, here.map((x) => x.f), here.map((x) => x.rev), size, mode, stations); } catch { r = null; }
-    if (!r) return null;
-    tools.push(r);
+  // a round limited to the width of a flat face ends exactly where the flat ends, at the edge of the next face, and the kernel's boolean does not always take a tool that touches that edge exactly (it comes back invalid): then the width is
+  // taken a hair short, a little more each time (`in_2513`; the hair is left as a strip of the face that is not seen)
+  for (const scale of [1, 1 - 1e-5, 1 - 3e-5, 1 - 1e-4, 1 - 1e-3]) {
+    const tools = [];
+    let limited = false;
+    for (const e of edgesOf(t).filter((x) => set.has(x.hashCode))) {
+      let r = null;
+      const here = byEdge.get(e.hashCode) ?? [];
+      try { r = curvedRegion(t, e, here.map((x) => x.f), here.map((x) => x.rev), size, mode, stations, scale); } catch { r = null; }
+      if (!r) return null;
+      if (r.limited) limited = true;
+      tools.push(r);
+    }
+    if (!tools.length) return null;
+    try {
+      let made = t;
+      for (const { tool, convex } of tools) made = convex ? made.cut(tool) : made.fuse(tool);
+      if (isValidSolid(made) && measureVolume(made) > 1e-6 && Math.abs(measureVolume(made) - measureVolume(t)) > 1e-9 * measureVolume(t)) { if (limited) info.limited = true; return made; }
+    } catch { /* (the next scale) */ }
+    if (!limited) return null; // (nothing was limited: another scale would give the same tools)
   }
-  if (!tools.length) return null;
-  try {
-    let made = t;
-    for (const { tool, convex } of tools) made = convex ? made.cut(tool) : made.fuse(tool);
-    return isValidSolid(made) && measureVolume(made) > 1e-6 && Math.abs(measureVolume(made) - measureVolume(t)) > 1e-9 * measureVolume(t) ? made : null;
-  } catch { return null; }
+  return null;
 }
 
 /**
@@ -2382,7 +2391,7 @@ function approximateRound(t, set, size, mode, stations) {
  * (a concave one). It is exact where the faces are planes along the edge and near it where they curve slowly across the size; it is the last thing tried, for an edge the kernel cannot round, a rim a region cannot make
  * and an edge between faces that are not flat and not a round wall (a cone, a sphere, a torus, a free surface). A closed edge is made in two halves. Null if it cannot be made.
  */
-function curvedRegion(t, e, fs, revs, size, mode, stations) {
+function curvedRegion(t, e, fs, revs, size, mode, stations, scale = 1) {
   if (fs.length !== 2) return null;
   const dotp = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -2405,9 +2414,39 @@ function curvedRegion(t, e, fs, revs, size, mode, stations) {
     const ey = unit([a[1][0] - a[0][0] * cosA, a[1][1] - a[0][1] * cosA, a[1][2] - a[0][2] * cosA]);
     return { P, a, alpha, cosA, ex: a[0], ey, normal: cross3(a[0], ey), convex: dotp(norm[0], a[1]) < 0 };
   };
+  const info = { limited: false };
+  // how far a flat face runs from the edge at P in the direction d (in the face, away from the edge) to the next edge of its outline: Infinity for a face that is not flat or when the outline is not met. The outline is walked in steps (a change of
+  // side of the line through P along d), the place where it changes found by halving on the edge itself, so a round outline gives its width, not the width to a chord
+  const flatWidth = (f, P, d) => {
+    if (f.geomType !== "PLANE") return Infinity;
+    const nf = f.normalAt(P);
+    const m = unit(cross3([nf.x, nf.y, nf.z], d));
+    if (!m) return Infinity;
+    const g = (x, u) => { const q = x.pointAt(u); return [dotp(m, [q.x - P.x, q.y - P.y, q.z - P.z]), dotp(d, [q.x - P.x, q.y - P.y, q.z - P.z])]; };
+    let best = Infinity;
+    for (const x of edgesOf(f)) {
+      if (x.hashCode === e.hashCode) continue;
+      const n = 96;
+      let prev = g(x, 0);
+      for (let k = 1; k <= n; k++) {
+        const cur = g(x, k / n);
+        if (prev[0] * cur[0] <= 0 && (Math.abs(prev[0]) > 1e-9 || Math.abs(cur[0]) > 1e-9)) {
+          let [lo, hi, glo] = [(k - 1) / n, k / n, prev[0]];
+          for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; const gm = g(x, mid)[0]; if (glo * gm <= 0) hi = mid; else { lo = mid; glo = gm; } }
+          const s = g(x, (lo + hi) / 2)[1];
+          if (s > 1e-6 && s < best) best = s;
+        }
+        prev = cur;
+      }
+    }
+    return best;
+  };
   const section = (fr, sz) => {
     let reach = mode === "chamfer" ? sz : sz / Math.tan(fr.alpha / 2);
     let radius = sz;
+    // a flat face is only so wide where the round runs on it (`in_2513`): the round is limited to that width, so its tool does not go on past the flat into what is beside it (the rim of a round made before it) and leave a sliver of the face behind
+    const width = Math.min(...fs.map((f, i) => flatWidth(f, fr.P, fr.a[i])));
+    if (reach > width + 1e-9) { reach = width * scale; radius = mode === "chamfer" ? sz : reach * Math.tan(fr.alpha / 2); info.limited = true; }
     if (!fr.convex) {
       // added material past the end of the faces would stand out as a wing: no further than the faces go from the edge here (taken from the corners of each face)
       const far = fs.map((f, i) => { let m = 0; for (const p of faceVertices(f)) m = Math.max(m, dotp(fr.a[i], [p.x - fr.P.x, p.y - fr.P.y, p.z - fr.P.z])); return m; });
@@ -2440,7 +2479,7 @@ function curvedRegion(t, e, fs, revs, size, mode, stations) {
     const piece = sections[0].loftWith(sections.slice(1), { ruled: false });
     ring = ring ? ring.fuse(piece) : piece;
   }
-  return ring ? { tool: ring, convex } : null;
+  return ring ? { tool: ring, convex, limited: info.limited } : null;
 }
 
 function rimFaces(e, fs) {
