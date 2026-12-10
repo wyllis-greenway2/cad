@@ -421,6 +421,19 @@ function inAxisFrame(t, ref, fn) {
   return out;
 }
 
+/** Whether a round face of a solid is a wall with the air inside its cylinder (a hole, a notch, a channel), not a post or a rounded corner. */
+function concaveWall(f) {
+  if (!/^CYLINDR/.test(f.geomType)) return false;
+  const cy = f._geomAdaptor().Cylinder();
+  const [L, D] = [cy.Location(), cy.Axis().Direction()];
+  const pt = f.pointOnSurface(0.25, 0.5);
+  const nn = f.normalAt(pt);
+  const o = [pt.x - L.X(), pt.y - L.Y(), pt.z - L.Z()];
+  const along = o[0] * D.X() + o[1] * D.Y() + o[2] * D.Z();
+  const radial = [o[0] - along * D.X(), o[1] - along * D.Y(), o[2] - along * D.Z()];
+  return nn.x * radial[0] + nn.y * radial[1] + nn.z * radial[2] < 0;
+}
+
 /** A full round (cylindrical) face described by ref = { axis, center (on the axis, at its low end), radius, lo, hi }; returns { face, convex }. */
 function findCylinder(shape, ref) {
   const tol = 1e-3;
@@ -1067,6 +1080,7 @@ const OPS = {
     const mine = new Set(edgesOf(best).map((e) => e.hashCode));
     const next = facesOf(t).filter((f) => f.hashCode !== best.hashCode && edgesOf(f).some((e) => mine.has(e.hashCode)));
     if (!next.length) throw new Error("this face has no neighbours to extend");
+    const sweptFace = next.some(concaveWall) ? basicFaceExtrusion(best, new Vector(n.map((v) => v * dist))) : null; // (made first: what follows hands the face back to the kernel)
     const b = bounds(t);
     const big = Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]) * 2 + Math.abs(dist) + 50;
     const slab = (p, m, from, to) => {
@@ -1144,10 +1158,17 @@ const OPS = {
       return { kind: "solid", shape: mineAt >= 0 ? makeCompound([...lumps.filter((_, i) => i !== mineAt), ...made.solids]) : made, pulled };
     }
     const groups = new Map();
+    let sweepOnly = false;
     for (const f of next) { const w = wireOf(f); groups.set(w, [...(groups.get(w) ?? []), f]); }
     for (const [w, fs] of groups) {
       if (w < 0) {
-        for (const f of fs) { region = region.intersect(sideOf(f, false)); if (!(measureVolume(region) > 1e-6)) break; }
+        for (const f of fs) {
+          // a round wall on the outline of the face with the air inside it (a notch or a channel along the edge, `in_2413`): the inside of its cylinder is air, not new material. Carried on, it need not meet the
+          // moved plane at all (a scoop along the edge), so the face's own outline, swept along the normal, bounds the new material there
+          if (concaveWall(f)) { sweepOnly = true; continue; }
+          region = region.intersect(sideOf(f, false));
+          if (!(measureVolume(region) > 1e-6)) break;
+        }
       } else {
         // a hole in the face (or a post standing on it): what is inside it is taken out of the new material
         let hole = null;
@@ -1156,6 +1177,7 @@ const OPS = {
       }
       if (!(measureVolume(region) > 1e-6)) break;
     }
+    if (sweepOnly && sweptFace) region = region.intersect(sweptFace);
     const left = measureVolume(region);
     if (!(left > 1e-6)) {
       if (dist > 0) return { kind: "solid", shape: t }; // the neighbours have met: nothing more to add, and nothing is wrong
