@@ -9311,3 +9311,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2389 — 2026-12-10 — approval
 > yes run a page check on moving a sketch plane
 (answers the offer of one targeted page check: a sketch, Edit sketch, then a move of its plane)
+
+## in_2390 — 2026-12-10 — directive
+> it happens when the sketch is on a body face, also just try all the situations where we think a sketch should move on the plane and make sure it does
+(answers which case fails: a sketch on a body face; authorizes a page check of every situation where a sketch should move with its plane)
