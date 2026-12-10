@@ -1069,6 +1069,44 @@ const OPS = {
       const material = hole ? !below : below; // (round a hole the new material is on the side the wall faces away from: the hole is the side it faces)
       return material ? slab([fc.x, fc.y, fc.z], m, -big, 0) : slab([fc.x, fc.y, fc.z], m, 0, big);
     };
+    // Round walls tangent to the face on the body's side (a stadium's flat side, a rounded block's): carried on as cylinders they never meet the moved plane, so pulled out nothing would be added. They move with the side
+    // instead (`dec_one_pull_push`, `in_2363`): the body is stretched along the normal at the level of the walls' axes, where each wall's tangent is parallel to the normal, so what they sweep is straight and smooth, the
+    // walls keep their size, and what lies beyond that level (the walls' far halves and what is on them) moves whole. A push is the same stretch the other way.
+    const tangentWalls = next.filter((f) => wireOf(f) < 0 && /^CYLINDR/.test(f.geomType)).map((f) => {
+      const cy = f._geomAdaptor().Cylinder();
+      const [L, D, R] = [cy.Location(), cy.Axis().Direction(), cy.Radius()];
+      const along = (L.X() - c.x) * n[0] + (L.Y() - c.y) * n[1] + (L.Z() - c.z) * n[2]; // where its axis is, from the face along the normal
+      return { along, R, tangent: Math.abs(D.X() * n[0] + D.Y() * n[1] + D.Z() * n[2]) < 1e-6 && Math.abs(along + R) < 1e-5 * Math.max(1, R) };
+    }).filter((a) => a.tangent);
+    if (tangentWalls.length) {
+      const levels = tangentWalls.map((a) => a.along);
+      if (Math.max(...levels) - Math.min(...levels) > 1e-5 * Math.max(1, ...tangentWalls.map((a) => a.R))) throw new Error("the round walls beside this face are not centred level with each other, so they cannot move with it");
+      const level = levels[0];
+      const P = [c.x + n[0] * level, c.y + n[1] * level, c.z + n[2] * level];
+      const lumps = lumpsOf(t);
+      const mineAt = lumps.length > 1 ? lumps.findIndex((l) => facesOf(l).some((f) => f.hashCode === best.hashCode)) : -1;
+      const base = mineAt >= 0 ? lumps[mineAt] : t;
+      let d = dist;
+      if (d < 0) { // (a push cannot take more than lies below the walls' level: it stops with a sliver of body left, so nothing fails)
+        const bb = bounds(base);
+        let low = 0;
+        for (const x of [bb.min[0], bb.max[0]]) for (const y of [bb.min[1], bb.max[1]]) for (const z of [bb.min[2], bb.max[2]]) low = Math.min(low, (x - P[0]) * n[0] + (y - P[1]) * n[1] + (z - P[2]) * n[2]);
+        d = Math.max(d, low * 0.999);
+      }
+      const lower = base.intersect(slab(P, n, -big, d < 0 ? d : 0));
+      const upper = base.intersect(slab(P, n, 0, big)).translate([n[0] * d, n[1] * d, n[2] * d]);
+      let made = lower;
+      if (d > 0) { // (the gap the upper part leaves is filled by the body's section at that level, drawn out along the normal)
+        for (const f of facesOf(lower)) {
+          const fnorm = f.normalAt();
+          if (f.geomType === "PLANE" && Math.abs((f.center.x - P[0]) * n[0] + (f.center.y - P[1]) * n[1] + (f.center.z - P[2]) * n[2]) < 1e-6 && Math.abs(fnorm.x * n[0] + fnorm.y * n[1] + fnorm.z * n[2]) > 1 - 1e-6) made = made.fuse(basicFaceExtrusion(f, new Vector(n.map((v) => v * d))));
+        }
+      }
+      made = made.fuse(upper);
+      if (!(measureVolume(made) > 1e-6)) throw new Error("the face could not be moved with the round walls beside it");
+      pulled.dist = d;
+      return { kind: "solid", shape: mineAt >= 0 ? makeCompound([...lumps.filter((_, i) => i !== mineAt), ...made.solids]) : made, pulled };
+    }
     const groups = new Map();
     for (const f of next) { const w = wireOf(f); groups.set(w, [...(groups.get(w) ?? []), f]); }
     for (const [w, fs] of groups) {
