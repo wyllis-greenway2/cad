@@ -25,7 +25,10 @@ const holeGeom = strip(new THREE.CylinderGeometry(4, 4, H + 2, Math.max(16, seg 
 const hole = new Brush(holeGeom); hole.position.set(-8, 0, H / 2); hole.updateMatrixWorld();
 const t0 = performance.now();
 const baseBody = ev.evaluate(base, hole, SUBTRACTION);
+baseBody.updateMatrixWorld();
 baseBody.geometry = strip(baseBody.geometry);
+baseBody.geometry.applyMatrix4(baseBody.matrixWorld); // (the boolean answers in the first brush's own frame: put it in the world, or it is drawn ten below the tool)
+baseBody.position.set(0, 0, 0); baseBody.quaternion.identity(); baseBody.scale.set(1, 1, 1); baseBody.updateMatrixWorld();
 baseBody.prepareGeometry();
 const baseTris = baseBody.geometry.index ? baseBody.geometry.index.count / 3 : baseBody.geometry.attributes.position.count / 3;
 const baseMs = performance.now() - t0;

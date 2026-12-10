@@ -9504,3 +9504,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2439 — 2026-12-10 — rejection
 > okay now it never shows the amber line at all, not even when I focus the input and type a value
 (the pull's measured line, shown only on focus, never showed)
+
+## in_2440 — 2026-12-10 — directive
+> try the stencil boolean for the push
+(answers the offer for the one expensive case of the prototype: a whole face pushed in, which the CPU boolean made slow)
