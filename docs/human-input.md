@@ -9458,3 +9458,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2427 — 2026-12-10 — approval
 > yes run the model_74 check
 (answers the offer to re-run the model_74 reversal check after the join-then-cut change)
+
+## in_2428 — 2026-12-10 — question
+> okay now does it only show ghosts when doing occluded operations?
+(asks whether the ghost is now drawn only for an operation that is hidden)
+
+## in_2429 — 2026-12-10 — directive
+> okay can we just have it so that the ghost that needs to show for non occluded objects just looks like the actual body, and if it is occluded then it looks like the blue ghost
+(answers in_2428: where a ghost is still needed, it has the body's look when the operation can be seen, and the blue ghost when it is hidden)

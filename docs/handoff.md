@@ -7439,3 +7439,6 @@ Correction to the last handoff: the human did not report that going 3D drops the
 
 ## Handoff 2012
 `in_2427`: model_74 check after the join-then-cut change (Handoff 1999): same numbers as before. File as is 21533.29; block with its scoop 56312.76; front pulled to y 14.15 then top pulled to 39.6 gives 56312.76 exactly, no errors; front push by 3 gives 18859.88. The reversal still holds.
+
+## Handoff 2013
+`in_2428`, `in_2429`: one rule for the ghosts that are still needed. **Typecheck, `check_docs`, `check_spec` only; no page check, no test run.** `frame.ts`: `hiddenOperation` now sits on `hiddenPoints` (the memo and the ray test), and `hiddenGhost` samples the centres of any ghost's own triangles. `withGhost`: a round wall (`op.curved`) is hidden or not by that test: hidden, the teal ghost (also when the picture's wall is being moved: a hole's wall inside the body); not hidden, the picture moving when it was found, else a ghost with `look: "body"` (the body's see-through look, `view.ts` already drew it); the hollow ghost keeps its body look (the body is see-through then). A revolve is lines, unchanged. **Not checked in a page:** whether a hole's wall counts as hidden at usual angles, and the look of the body-look ghost for a round wall when the face is not found. The 30%/15% thresholds are still the AI's guess.
