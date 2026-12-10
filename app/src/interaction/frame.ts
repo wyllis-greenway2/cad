@@ -1002,7 +1002,10 @@ function toolOf(s: AppState, answer: KernelResult["mesh"] | null): { tool: ToolF
   } else {
     if (!op.normal || !flatFace(s)) return null; // (flatFace has found the face's triangles as the scene had them before the step)
     const g = flatFaceMemo!;
-    const rst = boolean && baseMesh && op.value > 0 ? regionState(op, before, baseMesh) : null; // (a pull from the kernel's own region, `dec_tool_region`; null for what it does not cover and `failed` for what the kernel makes no region of: the sampled tool below)
+    // (the face with what the pull carries, found once for the picture of the body as it was; used below by the sampled tool, and here to tell a face that carries a round or a chamfer)
+    if (boolean && baseMesh && (!sweepMemo || sweepMemo.mesh !== baseMesh || sweepMemo.tris !== g.tris || sweepMemo.n !== op.normal.join(","))) sweepMemo = { mesh: baseMesh, tris: g.tris, n: op.normal.join(","), found: sweepOf(baseMesh, g.tris, op.normal, op.kind === "pushpull") };
+    const carries = !!(boolean && baseMesh && sweepMemo?.found?.slope); // (a round or a chamfer on the face's edge goes with it: the region is the plain piece and leaves it behind, so the pull is drawn as the push is, by the sampled tool, `in_2536`, `dec_tool_region` rule 4)
+    const rst = boolean && baseMesh && op.value > 0 && !carries ? regionState(op, before, baseMesh) : null; // (a pull from the kernel's own region, `dec_tool_region`; null for what it does not cover and `failed` for what the kernel makes no region of: the sampled tool below)
     if (rst?.status === "ready") {
       const pb0 = prismBase(g.tris, op.normal);
       drop = pb0 ? prismDrop(pb0) : null; dropKey = `g|${g.tris.slice(0, 3).join(",")}|${g.tris.length}|${op.normal.join(",")}`;
@@ -1016,7 +1019,6 @@ function toolOf(s: AppState, answer: KernelResult["mesh"] | null): { tool: ToolF
       dropKey = "w";
     } else {
       // the face with what the pull carries (`dec_one_pull_push`: a chamfer or a round on its edge is made again on the moved face), found in the picture of the body as it was, and the lean of the walls beside it; a face not found in it is the scene's face alone
-      if (boolean && baseMesh && (!sweepMemo || sweepMemo.mesh !== baseMesh || sweepMemo.tris !== g.tris || sweepMemo.n !== op.normal.join(","))) sweepMemo = { mesh: baseMesh, tris: g.tris, n: op.normal.join(","), found: sweepOf(baseMesh, g.tris, op.normal, op.kind === "pushpull") };
       const sw = boolean && baseMesh && sweepMemo ? sweepMemo.found : null;
       const faceTris = sw ? sw.tris : g.tris;
       if (!prismMemo || prismMemo.tris !== faceTris || prismMemo.mesh !== baseMesh) {

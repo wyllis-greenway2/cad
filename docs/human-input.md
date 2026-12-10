@@ -9885,3 +9885,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2535 — 2026-12-10 — directive
 > okay its better, the pull still doesn't render the same as the push. The push seems to move the fillet and everything inward, but pulling outward doesn,t on the first pull, it appears to be its own piece being pulled, the second pull acts different and more normal
 (with two screenshots of `model_97`: a push at 18.6 with the round carried inward; a pull at 22.07 with a plain block standing out of the wall, the old round under it, and the kernel's message that the fillet was made as a region)
+
+## in_2536 — 2026-12-10 — approval
+> option 1 sounds good, but is this the system that will stay synced with the kernel well because it uses kernal inputs?
+(option 1: a pull of a face that carries a round or a chamfer is drawn by the sampled tool, as a push is; the question was answered: no, the sampled tool starts from the kernel's picture but works the moved shape out itself)
