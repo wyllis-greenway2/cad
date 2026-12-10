@@ -9921,3 +9921,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2544 — 2026-12-10 — approval
 > yes build it please
 (approves building the proposal of `in_2543` as a prototype and running it in a headless page on `model_97` and `model_90` to measure the lag and check the look)
+
+## in_2545 — 2026-12-10 — question
+> so its not using any other preview type at all anymore? not even the mesh type?
+(answered: with `?preview=kernel` only the kernel's answers are drawn, the pulled face's points carried between them; hollow's ghost and whole-body moves are as before)
+
+## in_2546 — 2026-12-10 — directive
+> @"/root/.claude/uploads/85be8141-4132-502c-a700-69c17c3ec386/f7694403-Screencast_from_2026-12-10_20-27-47.webm" look at the bottom edge of this fillet curve, it has a spike sticking out of it in flashes as I full the face
+(a screen recording, `Screencast_from_2026-12-10_20-27-47.webm`)
