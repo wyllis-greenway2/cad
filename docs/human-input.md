@@ -9590,3 +9590,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2461 — 2026-12-10 — question
 > [Image: source: /tmp/claude-0/-home-user-cad/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/images/4.png] @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/6341b849-model_88.json" Anyway aside more testing, are there any known issues we have or does the system look good? Also what is going on here? if I try to chamfer this cylinder edge, it goes into working forever and never does anything
 (a screenshot and model_88: a cylinder (rotated five times, pulled walls, two tiny fillets on its top rim) with the Fillet / Chamfer bar open and "Working..." shown)
+
+## in_2462 — 2026-12-10 — directive
+> We have a rule that if you start sketching on a body surface it can use the body edges to interact with the sketch to help close the sketch, however this works on both body surfaces and open air enclosed by body surfaces, for example if you have a ring, then sketch a line through the ring, I would expect that two halves of the ring would be selectable to extrude but the to half circles of air in the center would not be. Does that make sense?
+(states a rule for sketches on a body face: the body's edges close a sketch's regions only where the face has material; the air inside a hole, such as the middle of a ring, makes no region to pick or extrude)
