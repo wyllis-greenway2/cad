@@ -9422,3 +9422,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2418 — 2026-12-10 — approval
 > go ahead
 (sends `model_75.json` and answers the offer of one scratch diagnostic of why the stretch is refused on that face)
+
+## in_2419 — 2026-12-10 — approval
+> build the occlusion ghost for hidden operations
+(asks to build the second part of rule 7: a ghost for an operation the body's moving cannot show because it is hidden behind a body)

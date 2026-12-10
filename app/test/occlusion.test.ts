@@ -1,49 +1,34 @@
-// The axis labels' "is the model in front" test and the picking of a face's triangles give the answer the plain way gives (`in_784`): only faster.
+// A ghost is drawn for an operation that cannot be seen (`dec_arrow_ghost` rule 7, second part, `in_2385`): the share of sample points that a triangle of the picture hides from the eye.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { register } from "node:module";
+import { hiddenShare } from "../src/interaction/occlusion.ts";
 
-register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, n) { if (s.includes("?url")) return { url: "data:text/javascript,export default 'x'", shortCircuit: true }; return n(s, c); }`));
-const THREE = await import("three");
-const { anyHit } = await import("../src/ui/world.ts");
+/** A box from -1 to 1 on every axis, 12 triangles. */
+function box(): { vertices: Float32Array; triangles: Uint32Array } {
+  const v: number[] = [];
+  for (const z of [-1, 1]) for (const y of [-1, 1]) for (const x of [-1, 1]) v.push(x, y, z);
+  const q = (a: number, b: number, c: number, d: number): number[] => [a, b, c, a, c, d];
+  return { vertices: Float32Array.from(v), triangles: Uint32Array.from([...q(0, 1, 3, 2), ...q(4, 5, 7, 6), ...q(0, 1, 5, 4), ...q(2, 3, 7, 6), ...q(0, 2, 6, 4), ...q(1, 3, 7, 5)]) };
+}
 
-function rng(seed: number) { let x = seed; return () => { x = (x * 1664525 + 1013904223) % 4294967296; return x / 4294967296; }; }
-
-test("a ray is found to meet a mesh before its far end exactly when three says so, for each side a material draws", () => {
-  for (const side of [THREE.FrontSide, THREE.BackSide, THREE.DoubleSide]) {
-    // a lumpy mesh of a few thousand triangles, moved and turned, so that the chunks' boxes and the matrix are in play
-    const g = new THREE.SphereGeometry(10, 64, 48);
-    const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side }));
-    mesh.position.set(3, -2, 5);
-    mesh.rotation.set(0.4, 0.7, -0.2);
-    mesh.updateMatrixWorld(true);
-    const r = rng(7 + side);
-    const caster = new THREE.Raycaster();
-    let hits = 0, total = 0;
-    for (let i = 0; i < 600; i++) {
-      const o = new THREE.Vector3((r() - 0.5) * 60, (r() - 0.5) * 60, (r() - 0.5) * 60);
-      const aim = new THREE.Vector3((r() - 0.5) * 30, (r() - 0.5) * 30, (r() - 0.5) * 30);
-      const d = aim.clone().sub(o);
-      const len = d.length();
-      caster.set(o, d.normalize());
-      caster.far = len * (0.3 + 1.4 * r());
-      const want = caster.intersectObject(mesh, false).length > 0;
-      assert.equal(anyHit(caster, mesh), want, `ray ${i}, side ${side}`);
-      total++; if (want) hits++;
-    }
-    assert.ok(hits > 60 && hits < total - 60, `${hits} of ${total} rays meet it: both answers are tried`);
-  }
+test("[in_2385] a point behind a body is hidden, a point in front of it is not, and one on its surface is not", () => {
+  const eye: [number, number, number] = [0, -10, 0];
+  assert.equal(hiddenShare(eye, [[0, 5, 0]], box(), null, 0.05), 1, "behind the box");
+  assert.equal(hiddenShare(eye, [[0, -5, 0]], box(), null, 0.05), 0, "in front of the box");
+  assert.equal(hiddenShare(eye, [[0, -1, 0]], box(), null, 0.05), 0, "on the face the eye sees");
 });
 
-test("what is not a plain mesh is asked of three, and a mesh with no index is as good as one with", () => {
-  const caster = new THREE.Raycaster();
-  caster.set(new THREE.Vector3(0, 0, 20), new THREE.Vector3(0, 0, -1));
-  caster.far = 100;
-  const box = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 4).toNonIndexed(), new THREE.MeshBasicMaterial());
-  box.updateMatrixWorld(true);
-  assert.equal(anyHit(caster, box), true);
-  const away = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 4), new THREE.MeshBasicMaterial());
-  away.position.set(50, 0, 0); away.updateMatrixWorld(true);
-  assert.equal(anyHit(caster, away), false);
-  assert.equal(anyHit(caster, new THREE.Group()), false);
+test("[in_2385] the share is of the points, and a point inside the body is hidden by it", () => {
+  const eye: [number, number, number] = [0, -10, 0];
+  assert.equal(hiddenShare(eye, [[0, 5, 0], [0, -5, 0], [0, 0, 0], [0, -4, 0]], box(), null, 0.05), 0.5);
+});
+
+test("[in_2385] the picture as the stretch draws it is what hides: a face moved out of the way no longer hides", () => {
+  const eye: [number, number, number] = [0, -10, 0];
+  const b = box();
+  const moved = new Uint8Array(8);
+  for (let i = 0; i < 8; i++) if (b.vertices[3 * i + 1] === -1) moved[i] = 1; // (the face the eye sees)
+  assert.equal(hiddenShare(eye, [[0, 0, 0]], b, null, 0.05), 1);
+  assert.equal(hiddenShare(eye, [[0, 0, 0]], b, { moved, shift: [0, 0.5, 0] }, 0.05), 1, "the face is still in front of the point, a little deeper");
+  assert.equal(hiddenShare(eye, [[0, 0, 0]], b, { moved, shift: [0, 3, 0] }, 0.05), 0, "pushed past the point, nothing is in front of it but the body's other faces, which are behind");
 });

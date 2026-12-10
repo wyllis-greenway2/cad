@@ -18,7 +18,7 @@ import { normalOfPlane } from "../operation/part.ts";
 import { planeOf } from "./objects.ts";
 import type { Plane } from "../operation/part.ts";
 import type { Camera } from "./camera.ts";
-import { offsetOf, sideOf, nearTolMm, projector, eyeDistance, basis } from "./camera.ts";
+import { offsetOf, sideOf, nearTolMm, projector, eyeDistance, basis, position as eyeAt } from "./camera.ts";
 import { dot, cross, normalize, add, sub, scale } from "../math/vec.ts";
 import { apply } from "../operation/commands.ts";
 import { outlineOf } from "../operation/part.ts";
@@ -51,6 +51,7 @@ import { sweepChips } from "./sweep.ts";
 import { sizeKinds, optionsOf, similarOf, autoRoundOp } from "./options.ts";
 import { noticesOf, SLOW_ANSWER_MS } from "./notice.ts";
 import { flatStretch, radialStretch, type Stretch } from "./stretch.ts";
+import { hiddenShare, HIDDEN_MAX_TRIANGLES, HIDDEN_ON } from "./occlusion.ts";
 import { sketchOfSelection, planeOfSketch, sketchIdOf } from "../operation/ownership.ts";
 import type { Notice } from "./notice.ts";
 import type { Option } from "./options.ts";
@@ -611,7 +612,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const annotationsPresent = !busy; // (the bubbles are the only user of `avoid`: none are shown while a tool or operation runs)
   const listOpen = s.panel === "history" || s.panel === "sketches" || s.panel === "bodies"; // (the list the notice points at is open: the sketch's row is there to see, `in_2003`)
   const stretchNow = shown ? stretchOf(s, outcome.kernel?.mesh ?? null) : null;
-  const previewNow = mergedGuides(withMeasure(withGhost(previewFor(sc, s.tool), s, shown && !outcome.kernel?.stale ? outcome.kernel?.mesh ?? null : null, !!stretchNow) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : moveArrows.length ? { segments: [], guides: moveArrows, circle: null, cursor: null } : null), armed || typing || !!(s.drag && "handle" in s.drag) ? measureLine(shownOp, s.grab) : null)); // (drawn above the notices: a ghost on the screen is the answer to the pointer, so the working sign keeps away while one is shown, `dec_arrow_ghost`)
+  const previewNow = mergedGuides(withMeasure(withGhost(previewFor(sc, s.tool), s, shown && !outcome.kernel?.stale ? outcome.kernel?.mesh ?? null : null, !!stretchNow && !hiddenOperation(s, stretchNow)) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : moveArrows.length ? { segments: [], guides: moveArrows, circle: null, cursor: null } : null), armed || typing || !!(s.drag && "handle" in s.drag) ? measureLine(shownOp, s.grab) : null)); // (drawn above the notices: a ghost on the screen is the answer to the pointer, so the working sign keeps away while one is shown, `dec_arrow_ghost`)
   return {
     scene: sc,
     mesh: outcome.kernel?.mesh ?? null,
@@ -939,6 +940,42 @@ function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3
  * The drawn body moved by a pending pull or wall size (`dec_arrow_ghost` rule 7, step one): the points of the picture that the face (or the round wall) is made of go where the dragged value puts them. Worked out once for a picture and
  * an operation; each frame only the amount changes. Null for anything else, and for a face the picture does not show in one plane or whose neighbours are not straight along the pull: the old ghost is drawn then.
  */
+/**
+ * Is the operation that the body's own picture is showing mostly hidden from the eye (`dec_arrow_ghost` rule 7, second part)? Then the ghost is drawn as well, since the body moving cannot be seen. A few points of what the pull takes or gives (the face as it
+ * lies now and half way to it) are each tested from the eye against the picture as drawn. The test is made for a clear step of the value or the eye, not every frame; it turns on at `HIDDEN_ON` and off at half of it, so it does not blink.
+ */
+let hiddenMemo: { key: string; on: boolean; of: string } | null = null;
+function hiddenOperation(s: AppState, st: Stretch): boolean {
+  const op = s.op;
+  if (!op || st.mode !== "shift" || !op.normal || !op.value) return false;
+  const mesh = st.mesh as { vertices: Float32Array; triangles: Uint32Array };
+  if (mesh.triangles.length / 3 > HIDDEN_MAX_TRIANGLES) return false;
+  const of = opKey(op);
+  const flat = flatGhost(s);
+  const g = flatGhostMemo;
+  if (!flat || !g || !g.tris.length) return false;
+  const size = Math.max(1, Math.hypot(...[0, 1, 2].map((k) => { let [a, b] = [Infinity, -Infinity]; for (let i = k; i < g.tris.length; i += 3) { a = Math.min(a, g.tris[i]!); b = Math.max(b, g.tris[i]!); } return b - a; })));
+  const eye = eyeAt(s.cam);
+  const stepV = Math.max(0.25, 0.04 * size), stepE = Math.max(0.5, 0.03 * eyeDistance(s.cam));
+  const key = `${of}|${Math.round(op.value / stepV)}|${eye.map((x) => Math.round(x / stepE)).join(",")}`;
+  if (hiddenMemo && hiddenMemo.key === key) return hiddenMemo.on;
+  const was = hiddenMemo && hiddenMemo.of === of ? hiddenMemo.on : false;
+  // sample points: the centres of up to 24 triangles of the face, at the end of the pull and half way
+  const count = g.tris.length / 9, stride = Math.max(1, Math.floor(count / 24));
+  const points: Vec3[] = [];
+  for (let k = 0; k < count; k += stride) {
+    const c = [0, 0, 0];
+    for (let j = 0; j < 3; j++) for (let a = 0; a < 3; a++) c[a] = c[a]! + g.tris[9 * k + 3 * j + a]! / 3;
+    for (const f of [0.5, 1]) points.push(add(c as unknown as Vec3, scale(op.normal, op.value * f)));
+  }
+  const moved = new Uint8Array(mesh.vertices.length / 3);
+  for (const i of st.indices) moved[i] = 1;
+  const share = hiddenShare(eye, points, mesh, { moved, shift: scale(op.normal, st.by) }, 0.01 * size + 0.05);
+  const on = share >= HIDDEN_ON ? true : share < HIDDEN_ON / 2 ? false : was;
+  hiddenMemo = { key, on, of };
+  return on;
+}
+
 let stretchMemo: { mesh: object; key: string; found: { indices: Int32Array; shown: number } | null } | null = null;
 function stretchOf(s: AppState, mesh: KernelResult["mesh"] | null): Stretch | null {
   const op = s.op;
