@@ -9248,3 +9248,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2373 — 2026-12-10 — directive
 > shouldn't we fix the root cause? we shouldn't be able to get cylinders in a bad state just by adjusting their diameter should we?
 (answers the proposal to fall back to sweeping the face when the fuse is invalid: wants the cause fixed, not the symptom)
+
+## in_2374 — 2026-12-10 — approval
+> yes, check those other places for the same seam mismatch
+(answers the open point of Handoff 1971: whether other tools built to coincide with an existing wall have the same fault)
