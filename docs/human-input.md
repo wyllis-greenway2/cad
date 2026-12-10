@@ -9801,3 +9801,35 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2514 — 2026-12-10 — directive
 > leave it as it is
 (answers whether to keep hunting why the naming pass and the step's input differ on a wall's extent: no, the wall matcher and the tie refusal stand as they are)
+
+## in_2515 — 2026-12-10 — question
+> Check out this video
+(two screen recordings with `model_93` and `model_94`: the pull of a pocket's wall shows a teal plane floating out with no fill, a grey wedge, and a very tall thin spike; `model_94`'s release leaves the model unchanged)
+
+## in_2516 — 2026-12-10 — question
+> is this operating on our new preview system?
+(asks whether the videos show the region preview; answered: probably the old tool; the build in the next screenshot, `f9da2ac`, contains the region commit)
+
+## in_2517 — 2026-12-10 — question
+> maybe this is because we are using a mesh for preview? why dont we just use real surfaces?
+(answered: the region is the kernel's exact solid, the mesh only draws it; the old tool's guessing from the mesh is what spiked)
+
+## in_2518 — 2026-12-10 — question
+> I am still seeing lots of spikes and wedges, are you sure we arent still using the old system or meshes?
+(answered: not sure; offered a logging run or an on-screen indicator)
+
+## in_2519 — 2026-12-10 — approval
+> Yes run the logging check on model_93 and model_94
+(authorizes one logging run of the wall pull on the two models; temporary logs, reverted)
+
+## in_2520 — 2026-12-10 — directive
+> yes lets solve slicer ring and slower retries
+(asks to remove the thin ring left on the end face by the limited round, and to make the retries of `approximateRound` cheaper)
+
+## in_2521 — 2026-12-10 — directive
+> lets do the pocket floor pull
+(asks to find and fix the pull of a pocket floor that gave the same wrong volume on two floors)
+
+## in_2522 — 2026-12-10 — question
+> Why does it look so much like it is still a mesh, and why does it look so much like it still shoots off forever like the old one.
+(a new video of a pocket wall pull: a coarse curved piece and a very tall thin sheet; answered from the kernel's code: the region left out the scoop cut, and it was meshed coarsely)

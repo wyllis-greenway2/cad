@@ -1256,7 +1256,17 @@ const OPS = {
     }).filter((a) => a.tangent);
     const unlevel = tangentWalls.length > 1 && Math.max(...tangentWalls.map((a) => a.along)) - Math.min(...tangentWalls.map((a) => a.along)) > 1e-5 * Math.max(1, ...tangentWalls.map((a) => a.R));
     if (op.region && (unlevel || tangentWalls.length)) throw new Error("this face has no single region: the round walls beside it move with it"); // (the preview asks for the region alone, `dec_tool_region`)
-    if (unlevel) {
+    // A round that fills the corner between this face and a wall on the air side (the fillet of a pocket's floor: concave, its axis along the face and as far from it as its radius, on the side the face looks): the walls
+    // cannot be carried on to the moved plane (each cylinder taken as the bound of the slab left only the lens by its corner, and the cut of it took the body apart: a pocket floor with rounded edges pulled by 1.5 lost 1000 mm3,
+    // `in_2521`). The face is moved as one no step made is: its own prism added or taken, the rounds stay where they were
+    const cornerRounds = next.some((f) => {
+      if (!/^CYLINDR/.test(f.geomType) || wireOf(f) >= 0 || !concaveWall(f)) return false;
+      const cy = f._geomAdaptor().Cylinder();
+      const [L, D, R] = [cy.Location(), cy.Axis().Direction(), cy.Radius()];
+      const along = (L.X() - c.x) * n[0] + (L.Y() - c.y) * n[1] + (L.Z() - c.z) * n[2];
+      return Math.abs(D.X() * n[0] + D.Y() * n[1] + D.Z() * n[2]) < 1e-6 && Math.abs(along - R) < 1e-5 * Math.max(1, R);
+    });
+    if (unlevel || cornerRounds) {
       // walls beside the face whose axes are not level with each other cannot move with it (`in_2363`): the face's prism is added or taken, as a face no step made always was (`in_2417`)
       return { kind: "solid", shape: dist >= 0 ? t.fuse(earlyPrism, { optimisation: "commonFace" }) : meshedCut(t, earlyPrism), pulled };
     }
@@ -1326,7 +1336,7 @@ const OPS = {
       }
       for (const g of facesOf(t)) if (concaveWall(g)) scoops.push(sideOf(g, false)); // (cut after the material is joined on, not out of it first: the new cylinder face would lie on the old one, and the join was refused as invalid once the pull rose past the top of the scoop)
     }
-    if (op.region) return { kind: "solid", shape: region }; // (the region alone, before it is joined to the body or taken from it: what the preview of a pull is clipped from, `dec_tool_region`)
+    if (op.region) { let r = region; for (const tool of scoops) r = r.cut(tool); return { kind: "solid", shape: r }; } // (the region alone, before it is joined to the body or taken from it: what the preview of a pull is clipped from, `dec_tool_region`; the scoops are cut out of it as they are cut out of the joined body below: without them it is a slab that nothing bounds, `in_2522`)
     const left = measureVolume(region);
     if (!(left > 1e-6)) {
       if (dist > 0) return { kind: "solid", shape: t }; // the neighbours have met: nothing more to add, and nothing is wrong
@@ -2355,9 +2365,10 @@ function mixedRound(t, set, list, size, mode, stations) {
 function approximateRound(t, set, size, mode, stations, info = {}) {
   const byEdge = new Map();
   for (const f of facesOf(t)) for (const e of edgesOf(f)) byEdge.set(e.hashCode, [...(byEdge.get(e.hashCode) ?? []), { f, rev: e.wrapped.Orientation() === getOC().TopAbs_Orientation.TopAbs_REVERSED }]); // (the edge as the face's own outline has it: forward or reversed)
-  // a round limited to the width of a flat face ends exactly where the flat ends, at the edge of the next face, and the kernel's boolean does not always take a tool that touches that edge exactly (it comes back invalid): then the width is
-  // taken a hair short, a little more each time (`in_2513`; the hair is left as a strip of the face that is not seen)
-  for (const scale of [1, 1 - 1e-5, 1 - 3e-5, 1 - 1e-4, 1 - 1e-3]) {
+  // a round limited to the width of a flat face ends where the flat ends, at the edge of the next face, and the kernel's boolean takes that badly: a tool that ends exactly there came back invalid (model_92: 1 and 1-1e-4 invalid, 1-1e-5 valid),
+  // one that stops a hair short leaves a strip of the face, a ring about 2e-5 wide. A tool that goes a little past (0.2 per cent of the width, about 3 micrometres) took the whole flat in the tries made and left only a speck of it (a lens
+  // 4 mm long and under a micrometre thick, `in_2520`), and it was valid on the first try; the others are for when it is not, each costing a boolean (a second or two)
+  for (const scale of [1.002, 1.004, 1.009, 1, 1 - 1e-5, 1 - 1e-4]) {
     const tools = [];
     let limited = false;
     for (const e of edgesOf(t).filter((x) => set.has(x.hashCode))) {

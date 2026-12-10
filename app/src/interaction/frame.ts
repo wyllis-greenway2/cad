@@ -53,7 +53,7 @@ import { sizeKinds, optionsOf, similarOf, autoRoundOp } from "./options.ts";
 import { noticesOf, SLOW_ANSWER_MS } from "./notice.ts";
 import { prismBase, prismTool, tubeTool, revolveTool, regionTool, prismDrop, tubeDrop, keysDrop, type ToolFrame, type PrismBase, type ToolShape } from "./toolpreview.ts";
 import { sweepOf, revolveOf } from "./lean.ts";
-import { regionFor, identityOf } from "./regions.ts";
+import { regionFor } from "./regions.ts";
 import type { Step } from "../operation/scene.ts";
 import { neighbourSurfaces, surfacePoint, type Surface, type FaceRecord } from "./neighbours.ts";
 import { sketchOfSelection, planeOfSketch, sketchIdOf } from "../operation/ownership.ts";
@@ -943,7 +943,9 @@ function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3
 function regionShape(op: Op, before: Session, baseMesh: NonNullable<KernelResult["mesh"]>): ToolShape | null {
   if (op.kind !== "pushpull" || op.edit || op.curved || !op.normal || !op.origin || !(op.value! > 0) || (op.faces && op.faces.length > 1)) return null;
   const scene = sceneOf(before);
-  const key = `${identityOf(scene)}|${op.parts.join(",")}|${op.normal.join(",")}|${op.origin.join(",")}`;
+  // (the key is what the steps say, not the scene's object: the scene is made again whenever the kernel answers, which it does on every move of the arrow, and a key that changed with it asked for the region on every frame and never held it, `dec_tool_region`)
+  const steps = scene.steps;
+  const key = `${steps.length}|${steps.map((x) => x.id).join(",")}|${steps.slice(-4).map((x) => JSON.stringify(x.params)).join("|")}|${op.parts.join(",")}|${op.normal.join(",")}|${op.origin.join(",")}`;
   const st = regionFor(key, () => regionGraph(scene, op, baseMesh));
   return st && st.status === "ready" ? regionTool(st.mesh, op.normal, op.origin, op.value!) : null;
 }
