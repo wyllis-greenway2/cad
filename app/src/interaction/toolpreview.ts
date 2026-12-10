@@ -117,8 +117,9 @@ export function prismBase(face: readonly number[], n: Vec3): PrismBase | null {
  * The tool of a flat face moved by `value` along its normal. A pull (value > 0) is material from the face's plane to the new face; a push (value < 0) is the volume the face sweeps into the body, made `eps` bigger than the face's own
  * footprint, a hair out of the face's plane and a hair past the far end, so that its faces never lie on the body's: a boolean of faces that lie on each other is slow on a processor and breaks the stencil's count on the graphics card.
  * `lean`: where a point of the face's outline goes for each unit of height along the normal, when the wall beside it leans (null for all straight along the normal).
+ * `slide`: where a point of the outline is at a height, on the surfaces beside it (`neighbours.ts`: the face's moved plane meets them); null for a point with none, which uses `lean`. A wall that is curved is made of `slices` strips.
  */
-export function prismTool(b: PrismBase, value: number, eps: number, lean: ((p: number) => Vec3 | null) | null, epsTop = eps): ToolShape {
+export function prismTool(b: PrismBase, value: number, eps: number, lean: ((p: number) => Vec3 | null) | null, epsTop = eps, slide: ((p: number, h: number) => Vec3 | null) | null = null, slices = 1): ToolShape {
   const n = b.n;
   const cut = value < 0;
   const hi = cut ? epsTop : value, lo = cut ? value - eps : 0;
@@ -126,26 +127,30 @@ export function prismTool(b: PrismBase, value: number, eps: number, lean: ((p: n
   const N = b.pts.length / 3;
   const at = (p: number, h: number): Vec3 => {
     const o = b.out[p]!, k = grow * b.miter[p]!, d = lean ? lean(p) : null;
+    const sl = slide ? slide(p, h) : null;
+    if (sl) return [sl[0] + o[0] * k, sl[1] + o[1] * k, sl[2] + o[2] * k];
     const x = b.pts[3 * p]! + o[0] * k, y = b.pts[3 * p + 1]! + o[1] * k, z = b.pts[3 * p + 2]! + o[2] * k;
     return d ? [x + d[0] * h, y + d[1] * h, z + d[2] * h] : [x + n[0] * h, y + n[1] * h, z + n[2] * h];
   };
   const pos: number[] = [];
   const tri = (a: Vec3, c: Vec3, d: Vec3): void => { pos.push(a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]); };
   const mv: number[] = [], mvl: number[] = [];
-  const top: Vec3[] = [], bot: Vec3[] = [];
-  for (let p = 0; p < N; p++) { top.push(at(p, hi)); bot.push(at(p, lo)); }
+  const S = Math.max(1, slices);
+  const rows: Vec3[][] = [];
+  for (let i = 0; i <= S; i++) { const h = lo + ((hi - lo) * i) / S, row: Vec3[] = []; for (let p = 0; p < N; p++) row.push(at(p, h)); rows.push(row); }
+  const top = rows[S]!, bot = rows[0]!;
   for (let k = 0; k < b.tris.length; k += 3) {
     const [a, c, d] = [b.tris[k]!, b.tris[k + 1]!, b.tris[k + 2]!];
     tri(top[a]!, top[c]!, top[d]!); // faces along n
     if (!cut) mv.push(...top[a]!, ...top[c]!, ...top[d]!);
     if (cut) { tri(bot[a]!, bot[d]!, bot[c]!); mv.push(...bot[a]!, ...bot[d]!, ...bot[c]!); } // (a pull has no floor: it stands on the body, and the floor would lie on the body's face)
   }
-  for (const [a, c] of b.edges) { tri(bot[a]!, bot[c]!, top[c]!); tri(bot[a]!, top[c]!, top[a]!); }
+  for (const [a, c] of b.edges) for (let i = 0; i < S; i++) { const [r0, r1] = [rows[i]!, rows[i + 1]!]; tri(r0[a]!, r0[c]!, r1[c]!); tri(r0[a]!, r1[c]!, r1[a]!); }
   const lines: number[] = [];
   const seg = (p: Vec3, q: Vec3): void => { lines.push(p[0], p[1], p[2], q[0], q[1], q[2]); };
   for (const [a, c] of b.edges) { seg(top[a]!, top[c]!); if (cut) seg(bot[a]!, bot[c]!); const [q, r] = cut ? [bot[a]!, bot[c]!] : [top[a]!, top[c]!]; mvl.push(...q, ...r); }
   const done = new Set<number>();
-  for (const [a, c] of b.edges) for (const p of [a, c]) if (b.corner[p] && !done.has(p)) { done.add(p); seg(cut ? bot[p]! : at(p, 0), top[p]!); }
+  for (const [a, c] of b.edges) for (const p of [a, c]) if (b.corner[p] && !done.has(p)) { done.add(p); for (let i = 0; i < S; i++) seg(i === 0 && !cut ? at(p, 0) : rows[i]![p]!, rows[i + 1]![p]!); }
   return { kind: cut ? "cut" : "add", positions: Float32Array.from(pos), lines: Float32Array.from(lines), moving: Float32Array.from(mv), movingLines: Float32Array.from(mvl) };
 }
 

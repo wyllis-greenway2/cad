@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { prismBase, prismTool, tubeTool, revolveTool } from "../src/interaction/toolpreview.ts";
+import { surfacePoint, type Surface } from "../src/interaction/neighbours.ts";
 
 /** the volume a closed triangle soup holds (positive when the faces face outward) */
 function volume(p: Float32Array): number {
@@ -56,4 +57,23 @@ test("[in_2448] a wall with a chamfer on its rim is a closed ring of the profile
   const exact = Math.PI * (7 * 7 - 5 * 5) * 8 + (Math.PI * (6 * 6 - 4 * 4) * 2 + Math.PI * (7 * 7 - 5 * 5) * 2) / 2 - Math.PI * 0; // (the wall's ring, and the chamfer's between two cones)
   assert.ok(volume(t.positions) > 0 && Math.abs(volume(t.positions) - exact) / exact < 0.2);
   assert.ok(volume(revolveTool([[5, 0], [5, 8], [4, 10]], { axis: 0, centre: [0, 0, 0] }, 2, "add", 0.03)!.positions) > 0);
+});
+
+test("[in_2484] a point of the outline moves onto the surface beside it: a cylinder's wall is met at its intersection, not on a straight slide", () => {
+  // the notch wall x = 37.54 pulled in along -x; its side edge sits on a cylinder of radius 12.5 about the z axis through (29.54, 27.89)
+  const cyl: Surface = { kind: "cyl", axis: 2, c: [29.54, 27.89, 0], r: 12.5 };
+  const y0 = 27.89 - Math.sqrt(12.5 * 12.5 - 8 * 8);
+  const p: [number, number, number] = [37.54, y0, 20];
+  const q = surfacePoint(p, -13, [1, 0, 0], [0, -1, 0], [cyl]);
+  assert.ok(Math.abs(q[0] - 24.54) < 1e-9, "it moved the full height along the pull");
+  assert.ok(Math.abs(Math.hypot(q[0] - 29.54, q[1] - 27.89) - 12.5) < 1e-6, "and it is on the cylinder");
+  assert.equal(q[2], 20);
+  // a plane at 45 degrees beside it: the outline goes along it
+  const plane: Surface = { kind: "plane", n: [Math.SQRT1_2, -Math.SQRT1_2, 0], d: 0 };
+  const r = surfacePoint([10, 10, 0], 5, [1, 0, 0], [0, -1, 0], [plane]);
+  assert.ok(Math.abs(r[0] - r[1]) < 1e-9 && Math.abs(r[0] - 15) < 1e-9, "on the plane, the full height along the pull");
+  // two surfaces: the corner is where the moved plane meets both
+  const wall: Surface = { kind: "plane", n: [0, 0, 1], d: 20 };
+  const c = surfacePoint([37.54, y0, 20], -13, [1, 0, 0], [0, -1, 0], [cyl, wall]);
+  assert.ok(Math.abs(c[2] - 20) < 1e-6 && Math.abs(Math.hypot(c[0] - 29.54, c[1] - 27.89) - 12.5) < 1e-6);
 });
