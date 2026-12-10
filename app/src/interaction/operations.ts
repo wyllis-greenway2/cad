@@ -152,10 +152,8 @@ export interface Op {
   edit?: FaceEdit;
   /** a fillet or chamfer face: there is no prism to fall back on */
   rounded?: boolean;
-  /** this time make the prism instead (the step that made the face could not take the size) */
+  /** this time reposition the face's surface instead (the step that made the face could not take the size) */
   noEdit?: boolean;
-  /** what pushing or pulling a flat face does (`in_405`): `move` (the default: the step that made the face changes), `extrude` (a prism of the face's outline is added or taken), `extend` (the face moves and its neighbours are carried on until they meet) */
-  faceKind?: "move" | "extrude" | "extend";
   /** a fillet of one edge whose size changes along it (`in_406`): `value` is the size at the start of the edge and `endTyped` (empty: the same) the size at its other end */
   /** what can be done to the edges chosen (`dec_edge_round_description`): which can be rounded, the sizes they can take, the largest size, the faces a first distance can lie along; made once by `startOp` */
   round?: RoundCaps;
@@ -270,8 +268,24 @@ export function canPickFor(scene: Scene, kind: OpKind, ref: Ref): boolean {
 function drawnFace(scene: Scene, parts: Part[]): Extract<Part, { kind: "face" }> | null {
   const first = parts[0];
   if (!first || parts.length !== 1) return null;
-  const f = first.kind === "face" ? first : scene.parts[objectOf(scene, first.ref)];
+  const f = first.kind === "face" ? first : (insideArc(scene, first) ?? scene.parts[objectOf(scene, first.ref)]);
   return f?.kind === "face" && f.origin === "drawn" ? f : null;
+}
+
+/**
+ * The face a piece of a circle (an arc about a centre, left where lines cut the circle) is the side of, when it is the side of more than one: the piece inside the circle, not the region outside that the same arc bounds.
+ * `objectOf` takes the first face that has the side, and for a circle drawn over the edge of a face that was the face around the circle, so picking the circle took the whole face with it, and the ghost of the cut showed it (`in_2364`).
+ */
+function insideArc(scene: Scene, side: Part): Extract<Part, { kind: "face" }> | null {
+  if (side.kind !== "line" || !side.center) return null;
+  const get = lookup(scene);
+  const [centre, a] = [pointOf(get, side.center), pointOf(get, side.a)];
+  if (!centre || !a) return null;
+  const radius = Math.hypot(...sub(a, centre));
+  const faces = Object.values(scene.parts).filter((f): f is Extract<Part, { kind: "face" }> => f.kind === "face" && f.origin === "drawn" && f.loop.includes(side.ref));
+  if (faces.length < 2) return null;
+  const inside = faces.filter((f) => loopPoints(get, f.loop, f.corners).every((q) => Math.hypot(...sub(q, centre)) <= radius * (1 + 1e-6) + 1e-6));
+  return inside.length === 1 ? inside[0]! : null;
 }
 
 /** Whatever drawn things are selected, as the parts that move and repeat together: a figure's corners, lines and circle, a selected line with its ends (and an arc's centre), a circle with its centre, a corner. Empty if anything selected is not drawn. */
@@ -1023,19 +1037,19 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
   }
   if (op.kind === "pushpull" && op.faces && op.faces.length > 1) {
     if (v === 0) return null;
-    return { type: "batch", commands: op.faces.map((f, k): Command => ({ type: "addStep", step: { id: `${id}f${k}`, type: "pushPull", parts: [op.parts[k]!], params: { depth: v, ...faceParams({ ...op, normal: f.normal, origin: f.origin }), ...stableName(scene, op.parts[k]), ...(op.faceKind === "extend" ? { extend: 1 } : {}) } } })) };
+    return { type: "batch", commands: op.faces.map((f, k): Command => ({ type: "addStep", step: { id: `${id}f${k}`, type: "pushPull", parts: [op.parts[k]!], params: { depth: v, ...faceParams({ ...op, normal: f.normal, origin: f.origin }), ...stableName(scene, op.parts[k]), extend: 1 } } })) };
   }
-  if (op.kind === "pushpull" && op.edit && !op.noEdit && (op.faceKind ?? "move") === "move") return v === 0 && !(op.edit.kind === "edgeSize" && op.roundMode && op.roundMode !== (op.edit.mode ?? "fillet")) ? null : editCommand(scene, op.edit, v ?? 0, op.roundMode);
+  if (op.kind === "pushpull" && op.edit && !op.noEdit) return v === 0 && !(op.edit.kind === "edgeSize" && op.roundMode && op.roundMode !== (op.edit.mode ?? "fillet")) ? null : editCommand(scene, op.edit, v ?? 0, op.roundMode);
   if (op.kind === "pushpull") {
     if (v === 0) return null;
-    const params: Record<string, string | number> = { depth: v, ...faceParams(op), ...(op.stable ? { fname: op.stable } : {}), ...stableName(scene, op.parts[0]), ...(op.faceKind === "extend" ? { extend: 1 } : {}) };
+    const params: Record<string, string | number> = { depth: v, ...faceParams(op), ...(op.stable ? { fname: op.stable } : {}), ...stableName(scene, op.parts[0]), extend: 1 };
     // A round or a chamfer belongs to its edge and follows it (`dec_rounds_belong_to_edges`, stage 1, `in_2041`, `in_2049`): a face pulled when the steps just before are rounds and chamfers is made before them
     // (`early`, read by `compiler/graph.ts`), and they are made again on the body as pulled, each finding its edge by its lasting name. The face must be one the body before the rounds has by name (a flat face
     // with a lasting name) or by its axis (a round wall). A step of a file made before has no mark and is made where it stands.
     // (the steps that end the list: rounds and chamfers, and pulls made before them this way, at least one round among them)
     const tail = (() => { let i = scene.steps.length; while (i > 0 && (scene.steps[i - 1]!.type === "edgeMod" || (scene.steps[i - 1]!.type === "pushPull" && Number(scene.steps[i - 1]!.params.early) === 1))) i--; return scene.steps.slice(i); })();
-    // (not when Extrude or Extend was chosen for the face: those say what is done to the face as it is now, the rounds beside it included, `facekinds`)
-    const afterRounds = (op.faceKind ?? "move") === "move" && tail.some((x) => x.type === "edgeMod") && (params.fname !== undefined || params.cax !== undefined);
+    // (the one push / pull, `dec_one_pull_push`: the face's surface is repositioned, so the rounds beside it are not carried on as surfaces but made again on the pulled body)
+    const afterRounds = tail.some((x) => x.type === "edgeMod") && (params.fname !== undefined || params.cax !== undefined);
     return { type: "addStep", step: { id, type: "pushPull", parts: op.parts, params: { ...params, ...(afterRounds ? { early: 1 } : {}), ...(op.typed !== "" ? { locked: 1 } : {}) } } };
   }
   // one operation, two results: a positive size is a fillet, a negative one a chamfer of that size (drag the double arrow one way or the other, or type a minus)

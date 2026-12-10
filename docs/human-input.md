@@ -9177,6 +9177,54 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes run the plane drag tests
 (answers the open point that the plane-drag tests were not run after the changes to the cut face)
 
-## in_2356 — 2026-12-10 — directive
+## in_2356 — 2026-12-09 — rejection
+> I thought we agreed to have the ghost and the preview styled the same? Or maybe this is caused by something else? Something is making it flash from blue to wireframe dark
+(with a screen recording of a box being made hollow: a teal filled ghost, then the body's grey see-through wireframe, alternating while the arrow is dragged)
+
+## in_2357 — 2026-12-09 — approval
+> yes run the script on a few fixtures
+(answers the offer to run a scratch script that moves the rounds to the end of a few fixtures and counts how many still build)
+
+## in_2358 — 2026-12-09 — question
+> okay should we build it now?
+(asks whether to build the one-pull, separate-extrude, decorations-last model now)
+
+## in_2359 — 2026-12-09 — directive
+> 1 okay we keep in history but have it disabled, 2 no we want to be able to select a decoration face to sketch on it and or extrude cut, I didn't mean operations are literally blind to decorations I basically just meant that decorations belong to edges, our current model handles this okay. 3 we dont care about being compatible with old models for now, 4 I think we should copy the order we do now because we already looked carefully in to order being additive or editing earlier history and our current method works well. I just want a singular push pull method that works consistently as I would expect. (also lets not make the face extrude tool because a person can already just sketch a face and extrude it manually anyway)
+(answers the four points: keep a lost decoration disabled in history; decoration faces stay selectable for sketching and cutting, decorations only belong to edges; no compatibility with old models; keep the current additive-or-edit-earlier-history order; one consistent push/pull; no separate face extrude tool)
+
+## in_2360 — 2026-12-09 — approval
+> yes write the entry
+(answers the offer to write the provisional entry for the one push/pull method)
+
+## in_2361 — 2026-12-09 — approval
+> yes go ahead and update the old entries and build it
+(approves `dec_one_pull_push`: update `dec_edits_saturate` and `dec_face_edit_by_step`, and build the one push/pull in `app/`)
+
+## in_2362 — 2026-12-09 — approval
+> yes run a testing session on those
+(answers the offer of a testing session on the face, hollow, chamfer and round tests after the one push/pull change)
+
+## in_2363 — 2026-12-10 — approval
+> try option 2, move the arcs with the side
+(chooses option 2 for a flat side tangent to arcs: the arcs move with the side, so the slot widens)
+
+## in_2364 — 2026-12-10 — rejection
+> okay our ghost preview is doing weird stuff, look here I just selected this circle to negative extrude through this body, but it made a ghost preview for a whole square face I didn't even select or move? See the video
+(with a recording and `model_68.json`: a circle drawn across the edge where a flat face meets a fillet; the ghost of the cut showed the circle's cylinder and, beside it, the whole flat face swept the same way)
+
+## in_2365 — 2026-12-10 — approval
+> yes, run that diagnostic and fix it
+(answers the offer to run one scratch script on `model_68.json` and then fix the cause)
+
+## in_2366 — 2026-12-10 — question
+> @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/7dbe7f01-Screencast_from_2026-12-10_08-45-03.webm" @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/1723e1ff-model_70.json" Why does this happen? see the video
+(attaches a screen recording and a model file, model_70, and asks why what the video shows happens)
+
+## in_2367 — 2026-12-10 — question
+> if I select the corner where three fillets meet, and use the pull arrow on it like I did here, why wouldn't it just adjust the three intersecting fillets equally?
+(asks why pulling the arrow on a three-fillet corner does not simply change the three fillets that meet there by the same amount)
+
+## in_2368 — 2026-12-10 — directive
 > can we make the edge of the scross section plane show a different cursor on hover to indicate that it is clickable? Can we also have the cross section plane border turn selected blue when selected? Also the cross section plane doesn't have the normal orb it is supposed to which is the mover orb. That one can change from xyz to rotation, to orb orientation mode. Orb orientation mode should put the cross section plane on the surface of the clicked on surface.
 (asks for a hand cursor on the edge of a cross section plane, a blue border when it is selected, and the mover orb with its three modes on it: move, turn, orient the orb, which puts the plane on the clicked surface)

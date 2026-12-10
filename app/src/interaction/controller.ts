@@ -77,7 +77,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   }
   if (next.consFor && !selectionOf(next.session).includes(next.consFor)) next = { ...next, consFor: null }; // (the constraints icon of a double clicked body goes when it is no longer selected, `in_1160`)
   if (next.motion && sceneOf(next.session) !== sceneOf(s.session)) { const held = motionHolds(sceneOf(next.session), next.motion); next = held === next.motion ? next : { ...next, motion: held }; } // (what a motion moves is deleted or undone: it stops, `in_1129`)
-  if (i.type === "faceKind" || i.type === "sizeKind" || i.type === "loftKind" || i.type === "similarRule" || i.type === "cut") next = { ...next, optionAt: null }; // (an option chosen by the pointer: the keyboard's place in the bar starts from there again, `in_664`)
+  if (i.type === "sizeKind" || i.type === "loftKind" || i.type === "similarRule" || i.type === "cut") next = { ...next, optionAt: null }; // (an option chosen by the pointer: the keyboard's place in the bar starts from there again, `in_664`)
   if (next.cam !== s.cam || next.session.history.scene !== s.session.history.scene || next.lastSeen === null) next = noteSeen(next, env.w, env.h, projector(next.cam, env.w, env.h).project as (p: Vec3) => [number, number]); // (what was last in view, for Reset camera, `in_303`)
   if (next.awaiting && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = settleAwaiting(next, env.now); // (what a pressed, dimmed item waited for is selected: it runs, `in_951`)
   // a sketch tool begun on a plane takes the plane: the view stays cut along it until Exit sketch (`in_1375`)
@@ -304,7 +304,6 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
       if (i.kind === "sections") return { ...s, op: setSections(s.op, (sectionsOf(s.op) % 8) + 1) };
       return { ...s, op: { ...s.op, variable: i.kind === "variable", twoDist: i.kind === "twoDistances", ...(i.kind === "twoDistances" ? { mode: "chamfer" as const } : {}), varField: 0 } };
     }
-    case "faceKind": return s.op?.kind === "pushpull" ? { ...s, op: { ...s.op, faceKind: i.kind } } : s;
     case "showHidden": return s.sketchHid ? { ...s, panel: s.panel === "sketches" ? "sketches" : "history", showSketch: s.sketchHid.step, sketchHid: null } : s; // (Show on the notice: the list is opened, and the sketch is shown through its step, its row's eye on, `in_1997`)
     case "holdHidden": return s.sketchHid && s.sketchHid.said !== null ? { ...s, sketchHid: { ...s.sketchHid, said: env.now } } : s;
     case "holdFlash": return s.flash ? { ...s, flash: { ...s.flash, at: env.now - settings.flash.holdMs } } : s;

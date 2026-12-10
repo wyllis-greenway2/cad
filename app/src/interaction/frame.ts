@@ -48,7 +48,7 @@ import { BODY_OBJECT } from "./engine.ts";
 import { SIMILAR_RULES } from "./similar.ts";
 import { loftChips, loftStarts } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
-import { faceKinds, sizeKinds, optionsOf, similarOf, autoRoundOp } from "./options.ts";
+import { sizeKinds, optionsOf, similarOf, autoRoundOp } from "./options.ts";
 import { noticesOf } from "./notice.ts";
 import { sketchOfSelection, planeOfSketch, sketchIdOf } from "../operation/ownership.ts";
 import type { Notice } from "./notice.ts";
@@ -234,10 +234,8 @@ export interface Frame {
   resetView: boolean;
   /** a change refused for the constraints it would break, while it flashes: the button that deletes them and goes on (`in_366`) */
   refusal: { text: string; button: string; /** the constraint it stands beside */ beside: string } | null;
-  /** push / pull of one flat face: what it does, to choose (`in_405`) */
   /** every option of the operation bar, in order (`in_664`) */
   options: Option[];
-  faceKinds: { id: "move" | "extrude" | "extend"; label: string; title: string; on: boolean }[] | null;
   /** a fillet of one edge: the same size all along, or a size at each end (`in_406`) */
   /** a revolve: the lines the figure can turn about, one chosen (`dec_spiral_extrude`) */
   sweepKinds: { id: string; label: string; title: string; on: boolean }[] | null;
@@ -685,11 +683,10 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     resetView: !s.anim && !s.tool && nothingInView(s, size.w, size.h, projector(s.cam, size.w, size.h).project as (p: Vec3) => [number, number]),
     modeSwitch: gizmo ? (s.repeat ? repeatSwitchOf(s.repeat, gizmo.centre, gizmo.handles.flatMap((h) => h.points)) : modeSwitchOf(s.op ?? activeOp(s), s.moverSphere, gizmo.centre, gizmo.handles.flatMap((h) => h.points))) : null,
     options: optionsOf(s),
-    faceKinds: faceKinds(s),
     sweepKinds: s.op?.kind === "sweep" ? sweepChips(s.op) : null,
     loftKinds: s.op?.kind === "loft" ? loftChips(sceneOf(s.session), s.op) : null,
     sizeKinds: sizeKinds(s),
-    cursor: s.tool || s.box ? "crosshair" : s.gizmoHover ? "grab" : isSectionPlane(sc, s.session.hover) ? "pointer" : "", // (the edge of a cross section plane is clickable: the hand, `in_2356`)
+    cursor: s.tool || s.box ? "crosshair" : s.gizmoHover ? "grab" : isSectionPlane(sc, s.session.hover) ? "pointer" : "", // (the edge of a cross section plane is clickable: the hand, `in_2368`)
     // (held for a drag select: the cursor changes, `in_235`)
     message: (s.op?.kind === "revolve" ? axisAcross(sceneOf(s.op.made ? undone(s.session) : s.session), s.op) : null) ?? s.session.message ?? (s.tookBack ? `That was not made: ${s.tookBack.why}` : null) ?? hardWhy?.why ?? hardOverlapMessage(sc) ?? (s.op && previewProblem ? `that size cannot be made: ${previewProblem}` : null) ?? Object.values(outcome.errors)[0] ?? (s.op ? Object.values(outcome.notes ?? {}).at(-1) : undefined) ?? "",
   };
@@ -933,7 +930,7 @@ function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3
  * and the faces it was asked for; each frame only moves it. Null (the kernel's picture alone) when the body cannot be told from others or is too big for a few milliseconds a frame.
  */
 let wallMemo: { kernel: unknown; key: string; base: ReturnType<typeof wallBase> } | null = null;
-function hollowGhost(s: AppState, op: Op): { tris: number[]; rim: [Vec3, Vec3][] } | null {
+function hollowGhost(s: AppState, op: Op): { tris: number[]; rim: [Vec3, Vec3][]; look: "body" } | null {
   const sess = op.made ? undone(s.session) : s.session;
   const k = sess.outcome.kernel;
   if (!k || !k.mesh || !k.faces || k.stale) return null;
@@ -949,7 +946,7 @@ function hollowGhost(s: AppState, op: Op): { tris: number[]; rim: [Vec3, Vec3][]
 
 /** The hollow ghost to draw (`dec_arrow_ghost`): only while the kernel's answer is awaited (`answer` null) and while ghosts of this kind score well; when the answer is there the ghost for the same size is made once and compared with it (`ghostShare`), whether or not it was drawn. */
 const scoredFor = new WeakMap<object, number>();
-function scoredWall(s: AppState, op: Op, answer: KernelResult["mesh"] | null): { tris: number[]; rim: [Vec3, Vec3][] } | null {
+function scoredWall(s: AppState, op: Op, answer: KernelResult["mesh"] | null): { tris: number[]; rim: [Vec3, Vec3][]; look: "body" } | null {
   const ghost = hollowGhost(s, op);
   if (!answer) return ghost && ghostAllowed("hollow") ? ghost : null;
   if (ghost && scoredFor.get(answer) !== op.value) {
