@@ -348,7 +348,34 @@ export function buildGraph(scene: Scene): GraphResult {
         if (mode === "closed") ops.push({ id: xid, type: "shell", target: prev, thickness: Number(p.thickness ?? 0), closed: true, ...(p.px !== undefined && p.py !== undefined && p.pz !== undefined ? { point: [Number(p.px), Number(p.py), Number(p.pz)] } : {}) });
         else if (!refs.length) { errors[st.id] = "choose the faces"; break; }
         else ops.push({ id: xid, type: "shell", target: prev, thickness: Number(p.thickness ?? 0), ...(mode === "keep" ? { keep: refs } : { refs }) });
+        // A hollow marked `early` is made before the rounds and chamfers just before it, which are made again on the hollowed body, each with a twin on the edge it becomes inside, so the wall keeps its thickness the way a
+        // shell's does (`dec_hollow_remakes_rounds`). The way it is done for a pull (`early`, above): the hollow goes in front of the run of `edgeMod` ops that ends the list and takes what the first of them was made on.
+        const before = prev;
         prev = xid;
+        if (Number(p.early) === 1) {
+          let first = ops.length - 1;
+          while (first > 0 && ops[first - 1]!.type === "edgeMod" && ops[first - 1]!.id === (first === ops.length - 1 ? before : (ops[first] as { target?: string }).target)) first--;
+          if (first < ops.length - 1) {
+            const mine = ops[ops.length - 1]!;
+            const run = ops.slice(first, ops.length - 1) as unknown as { id: string; target: string | null; mode: string; ref: unknown; value: number; dist2?: number; together?: { base: string | null }; lenient?: true }[];
+            for (const r of run) r.lenient = true;
+            const base = run[0]!.target;
+            (mine as unknown as { target: string | null }).target = base;
+            run[0]!.target = xid;
+            for (const r of run) if (r.together && r.together.base === base) r.together = { ...r.together, base: xid };
+            const twins: unknown[] = [];
+            let last = run[run.length - 1]!.id;
+            run.forEach((r, i) => {
+              if (r.dist2 !== undefined) return; // (a chamfer with two distances has no twin: its inside is left as the hollow makes it)
+              const id = `${xid}_in${i}`;
+              twins.push({ id, type: "edgeMod", target: last, ref: [], mode: r.mode, value: r.value, lenient: true, inner: { from: xid, ref: r.ref, t: Number(p.thickness ?? 0) } });
+              last = id;
+            });
+            ops.splice(first, ops.length - first, mine, ...(run as unknown as typeof ops), ...(twins as typeof ops));
+            chain = null;
+            prev = last;
+          }
+        }
         break;
       }
       case "pushPull": {

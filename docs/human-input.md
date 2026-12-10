@@ -9505,6 +9505,10 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > okay now it never shows the amber line at all, not even when I focus the input and type a value
 (the pull's measured line, shown only on focus, never showed)
 
-## in_2440 — 2026-12-10 — directive
+## in_2440 — 2026-12-10 — approval
+> option 2, write the provisional entry and build it
+(answering the three options for a hollow on a body with chamfers or rounds before it: option 2 = the hollow goes in front of them and also makes an inner chamfer or round on the matching inner edge, so the wall stays equal in thickness)
+
+## in_2441 — 2026-12-10 — directive
 > try the stencil boolean for the push
 (answers the offer for the one expensive case of the prototype: a whole face pushed in, which the CPU boolean made slow)
