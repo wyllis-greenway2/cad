@@ -35,7 +35,13 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
   const lineMat = new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge, transparent: true });
   const xrayLineMat = new THREE.LineBasicMaterial({ color: TEAL, depthFunc: S.GreaterDepth, depthWrite: false, transparent: true });
   const mkLines = (m: THREE.Material): THREE.LineSegments => { const o = new THREE.LineSegments(empty(), m); o.frustumCulled = false; o.visible = false; o.raycast = () => {}; group.add(o); return o; };
+  // the face being moved looks selected (teal fill and edges), where it is now: the selection of the original is not drawn while it is dragged, so nothing stays behind (`in_2463`)
+  const selMat = new THREE.MeshBasicMaterial({ color: TEAL, transparent: true, opacity: settings.orb.selectOpacity, side: S.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const sel = mk(empty(), selMat, group);
+  const selLineMat = new THREE.LineBasicMaterial({ color: TEAL, transparent: true });
   const lines = mkLines(lineMat);
+  const selLines = mkLines(selLineMat);
+  sel.renderOrder = 5; selLines.renderOrder = 5;
   const xrayLines = mkLines(xrayLineMat);
   xray.renderOrder = 2; xrayLines.renderOrder = 2; solid.renderOrder = 3; lines.renderOrder = 4;
 
@@ -62,7 +68,7 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
   /** The tool of this frame (null: none). Builds the geometry now; `prepare` draws it. */
   function set(t: ToolFrame | null): void {
     tool = t;
-    if (!t) { for (const o of [solid, pocket, xray, lines, xrayLines, aDepth, bParity, bBackDepth, aParity]) o.visible = false; dropQuery(); seen = true; return; }
+    if (!t) { for (const o of [solid, pocket, xray, lines, xrayLines, sel, selLines, aDepth, bParity, bBackDepth, aParity]) o.visible = false; dropQuery(); seen = true; return; }
     dispose(toolGeo); dispose(lineGeo); dispose(movingGeo); dispose(movingLineGeo);
     movingGeo = new THREE.BufferGeometry();
     movingGeo.setAttribute("position", new THREE.BufferAttribute(t.moving, 3));
@@ -74,7 +80,7 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
     lineGeo = new THREE.BufferGeometry();
     lineGeo.setAttribute("position", new THREE.BufferAttribute(t.lines, 3));
     for (const o of [solid, pocket, bParity, bBackDepth]) setGeometry(o, toolGeo);
-    setGeometry(qMesh, movingGeo);
+    setGeometry(qMesh, movingGeo); setGeometry(sel, movingGeo); setGeometry(selLines, movingLineGeo);
     setGeometry(xray, movingGeo); // (the blue is the moving surface alone: it shows when that surface is behind something)
     setGeometry(lines, lineGeo); setGeometry(xrayLines, movingLineGeo);
     if (t.base) {
@@ -94,8 +100,9 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
   function prepare(cam: THREE.Camera, on: boolean): void {
     armedNow = false;
     const t = on ? tool : null;
-    for (const o of [solid, pocket, xray, lines, xrayLines]) o.visible = false;
+    for (const o of [solid, pocket, xray, lines, xrayLines, sel, selLines]) o.visible = false;
     if (!t) return;
+    sel.visible = true; selLines.visible = true;
     const b = body();
     const boolean = t.mode === "boolean";
     xray.visible = !seen; xrayLines.visible = !seen; // (blue only when none of the moving surface is seen)

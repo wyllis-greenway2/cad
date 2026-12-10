@@ -9594,3 +9594,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2462 — 2026-12-10 — directive
 > We have a rule that if you start sketching on a body surface it can use the body edges to interact with the sketch to help close the sketch, however this works on both body surfaces and open air enclosed by body surfaces, for example if you have a ring, then sketch a line through the ring, I would expect that two halves of the ring would be selectable to extrude but the to half circles of air in the center would not be. Does that make sense?
 (states a rule for sketches on a body face: the body's edges close a sketch's regions only where the face has material; the air inside a hole, such as the middle of a ring, makes no region to pick or extrude)
+
+## in_2463 — 2026-12-10 — directive
+> okay now it looks pretty good except why does the working notice sometimes say refining and sometimes say working? can we just always have it say working? Also Why does a selected surface deselect when you start pulling it? it should stay blue and selected in appearance
+(the busy notice's two words, and the selected look of a face that is being pulled)
