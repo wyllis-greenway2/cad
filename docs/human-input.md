@@ -9701,3 +9701,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2489 — 2026-12-10 — approval
 > yes run it
 (answers the ask to load model_91 and print the wall's cylinder faces at the last step)
+
+## in_2490 — 2026-12-10 — approval
+> yes run the check on model_91
+(answers the ask to run model_91 once and see whether the last step now widens the whole wall)
