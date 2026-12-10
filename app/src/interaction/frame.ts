@@ -878,7 +878,7 @@ function avoidFor(sc: Scene): Frame["avoid"] {
  */
 const GHOST_RIM_MAX = 600; // (each line of the outline is a thing of its own, made every frame: an outline of very many sides, a gear's, is the tinted face alone)
 let flatGhostMemo: { scene: Scene; key: string; tris: number[]; rim: [Vec3, Vec3][] } | null = null;
-function flatGhost(s: AppState): { tris: number[]; rim: [Vec3, Vec3][] } | null {
+function flatGhost(s: AppState): { tris: number[]; rim: [Vec3, Vec3][]; look?: "solid" } | null {
   const op = s.op;
   if (!op || (op.kind !== "pushpull" && op.kind !== "extrude") || op.face?.kind === "wall" || !op.normal || !s.drag || !("handle" in s.drag) || !op.value) return null;
   const before = sceneOf(op.made ? undone(s.session) : s.session);
@@ -906,7 +906,10 @@ function flatGhost(s: AppState): { tris: number[]; rim: [Vec3, Vec3][] } | null 
   for (let i = 0; i < g.tris.length; i++) tris[i] = g.tris[i]! + by[i % 3]!;
   // the walls of what is swept, from where the face stood to where it is: a cut or a push inside the body is seen as the volume it takes out or puts in, through the body (`in_2147`)
   for (const [a, b] of g.rim) { const [a2, b2] = [add(a, by), add(b, by)]; tris.push(...a, ...b, ...b2, ...a, ...b2, ...a2); }
-  return { tris, rim: g.rim.map(([a, b]): [Vec3, Vec3] => [add(a, by), add(b, by)]) };
+  // (dec_arrow_ghost rule 7: material added outside the body is drawn as the body is; a push in, a cut, or an extrude whose sketch is not on a face of the body (it may go into one) stays the see-through tint)
+  const plane = op.kind === "extrude" ? before.parts[op.parts[0]!]?.plane : undefined;
+  const adds = op.value > 0 && (op.kind === "pushpull" || (!!plane && (before.parts[plane] as { onBody?: boolean } | undefined)?.onBody === true));
+  return { tris, rim: g.rim.map(([a, b]): [Vec3, Vec3] => [add(a, by), add(b, by)]), ...(adds ? { look: "solid" as const } : {}) };
 }
 
 /**
@@ -987,6 +990,14 @@ function withGhost(base: Preview | null, s: AppState, answer: KernelResult["mesh
     const [t0, t1] = [(k / N) * Math.PI * 2, ((k + 1) / N) * Math.PI * 2];
     for (const h of [c.lo, c.hi]) rim.push([at(t0, h), at(t1, h)]);
     tris.push(...at(t0, c.lo), ...at(t1, c.lo), ...at(t1, c.hi), ...at(t0, c.lo), ...at(t1, c.hi), ...at(t0, c.hi));
+  }
+  if (op.value > 0) { // (material added to a round wall, a post grown or a hole made smaller: the ring between the old wall and the new, drawn as the body is, `dec_arrow_ghost` rule 7)
+    const r0 = c.radius, at0 = (t: number, h: number): Vec3 => { const p = [0, 0, 0]; p[u] = centre[u]! + Math.cos(t) * r0; p[v] = centre[v]! + Math.sin(t) * r0; p[c.axis] = h; return p as unknown as Vec3; };
+    for (let k = 0; k < N; k++) {
+      const [t0, t1] = [(k / N) * Math.PI * 2, ((k + 1) / N) * Math.PI * 2];
+      for (const h of [c.lo, c.hi]) tris.push(...at0(t0, h), ...at(t0, h), ...at(t1, h), ...at0(t0, h), ...at(t1, h), ...at0(t1, h));
+    }
+    return { segments: base?.segments ?? [], circle: base?.circle ?? null, cursor: base?.cursor ?? null, ghost: { tris, rim: [], look: "solid" } };
   }
   return { segments: base?.segments ?? [], circle: base?.circle ?? null, cursor: base?.cursor ?? null, ghost: { tris, rim } };
 }

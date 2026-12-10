@@ -3,6 +3,7 @@
 import { putAway, inView } from "./view/sketchfade.ts";
 import { setLook, solidCopy, seeThroughMaterial, seeThroughLine, markMaterial, MARK, RED } from "./looks.ts";
 import * as THREE from "three";
+import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { studio } from "./view/studio.ts";
 import type { Scene, Vec3, StandIn } from "../interaction/api.ts";
 import { normalize, sub, add, scale, dot, cross } from "../math/vec.ts";
@@ -22,7 +23,7 @@ import type { GizmoView } from "./view/gizmo.ts";
 import type { Highlight } from "./view/highlight.ts";
 
 export type { Highlight };
-type Preview = { segments: [Vec3, Vec3][]; guides?: [Vec3, Vec3][]; dots?: Vec3[]; dotNormal?: Vec3; dotCyl?: { center: Vec3; dir: Vec3; radius: number }; circle: { center: Vec3; radius: number; normal: Vec3 } | null; cursor: Vec3 | null; red?: true; orange?: true; marks?: [Vec3, Vec3][]; ghost?: { tris: number[]; rim: [Vec3, Vec3][]; look?: "body" } };
+type Preview = { segments: [Vec3, Vec3][]; guides?: [Vec3, Vec3][]; dots?: Vec3[]; dotNormal?: Vec3; dotCyl?: { center: Vec3; dir: Vec3; radius: number }; circle: { center: Vec3; radius: number; normal: Vec3 } | null; cursor: Vec3 | null; red?: true; orange?: true; marks?: [Vec3, Vec3][]; ghost?: { tris: number[]; rim: [Vec3, Vec3][]; look?: "body" | "solid" } };
 
 export function createView(host: HTMLElement) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true });
@@ -413,7 +414,13 @@ export function createView(host: HTMLElement) {
       if (p.ghost) { // (the face a pull is moving: a tint that shows through the body, so a pull inward is seen, and a thin outline, `in_1943`)
         const g = new THREE.BufferGeometry();
         g.setAttribute("position", new THREE.Float32BufferAttribute(p.ghost.tris, 3));
-        if (p.ghost.look === "body") { // (what stands in for the kernel's picture of a body being changed: the look of that picture, the body's see-through faces and its edges, so nothing changes look when the answer comes, `dec_arrow_ghost`, `in_2368`)
+        if (p.ghost.look === "solid") { // (material an exact pull adds outside the body: drawn as the body is, opaque and lit with its outline, so it looks like the model itself being edited and the kernel's answer changes nothing one can see, `dec_arrow_ghost` rule 7)
+          const lit = toCreasedNormals(g, (30 * Math.PI) / 180);
+          const faces = new THREE.Mesh(lit, new THREE.MeshPhysicalMaterial({ color: settings.theme.bodyColor, roughness: settings.light.roughness, metalness: 0, clearcoat: settings.light.sheen, clearcoatRoughness: settings.light.sheenRoughness, envMap, envMapIntensity: settings.light.reflect, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+          const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge }));
+          faces.frustumCulled = false; edges.frustumCulled = false;
+          preview.add(faces, edges);
+        } else if (p.ghost.look === "body") { // (what stands in for the kernel's picture of a body being changed: the look of that picture, the body's see-through faces and its edges, so nothing changes look when the answer comes, `dec_arrow_ghost`, `in_2368`)
           const faces = new THREE.Mesh(g, seeThroughMaterial());
           faces.renderOrder = 2; faces.frustumCulled = false;
           const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), seeThroughLine());
