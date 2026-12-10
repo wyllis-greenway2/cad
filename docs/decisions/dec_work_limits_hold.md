@@ -3,7 +3,7 @@ id: dec_work_limits_hold
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_2467, in_2468, in_2471, in_2473
+human_input: in_2467, in_2468, in_2471, in_2473, in_2474
 date: 2026-12-10
 depends_on:
   - dec_arrow_ghost: the working notice is the one it describes; this adds a Cancel button to it
@@ -15,8 +15,8 @@ depends_on:
 **Asked (`in_2467`):** no process may go on for ever (long is fine); a cancel button on the working notice; and operations that start too soon (hollow, the moment the arrow is let go) should keep showing their preview until the tool is dropped. **Approved to build in that order (`in_2468`); provisional until the human has tried it.**
 
 ## 1. Every wait has a ceiling
-- A kernel job: **no short limit (`in_2471`): 15 min as a backstop only** (a project made again step by step: 10 min); the person stops a job sooner with Cancel (section 2). After the backstop its thread is stopped and a new one started, and the step that asked is refused with the reason (`kernel-async.ts`, as before).
-- A wheel's sections in their own thread: 60 s, then they are worked out in place (as before).
+- A kernel job: **no short limit (`in_2471`): 15 min as a backstop only** (a project made again step by step has no limit of its own now, `in_2474`); the person stops a job sooner with Cancel (section 2). After the backstop its thread is stopped and a new one started, and the step that asked is refused with the reason (`kernel-async.ts`, as before).
+- A wheel's sections in their own thread: no limit (`in_2474`); Esc or Cancel stops them and what waited for them is dropped. A thread that errors is worked out in place, as before.
 - **No timer for a start that hangs (`in_2473`; the human does not want an arbitrary time limit).** A thread whose `error` event fires answers the job it had as an error ("the kernel's thread failed: ...") and a new thread is started; Cancel also replaces a thread that never became ready.
 - The work ahead of a played motion is bounded by its own distance and is stopped when the play stops; its loops end when the pairs or the chain are used up. No change.
 

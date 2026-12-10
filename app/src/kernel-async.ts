@@ -12,7 +12,6 @@ const KEEP = 24; // results kept, newest last
 const WARM_LIMIT_MS = 30000;
 const BACKSTOP_MS = 900000; // (a job still going after a quarter of an hour is taken for broken; the person stops one sooner with Cancel, `in_2471`: no shorter wait is a limit, since some work takes minutes)
 const CANCEL_QUIET_MS = 3000; // (a question that was cancelled is not asked again for this long: the page is taking the step back meanwhile)
-const REPLAY_LIMIT_MS = 600000; // (a project made again step by step may take minutes when it is big; a thread stuck for longer than this is given up)
 
 export interface AsyncKernel extends Kernel {
   draft: boolean;
@@ -102,7 +101,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
       const job = { id: ++counter, key: "", graph: { params: {}, ops: [] } as KernelGraph, asked: { resolve: again.resolve as (r: ExportResult | StepResult | ReplayAnswer) => void }, replay: true as const };
       busy = job;
       worker.postMessage({ id: job.id, graph: job.graph, replay: again.text });
-      timer = setTimeout(() => stuck(job.id), Math.max(limit, REPLAY_LIMIT_MS)); // (a model of hundreds of steps takes a while, and every step is made)
+      timer = setTimeout(() => stuck(job.id), limit); // (a model of hundreds of steps takes a while, and every step is made)
       (timer as { unref?: () => void }).unref?.();
       return;
     }
@@ -139,7 +138,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     const why = (timed: string): string => (byHand ? "cancelled" : died ? `the kernel's thread failed: ${died}` : timed);
     try { worker.terminate?.(); } catch { /* (already gone) */ }
     if (!byHand && !died) console.error(`the kernel's thread was stopped after ${Math.round(jobLimit() / 1000)} seconds on a job`);
-    if (job.asked && job.replay) { job.asked.resolve({ ok: false, error: why(`the kernel was still making the project again after ${Math.round(Math.max(limit, REPLAY_LIMIT_MS) / 1000)} seconds and was stopped`) }); worker = respawn(); attach(worker); pump(); return; }
+    if (job.asked && job.replay) { job.asked.resolve({ ok: false, error: why(`the kernel was still making the project again after ${Math.round(limit / 1000)} seconds and was stopped`) }); worker = respawn(); attach(worker); pump(); return; }
     if (job.asked) { job.asked.resolve({ ok: false, error: why(`the kernel was still working on the export after ${Math.round(limit / 1000)} seconds and was stopped`) }); worker = respawn(); attach(worker); pump(); return; }
     if (byHand) cancelled.set(job.key, performance.now() + CANCEL_QUIET_MS);
     else if (!job.key.startsWith("draft:") && !job.key.startsWith("lite:")) { stoppedLists.push({ params: JSON.stringify(job.graph.params), ops: job.graph.ops.map((o) => JSON.stringify(o)) }); if (stoppedLists.length > 5) stoppedLists.shift(); }

@@ -278,7 +278,7 @@ async function openProjectText(text: string) {
   }
   const open = () => (snapshots?.ok ? openReplayed(engine, text, snapshots.snapshots) : openSession(engine, text));
   let tried = sections.attempt(open);
-  while (!tried.ok) { say("working out the wheel…"); await tried.ready; tried = sections.attempt(open); } // (a project with a worm wheel: its sections first, off the page's thread, `in_990`)
+  while (!tried.ok) { say("working out the wheel… (Esc cancels)"); await tried.ready; if (tried.cancelled()) return { ok: false as const, error: "cancelled" }; tried = sections.attempt(open); } // (a project with a worm wheel: its sections first, off the page's thread, `in_990`)
   return tried.value;
 }
 function adopt(session: Session) { openingGhosts = null; engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ state = { ...createState(session), cam: state.cam }; menu.hide(); ring.hide(); dirty = true; }
@@ -599,11 +599,12 @@ function dispatch(i: Intent, again = false) {
   }
   // the ⋯ button again closes its menu (`in_294`)
   if (i.type === "menu" && i.button && menu.open) { menu.hide(); dirty = true; return; }
+  if (i.type === "cancelWork" || i.type === "escape") sections.cancel(); // (a wheel's sections being worked out, `in_2475`)
   if (i.type === "cancelWork") engine.cancel?.(); // (stops the kernel's job and what waits; the step is taken back by the escape below, `dec_work_limits_hold`)
   const tried = sections.attempt(() => reduce(state, i, env()));
   if (!tried.ok) { // a wheel whose sections are not worked out yet: they are worked out in a thread of their own and the same thing is done again (`in_899`)
-    say("working out the wheel…");
-    void tried.ready.then(() => dispatch({ ...i }, true));
+    say("working out the wheel… (Esc cancels)");
+    void tried.ready.then(() => { if (tried.cancelled()) { say("cancelled"); return; } dispatch({ ...i }, true); });
     return;
   }
   state = tried.value;
