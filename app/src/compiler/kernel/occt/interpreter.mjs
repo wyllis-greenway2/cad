@@ -1059,7 +1059,7 @@ const OPS = {
         const [L, D] = [cy.Location(), cy.Axis().Direction()];
         const start = [L.X() - D.X() * big, L.Y() - D.Y() * big, L.Z() - D.Z() * big];
         // The new material is bounded by this very surface, so it must be made on the same frame, seam included: a wall that a push-in left (cut by a revolved ring, its seam on the far side) fused with a cylinder
-        // made with the library's own seam gave a solid the kernel calls invalid, whatever the depth (`in_2372`)
+        // made with the library's own seam gave a solid the kernel calls invalid, whatever the depth (`in_2373`)
         const tool = makeCylinder(cy.Radius(), 2 * big, start, [D.X(), D.Y(), D.Z()]);
         const [xn, xr] = [cy.Position().XDirection(), facesOf(tool).find((g) => /^CYLINDR/.test(g.geomType))._geomAdaptor().Cylinder().Position().XDirection()];
         const turn = (Math.atan2((xr.Y() * xn.Z() - xr.Z() * xn.Y()) * D.X() + (xr.Z() * xn.X() - xr.X() * xn.Z()) * D.Y() + (xr.X() * xn.Y() - xr.Y() * xn.X()) * D.Z(), xn.X() * xr.X() + xn.Y() * xr.Y() + xn.Z() * xr.Z()) * 180) / Math.PI;

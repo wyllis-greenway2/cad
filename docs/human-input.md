@@ -9229,18 +9229,22 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > can we make the edge of the scross section plane show a different cursor on hover to indicate that it is clickable? Can we also have the cross section plane border turn selected blue when selected? Also the cross section plane doesn't have the normal orb it is supposed to which is the mover orb. That one can change from xyz to rotation, to orb orientation mode. Orb orientation mode should put the cross section plane on the surface of the clicked on surface.
 (asks for a hand cursor on the edge of a cross section plane, a blue border when it is selected, and the mover orb with its three modes on it: move, turn, orient the orb, which puts the plane on the clicked surface)
 
-## in_2369 — 2026-12-10 — question
+## in_2369 — 2026-12-10 — approval
+> yes write the entry and build it
+(approves writing the entry for the corner drag that changes all the fillets meeting at the corner together, and building it)
+
+## in_2370 — 2026-12-10 — question
 > What is going on here? see video, if I pull the cylinder up here it fails and says invalid?
 (with a recording and `model_69.json`: a cylinder whose wall was pulled out, its top pulled up, its wall pushed back in, then its top pulled up again, which the kernel refused)
 
-## in_2370 — 2026-12-10 — question
+## in_2371 — 2026-12-10 — question
 > can you see what happened by looking at the model history?
 (asks whether the history alone shows the cause)
 
-## in_2371 — 2026-12-10 — approval
+## in_2372 — 2026-12-10 — approval
 > yes, run that diagnostic
 (answers the offer to run one scratch script on `model_69.json`)
 
-## in_2372 — 2026-12-10 — directive
+## in_2373 — 2026-12-10 — directive
 > shouldn't we fix the root cause? we shouldn't be able to get cylinders in a bad state just by adjusting their diameter should we?
 (answers the proposal to fall back to sweeping the face when the fuse is invalid: wants the cause fixed, not the symptom)
