@@ -51,8 +51,7 @@ function runLengths(list: readonly number[]): Float32Array {
   return d;
 }
 
-import type { Stretch } from "../../interaction/stretch.ts";
-export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | null, pen: Pen, envMap: THREE.Texture): { material: THREE.MeshPhysicalMaterial; body: THREE.Group; /** the picture with some of its points moved while an operation is pending (`dec_arrow_ghost` rule 7); null puts them back */ stretch: (st: Stretch | null) => void; /** the body's edges that lie behind a face, drawn faintly or not (`in_324`) */ ghost: (on: boolean) => void; /** what is drawn shows through the bodies while a sketch is open (`in_2146`) */ sketchThrough: (on: Plane3 | null, focus?: string | null) => void; /** the edges on the far side of the plane being sketched on drawn faintly, those on it and in front in full (`in_1045`); null puts them back */ behind: (plane: { n: readonly [number, number, number]; at: readonly [number, number, number] } | null, cuts?: readonly THREE.Plane[]) => void; split: (items: { tris: [number, number][]; box: { min: readonly number[]; max: readonly number[] } }[] | null) => void; mover: THREE.Group; /** the group of each body that moves on its own, in the order of the items last given to `split` */ movers: () => THREE.Group[]; /** the bodies that are hidden (`dec_hidden_bodies`): their triangles and outline lines are drawn very faintly in a group of their own and are left out of the body; null or none brings them back */ hide: (items: { tris: [number, number][] }[] | null) => void } | null {
+export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | null, pen: Pen, envMap: THREE.Texture): { material: THREE.MeshPhysicalMaterial; body: THREE.Group; /** the body's edges that lie behind a face, drawn faintly or not (`in_324`) */ ghost: (on: boolean) => void; /** what is drawn shows through the bodies while a sketch is open (`in_2146`) */ sketchThrough: (on: Plane3 | null, focus?: string | null) => void; /** the edges on the far side of the plane being sketched on drawn faintly, those on it and in front in full (`in_1045`); null puts them back */ behind: (plane: { n: readonly [number, number, number]; at: readonly [number, number, number] } | null, cuts?: readonly THREE.Plane[]) => void; split: (items: { tris: [number, number][]; box: { min: readonly number[]; max: readonly number[] } }[] | null) => void; mover: THREE.Group; /** the group of each body that moves on its own, in the order of the items last given to `split` */ movers: () => THREE.Group[]; /** the bodies that are hidden (`dec_hidden_bodies`): their triangles and outline lines are drawn very faintly in a group of their own and are left out of the body; null or none brings them back */ hide: (items: { tris: [number, number][] }[] | null) => void } | null {
   const tBuild = performance.now();
   clearGroup(content);
   pen.reset();
@@ -235,57 +234,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     if (edgeLines && edgePos) edgeLines.geometry.setAttribute("position", new THREE.Float32BufferAttribute(Float32Array.from(remaining), 3));
   };
   buildStats.runs++; buildStats.totalMs = performance.now() - tBuild;
-  // The body's own picture with some of its points moved (`dec_arrow_ghost` rule 7, `interaction/stretch.ts`): a work copy of the points, put back from the kernel's mesh each time, so the mesh itself is never changed; the outline lines
-  // move the same way, found by the place they end at.
-  let work: Float32Array | null = null;
-  let stretchSig = "";
-  let slideAt: Map<string, [number, number, number]> | null = null; // (a point's place -> where it goes for each unit of the pull)
-  let slideFor: Float32Array | null = null;
-  let faceCut = false; // (the picture's index has the stretched face's triangles taken out)
-  let movedKeys: { indices: Int32Array; keys: Set<string> } | null = null;
-  const stretch = (st: Stretch | null) => {
-    const sig = !st || st.mesh !== mesh ? "" : st.mode === "shift" ? `${st.indices.length}|${st.by}|${st.through ? 1 : 0}${st.gone ? 1 : 0}` : `${st.indices.length}|${st.radius}`;
-    if (sig === stretchSig) return;
-    stretchSig = sig;
-    const k = (x: number, y: number, z: number) => `${Math.round(x * 1e3)},${Math.round(y * 1e3)},${Math.round(z * 1e3)}`;
-    const live = st && st.mesh === mesh ? st : null;
-    // where each point goes (`Stretch.slide`): by its place, so the outline lines that end there go the same way
-    if (!live || live.mode !== "shift" || !live.slide) slideAt = null;
-    else if (!slideFor || slideFor !== live.slide) { slideFor = live.slide; slideAt = new Map(); live.indices.forEach((i, q) => slideAt!.set(k(mesh.vertices[3 * i]!, mesh.vertices[3 * i + 1]!, mesh.vertices[3 * i + 2]!), [live.slide![3 * q]!, live.slide![3 * q + 1]!, live.slide![3 * q + 2]!])); }
-    const move = (x: number, y: number, z: number): [number, number, number] => {
-      if (!live) return [x, y, z];
-      if (live.mode === "shift") { const d = slideAt?.get(k(x, y, z)); return d ? [x + d[0] * live.by, y + d[1] * live.by, z + d[2] * live.by] : [x + live.n[0] * live.by, y + live.n[1] * live.by, z + live.n[2] * live.by]; }
-      const p = [x, y, z], [u, w] = [0, 1, 2].filter((i) => i !== live.axis) as [number, number];
-      const [du, dw] = [p[u]! - live.centre[u]!, p[w]! - live.centre[w]!];
-      const r = Math.hypot(du, dw), f = r < 1e-9 ? 1 : live.radius / live.shown;
-      p[u] = live.centre[u]! + du * f; p[w] = live.centre[w]! + dw * f;
-      return [p[0]!, p[1]!, p[2]!];
-    };
-    // a face that has gone through the body is not drawn, and a body that has gone entirely is not drawn at all (`dec_arrow_ghost` rule 7)
-    body.visible = !(live && live.mode === "shift" && live.gone);
-    const cut = live && live.mode === "shift" && live.through && !live.gone ? live.face : null;
-    if (cut || faceCut) {
-      if (cut) { const out: number[] = [], own = new Set<number>(cut); for (let q = 0; q + 2 < visibleIndex.length; q += 3) if (!(own.has(visibleIndex[q]!) && own.has(visibleIndex[q + 1]!) && own.has(visibleIndex[q + 2]!))) out.push(visibleIndex[q]!, visibleIndex[q + 1]!, visibleIndex[q + 2]!); g.setIndex(new THREE.BufferAttribute(Uint32Array.from(out), 1)); }
-      else g.setIndex(new THREE.BufferAttribute(visibleIndex, 1));
-      faceCut = !!cut;
-    }
-    if (!live && !work) return;
-    if (!work) { work = Float32Array.from(mesh.vertices); g.setAttribute("position", new THREE.BufferAttribute(work, 3)); }
-    work.set(mesh.vertices);
-    if (live) {
-      if (!movedKeys || movedKeys.indices !== live.indices) { const keys = new Set<string>(); for (const i of live.indices) keys.add(k(mesh.vertices[3 * i]!, mesh.vertices[3 * i + 1]!, mesh.vertices[3 * i + 2]!)); movedKeys = { indices: live.indices, keys }; }
-      for (const i of live.indices) { const [x, y, z] = move(mesh.vertices[3 * i]!, mesh.vertices[3 * i + 1]!, mesh.vertices[3 * i + 2]!); work[3 * i] = x; work[3 * i + 1] = y; work[3 * i + 2] = z; }
-    }
-    (g.getAttribute("position") as THREE.BufferAttribute).needsUpdate = true;
-    g.computeBoundingSphere();
-    if (edgeLines && edgePos && edgeBase === edgeOrig && (edgePos.array as Float32Array).length === edgeOrig.length) { // (the outline of the whole body, not of a split or hidden one)
-      const a = edgePos.array as Float32Array;
-      a.set(edgeOrig);
-      if (live && movedKeys) for (let i = 0; i + 2 < a.length; i += 3) if (movedKeys.keys.has(k(edgeOrig[i]!, edgeOrig[i + 1]!, edgeOrig[i + 2]!))) { const [x, y, z] = move(edgeOrig[i]!, edgeOrig[i + 1]!, edgeOrig[i + 2]!); a[i] = x; a[i + 1] = y; a[i + 2] = z; }
-      edgePos.needsUpdate = true;
-    }
-  };
-  return { material, body, stretch, split, hide, mover, movers: () => kids, ghost: (on: boolean) => { if (ghostLines) ghostLines.visible = on; }, sketchThrough: (on: Plane3 | null, focus?: string | null) => { sketchThroughNow = on; sketchFocusNow = focus; seenSetter?.(on, focus); focusSetter?.(focus); }, behind: (plane, cuts = []) => {
+  return { material, body, split, hide, mover, movers: () => kids, ghost: (on: boolean) => { if (ghostLines) ghostLines.visible = on; }, sketchThrough: (on: Plane3 | null, focus?: string | null) => { sketchThroughNow = on; sketchFocusNow = focus; seenSetter?.(on, focus); focusSetter?.(focus); }, behind: (plane, cuts = []) => {
     if (!edgeLines) return;
     // the sheets that cut the view cut the edges too, with the plane being sketched on: an edge in the half that is cut away is not drawn, near or far (letting the plane's own planes go took the cut's with them, so those edges showed, `in_1374`)
     const cut = [...cuts];

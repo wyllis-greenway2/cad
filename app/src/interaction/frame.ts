@@ -50,8 +50,8 @@ import { loftChips, loftStarts } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
 import { sizeKinds, optionsOf, similarOf, autoRoundOp } from "./options.ts";
 import { noticesOf, SLOW_ANSWER_MS } from "./notice.ts";
-import { flatStretch, radialStretch, type Stretch } from "./stretch.ts";
-import { hiddenShare, HIDDEN_MAX_TRIANGLES, HIDDEN_ON } from "./occlusion.ts";
+import { prismBase, prismTool, tubeTool, type ToolFrame, type PrismBase, type ToolShape } from "./toolpreview.ts";
+import { flatStretch } from "./lean.ts";
 import { sketchOfSelection, planeOfSketch, sketchIdOf } from "../operation/ownership.ts";
 import type { Notice } from "./notice.ts";
 import type { Option } from "./options.ts";
@@ -140,8 +140,8 @@ export interface GizmoFrame { handles: Handle[]; hover: string | null; active: s
 export interface Frame {
   scene: Scene;
   mesh: KernelResult["mesh"];
-  /** the drawn body with some of its points moved while a pull or a wall is pending (`dec_arrow_ghost` rule 7, `stretch.ts`) */
-  stretch: Stretch | null;
+  /** the tool of a pending pull or push: the volume it adds or takes, drawn with the body as it was (`dec_tool_preview`) */
+  pending: ToolFrame | null;
   /** the body is drawn moved by this matrix (16 numbers, column by column) while its move, turn or scale is dragged or waits for the kernel (`in_216`) */
   bodyMatrix: number[] | null;
   /** the edges of a body that are behind a face are drawn faintly: while a sketch tool is on and there is a body to draw on or against (`in_324`) */
@@ -611,13 +611,12 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const drawingNow = !!s.tool && s.tool.kind !== "trim" && s.tool.kind !== "gear" && s.tool.kind !== "cam" && s.tool.kind !== "model"; // (a drawing tool armed on the world plane with no sketch mode: it is a sketch too, `in_2171`)
   const annotationsPresent = !busy; // (the bubbles are the only user of `avoid`: none are shown while a tool or operation runs)
   const listOpen = s.panel === "history" || s.panel === "sketches" || s.panel === "bodies"; // (the list the notice points at is open: the sketch's row is there to see, `in_2003`)
-  const stretchNow = shown ? stretchOf(s, outcome.kernel?.mesh ?? null) : null;
-  const pictureNow = shown && outcome.kernel?.mesh && outcome.kernel.mesh.triangles.length ? outcome.kernel.mesh : null; // (a picture with no triangles is none)
-  const previewNow = mergedGuides(withMeasure(withGhost(previewFor(sc, s.tool), s, shown && !outcome.kernel?.stale ? outcome.kernel?.mesh ?? null : null, stretchNow, hiddenOperation(s, pictureNow, stretchNow), pictureNow) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : moveArrows.length ? { segments: [], guides: moveArrows, circle: null, cursor: null } : null), s.fieldFocus ? measureLine(shownOp, s.grab) : null)); // (drawn above the notices: a ghost on the screen is the answer to the pointer, so the working sign keeps away while one is shown, `dec_arrow_ghost`)
+  const toolNow = shown ? toolOf(s, outcome.kernel?.mesh ?? null) : null;
+  const previewNow = mergedGuides(withMeasure(withGhost(previewFor(sc, s.tool), s, shown && !outcome.kernel?.stale ? outcome.kernel?.mesh ?? null : null) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : moveArrows.length ? { segments: [], guides: moveArrows, circle: null, cursor: null } : null), s.fieldFocus ? measureLine(shownOp, s.grab) : null)); // (drawn above the notices: a ghost on the screen is the answer to the pointer, so the working sign keeps away while one is shown, `dec_arrow_ghost`)
   return {
     scene: sc,
-    mesh: outcome.kernel?.mesh ?? null,
-    stretch: stretchNow,
+    mesh: toolNow ? toolNow.mesh : outcome.kernel?.mesh ?? null,
+    pending: toolNow ? toolNow.tool : null,
     bodyMatrix,
     hiddenEdges: false, // (the body's edges behind a face were drawn faintly while a tool was armed: a half see-through body; the body is as it is, `in_2152`)
     behindPlane: null, // (the far side of the sketch plane drawn faintly, `in_1045`: not any more, `in_2152`)
@@ -938,100 +937,53 @@ function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3
   return null;
 }
 /**
- * The drawn body moved by a pending pull or wall size (`dec_arrow_ghost` rule 7, step one): the points of the picture that the face (or the round wall) is made of go where the dragged value puts them. Worked out once for a picture and
- * an operation; each frame only the amount changes. Null for anything else, and for a face the picture does not show in one plane or whose neighbours are not straight along the pull: the old ghost is drawn then.
+ * The tool of a pending pull or push (`dec_tool_preview`, `in_2444`): the volume the operation adds to the body or takes out of it, as a closed mesh, from the face as the scene had it before the step and the dragged value. The view draws
+ * the body as it was before the step (`mesh`) and the tool with it. Not for what edits a step already made (a depth, a radius: what follows the step goes with it, which the picture before the step does not have): the kernel's last answer is the
+ * body then (`mode: "xray"`) and the tool shows only in blue, where something is in front of it. Null for anything else; the kernel's answer is drawn as it is.
  */
-/**
- * Is the operation that the body's own picture is showing mostly hidden from the eye (`dec_arrow_ghost` rule 7, second part)? Then the ghost is drawn as well, since the body moving cannot be seen. A few points of what the pull takes or gives (the face as it
- * lies now and half way to it) are each tested from the eye against the picture as drawn. The test is made for a clear step of the value or the eye, not every frame; it turns on at `HIDDEN_ON` and off at half of it, so it does not blink.
- */
-let hiddenMemo: { key: string; on: boolean; of: string } | null = null;
-function hiddenOperation(s: AppState, pic: KernelResult["mesh"] | null, st: Stretch | null): boolean {
+let prismMemo: { tris: object; base: PrismBase | null } | null = null;
+let leanMemo: { mesh: object; tris: object; points: (Vec3 | null)[] } | null = null;
+function toolOf(s: AppState, answer: KernelResult["mesh"] | null): { tool: ToolFrame; mesh: KernelResult["mesh"] } | null {
   const op = s.op;
-  if (!op || !op.normal || !op.value) return false;
-  if (!pic) return false; // (no picture: nothing hides it; `withGhost` draws it in the body's look)
-  if (st && (st.mode !== "shift" || st.gone)) return false; // (a body that is gone hides nothing)
-  const flat = flatGhost(s);
-  const g = flatGhostMemo;
-  if (!flat || !g || !g.tris.length) return false;
-  // sample points: the centres of up to 24 triangles of the face, where the pull puts them
-  const count = g.tris.length / 9, stride = Math.max(1, Math.floor(count / 24));
-  const points: Vec3[] = [];
-  for (let k = 0; k < count; k += stride) {
-    const c = [0, 0, 0];
-    for (let j = 0; j < 3; j++) for (let a = 0; a < 3; a++) c[a] = c[a]! + g.tris[9 * k + 3 * j + a]! / 3;
-    points.push(add(c as unknown as Vec3, scale(op.normal, op.value))); // (the face where it is now: half way is inside the material a pull adds, and the new face itself would hide it)
-  }
-  let shifted: { moved: Uint8Array; shift: Vec3; skip?: Uint8Array } | null = null;
-  if (st && st.mode === "shift") {
-    const moved = new Uint8Array(pic.vertices.length / 3);
-    for (const i of st.indices) moved[i] = 1;
-    let skip: Uint8Array | undefined;
-    if (st.through) { skip = new Uint8Array(moved.length); for (const i of st.face) skip[i] = 1; } // (the face that is not drawn hides nothing)
-    shifted = { moved, shift: scale(st.n, st.by), ...(skip ? { skip } : {}) };
-  }
-  return hiddenPoints(s, `flat|${st ? Math.round(st.by * 1e3) : "-"}|${st?.through ? 1 : 0}`, points, g.tris, pic, shifted);
-}
-
-/** The same test for the triangles of any ghost (flat xyz): up to 24 of their centres are the sample points; the picture is as it stands (a round wall's stretch is not put in). */
-function hiddenGhost(s: AppState, pic: KernelResult["mesh"] | null, tris: readonly number[], tag: string, own: Int32Array | null = null): boolean {
-  if (!pic) return false;
-  const count = tris.length / 9, stride = Math.max(1, Math.floor(count / 24));
-  const points: Vec3[] = [];
-  for (let k = 0; k < count; k += stride) {
-    const c = [0, 0, 0];
-    for (let j = 0; j < 3; j++) for (let a = 0; a < 3; a++) c[a] = c[a]! + tris[9 * k + 3 * j + a]! / 3;
-    points.push(c as unknown as Vec3);
-  }
-  // (a wall of the picture that is moving to the ghost's place is the ghost's own surface: it hides nothing)
-  const skip = own ? new Uint8Array(pic.vertices.length / 3) : null;
-  if (skip && own) for (const i of own) skip[i] = 1;
-  return hiddenPoints(s, tag, points, tris, pic, skip ? { moved: new Uint8Array(skip.length), shift: [0, 0, 0], skip } : null);
-}
-
-/** Is `points` (of an operation of the size `box`) mostly hidden from the eye by the picture? Made for a clear step of the value or the eye, not every frame; on at `HIDDEN_ON`, off at half of it, so it does not blink. */
-function hiddenPoints(s: AppState, tag: string, points: Vec3[], box: readonly number[], pic: NonNullable<KernelResult["mesh"]>, shifted: { moved: Uint8Array; shift: Vec3; skip?: Uint8Array } | null): boolean {
-  const op = s.op;
-  if (!op || pic.triangles.length / 3 > HIDDEN_MAX_TRIANGLES) return false;
-  const of = `${opKey(op)}|${tag.split("|")[0]}`;
-  const size = Math.max(1, Math.hypot(...[0, 1, 2].map((k) => { let [a, b] = [Infinity, -Infinity]; for (let i = k; i < box.length; i += 3) { a = Math.min(a, box[i]!); b = Math.max(b, box[i]!); } return b - a; })));
-  const eye = eyeAt(s.cam);
-  const stepV = Math.max(0.25, 0.04 * size), stepE = Math.max(0.5, 0.03 * eyeDistance(s.cam));
-  const key = `${of}|${Math.round((op.value ?? 0) / stepV)}|${eye.map((x) => Math.round(x / stepE)).join(",")}|${tag}`;
-  if (hiddenMemo && hiddenMemo.key === key) return hiddenMemo.on;
-  const was = hiddenMemo && hiddenMemo.of === of ? hiddenMemo.on : false;
-  const share = hiddenShare(eye, points, pic, shifted, 0.01 * size + 0.05);
-  const on = share >= HIDDEN_ON ? true : share < HIDDEN_ON / 2 ? false : was;
-  hiddenMemo = { key, on, of };
-  return on;
-}
-
-let stretchMemo: { mesh: object; key: string; found: ReturnType<typeof flatStretch> | ReturnType<typeof radialStretch> } | null = null;
-function stretchOf(s: AppState, mesh: KernelResult["mesh"] | null): Stretch | null {
-  const op = s.op;
-  if (!op || (op.kind !== "pushpull" && op.kind !== "extrude") || !mesh || !s.drag || !("handle" in s.drag) || !op.value || (op.faces && op.faces.length > 1)) return null;
-  // (a pull that edits a step already made, the depth of the extrude the face ends or the radius of the circle the post stands on, moves the same points: only an edit that moves the wall's axis or is not a face moving is left to the ghost)
-  const follows = op.edit?.kind === "depth" || op.edit?.kind === "stepDepth" || op.edit?.kind === "side"; // (a face that is the end of an extrusion or of a prism, or the side of an extruded sketch: the step that made it changes, so what was made after it, a chamfer or a round on its edge, is made again and goes with it)
-  if (op.edit && !follows && !(op.edit.kind === "radius" && !op.edit.arc)) return null;
+  if (!op || (op.kind !== "pushpull" && op.kind !== "extrude") || !s.drag || !("handle" in s.drag) || !op.value || s.drag === null) return null;
+  const before = op.made ? undone(s.session) : s.session;
+  const k = before.outcome.kernel;
+  const baseMesh = k && !k.stale && k.mesh && k.mesh.triangles.length ? k.mesh : null;
+  const empty = !k || (!k.stale && (!k.mesh || !k.mesh.triangles.length)); // (no body yet: the first extrusion)
+  const boolean = !op.edit && (!!baseMesh || empty);
+  let shape: ToolShape | null = null;
   const c = op.curved;
   if (op.face?.kind === "wall") {
-    if (!c) return null;
-    const key = `wall|${op.parts.join(",")}|${c.axis}|${c.radius}|${c.lo}|${c.hi}`;
-    if (!stretchMemo || stretchMemo.mesh !== mesh || stretchMemo.key !== key) stretchMemo = { mesh, key, found: radialStretch(mesh, { axis: c.axis as 0 | 1 | 2, centre: c.center, radius: c.radius, lo: c.lo, hi: c.hi, convex: !!c.convex }) };
-    const f = stretchMemo.found as ReturnType<typeof radialStretch>;
-    if (f && wallCentre(s, op, c).some((x, i) => Math.abs(x - c.center[i]!) > 1e-6)) return null;
-    return f ? { mesh, indices: f.indices, mode: "radial", axis: c.axis as 0 | 1 | 2, centre: c.center, radius: Math.max(0.01, c.radius + (c.convex ? op.value : -op.value)), shown: f.shown } : null;
+    if (!c || wallCentre(s, op, c).some((x, i) => Math.abs(x - c.center[i]!) > 1e-6)) return null;
+    shape = tubeTool({ axis: c.axis as 0 | 1 | 2, centre: c.center, radius: c.radius, lo: c.lo, hi: c.hi, convex: !!c.convex }, op.value, Math.max(0.02, 4e-4 * (c.hi - c.lo + 2 * c.radius)));
+  } else {
+    if (!op.normal || !flatGhost(s)) return null; // (flatGhost has found the face's triangles as the scene had them before the step)
+    const g = flatGhostMemo!;
+    if (!prismMemo || prismMemo.tris !== g.tris) prismMemo = { tris: g.tris, base: prismBase(g.tris, op.normal) };
+    const pb = prismMemo.base;
+    if (!pb) return null;
+    // where the walls beside the face lean, read from the picture of the body as it was (a face not found in it gives a straight prism)
+    let lean: ((p: number) => Vec3 | null) | null = null;
+    if (boolean && baseMesh) {
+      if (!leanMemo || leanMemo.mesh !== baseMesh || leanMemo.tris !== g.tris) {
+        const f = flatStretch(baseMesh, g.tris, op.normal, op.kind === "pushpull");
+        const at = new Map<string, Vec3>();
+        const key = (x: number, y: number, z: number): string => `${Math.round(x * 1e3)},${Math.round(y * 1e3)},${Math.round(z * 1e3)}`;
+        if (f && f.slide) f.indices.forEach((i, q) => at.set(key(baseMesh.vertices[3 * i]!, baseMesh.vertices[3 * i + 1]!, baseMesh.vertices[3 * i + 2]!), [f.slide![3 * q]!, f.slide![3 * q + 1]!, f.slide![3 * q + 2]!]));
+        const points: (Vec3 | null)[] = [];
+        for (let p = 0; p < pb.pts.length / 3; p++) points.push(at.get(key(pb.pts[3 * p]!, pb.pts[3 * p + 1]!, pb.pts[3 * p + 2]!)) ?? null);
+        leanMemo = { mesh: baseMesh, tris: g.tris, points };
+      }
+      const pts = leanMemo.points;
+      if (pts.some((d) => d)) lean = (p) => pts[p] ?? null;
+    }
+    let size = 0;
+    for (let a = 0; a < 3; a++) { let [lo, hi] = [Infinity, -Infinity]; for (let i = a; i < g.tris.length; i += 3) { lo = Math.min(lo, g.tris[i]!); hi = Math.max(hi, g.tris[i]!); } size = Math.max(size, hi - lo); }
+    shape = prismTool(pb, op.value, Math.max(0.02, 4e-4 * (size + Math.abs(op.value))), lean);
   }
-  if (!op.normal || !flatGhost(s)) return null; // (flatGhost has found the face's triangles as the scene had them before the step)
-  const carry = follows;
-  const key = `flat|${op.kind}|${op.parts.join(",")}|${op.normal.join(",")}|${carry}`;
-  if (!stretchMemo || stretchMemo.mesh !== mesh || stretchMemo.key !== key) stretchMemo = { mesh, key, found: flatStretch(mesh, flatGhostMemo?.tris ?? [], op.normal, carry, op.kind === "pushpull") };
-  const f = stretchMemo.found as ReturnType<typeof flatStretch>;
-  if (!f) return null;
-  // the face goes where the pointer is, but not past the far side of the body: when it gets there it is through (a hole that breaks through has no bottom, a face that crosses the whole body leaves nothing), and it stops there
-  const d0 = f.from - f.shown, target = d0 + op.value;
-  const through = f.floor !== null && target < f.from && target <= f.floor + 1e-6;
-  return { mesh, indices: f.indices, mode: "shift", n: op.normal, by: (through ? f.floor! : target) - f.from, shown: f.shown, slide: f.slide, face: f.face, through, gone: through && f.covers };
+  if (!shape) return null;
+  const tool: ToolFrame = { ...shape, mode: boolean ? "boolean" : "xray", base: boolean ? baseMesh : null };
+  return { tool, mesh: boolean ? baseMesh : answer };
 }
 
 /**
@@ -1077,32 +1029,13 @@ function wallCentre(s: AppState, op: Op, c: NonNullable<Op["curved"]>): Vec3 {
   return was && now ? add(c.center, sub(now, was)) : c.center;
 }
 
-function withGhost(base: Preview | null, s: AppState, answer: KernelResult["mesh"] = null, st: Stretch | null = null, hidden = false, pic: KernelResult["mesh"] | null = null): Preview | null {
+function withGhost(base: Preview | null, s: AppState, answer: KernelResult["mesh"] = null): Preview | null {
   const op = s.op;
-  const c = op?.curved;
-  const flat = flatGhost(s);
   const keep = { segments: base?.segments ?? [], circle: base?.circle ?? null, cursor: base?.cursor ?? null };
-  if (flat) return hidden ? { ...keep, ghost: flat } : !pic ? { ...keep, ghost: { ...flat, look: "body" } } : base; // (a flat face: the body's own picture moves, and the ghost is drawn only when the operation is hidden from the eye, `dec_arrow_ghost` rule 7; no picture of the body yet, a first extrude: the face and what it sweeps in the body's look)
+  // a hollow wall: the body's surface moved in by the thickness, drawn in the body's look (the tool of a pull or push is `toolOf`)
   const wall = op?.kind === "hollow" && s.drag && "handle" in s.drag && op.value ? scoredWall(s, op, answer) : null;
-  if (wall) return { ...keep, ghost: wall }; // (the body is drawn see-through while a hollow wall is pulled: nothing hides it, and it has the body's look)
-  if (!op || !c || !s.drag || !("handle" in s.drag) || op.value === null || op.value === undefined) return base;
-  const r = Math.max(0.01, c.radius + (c.convex ? op.value : -op.value));
-  const [u, v] = [0, 1, 2].filter((i) => i !== c.axis) as [number, number, number];
-  // the wall goes where its circle goes (`in_1980`): a circle held by a constraint (tangent to a line) moves its centre as its radius changes, and the ghost of the wall round where the centre had been stood beside the body
-  const centre: Vec3 = wallCentre(s, op, c);
-  const at = (t: number, h: number): Vec3 => { const p = [0, 0, 0]; p[u] = centre[u]! + Math.cos(t) * r; p[v] = centre[v]! + Math.sin(t) * r; p[c.axis] = h; return p as unknown as Vec3; };
-  const rim: [Vec3, Vec3][] = [];
-  const tris: number[] = [];
-  const N = 64;
-  for (let k = 0; k < N; k++) {
-    const [t0, t1] = [(k / N) * Math.PI * 2, ((k + 1) / N) * Math.PI * 2];
-    for (const h of [c.lo, c.hi]) rim.push([at(t0, h), at(t1, h)]);
-    tris.push(...at(t0, c.lo), ...at(t1, c.lo), ...at(t1, c.hi), ...at(t0, c.lo), ...at(t1, c.hi), ...at(t0, c.hi));
-  }
-  // one rule for a round wall as for a flat face: the wall is hidden from the eye, and then it is the blue ghost; else it is the body itself (the picture moving when it can be found, else the body's look at the new size)
-  const hid = hiddenGhost(s, pic, tris, "wall", st ? st.indices : null);
-  if (st) return hid ? { ...keep, ghost: { tris, rim } } : base;
-  return { ...keep, ghost: hid ? { tris, rim } : { tris, rim, look: "body" } };
+  if (wall) return { ...keep, ghost: wall };
+  return base;
 }
 
 /** What is said about a motion above its bar: a jam (and the pin in a hole that would let a body turn, if there is one), a heavy push, or the pin in a hole when a body with no joint has been moved a good way by the play. */

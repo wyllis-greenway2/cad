@@ -8,7 +8,6 @@ import type { Scene, Vec3, StandIn } from "../interaction/api.ts";
 import { normalize, sub, add, scale, dot, cross } from "../math/vec.ts";
 import { settings } from "../interaction/api.ts";
 import type { Camera } from "../interaction/camera.ts";
-import type { Stretch } from "../interaction/stretch.ts";
 import { basis, position, projector, mixOf, eyeDistance, ORTHO_MIX } from "../interaction/camera.ts";
 import type { Grid } from "../interaction/api.ts";
 import { createWorld } from "./world.ts";
@@ -21,6 +20,8 @@ import { buildGizmo } from "./view/gizmo.ts";
 import type { ToolpathView } from "../interaction/api.ts";
 import type { GizmoView } from "./view/gizmo.ts";
 import type { Highlight } from "./view/highlight.ts";
+import { createToolPass } from "./view/toolpass.ts";
+import type { ToolFrame } from "../interaction/toolpreview.ts";
 
 export type { Highlight };
 type Preview = { segments: [Vec3, Vec3][]; guides?: [Vec3, Vec3][]; dots?: Vec3[]; dotNormal?: Vec3; dotCyl?: { center: Vec3; dir: Vec3; radius: number }; circle: { center: Vec3; radius: number; normal: Vec3 } | null; cursor: Vec3 | null; red?: true; orange?: true; marks?: [Vec3, Vec3][]; ghost?: { tris: number[]; rim: [Vec3, Vec3][]; look?: "body" } };
@@ -52,6 +53,7 @@ export function createView(host: HTMLElement) {
   const standGroup = new THREE.Group(); // (the discs that stand for gear bodies the kernel has not made yet, `dec_gear_standin`)
   const thinGroup = new THREE.Group(); // (the places too thin to print, while the Measure tab is open: `in_626`)
   scene3.add(content, overlay, marks, preview, fadeGroup, gizmo, notes, toolpath, thinGroup, standGroup);
+  const toolPass = createToolPass(renderer, scene3, () => ({ group: bodyGroup, material: bodyMat }));
   const world = createWorld(scene3, host);
   const pen = createPen();
   const envMap = new THREE.PMREMGenerator(renderer).fromScene(studio(), 0.04).texture; // a soft studio, only reflected in the body
@@ -90,7 +92,6 @@ export function createView(host: HTMLElement) {
     bodyGroup = built ? built.body : null;
     if (clips.length) raiseLines();
     splitter = built ? built.split : null;
-    stretcher = built ? built.stretch : null;
     hider = built ? built.hide : null;
     hider?.(hiddenNow);
     moverGroup = built ? built.mover : null;
@@ -107,7 +108,6 @@ export function createView(host: HTMLElement) {
     applyLook();
     if (clips.length) applyClip();
   }
-  let stretcher: ((st: Stretch | null) => void) | null = null;
   let ghoster: ((on: boolean) => void) | null = null;
   let throughSetter: ((on: Plane3 | null, focus?: string | null) => void) | null = null;
   let throughOn: Plane3 | null = null;
@@ -643,10 +643,12 @@ export function createView(host: HTMLElement) {
     key.target.position.set(...cam.target);
     fill.position.set(...eye);
     pen.setSize(size.w, size.h);
+    toolPass.prepare(active, !clips.length && !bodyMatrix);
     renderer.render(scene3, active);
+    toolPass.finish();
   }
   resize();
-  /** The drawn body with some of its points moved while an operation is pending (`dec_arrow_ghost` rule 7); null puts them back. */
-  function setStretch(st: Stretch | null) { stretcher?.(st); }
-  return { rebuild, setStretch, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setSketchThrough, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  /** The tool of a pending pull or push (`dec_tool_preview`): drawn with the body as it was; null clears it. */
+  function setTool(t: ToolFrame | null) { toolPass.set(t); }
+  return { rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setSketchThrough, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

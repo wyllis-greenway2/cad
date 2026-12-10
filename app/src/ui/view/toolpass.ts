@@ -1,0 +1,125 @@
+// The tool of a pending pull or push on the graphics card (`dec_tool_preview`, `in_2444`; the passes were tried in `prototypes/csg-preview/stencil.js`).
+// A pull: the body as it was and the tool beside it, one depth buffer: no boolean. A push or a cut: A - B by a stencil count (A the body as it was, B the tool, both closed): no triangle is cut. Where the tool is behind the body it
+// shows in blue (a second draw with the depth test turned round). Nothing is made of the drawn body: it is the body as it was before the step.
+import * as THREE from "three";
+import { settings } from "../../interaction/api.ts";
+import type { ToolFrame } from "../../interaction/toolpreview.ts";
+import { TEAL } from "./highlight.ts";
+
+type Armed = { side: THREE.Side; write: boolean; func: THREE.StencilFunc; ref: number; mask: number; wmask: number };
+
+export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scene, body: () => { group: THREE.Object3D | null; material: THREE.Material | null }) {
+  const S = THREE;
+  const group = new THREE.Group(); // (in the picture: the tool's colour passes, its lines and its blue)
+  scene3.add(group);
+  const pre = new THREE.Scene(); // (the passes that make the stencil: no colour)
+  const keep = { stencilFail: S.KeepStencilOp, stencilZFail: S.KeepStencilOp };
+  const flip = (bit: number) => ({ stencilWrite: true, stencilFunc: S.AlwaysStencilFunc, stencilRef: 0, stencilFuncMask: 0xff, stencilWriteMask: bit, ...keep, stencilZPass: S.InvertStencilOp });
+  const only = (ref: number, mask: number) => ({ stencilWrite: true, stencilFunc: S.EqualStencilFunc, stencilRef: ref, stencilFuncMask: mask, stencilWriteMask: 0, ...keep, stencilZPass: S.KeepStencilOp });
+  const dark = (props: THREE.MeshBasicMaterialParameters) => new THREE.MeshBasicMaterial({ colorWrite: false, ...props });
+  const empty = () => new THREE.BufferGeometry();
+  const mk = (g: THREE.BufferGeometry, m: THREE.Material, into: THREE.Object3D): THREE.Mesh => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.visible = false; o.raycast = () => {}; into.add(o); return o; };
+  const aDepth = mk(empty(), dark({ side: S.FrontSide, depthWrite: true }), pre);
+  const bParity = mk(empty(), dark({ side: S.DoubleSide, depthWrite: false, ...flip(1) }), pre);
+  const bBackDepth = mk(empty(), dark({ side: S.BackSide, depthWrite: true }), pre);
+  const aParity = mk(empty(), dark({ side: S.DoubleSide, depthWrite: false, ...flip(2) }), pre);
+  const bodyLike = new THREE.MeshPhysicalMaterial({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const solidMat = bodyLike.clone(); // (the tool of a pull, as a body looks; drawn after the blue so that it covers it where it is seen, `transparent` only to be drawn in that order)
+  const pocketMat = bodyLike.clone(); // (the walls of a pocket: the tool's back faces)
+  const solid = mk(empty(), solidMat, group);
+  const pocket = mk(empty(), pocketMat, group);
+  const xrayMat = new THREE.MeshBasicMaterial({ color: TEAL, transparent: true, opacity: settings.ghost.faceOpacity, depthFunc: S.GreaterDepth, depthWrite: false, side: S.DoubleSide });
+  const xray = mk(empty(), xrayMat, group);
+  const lineMat = new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge, transparent: true });
+  const xrayLineMat = new THREE.LineBasicMaterial({ color: TEAL, depthFunc: S.GreaterDepth, depthWrite: false, transparent: true });
+  const mkLines = (m: THREE.Material): THREE.LineSegments => { const o = new THREE.LineSegments(empty(), m); o.frustumCulled = false; o.visible = false; o.raycast = () => {}; group.add(o); return o; };
+  const lines = mkLines(lineMat);
+  const xrayLines = mkLines(xrayLineMat);
+  xray.renderOrder = 2; xrayLines.renderOrder = 2; solid.renderOrder = 3; lines.renderOrder = 4;
+
+  let tool: ToolFrame | null = null;
+  let toolGeo: THREE.BufferGeometry | null = null;
+  let lineGeo: THREE.BufferGeometry | null = null;
+  let baseGeo: THREE.BufferGeometry | null = null;
+  let baseOf: object | null = null;
+  const dispose = (g: THREE.BufferGeometry | null) => g?.dispose();
+  const saved = new Map<THREE.Material, Armed>();
+
+  function setGeometry(m: THREE.Mesh | THREE.LineSegments, g: THREE.BufferGeometry) { m.geometry = g; }
+  /** The tool of this frame (null: none). Builds the geometry now; `prepare` draws it. */
+  function set(t: ToolFrame | null): void {
+    tool = t;
+    if (!t) { for (const o of [solid, pocket, xray, lines, xrayLines, aDepth, bParity, bBackDepth, aParity]) o.visible = false; return; }
+    dispose(toolGeo); dispose(lineGeo);
+    toolGeo = new THREE.BufferGeometry();
+    toolGeo.setAttribute("position", new THREE.BufferAttribute(t.positions, 3));
+    toolGeo.computeVertexNormals(); // (a soup of triangles: flat, one normal to a face)
+    lineGeo = new THREE.BufferGeometry();
+    lineGeo.setAttribute("position", new THREE.BufferAttribute(t.lines, 3));
+    for (const o of [solid, pocket, xray, bParity, bBackDepth]) setGeometry(o, toolGeo);
+    setGeometry(lines, lineGeo); setGeometry(xrayLines, lineGeo);
+    if (t.base) {
+      if (baseOf !== t.base) {
+        dispose(baseGeo);
+        baseOf = t.base;
+        baseGeo = new THREE.BufferGeometry();
+        baseGeo.setAttribute("position", new THREE.BufferAttribute(t.base.vertices, 3));
+        baseGeo.setIndex(new THREE.BufferAttribute(t.base.triangles, 1));
+      }
+      setGeometry(aDepth, baseGeo!); setGeometry(aParity, baseGeo!);
+    }
+  }
+
+  let armedNow = false;
+  /** Draw what comes before the picture: for a cut, the four passes that make the stencil. Returns whether it did (the picture then must not clear). */
+  function prepare(cam: THREE.Camera, on: boolean): void {
+    armedNow = false;
+    const t = on ? tool : null;
+    for (const o of [solid, pocket, xray, lines, xrayLines]) o.visible = false;
+    if (!t) return;
+    const b = body();
+    const boolean = t.mode === "boolean";
+    xray.visible = true; xrayLines.visible = true;
+    lines.visible = boolean;
+    if (boolean && t.kind === "add") {
+      solid.visible = true;
+      solidMat.copy(b.material as THREE.MeshPhysicalMaterial ?? bodyLike); solidMat.side = S.FrontSide; solidMat.transparent = true; solidMat.opacity = 1; solidMat.polygonOffset = true; solidMat.polygonOffsetFactor = 1; solidMat.polygonOffsetUnits = 1; solidMat.clippingPlanes = null;
+      return;
+    }
+    if (!boolean || t.kind !== "cut" || !t.base) return;
+    // a cut: A - B in the stencil
+    pocket.visible = true;
+    pocketMat.copy(b.material as THREE.MeshPhysicalMaterial ?? bodyLike);
+    pocketMat.side = S.BackSide; pocketMat.clippingPlanes = null; Object.assign(pocketMat, only(3, 3));
+    renderer.autoClear = false;
+    renderer.clear(true, true, true);
+    const pass = (m: THREE.Mesh): void => { for (const o of [aDepth, bParity, bBackDepth, aParity]) o.visible = o === m; renderer.render(pre, cam); };
+    pass(aDepth); // 1 A's nearest front face, depth only
+    pass(bParity); // 2 stencil bit 1: the tool's surfaces nearer than it (odd: A's face is inside the tool)
+    renderer.clearDepth();
+    pass(bBackDepth); // 3 the tool's back faces, depth only
+    pass(aParity); // 4 stencil bit 2: A's surfaces nearer than that (odd: the tool's back face is inside A)
+    renderer.clearDepth();
+    for (const o of [aDepth, bParity, bBackDepth, aParity]) o.visible = false;
+    // the body is drawn where bit 1 is not set (not inside the tool), front faces only; the lines of the body with it
+    const g = b.group;
+    if (g) g.traverse((o) => {
+      const mats = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+      for (const m of Array.isArray(mats) ? mats : mats ? [mats] : []) {
+        if (!saved.has(m)) saved.set(m, { side: m.side, write: m.stencilWrite, func: m.stencilFunc, ref: m.stencilRef, mask: m.stencilFuncMask, wmask: m.stencilWriteMask });
+        if ((o as THREE.Mesh).isMesh) m.side = S.FrontSide;
+        Object.assign(m, only(0, 1));
+      }
+    });
+    armedNow = true;
+  }
+  /** After the picture is drawn: the body's materials as they were. */
+  function finish(): void {
+    for (const [m, a] of saved) { m.side = a.side; m.stencilWrite = a.write; m.stencilFunc = a.func; m.stencilRef = a.ref; m.stencilFuncMask = a.mask; m.stencilWriteMask = a.wmask; }
+    saved.clear();
+    if (armedNow) renderer.autoClear = true;
+    armedNow = false;
+  }
+  const clear = () => { set(null); dispose(toolGeo); dispose(lineGeo); dispose(baseGeo); toolGeo = lineGeo = baseGeo = null; baseOf = null; };
+  return { set, prepare, finish, clear, active: () => !!tool };
+}

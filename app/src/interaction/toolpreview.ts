@@ -1,0 +1,162 @@
+// The tool of a pending pull or push (`dec_tool_preview`, `in_2444`): the volume the operation adds to the body or takes out of it, as a closed mesh, worked out from the face as it stood before the step and the dragged value.
+// Nothing here looks at the drawn body: the view draws the body as it was before the step and this tool beside it (a pull) or subtracted from it on the graphics card (a push, a pocket, a cut).
+// Pure: the face's triangles (flat xyz, world), its normal and the value in; a flat triangle soup (outward facing, flat xyz) and the outline lines out.
+import type { Vec3 } from "../math/vec.ts";
+
+export interface ToolShape {
+  /** `add`: the tool is material put on the body; `cut`: material taken out of it */
+  kind: "add" | "cut";
+  /** closed, outward facing triangles, flat xyz */
+  positions: Float32Array;
+  /** the outline of the tool (flat xyz pairs) */
+  lines: Float32Array;
+}
+
+/** What a frame hands the view (`dec_tool_preview`): the tool, how to draw it, and the body as it was (the one the tool is added to or taken from) */
+export interface ToolFrame extends ToolShape {
+  /** `boolean`: the body is drawn as it was before the step and the tool is added to it or taken from it; `xray`: the body is the kernel's last answer and the tool is only shown, in blue, where it is behind something */
+  mode: "boolean" | "xray";
+  /** the body as it was (closed meshes), null when there was none: a first extrusion */
+  base: { vertices: Float32Array; triangles: Uint32Array } | null;
+}
+
+const KEY = 1e3;
+const keyOf = (x: number, y: number, z: number): string => `${Math.round(x * KEY)},${Math.round(y * KEY)},${Math.round(z * KEY)}`;
+
+/** a face worked out once for the triangles it has: its points, its oriented triangles and the outline with the way out at each of its points */
+export interface PrismBase {
+  n: Vec3;
+  pts: number[]; // flat xyz of the distinct points
+  tris: number[]; // point indices, counter-clockwise about n
+  edges: [number, number][]; // outline, directed with the face on the left
+  out: Vec3[]; // for each point on the outline: the in-plane direction away from the face's material (the miter of its two outline edges), unit; zero elsewhere
+  miter: number[]; // for each point: how much longer than the offset the miter is (1 for a straight run)
+  corner: boolean[]; // an outline point where the outline turns by more than 25 degrees: its vertical edge is drawn
+}
+
+export function prismBase(face: readonly number[], n: Vec3): PrismBase | null {
+  if (face.length < 9) return null;
+  const at = new Map<string, number>();
+  const pts: number[] = [];
+  const id = (x: number, y: number, z: number): number => {
+    const k = keyOf(x, y, z);
+    let i = at.get(k);
+    if (i === undefined) { i = pts.length / 3; at.set(k, i); pts.push(x, y, z); }
+    return i;
+  };
+  const tris: number[] = [];
+  for (let k = 0; k + 8 < face.length; k += 9) {
+    let [a, b, c] = [id(face[k]!, face[k + 1]!, face[k + 2]!), id(face[k + 3]!, face[k + 4]!, face[k + 5]!), id(face[k + 6]!, face[k + 7]!, face[k + 8]!)];
+    if (a === b || b === c || a === c) continue;
+    const e1: Vec3 = [pts[3 * b]! - pts[3 * a]!, pts[3 * b + 1]! - pts[3 * a + 1]!, pts[3 * b + 2]! - pts[3 * a + 2]!], e2: Vec3 = [pts[3 * c]! - pts[3 * a]!, pts[3 * c + 1]! - pts[3 * a + 1]!, pts[3 * c + 2]! - pts[3 * a + 2]!];
+    const cr: Vec3 = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+    const d = cr[0] * n[0] + cr[1] * n[1] + cr[2] * n[2];
+    if (Math.abs(d) < 1e-12) continue;
+    if (d < 0) [b, c] = [c, b];
+    tris.push(a, b, c);
+  }
+  if (!tris.length) return null;
+  const directed = new Set<number>();
+  const N = pts.length / 3;
+  for (let k = 0; k < tris.length; k += 3) for (let j = 0; j < 3; j++) directed.add(tris[k + j]! * N + tris[k + (j + 1) % 3]!);
+  const edges: [number, number][] = [];
+  for (let k = 0; k < tris.length; k += 3) for (let j = 0; j < 3; j++) { const [a, b] = [tris[k + j]!, tris[k + (j + 1) % 3]!]; if (!directed.has(b * N + a)) edges.push([a, b]); }
+  const sum: Vec3[] = Array.from({ length: N }, () => [0, 0, 0] as Vec3);
+  const first: (Vec3 | null)[] = new Array(N).fill(null);
+  const turn = new Array<number>(N).fill(1);
+  for (const [a, b] of edges) {
+    const d: Vec3 = [pts[3 * b]! - pts[3 * a]!, pts[3 * b + 1]! - pts[3 * a + 1]!, pts[3 * b + 2]! - pts[3 * a + 2]!];
+    const r: Vec3 = [d[1] * n[2] - d[2] * n[1], d[2] * n[0] - d[0] * n[2], d[0] * n[1] - d[1] * n[0]];
+    const len = Math.hypot(...r) || 1;
+    const u: Vec3 = [r[0] / len, r[1] / len, r[2] / len];
+    for (const p of [a, b]) {
+      sum[p] = [sum[p]![0] + u[0], sum[p]![1] + u[1], sum[p]![2] + u[2]];
+      if (first[p]) turn[p] = Math.min(turn[p]!, first[p]![0] * u[0] + first[p]![1] * u[1] + first[p]![2] * u[2]);
+      else first[p] = u;
+    }
+  }
+  const out: Vec3[] = [], miter: number[] = [], corner: boolean[] = [];
+  for (let p = 0; p < N; p++) {
+    const s = sum[p]!, len = Math.hypot(...s);
+    if (len < 1e-9 || !first[p]) { out.push([0, 0, 0]); miter.push(1); corner.push(false); continue; }
+    const m: Vec3 = [s[0] / len, s[1] / len, s[2] / len];
+    out.push(m);
+    miter.push(1 / Math.max(0.25, m[0] * first[p]![0] + m[1] * first[p]![1] + m[2] * first[p]![2]));
+    corner.push(turn[p]! < Math.cos((25 * Math.PI) / 180));
+  }
+  return { n, pts, tris, edges, out, miter, corner };
+}
+
+/**
+ * The tool of a flat face moved by `value` along its normal. A pull (value > 0) is material from the face's plane to the new face; a push (value < 0) is the volume the face sweeps into the body, made `eps` bigger than the face's own
+ * footprint, a hair out of the face's plane and a hair past the far end, so that its faces never lie on the body's: a boolean of faces that lie on each other is slow on a processor and breaks the stencil's count on the graphics card.
+ * `lean`: where a point of the face's outline goes for each unit of height along the normal, when the wall beside it leans (null for all straight along the normal).
+ */
+export function prismTool(b: PrismBase, value: number, eps: number, lean: ((p: number) => Vec3 | null) | null): ToolShape {
+  const n = b.n;
+  const cut = value < 0;
+  const hi = cut ? eps : value, lo = cut ? value - eps : 0;
+  const grow = cut ? eps : 0;
+  const N = b.pts.length / 3;
+  const at = (p: number, h: number): Vec3 => {
+    const o = b.out[p]!, k = grow * b.miter[p]!, d = lean ? lean(p) : null;
+    const x = b.pts[3 * p]! + o[0] * k, y = b.pts[3 * p + 1]! + o[1] * k, z = b.pts[3 * p + 2]! + o[2] * k;
+    return d ? [x + d[0] * h, y + d[1] * h, z + d[2] * h] : [x + n[0] * h, y + n[1] * h, z + n[2] * h];
+  };
+  const pos: number[] = [];
+  const tri = (a: Vec3, c: Vec3, d: Vec3): void => { pos.push(a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]); };
+  const top: Vec3[] = [], bot: Vec3[] = [];
+  for (let p = 0; p < N; p++) { top.push(at(p, hi)); bot.push(at(p, lo)); }
+  for (let k = 0; k < b.tris.length; k += 3) {
+    const [a, c, d] = [b.tris[k]!, b.tris[k + 1]!, b.tris[k + 2]!];
+    tri(top[a]!, top[c]!, top[d]!); // faces along n
+    if (cut) tri(bot[a]!, bot[d]!, bot[c]!); // (a pull has no floor: it stands on the body, and the floor would lie on the body's face)
+  }
+  for (const [a, c] of b.edges) { tri(bot[a]!, bot[c]!, top[c]!); tri(bot[a]!, top[c]!, top[a]!); }
+  const lines: number[] = [];
+  const seg = (p: Vec3, q: Vec3): void => { lines.push(p[0], p[1], p[2], q[0], q[1], q[2]); };
+  for (const [a, c] of b.edges) { seg(top[a]!, top[c]!); if (cut) seg(bot[a]!, bot[c]!); }
+  const done = new Set<number>();
+  for (const [a, c] of b.edges) for (const p of [a, c]) if (b.corner[p] && !done.has(p)) { done.add(p); seg(cut ? bot[p]! : at(p, 0), top[p]!); }
+  return { kind: cut ? "cut" : "add", positions: Float32Array.from(pos), lines: Float32Array.from(lines) };
+}
+
+/**
+ * The tool of a round wall (a post's side, a hole's): the ring between the wall as it was and as it is, along `axis` from `lo` to `hi`. What is added or taken depends on which way the wall faces: a post that grows adds, a hole that
+ * grows takes; made `eps` bigger on the side of air and past both ends when it takes.
+ */
+export function tubeTool(c: { axis: 0 | 1 | 2; centre: Vec3; radius: number; lo: number; hi: number; convex: boolean }, value: number, eps: number): ToolShape | null {
+  const r2 = Math.max(0.01, c.radius + (c.convex ? value : -value));
+  if (Math.abs(r2 - c.radius) < 1e-6) return null;
+  const grows = r2 > c.radius;
+  const kind: "add" | "cut" = c.convex === grows ? "add" : "cut";
+  let [r0, r1] = grows ? [c.radius, r2] : [r2, c.radius];
+  let [lo, hi] = [c.lo, c.hi];
+  const SEG = 128;
+  if (kind === "cut") {
+    const sag = (c.radius + Math.abs(value)) * (1 - Math.cos(Math.PI / SEG));
+    const e = eps + sag;
+    if (c.convex) r1 += e; else r0 = Math.max(0.001, r0 - e); // (the air is outside a post, inside a hole)
+    lo -= eps; hi += eps;
+  }
+  const [u, v] = [0, 1, 2].filter((i) => i !== c.axis) as [number, number, number];
+  const pt = (t: number, r: number, h: number): Vec3 => { const p = [0, 0, 0]; p[u] = c.centre[u]! + Math.cos(t) * r; p[v] = c.centre[v]! + Math.sin(t) * r; p[c.axis] = h; return p as unknown as Vec3; };
+  const pos: number[] = [];
+  const tri = (a: Vec3, b: Vec3, d: Vec3): void => { pos.push(a[0], a[1], a[2], b[0], b[1], b[2], d[0], d[1], d[2]); };
+  // (the order of the axes decides which way is counter-clockwise: `up` is +1 when (u, v, axis) is a right-handed set)
+  const up = c.axis === 2 ? 1 : c.axis === 0 ? 1 : -1; // (axis 0: u=1, v=2; axis 1: u=0, v=2; axis 2: u=0, v=1)
+  const lines: number[] = [];
+  const seg = (p: Vec3, q: Vec3): void => { lines.push(p[0], p[1], p[2], q[0], q[1], q[2]); };
+  for (let k = 0; k < SEG; k++) {
+    const [t0, t1] = [(k / SEG) * Math.PI * 2, ((k + 1) / SEG) * Math.PI * 2];
+    const quad = (a: Vec3, b: Vec3, d: Vec3, e: Vec3, flip: boolean): void => { if (flip) { tri(a, d, b); tri(b, d, e); } else { tri(a, b, d); tri(b, e, d); } };
+    // outer wall (faces out), inner wall (faces in), top and bottom rings
+    quad(pt(t0, r1, lo), pt(t1, r1, lo), pt(t0, r1, hi), pt(t1, r1, hi), up < 0);
+    quad(pt(t0, r0, lo), pt(t1, r0, lo), pt(t0, r0, hi), pt(t1, r0, hi), up > 0);
+    quad(pt(t0, r0, hi), pt(t1, r0, hi), pt(t0, r1, hi), pt(t1, r1, hi), up > 0);
+    quad(pt(t0, r0, lo), pt(t1, r0, lo), pt(t0, r1, lo), pt(t1, r1, lo), up < 0);
+    if (kind === "add" || k % 2 === 0) { seg(pt(t0, r1, hi), pt(t1, r1, hi)); seg(pt(t0, r0, hi), pt(t1, r0, hi)); }
+    if (kind === "cut") { seg(pt(t0, r0, lo), pt(t1, r0, lo)); seg(pt(t0, r1, lo), pt(t1, r1, lo)); }
+  }
+  return { kind, positions: Float32Array.from(pos), lines: Float32Array.from(lines) };
+}

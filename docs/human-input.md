@@ -9524,3 +9524,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2444 — 2026-12-10 — approval
 > @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/f25cb0ef-model_85.json" yes run those checks, and do option 2, okay also nothing still works. If I hollow a cylinder with the bottom open only, then chamfer the outer and inner edge together, then those chamfers vanish if I pull the cylinder walls to increase diameter etc. If I apply the chamfer before the hollow, then the walls pull but leave the chamfers behind. Why is it so messed up? I thought we had a rule that chamfers were just edge decorations and follow the edges around? why does pulling the wall after hollowed chamfer leave the chamfers behind? And why does the chamfer after hollow version just entirely delete the chamfers on wall thickness change?
 (approves the replay of model_84, model_83 and the notch cases, and option 2: a chamfer made after a hollow also gets its inner twin; model_85: hollow, chamfer outer and inner together, then the wall pulled)
+
+## in_2445 — 2026-12-10 — approval
+> yes, write the provisional entry and build all the steps and put it into the app replacing the old render system and I will try it
+(approves the render-side boolean preview proposed after the stencil prototype: the body as it was before the step, the tool drawn with it or subtracted from it on the graphics card, blue where the tool is behind the body; replaces the stretch, the occlusion test and the flat and round-wall ghosts)
