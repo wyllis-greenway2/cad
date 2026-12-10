@@ -7397,3 +7397,6 @@ Correction to the last handoff: the human did not report that going 3D drops the
 
 ## Handoff 1998
 `in_2411`: the ghost still came for a side face of a box next to a chamfer. Cause (read, not run): `stretchOf` let only a `depth` or a round wall's `radius` edit through; a side face of an extruded sketch has the edit kind `side` (and an earlier prism's end `stepDepth`), which returned null, so the ghost. Fixed: `depth`, `stepDepth` and `side` are the faces whose step is changed, so what came after (a chamfer, a round) is made again and goes with the face (`carry`). **Typecheck only; the kind of edit in the human's screenshot is a guess from the picture, not checked in a page.** `dec_arrow_ghost` rule 7 names the three kinds.
+
+## Handoff 1999
+`in_2413`: a drawing tool chosen from the ring with part of a sketch selected draws into that sketch: approved, as it is. Nothing changed. Everything built for `in_2397` and its answers is typechecked only, never run in a page; `q_sketch_mode_state` is still marked open though its four questions are answered.
