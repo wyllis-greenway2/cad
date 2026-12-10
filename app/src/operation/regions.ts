@@ -222,6 +222,7 @@ export interface Regions { faces: Face[]; parts: Part[]; taken: Set<Ref>; rims: 
 
 /** The faces of the plane's drawing wherever the curves cross, touch or end on each other (anything that is not just separate closed shapes). */
 export function regionsOf(s: Scene): Regions {
+  let materialOf: Map<Ref, [V2, V2, V2][] | null> | undefined;
   const res: Regions = { faces: [], parts: [], taken: new Set(), rims: [] };
   const get: Lookup = (r) => s.parts[r];
   // what an extrude has used up is out of the drawing: a new circle drawn over a circle that was extruded is not cut by it
@@ -428,9 +429,49 @@ export function regionsOf(s: Scene): Regions {
       const poly = loopPoints(look, loop, corners).map(flat);
       const area = poly.reduce((acc, p, k) => acc + (p[0] * poly[(k + 1) % poly.length]![1] - poly[(k + 1) % poly.length]![0] * p[1]), 0) / 2;
       if (!(area > 1e-9)) continue; // (the outside of a figure turns the other way round)
+      // a region the body's edges helped to close is kept only over the material of the face (`in_2455`): the air of a hole (the middle of a ring) or past the face's edge is no region; a figure closed by the drawing alone is kept wherever it is
+      if (cycle.some((j) => halves[j]!.piece.curve.ref.startsWith("b/"))) {
+        const tris = (materialOf ??= new Map()).get(plRef) ?? (materialOf.set(plRef, materialTris(s, pl, flat)), materialOf.get(plRef)!);
+        if (tris && !overMaterial(poly, area, tris)) continue;
+      }
       res.faces.push({ origin: "drawn", movable: true, ref: mkRef(`d/loop@${[...loop].map((r) => r.slice(2)).sort().join("+")}`), kind: "face", plane: plRef, loop, corners, pieces: true });
     }
     res.parts.push(...made.values());
   }
   return res;
+}
+
+/** The triangles of the flat faces of the body that lie in this plane (in the plane's own coordinates): where there is material under the sketch. Null when no face of a body lies in the plane. */
+function materialTris(s: Scene, pl: Plane, flat: (q: Vec3) => V2): [V2, V2, V2][] | null {
+  const n = normalOfPlane(pl), off = dot(pl.at, n);
+  const out: [V2, V2, V2][] = [];
+  let any = false;
+  for (const f of Object.values(s.parts)) {
+    if (f.kind !== "plane" || f.origin !== "body" || f.cap || f.curved || f.rounded || !f.mesh || f.mesh.length < 9) continue;
+    const fn = normalOfPlane(f);
+    if (Math.abs(Math.abs(dot(fn, n)) - 1) > 1e-6 || Math.abs(dot(f.at, n) - off) > 1e-4) continue;
+    any = true;
+    const m = f.mesh;
+    for (let i = 0; i + 8 < m.length; i += 9) out.push([flat([m[i]!, m[i + 1]!, m[i + 2]!]), flat([m[i + 3]!, m[i + 4]!, m[i + 5]!]), flat([m[i + 6]!, m[i + 7]!, m[i + 8]!])]);
+  }
+  return any ? out : null;
+}
+/** Is a point of the region inside the polygon `poly` and over the material `tris`? A point is taken just inside the middle of each side in turn (the face is on the left of the side), the first that is inside the polygon decides. */
+function overMaterial(poly: V2[], area: number, tris: [V2, V2, V2][]): boolean {
+  const inPoly = (q: V2): boolean => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = [poly[i]!, poly[j]!]; if ((a[1] > q[1]) !== (b[1] > q[1]) && q[0] < ((b[0] - a[0]) * (q[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  const inTri = (q: V2, [a, b, c]: [V2, V2, V2]): boolean => {
+    const d = (p: V2, u: V2, v: V2) => (p[0] - v[0]) * (u[1] - v[1]) - (u[0] - v[0]) * (p[1] - v[1]);
+    const [d1, d2, d3] = [d(q, a, b), d(q, b, c), d(q, c, a)];
+    return !((d1 < -1e-9 || d2 < -1e-9 || d3 < -1e-9) && (d1 > 1e-9 || d2 > 1e-9 || d3 > 1e-9));
+  };
+  const eps = 0.05 * Math.sqrt(area);
+  for (let i = 0; i < poly.length; i++) {
+    const [a, b] = [poly[i]!, poly[(i + 1) % poly.length]!];
+    const len = dist(a, b);
+    if (len < 1e-9) continue;
+    // (left of a -> b is (-dy, dx): the inside of a polygon that turns counter-clockwise)
+    const inside: V2 = [(a[0] + b[0]) / 2 - ((b[1] - a[1]) / len) * eps, (a[1] + b[1]) / 2 + ((b[0] - a[0]) / len) * eps];
+    if (inPoly(inside)) return tris.some((tr) => inTri(inside, tr));
+  }
+  return true; // (no point found inside: the region is left as it was)
 }

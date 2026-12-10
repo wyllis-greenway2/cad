@@ -9598,3 +9598,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2463 — 2026-12-10 — directive
 > okay now it looks pretty good except why does the working notice sometimes say refining and sometimes say working? can we just always have it say working? Also Why does a selected surface deselect when you start pulling it? it should stay blue and selected in appearance
 (the busy notice's two words, and the selected look of a face that is being pulled)
+
+## in_2464 — 2026-12-10 — approval
+> yes to both, build it
+(answers the two questions: a closed shape drawn inside a hole is kept as the human's own; a region past the face's edge is dropped; and asks for the rule to be built)
