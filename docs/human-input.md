@@ -9485,3 +9485,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2434 — 2026-12-10 — question
 > [Image: source: /tmp/claude-0/-home-user-cad/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/images/2.png] @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/32058b2c-model_81.json" Okay if the chamfer is just an edge decoration, then how did this happen? should the hollow have hollowed such that it had no chamfers, then applied the chamfers again such that they maintained equal thickness like a shell does?
 (a screenshot and model_81: a hollowed cylinder with a chamfer; asks how the hollow came out so, and whether the hollow should hollow the body without chamfers and make them again at equal thickness, as a shell does)
+
+## in_2435 — 2026-12-10 — directive
+> sorry I meant I think the whole system is un-salvageable. Okay so what can we do? What is the best way to give rapid accurate feedback to the user and allow them to visualize operations that would normally be occluded?
+(answers the offer of the layers: the drag preview as built is not to be kept; asks for the best way to give fast, accurate feedback and to show what is hidden)
+
+## in_2436 — 2026-12-10 — approval
+> okay lets try it
+(answers the offer of a prototype: the base body plus the tool combined every frame, the hidden part of the tool drawn in blue by reversing the depth test)
