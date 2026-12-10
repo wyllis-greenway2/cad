@@ -372,6 +372,12 @@ export function buildGraph(scene: Scene): GraphResult {
           if (chain && chain.base === base) chain = { ...chain, base: xid };
           ops.splice(first, ops.length - first, mine, ...(run as unknown as typeof ops));
         };
+        if (p.cax !== undefined && Number(p.cmove) === 1) {
+          // a round wall moved sideways (the Mover on a wall with no figure to move, `dec_surfaces_by_geometry`)
+          ops.push({ id: xid, type: "cylMove", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}) }, delta: [Number(p.mx ?? 0), Number(p.my ?? 0), Number(p.mz ?? 0)] });
+          early();
+          break;
+        }
         if (p.cax !== undefined) {
           // a round face: its radius changes by the distance (the kernel knows whether it is a post or a hole)
           ops.push({ id: xid, type: "cylRadius", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}) }, delta: Number(p.depth ?? 0) });

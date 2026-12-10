@@ -28,6 +28,12 @@ alternative_to:
 
 **Consequences if accepted:** the refusals "a round face cannot be moved on its own" and "can be selected but not pushed or pulled yet" go for cylinder walls and their tests are brought up to date; build order: push/pull of a cylinder, then a turned wall, then the Mover on a whole wall.
 
+## Built (Handoff below; typecheck only, nothing run)
+
+- Push/pull of a round wall of a world axis whose step cannot be found (`facecaps.ts`, `operations.ts`): it is a pull step on its own surface (`cylRadius`), as a whole round wall already was; a wall about a tilted axis is still refused unless its circle is found.
+- The Mover on a whole round wall (`c@`) with no figure behind it: a pull step with `cmove: 1` and `mx my mz` (`graph.ts`, kernel `cylMove` in `interpreter.mjs`): a post is cut out and put where the wall now is, a hole is filled and cut again; made before the rounds that follow, as a pull is.
+- Not built: the Mover on a piece of a wall (an arc, an `s@` face), a turned wall about a tilted axis, a revolve's profile line as the maker-step edit, rotate.
+
 ## Rationale
 
 The design already says a body is what its surfaces enclose and that editing a face repositions its surface (`dec_one_pull_push`). The code only does that for flat faces, and for round walls only when the source can be found one shape at a time. Treating a cylinder by its geometry extends the same region rule instead of adding another recogniser, and keeps the maker-step edit as the first choice so history stays meaningful. Accepted at `in_2395`.

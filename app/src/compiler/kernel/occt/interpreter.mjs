@@ -1355,6 +1355,24 @@ const OPS = {
     return { kind: "solid", shape, ...(note ? { note } : {}), pulled: { cyl: true, o: [...exact.center], n: axisDir, r0: R, r1: R2 } }; // (the wall keeps its name at its new radius, `in_2041`)
   },
 
+  /**
+   * Move a whole round wall sideways (`dec_surfaces_by_geometry`, `in_2395`): the wall's surface is repositioned, so the body is what the surfaces now enclose. A post: the post is taken away
+   * and put where the wall now is; a hole: the old hole is filled and cut again at the new place. `delta` is the move; the part along the axis changes nothing and is dropped.
+   */
+  cylMove(op, ctx) {
+    const t = ctx.get(op.target, "solid").shape;
+    const { convex, exact } = findCylinder(t, op.ref);
+    const ax = op.ref.axis;
+    const d = op.delta.map((v) => Number(resolve(v, ctx.params)));
+    d[ax] = 0;
+    if (Math.hypot(...d) < 1e-9) return { kind: "solid", shape: t };
+    const R = exact.radius, h = exact.hi - exact.lo;
+    const tool = (c) => { const at = [...c]; at[ax] = exact.lo; return revolved([[0, 0], [R, 0], [R, h], [0, h]], ax, at); };
+    const old = tool(exact.center), now = tool(exact.center.map((v, i) => v + d[i]));
+    const shape = convex ? t.cut(old).fuse(now) : t.fuse(old).cut(now);
+    return { kind: "solid", shape };
+  },
+
   /** Taper (draft) a full round face by an angle, keeping the low end where it is. */
   cylDraft(op, ctx) {
     const t = ctx.get(op.target, "solid").shape;
@@ -2738,7 +2756,7 @@ function describeError(e, op) {
   if (typeof e === "string") return e;
   // the kernel says nothing when it cannot build a shape: say what was being done, and the usual reason
   if (op?.type === "edgeMod") return `the kernel could not make a ${op.mode === "chamfer" ? "chamfer" : "fillet"} of that size on this edge: it is probably too big for the faces beside it (try a smaller size)`;
-  if (op?.type === "cylRadius" || op?.type === "faceExtrude" || op?.type === "faceExtend") return "the kernel could not make that size (it may be too small, too big, or run into another part of the model)";
+  if (op?.type === "cylRadius" || op?.type === "cylMove" || op?.type === "faceExtrude" || op?.type === "faceExtend") return "the kernel could not make that size (it may be too small, too big, or run into another part of the model)";
   if (op?.type === "loft") return "the kernel could not loft through those sections (it gave no reason): a side of one that is almost straight, or two sides that nearly touch, can do it; try a small change of a size";
   return "the kernel could not make this step (it gave no reason)";
 }
@@ -2838,6 +2856,7 @@ const LOCAL = {
   faceExtend: (op) => [op.ref?.point],
   faceTilt: (op) => [op.ref?.point],
   cylRadius: (op) => [op.ref?.center],
+  cylMove: (op) => [op.ref?.center],
   cylDraft: (op) => [op.ref?.center],
   edgeMod: (op) => [].concat(op.ref ?? []).map((r) => r.mid),
   shell: (op) => [op.refs?.[0]?.point ?? op.keep?.[0]?.point ?? op.point], // (a hollow of one of several bodies: the body that has the first face named, or the point a closed one was made at)
