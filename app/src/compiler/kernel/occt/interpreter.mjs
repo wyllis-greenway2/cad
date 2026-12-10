@@ -1256,7 +1256,17 @@ const OPS = {
     }).filter((a) => a.tangent);
     const unlevel = tangentWalls.length > 1 && Math.max(...tangentWalls.map((a) => a.along)) - Math.min(...tangentWalls.map((a) => a.along)) > 1e-5 * Math.max(1, ...tangentWalls.map((a) => a.R));
     if (op.region && (unlevel || tangentWalls.length)) throw new Error("this face has no single region: the round walls beside it move with it"); // (the preview asks for the region alone, `dec_tool_region`)
-    if (unlevel) {
+    // A round that fills the corner between this face and a wall on the air side (the fillet of a pocket's floor: concave, its axis along the face and as far from it as its radius, on the side the face looks): the walls
+    // cannot be carried on to the moved plane (each cylinder taken as the bound of the slab left only the lens by its corner, and the cut of it took the body apart: a pocket floor with rounded edges pulled by 1.5 lost 1000 mm3,
+    // `in_2521`). The face is moved as one no step made is: its own prism added or taken, the rounds stay where they were
+    const cornerRounds = next.some((f) => {
+      if (!/^CYLINDR/.test(f.geomType) || wireOf(f) >= 0 || !concaveWall(f)) return false;
+      const cy = f._geomAdaptor().Cylinder();
+      const [L, D, R] = [cy.Location(), cy.Axis().Direction(), cy.Radius()];
+      const along = (L.X() - c.x) * n[0] + (L.Y() - c.y) * n[1] + (L.Z() - c.z) * n[2];
+      return Math.abs(D.X() * n[0] + D.Y() * n[1] + D.Z() * n[2]) < 1e-6 && Math.abs(along - R) < 1e-5 * Math.max(1, R);
+    });
+    if (unlevel || cornerRounds) {
       // walls beside the face whose axes are not level with each other cannot move with it (`in_2363`): the face's prism is added or taken, as a face no step made always was (`in_2417`)
       return { kind: "solid", shape: dist >= 0 ? t.fuse(earlyPrism, { optimisation: "commonFace" }) : meshedCut(t, earlyPrism), pulled };
     }

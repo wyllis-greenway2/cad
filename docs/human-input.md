@@ -9825,3 +9825,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2520 — 2026-12-10 — directive
 > yes lets solve slicer ring and slower retries
 (asks to remove the thin ring left on the end face by the limited round, and to make the retries of `approximateRound` cheaper)
+
+## in_2521 — 2026-12-10 — directive
+> lets do the pocket floor pull
+(asks to find and fix the pull of a pocket floor that gave the same wrong volume on two floors)
