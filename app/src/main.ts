@@ -33,7 +33,7 @@ import type { Values } from "./ui/dialog.ts";
 import type { ExportFormat } from "./interaction/exportfile.ts";
 import { aboutOf } from "./operation/file.ts";
 import { webFiles, webStore } from "./platform/web-files.ts";
-import { createAutosave } from "./platform/autosave.ts";
+import { createAutosave, withoutStep } from "./platform/autosave.ts";
 import { ghostsFromProject } from "./compiler/projectghosts.ts";
 import type { StandIn } from "./interaction/standin.ts";
 import { createState, reduce, advance, stopView, afterTakenBack } from "./interaction/controller.ts";
@@ -674,6 +674,15 @@ let resultStore: ReturnType<typeof openResultStore<KernelResult>> = null;
 const resultStoreOn = (): boolean => { const q = new URLSearchParams(location.search).get("cache"); return q === "1" || (q !== "0" && !import.meta.env.DEV); };
 
 let inPage = false; // (the kernel runs on the page's own thread: nothing can stop a long operation there, not even Cancel, as the page itself is what is busy)
+/** The copy of the last session (`in_997`): asked about at the start, and when the page stopped on a step it is the project without that step (`dec_frozen_page_recovery`). Not now: the copy stays for the next start. */
+async function offerKept(kept: NonNullable<ReturnType<typeof autosave.previous>>): Promise<void> {
+  const stopped = kept.stoppedOn ? withoutStep(kept.text, kept.stoppedOn) : null;
+  const mins = Math.max(1, Math.round((Date.now() - kept.savedAt) / 60000));
+  const answers = await dialog.open(() => ({ title: "Restore your last session?", ok: "Restore", fields: [{ id: "about", label: "A copy that was kept", type: "text" as const, value: `${kept.steps} steps, ${mins} min ago`, readonly: true, note: stopped?.step ? `The page stopped while it was working out step ${stopped.step}. The copy is restored without that step, so that it does not stop the page again. Only that step is left out.` : "The page was closed or stopped before the project was saved to a file." }] }), {});
+  if (!answers) return;
+  const r = await openProjectText(stopped?.step ? stopped.text : kept.text);
+  if (r.ok) { adopt(r.value); autosave.forgetPrevious(); say(stopped?.step ? `restored without step ${stopped.step}, which the page stopped on` : "restored"); } else say(`the kept copy could not be opened: ${r.error}`);
+}
 async function boot() {
   notices.say("loading the geometry kernel…");
   // the kernel works on its own thread so a heavy model does not freeze the page; if that cannot start, it runs here instead
@@ -692,7 +701,14 @@ async function boot() {
     inPage = true;
     const web = await import("./compiler/kernel/web.ts"); // (the kernel in this page: not in the app's own code, which does not need it when the thread starts)
     await web.initKernelWeb();
-    engine = web.kernel;
+    // a step worked out on the page's own thread cannot be stopped, and a page that never comes back is closed by the person: what is kept is written before each one and the step is marked, so the next start offers the project without it (`dec_frozen_page_recovery`)
+    const real = web.kernel, ask = real.evaluate.bind(real);
+    real.evaluate = (graph, tess) => {
+      const last = graph.ops[graph.ops.length - 1]?.id;
+      if (last) autosave.busy(last);
+      try { return ask(graph, tess); } finally { if (last) autosave.idle(); }
+    };
+    engine = real;
   }
   notices.say("");
   let session = createSession(engine);
@@ -703,7 +719,7 @@ async function boot() {
     session = run(session, { type: "addStep", step: { id: nextId(scene(session), "s"), type: "extrude", parts: r.lines, params: { depth: 20 } } });
   }
   state = createState(session);
-  { const kept = autosave.previous(); if (kept) say(`a copy of your last session was kept (${kept.steps} steps, ${Math.max(1, Math.round((Date.now() - kept.savedAt) / 60000))} min ago): ⋯ then Restore session`); } // (`in_997`)
+  { const kept = autosave.previous(); if (kept) void offerKept(kept); } // (`in_997`, `dec_frozen_page_recovery`)
   // a hook for scripted checks in a browser (not used by the app)
   (window as unknown as { __cad: unknown }).__cad = {
     get state() { return state; },
