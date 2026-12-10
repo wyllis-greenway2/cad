@@ -363,15 +363,18 @@ export function buildGraph(scene: Scene): GraphResult {
             (mine as unknown as { target: string | null }).target = base;
             run[0]!.target = xid;
             for (const r of run) if (r.together && r.together.base === base) r.together = { ...r.together, base: xid };
+            // the twins (the inside) are made first: a chamfer on the outside bigger than the wall would cut the wall through, the inside filled first keeps it whole; each finds its outer edge on the body it is made on
             const twins: unknown[] = [];
-            let last = run[run.length - 1]!.id;
+            let last = xid;
             run.forEach((r, i) => {
               if (r.dist2 !== undefined) return; // (a chamfer with two distances has no twin: its inside is left as the hollow makes it)
               const id = `${xid}_in${i}`;
-              twins.push({ id, type: "edgeMod", target: last, ref: [], mode: r.mode, value: r.value, lenient: true, inner: { from: xid, ref: r.ref, t: Number(p.thickness ?? 0) } });
+              twins.push({ id, type: "edgeMod", target: last, ref: [], mode: r.mode, value: r.value, lenient: true, inner: { ref: r.ref, t: Number(p.thickness ?? 0) } });
               last = id;
             });
-            ops.splice(first, ops.length - first, mine, ...(run as unknown as typeof ops), ...(twins as typeof ops));
+            run[0]!.target = last;
+            ops.splice(first, ops.length - first, mine, ...(twins as typeof ops), ...(run as unknown as typeof ops));
+            last = run[run.length - 1]!.id;
             chain = null;
             prev = last;
           }

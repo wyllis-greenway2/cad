@@ -655,13 +655,13 @@ function wallBlends(t, exact, axis) {
 
 /**
  * The inner twin of a round or chamfer on the outside of a hollow (`dec_hollow_remakes_rounds`): the hollow is made on the body without them, and each is made again on the edge it belongs to and, so that the wall keeps
- * its thickness the way a shell's does, on the edge that edge becomes inside. `op.inner` = { from: the hollowed body, ref: the outer edges, t: the wall (inward when positive) }. The inner edge is where the two offset faces
+ * its thickness the way a shell's does, on the edge that edge becomes inside. `op.inner` = { ref: the outer edges (on the body it is made on), t: the wall (inward when positive) }. The inner edge is where the two offset faces
  * meet, found from the normals beside the outer edge; its size is the outer one moved by the wall: a round's radius less (a convex edge) or more (a concave one) than the wall, a chamfer's leg by the wall times tan(half / 2) / cos(half),
  * half being half the angle between the two normals. Returns the edges of `t` ({ a, b, mid }), the size, and a note for what was left out.
  */
 function innerTwin(op, ctx, t, v) {
-  const from = ctx.get(op.inner.from, "solid").shape;
-  const outer = resolveEdges(from, namedEdgeRefs(ctx.peek(op.inner.from, "solid").edgeNames, [].concat(op.inner.ref)));
+  const from = t; // (the outer edges are still on the body it is made on: the outside is made after the inside)
+  const outer = resolveEdges(from, namedEdgeRefs(ctx.peek(op.target, "solid").edgeNames, [].concat(op.inner.ref)));
   if (!outer) throw Object.assign(new Error("the edge this hollow's inner round follows was not found"), { final: true });
   const th = op.inner.t;
   const byEdge = new Map();

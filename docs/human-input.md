@@ -9512,3 +9512,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2441 — 2026-12-10 — directive
 > try the stencil boolean for the push
 (answers the offer for the one expensive case of the prototype: a whole face pushed in, which the CPU boolean made slow)
+
+## in_2442 — 2026-12-10 — rejection
+> [Image: source: /tmp/claude-0/-home-user-cad/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/images/3.png] @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/b9f89f46-model_83.json" Now it does this. Also now if I apply the chamfers after hollowing a circle, then adjust a circle wall, it just entirely deletes the chamfer
+(a screenshot and model_83: the hollowed, chamfered cylinder has its top ring floating apart from the cup; and a chamfer made after a hollow vanishes when a round wall is adjusted)
