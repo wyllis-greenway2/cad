@@ -9948,3 +9948,10 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2551 — 2026-12-10 — approval
 > yes
 (to: run the targeted page check on `model_97`, two pulls of the wall in a headless browser, `prototypes/kernel-drag/two-pulls.mjs`; asked after the human asked what the command was)
+
+## in_2552 — 2026-12-10 — question
+> can I try it myself now?
+
+## in_2553 — 2026-12-10 — rejection
+> No that is really bad, the other original kernel version looked better, this one has crazy disjoint between the faces on a fast drag. Can't we just smooth the motion somehow? Maybe we should just have a method to select the face, keep it blue and the normal surface facing us showing through blue, and then that face smoothly flows along the arrow line perfectly smooth and only updates its profile shape as the kernel reports and brings the model updates with it
+(rejects the face carried in the body's mesh; proposes the selected face as a sheet of its own that moves with the arrow, its shape renewed at each kernel answer, the body following as the kernel answers)

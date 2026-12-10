@@ -943,9 +943,11 @@ function carried(s: AppState, mesh: KernelResult["mesh"]): KernelResult["mesh"] 
     carryFound.set(mesh, found);
     carriedOf.set(mesh, mesh);
   }
-  if (found.d === null || op.edit || !settings.preview.carry) return mesh;
-  const delta = d0 + value - found.d;
-  if (Math.abs(delta) < 1e-6) return mesh;
+  if (found.d === null) return mesh;
+  // how far the arrow is ahead of this answer along the pull (a pull that changes a made step is measured from the face as the session has it, which stays until the pull is made; once the session holds the change itself it is not known here)
+  const delta = op.made && op.edit ? 0 : d0 + value - found.d;
+  aheadOf = { of: mesh, delta };
+  if (!settings.preview.carry || Math.abs(delta) < 1e-6) return mesh;
   if (carryLast && carryLast.of === mesh && carryLast.key === key && carryLast.delta === delta) return carryLast.out;
   const vertices = new Float32Array(v);
   for (const i of found.points) { vertices[i] = v[i]! + n[0] * delta; vertices[i + 1] = v[i + 1]! + n[1] * delta; vertices[i + 2] = v[i + 2]! + n[2] * delta; }
@@ -956,6 +958,8 @@ function carried(s: AppState, mesh: KernelResult["mesh"]): KernelResult["mesh"] 
   carriedOf.set(out, mesh);
   return out;
 }
+/** how far the arrow is ahead of the answer that is drawn, along the pull (`carried` works it out each frame) */
+let aheadOf: { of: object; delta: number } | null = null;
 /** the kernel's answer a drawn body was carried from (itself when nothing was moved) */
 const carriedOf = new WeakMap<object, object>();
 let litMemo: { of: object; n: string; tool: ToolFrame } | null = null;
@@ -968,8 +972,12 @@ function litFace(s: AppState, drawn: KernelResult["mesh"]): ToolFrame | null {
   if (!drawn || !op || !op.normal || !settings.preview.kernelOnly || !s.drag || !("handle" in s.drag)) return null;
   const from = carriedOf.get(drawn), found = from ? carryFound.get(from) : undefined;
   if (!found || !found.tris.length) return null;
-  const nk = op.normal.join(",");
+  // (`in_2553`: the body is the kernel's answer as it is, and the lit face is a sheet of its own that goes with the arrow: the face and its round as the last answer has them, moved whole along the pull by what the arrow is ahead; its shape is renewed at each answer)
+  const ahead = !settings.preview.carry && aheadOf && aheadOf.of === from ? aheadOf.delta : 0;
+  const nk = `${op.normal.join(",")}|${ahead}`;
   if (litMemo && litMemo.of === drawn && litMemo.n === nk) return litMemo.tool;
+  const shape = litShape.get(drawn);
+  if (shape && shape.n === op.normal.join(",")) { const tool = movedSheet(shape.tris, shape.lines, op.normal, ahead); litMemo = { of: drawn, n: nk, tool }; return tool; }
   const v = drawn.vertices, t = drawn.triangles;
   const face: number[] = [];
   for (const k of found.tris) for (let j = 0; j < 3; j++) { const i = t[k + j]! * 3; face.push(v[i]!, v[i + 1]!, v[i + 2]!); }
@@ -986,9 +994,16 @@ function litFace(s: AppState, drawn: KernelResult["mesh"]): ToolFrame | null {
   }
   const lines: number[] = [];
   for (const e of sides.values()) if (e) lines.push(...e);
-  const tool: ToolFrame = { kind: "add", positions: new Float32Array(0), lines: new Float32Array(0), moving: Float32Array.from(tris), movingLines: Float32Array.from(lines), mode: "boolean", base: null, drop: null, dropKey: "" };
+  litShape.set(drawn, { n: op.normal.join(","), tris, lines });
+  const tool = movedSheet(tris, lines, op.normal, ahead);
   litMemo = { of: drawn, n: nk, tool };
   return tool;
+}
+/** the lit face of a drawn body as it was found (the sweep is done once for an answer; the sheet is moved from it each frame) */
+const litShape = new WeakMap<object, { n: string; tris: number[]; lines: number[] }>();
+function movedSheet(tris: readonly number[], lines: readonly number[], n: Vec3, by: number): ToolFrame {
+  const moved = (l: readonly number[]) => (by === 0 ? Float32Array.from(l) : Float32Array.from(l, (x, i) => x + n[i % 3]! * by));
+  return { kind: "add", positions: new Float32Array(0), lines: new Float32Array(0), moving: moved(tris), movingLines: moved(lines), mode: "boolean", base: null, drop: null, dropKey: "" };
 }
 
 let flatFaceMemo: { scene: Scene; key: string; tris: number[]; rim: [Vec3, Vec3][] } | null = null;
