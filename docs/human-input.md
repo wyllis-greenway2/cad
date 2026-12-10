@@ -9311,3 +9311,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2389 — 2026-12-10 — approval
 > yes run a page check on moving a sketch plane
 (answers the offer of one targeted page check: a sketch, Edit sketch, then a move of its plane)
+
+## in_2388 — 2026-12-10 — question
+> Can we just have it so that round walls when pushed or pull just change their diameter, flat move, and round can also be moved if you use the mover tool? Can we just have it so that basically when a surface comes into existence it just treats all surfaces the same and lets you adjust diameter or move in space? regardless of where it came from? or would this break a bunch of other stuff? and for turned things I think it should adjust the diameter of the rotate to the central rotate axis line, so if it is a spindle the whole spindle gets skinner etc. What do you think?
+(asks whether every surface can be handled the same way, by its own geometry and not by its source: round walls change diameter on push/pull, flat faces move, round faces also move with the Mover; and a turned wall changes its diameter about the revolve axis)
