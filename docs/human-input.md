@@ -9208,3 +9208,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2363 — 2026-12-10 — approval
 > try option 2, move the arcs with the side
 (chooses option 2 for a flat side tangent to arcs: the arcs move with the side, so the slot widens)
+
+## in_2364 — 2026-12-10 — rejection
+> okay our ghost preview is doing weird stuff, look here I just selected this circle to negative extrude through this body, but it made a ghost preview for a whole square face I didn't even select or move? See the video
+(with a recording and `model_68.json`: a circle drawn across the edge where a flat face meets a fillet; the ghost of the cut showed the circle's cylinder and, beside it, the whole flat face swept the same way)
+
+## in_2365 — 2026-12-10 — approval
+> yes, run that diagnostic and fix it
+(answers the offer to run one scratch script on `model_68.json` and then fix the cause)

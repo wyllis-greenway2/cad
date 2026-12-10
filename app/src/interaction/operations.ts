@@ -268,8 +268,24 @@ export function canPickFor(scene: Scene, kind: OpKind, ref: Ref): boolean {
 function drawnFace(scene: Scene, parts: Part[]): Extract<Part, { kind: "face" }> | null {
   const first = parts[0];
   if (!first || parts.length !== 1) return null;
-  const f = first.kind === "face" ? first : scene.parts[objectOf(scene, first.ref)];
+  const f = first.kind === "face" ? first : (insideArc(scene, first) ?? scene.parts[objectOf(scene, first.ref)]);
   return f?.kind === "face" && f.origin === "drawn" ? f : null;
+}
+
+/**
+ * The face a piece of a circle (an arc about a centre, left where lines cut the circle) is the side of, when it is the side of more than one: the piece inside the circle, not the region outside that the same arc bounds.
+ * `objectOf` takes the first face that has the side, and for a circle drawn over the edge of a face that was the face around the circle, so picking the circle took the whole face with it, and the ghost of the cut showed it (`in_2364`).
+ */
+function insideArc(scene: Scene, side: Part): Extract<Part, { kind: "face" }> | null {
+  if (side.kind !== "line" || !side.center) return null;
+  const get = lookup(scene);
+  const [centre, a] = [pointOf(get, side.center), pointOf(get, side.a)];
+  if (!centre || !a) return null;
+  const radius = Math.hypot(...sub(a, centre));
+  const faces = Object.values(scene.parts).filter((f): f is Extract<Part, { kind: "face" }> => f.kind === "face" && f.origin === "drawn" && f.loop.includes(side.ref));
+  if (faces.length < 2) return null;
+  const inside = faces.filter((f) => loopPoints(get, f.loop, f.corners).every((q) => Math.hypot(...sub(q, centre)) <= radius * (1 + 1e-6) + 1e-6));
+  return inside.length === 1 ? inside[0]! : null;
 }
 
 /** Whatever drawn things are selected, as the parts that move and repeat together: a figure's corners, lines and circle, a selected line with its ends (and an arc's centre), a circle with its centre, a corner. Empty if anything selected is not drawn. */
