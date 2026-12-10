@@ -3,7 +3,7 @@ id: dec_hollow_remakes_rounds
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_2436, in_2437, in_2440
+human_input: in_2436, in_2437, in_2440, in_2444
 date: 2026-12-10
 depends_on:
   - dec_rounds_belong_to_edges: a round or chamfer is made again on the body as changed; this is the same rule for a hollow that comes after it
@@ -19,6 +19,10 @@ alternative_to:
 2. Each of those rounds or chamfers gets a twin on the edge it becomes inside, so that the wall stays as thick as a shell's: the inner edge is where the two offset faces meet (found from the normals beside the outer edge), and its size is the outer one moved by the wall. A round: radius less than (a convex edge) or more than (a concave one) the outer by the wall. A chamfer: the leg changes by the wall times tan(a quarter of the angle between the normals) / cos(half of it), the same sign rule; on a right-angle corner that is 0.586 of the wall (`2 - sqrt 2`). A twin whose size comes to nothing is left out and the step says so.
 3. A chamfer with two distances has no twin (its inside stays as the hollow made it). A step made before this (no `early` on the hollow) is made where it stands, as before.
 4. The twins are made first, then the outside (shell, twins, outer rounds). The first order tried (outside first) cut a wall through when the chamfer was bigger than the wall (`model_83`: chamfer 3.8, wall 1.3, the top came off as a loose ring); with the inside filled first the wall stays whole and even. Each twin finds its outer edge on the body it is made on. A pull marked `early` still goes in front of all of them (after the hollow).
+
+5. **A round or chamfer made after the hollow** (the order the human also uses) gets the same twin, made first, from the wall of the last hollow (`hollowT` in `graph.ts`); only an outside (convex) edge gets one, and not when its inside is picked as well. The twin's inner edge is found by the wall's offset, else, when a pull has made the wall uneven, as the edge the two faces inside have in common (a face inside is not the far side of the body).
+6. **Names of merged halves** (`facenames.mjs`, `merged`): a wall or floor the kernel cuts in two halves, made one face by a boolean (a pull of the wall), answers to the names of both halves, so a chamfer that named its edge by the half it was on is still found. Without it `model_85` lost both chamfers on any wall pull: the step was skipped whole because one name was missing.
+7. The `early` mark of a pull sees through a hollow marked `early`, so a wall pull after chamfer + hollow is made before the chamfers.
 
 **Not built / said plainly:** a hollow whose open face is one that a round or chamfer made (it is not on the plain body, so the hollow cannot find it); several edges of one step that need different inner sizes (only the first size is made, the rest keep their corner, and the step says so); files made before this keep their old order, so `model_81` itself is not changed by it (hollow and pulls would have to be made again).
 
