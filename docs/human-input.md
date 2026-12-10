@@ -9713,3 +9713,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2492 — 2026-12-10 — approval
 > yes build it, and write the provisional entry
 (answers the proposal: write what is kept before a kernel call on the page's own thread and mark the step, and on the next start offer the project without that step)
+
+## in_2493 — 2026-12-10 — question
+> okay is this a good root cause fix?
+(asks whether the stacked-wall change is a root cause fix; answered: partly, the matcher is fixed, the app's wall extent and the kernel's still differ, and the tie fallback stayed)
+
+## in_2494 — 2026-12-10 — approval
+> yes do point 2 first
+(answers the offer to make the tie fallback of the round wall lookup refuse instead of picking the first face)
