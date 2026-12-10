@@ -53,10 +53,10 @@ export function createView(host: HTMLElement) {
   const standGroup = new THREE.Group(); // (the discs that stand for gear bodies the kernel has not made yet, `dec_gear_standin`)
   const thinGroup = new THREE.Group(); // (the places too thin to print, while the Measure tab is open: `in_626`)
   scene3.add(content, overlay, marks, preview, fadeGroup, gizmo, notes, toolpath, thinGroup, standGroup);
-  const toolPass = createToolPass(renderer, scene3, () => ({ group: bodyGroup, material: bodyMat }));
   const world = createWorld(scene3, host);
   const pen = createPen();
   const envMap = new THREE.PMREMGenerator(renderer).fromScene(studio(), 0.04).texture; // a soft studio, only reflected in the body
+  const toolPass = createToolPass(renderer, scene3, () => ({ group: bodyGroup, material: bodyMat }), envMap);
   let lastScene: Scene | null = null;
   let occluders: THREE.Object3D[] | null = null; // (the meshes of what is drawn, which the axis labels are hidden behind: found again when it is built again)
   const collectMeshes = (g: THREE.Object3D): THREE.Object3D[] => { const out: THREE.Object3D[] = []; g.traverse((o) => { if ((o as THREE.Mesh).isMesh) out.push(o); }); return out; };

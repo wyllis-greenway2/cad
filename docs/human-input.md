@@ -9556,3 +9556,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2452 — 2026-12-10 — approval
 > yes fix the rank fallback first
 (answers the offer to fix the lost edge-name rank `#k` found by the sweep, then look at the volume losses and the body splits)
+
+## in_2453 — 2026-12-10 — rejection
+> why does the intial extrude have a grey body that looks different than other grey bodies?
+(the first extrusion's preview, drawn by the tool pass, does not look like a body)

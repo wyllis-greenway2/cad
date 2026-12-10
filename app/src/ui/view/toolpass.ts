@@ -8,7 +8,7 @@ import { TEAL } from "./highlight.ts";
 
 type Armed = { side: THREE.Side; write: boolean; func: THREE.StencilFunc; ref: number; mask: number; wmask: number };
 
-export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scene, body: () => { group: THREE.Object3D | null; material: THREE.Material | null }) {
+export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scene, body: () => { group: THREE.Object3D | null; material: THREE.Material | null }, envMap: THREE.Texture) {
   const S = THREE;
   const group = new THREE.Group(); // (in the picture: the tool's colour passes, its lines and its blue)
   scene3.add(group);
@@ -23,7 +23,8 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
   const bParity = mk(empty(), dark({ side: S.DoubleSide, depthWrite: false, ...flip(1) }), pre);
   const bBackDepth = mk(empty(), dark({ side: S.BackSide, depthWrite: true }), pre);
   const aParity = mk(empty(), dark({ side: S.DoubleSide, depthWrite: false, ...flip(2) }), pre);
-  const bodyLike = new THREE.MeshPhysicalMaterial({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  // (the look of a body, for when there is no body yet to copy it from: a first extrusion; the same numbers as `content.ts`' body material)
+  const bodyLike = new THREE.MeshPhysicalMaterial({ color: settings.theme.bodyColor, roughness: settings.light.roughness, metalness: 0, clearcoat: settings.light.sheen, clearcoatRoughness: settings.light.sheenRoughness, envMap, envMapIntensity: settings.light.reflect, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   const solidMat = bodyLike.clone(); // (the tool of a pull, as a body looks; drawn after the blue so that it covers it where it is seen, `transparent` only to be drawn in that order)
   const pocketMat = bodyLike.clone(); // (the walls of a pocket: the tool's back faces)
   const solid = mk(empty(), solidMat, group);
