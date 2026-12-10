@@ -9617,3 +9617,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2468 — 2026-12-10 — approval
 > yes write the provisional entry and build it in that order
 (answers the proposal: the ceilings audit, the cancel button, then heavy operations held until applied while fast ones keep applying on the drag)
+
+## in_2469 — 2026-12-10 — directive
+> I dont think we should have an abritrary time limit, we should just make sure operations cant get stuck into a forever state, and also let the user cancel
+(answers the ceilings: no new clock; the guard is that nothing is left waiting with no way to end, plus Cancel)

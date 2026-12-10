@@ -148,14 +148,25 @@ test("Cancel stops the job in hand and what waits, and the same question is not 
   assert.equal(second.sent.length, 0, "the question that waited was dropped, and the cancelled one is not asked again");
 });
 
-test("a thread that never says it is ready is started again, and after three tries what waits is answered as an error (`dec_work_limits_hold`)", async () => {
-  const fakes = [fake(), fake(), fake(), fake()];
-  let n = 1;
-  const k = createAsyncKernel(() => {}, fakes[0]!.w, { startMs: 20, respawn: () => fakes[n++]!.w });
-  const a = k.evaluate(graph(1)); // asked while the thread is still not ready
-  assert.equal(a.stale, true);
-  await new Promise((r) => setTimeout(r, 120));
-  assert.ok(n >= 3, "it was started again");
-  const b = k.evaluate(graph(1));
-  assert.match(b.ops[0]!.error ?? "", /would not start/);
+test("Cancel replaces a thread that never became ready, and a thread that dies does not leave its job waiting (`dec_work_limits_hold`)", async () => {
+  const second = fake();
+  let stopped = 0;
+  const first = fake();
+  first.w.terminate = () => { stopped++; };
+  const k = createAsyncKernel(() => {}, first.w, { respawn: () => second.w });
+  k.evaluate(graph(1)); // asked while the thread is not ready, and it never will be
+  k.cancel();
+  assert.equal(stopped, 1, "the thread that did not start was replaced");
+  // a thread that dies on a job: the job is answered as an error
+  const fourth = fake();
+  let fail: (e: { message: string }) => void = () => {};
+  let msg: (e: unknown) => void = () => {};
+  const third: WorkerLike = { postMessage: () => {}, addEventListener: (type, f) => { if (type === "error") fail = f as typeof fail; else msg = f as typeof msg; } };
+  const k2 = createAsyncKernel(() => {}, third, { respawn: () => fourth.w });
+  msg({ data: { ready: true } });
+  await k2.init();
+  k2.evaluate(graph(5));
+  fail({ message: "boom" });
+  const a = k2.evaluate(graph(5));
+  assert.match(a.ops[0]!.error ?? "", /failed: boom/);
 });
