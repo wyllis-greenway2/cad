@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { settings } from "../../interaction/api.ts";
 import type { ToolFrame } from "../../interaction/toolpreview.ts";
 import { TEAL } from "./highlight.ts";
+import { bodyMaterial } from "./content.ts";
 
 type Armed = { side: THREE.Side; write: boolean; func: THREE.StencilFunc; ref: number; mask: number; wmask: number };
 
@@ -23,8 +24,8 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
   const bParity = mk(empty(), dark({ side: S.DoubleSide, depthWrite: false, ...flip(1) }), pre);
   const bBackDepth = mk(empty(), dark({ side: S.BackSide, depthWrite: true }), pre);
   const aParity = mk(empty(), dark({ side: S.DoubleSide, depthWrite: false, ...flip(2) }), pre);
-  // (the look of a body, for when there is no body yet to copy it from: a first extrusion; the same numbers as `content.ts`' body material)
-  const bodyLike = new THREE.MeshPhysicalMaterial({ color: settings.theme.bodyColor, roughness: settings.light.roughness, metalness: 0, clearcoat: settings.light.sheen, clearcoatRoughness: settings.light.sheenRoughness, envMap, envMapIntensity: settings.light.reflect, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const bodyLike = bodyMaterial(envMap); // (the body's own material, for when there is no body yet to copy it from: a first extrusion)
+  bodyLike.side = S.FrontSide;
   const solidMat = bodyLike.clone(); // (the tool of a pull, as a body looks; drawn after the blue so that it covers it where it is seen, `transparent` only to be drawn in that order)
   const pocketMat = bodyLike.clone(); // (the walls of a pocket: the tool's back faces)
   const solid = mk(empty(), solidMat, group);
