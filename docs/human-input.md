@@ -9881,3 +9881,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2534 — 2026-12-10 — directive
 > Okay its better, now it only has spike on first model load on first pull when I push inward.
 (with a screenshot: `model_97`'s wall pushed inward, value 18.28, the tool a tall spike through the body)
+
+## in_2535 — 2026-12-10 — directive
+> okay its better, the pull still doesn't render the same as the push. The push seems to move the fillet and everything inward, but pulling outward doesn,t on the first pull, it appears to be its own piece being pulled, the second pull acts different and more normal
+(with two screenshots of `model_97`: a push at 18.6 with the round carried inward; a pull at 22.07 with a plain block standing out of the wall, the old round under it, and the kernel's message that the fillet was made as a region)
