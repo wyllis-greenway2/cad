@@ -9439,6 +9439,45 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > I will take your recommendation
 (answers the offer: the round side of a body takes a flat plane touching it at the clicked point, its normal the way the surface looks out there; edges keep the plane square to the curve)
 
-## in_2423 — 2026-12-10 — directive
+## in_2433 — 2026-12-10 — directive
 > okay it seems to work. One small edit, when you click a surface there is a pull arrow and then an amber dashed line and circles showing measured depth of the click point. Can we have it so that that amber dashed line and circles don't show up until you focus into the depth input box?
 (approves the sketch on a round side as working; asks the dashed line and circles that a pull's number measures to show only once the focus is in the depth box)
+## in_2423 — 2026-12-10 — rejection
+> it is so bad, it has so many problems. Look if I pull a hole extrude through this body, then it renders another separate body behind when the hole breaks through? If I make a cube, and cut a hole through it, then pull  a face through that hole rapidly over and over it flashes ghosts, it renders the cylinder surface super chunky and faceted with protruding faces. If I take the block and then draw a face till the whole block is entirely gone, it should just be gone but instead it starts rendering a ghost for the whole space. I am starting o think this isn't salvageable and we should just throw the whole system away and start from scratch. What do you think?
+(three videos and model_76.json sent with it: the drag preview still shows a second body when a hole breaks through, flashing ghosts and a chunky, faceted round face, and a ghost for a block pulled away to nothing; asks whether to start over)
+
+## in_2424 — 2026-12-10 — directive
+> okay please fix it, I want one simple system, not a pile of patches. I want it to look as if the body is just being directly edited. I want it to be fast and not shake through different render states if it can help it. I want a blue ghost to show for occluded operations. That is it.
+(answers in_2423: the body is drawn as directly edited, fast and without changing look from state to state; a blue ghost only for an operation that is hidden)
+
+## in_2425 — 2026-12-10 — directive
+> stretch what can be level, prism for the rest
+(answers the choice for the three hollow tests: the stretch of in_2363 where the walls beside the face are level, the face's prism where they are not)
+
+## in_2426 — 2026-12-10 — question
+> @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/94f2b6c4-Screencast_from_2026-12-10_10-55-52.webm" @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/c17650be-model_79.json" I can't drag this face up, it says it returns an invalid solid?
+(attaches a screencast and model_79: pulling a face up is refused with "kernel returned an invalid solid")
+
+## in_2427 — 2026-12-10 — approval
+> yes run the model_74 check
+(answers the offer to re-run the model_74 reversal check after the join-then-cut change)
+
+## in_2428 — 2026-12-10 — question
+> okay now does it only show ghosts when doing occluded operations?
+(asks whether the ghost is now drawn only for an operation that is hidden)
+
+## in_2429 — 2026-12-10 — directive
+> okay can we just have it so that the ghost that needs to show for non occluded objects just looks like the actual body, and if it is occluded then it looks like the blue ghost
+(answers in_2428: where a ghost is still needed, it has the body's look when the operation can be seen, and the blue ghost when it is hidden)
+
+## in_2430 — 2026-12-10 — question
+> See this video, why does it render deformed edges as I move? is this because it is using a mesh for the render and the triangles are stretching instead of the surface just cutting?
+(a screencast and model_80.json came with it: a face at an angle on a prism pulled, its neighbouring walls drawn sheared)
+
+## in_2431 — 2026-12-10 — rejection
+> Unbelievable. It still has blue ghosts for non occluded operations. Look if you just make a cylinder, then pull its op, the move is a blue ghost.
+(a screencast came with it: a cylinder pulled out is drawn as the blue ghost though nothing hides it)
+
+## in_2432 — 2026-12-10 — directive
+> both strips rise, tunnel is fine
+(answers the choice for the model_79 pull: both strips rise together and the channel becomes a closed tunnel)

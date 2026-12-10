@@ -5,7 +5,7 @@ import type { Vec3 } from "../math/vec.ts";
 export interface Picture { vertices: Float32Array; triangles: Uint32Array }
 
 /** Where the picture is moved to while it stands as the stretch draws it: the points `moved` (a flag per vertex) shifted by `shift`. */
-export interface Shifted { moved: Uint8Array; shift: Vec3 }
+export interface Shifted { moved: Uint8Array; shift: Vec3; /** vertices of a face that is not drawn: a triangle of them hides nothing */ skip?: Uint8Array }
 
 /** The share (0 to 1) of `points` that some triangle of the picture hides from `eye`. A triangle within `slack` of a point does not hide it (the point is on the surface). */
 export function hiddenShare(eye: Vec3, points: readonly Vec3[], pic: Picture, shifted: Shifted | null, slack: number): number {
@@ -27,6 +27,7 @@ export function hiddenShare(eye: Vec3, points: readonly Vec3[], pic: Picture, sh
     const reach = far - slack;
     let hit = false;
     for (let f = 0; f < n && !hit; f++) {
+      if (shifted?.skip && shifted.skip[t[3 * f]!] && shifted.skip[t[3 * f + 1]!] && shifted.skip[t[3 * f + 2]!]) continue;
       const [a, b, c] = [3 * t[3 * f]!, 3 * t[3 * f + 1]!, 3 * t[3 * f + 2]!];
       const e1: Vec3 = [p[b]! - p[a]!, p[b + 1]! - p[a + 1]!, p[b + 2]! - p[a + 2]!];
       const e2: Vec3 = [p[c]! - p[a]!, p[c + 1]! - p[a + 1]!, p[c + 2]! - p[a + 2]!];

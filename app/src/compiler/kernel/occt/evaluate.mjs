@@ -110,8 +110,8 @@ function describeSolid(shape, tess0, lite, vol0) {
     const rb = roughBox(shape).map((v) => v / 1e5); // (a box that is quick to find: enough to size the mesh by; the exact one of a body with freeform faces is taken from the mesh)
     let [lo, hi] = free ? [[rb[0], rb[1], rb[2]], [rb[3], rb[4], rb[5]]] : shape.boundingBox.bounds;
     const diag = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
-    // a draft (while a size is dragged, `in_216`): a rough mesh, quickly; the fine one is made when the pointer is let go
-    const tess = tess0.draft ? { tolerance: Math.max(0.1, diag * 0.01), angular: 0.5 }
+    // a draft (while a size is dragged, `in_216`): a rough mesh, quickly, only for a body with freeform faces (a spiral, a wheel); a body of planes, cylinders and the like is meshed as finely as when the pointer is let go, so a round face is never chunky during the drag and does not change its look on release (`dec_arrow_ghost` rule 7)
+    const tess = tess0.draft && free ? { tolerance: Math.max(0.1, diag * 0.01), angular: 0.5 }
       : heavy ? { tolerance: Math.min(tess0.tolerance * 2, Math.max(0.002, diag * 0.004)), angular: 0.5 } // (what is drawn, not what is exported: a quarter of the triangles for a fifth of the time)
       : { tolerance: Math.min(tess0.tolerance, Math.max(0.002, diag * 0.002)), angular: Math.min(tess0.angular, 0.2) };
     const m = shape.mesh({ tolerance: tess.tolerance, angularTolerance: tess.angular });

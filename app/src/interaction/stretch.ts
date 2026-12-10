@@ -8,7 +8,7 @@ export interface DrawnMesh { vertices: Float32Array; normals: Float32Array; tria
 
 /** What a frame hands the view: the points of the drawn mesh to move (by index) and how. `by` and `scale` are what is left to move from where the picture stands. */
 export type Stretch =
-  | { mesh: object; indices: Int32Array; mode: "shift"; n: Vec3; by: number; shown: number }
+  | { mesh: object; indices: Int32Array; mode: "shift"; n: Vec3; by: number; shown: number; /** the face's own points */ face: Int32Array; /** where a point goes for each unit of `by`, 3 numbers for each of `indices`: along the pull for most, along the wall's own edge for a point on a wall that is not square to the pull (null when all go along the pull) */ slide: Float32Array | null; /** the face has gone through the body: it is not drawn (there is no face there any more) */ through: boolean; /** it went through the whole body: nothing is drawn */ gone: boolean }
   | { mesh: object; indices: Int32Array; mode: "radial"; axis: 0 | 1 | 2; centre: Vec3; radius: number; shown: number };
 
 const KEY = 1e3; // (a position as it is told apart: a thousandth of a millimetre)
@@ -92,7 +92,7 @@ function carried(mesh: DrawnMesh, moved: Int32Array, n: Vec3): Int32Array | null
  * A flat face pulled or pushed (`face`: the triangles it had before the step, flat xyz; `n`: its outward normal). Found in the picture as the vertices that face the same way and stand in one plane over the same footprint; the picture may
  * be an earlier size of the same pull, so where it stands (`shown`, along `n` from the face before) is worked out from it.
  */
-export function flatStretch(mesh: DrawnMesh, face: readonly number[], n: Vec3, carry = false): { indices: Int32Array; shown: number } | null {
+export function flatStretch(mesh: DrawnMesh, face: readonly number[], n: Vec3, carry = false, middle = true): { indices: Int32Array; slide: Float32Array | null; face: Int32Array; shown: number; from: number; floor: number | null; covers: boolean } | null {
   if (face.length < 9) return null;
   // the footprint of a face: the box of its points as they lie over the plane (without their height along the normal). The picture may be tessellated differently from the scene's face (a rough picture has fewer points on a
   // round edge), so faces are told apart by that box and not by their points.
@@ -124,7 +124,8 @@ export function flatStretch(mesh: DrawnMesh, face: readonly number[], n: Vec3, c
     const found = fits(group) ? [group] : pieces(mesh, group).filter(fits);
     for (const seed of found) if (!best || Math.abs(h / KEY - d0) < Math.abs(best.h / KEY - d0)) best = { h, seed };
   }
-  if (!best) {
+  if (!best && middle) {
+    // (only for a face that was there before the step, a pushed or pulled one: the sketch of an extrude is not a face of the body, and the face over its middle is the body's own)
     // the picture's face may not be the shape the face had when the drag began (a pull out of a groove makes two strips into one face, a pull into a body makes a face smaller): then the face is the one of the same way that lies over the middle of
     // the face as it was, nearest the height it was at
     const mid = [0, 1, 2].map((k) => (want[k]! + want[3 + k]!) / 2);
@@ -139,7 +140,62 @@ export function flatStretch(mesh: DrawnMesh, face: readonly number[], n: Vec3, c
   // what goes with the face: its points, and the neighbours' points at the same places (a wall beside it stretches, a surface it runs into is drawn a little skewed at the edge until the answer is in); when the history makes the neighbours follow
   // it (`carry`: the pull changes the step that made the face, so a chamfer on its rim is made again at the new place) the chamfer's own slope goes whole with it.
   if (carry) moved = carried(mesh, moved, n) ?? moved;
-  return { indices: moved, shown: best.h / KEY - d0 };
+  const from = best.h / KEY;
+  return { indices: moved, slide: slideOf(mesh, moved, n), face: Int32Array.from(best.seed), shown: from - d0, from, floor: floorUnder(mesh, best.seed, n, from), covers: covers(mesh, best.seed, n, tol) };
+}
+
+/**
+ * How far the face can go into the body before it is through: the height (along `n`) of the nearest surface that faces the other way below the face, found from a few points of the face by a ray straight down; the lowest of them, so the face is
+ * through only when all of it is. Null when some point has nothing below it (the face is not backed by the body's far side: it does not go through).
+ */
+function floorUnder(mesh: DrawnMesh, seed: readonly number[], n: Vec3, from: number): number | null {
+  const v = mesh.vertices, nr = mesh.normals, t = mesh.triangles;
+  const own = new Set(seed);
+  const centres: Vec3[] = [];
+  const mine: number[] = [];
+  for (let k = 0; k + 2 < t.length; k += 3) if (own.has(t[k]!) && own.has(t[k + 1]!) && own.has(t[k + 2]!)) mine.push(k);
+  if (!mine.length) return null;
+  const step = Math.max(1, Math.floor(mine.length / 8));
+  for (let q = 0; q < mine.length; q += step) {
+    const c: number[] = [0, 0, 0];
+    for (let j = 0; j < 3; j++) for (let a = 0; a < 3; a++) c[a] = c[a]! + v[3 * t[mine[q]! + j]! + a]! / 3;
+    centres.push(c as unknown as Vec3);
+  }
+  const down: Vec3 = [-n[0], -n[1], -n[2]];
+  let floor = Infinity;
+  for (const c of centres) {
+    let best = -Infinity;
+    for (let k = 0; k + 2 < t.length; k += 3) {
+      const [a, b, d] = [3 * t[k]!, 3 * t[k + 1]!, 3 * t[k + 2]!];
+      if (nr[a]! * n[0] + nr[a + 1]! * n[1] + nr[a + 2]! * n[2] > -0.999) continue; // (a surface that faces away from the face: the far side of the body)
+      const e1 = [v[b]! - v[a]!, v[b + 1]! - v[a + 1]!, v[b + 2]! - v[a + 2]!], e2 = [v[d]! - v[a]!, v[d + 1]! - v[a + 1]!, v[d + 2]! - v[a + 2]!];
+      const h = [down[1] * e2[2]! - down[2] * e2[1]!, down[2] * e2[0]! - down[0] * e2[2]!, down[0] * e2[1]! - down[1] * e2[0]!];
+      const det = e1[0]! * h[0]! + e1[1]! * h[1]! + e1[2]! * h[2]!;
+      if (Math.abs(det) < 1e-12) continue;
+      const s = [c[0]! - v[a]!, c[1]! - v[a + 1]!, c[2]! - v[a + 2]!];
+      const u = (s[0]! * h[0]! + s[1]! * h[1]! + s[2]! * h[2]!) / det;
+      if (u < -1e-6 || u > 1 + 1e-6) continue;
+      const w = [s[1]! * e1[2]! - s[2]! * e1[1]!, s[2]! * e1[0]! - s[0]! * e1[2]!, s[0]! * e1[1]! - s[1]! * e1[0]!];
+      const q = (down[0] * w[0]! + down[1] * w[1]! + down[2] * w[2]!) / det;
+      if (q < -1e-6 || u + q > 1 + 1e-6) continue;
+      const dist = (e2[0]! * w[0]! + e2[1]! * w[1]! + e2[2]! * w[2]!) / det;
+      if (dist < 1e-4) continue;
+      best = Math.max(best, from - dist); // (the nearest one below: the highest)
+    }
+    if (best === -Infinity) return null;
+    floor = Math.min(floor, best);
+  }
+  return floor === Infinity ? null : floor;
+}
+
+/** Does the face cover the whole body's footprint (so that going through it takes the whole body)? The picture's points over the plane all lie within the face's own box. */
+function covers(mesh: DrawnMesh, seed: readonly number[], n: Vec3, tol: number): boolean {
+  const v = mesh.vertices;
+  const proj = (i: number): number[] => { const h = v[3 * i]! * n[0] + v[3 * i + 1]! * n[1] + v[3 * i + 2]! * n[2]; return [v[3 * i]! - n[0] * h, v[3 * i + 1]! - n[1] * h, v[3 * i + 2]! - n[2] * h]; };
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (const i of seed) { const q = proj(i); for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k]!, q[k]!); hi[k] = Math.max(hi[k]!, q[k]!); } }
+  for (let i = 0; i < v.length / 3; i++) { const q = proj(i); for (let k = 0; k < 3; k++) if (q[k]! < lo[k]! - tol || q[k]! > hi[k]! + tol) return false; }
+  return true;
 }
 
 /**
@@ -173,4 +229,44 @@ export function radialStretch(mesh: DrawnMesh, c: { axis: 0 | 1 | 2; centre: Vec
   const moved = sharing(mesh, best.seed);
   if (!neighboursOk(mesh, moved, (x, y, z) => Math.abs([x, y, z][c.axis]!) > 0.999)) return null; // (a round at the end of the wall or a cone beside it: not a wall that goes to a new radius)
   return { indices: moved, shown: best.r };
+}
+
+
+/**
+ * Where each moved point goes for one unit along the pull. A point on a wall that is square to the pull goes along the pull, and the wall stretches. A wall that leans (the side of a prism whose corner is not square, a face at an angle) is a plane: its edge at the
+ * moved point runs along the wall, and the point goes along that edge, so the wall stays in its plane and the face's rim slides along it, as the true surface does, instead of the wall's triangles being sheared. The edge is the one of the triangles
+ * from the point to a point that stays that leans least from the pull (a wall's own edge, not its diagonal). Null when every point goes along the pull.
+ */
+function slideOf(mesh: DrawnMesh, moved: Int32Array, n: Vec3): Float32Array | null {
+  const v = mesh.vertices, t = mesh.triangles;
+  const key = (i: number): string => keyOf(v[3 * i]!, v[3 * i + 1]!, v[3 * i + 2]!);
+  const movedKeys = new Set<string>();
+  for (const i of moved) movedKeys.add(key(i));
+  const best = new Map<string, { score: number; d: Vec3 }>();
+  for (let k = 0; k + 2 < t.length; k += 3) {
+    const ids = [t[k]!, t[k + 1]!, t[k + 2]!];
+    const ks = ids.map(key), isMoved = ks.map((q) => movedKeys.has(q));
+    for (let a = 0; a < 3; a++) {
+      if (!isMoved[a]) continue;
+      for (let b = 0; b < 3; b++) {
+        if (isMoved[b]) continue;
+        const e = [v[3 * ids[b]!]! - v[3 * ids[a]!]!, v[3 * ids[b]! + 1]! - v[3 * ids[a]! + 1]!, v[3 * ids[b]! + 2]! - v[3 * ids[a]! + 2]!];
+        const len = Math.hypot(e[0]!, e[1]!, e[2]!);
+        if (len < 1e-9) continue;
+        const along = (e[0]! * n[0] + e[1]! * n[1] + e[2]! * n[2]) / len;
+        const score = Math.abs(along);
+        const cur = best.get(ks[a]!);
+        if (score >= 0.2 && (!cur || score > cur.score)) { const sg = along < 0 ? -1 : 1; best.set(ks[a]!, { score, d: [(sg * e[0]!) / len / score, (sg * e[1]!) / len / score, (sg * e[2]!) / len / score] }); }
+      }
+    }
+  }
+  const out = new Float32Array(3 * moved.length);
+  let differs = false;
+  moved.forEach((i, q) => {
+    const b = best.get(key(i));
+    const d: Vec3 = b ? b.d : n;
+    out[3 * q] = d[0]; out[3 * q + 1] = d[1]; out[3 * q + 2] = d[2];
+    if (Math.hypot(d[0] - n[0], d[1] - n[1], d[2] - n[2]) > 1e-3) differs = true;
+  });
+  return differs ? out : null;
 }

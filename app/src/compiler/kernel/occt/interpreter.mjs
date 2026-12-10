@@ -1081,6 +1081,7 @@ const OPS = {
     const mine = new Set(edgesOf(best).map((e) => e.hashCode));
     const next = facesOf(t).filter((f) => f.hashCode !== best.hashCode && edgesOf(f).some((e) => mine.has(e.hashCode)));
     if (!next.length) throw new Error("this face has no neighbours to extend");
+    const earlyPrism = next.some((f) => /^CYLINDR/.test(f.geomType)) ? basicFaceExtrusion(best, new Vector(n.map((v) => v * dist))) : null; // (made first: what follows hands the face back to the kernel)
     const b = bounds(t);
     const big = Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]) * 2 + Math.abs(dist) + 50;
     const slab = (p, m, from, to) => {
@@ -1128,9 +1129,13 @@ const OPS = {
       const along = (L.X() - c.x) * n[0] + (L.Y() - c.y) * n[1] + (L.Z() - c.z) * n[2]; // where its axis is, from the face along the normal
       return { along, R, tangent: Math.abs(D.X() * n[0] + D.Y() * n[1] + D.Z() * n[2]) < 1e-6 && Math.abs(along + R) < 1e-5 * Math.max(1, R) };
     }).filter((a) => a.tangent);
+    const unlevel = tangentWalls.length > 1 && Math.max(...tangentWalls.map((a) => a.along)) - Math.min(...tangentWalls.map((a) => a.along)) > 1e-5 * Math.max(1, ...tangentWalls.map((a) => a.R));
+    if (unlevel) {
+      // walls beside the face whose axes are not level with each other cannot move with it (`in_2363`): the face's prism is added or taken, as a face no step made always was (`in_2417`)
+      return { kind: "solid", shape: dist >= 0 ? t.fuse(earlyPrism, { optimisation: "commonFace" }) : meshedCut(t, earlyPrism), pulled };
+    }
     if (tangentWalls.length) {
       const levels = tangentWalls.map((a) => a.along);
-      if (Math.max(...levels) - Math.min(...levels) > 1e-5 * Math.max(1, ...tangentWalls.map((a) => a.R))) throw new Error("the round walls beside this face are not centred level with each other, so they cannot move with it");
       const level = levels[0];
       const P = [c.x + n[0] * level, c.y + n[1] * level, c.z + n[2] * level];
       const lumps = lumpsOf(t);
@@ -1159,6 +1164,7 @@ const OPS = {
     }
     const groups = new Map();
     let sweepOnly = false;
+    const scoops = [];
     for (const f of next) { const w = wireOf(f); groups.set(w, [...(groups.get(w) ?? []), f]); }
     for (const [w, fs] of groups) {
       if (w < 0) {
@@ -1189,14 +1195,15 @@ const OPS = {
         const holds = [0, 1, 2, 3, 4, 5, 6, 7].every((k) => ((k & 1 ? bb.max[0] : bb.min[0]) - gc.x) * gm[0] + ((k & 2 ? bb.max[1] : bb.min[1]) - gc.y) * gm[1] + ((k & 4 ? bb.max[2] : bb.min[2]) - gc.z) * gm[2] <= 1e-6);
         if (holds) region = region.intersect(slab([gc.x, gc.y, gc.z], gm, -big, 0));
       }
-      for (const g of facesOf(t)) if (concaveWall(g)) region = region.cut(sideOf(g, false));
+      for (const g of facesOf(t)) if (concaveWall(g)) scoops.push(sideOf(g, false)); // (cut after the material is joined on, not out of it first: the new cylinder face would lie on the old one, and the join was refused as invalid once the pull rose past the top of the scoop)
     }
     const left = measureVolume(region);
     if (!(left > 1e-6)) {
       if (dist > 0) return { kind: "solid", shape: t }; // the neighbours have met: nothing more to add, and nothing is wrong
       return { kind: "empty", cutAway: true }; // (the body cut away, `in_2073`)
     }
-    const made = dist > 0 ? t.fuse(region) : t.cut(region);
+    let made = dist > 0 ? t.fuse(region) : t.cut(region);
+    if (dist > 0) for (const tool of scoops) made = made.cut(tool);
     if (!(measureVolume(made) > 1e-6)) return dist > 0 ? { kind: "empty", cutAway: true } : cutAwayWhole(t, region); // (the body cut away, `in_2073`)
     return { kind: "solid", shape: made, pulled };
   },

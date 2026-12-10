@@ -91,3 +91,41 @@ test("[in_2409] the face is found when it is not the shape it was at the start o
 test("[in_2409] a face that is not in the picture is not found", () => {
   assert.equal(flatStretch(plain(), lathe([{ a: [0, 0], b: [R * 3, 0], nr: 0, nz: 1 }]).top.map((x, i) => (i % 3 === 0 ? x + 500 : x)), [0, 0, 1]), null);
 });
+
+test("[in_2424] a face with the body's far side under it knows how far it can go, and a face that covers the whole body says so", () => {
+  const m = plain();
+  const f = flatStretch(m, plain().top, [0, 0, 1]);
+  assert.ok(f);
+  assert.equal(f.floor, 0, "the bottom of the cylinder is the far side");
+  assert.equal(f.covers, true, "the top is as wide as the body: going through it takes the whole body");
+  assert.deepEqual(heights(m, f.face), [H], "the face's own points are the top ring and cap only");
+});
+
+test("[in_2424] a face that is not backed by a far side below it does not go through", () => {
+  // a top over a body with no bottom in the picture (a sheet): nothing is below it
+  const m = lathe([{ a: [R, 0], b: [R, H], nr: 1, nz: 0 }, { a: [R, H], b: [0, H], nr: 0, nz: 1 }]);
+  const f = flatStretch(m, m.top, [0, 0, 1]);
+  assert.ok(f);
+  assert.equal(f.floor, null);
+});
+
+test("[in_2424] a face that is not in the picture is not taken from the body's own face when it is only the sketch of an extrude", () => {
+  const cap = lathe([{ a: [0, H], b: [5, H], nr: 0, nz: 1 }]).top; // (a small circle on the top: no hole in the picture yet)
+  assert.equal(flatStretch(plain(), cap, [0, 0, 1], false, false), null, "no face of that size: not found");
+  assert.ok(flatStretch(plain(), cap, [0, 0, 1], false, true), "a pushed face: the face over its middle");
+});
+
+test("[in_2430] a point on a wall that leans goes along the wall's own edge, so the wall is not sheared; a point on no wall goes along the pull", () => {
+  const H = 10;
+  // the top (a square, normal +z) and one wall leaning outward going up: its top edge from (0,0,H) to (10,0,H), its bottom edge from (-5,0,0) to (5,0,0)
+  const v = [0, 0, H, 10, 0, H, 10, 10, H, 0, 10, H, /* wall */ 0, 0, H, 10, 0, H, -5, 0, 0, 5, 0, 0];
+  const nm = [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0];
+  const m = { vertices: Float32Array.from(v), normals: Float32Array.from(nm), triangles: Uint32Array.from([0, 1, 2, 0, 2, 3, 4, 6, 5, 5, 6, 7]) };
+  const top = [0, 0, H, 10, 0, H, 10, 10, H, 0, 0, H, 10, 10, H, 0, 10, H];
+  const f = flatStretch(m, top, [0, 0, 1]);
+  assert.ok(f && f.slide, "the wall leans: the points do not all go along the pull");
+  const at = (x: number, y: number): number[] => { const i = [...f.indices].find((j) => m.vertices[3 * j] === x && m.vertices[3 * j + 1] === y && m.vertices[3 * j + 2] === H)!; const q = [...f.indices].indexOf(i); return [...f.slide!.slice(3 * q, 3 * q + 3)]; };
+  const d = at(0, 0);
+  assert.ok(Math.abs(d[0]! - 5 / H) < 1e-5 && Math.abs(d[1]!) < 1e-6 && Math.abs(d[2]! - 1) < 1e-5, `goes up the wall's edge: ${d}`);
+  assert.deepEqual(at(0, 10).map((x) => Math.round(x * 1e6) / 1e6), [0, 0, 1], "a point with no wall under it goes along the pull");
+});
