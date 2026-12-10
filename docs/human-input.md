@@ -9669,3 +9669,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2481 — 2026-12-10 — approval
 > yes run the check on the larger half
 (answers the ask to run the ring-with-line case once on the larger half after the join retry)
+
+## in_2482 — 2026-12-10 — approval
+> okay lets fix all those things one at a time
+(answers the list of what was not fixed: the kernel hang's cause, the double fillet step, no Cancel in the page's own kernel, the sweep's gaps, tiny scale, the first sweep's volume losses and body splits, six old fixtures, and a testing session)
