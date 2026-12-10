@@ -3,7 +3,7 @@ id: dec_surfaces_by_geometry
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2388, in_2392, in_2393
+human_input: in_2388, in_2392, in_2394
 date: 2026-12-10
 depends_on:
   - dec_one_pull_push: the region rule and the order (edit the maker step, else a pulled step placed early) are reused for round walls; a change to that rule changes this entry

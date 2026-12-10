@@ -9324,6 +9324,10 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes, run that targeted page check
 (answers the offer of one page check: a drawn cylinder, its top and its wall pulled)
 
-## in_2393 — 2026-12-10 — approval
+## in_2394 — 2026-12-10 — approval
 > yes write the provisional entry
 (answers the offer to write the round-wall push/pull and Move entry as a provisional entry)
+
+## in_2393 — 2026-12-10 — directive
+> it happens when the sketch is on a body face, also just try all the situations where we think a sketch should move on the plane and make sure it does
+(answers which case fails: a sketch on a body face; authorizes a page check of every situation where a sketch should move with its plane)
