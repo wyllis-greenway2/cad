@@ -220,7 +220,7 @@ export function derivedPlanes(scene: Scene, plane: Ref): Ref[] {
 /** The plane and the planes made from it, with everything drawn on them: what a whole sketch plane takes along. */
 export function planeWithDerived(scene: Scene, plane: Ref): { planes: Ref[]; figure: Ref[] } {
   const base = [plane, ...derivedPlanes(scene, plane)];
-  // a body made only from sketches on these planes is remade where they go, so the planes drawn on its faces (and their sketches) go with them (`in_2390`)
+  // a body made only from sketches on these planes is remade where they go, so the planes drawn on its faces (and their sketches) go with them (`in_2393`)
   const made = new Set(scene.steps.filter((st) => st.parts.length && st.parts.every((r) => { const q = scene.parts[r]; return !!q && "plane" in q && !!q.plane && base.includes(q.plane as Ref); })).map((st) => `x_${st.id}`));
   const onFaces = Object.values(scene.parts).filter((p): p is Extract<Part, { kind: "plane" }> => p.kind === "plane" && p.origin === "drawn" && !!p.onBody && !!p.body && made.has(p.body) && !base.includes(p.ref)).map((p) => p.ref);
   const planes = [...base, ...onFaces];

@@ -939,13 +939,16 @@ function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3
 let stretchMemo: { mesh: object; key: string; found: { indices: Int32Array; shown: number } | null } | null = null;
 function stretchOf(s: AppState, mesh: KernelResult["mesh"] | null): Stretch | null {
   const op = s.op;
-  if (!op || op.kind !== "pushpull" || !mesh || !s.drag || !("handle" in s.drag) || !op.value || op.edit || (op.faces && op.faces.length > 1)) return null;
+  if (!op || op.kind !== "pushpull" || !mesh || !s.drag || !("handle" in s.drag) || !op.value || (op.faces && op.faces.length > 1)) return null;
+  // (a pull that edits a step already made, the depth of the extrude the face ends or the radius of the circle the post stands on, moves the same points: only an edit that moves the wall's axis or is not a face moving is left to the ghost)
+  if (op.edit && op.edit.kind !== "depth" && !(op.edit.kind === "radius" && !op.edit.arc)) return null;
   const c = op.curved;
   if (op.face?.kind === "wall") {
     if (!c) return null;
     const key = `wall|${op.parts.join(",")}|${c.axis}|${c.radius}|${c.lo}|${c.hi}`;
     if (!stretchMemo || stretchMemo.mesh !== mesh || stretchMemo.key !== key) stretchMemo = { mesh, key, found: radialStretch(mesh, { axis: c.axis as 0 | 1 | 2, centre: c.center, radius: c.radius, lo: c.lo, hi: c.hi, convex: !!c.convex }) };
     const f = stretchMemo.found;
+    if (f && wallCentre(s, op, c).some((x, i) => Math.abs(x - c.center[i]!) > 1e-6)) return null;
     return f ? { mesh, indices: f.indices, mode: "radial", axis: c.axis as 0 | 1 | 2, centre: c.center, radius: Math.max(0.01, c.radius + (c.convex ? op.value : -op.value)), shown: f.shown } : null;
   }
   if (!op.normal || !flatGhost(s)) return null; // (flatGhost has found the face's triangles as the scene had them before the step)
@@ -991,6 +994,13 @@ function scoredWall(s: AppState, op: Op, answer: KernelResult["mesh"] | null): {
 const mergedGuides = (p: Preview | null): Preview | null => (p?.guides && p.guides.length > 1 ? { ...p, guides: mergeGuides(p.guides) } : p);
 const withMeasure = (p: Preview | null, m: ReturnType<typeof measureLine>): Preview | null => (m ? ((line) => ({ ...(p ?? { segments: [], circle: null, cursor: null }), guides: [...(p?.guides ?? []), line], dots: [...(p?.dots ?? []), line[0], line[1]], dotNormal: normalize(sub(line[1], line[0])), ...(m.cyl ? { dotCyl: m.cyl } : {}) }))(m.line) : p);
 
+/** Where a round wall's axis stands as the operation moves it: a circle held by a constraint (tangent to a line) moves its centre as its radius changes (`in_1980`), and the ghost of the wall round where the centre had been stood beside the body. */
+function wallCentre(s: AppState, op: Op, c: NonNullable<Op["curved"]>): Vec3 {
+  if (op.edit?.kind !== "radius" || op.edit.arc || !op.made) return c.center;
+  const [was, now] = [sceneOf(undone(s.session)), sceneOf(s.session)].map((sc) => { const k = sc.parts[(op.edit as { circle: Ref }).circle]; const m = k?.kind === "circle" ? sc.parts[k.center] : undefined; return m?.kind === "corner" ? m.at : null; });
+  return was && now ? add(c.center, sub(now, was)) : c.center;
+}
+
 function withGhost(base: Preview | null, s: AppState, answer: KernelResult["mesh"] = null, stretching = false): Preview | null {
   if (stretching) return base; // (the body's own picture is what moves, `dec_arrow_ghost` rule 7: no ghost beside it)
   const op = s.op;
@@ -1003,11 +1013,7 @@ function withGhost(base: Preview | null, s: AppState, answer: KernelResult["mesh
   const r = Math.max(0.01, c.radius + (c.convex ? op.value : -op.value));
   const [u, v] = [0, 1, 2].filter((i) => i !== c.axis) as [number, number, number];
   // the wall goes where its circle goes (`in_1980`): a circle held by a constraint (tangent to a line) moves its centre as its radius changes, and the ghost of the wall round where the centre had been stood beside the body
-  const centre: Vec3 = (() => {
-    if (op.edit?.kind !== "radius" || op.edit.arc || !op.made) return c.center;
-    const [was, now] = [sceneOf(undone(s.session)), sceneOf(s.session)].map((sc) => { const k = sc.parts[(op.edit as { circle: Ref }).circle]; const m = k?.kind === "circle" ? sc.parts[k.center] : undefined; return m?.kind === "corner" ? m.at : null; });
-    return was && now ? add(c.center, sub(now, was)) : c.center;
-  })();
+  const centre: Vec3 = wallCentre(s, op, c);
   const at = (t: number, h: number): Vec3 => { const p = [0, 0, 0]; p[u] = centre[u]! + Math.cos(t) * r; p[v] = centre[v]! + Math.sin(t) * r; p[c.axis] = h; return p as unknown as Vec3; };
   const rim: [Vec3, Vec3][] = [];
   const tris: number[] = [];
