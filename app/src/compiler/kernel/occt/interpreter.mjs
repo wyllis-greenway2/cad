@@ -1297,7 +1297,8 @@ const OPS = {
           // a round wall on the outline of the face with the air inside it (a notch or a channel along the edge, `in_2413`): the inside of its cylinder is air, not new material. Carried on, it need not meet the
           // moved plane at all (a scoop along the edge), so the face's own outline, swept along the normal, bounds the new material there
           // (a wall whose axis runs along the push surrounds the face, as the wall of a hollow does its ceiling: it bounds the slab like any round wall, else a push up through the ceiling takes the whole slab, wall and all, and the top comes off)
-          const alongAxis = concaveWall(f) && (() => { const D = f._geomAdaptor().Cylinder().Axis().Direction(); return Math.abs(D.X() * n[0] + D.Y() * n[1] + D.Z() * n[2]) > 1 - 1e-6; })();
+          // (a wall that surrounds the face, as the wall of a hollow does its ceiling: only then. A bite beside the face, whose axis also runs along the push, has the face outside its cylinder and is a notch: bounded like it, else the slab was made over the bite and stood apart from the body, `in_2510`)
+          const alongAxis = concaveWall(f) && (() => { const cy = f._geomAdaptor().Cylinder(); const [D, L] = [cy.Axis().Direction(), cy.Location()]; if (Math.abs(D.X() * n[0] + D.Y() * n[1] + D.Z() * n[2]) <= 1 - 1e-6) return false; const w = [c.x - L.X(), c.y - L.Y(), c.z - L.Z()]; const a = w[0] * D.X() + w[1] * D.Y() + w[2] * D.Z(); return Math.hypot(w[0] - a * D.X(), w[1] - a * D.Y(), w[2] - a * D.Z()) < cy.Radius() - 1e-6; })();
           if (concaveWall(f) && !alongAxis) { sweepOnly = true; continue; } // (it cuts the new material, below)
           region = region.intersect(sideOf(f, false));
           if (!(measureVolume(region) > 1e-6)) break;
