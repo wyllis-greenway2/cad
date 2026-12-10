@@ -3,7 +3,7 @@
 import type { KernelGraph } from "./engine.ts";
 
 export interface RegionMesh { vertices: Float32Array; triangles: Uint32Array }
-export type RegionState = { status: "pending" } | { status: "failed"; at: number } | { status: "ready"; mesh: RegionMesh };
+export type RegionState = { status: "pending" } | { status: "failed"; at: number; early?: true } | { status: "ready"; mesh: RegionMesh };
 type Ask = (graph: KernelGraph) => Promise<{ ok: true; vertices: Float32Array; triangles: Uint32Array } | { ok: false; error: string }>;
 
 let ask: Ask | null = null;
@@ -18,11 +18,11 @@ export function useRegions(a: Ask | null, c: () => void): void { ask = a; change
 /** The region for `key`: asked for (with the graph `make` gives, only when it is asked) the first time; null when there is no way to ask. With `again` false one that failed is not asked a second time (the ask made when an arrow is only shown, which is there for as long as the face is selected). */
 export function regionFor(key: string, make: () => KernelGraph | null, now = Date.now(), again = true): RegionState | null {
   const hit = memo.get(key);
-  if (hit && !(again && hit.status === "failed" && now - hit.at > RETRY_MS)) return hit;
+  if (hit && !(again && hit.status === "failed" && (hit.early || now - hit.at > RETRY_MS))) return hit; // (one that had no graph when the arrow was only shown is asked again at once by the drag)
   if (!ask) return null;
   let graph: KernelGraph | null = null;
   try { graph = make(); } catch { graph = null; }
-  if (!graph) { const f: RegionState = { status: "failed", at: now }; memo.set(key, f); return f; }
+  if (!graph) { const f: RegionState = { status: "failed", at: now, ...(again ? {} : { early: true as const }) }; memo.set(key, f); return f; }
   console.info("[tool region] asked");
   const pending: RegionState = { status: "pending" };
   memo.delete(key);

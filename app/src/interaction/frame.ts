@@ -959,7 +959,7 @@ function askRegionEarly(s: AppState, op: Op | null): void {
 }
 /** The kernel's graph for a face's region: the steps before the pull (without the rounds that end the list when the pull is made before them, `early`), then the pull to a far reach with the `region` mark. */
 function regionGraph(scene: Scene, op: Op, baseMesh: NonNullable<KernelResult["mesh"]>): KernelGraph | null {
-  const cmd = opCommand(scene, op, { preview: true });
+  const cmd = opCommand(scene, { ...op, value: 1, typed: "" }, { preview: true }); // (any value: the depth is set to the far reach below; an arrow that is shown and not yet pressed has none, and no command was made for it, so the ask at the arrow's showing failed, `in_2533`)
   if (!cmd || cmd.type !== "addStep" || cmd.step.type !== "pushPull") return null;
   const v = baseMesh.vertices;
   const [lo, hi] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
