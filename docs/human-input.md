@@ -10174,3 +10174,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2604 — 2026-12-11 — directive
 > Also when it says to put away a tool, I think it would be more helpful to have it animate the cursor to free space, and to have the tool icon in the anmiaton, and see that icon go away after the animation clicks the right click.
 (feedback on the guide, `dec_learn_guide`)
+
+## in_2605 — 2026-12-11 — directive
+> Also when it says to draw a circle inside after showing the sketch history, the animation should show the snapping lines on coaxial, and also I think we should include a step to prompt the user to select the coaxial suggested constraint that should appear. This teaches them that snapping only suggests constraints, and clicking them applies them.
+(feedback on the guide, `dec_learn_guide`)

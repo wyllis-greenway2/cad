@@ -60,6 +60,8 @@ export function factsOf(s: AppState, ring: Facts["ring"]): Facts {
     editing: !!s.sketchOn?.edit,
     cut: !!s.sketchOn && !s.sketchOn.off,
     coaxial,
+    offered: false, // (said by `learn.ts` from the page: whether an offer's bubble stands)
+    joined: sc.relations.some((r) => (r.kind === "concentric" && r.parts.length >= 2 && r.parts.every((x) => drawn.some((c) => c.ref === x))) || (r.kind === "coincident" && r.parts.length === 2 && r.parts.every((x) => drawn.some((c) => c.center === x)))),
     diameters: diam.length,
     locked: diam.filter((r) => r.locked).length,
     busy: !!s.drag || s.fieldFocus,

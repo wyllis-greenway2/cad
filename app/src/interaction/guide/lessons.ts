@@ -260,6 +260,18 @@ export const MOUSE: readonly Lesson[] = [
     demo: { track: [[0, 60, 90], [0.2, 100, 66], [0.3, 100, 66], [0.65, 118, 66], [1, 118, 66]], hold: [{ from: 0.25, to: 0.33, button: "left" }, { from: 0.68, to: 0.76, button: "left" }], scene: { kind: "circle" } },
   },
   {
+    id: "applyOffer",
+    seq: "coaxial",
+    world: { kind: "click" },
+    name: "Apply the suggested constraint",
+    title: "Click the suggested constraint",
+    say: "Snapping to the centre only suggests a constraint: the amber icon. Nothing is held until you click it. Click it to make the two circles concentric.",
+    done: ["circle.joined"],
+    when: (f) => f.editing && f.sketching && f.coaxial && !f.joined && f.offered,
+    target: [{ dom: ['[data-guide-part="offer"]'] }],
+    demo: { track: [[0, 60, 100], [0.4, 118, 56], [1, 118, 56]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "circle" } },
+  },
+  {
     id: "view3dEdit",
     seq: "coaxial",
     once: true,

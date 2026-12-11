@@ -41,6 +41,10 @@ export interface Facts {
   cut: boolean;
   /** two drawn circles of one sketch share a middle (the second was snapped to the first's centre) */
   coaxial: boolean;
+  /** a constraint is on offer (an amber bubble stands: snapping only suggests it); read from the page, not the state */
+  offered: boolean;
+  /** a concentric (or coincident centres) constraint has been made between drawn circles */
+  joined: boolean;
   /** diameter dimensions on drawn circles, and how many of them are locked */
   diameters: number;
   locked: number;
@@ -86,6 +90,7 @@ export const ACTIONS = {
   "edit.flat": { how: "observed", where: "a sketch opened again goes flat on its plane (square to it)" },
   "edit.back": { how: "observed", where: "a sketch opened again that has a dimension leaves its flat view" },
   "tool.dropped": { how: "observed", where: "the Circle tool is put away after a circle was drawn (a right click on an empty spot, or Esc)" },
+  "circle.joined": { how: "observed", where: "the offered constraint between two circles on one centre is applied (its bubble clicked)" },
   "history.open": { how: "observed", where: "the step list is shown" },
   "history.rename": { how: "emitted", where: "the rename intent (a step or a sketch renamed in the History list)" },
   "history.number": { how: "emitted", where: "the stepSet intent (a number of a step typed over in the History list)" },
@@ -133,6 +138,7 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (prev.pending && !cur.pending) out.push("op.applied");
   if (prev.panel !== "sketches" && cur.panel === "sketches") out.push("sketches.open");
   if (!prev.editing && cur.editing) out.push("sketch.edit");
+  if (!prev.joined && cur.joined) out.push("circle.joined");
   if (!prev.coaxial && cur.coaxial) out.push("circle.coaxial");
   if (cur.sketching && prev.sketching && !prev.cut && cur.cut) out.push("cut.on");
   if (cur.sketching && prev.sketching && prev.cut && !cur.cut) out.push("cut.off");
