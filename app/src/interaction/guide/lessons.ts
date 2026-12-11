@@ -19,12 +19,12 @@ export type Target =
   | { region: true } // the closed part of a drawing the next click would pick
   | { arrow: true } // the pull arrow that stands
   | { face: "side" | "top" } // a face of the body
-  | { circleEdge: "big" } // the line of the biggest drawn circle, at a point on it
+  | { circleEdge: "big" | "small" } // the line of the biggest (or smallest) drawn circle, at a point on it
   | { rim: true } // the edge round the top of the body
   | { mover: "arrows" | "turns" } // the mover orb's straight or curved arrows
 
 /** the gesture shown in the world itself (`ui/guideworld.ts`): a ghost pointer, arrows and the picture of the input drawn over the real model, by what the lesson is about; no words (the words are the tag's) */
-export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "rightclick" | "ring" | "circle" | "pull" | "keys"; keys?: readonly string[]; /** a tool put away (the right button on free space): the icon of the tool, which rides on the pointer and is gone after the press */ drop?: string; /** the click is in free space: the pointer goes to the part of the screen farthest from the model */ free?: true; /** a circle drawn in the real model: the circle of the gesture is on the middle of the one that is there, smaller (a circle on the same centre) */ on?: "drawn" }
+export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "pick2" | "rightclick" | "ring" | "circle" | "pull" | "keys"; keys?: readonly string[]; /** a tool put away (the right button on free space): the icon of the tool, which rides on the pointer and is gone after the press */ drop?: string; /** the click is in free space: the pointer goes to the part of the screen farthest from the model */ free?: true; /** a circle drawn in the real model: the circle of the gesture is on the middle of the one that is there, smaller (a circle on the same centre) */ on?: "drawn" }
 export type Button = "left" | "right" | "middle";
 /** the gesture shown on the little stage (240 x 132): where the pointer goes (t from 0 to 1, x, y), which button is down, the wheel, and the picture beside it */
 export interface Demo {
@@ -272,7 +272,7 @@ export const MOUSE: readonly Lesson[] = [
     say: "Snapping to the centre only suggests a constraint: the amber icon. Nothing is held until you click it. Click it to make the two circles concentric.",
     done: ["circle.joined"],
     when: (f) => f.editing && f.sketching && f.circles >= 2 && f.coaxial && !f.joined && f.offered,
-    target: [{ dom: ['[data-guide-part="offer"]'] }],
+    target: [{ dom: ['[data-guide-part="offer"][data-guide-offer*="concentric"]'] }],
     demo: { track: [[0, 60, 100], [0.4, 118, 56], [1, 118, 56]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "circle" } },
   },
   {
@@ -303,21 +303,38 @@ export const MOUSE: readonly Lesson[] = [
     // a circle drawn too far off the middle gets no suggestion: the two are picked and the constraint is chosen from what fits
     id: "joinPick",
     seq: "coaxial",
+    world: { kind: "pick2" },
     name: "Pick both circles",
     title: "Pick both circles",
     say: "The two circles do not share a centre, so nothing was suggested. Click one circle, hold Shift and click the other.",
     done: ["circle.joined"],
-    when: (f) => f.editing && f.sketching && f.circles >= 2 && !f.coaxial && !f.joined && f.circlesPicked < 2,
+    when: (f) => f.editing && f.sketching && f.circles >= 2 && !f.coaxial && !f.joined && !(f.circlesPicked >= 2 && (f.offered || f.offersMore)),
+    target: [{ circleEdge: "big" }, { circleEdge: "small" }],
     demo: { track: [[0, 60, 100], [0.3, 100, 66], [0.6, 120, 60], [1, 120, 60]], hold: [{ from: 0.28, to: 0.35, button: "left" }, { from: 0.58, to: 0.65, button: "left" }], scene: { kind: "circle" } },
+  },
+  {
+    // the constraints that fit but are not nearly true are behind the "more that fit" chip
+    id: "joinMore",
+    seq: "coaxial",
+    world: { kind: "click" },
+    name: "Open the list of what fits",
+    title: "Open the list",
+    say: "Only what is nearly true is shown. Click the chip that says how many more fit, and the whole list comes out.",
+    done: ["circle.joined"],
+    when: (f) => f.editing && f.sketching && f.circles >= 2 && !f.coaxial && !f.joined && f.circlesPicked >= 2 && f.offersMore && !f.offered,
+    target: [{ dom: ['[data-guide-part="offer"][data-guide-offer="offers:all"]'] }],
+    demo: { track: [[0, 60, 100], [0.4, 118, 56], [1, 118, 56]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "circle" } },
   },
   {
     id: "joinApply",
     seq: "coaxial",
+    world: { kind: "click" },
     name: "Choose Concentric",
     title: "Choose Concentric",
-    say: "With both circles picked, the suggestions beside them list what fits. Click Concentric (it may be behind the “more that fit” button) and the two circles move to one centre.",
+    say: "Click Concentric, the two rings, and the two circles move to one centre.",
     done: ["circle.joined"],
-    when: (f) => f.editing && f.sketching && f.circles >= 2 && !f.coaxial && !f.joined && f.circlesPicked >= 2,
+    when: (f) => f.editing && f.sketching && f.circles >= 2 && !f.coaxial && !f.joined && f.circlesPicked >= 2 && f.offered,
+    target: [{ dom: ['[data-guide-part="offer"][data-guide-offer*="concentric"]'] }],
     demo: { track: [[0, 60, 100], [0.4, 118, 56], [1, 118, 56]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "circle" } },
   },
   {

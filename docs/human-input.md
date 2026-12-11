@@ -10272,6 +10272,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes run the targeted checks
 (answer to the question whether to run targeted page checks on the four majors of Handoff 2173: overlap figure, measure of two holes, group select, export while rolled back)
 
-## in_2631 — 2026-12-11 — approval
+## in_2631 — 2026-12-11 — directive
+> Also the constraint system is broken all over again, there is no concentric constraint when I select the two circles, and also the animation doesnt prompt to do that with little things showing what to click on like usual (this is for the case that the circle was drawn too far out to have a suggested constraint) Also can we have the button clicks on the mouse animation more obvious? perhaps the button being clicked pulses blue like it does but also scales slightly then fades? So it jumps at you a little more?
+
+## in_2632 — 2026-12-11 — approval
 > go ahead with the touch group
 (go-ahead for the touch group of the review: touch-stuck-handle-drag, touch-hit-targets-too-small, touch-no-onboarding-empty-start, firstrun-01, firstrun-04)

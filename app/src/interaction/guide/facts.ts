@@ -46,6 +46,8 @@ export interface Facts {
   /** the line of a drawn circle is picked */
   pickedCircle: boolean;
   /** a constraint is on offer (an amber bubble stands: snapping only suggests it); read from the page, not the state */
+  /** the "more that fit" chip stands beside what is picked (the rest of the constraints are behind it) */
+  offersMore: boolean;
   offered: boolean;
   /** a concentric (or coincident centres) constraint has been made between drawn circles */
   joined: boolean;
