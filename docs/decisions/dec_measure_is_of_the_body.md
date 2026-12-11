@@ -3,14 +3,14 @@ id: dec_measure_is_of_the_body
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: 2611
+human_input: in_2612
 date: 2026-12-11
 depends_on:
   - dec_cross_section: the section is a view and the solid is untouched (in_681 makes its cut face selectable, which is a different matter from counting it)
 ---
 # Measure is of the body, in the units in use; a crossing box takes only what is seen
 
-From the walkthrough's measure and camera group (the human said to fix it, `2611`): `inspect-section-corrupts-measure`, `inspect-inches-ignored-by-measure`, `camera-02`, `camera-05`.
+From the walkthrough's measure and camera group (the human said to fix it, `in_2612`): `inspect-section-corrupts-measure`, `inspect-inches-ignored-by-measure`, `camera-02`, `camera-05`.
 
 1. **A cross section's cut face and its edges are not counted in what is measured** (`compiler/body.ts` marks the section's edges `cut`; `measure.ts`, `mass.ts` and so the wall thickness leave out the cap and the cut edges): area, centre of mass, thinnest wall and the counts of faces, edges and corners are those of the body with the section on or off.
 2. **The report is in the number system in use** (`measure.ts` `inUnitsText`): with inches, lengths, areas and volumes are in, in² and in³, and a volume is not also given in cm³.

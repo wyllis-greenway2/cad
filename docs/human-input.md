@@ -10200,5 +10200,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 (feedback on the guide, `dec_learn_guide`, and a bug in the offered constraints)
 
 ## in_2611 — 2026-12-11 — directive
+> run a targeted page check on the concentric offer
+(go-ahead for one targeted page check: a circle snapped onto another circle's centre offers the concentric constraint; that case only, no test suite)
+
+## in_2612 — 2026-12-11 — directive
 > go ahead with the measure and camera group
 (answer to the question whether to start on the measure and camera selection group: the measure bugs first, then `camera-02`, `camera-05`, `camera-07`)

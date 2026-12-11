@@ -57,7 +57,7 @@ export function boxSelect(scene: Scene, box: Box, project: (p: Vec3) => [number,
     if (!ok) return false;
     const mid = Math.floor(pts.length / 2);
     if (!touch) return !hidden(pts[mid]!, px[mid]!);
-    // crossing: seen if the part of it inside the rectangle is seen somewhere along it (a quarter, a half, three quarters of the way): its first sample inside is often its end, at the corner of a silhouette, which looks seen for an edge that is wholly behind the body (`camera-02`, `in_2600`)
+    // crossing: seen if the part of it inside the rectangle is seen somewhere along it (a quarter, a half, three quarters of the way): its first sample inside is often its end, at the corner of a silhouette, which looks seen for an edge that is wholly behind the body (`camera-02`, `in_2612`)
     const inIdx = px.map((q, i) => (inside(q) ? i : -1)).filter((i) => i >= 0);
     if (!inIdx.length) return !hidden(pts[mid]!, px[mid]!);
     return [0.25, 0.5, 0.75].some((f) => { const i = inIdx[Math.min(inIdx.length - 1, Math.floor(f * inIdx.length))]!; return !hidden(pts[i]!, px[i]!); });

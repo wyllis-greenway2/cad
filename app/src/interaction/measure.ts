@@ -48,7 +48,7 @@ const grams = (volumeMm3: number): number => (volumeMm3 / 1000) * settings.measu
 
 function bodySection(scene: Scene, body: Extract<Part, { kind: "body" }>, title: string): MeasureSection {
   const parts = partsOfBody(scene, body.ref);
-  const faces = parts.filter((p) => p.kind === "plane" && !!p.mesh && !p.cap); // (the cut face of a cross section is a view, not a face of the body, `inspect-section-corrupts-measure`, `in_2600`)
+  const faces = parts.filter((p) => p.kind === "plane" && !!p.mesh && !p.cap); // (the cut face of a cross section is a view, not a face of the body, `inspect-section-corrupts-measure`, `in_2612`)
   const area = faces.reduce((s, p) => s + areaOf(scene, p), 0);
   const lines: MeasureLine[] = [];
   if (body.volume !== undefined && Number.isFinite(body.volume)) {
@@ -220,7 +220,7 @@ function measureReportMm(scene: Scene, selection: readonly Ref[]): MeasureSectio
 const midOf = (scene: Scene, p: Line): Vec3 | null => { const get = lookup(scene); const [a, b] = [pointOf(get, p.a), pointOf(get, p.b)]; return a && b ? ([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2] as Vec3) : null; };
 
 
-/** The numbers of a line of the report put in the number system in use (`inspect-inches-ignored-by-measure`, `in_2600`): the report is made in mm, and with inches in use each length, area and volume in it is turned (a volume is not also given in cm³). */
+/** The numbers of a line of the report put in the number system in use (`inspect-inches-ignored-by-measure`, `in_2612`): the report is made in mm, and with inches in use each length, area and volume in it is turned (a volume is not also given in cm³). */
 export function inUnitsText(text: string): string {
   if (units.system !== "in") return text;
   const MM = 25.4;
