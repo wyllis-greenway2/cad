@@ -10194,3 +10194,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2609 — 2026-12-11 — directive
 > after I draw the second circle, it just keeps telling me to draw another circle
 (bug report on the guide, `dec_learn_guide`)
+
+## in_2610 — 2026-12-11 — directive
+> Its supposed to just draw one more circle in the other circle it already drew, also it should prompt to deselect the circle tool afterward. Also it needs to animate clicking exactly on the larger circle line it wants me to set a diameter for at that stage, and then click exactly in the input box to set a value, and then click exactly on the lock icon to lock it. Also why does it not offer a suggested constraint after placing a circle snapped into another circle. Is our suggested system broken? it is always supposed to offer a suggested when it snaps
+(feedback on the guide, `dec_learn_guide`, and a bug in the offered constraints)

@@ -60,6 +60,7 @@ export function factsOf(s: AppState, ring: Facts["ring"]): Facts {
     editing: !!s.sketchOn && (!!s.sketchOn.edit || (steps.some((x) => x.kind === "extrude") && facePlanes === 0)), // (a sketch opened again; or a sketch of a model that has a solid, on the plane: choosing a tool in it must not look like leaving it)
     cut: !!s.sketchOn && !s.sketchOn.off,
     coaxial,
+    pickedCircle: sel.some((p) => p!.kind === "circle" && p!.origin === "drawn"),
     offered: false, // (said by `learn.ts` from the page: whether an offer's bubble stands)
     joined: sc.relations.some((r) => (r.kind === "concentric" && r.parts.length >= 2 && r.parts.every((x) => drawn.some((c) => c.ref === x))) || (r.kind === "coincident" && r.parts.length === 2 && r.parts.every((x) => drawn.some((c) => c.center === x)))),
     diameters: diam.length,

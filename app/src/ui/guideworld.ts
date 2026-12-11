@@ -47,6 +47,8 @@ function startOf(to: P2, dx: number, dy: number, w: number, h: number): P2 {
 }
 /** the middle of what the lesson points at, or null */
 function aim(shapes: readonly Shape[]): P2 | null {
+  const dot = shapes.find((s) => s.kind === "dot"); // (a dot is an exact place to go to: a point on a line, the tip of an arrow)
+  if (dot && dot.kind === "dot") return [dot.x, dot.y];
   const pts: P2[] = [];
   for (const s of shapes) {
     if (s.kind === "rect") pts.push([s.x + s.w / 2, s.y + s.h / 2]);

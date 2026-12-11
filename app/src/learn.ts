@@ -286,6 +286,19 @@ export function createLearn(p: LearnParts) {
         bottom = vis.map((a) => at(cv.lo, a)).reverse();
       return vis.length > 2 ? poly([...top, ...bottom]) : [];
     }
+    if ("circleEdge" in t) {
+      // the line of the biggest drawn circle, and a point on it (its rightmost spot as it looks now): the click goes exactly there
+      const cs = parts.filter((q) => q.kind === "circle" && q.origin === "drawn" && !(q as { derived?: boolean }).derived) as Circle[],
+        big = cs.sort((a, b) => b.radius - a.radius)[0];
+      const ctr = big ? sc.parts[big.center] : undefined,
+        pl = big?.plane ? sc.parts[big.plane] : undefined;
+      if (!big || ctr?.kind !== "corner" || pl?.kind !== "plane") return [];
+      const ring = circleAt(ctr.at, normalOfPlane(pl), big.radius),
+        pts = path(ring);
+      if (!pts) return [];
+      const at = pts.reduce((m, q) => (q[0] > m[0] ? q : m));
+      return [{ kind: "line", pts: [pts] }, { kind: "dot", x: at[0], y: at[1], r: 9 }];
+    }
     if ("rim" in t) {
       const { rim } = column();
       return rim ? line(circleAt(rim.center, rim.normal, rim.radius)) : [];

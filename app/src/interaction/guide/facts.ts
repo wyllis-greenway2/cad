@@ -41,6 +41,8 @@ export interface Facts {
   cut: boolean;
   /** two drawn circles of one sketch share a middle (the second was snapped to the first's centre) */
   coaxial: boolean;
+  /** the line of a drawn circle is picked */
+  pickedCircle: boolean;
   /** a constraint is on offer (an amber bubble stands: snapping only suggests it); read from the page, not the state */
   offered: boolean;
   /** a concentric (or coincident centres) constraint has been made between drawn circles */
@@ -91,6 +93,8 @@ export const ACTIONS = {
   "edit.back": { how: "observed", where: "a sketch opened again that has a dimension leaves its flat view" },
   "tool.dropped": { how: "observed", where: "the Circle tool is put away after a circle was drawn (a right click on an empty spot, or Esc)" },
   "circle.joined": { how: "observed", where: "the offered constraint between two circles on one centre is applied (its bubble clicked)" },
+  "edit.dropped": { how: "observed", where: "the Circle tool is put away in a sketch opened again, with two circles drawn" },
+  "circle.picked": { how: "observed", where: "the line of a drawn circle is picked in a sketch opened again" },
   "history.open": { how: "observed", where: "the step list is shown" },
   "history.rename": { how: "emitted", where: "the rename intent (a step or a sketch renamed in the History list)" },
   "history.number": { how: "emitted", where: "the stepSet intent (a number of a step typed over in the History list)" },
@@ -133,11 +137,13 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (!prev.history && cur.history) out.push("history.open");
   if (up(count(prev, "extrude"), count(cur, "extrude")) && count(cur, "extrude") >= 2) out.push("extrude.again");
   if (prev.editing && cur.editing && prev.straight && !cur.straight) out.push(cur.diameters === 0 ? "edit.free" : "edit.back");
-  if (prev.editing && cur.editing && cur.coaxial && !prev.straight && cur.straight) out.push("edit.flat");
+  if (prev.editing && cur.editing && cur.circles >= 2 && !prev.straight && cur.straight) out.push("edit.flat");
   if (!prev.pending && cur.pending) out.push("extrude.pulled");
   if (prev.pending && !cur.pending) out.push("op.applied");
   if (prev.panel !== "sketches" && cur.panel === "sketches") out.push("sketches.open");
   if (!prev.editing && cur.editing) out.push("sketch.edit");
+  if (prev.tool === "circle" && cur.tool === null && cur.editing && cur.circles >= 2) out.push("edit.dropped");
+  if (!prev.pickedCircle && cur.pickedCircle && cur.editing) out.push("circle.picked");
   if (!prev.joined && cur.joined) out.push("circle.joined");
   if (!prev.coaxial && cur.coaxial) out.push("circle.coaxial");
   if (cur.sketching && prev.sketching && !prev.cut && cur.cut) out.push("cut.on");

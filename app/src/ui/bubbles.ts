@@ -192,6 +192,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       if (a.symbol) { const sym = document.createElement("span"); sym.textContent = a.symbol; sym.style.cssText = "font-weight:600;opacity:.6"; el.appendChild(sym); } // Ø or R: what the number is the size of
       if (a.tag) { const tag = document.createElement("span"); tag.textContent = a.tag; tag.style.cssText = "font-size:11px;opacity:.65;margin-right:1px"; el.appendChild(tag); } // (gap, distance, offset, angle: which number of a mate this is, `in_320`)
       const num = document.createElement("span");
+      if (a.kind === "diameter" && a.value !== null) num.dataset.guidePart = "dimNumber"; // (the guide points at the box of a diameter)
       num.textContent = shownNumber(a);
       num.style.cssText = `font-weight:600;${a.editable ? "cursor:text;" : ""}`;
       if (a.editable) {

@@ -619,6 +619,7 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
     }
     const made = t.kind === "circle" && fin.select[0] ? Object.values(now.parts).find((q) => q.kind === "circle" && diskFaceRef(q.ref) === fin.select[0]) : undefined;
     for (const h of (hint?.hints ?? [])) if (made && h.ref && (h.kind === "onCircle" || h.kind === "tangent")) snapped.push({ kind: SNAP_OF[h.kind], parts: h.kind === "onCircle" ? [h.ref, made.ref] : [made.ref, h.ref] });
+    if (made && t.kind === "circle" && t.concentric) snapped.push({ kind: SNAP_OF.concentric, parts: [made.ref, t.concentric] }); // (the centre was taken to another circle's centre: that snap offers the concentric constraint, as `snapmap.ts` pairs them; it was never recorded, so nothing was offered)
   }
   if (snapped.length) done = { ...done, snapped };
   // a circle's centre and a rectangle's corners that were put on a line or a circle say so, as a line's ends do (`in_294`)
