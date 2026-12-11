@@ -10142,3 +10142,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2596 — 2026-12-11 — directive
 > there seems to be a jump between the first place a cursor / mouse animation shows up, and the first frame of its animation, can we always have it start where it starts animating?
 (feedback on the guide, `dec_learn_guide`)
+
+## in_2597 — 2026-12-11 — directive
+> go ahead with the history group
+(answer to the question whether to start on the history messages and rollback group of the walkthrough)

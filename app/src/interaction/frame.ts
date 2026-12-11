@@ -1,5 +1,6 @@
 // What to draw for the current state: one plain description the view, the chip, the badges and the controls draw from. All the decisions about what is shown
 // (the big axes or the compass, which plane's grid, whether badges give way to a tool or operation) are made here, so the UI only draws.
+import { plainError } from "./stepwords.ts";
 import { canRedoOn } from "../operation/history.ts";
 import { keywayOf } from "./keywaymesh.ts";
 import { fixOffered } from "./fixmotion.ts";
@@ -1137,7 +1138,7 @@ function flatFace(s: AppState): { tris: number[]; rim: [Vec3, Vec3][] } | null {
  * the arrow stands on.
  */
 /** The errors the History shows: the steps', and the sketches a face left behind. */
-const panelErrors = (s: AppState): Record<string, string> => ({ ...s.session.outcome.errors, ...Object.fromEntries(Object.entries(s.session.outcome.adrift ?? {}).map(([k, how]) => [`sk:${k}`, how === "gone" ? "the face it was drawn on is gone: it stays where it was drawn" : "the face it was drawn on faces another way now: it stays where it was drawn"])) });
+const panelErrors = (s: AppState): Record<string, string> => ({ ...Object.fromEntries(Object.entries(s.session.outcome.errors).map(([k, v]) => [k, plainError(v) ?? v])), ...Object.fromEntries(Object.entries(s.session.outcome.adrift ?? {}).map(([k, how]) => [`sk:${k}`, how === "gone" ? "the face it was drawn on is gone: it stays where it was drawn" : "the face it was drawn on faces another way now: it stays where it was drawn"])) });
 function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3]; cyl?: { center: Vec3; dir: Vec3; radius: number } } | null {
   if (!op || op.kind !== "pushpull") return null;
   if (op.measured && op.normal) return { line: [add(op.measured.from, scale(op.normal, valueOf(op) ?? 0)), op.measured.to] };

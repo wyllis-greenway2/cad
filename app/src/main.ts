@@ -998,6 +998,7 @@ function frame(now: number) {
     controls.menuOpen(menu.open || !!rightSlot.top);
     controls.listOpen(slot.top ? "history" : null);
     controls.facing(f.facing);
+    controls.behind(Math.max(0, state.session.history.commands.length - state.session.history.cursor));
     controls.canStep(state.session.history.cursor > 0, state.session.history.cursor < state.session.history.commands.length || !!state.session.history.undone?.length);
     hintIcons.update(f.hint?.kinds ?? [], onPage(f.hint?.at));
     // a finger has no hover and cannot drag small arrows: each point of a figure being drawn (the ones set, and the next one, held) has a drag icon, joined to it by a dotted line, and so has an arrow or ring that was tapped; a tap anywhere else sets the point held, or applies (`in_283`..`in_288`)
