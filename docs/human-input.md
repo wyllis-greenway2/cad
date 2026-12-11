@@ -10022,3 +10022,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2573 — 2026-12-11 — directive
 > Can you help me work on this app? It is a cad app, can you use it as a customer use, and test the UI UX and operations that a customer could do and look for things to work on or fix? I am looking for bugs, or for UI UX problems that would need to be fixed for it to become a real professional cad program.
 (asks for the app to be driven in a real browser as a customer would; taken as the go-ahead to start the page and use it by hand-written scripts, not to run the test suites)
+
+## in_2574 — 2026-12-11 — directive
+> before you fix you need to know the context of the first two blockers which are about losing unsaved work. The plan is to eventually give this cad program a backend and have it auto save files on edit, so you can close the tab file or open another file to replace it anytime and it doesn't lose work because it is saved on every edit. However we need to actually build this as far as it is ready to plug into a back end and also possibly consider state management for work that is done with a bad internet connection where it only has local edits.
+(in answer to the AI starting on the walkthrough's four blockers; the blockers `history-rolled-back-file-loses-later-steps` and `files-01` are to be met by saving on every edit, not by a "save first?" question; asks for it built up to where a backend can be plugged in, with a thought for work done offline)
+
+## in_2575 — 2026-12-11 — approval
+> Yes, build it (Recommended)
+(answer to the question whether to build `dec_save_on_every_edit` on its plan: a store with an id per project behind four calls, every edit saved, opening a file makes another project, offline edits queued against the last server revision, both versions kept on a conflict)

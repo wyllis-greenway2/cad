@@ -6,7 +6,7 @@ import type { Scene, SceneJson } from "./scene.ts";
 import { toJSON, fromJSON } from "./scene.ts";
 import type { Command } from "./commands.ts";
 import type { History } from "./history.ts";
-import { replay } from "./history.ts";
+import { replay, shown } from "./history.ts";
 
 /** What made a project file (`dec_import_export_menu`, `in_528`): the app, which build of it, and when it was saved, at the top of the file so a project sent with a bug report says what it came from. Nothing reads it back but the person (and the message on opening). */
 export interface About { app: string; build: string; saved: string }
@@ -45,8 +45,10 @@ export function fromText(text: string, derive: (s: Scene) => Scene): Result<Hist
   const f = readProject(text);
   if (!f.ok) return f;
   const r = replay(f.value.base, f.value.commands, f.value.cursor, derive);
-  return r.ok ? ok(r.value) : err(`this project file does not replay: ${r.error}`);
+  return r.ok ? ok(openedInserting(r.value)) : err(`this project file does not replay: ${r.error}`);
 }
+/** A project opened with its cursor before the last step is worked on there as the session that saved it did (inserting on, `dec_insert_step`): the flag is not in the file, and with it off the first new step would drop every later one. */
+const openedInserting = (h: History): History => { if (h.cursor >= h.commands.length) return h; const n = { ...h, inserting: true }; return { ...n, scene: shown(n, h.scene) }; }; // (with the counter of the whole history, as `goTo` gives it)
 
 /**
  * Whether making the model from its commands reads the body the kernel makes (`in_2100`): a relation to an edge of the body, a sketch on a face of it, a line made of its edges. Their names say `body/`. Such a
@@ -66,7 +68,7 @@ export function fromSettled(text: string, snapshots: readonly Scene[], derive: (
   const leaned = snapshots.map((s) => (s.lean ? s : { ...s, lean: true as const }));
   const h: History = { base, commands, cursor, scene: base, snapshots: leaned, derive };
   const { lean: _lean, ...whole } = leaned[cursor]! as Scene & { lean?: true };
-  return ok({ ...h, scene: derive(whole as Scene) }); // (derived itself, not by `sceneAt`: that hands back a copy, and the compiler keeps its outcome by the very scene it made, which the session reads)
+  return ok(openedInserting({ ...h, scene: derive(whole as Scene) })); // (derived itself, not by `sceneAt`: that hands back a copy, and the compiler keeps its outcome by the very scene it made, which the session reads)
 }
 export const toText = (h: History, about?: About): string => JSON.stringify(toFile(h, about));
 

@@ -35,6 +35,8 @@ import type { ExportFormat } from "./interaction/exportfile.ts";
 import { aboutOf } from "./operation/file.ts";
 import { webFiles, webStore } from "./platform/web-files.ts";
 import { createAutosave, withoutStep } from "./platform/autosave.ts";
+import { openBrowserStore } from "./platform/store.ts";
+import { createProjects, type SaveStatus } from "./platform/projects.ts";
 import { ghostsFromProject } from "./compiler/projectghosts.ts";
 import type { StandIn } from "./interaction/standin.ts";
 import { createState, reduce, advance, stopView, afterTakenBack } from "./interaction/controller.ts";
@@ -201,6 +203,8 @@ const menu = createMenu(document.body, (id) => {
   else if (id === "constraints") dispatch({ type: "runAction", id: "constraints" });
   else if (id === "export") void exportDialogFlow();
   else if (id === "import") void importDialogFlow();
+  else if (id === "projects") void projectsList();
+  else if (id.startsWith("project:")) void projectOpen(id.slice(8));
   else if (id === "fabricate") { menu.again([], fabricateList()); } // (a list of its own, in the same place: Fabricate, `in_1083`)
   else if (id === "laser") void laserDialogFlow();
   else if (id === "laserTable") void laserTableFlow();
@@ -224,6 +228,12 @@ const ring = createRing(document.body, (id) => {
 
 const hintIcons = createHints(document.body);
 const autosave = createAutosave(typeof localStorage === "undefined" ? null : localStorage); // (a copy of the project as it is worked, and of the session before: a crash does not lose it, `in_997`)
+const projects = createProjects({ local: openBrowserStore(), notice: (m) => say(m) }); // (every edit is written to a store of projects, one id each; a server's store plugs in as `remote`, `dec_save_on_every_edit`)
+const saveSign = document.createElement("div"); // (one small word of where the work stands: saved, saving, waiting for the connection)
+saveSign.style.cssText = "position:fixed;left:50%;top:6px;transform:translateX(-50%);font:11px system-ui,sans-serif;color:#5a5f66;opacity:.75;pointer-events:none;z-index:5;white-space:nowrap";
+document.body.appendChild(saveSign);
+const saveWords = (s: SaveStatus): string => s.kind === "saved" ? "Saved" : s.kind === "saving" ? "Saving…" : s.kind === "waiting" ? `Waiting for the connection: ${s.pending} project${s.pending === 1 ? "" : "s"} kept here` : s.kind === "unsaved" ? "Not kept: this browser has no storage, export the file" : "";
+projects.onChange(() => { saveSign.textContent = saveWords(projects.status()); });
 const sections = createWarmer(); // (a wheel's sections are worked out in a thread of their own, `in_899`)
 const standLabels = createStandInLabels(document.body); // (the words on the discs that stand for gear bodies not made yet, `in_847`)
 let lastStandSecs: number | null = null;
@@ -283,7 +293,7 @@ async function openProjectText(text: string) {
   while (!tried.ok) { say("working out the wheel… (Esc cancels)"); await tried.ready; if (tried.cancelled()) return { ok: false as const, error: "cancelled" }; tried = sections.attempt(open); } // (a project with a worm wheel: its sections first, off the page's thread, `in_990`)
   return tried.value;
 }
-function adopt(session: Session) { openingGhosts = null; engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ state = { ...createState(session), cam: state.cam }; menu.hide(); ring.hide(); dirty = true; }
+function adopt(session: Session, as: { name: string; id?: string } = { name: "Opened project" }) { void projects.begin(as); /* (the project left is written first, from the state still held: opening never replaces work, `dec_save_on_every_edit`) */ openingGhosts = null; engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ state = { ...createState(session), cam: state.cam }; menu.hide(); ring.hide(); dirty = true; }
 // the last things done, kept so that a snapshot can show them (`in_200`): hovering is only kept as its last position
 const intentLog: unknown[] = [];
 let pointer: { x: number; y: number } | null = null;
@@ -572,13 +582,26 @@ window.addEventListener("drop", (e) => {
 });
 const FLAT_OR_NOT = (f: string): string => (f === "3mf" ? "3MF" : f.toUpperCase());
 /** Import (`dec_import`, `dec_import_mesh`, `dec_import_export_menu`): choose a file, say how it is to come in (units, scale, where), and it is added as one step to undo. */
+/** ⋯ then Projects: the projects kept in this browser, newest first; a choice opens it (the one being worked on is written first). */
+async function projectsList() {
+  const list = await projects.list();
+  const ago = (t: number) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "just now" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+  menu.again([], list.length ? list.map((m) => ({ id: `project:${m.id}`, label: `${m.id === projects.id ? "● " : ""}${m.name} · ${m.steps} steps · ${ago(m.changedAt)}${m.pending ? " · not on the server" : ""}`, enabled: m.id !== projects.id, why: "this is the project open now" })) : [{ id: "projects", label: "No projects kept yet", enabled: false, why: "a project is kept here from its first step" }]);
+}
+async function projectOpen(pid: string) {
+  await projects.flush();
+  const kept = await projects.load(pid);
+  if (!kept) return say("that project is not in this browser any more");
+  const r = await openProjectText(kept.text);
+  if (r.ok) { adopt(r.value, { id: pid, name: kept.meta.name }); say(`opened ${kept.meta.name}`); } else { openingGhosts = null; say(r.error); }
+}
 async function importDialogFlow(given?: { name: string; bytes: Uint8Array }) {
   const picked = given ?? (await webFiles.pick(IMPORT_KINDS));
   if (!picked) return;
   if (/\.json$/i.test(picked.name) || new TextDecoder().decode(picked.bytes.slice(0, 40)).includes("cad-project")) { // a project (what Export writes first): opened as it was, with the state it carries ignored (`in_1083`)
     const text = new TextDecoder().decode(picked.bytes);
     const r = await openProjectText(text);
-    if (r.ok) { adopt(r.value); const a = aboutOf(text); say(a ? `opened a project saved by ${a.app}${a.build ? ` build ${a.build}` : ""} on ${a.saved.slice(0, 10)}` : "opened the project"); } else { openingGhosts = null; say(r.error); }
+    if (r.ok) { adopt(r.value, { name: picked.name.replace(/(\.cad)?\.json$/i, "") || "Opened project" }); const a = aboutOf(text); say(a ? `opened a project saved by ${a.app}${a.build ? ` build ${a.build}` : ""} on ${a.saved.slice(0, 10)}` : "opened the project"); } else { openingGhosts = null; say(r.error); }
     return;
   }
   const name = await nameFor(picked.name, picked.bytes, KIND_OF); // (a file with no ending, or a wrong one, is read as what is in it, `dec_exchange_gaps`)
@@ -684,7 +707,7 @@ async function offerKept(kept: NonNullable<ReturnType<typeof autosave.previous>>
   const answers = await dialog.open(() => ({ title: "Restore your last session?", ok: "Restore", fields: [{ id: "about", label: "A copy that was kept", type: "text" as const, value: `${kept.steps} steps, ${mins} min ago`, readonly: true, note: stopped?.step ? `The page stopped while it was working out step ${stopped.step}. The copy is restored without that step, so that it does not stop the page again. Only that step is left out.` : "The page was closed or stopped before the project was saved to a file." }] }), {});
   if (!answers) return;
   const r = await openProjectText(stopped?.step ? stopped.text : kept.text);
-  if (r.ok) { adopt(r.value); autosave.forgetPrevious(); say(stopped?.step ? `restored without step ${stopped.step}, which the page stopped on` : "restored"); } else say(`the kept copy could not be opened: ${r.error}`);
+  if (r.ok) { adopt(r.value, { name: "Restored session" }); autosave.forgetPrevious(); say(stopped?.step ? `restored without step ${stopped.step}, which the page stopped on` : "restored"); } else say(`the kept copy could not be opened: ${r.error}`);
 }
 async function boot() {
   notices.say("loading the geometry kernel…");
@@ -735,6 +758,7 @@ async function boot() {
     frame: () => frameOf(state, view.size()),
     get opening() { return openingGhosts?.length ?? 0; },
     openText: async (text: string) => { const r = await openProjectText(text); if (r.ok) adopt(r.value); else openingGhosts = null; return r.ok ? true : r.error; }, // (for scripted checks: as the open button does it)
+    projects, // (for scripted checks: the store of projects and its state)
     load: (text: string) => { const r = openSession(engine, text); if (r.ok) adopt(r.value); return r.ok ? true : r.error },
     snapshot: () => snapshotOf(state, { intents: intentLog, viewport: { w: view.size().w, h: view.size().h, dpr: window.devicePixelRatio }, device: lastDevice, userAgent: navigator.userAgent, build: "", scrollMode: recognizer.scrollMode, timing: timing.summary(), at: new Date().toISOString(), pointer }),
     select: (refs: string[]) => { state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: refs as never } } }; dirty = true; }, // (for scripted checks)
@@ -743,8 +767,11 @@ async function boot() {
   };
   requestAnimationFrame(frame);
 }
-addEventListener("pagehide", () => autosave.flush());
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") autosave.flush(); });
+addEventListener("pagehide", () => { autosave.flush(); void projects.flush(); });
+addEventListener("beforeunload", (e) => { if (projects.unsafe()) { e.preventDefault(); e.returnValue = ""; } }); // (only while something is not yet kept: with every edit saved nothing is asked, `dec_save_on_every_edit`)
+addEventListener("online", () => void projects.resume());
+void projects.resume();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { autosave.flush(); void projects.flush(); } });
 let keptHistory: unknown = null;
 const ahead = createAhead(() => new Worker(new URL("./contact-worker.ts", import.meta.url), { type: "module" })); // (the push worked out ahead of the picture, `in_1096`)
 let lastPlayFrame = 0;
@@ -771,7 +798,7 @@ function frame(now: number) {
   if (state.motion?.playing) lastPlayFrame = now;
   const tStart = performance.now();
   engine.eye = [...position(state.cam)] as [number, number, number]; // (the kernel makes a model of many parts apart nearest the eye first, `dec_progressive_open`)
-  if (state.session.history !== keptHistory) { keptHistory = state.session.history; const h = state.session.history; autosave.remember(() => saveText(state.session), h.commands.length, (why) => say(why)); } // (a moment after the last change, `in_997`)
+  if (state.session.history !== keptHistory) { keptHistory = state.session.history; const h = state.session.history; autosave.remember(() => saveText(state.session), h.commands.length, (why) => say(why)); projects.edit(() => saveText(state.session), h.commands.length); } // (a moment after the last change, `in_997`)
   if (drawnAt !== null) { timing.add("browser: from a drawn frame to the next one (commit, the graphics card, the screen's refresh)", tStart - drawnAt); drawnAt = null; }
   if (state.anim || state.flash || state.mixT0 !== null || state.recent || state.sketchHid || state.rowFlash || state.through !== null || state.tookBack) { state = advance(state, now); dirty = true; }
   if (state.motion && !state.motion.playing && state.motion.contact?.target != null) { state = { ...state, motion: solveContact(scene(state.session), { ...state.motion, amount: state.motion.contact.target }, state.session.outcome) }; dirty = true; } // (a scrub the time ran out on goes on to where it was asked, a part each frame)

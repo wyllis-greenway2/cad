@@ -78,7 +78,7 @@ export function sceneAt(h: History, i: number): Scene {
   return h.derive(whole as Scene); // (derived as it is made whole, not copied after: the compiler keeps its outcome by the very scene it made, which a session reads; a copy had none, and going to a step this old stopped the page, `in_2102`)
 }
 /** The scene kept for a cursor; while inserting, with the counter of the whole history, so what is made there gets ids no later step has (`dec_insert_step`). */
-function shown(h: History, scene: Scene): Scene {
+export function shown(h: History, scene: Scene): Scene {
   if (!h.inserting) return scene;
   const end = h.snapshots[h.commands.length]?.counter ?? scene.counter;
   return end > scene.counter ? h.derive({ ...scene, counter: end }) : scene; // (derived: the compile result is kept by the scene it was made for)
