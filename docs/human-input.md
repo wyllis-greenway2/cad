@@ -10210,3 +10210,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2613 — 2026-12-11 — approval
 > Yes
 (answer to the question whether to run targeted page checks on the measure and camera fixes of Handoff 2159: Measure before and after a section, Measure in inches, the crossing box on the demo box, and the zoomed-in double click; page runs of those cases only, no test suite)
+
+## in_2614 — 2026-12-11 — directive
+> Do you want to try using it as a user would and look for bugs or ui ux feedback
+(an invitation to drive the guide in a page as a user and report bugs and UX; taken as the go-ahead for page runs of the guide's first flow, no test suite)

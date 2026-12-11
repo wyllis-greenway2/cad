@@ -474,7 +474,7 @@ export function createLearn(p: LearnParts) {
         shownSeq = shown ? lessons.find((q) => q.steps.some((x) => x.id === shown.id)) ?? currentSeq : null;
       const inWorld = progress.view !== "stage" && !!shown?.world,
         onStage = progress.view !== "world" || !shown?.world;
-      draw.tag(shown ? { id: shown.id, title: shown.title, say: shown.say, demo: shown.demo, step: { n: (shownSeq?.steps.indexOf(shown!) ?? 0) + 1, total: shownSeq?.steps.length ?? 1 }, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);
+      draw.tag(shown ? { id: shown.id, title: shown.title, say: shown.say, demo: shown.demo, step: shownSeq && shownSeq.steps.indexOf(shown!) >= 0 ? { n: shownSeq.steps.indexOf(shown!) + 1, total: shownSeq.steps.length } : { n: 1, total: 1 }, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);
       draw.stage(now - shownAt);
       let shapes: Shape[] = [];
       if (current && !thanks) // (found at once: the pointer in the world starts at the part it goes to, not at the middle of the screen until the pulse comes)
