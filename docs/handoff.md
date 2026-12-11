@@ -7867,3 +7867,6 @@ The human: after widening the cylinder the guide jumped to History instead of th
 
 ## Handoff 2145
 `in_2598`: the history group of the walkthrough (`dec_broken_and_rolled_back_say_so`). **Changed (compiled, not run in a page):** the History icon carries a "-N" mark while the model is N steps back from the last (`ui/controls.ts` `behind`, `main.ts`); a failed step's kernel words are put plainly (`interaction/stepwords.ts`, used by `session.ts` and the History rows in `frame.ts`). **Already fixed earlier:** the blocker (a file saved while rolled back), the undo after a step edit and the Move edit (Handoffs 2119 to 2121), and the dimension box's numbers (`dec_typed_numbers_are_read`). **Not done:** `history-oversize-fillet-after-edit-is-silent` (a history edit that makes a fillet go to a region cut says nothing), `history-parameters-cannot-drive-steps` (the pencil's number field for named parameters; letters are ignored and Enter records a no-op edit), the repair of a broken edge from its step, and the cascade of "upstream failed" onto steps that do not depend on it (by `dec_history_navigation`, a question for the human), and the minors of the group.
+
+## Handoff 2146
+`in_2599` (guide). Compiled, not run. The tag's default place is the upper right, under the bar and the ⋯ button (`ui/guide.ts`); where the person drags it is still kept.

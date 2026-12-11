@@ -280,8 +280,8 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
             w = r.width || L.tagWidthPx,
             h = r.height || 200,
             top = BAR_H + 4;
-          let px = at ? Math.min(at.x, Math.max(0, innerWidth - w)) : L.tagPad,
-            py = at ? Math.min(at.y, Math.max(top, innerHeight - 60)) : Math.max(top, innerHeight - h - L.tagPad - 40);
+          let px = at ? Math.min(at.x, Math.max(0, innerWidth - w)) : Math.max(0, innerWidth - w - L.tagPad), // (by default at the upper right, under the bar)
+            py = at ? Math.min(at.y, Math.max(top, innerHeight - 60)) : top + L.tagPad + 52; // (below the ⋯ button)
           // a window that opens (History, the ⋯ list) pushes the tag aside: to its right, else its left, else under or over it (where the person put the tag is kept, and it comes back when the window goes)
           for (const o of Array.from(document.querySelectorAll("[data-guide-window]"))) {
             const q = o.getBoundingClientRect();

@@ -10150,3 +10150,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2598 — 2026-12-11 — directive
 > go ahead with the history group
 (answer to the question whether to start on the history messages and rollback group of the walkthrough)
+
+## in_2599 — 2026-12-11 — directive
+> okay you put the animation box defaulting in lower left again when it should default to upper right
+(feedback on the guide, `dec_learn_guide`)
