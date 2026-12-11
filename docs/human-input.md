@@ -9976,3 +9976,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2560 — 2026-12-11 — question
 > can we still make it fade slower? Also did we change the rendering of the grey body at all? it looks slightly less shiny. Also why does the cut cross section face on a cut body not have any of that shininess?
+
+## in_2561 — 2026-12-11 — directive
+> yes lets make the cut face shiny, also I noticed that we have lights in our world to be reflective in the body surfaces, can we have dark reflective things too to give it more contrast? So the body would reflect the lights and reflect the dark things in its reflections

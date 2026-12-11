@@ -12,7 +12,7 @@ import { basis, position, projector, mixOf, eyeDistance, ORTHO_MIX } from "../in
 import type { Grid } from "../interaction/api.ts";
 import { createWorld } from "./world.ts";
 import { createPen, clearGroup, ringOf, sphereAt } from "./view/pen.ts";
-import { buildContent, setSketchSeen, setFadedDash, type Plane3 } from "./view/content.ts";
+import { buildContent, bodyMaterial, setSketchSeen, setFadedDash, type Plane3 } from "./view/content.ts";
 import type { BodyMesh } from "./view/content.ts";
 import { buildHighlight, highlightKey, TEAL } from "./view/highlight.ts";
 import { sectionClip } from "./orb.ts";
@@ -316,14 +316,21 @@ export function createView(host: HTMLElement) {
     const n = new THREE.Vector3(...secNow.n).normalize();
     const u = new THREE.Vector3().crossVectors(Math.abs(n.z) < 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0), n).normalize();
     const v = new THREE.Vector3().crossVectors(n, u);
-    const cut = new THREE.Mesh(new THREE.PlaneGeometry(1e4, 1e4), new THREE.ShaderMaterial({
-      uniforms: { cl: { value: Array.from({ length: 8 }, (_, i) => { const q = others[i]; return q ? new THREE.Vector4(q.normal.x, q.normal.y, q.normal.z, q.constant) : new THREE.Vector4(); }) }, cc: { value: Math.min(8, others.length) }, u: { value: u }, v: { value: v }, at: { value: new THREE.Vector3(...secNow.at) }, pitch: { value: Math.max(0.32, bodySize() / 45) } },
-      vertexShader: "varying vec3 w; void main(){ vec4 p = modelMatrix * vec4(position, 1.0); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }",
-      // the colour of a face of the part (`in_2067`: it was a solid mid grey), with fine slanting parallel lines only a little darker than it, thin (45 degrees, as a cut part is hatched in a drawing, `in_680`); lines a half further apart and the surface a little darker (`in_2147`); the lines about twice as far apart and the surface darker again (`in_2169`)
-      fragmentShader: "uniform vec4 cl[8]; uniform int cc; uniform vec3 u; uniform vec3 v; uniform vec3 at; uniform float pitch; varying vec3 w; void main(){ for(int i=0;i<8;i++){ if(i>=cc) break; if(dot(cl[i].xyz, w) + cl[i].w < 0.0) discard; } vec3 d = w - at; float a = (dot(d, u) + dot(d, v)) / pitch; float line = smoothstep(0.43, 0.46, abs(fract(a) - 0.5)); gl_FragColor = vec4(mix(vec3(0.63, 0.64, 0.68), vec3(0.50, 0.52, 0.56), line), 1.0); }",
-      side: THREE.DoubleSide, depthTest: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, // (a face of the part like any other: what is in front of it hides it, `in_396`)
-      stencilWrite: true, stencilRef: 0, stencilFunc: THREE.NotEqualStencilFunc, stencilFail: THREE.ReplaceStencilOp, stencilZFail: THREE.ReplaceStencilOp, stencilZPass: THREE.ReplaceStencilOp,
-    }));
+    const cutUniforms = { cl: { value: Array.from({ length: 8 }, (_, i) => { const q = others[i]; return q ? new THREE.Vector4(q.normal.x, q.normal.y, q.normal.z, q.constant) : new THREE.Vector4(); }) }, cc: { value: Math.min(8, others.length) }, u: { value: u }, v: { value: v }, at: { value: new THREE.Vector3(...secNow.at) }, pitch: { value: Math.max(0.32, bodySize() / 45) } };
+    const cutVertex = "varying vec3 w; void main(){ vec4 p = modelMatrix * vec4(position, 1.0); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }";
+    // a face of the part like any other (`in_2067`), and lit like one (`in_2561`: the body's own material, with its sheen and the studio reflected in it; it was a flat grey), a little darker than the body, with fine slanting parallel lines
+    // only a little darker than it, thin (45 degrees, as a cut part is hatched in a drawing, `in_680`; how far apart and how dark: `in_2147`, `in_2169`)
+    const cutMat = bodyMaterial(envMap);
+    Object.assign(cutMat, { side: THREE.DoubleSide, depthTest: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, // (what is in front of it hides it, `in_396`)
+      stencilWrite: true, stencilRef: 0, stencilFunc: THREE.NotEqualStencilFunc, stencilFail: THREE.ReplaceStencilOp, stencilZFail: THREE.ReplaceStencilOp, stencilZPass: THREE.ReplaceStencilOp });
+    cutMat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, { cutCl: cutUniforms.cl, cutCc: cutUniforms.cc, cutU: cutUniforms.u, cutV: cutUniforms.v, cutAt: cutUniforms.at, cutPitch: cutUniforms.pitch });
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 cutW;").replace("#include <project_vertex>", "#include <project_vertex>\ncutW = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 cutW; uniform vec4 cutCl[8]; uniform int cutCc; uniform vec3 cutU; uniform vec3 cutV; uniform vec3 cutAt; uniform float cutPitch;")
+        .replace("#include <color_fragment>", "#include <color_fragment>\nfor(int i=0;i<8;i++){ if(i>=cutCc) break; if(dot(cutCl[i].xyz, cutW) + cutCl[i].w < 0.0) discard; } { vec3 cutD = cutW - cutAt; float cutA = (dot(cutD, cutU) + dot(cutD, cutV)) / cutPitch; diffuseColor.rgb *= mix(0.9, 0.72, smoothstep(0.43, 0.46, abs(fract(cutA) - 0.5))); }");
+    };
+    cutMat.customProgramCacheKey = () => "cut-face";
+    const cut = new THREE.Mesh(new THREE.PlaneGeometry(1e4, 1e4), cutMat);
     cut.position.copy(new THREE.Vector3(...secNow.at));
     cut.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(u, v, n));
     cut.renderOrder = 1.1 + idx * 0.2;
@@ -331,8 +338,8 @@ export function createView(host: HTMLElement) {
     // the cut face hides what is behind it, as any face does (`in_1964`: the edges of the part past the cut were seen through the hatching, since the cut face wrote no depth). Its depth is written by a pass of its own, before
     // its colour and where the stencil says the solid is, a little further from the eye than the plane, so that what lies in the plane (the cut's own edges, a sketch drawn on it, a face of the part there) is still drawn
     const wall = new THREE.Mesh(cut.geometry, new THREE.ShaderMaterial({
-      uniforms: (cut.material as THREE.ShaderMaterial).uniforms,
-      vertexShader: (cut.material as THREE.ShaderMaterial).vertexShader,
+      uniforms: cutUniforms,
+      vertexShader: cutVertex,
       fragmentShader: "uniform vec4 cl[8]; uniform int cc; varying vec3 w; void main(){ for(int i=0;i<8;i++){ if(i>=cc) break; if(dot(cl[i].xyz, w) + cl[i].w < 0.0) discard; } gl_FragColor = vec4(0.0); }",
       side: THREE.DoubleSide, colorWrite: false, depthTest: true, depthWrite: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2,
       stencilWrite: true, stencilRef: 0, stencilFunc: THREE.NotEqualStencilFunc, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.KeepStencilOp,
