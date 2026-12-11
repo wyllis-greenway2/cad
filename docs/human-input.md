@@ -10144,5 +10144,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 (feedback on the guide, `dec_learn_guide`)
 
 ## in_2597 — 2026-12-11 — directive
+> Also I think we need to show the user ti discard their circle tool after using it by clicking out in free space with the right mouse key. Also it seems like nothing happens after I rotate into 3d after drawing a circle
+(feedback on the guide, `dec_learn_guide`)
+
+## in_2598 — 2026-12-11 — directive
 > go ahead with the history group
 (answer to the question whether to start on the history messages and rollback group of the walkthrough)

@@ -3,14 +3,14 @@ id: dec_broken_and_rolled_back_say_so
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2597
+human_input: in_2598
 date: 2026-12-11
 depends_on:
   - dec_history_navigation: its rule 3 ("the panel says so while the cursor is not at the end") is carried to the History icon while the panel is closed
 ---
 # A rolled-back model and a broken step say so in plain words
 
-From the walkthrough's history group (the human said to fix it, `in_2597`): `history-no-rollback-indicator`, `history-broken-step-message-and-cascade`.
+From the walkthrough's history group (the human said to fix it, `in_2598`): `history-no-rollback-indicator`, `history-broken-step-message-and-cascade`.
 
 1. **While the model is shown at an earlier step than the last, the History icon carries a mark** (`-3`: three steps back) and its tip says so and how to go forward (`ui/controls.ts` `behind`, called by `main.ts` every frame), so it shows with the list closed and after a file saved in that state is opened.
 2. **A step that could not be made says why in plain words**, not the kernel's (`interaction/stepwords.ts` `plainError`): an edge that is not on the body any more says to open the step with its pencil and pick the edge again; a step that waits for an earlier failed one says which. The message, the History row and the refusal use it.

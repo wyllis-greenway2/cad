@@ -151,8 +151,19 @@ export const MOUSE: readonly Lesson[] = [
     title: "Draw a circle",
     say: "Click where the middle goes, move out, and click again to set the size. You can also type the diameter.",
     done: ["circle.drawn"],
-    when: (f) => f.tool === "circle",
+    when: (f) => f.tool === "circle" && f.circles === 0,
     demo: { track: [[0, 60, 90], [0.2, 100, 66], [0.3, 100, 66], [0.65, 140, 66], [1, 140, 66]], hold: [{ from: 0.25, to: 0.33, button: "left" }, { from: 0.68, to: 0.76, button: "left" }], scene: { kind: "circle" } },
+  },
+  {
+    id: "dropTool",
+    seq: "circle",
+    world: { kind: "rightclick" },
+    name: "Put the tool away",
+    title: "Put the Circle tool away",
+    say: "The Circle tool is still in your hand. Click the right button on an empty spot to put it away.",
+    done: ["tool.dropped"],
+    when: (f) => f.tool === "circle" && f.circles >= 1 && f.faceCircles === 0 && steps(f, "extrude") === 0,
+    demo: { track: still(120, 66), hold: [{ from: 0.2, to: 0.35, button: "right" }], scene: { kind: "pill" } },
   },
   {
     id: "view3d",
@@ -575,7 +586,7 @@ export const lessonsFor = (env: Env): readonly Lesson[] => (env === "mouse" ? MO
 /** Sequences (`dec_learn_guide`): steps that go in order until a success state. Which step is shown is read from the state of the program each picture (the first step whose `when` holds), so a sequence that was broken off (a tool put away, a menu closed) begins again from the step the state calls for. A sequence is learned when its success action happens. */
 export interface Sequence { id: string; name: string; steps: readonly Lesson[]; done: readonly ActionId[]; after: readonly string[]; satisfied?: (f: Facts) => boolean }
 const SEQ_META: Record<string, { name: string; done: readonly ActionId[]; after?: readonly string[] }> = {
-  circle: { name: "Draw a circle", done: ["circle.drawn"] },
+  circle: { name: "Draw a circle", done: ["tool.dropped"] },
   solid: { name: "Make it a solid", done: ["op.applied"] },
   history: { name: "The history and its sketches", done: ["sketch.edit"], after: ["solid"] },
   coaxial: { name: "A circle on the same centre", done: ["edit.flat"], after: ["history"] },

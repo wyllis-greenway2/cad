@@ -1,4 +1,4 @@
-// What a step that could not be made says, in the words of the person and not of the kernel (`history-broken-step-message-and-cascade`, `in_2597`).
+// What a step that could not be made says, in the words of the person and not of the kernel (`history-broken-step-message-and-cascade`, `in_2598`).
 
 /** The kernel's own words for why a step failed, put plainly; what it does not know is left as it is. */
 export function plainError(why: string | undefined): string | undefined {

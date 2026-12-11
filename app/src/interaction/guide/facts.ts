@@ -85,6 +85,7 @@ export const ACTIONS = {
   "edit.free": { how: "observed", where: "a sketch opened again leaves its flat view, before it has a dimension" },
   "edit.flat": { how: "observed", where: "a sketch opened again goes flat on its plane (square to it)" },
   "edit.back": { how: "observed", where: "a sketch opened again that has a dimension leaves its flat view" },
+  "tool.dropped": { how: "observed", where: "the Circle tool is put away after a circle was drawn (a right click on an empty spot, or Esc)" },
   "history.open": { how: "observed", where: "the step list is shown" },
   "history.rename": { how: "emitted", where: "the rename intent (a step or a sketch renamed in the History list)" },
   "history.number": { how: "emitted", where: "the stepSet intent (a number of a step typed over in the History list)" },
@@ -116,6 +117,7 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (cur.ring.open && cur.ring.level === "sketch" && !(prev.ring.open && prev.ring.level === "sketch")) out.push("ring.sketch");
   if (cur.tool === "circle" && prev.tool !== "circle") out.push("tool.circle");
   if (up(prev.circles, cur.circles)) out.push("circle.drawn");
+  if (prev.tool === "circle" && cur.tool === null && cur.circles >= 1) out.push("tool.dropped");
   if (up(prev.faceCircles, cur.faceCircles)) out.push("face.circle");
   if (!prev.region && cur.region) out.push("region.picked");
   if (up(count(prev, "extrude"), count(cur, "extrude"))) out.push("extrude.made");
