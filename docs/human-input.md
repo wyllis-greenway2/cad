@@ -9973,3 +9973,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2559 — 2026-12-11 — rejection
 > No that is not very good, lets go back to how it was before, and can we make the fade smoother and can we also fade out all the black lines on the body as we drag the face?
+
+## in_2560 — 2026-12-11 — question
+> can we still make it fade slower? Also did we change the rendering of the grey body at all? it looks slightly less shiny. Also why does the cut cross section face on a cut body not have any of that shininess?
