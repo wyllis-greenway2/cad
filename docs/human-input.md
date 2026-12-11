@@ -10182,3 +10182,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2606 — 2026-12-11 — directive
 > Also when I try to follow the rules, it says to draw a circle in the center of the other circle, I first have to click the circle menu and select the circle tool, but as I do that it puts up the esc button and seems to think I left the flow
 (bug report on the guide, `dec_learn_guide`)
+
+## in_2607 — 2026-12-11 — directive
+> yes run the targeted checks
+(answer to the question whether to run targeted page checks on the History icon's rollback mark and the plain words of a broken step of Handoff 2145; page runs of those cases only, no test suite)
