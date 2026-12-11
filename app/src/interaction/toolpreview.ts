@@ -28,6 +28,8 @@ export interface ToolFrame extends ToolShape {
   dropKey: string;
   /** the moving surface is drawn through whatever is in front of it, and only where it faces the eye (the lit face of a pull drawn from the kernel's answers, `in_2554`) */
   through?: true;
+  /** the body's own dark lines are faded out while this is drawn (the arrow of a pull is being dragged, `in_2559`) */
+  noLines?: true;
 }
 
 /** the points on the plane of a face and over its footprint (a hair out) */

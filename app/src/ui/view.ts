@@ -91,11 +91,34 @@ export function createView(host: HTMLElement) {
   }
   /** True while a picture is fading (the page keeps drawing). */
   function pullFadeTick(nowMs: number): boolean {
-    if (!fadeOn) return false;
+    const lines = linesTick(nowMs);
+    if (!fadeOn) return lines;
     fadeFrom ??= nowMs;
     const k = 1 - (nowMs - fadeFrom) / settings.preview.fadeMs;
-    if (k <= 0 || !toolPass.through()) { fadeOn = false; return false; }
-    fadeK = k * k * (3 - 2 * k); // (eased: no step at either end)
+    if (k <= 0 || !toolPass.through()) { fadeOn = false; return lines; }
+    fadeK = k * k * k * (k * (k * 6 - 15) + 10); // (eased, slow at both ends: no step, and no sudden start)
+    return true;
+  }
+  // the body's dark lines while the arrow of a pull is dragged (`in_2559`): they fade out, and come back when it is let go
+  let linesK = 1, linesTo = 1, linesAt: number | null = null;
+  const EDGE_HEX = new THREE.Color(settings.theme.bodyEdge).getHex();
+  function applyLines(): void {
+    const e = linesK * linesK * (3 - 2 * linesK);
+    content.traverse((o) => {
+      const m = (o as THREE.LineSegments).material as THREE.LineBasicMaterial | undefined;
+      if (!(o as THREE.Line).isLine || !m || !m.color || m.color.getHex() !== EDGE_HEX) return;
+      const u = m.userData as { op0?: number; tr0?: boolean };
+      if (u.op0 === undefined) { if (linesK >= 1) return; u.op0 = m.opacity; u.tr0 = m.transparent; }
+      m.opacity = u.op0 * e; m.transparent = linesK < 1 ? true : !!u.tr0; m.needsUpdate = true;
+    });
+  }
+  function linesTick(nowMs: number): boolean {
+    if (linesK === linesTo) { linesAt = null; return false; }
+    const dt = linesAt === null ? 0 : nowMs - linesAt;
+    linesAt = nowMs;
+    const step = dt / Math.max(1, settings.preview.linesMs);
+    linesK = linesTo > linesK ? Math.min(linesTo, linesK + step) : Math.max(linesTo, linesK - step);
+    applyLines();
     return true;
   }
   /** Rebuild what is drawn from the scene (called when the scene changes). */
@@ -126,6 +149,7 @@ export function createView(host: HTMLElement) {
     splitter = built ? built.split : null;
     hider = built ? built.hide : null;
     edgeDropper = built ? built.dropEdges : null;
+    if (linesK < 1) applyLines(); // (the new body's lines are as faded as the old one's were)
     hider?.(hiddenNow);
     moverGroup = built ? built.mover : null;
     moversOf = built ? built.movers : null;
@@ -702,6 +726,6 @@ export function createView(host: HTMLElement) {
   }
   resize();
   /** The tool of a pending pull or push (`dec_tool_preview`): drawn with the body as it was; null clears it. */
-  function setTool(t: ToolFrame | null) { toolPass.set(t); edgeDropper?.(t ? t.drop : null, t ? t.dropKey : ""); }
+  function setTool(t: ToolFrame | null) { toolPass.set(t); linesTo = t?.noLines ? 0 : 1; edgeDropper?.(t ? t.drop : null, t ? t.dropKey : ""); }
   return { pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setSketchThrough, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

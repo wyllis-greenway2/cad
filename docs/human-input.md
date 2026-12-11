@@ -9970,3 +9970,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2558 — 2026-12-11 — directive
 > maybe we could make it smoother still? maybe just have the teal face represent the original face, and have the body immediately meet it instead of fade?
+
+## in_2559 — 2026-12-11 — rejection
+> No that is not very good, lets go back to how it was before, and can we make the fade smoother and can we also fade out all the black lines on the body as we drag the face?

@@ -622,7 +622,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   return {
     scene: sc,
     mesh: toolNow ? toolNow.mesh : drawnNow,
-    pending: toolNow ? toolNow.tool : litFace(s, drawnNow),
+    pending: toolNow ? toolNow.tool : unlined(litFace(s, drawnNow), !!s.drag && "handle" in s.drag),
     bodyMatrix,
     hiddenEdges: false, // (the body's edges behind a face were drawn faintly while a tool was armed: a half see-through body; the body is as it is, `in_2152`)
     behindPlane: null, // (the far side of the sketch plane drawn faintly, `in_1045`: not any more, `in_2152`)
@@ -1027,6 +1027,14 @@ function sceneSheet(pf: NonNullable<ReturnType<typeof pullFace>>): LitShape {
   return shape;
 }
 let litCount = 0;
+const unlinedOf = new WeakMap<ToolFrame, ToolFrame>();
+/** the lit sheet while the arrow is dragged: the same, saying that the body's dark lines are to fade out (`in_2559`) */
+function unlined(t: ToolFrame | null, dragging: boolean): ToolFrame | null {
+  if (!t || !dragging) return t;
+  let u = unlinedOf.get(t);
+  if (!u) { u = { ...t, noLines: true }; unlinedOf.set(t, u); }
+  return u;
+}
 let wallSheetMemo: { key: string; tool: ToolFrame } | null = null;
 /** The lit sheet of a round wall that is pulled (a post or a hole, `in_2557`): the wall at the radius the arrow says, turned to face the way the wall does (out from a post, in toward the axis of a hole), with its two rims as its outline. */
 function wallSheet(s: AppState, op: Op, c: NonNullable<Op["curved"]>): ToolFrame | null {
