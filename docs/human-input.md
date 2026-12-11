@@ -10170,3 +10170,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2603 — 2026-12-11 — directive
 > Okay there is a bug now where when I open the circle menu when it prompts to make circle, it selects and correctly animate clicks on the pencil, but not the circle in the next step
 (bug report on the guide, `dec_learn_guide`)
+
+## in_2604 — 2026-12-11 — directive
+> Also when it says to put away a tool, I think it would be more helpful to have it animate the cursor to free space, and to have the tool icon in the anmiaton, and see that icon go away after the animation clicks the right click.
+(feedback on the guide, `dec_learn_guide`)

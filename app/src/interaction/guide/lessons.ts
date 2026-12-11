@@ -23,7 +23,7 @@ export type Target =
   | { mover: "arrows" | "turns" } // the mover orb's straight or curved arrows
 
 /** the gesture shown in the world itself (`ui/guideworld.ts`): a ghost pointer, arrows and the picture of the input drawn over the real model, by what the lesson is about; no words (the words are the tag's) */
-export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "rightclick" | "ring" | "circle" | "pull" | "keys"; keys?: readonly string[]; /** a circle drawn in the real model: the circle of the gesture is on the middle of the one that is there, smaller (a circle on the same centre) */ on?: "drawn" }
+export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "rightclick" | "ring" | "circle" | "pull" | "keys"; keys?: readonly string[]; /** a tool put away (the right button on free space): the icon of the tool, which rides on the pointer and is gone after the press */ drop?: string; /** a circle drawn in the real model: the circle of the gesture is on the middle of the one that is there, smaller (a circle on the same centre) */ on?: "drawn" }
 export type Button = "left" | "right" | "middle";
 /** the gesture shown on the little stage (240 x 132): where the pointer goes (t from 0 to 1, x, y), which button is down, the wheel, and the picture beside it */
 export interface Demo {
@@ -158,7 +158,7 @@ export const MOUSE: readonly Lesson[] = [
   {
     id: "dropTool",
     seq: "circle",
-    world: { kind: "rightclick" },
+    world: { kind: "rightclick", drop: "circle" },
     name: "Put the tool away",
     title: "Put the Circle tool away",
     say: "The Circle tool is still in your hand. Click the right button on an empty spot to put it away.",

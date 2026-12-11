@@ -7882,3 +7882,6 @@ The human: after widening the cylinder the guide jumped to History instead of th
 
 ## Handoff 2150
 `in_2603` (guide). Compiled, not run. The cause: when I made the circle step wait for the ring to be open (Handoff 2136) the edit also dropped that step's `target` line (the ring's circle), so nothing was lit and the animation aimed at the middle of the screen. Put back (`guide/lessons.ts`, `circleTool`). Not checked: the other steps for the same slip (a `when` replaced with its `target` line in the same edit); `faceTool`, `facePencil`, `facePencil2` and `sketch` still have theirs.
+
+## Handoff 2151
+`in_2604` (guide). Compiled, not run. The world animation of `dropTool` (`world: { kind: "rightclick", drop: "circle" }`, `ui/guideworld.ts`): the pointer goes from the model to an empty spot at the upper right of it, carrying the tool's icon in a bubble; the right button is pressed there and the icon shrinks and fades. The empty spot is a guess from the model's middle and size; it could land on the model of a very large or off-centre body.

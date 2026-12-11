@@ -141,12 +141,16 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
     }
     case "click":
     case "rightclick": {
-      const to = aim(fr.shapes) ?? [cx, cy],
-        from: P2 = startOf(to, 90, 70, fr.w, fr.h),
+      // putting a tool away: the pointer goes from the model out to free space with the tool's icon on it, the right button is pressed there, and the icon is gone
+      const free: P2 = [Math.min(fr.w - 70, Math.max(70, cx + fr.size * 1.1)), Math.min(fr.h - 70, Math.max(100, cy - fr.size * 0.55))],
+        to = a.drop ? free : aim(fr.shapes) ?? [cx, cy],
+        from: P2 = a.drop ? [cx, cy] : startOf(to, 90, 70, fr.w, fr.h),
         k = ease(prog(t, 0.1, 0.5)),
         p: P2 = [lerp(from[0], to[0], k), lerp(from[1], to[1], k)],
-        down = t > 0.55 && t < 0.66;
-      svg = `${ripple(to[0], to[1], prog(t, 0.55, 0.8), a.kind === "rightclick")}${cursor(p[0], p[1], down)}`;
+        down = t > 0.55 && t < 0.66,
+        gone = ease(prog(t, 0.62, 0.8)),
+        tool = a.drop && gone < 1 ? `<g opacity="${f1(1 - gone)}" transform="translate(${f1(p[0] + 20)} ${f1(p[1] + 20)}) scale(${f1(1 - 0.4 * gone)})"><circle r="15" fill="#fff" stroke="#d6d7db"/><g transform="translate(-7.5 -7.5)" style="color:#2b2b2d">${iconSvg(iconKey(a.drop))}</g></g>` : "";
+      svg = `${ripple(to[0], to[1], prog(t, 0.55, 0.8), a.kind === "rightclick")}${cursor(p[0], p[1], down)}${tool}`;
       hand = { at: p, down, k };
       break;
     }
