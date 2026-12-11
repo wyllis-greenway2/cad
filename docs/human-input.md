@@ -10094,3 +10094,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2584 — 2026-12-11 — directive
 > go ahead with the sketch group and pin the layers
 (answer to the question whether to do the sketch group next and to pin the 5 `layers` violations in `docs/roadmap.md`)
+
+## in_2585 — 2026-12-11 — directive
+> yes run the targeted checks
+(answer to the question whether to run targeted page checks on the three sketch fixes: a typed rectangle then a corner drag, a line with a typed angle, an offset of 10 on a small rectangle; page runs of those cases only, no test suite)
