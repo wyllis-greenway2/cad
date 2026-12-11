@@ -10166,3 +10166,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2602 — 2026-12-11 — directive
 > also for some reason it seems to ask me to set a diameter constraint after extruding? I thought it was supposed to teach me to drop the extrusion operation by clicking out in free space with right click as per usual, then show me the history area? also when I go back into editing the sketch, it is supposed to show me how to draw a circle snapped coaxial, but it is not smart enough to actually animate this in the real circle I drew, can it be this smart?
 (feedback on the guide, `dec_learn_guide`)
+
+## in_2603 — 2026-12-11 — directive
+> Okay there is a bug now where when I open the circle menu when it prompts to make circle, it selects and correctly animate clicks on the pencil, but not the circle in the next step
+(bug report on the guide, `dec_learn_guide`)

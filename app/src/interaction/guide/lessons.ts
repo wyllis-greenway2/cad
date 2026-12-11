@@ -141,6 +141,7 @@ export const MOUSE: readonly Lesson[] = [
     say: "Click the circle.",
     done: ["tool.circle", "circle.drawn"],
     when: (f) => f.tool === null && !f.arrow && !f.region && f.ring.open && f.ring.level === "sketch" && f.circles === 0,
+    target: [{ ringItem: "tool:circle" }],
     demo: { track: [[0, 120, 22], [0.5, 150, 40], [1, 150, 40]], hold: [{ from: 0.65, to: 0.75, button: "left" }], scene: { kind: "ring", level: "sketch", pick: "tool:circle", open: 0 } },
   },
   {
