@@ -1,0 +1,305 @@
+// The guide's wiring (`dec_learn_guide`): it reads the app into facts each picture (`interaction/guide/read.ts`), takes the intents the person's hands make (a drag of the view, the wheel, undo) as the actions the lessons wait for, keeps what the person has learned
+// (in the browser's storage), picks the one tag to show and tells `ui/guide.ts` what to draw; it also finds where the real parts a lesson points at are on the screen. It changes nothing in the app: it only reads, and says (`notify`) when a way of working has no tips yet.
+import type { AppState } from "./interaction/control/state.ts";
+import type { Intent } from "./shared/input.ts";
+import { ENVS, lessonsFor, type Env, type Lesson, type Target } from "./interaction/guide/lessons.ts";
+import { observe, type ActionId, type Facts } from "./interaction/guide/facts.ts";
+import { did as didP, fresh, known, learnedCount, load, pick, save, setMark, skip, teachable, type Progress } from "./interaction/guide/progress.ts";
+import { factsOf } from "./interaction/guide/read.ts";
+import { gizmoOf } from "./interaction/control/handles.ts";
+import { projector } from "./interaction/camera.ts";
+import { paneCorners, type WorldName } from "./interaction/panes.ts";
+import { scene } from "./interaction/session.ts";
+import { normalOfPlane } from "./operation/part.ts";
+import type { Plane, Curved } from "./operation/part.ts";
+import { createGuide, type Shape } from "./ui/guide.ts";
+import type { RingItem } from "./ui/ring.ts";
+import { settings } from "./shared/settings.ts";
+import type { Vec3 } from "./math/vec.ts";
+
+const L = settings.learn;
+type P2 = readonly [number, number];
+
+export interface LearnParts {
+  host: HTMLElement;
+  state(): AppState;
+  /** the ring on the page: whether it is open, and which ring it shows (`root` or a group's id) */
+  ring(): { open: boolean; level: string };
+  /** the items of the ring at a level, as the page's ring has them (the demonstration draws them) */
+  ringItems(level: string): RingItem[];
+  viewSize(): { w: number; h: number };
+  notify(text: string): void;
+  storage: { get(key: string): string | null; set(key: string, value: string): void };
+}
+
+export function createLearn(p: LearnParts) {
+  const params = new URLSearchParams(location.search);
+  let progress: Progress = params.get("learn") === "reset" ? fresh() : load(p.storage.get(L.storageKey));
+  // `?learn=off` and `?learn=on` say it outright; a page driven by a script (the page checks) has the guide off unless it asks for it, so the card and the tags are not in front of what the script clicks
+  if (params.get("learn") === "off" || (navigator.webdriver === true && params.get("learn") !== "on" && params.get("learn") !== "reset")) progress = { ...progress, on: false };
+  else if (params.get("learn") === "on") progress = { ...progress, on: true };
+  let saved = progress,
+    prev: Facts | null = null,
+    current: Lesson | null = null,
+    shownAt = 0,
+    thanks: { lesson: Lesson; until: number } | null = null,
+    gapUntil = 0,
+    lastActivity = 0,
+    down = false,
+    asking = false,
+    orbit = 0,
+    pan = 0,
+    zoom = 0;
+  const list = (): readonly Lesson[] => lessonsFor(progress.env ?? "mouse");
+  for (const ev of ["pointerdown", "keydown", "wheel"] as const) addEventListener(ev, () => (lastActivity = performance.now()), { capture: true, passive: true });
+  addEventListener("pointerdown", () => (down = true), { capture: true, passive: true });
+  addEventListener("pointerup", () => (orbit = pan = 0), { capture: true, passive: true }); // (a drag counts as one: twitches over an afternoon do not add up)
+  for (const ev of ["pointerup", "pointercancel", "blur"] as const) addEventListener(ev, () => (down = false), { capture: true, passive: true });
+  const ringOf = (level: string): RingItem[] => p.ringItems(level);
+  const draw = createGuide(
+    p.host,
+    { ring: ringOf },
+    {
+      skip() {
+        if (!current) return;
+        progress = skip(progress, current.id);
+        gapUntil = performance.now() + L.afterSkipMs;
+        current = null;
+      },
+      moved: (at) => {
+        progress = { ...progress, tag: at };
+      },
+      pause() {
+        if (progress.env === null) {
+          asking = true;
+          progress = { ...progress, paused: false };
+        } else progress = { ...progress, paused: !progress.paused };
+      },
+      mark: (k) => {
+        progress = setMark(progress, list(), k);
+        current = null;
+        thanks = null;
+        if (progress.paused && k < teachable(list()).length) progress = { ...progress, paused: false }; // (a mark moved is a wish to learn from there)
+      },
+      chooseEnv(env) {
+        const built = ENVS.find((e) => e.id === env)?.built ?? false;
+        asking = false;
+        progress = { ...progress, env, paused: !built };
+        if (!built) p.notify(`The tips for ${ENVS.find((e) => e.id === env)?.label.toLowerCase()} are not written yet. Choose Mouse in the bar to see the mouse tips.`);
+      },
+      changeEnv() {
+        asking = true;
+        progress = { ...progress, env: null };
+      },
+      later() {
+        asking = false;
+        progress = { ...progress, paused: true };
+      },
+    },
+  );
+  const guess = (): Env => (matchMedia?.("(pointer: coarse)").matches ? "touch" : "mouse");
+  const strength = (now: number) => L.pulseLow + (L.pulseHigh - L.pulseLow) * (0.5 - 0.5 * Math.cos((2 * Math.PI * now) / L.pulseMs));
+  const did = (a: ActionId): void => {
+    progress = didP(progress, list(), a);
+  };
+
+  // ---- where the real parts are on the screen ----
+  const resolve = (t: Target): Shape[] => {
+    const s = p.state(),
+      { w, h } = p.viewSize(),
+      pg = p.host.getBoundingClientRect(),
+      pj = projector(s.cam, w, h),
+      toScreen = (q: Vec3): P2 | null => {
+        const ahead = (q[0] - pj.eye[0]) * pj.forward[0] + (q[1] - pj.eye[1]) * pj.forward[1] + (q[2] - pj.eye[2]) * pj.forward[2];
+        if (ahead <= 1e-6 && !pj.ortho) return null;
+        const a = pj.project(q);
+        return [a[0] + pg.left, a[1] + pg.top];
+      },
+      path = (pts: readonly Vec3[]): P2[] | null => {
+        const l = pts.map(toScreen);
+        return l.every((x) => x) ? (l as P2[]) : null;
+      },
+      line = (pts: readonly Vec3[]): Shape[] => {
+        const l = path(pts);
+        return l ? [{ kind: "line", pts: [l] }] : [];
+      },
+      poly = (pts: readonly Vec3[]): Shape[] => {
+        const l = path(pts);
+        return l ? [{ kind: "poly", pts: [l] }] : [];
+      },
+      rectOf = (el: Element): Shape | null => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 ? { kind: "rect", x: r.left, y: r.top, w: r.width, h: r.height } : null;
+      },
+      dom = (sels: readonly string[]): Shape[] => {
+        for (const q of sels) {
+          const found = Array.from(document.querySelectorAll(q)).map(rectOf).filter((x): x is Shape => x !== null);
+          if (found.length) return found;
+        }
+        return [];
+      },
+      sc = scene(s.session),
+      parts = Object.values(sc.parts),
+      circleAt = (c: Vec3, n: Vec3, r: number): Vec3[] => {
+        const a: Vec3 = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0],
+          u: Vec3 = [n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0]],
+          lu = Math.hypot(...u) || 1,
+          uu: Vec3 = [u[0] / lu, u[1] / lu, u[2] / lu],
+          vv: Vec3 = [n[1] * uu[2] - n[2] * uu[1], n[2] * uu[0] - n[0] * uu[2], n[0] * uu[1] - n[1] * uu[0]];
+        return Array.from({ length: 49 }, (_, i) => {
+          const t = (i / 48) * Math.PI * 2;
+          return [c[0] + (uu[0] * Math.cos(t) + vv[0] * Math.sin(t)) * r, c[1] + (uu[1] * Math.cos(t) + vv[1] * Math.sin(t)) * r, c[2] + (uu[2] * Math.cos(t) + vv[2] * Math.sin(t)) * r] as Vec3;
+        });
+      },
+      /** the one round column's parts: the side (a curved face), the rim (the circle edge at the top of its axis) */
+      column = (): { side: Plane | null; rim: { center: Vec3; normal: Vec3; radius: number } | null } => {
+        const sides = parts.filter((q): q is Plane => q.kind === "plane" && q.origin === "body" && !!q.curved);
+        const side = sides[sides.length - 1] ?? null;
+        if (!side?.curved) return { side, rim: null };
+        const cv: Curved = side.curved;
+        let rim: { center: Vec3; normal: Vec3; radius: number } | null = null,
+          top = -Infinity;
+        for (const q of parts)
+          if (q.kind === "line" && q.origin === "body" && q.circle && Math.abs(q.circle.radius - cv.radius) < 1e-3 * Math.max(1, cv.radius)) {
+            const z = q.circle.center[cv.axis];
+            if (z > top) {
+              top = z;
+              rim = { center: q.circle.center, normal: q.circle.normal, radius: q.circle.radius };
+            }
+          }
+        return { side, rim };
+      };
+    if ("dom" in t) return dom(t.dom);
+    if ("ringItem" in t) return dom([`[data-menu-item="${t.ringItem}"]`]);
+    if ("pane" in t) {
+      if (s.cam.straight || s.worldHidden) return dom([`[data-guide-part="lookZ"]`]); // (the panes are gone in a straight view: the X, Y and Z buttons do the same)
+      const name = (["YZ", "XZ", "XY"] as WorldName[])[t.pane]!;
+      return poly(paneCorners(name));
+    }
+    if ("region" in t) {
+      const faces = parts.filter((q) => q.kind === "face" && q.origin === "drawn" && !!q.disk);
+      if (factsOf(s, { open: false, level: "root" }).region) return []; // (it is picked already: nothing to point at)
+      const f = faces[faces.length - 1];
+      if (!f || f.kind !== "face" || !f.disk) return [];
+      const c = sc.parts[f.disk];
+      if (!c || c.kind !== "circle") return [];
+      const ctr = sc.parts[c.center],
+        pl = c.plane ? sc.parts[c.plane] : null;
+      if (!ctr || ctr.kind !== "corner" || !pl || pl.kind !== "plane") return [];
+      return poly(circleAt(ctr.at, normalOfPlane(pl), c.radius));
+    }
+    if ("arrow" in t) {
+      const g = gizmoOf(s),
+        a = g?.handles.find((x) => x.kind === "arrow");
+      if (!a) return [];
+      const tip = toScreen(a.points[a.points.length - 1]!);
+      return [...line(a.points), ...(tip ? ([{ kind: "dot", x: tip[0], y: tip[1], r: 9 }] as Shape[]) : [])];
+    }
+    if ("face" in t) {
+      if (t.face !== "side") return [];
+      const { side } = column();
+      if (!side?.mesh || side.mesh.length < 9) return [];
+      const polys: P2[][] = [],
+        stride = Math.max(1, Math.ceil(side.mesh.length / 9 / 1500));
+      for (let k = 0; k + 8 < side.mesh.length; k += 9 * stride) {
+        const q = path([[side.mesh[k]!, side.mesh[k + 1]!, side.mesh[k + 2]!], [side.mesh[k + 3]!, side.mesh[k + 4]!, side.mesh[k + 5]!], [side.mesh[k + 6]!, side.mesh[k + 7]!, side.mesh[k + 8]!]]);
+        if (q) polys.push(q as P2[]);
+      }
+      return polys.length ? [{ kind: "poly", pts: polys }] : [];
+    }
+    if ("rim" in t) {
+      const { rim } = column();
+      return rim ? line(circleAt(rim.center, rim.normal, rim.radius)) : [];
+    }
+    if ("mover" in t) {
+      const g = gizmoOf(s);
+      if (!g) return [];
+      return g.handles
+        .filter((x) => x.kind === (t.mover === "arrows" ? "arrow" : "ring"))
+        .flatMap((x) => line(x.points))
+        .slice(0, 6);
+    }
+    return [];
+  };
+
+  return {
+    on: (): boolean => progress.on,
+    /** the ⋯ list's Learn mode */
+    toggle(): void {
+      progress = { ...progress, on: !progress.on, paused: false };
+      current = null;
+      thanks = null;
+    },
+    /** an intent the person's hands made, said on the way to the app: the ones the lessons wait for are counted (a drag of the view must be a real one, not a twitch) */
+    tap(i: Intent): void {
+      if (i.type === "orbit") {
+        orbit += Math.hypot(i.dx, i.dy);
+        if (orbit > L.scrollPx && !p.state().drag) did("view.orbit");
+      } else if (i.type === "pan") {
+        pan += Math.hypot(i.dx, i.dy);
+        if (pan > L.scrollPx) did("view.pan");
+      } else if (i.type === "zoom") {
+        zoom += Math.abs(Math.log(i.factor));
+        if (zoom > L.zoomLog) did("view.zoom");
+      } else if (i.type === "undo") did("undo.used");
+      else if (i.type === "redo") did("redo.used");
+      else if (i.type === "rename") did("history.rename");
+      else if (i.type === "stepSet") did("history.number");
+    },
+    /** each picture */
+    frame(now: number): void {
+      const facts = factsOf(p.state(), p.ring());
+      for (const a of observe(prev, facts)) did(a);
+      prev = facts;
+      progress = known(progress, list(), facts);
+      if (progress !== saved) {
+        saved = progress;
+        p.storage.set(L.storageKey, save(progress));
+      }
+      if (!progress.on) {
+        draw.bar(null);
+        draw.tag(null, false);
+        draw.pulse([], 0);
+        draw.ask(false, guess(), progress.env);
+        current = null;
+        return;
+      }
+      const lessons = list(),
+        total = teachable(lessons).length;
+      draw.bar({ paused: progress.paused, env: progress.env, done: learnedCount(progress, lessons), total, names: teachable(lessons).map((l) => l.name) });
+      // not asked yet how the person works: ask once, after a moment, unless they put it off
+      const ask = progress.env === null && (asking || (!progress.paused && now > 1500));
+      draw.ask(ask, guess(), progress.env);
+      if (ask || progress.paused || !lessons.length) {
+        draw.tag(null, false);
+        draw.pulse([], 0);
+        current = null;
+        thanks = null;
+        return;
+      }
+      const want = pick(progress, lessons, facts);
+      if (current && want?.id !== current.id) {
+        if (progress.learned.includes(current.id)) {
+          thanks = { lesson: current, until: now + L.thanksMs };
+          gapUntil = thanks.until + L.afterDoneMs;
+        }
+        current = null;
+      }
+      if (thanks && now > thanks.until) thanks = null;
+      if (!current && !thanks && want && now >= gapUntil && now - lastActivity >= L.quietMs && !down && !facts.busy) {
+        current = want;
+        shownAt = now;
+      }
+      const shown = thanks?.lesson ?? current;
+      draw.tag(shown ? { id: shown.id, title: shown.title, say: shown.say, demo: shown.demo, thanks: !!thanks, at: progress.tag } : null, !!shown);
+      draw.stage(now - shownAt);
+      let shapes: Shape[] = [];
+      if (current && !thanks && now - shownAt > 350)
+        for (const t of current.target ?? []) {
+          shapes = resolve(t);
+          if (shapes.length) break;
+        }
+      draw.pulse(shapes, strength(now));
+    },
+  };
+}

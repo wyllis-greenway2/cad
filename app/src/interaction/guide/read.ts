@@ -1,0 +1,53 @@
+// What the guide reads of the app each picture (`dec_learn_guide`): the state in, the plain record of `facts.ts` out. This is the one place that knows how the app's state says "a circle is drawn" or "a figure is picked", so when the app changes this is where the guide is brought along.
+import type { AppState } from "../control/state.ts";
+import { gizmoOf } from "../control/handles.ts";
+import { scene, selection } from "../session.ts";
+import type { Ref } from "../../shared/ref.ts";
+import type { Facts, StepFact } from "./facts.ts";
+
+/** the kinds of step the lessons name (the app's `Step.type` on the left) */
+const KIND: Record<string, string> = { extrude: "extrude", pushPull: "push", edgeMod: "round", move: "move", rotate: "turn" };
+
+/** the facts of this picture; `ring` is what the ring on the page shows (it is the page's, not the state's) */
+export function factsOf(s: AppState, ring: Facts["ring"]): Facts {
+  const sc = scene(s.session),
+    parts = Object.values(sc.parts),
+    planes = new Map(parts.filter((p) => p.kind === "plane").map((p) => [p.ref, p])),
+    onFace = (ref: Ref | null): boolean => {
+      const p = ref ? planes.get(ref) : undefined;
+      return !!p && p.kind === "plane" && !!p.face;
+    };
+  let circles = 0,
+    faceCircles = 0,
+    facePlanes = 0,
+    bodies = 0;
+  for (const p of parts) {
+    if (p.kind === "circle" && p.origin === "drawn" && !p.derived) {
+      circles++;
+      if (onFace(p.plane)) faceCircles++;
+    } else if (p.kind === "plane" && p.face && p.origin !== "body") facePlanes++;
+    else if (p.kind === "body") bodies++;
+  }
+  const sel = selection(s.session).map((r) => sc.parts[r]).filter((p) => !!p),
+    steps: StepFact[] = sc.steps.map((st) => ({ id: st.id, kind: KIND[st.type] ?? st.type }));
+  const g = gizmoOf(s);
+  return {
+    ring,
+    straight: s.cam.straight,
+    tool: s.tool?.kind ?? null,
+    circles,
+    faceCircles,
+    facePlanes,
+    region: sel.some((p) => p!.kind === "face" && p!.origin === "drawn"),
+    arrow: !!g?.handles.some((h) => h.kind === "arrow"),
+    pick: {
+      whole: sel.some((p) => p!.kind === "body"),
+      faces: sel.filter((p) => p!.kind === "plane" && p!.origin === "body").length,
+      edges: sel.filter((p) => p!.kind === "line" && p!.origin === "body").length,
+    },
+    steps,
+    bodies,
+    history: s.panel === "history",
+    busy: !!s.drag || s.fieldFocus,
+  };
+}

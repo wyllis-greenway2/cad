@@ -109,4 +109,14 @@ export const settings = {
   light: { key: 1.7, fill: 0.12, ambient: 0.42, roughness: 0.4, sheen: 0.55, sheenRoughness: 0.25, reflect: 0.5 }, // lights ride with the camera; the body has a slight clear-coat sheen and a soft studio reflected in it
   measure: { densityGramsPerCm3: 1.24, minWallMm: 0.8, wallSamples: 40000 }, // (the measure report's weight of a body at full fill: PLA; the thinnest wall that prints well, two lines of a 0.4 mm nozzle; the most points the wall check tries; `dec_measure_report`)
   extrude: { edgeAngleDeg: 30 }, // outline edges are drawn where faces meet at more than this angle
+  // the guide that teaches a new person the app (`dec_learn_guide`): tags with a small animation, a blue pulse on the real part to use, a bar of what has been learned
+  learn: {
+    storageKey: "cad.learn.v1",
+    blue: "#2f7df6", // the pulse on a part to use (the selection's teal is the app's own, so the guide has a colour of its own)
+    pulseMs: 2400, pulseLow: 0.12, pulseHigh: 0.62, // one slow breath of the pulse, and how faint and how strong it is
+    quietMs: 1500, // a new tag waits until the hands have been still this long (a press, a key, the wheel), so it never lands in the middle of a gesture
+    afterDoneMs: 900, afterSkipMs: 4000, thanksMs: 1100, fadeMs: 260, // the pause after a thing learned, after the x, how long "Got it" stands, the fade
+    tagWidthPx: 272, stagePx: [240, 132] as [number, number], demoMs: 3600, barWidthPx: 300, tagPad: 12, // the tag, the little stage the gesture is shown on, one turn of its animation, the bar, the distance from the page's edge
+    scrollPx: 40, zoomLog: 0.2, // how far the view must be turned or slid, and how much wheel it must be given, before it counts as done (a twitch is not learning)
+  },
 };
