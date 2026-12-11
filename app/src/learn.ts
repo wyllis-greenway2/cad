@@ -74,7 +74,6 @@ export function createLearn(p: LearnParts) {
     asking = false,
     stuck: { q: Sequence; since: number } | null = null, // (the course is at a sequence whose model is gone: deleted, or never made)
     stuckOff: string | null = null, // (the tag for it was put away with the x, until the model is there again)
-    setupFor: Sequence | null = null, // (the sequence the tag's button sets up)
     quiet = false, // (the guide is acting itself: what it does is not counted as the person's)
     review: { q: Sequence; i: number; at: number } | null = null, // (the bar was dragged back to a sequence the model already shows done: its steps are played as a demonstration, one after another)
     previewK: number | null = null, // (the dragger of the bar is being moved to this mark: the tag shows the lesson there)
@@ -113,10 +112,9 @@ export function createLearn(p: LearnParts) {
   const ringOf = (level: string): RingItem[] => p.ringItems(level);
   const fnow = () => factsOf(p.state(), p.ring());
   /** The model is put where the sequence begins (`in_2623`). In the practice project: undone back to that state (the undone steps stay to be redone), as far as it goes. Otherwise, or if that does not reach it: the practice part is made, in a project of its own. */
-  function doSetup(): void {
-    const q = setupFor,
-      need = q ? NEEDS[q.id] : undefined;
-    if (!q || !need) return;
+  function doSetup(q: Sequence): void {
+    const need = NEEDS[q.id];
+    if (!need) return;
     const act = (i: Intent): void => {
       quiet = true;
       try {
@@ -126,8 +124,8 @@ export function createLearn(p: LearnParts) {
       }
     };
     let ok = false;
-    if (p.inPractice()) {
-      // along the history one way, then the other, until the model stands at the start (what was passed over stays to be redone or undone); put back where it was if that never happens
+    {
+      // in the practice project along the history one way, then the other, until the model stands at the start (what was passed over stays to be redone or undone); put back where it was if that never happens
       const walk = (way: "undo" | "redo"): boolean => {
         let n = 0,
           at = p.state().session.history.cursor;
@@ -142,7 +140,8 @@ export function createLearn(p: LearnParts) {
         for (let k = 0; k < n; k++) act({ type: way === "undo" ? "redo" : "undo" });
         return false;
       };
-      ok = exact(need.fixture, fnow()) || walk("undo") || walk("redo");
+      // (in the person's own project only a redo: a step they undid is put back; nothing of theirs is undone)
+      ok = exact(need.fixture, fnow()) || (p.inPractice() && walk("undo")) || walk("redo");
     }
     if (!ok) {
       quiet = true;
@@ -197,12 +196,13 @@ export function createLearn(p: LearnParts) {
         progress = setMark(progress, list(), k);
         const rq = list()[Math.round(k)];
         review = rq ? { q: rq, i: 0, at: -1 } : null;
+        const nd = rq ? NEEDS[rq.id] : undefined;
+        if (rq && nd && (!exact(nd.fixture, fnow()) || (nd.reopen && !fnow().editing))) doSetup(rq); // (the bar says where the person wants to be: the model is put where that step begins)
         current = null;
         thanks = null;
         if (progress.paused && k < list().length) progress = { ...progress, paused: false }; // (a mark moved is a wish to learn from there)
       },
       restart: () => restartLearning(),
-      setup: () => doSetup(),
       preview: (k) => {
         previewK = k;
       },
@@ -542,10 +542,7 @@ export function createLearn(p: LearnParts) {
       if (review && rv) {
         current = null;
         thanks = null;
-        const nd = NEEDS[review.q.id],
-          can = !!nd && (!exact(nd.fixture, facts) || (!!nd.reopen && !facts.editing)); // (a sequence taught inside the opened sketch is not at its start while the sketch is shut)
-        setupFor = can ? review.q : null;
-        draw.tag({ id: "review:" + rv.id, title: rv.title, say: (can ? "The model is not at this step. " : "Already done here, so this is only a demonstration. ") + rv.say, demo: rv.demo, step: { n: review.i + 1, total: review.q.steps.length }, stage: true, thanks: false, ...(can ? { action: { label: "Set up this step" } } : {}), at: progress.tag }, true);
+        draw.tag({ id: "review:" + rv.id, title: rv.title, say: "Already done here, so this is only a demonstration. " + rv.say, demo: rv.demo, step: { n: review.i + 1, total: review.q.steps.length }, stage: true, thanks: false, at: progress.tag }, true);
         draw.stage(now - review.at);
         draw.pulse([], 0);
         draw.world(null);
@@ -562,8 +559,7 @@ export function createLearn(p: LearnParts) {
       if (stuck && cn && now - stuck.since > 1500 && now - lastActivity >= L.quietMs) {
         current = null;
         thanks = null;
-        setupFor = stuck.q;
-        draw.tag({ id: "stuck:" + stuck.q.id, title: "Pick the lesson up again", say: `"${stuck.q.name}" stands on ${cn.what}, and it is not here. Set it up and the lesson goes on from there.`, demo: stuck.q.steps[0]!.demo, step: { n: 1, total: 1 }, stage: false, thanks: false, action: { label: "Set up this step" }, at: progress.tag }, true);
+        draw.tag({ id: "stuck:" + stuck.q.id, title: "Pick the lesson up again", say: `"${stuck.q.name}" stands on ${cn.what}, and it is not here. Undo (Ctrl+Z) brings it back, or click this lesson on the bar above: the model is set up for it.`, demo: stuck.q.steps[0]!.demo, step: { n: 1, total: 1 }, stage: false, thanks: false, at: progress.tag }, true);
         draw.pulse([], 0);
         draw.world(null);
         return;

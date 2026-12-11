@@ -47,6 +47,7 @@ export function factsOf(s: AppState, ring: Facts["ring"]): Facts {
     facePlanes,
     region: sel.some((p) => p!.kind === "face" && p!.origin === "drawn"),
     arrow: !!g?.handles.some((h) => h.kind === "arrow"),
+    circlesPicked: sel.filter((p) => p!.kind === "circle" && p!.origin === "drawn").length,
     pick: {
       whole: sel.some((p) => p!.kind === "body"),
       faces: sel.filter((p) => p!.kind === "plane" && p!.origin === "body").length,
