@@ -793,6 +793,8 @@ function frame(now: number) {
     { const k = state.session.outcome.kernel; if (k && !k.stale && !state.op && !state.drag) engine.showing?.(k); } // (what the kernel stands in with while it works is what is drawn now, not what it worked out last, `in_2028`; not while an operation is open: what is drawn then is its preview, which is not the session's result, and the stand-in for the next size must stay the last size drawn, not the model before the pull)
     const f = frameOf(state, size, now, lastDevice === "touch");
     lastFrame = f;
+    // a size being dragged back over sizes already worked out is drawn from the answers kept, which the kernel's thread did not make last: it is told, or the next size not yet kept showed, until its own answer came, the answer of the furthest size the thread had made (a face pulled till it was gone and brought back: the body without the face came up for a moment, and the lit face went out, `in_2571`)
+    if (dragging && f.answer && !f.answer.stale) engine.showing?.(f.answer);
     engine.draft = false;
     engine.lite = false;
     if (!state.session.outcome.kernel && !state.op && !state.drag) engine.clear?.(); // (the model has nothing the kernel makes and nothing is being set up: the body it drew last must not stand in for the next one, `in_951`)

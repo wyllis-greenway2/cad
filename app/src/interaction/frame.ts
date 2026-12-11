@@ -144,6 +144,8 @@ export interface GizmoFrame { handles: Handle[]; hover: string | null; active: s
 export interface Frame {
   scene: Scene;
   mesh: KernelResult["mesh"];
+  /** the kernel's answer that an open operation's preview is drawn from: the page tells the kernel that this is what is on the screen, so that what stands in while the next size is worked out is this and not an answer of an earlier size (`in_2571`) */
+  answer?: KernelResult;
   /** the tool of a pending pull or push: the volume it adds or takes, drawn with the body as it was (`dec_tool_preview`) */
   pending: ToolFrame | null;
   /** the body is drawn moved by this matrix (16 numbers, column by column) while its move, turn or scale is dragged or waits for the kernel (`in_216`) */
@@ -622,6 +624,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   return {
     scene: sc,
     mesh: toolNow ? toolNow.mesh : drawnNow,
+    ...(s.op && shown && outcome.kernel ? { answer: outcome.kernel } : {}),
     pending: toolNow ? toolNow.tool : unlined(litFace(s, drawnNow) ?? noSheet(s), !!s.drag && "handle" in s.drag),
     bodyMatrix,
     hiddenEdges: false, // (the body's edges behind a face were drawn faintly while a tool was armed: a half see-through body; the body is as it is, `in_2152`)
