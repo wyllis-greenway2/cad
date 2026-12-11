@@ -3,6 +3,8 @@ import type { AppState } from "../control/state.ts";
 import { gizmoOf } from "../control/handles.ts";
 import { scene, selection } from "../session.ts";
 import type { Ref } from "../../shared/ref.ts";
+import { offsetOf } from "../camera.ts";
+import { dot, normalize } from "../../math/vec.ts";
 import type { Facts, StepFact } from "./facts.ts";
 
 /** the kinds of step the lessons name (the app's `Step.type` on the left) */
@@ -33,7 +35,7 @@ export function factsOf(s: AppState, ring: Facts["ring"]): Facts {
   const g = gizmoOf(s);
   return {
     ring,
-    straight: s.cam.straight || Math.abs(s.cam.elevation) > 1.45, // (the view looks straight down or up a plane: a flat view, as the sketch turns it)
+    straight: s.cam.straight || Math.abs(s.cam.elevation) > 1.45 || (!!s.sketchOn && Math.abs(dot(normalize(offsetOf(s.cam)), s.sketchOn.n)) > 0.97), // (a flat view: straight, or looking straight along a world axis, or square to the plane being sketched on)
     sketching: !!s.sketchOn,
     tool: s.tool?.kind ?? null,
     circles,

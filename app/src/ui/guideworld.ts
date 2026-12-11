@@ -166,7 +166,8 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
       const at: P2 = [cx, cy],
         items = fr.ringItems("root"),
         bloom = ease(prog(t, 0.22, 0.45)),
-        R2 = Math.max(52, items.length * 4.6),
+        most = (function depthN(list: readonly RingItem[]): number { return Math.max(list.length + 1, ...list.map((i) => (i.children ? depthN(i.children) : 0))); })(items),
+        R2 = Math.max(36 + 14, ((36 + 8) * most) / (2 * Math.PI)), // (the page's own ring: bubbles of 36 px, 8 apart, on a circle as wide as the deepest ring needs, `ui/ring.ts`)
         from: P2 = [at[0] - 90, at[1] + 70],
         k = ease(prog(t, 0.05, 0.2)),
         p: P2 = [lerp(from[0], at[0], k), lerp(from[1], at[1], k)],
@@ -176,7 +177,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
           x = at[0] + Math.cos(ang) * R2 * bloom,
           y = at[1] + Math.sin(ang) * R2 * bloom,
           lit = it.id === "sketch" && t > 0.55;
-        return `<g opacity="${f1(bloom)}"><circle cx="${f1(x)}" cy="${f1(y)}" r="14" fill="#fff" stroke="${lit ? BLUE : "#d6d7db"}" stroke-width="${lit ? 2.6 : 1}"${lit ? ` style="filter:drop-shadow(0 0 ${f1(4 + 5 * (0.5 + 0.5 * Math.sin(ms / 300)))}px ${BLUE})"` : ""}/><g transform="translate(${f1(x - 7.5)} ${f1(y - 7.5)})" style="color:#2b2b2d">${iconSvg(iconKey(it.icon))}</g></g>`;
+        return `<g opacity="${f1(bloom)}"><circle cx="${f1(x)}" cy="${f1(y)}" r="17.5" fill="#fff" stroke="${lit ? BLUE : "#d6d7db"}" stroke-width="${lit ? 2.6 : 1}"${lit ? ` style="filter:drop-shadow(0 0 ${f1(4 + 5 * (0.5 + 0.5 * Math.sin(ms / 300)))}px ${BLUE})"` : ""}/><g transform="translate(${f1(x - 7.5)} ${f1(y - 7.5)})" style="color:#2b2b2d">${iconSvg(iconKey(it.icon))}</g></g>`;
       }).join("")}${cursor(p[0], p[1], down)}`;
       hand = { at: p, down, k };
       break;

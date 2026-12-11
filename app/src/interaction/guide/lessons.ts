@@ -57,6 +57,7 @@ export interface Lesson {
   target?: readonly Target[];
   demo: Demo;
   /** the same gesture drawn over the real model; without it the little stage is used */ world?: WorldAnim;
+  /** a step the flow of making a thing cannot do without: it is said again, learned or not, while the lessons are not all learned */ flow?: true;
   /** not shown yet: what the page lacks before it can be taught */ missing?: string;
 }
 
@@ -151,16 +152,18 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "view3d",
+    flow: true,
     name: "Look at it in 3D",
     title: "Turn the view into 3D",
     say: "The view is flat on the sketch. Hold the left button on an empty spot and drag a little, to see the circle in 3D.",
-    done: ["view.free", "region.picked", "extrude.made"],
-    when: (f) => f.circles >= 1 && f.faceCircles === 0 && f.straight && !f.region && !f.arrow && steps(f, "extrude") === 0,
+    done: ["view.free", "view.orbit", "region.picked", "extrude.made"],
+    when: (f) => f.circles >= 1 && f.faceCircles === 0 && f.straight && steps(f, "extrude") === 0,
     world: { kind: "orbit" },
     demo: { track: [[0, 80, 80], [0.15, 80, 80], [0.75, 150, 50], [1, 150, 50]], hold: [{ from: 0.15, to: 0.75, button: "left" }], scene: { kind: "cube", move: "orbit" } },
   },
   {
     id: "exitSketch",
+    flow: true,
     name: "Leave sketch mode",
     title: "Leave the sketch",
     say: "Now click Exit sketch, the button breathing at the bottom. The view is whole again, and the circle can be pulled into a solid.",
@@ -172,6 +175,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "region",
+    flow: true,
     world: { kind: "click" },
     name: "Pick the inside of a sketch",
     title: "Pick the circle",
@@ -183,6 +187,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "extrude",
+    flow: true,
     world: { kind: "pull" },
     name: "Extrude",
     title: "Pull it into a solid",
@@ -238,6 +243,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "faceRing",
+    flow: true,
     name: "Open the circle menu on the side",
     title: "Open the circle menu",
     say: "With the side of the cylinder picked, right-click on an empty spot. The ring opens.",
@@ -248,6 +254,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "facePencil",
+    flow: true,
     name: "Open Sketch on the side",
     title: "Open Sketch",
     say: "Click the pencil. A sketch begins on the side of the cylinder.",
@@ -259,6 +266,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "faceTool",
+    flow: true,
     name: "Pick Circle on the side",
     title: "Pick Circle",
     say: "Click the circle.",
@@ -270,6 +278,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "faceCircle",
+    flow: true,
     name: "Draw on the side",
     title: "Draw another circle",
     say: "Click where the middle goes, then click again to set the size. It is drawn on the side of the cylinder.",
@@ -280,6 +289,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "faceExit",
+    flow: true,
     name: "Leave the sketch on the side",
     title: "Leave the sketch",
     say: "Click Exit sketch at the bottom.",
@@ -291,6 +301,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "through",
+    flow: true,
     world: { kind: "pull" },
     name: "Extrude through",
     title: "Extrude it through the side",

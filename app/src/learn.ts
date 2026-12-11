@@ -55,6 +55,8 @@ export function createLearn(p: LearnParts) {
     orbit = 0,
     pan = 0,
     zoom = 0;
+  // `?learn=debug`: what the guide sees and why it shows what it shows, in the corner (for finding out why a tag does not come)
+  const debug = params.get("learn") === "debug" ? document.body.appendChild(Object.assign(document.createElement("pre"), { style: "position:fixed;right:8px;bottom:8px;z-index:1005;max-width:46vw;max-height:60vh;overflow:auto;margin:0;padding:8px;font:11px/1.3 monospace;background:rgba(255,255,255,.94);border:1px solid #cfd0d4;border-radius:8px;pointer-events:none;white-space:pre-wrap" })) : null;
   const list = (): readonly Lesson[] => lessonsFor(progress.env ?? "mouse");
   for (const ev of ["pointerdown", "keydown", "wheel"] as const) addEventListener(ev, () => (lastActivity = performance.now()), { capture: true, passive: true });
   addEventListener("pointerdown", () => (down = true), { capture: true, passive: true });
@@ -318,6 +320,8 @@ export function createLearn(p: LearnParts) {
     /** each picture */
     frame(now: number): void {
       const facts = factsOf(p.state(), p.ring());
+      if (debug)
+        debug.textContent = `${JSON.stringify(facts)}\nenv ${progress.env} on ${progress.on} paused ${progress.paused} awake ${awake} quiet ${Math.round(now - lastActivity)} down ${down}\ncurrent ${current?.id ?? "-"}  next ${pick(progress, list(), facts)?.id ?? "-"}\n` + list().map((l) => `${progress.learned.includes(l.id) ? "L" : "."}${progress.skipped.includes(l.id) ? "S" : "."}${l.when(facts) ? "W" : "."} ${l.id}`).join("\n");
       for (const a of observe(prev, facts)) did(a);
       prev = facts;
       progress = known(progress, list(), facts);

@@ -55,8 +55,9 @@ export const skip = (p: Progress, id: string): Progress => (p.skipped.includes(i
 
 /** the lesson to show now: the first, in the order of teaching, that is not done or put away, whose earlier lessons are done, and that makes sense for how the page stands */
 export function pick(p: Progress, lessons: readonly Lesson[], f: Facts): Lesson | null {
+  const walking = learnedCount(p, lessons) < teachable(lessons).length; // (the lessons are not all learned: a step of a flow is said again, `flow`)
   for (const l of teachable(lessons)) {
-    if (isLearned(p, l.id) || p.skipped.includes(l.id)) continue;
+    if ((isLearned(p, l.id) && !(l.flow && walking)) || p.skipped.includes(l.id)) continue;
     if (l.after?.some((a) => !isLearned(p, a))) continue;
     if (l.when(f)) return l;
   }
