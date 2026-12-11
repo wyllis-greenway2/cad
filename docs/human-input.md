@@ -9990,3 +9990,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2564 — 2026-12-11 — question
 > okay now why does it seem to swap into another move type on second drag
+
+## in_2565 — 2026-12-11 — directive
+> is the second drag the same in every way? including the fades and black lines and teal face etc? and can we have the teal face not have its border line edges show through bodies but the face itself stays the same as it is now?

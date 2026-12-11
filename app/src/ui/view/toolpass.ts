@@ -137,7 +137,7 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
     sel.visible = true; selLines.visible = true;
     // the lit face of a pull drawn from the kernel's answers (`in_2554`): seen through the body, which is some way behind the arrow (a push takes the face under the old surface until the next answer), and only where it faces the eye
     const thr = !!t.through;
-    if (selMat.depthTest === thr) { selMat.depthTest = !thr; selMat.side = thr ? S.FrontSide : S.DoubleSide; selMat.needsUpdate = true; selLineMat.depthTest = !thr; selLineMat.needsUpdate = true; }
+    if (selMat.depthTest === thr) { selMat.depthTest = !thr; selMat.side = thr ? S.FrontSide : S.DoubleSide; selMat.needsUpdate = true; } // (the lit face's outline is hidden by what is in front of it, as any line is: only the face itself shows through, `in_2565`)
     const b = body();
     const boolean = t.mode === "boolean";
     xray.visible = !seen && !thr; xrayLines.visible = !seen && !thr; // (blue only when none of the moving surface is seen)
