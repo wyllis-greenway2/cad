@@ -9958,3 +9958,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2554 — 2026-12-10 — directive
 > okay that is pretty good, now can we make it better. The model updating is really abrupt is there some cheap way to make it seem less abrupt? maybe fade between model frame transitions for the model but keep the blue plane smooth and sharp? also when you are pushing the plane into the model by pushing, then it goes below the grey surface and then the grey surface pops back as the kernel updates and that feels shaky, can we have it so that the teal surface show through the model? It would be nice if only the outward face of the teal face would show through. So for example if it was a cylinder then the cylinder surface you normally see would remain teal and show through, but you could see through the cylinder to the side that wraps around because that side is facing you the wrong way.
+
+## in_2555 — 2026-12-10 — directive
+> okay it looks pretty good except the frames of the body updating from the kernel dont fade between frames?

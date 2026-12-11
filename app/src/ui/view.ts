@@ -67,34 +67,35 @@ export function createView(host: HTMLElement) {
   let lastMesh: BodyMesh | null = null;
   let size = { w: 1, h: 1 };
 
-  // The body of the last kernel answer, fading out over the new one while a face is pulled (`in_2554`): the kernel answers a few times a second and each answer replaced the picture at once. The old body is drawn again after the
-  // picture, in a pass of its own (its own depth, so it hides itself rightly), at an opacity that falls to nothing in `settings.preview.fadeMs`; then the lit face and the arrow are drawn again over it, so they stay sharp.
-  const FADE_LAYER = 1, SHARP_LAYER = 2;
-  scene3.traverse((o) => { if ((o as THREE.Light).isLight) { o.layers.enable(FADE_LAYER); o.layers.enable(SHARP_LAYER); } });
-  let bodyFade: { depth: THREE.Mesh; colour: THREE.Mesh; at: number | null } | null = null;
-  const endBodyFade = (): void => { if (!bodyFade) return; scene3.remove(bodyFade.depth, bodyFade.colour); bodyFade.depth.geometry.dispose(); (bodyFade.depth.material as THREE.Material).dispose(); (bodyFade.colour.material as THREE.Material).dispose(); bodyFade = null; };
-  function startBodyFade(old: BodyMesh): void {
-    if (!bodyMat) return;
-    endBodyFade();
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(old.vertices, 3));
-    g.setAttribute("normal", new THREE.BufferAttribute(old.normals, 3));
-    g.setIndex(new THREE.BufferAttribute(old.triangles, 1));
-    const depth = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.FrontSide }));
-    const cm = bodyMat.clone(); cm.transparent = true; cm.depthWrite = false; cm.side = THREE.FrontSide; cm.depthFunc = THREE.LessEqualDepth;
-    const colour = new THREE.Mesh(g, cm);
-    for (const o of [depth, colour]) { o.frustumCulled = false; o.raycast = () => {}; o.layers.set(FADE_LAYER); }
-    colour.renderOrder = 1;
-    scene3.add(depth, colour);
-    bodyFade = { depth, colour, at: null };
+  // The picture of the last kernel answer fades out over the new one while a face is pulled (`in_2554`, `in_2555`): the kernel answers a few times a second and each answer replaced the picture at once. While the lit face of
+  // such a pull is up, the picture without the lit face and the arrow is kept as a texture after every frame; when the body changes, the picture kept last is drawn over the new one at an opacity that falls to nothing in
+  // `settings.preview.fadeMs`, and the lit face and the arrow are drawn after it, so they stay sharp. The whole picture is faded, lines and all (fading the body's surfaces alone left its lines jumping, which is what the eye follows).
+  const SHARP_LAYER = 2;
+  scene3.traverse((o) => { if ((o as THREE.Light).isLight) o.layers.enable(SHARP_LAYER); });
+  let snapLast: THREE.FramebufferTexture | null = null, snapOld: THREE.FramebufferTexture | null = null;
+  let snapLastKey = "", snapOldKey = "";
+  let fadeFrom: number | null = null, fadeK = 0, fadeOn = false;
+  const quadMat = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, k: { value: 0 } }, vertexShader: "varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }", fragmentShader: "uniform sampler2D t; uniform float k; varying vec2 u; void main() { gl_FragColor = vec4(texture2D(t, u).rgb, k); }", transparent: true, depthTest: false, depthWrite: false });
+  const quadScene = new THREE.Scene();
+  const quadMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), quadMat);
+  quadMesh.frustumCulled = false;
+  quadScene.add(quadMesh);
+  const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const bufferSize = new THREE.Vector2();
+  /** The body is about to change while a lit face is up: the picture kept last is what fades out. */
+  function startBodyFade(): void {
+    if (!snapLast || !snapLastKey) return;
+    [snapOld, snapLast] = [snapLast, snapOld];
+    snapOldKey = snapLastKey; snapLastKey = "";
+    fadeFrom = null; fadeK = 1; fadeOn = true;
   }
-  /** True while a body is fading (the page keeps drawing). */
+  /** True while a picture is fading (the page keeps drawing). */
   function pullFadeTick(nowMs: number): boolean {
-    if (!bodyFade) return false;
-    bodyFade.at ??= nowMs;
-    const k = 1 - (nowMs - bodyFade.at) / settings.preview.fadeMs;
-    if (k <= 0 || !toolPass.through()) { endBodyFade(); return false; }
-    (bodyFade.colour.material as THREE.Material).opacity = k * k * (3 - 2 * k); // (eased: no step at either end)
+    if (!fadeOn) return false;
+    fadeFrom ??= nowMs;
+    const k = 1 - (nowMs - fadeFrom) / settings.preview.fadeMs;
+    if (k <= 0 || !toolPass.through()) { fadeOn = false; return false; }
+    fadeK = k * k * (3 - 2 * k); // (eased: no step at either end)
     return true;
   }
   /** Rebuild what is drawn from the scene (called when the scene changes). */
@@ -116,7 +117,7 @@ export function createView(host: HTMLElement) {
     lastScene = s;
     sceneStamp++;
     occluders = null;
-    if (mesh && lastMesh && mesh !== lastMesh && toolPass.through() && settings.preview.fadeMs > 0 && lastMesh.triangles.length <= 600000) startBodyFade(lastMesh);
+    if (mesh && lastMesh && mesh !== lastMesh && toolPass.through() && settings.preview.fadeMs > 0) startBodyFade();
     lastMesh = mesh;
     const built = buildContent(content, s, mesh, pen, envMap);
     bodyMat = built ? built.material : null;
@@ -677,25 +678,27 @@ export function createView(host: HTMLElement) {
     fill.position.set(...eye);
     pen.setSize(size.w, size.h);
     toolPass.prepare(active, !clips.length && !bodyMatrix);
-    const fading = !!bodyFade && toolPass.through();
-    if (fading) toolPass.group.visible = false; // (the lit face is drawn once, after the fading body: twice would show it stronger while the fade lasts)
+    const sheet = toolPass.through();
+    if (!sheet) { renderer.render(scene3, active); toolPass.finish(active); snapLastKey = ""; fadeOn = false; return; }
+    // the picture without the lit face and the arrow; the picture kept from before the body changed over it, fading; that picture kept for the next change; then the lit face and the arrow
+    toolPass.group.visible = false; gizmo.visible = false;
     renderer.render(scene3, active);
-    toolPass.group.visible = true;
+    toolPass.group.visible = true; gizmo.visible = true;
     toolPass.finish(active);
-    if (bodyFade) {
-      const ac = renderer.autoClear;
-      renderer.autoClear = false;
-      renderer.clearDepth();
-      active.layers.set(FADE_LAYER);
-      renderer.render(scene3, active);
-      // the lit face and the arrow again, over the fading body
-      toolPass.group.traverse((o) => o.layers.enable(SHARP_LAYER)); gizmo.traverse((o) => o.layers.enable(SHARP_LAYER));
-      renderer.clearDepth();
-      active.layers.set(SHARP_LAYER);
-      renderer.render(scene3, active);
-      active.layers.set(0);
-      renderer.autoClear = ac;
-    }
+    const ac = renderer.autoClear;
+    renderer.autoClear = false;
+    renderer.getDrawingBufferSize(bufferSize);
+    const camKey = `${bufferSize.x}x${bufferSize.y}|${active.matrixWorld.elements.join(",")}|${active.projectionMatrix.elements.join(",")}`;
+    if (fadeOn && snapOld && snapOldKey === camKey && fadeK > 0) { quadMat.uniforms.t!.value = snapOld; quadMat.uniforms.k!.value = fadeK; renderer.render(quadScene, quadCam); }
+    else if (fadeOn && snapOldKey !== camKey) fadeOn = false; // (the eye moved: the old picture is of another view)
+    if (!snapLast || snapLast.image.width !== bufferSize.x || snapLast.image.height !== bufferSize.y) { snapLast?.dispose(); snapLast = new THREE.FramebufferTexture(bufferSize.x, bufferSize.y); snapLast.minFilter = THREE.NearestFilter; snapLast.magFilter = THREE.NearestFilter; }
+    renderer.copyFramebufferToTexture(snapLast);
+    snapLastKey = camKey;
+    toolPass.group.traverse((o) => o.layers.enable(SHARP_LAYER)); gizmo.traverse((o) => o.layers.enable(SHARP_LAYER));
+    active.layers.set(SHARP_LAYER);
+    renderer.render(scene3, active);
+    active.layers.set(0);
+    renderer.autoClear = ac;
   }
   resize();
   /** The tool of a pending pull or push (`dec_tool_preview`): drawn with the body as it was; null clears it. */
