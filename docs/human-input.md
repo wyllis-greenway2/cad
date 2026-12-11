@@ -10248,5 +10248,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 (answer to the offer in the AI's last message: piece 1 = go back to the step by undo/redo; piece 2 = a practice part built from fixed numbers; the practice part goes in a scratch project of its own)
 
 ## in_2624 — 2026-12-11 — approval
+> run the targeted page check on the practice setup
+(go-ahead for a targeted page check of the Set up this step button of Handoff 2169; that case only, no suite)
+
+## in_2625 — 2026-12-11 — approval
 > yes run the targeted checks
 (answer to the question whether to run targeted page checks on the left-out round, the refused new round and the Join corners offer of Handoff 2161)
