@@ -275,12 +275,14 @@ function cancelOrient(s: AppState): AppState {
   return back;
 }
 
+/** The axis of the move arrow that was clicked (its number box shows next to it), else null. */
+const arrowAxis = (s: AppState): 0 | 1 | 2 | null => { const m = /^move:([xyz])$/.exec(s.handleSel ?? ""); return m ? ("xyz".indexOf(m[1]!) as 0 | 1 | 2) : null; };
 export function doTyped(s: AppState, key: string): AppState {
   if (s.awaiting?.manual && !s.op && !s.tool && key === "Enter") return advanceSubtract(s);
   if (s.picking && !s.op && !s.tool && key === "Enter") return finishPicking(s); // (what is selected starts the operation that waits for it, `in_464`)
   if (s.moverSphere && key === "Enter") return orientApply(s); // (Apply: the mover stays as oriented, `in_421`, and while the part is selected, `in_439`)
   if (s.cut && key === "Enter") return applyCut(s);
-  if (!s.op && !s.tool && /^[0-9.,\-(]$/.test(key)) {
+  if (!s.op && !s.tool && !s.picking && !s.awaiting && /^[0-9.,\-(]$/.test(key)) { // (not while an operation waits for what to select: a number typed then is not for the body that happens to be selected, `in_2582`)
     // one standard for typing with something selected (`dec_typing_standard`, `in_235`): a drawn part that has a number of its own (a side: its length; a circle: its diameter; an arc: its radius; two
     // sides: the angle; a corner and another corner or a side: the distance) takes what is typed as that number, and Enter locks it; the figure itself, a face or the body has its handle (extrude, push
     // pull, move), and typing is the same as dragging it that far
@@ -291,7 +293,7 @@ export function doTyped(s: AppState, key: string): AppState {
     if (dim?.ok) return { ...s, op: typeOp(dim.op, key) };
     // a handle is showing for the selection: typing a number is the same as dragging it that far
     const a = withPose(s, autoOp(sceneOf(s.session), selectionOf(s.session)));
-    if (a) return { ...s, op: typeOp(a.kind === "move" ? a : { ...a, auto: false }, key) };
+    if (a) return { ...s, op: typeOp(a.kind === "move" ? { ...a, axis: arrowAxis(s) ?? a.axis } : { ...a, auto: false }, key) }; // (a move arrow that was clicked is the axis the number is for, `in_2582`, `bodies-02`)
   }
   if (s.repeat && !s.op) return key === "Enter" ? doApply(s) : s; // (a repeat takes its numbers in its bubbles; Enter applies it, `in_244`)
   if (s.op && s.op.kind === "rotate" && (s.op.target === "body" || s.op.target === "plane") && key !== "Enter") {
@@ -323,9 +325,10 @@ export function doTyped(s: AppState, key: string): AppState {
   if (s.op) {
     if (key === "Enter" && s.op.typed !== "" && typedNumber(s.op.typed) === null) return { ...s, session: { ...s.session, message: `"${s.op.typed}" is not a number yet: finish the sum or take the last sign away` } }; // (an unfinished sum is said, not dropped, `in_2578`)
     if (key === "Enter") return doApply(s);
-    const typed = typeOp(s.op, key);
+    const fresh = s.op.kind === "move" && s.op.typed === "" ? arrowAxis(s) : null; // (the move arrow clicked is the axis the first digit is for)
+    const typed = typeOp(fresh !== null && fresh !== s.op.axis ? { ...s.op, axis: fresh, value: null } : s.op, key);
     // a number typed for a move is the position along the axis since the move began: the step is what is missing (`in_230`)
-    return { ...s, op: s.op.kind === "move" && s.op.typed === "" && typed.typed !== "" ? { ...typed, typedBase: motionOpen(s.op) ? 0 : moveOffset(sceneOf(s.session), s.op)[s.op.axis]! } : typed };
+    return { ...s, op: s.op.kind === "move" && s.op.typed === "" && typed.typed !== "" ? { ...typed, typedBase: motionOpen(s.op) ? 0 : moveOffset(sceneOf(s.session), s.op)[typed.axis]! } : typed };
   }
   const t = s.tool;
   if (t && t.kind === "polygon" && !t.points.length && key !== "Enter") return { ...s, tool: typeKey(t, key) }; // (the polygon asks for its number of edges as soon as it is armed, `dec_polygon_tool`)

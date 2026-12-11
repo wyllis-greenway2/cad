@@ -643,6 +643,7 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "cancelWork" || i.type === "escape") sections.cancel(); // (a wheel's sections being worked out, `in_2475`)
   if (i.type === "cancelWork") engine.cancel?.(); // (stops the kernel's job and what waits; the step is taken back by the escape below, `dec_work_limits_hold`)
   if (!state) return; // (input before the page has started: there is no state to apply it to yet)
+  if (hardware && i.type === "typed" && /^[0-9.,+*/()\-]$/.test(i.key)) return; // (the fastener panel is open: a number typed outside its boxes is not for the face selected, `in_2582`)
   const tried = sections.attempt(() => reduce(state, i, env()));
   if (!tried.ok) { // a wheel whose sections are not worked out yet: they are worked out in a thread of their own and the same thing is done again (`in_899`)
     say("working out the wheel… (Esc cancels)");

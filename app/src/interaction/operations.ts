@@ -664,9 +664,13 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
   const body = parts.find((p) => p.kind === "body" || p.origin === "body");
   if (body) {
     // several bodies selected move together (`in_345`): each is moved by the same
-    if (kind === "move") {
+    if (kind === "move" || kind === "rotate" || kind === "scale") {
       const all = [...new Set(parts.filter((p) => p.kind === "body" || p.origin === "body").map((p) => objectOf(scene, p.ref)).filter((r) => scene.parts[r]?.kind === "body" && r !== BODY_OBJECT))];
-      if (all.length > 1) return { ok: true, op: { ...base, parts: all, pivot: null } };
+      if (all.length > 1) { // (a turn or a scale of several bodies is about the middle of them all: they stay as they are to one another, `in_2582`)
+        const mids = all.map((r) => bodyCentre(scene, r)).filter((m): m is Vec3 => !!m);
+        const mid = (mids.length ? [0, 1, 2].map((a) => mids.reduce((t, m) => t + m[a]!, 0) / mids.length) : null) as unknown as Vec3 | null;
+        return { ok: true, op: { ...base, parts: all, pivot: kind === "move" ? null : mid } };
+      }
     }
     const which = objectOf(scene, body.ref); // (the body it is, or the body the face or edge is in: one of several, `dec_independent_bodies`)
     const mine = scene.parts[which]?.kind === "body" ? which : BODY_OBJECT;
@@ -990,7 +994,7 @@ export function opCommand(scene: Scene, op: Op, opts: { preview?: boolean; /** t
 function opCommandCore(scene: Scene, op: Op, opts: { preview?: boolean; /** the step as the operation has it, with the pieces of its figure as they are (the picture while a size is set) */ raw?: boolean } = {}): Command | null {
   if (opts.preview && op.kind === "extrude") return markedPreview(opCommand(scene, op, { raw: true }));
   // several bodies dragged together (`in_345`): each is moved by the same, one after another, so each step has its own number and its own sketches carried
-  if (op.target === "body" && op.kind === "move" && op.free && op.parts.length > 1 && op.parts.every((r) => scene.parts[r]?.kind === "body")) {
+  if (op.target === "body" && (op.kind === "move" || op.kind === "rotate" || op.kind === "scale") && (op.kind !== "move" || op.free || op.typed !== "" || op.value !== null) && op.parts.length > 1 && op.parts.every((r) => scene.parts[r]?.kind === "body")) { // (a typed or dragged number, a turn or a scale with several bodies selected: every one of them, not the first alone, `in_2582`, `bodies-01`)
     let sc = scene;
     const all: Command[] = [];
     for (const b of op.parts) {

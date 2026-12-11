@@ -10082,3 +10082,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2581 — 2026-12-11 — directive
 > Yes run the targeted checks
 (answer to the question whether to run targeted page checks on the edge delete, the zero size, the paste and delete, the two Ctrl+Z cases, the ortho zoom, the file framing and the cause of `gaps-04`; taken as the go-ahead for page runs of those cases only, no test suite)
+
+## in_2582 — 2026-12-11 — directive
+> go ahead
+(answer to "Should I go ahead, or would you rather start with another group?" after the list of what is left of the walkthrough's majors: the group of wrong-body and wrong-axis edits, `bodies-01`, `bodies-02`, `solids-fillet-prompt-typed-moves-body`, `inspect-fastener-typed-number-resizes-body`; a go-ahead to fix them, not to run any check)
