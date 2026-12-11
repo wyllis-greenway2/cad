@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pull the latest changes and start a prototype in your browser (http://localhost:5173).
-# Usage:  bash ~/Documents/cad/tools/preview.sh [app|prototype]     default: app
+# Usage:  bash ~/Documents/cad/tools/preview.sh [app|prototype]   (app = the real app, `app/`; `next` is a frozen reference)     default: app
 #         LAN=1 bash ~/Documents/cad/tools/preview.sh          also reachable from a phone on the same Wi-Fi
 #         app (default), or a prototype: cad-ui (frozen), sketch-extrude, kernel-slice
 #         DEMO=1 starts the app with the demo box (default: empty)

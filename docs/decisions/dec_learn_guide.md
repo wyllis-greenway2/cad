@@ -11,7 +11,7 @@ alternative_to:
 ---
 # A guide that teaches a new person the app, by what they do
 
-Asked for in `in_2579`; built in `next/src/learn/` (the data and the pure rules), `next/src/ui/guidedraw.ts` and `next/src/ui/demodraw.ts` (the look) and `next/src/app/learnwire.ts` and `next/src/app/learntargets.ts` (the wiring). Provisional: the human has asked for it and not yet seen it; every number and sentence is open to change. Only the mouse on a desktop is written (`in_2579`: "Lets start first with a mouse desktop flow").
+**Built in `next/` by mistake (a frozen reference, see `CLAUDE.md`); it still has to be ported to `app/`, the real app (`in_2580`).** Asked for in `in_2579`; built in `next/src/learn/` (the data and the pure rules), `next/src/ui/guidedraw.ts` and `next/src/ui/demodraw.ts` (the look) and `next/src/app/learnwire.ts` and `next/src/app/learntargets.ts` (the wiring). Provisional: the human has asked for it and not yet seen it; every number and sentence is open to change. Only the mouse on a desktop is written (`in_2579`: "Lets start first with a mouse desktop flow").
 
 ## What the human asked for (`in_2579`)
 

@@ -1,3 +1,5 @@
+> **Frozen reference, not the app.** The real app is `../app/` (`dec_refactor_old_app`, `in_1888`). This rebuild was stopped on 2026-12-05; do not build new work here.
+
 # next: the rebuild, section by section
 
 `docs/decisions/dec_rebuild_by_requirements.md`. Section 1: the world view and camera; its requirements are in `docs/rebuild/world_view_requirements.md`.

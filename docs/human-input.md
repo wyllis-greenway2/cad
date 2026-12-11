@@ -10074,3 +10074,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > There should be a toggle under the ... menu called learn mode which can turn this system on and off. 
 > The system should remember what you already learned based off actions you did and not prompt again but when you are in learning mode it should have a progress bar at the top that you can drag left to right to reset what you learned or have it bring you to more advanced stuff. It should also have a button that goes pause learning, start learning. This will be the primary way a user pauses the learning if they are annoyed. Individual prompts are dissmissable with an x symbol on them.
 (asks for a guided-learning system for new users; first built for the mouse on a desktop; taken as the go-ahead to build it, typecheck and check_docs only, no test run)
+
+## in_2580 — 2026-12-11 — directive
+> no next/ is not the app we are working on, that was just a testing prototype, the real app is cad/app/ , can we make that more clear so other claudes dont have this confusion?
+(after the AI built the learn guide in `next/` following the stale `CLAUDE.md`; `dec_refactor_old_app` already says `app/` is the app)

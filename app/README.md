@@ -1,3 +1,5 @@
+> **This is the app.** `../next/` is a frozen reference of a stopped rebuild; all product work goes here.
+
 # The clean app (`app/`)
 
 Production code for the rebuild described in `docs/decisions/dec_clean_engine_design.md`; the behaviours it must reproduce are in `docs/decisions/dec_interaction_spec.md`. The prototype in `prototypes/cad-ui` is frozen (its README says what it taught).
