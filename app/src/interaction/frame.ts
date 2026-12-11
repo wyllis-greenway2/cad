@@ -986,13 +986,17 @@ function litFace(s: AppState, drawn: KernelResult["mesh"]): ToolFrame | null {
   const pf = settings.preview.kernelOnly ? pullFace(s) : null;
   if (!pf) return null;
   const from = drawn ? carriedOf.get(drawn) : undefined, found = from ? carryFound.get(from) : undefined;
-  if (!drawn || !found || found.key !== pf.key || !found.tris.length) {
-    // the face is not in the body that is drawn (no answer yet for a first extrusion, a face the answer no longer has): the face as the scene has it, moved by the arrow's value, so that something lit is always under the arrow (`in_2556`)
-    const nk = `${pf.key}|${pf.value}`;
-    if (litMemo && litMemo.of === pf.fm && litMemo.n === nk) return litMemo.tool;
-    const shape = sceneSheet(pf);
-    const tool = movedSheet(shape, pf.n, pf.value);
-    litMemo = { of: pf.fm, n: nk, tool };
+  // the answer that is drawn was looked through and has no such face (`in_2569`: a wall pulled until the pocket it bounds is gone, the kernel has cut the face off entirely): nothing is lit, the arrow stays and brings it back
+  if (drawn && found && found.key === pf.key && !found.tris.length) return null;
+  if (!drawn || !found || found.key !== pf.key) {
+    // no answer to look in at this moment: the sheet stays as it was last found in this pull, at the arrow; with none found yet and no body at all (a first extrusion), the face as the scene has it (`in_2556`)
+    const last = lastLit && lastLit.key === pf.key ? lastLit : null;
+    if (!last && drawn) return null;
+    const shape = last ? last.shape : sceneSheet(pf), by = last ? (pf.edit ? 0 : pf.d0 + pf.value - last.d) : pf.value;
+    const nk = `${pf.key}|k|${by}`;
+    if (litMemo && litMemo.of === shape && litMemo.n === nk) return litMemo.tool;
+    const tool = movedSheet(shape, pf.n, by);
+    litMemo = { of: shape, n: nk, tool };
     return tool;
   }
   // (`in_2553`: the body is the kernel's answer as it is, and the lit face is a sheet of its own that goes with the arrow: the face and its round as the last answer has them, moved whole along the pull by what the arrow is ahead; its shape is renewed at each answer)
@@ -1012,6 +1016,7 @@ function litFace(s: AppState, drawn: KernelResult["mesh"]): ToolFrame | null {
     shape = { n: pf.key, tris, lines: patchOutline(tris), drop: sw ? keysDrop(sw.keys) : pb ? prismDrop(pb) : null, dropKey: `lit|${++litCount}` };
     litShape.set(drawn, shape);
   }
+  if (found.d !== null) lastLit = { key: pf.key, shape, d: found.d };
   // (`in_2558`: the sheet is the face as it was before the pull, moved by the arrow's value: its shape does not change with the answers, and the body comes to it at once; the answer's own face and round only say which of the body's lines are left out)
   const tool = original ? movedSheet({ ...sceneSheet(pf), drop: shape.drop, dropKey: shape.dropKey }, pf.n, pf.value) : movedSheet(shape, pf.n, ahead);
   litMemo = { of: drawn, n: nk, tool };
@@ -1033,6 +1038,8 @@ function sceneSheet(pf: NonNullable<ReturnType<typeof pullFace>>): LitShape {
   return shape;
 }
 let litCount = 0;
+/** the lit face as it was last found in an answer of this pull, and the height along the pull it was found at */
+let lastLit: { key: string; shape: LitShape; d: number } | null = null;
 const unlinedOf = new WeakMap<ToolFrame, ToolFrame>();
 /** the lit sheet while the arrow is dragged: the same, saying that the body's dark lines are to fade out (`in_2559`) */
 function unlined(t: ToolFrame | null, dragging: boolean): ToolFrame | null {
