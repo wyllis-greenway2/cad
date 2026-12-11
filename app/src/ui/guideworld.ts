@@ -14,6 +14,7 @@ export interface WorldFrame {
   /** where the model is on the screen (its middle) */ center: P2;
   /** about how big it is, px (the gesture is drawn at that size) */ size: number;
   /** a circle lying on the plane that is on, as it looks from here (a drawing is shown on it); null: out of sight */ circle: readonly P2[] | null;
+  /** the guide lines the app draws when a circle's centre comes onto another's (the two axes of its plane through that centre, as they look from here); null: none */ snap?: readonly (readonly [P2, P2])[] | null;
   /** the items of the page's ring at a level (the ring that opens in the world is drawn from them) */ ringItems(level: string): readonly RingItem[];
   /** the real parts the lesson points at, when it has found them */ shapes: readonly Shape[];
 }
@@ -174,7 +175,8 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         pts = c.map((q) => [mid[0] + (q[0] - mid[0]) * k, mid[1] + (q[1] - mid[1]) * k] as P2),
         down = (t > 0.25 && t < 0.33) || (t > 0.72 && t < 0.8);
       // on a circle that is there: the guide lines the app shows as the pointer comes onto its centre (a cross through it, and a ring), amber, since they only suggest
-      const snap = a.on === "drawn" && t > 0.12 && t < 0.78 ? `<g stroke="#d9962b" stroke-width="1.4" stroke-dasharray="5 4" fill="none" opacity="${f1(0.9 * Math.min(1, prog(t, 0.12, 0.2)))}"><line x1="${f1(mid[0] - fr.size * 0.55)}" y1="${f1(mid[1])}" x2="${f1(mid[0] + fr.size * 0.55)}" y2="${f1(mid[1])}"/><line x1="${f1(mid[0])}" y1="${f1(mid[1] - fr.size * 0.55)}" x2="${f1(mid[0])}" y2="${f1(mid[1] + fr.size * 0.55)}"/><circle cx="${f1(mid[0])}" cy="${f1(mid[1])}" r="9" stroke-dasharray="none" stroke-width="2"/></g>` : "";
+      const lines = fr.snap && fr.snap.length ? fr.snap.map(([a1, b1]) => `<line x1="${f1(a1[0])}" y1="${f1(a1[1])}" x2="${f1(b1[0])}" y2="${f1(b1[1])}"/>`).join("") : `<line x1="${f1(mid[0] - fr.size * 0.55)}" y1="${f1(mid[1])}" x2="${f1(mid[0] + fr.size * 0.55)}" y2="${f1(mid[1])}"/><line x1="${f1(mid[0])}" y1="${f1(mid[1] - fr.size * 0.55)}" x2="${f1(mid[0])}" y2="${f1(mid[1] + fr.size * 0.55)}"/>`,
+        snap = a.on === "drawn" && t > 0.12 && t < 0.78 ? `<g stroke="#d9962b" stroke-width="1.4" stroke-dasharray="5 4" fill="none" opacity="${f1(0.9 * Math.min(1, prog(t, 0.12, 0.2)))}">${lines}<circle cx="${f1(mid[0])}" cy="${f1(mid[1])}" r="9" stroke-dasharray="none" stroke-width="2"/></g>` : "";
       svg = `${snap}${placed ? `<circle cx="${f1(mid[0])}" cy="${f1(mid[1])}" r="3.5" fill="${hex(SK.dot)}"/>` : ""}${placed && !done ? `<line x1="${f1(mid[0])}" y1="${f1(mid[1])}" x2="${f1(p[0])}" y2="${f1(p[1])}" stroke="${NOTE}" stroke-width="1.4" stroke-dasharray="4 4"/>` : ""}${placed && k > 0.02 ? `<path d="M${pts.map((q) => `${f1(q[0])} ${f1(q[1])}`).join("L")}Z" fill="${done ? INK : "none"}" fill-opacity="${settings.theme.sketchFillOpacity}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>${bubble(mid[0] + 10, mid[1] - Math.hypot(out[0], out[1]) * k - 20, `Ø ${f1(fr.circleMm * k)}`)}` : ""}${ripple(mid[0], mid[1], prog(t, 0.26, 0.4))}${done ? ripple(p[0], p[1], prog(t, 0.73, 0.9)) : ""}${cursor(p[0], p[1], down)}`;
       hand = { at: p, down, k };
       break;

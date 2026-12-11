@@ -65,6 +65,7 @@ export function createLearn(p: LearnParts) {
     lastActivity = 0,
     down = false,
     asking = false,
+    review: { q: Sequence; i: number; at: number } | null = null, // (the bar was dragged back to a sequence the model already shows done: its steps are played as a demonstration, one after another)
     previewK: number | null = null, // (the dragger of the bar is being moved to this mark: the tag shows the lesson there)
     previewId = "",
     previewAt = 0,
@@ -104,6 +105,11 @@ export function createLearn(p: LearnParts) {
     { ring: ringOf },
     {
       skip() {
+        if (review) {
+          review = null;
+          current = null;
+          return;
+        }
         if (!current) return;
         progress = skip(progress, currentSeq?.id ?? current.id);
         gapUntil = performance.now() + L.afterSkipMs;
@@ -120,6 +126,8 @@ export function createLearn(p: LearnParts) {
       },
       mark: (k) => {
         progress = setMark(progress, list(), k);
+        const rq = list()[Math.round(k)];
+        review = rq ? { q: rq, i: 0, at: -1 } : null;
         current = null;
         thanks = null;
         if (progress.paused && k < list().length) progress = { ...progress, paused: false }; // (a mark moved is a wish to learn from there)
@@ -347,7 +355,9 @@ export function createLearn(p: LearnParts) {
       return [m(0), m(1), m(2)] as Vec3;
     });
     const l = ring.map(at);
-    return { ringItems: p.ringItems, env: progress.env ?? guess(), circleMm: drawnC && dRing ? drawnC.radius : 2 * r, w, h, center: at(tg), size: Math.min(w, h) * 0.4, circle: l.every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])) ? l : null, shapes };
+    // the guide lines the app draws for a concentric snap (`concentricGuides`): the two axes of the plane through the centre, 1.25 radii each way
+    const snapLines: [P2, P2][] = drawnC && dCtr?.kind === "corner" && dPl?.kind === "plane" ? [dPl.u, dPl.v].map((d) => [at([dCtr.at[0] - d[0] * drawnC.radius * 1.25, dCtr.at[1] - d[1] * drawnC.radius * 1.25, dCtr.at[2] - d[2] * drawnC.radius * 1.25]), at([dCtr.at[0] + d[0] * drawnC.radius * 1.25, dCtr.at[1] + d[1] * drawnC.radius * 1.25, dCtr.at[2] + d[2] * drawnC.radius * 1.25])]) : [];
+    return { ringItems: p.ringItems, env: progress.env ?? guess(), circleMm: drawnC && dRing ? drawnC.radius : 2 * r, w, h, center: at(tg), size: Math.min(w, h) * 0.4, snap: drawnC && dCtr?.kind === "corner" && dPl?.kind === "plane" ? snapLines : null, circle: l.every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])) ? l : null, shapes };
   };
 
   return {
@@ -392,7 +402,7 @@ export function createLearn(p: LearnParts) {
         debug.textContent = `${JSON.stringify(facts)}\nenv ${progress.env} on ${progress.on} paused ${progress.paused} awake ${awake} quiet ${Math.round(now - lastActivity)} down ${down}\ncurrent ${current?.id ?? "-"}  next ${pick(progress, list(), facts, ctx())?.step.id ?? "-"}\n` + list().map((l) => `${progress.learned.includes(l.id) ? "L" : "."}${progress.skipped.includes(l.id) ? "S" : "."}${l.steps.filter((x) => x.when(facts)).map((x) => x.id).join(",") || "."} ${l.id}`).join("\n");
       for (const a of observe(prev, facts)) did(a);
       prev = facts;
-      progress = known(progress, list(), facts);
+      progress = known(progress, review ? list().filter((q) => q.id !== review!.q.id) : list(), facts); // (a sequence being looked at again is not marked learned at once because the model already shows it)
       if (progress !== saved) {
         saved = progress;
         p.storage.set(L.storageKey, save(progress));
@@ -452,6 +462,21 @@ export function createLearn(p: LearnParts) {
       previewId = "";
       const got = pick(progress, lessons, facts, ctx()),
         want = got?.step ?? null;
+      if (review && got?.seq.id === review.q.id) review = null; // (the page calls for a step of it: that is taught as always)
+      if (review) { // a demonstration of what the model already shows done: each step's picture, a few seconds each, then on as usual
+        if (review.at < 0) review = { ...review, at: now };
+        else if (now - review.at > 5500) review = review.i + 1 < review.q.steps.length ? { ...review, i: review.i + 1, at: now } : null;
+      }
+      const rv = review ? review.q.steps[review.i] : undefined;
+      if (review && rv) {
+        current = null;
+        thanks = null;
+        draw.tag({ id: "review:" + rv.id, title: rv.title, say: "Already done here, so this is only a demonstration. " + rv.say, demo: rv.demo, step: { n: review.i + 1, total: review.q.steps.length }, stage: true, thanks: false, at: progress.tag }, true);
+        draw.stage(now - review.at);
+        draw.pulse([], 0);
+        draw.world(null);
+        return;
+      }
       // a step that falls back to an earlier one of its sequence (its part of the page is gone for a moment: a pan, a turn of the view) keeps its place for a little, so a moving view does not throw the lesson back and forth
       const back = !!(current && currentSeq && got && got.seq.id === currentSeq.id && got.seq.steps.indexOf(got.step) < currentSeq.steps.indexOf(current));
       if (!back) backSince = null;
