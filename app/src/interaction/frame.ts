@@ -900,6 +900,7 @@ const carryFound = new WeakMap<object, { key: string; d: number | null; points: 
 let carryLast: { of: object; key: string; delta: number; out: DrawnBody } | null = null;
 /** The arrow of the operation is being dragged, or was and stands there still with its step made (`in_2557`: the lit face stays for as long as the arrow can be taken again). */
 const pulling = (s: AppState): boolean => !!s.op && ((!!s.drag && "handle" in s.drag) || !!s.op.made);
+let faceKept: { key: string; fm: readonly number[] } | null = null;
 /** The face a pull, push or extrude moves, as the scene has it before the arrow moved it: its triangles (flat xyz), the pull's direction, the face's height along it, how far the arrow has taken it, and a name for it. */
 function pullFace(s: AppState): { n: Vec3; fm: readonly number[]; d0: number; value: number; key: string; edit: boolean } | null {
   const op = s.op;
@@ -910,8 +911,13 @@ function pullFace(s: AppState): { n: Vec3; fm: readonly number[]; d0: number; va
   // (a pull that changes a step already made, `op.edit`: the face is the scene's own now, and its value runs from there until the pull is made)
   const before = sceneOf(op.made && !op.edit ? undone(s.session) : s.session);
   const part = before.parts[op.parts[0]!];
-  const fm = op.kind === "extrude" ? extrudeCap(before, op)?.tris : part && (part.kind === "plane" || part.kind === "face") ? (part as { mesh?: number[] }).mesh : undefined;
+  // a pull that is made and dragged again: the model one step back is asked of the kernel like any other, and until that answer is here its scene is made from the kernel's last answer (a preview of this very drag), which names its faces by
+  // where they are, so the face is not found in it and no lit face was made on a second drag (`in_2562`, `in_2564`). The face as it was found before the step was made is kept and used then.
+  const fkey = `${op.kind}|${op.parts.join(",")}|${n.join(",")}`;
+  const kept = op.made && !op.edit && faceKept && faceKept.key === fkey ? faceKept.fm : null;
+  const fm = kept ?? (op.kind === "extrude" ? extrudeCap(before, op)?.tris : part && (part.kind === "plane" || part.kind === "face") ? (part as { mesh?: number[] }).mesh : undefined);
   if (!fm || fm.length < 9) return null;
+  if (!op.made && !op.edit && (!faceKept || faceKept.key !== fkey || faceKept.fm !== fm)) faceKept = { key: fkey, fm };
   const d0 = n[0] * fm[0]! + n[1] * fm[1]! + n[2] * fm[2]!; // (the face's plane as the scene before the step has it)
   return { n, fm, d0, value, key: `${op.kind}|${op.parts.join(",")}|${n.join(",")}|${d0}`, edit: !!(op.made && op.edit) };
 }

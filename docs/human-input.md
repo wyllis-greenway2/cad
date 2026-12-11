@@ -9987,3 +9987,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2563 — 2026-12-11 — question
 > How did this model get into this weird state?
 (with a screenshot of the body, a wedge and loose lines beside the fillet of the wall, and the file model_98.json)
+
+## in_2564 — 2026-12-11 — question
+> okay now why does it seem to swap into another move type on second drag
