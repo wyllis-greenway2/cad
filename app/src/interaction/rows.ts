@@ -208,6 +208,9 @@ export const ROWS: Row[] = [
 
   { id: "equalRadius", label: "Equal radius", pair: ["circle", "circle"] },
   { id: "concentric", label: "Concentric", pair: ["circle", "circle"] }, // the two centres are one point
+  // an arc has a centre of its own: concentric with a circle, or with another arc
+  { id: "concentric", label: "Concentric", pair: ["line", "circle"], anyOrder: true, hidden: (c, r) => !r.some((x) => !!arcOf(c, x)), unavailable: (c, r) => (r.some((x) => !!arcOf(c, x)) ? null : "the line must be an arc") },
+  { id: "concentric", label: "Concentric", pair: ["line", "line"], hidden: (c, r) => !r.every((x) => !!arcOf(c, x)), unavailable: (c, r) => (r.every((x) => !!arcOf(c, x)) ? null : "both must be arcs") },
 
   {
     // the perpendicular distance from a corner to the infinite line a segment lies on

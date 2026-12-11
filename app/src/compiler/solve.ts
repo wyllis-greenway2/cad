@@ -102,6 +102,7 @@ function newModel(get: Lookup, plane: Plane): Model {
   const roundCentre = (ref: Ref): string | null => {
     const c = get(ref);
     if (c?.kind === "circle") return cornerId(c.center);
+    if (c?.kind === "line" && c.center && c.origin !== "body") return cornerId(c.center); // (an arc has a centre of its own: concentric with a circle or another arc)
     const a = relationKind(get, ref) === "circle" ? roundOf(get, ref) : null; // (a circular edge of a body: read, never moved)
     if (!a) return null;
     const id = `~c:${ref}`;
@@ -250,8 +251,9 @@ function constraintFor(m: Model, rel: Relation): Omit<SolverConstraint, "id"> | 
       return straight && cen && arcEnd ? { type: "tangentArc", a: straight[0], b: straight[1], c: cen, p: arcEnd } : null;
     }
     case "concentric": {
-      const a = k1 ? m.roundCentre(k1) : null;
-      const b = k2 ? m.roundCentre(k2) : null;
+      const [r1, r2] = rel.parts.filter((x) => kindOf(x) === "circle" || (m.get(x)?.kind === "line" && !!(m.get(x) as { center?: Ref }).center)); // (circles, and arcs about a centre)
+      const a = r1 ? m.roundCentre(r1) : null;
+      const b = r2 ? m.roundCentre(r2) : null;
       return a && b ? { type: "coincident", a, b } : null;
     }
     case "equalRadius": {

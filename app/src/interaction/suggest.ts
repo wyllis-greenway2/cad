@@ -236,8 +236,12 @@ function nearItems(scene: Scene, selection: readonly Ref[], tol = 0, seen?: Seen
   const part = scene.parts[target];
   if (!part || part.origin !== "drawn" || !part.movable) return [];
   if (part.kind === "corner") return nearCurves(scene, part, tol, seen);
+  // the ends of a selected line or arc that lie on another curve (the snap that put them there offered it, and the part remembers it, `in_2622`), and a circle or an arc whose centre is another's
+  const ends = part.kind === "line" ? [part.a, part.b].flatMap((r) => { const c = scene.parts[r]; return c?.kind === "corner" && c.origin === "drawn" && c.movable ? nearCurves(scene, c, tol, seen) : []; }) : [];
+  const joined = [...new Map(ends.map((e) => [e.id, { ...e, corners: ends.filter((x) => x.id === e.id).flatMap((x) => x.corners) }])).values()];
+  const extra = [...joined, ...concentricNear(scene, part, tol)];
   const m = curveGap(scene, part);
-  if (!m) return [];
+  if (!m) return extra;
   const touching = [...(part.kind === "circle" ? touchingCircles(scene, part, tol, seen) : []), ...touchingLines(scene, part, tol)];
   const plane = part.plane ? scene.parts[part.plane] : undefined;
   const bodyCorners = plane?.kind === "plane" ? anchorCorners(scene, plane, optsFor(plane, seen)) : []; // (the corners of the body in this plane: the curve can be held to them, `in_310`)
@@ -247,9 +251,37 @@ function nearItems(scene: Scene, selection: readonly Ref[], tol = 0, seen?: Seen
     ...Object.values(scene.parts).filter((p) => p.kind === "corner" && p.origin === "drawn" && !p.derived && p.movable && p.plane === part.plane && !m.own.has(p.ref) && closeEnough(p.at) && !tied(p.ref)).map((p) => p.ref),
     ...bodyCorners.filter((c) => closeEnough(c.at) && !tied(c.ref)).map((c) => c.ref),
   ];
-  if (!near.length) return touching;
+  if (!near.length) return [...touching, ...extra];
   const what = m.kind === "onCircle" ? "Coincident with circle" : "On line";
-  return [...touching, { id: `near:${m.kind}`, label: near.length === 1 ? `${what}: the corner close to it` : `${what}: the ${near.length} corners close to it`, corners: near, target, kind: m.kind }];
+  return [...touching, ...extra, { id: `near:${m.kind}`, label: near.length === 1 ? `${what}: the corner close to it` : `${what}: the ${near.length} corners close to it`, corners: near, target, kind: m.kind }];
+}
+
+/** The centre and radius of a drawn circle, or of a drawn arc about a centre of its own. */
+function roundOfDrawn(scene: Scene, p: Scene["parts"][string]): { center: Vec3; radius: number } | null {
+  const get = lookup(scene);
+  if (p.origin !== "drawn" || !p.movable) return null;
+  if (p.kind === "circle") return circleOf(get, p.ref);
+  if (p.kind !== "line" || !p.center || p.derived) return null;
+  const [c, a] = [pointOf(get, p.center), pointOf(get, p.a)];
+  return c && a ? { center: c, radius: Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) } : null;
+}
+/** A selected circle or arc and another drawn circle or arc of its plane whose centres are one point, or nearly, and not held so yet: "concentric" is offered, as the snap offered it when the centre was put there (`in_2620`, `in_2622`). */
+function concentricNear(scene: Scene, part: Scene["parts"][string], tol = 0): { id: string; label: string; corners: Ref[]; target: Ref; kind: "concentric" }[] {
+  const a = roundOfDrawn(scene, part);
+  if (!a || (part.kind !== "circle" && part.kind !== "line")) return [];
+  const own = part.kind === "circle" ? part.center : part.kind === "line" ? part.center : undefined;
+  const out: { id: string; label: string; corners: Ref[]; target: Ref; kind: "concentric"; g: number }[] = [];
+  for (const p of Object.values(scene.parts)) {
+    if (p.ref === part.ref || (p.kind !== "circle" && p.kind !== "line") || p.plane !== part.plane) continue;
+    const b = roundOfDrawn(scene, p);
+    if (!b) continue;
+    const d = Math.hypot(a.center[0] - b.center[0], a.center[1] - b.center[1], a.center[2] - b.center[2]);
+    const theirs = p.kind === "circle" ? p.center : p.center;
+    if (d > Math.max(settings.sketch.nearFrac * Math.min(a.radius, b.radius), tol) || (own && own === theirs)) continue;
+    if (scene.relations.some((r) => r.kind === "concentric" && r.parts.includes(part.ref) && r.parts.includes(p.ref))) continue;
+    out.push({ id: `near:concentric:${p.ref}`, label: `Concentric: the ${p.kind === "circle" ? "circle" : "arc"} whose centre is close`, corners: [], target: p.ref, kind: "concentric", g: d });
+  }
+  return out.sort((x, y) => x.g - y.g).slice(0, 2).map(({ g: _g, ...rest }) => rest);
 }
 
 /** The circles that almost touch this one, outside it or inside it: "tangent" is offered for each (`in_292`). */
@@ -271,9 +303,6 @@ function touchingCircles(scene: Scene, circle: Extract<Scene["parts"][string], {
     const b = circleOf(get, p.ref);
     if (!b) continue;
     const d = Math.hypot(a.center[0] - b.center[0], a.center[1] - b.center[1], a.center[2] - b.center[2]);
-    // two drawn circles whose centres are one point (or nearly): "concentric" is offered for a selection, as the snap offered it when the centre was put there (`in_2620`; `snapmap.ts` says it is by snap and by near)
-    if (d <= Math.max(settings.sketch.nearFrac * Math.min(a.radius, b.radius), tol) && circle.center !== p.center && !scene.relations.some((r) => r.kind === "concentric" && r.parts.includes(circle.ref) && r.parts.includes(p.ref)))
-      out.push({ id: `near:concentric:${p.ref}`, label: "Concentric: the circle whose centre is close", corners: [], target: p.ref, kind: "concentric", g: d });
     const g = Math.min(Math.abs(d - (a.radius + b.radius)), Math.abs(d - Math.abs(a.radius - b.radius)));
     if (!(g <= Math.max(settings.sketch.nearFrac * Math.min(a.radius, b.radius), tol))) continue;
     if (scene.relations.some((r) => r.kind === "tangent" && r.parts.includes(circle.ref) && r.parts.includes(p.ref))) continue;

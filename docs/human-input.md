@@ -10238,3 +10238,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2621 — 2026-12-11 — directive
 > can you see if we have other holes like this in our constraint system?
+
+## in_2622 — 2026-12-11 — approval
+> lets fix this "A line's or arc's end snapped onto another line or circle" and lets fix "Concentric with arcs", parallel, perpendicular, equalLength can stay available if you select both
+(answer to the audit of Handoff 2167: build the two; parallel, perpendicular and equalLength stay offered only with both lines selected)
