@@ -10154,3 +10154,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2599 — 2026-12-11 — directive
 > okay you put the animation box defaulting in lower left again when it should default to upper right
 (feedback on the guide, `dec_learn_guide`)
+
+## in_2600 — 2026-12-11 — directive
+> the animation for putting the circle tool away is confusing because it shows you clicking on a diameter input box
+(feedback on the guide, `dec_learn_guide`)

@@ -7870,3 +7870,6 @@ The human: after widening the cylinder the guide jumped to History instead of th
 
 ## Handoff 2146
 `in_2599` (guide). Compiled, not run. The tag's default place is the upper right, under the bar and the ⋯ button (`ui/guide.ts`); where the person drags it is still kept.
+
+## Handoff 2147
+`in_2600` (guide). Compiled, not run. The little stage of `dropTool` drew the number pill (scene `pill`); it now draws the circle, with the pointer going to an empty corner and the right button pressed there (`guide/lessons.ts`). Other steps still use the `pill` scene for a number or a name (rename, edit a number, the sketch's Edit, the diameter): those may read the same way and are open to change.

@@ -163,7 +163,7 @@ export const MOUSE: readonly Lesson[] = [
     say: "The Circle tool is still in your hand. Click the right button on an empty spot to put it away.",
     done: ["tool.dropped"],
     when: (f) => f.tool === "circle" && f.circles >= 1 && f.faceCircles === 0 && steps(f, "extrude") === 0,
-    demo: { track: still(120, 66), hold: [{ from: 0.2, to: 0.35, button: "right" }], scene: { kind: "pill" } },
+    demo: { track: [[0, 100, 66], [0.4, 36, 108], [1, 36, 108]], hold: [{ from: 0.5, to: 0.62, button: "right" }], scene: { kind: "circle" } }, // (the pointer leaves the circle for an empty corner, and the right button is pressed there)
   },
   {
     id: "view3d",
