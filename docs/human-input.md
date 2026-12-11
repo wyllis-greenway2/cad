@@ -10106,3 +10106,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2587 — 2026-12-11 — directive
 > yes run the targeted checks
 (answer to the question whether to run targeted page checks on the three sketch fixes of Handoff 2129: Dimension then a typed number, the ring's Sketch item with a figure selected, and the partial cut of `gaps-06`; page runs of those cases only, no test suite)
+
+## in_2588 — 2026-12-11 — directive
+> go ahead with the constraints group
+(answer to the question whether to start on the constraints honesty group: `constraints-02`, the silent over-defining, and the locked dimensions that freeze later edits)

@@ -272,7 +272,8 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
   const entries: MenuItem[] = CONSTRAINT_ENTRIES.map((e): MenuItem => {
     const a = resolveEntry(e, live);
     if (e.id === "c:fixed" && bodiesSel.length) return { id: e.id, label: bodiesSel.every((x) => isFixed(sc, x)) ? "Free" : e.label, icon: e.icon, enabled: true, why: null }; // (Fix on a body: it stays where it is, `in_2108`: there is no other "fixed body" button)
-    return { id: e.id, label: e.label, icon: e.icon, enabled: !!a, why: a ? null : `select ${e.what} first` };
+    const refused = a ? null : acts.find((x) => e.of.includes(x.id) && x.group === "relation" && !x.enabled && !!x.why); // (the selection is the right kind and the constraint cannot be made: its own reason, not "select ... first", `constraints-08`, `in_2588`)
+    return { id: e.id, label: e.label, icon: e.icon, enabled: !!a, why: a ? null : refused?.why ?? `select ${e.what} first` };
   });
   const groups: MenuItem[] = [...entries, leaf.get("body:hard")!];
   // one button for a thing and its undoing (`in_2110`): Pivot is Stop turning when a body that turns is selected, Glue is Unglue when a glued body is

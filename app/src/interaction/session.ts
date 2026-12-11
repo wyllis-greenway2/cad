@@ -270,7 +270,27 @@ function leftOutSaid(before: Record<string, string> | undefined, now: Record<str
   return `${one ? "a round or chamfer" : `${ids.length} rounds or chamfers`} could not be made on the body as it is now and ${one ? "is" : "are"} left out (${now![ids[0]!]}): the History marks ${one ? "it" : "them"}; make ${one ? "it" : "them"} again on the new edge, or undo`;
 }
 
-export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: Command; /** the caller checks for moves that were held back itself (a body moved whole) */ ownHold?: boolean } = {}): Session {
+/**
+ * Of the constraints that are in a conflict, the fewest that have to be deleted for the command to be made: the numbers (a locked length or angle) first, one at a time, then all the numbers, and only
+ * then all of them. A rectangle's two Verticals are in the conflict of two different lengths, but the lengths are what is asked for and what disagrees: the shape is not given up for them (`constraints-02`).
+ */
+function fewest(s: Session, c: Command, all: string[], opts: Parameters<typeof run>[2]): string[] {
+  if (all.length < 2) return all;
+  const rels = s.history.scene.relations;
+  const numbers = all.filter((id) => rels.find((r) => r.id === id)?.value !== undefined);
+  if (!numbers.length || numbers.length === all.length && numbers.length < 2) return all;
+  const works = (ids: string[]): boolean => {
+    const without = run(s, { type: "batch", commands: ids.map((id): Command => ({ type: "removeRelation", id })) }, { trial: true });
+    if (without.history.commands.length <= s.history.commands.length) return false;
+    const r = run(without, c, { ...opts, trial: true });
+    return r.history.commands.length > without.history.commands.length && !r.conflict?.victims?.length;
+  };
+  for (const id of numbers) if (works([id])) return [id];
+  if (numbers.length > 1 && works(numbers)) return numbers;
+  return all;
+}
+
+export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: Command; /** the caller checks for moves that were held back itself (a body moved whole) */ ownHold?: boolean; /** the command is being tried with some constraints taken away, to find the fewest that must go: no more trying inside (`constraints-02`) */ trial?: boolean } = {}): Session {
   // `watchAll`: the command changes a step already in the history, so any step after it may stop working: those that worked before are watched too
   let steps = opts.watchAll ? s.history.scene.steps.map((x) => x.id).filter((id) => !s.outcome.errors[id]) : stepsOf(c);
   // a command that is only a refusal (an action that could not make its command): said, shown, and never kept as a step (`in_1109`)
@@ -314,11 +334,18 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   }
   const before = conflictsOf(s.outcome);
   const after = conflictsOf(next.outcome);
+  // a constraint that the others already make true is said, and not kept: kept, it only blocks the next ordinary edit with a refusal that names things the person did not touch (`constraints-09`, `in_2588`)
+  if (c.type === "addRelation" && !opts.trial) {
+    const redundantNow = next.outcome.solve.planes.flatMap((p) => p.redundant);
+    const redundantBefore = s.outcome.solve.planes.flatMap((p) => p.redundant);
+    if (redundantNow.includes(c.relation.id) && !redundantBefore.includes(c.relation.id) && !after.planes.length) return { ...s, message: `that is already true of this sketch (the other constraints make it so), so it was not added: it would only get in the way of the next change`, already: undefined, conflict: null };
+  }
   const fresh = after.planes.filter((p) => !before.planes.includes(p));
   if (fresh.length) {
     const culprits = relationsOf(c);
     const fresher = after.ids.filter((id) => !culprits.includes(id) && !before.ids.includes(id));
-    const victims = fresher.length ? fresher : after.ids.filter((id) => !culprits.includes(id)); // (a sketch that was already in conflict moves to a new plane with the body: its conflicting constraints are named all the same, `in_1045`)
+    const all = fresher.length ? fresher : after.ids.filter((id) => !culprits.includes(id)); // (a sketch that was already in conflict moves to a new plane with the body: its conflicting constraints are named all the same, `in_1045`)
+    const victims = opts.trial ? all : fewest(s, c, all, opts); // (only what must go to make it, not all that are in the conflict, `constraints-02`, `in_2588`)
     return { ...s, message: `that cannot be done without breaking other constraints${victims.length ? `: ${wordsOf(s.history.scene, victims)} ${victims.length === 1 ? "holds" : "hold"} what it would move` : ""}`, conflict: { culprits, victims, ...(victims.length ? { retry: c } : {}) } };
   }
   // a move the solver quietly undid (a corner or circle held where it was by a constraint to something that stays) is refused the same way (`in_366`)
