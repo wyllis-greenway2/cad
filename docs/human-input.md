@@ -10126,3 +10126,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2592 — 2026-12-11 — directive
 > the prompts dont recover state very well, because some of them are sequence of steps that need to happen in sequence. For example the drawing a circle learning stage, if you cancel the thing mid way, like for example if you select a line instead of a circle from the menu, it doesn't restart to where it needs to be for the state. I am back in the world view, and it shows the mouse animation prompting me to click on a circle icon that isn't there because the menu is closed, it needs to restart the sequence tell me to open menu first, then pencil, then circle etc.
 (feedback on the guide, `dec_learn_guide`: steps of a sequence must follow the state)
+
+## in_2593 — 2026-12-11 — directive
+> Did you check this for bad states generically and should we make a structure to prevent this isntead of making edge cases? why not have sequence bundles that need to happen in order untill they reach a success state otherwise it renters an entry point in the sequence based off the state of the cad program
+(question on the guide's structure; answered with the sequence design)
+
+## in_2594 — 2026-12-11 — directive
+> yes do the refactor now
+(go-ahead to make the guide's lessons into sequences with entry points read from the state, `dec_learn_guide`)

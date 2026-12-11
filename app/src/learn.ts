@@ -3,9 +3,9 @@
 import type { AppState } from "./interaction/control/state.ts";
 import type { Intent } from "./shared/input.ts";
 import type { Notice } from "./interaction/notice.ts";
-import { ENVS, lessonsFor, type Env, type Lesson, type Target } from "./interaction/guide/lessons.ts";
+import { ENVS, sequencesFor, type Env, type Lesson, type Sequence, type Target } from "./interaction/guide/lessons.ts";
 import { observe, type ActionId, type Facts } from "./interaction/guide/facts.ts";
-import { did as didP, fresh, known, learnedCount, load, pick, save, setMark, skip, teachable, type Progress } from "./interaction/guide/progress.ts";
+import { did as didP, fresh, known, learnedCount, load, pick, save, setMark, skip, type PickCtx, type Progress } from "./interaction/guide/progress.ts";
 import { factsOf } from "./interaction/guide/read.ts";
 import { gizmoOf } from "./interaction/control/handles.ts";
 import { projector } from "./interaction/camera.ts";
@@ -43,6 +43,9 @@ export function createLearn(p: LearnParts) {
   let saved = progress,
     prev: Facts | null = null,
     current: Lesson | null = null,
+    currentSeq: Sequence | null = null, // (the sequence of the step on show)
+    ran = new Set<string>(), // (steps done in this run of their sequence that the state cannot tell from an earlier one: `once`)
+    acted = new Set<string>(), // (what was done since the step on show came)
     shownAt = 0,
     thanks: { lesson: Lesson; until: number } | null = null,
     gapUntil = 0,
@@ -58,7 +61,7 @@ export function createLearn(p: LearnParts) {
     zoom = 0;
   // `?learn=debug`: what the guide sees and why it shows what it shows, in the corner (for finding out why a tag does not come)
   const debug = params.get("learn") === "debug" ? document.body.appendChild(Object.assign(document.createElement("pre"), { style: "position:fixed;right:8px;bottom:8px;z-index:1005;max-width:46vw;max-height:60vh;overflow:auto;margin:0;padding:8px;font:11px/1.3 monospace;background:rgba(255,255,255,.94);border:1px solid #cfd0d4;border-radius:8px;pointer-events:none;white-space:pre-wrap" })) : null;
-  const list = (): readonly Lesson[] => lessonsFor(progress.env ?? "mouse");
+  const list = (): readonly Sequence[] => sequencesFor(progress.env ?? "mouse");
   for (const ev of ["pointerdown", "keydown", "wheel"] as const) addEventListener(ev, () => (lastActivity = performance.now()), { capture: true, passive: true });
   addEventListener("pointerdown", () => (down = true), { capture: true, passive: true });
   addEventListener("pointerup", () => (orbit = pan = 0), { capture: true, passive: true }); // (a drag counts as one: twitches over an afternoon do not add up)
@@ -89,7 +92,7 @@ export function createLearn(p: LearnParts) {
     {
       skip() {
         if (!current) return;
-        progress = skip(progress, current.id);
+        progress = skip(progress, currentSeq?.id ?? current.id);
         gapUntil = performance.now() + L.afterSkipMs;
         current = null;
       },
@@ -106,7 +109,7 @@ export function createLearn(p: LearnParts) {
         progress = setMark(progress, list(), k);
         current = null;
         thanks = null;
-        if (progress.paused && k < teachable(list()).length) progress = { ...progress, paused: false }; // (a mark moved is a wish to learn from there)
+        if (progress.paused && k < list().length) progress = { ...progress, paused: false }; // (a mark moved is a wish to learn from there)
       },
       restart: () => restartLearning(),
       preview: (k) => {
@@ -151,8 +154,13 @@ export function createLearn(p: LearnParts) {
   }
   const strength = (now: number) => L.pulseLow + (L.pulseHigh - L.pulseLow) * (0.5 - 0.5 * Math.cos((2 * Math.PI * now) / L.pulseMs));
   const did = (a: ActionId): void => {
+    acted.add(a);
+    if (current?.once && current.done.includes(a as never)) ran.add(current.id);
+    const before = progress.learned;
     progress = didP(progress, list(), a);
+    if (progress.learned !== before) for (const q of list()) if (progress.learned.includes(q.id)) for (const st of q.steps) ran.delete(st.id); // (a sequence that ended starts clean next time)
   };
+  const ctx = (): PickCtx => ({ ran, canShow: (l) => !l.target?.length || l.target.some((t) => resolve(t).length > 0), active: currentSeq?.id ?? null });
 
   // ---- where the real parts are on the screen ----
   const resolve = (t: Target): Shape[] => {
@@ -360,7 +368,7 @@ export function createLearn(p: LearnParts) {
     frame(now: number): void {
       const facts = factsOf(p.state(), p.ring());
       if (debug)
-        debug.textContent = `${JSON.stringify(facts)}\nenv ${progress.env} on ${progress.on} paused ${progress.paused} awake ${awake} quiet ${Math.round(now - lastActivity)} down ${down}\ncurrent ${current?.id ?? "-"}  next ${pick(progress, list(), facts)?.id ?? "-"}\n` + list().map((l) => `${progress.learned.includes(l.id) ? "L" : "."}${progress.skipped.includes(l.id) ? "S" : "."}${l.when(facts) ? "W" : "."} ${l.id}`).join("\n");
+        debug.textContent = `${JSON.stringify(facts)}\nenv ${progress.env} on ${progress.on} paused ${progress.paused} awake ${awake} quiet ${Math.round(now - lastActivity)} down ${down}\ncurrent ${current?.id ?? "-"}  next ${pick(progress, list(), facts, ctx())?.step.id ?? "-"}\n` + list().map((l) => `${progress.learned.includes(l.id) ? "L" : "."}${progress.skipped.includes(l.id) ? "S" : "."}${l.steps.filter((x) => x.when(facts)).map((x) => x.id).join(",") || "."} ${l.id}`).join("\n");
       for (const a of observe(prev, facts)) did(a);
       prev = facts;
       progress = known(progress, list(), facts);
@@ -391,7 +399,7 @@ export function createLearn(p: LearnParts) {
       }
       stickerOff();
       if (!awake) {
-        if (progress.learned.length === 0 || progress.env === null || progress.paused || pick(progress, list(), facts)) awake = true;
+        if (progress.learned.length === 0 || progress.env === null || progress.paused || pick(progress, list(), facts, ctx())) awake = true;
         else {
           draw.bar(null);
           draw.tag(null, false);
@@ -402,8 +410,8 @@ export function createLearn(p: LearnParts) {
         }
       }
       const lessons = list(),
-        total = teachable(lessons).length;
-      draw.bar({ paused: progress.paused, env: progress.env, done: learnedCount(progress, lessons), total, names: teachable(lessons).map((l) => l.name) });
+        total = lessons.length;
+      draw.bar({ paused: progress.paused, env: progress.env, done: learnedCount(progress, lessons), total, names: lessons.map((q) => q.name) });
       // not asked yet how the person works: ask once, after a moment, unless they put it off
       const ask = asking || (progress.env === null && !progress.paused && now > 1500); // (the page cannot know which of a mouse and a trackpad is in the hand, nor whether both are plugged in: it asks, with its guess lit)
       draw.ask(ask, guess(), progress.env);
@@ -416,14 +424,15 @@ export function createLearn(p: LearnParts) {
         return;
       }
       if (previewK !== null) {
-        const all = teachable(lessons),
-          l = all[Math.max(0, Math.min(all.length - 1, previewK))];
-        if (l) {
+        const all = lessons,
+          q = all[Math.max(0, Math.min(all.length - 1, previewK))],
+          l = q?.steps[0];
+        if (q && l) {
           if (previewId !== l.id) {
             previewId = l.id;
             previewAt = now;
           }
-          draw.tag({ id: l.id, title: l.title, say: l.say, demo: l.demo, step: { n: all.indexOf(l) + 1, total: all.length }, stage: true, thanks: false, at: progress.tag }, true);
+          draw.tag({ id: l.id, title: l.title, say: l.say, demo: l.demo, step: { n: 1, total: q.steps.length }, stage: true, thanks: false, at: progress.tag }, true);
           draw.stage(now - previewAt);
           draw.pulse([], 0);
           draw.world(null);
@@ -431,23 +440,27 @@ export function createLearn(p: LearnParts) {
         }
       }
       previewId = "";
-      const want = pick(progress, lessons, facts);
+      const got = pick(progress, lessons, facts, ctx()),
+        want = got?.step ?? null;
       if (current && want?.id !== current.id) {
-        if (progress.learned.includes(current.id)) {
+        if (current.done.some((a) => acted.has(a))) {
           thanks = { lesson: current, until: now + L.thanksMs };
           gapUntil = thanks.until + L.afterDoneMs;
         }
         current = null;
       }
       if (thanks && now > thanks.until) thanks = null;
-      if (!current && !thanks && want && now >= gapUntil && now - lastActivity >= L.quietMs && !down && !facts.busy) {
-        current = want;
+      if (!current && !thanks && got && now >= gapUntil && now - lastActivity >= L.quietMs && !down && !facts.busy) {
+        current = got.step;
+        currentSeq = got.seq;
+        acted = new Set();
         shownAt = now;
       }
-      const shown = thanks?.lesson ?? current;
+      const shown = thanks?.lesson ?? current,
+        shownSeq = shown ? lessons.find((q) => q.steps.some((x) => x.id === shown.id)) ?? currentSeq : null;
       const inWorld = progress.view !== "stage" && !!shown?.world,
         onStage = progress.view !== "world" || !shown?.world;
-      draw.tag(shown ? { id: shown.id, title: shown.title, say: shown.say, demo: shown.demo, step: { n: teachable(lessons).indexOf(shown) + 1, total }, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);
+      draw.tag(shown ? { id: shown.id, title: shown.title, say: shown.say, demo: shown.demo, step: { n: (shownSeq?.steps.indexOf(shown!) ?? 0) + 1, total: shownSeq?.steps.length ?? 1 }, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);
       draw.stage(now - shownAt);
       let shapes: Shape[] = [];
       if (current && !thanks && now - shownAt > 350)

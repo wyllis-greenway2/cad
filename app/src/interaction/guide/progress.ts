@@ -1,7 +1,7 @@
-// What the guide has learned about the person (`dec_learn_guide`): which lessons are done, which were put away with the x, the way they work, whether learn mode is on and whether the guide is paused, and where they put the tag. Pure functions over a plain record, which is
-// kept in the browser's storage (`load`, `save`). The bar at the top is this record seen as a line: its length is the lessons that can be taught, its mark the ones learned.
+// What the guide has learned about the person (`dec_learn_guide`): which sequences of lessons are done, which were put away with the x, the way they work, whether learn mode is on and whether the guide is paused, and where they put the tag. Pure functions over a plain record, which is
+// kept in the browser's storage (`load`, `save`). The bar at the top is this record seen as a line: its length is the sequences that can be taught, its mark the ones learned.
 import type { ActionId, Facts } from "./facts.ts";
-import type { Env, Lesson } from "./lessons.ts";
+import { BACKOUT, type Env, type Lesson, type Sequence } from "./lessons.ts";
 
 export interface Progress {
   env: Env | null;
@@ -35,41 +35,58 @@ export function load(raw: string | null): Progress {
 }
 export const save = (p: Progress): string => JSON.stringify(p);
 
-/** the lessons that can be taught now (the ones whose page parts are missing are on the list but not taught) */
-export const teachable = (lessons: readonly Lesson[]): Lesson[] => lessons.filter((l) => !l.missing);
+/** the sequences that can be taught now */
+export const teachable = (seqs: readonly Sequence[]): Sequence[] => seqs.slice();
 export const isLearned = (p: Progress, id: string): boolean => p.learned.includes(id);
-export const learnedCount = (p: Progress, lessons: readonly Lesson[]): number => teachable(lessons).filter((l) => isLearned(p, l.id)).length;
+export const learnedCount = (p: Progress, seqs: readonly Sequence[]): number => seqs.filter((q) => isLearned(p, q.id)).length;
 
 const withLearned = (p: Progress, ids: string[]): Progress => (ids.length ? { ...p, learned: [...new Set([...p.learned, ...ids])] } : p);
 
-/** something was done: every lesson it finishes is learned (a lesson that is not on show yet too: the person knows it, so it never comes) */
-export function did(p: Progress, lessons: readonly Lesson[], action: ActionId): Progress {
-  return withLearned(p, lessons.filter((l) => l.done.includes(action) && !isLearned(p, l.id)).map((l) => l.id));
+/** something was done: every sequence it ends is learned (one that is not on show yet too: the person knows it, so it never comes) */
+export function did(p: Progress, seqs: readonly Sequence[], action: ActionId): Progress {
+  return withLearned(p, seqs.filter((q) => q.done.includes(action) && !isLearned(p, q.id)).map((q) => q.id));
 }
-/** what the page already shows the person knows (the step list is open: no need to say how to open it) */
-export function known(p: Progress, lessons: readonly Lesson[], f: Facts): Progress {
-  return withLearned(p, lessons.filter((l) => l.satisfied?.(f) && !isLearned(p, l.id)).map((l) => l.id));
+/** what the page already shows the person knows */
+export function known(p: Progress, seqs: readonly Sequence[], f: Facts): Progress {
+  return withLearned(p, seqs.filter((q) => q.satisfied?.(f) && !isLearned(p, q.id)).map((q) => q.id));
 }
-/** the tag's x: it is put away, and not shown again */
+/** the sequence put away with the x: not shown again */
 export const skip = (p: Progress, id: string): Progress => (p.skipped.includes(id) ? p : { ...p, skipped: [...p.skipped, id] });
 
-/** the lesson to show now: the first, in the order of teaching, that is not done or put away, whose earlier lessons are done, and that makes sense for how the page stands */
-export function pick(p: Progress, lessons: readonly Lesson[], f: Facts): Lesson | null {
-  const walking = learnedCount(p, lessons) < teachable(lessons).length; // (the lessons are not all learned: a step of a flow is said again, `flow`)
-  for (const l of teachable(lessons)) {
-    if ((isLearned(p, l.id) && !(l.flow && walking)) || p.skipped.includes(l.id)) continue;
-    if (l.after?.some((a) => !isLearned(p, a) && !p.skipped.includes(a))) continue; // (a lesson put away with the x does not hold the next ones back)
-    if (l.when(f)) return l;
+/** what the picture is read for: the steps already done in a run of a sequence where the state cannot tell them (`once`), whether a step can be shown now (its part of the page is there), and the sequence that was being shown */
+export interface PickCtx { ran: ReadonlySet<string>; canShow: (l: Lesson) => boolean; active: string | null }
+export interface Picked { seq: Sequence; step: Lesson }
+
+/** the step of a sequence the state calls for: the first whose `when` holds. A step whose part of the page is not there (the circle icon with the ring shut) is not shown: the step before it is, and so on back to one that can be */
+export function enter(q: Sequence, f: Facts, c: PickCtx): Lesson | null {
+  for (let i = 0; i < q.steps.length; i++) {
+    const s = q.steps[i]!;
+    if (!s.when(f) || (s.once && c.ran.has(s.id))) continue;
+    for (let j = i; j >= 0; j--) if (c.canShow(q.steps[j]!)) return q.steps[j]!;
+    return null;
   }
   return null;
 }
 
-/** the bar dragged to a mark: the lessons before it are learned, the ones after it are not (and are not put away), so it is a reset to the left and a skip to what comes later to the right */
-export function setMark(p: Progress, lessons: readonly Lesson[], k: number): Progress {
-  const all = teachable(lessons),
-    at = Math.max(0, Math.min(all.length, Math.round(k))),
-    before = all.slice(0, at).map((l) => l.id),
-    after = new Set(all.slice(at).map((l) => l.id));
-  const others = p.learned.filter((id) => !all.some((l) => l.id === id)); // (a lesson of another way of working keeps its mark)
+/** the step to show now: of the first sequence, in the order of teaching, that is not learned or put away, whose earlier sequences are done, and that has a step for how the page stands. A sequence that was on show and now fits no step (another tool is armed, a menu is open) says how to get back. */
+export function pick(p: Progress, seqs: readonly Sequence[], f: Facts, c: PickCtx): Picked | null {
+  const off = (q: Sequence) => isLearned(p, q.id) || p.skipped.includes(q.id);
+  for (const q of seqs) {
+    if (off(q)) continue;
+    if (q.after.some((a) => !isLearned(p, a) && !p.skipped.includes(a))) continue; // (a sequence put away with the x does not hold the next ones back)
+    const step = enter(q, f, c);
+    if (step) return { seq: q, step };
+  }
+  const act = c.active ? seqs.find((q) => q.id === c.active) : undefined;
+  if (act && !off(act) && act.steps.length > 1 && (f.tool !== null || f.ring.open)) return { seq: act, step: BACKOUT };
+  return null;
+}
+
+/** the bar dragged to a mark: the sequences before it are learned, the ones after it are not (and are not put away), so it is a reset to the left and a skip to what comes later to the right */
+export function setMark(p: Progress, seqs: readonly Sequence[], k: number): Progress {
+  const at = Math.max(0, Math.min(seqs.length, Math.round(k))),
+    before = seqs.slice(0, at).map((q) => q.id),
+    after = new Set(seqs.slice(at).map((q) => q.id));
+  const others = p.learned.filter((id) => !seqs.some((q) => q.id === id)); // (a sequence of another way of working keeps its mark)
   return { ...p, learned: [...others, ...before], skipped: p.skipped.filter((id) => !after.has(id) && !before.includes(id)) };
 }

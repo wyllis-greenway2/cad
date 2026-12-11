@@ -125,8 +125,8 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (up(prev.facePlanes, cur.facePlanes)) out.push("face.sketch");
   if (!prev.history && cur.history) out.push("history.open");
   if (up(count(prev, "extrude"), count(cur, "extrude")) && count(cur, "extrude") >= 2) out.push("extrude.again");
-  if (cur.editing && prev.straight && !cur.straight) out.push(cur.diameters === 0 ? "edit.free" : "edit.back");
-  if (cur.editing && !prev.straight && cur.straight) out.push("edit.flat");
+  if (prev.editing && cur.editing && prev.straight && !cur.straight) out.push(cur.diameters === 0 ? "edit.free" : "edit.back");
+  if (prev.editing && cur.editing && cur.coaxial && !prev.straight && cur.straight) out.push("edit.flat");
   if (!prev.pending && cur.pending) out.push("extrude.pulled");
   if (prev.pending && !cur.pending) out.push("op.applied");
   if (prev.panel !== "sketches" && cur.panel === "sketches") out.push("sketches.open");

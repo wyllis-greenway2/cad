@@ -264,7 +264,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     /** the tag now (null: none), after `fade` of it is to be seen */
     tag(v: TagView | null, visible: boolean): void {
       if (v && (!shown || shown.id !== v.id || shown.thanks !== v.thanks || shown.title !== v.title || shown.stage !== v.stage || shown.step.n !== v.step.n)) {
-        stepEl.textContent = v.thanks ? "" : `Step ${v.step.n} of ${v.step.total}`;
+        stepEl.textContent = v.thanks || v.step.total < 2 ? "" : `Step ${v.step.n} of ${v.step.total}`;
         stepEl.style.display = v.thanks ? "none" : "block";
         if (v.thanks) title.innerHTML = `<span style="display:inline-block;color:#3fae6a;animation:guideGot ${L.thanksMs}ms ease-out">✓</span> Got it`;
         else title.textContent = v.title;

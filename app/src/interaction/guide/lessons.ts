@@ -52,12 +52,13 @@ export interface Lesson {
   say: string;
   /** any of these finishes it */ done: readonly ActionId[];
   when: (f: Facts) => boolean;
-  /** known already, from how the page stands now (the step list is open): it is never shown */ satisfied?: (f: Facts) => boolean;
-  after?: readonly string[];
+  /** a lesson on its own: the lessons (sequences) that come before it */ after?: readonly string[];
   target?: readonly Target[];
   demo: Demo;
   /** the same gesture drawn over the real model; without it the little stage is used */ world?: WorldAnim;
-  /** a step the flow of making a thing cannot do without: it is said again, learned or not, while the lessons are not all learned */ flow?: true;
+  /** known already, from how the page stands now: it is never shown */ satisfied?: (f: Facts) => boolean;
+  /** the sequence this step is of (a lesson on its own is its own sequence) */ seq?: string;
+  /** the state does not tell this step from an earlier one (flat on the plane again): it is said once in a run of its sequence */ once?: true;
   /** not shown yet: what the page lacks before it can be taught */ missing?: string;
 }
 
@@ -110,7 +111,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "ring",
-    flow: true,
+    seq: "circle",
     world: { kind: "ring" },
     name: "Open the circle menu",
     title: "Open the circle menu",
@@ -121,7 +122,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "sketch",
-    flow: true,
+    seq: "circle",
     world: { kind: "click" },
     name: "Open Sketch",
     title: "Open Sketch",
@@ -133,7 +134,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "circleTool",
-    flow: true,
+    seq: "circle",
     world: { kind: "click" },
     name: "Pick Circle",
     title: "Pick Circle",
@@ -144,6 +145,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "drawCircle",
+    seq: "circle",
     world: { kind: "circle" },
     name: "Draw a circle",
     title: "Draw a circle",
@@ -154,7 +156,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "view3d",
-    flow: true,
+    seq: "solid",
     name: "Look at it in 3D",
     title: "Turn the view into 3D",
     say: "The view is flat on the sketch. Hold the left button on an empty spot and drag a little, to see the circle in 3D.",
@@ -165,7 +167,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "region",
-    flow: true,
+    seq: "solid",
     world: { kind: "click" },
     name: "Pick the inside of a sketch",
     title: "Pick the circle",
@@ -177,7 +179,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "extrude",
-    flow: true,
+    seq: "solid",
     world: { kind: "pull" },
     name: "Extrude",
     title: "Pull it into a solid",
@@ -189,7 +191,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "apply",
-    flow: true,
+    seq: "solid",
     world: { kind: "click" },
     name: "Apply the extrusion",
     title: "Click out to apply it",
@@ -200,72 +202,70 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "history",
+    seq: "history",
     world: { kind: "click" },
     name: "Open the history",
     title: "Open the history",
     say: "Click the History icon at the upper left. Every step you made is listed there, and the sketch that went away is in it.",
     done: ["history.open"],
-    satisfied: (f) => f.history,
     when: (f) => steps(f, "extrude") >= 1 && !f.pending && !f.sketching && !f.history && f.bodies >= 1 && f.panel === null,
     target: [{ dom: ['[data-guide-part="history"]'] }],
     demo: { track: [[0, 120, 100], [0.4, 26, 24], [1, 26, 24]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "history" } },
   },
   {
     id: "sketchesTab",
+    seq: "history",
     world: { kind: "click" },
     name: "Open the sketches",
     title: "Click Sketches",
     say: "At the top of the list are three buttons. Click Sketches to see the sketches you drew.",
     done: ["sketches.open"],
-    satisfied: (f) => f.panel === "sketches",
-    after: ["history"],
     when: (f) => f.history && steps(f, "extrude") >= 1,
     target: [{ dom: ['[data-guide-part="tab:sketches"]'] }],
     demo: { track: [[0, 120, 100], [0.4, 150, 30], [1, 150, 30]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "history" } },
   },
   {
     id: "sketchEdit",
+    seq: "history",
     world: { kind: "click" },
     name: "Edit the sketch",
     title: "Edit your sketch",
     say: "Click the pencil on your sketch's row. The view goes to its plane, and you can draw in it again.",
     done: ["sketch.edit"],
-    after: ["sketchesTab"],
     when: (f) => f.panel === "sketches" && !f.sketching && steps(f, "extrude") >= 1,
     target: [{ dom: ['[data-guide-part="sketchEdit"]'] }],
     demo: { track: [[0, 80, 100], [0.4, 150, 66], [1, 150, 66]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "pill" } },
   },
   {
     id: "circle2",
-    flow: true,
+    seq: "coaxial",
     world: { kind: "circle" },
     name: "Draw a circle on the same centre",
     title: "Draw a smaller circle inside",
     say: "Right-click, pick the pencil, then Circle. Click on the middle of the first circle (it snaps there, so both share a centre), and click again for a smaller size.",
     done: ["circle.coaxial"],
-    after: ["sketchEdit"],
     when: (f) => f.editing && f.sketching && !f.coaxial && steps(f, "extrude") >= 1,
     demo: { track: [[0, 60, 90], [0.2, 100, 66], [0.3, 100, 66], [0.65, 118, 66], [1, 118, 66]], hold: [{ from: 0.25, to: 0.33, button: "left" }, { from: 0.68, to: 0.76, button: "left" }], scene: { kind: "circle" } },
   },
   {
     id: "view3dEdit",
+    seq: "coaxial",
+    once: true,
     name: "Look at it in 3D",
     title: "Turn the view into 3D",
     say: "Press on an empty spot and drag a little, to see the two circles in 3D.",
     done: ["edit.free"],
-    after: ["circle2"],
     when: (f) => f.editing && f.sketching && f.coaxial && f.straight && f.diameters === 0,
     world: { kind: "orbit" },
     demo: { track: [[0, 80, 80], [0.15, 80, 80], [0.75, 150, 50], [1, 150, 50]], hold: [{ from: 0.15, to: 0.75, button: "left" }], scene: { kind: "cube", move: "orbit" } },
   },
   {
     id: "cutOn",
+    seq: "coaxial",
     name: "Cut view",
     title: "Switch on the cut view",
     say: "Click the Cross section button in the sketch bar at the bottom. The body is cut along the sketch plane, so you can see the sketch inside it.",
     done: ["cut.on"],
-    satisfied: (f) => f.editing && f.cut,
-    after: ["view3dEdit"],
     when: (f) => f.editing && f.sketching && f.coaxial && !f.straight && !f.cut && f.diameters === 0,
     target: [{ dom: ['[data-guide-part="cut"]'] }],
     world: { kind: "click" },
@@ -273,11 +273,11 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "orthoBack",
+    seq: "coaxial",
     name: "Back to the plane",
     title: "Look straight at the plane",
     say: "Click the Normal to button in the sketch bar. The view turns square to the sketch plane again, so the numbers are easy to set.",
     done: ["edit.flat"],
-    after: ["cutOn"],
     when: (f) => f.editing && f.sketching && f.coaxial && !f.straight && f.cut && f.diameters === 0,
     target: [{ dom: ['[data-guide-part="normalTo"]'] }],
     world: { kind: "click" },
@@ -285,22 +285,22 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "diaSet",
+    seq: "dimension",
     name: "Set a diameter",
     title: "Set the bigger circle's diameter",
     say: "Click the edge of the bigger circle, then click the number of its diameter and type a size. Keep it clearly bigger than the small circle, so there is room for a chamfer on its edge later.",
     done: ["diameter.set"],
-    after: ["orthoBack"],
     when: (f) => f.editing && f.sketching && f.coaxial && f.straight && f.diameters === 0,
     world: { kind: "click" },
     demo: { track: [[0, 80, 100], [0.4, 150, 66], [1, 150, 66]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "pill" } },
   },
   {
     id: "diaLock",
+    seq: "dimension",
     name: "Lock the dimension",
     title: "Lock the dimension",
     say: "Click the little lock beside the number. A locked dimension holds its size while you work on the rest.",
     done: ["diameter.locked"],
-    after: ["diaSet"],
     when: (f) => f.editing && f.sketching && f.diameters >= 1 && f.locked === 0,
     target: [{ dom: ['[data-guide-part="dimLock"]'] }],
     world: { kind: "click" },
@@ -308,22 +308,22 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "view3dBack",
+    seq: "finish",
     name: "Back to 3D",
     title: "Turn the view into 3D again",
     say: "Press on an empty spot and drag a little, to look at the sketch in 3D again.",
     done: ["edit.back"],
-    after: ["diaLock"],
     when: (f) => f.editing && f.sketching && f.diameters >= 1 && f.straight,
     world: { kind: "orbit" },
     demo: { track: [[0, 80, 80], [0.15, 80, 80], [0.75, 150, 50], [1, 150, 50]], hold: [{ from: 0.15, to: 0.75, button: "left" }], scene: { kind: "cube", move: "orbit" } },
   },
   {
     id: "cutOff",
+    seq: "finish",
     name: "Cut view off",
     title: "Switch off the cut view",
     say: "Click the Cross section button again to put the whole body back.",
     done: ["cut.off"],
-    after: ["view3dBack"],
     when: (f) => f.editing && f.sketching && f.diameters >= 1 && !f.straight && f.cut,
     target: [{ dom: ['[data-guide-part="cut"]'] }],
     world: { kind: "click" },
@@ -331,12 +331,11 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "extrudeSmall",
-    flow: true,
+    seq: "finish",
     name: "Extrude the smaller circle",
     title: "Pull the smaller circle up",
     say: "Click inside the smaller circle (not the ring around it), then drag its arrow up, and click on an empty spot to apply.",
     done: ["extrude.again"],
-    after: ["cutOff"],
     when: (f) => f.editing && f.diameters >= 1 && !f.straight && !f.cut && steps(f, "extrude") < 2,
     target: [{ region: true }, { arrow: true }],
     world: { kind: "pull" },
@@ -344,7 +343,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "sidePick",
-    after: ["extrudeSmall"],
+    seq: "side",
     name: "Pick the side of the cylinder",
     title: "Click the side of the cylinder",
     say: "Click the curved side of the cylinder. It lights up, and its arrow appears.",
@@ -356,6 +355,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "diameter",
+    seq: "side",
     name: "Change the diameter",
     title: "Change the diameter",
     say: "Drag the arrow out to make the cylinder wider, or in to make it narrower.",
@@ -367,6 +367,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "rimPick",
+    seq: "edge",
     name: "Pick the top edge",
     title: "Click the edge round the top",
     say: "Click the circle round the top of the cylinder, where the top meets the side. It lights up, and an arrow appears.",
@@ -378,6 +379,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "rim",
+    seq: "edge",
     name: "Round or chamfer the edge",
     title: "Round or chamfer the edge",
     say: "Drag the arrow out for a round (fillet), or in for a chamfer.",
@@ -389,7 +391,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "faceRing",
-    flow: true,
+    seq: "sideSketch",
     name: "Open the circle menu on the side",
     title: "Open the circle menu",
     say: "With the side of the cylinder picked, right-click on an empty spot. The ring opens.",
@@ -400,7 +402,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "facePencil",
-    flow: true,
+    seq: "sideSketch",
     name: "Open Sketch on the side",
     title: "Open Sketch",
     say: "Click the pencil. A sketch begins on the side of the cylinder.",
@@ -412,7 +414,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "faceReopen",
-    flow: true,
+    seq: "sideSketch",
     name: "Open the circle menu again",
     title: "Open the circle menu",
     say: "The sketch on the side is still open. Right-click on an empty spot to open the ring again, then the pencil, then Circle.",
@@ -423,7 +425,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "facePencil2",
-    flow: true,
+    seq: "sideSketch",
     name: "Open Sketch again",
     title: "Open Sketch",
     say: "Click the pencil, then Circle.",
@@ -435,7 +437,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "faceTool",
-    flow: true,
+    seq: "sideSketch",
     name: "Pick Circle on the side",
     title: "Pick Circle",
     say: "Click the circle.",
@@ -447,7 +449,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "faceCircle",
-    flow: true,
+    seq: "sideSketch",
     name: "Draw on the side",
     title: "Draw another circle",
     say: "Click where the middle goes, then click again to set the size. It is drawn on the side of the cylinder.",
@@ -458,7 +460,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "faceExit",
-    flow: true,
+    seq: "sideSketch",
     name: "Leave the sketch on the side",
     title: "Leave the sketch",
     say: "Click Exit sketch at the bottom.",
@@ -470,7 +472,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "through",
-    flow: true,
+    seq: "sideSketch",
     world: { kind: "pull" },
     name: "Extrude through",
     title: "Extrude it through the side",
@@ -488,7 +490,6 @@ export const MOUSE: readonly Lesson[] = [
     say: "Double-click the name of a sketch or a body in the history and type a new one.",
     done: ["history.rename"],
     when: (f) => f.history,
-    after: ["history"],
     demo: { track: still(120, 66), scene: { kind: "pill" } },
   },
   {
@@ -570,3 +571,33 @@ const TRACKPAD: readonly Lesson[] = MOUSE.map((l): Lesson => {
 
 /** the lessons for a way of working (an empty list: the guide for it is not written yet) */
 export const lessonsFor = (env: Env): readonly Lesson[] => (env === "mouse" ? MOUSE : env === "trackpad" ? TRACKPAD : []);
+
+/** Sequences (`dec_learn_guide`): steps that go in order until a success state. Which step is shown is read from the state of the program each picture (the first step whose `when` holds), so a sequence that was broken off (a tool put away, a menu closed) begins again from the step the state calls for. A sequence is learned when its success action happens. */
+export interface Sequence { id: string; name: string; steps: readonly Lesson[]; done: readonly ActionId[]; after: readonly string[]; satisfied?: (f: Facts) => boolean }
+const SEQ_META: Record<string, { name: string; done: readonly ActionId[]; after?: readonly string[] }> = {
+  circle: { name: "Draw a circle", done: ["circle.drawn"] },
+  solid: { name: "Make it a solid", done: ["op.applied"] },
+  history: { name: "The history and its sketches", done: ["sketch.edit"], after: ["solid"] },
+  coaxial: { name: "A circle on the same centre", done: ["edit.flat"], after: ["history"] },
+  dimension: { name: "A dimension and its lock", done: ["diameter.locked"], after: ["coaxial"] },
+  finish: { name: "Extrude the smaller circle", done: ["extrude.again"], after: ["dimension"] },
+  side: { name: "Change the diameter", done: ["face.pulled"], after: ["finish"] },
+  edge: { name: "Round or chamfer the edge", done: ["rim.rounded"], after: ["side"] },
+  sideSketch: { name: "Sketch on the side", done: ["extrude.face"], after: ["edge"] },
+};
+/** the sequences of a list of lessons, in the order of teaching */
+export function sequencesOf(lessons: readonly Lesson[]): Sequence[] {
+  const out: Sequence[] = [];
+  for (const l of lessons) {
+    const id = l.seq ?? l.id,
+      at = out.find((q) => q.id === id);
+    if (at) { (at.steps as Lesson[]).push(l); continue; }
+    const m = SEQ_META[id];
+    out.push(m ? { id, name: m.name, steps: [l], done: m.done, after: m.after ?? [] } : { id, name: l.name, steps: [l], done: l.done, after: l.after ?? [], ...(l.satisfied ? { satisfied: l.satisfied } : {}) });
+  }
+  return out;
+}
+/** said when a sequence is broken off in a way no step fits (another tool is armed, a ring is open): the way back */
+export const BACKOUT: Lesson = { id: "backout", name: "Back out", title: "Put this away first", say: "Press Esc to put the tool or the menu away. The lesson then goes on from where you are.", done: [], when: () => false, world: { kind: "keys", keys: ["Esc"] }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Esc"] } } };
+
+export const sequencesFor = (env: Env): Sequence[] => sequencesOf(lessonsFor(env));
