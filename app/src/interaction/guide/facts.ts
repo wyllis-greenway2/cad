@@ -31,6 +31,19 @@ export interface Facts {
   bodies: number;
   /** the step list is showing */
   history: boolean;
+  /** an operation is open with a distance pulled (an extrusion not yet applied): a click on an empty spot applies it */
+  pending: boolean;
+  /** the list that is open (`history`, `sketches`, `bodies`, ...), or null */
+  panel: string | null;
+  /** a sketch that was made before is open to be drawn in again (its pencil in the list) */
+  editing: boolean;
+  /** the cut view is on while sketching (the body is cut along the sketch plane) */
+  cut: boolean;
+  /** two drawn circles of one sketch share a middle (the second was snapped to the first's centre) */
+  coaxial: boolean;
+  /** diameter dimensions on drawn circles, and how many of them are locked */
+  diameters: number;
+  locked: number;
   /** a number is being typed, or a handle is being dragged: nothing is put in front of the hands */
   busy: boolean;
 }
@@ -59,6 +72,19 @@ export const ACTIONS = {
   "rim.rounded": { how: "observed", where: "a Round step is added (a fillet or a chamfer)" },
   "face.sketch": { how: "observed", where: "a sketch plane is begun on a body's face" },
   "face.circle": { how: "observed", where: "a circle is added to a drawing on a body's face" },
+  "extrude.pulled": { how: "observed", where: "an operation gets a distance pulled (an extrusion is shown, not yet applied)" },
+  "op.applied": { how: "observed", where: "an operation that was open is applied (a click on an empty spot)" },
+  "sketches.open": { how: "observed", where: "the Sketches list is shown" },
+  "sketch.edit": { how: "observed", where: "a sketch made before is opened again to be drawn in" },
+  "circle.coaxial": { how: "observed", where: "a second circle is drawn with its middle on the first's" },
+  "cut.on": { how: "observed", where: "the cut view is switched on while sketching" },
+  "cut.off": { how: "observed", where: "the cut view is switched off while sketching" },
+  "diameter.set": { how: "observed", where: "a diameter dimension is added to a circle" },
+  "diameter.locked": { how: "observed", where: "a diameter dimension is locked" },
+  "extrude.again": { how: "observed", where: "a second Extrude step is added (the smaller circle pulled out of the first body)" },
+  "edit.free": { how: "observed", where: "a sketch opened again leaves its flat view, before it has a dimension" },
+  "edit.flat": { how: "observed", where: "a sketch opened again goes flat on its plane (square to it)" },
+  "edit.back": { how: "observed", where: "a sketch opened again that has a dimension leaves its flat view" },
   "history.open": { how: "observed", where: "the step list is shown" },
   "history.rename": { how: "emitted", where: "the rename intent (a step or a sketch renamed in the History list)" },
   "history.number": { how: "emitted", where: "the stepSet intent (a number of a step typed over in the History list)" },
@@ -98,6 +124,18 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (up(count(prev, "round"), count(cur, "round"))) out.push("rim.rounded");
   if (up(prev.facePlanes, cur.facePlanes)) out.push("face.sketch");
   if (!prev.history && cur.history) out.push("history.open");
+  if (up(count(prev, "extrude"), count(cur, "extrude")) && count(cur, "extrude") >= 2) out.push("extrude.again");
+  if (cur.editing && prev.straight && !cur.straight) out.push(cur.diameters === 0 ? "edit.free" : "edit.back");
+  if (cur.editing && !prev.straight && cur.straight) out.push("edit.flat");
+  if (!prev.pending && cur.pending) out.push("extrude.pulled");
+  if (prev.pending && !cur.pending) out.push("op.applied");
+  if (prev.panel !== "sketches" && cur.panel === "sketches") out.push("sketches.open");
+  if (!prev.editing && cur.editing) out.push("sketch.edit");
+  if (!prev.coaxial && cur.coaxial) out.push("circle.coaxial");
+  if (cur.sketching && prev.sketching && !prev.cut && cur.cut) out.push("cut.on");
+  if (cur.sketching && prev.sketching && prev.cut && !cur.cut) out.push("cut.off");
+  if (up(prev.diameters, cur.diameters)) out.push("diameter.set");
+  if (up(prev.locked, cur.locked)) out.push("diameter.locked");
   if (!prev.pick.whole && cur.pick.whole) out.push("body.picked");
   if (up(count(prev, "move"), count(cur, "move"))) out.push("body.moved");
   if (up(count(prev, "turn"), count(cur, "turn"))) out.push("body.turned");

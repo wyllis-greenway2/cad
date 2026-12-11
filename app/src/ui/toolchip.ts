@@ -38,6 +38,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   // the cut view on and off while sketching (`in_1377`): the same cross section as the ring's, here along the sketch plane
   const cutB = round("section", "Cross section", cutView);
   cutB.style.display = "none";
+  cutB.dataset.guidePart = "cut";
   // a plane at a distance from the sketch plane, to sketch on instead (`in_2143`): the ring's Offset plane, started from the bar
   const offsetB = round("offsetplane", "Offset plane: sketch on a plane at a distance from this one", offsetPlane);
   offsetB.style.display = "none";
@@ -45,6 +46,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   // Normal to (`in_2183`): the one operation that turns the view square to a plane, the same as the circle menu's
   const normalB = round("normalTo", "Normal to: turn the view square to the sketch plane (pressed again: the back)", normalTo);
   normalB.style.display = "none";
+  normalB.dataset.guidePart = "normalTo";
   chip.append(icon, words, options, tick, x, cutB, offsetB, normalB, sketchWords, leave);
   host.appendChild(chip);
   const tickBase = tick.style.background;

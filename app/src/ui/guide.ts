@@ -74,12 +74,12 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   const NS = "http://www.w3.org/2000/svg";
   const pulses = document.createElementNS(NS, "svg");
   pulses.dataset.guide = "pulse";
-  pulses.setAttribute("style", `${FIXED};left:0;top:0;width:100%;height:100%;z-index:14;pointer-events:none;overflow:visible;filter:drop-shadow(0 0 7px ${L.blue})`);
+  pulses.setAttribute("style", `${FIXED};left:0;top:0;width:100%;height:100%;z-index:1004;pointer-events:none;overflow:visible;filter:drop-shadow(0 0 7px ${L.blue})`);
   host.appendChild(pulses);
 
   const worldLayer = document.createElementNS(NS, "svg");
   worldLayer.dataset.guide = "world";
-  worldLayer.setAttribute("style", `${FIXED};left:0;top:0;width:100%;height:100%;z-index:13;pointer-events:none;overflow:visible;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35))`);
+  worldLayer.setAttribute("style", `${FIXED};left:0;top:0;width:100%;height:100%;z-index:1004;pointer-events:none;overflow:visible;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35))`);
   host.appendChild(worldLayer);
   let worldLit = false;
 

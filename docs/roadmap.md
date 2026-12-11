@@ -232,6 +232,7 @@ Seven tests fail the same way **before** the round limit of `in_2513`/`in_2520` 
 ## The guide (`dec_learn_guide`, `in_2579`, Handoff 2117 and 2120)
 - **Now in `app/`** (`app/src/interaction/guide/`, `ui/guide.ts`, `ui/guidedemo.ts`, `learn.ts`); **not seen in a page yet**. Ask for a targeted look (`?learn=reset` in the address; a script-driven page has it off unless `?learn=on`). Written and compiled (`npm run typecheck`), nothing else run.
 - Touches what everything shares: `main.ts` (a tap in `dispatch`, a call in `frame`, a row in the ⋯ list), `ui/ring.ts` (`level()`, `data-menu-item`), `ui/controls.ts` and `ui/panel.ts` (`data-guide-part` marks), `interaction/appmenu.ts` (a row, which a test that counts the ⋯ list's rows would notice). A testing session would show if one of them moved.
+- **Order after the first circle (`in_2588`, Handoff 2136):** rotate to 3D, extrude, click out to apply, History, Sketches, Edit, a coaxial circle, 3D, cut view, back to the plane, a diameter and its lock, 3D, cut off, extrude the small circle. Guesses to check in a page: when the extrusion's step is added, the cut view's start state, whether a typed diameter is locked at once.
 - **Trackpad, touch and pen tips are not written**: `ENVS` marks them `built: false`; `ui/guidedemo.ts` draws the mouse only.
 - The face and rim pulses read the body as a round column (`learn.ts` `column`): other bodies get a tag with no pulse.
 - `next/`'s first version (and its `dev/learn-check.ts`) is a frozen reference; no check of the guide exists for `app/`.
