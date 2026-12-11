@@ -247,7 +247,8 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
     // a body that other bodies were repeated from (a copy pasted, a linear or circular repeat) cannot go while its copies stay: they are made from it and would be left without anything to be made from (`in_2578`, `bodies-03`)
     const wholeIds = new Set(whole.map((r) => (get(r) as { id?: string }).id).filter((x): x is string => !!x));
     const allBodies = Object.values(scene.parts).filter((q) => q.kind === "body");
-    const copiedFrom = scene.steps.find((st) => st.type === "pattern" && st.parts.some((r) => r.startsWith("b/") && wholeIds.has(r.split("/")[1]!)));
+    const isCopyOf = (st: Scene["steps"][number], id: string): boolean => id === `x_${st.id}` || id.startsWith(`x_${st.id}.`); // (the bodies a repeat made are named after its step)
+    const copiedFrom = scene.steps.find((st) => st.type === "pattern" && st.parts.some((r) => r.startsWith("b/") && (r.split("/")[1] === "body" || wholeIds.has(r.split("/")[1]!))) && [...wholeIds].some((id) => !isCopyOf(st, id))); // ("body" is how a step names the one body there was when it was made)
     const blocked = copiedFrom && wholeIds.size > 0 && wholeIds.size < allBodies.length ? `its copies (step ${copiedFrom.id}) are made from it: delete the copies too, or take that step out in History first` : null;
     out.push({
       id: "delete", label: "Delete", group: "operation", dimensional: false, unit: null, parts: whole,

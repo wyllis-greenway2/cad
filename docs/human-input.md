@@ -10042,3 +10042,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2578 — 2026-12-11 — directive
 > okay lets fixed mangled typed numbers, you should be able to enter game mode while in a sketch because some people want to sketch in game mode. all you need to do is exit game mode and re ortho to the view to get back to where you were. Lets fix 3 a body step dissapearing without warning, lets do 4, lets fix 5, you shouldn't end up inside a body in ortho mode but you should be able to go inside models in 3d mode either in game view or regular, we should frame to models on load. I am confused about the unit tests? so there were 72 failures but we dont know what they were because they were thrown away?
 (answer to the ranked list of next fixes: groups 1, 3, 4 and 5 are to be fixed; group 2 is NOT to be fixed as proposed, game mode stays allowed in a sketch and the way back is to leave game mode and return to the orthographic view; in ortho the eye must never end inside a body, in 3D and game view going inside is allowed; the model is framed on load; also a question about the unit-test failures)
+
+## in_2579 — 2026-12-11 — directive
+> Yes run the targeted checks
+(answer to the question whether to run targeted page checks on the edge delete, the zero size, the paste and delete, the two Ctrl+Z cases, the ortho zoom, the file framing and the cause of `gaps-04`; taken as the go-ahead for page runs of those cases only, no test suite)

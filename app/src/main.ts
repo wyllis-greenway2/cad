@@ -294,8 +294,8 @@ async function openProjectText(text: string) {
   while (!tried.ok) { say("working out the wheel… (Esc cancels)"); await tried.ready; if (tried.cancelled()) return { ok: false as const, error: "cancelled" }; tried = sections.attempt(open); } // (a project with a worm wheel: its sections first, off the page's thread, `in_990`)
   return tried.value;
 }
-let fitUntil = 0; // (a file was opened: until then the camera comes to the whole model as soon as there is one to frame, `in_2578`)
-function adopt(session: Session, as: { name: string; id?: string } = { name: "Opened project" }) { void projects.begin(as); /* (the project left is written first, from the state still held: opening never replaces work, `dec_save_on_every_edit`) */ openingGhosts = null; engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ state = { ...createState(session), cam: state.cam }; menu.hide(); ring.hide(); fitUntil = performance.now() + 8000; dirty = true; }
+let fitUntil = 0, fitKey = "", fitSince = 0; // (a file was opened: until then the camera comes to the whole model as soon as there is one to frame, `in_2578`)
+function adopt(session: Session, as: { name: string; id?: string } = { name: "Opened project" }) { void projects.begin(as); /* (the project left is written first, from the state still held: opening never replaces work, `dec_save_on_every_edit`) */ openingGhosts = null; engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ state = { ...createState(session), cam: state.cam }; menu.hide(); ring.hide(); fitUntil = performance.now() + 30000; fitKey = ""; dirty = true; }
 // the last things done, kept so that a snapshot can show them (`in_200`): hovering is only kept as its last position
 const intentLog: unknown[] = [];
 let pointer: { x: number; y: number } | null = null;
@@ -795,7 +795,7 @@ function settleHistory() {
 }
 function frame(now: number) {
   settleHistory();
-  if (fitUntil) { if (performance.now() > fitUntil) fitUntil = 0; else if (allBounds(scene(state.session))) { fitUntil = 0; dispatch({ type: "fitAll" }); } }
+  if (fitUntil) { const b = performance.now() > fitUntil ? null : allBounds(scene(state.session)); if (performance.now() > fitUntil) fitUntil = 0; else if (b) { const key = JSON.stringify([b.centre.map((v) => Math.round(v)), Math.round(b.radius)]); if (key !== fitKey) { fitKey = key; fitSince = now; } else if (now - fitSince > 700) { fitUntil = 0; fitKey = ""; dispatch({ type: "fitAll" }); } } } // (the box of what is made is steady for a moment: a big file is made a part at a time)
   if (state.motion) { const held = motionHolds(scene(state.session), state.motion); if (held !== state.motion) { state = { ...state, motion: held }; dirty = true; } } // (what it moves was deleted or undone: the motion stops and its bar goes, `in_1129`)
   if (state.motion?.playing && now - lastPlayFrame < PLAY_FRAME_MS) { requestAnimationFrame(frame); return; }
   if (state.motion?.playing) lastPlayFrame = now;
