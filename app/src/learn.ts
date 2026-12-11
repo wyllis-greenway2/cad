@@ -2,6 +2,7 @@
 // (in the browser's storage), picks the one tag to show and tells `ui/guide.ts` what to draw; it also finds where the real parts a lesson points at are on the screen. It changes nothing in the app: it only reads, and says (`notify`) when a way of working has no tips yet.
 import type { AppState } from "./interaction/control/state.ts";
 import type { Intent } from "./shared/input.ts";
+import type { Notice } from "./interaction/notice.ts";
 import { ENVS, lessonsFor, type Env, type Lesson, type Target } from "./interaction/guide/lessons.ts";
 import { observe, type ActionId, type Facts } from "./interaction/guide/facts.ts";
 import { did as didP, fresh, known, learnedCount, load, pick, save, setMark, skip, teachable, type Progress } from "./interaction/guide/progress.ts";
@@ -97,10 +98,7 @@ export function createLearn(p: LearnParts) {
         thanks = null;
         if (progress.paused && k < teachable(list()).length) progress = { ...progress, paused: false }; // (a mark moved is a wish to learn from there)
       },
-      restart: () => {
-        progress = { ...progress, on: true, paused: false };
-        awake = true;
-      },
+      restart: () => restartLearning(),
       preview: (k) => {
         previewK = k;
       },
@@ -115,6 +113,26 @@ export function createLearn(p: LearnParts) {
       },
     },
   );
+  // the notice by the ⋯ button while learning is paused: the app's own `done` notice (`ui/notices.ts`), so it fades after a while, holds while the pointer is on it and flashes the ⋯ icon as the History icon is flashed
+  let stickerSince: number | null = null,
+    stickerHeld = 0,
+    stickerFrom: [number, number] | null = null,
+    stickerShown = false,
+    stickerFlip = false;
+  const stickerOn = (now: number): void => {
+    if (stickerSince === null) { stickerSince = now; stickerHeld = now; stickerFrom = draw.pauseAt(); }
+    const show = now - stickerHeld < settings.sketch.hiddenStayMs;
+    if (show !== stickerShown) { stickerShown = show; stickerFlip = true; }
+  };
+  const stickerOff = (): void => {
+    if (stickerSince === null && !stickerShown) return;
+    stickerSince = null;
+    if (stickerShown) { stickerShown = false; stickerFlip = true; }
+  };
+  function restartLearning(): void {
+    progress = { ...progress, on: true, paused: false };
+    awake = true;
+  }
   const guess = (): Env => seen ?? "mouse";
   function chooseEnv(env: Env): void {
     const built = ENVS.find((e) => e.id === env)?.built ?? false;
@@ -297,6 +315,11 @@ export function createLearn(p: LearnParts) {
 
   return {
     on: (): boolean => progress.on,
+    /** the notice by the ⋯ button (learning is paused), or null; `live()` says a frame must be drawn for it (it is up, or just went) */
+    notice: (): Notice | null => stickerShown ? { kind: "done", side: "menu", text: "Learning is paused", ...(stickerFrom ? { fromPage: stickerFrom } : {}), action: { label: "Restart learning here", title: "Show the tips and the bar again", intent: { type: "learnRestart" }, hold: { type: "learnHold" } } } : null,
+    live: (): boolean => { const f = stickerFlip; stickerFlip = false; return stickerShown || f; },
+    restart: (): void => restartLearning(),
+    hold: (now: number): void => { if (stickerSince !== null) stickerHeld = now; },
     /** the ⋯ list's Learn mode is lit while the guide runs (on and not paused) */
     running: (): boolean => progress.on && !progress.paused,
     /** the ⋯ list's Learn mode: running, it is turned off; off or paused, it is turned on again, with the bar across the top */
@@ -342,7 +365,7 @@ export function createLearn(p: LearnParts) {
         draw.pulse([], 0);
         draw.world(null);
         draw.ask(false, guess(), progress.env);
-        draw.sticker(false);
+        stickerOff();
         current = null;
         return;
       }
@@ -352,12 +375,12 @@ export function createLearn(p: LearnParts) {
         draw.pulse([], 0);
         draw.world(null);
         draw.ask(false, guess(), progress.env);
-        draw.sticker(true);
+        stickerOn(now);
         current = null;
         thanks = null;
         return;
       }
-      draw.sticker(false);
+      stickerOff();
       if (!awake) {
         if (progress.learned.length === 0 || progress.env === null || progress.paused || pick(progress, list(), facts)) awake = true;
         else {

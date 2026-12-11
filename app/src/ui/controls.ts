@@ -64,6 +64,8 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     listOpen(name: string | null) { for (const l of lists) { const on = name === "history" || name === "bodies" || name === "sketches"; if (l.b.dataset.on !== (on ? "1" : "")) { l.b.dataset.on = on ? "1" : ""; turn(l.b, on, l.name, l.title); } } },
     /** The History icon flashes for a moment (`in_2001`): something was just put in the list it opens. It begins as the notice arrives under it. */
     flashList() { for (const l of lists) (l.b as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: "0 0 0 0 rgba(26,184,179,0)", background: "#fff" }, { boxShadow: "0 0 0 6px rgba(26,184,179,.35)", background: "#bfe9e7" }, { boxShadow: "0 0 0 12px rgba(26,184,179,0)", background: "#fff" }], { duration: 1300, iterations: 2, delay: 800, easing: "ease-in-out" }); }, // (twice, slowly, `in_2003`)
+    /** The ⋯ button flashes the way the History icon does: the notice beside it is about it (learning paused, restart there). */
+    flashMenu() { (menu as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: "0 0 0 0 rgba(26,184,179,0)", background: "#fff" }, { boxShadow: "0 0 0 6px rgba(26,184,179,.35)", background: "#bfe9e7" }, { boxShadow: "0 0 0 12px rgba(26,184,179,0)", background: "#fff" }], { duration: 1300, iterations: 2, delay: 800, easing: "ease-in-out" }); },
     menuOpen(on: boolean) { const t = on ? "cross" : "more"; if (menu.dataset.icon !== t) { menu.dataset.icon = t; turn(menu, on, "more", "Settings and options"); } },
     /** A ring round the button of the axis the selected plane lies across (`in_299`); the colour of the buttons is the view's (`facing`). */
     hint(hint: { axis: "X" | "Y" | "Z"; sign: 1 | -1 } | null) {

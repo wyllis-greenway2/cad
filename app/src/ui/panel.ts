@@ -185,7 +185,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         else if ((p.kind === "history" || p.kind === "sketches") && r.pickId) { row.title = "Select what is drawn in this sketch"; row.addEventListener("click", () => h.row(r.pickId!, "pick")); } // (a sketch's own row, `dec_normal_cad_sketches` stage 7)
         else if (p.kind === "history" && !isBody) { row.title = r.future ? "A step that comes after: go to it" : "Choose this step: what it is about is lit"; row.addEventListener("click", () => (r.future ? h.go(row.dataset.step ?? r.id) : h.row(r.id, "select"))); } // (a step's row is chosen, and what it is about is lit; the bar and the pencil are what go to it, `in_2007`)
         if (r.current) label.style.fontWeight = "600";
-        if (r.flash) (row as { animate?: HTMLElement["animate"] }).animate?.([{ background: "#1ab8b3" }, { background: r.active || r.current ? ROW_LIT : "transparent" }], { duration: 800, easing: "ease-out" }); // (its thing was just changed, `in_2014`)
+        if (r.flash) { (row as { animate?: HTMLElement["animate"] }).animate?.([{ background: "#1ab8b3" }, { background: r.active || r.current ? ROW_LIT : "transparent" }], { duration: 800, easing: "ease-out" }); (row as { scrollIntoView?: HTMLElement["scrollIntoView"] }).scrollIntoView?.({ block: "nearest" }); } // (its thing was just changed, `in_2014`)
         body.appendChild(row);
         if (r.open && r.fields) {
           const box = document.createElement("div");

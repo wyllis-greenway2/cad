@@ -244,20 +244,6 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   stop(card);
   host.appendChild(card);
 
-  // the sticker that stands by the ⋯ button while learning is paused: the same pieces as the notice that says a sketch was put away (`ui/notices.ts`: the dark pill, its arrow at the icon, the teal button, the slide in from where the thing was), pointing at the ⋯ button
-  const sticker = document.createElement("div");
-  sticker.dataset.guide = "sticker";
-  sticker.style.cssText = PILL + `;display:none;top:${ICON_AT.top + 2}px;right:${ICON_AT.side + ICON_AT.size + 12}px;max-width:80vw;overflow:visible;z-index:12`;
-  const sArrow = document.createElement("div");
-  sArrow.style.cssText = "position:absolute;right:-7px;top:11px;width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-left:8px solid rgba(32,34,38,.92)";
-  const sText = document.createElement("span"),
-    sButton = document.createElement("span");
-  sText.textContent = "Learning is paused";
-  sticker.append(sText, sButton, sArrow);
-  choiceRow(sButton, [{ id: "go", text: "Restart learning here", title: "Show the tips and the bar again", on: true }], () => on.restart());
-  sticker.addEventListener("pointerdown", (e) => e.stopPropagation());
-  host.appendChild(sticker);
-  let stuck = false;
 
   return {
     /** the tag now (null: none), after `fade` of it is to be seen */
@@ -309,20 +295,8 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       worldLit = svg !== null;
       worldLayer.innerHTML = svg ?? "";
     },
-    /** the sticker by the ⋯ button (learning is paused): shown, or put away */
-    sticker(show: boolean): void {
-      if (show === stuck) return;
-      stuck = show;
-      sticker.style.display = show ? "flex" : "none";
-      if (!show) return;
-      sticker.style.top = `${ICON_AT.top + 2}px`;
-      const from = lastPause;
-      if (from && from.width > 0) { // (it comes from where the Pause button was, to its place by the ⋯ button)
-        const box = sticker.getBoundingClientRect(),
-          [dx, dy] = [from.left + from.width / 2 - (box.left + box.width / 2), from.top + from.height / 2 - (box.top + box.height / 2)];
-        (sticker as { animate?: HTMLElement["animate"] }).animate?.([{ transform: `translate(${Math.round(dx)}px, ${Math.round(dy)}px) scale(.85)`, opacity: 0.2 }, { transform: `translate(${Math.round(dx)}px, ${Math.round(dy)}px) scale(1)`, opacity: 1, offset: 0.25 }, { transform: "none", opacity: 1 }], { duration: 900, easing: "ease-out" });
-      }
-    },
+    /** where the Pause button stands on the page: the notice by the ⋯ button slides in from there */
+    pauseAt(): [number, number] | null { const r = lastPause; return r && r.width > 0 ? [r.left + r.width / 2, r.top + r.height / 2] : null; },
     /** the pulse over real parts: the shapes now, and how strong it is (0 to 1) */
     pulse(shapes: readonly Shape[], strength: number): void {
       if (!shapes.length && !lit) return;

@@ -314,8 +314,9 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
       if (i.kind === "sections") return { ...s, op: setSections(s.op, (sectionsOf(s.op) % 8) + 1) };
       return { ...s, op: { ...s.op, variable: i.kind === "variable", twoDist: i.kind === "twoDistances", ...(i.kind === "twoDistances" ? { mode: "chamfer" as const } : {}), varField: 0 } };
     }
-    case "showHidden": return s.sketchHid ? { ...s, panel: s.panel === "sketches" ? "sketches" : "history", showSketch: s.sketchHid.step, sketchHid: null } : s; // (Show on the notice: the list is opened, and the sketch is shown through its step, its row's eye on, `in_1997`)
+    case "showHidden": return s.sketchHid ? { ...s, panel: "sketches", showSketch: s.sketchHid.step, rowFlash: { ids: [`sk:${s.sketchHid.sketch}`, s.sketchHid.step], at: env.now }, sketchHid: null } : s; // (the Sketches list, with its row flashing and scrolled to; Show on the notice: the list is opened, and the sketch is shown through its step, its row's eye on, `in_1997`)
     case "holdHidden": return s.sketchHid && s.sketchHid.said !== null ? { ...s, sketchHid: { ...s.sketchHid, said: env.now } } : s;
+    case "learnRestart": case "learnHold": return s; // (the guide's notice by the ⋯ button: `main.ts` answers them before this)
     case "holdFlash": return s.flash ? { ...s, flash: { ...s.flash, at: env.now - settings.flash.holdMs } } : s;
     case "group": return doGroup(s);
     case "ungroup": return doUngroup(s);
