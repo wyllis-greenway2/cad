@@ -910,15 +910,15 @@ const faceParams = (op: Op): Record<string, number> => {
 };
 
 /** How the body is turned now: every rotate step so far, one after another (a move or a push does not change it). */
-function bodyTurn(scene: Scene): Mat3 {
+function bodyTurn(scene: Scene, part?: Ref): Mat3 {
   let m: Mat3 = IDENTITY;
-  for (const st of scene.steps) if (st.type === "rotate") m = then(m, st.params.dx !== undefined ? aboutDir([Number(st.params.dx), Number(st.params.dy), Number(st.params.dz)], Number(st.params.value ?? 0)) : about(Number(st.params.axis ?? 0) as 0 | 1 | 2, Number(st.params.value ?? 0)));
+  for (const st of scene.steps) if (st.type === "rotate" && (part === undefined || st.parts.includes(part))) m = then(m, st.params.dx !== undefined ? aboutDir([Number(st.params.dx), Number(st.params.dy), Number(st.params.dz)], Number(st.params.value ?? 0)) : about(Number(st.params.axis ?? 0) as 0 | 1 | 2, Number(st.params.value ?? 0)));
   return m;
 }
 /** The three angles of the body's turn, with the turn being dragged or typed on top of it (what the bubble shows and sets). */
 export function turnAngles(scene: Scene, op: Op): Angles {
   const live = valueOf(op);
-  const now = op.target === "plane" ? planeTurn(scene, op) : bodyTurn(scene);
+  const now = op.target === "plane" ? planeTurn(scene, op) : bodyTurn(scene, op.parts.length === 1 ? op.parts[0] : undefined); // (a turn of one body is not another body's turn, `in_2582`)
   return anglesOf(live !== null && (op.target === "body" || op.target === "plane") ? then(now, op.frame ? aboutDir(axisVec(op), live) : about(op.axis, live)) : now);
 }
 /** How a drawn figure's plane is turned: the turn that takes the world axes onto its directions (its first, its second and its normal). */
@@ -1031,9 +1031,10 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
   }
   if (op.kind === "rotate" && op.target === "body" && op.rot.some((t) => typedNumber(t) !== null)) {
     // angles typed in the bubble: the body is turned to exactly those (as three turns about X, Y, Z that go from how it is turned now), one command
-    const id = nextId(scene, "s");
+    let id = nextId(scene, "s");
+    for (let n = scene.counter + 1; scene.steps.some((x) => x.id.startsWith(id)); ) id = formatId("s", ++n); // (the turns of the body before this one in a several-body turn use that id, `in_2582`)
     const pivot: Record<string, number> = op.pivot ? { px: op.pivot[0], py: op.pivot[1], pz: op.pivot[2] } : {};
-    const steps = stepsBetween(bodyTurn(scene), rotTarget(scene, { ...op, value: null, typed: "" }));
+    const steps = stepsBetween(bodyTurn(scene, op.parts.length === 1 ? op.parts[0] : undefined), rotTarget(scene, { ...op, value: null, typed: "" }));
     if (!steps.length) return null;
     const follow: Record<string, number> = op.pivot ? { follow: 1 } : {};
     return { type: "batch", commands: [...steps.map((t, k): Command => ({ type: "addStep", step: { id: `${id}${"xyz"[t.axis]}${k}`, type: "rotate", parts: op.parts, params: { axis: t.axis, value: t.angle, ...pivot, ...follow } } })), ...(op.pivot ? carrySketches(scene, steps.map((t) => ({ axis: t.axis, angle: t.angle })), [0, 0, 0], op.pivot, 1, op.carryOnly) : [])] };

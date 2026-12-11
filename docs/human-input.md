@@ -10086,3 +10086,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2582 — 2026-12-11 — directive
 > go ahead
 (answer to "Should I go ahead, or would you rather start with another group?" after the list of what is left of the walkthrough's majors: the group of wrong-body and wrong-axis edits, `bodies-01`, `bodies-02`, `solids-fillet-prompt-typed-moves-body`, `inspect-fastener-typed-number-resizes-body`; a go-ahead to fix them, not to run any check)
+
+## in_2583 — 2026-12-11 — directive
+> yes run the targeted checks
+(answer to the question whether to run targeted page checks on the four wrong-body and wrong-axis cases, the fastener panel's Enter and the undo of a several-body turn; taken as the go-ahead for page runs of those cases only, no test suite)
