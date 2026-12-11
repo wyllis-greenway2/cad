@@ -10102,3 +10102,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2586 — 2026-12-11 — directive
 > for your sketching questions, what is a polyline? also, no we should never auto apply constraints, we only offer suggested constraints and the user can apply if they want. Okay lets fix sketch problems you found 1 2 and 3
 (answer to the two open sketch questions, with the directive that constraints are never applied on their own, only offered; and the go-ahead to fix `sketch-dimension-type-refused`, `gaps-05` and `gaps-06`)
+
+## in_2587 — 2026-12-11 — directive
+> yes run the targeted checks
+(answer to the question whether to run targeted page checks on the three sketch fixes of Handoff 2129: Dimension then a typed number, the ring's Sketch item with a figure selected, and the partial cut of `gaps-06`; page runs of those cases only, no test suite)
