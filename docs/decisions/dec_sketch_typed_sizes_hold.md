@@ -16,7 +16,10 @@ From the walkthrough's sketch group (the human said to fix it, `in_2584`): `sket
 2. **A line has two fields, Length and Angle** (degrees from the plane's first axis, counter-clockwise). Tab goes from one to the other, as in the rectangle; before, Tab did nothing and the digits of the two numbers ran together. A typed angle alone keeps the length the pointer gives. The angle is not made a constraint (nothing to measure it against yet).
 3. **An offset that reaches past the middle of the figure makes nothing and says so** ("that offset leaves nothing of the figure…"): every side of the offset outline must still run the way the side it came from ran, which the sign of the area alone did not see when both sizes were passed.
 
-**Not done, and why (for the human):** `sketch-line-no-chain` asks for a polyline (each click goes on from the last); `in_150` chose the other way (a click on a vertex goes on, anything else drops the mode), and `sketch-drag-closed-not-joined` runs against `dec_hints_place_only`. Both are questions, not fixes.
+4. **A number typed for a part that already holds that dimension changes the dimension** (`sketch-dimension-type-refused`, `in_2586`): the Dimension item locks the measure at once, and the number typed next is its new value (`setRelationValue`), not a second constraint that the first one refuses (`actions.ts`, the `run` of a dimensional row).
+5. **The Sketch item of the ring, chosen while a figure of the open sketch is selected, goes on in that sketch** (`gaps-05`, `in_2586`): the open sketch is closed when its plane is left, and the plane of the figure's face is the same plane under another name (`controller.ts`).
+
+**Not done, and why (for the human):** `sketch-line-no-chain` (the human asked what a polyline is, `in_2586`, and has not yet chosen) asks for a polyline (each click goes on from the last); `in_150` chose the other way (a click on a vertex goes on, anything else drops the mode), and `sketch-drag-closed-not-joined` runs against `dec_hints_place_only`. Both are questions, not fixes.
 
 ## Rationale
 

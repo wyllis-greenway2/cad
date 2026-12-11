@@ -115,6 +115,9 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
       spot: () => row.spot?.(ctx, sel) ?? null,
       run: (value) => {
         const v = value ?? row.measure?.(ctx, sel) ?? undefined;
+        // a number typed for a part that already holds this dimension changes that dimension (the Dimension item locks the measure at once, and the number typed next is its new value, not a second constraint that the first refuses, `sketch-dimension-type-refused`, `in_2586`)
+        const had = dimensional && value !== undefined && v !== undefined ? scene.relations.find((r) => r.kind === row.id && r.value !== undefined && r.parts.length === sel.length && sel.every((q) => r.parts.includes(q))) : undefined;
+        if (had && v !== undefined) return { type: "setRelationValue", id: had.id, value: v, locked: true };
         const rel: Relation = {
           id: nextId(scene, "r"),
           kind: row.id,
