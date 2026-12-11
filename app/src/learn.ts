@@ -55,6 +55,16 @@ export function createLearn(p: LearnParts) {
   addEventListener("pointerdown", () => (down = true), { capture: true, passive: true });
   addEventListener("pointerup", () => (orbit = pan = 0), { capture: true, passive: true }); // (a drag counts as one: twitches over an afternoon do not add up)
   for (const ev of ["pointerup", "pointercancel", "blur"] as const) addEventListener(ev, () => (down = false), { capture: true, passive: true });
+  // what the person works with is found out, not asked: a finger or a pen says so by its first press, a wheel of fine steps is a trackpad, the rest is a mouse (the ⋯ bar's name of it can change it)
+  let seen: Env | null = matchMedia?.("(pointer: coarse)").matches ? "touch" : null,
+    firstAt = performance.now();
+  addEventListener("pointerdown", (e) => { if (e.pointerType === "touch" || e.pointerType === "pen") seen = e.pointerType === "pen" ? "pen" : "touch"; else if (e.pointerType === "mouse" && seen === null) seen = "mouse"; }, { capture: true, passive: true });
+  addEventListener("wheel", (e) => {
+    const we = e as WheelEvent & { wheelDeltaY?: number },
+      fine = e.deltaMode === 0 && (e.deltaX !== 0 || (we.wheelDeltaY !== undefined ? we.wheelDeltaY % 120 !== 0 : !Number.isInteger(e.deltaY))); // (a wheel's notch is a whole step of 120; a trackpad's scroll is fine and often sideways too)
+    if (fine && seen !== "touch" && seen !== "pen") seen = "trackpad";
+    else if (!fine && seen === null) seen = "mouse";
+  }, { capture: true, passive: true });
   const ringOf = (level: string): RingItem[] => p.ringItems(level);
   const draw = createGuide(
     p.host,
@@ -81,12 +91,7 @@ export function createLearn(p: LearnParts) {
         thanks = null;
         if (progress.paused && k < teachable(list()).length) progress = { ...progress, paused: false }; // (a mark moved is a wish to learn from there)
       },
-      chooseEnv(env) {
-        const built = ENVS.find((e) => e.id === env)?.built ?? false;
-        asking = false;
-        progress = { ...progress, env, paused: !built };
-        if (!built) p.notify(`The tips for ${ENVS.find((e) => e.id === env)?.label.toLowerCase()} are not written yet. Choose Mouse in the bar to see the mouse tips.`);
-      },
+      chooseEnv: (env) => chooseEnv(env),
       changeEnv() {
         asking = true;
         progress = { ...progress, env: null };
@@ -97,7 +102,19 @@ export function createLearn(p: LearnParts) {
       },
     },
   );
-  const guess = (): Env => (matchMedia?.("(pointer: coarse)").matches ? "touch" : "mouse");
+  const guess = (): Env => seen ?? "mouse";
+  /** the way of working is taken from what was seen, once there is something to go on (a press or a wheel), or after a few seconds as a mouse */
+  const detect = (now: number): void => {
+    if (progress.env === null && !asking && !progress.paused) {
+      if (seen !== null || now - firstAt > 4000) chooseEnv(guess());
+    } else if (progress.env === "mouse" && seen === "trackpad" && progress.learned.length === 0) chooseEnv("trackpad"); // (a trackpad's scroll shows after a mouse was thought: nothing is learned yet, so it is changed)
+  };
+  function chooseEnv(env: Env): void {
+    const built = ENVS.find((e) => e.id === env)?.built ?? false;
+    asking = false;
+    progress = { ...progress, env, paused: !built };
+    if (!built) p.notify(`The tips for ${ENVS.find((e) => e.id === env)?.label.toLowerCase()} are not written yet. Choose Mouse in the bar to see the mouse tips.`);
+  }
   const strength = (now: number) => L.pulseLow + (L.pulseHigh - L.pulseLow) * (0.5 - 0.5 * Math.cos((2 * Math.PI * now) / L.pulseMs));
   const did = (a: ActionId): void => {
     progress = didP(progress, list(), a);
@@ -234,7 +251,8 @@ export function createLearn(p: LearnParts) {
     tap(i: Intent): void {
       if (i.type === "orbit") {
         orbit += Math.hypot(i.dx, i.dy);
-        if (orbit > L.scrollPx && !p.state().drag) did("view.orbit");
+        const d = p.state().drag;
+        if (orbit > L.scrollPx && (!d || "camera" in d)) did("view.orbit");
       } else if (i.type === "pan") {
         pan += Math.hypot(i.dx, i.dy);
         if (pan > L.scrollPx) did("view.pan");
@@ -268,7 +286,8 @@ export function createLearn(p: LearnParts) {
         total = teachable(lessons).length;
       draw.bar({ paused: progress.paused, env: progress.env, done: learnedCount(progress, lessons), total, names: teachable(lessons).map((l) => l.name) });
       // not asked yet how the person works: ask once, after a moment, unless they put it off
-      const ask = progress.env === null && (asking || (!progress.paused && now > 1500));
+      detect(now);
+      const ask = progress.env === null && asking; // (the card only when the person asks to change it)
       draw.ask(ask, guess(), progress.env);
       if (ask || progress.paused || !lessons.length) {
         draw.tag(null, false);
