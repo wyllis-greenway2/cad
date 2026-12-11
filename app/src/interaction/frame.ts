@@ -1003,7 +1003,7 @@ function litFace(s: AppState, drawn: KernelResult["mesh"]): ToolFrame | null {
 const litShape = new WeakMap<object, { n: string; tris: number[]; lines: number[] }>();
 function movedSheet(tris: readonly number[], lines: readonly number[], n: Vec3, by: number): ToolFrame {
   const moved = (l: readonly number[]) => (by === 0 ? Float32Array.from(l) : Float32Array.from(l, (x, i) => x + n[i % 3]! * by));
-  return { kind: "add", positions: new Float32Array(0), lines: new Float32Array(0), moving: moved(tris), movingLines: moved(lines), mode: "boolean", base: null, drop: null, dropKey: "" };
+  return { kind: "add", positions: new Float32Array(0), lines: new Float32Array(0), moving: moved(tris), movingLines: moved(lines), mode: "boolean", base: null, drop: null, dropKey: "", through: true };
 }
 
 let flatFaceMemo: { scene: Scene; key: string; tris: number[]; rim: [Vec3, Vec3][] } | null = null;

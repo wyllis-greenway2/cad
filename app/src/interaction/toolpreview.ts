@@ -26,6 +26,8 @@ export interface ToolFrame extends ToolShape {
   /** the old body's outline lines that lie where the tool stands on it (the old face's outline), which are not edges of the result (a pull stands on them, a push takes them away): a line is left out when both its ends satisfy this; `dropKey` tells one from another */
   drop: ((x: number, y: number, z: number) => boolean) | null;
   dropKey: string;
+  /** the moving surface is drawn through whatever is in front of it, and only where it faces the eye (the lit face of a pull drawn from the kernel's answers, `in_2554`) */
+  through?: true;
 }
 
 /** the points on the plane of a face and over its footprint (a hair out) */

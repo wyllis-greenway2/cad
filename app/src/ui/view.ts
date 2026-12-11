@@ -67,6 +67,36 @@ export function createView(host: HTMLElement) {
   let lastMesh: BodyMesh | null = null;
   let size = { w: 1, h: 1 };
 
+  // The body of the last kernel answer, fading out over the new one while a face is pulled (`in_2554`): the kernel answers a few times a second and each answer replaced the picture at once. The old body is drawn again after the
+  // picture, in a pass of its own (its own depth, so it hides itself rightly), at an opacity that falls to nothing in `settings.preview.fadeMs`; then the lit face and the arrow are drawn again over it, so they stay sharp.
+  const FADE_LAYER = 1, SHARP_LAYER = 2;
+  scene3.traverse((o) => { if ((o as THREE.Light).isLight) { o.layers.enable(FADE_LAYER); o.layers.enable(SHARP_LAYER); } });
+  let bodyFade: { depth: THREE.Mesh; colour: THREE.Mesh; at: number | null } | null = null;
+  const endBodyFade = (): void => { if (!bodyFade) return; scene3.remove(bodyFade.depth, bodyFade.colour); bodyFade.depth.geometry.dispose(); (bodyFade.depth.material as THREE.Material).dispose(); (bodyFade.colour.material as THREE.Material).dispose(); bodyFade = null; };
+  function startBodyFade(old: BodyMesh): void {
+    if (!bodyMat) return;
+    endBodyFade();
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(old.vertices, 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(old.normals, 3));
+    g.setIndex(new THREE.BufferAttribute(old.triangles, 1));
+    const depth = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.FrontSide }));
+    const cm = bodyMat.clone(); cm.transparent = true; cm.depthWrite = false; cm.side = THREE.FrontSide; cm.depthFunc = THREE.LessEqualDepth;
+    const colour = new THREE.Mesh(g, cm);
+    for (const o of [depth, colour]) { o.frustumCulled = false; o.raycast = () => {}; o.layers.set(FADE_LAYER); }
+    colour.renderOrder = 1;
+    scene3.add(depth, colour);
+    bodyFade = { depth, colour, at: null };
+  }
+  /** True while a body is fading (the page keeps drawing). */
+  function pullFadeTick(nowMs: number): boolean {
+    if (!bodyFade) return false;
+    bodyFade.at ??= nowMs;
+    const k = 1 - (nowMs - bodyFade.at) / settings.preview.fadeMs;
+    if (k <= 0 || !toolPass.through()) { endBodyFade(); return false; }
+    (bodyFade.colour.material as THREE.Material).opacity = k * k * (3 - 2 * k); // (eased: no step at either end)
+    return true;
+  }
   /** Rebuild what is drawn from the scene (called when the scene changes). */
   function setScene(s: Scene, mesh: BodyMesh | null) {
     if (s === lastScene) return;
@@ -86,6 +116,7 @@ export function createView(host: HTMLElement) {
     lastScene = s;
     sceneStamp++;
     occluders = null;
+    if (mesh && lastMesh && mesh !== lastMesh && toolPass.through() && settings.preview.fadeMs > 0 && lastMesh.triangles.length <= 600000) startBodyFade(lastMesh);
     lastMesh = mesh;
     const built = buildContent(content, s, mesh, pen, envMap);
     bodyMat = built ? built.material : null;
@@ -646,11 +677,28 @@ export function createView(host: HTMLElement) {
     fill.position.set(...eye);
     pen.setSize(size.w, size.h);
     toolPass.prepare(active, !clips.length && !bodyMatrix);
+    const fading = !!bodyFade && toolPass.through();
+    if (fading) toolPass.group.visible = false; // (the lit face is drawn once, after the fading body: twice would show it stronger while the fade lasts)
     renderer.render(scene3, active);
+    toolPass.group.visible = true;
     toolPass.finish(active);
+    if (bodyFade) {
+      const ac = renderer.autoClear;
+      renderer.autoClear = false;
+      renderer.clearDepth();
+      active.layers.set(FADE_LAYER);
+      renderer.render(scene3, active);
+      // the lit face and the arrow again, over the fading body
+      toolPass.group.traverse((o) => o.layers.enable(SHARP_LAYER)); gizmo.traverse((o) => o.layers.enable(SHARP_LAYER));
+      renderer.clearDepth();
+      active.layers.set(SHARP_LAYER);
+      renderer.render(scene3, active);
+      active.layers.set(0);
+      renderer.autoClear = ac;
+    }
   }
   resize();
   /** The tool of a pending pull or push (`dec_tool_preview`): drawn with the body as it was; null clears it. */
   function setTool(t: ToolFrame | null) { toolPass.set(t); edgeDropper?.(t ? t.drop : null, t ? t.dropKey : ""); }
-  return { rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setSketchThrough, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setSketchThrough, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

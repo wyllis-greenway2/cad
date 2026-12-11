@@ -135,9 +135,12 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
     lineMat.clippingPlanes = null;
     if (!t) return;
     sel.visible = true; selLines.visible = true;
+    // the lit face of a pull drawn from the kernel's answers (`in_2554`): seen through the body, which is some way behind the arrow (a push takes the face under the old surface until the next answer), and only where it faces the eye
+    const thr = !!t.through;
+    if (selMat.depthTest === thr) { selMat.depthTest = !thr; selMat.side = thr ? S.FrontSide : S.DoubleSide; selMat.needsUpdate = true; selLineMat.depthTest = !thr; selLineMat.needsUpdate = true; }
     const b = body();
     const boolean = t.mode === "boolean";
-    xray.visible = !seen; xrayLines.visible = !seen; // (blue only when none of the moving surface is seen)
+    xray.visible = !seen && !thr; xrayLines.visible = !seen && !thr; // (blue only when none of the moving surface is seen)
     lines.visible = boolean;
     if (boolean && t.kind === "add") {
       solid.visible = true;
@@ -198,5 +201,5 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
     armedNow = false;
   }
   const clear = () => { set(null); dropQuery(); dispose(movingGeo); dispose(movingLineGeo); dispose(toolGeo); dispose(lineGeo); dispose(baseGeo); toolGeo = lineGeo = baseGeo = null; baseOf = null; };
-  return { set, prepare, finish, clear, active: () => !!tool };
+  return { set, prepare, finish, clear, active: () => !!tool, through: () => !!tool?.through, group };
 }

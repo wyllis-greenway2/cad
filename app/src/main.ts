@@ -821,6 +821,7 @@ function frame(now: number) {
     view.setPreview(f.preview, state.cam);
     sketchFading = view.fadeTick(now, f.fadeHold);
     if (view.bodyFadeTick(now)) sketchFading = true; // (a body just hidden or shown, `in_2005`)
+    if (view.pullFadeTick(now)) sketchFading = true; // (the last kernel answer's body fading over the new one while a face is pulled, `in_2554`)
     view.setGizmo(f.gizmo, state.cam);
     panesFading = view.setPanes(f.panes);
     view.setBodyFade(f.fadeBody);
