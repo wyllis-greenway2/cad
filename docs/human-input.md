@@ -10232,3 +10232,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2619 — 2026-12-11 — directive
 > The edit your sketch animation doesn't make any sense because it shows an animation of editing a diameter? why is this used everywhere is this diameter edit like some default animation?
+
+## in_2620 — 2026-12-11 — directive
+> Something is wrong with the coaxial constraint, it fades away and never comes back when you click the sketch, the sketch is always supposed to remember its suggested cosntraints because the cosntraint system always recognizes what can be done when a sketch part is selected. So this feels like duplicate code and like this constraint isn't really in our normal constraint system at all? Also why was the coaxial or concentric whatever you want to call it never in there anyway? The system was supposed to auto recognize and apply all constraints that have a snap, and the concentric has a snap? Go take a moment to look at how the constraint system is supposed to work

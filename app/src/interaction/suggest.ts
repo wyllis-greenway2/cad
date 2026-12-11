@@ -271,6 +271,9 @@ function touchingCircles(scene: Scene, circle: Extract<Scene["parts"][string], {
     const b = circleOf(get, p.ref);
     if (!b) continue;
     const d = Math.hypot(a.center[0] - b.center[0], a.center[1] - b.center[1], a.center[2] - b.center[2]);
+    // two drawn circles whose centres are one point (or nearly): "concentric" is offered for a selection, as the snap offered it when the centre was put there (`in_2620`; `snapmap.ts` says it is by snap and by near)
+    if (d <= Math.max(settings.sketch.nearFrac * Math.min(a.radius, b.radius), tol) && circle.center !== p.center && !scene.relations.some((r) => r.kind === "concentric" && r.parts.includes(circle.ref) && r.parts.includes(p.ref)))
+      out.push({ id: `near:concentric:${p.ref}`, label: "Concentric: the circle whose centre is close", corners: [], target: p.ref, kind: "concentric", g: d });
     const g = Math.min(Math.abs(d - (a.radius + b.radius)), Math.abs(d - Math.abs(a.radius - b.radius)));
     if (!(g <= Math.max(settings.sketch.nearFrac * Math.min(a.radius, b.radius), tol))) continue;
     if (scene.relations.some((r) => r.kind === "tangent" && r.parts.includes(circle.ref) && r.parts.includes(p.ref))) continue;
