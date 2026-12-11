@@ -195,7 +195,7 @@ test("the frame says what to draw: the cursor, the body, the selection; the smal
 });
 
 test("the ⋯ list always has every row, dimmed when one cannot be used, and ends with the settings page (`in_661`)", () => {
-  assert.deepEqual(appRows().map((r) => r.id), ["import", "export", "fabricate", "settings", "build"]); // (no Save, Open, Restore session or Share state: Import and Export take every file in and out, `in_1083`; the laser is under Fabricate)
+  assert.deepEqual(appRows().map((r) => r.id), ["import", "export", "projects", "fabricate", "settings", "build"]); // (Projects: the list of projects kept, `dec_save_on_every_edit`; no Save, Open, Restore session or Share state: Import and Export take every file in and out, `in_1083`; the laser is under Fabricate)
   assert.deepEqual(settingsRows().map((r) => r.id), ["parameters", "settingspage", "clearAnswers"], "Clear cache is in the Settings list (`in_2147`)");
   assert.deepEqual(appRows().filter((r) => !r.enabled).map((r) => r.id), ["build"], "dimmed, not left out");
   assert.ok(appRows().filter((r) => !r.enabled).every((r) => r.why), "each dimmed row says why when it is pressed");
