@@ -107,6 +107,9 @@ export type Intent =
   /** the notice that a step put its sketch away (`in_1997`): Show opens the History list with that sketch shown again; the pointer on the notice keeps it */
   | { type: "showHidden" }
   | { type: "holdHidden" }
+  /** the notice by the ⋯ button that says learning is paused (`dec_learn_guide`): Restart goes on; the pointer on it keeps it from fading */
+  | { type: "learnRestart" }
+  | { type: "learnHold" }
   | { type: "stepEdit"; id: string | null }
   | { type: "stepInsert" }
   | { type: "stepSet"; id: string; key: string; value: number }

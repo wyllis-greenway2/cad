@@ -33,6 +33,10 @@ export function factsOf(s: AppState, ring: Facts["ring"]): Facts {
   const sel = selection(s.session).map((r) => sc.parts[r]).filter((p) => !!p),
     steps: StepFact[] = sc.steps.map((st) => ({ id: st.id, kind: KIND[st.type] ?? st.type }));
   const g = gizmoOf(s);
+  const drawn = parts.filter((p) => p.kind === "circle" && p.origin === "drawn" && !p.derived) as Extract<(typeof parts)[number], { kind: "circle" }>[];
+  const at = (c: (typeof drawn)[number]) => { const q = sc.parts[c.center]; return q && q.kind === "corner" ? q.at : null; };
+  const coaxial = drawn.some((a, i) => drawn.some((b, j) => j > i && a.sketch === b.sketch && Math.abs(a.radius - b.radius) > 1e-6 && (() => { const x = at(a), y = at(b); return !!x && !!y && Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 1e-6; })()));
+  const diam = sc.relations.filter((r) => r.kind === "diameter" && r.parts.length === 1 && sc.parts[r.parts[0]!]?.kind === "circle");
   return {
     ring,
     straight: s.cam.straight || Math.abs(s.cam.elevation) > 1.45 || (!!s.sketchOn && Math.abs(dot(normalize(offsetOf(s.cam)), s.sketchOn.n)) > 0.97), // (a flat view: straight, or looking straight along a world axis, or square to the plane being sketched on)
@@ -51,6 +55,13 @@ export function factsOf(s: AppState, ring: Facts["ring"]): Facts {
     steps,
     bodies,
     history: s.panel === "history",
+    pending: !!s.op && (s.op.value !== null || s.op.typed !== ""),
+    panel: s.panel ?? null,
+    editing: !!s.sketchOn?.edit,
+    cut: !!s.sketchOn && !s.sketchOn.off,
+    coaxial,
+    diameters: diam.length,
+    locked: diam.filter((r) => r.locked).length,
     busy: !!s.drag || s.fieldFocus,
   };
 }

@@ -631,6 +631,8 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }) {
 }
 function dispatch(i: Intent, again = false) {
   if (!again) { logIntent(i); learn.tap(i); }
+  if (i.type === "learnRestart") { learn.restart(); dirty = true; return; } // (the notice by the ⋯ button, `dec_learn_guide`)
+  if (i.type === "learnHold") { learn.hold(performance.now()); return; }
   if (i.type === "save") { void exportDialogFlow(); return; } // (Save and Open are Export and Import: every file going out or coming in, `in_1083`)
   if (i.type === "open") { void importDialogFlow(); return; }
   if (i.type === "menuTurn") { if (ring.open) ring.turn(i.dx, i.dy); dirty = true; return; }
@@ -811,6 +813,7 @@ function settleHistory() {
 function frame(now: number) {
   settleHistory();
   learn.frame(now);
+  if (learn.live()) dirty = true;
   if (fitUntil) { const b = performance.now() > fitUntil ? null : allBounds(scene(state.session)); if (performance.now() > fitUntil) fitUntil = 0; else if (b) { const key = JSON.stringify([b.centre.map((v) => Math.round(v)), Math.round(b.radius)]); if (key !== fitKey) { fitKey = key; fitSince = now; } else if (now - fitSince > 700) { fitUntil = 0; fitKey = ""; dispatch({ type: "fitAll" }); } } } // (the box of what is made is steady for a moment: a big file is made a part at a time)
   if (state.motion) { const held = motionHolds(scene(state.session), state.motion); if (held !== state.motion) { state = { ...state, motion: held }; dirty = true; } } // (what it moves was deleted or undone: the motion stops and its bar goes, `in_1129`)
   if (state.motion?.playing && now - lastPlayFrame < PLAY_FRAME_MS) { requestAnimationFrame(frame); return; }
@@ -988,8 +991,9 @@ function frame(now: number) {
     valueBubbles.forEach((e, i) => chipAt(i).update(e.fields, e.unit || "mm", onPage(e.at), onPage(e.from), !!state.tool && lastDevice !== "touch", lastDevice === "touch", !!e.constraint, (e.opacity ?? 1) * (ring.open ? 0.22 : 1), e.swap ?? null)); // (a mouse draws through the bubble: a finger can tap into it to type a size, `in_289`)
     for (let i = valueBubbles.length; i < chips.length; i++) chips[i]!.update(null, "mm", null);
     modeSwitch.update(f.modeSwitch, corner && Number.isFinite(corner[0]) ? corner : null, chips.flatMap((c) => c.rect() ?? [])); // (after the bubbles: it keeps off them, `in_231`)
-    const working = notices.update(f.notices, { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
-    { const d = f.done?.text ?? ""; if (d && d !== doneWas) controls.flashList(); doneWas = d; }
+    const learnNote = learn.notice();
+    const working = notices.update(learnNote && !f.notices.some((n) => n.kind === "done") ? [...f.notices, learnNote] : f.notices, { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
+    { const shown = f.done ?? (learnNote && !f.notices.some((n) => n.kind === "done") ? learnNote : null), d = shown?.text ?? ""; if (d && d !== doneWas) { if (shown?.side === "menu") controls.flashMenu(); else controls.flashList(); } doneWas = d; }
     controls.hint(f.lookHint);
     controls.menuOpen(menu.open || !!rightSlot.top);
     controls.listOpen(slot.top ? "history" : null);

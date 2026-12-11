@@ -2,6 +2,7 @@
 // (in the browser's storage), picks the one tag to show and tells `ui/guide.ts` what to draw; it also finds where the real parts a lesson points at are on the screen. It changes nothing in the app: it only reads, and says (`notify`) when a way of working has no tips yet.
 import type { AppState } from "./interaction/control/state.ts";
 import type { Intent } from "./shared/input.ts";
+import type { Notice } from "./interaction/notice.ts";
 import { ENVS, lessonsFor, type Env, type Lesson, type Target } from "./interaction/guide/lessons.ts";
 import { observe, type ActionId, type Facts } from "./interaction/guide/facts.ts";
 import { did as didP, fresh, known, learnedCount, load, pick, save, setMark, skip, teachable, type Progress } from "./interaction/guide/progress.ts";
@@ -63,13 +64,23 @@ export function createLearn(p: LearnParts) {
   addEventListener("pointerup", () => (orbit = pan = 0), { capture: true, passive: true }); // (a drag counts as one: twitches over an afternoon do not add up)
   for (const ev of ["pointerup", "pointercancel", "blur"] as const) addEventListener(ev, () => (down = false), { capture: true, passive: true });
   // what the person works with is found out, not asked: a finger or a pen says so by its first press, a wheel of fine steps is a trackpad, the rest is a mouse (the ⋯ bar's name of it can change it)
+  // a way of working found that is not the one chosen asks once, and takes the answer: each is asked about once (kept in the page's store)
+  const askedKey = "cad.learn.asked";
+  const asked = new Set<string>((() => { try { return JSON.parse(p.storage.get(askedKey) ?? "[]") as string[]; } catch { return []; } })());
+  function noticed(): void {
+    if (seen === null || progress.env === null || seen === progress.env || asked.has(seen) || !progress.on) return;
+    asked.add(seen);
+    p.storage.set(askedKey, JSON.stringify([...asked]));
+    asking = true;
+  }
   let seen: Env | null = matchMedia?.("(pointer: coarse)").matches ? "touch" : null;
-  addEventListener("pointerdown", (e) => { if (e.pointerType === "touch" || e.pointerType === "pen") seen = e.pointerType === "pen" ? "pen" : "touch"; else if (e.pointerType === "mouse" && seen === null) seen = "mouse"; }, { capture: true, passive: true });
+  addEventListener("pointerdown", (e) => { if (e.pointerType === "touch" || e.pointerType === "pen") seen = e.pointerType === "pen" ? "pen" : "touch"; else if (e.pointerType === "mouse" && seen === null) seen = "mouse"; noticed(); }, { capture: true, passive: true });
   addEventListener("wheel", (e) => {
     const we = e as WheelEvent & { wheelDeltaY?: number },
       fine = e.deltaMode === 0 && (e.deltaX !== 0 || (we.wheelDeltaY !== undefined ? we.wheelDeltaY % 120 !== 0 : !Number.isInteger(e.deltaY))); // (a wheel's notch is a whole step of 120; a trackpad's scroll is fine and often sideways too)
     if (fine && seen !== "touch" && seen !== "pen") seen = "trackpad";
     else if (!fine && seen === null) seen = "mouse";
+    noticed();
   }, { capture: true, passive: true });
   const ringOf = (level: string): RingItem[] => p.ringItems(level);
   const draw = createGuide(
@@ -97,24 +108,40 @@ export function createLearn(p: LearnParts) {
         thanks = null;
         if (progress.paused && k < teachable(list()).length) progress = { ...progress, paused: false }; // (a mark moved is a wish to learn from there)
       },
-      restart: () => {
-        progress = { ...progress, on: true, paused: false };
-        awake = true;
-      },
+      restart: () => restartLearning(),
       preview: (k) => {
         previewK = k;
       },
       chooseEnv: (env) => chooseEnv(env),
       changeEnv() {
-        asking = true;
-        progress = { ...progress, env: null };
+        asking = !asking; // (the button opens the question and, pressed again, puts it away; the way chosen stays until another is)
       },
       later() {
         asking = false;
-        progress = { ...progress, paused: true };
+        if (progress.env === null) progress = { ...progress, paused: true };
       },
     },
   );
+  // the notice by the ⋯ button while learning is paused: the app's own `done` notice (`ui/notices.ts`), so it fades after a while, holds while the pointer is on it and flashes the ⋯ icon as the History icon is flashed
+  let stickerSince: number | null = null,
+    stickerHeld = 0,
+    stickerFrom: [number, number] | null = null,
+    stickerShown = false,
+    stickerFlip = false;
+  const stickerOn = (now: number): void => {
+    if (stickerSince === null) { stickerSince = now; stickerHeld = now; stickerFrom = draw.pauseAt(); }
+    const show = now - stickerHeld < settings.sketch.hiddenStayMs;
+    if (show !== stickerShown) { stickerShown = show; stickerFlip = true; }
+  };
+  const stickerOff = (): void => {
+    if (stickerSince === null && !stickerShown) return;
+    stickerSince = null;
+    if (stickerShown) { stickerShown = false; stickerFlip = true; }
+  };
+  function restartLearning(): void {
+    progress = { ...progress, on: true, paused: false };
+    awake = true;
+  }
   const guess = (): Env => seen ?? "mouse";
   function chooseEnv(env: Env): void {
     const built = ENVS.find((e) => e.id === env)?.built ?? false;
@@ -297,6 +324,11 @@ export function createLearn(p: LearnParts) {
 
   return {
     on: (): boolean => progress.on,
+    /** the notice by the ⋯ button (learning is paused), or null; `live()` says a frame must be drawn for it (it is up, or just went) */
+    notice: (): Notice | null => stickerShown ? { kind: "done", side: "menu", text: "Learning is paused", ...(stickerFrom ? { fromPage: stickerFrom } : {}), action: { label: "Restart learning here", title: "Show the tips and the bar again", intent: { type: "learnRestart" }, hold: { type: "learnHold" } } } : null,
+    live: (): boolean => { const f = stickerFlip; stickerFlip = false; return stickerShown || f; },
+    restart: (): void => restartLearning(),
+    hold: (now: number): void => { if (stickerSince !== null) stickerHeld = now; },
     /** the ⋯ list's Learn mode is lit while the guide runs (on and not paused) */
     running: (): boolean => progress.on && !progress.paused,
     /** the ⋯ list's Learn mode: running, it is turned off; off or paused, it is turned on again, with the bar across the top */
@@ -342,7 +374,7 @@ export function createLearn(p: LearnParts) {
         draw.pulse([], 0);
         draw.world(null);
         draw.ask(false, guess(), progress.env);
-        draw.sticker(false);
+        stickerOff();
         current = null;
         return;
       }
@@ -352,12 +384,12 @@ export function createLearn(p: LearnParts) {
         draw.pulse([], 0);
         draw.world(null);
         draw.ask(false, guess(), progress.env);
-        draw.sticker(true);
+        stickerOn(now);
         current = null;
         thanks = null;
         return;
       }
-      draw.sticker(false);
+      stickerOff();
       if (!awake) {
         if (progress.learned.length === 0 || progress.env === null || progress.paused || pick(progress, list(), facts)) awake = true;
         else {
@@ -373,7 +405,7 @@ export function createLearn(p: LearnParts) {
         total = teachable(lessons).length;
       draw.bar({ paused: progress.paused, env: progress.env, done: learnedCount(progress, lessons), total, names: teachable(lessons).map((l) => l.name) });
       // not asked yet how the person works: ask once, after a moment, unless they put it off
-      const ask = progress.env === null && (asking || (!progress.paused && now > 1500)); // (the page cannot know which of a mouse and a trackpad is in the hand, nor whether both are plugged in: it asks, with its guess lit)
+      const ask = asking || (progress.env === null && !progress.paused && now > 1500); // (the page cannot know which of a mouse and a trackpad is in the hand, nor whether both are plugged in: it asks, with its guess lit)
       draw.ask(ask, guess(), progress.env);
       if (ask || progress.paused || !lessons.length) {
         draw.tag(null, false);

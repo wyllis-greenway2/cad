@@ -121,13 +121,17 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       else {
         const act: NoticeAction | undefined = d.action;
         doneHold = act?.hold ? () => send(act.hold!) : null;
-        const sig = JSON.stringify([d.text, act?.label]);
+        const menuSide = d.side === "menu"; // (beside the ⋯ button, to its left, the arrow on the right: the same pill)
+        done.style.top = `${ICON_AT.top + 2}px`;
+        if (menuSide) { done.style.left = "auto"; done.style.right = `${ICON_AT.side + ICON_AT.size + 12}px`; Object.assign(dArrow.style, { left: "auto", right: "-7px", borderRight: "0", borderLeft: "8px solid rgba(32,34,38,.92)" }); }
+        else { done.style.right = "auto"; done.style.left = `${ICON_AT.side + ICON_AT.size + 12}px`; Object.assign(dArrow.style, { right: "auto", left: "-7px", borderLeft: "0", borderRight: "8px solid rgba(32,34,38,.92)" }); }
+        const sig = JSON.stringify([d.text, act?.label, menuSide]);
         if (sig !== doneShown) {
           doneShown = sig;
           done.style.display = "flex";
           dText.textContent = d.text;
           choiceRow(dButtons, act ? [{ id: "go", text: act.label, title: act.title, on: true }] : [], () => send(act!.intent));
-          const from = d.at ? ctx.onPage(d.at) : null;
+          const from = d.fromPage ?? (d.at ? ctx.onPage(d.at) : null);
           if (from) { // (from where the thing was, up to its place under the icon)
             const box = done.getBoundingClientRect();
             const [dx, dy] = [from[0] - (box.left + box.width / 2), from[1] - (box.top + box.height / 2)];

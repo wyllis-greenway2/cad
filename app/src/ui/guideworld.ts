@@ -35,6 +35,16 @@ const head = (a: P2, b: P2): string => {
     s = 11;
   return `<path d="M${f1(b[0] - Math.cos(d - 0.5) * s)} ${f1(b[1] - Math.sin(d - 0.5) * s)} L${f1(b[0])} ${f1(b[1])} L${f1(b[0] - Math.cos(d + 0.5) * s)} ${f1(b[1] - Math.sin(d + 0.5) * s)}" fill="none" stroke="${BLUE}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
 };
+/** a start for the pointer, `dx` and `dy` away from where it is going, kept on the screen (below the bar at the top): it comes from the other side when that side is off */
+function startOf(to: P2, dx: number, dy: number, w: number, h: number): P2 {
+  const m = 28,
+    top = 70,
+    okX = (v: number) => v >= m && v <= w - m,
+    okY = (v: number) => v >= top && v <= h - m,
+    x = okX(to[0] - dx) ? to[0] - dx : okX(to[0] + dx) ? to[0] + dx : to[0],
+    y = okY(to[1] + dy) ? to[1] + dy : okY(to[1] - dy) ? to[1] - dy : to[1];
+  return [Math.min(w - m, Math.max(m, x)), Math.min(h - m, Math.max(top, y))];
+}
 /** the middle of what the lesson points at, or null */
 function aim(shapes: readonly Shape[]): P2 | null {
   const pts: P2[] = [];
@@ -132,7 +142,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
     case "click":
     case "rightclick": {
       const to = aim(fr.shapes) ?? [cx, cy],
-        from: P2 = [to[0] - 90, to[1] + 70],
+        from: P2 = startOf(to, 90, 70, fr.w, fr.h),
         k = ease(prog(t, 0.1, 0.5)),
         p: P2 = [lerp(from[0], to[0], k), lerp(from[1], to[1], k)],
         down = t > 0.55 && t < 0.66;
@@ -168,7 +178,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         bloom = ease(prog(t, 0.22, 0.45)),
         most = (function depthN(list: readonly RingItem[]): number { return Math.max(list.length + 1, ...list.map((i) => (i.children ? depthN(i.children) : 0))); })(items),
         R2 = Math.max(36 + 14, ((36 + 8) * most) / (2 * Math.PI)), // (the page's own ring: bubbles of 36 px, 8 apart, on a circle as wide as the deepest ring needs, `ui/ring.ts`)
-        from: P2 = [at[0] - 90, at[1] + 70],
+        from: P2 = startOf(at, 90, 70, fr.w, fr.h),
         k = ease(prog(t, 0.05, 0.2)),
         p: P2 = [lerp(from[0], at[0], k), lerp(from[1], at[1], k)],
         down = t > 0.2 && t < 0.3;
@@ -190,7 +200,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         d = Math.hypot(tip[0] - prev[0], tip[1] - prev[1]) || 1,
         u: P2 = [(tip[0] - prev[0]) / d, (tip[1] - prev[1]) / d],
         k = ease(prog(t, 0.25, 0.75)),
-        to: P2 = [tip[0] + u[0] * 90, tip[1] + u[1] * 90],
+        to: P2 = [Math.min(fr.w - 28, Math.max(28, tip[0] + u[0] * 90)), Math.min(fr.h - 28, Math.max(70, tip[1] + u[1] * 90))],
         p: P2 = [lerp(tip[0], to[0], k), lerp(tip[1], to[1], k)],
         down = t > 0.2 && t < 0.8;
       svg = `${ripple(tip[0], tip[1], prog(t, 0.15, 0.3))}${trail([tip, p])}${k > 0.05 ? head(tip, p) : ""}${cursor(p[0] + 2, p[1] + 2, down)}`;

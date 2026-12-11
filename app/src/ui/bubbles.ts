@@ -210,6 +210,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       const lock = document.createElement("span");
       lock.innerHTML = iconSvg(a.kind === "tape" ? "dimension" : a.kind.startsWith("mate:") ? iconKey(a.kind) : a.locked ? "lock" : "unlock"); // (the tape measure shows the measuring stick: it is the one place it belongs, `in_338`) // (a mate shows what it is, not a padlock, `in_338`) // (a closed padlock when locked, an open one when it is only a measurement, `in_290`)
       lock.style.cssText = `display:inline-flex;padding:2px;cursor:${a.editable ? "pointer" : "default"};opacity:${a.locked ? 1 : 0.8};color:${a.locked ? ink.bubbleHeld : "inherit"}`;
+      if (a.value !== null) lock.dataset.guidePart = "dimLock";
       lock.title = a.measureId ? "Make the mate at this number (type another to change it)" : a.locked ? "Locked: click to unlock (keep it as a measurement)" : a.readOnly ? "A measurement of the body: it cannot be locked" : "Measurement only: click to lock at this number";
       if (a.editable && !a.kind.startsWith("mate:")) lock.addEventListener("click", (ev) => { ev.stopPropagation(); relation ? h.lock(relation) : h.measure(a.value!, a.measureId); });
       el.appendChild(lock);
@@ -257,7 +258,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       const v = typedSize(input.value, a.unit === "mm"); // (a plain number is in the number system in use; the model keeps millimetres)
       if (keep && v === null) { done = false; e.editing = true; input.style.color = "#c0392b"; input.title = "not a number: use digits, a point or comma, + - * / and brackets, and mm cm m in"; return; } // (refused where it is typed: the box stays open, `in_2578`)
       const bad = keep && v !== null ? (a.unit === "deg" ? (v <= 0 || v >= 360 ? "an angle is above 0 and below 360 degrees" : null) : v < 0 || (v === 0 && !a.kind.startsWith("mate:")) ? "a size is above 0 (a number below 1 starts with 0, as 0.5)" : a.unit === "mm" && v > 1e6 ? "that is over a kilometre: type a size the model can show" : null) : null;
-      if (bad) { done = false; e.editing = true; input.style.color = "#c0392b"; input.title = bad; input.value = input.value; return; } // (said where it is typed, and the box stays open: it was ignored without a word, `constraints-05`, `-07`, `-10`, `in_2588`)
+      if (bad) { done = false; e.editing = true; input.style.color = "#c0392b"; input.title = bad; input.value = input.value; return; } // (said where it is typed, and the box stays open: it was ignored without a word, `constraints-05`, `-07`, `-10`, `in_2590`)
       if (keep && v !== null && (v > 0 || (a.kind.startsWith("mate:") && v >= 0))) (a.relationId ? h.set(a.relationId, v) : h.measure(v, a.measureId));
       make(a, e); // back to showing the number (a refused change leaves the old one; an accepted one is redrawn with the new)
     };

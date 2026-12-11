@@ -3,7 +3,7 @@ id: dec_constraints_say_what_they_do
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2588
+human_input: in_2590
 date: 2026-12-11
 depends_on:
   - inv_constraint_uniformity: a constraint that is violated always flashes and always offers to be deleted; this narrows what the offer deletes and says what is not worth keeping
@@ -11,7 +11,7 @@ depends_on:
 ---
 # Constraints say what they do: the fewest to delete, no silent redundancy, a reason when refused
 
-From the walkthrough's constraints group (the human said to fix it, `in_2588`): `constraints-02`, `-09`, `-05`, `-07`, `-10`, `-08`.
+From the walkthrough's constraints group (the human said to fix it, `in_2590`): `constraints-02`, `-09`, `-05`, `-07`, `-10`, `-08`.
 
 1. **"Delete constraint to proceed" deletes the fewest that let the change be made** (`session.ts` `fewest`). The solver names the whole conflict (a rectangle's two Verticals and its first length for a second, different length); the numbers (locked lengths and angles) are tried first, one at a time, then all the numbers, and only if none of that lets the change be made are all of them offered. The shape (Vertical, Horizontal, Parallel) is not given up for a number.
 2. **A constraint that the others already make true is said and not added** (`session.ts`: "that is already true of this sketch…"): kept, it only blocks the next edit with a refusal about things the person did not touch.

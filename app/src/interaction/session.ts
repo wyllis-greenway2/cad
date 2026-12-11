@@ -334,7 +334,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   }
   const before = conflictsOf(s.outcome);
   const after = conflictsOf(next.outcome);
-  // a constraint that the others already make true is said, and not kept: kept, it only blocks the next ordinary edit with a refusal that names things the person did not touch (`constraints-09`, `in_2588`)
+  // a constraint that the others already make true is said, and not kept: kept, it only blocks the next ordinary edit with a refusal that names things the person did not touch (`constraints-09`, `in_2590`)
   if (c.type === "addRelation" && !opts.trial) {
     const redundantNow = next.outcome.solve.planes.flatMap((p) => p.redundant);
     const redundantBefore = s.outcome.solve.planes.flatMap((p) => p.redundant);
@@ -345,7 +345,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
     const culprits = relationsOf(c);
     const fresher = after.ids.filter((id) => !culprits.includes(id) && !before.ids.includes(id));
     const all = fresher.length ? fresher : after.ids.filter((id) => !culprits.includes(id)); // (a sketch that was already in conflict moves to a new plane with the body: its conflicting constraints are named all the same, `in_1045`)
-    const victims = opts.trial ? all : fewest(s, c, all, opts); // (only what must go to make it, not all that are in the conflict, `constraints-02`, `in_2588`)
+    const victims = opts.trial ? all : fewest(s, c, all, opts); // (only what must go to make it, not all that are in the conflict, `constraints-02`, `in_2590`)
     return { ...s, message: `that cannot be done without breaking other constraints${victims.length ? `: ${wordsOf(s.history.scene, victims)} ${victims.length === 1 ? "holds" : "hold"} what it would move` : ""}`, conflict: { culprits, victims, ...(victims.length ? { retry: c } : {}) } };
   }
   // a move the solver quietly undid (a corner or circle held where it was by a constraint to something that stays) is refused the same way (`in_366`)

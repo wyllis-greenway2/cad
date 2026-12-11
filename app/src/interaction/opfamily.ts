@@ -10,7 +10,7 @@ import type { Intent } from "../shared/input.ts";
 type Rule = "inside" | "own" | "outside";
 export const OP_RULE: Record<Intent["type"], Rule> = {
   // the pointer, and looking round
-  hover: "inside", hoverEnd: "inside", tapAim: "inside", movePoint: "inside", hold: "inside", holdFlash: "inside", holdHidden: "inside",
+  hover: "inside", hoverEnd: "inside", tapAim: "inside", movePoint: "inside", hold: "inside", holdFlash: "inside", holdHidden: "inside", learnRestart: "inside", learnHold: "inside",
   orbit: "inside", pan: "inside", zoom: "inside", walk: "inside", swivel: "inside", look: "inside", resetView: "inside", home: "inside", fitAll: "inside",
   // the operation's helpers: its kinds and places, the bubbles of constraints, a refusal's way through, the box of a number
   loftKind: "inside", sweepPlace: "inside", orbRef: "inside", sizeKind: "inside", menuTurn: "inside", relation: "inside", overrideRefusal: "inside", cancelWork: "inside", entry: "inside", fieldFocus: "inside", similarRule: "inside",
