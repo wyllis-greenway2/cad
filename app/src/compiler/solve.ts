@@ -264,8 +264,9 @@ function constraintFor(m: Model, rel: Relation): Omit<SolverConstraint, "id"> | 
   }
 }
 
+const NO_RELEASE: ReadonlySet<string> = new Set();
 /** Build and solve the system of one plane. Returns the solver's result and which corners were free to move. */
-function solvePlane(get: Lookup, plane: Plane, rels: Relation[], used: ReadonlySet<Ref>) {
+function solvePlane(get: Lookup, plane: Plane, rels: Relation[], used: ReadonlySet<Ref>, release: ReadonlySet<string> = NO_RELEASE) {
   const m = newModel(get, plane);
   let soft = 0;
   let hold = 0;
@@ -277,7 +278,7 @@ function solvePlane(get: Lookup, plane: Plane, rels: Relation[], used: ReadonlyS
     if (c) m.cons.push({ id: rel.id, ...c, ...(rel.id.startsWith("drag_soft") && c.type === "fixed" ? { w: SOFT_PIN } : {}) } as SolverConstraint);
     // a constraint between what built the body and something else (a free drawing, the world, the body) is a constraint of the whole body to that thing: the body's sketch is held where it is, so a move of the body
     // that would break it is refused and the constraint flashes, instead of the sketch being pulled back out of the body (`in_205`)
-    if (rel.parts.some((q) => used.has(q)) && rel.parts.some((q) => !used.has(q))) {
+    if (!release.has(rel.id) && rel.parts.some((q) => used.has(q)) && rel.parts.some((q) => !used.has(q))) { // (not for a relation whose edge of the body was moved to another by a change of the body: the built part follows its edge, `gaps-01`)
       for (const part of rel.parts.filter((q) => used.has(q))) {
         const kind = get(part)?.kind;
         const line = kind === "line" ? m.get(part) : null;
@@ -302,7 +303,8 @@ function solvePlane(get: Lookup, plane: Plane, rels: Relation[], used: ReadonlyS
 }
 
 /** Solve every relation in the scene, plane by plane. A conflict leaves that plane unchanged and names the relations involved. */
-export function solveScene(scene: Scene): SolveOutcome {
+/** `release`: relations that do not hold the parts a step was built from where they are (their body edge was reshaped: the parts follow it). */
+export function solveScene(scene: Scene, release: ReadonlySet<string> = NO_RELEASE): SolveOutcome {
   const get = lookup(scene);
   const byPlane = new Map<Ref, Relation[]>();
   const unplaced: string[] = [];
@@ -317,7 +319,7 @@ export function solveScene(scene: Scene): SolveOutcome {
   let cur = scene;
   for (const [planeRef, rels] of byPlane) {
     const plane = get(planeRef) as Plane;
-    const { f, result, variable, owner } = solvePlane(get, plane, rels, used);
+    const { f, result, variable, owner } = solvePlane(get, plane, rels, used, release);
     // (what held the sketch is named by the relations that made it: a hold on a built part, or a constraint to an edge of a body, which the solver knows as `~anchor:` + the edge)
     const named = (i: string): string[] => {
       if (!i.startsWith("~")) return [i];
@@ -344,7 +346,7 @@ export function solveScene(scene: Scene): SolveOutcome {
     // a conflict the solver gave no names for (it did not settle): the relations whose removal lets it settle are named, else every relation that holds, so a refusal always says what would be broken (`in_1045`)
     if (result.status === "conflict" && !conflicts.length) {
       const live = rels.filter((r) => r.locked !== false);
-      const fixers = live.filter((r) => solvePlane(get, plane, rels.filter((x) => x !== r), used).result.status !== "conflict").map((r) => r.id);
+      const fixers = live.filter((r) => solvePlane(get, plane, rels.filter((x) => x !== r), used, release).result.status !== "conflict").map((r) => r.id);
       const holds = [...new Set(Object.values(owner))]; // (the constraints that tie what built a body to what did not: the first to blame when the body is moved)
       conflicts = fixers.length ? fixers : holds.length ? holds : live.map((r) => r.id);
     }
