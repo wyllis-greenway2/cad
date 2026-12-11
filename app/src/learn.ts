@@ -48,6 +48,9 @@ export function createLearn(p: LearnParts) {
     lastActivity = 0,
     down = false,
     asking = false,
+    previewK: number | null = null, // (the dragger of the bar is being moved to this mark: the tag shows the lesson there)
+    previewId = "",
+    previewAt = 0,
     awake = false, // (the bar and the tags stay off the page, for someone who has learned some, until a state comes that they have not learned; the ⋯ list's Learn mode wakes them at once)
     orbit = 0,
     pan = 0,
@@ -92,8 +95,8 @@ export function createLearn(p: LearnParts) {
         thanks = null;
         if (progress.paused && k < teachable(list()).length) progress = { ...progress, paused: false }; // (a mark moved is a wish to learn from there)
       },
-      demo: () => {
-        progress = { ...progress, view: progress.view === "both" ? "stage" : progress.view === "stage" ? "world" : "both" };
+      preview: (k) => {
+        previewK = k;
       },
       chooseEnv: (env) => chooseEnv(env),
       changeEnv() {
@@ -344,7 +347,7 @@ export function createLearn(p: LearnParts) {
       }
       const lessons = list(),
         total = teachable(lessons).length;
-      draw.bar({ paused: progress.paused, view: progress.view, env: progress.env, done: learnedCount(progress, lessons), total, names: teachable(lessons).map((l) => l.name) });
+      draw.bar({ paused: progress.paused, env: progress.env, done: learnedCount(progress, lessons), total, names: teachable(lessons).map((l) => l.name) });
       // not asked yet how the person works: ask once, after a moment, unless they put it off
       const ask = progress.env === null && (asking || (!progress.paused && now > 1500)); // (the page cannot know which of a mouse and a trackpad is in the hand, nor whether both are plugged in: it asks, with its guess lit)
       draw.ask(ask, guess(), progress.env);
@@ -356,6 +359,22 @@ export function createLearn(p: LearnParts) {
         thanks = null;
         return;
       }
+      if (previewK !== null) {
+        const all = teachable(lessons),
+          l = all[Math.max(0, Math.min(all.length - 1, previewK))];
+        if (l) {
+          if (previewId !== l.id) {
+            previewId = l.id;
+            previewAt = now;
+          }
+          draw.tag({ id: l.id, title: l.title, say: l.say, demo: l.demo, step: { n: all.indexOf(l) + 1, total: all.length }, stage: true, thanks: false, at: progress.tag }, true);
+          draw.stage(now - previewAt);
+          draw.pulse([], 0);
+          draw.world(null);
+          return;
+        }
+      }
+      previewId = "";
       const want = pick(progress, lessons, facts);
       if (current && want?.id !== current.id) {
         if (progress.learned.includes(current.id)) {
@@ -372,7 +391,7 @@ export function createLearn(p: LearnParts) {
       const shown = thanks?.lesson ?? current;
       const inWorld = progress.view !== "stage" && !!shown?.world,
         onStage = progress.view !== "world" || !shown?.world;
-      draw.tag(shown ? { id: shown.id, title: shown.title, say: shown.say, demo: shown.demo, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);
+      draw.tag(shown ? { id: shown.id, title: shown.title, say: shown.say, demo: shown.demo, step: { n: teachable(lessons).indexOf(shown) + 1, total }, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);
       draw.stage(now - shownAt);
       let shapes: Shape[] = [];
       if (current && !thanks && now - shownAt > 350)

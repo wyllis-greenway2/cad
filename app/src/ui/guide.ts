@@ -1,7 +1,8 @@
 // The guide on the page (`dec_learn_guide`): the tag (a dark pill like the page's notices, with a little stage that shows the gesture, an x, and draggable anywhere), the blue pulse over the real part to use, the bar at the top (Pause / Start, the way of working,
 // what has been learned, a mark that can be dragged), and the card that asks how the person works. It draws what `learn.ts` says and decides nothing: a press is reported, and the wire changes the record.
 import { drawDemo, type DemoHost } from "./guidedemo.ts";
-import { choiceRow, roundButton } from "./look.ts";
+import { choiceRow, roundButton, ICON_AT } from "./look.ts";
+import { SLOT } from "./slot.ts";
 import { ENVS, settings, type Demo, type Env } from "../interaction/api.ts";
 
 const FIXED = "position:fixed",
@@ -20,8 +21,8 @@ export interface GuideHandlers {
   moved(at: { x: number; y: number }): void;
   pause(): void;
   mark(k: number): void;
-  /** the bar's button: the gesture is shown on the tag's stage, in the world, or both */
-  demo(): void;
+  /** the dragger is being moved to a mark (null: let go): the tag shows the lesson there */
+  preview(k: number | null): void;
   chooseEnv(env: Env): void;
   changeEnv(): void;
   later(): void;
@@ -31,13 +32,13 @@ export interface TagView {
   title: string;
   say: string;
   demo: Demo;
+  /** which step this is, of how many */ step: { n: number; total: number };
   /** the little stage is drawn (false: the gesture is drawn in the world) */ stage: boolean;
   /** the tag says it was done, for a moment, and goes */ thanks: boolean;
   /** where the person put it (null: the corner it begins in) */ at: { x: number; y: number } | null;
 }
 export interface BarView {
   paused: boolean;
-  /** the way the gesture is shown */ view: "both" | "world" | "stage";
   env: Env | null;
   done: number;
   total: number;
@@ -83,14 +84,16 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   // ---- the tag ----
   const tag = document.createElement("div");
   tag.dataset.guide = "tag";
-  tag.style.cssText = `${FIXED};z-index:15;left:${L.tagPad}px;bottom:${L.tagPad + 40}px;width:${L.tagWidthPx}px;box-sizing:border-box;padding:10px 12px 12px;border-radius:16px;background:${DARK};color:${TEXT};border:${EDGE};font:13px/1.35 ${FONT};box-shadow:${SHADOW};opacity:0;pointer-events:none;transition:opacity ${L.fadeMs}ms;cursor:grab;touch-action:none;${NO_SELECT};${COLUMN};gap:6px`;
+  tag.style.cssText = `${FIXED};z-index:15;left:${L.tagPad}px;bottom:${L.tagPad + 40}px;width:${L.tagWidthPx}px;box-sizing:border-box;padding:10px 12px 12px;border-radius:16px;background:${DARK};color:${TEXT};border:${EDGE};font:13px/1.35 ${FONT};box-shadow:${SHADOW};opacity:0;pointer-events:none;transition:opacity ${L.fadeMs}ms,left 220ms ease-out,top 220ms ease-out;cursor:grab;touch-action:none;${NO_SELECT};${COLUMN};gap:6px`;
   const head = document.createElement("div"),
     title = document.createElement("div"),
     x = roundButton({ icon: "cross", size: 24, tone: "light", title: "Put this away" }),
+    stepEl = document.createElement("div"),
     say = document.createElement("div"),
     stage = document.createElementNS(NS, "svg");
   head.style.cssText = `${ROW};justify-content:space-between;gap:8px`;
   title.style.cssText = "font-weight:700;font-size:14px";
+  stepEl.style.cssText = "font-size:11px;font-weight:600;color:#6b6f76;letter-spacing:.02em;margin-bottom:-2px";
   x.dataset.guide = "skip";
   x.style.cursor = "pointer";
   x.addEventListener("pointerdown", (e) => e.stopPropagation());
@@ -104,7 +107,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   stage.setAttribute("height", String(L.stagePx[1]));
   stage.style.cssText = "display:block;background:#f6f7f8;border:1px solid #e4e5e8;border-radius:10px;align-self:center;max-width:100%";
   head.append(title, x);
-  tag.append(head, say, stage);
+  tag.append(stepEl, head, say, stage);
   stop(tag);
   host.appendChild(tag);
   let drag: { dx: number; dy: number } | null = null,
@@ -132,7 +135,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     if (!drag) return;
     drag = null;
     tag.style.cursor = "grab";
-    tag.style.transition = `opacity ${L.fadeMs}ms`;
+    tag.style.transition = `opacity ${L.fadeMs}ms,left 220ms ease-out,top 220ms ease-out`;
     if (moved) on.moved(moved);
   };
   tag.addEventListener("pointerup", release);
@@ -144,23 +147,22 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   }
 
   // ---- the bar ----
+  // a strip across the whole top, above the History icon and the ⋯ button (they stand below it while it is on, so the windows they open never cover it): Pause / Start learning, the dragger, and the way of working, the two buttons the same width
+  const BAR_H = 36;
   const bar = document.createElement("div");
   bar.dataset.guide = "bar";
-  bar.style.cssText = `${FIXED};z-index:12;top:12px;left:64px;right:64px;height:40px;box-sizing:border-box;padding:0 12px 0 6px;border-radius:20px;background:${DARK};color:${TEXT};border:${EDGE};font:12px ${FONT};box-shadow:${SHADOW};${ROW};gap:10px;display:none;${NO_SELECT}`;
+  bar.style.cssText = `${FIXED};z-index:1003;top:0;left:0;right:0;height:${BAR_H}px;box-sizing:border-box;padding:0 12px;background:${DARK};color:${TEXT};border-bottom:${EDGE};font:12px ${FONT};box-shadow:${SHADOW};${ROW};gap:14px;display:none;${NO_SELECT}`;
   const pauseBtn = document.createElement("div"),
     envBtn = document.createElement("div"),
-    demoBtn = document.createElement("div"),
     track = document.createElement("div"),
     fillEl = document.createElement("div"),
     handle = document.createElement("div"),
-    count = document.createElement("div"),
     tip = document.createElement("div");
+  const BTN = "width:156px;flex:none;box-sizing:border-box;";
   pauseBtn.dataset.guide = "pause";
-  pauseBtn.style.cssText = `flex:none;font-weight:600;white-space:nowrap`;
-  demoBtn.dataset.guide = "demo";
-  demoBtn.style.cssText = `cursor:pointer;white-space:nowrap;flex:none;font-size:13px;padding:3px 8px;border-radius:12px;background:${PALE}`;
+  pauseBtn.style.cssText = `${BTN}display:flex;font-weight:600;white-space:nowrap`;
   envBtn.dataset.guide = "env";
-  envBtn.style.cssText = `${ROW};gap:6px;cursor:pointer;white-space:nowrap;flex:none;padding:3px 9px;border-radius:12px;background:${PALE}`;
+  envBtn.style.cssText = `${BTN}${ROW};justify-content:center;gap:6px;cursor:pointer;white-space:nowrap;padding:5px 9px;border-radius:12px;background:${PALE}`;
   envBtn.title = "How you work with the app: change it";
   track.dataset.guide = "track";
   track.style.cssText = `position:relative;flex:1;min-width:60px;height:24px;cursor:pointer;touch-action:none`;
@@ -168,14 +170,24 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   rail.style.cssText = "position:absolute;left:0;right:0;top:9px;height:6px;border-radius:3px;background:#e1e3e6";
   fillEl.style.cssText = `position:absolute;left:0;top:9px;height:6px;border-radius:3px;background:${L.blue}`;
   handle.style.cssText = `position:absolute;top:4px;width:16px;height:16px;margin-left:-8px;border-radius:8px;background:#fff;border:1px solid ${L.blue};box-shadow:0 1px 4px rgba(0,0,0,.25);box-sizing:border-box`;
-  tip.style.cssText = `${FIXED};padding:3px 8px;border-radius:8px;background:#fff;border:${EDGE};color:${TEXT};box-shadow:${SHADOW};font:11px ${FONT};white-space:nowrap;pointer-events:none;display:none;z-index:13`;
-  count.style.cssText = "flex:none;opacity:.85;font-variant-numeric:tabular-nums";
+  tip.style.cssText = `${FIXED};padding:3px 8px;border-radius:8px;background:#fff;border:${EDGE};color:${TEXT};box-shadow:${SHADOW};font:11px ${FONT};white-space:nowrap;pointer-events:none;display:none;z-index:1004`;
   track.append(rail, fillEl, handle);
-  bar.append(pauseBtn, envBtn, demoBtn, track, count);
+  bar.append(pauseBtn, track, envBtn);
   stop(bar);
   host.append(bar, tip);
   envBtn.addEventListener("click", () => on.changeEnv());
-  demoBtn.addEventListener("click", () => on.demo());
+  // the page's own things that stand at the top (the History icon, the ⋯ button, the windows they open) move down by the bar's height while it is on
+  const lower = document.createElement("style");
+  document.head.appendChild(lower);
+  let lowered = false;
+  const layout = (on: boolean) => {
+    if (on === lowered) return;
+    lowered = on;
+    const d = on ? BAR_H : 0;
+    ICON_AT.top = 12 + d;
+    SLOT.top = 12 + d;
+    lower.textContent = on ? `[style*=" top: 12px"]{top:${12 + d}px!important}[style*=" top: 14px"]{top:${14 + d}px!important}` : "";
+  };
   let barView: BarView | null = null,
     dragging: number | null = null;
   const place = (k: number) => {
@@ -183,7 +195,6 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       share = total ? k / total : 0;
     fillEl.style.width = `${share * 100}%`;
     handle.style.left = `${share * 100}%`;
-    count.textContent = `${k} / ${total}`;
   };
   const words = (k: number) => (!barView ? "" : k <= 0 ? "Start over" : k >= barView.total ? "All learned" : `Next: ${barView.names[k] ?? ""}`);
   const markAt = (e: PointerEvent): number => {
@@ -203,18 +214,21 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     dragging = markAt(e);
     place(dragging);
     showTip(dragging);
+    on.preview(dragging);
   });
   track.addEventListener("pointermove", (e) => {
     if (dragging === null) return;
     dragging = markAt(e);
     place(dragging);
     showTip(dragging);
+    on.preview(dragging);
   });
   const finish = () => {
     if (dragging === null) return;
     const k = dragging;
     dragging = null;
     tip.style.display = "none";
+    on.preview(null);
     on.mark(k);
   };
   track.addEventListener("pointerup", finish);
@@ -230,7 +244,9 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   return {
     /** the tag now (null: none), after `fade` of it is to be seen */
     tag(v: TagView | null, visible: boolean): void {
-      if (v && (!shown || shown.id !== v.id || shown.thanks !== v.thanks || shown.title !== v.title || shown.stage !== v.stage)) {
+      if (v && (!shown || shown.id !== v.id || shown.thanks !== v.thanks || shown.title !== v.title || shown.stage !== v.stage || shown.step.n !== v.step.n)) {
+        stepEl.textContent = v.thanks ? "" : `Step ${v.step.n} of ${v.step.total}`;
+        stepEl.style.display = v.thanks ? "none" : "block";
         if (v.thanks) title.innerHTML = `<span style="display:inline-block;color:#3fae6a;animation:guideGot ${L.thanksMs}ms ease-out">✓</span> Got it`;
         else title.textContent = v.title;
         say.textContent = v.say;
@@ -240,8 +256,23 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       if (v) {
         shown = v;
         if (!drag) {
-          const at = v.at ?? moved;
-          if (at) placeTag(Math.min(at.x, Math.max(0, innerWidth - L.tagWidthPx)), Math.min(at.y, Math.max(0, innerHeight - 60)));
+          const at = v.at ?? moved,
+            r = tag.getBoundingClientRect(),
+            w = r.width || L.tagWidthPx,
+            h = r.height || 200,
+            top = BAR_H + 4;
+          let px = at ? Math.min(at.x, Math.max(0, innerWidth - w)) : L.tagPad,
+            py = at ? Math.min(at.y, Math.max(top, innerHeight - 60)) : Math.max(top, innerHeight - h - L.tagPad - 40);
+          // a window that opens (History, the ⋯ list) pushes the tag aside: to its right, else its left, else under or over it (where the person put the tag is kept, and it comes back when the window goes)
+          for (const o of Array.from(document.querySelectorAll("[data-guide-window]"))) {
+            const q = o.getBoundingClientRect();
+            if (q.width < 4 || q.height < 4 || px + w <= q.left || px >= q.right || py + h <= q.top || py >= q.bottom) continue;
+            if (q.right + 12 + w <= innerWidth) px = q.right + 12;
+            else if (q.left - 12 - w >= 0) px = q.left - 12 - w;
+            else if (q.bottom + 12 + h <= innerHeight) py = q.bottom + 12;
+            else py = Math.max(top, q.top - 12 - h);
+          }
+          placeTag(px, py);
         }
       }
       tag.style.opacity = v && visible ? "1" : "0";
@@ -283,14 +314,15 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     bar(v: BarView | null): void {
       barView = v;
       bar.style.display = v ? "flex" : "none";
+      layout(!!v);
       if (!v) return;
       const key = v.paused ? "p" : "r";
       if (pauseBtn.dataset.k !== key) {
         pauseBtn.dataset.k = key;
         choiceRow(pauseBtn, [{ id: "pause", text: v.paused ? "▶ Start learning" : "⏸ Pause learning", title: v.paused ? "Show the tips again" : "Stop showing tips until you start again", on: !v.paused }], () => on.pause(), true); // (the app's own choice pill: teal when on)
+        const pill = pauseBtn.firstElementChild as HTMLElement | null;
+        if (pill) pill.style.cssText += ";flex:1;justify-content:center;padding:5px 8px"; // (as wide as the way-of-working button across the dragger)
       }
-      demoBtn.textContent = v.view === "both" ? "▣ + ◎" : v.view === "stage" ? "▣" : "◎";
-      demoBtn.title = v.view === "both" ? "The tips are shown in a box and on the model: click for the box only" : v.view === "stage" ? "The tips are shown in a box: click for the model only" : "The tips are shown on the model: click for both again";
       envBtn.innerHTML = `${ENV_ICON[v.env ?? "mouse"]}<span>${ENVS.find((e) => e.id === v.env)?.label ?? "Choose"}</span>`;
       if (dragging === null) place(v.done);
     },

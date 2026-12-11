@@ -107,6 +107,7 @@ export function windowScroll(el: HTMLElement): void {
 /** A window with a header that stays and a body that scrolls under it (`in_2123`): the ⋯ list and the History list are built the same, so a long one of either scrolls the same way and the icon in the corner never covers a row. */
 export function windowFrame(el: HTMLElement): { head: HTMLDivElement; body: HTMLDivElement } {
   const head = document.createElement("div"), body = document.createElement("div");
+  el.dataset.guideWindow = ""; // (a window: the guide's tag steps out of its way, `dec_learn_guide`)
   head.style.cssText = "flex:none";
   body.style.cssText = "flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-gutter:stable";
   windowScroll(body);
