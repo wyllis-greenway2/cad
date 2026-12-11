@@ -35,7 +35,7 @@ export function factsOf(s: AppState, ring: Facts["ring"]): Facts {
   const g = gizmoOf(s);
   const drawn = parts.filter((p) => p.kind === "circle" && p.origin === "drawn" && !p.derived) as Extract<(typeof parts)[number], { kind: "circle" }>[];
   const at = (c: (typeof drawn)[number]) => { const q = sc.parts[c.center]; return q && q.kind === "corner" ? q.at : null; };
-  const coaxial = drawn.some((a, i) => drawn.some((b, j) => j > i && a.sketch === b.sketch && Math.abs(a.radius - b.radius) > 1e-6 && (() => { const x = at(a), y = at(b); return !!x && !!y && Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 1e-6; })()));
+  const coaxial = drawn.some((a, i) => drawn.some((b, j) => j > i && (a.sketch === b.sketch || a.plane === b.plane) && Math.abs(a.radius - b.radius) > 1e-6 && (() => { const x = at(a), y = at(b); return !!x && !!y && Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 0.01; })()));
   const diam = sc.relations.filter((r) => r.kind === "diameter" && r.parts.length === 1 && sc.parts[r.parts[0]!]?.kind === "circle");
   return {
     ring,

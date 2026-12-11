@@ -10190,3 +10190,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2608 — 2026-12-11 — directive
 > after extruding, it animates to click directly on the model to put the extrude selection away, it should go to free space
 (bug report on the guide, `dec_learn_guide`)
+
+## in_2609 — 2026-12-11 — directive
+> after I draw the second circle, it just keeps telling me to draw another circle
+(bug report on the guide, `dec_learn_guide`)

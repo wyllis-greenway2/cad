@@ -7897,3 +7897,6 @@ The human: after widening the cylinder the guide jumped to History instead of th
 
 ## Handoff 2155
 `in_2608` (guide). Compiled, not run. The `apply` step's world animation had no spot of its own and went to the middle of the screen (the model); it now has `free: true` and goes to the corner of the screen farthest from the model's middle, as does the tool-away one (`ui/guideworld.ts`, `guide/lessons.ts`). Other steps that click "an empty spot" without a target would have had the same fault: only `apply` and `dropTool` do.
+
+## Handoff 2156
+`in_2609` (guide). Compiled, not run. The step stays while the fact `coaxial` is false. It asked for the same `sketch` id and a centre within 1e-6 mm; now the same plane will do and the centres may differ by 0.01 mm (`guide/read.ts`). If it still repeats, the second circle is not on the first one's centre (the guide cannot tell a close miss from a snap): `?learn=debug` shows `coaxial`.
