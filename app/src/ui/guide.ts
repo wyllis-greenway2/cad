@@ -158,7 +158,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   bar.dataset.guide = "bar";
   bar.style.cssText = `${FIXED};z-index:1003;top:0;left:0;right:0;height:${BAR_H}px;box-sizing:border-box;padding:0 12px;background:${DARK};color:${TEXT};border-bottom:${EDGE};font:12px ${FONT};box-shadow:${SHADOW};${ROW};gap:14px;display:none;${NO_SELECT}`;
   const closeBtn = document.createElement("div"),
-    playBtn = roundButton({ icon: "pause", size: 30, tone: "light", title: "Pause the tutorial" }),
+    playBtn = document.createElement("div"),
     envBtn = document.createElement("div"),
     track = document.createElement("div"),
     fillEl = document.createElement("div"),
@@ -171,7 +171,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   closeBtn.style.cssText = `flex:none;box-sizing:border-box;${ROW};justify-content:center;cursor:pointer;white-space:nowrap;padding:5px 12px;border-radius:12px;background:${PALE};font-weight:600`;
   closeBtn.addEventListener("click", () => on.close());
   playBtn.dataset.guide = "pause";
-  playBtn.style.cursor = "pointer";
+  playBtn.style.cssText = `flex:none;box-sizing:border-box;${ROW};justify-content:center;gap:6px;cursor:pointer;white-space:nowrap;padding:5px 12px;border-radius:12px;background:${PALE};font-weight:600;min-width:128px`;
   playBtn.addEventListener("click", () => on.pause());
   envBtn.dataset.guide = "env";
   envBtn.style.cssText = `${BTN}${ROW};justify-content:center;gap:6px;cursor:pointer;white-space:nowrap;padding:5px 9px;border-radius:12px;background:${PALE}`;
@@ -192,7 +192,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   const lower = document.createElement("style");
   document.head.appendChild(lower);
   let lowered = false,
-    lastPause: DOMRect | null = null;
+    lastClose: DOMRect | null = null;
   const layout = (on: boolean) => {
     if (on === lowered) return;
     lowered = on;
@@ -321,7 +321,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       worldLayer.innerHTML = svg ?? "";
     },
     /** where the Pause button stands on the page: the notice by the ⋯ button slides in from there */
-    pauseAt(): [number, number] | null { const r = lastPause; return r && r.width > 0 ? [r.left + r.width / 2, r.top + r.height / 2] : null; },
+    closeAt(): [number, number] | null { const r = lastClose; return r && r.width > 0 ? [r.left + r.width / 2, r.top + r.height / 2] : null; },
     /** the pulse over real parts: the shapes now, and how strong it is (0 to 1) */
     pulse(shapes: readonly Shape[], strength: number): void {
       if (!shapes.length && !lit) return;
@@ -347,12 +347,12 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       bar.style.display = v ? "flex" : "none";
       layout(!!v);
       if (!v) return;
-      lastPause = playBtn.getBoundingClientRect();
+      lastClose = closeBtn.getBoundingClientRect();
       const key = v.paused ? "play" : "pause";
       if (playBtn.dataset.k !== key) { // (one icon: pause while it plays, play while it is paused; the tags and the animations are hidden while it is)
         playBtn.dataset.k = key;
-        playBtn.innerHTML = iconSvg(key);
-        playBtn.title = v.paused ? "Play the tutorial" : "Pause the tutorial";
+        playBtn.innerHTML = `${iconSvg(key)}<span>${v.paused ? "Start lesson" : "Pause lesson"}</span>`;
+        playBtn.title = v.paused ? "Show the tags and the animations for this stage" : "Hide the tags and the animations";
       }
       const envHtml = `${ENV_ICON[v.env ?? "mouse"]}<span>${ENVS.find((e) => e.id === v.env)?.label ?? "Choose"}</span>`;
       if (envBtn.dataset.html !== envHtml) { envBtn.dataset.html = envHtml; envBtn.innerHTML = envHtml; } // (only when it changed: rewritten every picture, a press on it lost its target and the click never came)
