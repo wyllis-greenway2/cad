@@ -264,7 +264,7 @@ export function createLearn(p: LearnParts) {
       return [m(0), m(1), m(2)] as Vec3;
     });
     const l = ring.map(at);
-    return { w, h, center: at(tg), size: Math.min(w, h) * 0.4, circle: l.every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])) ? l : null, shapes };
+    return { env: progress.env ?? guess(), circleMm: 2 * r, w, h, center: at(tg), size: Math.min(w, h) * 0.4, circle: l.every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])) ? l : null, shapes };
   };
 
   return {

@@ -45,6 +45,13 @@ const L = settings.learn,
   DARK = "rgba(32,34,38,.92)", // (the look of the page's notices: `PILL` in `ui/look.ts`)
   TEXT = "#fff",
   FONT = "system-ui,sans-serif";
+/** a little picture of each way of working, for the bar (a mouse, a trackpad, a hand on a screen, a pen) */
+const ENV_ICON: Record<Env, string> = {
+  mouse: '<svg width="14" height="18" viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="12" height="16" rx="6"/><path d="M7 1v6M1 7h12"/></svg>',
+  trackpad: '<svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="18" height="14" rx="3"/><path d="M1 11h18"/></svg>',
+  touch: '<svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M6 9V3a1.5 1.5 0 0 1 3 0v5l4 1.3c.8.3 1.2 1 1.1 1.8l-.6 4.4c-.1.8-.7 1.5-1.6 1.5H7.5c-.6 0-1.1-.3-1.4-.8L3 11.8a1.2 1.2 0 0 1 1.9-1.4L6 11.5"/></svg>',
+  pen: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2 14l1-4 8-8 3 3-8 8z"/><path d="M9.5 3.5l3 3"/></svg>',
+};
 const f1 = (x: number) => Math.round(x * 10) / 10;
 
 export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHandlers) {
@@ -135,7 +142,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   // ---- the bar ----
   const bar = document.createElement("div");
   bar.dataset.guide = "bar";
-  bar.style.cssText = `${FIXED};z-index:12;top:12px;right:64px;height:40px;box-sizing:border-box;width:${L.barWidthPx + 30}px;padding:0 12px 0 6px;border-radius:20px;background:${DARK};color:${TEXT};font:12px ${FONT};box-shadow:0 2px 8px rgba(0,0,0,.25);${ROW};gap:10px;display:none;${NO_SELECT}`;
+  bar.style.cssText = `${FIXED};z-index:12;top:12px;left:64px;right:64px;height:40px;box-sizing:border-box;padding:0 12px 0 6px;border-radius:20px;background:${DARK};color:${TEXT};font:12px ${FONT};box-shadow:0 2px 8px rgba(0,0,0,.25);${ROW};gap:10px;display:none;${NO_SELECT}`;
   const pauseBtn = document.createElement("div"),
     envBtn = document.createElement("div"),
     demoBtn = document.createElement("div"),
@@ -149,7 +156,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   demoBtn.dataset.guide = "demo";
   demoBtn.style.cssText = "cursor:pointer;opacity:.75;white-space:nowrap;flex:none;font-size:15px";
   envBtn.dataset.guide = "env";
-  envBtn.style.cssText = "cursor:pointer;opacity:.75;text-decoration:underline dotted;white-space:nowrap;flex:none";
+  envBtn.style.cssText = `${ROW};gap:6px;cursor:pointer;opacity:.9;white-space:nowrap;flex:none;padding:3px 9px;border-radius:14px;background:rgba(255,255,255,.1)`;
   envBtn.title = "How you work with the app: change it";
   track.dataset.guide = "track";
   track.style.cssText = `position:relative;flex:1;min-width:60px;height:24px;cursor:pointer;touch-action:none`;
@@ -276,7 +283,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       pauseBtn.title = v.paused ? "Show the tips again" : "Stop showing tips until you start again";
       demoBtn.textContent = v.demo === "world" ? "◎" : "▣";
       demoBtn.title = v.demo === "world" ? "The tips are shown on the model: click to show them in a box on the tag instead" : "The tips are shown in a box on the tag: click to show them on the model instead";
-      envBtn.textContent = ENVS.find((e) => e.id === v.env)?.label ?? "Choose";
+      envBtn.innerHTML = `${ENV_ICON[v.env ?? "mouse"]}<span>${ENVS.find((e) => e.id === v.env)?.label ?? "Choose"}</span>`;
       if (dragging === null) place(v.done);
     },
     /** the question of how the person works (null: not asked now); `guess` is the one to lean on */
