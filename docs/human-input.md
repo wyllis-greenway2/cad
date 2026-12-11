@@ -9961,3 +9961,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2555 — 2026-12-10 — directive
 > okay it looks pretty good except the frames of the body updating from the kernel dont fade between frames?
+
+## in_2556 — 2026-12-10 — directive
+> okay for some reason it seems like it keeps dropping the teal surface and I am in states where I am moving just the grey surface alone. Also can we have it fade slightly smoother and lose the black grey edge line on the surface that is being modified while the drag is happening?

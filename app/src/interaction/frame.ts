@@ -898,19 +898,25 @@ const GHOST_RIM_MAX = 600; // (each line of the outline is a thing of its own, m
 type DrawnBody = NonNullable<KernelResult["mesh"]>;
 const carryFound = new WeakMap<object, { key: string; d: number | null; points: number[]; sharp: number[]; tris: number[] }>();
 let carryLast: { of: object; key: string; delta: number; out: DrawnBody } | null = null;
-function carried(s: AppState, mesh: KernelResult["mesh"]): KernelResult["mesh"] {
+/** The face a pull, push or extrude moves, as the scene has it before the arrow moved it: its triangles (flat xyz), the pull's direction, the face's height along it, how far the arrow has taken it, and a name for it. */
+function pullFace(s: AppState): { n: Vec3; fm: readonly number[]; d0: number; value: number; key: string; edit: boolean } | null {
   const op = s.op;
-  if (!mesh || !settings.preview.kernelOnly || !op || op.kind !== "pushpull" || op.curved || op.face?.kind === "wall" || !op.normal || !op.origin || !s.drag || !("handle" in s.drag) || (op.faces && op.faces.length > 1)) return mesh;
+  if (!op || (op.kind !== "pushpull" && op.kind !== "extrude") || op.curved || op.face?.kind === "wall" || !op.normal || !s.drag || !("handle" in s.drag) || (op.faces && op.faces.length > 1)) return null;
   const value = valueOf(op) ?? op.value;
-  if (value === null || value === undefined || mesh.vertices.length > 600000) return mesh;
-  const n = op.normal, v = mesh.vertices, t = mesh.triangles;
-  // (a pull that changes a step already made, `op.edit`: the face is the scene's own now and nothing is carried, since how far the arrow's value is from the answer's is not known here; the face is still found, to be lit)
+  if (value === null || value === undefined) return null;
+  const n = op.normal;
+  // (a pull that changes a step already made, `op.edit`: the face is the scene's own now, and its value runs from there until the pull is made)
   const before = sceneOf(op.made && !op.edit ? undone(s.session) : s.session);
   const part = before.parts[op.parts[0]!];
-  const fm = part && (part.kind === "plane" || part.kind === "face") ? (part as { mesh?: number[] }).mesh : undefined;
-  if (!fm || fm.length < 9) return mesh;
+  const fm = op.kind === "extrude" ? extrudeCap(before, op)?.tris : part && (part.kind === "plane" || part.kind === "face") ? (part as { mesh?: number[] }).mesh : undefined;
+  if (!fm || fm.length < 9) return null;
   const d0 = n[0] * fm[0]! + n[1] * fm[1]! + n[2] * fm[2]!; // (the face's plane as the scene before the step has it)
-  const key = `${op.parts.join(",")}|${n.join(",")}|${d0}`;
+  return { n, fm, d0, value, key: `${op.kind}|${op.parts.join(",")}|${n.join(",")}|${d0}`, edit: !!(op.made && op.edit) };
+}
+function carried(s: AppState, mesh: KernelResult["mesh"]): KernelResult["mesh"] {
+  const pf = mesh && settings.preview.kernelOnly ? pullFace(s) : null;
+  if (!mesh || !pf || mesh.vertices.length > 600000) return mesh;
+  const { n, fm, d0, value, key } = pf, v = mesh.vertices, t = mesh.triangles;
   let found = carryFound.get(mesh);
   if (!found || found.key !== key) {
     // the face's place across the pull: the box of its points with the part along the pull taken off
@@ -945,7 +951,7 @@ function carried(s: AppState, mesh: KernelResult["mesh"]): KernelResult["mesh"] 
   }
   if (found.d === null) return mesh;
   // how far the arrow is ahead of this answer along the pull (a pull that changes a made step is measured from the face as the session has it, which stays until the pull is made; once the session holds the change itself it is not known here)
-  const delta = op.made && op.edit ? 0 : d0 + value - found.d;
+  const delta = pf.edit ? 0 : d0 + value - found.d;
   aheadOf = { of: mesh, delta };
   if (!settings.preview.carry || Math.abs(delta) < 1e-6) return mesh;
   if (carryLast && carryLast.of === mesh && carryLast.key === key && carryLast.delta === delta) return carryLast.out;
@@ -968,22 +974,52 @@ let litMemo: { of: object; n: string; tool: ToolFrame } | null = null;
  * with no volume: only its moving surface and that surface's outline. Found in the drawn body itself (`sweepOf`: the flat patch and every slope that touches it), so it is what the kernel made.
  */
 function litFace(s: AppState, drawn: KernelResult["mesh"]): ToolFrame | null {
-  const op = s.op;
-  if (!drawn || !op || !op.normal || !settings.preview.kernelOnly || !s.drag || !("handle" in s.drag)) return null;
-  const from = carriedOf.get(drawn), found = from ? carryFound.get(from) : undefined;
-  if (!found || !found.tris.length) return null;
+  const pf = settings.preview.kernelOnly ? pullFace(s) : null;
+  if (!pf) return null;
+  const from = drawn ? carriedOf.get(drawn) : undefined, found = from ? carryFound.get(from) : undefined;
+  if (!drawn || !found || found.key !== pf.key || !found.tris.length) {
+    // the face is not in the body that is drawn (no answer yet for a first extrusion, a face the answer no longer has): the face as the scene has it, moved by the arrow's value, so that something lit is always under the arrow (`in_2556`)
+    const nk = `${pf.key}|${pf.value}`;
+    if (litMemo && litMemo.of === pf.fm && litMemo.n === nk) return litMemo.tool;
+    let shape = litShape.get(pf.fm);
+    if (!shape || shape.n !== pf.key) {
+      const tris: number[] = [];
+      for (let i = 0; i + 8 < pf.fm.length; i += 9) { // (turned to face along the pull: only the side toward the eye is drawn)
+        const a = [pf.fm[i]!, pf.fm[i + 1]!, pf.fm[i + 2]!], b = [pf.fm[i + 3]!, pf.fm[i + 4]!, pf.fm[i + 5]!], c = [pf.fm[i + 6]!, pf.fm[i + 7]!, pf.fm[i + 8]!];
+        const u = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!], w = [c[0]! - a[0]!, c[1]! - a[1]!, c[2]! - a[2]!];
+        const up = (u[1]! * w[2]! - u[2]! * w[1]!) * pf.n[0] + (u[2]! * w[0]! - u[0]! * w[2]!) * pf.n[1] + (u[0]! * w[1]! - u[1]! * w[0]!) * pf.n[2] >= 0;
+        tris.push(...a, ...(up ? b : c), ...(up ? c : b));
+      }
+      shape = { n: pf.key, tris, lines: patchOutline(tris), drop: null, dropKey: "" };
+      litShape.set(pf.fm, shape);
+    }
+    const tool = movedSheet(shape, pf.n, pf.value);
+    litMemo = { of: pf.fm, n: nk, tool };
+    return tool;
+  }
   // (`in_2553`: the body is the kernel's answer as it is, and the lit face is a sheet of its own that goes with the arrow: the face and its round as the last answer has them, moved whole along the pull by what the arrow is ahead; its shape is renewed at each answer)
   const ahead = !settings.preview.carry && aheadOf && aheadOf.of === from ? aheadOf.delta : 0;
-  const nk = `${op.normal.join(",")}|${ahead}`;
+  const nk = `${pf.key}|${ahead}`;
   if (litMemo && litMemo.of === drawn && litMemo.n === nk) return litMemo.tool;
-  const shape = litShape.get(drawn);
-  if (shape && shape.n === op.normal.join(",")) { const tool = movedSheet(shape.tris, shape.lines, op.normal, ahead); litMemo = { of: drawn, n: nk, tool }; return tool; }
-  const v = drawn.vertices, t = drawn.triangles;
-  const face: number[] = [];
-  for (const k of found.tris) for (let j = 0; j < 3; j++) { const i = t[k + j]! * 3; face.push(v[i]!, v[i + 1]!, v[i + 2]!); }
-  const sw = t.length <= 600000 ? sweepOf(drawn, face, op.normal, true) : null;
-  const tris = sw ? sw.tris : face;
-  // the outline: the sides that only one of the lit triangles has
+  let shape = litShape.get(drawn);
+  if (!shape || shape.n !== pf.key) {
+    const v = drawn.vertices, t = drawn.triangles;
+    const face: number[] = [];
+    for (const k of found.tris) for (let j = 0; j < 3; j++) { const i = t[k + j]! * 3; face.push(v[i]!, v[i + 1]!, v[i + 2]!); }
+    const sw = t.length <= 600000 ? sweepOf(drawn, face, pf.n, true) : null;
+    const tris = sw ? sw.tris : face;
+    // the body's own lines on the face and its round are left out while it is pulled (`in_2556`): the lit sheet has its outline, and the body's stood behind the arrow
+    const pb = sw ? null : prismBase(face, pf.n);
+    shape = { n: pf.key, tris, lines: patchOutline(tris), drop: sw ? keysDrop(sw.keys) : pb ? prismDrop(pb) : null, dropKey: `lit|${++litCount}` };
+    litShape.set(drawn, shape);
+  }
+  const tool = movedSheet(shape, pf.n, ahead);
+  litMemo = { of: drawn, n: nk, tool };
+  return tool;
+}
+let litCount = 0;
+/** the outline of a patch of triangles (flat xyz): the sides that only one of them has */
+function patchOutline(tris: readonly number[]): number[] {
   const at = (i: number) => `${Math.round(tris[i]! * 1e4)},${Math.round(tris[i + 1]! * 1e4)},${Math.round(tris[i + 2]! * 1e4)}`;
   const sides = new Map<string, number[] | null>();
   for (let i = 0; i + 8 < tris.length; i += 9) for (const [a, b] of [[0, 3], [3, 6], [6, 0]] as const) {
@@ -994,16 +1030,14 @@ function litFace(s: AppState, drawn: KernelResult["mesh"]): ToolFrame | null {
   }
   const lines: number[] = [];
   for (const e of sides.values()) if (e) lines.push(...e);
-  litShape.set(drawn, { n: op.normal.join(","), tris, lines });
-  const tool = movedSheet(tris, lines, op.normal, ahead);
-  litMemo = { of: drawn, n: nk, tool };
-  return tool;
+  return lines;
 }
-/** the lit face of a drawn body as it was found (the sweep is done once for an answer; the sheet is moved from it each frame) */
-const litShape = new WeakMap<object, { n: string; tris: number[]; lines: number[] }>();
-function movedSheet(tris: readonly number[], lines: readonly number[], n: Vec3, by: number): ToolFrame {
+type LitShape = { n: string; tris: number[]; lines: number[]; drop: ToolFrame["drop"]; dropKey: string };
+/** the lit face as it was found (in a drawn body: the sweep is done once for an answer; or the scene's own face): the sheet is moved from it each frame */
+const litShape = new WeakMap<object, LitShape>();
+function movedSheet(shape: LitShape, n: Vec3, by: number): ToolFrame {
   const moved = (l: readonly number[]) => (by === 0 ? Float32Array.from(l) : Float32Array.from(l, (x, i) => x + n[i % 3]! * by));
-  return { kind: "add", positions: new Float32Array(0), lines: new Float32Array(0), moving: moved(tris), movingLines: moved(lines), mode: "boolean", base: null, drop: null, dropKey: "", through: true };
+  return { kind: "add", positions: new Float32Array(0), lines: new Float32Array(0), moving: moved(shape.tris), movingLines: moved(shape.lines), mode: "boolean", base: null, drop: shape.drop, dropKey: shape.dropKey, through: true };
 }
 
 let flatFaceMemo: { scene: Scene; key: string; tris: number[]; rim: [Vec3, Vec3][] } | null = null;
