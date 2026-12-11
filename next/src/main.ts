@@ -22,6 +22,7 @@ import { createInfoBar } from "./ui/infobardraw.ts";
 import { attach } from "./view/input.ts";
 import type { App } from "./app/docstate.ts";
 import { createIntents } from "./app/intents.ts";
+import { createLearn } from "./app/learnwire.ts";
 import { createKeys } from "./app/keys.ts";
 import { moreItems } from "./interaction/moremenu.ts";
 import { createNotices } from "./interaction/notices.ts";
@@ -55,6 +56,7 @@ import * as view from "./view/view.ts";
 import { bodyThings, lookedAt, withMoved, type Scene } from "./view/scene.ts";
 import type { BodyPick, RegionPick } from "./controllers/selection.ts";
 import { createWorld } from "./draw/world.ts";
+import { settings } from "./settings.ts";
 
 const params = new URLSearchParams(location.search);
 dev.tuneFromAddress(params);
@@ -356,6 +358,7 @@ const list = createStepList(document.body, {
     if (next) {
       studio.change(next);
       record("Number", `s:${id}:${key}`);
+      if (studio.state().steps.find((x) => x.id === id)?.kind === "sketch") learn.did("history.number");
     }
   },
 });
@@ -376,7 +379,8 @@ const files = createFileMenu({
 const hasBody = () => studio.state().meshes.length > 0,
   hasModel = () => studio.state().steps.length > 0 || sk.hasDrawing();
 const more = createMoreMenu(document.body, (id) => {
-  void files.choose(id);
+  if (id === "learn") learn.toggle();
+  else void files.choose(id);
 });
 // ---- the tools, run the one way: the ring's items are the registry (`interaction/toolspec.ts`), a click arms one, a right click finishes it (`controllers/toolcontrol.ts`) ----
 const tools = createToolControl({
@@ -450,17 +454,66 @@ const menu = createMenu(document.body, (id) => {
   }
 });
 const ui = createUi(document.body, {
-  look: plane.lookAt,
+  look: (axis) => {
+    plane.lookAt(axis);
+    learn.did("plane.chosen");
+  },
   reset,
   toggleWorld: () => {
     s = view.toggleWorld(s);
   },
 });
 
-const keys = createKeys({ sk, ext, tools, auto, box, orbc, selection, infobar, menu, more, game, undo, restore, startGame, endGame });
+// ---- the guide that teaches a new person the app (`dec_learn_guide`): what the page shows is read into facts each picture, the actions the person does finish its lessons ----
+const learn = createLearn({
+  host: document.body,
+  viewport,
+  view: () => s,
+  notify,
+  panes: () => ({ scale: view.gizmoScale(s), shown: !s.worldHidden && view.paneLevel(s.c) > settings.world.paneUsableLevel }),
+  fills: () => sk.fills(),
+  regionPicked: () => selection.region() !== null,
+  arrow: () => ext.drawing(null)?.handles[0]?.points ?? null,
+  meshes: () => studio.state().meshes,
+  mover: () => orbc.drawing(null)?.handles ?? null,
+  picked: () => {
+    const b = selection.body();
+    return { faces: b?.faces.length ?? 0, edges: b?.edges.length ?? 0 };
+  },
+  sketchStep: () => studio.state().steps.find((x) => x.kind === "sketch")?.id ?? null,
+  facts: () => {
+    const st = studio.state(),
+      pick = selection.body();
+    let circles = 0,
+      faceCircles = 0;
+    for (const [k, n] of Object.entries(sk.circlesByPlane())) {
+      circles += n;
+      if (k.startsWith("face:")) faceCircles += n;
+    }
+    return {
+      ring: { open: menu.isOpen(), level: menu.level() },
+      tool: tools.armed()?.id ?? null,
+      circles,
+      faceCircles,
+      facePlanes: plane.facePlanes.size,
+      region: selection.region() !== null,
+      arrow: ext.drawing(null) !== null,
+      pick: {
+        whole: !!pick && !pick.faces.length && !pick.edges.length && !pick.vertices.length && pick.whole.length > 0,
+        faces: pick?.faces.length ?? 0,
+        edges: pick?.edges.length ?? 0,
+      },
+      steps: st.steps.map((x) => ({ id: x.id, kind: x.kind, ...(typeof x.params.mode === "string" ? { mode: x.params.mode } : {}) })),
+      bodies: st.meshes.length,
+      history: files.historyOpen(),
+      busy: infobar.editing() || markdraw.editing(),
+    };
+  },
+});
+const keys = createKeys({ sk, ext, tools, auto, box, orbc, selection, infobar, menu, more, game, undo, restore, startGame, endGame, onUndo: (k) => learn.did(k === "undo" ? "undo.used" : "redo.used") });
 attach(
   canvas,
-  createIntents({
+  learn.tap(createIntents({
     sk,
     ext,
     bodies,
@@ -488,7 +541,7 @@ attach(
     beginOnFace: plane.beginOnFace,
     endGame,
     startGame,
-  }),
+  })),
   () => document.pointerLockElement === canvas,
 );
 
@@ -577,12 +630,13 @@ function frame(now: number) {
     const st = studio.state();
     list.show({ rows: files.historyOpen() ? rowsOf(st.steps, st.snapshot) : [] });
   }
-  more.show(moreItems({ hasModel: hasModel(), hasBody: hasBody(), history: files.historyOpen() }));
+  more.show(moreItems({ hasModel: hasModel(), hasBody: hasBody(), history: files.historyOpen(), learn: learn.on() }));
   sk.frame(now);
   tools.update(now);
   pageNotices.sync(now);
   ladder.frame(now);
   noticeStack.show(notices.visible(now));
+  learn.frame(now);
   ui.update(view.pageState(s, e));
   requestAnimationFrame(frame);
 }

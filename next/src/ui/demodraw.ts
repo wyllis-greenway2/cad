@@ -1,0 +1,314 @@
+// The gesture shown on a tag's little stage (`dec_learn_guide`): a pointer that moves, the mouse beside it with the button that is down lit, and a small picture of what the gesture does, all drawn as one SVG each picture from a `Demo` (`learn/lessons.ts`) and the time.
+// The ring is drawn from the real items of the ring (`interaction/menuitems.ts`), so a tool that moves or is renamed moves in the demonstration too. Only the mouse is drawn so far; a trackpad's and a finger's `hand` are the next ones.
+import { iconSvg } from "./icons.ts";
+import type { MenuItem } from "./menu.ts";
+import type { Button, Demo } from "../learn/lessons.ts";
+import { settings } from "../settings.ts";
+
+const W = settings.learn.stagePx[0],
+  H = settings.learn.stagePx[1],
+  BLUE = settings.learn.blue,
+  INK = "#e9eaee",
+  DIM = "rgba(233,234,238,.45)";
+const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const prog = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
+const ease = (x: number) => x * x * (3 - 2 * x);
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+const f1 = (x: number) => Math.round(x * 10) / 10;
+
+export interface DemoHost {
+  /** the items of the ring at a level (`root`, or a group's id), as the page's ring has them */
+  ring(level: string): MenuItem[];
+}
+function at(track: Demo["track"], t: number): [number, number] {
+  for (let i = 1; i < track.length; i++) {
+    const a = track[i - 1]!,
+      b = track[i]!;
+    if (t <= b[0]) return [lerp(a[1], b[1], ease(prog(t, a[0], b[0]))), lerp(a[2], b[2], ease(prog(t, a[0], b[0])))];
+  }
+  const l = track[track.length - 1]!;
+  return [l[1], l[2]];
+}
+const held = (d: Demo, t: number): Button | null => d.hold?.find((h) => t >= h.from && t <= h.to)?.button ?? null;
+const pulse = (ms: number) => 0.5 - 0.5 * Math.cos((2 * Math.PI * ms) / settings.learn.pulseMs);
+const glow = (ms: number) => settings.learn.pulseLow + (settings.learn.pulseHigh - settings.learn.pulseLow) * pulse(ms);
+
+const line = (x1: number, y1: number, x2: number, y2: number, o = "") => `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" ${o}/>`;
+const arrow = (x: number, y: number, dx: number, dy: number, len: number, col = INK, k = 1) => {
+  const ux = dx / Math.hypot(dx, dy),
+    uy = dy / Math.hypot(dx, dy),
+    tx = x + ux * len,
+    ty = y + uy * len;
+  return `<g stroke="${col}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="${k}"><line x1="${f1(x)}" y1="${f1(y)}" x2="${f1(tx)}" y2="${f1(ty)}"/><path d="M${f1(tx - ux * 7 - uy * 4.5)} ${f1(ty - uy * 7 + ux * 4.5)} L${f1(tx)} ${f1(ty)} L${f1(tx - ux * 7 + uy * 4.5)} ${f1(ty - uy * 7 - ux * 4.5)}"/></g>`;
+};
+const icon = (name: string, x: number, y: number, color: string) => `<g transform="translate(${f1(x - 7.5)} ${f1(y - 7.5)})" style="color:${color}">${iconSvg(name)}</g>`;
+
+function cursor(x: number, y: number): string {
+  return `<path transform="translate(${f1(x)} ${f1(y)})" d="M0 0 L0 15 L4 11.4 L6.8 17.6 L9.2 16.6 L6.4 10.6 L11.4 10.4 Z" fill="#fff" stroke="#111" stroke-width="1" stroke-linejoin="round"/>`;
+}
+/** the mouse, bottom right, with the button that is down lit and the wheel's chevrons while it turns */
+function mouse(b: Button | null, wheel: 0 | 1 | -1): string {
+  const on = (k: Button) => (b === k ? BLUE : "none");
+  return `<g transform="translate(${W - 34} ${H - 46})"><rect x="0" y="0" width="24" height="36" rx="11" fill="none" stroke="${INK}" stroke-opacity=".7" stroke-width="1.4"/>
+    <path d="M11.4 .7V14H.7V11.4A10.7 10.7 0 0 1 11.4 .7Z" fill="${on("left")}"/><path d="M12.6 .7V14h10.7V11.4A10.7 10.7 0 0 0 12.6 .7Z" fill="${on("right")}"/>
+    <line x1="0.7" y1="14" x2="23.3" y2="14" stroke="${INK}" stroke-opacity=".5"/>
+    <rect x="10" y="3.6" width="4" height="8.4" rx="2" fill="${on("middle") === "none" ? (wheel ? BLUE : "none") : BLUE}" stroke="${INK}" stroke-opacity=".7"/>
+    ${wheel ? `<path d="M12 ${wheel < 0 ? -3 : 41} l-4 ${wheel < 0 ? 4 : -4} M12 ${wheel < 0 ? -3 : 41} l4 ${wheel < 0 ? 4 : -4}" stroke="${BLUE}" stroke-width="2" stroke-linecap="round" fill="none"/>` : ""}</g>`;
+}
+
+// ---- the pictures ----
+const CUBE: [number, number, number][] = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],
+  EDGES = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]] as const;
+function cube(move: "orbit" | "pan" | "zoom", d: Demo, t: number): string {
+  const h = d.hold?.[0],
+    from = h ? at(d.track, h.from) : ([0, 0] as [number, number]),
+    now = at(d.track, h ? Math.min(t, h.to) : t),
+    dx = h && t >= h.from ? now[0] - from[0] : 0,
+    dy = h && t >= h.from ? now[1] - from[1] : 0;
+  let zoom = 0;
+  for (const w of d.wheel ?? []) zoom += -w.dir * prog(t, w.from, w.to);
+  const yaw = 0.7 + (move === "orbit" ? dx * 0.03 : 0),
+    pitch = clamp(-0.5 + (move === "orbit" ? dy * 0.02 : 0), -1.2, 1.2),
+    S = 24 * (1 + (move === "zoom" ? 0.5 * zoom : 0)),
+    cx = 100 + (move === "pan" ? dx : 0),
+    cy = 62 + (move === "pan" ? dy : 0);
+  const P = CUBE.map(([x, y, z]) => {
+    const x1 = x * Math.cos(yaw) + z * Math.sin(yaw),
+      z1 = -x * Math.sin(yaw) + z * Math.cos(yaw),
+      y1 = y * Math.cos(pitch) - z1 * Math.sin(pitch);
+    return [cx + x1 * S, cy + y1 * S] as const;
+  });
+  return `<g stroke="${INK}" stroke-width="1.6" stroke-linecap="round" opacity=".9">${EDGES.map(([a, b]) => line(P[a]![0], P[a]![1], P[b]![0], P[b]![1])).join("")}</g>`;
+}
+function panes(t: number, ms: number): string {
+  const o = [130, 63],
+    X = [26, 13],
+    Y = [-26, 13],
+    Z = [0, -30],
+    q = (a: number[], b: number[], lo: number, hi: number) =>
+      [[lo, lo], [hi, lo], [hi, hi], [lo, hi]].map(([i, j]) => `${f1(o[0]! + a[0]! * i! + b[0]! * j!)},${f1(o[1]! + a[1]! * i! + b[1]! * j!)}`).join(" ");
+  const click = t > 0.5 ? 1 : 0;
+  return `<g stroke="${DIM}" stroke-width="1.4">${line(o[0]!, o[1]!, o[0]! + X[0]! * 1.4, o[1]! + X[1]! * 1.4)}${line(o[0]!, o[1]!, o[0]! + Y[0]! * 1.4, o[1]! + Y[1]! * 1.4)}${line(o[0]!, o[1]!, o[0]!, o[1]! + Z[1]! * 1.3)}</g>
+    <polygon points="${q(Y, Z, 0.3, 1)}" fill="rgba(255,255,255,.1)" stroke="${DIM}"/><polygon points="${q(X, Z, 0.3, 1)}" fill="rgba(255,255,255,.1)" stroke="${DIM}"/>
+    <polygon points="${q(X, Y, 0.3, 1)}" fill="${BLUE}" fill-opacity="${click ? 0.8 : glow(ms)}" stroke="${BLUE}" stroke-width="1.6"/>`;
+}
+const BACK: MenuItem = { id: "back", label: "Back", icon: "cross" };
+function ring(host: DemoHost, s: { level: string; pick?: string; open: number }, t: number, ms: number): { svg: string; tip: [number, number] | null } {
+  const cx = 120,
+    cy = 66,
+    k = s.open > 0 ? ease(prog(t, s.open, s.open + 0.14)) : 1;
+  if (k <= 0) return { svg: "", tip: null };
+  const items = host.ring(s.level),
+    slots = s.level === "root" ? items : [BACK, ...items],
+    R = 44,
+    pos = (i: number): [number, number] => {
+      const a = -Math.PI / 2 + (i / slots.length) * Math.PI * 2;
+      return [cx + Math.cos(a) * R * k, cy + Math.sin(a) * R * k];
+    };
+  let tip: [number, number] | null = null,
+    out = "";
+  slots.forEach((it, i) => {
+    const [x, y] = pos(i),
+      lit = it.id === s.pick && t > Math.max(0.25, s.open + 0.1);
+    if (it.id === s.pick) tip = pos(i);
+    out += `<g opacity="${k}"><circle cx="${f1(x)}" cy="${f1(y)}" r="13" fill="${lit ? "#dbe8ff" : "#fff"}" stroke="${lit ? BLUE : "#d6d7db"}" stroke-width="${lit ? 2.2 : 1}" ${lit ? `style="filter:drop-shadow(0 0 ${f1(3 + 6 * pulse(ms))}px ${BLUE})"` : ""}/>${icon(it.icon, x, y, "#34363b")}</g>`;
+  });
+  return { svg: out, tip };
+}
+function circleScene(fill: boolean, d: Demo, t: number, ms: number): string {
+  const grid = Array.from({ length: 6 }, (_, i) => Array.from({ length: 11 }, (_, j) => `<circle cx="${20 + j * 20}" cy="${16 + i * 20}" r="1" fill="${DIM}"/>`).join("")).join("");
+  if (fill) {
+    const sel = t > 0.55;
+    return `${grid}<circle cx="120" cy="66" r="34" fill="${BLUE}" fill-opacity="${sel ? 0.75 : glow(ms)}" stroke="${INK}" stroke-width="1.8"/>`;
+  }
+  const c = [100, 66],
+    cur = at(d.track, t),
+    placed = t >= 0.28,
+    done = t >= 0.7,
+    r = done ? Math.abs(at(d.track, 0.68)[0] - c[0]!) : Math.abs(cur[0] - c[0]!);
+  return `${grid}${placed ? `<circle cx="${c[0]}" cy="${c[1]}" r="3" fill="${INK}"/>` : ""}${placed && !done ? line(c[0]!, c[1]!, cur[0], c[1]!, 'stroke-dasharray="3 3" opacity=".7"') : ""}${placed ? `<circle cx="${c[0]}" cy="${c[1]}" r="${f1(r)}" fill="none" stroke="${INK}" stroke-width="2"/>` : ""}`;
+}
+function cylinder(cx: number, cy: number, rx: number, h: number, wall: number, ms: number): string {
+  const ry = 11;
+  return `<path d="M${f1(cx - rx)} ${f1(cy)} V${f1(cy - h)} A${f1(rx)} ${ry} 0 0 0 ${f1(cx + rx)} ${f1(cy - h)} V${f1(cy)} A${f1(rx)} ${ry} 0 0 1 ${f1(cx - rx)} ${f1(cy)}Z" fill="#b9bcc4" stroke="${INK}" stroke-width="1.4"/>
+    <path d="M${f1(cx - rx)} ${f1(cy)} V${f1(cy - h)} A${f1(rx)} ${ry} 0 0 0 ${f1(cx + rx)} ${f1(cy - h)} V${f1(cy)} A${f1(rx)} ${ry} 0 0 1 ${f1(cx - rx)} ${f1(cy)}Z" fill="${BLUE}" fill-opacity="${f1(wall * glow(ms) * 1.2)}"/>
+    <ellipse cx="${f1(cx)}" cy="${f1(cy - h)}" rx="${f1(rx)}" ry="${ry}" fill="#d9dbe0" stroke="${INK}" stroke-width="1.4"/>`;
+}
+function pull(what: "extrude" | "diameter" | "through" | "side", d: Demo, t: number, ms: number): { svg: string; tip: [number, number] | null } {
+  const h0 = d.hold?.[d.hold.length - 1],
+    p = h0 ? ease(prog(t, h0.from, h0.to)) : 0;
+  if (what === "extrude") {
+    const h = 50 * p,
+      cx = 120,
+      cy = 98,
+      top = cy - h;
+    return {
+      svg: `${h > 1 ? cylinder(cx, cy, 34, h, 0, ms) : ""}<ellipse cx="${cx}" cy="${cy}" rx="34" ry="11" fill="${h > 1 ? "none" : BLUE}" fill-opacity="${h > 1 ? 0 : glow(ms)}" stroke="${INK}" stroke-width="1.8"/>${arrow(cx, top, 0, -1, 22, BLUE, t < 0.2 ? 0.4 + 0.6 * pulse(ms) : 1)}`,
+      tip: [cx, top - 22],
+    };
+  }
+  if (what === "diameter") {
+    const sel = h0 ? t >= d.hold![0]!.from : false,
+      rx = 30 + 16 * p,
+      cx = 110,
+      cy = 96,
+      y = cy - 22;
+    return { svg: `${cylinder(cx, cy, rx, 44, t < 0.1 ? 1 : 0.7, ms)}${sel ? arrow(cx + rx, y, 1, 0, 22, BLUE, 1) : ""}`, tip: sel ? [cx + rx + 22, y] : [cx + rx, y] };
+  }
+  if (what === "side") {
+    const clicked = t >= 0.5;
+    return {
+      svg: `${cylinder(110, 98, 34, 52, clicked ? 1.4 : 0.8, ms)}${clicked ? `<g><rect x="162" y="58" width="58" height="22" rx="11" fill="#fff" stroke="${BLUE}" stroke-width="2" style="filter:drop-shadow(0 0 ${f1(3 + 5 * pulse(ms))}px ${BLUE})"/><text x="191" y="73" text-anchor="middle" font-size="11" font-weight="600" fill="#34363b" font-family="system-ui,sans-serif">Sketch</text></g>` : ""}`,
+      tip: null,
+    };
+  }
+  // through: a section of the body seen from the side, a circle on its right face, the arrow into the body
+  const xr = 170,
+    xl = 58,
+    x = lerp(xr, xl - 10, p);
+  return {
+    svg: `<rect x="${xl}" y="38" width="${xr - xl}" height="56" fill="#b9bcc4" stroke="${INK}" stroke-width="1.4"/>
+      ${p > 0 ? `<rect x="${f1(Math.max(xl, x))}" y="58" width="${f1(xr - Math.max(xl, x))}" height="16" fill="#2a2c30"/>` : ""}
+      <ellipse cx="${xr}" cy="66" rx="5" ry="8" fill="${p > 0 ? "none" : BLUE}" fill-opacity="${glow(ms)}" stroke="${INK}" stroke-width="1.8"/>
+      ${arrow(x + 22, 66, -1, 0, 26, BLUE, t < 0.2 ? 0.4 + 0.6 * pulse(ms) : 1)}`,
+    tip: [x - 4, 66],
+  };
+}
+function rimScene(t: number, ms: number): { svg: string; tip: [number, number] } {
+  const cornerX = 170,
+    cornerY = 40,
+    a = ease(prog(t, 0.1, 0.45)) * (t < 0.5 ? 1 : 0),
+    b = ease(prog(t, 0.55, 0.9)),
+    s = 26 * (t < 0.5 ? a : b),
+    fillet = t >= 0.5,
+    body = (cut: string) => `<path d="M70 110 V40 H${cornerX - s} ${cut} V110Z" fill="#b9bcc4" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`;
+  const cut = s < 0.5 ? `L${cornerX} ${cornerY}` : fillet ? `A${f1(s)} ${f1(s)} 0 0 1 ${cornerX} ${f1(cornerY + s)}` : `L${cornerX} ${f1(cornerY + s)}`;
+  const off = t < 0.5 ? -a * 20 : b * 20,
+    tip: [number, number] = [cornerX + (24 + off) * 0.707, cornerY - (24 + off) * 0.707];
+  const edgeLit = t < 0.1 ? glow(ms) : 0;
+  return {
+    svg: `${body(cut)}${edgeLit ? `<circle cx="${cornerX}" cy="${cornerY}" r="6" fill="${BLUE}" fill-opacity="${edgeLit + 0.2}"/>` : ""}${arrow(cornerX + 6 * 0.707 + off * 0.707, cornerY - 6 * 0.707 - off * 0.707, 0.707, -0.707, 18, BLUE, 1)}
+      <text x="40" y="26" font-size="11" fill="${INK}" font-family="system-ui,sans-serif" opacity="${t < 0.5 ? 1 : 0.35}">in: chamfer</text><text x="40" y="40" font-size="11" fill="${INK}" font-family="system-ui,sans-serif" opacity="${t >= 0.5 ? 1 : 0.35}">out: round</text>`,
+    tip,
+  };
+}
+function menuScene(t: number, ms: number): string {
+  const open = t >= 0.5;
+  return `<g><circle cx="214" cy="24" r="14" fill="#34363b" stroke="${INK}" stroke-opacity=".5"/><text x="214" y="31" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">⋯</text>
+    ${!open && t > 0.1 ? `<circle cx="214" cy="24" r="17" fill="none" stroke="${BLUE}" stroke-width="2.4" opacity="${f1(glow(ms) + 0.2)}"/>` : ""}</g>
+    ${open ? `<g><rect x="126" y="40" width="96" height="76" rx="9" fill="#fff"/><rect x="130" y="43" width="88" height="20" rx="6" fill="#dbe8ff" stroke="${BLUE}" stroke-width="${f1(1 + 1.5 * pulse(ms))}"/>${[["History", 53], ["New", 75], ["Open a file…", 97]].map(([n, y]) => `<text x="140" y="${(y as number) + 4}" font-size="11" fill="#34363b" font-family="system-ui,sans-serif" font-weight="${n === "History" ? 700 : 400}">${n}</text>`).join("")}</g>` : ""}`;
+}
+function pillScene(t: number, ms: number): string {
+  const edit = t >= 0.5 && t < 0.9,
+    typed = t >= 0.66,
+    val = t >= 0.9 ? "30" : typed ? "30" : "20";
+  return `<rect x="62" y="30" width="116" height="72" rx="10" fill="#fff"/><text x="74" y="52" font-size="12" font-weight="700" fill="#34363b" font-family="system-ui,sans-serif">Sketch s1</text>
+    <rect x="72" y="62" width="96" height="24" rx="12" fill="${edit ? "#f4f8ff" : "#fff"}" stroke="${t < 0.45 ? BLUE : "#d6d7db"}" stroke-width="${t < 0.45 ? f1(1 + 1.6 * pulse(ms)) : 1}"/>
+    <text x="84" y="78" font-size="11" fill="#34363b" opacity=".65" font-family="system-ui,sans-serif">Diameter</text><text x="140" y="78" font-size="12" font-weight="700" fill="#34363b" font-family="system-ui,sans-serif">${val}${edit && Math.floor(ms / 400) % 2 ? "|" : ""}</text>`;
+}
+function keysScene(keys: readonly string[], t: number, ms: number): string {
+  const down = t > 0.25 && t < 0.7,
+    n = keys.length,
+    x0 = 120 - (n * 56 + (n - 1) * 14) / 2,
+    last = keys[n - 1] === "Y" ? "redo" : "undo";
+  return `${keys.map((k, i) => `<g transform="translate(${f1(x0 + i * 70)} ${down ? 46 : 42})"><rect width="56" height="40" rx="8" fill="${down ? "#3b5fa8" : "#fff"}" stroke="${down ? BLUE : "#d6d7db"}" stroke-width="2"/><text x="28" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="${down ? "#fff" : "#34363b"}" font-family="system-ui,sans-serif">${k}</text></g>${i < n - 1 ? `<text x="${f1(x0 + i * 70 + 63)}" y="68" text-anchor="middle" font-size="13" fill="${INK}">+</text>` : ""}`).join("")}
+    ${down ? icon(last, 120, 106, INK) : ""}`;
+}
+function moverScene(what: "one" | "several" | "turn", d: Demo, t: number, ms: number): { svg: string; tip: [number, number] | null } {
+  const second = what === "one" && t >= 0.55,
+    p1 = ease(prog(t, 0.1, 0.4)),
+    p2 = ease(prog(t, 0.65, 0.95)),
+    turn = what === "turn" ? ease(prog(t, 0.15, 0.8)) : 0;
+  let ox = 0,
+    oy = 0;
+  if (what === "one") {
+    ox = second ? 40 * (1 - 0) + 24 * p2 : 40 * p1;
+    oy = second ? 20 * p2 : 0;
+  }
+  const bx = 90 + ox,
+    by = 66 + oy,
+    ang = turn * 0.9,
+    c = Math.cos(ang),
+    s = Math.sin(ang),
+    box = [[-22, -14], [22, -14], [22, 14], [-22, 14]].map(([x, y]) => `${f1(bx + x! * c - y! * s)},${f1(by + x! * s + y! * c)}`).join(" ");
+  const lit = (on: boolean) => (on ? BLUE : INK),
+    pul = t < 0.1 || (second && t < 0.65) ? 0.5 + 0.5 * pulse(ms) : 1;
+  let svg = `<polygon points="${box}" fill="#b9bcc4" stroke="${INK}" stroke-width="1.4"/>`;
+  let tip: [number, number] | null = null;
+  if (what === "turn") {
+    svg += `<path d="M${f1(bx + 36)} ${f1(by - 30)} A46 22 0 0 1 ${f1(bx + 20)} ${f1(by + 26)}" fill="none" stroke="${BLUE}" stroke-width="2.6" stroke-linecap="round" opacity="${f1(t < 0.15 ? 0.4 + 0.6 * pulse(ms) : 1)}"/>` + arrow(bx + 20, by + 26, -0.4, 1, 1, BLUE, 1);
+    tip = [bx + 36 + 4 * turn, by - 30 + 40 * turn];
+  } else {
+    svg += `${arrow(bx, by, 1, 0, 40, lit(!second), pul)}${arrow(bx, by, -0.2, 1, 36, lit(second), second ? pul : 1)}${arrow(bx, by, 0, -1, 30, INK, 0.5)}`;
+    tip = second ? [bx + 36, by + 36] : [bx + 40, by];
+    if (second) svg += `<g transform="translate(14 14)"><rect width="46" height="22" rx="6" fill="#fff" stroke="${BLUE}" stroke-width="1.6"/><text x="23" y="15" text-anchor="middle" font-size="11" font-weight="700" fill="#34363b" font-family="system-ui,sans-serif">Shift</text></g>`;
+  }
+  return { svg, tip };
+}
+
+/** the picture of a demonstration at `ms` of its loop */
+export function drawDemo(host: DemoHost, d: Demo, ms: number): string {
+  const t = (ms % settings.learn.demoMs) / settings.learn.demoMs,
+    s = d.scene;
+  let body = "",
+    tip: [number, number] | null = null,
+    ringTip: [number, number] | null = null;
+  switch (s.kind) {
+    case "cube":
+      body = cube(s.move, d, t);
+      break;
+    case "panes":
+      body = panes(t, ms);
+      break;
+    case "ring": {
+      const r = ring(host, s, t, ms);
+      body = r.svg;
+      ringTip = r.tip;
+      break;
+    }
+    case "circle":
+      body = circleScene(!!s.fill, d, t, ms);
+      break;
+    case "pull": {
+      const r = pull(s.what, d, t, ms);
+      body = r.svg;
+      tip = s.what === "extrude" || s.what === "through" || (s.what === "diameter" && t >= 0.1) ? r.tip : null;
+      break;
+    }
+    case "rim": {
+      const r = rimScene(t, ms);
+      body = r.svg;
+      tip = t >= 0.1 ? r.tip : null;
+      break;
+    }
+    case "menu":
+      body = menuScene(t, ms);
+      break;
+    case "pill":
+      body = pillScene(t, ms);
+      break;
+    case "keys":
+      body = keysScene(s.keys, t, ms);
+      break;
+    case "mover": {
+      const r = moverScene(s.what, d, t, ms);
+      body = r.svg;
+      tip = t >= 0.1 ? r.tip : null;
+      break;
+    }
+  }
+  const b = held(d, t),
+    wheel = d.wheel?.find((w) => t >= w.from && t <= w.to)?.dir ?? 0;
+  let pos = at(d.track, t);
+  if (tip) pos = tip;
+  if (ringTip) {
+    const k = ease(prog(t, 0.3, 0.6)); // (the pointer goes to the item that is to be pressed)
+    pos = [lerp(pos[0], ringTip[0], k), lerp(pos[1], ringTip[1], k)];
+  }
+  // a press shows a ripple where the pointer is (the first moments of it)
+  const press = d.hold?.find((h) => t >= h.from && t < h.from + 0.1),
+    k = press ? (t - press.from) / 0.1 : 0,
+    ripple = press ? `<circle cx="${f1(pos[0])}" cy="${f1(pos[1])}" r="${f1(3 + 16 * k)}" fill="none" stroke="${BLUE}" stroke-width="2" opacity="${f1(1 - k)}"/>` : "";
+  const showMouse = d.hold !== undefined || d.wheel !== undefined;
+  return `${body}${ripple}${showMouse ? mouse(b, wheel as 0 | 1 | -1) : ""}${s.kind === "keys" ? "" : cursor(pos[0], pos[1])}`;
+}

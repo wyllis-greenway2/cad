@@ -10022,3 +10022,35 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2573 — 2026-12-11 — directive
 > Can you help me work on this app? It is a cad app, can you use it as a customer use, and test the UI UX and operations that a customer could do and look for things to work on or fix? I am looking for bugs, or for UI UX problems that would need to be fixed for it to become a real professional cad program.
 (asks for the app to be driven in a real browser as a customer would; taken as the go-ahead to start the page and use it by hand-written scripts, not to run the test suites)
+
+## in_2574 — 2026-12-11 — directive
+> Do you want to help me work on this app? We need to make an instruction system. It is supposed to be able to take a brand new user and gently guide them to use the app. The Key part is that it must guide the user into the main functions they will need to get started, then it can be a helpful discovery tool to help the user learn and find things they might not otherwise see. It needs to not be annoying or get in the way. It needs to be visual and obvious. It should be unified system that is capable of staying in sync with the app by design. The key things I want it to do is first identify or ask the user the environment they are in, mobile, mouse, touchpad, stencil etc. Then guide them how to use the app with this specific setup.
+> I want the helpers to generally be little text tags along with visual animations. I want them to always be dismissable, draggable to reposition them. They should be styled somewhat like how the notification of a sketch going to history is styled (the auto notice when a sketch disseapears after extrude)
+> Generally the system should work such that it prompts the user to try something, and then considers it tried and the notification goes away after the input is done. So for example if the prompt says try rotating the world view with mouse click and drag, then once the user does a mouse click and drag, then it goes away. This should be remembered. So if the user does something before a prompt shows up, then the prompt never shows up because the user already did it and it is clear they know that operation already.
+> We should have a little track pad, touch, and mouse visual aid to help animate the gesture we want the user to do. 
+> It should generally point to real parts of the app and flash them blue with a nice slowly fading in and out pulse of blue on parts they want the user to click on. Or if it is in the circle menu then we should show that with the animation because it would be annoying to open the circle menu for them. So we should animate an opened circle menu, and then flash the icon in our animation we want them to follow.
+> Lets start first with a mouse desktop flow. It should have these prompts
+> Rotate world view.
+> Pane world view.
+> Zoom world view.
+> Select sketching plane.
+> Open circle menu (with mouse click animation and circle menu animation)
+> Open scketching (with flashing on pencil icon)
+> Select circle (with flashing on circle icon)
+> Draw circle (animation showing clicking operation and drawing circle) 
+> Then select enclosed sketch (using real world parts now that we have them, flash the enclosed sketch prompting click)
+> Then extrude sketch (pulsing arrow and animation showing to grab arrow and pull)
+> Then using similar steps showing what to select, then how to pull the arrows lets show the following 
+> adjust circle diameter
+> then apply chamfer / fillet on circle top rim (animation showing chamfer in one direction pull, fillet in the other) 
+> then lets prompt the user to click on the side of the cylinder and start a new sketch
+> then lets prompt the user to draw another circle then select that circle and extrude through the side of the cylinder
+> then after extrude lets prompt the user to open history
+> rename the sketch they just did
+> then edit the sketch they just did, increase circle diameter
+> then lets show them ctrl z and ctrl y to undo redo (plus the undo redo buttons) 
+> then lets prompt them to move the body showing them how to use the xyz mover with single arrow, or multiple arrows selected
+> then show them how to rotate the body
+> There should be a toggle under the ... menu called learn mode which can turn this system on and off. 
+> The system should remember what you already learned based off actions you did and not prompt again but when you are in learning mode it should have a progress bar at the top that you can drag left to right to reset what you learned or have it bring you to more advanced stuff. It should also have a button that goes pause learning, start learning. This will be the primary way a user pauses the learning if they are annoyed. Individual prompts are dissmissable with an x symbol on them.
+(asks for a guided-learning system for new users; first built for the mouse on a desktop; taken as the go-ahead to build it, typecheck and check_docs only, no test run)

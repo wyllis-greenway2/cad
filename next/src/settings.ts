@@ -232,6 +232,26 @@ export const settings = {
       tie: { color: 0xf2c14e, strength: 0.55 },
     },
   },
+  // the guide that teaches a new person the app (`dec_learn_guide`): tags with a small animation, a blue pulse on the real part to use, a bar of what has been learned
+  learn: {
+    storageKey: "cad.learn.v1",
+    blue: "#2f7df6", // the pulse on a part to use (the selection's teal is the app's own, so the guide has a colour of its own)
+    pulseMs: 2400, // one slow breath of the pulse, in and out
+    pulseLow: 0.12,
+    pulseHigh: 0.62, // how faint and how strong the pulse is
+    quietMs: 1500, // a new tag waits until the hands have been still this long (a press, a key, the wheel), so it never lands in the middle of a gesture
+    afterDoneMs: 900, // the pause between a thing learned and the next tag
+    afterSkipMs: 4000, // after the x, the next tag waits this long
+    thanksMs: 1100, // how long "Got it" stands before the tag goes
+    fadeMs: 260,
+    tagWidthPx: 272,
+    stagePx: [240, 132] as [number, number], // the little stage the gesture is shown on
+    demoMs: 3600, // one turn of a gesture's animation
+    barWidthPx: 300,
+    tagPad: 12, // how far from the edge of the page a tag stands before it has been moved
+    scrollPx: 40, // how far the view must be turned or slid, and how much wheel it must be given, before it counts as having been done (a twitch is not learning)
+    zoomLog: 0.2,
+  },
   theme: {
     background: 0xffffff,
     axis: [0.17, 0.17, 0.19] as [number, number, number], // charcoal, like a pencil

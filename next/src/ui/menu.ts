@@ -59,6 +59,7 @@ export function createMenu(host: HTMLElement, choose: (id: string) => void) {
   let root: HTMLElement | null = null,
     C = { x: 0, y: 0, R: 0 },
     path: MenuItem[][] = [],
+    ids: string[] = [], // (the id of the group each ring of the path belongs to; the first is `root`)
     shown: HTMLElement[] = [];
   const close = () => {
     root?.remove();
@@ -98,6 +99,7 @@ export function createMenu(host: HTMLElement, choose: (id: string) => void) {
         title: it.note ? `${it.label} (${it.note})` : it.label,
         live,
       });
+      b.dataset.menuItem = it.id; // (what the guide points at: `app/learntargets.ts`)
       b.style.position = "absolute";
       b.style.left = `${start.left}px`;
       b.style.top = `${start.top}px`;
@@ -109,9 +111,11 @@ export function createMenu(host: HTMLElement, choose: (id: string) => void) {
           e.stopPropagation();
           if (it.id === "back") {
             path.pop();
+            ids.pop();
             draw(at);
           } else if (it.children) {
             path.push(it.children);
+            ids.push(it.id);
             draw(at);
           } else {
             close();
@@ -133,6 +137,8 @@ export function createMenu(host: HTMLElement, choose: (id: string) => void) {
   }
   return {
     isOpen: () => root !== null,
+    /** whose items the ring shows now: `root`, or the id of the group opened (the guide reads it) */
+    level: (): string => (root ? (ids[ids.length - 1] ?? "root") : "root"),
     close,
     open(x: number, y: number, items: MenuItem[]) {
       close();
@@ -145,6 +151,7 @@ export function createMenu(host: HTMLElement, choose: (id: string) => void) {
       root.addEventListener("contextmenu", (e) => e.preventDefault());
       host.appendChild(root);
       path = [items];
+      ids = ["root"];
       draw(null);
       setTimeout(() => document.addEventListener("pointerdown", outside, true));
     },
