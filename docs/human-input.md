@@ -10218,3 +10218,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2615 — 2026-12-11 — directive
 > I think if someone types a number it should be interpreted as applying a constraint. 2 yes I think independent later steps should still be built, what do you think? what is the fit all button? 4 what is a true polyline and what do you mean dragging a closed figure joins it? 5 I dont know
 (answer to the five open questions at the end of Handoff 2160: typed sizes stay constraints (`dec_sketch_typed_sizes_hold` stands); independent later steps built is the human's leaning and asked my opinion, so not yet a decision; the rest were questions back)
+
+## in_2616 — 2026-12-11 — approval
+> yes, keep the reopened sketch open when a tool is armed
+(answer to the finding of Handoff 2161: a tool armed from the ring in a sketch opened again with Edit ended that sketch)

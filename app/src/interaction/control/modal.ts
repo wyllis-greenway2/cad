@@ -134,6 +134,8 @@ function beginTool(s0: AppState, kind: ToolKind, now: number, over: Ref | null =
   // a drawing tool begun with something of one sketch selected enters that sketch and goes on in it (`in_2021`, `in_2022`): the sketch is opened as its pencil opens it, and the tool is on its plane
   const into = !model && !cam && kind !== "gear" && !s.op && !s.repeat ? otherSketch(s) : null;
   if (into) { const opened = doSketchEdit({ ...s, tool: null }, into.id, now); if (opened.sketchOn?.edit) return { ...opened, tool: { ...make(), plane: opened.sketchOn.ref }, op: null, menu: null }; }
+  // a sketch opened again stays open when a drawing tool is armed: the tool is on its plane, and what is drawn belongs to it (`in_2616`)
+  if (s.sketchOn?.edit && !model && !cam && kind !== "gear") return { ...s, tool: { ...make(), plane: s.sketchOn.ref }, op: null, menu: null };
   const armed: AppState = { ...s, tool: make(), op: null, menu: null };
   const { plane, onSketch } = sketchPlane(s, over);
   if (plane && onSketch) return animateTo({ ...armed, tool: { ...make(), plane: plane.ref, reveal: true } }, planeView(s.cam, plane, false), now);
