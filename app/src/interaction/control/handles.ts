@@ -737,7 +737,7 @@ export function doDragEnd(s: AppState, env?: Env): AppState {
   if (isHeld(s.op)) return { ...cleared, spread: null, hoverPoint: null }; // (a heavy operation: the value is set and its picture stays; the step is made when the tool is applied, `dec_work_limits_hold`)
   if (isLive(s.op)) {
     // one step for the whole operation: what was made before is taken out and made again with the total value (so the number does not start over between drags)
-    const sess = s.op.made || takesOld(s.op) ? takeBackLast(s.session) : s.session; // (a move, turn or scale opened again takes its old step out the first time)
+    const sess = s.op.made || takesOld(s.op) ? takeBackLast(s.session, takesOld(s.op)) : s.session; // (a move, turn or scale opened again takes its old step out the first time)
     const made = runOp(sess, s.op);
     const old = takesOld(s.op); // (refused: the old step is put back, it was not taken out for nothing)
     if (!made) return { ...cleared, session: old ? s.session : sess, op: { ...s.op, made: false } };

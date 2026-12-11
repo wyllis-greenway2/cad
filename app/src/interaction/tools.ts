@@ -1,7 +1,7 @@
 // The drawing tools (`dec_interaction_spec`, "Drawing and relations"): rectangle, circle, line. A tool is armed (L, R, C or the menu), the first click on any surface
 // sets the plane and the first point, and the figure is finished by a second click or by typing sizes (Enter). A tool draws ONE figure, selects it, and hands back
 // to normal selection. Pure: the controller feeds it points and keys; it returns the new tool state and, when a figure is done, the command and what to select.
-import { typedNumber } from "../shared/numbers.ts";
+import { typedNumber, appendTyped } from "../shared/numbers.ts";
 import { typedLength, lengthText } from "../shared/units.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -283,11 +283,7 @@ export function typeKey(t: Tool, key: string): Tool {
 }
 /** What a field says after a key is typed into it (null: the key is not for a number). */
 function typeInto(cur: string, key: string): string | null {
-  if (key === "Backspace") return cur.slice(0, -1);
-  if (/^[0-9]$/.test(key)) return cur + key;
-  if (key === "." && !cur.includes(".")) return cur + (cur === "" ? "0." : ".");
-  if (key === "-" && cur === "") return "-";
-  return null;
+  return appendTyped(cur, key);
 }
 /** The text of a field of a gear's number box changed (typed in the box itself). */
 export function gearTyped(t: Tool, field: number, text: string): Tool {

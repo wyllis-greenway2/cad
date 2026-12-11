@@ -31,6 +31,15 @@ function thingsFor(sc: Scene): Thing[] {
   return any ? [{ id: SKETCH, lo: lo as unknown as Vec3, hi: hi as unknown as Vec3 }] : [];
 }
 
+/** The box round everything of the model (every body, else the drawing), as a centre and a radius; null for an empty model. What a file opened is framed to (`in_2578`, `camera-07`). */
+export function allBounds(sc: Scene): { centre: Vec3; radius: number } | null {
+  const things = thingsOf(sc);
+  if (!things.length) return null;
+  const lo: [number, number, number] = [Infinity, Infinity, Infinity], hi: [number, number, number] = [-Infinity, -Infinity, -Infinity];
+  for (const t of things) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i]!, t.lo[i]!); hi[i] = Math.max(hi[i]!, t.hi[i]!); }
+  return { centre: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], radius: Math.max(1, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2) };
+}
+
 /** Does any of the box show in a view of this size? Its corners are taken to the screen (those in front of the eye); the box shows when the rectangle they make meets the screen. */
 function inView(cam: Camera, w: number, h: number, t: Thing, project: (p: Vec3) => [number, number]): boolean {
   const eye = position(cam);

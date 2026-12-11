@@ -19,7 +19,7 @@ import { candidatesAt } from "../picking.ts";
 import { homeCamera, position, basis, orbit, pan, zoomAt, frame, blend, easeInOut, projector, sideOf } from "../camera.ts";
 import { pivotOf, planeOf } from "../objects.ts";
 import type { AppState, Env } from "./state.ts";
-import { resetTarget } from "../lastseen.ts";
+import { resetTarget, allBounds } from "../lastseen.ts";
 import { pickOpts, stop, surfacePoint, planeView, animateTo, withSession } from "./state.ts";
 
 const WORLD_PLANE = { X: "YZ", Y: "XZ", Z: "XY" } as const; // X looks along the X axis: at the plane across it
@@ -134,6 +134,11 @@ export function doResetView(s: AppState, env: Env): AppState {
   const centre: Vec3 = [(t.lo[0] + t.hi[0]) / 2, (t.lo[1] + t.hi[1]) / 2, (t.lo[2] + t.hi[2]) / 2];
   const radius = Math.max(1, Math.hypot(t.hi[0] - t.lo[0], t.hi[1] - t.lo[1], t.hi[2] - t.lo[2]) / 2);
   return animateTo({ ...s, lastSeen: t.id }, frame(homeCamera(), centre, radius), env.now);
+}
+/** The camera comes to the whole model, from the direction it looks from now. */
+export function doFitAll(s: AppState, env: Env): AppState {
+  const b = allBounds(sceneOf(s.session));
+  return b ? animateTo(s, frame(s.cam, b.centre, b.radius), env.now) : s;
 }
 export const doHome = (s: AppState, env: Env): AppState => animateTo(s, { ...homeCamera(), target: pivotOf(s.session) ?? [0, 0, 0] }, env.now);
 

@@ -8,7 +8,7 @@ import type { Scene, Vec3, StandIn } from "../interaction/api.ts";
 import { normalize, sub, add, scale, dot, cross } from "../math/vec.ts";
 import { settings } from "../interaction/api.ts";
 import type { Camera } from "../interaction/camera.ts";
-import { basis, position, projector, mixOf, eyeDistance, ORTHO_MIX } from "../interaction/camera.ts";
+import { basis, position, projector, mixOf, eyeDistance, ORTHO_MIX, orthoSpanMm } from "../interaction/camera.ts";
 import type { Grid } from "../interaction/api.ts";
 import { createWorld } from "./world.ts";
 import { createPen, clearGroup, ringOf, sphereAt } from "./view/pen.ts";
@@ -698,8 +698,8 @@ export function createView(host: HTMLElement) {
       persp.fov = (2 * Math.atan(Math.tan((settings.view.fovDeg * Math.PI) / 360) * m) * 180) / Math.PI; // (while the view goes between flat and perspective the lens is narrowed and the eye is back: the target keeps its size)
     }
     const away = eyeDistance(cam);
-    active.near = away * settings.view.nearFactor;
-    active.far = Math.max(away * settings.view.farFactor + (away - cam.distance), Math.hypot(...eye) * 1.5 + settings.world.axisLengthMm * 2); // (and far enough to reach the origin and its axes, so the world is not cut off after a long way from it, `in_413`)
+    active.near = flat ? away - orthoSpanMm : away * settings.view.nearFactor;
+    active.far = flat ? away + orthoSpanMm : Math.max(away * settings.view.farFactor + (away - cam.distance), Math.hypot(...eye) * 1.5 + settings.world.axisLengthMm * 2); // (and far enough to reach the origin and its axes, so the world is not cut off after a long way from it, `in_413`)
     active.position.set(...eye);
     active.up.set(...b.up);
     active.lookAt(...cam.target);

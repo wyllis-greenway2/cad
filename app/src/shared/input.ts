@@ -45,6 +45,7 @@ export type Intent =
   | { type: "look"; plane: LookPlane }
   /** the bar's button while sketching: the view is kept square to the plane, or let go (`in_1385`) */
   | { type: "home" }
+  | { type: "fitAll" } // (the camera comes to the whole model: when a file is opened, `in_2578`)
   | { type: "undo" }
   | { type: "redo" }
   | { type: "delete" }

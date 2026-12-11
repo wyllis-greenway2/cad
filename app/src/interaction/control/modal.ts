@@ -23,7 +23,7 @@ import { doMotionPlay, doCamFollow, doLink, doBodyPlay, doMakeTurn, doGlue, doUn
 import { gearOfPart, gearOfSelection } from "../../operation/gearscene.ts";
 import { planetaryOfPart } from "../../operation/planetary.ts";
 import type { OpKind } from "../operations.ts";
-import { startOp, typeOp, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, sectionsOf, setSections, setStop } from "../operations.ts";
+import { startOp, nothingLeft, typeOp, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, sectionsOf, setSections, setStop } from "../operations.ts";
 import { pasteFigure, surfaceOf } from "../paste.ts";
 import { faceSketchCommand } from "../offsetbody.ts";
 import { placements } from "../../operation/repeat.ts";
@@ -57,7 +57,7 @@ import type { Vec3 } from "../../math/vec.ts";
 import { sub, add, scale, dot, normalize } from "../../math/vec.ts";
 import { loftStartTyped } from "../loft.ts";
 import { frameAngles, frameOfAngles } from "../entry.ts";
-import { typedNumber } from "../../shared/numbers.ts";
+import { typedNumber, typingText } from "../../shared/numbers.ts";
 import { typedLength, lengthIn, units } from "../../shared/units.ts";
 import { pivotCommands, patternCommand, patternValues, liveRepeat, repeatApply, repeatCancel, advanceHelp } from "../pattern.ts";
 import type { Repeat } from "../pattern.ts";
@@ -250,8 +250,10 @@ export function commitFigure(s: AppState, fin: ReturnType<typeof finish>): AppSt
 }
 export function commitOp(s: AppState): AppState {
   if (!s.op) return s;
+  const nothing = nothingLeft(s.op);
+  if (nothing) return { ...s, session: { ...s.session, message: nothing } }; // (the operation stays open with the reason: nothing is taken away without being asked)
   const old = takesOld(s.op); // (a move, turn or scale opened again: its old step is taken out and made again, `in_2140`)
-  const sess = s.op.made || old ? takeBackLast(s.session) : s.session; // a step made by dragging is replaced by the typed number
+  const sess = s.op.made || old ? takeBackLast(s.session, old) : s.session; // a step made by dragging is replaced by the typed number
   const made = runOp(sess, s.op);
   if (!made) return old ? { ...s, session: { ...s.session, message: "nothing to change" }, op: null } : s;
   const next = made.session;
@@ -278,7 +280,7 @@ export function doTyped(s: AppState, key: string): AppState {
   if (s.picking && !s.op && !s.tool && key === "Enter") return finishPicking(s); // (what is selected starts the operation that waits for it, `in_464`)
   if (s.moverSphere && key === "Enter") return orientApply(s); // (Apply: the mover stays as oriented, `in_421`, and while the part is selected, `in_439`)
   if (s.cut && key === "Enter") return applyCut(s);
-  if (!s.op && !s.tool && /^[0-9.\-]$/.test(key)) {
+  if (!s.op && !s.tool && /^[0-9.,\-(]$/.test(key)) {
     // one standard for typing with something selected (`dec_typing_standard`, `in_235`): a drawn part that has a number of its own (a side: its length; a circle: its diameter; an arc: its radius; two
     // sides: the angle; a corner and another corner or a side: the distance) takes what is typed as that number, and Enter locks it; the figure itself, a face or the body has its handle (extrude, push
     // pull, move), and typing is the same as dragging it that far
@@ -319,6 +321,7 @@ export function doTyped(s: AppState, key: string): AppState {
     if (slot) { const typed = typeOp({ ...s.op, typed: s.op[slot] ?? "" }, key); return { ...s, op: { ...s.op, [slot]: typed.typed.replace(/^-/, "") } }; }
   }
   if (s.op) {
+    if (key === "Enter" && s.op.typed !== "" && typedNumber(s.op.typed) === null) return { ...s, session: { ...s.session, message: `"${s.op.typed}" is not a number yet: finish the sum or take the last sign away` } }; // (an unfinished sum is said, not dropped, `in_2578`)
     if (key === "Enter") return doApply(s);
     const typed = typeOp(s.op, key);
     // a number typed for a move is the position along the axis since the move began: the step is what is missing (`in_230`)
@@ -331,13 +334,14 @@ export function doTyped(s: AppState, key: string): AppState {
   if (s.building && t.kind === "model") return s; // (the parts are still being made)
   if (t.kind === "model" && t.model?.made && !modelChanged(t)) return { ...s, tool: null }; // (nothing was changed: Done, `in_1259`)
   if (((t.kind === "gear" && t.gear?.editing && !t.cam) || (t.kind === "cam" && t.cam?.editing)) && !gearChanged(sceneOf(s.session), t)) return { ...s, tool: null }; // (nothing was changed: Done only lets go, `in_919`)
+  if (t.typed.some((x) => x !== "" && typedNumber(x) === null)) return { ...s, session: { ...s.session, message: `"${t.typed.find((x) => x !== "" && typedNumber(x) === null)}" is not a number yet: finish the sum or take the last sign away` } };
   const next = t.kind === "line" && t.typed[0] !== "" ? lineNext(t) : null; // a typed length gives the line's end
   return commitFigure(s, finish(sceneOf(s.session), next ? { ...t, points: [t.points[0]!, next] } : t));
 }
 
 /** The text of a field of the value box changed: the operation's number, or a size of the figure being drawn. */
 export function doEntry(s: AppState, field: number, text: string): AppState {
-  if (!/^-?\d*\.?\d*$/.test(text)) return s;
+  if (!typingText(text)) return { ...s, session: { ...s.session, message: "a number box takes digits, a point or comma, + - * / and brackets: that was not taken" } };
   if (s.op && isLocked(sceneOf(s.session), s.op)) return { ...s, session: { ...s.session, message: "its number is locked: let go of the lock by the number to change it" } }; // (`in_2066`)
   const mo = s.moverSphere ? moverOp(s) : null;
   if (mo && field >= 3 && field < 6) { // a number typed for the turn of the mover's axes about X, Y or Z (`in_434`, `in_440`)
@@ -748,7 +752,10 @@ function swapped(s: AppState, a: ReturnType<typeof actionsFor>[number], first: S
 }
 export function doDelete(s: AppState): AppState {
   if (s.tool || s.op || s.repeat) return s;
+  // an edge, a face or a corner of a body is no thing of its own: Delete on it takes nothing away (and never the body with its steps); the body is selected to be deleted (`in_2578`, `inspect-delete-edge-destroys-body`)
+  { const sc = sceneOf(s.session), sel = selectionOf(s.session); if (sel.length && sel.every((r) => sc.parts[r]?.origin === "body" && sc.parts[r]?.kind !== "body")) return { ...s, session: { ...s.session, message: "an edge or a face of a body cannot be deleted: select the body to delete it, or change its steps in History" } }; }
   const a = actionsFor(sceneOf(s.session), selectionOf(s.session)).find((x) => x.id === "delete");
+  if (a && !a.enabled && a.why) return { ...s, menu: null, session: { ...s.session, message: a.why } };
   return a ? { ...withSession(s, run(s.session, a.run())), menu: null } : s;
 }
 /** The pivot parts of a circular repeat (a point at the middle, the pivot point and the line between) that are in the scene while no repeat is open: they are only there for the setting up, so history that lands on them goes on past (`in_384`: undoing an applied repeat left the line). */

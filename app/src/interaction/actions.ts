@@ -244,9 +244,14 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
   // delete: drawn parts (a closed figure goes with its corners, so nothing is left behind), or the whole body (one step, so it undoes)
   const whole = sel.filter((r) => get(r)?.kind === "body");
   if (whole.length) {
+    // a body that other bodies were repeated from (a copy pasted, a linear or circular repeat) cannot go while its copies stay: they are made from it and would be left without anything to be made from (`in_2578`, `bodies-03`)
+    const wholeIds = new Set(whole.map((r) => (get(r) as { id?: string }).id).filter((x): x is string => !!x));
+    const allBodies = Object.values(scene.parts).filter((q) => q.kind === "body");
+    const copiedFrom = scene.steps.find((st) => st.type === "pattern" && st.parts.some((r) => r.startsWith("b/") && wholeIds.has(r.split("/")[1]!)));
+    const blocked = copiedFrom && wholeIds.size > 0 && wholeIds.size < allBodies.length ? `its copies (step ${copiedFrom.id}) are made from it: delete the copies too, or take that step out in History first` : null;
     out.push({
       id: "delete", label: "Delete", group: "operation", dimensional: false, unit: null, parts: whole,
-      enabled: true, why: null, measure: () => null, spot: () => null,
+      enabled: !blocked, why: blocked, measure: () => null, spot: () => null,
       run: (): Command => {
         // the body is gone, and so is all that made it: its steps (they would make a body that is deleted again at once) and the sketches they used, which were only hidden (`in_192`). What is not used up stays: a corner another drawing stands on, the circle that a piece of was extruded
         const gone = new Set<Ref>();
