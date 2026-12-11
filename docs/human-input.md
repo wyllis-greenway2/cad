@@ -9993,3 +9993,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2565 — 2026-12-11 — directive
 > is the second drag the same in every way? including the fades and black lines and teal face etc? and can we have the teal face not have its border line edges show through bodies but the face itself stays the same as it is now?
+
+## in_2566 — 2026-12-11 — question
+> What happened to the outside of this cylinder?
+(with a screenshot of the body seen from below, its round wall see-through with the pockets' floors showing, and the file model_99.json)
