@@ -10118,3 +10118,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2590 — 2026-12-11 — directive
 > go ahead with the constraints group
 (answer to the question whether to start on the constraints honesty group: `constraints-02`, the silent over-defining, and the locked dimensions that freeze later edits)
+
+## in_2591 — 2026-12-11 — directive
+> yes run the targeted checks
+(answer to the question whether to run targeted page checks on the constraints fixes of Handoff 2138: the rectangle with two lengths and the button, Parallel on two Vertical lines, an angle typed as 360, and drawing a rectangle with hint constraints on; page runs of those cases only, no test suite)
