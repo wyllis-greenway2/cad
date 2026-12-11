@@ -10162,3 +10162,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2601 — 2026-12-11 — directive
 > Also the animation is not very tolorant to things moving. It is supposed to show you where to click on the sketch or model sometimes, and if you move or pan the world view it loses that and just clicks in free space
 (feedback on the guide, `dec_learn_guide`)
+
+## in_2602 — 2026-12-11 — directive
+> also for some reason it seems to ask me to set a diameter constraint after extruding? I thought it was supposed to teach me to drop the extrusion operation by clicking out in free space with right click as per usual, then show me the history area? also when I go back into editing the sketch, it is supposed to show me how to draw a circle snapped coaxial, but it is not smart enough to actually animate this in the real circle I drew, can it be this smart?
+(feedback on the guide, `dec_learn_guide`)

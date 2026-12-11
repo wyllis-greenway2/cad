@@ -23,7 +23,7 @@ export type Target =
   | { mover: "arrows" | "turns" } // the mover orb's straight or curved arrows
 
 /** the gesture shown in the world itself (`ui/guideworld.ts`): a ghost pointer, arrows and the picture of the input drawn over the real model, by what the lesson is about; no words (the words are the tag's) */
-export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "rightclick" | "ring" | "circle" | "pull" | "keys"; keys?: readonly string[] }
+export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "rightclick" | "ring" | "circle" | "pull" | "keys"; keys?: readonly string[]; /** a circle drawn in the real model: the circle of the gesture is on the middle of the one that is there, smaller (a circle on the same centre) */ on?: "drawn" }
 export type Button = "left" | "right" | "middle";
 /** the gesture shown on the little stage (240 x 132): where the pointer goes (t from 0 to 1, x, y), which button is down, the wheel, and the picture beside it */
 export interface Demo {
@@ -203,13 +203,13 @@ export const MOUSE: readonly Lesson[] = [
   {
     id: "apply",
     seq: "solid",
-    world: { kind: "click" },
+    world: { kind: "rightclick" },
     name: "Apply the extrusion",
     title: "Click out to apply it",
-    say: "Click on an empty spot, away from the body, to apply the extrusion. The sketch tucks itself away.",
+    say: "Click the right button on an empty spot, away from the body, to drop the operation and apply the extrusion. The sketch tucks itself away.",
     done: ["op.applied"],
-    when: (f) => f.pending && steps(f, "round") === 0 && steps(f, "push") === 0 && steps(f, "extrude") <= 1 && f.pick.edges === 0 && f.pick.faces === 0,
-    demo: { track: [[0, 150, 60], [0.4, 40, 100], [1, 40, 100]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "pill" } },
+    when: (f) => f.pending && steps(f, "round") === 0 && steps(f, "push") === 0 && steps(f, "extrude") <= 1 && f.pick.edges === 0,
+    demo: { track: [[0, 150, 60], [0.4, 40, 100], [1, 40, 100]], hold: [{ from: 0.5, to: 0.6, button: "right" }], scene: { kind: "circle", fill: true } },
   },
   {
     id: "history",
@@ -250,10 +250,10 @@ export const MOUSE: readonly Lesson[] = [
   {
     id: "circle2",
     seq: "coaxial",
-    world: { kind: "circle" },
+    world: { kind: "circle", on: "drawn" },
     name: "Draw a circle on the same centre",
     title: "Draw a smaller circle inside",
-    say: "Right-click, pick the pencil, then Circle. Click on the middle of the first circle (it snaps there, so both share a centre), and click again for a smaller size.",
+    say: "Right-click, pick the pencil, then Circle. Click on the middle of the first circle (the centre dot snaps, so both share a centre), and click again for a smaller size.",
     done: ["circle.coaxial"],
     when: (f) => f.editing && f.sketching && !f.coaxial && steps(f, "extrude") >= 1,
     demo: { track: [[0, 60, 90], [0.2, 100, 66], [0.3, 100, 66], [0.65, 118, 66], [1, 118, 66]], hold: [{ from: 0.25, to: 0.33, button: "left" }, { from: 0.68, to: 0.76, button: "left" }], scene: { kind: "circle" } },

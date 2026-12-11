@@ -12,7 +12,7 @@ import { projector } from "./interaction/camera.ts";
 import { paneCorners, type WorldName } from "./interaction/panes.ts";
 import { scene } from "./interaction/session.ts";
 import { normalOfPlane } from "./operation/part.ts";
-import type { Plane, Curved } from "./operation/part.ts";
+import type { Plane, Curved, Circle } from "./operation/part.ts";
 import { createGuide, type Shape } from "./ui/guide.ts";
 import { drawWorld, type WorldFrame } from "./ui/guideworld.ts";
 import type { RingItem } from "./ui/ring.ts";
@@ -33,6 +33,18 @@ export interface LearnParts {
   notify(text: string): void;
   storage: { get(key: string): string | null; set(key: string, value: string): void };
 }
+
+function circleAt(c: Vec3, n: Vec3, r: number): Vec3[] {
+        const a: Vec3 = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0],
+          u: Vec3 = [n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0]],
+          lu = Math.hypot(...u) || 1,
+          uu: Vec3 = [u[0] / lu, u[1] / lu, u[2] / lu],
+          vv: Vec3 = [n[1] * uu[2] - n[2] * uu[1], n[2] * uu[0] - n[0] * uu[2], n[0] * uu[1] - n[1] * uu[0]];
+        return Array.from({ length: 49 }, (_, i) => {
+          const t = (i / 48) * Math.PI * 2;
+          return [c[0] + (uu[0] * Math.cos(t) + vv[0] * Math.sin(t)) * r, c[1] + (uu[1] * Math.cos(t) + vv[1] * Math.sin(t)) * r, c[2] + (uu[2] * Math.cos(t) + vv[2] * Math.sin(t)) * r] as Vec3;
+        });
+      }
 
 export function createLearn(p: LearnParts) {
   const params = new URLSearchParams(location.search);
@@ -202,17 +214,6 @@ export function createLearn(p: LearnParts) {
       },
       sc = scene(s.session),
       parts = Object.values(sc.parts),
-      circleAt = (c: Vec3, n: Vec3, r: number): Vec3[] => {
-        const a: Vec3 = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0],
-          u: Vec3 = [n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0]],
-          lu = Math.hypot(...u) || 1,
-          uu: Vec3 = [u[0] / lu, u[1] / lu, u[2] / lu],
-          vv: Vec3 = [n[1] * uu[2] - n[2] * uu[1], n[2] * uu[0] - n[0] * uu[2], n[0] * uu[1] - n[1] * uu[0]];
-        return Array.from({ length: 49 }, (_, i) => {
-          const t = (i / 48) * Math.PI * 2;
-          return [c[0] + (uu[0] * Math.cos(t) + vv[0] * Math.sin(t)) * r, c[1] + (uu[1] * Math.cos(t) + vv[1] * Math.sin(t)) * r, c[2] + (uu[2] * Math.cos(t) + vv[2] * Math.sin(t)) * r] as Vec3;
-        });
-      },
       /** the one round column's parts: the side (a curved face), the rim (the circle edge at the top of its axis) */
       column = (): { side: Plane | null; rim: { center: Vec3; normal: Vec3; radius: number } | null } => {
         const sides = parts.filter((q): q is Plane => q.kind === "plane" && q.origin === "body" && !!q.curved);
@@ -301,7 +302,7 @@ export function createLearn(p: LearnParts) {
   };
 
   /** where the model is and where a drawing would go, for the gesture drawn in the world */
-  const worldFrame = (shapes: readonly Shape[]): WorldFrame => {
+  const worldFrame = (shapes: readonly Shape[], onDrawn = false): WorldFrame => {
     const s = p.state(),
       { w, h } = p.viewSize(),
       pg = p.host.getBoundingClientRect(),
@@ -322,13 +323,18 @@ export function createLearn(p: LearnParts) {
       v = axes[s.world[1]!]!;
       o = [u[0] !== 0 || v[0] !== 0 ? tg[0] : 0, u[1] !== 0 || v[1] !== 0 ? tg[1] : 0, u[2] !== 0 || v[2] !== 0 ? tg[2] : 0];
     }
-    const ring = Array.from({ length: 49 }, (_, i) => {
+    // a circle that is in the model already: the gesture is drawn on its middle, a smaller one on the same centre
+    const drawnC = onDrawn ? Object.values(sc.parts).filter((q) => q.kind === "circle" && q.origin === "drawn" && !(q as { derived?: boolean }).derived).pop() as Circle | undefined : undefined,
+      dCtr = drawnC ? sc.parts[drawnC.center] : undefined,
+      dPl = drawnC?.plane ? sc.parts[drawnC.plane] : undefined,
+      dRing = drawnC && dCtr?.kind === "corner" && dPl?.kind === "plane" ? circleAt(dCtr.at, normalOfPlane(dPl), drawnC.radius * 0.5) : null;
+    const ring = dRing ?? Array.from({ length: 49 }, (_, i) => {
       const t = (i / 48) * Math.PI * 2;
       const m = (k: 0 | 1 | 2) => o[k] + (u[k] * Math.cos(t) + v[k] * Math.sin(t)) * r;
       return [m(0), m(1), m(2)] as Vec3;
     });
     const l = ring.map(at);
-    return { ringItems: p.ringItems, env: progress.env ?? guess(), circleMm: 2 * r, w, h, center: at(tg), size: Math.min(w, h) * 0.4, circle: l.every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])) ? l : null, shapes };
+    return { ringItems: p.ringItems, env: progress.env ?? guess(), circleMm: drawnC && dRing ? drawnC.radius : 2 * r, w, h, center: at(tg), size: Math.min(w, h) * 0.4, circle: l.every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])) ? l : null, shapes };
   };
 
   return {
@@ -464,7 +470,7 @@ export function createLearn(p: LearnParts) {
         }
       const lost = !!current?.target?.length && !shapes.length; // (what it points at is not there at the moment: nothing is shown, rather than a click in free space)
       draw.pulse(now - shownAt > 350 ? shapes : [], strength(now));
-      draw.world(current && !thanks && inWorld && current.world && !lost ? drawWorld(current.world, worldFrame(shapes), now - shownAt) : null);
+      draw.world(current && !thanks && inWorld && current.world && !lost ? drawWorld(current.world, worldFrame(shapes, current.world.on === "drawn"), now - shownAt) : null);
     },
   };
 }
