@@ -1,11 +1,12 @@
 import { lengthText } from "../shared/units.ts";
 // The rows of the ⋯ list, always all there and dimmed when one cannot be used (`in_661`): the lists, import, export, Fabricate, and the settings page (the view, the mouse and the keyboard are there, `dec_settings_page`).
 export interface AppRow { id: string; label: string; enabled: boolean; why: string | null }
-export const appRows = (build = "", can: { export?: boolean; /** the kernel's answers are kept between sessions (`dec_description_cache`): a row to forget them */ clearAnswers?: boolean } = {}): AppRow[] => [
+export const appRows = (build = "", can: { export?: boolean; /** Learn mode is on (`dec_learn_guide`) */ learn?: boolean; /** the kernel's answers are kept between sessions (`dec_description_cache`): a row to forget them */ clearAnswers?: boolean } = {}): AppRow[] => [
   { id: "import", label: "Import…", enabled: true, why: null }, // (every file coming in, a project too; Open is gone, `in_1083`)
   { id: "export", label: "Export…", enabled: can.export ?? true, why: "nothing to export yet" }, // (every file going out, a project first; Save and Share state are gone, `in_1083`)
   { id: "projects", label: "Projects…", enabled: true, why: null }, // (every project kept in this browser, saved at each edit; opening one leaves the one before in the list, `dec_save_on_every_edit`)
   { id: "fabricate", label: "Fabricate", enabled: true, why: null }, // (a list of its own: the laser, `in_1083`)
+  { id: "learn", label: can.learn ? "Learn mode: on" : "Learn mode: off", enabled: true, why: null }, // (the guide that teaches the app: tags with a little animation, a bar at the top; `dec_learn_guide`)
   { id: "settings", label: "Settings", enabled: true, why: null }, // (the options of the view, the mouse and the keyboard, and the number system are on their own page, `in_661`)
   { id: "build", label: build ? `Build ${build}` : "Build", enabled: false, why: "which version of the app this page is running" },
 ];

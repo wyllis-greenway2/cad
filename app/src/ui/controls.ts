@@ -28,6 +28,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     b.title = title;
     b.style.cssText = css + "z-index:1002;top:12px;left:12px;width:40px;height:40px;border-radius:20px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)";
     b.addEventListener("click", (e) => { e.stopPropagation(); h.list(name); });
+    b.dataset.guidePart = name;
     host.appendChild(b);
     return { name, b, title };
   });
@@ -36,6 +37,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     const b = document.createElement("div");
     b.textContent = name;
     b.title = `Look along ${name} (press again for the back)`;
+    b.dataset.guidePart = `look${name}`;
     b.style.cssText = css + "display:none;width:34px;height:34px;border-radius:17px;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;font:700 13px/32px system-ui,sans-serif;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)";
     b.addEventListener("click", (e) => { e.stopPropagation(); h.look(name); });
     host.appendChild(b);
@@ -47,6 +49,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     const b = document.createElement("div");
     b.innerHTML = iconSvg(which);
     b.title = which === "undo" ? "Undo" : "Redo";
+    b.dataset.guidePart = which;
     b.style.cssText = css + "display:none;width:34px;height:34px;border-radius:17px;box-sizing:border-box;display:none;align-items:center;justify-content:center;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)";
     b.addEventListener("click", (e) => { e.stopPropagation(); if (b.dataset.off !== "1") h.step(which); });
     host.appendChild(b);

@@ -227,9 +227,9 @@ A scratch script (not in the repo) replayed the fixtures and the human's `model_
 ## Pinned after the targeted round-test run (`in_2529`, Handoff 2075)
 Seven tests fail the same way **before** the round limit of `in_2513`/`in_2520` (checked at `f9da2ac`): `hollowchamfer` "a chamfer wider than the wall of a hollow body takes the wall away and opens the cavity", `hollowrolled` "the whole rolled cylinder made hollow with a wall of 2.3 / 1 / 4 / -2.3 / -1 has the volume of the wall, no more" (five), `regionround` "a concave edge is filled as a region: the inside corner of an L-shaped body". Not fixed (`in_1614`); for the human to decide.
 
-## The guide (`dec_learn_guide`, `in_2579`, Handoff 2117)
-- **Not seen in a page yet**; `dev/learn-check.ts` written and not run. Ask for a targeted look (`?learn=reset`) and `npm run checks -- learn`.
-- **The step list has no rename** (`labelStep` is in `engine/document.ts` only): the "Rename the sketch" lesson is `missing` until it has one.
-- **No undo / redo buttons** in `next/` (`in_1600`: keys only): the lessons teach the keys; add the buttons' lesson when they exist.
-- **Trackpad, touch and pen tips are not written**: `ENVS` marks them `built: false`; `ui/demodraw.ts` draws the mouse only.
-- The face and rim targets read the body as a round column with Z up (`learntargets.ts` `readBody`): other bodies get a tag with no pulse.
+## The guide (`dec_learn_guide`, `in_2579`, Handoff 2117 and 2120)
+- **Now in `app/`** (`app/src/interaction/guide/`, `ui/guide.ts`, `ui/guidedemo.ts`, `learn.ts`); **not seen in a page yet**. Ask for a targeted look (`?learn=reset` in the address; a script-driven page has it off unless `?learn=on`). Written and compiled (`npm run typecheck`), nothing else run.
+- Touches what everything shares: `main.ts` (a tap in `dispatch`, a call in `frame`, a row in the ⋯ list), `ui/ring.ts` (`level()`, `data-menu-item`), `ui/controls.ts` and `ui/panel.ts` (`data-guide-part` marks), `interaction/appmenu.ts` (a row, which a test that counts the ⋯ list's rows would notice). A testing session would show if one of them moved.
+- **Trackpad, touch and pen tips are not written**: `ENVS` marks them `built: false`; `ui/guidedemo.ts` draws the mouse only.
+- The face and rim pulses read the body as a round column (`learn.ts` `column`): other bodies get a tag with no pulse.
+- `next/`'s first version (and its `dev/learn-check.ts`) is a frozen reference; no check of the guide exists for `app/`.

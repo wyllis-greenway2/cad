@@ -23,7 +23,7 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
 
   let C = { x: 0, y: 0, R: 0 };
   /** the rings opened so far: each is its items and the angle it starts from */
-  let path: { items: RingItem[]; start: number; /** where the bubble that opened it stands: Back is there, and the ring folds back to it */ at?: { left: number; top: number } }[] = [];
+  let path: { items: RingItem[]; /** the bubble that opened this ring (`root` has none): the guide reads which ring is showing */ id?: string; start: number; /** where the bubble that opened it stands: Back is there, and the ring folds back to it */ at?: { left: number; top: number } }[] = [];
   let shown: HTMLElement[] = [];
   const acts = new Map<HTMLElement, { live: boolean; id: string; go: () => void }>(); // (what each bubble does, for a pointer that is not the page's own: the game mode's crosshair, `in_441`)
 
@@ -46,6 +46,7 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
     const start = from ?? at;
     // (the same round button as every other, standing where the ring puts it; the reason an option cannot be used is said when it is pressed, `in_538`)
     const b = roundButton({ icon: iconKey(it.icon), size: SIZE, tone: it.id === "back" ? "danger" : "light", title: it.label });
+    b.dataset.menuItem = it.id; // (the guide points at a bubble by this, `dec_learn_guide`)
     b.style.cssText += `;position:absolute;left:${start.left}px;top:${start.top}px;opacity:${from ? 0 : 1};transform:scale(${from ? 0.4 : 1})`;
     if (live) b.addEventListener("pointerup", (e) => { e.stopPropagation(); go(); });
     else b.addEventListener("pointerup", (e) => { e.stopPropagation(); onBlocked(it.id); }); // (a dimmed option says why it cannot be used, and the ring stays open)
@@ -76,7 +77,7 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
           const idx = slots.indexOf(it);
           path.length = depth + 1;
           const at = pos(start + (idx / slots.length) * Math.PI * 2);
-          path.push({ items: it.children, start: start + (idx / slots.length) * Math.PI * 2, at });
+          path.push({ items: it.children, id: it.id, start: start + (idx / slots.length) * Math.PI * 2, at });
           draw(depth + 1, at);
         } else onChoose(it.id);
       };
@@ -86,6 +87,8 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
   };
 
   return {
+    /** which ring is showing: `root`, or the id of the bubble that opened it (the guide asks) */
+    level: (): string => path[path.length - 1]?.id ?? "root",
     show(x: number, y: number, items: RingItem[], free = false) {
       root.replaceChildren();
       root.style.transform = "";

@@ -202,6 +202,8 @@ function menuItemNow(session: Session, id: string): { enabled: boolean; why: str
   const it = m ? find(m.items) : undefined;
   return it ? { enabled: it.enabled, why: it.why } : null;
 }
+/** The items of the ring as they stand now (the guide draws its demonstration from them, so a tool that moves or is renamed moves there too, `dec_learn_guide`). */
+export const ringItemsNow = (session: Session): MenuItem[] => menuFor(session, 0, 0, false, null)?.items ?? [];
 /** The item that was waiting for a selection runs once it can, else says again what it needs (`in_951`). */
 export function settleAwaiting(s: AppState, now = 0): AppState {
   const a = s.awaiting;
