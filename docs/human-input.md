@@ -10030,3 +10030,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2575 — 2026-12-11 — approval
 > Yes, build it (Recommended)
 (answer to the question whether to build `dec_save_on_every_edit` on its plan: a store with an id per project behind four calls, every edit saved, opening a file makes another project, offline edits queued against the last server revision, both versions kept on a conflict)
+
+## in_2576 — 2026-12-11 — directive
+> yes test the four blockers now to see if you fixed them
+(answer to the question whether to run a targeted check of the four blockers; taken as the go-ahead for page runs of those four cases only, no test suite)
