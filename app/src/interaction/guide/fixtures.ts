@@ -1,5 +1,4 @@
-// The practice part of the guide (`dec_learn_guide`, `in_2623`): what each sequence of the course needs to stand on, how to tell from the facts whether the model is at that start (`exact`) or only has what the sequence
-// stands on (`met`), and the model itself, made from fixed numbers, so a step can be set up whatever the person did or skipped. Pure: no page.
+// The practice part of the guide (`dec_learn_guide`, `in_2623`): what each sequence of the course needs to stand on, how to tell from the facts whether the model is at that start (`exact`), and the model itself, made from fixed numbers, so a step can be set up whatever the person did or skipped. Pure: no page.
 import type { Facts } from "./facts.ts";
 import { drawCircle } from "../../operation/build.ts";
 import { nextId } from "../../operation/scene.ts";
@@ -27,10 +26,6 @@ export const NEEDS: Record<string, Need> = {
   sideSketch: { fixture: "body", what: "the solid you made" },
 };
 
-/** the model has what the sequence stands on (more is fine) */
-export function met(fx: Fixture, f: Facts): boolean {
-  return fx === "empty" ? true : fx === "circle" ? f.circles >= 1 || f.bodies >= 1 : fx === "body" ? f.bodies >= 1 : f.bodies >= 1 && f.circles >= 2;
-}
 /** the model stands exactly where the sequence begins */
 export function exact(fx: Fixture, f: Facts): boolean {
   return fx === "empty" ? f.circles === 0 && f.bodies === 0 : fx === "circle" ? f.circles === 1 && f.bodies === 0 : fx === "body" ? f.bodies >= 1 && f.circles <= 1 : f.bodies >= 1 && f.circles === 2;

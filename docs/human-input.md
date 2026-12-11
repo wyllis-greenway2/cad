@@ -10261,3 +10261,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2627 — 2026-12-11 — approval
 > go ahead with those four
 (go-ahead for the four untouched majors named in the AI's last message: bodies-06, solids-overlap-figure-unpickable, gaps-10, gaps-11)
+
+## in_2628 — 2026-12-11 — directive
+> why does it say pickup the lesson again and it doesn't do anything, lets get rid of that. Lets separate the buttons on the upper full width learning bar. it should have a button that says Close Tutorial, then next to that a play and pause button that is only icon based, and it actually plays and pauses the tutorial. The thing in the ... menu should Open tutorial and close and the close button should also close. When it is paused it should hide the learning body and the animations, when in play it should just immediately show the animations and learning body, it should have a learning body for whatever stage you are at, again auto built or deconstructed to match the stage you are at.

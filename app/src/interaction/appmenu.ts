@@ -6,7 +6,7 @@ export const appRows = (build = "", can: { export?: boolean; /** Learn mode is o
   { id: "export", label: "Export…", enabled: can.export ?? true, why: "nothing to export yet" }, // (every file going out, a project first; Save and Share state are gone, `in_1083`)
   { id: "projects", label: "Projects…", enabled: true, why: null }, // (every project kept in this browser, saved at each edit; opening one leaves the one before in the list, `dec_save_on_every_edit`)
   { id: "fabricate", label: "Fabricate", enabled: true, why: null }, // (a list of its own: the laser, `in_1083`)
-  { id: "learn", label: can.learn ? "Learn mode: on" : "Learn mode: off", enabled: true, why: null }, // (the guide that teaches the app: tags with a little animation, a bar at the top; `dec_learn_guide`)
+  { id: "learn", label: can.learn ? "Close tutorial" : "Open tutorial", enabled: true, why: null }, // (the guide that teaches the app: tags with a little animation, a bar at the top; `dec_learn_guide`)
   { id: "settings", label: "Settings", enabled: true, why: null }, // (the options of the view, the mouse and the keyboard, and the number system are on their own page, `in_661`)
   { id: "build", label: build ? `Build ${build}` : "Build", enabled: false, why: "which version of the app this page is running" },
 ];

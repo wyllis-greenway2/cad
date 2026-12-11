@@ -1,7 +1,8 @@
 // The guide on the page (`dec_learn_guide`): the tag (a dark pill like the page's notices, with a little stage that shows the gesture, an x, and draggable anywhere), the blue pulse over the real part to use, the bar at the top (Pause / Start, the way of working,
 // what has been learned, a mark that can be dragged), and the card that asks how the person works. It draws what `learn.ts` says and decides nothing: a press is reported, and the wire changes the record.
 import { drawDemo, type DemoHost } from "./guidedemo.ts";
-import { choiceRow, roundButton, ICON_AT, PILL } from "./look.ts";
+import { iconSvg } from "./icons.ts";
+import { roundButton, ICON_AT, PILL } from "./look.ts";
 import { SLOT } from "./slot.ts";
 import { ENVS, settings, type Demo, type Env } from "../interaction/api.ts";
 
@@ -20,6 +21,8 @@ export interface GuideHandlers {
   skip(): void;
   moved(at: { x: number; y: number }): void;
   pause(): void;
+  /** Close Tutorial */
+  close(): void;
   mark(k: number): void;
   /** the sticker by the ⋯ button: learning is started again */
   restart(): void;
@@ -154,15 +157,22 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   const bar = document.createElement("div");
   bar.dataset.guide = "bar";
   bar.style.cssText = `${FIXED};z-index:1003;top:0;left:0;right:0;height:${BAR_H}px;box-sizing:border-box;padding:0 12px;background:${DARK};color:${TEXT};border-bottom:${EDGE};font:12px ${FONT};box-shadow:${SHADOW};${ROW};gap:14px;display:none;${NO_SELECT}`;
-  const pauseBtn = document.createElement("div"),
+  const closeBtn = document.createElement("div"),
+    playBtn = roundButton({ icon: "pause", size: 30, tone: "light", title: "Pause the tutorial" }),
     envBtn = document.createElement("div"),
     track = document.createElement("div"),
     fillEl = document.createElement("div"),
     handle = document.createElement("div"),
     tip = document.createElement("div");
   const BTN = "width:156px;flex:none;box-sizing:border-box;";
-  pauseBtn.dataset.guide = "pause";
-  pauseBtn.style.cssText = `${BTN}display:flex;font-weight:600;white-space:nowrap`;
+  closeBtn.dataset.guide = "close";
+  closeBtn.textContent = "Close Tutorial";
+  closeBtn.title = "Put the tutorial away (⋯ then Open tutorial brings it back)";
+  closeBtn.style.cssText = `flex:none;box-sizing:border-box;${ROW};justify-content:center;cursor:pointer;white-space:nowrap;padding:5px 12px;border-radius:12px;background:${PALE};font-weight:600`;
+  closeBtn.addEventListener("click", () => on.close());
+  playBtn.dataset.guide = "pause";
+  playBtn.style.cursor = "pointer";
+  playBtn.addEventListener("click", () => on.pause());
   envBtn.dataset.guide = "env";
   envBtn.style.cssText = `${BTN}${ROW};justify-content:center;gap:6px;cursor:pointer;white-space:nowrap;padding:5px 9px;border-radius:12px;background:${PALE}`;
   envBtn.title = "How you work with the app: change it";
@@ -174,7 +184,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   handle.style.cssText = `position:absolute;top:4px;width:16px;height:16px;margin-left:-8px;border-radius:8px;background:#fff;border:1px solid ${L.blue};box-shadow:0 1px 4px rgba(0,0,0,.25);box-sizing:border-box`;
   tip.style.cssText = `${FIXED};padding:3px 8px;border-radius:8px;background:#fff;border:${EDGE};color:${TEXT};box-shadow:${SHADOW};font:11px ${FONT};white-space:nowrap;pointer-events:none;display:none;z-index:1004`;
   track.append(rail, fillEl, handle);
-  bar.append(pauseBtn, track, envBtn);
+  bar.append(closeBtn, playBtn, track, envBtn);
   stop(bar);
   host.append(bar, tip);
   envBtn.addEventListener("click", () => on.changeEnv());
@@ -337,12 +347,12 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       bar.style.display = v ? "flex" : "none";
       layout(!!v);
       if (!v) return;
-      lastPause = pauseBtn.getBoundingClientRect();
-      if (pauseBtn.dataset.k !== "r") {
-        pauseBtn.dataset.k = "r";
-        choiceRow(pauseBtn, [{ id: "pause", text: "⏸ Pause learning", title: "Put the tips away; a sticker by the ⋯ button starts them again", on: true }], () => on.pause(), true); // (the app's own choice pill: teal when on)
-        const pill = pauseBtn.firstElementChild as HTMLElement | null;
-        if (pill) pill.style.cssText += ";flex:1;justify-content:center;padding:5px 8px"; // (as wide as the way-of-working button across the dragger)
+      lastPause = playBtn.getBoundingClientRect();
+      const key = v.paused ? "play" : "pause";
+      if (playBtn.dataset.k !== key) { // (one icon: pause while it plays, play while it is paused; the tags and the animations are hidden while it is)
+        playBtn.dataset.k = key;
+        playBtn.innerHTML = iconSvg(key);
+        playBtn.title = v.paused ? "Play the tutorial" : "Pause the tutorial";
       }
       const envHtml = `${ENV_ICON[v.env ?? "mouse"]}<span>${ENVS.find((e) => e.id === v.env)?.label ?? "Choose"}</span>`;
       if (envBtn.dataset.html !== envHtml) { envBtn.dataset.html = envHtml; envBtn.innerHTML = envHtml; } // (only when it changed: rewritten every picture, a press on it lost its target and the click never came)

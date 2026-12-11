@@ -7,7 +7,7 @@ import { ENVS, sequencesFor, type Env, type Lesson, type Sequence, type Target }
 import { observe, type ActionId, type Facts } from "./interaction/guide/facts.ts";
 import { did as didP, fresh, known, learnedCount, load, pick, save, setMark, skip, type PickCtx, type Progress } from "./interaction/guide/progress.ts";
 import { factsOf } from "./interaction/guide/read.ts";
-import { exact, met, NEEDS, type Fixture } from "./interaction/guide/fixtures.ts";
+import { exact, NEEDS, type Fixture } from "./interaction/guide/fixtures.ts";
 import { gizmoOf } from "./interaction/control/handles.ts";
 import { projector } from "./interaction/camera.ts";
 import { paneCorners, type WorldName } from "./interaction/panes.ts";
@@ -72,8 +72,6 @@ export function createLearn(p: LearnParts) {
     lastActivity = 0,
     down = false,
     asking = false,
-    stuck: { q: Sequence; since: number } | null = null, // (the course is at a sequence whose model is gone: deleted, or never made)
-    stuckOff: string | null = null, // (the tag for it was put away with the x, until the model is there again)
     quiet = false, // (the guide is acting itself: what it does is not counted as the person's)
     review: { q: Sequence; i: number; at: number } | null = null, // (the bar was dragged back to a sequence the model already shows done: its steps are played as a demonstration, one after another)
     previewK: number | null = null, // (the dragger of the bar is being moved to this mark: the tag shows the lesson there)
@@ -156,8 +154,6 @@ export function createLearn(p: LearnParts) {
       if (k) act({ type: "panelRow", id: `sk:${k}`, act: "edit" });
     }
     review = null;
-    stuck = null;
-    stuckOff = null;
     current = null;
     thanks = null;
     backSince = null;
@@ -168,11 +164,6 @@ export function createLearn(p: LearnParts) {
     { ring: ringOf },
     {
       skip() {
-        if (stuck && !review) {
-          stuckOff = stuck.q.id;
-          stuck = null;
-          return;
-        }
         if (review) {
           review = null;
           current = null;
@@ -190,7 +181,14 @@ export function createLearn(p: LearnParts) {
         if (progress.env === null) {
           asking = true;
           progress = { ...progress, paused: false };
-        } else progress = { ...progress, paused: !progress.paused };
+        } else if (progress.paused) play();
+        else progress = { ...progress, paused: true };
+      },
+      close() {
+        progress = { ...progress, on: false, paused: false };
+        current = null;
+        thanks = null;
+        review = null;
       },
       mark: (k) => {
         progress = setMark(progress, list(), k);
@@ -222,16 +220,24 @@ export function createLearn(p: LearnParts) {
     stickerFrom: [number, number] | null = null,
     stickerShown = false,
     stickerFlip = false;
-  const stickerOn = (now: number): void => {
-    if (stickerSince === null) { stickerSince = now; stickerHeld = now; stickerFrom = draw.pauseAt(); }
-    const show = now - stickerHeld < settings.sketch.hiddenStayMs;
-    if (show !== stickerShown) { stickerShown = show; stickerFlip = true; }
-  };
   const stickerOff = (): void => {
     if (stickerSince === null && !stickerShown) return;
     stickerSince = null;
     if (stickerShown) { stickerShown = false; stickerFlip = true; }
   };
+  /** playing: the tag and the animations are there at once, for the stage the bar is at, with the model put where that stage begins (`in_2628`) */
+  function play(): void {
+    progress = { ...progress, on: true, paused: false };
+    const stage = list().find((q) => !progress.learned.includes(q.id) && !progress.skipped.includes(q.id) && q.after.every((a) => progress.learned.includes(a) || progress.skipped.includes(a))),
+      nd = stage ? NEEDS[stage.id] : undefined;
+    if (stage && nd && (!exact(nd.fixture, fnow()) || (nd.reopen && !fnow().editing))) doSetup(stage);
+    current = null;
+    thanks = null;
+    review = null;
+    gapUntil = 0;
+    lastActivity = 0;
+    backSince = null;
+  }
   function restartLearning(): void {
     progress = { ...progress, on: true, paused: false };
     awake = true;
@@ -438,14 +444,18 @@ export function createLearn(p: LearnParts) {
     restart: (): void => restartLearning(),
     hold: (now: number): void => { if (stickerSince !== null) stickerHeld = now; },
     /** the ⋯ list's Learn mode is lit while the guide runs (on and not paused) */
-    running: (): boolean => progress.on && !progress.paused,
+    running: (): boolean => progress.on,
     /** the ⋯ list's Learn mode: running, it is turned off; off or paused, it is turned on again, with the bar across the top */
     toggle(): void {
-      const run = progress.on && !progress.paused;
-      progress = { ...progress, on: !run, paused: false };
-      awake = true;
-      current = null;
-      thanks = null;
+      if (progress.on) {
+        progress = { ...progress, on: false, paused: false };
+        current = null;
+        thanks = null;
+        review = null;
+      } else {
+        awake = true;
+        play();
+      }
     },
     /** an intent the person's hands made, said on the way to the app: the ones the lessons wait for are counted (a drag of the view must be a real one, not a twitch) */
     tap(i: Intent): void {
@@ -486,17 +496,6 @@ export function createLearn(p: LearnParts) {
         draw.ask(false, guess(), progress.env);
         stickerOff();
         current = null;
-        return;
-      }
-      if (progress.paused && progress.env !== null) { // (paused: the bar and the tags go, and a sticker by the ⋯ button says where to start again)
-        draw.bar(null);
-        draw.tag(null, false);
-        draw.pulse([], 0);
-        draw.world(null);
-        draw.ask(false, guess(), progress.env);
-        stickerOn(now);
-        current = null;
-        thanks = null;
         return;
       }
       stickerOff();
@@ -544,22 +543,6 @@ export function createLearn(p: LearnParts) {
         thanks = null;
         draw.tag({ id: "review:" + rv.id, title: rv.title, say: "Already done here, so this is only a demonstration. " + rv.say, demo: rv.demo, step: { n: review.i + 1, total: review.q.steps.length }, stage: true, thanks: false, at: progress.tag }, true);
         draw.stage(now - review.at);
-        draw.pulse([], 0);
-        draw.world(null);
-        return;
-      }
-      // the course is at a sequence that stands on a model that is not there (the solid was deleted, a file was opened): said, with the button that sets it up (`in_2623`)
-      const course = lessons.find((q) => !!NEEDS[q.id] && !progress.learned.includes(q.id) && !progress.skipped.includes(q.id) && q.after.every((a) => progress.learned.includes(a) || progress.skipped.includes(a))),
-        cn = course ? NEEDS[course.id] : undefined,
-        missing = !!course && !!cn && !met(cn.fixture, facts) && !facts.tool && !facts.ring.open && !facts.busy && !p.state().op;
-      if (!missing) stuckOff = null;
-      if (missing && course && stuckOff !== course.id) {
-        if (!stuck || stuck.q.id !== course.id) stuck = { q: course, since: now };
-      } else stuck = null;
-      if (stuck && cn && now - stuck.since > 1500 && now - lastActivity >= L.quietMs) {
-        current = null;
-        thanks = null;
-        draw.tag({ id: "stuck:" + stuck.q.id, title: "Pick the lesson up again", say: `"${stuck.q.name}" stands on ${cn.what}, and it is not here. Undo (Ctrl+Z) brings it back, or click this lesson on the bar above: the model is set up for it.`, demo: stuck.q.steps[0]!.demo, step: { n: 1, total: 1 }, stage: false, thanks: false, at: progress.tag }, true);
         draw.pulse([], 0);
         draw.world(null);
         return;
