@@ -28,6 +28,8 @@ export interface GuideHandlers {
   chooseEnv(env: Env): void;
   changeEnv(): void;
   later(): void;
+  /** the tag's button: the model is put where this step begins */
+  setup(): void;
 }
 export interface TagView {
   id: string;
@@ -37,6 +39,7 @@ export interface TagView {
   /** which step this is, of how many */ step: { n: number; total: number };
   /** the little stage is drawn (false: the gesture is drawn in the world) */ stage: boolean;
   /** the tag says it was done, for a moment, and goes */ thanks: boolean;
+  /** a button under the sentence (the model is set up for the step) */ action?: { label: string };
   /** where the person put it (null: the corner it begins in) */ at: { x: number; y: number } | null;
 }
 export interface BarView {
@@ -92,6 +95,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     x = roundButton({ icon: "cross", size: 24, tone: "light", title: "Put this away" }),
     stepEl = document.createElement("div"),
     say = document.createElement("div"),
+    act = document.createElement("button"),
     stage = document.createElementNS(NS, "svg");
   head.style.cssText = `${ROW};justify-content:space-between;gap:8px`;
   title.style.cssText = "font-weight:700;font-size:14px";
@@ -108,8 +112,16 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   stage.setAttribute("width", String(L.stagePx[0]));
   stage.setAttribute("height", String(L.stagePx[1]));
   stage.style.cssText = "display:block;background:#f6f7f8;border:1px solid #e4e5e8;border-radius:10px;align-self:center;max-width:100%";
+  act.type = "button";
+  act.dataset.guide = "setup";
+  act.style.cssText = `display:none;align-self:flex-start;cursor:pointer;border:0;border-radius:14px;padding:6px 12px;background:${L.blue};color:#fff;font:600 12.5px system-ui,sans-serif`;
+  act.addEventListener("pointerdown", (e) => e.stopPropagation());
+  act.addEventListener("click", (e) => {
+    e.stopPropagation();
+    on.setup();
+  });
   head.append(title, x);
-  tag.append(stepEl, head, say, stage);
+  tag.append(stepEl, head, say, act, stage);
   stop(tag);
   host.appendChild(tag);
   let drag: { dx: number; dy: number } | null = null,
@@ -263,13 +275,15 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   return {
     /** the tag now (null: none), after `fade` of it is to be seen */
     tag(v: TagView | null, visible: boolean): void {
-      if (v && (!shown || shown.id !== v.id || shown.thanks !== v.thanks || shown.title !== v.title || shown.stage !== v.stage || shown.step.n !== v.step.n)) {
+      if (v && (!shown || shown.id !== v.id || shown.thanks !== v.thanks || shown.title !== v.title || shown.stage !== v.stage || shown.step.n !== v.step.n || shown.say !== v.say || shown.action?.label !== v.action?.label)) {
         stepEl.textContent = v.thanks || v.step.total < 2 ? "" : `Step ${v.step.n} of ${v.step.total}`;
         stepEl.style.display = v.thanks ? "none" : "block";
         if (v.thanks) title.innerHTML = `<span style="display:inline-block;color:#3fae6a;animation:guideGot ${L.thanksMs}ms ease-out">✓</span> Got it`;
         else title.textContent = v.title;
         say.textContent = v.say;
         say.style.display = v.thanks ? "none" : "block";
+        act.textContent = v.action?.label ?? "";
+        act.style.display = v.action && !v.thanks ? "block" : "none";
         stage.style.display = v.thanks || !v.stage ? "none" : "block";
       }
       if (v) {

@@ -7,6 +7,7 @@ import { ENVS, sequencesFor, type Env, type Lesson, type Sequence, type Target }
 import { observe, type ActionId, type Facts } from "./interaction/guide/facts.ts";
 import { did as didP, fresh, known, learnedCount, load, pick, save, setMark, skip, type PickCtx, type Progress } from "./interaction/guide/progress.ts";
 import { factsOf } from "./interaction/guide/read.ts";
+import { exact, met, NEEDS, type Fixture } from "./interaction/guide/fixtures.ts";
 import { gizmoOf } from "./interaction/control/handles.ts";
 import { projector } from "./interaction/camera.ts";
 import { paneCorners, type WorldName } from "./interaction/panes.ts";
@@ -31,6 +32,12 @@ export interface LearnParts {
   ringItems(level: string): RingItem[];
   viewSize(): { w: number; h: number };
   notify(text: string): void;
+  /** an intent made by the guide itself (an undo to get back to a step) */
+  dispatch(i: Intent): void;
+  /** the project being worked on is the guide's own practice project */
+  inPractice(): boolean;
+  /** the practice part is made in a project of its own (the one that was open is kept, as for any project opened), and it is the one on the page */
+  practice(kind: Fixture): void;
   storage: { get(key: string): string | null; set(key: string, value: string): void };
 }
 
@@ -65,6 +72,10 @@ export function createLearn(p: LearnParts) {
     lastActivity = 0,
     down = false,
     asking = false,
+    stuck: { q: Sequence; since: number } | null = null, // (the course is at a sequence whose model is gone: deleted, or never made)
+    stuckOff: string | null = null, // (the tag for it was put away with the x, until the model is there again)
+    setupFor: Sequence | null = null, // (the sequence the tag's button sets up)
+    quiet = false, // (the guide is acting itself: what it does is not counted as the person's)
     review: { q: Sequence; i: number; at: number } | null = null, // (the bar was dragged back to a sequence the model already shows done: its steps are played as a demonstration, one after another)
     previewK: number | null = null, // (the dragger of the bar is being moved to this mark: the tag shows the lesson there)
     previewId = "",
@@ -100,11 +111,69 @@ export function createLearn(p: LearnParts) {
     noticed();
   }, { capture: true, passive: true });
   const ringOf = (level: string): RingItem[] => p.ringItems(level);
+  const fnow = () => factsOf(p.state(), p.ring());
+  /** The model is put where the sequence begins (`in_2623`). In the practice project: undone back to that state (the undone steps stay to be redone), as far as it goes. Otherwise, or if that does not reach it: the practice part is made, in a project of its own. */
+  function doSetup(): void {
+    const q = setupFor,
+      need = q ? NEEDS[q.id] : undefined;
+    if (!q || !need) return;
+    const act = (i: Intent): void => {
+      quiet = true;
+      try {
+        p.dispatch(i);
+      } finally {
+        quiet = false;
+      }
+    };
+    let ok = false;
+    if (p.inPractice()) {
+      // along the history one way, then the other, until the model stands at the start (what was passed over stays to be redone or undone); put back where it was if that never happens
+      const walk = (way: "undo" | "redo"): boolean => {
+        let n = 0,
+          at = p.state().session.history.cursor;
+        while (!exact(need.fixture, fnow()) && n < 15) {
+          act({ type: way });
+          const c = p.state().session.history.cursor;
+          if (c === at) break;
+          at = c;
+          n++;
+        }
+        if (exact(need.fixture, fnow())) return true;
+        for (let k = 0; k < n; k++) act({ type: way === "undo" ? "redo" : "undo" });
+        return false;
+      };
+      ok = exact(need.fixture, fnow()) || walk("undo") || walk("redo");
+    }
+    if (!ok) {
+      quiet = true;
+      try {
+        p.practice(need.fixture);
+      } finally {
+        quiet = false;
+      }
+    }
+    if (need.reopen && !fnow().editing) {
+      const k = Object.values(scene(p.state().session).parts).map((q2) => (q2.kind === "circle" && q2.origin === "drawn" ? (q2 as { sketch?: string }).sketch : undefined)).find((x) => !!x);
+      if (k) act({ type: "panelRow", id: `sk:${k}`, act: "edit" });
+    }
+    review = null;
+    stuck = null;
+    stuckOff = null;
+    current = null;
+    thanks = null;
+    backSince = null;
+    lastActivity = performance.now();
+  }
   const draw = createGuide(
     p.host,
     { ring: ringOf },
     {
       skip() {
+        if (stuck && !review) {
+          stuckOff = stuck.q.id;
+          stuck = null;
+          return;
+        }
         if (review) {
           review = null;
           current = null;
@@ -133,6 +202,7 @@ export function createLearn(p: LearnParts) {
         if (progress.paused && k < list().length) progress = { ...progress, paused: false }; // (a mark moved is a wish to learn from there)
       },
       restart: () => restartLearning(),
+      setup: () => doSetup(),
       preview: (k) => {
         previewK = k;
       },
@@ -379,6 +449,7 @@ export function createLearn(p: LearnParts) {
     },
     /** an intent the person's hands made, said on the way to the app: the ones the lessons wait for are counted (a drag of the view must be a real one, not a twitch) */
     tap(i: Intent): void {
+      if (quiet) return;
       if (i.type === "orbit") {
         orbit += Math.hypot(i.dx, i.dy);
         const d = p.state().drag;
@@ -471,8 +542,28 @@ export function createLearn(p: LearnParts) {
       if (review && rv) {
         current = null;
         thanks = null;
-        draw.tag({ id: "review:" + rv.id, title: rv.title, say: "Already done here, so this is only a demonstration. " + rv.say, demo: rv.demo, step: { n: review.i + 1, total: review.q.steps.length }, stage: true, thanks: false, at: progress.tag }, true);
+        const nd = NEEDS[review.q.id],
+          can = !!nd && !exact(nd.fixture, facts);
+        setupFor = can ? review.q : null;
+        draw.tag({ id: "review:" + rv.id, title: rv.title, say: (can ? "The model is not at this step. " : "Already done here, so this is only a demonstration. ") + rv.say, demo: rv.demo, step: { n: review.i + 1, total: review.q.steps.length }, stage: true, thanks: false, ...(can ? { action: { label: "Set up this step" } } : {}), at: progress.tag }, true);
         draw.stage(now - review.at);
+        draw.pulse([], 0);
+        draw.world(null);
+        return;
+      }
+      // the course is at a sequence that stands on a model that is not there (the solid was deleted, a file was opened): said, with the button that sets it up (`in_2623`)
+      const course = lessons.find((q) => !!NEEDS[q.id] && !progress.learned.includes(q.id) && !progress.skipped.includes(q.id) && q.after.every((a) => progress.learned.includes(a) || progress.skipped.includes(a))),
+        cn = course ? NEEDS[course.id] : undefined,
+        missing = !!course && !!cn && !met(cn.fixture, facts) && !facts.tool && !facts.ring.open && !facts.busy && !p.state().op;
+      if (!missing) stuckOff = null;
+      if (missing && course && stuckOff !== course.id) {
+        if (!stuck || stuck.q.id !== course.id) stuck = { q: course, since: now };
+      } else stuck = null;
+      if (stuck && cn && now - stuck.since > 1500 && now - lastActivity >= L.quietMs) {
+        current = null;
+        thanks = null;
+        setupFor = stuck.q;
+        draw.tag({ id: "stuck:" + stuck.q.id, title: "Pick the lesson up again", say: `"${stuck.q.name}" stands on ${cn.what}, and it is not here. Set it up and the lesson goes on from there.`, demo: stuck.q.steps[0]!.demo, step: { n: 1, total: 1 }, stage: false, thanks: false, action: { label: "Set up this step" }, at: progress.tag }, true);
         draw.pulse([], 0);
         draw.world(null);
         return;

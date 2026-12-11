@@ -65,6 +65,7 @@ import { createView } from "./ui/view.ts";
 import { createMenu } from "./ui/menu.ts";
 import { createRing } from "./ui/ring.ts";
 import { createLearn } from "./learn.ts";
+import { practiceSession } from "./interaction/guide/fixtures.ts";
 import { ringItemsNow } from "./interaction/control/pointer.ts";
 import { createAddChip } from "./ui/addchip.ts";
 import { createPreviewBar } from "./ui/previewbar.ts";
@@ -231,6 +232,7 @@ const ring = createRing(document.body, (id) => {
 }, (id) => dispatch({ type: "runAction", id: `why:${id}` }), (id) => { if (id === "sketch") dispatch({ type: "runAction", id: "sketch:open" }); }); // (the pencil opened: sketch mode, square to the surface the right click was on, `in_1385`; a dimmed option pressed: its reason is said and the ring stays, `in_538`)
 
 // the guide that teaches a new person the app (`dec_learn_guide`): it reads the state each frame, takes the intents of `dispatch`, and is turned on and off by the ⋯ list's Learn mode
+const PRACTICE_ID = "learn-practice"; // (the project the guide makes its practice part in: the person's own project is never changed by it, `in_2623`)
 const learn = createLearn({
   host: document.body,
   state: () => state,
@@ -238,6 +240,9 @@ const learn = createLearn({
   ringItems: (level) => { const all = ringItemsNow(state.session); return level === "root" ? all : all.find((i) => i.id === level)?.children ?? []; },
   viewSize: () => view.size(),
   notify: (m) => say(m),
+  dispatch: (i) => dispatch(i),
+  inPractice: () => projects.id === PRACTICE_ID,
+  practice: (kind) => { adopt(practiceSession(createSession(engine), kind), { id: PRACTICE_ID, name: "Learning practice" }); say("A practice part is set up in its own project, \"Learning practice\". Your own project is kept: ⋯ then Projects opens it again."); },
   storage: webStore,
 });
 

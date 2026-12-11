@@ -3,7 +3,7 @@ id: dec_learn_guide
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2579
+human_input: in_2579, in_2623
 date: 2026-12-11
 depends_on:
   - dec_three_surfaces: the guide's tag is a notice-style pill (the dark pill of the page's notices) and the real ring it teaches is the ring of that entry
@@ -38,3 +38,7 @@ alternative_to:
 - Guides for a **touch screen and a pen** (the question is asked; they say their tips are coming and pause the guide). The trackpad has its own set (`TRACKPAD` in `lessons.ts`). The gesture is drawn in the world (`ui/guideworld.ts`) by default and in a box on the tag as the other way (the bar's ◎ / ▣).
 - The pulse over the side and the rim reads the body as **one round column** (`learn.ts` `column`); another body gets a tag with no pulse.
 - **Not seen in a page yet** (`in_2579` asked; no page check has been asked for).
+
+## The practice part and setting up a step (`in_2623`)
+
+The guide no longer goes quiet when the model it stands on is gone (a solid deleted, a file opened) or when the bar is dragged to a step the model is not at. `interaction/guide/fixtures.ts` says what each sequence of the course stands on (`NEEDS`: an empty model, a circle, the solid, the solid with a smaller concentric circle, and whether the sketch is opened again), `met` (it is there) and `exact` (the model is at the start of the sequence). When the first unlearned sequence of the course lacks what it stands on, or a dragged-to sequence is not at its start, the tag has a button, **Set up this step**: in the practice project the history is walked (undo, then redo) to the state, and if that does not reach it, or the open project is the person's own, the **practice part** is made from fixed numbers (a 40 mm circle at the middle of the XY plane, a solid 20 mm high, a 20 mm circle on the same centre held concentric) in a project of its own, "Learning practice" (`adopt`; the project that was open is written first and stays under ⋯ Projects). The person's own project is never changed by the guide. Nothing is locked or tagged: a practice part can be deleted like any other, and the guide then offers the button. Not built: a tag on the parts (not needed so far); the fixtures for the face sequences go no further than the plain solid.
