@@ -984,25 +984,15 @@ function litFace(s: AppState, drawn: KernelResult["mesh"]): ToolFrame | null {
     // the face is not in the body that is drawn (no answer yet for a first extrusion, a face the answer no longer has): the face as the scene has it, moved by the arrow's value, so that something lit is always under the arrow (`in_2556`)
     const nk = `${pf.key}|${pf.value}`;
     if (litMemo && litMemo.of === pf.fm && litMemo.n === nk) return litMemo.tool;
-    let shape = litShape.get(pf.fm);
-    if (!shape || shape.n !== pf.key) {
-      const tris: number[] = [];
-      for (let i = 0; i + 8 < pf.fm.length; i += 9) { // (turned to face along the pull: only the side toward the eye is drawn)
-        const a = [pf.fm[i]!, pf.fm[i + 1]!, pf.fm[i + 2]!], b = [pf.fm[i + 3]!, pf.fm[i + 4]!, pf.fm[i + 5]!], c = [pf.fm[i + 6]!, pf.fm[i + 7]!, pf.fm[i + 8]!];
-        const u = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!], w = [c[0]! - a[0]!, c[1]! - a[1]!, c[2]! - a[2]!];
-        const up = (u[1]! * w[2]! - u[2]! * w[1]!) * pf.n[0] + (u[2]! * w[0]! - u[0]! * w[2]!) * pf.n[1] + (u[0]! * w[1]! - u[1]! * w[0]!) * pf.n[2] >= 0;
-        tris.push(...a, ...(up ? b : c), ...(up ? c : b));
-      }
-      shape = { n: pf.key, tris, lines: patchOutline(tris), drop: null, dropKey: "" };
-      litShape.set(pf.fm, shape);
-    }
+    const shape = sceneSheet(pf);
     const tool = movedSheet(shape, pf.n, pf.value);
     litMemo = { of: pf.fm, n: nk, tool };
     return tool;
   }
   // (`in_2553`: the body is the kernel's answer as it is, and the lit face is a sheet of its own that goes with the arrow: the face and its round as the last answer has them, moved whole along the pull by what the arrow is ahead; its shape is renewed at each answer)
   const ahead = !settings.preview.carry && aheadOf && aheadOf.of === from ? aheadOf.delta : 0;
-  const nk = `${pf.key}|${ahead}`;
+  const original = settings.preview.sheet === "original" && !pf.edit; // (a made change of an older step: the scene's face has the change already, the answer's is used)
+  const nk = original ? `${pf.key}|o|${pf.value}` : `${pf.key}|${ahead}`;
   if (litMemo && litMemo.of === drawn && litMemo.n === nk) return litMemo.tool;
   let shape = litShape.get(drawn);
   if (!shape || shape.n !== pf.key) {
@@ -1016,9 +1006,25 @@ function litFace(s: AppState, drawn: KernelResult["mesh"]): ToolFrame | null {
     shape = { n: pf.key, tris, lines: patchOutline(tris), drop: sw ? keysDrop(sw.keys) : pb ? prismDrop(pb) : null, dropKey: `lit|${++litCount}` };
     litShape.set(drawn, shape);
   }
-  const tool = movedSheet(shape, pf.n, ahead);
+  // (`in_2558`: the sheet is the face as it was before the pull, moved by the arrow's value: its shape does not change with the answers, and the body comes to it at once; the answer's own face and round only say which of the body's lines are left out)
+  const tool = original ? movedSheet({ ...sceneSheet(pf), drop: shape.drop, dropKey: shape.dropKey }, pf.n, pf.value) : movedSheet(shape, pf.n, ahead);
   litMemo = { of: drawn, n: nk, tool };
   return tool;
+}
+/** the face as the scene has it, turned to face along the pull (only the side toward the eye is drawn), with its outline */
+function sceneSheet(pf: NonNullable<ReturnType<typeof pullFace>>): LitShape {
+  let shape = litShape.get(pf.fm);
+  if (shape && shape.n === pf.key) return shape;
+  const tris: number[] = [];
+  for (let i = 0; i + 8 < pf.fm.length; i += 9) {
+    const a = [pf.fm[i]!, pf.fm[i + 1]!, pf.fm[i + 2]!], b = [pf.fm[i + 3]!, pf.fm[i + 4]!, pf.fm[i + 5]!], c = [pf.fm[i + 6]!, pf.fm[i + 7]!, pf.fm[i + 8]!];
+    const u = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!], w = [c[0]! - a[0]!, c[1]! - a[1]!, c[2]! - a[2]!];
+    const up = (u[1]! * w[2]! - u[2]! * w[1]!) * pf.n[0] + (u[2]! * w[0]! - u[0]! * w[2]!) * pf.n[1] + (u[0]! * w[1]! - u[1]! * w[0]!) * pf.n[2] >= 0;
+    tris.push(...a, ...(up ? b : c), ...(up ? c : b));
+  }
+  shape = { n: pf.key, tris, lines: patchOutline(tris), drop: null, dropKey: "" };
+  litShape.set(pf.fm, shape);
+  return shape;
 }
 let litCount = 0;
 let wallSheetMemo: { key: string; tool: ToolFrame } | null = null;

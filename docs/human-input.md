@@ -9967,3 +9967,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2557 — 2026-12-11 — directive
 > okay the teal problem is that it drops the teal surface on drag end, but the arrow is still selected so you can drag and only a grey face drags, so lets make it not drop the teal face, also sometimes it doesn't have a teal face at all like the curved wall of a cylinder
+
+## in_2558 — 2026-12-11 — directive
+> maybe we could make it smoother still? maybe just have the teal face represent the original face, and have the body immediately meet it instead of fade?
