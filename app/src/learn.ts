@@ -543,7 +543,7 @@ export function createLearn(p: LearnParts) {
         current = null;
         thanks = null;
         const nd = NEEDS[review.q.id],
-          can = !!nd && !exact(nd.fixture, facts);
+          can = !!nd && (!exact(nd.fixture, facts) || (!!nd.reopen && !facts.editing)); // (a sequence taught inside the opened sketch is not at its start while the sketch is shut)
         setupFor = can ? review.q : null;
         draw.tag({ id: "review:" + rv.id, title: rv.title, say: (can ? "The model is not at this step. " : "Already done here, so this is only a demonstration. ") + rv.say, demo: rv.demo, step: { n: review.i + 1, total: review.q.steps.length }, stage: true, thanks: false, ...(can ? { action: { label: "Set up this step" } } : {}), at: progress.tag }, true);
         draw.stage(now - review.at);

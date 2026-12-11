@@ -10246,3 +10246,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2623 — 2026-12-11 — approval
 > Do piece 1 and 2 together, scratch model for the practice part
 (answer to the offer in the AI's last message: piece 1 = go back to the step by undo/redo; piece 2 = a practice part built from fixed numbers; the practice part goes in a scratch project of its own)
+
+## in_2624 — 2026-12-11 — approval
+> run the targeted page check on the practice setup
+(go-ahead for a targeted page check of the Set up this step button of Handoff 2169; that case only, no suite)
