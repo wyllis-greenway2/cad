@@ -10122,3 +10122,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2591 — 2026-12-11 — directive
 > yes run the targeted checks
 (answer to the question whether to run targeted page checks on the constraints fixes of Handoff 2138: the rectangle with two lengths and the button, Parallel on two Vertical lines, an angle typed as 360, and drawing a rectangle with hint constraints on; page runs of those cases only, no test suite)
+
+## in_2592 — 2026-12-11 — directive
+> the prompts dont recover state very well, because some of them are sequence of steps that need to happen in sequence. For example the drawing a circle learning stage, if you cancel the thing mid way, like for example if you select a line instead of a circle from the menu, it doesn't restart to where it needs to be for the state. I am back in the world view, and it shows the mouse animation prompting me to click on a circle icon that isn't there because the menu is closed, it needs to restart the sequence tell me to open menu first, then pencil, then circle etc.
+(feedback on the guide, `dec_learn_guide`: steps of a sequence must follow the state)
