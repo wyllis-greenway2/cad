@@ -10186,3 +10186,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2607 — 2026-12-11 — directive
 > yes run the targeted checks
 (answer to the question whether to run targeted page checks on the History icon's rollback mark and the plain words of a broken step of Handoff 2145; page runs of those cases only, no test suite)
+
+## in_2608 — 2026-12-11 — directive
+> after extruding, it animates to click directly on the model to put the extrude selection away, it should go to free space
+(bug report on the guide, `dec_learn_guide`)

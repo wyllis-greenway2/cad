@@ -142,9 +142,9 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
     case "click":
     case "rightclick": {
       // putting a tool away: the pointer goes from the model out to free space with the tool's icon on it, the right button is pressed there, and the icon is gone
-      const free: P2 = [Math.min(fr.w - 70, Math.max(70, cx + fr.size * 1.1)), Math.min(fr.h - 70, Math.max(100, cy - fr.size * 0.55))],
-        to = a.drop ? free : aim(fr.shapes) ?? [cx, cy],
-        from: P2 = a.drop ? [cx, cy] : startOf(to, 90, 70, fr.w, fr.h),
+      const free: P2 = ([[fr.w - 110, fr.h - 110], [110, fr.h - 110], [fr.w - 110, 140], [110, 140]] as P2[]).reduce((best, q) => (Math.hypot(q[0] - cx, q[1] - cy) > Math.hypot(best[0] - cx, best[1] - cy) ? q : best)), // (the corner of the screen farthest from the model: free space)
+        to = a.drop || a.free ? free : aim(fr.shapes) ?? [cx, cy],
+        from: P2 = a.drop || a.free ? [cx, cy] : startOf(to, 90, 70, fr.w, fr.h),
         k = ease(prog(t, 0.1, 0.5)),
         p: P2 = [lerp(from[0], to[0], k), lerp(from[1], to[1], k)],
         down = t > 0.55 && t < 0.66,
