@@ -10034,3 +10034,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2576 — 2026-12-11 — directive
 > yes test the four blockers now to see if you fixed them
 (answer to the question whether to run a targeted check of the four blockers; taken as the go-ahead for page runs of those four cases only, no test suite)
+
+## in_2577 — 2026-12-11 — directive
+> yes
+(answer to "Do you want me to run a testing session next?": a testing session with no narrowing word, so the full order of CLAUDE.md except `checks:all`: check_docs, check_spec, typecheck, npm test, test:browser, npm run checks)
