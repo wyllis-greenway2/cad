@@ -622,7 +622,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   return {
     scene: sc,
     mesh: toolNow ? toolNow.mesh : drawnNow,
-    pending: toolNow ? toolNow.tool : unlined(litFace(s, drawnNow), !!s.drag && "handle" in s.drag),
+    pending: toolNow ? toolNow.tool : unlined(litFace(s, drawnNow) ?? noSheet(s), !!s.drag && "handle" in s.drag),
     bodyMatrix,
     hiddenEdges: false, // (the body's edges behind a face were drawn faintly while a tool was armed: a half see-through body; the body is as it is, `in_2152`)
     behindPlane: null, // (the far side of the sketch plane drawn faintly, `in_1045`: not any more, `in_2152`)
@@ -1040,6 +1040,9 @@ function sceneSheet(pf: NonNullable<ReturnType<typeof pullFace>>): LitShape {
 let litCount = 0;
 /** the lit face as it was last found in an answer of this pull, and the height along the pull it was found at */
 let lastLit: { key: string; shape: LitShape; d: number } | null = null;
+/** a sheet with nothing in it, for a pull whose face is not lit at this moment (the kernel's answer has cut it off): the picture goes on as it does with a sheet, the fade between answers and the body's lines faded out while the arrow is dragged (`in_2570`) */
+const EMPTY_SHEET: ToolFrame = { kind: "add", positions: new Float32Array(0), lines: new Float32Array(0), moving: new Float32Array(0), movingLines: new Float32Array(0), mode: "boolean", base: null, drop: null, dropKey: "", through: true };
+const noSheet = (s: AppState): ToolFrame | null => (settings.preview.kernelOnly && !!s.drag && "handle" in s.drag && pullFace(s) ? EMPTY_SHEET : null);
 const unlinedOf = new WeakMap<ToolFrame, ToolFrame>();
 /** the lit sheet while the arrow is dragged: the same, saying that the body's dark lines are to fade out (`in_2559`) */
 function unlined(t: ToolFrame | null, dragging: boolean): ToolFrame | null {

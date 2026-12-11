@@ -10008,3 +10008,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2569 — 2026-12-11 — directive
 > So do we need to build your proposed layers or did you already build them? It seems like when you pull a face past the point where it can exist because the kernel cuts it off entirely, it goes back to being possibly the original teal rectangle? can we have it just go to nothing in those cases but keep the arrow so you can drag it back?
 (with a screen recording, Screencast_from_2026-12-10_21-53-47.webm)
+
+## in_2570 — 2026-12-11 — directive
+> okay lets fix those known not fixed
