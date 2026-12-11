@@ -59,6 +59,8 @@ Since `in_2009`: a sketch is put away by itself once, by the first step made fro
 
 **Entering a sketch, said plainly (`in_2021`, `in_2022`; built, not yet run):** a drawing tool begun with any part of one sketch selected enters that sketch, as its pencil does (the view square to its plane, the sketch shown), and what is drawn belongs to it. A drawing tool begun with nothing of a sketch selected and no sketch open begins a new sketch on the plane it is drawn on. Inside sketch mode the sketch goes on from tool to tool. Leaving is as it was: Exit sketch, Escape with nothing else open, or a step made from it.
 
+**Leaving a sketch that was seen straight on (`in_2631`, `firstrun-04`).** Exit sketch turns the view from the straight view to the 3D home angle (the target and the distance stay), so the arrow of the figure just drawn is not along the line of sight; the bar for the chosen sketch with a closed figure adds "Pull its arrow or type a number to make a solid".
+
 ## Rationale
 
 `in_1956` showed that a sketch carried by its body cannot be right once one sketch makes several bodies, and `in_1955` to `in_1957` that the human wants what users of other programs expect. Without old files to keep, the carrying can be taken out, which removes more code than it adds.

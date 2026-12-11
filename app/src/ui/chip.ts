@@ -1,5 +1,5 @@
 import { iconSvg } from "./icons.ts";
-import { bubbleCss } from "./look.ts";
+import { bubbleCss, COARSE } from "./look.ts";
 import { panelShell, panelTitle, panelRow, numberInput } from "./panelkit.ts";
 // The value bubble (`in_124`, `in_127`): while an operation or a tool runs, a small bubble like a constraint's number sits by what it sets (the tip of the push / pull arrow, the edge, the
 // middle of the handles) and takes a typed number: the amount to push or pull, the fillet or chamfer size, the angle, the distance. It shows the live value while an arrow is dragged; Enter
@@ -85,7 +85,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
           input.inputMode = "decimal";
           input.autocomplete = "off";
           input.title = `${f.label} (${isDegrees(f.unit ?? unit) ? "°" : f.unit ?? unit}): type a number and press Enter`;
-          input.style.cssText = `width:${fields.length > 1 ? 46 : 54}px;font:600 13px system-ui,sans-serif;text-align:center;border:none;outline:none;background:transparent;padding:0`;
+          input.style.cssText = `width:${fields.length > 1 ? 46 : 54}px;font:600 13px system-ui,sans-serif;text-align:center;border:none;outline:none;background:transparent;padding:0${COARSE ? ";height:100%;min-height:40px" : ""}`;
           input.addEventListener("focus", () => { input.select(); h.focus?.(true); });
           input.addEventListener("blur", () => h.focus?.(false));
           input.addEventListener("input", () => h.entry(f.index ?? i, input.value));

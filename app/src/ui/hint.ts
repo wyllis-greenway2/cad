@@ -18,7 +18,7 @@ export function createHints(host: HTMLElement) {
       if (sig !== shown) {
         shown = sig;
         el.replaceChildren(...kinds.map((k) => {
-          const b = roundButton({ icon: iconKey(k), size: 26, tone: "accent" }); // (a mark, not a button: the click is the line's)
+          const b = roundButton({ icon: iconKey(k), size: 26, tone: "accent", mark: true }); // (a mark, not a button: the click is the line's)
           b.style.borderColor = settings.theme.sketch.bubbleOffer; // (amber, the colour of what is on offer: it is the offer the line will have when it is there, `in_2026`)
           return b;
         }));

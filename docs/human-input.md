@@ -10271,3 +10271,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2630 — 2026-12-11 — approval
 > yes run the targeted checks
 (answer to the question whether to run targeted page checks on the four majors of Handoff 2173: overlap figure, measure of two holes, group select, export while rolled back)
+
+## in_2631 — 2026-12-11 — approval
+> go ahead with the touch group
+(go-ahead for the touch group of the review: touch-stuck-handle-drag, touch-hit-targets-too-small, touch-no-onboarding-empty-start, firstrun-01, firstrun-04)

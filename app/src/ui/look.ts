@@ -1,10 +1,13 @@
 // One look for the small controls that sit over the view (`in_300`): a dark pill, and choices in it that are teal when on and pale when off. The Similar chip, the join / separate chip of Combine and the group chip are all made of these.
 import { iconSvg } from "./icons.ts";
 import { settings } from "../shared/settings.ts";
+/** A finger is the pointer (a phone or a tablet): what is pressed is at least 44 px across (`touch-hit-targets-too-small`). */
+export const COARSE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+export const TOUCH_MIN = 44;
 /** The dark pill that holds a label and its choices. */
-export const PILL = "position:fixed;z-index:7;display:none;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:18px;background:rgba(32,34,38,.92);color:#fff;font:13px system-ui,sans-serif;white-space:nowrap;user-select:none;-webkit-user-select:none;touch-action:manipulation";
+export const PILL = `position:fixed;z-index:7;display:none;align-items:center;gap:8px;height:${COARSE ? TOUCH_MIN : 36}px;padding:0 12px;border-radius:${COARSE ? TOUCH_MIN / 2 : 18}px;background:rgba(32,34,38,.92);color:#fff;font:13px system-ui,sans-serif;white-space:nowrap;user-select:none;-webkit-user-select:none;touch-action:manipulation`;
 /** One choice in a pill: teal when on, pale when off. */
-const choiceCss = (on: boolean, live = true, focus = false, light = false): string => `${focus ? `outline:2px solid ${light ? "#2b2b2d" : "#fff"};outline-offset:1px;` : ""}display:inline-flex;align-items:center;gap:3px;cursor:${live ? "pointer" : "default"};padding:3px 8px;border-radius:12px;opacity:${live ? 1 : 0.45};background:${on ? "#1ab8b3" : light ? "#eef0f2" : "rgba(255,255,255,.16)"};color:${on ? "#06312f" : light ? "#2b2b2d" : "#fff"}`;
+const choiceCss = (on: boolean, live = true, focus = false, light = false): string => `${focus ? `outline:2px solid ${light ? "#2b2b2d" : "#fff"};outline-offset:1px;` : ""}display:inline-flex;align-items:center;gap:3px;cursor:${live ? "pointer" : "default"};padding:${COARSE && live ? "11px 12px" : "3px 8px"};border-radius:12px;opacity:${live ? 1 : 0.45};background:${on ? "#1ab8b3" : light ? "#eef0f2" : "rgba(255,255,255,.16)"};color:${on ? "#06312f" : light ? "#2b2b2d" : "#fff"}`;
 /** A pill that is a row of choices: `onPick` is told which was clicked. Taps and presses on it do not reach the view. */
 export function choiceRow(parent: HTMLElement, choices: { id: string; text: string; title: string; on: boolean; live?: boolean; /** the one the keyboard is on (Tab, `in_664`) */ focus?: boolean }[], onPick: (id: string) => void, light = false): void {
   parent.replaceChildren(...choices.map((c) => {
@@ -29,8 +32,10 @@ const TONE: Record<Tone, { bg: string; border: string; color: string }> = {
   accent: { bg: "#fff", border: "#1ab8b3", color: "#2b2b2d" },
 };
 /** A round button with an icon: the one look of every round control (the ring's bubbles, the suggestions, the sheet's controls, the mode switch, the bar's check and cross). It draws; `onPress` makes it press. A button that is not `live` is faded and does nothing. */
-export function roundButton(o: { icon?: string; size?: number; tone?: Tone; title?: string; live?: boolean; /** a darker edge, for a control that stands on the model */ edge?: string }): HTMLDivElement {
-  const { size = 30, tone = "light", live = true } = o;
+export function roundButton(o: { icon?: string; size?: number; tone?: Tone; title?: string; live?: boolean; /** a darker edge, for a control that stands on the model */ edge?: string; /** a mark that is shown, not pressed: keeps its size under a finger */ mark?: boolean }): HTMLDivElement {
+  const { live = true } = o;
+  const size = COARSE && live && !o.mark ? Math.max(o.size ?? 30, TOUCH_MIN) : o.size ?? 30;
+  const { tone = "light" } = o;
   const t = TONE[tone];
   const b = document.createElement("div");
   if (o.icon) b.innerHTML = iconSvg(o.icon);
@@ -49,7 +54,7 @@ export function onPress(el: HTMLElement, fn: () => void): void {
   el.addEventListener("click", (e) => { e.stopPropagation(); fn(); });
 }
 /** The white pill that carries a number (a constraint's bubble, a typed number, a mate): its height, its edge `border`, its shadow and its type; `extra` is the rest (where it stands, what it does). */
-export const bubbleCss = (border: string = settings.theme.sketch.bubbleBorder, extra = ""): string => `display:flex;align-items:center;gap:3px;height:26px;box-sizing:border-box;padding:0 7px;border-radius:13px;background:#fff;border:1px solid ${border};box-shadow:0 1px 6px rgba(0,0,0,.12);font:13px system-ui,sans-serif;color:#2b2b2d;white-space:nowrap;${extra}`;
+export const bubbleCss = (border: string = settings.theme.sketch.bubbleBorder, extra = ""): string => `display:flex;align-items:center;gap:3px;height:${COARSE ? 40 : 26}px;box-sizing:border-box;padding:0 ${COARSE ? 10 : 7}px;border-radius:${COARSE ? 20 : 13}px;background:#fff;border:1px solid ${border};box-shadow:0 1px 6px rgba(0,0,0,.12);font:13px system-ui,sans-serif;color:#2b2b2d;white-space:nowrap;${extra}`;
 /** A button with words, for pages and dialogs (not over the view): plain, `primary` (filled teal: what goes on) or `on` (a choice that is chosen). */
 export function textButton(label: string, o: { tone?: "plain" | "primary"; on?: boolean; click?: () => void } = {}): HTMLButtonElement {
   const fill = o.tone === "primary" || o.on;

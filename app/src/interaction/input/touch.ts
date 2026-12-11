@@ -44,7 +44,12 @@ export function createTouch(I: typeof settings.input, countClick: ClickCounter, 
         const onIcon = touches.size === 1 && helper ? helper.icons.filter((c) => Math.hypot(e.x - c.icon[0], e.y - c.icon[1]) <= HANDLE_PX).sort((a, b) => Math.hypot(e.x - a.icon[0], e.y - a.icon[1]) - Math.hypot(e.x - b.icon[0], e.y - b.icon[1]))[0] : undefined;
         if (onIcon) g = { mode: "handle", id: e.id, x0: e.x, y0: e.y, cx0: onIcon.anchor[0], cy0: onIcon.anchor[1], moved: false, lx: e.x, ly: e.y, ic: onIcon };
         else if (touches.size === 1) g = { mode: "one", id: e.id, x0: e.x, y0: e.y, x: e.x, y: e.y, t0: e.t, moved: false, long: false };
-        else if (touches.size === 2 && g && (g.mode === "one" || g.mode === "done" || g.mode === "handle")) g = { mode: "two", ...two() };
+        else if (touches.size === 2 && g && (g.mode === "one" || g.mode === "done" || g.mode === "handle")) {
+          // a second finger ends a drag that was going (an arrow or ring dragged, or an orbit): else the controller keeps it in hand and the next one-finger drag goes on moving the handle (`touch-stuck-handle-drag`)
+          const ends = (g.mode === "handle" && g.moved && helper?.kind === "handle") || (g.mode === "one" && g.moved && !g.long);
+          g = { mode: "two", ...two() };
+          return ends ? [{ type: "dragEnd" }] : [];
+        }
         return [];
       }
       const t = touches.get(e.id);
@@ -81,7 +86,7 @@ export function createTouch(I: typeof settings.input, countClick: ClickCounter, 
       const cur = g;
       if (touches.size === 0) g = null;
       else if (cur?.mode === "two") g = { mode: "done" };
-      if (cur?.mode === "handle" && cur.id === e.id) return cur.moved && helper?.kind === "handle" && e.kind !== "cancel" ? [{ type: "dragEnd" }] : []; // the icon only drags (the check beside it applies)
+      if (cur?.mode === "handle" && cur.id === e.id) return cur.moved && helper?.kind === "handle" ? [{ type: "dragEnd" }] : []; // the icon only drags (the check beside it applies); a touch that is cancelled (a palm, a system gesture) ends the drag as a lift does, not leaving it in hand
       if (cur?.mode === "one" && cur.moved && !cur.long && cur.id === e.id) return [{ type: "dragEnd" }];
       if (e.kind === "cancel" || !cur || cur.mode !== "one" || cur.moved || cur.long || cur.id !== e.id) return [];
       // a tap while the helper is up: on an arrow or ring of the operation it selects that (a click); anywhere else it is a right click: an operation is applied, a tool put away (`in_284`, corrected by `in_285`: apply, not cancel)

@@ -1,4 +1,6 @@
 import { iconSvg } from "./icons.ts";
+import { COARSE, TOUCH_MIN } from "./look.ts";
+const B40 = COARSE ? TOUCH_MIN : 40, B34 = COARSE ? TOUCH_MIN : 34; // (a finger needs 44 px, `touch-hit-targets-too-small`)
 // The small controls on the page: the ⋯ menu button (for a phone, where there is no right click) and the X Y Z buttons at the right edge, lower right (`in_068`).
 // They report what was pressed; the interaction layer decides what it means.
 export interface ControlHandlers { menu(x: number, y: number): void; look(plane: "X" | "Y" | "Z" | "N"): void; /** the icon of the History list, upper left (`in_1986`) */ list(name: "history"): void; /** the round Undo and Redo buttons either side of X Y Z (`in_2122`) */ step(which: "undo" | "redo"): void }
@@ -8,7 +10,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   const menu = document.createElement("div");
   menu.innerHTML = iconSvg("more"); // (drawn as the other icons are: a white round button with a thin dark drawing, `in_1999`)
   menu.title = "Settings and options";
-  menu.style.cssText = css + "z-index:1002;top:12px;right:12px;width:40px;height:40px;border-radius:20px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)";
+  menu.style.cssText = css + `z-index:1002;top:12px;right:12px;width:${B40}px;height:${B40}px;border-radius:${B40 / 2}px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)`;
   menu.addEventListener("click", (e) => { e.stopPropagation(); const r = menu.getBoundingClientRect(); h.menu(r.left, r.bottom + 6); });
   host.appendChild(menu);
   // the History list has its own icon, upper left (`in_1986`): it opens the list of steps, and closes it
@@ -26,7 +28,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     const b = document.createElement("div");
     b.innerHTML = iconSvg(icon);
     b.title = title;
-    b.style.cssText = css + "z-index:1002;top:12px;left:12px;width:40px;height:40px;border-radius:20px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)";
+    b.style.cssText = css + `z-index:1002;top:12px;left:12px;width:${B40}px;height:${B40}px;border-radius:${B40 / 2}px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)`;
     b.addEventListener("click", (e) => { e.stopPropagation(); h.list(name); });
     b.dataset.guidePart = name;
     host.appendChild(b);
@@ -38,7 +40,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     b.textContent = name;
     b.title = `Look along ${name} (press again for the back)`;
     b.dataset.guidePart = `look${name}`;
-    b.style.cssText = css + "display:none;width:34px;height:34px;border-radius:17px;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;font:700 13px/32px system-ui,sans-serif;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)";
+    b.style.cssText = css + `display:none;width:${B34}px;height:${B34}px;border-radius:${B34 / 2}px;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;font:700 13px/32px system-ui,sans-serif;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)`;
     b.addEventListener("click", (e) => { e.stopPropagation(); h.look(name); });
     host.appendChild(b);
     return b;
@@ -50,7 +52,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     b.innerHTML = iconSvg(which);
     b.title = which === "undo" ? "Undo" : "Redo";
     b.dataset.guidePart = which;
-    b.style.cssText = css + "display:none;width:34px;height:34px;border-radius:17px;box-sizing:border-box;display:none;align-items:center;justify-content:center;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)";
+    b.style.cssText = css + `display:none;width:${B34}px;height:${B34}px;border-radius:${B34 / 2}px;box-sizing:border-box;display:none;align-items:center;justify-content:center;background:#fff;border:1px solid #cfd0d4;color:#2b2b2d;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10)`;
     b.addEventListener("click", (e) => { e.stopPropagation(); if (b.dataset.off !== "1") h.step(which); });
     host.appendChild(b);
     return b;
