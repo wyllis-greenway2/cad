@@ -226,3 +226,10 @@ A scratch script (not in the repo) replayed the fixtures and the human's `model_
 
 ## Pinned after the targeted round-test run (`in_2529`, Handoff 2075)
 Seven tests fail the same way **before** the round limit of `in_2513`/`in_2520` (checked at `f9da2ac`): `hollowchamfer` "a chamfer wider than the wall of a hollow body takes the wall away and opens the cavity", `hollowrolled` "the whole rolled cylinder made hollow with a wall of 2.3 / 1 / 4 / -2.3 / -1 has the volume of the wall, no more" (five), `regionround` "a concave edge is filled as a region: the inside corner of an L-shaped body". Not fixed (`in_1614`); for the human to decide.
+
+## The guide (`dec_learn_guide`, `in_2579`, Handoff 2117)
+- **Not seen in a page yet**; `dev/learn-check.ts` written and not run. Ask for a targeted look (`?learn=reset`) and `npm run checks -- learn`.
+- **The step list has no rename** (`labelStep` is in `engine/document.ts` only): the "Rename the sketch" lesson is `missing` until it has one.
+- **No undo / redo buttons** in `next/` (`in_1600`: keys only): the lessons teach the keys; add the buttons' lesson when they exist.
+- **Trackpad, touch and pen tips are not written**: `ENVS` marks them `built: false`; `ui/demodraw.ts` draws the mouse only.
+- The face and rim targets read the body as a round column with Z up (`learntargets.ts` `readBody`): other bodies get a tag with no pulse.

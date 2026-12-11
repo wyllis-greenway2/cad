@@ -569,6 +569,8 @@ export function createSketch(host: SketchHost, on?: (label: string, merge?: stri
     /** Whether any plane has something drawn on it (what the Extrude tool needs). */
     hasDrawing: (): boolean =>
       [...defs.values()].some((p) => (p.lines?.length ?? 0) + (p.circles?.length ?? 0) + (p.arcs?.length ?? 0) > 0),
+    /** how many circles are drawn on each plane, by the plane's key (the guide reads it) */
+    circlesByPlane: (): Record<string, number> => Object.fromEntries([...defs].map(([k, p]) => [k, p.circles?.length ?? 0])),
     /** The sketch of a plane, as the definition (for the extrude). */
     sketchOf: (key: string): SketchParams | null => defs.get(key) ?? null,
     /** a press of the helper bar by its id (`delete`, `clear`, `rel:<relation>`): for the dev checks */

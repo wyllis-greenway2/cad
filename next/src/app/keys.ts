@@ -28,6 +28,8 @@ export interface KeyParts {
   game: ReturnType<typeof createGame>;
   undo: Undo<App>;
   restore(a: App | null): void;
+  /** Ctrl+Z or Ctrl+Y took something back or brought it again (the guide waits for it) */
+  onUndo?(kind: "undo" | "redo"): void;
   startGame(): void;
   endGame(): void;
 }
@@ -45,7 +47,10 @@ export function createKeys(p: KeyParts) {
   addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === "KeyZ" || e.code === "KeyY")) {
       e.preventDefault();
-      restore(e.code === "KeyY" || e.shiftKey ? undo.redo() : undo.undo());
+      const redo = e.code === "KeyY" || e.shiftKey,
+        a = redo ? undo.redo() : undo.undo();
+      restore(a);
+      if (a) p.onUndo?.(redo ? "redo" : "undo");
       return;
     }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
