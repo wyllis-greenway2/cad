@@ -97,6 +97,10 @@ export function createLearn(p: LearnParts) {
         thanks = null;
         if (progress.paused && k < teachable(list()).length) progress = { ...progress, paused: false }; // (a mark moved is a wish to learn from there)
       },
+      restart: () => {
+        progress = { ...progress, on: true, paused: false };
+        awake = true;
+      },
       preview: (k) => {
         previewK = k;
       },
@@ -293,9 +297,12 @@ export function createLearn(p: LearnParts) {
 
   return {
     on: (): boolean => progress.on,
-    /** the ⋯ list's Learn mode */
+    /** the ⋯ list's Learn mode is lit while the guide runs (on and not paused) */
+    running: (): boolean => progress.on && !progress.paused,
+    /** the ⋯ list's Learn mode: running, it is turned off; off or paused, it is turned on again, with the bar across the top */
     toggle(): void {
-      progress = { ...progress, on: !progress.on, paused: false };
+      const run = progress.on && !progress.paused;
+      progress = { ...progress, on: !run, paused: false };
       awake = true;
       current = null;
       thanks = null;
@@ -335,9 +342,22 @@ export function createLearn(p: LearnParts) {
         draw.pulse([], 0);
         draw.world(null);
         draw.ask(false, guess(), progress.env);
+        draw.sticker(false);
         current = null;
         return;
       }
+      if (progress.paused && progress.env !== null) { // (paused: the bar and the tags go, and a sticker by the ⋯ button says where to start again)
+        draw.bar(null);
+        draw.tag(null, false);
+        draw.pulse([], 0);
+        draw.world(null);
+        draw.ask(false, guess(), progress.env);
+        draw.sticker(true);
+        current = null;
+        thanks = null;
+        return;
+      }
+      draw.sticker(false);
       if (!awake) {
         if (progress.learned.length === 0 || progress.env === null || progress.paused || pick(progress, list(), facts)) awake = true;
         else {

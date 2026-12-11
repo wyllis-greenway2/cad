@@ -225,7 +225,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Click the edge round the top",
     say: "Click the circle round the top of the cylinder, where the top meets the side. It lights up, and an arrow appears.",
     done: ["edge.picked", "rim.rounded"],
-    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.edges === 0 && !f.arrow && !f.sketching,
+    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.edges === 0 && !f.sketching,
     target: [{ rim: true }],
     world: { kind: "click" },
     demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.45, 120, 60], [1, 120, 60]], hold: [{ from: 0.4, to: 0.5, button: "left" }], scene: { kind: "rim" } },
@@ -313,6 +313,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "history",
+    after: ["rim"],
     world: { kind: "click" },
     name: "Open the history",
     title: "Open the history",

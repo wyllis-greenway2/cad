@@ -58,7 +58,7 @@ export function pick(p: Progress, lessons: readonly Lesson[], f: Facts): Lesson 
   const walking = learnedCount(p, lessons) < teachable(lessons).length; // (the lessons are not all learned: a step of a flow is said again, `flow`)
   for (const l of teachable(lessons)) {
     if ((isLearned(p, l.id) && !(l.flow && walking)) || p.skipped.includes(l.id)) continue;
-    if (l.after?.some((a) => !isLearned(p, a))) continue;
+    if (l.after?.some((a) => !isLearned(p, a) && !p.skipped.includes(a))) continue; // (a lesson put away with the x does not hold the next ones back)
     if (l.when(f)) return l;
   }
   return null;
