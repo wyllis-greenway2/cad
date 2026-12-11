@@ -389,7 +389,7 @@ export function recentOffers(scene: Scene, refs: readonly Ref[], tol = 0, seen?:
     const key = `${sn.kind}|${[...sn.parts].sort().join("|")}`;
     if (!a || had.has(key)) continue;
     had.add(key);
-    out.push({ id: `recent:snap|${sn.kind}|${sn.parts.join("|")}`, label: a.label, kind: sn.kind, parts: [...sn.parts] });
+    out.push({ id: `recent:snap|${sn.kind}|${sn.parts.join("|")}`, label: sn.kind === "coincident" ? "Join corners" : a.label, kind: sn.kind, parts: [...sn.parts] });
   }
   for (const ref of refs) {
     for (const n of nearItems(scene, [ref], tol, seen)) {

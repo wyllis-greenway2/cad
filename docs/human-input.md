@@ -10222,3 +10222,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2616 — 2026-12-11 — approval
 > yes, keep the reopened sketch open when a tool is armed
 (answer to the finding of Handoff 2161: a tool armed from the ring in a sketch opened again with Edit ended that sketch)
+
+## in_2617 — 2026-12-11 — approval
+> 1 yes 2 yes, 3 no, I dont want a fit all button, I do however want a button to find your way if you get lost and there is nothing in view, however we already have a really good system for this built in the /next version of the app we were prototyping, lets borrow that system for going to bodies after getting lost. 4 no I dont want a polyline, 4b yes lets do the join where when its closed a face is offered, when it is open the face is no longer closed to extrude. 5 welk app/ is the main thing we are working on, so if we need to name it then we can.
+(answer to the list at the end of Handoff 2160: typed sizes stay constraints; build later steps that do not depend on a failed step; no fit-all button but a find-your-way button borrowed from next/; no polyline; offer a join when a dragged end lands on a corner; app/ may be named in CLAUDE.md)

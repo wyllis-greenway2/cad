@@ -3283,7 +3283,7 @@ export function compile(graph, quick = false) {
       endStages();
       // A round or a chamfer that belongs to an edge a later pull moved (`lenient`, set by the graph for the rounds a pull was made before, `dec_rounds_belong_to_edges`): when it cannot be made on the body as
       // pulled it is left out, and the body it was to be made on goes on to the steps after it. Losing a round is said and can be made again; losing the pull, or the model after it, was the worse failure (`in_2050`).
-      const onto = op.lenient && op.type === "edgeMod" && op.target ? results.get(op.target) : null;
+      const onto = op.type === "edgeMod" && op.target ? results.get(op.target) : null; // (every round and chamfer is left out when it cannot be made, not only the ones a pull moved: the steps after it that do not need it still build, `in_2617`)
       if (onto?.value?.kind === "solid") { const { note: _note, ...body } = onto.value; results.set(op.id, { value: body, skipped: describeError(e, op), ms: performance.now() - t0, faces: onto.faces }); continue; }
       results.set(op.id, { error: describeError(e, op), ms: performance.now() - t0, ...(e?.detail?.culprits?.length ? { culprits: e.detail.culprits } : {}) });
     }

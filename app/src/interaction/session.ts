@@ -319,7 +319,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   if (!r.ok) return { ...s, message: r.error };
   const next = withHistory({ ...s, sketchNow: steps.length && !opts.watchAll ? null : drawn.now }, r.value); // (a step that was made ends the sketch: what is drawn next is a new one)
   // a step the kernel cannot make is refused, not kept to break the steps after it
-  const failed = next.outcome.kernel?.stale ? undefined : steps.find((id) => next.outcome.errors[id]);
+  const failed = next.outcome.kernel?.stale ? undefined : steps.find((id) => next.outcome.errors[id] || next.outcome.skipped?.[id]);
   if (!next.outcome.kernel?.stale && (c.type === "gear" || c.type === "setGear" || c.type === "batch")) { // a spiral bevel gear's own steps that the kernel could not make: the next place of its cones is tried (`spiralretry.ts`)
     const bad = next.history.scene.steps.find((st) => typeof st.params.gear === "string" && next.outcome.errors[st.id]);
     const again = bad ? coneRetry(next.history.scene, c, bad.id, next.outcome.errors[bad.id]!) : null;
@@ -331,7 +331,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
     for (const q of [...changed]) { const l = s.history.scene.parts[q]; if (l?.kind === "line") [l.a, l.b, ...(l.center ? [l.center] : [])].forEach((e) => changed.add(e)); } // (a line is held by what holds its ends)
     const own = relationsOf(c);
     const culprits = s.history.scene.relations.filter((rel) => !own.includes(rel.id) && rel.locked !== false && rel.kind !== "arcEnds" && rel.parts.some((q) => changed.has(q))).map((rel) => rel.id);
-    return { ...s, message: opts.watchAll ? `that would break a step made from it (${plainError(next.outcome.errors[failed]) ?? "it could not be made"})` : plainError(next.outcome.errors[failed]) ?? "that could not be made", conflict: culprits.length ? { culprits, victims: culprits, retry: c } : stepProblem(s, next, failed) ?? s.conflict }; // (the constraints that hold what the step could not take flash and can be deleted, to go on with the change: `inv_constraint_uniformity`)
+    return { ...s, message: opts.watchAll ? `that would break a step made from it (${plainError((next.outcome.errors[failed] ?? next.outcome.skipped?.[failed])) ?? "it could not be made"})` : plainError((next.outcome.errors[failed] ?? next.outcome.skipped?.[failed])) ?? "that could not be made", conflict: culprits.length ? { culprits, victims: culprits, retry: c } : stepProblem(s, next, failed) ?? s.conflict }; // (the constraints that hold what the step could not take flash and can be deleted, to go on with the change: `inv_constraint_uniformity`)
   }
   const before = conflictsOf(s.outcome);
   const after = conflictsOf(next.outcome);

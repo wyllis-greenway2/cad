@@ -526,7 +526,14 @@ function moveCorner(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env
   // what the dragged point lines up with is shown dashed, as it is while a figure is drawn (`in_1890`)
   const lined = guidesOf(sc, pl, at, d.corner);
   const moved = settledWith({ ...s, dragHint: hint.hints.length || lined.length ? { hints: hint.hints, at, guides: lined } : null }, d.base, [{ ref: d.corner, to: at }], (after) => {
-    const out: { kind: Hint["kind"]; parts: Ref[] }[] = [];
+    const out: { kind: Hint["kind"] | "coincident"; parts: Ref[] }[] = [];
+    // a corner let go exactly on another corner of its figure looks joined and is not: "Join corners" (Coincident) is offered, never made by itself (`in_2617`, `in_2586`)
+    const here = after.parts[d.corner];
+    if (here?.kind === "corner" && here.plane) {
+      const ends = new Set<Ref>(Object.values(after.parts).flatMap((q) => (q.kind === "line" && (q.a === d.corner || q.b === d.corner) ? [q.a, q.b] : [])));
+      const there = Object.values(after.parts).find((q) => q.kind === "corner" && q.ref !== d.corner && q.plane === here.plane && q.origin === "drawn" && !q.derived && !ends.has(q.ref) && Math.hypot(q.at[0] - here.at[0], q.at[1] - here.at[1], q.at[2] - here.at[2]) < 1e-6);
+      if (there) out.push({ kind: "coincident", parts: [d.corner, there.ref] });
+    }
     if (!hint.hints.length) return out;
     if (line) { // the line the point is an end of: its constraints, with the point on a line or circle as its own
       const isStart = line.a === d.corner ? 1 : 0; // (the hints' "start" is the other end of the line)
@@ -541,7 +548,7 @@ function moveCorner(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env
 }
 
 /** Corners held where the pointer has taken them while the rest is solved (else the solver splits the difference); what the solver then settles on is the one step made. A locked corner or a locked number in the way refuses it, and says so. */
-function settledWith(s: AppState, base: Session, pins: { ref: Ref; to: Vec3 }[], extra: (after: Scene) => { kind: Hint["kind"]; parts: Ref[] }[] = () => []): AppState {
+function settledWith(s: AppState, base: Session, pins: { ref: Ref; to: Vec3 }[], extra: (after: Scene) => { kind: Hint["kind"] | "coincident"; parts: Ref[] }[] = () => []): AppState {
   const sc = sceneOf(base);
   // a point that is fixed in place is not dragged (`in_290`)
   if (pins.some((p) => sc.relations.some((r) => r.kind === "fixed" && r.locked !== false && r.parts.includes(p.ref)))) return { ...s, session: { ...base, message: "this point is fixed in place: remove the lock to move it" } };

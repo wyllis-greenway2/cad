@@ -32,7 +32,7 @@ export const HOW_OFFERED: Record<string, { by: "snap" | "near" | "list" | "numbe
   concentric: { by: "snap" },
   tangent: { by: "snap" },
   equalLength: { by: "snap" },
-  coincident: { by: "near", why: "a point put on a corner becomes that corner, so the snap leaves nothing to offer" },
+  coincident: { by: "near", why: "a point drawn onto a corner becomes that corner, so that snap leaves nothing to offer; a corner dragged onto another is offered Join (`handles.ts`, `in_2617`)" },
   sameHeight: { by: "snap" },
   sameAcross: { by: "snap" },
   equalRadius: { by: "near", why: "no snap takes a radius to another circle's" },
