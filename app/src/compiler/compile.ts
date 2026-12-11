@@ -15,6 +15,7 @@ import type { GearShape } from "../operation/gearshape.ts";
 import { gearShapes } from "../operation/gearshape.ts";
 import { bodyParts } from "./body.ts";
 import { rebindAnchors } from "../operation/anchors.ts";
+import { usedBySteps } from "../operation/ownership.ts";
 import { laterMotion, applyDir } from "../operation/frames.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -82,7 +83,7 @@ function bodyPartsOf(result: KernelResult, sheets: Sheet[], gears: GearShape[]):
 const outcomes = new WeakMap<Scene, CompileOutcome>();
 export const registerOutcome = (o: CompileOutcome): void => { outcomes.set(o.scene, o); };
 export const outcomeOfScene = (s: Scene): CompileOutcome | undefined => outcomes.get(s);
-export function compile(scene: Scene, kernel: Kernel): CompileOutcome {
+export function compile(scene: Scene, kernel: Kernel, second = false): CompileOutcome {
   const T0 = performance.now();
   const known = settled.get(scene);
   const solved = known ? { ...known, scene, moves: [] } : solveScene(scene);
@@ -117,7 +118,9 @@ export function compile(scene: Scene, kernel: Kernel): CompileOutcome {
   const faced = keep ? { scene: placed, adrift: {} } : onFaces(placed, graph, result);
   const bound = rebindAnchors(faced.scene); // (a relation to an edge of the body that the change took away is moved to the edge that looks most like it, `in_309`)
   // the drawn parts held to such an edge are solved again against the edge as it is now (the first solve was made before the body was)
-  const again = bound.scene !== placed ? solveScene(bound.scene) : null;
+  const again = bound.scene !== placed ? solveScene(bound.scene, bound.moved) : null;
+  // a part a step was built from moved to follow its edge: the kernel was asked with it where it was, so the model is made again with it where it is now (once: the relations point at edges that are there)
+  if (again && !second && bound.moved.size && again.moves.some((m) => m.type === "movePart" && usedBySteps(again.scene).has(m.ref))) return compile(again.scene, kernel, true);
   const derived = withSketchNames(withDerived(again ? again.scene : bound.scene));
   return logged([T0, T1, T2, T3, performance.now()], graph.ops.length, remembered({ scene: Object.keys(cuts).length ? { ...derived, cutOf: cuts } : derived, solve: again ? { ...again, moves: [...solved.moves, ...again.moves] } : solved, kernel: result, errors, ...(bound.lost.length ? { lost: bound.lost } : {}), ...(Object.keys(faced.adrift).length ? { adrift: faced.adrift } : {}), ...(Object.keys(notes).length ? { notes } : {}), ...(Object.keys(skipped).length ? { skipped } : {}), ...(Object.keys(modes).length ? { modes } : {}), ...(Object.keys(problems).length ? { problems } : {}) }));
 }

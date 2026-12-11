@@ -239,12 +239,31 @@ function carried(scene: Scene, a: EdgeAnchor): EdgeAnchor {
 }
 
 /**
+ * A relation measured from a straight edge keeps `side`: which side of the edge's line the corner was on, counted from the edge's own direction (a to b). The edge the relation is moved to may run the other way (the body's
+ * name for an edge starts at whichever end it lists first): the side is turned with it, and the description's direction too, or the corner is thrown to the far side of the edge it was dimensioned from (`gaps-02`).
+ */
+function turnedWith(scene: Scene, rel: Relation, was: EdgeAnchor, to: Ref): { params: Relation["params"]; anchor: EdgeAnchor } | null {
+  if (was.kind !== "line" || rel.kind !== "distance") return null; // (a corner's distance from a line: the one relation whose `side` is counted from the line's direction)
+  const get = lookup(scene);
+  if (rel.parts.some((q) => get(q)?.kind === "line")) return null; // (a gap between two lines is counted from the first of them: not told apart here)
+  const p = get(to);
+  if (p?.kind !== "line") return null;
+  const [a, b] = [get(p.a), get(p.b)];
+  if (a?.kind !== "corner" || b?.kind !== "corner") return null;
+  const d: Vec3 = [b.at[0] - a.at[0], b.at[1] - a.at[1], b.at[2] - a.at[2]];
+  const len = Math.hypot(d[0], d[1], d[2]);
+  if (len < 1e-9 || dot3(d, was.normal) / len >= 0) return null; // (running the same way, or not enough to say)
+  const side = rel.params?.side;
+  return { params: side === undefined ? rel.params : { ...rel.params, side: -side }, anchor: { ...was, normal: [-was.normal[0], -was.normal[1], -was.normal[2]] } };
+}
+
+/**
  * The relations whose part of the body is gone (the body changed: a depth, a size, a chamfer) name the one that looks most like it now (`dec_stable_references`: names first, geometry as the fallback). A circular edge: facing the same way,
  * its centre and radius changed least, at the same height in the body; a straight edge: parallel, its middle moved least across the sketch's plane, its length changed least, at the same height; a corner: moved least across the plane, at the
  * same height. Only a clear winner is taken; with none, or two that are alike, the relation is left pointing at nothing and is listed in `lost`.
  */
-export function rebindAnchors(scene: Scene): { scene: Scene; lost: string[] } {
-  if (!scene.relations.some((r) => r.anchors)) return { scene, lost: [] };
+export function rebindAnchors(scene: Scene): { scene: Scene; lost: string[]; /** the relations moved to another edge: the body was reshaped under them */ moved: ReadonlySet<string> } {
+  if (!scene.relations.some((r) => r.anchors)) return { scene, lost: [], moved: new Set() };
   const get = lookup(scene);
   const kindOf = (a: EdgeAnchor) => a.kind ?? "circle";
   const now: { ref: Ref; kind: string; a: EdgeAnchor }[] = [];
@@ -267,12 +286,14 @@ export function rebindAnchors(scene: Scene): { scene: Scene; lost: string[] } {
     if (!rel.anchors) return rel;
     let parts = rel.parts;
     let anchors = rel.anchors;
+    let params = rel.params;
+    const follow = (to: Ref, kept: EdgeAnchor): EdgeAnchor => { const t = turnedWith(scene, { ...rel, params }, kept, to); if (!t) return kept; params = t.params; return t.anchor; };
     for (const [i, ref] of rel.parts.entries()) {
       const kept = rel.anchors[ref];
       if (!kept || get(ref)) continue; // (not a named part of the body, or still there)
       // by its lasting name first: the edge or face the body has under that name now is the one, however the body changed underneath (`dec_normal_cad_sketches` stage 6, `in_1975`)
       const same = kept.name ? Object.values(scene.parts).filter((p) => p.origin === "body" && (p.kind === "line" || p.kind === "plane") && p.stable === kept.name) : [];
-      if (same.length === 1) { const to = same[0]!.ref; parts = parts.map((q, k) => (k === i ? to : q)); const { [ref]: _was, ...others } = anchors; anchors = { ...others, [to]: kept }; continue; }
+      if (same.length === 1) { const to = same[0]!.ref; parts = parts.map((q, k) => (k === i ? to : q)); const { [ref]: _was, ...others } = anchors; anchors = { ...others, [to]: follow(to, kept) }; continue; }
       const want = carried(scene, kept); // (where the body's moves since have taken it)
       const kind = kindOf(want) as "circle" | "line" | "point" | "face";
       lazy(kind);
@@ -299,11 +320,11 @@ export function rebindAnchors(scene: Scene): { scene: Scene; lost: string[] } {
       if (!best || best.score > reach || (next && next.score - best.score < 0.5)) { lost.push(rel.id); continue; }
       parts = parts.map((q, k) => (k === i ? best.ref : q));
       const { [ref]: _old, ...rest } = anchors;
-      anchors = { ...rest, [best.ref]: kept }; // (the description stays the one it was made with: the next change is judged against it)
+      anchors = { ...rest, [best.ref]: follow(best.ref, kept) }; // (the description stays the one it was made with, but for its direction: the next change is judged against it)
     }
-    return parts === rel.parts ? rel : { ...rel, parts, anchors };
+    return parts === rel.parts ? rel : { ...rel, parts, anchors, ...(params ? { params } : {}) };
   });
-  return { scene: relations.some((r, i) => r !== scene.relations[i]) ? { ...scene, relations } : scene, lost };
+  return { scene: relations.some((r, i) => r !== scene.relations[i]) ? { ...scene, relations } : scene, lost, moved: new Set(relations.flatMap((r, i) => (r !== scene.relations[i] ? [r.id] : []))) };
 }
 
 /**

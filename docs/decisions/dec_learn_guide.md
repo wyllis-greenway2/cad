@@ -3,7 +3,7 @@ id: dec_learn_guide
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2574
+human_input: in_2578
 date: 2026-12-11
 depends_on:
   - dec_three_surfaces: the guide's tag is a notice-style pill (the dark pill of the page's notices) and the real ring it teaches is the ring of that entry
@@ -11,9 +11,9 @@ alternative_to:
 ---
 # A guide that teaches a new person the app, by what they do
 
-Asked for in `in_2574`; built in `next/src/learn/` (the data and the pure rules), `next/src/ui/guidedraw.ts` and `next/src/ui/demodraw.ts` (the look) and `next/src/app/learnwire.ts` and `next/src/app/learntargets.ts` (the wiring). Provisional: the human has asked for it and not yet seen it; every number and sentence is open to change. Only the mouse on a desktop is written (`in_2574`: "Lets start first with a mouse desktop flow").
+Asked for in `in_2578`; built in `next/src/learn/` (the data and the pure rules), `next/src/ui/guidedraw.ts` and `next/src/ui/demodraw.ts` (the look) and `next/src/app/learnwire.ts` and `next/src/app/learntargets.ts` (the wiring). Provisional: the human has asked for it and not yet seen it; every number and sentence is open to change. Only the mouse on a desktop is written (`in_2578`: "Lets start first with a mouse desktop flow").
 
-## What the human asked for (`in_2574`)
+## What the human asked for (`in_2578`)
 
 - It asks first how the person works (mouse, trackpad, touch, pen), and teaches the gestures of that.
 - Tags: small text with a small animation of the gesture (a mouse, later a trackpad and a finger), dark pills like the notices, **always dismissable (x), draggable**, and never in the way.

@@ -10024,6 +10024,22 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 (asks for the app to be driven in a real browser as a customer would; taken as the go-ahead to start the page and use it by hand-written scripts, not to run the test suites)
 
 ## in_2574 — 2026-12-11 — directive
+> before you fix you need to know the context of the first two blockers which are about losing unsaved work. The plan is to eventually give this cad program a backend and have it auto save files on edit, so you can close the tab file or open another file to replace it anytime and it doesn't lose work because it is saved on every edit. However we need to actually build this as far as it is ready to plug into a back end and also possibly consider state management for work that is done with a bad internet connection where it only has local edits.
+(in answer to the AI starting on the walkthrough's four blockers; the blockers `history-rolled-back-file-loses-later-steps` and `files-01` are to be met by saving on every edit, not by a "save first?" question; asks for it built up to where a backend can be plugged in, with a thought for work done offline)
+
+## in_2575 — 2026-12-11 — approval
+> Yes, build it (Recommended)
+(answer to the question whether to build `dec_save_on_every_edit` on its plan: a store with an id per project behind four calls, every edit saved, opening a file makes another project, offline edits queued against the last server revision, both versions kept on a conflict)
+
+## in_2576 — 2026-12-11 — directive
+> yes test the four blockers now to see if you fixed them
+(answer to the question whether to run a targeted check of the four blockers; taken as the go-ahead for page runs of those four cases only, no test suite)
+
+## in_2577 — 2026-12-11 — directive
+> yes
+(answer to "Do you want me to run a testing session next?": a testing session with no narrowing word, so the full order of CLAUDE.md except `checks:all`: check_docs, check_spec, typecheck, npm test, test:browser, npm run checks)
+
+## in_2578 — 2026-12-11 — directive
 > Do you want to help me work on this app? We need to make an instruction system. It is supposed to be able to take a brand new user and gently guide them to use the app. The Key part is that it must guide the user into the main functions they will need to get started, then it can be a helpful discovery tool to help the user learn and find things they might not otherwise see. It needs to not be annoying or get in the way. It needs to be visual and obvious. It should be unified system that is capable of staying in sync with the app by design. The key things I want it to do is first identify or ask the user the environment they are in, mobile, mouse, touchpad, stencil etc. Then guide them how to use the app with this specific setup.
 > I want the helpers to generally be little text tags along with visual animations. I want them to always be dismissable, draggable to reposition them. They should be styled somewhat like how the notification of a sketch going to history is styled (the auto notice when a sketch disseapears after extrude)
 > Generally the system should work such that it prompts the user to try something, and then considers it tried and the notification goes away after the input is done. So for example if the prompt says try rotating the world view with mouse click and drag, then once the user does a mouse click and drag, then it goes away. This should be remembered. So if the user does something before a prompt shows up, then the prompt never shows up because the user already did it and it is clear they know that operation already.
