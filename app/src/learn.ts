@@ -452,12 +452,12 @@ export function createLearn(p: LearnParts) {
       draw.tag(shown ? { id: shown.id, title: shown.title, say: shown.say, demo: shown.demo, step: { n: (shownSeq?.steps.indexOf(shown!) ?? 0) + 1, total: shownSeq?.steps.length ?? 1 }, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);
       draw.stage(now - shownAt);
       let shapes: Shape[] = [];
-      if (current && !thanks && now - shownAt > 350)
+      if (current && !thanks) // (found at once: the pointer in the world starts at the part it goes to, not at the middle of the screen until the pulse comes)
         for (const t of current.target ?? []) {
           shapes = resolve(t);
           if (shapes.length) break;
         }
-      draw.pulse(shapes, strength(now));
+      draw.pulse(now - shownAt > 350 ? shapes : [], strength(now));
       draw.world(current && !thanks && inWorld && current.world ? drawWorld(current.world, worldFrame(shapes), now - shownAt) : null);
     },
   };

@@ -7858,3 +7858,6 @@ The human: after widening the cylinder the guide jumped to History instead of th
 
 ## Handoff 2142
 `in_2595` (guide). Compiled, not run in a page. The `awake` latch is gone: Learn mode on always shows the bar (a tag still comes only when a sequence has a step for the state). The waits are shorter in `shared/settings.ts`: hands still before a tag 1500 to 350 ms, after a step 900 to 150 ms, "Got it" 1100 to 700 ms. File: `learn.ts`.
+
+## Handoff 2143
+`in_2596` (guide). Compiled, not run. The world pointer's first picture used the middle of the screen because the real part it goes to was only looked for 350 ms after the tag came; now it is found at once (the pulse still waits 350 ms). File: `learn.ts`.
