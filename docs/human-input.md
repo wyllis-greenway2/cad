@@ -10235,3 +10235,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2620 — 2026-12-11 — directive
 > Something is wrong with the coaxial constraint, it fades away and never comes back when you click the sketch, the sketch is always supposed to remember its suggested cosntraints because the cosntraint system always recognizes what can be done when a sketch part is selected. So this feels like duplicate code and like this constraint isn't really in our normal constraint system at all? Also why was the coaxial or concentric whatever you want to call it never in there anyway? The system was supposed to auto recognize and apply all constraints that have a snap, and the concentric has a snap? Go take a moment to look at how the constraint system is supposed to work
+
+## in_2621 — 2026-12-11 — directive
+> can you see if we have other holes like this in our constraint system?
