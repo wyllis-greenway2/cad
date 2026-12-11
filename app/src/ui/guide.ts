@@ -12,6 +12,7 @@ const FIXED = "position:fixed",
 export type Shape =
   | { kind: "rect"; x: number; y: number; w: number; h: number }
   | { kind: "dot"; x: number; y: number; r: number }
+  | { kind: "halo"; x: number; y: number; r: number } // a round part (an icon of the ring) lit by a ring of light round it, not a box
   | { kind: "poly"; pts: readonly (readonly [number, number])[][] } // filled parts (a face, a closed drawing)
   | { kind: "line"; pts: readonly (readonly [number, number])[][] }; // strokes (an edge, an arrow)
 export interface GuideHandlers {
@@ -63,6 +64,9 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     el.addEventListener("pointerdown", (e) => e.stopPropagation());
     el.addEventListener("contextmenu", (e) => e.preventDefault());
   };
+  const sheet = document.createElement("style"); // (the check mark of Got it flashes green, `theme.sketch.held`)
+  sheet.textContent = "@keyframes guideGot{0%{transform:scale(.4);opacity:0;text-shadow:0 0 0 rgba(63,174,106,0)}30%{transform:scale(1.5);opacity:1;text-shadow:0 0 10px rgba(63,174,106,.9)}55%{transform:scale(1);text-shadow:0 0 6px rgba(63,174,106,.7)}75%{opacity:.4}100%{opacity:1;text-shadow:0 0 0 rgba(63,174,106,0)}}";
+  document.head.appendChild(sheet);
   // ---- the pulse over real parts ----
   const NS = "http://www.w3.org/2000/svg";
   const pulses = document.createElementNS(NS, "svg");
@@ -227,7 +231,8 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     /** the tag now (null: none), after `fade` of it is to be seen */
     tag(v: TagView | null, visible: boolean): void {
       if (v && (!shown || shown.id !== v.id || shown.thanks !== v.thanks || shown.title !== v.title || shown.stage !== v.stage)) {
-        title.textContent = v.thanks ? "✓ Got it" : v.title;
+        if (v.thanks) title.innerHTML = `<span style="display:inline-block;color:#3fae6a;animation:guideGot ${L.thanksMs}ms ease-out">✓</span> Got it`;
+        else title.textContent = v.title;
         say.textContent = v.say;
         say.style.display = v.thanks ? "none" : "block";
         stage.style.display = v.thanks || !v.stage ? "none" : "block";
@@ -265,6 +270,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
         .map((s) => {
           if (s.kind === "rect")
             return `<rect x="${f1(s.x - 4)}" y="${f1(s.y - 4)}" width="${f1(s.w + 8)}" height="${f1(s.h + 8)}" rx="${f1(Math.min(14, (s.h + 8) / 2))}" fill="${L.blue}" fill-opacity="${fill}" stroke="${L.blue}" stroke-opacity="${edge}" stroke-width="3"/>`;
+          if (s.kind === "halo") return `<circle cx="${f1(s.x)}" cy="${f1(s.y)}" r="${f1(s.r + 3)}" fill="${L.blue}" fill-opacity="${f1(strength * 0.25)}" stroke="${L.blue}" stroke-opacity="${edge}" stroke-width="3.5"/>`;
           if (s.kind === "dot") return `<circle cx="${f1(s.x)}" cy="${f1(s.y)}" r="${f1(s.r)}" fill="${L.blue}" fill-opacity="${fill}" stroke="${L.blue}" stroke-opacity="${edge}" stroke-width="3"/>`;
           const d = s.pts.map((l) => `M${l.map((p) => `${f1(p[0])} ${f1(p[1])}`).join("L")}${s.kind === "poly" ? "Z" : ""}`).join("");
           return s.kind === "poly"

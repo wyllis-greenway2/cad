@@ -144,7 +144,9 @@ export function createLearn(p: LearnParts) {
       },
       rectOf = (el: Element): Shape | null => {
         const r = el.getBoundingClientRect();
-        return r.width > 0 && r.height > 0 ? { kind: "rect", x: r.left, y: r.top, w: r.width, h: r.height } : null;
+        if (!(r.width > 0 && r.height > 0)) return null;
+        const round = Math.abs(r.width - r.height) < 2 && (getComputedStyle(el).borderRadius.includes("%") || parseFloat(getComputedStyle(el).borderRadius) >= r.width / 2 - 1);
+        return round ? { kind: "halo", x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 } : { kind: "rect", x: r.left, y: r.top, w: r.width, h: r.height }; // (a round button is lit by a ring round it, not by a box)
       },
       dom = (sels: readonly string[]): Shape[] => {
         for (const q of sels) {
@@ -212,15 +214,31 @@ export function createLearn(p: LearnParts) {
     }
     if ("face" in t) {
       if (t.face !== "side") return [];
-      const { side } = column();
-      if (!side?.mesh || side.mesh.length < 9) return [];
-      const polys: P2[][] = [],
-        stride = Math.max(1, Math.ceil(side.mesh.length / 9 / 1500));
-      for (let k = 0; k + 8 < side.mesh.length; k += 9 * stride) {
-        const q = path([[side.mesh[k]!, side.mesh[k + 1]!, side.mesh[k + 2]!], [side.mesh[k + 3]!, side.mesh[k + 4]!, side.mesh[k + 5]!], [side.mesh[k + 6]!, side.mesh[k + 7]!, side.mesh[k + 8]!]]);
-        if (q) polys.push(q as P2[]);
-      }
-      return polys.length ? [{ kind: "poly", pts: polys }] : [];
+      // the curved side as the eye sees it: the half of the top circle and of the bottom circle that faces the eye, joined (a band)
+      const { side } = column(),
+        cv = side?.curved;
+      if (!cv || cv.dir) return [];
+      const ax = cv.axis,
+        others = [0, 1, 2].filter((i) => i !== ax) as [0 | 1 | 2, 0 | 1 | 2],
+        at = (z: number, a: number): Vec3 => {
+          const q: [number, number, number] = [cv.center[0], cv.center[1], cv.center[2]];
+          q[ax] = z;
+          q[others[0]] = cv.center[others[0]] + Math.cos(a) * cv.radius;
+          q[others[1]] = cv.center[others[1]] + Math.sin(a) * cv.radius;
+          return q;
+        },
+        eye = pj.eye,
+        facing = (a: number): boolean => {
+          const n: [number, number] = [Math.cos(a), Math.sin(a)];
+          return pj.ortho ? -(n[0] * pj.forward[others[0]] + n[1] * pj.forward[others[1]]) > 0.05 : n[0] * (eye[others[0]] - cv.center[others[0]]) + n[1] * (eye[others[1]] - cv.center[others[1]]) > cv.radius;
+        },
+        angles = Array.from({ length: 48 }, (_, i) => (i / 48) * Math.PI * 2),
+        on = angles.map(facing),
+        start = on.findIndex((v, i) => v && !on[(i + 47) % 48]), // (the arc that faces the eye can wrap past the angle 0: it begins where the one before it does not face)
+        vis = on.every(Boolean) ? angles : start < 0 ? [] : Array.from({ length: 48 }, (_, i) => angles[(start + i) % 48]!).filter((_, i) => on[(start + i) % 48]),
+        top = vis.map((a) => at(cv.hi, a)),
+        bottom = vis.map((a) => at(cv.lo, a)).reverse();
+      return vis.length > 2 ? poly([...top, ...bottom]) : [];
     }
     if ("rim" in t) {
       const { rim } = column();
@@ -265,7 +283,7 @@ export function createLearn(p: LearnParts) {
       return [m(0), m(1), m(2)] as Vec3;
     });
     const l = ring.map(at);
-    return { env: progress.env ?? guess(), circleMm: 2 * r, w, h, center: at(tg), size: Math.min(w, h) * 0.4, circle: l.every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])) ? l : null, shapes };
+    return { ringItems: p.ringItems, env: progress.env ?? guess(), circleMm: 2 * r, w, h, center: at(tg), size: Math.min(w, h) * 0.4, circle: l.every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])) ? l : null, shapes };
   };
 
   return {

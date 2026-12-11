@@ -25,6 +25,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   leave.type = "button";
   leave.textContent = "Exit sketch";
   leave.title = "Exit sketch: the view is whole again";
+  leave.dataset.guidePart = "exitSketch"; // (the guide points at it, `dec_learn_guide`)
   leave.style.cssText = "display:none;border:0;border-radius:14px;padding:5px 12px;font:600 13px system-ui,sans-serif;background:#eef0f2;color:#2b2b2d;border:1px solid #cfd0d4;cursor:pointer;white-space:nowrap";
   leave.addEventListener("click", (e) => { e.stopPropagation(); exitSketch(); });
   // while sketch mode is on the button breathes blue, slowly, so it is plain that a mode is open (`in_2397`); the blue is the selected blue

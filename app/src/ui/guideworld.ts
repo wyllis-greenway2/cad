@@ -1,7 +1,9 @@
 // The gesture shown in the world itself (`dec_learn_guide`): a ghost pointer, a trail and arrows drawn over the real model and the real parts, in step with the lesson, instead of on the little stage of the tag (`ui/guidedemo.ts`, which stays as the other way).
-// `learn.ts` says where things are on the screen this picture (`WorldFrame`); this draws one SVG from that and the time. It is the mouse that is drawn so far: a pointer, with the button that is down named in the caption.
+// `learn.ts` says where things are on the screen this picture (`WorldFrame`); this draws one SVG from that and the time. The picture of the input (a mouse with the button that is down lit, or a trackpad with its fingers) follows the pointer; no words are drawn here, they are on the tag.
 import { settings, type Env, type WorldAnim } from "../interaction/api.ts";
 import type { Shape } from "./guide.ts";
+import { iconKey, iconSvg } from "./icons.ts";
+import type { RingItem } from "./ring.ts";
 
 type P2 = readonly [number, number];
 export interface WorldFrame {
@@ -12,6 +14,7 @@ export interface WorldFrame {
   /** where the model is on the screen (its middle) */ center: P2;
   /** about how big it is, px (the gesture is drawn at that size) */ size: number;
   /** a circle lying on the plane that is on, as it looks from here (a drawing is shown on it); null: out of sight */ circle: readonly P2[] | null;
+  /** the items of the page's ring at a level (the ring that opens in the world is drawn from them) */ ringItems(level: string): readonly RingItem[];
   /** the real parts the lesson points at, when it has found them */ shapes: readonly Shape[];
 }
 const BLUE = settings.learn.blue,
@@ -25,10 +28,6 @@ const cursor = (x: number, y: number, down: boolean): string =>
   `<g transform="translate(${f1(x)} ${f1(y)}) scale(${down ? 0.92 : 1})"><path d="M0 0 L0 17 L4.6 12.8 L7.8 20 L10.6 18.8 L7.4 11.8 L13 11.6 Z" fill="#fff" stroke="#111" stroke-width="1.1" stroke-linejoin="round"/></g>`;
 const ripple = (x: number, y: number, k: number, right = false): string =>
   k > 0 && k < 1 ? `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(6 + 26 * k)}" fill="none" stroke="${right ? "#ffd166" : BLUE}" stroke-width="3" opacity="${f1(1 - k)}"/>` : "";
-const caption = (x: number, y: number, text: string): string =>
-  text
-    ? `<g transform="translate(${f1(x)} ${f1(y)})"><rect x="-6" y="-14" width="${f1(text.length * 6.6 + 12)}" height="22" rx="11" fill="#fff" stroke="#cfd0d4"/><text x="0" y="1" font-size="12" fill="#2b2b2d" font-family="system-ui,sans-serif">${text}</text></g>`
-    : "";
 const trail = (pts: readonly P2[]): string =>
   pts.length > 1 ? `<path d="M${pts.map((p) => `${f1(p[0])} ${f1(p[1])}`).join("L")}" fill="none" stroke="${BLUE}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".55"/>` : "";
 const head = (a: P2, b: P2): string => {
@@ -41,7 +40,7 @@ function aim(shapes: readonly Shape[]): P2 | null {
   const pts: P2[] = [];
   for (const s of shapes) {
     if (s.kind === "rect") pts.push([s.x + s.w / 2, s.y + s.h / 2]);
-    else if (s.kind === "dot") pts.push([s.x, s.y]);
+    else if (s.kind === "dot" || s.kind === "halo") pts.push([s.x, s.y]);
     else for (const l of s.pts) for (const p of l) pts.push(p);
   }
   if (!pts.length) return null;
@@ -65,7 +64,7 @@ const bubble = (x: number, y: number, text: string): string =>
 type Hand = { at: P2; /** the button or finger is down */ down: boolean; /** how far a drag or slide has gone (0 to 1) */ k: number };
 /** the little picture of what is in the hand, drawn in the world beside the gesture: a mouse with the button that is down lit, or a trackpad with the fingers on it */
 function device(env: Env, a: WorldAnim, h: Hand, t: number): string {
-  const [x, y] = h.at,
+  const [x, y] = [h.at[0] + 22, h.at[1] + 6],
     ink = `stroke="${INK}" stroke-width="1.8"`;
   if (a.kind === "keys") return "";
   if (env === "trackpad") {
@@ -76,13 +75,13 @@ function device(env: Env, a: WorldAnim, h: Hand, t: number): string {
       fx = 36 + (a.kind === "pan" || a.kind === "orbit" || a.kind === "pull" ? lerp(-10, 10, slide) : 0),
       fy = 26 + (a.kind === "pan" ? lerp(8, -8, slide) : 0),
       dots = two ? (pinch ? [[fx - gap / 2, fy - gap / 3], [fx + gap / 2, fy + gap / 3]] : [[fx - gap / 2, fy], [fx + gap / 2, fy]]) : [[fx, fy]];
-    return `<g transform="translate(${f1(x)} ${f1(y)})"><rect x="0" y="0" width="72" height="52" rx="9" fill="#fff" ${ink}/>${dots.map(([dx, dy]) => `<circle cx="${f1(dx!)}" cy="${f1(dy!)}" r="7" fill="${BLUE}" fill-opacity="${h.down || pinch || a.kind === "pan" ? 0.9 : 0.35}" stroke="${BLUE}"/>`).join("")}${h.down && (a.kind === "click" || a.kind === "circle" || a.kind === "rightclick") ? `<circle cx="${f1(dots[0]![0]!)}" cy="${f1(dots[0]![1]!)}" r="13" fill="none" stroke="${BLUE}" stroke-width="2"/>` : ""}</g>`;
+    return `<g transform="translate(${f1(x)} ${f1(y)}) scale(.8)"><rect x="0" y="0" width="72" height="52" rx="9" fill="#fff" ${ink}/>${dots.map(([dx, dy]) => `<circle cx="${f1(dx!)}" cy="${f1(dy!)}" r="7" fill="${BLUE}" fill-opacity="${h.down || pinch || a.kind === "pan" ? 0.9 : 0.35}" stroke="${BLUE}"/>`).join("")}${h.down && (a.kind === "click" || a.kind === "circle" || a.kind === "rightclick") ? `<circle cx="${f1(dots[0]![0]!)}" cy="${f1(dots[0]![1]!)}" r="13" fill="none" stroke="${BLUE}" stroke-width="2"/>` : ""}</g>`;
   }
   // a mouse
   const btn = a.kind === "pan" ? "middle" : a.kind === "rightclick" ? "right" : "left",
     lit = (b: string) => (h.down && btn === b ? BLUE : "#fff"),
     wheel = a.kind === "zoom";
-  return `<g transform="translate(${f1(x)} ${f1(y)})"><rect x="0" y="0" width="38" height="58" rx="19" fill="#fff" ${ink}/>
+  return `<g transform="translate(${f1(x)} ${f1(y)}) scale(.8)"><rect x="0" y="0" width="38" height="58" rx="19" fill="#fff" ${ink}/>
     <path d="M18.4 1V22H1V19A18 18 0 0 1 18.4 1Z" fill="${lit("left")}" stroke="${INK}" stroke-width="1.2"/><path d="M19.6 1V22H37V19A18 18 0 0 0 19.6 1Z" fill="${lit("right")}" stroke="${INK}" stroke-width="1.2"/>
     <rect x="15.5" y="6" width="7" height="13" rx="3.5" fill="${wheel || (h.down && btn === "middle") ? BLUE : "#fff"}" stroke="${INK}" stroke-width="1.2"/>
     ${wheel ? `<path d="M19 -6 l-5 6 M19 -6 l5 6 M19 64 l-5 -6 M19 64 l5 -6" stroke="${BLUE}" stroke-width="2.4" stroke-linecap="round" opacity="${f1(0.5 + 0.5 * Math.sin(t * Math.PI * 4))}"/>` : ""}</g>`;
@@ -103,8 +102,8 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         n = Math.max(2, Math.round(k * 24)),
         pts = Array.from({ length: n }, (_, i) => at((i / Math.max(1, n - 1)) * k)),
         p = at(k);
-      svg = `${trail(pts)}${k > 0.05 ? head(pts[pts.length - 2]!, p) : ""}${ripple(...at(0), prog(t, 0.05, 0.15))}${cursor(p[0], p[1], t > 0.1 && t < 0.85)}${caption(cx - R, cy + R * 0.75, a.label ?? "")}`;
-      hand = { at: [cx + R * 0.9, cy - R * 0.2], down: t > 0.1 && t < 0.85, k };
+      svg = `${trail(pts)}${k > 0.05 ? head(pts[pts.length - 2]!, p) : ""}${ripple(...at(0), prog(t, 0.05, 0.15))}${cursor(p[0], p[1], t > 0.1 && t < 0.85)}`;
+      hand = { at: p, down: t > 0.1 && t < 0.85, k };
       break;
     }
     case "pan": {
@@ -112,8 +111,8 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         from: P2 = [cx - R * 0.6, cy + R * 0.2],
         to: P2 = [cx + R * 0.6, cy - R * 0.2],
         p: P2 = [lerp(from[0], to[0], k), lerp(from[1], to[1], k)];
-      svg = `${trail([from, p])}${k > 0.05 ? head(from, p) : ""}${ripple(from[0], from[1], prog(t, 0.05, 0.15))}${cursor(p[0], p[1], t > 0.1 && t < 0.85)}${caption(cx - R, cy + R * 0.7, a.label ?? "")}`;
-      hand = { at: [cx + R * 0.9, cy - R * 0.2], down: t > 0.1 && t < 0.85, k };
+      svg = `${trail([from, p])}${k > 0.05 ? head(from, p) : ""}${ripple(from[0], from[1], prog(t, 0.05, 0.15))}${cursor(p[0], p[1], t > 0.1 && t < 0.85)}`;
+      hand = { at: p, down: t > 0.1 && t < 0.85, k };
       break;
     }
     case "zoom": {
@@ -126,8 +125,8 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
             inn: P2 = [cx + Math.cos(d) * r, cy + Math.sin(d) * r];
           return `<path d="M${f1(out[0])} ${f1(out[1])}L${f1(inn[0])} ${f1(inn[1])}" stroke="${BLUE}" stroke-width="5" stroke-linecap="round" stroke-opacity=".7"/>${head(out, inn)}`;
         });
-      svg = `${arrows.join("")}${cursor(cx + 4, cy + 4, false)}${caption(cx - R, cy + R * 0.95, a.label ?? "")}`;
-      hand = { at: [cx + R * 1.0, cy - R * 0.3], down: false, k };
+      svg = `${arrows.join("")}${cursor(cx + 4, cy + 4, false)}`;
+      hand = { at: [cx + 4, cy + 4], down: false, k };
       break;
     }
     case "click":
@@ -137,29 +136,49 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         k = ease(prog(t, 0.1, 0.5)),
         p: P2 = [lerp(from[0], to[0], k), lerp(from[1], to[1], k)],
         down = t > 0.55 && t < 0.66;
-      svg = `${ripple(to[0], to[1], prog(t, 0.55, 0.8), a.kind === "rightclick")}${cursor(p[0], p[1], down)}${caption(to[0] + 22, to[1] + 34, a.label ?? "")}`;
-      hand = { at: [clamp(to[0] + 60, 10, fr.w - 90), clamp(to[1] - 100, 60, fr.h - 100)], down, k };
+      svg = `${ripple(to[0], to[1], prog(t, 0.55, 0.8), a.kind === "rightclick")}${cursor(p[0], p[1], down)}`;
+      hand = { at: p, down, k };
       break;
     }
     case "circle": {
       // drawn as the app's own circle tool draws it: a charcoal line, a dark dot at the middle, a thin dashed radius, and the diameter in the app's number bubble
       const c = fr.circle;
       if (!c) {
-        svg = caption(cx - R, cy, a.label ?? "");
+        svg = "";
         break;
       }
+      // two clicks, as the tool is used: the first sets the middle, the pointer then moves straight out and the circle follows it, the second click sets the edge
       const mid = aim([{ kind: "poly", pts: [c as P2[]] }])!,
-        k = ease(prog(t, 0.3, 0.8)),
-        shown = c.slice(0, Math.max(2, Math.round(k * c.length))),
-        rim = shown[shown.length - 1]!,
+        out: P2 = [c[0]![0] - mid[0], c[0]![1] - mid[1]],
         into = ease(prog(t, 0.05, 0.25)),
-        p: P2 = t < 0.25 ? [lerp(mid[0] - 80, mid[0], into), lerp(mid[1] + 60, mid[1], into)] : t < 0.8 ? [c[Math.min(c.length - 1, Math.round(k * (c.length - 1)))]![0], c[Math.min(c.length - 1, Math.round(k * (c.length - 1)))]![1]] : rim,
+        k = ease(prog(t, 0.38, 0.7)),
+        p: P2 = t < 0.25 ? [lerp(mid[0] - 80, mid[0], into), lerp(mid[1] + 60, mid[1], into)] : [mid[0] + out[0] * k, mid[1] + out[1] * k],
         placed = t >= 0.28,
-        done = t >= 0.8,
-        r0 = c[0]!,
-        down = (t > 0.25 && t < 0.35) || (t > 0.78 && t < 0.88);
-      svg = `${placed ? `<circle cx="${f1(mid[0])}" cy="${f1(mid[1])}" r="3.5" fill="${SK.dot ? hex(SK.dot) : INK}"/>` : ""}${placed && !done ? `<line x1="${f1(mid[0])}" y1="${f1(mid[1])}" x2="${f1(p[0])}" y2="${f1(p[1])}" stroke="${NOTE}" stroke-width="1.4" stroke-dasharray="4 4"/>` : ""}<path d="M${shown.map((q) => `${f1(q[0])} ${f1(q[1])}`).join("L")}" fill="${done ? INK : "none"}" fill-opacity="${settings.theme.sketchFillOpacity}" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>${placed ? bubble(mid[0] + Math.hypot(r0[0] - mid[0], r0[1] - mid[1]) * 0.15, mid[1] - 10, `Ø ${f1(fr.circleMm * k)}`) : ""}${ripple(mid[0], mid[1], prog(t, 0.26, 0.4))}${cursor(p[0], p[1], down)}${caption(mid[0] + 24, mid[1] + 56, a.label ?? "")}`;
-      hand = { at: [clamp(mid[0] + 90, 10, fr.w - 90), clamp(mid[1] - 130, 60, fr.h - 100)], down, k };
+        done = t >= 0.74,
+        pts = c.map((q) => [mid[0] + (q[0] - mid[0]) * k, mid[1] + (q[1] - mid[1]) * k] as P2),
+        down = (t > 0.25 && t < 0.33) || (t > 0.72 && t < 0.8);
+      svg = `${placed ? `<circle cx="${f1(mid[0])}" cy="${f1(mid[1])}" r="3.5" fill="${hex(SK.dot)}"/>` : ""}${placed && !done ? `<line x1="${f1(mid[0])}" y1="${f1(mid[1])}" x2="${f1(p[0])}" y2="${f1(p[1])}" stroke="${NOTE}" stroke-width="1.4" stroke-dasharray="4 4"/>` : ""}${placed && k > 0.02 ? `<path d="M${pts.map((q) => `${f1(q[0])} ${f1(q[1])}`).join("L")}Z" fill="${done ? INK : "none"}" fill-opacity="${settings.theme.sketchFillOpacity}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>${bubble(mid[0] + 10, mid[1] - Math.hypot(out[0], out[1]) * k - 20, `Ø ${f1(fr.circleMm * k)}`)}` : ""}${ripple(mid[0], mid[1], prog(t, 0.26, 0.4))}${done ? ripple(p[0], p[1], prog(t, 0.73, 0.9)) : ""}${cursor(p[0], p[1], down)}`;
+      hand = { at: p, down, k };
+      break;
+    }
+    case "ring": {
+      // the right click opens the ring, as the app opens it: the bubbles of the real ring come out from the middle, and the pencil is lit
+      const at: P2 = [cx, cy],
+        items = fr.ringItems("root"),
+        bloom = ease(prog(t, 0.22, 0.45)),
+        R2 = Math.max(52, items.length * 4.6),
+        from: P2 = [at[0] - 90, at[1] + 70],
+        k = ease(prog(t, 0.05, 0.2)),
+        p: P2 = [lerp(from[0], at[0], k), lerp(from[1], at[1], k)],
+        down = t > 0.2 && t < 0.3;
+      svg = `${ripple(at[0], at[1], prog(t, 0.2, 0.4), true)}${items.map((it, i) => {
+        const ang = -Math.PI / 2 + (i / items.length) * Math.PI * 2,
+          x = at[0] + Math.cos(ang) * R2 * bloom,
+          y = at[1] + Math.sin(ang) * R2 * bloom,
+          lit = it.id === "sketch" && t > 0.55;
+        return `<g opacity="${f1(bloom)}"><circle cx="${f1(x)}" cy="${f1(y)}" r="14" fill="#fff" stroke="${lit ? BLUE : "#d6d7db"}" stroke-width="${lit ? 2.6 : 1}"${lit ? ` style="filter:drop-shadow(0 0 ${f1(4 + 5 * (0.5 + 0.5 * Math.sin(ms / 300)))}px ${BLUE})"` : ""}/><g transform="translate(${f1(x - 7.5)} ${f1(y - 7.5)})" style="color:#2b2b2d">${iconSvg(iconKey(it.icon))}</g></g>`;
+      }).join("")}${cursor(p[0], p[1], down)}`;
+      hand = { at: p, down, k };
       break;
     }
     case "pull": {
@@ -173,8 +192,8 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         to: P2 = [tip[0] + u[0] * 90, tip[1] + u[1] * 90],
         p: P2 = [lerp(tip[0], to[0], k), lerp(tip[1], to[1], k)],
         down = t > 0.2 && t < 0.8;
-      svg = `${ripple(tip[0], tip[1], prog(t, 0.15, 0.3))}${trail([tip, p])}${k > 0.05 ? head(tip, p) : ""}${cursor(p[0] + 2, p[1] + 2, down)}${caption(tip[0] + 24, tip[1] + 40, a.label ?? "")}`;
-      hand = { at: [clamp(tip[0] + 70, 10, fr.w - 90), clamp(tip[1] - 120, 60, fr.h - 100)], down, k };
+      svg = `${ripple(tip[0], tip[1], prog(t, 0.15, 0.3))}${trail([tip, p])}${k > 0.05 ? head(tip, p) : ""}${cursor(p[0] + 2, p[1] + 2, down)}`;
+      hand = { at: [p[0] + 2, p[1] + 2], down, k };
       break;
     }
     case "keys": {

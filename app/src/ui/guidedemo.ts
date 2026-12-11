@@ -158,7 +158,7 @@ function pull(what: "extrude" | "diameter" | "through" | "side", d: Demo, t: num
   if (what === "side") {
     const clicked = t >= 0.5;
     return {
-      svg: `${cylinder(110, 98, 34, 52, clicked ? 1.4 : 0.8, ms)}${clicked ? `<g><rect x="162" y="58" width="58" height="22" rx="11" fill="#fff" stroke="${BLUE}" stroke-width="2" style="filter:drop-shadow(0 0 ${f1(3 + 5 * pulse(ms))}px ${BLUE})"/><text x="191" y="73" text-anchor="middle" font-size="11" font-weight="600" fill="#34363b" font-family="system-ui,sans-serif">Sketch</text></g>` : ""}`,
+      svg: `${cylinder(110, 98, 34, 52, clicked ? 1.4 : 0.8, ms)}${clicked ? arrow(144, 72, 1, 0, 24, BLUE, 1) : ""}`,
       tip: null,
     };
   }
@@ -197,6 +197,10 @@ function historyScene(t: number, ms: number): string {
   return `<g><circle cx="26" cy="24" r="14" fill="#fff" stroke="#cfd0d4"/><g style="color:#2b2b2d">${icon("history", 26, 24, "#2b2b2d")}</g>
     ${!open && t > 0.1 ? `<circle cx="26" cy="24" r="17" fill="none" stroke="${BLUE}" stroke-width="2.4" opacity="${f1(glow(ms) + 0.2)}"/>` : ""}</g>
     ${open ? `<g><rect x="10" y="44" width="124" height="76" rx="9" fill="#fff"/>${[["Sketch", 63], ["Extrude", 85], ["Round", 107]].map(([n, y]) => `<text x="22" y="${y as number}" font-size="11" fill="#34363b" font-family="system-ui,sans-serif" font-weight="${n === "Extrude" ? 700 : 400}">${n}</text>`).join("")}</g>` : ""}`;
+}
+function exitScene(t: number, ms: number): string {
+  const down = t > 0.5 && t < 0.62;
+  return `<rect x="60" y="86" width="120" height="30" rx="15" fill="${down ? "#d6f2f1" : "#eef0f2"}" stroke="${t < 0.5 ? BLUE : "#cfd0d4"}" stroke-width="${t < 0.5 ? f1(1.4 + 1.8 * pulse(ms)) : 1}"/><text x="120" y="106" text-anchor="middle" font-size="13" font-weight="600" fill="#2b2b2d" font-family="system-ui,sans-serif">Exit sketch</text>`;
 }
 function pillScene(t: number, ms: number): string {
   const edit = t >= 0.5 && t < 0.9,
@@ -283,6 +287,9 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number): string {
     }
     case "history":
       body = historyScene(t, ms);
+      break;
+    case "exit":
+      body = exitScene(t, ms);
       break;
     case "pill":
       body = pillScene(t, ms);

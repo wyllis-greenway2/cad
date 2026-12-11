@@ -33,7 +33,8 @@ export function factsOf(s: AppState, ring: Facts["ring"]): Facts {
   const g = gizmoOf(s);
   return {
     ring,
-    straight: s.cam.straight,
+    straight: s.cam.straight || Math.abs(s.cam.elevation) > 1.45, // (the view looks straight down or up a plane: a flat view, as the sketch turns it)
+    sketching: !!s.sketchOn,
     tool: s.tool?.kind ?? null,
     circles,
     faceCircles,

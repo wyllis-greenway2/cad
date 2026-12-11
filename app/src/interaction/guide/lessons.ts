@@ -22,8 +22,8 @@ export type Target =
   | { rim: true } // the edge round the top of the body
   | { mover: "arrows" | "turns" } // the mover orb's straight or curved arrows
 
-/** the gesture shown in the world itself (`ui/guideworld.ts`): a ghost pointer and arrows drawn over the real model, by what the lesson is about; `label` is the little caption beside it */
-export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "rightclick" | "circle" | "pull" | "keys"; label?: string; keys?: readonly string[] }
+/** the gesture shown in the world itself (`ui/guideworld.ts`): a ghost pointer, arrows and the picture of the input drawn over the real model, by what the lesson is about; no words (the words are the tag's) */
+export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "rightclick" | "ring" | "circle" | "pull" | "keys"; keys?: readonly string[] }
 export type Button = "left" | "right" | "middle";
 /** the gesture shown on the little stage (240 x 132): where the pointer goes (t from 0 to 1, x, y), which button is down, the wheel, and the picture beside it */
 export interface Demo {
@@ -40,6 +40,7 @@ export type Scene =
   | { kind: "pull"; what: "extrude" | "diameter" | "through" | "side" }
   | { kind: "rim" }
   | { kind: "history" }
+  | { kind: "exit" }
   | { kind: "pill" }
   | { kind: "keys"; keys: readonly string[] }
   | { kind: "mover"; what: "one" | "several" | "turn" };
@@ -67,7 +68,7 @@ const still = (x: number, y: number): Demo["track"] => [[0, x, y], [1, x, y]];
 export const MOUSE: readonly Lesson[] = [
   {
     id: "orbit",
-    world: { kind: "orbit", label: "hold the left button and drag" },
+    world: { kind: "orbit" },
     name: "Rotate the view",
     title: "Rotate the view",
     say: "Hold the left button on an empty spot and drag.",
@@ -77,7 +78,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "pan",
-    world: { kind: "pan", label: "hold the middle button and drag" },
+    world: { kind: "pan" },
     name: "Pan the view",
     title: "Pan the view",
     say: "Hold the middle button (the wheel) and drag. Shift + the right button does the same.",
@@ -87,7 +88,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "zoom",
-    world: { kind: "zoom", label: "roll the wheel" },
+    world: { kind: "zoom" },
     name: "Zoom the view",
     title: "Zoom",
     say: "Roll the mouse wheel: forward to come closer, back to go away.",
@@ -97,7 +98,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "plane",
-    world: { kind: "click", label: "click" },
+    world: { kind: "click" },
     name: "Choose a sketch plane",
     title: "Choose a plane to sketch on",
     say: "Click one of the little panes by the origin. The view turns square to it.",
@@ -108,7 +109,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "ring",
-    world: { kind: "rightclick", label: "right-click" },
+    world: { kind: "ring" },
     name: "Open the circle menu",
     title: "Open the circle menu",
     say: "Right-click on an empty spot. Every tool is in the ring that opens.",
@@ -118,7 +119,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "sketch",
-    world: { kind: "click", label: "click" },
+    world: { kind: "click" },
     name: "Open Sketch",
     title: "Open Sketch",
     say: "In the ring, click the pencil.",
@@ -129,7 +130,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "circleTool",
-    world: { kind: "click", label: "click" },
+    world: { kind: "click" },
     name: "Pick Circle",
     title: "Pick Circle",
     say: "Click the circle.",
@@ -140,7 +141,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "drawCircle",
-    world: { kind: "circle", label: "click the middle, then click out" },
+    world: { kind: "circle" },
     name: "Draw a circle",
     title: "Draw a circle",
     say: "Click where the middle goes, move out, and click again to set the size. You can also type the diameter.",
@@ -149,29 +150,40 @@ export const MOUSE: readonly Lesson[] = [
     demo: { track: [[0, 60, 90], [0.2, 100, 66], [0.3, 100, 66], [0.65, 140, 66], [1, 140, 66]], hold: [{ from: 0.25, to: 0.33, button: "left" }, { from: 0.68, to: 0.76, button: "left" }], scene: { kind: "circle" } },
   },
   {
+    id: "exitSketch",
+    name: "Leave sketch mode",
+    title: "Leave the sketch",
+    say: "Click Exit sketch, the button breathing at the bottom. The view is whole again, and the circle can be pulled into a solid.",
+    done: ["sketch.exit", "region.picked", "extrude.made"],
+    when: (f) => f.circles >= 1 && f.faceCircles === 0 && f.sketching && steps(f, "extrude") === 0,
+    target: [{ dom: ['[data-guide-part="exitSketch"]'] }],
+    world: { kind: "click" },
+    demo: { track: [[0, 60, 40], [0.45, 120, 100], [1, 120, 100]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "exit" } },
+  },
+  {
     id: "view3d",
     name: "Look at it in 3D",
     title: "Turn the view into 3D",
-    say: "The view is flat on the sketch. Hold the left button on an empty spot and drag a little, to see the circle in 3D. Then it can be pulled into a solid.",
+    say: "The view is flat on the sketch. Hold the left button on an empty spot and drag a little, to see the circle in 3D.",
     done: ["view.free", "region.picked", "extrude.made"],
-    when: (f) => f.circles >= 1 && f.straight && !f.region && !f.arrow && steps(f, "extrude") === 0,
-    world: { kind: "orbit", label: "drag out of the flat view" },
+    when: (f) => f.circles >= 1 && f.faceCircles === 0 && f.straight && !f.sketching && !f.region && !f.arrow && steps(f, "extrude") === 0,
+    world: { kind: "orbit" },
     demo: { track: [[0, 80, 80], [0.15, 80, 80], [0.75, 150, 50], [1, 150, 50]], hold: [{ from: 0.15, to: 0.75, button: "left" }], scene: { kind: "cube", move: "orbit" } },
   },
   {
     id: "region",
-    world: { kind: "click", label: "click inside" },
+    world: { kind: "click" },
     name: "Pick the inside of a sketch",
     title: "Pick the circle",
-    say: "Put the Circle tool away (Esc), then click inside the circle. It lights up, and an arrow appears.",
+    say: "Click inside the circle. It lights up, and an arrow appears.",
     done: ["region.picked", "extrude.made"],
-    when: (f) => f.circles >= 1 && !f.region && !f.arrow && steps(f, "extrude") === 0,
+    when: (f) => f.circles >= 1 && f.faceCircles === 0 && !f.sketching && !f.region && !f.arrow && steps(f, "extrude") === 0,
     target: [{ region: true }],
     demo: { track: [[0, 60, 100], [0.4, 120, 66], [1, 120, 66]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "circle", fill: true } },
   },
   {
     id: "extrude",
-    world: { kind: "pull", label: "drag away" },
+    world: { kind: "pull" },
     name: "Extrude",
     title: "Pull it into a solid",
     say: "Drag the arrow away from the sketch. Click on an empty spot to finish.",
@@ -181,62 +193,116 @@ export const MOUSE: readonly Lesson[] = [
     demo: { track: [[0, 150, 100], [0.2, 150, 100], [0.7, 150, 42], [1, 150, 42]], hold: [{ from: 0.2, to: 0.7, button: "left" }], scene: { kind: "pull", what: "extrude" } },
   },
   {
-    id: "diameter",
-    world: { kind: "pull", label: "drag out or in" },
-    name: "Change the diameter",
-    title: "Change the diameter",
-    say: "Click the side of the cylinder, then drag its arrow out to widen it or in to narrow it.",
-    done: ["face.pulled"],
-    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1,
-    target: [{ face: "side" }, { arrow: true }],
-    demo: { track: [[0, 130, 100], [0.2, 150, 66], [0.3, 150, 66], [0.75, 178, 66], [1, 178, 66]], hold: [{ from: 0.1, to: 0.18, button: "left" }, { from: 0.3, to: 0.75, button: "left" }], scene: { kind: "pull", what: "diameter" } },
-  },
-  {
-    id: "rim",
-    world: { kind: "pull", label: "out: round, in: chamfer" },
-    name: "Round or chamfer an edge",
-    title: "Round or chamfer the top edge",
-    say: "Click the edge round the top, then drag its arrow out for a round, or in for a chamfer.",
-    done: ["rim.rounded"],
-    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1,
-    target: [{ rim: true }, { arrow: true }],
-    demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.45, 120, 60], [0.55, 120, 60], [0.9, 170, 30], [1, 170, 30]], hold: [{ from: 0.1, to: 0.45, button: "left" }, { from: 0.55, to: 0.9, button: "left" }], scene: { kind: "rim" } },
-  },
-  {
-    id: "faceSketch",
-    world: { kind: "click", label: "click the side" },
-    name: "Sketch on a face",
-    title: "Start a sketch on the side",
-    say: "Click the side of the cylinder, then choose Sketch in the bar that appears.",
-    done: ["face.sketch", "face.circle"],
-    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0,
+    id: "sidePick",
+    name: "Pick the side of the cylinder",
+    title: "Click the side of the cylinder",
+    say: "Click the curved side of the cylinder. It lights up, and its arrow appears.",
+    done: ["face.picked", "face.pulled"],
+    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.faces === 0 && !f.sketching,
     target: [{ face: "side" }],
+    world: { kind: "click" },
     demo: { track: [[0, 80, 100], [0.4, 128, 70], [1, 128, 70]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "pull", what: "side" } },
   },
   {
+    id: "diameter",
+    name: "Change the diameter",
+    title: "Change the diameter",
+    say: "Drag the arrow out to make the cylinder wider, or in to make it narrower.",
+    done: ["face.pulled"],
+    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.faces >= 1 && !f.sketching,
+    target: [{ arrow: true }],
+    world: { kind: "pull" },
+    demo: { track: [[0, 130, 100], [0.2, 150, 66], [0.3, 150, 66], [0.75, 178, 66], [1, 178, 66]], hold: [{ from: 0.1, to: 0.18, button: "left" }, { from: 0.3, to: 0.75, button: "left" }], scene: { kind: "pull", what: "diameter" } },
+  },
+  {
+    id: "rimPick",
+    name: "Pick the top edge",
+    title: "Click the edge round the top",
+    say: "Click the circle round the top of the cylinder, where the top meets the side. It lights up, and an arrow appears.",
+    done: ["edge.picked", "rim.rounded"],
+    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.edges === 0 && !f.arrow && !f.sketching,
+    target: [{ rim: true }],
+    world: { kind: "click" },
+    demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.45, 120, 60], [1, 120, 60]], hold: [{ from: 0.4, to: 0.5, button: "left" }], scene: { kind: "rim" } },
+  },
+  {
+    id: "rim",
+    name: "Round or chamfer the edge",
+    title: "Round or chamfer the edge",
+    say: "Drag the arrow out for a round (fillet), or in for a chamfer.",
+    done: ["rim.rounded"],
+    when: (f) => f.bodies >= 1 && f.pick.edges >= 1 && steps(f, "extrude") >= 1 && !f.sketching,
+    target: [{ arrow: true }],
+    world: { kind: "pull" },
+    demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.45, 120, 60], [0.55, 120, 60], [0.9, 170, 30], [1, 170, 30]], hold: [{ from: 0.1, to: 0.45, button: "left" }, { from: 0.55, to: 0.9, button: "left" }], scene: { kind: "rim" } },
+  },
+  {
+    id: "faceRing",
+    name: "Open the circle menu on the side",
+    title: "Open the circle menu",
+    say: "With the side of the cylinder picked, right-click on an empty spot. The ring opens.",
+    done: ["face.ring", "face.pencil", "face.sketch"],
+    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.faces >= 1 && !f.ring.open && f.tool === null && !f.sketching,
+    world: { kind: "ring" },
+    demo: { track: still(120, 66), hold: [{ from: 0.15, to: 0.3, button: "right" }], scene: { kind: "ring", level: "root", open: 0.3 } },
+  },
+  {
+    id: "facePencil",
+    name: "Open Sketch on the side",
+    title: "Open Sketch",
+    say: "Click the pencil. A sketch begins on the side of the cylinder.",
+    done: ["face.pencil", "face.sketch"],
+    when: (f) => f.pick.faces >= 1 && f.facePlanes === 0 && f.ring.open && f.ring.level === "root",
+    target: [{ ringItem: "sketch" }],
+    world: { kind: "click" },
+    demo: { track: [[0, 120, 66], [0.12, 120, 66], [0.6, 120, 22], [1, 120, 22]], hold: [{ from: 0.1, to: 0.2, button: "right" }, { from: 0.72, to: 0.8, button: "left" }], scene: { kind: "ring", level: "root", pick: "sketch", open: 0.2 } },
+  },
+  {
+    id: "faceTool",
+    name: "Pick Circle on the side",
+    title: "Pick Circle",
+    say: "Click the circle.",
+    done: ["face.tool", "face.circle"],
+    when: (f) => f.facePlanes >= 1 && f.faceCircles === 0 && f.ring.open && f.ring.level === "sketch" && f.tool === null,
+    target: [{ ringItem: "tool:circle" }],
+    world: { kind: "click" },
+    demo: { track: [[0, 120, 22], [0.5, 150, 40], [1, 150, 40]], hold: [{ from: 0.65, to: 0.75, button: "left" }], scene: { kind: "ring", level: "sketch", pick: "tool:circle", open: 0 } },
+  },
+  {
     id: "faceCircle",
-    world: { kind: "circle", label: "click the middle, then click out" },
-    name: "Draw on the face",
+    name: "Draw on the side",
     title: "Draw another circle",
-    say: "Right-click, open Sketch, pick Circle, and draw a small circle on the face.",
+    say: "Click where the middle goes, then click again to set the size. It is drawn on the side of the cylinder.",
     done: ["face.circle"],
-    when: (f) => f.facePlanes >= 1 && f.faceCircles === 0,
+    when: (f) => f.facePlanes >= 1 && f.faceCircles === 0 && f.tool === "circle",
+    world: { kind: "circle" },
     demo: { track: [[0, 60, 90], [0.2, 100, 66], [0.3, 100, 66], [0.65, 124, 66], [1, 124, 66]], hold: [{ from: 0.25, to: 0.33, button: "left" }, { from: 0.68, to: 0.76, button: "left" }], scene: { kind: "circle" } },
   },
   {
+    id: "faceExit",
+    name: "Leave the sketch on the side",
+    title: "Leave the sketch",
+    say: "Click Exit sketch at the bottom.",
+    done: ["sketch.exit", "extrude.face"],
+    when: (f) => f.faceCircles >= 1 && f.sketching && steps(f, "extrude") < 2,
+    target: [{ dom: ['[data-guide-part="exitSketch"]'] }],
+    world: { kind: "click" },
+    demo: { track: [[0, 60, 40], [0.45, 120, 100], [1, 120, 100]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "exit" } },
+  },
+  {
     id: "through",
-    world: { kind: "pull", label: "drag into the body" },
+    world: { kind: "pull" },
     name: "Extrude through",
     title: "Extrude it through the side",
     say: "Click inside the new circle, then drag its arrow into the cylinder, past the other side.",
     done: ["extrude.face"],
-    when: (f) => f.faceCircles >= 1,
+    when: (f) => f.faceCircles >= 1 && !f.sketching && steps(f, "extrude") < 2,
     target: [{ region: true }, { arrow: true }],
     demo: { track: [[0, 190, 70], [0.2, 190, 70], [0.8, 110, 70], [1, 110, 70]], hold: [{ from: 0.2, to: 0.8, button: "left" }], scene: { kind: "pull", what: "through" } },
   },
   {
     id: "history",
-    world: { kind: "click", label: "click" },
+    world: { kind: "click" },
     name: "Open the history",
     title: "Open the history",
     say: "Click the History icon at the upper left. Every step you made is listed there.",
@@ -248,7 +314,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "rename",
-    world: { kind: "click", label: "double-click the name" },
+    world: { kind: "click" },
     name: "Rename a step",
     title: "Rename the sketch",
     say: "Double-click the name of a sketch or a body in the history and type a new one.",
@@ -259,7 +325,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "editNumber",
-    world: { kind: "click", label: "click" },
+    world: { kind: "click" },
     name: "Edit a sketch",
     title: "Change the sketch's size",
     say: "Click the pencil on a step in the history, type a bigger number and press Enter. The body follows.",
@@ -291,7 +357,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "move",
-    world: { kind: "pull", label: "drag an arrow" },
+    world: { kind: "pull" },
     name: "Move a body",
     title: "Move the body",
     say: "Click the body to pick it. Drag one arrow to slide along that axis. Shift-click two arrows, then drag, to slide in their plane.",
@@ -302,7 +368,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "turn",
-    world: { kind: "pull", label: "drag a curved arrow" },
+    world: { kind: "pull" },
     name: "Rotate a body",
     title: "Rotate the body",
     say: "With the body picked, drag a curved arrow to turn it about that axis.",
@@ -319,14 +385,14 @@ const TRACKPAD: readonly Lesson[] = MOUSE.map((l): Lesson => {
   const flat = (d: Demo): Demo => ({ track: d.track, scene: d.scene });
   switch (l.id) {
     case "orbit":
-      return { ...l, say: "Press the trackpad down on an empty spot with one finger and drag, without letting go (or tap, then press and drag).", world: { kind: "orbit", label: "press and drag with one finger" }, demo: flat(l.demo) };
+      return { ...l, say: "Press the trackpad down on an empty spot with one finger and drag, without letting go (or tap, then press and drag).", world: { kind: "orbit" }, demo: flat(l.demo) };
     case "pan":
-      return { ...l, say: "Slide two fingers on the trackpad, as you would scroll a page.", world: { kind: "pan", label: "slide two fingers" }, demo: flat(l.demo) };
+      return { ...l, say: "Slide two fingers on the trackpad, as you would scroll a page.", world: { kind: "pan" }, demo: flat(l.demo) };
     case "zoom":
-      return { ...l, say: "Pinch two fingers together or apart on the trackpad.", world: { kind: "zoom", label: "pinch" }, demo: { track: l.demo.track, scene: l.demo.scene } };
+      return { ...l, say: "Pinch two fingers together or apart on the trackpad.", world: { kind: "zoom" }, demo: { track: l.demo.track, scene: l.demo.scene } };
     case "ring":
     case "sketch":
-      return { ...l, say: l.id === "ring" ? "Click with two fingers (or press the lower right corner) on an empty spot. Every tool is in the ring that opens." : l.say, world: l.world && l.id === "ring" ? { kind: "rightclick", label: "two-finger click" } : l.world, demo: flat(l.demo) };
+      return { ...l, say: l.id === "ring" ? "Click with two fingers (or press the lower right corner) on an empty spot. Every tool is in the ring that opens." : l.say, world: l.world, demo: flat(l.demo) };
     case "view3d":
       return { ...l, say: "The view is flat on the sketch. Press with one finger on an empty spot and drag a little, to see the circle in 3D. Then it can be pulled into a solid.", demo: flat(l.demo) };
     default:
