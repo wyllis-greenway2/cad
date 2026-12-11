@@ -10206,3 +10206,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2612 — 2026-12-11 — directive
 > go ahead with the measure and camera group
 (answer to the question whether to start on the measure and camera selection group: the measure bugs first, then `camera-02`, `camera-05`, `camera-07`)
+
+## in_2613 — 2026-12-11 — approval
+> Yes
+(answer to the question whether to run targeted page checks on the measure and camera fixes of Handoff 2159: Measure before and after a section, Measure in inches, the crossing box on the demo box, and the zoomed-in double click; page runs of those cases only, no test suite)

@@ -229,7 +229,7 @@ export function inUnitsText(text: string): string {
   const list = `((?:${num}(?:,\\s|\\s×\\s|\\sto\\s|\\s)?)+)`;
   let t = text.replace(/ \(-?[\d.]+ cm³\)/g, "");
   for (const [u, f, name] of [["mm³", MM ** 3, "in³"], ["mm²", MM ** 2, "in²"], ["mm", MM, "in"]] as const) {
-    t = t.replace(new RegExp(`${list}\\s?${u}`, "g"), (_m, g: string) => `${g.replace(new RegExp(num, "g"), (n) => fmt(Number(n) / f))} ${name}`);
+    t = t.replace(new RegExp(`${list}\\s?${u}`, "g"), (_m, g: string) => `${g.trimEnd().replace(new RegExp(num, "g"), (n) => fmt(Number(n) / f))} ${name}`);
   }
   return t.replace(new RegExp(`near ${num}, ${num}, ${num}`, "g"), (m) => m.replace(new RegExp(num, "g"), (n) => fmt(Number(n) / MM)));
 }
