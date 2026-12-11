@@ -10018,3 +10018,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2572 — 2026-12-11 — question
 > okay is everything fixed?
+
+## in_2573 — 2026-12-11 — directive
+> Can you help me work on this app? It is a cad app, can you use it as a customer use, and test the UI UX and operations that a customer could do and look for things to work on or fix? I am looking for bugs, or for UI UX problems that would need to be fixed for it to become a real professional cad program.
+(asks for the app to be driven in a real browser as a customer would; taken as the go-ahead to start the page and use it by hand-written scripts, not to run the test suites)
