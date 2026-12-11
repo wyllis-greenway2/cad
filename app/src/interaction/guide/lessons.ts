@@ -43,6 +43,9 @@ export type Scene =
   | { kind: "history" }
   | { kind: "exit" }
   | { kind: "pill" }
+  | { kind: "sketchRow" }
+  | { kind: "rename" }
+  | { kind: "lock" }
   | { kind: "keys"; keys: readonly string[] }
   | { kind: "mover"; what: "one" | "several" | "turn" };
 
@@ -247,7 +250,7 @@ export const MOUSE: readonly Lesson[] = [
     done: ["sketch.edit"],
     when: (f) => f.panel === "sketches" && !f.sketching && steps(f, "extrude") >= 1,
     target: [{ dom: ['[data-guide-part="sketchEdit"]'] }],
-    demo: { track: [[0, 80, 100], [0.4, 150, 66], [1, 150, 66]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "pill" } },
+    demo: { track: [[0, 80, 100], [0.4, 174, 71], [1, 174, 71]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "sketchRow" } },
   },
   {
     id: "circle2",
@@ -353,7 +356,7 @@ export const MOUSE: readonly Lesson[] = [
     when: (f) => f.editing && f.sketching && f.diameters >= 1 && f.locked === 0,
     target: [{ dom: ['[data-guide-part="dimLock"]'] }],
     world: { kind: "click" },
-    demo: { track: [[0, 80, 100], [0.4, 150, 66], [1, 150, 66]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "pill" } },
+    demo: { track: [[0, 80, 100], [0.4, 150, 70], [1, 150, 70]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "lock" } },
   },
   {
     id: "view3dBack",
@@ -539,7 +542,7 @@ export const MOUSE: readonly Lesson[] = [
     say: "Double-click the name of a sketch or a body in the history and type a new one.",
     done: ["history.rename"],
     when: (f) => f.history,
-    demo: { track: still(120, 66), scene: { kind: "pill" } },
+    demo: { track: [[0, 80, 100], [0.4, 100, 74], [1, 100, 74]], hold: [{ from: 0.2, to: 0.27, button: "left" }, { from: 0.32, to: 0.39, button: "left" }], scene: { kind: "rename" } },
   },
   {
     id: "editNumber",

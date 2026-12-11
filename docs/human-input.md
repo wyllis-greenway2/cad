@@ -10229,3 +10229,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2618 — 2026-12-11 — directive
 > if you go into 3d mode when it prompts you to draw the circle with a constraint, the animation doesn't actually show the snapping lines as it would in real life, can we make it show as it would for real snapping lines? Also if you drag the progress bar back, it doesn't always animate at that step, I think possibly because the step is already applied? what should we do about this? it feels kind of broken to go back a step and not have it do anything, but it also kinda makes sense if there is nothing to do because its already done, like for example a sketch already extruded. What can we do about this?
+
+## in_2619 — 2026-12-11 — directive
+> The edit your sketch animation doesn't make any sense because it shows an animation of editing a diameter? why is this used everywhere is this diameter edit like some default animation?

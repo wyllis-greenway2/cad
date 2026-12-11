@@ -202,6 +202,28 @@ function exitScene(t: number, ms: number): string {
   const down = t > 0.5 && t < 0.62;
   return `<rect x="60" y="86" width="120" height="30" rx="15" fill="${down ? "#d6f2f1" : "#eef0f2"}" stroke="${t < 0.5 ? BLUE : "#cfd0d4"}" stroke-width="${t < 0.5 ? f1(1.4 + 1.8 * pulse(ms)) : 1}"/><text x="120" y="106" text-anchor="middle" font-size="13" font-weight="600" fill="#2b2b2d" font-family="system-ui,sans-serif">Exit sketch</text>`;
 }
+/** the Sketches list with one sketch's row: its pencil lights, is pressed, and the row is marked open */
+function sketchRowScene(t: number, ms: number): string {
+  const opened = t >= 0.5;
+  return `<rect x="40" y="26" width="160" height="78" rx="10" fill="#fff"/><text x="54" y="46" font-size="12" font-weight="700" fill="#34363b" font-family="system-ui,sans-serif">Sketches</text>
+    <rect x="48" y="56" width="144" height="30" rx="8" fill="${opened ? "#eef6f6" : "#f5f6f7"}" stroke="${opened ? BLUE : "#e1e2e5"}"/>
+    <text x="58" y="75" font-size="11" fill="#34363b" font-family="system-ui,sans-serif">Sketch 1</text>${opened ? `<text x="108" y="75" font-size="10" fill="${BLUE}" font-family="system-ui,sans-serif" font-weight="700">open</text>` : ""}
+    ${t < 0.45 ? `<circle cx="174" cy="71" r="12" fill="none" stroke="${BLUE}" stroke-width="2.2" opacity="${f1(glow(ms) + 0.2)}"/>` : ""}${icon("pencil", 174, 71, opened ? BLUE : INK)}`;
+}
+/** a name in the history, double-clicked: it becomes a box with the new name typed in */
+function renameScene(t: number, ms: number): string {
+  const edit = t >= 0.5,
+    typed = t >= 0.7 ? "Bracket" : t >= 0.6 ? "Brac" : "";
+  return `<rect x="50" y="34" width="140" height="64" rx="10" fill="#fff"/><text x="62" y="54" font-size="12" font-weight="700" fill="#34363b" font-family="system-ui,sans-serif">Sketch</text>
+    ${edit ? `<rect x="58" y="62" width="124" height="24" rx="6" fill="#fff" stroke="${BLUE}" stroke-width="1.6"/><text x="68" y="78" font-size="12" fill="#34363b" font-family="system-ui,sans-serif">${typed}${Math.floor(ms / 400) % 2 ? "|" : ""}</text>`
+      : `<rect x="58" y="62" width="124" height="24" rx="6" fill="#f5f6f7" stroke="${t < 0.45 ? BLUE : "#e1e2e5"}" stroke-width="${t < 0.45 ? f1(1 + 1.6 * pulse(ms)) : 1}"/><text x="68" y="78" font-size="12" fill="#34363b" font-family="system-ui,sans-serif">Sketch 1</text>`}`;
+}
+/** a diameter's number with the lock beside it: the lock is pressed and closes */
+function lockScene(t: number, ms: number): string {
+  const closed = t >= 0.5;
+  return `<rect x="56" y="54" width="128" height="32" rx="16" fill="#fff" stroke="#d6d7db"/><text x="76" y="75" font-size="13" font-weight="700" fill="#34363b" font-family="system-ui,sans-serif">Ø 30</text>
+    ${t < 0.45 ? `<circle cx="150" cy="70" r="13" fill="none" stroke="${BLUE}" stroke-width="2.2" opacity="${f1(glow(ms) + 0.2)}"/>` : ""}${icon(closed ? "lock" : "unlock", 150, 70, closed ? BLUE : INK)}`;
+}
 function pillScene(t: number, ms: number): string {
   const edit = t >= 0.5 && t < 0.9,
     typed = t >= 0.66,
@@ -290,6 +312,15 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number): string {
       break;
     case "exit":
       body = exitScene(t, ms);
+      break;
+    case "sketchRow":
+      body = sketchRowScene(t, ms);
+      break;
+    case "rename":
+      body = renameScene(t, ms);
+      break;
+    case "lock":
+      body = lockScene(t, ms);
       break;
     case "pill":
       body = pillScene(t, ms);
