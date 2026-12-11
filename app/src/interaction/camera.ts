@@ -20,7 +20,7 @@ export const ORTHO_MIX = 0.02;
 export const mixOf = (c: Camera): number => (c.straight ? 0 : c.mix ?? 1);
 /** How far the eye is from the target: the distance, dollied back while the lens is narrowed. */
 /** A straight (orthographic) view only changes scale when zoomed: the eye stays this far back whatever the zoom, so it never ends up inside a body and the near face stays in view (`in_2578`, `camera-01`). */
-export const ORTHO_EYE_MM = 10000;
+const ORTHO_EYE_MM = 10000;
 export const orthoSpanMm = 6000; // (how far in front of and behind the target the picture reaches in a straight view)
 export const eyeDistance = (c: Camera): number => { const m = mixOf(c); return m <= ORTHO_MIX ? Math.max(c.distance, ORTHO_EYE_MM) : c.distance / m; };
 
