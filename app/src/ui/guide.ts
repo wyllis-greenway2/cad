@@ -1,6 +1,7 @@
 // The guide on the page (`dec_learn_guide`): the tag (a dark pill like the page's notices, with a little stage that shows the gesture, an x, and draggable anywhere), the blue pulse over the real part to use, the bar at the top (Pause / Start, the way of working,
 // what has been learned, a mark that can be dragged), and the card that asks how the person works. It draws what `learn.ts` says and decides nothing: a press is reported, and the wire changes the record.
 import { drawDemo, type DemoHost } from "./guidedemo.ts";
+import { choiceRow, roundButton } from "./look.ts";
 import { ENVS, settings, type Demo, type Env } from "../interaction/api.ts";
 
 const FIXED = "position:fixed",
@@ -18,7 +19,7 @@ export interface GuideHandlers {
   moved(at: { x: number; y: number }): void;
   pause(): void;
   mark(k: number): void;
-  /** the bar's button: the gesture is drawn in the world, or on the tag's stage */
+  /** the bar's button: the gesture is shown on the tag's stage, in the world, or both */
   demo(): void;
   chooseEnv(env: Env): void;
   changeEnv(): void;
@@ -35,15 +36,18 @@ export interface TagView {
 }
 export interface BarView {
   paused: boolean;
-  /** the way the gesture is shown */ demo: "world" | "stage";
+  /** the way the gesture is shown */ view: "both" | "world" | "stage";
   env: Env | null;
   done: number;
   total: number;
   /** the name of each lesson on the line, in order */ names: readonly string[];
 }
 const L = settings.learn,
-  DARK = "rgba(32,34,38,.92)", // (the look of the page's notices: `PILL` in `ui/look.ts`)
-  TEXT = "#fff",
+  DARK = "#fff", // (white like the page's windows and buttons: `WINDOW` in `ui/look.ts`)
+  TEXT = "#2b2b2d",
+  EDGE = "1px solid #cfd0d4",
+  SHADOW = "0 2px 8px rgba(0,0,0,.14)",
+  PALE = "#eef0f2", // (the pale of a choice that is off, `choiceCss`)
   FONT = "system-ui,sans-serif";
 /** a little picture of each way of working, for the bar (a mouse, a trackpad, a hand on a screen, a pen) */
 const ENV_ICON: Record<Env, string> = {
@@ -75,20 +79,16 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   // ---- the tag ----
   const tag = document.createElement("div");
   tag.dataset.guide = "tag";
-  tag.style.cssText = `${FIXED};z-index:15;left:${L.tagPad}px;bottom:${L.tagPad + 40}px;width:${L.tagWidthPx}px;box-sizing:border-box;padding:10px 12px 12px;border-radius:16px;background:${DARK};color:${TEXT};font:13px/1.35 ${FONT};box-shadow:0 2px 12px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity ${L.fadeMs}ms;cursor:grab;touch-action:none;${NO_SELECT};${COLUMN};gap:6px`;
+  tag.style.cssText = `${FIXED};z-index:15;left:${L.tagPad}px;bottom:${L.tagPad + 40}px;width:${L.tagWidthPx}px;box-sizing:border-box;padding:10px 12px 12px;border-radius:16px;background:${DARK};color:${TEXT};border:${EDGE};font:13px/1.35 ${FONT};box-shadow:${SHADOW};opacity:0;pointer-events:none;transition:opacity ${L.fadeMs}ms;cursor:grab;touch-action:none;${NO_SELECT};${COLUMN};gap:6px`;
   const head = document.createElement("div"),
     title = document.createElement("div"),
-    x = document.createElement("div"),
+    x = roundButton({ icon: "cross", size: 24, tone: "light", title: "Put this away" }),
     say = document.createElement("div"),
     stage = document.createElementNS(NS, "svg");
   head.style.cssText = `${ROW};justify-content:space-between;gap:8px`;
   title.style.cssText = "font-weight:700;font-size:14px";
-  x.textContent = "✕";
-  x.title = "Put this away";
   x.dataset.guide = "skip";
-  x.style.cssText = `${ROW};justify-content:center;width:22px;height:22px;border-radius:11px;cursor:pointer;opacity:.7;font-size:12px;flex:none`;
-  x.addEventListener("pointerenter", () => (x.style.background = "rgba(255,255,255,.18)"));
-  x.addEventListener("pointerleave", () => (x.style.background = ""));
+  x.style.cursor = "pointer";
   x.addEventListener("pointerdown", (e) => e.stopPropagation());
   x.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -98,7 +98,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   stage.setAttribute("viewBox", `0 0 ${L.stagePx[0]} ${L.stagePx[1]}`);
   stage.setAttribute("width", String(L.stagePx[0]));
   stage.setAttribute("height", String(L.stagePx[1]));
-  stage.style.cssText = "display:block;background:#2a2c30;border-radius:10px;align-self:center;max-width:100%";
+  stage.style.cssText = "display:block;background:#f6f7f8;border:1px solid #e4e5e8;border-radius:10px;align-self:center;max-width:100%";
   head.append(title, x);
   tag.append(head, say, stage);
   stop(tag);
@@ -142,7 +142,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   // ---- the bar ----
   const bar = document.createElement("div");
   bar.dataset.guide = "bar";
-  bar.style.cssText = `${FIXED};z-index:12;top:12px;left:64px;right:64px;height:40px;box-sizing:border-box;padding:0 12px 0 6px;border-radius:20px;background:${DARK};color:${TEXT};font:12px ${FONT};box-shadow:0 2px 8px rgba(0,0,0,.25);${ROW};gap:10px;display:none;${NO_SELECT}`;
+  bar.style.cssText = `${FIXED};z-index:12;top:12px;left:64px;right:64px;height:40px;box-sizing:border-box;padding:0 12px 0 6px;border-radius:20px;background:${DARK};color:${TEXT};border:${EDGE};font:12px ${FONT};box-shadow:${SHADOW};${ROW};gap:10px;display:none;${NO_SELECT}`;
   const pauseBtn = document.createElement("div"),
     envBtn = document.createElement("div"),
     demoBtn = document.createElement("div"),
@@ -152,25 +152,24 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     count = document.createElement("div"),
     tip = document.createElement("div");
   pauseBtn.dataset.guide = "pause";
-  pauseBtn.style.cssText = `padding:5px 11px;border-radius:15px;background:rgba(255,255,255,.14);cursor:pointer;font-weight:600;white-space:nowrap;flex:none`;
+  pauseBtn.style.cssText = `flex:none;font-weight:600;white-space:nowrap`;
   demoBtn.dataset.guide = "demo";
-  demoBtn.style.cssText = "cursor:pointer;opacity:.75;white-space:nowrap;flex:none;font-size:15px";
+  demoBtn.style.cssText = `cursor:pointer;white-space:nowrap;flex:none;font-size:13px;padding:3px 8px;border-radius:12px;background:${PALE}`;
   envBtn.dataset.guide = "env";
-  envBtn.style.cssText = `${ROW};gap:6px;cursor:pointer;opacity:.9;white-space:nowrap;flex:none;padding:3px 9px;border-radius:14px;background:rgba(255,255,255,.1)`;
+  envBtn.style.cssText = `${ROW};gap:6px;cursor:pointer;white-space:nowrap;flex:none;padding:3px 9px;border-radius:12px;background:${PALE}`;
   envBtn.title = "How you work with the app: change it";
   track.dataset.guide = "track";
   track.style.cssText = `position:relative;flex:1;min-width:60px;height:24px;cursor:pointer;touch-action:none`;
   const rail = document.createElement("div");
-  rail.style.cssText = "position:absolute;left:0;right:0;top:9px;height:6px;border-radius:3px;background:rgba(255,255,255,.22)";
+  rail.style.cssText = "position:absolute;left:0;right:0;top:9px;height:6px;border-radius:3px;background:#e1e3e6";
   fillEl.style.cssText = `position:absolute;left:0;top:9px;height:6px;border-radius:3px;background:${L.blue}`;
-  handle.style.cssText = "position:absolute;top:4px;width:16px;height:16px;margin-left:-8px;border-radius:8px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4)";
-  tip.style.cssText = `${FIXED};padding:3px 8px;border-radius:8px;background:#000;color:#fff;font:11px ${FONT};white-space:nowrap;pointer-events:none;display:none;z-index:13`;
+  handle.style.cssText = `position:absolute;top:4px;width:16px;height:16px;margin-left:-8px;border-radius:8px;background:#fff;border:1px solid ${L.blue};box-shadow:0 1px 4px rgba(0,0,0,.25);box-sizing:border-box`;
+  tip.style.cssText = `${FIXED};padding:3px 8px;border-radius:8px;background:#fff;border:${EDGE};color:${TEXT};box-shadow:${SHADOW};font:11px ${FONT};white-space:nowrap;pointer-events:none;display:none;z-index:13`;
   count.style.cssText = "flex:none;opacity:.85;font-variant-numeric:tabular-nums";
   track.append(rail, fillEl, handle);
   bar.append(pauseBtn, envBtn, demoBtn, track, count);
   stop(bar);
   host.append(bar, tip);
-  pauseBtn.addEventListener("click", () => on.pause());
   envBtn.addEventListener("click", () => on.changeEnv());
   demoBtn.addEventListener("click", () => on.demo());
   let barView: BarView | null = null,
@@ -220,7 +219,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   // ---- the card that asks how the person works ----
   const card = document.createElement("div");
   card.dataset.guide = "env-card";
-  card.style.cssText = `${FIXED};z-index:16;left:50%;top:36%;transform:translate(-50%,-50%);width:340px;box-sizing:border-box;padding:16px 16px 14px;border-radius:18px;background:${DARK};color:${TEXT};font:13px/1.4 ${FONT};box-shadow:0 4px 22px rgba(0,0,0,.4);display:none;${COLUMN};gap:10px;${NO_SELECT}`;
+  card.style.cssText = `${FIXED};z-index:16;left:50%;top:36%;transform:translate(-50%,-50%);width:340px;box-sizing:border-box;padding:16px 16px 14px;border-radius:18px;background:${DARK};color:${TEXT};font:13px/1.4 ${FONT};box-shadow:0 6px 24px rgba(0,0,0,.14);border:${EDGE};display:none;${COLUMN};gap:10px;${NO_SELECT}`;
   stop(card);
   host.appendChild(card);
 
@@ -279,10 +278,13 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       barView = v;
       bar.style.display = v ? "flex" : "none";
       if (!v) return;
-      pauseBtn.textContent = v.paused ? "▶ Start learning" : "⏸ Pause learning";
-      pauseBtn.title = v.paused ? "Show the tips again" : "Stop showing tips until you start again";
-      demoBtn.textContent = v.demo === "world" ? "◎" : "▣";
-      demoBtn.title = v.demo === "world" ? "The tips are shown on the model: click to show them in a box on the tag instead" : "The tips are shown in a box on the tag: click to show them on the model instead";
+      const key = v.paused ? "p" : "r";
+      if (pauseBtn.dataset.k !== key) {
+        pauseBtn.dataset.k = key;
+        choiceRow(pauseBtn, [{ id: "pause", text: v.paused ? "▶ Start learning" : "⏸ Pause learning", title: v.paused ? "Show the tips again" : "Stop showing tips until you start again", on: !v.paused }], () => on.pause(), true); // (the app's own choice pill: teal when on)
+      }
+      demoBtn.textContent = v.view === "both" ? "▣ + ◎" : v.view === "stage" ? "▣" : "◎";
+      demoBtn.title = v.view === "both" ? "The tips are shown in a box and on the model: click for the box only" : v.view === "stage" ? "The tips are shown in a box: click for the model only" : "The tips are shown on the model: click for both again";
       envBtn.innerHTML = `${ENV_ICON[v.env ?? "mouse"]}<span>${ENVS.find((e) => e.id === v.env)?.label ?? "Choose"}</span>`;
       if (dragging === null) place(v.done);
     },
@@ -303,7 +305,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       for (const e of ENVS) {
         const b = document.createElement("div");
         b.dataset.guideEnv = e.id;
-        b.style.cssText = `padding:9px 10px;border-radius:12px;background:rgba(255,255,255,${e.id === (current ?? guess) ? ".22" : ".1"});border:1.5px solid ${e.id === guess ? L.blue : "transparent"};cursor:pointer;${COLUMN};gap:2px`;
+        b.style.cssText = `padding:9px 10px;border-radius:12px;background:${e.id === (current ?? guess) ? "#dff1f0" : PALE};border:1.5px solid ${e.id === guess ? L.blue : "transparent"};cursor:pointer;${COLUMN};gap:2px`;
         b.innerHTML = `<span style="font-weight:700">${e.label}</span><span style="opacity:.7;font-size:11.5px">${e.built ? e.blurb : "tips for this are coming"}</span>`;
         b.addEventListener("click", () => {
           card.dataset.shown = "";
