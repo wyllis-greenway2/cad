@@ -9997,3 +9997,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2566 — 2026-12-11 — question
 > What happened to the outside of this cylinder?
 (with a screenshot of the body seen from below, its round wall see-through with the pockets' floors showing, and the file model_99.json)
+
+## in_2567 — 2026-12-11 — question
+> how can we prevent that from happening?
