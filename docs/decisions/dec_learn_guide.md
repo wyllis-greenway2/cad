@@ -3,7 +3,7 @@ id: dec_learn_guide
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2579, in_2623, in_2626
+human_input: in_2579, in_2623, in_2626, in_2629
 date: 2026-12-11
 depends_on:
   - dec_three_surfaces: the guide's tag is a notice-style pill (the dark pill of the page's notices) and the real ring it teaches is the ring of that entry
@@ -46,3 +46,7 @@ The guide no longer goes quiet when the model it stands on is gone (a solid dele
 ## Close, play and pause (`in_2628`)
 
 The bar has **Close Tutorial**, then an icon-only **play / pause** button, the dragger and the way of working. Close (and the ⋯ list's **Close tutorial / Open tutorial**, one row) turns the guide off and on. Paused: the bar stays, the tag, the pulse and the animations are hidden (no sticker by the ⋯ button any more). Play, and Open: the tag and the animations are there at once for the stage the bar is at, the model first put where that stage begins (`play` and `doSetup` in `learn.ts`: redo or undo in the practice project, otherwise the practice part). The "Pick the lesson up again" tag is gone.
+
+## Start lesson / Pause lesson, opened paused, the notice on closing (`in_2629`)
+
+The play button has its icon and a word: **Pause lesson** while it plays, **Start lesson** while paused. The page opens with the tutorial paused (the bar is there; the tags and animations wait for Start lesson). Closing the tutorial (the bar's button or the ⋯ row) brings back the notice that flies from the Close button to the ⋯ button and says **Tutorial closed** with **Open tutorial**. The pause icon of the whole app has its two bars further apart.

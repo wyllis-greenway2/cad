@@ -10265,6 +10265,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2628 — 2026-12-11 — directive
 > why does it say pickup the lesson again and it doesn't do anything, lets get rid of that. Lets separate the buttons on the upper full width learning bar. it should have a button that says Close Tutorial, then next to that a play and pause button that is only icon based, and it actually plays and pauses the tutorial. The thing in the ... menu should Open tutorial and close and the close button should also close. When it is paused it should hide the learning body and the animations, when in play it should just immediately show the animations and learning body, it should have a learning body for whatever stage you are at, again auto built or deconstructed to match the stage you are at.
 
-## in_2629 — 2026-12-11 — approval
+## in_2629 — 2026-12-11 — directive
+> okay I think the icon shouldn't just be icon based, it should have an icon and say start lesson, pause lesson, plus an icon, Also the pause icon in general for the whole system needs its two lines more separated because they are so close they look like one blob. Also on initial cad load, it goes in with lesson in play mode but isn't actually playing. I think it would be better to load it paused. Also closing the tutorial lost its special tag thing that floated to the ... menu showing where it was closed to. Lets bring that back
+
+## in_2630 — 2026-12-11 — approval
 > yes run the targeted checks
 (answer to the question whether to run targeted page checks on the four majors of Handoff 2173: overlap figure, measure of two holes, group select, export while rolled back)

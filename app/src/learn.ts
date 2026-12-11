@@ -56,6 +56,7 @@ function circleAt(c: Vec3, n: Vec3, r: number): Vec3[] {
 export function createLearn(p: LearnParts) {
   const params = new URLSearchParams(location.search);
   let progress: Progress = params.get("learn") === "reset" ? fresh() : load(p.storage.get(L.storageKey));
+  if (progress.on) progress = { ...progress, paused: true }; // (the page opens with the lesson paused: the bar is there, the tags and animations wait for Start lesson, `in_2629`)
   // `?learn=off` and `?learn=on` say it outright; a page driven by a script (the page checks) has the guide off unless it asks for it, so the card and the tags are not in front of what the script clicks
   if (params.get("learn") === "off" || (navigator.webdriver === true && params.get("learn") !== "on" && params.get("learn") !== "reset")) progress = { ...progress, on: false };
   else if (params.get("learn") === "on") progress = { ...progress, on: true };
@@ -185,6 +186,8 @@ export function createLearn(p: LearnParts) {
         else progress = { ...progress, paused: true };
       },
       close() {
+        closed = true;
+        closedFrom = draw.closeAt();
         progress = { ...progress, on: false, paused: false };
         current = null;
         thanks = null;
@@ -220,6 +223,13 @@ export function createLearn(p: LearnParts) {
     stickerFrom: [number, number] | null = null,
     stickerShown = false,
     stickerFlip = false;
+  let closed = false, // (the tutorial was just closed: a notice by the ⋯ button says where it can be opened again)
+    closedFrom: [number, number] | null = null;
+  const stickerOn = (now: number): void => {
+    if (stickerSince === null) { stickerSince = now; stickerHeld = now; stickerFrom = closedFrom; }
+    const show = now - stickerHeld < settings.sketch.hiddenStayMs;
+    if (show !== stickerShown) { stickerShown = show; stickerFlip = true; }
+  };
   const stickerOff = (): void => {
     if (stickerSince === null && !stickerShown) return;
     stickerSince = null;
@@ -227,6 +237,7 @@ export function createLearn(p: LearnParts) {
   };
   /** playing: the tag and the animations are there at once, for the stage the bar is at, with the model put where that stage begins (`in_2628`) */
   function play(): void {
+    closed = false;
     progress = { ...progress, on: true, paused: false };
     const stage = list().find((q) => !progress.learned.includes(q.id) && !progress.skipped.includes(q.id) && q.after.every((a) => progress.learned.includes(a) || progress.skipped.includes(a))),
       nd = stage ? NEEDS[stage.id] : undefined;
@@ -239,8 +250,8 @@ export function createLearn(p: LearnParts) {
     backSince = null;
   }
   function restartLearning(): void {
-    progress = { ...progress, on: true, paused: false };
     awake = true;
+    play();
   }
   const guess = (): Env => seen ?? "mouse";
   function chooseEnv(env: Env): void {
@@ -439,7 +450,7 @@ export function createLearn(p: LearnParts) {
   return {
     on: (): boolean => progress.on,
     /** the notice by the ⋯ button (learning is paused), or null; `live()` says a frame must be drawn for it (it is up, or just went) */
-    notice: (): Notice | null => stickerShown ? { kind: "done", side: "menu", text: "Learning is paused", ...(stickerFrom ? { fromPage: stickerFrom } : {}), action: { label: "Restart learning here", title: "Show the tips and the bar again", intent: { type: "learnRestart" }, hold: { type: "learnHold" } } } : null,
+    notice: (): Notice | null => stickerShown ? { kind: "done", side: "menu", text: "Tutorial closed", ...(stickerFrom ? { fromPage: stickerFrom } : {}), action: { label: "Open tutorial", title: "Show the bar and the tips again", intent: { type: "learnRestart" }, hold: { type: "learnHold" } } } : null,
     live: (): boolean => { const f = stickerFlip; stickerFlip = false; return stickerShown || f; },
     restart: (): void => restartLearning(),
     hold: (now: number): void => { if (stickerSince !== null) stickerHeld = now; },
@@ -448,6 +459,8 @@ export function createLearn(p: LearnParts) {
     /** the ⋯ list's Learn mode: running, it is turned off; off or paused, it is turned on again, with the bar across the top */
     toggle(): void {
       if (progress.on) {
+        closed = true;
+        closedFrom = null;
         progress = { ...progress, on: false, paused: false };
         current = null;
         thanks = null;
@@ -494,11 +507,13 @@ export function createLearn(p: LearnParts) {
         draw.pulse([], 0);
         draw.world(null);
         draw.ask(false, guess(), progress.env);
-        stickerOff();
+        if (closed) stickerOn(now);
+        else stickerOff();
         current = null;
         return;
       }
       stickerOff();
+      closed = false;
       const lessons = list(),
         total = lessons.length;
       draw.bar({ paused: progress.paused, env: progress.env, done: learnedCount(progress, lessons), total, names: lessons.map((q) => q.name) });
