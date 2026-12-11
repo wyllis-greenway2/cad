@@ -243,6 +243,21 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   card.style.cssText = `${FIXED};z-index:16;left:50%;top:36%;transform:translate(-50%,-50%);width:340px;box-sizing:border-box;padding:16px 16px 14px;border-radius:18px;background:${DARK};color:${TEXT};font:13px/1.4 ${FONT};box-shadow:0 6px 24px rgba(0,0,0,.14);border:${EDGE};display:none;${COLUMN};gap:10px;${NO_SELECT}`;
   stop(card);
   host.appendChild(card);
+  let leaving = false;
+  /** the answered card shrinks into the way-of-working button in the bar, which flashes, so it is plain where the choice lives */
+  const fly = (el: HTMLElement): void => {
+    const from = el.getBoundingClientRect(),
+      to = envBtn.getBoundingClientRect();
+    const flash = () => (envBtn as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: "0 0 0 0 rgba(26,184,179,0)", background: PALE }, { boxShadow: "0 0 0 6px rgba(26,184,179,.45)", background: "#bfe9e7" }, { boxShadow: "0 0 0 12px rgba(26,184,179,0)", background: PALE }], { duration: 900, iterations: 2, easing: "ease-in-out" });
+    const anim = (el as { animate?: HTMLElement["animate"] }).animate;
+    if (!anim || from.width === 0 || to.width === 0) { el.style.display = "none"; flash(); return; }
+    leaving = true;
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2),
+      dy = to.top + to.height / 2 - (from.top + from.height / 2),
+      k = Math.max(0.05, to.width / from.width);
+    const run = anim.call(el, [{ transform: "translate(-50%,-50%) translate(0,0) scale(1)", opacity: 1 }, { transform: `translate(-50%,-50%) translate(${Math.round(dx)}px,${Math.round(dy)}px) scale(${k.toFixed(3)})`, opacity: 0.2 }], { duration: 550, easing: "ease-in", fill: "forwards" });
+    run.onfinish = () => { leaving = false; el.style.display = "none"; run.cancel(); flash(); };
+  };
 
 
   return {
@@ -329,30 +344,30 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
         const pill = pauseBtn.firstElementChild as HTMLElement | null;
         if (pill) pill.style.cssText += ";flex:1;justify-content:center;padding:5px 8px"; // (as wide as the way-of-working button across the dragger)
       }
-      envBtn.innerHTML = `${ENV_ICON[v.env ?? "mouse"]}<span>${ENVS.find((e) => e.id === v.env)?.label ?? "Choose"}</span>`;
+      const envHtml = `${ENV_ICON[v.env ?? "mouse"]}<span>${ENVS.find((e) => e.id === v.env)?.label ?? "Choose"}</span>`;
+      if (envBtn.dataset.html !== envHtml) { envBtn.dataset.html = envHtml; envBtn.innerHTML = envHtml; } // (only when it changed: rewritten every picture, a press on it lost its target and the click never came)
       if (dragging === null) place(v.done);
     },
     /** the question of how the person works (null: not asked now); `guess` is the one to lean on */
     ask(show: boolean, guess: Env, current: Env | null): void {
+      if (leaving) return; // (the answer is flying to the button: let it)
       card.style.display = show ? "flex" : "none";
       if (!show || card.dataset.shown === "1") return;
       card.dataset.shown = "1";
       card.replaceChildren();
       const h = document.createElement("div");
       h.style.cssText = "font-weight:700;font-size:15px";
-      h.textContent = "How will you work with the app?";
-      const sub = document.createElement("div");
-      sub.style.cssText = "opacity:.8;font-size:12.5px";
-      sub.textContent = "A page cannot tell which of a mouse and a trackpad you are using (or whether you have both), so please choose; the outlined one is my guess. You can change it later from the bar at the top.";
+      h.textContent = "How will you use the app?";
       const grid = document.createElement("div");
       grid.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px";
       for (const e of ENVS) {
         const b = document.createElement("div");
         b.dataset.guideEnv = e.id;
-        b.style.cssText = `padding:9px 10px;border-radius:12px;background:${e.id === (current ?? guess) ? "#dff1f0" : PALE};border:1.5px solid ${e.id === guess ? L.blue : "transparent"};cursor:pointer;${COLUMN};gap:2px`;
-        b.innerHTML = `<span style="font-weight:700">${e.label}</span><span style="opacity:.7;font-size:11.5px">${e.built ? e.blurb : "tips for this are coming"}</span>`;
+        b.style.cssText = `padding:12px 10px 9px;border-radius:12px;background:${e.id === (current ?? guess) ? "#dff1f0" : PALE};border:1.5px solid ${e.id === (current ?? guess) ? L.blue : "transparent"};cursor:pointer;${COLUMN};align-items:center;gap:6px;color:#2b2e33`;
+        b.innerHTML = `<span style="display:flex;height:40px;align-items:center;zoom:2">${ENV_ICON[e.id]}</span><span style="font-weight:700">${e.label}</span>`;
         b.addEventListener("click", () => {
           card.dataset.shown = "";
+          fly(card);
           on.chooseEnv(e.id);
         });
         grid.append(b);
@@ -365,7 +380,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
         card.dataset.shown = "";
         on.later();
       });
-      card.append(h, sub, grid, later);
+      card.append(h, grid, later);
     },
     /** where the tag stands on the screen (the guide keeps its pulse off it) */
     tagRect: (): DOMRect => tag.getBoundingClientRect(),

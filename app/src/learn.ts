@@ -64,13 +64,23 @@ export function createLearn(p: LearnParts) {
   addEventListener("pointerup", () => (orbit = pan = 0), { capture: true, passive: true }); // (a drag counts as one: twitches over an afternoon do not add up)
   for (const ev of ["pointerup", "pointercancel", "blur"] as const) addEventListener(ev, () => (down = false), { capture: true, passive: true });
   // what the person works with is found out, not asked: a finger or a pen says so by its first press, a wheel of fine steps is a trackpad, the rest is a mouse (the ⋯ bar's name of it can change it)
+  // a way of working found that is not the one chosen asks once, and takes the answer: each is asked about once (kept in the page's store)
+  const askedKey = "cad.learn.asked";
+  const asked = new Set<string>((() => { try { return JSON.parse(p.storage.get(askedKey) ?? "[]") as string[]; } catch { return []; } })());
+  function noticed(): void {
+    if (seen === null || progress.env === null || seen === progress.env || asked.has(seen) || !progress.on) return;
+    asked.add(seen);
+    p.storage.set(askedKey, JSON.stringify([...asked]));
+    asking = true;
+  }
   let seen: Env | null = matchMedia?.("(pointer: coarse)").matches ? "touch" : null;
-  addEventListener("pointerdown", (e) => { if (e.pointerType === "touch" || e.pointerType === "pen") seen = e.pointerType === "pen" ? "pen" : "touch"; else if (e.pointerType === "mouse" && seen === null) seen = "mouse"; }, { capture: true, passive: true });
+  addEventListener("pointerdown", (e) => { if (e.pointerType === "touch" || e.pointerType === "pen") seen = e.pointerType === "pen" ? "pen" : "touch"; else if (e.pointerType === "mouse" && seen === null) seen = "mouse"; noticed(); }, { capture: true, passive: true });
   addEventListener("wheel", (e) => {
     const we = e as WheelEvent & { wheelDeltaY?: number },
       fine = e.deltaMode === 0 && (e.deltaX !== 0 || (we.wheelDeltaY !== undefined ? we.wheelDeltaY % 120 !== 0 : !Number.isInteger(e.deltaY))); // (a wheel's notch is a whole step of 120; a trackpad's scroll is fine and often sideways too)
     if (fine && seen !== "touch" && seen !== "pen") seen = "trackpad";
     else if (!fine && seen === null) seen = "mouse";
+    noticed();
   }, { capture: true, passive: true });
   const ringOf = (level: string): RingItem[] => p.ringItems(level);
   const draw = createGuide(
@@ -104,12 +114,11 @@ export function createLearn(p: LearnParts) {
       },
       chooseEnv: (env) => chooseEnv(env),
       changeEnv() {
-        asking = true;
-        progress = { ...progress, env: null };
+        asking = !asking; // (the button opens the question and, pressed again, puts it away; the way chosen stays until another is)
       },
       later() {
         asking = false;
-        progress = { ...progress, paused: true };
+        if (progress.env === null) progress = { ...progress, paused: true };
       },
     },
   );
@@ -396,7 +405,7 @@ export function createLearn(p: LearnParts) {
         total = teachable(lessons).length;
       draw.bar({ paused: progress.paused, env: progress.env, done: learnedCount(progress, lessons), total, names: teachable(lessons).map((l) => l.name) });
       // not asked yet how the person works: ask once, after a moment, unless they put it off
-      const ask = progress.env === null && (asking || (!progress.paused && now > 1500)); // (the page cannot know which of a mouse and a trackpad is in the hand, nor whether both are plugged in: it asks, with its guess lit)
+      const ask = asking || (progress.env === null && !progress.paused && now > 1500); // (the page cannot know which of a mouse and a trackpad is in the hand, nor whether both are plugged in: it asks, with its guess lit)
       draw.ask(ask, guess(), progress.env);
       if (ask || progress.paused || !lessons.length) {
         draw.tag(null, false);
