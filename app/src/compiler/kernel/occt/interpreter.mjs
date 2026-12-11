@@ -1456,7 +1456,9 @@ const OPS = {
 
   /** Round (fillet) or bevel (chamfer) one or several lines of the target at once. ref = { a, b, mid } finds a line (or an array of them: all are done together); value is the size in mm. */
   edgeMod(op, ctx) {
-    const t = ctx.get(op.target, "solid").shape;
+    // The round is tried on a copy of the body (`in_2566`, `in_2568`): an attempt that fails can leave the body it was tried on damaged (model_99: a wall of it could no longer be made into triangles, drawn as holes, though the
+    // kernel's own check still passed it), and that body is the one the model goes on with when the round is left out, and the one kept for the steps before.
+    const t = ownCopy(ctx.get(op.target, "solid").shape);
     let v = resolve(op.value, ctx.params);
     if (!(v >= 0.01)) throw Object.assign(new Error("the size must be at least 0.01 mm: a round or chamfer of less is not made (a size that small cannot be told from none, and the kernel does not finish it)"), { final: true });
     let refs, twinNote = null;
@@ -3054,6 +3056,10 @@ function diagnose(make, refs, count, v) {
   return { culprits, largest, searched: count <= 8, total: refs.length, size: v };
 }
 
+/** A copy of a solid that shares nothing with it (its surfaces and curves are its own): what is tried on the copy cannot change the solid. */
+function ownCopy(shape) {
+  try { const c = shape.clone().translate([0, 0, 0]); return c && facesOf(c).length === facesOf(shape).length ? c : shape; } catch { return shape; }
+}
 /** OCCT in WASM can throw opaque WebAssembly.Exception objects with no message; say so plainly. */
 function describeError(e, op) {
   if (e?.detail && op?.type === "edgeMod") {

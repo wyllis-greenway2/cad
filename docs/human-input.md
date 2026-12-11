@@ -10000,3 +10000,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2567 — 2026-12-11 — question
 > how can we prevent that from happening?
+
+## in_2568 — 2026-12-11 — approval
+> yes please fix it
+(to: "Shall I build layers 1 and 2 (flag skipped or fallback steps, and refuse a pull whose result is not a sound closed solid)?")
