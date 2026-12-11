@@ -15,7 +15,7 @@ import type { AppState, Env } from "./control/state.ts";
 import { animateTo, planeView } from "./control/state.ts";
 import { doHover, doClick, doMenu, doHold, doTapAim, doMovePoint, settleAwaiting } from "./control/pointer.ts";
 import { doCut } from "./control/select.ts";
-import { bringIntoView, doPan, doWalk, doSwivel, doZoom, doLook, doHome, doResetView } from "./control/viewing.ts";
+import { bringIntoView, doPan, doWalk, doSwivel, doZoom, doLook, doHome, doFitAll, doResetView } from "./control/viewing.ts";
 import { doDragMove, doDragEnd, activeOp } from "./control/handles.ts";
 import { doSimilarRule, doGroup, doUngroup } from "./control/select.ts";
 import { doBodiesAction } from "./control/bodies.ts";
@@ -288,6 +288,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "zoom": return doZoom(s, i, env);
     case "look": return doLook(s, i, env);
     case "home": return doHome(s, env);
+    case "fitAll": return doFitAll(s, env);
     case "buildNext": return doBuildNext(s);
     case "runAction": return doRunAction(i.part && i.id.startsWith("gear:") && !s.session.click.selection.includes(i.part as never) ? { ...s, session: { ...s.session, click: { ...s.session.click, selection: [i.part as never] } } } : s, i.id, env.now); // (the icon of a gear that is only pointed at: its Edit, Helix and Mesh are for that gear, `in_864`)
     case "overrideRefusal": return overrideRefusal(s);

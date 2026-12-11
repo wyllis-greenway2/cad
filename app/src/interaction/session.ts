@@ -444,7 +444,7 @@ export const undoUser = (s: Session): Session => { const n = { ...withHistory(s,
 export const redoUser = (s: Session): Session => { const n = { ...withHistory(s, redoOn(s.history)), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };
 export const undoLast = (s: Session): Session => { const n = { ...withHistory(s, undo(s.history)), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };
 /** An operation takes back the step it made, to make it again (`takeBack`): out of the list for good while inserting, an undo otherwise. */
-export const takeBackLast = (s: Session): Session => { const n = { ...withHistory(s, takeBack(s.history)), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };
+export const takeBackLast = (s: Session, keepOld = false): Session => { const n = { ...withHistory(s, takeBack(s.history, keepOld)), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };
 /** Move the cursor of the history to any point (`dec_history_navigation`): the model is shown as it was then; the steps after it stay, to be gone back to. */
 /** Inserting on or off (`dec_insert_step`): while on, what is done before the end of the history goes in there and the steps after it are made again. */
 export const toggleInserting = (s: Session): Session => { const n = { ...withHistory(s, toggleInsert(s.history)), modeFrom: undefined, message: null }; return s.lagging ? refresh(n) : n; };

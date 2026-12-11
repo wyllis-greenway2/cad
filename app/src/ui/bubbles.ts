@@ -1,7 +1,7 @@
 // The constraint bubbles (`in_058`..`in_061`, `in_118`): a small bubble sits ON the part it belongs to (the line, the vertex, between two lines, at the angle), not next to the
 // pointer. A dimension is just its number and a little lock; any other constraint is its icon. Click the number to type a new one, click the lock to lock or unlock it, click the
 // bubble to open it (an x to delete it appears; hovering also shows it) and click again to close it. Several constraints at one spot are laid side by side. The words are in tooltips.
-import { roundedText } from "../shared/numbers.ts";
+import { roundedText, typedNumber } from "../shared/numbers.ts";
 import { bubbleCss } from "./look.ts";
 import { lengthIn, lengthText, areaText, unitName, units } from "../shared/units.ts";
 
@@ -232,11 +232,18 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
   };
 
   /** The number becomes a box you type in; Enter keeps it, Escape or clicking away puts it back. */
+  /** What was typed in a dimension's box as a size in the model's units, or null: a number, a sum, a decimal comma, and for a length a unit after it (`2in`, `20 mm`). */
+  const typedSize = (text: string, length: boolean): number | null => {
+    const m = length ? /^(.*?)\s*(mm|cm|m|in|")$/i.exec(text.trim()) : null;
+    if (m) { const n = typedNumber(m[1]!); return n === null ? null : n * ({ mm: 1, cm: 10, m: 1000, in: 25.4, '"': 25.4 } as Record<string, number>)[m[2]!.toLowerCase()]!; }
+    const n = typedNumber(text.trim());
+    return n === null ? null : length ? lengthIn(n) : n;
+  };
   const edit = (a: Annotation, e: Entry, num: HTMLElement) => {
     e.editing = true;
     const input = document.createElement("input");
-    input.type = "number";
-    input.step = "any";
+    input.type = "text"; // (a sum, a decimal comma and a unit are read: 40,5 and 20*2 and 2in; anything else is refused in view, `in_2578`)
+    input.inputMode = "decimal";
     input.value = shownNumber(a);
     input.style.cssText = "width:64px;font:600 13px system-ui,sans-serif;border:none;outline:none;background:transparent;text-align:right";
     num.replaceWith(input);
@@ -247,9 +254,9 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       if (done) return;
       done = true;
       e.editing = false;
-      const typed = Number(input.value);
-      const v = a.unit === "mm" ? lengthIn(typed) : typed; // (typed in the number system in use; the model keeps millimetres)
-      if (keep && Number.isFinite(v) && (v > 0 || (a.kind.startsWith("mate:") && v >= 0))) (a.relationId ? h.set(a.relationId, v) : h.measure(v, a.measureId));
+      const v = typedSize(input.value, a.unit === "mm"); // (a plain number is in the number system in use; the model keeps millimetres)
+      if (keep && v === null) { done = false; e.editing = true; input.style.color = "#c0392b"; input.title = "not a number: use digits, a point or comma, + - * / and brackets, and mm cm m in"; return; } // (refused where it is typed: the box stays open, `in_2578`)
+      if (keep && v !== null && (v > 0 || (a.kind.startsWith("mate:") && v >= 0))) (a.relationId ? h.set(a.relationId, v) : h.measure(v, a.measureId));
       make(a, e); // back to showing the number (a refused change leaves the old one; an accepted one is redrawn with the new)
     };
     input.addEventListener("keydown", (ev) => { ev.stopPropagation(); if (ev.key === "Enter") finish(true); else if (ev.key === "Escape") finish(false); });

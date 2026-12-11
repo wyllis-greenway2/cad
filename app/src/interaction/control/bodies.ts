@@ -44,6 +44,7 @@ export function doDeleteBody(s: AppState, ref: Ref): AppState {
   if (sc.parts[ref]?.kind !== "body") return s;
   const a = actionsFor(sc, [ref]).find((x) => x.id === "delete");
   if (!a) return s;
+  if (!a.enabled && a.why) return { ...s, session: { ...s.session, message: a.why } };
   const session = run({ ...s.session, click: { ...s.session.click, selection: [ref] } }, a.run());
   return withSession({ ...s, menu: null }, { ...session, click: { ...session.click, selection: [] } });
 }

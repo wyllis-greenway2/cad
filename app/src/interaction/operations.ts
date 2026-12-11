@@ -1,7 +1,7 @@
 // The operations that take a number (`dec_interaction_spec`): extrude a closed figure, fillet or chamfer lines of the body (one operation: one way is a fillet, the other a chamfer), move, rotate or scale the body.
 // An operation starts from the selection (the menu or a key), shows its number, and is finished by Enter or a click: that adds ONE step to the scene, so it undoes in one go.
 import { bodyOfPart } from "../operation/roundbody.ts";
-import { typedNumber } from "../shared/numbers.ts";
+import { typedNumber, appendTyped } from "../shared/numbers.ts";
 import { typedLength, units } from "../shared/units.ts";
 import type { Ref } from "../shared/ref.ts";
 import { edgeDirection, moveCentre, moveOffset } from "./gizmo.ts";
@@ -829,19 +829,21 @@ export function measuredAt(scene: Scene, op: Op | null, spot: { ref: Ref; point:
   return { ...op, dim: { base: Math.round(depth * 1e6) / 1e6, scale: 1 }, measured: got };
 }
 export const sizeShown = (op: Op): number | null => (op.dim ? op.dim.base + op.dim.scale * (valueOf(op) ?? 0) : null);
+/** Why a push / pull cannot be made, or null: a size of nothing (or less) would take the whole body away, which is refused in words, not done (`dec_edits_saturate`: a refusal for an edit that would leave nothing of the body; `in_2578`). */
+export function nothingLeft(op: Op): string | null {
+  if (op.kind !== "pushpull" || !op.dim || op.typed === "") return null; // (a typed size: the size asked for; a pull made by dragging stops where the face meets the other side)
+  const shown = sizeShown(op);
+  return shown !== null && shown <= 1e-9 ? "that size would leave nothing of the body: type a size above 0 (to take the body away, select it and press Delete)" : null;
+}
 
 export function typeOp(op: Op, key: string): Op {
-  let t = op.typed;
-  if (key === "Backspace") t = t.slice(0, -1);
-  else if (/^[0-9]$/.test(key)) t += key;
-  else if (key === "." && !t.includes(".")) t += t === "" ? "0." : ".";
-  else if (key === "-" && t === "") t = "-";
-  else if (key === "ArrowUp" || key === "ArrowDown") {
+  if (key === "ArrowUp" || key === "ArrowDown") {
     const inches = units.system === "in" && (op.unit ?? OP_UNIT[op.kind]) === "mm"; // (the same small step, in the system in use: a tenth of a millimetre, a hundredth of an inch, `in_661`)
     const step = (op.kind === "edge" ? settings.op.sizeStep : settings.op.distanceStep) * (inches ? 2.54 : 1) * (key === "ArrowUp" ? 1 : -1);
     return { ...op, typed: "", value: Math.round(((valueOf(op) ?? 0) + step) * 1e6) / 1e6 };
-  } else return op;
-  return { ...op, typed: t };
+  }
+  const t = appendTyped(op.typed, key); // (digits, a point or comma, + - * / and brackets: `12,5` is 12.5 and `10+5` is 15, `in_2578`)
+  return t === null ? op : { ...op, typed: t };
 }
 
 /** The step that does it (one command, one undo). Null while there is no number yet. */
