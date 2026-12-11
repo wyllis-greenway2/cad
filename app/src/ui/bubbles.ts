@@ -176,6 +176,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     if (a.offer) { // on offer, not made: only its icon, edged amber; a click makes it (`in_1899`)
       el.title = `${a.label}: click to apply`;
       el.dataset.guidePart = "offer"; // (the guide points at an offered constraint, `dec_learn_guide`)
+      el.dataset.guideOffer = a.offer; // (which one: `recent:snap|concentric|…`, `concentric`, `offers:all` for the "more that fit" chip)
       el.style.cssText = bubbleCss(ink.bubbleOffer, "position:absolute;left:0;top:0;cursor:pointer;height:22px;padding:0 4px;gap:0");
       const ic = document.createElement("span");
       ic.innerHTML = iconSvg(a.offer === "fixed" ? "unlock" : iconKey(a.kind)); // (Fix in place offered: an open padlock to close, `in_292`)

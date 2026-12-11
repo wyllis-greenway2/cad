@@ -382,9 +382,9 @@ export function createLearn(p: LearnParts) {
       return vis.length > 2 ? poly([...top, ...bottom]) : [];
     }
     if ("circleEdge" in t) {
-      // the line of the biggest drawn circle, and a point on it (its rightmost spot as it looks now): the click goes exactly there
+      // the line of the biggest (or smallest) drawn circle, and a point on it (its rightmost spot as it looks now): the click goes exactly there
       const cs = parts.filter((q) => q.kind === "circle" && q.origin === "drawn" && !(q as { derived?: boolean }).derived) as Circle[],
-        big = cs.sort((a, b) => b.radius - a.radius)[0];
+        big = cs.sort((a, b) => (t.circleEdge === "big" ? b.radius - a.radius : a.radius - b.radius))[0];
       const ctr = big ? sc.parts[big.center] : undefined,
         pl = big?.plane ? sc.parts[big.plane] : undefined;
       if (!big || ctr?.kind !== "corner" || pl?.kind !== "plane") return [];
@@ -491,7 +491,8 @@ export function createLearn(p: LearnParts) {
     /** each picture */
     frame(now: number): void {
       const facts = factsOf(p.state(), p.ring());
-      facts.offered = document.querySelector('[data-guide-part="offer"]') !== null;
+      facts.offered = document.querySelector('[data-guide-part="offer"][data-guide-offer*="concentric"]') !== null; // (a concentric offer stands: the snap's, the circle's own, or the one listed behind the chip)
+      facts.offersMore = document.querySelector('[data-guide-part="offer"][data-guide-offer="offers:all"]') !== null;
       if (debug)
         debug.textContent = `${JSON.stringify(facts)}\nenv ${progress.env} on ${progress.on} paused ${progress.paused} awake ${awake} quiet ${Math.round(now - lastActivity)} down ${down}\ncurrent ${current?.id ?? "-"}  next ${pick(progress, list(), facts, ctx())?.step.id ?? "-"}\n` + list().map((l) => `${progress.learned.includes(l.id) ? "L" : "."}${progress.skipped.includes(l.id) ? "S" : "."}${l.steps.filter((x) => x.when(facts)).map((x) => x.id).join(",") || "."} ${l.id}`).join("\n");
       for (const a of observe(prev, facts)) did(a);
@@ -589,8 +590,12 @@ export function createLearn(p: LearnParts) {
       let shapes: Shape[] = [];
       if (current && !thanks) // (found at once: the pointer in the world starts at the part it goes to, not at the middle of the screen until the pulse comes)
         for (const t of current.target ?? []) {
-          shapes = resolve(t);
-          if (shapes.length) break;
+          const got = resolve(t);
+          if (current.world?.kind === "pick2") shapes = [...shapes, ...got]; // (two clicks: both targets)
+          else if (got.length) {
+            shapes = got;
+            break;
+          }
         }
       const lost = !!current?.target?.length && !shapes.length; // (what it points at is not there at the moment: nothing is shown, rather than a click in free space)
       draw.pulse(now - shownAt > 350 ? shapes : [], strength(now));
