@@ -10090,3 +10090,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2583 — 2026-12-11 — directive
 > yes run the targeted checks
 (answer to the question whether to run targeted page checks on the four wrong-body and wrong-axis cases, the fastener panel's Enter and the undo of a several-body turn; taken as the go-ahead for page runs of those cases only, no test suite)
+
+## in_2584 — 2026-12-11 — directive
+> go ahead with the sketch group and pin the layers
+(answer to the question whether to do the sketch group next and to pin the 5 `layers` violations in `docs/roadmap.md`)

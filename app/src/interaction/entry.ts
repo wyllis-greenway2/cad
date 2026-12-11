@@ -128,11 +128,11 @@ export function entryOf(scene: Scene, tool: Tool | null, op: Op | null): Entry |
     const arc = arcOf(pl, tool);
     if (arc) live.push(Math.abs(arc.bulge) * Math.hypot(arc.b[0] - arc.a[0], arc.b[1] - arc.a[1], arc.b[2] - arc.a[2]));
   } else {
-    const n = lineNext(tool);
+    const n = lineNext(tool, pl);
     const a = tool.points[tool.points.length - 1]!;
-    if (n) live.push(Math.hypot(n[0] - a[0], n[1] - a[1], n[2] - a[2]));
+    if (n) { live.push(Math.hypot(n[0] - a[0], n[1] - a[1], n[2] - a[2])); const d = sub(n, a); live.push((Math.atan2(dot(d, pl.v), dot(d, pl.u)) * 180) / Math.PI); }
   }
-  return { fields: labels.map((label, i) => ({ label, value: tool.typed[i as 0 | 1] !== "" ? tool.typed[i as 0 | 1] : live[i] != null ? roundedText(live[i]!) : "", active: tool.field === i, typed: tool.typed[i as 0 | 1] !== "" })), unit: "mm", constraint: true }; // (a size typed for a figure is kept as a constraint on it, `in_384`)
+  return { fields: labels.map((label, i) => ({ label, ...(label === "Angle" ? { unit: "°" } : {}), value: tool.typed[i as 0 | 1] !== "" ? tool.typed[i as 0 | 1] : live[i] != null ? roundedText(live[i]!) : "", active: tool.field === i, typed: tool.typed[i as 0 | 1] !== "" })), unit: "mm", constraint: true }; // (a size typed for a figure is kept as a constraint on it, `in_384`)
 }
 
 /** The figure being drawn (an extrude and the other operations show their real result instead, see `frame.ts`). */

@@ -30,6 +30,7 @@ import { placements } from "../../operation/repeat.ts";
 import type { Part } from "../../operation/part.ts";
 import { runOp } from "../runop.ts";
 import { lookup, nextId, figuresOf } from "../../operation/scene.ts";
+import type { Relation } from "../../operation/scene.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { worldRef } from "../../shared/ref.ts";
 import { cutFillOf } from "../../operation/roundbody.ts";
@@ -227,6 +228,29 @@ function stayOpen(t: NonNullable<AppState["tool"]>, before: ReturnType<typeof sc
   const id = t.gear?.editing ?? t.cam?.editing ?? nextId(before, "g"), rec = after.gears?.find((g) => g.id === id);
   return rec ? (rec.spec.cam ? editCamTool(rec) : editGearTool(rec)) : null;
 }
+/** The sizes that were typed for a figure just made, as locked dimensions of it (`dec_dimensions_measure_then_lock` 5: "Enter makes the figure with the typed numbers as locked dimensions"; the padlock said so and no constraint was made, `sketch-typed-lock-is-not-a-constraint`, `in_2584`). */
+function typedLocks(before: ReturnType<typeof sceneOf>, after: ReturnType<typeof sceneOf>, t: NonNullable<AppState["tool"]>): Relation[] {
+  if (t.kind !== "rect" && t.kind !== "circle" && t.kind !== "line") return [];
+  const want = t.typed.map((x) => (x === "" ? null : typedLength(x)));
+  if (!want.some((w) => w !== null && w > 0)) return [];
+  const fresh = Object.values(after.parts).filter((p) => !(p.ref in before.parts) && p.origin === "drawn");
+  const lengthOf = (l: { a: Ref; b: Ref }): number => { const a = after.parts[l.a], b = after.parts[l.b]; return a?.kind === "corner" && b?.kind === "corner" ? Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1], a.at[2] - b.at[2]) : -1; };
+  const lines = fresh.filter((p): p is Extract<typeof p, { kind: "line" }> => p.kind === "line" && !p.derived && !p.center && !p.mid);
+  const out: Relation[] = [];
+  const used = new Set<Ref>();
+  const lock = (kind: string, ref: Ref, value: number) => out.push({ id: nextId(after, "r") + (out.length ? `_${out.length}` : ""), kind, parts: [ref], value, locked: true });
+  if (t.kind === "circle") {
+    const c = fresh.find((p): p is Extract<typeof p, { kind: "circle" }> => p.kind === "circle" && !p.derived);
+    if (c && want[0]) lock("diameter", c.ref, want[0]);
+  } else {
+    for (const w of want.slice(0, t.kind === "rect" ? 2 : 1)) {
+      if (!w || w <= 0) continue;
+      const l = lines.find((q) => !used.has(q.ref) && Math.abs(lengthOf(q) - Math.abs(w)) < 1e-6);
+      if (l) { used.add(l.ref); lock("length", l.ref, Math.abs(w)); }
+    }
+  }
+  return out;
+}
 export function commitFigure(s: AppState, fin: ReturnType<typeof finish>): AppState {
   if (!fin) {
     const fix = s.tool?.kind === "gear" ? gearFix(sceneOf(s.session), s.tool) : null; // (the number that spoils it is taken back to the nearest that makes a gear, and flashes, `in_690`)
@@ -236,8 +260,9 @@ export function commitFigure(s: AppState, fin: ReturnType<typeof finish>): AppSt
     return why ? { ...s, session: { ...s.session, message: why } } : s;
   }
   if (s.tool?.kind === "model") return startBuilding(s);
-  const next = run(s.session, fin.command);
+  let next = run(s.session, fin.command);
   if (next.message) return { ...s, session: next };
+  if (s.tool && !s.tool.cam && !s.tool.gear) for (const r of typedLocks(sceneOf(s.session), sceneOf(next), s.tool)) { const locked = run(next, { type: "addRelation", relation: { ...r, id: nextId(sceneOf(next), "r") } }); if (!locked.message) next = locked; } // (the numbers typed stay: a drag of the figure afterwards keeps them)
   const sel = fin.select.filter((r) => r in sceneOf(next).parts);
   if ((s.tool?.kind === "gear" && !s.tool.cam) || s.tool?.kind === "cam") return { ...s, session: { ...next, click: { ...next.click, selection: sel } }, tool: stayOpen(s.tool, sceneOf(s.session), sceneOf(next)), resume: null, spread: null }; // (a gear that is made keeps its box open, as the Edit tool of that gear: Update changes it, Done lets go, `in_1259`)
   // a circle drawn about another circle's centre is concentric with it
@@ -255,6 +280,7 @@ export function commitOp(s: AppState): AppState {
   const old = takesOld(s.op); // (a move, turn or scale opened again: its old step is taken out and made again, `in_2140`)
   const sess = s.op.made || old ? takeBackLast(s.session, old) : s.session; // a step made by dragging is replaced by the typed number
   const made = runOp(sess, s.op);
+  if (!made && s.op.kind === "offset") return { ...s, session: { ...sess, message: "that offset leaves nothing of the figure: it reaches past the middle, so type a smaller number" } }; // (the figure was not made, and it is said why, `in_2584`)
   if (!made) return old ? { ...s, session: { ...s.session, message: "nothing to change" }, op: null } : s;
   const next = made.session;
   if (next.message && next.history === sess.history) return old ? { ...s, session: { ...s.session, message: next.message } } : { ...s, session: next };
@@ -338,7 +364,8 @@ export function doTyped(s: AppState, key: string): AppState {
   if (t.kind === "model" && t.model?.made && !modelChanged(t)) return { ...s, tool: null }; // (nothing was changed: Done, `in_1259`)
   if (((t.kind === "gear" && t.gear?.editing && !t.cam) || (t.kind === "cam" && t.cam?.editing)) && !gearChanged(sceneOf(s.session), t)) return { ...s, tool: null }; // (nothing was changed: Done only lets go, `in_919`)
   if (t.typed.some((x) => x !== "" && typedNumber(x) === null)) return { ...s, session: { ...s.session, message: `"${t.typed.find((x) => x !== "" && typedNumber(x) === null)}" is not a number yet: finish the sum or take the last sign away` } };
-  const next = t.kind === "line" && t.typed[0] !== "" ? lineNext(t) : null; // a typed length gives the line's end
+  const plOf = sceneOf(s.session).parts[t.plane] as { kind: string; u: Vec3; v: Vec3 } | undefined;
+  const next = t.kind === "line" && (t.typed[0] !== "" || t.typed[1] !== "") ? lineNext(t, plOf?.kind === "plane" ? (plOf as never) : undefined) : null; // a typed length gives the line's end
   return commitFigure(s, finish(sceneOf(s.session), next ? { ...t, points: [t.points[0]!, next] } : t));
 }
 

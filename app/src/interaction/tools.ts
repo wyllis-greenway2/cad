@@ -201,7 +201,7 @@ export function editCamTool(rec: { id: string; plane: Ref; at: Vec3; spec: GearS
 /** The tool opened on a gear that is already made, to change its numbers (`focus`: the number the box starts at, as the helix item does, `in_693`): its plane and centre, and its numbers as they are. */
 export const editGearTool = (rec: { id: string; plane: Ref; at: Vec3; spec: GearSpec; turn?: number }, focus?: GearKey): Tool => ({ ...armTool("gear", variantOf(rec.spec)), plane: rec.plane, points: [rec.at], cursor: rec.at, gear: { internal: !!rec.spec.internal, ...(rec.spec.bevel ? { bevel: true as const } : {}), ...(isCrown(rec.spec) ? { crown: true as const } : {}), ...(rec.spec.bevel?.spiral !== undefined ? { spiral: true as const } : {}), ...(rec.spec.bevel?.facegear !== undefined ? { face: rec.spec.bevel.facegear } : {}), ...(rec.spec.worm ? { worm: true as const } : {}), ...(rec.spec.wheel ? { wheel: true as const } : {}), ...(rec.spec.rack ? { rack: true } : {}), ...(rec.spec.pulley ? { pulley: rec.spec.pulley } : {}), ...(rec.spec.sprocket ? { sprocket: true as const } : {}), ...(rec.spec.sprocket?.iso ? { iso: true as const } : {}), ...(rec.spec.cycloidal ? { cycloidal: true as const } : {}), typed: ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], field: Math.max(0, gearFields({ internal: !!rec.spec.internal, ...(rec.spec.bevel ? { bevel: true as const } : {}), ...(isCrown(rec.spec) ? { crown: true as const } : {}), ...(rec.spec.bevel?.spiral !== undefined ? { spiral: true as const } : {}), ...(rec.spec.bevel?.facegear !== undefined ? { face: rec.spec.bevel.facegear } : {}), ...(rec.spec.worm ? { worm: true as const } : {}), ...(rec.spec.wheel ? { wheel: true as const } : {}), ...(rec.spec.rack ? { rack: true } : {}), ...(rec.spec.pulley ? { pulley: rec.spec.pulley } : {}), ...(rec.spec.sprocket ? { sprocket: true as const } : {}), ...(rec.spec.sprocket?.iso ? { iso: true as const } : {}), ...(rec.spec.cycloidal ? { cycloidal: true as const } : {}) }).findIndex((f) => f.key === focus)), editing: rec.id, base: rec.spec, ...(focus ? { focus: true as const } : {}), ...(rec.turn ? { turn: rec.turn } : {}) } });
 
-export const FIELDS: Record<ToolKind, string[]> = { rect: ["Width", "Height"], circle: ["Diameter"], polygon: ["Diameter", "Edges"], line: ["Length"], arc: ["Height"], spline: [], cam: [], trim: [], gear: ["Teeth", "Module"], model: [] };
+export const FIELDS: Record<ToolKind, string[]> = { rect: ["Width", "Height"], circle: ["Diameter"], polygon: ["Diameter", "Edges"], line: ["Length", "Angle"], arc: ["Height"], spline: [], cam: [], trim: [], gear: ["Teeth", "Module"], model: [] };
 
 // ---- points on a plane ----
 export function pointOnPlane(pv: PointerView, pl: Plane): Vec3 | null {
@@ -684,16 +684,19 @@ export function gearLive(scene: Scene, t: Tool): number[] | null {
   const g = gearTarget(scene, t);
   return g ? gearFields(gearState(t)).map((f) => g.live[f.key] ?? 0) : null;
 }
-/** The next corner of a line from the last one, the cursor and a typed length (along the cursor's direction). */
-export function lineNext(t: Tool): Vec3 | null {
+/** The next corner of a line from the last one, the cursor, a typed length (along the cursor's direction) and a typed angle (in degrees from the plane's first axis, `in_2584`). */
+export function lineNext(t: Tool, pl?: Plane): Vec3 | null {
   const a = t.points[t.points.length - 1];
   const c = t.cursor;
   if (!a || !c) return null;
-  const [len] = typedValues(t);
-  if (len === null) return c;
+  const len = typedLength(t.typed[0]);
+  const ang = typedNumber(t.typed[1]);
+  if (len === null && ang === null) return c;
   const d = sub(c, a);
   const l = Math.hypot(d[0], d[1], d[2]);
-  return l < 1e-9 ? null : add(a, scale(d, Math.abs(len) / l));
+  const length = len !== null ? Math.abs(len) : l;
+  if (ang !== null && pl) { const r = (ang * Math.PI) / 180; return length < 1e-9 ? null : add(a, add(scale(pl.u, length * Math.cos(r)), scale(pl.v, length * Math.sin(r)))); }
+  return l < 1e-9 ? null : add(a, scale(d, length / l));
 }
 
 /** A circle of `r` about `c` across the normal `n`, as short lines in `out` (the wire frame of a wheel). */
@@ -1025,7 +1028,7 @@ function previewShape(scene: Scene, t: Tool, pl: Plane): Preview | null {
     return { segments: pts.slice(1).map((p, i): [Vec3, Vec3] => [pts[i]!, p]), circle: null, cursor: t.cursor };
   }
   const pts = [...t.points];
-  const nx = lineNext(t);
+  const nx = lineNext(t, pl);
   if (nx) pts.push(nx);
   return { segments: pts.slice(1).map((p, i): [Vec3, Vec3] => [pts[i]!, p]), circle: null, cursor: t.cursor };
 }

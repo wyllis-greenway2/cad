@@ -191,6 +191,8 @@ export function offsetCommand(scene: Scene, src: OffsetSource, v: number): Comma
   });
   const a = area2(corners);
   if (Math.abs(a) < 1e-6 || Math.sign(a) !== s) return null; // gone past the middle
+  // a side that now runs the other way (or has shrunk to nothing) is gone past the middle too, even when the area keeps its sign, as with a rectangle offset inward by more than half of both its sizes, `in_2584`
+  for (let i = 0; i < n; i++) { const c0 = corners[i]!, c1 = corners[(i + 1) % n]!; if ((c1[0] - c0[0]) * lines[i]!.d[0] + (c1[1] - c0[1]) * lines[i]!.d[1] <= 1e-6) return null; }
   return drawChain(scene, src.plane, corners.map((c) => liftOf(pl, c)), true).command;
 }
 
