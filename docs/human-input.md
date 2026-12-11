@@ -9979,3 +9979,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2561 — 2026-12-11 — directive
 > yes lets make the cut face shiny, also I noticed that we have lights in our world to be reflective in the body surfaces, can we have dark reflective things too to give it more contrast? So the body would reflect the lights and reflect the dark things in its reflections
+
+## in_2562 — 2026-12-11 — question
+> Also the look at this, it seems like the first drag is our system, and then is swaps to another system second drag?
+(with a screen recording, Screencast_from_2026-12-10_21-38-43.webm)
