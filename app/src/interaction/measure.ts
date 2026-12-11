@@ -203,7 +203,7 @@ function measureReportMm(scene: Scene, selection: readonly Ref[]): MeasureSectio
           if (angle < 1e-3) between.push({ label: "Distance", value: mm(Math.abs(dot(sub(p.at, q.at), m))) });
         }
       }
-      if (!between.length) { // (two holes or posts, or a hole and a flat face: from axis to axis, and from the axis to the face: the check a drilled plate needs)
+      if (!between.length || faces.some((r) => { const q = scene.parts[r] as Extract<Part, { kind: "plane" }>; return !!roundAxis(q); })) { // (two holes or posts, or a hole and a flat face: from axis to axis, and from the axis to the face: the check a drilled plate needs)
         const [p, q] = [scene.parts[faces[0]!], scene.parts[faces[1]!]] as Extract<Part, { kind: "plane" }>[];
         const [ap, aq] = [p ? roundAxis(p) : null, q ? roundAxis(q) : null];
         if (ap && aq && Math.abs(dot(ap.dir, aq.dir)) > 1 - 1e-6) {
