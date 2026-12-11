@@ -417,6 +417,44 @@ export function regionsOf(s: Scene): Regions {
       const l = around.get(halves[i]!.to)!;
       return l[(l.indexOf(halves[i]!.twin) - 1 + l.length) % l.length]!; // the first one clockwise from the way back: the face stays on its left
     };
+    // the straight-sided figures drawn on this plane that close by themselves (a rectangle or a polygon: every corner has two sides): a region inside one of them is that figure's own, even where the body is not under it (`solids-overlap-figure-unpickable`)
+    const figures = ((): V2[][] => {
+      const sides = Object.values(s.parts).filter((q): q is Extract<Part, { kind: "line" }> => q.kind === "line" && q.origin === "drawn" && !q.derived && q.plane === plRef && !q.center && !q.circle && !q.spline && !q.exact && !q.mid);
+      const bySketch = new Map<string, typeof sides>();
+      for (const q of sides) bySketch.set(q.sketch ?? "", [...(bySketch.get(q.sketch ?? "") ?? []), q]);
+      const out: V2[][] = [];
+      for (const group of bySketch.values()) {
+        const next = new Map<Ref, Ref[]>();
+        for (const q of group) { next.set(q.a, [...(next.get(q.a) ?? []), q.b]); next.set(q.b, [...(next.get(q.b) ?? []), q.a]); }
+        const done = new Set<Ref>();
+        for (const start of next.keys()) {
+          if (done.has(start)) continue;
+          const ring: Ref[] = [start];
+          let prev: Ref | null = null, cur = start, ok = true;
+          for (;;) {
+            done.add(cur);
+            const nb = next.get(cur)!;
+            if (nb.length !== 2) { ok = false; break; }
+            const to: Ref = nb[0] !== prev || nb[0] === nb[1] ? nb[0]! : nb[1]!;
+            if (to === start) break;
+            if (ring.includes(to)) { ok = false; break; }
+            ring.push(to); prev = cur; cur = to;
+          }
+          const pts = ring.map((r) => { const c = s.parts[r]; return c?.kind === "corner" ? flat(c.at) : null; });
+          if (ok && ring.length >= 3 && pts.every((x): x is V2 => !!x)) out.push(pts);
+        }
+      }
+      return out;
+    })();
+    const withinFigure = (poly: V2[]): boolean => {
+      if (!figures.length || poly.length < 3) return false;
+      const [a, b] = [poly[0]!, poly[1]!];
+      const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+      const n = Math.hypot(dx, dy) || 1;
+      const e = 1e-4 * Math.max(1, n); // (a point just inside the region, to the left of its first side: the region turns counter-clockwise)
+      const pt: V2 = [(a[0] + b[0]) / 2 - (dy / n) * e, (a[1] + b[1]) / 2 + (dx / n) * e];
+      return figures.some((f) => { let inside = false; for (let i = 0, j = f.length - 1; i < f.length; j = i++) { const [p, q] = [f[i]!, f[j]!]; if ((p[1] > pt[1]) !== (q[1] > pt[1]) && pt[0] < ((q[0] - p[0]) * (pt[1] - p[1])) / (q[1] - p[1]) + p[0]) inside = !inside; } return inside; });
+    };
     const seen = new Set<number>();
     for (let i = 0; i < halves.length; i++) {
       if (seen.has(i)) continue;
@@ -432,7 +470,7 @@ export function regionsOf(s: Scene): Regions {
       // a region the body's edges helped to close is kept only over the material of the face (`in_2455`): the air of a hole (the middle of a ring) or past the face's edge is no region; a figure closed by the drawing alone is kept wherever it is
       if (cycle.some((j) => halves[j]!.piece.curve.ref.startsWith("b/"))) {
         const tris = (materialOf ??= new Map()).get(plRef) ?? (materialOf.set(plRef, materialTris(s, pl, flat)), materialOf.get(plRef)!);
-        if (tris && !overMaterial(poly, area, tris)) continue;
+        if (tris && !overMaterial(poly, area, tris) && !withinFigure(poly)) continue;
       }
       res.faces.push({ origin: "drawn", movable: true, ref: mkRef(`d/loop@${[...loop].map((r) => r.slice(2)).sort().join("+")}`), kind: "face", plane: plRef, loop, corners, pieces: true });
     }

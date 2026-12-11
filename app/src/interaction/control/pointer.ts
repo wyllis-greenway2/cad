@@ -43,6 +43,7 @@ import { projector, nearTolMm } from "../camera.ts";
 import { settings } from "../../shared/settings.ts";
 import { cutGhosts, ghostHit } from "../cutghost.ts";
 import { planeOf, objectOf } from "../objects.ts";
+import { withGroups } from "../groupsel.ts";
 import type { AppState, Env, MenuItem } from "./state.ts";
 import { paneAt } from "../panes.ts";
 import type { WorldName } from "../panes.ts";
@@ -893,7 +894,7 @@ function doClickSelect(base: AppState, i: Extract<Intent, { type: "click" }>, en
     // two: the whole body when there is one under the click, from whatever part of it, a figure drawn on its face too (`in_1387`); the view does not turn
     const under = selectable.find((r) => sc.parts[r]?.origin === "body") ?? selectable[0];
     const o = under ? objectOf(sc, under) : undefined;
-    const took = o ? withSession(base, { ...sess, click: { selection: [o], spot: sess.click.spot }, message: null }) : base;
+    const took = o ? withSession(base, { ...sess, click: { selection: withGroups(sc, [o]), spot: sess.click.spot }, message: null }) : base; // (a body that is in a group takes the whole outermost group with it, as a click on a member does, `in_257`, `bodies-06`)
     return o && sc.parts[o]?.kind === "body" ? { ...took, consFor: o } : took; // (a double click on a body: its constraints icon is offered in the bar, `in_1160`)
   }
   if (!onePlane && bodyFirst && count >= 3) return withSession(base, { ...sess, click: { selection: [selectable[0]!], spot: sess.click.spot }, message: null }); // three on a point or a line: only that part again (the second click had taken the object)

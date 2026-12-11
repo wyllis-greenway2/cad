@@ -76,6 +76,19 @@ function bodySection(scene: Scene, body: Extract<Part, { kind: "body" }>, title:
   return { title, lines };
 }
 
+
+/** The axis of a round face (a hole or a post): a point on it and its direction. */
+function roundAxis(p: Extract<Part, { kind: "plane" }>): { at: Vec3; dir: Vec3 } | null {
+  const c = p.curved ?? (p.round && p.radius ? { axis: p.round.axis, dir: p.round.dir, center: p.round.center } : null);
+  if (!c) return null;
+  return { at: c.center, dir: normalize(c.dir ?? (c.axis === 0 ? [1, 0, 0] : c.axis === 1 ? [0, 1, 0] : [0, 0, 1])) };
+}
+/** The part of a vector that is across a direction. */
+const across = (v: Vec3, dir: Vec3): Vec3 => sub(v, [dir[0] * dot(v, dir), dir[1] * dot(v, dir), dir[2] * dot(v, dir)]);
+const xyz = (v: Vec3): string => `${r2(Math.abs(v[0]))}, ${r2(Math.abs(v[1]))}, ${r2(Math.abs(v[2]))} mm`;
+/** The centre of a round edge (a rim): where its axis cuts its plane. */
+const rimCentre = (scene: Scene, p: Line): Vec3 | null => (p.circle ? p.circle.center : p.center ? pointOf(lookup(scene), p.center) : null);
+
 /** The length of an edge, mm: a straight one by its ends, a curved one along its curve (found from the points it is drawn through, so a hair short). */
 function edgeLength(scene: Scene, p: Line): number | null {
   const get = lookup(scene);
@@ -190,7 +203,19 @@ function measureReportMm(scene: Scene, selection: readonly Ref[]): MeasureSectio
           if (angle < 1e-3) between.push({ label: "Distance", value: mm(Math.abs(dot(sub(p.at, q.at), m))) });
         }
       }
-      out.push({ title: "Between the two faces", lines: between });
+      if (!between.length) { // (two holes or posts, or a hole and a flat face: from axis to axis, and from the axis to the face: the check a drilled plate needs)
+        const [p, q] = [scene.parts[faces[0]!], scene.parts[faces[1]!]] as Extract<Part, { kind: "plane" }>[];
+        const [ap, aq] = [p ? roundAxis(p) : null, q ? roundAxis(q) : null];
+        if (ap && aq && Math.abs(dot(ap.dir, aq.dir)) > 1 - 1e-6) {
+          const off = across(sub(aq.at, ap.at), ap.dir);
+          between = length(off) < 1e-6 ? [{ label: "Axes", value: "the same axis" }] : [{ label: "Centre to centre", value: mm(length(off)) }, { label: "Along X, Y, Z", value: xyz(off) }];
+        } else if (ap && aq) between = [{ label: "Angle between the axes", value: `${r2(deg(Math.acos(Math.min(1, Math.abs(dot(ap.dir, aq.dir))))))}°` }];
+        else if ((ap || aq) && p && q) {
+          const [r, f] = ap ? [ap, q] : [aq!, p];
+          if (f.u && f.v && !f.curved && !f.round) { const n = normalize(cross(f.u, f.v)); if (Math.abs(dot(n, r.dir)) < 1e-6) between = [{ label: "Axis to the face", value: mm(Math.abs(dot(sub(r.at, f.at), n))) }]; }
+        }
+      }
+      if (between.length) out.push({ title: "Between the two faces", lines: between });
     }
   } else if (faces.length > 2) {
     const area = faces.reduce((s, r) => s + areaOf(scene, scene.parts[r]!), 0);
@@ -202,7 +227,13 @@ function measureReportMm(scene: Scene, selection: readonly Ref[]): MeasureSectio
     const [da, db, ma, mb] = [edgeDir(scene, a), edgeDir(scene, b), midOf(scene, a), midOf(scene, b)];
     const lines: MeasureLine[] = [];
     if (da && db && !a.circle && !b.circle && !a.center && !b.center) lines.push({ label: "Angle between them", value: `${r2(deg(Math.acos(Math.min(1, Math.abs(dot(da, db))))))}°` });
-    if (ma && mb) lines.push({ label: "Middle to middle", value: mm(length(sub(ma, mb))) });
+    const [ca, cb] = [rimCentre(scene, a), rimCentre(scene, b)];
+    if (ca && cb) { // (two rims: from centre to centre; the middle of a rim is no point of it)
+      lines.push({ label: "Centre to centre", value: mm(length(sub(cb, ca))) }, { label: "Along X, Y, Z", value: xyz(sub(cb, ca)) });
+    } else if ((ca || cb) && (da || db)) { // (a rim and a straight edge: from the rim's centre to the edge's line)
+      const c = (ca ?? cb)!, e = ca ? b : a, d = ca ? db : da, o = pointOf(lookup(scene), e.a);
+      if (d && o) lines.push({ label: "Centre to the edge", value: mm(length(across(sub(c, o), d))) });
+    } else if (ma && mb && !a.circle && !b.circle && !a.center && !b.center) lines.push({ label: "Middle to middle", value: mm(length(sub(ma, mb))) });
     if (lines.length) out.push({ title: "Between the two edges", lines });
   } else if (edges.length > 2) {
     const total = edges.reduce((s, r) => s + (edgeLength(scene, scene.parts[r] as Line) ?? 0), 0);

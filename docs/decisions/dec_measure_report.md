@@ -56,6 +56,8 @@ depends_on:
 
 **Not done (later, each needing its own approval):** the place of the nearest points; the perimeter of a face; the length of a chain of edges in one go; overhang checks for printing; a copy of the report as text; the units in inches.
 
+**Holes and rims (`in_2626`, `gaps-10`).** Two holes or posts (round faces with parallel axes) report "Centre to centre" with its X, Y, Z parts (an empty "Between the two faces" heading is never shown); a hole and a flat face parallel to its axis report "Axis to the face"; two rims report centre to centre; a rim and a straight edge report "Centre to the edge". "Middle to middle" stays for two straight edges only, since the middle of a full circle is no point of it.
+
 ## Rationale
 
 The tape measure answered one question (what two faces are to each other) and only for faces of two bodies. A person measuring a part to print it wants the size, the volume and weight, and the length of the edge in front of them, whatever they select, so the report follows the selection instead of being a mode of faces. It is made of numbers the model already has (the bodies' volumes and boxes, the faces' meshes, the corners), so nothing new is stored; the density is the one new setting, and the line says what it assumed.

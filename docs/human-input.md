@@ -10254,3 +10254,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2625 — 2026-12-11 — approval
 > yes run the targeted checks
 (answer to the question whether to run targeted page checks on the left-out round, the refused new round and the Join corners offer of Handoff 2161)
+
+## in_2626 — 2026-12-11 — approval
+> go ahead with those four
+(go-ahead for the four untouched majors named in the AI's last message: bodies-06, solids-overlap-figure-unpickable, gaps-10, gaps-11)

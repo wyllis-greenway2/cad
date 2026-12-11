@@ -74,6 +74,8 @@ export function exportDialog(s: Session, o0: Partial<ExportOptions>): Dialog {
     fields.push({ id: "name", label: "File name", type: "text", value: o.name || "model", note: ".json is added. It holds the model's history and the state of the page (the view, the selection, what the kernel answered, the last things done), so a problem can be looked into from this one file" });
     return { title: "Export", ok: "Export", fields };
   }
+  const behind = stepsBehind(s);
+  if (behind) fields.push({ id: "behind", label: "Rolled back", type: "text", readonly: true, value: `${behind} later step${behind === 1 ? " is" : "s are"} not in this file`, note: "the history is gone back from its last step; the file holds the model as it is shown. Go to the last step in the History to export the whole model" });
   if (!flat) {
     const total = bodyIds(s).length;
     fields.push({ id: "what", label: "What", type: "choice", value: o.what, choices: [
@@ -99,6 +101,14 @@ export function exportDialog(s: Session, o0: Partial<ExportOptions>): Dialog {
 
 /** The file (or the zip of files) the options ask for. */
 export async function exportWith(s: Session, kernel: Kernel, o0: Partial<ExportOptions>): Promise<FileOutcome> {
+  const r = await exportMade(s, kernel, o0);
+  const behind = stepsBehind(s);
+  // a model that is rolled back is exported as it is shown: said, so that a part that is not the whole one is not sent on unknowingly (`gaps-11`)
+  return r.ok && behind && fitExport(s, o0).format !== "project" ? { ...r, message: `${r.message}. Careful: the history is rolled back, ${behind} later step${behind === 1 ? " is" : "s are"} not in this file` } : r;
+}
+/** How many steps lie after the cursor of the history (undone or gone back from): what a file of the model as it is shown leaves out. */
+const stepsBehind = (s: Session): number => Math.max(0, s.history.commands.length - s.history.cursor);
+async function exportMade(s: Session, kernel: Kernel, o0: Partial<ExportOptions>): Promise<FileOutcome> {
   const o = fitExport(s, o0);
   const base = o.name || (FLAT_KINDS.has(o.format) ? "sketch" : "model");
   if (o.format === "project") return { ok: false, error: "a project is written by the page, which knows its own state" } as FileOutcome;
