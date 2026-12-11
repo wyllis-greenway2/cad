@@ -405,21 +405,21 @@ export function refresh(s: Session): Session {
   snapshots[h.cursor] = scene;
   const now = withHistory(s, { ...h, scene, snapshots }, s.message);
   // the answer for the last step has come and it could not be made: it is taken back (it was shown before the answer came), and the reason says why
-  const failed = !now.outcome.kernel?.stale ? (s.checkSteps ?? []).find((id) => now.outcome.errors[id]) : undefined;
+  const failed = !now.outcome.kernel?.stale ? (s.checkSteps ?? []).find((id) => now.outcome.errors[id] || now.outcome.skipped?.[id]) : undefined;
   const last = h.commands[h.cursor - 1];
   const badGear = !now.outcome.kernel?.stale && last && (last.type === "gear" || last.type === "setGear" || last.type === "batch") ? now.history.scene.steps.find((st) => typeof st.params.gear === "string" && now.outcome.errors[st.id])?.id : undefined;
   const spiralAgain = badGear && last ? coneRetry(now.history.scene, last, badGear, now.outcome.errors[badGear] ?? "") : null; // (a spiral bevel gear the kernel could not cut: the next place of its cones is tried, `spiralretry.ts`)
   if (spiralAgain) return run(refresh({ ...withHistory(s, undo(h)), checkSteps: undefined, fallback: undefined }), spiralAgain);
   if (failed) {
     const back = refresh({ ...withHistory(s, undo(h)), checkSteps: undefined, fallback: undefined });
-    const again = last ? coneRetry(now.history.scene, last, failed, now.outcome.errors[failed] ?? "") : null;
+    const again = last ? coneRetry(now.history.scene, last, failed, now.outcome.errors[failed] ?? now.outcome.skipped?.[failed] ?? "") : null;
     if (again) return run(back, again);
     if (s.fallback) {
       const made = run(back, s.fallback);
       const corner = s.fallback.type === "addStep" && s.fallback.step.type === "edgeMod"; // (a fillet or chamfer made with the edges at its corner, `in_379`)
       if (corner ? made.history.scene.steps.length > back.history.scene.steps.length : !made.message) return { ...made, message: corner ? made.message ?? "the kernel could not round that edge alone: it was made together with the edges that meet it at a corner" : "the step that made this face could not take that size: a push / pull was added instead" };
     }
-    return { ...back, message: plainError(now.outcome.errors[failed]) ?? "that could not be made", conflict: stepProblem(back, now, failed) ?? back.conflict };
+    return { ...back, message: plainError(now.outcome.errors[failed] ?? now.outcome.skipped?.[failed]) ?? "that could not be made", conflict: stepProblem(back, now, failed) ?? back.conflict };
   }
   const fresh = !now.outcome.kernel?.stale;
   // the extrusions made before the answer came: now it is known whether they cut, stand apart or join, and the steps keep it (`in_295`, `in_412`)

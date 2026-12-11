@@ -10246,3 +10246,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2623 — 2026-12-11 — approval
 > Do piece 1 and 2 together, scratch model for the practice part
 (answer to the offer in the AI's last message: piece 1 = go back to the step by undo/redo; piece 2 = a practice part built from fixed numbers; the practice part goes in a scratch project of its own)
+
+## in_2624 — 2026-12-11 — approval
+> yes run the targeted checks
+(answer to the question whether to run targeted page checks on the left-out round, the refused new round and the Join corners offer of Handoff 2161)
