@@ -13,6 +13,7 @@ import { scene } from "./interaction/session.ts";
 import { normalOfPlane } from "./operation/part.ts";
 import type { Plane, Curved } from "./operation/part.ts";
 import { createGuide, type Shape } from "./ui/guide.ts";
+import { drawWorld, type WorldFrame } from "./ui/guideworld.ts";
 import type { RingItem } from "./ui/ring.ts";
 import { settings } from "./shared/settings.ts";
 import type { Vec3 } from "./math/vec.ts";
@@ -56,8 +57,7 @@ export function createLearn(p: LearnParts) {
   addEventListener("pointerup", () => (orbit = pan = 0), { capture: true, passive: true }); // (a drag counts as one: twitches over an afternoon do not add up)
   for (const ev of ["pointerup", "pointercancel", "blur"] as const) addEventListener(ev, () => (down = false), { capture: true, passive: true });
   // what the person works with is found out, not asked: a finger or a pen says so by its first press, a wheel of fine steps is a trackpad, the rest is a mouse (the ⋯ bar's name of it can change it)
-  let seen: Env | null = matchMedia?.("(pointer: coarse)").matches ? "touch" : null,
-    firstAt = performance.now();
+  let seen: Env | null = matchMedia?.("(pointer: coarse)").matches ? "touch" : null;
   addEventListener("pointerdown", (e) => { if (e.pointerType === "touch" || e.pointerType === "pen") seen = e.pointerType === "pen" ? "pen" : "touch"; else if (e.pointerType === "mouse" && seen === null) seen = "mouse"; }, { capture: true, passive: true });
   addEventListener("wheel", (e) => {
     const we = e as WheelEvent & { wheelDeltaY?: number },
@@ -91,6 +91,9 @@ export function createLearn(p: LearnParts) {
         thanks = null;
         if (progress.paused && k < teachable(list()).length) progress = { ...progress, paused: false }; // (a mark moved is a wish to learn from there)
       },
+      demo: () => {
+        progress = { ...progress, demo: progress.demo === "world" ? "stage" : "world" };
+      },
       chooseEnv: (env) => chooseEnv(env),
       changeEnv() {
         asking = true;
@@ -103,12 +106,6 @@ export function createLearn(p: LearnParts) {
     },
   );
   const guess = (): Env => seen ?? "mouse";
-  /** the way of working is taken from what was seen, once there is something to go on (a press or a wheel), or after a few seconds as a mouse */
-  const detect = (now: number): void => {
-    if (progress.env === null && !asking && !progress.paused) {
-      if (seen !== null || now - firstAt > 4000) chooseEnv(guess());
-    } else if (progress.env === "mouse" && seen === "trackpad" && progress.learned.length === 0) chooseEnv("trackpad"); // (a trackpad's scroll shows after a mouse was thought: nothing is learned yet, so it is changed)
-  };
   function chooseEnv(env: Env): void {
     const built = ENVS.find((e) => e.id === env)?.built ?? false;
     asking = false;
@@ -239,6 +236,37 @@ export function createLearn(p: LearnParts) {
     return [];
   };
 
+  /** where the model is and where a drawing would go, for the gesture drawn in the world */
+  const worldFrame = (shapes: readonly Shape[]): WorldFrame => {
+    const s = p.state(),
+      { w, h } = p.viewSize(),
+      pg = p.host.getBoundingClientRect(),
+      pj = projector(s.cam, w, h),
+      at = (q: Vec3): P2 => {
+        const a = pj.project(q);
+        return [a[0] + pg.left, a[1] + pg.top];
+      },
+      sc = scene(s.session),
+      face = Object.values(sc.parts).filter((q): q is Plane => q.kind === "plane" && !!q.face && q.origin !== "body").pop(),
+      axes: Record<string, Vec3> = { X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] },
+      r = s.cam.distance * 0.14,
+      tg = s.cam.target;
+    let o: Vec3, u: Vec3, v: Vec3;
+    if (face && p.state().tool?.kind === "circle") ({ at: o, u, v } = face);
+    else {
+      u = axes[s.world[0]!]!;
+      v = axes[s.world[1]!]!;
+      o = [u[0] !== 0 || v[0] !== 0 ? tg[0] : 0, u[1] !== 0 || v[1] !== 0 ? tg[1] : 0, u[2] !== 0 || v[2] !== 0 ? tg[2] : 0];
+    }
+    const ring = Array.from({ length: 49 }, (_, i) => {
+      const t = (i / 48) * Math.PI * 2;
+      const m = (k: 0 | 1 | 2) => o[k] + (u[k] * Math.cos(t) + v[k] * Math.sin(t)) * r;
+      return [m(0), m(1), m(2)] as Vec3;
+    });
+    const l = ring.map(at);
+    return { w, h, center: at(tg), size: Math.min(w, h) * 0.4, circle: l.every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])) ? l : null, shapes };
+  };
+
   return {
     on: (): boolean => progress.on,
     /** the ⋯ list's Learn mode */
@@ -284,10 +312,9 @@ export function createLearn(p: LearnParts) {
       }
       const lessons = list(),
         total = teachable(lessons).length;
-      draw.bar({ paused: progress.paused, env: progress.env, done: learnedCount(progress, lessons), total, names: teachable(lessons).map((l) => l.name) });
+      draw.bar({ paused: progress.paused, demo: progress.demo, env: progress.env, done: learnedCount(progress, lessons), total, names: teachable(lessons).map((l) => l.name) });
       // not asked yet how the person works: ask once, after a moment, unless they put it off
-      detect(now);
-      const ask = progress.env === null && asking; // (the card only when the person asks to change it)
+      const ask = progress.env === null && (asking || (!progress.paused && now > 1500)); // (the page cannot know which of a mouse and a trackpad is in the hand, nor whether both are plugged in: it asks, with its guess lit)
       draw.ask(ask, guess(), progress.env);
       if (ask || progress.paused || !lessons.length) {
         draw.tag(null, false);
@@ -310,7 +337,8 @@ export function createLearn(p: LearnParts) {
         shownAt = now;
       }
       const shown = thanks?.lesson ?? current;
-      draw.tag(shown ? { id: shown.id, title: shown.title, say: shown.say, demo: shown.demo, thanks: !!thanks, at: progress.tag } : null, !!shown);
+      const inWorld = progress.demo === "world" && !!shown?.world;
+      draw.tag(shown ? { id: shown.id, title: shown.title, say: shown.say, demo: shown.demo, stage: !inWorld, thanks: !!thanks, at: progress.tag } : null, !!shown);
       draw.stage(now - shownAt);
       let shapes: Shape[] = [];
       if (current && !thanks && now - shownAt > 350)
@@ -319,6 +347,7 @@ export function createLearn(p: LearnParts) {
           if (shapes.length) break;
         }
       draw.pulse(shapes, strength(now));
+      draw.world(current && !thanks && inWorld && current.world ? drawWorld(current.world, worldFrame(shapes), now - shownAt) : null);
     },
   };
 }

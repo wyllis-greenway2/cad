@@ -35,6 +35,6 @@ alternative_to:
 
 ## Not built yet
 
-- Guides for a **trackpad, a touch screen and a pen** (the question is asked; the others say their tips are coming and pause the guide). `ui/guidedemo.ts` draws the mouse; a hand for each of the others is the next piece.
+- Guides for a **touch screen and a pen** (the question is asked; they say their tips are coming and pause the guide). The trackpad has its own set (`TRACKPAD` in `lessons.ts`). The gesture is drawn in the world (`ui/guideworld.ts`) by default and in a box on the tag as the other way (the bar's ◎ / ▣).
 - The pulse over the side and the rim reads the body as **one round column** (`learn.ts` `column`); another body gets a tag with no pulse.
 - **Not seen in a page yet** (`in_2579` asked; no page check has been asked for).

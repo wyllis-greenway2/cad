@@ -7,11 +7,12 @@ export interface Progress {
   env: Env | null;
   /** learn mode (the "..." menu's toggle): off, the guide is not on the page at all */ on: boolean;
   /** the Pause / Start button of the bar: on but quiet */ paused: boolean;
+  /** how the gesture is shown: drawn over the model (`world`), or in a box on the tag (`stage`) */ demo: "world" | "stage";
   learned: string[];
   /** put away with the x: not shown again until the bar is dragged back over it */ skipped: string[];
   /** where the person put the tag (it comes back there) */ tag: { x: number; y: number } | null;
 }
-export const fresh = (): Progress => ({ env: null, on: true, paused: false, learned: [], skipped: [], tag: null });
+export const fresh = (): Progress => ({ env: null, on: true, paused: false, demo: "world", learned: [], skipped: [], tag: null });
 
 export function load(raw: string | null): Progress {
   if (!raw) return fresh();
@@ -23,6 +24,7 @@ export function load(raw: string | null): Progress {
       env: o.env === "mouse" || o.env === "trackpad" || o.env === "touch" || o.env === "pen" ? o.env : null,
       on: typeof o.on === "boolean" ? o.on : base.on,
       paused: typeof o.paused === "boolean" ? o.paused : base.paused,
+      demo: o.demo === "stage" ? "stage" : "world",
       learned: list(o.learned),
       skipped: list(o.skipped),
       tag: o.tag && typeof o.tag.x === "number" && typeof o.tag.y === "number" ? { x: o.tag.x, y: o.tag.y } : null,

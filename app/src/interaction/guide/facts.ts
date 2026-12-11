@@ -38,6 +38,7 @@ export const ACTIONS = {
   "view.orbit": { how: "emitted", where: "the orbit intent (a drag of the view), counted in `learn.ts`" },
   "view.pan": { how: "emitted", where: "intents: pan" },
   "view.zoom": { how: "emitted", where: "the zoom intent" },
+  "view.free": { how: "observed", where: "the view leaves a flat view square to a plane" },
   "plane.chosen": { how: "observed", where: "the view turns square to a plane (a click on a pane, the X Y Z buttons)" },
   "ring.open": { how: "observed", where: "the ring opens" },
   "ring.sketch": { how: "observed", where: "the ring shows the Sketch group" },
@@ -71,6 +72,7 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   const up = (a: number, b: number) => b > a;
   if (!prev.ring.open && cur.ring.open) out.push("ring.open");
   if (!prev.straight && cur.straight) out.push("plane.chosen");
+  if (prev.straight && !cur.straight) out.push("view.free");
   if (cur.ring.open && cur.ring.level === "sketch" && !(prev.ring.open && prev.ring.level === "sketch")) out.push("ring.sketch");
   if (cur.tool === "circle" && prev.tool !== "circle") out.push("tool.circle");
   if (up(prev.circles, cur.circles)) out.push("circle.drawn");

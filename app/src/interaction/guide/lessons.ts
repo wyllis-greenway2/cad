@@ -6,7 +6,7 @@ import type { ActionId, Facts } from "./facts.ts";
 export type Env = "mouse" | "trackpad" | "touch" | "pen";
 export const ENVS: readonly { id: Env; label: string; blurb: string; built: boolean }[] = [
   { id: "mouse", label: "Mouse", blurb: "a mouse with a wheel", built: true },
-  { id: "trackpad", label: "Trackpad", blurb: "a laptop's trackpad", built: false },
+  { id: "trackpad", label: "Trackpad", blurb: "a laptop's trackpad", built: true },
   { id: "touch", label: "Touch screen", blurb: "a phone or a tablet", built: false },
   { id: "pen", label: "Pen or stylus", blurb: "a pen on a tablet or a screen", built: false },
 ];
@@ -22,6 +22,8 @@ export type Target =
   | { rim: true } // the edge round the top of the body
   | { mover: "arrows" | "turns" } // the mover orb's straight or curved arrows
 
+/** the gesture shown in the world itself (`ui/guideworld.ts`): a ghost pointer and arrows drawn over the real model, by what the lesson is about; `label` is the little caption beside it */
+export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "rightclick" | "circle" | "pull" | "keys"; label?: string; keys?: readonly string[] }
 export type Button = "left" | "right" | "middle";
 /** the gesture shown on the little stage (240 x 132): where the pointer goes (t from 0 to 1, x, y), which button is down, the wheel, and the picture beside it */
 export interface Demo {
@@ -53,6 +55,7 @@ export interface Lesson {
   after?: readonly string[];
   target?: readonly Target[];
   demo: Demo;
+  /** the same gesture drawn over the real model; without it the little stage is used */ world?: WorldAnim;
   /** not shown yet: what the page lacks before it can be taught */ missing?: string;
 }
 
@@ -64,6 +67,7 @@ const still = (x: number, y: number): Demo["track"] => [[0, x, y], [1, x, y]];
 export const MOUSE: readonly Lesson[] = [
   {
     id: "orbit",
+    world: { kind: "orbit", label: "hold the left button and drag" },
     name: "Rotate the view",
     title: "Rotate the view",
     say: "Hold the left button on an empty spot and drag.",
@@ -73,6 +77,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "pan",
+    world: { kind: "pan", label: "hold the middle button and drag" },
     name: "Pan the view",
     title: "Pan the view",
     say: "Hold the middle button (the wheel) and drag. Shift + the right button does the same.",
@@ -82,6 +87,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "zoom",
+    world: { kind: "zoom", label: "roll the wheel" },
     name: "Zoom the view",
     title: "Zoom",
     say: "Roll the mouse wheel: forward to come closer, back to go away.",
@@ -91,6 +97,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "plane",
+    world: { kind: "click", label: "click" },
     name: "Choose a sketch plane",
     title: "Choose a plane to sketch on",
     say: "Click one of the little panes by the origin. The view turns square to it.",
@@ -101,6 +108,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "ring",
+    world: { kind: "rightclick", label: "right-click" },
     name: "Open the circle menu",
     title: "Open the circle menu",
     say: "Right-click on an empty spot. Every tool is in the ring that opens.",
@@ -110,6 +118,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "sketch",
+    world: { kind: "click", label: "click" },
     name: "Open Sketch",
     title: "Open Sketch",
     say: "In the ring, click the pencil.",
@@ -120,6 +129,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "circleTool",
+    world: { kind: "click", label: "click" },
     name: "Pick Circle",
     title: "Pick Circle",
     say: "Click the circle.",
@@ -130,6 +140,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "drawCircle",
+    world: { kind: "circle", label: "click the middle, then click out" },
     name: "Draw a circle",
     title: "Draw a circle",
     say: "Click where the middle goes, move out, and click again to set the size. You can also type the diameter.",
@@ -138,7 +149,18 @@ export const MOUSE: readonly Lesson[] = [
     demo: { track: [[0, 60, 90], [0.2, 100, 66], [0.3, 100, 66], [0.65, 140, 66], [1, 140, 66]], hold: [{ from: 0.25, to: 0.33, button: "left" }, { from: 0.68, to: 0.76, button: "left" }], scene: { kind: "circle" } },
   },
   {
+    id: "view3d",
+    name: "Look at it in 3D",
+    title: "Turn the view into 3D",
+    say: "The view is flat on the sketch. Hold the left button on an empty spot and drag a little, to see the circle in 3D. Then it can be pulled into a solid.",
+    done: ["view.free", "region.picked", "extrude.made"],
+    when: (f) => f.circles >= 1 && f.straight && !f.region && !f.arrow && steps(f, "extrude") === 0,
+    world: { kind: "orbit", label: "drag out of the flat view" },
+    demo: { track: [[0, 80, 80], [0.15, 80, 80], [0.75, 150, 50], [1, 150, 50]], hold: [{ from: 0.15, to: 0.75, button: "left" }], scene: { kind: "cube", move: "orbit" } },
+  },
+  {
     id: "region",
+    world: { kind: "click", label: "click inside" },
     name: "Pick the inside of a sketch",
     title: "Pick the circle",
     say: "Put the Circle tool away (Esc), then click inside the circle. It lights up, and an arrow appears.",
@@ -149,6 +171,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "extrude",
+    world: { kind: "pull", label: "drag away" },
     name: "Extrude",
     title: "Pull it into a solid",
     say: "Drag the arrow away from the sketch. Click on an empty spot to finish.",
@@ -159,6 +182,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "diameter",
+    world: { kind: "pull", label: "drag out or in" },
     name: "Change the diameter",
     title: "Change the diameter",
     say: "Click the side of the cylinder, then drag its arrow out to widen it or in to narrow it.",
@@ -169,6 +193,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "rim",
+    world: { kind: "pull", label: "out: round, in: chamfer" },
     name: "Round or chamfer an edge",
     title: "Round or chamfer the top edge",
     say: "Click the edge round the top, then drag its arrow out for a round, or in for a chamfer.",
@@ -179,6 +204,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "faceSketch",
+    world: { kind: "click", label: "click the side" },
     name: "Sketch on a face",
     title: "Start a sketch on the side",
     say: "Click the side of the cylinder, then choose Sketch in the bar that appears.",
@@ -189,6 +215,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "faceCircle",
+    world: { kind: "circle", label: "click the middle, then click out" },
     name: "Draw on the face",
     title: "Draw another circle",
     say: "Right-click, open Sketch, pick Circle, and draw a small circle on the face.",
@@ -198,6 +225,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "through",
+    world: { kind: "pull", label: "drag into the body" },
     name: "Extrude through",
     title: "Extrude it through the side",
     say: "Click inside the new circle, then drag its arrow into the cylinder, past the other side.",
@@ -208,6 +236,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "history",
+    world: { kind: "click", label: "click" },
     name: "Open the history",
     title: "Open the history",
     say: "Click the History icon at the upper left. Every step you made is listed there.",
@@ -219,6 +248,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "rename",
+    world: { kind: "click", label: "double-click the name" },
     name: "Rename a step",
     title: "Rename the sketch",
     say: "Double-click the name of a sketch or a body in the history and type a new one.",
@@ -229,6 +259,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "editNumber",
+    world: { kind: "click", label: "click" },
     name: "Edit a sketch",
     title: "Change the sketch's size",
     say: "Click the pencil on a step in the history, type a bigger number and press Enter. The body follows.",
@@ -239,6 +270,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "undo",
+    world: { kind: "keys", keys: ["Ctrl", "Z"] },
     name: "Undo",
     title: "Undo",
     say: "Press Ctrl + Z to take the last thing back.",
@@ -248,6 +280,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "redo",
+    world: { kind: "keys", keys: ["Ctrl", "Y"] },
     name: "Redo",
     title: "Redo",
     say: "Press Ctrl + Y to bring it back.",
@@ -258,6 +291,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "move",
+    world: { kind: "pull", label: "drag an arrow" },
     name: "Move a body",
     title: "Move the body",
     say: "Click the body to pick it. Drag one arrow to slide along that axis. Shift-click two arrows, then drag, to slide in their plane.",
@@ -268,6 +302,7 @@ export const MOUSE: readonly Lesson[] = [
   },
   {
     id: "turn",
+    world: { kind: "pull", label: "drag a curved arrow" },
     name: "Rotate a body",
     title: "Rotate the body",
     say: "With the body picked, drag a curved arrow to turn it about that axis.",
@@ -279,5 +314,25 @@ export const MOUSE: readonly Lesson[] = [
   },
 ];
 
+/** the same lessons for a laptop's trackpad: what the hands do differs in the view (orbit, pan, zoom) and in the right click; the rest of the gestures are the same press and drag. The demonstrations have no mouse drawn. */
+const TRACKPAD: readonly Lesson[] = MOUSE.map((l): Lesson => {
+  const flat = (d: Demo): Demo => ({ track: d.track, scene: d.scene });
+  switch (l.id) {
+    case "orbit":
+      return { ...l, say: "Press the trackpad down on an empty spot with one finger and drag, without letting go (or tap, then press and drag).", world: { kind: "orbit", label: "press and drag with one finger" }, demo: flat(l.demo) };
+    case "pan":
+      return { ...l, say: "Slide two fingers on the trackpad, as you would scroll a page.", world: { kind: "pan", label: "slide two fingers" }, demo: flat(l.demo) };
+    case "zoom":
+      return { ...l, say: "Pinch two fingers together or apart on the trackpad.", world: { kind: "zoom", label: "pinch" }, demo: { track: l.demo.track, scene: l.demo.scene } };
+    case "ring":
+    case "sketch":
+      return { ...l, say: l.id === "ring" ? "Click with two fingers (or press the lower right corner) on an empty spot. Every tool is in the ring that opens." : l.say, world: l.world && l.id === "ring" ? { kind: "rightclick", label: "two-finger click" } : l.world, demo: flat(l.demo) };
+    case "view3d":
+      return { ...l, say: "The view is flat on the sketch. Press with one finger on an empty spot and drag a little, to see the circle in 3D. Then it can be pulled into a solid.", demo: flat(l.demo) };
+    default:
+      return { ...l, demo: flat(l.demo) };
+  }
+});
+
 /** the lessons for a way of working (an empty list: the guide for it is not written yet) */
-export const lessonsFor = (env: Env): readonly Lesson[] => (env === "mouse" ? MOUSE : []);
+export const lessonsFor = (env: Env): readonly Lesson[] => (env === "mouse" ? MOUSE : env === "trackpad" ? TRACKPAD : []);
