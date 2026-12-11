@@ -8,8 +8,8 @@ import { settings } from "../interaction/api.ts";
 const W = settings.learn.stagePx[0],
   H = settings.learn.stagePx[1],
   BLUE = settings.learn.blue,
-  INK = "#e9eaee",
-  DIM = "rgba(233,234,238,.45)";
+  INK = "#2b2b2d", // (the app's ink on a pale stage)
+  DIM = "rgba(43,43,45,.28)";
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const prog = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
 const ease = (x: number) => x * x * (3 - 2 * x);
@@ -111,7 +111,7 @@ function ring(host: DemoHost, s: { level: string; pick?: string; open: number },
     const [x, y] = pos(i),
       lit = it.id === s.pick && t > Math.max(0.25, s.open + 0.1);
     if (it.id === s.pick) tip = pos(i);
-    out += `<g opacity="${k}"><circle cx="${f1(x)}" cy="${f1(y)}" r="13" fill="${lit ? "#dbe8ff" : "#fff"}" stroke="${lit ? BLUE : "#d6d7db"}" stroke-width="${lit ? 2.2 : 1}" ${lit ? `style="filter:drop-shadow(0 0 ${f1(3 + 6 * pulse(ms))}px ${BLUE})"` : ""}/>${icon(iconKey(it.icon), x, y, "#34363b")}</g>`;
+    out += `<g opacity="${k}"><circle cx="${f1(x)}" cy="${f1(y)}" r="13" fill="${lit ? "#dff1f0" : "#fff"}" stroke="${lit ? BLUE : "#d6d7db"}" stroke-width="${lit ? 2.2 : 1}" ${lit ? `style="filter:drop-shadow(0 0 ${f1(3 + 6 * pulse(ms))}px ${BLUE})"` : ""}/>${icon(iconKey(it.icon), x, y, "#34363b")}</g>`;
   });
   return { svg: out, tip };
 }
@@ -168,7 +168,7 @@ function pull(what: "extrude" | "diameter" | "through" | "side", d: Demo, t: num
     x = lerp(xr, xl - 10, p);
   return {
     svg: `<rect x="${xl}" y="38" width="${xr - xl}" height="56" fill="#b9bcc4" stroke="${INK}" stroke-width="1.4"/>
-      ${p > 0 ? `<rect x="${f1(Math.max(xl, x))}" y="58" width="${f1(xr - Math.max(xl, x))}" height="16" fill="#2a2c30"/>` : ""}
+      ${p > 0 ? `<rect x="${f1(Math.max(xl, x))}" y="58" width="${f1(xr - Math.max(xl, x))}" height="16" fill="#f6f7f8"/>` : ""}
       <ellipse cx="${xr}" cy="66" rx="5" ry="8" fill="${p > 0 ? "none" : BLUE}" fill-opacity="${glow(ms)}" stroke="${INK}" stroke-width="1.8"/>
       ${arrow(x + 22, 66, -1, 0, 26, BLUE, t < 0.2 ? 0.4 + 0.6 * pulse(ms) : 1)}`,
     tip: [x - 4, 66],
@@ -203,7 +203,7 @@ function pillScene(t: number, ms: number): string {
     typed = t >= 0.66,
     val = t >= 0.9 ? "30" : typed ? "30" : "20";
   return `<rect x="62" y="30" width="116" height="72" rx="10" fill="#fff"/><text x="74" y="52" font-size="12" font-weight="700" fill="#34363b" font-family="system-ui,sans-serif">Sketch</text>
-    <rect x="72" y="62" width="96" height="24" rx="12" fill="${edit ? "#f4f8ff" : "#fff"}" stroke="${t < 0.45 ? BLUE : "#d6d7db"}" stroke-width="${t < 0.45 ? f1(1 + 1.6 * pulse(ms)) : 1}"/>
+    <rect x="72" y="62" width="96" height="24" rx="12" fill="${edit ? "#eef6f6" : "#fff"}" stroke="${t < 0.45 ? BLUE : "#d6d7db"}" stroke-width="${t < 0.45 ? f1(1 + 1.6 * pulse(ms)) : 1}"/>
     <text x="84" y="78" font-size="11" fill="#34363b" opacity=".65" font-family="system-ui,sans-serif">Diameter</text><text x="140" y="78" font-size="12" font-weight="700" fill="#34363b" font-family="system-ui,sans-serif">${val}${edit && Math.floor(ms / 400) % 2 ? "|" : ""}</text>`;
 }
 function keysScene(keys: readonly string[], t: number, ms: number): string {
@@ -211,7 +211,7 @@ function keysScene(keys: readonly string[], t: number, ms: number): string {
     n = keys.length,
     x0 = 120 - (n * 56 + (n - 1) * 14) / 2,
     last = keys[n - 1] === "Y" ? "redo" : "undo";
-  return `${keys.map((k, i) => `<g transform="translate(${f1(x0 + i * 70)} ${down ? 46 : 42})"><rect width="56" height="40" rx="8" fill="${down ? "#3b5fa8" : "#fff"}" stroke="${down ? BLUE : "#d6d7db"}" stroke-width="2"/><text x="28" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="${down ? "#fff" : "#34363b"}" font-family="system-ui,sans-serif">${k}</text></g>${i < n - 1 ? `<text x="${f1(x0 + i * 70 + 63)}" y="68" text-anchor="middle" font-size="13" fill="${INK}">+</text>` : ""}`).join("")}
+  return `${keys.map((k, i) => `<g transform="translate(${f1(x0 + i * 70)} ${down ? 46 : 42})"><rect width="56" height="40" rx="8" fill="${down ? BLUE : "#fff"}" stroke="${down ? BLUE : "#d6d7db"}" stroke-width="2"/><text x="28" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="${down ? "#06312f" : "#34363b"}" font-family="system-ui,sans-serif">${k}</text></g>${i < n - 1 ? `<text x="${f1(x0 + i * 70 + 63)}" y="68" text-anchor="middle" font-size="13" fill="${INK}">+</text>` : ""}`).join("")}
     ${down ? icon(last, 120, 106, INK) : ""}`;
 }
 function moverScene(what: "one" | "several" | "turn", d: Demo, t: number, ms: number): { svg: string; tip: [number, number] | null } {

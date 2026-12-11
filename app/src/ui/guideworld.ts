@@ -27,7 +27,7 @@ const ripple = (x: number, y: number, k: number, right = false): string =>
   k > 0 && k < 1 ? `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(6 + 26 * k)}" fill="none" stroke="${right ? "#ffd166" : BLUE}" stroke-width="3" opacity="${f1(1 - k)}"/>` : "";
 const caption = (x: number, y: number, text: string): string =>
   text
-    ? `<g transform="translate(${f1(x)} ${f1(y)})"><rect x="-6" y="-14" width="${f1(text.length * 6.6 + 12)}" height="22" rx="11" fill="rgba(32,34,38,.92)"/><text x="0" y="1" font-size="12" fill="#fff" font-family="system-ui,sans-serif">${text}</text></g>`
+    ? `<g transform="translate(${f1(x)} ${f1(y)})"><rect x="-6" y="-14" width="${f1(text.length * 6.6 + 12)}" height="22" rx="11" fill="#fff" stroke="#cfd0d4"/><text x="0" y="1" font-size="12" fill="#2b2b2d" font-family="system-ui,sans-serif">${text}</text></g>`
     : "";
 const trail = (pts: readonly P2[]): string =>
   pts.length > 1 ? `<path d="M${pts.map((p) => `${f1(p[0])} ${f1(p[1])}`).join("L")}" fill="none" stroke="${BLUE}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".55"/>` : "";
@@ -183,7 +183,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         w = 66,
         x0 = cx - (keys.length * w + (keys.length - 1) * 14) / 2;
       svg = keys
-        .map((kk, i) => `<g transform="translate(${f1(x0 + i * (w + 14))} ${f1(cy - 24 + (down ? 4 : 0))})"><rect width="${w}" height="46" rx="9" fill="${down ? "#3b5fa8" : "#fff"}" stroke="${BLUE}" stroke-width="2.5"/><text x="${w / 2}" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="${down ? "#fff" : "#34363b"}" font-family="system-ui,sans-serif">${kk}</text></g>`)
+        .map((kk, i) => `<g transform="translate(${f1(x0 + i * (w + 14))} ${f1(cy - 24 + (down ? 4 : 0))})"><rect width="${w}" height="46" rx="9" fill="${down ? BLUE : "#fff"}" stroke="${BLUE}" stroke-width="2.5"/><text x="${w / 2}" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="${down ? "#06312f" : "#34363b"}" font-family="system-ui,sans-serif">${kk}</text></g>`)
         .join("");
       break;
     }
