@@ -13,7 +13,7 @@ function trianglesOf(scene: Scene, body: Ref): number[] {
   const many = Object.values(scene.parts).filter((p) => p.kind === "body").length > 1;
   const out: number[] = [];
   for (const p of Object.values(scene.parts)) {
-    if (p.kind !== "plane" || p.origin !== "body" || !p.mesh) continue;
+    if (p.kind !== "plane" || p.origin !== "body" || !p.mesh || p.cap) continue; // (a cross section's cut face is not a face of the body, `in_2600`)
     if (many && p.of !== body) continue;
     for (let i = 0; i < p.mesh.length; i++) out.push(p.mesh[i]!);
   }

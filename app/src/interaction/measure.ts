@@ -1,5 +1,6 @@
 // The measure report (`dec_measure_report`, `in_546`, `in_616`): what the selection is, in numbers, as lines of text for a panel. Pure: the scene and the selection in, sections out. The tape measure's bubbles
 // (`tape.ts`) stay; this says more and is not tied to faces. Nothing is guessed: a number the model does not have is left out.
+import { units } from "../shared/units.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { sub, dot, cross, length, normalize } from "../math/vec.ts";
@@ -47,7 +48,7 @@ const grams = (volumeMm3: number): number => (volumeMm3 / 1000) * settings.measu
 
 function bodySection(scene: Scene, body: Extract<Part, { kind: "body" }>, title: string): MeasureSection {
   const parts = partsOfBody(scene, body.ref);
-  const faces = parts.filter((p) => p.kind === "plane" && !!p.mesh);
+  const faces = parts.filter((p) => p.kind === "plane" && !!p.mesh && !p.cap); // (the cut face of a cross section is a view, not a face of the body, `inspect-section-corrupts-measure`, `in_2600`)
   const area = faces.reduce((s, p) => s + areaOf(scene, p), 0);
   const lines: MeasureLine[] = [];
   if (body.volume !== undefined && Number.isFinite(body.volume)) {
@@ -71,7 +72,7 @@ function bodySection(scene: Scene, body: Extract<Part, { kind: "body" }>, title:
   }
   const others = bodies(scene).filter((o) => o.ref !== body.ref);
   for (const o of others.slice(0, 5)) lines.push({ label: `To Body ${bodies(scene).findIndex((x) => x.ref === o.ref) + 1}`, value: clearanceWords(clearanceBetween(scene, body.ref, o.ref), scene) });
-  lines.push({ label: "Made of", value: `${faces.length} faces, ${parts.filter((p) => p.kind === "line").length} edges, ${parts.filter((p) => p.kind === "corner").length} corners` });
+  lines.push({ label: "Made of", value: `${faces.length} faces, ${parts.filter((p) => p.kind === "line" && !p.cut).length} edges, ${new Set(parts.filter((p): p is Extract<Part, { kind: "line" }> => p.kind === "line" && !p.cut).flatMap((l) => [l.a, l.b])).size} corners` });
   return { title, lines };
 }
 
@@ -143,7 +144,7 @@ const clearanceWords = (c: Clearance | null, scene: Scene): string => {
   return `${mm(c.mm)}${need ? (c.mm >= need ? `, at least the ${r2(need)} mm clearance set` : `, less than the ${r2(need)} mm clearance set`) : ""}`;
 };
 /** What the selection is, in numbers: sections of lines. With nothing selected, the whole model. */
-export function measureReport(scene: Scene, selection: readonly Ref[]): MeasureSection[] {
+function measureReportMm(scene: Scene, selection: readonly Ref[]): MeasureSection[] {
   const sel = selection.filter((r) => r in scene.parts);
   const all = bodies(scene);
   if (!sel.length) {
@@ -217,3 +218,22 @@ export function measureReport(scene: Scene, selection: readonly Ref[]): MeasureS
   return out.length ? out : [{ title: "Selected", lines: [{ label: "", value: "Select a body, a face, an edge or a corner (two to see how they relate)." }] }];
 }
 const midOf = (scene: Scene, p: Line): Vec3 | null => { const get = lookup(scene); const [a, b] = [pointOf(get, p.a), pointOf(get, p.b)]; return a && b ? ([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2] as Vec3) : null; };
+
+
+/** The numbers of a line of the report put in the number system in use (`inspect-inches-ignored-by-measure`, `in_2600`): the report is made in mm, and with inches in use each length, area and volume in it is turned (a volume is not also given in cm³). */
+export function inUnitsText(text: string): string {
+  if (units.system !== "in") return text;
+  const MM = 25.4;
+  const fmt = (v: number): string => String(Math.round(v * 1e4) / 1e4);
+  const num = "-?\\d+(?:\\.\\d+)?";
+  const list = `((?:${num}(?:,\\s|\\s×\\s|\\sto\\s|\\s)?)+)`;
+  let t = text.replace(/ \(-?[\d.]+ cm³\)/g, "");
+  for (const [u, f, name] of [["mm³", MM ** 3, "in³"], ["mm²", MM ** 2, "in²"], ["mm", MM, "in"]] as const) {
+    t = t.replace(new RegExp(`${list}\\s?${u}`, "g"), (_m, g: string) => `${g.replace(new RegExp(num, "g"), (n) => fmt(Number(n) / f))} ${name}`);
+  }
+  return t.replace(new RegExp(`near ${num}, ${num}, ${num}`, "g"), (m) => m.replace(new RegExp(num, "g"), (n) => fmt(Number(n) / MM)));
+}
+export function measureReport(scene: Scene, selection: readonly Ref[]): MeasureSection[] {
+  const report = measureReportMm(scene, selection);
+  return units.system === "in" ? report.map((sec) => ({ title: inUnitsText(sec.title), lines: sec.lines.map((l) => ({ label: inUnitsText(l.label), value: inUnitsText(l.value) })) })) : report;
+}

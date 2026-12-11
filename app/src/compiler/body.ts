@@ -212,7 +212,7 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
           (f.curves ?? []).forEach((c, j) => {
             if (lines.has(curveRefs[j]!)) return;
             lines.add(curveRefs[j]!);
-            out.push({ ...base, ref: curveRefs[j]!, kind: "line", a: corner(c.a, body ?? undefined), b: corner(c.b, body ?? undefined), mid: c.mid, path: c.path, curve: c.curve, ...(exactOf[j] ? { exact: exactOf[j]!, plane: planeRef } : {}), ...(c.twin !== undefined ? { twin: curveRefs[c.twin]! } : {}), ...of });
+            out.push({ ...base, ref: curveRefs[j]!, kind: "line", cut: true, a: corner(c.a, body ?? undefined), b: corner(c.b, body ?? undefined), mid: c.mid, path: c.path, curve: c.curve, ...(exactOf[j] ? { exact: exactOf[j]!, plane: planeRef } : {}), ...(c.twin !== undefined ? { twin: curveRefs[c.twin]! } : {}), ...of });
           });
           const twinOf: number[] = [];
           let open: number | null = null; // (the halves of a circle come two by two)
@@ -223,7 +223,7 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
             if (e.curve !== undefined && exactOf[e.curve]) return; // (a chord of a curve that is one exact side)
             lines.add(name);
             const twin = e.half ? names[twinOf[j]!] : undefined;
-            out.push({ ...base, ref: name, kind: "line", a: corner(e.a, body ?? undefined), b: corner(e.b, body ?? undefined), ...(e.arc ? { mid: e.arc.mid, circle: { center: e.arc.center, normal: e.arc.normal, radius: e.arc.radius } } : {}), ...(twin ? { twin } : {}), ...(e.curve !== undefined ? { piece: curveRefs[e.curve]! } : {}), ...of });
+            out.push({ ...base, ref: name, kind: "line", cut: true, a: corner(e.a, body ?? undefined), b: corner(e.b, body ?? undefined), ...(e.arc ? { mid: e.arc.mid, circle: { center: e.arc.center, normal: e.arc.normal, radius: e.arc.radius } } : {}), ...(twin ? { twin } : {}), ...(e.curve !== undefined ? { piece: curveRefs[e.curve]! } : {}), ...of });
           });
         }
       });
