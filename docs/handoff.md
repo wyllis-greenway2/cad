@@ -7861,3 +7861,6 @@ The human: after widening the cylinder the guide jumped to History instead of th
 
 ## Handoff 2143
 `in_2596` (guide). Compiled, not run. The world pointer's first picture used the middle of the screen because the real part it goes to was only looked for 350 ms after the tag came; now it is found at once (the pulse still waits 350 ms). File: `learn.ts`.
+
+## Handoff 2144
+`in_2597` (guide). Compiled, not run. New last step of the circle sequence, `dropTool` ("click the right button on an empty spot to put the Circle tool away"), and the sequence now ends on the action `tool.dropped` (the tool goes away after a circle was drawn) instead of the circle drawn, so it comes before the 3D and extrude steps. My reading of "nothing happens after I rotate into 3D": the Circle tool stayed armed, so nothing could be picked and no arrow stood; if it still happens with the tool put away, `?learn=debug` shows which step the state calls for. Files: `guide/lessons.ts`, `guide/facts.ts`.
