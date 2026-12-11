@@ -398,17 +398,6 @@ export function createLearn(p: LearnParts) {
         return;
       }
       stickerOff();
-      if (!awake) {
-        if (progress.learned.length === 0 || progress.env === null || progress.paused || pick(progress, list(), facts, ctx())) awake = true;
-        else {
-          draw.bar(null);
-          draw.tag(null, false);
-          draw.pulse([], 0);
-          draw.world(null);
-          draw.ask(false, guess(), progress.env);
-          return;
-        }
-      }
       const lessons = list(),
         total = lessons.length;
       draw.bar({ paused: progress.paused, env: progress.env, done: learnedCount(progress, lessons), total, names: lessons.map((q) => q.name) });

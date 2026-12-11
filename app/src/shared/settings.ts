@@ -114,8 +114,8 @@ export const settings = {
     storageKey: "cad.learn.v2",
     blue: "#1ab8b3", // the pulse on a part to use: the selection's teal, the app's own
     pulseMs: 2400, pulseLow: 0.12, pulseHigh: 0.62, // one slow breath of the pulse, and how faint and how strong it is
-    quietMs: 1500, // a new tag waits until the hands have been still this long (a press, a key, the wheel), so it never lands in the middle of a gesture
-    afterDoneMs: 900, afterSkipMs: 4000, thanksMs: 1100, fadeMs: 260, // the pause after a thing learned, after the x, how long "Got it" stands, the fade
+    quietMs: 350, // a new tag waits until the hands have been still this long (a press, a key, the wheel), so it never lands in the middle of a gesture
+    afterDoneMs: 150, afterSkipMs: 4000, thanksMs: 700, fadeMs: 260, // the pause after a thing learned, after the x, how long "Got it" stands, the fade
     tagWidthPx: 272, stagePx: [240, 132] as [number, number], demoMs: 3600, barWidthPx: 300, tagPad: 12, // the tag, the little stage the gesture is shown on, one turn of its animation, the bar, the distance from the page's edge
     scrollPx: 40, zoomLog: 0.2, // how far the view must be turned or slid, and how much wheel it must be given, before it counts as done (a twitch is not learning)
   },

@@ -10134,3 +10134,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2594 — 2026-12-11 — directive
 > yes do the refactor now
 (go-ahead to make the guide's lessons into sequences with entry points read from the state, `dec_learn_guide`)
+
+## in_2595 — 2026-12-11 — directive
+> Also it is confusing that the learning state can be on and the full width learning bar is off, I think if it is on it should show the bar, and if off it shouldn't show the bar. Also there is a pretty big pause between each step before the next prompt starts, can we have the next prompt start sooner?
+(feedback on the guide, `dec_learn_guide`)
