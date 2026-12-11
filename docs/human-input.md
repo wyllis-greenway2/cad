@@ -10158,3 +10158,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2600 — 2026-12-11 — directive
 > the animation for putting the circle tool away is confusing because it shows you clicking on a diameter input box
 (feedback on the guide, `dec_learn_guide`)
+
+## in_2601 — 2026-12-11 — directive
+> Also the animation is not very tolorant to things moving. It is supposed to show you where to click on the sketch or model sometimes, and if you move or pan the world view it loses that and just clicks in free space
+(feedback on the guide, `dec_learn_guide`)

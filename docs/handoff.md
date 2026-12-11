@@ -7873,3 +7873,6 @@ The human: after widening the cylinder the guide jumped to History instead of th
 
 ## Handoff 2147
 `in_2600` (guide). Compiled, not run. The little stage of `dropTool` drew the number pill (scene `pill`); it now draws the circle, with the pointer going to an empty corner and the right button pressed there (`guide/lessons.ts`). Other steps still use the `pill` scene for a number or a name (rename, edit a number, the sketch's Edit, the diameter): those may read the same way and are open to change.
+
+## Handoff 2148
+`in_2601` (guide). Compiled, not run. The world animation looks up the part it points at every picture, so a pan should carry it; I could not find which case loses it, so two guards (`learn.ts`): when the part is not there for a moment the world animation is not drawn at all (no click in free space), and a step that would fall back to an earlier step of its sequence keeps its place for 600 ms (`backSince`). If it still happens, `?learn=debug` and the step's name would show which target is lost.

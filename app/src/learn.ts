@@ -45,6 +45,7 @@ export function createLearn(p: LearnParts) {
     current: Lesson | null = null,
     currentSeq: Sequence | null = null, // (the sequence of the step on show)
     ran = new Set<string>(), // (steps done in this run of their sequence that the state cannot tell from an earlier one: `once`)
+    backSince = null as number | null,
     acted = new Set<string>(), // (what was done since the step on show came)
     shownAt = 0,
     thanks: { lesson: Lesson; until: number } | null = null,
@@ -431,7 +432,11 @@ export function createLearn(p: LearnParts) {
       previewId = "";
       const got = pick(progress, lessons, facts, ctx()),
         want = got?.step ?? null;
-      if (current && want?.id !== current.id) {
+      // a step that falls back to an earlier one of its sequence (its part of the page is gone for a moment: a pan, a turn of the view) keeps its place for a little, so a moving view does not throw the lesson back and forth
+      const back = !!(current && currentSeq && got && got.seq.id === currentSeq.id && got.seq.steps.indexOf(got.step) < currentSeq.steps.indexOf(current));
+      if (!back) backSince = null;
+      else if (backSince === null) backSince = now;
+      if (current && want?.id !== current.id && !(back && now - (backSince ?? now) < 600)) {
         if (current.done.some((a) => acted.has(a))) {
           thanks = { lesson: current, until: now + L.thanksMs };
           gapUntil = thanks.until + L.afterDoneMs;
@@ -457,8 +462,9 @@ export function createLearn(p: LearnParts) {
           shapes = resolve(t);
           if (shapes.length) break;
         }
+      const lost = !!current?.target?.length && !shapes.length; // (what it points at is not there at the moment: nothing is shown, rather than a click in free space)
       draw.pulse(now - shownAt > 350 ? shapes : [], strength(now));
-      draw.world(current && !thanks && inWorld && current.world ? drawWorld(current.world, worldFrame(shapes), now - shownAt) : null);
+      draw.world(current && !thanks && inWorld && current.world && !lost ? drawWorld(current.world, worldFrame(shapes), now - shownAt) : null);
     },
   };
 }
