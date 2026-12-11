@@ -9964,3 +9964,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2556 — 2026-12-10 — directive
 > okay for some reason it seems like it keeps dropping the teal surface and I am in states where I am moving just the grey surface alone. Also can we have it fade slightly smoother and lose the black grey edge line on the surface that is being modified while the drag is happening?
+
+## in_2557 — 2026-12-11 — directive
+> okay the teal problem is that it drops the teal surface on drag end, but the arrow is still selected so you can drag and only a grey face drags, so lets make it not drop the teal face, also sometimes it doesn't have a teal face at all like the curved wall of a cylinder

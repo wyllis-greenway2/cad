@@ -898,10 +898,12 @@ const GHOST_RIM_MAX = 600; // (each line of the outline is a thing of its own, m
 type DrawnBody = NonNullable<KernelResult["mesh"]>;
 const carryFound = new WeakMap<object, { key: string; d: number | null; points: number[]; sharp: number[]; tris: number[] }>();
 let carryLast: { of: object; key: string; delta: number; out: DrawnBody } | null = null;
+/** The arrow of the operation is being dragged, or was and stands there still with its step made (`in_2557`: the lit face stays for as long as the arrow can be taken again). */
+const pulling = (s: AppState): boolean => !!s.op && ((!!s.drag && "handle" in s.drag) || !!s.op.made);
 /** The face a pull, push or extrude moves, as the scene has it before the arrow moved it: its triangles (flat xyz), the pull's direction, the face's height along it, how far the arrow has taken it, and a name for it. */
 function pullFace(s: AppState): { n: Vec3; fm: readonly number[]; d0: number; value: number; key: string; edit: boolean } | null {
   const op = s.op;
-  if (!op || (op.kind !== "pushpull" && op.kind !== "extrude") || op.curved || op.face?.kind === "wall" || !op.normal || !s.drag || !("handle" in s.drag) || (op.faces && op.faces.length > 1)) return null;
+  if (!op || (op.kind !== "pushpull" && op.kind !== "extrude") || op.curved || op.face?.kind === "wall" || !op.normal || !pulling(s) || (op.faces && op.faces.length > 1)) return null;
   const value = valueOf(op) ?? op.value;
   if (value === null || value === undefined) return null;
   const n = op.normal;
@@ -974,6 +976,7 @@ let litMemo: { of: object; n: string; tool: ToolFrame } | null = null;
  * with no volume: only its moving surface and that surface's outline. Found in the drawn body itself (`sweepOf`: the flat patch and every slope that touches it), so it is what the kernel made.
  */
 function litFace(s: AppState, drawn: KernelResult["mesh"]): ToolFrame | null {
+  if (settings.preview.kernelOnly && s.op?.kind === "pushpull" && s.op.face?.kind === "wall" && s.op.curved && pulling(s)) return wallSheet(s, s.op, s.op.curved);
   const pf = settings.preview.kernelOnly ? pullFace(s) : null;
   if (!pf) return null;
   const from = drawn ? carriedOf.get(drawn) : undefined, found = from ? carryFound.get(from) : undefined;
@@ -1018,6 +1021,37 @@ function litFace(s: AppState, drawn: KernelResult["mesh"]): ToolFrame | null {
   return tool;
 }
 let litCount = 0;
+let wallSheetMemo: { key: string; tool: ToolFrame } | null = null;
+/** The lit sheet of a round wall that is pulled (a post or a hole, `in_2557`): the wall at the radius the arrow says, turned to face the way the wall does (out from a post, in toward the axis of a hole), with its two rims as its outline. */
+function wallSheet(s: AppState, op: Op, c: NonNullable<Op["curved"]>): ToolFrame | null {
+  const value = valueOf(op) ?? op.value;
+  if (value === null || value === undefined) return null;
+  const centre = wallCentre(s, op, c), r = Math.max(0.01, c.radius + (c.convex ? value : -value));
+  const key = `${c.axis}|${c.dir?.join(",") ?? ""}|${centre.join(",")}|${c.lo}|${c.hi}|${c.convex}|${c.radius}|${r}`;
+  if (wallSheetMemo && wallSheetMemo.key === key) return wallSheetMemo.tool;
+  const d: Vec3 = c.dir ? normalize(c.dir) : [c.axis === 0 ? 1 : 0, c.axis === 1 ? 1 : 0, c.axis === 2 ? 1 : 0];
+  const u = normalize(cross(Math.abs(d[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0], d)), v = cross(d, u); // (u, v, d: a right-handed set)
+  const h0 = dot(centre, d), base: Vec3 = [centre[0] - d[0] * h0, centre[1] - d[1] * h0, centre[2] - d[2] * h0];
+  const pt = (t: number, h: number): Vec3 => [0, 1, 2].map((i) => base[i]! + d[i]! * h + r * (Math.cos(t) * u[i]! + Math.sin(t) * v[i]!)) as unknown as Vec3;
+  const SEG = 96, tris: number[] = [], lines: number[] = [];
+  for (let k = 0; k < SEG; k++) {
+    const [t0, t1] = [(k / SEG) * Math.PI * 2, ((k + 1) / SEG) * Math.PI * 2];
+    const [a, b, e, f] = [pt(t0, c.lo), pt(t1, c.lo), pt(t1, c.hi), pt(t0, c.hi)];
+    if (c.convex) tris.push(...a, ...b, ...e, ...a, ...e, ...f); else tris.push(...a, ...e, ...b, ...a, ...f, ...e);
+    lines.push(...a, ...b, ...f, ...e);
+  }
+  // the body's own rim lines of the wall are left out while it is pulled (`in_2556`): any line at a rim's height between the wall as it was and where the arrow has it
+  const [rlo, rhi] = [Math.min(c.radius, r), Math.max(c.radius, r)], t = 2e-3 + rhi * 1e-4;
+  const drop = (x: number, y: number, z: number): boolean => {
+    const q: Vec3 = [x - base[0], y - base[1], z - base[2]], h = dot(q, d);
+    if (Math.abs(h - c.lo) > t && Math.abs(h - c.hi) > t) return false;
+    const rr = Math.hypot(q[0] - d[0] * h, q[1] - d[1] * h, q[2] - d[2] * h);
+    return rr > rlo - t && rr < rhi + t;
+  };
+  const tool: ToolFrame = { kind: "add", positions: new Float32Array(0), lines: new Float32Array(0), moving: Float32Array.from(tris), movingLines: Float32Array.from(lines), mode: "boolean", base: null, drop, dropKey: `wall|${key}`, through: true };
+  wallSheetMemo = { key, tool };
+  return tool;
+}
 /** the outline of a patch of triangles (flat xyz): the sides that only one of them has */
 function patchOutline(tris: readonly number[]): number[] {
   const at = (i: number) => `${Math.round(tris[i]! * 1e4)},${Math.round(tris[i + 1]! * 1e4)},${Math.round(tris[i + 2]! * 1e4)}`;
