@@ -10214,3 +10214,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2614 — 2026-12-11 — directive
 > Do you want to try using it as a user would and look for bugs or ui ux feedback
 (an invitation to drive the guide in a page as a user and report bugs and UX; taken as the go-ahead for page runs of the guide's first flow, no test suite)
+
+## in_2615 — 2026-12-11 — directive
+> I think if someone types a number it should be interpreted as applying a constraint. 2 yes I think independent later steps should still be built, what do you think? what is the fit all button? 4 what is a true polyline and what do you mean dragging a closed figure joins it? 5 I dont know
+(answer to the five open questions at the end of Handoff 2160: typed sizes stay constraints,  stands; independent later steps built is the human's leaning and asked my opinion, so not yet a decision; the rest were questions back)
