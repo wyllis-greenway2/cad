@@ -57,7 +57,7 @@ export function factsOf(s: AppState, ring: Facts["ring"]): Facts {
     history: s.panel === "history",
     pending: !!s.op && (s.op.value !== null || s.op.typed !== ""),
     panel: s.panel ?? null,
-    editing: !!s.sketchOn?.edit,
+    editing: !!s.sketchOn && (!!s.sketchOn.edit || (steps.some((x) => x.kind === "extrude") && facePlanes === 0)), // (a sketch opened again; or a sketch of a model that has a solid, on the plane: choosing a tool in it must not look like leaving it)
     cut: !!s.sketchOn && !s.sketchOn.off,
     coaxial,
     offered: false, // (said by `learn.ts` from the page: whether an offer's bubble stands)

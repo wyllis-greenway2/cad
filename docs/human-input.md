@@ -10178,3 +10178,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2605 — 2026-12-11 — directive
 > Also when it says to draw a circle inside after showing the sketch history, the animation should show the snapping lines on coaxial, and also I think we should include a step to prompt the user to select the coaxial suggested constraint that should appear. This teaches them that snapping only suggests constraints, and clicking them applies them.
 (feedback on the guide, `dec_learn_guide`)
+
+## in_2606 — 2026-12-11 — directive
+> Also when I try to follow the rules, it says to draw a circle in the center of the other circle, I first have to click the circle menu and select the circle tool, but as I do that it puts up the esc button and seems to think I left the flow
+(bug report on the guide, `dec_learn_guide`)
