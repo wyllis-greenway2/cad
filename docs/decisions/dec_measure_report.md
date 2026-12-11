@@ -56,7 +56,7 @@ depends_on:
 
 **Not done (later, each needing its own approval):** the place of the nearest points; the perimeter of a face; the length of a chain of edges in one go; overhang checks for printing; a copy of the report as text; the units in inches.
 
-**Holes and rims (`in_2626`, `gaps-10`).** Two holes or posts (round faces with parallel axes) report "Centre to centre" with its X, Y, Z parts (an empty "Between the two faces" heading is never shown); a hole and a flat face parallel to its axis report "Axis to the face"; two rims report centre to centre; a rim and a straight edge report "Centre to the edge". "Middle to middle" stays for two straight edges only, since the middle of a full circle is no point of it.
+**Holes and rims (`in_2627`, `gaps-10`).** Two holes or posts (round faces with parallel axes) report "Centre to centre" with its X, Y, Z parts (an empty "Between the two faces" heading is never shown); a hole and a flat face parallel to its axis report "Axis to the face"; two rims report centre to centre; a rim and a straight edge report "Centre to the edge". "Middle to middle" stays for two straight edges only, since the middle of a full circle is no point of it.
 
 ## Rationale
 

@@ -10255,6 +10255,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes run the targeted checks
 (answer to the question whether to run targeted page checks on the left-out round, the refused new round and the Join corners offer of Handoff 2161)
 
-## in_2626 — 2026-12-11 — approval
+## in_2626 — 2026-12-11 — directive
+> okay lets do a plain redo, also lets get rid of the box that says "Set up this step" because I think the progress bar should just setup the step depending on the progress bar. Also there is a bug with the second circle, it seems to go to the next step even if I don't click to apply the constraint, it seems almost like the animation itself clicks it but that could just be a timing coincidence. Also what happens if the user draws a circle so far off that there isn't  a suggested constraint at all? Should we detect that an insert an extra step to have the user select the two parts to get the constraint then apply it?
+
+## in_2627 — 2026-12-11 — approval
 > go ahead with those four
 (go-ahead for the four untouched majors named in the AI's last message: bodies-06, solids-overlap-figure-unpickable, gaps-10, gaps-11)

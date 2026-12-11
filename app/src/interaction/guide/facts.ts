@@ -27,6 +27,8 @@ export interface Facts {
   arrow: boolean;
   /** what is picked on a body: a face, edges, the whole body */
   pick: { whole: boolean; faces: number; edges: number };
+  /** drawn circles that are picked */
+  circlesPicked: number;
   steps: readonly StepFact[];
   bodies: number;
   /** the step list is showing */
