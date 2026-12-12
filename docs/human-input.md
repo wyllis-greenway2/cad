@@ -10599,3 +10599,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > so what do other systems use for entering and exiting game mode? should we use the scroll wheel click down? And what if they don't have a mouse or a mouse with a scroll wheel? that probably inst very common? although I guess it is common with trackpad
 
 (in the talk about how game mode is entered and left, after `in_2694`; a question, not a decision)
+
+## in_2696 — 2026-12-12 — question
+
+> okay what if we changed it slightly space bar down enters game mode, holding it down stays in game mode, space bar up ends game mode? Also we have a problem with track pads because I believe the operating system cuts out trackpad input while keys are typed, so there is really no way to move like the mouse and walk with WASD, so what can we do about that if anything?
+
+(in the talk about how game mode is entered and left, after `in_2695`; a proposal put as a question, not yet a decision)
