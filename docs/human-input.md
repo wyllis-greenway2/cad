@@ -10368,3 +10368,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > go ahead with the next area
 
 (go-ahead for the next area after solids; the AI took the bodies area, minor and polish items)
+
+## in_2653 — 2026-12-12 — directive
+
+> go ahead with the next area
+
+(go-ahead for the next area after bodies; the AI took inspect, history, camera and firstrun together, reading them in parallel first)
