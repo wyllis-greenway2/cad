@@ -292,7 +292,8 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       make(a, e); // back to showing the number (a refused change leaves the old one; an accepted one is redrawn with the new)
     };
     input.addEventListener("keydown", (ev) => { ev.stopPropagation(); if (ev.key === "Enter") finish(true); else if (ev.key === "Escape") finish(false); });
-    input.addEventListener("blur", () => { const v = typedSize(input.value, a.unit === "mm"); finish(v !== null && (v > 0 || (a.kind.startsWith("mate:") && v >= 0)) && !(a.unit === "deg" && v >= 360) && !(a.unit === "mm" && v > 1e6)); }); // (clicking away keeps a number that is good and puts back one that is not, `constraints-11`)
+    const first = input.value; // (what the box held when it was opened)
+    input.addEventListener("blur", () => { const v = typedSize(input.value, a.unit === "mm"); finish(input.value !== first && v !== null && (v > 0 || (a.kind.startsWith("mate:") && v >= 0)) && !(a.unit === "deg" && v >= 360) && !(a.unit === "mm" && v > 1e6)); }); // (clicking away keeps a number that was typed over and is good, and puts back one that is not or was not changed: a click into the box alone locks nothing, `in_2670`; Enter always applies, and so does the lock)
     input.addEventListener("click", (ev) => ev.stopPropagation());
   };
 
