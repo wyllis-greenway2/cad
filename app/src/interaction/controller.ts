@@ -34,7 +34,7 @@ import { orientApply, storePose } from "./control/pose.ts";
 import { settings } from "../shared/settings.ts";
 import { guideSnaps } from "./suggest.ts";
 import type { Command } from "../operation/commands.ts";
-import { projector, frame, sideOf } from "./camera.ts";
+import { projector, frame, sideOf, homeCamera } from "./camera.ts";
 import { noteSeen } from "./lastseen.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { gizmoOf } from "./control/handles.ts";
@@ -328,7 +328,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "redo": return doRedo(s);
     case "escape": return doEscape(s);
     case "sketchCut": return s.sketchOn ? { ...s, sketchOn: s.sketchOn.off ? (({ off: _off, ...rest }) => rest)(s.sketchOn) : { ...s.sketchOn, off: true } } : s; // (the bar's cut icon: the cut view on and off while sketching, `in_1377`)
-    case "exitSketch": return { ...s, sketchOn: null, tool: null, resume: null, session: { ...s.session, message: null } }; // (sketching is left: the cut goes, and the tool with it, `in_1375`)
+    case "exitSketch": { const out: AppState = { ...s, sketchOn: null, tool: null, resume: null, session: { ...s.session, message: null } }; return s.cam.straight ? animateTo(out, { ...s.cam, straight: false, mix: undefined, azimuth: homeCamera().azimuth, elevation: homeCamera().elevation }, env.now) : out; } // (the view was straight at the sketch: it turns to the 3D angle, else the figure's arrow points at the eye and is not seen, `firstrun-04`) // (sketching is left: the cut goes, and the tool with it, `in_1375`)
     case "begin": return doBegin(s, i.name, env.now);
     case "typed": {
       // Tab and Shift+Tab step through the options of the open operation, each step choosing it (`in_664`); the left and right arrows go between its numbers, which Tab does when it has no options or has several numbers to type

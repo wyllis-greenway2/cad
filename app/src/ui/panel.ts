@@ -1,7 +1,7 @@
 // The list card opened from the ⋯ menu (`in_132`): the bodies with their names, or the history of steps. It displays what the interaction layer says and reports which row was chosen.
 import { iconSvg } from "./icons.ts";
 import { slot, slotHeader, SLOT } from "./slot.ts";
-import { windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
+import { COARSE, windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
 
 export interface PanelData { kind: string; title: string; rows: { /** its thing was just changed: it flashes once */ flash?: boolean; /** a step that is also the one body it made (`in_2029`): the body */ body?: string; pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; error?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
 export interface PanelHandlers { row(id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick"): void; action(id: string): void; go(id: string, /** to just before the step is made; or to the very beginning */ before?: boolean | "start"): void; tab(id: string): void; insert(): void; edit(id: string): void; set(id: string, key: string, value: number): void; link(id: string, key: string, expr: string): void; param(name: string, expr: string): void; rename(id: string, name: string): void; unparam(name: string): void; undo(): void; redo(): void; close(): void }
@@ -85,7 +85,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       const bar = (): HTMLElement => {
         const b = document.createElement("div");
         b.title = "Drag up or down: the model goes to the step the bar is under";
-        b.style.cssText = "height:10px;margin:1px 4px;display:flex;align-items:center;cursor:ns-resize;touch-action:none";
+        b.style.cssText = `height:${COARSE ? 28 : 10}px;margin:1px 4px;display:flex;align-items:center;cursor:ns-resize;touch-action:none`;
         const line = document.createElement("div"); line.style.cssText = "flex:1;height:4px;border-radius:2px;background:#1ab8b3"; b.appendChild(line);
         b.addEventListener("pointerdown", (e) => {
           e.preventDefault(); e.stopPropagation();

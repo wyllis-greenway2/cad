@@ -518,7 +518,8 @@ function continueNote(s: AppState): Notice | null {
     if (openId === chosen.id) return null; // (that sketch is the open one, opened with Edit or drawn in now: nothing to offer, `in_2397`)
     // another sketch while one is open (`in_2151`): the bar names it and offers to edit it instead; what was drawn in the new sketch stays where it is
     const open = s.sketchOn ? " (the sketch open now stays as it is)" : "";
-    return { kind: "status", text: `${sketchLabel(chosen.id, sc)}, on ${planeWords(chosen.plane)}${open}`, action: { label: "Edit sketch", title: "Draw in this sketch: the view turns square to its plane, and what is drawn belongs to it", intent: { type: "panelRow", id: `sk:${chosen.id}`, act: "edit" } } };
+    const solid = !s.sketchOn && sel.some((r) => sc.parts[r]?.kind === "face") ? ". Pull its arrow or type a number to make a solid" : ""; // (what to do next with a closed figure, `firstrun-04`)
+    return { kind: "status", text: `${sketchLabel(chosen.id, sc)}, on ${planeWords(chosen.plane)}${open}${solid}`, action: { label: "Edit sketch", title: "Draw in this sketch: the view turns square to its plane, and what is drawn belongs to it", intent: { type: "panelRow", id: `sk:${chosen.id}`, act: "edit" } } };
   }
   // the pointer over a sketch of the drawing with nothing chosen: its name, and that a click chooses it (`in_2151`)
   const over = s.session.hover ? sc.parts[s.session.hover] : undefined;

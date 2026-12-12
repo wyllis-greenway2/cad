@@ -2,7 +2,7 @@
 // pointer. A dimension is just its number and a little lock; any other constraint is its icon. Click the number to type a new one, click the lock to lock or unlock it, click the
 // bubble to open it (an x to delete it appears; hovering also shows it) and click again to close it. Several constraints at one spot are laid side by side. The words are in tooltips.
 import { roundedText, typedNumber } from "../shared/numbers.ts";
-import { bubbleCss } from "./look.ts";
+import { bubbleCss, COARSE } from "./look.ts";
 import { lengthIn, lengthText, areaText, unitName, units } from "../shared/units.ts";
 
 /** A bubble's number and unit as the person reads them in the number system in use (`in_661`): only a length changes. */
@@ -249,7 +249,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     input.type = "text"; // (a sum, a decimal comma and a unit are read: 40,5 and 20*2 and 2in; anything else is refused in view, `in_2578`)
     input.inputMode = "decimal";
     input.value = shownNumber(a);
-    input.style.cssText = "width:64px;font:600 13px system-ui,sans-serif;border:none;outline:none;background:transparent;text-align:right";
+    input.style.cssText = "width:64px;font:600 13px system-ui,sans-serif;border:none;outline:none;background:transparent;text-align:right" + (COARSE ? ";height:100%;min-height:36px" : "");
     num.replaceWith(input);
     input.focus();
     input.select();

@@ -2,10 +2,10 @@
 // words are in the tooltip; none is drawn faded (`in_2106`): one that cannot start from what is selected says what it needs when pressed. A bubble with sub-items opens them as a new ring that unfolds from it (and the bubble itself turns into a ✕
 // that closes them again); the rings are all the same size and share a centre. It displays what the interaction layer says and reports which was chosen.
 import { iconKey } from "./icons.ts";
-import { roundButton } from "./look.ts";
+import { roundButton, COARSE, TOUCH_MIN } from "./look.ts";
 
 export interface RingItem { id: string; label: string; icon: string; enabled: boolean; why: string | null; dim?: boolean; children?: RingItem[] }
-const SIZE = 36;
+const SIZE = COARSE ? TOUCH_MIN : 36;
 const GAP = 8;
 const MS = 280; // the unfolding
 const STAGGER = 22;

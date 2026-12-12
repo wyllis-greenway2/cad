@@ -10275,5 +10275,8 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2631 — 2026-12-11 — directive
 > Also the constraint system is broken all over again, there is no concentric constraint when I select the two circles, and also the animation doesnt prompt to do that with little things showing what to click on like usual (this is for the case that the circle was drawn too far out to have a suggested constraint) Also can we have the button clicks on the mouse animation more obvious? perhaps the button being clicked pulses blue like it does but also scales slightly then fades? So it jumps at you a little more?
 
-## in_2632 — 2026-12-12 — directive
+## in_2632 — 2026-12-11 — approval
+> go ahead with the touch group
+(go-ahead for the touch group of the review: touch-stuck-handle-drag, touch-hit-targets-too-small, touch-no-onboarding-empty-start, firstrun-01, firstrun-04)
+## in_2633 — 2026-12-12 — directive
 > okay now there are problems, I either cant seem to select the sketch edges or selecting them doesn't do anything for the step to select the two edges to apply the constraint. Lets fix this because it is generically a problem and I think there was a regression. The active sketch is supposed to be visible electable through bodies, including enclosed spaces to select and be able to extrude. it used to be like this and it no longer is. I think it is a regression. Can you see if you can fix that first?
