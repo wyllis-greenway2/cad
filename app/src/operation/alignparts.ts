@@ -3,7 +3,7 @@
 // point ON the face: `Plane.at` of a flat face is only somewhere on its plane). The world's origin, axes and planes are the same three kinds with no body (they are only ever moved to). Pure: the scene in, numbers out.
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
-import { sub, add, scale, dot, mid, dist, length, normalize } from "../math/vec.ts";
+import { sub, add, scale, dot, cross, mid, dist, length, normalize } from "../math/vec.ts";
 import { across, offPlane, lineAngle } from "../math/turn.ts";
 import type { Scene } from "./scene.ts";
 import { lookup } from "./scene.ts";
@@ -21,6 +21,21 @@ function endsAlong(mesh: readonly number[] | undefined, at: Vec3, dir: Vec3): [V
   let [lo, hi] = [Infinity, -Infinity];
   for (let i = 0; i + 2 < mesh.length; i += 3) { const t = (mesh[i]! - at[0]) * dir[0] + (mesh[i + 1]! - at[1]) * dir[1] + (mesh[i + 2]! - at[2]) * dir[2]; if (t < lo) lo = t; if (t > hi) hi = t; }
   return hi - lo > 1e-9 ? [add(at, scale(dir, lo)), add(at, scale(dir, hi))] : null;
+}
+
+/**
+ * The middle of a flat face by its area (each triangle's middle weighed by its size), so it is the same however the face is cut into triangles: a lock that keeps a face centred (`mates.ts` `centred`) reads the
+ * same middle after the model is made again, where the mean of the triangles' corners (`faceMiddle`) leans to wherever the corners are many. Null for a face with no triangles or no area.
+ */
+function areaMiddle(mesh: readonly number[] | undefined): Vec3 | null {
+  if (!mesh || mesh.length < 9) return null;
+  let [x, y, z, area] = [0, 0, 0, 0];
+  for (let i = 0; i + 8 < mesh.length; i += 9) {
+    const [a, b, c]: [Vec3, Vec3, Vec3] = [[mesh[i]!, mesh[i + 1]!, mesh[i + 2]!], [mesh[i + 3]!, mesh[i + 4]!, mesh[i + 5]!], [mesh[i + 6]!, mesh[i + 7]!, mesh[i + 8]!]];
+    const size = length(cross(sub(b, a), sub(c, a))) / 2;
+    x += ((a[0] + b[0] + c[0]) / 3) * size; y += ((a[1] + b[1] + c[1]) / 3) * size; z += ((a[2] + b[2] + c[2]) / 3) * size; area += size;
+  }
+  return area > 1e-12 ? [x / area, y / area, z / area] : null;
 }
 
 function partFrom(scene: Scene, p: Part, body: Ref | null): AlignPart | null {
@@ -50,13 +65,20 @@ function partFrom(scene: Scene, p: Part, body: Ref | null): AlignPart | null {
     return { kind: "line", at: ends ? mid(ends[0], ends[1]) : r.center, dir, ...(ends ? { ends } : {}), axis: true, body, ref };
   }
   if (p.round || p.rounded || p.sphere || p.cone || !p.mesh) return null; // (a ball, a cone, a fillet, a gear's teeth: none of the three kinds yet)
-  return { kind: "plane", at: faceMiddle(scene, ref) ?? p.at, normal: normalOfPlane(p), body, ref };
+  const [normal, m] = [normalOfPlane(p), areaMiddle(p.mesh) ?? faceMiddle(scene, ref) ?? p.at];
+  return { kind: "plane", at: sub(m, scale(normal, offPlane(m, p.at, normal))) /* (set exactly in the face's own plane: the triangles are only as fine as the picture) */, normal, body, ref };
 }
 
-/** A corner, an edge or a face of a body, or a part of the world, as the point, line or plane it is taken as; null for anything else (a whole body is not one of the three: its rows read its box, `bodyBox`). */
-export function alignPartOf(scene: Scene, ref: Ref): AlignPart | null {
+/**
+ * A corner, an edge or a face of a body, or a part of the world, as the point, line or plane it is taken as; null for anything else (a whole body is not one of the three: its rows read its box, `bodyBox`).
+ * `of`: the body it is taken as a part of, as the scene names it: a corner or a straight edge where two bodies meet is ONE part with one name (`sharersOf`), and is each body's; null when it is no part of that body.
+ */
+export function alignPartOf(scene: Scene, ref: Ref, of?: Ref | null): AlignPart | null {
   const p = scene.parts[ref];
-  return p ? partFrom(scene, p, p.origin === "body" ? bodyOfPart(scene, ref) : null) : null;
+  if (!p) return null;
+  const own = p.origin === "body" ? bodyOfPart(scene, ref) : null;
+  if (of && p.origin === "body" && of !== own) return sharersOf(scene, ref).includes(of) ? partFrom(scene, p, of) : null;
+  return partFrom(scene, p, own);
 }
 
 /** The box round a body along the world's axes, as the kernel measures it: its low side, its middle and its high side (the rows for whole bodies read these). */
@@ -65,32 +87,52 @@ export function bodyBox(scene: Scene, body: Ref): { low: Vec3; mid: Vec3; high: 
   return b?.bbox ? { low: b.bbox.min, mid: mid(b.bbox.min, b.bbox.max), high: b.bbox.max } : null;
 }
 
-const memo = new WeakMap<Scene, Map<Ref, AlignPart[]>>();
+interface Kept { parts: Map<Ref, AlignPart[]>; sharers: Map<Ref, Ref[]> }
+const memo = new WeakMap<Scene, Kept>();
+/**
+ * The parts of every body, kept for the scene. A corner is named by its place alone, and so is a straight edge (by its ends and its middle): where two bodies meet at a corner, or along one whole edge, the
+ * scene has ONE part for it, which says it is of one of them (two corners brought together are one corner the moment they are together, `dec_body_alignment` stage 4). It is a part of the other body all the
+ * same: a corner is also of every body that has an edge ending at it, a straight edge of every body that has both its ends. Such a part is in the list of each (with that body as its `body`), and `sharers`
+ * says which bodies besides the one it names.
+ */
+function keptFor(scene: Scene): Kept {
+  const had = memo.get(scene);
+  if (had) return had;
+  const kept: Kept = { parts: new Map(), sharers: new Map() };
+  const put = (owner: Ref, part: AlignPart): void => { const list = kept.parts.get(owner); if (list) list.push(part); else kept.parts.set(owner, [part]); };
+  const bodies = Object.values(scene.parts).filter((q) => q.kind === "body");
+  const only = bodies.length === 1 ? bodies[0]!.ref : null; // (in a scene of one body its parts do not say whose they are)
+  const twins = new Set<Ref>(); // (a rim made of two half circles is one axis, not two)
+  for (const p of Object.values(scene.parts)) {
+    if (p.origin !== "body" || p.kind === "body") continue;
+    const owner = p.of ?? only;
+    if (!owner || twins.has(p.ref)) continue;
+    const part = partFrom(scene, p, owner);
+    if (!part) continue;
+    if (p.kind === "line" && p.twin) twins.add(p.twin);
+    put(owner, part);
+  }
+  if (!only) { // several bodies: the corners and straight edges where they meet
+    const cornerOf = new Map<Ref, Set<Ref>>(); // (a corner, and the bodies it is a corner of)
+    const has = (corner: Ref, body: Ref): boolean => { const s = cornerOf.get(corner); if (s?.has(body)) return true; if (s) s.add(body); else cornerOf.set(corner, new Set([body])); return false; };
+    const share = (p: Part, body: Ref): void => { const part = partFrom(scene, p, body); if (!part || (part.kind === "line" && part.axis)) return; put(body, part); kept.sharers.set(p.ref, [...(kept.sharers.get(p.ref) ?? []), body]); };
+    const edges = Object.values(scene.parts).flatMap((p) => (p.origin === "body" && p.kind === "line" && !!p.of && !p.cut && !p.piece ? [p] : []));
+    for (const p of Object.values(scene.parts)) if (p.origin === "body" && p.kind === "corner" && p.of) has(p.ref, p.of);
+    for (const e of edges) for (const c of [e.a, e.b]) { const q = scene.parts[c]; if (q?.kind === "corner" && q.origin === "body" && !has(c, e.of!)) share(q, e.of!); }
+    for (const e of edges) { const [at, to] = [cornerOf.get(e.a), cornerOf.get(e.b)]; if (at && to) for (const body of at) if (body !== e.of && to.has(body)) share(e, body); }
+  }
+  memo.set(scene, kept);
+  return kept;
+}
+/** The bodies, besides the one it names, that a corner or a straight edge of a body is also a part of (those that meet the first there); none for any other part. As the scene names them. */
+export const sharersOf = (scene: Scene, ref: Ref): readonly Ref[] => keptFor(scene).sharers.get(ref) ?? [];
 /**
  * Every corner, straight edge, round axis and flat face of a body that is not hidden (`dec_hidden_bodies`: a hidden body is not snapped to), each as its point, line or plane: what a drag's helpers look
- * through (`interaction/bodysnap.ts` `moveSnap`). Kept for the scene, as the list of faces of `bodysnap.ts` is. `body`: the body as the scene names it.
+ * through (`interaction/bodysnap.ts` `moveSnap`). Kept for the scene, as the list of faces of `bodysnap.ts` is. `body`: the body as the scene names it. `hiddenToo`: of a hidden body as well (a mate finds its
+ * corner or edge again among these, `mates.ts` `findFeature`: hiding a body does not undo its mates). A corner or an edge where the body meets another is in the lists of both (`keptFor`).
  */
-export function partsOfBody(scene: Scene, body: Ref): AlignPart[] {
-  let all = memo.get(scene);
-  if (!all) {
-    all = new Map();
-    const bodies = Object.values(scene.parts).filter((q) => q.kind === "body");
-    const only = bodies.length === 1 ? bodies[0]!.ref : null; // (in a scene of one body its parts do not say whose they are)
-    const hidden = new Set(scene.hiddenBodies ?? []);
-    const twins = new Set<Ref>(); // (a rim made of two half circles is one axis, not two)
-    for (const p of Object.values(scene.parts)) {
-      if (p.origin !== "body" || p.kind === "body") continue;
-      const owner = p.of ?? only;
-      if (!owner || hidden.has(owner) || twins.has(p.ref)) continue;
-      const part = partFrom(scene, p, owner);
-      if (!part) continue;
-      if (p.kind === "line" && p.twin) twins.add(p.twin);
-      const list = all.get(owner);
-      if (list) list.push(part); else all.set(owner, [part]);
-    }
-    memo.set(scene, all);
-  }
-  return all.get(body) ?? [];
+export function partsOfBody(scene: Scene, body: Ref, hiddenToo = false): AlignPart[] {
+  return !hiddenToo && scene.hiddenBodies?.includes(body) ? [] : keptFor(scene).parts.get(body) ?? [];
 }
 
 const ON_MM = 1e-3, ON_DEG = 0.05; // (how near counts as the same place and the same way: the steps of an alignment are rounded far finer than this)

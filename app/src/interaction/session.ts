@@ -4,7 +4,7 @@
 import { plainError } from "./stepwords.ts";
 import { ROWS } from "./rows.ts";
 import { usedBySteps } from "../operation/ownership.ts";
-import { mateStatus } from "../operation/mates.ts";
+import { mateStatus, isPartMode } from "../operation/mates.ts";
 import { putMatesBack, solveStanding, projectOnMates, mateHolders } from "./mate.ts";
 import { changeWords } from "./changewords.ts";
 import { bodyLabel } from "./panels.ts";
@@ -385,7 +385,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   // (while the kernel is still answering the faces are the older ones, and a mate just made would read as not true: said only when the answer is there)
   const nowOff = next.outcome.kernel?.stale ? [] : mateStatus(next.history.scene).filter((m) => m.state !== "ok" && !wasOff.has(m.id));
   if (odds.length) return { ...next, conflict: { culprits: [], victims: odds }, message: atOddsMessage(next.history.scene, odds, changeWords(s.history.scene, c)) }; // (mates that cannot all hold: they flash and can be deleted; the change stays)
-  if (nowOff.length) return { ...next, conflict: { culprits: [], victims: nowOff.map((m) => m.id) }, message: `${nowOff.length === 1 ? "a mate is" : `${nowOff.length} mates are`} no longer true (${nowOff.map((m) => m.state === "lost" ? "a face is gone" : "the bodies have come apart").join(", ")}): "Put the mates back" in the ⋯ menu makes them again` };
+  if (nowOff.length) return { ...next, conflict: { culprits: [], victims: nowOff.map((m) => m.id) }, message: `${nowOff.length === 1 ? "a mate is" : `${nowOff.length} mates are`} no longer true (${nowOff.map((m) => m.state === "lost" ? (isPartMode(m.mode) ? "the corner, edge or face it was made on is gone, or cannot be told from another" : "a face is gone") : "the bodies have come apart").join(", ")}): "Put the mates back" in the ⋯ menu makes them again` };
   // a step made before that this change leaves unable to be made (its figure is gone, a size it needs): said, never silent (`in_1365`); the change stays, and one undo takes it back
   const broke = next.outcome.kernel?.stale ? [] : Object.keys(next.outcome.errors).filter((id) => !(id in s.outcome.errors) && !steps.includes(id));
   if (broke.length) return { ...next, conflict: null, message: `${broke.length === 1 ? `step ${broke[0]} cannot be made any more` : `steps ${broke.join(", ")} cannot be made any more`}: ${next.outcome.errors[broke[0]!]}; undo takes the change back` };

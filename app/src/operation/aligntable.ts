@@ -9,6 +9,7 @@ import { turnBetween, turnToAngle, turned, flat, across, offPlane, lineAngle } f
 import type { Rigid } from "./frames.ts";
 import { applyPoint } from "./frames.ts";
 import type { MateMode } from "./mates.ts";
+import { isPartMode } from "./mates.ts";
 import type { AlignPart } from "./alignparts.ts";
 
 type Kind = AlignPart["kind"];
@@ -31,8 +32,10 @@ export interface AlignRow {
   motion(a: AlignPart, b: AlignPart, gap: number | null): Rigid;
   /** `snap`: a helper while a body is dragged, and an offer for a selection; `list`: only for a selection */
   offered: "snap" | "list";
-  /** the mate that keeps it (the lock), where there is one; for faces only until edges and corners are found again after an edit (`dec_anchor_geometry`) */
+  /** the mate that keeps it (the lock), where there is one: a mate of faces (flat or round) is for two faces only; a mate of points, lines and planes (`mates.ts` `isPartMode`) is for corners, straight edges and flat faces (`mateOf`) */
   mate: MateMode | null;
+  /** the mate that keeps it between two straight edges, when `mate` is the one of two round faces' axes (in one line: the coaxial mate of two axes, `lineOnLine` of two edges) */
+  edgeMate?: MateMode;
   /** it takes a typed number: the gap between two faces, the distance of parallel ones */
   hasGap?: true;
 }
@@ -54,20 +57,32 @@ const level = (k: 0 | 1 | 2): AlignRow => row<Point, Point>({ id: `level${"XYZ"[
 
 /** The table. The order is the order of the decision's table; a new row goes where it belongs (what is saved in a step is its place in `SAVED`, not here). */
 export const ALIGN_ROWS: readonly AlignRow[] = [
-  row<Point, Point>({ id: "together", label: "Together", kinds: ["point", "point"], offered: "snap", mate: null, off: (a, b) => dist(a.at, b.at), motion: (a, b) => slide(sub(b.at, a.at)) }),
+  row<Point, Point>({ id: "together", label: "Together", kinds: ["point", "point"], offered: "snap", mate: "pointOnPoint", off: (a, b) => dist(a.at, b.at), motion: (a, b) => slide(sub(b.at, a.at)) }),
   level(0), level(1), level(2),
-  row<Point, Line>({ id: "onLine", label: "On it", kinds: ["point", "line"], offered: "snap", mate: null, off: (a, b) => length(across(sub(a.at, b.at), b.dir)), motion: (a, b) => slide(neg(across(sub(a.at, b.at), b.dir))) }), // (the shortest way: straight across to the line)
-  row<Point, Plane>({ id: "onPlane", label: "On it", kinds: ["point", "plane"], offered: "snap", mate: null, off: (a, b) => Math.abs(offPlane(a.at, b.at, b.normal)), motion: (a, b) => slide(scale(b.normal, -offPlane(a.at, b.at, b.normal))) }), // (the shortest way: along the normal)
-  row<Line, Line>({ id: "inLine", label: "In one line", axisLabel: "Same axis", kinds: ["line", "line"], offered: "snap", mate: "coaxial", off: (a, b) => length(across(sub(a.at, b.at), b.dir)) + lineAngle(a.dir, b.dir), motion: (a, b) => pose(turnBetween(a.dir, nearer(a.dir, b.dir)), a.at, neg(across(sub(a.at, b.at), b.dir))) }), // (turned the shorter way, then across onto the line: it keeps its place along it)
+  row<Point, Line>({ id: "onLine", label: "On it", kinds: ["point", "line"], offered: "snap", mate: "pointOnLine", off: (a, b) => length(across(sub(a.at, b.at), b.dir)), motion: (a, b) => slide(neg(across(sub(a.at, b.at), b.dir))) }), // (the shortest way: straight across to the line)
+  row<Point, Plane>({ id: "onPlane", label: "On it", kinds: ["point", "plane"], offered: "snap", mate: "pointOnPlane", off: (a, b) => Math.abs(offPlane(a.at, b.at, b.normal)), motion: (a, b) => slide(scale(b.normal, -offPlane(a.at, b.at, b.normal))) }), // (the shortest way: along the normal)
+  row<Line, Line>({ id: "inLine", label: "In one line", axisLabel: "Same axis", kinds: ["line", "line"], offered: "snap", mate: "coaxial", edgeMate: "lineOnLine", off: (a, b) => length(across(sub(a.at, b.at), b.dir)) + lineAngle(a.dir, b.dir), motion: (a, b) => pose(turnBetween(a.dir, nearer(a.dir, b.dir)), a.at, neg(across(sub(a.at, b.at), b.dir))) }), // (turned the shorter way, then across onto the line: it keeps its place along it)
   row<Line, Line>({ id: "parallelLines", label: "Parallel", kinds: ["line", "line"], offered: "list", mate: "parallelAxes", off: (a, b) => lineAngle(a.dir, b.dir), motion: (a, b) => pose(turnToAngle(a.dir, b.dir, 0), a.at, [0, 0, 0]) }),
   row<Line, Line>({ id: "middles", label: "Middle to middle", kinds: ["line", "line"], fits: (a, b) => !!a.ends && !!b.ends, offered: "list", mate: null, off: (a, b) => dist(middle(a), middle(b)) + lineAngle(a.dir, b.dir), motion: (a, b) => pose(turnBetween(a.dir, nearer(a.dir, b.dir)), middle(a), sub(middle(b), middle(a))) }), // (in one line, and slid along it until the middles meet: the same as its middle carried to the other's)
-  row<Line, Plane>({ id: "lyingIn", label: "Lying in it", kinds: ["line", "plane"], offered: "list", mate: null, off: (a, b) => Math.abs(offPlane(a.at, b.at, b.normal)) + (90 - lineAngle(a.dir, b.normal)), motion: (a, b) => pose(turnToAngle(a.dir, b.normal, 90), a.at, scale(b.normal, -offPlane(a.at, b.at, b.normal))) }), // (turned until it is square to the normal, then along the normal onto the plane)
+  row<Line, Plane>({ id: "lyingIn", label: "Lying in it", kinds: ["line", "plane"], offered: "list", mate: "lineInPlane", off: (a, b) => Math.abs(offPlane(a.at, b.at, b.normal)) + (90 - lineAngle(a.dir, b.normal)), motion: (a, b) => pose(turnToAngle(a.dir, b.normal, 90), a.at, scale(b.normal, -offPlane(a.at, b.at, b.normal))) }), // (turned until it is square to the normal, then along the normal onto the plane)
   row<Line, Plane>({ id: "parallelTo", label: "Parallel to it", kinds: ["line", "plane"], offered: "list", mate: null, off: (a, b) => 90 - lineAngle(a.dir, b.normal), motion: (a, b) => pose(turnToAngle(a.dir, b.normal, 90), a.at, [0, 0, 0]) }),
   row<Plane, Plane>({ id: "touching", label: "Touching", kinds: ["plane", "plane"], offered: "snap", mate: "flush", hasGap: true, off: (a, b, gap) => Math.abs(offPlane(a.at, b.at, b.normal) - (gap ?? 0)) + between(a.normal, neg(b.normal)), motion: (a, b, gap) => pose(turnBetween(a.normal, neg(b.normal)), a.at, scale(b.normal, (gap ?? 0) - offPlane(a.at, b.at, b.normal))) }), // (facing each other, the planes meeting, or the gap apart)
   row<Plane, Plane>({ id: "level", label: "Level with it", kinds: ["plane", "plane"], offered: "snap", mate: "parallel", off: (a, b) => Math.abs(offPlane(a.at, b.at, b.normal)) + between(a.normal, b.normal), motion: (a, b) => pose(turnBetween(a.normal, b.normal), a.at, scale(b.normal, -offPlane(a.at, b.at, b.normal))) }), // (facing the same way, in one plane)
   row<Plane, Plane>({ id: "parallelAt", label: "Parallel", kinds: ["plane", "plane"], offered: "list", mate: "parallel", hasGap: true, off: (a, b, gap) => lineAngle(a.normal, b.normal) + (gap === null ? 0 : Math.abs(Math.abs(offPlane(a.at, b.at, b.normal)) - gap)), motion: (a, b, gap) => { const s = offPlane(a.at, b.at, b.normal); return pose(turnToAngle(a.normal, b.normal, 0), a.at, gap === null ? [0, 0, 0] : scale(b.normal, (s >= 0 ? 1 : -1) * gap - s)); } }), // (only turned, the nearer way; with a number, that far from the plane on the side it is on now)
-  row<Plane, Plane>({ id: "centred", label: "Centred", kinds: ["plane", "plane"], offered: "snap", mate: null, off: (a, b) => length(across(sub(a.at, b.at), b.normal)), motion: (a, b) => slide(neg(across(sub(a.at, b.at), b.normal))) }), // (only moved, across the other's normal: the middle of the face over the middle of the other)
+  row<Plane, Plane>({ id: "centred", label: "Centred", kinds: ["plane", "plane"], offered: "snap", mate: "centred", off: (a, b) => length(across(sub(a.at, b.at), b.normal)), motion: (a, b) => slide(neg(across(sub(a.at, b.at), b.normal))) }), // (only moved, across the other's normal: the middle of the face over the middle of the other)
 ];
+
+const isAxis = (p: AlignPart): boolean => p.kind === "line" && !!p.axis;
+/**
+ * The mate that keeps a row between these two parts (the padlock of its bubble), or null when it has none: between two straight edges the row's `edgeMate`; a mate of points, lines and planes for corners,
+ * straight edges and flat faces, never for the axis of a round face or a rim (an axis has the mates of round faces); else the row's mate of faces, which whoever asks makes only between two faces.
+ */
+export function mateOf(r: AlignRow, a: AlignPart, b: AlignPart): MateMode | null {
+  if (r.edgeMate && !isAxis(a) && !isAxis(b)) return r.edgeMate;
+  return r.mate && isPartMode(r.mate) && (isAxis(a) || isAxis(b)) ? null : r.mate;
+}
+/** The row a mate of points, lines and planes keeps: its motion is the mate's (`interaction/mate.ts` `mateCommand`), so the lock moves a body exactly as the alignment did. */
+export const rowOfMate = (mode: MateMode): AlignRow | undefined => (isPartMode(mode) ? ALIGN_ROWS.find((r) => r.mate === mode || r.edgeMate === mode) : undefined);
 
 const RANK: Record<Kind, number> = { point: 0, line: 1, plane: 2 };
 /** How much a motion is: the degrees it turns and the mm the point `at` travels, added (only to say which of two is the smaller). */

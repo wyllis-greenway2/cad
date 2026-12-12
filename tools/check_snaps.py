@@ -10,6 +10,8 @@ Fails when
   - a constraint of the table, or a mate of bodies (one of `MateMode`, or one face with the world), has no icon in `app/src/ui/icons.ts`.
   - a row of the table of alignments of bodies (`app/src/operation/aligntable.ts`, `dec_body_alignment`) names a mate (its lock) that is no `MateMode`, or the mate's offer has no icon; a row, between two parts
     or between whole bodies, has no icon `align:<id>`, or is not in the list of saved names (`SAVED`: the history's name for its steps).
+  - a row's lock between two straight edges (`edgeMate`) is no `MateMode` or has no icon; or a row's lock (`mate`, `edgeMate`) is in no entry of the Constraints ring (`inv_suggested_is_in_ring`: what a bubble
+    offers to keep can also be made by hand).
 That every kind of hint is in SNAP_OF is the compiler's check (`Record<Hint["kind"], string>`): `npm run typecheck`.
 """
 import re, sys, pathlib
@@ -77,6 +79,13 @@ saved = re.findall(r'"(\w+)"', at[at.index("const SAVED"):].split("\n")[0])
 for i, mate in sorted(a_rows.items()):
     if mate != "null" and mate.strip('"') not in modes: bad.append(f"the alignment `{i}` is kept by the mate `{mate}`, which is no MateMode (operation/mates.ts)")
     if mate != "null" and f"mate:{'level' if i == 'level' else mate.strip(chr(34))}" not in icon_keys: bad.append(f"the lock of the alignment `{i}` has no icon in ui/icons.ts")  # (`lockKind`, interaction/align.ts: level faces are offered as `mate:level`)
+edge_mates = dict(re.findall(r'^\s+row<[^\n]*?\(\{ id: "(\w+)"[^\n]*?\bedgeMate: "(\w+)"', a_table, re.M))  # (the lock of a row between two straight edges, where its `mate` is the one of two axes)
+for i, mate in sorted(edge_mates.items()):
+    if mate not in modes: bad.append(f"the alignment `{i}` is kept between edges by the mate `{mate}`, which is no MateMode (operation/mates.ts)")
+    if f"mate:{mate}" not in icon_keys: bad.append(f"the lock of the alignment `{i}` between edges has no icon in ui/icons.ts")
+for i, mate in sorted(list(a_rows.items()) + list(edge_mates.items())):  # (`dec_body_alignment` stage 4: the lock a bubble offers is a mate the ring makes too)
+    lock = None if mate == "null" else f"mate:{'level' if i == 'level' and mate.strip(chr(34)) == 'parallel' else mate.strip(chr(34))}"
+    if lock and lock not in in_ring: bad.append(f"the lock of the alignment `{i}` (`{lock}`) is in no entry of the Constraints ring (constraintlist.ts, `inv_suggested_is_in_ring`)")
 for i in sorted(set(a_rows) | b_rows):
     if f"align:{i}" not in icon_keys: bad.append(f"the alignment `{i}` has no icon `align:{i}` in ui/icons.ts")
     if i not in saved: bad.append(f"the alignment `{i}` is not in SAVED (aligntable.ts): the history could not name its steps (append it, never reorder)")

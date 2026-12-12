@@ -17,7 +17,7 @@ import { faceEdit } from "./faceedit.ts";
 import { pointOf, segmentOf, roundOf, relationKind, curveMid, planeOfParts, normalOfPlane } from "../operation/part.ts";
 import { actionsFor, measureAction } from "./actions.ts";
 import type { MateMode } from "../operation/mates.ts";
-import { mateStatus, faceMiddle } from "../operation/mates.ts";
+import { mateStatus, faceMiddle, isPartMode } from "../operation/mates.ts";
 import { alignPartOf } from "../operation/alignparts.ts";
 import { lengthEditable } from "./lengths.ts";
 import { surfaceTriangles } from "./surfaces.ts";
@@ -477,6 +477,7 @@ function measureOf(scene: Scene, selection: readonly Ref[]): Annotation | null {
 const MATE_WORDS: Record<MateMode, { label: string; tag?: string }> = {
   flush: { label: "Flush faces", tag: "gap" }, coaxial: { label: "Coaxial", tag: "offset" }, parallel: { label: "Parallel faces", tag: "distance" }, parallelAxes: { label: "Parallel axes" },
   perpendicular: { label: "Perpendicular faces" }, perpendicularAxes: { label: "Perpendicular axes" }, angle: { label: "Angle between faces", tag: "angle" }, angleAxes: { label: "Angle between axes", tag: "angle" }, axisToFace: { label: "Axis perpendicular to a face" }, tangent: { label: "Tangent" },
+  pointOnPoint: { label: "Corners together" }, pointOnLine: { label: "Corner on an edge" }, pointOnPlane: { label: "Corner on a face" }, lineOnLine: { label: "Edges in one line" }, lineInPlane: { label: "Edge lying in a face" }, centred: { label: "Faces centred" }, // (the locks of corners, edges and faces, `dec_body_alignment` stage 4)
 };
 /**
  * The mates of the bodies and faces that are selected, shown as any constraint is: a bubble with its icon (and its number when it has one), there only while a body or a face it joins is selected; red when it is not true (`in_338`).
@@ -489,12 +490,13 @@ function mateAnnotations(scene: Scene, selection: readonly Ref[], focus: string 
     const rel = scene.relations.find((r) => r.id === m.id);
     if (!rel || !(ids ? ids.includes(m.id) : rel.parts.some((q) => sel.has(q)) || (m.mover && sel.has(m.mover.ref)) || (m.other && sel.has(m.other.ref)))) continue;
     const middle = (b: Ref | undefined): Vec3 | null => { const q = b ? scene.parts[b] : undefined; return q?.kind === "body" && q.bbox ? [(q.bbox.min[0] + q.bbox.max[0]) / 2, (q.bbox.min[1] + q.bbox.max[1]) / 2, (q.bbox.min[2] + q.bbox.max[2]) / 2] : null; };
-    const at = (m.mover ? faceMiddle(scene, m.mover.ref) : null) ?? (m.other ? faceMiddle(scene, m.other.ref) : null) ?? middle(rel.parts[0]) ?? middle(rel.parts[1]);
+    const partAt = (f: typeof m.mover): Vec3 | null => (f && isPartMode(m.mode) ? f.point : null); // (a corner, or the middle of an edge or a face, of a mate of points, lines and planes: it has no face to stand on)
+    const at = partAt(m.mover) ?? (m.mover ? faceMiddle(scene, m.mover.ref) : null) ?? (m.other?.bodyId ? partAt(m.other) : null) ?? (m.other ? faceMiddle(scene, m.other.ref) : null) ?? middle(rel.parts[0]) ?? middle(rel.parts[1]);
     if (!at) continue;
     const words = MATE_WORDS[m.mode];
     const hasNumber = m.mode === "flush" || m.mode === "coaxial" || m.mode === "angle" || m.mode === "angleAxes" || (m.mode === "parallel" && m.counts);
     out.push({
-      id: m.id, relationId: m.id, kind: `mate:${m.mode}`, label: `${words.label}${m.state === "off" ? ": no longer true (click to put it back)" : m.state === "lost" ? ": a body or a face is gone" : ""}`, at,
+      id: m.id, relationId: m.id, kind: `mate:${m.mode}`, label: `${words.label}${m.state === "off" ? ": no longer true (click to put it back)" : m.state === "lost" ? (isPartMode(m.mode) ? ": the corner, edge or face it was made on is gone, or cannot be told from another" : ": a body or a face is gone") : ""}`, at,
       value: hasNumber ? m.gap : null, unit: hasNumber ? (m.mode === "angle" || m.mode === "angleAxes" ? "deg" : "mm") : null, locked: true, editable: !!hasNumber, readOnly: false, broken: m.state !== "ok", open: focus === m.id,
       ...(words.tag ? { tag: words.tag } : {}), others: rel.parts.filter((q) => !sel.has(q) && q in scene.parts), lines: [],
     });

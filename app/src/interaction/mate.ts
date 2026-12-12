@@ -6,12 +6,14 @@
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { sub, dot, cross, normalize, length } from "../math/vec.ts";
-import { turnAbout, turnBetween, turnToAngle, eulerXYZ, turned as rotate } from "../math/turn.ts"; // (the turns themselves: shared with the table of alignments, `dec_body_alignment`)
+import { turnAbout, turnBetween, turnToAngle, eulerXYZ, rowsOf, turned as rotate } from "../math/turn.ts"; // (the turns themselves: shared with the table of alignments, `dec_body_alignment`)
 import type { Scene } from "../operation/scene.ts";
 import { nextId } from "../operation/scene.ts";
 import type { MateMode } from "../operation/mates.ts";
 import type { MateState } from "../operation/mates.ts";
-import { featureOf, mateRelation, mateStatus, isFlatMode, turnOnly, angleOfMode, canonBody, bodyPart } from "../operation/mates.ts";
+import { featureOf, mateRelation, mateStatus, isFlatMode, isPartMode, turnOnly, angleOfMode, canonBody, bodyPart } from "../operation/mates.ts";
+import { alignPartOf } from "../operation/alignparts.ts";
+import { rowOfMate } from "../operation/aligntable.ts";
 import { shapeOf, tangentMotion, whyNotTangent } from "../operation/tangent.ts";
 import type { Command } from "../operation/commands.ts";
 import { apply } from "../operation/commands.ts";
@@ -19,15 +21,26 @@ import { carrySketches } from "./operations.ts";
 import type { SolveMate, SolveBody, Pose } from "../operation/matesolve.ts";
 import { solvePoses, solveDriven, poseOfRigid, rigidOfPose, poseForBody } from "../operation/matesolve.ts";
 import type { Rigid } from "../operation/frames.ts";
-import { laterMotion } from "../operation/frames.ts";
+import { laterMotion, applyPoint, applyDir } from "../operation/frames.ts";
 import { hardCollision, hardNames } from "./hard.ts";
 import { freePart } from "../operation/collide.ts";
 import type { Step } from "../operation/scene.ts";
 
 export type { MateMode };
 
-/** Why these two faces cannot be mated this way, or null. */
-export function whyNotMate(scene: Scene, mode: MateMode, mover: Ref, other: Ref): string | null {
+/** What a mate of points, lines and planes is between (`dec_body_alignment` stage 4): said when the two parts are not that. */
+const PART_WHAT: Partial<Record<MateMode, string>> = {
+  pointOnPoint: "a corner of a body, then a corner of another body (or the origin)", pointOnLine: "a corner of a body, then a straight edge of another body (or an axis of the world)", pointOnPlane: "a corner of a body, then a flat face of another body (or a plane of the world)",
+  lineOnLine: "a straight edge of a body, then a straight edge of another body (or an axis of the world)", lineInPlane: "a straight edge of a body, then a flat face of another body (or a plane of the world)", centred: "a flat face of a body, then a flat face of another body",
+};
+/** A corner or a straight edge where two bodies meet is one part, of both: the bodies the two parts of a mate of points, lines and planes are taken as parts of (`mates.ts` `featureOf`), where the names alone do not say. */
+export type PartBodies = readonly [Ref | undefined, Ref | undefined];
+/** Why these two faces cannot be mated this way, or null. `of`: see `PartBodies`. */
+export function whyNotMate(scene: Scene, mode: MateMode, mover: Ref, other: Ref, of?: PartBodies): string | null {
+  if (isPartMode(mode)) { // a corner, a straight edge or a flat face on one of another body: the first is of the body that moves
+    const [pa, pb] = [featureOf(scene, mover, mode, 0, of?.[0]), featureOf(scene, other, mode, 1, of?.[1])];
+    return !pa || !pb ? PART_WHAT[mode] ?? "two parts of two bodies" : pa.body === pb.body ? "the two are of one body: choose a part of each of two bodies" : null;
+  }
   const [a, b] = [featureOf(scene, mover, mode), featureOf(scene, other, mode)];
   if (!a || !b) return mode === "tangent" ? "a round face (a cylinder, a ball or a cone) and a flat or round face of two bodies" : mode === "axisToFace" ? "a flat face and a round face of two bodies" : isFlatMode(mode) ? "two flat faces of two bodies" : "two round faces of two bodies";
   if (mode === "axisToFace" && (a.radius > 0) === (b.radius > 0)) return "a flat face and a round face (one of each)";
@@ -38,11 +51,12 @@ export function whyNotMate(scene: Scene, mode: MateMode, mover: Ref, other: Ref)
 
 /**
  * The command that puts the first face's body against the second's: turns and a move, with the body's sketches carried, and the mate recorded as a relation (`in_315`); or why not. `gap`: how far apart the flat faces are left (mm).
- * `again`: the id of a mate that is made again after a change: the old record goes and the new one takes its id.
+ * `again`: the id of a mate that is made again after a change: the old record goes and the new one takes its id. `of`: see `PartBodies` (read only by a mate of points, lines and planes).
  */
-export function mateCommand(scene: Scene, mode: MateMode, mover: Ref, other: Ref, gap = 0, again?: string, counts = true, standing = false, ignoreHard = false): { command: Command } | { why: string; into?: Ref[] } {
-  const why = whyNotMate(scene, mode, mover, other);
+export function mateCommand(scene: Scene, mode: MateMode, mover: Ref, other: Ref, gap = 0, again?: string, counts = true, standing = false, ignoreHard = false, of?: PartBodies): { command: Command } | { why: string; into?: Ref[] } {
+  const why = whyNotMate(scene, mode, mover, other, of);
   if (why) return { why };
+  if (isPartMode(mode)) return partMateCommand(scene, mode, mover, other, again, standing, ignoreHard, of);
   const [a, b] = [featureOf(scene, mover, mode)!, featureOf(scene, other, mode)!];
   // the turn: a flat face to face the other (its normal opposite), a round face's axis parallel to the other's (the nearer of the two ways)
   const want: Vec3 = mode === "flush" ? [-b.dir[0], -b.dir[1], -b.dir[2]] : dot(a.dir, b.dir) >= 0 ? b.dir : [-b.dir[0], -b.dir[1], -b.dir[2]]; // (a flush face faces the other; for the rest the nearer way is taken)
@@ -105,11 +119,42 @@ export function mateCommand(scene: Scene, mode: MateMode, mover: Ref, other: Ref
   return { command: { type: "batch", commands: [...forget, ...steps, ...carry, record] } };
 }
 
+/**
+ * The same for a mate of points, lines and planes (`dec_body_alignment` stage 4, the lock of an alignment of corners, edges and faces): the motion is the one of the row of the table the mate keeps
+ * (`aligntable.ts` `rowOfMate`: the smallest that makes it true, a turn about a point of the mover's own part and a move), so the lock moves the body exactly as the alignment's bubble did, and nothing when it
+ * is true already. What is kept of each part (`mates.ts` `featureFrom`): its place, its direction and, for an edge, its length, as they stand when the mate is true.
+ */
+function partMateCommand(scene: Scene, mode: MateMode, mover: Ref, other: Ref, again: string | undefined, standing: boolean, ignoreHard: boolean, of?: PartBodies): { command: Command } | { why: string; into?: Ref[] } {
+  const row = rowOfMate(mode);
+  const [pa, pb] = [alignPartOf(scene, mover), alignPartOf(scene, other)]; // (where they are and which way: the same whichever body each is taken as a part of)
+  const [a, b] = [featureOf(scene, mover, mode, 0, of?.[0]), featureOf(scene, other, mode, 1, of?.[1])];
+  if (!row || !pa || !pb || !a || !b || pa.kind !== row.kinds[0] || pb.kind !== row.kinds[1]) return { why: PART_WHAT[mode] ?? "two parts of two bodies" };
+  const rigid = row.motion(pa, pb, null);
+  const pivot = pa.at; // (a point of the mover's own part: it stays where it is under the turn, and only then moves)
+  const turns = eulerXYZ(rowsOf(rigid.turn));
+  const translate = sub(applyPoint(rigid, pivot), pivot).map((x) => Math.round(x * 1e6) / 1e6) as unknown as Vec3;
+  const moves = turns.length > 0 || length(translate) > 1e-9;
+  if (!ignoreHard && scene.hard?.length && moves) { // (a mate that would put a hard body into another is not made, `in_477`)
+    const into = hardCollision(scene, [a.body], () => rigid);
+    if (into.length) return { why: `the mate would put this body into ${hardNames(scene, into)}: hard bodies do not go into each other${(scene.clearance ?? 0) > 0 ? ` (or nearer than the clearance, ${scene.clearance} mm)` : ""}`, into };
+  }
+  const own = turns.length + (length(translate) > 1e-9 ? 1 : 0);
+  const made = mateRelation(again ?? nextId(scene, "r"), mode, 0, a, b, { mover: { point: [pivot[0] + translate[0], pivot[1] + translate[1], pivot[2] + translate[2]], dir: applyDir(rigid, a.dir) }, other: { point: b.point, dir: b.dir } }, true, standing, scene.steps.length + own);
+  const record: Command = { type: "addRelation", relation: made };
+  const forget: Command[] = again ? [{ type: "removeRelation", id: again }] : [];
+  if (!moves) return { command: { type: "batch", commands: [...forget, record] } }; // (it is so already: only the mate is recorded)
+  let id = nextId(scene, "s");
+  while (scene.steps.some((st) => st.id.startsWith(id))) id = `${id}_`;
+  const steps: Command[] = turns.map((t, k): Command => ({ type: "addStep", step: { id: `${id}${"xyz"[t.axis]}${k}`, type: "rotate", parts: [a.body], params: { axis: t.axis, value: t.angle, px: pivot[0], py: pivot[1], pz: pivot[2], follow: 1, body: a.bodyId } } }));
+  if (length(translate) > 1e-9) steps.push({ type: "addStep", step: { id: `${id}m`, type: "move", parts: [a.body], params: { axis: 0, value: 0, vx: translate[0], vy: translate[1], vz: translate[2], follow: 1, body: a.bodyId } } });
+  return { command: { type: "batch", commands: [...forget, ...steps, ...carrySketches(scene, turns, translate, pivot, 1, a.bodyId), record] } };
+}
+
 /** The mates that are no longer true (or just `only` this one), and the command that puts the first of them back (the one after it is looked at again once this one is made, for it may have moved what it rests on); null when all are true. */
 export function putMatesBack(scene: Scene, only?: string, standingOnly = false): { command: Command; id: string } | null {
   for (const m of mateStatus(scene)) {
     if (m.state !== "off" || !m.mover || !m.other || (only && m.id !== only) || (standingOnly && !m.standing)) continue;
-    const r = mateCommand(scene, m.mode, m.mover.ref, m.other.ref, m.gap, m.id, m.counts !== false, !!m.standing);
+    const r = mateCommand(scene, m.mode, m.mover.ref, m.other.ref, m.gap, m.id, m.counts !== false, !!m.standing, false, [m.mover.body, m.other.body]); // (the bodies as the mate found them: a corner where the body meets a third one names only one of the two)
     if ("command" in r) return { command: r.command, id: m.id };
   }
   return null;
@@ -230,7 +275,7 @@ function problemOf(scene: Scene, states: readonly MateState[]): { mates: SolveMa
   const bodies: SolveBody[] = [];
   for (const ref of new Set(mates.flatMap((m) => [m.mover, m.other]))) {
     const w = scene.parts[ref];
-    if (w?.kind === "plane" && w.origin === "world") { bodies.push({ id: ref, pivot: w.at, order: -1 }); continue; } // (the world: it stands still, and the first of the set that only moves each other, `in_976`)
+    if (w?.origin === "world" && (w.kind === "plane" || w.kind === "axis" || w.kind === "corner")) { bodies.push({ id: ref, pivot: w.at, order: -1 }); continue; } // (for a mate of points, lines and planes the world's origin or an axis as well) // (the world: it stands still, and the first of the set that only moves each other, `in_976`)
     const b = bodyPart(scene, ref as Ref);
     if (!b?.bbox) continue;
     bodies.push({ id: ref, pivot: [(b.bbox.min[0] + b.bbox.max[0]) / 2, (b.bbox.min[1] + b.bbox.max[1]) / 2, (b.bbox.min[2] + b.bbox.max[2]) / 2], order: Number(String(b.id ?? "").replace(/\D/g, "")) || 0 });
@@ -329,7 +374,7 @@ export function setMateValue(scene: Scene, id: string, value: number): Command |
   if (!m || !m.mover || !m.other || !Number.isFinite(value)) return null;
   const angle = m.mode === "angle" || m.mode === "angleAxes";
   const v = angle ? Math.min(180, Math.max(0, value)) : Math.max(0, value);
-  const r = mateCommand(scene, m.mode, m.mover.ref, m.other.ref, v, id, m.counts !== false, !!m.standing);
+  const r = mateCommand(scene, m.mode, m.mover.ref, m.other.ref, v, id, m.counts !== false, !!m.standing, false, [m.mover.body, m.other.body]);
   return "command" in r ? r.command : null;
 }
 

@@ -11,12 +11,13 @@ import { lookup, nextId } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import { settings } from "../shared/settings.ts";
 import { formatId, worldRef } from "../shared/ref.ts";
-import { actionsFor } from "./actions.ts";
+import { actionsFor, partMateAction } from "./actions.ts";
+import type { PartBodies } from "./mate.ts";
 import { similarTo } from "./similar.ts";
 import { breakable, topItems } from "../operation/groups.ts";
 import type { MateMode } from "../operation/mates.ts";
 import { impliedMate } from "./implied.ts";
-import { featureOf, existingMate, mateStatus } from "../operation/mates.ts";
+import { featureOf, existingMate, mateStatus, isPartMode } from "../operation/mates.ts";
 import { apply as applyCommand } from "../operation/commands.ts";
 import { solveScene } from "./engine.ts";
 import { HOW_OFFERED, GUIDE_SNAPS } from "./snapmap.ts";
@@ -220,16 +221,16 @@ function matesFor(scene: Scene, selection: readonly Ref[], tol = 0, all = false)
   // (a face held level or upright already is offered neither, as a line held horizontal is not offered vertical, `in_2046`)
   const one = selection.length === 1 ? featureOf(scene, selection[0]!, "flush") ?? featureOf(scene, selection[0]!, "coaxial") : null;
   const held = !!one && scene.relations.some((r) => r.kind === "mate" && r.parts.includes(one.body) && r.parts.includes(worldRef("XY")));
-  const fits = actionsFor(scene, selection).filter((a) => a.id.startsWith("mate:") && a.enabled && !(held && (a.id === "mate:horizontal" || a.id === "mate:vertical")) && a.id !== "mate:angle" && a.id !== "mate:angleAxes" && !mateMade(scene, a.id.slice(5) as MateMode, a.parts) && !(a.parts.length === 2 && impliedMate(scene, a.id.slice(5) as MateMode, a.parts[0]!, a.parts[1]!).length));
+  const fits = actionsFor(scene, selection).filter((a) => a.id.startsWith("mate:") && a.enabled && !(held && (a.id === "mate:horizontal" || a.id === "mate:vertical")) && a.id !== "mate:angle" && a.id !== "mate:angleAxes" && !isPartMode(a.id.slice(5) as MateMode) /* (a mate of points, lines and planes is the lock of an alignment: offered by its bubble, `alignOffers`, not here) */ && !mateMade(scene, a.id.slice(5) as MateMode, a.parts) && !(a.parts.length === 2 && impliedMate(scene, a.id.slice(5) as MateMode, a.parts[0]!, a.parts[1]!).length));
   // (shown by the same rule as a sketch's constraints, `in_2048`: what is nearly so at once, the rest that fits behind the "⋯"; they were all shown, whatever way the faces stood, `in_2046`)
   const items = offerRows([], fits.map((a) => ({ item: { id: a.id, label: a.label, parts: [...selection] }, far: mateFar(scene, a.id, a.parts) })), tol, all);
   const at = items.length ? spotOf(scene, selection) : null;
   return at ? { at, items } : null;
 }
-/** Whether a mate of this kind already holds between the bodies of these parts (a second one would only replace it). */
-function mateMade(scene: Scene, mode: MateMode, parts: readonly Ref[]): boolean {
-  const [a, b] = parts.length === 2 ? [featureOf(scene, parts[0]!, mode), featureOf(scene, parts[1]!, mode)] : [null, null];
-  const id = a && b ? existingMate(scene, mode, a.body, b.body, a.bodyId && b.bodyId ? [a, b] : undefined /* (with the world there is one for a pair, as its row makes it, `actions.ts`) */) : null; // (the one between these faces: a second touching pair of faces of the same two bodies is another mate, `dec_body_alignment` "lock all")
+/** Whether a mate of this kind already holds between the bodies of these parts (a second one would only replace it). `of`: the bodies the two are taken as parts of, where their names do not say (`mate.ts` `PartBodies`). */
+function mateMade(scene: Scene, mode: MateMode, parts: readonly Ref[], of?: PartBodies): boolean {
+  const [a, b] = parts.length === 2 ? [featureOf(scene, parts[0]!, mode, 0, of?.[0]), featureOf(scene, parts[1]!, mode, 1, of?.[1])] : [null, null];
+  const id = a && b ? existingMate(scene, mode, a.body, b.body, isPartMode(mode) || (a.bodyId && b.bodyId) ? [a, b] : undefined /* (with the world there is one for a pair, as its row makes it, `actions.ts`) */) : null; // (the one between these faces: a second touching pair of faces of the same two bodies is another mate, `dec_body_alignment` "lock all")
   return !!(a && b && id && mateStatus(scene).some((m) => m.mode === mode && m.state === "ok" && (m.id === id || mode === "tangent") && [m.mover?.body, m.other?.body].includes(a.body) && [m.mover?.body, m.other?.body].includes(b.body)));
 }
 
@@ -578,9 +579,19 @@ function bodyAlignOffersOf(scene: Scene, bodies: readonly Ref[], all: boolean): 
 /** The icon of a row for this pair (`ui/icons.ts`): its own, but between two axes "In one line" is "Same axis" and has that picture (one name and one icon for a relation, rule 4 of the decision). */
 const alignKind = (r: AlignRow, a: AlignPart, b: AlignPart): string => (!!r.axisLabel && rowName(r, a, b).label === r.axisLabel ? "align:sameAxis" : `align:${r.id}`);
 const TRUE_MM = 1e-3; // (a row nearer to true than this is so already and is not offered: mm, or degrees for a row that only turns)
-/** The mate that keeps an alignment that was applied, as a drag's snap is kept (`snapAction`): only between two faces of bodies until edges and corners are found again after an edit (`dec_anchor_geometry`); null when it has none, or it is made. */
+/**
+ * The mate that keeps an alignment that was applied, as a drag's snap is kept (`snapAction`); null when it has none, or it is made. A mate of faces (touching, level, same axis) only between two faces of bodies;
+ * a mate of points, lines and planes (`dec_body_alignment` stage 4: corners together, a corner on an edge or a face, edges in one line, an edge lying in a face, faces centred) between the parts it is for,
+ * which it finds again after an edit as a face is found (`mates.ts` `findFeature`), the other of which may be of the world.
+ */
 function lockAction(scene: Scene, e: Aligned) {
-  const kind = lockKind(e.row);
+  const kind = lockKind(e.row, e.a, e.b);
+  const ofParts = !!kind && kind !== "mate:level" && isPartMode(kind.slice(5) as MateMode);
+  if (kind && ofParts) { // (made between the parts as the alignment has them, each with its body: two corners that were brought together are ONE part by now, whose name says only one of the two bodies)
+    const [mode, of]: [MateMode, PartBodies] = [kind.slice(5) as MateMode, [e.a.body ?? undefined, e.b.body ?? undefined]];
+    const a = partMateAction(scene, mode, [e.a.ref, e.b.ref], of);
+    return a?.enabled && !mateMade(scene, mode, a.parts, of) ? a : null;
+  }
   const faces = [e.a.ref, e.b.ref].every((r) => { const p = scene.parts[r]; return p?.kind === "plane" && p.origin === "body"; });
   return kind && faces ? snapAction(scene, { kind, parts: [e.a.ref, e.b.ref] }) : null;
 }

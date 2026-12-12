@@ -14,7 +14,7 @@ import { faceMiddle } from "../operation/mates.ts";
 import { applyPoint } from "../operation/frames.ts";
 import { square, without } from "../math/turn.ts";
 import type { AlignPart } from "../operation/alignparts.ts";
-import { partsOfBody, alignPartOf, findPart, bodyBox } from "../operation/alignparts.ts";
+import { partsOfBody, alignPartOf, findPart, sharersOf, bodyBox } from "../operation/alignparts.ts";
 import { ALIGN_ROWS } from "../operation/aligntable.ts";
 import { inHiddenBody } from "./objects.ts";
 import { BODY_SNAP_OF } from "./snapmap.ts";
@@ -77,7 +77,7 @@ interface Found { rank: number; shift: Vec3; holds: Vec3[]; span: number; snap(o
 const movedPart = (p: AlignPart, v: Vec3): AlignPart => (p.kind === "line" && p.ends ? { ...p, at: add(p.at, v), ends: [add(p.ends[0], v), add(p.ends[1], v)] } : { ...p, at: add(p.at, v) });
 const nearest = (parts: readonly AlignPart[], to: Vec3, n: number): readonly AlignPart[] => (parts.length <= n ? parts : [...parts].sort((p, q) => dist(p.at, to) - dist(q.at, to)).slice(0, n));
 /** The rows of the table a drag is helped by, beyond the faces' own two snaps above: those marked `snap` between two parts of one kind. (Two flat faces touching or level are found by their planes, as they were.) */
-const PART_ROWS = ALIGN_ROWS.filter((r) => r.offered === "snap" && r.kinds[0] === r.kinds[1] && !(r.kinds[0] === "plane" && r.mate));
+const PART_ROWS = ALIGN_ROWS.filter((r) => r.offered === "snap" && r.kinds[0] === r.kinds[1] && r.id !== "touching" && r.id !== "level"); // (by name: "Centred" is of two faces as well and has a lock of its own now, `dec_body_alignment` stage 4, and it is still one of these)
 
 /**
  * The snaps of the table between the corners, straight edges, axes and flat faces of the dragged bodies and those of the bodies near them (`dec_body_alignment` section 3): a row is a snap where the body
@@ -198,20 +198,25 @@ export function moveSnap(scene: Scene, bodies: ReadonlySet<Ref>, free: Vec3, tol
  * each is (`dec_body_alignment`: one name everywhere). A snap by a row that has no mate (a corner level with a corner, an edge in one line with an edge, a face centred) is named `align:<row>`: nothing is
  * offered for it, it is only remembered as an alignment that was applied.
  */
-export function settleSnaps(scene: Scene, snaps: readonly BodySnap[]): { kind: string; parts: Ref[]; row: string }[] {
+export function settleSnaps(scene: Scene, snaps: readonly BodySnap[]): { kind: string; parts: Ref[]; row: string; of?: [Ref, Ref] }[] {
   const { flats, rounds } = facesOf(scene);
-  const out: { kind: string; parts: Ref[]; row: string }[] = [];
+  const out: { kind: string; parts: Ref[]; row: string; of?: [Ref, Ref] }[] = [];
   for (const s of snaps) {
     if (s.kind === "part") {
-      const [b, row] = [alignPartOf(scene, s.target), ALIGN_ROWS.find((r) => r.id === s.row)];
+      const row = ALIGN_ROWS.find((r) => r.id === s.row);
+      // (a corner dropped on a corner, an edge on the whole of an edge: the two are ONE part now, which may name the dragged body: what it was dropped on is then that part as the other body's, `sharersOf`)
+      const named = alignPartOf(scene, s.target);
+      const b = named && s.mover && named.body === s.mover.body ? sharersOf(scene, s.target).map((o) => alignPartOf(scene, s.target, o)).find((q) => !!q) ?? named : named;
       if (!b || !row || !s.mover) continue;
       let best: AlignPart | null = null;
+      const dragged = s.mover.body && scene.parts[s.mover.body]?.kind === "body" && s.mover.body !== b.body ? s.mover.body : null;
       for (const p of Object.values(scene.parts)) {
-        if (p.kind !== "body" || p.ref === b.body) continue;
+        if (p.kind !== "body" || p.ref === b.body || (dragged && p.ref !== dragged)) continue; // (the body that was dragged, while the scene still has it by that name: a third body with a corner at the same place is not it)
         const a = findPart(scene, p.ref, s.mover);
         if (a && a.kind === row.kinds[0] && b.kind === row.kinds[1] && row.off(a, b, null) <= ON_MM && (!best || dist(a.at, s.at) < dist(best.at, s.at))) best = a;
       }
-      if (best) out.push({ kind: `align:${row.id}`, parts: [best.ref, b.ref], row: row.id }); // (never a `mate:`: a lock is offered between two faces only, until edges and rims are found again after an edit, `dec_anchor_geometry`; two round faces are the axis snap below)
+      if (best?.body && b.body) out.push({ kind: `align:${row.id}`, parts: [best.ref, b.ref], row: row.id, of: [best.body, b.body] }); // (never a `mate:` here: its lock is the padlock of the alignment it is remembered as, `suggest.ts` `lockOffers`; `of`: whose part each is, for the two may be one part by now; two round faces are the axis snap below)
+      else if (best) out.push({ kind: `align:${row.id}`, parts: [best.ref, b.ref], row: row.id });
     } else if (s.kind === "flat") {
       const t = flats.find((f) => f.ref === s.target);
       if (!t) continue;

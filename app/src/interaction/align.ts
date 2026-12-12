@@ -14,9 +14,9 @@ import { applyPoint, applyDir, compose, inverse, laterMotion } from "../operatio
 import { canonBody, bodyPart } from "../operation/mates.ts";
 import { bodyOfPart } from "../operation/roundbody.ts";
 import type { AlignPart } from "../operation/alignparts.ts";
-import { alignPartOf, bodyBox, findPart } from "../operation/alignparts.ts";
+import { alignPartOf, bodyBox, findPart, sharersOf } from "../operation/alignparts.ts";
 import type { AlignRow } from "../operation/aligntable.ts";
-import { ALIGN_ROWS, rowsFor, bodyRows, rowName } from "../operation/aligntable.ts";
+import { ALIGN_ROWS, rowsFor, bodyRows, rowName, mateOf } from "../operation/aligntable.ts";
 import { carrySketches } from "./operations.ts";
 import { hardCollision, hardNames } from "./hard.ts";
 
@@ -187,17 +187,21 @@ export function alignedAfter(scene: Scene, held: readonly Aligned[], rowId: stri
   return [...kept, made];
 }
 
-/** The mate that keeps a row (the padlock of its bubble, the second stage), as a drag's snap names it (`snapmap.ts` `BODY_SNAPS`); null for a row that has no lock yet. */
-export function lockKind(rowId: string): string | null {
+/**
+ * The mate that keeps a row between these two parts (the padlock of its bubble, the second stage), as a drag's snap names it (`snapmap.ts` `BODY_SNAPS`); null for a row that has no lock, or none between
+ * parts like these (`aligntable.ts` `mateOf`: corners, straight edges and flat faces have the mates of points, lines and planes, `dec_body_alignment` stage 4; two axes the coaxial one).
+ */
+export function lockKind(rowId: string, a: AlignPart, b: AlignPart): string | null {
   const row = ALIGN_ROWS.find((r) => r.id === rowId);
-  return !row?.mate ? null : row.id === "level" ? "mate:level" : `mate:${row.mate}`; // (level faces are a parallel mate nothing apart: the snap's own name for it)
+  const mate = row ? mateOf(row, a, b) : null;
+  return !row || !mate ? null : row.id === "level" ? "mate:level" : `mate:${mate}`; // (level faces are a parallel mate nothing apart: the snap's own name for it)
 }
 /** The snaps of a drag once its step is made (`bodysnap.ts` `settleSnaps`: the row of the table each is, and its two parts) as alignments that were applied: a drag ends at the second stage, as a click on a bubble does. */
-export function snapAligned(scene: Scene, snaps: readonly { row: string; parts: readonly Ref[] }[]): Aligned[] {
+export function snapAligned(scene: Scene, snaps: readonly { row: string; parts: readonly Ref[]; of?: readonly [Ref, Ref] }[]): Aligned[] {
   return snaps.flatMap((sn): Aligned[] => {
     const row = ALIGN_ROWS.find((r) => r.id === sn.row); // (a drag's snap says which row of the table it is: one with no mate, a corner level with a corner, has no other name)
-    const [a, b] = [sn.parts[0] ? alignPartOf(scene, sn.parts[0]) : null, sn.parts[1] ? alignPartOf(scene, sn.parts[1]) : null];
-    if (!row || !a?.body || !b?.body || a.kind !== row.kinds[0] || b.kind !== row.kinds[1]) return [];
+    const [a, b] = [sn.parts[0] ? alignPartOf(scene, sn.parts[0], sn.of?.[0]) : null, sn.parts[1] ? alignPartOf(scene, sn.parts[1], sn.of?.[1]) : null]; // (`of`: whose part each is, where the two are one part by now: a corner dropped on a corner)
+    if (!row || !a?.body || !b?.body || a.body === b.body || a.kind !== row.kinds[0] || b.kind !== row.kinds[1]) return [];
     return [{ row: row.id, mover: canonBody(scene, a.body), target: canonBody(scene, b.body), gap: 0, a, b }];
   });
 }
@@ -229,7 +233,7 @@ export function settleAligned(scene: Scene, held: readonly Aligned[], selection:
     if (e.picked && !sel.includes(a.ref)) sel = [a.ref, ...sel.filter((r) => r !== e.a.ref)]; // (first: the part of the body that moves, `in_229`)
     return a.ref === e.a.ref && b.ref === e.b.ref && !e.picked && !!e.stood && !fa.went && !fb.went ? [e] : [next];
   });
-  const selected = new Set(sel.flatMap((r) => { const p = scene.parts[r]; const own = p && (p.kind === "body" || p.origin === "body") ? bodyOfPart(scene, r) : null; return own ? [canonBody(scene, own)] : []; }));
+  const selected = new Set(sel.flatMap((r) => { const p = scene.parts[r]; const own = p && (p.kind === "body" || p.origin === "body") ? bodyOfPart(scene, r) : null; return [...(own ? [own] : []), ...sharersOf(scene, r)].map((b) => canonBody(scene, b)); })); // (a corner or an edge where two bodies meet is one part and names one of them: it is a part of each, so a corner brought onto another's is still its own body's, selected)
   const kept = found.filter((e, i) => selected.has(e.mover) && (late || !found.some((x, k) => k > i && x.row === e.row && x.a.ref === e.a.ref && x.b.ref === e.b.ref))); // (the same two parts aligned the same way twice, by a bubble and then a drag's snap, or two drags: one entry, the later, so one padlock)
   return { held: kept.length === held.length && kept.every((e, i) => e === held[i]) ? held : kept, selection: sel };
 }
