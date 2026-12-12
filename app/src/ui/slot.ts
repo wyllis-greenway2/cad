@@ -12,12 +12,51 @@ interface Taker { id: string; el: HTMLElement; close(): void }
 const makeSlot = (side: "left" | "right") => {
 const stack: Taker[] = [];
 const listeners = new Set<() => void>();
+const NAMES: Record<string, string> = { list: "List", tool: "Tool" };
+/** The words on a window's bar: its header (`slotHeader`), or what it was given, or its id. */
+const titleOf = (t: Taker): string => t.el.querySelector("[data-slot-title]")?.textContent || t.el.dataset.slotTitle || NAMES[t.id] || t.id;
+// The windows that are open at once stand as bars under the one that is open (`in_2673`): only the newest is open, the others are folded to a bar with a plus; opening one folds the rest.
+const bars = document.createElement("div");
+bars.style.cssText = `position:fixed;${side}:${SLOT.left}px;width:min(${SLOT.width}px,calc(100vw - ${2 * SLOT.left}px));display:none;flex-direction:column;gap:4px;z-index:9;pointer-events:auto`;
+let watched: HTMLElement | null = null;
+const watcher = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => place());
+const place = (): void => {
+  const top = stack[stack.length - 1];
+  if (!top || stack.length < 2) { bars.style.display = "none"; return; }
+  bars.style.top = `${top.el.offsetTop + top.el.offsetHeight + 6}px`;
+  bars.style.display = "flex";
+};
+if (typeof document !== "undefined") { document.body.appendChild(bars); addEventListener("resize", place); }
+const bar = (t: Taker): HTMLElement => {
+  const b = document.createElement("div");
+  b.dataset.slotBar = t.id;
+  b.style.cssText = "display:flex;align-items:center;gap:6px;box-sizing:border-box;height:30px;padding:0 6px 0 12px;background:#fff;border:1px solid #d6d7db;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.12);font:600 13px system-ui,sans-serif;color:#222;cursor:pointer;user-select:none;-webkit-user-select:none";
+  const w = document.createElement("span"); w.textContent = titleOf(t); w.style.cssText = "flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+  const mk = (glyph: string, title: string, go: () => void): HTMLElement => { const x = document.createElement("span"); x.textContent = glyph; x.title = title; x.style.cssText = "width:22px;text-align:center;font-size:16px;line-height:22px;border-radius:6px;color:#555"; x.addEventListener("pointerdown", (e) => e.stopPropagation()); x.addEventListener("click", (e) => { e.stopPropagation(); go(); }); return x; };
+  b.append(w, mk("+", "Open it (the open one folds)", () => open(t)), mk("×", "Close it", () => t.close()));
+  b.addEventListener("click", () => open(t));
+  for (const ev of ["pointerdown", "pointerup", "wheel", "contextmenu"]) b.addEventListener(ev, (e) => e.stopPropagation());
+  return b;
+};
 const apply = (): void => {
   stack.forEach((t, i) => { const v = i === stack.length - 1 ? "" : "hidden"; if (t.el.style.visibility !== v) t.el.style.visibility = v; });
+  const top = stack[stack.length - 1] ?? null;
+  if (top?.el !== watched) { if (watched) watcher?.unobserve(watched); watched = top?.el ?? null; if (watched) watcher?.observe(watched); }
+  bars.replaceChildren(...stack.slice(0, -1).reverse().map(bar));
+  place();
   for (const l of listeners) l();
 };
+/** A window folded to its bar is opened: it goes on top and the one that was open folds. */
+const open = (t: Taker): void => {
+  const at = stack.indexOf(t);
+  if (at < 0 || at === stack.length - 1) return;
+  stack.splice(at, 1); stack.push(t);
+  stay(t.el);
+  apply();
+  growFrom(t.el, side);
+};
 return {
-  /** A window is open and stands in the slot (again, if it was: it goes on top). `el` is what is covered when another is on top; `close` is what the corner's cross does while it is on top. */
+  /** A window is open and stands in the slot (again, if it was: it goes on top). `el` is what is folded when another is on top; `close` is what the corner's cross does while it is on top. */
   take(id: string, el: HTMLElement, close: () => void): void {
     const was = stack.findIndex((t) => t.id === id);
     if (was === stack.length - 1 && was >= 0) { stack[was]!.close = close; return; }
@@ -49,6 +88,7 @@ export const rightSlot = makeSlot("right");
 export function slotHeader(text: string, side: "left" | "right" = "left"): HTMLDivElement {
   const t = document.createElement("div");
   t.textContent = text;
+  t.dataset.slotTitle = "1";
   t.style.cssText = `display:flex;align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;margin:0 -10px 4px;padding:${side === "left" ? `0 4px 0 ${ICON_AT.size + 2}px` : `0 ${ICON_AT.size + 2}px 0 4px`};font-weight:600;font-size:15px`;
   return t;
 }

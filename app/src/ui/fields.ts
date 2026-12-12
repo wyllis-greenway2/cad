@@ -88,7 +88,11 @@ export function panelFieldRow(f: Field, values: Values, redraw: () => void, live
     for (const c of f.choices!) { const o = document.createElement("option"); o.value = c.value; o.textContent = c.label; o.disabled = !!c.disabled; if (c.disabled) o.title = c.disabled; sel.appendChild(o); }
     sel.value = String(values[f.id] ?? f.value);
     const row = panelRow(f.label, sel);
-    row.hint.textContent = f.note ?? "";
+    // what the box is too narrow to show is said under it, in a text area that scrolls when it is long: the whole of the chosen words, and why each choice that cannot be chosen cannot (`in_2673`)
+    const chosen = f.choices!.find((c) => c.value === sel.value);
+    const lines = [f.note ?? "", chosen && chosen.label.length > 20 ? chosen.label : "", ...f.choices!.filter((c) => c.disabled).map((c) => `${c.label.split(":")[0]} is not offered: ${c.disabled}`)].filter(Boolean);
+    row.hint.textContent = lines.join("\n");
+    row.hint.style.cssText += ";white-space:pre-wrap;max-height:76px;overflow-y:auto;user-select:text;-webkit-user-select:text";
     return row.el;
   }
   const i = document.createElement("input");

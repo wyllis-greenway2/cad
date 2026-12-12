@@ -1,0 +1,25 @@
+---
+id: dec_files_windows_2026_12_12
+kind: decision
+status: accepted
+origin: ai-proposed-human-approved
+human_input: in_2673
+date: 2026-12-12
+depends_on:
+  - dec_camera_firstrun_2026_12_12: the same walkthrough, the next eight items put to the human
+---
+# Selection look, opened view, dialog text and folding windows
+
+The human answered eight items (`in_2673`). Built, compiled only:
+- **camera-12:** a picked edge of a body is drawn heavier than a face's outline, and the Group bubble's title names what is selected ("Group (1 face, 1 edge)").
+- **files-03:** a project opens with the view it was saved with (`state.camera` of the file); a file without one, and imports, are framed whole as before.
+- **files-12:** a choice in an Import or Export dialog says in full, under its box, what the box cuts off, and why each choice that cannot be used cannot, in a text area that scrolls when long.
+- **Folding windows (the human's design for inspect-panel overlap):** windows of one side that are open at once stand as bars under the open one (title, plus to open, cross to close); only the newest is open, and opening a bar folds the rest (`ui/slot.ts`). The fastener tool's red line now stands under its header.
+
+No change: camera-13 (the origin has an eye icon to hide it) and the History list showing step values (a click on a step shows the value in the world view).
+
+Not yet built (need a page look, asked of the human): camera-16 (the fillet chip over the length chip), history-sketch-edit-not-rolled-back, and the white strip under a tall left panel.
+
+## Rationale
+
+Each is the human's answer to a proposal; the folding bars replace a rule of "the newest covers the others", so a window under another can be reached.

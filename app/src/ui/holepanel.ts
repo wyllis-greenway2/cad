@@ -15,7 +15,7 @@ export function createHolePanel(host: HTMLElement, h: HolePanelHandlers) {
   const warn = noteBox("warn");
   const info = noteBox("info");
   const where = noteBox("info");
-  el.append(warn, panelTitle("Fastener tool"), info);
+  el.append(panelTitle("Fastener tool"), warn, info); // (the red line stands under the header, clear of the cross, `in_2673`)
   let read = (): HolePanelValues => ({}) as HolePanelValues;
   const change = (): void => h.change(read());
   const num = (placeholder = ""): HTMLInputElement => numberInput({ placeholder, onInput: change, onEnter: () => h.commit(), onEscape: () => h.close() });

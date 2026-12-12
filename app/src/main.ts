@@ -302,8 +302,19 @@ let panesFading = false; // (the world panes are fading in or out: keep drawing,
 let openingGhosts: StandIn[] | null = null;
 const nextPaint = () => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 /** Open a project's text: a box for each of its parts at once (from the commands alone, in a few milliseconds), the picture drawn, and then the commands are replayed, which takes seconds for a big project and freezes the page while it does. */
+/** The view a project was saved with (`state.camera` in its file): put back when it is opened, not the home view (`in_2673`); a file with none, and every import, is framed whole. */
+let savedView: { target: Vec3; distance: number; azimuth: number; elevation: number; straight: boolean; mix?: number } | null = null;
+function viewOfFile(text: string): typeof savedView {
+  try {
+    const c = (JSON.parse(text) as { state?: { camera?: Record<string, unknown> } }).state?.camera;
+    const t = c?.target;
+    if (!c || !Array.isArray(t) || t.length !== 3 || ![...t, c.distance, c.azimuth, c.elevation].every((v) => typeof v === "number" && Number.isFinite(v)) || (c.distance as number) <= 0) return null;
+    return { target: [t[0], t[1], t[2]] as Vec3, distance: c.distance as number, azimuth: c.azimuth as number, elevation: c.elevation as number, straight: c.straight === true, ...(typeof c.mix === "number" && c.mix < 1 ? { mix: c.mix } : {}) };
+  } catch { return null; }
+}
 async function openProjectText(text: string) {
   const parts = ghostsFromProject(text);
+  savedView = viewOfFile(text);
   if (parts) { openingGhosts = parts.map((g): StandIn => ({ step: g.id, centre: [0, 0, 0], normal: [0, 0, 1], depth: 0, radius: 0, hole: 0, box: g.box })); dirty = true; await nextPaint(); }
   // a project whose steps read the body is made again by the kernel's own thread, where each step finds the body the steps before it made (`in_2100`): made here, with the thread's answers still to come, a step found no body and
   // was left unsolved, and the same file opened as another model
@@ -320,7 +331,7 @@ async function openProjectText(text: string) {
   return tried.value;
 }
 let fitUntil = 0, fitKey = "", fitSince = 0; // (a file was opened: until then the camera comes to the whole model as soon as there is one to frame, `in_2578`)
-function adopt(session: Session, as: { name: string; id?: string } = { name: "Opened project" }) { void projects.begin(as); /* (the project left is written first, from the state still held: opening never replaces work, `dec_save_on_every_edit`) */ openingGhosts = null; engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ state = { ...createState(session), cam: state.cam }; menu.hide(); ring.hide(); fitUntil = performance.now() + 30000; fitKey = ""; dirty = true; }
+function adopt(session: Session, as: { name: string; id?: string } = { name: "Opened project" }) { void projects.begin(as); /* (the project left is written first, from the state still held: opening never replaces work, `dec_save_on_every_edit`) */ openingGhosts = null; engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ const view0 = savedView; savedView = null; state = { ...createState(session), cam: view0 ? (({ mix: _mix, ...rest }) => ({ ...rest, ...view0 }))(state.cam) : state.cam }; menu.hide(); ring.hide(); fitUntil = view0 ? 0 : performance.now() + 30000; fitKey = ""; dirty = true; }
 // the last things done, kept so that a snapshot can show them (`in_200`): hovering is only kept as its last position
 const intentLog: unknown[] = [];
 let pointer: { x: number; y: number } | null = null;
