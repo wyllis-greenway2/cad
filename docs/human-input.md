@@ -10545,3 +10545,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Yes
 
 (go-ahead for stage 2 of the copies: asked after the report that stage 1 was built and stage 2, the Linked / Independent choice on the repeat bar, "Make independent", a History badge and the offer on deleting an original, was not)
+
+## in_2687 — 2026-12-12 — directive
+
+> yes build the three missing pieces
+
+(go-ahead for what stage 2 left out: "Make independent" on an existing repeat, a link badge in History, and the offer on deleting an original that has linked copies)

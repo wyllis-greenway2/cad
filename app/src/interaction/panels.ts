@@ -38,10 +38,10 @@ export function stepLabel(st: Step): string {
   switch (st.type) {
     case "extrude": return `Extrude${numberOf(p.depth, "mm")}`;
     case "hollow": return `Hollow${numberOf(p.thickness, "mm")}`;
-    case "pattern": return p.mode === "mirror" ? "Mirror copy" : p.mode === "circular" ? "Circular repeat" : "Linear repeat";
+    case "pattern": return p.mode === "mirror" ? "Mirror copy (linked)" : p.mode === "circular" ? "Circular repeat (linked)" : p.mode === "path" ? "Path repeat (linked)" : "Linear repeat (linked)"; // (the copies follow the body; copies that stand alone are an import step, `in_2686`)
     case "sweep": return "Sweep";
     case "importMesh": return `Import ${String(p.name ?? "mesh")} (mesh)`;
-    case "import": return `Import ${String(p.name ?? "STEP file")}`;
+    case "import": return p.format === "brep" && /copy$/.test(String(p.name ?? "")) ? `${String(p.name)} (independent)` : `Import ${String(p.name ?? "STEP file")}`;
     case "loft": return p.ruled ? "Loft (ruled)" : "Loft";
     case "revolve": return `${Number(p.advance ?? 0) ? "Spiral" : "Revolve"}${numberOf(p.angle, "°")}`;
     case "pushPull": return `Push / pull${numberOf(p.depth, "mm")}`;

@@ -906,7 +906,12 @@ export function doDelete(s: AppState): AppState {
   // an edge, a face or a corner of a body is no thing of its own: Delete on it takes nothing away (and never the body with its steps); the body is selected to be deleted (`in_2578`, `inspect-delete-edge-destroys-body`)
   { const sc = sceneOf(s.session), sel = selectionOf(s.session); if (sel.length && sel.every((r) => sc.parts[r]?.origin === "body" && sc.parts[r]?.kind !== "body")) return { ...s, session: { ...s.session, message: "an edge or a face of a body cannot be deleted: select the body to delete it, or change its steps in History" } }; }
   const a = actionsFor(sceneOf(s.session), selectionOf(s.session)).find((x) => x.id === "delete");
-  if (a && !a.enabled && a.why) return { ...s, menu: null, session: { ...s.session, message: a.why } };
+  if (a && !a.enabled && a.why) {
+    const both = actionsFor(sceneOf(s.session), selectionOf(s.session)).find((x) => x.id === "delete-copies"); // (the body has linked copies: Delete asks once, and a second Delete takes them too, `in_2686`)
+    if (both && s.deleteAsk === "copies") return { ...withSession({ ...s, deleteAsk: null }, run(s.session, both.run())), menu: null };
+    if (both) return { ...s, menu: null, deleteAsk: "copies", session: { ...s.session, message: `${a.why}. Press Delete again to delete the copies with it` } };
+    return { ...s, menu: null, session: { ...s.session, message: a.why } };
+  }
   return a ? { ...withSession(s, run(s.session, a.run())), menu: null } : s;
 }
 /** The pivot parts of a circular repeat (a point at the middle, the pivot point and the line between) that are in the scene while no repeat is open: they are only there for the setting up, so history that lands on them goes on past (`in_384`: undoing an applied repeat left the line). */

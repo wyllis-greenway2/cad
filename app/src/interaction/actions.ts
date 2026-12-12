@@ -284,9 +284,9 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
     const isCopyOf = (st: Scene["steps"][number], id: string): boolean => id === `x_${st.id}` || id.startsWith(`x_${st.id}.`); // (the bodies a repeat made are named after its step)
     const copiedFrom = scene.steps.find((st) => st.type === "pattern" && st.parts.some((r) => r.startsWith("b/") && (r.split("/")[1] === "body" || wholeIds.has(r.split("/")[1]!))) && [...wholeIds].some((id) => !isCopyOf(st, id))); // ("body" is how a step names the one body there was when it was made)
     const blocked = copiedFrom && wholeIds.size > 0 && wholeIds.size < allBodies.length ? `its copies (step ${copiedFrom.id}) follow it (they are linked): delete the copies too, take that step out in History first, or repeat as Independent copies, which can stay when the original goes` : null;
-    out.push({
-      id: "delete", label: "Delete", group: "operation", dimensional: false, unit: null, parts: whole,
-      enabled: !blocked, why: blocked, measure: () => null, spot: () => null,
+    const pushDelete = (whole: Ref[], id: string, label: string, enabled: boolean, why: string | null) => out.push({
+      id, label, group: "operation", dimensional: false, unit: null, parts: whole,
+      enabled, why, measure: () => null, spot: () => null,
       run: (): Command => {
         // the body is gone, and so is all that made it: its steps (they would make a body that is deleted again at once) and the sketches they used, which were only hidden (`in_192`). What is not used up stays: a corner another drawing stands on, the circle that a piece of was extruded
         const gone = new Set<Ref>();
@@ -341,6 +341,11 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
         return { type: "batch", commands: [...mates, ...drops, ...skipCmds, ...[...steps].reverse().map((st): Command => ({ type: "removeStep", id: st.id })), ...(refs.length ? [{ type: "deleteParts", refs } as Command] : []), ...(freed.length ? [{ type: "freePlanes", refs: freed } as Command] : [])] };
       },
     });
+    pushDelete(whole, "delete", "Delete", !blocked, blocked);
+    if (blocked && copiedFrom) { // (the copies can go with it, `in_2686`)
+      const withCopies = [...new Set([...whole, ...allBodies.filter((q) => isCopyOf(copiedFrom, (q as { id?: string }).id ?? "")).map((q) => q.ref)])];
+      pushDelete(withCopies, "delete-copies", "Delete with its copies", true, null);
+    }
   } else {
     // the copies of a mirror follow the original and cannot be drawn on, but they can be deleted: the mirror goes (it is broken, its copies being ordinary until they are deleted), the original stays (`in_1306`)
     const mirrors = new Map<string, Ref[]>();

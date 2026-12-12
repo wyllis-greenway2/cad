@@ -26,3 +26,9 @@ Ctrl+V of a whole body (not a drawn figure, not while a repeat is open) now make
 
 The repeat bar of a body (linear, circular) has a **Linked / Independent** choice (`optionsOf`, intent `repeatLink`). Linked is the default and as before. With Independent, Apply makes one `import` step holding the body's exact shape (BREP) and the places of the copies (`places`, a turn then a move, as a path repeat does); the copies are bodies that stand alone and the original can be deleted. The refusal to delete an original with linked copies now says it can be avoided with Independent copies.
 Not built: "Make independent" on an existing linked repeat (its copies are fused into one solid when they touch, so they cannot be told apart again; a rebuild from the steps before it would be needed), a link badge in History, a "Delete them too" offer, and path / mirror repeats staying linked only.
+
+## The three missing pieces built (`in_2687`, compiled only, not seen in a page)
+
+- **History badge:** a repeat's row reads "Linear repeat (linked)", "Circular repeat (linked)", "Mirror copy (linked)", "Path repeat (linked)"; independent copies read "<body> copy (independent)".
+- **Delete with copies:** when Delete is refused because linked copies follow the body, the message says so and a second Delete press takes the copies with it (`delete-copies` action; the refusal also lifts when the copies are selected along).
+- **Make independent** (Repeat ring group): for the last step when it is a linear or circular repeat: history goes back to before it and the copies are made from the body's exact shape at the same places. Only the last step (a later step could name the copies); mirror and path repeats stay linked.

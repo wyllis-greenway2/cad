@@ -2,11 +2,12 @@
 // nothing the original does later (a change of its steps, its deletion) reaches the copy, and every hole and round it has is in it. It has no steps behind it: it is pushed, pulled, cut, filleted, moved and mated like any body.
 import type { Kernel } from "./engine.ts";
 import type { Session } from "./session.ts";
-import { run, scene as sceneOf } from "./session.ts";
+import { run, undoUser, scene as sceneOf } from "./session.ts";
 import { exportFile } from "./exportfile.ts";
 import { nextId } from "../operation/scene.ts";
 import { pack } from "./enginefiles.ts";
 import type { Ref } from "../shared/ref.ts";
+import { placements } from "../operation/repeat.ts";
 import type { Placement } from "../operation/repeat.ts";
 import type { Vec3 } from "../math/vec.ts";
 
@@ -44,4 +45,35 @@ export async function frozenCopy(s: Session, kernel: Kernel, ids: string[], shif
   if (sceneOf(done).steps.length === scene.steps.length) return { ok: false, error: done.message ?? "the copy could not be made" };
   const fresh = Object.values(sceneOf(done).parts).filter((p) => p.kind === "body" && !before.has(p.ref)).map((p) => p.ref);
   return { ok: true, session: done, fresh };
+}
+
+const FRAME = ["f0x", "f0y", "f0z", "f1x", "f1y", "f1z", "f2x", "f2y", "f2z"];
+/** The repeat of a body that can be made independent: the last step of the history, a linear or circular repeat (a step later than it would be left without the copies it names). */
+function lastRepeat(s: Session) {
+  const sc = sceneOf(s);
+  const st = sc.steps.at(-1);
+  return st && st.type === "pattern" && (st.params.mode === "linear" || st.params.mode === "circular") ? st : null;
+}
+/** Why the repeat of the selected body cannot be made independent, or null. */
+export function whyNoIndependent(s: Session, selected: readonly Ref[]): string | null {
+  const st = lastRepeat(s);
+  if (!st) return "only the last step can be made independent, and only a linear or circular repeat: take the later steps out first, or repeat again as Independent";
+  const sc = sceneOf(s);
+  const mine = selected.some((r) => { const id = (sc.parts[r] as { id?: string } | undefined)?.id ?? ""; return id === `x_${st.id}` || id.startsWith(`x_${st.id}.`); });
+  return mine ? null : "select a body of the repeat";
+}
+/** The last repeat made independent: the history goes back to before it, and the copies are made from the body's exact shape at the same places (`in_2686`). */
+export async function independentOfLast(s: Session, kernel: Kernel): Promise<FrozenOutcome> {
+  const st = lastRepeat(s);
+  if (!st) return { ok: false, error: "only the last step can be made independent" };
+  const p = st.params;
+  const n = (k: string) => Number(p[k] ?? 0);
+  const v = [...(p.mode === "linear" ? [n("nx"), n("dx"), n("ny"), n("dy"), n("nz"), n("dz")] : [n("count"), n("angle"), n("axis"), n("px"), n("py"), n("pz")]), ...(p.f0x !== undefined ? FRAME.map(n) : [])];
+  const places = placements(p.mode === "linear" ? "linear" : "circular", v);
+  if (!places.length) return { ok: false, error: "that repeat makes no copy" };
+  const before = undoUser(s);
+  const bodies = Object.values(sceneOf(before).parts).filter((q) => q.kind === "body").map((q) => (q as { id?: string }).id).filter((x): x is string => !!x);
+  const ids = p.body ? [String(p.body)] : bodies;
+  if (!ids.length) return { ok: false, error: "there is no body to copy" };
+  return frozenRepeat(before, kernel, ids, places, "Copy");
 }

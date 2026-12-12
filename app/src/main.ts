@@ -55,7 +55,7 @@ import { createTiming } from "./interaction/timing.ts";
 import { buildStats } from "./ui/view/content.ts";
 import type { AppState } from "./interaction/controller.ts";
 import { pasteBodiesPlan } from "./interaction/control/modal.ts";
-import { frozenCopy, frozenRepeat } from "./interaction/frozencopy.ts";
+import { frozenCopy, frozenRepeat, independentOfLast, whyNoIndependent } from "./interaction/frozencopy.ts";
 import { projector, position, basis } from "./interaction/camera.ts";
 import { candidatesAt } from "./interaction/picking.ts";
 import { createAsyncKernel } from "./kernel-async.ts";
@@ -233,6 +233,7 @@ const ring = createRing(document.body, (id) => {
   ring.hide();
   if (id === "view:game") { input.toggleGame(); return; }
   if (id === "groups") { dispatch({ type: "panel", name: "groups" }); return; } // (in the View ring, `in_2122`)
+  if (id === "repeat:independent") { void independentFlow(); return; }
   if (id === "repeat:path") { void pathRepeatFlow(); return; } // (`dec_path_repeat`)
   if (id === "fab:material") { void materialDialogFlow(); return; } // (Shape, Fabricate, `in_1083`)
   if (id === "tool:fasteners") { holesOpen(); return; } // (the tool is a panel and a preview in the model view, `dec_parts_tool`)
@@ -696,6 +697,17 @@ async function pasteBodiesFlow(plan: NonNullable<ReturnType<typeof pasteBodiesPl
   if (!r.ok) return say(r.error);
   const sc = scene(r.session);
   state = { ...state, menu: null, op: null, tool: null, clipboard: r.fresh.map((f) => { const p = sc.parts[f]; return p?.kind === "body" && p.id ? (`b/${p.id}/o` as Ref) : f; }), session: { ...r.session, message: "Pasted a copy of its own: it does not follow the original", click: { ...r.session.click, selection: r.fresh } } };
+  dirty = true;
+}
+async function independentFlow(): Promise<void> {
+  const from = state.session;
+  const why = whyNoIndependent(from, selection(from));
+  if (why) return say(why);
+  say("making the copies independent…");
+  const r = await independentOfLast(from, engine);
+  if (state.session.history.cursor !== from.history.cursor) return say("the model changed meanwhile: try again");
+  if (!r.ok) return say(r.error);
+  state = { ...state, session: { ...r.session, message: `Made ${r.fresh.length} independent ${r.fresh.length === 1 ? "copy" : "copies"}: they no longer follow the original`, click: { ...r.session.click, selection: [] } } };
   dirty = true;
 }
 async function freezeRepeatFlow(f: NonNullable<AppState["freezeRepeat"]>): Promise<void> {
