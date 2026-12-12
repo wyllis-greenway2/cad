@@ -8108,3 +8108,6 @@ Targeted page checks authorised (`in_2663`: "yes run the targeted page checks"):
 ## Handoff 2214
 
 `in_2677`: the three page checks of `dec_files_windows_2026_12_12`. White strip and fastener error line: fine as they stand. Sketch edit from History: bodies now faint while an old world-plane sketch is open (`frame.ts`). camera-16: not reproduced, left. Page checks run only for those three, the dev server stopped afterwards. Still unrun in a page: the folding window bars, saved view on open, dialog text areas, heavier picked edge and the Group title.
+
+## Handoff 2215
+`in_2678` (no test run; `typecheck` clean in `src/`; not seen in a page). A click into a bubble's number box and then away locked the measurement as a constraint at the number it showed: the box's blur kept any good number (`edit`, `ui/bubbles.ts`). Now blur keeps only a number that was typed over (the text differs from what the box opened with); an unchanged box is put back and locks nothing. Enter still applies, and the lock icon still locks. A test of "click away keeps a good number" (`constraints-11`) may be out of date for the unchanged case.

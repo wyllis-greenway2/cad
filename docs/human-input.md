@@ -10496,3 +10496,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes run those three page checks
 
 (approval to run targeted page checks for camera-16, history-sketch-edit-not-rolled-back and the white strip under tall left panels, only those three)
+
+## in_2678 — 2026-12-12 — directive
+
+> clicking in a number dimension box seems to immediately apply it as a dimension constraint? it should only be if you type a number and hit enter or otherwise if you click directly on the lock, then at that point it should be locked as a dimension constraint
