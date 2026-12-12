@@ -10374,3 +10374,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > go ahead with the next area
 
 (go-ahead for the next area after bodies; the AI took inspect, history, camera and firstrun together, reading them in parallel first)
+
+## in_2654 — 2026-12-12 — question
+> would it use the same visual aids? also what about alignment helpers for bodies? these wouldn't be touching snaps, but alignment snaps just like sketching. How would that work? and I don't believe you mentioned what movement tools we should offer to move bodies into alignment with others so we don't have to physically drag them, instead we should be able to select body parts, faces, edges, vertices, etc, and then select target other body parts of similar types and alignment tools can help move one object to the other. How could we build something like that?
+(follows `in_2647`; answered in chat with a proposal; nothing decided, nothing built)
