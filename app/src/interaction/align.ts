@@ -192,7 +192,9 @@ export function alignedAfter(scene: Scene, held: readonly Aligned[], rowId: stri
   if ("why" in r) return null;
   const body = canonBody(scene, r.a.body);
   const made: Aligned = { row: r.row.id, mover: body, target: r.b.body ? canonBody(scene, r.b.body) : r.b.ref, gap: r.row.hasGap ? gap ?? 0 : 0, a: carried(r.a, r.rigid), b: r.b, picked: true };
-  const kept = held.filter((e) => !(e.mover === made.mover && e.target === made.target && e.row === made.row)).map((e) => (e.mover === body ? [unstood({ ...e, a: carried(e.a, r.rigid) }), e] : e.target === body ? [unstood({ ...e, b: carried(e.b, r.rigid) }), e] : [e, e])).filter(([now, was]) => noWorse(now!, was!)).map(([now]) => now!); // (as true as it was: a drag's snap takes faces a hair off parallel as parallel, and a slide in their plane does not undo that)
+  // (the one it replaces is the same row between the same two PARTS, as `settleAligned` tells entries apart: the same row between two other parts of the same two bodies, a box set touching the floor and then
+  // the wall of one body, is another alignment and is kept while it is still so, for "Lock all", rule 2)
+  const kept = held.filter((e) => !(e.row === made.row && e.a.ref === made.a.ref && e.b.ref === made.b.ref)).map((e) => (e.mover === body ? [unstood({ ...e, a: carried(e.a, r.rigid) }), e] : e.target === body ? [unstood({ ...e, b: carried(e.b, r.rigid) }), e] : [e, e])).filter(([now, was]) => noWorse(now!, was!)).map(([now]) => now!); // (as true as it was: a drag's snap takes faces a hair off parallel as parallel, and a slide in their plane does not undo that)
   return [...kept, made];
 }
 
