@@ -116,6 +116,11 @@ export function mirrorOfCopy(s: Scene, ref: Ref): { id: string; made: Ref[] } | 
   const rec = patternsOf(s).find((r) => r.kind === "mirror" && (isMade(r.id, ref) || ref.includes(`@${r.id}.c`)));
   return rec ? { id: rec.id, made: Object.keys(s.parts).filter((r) => isMade(rec.id, r as Ref) || r.includes(`@${rec.id}.c`)) as Ref[] } : null;
 }
+/** The repeat (any kind but a mirror, whose copies go together) that made a part as one of its copies, with the part named: deleting one copy breaks the repeat first so the others stay as ordinary parts. */
+export function repeatOfCopy(s: Scene, ref: Ref): string | null {
+  const rec = patternsOf(s).find((r) => r.kind !== "mirror" && (isMade(r.id, ref) || ref.includes(`@${r.id}.c`)));
+  return rec ? rec.id : null;
+}
 /** The path repeat a part belongs to: as the figure repeated, a copy of it, or a line of the path it follows. */
 export const pathRepeatOf = (s: Scene, ref: Ref): PatternRecord | undefined => patternsOf(s).find((r) => r.kind === "path" && (r.parts.includes(ref) || isMade(r.id, ref) || ref.includes(`@${r.id}.c`) || (r.path ?? []).includes(ref)));
 export function addPattern(s: Scene, rec: PatternRecord): Result<Scene> {

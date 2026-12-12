@@ -8028,3 +8028,6 @@ Touch minors (`in_2643`). Compiled only (`typecheck` clean in `src/`); NO page c
 ## Handoff 2191
 
 Solids minors (`in_2649`). Compiled only; NO page check run, none authorised. See `dec_solids_minors_2026_12_12`. Files: `control/modal.ts` (`commitOp` message for a number that makes nothing; `op:` from the ring takes `menu.over`), `ui/worldorb.ts` and `main.ts` (`passive`). Weak spot: the origin dot's `pointer-events` while a tool is on, and that a right click on a body part followed by an operation does not select it when the operation cannot start from it.
+
+## Handoff 2192
+`in_2650` (no test run; `typecheck` clean in `src/`; not seen in a page). A copy of a linear, circular or path repeat of a sketch can be deleted on its own: the Delete action (`actions.ts`, `repeatOfCopy` in `operation/repeat.ts`) breaks the repeat first (`breakPattern`, the copies become ordinary parts) and then deletes the copies chosen; the others stay. A mirror's copies still go together (`in_1306`). **Not done:** moving or drawing on one copy still needs Break repeat first (a copy is locked while the repeat keeps its numbers, `dec_repeat_parameters`); making that automatic is the next step if the human wants it. The "Edit sketch" line on a selected sketch part was reported working again, nothing changed for it.
