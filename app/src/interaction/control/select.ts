@@ -153,7 +153,9 @@ export function doCombine(s: AppState, mode: "add" | "intersect"): AppState {
   const bodies = booleanBodies(s.session);
   const next = run(s.session, { type: "addStep", step: { id: nextId(sc, "s"), type: "combine", parts: bodies, params: { mode } } });
   if (next.message) return say({ ...s, menu: null, session: next }, next.message);
-  return { ...withSession({ ...s, menu: null }, { ...next, click: { ...next.click, selection: [] } }) };
+  const all = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body").length < 2; // (fewer than two selected: every body of the model, said, `bodies-12`)
+  const said = mode === "add" ? `${all ? "every body" : `the ${bodies.length} bodies`} joined into one: Ctrl+Z undoes it` : `only where ${all ? "every body" : `the ${bodies.length} bodies`} overlap is kept: Ctrl+Z undoes it`;
+  return { ...withSession({ ...s, menu: null }, { ...next, click: { ...next.click, selection: [] }, message: next.message ?? said }) };
 }
 /** Subtract, step 1: click the bodies to cut (any already selected are the first of them); Enter goes on to the cutters. */
 export function startSubtract(s: AppState): AppState {
@@ -168,9 +170,9 @@ export function advanceSubtract(s: AppState): AppState {
   const a = s.awaiting;
   if (!a?.manual) return s;
   const sc = sceneOf(s.session);
-  const sel = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body");
+  const sel = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body" && !(a.targets ?? []).includes(r)); // (the bodies to cut stay selected, lit, while the cutters are chosen: they are not cutters, `bodies-12`)
   if (!sel.length) return say(s, a.targets ? "click the bodies that cut, then Enter" : "click the bodies to cut, then Enter");
-  if (!a.targets) return { ...s, awaiting: { ...a, targets: sel, why: "click the bodies that cut them, then Enter" }, session: { ...s.session, click: { ...s.session.click, selection: [] }, message: "Subtract: now click the bodies that cut them, then Enter or the check (Esc to leave)" } };
+  if (!a.targets) return { ...s, awaiting: { ...a, targets: sel, why: "click the bodies that cut them, then Enter" }, session: { ...s.session, click: { ...s.session.click, selection: sel }, message: "Subtract: the bodies to cut stay lit; now click the bodies that cut them, then Enter or the check (Esc to leave)" } };
   const next = run(s.session, { type: "addStep", step: { id: nextId(sc, "s"), type: "combine", parts: [...a.targets, ...sel], params: { mode: "subtract", targets: a.targets.length } } });
   if (next.message) return say({ ...s, awaiting: null, session: next }, next.message);
   return { ...withSession({ ...s, awaiting: null, menu: null }, { ...next, click: { ...next.click, selection: [] }, message: null }) };

@@ -10441,3 +10441,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2666 — 2026-12-12 — question
 > do you think we should build the not built stuff?
 (asks about what `dec_body_alignment`'s section "Built" lists as not built; answered in chat: not before a testing session, then the typed gap and the swap first; nothing decided)
+
+## in_2666 — 2026-12-12 — directive
+
+> Lets have no key for snapping off, but it can be set with key bindings in settings. No view shouldn't turn when you click and drag sketch parts, I think we fixed the offset losing the sketch problem already. Lets fix all the body problems, except the flush mate, I think we already fixed that
+
+(answers on the sketch questions: snapping off has no key but can be given one under the key bindings; the view does not turn when sketch parts are clicked and dragged; the Sketch ring selecting the plane is taken as already fixed; and all the body items are to be fixed except the flush mate, which the human believes is fixed)
