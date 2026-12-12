@@ -8095,3 +8095,6 @@ Targeted page checks authorised (`in_2663`: "yes run the targeted page checks"):
 ## Handoff 2210
 
 `dec_files_windows_2026_12_12` (`in_2673`): heavier picked edge and a counted Group title; saved view restored on open; Import/Export choice text said in full with reasons, scrolling; folding window bars in `ui/slot.ts`. Not built: camera-16, history-sketch-edit-not-rolled-back and the white strip below tall panels (a page look first). `typecheck` clean; no page check run. To see in a testing session: two windows open at once (History and the gear box) as a bar, the bars opening and closing, bars under a window that grows; the saved view on opening a saved file.
+
+## Handoff 2211
+`in_2674`. Compiled; **not run in a page.** The offer a snap makes stands `recentStayMs` (4 s) and then fades, which is shorter than the guide's pointer takes to arrive and click. New intent `keepOffer` (`input.ts`, `controller.ts`: restarts `recent.at` when there is one). While the step `applyOffer` is on show, the guide sends it once a second, so the bubble stays until it is clicked or the step ends; the tag's "it stands only a few seconds" is gone. Normal use is untouched (the 4 s still holds with the guide off). Unchecked: draw the second circle on the centre, wait 10 s, expect the amber icon still there and the pointer's click to apply it.
