@@ -27,9 +27,10 @@ import { pathRepeatTarget, pathRepeatDialog, pathRepeatCommand, pathRepeatStart,
 import { receiverStart, receiverKinds, receiverSizes, receiverContext, receiverPlan, cutReceiver, makeHolePoints, whyNoReceiver, placesPicked } from "./interaction/addpart.ts";
 import { materialStart, materialDialog, materialCommand, whyNoMaterial } from "./interaction/material.ts";
 import { nameFor } from "./interaction/sniff.ts";
-import { exportDialog, exportWith, fitExport, importDialog, importWith, KIND_OF, EXPORT_DEFAULTS, IMPORT_DEFAULTS, IMPORT_KINDS } from "./interaction/transfer.ts";
+import { exportDialog, exportWith, fitExport, importDialog, importWith, importedKinds, hasModel, unitsOf, KIND_OF, EXPORT_DEFAULTS, IMPORT_DEFAULTS, IMPORT_KINDS } from "./interaction/transfer.ts";
 import type { ExportOptions } from "./interaction/transfer.ts";
 import type { ImportOptions } from "./interaction/importfile.ts";
+import type { ImportContext } from "./interaction/transfer.ts";
 import { createDialog } from "./ui/dialog.ts";
 import type { Values } from "./ui/dialog.ts";
 import type { ExportFormat } from "./interaction/exportfile.ts";
@@ -249,9 +250,9 @@ const learn = createLearn({
 const hintIcons = createHints(document.body);
 const autosave = createAutosave(typeof localStorage === "undefined" ? null : localStorage); // (a copy of the project as it is worked, and of the session before: a crash does not lose it, `in_997`)
 const projects = createProjects({ local: openBrowserStore(), notice: (m) => say(m) }); // (every edit is written to a store of projects, one id each; a server's store plugs in as `remote`, `dec_save_on_every_edit`)
-const saveSign = document.createElement("div"); // (one small word of where the work stands: saved, saving, waiting for the connection)
-saveSign.style.cssText = "position:fixed;left:50%;top:6px;transform:translateX(-50%);font:11px system-ui,sans-serif;color:#5a5f66;opacity:.75;pointer-events:none;z-index:5;white-space:nowrap";
-document.body.appendChild(saveSign);
+const saveSign = document.createElement("div"); saveSign.className = "savesign"; // (one small word of where the work stands: saved, saving, waiting for the connection)
+saveSign.style.cssText = "position:absolute;right:16px;top:6px;font:11px system-ui,sans-serif;color:#5a5f66;opacity:.75;pointer-events:none;white-space:nowrap"; // (in the full width bar at the bottom, where the words are, at its right end, `in_2659`)
+document.getElementById("bottombar")!.appendChild(saveSign);
 const saveWords = (s: SaveStatus): string => s.kind === "saved" ? "Saved" : s.kind === "saving" ? "Saving…" : s.kind === "waiting" ? `Waiting for the connection: ${s.pending} project${s.pending === 1 ? "" : "s"} kept here` : s.kind === "unsaved" ? "Not kept: this browser has no storage, export the file" : "";
 projects.onChange(() => { saveSign.textContent = saveWords(projects.status()); });
 const sections = createWarmer(); // (a wheel's sections are worked out in a thread of their own, `in_899`)
@@ -628,18 +629,39 @@ async function projectOpen(pid: string) {
 async function importDialogFlow(given?: { name: string; bytes: Uint8Array }) {
   const picked = given ?? (await webFiles.pick(IMPORT_KINDS));
   if (!picked) return;
-  if (/\.json$/i.test(picked.name) || new TextDecoder().decode(picked.bytes.slice(0, 40)).includes("cad-project")) { // a project (what Export writes first): opened as it was, with the state it carries ignored (`in_1083`)
-    const text = new TextDecoder().decode(picked.bytes);
+  const isProject = /\.json$/i.test(picked.name) || new TextDecoder().decode(picked.bytes.slice(0, 40)).includes("cad-project");
+  const name = isProject ? picked.name : await nameFor(picked.name, picked.bytes, KIND_OF); // (a file with no ending, or a wrong one, is read as what is in it, `dec_exchange_gaps`)
+  if (!isProject && !KIND_OF(name)) return say(`${picked.name} is not a file the app reads: it imports STEP (.step, .stp), IGES (.igs, .iges), BREP (.brep), FreeCAD (.FCStd), STL, 3MF, OBJ, SVG and DXF, and projects (.json)`);
+  // every file that comes in goes through the one question (`in_2658`): what the file says its units are, and what to do with what is there already: add to it, or replace it
+  const there = hasModel(state.session);
+  const ctx: ImportContext = { detected: isProject ? null : unitsOf(name, picked.bytes), hasModel: there, kinds: importedKinds(scene(state.session)) };
+  let existing: "add" | "replace" = "add";
+  let answers: unknown = {};
+  if (isProject) { // a project cannot be merged into another: with something there it is asked whether to open it (the project now open is kept in Projects), with nothing there it just opens
+    if (there) {
+      const ok = await dialog.open(() => ({ title: "Open project", ok: "Open", fields: [{ id: "file", label: "File", type: "text", readonly: true, value: picked.name }, { id: "existing", label: "What is there", type: "choice", value: "replace", choices: [{ value: "replace", label: "Open it as a project of its own (the project now open is kept in Projects)" }] }] }), { existing: "replace" } as unknown as Values);
+      if (!ok) return;
+    }
+  } else {
+    const got = await dialog.open((v) => importDialog(name, v as unknown as ImportOptions & { existing?: "add" | "replace" }, ctx), { ...IMPORT_DEFAULTS, existing: "add" } as unknown as Values);
+    if (!got) return;
+    answers = got;
+    existing = (got as { existing?: string }).existing === "replace" ? "replace" : "add";
+    { const k = Number((got as unknown as ImportOptions).scale); if (!(k > 1e-6 && k < 1e4)) return say(`the scale must be above 0 and below 10000 (it was ${Number.isFinite(k) ? k : "not a number"}): nothing was imported`); } // (`files-05`: it was dropped without a word and the file came in at its own size)
+  }
+  if (isProject) {
+    const text = new TextDecoder().decode(picked.bytes); // a project (what Export writes first): opened as it was, with the state it carries ignored (`in_1083`)
     const r = await openProjectText(text);
     if (r.ok) { adopt(r.value, { name: picked.name.replace(/(\.cad)?\.json$/i, "") || "Opened project" }); const a = aboutOf(text); say(a ? `opened a project saved by ${a.app}${a.build ? ` build ${a.build}` : ""} on ${a.saved.slice(0, 10)}` : "opened the project"); } else { openingGhosts = null; say(r.error); }
     return;
   }
-  const name = await nameFor(picked.name, picked.bytes, KIND_OF); // (a file with no ending, or a wrong one, is read as what is in it, `dec_exchange_gaps`)
-  if (!KIND_OF(name)) return say(`${picked.name} is not a file the app reads: it imports STEP (.step, .stp), IGES (.igs, .iges), BREP (.brep), FreeCAD (.FCStd), STL, 3MF, OBJ, SVG and DXF`);
-  const answers = await dialog.open((v) => importDialog(name, v as unknown as ImportOptions), { ...IMPORT_DEFAULTS } as unknown as Values);
-  if (!answers) return;
-  { const k = Number((answers as unknown as ImportOptions).scale); if (!(k > 1e-6 && k < 1e4)) return say(`the scale must be above 0 and below 10000 (it was ${Number.isFinite(k) ? k : "not a number"}): nothing was imported`); } // (`files-05`: it was dropped without a word and the file came in at its own size)
   say(`reading ${name}…`);
+  if (existing === "replace" && there) { // into a new project: the one left is written first and stays in Projects, nothing is lost (`dec_save_on_every_edit`); if the file cannot be read the project stays as it is
+    const r = await importWith(createSession(engine), name, picked.bytes, answers as unknown as ImportOptions);
+    if (!r.ok) { state = { ...state, session: { ...state.session, message: r.error } }; dirty = true; return; }
+    adopt({ ...r.session, message: r.message }, { name: name.replace(/\.[^.]+$/, "") || "Imported file" });
+    return;
+  }
   const r = await importWith(state.session, name, picked.bytes, answers as unknown as ImportOptions);
   state = { ...state, session: r.ok ? { ...r.session, message: r.message } : { ...state.session, message: r.error } };
   dirty = true;

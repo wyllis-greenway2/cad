@@ -679,7 +679,7 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
     const kind = s.picking.kind;
     const next = doClick({ ...s, picking: null }, picksMany(kind) ? { ...i, shift: true } : i, env); // (several things: each click adds, as Shift does)
     const w = { ...next, picking: { kind } };
-    if (picksMany(kind)) return { ...w, session: { ...w.session, message: `${selectionOf(w.session).length} picked: click more, then Enter or the check starts it (Esc to leave)` } };
+    if (picksMany(kind)) return { ...w, session: { ...w.session, message: null } }; // (what is picked and what is left is in the bar, `pickingHint`)
     return finishPicking(w, env.now);
   }
   // a click on a sheet selects it, as a click on a face does (`in_459`)
