@@ -198,6 +198,66 @@ function historyScene(t: number, ms: number): string {
     ${!open && t > 0.1 ? `<circle cx="26" cy="24" r="17" fill="none" stroke="${BLUE}" stroke-width="2.4" opacity="${f1(glow(ms) + 0.2)}"/>` : ""}</g>
     ${open ? `<g><rect x="10" y="44" width="124" height="76" rx="9" fill="#fff"/>${[["Sketch", 63], ["Extrude", 85], ["Round", 107]].map(([n, y]) => `<text x="22" y="${y as number}" font-size="11" fill="#34363b" font-family="system-ui,sans-serif" font-weight="${n === "Extrude" ? 700 : 400}">${n}</text>`).join("")}</g>` : ""}`;
 }
+const GRID = Array.from({ length: 6 }, (_, i) => Array.from({ length: 11 }, (_, j) => `<circle cx="${20 + j * 20}" cy="${16 + i * 20}" r="1" fill="${DIM}"/>`).join("")).join("");
+/** the sketch bar's round buttons and Exit sketch; the one the step is about is lit, pressed and changes what is seen (the body cut open, the plane turned square) */
+function barScene(s: { button: "cut" | "normalTo"; on: boolean }, t: number, ms: number): { svg: string; tip: [number, number] } {
+  const pressed = t >= 0.5,
+    state = s.on !== pressed, // (what the button says after the press)
+    at: Record<string, number> = { cut: 46, offset: 78, normalTo: 110 },
+    bx = at[s.button]!,
+    btn = (name: string, x: number, key: string) => {
+      const mine = key === s.button,
+        lit = mine && state,
+        down = mine && t > 0.5 && t < 0.62;
+      return `<circle cx="${x}" cy="108" r="13" fill="${down ? "#d6f2f1" : lit ? "#e3f3f2" : "#fff"}" stroke="${mine && t < 0.5 ? BLUE : lit ? BLUE : "#cfd0d4"}" stroke-width="${mine && t < 0.5 ? f1(1.4 + 1.8 * pulse(ms)) : 1}"/>${icon(name, x, 108, lit ? "#0f8f8b" : INK)}`;
+    };
+  let pic = "";
+  if (s.button === "cut") {
+    const cx = 120, cy = 66, rx = 30, h = 34;
+    pic = cylinder(cx, cy, rx, h, 0, ms) + (state ? `<path d="M${cx - rx} ${cy} V${cy - h} A${rx} 11 0 0 1 ${cx} ${cy - h - 11} V${cy + 11} A${rx} 11 0 0 1 ${cx - rx} ${cy}Z" fill="#f6f7f8" stroke="${INK}" stroke-width="1.4"/><circle cx="${cx}" cy="${cy - h / 2}" r="7" fill="none" stroke="${BLUE}" stroke-width="1.8" opacity="0.85"/>` : "");
+  } else {
+    const k = state ? ease(prog(t, 0.55, 0.85)) : 1 - ease(prog(t, 0.55, 0.85)), // (the plane's four corners, from a slanted view to a square one)
+      sq = (a: [number, number], b: [number, number]): string => `${f1(lerp(a[0], b[0], k))},${f1(lerp(a[1], b[1], k))}`;
+    pic = `<polygon points="${sq([62, 40], [90, 20])} ${sq([180, 30], [150, 20])} ${sq([196, 76], [150, 76])} ${sq([76, 84], [90, 76])}" fill="#eef0f2" stroke="${INK}" stroke-width="1.4"/><circle cx="${f1(lerp(128, 120, k))}" cy="${f1(lerp(58, 48, k))}" r="${f1(lerp(18, 18, k))}" fill="none" stroke="${INK}" stroke-width="1.6"/>`;
+  }
+  return {
+    svg: `${pic}<rect x="22" y="90" width="196" height="36" rx="18" fill="#fff" stroke="#d6d7db"/>${btn("section", 46, "cut")}${btn("offsetplane", 78, "offset")}${btn("normalTo", 110, "normalTo")}<rect x="144" y="96" width="66" height="24" rx="12" fill="#eef0f2" stroke="#cfd0d4"/><text x="177" y="112" text-anchor="middle" font-size="10.5" font-weight="600" fill="${INK}" font-family="system-ui,sans-serif">Exit sketch</text>`,
+    tip: [bx, 108],
+  };
+}
+/** two circles of the sketch with what the step does to them */
+function pairScene(what: "offer" | "pick" | "choose" | "line", t: number, ms: number): { svg: string; tip: [number, number] } {
+  const ring = (x: number, y: number, r: number, on: boolean) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="none" stroke="${on ? BLUE : INK}" stroke-width="${on ? 2.6 : 1.8}"/>`,
+    bubble = (x: number, y: number, w: number, label: string, down: boolean) => `<g opacity="${f1(down ? 0.6 : 1)}"><rect x="${x - w / 2}" y="${y - 10}" width="${w}" height="20" rx="10" fill="#ffe8b0" stroke="#e0a000" stroke-width="${f1(1.2 + (t < 0.45 ? 1.6 * pulse(ms) : 0))}"/>${label ? `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#6b4a00" font-family="system-ui,sans-serif">${label}</text>` : `<circle cx="${x}" cy="${y}" r="5" fill="none" stroke="#6b4a00" stroke-width="1.4"/><circle cx="${x}" cy="${y}" r="2" fill="#6b4a00"/>`}</g>`;
+  if (what === "offer") { // the amber icon beside the circles, clicked: they are concentric, the icon goes
+    const done = t >= 0.5;
+    return { svg: `${GRID}${ring(120, 66, 34, false)}${ring(120, 66, 18, false)}${done ? `<circle cx="120" cy="66" r="2.6" fill="${BLUE}"/>` : bubble(172, 36, 20, "", t > 0.45)}`, tip: [172, 36] };
+  }
+  if (what === "pick") { // the bigger circle clicked, the smaller one Shift-clicked
+    const second = t >= 0.58,
+      tip: [number, number] = second ? [lerp(74, 152, 1) , 72] : [74, 66],
+      k = ease(prog(t, 0.4, 0.55));
+    return { svg: `${GRID}${ring(108, 66, 34, t >= 0.28)}${ring(136, 72, 16, second)}${t >= 0.4 ? `<g transform="translate(20 100)"><rect width="46" height="20" rx="6" fill="#fff" stroke="${BLUE}" stroke-width="1.6"/><text x="23" y="14" text-anchor="middle" font-size="11" font-weight="700" fill="#34363b" font-family="system-ui,sans-serif">Shift</text></g>` : ""}`, tip: [lerp(74, tip[0], k), lerp(66, tip[1], k)] };
+  }
+  if (what === "choose") { // the Concentric entry of the list, clicked: the smaller circle slides to the middle of the bigger
+    const k = ease(prog(t, 0.55, 0.85));
+    return { svg: `${GRID}${ring(108, 66, 34, true)}${ring(lerp(136, 108, k), lerp(72, 66, k), 16, true)}${t < 0.62 ? bubble(176, 30, 76, "Concentric", t > 0.45) : ""}`, tip: [176, 30] };
+  }
+  // line: the bigger circle's line clicked, its diameter appears in a box
+  const hit = t >= 0.5;
+  return { svg: `${GRID}${ring(120, 66, 34, hit)}${ring(120, 66, 18, false)}${hit ? `<g><rect x="150" y="14" width="64" height="24" rx="12" fill="#fff" stroke="#d6d7db"/><text x="182" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="#34363b" font-family="system-ui,sans-serif">Ø 68</text></g>` : ""}`, tip: [154, 66] };
+}
+/** the History list's three buttons: Sketches pressed, the sketches listed */
+function tabsScene(t: number, ms: number): { svg: string; tip: [number, number] } {
+  const open = t >= 0.5,
+    tabs = ["History", "Sketches", "Bodies"],
+    tab = (n: string, i: number) => {
+      const lit = open ? n === "Sketches" : n === "History",
+        mine = n === "Sketches" && t < 0.5;
+      return `<rect x="${24 + i * 64}" y="24" width="60" height="26" rx="8" fill="${lit ? "#d6f2f1" : "#f5f6f7"}" stroke="${mine ? BLUE : lit ? BLUE : "#e1e2e5"}" stroke-width="${mine ? f1(1 + 1.8 * pulse(ms)) : 1}"/><text x="${54 + i * 64}" y="41" text-anchor="middle" font-size="11" font-weight="600" fill="#34363b" font-family="system-ui,sans-serif">${n}</text>`;
+    };
+  return { svg: `<rect x="14" y="12" width="212" height="112" rx="10" fill="#fff"/>${tabs.map(tab).join("")}${open ? `<rect x="24" y="64" width="192" height="30" rx="8" fill="#f5f6f7" stroke="#e1e2e5"/><text x="36" y="83" font-size="11" fill="#34363b" font-family="system-ui,sans-serif">Sketch 1</text>` : [["Sketch", 72], ["Extrude", 94], ["Round", 116]].map(([n, y]) => `<text x="36" y="${y as number}" font-size="11" fill="#34363b" font-family="system-ui,sans-serif">${n}</text>`).join("")}`, tip: [118, 37] };
+}
 function exitScene(t: number, ms: number): string {
   const down = t > 0.5 && t < 0.62;
   return `<rect x="60" y="86" width="120" height="30" rx="15" fill="${down ? "#d6f2f1" : "#eef0f2"}" stroke="${t < 0.5 ? BLUE : "#cfd0d4"}" stroke-width="${t < 0.5 ? f1(1.4 + 1.8 * pulse(ms)) : 1}"/><text x="120" y="106" text-anchor="middle" font-size="13" font-weight="600" fill="#2b2b2d" font-family="system-ui,sans-serif">Exit sketch</text>`;
@@ -313,6 +373,24 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number): string {
     case "exit":
       body = exitScene(t, ms);
       break;
+    case "bar": {
+      const r = barScene(s, t, ms);
+      body = r.svg;
+      tip = t >= 0.1 ? r.tip : null;
+      break;
+    }
+    case "pair": {
+      const r = pairScene(s.what, t, ms);
+      body = r.svg;
+      tip = t >= 0.1 ? r.tip : null;
+      break;
+    }
+    case "tabs": {
+      const r = tabsScene(t, ms);
+      body = r.svg;
+      tip = t >= 0.1 ? r.tip : null;
+      break;
+    }
     case "sketchRow":
       body = sketchRowScene(t, ms);
       break;

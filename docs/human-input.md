@@ -10496,3 +10496,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes run those three page checks
 
 (approval to run targeted page checks for camera-16, history-sketch-edit-not-rolled-back and the white strip under tall left panels, only those three)
+
+## in_2678 — 2026-12-12 — directive
+> On the step that prompts to switch to cut view, it animates in the little window to exit sketch. I am constantly finding these little animation boxes not animating what should be happening in the window. can you audit them?
+(asks for an audit of the tag's little demonstration pictures against what each step asks)
