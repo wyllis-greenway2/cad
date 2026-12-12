@@ -10386,3 +10386,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2656 — 2026-12-12 — question
 > How can we expose alignment tool to the user? the snaps, alignment snaps, and constraints are helpful, but I think it needs to work harmoniously with the alignment tool
 (follows `in_2647` and `in_2654`; answered in chat with a proposal; nothing decided, nothing built)
+
+## in_2657 — 2026-12-12 — directive
+
+> Can we make the world view xyz thing a static scale always the same regardless of zoom? I believe the /next prototype version had this, we can see how they did it.

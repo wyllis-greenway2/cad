@@ -9,7 +9,7 @@ import { did as didP, fresh, known, learnedCount, load, pick, save, setMark, ski
 import { factsOf } from "./interaction/guide/read.ts";
 import { exact, NEEDS, needOf, type Fixture } from "./interaction/guide/fixtures.ts";
 import { gizmoOf } from "./interaction/control/handles.ts";
-import { projector } from "./interaction/camera.ts";
+import { projector, gizmoScale } from "./interaction/camera.ts";
 import { paneCorners, type WorldName } from "./interaction/panes.ts";
 import { scene } from "./interaction/session.ts";
 import { normalOfPlane } from "./operation/part.ts";
@@ -367,7 +367,7 @@ export function createLearn(p: LearnParts) {
     if ("pane" in t) {
       if (s.cam.straight || s.worldHidden) return dom([`[data-guide-part="lookZ"]`]); // (the panes are gone in a straight view: the X, Y and Z buttons do the same)
       const name = (["YZ", "XZ", "XY"] as WorldName[])[t.pane]!;
-      return poly(paneCorners(name));
+      return poly(paneCorners(name, gizmoScale(s.cam)));
     }
     if ("region" in t) {
       const faces = parts.filter((q) => q.kind === "face" && q.origin === "drawn" && !!q.disk);

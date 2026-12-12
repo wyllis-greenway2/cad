@@ -198,4 +198,15 @@ export function zoomAt(c: Camera, factor: number, anchor?: Vec3, content?: Vec3)
 }
 
 /** How far apart, in millimetres at the target, two parts can be on the screen and still count as touching for the offers of constraints: the snap distance in pixels on a screen of a standard height (`in_294`: a finger, or an eye, does not land closer than that). */
+/**
+ * How many times its own size the world's axes and little panes are drawn so that they stay the size they have on the screen at the home view, however far the eye is (`next/`'s `gizmoScale`, `in_2657`).
+ * What matters is the view's height at the origin, where they stand: the depth of the origin for a perspective view (narrowed by the lens mix), the distance for a straight one.
+ */
+export function gizmoScale(c: Camera): number {
+  const home = settings.view.homeDistance;
+  const m = mixOf(c);
+  if (m <= ORTHO_MIX) return Math.max(c.distance, settings.view.minDistance) / home;
+  const z = dot(sub([0, 0, 0], position(c)), basis(c).forward);
+  return (Math.max(z, settings.view.minDistance) * m) / home;
+}
 export const nearTolMm = (c: Camera): number => worldPerPixel(c, 800) * settings.sketch.snapPx;

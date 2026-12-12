@@ -5,7 +5,7 @@ import * as THREE from "three";
 import type { Vec3 } from "../interaction/api.ts";
 import { settings } from "../interaction/api.ts";
 import type { Camera } from "../interaction/camera.ts";
-import { basis, position, projector } from "../interaction/camera.ts";
+import { basis, gizmoScale, position, projector } from "../interaction/camera.ts";
 import { AXES, AXIS_LEN, axisSet, fadable, makeLabel, srgb } from "./world/parts.ts";
 import { createGrid } from "./world/grid.ts";
 import { createPanes } from "./world/panes.ts";
@@ -118,7 +118,7 @@ export function createWorld(scene3: THREE.Scene, host: HTMLElement) {
   /** `key`: what the labels' places and their being hidden depend on besides the camera and the size (the model as drawn): while it is the same the labels are where they were and are not worked out again. */
   function update(cam: Camera, size: { w: number; h: number }, occluders: readonly THREE.Object3D[], key = "") {
     const now = `${cam.target.join(",")}|${cam.distance}|${cam.azimuth}|${cam.elevation}|${cam.straight}|${cam.mix}|${size.w}x${size.h}|${off}|${key}`;
-    const k = settings.world.axisLengthMm / AXIS_LEN;
+    const k = (settings.world.axisLengthMm / AXIS_LEN) * gizmoScale(cam); // (always the size on the screen they have at the home view, `in_2657`)
     axes.group.scale.setScalar(k);
     axes.group.visible = !off;
     for (const l of axes.lines) l.resolution.set(size.w, size.h);
