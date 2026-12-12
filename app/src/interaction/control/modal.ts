@@ -592,6 +592,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const sel = selectionOf(s.session).map((r) => planeOf(get, r)).find((p) => p);
     // a plane that is selected (the Offset plane just made) is the one sketched on, as for a sketch tool chosen from the ring (`sketchPlane`): the surface the right click was on is only the choice when no plane is selected (`in_2201`: the sketch went on the face behind the plane that had just been made)
     const pl = selectionOf(s.session).length === 1 && sel ? sel : s.menu?.plane ? planeOf(get, s.menu.plane) : sel ?? null;
+    if (s.sketchOn?.edit && !s.op && !s.repeat && (!pl || pl.ref === s.sketchOn.ref)) return s; // (a sketch opened again is open already: the pencil goes on in it, the ring staying open on the tools; it was made a new sketch of the plane, which put the opened one away and hid the figures an extrusion had used, `in_2640`)
     if (!pl) return { ...s, session: { ...s.session, message: "select a plane or a face, or right-click on one, to sketch on" } };
     const on = turnToPlane({ ...s, session: { ...s.session, click: { ...s.session.click, selection: [pl.ref] }, message: null } }, pl, false, now);
     return on; // (the view is cut only when the cut icon has been turned on, `in_2143`)

@@ -10339,3 +10339,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2645 — 2026-12-12 — directive
 > Offset plane tool
 (to: "Which action leaves the sketches behind: the Offset plane tool, or moving a plane you made with the Move arrows?")
+
+## in_2646 — 2026-12-12 — directive
+> okay I will take your recommendations, please fix it, and run the checks. Also the shift button only pans left to right, I was thinking a key would pan left to right if two fingers scroll left to right, and up and down if two fingers scroll up and down. Then two fingers zooms as it already does if not holding shift. Also the tutorial doesn't say anything about this and it should in trackpad mode. Also can we have little finger animations on the trackpad animation to help make it more clear it is a trackpad? Also can we see if we can hold shift and have the trackpad pan in all xy directions smoothly? it normally gets locked into sideways or up and down. We could possibly interperet one finger position with shift to infer pan movement, or two finger. I remember two finger gets interpreted by the browser as actual horizontal and virtical scroll events so I think we might need something that gives us live xy feedback which is why I suggested maybe one finger with shift. Please look into that.

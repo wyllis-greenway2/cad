@@ -24,6 +24,7 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
   // Both are smoothed over the ticks (the keys ease up to speed and down again, the pointer's movement is let out over a few ticks), so neither is chunky.
   const fly = new Set<string>();
   let game = false;
+  let spaceMoved = 0; // (how far the pointer went with Space held and no button: past a few pixels it was a pan)
   let spaceUsed = false; // (a button was pressed while Space was held: that was a pan, not a switch)
   let freed = false; // (Alt held in game mode: the pointer is let go, `in_391`)
   let dragged = 0;
@@ -43,7 +44,7 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
         if (e.down && !game && !e.mods.ctrl && !e.mods.alt && /^[A-Za-z_=]$/.test(e.key) && opts.formula?.()) return [{ type: "typed", key: e.key, shift: e.mods.shift }]; // (a parameter's name for the number of a step, `history-parameters-cannot-drive-steps`)
         if (e.key === "Alt") { freed = e.down && game; return []; }
         if (e.key === " ") {
-          if (e.down) { if (!space) spaceUsed = false; space = true; return []; }
+          if (e.down) { if (!space) { spaceUsed = false; spaceMoved = 0; } space = true; return []; }
           space = false;
           if (!spaceUsed) { if (game) { game = false; freed = false; gameDragged = false; fly.clear(); } else { game = true; flyAt = e.t; pend.x = pend.y = 0; } }
           return [];
@@ -52,7 +53,7 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
         if (game && /^[wasd]$/i.test(e.key) && !e.mods.ctrl && !e.mods.alt) { const k = e.key.toLowerCase(); if (e.down) fly.add(k); else fly.delete(k); return []; }
         if (game && e.down && e.key === "Escape") { game = false; freed = false; gameDragged = false; fly.clear(); return []; }
         return e.down ? keyIntents(e, I) : [];
-      case "wheel": return scroll.wheel(e);
+      case "wheel": if (space) spaceUsed = true; return scroll.wheel(e, space); // (Space held: two fingers pan every way; a Space used so does not turn game mode on)
       case "gesture": return scroll.gesture(e);
       case "leave": return [{ type: "hoverEnd" }];
       case "tick": {
@@ -94,6 +95,8 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
         if (e.kind === "down" && game) { dragged = 0; gameDragged = false; }
         if ((e.kind === "up" || e.kind === "cancel") && game && gameDragged) { gameDragged = false; dragged = 0; mouse({ ...e, kind: "cancel" }); return [{ type: "dragEnd" }]; } // (a drag is over; it is no click)
         if (e.kind === "move" && game && !buttons && last) { const g = fineGain(Math.hypot(e.x - last[0], e.y - last[1])); pend.x += (e.x - last[0]) * I.flyLookScale * g; pend.y += (e.y - last[1]) * I.flyLookScale * g; last = [e.x, e.y]; return []; }
+        // Space held and one finger (or the mouse) gliding with no button down: the view follows it, in every direction (a trackpad's two fingers reach the page as scrolls locked to one way; one finger is live x and y, `in_2640`)
+        if (e.kind === "move" && space && !buttons && !game && last) { const [dx, dy] = [e.x - last[0], e.y - last[1]]; last = [e.x, e.y]; spaceMoved += Math.abs(dx) + Math.abs(dy); if (spaceMoved > 12) spaceUsed = true; return dx || dy ? [{ type: "pan", dx, dy }] : []; } // (a Space tapped while the pointer wandered a little is still a tap)
         last = [e.x, e.y];
         return mouse(e);
       }

@@ -3,7 +3,7 @@ id: dec_learn_guide
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2579, in_2623, in_2626, in_2629, in_2631, in_2636, in_2638
+human_input: in_2579, in_2623, in_2626, in_2629, in_2631, in_2636, in_2638, in_2646
 date: 2026-12-11
 depends_on:
   - dec_three_surfaces: the guide's tag is a notice-style pill (the dark pill of the page's notices) and the real ring it teaches is the ring of that entry
@@ -53,3 +53,6 @@ The play button has its icon and a word: **Pause lesson** while it plays, **Star
 
 ### The step on show is held through the view (`in_2636`)
 The page opens paused whatever turned the guide on. A step on show is kept while the view is turned, moved or zoomed and for `viewHoldMs` after, whatever the picture does meanwhile (the app hides its offer bubbles while the view is dragged); it is left only for what the person does.
+
+### Targets, setting up, reset (`in_2646`)
+A target is a screen target (a selector) or a model target (worked out from the camera, always with an exact place to go to). A lesson with no need of its own stands where the next that has one begins, so the bar dragged anywhere sets the model up (to the beginning: empty). The bar has Reset step, which builds the practice part again for the stage. The progress record is tidied (a sequence in one list only) on load and save. The join steps read the model (two circles picked), not which bubble stands.

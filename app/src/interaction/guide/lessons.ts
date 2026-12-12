@@ -12,16 +12,26 @@ export const ENVS: readonly { id: Env; label: string; blurb: string; built: bool
 ];
 
 /** which real part of the page to pulse blue; the app's own resolver (`ui/guidetargets.ts`) finds where it is on the screen, and nothing is pulsed when it is not there */
-export type Target =
+/**
+ * A target is one of two kinds, and a lesson never mixes the methods (`in_2640`):
+ *  - a SCREEN target is something of the page itself (a button, a list row, a bubble): found by its selector, pointed at by its middle; it is where the page puts it, whatever the view;
+ *  - a MODEL target is a part of the model (an edge, a face, an arrow of the orb): worked out from the model and the camera each picture, so it follows the view, and it always comes with an exact place on it to go to
+ *    (`learn.ts` `aimed`), never the middle of an outline.
+ */
+export type ScreenTarget =
   | { dom: readonly string[] } // the first of these selectors that finds an element on show
+  | { ringItem: string }; // a button of the real ring, when it is open (the id the menu's items have)
+export type ModelTarget =
   | { pane: 0 | 1 | 2 } // a little pane of a world plane
-  | { ringItem: string } // a button of the real ring, when it is open (the id the menu's items have)
   | { region: true } // the closed part of a drawing the next click would pick
   | { arrow: true } // the pull arrow that stands
   | { face: "side" | "top" } // a face of the body
   | { circleEdge: "big" | "small" } // the line of the biggest (or smallest) drawn circle, at a point on it
   | { rim: true } // the edge round the top of the body
-  | { mover: "arrows" | "turns" } // the mover orb's straight or curved arrows
+  | { mover: "arrows" | "turns" }; // the mover orb's straight or curved arrows
+export type Target = ScreenTarget | ModelTarget;
+/** a target of the page (not of the model) */
+export const isScreen = (t: Target): t is ScreenTarget => "dom" in t || "ringItem" in t;
 
 /** the gesture shown in the world itself (`ui/guideworld.ts`): a ghost pointer, arrows and the picture of the input drawn over the real model, by what the lesson is about; no words (the words are the tag's) */
 export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "pick2" | "rightclick" | "ring" | "circle" | "pull" | "keys"; keys?: readonly string[]; /** a tool put away (the right button on free space): the icon of the tool, which rides on the pointer and is gone after the press */ drop?: string; /** the click is in free space: the pointer goes to the part of the screen farthest from the model */ free?: true; /** a circle drawn in the real model: the circle of the gesture is on the middle of the one that is there, smaller (a circle on the same centre) */ on?: "drawn" }
@@ -62,6 +72,7 @@ export interface Lesson {
   /** the same gesture drawn over the real model; without it the little stage is used */ world?: WorldAnim;
   /** known already, from how the page stands now: it is never shown */ satisfied?: (f: Facts) => boolean;
   /** the sequence this step is of (a lesson on its own is its own sequence) */ seq?: string;
+  /** shown even when what it points at is not on the page at the moment (the pointer waits; the step does not fall back to an earlier one) */ stay?: true;
   /** the state does not tell this step from an earlier one (flat on the plane again): it is said once in a run of its sequence */ once?: true;
   /** not shown yet: what the page lacks before it can be taught */ missing?: string;
 }
@@ -308,33 +319,22 @@ export const MOUSE: readonly Lesson[] = [
     title: "Pick both circles",
     say: "The two circles do not share a centre, so nothing was suggested. Click one circle, hold Shift and click the other.",
     done: ["circle.joined"],
-    when: (f) => f.editing && f.sketching && f.circles >= 2 && !f.coaxial && !f.joined && !(f.circlesPicked >= 2 && (f.offered || f.offersMore)),
+    when: (f) => f.editing && f.sketching && f.circles >= 2 && !f.coaxial && !f.joined && f.circlesPicked < 2,
     target: [{ circleEdge: "big" }, { circleEdge: "small" }],
     demo: { track: [[0, 60, 100], [0.3, 100, 66], [0.6, 120, 60], [1, 120, 60]], hold: [{ from: 0.28, to: 0.35, button: "left" }, { from: 0.58, to: 0.65, button: "left" }], scene: { kind: "circle" } },
   },
   {
-    // the constraints that fit but are not nearly true are behind the "more that fit" chip
-    id: "joinMore",
-    seq: "coaxial",
-    world: { kind: "click" },
-    name: "Open the list of what fits",
-    title: "Open the list",
-    say: "Only what is nearly true is shown. Click the chip that says how many more fit, and the whole list comes out.",
-    done: ["circle.joined"],
-    when: (f) => f.editing && f.sketching && f.circles >= 2 && !f.coaxial && !f.joined && f.circlesPicked >= 2 && f.offersMore && !f.offered,
-    target: [{ dom: ['[data-guide-part="offer"][data-guide-offer="offers:all"]'] }],
-    demo: { track: [[0, 60, 100], [0.4, 118, 56], [1, 118, 56]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "circle" } },
-  },
-  {
-    id: "joinApply",
+    // both circles are picked: the constraint is chosen from what fits. What is nearly true is on show; the rest is behind the "more that fit" chip, so the pointer goes to Concentric when it is on show and to the chip when it is not, and the step reads the model only (two circles picked), not which of the two the page shows now
+    id: "joinChoose",
     seq: "coaxial",
     world: { kind: "click" },
     name: "Choose Concentric",
     title: "Choose Concentric",
-    say: "Click Concentric, the two rings, and the two circles move to one centre.",
+    say: "Click Concentric, the two rings, and the two circles move to one centre. If it is not on show, click the chip that says how many more fit: the whole list comes out.",
     done: ["circle.joined"],
-    when: (f) => f.editing && f.sketching && f.circles >= 2 && !f.coaxial && !f.joined && f.circlesPicked >= 2 && f.offered,
-    target: [{ dom: ['[data-guide-part="offer"][data-guide-offer*="concentric"]'] }],
+    stay: true,
+    when: (f) => f.editing && f.sketching && f.circles >= 2 && !f.coaxial && !f.joined && f.circlesPicked >= 2,
+    target: [{ dom: ['[data-guide-part="offer"][data-guide-offer*="concentric"]', '[data-guide-part="offer"][data-guide-offer="offers:all"]'] }],
     demo: { track: [[0, 60, 100], [0.4, 118, 56], [1, 118, 56]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "circle" } },
   },
   {
@@ -659,7 +659,7 @@ const TRACKPAD: readonly Lesson[] = MOUSE.map((l): Lesson => {
     case "orbit":
       return { ...l, say: "Press the trackpad down on an empty spot with one finger and drag, without letting go (or tap, then press and drag).", world: { kind: "orbit" }, demo: flat(l.demo) };
     case "pan":
-      return { ...l, say: "Slide two fingers on the trackpad, as you would scroll a page.", world: { kind: "pan" }, demo: flat(l.demo) };
+      return { ...l, say: "Hold the Space key and slide two fingers on the trackpad: the view follows them, up, down and sideways. (Space with one finger gliding, no press, pans too. Without Space, two fingers do what Settings, A scroll, says.)", world: { kind: "pan" }, demo: flat(l.demo) };
     case "zoom":
       return { ...l, say: "Pinch two fingers together or apart on the trackpad.", world: { kind: "zoom" }, demo: { track: l.demo.track, scene: l.demo.scene } };
     case "ring":

@@ -3,7 +3,7 @@ id: dec_interaction_spec
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2012, in_256, in_244, in_239, in_238, in_237, in_236, in_235, in_232, in_231, in_040, in_064, in_065, in_066, in_067, in_068, in_069, in_070, in_073, in_074, in_075, in_077, in_078, in_079, in_080, in_081, in_082, in_083, in_085, in_088, in_090, in_094, in_196, in_229, in_2016, in_2020, in_2022, in_2023, in_2026, in_2027, in_2031, in_2142, in_2042, in_2043, in_2044, in_2045, in_2063, in_2064, in_2066
+human_input: in_2012, in_256, in_244, in_239, in_238, in_237, in_236, in_235, in_232, in_231, in_040, in_064, in_065, in_066, in_067, in_068, in_069, in_070, in_073, in_074, in_075, in_077, in_078, in_079, in_080, in_081, in_082, in_083, in_085, in_088, in_090, in_094, in_196, in_229, in_2016, in_2020, in_2022, in_2023, in_2026, in_2027, in_2031, in_2142, in_2042, in_2043, in_2044, in_2045, in_2063, in_2064, in_2066, in_2646
 date: 2026-11-05
 depends_on:
   - prin_input_agnostic: the device behaviours below are the mapping from each device to the same intents
@@ -101,3 +101,6 @@ A rebuild is only safe if the behaviours the human liked are written down where 
 
 **A pull's number can be locked (`in_2065`, `in_2066`; built, not run, not seen in the page).** The number box of a pull, a push or a round has the lock by it, as a sketch's dimension does. A number typed into a new push / pull makes its step `locked`; the lock is pressed to keep or let go (`op:lock`, the step's `locked` param, kept in the file). While it is on, the arrow and typing leave the number as it is and say so. Works for the steps the arrow already changes (`lockStepOf`: an extrusion's depth, an earlier push / pull, a round or chamfer face); a wall's diameter keeps its own lock (a locked diameter on its circle). Not done: a locked number does not yet refuse a change made by the sketch or by another step.
 **One snap offer (`in_2065`, `in_2066`; built, not run):** what the snaps just did is shown as one offer (the one the snap made or the middle, else a join, a parallel or perpendicular, then level or upright); the rest are behind the selection's "⋯".
+
+
+**Pan with a held key (`in_2646`).** Space held: two fingers on a trackpad pan in every direction as they slide, and one finger gliding with no press pans too, live in x and y (the browser locks the axes of a Shift scroll to one way, and Shift is the multi-select and snap key). Space let go after either does not turn game mode on. Shift + scroll is kept.
