@@ -16,7 +16,7 @@ import { bumpCounter, figureRefs, usesFigures } from "./scene.ts";
 import { setParameter, removeParameter, linkParam, unlinked } from "./paramscene.ts";
 import { addGroup, removeGroup, withoutParts } from "./groups.ts";
 import { stretchScene } from "./stretch.ts";
-import { addPattern, setPattern, breakPattern, patternsWithout } from "./repeat.ts";
+import { addPattern, setPattern, breakPattern, patternsWithout, repeatsOfCopies } from "./repeat.ts";
 import { addGear, setGear, deleteGear, ownedSteps } from "./gearscene.ts";
 import { addCoupling, setCoupling, deleteCoupling } from "./coupling.ts";
 import { setPivot, deletePivot } from "./pivot.ts";
@@ -179,7 +179,28 @@ function checkedPart(s: Scene, parts: Record<Ref, Part>, part0: Part): Part | st
   return part;
 }
 
+/** The parts a command edits (not the steps that merely name them): when any is a copy of a repeat, the repeat is broken first and the copy is an ordinary part (`in_2651`). */
+function editedParts(c: Command): Ref[] {
+  switch (c.type) {
+    case "movePart": case "setRadius": case "setSpline": case "deletePart": return [c.ref];
+    case "deleteParts": return c.refs;
+    case "transformFigure": return [...c.parts, c.plane];
+    case "addRelation": return c.relation.parts;
+    case "addPart": return [...anchorsOf(c.part), ...(c.part.plane ? [c.part.plane] : [])];
+    case "stretch": return c.parts ?? [];
+    default: return [];
+  }
+}
 export function apply(s: Scene, c: Command): Result<Scene> {
+  const ids = (s.patterns?.length ?? 0) ? repeatsOfCopies(s, editedParts(c)) : [];
+  if (ids.length) {
+    let t = s;
+    for (const id of ids) { const r = breakPattern(t, id); if (!r.ok) return r; t = r.value; }
+    return apply(t, c);
+  }
+  return applyCore(s, c);
+}
+function applyCore(s: Scene, c: Command): Result<Scene> {
   switch (c.type) {
     case "addPart": {
       if (c.part.ref in s.parts) return err(`${c.part.ref} already exists`);

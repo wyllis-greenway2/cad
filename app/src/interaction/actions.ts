@@ -2,7 +2,7 @@
 // whether it is enabled (or why not), a measure when it has a number, and `run -> command`. The menu, the number chip, the keyboard and the touch
 // long-press all ask this one function. Generalises the prototype's relations table (`relations.mjs`) from sketch parts to any parts.
 // Geometry is read in 3D from the scene, so no plane or sketch is involved in measuring.
-import { mirrorOfCopy, repeatOfCopy } from "../operation/repeat.ts";
+import { mirrorOfCopy } from "../operation/repeat.ts";
 import { arcRadiusCommand } from "./faceedit.ts";
 import { gearOfPart } from "../operation/gearscene.ts";
 import { planetaryOfGear } from "../operation/planetary.ts";
@@ -319,15 +319,6 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
         id: "delete", label: "Delete", group: "operation", dimensional: false, unit: null, parts: [...sel],
         enabled: true, why: null, measure: () => null, spot: () => null,
         run: (): Command => ({ type: "batch", commands: [...[...mirrors.keys()].map((id): Command => ({ type: "breakPattern", id })), { type: "deleteParts", refs: [...mirrors.values()].flat() }] }),
-      });
-    }
-    // a copy of a linear, circular or path repeat is deleted on its own: the repeat is broken first (the copies become ordinary parts, free to move, draw on and delete one by one), then the ones chosen go
-    const broken = [...new Set(sel.filter((r) => !get(r)?.movable).map((r) => repeatOfCopy(scene, r)).filter((x): x is string => !!x))];
-    if (!mirrors.size && broken.length && sel.every((r) => !get(r)?.movable && repeatOfCopy(scene, r))) {
-      out.push({
-        id: "delete", label: "Delete", group: "operation", dimensional: false, unit: null, parts: [...sel],
-        enabled: true, why: null, measure: () => null, spot: () => null,
-        run: (): Command => ({ type: "batch", commands: [...broken.map((id): Command => ({ type: "breakPattern", id })), { type: "deleteParts", refs: [...sel] }] }),
       });
     }
     const drawn = sel.filter((r) => get(r)?.movable);

@@ -31,3 +31,5 @@ alternative_to:
 ## Rationale
 
 Decided, `in_258`. It decides whether a repeat of a sketch is a thing the model keeps or only a way of drawing, which affects the file format and how the sketch is solved; it should not be settled by building.
+
+**Changed by `in_2650`, `in_2655`:** the copies of a linear, circular or path repeat of a drawing are no longer locked. The first edit that names one (move, radius, spline, a constraint, drawing on it, deleting it: `editedParts`, `apply` in `operation/commands.ts`) breaks its repeat first (`breakPattern`), so from then on the copies are ordinary parts; a step made from a copy does not break it. A mirror's copies stay locked and go together on delete (`in_1306`). Built, typecheck only.

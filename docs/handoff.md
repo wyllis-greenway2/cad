@@ -8038,3 +8038,6 @@ Solids minors (`in_2649`). Compiled only; NO page check run, none authorised. Se
 ## Handoff 2194
 
 Bodies minors (`in_2652`). Compiled only; NO page check run, none authorised. See `dec_bodies_minors_2026_12_12`. Files: `control/modal.ts` (clipboard by id, copy message, `view:showhidden`), `interaction/session.ts` (a refused late step is forgotten, not left in Redo: it touches every late refusal, so the redo tests of the session are the ones to run), `entry.ts`, `control/pointer.ts`, `control/bodies.ts`.
+
+## Handoff 2195
+`in_2655` (no test run; `typecheck` clean in `src/`; not seen in a page). Any edit of a copy of a linear, circular or path repeat breaks the repeat first and then applies (`apply` in `operation/commands.ts`; the copies are made movable in `repeat.ts`), so a copy can be moved, resized, tied, drawn on and deleted one by one. This replaces the Delete special case of Handoff 2192 (removed from `actions.ts`). A mirror's copies stay locked. **Touches what everything shares** (`apply`, the one place every command goes through): a testing session is worth asking for; `test/repeat.test.ts` probably has a test of "a copy cannot be moved/deleted" that is now out of date. Risk to look at: a command a tool makes by itself that names a copy (the solver, a snap's `addPart` anchored on a copy corner) now breaks the repeat.

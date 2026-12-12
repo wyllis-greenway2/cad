@@ -86,7 +86,7 @@ function copiesOf(s: Scene, rec: PatternRecord): Part[] {
       target = planeName(rec.id, k);
       out.push({ ref: target, kind: "plane", origin: "drawn", plane: null, movable: false, at: at2, u: u2, v: v2 });
     }
-    const base = { origin: "drawn" as const, plane: target, movable: false };
+    const base = { origin: "drawn" as const, plane: target, movable: rec.kind !== "mirror" }; // (a copy of any repeat but a mirror is a part to work with: the first edit breaks the repeat, `in_2655`)
     for (const p of sources) if (p.kind === "corner") out.push({ ...base, ref: nameOf(rec.id, k, p.ref), kind: "corner", at: place(p.at) });
     for (const p of sources) {
       if (p.kind === "line" && corners.has(p.a) && corners.has(p.b) && (!p.center || corners.has(p.center))) out.push({ ...base, ref: nameOf(rec.id, k, p.ref), kind: "line", a: nameOf(rec.id, k, p.a), b: nameOf(rec.id, k, p.b), ...(p.bulge ? { bulge: turnedOver ? -p.bulge : p.bulge } : {}), ...(p.spline ? { spline: p.spline.map(([t, h]): [number, number] => [t, turnedOver ? -h : h]) } : {}), ...(p.exact ? { exact: turnedOver ? mirroredExact(p.exact) : p.exact } : {}), ...(p.around ? { around: { before: [p.around.before[0], turnedOver ? -p.around.before[1] : p.around.before[1]] as [number, number], after: [p.around.after[0], turnedOver ? -p.around.after[1] : p.around.after[1]] as [number, number] } } : {}), ...(p.center ? { center: nameOf(rec.id, k, p.center), ccw: turnedOver ? !p.ccw : p.ccw } : {}) });
@@ -116,10 +116,9 @@ export function mirrorOfCopy(s: Scene, ref: Ref): { id: string; made: Ref[] } | 
   const rec = patternsOf(s).find((r) => r.kind === "mirror" && (isMade(r.id, ref) || ref.includes(`@${r.id}.c`)));
   return rec ? { id: rec.id, made: Object.keys(s.parts).filter((r) => isMade(rec.id, r as Ref) || r.includes(`@${rec.id}.c`)) as Ref[] } : null;
 }
-/** The repeat (any kind but a mirror, whose copies go together) that made a part as one of its copies, with the part named: deleting one copy breaks the repeat first so the others stay as ordinary parts. */
-export function repeatOfCopy(s: Scene, ref: Ref): string | null {
-  const rec = patternsOf(s).find((r) => r.kind !== "mirror" && (isMade(r.id, ref) || ref.includes(`@${r.id}.c`)));
-  return rec ? rec.id : null;
+/** The repeats whose copies any of these parts are: touching a copy (moving it, drawing on it, tying it, deleting it) breaks its repeat first, so it is an ordinary part from then on. */
+export function repeatsOfCopies(s: Scene, refs: readonly Ref[]): string[] {
+  return patternsOf(s).filter((r) => refs.some((q) => isMade(r.id, q) || q.includes(`@${r.id}.c`))).map((r) => r.id);
 }
 /** The path repeat a part belongs to: as the figure repeated, a copy of it, or a line of the path it follows. */
 export const pathRepeatOf = (s: Scene, ref: Ref): PatternRecord | undefined => patternsOf(s).find((r) => r.kind === "path" && (r.parts.includes(ref) || isMade(r.id, ref) || ref.includes(`@${r.id}.c`) || (r.path ?? []).includes(ref)));
