@@ -7,4 +7,4 @@ export type { CompileOutcome } from "../compiler/compile.ts";
 export type { ExportQuality, Kernel, KernelGraph, KernelResult, StepSchema } from "../compiler/kernel/adapter.ts";
 export { ghostsOf } from "../compiler/kernel/pieces.ts";
 export type { Ghost } from "../compiler/kernel/pieces.ts";
-export { solveScene } from "../compiler/solve.ts";
+export { solveScene, sketchFreedom } from "../compiler/solve.ts";

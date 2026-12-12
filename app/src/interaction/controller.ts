@@ -160,14 +160,15 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     const due = i.type === "dragEnd" && s.bodySnap.length > 0, late = due && !!next.session.outcome.kernel?.stale;
     const settled = due && !late ? settleSnaps(next.session.history.scene, s.bodySnap) : []; // (the snaps of a pulled face or a dragged body, each as the row of the table it is, `dec_body_alignment`)
     const mates = settled.filter((m) => m.kind.startsWith("mate:")); // (the ones paired with a mate are offered, `in_2018`; a row with no mate is only remembered below)
-    const snaps = [...mates, ...(i.type === "dragEnd" ? s.snapped : i.type === "click" && next.snapped !== s.snapped ? next.snapped : []), ...guided]; // (a drag's are those of its last move; a click's are set by the click itself)
+    const typedFig = i.type !== "click" && i.type !== "dragEnd" && next.snapped !== s.snapped && next.snapped.length > 0; // (a figure finished by a typed number and Enter: its snaps are offered as a click's are, `in_2691` questions 1 and 2, `commitFigure`)
+    const snaps = [...mates, ...(i.type === "dragEnd" ? s.snapped : (i.type === "click" || typedFig) && next.snapped !== s.snapped ? next.snapped : []), ...guided]; // (a drag's are those of its last move; a click's are set by the click itself)
     next = { ...next, recent: refs.length || snaps.length ? { refs, at: env.now, snaps } : null };
     next = withSnapsAligned(next, settled); // (what a drag's snaps left is an alignment that was applied, as a clicked bubble's is: it can be kept while the body stays selected, after its offer has faded, `dec_body_alignment` section 4)
     if (late || next.snapsDue) next = { ...next, snapsDue: late ? { snaps: s.bodySnap, cursor: next.session.history.cursor } : null };
   }
   // an alignment that was applied holds while its body stays selected and stands as it was left (`dec_body_alignment` section 4, rule 1, `in_2662`): looked at again when the model or the selection changes
   if (next.aligned.length && (next.session.history.scene !== s.session.history.scene || next.session.click.selection !== s.session.click.selection || next.aligned !== s.aligned || !next.op !== !s.op /* (an operation closed with nothing selected lets go of its body) */ || next.aligned.some((e) => e.picked))) next = alignedSettled(next, selectionOf(s.session));
-  if ((i.type === "click" || i.type === "dragEnd") && next.snapped.length) next = { ...next, snapped: [] };
+  if ((i.type === "click" || i.type === "dragEnd" || (next.snapped !== s.snapped && !next.drag && !s.drag)) && next.snapped.length) next = { ...next, snapped: [] };
   if (next.bodySnap.length && !next.drag) next = { ...next, bodySnap: [] };
   if (next.session.message?.endsWith("Exit sketch closes it.") && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, session: { ...next.session, message: null } }; // (the note that a sketch is open gives way to what is selected, which may offer another sketch, `in_2397`)
   if (next.fieldFocus && !next.op && !selectionOf(next.session).length) next = { ...next, fieldFocus: false }; // (the box is gone with what it was for: a pull that is only offered has no operation open yet, so it is the selection that tells)
@@ -278,6 +279,9 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   const fresh = !!next.op && (!s.op || next.op.kind !== s.op.kind || next.op.parts.join("|") !== s.op.parts.join("|"));
   if (next.op && fresh) next = { ...next, opBase: i.type === "stepEdit" || i.type === "panelRow" ? next.session.history.cursor : s.session.history.cursor }; // (a step opened again with its pencil: from where the model went to, `in_2006`)
   else if (!next.op && next.opBase !== null) next = { ...next, opBase: null };
+  // a refusal's offer ("Delete constraint to proceed") and the constraint it flashes go with the next click in the view, and when the sketch is left: they stayed for their whole time through a click on empty space, where one
+  // more click would delete a dimension the person had moved on from (`in_2689`, `sw-stale-delete-constraint-offer`). Untouched, the offer stays its time as before (`in_366`); its own button is no click in the view.
+  if ((i.type === "click" || i.type === "exitSketch") && next.flash && next.flash === s.flash && (next.flash.victims.length || next.flash.soften?.length)) next = { ...next, flash: null };
   const c = next.session.conflict;
   const al = next.session.already; // (a constraint that already held: it flashes green, `in_1103`)
   if (al && al !== s.session.already) return { ...next, flash: { culprits: [], victims: [], green: al, at: env.now } };

@@ -32,7 +32,9 @@ import type { Part } from "../../operation/part.ts";
 import { runOp } from "../runop.ts";
 import { lookup, nextId, figuresOf } from "../../operation/scene.ts";
 import { evaluate, evaluateAll } from "../../operation/parameters.ts";
-import type { Relation } from "../../operation/scene.ts";
+import type { Relation, Scene } from "../../operation/scene.ts";
+import { hintRelations, isPlace } from "../hints.ts";
+import { SNAP_OF } from "../snapmap.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { worldRef } from "../../shared/ref.ts";
 import { cutFillOf } from "../../operation/roundbody.ts";
@@ -289,7 +291,34 @@ export function commitFigure(s: AppState, fin: ReturnType<typeof finish>): AppSt
     const rel = run(next, { type: "addRelation", relation: { id: nextId(sceneOf(next), "r"), kind: "concentric", parts: [circle, s.tool.concentric] } });
     if (!rel.message) return { ...s, session: { ...rel, click: { ...rel.click, selection: sel } }, tool: stays(s.tool), resume: null, spread: null };
   }
-  return { ...s, session: { ...next, click: { ...next.click, selection: sel } }, tool: stays(s.tool), resume: null, spread: null }; // (only a line goes on: a circle, rectangle or curve finished must not start another when its vertex is clicked to select it, `in_162`)
+  // (the snaps the figure took are offered when it is finished by a typed number too, `in_2691` questions 1 and 2, `dec_hints_place_only`: a click records its own, `clickWithTool`; here they were lost, `f360-concentric-hole-left-behind`)
+  const snapped = s.tool && !settings.sketch.hintConstraints ? typedSnaps(sceneOf(next), s.tool, fin.select[0], circle) : [];
+  return { ...s, ...(snapped.length ? { snapped } : {}), session: { ...next, click: { ...next.click, selection: sel } }, tool: stays(s.tool), resume: null, spread: null }; // (only a line goes on: a circle, rectangle or curve finished must not start another when its vertex is clicked to select it, `in_162`)
+}
+/** A figure started exactly on the origin (`in_2691`, question 2 b: one offer, "Fix to origin", never made by itself): the snap that pairs its first point with the origin. */
+export function originSnap(scene: Scene, first: Vec3 | undefined): { kind: string; parts: Ref[] }[] {
+  const o = worldRef("O"), at = scene.parts[o];
+  if (!first || at?.kind !== "corner" || Math.hypot(first[0] - at.at[0], first[1] - at.at[1], first[2] - at.at[2]) > 1e-6) return [];
+  const corner = Object.values(scene.parts).find((q) => q.kind === "corner" && q.origin === "drawn" && !q.derived && q.movable && Math.hypot(q.at[0] - first[0], q.at[1] - first[1], q.at[2] - first[2]) < 1e-6);
+  return corner ? [{ kind: "coincident", parts: [corner.ref, o] }] : [];
+}
+/**
+ * What a figure finished by a typed size was snapped to, as a click records it (`pointer.ts`): where its first point was put (on a line, on a circle, at a middle, on the origin), the circle its centre was taken to, and for
+ * a line whose length was typed the way it ran (level, upright, parallel, square: a typed length keeps the direction; a typed angle does not).
+ */
+function typedSnaps(scene: Scene, t: Tool, made: Ref | undefined, circle: Ref | null): { kind: string; parts: Ref[] }[] {
+  if (t.kind !== "rect" && t.kind !== "circle" && t.kind !== "line") return [];
+  const out: { kind: string; parts: Ref[] }[] = [];
+  const first = t.points[0], placed = (t.ends?.[0] ?? []).filter(isPlace);
+  if (t.kind === "line") {
+    const way = t.typed[1] === "" ? (t.hints ?? []).filter((h) => h.kind === "horizontal" || h.kind === "vertical" || ((h.kind === "parallel" || h.kind === "perpendicular") && !!h.ref)) : [];
+    if (made && scene.parts[made]?.kind === "line") out.push(...hintRelations(scene, made, [placed, []], way).map((r) => ({ kind: SNAP_OF[r.kind], parts: r.parts })));
+  } else {
+    const corner = first ? Object.values(scene.parts).find((q) => q.kind === "corner" && q.origin === "drawn" && Math.hypot(q.at[0] - first[0], q.at[1] - first[1], q.at[2] - first[2]) < 1e-6) : undefined;
+    for (const h of placed) if (corner && h.ref) out.push({ kind: SNAP_OF[h.kind], parts: [corner.ref, h.ref] });
+    if (t.kind === "circle" && t.concentric && circle && circle in scene.parts && t.concentric in scene.parts) out.push({ kind: SNAP_OF.concentric, parts: [circle, t.concentric] });
+  }
+  return [...out, ...originSnap(scene, first)];
 }
 /** A move of a body with a number typed for one of X, Y, Z and others kept by Tab: the typed number goes into the vector (`bodies-09`). */
 function foldMove(op: NonNullable<AppState["op"]>): NonNullable<AppState["op"]> {
@@ -372,17 +401,27 @@ export function doTyped(s: AppState, key: string): AppState {
   if (s.picking && !s.op && !s.tool && key === "Enter") return finishPicking(s); // (what is selected starts the operation that waits for it, `in_464`)
   if (s.moverSphere && key === "Enter") return orientApply(s); // (Apply: the mover stays as oriented, `in_421`, and while the part is selected, `in_439`)
   if (s.cut && key === "Enter") return applyCut(s);
-  if (!s.op && !s.tool && !s.picking && !s.awaiting && /^[0-9.,\-(]$/.test(key)) { // (not while an operation waits for what to select: a number typed then is not for the body that happens to be selected, `in_2582`)
+  if (s.awaiting?.adds && !s.op && !s.tool && key === "Enter") { const done = finishAwaiting(s); if (done) return done; } // (Enter makes what the parts clicked so far are enough for: one line under Dimension is its length, `in_2691` question 6 a)
+  const dimWaits = !!s.awaiting?.adds && s.awaiting.id === "c:dimension"; // (Dimension waits with its parts clicked: the number typed is that dimension, as it is with the parts selected first)
+  if (!s.op && !s.tool && !s.picking && (!s.awaiting || dimWaits) && /^[0-9.,\-(]$/.test(key)) { // (not while an operation waits for what to select: a number typed then is not for the body that happens to be selected, `in_2582`)
     // one standard for typing with something selected (`dec_typing_standard`, `in_235`): a drawn part that has a number of its own (a side: its length; a circle: its diameter; an arc: its radius; two
     // sides: the angle; a corner and another corner or a side: the distance) takes what is typed as that number, and Enter locks it; the figure itself, a face or the body has its handle (extrude, push
     // pull, move), and typing is the same as dragging it that far
     const sc = sceneOf(s.session);
     const sel = selectionOf(s.session);
-    const ownNumber = sel.length > 0 && sel.every((r) => { const p = sc.parts[r]; return p && p.origin === "drawn" && (p.kind === "corner" || p.kind === "line" || p.kind === "circle"); });
+    // (and the distance from a drawn part to what it is measured from, an edge, a corner or a face of a body or a part of the world: with a centre and a body's edge, or a corner and the origin, selected the number was
+    // dropped without a word, so the number typed after Dimension never became its value, `in_2689`, `f360-dimension-then-number-ignored`, `dec_sketch_typed_sizes_hold` rule 4)
+    const own = (r: Ref): boolean => { const p = sc.parts[r]; return !!p && p.origin === "drawn" && (p.kind === "corner" || p.kind === "line" || p.kind === "circle"); };
+    const reference = (r: Ref): boolean => { const p = sc.parts[r]; return !!p && (p.origin === "world" || (p.origin === "body" && (p.kind === "corner" || p.kind === "line" || p.kind === "plane"))); };
+    const ownNumber = sel.some(own) && sel.every((r) => own(r) || reference(r));
     const dim = ownNumber ? startOp(sc, sel, "dimension") : null;
-    if (dim?.ok) return { ...s, op: typeOp(dim.op, key) };
+    if (dim?.ok) return { ...s, awaiting: null, op: typeOp(dim.op, key) };
+    if (dimWaits) return s;
     // a handle is showing for the selection: typing a number is the same as dragging it that far
     const a = withPose(s, autoOp(sceneOf(s.session), selectionOf(s.session)));
+    // (not a fillet of the body from inside an open sketch: an edge of the body there is something to measure from, and a number typed with only it selected rounded the solid, `in_2689`, `change-dimension-tool-then-number-fillets-the-solid`)
+    if (a?.kind === "edge" && s.sketchOn) return { ...s, session: { ...s.session, message: "that number has nothing to go to: an edge of the body is selected while a sketch is open (select what is drawn to give it a size, or Exit sketch to round the edge)" } };
+    if (!a && ownNumber && dim && !dim.ok && !sel.every(own)) return { ...s, session: { ...s.session, message: `that number has nothing to go to: ${dim.why}` } }; // (said, not dropped)
     if (a) return { ...s, op: typeOp(a.kind === "move" ? { ...a, axis: arrowAxis(s) ?? a.axis } : { ...a, auto: false }, key) }; // (a move arrow that was clicked is the axis the number is for, `in_2582`, `bodies-02`)
   }
   if (s.repeat && !s.op) return key === "Enter" ? doApply(s) : s; // (a repeat takes its numbers in its bubbles; Enter applies it, `in_244`)
@@ -572,6 +611,23 @@ function cancelOp(s: AppState): AppState {
 /** What is selected now is given to the operation that was waiting for it: it begins if that is what it needed; else it says what is missing and goes on waiting. */
 /** The same for the bar under a bubble that already says what it needs (`confirm.text`): said once, not twice (`sketch-offset-loses-selection`). */
 export const leaveHint = (why: string): string => (/^select/i.test(why) ? "Click it (Esc to leave)" : "Esc to leave");
+/** What the bar says while a constraint of the ring waits for its parts (`in_2691`, question 6 a): they are clicked one after another, no Shift needed. */
+export const ADDS_HINT = "Click what it is for, one thing after another (Esc to leave)";
+/** The constraints of one part of a drawing (Horizontal, Vertical, Fix): chosen with several parts selected, each of which it fits alone, it is made on each (`in_2689`, `onshape-hv-multiselect-refused-with-wrong-prompt`). */
+const ONE_PART: Record<string, string> = { "c:horizontal": "horizontal", "c:vertical": "vertical", "c:fixed": "fixed" };
+export function eachAlone(sc: Scene, sel: readonly Ref[], entry: { id: string; of: readonly string[] }): boolean {
+  const kind = ONE_PART[entry.id];
+  if (!kind || sel.length < 2 || !sel.every((r) => sc.parts[r]?.origin === "drawn")) return false;
+  return sel.every((r) => actionsFor(sc, [r]).some((x) => x.id === kind && x.group === "relation" && x.enabled));
+}
+/** A constraint that waits for its parts (`adds`) is made now from what is selected, if that is enough for it (Enter, or a click on empty space: one line under Dimension is its length); null when it is not. */
+export function finishAwaiting(s: AppState, now = 0): AppState | null {
+  const a = s.awaiting;
+  if (!a?.adds || s.tool || s.op) return null;
+  const entry = CONSTRAINT_ENTRIES.find((e) => e.id === a.id);
+  const act = entry ? resolveEntry(entry, actionsFor(sceneOf(s.session), selectionOf(s.session))) : null;
+  return act?.enabled ? doRunAction({ ...s, awaiting: null, session: { ...s.session, message: null } }, a.id, now) : null;
+}
 /** The items that need several things selected (the booleans, glue, link): while one waits, every click adds to the selection (`in_1333`). */
 const needsMany = (id: string): boolean => id.startsWith("combine:") || id === "motion:glue" || id === "motion:link";
 export function finishPicking(s: AppState, now = 0): AppState {
@@ -629,7 +685,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const hit = s.menu ? find(s.menu.items) : undefined;
     if (!hit?.why) return s;
     if (!/^select/i.test(hit.why)) return { ...s, session: { ...s.session, message: `${hit.label}: ${hit.why}` } }; // (nothing to select: the reason is said and the ring stays, as before)
-    return { ...s, menu: null, picking: null, awaiting: { id: hit.id, label: hit.label, icon: hit.icon ?? hit.id, why: hit.why, ...(needsMany(hit.id) ? { many: true as const } : {}) }, session: { ...s.session, message: `${hit.label}: ${leaveHint(hit.why)}` } };
+    return { ...s, menu: null, picking: null, awaiting: { id: hit.id, label: hit.label, icon: hit.icon ?? hit.id, why: hit.why, ...(needsMany(hit.id) ? { many: true as const } : {}), ...(hit.id.startsWith("c:") ? { adds: true as const } : {}) }, session: { ...s.session, message: `${hit.label}: ${hit.id.startsWith("c:") ? ADDS_HINT : leaveHint(hit.why)}` } }; // (a constraint takes its parts by clicks, one after another, and says so: "Click it" did not say what, `in_2691` question 6 a, `precise-dimension-tool-one-click`)
   }
   // the pencil of the ring opened (`in_1385`, `in_1387`): sketch mode begins at once on the plane under the right click, else the plane or face selected: the view square to it (cut along it only if the cut icon is on, `in_2143`), the ring staying open on the tools; with neither it says so
   if (id === "sketch:open") {
@@ -867,6 +923,23 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   const acts = actionsFor(sceneOf(s.session), selectionOf(s.session));
   const entry = CONSTRAINT_ENTRIES.find((e) => e.id === id); // (an entry of the constraints list stands for the action the selection fits, `in_975`)
   const a = entry ? resolveEntry(entry, acts) : acts.find((x) => x.id === id);
+  if (!a && entry && eachAlone(sceneOf(s.session), selectionOf(s.session), entry)) {
+    // several lines (or points) selected and a constraint of one part chosen: it is made on each, as one step (`in_2689`, `onshape-hv-multiselect-refused-with-wrong-prompt`). Each is tried in turn, so one the others already
+    // make true is left out and said (`constraints-09`), and the names the rest are given do not collide
+    let trial = s.session, left = 0;
+    const commands: Command[] = [];
+    for (const r of selectionOf(s.session)) {
+      const one = resolveEntry(entry, actionsFor(sceneOf(trial), [r]));
+      const c = one?.enabled ? one.run() : null;
+      const t = c ? run(trial, c) : null;
+      if (!c || !t || t.message || t.history === trial.history) { left++; continue; }
+      trial = t;
+      commands.push(c);
+    }
+    if (!commands.length) return { ...closed, session: { ...s.session, message: `${entry.label}: that is already true of everything selected, so nothing was added` } };
+    const made = run(s.session, commands.length === 1 ? commands[0]! : { type: "batch", commands });
+    return { ...withSession(s, made.message || !left ? made : { ...made, message: `${entry.label} made on ${commands.length} of the ${commands.length + left} selected: the rest already were, or could not be` }), menu: null };
+  }
   if (!a || !a.enabled) return closed;
   const done = run(s.session, a.run());
   return { ...withSession(s, a.id.startsWith("mate:") ? swapped(s, a, done) : done), menu: null };

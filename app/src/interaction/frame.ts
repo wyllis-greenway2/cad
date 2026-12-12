@@ -45,7 +45,7 @@ import type { KernelResult } from "./engine.ts";
 import { withCorner, sideHeldBack } from "./runop.ts";
 import { scene as sceneOf, selection as selectionOf, previewCommand, previewRefusal, undoLast } from "./session.ts";
 import type { Session } from "./session.ts";
-import { BODY_OBJECT, graphOf } from "./engine.ts";
+import { BODY_OBJECT, graphOf, sketchFreedom } from "./engine.ts";
 import type { KernelGraph } from "./engine.ts";
 import { SIMILAR_RULES } from "./similar.ts";
 import { loftChips, loftStarts } from "./loft.ts";
@@ -1445,12 +1445,16 @@ function variableStart(sc: Scene, op: AppState["op"]): Ref[] {
 function sketchStateWords(s: AppState, sc: Scene, outcome: CompileOutcome): string | undefined {
   if (!s.sketchOn || s.op || s.tool) return undefined;
   const ref = s.sketchOn.ref;
-  if (!Object.values(sc.parts).some((p) => p.origin === "drawn" && p.kind === "line" && p.plane === ref)) return undefined;
-  const r = outcome.solve.planes.find((p) => p.plane === ref);
+  // (the open sketch by itself, not everything drawn on its plane: another sketch on the same face was counted in, `in_2689`, `sw-free-count-includes-other-sketch`; a plane with parts of no sketch, an older file, is counted as before)
+  const id = s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null;
+  const own = id ? Object.values(sc.parts).some((p) => p.origin === "drawn" && p.sketch === id && (p.kind === "line" || p.kind === "circle")) : false;
+  if (id && !own) return undefined;
+  if (!id && !Object.values(sc.parts).some((p) => p.origin === "drawn" && p.kind === "line" && p.plane === ref)) return undefined;
+  const r = id ? sketchFreedom(sc, id) : outcome.solve.planes.find((p) => p.plane === ref);
   if (!r) return undefined;
   if (r.status === "conflict") return "Over-constrained: some constraints cannot all hold";
   if (r.dof === null) return undefined;
-  return r.dof === 0 ? "Fully defined: nothing in this sketch can move" : `Free: ${r.dof} way${r.dof === 1 ? "" : "s"} left to move`;
+  return r.dof === 0 ? "Fully defined: nothing in this sketch can move" : `Under-defined: ${r.dof} degree${r.dof === 1 ? "" : "s"} of freedom`; // (the standard term, `in_2701`, `dec_standard_terms`; it read "Free: n ways left to move")
 }
 
 /** The triangles of each hidden body (`dec_hidden_bodies`): all of the mesh when it is the only body, else the faces the kernel says are its. Null when none is hidden. */

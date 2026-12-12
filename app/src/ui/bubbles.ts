@@ -187,6 +187,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       ic.innerHTML = iconSvg(act.icon);
       ic.style.cssText = "display:inline-flex";
       el.appendChild(ic);
+      if (act.amber && act.id.startsWith("mate:")) el.appendChild(cornerLock(false, ink.bubbleOffer)); // (a mate on offer for the face that is selected carries the open lock of an offer, `in_1916`: bare, it read as a stray mark of a hidden sketch, and a finger has no title to read, `in_2689`, `f360-stray-constraint-badge`)
       return;
     }
     if (a.offer) { // on offer, not made: only its icon, edged amber; a click makes it (`in_1899`)

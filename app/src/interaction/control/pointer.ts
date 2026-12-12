@@ -55,7 +55,7 @@ import { turnToPlane } from "./section.ts";
 import { sectionNow, doSectionClick, doSectionArrow, sheetPlaceAt, placeSection, cutSurfaceRef } from "./section.ts";
 import { sketchPlaneOf, pickOpts, withSession, surfacePoint, planeView, animateTo } from "./state.ts";
 import { selectedBodies } from "./bodies.ts";
-import { commitFigure, commitOp, setRepeatAxis, doApply, finishPicking, picksMany, doRunAction, leaveHint } from "./modal.ts";
+import { commitFigure, commitOp, setRepeatAxis, doApply, finishPicking, picksMany, doRunAction, leaveHint, ADDS_HINT, finishAwaiting, originSnap, eachAlone } from "./modal.ts";
 import { doGizmoHover, gizmoOf, chosenId, activeOp, movePivotTo } from "./handles.ts";
 import { orientApply, hasOrb, putMover } from "./pose.ts";
 import { patternValues } from "../pattern.ts";
@@ -214,8 +214,14 @@ export function settleAwaiting(s: AppState, now = 0): AppState {
   if (!a || a.manual || a.align) return s; // (Subtract is finished by Enter, Align by its second click: not by what is selected)
   const it = menuItemNow(s.session, a.id);
   if (!it) return { ...s, awaiting: null };
+  // Dimension with one thing clicked that has a size of its own (a line's length, a circle's diameter) does not end there: that thing may be the first of two to measure between. It waits for the second click; Enter, or a click
+  // on empty space, makes the one thing's own size (`in_2691`, question 6 a; `in_2689`, `precise-dimension-tool-one-click`, `change-dimension-tool-then-number-fillets-the-solid`: the first click made a length, "already true", and the tool was gone)
+  if (it.enabled && a.adds && a.id === "c:dimension" && selectionOf(s.session).length === 1) {
+    const why = "click a second thing to measure to, or press Enter (or click empty space) for this one's own size";
+    return { ...s, awaiting: { ...a, why }, session: { ...s.session, message: `${a.label}: ${leaveHint(why)}` } };
+  }
   if (it.enabled) return doRunAction({ ...s, awaiting: null, session: { ...s.session, message: null } }, a.id, now);
-  return { ...s, awaiting: { ...a, why: it.why ?? a.why }, session: { ...s.session, message: `${a.label}: ${leaveHint(it.why ?? a.why)}` } };
+  return { ...s, awaiting: { ...a, why: it.why ?? a.why }, session: { ...s.session, message: `${a.label}: ${a.adds && /^select/i.test(it.why ?? a.why) ? ADDS_HINT : leaveHint(it.why ?? a.why)}` } };
 }
 function menuFor(session: Session, x: number, y: number, repeating = false, over: Ref | null | undefined = null, view: { wireframe: boolean; tape: boolean; section: boolean; clip?: boolean; adding?: boolean; dragSelect?: boolean; touch?: boolean; constraints?: boolean; cuts?: boolean; worldHidden?: boolean } = { wireframe: false, tape: false, section: false }): AppState["menu"] {
   const adding = !!view.adding;
@@ -279,6 +285,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     const a = resolveEntry(e, live);
     if (e.id === "c:fixed" && bodiesSel.length) return { id: e.id, label: bodiesSel.every((x) => isFixed(sc, x)) ? "Free" : e.label, icon: e.icon, enabled: true, why: null }; // (Fix on a body: it stays where it is, `in_2108`: there is no other "fixed body" button)
     const refused = a ? null : acts.find((x) => e.of.includes(x.id) && x.group === "relation" && !x.enabled && !!x.why); // (the selection is the right kind and the constraint cannot be made: its own reason, not "select ... first", `constraints-08`, `in_2590`)
+    if (!a && !refused && eachAlone(sc, sel, e)) return { id: e.id, label: e.label, icon: e.icon, enabled: true, why: null }; // (several lines selected: Horizontal, Vertical or Fix is made on each; it said "select a line ... first" with three lines selected, `in_2689`, `onshape-hv-multiselect-refused-with-wrong-prompt`)
     return { id: e.id, label: e.label, icon: e.icon, enabled: !!a, why: a ? null : refused?.why ?? `select ${e.what} first` };
   });
   const groups: MenuItem[] = [...entries, leaf.get("body:hard")!];
@@ -635,6 +642,7 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
     for (const h of (hint?.hints ?? [])) if (made && h.ref && (h.kind === "onCircle" || h.kind === "tangent")) snapped.push({ kind: SNAP_OF[h.kind], parts: h.kind === "onCircle" ? [h.ref, made.ref] : [made.ref, h.ref] });
     if (made && t.kind === "circle" && t.concentric) snapped.push({ kind: SNAP_OF.concentric, parts: [made.ref, t.concentric] }); // (the centre was taken to another circle's centre: that snap offers the concentric constraint, as `snapmap.ts` pairs them; it was never recorded, so nothing was offered)
   }
+  if (!settings.sketch.hintConstraints && fin && done !== base && !done.session.message) snapped.push(...originSnap(sceneOf(done.session), t.points[0])); // (a figure started exactly on the origin: one offer, "Fix to origin", `in_2691` question 2 b)
   if (snapped.length) done = { ...done, snapped };
   // a circle's centre and a rectangle's corners that were put on a line or a circle say so, as a line's ends do (`in_294`)
   if (settings.sketch.hintConstraints && (t.kind === "rect" || t.kind === "circle") && fin && done !== base && !done.session.message) {
@@ -673,6 +681,33 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
       const now = was.includes(body) ? was.filter((r) => r !== body) : [...was, body];
       return withSession({ ...s, menu: null }, { ...s.session, click: { selection: now, spot: s.session.click.spot }, message: null });
     }
+  }
+  // a constraint of the ring that waits for what it is for takes its parts by clicks, one after another (`in_2691`, question 6 a; `in_2689`, `precise-dimension-tool-one-click`, `onshape-dimension-two-things-typed-value-ignored`,
+  // `change-dimension-tool-then-number-fillets-the-solid`): each click adds to the selection, as Shift does (a plain click put the second part in the place of the first, so the tool saw one part and ended). A click on empty
+  // space (in a sketch: on the sketch's own plane or face) makes what the selection is already enough for, else gives the waiting up and is an ordinary click
+  if (s.awaiting?.adds && !s.tool && !s.op && !s.repeat && !s.cut) {
+    const sc0 = sceneOf(s.session), on = s.sketchOn;
+    const ground = (r: Ref): boolean => {
+      const p = sc0.parts[r];
+      if (!on || p?.kind !== "plane") return false;
+      if (p.origin === "world" || r === on.ref) return true;
+      return p.origin === "body" && !p.curved && !p.round && !p.rounded && Math.abs(dot(normalOfPlane(p), on.n)) > 1 - 1e-6 && Math.abs(dot(sub(p.at, on.centre), on.n)) < 1e-4;
+    };
+    const under = candidatesAt(sc0, projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).filter((c) => !ground(c.ref));
+    if (under.length) {
+      const waited = s.awaiting;
+      let next = doClick({ ...s, awaiting: null }, { ...i, shift: true }, env);
+      // (what was selected before the constraint was chosen may be nothing it can use, a body say: when the part just clicked fits by itself and the whole selection does not, the part is what is taken, as a plain click took it before)
+      const was = selectionOf(s.session), added = selectionOf(next.session).filter((r) => !was.includes(r));
+      if (was.length && added.length === 1 && !menuItemNow(next.session, waited.id)?.enabled) {
+        const alone = { ...next.session, click: { ...next.session.click, selection: added } };
+        if (menuItemNow(alone, waited.id)?.enabled) next = withSession(next, alone);
+      }
+      return next.awaiting || next.tool || next.op ? next : { ...next, awaiting: waited }; // (the controller looks at the selection after the click and makes the constraint once it fits, `settleAwaiting`)
+    }
+    const done = selectionOf(s.session).length ? finishAwaiting(s.box ? { ...s, box: null } : s, env.now) : null;
+    if (done) return done;
+    s = { ...s, awaiting: null, session: { ...s.session, message: null } };
   }
   if (s.box) s = { ...s, box: null }; // (held, but never moved: an ordinary click)
   const sc = sceneOf(s.session);

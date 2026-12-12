@@ -1000,7 +1000,7 @@ function frame(now: number) {
     view.setUnclipped(f.unclipped);
     view.setWorldHidden(f.worldHidden);
     { const pg = host.getBoundingClientRect(); const pr = projector(state.cam, size.w, size.h); hardMarks.update(f.hardMarks, (q) => { const c = pr.project(q); return c && c[0] > -10 && c[1] > -10 && c[0] < size.w + 10 && c[1] < size.h + 10 ? [c[0] + pg.left, c[1] + pg.top] : null; }); }
-    worldOrb.passive(!!state.tool || !!state.op || !!state.picking || !!state.awaiting);
+    worldOrb.passive(!!state.tool || !!state.op || !!state.picking || !!state.awaiting || !!state.sketchOn || state.session.click.selection.length > 0); // (in an open sketch, and with something selected, the origin is a point to click, or to add with Shift: the dot took the click and hid the axes, `in_2689`, `onshape-dimension-two-things-typed-value-ignored`; with nothing selected and no sketch it is the eye as before)
     { const pg = host.getBoundingClientRect(); const c = projector(state.cam, size.w, size.h).project([0, 0, 0]); worldOrb.update(c && c[0] > -20 && c[1] > -20 && c[0] < size.w + 20 && c[1] < size.h + 20 ? [c[0] + pg.left, c[1] + pg.top] : null, f.worldHidden, view.originHidden(state.cam)); }
     toolChip.update(f.tool, f.confirm, lastDevice === "touch", f.options, f.undoRedo, f.sketching, f.sketchCut, f.sketchName); toolChip.publish();
     { const pg = host.getBoundingClientRect(); const pj = projector(state.cam, size.w, size.h).project; cutParts.update(f.cut ? f.cut.parts.map((p) => { const q = pj(p.at); return { ...p, at: [q[0] + pg.left, q[1] + pg.top] as [number, number] }; }) : null); }
@@ -1078,7 +1078,7 @@ function frame(now: number) {
     const acts = actAnnotations([
       ...(f.bar?.icons ?? []),
       ...(f.bar?.gear ? [{ id: "gear", icon: "gear", title: "This is a gear: edit it or make one that meshes with it", menu: f.bar.gear }] : []),
-      ...(f.suggest ? f.suggest.items.map((o) => ({ id: o.id, icon: o.id === "fixed" ? "unlock" : iconKey(o.id), title: o.label, amber: true as const })) : []),
+      ...(f.suggest ? f.suggest.items.map((o) => ({ id: o.id, icon: o.id === "fixed" ? "unlock" : iconKey(o.id), title: o.id === "mate:horizontal" || o.id === "mate:vertical" ? `Keep this ${o.label.toLowerCase()}: click to lock it so (an offer for what is selected; nothing holds it yet)` : o.id.startsWith("mate:") ? `${o.label}: click to make this constraint (an offer for what is selected; nothing holds it yet)` : o.label, amber: true as const })) : []),
     ], f.suggest?.at ?? f.bar?.at ?? [0, 0, 0]);
     const actRow = ((): [number, number] | null => { // (the left and the top of the row, on the page)
       if (!acts.length) return null;

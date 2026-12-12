@@ -414,6 +414,7 @@ export function offerAnnotations(scene: Scene, selection: readonly Ref[], items:
   }]; });
 }
 
+const SHORT_SPAN_PX = 90; // (about a bubble and a half: a measured way shorter than this on the screen is under its own bubble)
 /**
  * The dashed arrow of a length or a diameter (`in_1889`, as the rebuild draws it): a length's bubble stands off its line, at the middle of where the arrow goes; while the bubble is
  * pointed at or open (`shown`), a dashed line with an open tip at each end is drawn there, each tip a little short of what it points at, with a thin line from each end of what is measured.
@@ -423,7 +424,7 @@ export function withDimArrows(list: Annotation[], shown: (a: Annotation) => bool
   return list.map((x0) => {
     // the marks drawn only while it is pointed at or open: the little square of a square corner, the dashed line between two things an alignment ties (`in_1919`)
     const k = settings.sketch.cornerMarkPx * mm;
-    const x: Annotation = !shown(x0) || (!x0.corner && !x0.link) ? x0 : {
+    let x: Annotation = !shown(x0) || (!x0.corner && !x0.link) ? x0 : {
       ...x0,
       lines: [...x0.lines, ...(x0.corner ? [[add(x0.corner.v, scale(x0.corner.a, k)), add(x0.corner.v, add(scale(x0.corner.a, k), scale(x0.corner.b, k))), add(x0.corner.v, scale(x0.corner.b, k))]] : [])],
       dashed: [...(x0.dashed ?? []), ...(x0.link ? [x0.link] : [])],
@@ -435,16 +436,20 @@ export function withDimArrows(list: Annotation[], shown: (a: Annotation) => bool
     const side0 = normalize(cross(sp.n ?? forward, dir));
     const side = sp.from && dot(side0, sub(mid(sp.a, sp.b), sp.from)) < -1e-9 ? scale(side0, -1) : side0; // (outside the figure, not across it)
     // (`shift`: how far the bubble was dragged, as a move in the scene: the arrow goes out or in with it, square to the line; along the line the bubble stays at the middle of its arrow, `in_1910`)
-    const dragged = sp.off ? shift(x.id) : null;
-    const o = sp.off ? add(scale(side, settings.sketch.dimOffsetPx * mm), dragged ? scale(side0, dot(dragged, side0)) : [0, 0, 0]) : ([0, 0, 0] as Vec3);
+    // a distance whose way is short on the screen (a hole's centre to the edge beside it) stands off it as a length does, with its thin lines out to it: on the way itself its bubble covered what it measured
+    // (`in_2689`, `sw-dimension-bubble-covers-the-hole`); a longer one stays on its line (`in_1909`)
+    const off = sp.off || (!!sp.plain && mm > 0 && len / mm < SHORT_SPAN_PX);
+    const dragged = off ? shift(x.id) : null;
+    const o = off ? add(scale(side, settings.sketch.dimOffsetPx * mm), dragged ? scale(side0, dot(dragged, side0)) : [0, 0, 0]) : ([0, 0, 0] as Vec3);
     const [A, B] = [add(sp.a, o), add(sp.b, o)];
-    const at = sp.off ? mid(A, B) : x.at;
-    if (!shown(x)) return sp.off ? { ...x, at } : x;
+    const at = off ? mid(A, B) : x.at;
+    if (off && !sp.off) x = { ...x, span: { ...sp, off: true } }; // (so the bubble is dragged as a length's is: the arrow moves with it)
+    if (!shown(x)) return off ? { ...x, at } : x;
     const gap = Math.min(settings.sketch.arrowGapPx * mm, len * 0.3), h = settings.sketch.arrowHeadPx * mm;
     const [from, to] = [add(A, scale(dir, gap)), sub(B, scale(dir, gap))];
     const head = (tip: Vec3, d: Vec3): Vec3[] => [1, -1].map((sg) => add(tip, add(scale(d, -h * Math.cos(0.45)), scale(side, sg * h * Math.sin(0.45))))).flatMap((w, i) => (i === 0 ? [w, tip] : [w]));
     const start = sp.heads === 1 ? A : from; // (a radius starts at the centre itself: no tip there)
-    return { ...x, at, lines: [...(sp.plain ? [] : x.lines), ...(sp.off ? [[sp.a, A], [sp.b, B]] : []), head(to, dir), ...(sp.heads === 1 ? [] : [head(from, scale(dir, -1))])], dashed: [...(x.dashed ?? []), [start, to]] };
+    return { ...x, at, lines: [...(sp.plain ? [] : x.lines), ...(off ? [[sp.a, A], [sp.b, B]] : []), head(to, dir), ...(sp.heads === 1 ? [] : [head(from, scale(dir, -1))])], dashed: [...(x.dashed ?? []), [start, to]] };
   });
 }
 
