@@ -17,7 +17,11 @@ const depthN = (items: RingItem[]): number => Math.max(items.length + 1, ...item
 
 export function createRing(host: HTMLElement, onChoose: (id: string) => void, onBlocked: (id: string) => void = () => {}, onOpen: (id: string) => void = () => {}) {
   const root = document.createElement("div");
-  root.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;display:none;z-index:10;user-select:none;-webkit-user-select:none";
+  root.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;display:none;z-index:1010;user-select:none;-webkit-user-select:none";
+  // while the ring is open everything behind it is faded, so nothing competes with it; it stands above every other layer of the page (`in_2681`)
+  const scrim = document.createElement("div");
+  scrim.style.cssText = "position:fixed;inset:0;display:none;z-index:1009;background:rgba(244,245,247,.62);pointer-events:none";
+  host.appendChild(scrim);
   host.appendChild(root);
   root.addEventListener("contextmenu", (e) => e.preventDefault());
 
@@ -105,6 +109,7 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
       path = [{ items, start: -Math.PI / 2 }];
       draw(0, null);
       root.style.display = "block";
+      scrim.style.display = "block";
     },
     /** The box round all the bubbles of the ring while it is open (what the bubbles of constraints give way to, `in_260`). */
     rect(): DOMRect | null {
@@ -153,7 +158,7 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
       keepSel = false;
       return true;
     },
-    hide() { root.style.display = "none"; sel = null; vx = vy = 0; },
+    hide() { root.style.display = "none"; scrim.style.display = "none"; sel = null; vx = vy = 0; },
     get open() { return root.style.display !== "none"; },
   };
 }

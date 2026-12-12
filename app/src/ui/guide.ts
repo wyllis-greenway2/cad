@@ -78,12 +78,12 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   const NS = "http://www.w3.org/2000/svg";
   const pulses = document.createElementNS(NS, "svg");
   pulses.dataset.guide = "pulse";
-  pulses.setAttribute("style", `${FIXED};left:0;top:0;width:100%;height:100%;z-index:1004;pointer-events:none;overflow:visible;filter:drop-shadow(0 0 7px ${L.blue})`);
+  pulses.setAttribute("style", `${FIXED};left:0;top:0;width:100%;height:100%;z-index:1011;pointer-events:none;overflow:visible;filter:drop-shadow(0 0 7px ${L.blue})`);
   host.appendChild(pulses);
 
   const worldLayer = document.createElementNS(NS, "svg");
   worldLayer.dataset.guide = "world";
-  worldLayer.setAttribute("style", `${FIXED};left:0;top:0;width:100%;height:100%;z-index:1004;pointer-events:none;overflow:visible;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35))`);
+  worldLayer.setAttribute("style", `${FIXED};left:0;top:0;width:100%;height:100%;z-index:1011;pointer-events:none;overflow:visible;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35))`);
   host.appendChild(worldLayer);
   let worldLit = false;
 
@@ -97,7 +97,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     stepEl = document.createElement("div"),
     say = document.createElement("div"),
     stage = document.createElementNS(NS, "svg");
-  head.style.cssText = `${ROW};justify-content:space-between;gap:8px`;
+  head.style.cssText = `${ROW};justify-content:space-between;gap:8px;pointer-events:none`;
   title.style.cssText = "font-weight:700;font-size:14px";
   stepEl.style.cssText = "font-size:11px;font-weight:600;color:#6b6f76;letter-spacing:.02em;margin-bottom:-2px";
   x.dataset.guide = "skip";
@@ -306,7 +306,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
         }
       }
       tag.style.opacity = v && visible ? "1" : "0";
-      tag.style.pointerEvents = v && visible ? "auto" : "none";
+      head.style.pointerEvents = v && visible ? "auto" : "none"; // (only its header, the grip and the x, takes the pointer: the picture and the words never stand in the way of what is drawn under them, `in_2681`)
     },
     /** the gesture's picture, at `now` (about thirty times a second is enough for it) */
     stage(now: number): void {
