@@ -69,7 +69,7 @@ function faceOfEdge(scene: Scene, ref: Ref): Ref {
  * The command of a mate that cannot be made: nothing to do, and why (an empty step would be kept in the history with not a word, `in_1109`). When hard bodies stopped it their hardness is the constraint (`inv_constraint_uniformity`):
  * it flashes and can be deleted, and the mate is made as asked once it is gone (`again`: the mate worked out with the hard check off).
  */
-function refusal(scene: Scene, r: { why: string; into?: Ref[] }, again: () => { command: Command } | { why: string }): Command {
+export function refusal(scene: Scene, r: { why: string; into?: Ref[] }, again: () => { command: Command } | { why: string }): Command {
   const names = (rs: readonly Ref[]): string[] => rs.flatMap((q) => { const p = scene.parts[q]; return p?.kind === "body" && p.id ? [p.id] : []; });
   const soften = names(r.into ?? []).filter((id) => !!scene.hard?.includes(id) || !!scene.fixed?.includes(id));
   const retry = soften.length ? again() : null;
