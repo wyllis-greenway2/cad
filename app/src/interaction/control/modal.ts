@@ -284,6 +284,11 @@ export function commitOp(s: AppState): AppState {
   const sess = s.op.made || old ? takeBackLast(s.session, old) : s.session; // a step made by dragging is replaced by the typed number
   const made = runOp(sess, s.op);
   if (!made && s.op.kind === "offset") return { ...s, session: { ...sess, message: "that offset leaves nothing of the figure: it reaches past the middle, so type a smaller number" } }; // (the figure was not made, and it is said why, `in_2584`)
+  if (!made && !old && s.op.typed !== "") { // (a number that makes nothing is said, not dropped, `solids-invalid-numbers-ignored-silently`)
+    const k = s.op.kind;
+    const why = k === "scale" ? "a scale is above 0 (1 keeps the size, 2 makes it twice as big)" : k === "revolve" ? "an angle of 0 turns nothing: type an angle" : k === "extrude" || k === "pushpull" ? "a distance of 0 makes nothing: type a number above or below 0" : "that number makes nothing here";
+    return { ...s, session: { ...s.session, message: `nothing is made: ${why}` } };
+  }
   if (!made) return old ? { ...s, session: { ...s.session, message: "nothing to change" }, op: null } : s;
   const next = made.session;
   if (next.message && next.history === sess.history) return old ? { ...s, session: { ...s.session, message: next.message } } : { ...s, session: next };
@@ -774,7 +779,12 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "op:copy" || id === "clipboard:copy") return doCopyCapture(closed);
   if (id === "clipboard:paste") return doPaste(closed);
   if (id === "op:linear" || id === "op:circular") return doRepeatBegin(closed, id.slice(3) as "linear" | "circular");
-  if (id.startsWith("op:")) return beginOp(closed, id.slice(3) as OpKind, now, s.menu?.plane ?? null);
+  if (id.startsWith("op:")) {
+    const kind = id.slice(3) as OpKind, over = s.menu?.over;
+    // nothing selected and the right click was on a part this can start from: it is that one, not asked for again (`solids-right-click-does-not-take-the-face`)
+    if (!selectionOf(s.session).length && over && startOp(sceneOf(s.session), [over], kind, viewAxes(s.cam)).ok) return beginOp({ ...closed, session: { ...closed.session, click: { ...closed.session.click, selection: [over] } } }, kind, now, s.menu?.plane ?? null);
+    return beginOp(closed, kind, now, s.menu?.plane ?? null);
+  }
   if (id === OFFER_ALL) return { ...s, offersAll: !s.offersAll }; // (the "⋯" of the offers: everything that fits the selection, `in_1926`)
   if (id.startsWith("recent:")) { // (an offer made for a part just drawn or moved: nothing need be selected, `in_1917`)
     const cmd = recentCommand(sceneOf(s.session), id, nearTolMm(s.cam), seenIn(s.cam, sceneOf(s.session), { w: 800, h: 600 }));

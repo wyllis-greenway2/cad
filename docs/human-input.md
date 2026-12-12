@@ -10339,3 +10339,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2645 — 2026-12-12 — directive
 > Offset plane tool
 (to: "Which action leaves the sketches behind: the Offset plane tool, or moving a plane you made with the Move arrows?")
+
+## in_2644 — 2026-12-12 — directive
+
+> go ahead with the next area
+
+(go-ahead for the next area after touch; the AI took the solids area, minor and polish items, the one that can make wrong geometry)

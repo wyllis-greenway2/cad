@@ -23,6 +23,8 @@ export function createWorldOrb(host: HTMLElement, toggle: () => void) {
   el.addEventListener("click", (e) => { e.stopPropagation(); toggle(); });
   return {
     /** `at`: the page position of the origin, or null when it is not in view. */
+    /** A drawing tool or an operation is on: the dot lets the click through to the view, where it is the point or the choice (`solids-origin-click-hides-axes`). */
+    passive(on: boolean): void { el.style.pointerEvents = on ? "none" : ""; if (on && hovering) { hovering = false; draw(); } },
     update(at: [number, number] | null, hidden: boolean, behind = false): void {
       if (!at || (behind && !hovering)) { el.style.display = "none"; return; } // (behind the model it is not shown through it, `in_1194`)
       el.style.display = "flex";
