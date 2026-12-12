@@ -10382,3 +10382,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2655 — 2026-12-12 — directive
 
 > Yes, make moving a copy break the repeat automatically too. you should basically be able to treat things as individual parts after the repeat
+
+## in_2656 — 2026-12-12 — question
+> How can we expose alignment tool to the user? the snaps, alignment snaps, and constraints are helpful, but I think it needs to work harmoniously with the alignment tool
+(follows `in_2647` and `in_2654`; answered in chat with a proposal; nothing decided, nothing built)
