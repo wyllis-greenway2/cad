@@ -133,6 +133,7 @@ export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = 
       const o = outlineOf(get, p);
       const at = o.shape === "point" ? o.at : o.shape === "segment" ? closestOnSegment(pv.ray.o, pv.ray.d, o.a, o.b) : o.shape === "polyline" ? nearestOnScreen(o.pts, pv) : o.shape === "circle" ? o.center : null;
       if (at && !visible(at)) continue;
+      if (at && (o.shape === "segment" || o.shape === "polyline") && opts.clips?.length && p.origin !== "world" && !opts.unclipped?.has(p.ref) && cut(at)) continue; // (the part of an edge that is cut away cannot be pointed at)
     }
     out.push({ ref: p.ref, kind: p.kind, rank, score: d });
   }

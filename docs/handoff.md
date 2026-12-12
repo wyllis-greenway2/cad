@@ -8041,3 +8041,7 @@ Bodies minors (`in_2652`). Compiled only; NO page check run, none authorised. Se
 
 ## Handoff 2195
 `in_2655` (no test run; `typecheck` clean in `src/`; not seen in a page). Any edit of a copy of a linear, circular or path repeat breaks the repeat first and then applies (`apply` in `operation/commands.ts`; the copies are made movable in `repeat.ts`), so a copy can be moved, resized, tied, drawn on and deleted one by one. This replaces the Delete special case of Handoff 2192 (removed from `actions.ts`). A mirror's copies stay locked. **Touches what everything shares** (`apply`, the one place every command goes through): a testing session is worth asking for; `test/repeat.test.ts` probably has a test of "a copy cannot be moved/deleted" that is now out of date. Risk to look at: a command a tool makes by itself that names a copy (the solver, a snap's `addPart` anchored on a copy corner) now breaks the repeat.
+
+## Handoff 2196
+
+Inspect, history, camera, first run (`in_2653`). A read-only workflow (seven agents) sorted every minor and polish item of the four areas against the code; six patches were applied and compiled (`typecheck` clean in `src/`). NO page check run, none authorised. See `dec_review_rest_2026_12_12` for what was built, what was already fixed, what is left to the human and what needs a look. Weak spots: `picking.ts` (the new edge rule), the document `contextmenu` handler in `main.ts` (text boxes keep theirs), `dialog.ts` (focus after a redraw).

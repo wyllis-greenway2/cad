@@ -169,7 +169,7 @@ function beginOp(s0: AppState, kind: OpKind, now = 0, over: Ref | null = null): 
   }
   const r = startOp(sceneOf(s.session), selectionOf(s.session), kind, viewAxes(s.cam));
   // what it needs is not selected: it waits for what is clicked next, and says what that is (`in_464`)
-  if (!r.ok) return { ...s, picking: s.repeat ? null : { kind, why: r.why }, session: { ...s.session, message: s.repeat ? r.why : `${r.why}: click it now (Esc to leave)` }, menu: null };
+  if (!r.ok) return { ...s, picking: s.repeat ? null : { kind, why: r.why }, session: { ...s.session, message: s.repeat ? r.why : "Click it now (Esc to leave)" }, menu: null };
   const started: AppState = { ...s, picking: null, op: withPose(s, r.op), tool: null, menu: null, session: { ...s.session, message: r.op.kind === "revolve" ? `${r.op.revBeside ? "turning about a line beside the figure, out of its plane" : "turning about the longest straight line"}: click another line, a point or a face to move the orb there, or click the orb to turn it any way` : null } };
   if (kind === "offsetplane" && r.op.normal) return viewOffsetPlane(started, r.op.normal, now);
   return IS_SKETCH_OP[kind] ? facePlane(started, over, now) : started;
@@ -654,7 +654,9 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const steps = units.system === "in" ? [0, 0.005, 0.01, 0.015, 0.02, 0.04].map((v) => lengthIn(v)) : [0, 0.1, 0.2, 0.3, 0.5, 1]; // (the same few small values, in the number system in use, `in_677`)
     const now = sc.clearance ?? 0;
     const next = steps.find((v) => v > now + 1e-9) ?? 0;
-    return { ...closed, session: run(closed.session, { type: "setClearance", value: next }) };
+    const ran = run(closed.session, { type: "setClearance", value: next });
+    const shown = units.system === "in" ? `${Math.round((next / 25.4) * 1e4) / 1e4} in` : `${next} mm`;
+    return { ...closed, session: { ...ran, message: `clearance ${shown}: the gap kept between parts that fit one another (press again for the next step)` } };
   }
   if (id === "combine:parts") return doCutBegin(closed);
   if (id === "combine:subtract") return startSubtract(closed);
@@ -988,7 +990,7 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   if (at >= 0 && s.deleteAsk !== id) {
     const mine = new Set(Object.values(sc.parts).filter((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${id}` || p.id.startsWith(`x_${id}.`))).map((p) => p.ref));
     const users = sc.steps.slice(at + 1).filter((st) => [...bodiesOfSelection(sc, st.parts)].some((b) => mine.has(b)));
-    if (users.length) return { ...s, deleteAsk: id, session: { ...s.session, message: `${users.length} later step${users.length === 1 ? " uses" : "s use"} what this step made and will not work without it: press the cross again to take it out anyway` } };
+    if (users.length) return { ...s, deleteAsk: id, session: { ...s.session, message: `${users.length} later step${users.length === 1 ? " uses" : "s use"} what this step made and will not work without it: press delete again to take it out anyway` } };
   }
   return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, { type: "removeStep", id }));
 }

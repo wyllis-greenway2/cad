@@ -500,6 +500,7 @@ function holesOptions(): { bar: HolePanelView; view: ToolpathView | null } {
   lastHolesScene = sc;
   return holesNow;
 }
+document.addEventListener("contextmenu", (e) => { if (!(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) e.preventDefault(); }); // (no browser menu over the page's own chrome; text boxes keep theirs)
 // Enter cuts and Esc leaves while the bar is open (before the page's own keys: Esc would clear the selection)
 window.addEventListener("keydown", (e) => {
   if (!hardware || dialog.isOpen) return;

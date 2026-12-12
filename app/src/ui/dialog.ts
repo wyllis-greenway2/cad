@@ -33,11 +33,15 @@ export function createDialog(host: HTMLElement, side: "left" | "right" = "left")
     const dlg = build(values);
     // a value the description no longer offers (a format that has gone) falls back to what it says now
     for (const f of dlg.fields) if (!(f.id in values) || (f.type === "choice" && !f.choices!.some((c) => c.value === values[f.id] && !c.disabled))) values[f.id] = f.value;
+    const controls = (): HTMLElement[] => Array.from(card.querySelectorAll<HTMLElement>("select,input,button"));
+    const active = document.activeElement as HTMLElement | null;
+    const had = active instanceof HTMLSelectElement && card.contains(active) ? controls().indexOf(active) : -1; // (a dropdown that was changed: the card is built again, and its focus must not be lost; typed boxes are left alone so Tab keeps moving on)
     card.replaceChildren(panelTitle(dlg.title, side));
     const redraw = () => draw(build, values);
     live = dlg.fields.some((f) => f.type === "picture"); // (a dialog that shows a picture of the answers draws it again when a typed answer is finished)
     for (const f of dlg.fields) card.appendChild(panelFieldRow(f, values, redraw, live));
     card.appendChild(panelButtons({ label: "Cancel", click: () => close(null) }, { label: dlg.ok, click: () => close({ ...values }) }));
+    if (had >= 0) { const again = controls()[had]; if (again instanceof HTMLSelectElement) again.focus(); }
   };
 
   return {
