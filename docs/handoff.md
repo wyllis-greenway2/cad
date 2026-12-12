@@ -8013,3 +8013,7 @@ Sketch minors (`in_2641`). Compiled only (`typecheck` clean in `src/`); NO page 
 ## Handoff 2187
 
 Files minors (`in_2642`). Compiled only (`typecheck` clean in `src/`, `node --check` on `interpreter.mjs` and `igesio.mjs`); NO page check run, none authorised. See `dec_files_minors_2026_12_12`. Weak spots to look at first: the IGES end-line regex (the app's own IGES export must still import: `igesio.mjs`), the unit tests that expect "a body with no history" (kept when one body is counted), the per-body zip names, and the drop outline (it is hidden 400 ms after the last dragover). `layers` was not run (blocked): `exportfile.ts` now imports `panels.ts` (both in `interaction/`).
+
+## Handoff 2188
+
+Touch minors (`in_2643`). Compiled only (`typecheck` clean in `src/`); NO page check run, none authorised. See `dec_touch_minors_2026_12_12`. Weak spots: the window wheel listener in `platform/dom-input.ts` (it must not take the wheel from the History list, dialogs or number boxes: it skips scrollable ancestors, inputs and dialogs), the View ring now has ten items (the guide `learn.ts` and any unit test that counts its items), and the ring's 70 px lift on touch.

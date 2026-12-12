@@ -101,9 +101,11 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
               if (first && ev.clientY < first.getBoundingClientRect().top) { last = "^"; h.go("", "start"); }
             }
           };
-          const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+          const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
+          try { b.setPointerCapture(e.pointerId); } catch { /* (no capture: the window listeners do it) */ } // (a finger on the bar stays on it while it moves over the rows, `touch-history-bar-not-draggable`)
           window.addEventListener("pointermove", move);
           window.addEventListener("pointerup", up);
+          window.addEventListener("pointercancel", up);
         });
         return b;
       };
@@ -127,7 +129,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         if (r.error) { label.style.color = "#c0392b"; row.title = r.error; label.textContent = `${r.label} ✕`; } // a step that could not be made: red, the reason on hover
         row.appendChild(label);
         if (r.rename) { // (a body or a sketch: a double click on its name puts a box there to type another; Enter keeps it, Escape leaves it, an empty name gives the number back, `in_1994`)
-          label.title = "Double click to rename";
+          label.title = COARSE ? "Double tap to rename" : "Double click to rename";
           label.addEventListener("dblclick", (e) => {
             e.stopPropagation();
             const input = document.createElement("input");

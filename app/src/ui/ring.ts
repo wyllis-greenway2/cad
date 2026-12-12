@@ -48,8 +48,11 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
     const b = roundButton({ icon: iconKey(it.icon), size: SIZE, tone: it.id === "back" ? "danger" : "light", title: it.label });
     b.dataset.menuItem = it.id; // (the guide points at a bubble by this, `dec_learn_guide`)
     b.style.cssText += `;position:absolute;left:${start.left}px;top:${start.top}px;opacity:${from ? 0 : 1};transform:scale(${from ? 0.4 : 1})`;
-    if (live) b.addEventListener("pointerup", (e) => { e.stopPropagation(); go(); });
-    else b.addEventListener("pointerup", (e) => { e.stopPropagation(); onBlocked(it.id); }); // (a dimmed option says why it cannot be used, and the ring stays open)
+    let downAt = 0;
+    b.addEventListener("pointerdown", () => { downAt = performance.now(); });
+    const held = (e: PointerEvent): boolean => e.pointerType !== "mouse" && downAt > 0 && performance.now() - downAt > 600; // (a finger held on a bubble is reading its name, not choosing it, `touch-ring-hold-fires-action`)
+    if (live) b.addEventListener("pointerup", (e) => { e.stopPropagation(); if (held(e)) return; go(); });
+    else b.addEventListener("pointerup", (e) => { e.stopPropagation(); if (held(e)) return; onBlocked(it.id); }); // (a dimmed option says why it cannot be used, and the ring stays open)
     acts.set(b, { live, id: it.id, go });
     root.appendChild(b);
     if (from) {
@@ -98,7 +101,7 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
       const R = Math.max(SIZE + 14, (ROW * most) / (2 * Math.PI)); // far enough out that neighbours do not touch, the same for every ring
       // the whole ring is kept on the screen the centre moves in from an edge
       const m = R + SIZE / 2 + 6;
-      C = free ? { x, y, R } : { x: Math.max(m, Math.min(window.innerWidth - m, x)), y: Math.max(m, Math.min(window.innerHeight - m, y)), R }; // (a ring that stands in the world is not kept on the screen: it goes out of view, `in_463`)
+      C = free ? { x, y, R } : { x: Math.max(m, Math.min(window.innerWidth - m, x)), y: Math.max(m, Math.min(window.innerHeight - m - (COARSE && window.innerHeight > 2 * m + 90 ? 70 : 0), y)), R }; // (on a touch screen the ring stays above the Undo, X Y Z, Redo row at the bottom when there is room, `touch-ring-overlaps-view-buttons`) (a ring that stands in the world is not kept on the screen: it goes out of view, `in_463`)
       path = [{ items, start: -Math.PI / 2 }];
       draw(0, null);
       root.style.display = "block";

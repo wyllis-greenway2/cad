@@ -124,6 +124,16 @@ export function attachInput(el: HTMLElement, bus: InputBus): (() => void) & { to
     const legacy = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY;
     bus.emit("input", { kind: "wheel", x, y, dx: e.deltaX, dy: e.deltaY, unit: e.deltaMode === 1 ? 1 : e.deltaMode === 2 ? 2 : 0, wheelDeltaY: legacy === undefined ? null : legacy, mods: modsOf(e), t: now() });
   }, { passive: false });
+  // the wheel over a button, a bubble or the bottom bar zooms the view as it does anywhere else (`touch-gestures-dead-on-overlays`): not over a list that scrolls, a box that is typed in or a dialog
+  on<WheelEvent>(window, "wheel", (e) => {
+    const target = e.target as HTMLElement | null;
+    if (!target || el.contains(target) || target.closest?.("input,textarea,select,dialog,[role=dialog]")) return;
+    for (let n: HTMLElement | null = target; n && n !== document.body; n = n.parentElement) { const o = getComputedStyle(n).overflowY; if ((o === "auto" || o === "scroll") && n.scrollHeight > n.clientHeight) return; }
+    e.preventDefault();
+    const [x, y] = at(e);
+    const legacy = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY;
+    bus.emit("input", { kind: "wheel", x, y, dx: e.deltaX, dy: e.deltaY, unit: e.deltaMode === 1 ? 1 : e.deltaMode === 2 ? 2 : 0, wheelDeltaY: legacy === undefined ? null : legacy, mods: modsOf(e), t: now() });
+  }, { passive: false });
   // Safari reports a trackpad pinch as gesture events, not as ctrl + wheel
   for (const [type, phase] of [["gesturestart", "start"], ["gesturechange", "change"], ["gestureend", "end"]] as const) {
     on<Event>(el, type, (e) => {
