@@ -30,6 +30,7 @@ import { placements } from "../../operation/repeat.ts";
 import type { Part } from "../../operation/part.ts";
 import { runOp } from "../runop.ts";
 import { lookup, nextId, figuresOf } from "../../operation/scene.ts";
+import { evaluate, evaluateAll } from "../../operation/parameters.ts";
 import type { Relation } from "../../operation/scene.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { worldRef } from "../../shared/ref.ts";
@@ -305,7 +306,29 @@ function cancelOrient(s: AppState): AppState {
 
 /** The axis of the move arrow that was clicked (its number box shows next to it), else null. */
 const arrowAxis = (s: AppState): 0 | 1 | 2 | null => { const m = /^move:([xyz])$/.exec(s.handleSel ?? ""); return m ? ("xyz".indexOf(m[1]!) as 0 | 1 | 2) : null; };
+/** The number of a step an open operation changes, which a named parameter or a formula can drive (`history-parameters-cannot-drive-steps`, `dec_named_parameters`): the extrusion's depth, a round's size, a hollow's wall, a move's amount. */
+const formulaKey = (op: NonNullable<AppState["op"]>): string | null => (!op.stepOpen ? null : op.kind === "extrude" ? "depth" : op.kind === "edge" ? "value" : op.kind === "hollow" ? "thickness" : op.kind === "move" && op.target === "body" ? "value" : null);
+/** Typing in the operation of a step opened again: a letter, or `=`, begins a name or a formula, which stays as text; Enter ties the step's number to it. Null when the key is an ordinary one. */
+export const formulaTyping = (s: AppState): boolean => !!s.op && formulaKey(s.op) !== null;
+function typedFormula(s: AppState, key: string): AppState | null {
+  const op = s.op;
+  const k = op ? formulaKey(op) : null;
+  if (!op || !k) return null;
+  const on = /^[A-Za-z_=]/.test(op.typed);
+  if (!on && !/^[A-Za-z_=]$/.test(key)) return null;
+  if (key === "Backspace") return { ...s, op: { ...op, typed: op.typed.slice(0, -1) } };
+  if (key.length === 1) return { ...s, op: { ...op, typed: op.typed + key, value: null } };
+  if (key !== "Enter") return s;
+  const text = op.typed.trim().replace(/^=/, "");
+  const shown = evaluate(text, evaluateAll(sceneOf(s.session).parameters ?? {}).values);
+  if (typeof shown === "string") return { ...s, session: { ...s.session, message: shown } }; // (a name nobody gave, a mistake in the formula: said, the box stays open)
+  const made = doTyped({ ...s, op: { ...op, typed: String(shown) } }, "Enter"); // (the number is made as a typed one is, and the link is put on after)
+  if (made.session.history === s.session.history) return made;
+  const linked = run(made.session, { type: "linkParam", id: op.stepOpen!, key: k, expr: text });
+  return linked.message ? { ...made, session: { ...made.session, message: linked.message } } : { ...made, session: linked };
+}
 export function doTyped(s: AppState, key: string): AppState {
+  { const f = typedFormula(s, key); if (f) return f; }
   if (s.awaiting?.manual && !s.op && !s.tool && key === "Enter") return advanceSubtract(s);
   if (s.picking && !s.op && !s.tool && key === "Enter") return finishPicking(s); // (what is selected starts the operation that waits for it, `in_464`)
   if (s.moverSphere && key === "Enter") return orientApply(s); // (Apply: the mover stays as oriented, `in_421`, and while the part is selected, `in_439`)

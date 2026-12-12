@@ -161,7 +161,14 @@ export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = 
   // a few pixels from its centre point picks the edge, not the point (`in_166`)
   const first = opts.prefer ?? "body";
   const near = (c: Candidate) => c.score - (c.rank === 0 ? settings.pick.cornerBonusPx : 0) - (scene.parts[c.ref]!.origin === first ? 0.75 : 0); // (a sketch line on a body edge is the same place: the one the action wants is a hair nearer, `in_2079`)
-  return out.sort((a, b) => (a.rank === 2 || b.rank === 2 ? a.rank - b.rank : 0) || (a.rank === 2 ? order(a) - order(b) || a.score - b.score : near(a) - near(b) || a.rank - b.rank) || (a.ref < b.ref ? -1 : 1));
+  const sorted = out.sort((a, b) => (a.rank === 2 || b.rank === 2 ? a.rank - b.rank : 0) || (a.rank === 2 ? order(a) - order(b) || a.score - b.score : near(a) - near(b) || a.rank - b.rank) || (a.ref < b.ref ? -1 : 1));
+  // a face seen so low that it is a strip, its two edges both within reach of the pointer and neither under it: the edges would take every click, and the face could not be picked; with two edges about equally near and no corner, the face under the pointer comes first (`camera-04`)
+  const [e1, e2] = [sorted[0], sorted[1]];
+  if (e1 && e2 && e1.rank === 1 && e2.rank === 1 && e1.score > 2 && e2.score > 2) {
+    const face = sorted.find((c) => c.rank === 2 && scene.parts[c.ref]?.origin === "body");
+    if (face) return [face, ...sorted.filter((c) => c !== face)];
+  }
+  return sorted;
 }
 export const refsAt = (scene: Scene, pv: PointerView, opts?: PickOptions): Ref[] => candidatesAt(scene, pv, opts).map((c) => c.ref);
 /** The part to highlight on hover. */

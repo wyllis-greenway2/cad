@@ -168,6 +168,7 @@ export function zoomAt(c: Camera, factor: number, anchor?: Vec3, content?: Vec3)
     const eye = position(c);
     const s = dot(sub(content, eye), b.forward); // the model's depth ahead of the eye (negative: behind it)
     if (factor < 1 && s > 0 && s <= settings.view.minSurfaceMm + 1e-9) return c; // (as close as it may be)
+    if (factor > 1 && s >= settings.view.maxDistance) return c; // (as far as it may be: the eye went on back and the target with it, until the model was under a pixel, `camera-06`)
     const move = s > 0 ? s - Math.max(s * factor, settings.view.minSurfaceMm) : Math.max(Math.abs(s), settings.view.minSurfaceMm) * (1 - factor); // (forward is positive)
     const at = add(eye, scale(b.forward, move));
     const distance = clamp(Math.abs(s - move), settings.view.minDistance, settings.view.maxDistance);

@@ -10278,3 +10278,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2632 — 2026-12-11 — approval
 > go ahead with the touch group
 (go-ahead for the touch group of the review: touch-stuck-handle-drag, touch-hit-targets-too-small, touch-no-onboarding-empty-start, firstrun-01, firstrun-04)
+
+## in_2633 — 2026-12-12 — approval
+> okay do items 1 and 2 together
+(go-ahead for items 1 and 2 of the AI's last message: the three partly fixed majors, history-oversize-fillet-after-edit-is-silent, history-parameters-cannot-drive-steps and gaps-06, and the camera minors camera-03, camera-04 and camera-06)

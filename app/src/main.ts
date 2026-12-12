@@ -40,7 +40,7 @@ import { openBrowserStore } from "./platform/store.ts";
 import { createProjects, type SaveStatus } from "./platform/projects.ts";
 import { ghostsFromProject } from "./compiler/projectghosts.ts";
 import type { StandIn } from "./interaction/standin.ts";
-import { createState, reduce, advance, stopView, afterTakenBack } from "./interaction/controller.ts";
+import { createState, reduce, advance, stopView, afterTakenBack, typingFormula } from "./interaction/controller.ts";
 import { frameOf } from "./interaction/frame.ts";
 import { requestOverlap } from "./interaction/overlap.ts";
 import { clearanceBetween } from "./interaction/clearance.ts";
@@ -133,7 +133,7 @@ const bubbles = createBubbles(document.body, {
 });
 installTouchTips(); // (a held press shows the title of a button, for a finger has no hover, `in_300`)
 const bus = createBus<{ input: RawInput }>();
-const recognizer = createRecognizer();
+const recognizer = createRecognizer({ formula: () => !!state && typingFormula(state) });
 const panel = createPanel(document.body, {
   row: (id, act) => dispatch({ type: "panelRow", id, act }),
   action: (id) => dispatch({ type: "panelAction", id }),

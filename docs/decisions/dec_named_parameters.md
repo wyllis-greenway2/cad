@@ -26,6 +26,8 @@ depends_on:
 
 **Not done (later, each needing its own approval):** units (inches, degrees as a unit); parameters for sketch dimensions (the dimension constraints of a sketch, `setRelationValue`) and for bubbles while drawing; tying numbers of a repeat, a hollow's wall by drawing or the face push handles; importing parameters; a parameter used before it exists in an earlier step (all steps see the current values); the other filters of the Model panel (Constraints).
 
+**The pencil of a step that is an operation (`in_2633`, `history-parameters-cannot-drive-steps`).** For a step opened again as an operation (an extrusion's depth, a fillet or chamfer's size, a hollow's wall, a move's amount) a letter or `=` typed begins a name or a formula, shown as text in the number's place; Enter ties the step's number to it (`linkParam`) after making it as a typed number is made. A name nobody gave says so and the box stays open. The keys go to the box, not to the keymap or game mode, while such an operation is open.
+
 ## Rationale
 
 The kernel graph already took `$name` parameters, but nothing above it did; the least change that gives the human named numbers is to keep every step's `params` as the value in use and add the formula beside it, so no drawing, picking or compile code had to learn about formulas. The formula parser is small enough to read and test in full, and avoids running arbitrary code (no `eval`). Tied numbers are made again inside the command, so replay, undo, save and the snapshots of the history give the same model with no extra rules.
