@@ -10302,3 +10302,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2638 — 2026-12-12 — directive
 > yes please do the check, also returning the progress bar back to the beginning doesn't seem to unbuild the model and actually go back to the beginning. Also we have no way to pan in trackpad, two fingers just does zoom and that is pretty nice, do you think we should have some keyboard key switch it to pan when held down? and if so which one? also there are steps that dont seem to actually point to the real part of the model that matters. For example to get ready for the chamfer it asks to select the edge but the in world animation doesn't actually go to the edge and it should. How can we make our code more robust so the methods are either on screen methods or on model methods? and how do we ensure they are always stable regardless of view? and how can we make our progress and state tree always stable so that it can't get into a bad state no matter what the user does?
+
+## in_2639 — 2026-12-12 — directive
+
+> no lets undo the D thing, I want AWDS to always go into game mode, okay what next?
+
+(the D key in a straight view goes back to beginning game mode like W, A and S; constraints-01's D change is taken back)
