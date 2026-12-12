@@ -102,10 +102,12 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
       shown = [];
       if (!items.length) return;
       const most = depthN(items);
-      const R = Math.max(SIZE + 14, (ROW * most) / (2 * Math.PI)); // far enough out that neighbours do not touch, the same for every ring
+      const REST = COARSE ? 112 : 0; // (a finger: the bar at the bottom and the row of Undo, X Y Z and Redo above it stay clear of the ring, `in_2682`)
+      const roomy = (ROW * most) / (2 * Math.PI);
+      const R = Math.max(SIZE + 14, COARSE ? Math.min(roomy, Math.max((innerHeight - REST - SIZE - 12) / 2, ((SIZE + 2) * most) / (2 * Math.PI))) : roomy); // (a short view, a phone on its side: the ring closes up to where its bubbles just do not touch) // far enough out that neighbours do not touch, the same for every ring
       // the whole ring is kept on the screen the centre moves in from an edge
       const m = R + SIZE / 2 + 6;
-      C = free ? { x, y, R } : { x: Math.max(m, Math.min(window.innerWidth - m, x)), y: Math.max(m, Math.min(window.innerHeight - m - (COARSE && window.innerHeight > 2 * m + 90 ? 70 : 0), y)), R }; // (on a touch screen the ring stays above the Undo, X Y Z, Redo row at the bottom when there is room, `touch-ring-overlaps-view-buttons`) (a ring that stands in the world is not kept on the screen: it goes out of view, `in_463`)
+      C = free ? { x, y, R } : { x: Math.max(m, Math.min(window.innerWidth - m, x)), y: Math.max(m, Math.min(window.innerHeight - m - (COARSE && window.innerHeight > 2 * m + 90 ? REST : 0), y)), R }; // (on a touch screen the ring stays above the Undo, X Y Z, Redo row at the bottom when there is room, `touch-ring-overlaps-view-buttons`) (a ring that stands in the world is not kept on the screen: it goes out of view, `in_463`)
       path = [{ items, start: -Math.PI / 2 }];
       draw(0, null);
       root.style.display = "block";

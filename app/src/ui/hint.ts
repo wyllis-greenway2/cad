@@ -12,7 +12,7 @@ export function createHints(host: HTMLElement) {
     /** The box it fills while shown (what the constraint bubbles give way to, `in_261`). */
     rect(): DOMRect | null { return el.style.display === "none" ? null : el.getBoundingClientRect(); },
     /** `kinds`: the constraints (none: hide); `at`: the page position of the end of the line. */
-    update(kinds: string[], at: [number, number] | null) {
+    update(kinds: string[], at: [number, number] | null, avoid: readonly DOMRect[] = []) {
       if (!kinds.length || !at) { el.style.display = "none"; shown = ""; return; }
       const sig = kinds.join(",");
       if (sig !== shown) {
@@ -24,7 +24,16 @@ export function createHints(host: HTMLElement) {
         }));
       }
       el.style.display = "flex";
-      el.style.transform = `translate(${Math.round(at[0] + 16)}px, ${Math.round(at[1] + 16)}px)`;
+      // beside the end of the line, but not under the tool badge or a number box: the first of these places that is clear of them and on the screen (`in_2682`)
+      const w = kinds.length * 26 + (kinds.length - 1) * 4, h = 26, pad = 3;
+      const spots: [number, number][] = [[16, 16], [42, 16], [16, -16 - h], [-w - 16, 16], [-w - 16, -16 - h], [42, -16 - h], [16, 48], [-w - 16, 48]];
+      const clear = ([dx, dy]: [number, number]): boolean => {
+        const [l, t] = [at[0] + dx, at[1] + dy];
+        if (l < 4 || t < 4 || l + w > innerWidth - 4 || t + h > innerHeight - 4) return false;
+        return !avoid.some((r) => l < r.right + pad && l + w > r.left - pad && t < r.bottom + pad && t + h > r.top - pad);
+      };
+      const [dx, dy] = spots.find(clear) ?? spots[0]!;
+      el.style.transform = `translate(${Math.round(at[0] + dx)}px, ${Math.round(at[1] + dy)}px)`;
     },
   };
 }

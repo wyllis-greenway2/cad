@@ -275,7 +275,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     input.type = "text"; // (a sum, a decimal comma and a unit are read: 40,5 and 20*2 and 2in; anything else is refused in view, `in_2578`)
     input.inputMode = "decimal";
     input.value = shownNumber(a);
-    input.style.cssText = "width:64px;font:600 13px system-ui,sans-serif;border:none;outline:none;background:transparent;text-align:right" + (COARSE ? ";height:100%;min-height:36px" : "");
+    input.style.cssText = "width:64px;field-sizing:content;min-width:64px;font:600 13px system-ui,sans-serif;border:none;outline:none;background:transparent;text-align:right" + (COARSE ? ";height:100%;min-height:36px" : "");
     num.replaceWith(input);
     input.focus();
     input.select();

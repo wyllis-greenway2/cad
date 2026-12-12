@@ -8121,3 +8121,7 @@ Targeted page checks authorised (`in_2663`: "yes run the targeted page checks"):
 
 ## Handoff 2218
 `in_2681`. Compiled; **not run in a page.** (1) The tag no longer takes the pointer except on its header (title row: grip and x); the picture and words are `pointer-events:none`, so a drawing's cursor passes over it and the ring's bubbles under it can be clicked (`ui/guide.ts`). (2) The ring's layer is `z-index:1010` (was 10, under the tag at 15), above the bar (1003), the page's buttons (1002) and below only Settings (1100); the guide's pointer and pulse layers moved to 1011 so they still show over it (they take no pointer). (3) While the ring is open a veil (`rgba(244,245,247,.62)`, no pointer) fades everything behind it (`ui/ring.ts`). Unchecked: open the ring over the tag's place; draw a circle's second point across the tag; the veil on and off with the ring.
+
+## Handoff 2219
+
+`dec_touch_hints_labels_2026_12_12` (`in_2682`): touch ring clear of the bottom row, bubbles clear of the bottom bar, hint marks clear of the badge and boxes, a word beside typed numbers and "Length" on a measured length, a tilt after Exit sketch from a near top-down view. `typecheck` clean; no page check run. To see in a testing session: a phone-size page with the ring open, a line being drawn with a snap hint, a push / pull number, a selected edge, Exit sketch from a top-down view.

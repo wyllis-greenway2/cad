@@ -682,6 +682,8 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }) {
   state = { ...state, session: r.ok ? { ...r.session, message: r.message } : { ...state.session, message: r.error } };
   dirty = true;
 }
+/** The strip at the bottom with its words and buttons (Exit sketch among them): the bubbles of constraints and numbers stand clear of it (`in_2682`). */
+const bottomBarRect = (): DOMRect | null => { const r = document.getElementById("bottombar")?.getBoundingClientRect(); return r && r.height > 0 ? r : null; };
 let pointerAt: [number, number] = [innerWidth / 2, innerHeight / 2]; // (where the pointer last was: the ring opened by a key stands there)
 addEventListener("pointermove", (e) => { pointerAt = [e.clientX, e.clientY]; }, { passive: true });
 function dispatch(i: Intent, again = false) {
@@ -1017,7 +1019,7 @@ function frame(now: number) {
       const n = Math.min(80, Math.max(1, Math.ceil(len / 20)));
       return Array.from({ length: n + 1 }, (_, i) => { const x = a[0] + ((b[0] - a[0]) * i) / n, y = a[1] + ((b[1] - a[1]) * i) / n; return [x - 9, y - 9, x + 9, y + 9] as [number, number, number, number]; });
     });
-    const inFront = [...arrowBoxes.map((r) => ({ left: r[0], top: r[1], right: r[2], bottom: r[3] })), ring.rect(), ...chips.map((c) => c.rect()), notices.helpRect(), hintIcons.rect(), ...touchRects].flatMap((r) => (r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []));
+    const inFront = [...arrowBoxes.map((r) => ({ left: r[0], top: r[1], right: r[2], bottom: r[3] })), ring.rect(), bottomBarRect(), ...chips.map((c) => c.rect()), notices.helpRect(), hintIcons.rect(), ...touchRects].flatMap((r) => (r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []));
     // the box on the page of the body or the face of a body that is selected (`in_1946`): its buttons stand beside it, not on it
     const partBox = ((): [number, number, number, number] | null => {
       const scB = scene(state.session);
@@ -1078,7 +1080,7 @@ function frame(now: number) {
     controls.facing(f.facing);
     controls.behind(Math.max(0, state.session.history.commands.length - state.session.history.cursor));
     controls.canStep(state.session.history.cursor > 0, state.session.history.cursor < state.session.history.commands.length || !!state.session.history.undone?.length);
-    hintIcons.update(f.hint?.kinds ?? [], onPage(f.hint?.at));
+    hintIcons.update(f.hint?.kinds ?? [], onPage(f.hint?.at), [toolCursor.rect(), bottomBarRect(), ...bubbles.rects()].flatMap((r) => (r ? [r] : [])));
     // a finger has no hover and cannot drag small arrows: each point of a figure being drawn (the ones set, and the next one, held) has a drag icon, joined to it by a dotted line, and so has an arrow or ring that was tapped; a tap anywhere else sets the point held, or applies (`in_283`..`in_288`)
     const th = lastDevice === "touch" ? f.touchHelper : null;
     const clampTo = (q: [number, number]): [number, number] => [Math.max(30, Math.min(size.w - 30, q[0])), Math.max(30, Math.min(size.h - 30, q[1]))];

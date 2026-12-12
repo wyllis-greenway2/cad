@@ -16,6 +16,8 @@ export function createToolCursor(host: HTMLElement) {
   document.addEventListener("pointerleave", () => { at = null; place(); });
   let shown = "";
   return {
+    /** The box of the badge while it is shown (what the hint marks give way to, `in_2682`). */
+    rect(): DOMRect | null { return el.style.display === "none" ? null : el.getBoundingClientRect(); },
     /** The tool that is on (its icon key), or null. */
     update(kind: string | null) {
       on = !!kind;

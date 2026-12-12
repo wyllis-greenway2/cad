@@ -10515,3 +10515,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2681 — 2026-12-12 — directive
 > the animation box can happen over or intterupt world view operations. Can we make it so that it happens behind and dosn't interrupt? for example it covers circle menu options and you cant click on them, and it also prevents the cursor from advancing past it when drawing the second point of a circle and probably other lines etc. The circle menu should always be the highest order so things cant cover and block it, also can we make it so it always fades everything behind it while it is open?
 (asks that the tag never block the page's own work, the ring stand above everything, and the ring fade what is behind it)
+
+## in_2682 — 2026-12-12 — approval
+
+> all as recommended
+
+(approval of the five remaining walkthrough items as recommended: touch ring and badge clear of the bottom bar, sketch hint bubbles clear of the size field and badge, a one-word label on the typed number, the edge length labelled and moved from the fillet arrow, a tilt after Exit sketch when the extrude arrow points at the viewer)

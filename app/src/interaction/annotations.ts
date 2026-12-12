@@ -470,7 +470,7 @@ function measureOf(scene: Scene, selection: readonly Ref[]): Annotation | null {
   const placed = place(lookup(scene), a.id, a.parts);
   const at = placed?.at ?? a.spot();
   if (!at) return null;
-  return { id: "measure", relationId: null, kind: a.id, label: a.label, at, ...(a.id === "diameter" ? { symbol: "Ø" } : a.id === "radius" ? { symbol: "R" } : {}), value: v, unit: a.unit, locked: false, editable: a.enabled || bodyLine, readOnly: !a.enabled && !bodyLine, broken: false, open: false, others: [], lines: placed?.lines ?? [], ...(placed?.span ? { span: outward(scene, placed.span, a.parts) } : {}) };
+  return { id: "measure", relationId: null, kind: a.id, label: a.label, at, ...(a.id === "diameter" ? { symbol: "Ø" } : a.id === "radius" ? { symbol: "R" } : a.id === "length" ? { symbol: "Length" } : {}), /* (the word says what the number is: a length is not the size a fillet would get, `in_2682`) */ value: v, unit: a.unit, locked: false, editable: a.enabled || bodyLine, readOnly: !a.enabled && !bodyLine, broken: false, open: false, others: [], lines: placed?.lines ?? [], ...(placed?.span ? { span: outward(scene, placed.span, a.parts) } : {}) };
 }
 
 /** What each kind of mate is called (the tooltip of its icon), and the word before its number when it has one. */
