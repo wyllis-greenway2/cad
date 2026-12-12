@@ -16,6 +16,8 @@ export interface NoticeContext {
 /** The wait before "Refining…" shows (ms): on a request not yet answered; after a slow answer; and how long the sign stays once nothing is waited for. First values, the human's to set (`dec_arrow_ghost`). */
 const CANCEL_AFTER_MS = 3000; // (how long the working sign has been up before it offers Cancel)
 const REFINE_WAIT_MS = 700, REFINE_SLOW_WAIT_MS = 250, REFINE_HOLD_MS = 500;
+/** The words that open a message saying something did not happen. */
+const ERROR_WORDS = /^(can.?t|cannot|could not|couldn.?t|nothing|no |not |needs|need |limit of|too |bad |refus|failed|unable|nowhere|the kept copy could not)/i;
 export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: Intent) => void, delayMs = 350) {
   // the refusal: a pill with its words and the button that goes through
   const refusal = document.createElement("div");
@@ -84,7 +86,9 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       const stSig = JSON.stringify([st?.text ?? "", st?.action?.label ?? ""]);
       if (stSig !== statusShown) {
         statusShown = stSig;
-        status.textContent = st?.text ?? "";
+        const words = st?.text ?? "";
+        status.textContent = words ? words.charAt(0).toUpperCase() + words.slice(1) : ""; // (a capital first letter: `in_2671`)
+        status.style.color = ERROR_WORDS.test(words) ? "#e5484d" : ""; // (a refusal in red, a success as it is)
         if (st?.action) {
           const act = st.action, row = document.createElement("span");
           row.style.cssText = "margin-left:14px;display:inline-flex";

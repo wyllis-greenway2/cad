@@ -69,5 +69,13 @@ export function boxSelect(scene: Scene, box: Box, project: (p: Vec3) => [number,
     if (p.kind === "line" || p.kind === "circle") { if (hit(p.ref)) edges.push(p.ref); }
     else if (p.kind === "corner") { if (hit(p.ref)) corners.push(p.ref); }
   }
+  // a body whose whole box is inside the rectangle is taken whole, with no edge of its own: a careless drag round it no longer selects nine edges and opens Fillet (`camera-11`, `in_2671`)
+  const wholeBodies: Ref[] = [];
+  for (const p of Object.values(scene.parts)) {
+    if (p.kind !== "body" || !p.bbox || (scene.hiddenBodies ?? []).includes(p.ref)) continue;
+    const { min, max } = p.bbox;
+    if ([min[0], max[0]].every((x) => [min[1], max[1]].every((y) => [min[2], max[2]].every((z) => inside(project([x, y, z] as Vec3)))))) wholeBodies.push(p.ref);
+  }
+  if (wholeBodies.length) return [...wholeBodies, ...edges.filter((r) => scene.parts[r]?.origin !== "body")];
   return edges.length ? edges : corners;
 }

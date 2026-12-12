@@ -8083,3 +8083,7 @@ Targeted page checks authorised (`in_2663`: "yes run the targeted page checks"):
 ## Handoff 2207
 
 `dec_history_inspect_2026_12_12` (`in_2670`): the nine history and inspect items (section plane bar button and wording, circle edge as one circle, fastener row names and second-Cut warning, limits "Limit of x before invalid geometry" for gear module and fastener spacing, undo / redo messages and red fading ghost of what an undo took away, undo capped to the sketch session, Ctrl+Z in a step edit = Esc, row numbers and step renaming, Esc / Delete on the History list). `typecheck` clean in `src/`; **nothing run in a page**. Tests: `modelpanel.test.ts` expects "Extrude 10 mm" and now fits again; label text of other step rows (a fillet, a push / pull) may differ from older tests: bring them up to date in a testing session. Worth a targeted check: the bar button of a cross section, a circle rim measure, a fastener cut twice, a typed -1 module, undo of a sketch plane (red ghost, message), Ctrl+Z in a sketch, Ctrl+Z in a step edit, Esc and Delete on the History list, rename of a step.
+
+## Handoff 2208
+
+`dec_camera_firstrun_2026_12_12` (`in_2671`): box select takes whole bodies, capital first letter and red refusals on the bottom line, restore offer says when the last change was made. Not built: camera-14, camera-17, firstrun-07, firstrun-11 (declined or already so); firstrun-14 (keyboard ring, arrows, X/Y/Z) awaits the human. `typecheck` clean; no page check run (box select and the message colours are unseen in a page).
