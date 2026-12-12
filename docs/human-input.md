@@ -10339,3 +10339,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2645 — 2026-12-12 — directive
 > Offset plane tool
 (to: "Which action leaves the sketches behind: the Offset plane tool, or moving a plane you made with the Move arrows?")
+
+## in_2646 — 2026-12-12 — question
+> what part of the app did you test? we have /next and /app, the appropriate one we are working on is /app
+(answered in chat: `app/`, at `e105bbf`; nothing in `next/` was driven)
+
+## in_2647 — 2026-12-12 — question
+> Can we have bodies snap surfaces to each other? Basically can we have an extension of the same line snapping system to body surfaces? Do you think that is smart? and since bodies are really hard to drag in 3d space freely unlike sketches which are pretty easy to drag, maybe we should make some body alignment tools for moving bodies relative to each other? and what do you think those tools should be and how should they work? Should they be in the same snapping system? I generally like the idea that we have two stages, move to snap alignment, which then triggers a suggested constraint which could then lock it if applied.
+(answered in chat with a recommendation; nothing decided, nothing built)
