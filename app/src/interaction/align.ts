@@ -4,13 +4,13 @@
 // Each step keeps the row's number (`align`), by which the history names it ("Align: touching").
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
-import { sub, length } from "../math/vec.ts";
-import { eulerXYZ, rowsOf } from "../math/turn.ts";
+import { sub, add, scale, dot, cross, length, normalize } from "../math/vec.ts";
+import { eulerXYZ, rowsOf, across, square, without } from "../math/turn.ts";
 import type { Scene } from "../operation/scene.ts";
 import { nextId } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import type { Rigid } from "../operation/frames.ts";
-import { applyPoint, applyDir } from "../operation/frames.ts";
+import { applyPoint, applyDir, compose, inverse, laterMotion } from "../operation/frames.ts";
 import { canonBody, bodyPart } from "../operation/mates.ts";
 import { bodyOfPart } from "../operation/roundbody.ts";
 import type { AlignPart } from "../operation/alignparts.ts";
@@ -152,13 +152,27 @@ export function alignBodiesGhost(scene: Scene, rowId: string, bodies: readonly R
  * An alignment that was applied and still stands: the row, the body that moved and what it moved to (a body as a mate names it, or a part of the world), and the two parts AS THEY STAND NOW (their names are
  * the scene's of the moment they were last found; a name of a part of a body is its place). `gap`: the number typed for a row that takes one; 0 while none is (no number is typed for an alignment yet).
  * `picked`: its part of the body that moved was selected when it was applied, and that name went with the move: the part is selected again under its new name once the model has it (`settleAligned`).
+ * `stood`: all the moves and turns of each of the two bodies (none for the world's part) when its part was last found; by what has been added to them since, the part is looked for where the body has taken it
+ * (a body that is held and slid in the plane it touches is still held, rule 1). None until the parts are first found in the model.
  */
-export interface Aligned { row: string; mover: Ref; target: Ref; gap: number; a: AlignPart; b: AlignPart; picked?: true }
+export interface Aligned { row: string; mover: Ref; target: Ref; gap: number; a: AlignPart; b: AlignPart; picked?: true; stood?: [Rigid | null, Rigid | null] }
 
 const TRUE_MM = 1e-3; // (how far from true a row may be and count as so: the same as an offer that is "already true" and is not made, `suggest.ts`)
 /** A part carried by a motion of its body. */
 const carried = (p: AlignPart, r: Rigid): AlignPart => (p.kind === "point" ? { ...p, at: applyPoint(r, p.at) } : p.kind === "line" ? { ...p, at: applyPoint(r, p.at), dir: applyDir(r, p.dir), ...(p.ends ? { ends: [applyPoint(r, p.ends[0]), applyPoint(r, p.ends[1])] as [Vec3, Vec3] } : {}) } : { ...p, at: applyPoint(r, p.at), normal: applyDir(r, p.normal) });
-const stillSo = (e: Aligned): boolean => { const row = ALIGN_ROWS.find((r) => r.id === e.row); return !!row && row.kinds[0] === e.a.kind && row.kinds[1] === e.b.kind && row.off(e.a, e.b, null) <= TRUE_MM; };
+/** An entry whose parts were carried by hand: where its bodies stood when they were last found says nothing of them now. */
+const unstood = (e: Aligned): Aligned => { const { stood: _was, ...rest } = e; return rest; };
+/** All the moves and turns of a body so far, one after another (what a mate reads its faces through, `mates.ts` `predicted`); null for a body that cannot be told. */
+function motionSoFar(scene: Scene, body: Ref): Rigid | null {
+  const b = bodyPart(scene, body);
+  return b?.id ? laterMotion(scene.steps, -1, (id) => id === b.id) : null;
+}
+const sameMotion = (a: Rigid, b: Rigid): boolean => a.turn.every((x, i) => Math.abs(x - b.turn[i]!) < 1e-9) && a.shift.every((x, i) => Math.abs(x - b.shift[i]!) < 1e-9);
+/** How far from true an entry's row is between its two parts as they stand (mm, or degrees, `AlignRow.off`). */
+const offOf = (e: Aligned): number => { const row = ALIGN_ROWS.find((r) => r.id === e.row); return row && row.kinds[0] === e.a.kind && row.kinds[1] === e.b.kind ? row.off(e.a, e.b, null) : Infinity; };
+const stillSo = (e: Aligned): boolean => offOf(e) <= TRUE_MM;
+/** Whether an entry is as true after something moved as it was before (a drag's snap takes faces a hair off parallel as parallel: such an entry is not undone by a move that changes nothing of it). */
+const noWorse = (after: Aligned, before: Aligned): boolean => offOf(after) <= Math.max(TRUE_MM, offOf(before) + TRUE_MM);
 
 /**
  * What is held once this alignment is applied (to be read BEFORE its command is run, from the scene it is made in): the alignments of the same body that were held and are still so after its move, carried
@@ -169,7 +183,7 @@ export function alignedAfter(scene: Scene, held: readonly Aligned[], rowId: stri
   if ("why" in r) return null;
   const body = canonBody(scene, r.a.body);
   const made: Aligned = { row: r.row.id, mover: body, target: r.b.body ? canonBody(scene, r.b.body) : r.b.ref, gap: r.row.hasGap ? gap ?? 0 : 0, a: carried(r.a, r.rigid), b: r.b, picked: true };
-  const kept = held.filter((e) => !(e.mover === made.mover && e.target === made.target && e.row === made.row)).map((e) => (e.mover === body ? { ...e, a: carried(e.a, r.rigid) } : e.target === body ? { ...e, b: carried(e.b, r.rigid) } : e)).filter(stillSo);
+  const kept = held.filter((e) => !(e.mover === made.mover && e.target === made.target && e.row === made.row)).map((e) => (e.mover === body ? unstood({ ...e, a: carried(e.a, r.rigid) }) : e.target === body ? unstood({ ...e, b: carried(e.b, r.rigid) }) : e)).filter(stillSo);
   return [...kept, made];
 }
 
@@ -193,20 +207,78 @@ export function snapAligned(scene: Scene, snaps: readonly { row: string; parts: 
  * the body stays where it is). An entry is kept while both its parts are found standing as they were left (so an undo, or a move of either body, forgets it) and a part of its body, or the body, is selected.
  * `late`: the model's answer has not come, so the parts are those of the model before: nothing is looked for yet. `steady`: nothing was selected or let go by this input (names that went with the model do not
  * count); only then is the part that moved, whose name went with the move, put back in the selection under its new name. The same lists are given back when nothing changed.
+ * A body that has moved or turned since its part was last found (a drag along what the alignments leave free, an undo of it): the part is looked for where that motion takes it, and the entry is kept only if
+ * its row is still true there, so a slide in the plane keeps "Touching" and a pull off it forgets it (`dec_body_alignment` section 4, rule 1).
  */
 export function settleAligned(scene: Scene, held: readonly Aligned[], selection: readonly Ref[], late: boolean, steady: boolean): { held: readonly Aligned[]; selection: readonly Ref[] } {
   let sel = selection;
   const unpicked = (e: Aligned): Aligned => { const { picked: _was, ...rest } = e; return rest; };
   const waiting = steady ? held : held.map((e) => (e.picked ? unpicked(e) : e)); // (something else was chosen meanwhile: the selection is the person's)
+  const again = (body: Ref, p: AlignPart, was: Rigid | null | undefined): { part: AlignPart | null; now: Rigid | null; went: boolean } => {
+    const now = motionSoFar(scene, body);
+    const went = !!was && !!now && !sameMotion(was, now);
+    return { part: findPart(scene, body, went ? carried(p, compose(inverse(was!), now!)) : p), now, went }; // (undo what it had made then, make what it has made now: where the part is, if only its moves and turns changed)
+  };
   const found = late ? waiting : waiting.flatMap((e): Aligned[] => {
-    const [a, b] = [findPart(scene, e.mover, e.a), e.b.body ? findPart(scene, e.target, e.b) : e.b.ref in scene.parts ? e.b : null];
+    const fa = again(e.mover, e.a, e.stood?.[0]);
+    const fb = e.b.body ? again(e.target, e.b, e.stood?.[1]) : { part: e.b.ref in scene.parts ? e.b : null, now: null, went: false };
+    const [a, b] = [fa.part, fb.part];
     if (!a || !b) return [];
+    const next: Aligned = { ...unpicked(e), a, b, stood: [fa.now, fb.now] };
+    if ((fa.went || fb.went) && !noWorse(next, e)) return []; // (it was moved off what it was aligned to: forgotten, the body stays where it is)
     if (e.picked && !sel.includes(a.ref)) sel = [a.ref, ...sel.filter((r) => r !== e.a.ref)]; // (first: the part of the body that moves, `in_229`)
-    return a.ref === e.a.ref && b.ref === e.b.ref && !e.picked ? [e] : [{ ...unpicked(e), a, b }];
+    return a.ref === e.a.ref && b.ref === e.b.ref && !e.picked && !!e.stood && !fa.went && !fb.went ? [e] : [next];
   });
   const selected = new Set(sel.flatMap((r) => { const p = scene.parts[r]; const own = p && (p.kind === "body" || p.origin === "body") ? bodyOfPart(scene, r) : null; return own ? [canonBody(scene, own)] : []; }));
   const kept = found.filter((e, i) => selected.has(e.mover) && (late || !found.some((x, k) => k > i && x.row === e.row && x.a.ref === e.a.ref && x.b.ref === e.b.ref))); // (the same two parts aligned the same way twice, by a bubble and then a drag's snap, or two drags: one entry, the later, so one padlock)
   return { held: kept.length === held.length && kept.every((e, i) => e === held[i]) ? held : kept, selection: sel };
+}
+
+// ---------- holding (`dec_body_alignment` section 4, rules 1 and 3): while its body stays selected an alignment that was applied is kept true by every move, and only the handles of what is still free are shown ----------
+
+const WORLD: readonly Vec3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+/** The alignments held that tie one of these bodies to something that does not move with it (both moved together, or neither: nothing is asked of the move). `mover`: it is the entry's first body that moves. */
+function holding(scene: Scene, held: readonly Aligned[], bodies: Iterable<Ref>): { e: Aligned; mover: boolean }[] {
+  const moving = new Set([...bodies].map((b) => canonBody(scene, b)));
+  return held.flatMap((e) => { const [m, t] = [moving.has(e.mover), !!e.b.body && moving.has(e.target)]; return m === t ? [] : [{ e, mover: m }]; });
+}
+/**
+ * The directions (unit, square to each other) along which a move of one of its bodies would undo an alignment: read from the row itself, as a drag's helpers read what a row fixes (`bodysnap.ts`): along the
+ * part moved to (its normal or its line and two across it; for a point the world's axes), those where a millimetre of move takes the row a millimetre from true. A plane's row gives its normal, a line's the
+ * two across it, a point's all three, "Centred" the two across the normal, a row that only turns none.
+ */
+function fixedBy(e: Aligned): Vec3[] {
+  const row = ALIGN_ROWS.find((r) => r.id === e.row);
+  if (!row || row.kinds[0] !== e.a.kind || row.kinds[1] !== e.b.kind) return [];
+  const d = e.b.kind === "point" ? null : e.b.kind === "line" ? e.b.dir : e.b.normal;
+  const u = d ? square(d) : null;
+  const now = row.off(e.a, e.b, null);
+  return (d && u ? [u, cross(d, u), d] : WORLD).filter((x) => row.off(carried(e.a, { turn: [1, 0, 0, 0, 1, 0, 0, 0, 1], shift: x, k: 1 }), e.b, null) - now > 0.5);
+}
+/**
+ * What the alignments held leave these bodies free to move along (rule 1: "after Touching the body only slides in that plane"): unit directions square to each other, none when nothing is left, or null when
+ * no alignment holds them (they move as they did). `within`: the directions the move is asked along (an arrow, the two of a pane; none: any way); what is given back lies in them. `bodies`: the bodies that
+ * move, as the scene names them.
+ */
+export function heldRoom(scene: Scene, held: readonly Aligned[], bodies: Iterable<Ref>, within?: readonly Vec3[]): Vec3[] | null {
+  const fixed = holding(scene, held, bodies).flatMap(({ e }) => fixedBy(e));
+  if (!fixed.length) return null;
+  const given = (within ?? WORLD).map(normalize);
+  let room: Vec3[] = given.length === 1 ? [given[0]!] : given.length === 2 ? [given[0]!, normalize(across(given[1]!, given[0]!))] : [...WORLD];
+  for (const h of fixed) {
+    const p = room.reduce<Vec3>((sum, x) => add(sum, scale(x, dot(h, x))), [0, 0, 0]), size = length(p);
+    if (size > 1e-6) room = without(room, scale(p, 1 / size)); // (any of it along what is still free: that direction goes)
+  }
+  return room;
+}
+/** The name of an alignment held that this motion of the bodies would undo (a turn about a ring, a number typed for an arrow), or null when every one stays true. */
+export function heldBroken(scene: Scene, held: readonly Aligned[], bodies: Iterable<Ref>, motion: Rigid): string | null {
+  for (const { e, mover } of holding(scene, held, bodies)) {
+    if (noWorse(mover ? { ...e, a: carried(e.a, motion) } : { ...e, b: carried(e.b, motion) }, e)) continue;
+    const row = ALIGN_ROWS.find((r) => r.id === e.row);
+    return row ? rowName(row, e.a, e.b).label : e.row;
+  }
+  return null;
 }
 
 const ghosts = new WeakMap<Scene, Map<string, number[]>>();

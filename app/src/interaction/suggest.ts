@@ -229,7 +229,8 @@ function matesFor(scene: Scene, selection: readonly Ref[], tol = 0, all = false)
 /** Whether a mate of this kind already holds between the bodies of these parts (a second one would only replace it). */
 function mateMade(scene: Scene, mode: MateMode, parts: readonly Ref[]): boolean {
   const [a, b] = parts.length === 2 ? [featureOf(scene, parts[0]!, mode), featureOf(scene, parts[1]!, mode)] : [null, null];
-  return !!(a && b && existingMate(scene, mode, a.body, b.body) && mateStatus(scene).some((m) => m.mode === mode && m.state === "ok" && [m.mover?.body, m.other?.body].includes(a.body) && [m.mover?.body, m.other?.body].includes(b.body)));
+  const id = a && b ? existingMate(scene, mode, a.body, b.body, a.bodyId && b.bodyId ? [a, b] : undefined /* (with the world there is one for a pair, as its row makes it, `actions.ts`) */) : null; // (the one between these faces: a second touching pair of faces of the same two bodies is another mate, `dec_body_alignment` "lock all")
+  return !!(a && b && id && mateStatus(scene).some((m) => m.mode === mode && m.state === "ok" && (m.id === id || mode === "tangent") && [m.mover?.body, m.other?.body].includes(a.body) && [m.mover?.body, m.other?.body].includes(b.body)));
 }
 
 /**
@@ -588,10 +589,31 @@ function lockAction(scene: Scene, e: Aligned) {
  * and can be kept, an offer `align:lock:<its place in the list>` with the row's name and icon, by the same part.
  */
 export function lockOffers(scene: Scene, held: readonly Aligned[]): Suggestions["items"] {
-  return held.flatMap((e, i): Suggestions["items"] => {
+  const each = held.flatMap((e, i): Suggestions["items"] => {
     const row = ALIGN_ROWS.find((r) => r.id === e.row);
     return row && lockAction(scene, e) ? [{ id: `align:lock:${i}`, kind: alignKind(row, e.a, e.b), label: rowName(row, e.a, e.b).label, parts: [e.a.ref, e.b.ref] }] : [];
   });
+  // several are held and can be kept: one more bubble that keeps them all (rule 2 of the decision: "one lock all bubble when several are held, beside each one's padlock"), by the one applied last
+  return each.length < 2 ? each : [...each, { id: LOCK_ALL, kind: LOCK_ALL, label: "Lock all", parts: each[each.length - 1]!.parts! }];
+}
+/** The offer that keeps every alignment that is held and can be kept, at once. */
+export const LOCK_ALL = "align:lockAll";
+/**
+ * The command of the "Lock all" offer: the mate of each alignment that is held and can be kept, each made in the model the one before it left (so each has its own name, and two of one kind between the same
+ * two bodies are told apart by their faces, `mates.ts` `existingMate`), all as one change (one undo). Null when none can be made.
+ */
+export function lockAllCommand(scene: Scene, held: readonly Aligned[]): Command | null {
+  let sc = scene;
+  const made: Command[] = [];
+  for (const e of held) {
+    const c = lockAction(sc, e)?.run();
+    if (!c || c.type === "held" || c.type === "refuse") continue; // (one that cannot be made is left as it is, with its own padlock, where its reason is said)
+    const next = applyCommand(sc, c);
+    if (!next.ok) continue;
+    sc = next.value;
+    made.push(...(c.type === "batch" ? c.commands : [c]));
+  }
+  return made.length ? { type: "batch", commands: made } : null;
 }
 /** The command of one of `lockOffers`: the mate, made where the faces stand (it moves nothing: they were aligned), or null if it no longer applies. */
 export const lockCommand = (scene: Scene, e: Aligned): Command | null => lockAction(scene, e)?.run() ?? null;

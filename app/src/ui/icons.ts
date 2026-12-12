@@ -166,6 +166,7 @@ Object.assign(ICONS, {
   "align:onLine": svg('<path d="M2 11h12"/><circle cx="8" cy="11" r="1.7" fill="currentColor" stroke="none"/><path d="M8 3v4.2" stroke-dasharray="1.4 1.4"/>'),
   "align:onPlane": svg('<path d="M1.8 13.2l3.2-4.4h9.2l-3.2 4.4z"/><circle cx="8" cy="11" r="1.4" fill="currentColor" stroke="none"/><path d="M8 2.8v4.6" stroke-dasharray="1.4 1.4"/>'),
   "align:inLine": svg('<path d="M1.5 8h4.6M9.9 8h4.6" stroke-width="1.9"/><path d="M6.6 8h2.8" stroke-dasharray="1.1 1.1"/>'),
+  "align:lockAll": svg('<rect x="2.2" y="8" width="7.6" height="5.6" rx="1.2" fill="currentColor" fill-opacity=".18"/><path d="M3.9 8V6.6a2.1 2.1 0 0 1 4.2 0V8"/><path d="M11.4 8.6h2.4v5h-2.4M11.6 6.4a1.6 1.6 0 0 1 2.2 1.4"/>'), // (every alignment that is held kept at once: a padlock with another behind it, `dec_body_alignment` section 4 rule 2)
   "align:sameAxis": svg('<circle cx="8" cy="8" r="5"/><circle cx="8" cy="8" r="2"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2"/>'), // (in one line, between the axes of two round faces: the coaxial mate's picture)
   "align:parallelLines": svg('<path d="M3 13.2L7.6 2.8M8.4 13.2L13 2.8"/>'),
   "align:middles": svg('<path d="M2 4.8h12M4.2 11.2h7.6"/><path d="M8 4.8v6.4" stroke-dasharray="1.4 1.4"/><circle cx="8" cy="4.8" r="1.3" fill="currentColor" stroke="none"/><circle cx="8" cy="11.2" r="1.3" fill="currentColor" stroke="none"/>'),

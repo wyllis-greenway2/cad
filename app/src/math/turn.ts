@@ -53,3 +53,7 @@ export const across = (w: Vec3, d: Vec3): Vec3 => sub(w, scale(d, dot(w, d)));
 export const offPlane = (p: Vec3, at: Vec3, n: Vec3): number => dot(sub(p, at), n);
 /** The angle between two directions as lines (0 to 90 degrees: a line has no way round). */
 export const lineAngle = (a: Vec3, b: Vec3): number => (Math.acos(Math.max(-1, Math.min(1, Math.abs(dot(normalize(a), normalize(b)))))) * 180) / Math.PI;
+/** A unit direction across `d` (any one: which does not matter where only "square to it" is asked). */
+export const square = (d: Vec3): Vec3 => normalize(cross(Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], d));
+/** What is left of the directions something may move along (unit, square to each other: a line, a plane, or all three) once the unit direction `e`, which lies in them, is taken away. */
+export const without = (basis: readonly Vec3[], e: Vec3): Vec3[] => { if (basis.length < 2) return []; if (basis.length === 2) return [normalize(cross(cross(basis[0]!, basis[1]!), e))]; const t = square(e); return [t, cross(e, t)]; };

@@ -12,6 +12,7 @@ import { normalOfPlane, roundOf } from "../operation/part.ts";
 import { bodyOfPart } from "../operation/roundbody.ts";
 import { faceMiddle } from "../operation/mates.ts";
 import { applyPoint } from "../operation/frames.ts";
+import { square, without } from "../math/turn.ts";
 import type { AlignPart } from "../operation/alignparts.ts";
 import { partsOfBody, alignPartOf, findPart, bodyBox } from "../operation/alignparts.ts";
 import { ALIGN_ROWS } from "../operation/aligntable.ts";
@@ -68,7 +69,6 @@ export function pullSnap(scene: Scene, origin: Vec3, normal: Vec3, value: number
 }
 
 const WORLD: readonly Vec3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-const square = (d: Vec3): Vec3 => normalize(cross(Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], d)); // (a direction across `d`)
 const RANK = { point: 0, line: 1, plane: 2 } as const;
 const SKEW = 0.1; // (how much of a direction a snap fixes must lie in what the drag may move along for the drag to reach it: an arrow nearly in a face's plane never brings that face to another)
 const BODIES_MAX = 6, PARTS_MAX = 64; // (the cost of a drag's every move is kept bounded: the nearest bodies, and of each the nearest parts)
@@ -162,7 +162,6 @@ export function moveSnap(scene: Scene, bodies: ReadonlySet<Ref>, free: Vec3, tol
   // what the body may still move along, as directions square to each other; each snap taken takes away the directions it fixes
   let room: Vec3[] = !along ? [...WORLD] : along.length === 1 ? [along[0]!] : [along[0]!, normalize(across(along[1]!, along[0]!))];
   const within = (h: Vec3): Vec3 => room.reduce<Vec3>((sum, e) => add(sum, scale(e, dot(h, e))), [0, 0, 0]);
-  const without = (basis: Vec3[], e: Vec3): Vec3[] => { if (basis.length < 2) return []; if (basis.length === 2) return [normalize(cross(cross(basis[0]!, basis[1]!), e))]; const t = square(e); return [t, cross(e, t)]; };
   let moved: Vec3 = [0, 0, 0];
   const taken: Found[] = [];
   // a face that a snap taken before it has ALSO brought into another's plane (two boxes on one floor: the edges came into one line, and so the faces came touching) is said too, though it moved nothing: it is

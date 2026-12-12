@@ -199,7 +199,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       ic.style.cssText = "display:inline-flex";
       el.appendChild(ic);
       if (a.stage) { // an alignment of two bodies (`dec_body_alignment` section 4, `in_2662`): its name beside its icon; the padlock only at the second stage, where a click keeps what was applied (at the first a click only moves the body)
-        el.title = a.stage === "move" ? `${a.label}: click to move the body so (nothing is locked)` : `${a.label}: click to keep it so (lock)`;
+        el.title = a.stage === "move" ? `${a.label}: click to move the body so (nothing is locked)` : a.offer === "align:lockAll" ? "Lock all: click to keep every one of these so" : `${a.label}: click to keep it so (lock)`;
         el.style.gap = "4px";
         const name = document.createElement("span");
         name.textContent = a.label;

@@ -193,7 +193,25 @@ export function faceMiddle(scene: Scene, ref: Ref): Vec3 | null {
   return [x / n, y / n, z / n];
 }
 
-/** The mate already recorded between these two bodies of this kind, if any: making it again with another gap replaces it. */
-export function existingMate(scene: Scene, mode: MateMode, mover: Ref, other: Ref): string | null {
-  return scene.relations.find((r) => r.kind === MATE_KIND && r.parts[0] === mover && r.parts[1] === other && modeOf(r.params?.mode) === mode)?.id ?? null;
+/**
+ * Whether two faces of one body are one face to a mate of this kind, which finds its face again by likeness (`findFace`): the same way within what it allows (eight degrees; forty-five for a mate that only
+ * turns), and no further apart than its reach (10 mm: along the normal for flat faces, across the axis and in radius for round ones).
+ */
+function oneFace(mode: MateMode, f: MateFeature, g: MateFeature): boolean {
+  if (f.ref === g.ref) return true;
+  const turn = mode === "flush" ? angle(f.dir, g.dir) : Math.min(angle(f.dir, g.dir), Math.PI - angle(f.dir, g.dir));
+  if (turn > (turnOnly(mode) ? 0.8 : 0.14)) return false;
+  const d = sub(f.point, g.point), along = dot(d, g.dir);
+  return (f.radius === 0 && g.radius === 0 ? Math.abs(along) : Math.hypot(d[0] - g.dir[0] * along, d[1] - g.dir[1] * along, d[2] - g.dir[2] * along) + Math.abs(f.radius - g.radius)) <= 10;
+}
+/**
+ * The mate already recorded between these two bodies of this kind, if any: making it again with another gap replaces it. `faces`: the two faces it is asked for (the mover's, the other's): then only a mate
+ * between those faces counts, as it finds them now; one between other faces of the same two bodies (a box touching both the floor and the wall of one body) is another mate and is left alone
+ * (`dec_body_alignment` section 4, rule 2: several alignments kept at once). A mate whose faces are not found, and a tangent mate (a ball has no direction to tell by), count as before: one for a pair.
+ */
+export function existingMate(scene: Scene, mode: MateMode, mover: Ref, other: Ref, faces?: readonly [MateFeature, MateFeature]): string | null {
+  const all = scene.relations.filter((r) => r.kind === MATE_KIND && r.parts[0] === mover && r.parts[1] === other && modeOf(r.params?.mode) === mode);
+  if (!faces || !all.length || mode === "tangent") return all[0]?.id ?? null;
+  const states = mateStatus(scene);
+  return all.find((r) => { const m = states.find((x) => x.id === r.id); return !m?.mover || !m.other || (oneFace(mode, m.mover, faces[0]) && oneFace(mode, m.other, faces[1])); })?.id ?? null;
 }

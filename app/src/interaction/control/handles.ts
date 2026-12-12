@@ -1,6 +1,10 @@
 // Dragging the helper handles (`in_117`): the arrows of Move, the double arrow of Fillet / chamfer, the curved arrows and the centre of Rotate. A drag that starts on a handle
 // works the handle and does not turn the camera; letting go does it (one step, one undo) and leaves the operation open for another drag. Esc or Enter ends it.
 import { pullSnap, moveSnap } from "../bodysnap.ts";
+import { heldRoom, heldBroken } from "../align.ts";
+import type { Rigid } from "../../operation/frames.ts";
+import { jointOf, compose, inverse, laterMotion } from "../../operation/frames.ts";
+import { bodyPart } from "../../operation/mates.ts";
 import { bodyOfPart } from "../../operation/roundbody.ts";
 import type { Intent } from "../../shared/input.ts";
 import type { Vec3 } from "../../math/vec.ts";
@@ -20,7 +24,7 @@ import type { Scene } from "../../operation/scene.ts";
 import { circleOf } from "../../operation/part.ts";
 import { nextId } from "../../operation/scene.ts";
 import { apply } from "../../operation/commands.ts";
-import { autoOp, isLive, isHeld, takesOld, motionOpen, isLocked, startOp, valueOf, stationSizes, edgeIsChamfer, setStop } from "../operations.ts";
+import { autoOp, isLive, isHeld, takesOld, motionOpen, isLocked, startOp, valueOf, stationSizes, edgeIsChamfer, setStop, bodyMotion } from "../operations.ts";
 import { advanceOf } from "../revolve.ts";
 import { roundOpOf } from "../roundedit.ts";
 import { orbSpotsOf, snapOrb } from "../orbsnap.ts";
@@ -150,7 +154,44 @@ export function gizmoOf(s: AppState): Gizmo | null {
   // a body that is free to turn and slide on a mate has the ring and the arrow of its joint as well (`in_323`)
   const sel = selectionOf(s.session);
   const joint = !s.op && !s.repeat && sel.length === 1 ? jointHandles(sceneOf(s.session), sel[0]!, s.cam) : [];
-  return joint.length ? { centre: shown?.centre ?? joint[0]!.points[0]!, handles: [...(shown?.handles ?? []), ...joint] } : shown;
+  const all = joint.length ? { centre: shown?.centre ?? joint[0]!.points[0]!, handles: [...(shown?.handles ?? []), ...joint] } : shown;
+  return all && op ? freeHandles(s, op, all) : all;
+}
+
+/** The bodies an operation on whole bodies moves. */
+const bodiesOf = (sc: Scene, op: Op): Ref[] => op.parts.filter((r) => sc.parts[r]?.kind === "body");
+/**
+ * What the alignments that are held leave the bodies of a move free to go along (`dec_body_alignment` section 4, rule 1, `in_2662`; `align.ts` `heldRoom`): null when none holds them. `within`: the arrows the
+ * move is asked along (one, or the two of a pane; none: any way).
+ */
+const roomOf = (s: AppState, op: Op, within?: readonly Vec3[]): Vec3[] | null => (s.aligned.length && op.target === "body" ? heldRoom(sceneOf(s.session), s.aligned, bodiesOf(sceneOf(s.session), op), within) : null);
+/** The part of a move that lies in what is free (the rest of it would undo an alignment that is held). */
+const into = (room: readonly Vec3[], v: Vec3): Vec3 => room.reduce<Vec3>((sum, e) => add(sum, scale(e, dot(v, e))), [0, 0, 0]).map((x) => Math.round(x * 1e6) / 1e6) as unknown as Vec3;
+/**
+ * Only the handles of what is still free (rule 3: "after Touching, the arrow through the face is gone"): of a body's move, the arrows along which it can go with every alignment held staying true; of its
+ * turn, the rings about which a turn leaves them true (the one about a face's normal, after Touching). Not the orb's own arrows and rings, which place and turn the mover and move no body.
+ */
+function freeHandles(s: AppState, op: Op, g: Gizmo): Gizmo {
+  if (!s.aligned.length || op.target !== "body" || (op.kind !== "move" && op.kind !== "rotate") || s.moverSphere || s.repeat /* (a repeat being set up: its arrows set its numbers, no body is moved by them) */) return g;
+  const sc = sceneOf(s.session), bodies = bodiesOf(sc, op);
+  const free = (h: Handle): boolean => (h.kind === "arrow" && h.id.startsWith("move:") && h.points.length > 1 ? heldRoom(sc, s.aligned, bodies, [sub(h.points[1]!, h.points[0]!)])?.length !== 0 : h.kind === "ring" && h.id.startsWith("rot:") && h.dir ? !heldBroken(sc, s.aligned, bodies, jointOf("turn", g.centre, h.dir, 37)) /* (any turn that is not a part of a whole one: what a quarter turn leaves true by chance does not count) */ : true);
+  const handles = g.handles.filter(free);
+  return handles.length === g.handles.length ? g : { ...g, handles };
+}
+/**
+ * Why a move or a turn of whole bodies that is about to be made (a number typed for it) is not: it would undo an alignment that is held while the body stays selected; null when it may be made. A drag never
+ * asks: it is kept to what is free as it goes. Not a step opened again from the history, whose body stands where that step put it.
+ */
+export function heldWhy(s: AppState, op: Op): string | null {
+  if (!s.aligned.length || op.target !== "body" || (op.kind !== "move" && op.kind !== "rotate") || motionOpen(op)) return null;
+  const sc = sceneOf(s.session), bodies = bodiesOf(sc, op);
+  // (an operation that made its step by a drag: the step is taken out and made again with the whole value, `commitOp`, so the whole is from where the body stood before it, while what is held was found where
+  // the body stands now; what is asked is only what the new step adds to the one there. Without this the step already made was counted twice, and Enter after a drag that snapped was refused)
+  const before = op.made ? sceneOf(beforeStep(s.session)) : sc, whole = bodyMotion(before, op);
+  const soFar = (of: Scene): Rigid => { const id = bodies[0] ? bodyPart(sc, bodies[0])?.id : undefined; return laterMotion(of.steps, -1, (x) => x === id); };
+  const motion = whole && op.made ? compose(inverse(compose(inverse(soFar(before)), soFar(sc))), whole) : whole;
+  const name = motion ? heldBroken(sc, s.aligned, bodies, motion) : null;
+  return name ? `"${name}" holds this body while it stays selected, and this would undo it: it goes only where that stays true (click away from the body to let go of it)` : null;
 }
 
 export function doGizmoHover(s: AppState, x: number, y: number, env: Env): AppState {
@@ -264,8 +305,11 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     const round = (v: number) => Math.round(v * 1000) / 1000;
     const delta = sub(r.pivot, s.drag.pane.centre);
     const free: Vec3 = [round(delta[0]), round(delta[1]), round(delta[2])];
-    const hit = s.op.kind === "move" && s.lockAxes.length === 2 ? snapOfMove(s, free, s.lockAxes.map((k) => (s.op!.frame ?? AXES)[k]!), env) : null; // (in the plane of the two arrows the body stops by the same helpers as a free drag, and stays in that plane, `dec_body_alignment` section 3)
-    return { ...s, bodySnap: hit ? hit.snaps : s.bodySnap.length ? [] : s.bodySnap, op: { ...s.op, free: hit ? hit.free : free } };
+    const axes = s.op.kind === "move" && s.lockAxes.length === 2 ? s.lockAxes.map((k) => (s.op!.frame ?? AXES)[k]!) : undefined;
+    const room = s.op.kind === "move" ? roomOf(s, s.op, axes) : null; // (an alignment that is held: only what of the pane's plane it leaves free, rule 1 of `dec_body_alignment` section 4)
+    const kept = room ? into(room, free) : free;
+    const hit = axes ? snapOfMove(s, kept, room ?? axes, env) : null; // (in the plane of the two arrows the body stops by the same helpers as a free drag, and stays in that plane, `dec_body_alignment` section 3)
+    return { ...s, bodySnap: hit ? hit.snaps : s.bodySnap.length ? [] : s.bodySnap, op: { ...s.op, free: hit ? hit.free : kept } };
   }
   if ("handle" in s.drag! && s.drag.piv && moverOp(s)) {
     const r = dragTo(s.drag.handle, pr.ray(i.x, i.y), [i.x, i.y]);
@@ -352,6 +396,7 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     // a body on one arrow stops where a face of it comes touching or level with another body's, or a corner or an edge of it lines up with one, and never leaves the arrow's line (`dec_body_alignment` section 3,
     // `bodies-11`: it passed 1.2 mm from a face with no sign). Not a move opened again from the history: its body stands where the step put it, not where the drag began.
     const k = s.drag.handle.axis, a = (s.op.frame ?? AXES)[k]!;
+    if (roomOf(s, s.op, [a])?.length === 0) return s; // (an alignment that is held leaves nothing of this arrow free: its arrow is not shown, `gizmoOf`, and a drag that began before it was held goes no further)
     const v = Math.round((s.drag.base + r.value) * 1e6) / 1e6;
     const hit = snapOfMove(s, scale(a, v), [a], env);
     return { ...s, bodySnap: hit ? hit.snaps : s.bodySnap.length ? [] : s.bodySnap, op: { ...s.op, value: hit ? Math.round(dot(hit.free, a) * 1e6) / 1e6 : v /* (the place of the snap, not rounded to the drag's step: the two parts are found in one place once the step is made) */, typed: "", rot: ["", "", ""] as [string, string, string], axis: k } };
@@ -397,7 +442,11 @@ function moveBody(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env):
   const next = moveBodyFree(s, i, env);
   const free = next.op?.free;
   if (!free || next.op === s.op) return next.bodySnap.length ? { ...next, bodySnap: [] } : next;
-  const hit = snapOfMove(next, free, s.lockAxes.length === 1 || s.lockAxes.length === 2 ? s.lockAxes.map((k) => (next.op!.frame ?? AXES)[k]!) : undefined, env);
+  const axes = s.lockAxes.length === 1 || s.lockAxes.length === 2 ? s.lockAxes.map((k) => (next.op!.frame ?? AXES)[k]!) : undefined;
+  const room = roomOf(next, next.op!, axes); // (an alignment that is held while the body stays selected: the drag goes only along what it leaves free, so it stays true; after "Touching" the body slides in that plane, `dec_body_alignment` section 4 rule 1)
+  const kept = room ? into(room, free) : free;
+  const hit = snapOfMove(next, kept, room ?? axes, env);
+  if (room) return { ...next, bodySnap: hit ? hit.snaps : next.bodySnap.length ? [] : next.bodySnap, op: { ...next.op!, free: hit ? hit.free : kept } };
   return hit ? { ...next, bodySnap: hit.snaps, op: { ...next.op!, free: hit.free } } : next.bodySnap.length ? { ...next, bodySnap: [] } : next;
 }
 const AXES: readonly Vec3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
@@ -405,6 +454,7 @@ const AXES: readonly Vec3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 function snapOfMove(s: AppState, free: Vec3, held: readonly Vec3[] | undefined, env: Env): ReturnType<typeof moveSnap> {
   const sc = sceneOf(s.session);
   const bodies = new Set([...(s.op?.parts ?? []), ...selectionOf(s.session)].map((r) => bodyOfPart(sc, r)).filter((b): b is Ref => !!b));
+  if (held && !held.length) return null; // (nothing is left to move along: nothing to stop by)
   return bodies.size ? moveSnap(sc, bodies, free, nearTolMm(s.cam), onPage(projector(s.cam, env.w, env.h), env), held) : null;
 }
 const onPage = (pr: ReturnType<typeof projector>, env: Env) => (p: Vec3): boolean => { const [x, y] = pr.project(p); return x >= 0 && y >= 0 && x <= env.w && y <= env.h; };

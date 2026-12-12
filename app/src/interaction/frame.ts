@@ -620,7 +620,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const pointedBodies = bodyAligns && pointed?.id.startsWith("align:") && pointed.parts?.length ? alignBodiesGhost(sc, pointed.id.slice(6), pointed.parts) : null; // (a row between whole bodies: every body it would move, and the ones they are moved to)
   const alignGhost = ((): NonNullable<Preview["ghost"]> | null => {
     if (pointedBodies) return pointedBodies.tris.length ? { tris: pointedBodies.tris, rim: [], look: "body" } : null;
-    if (!pointed || !pointed.id.startsWith("align:") || pointed.id.startsWith("align:lock:") || pointed.parts?.length !== 2) return null;
+    if (!pointed || !pointed.id.startsWith("align:") || pointed.id.startsWith("align:lock") || pointed.parts?.length !== 2) return null;
     const pose = alignPose(sc, pointed.id.slice(6), pointed.parts[0]!, pointed.parts[1]!), body = pose ? bodyOfPart(sc, pointed.parts[0]!) : null;
     const tris = pose && body ? bodyTrisAt(sc, body, pose) : [];
     return tris.length ? { tris, rim: [], look: "body" } : null;

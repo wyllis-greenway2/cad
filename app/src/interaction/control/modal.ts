@@ -6,7 +6,7 @@ import type { Command } from "../../operation/commands.ts";
 import type { Intent } from "../../shared/input.ts";
 import { takeBackLast, scene as sceneOf, selection as selectionOf, run, undoUser, redoUser, clearSelection, goToCursor } from "../session.ts";
 import type { Session } from "../session.ts";
-import { nearCommand, recentCommand, lockCommand, OFFER_ALL } from "../suggest.ts";
+import { nearCommand, recentCommand, lockCommand, lockAllCommand, lockOffers, LOCK_ALL, OFFER_ALL } from "../suggest.ts";
 import { actionsFor, measureAction, refusal } from "../actions.ts";
 import { alignCommand, alignBodiesCommand, alignPair, alignedAfter } from "../align.ts";
 import { CONSTRAINT_ENTRIES, resolveEntry } from "../constraintlist.ts";
@@ -52,7 +52,7 @@ import { doParamRemove, doStepGo, stepChangedLater, doStepEnd } from "./history.
 import { bodiesOfSelection } from "../objects.ts";
 import { constraintOwners, sketchLabel, stepOfBody } from "../panels.ts";
 import type { AppState } from "./state.ts";
-import { activeOp, movePivot, movePivotTo, gizmoOf } from "./handles.ts";
+import { activeOp, movePivot, movePivotTo, gizmoOf, heldWhy } from "./handles.ts";
 import { reopenRound, reopenExtrude, reopenRevolve, reopenMotion, reopenHollow, reopenLoft, reopenSweep, reopenMirror } from "../roundedit.ts";
 import { withPose, orientApply, moverOp, putMover, hasOrb } from "./pose.ts";
 import { doPlaneNew, sectionNow } from "./section.ts";
@@ -287,6 +287,8 @@ export function commitOp(s: AppState): AppState {
   }
   const nothing = nothingLeft(s.op);
   if (nothing) return { ...s, session: { ...s.session, message: nothing } }; // (the operation stays open with the reason: nothing is taken away without being asked)
+  const heldBy = heldWhy(s, s.op); // (a number typed for a move or a turn that would undo an alignment held while the body stays selected: not made, and it says which, `dec_body_alignment` section 4 rule 1)
+  if (heldBy) return { ...s, session: { ...s.session, message: heldBy } };
   const old = takesOld(s.op); // (a move, turn or scale opened again: its old step is taken out and made again, `in_2140`)
   const sess = s.op.made || old ? takeBackLast(s.session, old) : s.session; // a step made by dragging is replaced by the typed number
   const made = runOp(sess, s.op);
@@ -806,6 +808,14 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id.startsWith("near:")) {
     const cmd = nearCommand(sceneOf(s.session), selectionOf(s.session), id, nearTolMm(s.cam), seenIn(s.cam, sceneOf(s.session), { w: 800, h: 600 }));
     return cmd ? { ...withSession(s, run(s.session, cmd)), menu: null } : closed;
+  }
+  if (id === LOCK_ALL) { // "Lock all" (`dec_body_alignment` section 4, rule 2): every alignment that is held and can be kept, kept at once, as one change
+    const sc = sceneOf(s.session), cmd = lockAllCommand(sc, s.aligned);
+    if (!cmd) return closed;
+    const could = new Set(lockOffers(sc, s.aligned).filter((l) => l.id.startsWith("align:lock:")).map((l) => Number(l.id.slice(11))));
+    const done = run(s.session, cmd);
+    const after = sceneOf(done); // (one that could be kept and still can was not made, refused or held by something: it stays, with its own padlock, where its reason is said)
+    return { ...withSession(s, done), menu: null, ...(done.history !== s.session.history ? { aligned: s.aligned.filter((e, k) => !could.has(k) || !!lockCommand(after, e)) } : {}) };
   }
   if (id.startsWith("align:lock:")) { // the second stage of an alignment's bubble, its padlock (`dec_body_alignment` section 4): the mate that keeps what was applied, made where the faces stand; it is then the mate's own bubble
     const e = s.aligned[Number(id.slice(11))];
