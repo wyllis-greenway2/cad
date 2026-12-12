@@ -52,6 +52,9 @@ export type Scene =
   | { kind: "rim" }
   | { kind: "history" }
   | { kind: "exit" }
+  | { kind: "bar"; button: "cut" | "normalTo"; on: boolean } // the sketch bar at the bottom: its Cross section or Normal to button pressed (`on`: it was lit before)
+  | { kind: "pair"; what: "offer" | "pick" | "choose" | "line" } // two circles: the amber offer clicked, both picked, Concentric chosen, the bigger one's line clicked
+  | { kind: "tabs" } // the History list's three buttons, Sketches pressed
   | { kind: "pill" }
   | { kind: "sketchRow" }
   | { kind: "rename" }
@@ -249,7 +252,7 @@ export const MOUSE: readonly Lesson[] = [
     done: ["sketches.open"],
     when: (f) => f.history && steps(f, "extrude") >= 1,
     target: [{ dom: ['[data-guide-part="tab:sketches"]'] }],
-    demo: { track: [[0, 120, 100], [0.4, 150, 30], [1, 150, 30]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "history" } },
+    demo: { track: [[0, 120, 100], [0.4, 150, 30], [1, 150, 30]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "tabs" } },
   },
   {
     id: "sketchEdit",
@@ -285,7 +288,7 @@ export const MOUSE: readonly Lesson[] = [
     stay: true, // (read from the model: the circle tool is still armed and the two share a centre; the bubble stands as long as the sketch is open (`in_2675`), so the pointer's click lands on it)
     when: (f) => f.editing && f.sketching && f.circles >= 2 && f.tool === "circle" && f.coaxial && !f.joined,
     target: [{ dom: ['[data-guide-part="offer"][data-guide-offer*="concentric"]'] }],
-    demo: { track: [[0, 60, 100], [0.4, 118, 56], [1, 118, 56]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "circle" } },
+    demo: { track: [[0, 60, 100], [0.4, 118, 56], [1, 118, 56]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "pair", what: "offer" } },
   },
   {
     id: "dropTool2",
@@ -309,7 +312,7 @@ export const MOUSE: readonly Lesson[] = [
     done: ["circle.joined"],
     when: (f) => f.editing && f.sketching && f.circles >= 2 && f.tool === null && f.coaxial && !f.joined,
     target: [{ dom: ['[data-guide-part="offer"][data-guide-offer*="concentric"]', '[data-guide-part="offer"][data-guide-offer="offers:all"]'] }, { circleEdge: "big" }],
-    demo: { track: [[0, 60, 100], [0.4, 118, 56], [1, 118, 56]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "circle" } },
+    demo: { track: [[0, 60, 100], [0.4, 118, 56], [1, 118, 56]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "pair", what: "offer" } },
   },
   {
     // a circle drawn too far off the middle gets no suggestion: the two are picked and the constraint is chosen from what fits
@@ -322,7 +325,7 @@ export const MOUSE: readonly Lesson[] = [
     done: ["circle.joined"],
     when: (f) => f.editing && f.sketching && f.circles >= 2 && !f.coaxial && !f.joined && f.circlesPicked < 2,
     target: [{ circleEdge: "big" }, { circleEdge: "small" }],
-    demo: { track: [[0, 60, 100], [0.3, 100, 66], [0.6, 120, 60], [1, 120, 60]], hold: [{ from: 0.28, to: 0.35, button: "left" }, { from: 0.58, to: 0.65, button: "left" }], scene: { kind: "circle" } },
+    demo: { track: [[0, 60, 100], [0.3, 100, 66], [0.6, 120, 60], [1, 120, 60]], hold: [{ from: 0.28, to: 0.35, button: "left" }, { from: 0.58, to: 0.65, button: "left" }], scene: { kind: "pair", what: "pick" } },
   },
   {
     // both circles are picked: the constraint is chosen from what fits. What is nearly true is on show; the rest is behind the "more that fit" chip, so the pointer goes to Concentric when it is on show and to the chip when it is not, and the step reads the model only (two circles picked), not which of the two the page shows now
@@ -336,7 +339,7 @@ export const MOUSE: readonly Lesson[] = [
     stay: true,
     when: (f) => f.editing && f.sketching && f.circles >= 2 && !f.coaxial && !f.joined && f.circlesPicked >= 2,
     target: [{ dom: ['[data-guide-part="offer"][data-guide-offer*="concentric"]', '[data-guide-part="offer"][data-guide-offer="offers:all"]'] }],
-    demo: { track: [[0, 60, 100], [0.4, 118, 56], [1, 118, 56]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "circle" } },
+    demo: { track: [[0, 60, 100], [0.4, 118, 56], [1, 118, 56]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "pair", what: "choose" } },
   },
   {
     id: "view3dEdit",
@@ -360,7 +363,7 @@ export const MOUSE: readonly Lesson[] = [
     when: (f) => f.editing && f.sketching && f.circles >= 2 && !f.straight && !f.cut && f.diameters === 0,
     target: [{ dom: ['[data-guide-part="cut"]'] }],
     world: { kind: "click" },
-    demo: { track: [[0, 60, 40], [0.45, 120, 100], [1, 120, 100]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "exit" } },
+    demo: { track: [[0, 60, 40], [0.45, 120, 100], [1, 120, 100]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "bar", button: "cut", on: false } },
   },
   {
     id: "orthoBack",
@@ -372,7 +375,7 @@ export const MOUSE: readonly Lesson[] = [
     when: (f) => f.editing && f.sketching && f.circles >= 2 && !f.straight && f.cut && f.diameters === 0,
     target: [{ dom: ['[data-guide-part="normalTo"]'] }],
     world: { kind: "click" },
-    demo: { track: [[0, 60, 40], [0.45, 120, 100], [1, 120, 100]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "exit" } },
+    demo: { track: [[0, 60, 40], [0.45, 120, 100], [1, 120, 100]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "bar", button: "normalTo", on: false } },
   },
   {
     id: "diaPick",
@@ -384,7 +387,7 @@ export const MOUSE: readonly Lesson[] = [
     done: ["circle.picked"],
     when: (f) => f.editing && f.sketching && f.circles >= 2 && f.tool === null && f.straight && f.diameters === 0 && !f.pickedCircle,
     target: [{ circleEdge: "big" }],
-    demo: { track: [[0, 80, 100], [0.4, 150, 66], [1, 150, 66]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "circle" } },
+    demo: { track: [[0, 80, 100], [0.4, 150, 66], [1, 150, 66]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "pair", what: "line" } },
   },
   {
     id: "diaType",
@@ -431,7 +434,7 @@ export const MOUSE: readonly Lesson[] = [
     when: (f) => f.editing && f.sketching && f.diameters >= 1 && !f.straight && f.cut,
     target: [{ dom: ['[data-guide-part="cut"]'] }],
     world: { kind: "click" },
-    demo: { track: [[0, 60, 40], [0.45, 120, 100], [1, 120, 100]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "exit" } },
+    demo: { track: [[0, 60, 40], [0.45, 120, 100], [1, 120, 100]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "bar", button: "cut", on: true } },
   },
   {
     id: "extrudeSmall",
