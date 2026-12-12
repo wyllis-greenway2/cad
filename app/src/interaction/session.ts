@@ -413,7 +413,7 @@ export function refresh(s: Session): Session {
   const spiralAgain = badGear && last ? coneRetry(now.history.scene, last, badGear, now.outcome.errors[badGear] ?? "") : null; // (a spiral bevel gear the kernel could not cut: the next place of its cones is tried, `spiralretry.ts`)
   if (spiralAgain) return run(refresh({ ...withHistory(s, undo(h)), checkSteps: undefined, fallback: undefined }), spiralAgain);
   if (failed) {
-    const back = refresh({ ...withHistory(s, undo(h)), checkSteps: undefined, fallback: undefined });
+    const back = refresh({ ...withHistory(s, ((u) => ({ ...u, undone: u.undone?.length ? u.undone.slice(0, -1) : undefined }))(undo(h))), checkSteps: undefined, fallback: undefined }); // (a step the kernel refused is taken back for good: Redo does not put it in again, `bodies-05`, `files-07`)
     const again = last ? coneRetry(now.history.scene, last, failed, now.outcome.errors[failed] ?? now.outcome.skipped?.[failed] ?? "") : null;
     if (again) return run(back, again);
     if (s.fallback) {

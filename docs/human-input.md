@@ -10362,3 +10362,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2651 — 2026-12-12 — directive
 > what do you mean make the offer steps read only the model too? Also We cannot use space, that is supposed to be the key to enter and exit game mode. Why not use ctrl or alt or command or some other key?
+
+## in_2652 — 2026-12-12 — directive
+
+> go ahead with the next area
+
+(go-ahead for the next area after solids; the AI took the bodies area, minor and polish items)

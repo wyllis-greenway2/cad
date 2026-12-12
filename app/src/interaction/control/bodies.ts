@@ -17,7 +17,7 @@ export function doHideBodies(s: AppState, refs: readonly Ref[], hidden: boolean)
   const sc = sceneOf(session);
   const keep = selectionOf(session).filter((r) => { const p = sc.parts[r]; return !p || !inHiddenBody(sc, p); });
   const trimmed = keep.length === selectionOf(session).length ? session : { ...session, click: { ...session.click, selection: keep } };
-  return withSession({ ...s, menu: null }, { ...trimmed, message: null });
+  return withSession({ ...s, menu: null }, { ...trimmed, message: hidden && !trimmed.message ? "hidden: the eye in the Bodies list, or View, Show hidden bodies, brings it back" : null });
 }
 
 /** The eye of one body: hidden bodies are shown, shown ones hidden. */

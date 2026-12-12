@@ -156,7 +156,7 @@ export function repeatEntries(op: Op, g: Gizmo | null, cam: Camera, chosen: stri
     const k = piv ? "xyz".indexOf(chosen![4]!) : -1;
     return [{
       fields: [
-        { label: "Number of copies", short: "n", value: show(0), active: false, typed: typed(0), index: 0 },
+        { label: "Number of copies", short: "n", value: show(0), active: false, typed: typed(0), index: 0, unit: "" },
         { label: "Degrees to spread them over (360: all the way round)", short: "°", value: show(1), active: false, typed: typed(1), index: 1, unit: "°" },
       ],
       unit: "", at: add(g.centre, scale(right, L * 1.35)),
@@ -172,7 +172,7 @@ export function repeatEntries(op: Op, g: Gizmo | null, cam: Camera, chosen: stri
   const countArrow = g.handles.find((h) => h.id === `cnt:${chosen.slice(4, 5)}`);
   const distArrow = g.handles.find((h) => h.id === `lin:${chosen.slice(4, 5)}`);
   return [
-    ...(countArrow ? [{ fields: [{ label: `Copies along ${X}`, short: `${X}×`, value: show(2 * i), active: false, typed: typed(2 * i), index: 2 * i }], unit: "", at: countArrow.points.at(-1)!, from: g.centre }] : []),
+    ...(countArrow ? [{ fields: [{ label: `Copies along ${X}`, short: `${X}×`, value: show(2 * i), active: false, typed: typed(2 * i), index: 2 * i, unit: "" }], unit: "", at: countArrow.points.at(-1)!, from: g.centre }] : []),
     ...(distArrow ? [{ fields: [{ label: `Distance between copies along ${X}`, short: "Δ", value: show(2 * i + 1), active: false, typed: typed(2 * i + 1), index: 2 * i + 1 }], unit: "mm", at: distArrow.points.at(-1)!, from: g.centre }] : []),
   ];
 }

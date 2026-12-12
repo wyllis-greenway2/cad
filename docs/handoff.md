@@ -8034,3 +8034,7 @@ Solids minors (`in_2649`). Compiled only; NO page check run, none authorised. Se
 
 ## Handoff 2193
 `in_2651`. Compiled; **not re-run in a page** (the Space pan was checked; the same check on Alt is not). The pan key is **Alt (Option on a Mac)**, not Space (`in_2651`: Space is game mode): Alt held, two fingers pan every way, and one finger gliding with no press pans (`recognizer.ts`); the Space-used bookkeeping of Handoff 2190 is taken out; a lone Alt press is kept from the browser's menu bar (`dom-input.ts`); the trackpad lesson and its picture say Alt. Why not the others: Ctrl and Command are how the browser reports a trackpad pinch (ctrl + wheel), Shift is what the browser locks and what the app uses to multi-select, Alt is free for scroll and hover (it orbits only with a button down, and frees the pointer in game mode, which this leaves alone).
+
+## Handoff 2194
+
+Bodies minors (`in_2652`). Compiled only; NO page check run, none authorised. See `dec_bodies_minors_2026_12_12`. Files: `control/modal.ts` (clipboard by id, copy message, `view:showhidden`), `interaction/session.ts` (a refused late step is forgotten, not left in Redo: it touches every late refusal, so the redo tests of the session are the ones to run), `entry.ts`, `control/pointer.ts`, `control/bodies.ts`.

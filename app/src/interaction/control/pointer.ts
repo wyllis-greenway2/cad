@@ -295,6 +295,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
       { id: "normalTo", label: "Normal to", icon: "normalTo", enabled: true, why: null },
       { id: "view:wireframe", label: view.wireframe ? "Solid" : "Wireframe", icon: "wireframe", enabled: true, why: null },
       { id: "view:hide", label: "Hide body", icon: "eyeOff", enabled: true, why: null },
+      ...(sceneOf(session).hiddenBodies?.length ? [{ id: "view:showhidden", label: "Show hidden bodies", icon: "eye", enabled: true, why: null }] : []), // (a hidden body leaves no trace: the way back is here, `bodies-15`)
       { id: "view:constraints", label: view.constraints ? "Hide constraints" : "All constraints", icon: "constraint", enabled: true, why: null },
       { id: "view:cuts", label: view.cuts ? "Hide cuts" : "Show cuts", icon: "cutghost", enabled: true, why: null },
       { id: "tape:measure", label: "Tape measure", icon: "dimension", enabled: true, why: null },

@@ -45,7 +45,7 @@ import { mateStatus } from "../../operation/mates.ts";
 import { moveOffset } from "../gizmo.ts";
 import { normalOfPlane, roundOf } from "../../operation/part.ts";
 import type { Plane } from "../../operation/part.ts";
-import { doBodyEye, doDeleteBody, doDeleteSketch, doHideBodies, selectedBodies } from "./bodies.ts";
+import { doBodyEye, doDeleteBody, doDeleteSketch, doHideBodies, doBodiesAction, selectedBodies } from "./bodies.ts";
 import { faceEdit } from "../faceedit.ts";
 import { doParamRemove, doStepGo, stepChangedLater, doStepEnd } from "./history.ts";
 import { bodiesOfSelection } from "../objects.ts";
@@ -674,6 +674,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id.startsWith("body:play:")) return doBodyPlay(closed, id.slice(10) as Ref); // (the play button on a body that is hooked up to an animation, `in_876`)
   if (id.startsWith("body:sketch:")) { const st = id.slice(12); return { ...closed, showSketch: s.showSketch === st ? null : st }; } // (the pencil on a body: the sketch it was made from is shown, or put away again, `in_1954`)
   if (id.startsWith("body:eye:")) return doBodyEye(closed, id.slice(9) as Ref); // (the eye on a body, `dec_hidden_bodies`)
+  if (id === "view:showhidden") return doBodiesAction(closed, "bodies:show");
   if (id === "view:hide") { // the selected bodies are hidden (the eye of a body is in the View menu, `in_697`)
     const sc = sceneOf(s.session);
     const refs = selectedBodies(sc, selectionOf(s.session));
@@ -1087,12 +1088,15 @@ function doQuickCopy(s: AppState): AppState {
   return { ...s, menu: null, op: null, tool: null, session: next.message ? next : { ...next, message: null } };
 }
 /** Ctrl+C and the menu's Copy (`in_435`): what is selected is captured, nothing is made; Ctrl+V pastes it. */
+/** A whole body named by its own id, which stays the same when a second body is made (a lone body is `b/body/o`, with others it is `b/<id>/o`: the clipboard lost the first after the first paste, `bodies-04`). */
+const canonical = (sc: ReturnType<typeof sceneOf>, r: Ref): Ref => { const p = sc.parts[r]; return p?.kind === "body" && p.id && r === "b/body/o" ? (`b/${p.id}/o` as Ref) : r; };
+const inScene = (sc: ReturnType<typeof sceneOf>, r: Ref): Ref | null => { if (sc.parts[r]) return r; const m = /^b\/(.+)\/o$/.exec(r); const b = m ? Object.values(sc.parts).find((p) => p.kind === "body" && p.id === m[1]) : undefined; return b ? b.ref : null; };
 function doCopyCapture(s: AppState): AppState {
   const sel = selectionOf(s.session);
   if (!sel.length) return { ...s, menu: null, session: { ...s.session, message: "select something to copy" } };
   const r = startOp(sceneOf(s.session), sel, "copy", viewAxes(s.cam));
   if (!r.ok) return { ...s, menu: null, session: { ...s.session, message: r.why } };
-  return { ...s, menu: null, clipboard: [...sel], session: { ...s.session, message: "copied: Ctrl+V pastes it beside the original, or onto a face or sketch plane you select first" } };
+  return { ...s, menu: null, clipboard: sel.map((r) => canonical(sceneOf(s.session), r)), session: { ...s.session, message: drawnFigure(sceneOf(s.session), sel.map((r) => sceneOf(s.session).parts[r]).filter((p): p is Part => !!p)).length ? "copied: Ctrl+V pastes it beside the original, or onto a face or sketch plane you select first" : "copied: Ctrl+V puts a copy of the body beside it, and each next one beside the one before" } }; // (a body is always pasted beside, `bodies-07`)
 }
 /** Ctrl+V and the menu's Paste (`in_435`): a drawn figure is pasted as parts of its own, at the distance a copy begins with, or onto the surface that is selected; a body is copied beside itself. */
 const pastes = new WeakMap<object, number>(); // (how many times what was copied has been pasted: each paste goes one step further on, not on top of the one before, `sketch-paste-stacks-copies`)
@@ -1101,11 +1105,16 @@ function doPaste(s: AppState): AppState {
   if (!s.clipboard?.length) return say("nothing is copied: select something and press Ctrl+C");
   if (s.repeat) return say("apply or cancel the repeat that is open first");
   const sc = sceneOf(s.session);
-  const parts = s.clipboard.map((r) => sc.parts[r]).filter((p): p is Part => !!p);
+  const clip = s.clipboard.map((r) => inScene(sc, r)).filter((r): r is Ref => !!r);
+  const parts = clip.map((r) => sc.parts[r]).filter((p): p is Part => !!p);
   if (!parts.length) return say("what was copied is gone");
   const drawn = drawnFigure(sc, parts);
   if (!drawn.length) { // a body: a copy beside it (its own, as before)
-    return doQuickCopy({ ...s, session: { ...s.session, click: { ...s.session.click, selection: [...s.clipboard] } } });
+    const before = new Set(Object.keys(sc.parts));
+    const done = doQuickCopy({ ...s, session: { ...s.session, click: { ...s.session.click, selection: [...clip] } } });
+    // the next paste copies the copy just made, so each one stands beside the one before it and not on it (`bodies-04`)
+    const fresh = Object.values(sceneOf(done.session).parts).find((p) => p.kind === "body" && !before.has(p.ref));
+    return fresh ? { ...done, clipboard: [canonical(sceneOf(done.session), fresh.ref)] } : done;
   }
   const r = startOp(sc, drawn, "copy", viewAxes(s.cam));
   const move = r.ok ? placements("linear", patternValues(r.op))[0]?.move ?? [0, 0, 0] : ([0, 0, 0] as Vec3);
