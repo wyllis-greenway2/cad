@@ -10393,3 +10393,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2658 — 2026-12-12 — directive
 > yes convert those three too and rerun the checks, oh also when I am in the amber bubble constraint step of the tutorial, when I put my tool away with click in free space it seems to break that step
+
+## in_2659 — 2026-12-12 — directive
+> yes, write up the decision entry
+(answers the offer to write the body alignment proposal of `in_2647`, `in_2654` and `in_2656`, with its table, as one provisional entry for the human to amend: `dec_body_alignment`)
