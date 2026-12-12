@@ -10605,3 +10605,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > okay what if we changed it slightly space bar down enters game mode, holding it down stays in game mode, space bar up ends game mode? Also we have a problem with track pads because I believe the operating system cuts out trackpad input while keys are typed, so there is really no way to move like the mouse and walk with WASD, so what can we do about that if anything?
 
 (in the talk about how game mode is entered and left, after `in_2695`; a proposal put as a question, not yet a decision)
+
+## in_2697 — 2026-12-12 — question
+
+> okay I believe the arrow keys already pan though when not in game mode? so should we make it switch to rotate like a mouse does within game mode? also the pan is really not smooth with arrow keys already
+
+(in the talk about game mode on a trackpad, after `in_2696`; also reports that moving the view with the arrow keys is not smooth)
