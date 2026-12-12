@@ -10413,3 +10413,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2662 — 2026-12-12 — approval
 > yes to the bubbles, go build all the stages please
 (answers the three things `dec_body_alignment` asked: yes to bubbles over two selected parts; all four stages of building approved. Not answered: whether a standing mate holds today, the names of the rows and which part moves; the entry's own choices are taken for those)
+
+## in_2663 — 2026-12-12 — question
+> shouldn't we offer concentric by the same rules we offer everything else? why is it not working for circles?
+(asks why Concentric is not offered on selecting a circle that shares a centre with another, when other constraints are, and for it to follow the same rules)
