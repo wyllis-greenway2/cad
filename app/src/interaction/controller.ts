@@ -132,7 +132,9 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   const seen = next.showSketch ?? next.peekSketch;
   const shownStep = seen ? next.session.history.scene.steps.find((x) => x.id === seen) : undefined;
   const shownPlane = shownStep ? (next.session.history.scene.parts[figureRefs(shownStep)[0] ?? ""] as { plane?: Ref | null } | undefined)?.plane ?? null : null; // (the plane the extrusion's sketch is on, now: it may have been carried with the body)
-  const reveal = next.tool?.reveal ? next.tool.plane : shownPlane;
+  // (a plane's hidden sketches that a tool revealed stay shown while the sketch is still open on that plane and the tool is only put away: pressing Esc after drawing must not make the figures of the sketch vanish, nor unpickable, which left nothing to select for a constraint between two of them)
+  const kept = !next.tool && next.sketchOn && s.session.reveal && s.session.reveal === next.sketchOn.ref ? s.session.reveal : null;
+  const reveal = next.tool?.reveal ? next.tool.plane : shownPlane ?? kept;
   // (asked for by its body's pencil or its row: that one sketch of the plane, and what is drawn while it is shown belongs to it, `dec_normal_cad_sketches` stage 1)
   const opened = next.sketchOn?.edit ?? next.sketchBack?.edit; // (a sketch opened again with its pencil: that one, not the first of the step it is shown through, `in_1978`)
   const shownKs = shownStep && !next.tool?.reveal ? (opened && opened.shown === next.showSketch ? [opened.id] : sketchesOfStep(next.session.history.scene, shownStep).length ? sketchesOfStep(next.session.history.scene, shownStep) : [sketchIdOf(next.session.history.scene, figureRefs(shownStep)[0] ?? ("" as Ref))].flatMap((k) => (k ? [k] : []))) : [];

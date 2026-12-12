@@ -3,7 +3,7 @@ id: dec_sketch_through_bodies
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2146
+human_input: in_2146, in_2633
 date: 2026-12-08
 depends_on:
   - dec_normal_cad_sketches: the sketch mode, its plane and the cut being off by default are what this sits on; a change to how a sketch is opened changes what "the sketch plane" is here
@@ -18,6 +18,8 @@ alternative_to:
 3. **Picking before the bodies** (`pickPlaneOf` in `control/state.ts`): while a sketch is open, the plane it is on is the plane whose near side takes no click, from any view and with or without a tool (it was only in a straight view with a tool armed): a body face nearer than the plane is not hit, so a drawn part behind it is.
 
 4. **Only the open sketch shows through** (`in_2149`): the lines on its plane; others stay behind the body.
+
+5. **Kept when the tool is put away** (`in_2633`): the hidden sketches of the plane that a drawing tool revealed stay revealed while the sketch is open on that plane (`controller.ts`); before, Esc after drawing hid the extruded figures again and they could not be picked.
 
 **Not changed:** the looks of the view are still `solid`, `see-through` (the View menu's wire-frame, the bodies being cut), `cut` (a plane's hatch and cap), `marked` (teal, red); the cut along the sketch plane is still off by default and has its icon (`in_2143`). The faint far-side edges of a body while a tool is armed (`hiddenEdges`) are as they were.
 
