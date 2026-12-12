@@ -10593,3 +10593,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes to all except 3 and 5. For game mode, would a lot of people expect WASD to operate like that? is that a common pattern for gamers? For 5, what is a ring?
 
 (answer to the AI's five points to confirm after `in_2693`. Approved: 1, per-kind auto-constraint toggles in Settings, all off by default; 2, a first-setup question "which CAD do you know" whose presets are bundles of ordinary settings, starting with SolidWorks, Fusion 360, Onshape and none; 4, the detailed display as one thing a preset turns on, with the list the AI gave (all of an open sketch's dimensions with witness lines, constraint marks always, the sketch's state always shown with under-defined and defined lines coloured apart, trade words in tooltips, History rows with their amounts and a cut named as a cut). Not yet answered: 3, game mode entered and left only by Space with W A S D rebindable and Alt held for normal behaviour; 5, a right click on the origin's eye opening the right-click menu, and the trade word in brackets in the tooltip)
+
+## in_2695 — 2026-12-12 — question
+
+> so what do other systems use for entering and exiting game mode? should we use the scroll wheel click down? And what if they don't have a mouse or a mouse with a scroll wheel? that probably inst very common? although I guess it is common with trackpad
+
+(in the talk about how game mode is entered and left, after `in_2694`; a question, not a decision)
