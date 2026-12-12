@@ -3,7 +3,7 @@ id: dec_files_windows_2026_12_12
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2673, in_2674
+human_input: in_2673, in_2677
 date: 2026-12-12
 depends_on:
   - dec_camera_firstrun_2026_12_12: the same walkthrough, the next eight items put to the human
@@ -18,7 +18,7 @@ The human answered eight items (`in_2673`). Built, compiled only:
 
 No change: camera-13 (the origin has an eye icon to hide it) and the History list showing step values (a click on a step shows the value in the world view).
 
-Three page checks (`in_2674`): the white strip under a tall left panel is not there now, and the fastener error line stands under the header (nothing to fix); history-sketch-edit-not-rolled-back reproduced and fixed (an old sketch on a world plane opened from History draws every body faint, `frame.ts` `hiddenItemsOf`), then seen fixed; camera-16 (the fillet chip over the length chip) did not reproduce with F on a single click of the front edge (a second click cycles to the side face), so nothing was changed.
+Three page checks (`in_2677`): the white strip under a tall left panel is not there now, and the fastener error line stands under the header (nothing to fix); history-sketch-edit-not-rolled-back reproduced and fixed (an old sketch on a world plane opened from History draws every body faint, `frame.ts` `hiddenItemsOf`), then seen fixed; camera-16 (the fillet chip over the length chip) did not reproduce with F on a single click of the front edge (a second click cycles to the side face), so nothing was changed.
 
 ## Rationale
 
