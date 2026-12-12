@@ -307,7 +307,8 @@ function cancelOrient(s: AppState): AppState {
 /** The axis of the move arrow that was clicked (its number box shows next to it), else null. */
 const arrowAxis = (s: AppState): 0 | 1 | 2 | null => { const m = /^move:([xyz])$/.exec(s.handleSel ?? ""); return m ? ("xyz".indexOf(m[1]!) as 0 | 1 | 2) : null; };
 /** The number of a step an open operation changes, which a named parameter or a formula can drive (`history-parameters-cannot-drive-steps`, `dec_named_parameters`): the extrusion's depth, a round's size, a hollow's wall, a move's amount. */
-const formulaKey = (op: NonNullable<AppState["op"]>): string | null => (!op.stepOpen ? null : op.kind === "extrude" ? "depth" : op.kind === "edge" ? "value" : op.kind === "hollow" ? "thickness" : op.kind === "move" && op.target === "body" ? "value" : null);
+const stepOf = (op: NonNullable<AppState["op"]>): string | undefined => op.stepOpen ?? op.roundStep; // (a fillet or chamfer opened again has its step in `roundStep`)
+const formulaKey = (op: NonNullable<AppState["op"]>): string | null => (!stepOf(op) ? null : op.kind === "extrude" ? "depth" : op.kind === "edge" ? "value" : op.kind === "hollow" ? "thickness" : op.kind === "move" && op.target === "body" ? "value" : null);
 /** Typing in the operation of a step opened again: a letter, or `=`, begins a name or a formula, which stays as text; Enter ties the step's number to it. Null when the key is an ordinary one. */
 export const formulaTyping = (s: AppState): boolean => !!s.op && formulaKey(s.op) !== null;
 function typedFormula(s: AppState, key: string): AppState | null {
@@ -324,7 +325,7 @@ function typedFormula(s: AppState, key: string): AppState | null {
   if (typeof shown === "string") return { ...s, session: { ...s.session, message: shown } }; // (a name nobody gave, a mistake in the formula: said, the box stays open)
   const made = doTyped({ ...s, op: { ...op, typed: String(shown) } }, "Enter"); // (the number is made as a typed one is, and the link is put on after)
   if (made.session.history === s.session.history) return made;
-  const linked = run(made.session, { type: "linkParam", id: op.stepOpen!, key: k, expr: text });
+  const linked = run(made.session, { type: "linkParam", id: stepOf(op)!, key: k, expr: text });
   return linked.message ? { ...made, session: { ...made.session, message: linked.message } } : { ...made, session: linked };
 }
 export function doTyped(s: AppState, key: string): AppState {
