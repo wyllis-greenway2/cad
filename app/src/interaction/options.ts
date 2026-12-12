@@ -63,6 +63,12 @@ export function optionsOf(s: AppState): Option[] {
     if (size) list = size.map((k) => ({ group: "Size", id: k.id, label: k.label, title: k.title, on: k.on, radio: k.id !== "swap" && k.id !== "sections", ...(k.id === "swap" || k.id === "sections" ? { action: true as const } : {}), intent: { type: "sizeKind", kind: k.id } }));
     else if (op.kind === "loft") list = loftChips(sceneOf(s.session), op).map((k) => ({ group: "Loft", id: k.id, label: k.label, title: k.title, on: k.on, radio: LOFT_RADIO.has(k.id), intent: { type: "loftKind", id: k.id } }));
     else if (op.kind === "sweep") list = sweepChips(op).map((k) => ({ group: "Sweep", id: k.id, label: k.label, title: k.title, on: k.on, radio: true, intent: { type: "sweepPlace", id: k.id } as Intent })); // (where the shape is put against the path, `in_644`)
+  } else if (s.repeat && !s.op && s.repeat.op.target !== "plane" && (s.repeat.op.kind === "linear" || s.repeat.op.kind === "circular")) { // (copies of a body follow it or stand alone, `in_2685`)
+    const ind = !!s.repeat.independent;
+    list = [
+      { group: "Copies", id: "repeat:linked", label: "Linked", title: "The copies follow the body: change the body or the numbers and they change (they cannot be edited on their own)", on: !ind, radio: true, intent: { type: "repeatLink", independent: false } },
+      { group: "Copies", id: "repeat:independent", label: "Independent", title: "Each copy is the exact shape of the body as it is now, with all its holes and rounds, and stands alone: later changes to the body do not reach it", on: ind, radio: true, intent: { type: "repeatLink", independent: true } },
+    ];
   } else if (s.cut && !s.tool && !s.repeat && !s.picking) {
     const parts = cutParts(sceneOf(s.session), s.cut);
     list = [

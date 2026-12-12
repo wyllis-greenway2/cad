@@ -60,6 +60,10 @@ function placedSolids(solids, op) {
     out = out.map((x) => x.translate(by));
   }
   if (Array.isArray(op.shift) && op.shift.some((v) => v !== 0)) out = out.map((x) => x.translate(op.shift)); // (a copy of a body made to stand beside it: the shape as it was, moved, `in_2685`)
+  if (Array.isArray(op.places) && op.places.length) { // (a repeat that stands alone: the shape once for each place, a turn about a point first and then a move, as a path repeat does, `in_2685`)
+    if (op.places.length > 200) throw new Error("that is more than 200 copies");
+    out = op.places.flatMap((q) => out.map((x) => { let c = x.clone(); if (q.turn) c = c.rotate(q.turn.angle, q.turn.pivot, q.turn.dir); return c.translate(q.move); }));
+  }
   return out;
 }
 

@@ -152,6 +152,8 @@ export interface Repeat {
   chosen?: string | null;
   /** the helper bubbles of a linear repeat, once in each use of the tool: "pull to copy" on the arrow past the last copy until a copy exists, then "pull to separate" on the other arrow until the copies have been moved apart a little */
   help?: { phase: "copy" | "separate" | "done"; sep0: number } | null;
+  /** the copies stand alone (`in_2685`): Apply makes each as the exact shape of the body, not a repeat that follows it */
+  independent?: boolean;
   /** the numbers of the other kind of repeat, kept while this one is on, so that switching to it and back leaves each as it was (`in_382`) */
   stash?: Partial<Record<"linear" | "circular", Op>>;
 }

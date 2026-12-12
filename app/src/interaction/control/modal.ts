@@ -1309,6 +1309,17 @@ export function doRepeatApply(s: AppState): AppState {
   if (flat) return { ...s, session: { ...s.session, message: "copies 0 apart would lie on each other: give the distance between them" } };
   const hard = hardCopies(sceneOf(s.session), liveRepeat(sceneOf(s.session), s.repeat)); // (copies of hard bodies that would run into hard bodies are refused, `in_475`)
   if (hard) return { ...s, session: { ...s.session, message: hard.why } };
+  if (s.repeat.independent && s.repeat.op.target !== "plane") { // (copies that stand alone: the pivot parts go now, the copies are made from the body's exact shape by main, `in_2685`)
+    const sc = sceneOf(s.session);
+    const live = liveRepeat(sc, s.repeat);
+    const parts = live.parts.map((r) => sc.parts[r]).filter((p): p is Part => !!p);
+    const ids = parts.filter((p) => p.kind === "body").map((p) => (p as { id?: string }).id).filter((x): x is string => !!x);
+    const places = placements(live.kind === "circular" ? "circular" : "linear", vals);
+    if (!ids.length || !places.length) return { ...s, session: { ...s.session, message: "there is nothing to repeat yet: more than one copy" } };
+    const drop = repeatCancel(sc, s.repeat);
+    const dropped = drop ? run(s.session, drop) : s.session;
+    return { ...s, session: { ...dropped, message: null, click: { ...dropped.click, selection: [] } }, repeat: null, op: null, spread: null, hoverPoint: null, freezeRepeat: { ids, places, label: parts.length === 1 ? `${bodyLabel(sc, parts[0]!.ref)} copy` : "Copy" } };
+  }
   const cmd = repeatApply(sceneOf(s.session), s.repeat);
   if (!cmd) return { ...s, session: { ...s.session, message: "there is nothing to repeat yet: more than one copy" } };
   const next = run(s.session, cmd);

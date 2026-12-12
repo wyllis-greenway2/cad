@@ -373,6 +373,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "group": return doGroup(s);
     case "ungroup": return doUngroup(s);
     case "similarRule": return doSimilarRule(s, i.rule);
+    case "repeatLink": return s.repeat ? { ...s, repeat: { ...s.repeat, independent: i.independent } } : s;
     case "delete": return doDelete(s);
     case "undo": return doUndo(s);
     case "redo": return doRedo(s);

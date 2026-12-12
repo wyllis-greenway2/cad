@@ -8137,3 +8137,7 @@ Targeted page checks authorised (`in_2663`: "yes run the targeted page checks"):
 ## Handoff 2222
 
 Copies, stage 1 (`in_2685`): Ctrl+V of a body makes an independent frozen copy (BREP `import` step with a `shift`; `frozencopy.ts`, `pasteBodiesFlow`, `pasteBodiesPlan`). Typecheck clean; nothing run or seen in a page. Stage 2 (Linked/Independent toggle on repeat, Make independent, History badge, delete-original offer) NOT built. The copy has no editable steps. Risks to check in the testing session: paste while another change is pending, undo of a paste, bodies-03/04/07 tests that expect a linked paste.
+
+## Handoff 2223
+
+Copies, stage 2 in part (`in_2686`): Linked / Independent choice on the repeat bar of a body (`options.ts`, `repeatLink`, `Repeat.independent`); Independent applies through `AppState.freezeRepeat` (set by `doRepeatApply`, taken by `freezeRepeatFlow` in `main.ts`, `frozenRepeat` in `frozencopy.ts`): one `import` step, format brep, with a `places` list (kernel `placedSolids`, `graph.ts`). Delete-original refusal reworded. Typecheck clean; nothing run or seen in a page. NOT built: Make independent on an existing repeat, History badge, "Delete them too". Check in the testing session: circular independent copies turn about the right axis; Enter and right-click apply both reach the same path; touching copies stay separate bodies; undo of the import step.

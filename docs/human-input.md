@@ -10539,3 +10539,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes build stages 1 and 2, check the frozen body step first
 
 (go-ahead for the linked / independent copies: stage 1 an independent copy that keeps the finished shape, for Paste and for "Make independent" on a repeat; stage 2 a Linked / Independent choice on the repeat bar, a link badge in History and a better answer when the original is deleted; the step-history copy waits; the human asked for a check that a frozen body step exists first)
+
+## in_2686 — 2026-12-12 — approval
+
+> Yes
+
+(go-ahead for stage 2 of the copies: asked after the report that stage 1 was built and stage 2, the Linked / Independent choice on the repeat bar, "Make independent", a History badge and the offer on deleting an original, was not)

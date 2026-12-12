@@ -55,7 +55,7 @@ import { createTiming } from "./interaction/timing.ts";
 import { buildStats } from "./ui/view/content.ts";
 import type { AppState } from "./interaction/controller.ts";
 import { pasteBodiesPlan } from "./interaction/control/modal.ts";
-import { frozenCopy } from "./interaction/frozencopy.ts";
+import { frozenCopy, frozenRepeat } from "./interaction/frozencopy.ts";
 import { projector, position, basis } from "./interaction/camera.ts";
 import { candidatesAt } from "./interaction/picking.ts";
 import { createAsyncKernel } from "./kernel-async.ts";
@@ -698,6 +698,15 @@ async function pasteBodiesFlow(plan: NonNullable<ReturnType<typeof pasteBodiesPl
   state = { ...state, menu: null, op: null, tool: null, clipboard: r.fresh.map((f) => { const p = sc.parts[f]; return p?.kind === "body" && p.id ? (`b/${p.id}/o` as Ref) : f; }), session: { ...r.session, message: "Pasted a copy of its own: it does not follow the original", click: { ...r.session.click, selection: r.fresh } } };
   dirty = true;
 }
+async function freezeRepeatFlow(f: NonNullable<AppState["freezeRepeat"]>): Promise<void> {
+  const from = state.session;
+  say("copying the body…");
+  const r = await frozenRepeat(from, engine, f.ids, f.places, f.label);
+  if (state.session.history.cursor !== from.history.cursor) return say("the model changed meanwhile: repeat again");
+  if (!r.ok) return say(r.error);
+  state = { ...state, session: { ...r.session, message: `Made ${r.fresh.length} independent ${r.fresh.length === 1 ? "copy" : "copies"}: they do not follow the original`, click: { ...r.session.click, selection: [] } } };
+  dirty = true;
+}
 function dispatch(i: Intent, again = false) {
   if (!again) { logIntent(i); learn.tap(i); }
   if (i.type === "learnRestart") { learn.restart(); dirty = true; return; } // (the notice by the ⋯ button, `dec_learn_guide`)
@@ -738,6 +747,7 @@ function dispatch(i: Intent, again = false) {
     return;
   }
   state = tried.value;
+  if (state.freezeRepeat) { const f = state.freezeRepeat; state = { ...state, freezeRepeat: null }; void freezeRepeatFlow(f); } // (copies that stand alone are made from the body's shape, which the kernel gives, `in_2685`)
   if (undoFrom) {
     const after = scene(state.session);
     if (after !== undoFrom) {
