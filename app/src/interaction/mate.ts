@@ -31,7 +31,7 @@ export type { MateMode };
 /** What a mate of points, lines and planes is between (`dec_body_alignment` stage 4): said when the two parts are not that. */
 const PART_WHAT: Partial<Record<MateMode, string>> = {
   pointOnPoint: "a corner of a body, then a corner of another body (or the origin)", pointOnLine: "a corner of a body, then a straight edge of another body (or an axis of the world)", pointOnPlane: "a corner of a body, then a flat face of another body (or a plane of the world)",
-  lineOnLine: "a straight edge of a body, then a straight edge of another body (or an axis of the world)", lineInPlane: "a straight edge of a body, then a flat face of another body (or a plane of the world)", centred: "a flat face of a body, then a flat face of another body",
+  lineOnLine: "a straight edge of a body, then a straight edge of another body (or an axis of the world)", lineInPlane: "a straight edge of a body, then a flat face of another body (or a plane of the world)", centred: "a flat face of a body, then a flat face of another body (or a plane of the world)",
 };
 /** A corner or a straight edge where two bodies meet is one part, of both: the bodies the two parts of a mate of points, lines and planes are taken as parts of (`mates.ts` `featureOf`), where the names alone do not say. */
 export type PartBodies = readonly [Ref | undefined, Ref | undefined];

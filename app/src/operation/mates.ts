@@ -32,6 +32,8 @@ const PART_KINDS: Partial<Record<MateMode, readonly [PartKind, PartKind]>> = { p
 /** Is it one of the mates of corners, straight edges and flat faces as points, lines and planes (else one of faces, flat or round)? */
 export const isPartMode = (m: MateMode): boolean => m in PART_KINDS;
 const modeOf = (n: number | undefined): MateMode => MODES[n ?? 0] ?? "flush";
+/** The kind of mate a recorded relation is (its saved number read back). */
+export const mateModeOf = (rel: { params?: Record<string, number> }): MateMode => modeOf(rel.params?.mode);
 const numberOfMode = (m: MateMode): number => MODES.indexOf(m);
 /** Does the mate join flat faces (else round ones)? */
 export const isFlatMode = (m: MateMode): boolean => m === "flush" || m === "parallel" || m === "perpendicular" || m === "angle";
@@ -154,7 +156,7 @@ const REACH = 10, CLEAR = 1e-3; // (how unlike what the mate remembers a part ma
 /**
  * The corner, straight edge or flat face of a body that looks most like the one a mate of points, lines and planes remembers (`dec_body_alignment` stage 4; `dec_anchor_geometry`: found again by what it is,
  * as a face is by `findFace`): of the right kind; an edge along the remembered direction, either way round, a face facing the remembered way (within the same eight degrees); the nearest by how far its middle
- * is from the remembered one (a face: how far its plane is, and a hundredth of how far its middle is in that plane), plus for an edge how much longer or shorter it is, plus the turn (weighed as `findFace` weighs it); and no further than the same reach. A hidden body's parts count: hiding
+ * is from the remembered one (a face: how far its plane is, and a hundredth of how far its middle is in that plane; an edge: how far its line is, and a hundredth of how far its middle went along it and of how much longer or shorter it is), plus the turn (weighed as `findFace` weighs it); and no further than the same reach. A hidden body's parts count: hiding
  * a body does not undo its mates. So does a corner or an edge where the body meets another, which the scene has as one part of one of them (`alignparts.ts` `sharersOf`): two corners that a mate keeps
  * together ARE one part while it is true, and each body's corner is found in it.
  * THE CLEAR WINNER: when the second nearest scores within a fifth of the nearest (two corners the same distance from where the corner was, after an edit), neither is taken: the mate is `lost` and says so,
@@ -171,9 +173,12 @@ function findFeature(scene: Scene, body: Ref, kind: PartKind, want: { point: Vec
     const turn = p.kind === "point" ? 0 : p.kind === "line" ? Math.min(angle(p.dir, want.dir), Math.PI - angle(p.dir, want.dir)) : angle(p.normal, want.dir);
     if (turn > 0.14) continue;
     const d = sub(p.at, want.point), along = dot(d, want.dir);
-    // (a face is where its plane is, as `findFace` has it: a face of the other body that grew sideways is the same face, its middle only tells it from another in the same plane; a corner and an edge are where they are)
-    const far = p.kind === "plane" ? Math.abs(along) + 1e-2 * Math.hypot(d[0] - want.dir[0] * along, d[1] - want.dir[1] * along, d[2] - want.dir[2] * along) : dist(p.at, want.point);
-    found.push({ p, score: far + (p.kind === "line" ? Math.abs(lenOf(p) - (want.len ?? 0)) : 0) + 30 * turn });
+    // (a face is where its plane is, as `findFace` has it: a face of the other body that grew sideways is the same face, its middle only tells it from another in the same plane. An edge is where its LINE is,
+    // which is what its mate is about: an edge made longer along its own line is the same edge (one pulled from 10 to 17 mm was `lost` when its middle and its length counted in full); where its middle is
+    // along the line and how long it is only tell it from another edge on the same line. A corner is where it is)
+    const across = Math.hypot(d[0] - want.dir[0] * along, d[1] - want.dir[1] * along, d[2] - want.dir[2] * along);
+    const far = p.kind === "plane" ? Math.abs(along) + 1e-2 * across : p.kind === "line" ? across + 1e-2 * (Math.abs(along) + Math.abs(lenOf(p) - (want.len ?? 0))) : dist(p.at, want.point);
+    found.push({ p, score: far + 30 * turn });
   }
   found.sort((x, y) => x.score - y.score);
   const best = found[0];

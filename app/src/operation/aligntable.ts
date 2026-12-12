@@ -5,7 +5,7 @@
 import type { Vec3 } from "../math/vec.ts";
 import { sub, add, scale, dot, length, mid, dist } from "../math/vec.ts";
 import type { Mat } from "../math/turn.ts";
-import { turnBetween, turnToAngle, turned, flat, across, offPlane, lineAngle } from "../math/turn.ts";
+import { turnAbout, turnBetween, turnToAngle, turned, flat, across, offPlane, lineAngle } from "../math/turn.ts";
 import type { Rigid } from "./frames.ts";
 import { applyPoint } from "./frames.ts";
 import type { MateMode } from "./mates.ts";
@@ -49,6 +49,17 @@ const slide = (move: Vec3): Rigid => pose(SAME, [0, 0, 0], move);
 const nearer = (d: Vec3, to: Vec3): Vec3 => (dot(d, to) >= 0 ? to : neg(to));
 /** The angle between two unit directions, with their way round (0 to 180 degrees). */
 const between = (a: Vec3, b: Vec3): number => (Math.acos(Math.max(-1, Math.min(1, dot(a, b)))) * 180) / Math.PI;
+/**
+ * The turn of a face's normal onto `to` (the other face's normal, or its opposite), the shortest way. A turn of exactly half a turn has no shortest way: any line lying in the face serves, and which one says
+ * how the body ends up round its normal. It is then taken from the two parts and not from how the model lies in the world (`turnBetween` takes a line across the world's X or Y, which the mates keep): the line
+ * in the face from the middle of the face that moves toward the middle of the other, so the body is turned over about the way it is going: what of it lies along that way stays where it is, and it reaches as far toward the other as it did.
+ * (Which line in the face moves the body least cannot be told from the two parts, which say nothing of the body's shape; this one is theirs alone.) Where the two middles are over each other there is no
+ * such line, and the turn is `turnBetween`'s.
+ */
+const faceTurn = (a: Plane, b: Plane, to: Vec3): Mat => {
+  const way = across(sub(b.at, a.at), b.normal);
+  return dot(a.normal, to) < -1 + 1e-12 && length(way) > 1e-6 ? turnAbout(way, Math.PI) : turnBetween(a.normal, to);
+};
 const middle = (l: Line): Vec3 => (l.ends ? mid(l.ends[0], l.ends[1]) : l.at);
 const axisDir = (k: 0 | 1 | 2): Vec3 => (k === 0 ? [1, 0, 0] : k === 1 ? [0, 1, 0] : [0, 0, 1]);
 /** One row, written with the kinds of its two parts (the table calls it only with parts of those kinds, `rowsFor`). */
@@ -66,8 +77,8 @@ export const ALIGN_ROWS: readonly AlignRow[] = [
   row<Line, Line>({ id: "middles", label: "Middle to middle", kinds: ["line", "line"], fits: (a, b) => !!a.ends && !!b.ends, offered: "list", mate: null, off: (a, b) => dist(middle(a), middle(b)) + lineAngle(a.dir, b.dir), motion: (a, b) => pose(turnBetween(a.dir, nearer(a.dir, b.dir)), middle(a), sub(middle(b), middle(a))) }), // (in one line, and slid along it until the middles meet: the same as its middle carried to the other's)
   row<Line, Plane>({ id: "lyingIn", label: "Lying in it", kinds: ["line", "plane"], offered: "list", mate: "lineInPlane", off: (a, b) => Math.abs(offPlane(a.at, b.at, b.normal)) + (90 - lineAngle(a.dir, b.normal)), motion: (a, b) => pose(turnToAngle(a.dir, b.normal, 90), a.at, scale(b.normal, -offPlane(a.at, b.at, b.normal))) }), // (turned until it is square to the normal, then along the normal onto the plane)
   row<Line, Plane>({ id: "parallelTo", label: "Parallel to it", kinds: ["line", "plane"], offered: "list", mate: null, off: (a, b) => 90 - lineAngle(a.dir, b.normal), motion: (a, b) => pose(turnToAngle(a.dir, b.normal, 90), a.at, [0, 0, 0]) }),
-  row<Plane, Plane>({ id: "touching", label: "Touching", kinds: ["plane", "plane"], offered: "snap", mate: "flush", hasGap: true, off: (a, b, gap) => Math.abs(offPlane(a.at, b.at, b.normal) - (gap ?? 0)) + between(a.normal, neg(b.normal)), motion: (a, b, gap) => pose(turnBetween(a.normal, neg(b.normal)), a.at, scale(b.normal, (gap ?? 0) - offPlane(a.at, b.at, b.normal))) }), // (facing each other, the planes meeting, or the gap apart)
-  row<Plane, Plane>({ id: "level", label: "Level with it", kinds: ["plane", "plane"], offered: "snap", mate: "parallel", off: (a, b) => Math.abs(offPlane(a.at, b.at, b.normal)) + between(a.normal, b.normal), motion: (a, b) => pose(turnBetween(a.normal, b.normal), a.at, scale(b.normal, -offPlane(a.at, b.at, b.normal))) }), // (facing the same way, in one plane)
+  row<Plane, Plane>({ id: "touching", label: "Touching", kinds: ["plane", "plane"], offered: "snap", mate: "flush", hasGap: true, off: (a, b, gap) => Math.abs(offPlane(a.at, b.at, b.normal) - (gap ?? 0)) + between(a.normal, neg(b.normal)), motion: (a, b, gap) => pose(faceTurn(a, b, neg(b.normal)), a.at, scale(b.normal, (gap ?? 0) - offPlane(a.at, b.at, b.normal))) }), // (facing each other, the planes meeting, or the gap apart)
+  row<Plane, Plane>({ id: "level", label: "Level with it", kinds: ["plane", "plane"], offered: "snap", mate: "parallel", off: (a, b) => Math.abs(offPlane(a.at, b.at, b.normal)) + between(a.normal, b.normal), motion: (a, b) => pose(faceTurn(a, b, b.normal), a.at, scale(b.normal, -offPlane(a.at, b.at, b.normal))) }), // (facing the same way, in one plane)
   row<Plane, Plane>({ id: "parallelAt", label: "Parallel", kinds: ["plane", "plane"], offered: "list", mate: "parallel", hasGap: true, off: (a, b, gap) => lineAngle(a.normal, b.normal) + (gap === null ? 0 : Math.abs(Math.abs(offPlane(a.at, b.at, b.normal)) - gap)), motion: (a, b, gap) => { const s = offPlane(a.at, b.at, b.normal); return pose(turnToAngle(a.normal, b.normal, 0), a.at, gap === null ? [0, 0, 0] : scale(b.normal, (s >= 0 ? 1 : -1) * gap - s)); } }), // (only turned, the nearer way; with a number, that far from the plane on the side it is on now)
   row<Plane, Plane>({ id: "centred", label: "Centred", kinds: ["plane", "plane"], offered: "snap", mate: "centred", off: (a, b) => length(across(sub(a.at, b.at), b.normal)), motion: (a, b) => slide(neg(across(sub(a.at, b.at), b.normal))) }), // (only moved, across the other's normal: the middle of the face over the middle of the other)
 ];

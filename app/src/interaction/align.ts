@@ -3,6 +3,7 @@
 // mover's own part, then one move, the body's sketches carried, hard bodies not gone into) but NOTHING is kept: no relation is made here; the lock is the mate, asked for on its own (`dec_hints_place_only`).
 // Each step keeps the row's number (`align`), by which the history names it ("Align: touching").
 import type { Ref } from "../shared/ref.ts";
+import { drawnRef } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { sub, add, scale, dot, cross, length, normalize } from "../math/vec.ts";
 import { eulerXYZ, rowsOf, across, square, without } from "../math/turn.ts";
@@ -102,17 +103,26 @@ export function alignBodiesCommand(scene: Scene, rowId: string, bodies: readonly
   const canon = bodies.map((ref) => canonBody(scene, ref));
   if (!ignoreHard && scene.hard?.length) { // (the bodies that move go together; what stays is what they may run into)
     const moving = canon.filter((_, i) => length(shifts[i]!) >= 1e-9);
-    const into = hardCollision(scene, moving, (ref) => ({ turn: [1, 0, 0, 0, 1, 0, 0, 0, 1], shift: shifts[canon.indexOf(ref)] ?? [0, 0, 0], k: 1 }));
+    const by = (shift: Vec3): Rigid => ({ turn: [1, 0, 0, 0, 1, 0, 0, 0, 1], shift, k: 1 });
+    const stopped = hardCollision(scene, moving, (ref) => by(shifts[canon.indexOf(ref)] ?? [0, 0, 0]));
+    // (the bodies that move are not all moved by the same: each is tried against each other one too, or two that are level along X after it could stand in each other, `in_477`. Seen from one of two bodies
+    // the other moves by the difference of their moves; only that other one is read from the answer, what stays having been tried above)
+    const each = canon.map((_, i) => i).filter((i) => length(shifts[i]!) >= 1e-9);
+    const among = each.flatMap((i) => each.filter((j) => j > i && length(sub(shifts[i]!, shifts[j]!)) >= 1e-9 && hardCollision(scene, [canon[i]!], () => by(sub(shifts[i]!, shifts[j]!))).includes(canon[j]!)).flatMap((j) => [canon[i]!, canon[j]!]));
+    const into = [...new Set([...stopped, ...among])];
     if (into.length) return { why: intoWords(scene, into), into };
   }
   const id = freeStepId(scene);
   const { align } = rowName(row);
-  const commands: Command[] = [];
-  shifts.forEach((v, i) => {
-    if (length(v) < 1e-9) return;
-    commands.push({ type: "addStep", step: { id: `${id}b${i}m`, type: "move", parts: [canon[i]!], params: { axis: 0, value: 0, vx: v[0], vy: v[1], vz: v[2], follow: 1, body: parts[i]!.id!, align } } }); // (named as the steps that put several bodies at their poses are, `mate.ts` `poseCommands`)
-    commands.push(...carrySketches(scene, [], v, [0, 0, 0], 1, parts[i]!.id));
-  });
+  // Each body that moves has its own sketches to carry (what is drawn on its faces). The reducer of a batch carries only for the body of the FIRST move step in it (`operation/commands.ts`, "batch": a sketch on a
+  // face goes with the moves of the body whose face it is), so with several bodies moving, the step of one that carries a sketch and that carrying are a batch of their own inside the one change (still one
+  // history entry, one undo): each is then read with its own body. The planes the carryings make are numbered across the bodies (`carrySketches` names them from the scene alone, the same for each body).
+  const base = nextId(scene, "p");
+  const moves = shifts.flatMap((v, i): { step: Command; carry: Command[] }[] => (length(v) < 1e-9 ? [] : [{
+    step: { type: "addStep", step: { id: `${id}b${i}m`, type: "move", parts: [canon[i]!], params: { axis: 0, value: 0, vx: v[0], vy: v[1], vz: v[2], follow: 1, body: parts[i]!.id!, align } } }, // (named as the steps that put several bodies at their poses are, `mate.ts` `poseCommands`)
+    carry: carrySketches(scene, [], v, [0, 0, 0], 1, parts[i]!.id).map((c, k): Command => (c.type === "transformFigure" ? { ...c, newPlane: drawnRef(`${base}.b${i}k${k}`) } : c)),
+  }]));
+  const commands = moves.flatMap((m): Command[] => (moves.length > 1 && m.carry.length ? [{ type: "batch", commands: [m.step, ...m.carry] }] : [m.step, ...m.carry])); // (one body moving: as it was, flat)
   return { command: { type: "batch", commands } };
 }
 
@@ -170,7 +180,6 @@ function motionSoFar(scene: Scene, body: Ref): Rigid | null {
 const sameMotion = (a: Rigid, b: Rigid): boolean => a.turn.every((x, i) => Math.abs(x - b.turn[i]!) < 1e-9) && a.shift.every((x, i) => Math.abs(x - b.shift[i]!) < 1e-9);
 /** How far from true an entry's row is between its two parts as they stand (mm, or degrees, `AlignRow.off`). */
 const offOf = (e: Aligned): number => { const row = ALIGN_ROWS.find((r) => r.id === e.row); return row && row.kinds[0] === e.a.kind && row.kinds[1] === e.b.kind ? row.off(e.a, e.b, null) : Infinity; };
-const stillSo = (e: Aligned): boolean => offOf(e) <= TRUE_MM;
 /** Whether an entry is as true after something moved as it was before (a drag's snap takes faces a hair off parallel as parallel: such an entry is not undone by a move that changes nothing of it). */
 const noWorse = (after: Aligned, before: Aligned): boolean => offOf(after) <= Math.max(TRUE_MM, offOf(before) + TRUE_MM);
 
@@ -183,7 +192,7 @@ export function alignedAfter(scene: Scene, held: readonly Aligned[], rowId: stri
   if ("why" in r) return null;
   const body = canonBody(scene, r.a.body);
   const made: Aligned = { row: r.row.id, mover: body, target: r.b.body ? canonBody(scene, r.b.body) : r.b.ref, gap: r.row.hasGap ? gap ?? 0 : 0, a: carried(r.a, r.rigid), b: r.b, picked: true };
-  const kept = held.filter((e) => !(e.mover === made.mover && e.target === made.target && e.row === made.row)).map((e) => (e.mover === body ? unstood({ ...e, a: carried(e.a, r.rigid) }) : e.target === body ? unstood({ ...e, b: carried(e.b, r.rigid) }) : e)).filter(stillSo);
+  const kept = held.filter((e) => !(e.mover === made.mover && e.target === made.target && e.row === made.row)).map((e) => (e.mover === body ? [unstood({ ...e, a: carried(e.a, r.rigid) }), e] : e.target === body ? [unstood({ ...e, b: carried(e.b, r.rigid) }), e] : [e, e])).filter(([now, was]) => noWorse(now!, was!)).map(([now]) => now!); // (as true as it was: a drag's snap takes faces a hair off parallel as parallel, and a slide in their plane does not undo that)
   return [...kept, made];
 }
 
@@ -211,10 +220,11 @@ export function snapAligned(scene: Scene, snaps: readonly { row: string; parts: 
  * the body stays where it is). An entry is kept while both its parts are found standing as they were left (so an undo, or a move of either body, forgets it) and a part of its body, or the body, is selected.
  * `late`: the model's answer has not come, so the parts are those of the model before: nothing is looked for yet. `steady`: nothing was selected or let go by this input (names that went with the model do not
  * count); only then is the part that moved, whose name went with the move, put back in the selection under its new name. The same lists are given back when nothing changed.
+ * `also`: bodies that count as selected though the selection does not hold them (those of a Move that is open, whose own drag emptied the selection, `controller.ts`).
  * A body that has moved or turned since its part was last found (a drag along what the alignments leave free, an undo of it): the part is looked for where that motion takes it, and the entry is kept only if
  * its row is still true there, so a slide in the plane keeps "Touching" and a pull off it forgets it (`dec_body_alignment` section 4, rule 1).
  */
-export function settleAligned(scene: Scene, held: readonly Aligned[], selection: readonly Ref[], late: boolean, steady: boolean): { held: readonly Aligned[]; selection: readonly Ref[] } {
+export function settleAligned(scene: Scene, held: readonly Aligned[], selection: readonly Ref[], late: boolean, steady: boolean, also: readonly Ref[] = []): { held: readonly Aligned[]; selection: readonly Ref[] } {
   let sel = selection;
   const unpicked = (e: Aligned): Aligned => { const { picked: _was, ...rest } = e; return rest; };
   const waiting = steady ? held : held.map((e) => (e.picked ? unpicked(e) : e)); // (something else was chosen meanwhile: the selection is the person's)
@@ -233,7 +243,7 @@ export function settleAligned(scene: Scene, held: readonly Aligned[], selection:
     if (e.picked && !sel.includes(a.ref)) sel = [a.ref, ...sel.filter((r) => r !== e.a.ref)]; // (first: the part of the body that moves, `in_229`)
     return a.ref === e.a.ref && b.ref === e.b.ref && !e.picked && !!e.stood && !fa.went && !fb.went ? [e] : [next];
   });
-  const selected = new Set(sel.flatMap((r) => { const p = scene.parts[r]; const own = p && (p.kind === "body" || p.origin === "body") ? bodyOfPart(scene, r) : null; return [...(own ? [own] : []), ...sharersOf(scene, r)].map((b) => canonBody(scene, b)); })); // (a corner or an edge where two bodies meet is one part and names one of them: it is a part of each, so a corner brought onto another's is still its own body's, selected)
+  const selected = new Set([...sel, ...also].flatMap((r) => { const p = scene.parts[r]; const own = p && (p.kind === "body" || p.origin === "body") ? bodyOfPart(scene, r) : null; return [...(own ? [own] : []), ...sharersOf(scene, r)].map((b) => canonBody(scene, b)); })); // (a corner or an edge where two bodies meet is one part and names one of them: it is a part of each, so a corner brought onto another's is still its own body's, selected)
   const kept = found.filter((e, i) => selected.has(e.mover) && (late || !found.some((x, k) => k > i && x.row === e.row && x.a.ref === e.a.ref && x.b.ref === e.b.ref))); // (the same two parts aligned the same way twice, by a bubble and then a drag's snap, or two drags: one entry, the later, so one padlock)
   return { held: kept.length === held.length && kept.every((e, i) => e === held[i]) ? held : kept, selection: sel };
 }

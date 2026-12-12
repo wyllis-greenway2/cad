@@ -198,6 +198,15 @@ export function startAlign(s: AppState): AppState {
   const one = own.length === 1 ? alignPartOf(sc, own[0]!) : null;
   return one?.body ? to([...sel], ALIGN_SECOND, one.ref) : to([], ALIGN_FIRST, null);
 }
+/**
+ * The first pick of Align lives beside the selection (`awaiting.align.mover`): when it is no longer a part of the model (an undo took it away) or no longer selected (a row of the Bodies panel, a box drawn
+ * round other things), it is no pick, and the first click is asked for again in words, so the pill and the line do not say "click where it goes" while the next click is taken as the first, nor is the old
+ * part paired with what is lit now.
+ */
+export function alignAgain(s: AppState): AppState {
+  const mover = s.awaiting?.align?.mover;
+  return !mover || (mover in sceneOf(s.session).parts && selectionOf(s.session).includes(mover)) ? s : say({ ...s, awaiting: alignWait(null) }, ALIGN_FIRST);
+}
 /** A click while Align waits: `under` is what is under the pointer, nearest first. The first that can be aligned is taken; the first pick is kept and lit while the second is clicked. */
 export function pickAlign(s: AppState, under: readonly Ref[]): AppState {
   const a = s.awaiting;

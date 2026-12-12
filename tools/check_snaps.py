@@ -12,6 +12,8 @@ Fails when
     or between whole bodies, has no icon `align:<id>`, or is not in the list of saved names (`SAVED`: the history's name for its steps).
   - a row's lock between two straight edges (`edgeMate`) is no `MateMode` or has no icon; or a row's lock (`mate`, `edgeMate`) is in no entry of the Constraints ring (`inv_suggested_is_in_ring`: what a bubble
     offers to keep can also be made by hand).
+  - a row has an `axisLabel` (Same axis) and `sameAxis` is not in `SAVED`; or a mate of points, lines and planes (`PART_KINDS`, `app/src/operation/mates.ts`) is the lock of no row, or has no icon or no entry
+    of the Constraints ring.
 That every kind of hint is in SNAP_OF is the compiler's check (`Record<Hint["kind"], string>`): `npm run typecheck`.
 """
 import re, sys, pathlib
@@ -90,6 +92,17 @@ for i in sorted(set(a_rows) | b_rows):
     if f"align:{i}" not in icon_keys: bad.append(f"the alignment `{i}` has no icon `align:{i}` in ui/icons.ts")
     if i not in saved: bad.append(f"the alignment `{i}` is not in SAVED (aligntable.ts): the history could not name its steps (append it, never reorder)")
 if re.search(r'axisLabel: "', a_table) and "align:sameAxis" not in icon_keys: bad.append("the alignment named by its `axisLabel` (Same axis) has no icon `align:sameAxis` in ui/icons.ts")
+if re.search(r'axisLabel: "', a_table) and "sameAxis" not in saved: bad.append("a row has an `axisLabel` but `sameAxis` is not in SAVED (aligntable.ts): its steps would be saved as 0 and the history could not name them (`rowName`; append it, never reorder)")
+# a mate of points, lines and planes (`PART_KINDS`, operation/mates.ts; `dec_body_alignment` stage 4) is made with the motion of the row it keeps (`rowOfMate`, interaction/mate.ts `partMateCommand`): one that is
+# the lock of no row would be refused every time with the words for a wrong selection. Each has its row, its icon and its entry of the ring.
+part_modes = re.findall(r'(\w+): \[', mates[mates.index("const PART_KINDS"):].split("\n")[0]) if "const PART_KINDS" in mates else []
+locks = {m.strip('"') for m in a_rows.values()} | set(edge_mates.values())
+for m in part_modes:
+    if m not in modes: bad.append(f"the mate of parts `{m}` (PART_KINDS, operation/mates.ts) is no MateMode")
+    if m not in locks: bad.append(f"the mate of parts `{m}` is the `mate` or `edgeMate` of no row of ALIGN_ROWS (aligntable.ts): it could not be made (`rowOfMate`)")
+    if f"mate:{m}" not in icon_keys: bad.append(f"the mate of parts `mate:{m}` has no icon in ui/icons.ts")
+    if f"mate:{m}" not in in_ring: bad.append(f"the mate of parts `mate:{m}` is in no entry of the Constraints ring (constraintlist.ts, `inv_suggested_is_in_ring`)")
+if len(part_modes) < 6: bad.append("could not read the mates of points, lines and planes (PART_KINDS in operation/mates.ts changed shape: bring this check up to date, do not weaken it)")
 if "align" not in icon_keys: bad.append("the Align tool of the ring has no icon `align` in ui/icons.ts")
 if len(a_rows) < 15 or len(b_rows) < 12 or not saved: bad.append("could not read the table of alignments (aligntable.ts changed shape: bring this check up to date, do not weaken it)")
 

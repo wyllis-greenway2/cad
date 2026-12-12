@@ -6,7 +6,7 @@ import type { Command } from "../../operation/commands.ts";
 import type { Intent } from "../../shared/input.ts";
 import { takeBackLast, scene as sceneOf, selection as selectionOf, run, undoUser, redoUser, clearSelection, goToCursor } from "../session.ts";
 import type { Session } from "../session.ts";
-import { nearCommand, recentCommand, lockCommand, lockAllCommand, lockOffers, LOCK_ALL, OFFER_ALL } from "../suggest.ts";
+import { nearCommand, recentCommand, lockCommand, lockAllCommand, lockId, LOCK_ALL, OFFER_ALL } from "../suggest.ts";
 import { actionsFor, measureAction, refusal } from "../actions.ts";
 import { alignCommand, alignBodiesCommand, alignPair, alignedAfter } from "../align.ts";
 import { CONSTRAINT_ENTRIES, resolveEntry } from "../constraintlist.ts";
@@ -809,20 +809,15 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const cmd = nearCommand(sceneOf(s.session), selectionOf(s.session), id, nearTolMm(s.cam), seenIn(s.cam, sceneOf(s.session), { w: 800, h: 600 }));
     return cmd ? { ...withSession(s, run(s.session, cmd)), menu: null } : closed;
   }
-  if (id === LOCK_ALL) { // "Lock all" (`dec_body_alignment` section 4, rule 2): every alignment that is held and can be kept, kept at once, as one change
-    const sc = sceneOf(s.session), cmd = lockAllCommand(sc, s.aligned);
-    if (!cmd) return closed;
-    const could = new Set(lockOffers(sc, s.aligned).filter((l) => l.id.startsWith("align:lock:")).map((l) => Number(l.id.slice(11))));
-    const done = run(s.session, cmd);
-    const after = sceneOf(done); // (one that could be kept and still can was not made, refused or held by something: it stays, with its own padlock, where its reason is said)
-    return { ...withSession(s, done), menu: null, ...(done.history !== s.session.history ? { aligned: s.aligned.filter((e, k) => !could.has(k) || !!lockCommand(after, e)) } : {}) };
+  // (an alignment whose lock is made stays remembered while its body is selected: its padlock hides by itself, the mate being made (`suggest.ts` `lockOffers`), and is there again when the lock is undone)
+  if (id === LOCK_ALL) { // "Lock all" (`dec_body_alignment` section 4, rule 2): every alignment that is held and can be kept, kept at once, as one change; one that was not made, refused or held by something, keeps its own padlock, where its reason is said
+    const cmd = lockAllCommand(sceneOf(s.session), s.aligned);
+    return cmd ? { ...withSession(s, run(s.session, cmd)), menu: null } : closed;
   }
   if (id.startsWith("align:lock:")) { // the second stage of an alignment's bubble, its padlock (`dec_body_alignment` section 4): the mate that keeps what was applied, made where the faces stand; it is then the mate's own bubble
-    const e = s.aligned[Number(id.slice(11))];
+    const e = s.aligned.find((x) => lockId(x) === id); // (by its own name, not its place in a list that may have shrunk since the bubble was drawn)
     const cmd = e ? lockCommand(sceneOf(s.session), e) : null;
-    if (!cmd) return closed;
-    const done = run(s.session, cmd);
-    return { ...withSession(s, done), menu: null, ...(done.history !== s.session.history ? { aligned: s.aligned.filter((x) => x !== e) } : {}) };
+    return cmd ? { ...withSession(s, run(s.session, cmd)), menu: null } : closed;
   }
   if (id.startsWith("align:")) { // the first stage: a row of the table of alignments made true for what is selected, as move and turn steps; nothing is kept (`dec_body_alignment`, `in_2662`). What was applied is remembered while the body stays selected, for its padlock
     const sc = sceneOf(s.session), sel = selectionOf(s.session), pair = alignPair(sc, sel);
