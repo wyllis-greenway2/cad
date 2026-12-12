@@ -10403,3 +10403,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > these the the answers in order. 1 no key for now, sketch snap should be turned off in settings. What would you bind EFMTKRCL to and would it be what normal cad users are familiar with and expect? Pushing a face past another one I think should cut all the way through. I believe this already works? Should a long press open what menu?
 
 (answers to the AI's list of questions: sketch snap is not given a key, it is to be turned off in the Settings page; a question back about which keys; pushing a face past another should cut all the way through; a question back about what the long press opens. Nothing is built from this yet.)
+
+## in_2661 — 2026-12-12 — directive
+
+> Yes i think start distance on portrait should follow screen shape.  Sure we can reword gear "Made of". I will take your reccomendation there. Okay bind the keys as most cad users expect. Also the key bindings should be changeable under bindings in settings. Okay a face pushed all the way through a body should always just erase the whole body I believe. What do you think? I will take your recommendation on the long press
+
+(answers to the AI's four proposals: the start distance on a portrait screen follows its shape; the gear "Made of" line is reworded as the AI recommends; the letter keys are bound as most CAD users expect and can be changed under the key bindings of the Settings page; a face pushed all the way through a body erases the whole body, and the AI is asked what it thinks; the AI's recommendation on the long press on a bubble (open the same ring) is taken)
