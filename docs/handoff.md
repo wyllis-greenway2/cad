@@ -8072,3 +8072,6 @@ Targeted page checks authorised (`in_2663`: "yes run the targeted page checks"):
 
 ## Handoff 2204
 `in_2667`. Compiled; **not run in a page.** (1) The "Reset step" button is gone from the bar (its handler too): dragging the bar back already rebuilds the part for that place (`needOf`, `in_2648`). (2) Slow recognition: my hold of the step through a turn of the view (`viewHoldMs`, `in_2636`) also held a step whose own action was done (a view lesson is done by turning the view, which sets the hold), so "Got it" came ~1.8 s late. The hold now does not apply once the step's `done` action has been seen. Unchecked in a page: do the orbit, pan and zoom lessons and a drawing step right after a turn, and expect "Got it" at once.
+
+## Handoff 2205
+`in_2668` (no test run; `typecheck` clean in `src/`; not seen in a page). The little world panes did not keep their size on the screen: their drawn shape was made once from the corners of the first frame and never changed (`ui/world/panes.ts`), while the corners the page asked for (`paneCorners` with `gizmoScale`, Handoff 2197) only served the click. The pane is now built at its own size and scaled about the origin each frame by `PaneView.k` (`Frame.panes` carries it), so it matches the axes and the click. Touches the world drawing only.

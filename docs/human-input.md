@@ -10445,3 +10445,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2667 — 2026-12-12 — directive
 > why do we need the reset step button on the tutorial? can't you just reset by dragging back the progress bar? also it is very slow to recognize when you complete a step now, it used to instantly recognize when you completed the requested action
 (asks to drop the Reset step button, the bar being the way back; reports slow recognition of a completed step)
+
+## in_2668 — 2026-12-12 — directive
+
+> okay the world view xyz things stay a constant scale, but their little selection panes do not, can we fix that
