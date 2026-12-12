@@ -196,17 +196,6 @@ export function createLearn(p: LearnParts) {
         } else if (progress.paused) play();
         else progress = { ...progress, paused: true };
       },
-      reset() {
-        // the way out of any state: the practice part for the stage the bar is at is made again, whatever was done to the model
-        const stage = list().find((q) => !progress.learned.includes(q.id) && !progress.skipped.includes(q.id) && q.after.every((a) => progress.learned.includes(a) || progress.skipped.includes(a))) ?? list()[0];
-        if (stage) doSetup(stage, true);
-        progress = { ...progress, paused: false };
-        current = null;
-        thanks = null;
-        review = null;
-        gapUntil = 0;
-        lastActivity = 0;
-      },
       close() {
         closed = true;
         closedFrom = draw.closeAt();
@@ -602,8 +591,8 @@ export function createLearn(p: LearnParts) {
       const back = !!(current && currentSeq && got && got.seq.id === currentSeq.id && got.seq.steps.indexOf(got.step) < currentSeq.steps.indexOf(current));
       if (!back) backSince = null;
       else if (backSince === null) backSince = now;
-      // a step stays through a turn of the view and a moment after (the offer's bubble, a pointed part and the like go while the view moves and come back): it is left only for what the person does, not for what the picture does while it moves
-      const holding = !!current && !thanks && (now - viewMovedAt < L.viewHoldMs || "camera" in (p.state().drag ?? {}));
+      // a step stays through a turn of the view and a moment after (the offer's bubble, a pointed part and the like go while the view moves and come back): it is left only for what the person does, not for what the picture does while it moves (and at once when the step's own action is done: a turn of the view that the step asked for is not held, `in_2667`)
+      const holding = !!current && !thanks && !current.done.some((a) => acted.has(a)) && (now - viewMovedAt < L.viewHoldMs || "camera" in (p.state().drag ?? {}));
       if (current && want?.id !== current.id && !holding && !(back && now - (backSince ?? now) < 600)) {
         if (current.done.some((a) => acted.has(a))) {
           thanks = { lesson: current, until: now + L.thanksMs };

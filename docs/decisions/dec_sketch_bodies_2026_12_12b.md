@@ -3,7 +3,7 @@ id: dec_sketch_bodies_2026_12_12b
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2666
+human_input: in_2668
 date: 2026-12-12
 depends_on:
   - dec_keys_and_pushthrough_2026_12_12: the key bindings page and the snapping setting it built
@@ -11,7 +11,7 @@ depends_on:
 ---
 # Snapping key, no view turn on a figure drag, and the body items
 
-The human answered (`in_2666`). Built, compiled only (no page check was run for these):
+The human answered (`in_2668`). Built, compiled only (no page check was run for these):
 
 - **Snapping on / off has no key** but is an action in Settings, Keyboard (Sketch group): a key given to it toggles snapping and says so (`snap:toggle` in `main.ts`).
 - **A left drag that begins inside a figure of the open sketch does not turn the view** (`handles.ts` `orbitOrCorner`); corners and sides are still dragged, the right button turns the view. The Sketch ring selecting the plane is taken as fixed already by the human; not touched.
@@ -24,4 +24,4 @@ Not built: `bodies-17` (the flush mate; the human believes it fixed, not checked
 
 ## Rationale
 
-Each was answered or asked for by the human (`in_2666`).
+Each was answered or asked for by the human (`in_2668`).

@@ -24,7 +24,6 @@ export interface GuideHandlers {
   /** Close Tutorial */
   close(): void;
   /** the practice part is built again for the step the bar is at (`in_2640`) */
-  reset(): void;
   mark(k: number): void;
   /** the sticker by the ⋯ button: learning is started again */
   restart(): void;
@@ -161,7 +160,6 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   bar.style.cssText = `${FIXED};z-index:1003;top:0;left:0;right:0;height:${BAR_H}px;box-sizing:border-box;padding:0 12px;background:${DARK};color:${TEXT};border-bottom:${EDGE};font:12px ${FONT};box-shadow:${SHADOW};${ROW};gap:14px;display:none;${NO_SELECT}`;
   const closeBtn = document.createElement("div"),
     playBtn = document.createElement("div"),
-    resetBtn = document.createElement("div"),
     envBtn = document.createElement("div"),
     track = document.createElement("div"),
     fillEl = document.createElement("div"),
@@ -176,11 +174,6 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   playBtn.dataset.guide = "pause";
   playBtn.style.cssText = `flex:none;box-sizing:border-box;${ROW};justify-content:center;gap:6px;cursor:pointer;white-space:nowrap;padding:5px 12px;border-radius:12px;background:${PALE};font-weight:600;min-width:128px`;
   playBtn.addEventListener("click", () => on.pause());
-  resetBtn.dataset.guide = "reset";
-  resetBtn.textContent = "Reset step";
-  resetBtn.title = "Build the practice part again for this step, so nothing you did can leave you stuck";
-  resetBtn.style.cssText = playBtn.style.cssText;
-  resetBtn.addEventListener("click", () => on.reset());
   envBtn.dataset.guide = "env";
   envBtn.style.cssText = `${BTN}${ROW};justify-content:center;gap:6px;cursor:pointer;white-space:nowrap;padding:5px 9px;border-radius:12px;background:${PALE}`;
   envBtn.title = "How you work with the app: change it";
@@ -192,7 +185,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   handle.style.cssText = `position:absolute;top:4px;width:16px;height:16px;margin-left:-8px;border-radius:8px;background:#fff;border:1px solid ${L.blue};box-shadow:0 1px 4px rgba(0,0,0,.25);box-sizing:border-box`;
   tip.style.cssText = `${FIXED};padding:3px 8px;border-radius:8px;background:#fff;border:${EDGE};color:${TEXT};box-shadow:${SHADOW};font:11px ${FONT};white-space:nowrap;pointer-events:none;display:none;z-index:1004`;
   track.append(rail, fillEl, handle);
-  bar.append(closeBtn, playBtn, resetBtn, track, envBtn);
+  bar.append(closeBtn, playBtn, track, envBtn);
   stop(bar);
   host.append(bar, tip);
   envBtn.addEventListener("click", () => on.changeEnv());

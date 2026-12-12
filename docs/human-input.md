@@ -10442,7 +10442,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > do you think we should build the not built stuff?
 (asks about what `dec_body_alignment`'s section "Built" lists as not built; answered in chat: not before a testing session, then the typed gap and the swap first; nothing decided)
 
-## in_2666 — 2026-12-12 — directive
+## in_2667 — 2026-12-12 — directive
+> why do we need the reset step button on the tutorial? can't you just reset by dragging back the progress bar? also it is very slow to recognize when you complete a step now, it used to instantly recognize when you completed the requested action
+(asks to drop the Reset step button, the bar being the way back; reports slow recognition of a completed step)
+
+## in_2668 — 2026-12-12 — directive
 
 > Lets have no key for snapping off, but it can be set with key bindings in settings. No view shouldn't turn when you click and drag sketch parts, I think we fixed the offset losing the sketch problem already. Lets fix all the body problems, except the flush mate, I think we already fixed that
 
