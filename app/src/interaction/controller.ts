@@ -122,7 +122,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   if (next.tool) { // (a tool on another plane than the one the cut is along takes the cut to its plane: the cut follows what is being drawn on, `in_1377`)
     const on = planeCutOf(next, planeOfTool(next), false);
     const same = (a: { centre: Vec3; n: Vec3 }, b: { centre: Vec3; n: Vec3 }) => Math.abs(dot(a.n, b.n)) > 1 - 1e-6 && Math.abs(dot(sub(a.centre, b.centre), b.n)) < 1e-4;
-    if (on && (!next.sketchOn || !same(next.sketchOn, on))) next = { ...next, sketchOn: !next.sketchOn || next.sketchOn.off ? { ...on, off: true } : on }; // (the view is not cut by default, `in_2143`; the choice of the cut icon is kept, `in_1378`)
+    if (on && (!next.sketchOn || !same(next.sketchOn, on))) { const from = next.sketchOn && same(next.sketchOn, on) ? next.sketchOn.from : next.session.history.cursor; next = { ...next, sketchOn: !next.sketchOn || next.sketchOn.off ? { ...on, off: true, from } : { ...on, from } }; } // (the view is not cut by default, `in_2143`; the choice of the cut icon is kept, `in_1378`)
   }
   if (next.sketchOn && !(next.sketchOn.ref in sceneOf(next.session).parts)) next = { ...next, sketchOn: null }; // (the plane is gone: undone or deleted)
   // making a body ends the sketch (`in_1936`, `in_1938`): when an extrude, a push / pull, a revolve, a loft or a sweep begins, sketch mode, its plane and its cut go. The cut is for seeing the plane that is drawn

@@ -245,6 +245,9 @@ export function receiverProblem(kind: ReceiverKind, size: FastenerSize, fit: Cle
   if (kind === "nutPocket" && depth <= nutTrap(size).depth) return `the nut pocket is ${nutTrap(size).depth} mm deep: the hole through must be deeper than that`;
   return null;
 }
+const RECEIVER_WORDS: Record<ReceiverKind, string> = { clearance: "Clearance hole", countersunk: "Countersunk hole", counterbore: "Counterbore hole", tapped: "Tapped hole", nutPocket: "Nut pocket hole", drillTap: "Tap drill hole" };
+/** What the History list calls the step that cuts a receiver ("Clearance hole M3"), and what a second Cut at the same place is known by (`inspect-fastener-holes-anonymous-history`). */
+export const receiverLabel = (kind: ReceiverKind, size: FastenerSize): string => `${RECEIVER_WORDS[kind]} ${size}`;
 /** The steps that cut a receiver into a body at a spot on a face; `depth` is how far the hole goes (a pocket's own depth is the nut's thickness). */
 export function receiverSteps(kind: ReceiverKind, size: FastenerSize, fit: ClearanceFit, depth: number, spot: FaceSpot, engagement?: number, drill?: number, washer = false): PartSteps {
   const n = cross3(spot.u, spot.v);
@@ -260,7 +263,7 @@ export function receiverSteps(kind: ReceiverKind, size: FastenerSize, fit: Clear
     return { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: false, at: spot.centre, u: t, v: out } }; // (not an infinite plane: that is a world plane, hit anywhere and drawn across the whole view; this one only holds the hole's side view)
   });
   steps.push((s) => { const r = drawChain(s, axisPlane!, receiverProfile(kind, size, fit, depth, engagement, drill, washer).map(([x, y]) => along(along(spot.centre, t, x), out, y)), true); outline = r.lines; return r.command; });
-  steps.push((s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "revolve", parts: outline, params: { ...figureParams([{ outer: outline, holes: [] }]), mode: "cut", angle: 360, advance: 0, ax: spot.centre[0], ay: spot.centre[1], az: spot.centre[2], dx: out[0], dy: out[1], dz: out[2] } } }));
+  steps.push((s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "revolve", parts: outline, params: { ...figureParams([{ outer: outline, holes: [] }]), label: receiverLabel(kind, size), mode: "cut", angle: 360, advance: 0, ax: spot.centre[0], ay: spot.centre[1], az: spot.centre[2], dx: out[0], dy: out[1], dz: out[2] } } }));
   if (kind === "nutPocket") {
     const trap = nutTrap(size);
     let hex: Ref[] = [];

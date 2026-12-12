@@ -180,7 +180,7 @@ export function doPlaneNew(s: AppState, cutting: boolean): AppState {
   const ref = drawnRef(nextId(sc, "p"));
   const g = planeFrom(centre, normal, extent);
   const session = run(s.session, { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: true, section: true, cut: cutting, extent, ...g } });
-  return select({ ...s, menu: null, session: { ...session, message: cutting ? "sliced: the half nearer you is not drawn (nothing is cut); the icon on the plane goes through its modes; deselect it and it stays as a plane in the part" : "a plane: the icon on it goes through its modes (cuts one way, the other, does not cut, invisible)" } }, [ref]);
+  return select({ ...s, menu: null, session: { ...session, message: cutting ? "sliced: the half nearer you is not drawn (nothing is cut); the bar below turns the cut off; click the plane's edge to choose it again, and when it is not chosen it stays as a plane in the part" : "a plane: the bar below turns its cut on or off; click its edge to choose it again" } }, [ref]);
 }
 
 /** The plane put at a new middle and normal: one step. */

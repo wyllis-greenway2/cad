@@ -29,20 +29,23 @@ const len = (v: unknown): string => `${lengthText(Number(v))} ${unitName("mm")}`
 const stepOfCommand = (c: { type: string; step?: unknown; commands?: readonly unknown[] }): Step | null => (c.type === "addStep" ? (c.step as Step) : c.type === "batch" ? ((c.commands ?? []) as { type: string }[]).map((x) => stepOfCommand(x)).find((x) => !!x) ?? null : null);
 /** A turn or a move that an alignment made (`dec_body_alignment`, `in_2662`): it is named for the relation, as the bubble that made it is ("Align: touching"); every step of the one alignment says the same. */
 const alignName = (st: Step): string | null => { const words = st.params.align !== undefined ? alignWords(Number(st.params.align)) : null; return words ? `Align: ${words}` : null; };
-function stepLabel(st: Step): string {
+/** The number of a step after its name ("Fillet 2 mm"): what tells two of a kind apart in the list (`history-row-order-and-names`); nothing when the step has no number. */
+const numberOf = (v: unknown, unit: string): string => { const n = Math.abs(Number(v)); return v !== undefined && v !== "" && Number.isFinite(n) && n > 0 ? ` ${Math.round(n * 1e3) / 1e3}${unit === "°" ? "°" : ` ${unit}`}` : ""; };
+export function stepLabel(st: Step): string {
   const p = st.params;
+  if (typeof p.label === "string" && p.label) return p.label; // (a step that has a name of its own: the holes of the fastener tool, `inspect-fastener-holes-anonymous-history`)
   // only the name of the operation (`in_2198`): its numbers are in the pencil
   switch (st.type) {
-    case "extrude": return "Extrude";
-    case "hollow": return "Hollow";
+    case "extrude": return `Extrude${numberOf(p.depth, "mm")}`;
+    case "hollow": return `Hollow${numberOf(p.thickness, "mm")}`;
     case "pattern": return p.mode === "mirror" ? "Mirror copy" : p.mode === "circular" ? "Circular repeat" : "Linear repeat";
     case "sweep": return "Sweep";
     case "importMesh": return `Import ${String(p.name ?? "mesh")} (mesh)`;
     case "import": return `Import ${String(p.name ?? "STEP file")}`;
     case "loft": return p.ruled ? "Loft (ruled)" : "Loft";
-    case "revolve": return Number(p.advance ?? 0) ? "Spiral" : "Revolve";
-    case "pushPull": return "Push / pull";
-    case "edgeMod": return p.mode === "chamfer" ? "Chamfer" : "Fillet";
+    case "revolve": return `${Number(p.advance ?? 0) ? "Spiral" : "Revolve"}${numberOf(p.angle, "°")}`;
+    case "pushPull": return `Push / pull${numberOf(p.depth, "mm")}`;
+    case "edgeMod": return `${p.mode === "chamfer" ? "Chamfer" : "Fillet"}${numberOf(p.value, "mm")}`;
     case "sewBodies": return "Join pieces of a gear";
     case "chamferBody": return "Gear edge chamfer";
     case "toothChamfer": return "Tooth chamfer";
@@ -224,7 +227,7 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
       ];
       // each sketch is a row of its own before the first step made from it, with its eye; one that two steps use is listed once (`dec_normal_cad_sketches` stage 7, `in_1972`)
       const before = sketchesOfStep(scene, st).filter((k) => !listed.has(k)).flatMap((k): PanelRow[] => { listed.add(k); return sketchRow(k, eyeOn(k), true); });
-      const [stepRow, ...made] = withBodies(scene, { id: st.id, label: stepLabel(st), active: false, removable: atEnd || !!history.inserting, current: !atEnd && i === scene.steps.length - 1, ...(st.type === "pattern" ? { edit: true } : {}), ...(st.type === "extrude" && !sketchesOfStep(scene, st).length ? { sketch: shown === st.id } : {}), ...(errors[st.id] ? { error: errors[st.id] } : {}), ...(fields.length ? { fields, open: editing === st.id } : {}) }, selection, hiddenBodies);
+      const [stepRow, ...made] = withBodies(scene, { id: st.id, label: scene.names?.[st.id] ?? stepLabel(st), rename: st.id, active: false, removable: atEnd || !!history.inserting, current: !atEnd && i === scene.steps.length - 1, ...(st.type === "pattern" ? { edit: true } : {}), ...(st.type === "extrude" && !sketchesOfStep(scene, st).length ? { sketch: shown === st.id } : {}), ...(errors[st.id] ? { error: errors[st.id] } : {}), ...(fields.length ? { fields, open: editing === st.id } : {}) }, selection, hiddenBodies);
       return [...before, stepRow!, ...kids, ...made];
     }),
     // (the sketches no step is made from yet: after the steps, in the order they were begun; they are in view, so they have no eye)

@@ -511,6 +511,8 @@ function continueNote(s: AppState): Notice | null {
   }
   if (s.tool || s.op || s.drag || s.repeat || s.picking || s.awaiting) return null;
   const sc = sceneOf(s.session), sel = selectionOf(s.session);
+  const secNow = sectionNow(s), secPart = secNow ? sc.parts[secNow.ref] : undefined;
+  if (secNow && secPart?.kind === "plane") return { kind: "status", text: secPart.cut ? "This plane cuts the view: the half nearer you is not drawn (nothing is cut)" : "This plane does not cut the view", action: { label: secPart.cut ? "Stop cutting" : "Cut the view", title: "Turn the cut of this plane on or off", intent: { type: "runAction", id: "section:cut" } } };
   const openId = s.sketchOn ? s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null : null;
   const planeWords = (plane: string) => (plane.startsWith("w/") ? `the ${plane.slice(2)} plane` : "a plane");
   // (an enclosed region has no sketch of its own: when the sides of it are all of one sketch, that is the one offered, `in_2164`)

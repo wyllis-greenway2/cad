@@ -99,6 +99,8 @@ import { createTouchCursor } from "./ui/touchcursor.ts";
 import { createCutParts } from "./ui/cutparts.ts";
 import { createBubbles } from "./ui/bubbles.ts";
 import { installTouchTips } from "./ui/tips.ts";
+import { goneLines, changeWords } from "./interaction/undoghost.ts";
+import { stepLabel as stepLabelOf } from "./interaction/panels.ts";
 
 const host = document.getElementById("view")!;
 const statusEl = document.getElementById("status")!;
@@ -687,6 +689,7 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "cancelWork") engine.cancel?.(); // (stops the kernel's job and what waits; the step is taken back by the escape below, `dec_work_limits_hold`)
   if (!state) return; // (input before the page has started: there is no state to apply it to yet)
   if (hardware && i.type === "typed" && /^[0-9.,+*/()\-]$/.test(i.key)) return; // (the fastener panel is open: a number typed outside its boxes is not for the face selected, `in_2582`)
+  const undoFrom = i.type === "undo" || i.type === "redo" ? scene(state.session) : null; // (what an undo or a redo changed is shown and said, `in_2670`)
   const tried = sections.attempt(() => reduce(state, i, env()));
   if (!tried.ok) { // a wheel whose sections are not worked out yet: they are worked out in a thread of their own and the same thing is done again (`in_899`)
     say("working out the wheel… (Esc cancels)");
@@ -694,6 +697,15 @@ function dispatch(i: Intent, again = false) {
     return;
   }
   state = tried.value;
+  if (undoFrom) {
+    const after = scene(state.session);
+    if (after !== undoFrom) {
+      const undoing = i.type === "undo";
+      const said = `${undoing ? "Undid" : "Redid"}: ${changeWords(undoFrom, after, stepLabelOf, undoing)}`;
+      state = { ...state, session: { ...state.session, message: said } };
+      view.setUndoGhost(undoing ? goneLines(undoFrom, after) : null, performance.now());
+    }
+  }
   recognizer.setDrawing(!!state.tool, state.cam.straight); // (with a sketch tool in hand a click that wanders is still a click: up to the drag that would leave a straight view, `in_463`)
   if (i.type === "menu") {
     // the ⋯ button opens the settings and options; a right click or a long press opens the ring of operations round the pointer (`in_133`)
@@ -913,6 +925,7 @@ function frame(now: number) {
     view.setPreview(f.preview, state.cam);
     sketchFading = view.fadeTick(now, f.fadeHold);
     if (view.bodyFadeTick(now)) sketchFading = true; // (a body just hidden or shown, `in_2005`)
+    if (view.undoGhostTick(now)) sketchFading = true; // (what an undo took away, red and fading, `in_2670`)
     if (view.pullFadeTick(now)) sketchFading = true; // (the last kernel answer's body fading over the new one while a face is pulled, `in_2554`)
     view.setGizmo(f.gizmo, state.cam);
     panesFading = view.setPanes(f.panes);

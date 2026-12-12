@@ -1,0 +1,57 @@
+// What an undo or a redo changed, so it can be seen and said (`in_2670`): undo and redo always walk the history, and some steps change nothing that is drawn (a sketch's plane, a figure hidden by its body). The
+// parts an undo took away are drawn once more, red, fading out (as the bubbles of a deleted constraint are); the message says what was undone. Pure: scenes in, words and polylines out.
+import type { Scene, Step } from "../operation/scene.ts";
+import type { Part } from "../operation/part.ts";
+import type { Vec3 } from "../math/vec.ts";
+import { add, scale, cross, normalize, sub } from "../math/vec.ts";
+
+const ring = (c: Vec3, r: number, n: Vec3): Vec3[] => {
+  const nn = normalize(n);
+  const a = Math.abs(nn[0]) < 0.9 ? ([1, 0, 0] as Vec3) : ([0, 1, 0] as Vec3);
+  const u = normalize(cross(nn, a)), v = cross(nn, u);
+  return Array.from({ length: 49 }, (_, i) => { const t = (i / 48) * 2 * Math.PI; return add(c, add(scale(u, r * Math.cos(t)), scale(v, r * Math.sin(t)))) as Vec3; });
+};
+const boxLines = (lo: Vec3, hi: Vec3): Vec3[][] => {
+  const p = (x: number, y: number, z: number): Vec3 => [x ? hi[0] : lo[0], y ? hi[1] : lo[1], z ? hi[2] : lo[2]];
+  const out: Vec3[][] = [];
+  for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { out.push([p(0, a, b), p(1, a, b)], [p(a, 0, b), p(a, 1, b)], [p(a, b, 0), p(a, b, 1)]); }
+  return out;
+};
+
+/** The polylines that stand for the parts `before` has and `after` has not: lines and arcs as straight ends, circles, the outline of a plane, the box of a body, a corner as a small cross. */
+export function goneLines(before: Scene, after: Scene): Vec3[][] {
+  const out: Vec3[][] = [];
+  const at = (r: string | undefined): Vec3 | null => { const q = r ? before.parts[r as never] : undefined; return q?.kind === "corner" ? q.at : null; };
+  for (const p of Object.values(before.parts) as Part[]) {
+    if (p.ref in after.parts || out.length > 400) continue;
+    if (p.kind === "line" && p.origin === "drawn" && !p.derived) { const [a, b] = [at(p.a), at(p.b)]; if (a && b) out.push([a, b]); }
+    else if (p.kind === "circle" && p.origin === "drawn" && !p.derived) {
+      const c = at(p.center), pl = p.plane ? before.parts[p.plane] : undefined;
+      if (c && pl?.kind === "plane") out.push(ring(c, p.radius, cross(pl.u, pl.v)));
+    } else if (p.kind === "plane" && p.origin === "drawn") {
+      const e = p.extent ?? 20, [u, v] = [scale(p.u, e), scale(p.v, e)];
+      out.push([p.at, add(p.at, u), add(add(p.at, u), v), add(p.at, v), p.at] as Vec3[]);
+    } else if (p.kind === "body" && p.bbox) out.push(...boxLines(p.bbox.min, p.bbox.max));
+    else if (p.kind === "corner" && p.origin === "drawn" && !p.derived && !Object.values(before.parts).some((q) => q.kind === "line" && (q.a === p.ref || q.b === p.ref))) {
+      const d = 0.8; out.push([sub(p.at, [d, 0, 0]) as Vec3, add(p.at, [d, 0, 0]) as Vec3], [sub(p.at, [0, d, 0]) as Vec3, add(p.at, [0, d, 0]) as Vec3]);
+    }
+  }
+  return out;
+}
+
+const plural = (n: number, w: string): string => `${n} ${w}${n === 1 ? "" : "s"}`;
+/** What changed, in words: the steps that were taken away or put back by their names, else the drawn things. */
+export function changeWords(before: Scene, after: Scene, label: (st: Step) => string, undoing: boolean): string {
+  const [gone, came] = undoing ? [before, after] : [after, before]; // (gone: the scene that has more)
+  const ids = new Set(came.steps.map((s) => s.id));
+  const steps = gone.steps.filter((s) => !ids.has(s.id));
+  if (steps.length) return steps.length <= 3 ? steps.map(label).join(", ") : `${plural(steps.length, "step")}`;
+  const kinds = new Map<string, number>();
+  for (const p of Object.values(gone.parts) as Part[]) {
+    if (p.ref in came.parts || p.origin !== "drawn" || (p.kind !== "line" && p.kind !== "circle" && p.kind !== "plane" && p.kind !== "corner") || (p as { derived?: boolean }).derived) continue;
+    const w = p.kind === "plane" ? "plane" : p.kind === "corner" ? "point" : p.kind;
+    kinds.set(w, (kinds.get(w) ?? 0) + 1);
+  }
+  if (kinds.size) return [...kinds].map(([w, n]) => plural(n, w)).join(", ");
+  return "a change";
+}

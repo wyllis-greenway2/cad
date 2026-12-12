@@ -124,7 +124,7 @@ function roomIn(outline: Path): number {
  * must not be a loop with no room), with the spacing made wide enough that no two heads touch (fewer holes when they are too cramped, the asked spacing or number kept when it fits); when the face has no room for a loop, one line along its middle.
  * `headR` is the radius the head, the countersink or the pocket takes at the surface; the inset asked for in `rules` is the one preferred.
  */
-export function autoRows(surf: RowSurface, rules: Rules, count: number, gap: number, headR: number, dia = 4): Result<RowsMade> {
+function autoRowsCore(surf: RowSurface, rules: Rules, count: number, gap: number, headR: number, dia = 4): Result<RowsMade> {
   const minInset = headR + 1.5; // (the edge of the head to the edge of the face: a couple of printed perimeters)
   const minSp = 2 * headR + 2; // (the heads' edges 2 mm apart)
   const pref = rules.offset ?? 10;
@@ -198,4 +198,13 @@ export function autoRows(surf: RowSurface, rules: Rules, count: number, gap: num
   }
   const m = withNote(fitSpacing("midline", 0, ["ignore"]), (n) => `one line along the middle: the face has no room for a loop of ${rd(headR * 2)} mm heads (${n.places.length} hole${n.places.length === 1 ? "" : "s"})`, 0);
   return m ?? err(`there is no room on this face for ${Math.round(headR * 20) / 10} mm heads`);
+}
+
+/** `autoRows`, and when the spacing asked for is under the least the heads allow (or is not above 0) it says so: "Limit of 10 mm before invalid geometry" (`inspect-silent-invalid-numbers`, `in_2670`). */
+export function autoRows(surf: RowSurface, rules: Rules, count: number, gap: number, headR: number, dia = 4): Result<RowsMade> {
+  const r = autoRowsCore(surf, rules, count, gap, headR, dia);
+  const minSp = 2 * headR + 2;
+  if (!r.ok || rules.spacing.by !== "distance" || rules.spacing.distance >= minSp - 1e-9) return r;
+  const lim = `Limit of ${Math.round(minSp * 100) / 100} mm before invalid geometry: the spacing asked for (${rules.spacing.distance} mm) is raised to it`;
+  return ok({ ...r.value, auto: r.value.auto ? `${lim}. ${r.value.auto}` : lim });
 }

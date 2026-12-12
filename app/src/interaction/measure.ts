@@ -179,7 +179,12 @@ function measureReportMm(scene: Scene, selection: readonly Ref[]): MeasureSectio
   const picked = (k: string) => sel.filter((r) => kindOf(r) === k && !(scene.parts[r]!.origin === "world"));
   const bodyRefs = picked("body");
   const faces = sel.filter((r) => scene.parts[r]!.kind === "plane" && scene.parts[r]!.origin === "body");
-  const edges = picked("line");
+  const edges0 = picked("line");
+  // the two halves of one rim are one circle (`inspect-circle-edge-two-halves`): measured as one, its length the two halves together
+  const twinOf = (r: Ref): Ref | undefined => { const q = scene.parts[r]; return q?.kind === "line" ? q.twin : undefined; };
+  const halves = new Map<Ref, Ref>();
+  for (const r of edges0) { const t = twinOf(r); if (t && edges0.includes(t) && !halves.has(t)) halves.set(r, t); }
+  const edges = edges0.filter((r) => ![...halves.values()].includes(r));
   const corners = picked("corner").filter((r) => !(scene.parts[r] as { derived?: boolean }).derived);
   if (bodyRefs.length === 2) { const c = clearanceBetween(scene, bodyRefs[0]!, bodyRefs[1]!); out.push({ title: "Between the two bodies", lines: [{ label: c?.kind === "overlap" ? "Overlap" : "Nearest", value: clearanceWords(c, scene) }, ...(c?.kind === "overlap" ? [overlapLine(scene, bodyRefs[0]!, bodyRefs[1]!)] : []), ...(c?.kind === "distance" ? [{ label: "Measured on", value: "the surfaces as drawn (the true surface of a round face is a few hundredths of a millimetre nearer than its mesh)" }] : [])] }); }
   bodyRefs.slice(0, 4).forEach((r) => out.push(bodySection(scene, scene.parts[r] as Extract<Part, { kind: "body" }>, `Body ${all.findIndex((b) => b.ref === r) + 1}`)));
@@ -221,7 +226,12 @@ function measureReportMm(scene: Scene, selection: readonly Ref[]): MeasureSectio
     const area = faces.reduce((s, r) => s + areaOf(scene, scene.parts[r]!), 0);
     out.push({ title: `${faces.length} faces`, lines: [{ label: "Area together", value: `${r2(area)} mm²` }] });
   }
-  if (edges.length > 0 && edges.length <= 2) edges.forEach((r, i) => out.push(edgeSection(scene, scene.parts[r] as Line, edges.length === 2 ? `Edge ${i + 1}` : "Edge")));
+  if (edges.length > 0 && edges.length <= 2) edges.forEach((r, i) => {
+    const sec = edgeSection(scene, scene.parts[r] as Line, halves.has(r) ? (edges.length === 2 ? `Circle edge ${i + 1}` : "Circle edge") : edges.length === 2 ? `Edge ${i + 1}` : "Edge");
+    const t = halves.get(r);
+    if (t) { const l2 = edgeLength(scene, scene.parts[t] as Line), l1 = edgeLength(scene, scene.parts[r] as Line); const row = sec.lines.find((x) => x.label === "Length along it"); if (row && l1 !== null && l2 !== null) { row.label = "Length round it"; row.value = mm(l1 + l2); } }
+    out.push(sec);
+  });
   if (edges.length === 2) {
     const [a, b] = [scene.parts[edges[0]!] as Line, scene.parts[edges[1]!] as Line];
     const [da, db, ma, mb] = [edgeDir(scene, a), edgeDir(scene, b), midOf(scene, a), midOf(scene, b)];
