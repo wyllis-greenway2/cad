@@ -10285,3 +10285,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2634 — 2026-12-12 — approval
 > okay do items 1 and 2 together
 (go-ahead for items 1 and 2 of the AI's last message: the three partly fixed majors, history-oversize-fillet-after-edit-is-silent, history-parameters-cannot-drive-steps and gaps-06, and the camera minors camera-03, camera-04 and camera-06)
+
+## in_2635 — 2026-12-12 — directive
+> okay that seems to work, now it still starts the app with the tutorial in play mode not paused. Also when I rotate the world view when it is in the step prompting to apply the concentric constraint, it stops the prompts. Can we check all our steps and make sure they are stable even if the user moves the camera or goes 3d? and can we code these to reuse the same mechanisms so they all behave the same? The others dont vanish in 3d but this one does and it smells like duplicate code

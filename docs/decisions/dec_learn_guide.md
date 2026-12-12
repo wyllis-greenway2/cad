@@ -3,7 +3,7 @@ id: dec_learn_guide
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2579, in_2623, in_2626, in_2629, in_2631
+human_input: in_2579, in_2623, in_2626, in_2629, in_2631, in_2635
 date: 2026-12-11
 depends_on:
   - dec_three_surfaces: the guide's tag is a notice-style pill (the dark pill of the page's notices) and the real ring it teaches is the ring of that entry
@@ -50,3 +50,6 @@ The bar has **Close Tutorial**, then an icon-only **play / pause** button, the d
 ## Start lesson / Pause lesson, opened paused, the notice on closing (`in_2629`)
 
 The play button has its icon and a word: **Pause lesson** while it plays, **Start lesson** while paused. The page opens with the tutorial paused (the bar is there; the tags and animations wait for Start lesson). Closing the tutorial (the bar's button or the ⋯ row) brings back the notice that flies from the Close button to the ⋯ button and says **Tutorial closed** with **Open tutorial**. The pause icon of the whole app has its two bars further apart.
+
+### The step on show is held through the view (`in_2635`)
+The page opens paused whatever turned the guide on. A step on show is kept while the view is turned, moved or zoomed and for `viewHoldMs` after, whatever the picture does meanwhile (the app hides its offer bubbles while the view is dragged); it is left only for what the person does.

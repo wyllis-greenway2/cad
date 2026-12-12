@@ -56,10 +56,10 @@ function circleAt(c: Vec3, n: Vec3, r: number): Vec3[] {
 export function createLearn(p: LearnParts) {
   const params = new URLSearchParams(location.search);
   let progress: Progress = params.get("learn") === "reset" ? fresh() : load(p.storage.get(L.storageKey));
-  if (progress.on) progress = { ...progress, paused: true }; // (the page opens with the lesson paused: the bar is there, the tags and animations wait for Start lesson, `in_2629`)
   // `?learn=off` and `?learn=on` say it outright; a page driven by a script (the page checks) has the guide off unless it asks for it, so the card and the tags are not in front of what the script clicks
   if (params.get("learn") === "off" || (navigator.webdriver === true && params.get("learn") !== "on" && params.get("learn") !== "reset")) progress = { ...progress, on: false };
   else if (params.get("learn") === "on") progress = { ...progress, on: true };
+  if (progress.on) progress = { ...progress, paused: true }; // (the page opens with the lesson paused, however it came to be on (saved so, `?learn=on`, a fresh start): the bar is there, the tags and animations wait for Start lesson, `in_2629`, `in_2634`)
   let saved = progress,
     prev: Facts | null = null,
     current: Lesson | null = null,
@@ -71,6 +71,7 @@ export function createLearn(p: LearnParts) {
     thanks: { lesson: Lesson; until: number } | null = null,
     gapUntil = 0,
     lastActivity = 0,
+    viewMovedAt = -1e9, // (the last time the person turned, moved or zoomed the view: the step on show is held through it and a moment after, `in_2634`)
     down = false,
     asking = false,
     quiet = false, // (the guide is acting itself: what it does is not counted as the person's)
@@ -474,13 +475,16 @@ export function createLearn(p: LearnParts) {
     tap(i: Intent): void {
       if (quiet) return;
       if (i.type === "orbit") {
+        viewMovedAt = performance.now();
         orbit += Math.hypot(i.dx, i.dy);
         const d = p.state().drag;
         if (orbit > L.scrollPx && (!d || "camera" in d)) did("view.orbit");
       } else if (i.type === "pan") {
+        viewMovedAt = performance.now();
         pan += Math.hypot(i.dx, i.dy);
         if (pan > L.scrollPx) did("view.pan");
       } else if (i.type === "zoom") {
+        viewMovedAt = performance.now();
         zoom += Math.abs(Math.log(i.factor));
         if (zoom > L.zoomLog) did("view.zoom");
       } else if (i.type === "undo") did("undo.used");
@@ -567,7 +571,9 @@ export function createLearn(p: LearnParts) {
       const back = !!(current && currentSeq && got && got.seq.id === currentSeq.id && got.seq.steps.indexOf(got.step) < currentSeq.steps.indexOf(current));
       if (!back) backSince = null;
       else if (backSince === null) backSince = now;
-      if (current && want?.id !== current.id && !(back && now - (backSince ?? now) < 600)) {
+      // a step stays through a turn of the view and a moment after (the offer's bubble, a pointed part and the like go while the view moves and come back): it is left only for what the person does, not for what the picture does while it moves
+      const holding = !!current && !thanks && (now - viewMovedAt < L.viewHoldMs || "camera" in (p.state().drag ?? {}));
+      if (current && want?.id !== current.id && !holding && !(back && now - (backSince ?? now) < 600)) {
         if (current.done.some((a) => acted.has(a))) {
           thanks = { lesson: current, until: now + L.thanksMs };
           gapUntil = thanks.until + L.afterDoneMs;
