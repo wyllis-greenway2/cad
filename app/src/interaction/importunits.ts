@@ -1,4 +1,4 @@
-// What units a file to import says it is in, when it says (`in_2658`): read from the bytes, so the import dialog can open with the right units already chosen. A format that has no units of its own
+// What units a file to import says it is in, when it says (`in_2664`): read from the bytes, so the import dialog can open with the right units already chosen. A format that has no units of its own
 // (STL, OBJ, BREP) gives null. Pure: bytes in, a unit out.
 export type Unit = "mm" | "cm" | "in" | "m";
 export const UNIT_NAMES: Record<Unit, string> = { mm: "millimetres", cm: "centimetres", in: "inches", m: "metres" };

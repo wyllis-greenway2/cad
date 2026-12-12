@@ -55,7 +55,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
   const NS = "http://www.w3.org/2000/svg";
   const pointer = document.createElementNS(NS, "svg");
   pointer.setAttribute("style", "position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;overflow:visible;display:none");
-  // one dashed arrow for every bubble that stands off its spot, not only the one pointed at (`in_2658`): the bubbles stand further out and each points in to its spot; the pointed one is drawn fully, the others lighter
+  // one dashed arrow for every bubble that stands off its spot, not only the one pointed at (`in_2664`): the bubbles stand further out and each points in to its spot; the pointed one is drawn fully, the others lighter
   const arrows: { shaft: SVGLineElement; tip: SVGPolylineElement }[] = [];
   const arrowOf = (k: number) => {
     let a = arrows[k];

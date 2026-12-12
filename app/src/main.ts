@@ -254,7 +254,7 @@ const hintIcons = createHints(document.body);
 const autosave = createAutosave(typeof localStorage === "undefined" ? null : localStorage); // (a copy of the project as it is worked, and of the session before: a crash does not lose it, `in_997`)
 const projects = createProjects({ local: openBrowserStore(), notice: (m) => say(m) }); // (every edit is written to a store of projects, one id each; a server's store plugs in as `remote`, `dec_save_on_every_edit`)
 const saveSign = document.createElement("div"); saveSign.className = "savesign"; // (one small word of where the work stands: saved, saving, waiting for the connection)
-saveSign.style.cssText = "position:absolute;right:16px;top:6px;font:11px system-ui,sans-serif;color:#5a5f66;opacity:.75;pointer-events:none;white-space:nowrap"; // (in the full width bar at the bottom, where the words are, at its right end, `in_2659`)
+saveSign.style.cssText = "position:absolute;right:16px;top:6px;font:11px system-ui,sans-serif;color:#5a5f66;opacity:.75;pointer-events:none;white-space:nowrap"; // (in the full width bar at the bottom, where the words are, at its right end, `in_2664`)
 document.getElementById("bottombar")!.appendChild(saveSign);
 const saveWords = (s: SaveStatus): string => s.kind === "saved" ? "Saved" : s.kind === "saving" ? "Saving…" : s.kind === "waiting" ? `Waiting for the connection: ${s.pending} project${s.pending === 1 ? "" : "s"} kept here` : s.kind === "unsaved" ? "Not kept: this browser has no storage, export the file" : "";
 projects.onChange(() => { saveSign.textContent = saveWords(projects.status()); });
@@ -635,7 +635,7 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }) {
   const isProject = /\.json$/i.test(picked.name) || new TextDecoder().decode(picked.bytes.slice(0, 40)).includes("cad-project");
   const name = isProject ? picked.name : await nameFor(picked.name, picked.bytes, KIND_OF); // (a file with no ending, or a wrong one, is read as what is in it, `dec_exchange_gaps`)
   if (!isProject && !KIND_OF(name)) return say(`${picked.name} is not a file the app reads: it imports STEP (.step, .stp), IGES (.igs, .iges), BREP (.brep), FreeCAD (.FCStd), STL, 3MF, OBJ, SVG and DXF, and projects (.json)`);
-  // every file that comes in goes through the one question (`in_2658`): what the file says its units are, and what to do with what is there already: add to it, or replace it
+  // every file that comes in goes through the one question (`in_2664`): what the file says its units are, and what to do with what is there already: add to it, or replace it
   const there = hasModel(state.session);
   const ctx: ImportContext = { detected: isProject ? null : unitsOf(name, picked.bytes), hasModel: there, kinds: importedKinds(scene(state.session)) };
   let existing: "add" | "replace" = "add";

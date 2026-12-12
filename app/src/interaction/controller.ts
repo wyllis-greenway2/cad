@@ -95,7 +95,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   // any operation that is not sketching or viewing leaves sketch mode (`in_2398`): a move, turn, scale or hollow of a body or plane (of a drawn figure it is sketching), and the gear and model tools
   const ofBody = (o: NonNullable<typeof next.op>) => !!o.parts.length && !o.parts.every((r) => sceneOf(next.session).parts[r]?.origin === "drawn");
   const leaves = (o: NonNullable<typeof next.op>) => ENDS_SKETCH.has(o.kind) || (LEAVES_ON_BODY.has(o.kind) && ofBody(o));
-  // a loft or a sweep waiting for what to click (`picking`) has begun too: the sketch is left then and not when the options open (`in_2658`), and what is clicked is picked from outside it
+  // a loft or a sweep waiting for what to click (`picking`) has begun too: the sketch is left then and not when the options open (`in_2664`), and what is clicked is picked from outside it
   const waiting = !!next.picking && !s.picking && !next.op && ENDS_SKETCH.has(next.picking.kind);
   const begun = waiting || (!!next.op && (!s.op || s.op.kind !== next.op.kind) && leaves(next.op));
   if (next.sketchOn && !next.op && next.tool && (next.tool.kind === "gear" || next.tool.kind === "model")) next = { ...next, sketchOn: null, sketchBack: null };

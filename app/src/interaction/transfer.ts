@@ -143,7 +143,7 @@ export const KIND_OF = (name: string): "step" | "iges" | "stl" | "3mf" | "obj" |
 /** Fit a number the person typed: more than nothing. */
 const fitImport = (given: Partial<ImportOptions>): ImportOptions => ({ ...IMPORT_DEFAULTS, ...given, repair: given.repair ?? true, reduce: given.reduce ?? true, scale: Number.isFinite(given.scale) && given.scale! > 1e-6 && given.scale! < 1e4 ? given.scale! : 1 });
 
-/** What the import dialog knows besides the file (`in_2658`): the units the file says (null: none), whether there is a model already and the kinds of file it was made from. */
+/** What the import dialog knows besides the file (`in_2664`): the units the file says (null: none), whether there is a model already and the kinds of file it was made from. */
 export interface ImportContext { detected: Unit | null; hasModel: boolean; kinds: readonly string[] }
 /** The kinds of imported file a model holds, from its import steps (a name's ending; an IGES is told by the step's format). */
 export function importedKinds(scene: ReturnType<typeof sceneOf>): string[] {
@@ -154,7 +154,7 @@ export function importedKinds(scene: ReturnType<typeof sceneOf>): string[] {
 /** Whether the session holds anything an import could be added to or could replace. */
 export const hasModel = (s: Session): boolean => { const sc = sceneOf(s); return sc.steps.length > 0 || Object.values(sc.parts).some((p) => p.origin === "drawn" || p.kind === "body"); };
 const FAMILY: Record<string, string> = { step: "solid", iges: "solid", brep: "solid", fcstd: "solid", stl: "mesh", "3mf": "mesh", obj: "mesh", svg: "drawing", dxf: "drawing" };
-/** A word of caution when this file is of another kind than what is in the model already (`in_2658`): a mesh and an exact solid do not mix well, and each format has its own units. */
+/** A word of caution when this file is of another kind than what is in the model already (`in_2664`): a mesh and an exact solid do not mix well, and each format has its own units. */
 export function mixWarning(kind: string | null, kinds: readonly string[]): string | null {
   if (!kind || !kinds.length || kinds.every((k) => k === kind)) return null;
   const others = kinds.filter((k) => k !== kind).map((k) => k.toUpperCase());
@@ -192,7 +192,7 @@ export function importDialog(name: string, o0: Partial<ImportOptions> & { existi
   return { title: `Import ${kind ? kind.toUpperCase() : ""}`.trim(), ok: "Import", fields };
 }
 
-/** The units a file says, for the dialog to open on (`in_2658`). */
+/** The units a file says, for the dialog to open on (`in_2664`). */
 export const unitsOf = (name: string, bytes: Uint8Array): Unit | null => detectUnits(KIND_OF(name), bytes);
 
 /** Bring the file in with the options. */

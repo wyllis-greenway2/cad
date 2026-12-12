@@ -266,7 +266,7 @@ export function extrudeCap(scene: Scene, op: Op): { tris: number[]; normal: Vec3
 }
 
 /**
- * What to say while a loft or a sweep waits for its things to be clicked (`in_2658`): what is picked so far and what is still to pick, and, when it is enough, that the check or Enter starts it. Null for any other operation.
+ * What to say while a loft or a sweep waits for its things to be clicked (`in_2664`): what is picked so far and what is still to pick, and, when it is enough, that the check or Enter starts it. Null for any other operation.
  */
 export function pickingHint(scene: Scene, selection: readonly Ref[], kind: OpKind): string | null {
   const parts = selection.map((r) => scene.parts[r]).filter((p): p is Part => !!p);
