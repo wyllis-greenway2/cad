@@ -7983,3 +7983,14 @@ Page checks for items 1 and 2 (authorised by `in_2635`, targeted, Vite stopped a
 - **Not checked / not seen:** reopening an extrude on the demo box falls back to the face arrow (`reopenExtrude` returns null for the demo's 4-edge figure), so the extrude/hollow/move formula paths were not run in a page; only the round path was.
 ## Handoff 2182
 `in_2636`. Compiled (`typecheck`, `check_docs`); **not seen in a page.** (1) **Opens paused:** the paused flag was set before `?learn=on` / the saved state were applied, so a page whose saved state had the tutorial closed (`on: false, paused: false`) and was then switched on opened playing; it is now set after, whatever turned the guide on (`learn.ts`). (2) **Turning the view in the offer step, by reading:** the concentric offer step is the one step that reads a bubble that the app itself hides while the view is dragged (`frame.ts`: no offers while `busy`/`drag`; the snap's bubble is also timed), so `want` flipped to the next step (put the tool away / bring the suggestion back) in the middle of the turn and the tag was dropped. The other steps read the model, so they did not flip. **Fix for all steps, one mechanism:** the step on show is held through a turn, move or zoom of the view and `viewHoldMs` (1.8 s, `settings.ts`) after it (`learn.ts`, `holding`); it is left only for what the person does. **Audit of the view-dependent steps (read, not run):** only `view3d`, `view3dEdit`, `view3dBack`, `cutOn`, `orthoBack`, `cutOff`, `diaPick`, `diaType` read `straight`/`cut`, on purpose (they teach the view, or the numbers need a flat view); every other step reads the model, and every shape target (`circleEdge`, region, rim) is projected from the camera each picture, so it follows the view. **Not done:** the duplicate-code part (the offer steps `applyOffer`/`reoffer`/`joinMore`/`joinApply` read a bubble in the page where the rest read the model): not merged without seeing it in a page; the hold is the shared mechanism. A targeted page check of turning the view in each coaxial step would settle it.
+
+## Handoff 2183
+
+Constraints minors (go-ahead `in_2637`). Compiled only (`typecheck` clean in `src/`); NO page check run, none authorised.
+
+- `constraints-01`: `recognizer.ts`: in a straight view D does not begin game mode, so the dimension key works. (Reset camera returning to a tilted view rather than the sketch view is not changed.)
+- `constraints-11`: `ui/bubbles.ts`: blur keeps a good number, puts back a bad one.
+- `constraints-12`: `interaction/frame.ts`: dimension arrows also show for a bubble that was moved (`bubbleShift`).
+- `constraints-13`: `control/modal.ts` `doEscape`: a selection inside a sketch is cleared before the sketch is left.
+- `constraints-14`: not changed (`in_2106`: icon-only ring, nothing dimmed); default keys per constraint are left to the human.
+- Record: `dec_sketch_keys_and_fields`.

@@ -48,7 +48,7 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
           if (!spaceUsed) { if (game) { game = false; freed = false; gameDragged = false; fly.clear(); } else { game = true; flyAt = e.t; pend.x = pend.y = 0; } }
           return [];
         }
-        if (!game && e.down && /^[wasd]$/i.test(e.key) && !e.mods.ctrl && !e.mods.alt && !e.mods.shift) { game = true; flyAt = e.t; pend.x = pend.y = 0; fly.add(e.key.toLowerCase()); return []; } // (W A S D begin game mode as Space does, `in_469`)
+        if (!game && e.down && /^[wasd]$/i.test(e.key) && !(straight && /^d$/i.test(e.key)) && !e.mods.ctrl && !e.mods.alt && !e.mods.shift) { game = true; flyAt = e.t; pend.x = pend.y = 0; fly.add(e.key.toLowerCase()); return []; } // (W A S D begin game mode as Space does, `in_469`; in a straight view D is the dimension key, `constraints-01`: a tap threw the sketch view away)
         if (game && /^[wasd]$/i.test(e.key) && !e.mods.ctrl && !e.mods.alt) { const k = e.key.toLowerCase(); if (e.down) fly.add(k); else fly.delete(k); return []; }
         if (game && e.down && e.key === "Escape") { game = false; freed = false; gameDragged = false; fly.clear(); return []; }
         return e.down ? keyIntents(e, I) : [];

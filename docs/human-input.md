@@ -10293,3 +10293,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 (Answer to "Do you want targeted page checks on these?" for items 1 and 2: the parameter flow, the oversize-fillet edit message, the zoom-out limit and the thin-face click.)
 ## in_2636 — 2026-12-12 — directive
 > okay that seems to work, now it still starts the app with the tutorial in play mode not paused. Also when I rotate the world view when it is in the step prompting to apply the concentric constraint, it stops the prompts. Can we check all our steps and make sure they are stable even if the user moves the camera or goes 3d? and can we code these to reuse the same mechanisms so they all behave the same? The others dont vanish in 3d but this one does and it smells like duplicate code
+
+## in_2637 — 2026-12-12 — approval
+
+> go ahead with the constraints minors
+
+(go-ahead for the constraints minors of the review: constraints-01, constraints-11 to constraints-14)

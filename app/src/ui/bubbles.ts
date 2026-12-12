@@ -235,7 +235,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     }
   };
 
-  /** The number becomes a box you type in; Enter keeps it, Escape or clicking away puts it back. */
+  /** The number becomes a box you type in; Enter or clicking away keeps it (when it is a good number), Escape puts it back. */
   /** What was typed in a dimension's box as a size in the model's units, or null: a number, a sum, a decimal comma, and for a length a unit after it (`2in`, `20 mm`). */
   const typedSize = (text: string, length: boolean): number | null => {
     const m = length ? /^(.*?)\s*(mm|cm|m|in|")$/i.exec(text.trim()) : null;
@@ -266,7 +266,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       make(a, e); // back to showing the number (a refused change leaves the old one; an accepted one is redrawn with the new)
     };
     input.addEventListener("keydown", (ev) => { ev.stopPropagation(); if (ev.key === "Enter") finish(true); else if (ev.key === "Escape") finish(false); });
-    input.addEventListener("blur", () => finish(false));
+    input.addEventListener("blur", () => { const v = typedSize(input.value, a.unit === "mm"); finish(v !== null && (v > 0 || (a.kind.startsWith("mate:") && v >= 0)) && !(a.unit === "deg" && v >= 360) && !(a.unit === "mm" && v > 1e6)); }); // (clicking away keeps a number that is good and puts back one that is not, `constraints-11`)
     input.addEventListener("click", (ev) => ev.stopPropagation());
   };
 
