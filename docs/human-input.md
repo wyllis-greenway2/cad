@@ -10487,3 +10487,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2675 — 2026-12-12 — directive
 > It seems like all suggested constraints fade away? Why don't we just keep them while the sketch part is active? it seems like there is a rule where after you draw a part, that line is active, and shows the constraint like usual, but while the sketch operation tool is still in hand it fades, if you drop the tool and the sketch line is still active then the suggestion stays persistent, maybe we should just make it always stay persistent.
 (asks that suggested constraints stay while the sketch is active, not fade; replaces the guide-only keep of `in_2674`)
+
+## in_2676 — 2026-12-12 — directive
+> we made it so that clicking and dragging on a sketch doesn't rotate into 3d, I think we made it too generic, I think only clicking and dragging on a sketch line specifically shouldn't rotate into 3d, clicking on space between sketches like enclosed space etc should rotate into 3d as per normal
+(asks that only a drag on a sketch line keeps the view still; the space between lines and inside a figure turns the view as usual)

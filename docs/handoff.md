@@ -8101,3 +8101,6 @@ Targeted page checks authorised (`in_2663`: "yes run the targeted page checks"):
 
 ## Handoff 2212
 `in_2675`. Compiled; **not run in a page.** The offers of `recent` (a snap, a drawn part's near-trues) no longer time out while a sketch is open (`viewing.ts advance`, `frame.ts recentAge`); they go when the next model change replaces them, one is applied, or the sketch closes. The guide-only `keepOffer` intent of `in_2674` is taken out again (this makes it unnecessary). Unchecked: draw the second circle on the centre with the tool in hand, wait 10 s, then drop the tool: the amber icon stays; draw something else: it is replaced. A pull's mate offer (no sketch open) fades as before.
+
+## Handoff 2213
+`in_2676`. Compiled; **not run in a page.** `handles.ts orbitOrCorner`: the last rule (a left drag that begins inside a figure of the open sketch does nothing, from `in_2668`) is taken out. A drag on a line or a circle's edge still drags it (the `hit` rule above it); anywhere else, the inside of a figure included, it turns the view. `dec_sketch_bodies_2026_12_12b` says so. Unchecked: drag from inside a closed figure and from empty space in an open sketch: the view turns; drag a line: it moves.
