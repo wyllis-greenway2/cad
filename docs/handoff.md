@@ -8087,3 +8087,7 @@ Targeted page checks authorised (`in_2663`: "yes run the targeted page checks"):
 ## Handoff 2208
 
 `dec_camera_firstrun_2026_12_12` (`in_2671`): box select takes whole bodies, capital first letter and red refusals on the bottom line, restore offer says when the last change was made. Not built: camera-14, camera-17, firstrun-07, firstrun-11 (declined or already so); firstrun-14 (keyboard ring, arrows, X/Y/Z) awaits the human. `typecheck` clean; no page check run (box select and the message colours are unseen in a page).
+
+## Handoff 2209
+
+`in_2672`, firstrun-14 built (`dec_camera_firstrun_2026_12_12`): key O opens the ring (`runAction ring:open`, main.ts, at the last pointer position); arrows and Enter in an open ring (`ring.step`); arrows tilt the view when idle (controller `typed`); defaults X Y Z for the look actions. `typecheck` clean; no page check run. To look at in a testing session: O with a body selected, arrows round the ring and Enter, arrows turning the view and still stepping inside an operation, X/Y/Z not clashing with typing a formula or a number box.

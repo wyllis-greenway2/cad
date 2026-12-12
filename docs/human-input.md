@@ -10467,3 +10467,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > I take your recommendations on all of them, please fix, except 3 I dont really want special rules for zoom, doesn't it already just always zoom toward the cursor? 4 we already built a tutorial system to display gesture information. 5 no I think this is fine, it should just click the world plane which orthos to the plane and then hides the pane, in which case all the sketch is available to select. 6 We dont need units in the bubbles, units is system wide setting the user knows and sets. 7 Okay perhaps we should make it usable from the keyboard, we could have the circle menu open with a keyboard binding, maybe M unless it is already taken then you could cycle through the icons with arrow right and left, enter could select. We already have game mode for keyboard handling world view, but it uses camera tilt with the mouse, maybe we should use the arrow keys for tilt too? unless there is an input box selected in which case it would behave as normal for an input box? what do you think? What maybe we bind zyx to the world planes? unless that conflicts with something else?
 
 (answers to the nine camera and first run proposals: 1 2 8 9 are approved as recommended; 3 no special rules for zoom; 4 not needed, the tutorial system shows the gestures; 5 a click on a pane looks straight at its plane and then the pane is hidden so the whole sketch can be selected; 6 no units in the bubbles; 7 a keyboard way to open and walk the ring, arrow keys for the view, and keys for the world planes, put to the AI as a question)
+
+## in_2672 — 2026-12-12 — directive
+
+> okay but space is already taken for game mode, how about o for options or operations?
+
+(the key that opens the ring menu is O, after the AI's recommendation of the keyboard ring, arrow keys and X Y Z; taken as the go-ahead to build that whole recommendation)

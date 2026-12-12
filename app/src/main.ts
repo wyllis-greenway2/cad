@@ -671,10 +671,22 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }) {
   state = { ...state, session: r.ok ? { ...r.session, message: r.message } : { ...state.session, message: r.error } };
   dirty = true;
 }
+let pointerAt: [number, number] = [innerWidth / 2, innerHeight / 2]; // (where the pointer last was: the ring opened by a key stands there)
+addEventListener("pointermove", (e) => { pointerAt = [e.clientX, e.clientY]; }, { passive: true });
 function dispatch(i: Intent, again = false) {
   if (!again) { logIntent(i); learn.tap(i); }
   if (i.type === "learnRestart") { learn.restart(); dirty = true; return; } // (the notice by the ⋯ button, `dec_learn_guide`)
   if (i.type === "runAction" && i.id === "snap:toggle") { settings.sketch.snapOn = !settings.sketch.snapOn; webStore.set(SNAP_KEY, settings.sketch.snapOn ? "1" : "0"); say(settings.sketch.snapOn ? "Sketch snapping is on" : "Sketch snapping is off"); return; } // (a key the person gives it in Settings; none at first, `in_2666`)
+  if (i.type === "runAction" && i.id === "ring:open") { // (a key opens the ring where the pointer is, on what is selected; not while something is being made, where a right click would apply it, `in_2672`)
+    if (ring.open) { ring.hide(); return; }
+    const t = state; if (t.op || t.tool || t.repeat || t.cut || t.picking || t.awaiting || t.fieldFocus || t.motion || t.preview) return;
+    dispatch({ type: "menu", x: pointerAt[0], y: pointerAt[1] }, true); return;
+  }
+  if (ring.open && i.type === "typed" && !recognizer.game) { // (the arrows go round the ring and Enter chooses the lit one, `in_2672`)
+    if (i.key === "ArrowRight" || i.key === "ArrowDown") ring.step(1); else if (i.key === "ArrowLeft" || i.key === "ArrowUp") ring.step(-1);
+    else if (i.key === "Enter") { if (!ring.pickSelected()) ring.hide(); }
+    dirty = true; return;
+  }
   if (i.type === "learnHold") { learn.hold(performance.now()); return; }
   if (i.type === "save") { void exportDialogFlow(); return; } // (Save and Open are Export and Import: every file going out or coming in, `in_1083`)
   if (i.type === "open") { void importDialogFlow(); return; }
