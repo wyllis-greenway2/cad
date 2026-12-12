@@ -10397,3 +10397,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2659 — 2026-12-12 — directive
 > yes, write up the decision entry
 (answers the offer to write the body alignment proposal of `in_2647`, `in_2654` and `in_2656`, with its table, as one provisional entry for the human to amend: `dec_body_alignment`)
+
+## in_2660 — 2026-12-12 — directive
+
+> these the the answers in order. 1 no key for now, sketch snap should be turned off in settings. What would you bind EFMTKRCL to and would it be what normal cad users are familiar with and expect? Pushing a face past another one I think should cut all the way through. I believe this already works? Should a long press open what menu?
+
+(answers to the AI's list of questions: sketch snap is not given a key, it is to be turned off in the Settings page; a question back about which keys; pushing a face past another should cut all the way through; a question back about what the long press opens. Nothing is built from this yet.)
