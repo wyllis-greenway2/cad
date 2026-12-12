@@ -10479,3 +10479,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > 1 yes, 2 no you can already entirely hide the origin by clicking on its eye icon, 3 yes, 4 no, we just want history steps listed, if you click on one then it shows you the value in the real world view, why duplicate all that information bloating up the history list? 5 yes, 6 yes, 7 yes lets have text areas that go scrollable if too much text, 8 why dont we have windows be collapsable? so for example the history and gear menu or import menu are all open at the same time then the stack as bars with only one ever open and the others minus, if you open another then it collapses the rest
 
 (answers to the eight proposals: 1 approved as recommended; 2 no change, the origin has an eye icon to hide it; 3 approved; 4 no change, History stays a plain list and a click on a step shows its value in the world view; 5 approved; 6 approved; 7 approved, with scrollable text areas for long text; 8 the human's own design: windows are collapsible, several windows open at once stack as bars, only one is ever open and the others are collapsed to a bar with a minus, opening another collapses the rest)
+
+## in_2674 — 2026-12-12 — approval
+
+> yes run those three page checks
+
+(approval to run targeted page checks for camera-16, history-sketch-edit-not-rolled-back and the white strip under tall left panels, only those three)
