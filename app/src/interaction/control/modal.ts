@@ -167,7 +167,8 @@ function beginOp(s0: AppState, kind: OpKind, now = 0, over: Ref | null = null): 
     if (f && "why" in f) return { ...s, session: { ...s.session, message: f.why }, menu: null };
     if (f) s = f;
   }
-  const r = startOp(sceneOf(s.session), selectionOf(s.session), kind, viewAxes(s.cam));
+  let r = startOp(sceneOf(s.session), selectionOf(s.session), kind, viewAxes(s.cam));
+  if (!r.ok && kind === "extrude") { const pp = startOp(sceneOf(s.session), selectionOf(s.session), "pushpull", viewAxes(s.cam)); if (pp.ok) r = pp; } // (E on a flat face of a body pushes or pulls it, as in other CAD programs, `in_2661`)
   // what it needs is not selected: it waits for what is clicked next, and says what that is (`in_464`)
   if (!r.ok) return { ...s, picking: s.repeat ? null : { kind, why: r.why }, session: { ...s.session, message: s.repeat ? r.why : "Click it now (Esc to leave)" }, menu: null };
   const started: AppState = { ...s, picking: null, op: withPose(s, r.op), tool: null, menu: null, session: { ...s.session, message: r.op.kind === "revolve" ? `${r.op.revBeside ? "turning about a line beside the figure, out of its plane" : "turning about the longest straight line"}: click another line, a point or a face to move the orb there, or click the orb to turn it any way` : null } };
@@ -278,13 +279,13 @@ export function commitFigure(s: AppState, fin: ReturnType<typeof finish>): AppSt
 }
 export function commitOp(s: AppState): AppState {
   if (!s.op) return s;
-  const nothing = nothingLeft(s.op);
-  if (nothing) return { ...s, session: { ...s.session, message: nothing } }; // (the operation stays open with the reason: nothing is taken away without being asked)
   const through = pushedThrough(sceneOf(s.session), s.op); // (pushed all the way through a block: the whole body goes, `in_2661`)
   if (through) {
     const del = actionsFor(sceneOf(s.session), [through]).find((x) => x.id === "delete");
     if (del?.enabled) { const session = run({ ...s.session, click: { ...s.session.click, selection: [through] } }, del.run()); return { ...s, spread: null, hoverPoint: null, op: null, session: { ...session, click: { ...session.click, selection: [] }, message: "the push goes all the way through: nothing of the body is left, so it is erased (Ctrl+Z brings it back)" } }; }
   }
+  const nothing = nothingLeft(s.op);
+  if (nothing) return { ...s, session: { ...s.session, message: nothing } }; // (the operation stays open with the reason: nothing is taken away without being asked)
   const old = takesOld(s.op); // (a move, turn or scale opened again: its old step is taken out and made again, `in_2140`)
   const sess = s.op.made || old ? takeBackLast(s.session, old) : s.session; // a step made by dragging is replaced by the typed number
   const made = runOp(sess, s.op);

@@ -1371,7 +1371,7 @@ export const setStop = (stops: string[] | undefined, i: number, text: string): s
 
 /** The body a push of a flat face takes whole (`in_2661`): the face is the whole end of a block (it reaches across the body's box) and the push is as deep as the body is thick along the normal or deeper, so nothing would be left; the body is erased, not turned inside out. Null when it does not apply. */
 export function pushedThrough(scene: Scene, op: Op | null): Ref | null {
-  if (!op || op.kind !== "pushpull" || op.edit || op.faces && op.faces.length > 1 || op.face?.kind !== "flat" || !op.normal) return null;
+  if (!op || op.kind !== "pushpull" || op.faces && op.faces.length > 1 || op.face?.kind !== "flat" || !op.normal) return null;
   const v = valueOf(op);
   if (v === null || v >= 0) return null;
   const face = scene.parts[op.parts[0]!];
