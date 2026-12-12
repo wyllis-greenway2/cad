@@ -256,8 +256,21 @@ function typedLocks(before: ReturnType<typeof sceneOf>, after: ReturnType<typeof
   }
   return out;
 }
+/** Gear numbers that cannot be below a limit (`inspect-silent-invalid-numbers`, `in_2670`): a number typed under it is put at the limit, the field flashes red and the message says the limit. `live`: while typing only a minus sign gives it away (0 and 0.5 are on the way to numbers). */
+const GEAR_MIN: Record<string, number> = { module: 0.1 };
+function capGearNumber(s: AppState, t: NonNullable<AppState["tool"]>, field: number, text: string, live: boolean): AppState | null {
+  const g = t.gear;
+  if (!g) return null;
+  const key = gearFields(g)[field]?.key;
+  const min = key ? GEAR_MIN[key] : undefined;
+  const n = typedNumber(text);
+  if (min === undefined || n === null || n >= min || (live && n >= 0 && !text.trim().startsWith("-"))) return null;
+  const fixed = gearTyped(t, field, String(min));
+  return { ...s, tool: { ...fixed, gear: { ...fixed.gear!, bad: { field, at: performance.now() } } }, session: { ...s.session, message: `Limit of ${min} before invalid geometry (${gearFields(g)[field]!.label})` } };
+}
 export function commitFigure(s: AppState, fin: ReturnType<typeof finish>): AppState {
   if (!fin) {
+    if (s.tool?.kind === "gear") for (const [fi, txt] of (s.tool.gear?.typed ?? []).entries()) { if (!txt) continue; const c = capGearNumber(s, s.tool, fi, txt, false); if (c) return c; } // (a typed 0 is capped too when Enter is pressed)
     const fix = s.tool?.kind === "gear" ? gearFix(sceneOf(s.session), s.tool) : null; // (the number that spoils it is taken back to the nearest that makes a gear, and flashes, `in_690`)
     if (fix) return { ...s, tool: { ...fix.tool, gear: { ...fix.tool.gear!, bad: { field: fix.field, at: performance.now() } } }, session: { ...s.session, message: fix.message } };
     const why = s.tool?.kind === "gear" ? gearProblem(sceneOf(s.session), s.tool) : s.tool?.kind === "cam" ? camProblemOf(s.tool) : s.tool?.kind === "model" ? modelWhy(sceneOf(s.session), s.tool) : null; // (a gear, a rack or a partner that is not made says why, `in_580`)
@@ -507,7 +520,11 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
   if (s.op) return { ...s, op: { ...s.op, typed: text } };
   const t = s.tool;
   if (!t || !t.plane || !t.points.length) return s;
-  if (t.kind === "gear") return { ...s, tool: gearTyped(t, field, text) };
+  if (t.kind === "gear") {
+    const capped = capGearNumber(s, t, field, text, true);
+    if (capped) return capped;
+    return { ...s, tool: gearTyped(t, field, text) };
+  }
   if (t.kind === "cam" && t.cam) return { ...s, tool: camTyped(t, field, text) };
   if (t.kind === "model" && t.model) return { ...s, tool: { ...t, model: modelTyped(t.model, field, text) } };
   const typed: [string, string] = field === 0 ? [text, t.typed[1]] : [t.typed[0], text];
@@ -533,6 +550,7 @@ export function doEscape(s: AppState): AppState {
   if (s.op) return cancelOp(s);
   if (s.tool) return { ...s, tool: null, op: null, drag: null, gizmoHover: null };
   if (s.preview && !s.tool && !s.op) return { ...s, preview: null }; // (the toolpath preview is put away, `in_570`)
+  if (s.panel === "history") return { ...s, panel: null, stepSel: null, deleteAsk: null, session: { ...s.session, message: null } }; // (Esc closes the History list, `in_2670`)
   if (s.sketchOn && selectionOf(s.session).length) return withSession(s, clearSelection(s.session)); // (a selection in a sketch is let go first; the next Esc leaves the sketch, `constraints-13`)
   if (s.sketchOn) return { ...s, sketchOn: null }; // (nothing else is open: sketch mode is left, as Exit sketch does, `in_1376`)
   if (s.adding) return { ...s, adding: false, session: { ...s.session, message: null } }; // (adding to the selection is left, what is selected stays; the next Esc clears it, `in_540`)
@@ -698,6 +716,11 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "mover:move") { const a = s.moverSphere ? orientApply(s) : s; return a.op?.kind === "move" ? { ...a, menu: null } : doBegin(a, "move", now); } // (a move that is open stays open: beginning it again would put it away) // (and round again: the orientation is kept, and the arrows move the body)
   if (id === "hollow:invert" && s.op?.kind === "hollow" && s.op.hollowMode && s.op.hollowMode !== "closed") return { ...s, op: { ...s.op, hollowMode: s.op.hollowMode === "keep" ? "open" : "keep" }, session: { ...s.session, message: null } };
   if (id === "view:section") return doPlaneNew(closed, true);
+  if (id === "section:cut") { // the plane chosen cuts the view or not (the button of the bottom bar, `in_2670`)
+    const now = sectionNow(s), part = now ? sceneOf(s.session).parts[now.ref] : undefined;
+    if (!now || part?.kind !== "plane") return s;
+    return { ...s, session: run(s.session, { type: "placePlane", ref: now.ref, at: part.at, u: part.u, v: part.v, cut: !part.cut }) };
+  }
   if (id === "world:toggle") return { ...closed, worldHidden: !s.worldHidden };
   if (id.startsWith("body:play:")) return doBodyPlay(closed, id.slice(10) as Ref); // (the play button on a body that is hooked up to an animation, `in_876`)
   if (id.startsWith("body:sketch:")) { const st = id.slice(12); return { ...closed, showSketch: s.showSketch === st ? null : st }; } // (the pencil on a body: the sketch it was made from is shown, or put away again, `in_1954`)
@@ -879,6 +902,7 @@ function swapped(s: AppState, a: ReturnType<typeof actionsFor>[number], first: S
 }
 export function doDelete(s: AppState): AppState {
   if (s.tool || s.op || s.repeat) return s;
+  if (s.panel === "history" && s.stepSel && s.session.history.scene.steps.some((x) => x.id === s.stepSel)) return doPanelRow(s, s.stepSel, "remove"); // (a step lit in the History list: Delete takes it out, as its cross does, asking once when later steps use it, `in_2670`)
   // an edge, a face or a corner of a body is no thing of its own: Delete on it takes nothing away (and never the body with its steps); the body is selected to be deleted (`in_2578`, `inspect-delete-edge-destroys-body`)
   { const sc = sceneOf(s.session), sel = selectionOf(s.session); if (sel.length && sel.every((r) => sc.parts[r]?.origin === "body" && sc.parts[r]?.kind !== "body")) return { ...s, session: { ...s.session, message: "an edge or a face of a body cannot be deleted: select the body to delete it, or change its steps in History" } }; }
   const a = actionsFor(sceneOf(s.session), selectionOf(s.session)).find((x) => x.id === "delete");
@@ -890,10 +914,14 @@ const strayPivot = (s: AppState): boolean => !s.repeat && Object.keys(sceneOf(s.
 const settle = (s: AppState, step: (x: Session) => Session): AppState => { let next = s; for (let k = 0; k < 200 && strayPivot(next); k++) next = withSession(next, step(next.session)); return next; };
 export const doUndo = (s: AppState): AppState => {
   if (s.repeat) return { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } };
+  // a step opened again with its pencil: Ctrl+Z is Esc, the edit is given up and the model goes back to the end of the history (`history-ctrlz-during-step-edit-leaves-rollback`, `in_2670`)
+  if (s.op && (s.op.stepOpen || s.op.roundStep) && !s.op.made) return doEscape(s);
   // an operation that is open and has made nothing yet (an arrow was dragged, nothing was applied, or it was refused) is not on the history: the first undo puts it away, it does not undo the step before (`in_229`)
   if (s.op && !s.op.made && !s.op.auto) return { ...s, menu: null, op: null, drag: null, gizmoHover: null, session: { ...s.session, message: null, conflict: null } };
   // a figure half drawn (its first point is placed): the first undo takes that point back, not the figure that was finished before it, `sketch-undo-mid-figure`
   if (s.tool && s.tool.points.length && ["rect", "circle", "line", "arc", "spline", "polygon"].includes(s.tool.kind)) { const points = s.tool.points.slice(0, -1); return { ...s, menu: null, tool: { ...s.tool, points, cursor: points.at(-1) ?? s.tool.cursor, typed: ["", ""], ends: s.tool.ends?.slice(0, points.length) }, session: { ...s.session, message: null, conflict: null } }; }
+  // in sketch mode undo goes back through what was done in the sketch session only: the steps before it are undone after leaving it (`in_2670`)
+  if (s.sketchOn?.from !== undefined && s.session.history.cursor <= s.sketchOn.from) return { ...s, menu: null, session: { ...s.session, message: "nothing more to undo in this sketch: leave it (Esc) to undo what came before" } };
   return settle({ ...withSession(s, undoUser(s.session)), menu: null, op: s.op?.made ? null : s.op }, undoUser);
 };
 export const doRedo = (s: AppState): AppState => s.repeat ? { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } } : settle({ ...withSession(s, redoUser(s.session)), menu: null, op: s.op?.made ? null : s.op }, redoUser);

@@ -49,10 +49,12 @@ export function createView(host: HTMLElement) {
   let fadeSketches: string[] = [];
   const gizmo = new THREE.Group();
   const notes = new THREE.Group();
+  const undoGroup = new THREE.Group(); // (what an undo took away, drawn once more in red and fading, `in_2670`)
+  let undoAt: number | null = null;
   const toolpath = new THREE.Group(); // (a manufacturing route's toolpath over the drawing, `in_570`)
   const standGroup = new THREE.Group(); // (the discs that stand for gear bodies the kernel has not made yet, `dec_gear_standin`)
   const thinGroup = new THREE.Group(); // (the places too thin to print, while the Measure tab is open: `in_626`)
-  scene3.add(content, overlay, marks, preview, fadeGroup, gizmo, notes, toolpath, thinGroup, standGroup);
+  scene3.add(content, overlay, marks, preview, fadeGroup, gizmo, notes, undoGroup, toolpath, thinGroup, standGroup);
   const world = createWorld(scene3, host);
   const pen = createPen();
   const envMap = new THREE.PMREMGenerator(renderer).fromScene(studio(), 0.04).texture; // a soft studio, only reflected in the body
@@ -470,6 +472,21 @@ export function createView(host: HTMLElement) {
     (lines.material as THREE.LineBasicMaterial).opacity = k;
     return true;
   }
+  /** What an undo took away, as polylines, red, fading out over a moment (null: none); `undoGhostTick` fades it. */
+  function setUndoGhost(lines: Vec3[][] | null, nowMs: number) {
+    clearGroup(undoGroup);
+    undoAt = null;
+    if (!lines?.length) return;
+    pen.build("undo", () => { for (const l of lines) { const m = pen.line(l.flat(), RED, 3, false); m.renderOrder = 7; (m.material as THREE.Material).transparent = true; undoGroup.add(m); } });
+    undoAt = nowMs;
+  }
+  function undoGhostTick(nowMs: number): boolean {
+    if (undoAt === null) return false;
+    const k = 1 - (nowMs - undoAt) / 1000;
+    if (k <= 0) { clearGroup(undoGroup); undoAt = null; return false; }
+    for (const c of undoGroup.children) ((c as THREE.Mesh).material as THREE.Material).opacity = k;
+    return true;
+  }
   /** The figure being drawn, or the prism an extrude would make (lines; not part of the scene). */
   function setPreview(p: Preview | null, cam: Camera) {
     clearGroup(preview);
@@ -734,5 +751,5 @@ export function createView(host: HTMLElement) {
   resize();
   /** The tool of a pending pull or push (`dec_tool_preview`): drawn with the body as it was; null clears it. */
   function setTool(t: ToolFrame | null) { toolPass.set(t); linesTo = t?.noLines ? 0 : 1; edgeDropper?.(t ? t.drop : null, t ? t.dropKey : ""); }
-  return { pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setSketchThrough, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setSketchThrough, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

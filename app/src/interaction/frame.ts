@@ -511,6 +511,8 @@ function continueNote(s: AppState): Notice | null {
   }
   if (s.tool || s.op || s.drag || s.repeat || s.picking || s.awaiting) return null;
   const sc = sceneOf(s.session), sel = selectionOf(s.session);
+  const secNow = sectionNow(s), secPart = secNow ? sc.parts[secNow.ref] : undefined;
+  if (secNow && secPart?.kind === "plane") return { kind: "status", text: secPart.cut ? "This plane cuts the view: the half nearer you is not drawn (nothing is cut)" : "This plane does not cut the view", action: { label: secPart.cut ? "Stop cutting" : "Cut the view", title: "Turn the cut of this plane on or off", intent: { type: "runAction", id: "section:cut" } } };
   const openId = s.sketchOn ? s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null : null;
   const planeWords = (plane: string) => (plane.startsWith("w/") ? `the ${plane.slice(2)} plane` : "a plane");
   // (an enclosed region has no sketch of its own: when the sides of it are all of one sketch, that is the one offered, `in_2164`)
@@ -591,7 +593,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   })();
   const offerSpot = aligns?.at ?? suggest?.at ?? null;
   // nothing on offer for a selection: what the parts just drawn or moved are close to is, for a short time, fading at the end (`in_1917`)
-  const recentAge = s.recent ? now - s.recent.at : Infinity;
+  const recentAge = s.recent ? (s.sketchOn ? 0 : now - s.recent.at) : Infinity; // (what a sketch's part was just near stays offered while the sketch is open, tool in hand or put away, `in_2675`; a pull's mate fades as before)
   // (with offers for a selection too: what was just drawn is selected, and its snaps are still what to offer first, `in_1926`; one that the selection already offers is not said twice)
   const sameOffer = (a: { id: string; kind?: string; parts?: Ref[] }, b: { id: string; kind?: string; parts?: Ref[] }): boolean => (a.kind ?? a.id) === (b.kind ?? b.id) && !!a.parts && !!b.parts && a.parts.length === b.parts.length && a.parts.every((r) => b.parts!.includes(r));
   const recent = s.recent && !s.drag && (!s.op || !!s.recent.snaps?.some((x) => x.kind.startsWith("mate:"))) /* (a pull that snapped: its offer stands while the pull is still open, `in_2018`) */ && !s.offersAll && recentAge < settings.sketch.recentStayMs + settings.sketch.recentFadeMs ? recentOffers(sc, s.recent.refs.filter((r) => r in sc.parts), nearTolMm(s.cam), seenIn(s.cam, sc, size), s.recent.snaps ?? []).filter((r) => !offered.some((o) => sameOffer(o, r))) : [];
@@ -661,7 +663,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     sketchPlane: s.sketchOn || drawingNow ? sketchPlaneNow(s) : null,
     ...(s.sketchOn || drawingNow ? { sketchFocus: s.sketchOn?.edit?.id ?? s.session.sketchNow?.id ?? null } : {}),
     bodySplit,
-    hiddenBodies: hiddenItemsOf(sc, outcome),
+    hiddenBodies: hiddenItemsOf(sc, outcome, s.sketchOn?.edit && sc.parts[s.sketchOn.ref]?.origin === "world"), // (an old sketch on a world plane is opened again: the bodies that came after it are faint, as the model stood when it was made, `in_2673`)
     thin: s.panel === "measure" && !outcome.kernel?.stale ? thinPlacesOf(sc, sel) : null,
     cutGhosts: shownGhosts(s, sc, sel),
     clash: s.motion?.contact?.jam && s.motion.contact.clash?.length ? s.motion.contact.clash : null, // (the two bodies of a jam, whole, shaded red, `in_1191`) // (the places where bodies are in each other when a motion has stopped: in the red of the thin places)
@@ -1440,8 +1442,8 @@ function variableStart(sc: Scene, op: AppState["op"]): Ref[] {
 }
 
 /** The triangles of each hidden body (`dec_hidden_bodies`): all of the mesh when it is the only body, else the faces the kernel says are its. Null when none is hidden. */
-function hiddenItemsOf(sc: Scene, outcome: CompileOutcome): { ref: string; tris: [number, number][] }[] | null {
-  const hidden = sc.hiddenBodies;
+function hiddenItemsOf(sc: Scene, outcome: CompileOutcome, all = false): { ref: string; tris: [number, number][] }[] | null {
+  const hidden = all ? [...(sc.hiddenBodies ?? []), ...Object.values(sc.parts).flatMap((p) => (p.kind === "body" && !sc.hiddenBodies?.includes(p.ref) ? [p.ref] : []))] : sc.hiddenBodies;
   const k = outcome.kernel;
   if (!hidden?.length || !k?.mesh) return null;
   const out: { ref: string; tris: [number, number][] }[] = [];

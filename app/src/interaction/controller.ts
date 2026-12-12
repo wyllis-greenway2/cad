@@ -36,7 +36,7 @@ import { orientApply, storePose } from "./control/pose.ts";
 import { settings } from "../shared/settings.ts";
 import { guideSnaps, OFFER_ALL } from "./suggest.ts";
 import type { Command } from "../operation/commands.ts";
-import { projector, frame, sideOf, homeCamera } from "./camera.ts";
+import { projector, frame, sideOf, homeCamera, orbit } from "./camera.ts";
 import { noteSeen } from "./lastseen.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { gizmoOf } from "./control/handles.ts";
@@ -122,7 +122,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   if (next.tool) { // (a tool on another plane than the one the cut is along takes the cut to its plane: the cut follows what is being drawn on, `in_1377`)
     const on = planeCutOf(next, planeOfTool(next), false);
     const same = (a: { centre: Vec3; n: Vec3 }, b: { centre: Vec3; n: Vec3 }) => Math.abs(dot(a.n, b.n)) > 1 - 1e-6 && Math.abs(dot(sub(a.centre, b.centre), b.n)) < 1e-4;
-    if (on && (!next.sketchOn || !same(next.sketchOn, on))) next = { ...next, sketchOn: !next.sketchOn || next.sketchOn.off ? { ...on, off: true } : on }; // (the view is not cut by default, `in_2143`; the choice of the cut icon is kept, `in_1378`)
+    if (on && (!next.sketchOn || !same(next.sketchOn, on))) { const from = next.sketchOn && same(next.sketchOn, on) ? next.sketchOn.from : next.session.history.cursor; next = { ...next, sketchOn: !next.sketchOn || next.sketchOn.off ? { ...on, off: true, from } : { ...on, from } }; } // (the view is not cut by default, `in_2143`; the choice of the cut icon is kept, `in_1378`)
   }
   if (next.sketchOn && !(next.sketchOn.ref in sceneOf(next.session).parts)) next = { ...next, sketchOn: null }; // (the plane is gone: undone or deleted)
   // making a body ends the sketch (`in_1936`, `in_1938`): when an extrude, a push / pull, a revolve, a loft or a sweep begins, sketch mode, its plane and its cut go. The cut is for seeing the plane that is drawn
@@ -387,6 +387,11 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
       if (i.key === "Enter" && i.shift) { const act = activateOption(s); if (act) return { ...reduce(s, act, env), optionAt: s.optionAt }; }
       // Enter closes the rules of a Select similar (what is selected stays): the bar's check
       if (i.key === "Enter" && !i.shift && similarOf(s) && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking) return { ...s, similar: null };
+      // the arrows turn the view when nothing is being made or typed (inside an operation they step its numbers), as in game mode (`in_2672`)
+      if (/^Arrow(Left|Right|Up|Down)$/.test(i.key) && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking && !s.awaiting && !s.fieldFocus && !s.menu && !s.motion && !s.preview && !s.similar) {
+        const k = 0.08, h = i.key === "ArrowLeft" ? -k : i.key === "ArrowRight" ? k : 0, v = i.key === "ArrowUp" ? k : i.key === "ArrowDown" ? -k : 0;
+        return { ...s, cam: orbit(s.cam, h, v, undefined), orthoDebt: 0 };
+      }
       return doTyped(s, i.key === "ArrowLeft" || i.key === "ArrowRight" ? "Tab" : i.key);
     }
     case "entry": return doEntry(s, i.field, i.text);

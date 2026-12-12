@@ -10455,3 +10455,44 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2669 — 2026-12-12 — directive
 
 > okay the world view xyz things stay a constant scale, but their little selection panes do not, can we fix that
+
+## in_2670 — 2026-12-12 — directive
+
+> Okay lets fix the wording, no we want it to only be selectable from its plane edge, that is fine, lets add a button on the full width bottom bar for toggling the plane to cut or not. 2 Yes, I agree lets fix this. 3 Yes I agree, I will take your recommendations here, please fix. 4 The input is supposed to cap the limit of the number the user can input and flash red. We can have a little message saying "Limit of [x] before invalid geometry" 5 No we shouldn't make undo skip steps, undo and redo should always walk the history step flow or else things will get into bad states. If it does something that would normally be invisible. Lets make a generic red to fade effect for things getting deleted, we already have this for constraints that get deleted, lets extend it to invisible things being undone so you can always just visually see undo steps. Maybe we should also use our message area to report "Undid x step" 6 Yes when we are in sketch mode we can cap undo to steps done while in that sketch mode session, 7 Yes lets make it behave like esc. 8 Yes to both. 9 Yes to both.
+
+(answers to the nine history and inspect proposals, by number: 1 the wording is fixed, the section plane stays selectable only from its edge, and a button on the full width bottom bar turns the cut on or off; 2 a circle edge is measured as one circle; 3 fastener rows are named by the feature and a second Cut warns; 4 the gear and fastener numbers are capped at a limit, flash red and say "Limit of [x] before invalid geometry"; 5 undo and redo always walk the history, no step is skipped, a red fade shows what an undo takes away (also what is invisible) and the message area says "Undid x step"; 6 in sketch mode undo is capped to the steps done in that sketch session; 7 Ctrl+Z during a step edit behaves like Esc; 8 history rows get a short description and steps can be renamed; 9 Esc closes the History list and Delete removes the selected step)
+
+## in_2671 — 2026-12-12 — directive
+
+> I take your recommendations on all of them, please fix, except 3 I dont really want special rules for zoom, doesn't it already just always zoom toward the cursor? 4 we already built a tutorial system to display gesture information. 5 no I think this is fine, it should just click the world plane which orthos to the plane and then hides the pane, in which case all the sketch is available to select. 6 We dont need units in the bubbles, units is system wide setting the user knows and sets. 7 Okay perhaps we should make it usable from the keyboard, we could have the circle menu open with a keyboard binding, maybe M unless it is already taken then you could cycle through the icons with arrow right and left, enter could select. We already have game mode for keyboard handling world view, but it uses camera tilt with the mouse, maybe we should use the arrow keys for tilt too? unless there is an input box selected in which case it would behave as normal for an input box? what do you think? What maybe we bind zyx to the world planes? unless that conflicts with something else?
+
+(answers to the nine camera and first run proposals: 1 2 8 9 are approved as recommended; 3 no special rules for zoom; 4 not needed, the tutorial system shows the gestures; 5 a click on a pane looks straight at its plane and then the pane is hidden so the whole sketch can be selected; 6 no units in the bubbles; 7 a keyboard way to open and walk the ring, arrow keys for the view, and keys for the world planes, put to the AI as a question)
+
+## in_2672 — 2026-12-12 — directive
+
+> okay but space is already taken for game mode, how about o for options or operations?
+
+(the key that opens the ring menu is O, after the AI's recommendation of the keyboard ring, arrow keys and X Y Z; taken as the go-ahead to build that whole recommendation)
+
+## in_2673 — 2026-12-12 — directive
+
+> 1 yes, 2 no you can already entirely hide the origin by clicking on its eye icon, 3 yes, 4 no, we just want history steps listed, if you click on one then it shows you the value in the real world view, why duplicate all that information bloating up the history list? 5 yes, 6 yes, 7 yes lets have text areas that go scrollable if too much text, 8 why dont we have windows be collapsable? so for example the history and gear menu or import menu are all open at the same time then the stack as bars with only one ever open and the others minus, if you open another then it collapses the rest
+
+(answers to the eight proposals: 1 approved as recommended; 2 no change, the origin has an eye icon to hide it; 3 approved; 4 no change, History stays a plain list and a click on a step shows its value in the world view; 5 approved; 6 approved; 7 approved, with scrollable text areas for long text; 8 the human's own design: windows are collapsible, several windows open at once stack as bars, only one is ever open and the others are collapsed to a bar with a minus, opening another collapses the rest)
+
+## in_2674 — 2026-12-12 — directive
+> in the step to click the suggested constraint, the constraint still just vanishes after a noment, seemingly shortly after the animation clicks on it
+(reports the amber offer going away before the pointer's click lands in the "Click the suggested constraint" step)
+
+## in_2675 — 2026-12-12 — directive
+> It seems like all suggested constraints fade away? Why don't we just keep them while the sketch part is active? it seems like there is a rule where after you draw a part, that line is active, and shows the constraint like usual, but while the sketch operation tool is still in hand it fades, if you drop the tool and the sketch line is still active then the suggestion stays persistent, maybe we should just make it always stay persistent.
+(asks that suggested constraints stay while the sketch is active, not fade; replaces the guide-only keep of `in_2674`)
+
+## in_2676 — 2026-12-12 — directive
+> we made it so that clicking and dragging on a sketch doesn't rotate into 3d, I think we made it too generic, I think only clicking and dragging on a sketch line specifically shouldn't rotate into 3d, clicking on space between sketches like enclosed space etc should rotate into 3d as per normal
+(asks that only a drag on a sketch line keeps the view still; the space between lines and inside a figure turns the view as usual)
+## in_2677 — 2026-12-12 — approval
+
+> yes run those three page checks
+
+(approval to run targeted page checks for camera-16, history-sketch-edit-not-rolled-back and the white strip under tall left panels, only those three)

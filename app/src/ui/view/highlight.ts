@@ -231,7 +231,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
     }
     if (tris) return void overlay.add(surfaceOrb(kind, ref, tris, h, unit, nowMs));
     const o = outlineOf(get, p);
-    const w = kind === "select" ? settings.pick.edgeWidthPx : settings.pick.edgeHoverWidthPx;
+    const w = kind === "select" ? settings.pick.edgeWidthPx * (p.origin === "body" && (p.kind === "line" || p.kind === "circle") ? 1.7 : 1) : settings.pick.edgeHoverWidthPx; // (a picked edge of a body is heavier than the outline of a picked face, so a face and an edge together can be told from the face alone, `in_2673`)
     const col = kind === "amber" || kind === "mates" ? AMBER : kind === "red" ? RED : kind === "green" || kind === "held" ? GREEN : kind === "temp" ? TEMP : tealHex;
     const alpha = kind === "red" ? h.red?.alpha ?? 1 : kind === "green" ? h.green?.alpha ?? 1 : kind === "temp" ? 0.5 + 0.4 * Math.sin(nowMs / 280) : kind === "mates" ? 0.4 : 1; // (the copies breathe: they are not there yet)
     const wide = kind === "red" || kind === "green" || kind === "temp" ? 3.4 : w;

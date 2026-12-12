@@ -137,6 +137,12 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
       for (let k = 0; k < n; k++) { const d = Math.abs(Math.atan2(Math.sin(a - (start + k * gap)), Math.cos(a - (start + k * gap)))); if (d < bd) { bd = d; best = k; } }
       if (sel === null || (best !== sel && bd < gap * 0.35)) light(best); // (it keeps the one it is on until the next is clearly nearer: a click from one to the next)
     },
+    /** Light the next (1) or the previous (-1) option, the keyboard's way round the ring (`in_2672`); the first press lights the first. */
+    step(dir: 1 | -1): void {
+      const n = shown.length;
+      if (!n) return;
+      light(sel === null ? (dir > 0 ? 0 : n - 1) : (sel + dir + n) % n);
+    },
     /** Choose the lit option; false when none is lit. */
     pickSelected(): boolean {
       if (sel === null) return false;

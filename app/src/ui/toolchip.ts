@@ -72,7 +72,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
       words.style.whiteSpace = "normal"; words.style.flex = "1";
       head.append(words, tick); body.append(options);
       options.style.flexWrap = "wrap"; options.style.padding = "4px";
-      win.style.display = "flex"; slot.take("tool", win, cancel);
+      win.style.display = "flex"; win.dataset.slotTitle = "Tool"; slot.take("tool", win, cancel);
     } else {
       slot.leave("tool"); win.style.display = "none";
       words.style.whiteSpace = "nowrap"; words.style.flex = ""; options.style.flexWrap = ""; options.style.padding = "";

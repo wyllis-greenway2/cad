@@ -99,6 +99,8 @@ import { createTouchCursor } from "./ui/touchcursor.ts";
 import { createCutParts } from "./ui/cutparts.ts";
 import { createBubbles } from "./ui/bubbles.ts";
 import { installTouchTips } from "./ui/tips.ts";
+import { goneLines, changeWords } from "./interaction/undoghost.ts";
+import { stepLabel as stepLabelOf } from "./interaction/panels.ts";
 
 const host = document.getElementById("view")!;
 const statusEl = document.getElementById("status")!;
@@ -300,8 +302,19 @@ let panesFading = false; // (the world panes are fading in or out: keep drawing,
 let openingGhosts: StandIn[] | null = null;
 const nextPaint = () => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 /** Open a project's text: a box for each of its parts at once (from the commands alone, in a few milliseconds), the picture drawn, and then the commands are replayed, which takes seconds for a big project and freezes the page while it does. */
+/** The view a project was saved with (`state.camera` in its file): put back when it is opened, not the home view (`in_2673`); a file with none, and every import, is framed whole. */
+let savedView: { target: Vec3; distance: number; azimuth: number; elevation: number; straight: boolean; mix?: number } | null = null;
+function viewOfFile(text: string): typeof savedView {
+  try {
+    const c = (JSON.parse(text) as { state?: { camera?: Record<string, unknown> } }).state?.camera;
+    const t = c?.target;
+    if (!c || !Array.isArray(t) || t.length !== 3 || ![...t, c.distance, c.azimuth, c.elevation].every((v) => typeof v === "number" && Number.isFinite(v)) || (c.distance as number) <= 0) return null;
+    return { target: [t[0], t[1], t[2]] as Vec3, distance: c.distance as number, azimuth: c.azimuth as number, elevation: c.elevation as number, straight: c.straight === true, ...(typeof c.mix === "number" && c.mix < 1 ? { mix: c.mix } : {}) };
+  } catch { return null; }
+}
 async function openProjectText(text: string) {
   const parts = ghostsFromProject(text);
+  savedView = viewOfFile(text);
   if (parts) { openingGhosts = parts.map((g): StandIn => ({ step: g.id, centre: [0, 0, 0], normal: [0, 0, 1], depth: 0, radius: 0, hole: 0, box: g.box })); dirty = true; await nextPaint(); }
   // a project whose steps read the body is made again by the kernel's own thread, where each step finds the body the steps before it made (`in_2100`): made here, with the thread's answers still to come, a step found no body and
   // was left unsolved, and the same file opened as another model
@@ -318,7 +331,7 @@ async function openProjectText(text: string) {
   return tried.value;
 }
 let fitUntil = 0, fitKey = "", fitSince = 0; // (a file was opened: until then the camera comes to the whole model as soon as there is one to frame, `in_2578`)
-function adopt(session: Session, as: { name: string; id?: string } = { name: "Opened project" }) { void projects.begin(as); /* (the project left is written first, from the state still held: opening never replaces work, `dec_save_on_every_edit`) */ openingGhosts = null; engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ state = { ...createState(session), cam: state.cam }; menu.hide(); ring.hide(); fitUntil = performance.now() + 30000; fitKey = ""; dirty = true; }
+function adopt(session: Session, as: { name: string; id?: string } = { name: "Opened project" }) { void projects.begin(as); /* (the project left is written first, from the state still held: opening never replaces work, `dec_save_on_every_edit`) */ openingGhosts = null; engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ const view0 = savedView; savedView = null; state = { ...createState(session), cam: view0 ? (({ mix: _mix, ...rest }) => ({ ...rest, ...view0 }))(state.cam) : state.cam }; menu.hide(); ring.hide(); fitUntil = view0 ? 0 : performance.now() + 30000; fitKey = ""; dirty = true; }
 // the last things done, kept so that a snapshot can show them (`in_200`): hovering is only kept as its last position
 const intentLog: unknown[] = [];
 let pointer: { x: number; y: number } | null = null;
@@ -669,10 +682,22 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }) {
   state = { ...state, session: r.ok ? { ...r.session, message: r.message } : { ...state.session, message: r.error } };
   dirty = true;
 }
+let pointerAt: [number, number] = [innerWidth / 2, innerHeight / 2]; // (where the pointer last was: the ring opened by a key stands there)
+addEventListener("pointermove", (e) => { pointerAt = [e.clientX, e.clientY]; }, { passive: true });
 function dispatch(i: Intent, again = false) {
   if (!again) { logIntent(i); learn.tap(i); }
   if (i.type === "learnRestart") { learn.restart(); dirty = true; return; } // (the notice by the ⋯ button, `dec_learn_guide`)
   if (i.type === "runAction" && i.id === "snap:toggle") { settings.sketch.snapOn = !settings.sketch.snapOn; webStore.set(SNAP_KEY, settings.sketch.snapOn ? "1" : "0"); say(settings.sketch.snapOn ? "Sketch snapping is on" : "Sketch snapping is off"); return; } // (a key the person gives it in Settings; none at first, `in_2666`)
+  if (i.type === "runAction" && i.id === "ring:open") { // (a key opens the ring where the pointer is, on what is selected; not while something is being made, where a right click would apply it, `in_2672`)
+    if (ring.open) { ring.hide(); return; }
+    const t = state; if (t.op || t.tool || t.repeat || t.cut || t.picking || t.awaiting || t.fieldFocus || t.motion || t.preview) return;
+    dispatch({ type: "menu", x: pointerAt[0], y: pointerAt[1] }, true); return;
+  }
+  if (ring.open && i.type === "typed" && !recognizer.game) { // (the arrows go round the ring and Enter chooses the lit one, `in_2672`)
+    if (i.key === "ArrowRight" || i.key === "ArrowDown") ring.step(1); else if (i.key === "ArrowLeft" || i.key === "ArrowUp") ring.step(-1);
+    else if (i.key === "Enter") { if (!ring.pickSelected()) ring.hide(); }
+    dirty = true; return;
+  }
   if (i.type === "learnHold") { learn.hold(performance.now()); return; }
   if (i.type === "save") { void exportDialogFlow(); return; } // (Save and Open are Export and Import: every file going out or coming in, `in_1083`)
   if (i.type === "open") { void importDialogFlow(); return; }
@@ -687,6 +712,7 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "cancelWork") engine.cancel?.(); // (stops the kernel's job and what waits; the step is taken back by the escape below, `dec_work_limits_hold`)
   if (!state) return; // (input before the page has started: there is no state to apply it to yet)
   if (hardware && i.type === "typed" && /^[0-9.,+*/()\-]$/.test(i.key)) return; // (the fastener panel is open: a number typed outside its boxes is not for the face selected, `in_2582`)
+  const undoFrom = i.type === "undo" || i.type === "redo" ? scene(state.session) : null; // (what an undo or a redo changed is shown and said, `in_2670`)
   const tried = sections.attempt(() => reduce(state, i, env()));
   if (!tried.ok) { // a wheel whose sections are not worked out yet: they are worked out in a thread of their own and the same thing is done again (`in_899`)
     say("working out the wheel… (Esc cancels)");
@@ -694,6 +720,15 @@ function dispatch(i: Intent, again = false) {
     return;
   }
   state = tried.value;
+  if (undoFrom) {
+    const after = scene(state.session);
+    if (after !== undoFrom) {
+      const undoing = i.type === "undo";
+      const said = `${undoing ? "Undid" : "Redid"}: ${changeWords(undoFrom, after, stepLabelOf, undoing)}`;
+      state = { ...state, session: { ...state.session, message: said } };
+      view.setUndoGhost(undoing ? goneLines(undoFrom, after) : null, performance.now());
+    }
+  }
   recognizer.setDrawing(!!state.tool, state.cam.straight); // (with a sketch tool in hand a click that wanders is still a click: up to the drag that would leave a straight view, `in_463`)
   if (i.type === "menu") {
     // the ⋯ button opens the settings and options; a right click or a long press opens the ring of operations round the pointer (`in_133`)
@@ -764,7 +799,7 @@ let inPage = false; // (the kernel runs on the page's own thread: nothing can st
 async function offerKept(kept: NonNullable<ReturnType<typeof autosave.previous>>): Promise<void> {
   const stopped = kept.stoppedOn ? withoutStep(kept.text, kept.stoppedOn) : null;
   const ago = Math.round((Date.now() - kept.savedAt) / 60000); // (minutes: under one it is said as moments)
-  const answers = await dialog.open(() => ({ title: "Restore your last session?", ok: "Restore", fields: [{ id: "about", label: "A copy that was kept", type: "text" as const, value: `${kept.steps} change${kept.steps === 1 ? "" : "s"}, ${ago < 1 ? "moments" : `${ago} min`} ago`, readonly: true, note: stopped?.step ? `The page stopped while it was working out step ${stopped.step}. The copy is restored without that step, so that it does not stop the page again. Only that step is left out.` : "The page was closed or stopped before the project was saved to a file." }] }), {});
+  const answers = await dialog.open(() => ({ title: "Restore your last session?", ok: "Restore", fields: [{ id: "about", label: "A copy that was kept", type: "text" as const, value: `${kept.steps} change${kept.steps === 1 ? "" : "s"}, last made ${ago < 1 ? "moments" : ago < 60 ? `${ago} min` : `${Math.round(ago / 60)} h`} ago`, readonly: true, note: stopped?.step ? `The page stopped while it was working out step ${stopped.step}. The copy is restored without that step, so that it does not stop the page again. Only that step is left out.` : "The page was closed or stopped before the project was saved to a file." }] }), {});
   if (!answers) return;
   const r = await openProjectText(stopped?.step ? stopped.text : kept.text);
   if (r.ok) { adopt(r.value, { name: "Restored session" }); autosave.forgetPrevious(); say(stopped?.step ? `restored without step ${stopped.step}, which the page stopped on` : "restored"); } else say(`the kept copy could not be opened: ${r.error}`);
@@ -913,6 +948,7 @@ function frame(now: number) {
     view.setPreview(f.preview, state.cam);
     sketchFading = view.fadeTick(now, f.fadeHold);
     if (view.bodyFadeTick(now)) sketchFading = true; // (a body just hidden or shown, `in_2005`)
+    if (view.undoGhostTick(now)) sketchFading = true; // (what an undo took away, red and fading, `in_2670`)
     if (view.pullFadeTick(now)) sketchFading = true; // (the last kernel answer's body fading over the new one while a face is pulled, `in_2554`)
     view.setGizmo(f.gizmo, state.cam);
     panesFading = view.setPanes(f.panes);

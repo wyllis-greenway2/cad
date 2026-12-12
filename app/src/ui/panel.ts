@@ -223,6 +223,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       }
       if (!p.rows.length && p.kind !== "parameters" && !p.sections) { const none = document.createElement("div"); none.textContent = ({ history: "No history", sketches: "No sketches", bodies: "No bodies", groups: "No groups", constraints: "No constraints" } as Record<string, string>)[p.kind] ?? "Nothing here"; none.style.cssText = "padding:6px 8px;opacity:.5"; body.appendChild(none); }
       el.style.display = "flex";
+      el.dataset.slotTitle = p.title; // (the bar it folds to, when another window opens over it, `in_2673`)
       if (wasShut) slot.take("list", el, h.close); // (out of its icon, `in_2000`)
     },
   };

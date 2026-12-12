@@ -8079,3 +8079,32 @@ Targeted page checks authorised (`in_2663`: "yes run the targeted page checks"):
 
 ## Handoff 2206
 `in_2669` (no test run; `typecheck` clean in `src/`; not seen in a page). The little world panes did not keep their size on the screen: their drawn shape was made once from the corners of the first frame and never changed (`ui/world/panes.ts`), while the corners the page asked for (`paneCorners` with `gizmoScale`, Handoff 2197) only served the click. The pane is now built at its own size and scaled about the origin each frame by `PaneView.k` (`Frame.panes` carries it), so it matches the axes and the click. Touches the world drawing only.
+
+## Handoff 2207
+
+`dec_history_inspect_2026_12_12` (`in_2670`): the nine history and inspect items (section plane bar button and wording, circle edge as one circle, fastener row names and second-Cut warning, limits "Limit of x before invalid geometry" for gear module and fastener spacing, undo / redo messages and red fading ghost of what an undo took away, undo capped to the sketch session, Ctrl+Z in a step edit = Esc, row numbers and step renaming, Esc / Delete on the History list). `typecheck` clean in `src/`; **nothing run in a page**. Tests: `modelpanel.test.ts` expects "Extrude 10 mm" and now fits again; label text of other step rows (a fillet, a push / pull) may differ from older tests: bring them up to date in a testing session. Worth a targeted check: the bar button of a cross section, a circle rim measure, a fastener cut twice, a typed -1 module, undo of a sketch plane (red ghost, message), Ctrl+Z in a sketch, Ctrl+Z in a step edit, Esc and Delete on the History list, rename of a step.
+
+## Handoff 2208
+
+`dec_camera_firstrun_2026_12_12` (`in_2671`): box select takes whole bodies, capital first letter and red refusals on the bottom line, restore offer says when the last change was made. Not built: camera-14, camera-17, firstrun-07, firstrun-11 (declined or already so); firstrun-14 (keyboard ring, arrows, X/Y/Z) awaits the human. `typecheck` clean; no page check run (box select and the message colours are unseen in a page).
+
+## Handoff 2209
+
+`in_2672`, firstrun-14 built (`dec_camera_firstrun_2026_12_12`): key O opens the ring (`runAction ring:open`, main.ts, at the last pointer position); arrows and Enter in an open ring (`ring.step`); arrows tilt the view when idle (controller `typed`); defaults X Y Z for the look actions. `typecheck` clean; no page check run. To look at in a testing session: O with a body selected, arrows round the ring and Enter, arrows turning the view and still stepping inside an operation, X/Y/Z not clashing with typing a formula or a number box.
+
+## Handoff 2210
+
+`dec_files_windows_2026_12_12` (`in_2673`): heavier picked edge and a counted Group title; saved view restored on open; Import/Export choice text said in full with reasons, scrolling; folding window bars in `ui/slot.ts`. Not built: camera-16, history-sketch-edit-not-rolled-back and the white strip below tall panels (a page look first). `typecheck` clean; no page check run. To see in a testing session: two windows open at once (History and the gear box) as a bar, the bars opening and closing, bars under a window that grows; the saved view on opening a saved file.
+
+## Handoff 2211
+`in_2674`. Compiled; **not run in a page.** The offer a snap makes stands `recentStayMs` (4 s) and then fades, which is shorter than the guide's pointer takes to arrive and click. New intent `keepOffer` (`input.ts`, `controller.ts`: restarts `recent.at` when there is one). While the step `applyOffer` is on show, the guide sends it once a second, so the bubble stays until it is clicked or the step ends; the tag's "it stands only a few seconds" is gone. Normal use is untouched (the 4 s still holds with the guide off). Unchecked: draw the second circle on the centre, wait 10 s, expect the amber icon still there and the pointer's click to apply it.
+
+## Handoff 2212
+`in_2675`. Compiled; **not run in a page.** The offers of `recent` (a snap, a drawn part's near-trues) no longer time out while a sketch is open (`viewing.ts advance`, `frame.ts recentAge`); they go when the next model change replaces them, one is applied, or the sketch closes. The guide-only `keepOffer` intent of `in_2674` is taken out again (this makes it unnecessary). Unchecked: draw the second circle on the centre with the tool in hand, wait 10 s, then drop the tool: the amber icon stays; draw something else: it is replaced. A pull's mate offer (no sketch open) fades as before.
+
+## Handoff 2213
+`in_2676`. Compiled; **not run in a page.** `handles.ts orbitOrCorner`: the last rule (a left drag that begins inside a figure of the open sketch does nothing, from `in_2668`) is taken out. A drag on a line or a circle's edge still drags it (the `hit` rule above it); anywhere else, the inside of a figure included, it turns the view. `dec_sketch_bodies_2026_12_12b` says so. Unchecked: drag from inside a closed figure and from empty space in an open sketch: the view turns; drag a line: it moves.
+
+## Handoff 2214
+
+`in_2677`: the three page checks of `dec_files_windows_2026_12_12`. White strip and fastener error line: fine as they stand. Sketch edit from History: bodies now faint while an old world-plane sketch is open (`frame.ts`). camera-16: not reproduced, left. Page checks run only for those three, the dev server stopped afterwards. Still unrun in a page: the folding window bars, saved view on open, dialog text areas, heavier picked edge and the Group title.
