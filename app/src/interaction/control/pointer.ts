@@ -38,7 +38,7 @@ import type { OpKind, Op } from "../operations.ts";
 import { mirrorAcross } from "../mirror.ts";
 import { startOp, surfaceAxes, canPickFor } from "../operations.ts";
 import { similarTo } from "../similar.ts";
-import { whyNotGroup, whyNotUngroup, whyNotCombine, whyNoBoolean, applyCut } from "./select.ts";
+import { whyNotGroup, whyNotUngroup, whyNotCombine, whyNoBoolean, applyCut, pickAlign } from "./select.ts";
 import { projector, nearTolMm } from "../camera.ts";
 import { settings } from "../../shared/settings.ts";
 import { cutGhosts, ghostHit } from "../cutghost.ts";
@@ -106,6 +106,7 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "motion:link", label: "Link joints", icon: "link" },
   { id: "motion:pivot", label: "Pivot", icon: "pivot" },
   { id: "motion:unpivot", label: "Stop turning", icon: "pivot" },
+  { id: "motion:align", label: "Align", icon: "align" }, // (a part of one body moved to a part of another, or whole bodies lined up, `dec_body_alignment`, `in_2662`)
   { id: "motion:glue", label: "Glue", icon: "glue" }, // (bodies that move as one for motion, `in_1146`)
   { id: "motion:unglue", label: "Unglue", icon: "unglue" },
   { id: "gear:helix", label: "Helix", icon: "helical" },
@@ -186,7 +187,7 @@ const CATEGORIES: { id: string; label: string; icon: string; items: (string | Gr
   { id: "sketch", label: "Sketch", icon: "sketch", items: ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "op:offset", "op:offsetplane"] },
   { id: "shape", label: "Shape", icon: "body", items: ["op:pushpull", "op:edge", "op:hollow", "op:revolve", "op:loft", "op:sweep", "op:scale", { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["fab:material", "tool:fasteners"] }] },
   { id: "mechanisms", label: "Models", icon: "statue", items: [GEARS, BEARINGS_MENU, DRIVES, WHEELS] }, // (grouped by what they are for, `in_2120`: gears, bearings, drives (an engine is one kind), wheels with their hubs, spokes, bores and shafts; a keyed bore or shaft is meshed from the icon on the part, not from here) // (the gears, and the devices made of them, `in_1145`; the gears were in Sketch and the devices in Shape, Fabricate, Models)
-  { id: "place", label: "Move", icon: "move", items: ["op:move", "op:rotate", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue"] },
+  { id: "place", label: "Move", icon: "move", items: ["op:move", "op:rotate", "motion:align", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue"] },
   { id: "repeat", label: "Repeat", icon: "copy", items: ["op:copy", "clipboard:paste", "op:mirror", "op:linear", "op:circular", "repeat:path"] },
   { id: "select", label: "Select", icon: "pointer", items: ["select:add", "select:drag", "select:similar", "select:surface", "select:bodies", "select:faces", "select:edges", "select:vertices", "select:group", "select:ungroup"] },
 ];
@@ -208,7 +209,7 @@ export const ringItemsNow = (session: Session): MenuItem[] => menuFor(session, 0
 /** The item that was waiting for a selection runs once it can, else says again what it needs (`in_951`). */
 export function settleAwaiting(s: AppState, now = 0): AppState {
   const a = s.awaiting;
-  if (!a || a.manual) return s;
+  if (!a || a.manual || a.align) return s; // (Subtract is finished by Enter, Align by its second click: not by what is selected)
   const it = menuItemNow(s.session, a.id);
   if (!it) return { ...s, awaiting: null };
   if (it.enabled) return doRunAction({ ...s, awaiting: null, session: { ...s.session, message: null } }, a.id, now);
@@ -223,6 +224,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     if (repeating && !IN_REPEAT.has(r.id)) return [r.id, { ...base, enabled: false, why: "apply or cancel the repeat that is open first" }];
     if (r.id === "motion:play") { const body = sel.find((x) => sc.parts[x]?.kind === "body"); const m = body ? startPlain(sc, body, "turn") : null; return [r.id, { ...base, enabled: !!m?.ok, why: m?.ok ? null : "select a body on a pin or a rod (the first body of a coaxial mate)" }]; }
     if (r.id === "motion:pivot") { const has = sel.some((x) => { const p = sc.parts[x]; return p?.kind === "body" || (p?.kind === "plane" && p.origin === "body" && !!(p.curved || p.round || p.rounded)); }); return [r.id, { ...base, enabled: has, why: has ? null : "select a body (and a round face of it for the axis), or open Rotate on a body and place the pivot first" }]; }
+    if (r.id === "motion:align") return [r.id, { ...base, enabled: true, why: null }]; // (it asks for its two clicks itself, or shows the rows of the bodies selected, `select.ts` `startAlign`)
     if (r.id === "motion:glue") { const n = sel.filter((x) => sc.parts[x]?.kind === "body").length; return [r.id, { ...base, enabled: n >= 2, why: n >= 2 ? null : "select two bodies or more to glue together" }]; }
     if (r.id === "motion:unglue") { const has = sel.some((x) => { const b = sc.parts[x]; return b?.kind === "body" && !!b.id && !!glueOf(sc, b.id); }); return [r.id, { ...base, enabled: has, why: has ? null : "select a glued body" }]; }
     if (r.id === "motion:unpivot") { const has = sel.some((x) => !!pivotOfBody(sc, x)); return [r.id, { ...base, enabled: has, why: has ? null : "select a body that was made to turn" }]; }
@@ -654,6 +656,8 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
 }
 
 export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env: Env): AppState {
+  // Align waits for its two parts (`dec_body_alignment` section 4, "by the tool"): the click is its pick, a corner, an edge or a face, and the first stays picked while the second is clicked (a plain click would put the second in its place)
+  if (s.awaiting?.align && !s.tool && !s.op && !s.repeat) return pickAlign(s.box ? { ...s, box: null } : s, candidatesAt(sceneOf(s.session), projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).map((c) => c.ref));
   if (s.awaiting?.many && !s.tool && !s.op && !s.repeat) { // (an item that needs several bodies: each click on a body, or any part of one, adds that body, or takes it out again, `in_1333`)
     const sc0 = sceneOf(s.session);
     const top = candidatesAt(sc0, projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).find((c) => sc0.parts[c.ref]?.origin !== "world");

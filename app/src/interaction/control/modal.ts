@@ -6,8 +6,9 @@ import type { Command } from "../../operation/commands.ts";
 import type { Intent } from "../../shared/input.ts";
 import { takeBackLast, scene as sceneOf, selection as selectionOf, run, undoUser, redoUser, clearSelection, goToCursor } from "../session.ts";
 import type { Session } from "../session.ts";
-import { nearCommand, recentCommand, OFFER_ALL } from "../suggest.ts";
-import { actionsFor, measureAction } from "../actions.ts";
+import { nearCommand, recentCommand, lockCommand, lockAllCommand, lockId, LOCK_ALL, OFFER_ALL } from "../suggest.ts";
+import { actionsFor, measureAction, refusal } from "../actions.ts";
+import { alignCommand, alignBodiesCommand, alignPair, alignedAfter } from "../align.ts";
 import { CONSTRAINT_ENTRIES, resolveEntry } from "../constraintlist.ts";
 import type { ToolKind, Tool } from "../tools.ts";
 import { gearFields, armTool, armModel, typeKey, finish, lineNext, gearTyped, editGearTool, editPlanetaryTool, meshGearTool, gearProblem, gearFix, variantOf, canHelix, armCam, camTyped, camProblemOf, editCamTool , gearChanged } from "../tools.ts";
@@ -51,7 +52,7 @@ import { doParamRemove, doStepGo, stepChangedLater, doStepEnd } from "./history.
 import { bodiesOfSelection } from "../objects.ts";
 import { constraintOwners, sketchLabel, stepOfBody } from "../panels.ts";
 import type { AppState } from "./state.ts";
-import { activeOp, movePivot, movePivotTo, gizmoOf } from "./handles.ts";
+import { activeOp, movePivot, movePivotTo, gizmoOf, heldWhy } from "./handles.ts";
 import { reopenRound, reopenExtrude, reopenRevolve, reopenMotion, reopenHollow, reopenLoft, reopenSweep, reopenMirror } from "../roundedit.ts";
 import { withPose, orientApply, moverOp, putMover, hasOrb } from "./pose.ts";
 import { doPlaneNew, sectionNow } from "./section.ts";
@@ -68,7 +69,7 @@ import { BODY_OBJECT } from "../engine.ts";
 import { setLineLength } from "../lengths.ts";
 import { withSession, animateTo, planeView } from "./state.ts";
 import { turnToPlane } from "./section.ts";
-import { doSimilar, doSameSurface, doSelectAll, doSelectBodies, doGroup, doUngroup, doCutBegin, doCombine, startSubtract, advanceSubtract, applyCut } from "./select.ts";
+import { doSimilar, doSameSurface, doSelectAll, doSelectBodies, doGroup, doUngroup, doCutBegin, doCombine, startSubtract, advanceSubtract, startAlign, applyCut } from "./select.ts";
 import { groupsOf, membersOf } from "../../operation/groups.ts";
 
 /** The sketch group (`in_229`): the tools that draw on a plane, and the operations that work in one. Every member follows the group's rules below, so a new tool is added here (the records name every kind, so the compiler asks which group it is in) and gets them all. */
@@ -167,7 +168,8 @@ function beginOp(s0: AppState, kind: OpKind, now = 0, over: Ref | null = null): 
     if (f && "why" in f) return { ...s, session: { ...s.session, message: f.why }, menu: null };
     if (f) s = f;
   }
-  const r = startOp(sceneOf(s.session), selectionOf(s.session), kind, viewAxes(s.cam));
+  let r = startOp(sceneOf(s.session), selectionOf(s.session), kind, viewAxes(s.cam));
+  if (!r.ok && kind === "extrude") { const pp = startOp(sceneOf(s.session), selectionOf(s.session), "pushpull", viewAxes(s.cam)); if (pp.ok) r = pp; } // (E on a flat face of a body pushes or pulls it, as in other CAD programs, `in_2661`)
   // what it needs is not selected: it waits for what is clicked next, and says what that is (`in_464`)
   if (!r.ok) return { ...s, picking: s.repeat ? null : { kind, why: r.why }, session: { ...s.session, message: s.repeat ? r.why : "Click it now (Esc to leave)" }, menu: null };
   const started: AppState = { ...s, picking: null, op: withPose(s, r.op), tool: null, menu: null, session: { ...s.session, message: r.op.kind === "revolve" ? `${r.op.revBeside ? "turning about a line beside the figure, out of its plane" : "turning about the longest straight line"}: click another line, a point or a face to move the orb there, or click the orb to turn it any way` : null } };
@@ -278,13 +280,15 @@ export function commitFigure(s: AppState, fin: ReturnType<typeof finish>): AppSt
 }
 export function commitOp(s: AppState): AppState {
   if (!s.op) return s;
-  const nothing = nothingLeft(s.op);
-  if (nothing) return { ...s, session: { ...s.session, message: nothing } }; // (the operation stays open with the reason: nothing is taken away without being asked)
   const through = pushedThrough(sceneOf(s.session), s.op); // (pushed all the way through a block: the whole body goes, `in_2661`)
   if (through) {
     const del = actionsFor(sceneOf(s.session), [through]).find((x) => x.id === "delete");
     if (del?.enabled) { const session = run({ ...s.session, click: { ...s.session.click, selection: [through] } }, del.run()); return { ...s, spread: null, hoverPoint: null, op: null, session: { ...session, click: { ...session.click, selection: [] }, message: "the push goes all the way through: nothing of the body is left, so it is erased (Ctrl+Z brings it back)" } }; }
   }
+  const nothing = nothingLeft(s.op);
+  if (nothing) return { ...s, session: { ...s.session, message: nothing } }; // (the operation stays open with the reason: nothing is taken away without being asked)
+  const heldBy = heldWhy(s, s.op); // (a number typed for a move or a turn that would undo an alignment held while the body stays selected: not made, and it says which, `dec_body_alignment` section 4 rule 1)
+  if (heldBy) return { ...s, session: { ...s.session, message: heldBy } };
   const old = takesOld(s.op); // (a move, turn or scale opened again: its old step is taken out and made again, `in_2140`)
   const sess = s.op.made || old ? takeBackLast(s.session, old) : s.session; // a step made by dragging is replaced by the typed number
   const made = runOp(sess, s.op);
@@ -500,7 +504,8 @@ export function doEscape(s: AppState): AppState {
   if (s.menu) return { ...s, menu: null };
   if (s.dragSelect) return { ...s, dragSelect: false, session: { ...s.session, message: null } };
   if (s.motion) return { ...s, motion: null }; // (a joint that is being played goes back to rest)
-  if (s.awaiting) return { ...s, awaiting: null, session: { ...s.session, message: null } }; // (the item that waited for a selection is given up, `in_951`)
+  if (s.awaiting) return { ...s, awaiting: null, alignBodies: false, session: { ...s.session, message: null } }; // (the item that waited for a selection is given up, `in_951`)
+  if (s.alignBodies && !s.tool && !s.op && !s.repeat) return { ...s, alignBodies: false, offersAll: false, session: { ...s.session, message: null } }; // (the Align tool's rows for whole bodies are put away; the bodies stay selected)
   if (s.picking && !s.op) return { ...s, picking: null, session: { ...s.session, message: null } }; // (the operation that was waiting for what to click is given up, `in_464`)
   if (s.moverSphere) return cancelOrient(s); // (the mover is put back as it was, `in_421`)
   if (sectionNow(s) && !s.tool && !s.op && !s.repeat) return { ...s, session: { ...s.session, click: { ...s.session.click, selection: [] }, message: null } }; // (the plane is let go, as a tool is put away: it stays as a plane in the part, `in_394`, `in_396`)
@@ -558,7 +563,7 @@ export function doApply(s: AppState): AppState {
 export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   // Delete in the ring: what is selected, or, with nothing selected, the thing the right click was on (`in_1281`)
   if (id === "delete" && s0.menu?.over && !selectionOf(s0.session).length) return doDelete({ ...s0, session: { ...s0.session, click: { ...s0.session.click, selection: [s0.menu.over] } } });
-  const s = s0.awaiting && !id.startsWith("why:") ? { ...s0, awaiting: null } : s0; // (another choice gives up the one that waited, `in_951`)
+  const s = s0.awaiting && !id.startsWith("why:") && !(s0.awaiting.align && id === OFFER_ALL) ? { ...s0, awaiting: null } : s0; // (another choice gives up the one that waited, `in_951`; the "⋯" of the offers is no other choice for Align, whose bubbles it opens)
   // a sketch begun on the round side of a body (selected): the flat plane that touches it where the pointer was last on it, else the part of it nearest the eye (`in_2400`)
   if (!s.menu?.curve && (id === "sketch:open" || /^tool:(rect|circle|polygon|line|arc|spline)$/.test(id)) && selectionOf(s.session).length === 1 && !s.tool && !s.op) {
     const sc = sceneOf(s.session), face = selectionOf(s.session)[0]!, fp = sc.parts[face];
@@ -757,6 +762,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   }
   if (id === "motion:pivot") return doMakeTurn(closed); // (any body made to turn about an axis of its own, `in_912`)
   if (id === "motion:unpivot") return doStopTurning(closed);
+  if (id === "motion:align") return startAlign(closed); // (the Align tool: two clicks, or the rows of the whole bodies selected, `dec_body_alignment`)
   if (id === "motion:glue") return doGlue(closed);
   if (id === "motion:unglue") return doUnglue(closed);
   if (id === "motion:link") return doLink(closed); // (a ratio between two joints, `in_838`)
@@ -803,12 +809,41 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const cmd = nearCommand(sceneOf(s.session), selectionOf(s.session), id, nearTolMm(s.cam), seenIn(s.cam, sceneOf(s.session), { w: 800, h: 600 }));
     return cmd ? { ...withSession(s, run(s.session, cmd)), menu: null } : closed;
   }
+  // (an alignment whose lock is made stays remembered while its body is selected: its padlock hides by itself, the mate being made (`suggest.ts` `lockOffers`), and is there again when the lock is undone)
+  if (id === LOCK_ALL) { // "Lock all" (`dec_body_alignment` section 4, rule 2): every alignment that is held and can be kept, kept at once, as one change; one that was not made, refused or held by something, keeps its own padlock, where its reason is said
+    const cmd = lockAllCommand(sceneOf(s.session), s.aligned);
+    return cmd ? { ...withSession(s, run(s.session, cmd)), menu: null } : closed;
+  }
+  if (id.startsWith("align:lock:")) { // the second stage of an alignment's bubble, its padlock (`dec_body_alignment` section 4): the mate that keeps what was applied, made where the faces stand; it is then the mate's own bubble
+    const e = s.aligned.find((x) => lockId(x) === id); // (by its own name, not its place in a list that may have shrunk since the bubble was drawn)
+    const cmd = e ? lockCommand(sceneOf(s.session), e) : null;
+    return cmd ? { ...withSession(s, run(s.session, cmd)), menu: null } : closed;
+  }
+  if (id.startsWith("align:")) { // the first stage: a row of the table of alignments made true for what is selected, as move and turn steps; nothing is kept (`dec_body_alignment`, `in_2662`). What was applied is remembered while the body stays selected, for its padlock
+    const sc = sceneOf(s.session), sel = selectionOf(s.session), pair = alignPair(sc, sel);
+    const held = pair && !sel.every((r) => sc.parts[r]?.kind === "body") ? alignedAfter(sc, s.aligned, id.slice(6), pair[0], pair[1]) : null;
+    const done = run(s.session, alignSelected(sc, sel, id.slice(6)));
+    return { ...withSession(s, done), menu: null, ...(held && done.history !== s.session.history ? { aligned: held } : {}) };
+  }
   const acts = actionsFor(sceneOf(s.session), selectionOf(s.session));
   const entry = CONSTRAINT_ENTRIES.find((e) => e.id === id); // (an entry of the constraints list stands for the action the selection fits, `in_975`)
   const a = entry ? resolveEntry(entry, acts) : acts.find((x) => x.id === id);
   if (!a || !a.enabled) return closed;
   const done = run(s.session, a.run());
   return { ...withSession(s, a.id.startsWith("mate:") ? swapped(s, a, done) : done), menu: null };
+}
+/**
+ * The command of an alignment for what is selected (`dec_body_alignment`): whole bodies take a row between bodies (their boxes); else two parts, the first selected being of the body that moves (`in_229`) and a part
+ * of the world always what it moves to. The two halves of one rim count as one part. What cannot be made is a refusal that says why; when hard bodies stopped it, their hardness can be taken away and it is made
+ * as asked, as for a mate (`inv_constraint_uniformity`).
+ */
+function alignSelected(sc: ReturnType<typeof sceneOf>, sel0: readonly Ref[], row: string): Command {
+  const made = (r: { command: Command } | { why: string; into?: Ref[] }, again: () => { command: Command } | { why: string }): Command => ("command" in r ? r.command : refusal(sc, r, again));
+  if (sel0.length && sel0.every((r) => sc.parts[r]?.kind === "body")) return made(alignBodiesCommand(sc, row, sel0), () => alignBodiesCommand(sc, row, sel0, true));
+  const pair = alignPair(sc, sel0);
+  if (!pair) return { type: "refuse", why: "select a part of the body that moves, then (with Shift) a part of what it goes to" };
+  const [mover, target] = pair;
+  return made(alignCommand(sc, row, mover, target), () => alignCommand(sc, row, mover, target, undefined, true));
 }
 /**
  * A mate of two bodies moves the first face selected to the second (`in_229`). When that is refused because the first body is held where it is, the same mate is tried the other way round, the second body moving to the first,

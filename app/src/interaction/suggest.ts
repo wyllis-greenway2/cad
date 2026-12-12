@@ -3,7 +3,7 @@
 import type { Plane } from "../operation/part.ts";
 import { anchorRounds, anchorLines, anchorCorners } from "../operation/anchors.ts";
 import type { Vec3 } from "../math/vec.ts";
-import { dot, sub } from "../math/vec.ts";
+import { dot, sub, length } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
 import { pointOf, segmentOf, circleOf, localOf } from "../operation/part.ts";
@@ -11,15 +11,22 @@ import { lookup, nextId } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import { settings } from "../shared/settings.ts";
 import { formatId, worldRef } from "../shared/ref.ts";
-import { actionsFor } from "./actions.ts";
+import { actionsFor, partMateAction } from "./actions.ts";
+import type { PartBodies } from "./mate.ts";
 import { similarTo } from "./similar.ts";
 import { breakable, topItems } from "../operation/groups.ts";
 import type { MateMode } from "../operation/mates.ts";
 import { impliedMate } from "./implied.ts";
-import { featureOf, existingMate, mateStatus } from "../operation/mates.ts";
+import { featureOf, existingMate, mateStatus, isPartMode, isWorldPlane, mateModeOf } from "../operation/mates.ts";
 import { apply as applyCommand } from "../operation/commands.ts";
 import { solveScene } from "./engine.ts";
 import { HOW_OFFERED, GUIDE_SNAPS } from "./snapmap.ts";
+import type { AlignPart } from "../operation/alignparts.ts";
+import { alignPartOf, bodyBox } from "../operation/alignparts.ts";
+import type { AlignRow } from "../operation/aligntable.ts";
+import { ALIGN_ROWS, rowsFor, rowName, bodyRows } from "../operation/aligntable.ts";
+import type { Aligned } from "./align.ts";
+import { alignPair, lockKind, alignBodiesShifts } from "./align.ts";
 
 export interface Suggestions { at: Vec3; items: { id: string; label: string; /** what it would tie, the selection and whatever else it reaches for (a corner close by): lit while its bubble is pointed at, and where the bubble stands (`in_1908`) */ parts?: Ref[]; /** the constraint it makes, when the id is not its name (one found by nearness) */ kind?: string }[] }
 /** The offer that opens everything that fits the selection (`in_1926`): the "⋯" bubble. */
@@ -213,17 +220,22 @@ function matesFor(scene: Scene, selection: readonly Ref[], tol = 0, all = false)
   if (!mateable) return null;
   // (a face held level or upright already is offered neither, as a line held horizontal is not offered vertical, `in_2046`)
   const one = selection.length === 1 ? featureOf(scene, selection[0]!, "flush") ?? featureOf(scene, selection[0]!, "coaxial") : null;
-  const held = !!one && scene.relations.some((r) => r.kind === "mate" && r.parts.includes(one.body) && r.parts.includes(worldRef("XY")));
-  const fits = actionsFor(scene, selection).filter((a) => a.id.startsWith("mate:") && a.enabled && !(held && (a.id === "mate:horizontal" || a.id === "mate:vertical")) && a.id !== "mate:angle" && a.id !== "mate:angleAxes" && !mateMade(scene, a.id.slice(5) as MateMode, a.parts) && !(a.parts.length === 2 && impliedMate(scene, a.id.slice(5) as MateMode, a.parts[0]!, a.parts[1]!).length));
+  // (only a mate of faces says so: a corner, an edge or a face's middle kept on the world's XY plane, a lock of an alignment, `dec_body_alignment` stage 4, leaves every face free to be made level or upright)
+  const held = !!one && scene.relations.some((r) => r.kind === "mate" && !isPartMode(mateModeOf(r)) && r.parts.includes(one.body) && r.parts.includes(worldRef("XY")));
+  const fits = actionsFor(scene, selection).filter((a) => a.id.startsWith("mate:") && a.enabled && !(held && (a.id === "mate:horizontal" || a.id === "mate:vertical")) && a.id !== "mate:angle" && a.id !== "mate:angleAxes" && !isPartMode(a.id.slice(5) as MateMode) /* (a mate of points, lines and planes is the lock of an alignment: offered by its bubble, `alignOffers`, not here) */ && !mateMade(scene, a.id.slice(5) as MateMode, a.parts) && !(a.parts.length === 2 && impliedMate(scene, a.id.slice(5) as MateMode, a.parts[0]!, a.parts[1]!).length));
   // (shown by the same rule as a sketch's constraints, `in_2048`: what is nearly so at once, the rest that fits behind the "⋯"; they were all shown, whatever way the faces stood, `in_2046`)
   const items = offerRows([], fits.map((a) => ({ item: { id: a.id, label: a.label, parts: [...selection] }, far: mateFar(scene, a.id, a.parts) })), tol, all);
   const at = items.length ? spotOf(scene, selection) : null;
   return at ? { at, items } : null;
 }
-/** Whether a mate of this kind already holds between the bodies of these parts (a second one would only replace it). */
-function mateMade(scene: Scene, mode: MateMode, parts: readonly Ref[]): boolean {
-  const [a, b] = parts.length === 2 ? [featureOf(scene, parts[0]!, mode), featureOf(scene, parts[1]!, mode)] : [null, null];
-  return !!(a && b && existingMate(scene, mode, a.body, b.body) && mateStatus(scene).some((m) => m.mode === mode && m.state === "ok" && [m.mover?.body, m.other?.body].includes(a.body) && [m.mover?.body, m.other?.body].includes(b.body)));
+/** Whether a mate of this kind already holds between the bodies of these parts (a second one would only replace it). `of`: the bodies the two are taken as parts of, where their names do not say (`mate.ts` `PartBodies`). */
+function mateMade(scene: Scene, mode: MateMode, parts: readonly Ref[], of?: PartBodies): boolean {
+  const [f, g] = parts.length === 2 ? [featureOf(scene, parts[0]!, mode, 0, of?.[0]), featureOf(scene, parts[1]!, mode, 1, of?.[1])] : [null, null];
+  const [a, b] = f && g && !f.bodyId && g.bodyId ? [g, f] : [f, g]; // (a plane of the world is always the other, whichever was chosen first: as the row that makes the mate orders them, `actions.ts`)
+  // (the one between these faces: a second touching pair of faces of the same two bodies is another mate, `dec_body_alignment` "lock all". With a plane of the world too, as its row makes it, `actions.ts`:
+  // another face of the body on the same world plane is another mate there, so it is not said to be made here)
+  const id = a && b ? existingMate(scene, mode, a.body, b.body, [a, b]) : null;
+  return !!(a && b && id && mateStatus(scene).some((m) => m.mode === mode && m.state === "ok" && (m.id === id || mode === "tangent") && [m.mover?.body, m.other?.body].includes(a.body) && [m.mover?.body, m.other?.body].includes(b.body)));
 }
 
 /**
@@ -515,6 +527,125 @@ export function offerMoves(scene: Scene, selection: readonly Ref[], id: string, 
   return out;
 }
 const MOVES_MIN_MM = 1e-4; // (a corner that goes less far than this does not move)
+
+/**
+ * The alignments on offer for two selected parts of two bodies, or a part of a body and one of the world (`dec_body_alignment` section 4, "by a selection", `in_2662`): the rows of the one table that fit the pair
+ * and are not so already, in the table's own order (`rowsFor`), each a bubble of its own with its name; `settings.align.offerMax` at once, the rest behind the "⋯" (`OFFER_ALL`; `all`: it was pressed). The first
+ * part is of the body that moves (`in_229`); the bubbles stand by the part moved to (`at`). A click moves the body and makes nothing (`dec_hints_place_only`). Beside `suggestionsFor`, not in it: the mates of the
+ * same faces are still offered there as they were, and nothing with a drawn part comes here (it is no point, line or plane of a body: the sketch's constraints are its own).
+ */
+export function alignOffers(scene: Scene, selection: readonly Ref[], all = false): Suggestions | null {
+  if (selection.length < 2 || selection.length > 4) return null; // (two parts; a rim picked as its two halves is one)
+  const memo = alignMemo.get(scene) ?? new Map<string, Suggestions | null>();
+  alignMemo.set(scene, memo);
+  const key = `${all ? 1 : 0}|${selection.join(",")}`;
+  if (!memo.has(key)) { if (memo.size > 8) memo.clear(); memo.set(key, alignOffersOf(scene, selection, all)); } // (asked for every frame: the same scene and selection have the same answer)
+  return memo.get(key) ?? null;
+}
+const alignMemo = new WeakMap<Scene, Map<string, Suggestions | null>>();
+function alignOffersOf(scene: Scene, selection: readonly Ref[], all: boolean): Suggestions | null {
+  const pair = alignPair(scene, selection);
+  const [a, b] = pair ? [alignPartOf(scene, pair[0]), alignPartOf(scene, pair[1])] : [null, null];
+  if (!pair || !a || !b || !a.body || a.body === b.body) return null;
+  const rows = rowsFor(a, b).filter((r) => r.off(a, b, null) > TRUE_MM);
+  if (!rows.length) return null;
+  const item = (r: AlignRow): Suggestions["items"][number] => ({ id: `align:${r.id}`, kind: alignKind(r, a, b), label: rowName(r, a, b).label, parts: [...pair] });
+  const [first, rest] = [rows.slice(0, settings.align.offerMax), rows.slice(settings.align.offerMax)];
+  return { at: b.at, items: rest.length < 1 ? first.map(item) : all ? [...rows.map(item), { id: OFFER_ALL, label: "Fewer: only the first" }] : [...first.map(item), { id: OFFER_ALL, label: `${rest.length} more that fit` }] };
+}
+/**
+ * The rows of the Align tool for whole bodies, no part chosen (`dec_body_alignment` section 4, "by the tool": "the rows with no pair of parts ... are here", `in_2662`), as bubbles by the LAST body selected, which
+ * the others are moved to (the first selected moves, `in_229`; with more than two, all but the last). At once: the low side, the middle and the high side level along the two axes of the world the bodies are NOT
+ * most apart on (levelling along the axis they are apart on puts one into the other), "Middle to middle", "Down to the ground" (for one body too) and "Equal gaps" (three or more); the levels along the axis
+ * they are most apart on are behind the "⋯" (`all`: it was pressed). A row that would move
+ * nothing is so already and is not offered. Null when the selection is not whole bodies only, or nothing is left to offer.
+ */
+export function bodyAlignOffers(scene: Scene, selection: readonly Ref[], all = false): Suggestions | null {
+  if (!selection.length || !selection.every((r) => scene.parts[r]?.kind === "body")) return null;
+  const memo = alignMemo.get(scene) ?? new Map<string, Suggestions | null>();
+  alignMemo.set(scene, memo);
+  const key = `b${all ? 1 : 0}|${selection.join(",")}`;
+  if (!memo.has(key)) { if (memo.size > 8) memo.clear(); memo.set(key, bodyAlignOffersOf(scene, selection, all)); }
+  return memo.get(key) ?? null;
+}
+function bodyAlignOffersOf(scene: Scene, bodies: readonly Ref[], all: boolean): Suggestions | null {
+  const boxes = bodies.map((r) => bodyBox(scene, r));
+  const last = boxes[boxes.length - 1];
+  if (!last || boxes.some((box) => !box)) return null;
+  const spread = ([0, 1, 2] as const).map((k) => Math.max(...boxes.map((box) => box!.mid[k])) - Math.min(...boxes.map((box) => box!.mid[k])));
+  const axis = "XYZ"[spread[0]! >= spread[1]! && spread[0]! >= spread[2]! ? 0 : spread[1]! >= spread[2]! ? 1 : 2]!;
+  const behind = (id: string): boolean => /^(low|mid|high)[XYZ]$/.test(id) && id.endsWith(axis); // (level along the axis the bodies are apart on moves one along it into the other: there, but not at once; bodies in a row along X are lined up along Y and Z)
+  const rows = bodyRows(bodies.length).filter((r) => !!alignBodiesShifts(scene, r.id, bodies)?.some((v) => length(v) > TRUE_MM));
+  if (!rows.length) return null;
+  const item = (r: (typeof rows)[number]): Suggestions["items"][number] => ({ id: `align:${r.id}`, kind: `align:${r.id}`, label: rowName(r).label, parts: [...bodies] });
+  const [first, rest] = [rows.filter((r) => !behind(r.id)), rows.filter((r) => behind(r.id))];
+  return { at: [last.mid[0], last.mid[1], last.high[2]] /* (on top of the body the others are moved to, not inside it) */, items: rest.length < 1 ? first.map(item) : all ? [...rows.map(item), { id: OFFER_ALL, label: "Fewer: only the first" }] : [...first.map(item), { id: OFFER_ALL, label: `${rest.length} more that fit` }] };
+}
+/** The icon of a row for this pair (`ui/icons.ts`): its own, but between two axes "In one line" is "Same axis" and has that picture (one name and one icon for a relation, rule 4 of the decision). */
+const alignKind = (r: AlignRow, a: AlignPart, b: AlignPart): string => (!!r.axisLabel && rowName(r, a, b).label === r.axisLabel ? "align:sameAxis" : `align:${r.id}`);
+const TRUE_MM = 1e-3; // (a row nearer to true than this is so already and is not offered: mm, or degrees for a row that only turns)
+/**
+ * The mate that keeps an alignment that was applied, as a drag's snap is kept (`snapAction`); null when it has none, or it is made. A mate of faces (touching, level, same axis) only between two faces of bodies;
+ * a mate of points, lines and planes (`dec_body_alignment` stage 4: corners together, a corner on an edge or a face, edges in one line, an edge lying in a face, faces centred) between the parts it is for,
+ * which it finds again after an edit as a face is found (`mates.ts` `findFeature`), the other of which may be of the world.
+ */
+function lockAction(scene: Scene, e: Aligned) {
+  const kind = lockKind(e.row, e.a, e.b);
+  const ofParts = !!kind && kind !== "mate:level" && isPartMode(kind.slice(5) as MateMode);
+  if (kind && ofParts) { // (made between the parts as the alignment has them, each with its body: two corners that were brought together are ONE part by now, whose name says only one of the two bodies)
+    const [mode, of]: [MateMode, PartBodies] = [kind.slice(5) as MateMode, [e.a.body ?? undefined, e.b.body ?? undefined]];
+    const a = partMateAction(scene, mode, [e.a.ref, e.b.ref], of);
+    return a?.enabled && !mateMade(scene, mode, a.parts, of) ? a : null;
+  }
+  // (the other may be a plane of the world: a face set touching the ground, or level with a plane of the world, is kept by the flush or the parallel mate with that plane, which exists, `mates.ts` `isWorldPlane`, `in_977`)
+  const faces = [e.a.ref, e.b.ref].every((r, i) => { const p = scene.parts[r]; return p?.kind === "plane" && (p.origin === "body" || (i === 1 && isWorldPlane(scene, r))); });
+  return kind && faces ? snapAction(scene, { kind, parts: [e.a.ref, e.b.ref] }) : null;
+}
+/**
+ * The name of an alignment's padlock, its own: the row, the two bodies and where the two parts stand (to a thousandth). Not its place in the list: the list shrinks outside any input (an entry that no longer
+ * stands is dropped when the kernel answers, `controller.ts` `afterTakenBack`), and a click already aimed at the second padlock must not keep the third alignment, nor a bubble that was moved stand by another.
+ * Two entries cannot share it (the same row between the same two parts is one entry, `align.ts` `settleAligned`).
+ */
+export const lockId = (e: Aligned): string => `align:lock:${e.row}|${e.mover}|${e.target}|${[...e.a.at, ...e.b.at].map((x) => (Math.round(x * 1e3) / 1e3 || 0).toString()).join(",")}`;
+const lockMemo = new WeakMap<Scene, { held: readonly Aligned[]; items: Suggestions["items"] }>();
+/**
+ * The second stage of an alignment's bubble (`dec_body_alignment` section 4: "the same bubble then shows a padlock, and a click on that keeps the relation as a constraint"): for each alignment that was applied
+ * and can be kept, an offer (`lockId`) with the row's name and icon, by the same part. One whose mate is made has none, and has it again when the mate is undone or deleted (the entry stays while its body is
+ * selected). Asked for every frame while something is held: kept for the scene and the list, which are other objects whenever something changed (as the first stage's are, `alignMemo`).
+ */
+export function lockOffers(scene: Scene, held: readonly Aligned[]): Suggestions["items"] {
+  const had = lockMemo.get(scene);
+  if (had && had.held === held) return had.items;
+  const each = held.flatMap((e): Suggestions["items"] => {
+    const row = ALIGN_ROWS.find((r) => r.id === e.row);
+    return row && lockAction(scene, e) ? [{ id: lockId(e), kind: alignKind(row, e.a, e.b), label: rowName(row, e.a, e.b).label, parts: [e.a.ref, e.b.ref] }] : [];
+  });
+  // several are held and can be kept: one more bubble that keeps them all (rule 2 of the decision: "one lock all bubble when several are held, beside each one's padlock"), by the one applied last
+  const items = each.length < 2 ? each : [...each, { id: LOCK_ALL, kind: LOCK_ALL, label: "Lock all", parts: each[each.length - 1]!.parts! }];
+  lockMemo.set(scene, { held, items });
+  return items;
+}
+/** The offer that keeps every alignment that is held and can be kept, at once. */
+export const LOCK_ALL = "align:lockAll";
+/**
+ * The command of the "Lock all" offer: the mate of each alignment that is held and can be kept, each made in the model the one before it left (so each has its own name, and two of one kind between the same
+ * two bodies are told apart by their faces, `mates.ts` `existingMate`), all as one change (one undo). Null when none can be made.
+ */
+export function lockAllCommand(scene: Scene, held: readonly Aligned[]): Command | null {
+  let sc = scene;
+  const made: Command[] = [];
+  for (const e of held) {
+    const c = lockAction(sc, e)?.run();
+    if (!c || c.type === "held" || c.type === "refuse") continue; // (one that cannot be made is left as it is, with its own padlock, where its reason is said)
+    const next = applyCommand(sc, c);
+    if (!next.ok) continue;
+    sc = next.value;
+    made.push(...(c.type === "batch" ? c.commands : [c]));
+  }
+  return made.length ? { type: "batch", commands: made } : null;
+}
+/** The command of one of `lockOffers`: the mate, made where the faces stand (it moves nothing: they were aligned), or null if it no longer applies. */
+export const lockCommand = (scene: Scene, e: Aligned): Command | null => lockAction(scene, e)?.run() ?? null;
 
 /** The command of one of `recentOffers`, or null if it no longer applies. */
 export function recentCommand(scene: Scene, id: string, tol = 0, seen?: Seen): Command | null {

@@ -5,6 +5,7 @@ import type { Scene, Step } from "../operation/scene.ts";
 import { sketchesOfStep, sketchOfSelection, sketchShown, sketchIdOf } from "../operation/ownership.ts";
 import { figuresOf, usesFigures, figureRefs } from "../operation/scene.ts";
 import { evaluateAll } from "../operation/parameters.ts";
+import { alignWords } from "../operation/aligntable.ts";
 import { ROWS } from "./rows.ts";
 import { measureReport } from "./measure.ts";
 import { sketchNumberOf } from "../operation/sketchnames.ts";
@@ -26,6 +27,8 @@ const len = (v: unknown): string => `${lengthText(Number(v))} ${unitName("mm")}`
 /** What a step says, in a few words. */
 /** The step a command adds (the first, of a command made of several). */
 const stepOfCommand = (c: { type: string; step?: unknown; commands?: readonly unknown[] }): Step | null => (c.type === "addStep" ? (c.step as Step) : c.type === "batch" ? ((c.commands ?? []) as { type: string }[]).map((x) => stepOfCommand(x)).find((x) => !!x) ?? null : null);
+/** A turn or a move that an alignment made (`dec_body_alignment`, `in_2662`): it is named for the relation, as the bubble that made it is ("Align: touching"); every step of the one alignment says the same. */
+const alignName = (st: Step): string | null => { const words = st.params.align !== undefined ? alignWords(Number(st.params.align)) : null; return words ? `Align: ${words}` : null; };
 function stepLabel(st: Step): string {
   const p = st.params;
   // only the name of the operation (`in_2198`): its numbers are in the pencil
@@ -45,8 +48,8 @@ function stepLabel(st: Step): string {
     case "toothChamfer": return "Tooth chamfer";
     case "chamferEnds": return p.tipDir === undefined ? "Edge chamfer" : "Tip chamfer";
     case "combine": return `${p.mode === "subtract" ? "Subtract" : p.mode === "intersect" ? "Intersect" : "Add"} bodies`;
-    case "rotate": return "Rotate";
-    case "move": return "Move";
+    case "rotate": return alignName(st) ?? "Rotate";
+    case "move": return alignName(st) ?? "Move";
     case "scale": return "Scale";
     case "reshape": return "Reshape";
     default: return st.type;

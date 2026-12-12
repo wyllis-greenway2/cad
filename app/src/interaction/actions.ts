@@ -16,6 +16,7 @@ import { lookup, nextId, figureRefs } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import { relationKind, planeOfParts, roundOf } from "../operation/part.ts";
 import type { Kind } from "../operation/part.ts";
+import type { PartBodies } from "./mate.ts";
 import { whyNotMate, mateCommand, driveCommand, hardDrive, limitCommand, unlimitCommand, jointOf } from "./mate.ts";
 import { worldRef, formatId } from "../shared/ref.ts";
 import type { MateMode } from "../operation/mates.ts";
@@ -48,6 +49,27 @@ const isFlatBodyFace = (get: ReturnType<typeof lookup>, sel: readonly Ref[]): bo
 const isBallOrCone = (get: ReturnType<typeof lookup>, sel: readonly Ref[]): boolean => sel.every((r) => { const p = get(r); return p?.kind === "plane" && p.origin === "body" && (!!p.sphere || !!p.cone); }); // (a ball or a cone: a tangent mate's, `in_977`)
 const isRoundBodyFace = (get: ReturnType<typeof lookup>, sel: readonly Ref[]): boolean => sel.every((r) => { const p = get(r); return p?.kind === "plane" && p.origin === "body" && !!roundOf(get, r); });
 
+/** The mates of points, lines and planes (`mates.ts` `isPartMode`), and what each is called in the list of what can be done. */
+const PART_MATES: readonly (readonly [MateMode, string])[] = [["pointOnPoint", "Mate: corners together"], ["pointOnLine", "Mate: corner on an edge"], ["pointOnPlane", "Mate: corner on a face"], ["lineOnLine", "Mate: edges in one line"], ["lineInPlane", "Mate: edge lying in a face"], ["centred", "Mate: faces centred"]];
+
+/**
+ * The row of one mate of points, lines and planes between two parts (the first of the body that moves), or null when the two are not of the kinds it is for, or are of one body. `of`: the bodies the two are
+ * taken as parts of (`mate.ts` `PartBodies`): the padlock of an alignment knows them where the names do not say (two corners brought together are one part). Made as a standing mate, as the ring's others
+ * are; made again between the same two parts it replaces the one there, between other parts of the two bodies it is another.
+ */
+export function partMateAction(scene: Scene, mode: MateMode, pair: readonly [Ref, Ref], of?: PartBodies): Action | null {
+  const label = PART_MATES.find(([m]) => m === mode)?.[1];
+  const [fa, fb] = [featureOf(scene, pair[0], mode, 0, of?.[0]), featureOf(scene, pair[1], mode, 1, of?.[1])];
+  if (!label || !fa || !fb || fa.body === fb.body) return null; // (not these kinds, or of one body: no row for it)
+  const why = whyNotMate(scene, mode, pair[0], pair[1], of);
+  const make = (ignoreHard: boolean) => mateCommand(scene, mode, pair[0], pair[1], 0, existingMate(scene, mode, fa.body, fb.body, [fa, fb]) ?? undefined, true, true, ignoreHard, of);
+  return {
+    id: `mate:${mode}`, label, group: "relation", dimensional: false, unit: null, parts: [...pair], enabled: why === null, why,
+    measure: () => null, spot: () => fa.point,
+    run: (): Command => { const r = make(false); return "command" in r ? r.command : refusal(scene, r, () => make(true)); },
+  };
+}
+
 /** The round face of a body that a circular edge of it is the rim of (its axis through the edge's centre, the same radius); the edge itself if there is none. */
 function faceOfEdge(scene: Scene, ref: Ref): Ref {
   const get = lookup(scene);
@@ -69,7 +91,7 @@ function faceOfEdge(scene: Scene, ref: Ref): Ref {
  * The command of a mate that cannot be made: nothing to do, and why (an empty step would be kept in the history with not a word, `in_1109`). When hard bodies stopped it their hardness is the constraint (`inv_constraint_uniformity`):
  * it flashes and can be deleted, and the mate is made as asked once it is gone (`again`: the mate worked out with the hard check off).
  */
-function refusal(scene: Scene, r: { why: string; into?: Ref[] }, again: () => { command: Command } | { why: string }): Command {
+export function refusal(scene: Scene, r: { why: string; into?: Ref[] }, again: () => { command: Command } | { why: string }): Command {
   const names = (rs: readonly Ref[]): string[] => rs.flatMap((q) => { const p = scene.parts[q]; return p?.kind === "body" && p.id ? [p.id] : []; });
   const soften = names(r.into ?? []).filter((id) => !!scene.hard?.includes(id) || !!scene.fixed?.includes(id));
   const retry = soften.length ? again() : null;
@@ -187,13 +209,22 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
         run: (value?: number): Command => {
           const implied = impliedMate(scene, mode, pair[0], pair[1]); // (a sketch constraint that already makes it true: said, not made twice, `in_1111`)
           if (implied.length) return { type: "held", ids: implied };
-          const again = fa && fb ? existingMate(scene, mode, fa.body, fb.body) ?? undefined : undefined; // (a mate made again between the same bodies replaces the one there)
+          const again = fa && fb ? existingMate(scene, mode, fa.body, fb.body, [fa, fb]) ?? undefined : undefined; // (a mate made again between the same faces of the same bodies replaces the one there; between other faces of them it is another, `dec_body_alignment`)
           const amount = unit === null ? 0 : degrees ? Math.min(180, Math.max(0, value ?? measureNow() ?? 0)) : Math.max(0, value ?? 0);
           const r = mateCommand(scene, mode, pair[0], pair[1], amount, again, mode !== "parallel" || value !== undefined, true); // (parallel faces are only turned unless a distance is typed)
           return "command" in r ? r.command : refusal(scene, r, () => mateCommand(scene, mode, pair[0], pair[1], amount, again, mode !== "parallel" || value !== undefined, true, true));
         },
       });
     }
+  }
+
+  // a corner, a straight edge or a flat face of a body kept on one of another body, or of the world (`dec_body_alignment` stage 4, `in_2662`): the locks of the table of alignments, as mates of points, lines
+  // and planes. The first selected is of the body that moves (`in_229`); a part of the world is always the other. A row only for two parts of the kinds the mate is for, of two bodies: what was offered for
+  // parts of one body is as it was.
+  if (selection0.length === 2) {
+    const first = scene.parts[selection0[0]!]?.origin === "world" && scene.parts[selection0[1]!]?.origin !== "world" ? 1 : 0;
+    const pair: [Ref, Ref] = [selection0[first]!, selection0[1 - first]!];
+    for (const [mode] of PART_MATES) { const row = partMateAction(scene, mode, pair); if (row) out.push(row); }
   }
 
   // one face or axis of a body made level or upright (`in_976`): a mate with the world, the face turned against the plane across the world's up direction (a flat face level: its normal along it; upright: at a right angle to it; an axis the other way round)

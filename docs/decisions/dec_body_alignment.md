@@ -53,8 +53,8 @@ Each row says four things: the kinds it takes, how far from true it is (mm or de
 
 ## 3. Helpers while a body is dragged (the same look as a sketch's)
 
-- The source (the face, edge or corner of the other body) is amber; the guide is a dashed teal line **in the model**, from the source to the part of the dragged body that lines up with it (for two faces in one plane, the source face's edge carried across the gap). Never a line of the screen only: two things that look in line on the page can be far apart in depth.
-- A helper acts for a drag on one arrow or two as well as for a free drag, and a press on a selected body and a drag moves it free (today a free move needs three arrows chosen).
+- The source (the face, edge or corner of the other body) is amber; the guide is a dashed line **in the model** (in `app/` the guide's colour is the sketch's own, amber, `in_1889`; `dec_helpers_one_rule`'s teal is `next/`'s), from the source to the part of the dragged body that lines up with it (for two faces in one plane, the source face's edge carried across the gap). Never a line of the screen only: two things that look in line on the page can be far apart in depth.
+- A helper acts for a drag on one arrow or two as well as for a free drag. **`in_2020` is kept:** a selected body does not move free by a press and a drag on it; it moves along the arrows chosen, and free needs all three (the first writing of this entry said otherwise, against `in_2020`; corrected before building, not asked of the human: to be confirmed).
 - At most one helper for each direction (three together, as now). Which one: a relation that says a point before one that says a line, then the smallest move, then the order of the table (the fixed order of `dec_helpers_one_rule`). Only parts on the page are sources.
 - Once two faces touch, a drag slides the body in that plane and the helpers are the two-dimensional ones (an edge in line with an edge, centred, a corner on a corner).
 
@@ -78,10 +78,29 @@ The Constraints ring stays as it is: a mate made and kept in one go.
 
 ## 5. Order of building (each stage is asked for on its own)
 
-1. The helpers that exist made reachable: a press on a selected body and a drag; a drag on one arrow stops where a face comes touching or level.
+1. The helpers that exist made reachable: a drag on one arrow or two stops where a face comes touching or level (`in_2020` kept: no free move by a press on the body).
 2. The three kinds and the table with their motions; the selection's bubbles with the ghost; applied as move steps. No lock yet beyond the face mates.
 3. The table drives the drag's helpers and their guides; the slide in the plane; holding while selected.
 4. The lock for edges and corners, once they are found again after an edit as faces are.
+
+## Built (`in_2662`; six stages and a round of mends, Handoff 2203; **typecheck only, nothing run in a page or a test**)
+
+- **Where:** `math/turn.ts` (the turns, moved out of `mate.ts`), `operation/alignparts.ts` (a part as a point, a line or a plane; a body's parts), `operation/aligntable.ts` (`ALIGN_ROWS`: 15 rows between parts and the whole-body rows; each with `off`, `motion`, `offered`, `mate`), `interaction/align.ts` (the command of an alignment as move and turn steps with no relation; the ghost's pose; what is held), and the wiring in `suggest.ts`, `annotations.ts`, `frame.ts`, `controller.ts`, `control/modal.ts`, `control/select.ts`, `control/pointer.ts`, `control/handles.ts`, `bodysnap.ts`, `operation/mates.ts`, `operation/matesolve.ts`, `ui/bubbles.ts`, `ui/icons.ts`, `tools/check_snaps.py`.
+- **By a selection:** two parts of two bodies (or a part and a world part) show up to three named bubbles and the dots; the pointer over one shows a ghost of the body; a click moves it; the bubble then stands with a padlock where the row has a lock. **By the tool:** ring, Move, Align: two clicks, then the same bubbles; with whole bodies selected, the rows between bodies (sides level, middle to middle, down to the ground, equal gaps). A key can be set for it (none by default).
+- **By a drag:** on one arrow, two or three; corners, straight edges and a face centred as well as faces and axes; a dashed guide to the source; what is already true where the drag begins is not taken again on one or two arrows. A drag's snaps are settled when the kernel's answer has come (they were settled against the model from before the drag, so with the page's kernel nothing was offered: found by the review, and the same fault was in the offer of `in_2018`).
+- **Holding:** an alignment applied (by a bubble or a drag) holds while its body stays selected: drags are kept to what is left free, arrows and rings that would undo it are hidden, a typed move that would undo it is refused with words. "Lock all" when two or more can lock.
+- **The lock for corners and edges:** six mates appended (a point on a point, on a line, on a plane; a line on a line, in a plane; centred), found again by likeness with a clear-winner rule (a second candidate within a fifth of the nearest makes the mate *lost*, said, not guessed); a line is scored by how far its line moved, not by its length. Two mates of one mode between the same bodies are told apart by their parts.
+- **The history** says "Align: touching" on each step of an alignment; the steps are not folded into one row (one undo all the same).
+
+**Not built, or built otherwise than written above:**
+- A typed number as the gap of the alignment just applied (rule 6): with nothing open a digit already opens Push / Pull or Move for the selection; which of the two a digit means is the human's to say.
+- A typed move that would undo a held alignment is refused, not projected; a turn is not projected (its ring is hidden or free).
+- *Level along X, Y, Z* is along the world's axes, not the target part's own directions for a turned body.
+- No lock for *level along*, *middle to middle* (edges), *parallel to it*, nor between a straight edge and a round face's axis; no lock for the whole-body rows.
+- No swap of which body moves when the first cannot; no ghost on touch (the pointer over a bubble is the mouse's).
+- The first two or three bubbles for a pair are by the fixed order (a point's row, then the smallest motion, then the table); for whole bodies, the levels along the two axes the bodies are not most apart on.
+
+**Only a run can tell** (asked of the human as a testing session): everything, since nothing was run; above all whether a drag's offer comes after the kernel's answer and the padlock stays; whether a free drag feels sticky with corners and edges as sources; the cost per pointer move beside a body with thousands of corners; whether amber is drawn on a face and on a whole body; whether a body held a hair off parallel can lose all its arrows; the half turn (a face flipped exactly over turns about the line toward the other face's middle; where the middles are over each other the axis is the world's). Tests that may be out of date, not run: `independent.test.ts` (free drag of one of two level boxes), `mate.test.ts` (a drag against a mate; one mate when made again), `gizmo`, `panes`, `suggestmates`, `mateworld`, `menutips`; `tools.test.ts`'s list of ring leaves was brought up to date for `motion:align`, unrun.
 
 ## Conflicts and what is not known
 

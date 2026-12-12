@@ -1,7 +1,9 @@
 // The controller: applies one intent to the app state. All behaviour of the pointer, the click grammar, the camera and the menu is decided here, in plain
 // functions (`inv_no_logic_in_ui`): the UI only draws the state and the platform only reports devices. The work is in `control/`, one file per concern:
 // `viewing` (camera), `pointer` (hover, click, menu), `modal` (tools, operations, typing, edits).
+import type { BodySnap } from "./bodysnap.ts";
 import { settleSnaps } from "./bodysnap.ts";
+import { snapAligned, settleAligned } from "./align.ts";
 import { planeCutOf, planeOfTool } from "./control/section.ts";
 import { droppedBy } from "./dropped.ts";
 import type { Intent } from "../shared/input.ts";
@@ -17,7 +19,7 @@ import { doHover, doClick, doMenu, doHold, doTapAim, doMovePoint, settleAwaiting
 import { doCut } from "./control/select.ts";
 import { bringIntoView, doPan, doWalk, doSwivel, doZoom, doLook, doHome, doFitAll, doResetView } from "./control/viewing.ts";
 import { doDragMove, doDragEnd, activeOp } from "./control/handles.ts";
-import { doSimilarRule, doGroup, doUngroup } from "./control/select.ts";
+import { doSimilarRule, doGroup, doUngroup, alignAgain } from "./control/select.ts";
 import { doBodiesAction } from "./control/bodies.ts";
 import { doMotionKind, doMotionKeep, doMotionLink, doMotionRest, doMotionFix } from "./control/motion.ts";
 import { setPlaying, reverseMotion, motionHolds, setSpeed } from "./motion.ts";
@@ -32,7 +34,7 @@ import { stepOption, activateOption, similarOf } from "./options.ts";
 import { loftChoice } from "./loft.ts";
 import { orientApply, storePose } from "./control/pose.ts";
 import { settings } from "../shared/settings.ts";
-import { guideSnaps } from "./suggest.ts";
+import { guideSnaps, OFFER_ALL } from "./suggest.ts";
 import type { Command } from "../operation/commands.ts";
 import { projector, frame, sideOf, homeCamera } from "./camera.ts";
 import { noteSeen } from "./lastseen.ts";
@@ -45,13 +47,47 @@ import { add, sub, scale, dot } from "../math/vec.ts";
 
 export { createState } from "./control/state.ts";
 /**
+ * The alignments that were applied, looked at again in the model as it is now (`align.ts` `settleAligned`). The part of the body that moved has another name after the move: it is selected again under it, when
+ * nothing else was chosen meanwhile (`before`: what was selected before this input).
+ */
+function alignedSettled(next: AppState, before: readonly Ref[]): AppState {
+  const [sel, parts] = [selectionOf(next.session), sceneOf(next.session).parts];
+  const steady = sel.every((r) => before.includes(r)) && before.every((r) => sel.includes(r) || !(r in parts));
+  // (an arrow of a Move that is open, dragged: the step it makes empties the selection, `handles.ts` `doDragEnd`, while the body is still the one being moved. The bodies of that operation count as selected
+  // while nothing else is, so what holds the body holds it for its arrows too; selecting something else, Esc or a click on blank ends the operation or fills the selection, and the entries go, below)
+  const op = next.op;
+  const moved = !sel.length && op && op.target === "body" && (op.kind === "move" || op.kind === "rotate") ? op.parts.filter((q) => parts[q]?.kind === "body") : [];
+  const r = settleAligned(sceneOf(next.session), next.aligned, sel, !!next.session.outcome.kernel?.stale, steady, moved);
+  return r.held === next.aligned && r.selection === sel ? next : { ...next, aligned: [...r.held], session: r.selection === sel ? next.session : { ...next.session, click: { ...next.session.click, selection: [...r.selection] } } };
+}
+/**
  * The kernel's answer for the last step was an error and the step was taken back (the cursor is before where it was): an operation that goes on after the drag (a pull, a revolve, a fillet) stays open, as it does
  * when the step is refused at once, so the arrow can be taken again; anything else is over (`in_648`: a spiral arrow pulled a little made too small an advance and the whole revolve was dropped).
  */
 export function afterTakenBack(s: AppState, before: number, now = 0): AppState {
+  if (s.snapsDue) s = snapsSettled(s, s.snapsDue, now); // (the snaps of a drag that ended before this answer: only now are the dragged parts where the drag put them)
+  if (s.aligned.length) s = alignedSettled(s, selectionOf(s.session)); // (the kernel's answer has come, outside any input: the parts of an alignment applied meanwhile have their new names only now, and its padlock is shown from them)
   if (s.session.history.cursor >= before) return s;
   if (s.session.message) s = { ...s, tookBack: { why: s.session.message, at: now } }; // (the reason stays when the next click clears the message line, `in_2031`)
   return { ...s, drag: null, op: s.op && isLive(s.op) ? { ...s.op, made: false } : null };
+}
+/** The snaps of a drag, settled in the model that has the drag's step (`bodysnap.ts` `settleSnaps`), as alignments that were applied: added to those held, but not one that is held already (the same row between the same two parts; another row between them, Centred after Touching, is another alignment). */
+function withSnapsAligned(next: AppState, settled: ReturnType<typeof settleSnaps>): AppState {
+  const had = (e: { row: string; a: { ref: Ref }; b: { ref: Ref } }) => next.aligned.some((x) => x.row === e.row && x.a.ref === e.a.ref && x.b.ref === e.b.ref);
+  const more = settled.length ? snapAligned(next.session.history.scene, settled).filter((e) => !had(e)) : [];
+  return more.length ? { ...next, aligned: [...next.aligned, ...more] } : next;
+}
+/**
+ * The snaps a drag held when it ended before the model's answer for its step had come (`AppState.snapsDue`), settled now that the kernel has answered: offered and remembered exactly as `reduce` does at once
+ * when the answer is already there. A step that was taken back (the cursor is before where the drag left it) had no snaps; an answer that is still not this model's leaves them waiting.
+ */
+function snapsSettled(s: AppState, due: { snaps: BodySnap[]; cursor: number }, now: number): AppState {
+  if (s.session.history.cursor < due.cursor) return { ...s, snapsDue: null };
+  if (s.session.outcome.kernel?.stale) return s;
+  const settled = settleSnaps(s.session.history.scene, due.snaps);
+  const mates = settled.filter((m) => m.kind.startsWith("mate:"));
+  const next: AppState = mates.length ? { ...s, recent: { refs: s.recent?.refs ?? [], at: now, snaps: [...mates, ...(s.recent?.snaps ?? [])] } } : s; // (the offer stands from when it can first be seen, not from the end of the drag)
+  return { ...withSnapsAligned(next, settled), snapsDue: null };
 }
 export type { AppState } from "./control/state.ts";
 export { advance, gridPlaneOf } from "./control/viewing.ts";
@@ -118,14 +154,25 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     // the level and upright guides are snaps too (`in_1927`): a corner the click made, level or upright with one that was there before; a dragged corner, with any that is not the other end of one of its own lines
     const fresh = i.type === "click" ? made.filter((r) => now[r]?.kind === "corner") : [];
     const guided = fresh.length ? guideSnaps(next.session.history.scene, fresh, (r) => r in was) : i.type === "dragEnd" && d?.corner && d.corner in now ? guideSnaps(next.session.history.scene, [d.corner], () => true) : [];
-    const mates = i.type === "dragEnd" && s.bodySnap.length ? settleSnaps(next.session.history.scene, s.bodySnap) : []; // (the snaps of a pulled face or a dragged body, as the mates they are paired with, `in_2018`)
+    // (with the kernel on its own thread the answer for the drag's step has not come: the body parts are those from before the drag, and nothing would be found where the drag put it. The snaps are then kept
+    // and settled when the answer comes, `afterTakenBack`; any other change of the model forgets them)
+    const due = i.type === "dragEnd" && s.bodySnap.length > 0, late = due && !!next.session.outcome.kernel?.stale;
+    const settled = due && !late ? settleSnaps(next.session.history.scene, s.bodySnap) : []; // (the snaps of a pulled face or a dragged body, each as the row of the table it is, `dec_body_alignment`)
+    const mates = settled.filter((m) => m.kind.startsWith("mate:")); // (the ones paired with a mate are offered, `in_2018`; a row with no mate is only remembered below)
     const snaps = [...mates, ...(i.type === "dragEnd" ? s.snapped : i.type === "click" && next.snapped !== s.snapped ? next.snapped : []), ...guided]; // (a drag's are those of its last move; a click's are set by the click itself)
     next = { ...next, recent: refs.length || snaps.length ? { refs, at: env.now, snaps } : null };
+    next = withSnapsAligned(next, settled); // (what a drag's snaps left is an alignment that was applied, as a clicked bubble's is: it can be kept while the body stays selected, after its offer has faded, `dec_body_alignment` section 4)
+    if (late || next.snapsDue) next = { ...next, snapsDue: late ? { snaps: s.bodySnap, cursor: next.session.history.cursor } : null };
   }
+  // an alignment that was applied holds while its body stays selected and stands as it was left (`dec_body_alignment` section 4, rule 1, `in_2662`): looked at again when the model or the selection changes
+  if (next.aligned.length && (next.session.history.scene !== s.session.history.scene || next.session.click.selection !== s.session.click.selection || next.aligned !== s.aligned || !next.op !== !s.op /* (an operation closed with nothing selected lets go of its body) */ || next.aligned.some((e) => e.picked))) next = alignedSettled(next, selectionOf(s.session));
   if ((i.type === "click" || i.type === "dragEnd") && next.snapped.length) next = { ...next, snapped: [] };
   if (next.bodySnap.length && !next.drag) next = { ...next, bodySnap: [] };
   if (next.session.message?.endsWith("Exit sketch closes it.") && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, session: { ...next.session, message: null } }; // (the note that a sketch is open gives way to what is selected, which may offer another sketch, `in_2397`)
   if (next.fieldFocus && !next.op && !selectionOf(next.session).length) next = { ...next, fieldFocus: false }; // (the box is gone with what it was for: a pull that is only offered has no operation open yet, so it is the selection that tells)
+  if (next.alignBodies && (next.session.click.selection.join("|") !== s.session.click.selection.join("|") || i.type === "begin" || (i.type === "runAction" && !i.id.startsWith("align:") && i.id !== OFFER_ALL && i.id !== "motion:align" && !i.id.startsWith("why:")) || next.tool || next.op || next.repeat || next.cut /* (opened by a key or by an arrow of what is selected, with no `begin`: as for the wait below) */)) next = { ...next, alignBodies: false }; // (the Align tool's rows were for those bodies, and stay while they are applied one after another; another choice puts them away, `dec_body_alignment`)
+  if (next.awaiting?.align && (next.tool || next.op || next.repeat || next.cut)) next = { ...next, awaiting: null }; // (something else was opened while Align waited for a click, by a key or by an arrow of what is selected: Align is given up, so its prompt does not come back when that is closed and take the next click)
+  if (next.awaiting?.align?.mover) next = alignAgain(next); // (the first pick went with an undo, or something else was selected meanwhile: it is asked for again)
   if (next.offersAll && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, offersAll: false }; // (the whole list was asked for that selection, `in_1926`)
   if (next.resume && !RESUMING.has(i.type)) next = { ...next, resume: null }; // only a click, or moving the view, keeps "sketching goes on" waiting for a vertex
   // the hidden sketch of a plane is shown while a tool begun on the edge of a body sketches in it (`in_211`)

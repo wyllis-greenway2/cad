@@ -8,6 +8,12 @@ Fails when
   - a constraint marked `snap` has no snap paired with it;
   - a constraint marked `near` or `list` gives no reason;
   - a constraint of the table, or a mate of bodies (one of `MateMode`, or one face with the world), has no icon in `app/src/ui/icons.ts`.
+  - a row of the table of alignments of bodies (`app/src/operation/aligntable.ts`, `dec_body_alignment`) names a mate (its lock) that is no `MateMode`, or the mate's offer has no icon; a row, between two parts
+    or between whole bodies, has no icon `align:<id>`, or is not in the list of saved names (`SAVED`: the history's name for its steps).
+  - a row's lock between two straight edges (`edgeMate`) is no `MateMode` or has no icon; or a row's lock (`mate`, `edgeMate`) is in no entry of the Constraints ring (`inv_suggested_is_in_ring`: what a bubble
+    offers to keep can also be made by hand).
+  - a row has an `axisLabel` (Same axis) and `sameAxis` is not in `SAVED`; or a mate of points, lines and planes (`PART_KINDS`, `app/src/operation/mates.ts`) is the lock of no row, or has no icon or no entry
+    of the Constraints ring.
 That every kind of hint is in SNAP_OF is the compiler's check (`Record<Hint["kind"], string>`): `npm run typecheck`.
 """
 import re, sys, pathlib
@@ -60,6 +66,45 @@ for i, (by, why) in sorted(how.items()):
 for m in sorted(body_mates):
     if m not in in_ring: bad.append(f"the body snap's mate `{m}` is suggested but no entry of the Constraints ring makes it (`inv_suggested_is_in_ring`)")
 if not in_ring: bad.append("could not read the ring's entries (constraintlist.ts changed shape: bring this check up to date, do not weaken it)")
+
+# the table of alignments of bodies (`dec_body_alignment`, `in_2662`): one name and one icon for a relation wherever it is offered, and the lock a row is paired with is a mate that exists
+at = (src / "operation" / "aligntable.ts").read_text()
+a_table = at[at.index("export const ALIGN_ROWS"):at.index("\n];", at.index("export const ALIGN_ROWS"))]
+a_rows = dict(re.findall(r'^\s+row<[^\n]*?\(\{ id: "(\w+)"[^\n]*?\bmate: ("\w+"|null)', a_table, re.M))  # (one row to a line: its id, then its mate)
+for name, stem, letters, mate in re.findall(r'^const (\w+) = \([^\n]*=> row<[^\n]*?\(\{ id: `(\w+)\$\{"(\w+)"\[k\]\}`[^\n]*?\bmate: ("\w+"|null)', at, re.M):  # (a helper that makes one row for each axis)
+    for k in re.findall(r'\b' + name + r'\((\d)\)', a_table): a_rows[stem + letters[int(k)]] = mate
+b_table = at[at.index("const BODY_ROWS"):at.index("\n];", at.index("const BODY_ROWS"))]
+b_rows = set(re.findall(r'\{ id: "(\w+)"', b_table))
+for letters in re.findall(r'^const side = [^\n]*id: `\$\{s\}\$\{"(\w+)"\[k\]\}`', at, re.M):  # (the sides level along each axis: one helper, a row for each side and axis)
+    b_rows |= {s + c for s in re.findall(r'side\("(\w+)", k\)', b_table) for c in letters}
+saved = re.findall(r'"(\w+)"', at[at.index("const SAVED"):].split("\n")[0])
+for i, mate in sorted(a_rows.items()):
+    if mate != "null" and mate.strip('"') not in modes: bad.append(f"the alignment `{i}` is kept by the mate `{mate}`, which is no MateMode (operation/mates.ts)")
+    if mate != "null" and f"mate:{'level' if i == 'level' else mate.strip(chr(34))}" not in icon_keys: bad.append(f"the lock of the alignment `{i}` has no icon in ui/icons.ts")  # (`lockKind`, interaction/align.ts: level faces are offered as `mate:level`)
+edge_mates = dict(re.findall(r'^\s+row<[^\n]*?\(\{ id: "(\w+)"[^\n]*?\bedgeMate: "(\w+)"', a_table, re.M))  # (the lock of a row between two straight edges, where its `mate` is the one of two axes)
+for i, mate in sorted(edge_mates.items()):
+    if mate not in modes: bad.append(f"the alignment `{i}` is kept between edges by the mate `{mate}`, which is no MateMode (operation/mates.ts)")
+    if f"mate:{mate}" not in icon_keys: bad.append(f"the lock of the alignment `{i}` between edges has no icon in ui/icons.ts")
+for i, mate in sorted(list(a_rows.items()) + list(edge_mates.items())):  # (`dec_body_alignment` stage 4: the lock a bubble offers is a mate the ring makes too)
+    lock = None if mate == "null" else f"mate:{'level' if i == 'level' and mate.strip(chr(34)) == 'parallel' else mate.strip(chr(34))}"
+    if lock and lock not in in_ring: bad.append(f"the lock of the alignment `{i}` (`{lock}`) is in no entry of the Constraints ring (constraintlist.ts, `inv_suggested_is_in_ring`)")
+for i in sorted(set(a_rows) | b_rows):
+    if f"align:{i}" not in icon_keys: bad.append(f"the alignment `{i}` has no icon `align:{i}` in ui/icons.ts")
+    if i not in saved: bad.append(f"the alignment `{i}` is not in SAVED (aligntable.ts): the history could not name its steps (append it, never reorder)")
+if re.search(r'axisLabel: "', a_table) and "align:sameAxis" not in icon_keys: bad.append("the alignment named by its `axisLabel` (Same axis) has no icon `align:sameAxis` in ui/icons.ts")
+if re.search(r'axisLabel: "', a_table) and "sameAxis" not in saved: bad.append("a row has an `axisLabel` but `sameAxis` is not in SAVED (aligntable.ts): its steps would be saved as 0 and the history could not name them (`rowName`; append it, never reorder)")
+# a mate of points, lines and planes (`PART_KINDS`, operation/mates.ts; `dec_body_alignment` stage 4) is made with the motion of the row it keeps (`rowOfMate`, interaction/mate.ts `partMateCommand`): one that is
+# the lock of no row would be refused every time with the words for a wrong selection. Each has its row, its icon and its entry of the ring.
+part_modes = re.findall(r'(\w+): \[', mates[mates.index("const PART_KINDS"):].split("\n")[0]) if "const PART_KINDS" in mates else []
+locks = {m.strip('"') for m in a_rows.values()} | set(edge_mates.values())
+for m in part_modes:
+    if m not in modes: bad.append(f"the mate of parts `{m}` (PART_KINDS, operation/mates.ts) is no MateMode")
+    if m not in locks: bad.append(f"the mate of parts `{m}` is the `mate` or `edgeMate` of no row of ALIGN_ROWS (aligntable.ts): it could not be made (`rowOfMate`)")
+    if f"mate:{m}" not in icon_keys: bad.append(f"the mate of parts `mate:{m}` has no icon in ui/icons.ts")
+    if f"mate:{m}" not in in_ring: bad.append(f"the mate of parts `mate:{m}` is in no entry of the Constraints ring (constraintlist.ts, `inv_suggested_is_in_ring`)")
+if len(part_modes) < 6: bad.append("could not read the mates of points, lines and planes (PART_KINDS in operation/mates.ts changed shape: bring this check up to date, do not weaken it)")
+if "align" not in icon_keys: bad.append("the Align tool of the ring has no icon `align` in ui/icons.ts")
+if len(a_rows) < 15 or len(b_rows) < 12 or not saved: bad.append("could not read the table of alignments (aligntable.ts changed shape: bring this check up to date, do not weaken it)")
 
 if bad:
     print("check_snaps: FAILED")

@@ -10431,3 +10431,17 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > We should put the saved indicator on the full width message bar, that is what it is there for, we shouldn't have it at the top center of the screen. 
 > 
 > Bubbles need to stand further out and point in to their spot with their little dashed arrows and stop cuttering everything.
+
+## in_2665 — 2026-12-12 — approval
+
+> yes run the targeted page checks
+
+(approval of the page checks the AI offered for what it built since the last checks: the new letter keys, snapping setting, push through, bubble long press and portrait start)
+
+## in_2666 — 2026-12-12 — question
+> do you think we should build the not built stuff?
+(asks about what `dec_body_alignment`'s section "Built" lists as not built; answered in chat: not before a testing session, then the typed gap and the swap first; nothing decided)
+
+## in_2667 — 2026-12-12 — directive
+> why do we need the reset step button on the tutorial? can't you just reset by dragging back the progress bar? also it is very slow to recognize when you complete a step now, it used to instantly recognize when you completed the requested action
+(asks to drop the Reset step button, the bar being the way back; reports slow recognition of a completed step)

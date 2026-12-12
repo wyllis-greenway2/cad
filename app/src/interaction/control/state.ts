@@ -1,5 +1,6 @@
 // The state the controller works on, and the small helpers every handler uses.
 import type { BodySnap } from "../bodysnap.ts";
+import type { Aligned } from "../align.ts";
 import type { Annotation } from "../annotations.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { worldRef } from "../../shared/ref.ts";
@@ -119,6 +120,23 @@ export interface AppState {
   snapped: { kind: string; parts: Ref[] }[];
   /** the snaps a face being pulled or a body being dragged holds now (`in_2018`, `bodysnap.ts`): their faces are amber, and the mates they are paired with are offered when the drag ends */
   bodySnap: BodySnap[];
+  /**
+   * The snaps a drag held when it ended, while the model's answer for its step has not come (the kernel on its own thread, `kernel-async.ts`): the parts the scene has are then those from before the drag, where
+   * the dragged face is not yet at what it snapped to, so they are settled (offered, and remembered as alignments, `dec_body_alignment` section 4) when the answer comes (`controller.ts` `afterTakenBack`).
+   * `cursor`: the history's place with the drag's step made; a step taken back, or any other change of the model, forgets them.
+   */
+  snapsDue: { snaps: BodySnap[]; cursor: number } | null;
+  /**
+   * The alignments applied to a body that is still selected (`dec_body_alignment` section 4, `in_2662`: one bubble, two stages): each can be kept by its padlock, the second stage, where its row has a mate. Set when an
+   * alignment's bubble is clicked and when a drag's snaps settle; an entry goes when its body is no longer selected, or no longer stands so (`settleAligned`). The body of a Move that is open, whose own drag
+   * emptied the selection, counts as selected until that Move is closed or something else is selected. An entry whose lock is made stays (its padlock comes back if the lock is undone). Not saved, not undone: nothing is held by it.
+   */
+  aligned: Aligned[];
+  /**
+   * The Align tool was chosen with whole bodies selected (`dec_body_alignment` section 4, "by the tool"): the rows between whole bodies (sides level, middle to middle, down to the ground, equal gaps) stand as
+   * bubbles by the last body, and stay after one is applied so the next can be (level along X, then along Y). It goes when the selection changes, at Esc, or when something else is chosen. Not saved, not undone.
+   */
+  alignBodies: boolean;
   /** The "⋯" of the offers was pressed (`in_1926`): everything that fits the selection is offered, until the selection changes. */
   offersAll: boolean;
   /** how far the bubble of a length (a constraint's id, or `measure`) was dragged from where it stands by itself, in pixels across and down the screen (`in_1910`): its dashed arrow goes with it. Not saved, not undone. */
@@ -153,7 +171,7 @@ export interface AppState {
   /** an operation chosen from the menu with what it needs not selected (`in_464`): it waits for what is clicked next; the operations that take several things (a loft, a sweep) wait for Enter or the check */
   picking: { kind: OpKind; /** what it still needs, as `startOp` says it ("select a closed figure first"): shown in its bubble (`in_951`) */ why?: string } | null;
   /** a dimmed item of the menu that was pressed (`in_951`): it waits for what it needs to be selected, helping with what to select, and runs by itself when it can; Esc gives it up */
-  awaiting: { id: string; label: string; icon: string; why: string; /** it needs several things: each click adds to the selection, as Shift does (`in_1333`) */ many?: true; /** it is finished with Enter or the check, not by what is selected (Subtract) */ manual?: true; /** Subtract: the bodies to cut, once they are taken */ targets?: Ref[] } | null;
+  awaiting: { id: string; label: string; icon: string; why: string; /** it needs several things: each click adds to the selection, as Shift does (`in_1333`) */ many?: true; /** it is finished with Enter or the check, not by what is selected (Subtract) */ manual?: true; /** Subtract: the bodies to cut, once they are taken */ targets?: Ref[]; /** Align (`dec_body_alignment`): it takes two parts by its own clicks, the part that moves and then where it goes, and is finished by the second; `mover`: the first, once it is clicked */ align?: { mover: Ref | null } } | null;
   /** a gear assembly model being made a part at a time (`dec_gear_models`): the next part is made when the kernel has answered for the one before */
   building: Building | null;
   /** looking straight at a plane is a little hard to leave (`in_193`): the drag so far, in pixels, that has been kept from the camera; past `settings.view.leaveStraightPx` the view turns, and goes smoothly into perspective */
@@ -173,7 +191,7 @@ export interface AppState {
 }
 export interface Env { w: number; h: number; now: number }
 
-export const createState = (session: Session): AppState => ({ fieldFocus: false, through: null, bodySnap: [], sketchHid: null, rowFlash: null, peekSketch: null, stepSel: null, stepBack: false, deleteAsk: null, hoverMark: null, grab: null, recent: null, snapped: [], offersAll: false, sketchBack: null, bubbleShift: {}, sketchOn: null, awaiting: null, building: null, motion: null, stepEdit: null, similar: null, optionAt: null, opBase: null, session, cam: homeCamera(), anim: null, spread: null, hoverPoint: null, menu: null, box: null, showAllConstraints: false, showCuts: false, bodyConstraints: [], consFor: null, adding: false, preview: null, handleSel: null, tape: false, wireframe: false, moverSphere: false, orbPinned: false, orbRef: null, moverWas: null, moverPose: null, orbMovedAt: null, clipboard: null, worldHidden: false, picking: null, lastSeen: null, lockAxes: [], cut: null, dragHint: null, panel: null, repeat: null, resume: null, tool: null, op: null, focus: null, showSketch: null, drag: null, world: "XY", orthoDebt: 0, mixT0: null, mixBase: 0.03, paneHover: null, gizmoHover: null, flash: null });
+export const createState = (session: Session): AppState => ({ fieldFocus: false, through: null, bodySnap: [], snapsDue: null, aligned: [], alignBodies: false, sketchHid: null, rowFlash: null, peekSketch: null, stepSel: null, stepBack: false, deleteAsk: null, hoverMark: null, grab: null, recent: null, snapped: [], offersAll: false, sketchBack: null, bubbleShift: {}, sketchOn: null, awaiting: null, building: null, motion: null, stepEdit: null, similar: null, optionAt: null, opBase: null, session, cam: homeCamera(), anim: null, spread: null, hoverPoint: null, menu: null, box: null, showAllConstraints: false, showCuts: false, bodyConstraints: [], consFor: null, adding: false, preview: null, handleSel: null, tape: false, wireframe: false, moverSphere: false, orbPinned: false, orbRef: null, moverWas: null, moverPose: null, orbMovedAt: null, clipboard: null, worldHidden: false, picking: null, lastSeen: null, lockAxes: [], cut: null, dragHint: null, panel: null, repeat: null, resume: null, tool: null, op: null, focus: null, showSketch: null, drag: null, world: "XY", orthoDebt: 0, mixT0: null, mixBase: 0.03, paneHover: null, gizmoHover: null, flash: null });
 
 /**
  * The plane a figure is being drawn on while the view is straight at it (`in_194`): the tool's plane, else (a tool armed, nothing placed yet) the one plane selected that faces the camera.
