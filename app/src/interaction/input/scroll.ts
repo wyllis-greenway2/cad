@@ -17,7 +17,7 @@ export function createScroll(I: typeof settings.input) {
   /** Does this scroll pan (a trackpad's two-finger scroll, Shift + scroll) or zoom (a wheel notch, a pinch)? */
   function pans(e: Wheel, key: boolean): boolean {
     if (e.mods.ctrl) return false; // a pinch
-    if (key) return true; // (the pan key, Space, is held: whatever the fingers do pans)
+    if (key) return true; // (the pan key, Alt, is held: whatever the fingers do pans)
     if (e.mods.shift) return true;
     if (mode === "pan") return true;
     if (mode === "zoom") return false;
@@ -30,7 +30,7 @@ export function createScroll(I: typeof settings.input) {
   }
 
   return {
-    /** `key`: the pan key (Space) is held: two fingers pan in every direction, the way they slide (nothing swaps the axes as Shift does in the browser); the hand's one finger pans the same way, `recognizer.ts` */
+    /** `key`: the pan key (Alt, Option on a Mac) is held: two fingers pan in every direction, the way they slide (nothing swaps the axes as Shift does in the browser); the hand's one finger pans the same way, `recognizer.ts` */
     wheel(e: Wheel, key = false): Intent[] {
       const unit = e.unit === 1 ? 33 : 1;
       if (pans(e, key)) {

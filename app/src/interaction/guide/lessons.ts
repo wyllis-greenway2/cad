@@ -659,7 +659,7 @@ const TRACKPAD: readonly Lesson[] = MOUSE.map((l): Lesson => {
     case "orbit":
       return { ...l, say: "Press the trackpad down on an empty spot with one finger and drag, without letting go (or tap, then press and drag).", world: { kind: "orbit" }, demo: flat(l.demo) };
     case "pan":
-      return { ...l, say: "Hold the Space key and slide two fingers on the trackpad: the view follows them, up, down and sideways. (Space with one finger gliding, no press, pans too. Without Space, two fingers do what Settings, A scroll, says.)", world: { kind: "pan" }, demo: flat(l.demo) };
+      return { ...l, say: "Hold the Alt key (Option on a Mac) and slide two fingers on the trackpad: the view follows them, up, down and sideways. (Alt with one finger gliding, no press, pans too. Without Alt, two fingers do what Settings, A scroll, says.)", world: { kind: "pan" }, demo: flat(l.demo) };
     case "zoom":
       return { ...l, say: "Pinch two fingers together or apart on the trackpad.", world: { kind: "zoom" }, demo: { track: l.demo.track, scene: l.demo.scene } };
     case "ring":

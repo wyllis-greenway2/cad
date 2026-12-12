@@ -10359,3 +10359,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2650 — 2026-12-12 — directive
 
 > hmm, nevermind it seems to be working now? Also you cannot delete individual sketches from a sketch repeat result and I think you should be able to individually work with them after a sketch copy.
+
+## in_2651 — 2026-12-12 — directive
+> what do you mean make the offer steps read only the model too? Also We cannot use space, that is supposed to be the key to enter and exit game mode. Why not use ctrl or alt or command or some other key?
