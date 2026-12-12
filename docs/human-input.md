@@ -10390,3 +10390,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2657 — 2026-12-12 — directive
 
 > Can we make the world view xyz thing a static scale always the same regardless of zoom? I believe the /next prototype version had this, we can see how they did it.
+
+## in_2658 — 2026-12-12 — directive
+> yes convert those three too and rerun the checks, oh also when I am in the amber bubble constraint step of the tutorial, when I put my tool away with click in free space it seems to break that step

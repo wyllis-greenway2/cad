@@ -3,7 +3,7 @@ id: dec_learn_guide
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2579, in_2623, in_2626, in_2629, in_2631, in_2636, in_2638, in_2648
+human_input: in_2579, in_2623, in_2626, in_2629, in_2631, in_2636, in_2638, in_2648, in_2658
 date: 2026-12-11
 depends_on:
   - dec_three_surfaces: the guide's tag is a notice-style pill (the dark pill of the page's notices) and the real ring it teaches is the ring of that entry
@@ -56,3 +56,6 @@ The page opens paused whatever turned the guide on. A step on show is kept while
 
 ### Targets, setting up, reset (`in_2648`)
 A target is a screen target (a selector) or a model target (worked out from the camera, always with an exact place to go to). A lesson with no need of its own stands where the next that has one begins, so the bar dragged anywhere sets the model up (to the beginning: empty). The bar has Reset step, which builds the practice part again for the stage. The progress record is tidied (a sequence in one list only) on load and save. The join steps read the model (two circles picked), not which bubble stands.
+
+### The offer steps read the model (`in_2658`)
+`applyOffer`, `dropTool2` and `reoffer` are chosen by the tool and the two circles (armed or not, sharing a centre or not, held or not), never by whether the amber bubble stands; the bubble only says where the pointer goes. A concentric with the body's rim counts as joined when one part is a drawn circle (the centre snap offers that one).

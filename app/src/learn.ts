@@ -528,7 +528,6 @@ export function createLearn(p: LearnParts) {
     /** each picture */
     frame(now: number): void {
       const facts = factsOf(p.state(), p.ring());
-      facts.offered = document.querySelector('[data-guide-part="offer"][data-guide-offer*="concentric"]') !== null; // (a concentric offer stands: the snap's, the circle's own, or the one listed behind the chip)
       if (debug)
         debug.textContent = `${JSON.stringify(facts)}\nenv ${progress.env} on ${progress.on} paused ${progress.paused} awake ${awake} quiet ${Math.round(now - lastActivity)} down ${down}\ncurrent ${current?.id ?? "-"}  next ${pick(progress, list(), facts, ctx())?.step.id ?? "-"}\n` + list().map((l) => `${progress.learned.includes(l.id) ? "L" : "."}${progress.skipped.includes(l.id) ? "S" : "."}${l.steps.filter((x) => x.when(facts)).map((x) => x.id).join(",") || "."} ${l.id}`).join("\n");
       for (const a of observe(prev, facts)) did(a);

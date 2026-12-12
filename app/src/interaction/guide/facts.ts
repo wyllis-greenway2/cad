@@ -45,8 +45,6 @@ export interface Facts {
   coaxial: boolean;
   /** the line of a drawn circle is picked */
   pickedCircle: boolean;
-  /** a constraint is on offer (an amber bubble stands: snapping only suggests it); read from the page, not the state */
-  offered: boolean;
   /** a concentric (or coincident centres) constraint has been made between drawn circles */
   joined: boolean;
   /** diameter dimensions on drawn circles, and how many of them are locked */

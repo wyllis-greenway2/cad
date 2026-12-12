@@ -62,8 +62,7 @@ export function factsOf(s: AppState, ring: Facts["ring"]): Facts {
     cut: !!s.sketchOn && !s.sketchOn.off,
     coaxial,
     pickedCircle: sel.some((p) => p!.kind === "circle" && p!.origin === "drawn"),
-    offered: false, // (said by `learn.ts` from the page: whether an offer's bubble stands)
-    joined: sc.relations.some((r) => (r.kind === "concentric" && r.parts.length >= 2 && r.parts.every((x) => drawn.some((c) => c.ref === x))) || (r.kind === "coincident" && r.parts.length === 2 && r.parts.every((x) => drawn.some((c) => c.center === x)))),
+    joined: sc.relations.some((r) => (r.kind === "concentric" && r.parts.length >= 2 && r.parts.some((x) => drawn.some((c) => c.ref === x)) && r.parts.every((x) => drawn.some((c) => c.ref === x) || (() => { const q = sc.parts[x]; return q?.kind === "line" && q.origin === "body" && !!q.circle; })())) /* (the new circle's centre snapped to the rim of the body, which lies on the first circle: concentric with that rim is concentric with it) */ || (r.kind === "coincident" && r.parts.length === 2 && r.parts.every((x) => drawn.some((c) => c.center === x)))),
     diameters: diam.length,
     locked: diam.filter((r) => r.locked).length,
     busy: !!s.drag || s.fieldFocus,
