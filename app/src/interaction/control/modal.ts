@@ -24,7 +24,7 @@ import { doMotionPlay, doCamFollow, doLink, doBodyPlay, doMakeTurn, doGlue, doUn
 import { gearOfPart, gearOfSelection } from "../../operation/gearscene.ts";
 import { planetaryOfPart } from "../../operation/planetary.ts";
 import type { OpKind } from "../operations.ts";
-import { planeMadeBy, startOp, nothingLeft, pushedThrough, typeOp, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, sectionsOf, setSections, setStop } from "../operations.ts";
+import { planeMadeBy, startOp, nothingLeft, pushedThrough, typeOp, valueOf, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, sectionsOf, setSections, setStop } from "../operations.ts";
 import { pasteFigure, surfaceOf } from "../paste.ts";
 import { faceSketchCommand } from "../offsetbody.ts";
 import { placements } from "../../operation/repeat.ts";
@@ -278,7 +278,18 @@ export function commitFigure(s: AppState, fin: ReturnType<typeof finish>): AppSt
   }
   return { ...s, session: { ...next, click: { ...next.click, selection: sel } }, tool: stays(s.tool), resume: null, spread: null }; // (only a line goes on: a circle, rectangle or curve finished must not start another when its vertex is clicked to select it, `in_162`)
 }
-export function commitOp(s: AppState): AppState {
+/** A move of a body with a number typed for one of X, Y, Z and others kept by Tab: the typed number goes into the vector (`bodies-09`). */
+function foldMove(op: NonNullable<AppState["op"]>): NonNullable<AppState["op"]> {
+  if (op.kind !== "move" || op.target !== "body" || !op.free || op.typed === "") return op;
+  const v = valueOf(op);
+  if (v === null) return op;
+  const free = [...op.free] as [number, number, number];
+  free[op.axis] = v;
+  return { ...op, free, typed: "", value: null, typedBase: undefined };
+}
+export function commitOp(s0: AppState): AppState {
+  if (!s0.op) return s0;
+  const s = s0.op.free && s0.op.typed !== "" ? { ...s0, op: foldMove(s0.op) } : s0; // (a number typed after Tab: folded into the move's vector)
   if (!s.op) return s;
   const through = pushedThrough(sceneOf(s.session), s.op); // (pushed all the way through a block: the whole body goes, `in_2661`)
   if (through) {
@@ -387,6 +398,11 @@ export function doTyped(s: AppState, key: string): AppState {
     if (vf >= 2 && !s.op.twoDist) { const i = vf - 2; const typed = typeOp({ ...s.op, typed: s.op.stops?.[i] ?? "" }, key); return { ...s, op: { ...s.op, stops: setStop(s.op.stops, i, typed.typed.replace(/^-/, "")) } }; }
     const slot = (["", "endTyped"] as const)[vf];
     if (slot) { const typed = typeOp({ ...s.op, typed: s.op[slot] ?? "" }, key); return { ...s, op: { ...s.op, [slot]: typed.typed.replace(/^-/, "") } }; }
+  }
+  if (s.op && s.op.kind === "move" && s.op.target === "body" && key === "Tab" && !s.repeat) {
+    // Tab goes to the next of X, Y and Z: what was typed for this one is kept, and the step moves the body by all three (`bodies-09`)
+    const folded = foldMove(s.op);
+    return { ...s, handleSel: null, op: { ...folded, axis: (((folded.axis + 1) % 3) as 0 | 1 | 2), value: null, typed: "", typedBase: undefined, free: folded.free ?? [0, 0, 0] } };
   }
   if (s.op) {
     if (key === "Enter" && s.op.typed !== "" && typedNumber(s.op.typed) === null) return { ...s, session: { ...s.session, message: `"${s.op.typed}" is not a number yet: finish the sum or take the last sign away` } }; // (an unfinished sum is said, not dropped, `in_2578`)
@@ -1245,6 +1261,13 @@ function openRepeat(s: AppState, op: Op): AppState {
 }
 export function doRepeatApply(s: AppState): AppState {
   if (!s.repeat) return s;
+  const vals = patternValues(liveRepeat(sceneOf(s.session), s.repeat));
+  const linear = s.repeat.op.kind === "linear";
+  const countAt = linear ? [0, 2, 4] : [0];
+  const badCount = countAt.find((k) => vals[k] === undefined || !Number.isFinite(vals[k]!) || vals[k]! < 1 || Math.abs(vals[k]! - Math.round(vals[k]!)) > 1e-9);
+  if (badCount !== undefined) return { ...s, session: { ...s.session, message: `a number of copies is a whole number, 1 or more (it is ${vals[badCount] ?? "not a number"})` } }; // (said, not made into another number: -3 was 1 and 2.5 was 3, `bodies-10`)
+  const flat = linear ? [[0, 1], [2, 3], [4, 5]].find(([n, d]) => vals[n!]! > 1 && Math.abs(vals[d!]!) < 1e-9) : undefined;
+  if (flat) return { ...s, session: { ...s.session, message: "copies 0 apart would lie on each other: give the distance between them" } };
   const hard = hardCopies(sceneOf(s.session), liveRepeat(sceneOf(s.session), s.repeat)); // (copies of hard bodies that would run into hard bodies are refused, `in_475`)
   if (hard) return { ...s, session: { ...s.session, message: hard.why } };
   const cmd = repeatApply(sceneOf(s.session), s.repeat);

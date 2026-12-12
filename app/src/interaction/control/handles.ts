@@ -535,6 +535,8 @@ function orbitOrCorner(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: 
     if (hit && part?.kind === "circle") return { ...s, drag: { rim: hit.ref, base: s.session }, hoverPoint: null };
     const from = pl?.kind === "plane" ? pointOnPlane(pv, pl) : null;
     if (hit && part?.kind === "line" && from) return { ...s, drag: { line: hit.ref, base: s.session, from }, hoverPoint: null };
+    // a left drag that begins inside a figure of the open sketch does not turn the view (the corners and sides of it are dragged; turning the view out of the sketch was a surprise, `in_2666`): the right button turns it
+    if (s.sketchOn && candidatesAt(sc, pv, pickOpts(s)).some((k) => sc.parts[k.ref]?.origin === "drawn" && sc.parts[k.ref]?.kind === "face")) return { ...s, hoverPoint: null };
   }
   return doOrbit({ ...s, drag: { camera: true } }, i);
 }

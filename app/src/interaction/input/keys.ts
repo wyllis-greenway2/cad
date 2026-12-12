@@ -18,6 +18,7 @@ export function keyIntents(e: Key, I: typeof settings.input): Intent[] {
   if (a === "copy") return [{ type: "runAction", id: "clipboard:copy" }]; // (Ctrl+C only captures what is selected; Ctrl+V pastes it, `in_435`)
   if (a === "align") return [{ type: "runAction", id: "motion:align" }]; // (the Align tool, as from the ring, `dec_body_alignment`)
   if (a === "paste") return [{ type: "runAction", id: "clipboard:paste" }];
+  if (a === "snapToggle") return [{ type: "runAction", id: "snap:toggle" }];
   if (a === "cancel") return [{ type: "escape" }];
   if (a in LOOK) return [{ type: "look", plane: LOOK[a as keyof typeof LOOK] }];
   if (a in BEGIN) return [{ type: "begin", name: BEGIN[a as keyof typeof BEGIN] }];

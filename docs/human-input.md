@@ -10448,4 +10448,10 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2668 — 2026-12-12 — directive
 
+> Lets have no key for snapping off, but it can be set with key bindings in settings. No view shouldn't turn when you click and drag sketch parts, I think we fixed the offset losing the sketch problem already. Lets fix all the body problems, except the flush mate, I think we already fixed that
+
+(answers on the sketch questions: snapping off has no key but can be given one under the key bindings; the view does not turn when sketch parts are clicked and dragged; the Sketch ring selecting the plane is taken as already fixed; and all the body items are to be fixed except the flush mate, which the human believes is fixed)
+
+## in_2669 — 2026-12-12 — directive
+
 > okay the world view xyz things stay a constant scale, but their little selection panes do not, can we fix that
