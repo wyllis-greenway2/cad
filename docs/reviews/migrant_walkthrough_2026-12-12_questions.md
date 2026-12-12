@@ -40,3 +40,22 @@ The 43 "owner decides first" findings of `docs/reviews/migrant_walkthrough_2026-
 | 30e | Imported meshes stay capped at about 5,400 triangles for now, the dialog's words corrected | yes for now (R) | **yes, open**: asks why that limit |
 | 30f | Measure's face areas marked "about" | yes (R) | **yes** |
 | 30g | Thin-wall marks only where thin | yes (R) | **yes** |
+
+## Settled afterwards (`in_2692` to `in_2701`; the owner's words in `docs/human-input.md` win over this short form)
+
+| # | Settled as | Input |
+|---|---|---|
+| 8 | Total size stays. No more words: the amber arrow on the number's focus is the clue. To check by reading: that the arrow also shows when a number is typed straight after selecting a face, without a click into the box. | `in_2692` |
+| 9, 10 | A positive typed number on a face is the total size; a negative one is a cut that far inward from the face; a typed 0, or a negative that would go right through, is refused in words; only a drag pushed all the way through erases. | `in_2692` |
+| 13 | The oversize fillet is kept as made. Mend the words ("cannot be made" said of a step that was made) and the torn shell (`f360-oversize-fillet-tears-shell`). | `in_2692` |
+| 14 | No change: an extrude positive off a body's face is part of that body, negative cuts it; face pushes and pulls act on their own body only, may push right through, and may merge into their own body; another extrusion's first extrude that hits another body turns to cutting it. No join notice. The two findings (`f360-no-new-body-in-extrude`, `onshape-extrude-fuses-no-new-body-choice`) are by design. | `in_2692` |
+| 21 | Boolean icons as the owner described: Add, two circles joined in one outline with a plus; Subtract, one full circle and a clipped one with a minus in it; Intersect, two overlapping circles with their lines, plus in the middle and minus in each outer part; Parts, the same with a plus in all three. Shown to the owner before they replace anything. | `in_2692` |
+| 1, 2 (more) | Auto-constraint toggles in Settings, one per kind of constraint, all off by default (the default stays: offered, never automatic). | `in_2693`, `in_2694` |
+| new | A first-setup question, which CAD program the person knows; its answer presets ordinary settings (auto-constraints, mouse and wheel, keys, the detailed display), each still changeable. Start with SolidWorks, Fusion 360, Onshape, none. | `in_2693`, `in_2694` |
+| new | A detailed display, one switch that only changes what is drawn: all of an open sketch's dimensions with witness lines, constraint marks always, the sketch's state always shown with under-defined and defined lines coloured apart, History rows with their amounts and a cut named as a cut. | `in_2692`, `in_2694` |
+| 12, 22, 23 | Game mode: hold Space to fly, release for normal (so the pointer, the window's buttons and the letter keys are free again; no Alt rule); W A S D move and can be rebound; the arrows look around while flying; a Settings choice of hold or toggle; Space does nothing while a number or name box is open, and flying ends when the window loses focus. Typing always goes to an open box (which is what lets a parameter name be typed, 12 a). | `in_2696`, `in_2698` |
+| new | The arrow keys are eased and smooth: orbiting outside game mode, looking inside it. | `in_2698` |
+| 26 | Taken as a, b and d (a Settings choice for the middle button and the wheel's direction, N for look at the selection, a shortcut list row); c (an unbound letter says so) not confirmed. | `in_2691` |
+| 30a | Yes: a right click on the origin's eye opens the right-click menu; a left click still hides the axes. | `in_2698` |
+| 30b | Standard terms outright for the two put: "Under-defined" with its degrees of freedom in place of "Free: 2 ways left to move"; "normal to Z" in place of "lies across Z". The three unclear wordings mended. Other names (Hollow, Round, Repeat, Push pull) not decided. | `in_2701` |
+| 30e | The cap stays for now and the dialog's words are corrected; what a higher cap costs is to be measured when a check is authorized. | `in_2691` |

@@ -10629,3 +10629,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > okay woah hold it, we dont need to be this thorough, didn't our earlier research already record words that needed to be bracketed?
 
 (stops the read of all the app's on-screen text that the AI had started for `in_2699`; the run was stopped a few minutes in and nothing came of it)
+
+## in_2701 — 2026-12-12 — approval
+
+> 1 yes, 2 lets just move over to standard terms
+
+(answer to the AI's two points after `in_2700`. 1: the three unclear wordings are mended ("Stop sketching (or right click)" on the button that puts the tool away, "Put this away" on the tutorial card's cross to "Close", the Settings row "A scroll" to "Scrolling"). 2: for the two term choices put, "Free: 2 ways left to move" and "The selected plane lies across Z", the standard terms are used outright (under-defined with its degrees of freedom; normal to Z), not the app's words with the term in brackets and not only in the detailed display. Whether other names the testers remarked on in passing (Hollow, Round, Repeat, Push pull) are to change too was not asked and is not decided)
