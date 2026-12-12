@@ -10308,3 +10308,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > no lets undo the D thing, I want AWDS to always go into game mode, okay what next?
 
 (the D key in a straight view goes back to beginning game mode like W, A and S; constraints-01's D change is taken back)
+
+## in_2640 — 2026-12-12 — directive
+
+> go ahead with the silent fillet on the thin wall
+
+(go-ahead for the 3 mm fillet on a 2 mm wall that removes a face without a word, from history-oversize-fillet-after-edit-is-silent (b); roadmap (e) is the same family)

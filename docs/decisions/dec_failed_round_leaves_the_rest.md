@@ -20,3 +20,7 @@ depends_on:
 ## Rationale
 
 A fillet whose edge has gone says nothing about a fillet on another edge or a Move; failing all of them hid what was still good (review `history-broken-step-message-and-cascade`). The kernel already built independent steps; what chained them was that each step takes the one before it as its body.
+
+## Addition (`in_2640`): a round wider than the face beside it says so
+
+A fillet or chamfer made by the kernel itself can use up a flat face that is narrower (across the edge) than the size, and the kernel calls the result valid (a 3 mm fillet on the edge of a 2 mm wall). The step now carries a note: "the fillet of 3 mm is wider than the face beside the edge (2 mm), so that face is used up and the round goes on into the next one: use a size below 2 mm to keep it". The round is still made (it is what was asked); only faces of straight sides are measured (`narrowFace` in `interpreter.mjs`), so a curved face is never taken for a narrow one. The note shows after an edit of an earlier step by the fresh-note path of `in_2634`.

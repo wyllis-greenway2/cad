@@ -8001,3 +8001,7 @@ Constraints minors (go-ahead `in_2637`). Compiled only (`typecheck` clean in `sr
 ## Handoff 2184
 
 `in_2639`: the D exception of Handoff 2183 is taken back (`recognizer.ts`): W A S D always begin game mode. `constraints-01` stays unfixed by that route. `dec_sketch_keys_and_fields` updated.
+
+## Handoff 2185
+
+`in_2640`: the silent thin-wall round. `interpreter.mjs` `narrowFace` + a note on `edgeMod` when a flat face beside a picked straight edge is narrower than the size (the kernel's own valid result had used it up, with no word). Compiled/syntax-checked only (`node --check`); NO run, none authorised. Open: roadmap (e) (a face 0.006 mm wide left after a cut down to the wall's width) is a different leftover and is not covered. Candidates for a targeted check: the box with a 2 mm extrude and a 3 mm fillet; a 40x20x20 box with a 2 mm fillet (no note expected); a rim of a hole (no note expected); `round-browser` unit tests of `edgeMod` are the ones that could notice a stray note.

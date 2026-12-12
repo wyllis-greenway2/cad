@@ -1546,6 +1546,10 @@ const OPS = {
     };
     try {
       const shape = make(v, refs);
+      if (!note && !twinNote && !op.inner) { // (said, not silent: the face beside the edge is narrower than the round and is used up)
+        const w = narrowFace(t, found, rel ? v * Math.max(...rel.map(([, r]) => r)) : v);
+        if (w !== null) note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} of ${Math.round(v * 100) / 100} mm is wider than the face beside the edge (${Math.round(w * 100) / 100} mm), so that face is used up and the round goes on into the next one: use a size below ${Math.round(w * 100) / 100} mm to keep it`;
+      }
       return { kind: "solid", shape, ...(note || twinNote ? { note: note ?? twinNote } : {}) };
     } catch (e) {
       // on failing for good: which of the edges cannot take the size on their own, and the most they can take, so the step can say (and the page can flash the ones that are the problem, `in_266`)
@@ -2747,6 +2751,32 @@ function rimCapped(t, set, size, mode) {
 }
 /** The faces, the edges and the faces of each edge of a body, found once for the body (`rimCapped` and `regionRound` both want them: for a gear of two hundred and fifty faces, a second each). */
 const topoMemo = new WeakMap();
+/**
+ * The flat faces beside the picked straight edges that are narrower (across the edge) than the round's size: the round takes the whole face and goes on into the next (a 3 mm fillet on the edge of a 2 mm wall
+ * leaves no side face, and the kernel calls that a valid solid). Only faces made of straight sides are measured, so a bulge never makes one look narrower than it is. Returns the narrowest width, or null.
+ */
+function narrowFace(t, set, size) {
+  if (!set || !(size > 0)) return null;
+  const { byEdge } = topoOf(t);
+  let least = null;
+  for (const e of edgesOf(t).filter((x) => set.has(x.hashCode) && x.geomType === "LINE")) {
+    const A = e.startPoint, B = e.endPoint, len = Math.hypot(B.x - A.x, B.y - A.y, B.z - A.z);
+    if (!(len > 1e-6)) continue;
+    const u = [(B.x - A.x) / len, (B.y - A.y) / len, (B.z - A.z) / len];
+    for (const f of byEdge.get(e.hashCode) ?? []) {
+      if (f.geomType !== "PLANE") continue;
+      const sides = edgesOf(f);
+      if (sides.some((x) => x.geomType !== "LINE")) continue;
+      const n = f.normalAt(), nn = Math.hypot(n.x, n.y, n.z) || 1;
+      const d = [(n.y * u[2] - n.z * u[1]) / nn, (n.z * u[0] - n.x * u[2]) / nn, (n.x * u[1] - n.y * u[0]) / nn];
+      let w = 0;
+      for (const s of sides) for (const q of [s.startPoint, s.endPoint]) w = Math.max(w, Math.abs((q.x - A.x) * d[0] + (q.y - A.y) * d[1] + (q.z - A.z) * d[2]));
+      if (w > 1e-6 && w < size - 1e-6 && (least === null || w < least)) least = w;
+    }
+  }
+  return least;
+}
+
 function topoOf(t) {
   let m = topoMemo.get(t);
   if (!m) {
