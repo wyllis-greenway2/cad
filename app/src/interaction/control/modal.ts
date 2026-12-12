@@ -23,7 +23,7 @@ import { doMotionPlay, doCamFollow, doLink, doBodyPlay, doMakeTurn, doGlue, doUn
 import { gearOfPart, gearOfSelection } from "../../operation/gearscene.ts";
 import { planetaryOfPart } from "../../operation/planetary.ts";
 import type { OpKind } from "../operations.ts";
-import { planeMadeBy, startOp, nothingLeft, typeOp, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, sectionsOf, setSections, setStop } from "../operations.ts";
+import { planeMadeBy, startOp, nothingLeft, pushedThrough, typeOp, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, sectionsOf, setSections, setStop } from "../operations.ts";
 import { pasteFigure, surfaceOf } from "../paste.ts";
 import { faceSketchCommand } from "../offsetbody.ts";
 import { placements } from "../../operation/repeat.ts";
@@ -280,6 +280,11 @@ export function commitOp(s: AppState): AppState {
   if (!s.op) return s;
   const nothing = nothingLeft(s.op);
   if (nothing) return { ...s, session: { ...s.session, message: nothing } }; // (the operation stays open with the reason: nothing is taken away without being asked)
+  const through = pushedThrough(sceneOf(s.session), s.op); // (pushed all the way through a block: the whole body goes, `in_2661`)
+  if (through) {
+    const del = actionsFor(sceneOf(s.session), [through]).find((x) => x.id === "delete");
+    if (del?.enabled) { const session = run({ ...s.session, click: { ...s.session.click, selection: [through] } }, del.run()); return { ...s, spread: null, hoverPoint: null, op: null, session: { ...session, click: { ...session.click, selection: [] }, message: "the push goes all the way through: nothing of the body is left, so it is erased (Ctrl+Z brings it back)" } }; }
+  }
   const old = takesOld(s.op); // (a move, turn or scale opened again: its old step is taken out and made again, `in_2140`)
   const sess = s.op.made || old ? takeBackLast(s.session, old) : s.session; // a step made by dragging is replaced by the typed number
   const made = runOp(sess, s.op);
