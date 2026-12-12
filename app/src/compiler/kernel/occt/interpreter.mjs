@@ -59,6 +59,7 @@ function placedSolids(solids, op) {
     const by = [-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, op.place === "floor" ? -lo[2] : -(lo[2] + hi[2]) / 2];
     out = out.map((x) => x.translate(by));
   }
+  if (Array.isArray(op.shift) && op.shift.some((v) => v !== 0)) out = out.map((x) => x.translate(op.shift)); // (a copy of a body made to stand beside it: the shape as it was, moved, `in_2685`)
   return out;
 }
 

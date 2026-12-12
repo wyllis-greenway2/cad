@@ -8133,3 +8133,7 @@ Targeted page checks authorised (`in_2663`: "yes run the targeted page checks"):
 ## Handoff 2221
 
 `dec_untouched_items_2026_12_12` (`in_2684`): sketch state words on the bottom line, world axis as a revolve axis, touch wording for the held point, a hole wall refused by Repeat with a message. Question `q_copies_linked_or_independent` opened. `typecheck` clean; no page check run. To see in a testing session: an open sketch being free, fully defined and over-constrained; Revolve then a click on the Y axis; a finger drawing a rectangle; Repeat with a hole wall selected; a normal click near a world axis still picks what it did (the axes are pickable only in a revolve).
+
+## Handoff 2222
+
+Copies, stage 1 (`in_2685`): Ctrl+V of a body makes an independent frozen copy (BREP `import` step with a `shift`; `frozencopy.ts`, `pasteBodiesFlow`, `pasteBodiesPlan`). Typecheck clean; nothing run or seen in a page. Stage 2 (Linked/Independent toggle on repeat, Make independent, History badge, delete-original offer) NOT built. The copy has no editable steps. Risks to check in the testing session: paste while another change is pending, undo of a paste, bodies-03/04/07 tests that expect a linked paste.

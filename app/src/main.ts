@@ -54,6 +54,8 @@ import { snapshotOf, logEntry } from "./interaction/snapshot.ts";
 import { createTiming } from "./interaction/timing.ts";
 import { buildStats } from "./ui/view/content.ts";
 import type { AppState } from "./interaction/controller.ts";
+import { pasteBodiesPlan } from "./interaction/control/modal.ts";
+import { frozenCopy } from "./interaction/frozencopy.ts";
 import { projector, position, basis } from "./interaction/camera.ts";
 import { candidatesAt } from "./interaction/picking.ts";
 import { createAsyncKernel } from "./kernel-async.ts";
@@ -686,6 +688,16 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }) {
 const bottomBarRect = (): DOMRect | null => { const r = document.getElementById("bottombar")?.getBoundingClientRect(); return r && r.height > 0 ? r : null; };
 let pointerAt: [number, number] = [innerWidth / 2, innerHeight / 2]; // (where the pointer last was: the ring opened by a key stands there)
 addEventListener("pointermove", (e) => { pointerAt = [e.clientX, e.clientY]; }, { passive: true });
+async function pasteBodiesFlow(plan: NonNullable<ReturnType<typeof pasteBodiesPlan>>): Promise<void> {
+  const from = state.session;
+  say("copying the body…");
+  const r = await frozenCopy(from, engine, plan.ids, plan.shift, plan.label);
+  if (state.session.history !== from.history && state.session.history.cursor !== from.history.cursor) return say("the model changed meanwhile: paste again");
+  if (!r.ok) return say(r.error);
+  const sc = scene(r.session);
+  state = { ...state, menu: null, op: null, tool: null, clipboard: r.fresh.map((f) => { const p = sc.parts[f]; return p?.kind === "body" && p.id ? (`b/${p.id}/o` as Ref) : f; }), session: { ...r.session, message: "Pasted a copy of its own: it does not follow the original", click: { ...r.session.click, selection: r.fresh } } };
+  dirty = true;
+}
 function dispatch(i: Intent, again = false) {
   if (!again) { logIntent(i); learn.tap(i); }
   if (i.type === "learnRestart") { learn.restart(); dirty = true; return; } // (the notice by the ⋯ button, `dec_learn_guide`)
@@ -699,6 +711,10 @@ function dispatch(i: Intent, again = false) {
     if (i.key === "ArrowRight" || i.key === "ArrowDown") ring.step(1); else if (i.key === "ArrowLeft" || i.key === "ArrowUp") ring.step(-1);
     else if (i.key === "Enter") { if (!ring.pickSelected()) ring.hide(); }
     dirty = true; return;
+  }
+  if (i.type === "runAction" && i.id === "clipboard:paste") { // (a body pasted stands alone: its shape is copied, not followed from the original, `in_2685`)
+    const plan = pasteBodiesPlan(state);
+    if (plan) { void pasteBodiesFlow(plan); return; }
   }
   if (i.type === "learnHold") { learn.hold(performance.now()); return; }
   if (i.type === "save") { void exportDialogFlow(); return; } // (Save and Open are Export and Import: every file going out or coming in, `in_1083`)

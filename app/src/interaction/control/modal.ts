@@ -50,7 +50,7 @@ import { doBodyEye, doDeleteBody, doDeleteSketch, doHideBodies, doBodiesAction, 
 import { faceEdit } from "../faceedit.ts";
 import { doParamRemove, doStepGo, stepChangedLater, doStepEnd } from "./history.ts";
 import { bodiesOfSelection } from "../objects.ts";
-import { constraintOwners, sketchLabel, stepOfBody } from "../panels.ts";
+import { bodyLabel, constraintOwners, sketchLabel, stepOfBody } from "../panels.ts";
 import type { AppState } from "./state.ts";
 import { activeOp, movePivot, movePivotTo, gizmoOf, heldWhy } from "./handles.ts";
 import { reopenRound, reopenExtrude, reopenRevolve, reopenMotion, reopenHollow, reopenLoft, reopenSweep, reopenMirror } from "../roundedit.ts";
@@ -1186,6 +1186,17 @@ function doCopyCapture(s: AppState): AppState {
 }
 /** Ctrl+V and the menu's Paste (`in_435`): a drawn figure is pasted as parts of its own, at the distance a copy begins with, or onto the surface that is selected; a body is copied beside itself. */
 const pastes = new WeakMap<object, number>(); // (how many times what was copied has been pasted: each paste goes one step further on, not on top of the one before, `sketch-paste-stacks-copies`)
+/** A paste of whole bodies is made by the page, which holds the kernel: the bodies to copy and how far beside them the copy stands, or null when what was copied is not bodies (`in_2685`). */
+export function pasteBodiesPlan(s: AppState): { ids: string[]; shift: Vec3; label: string } | null {
+  if (!s.clipboard?.length || s.repeat) return null;
+  const sc = sceneOf(s.session);
+  const clip = s.clipboard.map((r) => inScene(sc, r)).filter((r): r is Ref => !!r);
+  const parts = clip.map((r) => sc.parts[r]).filter((p): p is Part => !!p);
+  if (!parts.length || parts.some((p) => p.kind !== "body" || !p.id) || drawnFigure(sc, parts).length) return null;
+  const r = startOp(sc, clip, "copy", viewAxes(s.cam));
+  const move = r.ok ? placements("linear", patternValues(r.op))[0]?.move ?? [0, 0, 0] : ([0, 0, 0] as Vec3);
+  return { ids: parts.map((p) => (p as { id?: string }).id!), shift: [move[0]!, move[1]!, move[2]!], label: parts.length === 1 ? `${bodyLabel(sc, parts[0]!.ref)} copy` : "Copy" };
+}
 function doPaste(s: AppState): AppState {
   const say = (message: string): AppState => ({ ...s, menu: null, session: { ...s.session, message } });
   if (!s.clipboard?.length) return say("nothing is copied: select something and press Ctrl+C");

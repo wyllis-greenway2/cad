@@ -17,3 +17,7 @@ Today a pasted body and the bodies of a linear or circular repeat are made from 
 ## Rationale
 
 Recorded as a question so nothing is built against it until the human answers (`CLAUDE.md` rule 3).
+
+## Stage 1 built (`in_2685`, compiled only, not seen in a page)
+
+Ctrl+V of a whole body (not a drawn figure, not while a repeat is open) now makes an **independent** copy: the body's exact shape is written out as BREP and added as a frozen `import` step placed beside the original (`interaction/frozencopy.ts`, `pasteBodiesFlow` in `main.ts`, `pasteBodiesPlan` in `control/modal.ts`; the kernel's import step gained an optional `shift`). It keeps every feature of the shape, does not follow the original, and the original can be deleted. It has no editable steps of its own. Not built yet: the Linked/Independent choice on the repeat bar, "Make independent" for an existing repeat, a link badge in History, and the offer when deleting an original that has linked copies. The question stays open until the human decides the rest.
