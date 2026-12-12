@@ -10611,3 +10611,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > okay I believe the arrow keys already pan though when not in game mode? so should we make it switch to rotate like a mouse does within game mode? also the pan is really not smooth with arrow keys already
 
 (in the talk about game mode on a trackpad, after `in_2696`; also reports that moving the view with the arrow keys is not smooth)
+
+## in_2698 — 2026-12-12 — approval
+
+> 1 yes, 2 yes but also what is the deal with the arrow key orbit at all? is that something to make people feel familiar with other cad programs? 3 yes, 4 what is this trade word you keep saying? are you saying that my words are not trade words, and instead of replacing mine you want to put in two tool tips? or a tool tip with two names? one in a bracket?
+
+(answer to the AI's four points to confirm after `in_2697`. Approved: 1, game mode by holding Space (release for normal), W A S D move and are rebindable, the arrows look around while flying, a Settings choice of hold or toggle, no Alt rule; 2, the arrow keys eased and smooth, for orbiting outside game mode and looking inside it; 3, a right click on the origin's eye opens the right-click menu. Not yet answered: 4, the standard CAD term in brackets in a tooltip)
