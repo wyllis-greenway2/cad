@@ -36,6 +36,8 @@ export interface BubbleHandlers {
   shift(id: string, dx: number, dy: number): void;
   /** a button of what is selected was clicked (`in_1952`): run its action, on `part` for a row of the gear's list */
   act(id: string, part?: string): void;
+  /** a finger held on a bubble for the long press time without moving: the ring menu opens there, as on the picture (`in_2661`) */
+  longPress?(x: number, y: number): void;
 }
 
 interface Entry { el: HTMLElement; sig: string; editing: boolean; a: Annotation; tinted: boolean; /** where it is from the spot it belongs to, on its way to where it should stand */ off?: [number, number]; /** where the person dragged it to, from its spot (`in_1900`): it stays there, following the view, until the bubble goes away */ held?: [number, number] }
@@ -109,8 +111,10 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       pull.e.el.style.cursor = "grabbing";
       h.moved();
     };
+    const held = ev.pointerType !== "mouse" && h.longPress ? setTimeout(() => { if (pull && !pull.going) { const p = pull; pull = null; swallow = true; setTimeout(() => { swallow = false; }, 400); window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", end); window.removeEventListener("pointercancel", end); h.longPress!(p.x, p.y); } }, settings.input.longPressMs) : 0;
     const end = (m: PointerEvent) => {
       if (!pull || m.pointerId !== pull.id) return;
+      clearTimeout(held);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", end);
       window.removeEventListener("pointercancel", end);

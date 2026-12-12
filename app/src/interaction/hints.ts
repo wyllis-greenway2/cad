@@ -143,6 +143,7 @@ function outlineSnap(scene: Scene, pl: Plane, pv: PointerView, e: V2, skip: (ref
 
 /** A point of an arc being drawn (an end): on a line or on a circle, if the pointer is near one (`base` is the pointer already snapped to corners and the rounding). */
 export function pointHint(spent: Scene, pl: Plane, pv: PointerView, base: Vec3, skip: (ref: Ref) => boolean = () => false, moving?: Ref): { at: Vec3; hints: Hint[] } {
+  if (!settings.sketch.snapOn) return { at: base, hints: [] }; // (snapping is off in Settings: the point is where the pointer is, `in_2660`)
   const scene = live(spent);
   const n = normalOfPlane(pl);
   const cc = anchorCutCorners(scene, pl).find((c) => dist(c.at, base) < 1e-6); // (a corner of the cut of the cross section plane: on each of the cut edges that meet there, `in_398`)
@@ -174,6 +175,7 @@ export function arcEndHint(spent: Scene, pl: Plane, start: Vec3, pv: PointerView
  * The same snap as dragging the edge of a circle that is already drawn.
  */
 export function circleRadiusHint(spent: Scene, pl: Plane, center: Vec3, pv: PointerView, raw: Vec3): { at: Vec3; hints: Hint[] } | null {
+  if (!settings.sketch.snapOn) return null; // (snapping is off in Settings: the point is where the pointer is, `in_2660`)
   const scene = live(spent);
   const n = normalOfPlane(pl);
   const w = sub(raw, center);
@@ -245,6 +247,7 @@ export function tangentCentre(spent: Scene, pl: Plane, radius: number, at: Vec3,
 
 /** The end of a line from `start` that the pointer is at, `base` (already snapped to corners and the rounding), made to satisfy any constraint it is close to. */
 export function lineHint(spent: Scene, pl: Plane, start: Vec3, pv: PointerView, base: Vec3, moving?: Ref): { at: Vec3; hints: Hint[] } {
+  if (!settings.sketch.snapOn) return { at: base, hints: [] }; // (snapping is off in Settings: the point is where the pointer is, `in_2660`)
   const scene = live(spent); // (what an extrude used up, or a deleted body took, is not there to suggest a constraint to)
   const none = { at: base, hints: [] as Hint[] };
   const n = normalOfPlane(pl);
@@ -397,6 +400,7 @@ export function lineHint(spent: Scene, pl: Plane, start: Vec3, pv: PointerView, 
  * the two meet smoothly there (the same direction), the bow takes it exactly and says "tangent" (`in_280`).
  */
 export function arcBulgeHint(spent: Scene, pl: Plane, a: Vec3, b: Vec3, cursor: Vec3): { at: Vec3; hints: Hint[] } {
+  if (!settings.sketch.snapOn) return { at: cursor, hints: [] }; // (snapping is off in Settings: the point is where the pointer is, `in_2660`)
   const scene = live(spent);
   const none = { at: cursor, hints: [] as Hint[] };
   const A = localOf(pl, a), B = localOf(pl, b), q = localOf(pl, cursor);

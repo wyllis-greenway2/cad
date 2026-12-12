@@ -119,6 +119,7 @@ const gearBox = createGearBox(document.body, chipHandlers); // (the gear tool's 
 const chips: ReturnType<typeof createChip>[] = []; // one value bubble, or several (a linear repeat has one on each axis)
 const chipAt = (i: number) => (chips[i] ??= createChip(document.body, chipHandlers));
 const bubbles = createBubbles(document.body, {
+  longPress: (x, y) => dispatch({ type: "menu", x, y, touch: true }),
   focus: (id) => dispatch({ type: "relation", act: "focus", id }),
   offer: (id) => dispatch({ type: "runAction", id }),
   hover: (id) => queueMicrotask(() => { if (!ring.open && !menu.open) dispatch({ type: "relation", act: "hover", id }); }), // (not with a menu open: any intent but pointing closes it)
@@ -172,7 +173,8 @@ const SCROLL_KEY = "cad.scrollMode";
 const savedScroll = webStore.get(SCROLL_KEY);
 if (isScrollMode(savedScroll)) recognizer.setScrollMode(savedScroll);
 
-const OUTLINE_KEY = "cad.outlines";
+const OUTLINE_KEY = "cad.outlines", SNAP_KEY = "cad.snap";
+if (webStore.get(SNAP_KEY) === "0") settings.sketch.snapOn = false;
 if (webStore.get(OUTLINE_KEY) === "0") settings.theme.outlines = false;
 const PAN_KEY = "cad.panScale";
 const savedPan = Number(webStore.get(PAN_KEY));
@@ -187,9 +189,10 @@ settings.input.keys = keysFromText(webStore.get(KEYS_KEY), USUAL_KEYS);
 if (webStore.get(UNITS_KEY) === "in") units.system = "in";
 
 /** The settings page (`dec_settings_page`, `in_661`): each change is made and kept as it is made. */
-const settingsPage = createSettings(document.body, () => ({ units: units.system, outlines: settings.theme.outlines, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, keys: settings.input.keys, usualKeys: USUAL_KEYS, keepHistory }), (c: Change) => {
+const settingsPage = createSettings(document.body, () => ({ units: units.system, outlines: settings.theme.outlines, snapSketch: settings.sketch.snapOn, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, keys: settings.input.keys, usualKeys: USUAL_KEYS, keepHistory }), (c: Change) => {
   if (c.what === "units") { units.system = c.value; webStore.set(UNITS_KEY, c.value); }
   else if (c.what === "outlines") { settings.theme.outlines = c.value; webStore.set(OUTLINE_KEY, c.value ? "1" : "0"); view.rebuild(); }
+  else if (c.what === "snapSketch") { settings.sketch.snapOn = c.value; webStore.set(SNAP_KEY, c.value ? "1" : "0"); }
   else if (c.what === "keepHistory") { keepHistory = c.value; webStore.set(HISTORY_KEY, c.value ? "1" : "0"); }
   else if (c.what === "scrollMode") { recognizer.setScrollMode(c.value); webStore.set(SCROLL_KEY, c.value); }
   else if (c.what === "panScale") { settings.input.trackpadPanScale = c.value; webStore.set(PAN_KEY, String(c.value)); }
@@ -801,7 +804,7 @@ async function boot() {
     session = run(session, r.command);
     session = run(session, { type: "addStep", step: { id: nextId(scene(session), "s"), type: "extrude", parts: r.lines, params: { depth: 20 } } });
   }
-  state = createState(session);
+  state = createState(session); if (innerHeight > innerWidth) state = { ...state, cam: { ...state.cam, distance: state.cam.distance * Math.min(2.5, innerHeight / innerWidth) } }; // (a tall screen sees less across: the start distance follows its shape, `in_2661`)
   { const kept = autosave.previous(); if (kept) void offerKept(kept); } // (`in_997`, `dec_frozen_page_recovery`)
   // a hook for scripted checks in a browser (not used by the app)
   (window as unknown as { __cad: unknown }).__cad = {

@@ -72,7 +72,7 @@ function bodySection(scene: Scene, body: Extract<Part, { kind: "body" }>, title:
   }
   const others = bodies(scene).filter((o) => o.ref !== body.ref);
   for (const o of others.slice(0, 5)) lines.push({ label: `To Body ${bodies(scene).findIndex((x) => x.ref === o.ref) + 1}`, value: clearanceWords(clearanceBetween(scene, body.ref, o.ref), scene) });
-  lines.push({ label: "Made of", value: `${faces.length} faces, ${parts.filter((p) => p.kind === "line" && !p.cut).length} edges, ${new Set(parts.filter((p): p is Extract<Part, { kind: "line" }> => p.kind === "line" && !p.cut).flatMap((l) => [l.a, l.b])).size} corners` });
+  lines.push({ label: "Drawn with", value: `${faces.length} faces, ${parts.filter((p) => p.kind === "line" && !p.cut).length} edges, ${new Set(parts.filter((p): p is Extract<Part, { kind: "line" }> => p.kind === "line" && !p.cut).flatMap((l) => [l.a, l.b])).size} corners (as the picture is built: a round face is several pieces)` });
   return { title, lines };
 }
 

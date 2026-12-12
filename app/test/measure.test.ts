@@ -30,7 +30,7 @@ test("nothing selected: the model's volume, weight, size and the body's counts",
   assert.equal(r["The model|Weight, solid"], `${Math.round(6 * settings.measure.densityGramsPerCm3 * 100) / 100} g at ${settings.measure.densityGramsPerCm3} g/cm³`);
   assert.equal(r["The model|Size, all together"], "10 × 20 × 30 mm (X × Y × Z)");
   assert.equal(r["Body 1|Surface area"], "2200 mm²", "2 (10x20) + 2 (10x30) + 2 (20x30)");
-  assert.equal(r["Body 1|Made of"], "6 faces, 12 edges, 8 corners");
+  assert.equal(r["Body 1|Drawn with"], "6 faces, 12 edges, 8 corners (as the picture is built: a round face is several pieces)");
   assert.equal(r["Body 1|Middle of its box"], "5, 10, 15 mm");
 });
 

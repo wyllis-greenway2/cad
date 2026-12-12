@@ -1392,3 +1392,25 @@ function figureOf(scene: Scene, face: Extract<Part, { kind: "face" }>): Figure {
 /** The number of sections of a size that changes along the edge; the sizes of cuts that are no more are dropped (`in_2128`). */
 export const setSections = (op: Op, n: number | undefined): Op => ({ ...op, ...(n === undefined ? { sections: undefined } : { sections: n }), stops: (op.stops ?? []).slice(0, Math.max(0, (n ?? 2) - 1)) });
 export const setStop = (stops: string[] | undefined, i: number, text: string): string[] => { const next = [...(stops ?? [])]; while (next.length <= i) next.push(""); next[i] = text; return next; };
+
+/** The body a push of a flat face takes whole (`in_2661`): the face is the whole end of a block (it reaches across the body's box) and the push is as deep as the body is thick along the normal or deeper, so nothing would be left; the body is erased, not turned inside out. Null when it does not apply. */
+export function pushedThrough(scene: Scene, op: Op | null): Ref | null {
+  if (!op || op.kind !== "pushpull" || op.edit || op.faces && op.faces.length > 1 || op.face?.kind !== "flat" || !op.normal) return null;
+  const v = valueOf(op);
+  if (v === null || v >= 0) return null;
+  const face = scene.parts[op.parts[0]!];
+  if (face?.kind !== "plane" || face.origin !== "body" || !face.mesh || face.mesh.length < 9) return null;
+  const ref = bodyOfPart(scene, face.ref);
+  const body = ref ? scene.parts[ref] : null;
+  if (!ref || body?.kind !== "body" || !body.bbox) return null;
+  const n = normalize(op.normal);
+  const axis = [0, 1, 2].find((i) => Math.abs(Math.abs(n[i]!) - 1) < 1e-6);
+  if (axis === undefined) return null;
+  const { min, max } = body.bbox, tol = 1e-4;
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i + 2 < face.mesh.length; i += 3) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k]!, face.mesh[i + k]!); hi[k] = Math.max(hi[k]!, face.mesh[i + k]!); }
+  for (let k = 0; k < 3; k++) if (k !== axis && (lo[k]! > min[k]! + tol || hi[k]! < max[k]! - tol)) return null; // (the face does not reach across the body: a pocket or a boss, which cuts)
+  const end = n[axis]! > 0 ? max[axis]! : min[axis]!;
+  if (Math.abs(lo[axis]! - end) > tol) return null; // (not the end face of the box)
+  return Math.abs(v) >= max[axis]! - min[axis]! - tol ? ref : null;
+}

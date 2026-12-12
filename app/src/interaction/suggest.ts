@@ -259,7 +259,7 @@ function nearItems(scene: Scene, selection: readonly Ref[], tol = 0, seen?: Seen
 /** The centre and radius of a drawn circle, or of a drawn arc about a centre of its own. */
 function roundOfDrawn(scene: Scene, p: Scene["parts"][string]): { center: Vec3; radius: number } | null {
   const get = lookup(scene);
-  if (p.origin !== "drawn" || !p.movable) return null;
+  if (p.origin !== "drawn") return null; // (one an earlier step has used up cannot move, but the other can move to it: tangent is offered to it, so is this, `in_2660`)
   if (p.kind === "circle") return circleOf(get, p.ref);
   if (p.kind !== "line" || !p.center || p.derived) return null;
   const [c, a] = [pointOf(get, p.center), pointOf(get, p.a)];
@@ -274,7 +274,7 @@ function concentricNear(scene: Scene, part: Scene["parts"][string], tol = 0): { 
   for (const p of Object.values(scene.parts)) {
     if (p.ref === part.ref || (p.kind !== "circle" && p.kind !== "line") || p.plane !== part.plane) continue;
     const b = roundOfDrawn(scene, p);
-    if (!b) continue;
+    if (!b || !(part.movable || p.movable)) continue; // (a constraint between two that cannot move would hold nothing)
     const d = Math.hypot(a.center[0] - b.center[0], a.center[1] - b.center[1], a.center[2] - b.center[2]);
     const theirs = p.kind === "circle" ? p.center : p.center;
     if (d > Math.max(settings.sketch.nearFrac * Math.min(a.radius, b.radius), tol) || (own && own === theirs)) continue;
