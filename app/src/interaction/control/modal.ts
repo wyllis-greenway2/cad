@@ -41,7 +41,7 @@ import { cutFillOf } from "../../operation/roundbody.ts";
 import { planeOf } from "../objects.ts";
 import { planeAcrossCurve, planeTouchingFace } from "../curveplane.ts";
 import { sketchOfEdge } from "../../operation/edgesource.ts";
-import { position, sideOf, viewAxes, nearTolMm, basis } from "../camera.ts";
+import { position, sideOf, viewAxes, nearTolMm, basis, homeCamera } from "../camera.ts";
 import { seenIn } from "../picking.ts";
 import { putMatesBack, setMateValue } from "../mate.ts";
 import { mateStatus } from "../../operation/mates.ts";
@@ -63,7 +63,7 @@ import { sub, add, scale, dot, normalize } from "../../math/vec.ts";
 import { loftStartTyped } from "../loft.ts";
 import { frameAngles, frameOfAngles } from "../entry.ts";
 import { typedNumber, typingText } from "../../shared/numbers.ts";
-import { typedLength, lengthIn, units } from "../../shared/units.ts";
+import { typedLength, lengthIn, units, lengthText, unitName } from "../../shared/units.ts";
 import { pivotCommands, patternCommand, patternValues, liveRepeat, repeatApply, repeatCancel, advanceHelp } from "../pattern.ts";
 import type { Repeat } from "../pattern.ts";
 import type { Op } from "../operations.ts";
@@ -333,7 +333,8 @@ export function commitOp(s0: AppState): AppState {
   if (!s0.op) return s0;
   const s = s0.op.free && s0.op.typed !== "" ? { ...s0, op: foldMove(s0.op) } : s0; // (a number typed after Tab: folded into the move's vector)
   if (!s.op) return s;
-  const through = pushedThrough(sceneOf(s.session), s.op); // (pushed all the way through a block: the whole body goes, `in_2661`)
+  // (pushed all the way through a block: the whole body goes, `in_2661`; only a push made by dragging: a typed 0, or a typed negative that would go right through, is refused in words below, `in_2692`, `precise-negative-or-zero-push-erases-body`)
+  const through = s.op.typed === "" ? pushedThrough(sceneOf(s.session), s.op) : null;
   if (through) {
     const del = actionsFor(sceneOf(s.session), [through]).find((x) => x.id === "delete");
     if (del?.enabled) { const session = run({ ...s.session, click: { ...s.session.click, selection: [through] } }, del.run()); return { ...s, spread: null, hoverPoint: null, op: null, session: { ...session, click: { ...session.click, selection: [] }, message: "the push goes all the way through: nothing of the body is left, so it is erased (Ctrl+Z brings it back)" } }; }
@@ -348,7 +349,7 @@ export function commitOp(s0: AppState): AppState {
   if (!made && s.op.kind === "offset") return { ...s, session: { ...sess, message: "that offset leaves nothing of the figure: it reaches past the middle, so type a smaller number" } }; // (the figure was not made, and it is said why, `in_2584`)
   if (!made && !old && s.op.typed !== "") { // (a number that makes nothing is said, not dropped, `solids-invalid-numbers-ignored-silently`)
     const k = s.op.kind;
-    const why = k === "scale" ? "a scale is above 0 (1 keeps the size, 2 makes it twice as big)" : k === "revolve" ? "an angle of 0 turns nothing: type an angle" : k === "extrude" || k === "pushpull" ? "a distance of 0 makes nothing: type a number above or below 0" : "that number makes nothing here";
+    const why = k === "scale" ? "a scale is above 0 (1 keeps the size, 2 makes it twice as big)" : k === "revolve" ? "an angle of 0 turns nothing: type an angle" : k === "pushpull" && s.op.dim && !s.op.curved && !s.op.rounded && valueOf(s.op) === 0 ? `it is already ${lengthText(s.op.dim.base)} ${unitName("mm")} thick here (the number is the size behind the face, not how far it moves): type another size, or a negative number to cut that far in` /* (the size typed is the size it has: it spoke of "a distance of 0" although a size was typed, `in_2689`, `change-typed-number-on-a-face-is-not-the-feature-size`) */ : k === "extrude" || k === "pushpull" ? "a distance of 0 makes nothing: type a number above or below 0" : "that number makes nothing here";
     return { ...s, session: { ...s.session, message: `nothing is made: ${why}` } };
   }
   if (!made) return old ? { ...s, session: { ...s.session, message: "nothing to change" }, op: null } : s;
@@ -357,7 +358,11 @@ export function commitOp(s0: AppState): AppState {
   if (s.op.kind === "dimension") return { ...s, session: next, op: null }; // a number on a relation: the selection stays, so its badge shows
   const settled = { spread: null, hoverPoint: null }; // what was under the pointer before the step is not what is under it now
   // an extrude leaves nothing selected (the new body shows as itself); the other steps keep what was selected so they can go on (move, then rotate)
-  return { ...s, ...settled, session: s.op.kind === "extrude" || s.op.kind === "pushpull" ? { ...next, hover: undefined, click: { ...next.click, selection: [] } } : next, op: null };
+  // (a revolve, a sweep or a loft has used its figure up too, and its sketch is put away: left selected, the hidden figure still offered its extrude arrow and the next number typed cut it through the new body, `in_2689`, `onshape-revolve-leaves-hidden-sketch-armed`)
+  const usedUp = s.op.kind === "revolve" || s.op.kind === "sweep" || s.op.kind === "loft";
+  const done: AppState = { ...s, ...settled, session: s.op.kind === "extrude" || s.op.kind === "pushpull" || usedUp ? { ...next, hover: undefined, click: { ...next.click, selection: [] } } : next, op: null };
+  // (a revolve made while looking straight at its figure's plane is seen edge-on, as a flat picture of the profile mirrored: the view turns to the 3D angle, as it does when a sketch is left, `in_2689`, `onshape-revolve-defaults`; not with a sketch still open, whose straight view is the one drawn in)
+  return s.op.kind === "revolve" && s.cam.straight && !s.sketchOn ? animateTo(done, { ...s.cam, straight: false, mix: undefined, azimuth: homeCamera().azimuth, elevation: homeCamera().elevation }, performance.now()) : done;
 }
 
 /** The mover was being oriented (the sphere selected, `in_421`): Cancel puts its place and axes back as they were and goes back to the tool. */

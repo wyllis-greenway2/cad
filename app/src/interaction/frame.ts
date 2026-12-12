@@ -9,7 +9,7 @@ import { pieceMiddle } from "../operation/trim.ts";
 import type { Ref } from "../shared/ref.ts";
 import { worldRef } from "../shared/ref.ts";
 import type { Gizmo } from "./gizmo.ts";
-import { panelOf, sketchLabel, regionSketches } from "./panels.ts";
+import { panelOf, sketchLabel, regionSketches, stepLabel } from "./panels.ts";
 import { patternCentre, liveRepeat } from "./pattern.ts";
 import type { Panel } from "./panels.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -651,7 +651,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const toolNow = shown ? toolOf(s, outcome.kernel?.mesh ?? null, outcome.kernel && !outcome.kernel.stale && outcome.kernel.mesh && outcome.kernel.mesh.triangles.length ? outcome.kernel.mesh : null) : null;
   // a body that is dragged and holds a snap: a dashed line in the model from what it lines up with to the part of it that does (`dec_body_alignment` section 3; the sketch's guide and its colour, `in_1889`)
   const snapGuides = s.drag ? s.bodySnap.flatMap((b): [Vec3, Vec3][] => (b.guide && Math.hypot(b.guide[1][0] - b.guide[0][0], b.guide[1][1] - b.guide[0][1], b.guide[1][2] - b.guide[0][2]) > 1e-6 ? [b.guide] : [])) : [];
-  const previewNow = mergedGuides(withMeasure(withGhost(previewFor(sc, s.tool), s, shown && !outcome.kernel?.stale ? outcome.kernel?.mesh ?? null : null) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : snapGuides.length ? { segments: [], guides: snapGuides, circle: null, cursor: null } : moveArrows.length ? { segments: [], guides: moveArrows, circle: null, cursor: null } : alignGhost ? { segments: [], circle: null, cursor: null, ghost: alignGhost } : null), s.fieldFocus ? measureLine(shownOp, s.grab) : null)); // (drawn above the notices: a ghost on the screen is the answer to the pointer, so the working sign keeps away while one is shown, `dec_arrow_ghost`)
+  const previewNow = mergedGuides(withMeasure(withGhost(previewFor(sc, s.tool), s, shown && !outcome.kernel?.stale ? outcome.kernel?.mesh ?? null : null) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : snapGuides.length ? { segments: [], guides: snapGuides, circle: null, cursor: null } : moveArrows.length ? { segments: [], guides: moveArrows, circle: null, cursor: null } : alignGhost ? { segments: [], circle: null, cursor: null, ghost: alignGhost } : null), s.fieldFocus || (shownOp?.kind === "pushpull" && shownOp.typed !== "") /* (the amber line is the clue to what the number measures, so it also shows when the number is typed straight after selecting the face, with no click into the box, `in_2692`, question 8 of the walkthrough) */ ? measureLine(shownOp, s.grab) : null)); // (drawn above the notices: a ghost on the screen is the answer to the pointer, so the working sign keeps away while one is shown, `dec_arrow_ghost`)
   return {
     scene: sc,
     mesh: toolNow ? toolNow.mesh : drawnNow,
@@ -739,7 +739,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     sizeKinds: sizeKinds(s),
     cursor: s.tool || s.box ? "crosshair" : s.gizmoHover ? "grab" : isSectionPlane(sc, s.session.hover) ? "pointer" : "", // (the edge of a cross section plane is clickable: the hand, `in_2368`)
     // (held for a drag select: the cursor changes, `in_235`)
-    message: (s.op?.kind === "revolve" ? axisAcross(sceneOf(s.op.made ? undone(s.session) : s.session), s.op) : null) ?? s.session.message ?? (s.tookBack ? `That was not made: ${s.tookBack.why}` : null) ?? hardWhy?.why ?? hardOverlapMessage(sc) ?? (s.op && previewProblem ? `that size cannot be made: ${previewProblem}` : null) ?? Object.values(outcome.errors)[0] ?? (s.op ? Object.values(outcome.notes ?? {}).at(-1) : undefined) ?? (touch && s.tool?.held && s.tool.cursor ? "Drag the icon to move the point, or tap to set it where the icon is" : undefined) ?? sketchStateWords(s, sc, outcome) ?? "",
+    message: (s.op?.kind === "revolve" ? axisAcross(sceneOf(s.op.made ? undone(s.session) : s.session), s.op) : null) ?? s.session.message ?? (s.tookBack ? `That was not made: ${s.tookBack.why}` : null) ?? hardWhy?.why ?? hardOverlapMessage(sc) ?? (s.op && previewProblem ? `that size cannot be made: ${previewProblem}${madeByWords(sc, s.op)}` : null) ?? Object.values(outcome.errors)[0] ?? (s.op ? Object.values(outcome.notes ?? {}).at(-1) : undefined) ?? (touch && s.tool?.held && s.tool.cursor ? "Drag the icon to move the point, or tap to set it where the icon is" : undefined) ?? sketchStateWords(s, sc, outcome) ?? "",
   };
 }
 
@@ -1167,6 +1167,8 @@ function flatFace(s: AppState): { tris: number[]; rim: [Vec3, Vec3][] } | null {
  * What the number of a pulled face measures, as a dashed line (`in_2045`): from the spot on the face, where it is now, straight back to where the body ends; across a whole round wall, its diameter through the spot
  * the arrow stands on.
  */
+/** The way out when a pull of a face is refused and the face was made by an extrusion whose number can still be changed (`in_2689`, `change-boss-height-by-its-face-refused-after-chamfer`: the refusal did not point to the History pencil, which does the same change). */
+const madeByWords = (sc: Scene, op: Op): string => { const st = op.madeBy ? sc.steps.find((x) => x.id === op.madeBy) : undefined; return st ? `. The step that made this face can still be changed: in History, the pencil on "${stepLabel(st)}"` : ""; };
 /** The errors the History shows: the steps', and the sketches a face left behind. */
 const panelErrors = (s: AppState): Record<string, string> => ({ ...Object.fromEntries(Object.entries(s.session.outcome.errors).map(([k, v]) => [k, plainError(v) ?? v])), ...Object.fromEntries(Object.entries(s.session.outcome.adrift ?? {}).map(([k, how]) => [`sk:${k}`, how === "gone" ? "the face it was drawn on is gone: it stays where it was drawn" : "the face it was drawn on faces another way now: it stays where it was drawn"])) });
 function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3]; cyl?: { center: Vec3; dir: Vec3; radius: number } } | null {

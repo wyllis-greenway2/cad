@@ -108,10 +108,21 @@ export function trackBodies(prev, shape, opId) {
 }
 
 /** The solid of `shape` that holds this point (a face or an edge of a body is in its box), with the others, or null when there is only one body or none holds it. */
-export function lumpAt(shape, at) {
+/**
+ * `fits` (for a step that names a face): when the boxes of several bodies hold the point, the body is told by the face, not by the nearest box middle. `fits(solid)` says how well a solid has what the step names (a
+ * number, the smaller the better; null: it has not). A point on the top of a low plate under a cube standing on it is in both boxes and nearer the cube's middle, and the pull of the plate's top was done to the
+ * cube (`in_2689`, `print-pushpull-hits-other-body`; `in_270`: a face pull changes its own body alone). None fits, or the point is in one box only: as before.
+ */
+export function lumpAt(shape, at, fits) {
   const lumps = lumpsOf(shape);
   if (lumps.length < 2) return null;
-  const i = boxHolding(lumps.map(box), at);
+  const boxes = lumps.map(box);
+  let i = boxHolding(boxes, at);
+  if (i >= 0 && fits && boxes.filter((b) => inside(b, at)).length > 1) {
+    let best = null;
+    boxes.forEach((b, k) => { if (!inside(b, at)) return; const v = fits(lumps[k]); if (v !== null && (best === null || v < best.v)) best = { k, v }; });
+    if (best) i = best.k;
+  }
   return i < 0 ? null : { lump: lumps[i], rest: lumps.filter((_, k) => k !== i) };
 }
 /** The solid of a body by its name (its marker), with the others. */

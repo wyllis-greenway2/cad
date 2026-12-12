@@ -1270,7 +1270,7 @@ const OPS = {
         const turn = (Math.atan2((xr.Y() * xn.Z() - xr.Z() * xn.Y()) * D.X() + (xr.Z() * xn.X() - xr.X() * xn.Z()) * D.Y() + (xr.X() * xn.Y() - xr.Y() * xn.X()) * D.Z(), xn.X() * xr.X() + xn.Y() * xr.Y() + xn.Z() * xr.Z()) * 180) / Math.PI;
         return Math.abs(turn) > 1e-6 ? tool.rotate(turn, [L.X(), L.Y(), L.Z()], [D.X(), D.Y(), D.Z()]) : tool;
       }
-      if (f.geomType !== "PLANE") throw new Error("this face cannot be repositioned: a face next to it is a cone, sphere, torus or free-form surface, and only flat and round-wall (cylinder) neighbours can be carried on until they meet it");
+      if (f.geomType !== "PLANE") throw new Error("this face cannot be moved by itself: a face next to it is slanted round or curved (a chamfer or a taper round a circle, a ball, a ring or a free-form surface), and only flat faces and straight round walls next to it can be carried on to meet it");
       const m0 = f.normalAt();
       const ml = Math.hypot(m0.x, m0.y, m0.z);
       const m = [m0.x / ml, m0.y / ml, m0.z / ml];
@@ -3226,15 +3226,44 @@ const LOCAL = {
   OPS.sweep = (op, ctx) => { const sink = {}; ctx.sweepNote = sink; try { const v = sweep0(op, ctx); return sink.note && v?.kind === "solid" ? { ...v, note: sink.note } : v; } finally { ctx.sweepNote = null; } };
 }
 
+/** The steps of `LOCAL` that name a flat face ({ n, d, point } or a name): their body is told by that face when the point is in the boxes of several (`faceOfStep`). */
+const FACE_LOCAL = { faceExtrude: true, faceExtend: true, faceTilt: true };
+/**
+ * The flat face a step names, as it is in the whole model now (by its name when the model keeps names, `namedRef`; else the numbers the step carries), for choosing the body the step works on; null when it cannot be
+ * read here (the step then says why itself, as before).
+ */
+function faceOfStep(op, ctx) {
+  if (!FACE_LOCAL[op.type] || !op.ref) return null;
+  try { const ref = namedRef(op, ctx); return ref?.point && (ref.n || ref.axis !== undefined) ? ref : null; } catch { return null; }
+}
+/** How well a solid has the flat face of `ref` (for `lumpAt`): a face facing that way, on that plane, its box holding the point (as `findFace` first looks for it); the number is how far that face's middle is from the point. Null: it has no such face. */
+const faceFit = (ref) => (solid) => {
+  const { n, d } = refPlane(ref), tol = 1e-3;
+  let best = null;
+  for (const f of flatFacing(solid, n)) {
+    const c = f.center;
+    if (Math.abs(n[0] * c.x + n[1] * c.y + n[2] * c.z - d) > tol) continue;
+    const [lo, hi] = f.boundingBox.bounds;
+    if (ref.point.some((p, i) => p < lo[i] - tol || p > hi[i] + tol)) continue;
+    const gap = Math.hypot(c.x - ref.point[0], c.y - ref.point[1], c.z - ref.point[2]);
+    if (best === null || gap < best) best = gap;
+  }
+  return best;
+};
+
 function run(op, ctx, results) {
   const probes = (LOCAL[op.type]?.(op) ?? []).filter(Boolean);
   const from = op.target ? results.get(op.target)?.value : null;
   if (probes.length && from?.kind === "solid" && (from.markers?.length ?? 0) > 1) {
-    const here = lumpAt(from.shape, probes[0]);
+    // (a step that names a face works on the body that has that face: the point alone chose the body whose box middle was nearest, and with the point in the boxes of two bodies the pull of a plate's top moved the floor
+    // of a hole in the cube standing on it, without a word, `in_2689`, `print-pushpull-hits-other-body`)
+    const face = faceOfStep(op, ctx);
+    const here = face ? lumpAt(from.shape, probes[0], faceFit(face)) : lumpAt(from.shape, probes[0]);
     // (only when everything the step names is in that one body: edges of two bodies are rounded together, on the whole shape)
-    if (here && probes.every((p) => lumpAt(from.shape, p)?.lump.hashCode === here.lump.hashCode)) {
+    if (here && (face || probes.every((p) => lumpAt(from.shape, p)?.lump.hashCode === here.lump.hashCode))) {
       const only = { ...ctx, get: (id, kind) => (id === op.target ? { kind: "solid", shape: here.lump.clone(), markers: [] } : ctx.get(id, kind)) };
       const value = OPS[op.type](op.together ? { ...op, together: undefined } : op, only);
+      if (value.kind === "empty" && here.rest.length) return { kind: "solid", shape: makeCompound(here.rest.map((l) => l.clone())) }; // (the one body is cut away whole: the others stay; they went with it, `in_270`, `in_2689`)
       return value.kind === "solid" ? { ...value, shape: makeCompound([...here.rest.map((l) => l.clone()), ...lumpsOf(value.shape)]) } : value;
     }
   }

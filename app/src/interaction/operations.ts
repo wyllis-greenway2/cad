@@ -2,7 +2,7 @@
 // An operation starts from the selection (the menu or a key), shows its number, and is finished by Enter or a click: that adds ONE step to the scene, so it undoes in one go.
 import { bodyOfPart } from "../operation/roundbody.ts";
 import { typedNumber, appendTyped } from "../shared/numbers.ts";
-import { typedLength, units } from "../shared/units.ts";
+import { typedLength, units, lengthText, unitName } from "../shared/units.ts";
 import type { Ref } from "../shared/ref.ts";
 import { edgeDirection, moveCentre, moveOffset } from "./gizmo.ts";
 import { patternStart, patternCommand } from "./pattern.ts";
@@ -155,6 +155,8 @@ export interface Op {
   off?: OffsetSource;
   /** push / pull of a face the body already has: the step to change instead of adding a prism (`faceedit.ts`) */
   edit?: FaceEdit;
+  /** the extrusion that made the flat face pulled, when the pull is not an edit of its depth because a later step built on it (`inOrder`): a pull the kernel refuses can then say where that depth can still be changed (`in_2689`, `change-boss-height-by-its-face-refused-after-chamfer`) */
+  madeBy?: string;
   /** a fillet or chamfer face: there is no prism to fall back on */
   rounded?: boolean;
   /** this time reposition the face's surface instead (the step that made the face could not take the size) */
@@ -604,7 +606,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       ? [0, 1, 2, 3, 4, 5, 6, 7].map((k) => dot(n, [k & 1 ? box.max[0] : box.min[0], k & 2 ? box.max[1] : box.min[1], k & 4 ? box.max[2] : box.min[2]]))
       : Object.values(scene.parts).filter((p) => p.kind === "corner" && p.origin === "body" && (!own || bodyOfPart(scene, p.ref) === own)).map((p) => dot(n, (p as { at: Vec3 }).at));
     const thickness = along.length ? Math.max(0, dot(n, f.at) - Math.min(...along)) : 0;
-    return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: centroid(pts), normal: n, edit, ...(f.stable && !f.curved ? { stable: f.stable } : {}), ...(edit?.kind === "edgeSize" ? { rounded: true } : {}), dim: edit?.kind === "edgeSize" ? { base: edit.value, scale: -1 } : { base: Math.round(thickness * 1e6) / 1e6, scale: 1 } } };
+    return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: centroid(pts), normal: n, edit, ...(f.stable && !f.curved ? { stable: f.stable } : {}), ...(edit?.kind === "edgeSize" ? { rounded: true } : {}), ...(!edit && edit0?.kind === "depth" ? { madeBy: edit0.step } : {}), dim: edit?.kind === "edgeSize" ? { base: edit.value, scale: -1 } : { base: Math.round(thickness * 1e6) / 1e6, scale: 1 } } };
   }
   if (kind === "edge") {
     // faces of the body stand for their edges (`in_257`, `dec_selection_tools`): every edge on the boundary of a selected face is rounded or bevelled, as if the edges had been selected one by one
@@ -786,12 +788,17 @@ function variableEnd(op: Op, v: number): number | null {
   if (anyStop(op)) return t !== null && t > 0 ? t : Math.abs(v); // (a size at a cut, and no end typed: the end is the start's size)
   return t !== null && t > 0 && Math.abs(t - Math.abs(v)) > 1e-9 ? t : null;
 }
+/** A push / pull of a flat face of a body whose number is the thickness behind it: there a typed negative is a cut that far inward from the face (`in_2692`). Not a round wall (its number is a diameter) nor a round or chamfer face (its number is its size). */
+export const takesInward = (op: Op): boolean => op.kind === "pushpull" && !!op.dim && op.dim.scale === 1 && op.face?.kind === "flat" && !op.rounded && !op.curved;
+/** The number typed is such a cut: a negative on a flat face (the box keeps its minus sign, `entry.ts`). */
+const typedCut = (op: Op): boolean => { const t = takesInward(op) ? typedLength(op.typed) : null; return t !== null && t < 0; };
 /** The number the operation will use: what was typed, else the pointer's or default value. */
 export const valueOf = (op: Op): number | null => {
   const t = (op.unit ?? OP_UNIT[op.kind]) === "mm" ? typedLength(op.typed) : typedNumber(op.typed); // (a length is typed in the number system in use: the model keeps millimetres, `in_661`)
   if (t !== null && op.kind === "move" && op.typedBase !== undefined) return t - op.typedBase; // (a typed position along the axis: the step is how far that is from where it is)
   // a typed size is the size you want: how far to move is what is missing from the size now
-  const v0 = t !== null && op.dim ? (t - op.dim.base) / op.dim.scale : t ?? op.value;
+  // (a negative typed on a flat face of a body is a cut that far inward from the face, not a size below nothing, `in_2692`, questions 9 and 10 of the walkthrough, `precise-negative-or-zero-push-erases-body`)
+  const v0 = t !== null && op.dim ? (t < 0 && takesInward(op) ? t : (t - op.dim.base) / op.dim.scale) : t ?? op.value;
   const v = op.kind === "edge" && t !== null && t > 0 ? ((op.mode ?? ((op.value ?? 0) < 0 ? "chamfer" : "fillet")) === "chamfer" ? -t : t) : v0; // (a chamfer that was pulled stays a chamfer when a number is typed over it: only the arrow and the button change the type, `in_2131`) // (a plain number typed is of the kind the bar says; a minus typed is a chamfer, `in_2130`)
   // a round or a chamfer stops at the largest the edges can take (`in_2015`): pulled or typed past it, the kernel made what it could and the step kept a number that was not the size made
   const limit = op.kind === "edge" ? op.round?.limit : undefined;
@@ -862,7 +869,9 @@ export const sizeShown = (op: Op): number | null => (op.dim ? op.dim.base + op.d
 export function nothingLeft(op: Op): string | null {
   if (op.kind !== "pushpull" || !op.dim || op.typed === "") return null; // (a typed size: the size asked for; a pull made by dragging stops where the face meets the other side)
   const shown = sizeShown(op);
-  return shown !== null && shown <= 1e-9 ? "that size would leave nothing of the body: type a size above 0 (to take the body away, select it and press Delete)" : null;
+  if (shown === null || shown > 1e-9) return null;
+  // (a typed 0, or a negative that would go right through, is refused in words; only a drag pushed all the way through erases, `in_2692`)
+  return typedCut(op) ? `that cut would go right through: there is ${lengthText(op.dim.base)} ${unitName("mm")} of the body behind this face here, so type a smaller cut (to take the body away, select it and press Delete)` : "that size would leave nothing of the body: type a size above 0 (to take the body away, select it and press Delete)";
 }
 
 export function typeOp(op: Op, key: string): Op {
