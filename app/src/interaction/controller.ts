@@ -9,7 +9,7 @@ import { figureRefs } from "../operation/scene.ts";
 import { sketchIdOf, sketchOfSelection, planeOfSketch, sketchesOfStep } from "../operation/ownership.ts";
 import { linePairs } from "./linepairs.ts";
 import { endsOperation } from "./opfamily.ts";
-import { isLive, setSections, sectionsOf } from "./operations.ts";
+import { isLive, setSections, sectionsOf, planeMadeBy } from "./operations.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { AppState, Env } from "./control/state.ts";
 import { animateTo, planeView } from "./control/state.ts";
@@ -148,9 +148,9 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   if (s.op?.kind === "offsetplane" && !next.op && !next.tool) {
     const [was, now2] = [s.session.history, next.session.history];
     const last = now2.commands[now2.cursor - 1];
-    if (last?.type === "addPart" && last.part.kind === "plane" && (s.op.made || now2.commands.length > was.commands.length)) {
-      const made = sceneOf(next.session).parts[last.part.ref];
-      if (made?.kind === "plane") next = turnToPlane({ ...next, session: { ...next.session, click: { ...next.session.click, selection: [made.ref] }, message: null } }, made, false, env.now);
+    const made = planeMadeBy(sceneOf(next.session), last);
+    if (made && (s.op.made || now2.commands.length > was.commands.length)) {
+      if (made) next = turnToPlane({ ...next, session: { ...next.session, click: { ...next.session.click, selection: [made.ref] }, message: null } }, made, false, env.now);
     }
   }
   // a sketch that is open is the one drawn in, whatever else was shown or put away meanwhile (`in_1978`); a sketch tool begun with something of one sketch selected goes on in that sketch

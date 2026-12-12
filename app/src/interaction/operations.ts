@@ -951,6 +951,12 @@ function gearCommand(scene: Scene, op: Op, rec: GearRecord, turns: { axis: 0 | 1
   const place = { at: c, turn: Math.abs(turn) < 1e-12 ? 0 : turn };
   return { type: "batch", commands: [...released.map((r): Command => ({ type: "removeRelation", id: r.id })), set ? { type: "setPlanetary", id: set.id, spec: set.spec, ...place } : { type: "setGear", id: rec.id, spec: rec.spec, ...place }] };
 }
+/** The plane an Offset plane made or moved: the new part, or the plane a sketch was carried onto. */
+export function planeMadeBy(scene: Scene, c: Command | undefined): Extract<Part, { kind: "plane" }> | undefined {
+  if (c?.type === "addPart" && c.part.kind === "plane") { const p = scene.parts[c.part.ref]; return p?.kind === "plane" ? p : undefined; }
+  if (c?.type === "batch") for (const x of c.commands) if (x.type === "transformFigure") { const r = scene.parts[x.newPlane] ? x.newPlane : scene.planeAlias?.[x.newPlane]; const p = r ? scene.parts[r] : undefined; if (p?.kind === "plane") return p; }
+  return undefined;
+}
 /** Moving or turning a drawn figure with its plane: `transformFigure`, and the corners it pinned in place let go (one command, so one undo). */
 function figureCommand(scene: Scene, op: Op, turns: { axis: 0 | 1 | 2; angle: number }[], translate: Vec3): Command | null {
   const corners = new Set(op.parts.filter((r) => scene.parts[r]?.kind === "corner"));
@@ -1060,6 +1066,9 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     const pl = scene.parts[op.parts[0]!];
     if (v === 0 || !pl || pl.kind !== "plane") return null;
     const n = normalOfPlane(pl);
+    // a plane with a sketch on it takes the sketch along: the plane moves (a drawn plane, with the planes made from it) or, for a world plane, the sketch goes to the new plane (a sketch lives with its plane, `in_2643`)
+    const figure = pl.origin === "drawn" ? planeWithDerived(scene, pl.ref).figure : pl.origin === "world" ? planeFigure(scene, pl.ref) : [];
+    if (figure.length) { const moved = figureCommand(scene, { ...op, parts: figure, pivot: null, ...(pl.origin === "drawn" ? { wholePlane: pl.ref } : {}) }, [], scale(n, v)); if (moved) return moved; }
     return { type: "addPart", part: { ref: drawnRef(nextId(scene, "p")), kind: "plane", origin: "drawn", plane: null, movable: true, at: add(pl.at, scale(n, v)), u: pl.u, v: pl.v, ...(pl.origin === "drawn" ? { from: pl.ref } : {}) } as Part };
   }
   const id = nextId(scene, "s");

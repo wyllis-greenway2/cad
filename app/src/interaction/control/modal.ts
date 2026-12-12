@@ -23,7 +23,7 @@ import { doMotionPlay, doCamFollow, doLink, doBodyPlay, doMakeTurn, doGlue, doUn
 import { gearOfPart, gearOfSelection } from "../../operation/gearscene.ts";
 import { planetaryOfPart } from "../../operation/planetary.ts";
 import type { OpKind } from "../operations.ts";
-import { startOp, nothingLeft, typeOp, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, sectionsOf, setSections, setStop } from "../operations.ts";
+import { planeMadeBy, startOp, nothingLeft, typeOp, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, sectionsOf, setSections, setStop } from "../operations.ts";
 import { pasteFigure, surfaceOf } from "../paste.ts";
 import { faceSketchCommand } from "../offsetbody.ts";
 import { placements } from "../../operation/repeat.ts";
@@ -113,8 +113,8 @@ function acceptOffsetPlane(s: AppState, now: number): AppState {
   const c = commitOp(s);
   if (c.op) return c;
   const last = c.session.history.commands[c.session.history.cursor - 1];
-  const made = last?.type === "addPart" && last.part.kind === "plane" ? sceneOf(c.session).parts[last.part.ref] : undefined;
-  if (made?.kind !== "plane") return c;
+  const made = planeMadeBy(sceneOf(c.session), last);
+  if (!made) return c;
   return turnToPlane({ ...c, session: { ...c.session, click: { ...c.session.click, selection: [made.ref] }, message: null } }, made, false, now);
 }
 function beginTool(s0: AppState, kind: ToolKind, now: number, over: Ref | null = null, variant: GearVariant = "gear", cam?: CamKind, law?: CamLaw, layout?: CamLayout, model?: ModelKind): AppState {

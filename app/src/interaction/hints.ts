@@ -158,9 +158,15 @@ export function pointHint(spent: Scene, pl: Plane, pv: PointerView, base: Vec3, 
 export function arcEndHint(spent: Scene, pl: Plane, start: Vec3, pv: PointerView, base: Vec3): { at: Vec3; hints: Hint[] } {
   const on = pointHint(spent, pl, pv, base);
   if (on.hints.length) return on;
-  const l = lineHint(spent, pl, start, pv, base);
-  const first = l.hints[0];
-  return first && (first.kind === "horizontal" || first.kind === "vertical") ? { at: l.at, hints: [first] } : on;
+  // level or upright with the first end is tried on its own: a line's hint is the nearest of many (parallel, square, tangent), and one of those winning must not take the level snap away from the chord
+  const [s0, e0] = [localOf(pl, start), localOf(pl, base)];
+  const [dx, dy] = [e0[0] - s0[0], e0[1] - s0[1]];
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-6) return on;
+  const tol = (settings.sketch.hintDeg * Math.PI) / 180;
+  const [offLevel, offUpright] = [Math.atan2(Math.abs(dy), Math.abs(dx)), Math.atan2(Math.abs(dx), Math.abs(dy))];
+  if (Math.min(offLevel, offUpright) > tol) return on;
+  return offLevel <= offUpright ? { at: liftOf(pl, [e0[0], s0[1]]), hints: [{ kind: "horizontal" }] } : { at: liftOf(pl, [s0[0], e0[1]]), hints: [{ kind: "vertical" }] };
 }
 
 /**

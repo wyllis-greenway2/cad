@@ -194,7 +194,7 @@ export function circumcentre(a: Vec3, m: Vec3, b: Vec3): Vec3 | null {
   if (nn < 1e-12) return null;
   return add(a, scale(add(scale(cross(n, ab), dot(ac, ac)), scale(cross(ac, n), dot(ab, ab))), 1 / (2 * nn)));
 }
-export function arcPoints(a: Vec3, m: Vec3, b: Vec3, steps = 40): Vec3[] {
+export function arcPoints(a: Vec3, m: Vec3, b: Vec3, steps = 120): Vec3[] {
   const [ab, ac] = [sub(b, a), sub(m, a)];
   const n = cross(ab, ac);
   const nn = dot(n, n);
