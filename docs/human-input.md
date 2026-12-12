@@ -10527,3 +10527,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes audit the walkthrough against the record
 
 (approval of an audit of every finding of the customer walkthrough against the decisions, handoffs, human input and code; the result is `docs/reviews/walkthrough_audit_2026-12-12.md`)
+
+## in_2684 — 2026-12-12 — directive
+
+> 1 can't this just be solved by zooming in? 2 that is not true, clicking on the input box of a face pull shows the amber arrow drawing to the face it is measured from, 3 yes, infact we need to make sure that bodies are copied exactly as they are with all their features. Is this why copies are normally tied to their original part and why copied sketches couldn't be modified independently? If so how do other cad programs handle this problem? do they duplicate a history for each one? or have them all tied and entangled to the first part? Maybe we should just ask the user if they want copies to be synced with the origin part or be independent? 5 No this is dumb, just navigate around the part to select other things. 6 yes, 7 yes, 8 yes,
+
+(answers to the eight untouched items: 1 asks whether zooming in already solves it; 2 no change, the amber arrow to the face it is measured from shows when the box of a face pull is clicked; 3 yes to the message, and a question about how copies are tied to their original and whether the user should be asked linked or independent; 4 not answered; 5 declined; 6 7 8 approved as recommended)

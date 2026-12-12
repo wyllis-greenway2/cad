@@ -1,0 +1,19 @@
+---
+id: q_copies_linked_or_independent
+kind: question
+status: open
+origin: ai-unreviewed
+human_input: in_2684
+date: 2026-12-12
+depends_on:
+  - dec_untouched_items_2026_12_12: the question came out of gaps-09, a hole that cannot be repeated
+---
+# Should a copy of a body stay tied to its original or stand alone?
+
+Today a pasted body and the bodies of a linear or circular repeat are made from the original each time the model is worked out (`operation/repeat.ts`: a record of what is repeated and the numbers), so they follow it, cannot be edited on their own, and the original cannot be deleted while copies stay (`bodies-03`). A pasted drawn figure is independent. The human asked (`in_2684`): is that why copies are tied, and how do other programs handle it; should the user be asked, linked or independent; and a copy must carry all of the original's features.
+
+**The AI's reading (for the human to correct):** the tie is the price of a repeat that keeps its numbers (change the count, the copies follow). Other parametric programs, as far as the AI knows, do one of three things: a pattern is linked to its seed feature (edit the seed, the instances follow, an instance is not edited alone); a plain copy of a body is a snapshot of its geometry with no history behind it; a part used again in an assembly is one definition with many instances, and "make unique" or "break link" cuts the tie. They do not give each copy its own copy of the history. The AI recommends: Repeat stays linked, with a Break link action that turns the copies into bodies of their own; Paste asks nothing and makes an independent copy by default. Whether an independent copy keeps the original's editable steps (a second chain of steps) or only its finished shape (no steps behind it, as an import) is the open part.
+
+## Rationale
+
+Recorded as a question so nothing is built against it until the human answers (`CLAUDE.md` rule 3).

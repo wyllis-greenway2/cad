@@ -536,6 +536,14 @@ const faceOps: KindOps<Face> = {
   outline: () => ({ shape: "none" }),
   anchors: (part) => part.corners,
 };
+/** A world axis is pointed at as a line through the origin that runs on both ways: only while an operation asks for a line to turn about (`picking.ts` `axes`, `in_2684`). */
+const AXIS_REACH = 5000;
+const axisEnds = (p: Axis): [Vec3, Vec3] => [add(p.at, scale(p.dir, -AXIS_REACH)), add(p.at, scale(p.dir, AXIS_REACH))];
+const axisOps: KindOps<Axis> = {
+  hit: (_g, part, pv) => { const [a, b] = axisEnds(part); const [qa, qb] = [px(pv, a), px(pv, b)]; return [...qa, ...qb].every(Number.isFinite) ? distToSegment2d([pv.x, pv.y], qa, qb) : null; },
+  outline: (_g, part) => { const [a, b] = axisEnds(part); return { shape: "segment", a, b }; },
+  anchors: () => [],
+};
 const noOps: KindOps<Part> = { hit: () => null, outline: () => ({ shape: "none" }), anchors: () => [] };
 
 /** The registry: one entry per kind. Adding a kind means adding a row here; no other code changes. */
@@ -545,7 +553,7 @@ const REGISTRY: { [K in Kind]: KindOps<Extract<Part, { kind: K }>> } = {
   circle: circleOps,
   face: faceOps,
   plane: planeOps,
-  axis: noOps as KindOps<Axis>,
+  axis: axisOps,
   body: noOps as KindOps<Body>,
 };
 const ops = (p: Part): KindOps<Part> => REGISTRY[p.kind] as KindOps<Part>;

@@ -739,7 +739,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     sizeKinds: sizeKinds(s),
     cursor: s.tool || s.box ? "crosshair" : s.gizmoHover ? "grab" : isSectionPlane(sc, s.session.hover) ? "pointer" : "", // (the edge of a cross section plane is clickable: the hand, `in_2368`)
     // (held for a drag select: the cursor changes, `in_235`)
-    message: (s.op?.kind === "revolve" ? axisAcross(sceneOf(s.op.made ? undone(s.session) : s.session), s.op) : null) ?? s.session.message ?? (s.tookBack ? `That was not made: ${s.tookBack.why}` : null) ?? hardWhy?.why ?? hardOverlapMessage(sc) ?? (s.op && previewProblem ? `that size cannot be made: ${previewProblem}` : null) ?? Object.values(outcome.errors)[0] ?? (s.op ? Object.values(outcome.notes ?? {}).at(-1) : undefined) ?? "",
+    message: (s.op?.kind === "revolve" ? axisAcross(sceneOf(s.op.made ? undone(s.session) : s.session), s.op) : null) ?? s.session.message ?? (s.tookBack ? `That was not made: ${s.tookBack.why}` : null) ?? hardWhy?.why ?? hardOverlapMessage(sc) ?? (s.op && previewProblem ? `that size cannot be made: ${previewProblem}` : null) ?? Object.values(outcome.errors)[0] ?? (s.op ? Object.values(outcome.notes ?? {}).at(-1) : undefined) ?? (touch && s.tool?.held && s.tool.cursor ? "Drag the icon to move the point, or tap to set it where the icon is" : undefined) ?? sketchStateWords(s, sc, outcome) ?? "",
   };
 }
 
@@ -1439,6 +1439,18 @@ function modeSwitchOf(op: AppState["op"], orienting: boolean, at: Vec3, pts: Vec
 function variableStart(sc: Scene, op: AppState["op"]): Ref[] {
   if (!op || op.kind !== "edge" || !op.variable || !op.round?.vary) return [];
   return op.parts.flatMap((r) => { const l = sc.parts[r]; return l?.kind === "line" && l.origin === "body" && (l.a !== l.b || op.round?.rimVary) ? [l.a] : []; });
+}
+
+/** What the open sketch is: free (and how much), fully defined, or over-constrained, said on the bottom line while nothing else is (`constraints-03`, `in_2684`). Nothing is said of an empty sketch or while a tool or an operation is on. */
+function sketchStateWords(s: AppState, sc: Scene, outcome: CompileOutcome): string | undefined {
+  if (!s.sketchOn || s.op || s.tool) return undefined;
+  const ref = s.sketchOn.ref;
+  if (!Object.values(sc.parts).some((p) => p.origin === "drawn" && p.kind === "line" && p.plane === ref)) return undefined;
+  const r = outcome.solve.planes.find((p) => p.plane === ref);
+  if (!r) return undefined;
+  if (r.status === "conflict") return "Over-constrained: some constraints cannot all hold";
+  if (r.dof === null) return undefined;
+  return r.dof === 0 ? "Fully defined: nothing in this sketch can move" : `Free: ${r.dof} way${r.dof === 1 ? "" : "s"} left to move`;
 }
 
 /** The triangles of each hidden body (`dec_hidden_bodies`): all of the mesh when it is the only body, else the faces the kernel says are its. Null when none is hidden. */

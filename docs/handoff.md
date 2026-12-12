@@ -8129,3 +8129,7 @@ Targeted page checks authorised (`in_2663`: "yes run the targeted page checks"):
 ## Handoff 2220
 
 `in_2683`: the walkthrough audited against the record, `docs/reviews/walkthrough_audit_2026-12-12.md` (read only, no test or page run); roadmap line updated. Result: 102 fixed, 40 partly fixed, 15 by design, 10 declined, 5 not reproduced, 4 gaps, 8 untouched, 3 need a page look, 1 awaits the human. Nine verdicts were corrected by hand from this session's work. The untouched: gaps-07 (a small disc cannot be picked), gaps-08, gaps-09, gaps-12, camera-10 (no select-behind), constraints-03 (no free/defined indicator), solids-revolve-world-axis-not-pickable, files-15.
+
+## Handoff 2221
+
+`dec_untouched_items_2026_12_12` (`in_2684`): sketch state words on the bottom line, world axis as a revolve axis, touch wording for the held point, a hole wall refused by Repeat with a message. Question `q_copies_linked_or_independent` opened. `typecheck` clean; no page check run. To see in a testing session: an open sketch being free, fully defined and over-constrained; Revolve then a click on the Y axis; a finger drawing a rectangle; Repeat with a hole wall selected; a normal click near a world axis still picks what it did (the axes are pickable only in a revolve).

@@ -648,6 +648,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     const start = r.op.patStart.map((v, i) => (i === 2 * (r.op.along ?? 0) ? 2 : v));
     return { ok: true, op: { ...r.op, patStart: start, pat: start.map(() => "") } };
   }
+  if ((kind === "linear" || kind === "circular") && parts.length && parts.every((p) => p.kind === "plane" && p.origin === "body" && !!(p.curved || p.round))) return { ok: false, why: "a repeat copies whole bodies, and a hole is not one: a row of holes is made with the Fastener tool (select the face, then Fastener tool, and set the rows)" }; // (a hole wall selected: the whole body used to be repeated without a word, `gaps-09`, `in_2684`)
   if (kind === "linear" || kind === "circular") {
     // what is selected is repeated: a drawn figure (its parts and the plane's), else the body; the numbers start as a first try and the result shows at once
     const drawn = drawnFigure(scene, parts);

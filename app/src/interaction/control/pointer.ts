@@ -8,7 +8,7 @@ import type { Intent } from "../../shared/input.ts";
 import { cutFillOf } from "../../operation/roundbody.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { worldRef } from "../../shared/ref.ts";
-import { dist, dot, sub, cross, normalize } from "../../math/vec.ts";
+import { add, scale, dist, dot, sub, cross, normalize } from "../../math/vec.ts";
 import type { Plane } from "../../operation/part.ts";
 import { normalOfPlane, segmentOf, circleOf } from "../../operation/part.ts";
 import { lookup, nextId } from "../../operation/scene.ts";
@@ -340,6 +340,7 @@ function moverPlace(sc: Scene, c: { ref: Ref; kind: string; score: number } | un
   let at: Vec3 | null = null;
   if (p.kind === "corner") at = p.at;
   else if (p.kind === "line") { const sg = segmentOf(lookup(sc), p.ref); at = sg ? [(sg[0][0] + sg[1][0]) / 2, (sg[0][1] + sg[1][1]) / 2, (sg[0][2] + sg[1][2]) / 2] : null; }
+  else if (p.kind === "axis") at = add(p.at, scale(p.dir, dot(sub(op.origin ?? op.pivot ?? p.at, p.at), p.dir))); // (a world axis: the orb goes on it, level with the figure, `in_2684`)
   else if (p.kind === "circle") at = circleOf(lookup(sc), p.ref)?.center ?? null;
   else if (p.kind === "plane" && p.origin !== "body" && op.pivot) { // (a plane that is not a face of the body, a world plane or a sheet: the orb goes into it, where it was across it, `in_652`)
     const n = normalOfPlane(p);
@@ -354,6 +355,7 @@ function moverTurned(sc: Scene, c: { ref: Ref } | undefined): [Vec3, Vec3, Vec3]
   const p = c ? sc.parts[c.ref] : undefined;
   if (!p) return null;
   const perp = (a: Vec3): [Vec3, Vec3] => { const u = normalize(cross(Math.abs(a[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], a)); return [u, cross(a, u)]; };
+  if (p.kind === "axis") { const x = normalize(p.dir); const [u, v] = perp(x); return [x, u, v]; } // (the turn is about the world axis)
   if (p.kind === "plane" && p.origin === "body") return surfaceAxes(sc, p);
   if (p.kind === "line" && !p.circle && !p.mid) {
     const sg = segmentOf(lookup(sc), p.ref);

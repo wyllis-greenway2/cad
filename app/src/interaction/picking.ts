@@ -24,6 +24,8 @@ export interface PickOptions {
   lineTol: number;
   /** the world plane that is on: the other two are not there to point at (`in_190`) */
   world?: Ref;
+  /** the world axes can be pointed at (a revolve waits for the line to turn about, `in_2684`): never otherwise, a line outranks a face */
+  axes?: boolean;
   /** a plane being sketched on, looked at straight: whatever lies between it and the camera is not there to point at (`in_194`). `side` is the side of the plane the camera is on (+1 along its normal) */
   inFront?: { at: Vec3; n: Vec3; side: 1 | -1 };
   /** the middle points shown on selected curved edges of the body: where they are drawn, and the corner of the sketch each is (`in_214`) */
@@ -89,7 +91,7 @@ export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = 
   };
   // (a drawn piece of a line of a sketch that is hidden, shown again to outline a region: it can be pointed at, and a click on it takes its line and shows its sketch, `in_2083`)
   const hiddenPiece = (p: Part): boolean => { if (p.origin !== "drawn") return false; const src = sourcesOf(scene, p.ref); return src.length > 0 && src.every((q) => used.has(q)); };
-  const parts = Object.values(scene.parts).filter((p) => !before(p) && !(p.kind === "circle" && p.derived) && !inHiddenBody(scene, p) && !(opts.world && p.origin === "world" && p.kind === "plane" && p.infinite && p.ref !== opts.world) && !used.has(p.ref) && !(p.kind === "plane" && !!p.section) && !(p.kind === "corner" && p.derived) && !(p.kind === "line" && p.derived && !hiddenPiece(p)) && !(p.kind === "line" && p.piece) && !(p.kind === "corner" && p.origin === "body" && seamsOf(scene).has(p.ref)));
+  const parts = Object.values(scene.parts).filter((p) => !before(p) && !(p.kind === "axis" && !opts.axes) && !(p.kind === "circle" && p.derived) && !inHiddenBody(scene, p) && !(opts.world && p.origin === "world" && p.kind === "plane" && p.infinite && p.ref !== opts.world) && !used.has(p.ref) && !(p.kind === "plane" && !!p.section) && !(p.kind === "corner" && p.derived) && !(p.kind === "line" && p.derived && !hiddenPiece(p)) && !(p.kind === "line" && p.piece) && !(p.kind === "corner" && p.origin === "body" && seamsOf(scene).has(p.ref)));
   // surfaces first: only the nearest one counts, plus anything flush with it (a shape drawn on a face, a pane lying in a face); things behind it are hidden
   const surfaces: { p: Part; t: number }[] = [];
   for (const p of parts) {
