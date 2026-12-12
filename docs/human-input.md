@@ -10623,3 +10623,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > can you list all the words I have and what they would be replaced with that are real terms? maybe we should just use real terms
 
 (after the AI's proposal to add the standard CAD term in brackets to a tooltip; asks for the list of the app's own words beside the standard terms; using the standard terms outright is raised as a possibility, not decided)
+
+## in_2700 — 2026-12-12 — rejection
+
+> okay woah hold it, we dont need to be this thorough, didn't our earlier research already record words that needed to be bracketed?
+
+(stops the read of all the app's on-screen text that the AI had started for `in_2699`; the run was stopped a few minutes in and nothing came of it)
