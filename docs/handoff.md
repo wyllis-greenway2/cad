@@ -8145,3 +8145,7 @@ Copies, stage 2 in part (`in_2686`): Linked / Independent choice on the repeat b
 ## Handoff 2224
 
 Copies, the three missing pieces (`in_2687`): History labels with "(linked)" / "(independent)" (`panels.ts` `stepLabel`); Delete with copies (`actions.ts` `pushDelete`, `delete-copies`; `doDelete` asks once with `deleteAsk: "copies"`); "Make independent" ring item (`repeat:independent`, `independentOfLast` in `frozencopy.ts`, `independentFlow` in `main.ts`). Typecheck clean; nothing run or seen in a page. Tests with plain labels "Linear repeat"/"Circular repeat"/"Mirror copy" will need updating. Check: the delete-with-copies set (whether the original is `x_<step>` and counts as a "copy" in `isCopyOf`), undo of Make independent (history is cut back, redo dropped), a repeat with `body` of several.
+
+## Handoff 2225
+
+Editable history for independent copies (`in_2688`): read `compiler/graph.ts` and found it cannot be added to copying: one running shape (`prev`), one body picked by `params.body`, about thirty step types. Nothing built, no code changed; the reason and two smaller options are in `q_copies_linked_or_independent`. Awaiting the human's choice.

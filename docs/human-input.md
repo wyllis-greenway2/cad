@@ -10551,3 +10551,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes build the three missing pieces
 
 (go-ahead for what stage 2 left out: "Make independent" on an existing repeat, a link badge in History, and the offer on deleting an original that has linked copies)
+
+## in_2688 — 2026-12-12 — directive
+
+> yes build the editable step history for independent copies
+
+(go-ahead for the copy that duplicates the editable step history, the "later" item of `q_copies_linked_or_independent`; after reading the compiler I did not build it, see the entry)
