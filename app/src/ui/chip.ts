@@ -84,7 +84,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
           input.type = "text";
           input.inputMode = "decimal";
           input.autocomplete = "off";
-          { const u = isDegrees(f.unit ?? unit) ? "°" : f.unit ?? unit; input.title = `${f.label}${u ? ` (${u})` : ""}: type a number and press Enter`; } // (a count has no unit: no empty brackets)
+          { const u = isDegrees(f.unit ?? unit) ? "°" : f.unit ?? unit; input.title = `${f.label}${u ? ` (${u})` : ""}: type a number${COARSE ? "" : " and press Enter"}`; } // (a count has no unit: no empty brackets)
           input.style.cssText = `width:${fields.length > 1 ? 46 : 54}px;font:600 13px system-ui,sans-serif;text-align:center;border:none;outline:none;background:transparent;padding:0${COARSE ? ";height:100%;min-height:40px" : ""}`;
           input.addEventListener("focus", () => { input.select(); h.focus?.(true); });
           input.addEventListener("blur", () => h.focus?.(false));

@@ -1,7 +1,7 @@
 // THE OPERATION BAR (`in_664`, `dec_ui_unification`): the one place that says what is open, with its options and its apply and cancel. On a mouse it is a pill at the top; on a finger it is at the bottom, with undo and redo in it.
 // The sketching tool that is on (`in_193`): a little pill at the top of the page with the tool's icon and a cross; the tool stays on until a right click or this cross puts it away. Once a figure has been made the cross becomes a check (the work is done, the check puts the tool away: it is not a cancel, `in_283`) and it flashes green, fading, at every figure and every operation that opens, to show it is there to press.
 import { iconSvg } from "./icons.ts";
-import { choiceRow, roundButton, onPress, windowFrame, WINDOW, ICON_AT } from "./look.ts";
+import { choiceRow, roundButton, onPress, windowFrame, WINDOW, ICON_AT, COARSE } from "./look.ts";
 import { slot, SLOT } from "./slot.ts";
 import type { Option } from "../interaction/options.ts";
 
@@ -126,13 +126,13 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
       icon.innerHTML = iconSvg(on.kind);
       if (confirm) {
         chip.title = `${confirm.label}: Enter or a right click${touch ? " (or a tap away from it)" : ""} applies, Esc cancels${opts.length ? ", Tab steps through its options, Shift+Enter flips a switch" : ""}`;
-        tick.title = "Apply (Enter or right click)";
-        x.title = "Cancel (Esc)";
+        tick.title = COARSE ? "Apply" : "Apply (Enter or right click)"; // (a finger has no Enter or right click, `touch-desktop-wording-on-phone`)
+        x.title = COARSE ? "Cancel" : "Cancel (Esc)";
       } else if (done) {
         chip.title = `${on.label}: stays on until the check or a right click`;
         tick.title = "Done: put the tool away (or right click)";
       } else {
-        chip.title = `${on.label}: stays on until a right click or the cross`;
+        chip.title = COARSE ? `${on.label}: stays on until the cross` : `${on.label}: stays on until a right click or the cross`;
         x.title = tool?.drawing ? "Cancel this figure (Esc)" : "Stop sketching (or right click)";
       }
       return true;

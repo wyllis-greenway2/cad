@@ -1066,7 +1066,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     const pl = scene.parts[op.parts[0]!];
     if (v === 0 || !pl || pl.kind !== "plane") return null;
     const n = normalOfPlane(pl);
-    // a plane with a sketch on it takes the sketch along: the plane moves (a drawn plane, with the planes made from it) or, for a world plane, the sketch goes to the new plane (a sketch lives with its plane, `in_2643`)
+    // a plane with a sketch on it takes the sketch along: the plane moves (a drawn plane, with the planes made from it) or, for a world plane, the sketch goes to the new plane (a sketch lives with its plane, `in_2644`)
     const figure = pl.origin === "drawn" ? planeWithDerived(scene, pl.ref).figure : pl.origin === "world" ? planeFigure(scene, pl.ref) : [];
     if (figure.length) { const moved = figureCommand(scene, { ...op, parts: figure, pivot: null, ...(pl.origin === "drawn" ? { wholePlane: pl.ref } : {}) }, [], scale(n, v)); if (moved) return moved; }
     return { type: "addPart", part: { ref: drawnRef(nextId(scene, "p")), kind: "plane", origin: "drawn", plane: null, movable: true, at: add(pl.at, scale(n, v)), u: pl.u, v: pl.v, ...(pl.origin === "drawn" ? { from: pl.ref } : {}) } as Part };

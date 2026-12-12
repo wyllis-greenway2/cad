@@ -214,7 +214,7 @@ export function settleAwaiting(s: AppState, now = 0): AppState {
   if (it.enabled) return doRunAction({ ...s, awaiting: null, session: { ...s.session, message: null } }, a.id, now);
   return { ...s, awaiting: { ...a, why: it.why ?? a.why }, session: { ...s.session, message: `${a.label}: ${leaveHint(it.why ?? a.why)}` } };
 }
-function menuFor(session: Session, x: number, y: number, repeating = false, over: Ref | null | undefined = null, view: { wireframe: boolean; tape: boolean; section: boolean; clip?: boolean; adding?: boolean; dragSelect?: boolean; touch?: boolean; constraints?: boolean; cuts?: boolean } = { wireframe: false, tape: false, section: false }): AppState["menu"] {
+function menuFor(session: Session, x: number, y: number, repeating = false, over: Ref | null | undefined = null, view: { wireframe: boolean; tape: boolean; section: boolean; clip?: boolean; adding?: boolean; dragSelect?: boolean; touch?: boolean; constraints?: boolean; cuts?: boolean; worldHidden?: boolean } = { wireframe: false, tape: false, section: false }): AppState["menu"] {
   const adding = !!view.adding;
   const sc = sceneOf(session);
   const sel = selectionOf(session);
@@ -299,10 +299,11 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
       { id: "view:cuts", label: view.cuts ? "Hide cuts" : "Show cuts", icon: "cutghost", enabled: true, why: null },
       { id: "tape:measure", label: "Tape measure", icon: "dimension", enabled: true, why: null },
       { id: "view:game", label: "Game mode", icon: "game", enabled: true, why: null },
+      { id: "world:toggle", label: view.worldHidden ? "Show axes and planes" : "Hide axes and planes", icon: "pivot", enabled: true, why: null }, // (the dot at the origin hides them; the way back was nowhere, `touch-origin-dot-hides-axes`)
       { id: "groups", label: "Groups", icon: "group", enabled: true, why: null },
     ]),
     // delete: one item with no list under it, that deletes what is selected, or the thing the right click was on when nothing is (`in_1281`); undo and redo are in the ⋯ list
-    { id: "delete", label: "Delete", icon: "trash", enabled: !!del?.enabled || (!sel.length && !!overDel?.enabled), why: del?.why ?? "select something to delete, or right click on it" },
+    { id: "delete", label: "Delete", icon: "trash", enabled: !!del?.enabled || (!sel.length && !!overDel?.enabled), why: del?.why ?? (view.touch ? "select something to delete" : "select something to delete, or right click on it") },
   ];
   return { x, y, items, plane: clicked ? clicked.ref : null, over: over ?? null };
 }
@@ -952,7 +953,7 @@ export function doMenu(s: AppState, i: Extract<Intent, { type: "menu" }>, env: E
   const behind = !top || (topPart?.kind === "plane" && topPart.origin === "world");
   const under = !i.button && behind ? cutSurfaceRef(s) ?? top : top;
   const hit = !i.button && top && sceneOf(s.session).parts[top]?.origin !== "drawn" ? curveHit(sceneOf(s.session), top, projector(s.cam, env.w, env.h).ray(i.x, i.y)) : null; // (a right click on a curve: the ring's sketch goes on the plane square to it there, `in_2400`)
-  const menu = menuFor(s.session, i.x, i.y, !!s.repeat, under ?? undefined, { wireframe: s.wireframe, tape: s.tape, section: !!sectionNow(s), clip: !!s.clipboard?.length, adding: s.adding, dragSelect: s.dragSelect, touch: i.touch, constraints: s.showAllConstraints, cuts: s.showCuts });
+  const menu = menuFor(s.session, i.x, i.y, !!s.repeat, under ?? undefined, { wireframe: s.wireframe, tape: s.tape, section: !!sectionNow(s), clip: !!s.clipboard?.length, adding: s.adding, dragSelect: s.dragSelect, touch: i.touch, constraints: s.showAllConstraints, cuts: s.showCuts, worldHidden: s.worldHidden });
   return { ...s, menu: menu && hit ? { ...menu, curve: hit } : menu };
 }
 

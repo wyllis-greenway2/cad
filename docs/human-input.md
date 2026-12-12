@@ -10326,9 +10326,16 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > go ahead with the files area
 
 (go-ahead for the minor and polish items of the files area of the review)
+
 ## in_2643 — 2026-12-12 — directive
-> Can you help me work on this?  Sketches are supposed to be move with the plane they live on and they don't. We wrote up rules for how this works, if the bodies are grown out of sketches, if the bodies have other dependent parts, when to move stuff when not to etc.  If I start a sketch, then offset the sketch plane, the sketches stay behind. I believe this is also a regression because I remember it doing that. Also the sketch tool for curve has a few problems. It is way too coarse with flat lines aproximating the curve. Also the start and finish doesn't snap align to itself when being horizontal or virtically aligned and it should.
+
+> go ahead with the touch area
+
+(go-ahead for the minor and polish items of the touch area of the review)
 
 ## in_2644 — 2026-12-12 — directive
+> Can you help me work on this?  Sketches are supposed to be move with the plane they live on and they don't. We wrote up rules for how this works, if the bodies are grown out of sketches, if the bodies have other dependent parts, when to move stuff when not to etc.  If I start a sketch, then offset the sketch plane, the sketches stay behind. I believe this is also a regression because I remember it doing that. Also the sketch tool for curve has a few problems. It is way too coarse with flat lines aproximating the curve. Also the start and finish doesn't snap align to itself when being horizontal or virtically aligned and it should.
+
+## in_2645 — 2026-12-12 — directive
 > Offset plane tool
 (to: "Which action leaves the sketches behind: the Offset plane tool, or moving a plane you made with the Move arrows?")
