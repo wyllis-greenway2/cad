@@ -278,6 +278,7 @@ export function typeKey(t: Tool, key: string): Tool {
   if (key === "Tab") return { ...t, field: n > 1 ? ((t.field === 0 ? 1 : 0) as 0 | 1) : 0 };
   const next = typeInto(t.typed[t.field], key);
   if (next === null) return t;
+  if (t.kind === "polygon" && t.field === 1 && !(/^\d{0,2}$/.test(next) && Number(next || 0) <= 64)) return t; // (the edges are whole, three to sixty-four: a number that is not one is not taken into the box, so it never reads other than what is drawn, `sketch-polygon-edges-field-lies`)
   const typed: [string, string] = t.field === 0 ? [next, t.typed[1]] : [t.typed[0], next];
   return { ...t, typed };
 }

@@ -54,7 +54,7 @@ import { turnToPlane } from "./section.ts";
 import { sectionNow, doSectionClick, doSectionArrow, sheetPlaceAt, placeSection, cutSurfaceRef } from "./section.ts";
 import { sketchPlaneOf, pickOpts, withSession, surfacePoint, planeView, animateTo } from "./state.ts";
 import { selectedBodies } from "./bodies.ts";
-import { commitFigure, commitOp, setRepeatAxis, doApply, finishPicking, picksMany, doRunAction, instruction } from "./modal.ts";
+import { commitFigure, commitOp, setRepeatAxis, doApply, finishPicking, picksMany, doRunAction, leaveHint } from "./modal.ts";
 import { doGizmoHover, gizmoOf, chosenId, activeOp, movePivotTo } from "./handles.ts";
 import { orientApply, hasOrb, putMover } from "./pose.ts";
 import { patternValues } from "../pattern.ts";
@@ -212,7 +212,7 @@ export function settleAwaiting(s: AppState, now = 0): AppState {
   const it = menuItemNow(s.session, a.id);
   if (!it) return { ...s, awaiting: null };
   if (it.enabled) return doRunAction({ ...s, awaiting: null, session: { ...s.session, message: null } }, a.id, now);
-  return { ...s, awaiting: { ...a, why: it.why ?? a.why }, session: { ...s.session, message: `${a.label}: ${instruction(it.why ?? a.why)}` } };
+  return { ...s, awaiting: { ...a, why: it.why ?? a.why }, session: { ...s.session, message: `${a.label}: ${leaveHint(it.why ?? a.why)}` } };
 }
 function menuFor(session: Session, x: number, y: number, repeating = false, over: Ref | null | undefined = null, view: { wireframe: boolean; tape: boolean; section: boolean; clip?: boolean; adding?: boolean; dragSelect?: boolean; touch?: boolean; constraints?: boolean; cuts?: boolean } = { wireframe: false, tape: false, section: false }): AppState["menu"] {
   const adding = !!view.adding;
@@ -589,6 +589,10 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
     if (t.points.length >= 3 && Math.hypot(fx - i.x, fy - i.y) <= settings.pick.pointPx) return commitFigure(base, finish(sc, { ...t, points: [...t.points, t.points[0]!] })); // (a click on the first point closes the curve)
     if (dist(at, t.points[t.points.length - 1]!) < 1e-6 || i.count >= 2) return commitFigure(base, finish(sc, t));
     return { ...base, tool: { ...t, points: [...t.points, at], cursor: at, typed: ["", ""] } };
+  }
+  if ((t.kind === "rect" || t.kind === "circle" || t.kind === "line") && !t.typed.some((x) => x !== "")) { // (a double click: the second click is on the first and made a figure no one could see, 0.005 mm wide, `sketch-double-click-junk`)
+    const [fx, fy] = projector(base.cam, env.w, env.h).project(t.points[0]!);
+    if (Math.hypot(fx - i.x, fy - i.y) < settings.pick.pointPx / 2) return { ...base, session: { ...sess, message: "the second point is on the first: move away from it and click again (or type the size)" } };
   }
   // a rectangle, a circle, a line: the second click finishes it and the tool is put away (a line is one segment: leave it open, or draw the next to close a shape)
   const fin = t.kind === "line" ? (dist(at, t.points[0]!) < 1e-6 ? null : finish(sc, { ...t, points: [t.points[0]!, at], cursor: at })) : finish(sc, { ...t, cursor: at });

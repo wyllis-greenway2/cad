@@ -58,7 +58,9 @@ export function doDeleteSketch(s: AppState, key: string): AppState {
   const a = actionsFor(sc, parts).find((x) => x.id === "delete");
   if (!a) return { ...s, session: { ...s.session, message: "that sketch cannot be deleted" } };
   const session = run({ ...s.session, click: { ...s.session.click, selection: parts } }, a.run());
-  return withSession({ ...s, menu: null }, { ...session, click: { ...session.click, selection: [] } });
+  const open = s.sketchOn?.edit?.id === key || s.session.sketchNow?.id === key; // (the sketch that is open is the one deleted: sketch mode ends with it, `sketch-delete-open-sketch`)
+  const done = withSession({ ...s, menu: null }, { ...session, click: { ...session.click, selection: [] }, ...(session.message ? {} : { message: "the sketch is deleted: Ctrl+Z brings it back" }) });
+  return open ? { ...done, sketchOn: null, tool: null, resume: null } : done;
 }
 
 /** The bodies a selection is, or its faces, edges and corners are in (the ones Hide body hides): a part says its body, or, with one body only, it is that one's (`in_697`). */

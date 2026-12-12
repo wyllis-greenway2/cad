@@ -10314,3 +10314,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > go ahead with the silent fillet on the thin wall
 
 (go-ahead for the 3 mm fillet on a 2 mm wall that removes a face without a word, from history-oversize-fillet-after-edit-is-silent (b); roadmap (e) is the same family)
+
+## in_2641 — 2026-12-12 — directive
+
+> go ahead with sketch
+
+(go-ahead for the minor and polish items of the sketch area of the review)

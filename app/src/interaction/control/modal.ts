@@ -260,7 +260,7 @@ export function commitFigure(s: AppState, fin: ReturnType<typeof finish>): AppSt
     if (fix) return { ...s, tool: { ...fix.tool, gear: { ...fix.tool.gear!, bad: { field: fix.field, at: performance.now() } } }, session: { ...s.session, message: fix.message } };
     const why = s.tool?.kind === "gear" ? gearProblem(sceneOf(s.session), s.tool) : s.tool?.kind === "cam" ? camProblemOf(s.tool) : s.tool?.kind === "model" ? modelWhy(sceneOf(s.session), s.tool) : null; // (a gear, a rack or a partner that is not made says why, `in_580`)
     if (s.tool?.kind === "model") { const fx = modelFix(sceneOf(s.session), s.tool); if (fx) return { ...s, tool: { ...fx.tool, model: { ...fx.tool.model!, bad: { field: fx.field, at: performance.now() } } }, session: { ...s.session, message: fx.message } }; } // (the number that spoils the model is taken back to one that works, and flashes, `in_1240`)
-    return why ? { ...s, session: { ...s.session, message: why } } : s;
+    return why ? { ...s, session: { ...s.session, message: why } } : s.tool && ["rect", "circle", "line", "polygon"].includes(s.tool.kind) ? { ...s, session: { ...s.session, message: "nothing is made: a size is above 0 (a rectangle needs a width and a height, a circle a radius, a line a length); type one or click the second point" } } : s; // (said, not silent, `sketch-invalid-number-silent`)
   }
   if (s.tool?.kind === "model") return startBuilding(s);
   let next = run(s.session, fin.command);
@@ -521,14 +521,14 @@ function cancelOp(s: AppState): AppState {
  * what its drags made as it is; a tool that has a figure under way makes it, else it is put away.
  */
 /** What is selected now is given to the operation that was waiting for it: it begins if that is what it needed; else it says what is missing and goes on waiting. */
-/** What a dimmed item needs, said as what to do now: "select a gear" -> "Select a gear: click it". */
-export const instruction = (why: string): string => { const t = why.charAt(0).toUpperCase() + why.slice(1); return /^select/i.test(why) ? `${t}: click it (Esc to leave)` : `${t} (Esc to leave)`; };
+/** The same for the bar under a bubble that already says what it needs (`confirm.text`): said once, not twice (`sketch-offset-loses-selection`). */
+export const leaveHint = (why: string): string => (/^select/i.test(why) ? "Click it (Esc to leave)" : "Esc to leave");
 /** The items that need several things selected (the booleans, glue, link): while one waits, every click adds to the selection (`in_1333`). */
 const needsMany = (id: string): boolean => id.startsWith("combine:") || id === "motion:glue" || id === "motion:link";
 export function finishPicking(s: AppState, now = 0): AppState {
   if (!s.picking) return s;
   const r = startOp(sceneOf(s.session), selectionOf(s.session), s.picking.kind, viewAxes(s.cam));
-  if (!r.ok) return { ...s, picking: { ...s.picking, why: r.why }, session: { ...s.session, message: `${r.why}: click it now (Esc to leave)` } };
+  if (!r.ok) return { ...s, picking: { ...s.picking, why: r.why }, session: { ...s.session, message: "Click it now (Esc to leave)" } }; // (what it needs is in the bubble already, `picking.why`: said once, not twice, `sketch-offset-loses-selection`)
   return beginOp({ ...s, picking: null }, s.picking.kind, now);
 }
 
@@ -580,7 +580,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const hit = s.menu ? find(s.menu.items) : undefined;
     if (!hit?.why) return s;
     if (!/^select/i.test(hit.why)) return { ...s, session: { ...s.session, message: `${hit.label}: ${hit.why}` } }; // (nothing to select: the reason is said and the ring stays, as before)
-    return { ...s, menu: null, picking: null, awaiting: { id: hit.id, label: hit.label, icon: hit.icon ?? hit.id, why: hit.why, ...(needsMany(hit.id) ? { many: true as const } : {}) }, session: { ...s.session, message: `${hit.label}: ${instruction(hit.why)}` } };
+    return { ...s, menu: null, picking: null, awaiting: { id: hit.id, label: hit.label, icon: hit.icon ?? hit.id, why: hit.why, ...(needsMany(hit.id) ? { many: true as const } : {}) }, session: { ...s.session, message: `${hit.label}: ${leaveHint(hit.why)}` } };
   }
   // the pencil of the ring opened (`in_1385`, `in_1387`): sketch mode begins at once on the plane under the right click, else the plane or face selected: the view square to it (cut along it only if the cut icon is on, `in_2143`), the ring staying open on the tools; with neither it says so
   if (id === "sketch:open") {
@@ -822,6 +822,8 @@ export const doUndo = (s: AppState): AppState => {
   if (s.repeat) return { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } };
   // an operation that is open and has made nothing yet (an arrow was dragged, nothing was applied, or it was refused) is not on the history: the first undo puts it away, it does not undo the step before (`in_229`)
   if (s.op && !s.op.made && !s.op.auto) return { ...s, menu: null, op: null, drag: null, gizmoHover: null, session: { ...s.session, message: null, conflict: null } };
+  // a figure half drawn (its first point is placed): the first undo takes that point back, not the figure that was finished before it, `sketch-undo-mid-figure`
+  if (s.tool && s.tool.points.length && ["rect", "circle", "line", "arc", "spline", "polygon"].includes(s.tool.kind)) { const points = s.tool.points.slice(0, -1); return { ...s, menu: null, tool: { ...s.tool, points, cursor: points.at(-1) ?? s.tool.cursor, typed: ["", ""], ends: s.tool.ends?.slice(0, points.length) }, session: { ...s.session, message: null, conflict: null } }; }
   return settle({ ...withSession(s, undoUser(s.session)), menu: null, op: s.op?.made ? null : s.op }, undoUser);
 };
 export const doRedo = (s: AppState): AppState => s.repeat ? { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } } : settle({ ...withSession(s, redoUser(s.session)), menu: null, op: s.op?.made ? null : s.op }, redoUser);
@@ -1082,6 +1084,7 @@ function doCopyCapture(s: AppState): AppState {
   return { ...s, menu: null, clipboard: [...sel], session: { ...s.session, message: "copied: Ctrl+V pastes it beside the original, or onto a face or sketch plane you select first" } };
 }
 /** Ctrl+V and the menu's Paste (`in_435`): a drawn figure is pasted as parts of its own, at the distance a copy begins with, or onto the surface that is selected; a body is copied beside itself. */
+const pastes = new WeakMap<object, number>(); // (how many times what was copied has been pasted: each paste goes one step further on, not on top of the one before, `sketch-paste-stacks-copies`)
 function doPaste(s: AppState): AppState {
   const say = (message: string): AppState => ({ ...s, menu: null, session: { ...s.session, message } });
   if (!s.clipboard?.length) return say("nothing is copied: select something and press Ctrl+C");
@@ -1098,10 +1101,12 @@ function doPaste(s: AppState): AppState {
   // a surface selected (a face, a sketch's plane) takes the paste, unless it is the thing copied itself
   const sel = selectionOf(s.session);
   const here = sel.length === 1 && !s.clipboard.includes(sel[0]!) && !drawn.includes(sel[0]!) ? surfaceOf(sc, sel[0]!) : null;
-  const made = pasteFigure(sc, drawn, move as Vec3, here);
+  const n = pastes.get(s.clipboard) ?? 0;
+  const made = pasteFigure(sc, drawn, [move[0]! * (n + 1), move[1]! * (n + 1), move[2]! * (n + 1)] as Vec3, here);
   if (!made) return say("nothing to paste");
   const next = run(s.session, made.command);
   if (next.message) return say(next.message);
+  pastes.set(s.clipboard, n + 1);
   return { ...s, menu: null, op: null, tool: null, session: { ...next, message: null, click: { ...next.click, selection: made.made.filter((q) => q in sceneOf(next).parts) } } };
 }
 function doRepeatBegin(s: AppState, kind: "linear" | "circular"): AppState {

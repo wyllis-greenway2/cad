@@ -8005,3 +8005,7 @@ Constraints minors (go-ahead `in_2637`). Compiled only (`typecheck` clean in `sr
 ## Handoff 2185
 
 `in_2640`: the silent thin-wall round. `interpreter.mjs` `narrowFace` + a note on `edgeMod` when a flat face beside a picked straight edge is narrower than the size (the kernel's own valid result had used it up, with no word). Compiled/syntax-checked only (`node --check`); NO run, none authorised. Open: roadmap (e) (a face 0.006 mm wide left after a cut down to the wall's width) is a different leftover and is not covered. Candidates for a targeted check: the box with a 2 mm extrude and a 3 mm fillet; a 40x20x20 box with a 2 mm fillet (no note expected); a rim of a hole (no note expected); `round-browser` unit tests of `edgeMod` are the ones that could notice a stray note.
+
+## Handoff 2186
+
+Sketch minors (`in_2641`). Compiled only (`typecheck` clean in `src/`); NO page check run, none authorised. See `dec_sketch_minors_2026_12_12` for each change and what was left to the human. Files: `control/modal.ts` (paste count, undo of a pending point, message when nothing is made, `leaveHint` replaces `instruction`), `control/pointer.ts` (second click on the first), `tools.ts` and `entry.ts` (polygon edges, tool keeps the chip), `ui/bubbles.ts` (under 0.01 mm), `ui/chip.ts` (tooltip), `control/bodies.ts` (deleting the open sketch). Weak spots to look at first: Ctrl+Z with one point placed on a line/arc/spline (a chain), and whether the bar's "Sketch 1" really goes after deleting the open sketch (`session.sketchNow` may still name it).

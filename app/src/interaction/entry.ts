@@ -28,7 +28,7 @@ export interface Entry { /** a fillet or chamfer's bubble: which it is now; a bu
 
 
 /** The field that asks a polygon for its number of edges (a whole number, six until another is typed). */
-const polygonEdges = (tool: Tool, active: boolean): EntryField => ({ label: "Edges", short: "Edges", value: tool.typed[1] !== "" ? tool.typed[1] : "6", active, typed: tool.typed[1] !== "", index: 1, unit: "" });
+const polygonEdges = (tool: Tool, active: boolean): EntryField => ({ label: "Edges", short: "Edges", value: tool.typed[1] !== "" ? (active ? tool.typed[1] : String(Math.max(3, Math.min(64, Math.round(Number(tool.typed[1])) || 3)))) : "6", active, typed: tool.typed[1] !== "", index: 1, unit: "" });
 
 /** The number chip: for a tool, its fields (what is typed, else the live size); for an operation, its one number. Null when there is nothing to show yet. */
 export function entryOf(scene: Scene, tool: Tool | null, op: Op | null): Entry | null {
@@ -53,7 +53,7 @@ export function entryOf(scene: Scene, tool: Tool | null, op: Op | null): Entry |
       { label: "Spiral: how far it advances in a turn", short: "↔", value: (op.advTyped ?? "") !== "" ? op.advTyped! : roundedText(advanceOf(op)), active: on === 1, typed: (op.advTyped ?? "") !== "", index: 1, unit: "mm" },
     ], unit: "mm" };
   }
-  if (op) {
+  if (op && !(op.auto && tool && tool.points.length)) { // (a drawing tool with its first point placed has the numbers: the arrow of a face selected shows up by itself and must not take them, `sketch-rotated-view-wrong-size-chip`)
     const v = valueOf(op);
     const axis = op.kind === "move" || op.kind === "rotate" ? ` ${"XYZ"[op.axis]}` : "";
     // an edge is a fillet one way and a chamfer the other
