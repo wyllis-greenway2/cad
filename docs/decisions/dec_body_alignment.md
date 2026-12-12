@@ -1,9 +1,9 @@
 ---
 id: dec_body_alignment
 kind: decision
-status: provisional
-origin: ai-unreviewed
-human_input: in_2647, in_2654, in_2656, in_2659
+status: accepted
+origin: ai-proposed-human-approved
+human_input: in_2647, in_2654, in_2656, in_2659, in_2662
 date: 2026-12-12
 depends_on:
   - dec_body_mates: the snaps between bodies and their offers (`in_2016` to `in_2018`) and the face mates are what this extends; its ring rows (a mate made and kept in one go) and its rule that two selected faces show no numbers (`in_338`) bound what the bubbles here may do (see Conflicts)
@@ -16,7 +16,7 @@ alternative_to:
 ---
 # Bodies are aligned by one table of relations, reached by a drag, by a selection or by a tool, in two stages: move, then lock
 
-The AI's proposal, written up on request (`in_2659`) from the answers to `in_2647`, `in_2654` and `in_2656`. **Nothing is built and nothing here is approved: the human amends it first.** The human's own words that it rests on: bodies should snap surfaces to each other as an extension of the line snapping (`in_2647`); "two stages, move to snap alignment, which then triggers a suggested constraint which could then lock it if applied" (`in_2647`); alignment snaps that are not touching, "just like sketching", and tools where one selects parts of a body (faces, edges, vertices) and then target parts of another and the tool moves one to the other (`in_2654`); the snaps, the alignment snaps and the constraints must work "harmoniously with the alignment tool" (`in_2656`).
+The AI's proposal, written up on request (`in_2659`) from the answers to `in_2647`, `in_2654` and `in_2656`. **Approved (`in_2662`: "yes to the bubbles, go build all the stages please"):** the bubbles over two selected parts, and all four stages of building. The names of the rows, which part moves (the first chosen, as written) and whether a standing mate holds were not answered; the choices written here stand until the human changes them. The human's own words that it rests on: bodies should snap surfaces to each other as an extension of the line snapping (`in_2647`); "two stages, move to snap alignment, which then triggers a suggested constraint which could then lock it if applied" (`in_2647`); alignment snaps that are not touching, "just like sketching", and tools where one selects parts of a body (faces, edges, vertices) and then target parts of another and the tool moves one to the other (`in_2654`); the snaps, the alignment snaps and the constraints must work "harmoniously with the alignment tool" (`in_2656`).
 
 ## What there is today (read in `app/`, 2026-12-12)
 
@@ -85,7 +85,7 @@ The Constraints ring stays as it is: a mate made and kept in one go.
 
 ## Conflicts and what is not known
 
-- **`dec_body_mates`, `in_338`:** two selected faces were made to show nothing over them, and the mates were put in the menu as plain rows. Bubbles for a selected pair bring something back over the faces. They are offers (a name, no numbers), but the human took the clutter away once: to be said yes or no.
+- **`dec_body_mates`, `in_338`:** two selected faces were made to show nothing over them, and the mates were put in the menu as plain rows. Bubbles for a selected pair bring something back over the faces. They are offers (a name, no numbers). **Answered yes (`in_2662`).**
 - **A lock must hold.** Mates in `app/` are placed once; the standing kind is `dec_standing_mates` (provisional) and `q_mate_persistence` is open. The walkthrough's worst finding was a locked sketch dimension that no longer held (`gaps-01`). How well a standing mate holds today was not looked at for this entry; the offers should not lean on a lock that does not hold.
 - **`dec_body_placement`** (accepted, written for `next/`): one `place` step that solves the poses. Here an alignment that is only applied is move and turn steps, as `app/` makes a mate today; whether the locked ones become a `place` step in `app/` is not decided here.
 - **Not decided:** the names of the rows, which two or three are shown first for each pair, a key for *Align*, whether the mover is the first or the second part chosen (the ghost is what shows a wrong guess), touch.

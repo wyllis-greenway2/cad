@@ -10409,3 +10409,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Yes i think start distance on portrait should follow screen shape.  Sure we can reword gear "Made of". I will take your reccomendation there. Okay bind the keys as most cad users expect. Also the key bindings should be changeable under bindings in settings. Okay a face pushed all the way through a body should always just erase the whole body I believe. What do you think? I will take your recommendation on the long press
 
 (answers to the AI's four proposals: the start distance on a portrait screen follows its shape; the gear "Made of" line is reworded as the AI recommends; the letter keys are bound as most CAD users expect and can be changed under the key bindings of the Settings page; a face pushed all the way through a body erases the whole body, and the AI is asked what it thinks; the AI's recommendation on the long press on a bubble (open the same ring) is taken)
+
+## in_2662 — 2026-12-12 — approval
+> yes to the bubbles, go build all the stages please
+(answers the three things `dec_body_alignment` asked: yes to bubbles over two selected parts; all four stages of building approved. Not answered: whether a standing mate holds today, the names of the rows and which part moves; the entry's own choices are taken for those)
