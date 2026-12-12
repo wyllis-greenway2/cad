@@ -593,7 +593,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   })();
   const offerSpot = aligns?.at ?? suggest?.at ?? null;
   // nothing on offer for a selection: what the parts just drawn or moved are close to is, for a short time, fading at the end (`in_1917`)
-  const recentAge = s.recent ? now - s.recent.at : Infinity;
+  const recentAge = s.recent ? (s.sketchOn ? 0 : now - s.recent.at) : Infinity; // (what a sketch's part was just near stays offered while the sketch is open, tool in hand or put away, `in_2675`; a pull's mate fades as before)
   // (with offers for a selection too: what was just drawn is selected, and its snaps are still what to offer first, `in_1926`; one that the selection already offers is not said twice)
   const sameOffer = (a: { id: string; kind?: string; parts?: Ref[] }, b: { id: string; kind?: string; parts?: Ref[] }): boolean => (a.kind ?? a.id) === (b.kind ?? b.id) && !!a.parts && !!b.parts && a.parts.length === b.parts.length && a.parts.every((r) => b.parts!.includes(r));
   const recent = s.recent && !s.drag && (!s.op || !!s.recent.snaps?.some((x) => x.kind.startsWith("mate:"))) /* (a pull that snapped: its offer stands while the pull is still open, `in_2018`) */ && !s.offersAll && recentAge < settings.sketch.recentStayMs + settings.sketch.recentFadeMs ? recentOffers(sc, s.recent.refs.filter((r) => r in sc.parts), nearTolMm(s.cam), seenIn(s.cam, sc, size), s.recent.snaps ?? []).filter((r) => !offered.some((o) => sameOffer(o, r))) : [];

@@ -282,7 +282,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Click the suggested constraint",
     say: "Snapping to the centre only suggests a constraint: the amber icon. Nothing is held until you click it. Click it to make the two circles concentric. (If it has gone, put the tool away and click the bigger circle's line, and it comes back.)",
     done: ["circle.joined"],
-    stay: true, // (read from the model: the circle tool is still armed and the two share a centre; the guide keeps the bubble standing (`keepOffer`) while this step shows, so the pointer's click lands on it)
+    stay: true, // (read from the model: the circle tool is still armed and the two share a centre; the bubble stands as long as the sketch is open (`in_2675`), so the pointer's click lands on it)
     when: (f) => f.editing && f.sketching && f.circles >= 2 && f.tool === "circle" && f.coaxial && !f.joined,
     target: [{ dom: ['[data-guide-part="offer"][data-guide-offer*="concentric"]'] }],
     demo: { track: [[0, 60, 100], [0.4, 118, 56], [1, 118, 56]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "circle" } },

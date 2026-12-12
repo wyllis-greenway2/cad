@@ -110,8 +110,6 @@ export type Intent =
   /** the notice by the ⋯ button that says learning is paused (`dec_learn_guide`): Restart goes on; the pointer on it keeps it from fading */
   | { type: "learnRestart" }
   | { type: "learnHold" }
-  /** the guide, while its step points at the offer a snap made: the offer stays as it stands (its time starts again) */
-  | { type: "keepOffer" }
   | { type: "stepEdit"; id: string | null }
   | { type: "stepInsert" }
   | { type: "stepSet"; id: string; key: string; value: number }

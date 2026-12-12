@@ -367,7 +367,6 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     }
     case "showHidden": return s.sketchHid ? { ...s, panel: "sketches", showSketch: s.sketchHid.step, rowFlash: { ids: [`sk:${s.sketchHid.sketch}`, s.sketchHid.step], at: env.now }, sketchHid: null } : s; // (the Sketches list, with its row flashing and scrolled to; Show on the notice: the list is opened, and the sketch is shown through its step, its row's eye on, `in_1997`)
     case "holdHidden": return s.sketchHid && s.sketchHid.said !== null ? { ...s, sketchHid: { ...s.sketchHid, said: env.now } } : s;
-    case "keepOffer": return s.recent ? { ...s, recent: { ...s.recent, at: env.now } } : s; // (`in_2674`)
     case "learnRestart": case "learnHold": return s; // (the guide's notice by the ⋯ button: `main.ts` answers them before this)
     case "holdFlash": return s.flash ? { ...s, flash: { ...s.flash, at: env.now - settings.flash.holdMs } } : s;
     case "group": return doGroup(s);

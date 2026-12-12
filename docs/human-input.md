@@ -10483,3 +10483,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2674 — 2026-12-12 — directive
 > in the step to click the suggested constraint, the constraint still just vanishes after a noment, seemingly shortly after the animation clicks on it
 (reports the amber offer going away before the pointer's click lands in the "Click the suggested constraint" step)
+
+## in_2675 — 2026-12-12 — directive
+> It seems like all suggested constraints fade away? Why don't we just keep them while the sketch part is active? it seems like there is a rule where after you draw a part, that line is active, and shows the constraint like usual, but while the sketch operation tool is still in hand it fades, if you drop the tool and the sketch line is still active then the suggestion stays persistent, maybe we should just make it always stay persistent.
+(asks that suggested constraints stay while the sketch is active, not fade; replaces the guide-only keep of `in_2674`)

@@ -8098,3 +8098,6 @@ Targeted page checks authorised (`in_2663`: "yes run the targeted page checks"):
 
 ## Handoff 2211
 `in_2674`. Compiled; **not run in a page.** The offer a snap makes stands `recentStayMs` (4 s) and then fades, which is shorter than the guide's pointer takes to arrive and click. New intent `keepOffer` (`input.ts`, `controller.ts`: restarts `recent.at` when there is one). While the step `applyOffer` is on show, the guide sends it once a second, so the bubble stays until it is clicked or the step ends; the tag's "it stands only a few seconds" is gone. Normal use is untouched (the 4 s still holds with the guide off). Unchecked: draw the second circle on the centre, wait 10 s, expect the amber icon still there and the pointer's click to apply it.
+
+## Handoff 2212
+`in_2675`. Compiled; **not run in a page.** The offers of `recent` (a snap, a drawn part's near-trues) no longer time out while a sketch is open (`viewing.ts advance`, `frame.ts recentAge`); they go when the next model change replaces them, one is applied, or the sketch closes. The guide-only `keepOffer` intent of `in_2674` is taken out again (this makes it unnecessary). Unchecked: draw the second circle on the centre with the tool in hand, wait 10 s, then drop the tool: the amber icon stays; draw something else: it is replaced. A pull's mate offer (no sketch open) fades as before.

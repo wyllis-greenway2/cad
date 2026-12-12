@@ -81,7 +81,6 @@ export function createLearn(p: LearnParts) {
     thanks: { lesson: Lesson; until: number } | null = null,
     gapUntil = 0,
     lastActivity = 0,
-    keptAt = 0,
     viewMovedAt = -1e9, // (the last time the person turned, moved or zoomed the view: the step on show is held through it and a moment after, `in_2634`)
     down = false,
     asking = false,
@@ -624,11 +623,6 @@ export function createLearn(p: LearnParts) {
             break;
           }
         }
-      // the offer a snap made stands only a few seconds; while the step points at it, it is kept, so it does not go from under the pointer (`in_2674`)
-      if (current?.id === "applyOffer" && !thanks && now - keptAt > 1000) {
-        keptAt = now;
-        p.dispatch({ type: "keepOffer" });
-      }
       const lost = !!current?.target?.length && !shapes.length; // (what it points at is not there at the moment: nothing is shown, rather than a click in free space)
       draw.pulse(now - shownAt > 350 ? shapes : [], strength(now));
       draw.world(current && !thanks && inWorld && current.world && !lost ? drawWorld(current.world, worldFrame(shapes, current.world.on === "drawn"), now - shownAt) : null);
