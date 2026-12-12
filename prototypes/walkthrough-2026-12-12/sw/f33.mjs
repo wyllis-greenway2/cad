@@ -1,0 +1,13 @@
+import { open, st, txt, shot, rclick, drag, clickTitle, type, under, model } from './h.mjs';
+import { load, ringX, bar, cmds, rels, find } from './build.mjs';
+const { browser, p, errors } = await open('');
+await load(p); await st(p, 'loaded'); await bar(p, 'loaded'); await shot(p, 'f33-loaded.png');
+const E = async (re, x0, y0, x1, y1) => { const f = await find(p, re, x0, y0, x1, y1, 2); if (!f) throw new Error('no ' + re); return f; };
+const e1 = await E(/e@80,0,0~80,0,6/, 380, 500, 520, 620), e2 = await E(/e@80,50,0~80,50,6/, 540, 600, 660, 700), e3 = await E(/e@0,50,40~0,50,0/, 800, 380, 900, 480);
+console.log(e1, e2, e3);
+await p.mouse.click(e1[0], e1[1]); await p.waitForTimeout(600);
+await p.keyboard.down('Control'); await p.mouse.click(e2[0], e2[1]); await p.waitForTimeout(500); await p.mouse.click(e3[0], e3[1]); await p.keyboard.up('Control'); await p.waitForTimeout(600);
+await shot(p, 'f33-3edges.png'); await txt(p, '3 edges');
+await type(p, '3'); await p.waitForTimeout(700); await shot(p, 'f33-typed.png'); await txt(p, 'typed 3');
+await p.keyboard.press('Enter'); await p.waitForTimeout(4000); await st(p, 'fillet 3x'); await bar(p, 'f'); await shot(p, 'f33-fillet.png');
+console.log(errors); await browser.close();

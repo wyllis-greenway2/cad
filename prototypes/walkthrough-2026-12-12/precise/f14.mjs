@@ -1,0 +1,23 @@
+import { open, see, model, shot, rclick, clickTitle, clickExact, W, ringx, msg, holeSketch, titles, under, sx, sy, rels, titlePos, drag, sel, centre } from './b.mjs';
+const { browser, p, errors } = await open('');
+await holeSketch(p);
+await ringx(p, 400, 650, 'Sketch', 'Line'); await W(p, 800);
+await p.mouse.move(sx(10), sy(10), {steps:5}); await W(p, 500); await shot(p, 'f14a.png');
+let m = JSON.parse(await model(p, true)); console.log('tool', JSON.stringify(m.tool));
+await p.mouse.click(sx(10), sy(10)); await W(p, 400);
+await p.mouse.move(sx(40), sy(30), {steps:8}); await W(p, 600); await shot(p, 'f14b.png');
+console.log(JSON.stringify((await see(p)).inputs), JSON.stringify((await see(p)).titled.slice(-4)));
+await p.mouse.click(sx(40), sy(30)); await W(p, 800);
+console.log((await rels(p)).slice(-4));
+await rclick(p, 400, 650); await W(p, 500); await p.mouse.click(400, 700); await W(p, 400);
+await sel(p, [[22, 18], [31, 24]]); console.log(JSON.stringify((await model(p)).selection));
+await ringx(p, 400, 650, 'Constraints', 'Midpoint'); await W(p, 1000);
+console.log(await msg(p)); console.log((await rels(p)).slice(-2));
+await shot(p, 'f14c.png');
+console.log('under 25,20', await under(p, sx(25), sy(20)));
+// drag the centre: is it held?
+await p.mouse.click(400, 700); await W(p, 400);
+await drag(p, sx(25), sy(20), sx(28), sy(16)); await W(p, 800); console.log('drag centre', (await model(p)).message);
+await p.keyboard.press('Escape'); 
+console.log(errors);
+await browser.close();

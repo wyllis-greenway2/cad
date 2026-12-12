@@ -1,0 +1,15 @@
+import { open, see, model, shot, rclick, titles, W, B, barText, clickTitle, clickText, type, under } from './h.mjs';
+import { load, save, P } from './build.mjs';
+const { browser, p, errors } = await open('');
+const bs = async () => { const j = JSON.parse(await B(p)); return j.n + ' ' + j.bodies.slice(1).join(' ; ') + ' | msg=' + j.msg + ' hist=' + j.hist.commands + '/' + j.hist.cursor + ' tool=' + JSON.stringify(j.tool) + ' op=' + JSON.stringify(j.op) + ' sel=' + j.sel; };
+await load(p, 'ax.cad.json');
+let [px, py] = await P(p, [20, 30, 25]);
+await p.mouse.dblclick(px, py + 40, { delay: 90 }); await W(p, 700);
+await rclick(p, 1150, 300); await W(p, 800); await clickTitle(p, 'Repeat'); await W(p, 400); await clickTitle(p, 'Line repeat'); await W(p, 1500);
+await type(p, '60'); await W(p, 500);
+await p.keyboard.press('Enter'); await W(p, 3000); console.log('after Enter', await bs()); await shot(p, 'r3a.png'); console.log(await barText(p)); console.log((await titles(p)).slice(0, 700));
+const rep = await p.evaluate(() => JSON.stringify(window.__cad.snapshot().repeat) + ' ' + JSON.stringify(window.__cad.snapshot().conflict));
+console.log('repeat/conflict', rep);
+await p.keyboard.press('Escape'); await W(p, 1000); console.log('after Esc', await bs()); await shot(p, 'r3b.png'); console.log(await barText(p));
+console.log(errors);
+await browser.close();

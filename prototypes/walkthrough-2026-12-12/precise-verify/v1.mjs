@@ -1,0 +1,11 @@
+import { open, see, model, shot, ring, type, st, rels, W } from './h.mjs';
+const { browser, p, errors } = await open('');
+await ring(p, 1000, 200, 'Sketch', 'Rectangle');
+const rect = async (x, y, t) => { await p.mouse.click(x, y); await W(p, 300); await p.mouse.move(x + 60, y - 50, { steps: 5 }); await W(p, 300); await type(p, t); await W(p, 1200); };
+await rect(300, 450, '20 Tab 10 Enter'); await st(p, 'r1');
+await rect(450, 450, '15 Tab 10 Enter'); await st(p, 'r2');
+await p.mouse.click(300, 300); await W(p, 300); await p.mouse.move(360, 250, { steps: 5 }); await W(p, 300);
+await p.keyboard.type('1'); await W(p, 200); await p.keyboard.type('e'); await W(p, 800); await st(p, 'after 1e'); await shot(p, 'v1a.png');
+await p.keyboard.type('1'); await p.keyboard.press('Tab'); await p.keyboard.type('5'); await W(p, 400); await st(p, 'after 1e1 Tab 5'); await p.keyboard.press('Enter'); await W(p, 2500);
+await st(p, 'after Enter'); await shot(p, 'v1b.png'); console.log((await rels(p)).slice(-6));
+console.log(errors); await browser.close();

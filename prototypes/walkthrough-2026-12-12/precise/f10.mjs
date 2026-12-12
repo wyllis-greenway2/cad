@@ -1,0 +1,11 @@
+import { open, see, model, shot, rclick, clickTitle, clickExact, W, ringx, msg, pocketDimmed, titles, under, sx, sy, rels, titlePos, drag } from './b.mjs';
+const { browser, p, errors } = await open('');
+await pocketDimmed(p);
+await clickTitle(p, 'Exit sketch'); await W(p, 2000);
+console.log(await msg(p)); console.log((await see(p)).text); await shot(p, 'f10a.png');
+await p.keyboard.press('e'); await W(p, 800); console.log('after E', await msg(p)); console.log(JSON.stringify(await see(p)).slice(0,1500)); await shot(p, 'f10b.png');
+await p.keyboard.type('8'); await W(p, 500); await shot(p, 'f10c.png'); console.log(JSON.stringify((await see(p)).inputs), await msg(p));
+await p.keyboard.press('Enter'); await W(p, 2500);
+console.log(await msg(p)); console.log((await see(p)).text); await shot(p, 'f10d.png');
+console.log(errors);
+await browser.close();

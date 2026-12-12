@@ -1,0 +1,22 @@
+import { open, see, model, shot, rclick, clickTitle, clickExact, clickText, W, ringx, msg, load, titles, under, sx, sy, rels, partsOf, con, drag, setB, free, save } from './b.mjs';
+const { browser, p, errors } = await open('');
+await ringx(p, 1000, 200, 'Sketch', 'Rectangle'); await W(p, 800);
+const rect = async (a, b, x0) => { await p.mouse.move(x0, 450); await W(p, 200); await p.mouse.click(x0, 450); await W(p, 300); await p.mouse.move(x0 + 60, 400, { steps: 5 }); await W(p, 300);
+  await p.keyboard.type(a); await W(p, 300); const f1 = (await see(p)).inputs; await p.keyboard.press('Tab'); await W(p, 200); await p.keyboard.type(b); await W(p, 300); const f2 = (await see(p)).inputs; await p.keyboard.press('Enter'); await W(p, 900);
+  const m = await model(p); console.log(JSON.stringify([a, b]), 'fields', JSON.stringify(f1), JSON.stringify(f2), '=>', (await rels(p)).slice(-2).join(' ; ').slice(0, 200), '| msg', m.message, '| tool', JSON.stringify(m.tool).slice(0, 120), '| cam', m.camera.straight, m.camera.dist);
+  if (m.tool && m.tool.points && m.tool.points.length) { await p.keyboard.press('Escape'); await W(p, 300); await ringx(p, 1000, 200, 'Sketch', 'Rectangle'); } };
+await rect('1in', '12/2', 300);
+await rect('5,5', '1e1', 420);
+await rect('0', '5', 540);
+await rect('-5', '5', 660);
+await rect('0.001', '5', 780);
+await shot(p, 'f38a.png');
+await rect('10mm', '1cm', 900);
+await shot(p, 'f38b.png');
+// Tab order: 3 tabs then shift-tab
+await p.mouse.move(300, 300); await p.mouse.click(300, 300); await W(p, 300); await p.mouse.move(360, 250, { steps: 4 }); await W(p, 300);
+await p.keyboard.type('7'); await p.keyboard.press('Tab'); await p.keyboard.type('8'); await p.keyboard.press('Tab'); await p.keyboard.type('9'); await W(p, 300); console.log('tab wrap', JSON.stringify((await see(p)).inputs));
+await p.keyboard.press('Shift+Tab'); await p.keyboard.type('4'); await W(p, 300); console.log('shift-tab', JSON.stringify((await see(p)).inputs)); await p.keyboard.press('Backspace'); await p.keyboard.press('Backspace'); await p.keyboard.press('Backspace'); await W(p, 300); console.log('3 backspaces', JSON.stringify((await see(p)).inputs));
+await p.keyboard.press('Enter'); await W(p, 800); console.log((await rels(p)).slice(-2).join(' ; '), (await model(p)).message);
+console.log(errors);
+await browser.close();

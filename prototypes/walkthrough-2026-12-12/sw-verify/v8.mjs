@@ -1,0 +1,13 @@
+import { open, shot, drag, cam, bar, st, w, model, see, ring, rclick, keys, titled, under, cmds, clickExact, load } from './h.mjs';
+import { top, rels } from './b.mjs';
+const { browser, p, errors } = await open('');
+await load(p, '/home/user/cad/prototypes/walkthrough-2026-12-12/sw-verify/holes1.cad.json');
+await clickExact(p, 'History'); await w(p, 800); await p.mouse.move(167, 319); await w(p, 400); await p.mouse.click(258, 319); await w(p, 1500);
+await clickExact(p, 'Close'); await w(p, 500); await bar(p, 'sketch 4 open'); const T = await top(p);
+await p.mouse.click(300, 750); await w(p, 400); await st(p, 'blank');
+await rclick(p, 1150, 700); await w(p, 700); await shot(p, 'v8-ring.png'); await clickExact(p, 'Sketch'); await w(p, 600); await st(p, 'ring Sketch'); await bar(p, 'ring Sketch'); await shot(p, 'v8-sub.png');
+await clickExact(p, 'Circle'); await w(p, 600); await st(p, 'Circle'); await bar(p, 'Circle');
+await p.mouse.click(T.X(64), T.Y(35)); await w(p, 400); await p.mouse.move(T.X(67), T.Y(33), { steps: 5 }); await w(p, 400);
+await keys(p, '6.5'); await p.keyboard.press('Enter'); await w(p, 900); await bar(p, 'circle made'); await shot(p, 'v8-c.png');
+console.log((await cmds(p)).slice(-500));
+console.log(errors); await browser.close();

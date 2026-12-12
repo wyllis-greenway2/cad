@@ -1,0 +1,22 @@
+import { open, see, model, shot, rclick, titles, W, B, barText, clickTitle, clickText, type, under } from './h.mjs';
+import { load, save, P } from './build.mjs';
+const { browser, p, errors } = await open('');
+const sel = async () => JSON.parse(await B(p)).sel;
+await load(p, 'ax.cad.json');
+let [px, py] = await P(p, [20, 30, 30]);
+await p.mouse.dblclick(px, py, { delay: 90 }); await W(p, 800); console.log('dbl post (locked file)', await sel(), await barText(p));
+await p.keyboard.press('Escape'); await p.mouse.click(1200, 200); await W(p);
+let [qx, qy] = await P(p, [50, 45, 8]); await p.mouse.dblclick(qx, qy, { delay: 90 }); await W(p, 800); console.log('dbl plate', await sel(), await barText(p)); await shot(p, 'm3a.png');
+await p.mouse.click(1200, 200); await W(p);
+await p.mouse.dblclick(px, py, { delay: 90 }); await W(p, 800); console.log('dbl post again', await sel());
+await p.keyboard.press('m'); await W(p, 800);
+console.log('gizmo title at 694,343?', (await titles(p)).match(/Moving[^;]*/)?.[0], 'base old', await P(p, [-30, -30, 0]), 'base new', await P(p, [20, 30, 0]));
+await shot(p, 'm3b.png');
+// drag X arrow: find arrow head approx by projecting from gizmo
+const g = await P(p, [-30, -30, 0]); const gx = await P(p, [-10, -30, 0]);
+const dir = [gx[0] - g[0], gx[1] - g[1]]; const L = Math.hypot(...dir); const u = [dir[0] / L, dir[1] / L];
+await p.mouse.move(g[0] + u[0] * 45, g[1] + u[1] * 45); await W(p, 400); console.log('hover', (await model(p)).hover, await under(p, g[0] + u[0] * 45, g[1] + u[1] * 45));
+await p.mouse.down(); await p.mouse.move(g[0] + u[0] * 120, g[1] + u[1] * 120, { steps: 10 }); await W(p, 500); await shot(p, 'm3c.png'); await p.mouse.up(); await W(p, 1500);
+console.log(await barText(p)); await p.keyboard.press('Enter'); await W(p, 2000); console.log('after X drag', await B(p)); await shot(p, 'm3d.png');
+console.log(errors);
+await browser.close();

@@ -1,0 +1,11 @@
+import { open, see, model, shot, rclick, M, titles, under, clickTitle, text } from './my.mjs';
+import { load, saveAs } from './my2.mjs';
+const D='/home/user/cad/prototypes/walkthrough-2026-12-12/f360/';
+const { browser, p, errors } = await open('');
+await load(p, D+'s3.cad.json');
+console.log(await under(p,870,370));
+await p.mouse.click(870,370); await p.waitForTimeout(500); await M(p,'floor');
+await p.keyboard.press('c'); await p.waitForTimeout(1500);
+let m = await model(p); console.log(JSON.stringify(m.tool), JSON.stringify(m.camera), m.message);
+await shot(p,'f13a.png'); console.log(await titles(p));
+await browser.close();

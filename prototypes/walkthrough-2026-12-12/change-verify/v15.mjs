@@ -1,0 +1,11 @@
+import { open, info, txt, shot, w, see, cw, typ, clickText, clickTitle, rclick, px, under, loadFile, hist, rowBtn, rowBox, model } from './v.mjs';
+const { browser, p, errors } = await open('');
+const last = () => p.evaluate(() => { const c = window.__cad.snapshot().project.commands; return c.length + ' ' + JSON.stringify(c[c.length - 1]).slice(0, 160); });
+await loadFile(p, 'G.cad.json'); await hist(p);
+await rowBtn(p, 'Fillet 3 mm', 'Change the numbers'); await info(p, 'pencil normal'); await p.keyboard.press('Escape'); await w(p, 2500); await info(p, 'esc normal'); await p.keyboard.press('Escape'); await w(p, 1000);
+const m = await model(p); if (m.panel !== 'history') await hist(p);
+console.log('before dbl', await last());
+let a = await rowBox(p, 'Sketch 1'); await p.mouse.dblclick(a.x + 10, a.y + 8); await w(p, 800); await txt(p, 'dbl'); await p.keyboard.press('Enter'); await w(p, 800); console.log('after dbl+Enter', await last());
+a = await rowBox(p, 'Chamfer 1 mm'); let b = await rowBox(p, 'Fillet 5 mm', 0);
+await p.mouse.move(a.x + 20, a.y + 8); await p.mouse.down(); await p.mouse.move(a.x + 20, b.y - 10, { steps: 12 }); await w(p, 500); await p.mouse.up(); await w(p, 1500); await txt(p, 'after drag'); console.log('after drag', await last());
+console.log(errors); await browser.close();

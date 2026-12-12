@@ -1,0 +1,22 @@
+import { open, st, text, titles, scr, type, save, load, shot, clickText, clickTitle, ring, rclick, clickW, under } from './h.mjs';
+import { smallHole, repeatHoles, cutHoles } from './build.mjs';
+const { browser, p, errors } = await open('');
+await load(p, '/home/user/cad/prototypes/walkthrough-2026-12-12/change/D.cad.json');
+await smallHole(p); await repeatHoles(p); await cutHoles(p);
+await st(p,'3 holes'); await text(p,'3 holes'); await shot(p,'c16a.png');
+await save(p, '/home/user/cad/prototypes/walkthrough-2026-12-12/change/E.cad.json');
+// mirror sketch: top view by Z key
+await p.keyboard.press('z'); await p.waitForTimeout(1500); await shot(p,'c16b.png'); await st(p,'Z view');
+const t = await scr(p,[-24,-16,10]); console.log(t, (await under(p,t[0],t[1])).slice(0,200));
+await ring(p, t[0], t[1], 'Sketch', 'Circle'); await p.waitForTimeout(1500); await st(p,'circle tool');
+const c = await scr(p,[-24,-12,10]), e = await scr(p,[-22,-12,10]);
+await p.mouse.click(c[0],c[1]); await p.waitForTimeout(300); await p.mouse.move(e[0],e[1],{steps:5}); await p.waitForTimeout(300);
+await type(p,'4'); await p.keyboard.press('Enter'); await p.waitForTimeout(800);
+await p.keyboard.press('Escape'); await p.waitForTimeout(300); await st(p,'circle'); await shot(p,'c16c.png');
+const c2 = await scr(p,[-24,-12,10]);
+await rclick(p, c2[0]+10, c2[1]); await p.waitForTimeout(600); await clickTitle(p,'Repeat'); await clickTitle(p,'Mirror copy'); await p.waitForTimeout(800);
+await st(p,'mirror'); await text(p,'mirror'); await shot(p,'c16d.png');
+await clickTitle(p,'Mirror plane along X (mm)'); await p.keyboard.press('Control+a'); await type(p,'-17'); await p.keyboard.press('Enter'); await p.waitForTimeout(1500);
+await st(p,'mirrored'); await text(p,'mirrored'); await shot(p,'c16e.png');
+console.log(await p.evaluate(()=>JSON.stringify(window.__cad.snapshot().project.commands.slice(-3)).slice(0,1500)));
+console.log('errors', errors); await browser.close();

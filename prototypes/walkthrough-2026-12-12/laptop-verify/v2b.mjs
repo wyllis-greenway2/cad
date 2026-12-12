@@ -1,0 +1,11 @@
+import { open, see, model, shot } from '../lib.mjs';
+const { browser, p, errors } = await open('?demo=box');
+const st = async t => { const m = await model(p); const s = await see(p); console.log(t, JSON.stringify({sel:m.selection,inputs:s.inputs,focus:s.focus})); };
+await p.mouse.click(32,32); await p.waitForTimeout(700);
+await p.mouse.dblclick(119,127); await p.waitForTimeout(600); await st('dbl 1 body row');
+await p.mouse.dblclick(119,127); await p.waitForTimeout(600); await st('dbl 2 body row');
+await p.keyboard.type('Bracket'); await p.keyboard.press('Enter'); await p.waitForTimeout(500); console.log((await see(p)).text.slice(0,200));
+await p.mouse.dblclick(119,79,{delay:120}); await p.waitForTimeout(600); await st('dbl 1 sketch row slow');
+await p.mouse.dblclick(119,79); await p.waitForTimeout(600); await st('dbl 2 sketch row');
+await shot(p,'v2c.png');
+console.log(errors); await browser.close();

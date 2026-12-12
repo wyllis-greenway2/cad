@@ -1,0 +1,13 @@
+import { open, st, txt, shot, rclick, drag, clickTitle, type, under, model } from './h.mjs';
+import { ring, ringX, holeSketch, dimTo, top, rels, pts, bar, cmds } from './build.mjs';
+const { browser, p, errors } = await open('');
+const T = await holeSketch(p);
+await dimTo(p, T, 66.03, 14.01, 80, 30, '12'); await dimTo(p, T, 68, 14.01, 40, 0, '12');
+await p.mouse.click(300, 750); await p.waitForTimeout(400);
+await ringX(p, 1150, 700, 'Sketch', 'Circle'); await st(p, 'Circle armed?'); await bar(p, 'circle');
+await p.mouse.click(T.X(64), T.Y(35)); await p.waitForTimeout(400);
+await p.mouse.move(T.X(67), T.Y(33), { steps: 5 }); await p.waitForTimeout(400);
+await type(p, '6.5'); await p.keyboard.press('Enter'); await p.waitForTimeout(900); await st(p, 'enter'); await bar(p, 'enter'); await shot(p, 'f25-c2.png');
+console.log((await cmds(p)).slice(-520));
+await p.keyboard.press('Escape'); await p.waitForTimeout(400); await bar(p, 'esc');
+console.log(errors); await browser.close();

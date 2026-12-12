@@ -1,0 +1,15 @@
+import { open, see, model, shot, rclick, clickTitle, under, M, sketchPart, extent, pinch, scroll } from './my.mjs';
+const { browser, p, errors } = await open('');
+await sketchPart(p);
+await p.mouse.move(700,450);
+await pinch(p, 60); await M(p,'pinched out');
+await scroll(p, 300, -300); await M(p,'scrolled');
+await shot(p,'f6a.png');
+let e = await extent(p, 720, 430); console.log(e);
+await p.keyboard.press('c'); await p.waitForTimeout(400);
+await p.mouse.click(e.cx, e.cy); await p.mouse.move(e.cx+20, e.cy, {steps:3}); await p.keyboard.type('10'); await p.keyboard.press('Enter'); await p.waitForTimeout(800);
+await shot(p,'f6b.png'); await M(p,'circle');
+await rclick(p, e.cx+200, e.cy+200); await p.waitForTimeout(500); await M(p,'right click to stop tool');
+await clickTitle(p,'Exit sketch'); await p.waitForTimeout(1500); await shot(p,'f6c.png'); await M(p,'exit');
+console.log(JSON.stringify(await see(p)));
+await browser.close();

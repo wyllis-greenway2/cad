@@ -1,0 +1,15 @@
+import { open, shot, drag, cam, bar, st, w, model, see, ring, rclick, keys, titled, under, cmds, clickExact } from './h.mjs';
+import { plate, flange, holeSketch, rels, save } from './b.mjs';
+const { browser, p, errors } = await open('');
+await plate(p); await flange(p);
+const T = await holeSketch(p); await bar(p, 'hole sketch');
+const dim = async (cx, cy, ex, ey, v) => { await p.mouse.click(300, 750); await w(p, 400); await p.mouse.click(T.X(cx), T.Y(cy)); await w(p, 500);
+  await p.keyboard.down('Control'); await p.mouse.click(T.X(ex), T.Y(ey)); await p.keyboard.up('Control'); await w(p, 600);
+  await clickExact(p, 'Type a new number'); await w(p, 400); await p.keyboard.press('Control+a'); await keys(p, v); await p.keyboard.press('Enter'); await w(p, 1000); };
+await dim(66, 14, 80, 30, '12'); await bar(p, 'dim1'); await dim(68, 14, 40, 0, '12'); await bar(p, 'dim2'); await shot(p, 'v5-dims.png');
+await p.mouse.click(300, 750); await w(p, 400); await bar(p, 'blank'); await shot(p, 'v5-blank.png'); console.log(await rels(p));
+await save(p, '/home/user/cad/prototypes/walkthrough-2026-12-12/sw-verify/holes1.cad.json').catch(e => console.log('save fail', e.message));
+await drag(p, T.X(68), T.Y(12), T.X(60), T.Y(20)); await w(p, 800); await bar(p, 'drag'); await st(p, 'drag'); await shot(p, 'v5-drag.png');
+await p.mouse.click(300, 750); await w(p, 500); await bar(p, 'blank2'); await shot(p, 'v5-blank2.png');
+await clickExact(p, 'Exit sketch'); await w(p, 1500); await bar(p, 'exit'); await shot(p, 'v5-exit.png'); console.log(await titled(p));
+console.log(errors); await browser.close();

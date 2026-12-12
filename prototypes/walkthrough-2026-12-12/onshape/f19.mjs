@@ -1,0 +1,14 @@
+import { open, see, model, shot, profile, brief, titles, drag, under, ring, px } from './h.mjs';
+const { browser, p, errors } = await open('');
+await profile(p);
+await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+await p.mouse.click(300,600); await p.waitForTimeout(400);
+await p.mouse.click(...px(27.5,0)); await p.waitForTimeout(300);
+await shot(p, 'f19-0.png');
+await ring(p, 300, 250, 'Constraints', 'Horizontal'); await p.waitForTimeout(700);
+console.log(await brief(p), (await see(p)).text);
+await shot(p, 'f19-a.png');
+let s = JSON.parse(await model(p, true)); let flat = s.project.commands.flatMap(c => c.commands || [c]);
+console.log(JSON.stringify(flat.filter(c=>c.relation).map(c=>c.relation.kind+':'+c.relation.parts.length)));
+console.log('errors', errors);
+await browser.close();

@@ -1,0 +1,10 @@
+import { open, st, text, titles, scr, type, save, shot, clickText, clickTitle, ring, rclick, clickW, under } from './h.mjs';
+import { base, boss, holeSketch, holeCut, pocket } from './build.mjs';
+const { browser, p, errors } = await open('');
+await base(p); await boss(p); await holeSketch(p);
+await clickText(p, 'Exit sketch'); await p.waitForTimeout(1500);
+const s = await scr(p,[5,4,25]); console.log(s, await under(p,s[0],s[1]));
+await p.mouse.click(s[0],s[1]); await p.waitForTimeout(600); await st(p,'clicked disk'); await text(p,'clicked disk'); await titles(p,'clicked'); await shot(p,'c09a.png');
+await type(p,'-25'); await st(p,'typed'); await text(p,'typed'); await shot(p,'c09b.png');
+await p.keyboard.press('Enter'); await p.waitForTimeout(2500); await st(p,'enter'); await text(p,'enter'); await shot(p,'c09c.png');
+console.log('errors', errors); await browser.close();

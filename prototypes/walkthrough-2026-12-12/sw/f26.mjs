@@ -1,0 +1,11 @@
+import { open, st, txt, shot, rclick, drag, clickTitle, type, under, model } from './h.mjs';
+import { ring, ringX, holes, find, dimTo, top, rels, pts, bar, cmds } from './build.mjs';
+const { browser, p, errors } = await open('');
+const T = await holes(p);
+await clickTitle(p, 'Exit sketch'); await p.waitForTimeout(1500); await st(p, 'exit');
+console.log(await under(p, 520, 547), await under(p, 597, 594));
+await p.mouse.click(528, 547); await p.waitForTimeout(600); await st(p, 'disk1'); await bar(p, 'disk1');
+await p.keyboard.down('Control'); await p.mouse.click(605, 594); await p.keyboard.up('Control'); await p.waitForTimeout(600); await st(p, 'disk1+2'); await bar(p, 'both'); await shot(p, 'f26-both.png');
+await type(p, '-6'); await p.waitForTimeout(600); await shot(p, 'f26-typed.png'); await txt(p, 'typed -6');
+await p.keyboard.press('Enter'); await p.waitForTimeout(3000); await st(p, 'cut'); await bar(p, 'cut'); await shot(p, 'f26-cut.png');
+console.log(errors); await browser.close();

@@ -1,0 +1,11 @@
+import { open, st, text, titles, scr, type, save, shot, clickText, clickTitle, ring, rclick } from './h.mjs';
+import { base, boss, holeSketch } from './build.mjs';
+const { browser, p, errors } = await open('');
+await base(p); await boss(p); await holeSketch(p);
+await clickText(p, 'Exit sketch'); await p.waitForTimeout(1500);
+await st(p,'exit'); await text(p,'exit'); await titles(p,'exit'); await shot(p,'c07a.png');
+await p.keyboard.press('e'); await p.waitForTimeout(600); await st(p,'E'); await text(p,'E'); await titles(p,'E'); await shot(p,'c07b.png');
+await type(p,'-25'); await shot(p,'c07c.png'); await p.keyboard.press('Enter'); await p.waitForTimeout(2500);
+await st(p,'hole cut'); await text(p,'hole cut'); await shot(p,'c07d.png');
+await save(p, '/home/user/cad/prototypes/walkthrough-2026-12-12/change/B.cad.json');
+console.log('errors', errors); await browser.close();

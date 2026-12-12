@@ -1,0 +1,14 @@
+import { open, shot, drag, cam, bar, st, w, model, see, ring, rclick, keys, titled, under, cmds, clickExact, load, SW } from './h.mjs';
+import { top } from './b.mjs';
+const { browser, p, errors } = await open('');
+await load(p, SW + 'bracket3.cad.json');
+await clickExact(p, 'History'); await w(p, 800);
+const rows = () => p.evaluate(() => [...document.querySelectorAll('*')].filter(e => e.children.length === 0 && /^(Sketch \d|Extrude|Body \d|Fillet)/.test(e.textContent.trim())).map(e => { const r = e.getBoundingClientRect(); return e.textContent.trim() + '@' + Math.round(r.y + r.height / 2); }).join(' ; '));
+const rowY = async (name) => p.evaluate((name) => { const e = [...document.querySelectorAll('*')].filter(e => e.children.length === 0 && e.textContent.trim() === name).pop(); const r = e.getBoundingClientRect(); return Math.round(r.y + r.height / 2); }, name);
+await p.mouse.move(167, 400); await p.mouse.wheel(0, 300); await w(p, 500); console.log('scrolled', await rows()); await shot(p, 'v10-scrolled.png');
+let y = await rowY('Sketch 2'); await p.mouse.click(120, y); await w(p, 800); console.log('after click', await rows()); await st(p, 'row Sketch 2 click');
+await p.mouse.move(167, 400); await p.mouse.wheel(0, 300); await w(p, 500); y = await rowY('Sketch 2'); await p.mouse.move(167, y); await w(p, 300); await p.mouse.click(258, y); await w(p, 1800); await bar(p, 'pencil Sketch 2'); await cam(p, 'cam');
+await clickExact(p, 'Close'); await w(p, 500); await shot(p, 'v10-sk2.png');
+const T = await top(p); for (const [mx, my] of [[4.8, 0], [3, 0], [6, 25], [0, 25], [3, 50]]) console.log(mx, my, (await under(p, T.X(mx), T.Y(my))).slice(0, 300));
+await p.mouse.click(T.X(6), T.Y(25)); await w(p, 600); await st(p, 'click line x=6'); console.log((await titled(p)).split(' ; ').filter(t => /mm|number|Length/.test(t)).join(' ; ')); await shot(p, 'v10-line.png');
+console.log(errors); await browser.close();

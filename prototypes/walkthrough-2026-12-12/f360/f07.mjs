@@ -1,0 +1,10 @@
+import { open, see, model, shot, rclick, M, titles, under, clickTitle, text } from './my.mjs';
+import { boxO, zoomOut } from './my2.mjs';
+const { browser, p, errors } = await open('');
+await boxO(p); await M(p,'box');
+await zoomOut(p,5); await shot(p,'f07a.png');
+const dl = p.waitForEvent('download', { timeout: 15000 }).catch(e=>null);
+await p.keyboard.press('Control+s'); await p.waitForTimeout(1000);
+await shot(p,'f07b.png'); console.log(JSON.stringify(await see(p)));
+console.log(errors);
+await browser.close();

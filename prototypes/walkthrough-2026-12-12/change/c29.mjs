@@ -1,0 +1,11 @@
+import { open, st, text, titles, scr, type, save, load, shot, clickText, clickTitle, ring, rclick, clickW, under, F, rows, histOpen, rowIcon, setLen, see } from './h.mjs';
+const { browser, p, errors } = await open('');
+const T = async (tag) => { const s = await see(p); console.log(tag+' TEXT: '+s.text.replace(/ \| History \| Sketches \| Bodies/,' || ')); };
+await load(p, F); await histOpen(p);
+await p.locator('.cad-window').getByText('Fillet 5 mm',{exact:true}).first().click(); await p.waitForTimeout(600); await st(p,'lit fillet'); await shot(p,'c29b.png');
+await p.keyboard.press('Delete'); await p.waitForTimeout(2500); await st(p,'Delete key'); await T('Delete key'); await shot(p,'c29c.png');
+await p.keyboard.press('Control+z'); await p.waitForTimeout(2500); await st(p,'undo'); await T('undo');
+await histOpen(p); await p.locator('.cad-window').getByText('Extrude 15 mm',{exact:true}).first().click(); await p.waitForTimeout(600); await st(p,'lit boss'); await shot(p,'c29d.png');
+await p.keyboard.press('Delete'); await p.waitForTimeout(2500); await st(p,'Delete boss'); await T('Delete boss');
+await p.keyboard.press('Delete'); await p.waitForTimeout(2500); await st(p,'Delete boss 2'); await T('Delete boss 2');
+console.log('errors', errors); await browser.close();

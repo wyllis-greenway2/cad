@@ -1,0 +1,11 @@
+import { open, see, model, shot, rclick, titles, W, B, barText, clickTitle, clickText, type } from './h.mjs';
+import { plate, holes, cut, save, load, P } from './build.mjs';
+const { browser, p, errors } = await open('');
+await plate(p); await holes(p); await cut(p);
+console.log(await B(p)); await shot(p, 'b4a.png');
+console.log('saved', await save(p, 'plate.cad.json'));
+console.log(errors);
+await browser.close();
+const o2 = await open('');
+console.log('load', await load(o2.p, 'plate.cad.json')); console.log(await barText(o2.p)); console.log(await B(o2.p)); await shot(o2.p, 'b4b.png');
+console.log(o2.errors); await o2.browser.close();

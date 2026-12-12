@@ -1,0 +1,21 @@
+import { open, see, model, shot, rclick, clickTitle, under, profile, brief, titles, ring, px } from './h.mjs';
+const { browser, p, errors } = await open('');
+await profile(p);
+await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+// dimension inner line to Z axis: click inner line, shift-click axis, Constraints > Dimension
+await p.mouse.click(...px(10,12)); await p.waitForTimeout(500);
+console.log('sel1', await brief(p));
+await p.keyboard.down('Shift'); await p.mouse.click(700, 250); await p.keyboard.up('Shift'); await p.waitForTimeout(500);
+console.log('sel2', await brief(p));
+await ring(p, 300, 250, 'Constraints', 'Dimension'); await p.waitForTimeout(800);
+console.log('dim', await brief(p)); console.log(JSON.stringify(await see(p)));
+await shot(p, 'f07-a.png');
+await p.keyboard.type('10'); await p.keyboard.press('Enter'); await p.waitForTimeout(1000);
+console.log('typed 10', await brief(p)); console.log((await see(p)).text);
+await shot(p, 'f07-b.png');
+const s = JSON.parse(await model(p, true));
+const flat = s.project.commands.flatMap(c => c.commands || [c]);
+console.log(flat.filter(c=>c.part&&c.part.at).map(c => c.part.ref + JSON.stringify(c.part.at)).join(' '));
+console.log(JSON.stringify(flat.filter(c=>!c.part).slice(-3)));
+console.log('errors', errors);
+await browser.close();

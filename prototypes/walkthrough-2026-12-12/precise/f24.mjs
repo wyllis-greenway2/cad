@@ -1,0 +1,15 @@
+import { open, see, model, shot, rclick, clickTitle, clickExact, W, ringx, msg, slotDrawn, titles, under, sx, sy, rels, partsOf, con, drag, setB } from './b.mjs';
+const { browser, p, errors } = await open('');
+await slotDrawn(p);
+const A = [50, 36]; const free = async (l) => console.log('  DOF', l, '|', (await see(p)).text.match(/(Free[^|]*|Fully[^|]*|[^|]*ways[^|]*|[^|]*constrained[^|]*)/i)?.[0], '| msg', (await model(p)).message);
+await con(p, [[40, 35], [30, 32]], 'Tangent', A); await con(p, [[40, 35], [30, 38]], 'Tangent', A); await con(p, [[15, 35], [30, 32]], 'Tangent', A); await con(p, [[15, 35], [30, 38]], 'Tangent', A);
+await con(p, [[30, 32]], 'Horizontal', A); await free('H');
+await con(p, [[30, 32], [30, 38]], 'Dimension', A); await setB(p, 'Distance', '6'); await free('width 6');
+await con(p, [[30, 32]], 'Dimension', A); await setB(p, 'Length', '25-6'); await free('len 19');
+await shot(p, 'f24a.png');
+console.log('line top?', await under(p, sx(30), sy(38)), await under(p, sx(30), sy(32)));
+await con(p, [[30, 38], [50, 40]], 'Dimension', A); await setB(p, 'Distance', '2'); await free('to back edge 2');
+await shot(p, 'f24b.png');
+console.log((await rels(p)).slice(-6));
+console.log(errors);
+await browser.close();

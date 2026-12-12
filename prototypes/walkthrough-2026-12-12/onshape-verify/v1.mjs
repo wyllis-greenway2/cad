@@ -1,0 +1,16 @@
+import { open, see, model, shot, lines, dim10, hv, startRevolve, endRevolve, st, last, saveAs, MY, w } from './k.mjs';
+const { browser, p, errors } = await open('');
+await lines(p); await dim10(p); await hv(p);
+await shot(p, 'v1-profile.png');
+await startRevolve(p);
+let s = await see(p); console.log('REVOLVE START', s.text.slice(0, 500), JSON.stringify(s.inputs)); await shot(p, 'v1-rev0.png');
+await endRevolve(p);
+s = await see(p); console.log('AFTER REVOLVE', await st(p), '\nTEXT', s.text.slice(0, 500)); await shot(p, 'v1-rev1.png');
+await p.keyboard.type('5'); await w(p, 500);
+console.log('typed 5 inputs', JSON.stringify((await see(p)).inputs)); await shot(p, 'v1-five.png');
+await p.keyboard.press('Enter'); await w(p, 3500);
+console.log('AFTER 5', await st(p), await last(p), (await see(p)).text.slice(0, 300)); await shot(p, 'v1-after5.png');
+await p.keyboard.press('Control+Z'); await w(p, 2500); await p.keyboard.press('Escape'); await w(p, 400);
+console.log('undone', await st(p));
+console.log('saved', await saveAs(p, MY + 'fl.cad.json'));
+console.log(errors); await browser.close();

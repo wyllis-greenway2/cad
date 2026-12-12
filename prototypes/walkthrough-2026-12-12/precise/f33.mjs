@@ -1,0 +1,14 @@
+import { open, see, model, shot, rclick, clickTitle, clickExact, clickText, W, ringx, msg, pocketSketch, titles, under, sx, sy, rels, partsOf, con, drag, setB, free, save } from './b.mjs';
+const { browser, p, errors } = await open('');
+await pocketSketch(p); await rclick(p, 500, 600); await W(p, 600); await p.mouse.click(400, 700); await W(p, 500);
+await clickTitle(p, 'Exit sketch'); await W(p, 2000); await p.keyboard.press('e'); await W(p, 800); await p.mouse.click(650, 490); await W(p, 1000); await p.keyboard.type('-8'); await p.keyboard.press('Enter'); await W(p, 2500);
+console.log('cut', JSON.stringify((await model(p)).kernel));
+await p.mouse.click(32, 32); await W(p, 1000); await p.mouse.click(167, 175); await W(p, 800); await clickTitle(p, 'Edit this sketch'); await W(p, 2000); await p.mouse.click(32, 32); await W(p, 600);
+await free(p, 'sketch2');
+await p.mouse.click(400, 700); await W(p, 400); await p.mouse.click(sx(20), sy(7.14)); await W(p, 700);
+const r = await setB(p, 'Length', '36').catch(e => 'ERR ' + e.message); await W(p, 2500); const m = await model(p); console.log('len 36:', r, '|', m.message, JSON.stringify(m.kernel), 'expect', 36000-36*20*8);
+await shot(p, 'f33a.png');
+await p.mouse.click(400, 700); await W(p, 400);
+await drag(p, sx(25), sy(27.14), sx(25), sy(32)); await W(p, 2000); const m2 = await model(p); console.log('drag top line:', m2.message, JSON.stringify(m2.kernel));
+console.log(errors);
+await browser.close();

@@ -1,0 +1,17 @@
+import { open, see, model, shot, st, w, openFile, THEIR, clickText, URL } from './k.mjs';
+const { browser, ctx, p, errors } = await open('');
+await openFile(p, THEIR + 'named.cad.json'); await p.keyboard.press('Escape'); await w(p, 1500);
+console.log('A loaded', await p.title(), p.url(), (await see(p)).text.slice(0, 200), (await model(p)).history.count);
+await p.reload(); await p.waitForFunction(() => !!window.__cad, null, { timeout: 60000 }); await w(p, 3000);
+console.log('A reload', await p.title(), p.url(), (await see(p)).text.slice(0, 500), (await model(p)).history.count); await shot(p, 'v9-a.png');
+await p.getByRole('button', { name: 'Restore' }).click(); await w(p, 4000);
+console.log('A restored', (await see(p)).text.slice(0, 200), (await model(p)).history.count);
+await p.mouse.click(1368, 32); await w(p, 700); await p.getByText('Projects…').click(); await w(p, 1000);
+console.log('projects', (await see(p)).text.slice(0, 700)); await shot(p, 'v9-proj.png');
+await p.keyboard.press('Escape'); await w(p, 500);
+const t2 = await ctx.newPage(); await t2.goto(URL); await t2.waitForFunction(() => !!window.__cad, null, { timeout: 60000 }); await w(t2, 3000);
+console.log('TAB2', (await see(t2)).text.slice(0, 500)); await shot(t2, 'v9-tab2.png'); await t2.close();
+await p.bringToFront();
+await p.reload(); await p.waitForFunction(() => !!window.__cad, null, { timeout: 60000 }); await w(p, 3000);
+console.log('reload after restore', (await see(p)).text.slice(0, 400), (await model(p)).history.count);
+console.log(errors); await browser.close();

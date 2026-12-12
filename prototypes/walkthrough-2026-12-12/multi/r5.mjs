@@ -1,0 +1,26 @@
+import { open, see, model, shot, rclick, titles, W, B, barText, clickTitle, clickText, type, under } from './h.mjs';
+import { load, save, P } from './build.mjs';
+const { browser, p, errors } = await open('');
+const bs = async () => { const j = JSON.parse(await B(p)); return j.n + ' ' + j.bodies.slice(1).join(' ; ') + ' | msg=' + j.msg + ' hist=' + j.hist.commands + '/' + j.hist.cursor + ' sel=' + j.sel; };
+const hist = async () => { await p.mouse.click(32, 32); await W(p, 800); const t = await barText(p); await p.mouse.click(32, 32); await W(p, 500); return t.split('Bodies |')[1]; };
+const field = async (starts) => { const s = await see(p); const t = s.titled.find(t => t.startsWith(starts)); const m = t.match(/@(\d+),(\d+)/); return [+m[1], +m[2]]; };
+await load(p, 'pp.cad.json');
+let [px, py] = await P(p, [-30, -30, 25]);
+await p.mouse.dblclick(px, py, { delay: 90 }); await W(p, 700);
+await rclick(p, 1150, 300); await W(p, 800); await clickTitle(p, 'Repeat'); await W(p, 400); await clickTitle(p, 'Line repeat'); await W(p, 1500);
+let f = await field('Distance between copies along X (mm)'); await p.mouse.click(f[0], f[1]); await W(p, 400); await p.keyboard.press('Control+a'); await type(p, '60'); await W(p, 400);
+console.log((await see(p)).inputs); await p.keyboard.press('Tab'); await W(p, 400); console.log('after Tab focus', (await see(p)).focus, (await see(p)).inputs);
+f = await field('Copies along X:'); await p.mouse.click(f[0], f[1]); await W(p, 300); await p.keyboard.press('Control+a'); await type(p, '3'); await W(p, 600); await shot(p, 'r5a.png');
+await p.keyboard.press('Enter'); await W(p, 800); console.log('enter1', await bs(), await barText(p));
+await p.keyboard.press('Enter'); await W(p, 3000); console.log('enter2', await bs(), await barText(p)); await shot(p, 'r5b.png');
+console.log('HIST', await hist());
+// delete the original
+await p.keyboard.press('Escape'); await p.mouse.click(1250, 250); await W(p, 400);
+[px, py] = await P(p, [-30, -30, 25]); await p.mouse.dblclick(px, py, { delay: 90 }); await W(p, 700); console.log('sel', JSON.parse(await B(p)).sel);
+await p.keyboard.press('Delete'); await W(p, 2000); console.log('delete1', await bs()); console.log(await barText(p)); await shot(p, 'r5c.png');
+await p.keyboard.press('Delete'); await W(p, 2500); console.log('delete2', await bs()); console.log(await barText(p)); await shot(p, 'r5d.png');
+console.log('HIST', await hist());
+await p.keyboard.press('Control+z'); await W(p, 2500); console.log('undo', await bs(), await barText(p));
+console.log('saved', await save(p, 'rep.cad.json'));
+console.log(errors);
+await browser.close();

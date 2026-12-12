@@ -1,0 +1,22 @@
+import { open, see, model, shot, rclick, clickTitle, clickExact, W, ringx, msg, pocket, titles, under, sx, sy, rels, titlePos, drag } from './b.mjs';
+const { browser, p, errors } = await open('');
+await pocket(p);
+await p.mouse.click(650, 520); await W(p, 800); console.log(await msg(p));
+await ringx(p, 650, 520, 'Sketch', 'Circle'); await W(p, 1800);
+console.log(JSON.stringify((await model(p)).camera)); await shot(p, 'f12a.png');
+console.log(await msg(p));
+// hover around the pocket centre: do hints appear?
+await p.mouse.move(sx(24), sy(19), {steps:4}); await W(p, 600); 
+let m = JSON.parse(await model(p, true)); console.log('tool', JSON.stringify(m.tool));
+await p.mouse.move(sx(25), sy(20), {steps:4}); await W(p, 800); await shot(p, 'f12b.png');
+m = JSON.parse(await model(p, true)); console.log('tool', JSON.stringify(m.tool));
+await p.mouse.click(sx(25), sy(20)); await W(p, 400);
+await p.mouse.move(sx(29), sy(22), {steps:4}); await W(p, 500);
+console.log(JSON.stringify(await see(p)).slice(0,2200));
+await shot(p, 'f12c.png');
+await p.keyboard.type('12'); await p.keyboard.press('Enter'); await W(p, 1000);
+await shot(p, 'f12d.png');
+console.log((await rels(p)).slice(-4));
+m = JSON.parse(await model(p, true)); const parts = []; const walk = c => { if (c.type === 'batch') c.commands.forEach(walk); else if (c.type === 'addPart' && c.part.sketch==='k_003') parts.push(JSON.stringify(c.part)); }; m.project.commands.forEach(walk); console.log(parts);
+console.log(errors);
+await browser.close();

@@ -1,0 +1,11 @@
+import { open, see, model, shot, rclick, M, titles, under, clickTitle, text, drag, clickText } from './my.mjs';
+import { load, saveAs, zoomOut, iso } from './my2.mjs';
+const D='/home/user/cad/prototypes/walkthrough-2026-12-12/f360/';
+const { browser, p, errors } = await open('');
+await load(p, D+'s6.cad.json'); 
+await zoomOut(p,4); await iso(p);
+await clickTitle(p,'Settings and options'); await p.waitForTimeout(500);
+await clickText(p,'Settings'); await p.waitForTimeout(500); await shot(p,'f30a.png'); console.log((await see(p)).text);
+await clickText(p,'Parameters'); await p.waitForTimeout(800);
+await shot(p,'f30b.png'); let s = await see(p); console.log(s.text); console.log(s.inputs.join('\n')); console.log(s.titled.slice(0,12).join('\n'));
+await browser.close();

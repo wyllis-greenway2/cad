@@ -1,0 +1,16 @@
+import { open, see, model, shot, rclick, M, titles, under, clickTitle, text } from './my.mjs';
+import { load, saveAs, zoomOut, iso } from './my2.mjs';
+const D='/home/user/cad/prototypes/walkthrough-2026-12-12/f360/';
+const { browser, p, errors } = await open('');
+await load(p, D+'s6.cad.json'); 
+await zoomOut(p,4); await iso(p);
+console.log(await under(p,683,328));
+await p.mouse.click(683,328); await p.waitForTimeout(400); await M(p,'boss wall'); await shot(p,'f24a.png');
+await rclick(p,400,600); await p.waitForTimeout(500); await clickTitle(p,'Repeat'); await clickTitle(p,'Line repeat'); await p.waitForTimeout(1000);
+await M(p,'line repeat'); await shot(p,'f24b.png'); let s = await see(p); console.log(s.text); console.log(s.titled.slice(0,10).join('\n')); console.log(s.inputs.join('\n'));
+await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+await p.mouse.click(400,650); await p.waitForTimeout(300);
+await p.mouse.click(683,328); await p.waitForTimeout(400);
+await rclick(p,400,600); await p.waitForTimeout(500); await clickTitle(p,'Repeat'); await clickTitle(p,'Mirror copy'); await p.waitForTimeout(1000);
+await M(p,'mirror'); await shot(p,'f24c.png'); s = await see(p); console.log(s.text); console.log(s.titled.slice(0,10).join('\n'));
+await browser.close();

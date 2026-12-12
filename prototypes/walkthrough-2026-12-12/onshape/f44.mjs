@@ -1,0 +1,15 @@
+import { open, see, model, shot, brief, load, save, DL, titles, under, S, ring } from './h.mjs';
+const { browser, p, errors } = await open('');
+await load(p, DL + 'two-holes.cad.json');
+await p.keyboard.press('x'); await p.waitForTimeout(1500);
+console.log(JSON.stringify((await model(p)).camera));
+await shot(p, 'f44-a.png');
+const gy = 450 + 11.5*S;
+console.log('under gasket', await under(p, 900, gy));
+await p.mouse.dblclick(900, gy); await p.waitForTimeout(800);
+console.log('dbl', JSON.stringify((await model(p)).selection), (await see(p)).text);
+await p.keyboard.press('m'); await p.waitForTimeout(800);
+let s = await see(p); console.log('m', s.text, JSON.stringify(s.inputs), (await model(p)).message); console.log(s.titled.slice(0,8));
+await shot(p, 'f44-b.png');
+console.log('errors', errors);
+await browser.close();

@@ -1,0 +1,13 @@
+import { open, see, model, shot, flange, holes6, finish, brief, save, load } from './h.mjs';
+const { browser, p, errors } = await open('');
+await flange(p); await holes6(p); await finish(p);
+console.log(await save(p, 'flange.cad.json'));
+console.log((await see(p)).text);
+console.log('errors', errors);
+await browser.close();
+const o = await open('');
+await load(o.p, '/home/user/cad/prototypes/walkthrough-2026-12-12/onshape/dl/flange.cad.json');
+console.log(await brief(o.p), (await see(o.p)).text, await o.p.title());
+await shot(o.p, 'f37-a.png');
+console.log('errors', o.errors);
+await o.browser.close();

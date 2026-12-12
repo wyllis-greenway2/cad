@@ -1,0 +1,5 @@
+import { open, see, model, under, shot, rclick, drag, clickTitle, clickText } from '../lib.mjs';
+export { open, see, model, under, shot, rclick, drag, clickTitle, clickText };
+export const st = async (p, l) => { const m = await model(p); console.log(l, '| cam', JSON.stringify(m.camera), '| sel', JSON.stringify(m.selection)?.slice(0,300), '| tool', JSON.stringify(m.tool), '| op', JSON.stringify(m.op)?.slice(0,200), '| msg', JSON.stringify(m.message), '| steps', m.history.count, m.history.cursor, m.history.steps.join(','), '| vol', m.kernel?.volume, 'bbox', JSON.stringify(m.kernel?.bbox), 'f/e', m.kernel?.faces, m.kernel?.edges, 'kerr', JSON.stringify(m.kernel?.errors)); return m; };
+export const txt = async (p, l='') => { const s = await see(p); console.log(l, 'TEXT:', s.text, '\n  TITLED:', s.titled.join(' ; '), '\n  INPUTS:', s.inputs.join(' ; '), 'focus', s.focus); return s; };
+export const type = async (p, s) => { for (const ch of s) { await p.keyboard.press(ch === ' ' ? 'Space' : ch); await p.waitForTimeout(60); } };

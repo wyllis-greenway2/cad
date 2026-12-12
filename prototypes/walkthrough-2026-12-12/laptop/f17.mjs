@@ -1,0 +1,10 @@
+import { see, model, shot, M } from './my.mjs'; import { openTouch, T } from './touch.mjs';
+const { browser, p, errors, cdp } = await openTouch('');
+const t = T(cdp, p); const vp = p.viewportSize(); console.log(vp, await p.evaluate(()=>({coarse: matchMedia('(pointer: coarse)').matches, dpr: devicePixelRatio})));
+await shot(p,'f17a.png'); console.log(JSON.stringify(await see(p)));
+await t.long(500, 700); await shot(p,'f17b.png'); 
+const sizes = await p.evaluate(()=>[...document.querySelectorAll('[title]')].map(e=>{const r=e.getBoundingClientRect(); return r.width>0? e.title.slice(0,18)+':'+Math.round(r.width)+'x'+Math.round(r.height):null}).filter(Boolean)); console.log(JSON.stringify(sizes));
+console.log('Sketch', await t.tapTitle('Sketch')); await shot(p,'f17c.png');
+console.log('Rect', await t.tapTitle('Rectangle')); await p.waitForTimeout(800); await shot(p,'f17d.png'); await M(p,'rect tool'); console.log(JSON.stringify(await see(p)));
+await t.tap(vp.width/2, vp.height/2); await p.waitForTimeout(500); await shot(p,'f17e.png'); await M(p,'first tap'); console.log(JSON.stringify(await see(p)));
+console.log(errors); await browser.close();

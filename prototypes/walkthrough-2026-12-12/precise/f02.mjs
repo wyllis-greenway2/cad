@@ -1,0 +1,14 @@
+import { open, see, model, shot, rclick, clickTitle } from '../lib.mjs';
+const { browser, p, errors } = await open('');
+await rclick(p, 1000, 300); await p.waitForTimeout(800);
+await shot(p, 'f02a.png');
+console.log(JSON.stringify((await see(p)).titled));
+await clickTitle(p, 'Sketch'); await p.waitForTimeout(600);
+await shot(p, 'f02b.png');
+console.log(JSON.stringify((await see(p)).titled));
+await clickTitle(p, 'Rectangle'); await p.waitForTimeout(1500);
+await shot(p, 'f02c.png');
+console.log(JSON.stringify(await see(p)));
+console.log(JSON.stringify(await model(p)));
+console.log(errors);
+await browser.close();

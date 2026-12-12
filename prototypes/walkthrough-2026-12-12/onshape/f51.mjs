@@ -1,0 +1,22 @@
+import { open, see, model, shot, brief, load, save, DL, titles, under, S, ring, dbl } from './h.mjs';
+const { browser, p, errors } = await open('');
+await load(p, DL + 'named.cad.json');
+console.log('loaded', (await see(p)).text, JSON.stringify((await model(p)).camera));
+await shot(p, 'f51-0.png');
+await p.keyboard.press('z'); await p.waitForTimeout(1500);
+if ((await model(p)).camera.el < 0) { await p.keyboard.press('z'); await p.waitForTimeout(1500); }
+const r1 = 700 + 38.5*S, r2 = 700 - 38.5*S;
+console.log('under rim', await under(p, r1, 450));
+await p.mouse.click(r1, 450); await p.waitForTimeout(600);
+let s = await see(p); console.log('edge click:', s.text, JSON.stringify(s.inputs));
+await shot(p, 'f51-a.png');
+await p.keyboard.press('Escape'); await p.waitForTimeout(300); await p.mouse.click(150, 820); await p.waitForTimeout(300);
+await ring(p, 150, 300, 'View', 'Tape measure'); await p.waitForTimeout(1000);
+s = await see(p); console.log('measure open:', s.text.slice(0,900));
+await shot(p, 'f51-b.png');
+await p.mouse.click(r1, 450); await p.waitForTimeout(800);
+await p.keyboard.down('Shift'); await p.mouse.click(r2, 450); await p.keyboard.up('Shift'); await p.waitForTimeout(1200);
+s = await see(p); console.log('two rims:', s.text.slice(0,1500));
+await shot(p, 'f51-c.png');
+console.log('errors', errors);
+await browser.close();

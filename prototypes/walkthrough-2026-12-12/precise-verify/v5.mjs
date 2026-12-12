@@ -1,0 +1,17 @@
+import { open, see, model, under, shot, ring, type, st, rels, tclick, bubble, shiftClick, pocket, rclick, W } from './h.mjs';
+const mode = process.argv[2];
+const { browser, p, errors } = await open('');
+await pocket(p); await st(p, 'pocket');
+await p.mouse.click(650, 520); await W(p, 800); await st(p, 'floor sel'); await ring(p, 650, 520, 'Sketch', 'Circle'); await W(p, 1500);
+await p.mouse.click(916, 274); await W(p, 400); await p.mouse.move(960, 290, { steps: 4 }); await W(p, 400); await type(p, '12 Enter'); await W(p, 900);
+await rclick(p, 400, 650); await W(p, 600); await p.mouse.click(400, 700); await W(p, 600);
+await st(p, 'circle drawn'); console.log((await see(p)).text.slice(0, 200)); await shot(p, 'v5a_' + mode + '.png');
+const at = mode === 'out' ? [400, 650] : [1053, 323];
+console.log('under ring point', await under(p, at[0], at[1]));
+await rclick(p, at[0], at[1]); await W(p, 700); await tclick(p, 'Sketch'); await W(p, 300); await tclick(p, 'Line'); await W(p, 300); console.log('bar:', (await see(p)).text.slice(0, 200), '| msg', (await model(p)).message); await W(p, 800);
+console.log('bar later:', (await see(p)).text.slice(0, 200));
+await p.mouse.click(798, 352); await W(p, 500); await p.mouse.move(1000, 200, { steps: 5 }); await p.mouse.click(1092, 156); await W(p, 900);
+await st(p, 'line drawn'); await shot(p, 'v5b_' + mode + '.png');
+console.log((await rels(p)).filter(r => /^P:/.test(r)).slice(-8));
+await p.keyboard.press('Escape'); await W(p, 300); await p.mouse.click(32, 32); await W(p, 1000); console.log((await see(p)).text.slice(0, 300));
+await browser.close();

@@ -1,0 +1,14 @@
+import { open, see, model, shot, rclick, clickTitle, clickExact, W, ringx, msg, holeCentred, titles, under, sx, sy, rels, titlePos, drag, sel, partsOf, con, solved } from './b.mjs';
+const { browser, p, errors } = await open('');
+await holeCentred(p);
+await clickTitle(p, 'Exit sketch'); await W(p, 2000);
+await shot(p, 'f18a.png');
+console.log('under circle', await under(p, 650, 520), await under(p, 640, 500));
+await p.mouse.click(640, 500); await W(p, 800); console.log(await msg(p)); console.log((await see(p)).text);
+await shot(p, 'f18b.png');
+await p.keyboard.type('-7'); await W(p, 800); await shot(p, 'f18c.png'); console.log(await msg(p));
+await p.keyboard.press('Enter'); await W(p, 2500);
+console.log(await msg(p)); console.log((await see(p)).text); await shot(p, 'f18d.png');
+console.log('expect', 31200 - Math.PI*36*7);
+console.log(errors);
+await browser.close();

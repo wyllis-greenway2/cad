@@ -1,0 +1,24 @@
+import { open, see, model, shot, rclick, M, titles, under, clickTitle, text } from './my.mjs';
+import { load, saveAs } from './my2.mjs';
+import { circleOnFloor, dim } from './stage4.mjs';
+const D='/home/user/cad/prototypes/walkthrough-2026-12-12/f360/';
+const parts = (p)=>p.evaluate(()=>{const out=[]; const walk=(c)=>{ if(c.type==='batch') c.commands.forEach(walk); else if(c.type==='addPart'&&c.part.sketch) out.push([c.part.ref,c.part.kind,c.part.at||c.part.radius]); }; window.__cad.snapshot().project.commands.forEach(walk); return JSON.stringify(out)});
+const st = (p)=>p.evaluate(()=>{const s=window.__cad.snapshot(); return JSON.stringify(Object.keys(s.project))});
+const { browser, p, errors } = await open('');
+await load(p, D+'s3.cad.json'); await circleOnFloor(p);
+await dim(p,639,300,6);
+await shot(p,'f18a.png');
+// where is the centre now? it moved right by ~0.9mm: 700 -> ~711
+console.log(await under(p,711,410));
+await p.mouse.click(1000,700); await p.waitForTimeout(300);
+await p.mouse.click(711,410); await p.waitForTimeout(300); await M(p,'c');
+await p.keyboard.down('Shift'); await p.mouse.click(800,470); await p.keyboard.up('Shift'); await p.waitForTimeout(300); await M(p,'c+bottom');
+await rclick(p,900,300); await p.waitForTimeout(500); await clickTitle(p,'Constraints'); await clickTitle(p,'Dimension'); await p.waitForTimeout(700);
+await clickTitle(p,'Type a new number'); await p.waitForTimeout(400);
+await p.keyboard.press('Control+a'); await p.keyboard.type('6'); await p.keyboard.press('Enter'); await p.waitForTimeout(900);
+await shot(p,'f18b.png'); await M(p,'2 dims');
+console.log(await st(p));
+console.log(await p.evaluate(()=>JSON.stringify(window.__cad.snapshot().project).slice(0,300)));
+console.log(await saveAs(p, D+'s4.cad.json','enc4'));
+console.log(errors);
+await browser.close();

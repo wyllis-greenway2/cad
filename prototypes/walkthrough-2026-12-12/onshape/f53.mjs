@@ -1,0 +1,20 @@
+import { open, see, model, shot, brief, load, save, DL, titles, under, S, ring, dbl, drag } from './h.mjs';
+const { browser, p, errors } = await open('');
+await load(p, DL + 'asm.cad.json');
+await p.keyboard.press('Escape');
+await drag(p, 1000, 640, 900, 700, {button:'right'}); await p.waitForTimeout(1200);
+await p.mouse.move(700, 400); await p.mouse.wheel(0, 400); await p.waitForTimeout(1000);
+await ring(p, 150, 200, 'View', 'Cross section'); await p.waitForTimeout(1500);
+await p.mouse.move(400, 700, {steps:4}); await p.waitForTimeout(2500);
+let s = await see(p); console.log('1:', s.text); console.log(s.titled.slice(0,6));
+await shot(p, 'f53-a.png');
+await p.keyboard.press('Escape'); await p.waitForTimeout(800);
+s = await see(p); console.log('after esc:', s.text); console.log(s.titled.slice(0,6)); console.log(JSON.stringify((await model(p)).selection));
+await shot(p, 'f53-b.png');
+await p.mouse.click(400, 760); await p.waitForTimeout(800);
+s = await see(p); console.log('after blank click:', s.text); console.log(s.titled.slice(0,6));
+await shot(p, 'f53-c.png');
+// typed number moves plane?
+console.log('h', (await model(p)).history.count);
+console.log('errors', errors);
+await browser.close();

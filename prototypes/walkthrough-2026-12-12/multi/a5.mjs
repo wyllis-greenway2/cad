@@ -1,0 +1,14 @@
+import { open, see, model, shot, rclick, titles, W, B, barText, clickTitle, clickText, type, under } from './h.mjs';
+import { load, P } from './build.mjs';
+const { browser, p, errors } = await open('');
+const offers = () => p.evaluate(() => [...document.querySelectorAll('[data-guide-offer]')].map(e => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return `${e.dataset.guideOffer}|${e.title}|${e.textContent}|@${Math.round(r.x + r.width / 2)},${Math.round(r.y + r.height / 2)} ${Math.round(r.width)}x${Math.round(r.height)} op=${s.opacity} vis=${s.visibility} disp=${s.display}`; }).join('\n'));
+await load(p, 'pp.cad.json');
+let [px, py] = await P(p, [-30, -30, 20]); let [hx, hy] = await P(p, [20, 30, 8]);
+await p.mouse.click(px, py); await W(p);
+await p.keyboard.down('Shift'); await p.mouse.click(hx, hy - 3); await p.keyboard.up('Shift'); await W(p, 800);
+console.log(await offers());
+await p.getByText('Same axis').first().click(); await W(p, 300); console.log('--300ms\n' + await offers());
+await W(p, 2000); console.log('--2s\n' + await offers());
+await p.mouse.move(600, 700); await W(p, 800); console.log('--moved away\n' + await offers()); await shot(p, 'a5a.png');
+console.log(errors);
+await browser.close();

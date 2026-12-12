@@ -1,0 +1,14 @@
+import { open, see, model, shot, rclick, titles, W, B, barText, clickTitle, clickText, type, under } from './h.mjs';
+import { load, save, P } from './build.mjs';
+const { browser, p, errors } = await open('?demo=box');
+const bs = async () => { const j = JSON.parse(await B(p)); return j.n + ' ' + j.bodies.map(b => b.replace(/b\/x_s_0?/, '#').replace('/o{}', '')).join(' ; ') + ' | msg=' + j.msg + ' hist=' + j.hist.commands + '/' + j.hist.cursor + ' sel=' + j.sel; };
+const hist = async () => { await p.mouse.click(32, 32); await W(p, 800); const t = await barText(p); await p.mouse.click(32, 32); await W(p, 500); return t.split('Bodies |')[1]; };
+await p.mouse.move(700, 450); await p.mouse.wheel(0, 700); await W(p, 900);
+let [x, y] = await P(p, [0, 0, 20]); await p.mouse.dblclick(x, y, { delay: 90 }); await W(p, 700);
+await p.keyboard.press('Control+c'); await W(p, 500); console.log('copy:', await barText(p));
+await p.keyboard.press('Control+v'); await W(p, 2500); console.log('paste1:', await bs());
+await p.keyboard.press('Control+v'); await W(p, 2500); console.log('paste2:', await bs());
+await p.keyboard.press('Control+v'); await W(p, 2500); console.log('paste3:', await bs()); await shot(p, 'k1a.png');
+console.log('HIST', await hist());
+console.log(errors);
+await browser.close();

@@ -1,0 +1,12 @@
+import { open, see, model, shot, rclick, titles, W, B, barText, clickTitle, clickText, type, under } from './h.mjs';
+import { load, save, P } from './build.mjs';
+const { browser, p, errors } = await open('');
+const offers = () => p.evaluate(() => [...document.querySelectorAll('[data-guide-offer]')].map(e => { const r = e.getBoundingClientRect(); return `${e.dataset.guideOffer.slice(0,30)}|${e.title.slice(0,70)}|${e.textContent}|@${Math.round(r.x + r.width / 2)},${Math.round(r.y + r.height / 2)}`; }).join('\n'));
+await load(p, 'asm3.cad.json');
+let [bx, by] = await P(p, [50, -34, 8]); let [tx, ty] = await P(p, [20, 30, 48]);
+await rclick(p, 1200, 250); await W(p, 700); await clickTitle(p, 'Move'); await W(p, 400); await clickTitle(p, 'Align'); await W(p, 900);
+console.log('1', await barText(p)); console.log((await titles(p)).slice(0, 600)); await shot(p, 'd2a.png');
+await p.mouse.click(bx, by); await W(p, 900); console.log('2', await barText(p), JSON.parse(await B(p)).sel); await shot(p, 'd2b.png');
+await p.mouse.click(tx, ty); await W(p, 1200); console.log('3', await barText(p), JSON.parse(await B(p)).sel); console.log(await offers()); console.log((await titles(p)).slice(0, 900)); await shot(p, 'd2c.png');
+console.log(errors);
+await browser.close();

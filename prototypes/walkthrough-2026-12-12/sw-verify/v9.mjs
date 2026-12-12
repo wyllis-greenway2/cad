@@ -1,0 +1,12 @@
+import { open, shot, drag, cam, bar, st, w, model, see, ring, rclick, keys, titled, under, cmds, clickExact, load, SW } from './h.mjs';
+const { browser, p, errors } = await open('');
+await load(p, SW + 'bracket3.cad.json'); await st(p, 'loaded'); await shot(p, 'v9-loaded.png');
+await clickExact(p, 'History'); await w(p, 800); await shot(p, 'v9-hist.png');
+const rows = () => p.evaluate(() => [...document.querySelectorAll('*')].filter(e => e.children.length === 0 && /^(Sketch \d|Extrude|Body \d|Fillet)/.test(e.textContent.trim())).map(e => { const r = e.getBoundingClientRect(); return e.textContent.trim() + '@' + Math.round(r.y + r.height / 2); }).join(' ; '));
+console.log(await rows());
+console.log(await p.evaluate(() => { const e = [...document.querySelectorAll('*')].find(e => e.children.length === 0 && /^Sketch 1$/.test(e.textContent.trim())); let n = e; const out = []; while (n && n !== document.body) { const s = getComputedStyle(n); const r = n.getBoundingClientRect(); if (/auto|scroll/.test(s.overflowY)) out.push(n.className + ' overflowY=' + s.overflowY + ' h=' + Math.round(r.height) + ' bottom=' + Math.round(r.bottom) + ' scrollH=' + n.scrollHeight + ' maxH=' + s.maxHeight); n = n.parentElement; } return out.join(' | '); }));
+await p.mouse.move(167, 223); await w(p, 400); await p.mouse.click(258, 223); await w(p, 1800); await st(p, 'pencil Extrude 34'); await shot(p, 'v9-edit.png'); console.log((await see(p)).inputs.join(' ; ')); console.log(await rows());
+console.log((await titled(p)).split(' ; ').filter(t => /^ ?@|mm|Size|number|step|-\d/.test(t)).join(' ; '));
+await keys(p, '44'); await w(p, 600); await shot(p, 'v9-typed.png'); console.log((await see(p)).inputs.join(' ; '));
+await p.keyboard.press('Enter'); await w(p, 6000); await st(p, 'after 44'); console.log(await rows()); await shot(p, 'v9-after.png');
+console.log(errors); await browser.close();

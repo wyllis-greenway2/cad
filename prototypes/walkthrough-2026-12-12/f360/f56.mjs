@@ -1,0 +1,13 @@
+import { open, see, model, shot, rclick, M, titles, under, clickTitle, text, drag, clickText } from './my.mjs';
+import { load } from './my2.mjs';
+const D='/home/user/cad/prototypes/walkthrough-2026-12-12/f360/';
+const o = await open(''); const p = o.p;
+await load(p, D+'s12.cad.json');
+await clickTitle(p,'History'); await p.waitForTimeout(600);
+await p.mouse.click(120,176); await p.waitForTimeout(500); await clickTitle(p,'Take this step out'); await p.waitForTimeout(900);
+console.log('trash1:', (await model(p)).message, (await titles(p)).filter(x=>/Take|again/i.test(x))); await shot(p,'f56a.png');
+const t = (await titles(p)).find(x=>/again|Take this/i.test(x)); const m=t.match(/@(\d+),(\d+)/); await p.mouse.click(+m[1],+m[2]); await p.waitForTimeout(4000);
+await M(p,'hollow deleted'); console.log((await see(p)).text.slice(0,500)); await shot(p,'f56b.png');
+await p.keyboard.press('Control+z'); await p.waitForTimeout(3500); await M(p,'undo');
+console.log(o.errors);
+await o.browser.close();

@@ -1,0 +1,11 @@
+import { open, shot, drag, cam, bar, st, w, model, see, ring, rclick, keys, titled, under, cmds, clickExact, load, SW } from './h.mjs';
+const { browser, p, errors } = await open('?demo=box');
+await p.mouse.move(700, 450); await p.mouse.wheel(0, 600); await w(p, 500); await drag(p, 300, 700, 400, 650, { button: 'middle' }); await cam(p, 'moved');
+await p.keyboard.press('Home'); await w(p, 1200); await cam(p, 'Home key');
+await drag(p, 200, 700, 300, 650); await w(p, 400); await cam(p, 'left drag empty'); await st(p, 'left drag');
+await p.keyboard.press('Home'); await w(p, 1200);
+const box = async (x1, y1, x2, y2, l) => { await p.mouse.move(x1, y1); await p.mouse.down(); await w(p, 800); await p.mouse.move(x2, y2, { steps: 15 }); await w(p, 200); await shot(p, 'v12-box-' + l + '.png'); await p.mouse.up(); await w(p, 600); const m = await model(p); console.log(l, m.selection.length, JSON.stringify(m.selection).slice(0, 300)); await cam(p, l); await p.keyboard.press('Escape'); await w(p, 300); };
+await box(450, 250, 950, 650, 'L2R'); await box(950, 650, 450, 250, 'R2L');
+await p.keyboard.press('Control+s'); await w(p, 1000); await shot(p, 'v12-save.png'); console.log((await see(p)).inputs.join(' ; ')); await bar(p, 'save');
+console.log(await p.evaluate(() => [...document.querySelectorAll('*')].filter(e => e.children.length === 0 && /not offered/.test(e.textContent)).map(e => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return JSON.stringify(e.textContent) + ' w=' + Math.round(r.width) + ' scrollW=' + e.scrollWidth + ' overflow=' + s.overflow + ' ws=' + s.whiteSpace + ' h=' + Math.round(r.height) + ' scrollH=' + e.scrollHeight; })));
+console.log(errors); await browser.close();

@@ -1,0 +1,13 @@
+import { open, see, model, shot, flange, hole, brief, titles, drag, under, ring, S, clickExact } from './h.mjs';
+const { browser, p, errors } = await open('');
+await flange(p); await hole(p, false);
+await ring(p, 200, 300, 'Repeat', 'Round repeat'); await p.waitForTimeout(1200);
+await p.mouse.click(1264, 450); await p.waitForTimeout(800);
+console.log('orb click', (await see(p)).text, JSON.stringify((await see(p)).inputs), (await model(p)).message);
+await shot(p, 'f32-a.png');
+await p.mouse.click(700, 450); await p.waitForTimeout(800);
+console.log('origin click', (await see(p)).text, JSON.stringify((await see(p)).inputs), (await model(p)).message, JSON.stringify((await model(p)).selection));
+await shot(p, 'f32-b.png');
+const inp = (await see(p)).inputs; console.log(inp);
+console.log('errors', errors);
+await browser.close();

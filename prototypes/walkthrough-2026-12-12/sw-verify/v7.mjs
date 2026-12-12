@@ -1,0 +1,13 @@
+import { open, shot, drag, cam, bar, st, w, model, see, ring, rclick, keys, titled, under, cmds, clickExact, load } from './h.mjs';
+import { top, rels } from './b.mjs';
+const { browser, p, errors } = await open('');
+await load(p, '/home/user/cad/prototypes/walkthrough-2026-12-12/sw-verify/holes1.cad.json');
+await clickExact(p, 'History'); await w(p, 800);
+await p.mouse.move(167, 319); await w(p, 400); console.log((await titled(p)).split(' ; ').filter(t => /@2\d\d,3\d\d/.test(t)).join(' ; '));
+await p.mouse.click(258, 319); await w(p, 1500); await bar(p, 'pencil sketch 4'); await cam(p, 'cam');
+const T = await top(p);
+await p.mouse.click(1000, 750); await w(p, 400); await bar(p, 'blank'); await shot(p, 'v7-open.png');
+await drag(p, T.X(68), T.Y(12), T.X(60), T.Y(20)); await w(p, 800); await bar(p, 'drag'); await st(p, 'drag'); await shot(p, 'v7-drag.png');
+await p.mouse.click(1000, 750); await w(p, 600); await bar(p, 'blank2'); await shot(p, 'v7-blank2.png');
+await clickExact(p, 'Exit sketch'); await w(p, 1500); await bar(p, 'exit'); await shot(p, 'v7-exit.png'); console.log(await titled(p));
+console.log(errors); await browser.close();

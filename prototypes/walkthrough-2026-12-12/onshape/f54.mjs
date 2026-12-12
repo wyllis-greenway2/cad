@@ -1,0 +1,17 @@
+import { open, see, model, shot, brief, load, save, DL, titles, under, S, ring, dbl, drag } from './h.mjs';
+const { browser, p, errors } = await open('');
+await load(p, DL + 'asm.cad.json');
+await p.keyboard.press('Escape');
+await drag(p, 1000, 640, 900, 700, {button:'right'}); await p.waitForTimeout(1200);
+await p.mouse.move(700, 400); await p.mouse.wheel(0, 400); await p.waitForTimeout(1000);
+await ring(p, 150, 200, 'View', 'Cross section'); await p.waitForTimeout(1500);
+await p.mouse.move(400, 700, {steps:4}); await p.waitForTimeout(6000);
+let s = await see(p); console.log('after 6s:', s.text); console.log(s.titled);
+await shot(p, 'f54-a.png');
+await p.keyboard.press('Escape'); await p.waitForTimeout(800);
+await ring(p, 150, 200, 'View'); await p.waitForTimeout(600);
+console.log('view ring:', (await titles(p)).filter(t => /section|cut/i.test(t)));
+await p.mouse.click(918-850+150-0, 224-300+200); await p.waitForTimeout(100);
+await p.keyboard.press('Escape');
+console.log('errors', errors);
+await browser.close();

@@ -1,0 +1,10 @@
+import { open, see, model, under, shot, ring, type, st, rels, tclick, block, W } from './h.mjs';
+import { drag } from '../lib.mjs';
+const { browser, p, errors } = await open('');
+await block(p);
+await p.mouse.click(32, 32); await W(p, 1000); await p.mouse.click(167, 79); await W(p, 800); await tclick(p, 'Edit this sketch', false); await W(p, 2500); await p.mouse.click(32, 32); await W(p, 800);
+await p.mouse.click(400, 800); await W(p, 500);
+let hit = [700, 580]; console.log(await under(p, 700, 580));
+console.log('side at', hit); await shot(p, 'v7a.png');
+await drag(p, hit[0], hit[1], hit[0] - 40, hit[1] + 40); await W(p, 2500); await st(p, 'dragged'); console.log((await see(p)).text.slice(0, 200)); await shot(p, 'v7b.png');
+await browser.close();

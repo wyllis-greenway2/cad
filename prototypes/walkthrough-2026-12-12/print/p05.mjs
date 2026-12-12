@@ -1,0 +1,13 @@
+import { open, see, model, shot, rclick, drag, clickText, clickTitle } from '../lib.mjs';
+const { browser, p, errors } = await open('');
+await p.mouse.click(1368, 32); await p.waitForTimeout(500);
+await clickText(p, 'Open tutorial'); await p.waitForTimeout(1000);
+await p.mouse.click(621, 260); await p.waitForTimeout(2500);
+const title = async()=> (await see(p)).text.split(' | ').slice(3,5).join(' :: ');
+const log = async(n)=>{ await p.waitForTimeout(2500); await shot(p, `p05_${n}.png`); console.log(n, '=>', await title(), '| tool', (await model(p)).tool, 'op', JSON.stringify((await model(p)).op)?.slice(0,80)); };
+await drag(p, 300, 300, 400, 330); await log('orbit');
+await drag(p, 300, 300, 350, 320, {button:'middle'}); await log('pan');
+await p.mouse.move(700,450); await p.mouse.wheel(0,-200); await log('zoom');
+const s = await see(p); console.log(s.titled.join(' ; '));
+console.log(await p.evaluate(()=>JSON.stringify(window.__cad.snapshot().camera)));
+await browser.close();

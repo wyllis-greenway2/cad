@@ -1,0 +1,14 @@
+import { open, see, model, shot, rclick, titles, W, B, barText, clickTitle, clickText, type, under } from './h.mjs';
+import { load, P } from './build.mjs';
+const { browser, p, errors } = await open('');
+await load(p, 'pp.cad.json');
+let [px, py] = await P(p, [-30, -30, 20]); let [hx, hy] = await P(p, [20, 30, 8]);
+await p.mouse.click(px, py); await W(p);
+await p.keyboard.down('Shift'); await p.mouse.click(hx, hy - 3); await p.keyboard.up('Shift'); await W(p, 800);
+await p.getByText('Same axis').first().click(); await W(p, 2000);
+await p.screenshot({ path: 'a3crop.png', clip: { x: 700, y: 420, width: 200, height: 120 } });
+const all = await p.evaluate(() => [...document.querySelectorAll('*')].filter(e => { const r = e.getBoundingClientRect(); return r.x > 700 && r.x < 860 && r.y > 430 && r.y < 520 && r.width < 80 && r.width > 0; }).map(e => e.tagName + ':' + (e.title || '') + ':' + e.textContent.slice(0, 20) + '@' + Math.round(e.getBoundingClientRect().x) + ',' + Math.round(e.getBoundingClientRect().y) + ' ' + Math.round(e.getBoundingClientRect().width)));
+console.log(all);
+await clickTitle(p, '4 more'); await W(p, 800); await shot(p, 'a3b.png'); console.log(await titles(p)); console.log(await barText(p));
+console.log(errors);
+await browser.close();

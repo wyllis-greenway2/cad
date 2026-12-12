@@ -1,0 +1,17 @@
+import { open, see, model, shot, brief, load, save, DL, titles, under, S, ring } from './h.mjs';
+const { browser, p, errors } = await open('');
+await load(p, DL + 'asm.cad.json');
+await p.mouse.click(32, 32); await p.waitForTimeout(1000);
+await p.getByText('Bodies', {exact:true}).click(); await p.waitForTimeout(800);
+await p.mouse.dblclick(119, 79); await p.waitForTimeout(800);
+const foc = () => p.evaluate(() => { const a = document.activeElement; return a.tagName + ' ce=' + a.isContentEditable + ' text=' + (a.innerText||a.value||'').slice(0,40); });
+console.log('focus after dbl', await foc());
+await shot(p, 'f49-a.png');
+await p.keyboard.type('Flange', {delay: 80}); await p.waitForTimeout(500);
+console.log('after typing', await foc(), (await see(p)).text.slice(0,200), 'tool', JSON.stringify((await model(p)).tool));
+await shot(p, 'f49-b.png');
+await p.keyboard.press('Enter'); await p.waitForTimeout(700);
+console.log('after enter', await foc(), (await see(p)).text.slice(0,200));
+const sn = JSON.parse(await model(p, true)); console.log(JSON.stringify(sn.project.commands.slice(-2)).slice(0,400));
+console.log('errors', errors);
+await browser.close();

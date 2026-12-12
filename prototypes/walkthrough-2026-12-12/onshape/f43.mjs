@@ -1,0 +1,14 @@
+import { open, see, model, shot, brief, load, save, DL, titles, under, S, ring, holes6b } from './h.mjs';
+const { browser, p, errors } = await open('');
+await load(p, DL + 'two.cad.json');
+console.log(await brief(p));
+await holes6b(p, '', true);
+console.log(JSON.stringify((await model(p)).selection), (await see(p)).text);
+await shot(p, 'f43-a.png');
+await p.keyboard.type('-3'); await p.keyboard.press('Enter'); await p.waitForTimeout(4000);
+console.log(await brief(p), (await see(p)).text);
+const sn = JSON.parse(await model(p, true)); console.log(JSON.stringify(sn.project.commands.slice(-1)).slice(0,300), JSON.stringify(sn.scene.partsByKind));
+await shot(p, 'f43-b.png');
+console.log(await save(p, 'two-holes.cad.json'));
+console.log('errors', errors);
+await browser.close();

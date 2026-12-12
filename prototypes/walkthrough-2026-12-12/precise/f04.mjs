@@ -1,0 +1,16 @@
+import { open, see, model, shot, rclick, clickTitle, W, ring, msg, block } from './b.mjs';
+const { browser, p, errors } = await open('');
+await block(p);
+await shot(p, 'f04a.png');
+console.log(await msg(p));
+await clickTitle(p, 'Exit sketch'); await W(p, 2000);
+await shot(p, 'f04b.png');
+console.log(JSON.stringify(await see(p)));
+console.log(await msg(p));
+await p.keyboard.type('15'); await W(p, 500); await shot(p, 'f04c.png');
+console.log(JSON.stringify((await see(p)).inputs));
+await p.keyboard.press('Enter'); await W(p, 2500);
+await shot(p, 'f04d.png');
+console.log(await msg(p)); console.log(JSON.stringify(await see(p)));
+console.log(errors);
+await browser.close();

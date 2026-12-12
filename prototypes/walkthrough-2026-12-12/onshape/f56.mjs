@@ -1,0 +1,22 @@
+import { open, see, model, shot, brief, load, save, DL, titles, under, S, ring, dbl, drag } from './h.mjs';
+const { browser, p, errors } = await open('');
+await load(p, DL + 'named.cad.json');
+await p.keyboard.press('Escape');
+console.log(JSON.stringify((await model(p)).camera));
+// select the flange body by double click on hub
+await dbl(p, 700, 250);
+console.log('sel', JSON.stringify((await model(p)).selection));
+await p.mouse.click(1368, 32); await p.waitForTimeout(800);
+let s = await see(p); console.log('menu:', s.text); 
+await shot(p, 'f56-a.png');
+await p.getByText('Export', {exact:false}).first().click(); await p.waitForTimeout(800);
+await p.locator('select').first().selectOption({ label: await p.locator('select option').filter({hasText:'STEP'}).first().innerText() });
+await p.waitForTimeout(600);
+s = await see(p); console.log('step dialog:', s.text.slice(s.text.indexOf('Export')), JSON.stringify(s.inputs));
+await shot(p, 'f56-b.png');
+const dl = p.waitForEvent('download', { timeout: 20000 });
+await p.getByRole('button', { name: 'Export', exact: true }).click();
+const d = await dl; await d.saveAs(DL + 'sel-' + d.suggestedFilename()); console.log('file', d.suggestedFilename());
+await p.waitForTimeout(800); console.log((await see(p)).text.slice(0,200));
+console.log('errors', errors);
+await browser.close();

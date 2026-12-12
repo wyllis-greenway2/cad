@@ -1,0 +1,16 @@
+import { open, see, shot, W, P, load, st, text, type, hist, ring, clickText } from './v.mjs';
+const { browser, p, errors } = await open('');
+await load(p, 'asm3.cad.json');
+console.log('start', await st(p));
+let [bx, by] = await P(p, [60, -34, 8]); let [tx, ty] = await P(p, [20, 30, 48]);
+await p.mouse.click(bx, by); await W(p, 800);
+await p.keyboard.down('Shift'); await p.mouse.click(tx, ty); await p.keyboard.up('Shift'); await W(p, 1500);
+console.log('sel', (await st(p)).split('::')[2]); await shot(p, 't5a.png');
+const offers = () => p.evaluate(() => [...document.querySelectorAll('[data-guide-offer]')].map(e => { const r = e.getBoundingClientRect(); return `${e.dataset.guideOffer.slice(0,30)}|${e.title.slice(0,90)}|${e.textContent}|@${Math.round(r.x + r.width / 2)},${Math.round(r.y + r.height / 2)}`; }).join('\n'));
+console.log(await offers());
+await p.getByText('Touching').first().hover(); await W(p, 1000); await shot(p, 't5b.png');
+await p.getByText('Touching').first().click(); await W(p, 2500); console.log('touching', await st(p)); await shot(p, 't5c.png');
+console.log(await offers());
+await type(p, '5'); await W(p, 600); console.log('typed', await text(p), (await see(p)).inputs); await shot(p, 't5d.png');
+await p.keyboard.press('Enter'); await W(p, 2500); console.log('after 5', await st(p)); await shot(p, 't5e.png');
+console.log(errors); await browser.close();
