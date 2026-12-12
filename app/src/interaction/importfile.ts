@@ -92,7 +92,7 @@ export function importFile(s: Session, name: string, text: string, o: ImportOpti
     const done = run(s, { type: "addStep", step: { id: nextId(scene, "s"), type: "import", parts: [], params: { data: pack(text), name, ...(o.scale !== 1 ? { scale: o.scale } : {}), ...(o.place !== "file" ? { place: o.place } : {}) } } });
     if (sceneOf(done).steps.length === scene.steps.length) return { ok: false, error: done.message ?? "the STEP file could not be imported" };
     const bodies = Object.values(sceneOf(done).parts).filter((p) => p.kind === "body").length - Object.values(scene.parts).filter((p) => p.kind === "body").length;
-    return { ok: true, session: done, message: `imported ${name}: ${bodies > 1 ? `${bodies} bodies` : "a body"} with no history (push, pull, cut, fillet and mate it; it cannot be edited as a recipe)${optionNote({ ...o, units: "file" }).length ? `; ${optionNote({ ...o, units: "file" }).join(", ")}` : ""}` };
+    return { ok: true, session: done, message: `imported ${name}: ${bodies > 1 ? `${bodies} bodies` : bodies === 1 ? "a body" : "the solids in it as bodies"} with no history (push, pull, cut, fillet and mate it; it cannot be edited as a recipe)${optionNote({ ...o, units: "file" }).length ? `; ${optionNote({ ...o, units: "file" }).join(", ")}` : ""}` };
   }
   if (ext === "svg" || ext === "dxf") {
     const parsed = ext === "svg" ? parseSvg(text, { unitMm: unitMmOf(o) }) : parseDxf(text, { unitMm: unitMmOf(o) });
@@ -105,7 +105,8 @@ export function importFile(s: Session, name: string, text: string, o: ImportOpti
     const done = run(s, cmd);
     if (sceneOf(done) === scene || done.message) return { ok: false, error: done.message ?? "the drawing could not be made" };
     const n = parsed.pieces.length;
-    const extra = [...parsed.notes, ...optionNote(o)];
+    const cut = ext === "dxf" && !/^\s*0\s*\r?\n\s*EOF\s*$/m.test(text) ? ["the file ends before its end (no EOF line): it may be cut short, and what could be read is all that is here"] : []; // (`files-14`: a drawing cut short came in in part with no word)
+    const extra = [...parsed.notes, ...cut, ...optionNote(o)];
     return { ok: true, session: done, message: `imported ${name}: ${n} piece${n === 1 ? "" : "s"} as a sketch${extra.length ? `; ${extra.join("; ")}` : ""}` };
   }
   return { ok: false, error: "the app imports STEP (.step, .stp), IGES (.igs, .iges), BREP (.brep), FreeCAD (.FCStd), STL, 3MF, OBJ, SVG and DXF files" };
@@ -181,7 +182,7 @@ async function importMeshFile(s: Session, name: string, bytes: Uint8Array, o: Im
   const made = Object.values(sceneOf(done).parts).filter((p) => p.kind === "body").length - Object.values(scene.parts).filter((p) => p.kind === "body").length;
   const faces = Object.values(sceneOf(done).parts).filter((p) => p.kind === "plane" && p.origin === "body").length - Object.values(scene.parts).filter((p) => p.kind === "plane" && p.origin === "body").length;
   if (faces > MAX_MESH_FACES) return { ok: false, error: `this mesh is ${faces.toLocaleString("en-US")} faces even with its flat areas joined: over the ${MAX_MESH_FACES.toLocaleString("en-US")} the app handles comfortably (every change would take seconds). Reduce it first in a mesh program (Decimate in Blender, Simplify in MeshLab or PrusaSlicer) and import that` };
-  return { ok: true, session: done, message: `imported ${name}: ${made > 1 ? `${made} bodies` : "a body"} made of ${triangles.toLocaleString("en-US")} triangles (flat areas joined into single faces), with no history: it can be moved, cut, mated and exported; its curved parts are many small flat faces, so they cannot be filleted${notes.length ? `; ${[...new Set(notes)].join("; ")}` : ""}` };
+  return { ok: true, session: done, message: `imported ${name}: ${Math.max(made, shells.length) > 1 ? `${Math.max(made, shells.length)} bodies` : "a body"} made of ${triangles.toLocaleString("en-US")} triangles (flat areas joined into single faces), with no history: it can be moved, cut, mated and exported; its curved parts are many small flat faces, so they cannot be filleted${notes.length ? `; ${[...new Set(notes)].join("; ")}` : ""}` };
 }
 
 /** Solids from BREP text (OpenCASCADE's own format, no unit: millimetres unless the person says otherwise), kept in the step like a STEP file's text; several BREP texts are joined by a NUL. */
@@ -193,7 +194,7 @@ function importBrepData(s: Session, name: string, data: string, o: ImportOptions
   if (sceneOf(done).steps.length === scene.steps.length) return { ok: false, error: done.message ?? `the ${what} could not be imported` };
   const bodies = Object.values(sceneOf(done).parts).filter((p) => p.kind === "body").length - Object.values(scene.parts).filter((p) => p.kind === "body").length;
   const extra = [...notes, ...optionNote(o)];
-  return { ok: true, session: done, message: `imported ${name}: ${bodies > 1 ? `${bodies} bodies` : "a body"} with no history (push, pull, cut, fillet and mate it; it cannot be edited as a recipe)${extra.length ? `; ${extra.join("; ")}` : ""}` };
+  return { ok: true, session: done, message: `imported ${name}: ${Math.max(bodies, data.split("\0").length) > 1 ? `${Math.max(bodies, data.split("\0").length)} bodies` : bodies === 1 ? "a body" : "the solids in it as bodies"} with no history (push, pull, cut, fillet and mate it; it cannot be edited as a recipe)${extra.length ? `; ${extra.join("; ")}` : ""}` };
 }
 
 /** Import any kind of file the app reads, from its bytes. */

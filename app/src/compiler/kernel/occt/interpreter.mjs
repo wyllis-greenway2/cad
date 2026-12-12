@@ -108,6 +108,7 @@ function twistedSolid(outer, holes, h, twist, origin) {
 /** The solids in the text of a STEP file, in millimetres (the reader converts the file's own units); each is checked. Throws with the reason when there is none or one is not a valid solid. */
 export function readStep(text) {
   if (!/^\s*ISO-10303-21/.test(text)) throw new Error("this is not a STEP file (it does not start with ISO-10303-21)");
+  if (!/END-ISO-10303-21/.test(text)) throw new Error("this STEP file is cut short (it has no END-ISO-10303-21 at its end): it may not have been copied or saved whole"); // (`files-07`)
   const oc = getOC();
   const [r, gc] = localGC();
   const file = `import-${Math.random().toString(36).slice(2)}.step`;
@@ -117,7 +118,7 @@ export function readStep(text) {
     const reader = r(new oc.STEPControl_Reader());
     if (!reader.ReadFile(file)) throw new Error("the STEP file could not be read (it may be damaged, or not a version the kernel knows)");
     reader.TransferRoots();
-    shape = cast(r(reader.OneShape()));
+    try { shape = cast(r(reader.OneShape())); } catch { throw new Error("the STEP file holds no shape the kernel can read (it may be damaged)"); }
   } finally {
     try { oc.FS.unlink(`/${file}`); } catch { /* it was not written */ }
   }

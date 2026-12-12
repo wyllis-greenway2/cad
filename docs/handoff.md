@@ -8009,3 +8009,7 @@ Constraints minors (go-ahead `in_2637`). Compiled only (`typecheck` clean in `sr
 ## Handoff 2186
 
 Sketch minors (`in_2641`). Compiled only (`typecheck` clean in `src/`); NO page check run, none authorised. See `dec_sketch_minors_2026_12_12` for each change and what was left to the human. Files: `control/modal.ts` (paste count, undo of a pending point, message when nothing is made, `leaveHint` replaces `instruction`), `control/pointer.ts` (second click on the first), `tools.ts` and `entry.ts` (polygon edges, tool keeps the chip), `ui/bubbles.ts` (under 0.01 mm), `ui/chip.ts` (tooltip), `control/bodies.ts` (deleting the open sketch). Weak spots to look at first: Ctrl+Z with one point placed on a line/arc/spline (a chain), and whether the bar's "Sketch 1" really goes after deleting the open sketch (`session.sketchNow` may still name it).
+
+## Handoff 2187
+
+Files minors (`in_2642`). Compiled only (`typecheck` clean in `src/`, `node --check` on `interpreter.mjs` and `igesio.mjs`); NO page check run, none authorised. See `dec_files_minors_2026_12_12`. Weak spots to look at first: the IGES end-line regex (the app's own IGES export must still import: `igesio.mjs`), the unit tests that expect "a body with no history" (kept when one body is counted), the per-body zip names, and the drop outline (it is hidden 400 ms after the last dragover). `layers` was not run (blocked): `exportfile.ts` now imports `panels.ts` (both in `interaction/`).

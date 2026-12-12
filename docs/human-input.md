@@ -10320,3 +10320,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > go ahead with sketch
 
 (go-ahead for the minor and polish items of the sketch area of the review)
+
+## in_2642 — 2026-12-12 — directive
+
+> go ahead with the files area
+
+(go-ahead for the minor and polish items of the files area of the review)

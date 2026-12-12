@@ -345,7 +345,7 @@ async function exportDialogFlow() {
   const answers = await exportBox.open((v) => exportDialog(state.session, v as unknown as ExportOptions), (({ name: _name, ...rest }) => rest)(fitExport(state.session, { ...saved, name: "" })) as unknown as Values); // (the file name is not asked as an answer to begin with: the dialog offers its own)
   if (!answers) return;
   const o = fitExport(state.session, answers as unknown as ExportOptions);
-  if (o.format === "project") { const name = `${o.name || FILE_NAME.replace(/\.json$/, "")}.json`; webFiles.save(name, projectText()); say(`saved ${name}`); return; }
+  if (o.format === "project") { const name = `${o.name ? o.name.replace(/\.cad$/i, "") : FILE_NAME.replace(/\.cad\.json$/, "")}.cad.json`; webFiles.save(name, projectText()); autosave.saved(); say(`saved ${name}${state.op || state.tool?.points.length ? " (what is open now, not yet made, is not in it: press Enter or Esc first)" : ""}`); return; } // (always .cad.json, the name the README and Open know, `files-11`; the copy kept for a crash is let go, `files-02`)
   webStore.set(EXPORT_KEY, JSON.stringify({ format: o.format, quality: o.quality, what: "all", perBody: o.perBody, joined: o.joined, schema: o.schema, iges: o.iges, name: "" }));
   say(`making the ${FLAT_OR_NOT(o.format)} file…`);
   const r = await exportWith(state.session, engine, o);
@@ -590,8 +590,16 @@ async function laserTableFlow() {
 }
 // Dropping files on the page imports them, one after the other, each asking its own options (`dec_exchange_gaps`).
 let dropping = false;
-window.addEventListener("dragover", (e) => { if (e.dataTransfer?.types.includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } });
+// a file held over the page: the page says it will take it (`files-13`: nothing changed on the page while a file was held over it)
+const dropHint = document.createElement("div");
+dropHint.textContent = "Drop the file here to import it";
+dropHint.style.cssText = "position:fixed;inset:10px;border:3px dashed #1aa59f;border-radius:14px;background:rgba(26,165,159,.06);color:#0e6f6a;font:600 16px system-ui,sans-serif;display:none;align-items:flex-end;justify-content:center;padding-bottom:28px;pointer-events:none;z-index:50";
+document.body.appendChild(dropHint);
+let dropTimer: ReturnType<typeof setTimeout> | undefined;
+const hideDrop = () => { dropHint.style.display = "none"; clearTimeout(dropTimer); };
+window.addEventListener("dragover", (e) => { if (e.dataTransfer?.types.includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; dropHint.style.display = "flex"; clearTimeout(dropTimer); dropTimer = setTimeout(hideDrop, 400); } }); // (dragover repeats while the file is held; a pause of it means it left)
 window.addEventListener("drop", (e) => {
+  hideDrop();
   const files = Array.from(e.dataTransfer?.files ?? []);
   if (!files.length) return;
   e.preventDefault();
@@ -629,6 +637,7 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }) {
   if (!KIND_OF(name)) return say(`${picked.name} is not a file the app reads: it imports STEP (.step, .stp), IGES (.igs, .iges), BREP (.brep), FreeCAD (.FCStd), STL, 3MF, OBJ, SVG and DXF`);
   const answers = await dialog.open((v) => importDialog(name, v as unknown as ImportOptions), { ...IMPORT_DEFAULTS } as unknown as Values);
   if (!answers) return;
+  { const k = Number((answers as unknown as ImportOptions).scale); if (!(k > 1e-6 && k < 1e4)) return say(`the scale must be above 0 and below 10000 (it was ${Number.isFinite(k) ? k : "not a number"}): nothing was imported`); } // (`files-05`: it was dropped without a word and the file came in at its own size)
   say(`reading ${name}…`);
   const r = await importWith(state.session, name, picked.bytes, answers as unknown as ImportOptions);
   state = { ...state, session: r.ok ? { ...r.session, message: r.message } : { ...state.session, message: r.error } };
@@ -727,8 +736,8 @@ let inPage = false; // (the kernel runs on the page's own thread: nothing can st
 /** The copy of the last session (`in_997`): asked about at the start, and when the page stopped on a step it is the project without that step (`dec_frozen_page_recovery`). Not now: the copy stays for the next start. */
 async function offerKept(kept: NonNullable<ReturnType<typeof autosave.previous>>): Promise<void> {
   const stopped = kept.stoppedOn ? withoutStep(kept.text, kept.stoppedOn) : null;
-  const mins = Math.max(1, Math.round((Date.now() - kept.savedAt) / 60000));
-  const answers = await dialog.open(() => ({ title: "Restore your last session?", ok: "Restore", fields: [{ id: "about", label: "A copy that was kept", type: "text" as const, value: `${kept.steps} steps, ${mins} min ago`, readonly: true, note: stopped?.step ? `The page stopped while it was working out step ${stopped.step}. The copy is restored without that step, so that it does not stop the page again. Only that step is left out.` : "The page was closed or stopped before the project was saved to a file." }] }), {});
+  const ago = Math.round((Date.now() - kept.savedAt) / 60000); // (minutes: under one it is said as moments)
+  const answers = await dialog.open(() => ({ title: "Restore your last session?", ok: "Restore", fields: [{ id: "about", label: "A copy that was kept", type: "text" as const, value: `${kept.steps} change${kept.steps === 1 ? "" : "s"}, ${ago < 1 ? "moments" : `${ago} min`} ago`, readonly: true, note: stopped?.step ? `The page stopped while it was working out step ${stopped.step}. The copy is restored without that step, so that it does not stop the page again. Only that step is left out.` : "The page was closed or stopped before the project was saved to a file." }] }), {});
   if (!answers) return;
   const r = await openProjectText(stopped?.step ? stopped.text : kept.text);
   if (r.ok) { adopt(r.value, { name: "Restored session" }); autosave.forgetPrevious(); say(stopped?.step ? `restored without step ${stopped.step}, which the page stopped on` : "restored"); } else say(`the kept copy could not be opened: ${r.error}`);

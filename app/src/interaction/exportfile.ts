@@ -6,6 +6,10 @@ import { objBytes } from "./enginefiles.ts";
 import { threeMfBytes, threeMfObjects, zipStored } from "./enginefiles.ts";
 import type { Session } from "./session.ts";
 import { EXPORT_QUALITY, EXPORT_NOTHING, canExport } from "./exportstl.ts";
+import { bodyLabel } from "./panels.ts";
+
+/** What a body is called in the lists (its own name, or "Body 2"), for a file to carry in place of its internal id (`files-08`): a slicer or a CAD program lists the parts by it. */
+export const bodyName = (s: Session, id: string): string => { const b = Object.values(s.history.scene.parts).find((p) => p.kind === "body" && p.id === id); return b ? bodyLabel(s.history.scene, b.ref) : id; };
 
 export type ExportFormat = "stl" | "3mf" | "obj" | "step" | "iges" | "brep";
 export const FORMATS: Record<ExportFormat, { ext: string; mime: string; label: string }> = {
@@ -66,7 +70,7 @@ async function exportObjects3mf(s: Session, kernel: Kernel, ids: string[], q: { 
     const m = await kernel.exportMesh(graphOf(s.history.scene), { ...q, bodies: [id] });
     if (!m.ok) return { ok: false, error: `${id}: ${m.error}` };
     if (!m.triangles.length) continue; // (a body with nothing to show: left out)
-    objects.push({ name: id, vertices: k === 1 ? m.vertices : m.vertices.map((x) => x * k), triangles: m.triangles });
+    objects.push({ name: bodyName(s, id), vertices: k === 1 ? m.vertices : m.vertices.map((x) => x * k), triangles: m.triangles });
     triangles += m.triangles.length / 3;
     open += openEdges(m.vertices, m.triangles);
     for (let i = 0; i < 3; i++) { box.min[i] = Math.min(box.min[i]!, m.bbox.min[i]!); box.max[i] = Math.max(box.max[i]!, m.bbox.max[i]!); }

@@ -5,7 +5,7 @@ import { zipStored } from "./enginefiles.ts";
 import type { Session } from "./session.ts";
 import { scene as sceneOf } from "./session.ts";
 import { canExport, selectedBodies } from "./exportstl.ts";
-import { exportFile, fileName, FORMATS } from "./exportfile.ts";
+import { exportFile, fileName, FORMATS, bodyName } from "./exportfile.ts";
 import type { ExportFormat, FileOutcome, Quality, Units } from "./exportfile.ts";
 import { exportFlat, canExportFlat, sketchPieces } from "./exportsketch.ts";
 import { importAny, IMPORT_DEFAULTS, IMPORT_KINDS } from "./importfile.ts";
@@ -49,7 +49,7 @@ export function fitExport(s: Session, given: Partial<ExportOptions>): ExportOpti
   const format = ok(o.format) ? o.format : (["stl", "3mf", "obj", "step", "iges", "brep", "svg", "dxf", "project"] as const).find(ok) ?? o.format;
   const what = o.what === "selected" && selectedBodies(s) ? "selected" : "all";
   const count = what === "selected" ? selectedBodies(s)!.length : bodyIds(s).length;
-  return { ...o, format, what, perBody: o.perBody && count > 1 && !FLAT_KINDS.has(format) && format !== "project", name: o.name.trim().replace(/[\\/:*?"<>|]+/g, "-").replace(/\.[A-Za-z0-9]{1,5}$/, "") };
+  return { ...o, format, what, perBody: o.perBody && count > 1 && !FLAT_KINDS.has(format) && format !== "project", name: o.name.trim().replace(/[\\/:*?"<>|]+/g, "-").replace(/\.(stl|3mf|obj|step|stp|iges|igs|brep|svg|dxf|json|cad)$/i, "") }; // (only a file ending of ours is taken off: plate-1.5mm and bracket rev.B stay as typed, `files-06`)
 }
 
 export function exportDialog(s: Session, o0: Partial<ExportOptions>): Dialog {
@@ -59,7 +59,7 @@ export function exportDialog(s: Session, o0: Partial<ExportOptions>): Dialog {
   const sel = selectedBodies(s);
   const fields: Field[] = [
     { id: "format", label: "Format", type: "choice", value: o.format, choices: [
-      { value: "project", label: "Project (.json): the whole model, to open again, and what is needed to look into a problem" },
+      { value: "project", label: "Project (.cad.json): the whole model, to open again, and what is needed to look into a problem" },
       { value: "stl", label: "STL: for slicers and printers", ...(can3d ? {} : { disabled: NOTHING_3D }) },
       { value: "3mf", label: "3MF: for slicers (units, one file)", ...(can3d ? {} : { disabled: NOTHING_3D }) },
       { value: "obj", label: "OBJ: a mesh, for Blender and other mesh programs", ...(can3d ? {} : { disabled: NOTHING_3D }) },
@@ -71,7 +71,7 @@ export function exportDialog(s: Session, o0: Partial<ExportOptions>): Dialog {
     ] },
   ];
   if (o.format === "project") {
-    fields.push({ id: "name", label: "File name", type: "text", value: o.name || "model", note: ".json is added. It holds the model's history and the state of the page (the view, the selection, what the kernel answered, the last things done), so a problem can be looked into from this one file" });
+    fields.push({ id: "name", label: "File name", type: "text", value: o.name || "model", note: ".cad.json is added. It holds the model's history and the state of the page (the view, the selection, what the kernel answered, the last things done), so a problem can be looked into from this one file" });
     return { title: "Export", ok: "Export", fields };
   }
   const behind = stepsBehind(s);
@@ -119,8 +119,12 @@ async function exportMade(s: Session, kernel: Kernel, o0: Partial<ExportOptions>
   if (!o.perBody) return exportFile(s, kernel, format, only, `${base}.${FORMATS[format].ext}`, choices);
   const ids = only ?? bodyIds(s);
   const files: { name: string; data: Uint8Array }[] = [];
+  const used = new Set<string>();
   for (const id of ids) {
-    const r = await exportFile(s, kernel, format, [id], `${base}-${id}.${FORMATS[format].ext}`, choices);
+    let label = bodyName(s, id).replace(/[\\/:*?"<>|\s]+/g, "-"), n = 1; // (named as the Bodies list names it, `files-08`; two of one name are told apart by a number)
+    while (used.has(label)) label = `${bodyName(s, id).replace(/[\\/:*?"<>|\s]+/g, "-")}-${++n}`;
+    used.add(label);
+    const r = await exportFile(s, kernel, format, [id], `${base}-${label}.${FORMATS[format].ext}`, choices);
     if (!r.ok) return r;
     files.push({ name: r.name, data: r.bytes });
   }

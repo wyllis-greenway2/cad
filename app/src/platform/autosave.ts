@@ -53,6 +53,8 @@ export function createAutosave(store: Store | null, opts: { delayMs?: number; no
     flush(): void { if (timer !== null) cancel(timer); if (pending) write(); },
     /** What the session before this one had when the page was opened, if it had anything. */
     previous: (): KeptCopy | null => (store ? read(store, PREV_KEY) : null),
+    /** The project was saved to a file: the copy kept for a crash is no longer the only one, so nothing is offered back for it at the next start unless more is done after it (`files-02`). */
+    saved(): void { if (timer !== null) cancel(timer); timer = null; pending = null; try { store?.removeItem(NOW_KEY); } catch { /* (no storage) */ } },
     forgetPrevious(): void { try { store?.removeItem(PREV_KEY); } catch { /* (no storage) */ } },
   };
 }

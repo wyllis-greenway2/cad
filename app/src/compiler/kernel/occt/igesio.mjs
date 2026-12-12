@@ -32,6 +32,7 @@ export function writeIgesFile(shapes, { unit = "MM", solids = false } = {}) {
 export function readIgesSolids(text, isValid) {
   const s = String(text);
   if (!/^.{72}S\s*0*1\s*\r?\n/.test(s)) throw new Error("this is not an IGES file (its first line should end with S and a line number in columns 73 to 80)");
+  if (!/^.{72}T\s*0*1\s*\r?\n?\s*$/m.test(s)) throw new Error("this IGES file is cut short (it has no last line, the T section): it may not have been copied or saved whole"); // (`files-07`: the kernel said \"This shape has not type, it is null\")
   const oc = getOC();
   const [r, gc] = localGC();
   const file = `import-${Math.random().toString(36).slice(2)}.igs`;
