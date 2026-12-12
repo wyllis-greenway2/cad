@@ -3,7 +3,7 @@ id: dec_independent_bodies
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_269, in_270, in_353
+human_input: in_269, in_270, in_353, in_2691, in_2692
 date: 2026-11-10
 depends_on:
   - dec_stable_references: a body needs a name that stays when the model is edited, and its faces and edges are named under it; a change to how references are named changes how bodies are named
@@ -69,3 +69,7 @@ Joining or cutting another body happens **only on the first drag of a sketch int
 Selecting two separate closed figures and extruding is one gesture, not one body: each figure becomes an extrude step of its own (a hole drawn inside a figure stays with it), so each is a body with its own name (`x_<step>`), its own height (pulling the end of one changes only it, whatever its outline is made of) and its own sketches to carry when it is moved. The steps are made together (one undo takes them all) and decided together: all `cut` if the whole took material away, all `new` if every figure made a piece of its own, else `add` (`runop.ts`; asking the kernel for each step on its own would ask for lists it has not worked out, and in the browser its answer comes late). A figure that touches a body joins it, as an extrusion always did.
 
 **A body that gets much thinner keeps its name (`in_982`):** a body's marker is the middle of its box, kept up to date; a push or pull that made a body so much thinner that the old middle fell outside it left the marker with no solid, and the body was named anew by the step (a lid pushed in from 24 mm to 5.5 mm became `x_s_043` and a mate on `x_s_040` was *lost*, so it could be pulled off). A marker now also keeps the box it had, and a marker whose point is outside every solid takes the free solid that shares most of that box (`kernel/occt/bodies.mjs: trackBodies`); a move or a reshape drops the kept box.
+
+## Confirmed by the owner after the walkthrough of 2026-12-12
+
+**Confirmed as it stands (`in_2691`, `in_2692`; question 14 of `docs/reviews/migrant_walkthrough_2026-12-12_questions.md`).** Asked whether an extrude should get a "New body" toggle and a notice when it joins (`f360-no-new-body-in-extrude`, `onshape-extrude-fuses-no-new-body-choice`), the owner declined both: "its supposed to only join when intersecting into its own body, we don't really need a join notice because its annoying and and the boolean add can already do that"; and said the rule again in full (`in_2692`): "if you extrude positive directly off the face of a body it should be part of that body, if you extrude negative it cuts into that body. Face push and pulls interact with its own body only, face pushes can push all the way through, and body planes can merge into its own body. If a other extrusion on first extrude is positive but then hits another body it switches to negative and starts cutting that body. That is how it is supposed to work." No toggle and no join notice; the two findings are by design; nothing to build. A figure that is not drawn on a body's face and only touches a body was not spoken of in these words; what this entry says of it stands. The rule itself is written out in `dec_extrude_cut_or_add_rule`.

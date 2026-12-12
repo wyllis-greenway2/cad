@@ -3,7 +3,7 @@ id: dec_game_menu_in_space
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_441, in_463, in_467, in_469, in_471
+human_input: in_441, in_463, in_467, in_469, in_471, in_2696, in_2698
 date: 2026-11-15
 depends_on:
 alternative_to:
@@ -19,6 +19,8 @@ alternative_to:
 **Changed by `in_471`:** the ring **stands still in the world** again where it was opened (ahead of the eye; `main.ts` `ringAnchor`, `ring.moveTo`), and the view **tilts just enough to bring the lit option under the crosshair** as the selection clicks round (each frame the view is swivelled by the lit bubble's distance from the middle of the view, turned from pixels to an angle by the lens, a quarter of the way at a time; `ring.selectedCentre`); it comes back to where it was when the menu goes; the ring is closed when its middle leaves the view. **Cleaner switches:** a camera animation that is given up (the keys, the mouse, a walk) while the view is part way between perspective and straight no longer leaves a narrowed lens: `stop` starts the perspective coming back whole from where it is (`AppState.mixBase`, `advance`); game mode begun while a straight view is on or on its way gives it up properly; a view that becomes straight, or begins turning to it, while in game mode ends the game mode.
 
 **Changed by `in_518`:** the tilt no longer goes to the lit option in steps: the view follows the mouse's own stick smoothly (`ring.stickOffset`: the stick's place scaled so its cap is the ring's radius; `main.ts` swivels towards it as before, eased), so the view and the crosshair move with no clicks; which option is lit is still decided from the same stick, in steps, and a click chooses it. *Not browser-tried.*
+
+**Changed by `in_2696`, `in_2698` (`dec_game_mode_hold_space`, accepted; not built yet):** game mode is on while Space is held and ends when it is let go (or Space switches it on and off, by a choice in Settings); W A S D no longer begin it, they move the view while it is on. What this entry says of the menu inside game mode (the crosshair working the page, the view fixed and tilting) was not spoken of in those inputs and stays as it was, provisional. What the walkthrough of 2026-12-12 asked about it (question 23: the History, the "..." menu and the bottom bar cannot be clicked while the pointer is held at the middle) is answered there by letting Space go, which frees the pointer; no key bindings for those were decided.
 
 ## Rationale
 

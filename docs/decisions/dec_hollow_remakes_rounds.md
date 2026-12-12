@@ -3,7 +3,7 @@ id: dec_hollow_remakes_rounds
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_2436, in_2437, in_2440, in_2444
+human_input: in_2436, in_2437, in_2440, in_2444, in_2691
 date: 2026-12-10
 depends_on:
   - dec_rounds_belong_to_edges: a round or chamfer is made again on the body as changed; this is the same rule for a hollow that comes after it
@@ -25,6 +25,8 @@ alternative_to:
 7. The `early` mark of a pull sees through a hollow marked `early`, so a wall pull after chamfer + hollow is made before the chamfers.
 
 **Not built / said plainly:** a hollow whose open face is one that a round or chamfer made (it is not on the plain body, so the hollow cannot find it); several edges of one step that need different inner sizes (only the first size is made, the rest keep their corner, and the step says so); files made before this keep their old order, so `model_81` itself is not changed by it (hollow and pulls would have to be made again).
+
+**An "Even wall" choice (`in_2691`; question 15 of `docs/reviews/migrant_walkthrough_2026-12-12_questions.md`; not built yet).** The walkthrough of 2026-12-12 found a round made after Hollow also rounding the inside, with nothing said (`f360-fillet-after-shell-rounds-inside`; point 5 above). Of three options (keep it and say so; an "Even wall" choice; only the picked edges) the owner took the second: "15 b, let the user decide, we are not smarter than the user". So whether a round or chamfer made after a hollow gets its twin inside is a choice the person has, named "Even wall", not something done without asking. **Not said:** which way the choice stands at first, and whether it is given also for a hollow made after the rounds (points 1 to 4). The entry stays provisional.
 
 ## Rationale
 

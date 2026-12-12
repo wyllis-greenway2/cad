@@ -3,7 +3,7 @@ id: dec_body_alignment
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2647, in_2654, in_2656, in_2659, in_2662
+human_input: in_2647, in_2654, in_2656, in_2659, in_2662, in_2691
 date: 2026-12-12
 depends_on:
   - dec_body_mates: the snaps between bodies and their offers (`in_2016` to `in_2018`) and the face mates are what this extends; its ring rows (a mate made and kept in one go) and its rule that two selected faces show no numbers (`in_338`) bound what the bubbles here may do (see Conflicts)
@@ -108,6 +108,10 @@ The Constraints ring stays as it is: a mate made and kept in one go.
 - **A lock must hold.** Mates in `app/` are placed once; the standing kind is `dec_standing_mates` (provisional) and `q_mate_persistence` is open. The walkthrough's worst finding was a locked sketch dimension that no longer held (`gaps-01`). How well a standing mate holds today was not looked at for this entry; the offers should not lean on a lock that does not hold.
 - **`dec_body_placement`** (accepted, written for `next/`): one `place` step that solves the poses. Here an alignment that is only applied is move and turn steps, as `app/` makes a mate today; whether the locked ones become a `place` step in `app/` is not decided here.
 - **Not decided:** the names of the rows, which two or three are shown first for each pair, a key for *Align*, whether the mover is the first or the second part chosen (the ghost is what shows a wrong guess), touch.
+
+## *Touching* also brings the body over the target face (`in_2691`; question 20 of `docs/reviews/migrant_walkthrough_2026-12-12_questions.md`, "20 a"; not built yet)
+
+As built *Touching* brings the face into the plane of the target face only (`operation/aligntable.ts`: a turn and a move along the normal), which left two cubes with their faces in one plane and 15 mm apart along it (`print-align-touching-leaves-diagonal`). Decided: *Touching* also moves the body over the target face, so that the two faces meet. Keeping the motion and renaming the row was the other option and was not taken. Not said in the answer: where over the face the body comes to rest.
 
 ## Rationale
 

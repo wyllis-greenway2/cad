@@ -3,7 +3,7 @@ id: dec_named_parameters
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_612, in_613, in_623
+human_input: in_612, in_613, in_623, in_2691, in_2696, in_2698
 date: 2026-11-16
 depends_on:
   - dec_model_panel: the parameters are a tab of that panel
@@ -27,6 +27,8 @@ depends_on:
 **Not done (later, each needing its own approval):** units (inches, degrees as a unit); parameters for sketch dimensions (the dimension constraints of a sketch, `setRelationValue`) and for bubbles while drawing; tying numbers of a repeat, a hollow's wall by drawing or the face push handles; importing parameters; a parameter used before it exists in an earlier step (all steps see the current values); the other filters of the Model panel (Constraints).
 
 **The pencil of a step that is an operation (`in_2634`, `history-parameters-cannot-drive-steps`).** For a step opened again as an operation (an extrusion's depth, a fillet or chamfer's size, a hollow's wall, a move's amount) a letter or `=` typed begins a name or a formula, shown as text in the number's place; Enter ties the step's number to it (`linkParam`) after making it as a typed number is made. A name nobody gave says so and the box stays open. The keys go to the box, not to the keymap or game mode, while such an operation is open.
+
+**Names and formulas in a new operation's number and in a sketch's dimensions (`in_2691`; question 12 of `docs/reviews/migrant_walkthrough_2026-12-12_questions.md`, "12 a"; `in_2696`, `in_2698`; not built yet).** A parameter's name typed into a new Extrude was dropped with no word, and W or A typed into a new Hollow began game mode and lost the operation (`f360-param-name-in-new-operation`). The owner chose a: a name or a formula is taken in a new operation's number and in a sketch's dimensions, the letters going to the open box. This moves "parameters for sketch dimensions" out of the Not done list above (the bubbles while drawing were not spoken of and stay there). The owner held it until game mode was talked through ("12 a but we need to talk about how to work with game mode etc, lets talk about this one"); that talk ended in `dec_game_mode_hold_space`: game mode is on only while Space is held, Space does nothing while a number or name box is open, and typing always goes to an open box.
 
 ## Rationale
 

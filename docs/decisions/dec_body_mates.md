@@ -3,7 +3,7 @@ id: dec_body_mates
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_306, in_307, in_314, in_315, in_316, in_317, in_318, in_319, in_320, in_325, in_326, in_327, in_338, in_2017, in_2018, in_2046, in_2047, in_2048, in_2065, in_2069, in_2070, in_2071
+human_input: in_306, in_307, in_314, in_315, in_316, in_317, in_318, in_319, in_320, in_325, in_326, in_327, in_338, in_2017, in_2018, in_2046, in_2047, in_2048, in_2065, in_2069, in_2070, in_2071, in_2691
 date: 2026-11-14
 depends_on:
   - dec_independent_bodies: the bodies that are mated are the independent bodies of one model, each named by the step that made it
@@ -38,6 +38,8 @@ The human approved (`in_314`, after `in_306` and `in_307`: an assembly is just a
 Not a standing constraint (bodies do not follow their mates by themselves): that is the open `q_mate_persistence` (option 3). Not built: a flush that also lines up an edge, an angle of more than 90 degrees (a face that must face the other way round), the angle between a flat face and an axis, pivots and slides (the mates that leave freedom), a body that is fixed in place, snapping suggestions while a body is dragged.
 
 **Snaps between bodies, each with its offer (`in_2016`, `in_2017`, `in_2018`; in `app/`, built, not yet run):** one rule, the sketch's: every snap offers the constraint that would keep it, and nothing is made unless the offer is clicked. A face that is pulled (push / pull, extrude) stops in the plane of a flat face of a body; a body dragged free stops where a flat face of it comes into the plane of another body's, or a round face's axis onto another's (up to three together, each across the others). The face it came to is amber while the snap holds. When the drag ends the mate is offered as a sketch's snaps are, for a while, on the face: *Touching* (faces that face each other: the flush mate), *Level with it* (faces that face the same way: a parallel mate nothing apart), the coaxial mate. `app/src/interaction/bodysnap.ts`; the pairs are `BODY_SNAPS` in `snapmap.ts`. Only faces on the page are snapped to. A snap between two faces of one body has no mate, so it snaps and offers nothing: the one exception to the rule, until there is a constraint between faces of one body.
+
+**Moving a body that others are mated to (`in_2691`; question 18 of `docs/reviews/migrant_walkthrough_2026-12-12_questions.md`, "18 b"; not built yet).** Only the selected bodies move (`in_345`), and that stays the default. When a move is refused because other bodies are mated to the one moved (`multi-base-part-cannot-move-with-mates`: a base plate with posts locked to it, the only offer "Delete constraints to proceed"), the message gets better words and a **"Move the mated bodies with it"** button. The mated bodies following by default was the third option and was not taken.
 
 ## Rationale
 

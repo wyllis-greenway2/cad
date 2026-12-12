@@ -3,7 +3,7 @@ id: dec_measure_report
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_612, in_633, in_634, in_639, in_640, in_641, in_643
+human_input: in_612, in_633, in_634, in_639, in_640, in_641, in_643, in_2691
 date: 2026-11-16
 depends_on:
   - dec_model_panel: the report is the Measure tab of that panel
@@ -57,6 +57,8 @@ depends_on:
 **Not done (later, each needing its own approval):** the place of the nearest points; the perimeter of a face; the length of a chain of edges in one go; overhang checks for printing; a copy of the report as text; the units in inches.
 
 **Holes and rims (`in_2627`, `gaps-10`).** Two holes or posts (round faces with parallel axes) report "Centre to centre" with its X, Y, Z parts (an empty "Between the two faces" heading is never shown); a hole and a flat face parallel to its axis report "Axis to the face"; two rims report centre to centre; a rim and a straight edge report "Centre to the edge". "Middle to middle" stays for two straight edges only, since the middle of a full circle is no point of it.
+
+**Face areas say "about"; thin marks only where thin (`in_2691`; questions 30f and 30g of `docs/reviews/migrant_walkthrough_2026-12-12_questions.md`, "f yes, g yes"; not built yet).** A face's area is the sum of its triangles (about 0.04 % off on a round face) beside a volume that is exact (`precise-measure-areas-from-mesh`): Measure's face areas are marked "about". The red marks of a wall under the minimum are drawn only where the wall is thin, not over the whole of every triangle that has one thin sample (`precise-thin-wall-red-fan`: long red slivers across a face); this changes "the marks are the whole triangles that have a thin sample" above.
 
 ## Rationale
 

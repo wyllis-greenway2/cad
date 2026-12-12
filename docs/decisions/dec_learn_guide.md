@@ -3,7 +3,7 @@ id: dec_learn_guide
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2579, in_2623, in_2626, in_2629, in_2631, in_2636, in_2638, in_2648, in_2658, in_2663, in_2667, in_2674, in_2675, in_2678, in_2681
+human_input: in_2579, in_2623, in_2626, in_2629, in_2631, in_2636, in_2638, in_2648, in_2658, in_2663, in_2667, in_2674, in_2675, in_2678, in_2681, in_2691
 date: 2026-12-11
 depends_on:
   - dec_three_surfaces: the guide's tag is a notice-style pill (the dark pill of the page's notices) and the real ring it teaches is the ring of that entry
@@ -59,3 +59,10 @@ A target is a screen target (a selector) or a model target (worked out from the 
 
 ### The offer steps read the model (`in_2658`)
 `applyOffer`, `dropTool2` and `reoffer` are chosen by the tool and the two circles (armed or not, sharing a centre or not, held or not), never by whether the amber bubble stands; the bubble only says where the pointer goes. A concentric with the body's rim counts as joined when one part is a drawn circle (the centre snap offers that one).
+
+### A first visit enters the tutorial; Open tutorial over a project (`in_2691`; questions 30c and 30d of `docs/reviews/migrant_walkthrough_2026-12-12_questions.md`; not built yet)
+- **"c yes, first visit enters tutorial outright":** on a first visit the tutorial is entered outright. The walkthrough of 2026-12-12 found an empty start with nothing to go on and the tutorial only under "..." (`print-empty-start-nothing-to-go-on`). This changes "the page opens with the tutorial paused" (`in_2629`) for a first visit; what a later visit opens with was not spoken of.
+- **"d yes":** Open tutorial pressed over a project of the person's own moves to the practice project (it jumped to a Redo step with Redo greyed).
+- Not decided: which comes first on a first visit, this or the first-setup question of `dec_first_setup_presets`.
+
+These two answers are the owner's; the rest of the guide is still not reviewed and the entry stays provisional.

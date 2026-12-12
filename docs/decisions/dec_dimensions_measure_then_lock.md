@@ -3,7 +3,7 @@ id: dec_dimensions_measure_then_lock
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1589, in_1590, in_1591, in_1592
+human_input: in_1589, in_1590, in_1591, in_1592, in_2691
 date: 2026-11-26
 depends_on:
   - dec_hints_place_only: a typed number is the one thing besides a click that places a point; it does not make hints into constraints
@@ -31,6 +31,11 @@ alternative_to:
 ## Where it is shown (`in_1601`)
 
 The measured bubble, the locked bubble and the chip by the pointer were this entry's first look. They are now **items of the info bar** (`dec_three_surfaces`): the numbers stand on its left (a figure being drawn: read-only, the digits typed go to the active one; a selected part: typed over, padlock to lock or let go). The rules of this entry (a live or locked measure, typed as you go, placed through the relation table) are unchanged.
+
+## The Dimension tool with nothing selected; no dimensions shown unasked (`in_2691`; questions 6 and 3 of `docs/reviews/migrant_walkthrough_2026-12-12_questions.md`)
+
+- **The Dimension tool started with nothing selected takes clicks one after another** ("6 a"): the parts to measure may be clicked after the tool is begun, as well as selected first. The walkthrough of 2026-12-12 found the tool ending on its first click (`precise-dimension-tool-one-click`). Select-first only was the other option and was not taken. Not built yet.
+- **An open sketch does not show its locked dimensions while nothing is selected** ("3 b no it is way too cluttered, its best to let the user click on what they want to see"). The AI had recommended showing them; rule 2 stands as it is. Showing all of them is one item of the detailed display, a switch a person turns on (`dec_detailed_display`).
 
 ## Rationale
 

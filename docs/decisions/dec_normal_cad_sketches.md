@@ -3,7 +3,7 @@ id: dec_normal_cad_sketches
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2009, in_2003, in_2001, in_1998, in_1997, in_1980, in_1978, in_1959, in_1958, in_1957, in_1956, in_1955, in_2022, in_2143, in_2144
+human_input: in_2009, in_2003, in_2001, in_1998, in_1997, in_1980, in_1978, in_1959, in_1958, in_1957, in_1956, in_1955, in_2022, in_2143, in_2144, in_2691
 date: 2026-12-05
 depends_on:
   - dec_sketch_whole_after_extrude: this finishes it (rule 4', the sketch stays where it was drawn) and replaces its "joined before the step" rule with sketches that are things of their own
@@ -59,7 +59,14 @@ Since `in_2009`: a sketch is put away by itself once, by the first step made fro
 
 **Entering a sketch, said plainly (`in_2021`, `in_2022`; built, not yet run):** a drawing tool begun with any part of one sketch selected enters that sketch, as its pencil does (the view square to its plane, the sketch shown), and what is drawn belongs to it. A drawing tool begun with nothing of a sketch selected and no sketch open begins a new sketch on the plane it is drawn on. Inside sketch mode the sketch goes on from tool to tool. Leaving is as it was: Exit sketch, Escape with nothing else open, or a step made from it.
 
-**Leaving a sketch that was seen straight on (`in_2632`, `firstrun-04`).** Exit sketch turns the view from the straight view to the 3D home angle (the target and the distance stay), so the arrow of the figure just drawn is not along the line of sight; the bar for the chosen sketch with a closed figure adds "Pull its arrow or type a number to make a solid".
+**Leaving a sketch: back to the view held before it (`in_2691`, question 27; changes `in_2632`, `firstrun-04`).** As built, Exit sketch turns the view from the straight view to the 3D home angle (the target and the distance stay), so the arrow of the figure just drawn is not along the line of sight; the bar for the chosen sketch with a closed figure adds "Pull its arrow or type a number to make a solid". The walkthrough of 2026-12-12 found the home angle given after every sketch whatever the view had been (`change-view-thrown-to-home-angle-after-every-sketch`), and the owner chose "27 a": **Exit sketch goes back to the view that was held before the sketch was entered.** Not said: what is done when the view held before was itself straight on the sketch's plane (the case `in_2632` was about). Not built yet.
+
+## Staying in a sketch, and leaving it by Esc (`in_2691`; questions 4 and 5 of `docs/reviews/migrant_walkthrough_2026-12-12_questions.md`)
+
+- **Right click > Sketch while a sketch is open and nothing is selected always stays in the open sketch** ("4 a"). It closed the open sketch and began a new one on the ground plane (`precise-ring-offbody-closes-sketch`, `sw-ring-sketch-closes-open-sketch`: a circle landed 6 mm under the face it was meant for). So the rule "turning to another plane closes the open sketch" (`in_2143`, above) does not apply to a tool begun from the ring's Sketch with nothing selected. The other ways that rule names (a double click, Look, N) were not spoken of and stand. Staying only when the right click was on empty background was the other option and was not taken.
+- **Esc with nothing else open still leaves the sketch, and says so** ("5 a"): "Sketch 1 closed (Esc)". An Esc that never leaves was the other option and was not taken.
+
+Not built yet (2026-12-12).
 
 ## Rationale
 

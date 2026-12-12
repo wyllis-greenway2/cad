@@ -3,7 +3,7 @@ id: dec_direct_shape_editing
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_457, in_458
+human_input: in_457, in_458, in_2691
 date: 2026-11-15
 depends_on:
 alternative_to:
@@ -25,6 +25,8 @@ alternative_to:
 2. **When a move would make a face non-flat:** refuse with the reason; or split the face into flat pieces (a way to move any corner, at the cost of more faces); or let the corner move only where it keeps every face flat (along the line where its faces' planes meet, when there is one).
 3. **What the handle moves:** the arrows of a Move on a selected corner or edge (along X, Y, Z or free) and the rings of a Rotate, as for the whole body, but applied to the part selected.
 4. **Interim (done, `in_457`):** until this is built, a corner, edge or face selected and moved, turned or scaled works on **its own body** (it moved every body before: a corner did not say which body it belonged to).
+
+**M after one click on a face moves the whole body (`in_2691`; question 16 of `docs/reviews/migrant_walkthrough_2026-12-12_questions.md`, "16 a"; not built yet).** As built, M with one face selected begins the reshaping decided above: the face's corners move and the part is sheared (`print-m-on-face-shears-body`; `startOpBare` in `operations.ts`). The owner chose that M after one click on a face moves the whole body. **Not said:** how the reshaping of a face, an edge or a corner by a move is reached after that; the answer does not take it away, and where it goes is to be asked before it is moved.
 
 ## Rationale
 

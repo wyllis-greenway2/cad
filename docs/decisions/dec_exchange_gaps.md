@@ -3,7 +3,7 @@ id: dec_exchange_gaps
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1037, in_1038
+human_input: in_1037, in_1038, in_2691
 date: 2026-11-19
 depends_on:
   - dec_import_export_more: the same Import and Export dialogs, the same formats list; this adds rows and options to them
@@ -31,6 +31,8 @@ alternative_to:
 - **The kernel's WebAssembly is now our own build** (`app/vendor/occt/`; `oc.mjs` and `web.mjs` point to it; the kernel's stamp for kept answers includes its hash): `docs/licenses.md` has the care an LGPL build needs.
 
 **Not built here:** the 1:1 PDF (a drawing view first, by the human's word); colours and names in STEP (the app has none for a body); SVG text.
+
+**The mesh cap stays for now and the dialog's words are corrected (`in_2691`; question 30e of `docs/reviews/migrant_walkthrough_2026-12-12_questions.md`).** "e sure but why? is 5,400 an important limit? why not twice that?" The reduction of a big mesh to about 5,400 triangles stays for now, and the Import dialog's words ("a mesh of over 12,000 triangles is reduced to fit", which reads as a reduction to 12,000; `print-mesh-reduced-50k-to-5400`) are corrected to say what it is reduced to. Not built yet. **Open:** the owner's question, why that number and not twice it, has no measured answer; what a higher cap costs is to be measured when a check is authorized, and the number is not decided beyond "for now" (`q_mesh_body` is the wider question).
 
 ## Rationale
 

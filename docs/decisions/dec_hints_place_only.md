@@ -3,7 +3,7 @@ id: dec_hints_place_only
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1328, in_1329
+human_input: in_1328, in_1329, in_2691, in_2693, in_2694
 date: 2026-11-20
 depends_on:
   - dec_sketch_lines_and_constraints: a rectangle's horizontal and vertical lines are real constraints the tool makes, and they stay; this entry is about what a snap or a hint adds beyond the tool's own
@@ -23,6 +23,13 @@ The human found the sketch constraints "getting out of control" (`in_1328`): hin
 **The switch.** `settings.sketch.hintConstraints` (default false) brings the old behaviour back (`shared/settings.ts`): the hints taken while drawing a line, an arc, a circle or a rectangle, while dragging a corner and while dragging a circle's rim make their constraints again. There is no page for it yet.
 
 **Built (`in_1329`):** the five places that turned a taken hint into a constraint are behind the switch: the line and arc (`hintRelations`), a circle's centre or a rectangle's corner put on a line or circle, a circle made tangent, a dragged corner, a dragged rim, and a circle made concentric. **Not built:** the suggestions group offering the satisfied ones is as it was (it offers what a selection satisfies); a settings-page toggle; the hint keys shown as "would be a constraint" while drawing.
+
+**An offer, never automatic, also for a shared centre and for the origin (`in_2691`; questions 1 and 2 of `docs/reviews/migrant_walkthrough_2026-12-12_questions.md`).** The walkthrough of 2026-12-12 found a hole snapped concentric to its boss left behind when the boss moved (`f360-concentric-hole-left-behind`) and a figure started on the origin still free (`precise-base-sketch-not-on-origin`, `sw-sketch-not-tied-to-origin`); the AI recommended making the constraint at once in both cases. The owner chose otherwise: "1 b, we always offer but never auto, the user can apply the constraint if they want. 2 b again offer to user but don't auto, we don't know best, the user knows best." So the rule of this entry stands and is added to:
+- A centre snapped onto another circle's centre, or onto a body's round edge, stays an **offer** (Concentric). The offer is raised also when the figure is finished by a typed number (on that path it was lost).
+- A figure started exactly on the origin gets **one "Fix to origin" bubble**, an offer; it is not tied at once.
+- **For those who want them made by themselves (`in_2693`, `in_2694`):** toggles in Settings, one per kind of constraint, all off by default: `dec_auto_constraint_toggles`. The default stays what this entry says.
+
+**Not built yet (2026-12-12):** the offer on the typed path, the "Fix to origin" bubble, the toggles.
 
 ## Rationale
 
