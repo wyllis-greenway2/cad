@@ -291,6 +291,16 @@ export function createLearn(p: LearnParts) {
         const l = path(pts);
         return l ? [{ kind: "line", pts: [l] }] : [];
       },
+      /** a curve to click on: its line, and an exact place on it to go to (a point of the real curve the eye is nearest to, the rightmost of those), so the pointer lands on the edge, never in the middle of the ring it makes (`in_2636`) */
+      edge = (pts: readonly Vec3[]): Shape[] => {
+        const l = path(pts);
+        if (!l) return [];
+        const d = pts.map((q) => Math.hypot(q[0] - pj.eye[0], q[1] - pj.eye[1], q[2] - pj.eye[2])),
+          near = Math.min(...d) * 1.02;
+        let at = -1;
+        for (let i = 0; i < l.length; i++) if (d[i]! <= near && (at < 0 || l[i]![0] > l[at]![0])) at = i;
+        return [{ kind: "line", pts: [l] }, { kind: "dot", x: l[at]![0], y: l[at]![1], r: 9 }];
+      },
       poly = (pts: readonly Vec3[]): Shape[] => {
         const l = path(pts);
         return l ? [{ kind: "poly", pts: [l] }] : [];
@@ -389,23 +399,19 @@ export function createLearn(p: LearnParts) {
       const ctr = big ? sc.parts[big.center] : undefined,
         pl = big?.plane ? sc.parts[big.plane] : undefined;
       if (!big || ctr?.kind !== "corner" || pl?.kind !== "plane") return [];
-      const ring = circleAt(ctr.at, normalOfPlane(pl), big.radius),
-        pts = path(ring);
-      if (!pts) return [];
-      const at = pts.reduce((m, q) => (q[0] > m[0] ? q : m));
-      return [{ kind: "line", pts: [pts] }, { kind: "dot", x: at[0], y: at[1], r: 9 }];
+      return edge(circleAt(ctr.at, normalOfPlane(pl), big.radius));
     }
     if ("rim" in t) {
       const { rim } = column();
-      return rim ? line(circleAt(rim.center, rim.normal, rim.radius)) : [];
+      return rim ? edge(circleAt(rim.center, rim.normal, rim.radius)) : [];
     }
     if ("mover" in t) {
       const g = gizmoOf(s);
       if (!g) return [];
       return g.handles
         .filter((x) => x.kind === (t.mover === "arrows" ? "arrow" : "ring"))
-        .flatMap((x) => line(x.points))
-        .slice(0, 6);
+        .flatMap((x) => (x.kind === "arrow" ? [...line(x.points), ...(toScreen(x.points[x.points.length - 1]!) ? ([{ kind: "dot", x: toScreen(x.points[x.points.length - 1]!)![0], y: toScreen(x.points[x.points.length - 1]!)![1], r: 9 }] as Shape[]) : [])] : edge(x.points))) // (an arrow is gone to at its tip, a turning ring at a place on it: never the middle of the handles)
+        .slice(0, 12);
     }
     return [];
   };
