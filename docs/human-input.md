@@ -10557,3 +10557,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes build the editable step history for independent copies
 
 (go-ahead for the copy that duplicates the editable step history, the "later" item of `q_copies_linked_or_independent`; after reading the compiler I did not build it, see the entry)
+
+## in_2689 — 2026-12-12 — directive
+
+> Hello, can you help me work on this app? I want you to use it as a user would and collect all the feedback for things we need to fix for UI UX or bugs. I want you to put yourself in the perspective of an existing cad user coming over from another program, and use the tool from that perspective and see what annoys you or seems like friction. Plus there are probably real bugs and UI UX problems irrespective of the current cad user expectations.
+
+(asks for the app to be driven in a real browser as a user who comes from another CAD program would; taken, as `in_2573` was, as the go-ahead to start the page and use it by hand-written scripts, not to run the test suites)
