@@ -10521,3 +10521,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > all as recommended
 
 (approval of the five remaining walkthrough items as recommended: touch ring and badge clear of the bottom bar, sketch hint bubbles clear of the size field and badge, a one-word label on the typed number, the edge length labelled and moved from the fillet arrow, a tilt after Exit sketch when the extrude arrow points at the viewer)
+
+## in_2683 — 2026-12-12 — approval
+
+> yes audit the walkthrough against the record
+
+(approval of an audit of every finding of the customer walkthrough against the decisions, handoffs, human input and code; the result is `docs/reviews/walkthrough_audit_2026-12-12.md`)

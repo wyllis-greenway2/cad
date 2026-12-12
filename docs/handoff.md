@@ -8125,3 +8125,7 @@ Targeted page checks authorised (`in_2663`: "yes run the targeted page checks"):
 ## Handoff 2219
 
 `dec_touch_hints_labels_2026_12_12` (`in_2682`): touch ring clear of the bottom row, bubbles clear of the bottom bar, hint marks clear of the badge and boxes, a word beside typed numbers and "Length" on a measured length, a tilt after Exit sketch from a near top-down view. `typecheck` clean; no page check run. To see in a testing session: a phone-size page with the ring open, a line being drawn with a snap hint, a push / pull number, a selected edge, Exit sketch from a top-down view.
+
+## Handoff 2220
+
+`in_2683`: the walkthrough audited against the record, `docs/reviews/walkthrough_audit_2026-12-12.md` (read only, no test or page run); roadmap line updated. Result: 102 fixed, 40 partly fixed, 15 by design, 10 declined, 5 not reproduced, 4 gaps, 8 untouched, 3 need a page look, 1 awaits the human. Nine verdicts were corrected by hand from this session's work. The untouched: gaps-07 (a small disc cannot be picked), gaps-08, gaps-09, gaps-12, camera-10 (no select-behind), constraints-03 (no free/defined indicator), solids-revolve-world-axis-not-pickable, files-15.
