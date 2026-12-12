@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { settings } from "../../interaction/api.ts";
 import type { Vec3 } from "../../interaction/api.ts";
 
-export interface PaneView { name: string; corners: Vec3[]; active: boolean; hover: boolean }
+export interface PaneView { name: string; corners: Vec3[]; /** how many times its own size the corners are (`gizmoScale`): the pane is built at its own size and scaled about the origin, so it keeps its size on the screen as the view zooms */ k: number; active: boolean; hover: boolean }
 
 /** A square's outline with rounded corners (`in_193`): `corners` are the four corners in order; the radius is a fraction of the side. */
 function rounded(corners: Vec3[], fraction: number, steps = 5): Vec3[] {
@@ -51,7 +51,7 @@ export function createPanes(scene3: THREE.Scene) {
     for (const p of panes) {
       let o = shown.get(p.name);
       if (!o) {
-        const outline = rounded(p.corners, settings.world.paneRound);
+        const outline = rounded(p.corners.map((c) => [c[0] / p.k, c[1] / p.k, c[2] / p.k] as Vec3), settings.world.paneRound); // (at its own size)
         const mid = outline.reduce((a, q) => [a[0] + q[0] / outline.length, a[1] + q[1] / outline.length, a[2] + q[2] / outline.length], [0, 0, 0]);
         const g = new THREE.BufferGeometry();
         g.setAttribute("position", new THREE.Float32BufferAttribute([...mid, ...outline.flat()], 3));
@@ -69,6 +69,7 @@ export function createPanes(scene3: THREE.Scene) {
       if (l < 1) moving = true;
       level.set(p.name, l);
       o.fill.visible = o.edge.visible = l > 0;
+      o.fill.scale.setScalar(p.k); o.edge.scale.setScalar(p.k); // (about the origin: the pane stands the same size on the screen at any zoom)
       const rgb = p.active ? settings.orb.color : settings.theme.pane; // (the plane that is on is in the one selected blue, `in_206`)
       colour.setRGB(rgb[0], rgb[1], rgb[2], THREE.SRGBColorSpace);
       const fill = o.fill.material as THREE.MeshBasicMaterial;
