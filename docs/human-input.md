@@ -10285,3 +10285,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2634 — 2026-12-12 — approval
 > okay do items 1 and 2 together
 (go-ahead for items 1 and 2 of the AI's last message: the three partly fixed majors, history-oversize-fillet-after-edit-is-silent, history-parameters-cannot-drive-steps and gaps-06, and the camera minors camera-03, camera-04 and camera-06)
+
+## in_2635 — 2026-12-12 — approval
+
+> yes run the targeted checks
+
+(Answer to "Do you want targeted page checks on these?" for items 1 and 2: the parameter flow, the oversize-fillet edit message, the zoom-out limit and the thin-face click.)
