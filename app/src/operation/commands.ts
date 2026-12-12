@@ -179,7 +179,7 @@ function checkedPart(s: Scene, parts: Record<Ref, Part>, part0: Part): Part | st
   return part;
 }
 
-/** The parts a command edits (not the steps that merely name them): when any is a copy of a repeat, the repeat is broken first and the copy is an ordinary part (`in_2651`). */
+/** The parts a command edits (not the steps that merely name them): when any is a copy of a repeat, the repeat is broken first and the copy is an ordinary part (`in_2655`). */
 function editedParts(c: Command): Ref[] {
   switch (c.type) {
     case "movePart": case "setRadius": case "setSpline": case "deletePart": return [c.ref];
