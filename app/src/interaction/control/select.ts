@@ -13,6 +13,8 @@ import { similarTo, DEFAULT_RULES, SIMILAR_RULES } from "../similar.ts";
 import type { SimilarRule } from "../similar.ts";
 import type { AppState } from "./state.ts";
 import type { Session } from "../session.ts";
+import { alignPartOf } from "../../operation/alignparts.ts";
+import { alignOffers, bodyAlignOffers } from "../suggest.ts";
 
 const say = (s: AppState, message: string): AppState => ({ ...s, session: { ...s.session, message } });
 const plural = (n: number, noun: string) => `${n} similar ${noun}${n === 1 ? "" : "s"}`;
@@ -172,6 +174,46 @@ export function advanceSubtract(s: AppState): AppState {
   const next = run(s.session, { type: "addStep", step: { id: nextId(sc, "s"), type: "combine", parts: [...a.targets, ...sel], params: { mode: "subtract", targets: a.targets.length } } });
   if (next.message) return say({ ...s, awaiting: null, session: next }, next.message);
   return { ...withSession({ ...s, awaiting: null, menu: null }, { ...next, click: { ...next.click, selection: [] }, message: null }) };
+}
+// ---------- the Align tool (`dec_body_alignment` section 4, "by the tool": ring, Move, Align; `in_2662`). Two clicks, as Subtract's two prompts are: the part that moves, then where it goes; the selection is
+// then those two, the first of the body that moves (`in_229`), and the bubbles of the alignments that fit them stand by the second as for any such selection (`suggest.ts` `alignOffers`). Nothing moves until
+// a bubble is clicked. With whole bodies selected the rows that need no part are offered instead (`bodyAlignOffers`).
+const ALIGN_FIRST = "Align: click the part that moves: a corner, an edge or a face of a body (Esc to leave)";
+const ALIGN_SECOND = "Align: now click where it goes: a part of another body, or a plane, an axis or the origin of the world (Esc to leave)";
+const alignWait = (mover: Ref | null): NonNullable<AppState["awaiting"]> => ({ id: "motion:align", label: "Align", icon: "align", why: mover ? "click where it goes" : "click the part that moves", align: { mover } });
+/** Align is chosen: whole bodies that are selected get the rows between whole bodies; one part of a body that is selected is the part that moves; else the first click is asked for. */
+export function startAlign(s: AppState): AppState {
+  if (s.tool || s.op || s.repeat || s.cut) return say({ ...s, menu: null }, "apply or leave what is open first (Esc), then Align"); // (its clicks are the open tool's while one is open)
+  const sc = sceneOf(s.session), sel = selectionOf(s.session);
+  const base = { ...s, menu: null, picking: null, alignBodies: false };
+  const to = (selection: Ref[], message: string, mover: Ref | null): AppState => ({ ...base, awaiting: alignWait(mover), session: { ...s.session, click: { ...s.session.click, selection }, message } });
+  if (sel.length && sel.every((r) => sc.parts[r]?.kind === "body")) {
+    const rows = !!bodyAlignOffers(sc, sel, true);
+    // (one body: the ground is all there is for it alone, so the part that moves is asked for as well; a click on a part goes on with the two clicks)
+    if (sel.length === 1) return { ...base, alignBodies: rows, awaiting: alignWait(null), session: { ...s.session, message: rows ? "Align: choose the bubble to put the body down on the ground, or click the part of a body that moves (Esc to leave)" : ALIGN_FIRST } };
+    return rows ? { ...base, awaiting: null, alignBodies: true, session: { ...s.session, message: `Align: choose from the bubbles how the bodies line up; ${sel.length > 2 ? "all but the last selected move to the last" : "the first selected moves"} (Esc to leave)` } } : say({ ...base, awaiting: null }, "these bodies line up in every way already: nothing would move");
+  }
+  if (alignOffers(sc, sel, true)) return say({ ...base, awaiting: null }, "Align: choose from the bubbles by the part it goes to (the first selected moves)"); // (two parts of two bodies are selected already: their bubbles are up)
+  const own = sel.filter((r, i) => { const p = sc.parts[r]; return !(p?.kind === "line" && p.twin && sel.indexOf(p.twin) >= 0 && sel.indexOf(p.twin) < i); }); // (the two halves of one rim are one part, as `alignPair` counts them)
+  const one = own.length === 1 ? alignPartOf(sc, own[0]!) : null;
+  return one?.body ? to([...sel], ALIGN_SECOND, one.ref) : to([], ALIGN_FIRST, null);
+}
+/** A click while Align waits: `under` is what is under the pointer, nearest first. The first that can be aligned is taken; the first pick is kept and lit while the second is clicked. */
+export function pickAlign(s: AppState, under: readonly Ref[]): AppState {
+  const a = s.awaiting;
+  if (!a?.align) return s;
+  const sc = sceneOf(s.session);
+  const parts = under.flatMap((r) => { const p = alignPartOf(sc, r); return p ? [p] : []; });
+  const from = a.align.mover && a.align.mover in sc.parts ? alignPartOf(sc, a.align.mover) : null; // (a name that went with a change of the model is no pick: the first is asked for again)
+  if (!from?.body) {
+    const hit = parts.find((p) => !!p.body);
+    if (!hit) return say({ ...s, menu: null, awaiting: alignWait(null) }, under.some((r) => sc.parts[r]?.origin !== "world") /* (a plane of the world behind the pointer is the background here: the world does not move) */ ? "Align: that cannot be lined up. Click a corner, a straight edge, a round face or a flat face of the body that moves (Esc to leave)" : ALIGN_FIRST);
+    return { ...s, menu: null, alignBodies: false, awaiting: alignWait(hit.ref), session: { ...s.session, click: { ...s.session.click, selection: [hit.ref] }, message: ALIGN_SECOND } };
+  }
+  const hit = parts.find((p) => p.body !== from.body);
+  if (!hit) return say({ ...s, menu: null }, parts.length ? "Align: that is of the body that moves. Click a part of another body, or of the world (Esc to leave)" : under.length ? "Align: that cannot be lined up to. Click a corner, a straight edge, a round face or a flat face (Esc to leave)" : ALIGN_SECOND);
+  const pair = [from.ref, hit.ref];
+  return { ...s, menu: null, awaiting: null, alignBodies: false, session: { ...s.session, click: { ...s.session.click, selection: pair }, message: alignOffers(sc, pair, true) ? "Align: choose from the bubbles (the pointer over one shows where the body would go)" : "these two line up in every way they can already: nothing would move" } };
 }
 export function doCut(s: AppState, i: Extract<Intent, { type: "cut" }>): AppState {
   if (!s.cut) return s;

@@ -402,7 +402,7 @@ export function offerAnnotations(scene: Scene, selection: readonly Ref[], items:
   return items.flatMap((it): Annotation[] => {
     // (a mate stands on the face it would move, with a dashed line to the face it would bring it to while it is pointed at, `in_2046`: placed as a sketch's constraint is, it stood off the body and pointed at nothing)
     // (an alignment of two bodies' parts stands by the part that is moved TO, a face, an edge or a corner alike, at the point it is taken at, with a dashed line from the part that moves while it is pointed at, `dec_body_alignment` section 4)
-    const ends = (it.kind ?? it.id).startsWith("align:") && it.parts?.length === 2 ? it.parts.map((r) => alignPartOf(scene, r)?.at ?? null) : null;
+    const ends = !(it.kind ?? it.id).startsWith("align:") ? null : it.parts?.length === 2 ? it.parts.map((r) => alignPartOf(scene, r)?.at ?? null) : [null, null]; // (a row between whole bodies has no part to stand by: it stands at `spot`, by the body the others are moved to)
     const stage = !(it.kind ?? it.id).startsWith("align:") ? null : it.id.startsWith("align:lock:") ? "lock" as const : "move" as const;
     const faces = ends ? null : (it.kind ?? it.id).startsWith("mate:") ? (it.parts ?? selection).map((r) => faceMiddle(scene, r)).filter((q): q is Vec3 => !!q) : null;
     const pd: Placed | null = ends ? (ends[1] ? { at: ends[1], lines: [], ...(ends[0] ? { link: [ends[0], ends[1]] as [Vec3, Vec3] } : {}) } : null) : faces ? (faces[0] ? { at: faces[0], lines: [], ...(faces[1] ? { link: [faces[0], faces[1]] as [Vec3, Vec3] } : {}) } : null) : place(get, it.kind ?? it.id, it.parts ?? selection);

@@ -8,6 +8,8 @@ Fails when
   - a constraint marked `snap` has no snap paired with it;
   - a constraint marked `near` or `list` gives no reason;
   - a constraint of the table, or a mate of bodies (one of `MateMode`, or one face with the world), has no icon in `app/src/ui/icons.ts`.
+  - a row of the table of alignments of bodies (`app/src/operation/aligntable.ts`, `dec_body_alignment`) names a mate (its lock) that is no `MateMode`, or the mate's offer has no icon; a row, between two parts
+    or between whole bodies, has no icon `align:<id>`, or is not in the list of saved names (`SAVED`: the history's name for its steps).
 That every kind of hint is in SNAP_OF is the compiler's check (`Record<Hint["kind"], string>`): `npm run typecheck`.
 """
 import re, sys, pathlib
@@ -60,6 +62,27 @@ for i, (by, why) in sorted(how.items()):
 for m in sorted(body_mates):
     if m not in in_ring: bad.append(f"the body snap's mate `{m}` is suggested but no entry of the Constraints ring makes it (`inv_suggested_is_in_ring`)")
 if not in_ring: bad.append("could not read the ring's entries (constraintlist.ts changed shape: bring this check up to date, do not weaken it)")
+
+# the table of alignments of bodies (`dec_body_alignment`, `in_2662`): one name and one icon for a relation wherever it is offered, and the lock a row is paired with is a mate that exists
+at = (src / "operation" / "aligntable.ts").read_text()
+a_table = at[at.index("export const ALIGN_ROWS"):at.index("\n];", at.index("export const ALIGN_ROWS"))]
+a_rows = dict(re.findall(r'^\s+row<[^\n]*?\(\{ id: "(\w+)"[^\n]*?\bmate: ("\w+"|null)', a_table, re.M))  # (one row to a line: its id, then its mate)
+for name, stem, letters, mate in re.findall(r'^const (\w+) = \([^\n]*=> row<[^\n]*?\(\{ id: `(\w+)\$\{"(\w+)"\[k\]\}`[^\n]*?\bmate: ("\w+"|null)', at, re.M):  # (a helper that makes one row for each axis)
+    for k in re.findall(r'\b' + name + r'\((\d)\)', a_table): a_rows[stem + letters[int(k)]] = mate
+b_table = at[at.index("const BODY_ROWS"):at.index("\n];", at.index("const BODY_ROWS"))]
+b_rows = set(re.findall(r'\{ id: "(\w+)"', b_table))
+for letters in re.findall(r'^const side = [^\n]*id: `\$\{s\}\$\{"(\w+)"\[k\]\}`', at, re.M):  # (the sides level along each axis: one helper, a row for each side and axis)
+    b_rows |= {s + c for s in re.findall(r'side\("(\w+)", k\)', b_table) for c in letters}
+saved = re.findall(r'"(\w+)"', at[at.index("const SAVED"):].split("\n")[0])
+for i, mate in sorted(a_rows.items()):
+    if mate != "null" and mate.strip('"') not in modes: bad.append(f"the alignment `{i}` is kept by the mate `{mate}`, which is no MateMode (operation/mates.ts)")
+    if mate != "null" and f"mate:{'level' if i == 'level' else mate.strip(chr(34))}" not in icon_keys: bad.append(f"the lock of the alignment `{i}` has no icon in ui/icons.ts")  # (`lockKind`, interaction/align.ts: level faces are offered as `mate:level`)
+for i in sorted(set(a_rows) | b_rows):
+    if f"align:{i}" not in icon_keys: bad.append(f"the alignment `{i}` has no icon `align:{i}` in ui/icons.ts")
+    if i not in saved: bad.append(f"the alignment `{i}` is not in SAVED (aligntable.ts): the history could not name its steps (append it, never reorder)")
+if re.search(r'axisLabel: "', a_table) and "align:sameAxis" not in icon_keys: bad.append("the alignment named by its `axisLabel` (Same axis) has no icon `align:sameAxis` in ui/icons.ts")
+if "align" not in icon_keys: bad.append("the Align tool of the ring has no icon `align` in ui/icons.ts")
+if len(a_rows) < 15 or len(b_rows) < 12 or not saved: bad.append("could not read the table of alignments (aligntable.ts changed shape: bring this check up to date, do not weaken it)")
 
 if bad:
     print("check_snaps: FAILED")

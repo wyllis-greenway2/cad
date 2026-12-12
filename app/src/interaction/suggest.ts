@@ -3,7 +3,7 @@
 import type { Plane } from "../operation/part.ts";
 import { anchorRounds, anchorLines, anchorCorners } from "../operation/anchors.ts";
 import type { Vec3 } from "../math/vec.ts";
-import { dot, sub } from "../math/vec.ts";
+import { dot, sub, length } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
 import { pointOf, segmentOf, circleOf, localOf } from "../operation/part.ts";
@@ -21,11 +21,11 @@ import { apply as applyCommand } from "../operation/commands.ts";
 import { solveScene } from "./engine.ts";
 import { HOW_OFFERED, GUIDE_SNAPS } from "./snapmap.ts";
 import type { AlignPart } from "../operation/alignparts.ts";
-import { alignPartOf } from "../operation/alignparts.ts";
+import { alignPartOf, bodyBox } from "../operation/alignparts.ts";
 import type { AlignRow } from "../operation/aligntable.ts";
-import { ALIGN_ROWS, rowsFor, rowName } from "../operation/aligntable.ts";
+import { ALIGN_ROWS, rowsFor, rowName, bodyRows } from "../operation/aligntable.ts";
 import type { Aligned } from "./align.ts";
-import { alignPair, lockKind } from "./align.ts";
+import { alignPair, lockKind, alignBodiesShifts } from "./align.ts";
 
 export interface Suggestions { at: Vec3; items: { id: string; label: string; /** what it would tie, the selection and whatever else it reaches for (a corner close by): lit while its bubble is pointed at, and where the bubble stands (`in_1908`) */ parts?: Ref[]; /** the constraint it makes, when the id is not its name (one found by nearness) */ kind?: string }[] }
 /** The offer that opens everything that fits the selection (`in_1926`): the "⋯" bubble. */
@@ -546,6 +546,33 @@ function alignOffersOf(scene: Scene, selection: readonly Ref[], all: boolean): S
   const item = (r: AlignRow): Suggestions["items"][number] => ({ id: `align:${r.id}`, kind: alignKind(r, a, b), label: rowName(r, a, b).label, parts: [...pair] });
   const [first, rest] = [rows.slice(0, settings.align.offerMax), rows.slice(settings.align.offerMax)];
   return { at: b.at, items: rest.length < 1 ? first.map(item) : all ? [...rows.map(item), { id: OFFER_ALL, label: "Fewer: only the first" }] : [...first.map(item), { id: OFFER_ALL, label: `${rest.length} more that fit` }] };
+}
+/**
+ * The rows of the Align tool for whole bodies, no part chosen (`dec_body_alignment` section 4, "by the tool": "the rows with no pair of parts ... are here", `in_2662`), as bubbles by the LAST body selected, which
+ * the others are moved to (the first selected moves, `in_229`; with more than two, all but the last). At once: the low side, the middle and the high side level along the world's axis the bodies are most apart
+ * on, "Middle to middle", "Down to the ground" (for one body too) and "Equal gaps" (three or more); the levels along the other two axes are behind the "⋯" (`all`: it was pressed). A row that would move
+ * nothing is so already and is not offered. Null when the selection is not whole bodies only, or nothing is left to offer.
+ */
+export function bodyAlignOffers(scene: Scene, selection: readonly Ref[], all = false): Suggestions | null {
+  if (!selection.length || !selection.every((r) => scene.parts[r]?.kind === "body")) return null;
+  const memo = alignMemo.get(scene) ?? new Map<string, Suggestions | null>();
+  alignMemo.set(scene, memo);
+  const key = `b${all ? 1 : 0}|${selection.join(",")}`;
+  if (!memo.has(key)) { if (memo.size > 8) memo.clear(); memo.set(key, bodyAlignOffersOf(scene, selection, all)); }
+  return memo.get(key) ?? null;
+}
+function bodyAlignOffersOf(scene: Scene, bodies: readonly Ref[], all: boolean): Suggestions | null {
+  const boxes = bodies.map((r) => bodyBox(scene, r));
+  const last = boxes[boxes.length - 1];
+  if (!last || boxes.some((box) => !box)) return null;
+  const spread = ([0, 1, 2] as const).map((k) => Math.max(...boxes.map((box) => box!.mid[k])) - Math.min(...boxes.map((box) => box!.mid[k])));
+  const axis = "XYZ"[spread[0]! >= spread[1]! && spread[0]! >= spread[2]! ? 0 : spread[1]! >= spread[2]! ? 1 : 2]!;
+  const behind = (id: string): boolean => /^(low|mid|high)[XYZ]$/.test(id) && !id.endsWith(axis); // (level along the other two axes: there, but not at once)
+  const rows = bodyRows(bodies.length).filter((r) => !!alignBodiesShifts(scene, r.id, bodies)?.some((v) => length(v) > TRUE_MM));
+  if (!rows.length) return null;
+  const item = (r: (typeof rows)[number]): Suggestions["items"][number] => ({ id: `align:${r.id}`, kind: `align:${r.id}`, label: rowName(r).label, parts: [...bodies] });
+  const [first, rest] = [rows.filter((r) => !behind(r.id)), rows.filter((r) => behind(r.id))];
+  return { at: [last.mid[0], last.mid[1], last.high[2]] /* (on top of the body the others are moved to, not inside it) */, items: rest.length < 1 ? first.map(item) : all ? [...rows.map(item), { id: OFFER_ALL, label: "Fewer: only the first" }] : [...first.map(item), { id: OFFER_ALL, label: `${rest.length} more that fit` }] };
 }
 /** The icon of a row for this pair (`ui/icons.ts`): its own, but between two axes "In one line" is "Same axis" and has that picture (one name and one icon for a relation, rule 4 of the decision). */
 const alignKind = (r: AlignRow, a: AlignPart, b: AlignPart): string => (!!r.axisLabel && rowName(r, a, b).label === r.axisLabel ? "align:sameAxis" : `align:${r.id}`);

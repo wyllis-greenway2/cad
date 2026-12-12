@@ -69,7 +69,7 @@ import { BODY_OBJECT } from "../engine.ts";
 import { setLineLength } from "../lengths.ts";
 import { withSession, animateTo, planeView } from "./state.ts";
 import { turnToPlane } from "./section.ts";
-import { doSimilar, doSameSurface, doSelectAll, doSelectBodies, doGroup, doUngroup, doCutBegin, doCombine, startSubtract, advanceSubtract, applyCut } from "./select.ts";
+import { doSimilar, doSameSurface, doSelectAll, doSelectBodies, doGroup, doUngroup, doCutBegin, doCombine, startSubtract, advanceSubtract, startAlign, applyCut } from "./select.ts";
 import { groupsOf, membersOf } from "../../operation/groups.ts";
 
 /** The sketch group (`in_229`): the tools that draw on a plane, and the operations that work in one. Every member follows the group's rules below, so a new tool is added here (the records name every kind, so the compiler asks which group it is in) and gets them all. */
@@ -502,7 +502,8 @@ export function doEscape(s: AppState): AppState {
   if (s.menu) return { ...s, menu: null };
   if (s.dragSelect) return { ...s, dragSelect: false, session: { ...s.session, message: null } };
   if (s.motion) return { ...s, motion: null }; // (a joint that is being played goes back to rest)
-  if (s.awaiting) return { ...s, awaiting: null, session: { ...s.session, message: null } }; // (the item that waited for a selection is given up, `in_951`)
+  if (s.awaiting) return { ...s, awaiting: null, alignBodies: false, session: { ...s.session, message: null } }; // (the item that waited for a selection is given up, `in_951`)
+  if (s.alignBodies && !s.tool && !s.op && !s.repeat) return { ...s, alignBodies: false, offersAll: false, session: { ...s.session, message: null } }; // (the Align tool's rows for whole bodies are put away; the bodies stay selected)
   if (s.picking && !s.op) return { ...s, picking: null, session: { ...s.session, message: null } }; // (the operation that was waiting for what to click is given up, `in_464`)
   if (s.moverSphere) return cancelOrient(s); // (the mover is put back as it was, `in_421`)
   if (sectionNow(s) && !s.tool && !s.op && !s.repeat) return { ...s, session: { ...s.session, click: { ...s.session.click, selection: [] }, message: null } }; // (the plane is let go, as a tool is put away: it stays as a plane in the part, `in_394`, `in_396`)
@@ -560,7 +561,7 @@ export function doApply(s: AppState): AppState {
 export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   // Delete in the ring: what is selected, or, with nothing selected, the thing the right click was on (`in_1281`)
   if (id === "delete" && s0.menu?.over && !selectionOf(s0.session).length) return doDelete({ ...s0, session: { ...s0.session, click: { ...s0.session.click, selection: [s0.menu.over] } } });
-  const s = s0.awaiting && !id.startsWith("why:") ? { ...s0, awaiting: null } : s0; // (another choice gives up the one that waited, `in_951`)
+  const s = s0.awaiting && !id.startsWith("why:") && !(s0.awaiting.align && id === OFFER_ALL) ? { ...s0, awaiting: null } : s0; // (another choice gives up the one that waited, `in_951`; the "⋯" of the offers is no other choice for Align, whose bubbles it opens)
   // a sketch begun on the round side of a body (selected): the flat plane that touches it where the pointer was last on it, else the part of it nearest the eye (`in_2400`)
   if (!s.menu?.curve && (id === "sketch:open" || /^tool:(rect|circle|polygon|line|arc|spline)$/.test(id)) && selectionOf(s.session).length === 1 && !s.tool && !s.op) {
     const sc = sceneOf(s.session), face = selectionOf(s.session)[0]!, fp = sc.parts[face];
@@ -759,6 +760,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   }
   if (id === "motion:pivot") return doMakeTurn(closed); // (any body made to turn about an axis of its own, `in_912`)
   if (id === "motion:unpivot") return doStopTurning(closed);
+  if (id === "motion:align") return startAlign(closed); // (the Align tool: two clicks, or the rows of the whole bodies selected, `dec_body_alignment`)
   if (id === "motion:glue") return doGlue(closed);
   if (id === "motion:unglue") return doUnglue(closed);
   if (id === "motion:link") return doLink(closed); // (a ratio between two joints, `in_838`)

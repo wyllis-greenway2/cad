@@ -33,7 +33,7 @@ import { stepOption, activateOption, similarOf } from "./options.ts";
 import { loftChoice } from "./loft.ts";
 import { orientApply, storePose } from "./control/pose.ts";
 import { settings } from "../shared/settings.ts";
-import { guideSnaps } from "./suggest.ts";
+import { guideSnaps, OFFER_ALL } from "./suggest.ts";
 import type { Command } from "../operation/commands.ts";
 import { projector, frame, sideOf, homeCamera } from "./camera.ts";
 import { noteSeen } from "./lastseen.ts";
@@ -141,6 +141,8 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   if (next.bodySnap.length && !next.drag) next = { ...next, bodySnap: [] };
   if (next.session.message?.endsWith("Exit sketch closes it.") && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, session: { ...next.session, message: null } }; // (the note that a sketch is open gives way to what is selected, which may offer another sketch, `in_2397`)
   if (next.fieldFocus && !next.op && !selectionOf(next.session).length) next = { ...next, fieldFocus: false }; // (the box is gone with what it was for: a pull that is only offered has no operation open yet, so it is the selection that tells)
+  if (next.alignBodies && (next.session.click.selection.join("|") !== s.session.click.selection.join("|") || i.type === "begin" || (i.type === "runAction" && !i.id.startsWith("align:") && i.id !== OFFER_ALL && i.id !== "motion:align" && !i.id.startsWith("why:")))) next = { ...next, alignBodies: false }; // (the Align tool's rows were for those bodies, and stay while they are applied one after another; another choice puts them away, `dec_body_alignment`)
+  if (next.awaiting?.align && (next.tool || next.op || next.repeat || next.cut)) next = { ...next, awaiting: null }; // (something else was opened while Align waited for a click, by a key or by an arrow of what is selected: Align is given up, so its prompt does not come back when that is closed and take the next click)
   if (next.offersAll && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, offersAll: false }; // (the whole list was asked for that selection, `in_1926`)
   if (next.resume && !RESUMING.has(i.type)) next = { ...next, resume: null }; // only a click, or moving the view, keeps "sketching goes on" waiting for a vertex
   // the hidden sketch of a plane is shown while a tool begun on the edge of a body sketches in it (`in_211`)

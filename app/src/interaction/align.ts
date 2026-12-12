@@ -116,6 +116,36 @@ export function alignBodiesCommand(scene: Scene, rowId: string, bodies: readonly
   return { command: { type: "batch", commands } };
 }
 
+/**
+ * The moves a row between whole bodies would make, one for each body in the order given (nothing for one that stays), or null when the row is not for that many bodies or one has no size yet. Read by the
+ * tool's bubbles (a row that would move nothing is not offered) and by the ghost of the one pointed at; `alignBodiesCommand` makes the same moves.
+ */
+export function alignBodiesShifts(scene: Scene, rowId: string, bodies: readonly Ref[]): Vec3[] | null {
+  const row = bodyRows(bodies.length).find((r) => r.id === rowId);
+  const boxes = bodies.map((ref) => bodyBox(scene, ref));
+  return !row || boxes.some((box) => !box) ? null : row.shifts(boxes.map((box) => box!)).map(r6);
+}
+const bodyGhosts = new WeakMap<Scene, Map<string, { tris: number[]; to: Ref[] }>>();
+/**
+ * The ghost of a row between whole bodies whose bubble is pointed at (`dec_body_alignment` section 4: "the pointer over a bubble shows a ghost of the body where it would go"): the triangles of every body it
+ * would move, where it would put them, and `to`: the bodies they are moved to, which stay (amber, rule 5; none for a row of one body, which is moved to the ground and to no body). A move is exact: no guess is
+ * in it and the kernel is not asked (`dec_drag_preview_without_kernel`). Kept for the scene, the row and the bodies, so the same list is given while the pointer stays.
+ */
+export function alignBodiesGhost(scene: Scene, rowId: string, bodies: readonly Ref[]): { tris: number[]; to: Ref[] } | null {
+  const kept = bodyGhosts.get(scene) ?? new Map<string, { tris: number[]; to: Ref[] }>();
+  bodyGhosts.set(scene, kept);
+  const key = `${rowId}|${bodies.join(",")}`;
+  const had = kept.get(key);
+  if (had) return had;
+  const shifts = alignBodiesShifts(scene, rowId, bodies);
+  if (!shifts) return null;
+  const moves = (i: number): boolean => length(shifts[i]!) >= 1e-9;
+  const out = { tris: bodies.flatMap((ref, i) => (moves(i) ? bodyTrisAt(scene, ref, { turn: [1, 0, 0, 0, 1, 0, 0, 0, 1], shift: shifts[i]!, k: 1 }) : [])), to: (bodyRows(bodies.length).find((r) => r.id === rowId)?.least ?? 1) < 2 ? [] : bodies.filter((_, i) => !moves(i)) };
+  if (kept.size > 8) kept.clear();
+  kept.set(key, out);
+  return out;
+}
+
 // ---------- the two stages of one bubble (`dec_body_alignment` section 4, `in_2662`): an alignment that was applied is remembered while its body stays selected, so that it can be kept by its padlock ----------
 
 /**
