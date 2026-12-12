@@ -68,10 +68,9 @@ export function bodyBox(scene: Scene, body: Ref): { low: Vec3; mid: Vec3; high: 
 const memo = new WeakMap<Scene, Map<Ref, AlignPart[]>>();
 /**
  * Every corner, straight edge, round axis and flat face of a body that is not hidden (`dec_hidden_bodies`: a hidden body is not snapped to), each as its point, line or plane: what a drag's helpers look
- * through. Kept for the scene, as the list of faces of `bodysnap.ts` is. Not exported until the drag reads it (stage D of
- * `dec_body_alignment`): outside this file it is read through `findPart` only.
+ * through (`interaction/bodysnap.ts` `moveSnap`). Kept for the scene, as the list of faces of `bodysnap.ts` is. `body`: the body as the scene names it.
  */
-function partsOfBody(scene: Scene, body: Ref): AlignPart[] {
+export function partsOfBody(scene: Scene, body: Ref): AlignPart[] {
   let all = memo.get(scene);
   if (!all) {
     all = new Map();

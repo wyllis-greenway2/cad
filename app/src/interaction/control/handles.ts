@@ -263,7 +263,9 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     if (!r || !("pivot" in r)) return s;
     const round = (v: number) => Math.round(v * 1000) / 1000;
     const delta = sub(r.pivot, s.drag.pane.centre);
-    return { ...s, op: { ...s.op, free: [round(delta[0]), round(delta[1]), round(delta[2])] } };
+    const free: Vec3 = [round(delta[0]), round(delta[1]), round(delta[2])];
+    const hit = s.op.kind === "move" && s.lockAxes.length === 2 ? snapOfMove(s, free, s.lockAxes.map((k) => (s.op!.frame ?? AXES)[k]!), env) : null; // (in the plane of the two arrows the body stops by the same helpers as a free drag, and stays in that plane, `dec_body_alignment` section 3)
+    return { ...s, bodySnap: hit ? hit.snaps : s.bodySnap.length ? [] : s.bodySnap, op: { ...s.op, free: hit ? hit.free : free } };
   }
   if ("handle" in s.drag! && s.drag.piv && moverOp(s)) {
     const r = dragTo(s.drag.handle, pr.ray(i.x, i.y), [i.x, i.y]);
@@ -346,6 +348,14 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     const hit = pullSnap(sceneOf(s.session), s.op.origin, s.op.normal, v, s.op.parts, s.op.made && s.op.kind !== "offsetplane" ? s.drag.base : null, nearTolMm(s.cam), onPage(pr, env));
     return { ...s, bodySnap: hit ? [hit.snap] : [], op: { ...s.op, value: hit ? hit.value : v, typed: "", rot: ["", "", ""] as [string, string, string] } };
   }
+  if ("value" in r && s.op.kind === "move" && s.op.target === "body" && s.drag.handle.id.startsWith("move:") && s.drag.handle.axis !== null && !motionOpen(s.op)) {
+    // a body on one arrow stops where a face of it comes touching or level with another body's, or a corner or an edge of it lines up with one, and never leaves the arrow's line (`dec_body_alignment` section 3,
+    // `bodies-11`: it passed 1.2 mm from a face with no sign). Not a move opened again from the history: its body stands where the step put it, not where the drag began.
+    const k = s.drag.handle.axis, a = (s.op.frame ?? AXES)[k]!;
+    const v = Math.round((s.drag.base + r.value) * 1e6) / 1e6;
+    const hit = snapOfMove(s, scale(a, v), [a], env);
+    return { ...s, bodySnap: hit ? hit.snaps : s.bodySnap.length ? [] : s.bodySnap, op: { ...s.op, value: hit ? Math.round(dot(hit.free, a) * 1e6) / 1e6 : v /* (the place of the snap, not rounded to the drag's step: the two parts are found in one place once the step is made) */, typed: "", rot: ["", "", ""] as [string, string, string], axis: k } };
+  }
   if ("value" in r && s.op.kind === "edge") { // the first way the arrow is pulled makes the kind that was chosen (Fillet unless Chamfer was), the other way the other kind (`in_2133`, `in_2138`)
     const side: 1 | -1 = s.drag.side ?? (Math.abs(r.value) < 1e-6 ? 1 : r.value > 0 ? 1 : -1), pick = s.op.pick ?? "fillet";
     const pull = Math.round((s.drag.base + side * r.value) * 1e6) / 1e6; // (more along the first way is more of the chosen kind; back past nothing is the other kind)
@@ -379,15 +389,23 @@ function withScreen(d: Drag, h: Handle, pr: ReturnType<typeof projector>, x0: nu
 }
 
 /** A selected whole body dragged free (`in_291`): it goes where the pointer goes on the plane through its middle that faces the camera, as one move step that is made when it is let go (the picture of it moving is the graphics card's). */
-/** A body dragged free stops where a face of it comes into the plane of another body's face, or an axis onto another's (`in_2018`); only when all three arrows are chosen (a free move). */
+/**
+ * A body dragged by a press on it stops where a face of it comes into the plane of another body's face, or an axis onto another's (`in_2018`), or a corner, an edge or a face of it lines up with one of another
+ * body by a row of the table (`dec_body_alignment` section 3): along the arrows that are chosen (one: their line; two: their plane; all three: free), never off them (`in_2020`).
+ */
 function moveBody(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env): AppState {
   const next = moveBodyFree(s, i, env);
   const free = next.op?.free;
-  if (!free || next.op === s.op || s.lockAxes.length !== 3) return next.bodySnap.length ? { ...next, bodySnap: [] } : next;
-  const sc = sceneOf(next.session);
-  const bodies = new Set([...next.op!.parts, ...selectionOf(next.session)].map((r) => bodyOfPart(sc, r)).filter((b): b is Ref => !!b));
-  const hit = moveSnap(sc, bodies, free, nearTolMm(s.cam), onPage(projector(s.cam, env.w, env.h), env));
+  if (!free || next.op === s.op) return next.bodySnap.length ? { ...next, bodySnap: [] } : next;
+  const hit = snapOfMove(next, free, s.lockAxes.length === 1 || s.lockAxes.length === 2 ? s.lockAxes.map((k) => (next.op!.frame ?? AXES)[k]!) : undefined, env);
   return hit ? { ...next, bodySnap: hit.snaps, op: { ...next.op!, free: hit.free } } : next.bodySnap.length ? { ...next, bodySnap: [] } : next;
+}
+const AXES: readonly Vec3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+/** The helpers of a body that is being moved by `free` (`bodysnap.ts` `moveSnap`): the bodies moved are those of the operation and of the selection; `held`: the directions it may move along (none: free). */
+function snapOfMove(s: AppState, free: Vec3, held: readonly Vec3[] | undefined, env: Env): ReturnType<typeof moveSnap> {
+  const sc = sceneOf(s.session);
+  const bodies = new Set([...(s.op?.parts ?? []), ...selectionOf(s.session)].map((r) => bodyOfPart(sc, r)).filter((b): b is Ref => !!b));
+  return bodies.size ? moveSnap(sc, bodies, free, nearTolMm(s.cam), onPage(projector(s.cam, env.w, env.h), env), held) : null;
 }
 const onPage = (pr: ReturnType<typeof projector>, env: Env) => (p: Vec3): boolean => { const [x, y] = pr.project(p); return x >= 0 && y >= 0 && x <= env.w && y <= env.h; };
 function moveBodyFree(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env): AppState {

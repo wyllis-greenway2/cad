@@ -178,10 +178,10 @@ export function lockKind(rowId: string): string | null {
   const row = ALIGN_ROWS.find((r) => r.id === rowId);
   return !row?.mate ? null : row.id === "level" ? "mate:level" : `mate:${row.mate}`; // (level faces are a parallel mate nothing apart: the snap's own name for it)
 }
-/** The snaps of a drag once its step is made (`bodysnap.ts` `settleSnaps`: the mate each is paired with, and its two faces) as alignments that were applied: a drag ends at the second stage, as a click on a bubble does. */
-export function snapAligned(scene: Scene, snaps: readonly { kind: string; parts: readonly Ref[] }[]): Aligned[] {
+/** The snaps of a drag once its step is made (`bodysnap.ts` `settleSnaps`: the row of the table each is, and its two parts) as alignments that were applied: a drag ends at the second stage, as a click on a bubble does. */
+export function snapAligned(scene: Scene, snaps: readonly { row: string; parts: readonly Ref[] }[]): Aligned[] {
   return snaps.flatMap((sn): Aligned[] => {
-    const row = ALIGN_ROWS.find((r) => lockKind(r.id) === sn.kind && r.offered === "snap");
+    const row = ALIGN_ROWS.find((r) => r.id === sn.row); // (a drag's snap says which row of the table it is: one with no mate, a corner level with a corner, has no other name)
     const [a, b] = [sn.parts[0] ? alignPartOf(scene, sn.parts[0]) : null, sn.parts[1] ? alignPartOf(scene, sn.parts[1]) : null];
     if (!row || !a?.body || !b?.body || a.kind !== row.kinds[0] || b.kind !== row.kinds[1]) return [];
     return [{ row: row.id, mover: canonBody(scene, a.body), target: canonBody(scene, b.body), gap: 0, a, b }];
