@@ -265,6 +265,30 @@ export function extrudeCap(scene: Scene, op: Op): { tris: number[]; normal: Vec3
   return { tris, normal: op.normal ?? (Math.hypot(...n) > 1e-12 ? ([n[0] / Math.hypot(...n), n[1] / Math.hypot(...n), n[2] / Math.hypot(...n)] as Vec3) : ([0, 0, 1] as Vec3)) };
 }
 
+/**
+ * What to say while a loft or a sweep waits for its things to be clicked (`in_2664`): what is picked so far and what is still to pick, and, when it is enough, that the check or Enter starts it. Null for any other operation.
+ */
+export function pickingHint(scene: Scene, selection: readonly Ref[], kind: OpKind): string | null {
+  const parts = selection.map((r) => scene.parts[r]).filter((p): p is Part => !!p);
+  if (kind === "sweep") {
+    const shapes = parts.filter((p) => !!drawnFace(scene, [p])).length;
+    const lines = parts.filter((p) => p.kind === "line" && !drawnFace(scene, [p])).length;
+    if (!shapes && !lines) return "Sweep: click the closed sketch to carry (the shape), then the lines and arcs of the path";
+    if (!shapes) return `Sweep: ${lines} path line${lines > 1 ? "s" : ""} picked. Now click the closed sketch to carry along it`;
+    if (shapes > 1) return "Sweep carries one closed sketch: click the extra sketch again to take it out";
+    if (!lines) return "Sweep: shape picked. Now click the lines and arcs of the path, one after another";
+    const r = startOp(scene, selection, "sweep");
+    return r.ok ? `Sweep: shape and ${lines} path line${lines > 1 ? "s" : ""} picked. Press the check or Enter for the options (click more path lines to lengthen it)` : `Sweep: ${r.why}`;
+  }
+  if (kind === "loft") {
+    const faces = parts.filter((p) => !!drawnFace(scene, [p])).length;
+    if (!faces) return "Loft: click the closed sketches to join, in the order they are to be joined";
+    if (faces < 2) return "Loft: one sketch picked. Click at least one more";
+    const r = startOp(scene, selection, "loft");
+    return r.ok ? `Loft: ${faces} sketches picked. Press the check or Enter for the options (click more to add)` : `Loft: ${r.why}`;
+  }
+  return null;
+}
 /** Can this thing be one of what an operation that is waiting is given (`in_465`)? A sweep takes a closed sketch (its shape) or a line that is no part of one (its path), a loft closed sketches; any other operation, what it can start from alone. */
 export function canPickFor(scene: Scene, kind: OpKind, ref: Ref): boolean {
   const p = scene.parts[ref];

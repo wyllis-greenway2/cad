@@ -10413,3 +10413,27 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2662 — 2026-12-12 — approval
 > yes to the bubbles, go build all the stages please
 (answers the three things `dec_body_alignment` asked: yes to bubbles over two selected parts; all four stages of building approved. Not answered: whether a standing mate holds today, the names of the rows and which part moves; the entry's own choices are taken for those)
+
+## in_2663 — 2026-12-12 — question
+> shouldn't we offer concentric by the same rules we offer everything else? why is it not working for circles?
+(asks why Concentric is not offered on selecting a circle that shares a centre with another, when other constraints are, and for it to follow the same rules)
+
+## in_2664 — 2026-12-12 — directive
+
+> can you please fix all these problems without checking in? I will take your recommendations on how to fix them all. The sweep tool just says "select what it needs" which is not helpful, and also it says this after you select what it needs and still doesn't show the operation options. 
+> 
+> Also any operation except view operations should close an option sketch. Is that actually true? I think I went into a loft operation with the sketch still active. 
+> 
+> Also quite often the messages push the operation buttons and options too the right. Instead can we have the buttons and operation settings always be on the bottom full width row, and any messages get put above that instead of pushing the buttons to the side. 
+> 
+> The file import needs an option to specify units. It should be preset to whatever the units of the import are if it can see that. Also import needs an option to import in addition to existing parts (if any) or to replace existing parts.Also all file imports should go through this step because it asks questions about replacing or adding etc which is applicable to every file you could open. Also do we need protections or warnings if a user is trying to import files of different types into an assembly? for example an iges part with an stl with a something else etc?
+> 
+> We should put the saved indicator on the full width message bar, that is what it is there for, we shouldn't have it at the top center of the screen. 
+> 
+> Bubbles need to stand further out and point in to their spot with their little dashed arrows and stop cuttering everything.
+
+## in_2665 — 2026-12-12 — approval
+
+> yes run the targeted page checks
+
+(approval of the page checks the AI offered for what it built since the last checks: the new letter keys, snapping setting, push through, bubble long press and portrait start)

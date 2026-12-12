@@ -55,20 +55,29 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
   const NS = "http://www.w3.org/2000/svg";
   const pointer = document.createElementNS(NS, "svg");
   pointer.setAttribute("style", "position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;overflow:visible;display:none");
-  const shaft = document.createElementNS(NS, "line");
-  const tip = document.createElementNS(NS, "polyline");
-  for (const el of [shaft, tip]) { el.setAttribute("fill", "none"); el.setAttribute("stroke-width", "1.2"); el.setAttribute("stroke-linecap", "round"); pointer.appendChild(el); }
-  shaft.setAttribute("stroke-dasharray", "4 3");
+  // one dashed arrow for every bubble that stands off its spot, not only the one pointed at (`in_2664`): the bubbles stand further out and each points in to its spot; the pointed one is drawn fully, the others lighter
+  const arrows: { shaft: SVGLineElement; tip: SVGPolylineElement }[] = [];
+  const arrowOf = (k: number) => {
+    let a = arrows[k];
+    if (!a) {
+      const shaft = document.createElementNS(NS, "line"), tip = document.createElementNS(NS, "polyline");
+      for (const el of [shaft, tip]) { el.setAttribute("fill", "none"); el.setAttribute("stroke-width", "1.2"); el.setAttribute("stroke-linecap", "round"); pointer.appendChild(el); }
+      shaft.setAttribute("stroke-dasharray", "4 3");
+      a = { shaft, tip }; arrows[k] = a;
+    }
+    return a;
+  };
   root.appendChild(pointer);
-  /** `box`: the bubble (left, top, right, bottom); `spot`: where the thing it is about is. */
-  const pointTo = (box: [number, number, number, number] | null, spot: [number, number], offer: boolean) => {
-    const c: [number, number] | null = box ? [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] : null;
-    const inside = !!box && spot[0] > box[0] - settings.sketch.spotArrowMinPx && spot[0] < box[2] + settings.sketch.spotArrowMinPx && spot[1] > box[1] - settings.sketch.spotArrowMinPx && spot[1] < box[3] + settings.sketch.spotArrowMinPx;
-    if (!box || !c || inside) { pointer.style.display = "none"; return; }
+  /** `box`: the bubble (left, top, right, bottom); `spot`: where the thing it is about is. Draws arrow number `k`; false (and the arrow hidden) when the bubble stands on its spot. */
+  const pointTo = (k: number, box: [number, number, number, number], spot: [number, number], offer: boolean, strong: boolean): boolean => {
+    const { shaft, tip } = arrowOf(k);
+    const c: [number, number] = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
+    const inside = spot[0] > box[0] - settings.sketch.spotArrowMinPx && spot[0] < box[2] + settings.sketch.spotArrowMinPx && spot[1] > box[1] - settings.sketch.spotArrowMinPx && spot[1] < box[3] + settings.sketch.spotArrowMinPx;
+    if (inside) { shaft.style.display = tip.style.display = "none"; return false; }
     // from the edge of the bubble (where the line from its middle to the spot leaves it) to the spot
     const [dx, dy] = [spot[0] - c[0], spot[1] - c[1]];
-    const k = Math.min(Math.abs(dx) > 1e-6 ? (box[2] - box[0]) / 2 / Math.abs(dx) : Infinity, Math.abs(dy) > 1e-6 ? (box[3] - box[1]) / 2 / Math.abs(dy) : Infinity);
-    const from: [number, number] = [c[0] + dx * k, c[1] + dy * k];
+    const kk = Math.min(Math.abs(dx) > 1e-6 ? (box[2] - box[0]) / 2 / Math.abs(dx) : Infinity, Math.abs(dy) > 1e-6 ? (box[3] - box[1]) / 2 / Math.abs(dy) : Infinity);
+    const from: [number, number] = [c[0] + dx * kk, c[1] + dy * kk];
     const len = Math.hypot(spot[0] - from[0], spot[1] - from[1]) || 1;
     const [ux, uy] = [(spot[0] - from[0]) / len, (spot[1] - from[1]) / len];
     const h = settings.sketch.arrowHeadPx * 0.75;
@@ -77,8 +86,11 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     shaft.setAttribute("x1", from[0].toFixed(1)); shaft.setAttribute("y1", from[1].toFixed(1)); shaft.setAttribute("x2", spot[0].toFixed(1)); shaft.setAttribute("y2", spot[1].toFixed(1));
     tip.setAttribute("points", `${wing(1)} ${spot[0].toFixed(1)},${spot[1].toFixed(1)} ${wing(-1)}`);
     shaft.setAttribute("stroke", colour); tip.setAttribute("stroke", colour);
-    pointer.style.display = "block";
+    shaft.setAttribute("opacity", strong ? "1" : "0.55"); tip.setAttribute("opacity", strong ? "1" : "0.55");
+    shaft.style.display = tip.style.display = "";
+    return true;
   };
+  const hideArrowsFrom = (k: number) => { for (let i = k; i < arrows.length; i++) arrows[i]!.shaft.style.display = arrows[i]!.tip.style.display = "none"; pointer.style.display = k === 0 && !arrows.some((q) => q.shaft.style.display !== "none") ? "none" : "block"; };
 
   /** A bubble can be dragged off to where it reads better (`in_1900`): a press that moves further than a click does carries the bubble, and the click that would follow does nothing. */
   let pull: { e: Entry; x: number; y: number; from: [number, number]; id: number; going: boolean; last: [number, number] } | null = null;
@@ -322,7 +334,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         memory,
       );
       let moving = false;
-      if (!over || !placed.some((q) => q.e === over)) pointTo(null, [0, 0], false);
+      let nArrows = 0;
       placed.forEach((q) => {
         const to = put.find((u) => u.id === q.a.id);
         const e = q.e;
@@ -344,8 +356,10 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         const faded = !!to?.faded && !e.held; // (one put somewhere by hand is never the one that gives way)
         e.el.style.opacity = pop >= 0 ? String(Math.max(0, 1 - pop * pop).toFixed(3)) : faded ? "0.3" : over && over !== e && !pull && over.a.offer !== "offers:all" && !over.a.act ? String(settings.sketch.bubbleDimOpacity * (q.a.alpha ?? 1)) : q.a.alpha !== undefined && over !== e ? String(q.a.alpha.toFixed(3)) : ""; // (one pointed at: the others stand back, so it is clear which one the lit parts belong to, `in_1912`)
         e.el.style.pointerEvents = faded ? "none" : "";
-        if (over === e) { const [l, t] = [q.x + next[0] + dx, q.y + next[1]]; pointTo([l, t, l + (e.el.offsetWidth || 40), t + (e.el.offsetHeight || 26)], [q.x, q.y], !!q.a.offer); }
+        // every bubble that stands off its spot points in to it with a dashed arrow (a number on its own dashed arrow stands on its spot and needs none)
+        if (!q.a.span && !q.a.act && !faded && pop < 0) { const [l, t] = [q.x + next[0] + dx, q.y + next[1]]; if (pointTo(nArrows, [l, t, l + (e.el.offsetWidth || 40), t + (e.el.offsetHeight || 26)], [q.x, q.y], !!q.a.offer, over === e || !over)) nArrows++; }
       });
+      hideArrowsFrom(nArrows);
       return moving;
     },
   };

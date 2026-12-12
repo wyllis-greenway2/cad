@@ -11,6 +11,8 @@ import { exportFlat, canExportFlat, sketchPieces } from "./exportsketch.ts";
 import { importAny, IMPORT_DEFAULTS, IMPORT_KINDS } from "./importfile.ts";
 import type { ImportOptions, ImportOutcome } from "./importfile.ts";
 import { units as numberSystem } from "../shared/units.ts";
+import { detectUnits, UNIT_NAMES, UNIT_IN_MM } from "./importunits.ts";
+import type { Unit } from "./importunits.ts";
 
 export type FieldValue = string | number | boolean;
 export interface Field {
@@ -141,15 +143,41 @@ export const KIND_OF = (name: string): "step" | "iges" | "stl" | "3mf" | "obj" |
 /** Fit a number the person typed: more than nothing. */
 const fitImport = (given: Partial<ImportOptions>): ImportOptions => ({ ...IMPORT_DEFAULTS, ...given, repair: given.repair ?? true, reduce: given.reduce ?? true, scale: Number.isFinite(given.scale) && given.scale! > 1e-6 && given.scale! < 1e4 ? given.scale! : 1 });
 
-export function importDialog(name: string, o0: Partial<ImportOptions>): Dialog {
+/** What the import dialog knows besides the file (`in_2664`): the units the file says (null: none), whether there is a model already and the kinds of file it was made from. */
+export interface ImportContext { detected: Unit | null; hasModel: boolean; kinds: readonly string[] }
+/** The kinds of imported file a model holds, from its import steps (a name's ending; an IGES is told by the step's format). */
+export function importedKinds(scene: ReturnType<typeof sceneOf>): string[] {
+  const out = new Set<string>();
+  for (const st of scene.steps) if (st.type === "import" || st.type === "importMesh") { const k = String(st.params.format ?? "") === "iges" ? "iges" : KIND_OF(String(st.params.name ?? "")); if (k) out.add(k); }
+  return [...out];
+}
+/** Whether the session holds anything an import could be added to or could replace. */
+export const hasModel = (s: Session): boolean => { const sc = sceneOf(s); return sc.steps.length > 0 || Object.values(sc.parts).some((p) => p.origin === "drawn" || p.kind === "body"); };
+const FAMILY: Record<string, string> = { step: "solid", iges: "solid", brep: "solid", fcstd: "solid", stl: "mesh", "3mf": "mesh", obj: "mesh", svg: "drawing", dxf: "drawing" };
+/** A word of caution when this file is of another kind than what is in the model already (`in_2664`): a mesh and an exact solid do not mix well, and each format has its own units. */
+export function mixWarning(kind: string | null, kinds: readonly string[]): string | null {
+  if (!kind || !kinds.length || kinds.every((k) => k === kind)) return null;
+  const others = kinds.filter((k) => k !== kind).map((k) => k.toUpperCase());
+  const fam = FAMILY[kind], mixed = kinds.some((k) => FAMILY[k] !== fam);
+  return `The model already holds ${others.join(", ")}: this is ${kind.toUpperCase()}.${mixed ? " A mesh (STL, 3MF, OBJ) is only a skin of triangles: it cannot be filleted or edited like a solid (STEP, IGES, BREP), and cutting one with the other is slow and may fail." : ""} Check that the units agree, or import it into a new project instead (Replace).`;
+}
+
+export function importDialog(name: string, o0: Partial<ImportOptions> & { existing?: "add" | "replace" }, ctx: ImportContext = { detected: null, hasModel: false, kinds: [] }): Dialog {
   const o = fitImport(o0);
   const kind = KIND_OF(name);
   const fields: Field[] = [{ id: "file", label: "File", type: "text", readonly: true, value: name }];
-  const units = (fileSays: string): Field => ({ id: "units", label: "Units", type: "choice", value: o.units, choices: [{ value: "file", label: fileSays }, { value: "mm", label: "Millimetres" }, { value: "cm", label: "Centimetres" }, { value: "in", label: "Inches" }, { value: "m", label: "Metres" }] });
+  if (ctx.hasModel) {
+    fields.push({ id: "existing", label: "What is there", type: "choice", value: o0.existing ?? "add", choices: [{ value: "add", label: "Add to the parts that are there" }, { value: "replace", label: "Replace them (the project now open is kept in Projects, a new one begins)" }] });
+    const warn = mixWarning(kind, ctx.kinds);
+    if (warn) fields.push({ id: "mix", label: "Careful", type: "text", readonly: true, value: warn });
+  }
+  const said = ctx.detected ? `As the file says: ${UNIT_NAMES[ctx.detected]}` : "";
+  const units = (fileSays: string): Field => ({ id: "units", label: "Units", type: "choice", value: o.units, choices: [{ value: "file", label: ctx.detected ? said : fileSays }, { value: "mm", label: "Millimetres" }, { value: "cm", label: "Centimetres" }, { value: "in", label: "Inches" }, { value: "m", label: "Metres" }] });
   if (kind === "stl" || kind === "obj" || kind === "brep" || kind === "fcstd") fields.push({ id: "units", label: "Units", type: "choice", value: o.units === "file" ? numberSystem.system : o.units, choices: [{ value: "mm", label: kind === "fcstd" ? "Millimetres (FreeCAD keeps millimetres)" : "Millimetres (an STL, OBJ or BREP has no units of its own)" }, { value: "cm", label: "Centimetres" }, { value: "in", label: "Inches" }, { value: "m", label: "Metres" }] });
   else if (kind === "3mf") fields.push(units("As the file says"));
   else if (kind === "svg") fields.push(units("As the file says (its size, or 96 to the inch)"));
   else if (kind === "dxf") fields.push(units("As the file says (its INSUNITS, else millimetres)"));
+  else if (kind === "step" || kind === "iges") fields.push(units(`As the file says (not found in it: ${kind === "step" ? "millimetres" : "millimetres"})`)); // (a solid file carries its units: another choice scales it, `importWith`)
   fields.push({ id: "scale", label: "Scale by", type: "number", value: o.scale, note: "1 keeps the size; 2 makes it twice as big" });
   if (kind === "svg" || kind === "dxf") {
     fields.push({ id: "place", label: "Where", type: "choice", value: o.place === "floor" ? "center" : o.place, choices: [{ value: "file", label: "As in the file" }, { value: "center", label: "Its middle at the origin" }] });
@@ -164,7 +192,17 @@ export function importDialog(name: string, o0: Partial<ImportOptions>): Dialog {
   return { title: `Import ${kind ? kind.toUpperCase() : ""}`.trim(), ok: "Import", fields };
 }
 
+/** The units a file says, for the dialog to open on (`in_2664`). */
+export const unitsOf = (name: string, bytes: Uint8Array): Unit | null => detectUnits(KIND_OF(name), bytes);
+
 /** Bring the file in with the options. */
-export const importWith = (s: Session, name: string, bytes: Uint8Array, o: Partial<ImportOptions>): Promise<ImportOutcome> => importAny(s, name, bytes, fitImport(o));
+export function importWith(s: Session, name: string, bytes: Uint8Array, o: Partial<ImportOptions>): Promise<ImportOutcome> {
+  const fit = fitImport(o), kind = KIND_OF(name);
+  if ((kind === "step" || kind === "iges") && fit.units !== "file") { // a solid file carries its units and the kernel reads them: another choice is the same shape scaled by what the two units are to each other
+    const said = detectUnits(kind, bytes) ?? "mm";
+    return importAny(s, name, bytes, { ...fit, units: "file", scale: fit.scale * (UNIT_IN_MM[fit.units] / UNIT_IN_MM[said]) });
+  }
+  return importAny(s, name, bytes, fit);
+}
 
 export { IMPORT_DEFAULTS, IMPORT_KINDS };
