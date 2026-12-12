@@ -10437,3 +10437,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes run the targeted page checks
 
 (approval of the page checks the AI offered for what it built since the last checks: the new letter keys, snapping setting, push through, bubble long press and portrait start)
+
+## in_2666 — 2026-12-12 — question
+> do you think we should build the not built stuff?
+(asks about what `dec_body_alignment`'s section "Built" lists as not built; answered in chat: not before a testing session, then the typed gap and the swap first; nothing decided)
