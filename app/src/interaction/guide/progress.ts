@@ -20,7 +20,7 @@ export function load(raw: string | null): Progress {
     const o = JSON.parse(raw) as Partial<Progress>,
       base = fresh(),
       list = (x: unknown): string[] => (Array.isArray(x) ? x.filter((s): s is string => typeof s === "string") : []);
-    return {
+    return tidy({
       env: o.env === "mouse" || o.env === "trackpad" || o.env === "touch" || o.env === "pen" ? o.env : null,
       on: typeof o.on === "boolean" ? o.on : base.on,
       paused: typeof o.paused === "boolean" ? o.paused : base.paused,
@@ -28,12 +28,19 @@ export function load(raw: string | null): Progress {
       learned: list(o.learned),
       skipped: list(o.skipped),
       tag: o.tag && typeof o.tag.x === "number" && typeof o.tag.y === "number" ? { x: o.tag.x, y: o.tag.y } : null,
-    };
+    });
   } catch {
     return fresh();
   }
 }
-export const save = (p: Progress): string => JSON.stringify(p);
+/** The record kept consistent whatever happened to it (an old save, two tabs, a bar dragged about): a sequence is in one list only (learned wins), once, and the tag's place is a real place (`in_2640`). */
+export function tidy(p: Progress): Progress {
+  const learned = [...new Set(p.learned)],
+    skipped = [...new Set(p.skipped)].filter((id) => !learned.includes(id)),
+    tag = p.tag && Number.isFinite(p.tag.x) && Number.isFinite(p.tag.y) ? p.tag : null;
+  return learned.length === p.learned.length && skipped.length === p.skipped.length && tag === p.tag ? p : { ...p, learned, skipped, tag };
+}
+export const save = (p: Progress): string => JSON.stringify(tidy(p));
 
 /** the sequences that can be taught now */
 export const teachable = (seqs: readonly Sequence[]): Sequence[] => seqs.slice();

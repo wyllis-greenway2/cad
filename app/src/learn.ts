@@ -3,11 +3,11 @@
 import type { AppState } from "./interaction/control/state.ts";
 import type { Intent } from "./shared/input.ts";
 import type { Notice } from "./interaction/notice.ts";
-import { ENVS, sequencesFor, type Env, type Lesson, type Sequence, type Target } from "./interaction/guide/lessons.ts";
+import { ENVS, sequencesFor, type Env, type Lesson, type Sequence, isScreen, type Target } from "./interaction/guide/lessons.ts";
 import { observe, type ActionId, type Facts } from "./interaction/guide/facts.ts";
 import { did as didP, fresh, known, learnedCount, load, pick, save, setMark, skip, type PickCtx, type Progress } from "./interaction/guide/progress.ts";
 import { factsOf } from "./interaction/guide/read.ts";
-import { exact, NEEDS, type Fixture } from "./interaction/guide/fixtures.ts";
+import { exact, NEEDS, needOf, type Fixture } from "./interaction/guide/fixtures.ts";
 import { gizmoOf } from "./interaction/control/handles.ts";
 import { projector } from "./interaction/camera.ts";
 import { paneCorners, type WorldName } from "./interaction/panes.ts";
@@ -52,6 +52,16 @@ function circleAt(c: Vec3, n: Vec3, r: number): Vec3[] {
           return [c[0] + (uu[0] * Math.cos(t) + vv[0] * Math.sin(t)) * r, c[1] + (uu[1] * Math.cos(t) + vv[1] * Math.sin(t)) * r, c[2] + (uu[2] * Math.cos(t) + vv[2] * Math.sin(t)) * r] as Vec3;
         });
       }
+
+/** The contract of a model target (`lessons.ts`, `Target`): a line to click on has a dot on it, an exact place for the pointer, or the pointer would go to the middle of the outline. One that comes without is given one on its own first point, and said once. */
+const warned = new Set<string>();
+function aimed(shapes: Shape[]): Shape[] {
+  if (shapes.some((s) => s.kind === "dot") || !shapes.some((s) => s.kind === "line")) return shapes;
+  const l = shapes.find((s): s is Extract<Shape, { kind: "line" }> => s.kind === "line")!,
+    q = l.pts[0]?.[0];
+  if (!warned.has("line")) { warned.add("line"); console.warn("[guide] a model target came without an exact place to go to"); }
+  return q ? [...shapes, { kind: "dot", x: q[0], y: q[1], r: 9 }] : shapes;
+}
 
 export function createLearn(p: LearnParts) {
   const params = new URLSearchParams(location.search);
@@ -112,8 +122,8 @@ export function createLearn(p: LearnParts) {
   const ringOf = (level: string): RingItem[] => p.ringItems(level);
   const fnow = () => factsOf(p.state(), p.ring());
   /** The model is put where the sequence begins (`in_2623`). In the practice project: undone back to that state (the undone steps stay to be redone), as far as it goes. Otherwise, or if that does not reach it: the practice part is made, in a project of its own. */
-  function doSetup(q: Sequence): void {
-    const need = NEEDS[q.id];
+  function doSetup(q: Sequence, fresh = false): void {
+    const need = needOf(list().map((x) => x.id), q.id);
     if (!need) return;
     const act = (i: Intent): void => {
       quiet = true;
@@ -141,7 +151,7 @@ export function createLearn(p: LearnParts) {
         return false;
       };
       // (in the person's own project only a redo: a step they undid is put back; nothing of theirs is undone)
-      ok = exact(need.fixture, fnow()) || (p.inPractice() && walk("undo")) || walk("redo");
+      ok = !fresh && (exact(need.fixture, fnow()) || (p.inPractice() && walk("undo")) || walk("redo")); // (a reset builds the part again, whatever stands)
     }
     if (!ok) {
       quiet = true;
@@ -186,6 +196,17 @@ export function createLearn(p: LearnParts) {
         } else if (progress.paused) play();
         else progress = { ...progress, paused: true };
       },
+      reset() {
+        // the way out of any state: the practice part for the stage the bar is at is made again, whatever was done to the model
+        const stage = list().find((q) => !progress.learned.includes(q.id) && !progress.skipped.includes(q.id) && q.after.every((a) => progress.learned.includes(a) || progress.skipped.includes(a))) ?? list()[0];
+        if (stage) doSetup(stage, true);
+        progress = { ...progress, paused: false };
+        current = null;
+        thanks = null;
+        review = null;
+        gapUntil = 0;
+        lastActivity = 0;
+      },
       close() {
         closed = true;
         closedFrom = draw.closeAt();
@@ -198,7 +219,7 @@ export function createLearn(p: LearnParts) {
         progress = setMark(progress, list(), k);
         const rq = list()[Math.round(k)];
         review = rq ? { q: rq, i: 0, at: -1 } : null;
-        const nd = rq ? NEEDS[rq.id] : undefined;
+        const nd = rq ? needOf(list().map((x) => x.id), rq.id) : undefined;
         if (rq && nd && (!exact(nd.fixture, fnow()) || (nd.reopen && !fnow().editing))) doSetup(rq); // (the bar says where the person wants to be: the model is put where that step begins)
         current = null;
         thanks = null;
@@ -241,7 +262,7 @@ export function createLearn(p: LearnParts) {
     closed = false;
     progress = { ...progress, on: true, paused: false };
     const stage = list().find((q) => !progress.learned.includes(q.id) && !progress.skipped.includes(q.id) && q.after.every((a) => progress.learned.includes(a) || progress.skipped.includes(a))),
-      nd = stage ? NEEDS[stage.id] : undefined;
+      nd = stage ? NEEDS[stage.id] : undefined; // (Start lesson sets the model up only for a stage that stands on one; the bar dragged, or Reset step, for any)
     if (stage && nd && (!exact(nd.fixture, fnow()) || (nd.reopen && !fnow().editing))) doSetup(stage);
     current = null;
     thanks = null;
@@ -269,10 +290,10 @@ export function createLearn(p: LearnParts) {
     progress = didP(progress, list(), a);
     if (progress.learned !== before) for (const q of list()) if (progress.learned.includes(q.id)) for (const st of q.steps) ran.delete(st.id); // (a sequence that ended starts clean next time)
   };
-  const ctx = (): PickCtx => ({ ran, canShow: (l) => !l.target?.length || l.target.some((t) => resolve(t).length > 0), active: currentSeq?.id ?? null });
+  const ctx = (): PickCtx => ({ ran, canShow: (l) => !!l.stay || !l.target?.length || l.target.some((t) => resolve(t).length > 0), active: currentSeq?.id ?? null });
 
   // ---- where the real parts are on the screen ----
-  const resolve = (t: Target): Shape[] => {
+  const resolveRaw = (t: Target): Shape[] => {
     const s = p.state(),
       { w, h } = p.viewSize(),
       pg = p.host.getBoundingClientRect(),
@@ -298,7 +319,10 @@ export function createLearn(p: LearnParts) {
         const d = pts.map((q) => Math.hypot(q[0] - pj.eye[0], q[1] - pj.eye[1], q[2] - pj.eye[2])),
           near = Math.min(...d) * 1.02;
         let at = -1;
-        for (let i = 0; i < l.length; i++) if (d[i]! <= near && (at < 0 || l[i]![0] > l[at]![0])) at = i;
+        const closed = l.length > 8 && Math.hypot(pts[0]![0] - pts[pts.length - 1]![0], pts[0]![1] - pts[pts.length - 1]![1], pts[0]![2] - pts[pts.length - 1]![2]) < 1e-6,
+          [from, to] = closed ? [Math.floor(l.length * 0.1), Math.ceil(l.length * 0.9)] : [0, l.length]; // (a ring begins and ends at one point, the corner the kernel keeps: a click there takes the corner, not the edge)
+        for (let i = from; i < to; i++) if (d[i]! <= near * 1.1 && (at < 0 || l[i]![0] > l[at]![0])) at = i;
+        if (at < 0) at = from;
         return [{ kind: "line", pts: [l] }, { kind: "dot", x: l[at]![0], y: l[at]![1], r: 9 }];
       },
       poly = (pts: readonly Vec3[]): Shape[] => {
@@ -413,8 +437,11 @@ export function createLearn(p: LearnParts) {
         .flatMap((x) => (x.kind === "arrow" ? [...line(x.points), ...(toScreen(x.points[x.points.length - 1]!) ? ([{ kind: "dot", x: toScreen(x.points[x.points.length - 1]!)![0], y: toScreen(x.points[x.points.length - 1]!)![1], r: 9 }] as Shape[]) : [])] : edge(x.points))) // (an arrow is gone to at its tip, a turning ring at a place on it: never the middle of the handles)
         .slice(0, 12);
     }
-    return [];
+    const never: never = t; // (every kind of target is handled above: a new kind that is not is a compile error)
+    return never;
   };
+  /** a target of the page is where the page puts it; a target of the model comes with an exact place to go to (`aimed`) */
+  const resolve = (t: Target): Shape[] => (isScreen(t) ? resolveRaw(t) : aimed(resolveRaw(t)));
 
   /** where the model is and where a drawing would go, for the gesture drawn in the world */
   const worldFrame = (shapes: readonly Shape[], onDrawn = false): WorldFrame => {
@@ -502,7 +529,6 @@ export function createLearn(p: LearnParts) {
     frame(now: number): void {
       const facts = factsOf(p.state(), p.ring());
       facts.offered = document.querySelector('[data-guide-part="offer"][data-guide-offer*="concentric"]') !== null; // (a concentric offer stands: the snap's, the circle's own, or the one listed behind the chip)
-      facts.offersMore = document.querySelector('[data-guide-part="offer"][data-guide-offer="offers:all"]') !== null;
       if (debug)
         debug.textContent = `${JSON.stringify(facts)}\nenv ${progress.env} on ${progress.on} paused ${progress.paused} awake ${awake} quiet ${Math.round(now - lastActivity)} down ${down}\ncurrent ${current?.id ?? "-"}  next ${pick(progress, list(), facts, ctx())?.step.id ?? "-"}\n` + list().map((l) => `${progress.learned.includes(l.id) ? "L" : "."}${progress.skipped.includes(l.id) ? "S" : "."}${l.steps.filter((x) => x.when(facts)).map((x) => x.id).join(",") || "."} ${l.id}`).join("\n");
       for (const a of observe(prev, facts)) did(a);

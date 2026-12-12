@@ -3,14 +3,14 @@ id: dec_solids_minors_2026_12_12
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2644
+human_input: in_2649
 date: 2026-12-12
 depends_on:
   - dec_touch_minors_2026_12_12: the same walkthrough, the next area
 ---
 # The solids minors of the walkthrough
 
-The human asked for the next area (`in_2644`); the AI took solids (it can make wrong geometry). Built (read and compiled, not run in a page):
+The human asked for the next area (`in_2649`); the AI took solids (it can make wrong geometry). Built (read and compiled, not run in a page):
 
 - **A number that makes nothing is said (`solids-invalid-numbers-ignored-silently`):** Enter on an operation with a typed 0 (extrude, push pull, scale, revolve) leaves it open with "nothing is made: ..." and the reason. A revolve past 360 is not changed (it goes on round by design); the huge and tiny distances are not limited.
 - **A right click on a part, then an operation (`solids-right-click-does-not-take-the-face`):** with nothing selected, the part the ring was opened on is taken when the operation can start from it.

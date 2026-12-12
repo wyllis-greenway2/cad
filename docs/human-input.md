@@ -10340,7 +10340,17 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Offset plane tool
 (to: "Which action leaves the sketches behind: the Offset plane tool, or moving a plane you made with the Move arrows?")
 
-## in_2644 — 2026-12-12 — directive
+## in_2646 — 2026-12-12 — question
+> what part of the app did you test? we have /next and /app, the appropriate one we are working on is /app
+(answered in chat: `app/`, at `e105bbf`; nothing in `next/` was driven)
+
+## in_2647 — 2026-12-12 — question
+> Can we have bodies snap surfaces to each other? Basically can we have an extension of the same line snapping system to body surfaces? Do you think that is smart? and since bodies are really hard to drag in 3d space freely unlike sketches which are pretty easy to drag, maybe we should make some body alignment tools for moving bodies relative to each other? and what do you think those tools should be and how should they work? Should they be in the same snapping system? I generally like the idea that we have two stages, move to snap alignment, which then triggers a suggested constraint which could then lock it if applied.
+(answered in chat with a recommendation; nothing decided, nothing built)
+## in_2648 — 2026-12-12 — directive
+> okay I will take your recommendations, please fix it, and run the checks. Also the shift button only pans left to right, I was thinking a key would pan left to right if two fingers scroll left to right, and up and down if two fingers scroll up and down. Then two fingers zooms as it already does if not holding shift. Also the tutorial doesn't say anything about this and it should in trackpad mode. Also can we have little finger animations on the trackpad animation to help make it more clear it is a trackpad? Also can we see if we can hold shift and have the trackpad pan in all xy directions smoothly? it normally gets locked into sideways or up and down. We could possibly interperet one finger position with shift to infer pan movement, or two finger. I remember two finger gets interpreted by the browser as actual horizontal and virtical scroll events so I think we might need something that gives us live xy feedback which is why I suggested maybe one finger with shift. Please look into that.
+
+## in_2649 — 2026-12-12 — directive
 
 > go ahead with the next area
 

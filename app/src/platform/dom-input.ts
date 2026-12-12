@@ -23,6 +23,7 @@ export function attachInput(el: HTMLElement, bus: InputBus): (() => void) & { to
   let spaceDown = false; // (Space held; a drag with it pans, so only a Space pressed and let go alone turns game mode on or off, `in_383`)
   let freed = false; // (Alt held in game mode: the pointer is let go to use the bubbles and icons, and taken back when it is let go, `in_391`)
   let spaceUsed = false;
+  let spaceMoved = 0;
   const gameKeys = new Set<string>();
   const locked = () => document.pointerLockElement === el;
   let game = false; // (game mode, `in_302`, `in_304`: Space turns it on and off, with no time limit (`in_383`): time must pass for the view to move and turn, at a finer step)
@@ -97,6 +98,7 @@ export function attachInput(el: HTMLElement, bus: InputBus): (() => void) & { to
       bus.emit("input", { kind: "cancel", id: e.pointerId, device: "mouse", x, y, button: 0, mods: modsOf(e), t: now() });
     }
     if (kind === "down" && spaceDown) spaceUsed = true;
+    if (kind === "move" && spaceDown && e.buttons === 0 && e.pointerType !== "touch") { spaceMoved += Math.abs(e.movementX) + Math.abs(e.movementY); if (spaceMoved > 12) spaceUsed = true; } // (Space held and the pointer gliding: a pan, not the tap that turns game mode on)
     if (kind === "down") {
       try { el.setPointerCapture(e.pointerId); } catch { /* a synthetic event has nothing to capture */ }
       down.add(e.pointerId);
@@ -120,6 +122,7 @@ export function attachInput(el: HTMLElement, bus: InputBus): (() => void) & { to
   on<Event>(window, "blur", () => { endGame();  for (const id of down) bus.emit("input", { kind: "cancel", id, device: "mouse", x: 0, y: 0, button: 0, mods: { shift: false, ctrl: false, alt: false }, t: now() }); down.clear(); ticking(); });
   on<WheelEvent>(el, "wheel", (e) => {
     e.preventDefault();
+    if (spaceDown) spaceUsed = true; // (a scroll with Space held is a pan: Space let go after it does not turn game mode on)
     const [x, y] = at(e);
     const legacy = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY;
     bus.emit("input", { kind: "wheel", x, y, dx: e.deltaX, dy: e.deltaY, unit: e.deltaMode === 1 ? 1 : e.deltaMode === 2 ? 2 : 0, wheelDeltaY: legacy === undefined ? null : legacy, mods: modsOf(e), t: now() });
@@ -148,7 +151,7 @@ export function attachInput(el: HTMLElement, bus: InputBus): (() => void) & { to
     if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
     if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "o" || e.key === "g" || e.key === "a" || e.key === "A")) e.preventDefault(); // save and open are ours, not the browser's; Ctrl + A would select the words on the page (the letters of the axes), which are not things to select (`in_1950`)
     if (e.key === " " || e.key === "Tab" || e.key === "Backspace" || e.key.startsWith("Arrow")) e.preventDefault(); // Space + drag pans, Tab moves between typed fields: the page must not scroll, change focus or go back
-    if (e.key === " ") { if (down) { if (!spaceDown) spaceUsed = false; spaceDown = true; } else { spaceDown = false; if (!spaceUsed) { if (game) endGame(); else startGame(); } } }
+    if (e.key === " ") { if (down) { if (!spaceDown) { spaceUsed = false; spaceMoved = 0; } spaceDown = true; } else { spaceDown = false; if (!spaceUsed) { if (game) endGame(); else startGame(); } } }
     if (!game && down && /^[wasd]$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) startGame(); // (W A S D begin game mode as Space does, `in_469`)
     if (/^[wasd]$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && game) { if (down) { gameKeys.add(e.key.toLowerCase()); ticking(); } else gameKeys.delete(e.key.toLowerCase()); }
     if (e.key === "Escape" && down && game) endGame();

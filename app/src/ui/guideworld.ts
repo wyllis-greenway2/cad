@@ -84,11 +84,16 @@ function device(env: Env, a: WorldAnim, h: Hand, t: number): string {
     const two = a.kind === "pan" || a.kind === "zoom" || a.kind === "rightclick" || a.kind === "ring",
       pinch = a.kind === "zoom",
       slide = a.kind === "pan" ? h.k : a.kind === "orbit" || a.kind === "pull" ? h.k : 0,
-      gap = pinch ? lerp(26, 8, 0.5 + 0.5 * Math.cos(t * Math.PI * 2)) : 10,
+      gap = pinch ? lerp(30, 14, 0.5 + 0.5 * Math.cos(t * Math.PI * 2)) : 20,
       fx = 36 + (a.kind === "pan" || a.kind === "orbit" || a.kind === "pull" ? lerp(-10, 10, slide) : 0),
       fy = 26 + (a.kind === "pan" ? lerp(8, -8, slide) : 0),
       dots = two ? (pinch ? [[fx - gap / 2, fy - gap / 3], [fx + gap / 2, fy + gap / 3]] : [[fx - gap / 2, fy], [fx + gap / 2, fy]]) : [[fx, fy]];
-    return `<g transform="translate(${f1(x)} ${f1(y)}) scale(.8)"><rect x="0" y="0" width="72" height="52" rx="9" fill="#fff" ${ink}/>${dots.map(([dx, dy]) => `<circle cx="${f1(dx!)}" cy="${f1(dy!)}" r="${f1(7 * (h.down ? 1 + 0.45 * (1 - ease(h.press ?? 1)) : 1))}" fill="${BLUE}" fill-opacity="${h.down || pinch || a.kind === "pan" ? 0.9 : 0.35}" stroke="${BLUE}"/>`).join("")}${h.down && (a.kind === "click" || a.kind === "circle" || a.kind === "rightclick" || a.kind === "ring") ? `<circle cx="${f1(dots[0]![0]!)}" cy="${f1(dots[0]![1]!)}" r="13" fill="none" stroke="${BLUE}" stroke-width="2"/>` : ""}</g>`;
+    // fingers (a rounded finger lying on the pad, its contact spot lit blue where it touches; the contact swells as it lands), and for a pan the Space key held under the pad (`in_2640`)
+    const swell = h.down ? 1 + 0.45 * (1 - ease(h.press ?? 1)) : 1,
+      lit = h.down || pinch || a.kind === "pan",
+      finger = (dx: number, dy: number): string => `<rect x="${f1(dx - 7)}" y="${f1(dy - 5)}" width="14" height="40" rx="7" fill="#f4f4f6" fill-opacity=".92" stroke="${INK}" stroke-width="1.3"/><ellipse cx="${f1(dx)}" cy="${f1(dy)}" rx="${f1(5.5 * swell)}" ry="${f1(6.5 * swell)}" fill="${BLUE}" fill-opacity="${lit ? 0.9 : 0.4}" stroke="${BLUE}"/>`,
+      space = a.kind === "pan" ? `<g transform="translate(6 60)"><rect width="60" height="20" rx="6" fill="${BLUE}" stroke="${BLUE}"/><text x="30" y="14" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">Space</text></g>` : "";
+    return `<g transform="translate(${f1(x)} ${f1(y)}) scale(.8)"><rect x="0" y="0" width="72" height="52" rx="9" fill="#fff" ${ink}/>${dots.map(([dx, dy]) => finger(dx!, dy!)).join("")}${h.down && (a.kind === "click" || a.kind === "circle" || a.kind === "rightclick" || a.kind === "ring") ? `<circle cx="${f1(dots[0]![0]!)}" cy="${f1(dots[0]![1]!)}" r="13" fill="none" stroke="${BLUE}" stroke-width="2"/>` : ""}${space}</g>`;
   }
   // a mouse
   const btn = a.kind === "pan" ? "middle" : a.kind === "rightclick" || a.kind === "ring" ? "right" : "left",

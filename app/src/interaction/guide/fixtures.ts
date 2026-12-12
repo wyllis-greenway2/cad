@@ -46,3 +46,16 @@ export function practiceSession(base: Session, fx: Fixture): Session {
   if (fx === "body" || fx === "pair") s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: [big.circle], params: { depth: 20 } } });
   return s;
 }
+
+/**
+ * What a sequence stands on. One with no entry of its own (the lessons that come before the first drawing: the view, the ring) stands where the next one that has an entry begins (an empty model, for those before the circle), and one after the last
+ * stands where the last did, so the bar dragged anywhere sets the model up (`in_2640`: dragged to the very beginning it left the model built).
+ */
+export function needOf(order: readonly string[], id: string): Need | undefined {
+  if (NEEDS[id]) return NEEDS[id];
+  const at = order.indexOf(id);
+  if (at < 0) return undefined;
+  for (let i = at + 1; i < order.length; i++) if (NEEDS[order[i]!]) return NEEDS[order[i]!];
+  for (let i = at - 1; i >= 0; i--) if (NEEDS[order[i]!]) return NEEDS[order[i]!];
+  return undefined;
+}

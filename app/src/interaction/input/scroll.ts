@@ -15,8 +15,9 @@ export function createScroll(I: typeof settings.input) {
   /** A wheel notch, not a trackpad's fine step: a big whole number (a multiple of 120 in wheelDeltaY) or counted in lines. */
   const isNotch = (e: Wheel): boolean => e.unit === 1 || (e.dx === 0 && Number.isInteger(e.dy) && Math.abs(e.dy) >= 50 && (e.wheelDeltaY === null || e.wheelDeltaY % 120 === 0));
   /** Does this scroll pan (a trackpad's two-finger scroll, Shift + scroll) or zoom (a wheel notch, a pinch)? */
-  function pans(e: Wheel): boolean {
+  function pans(e: Wheel, key: boolean): boolean {
     if (e.mods.ctrl) return false; // a pinch
+    if (key) return true; // (the pan key, Space, is held: whatever the fingers do pans)
     if (e.mods.shift) return true;
     if (mode === "pan") return true;
     if (mode === "zoom") return false;
@@ -29,13 +30,15 @@ export function createScroll(I: typeof settings.input) {
   }
 
   return {
-    wheel(e: Wheel): Intent[] {
+    /** `key`: the pan key (Space) is held: two fingers pan in every direction, the way they slide (nothing swaps the axes as Shift does in the browser); the hand's one finger pans the same way, `recognizer.ts` */
+    wheel(e: Wheel, key = false): Intent[] {
       const unit = e.unit === 1 ? 33 : 1;
-      if (pans(e)) {
+      if (pans(e, key)) {
         // the view follows the fingers, like a phone screen
         const k = isNotch(e) ? 1 : I.trackpadPanScale; // (a wheel, counted in lines or in whole notches, is not a trackpad: a notch moves the view by its pixels, `touch-pans-mode-wheel-step`)
-        const px = (e.mods.shift ? e.dx || e.dy : e.dx) * unit * k;
-        const py = (e.mods.shift ? 0 : e.dy) * unit * k;
+        const free = key || (e.mods.shift && e.dx !== 0 && e.dy !== 0); // (a browser that swaps the axes under Shift leaves one of them 0: that is a sideways pan; one that does not gives both)
+        const px = (e.mods.shift && !free ? e.dx || e.dy : e.dx) * unit * k;
+        const py = (e.mods.shift && !free ? 0 : e.dy) * unit * k;
         return [{ type: "pan", dx: -px, dy: -py }];
       }
       // zoom, with a speed limit: a single gesture can never fling the view to the limits
