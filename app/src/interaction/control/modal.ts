@@ -6,9 +6,9 @@ import type { Command } from "../../operation/commands.ts";
 import type { Intent } from "../../shared/input.ts";
 import { takeBackLast, scene as sceneOf, selection as selectionOf, run, undoUser, redoUser, clearSelection, goToCursor } from "../session.ts";
 import type { Session } from "../session.ts";
-import { nearCommand, recentCommand, OFFER_ALL } from "../suggest.ts";
+import { nearCommand, recentCommand, lockCommand, OFFER_ALL } from "../suggest.ts";
 import { actionsFor, measureAction, refusal } from "../actions.ts";
-import { alignCommand, alignBodiesCommand } from "../align.ts";
+import { alignCommand, alignBodiesCommand, alignPair, alignedAfter } from "../align.ts";
 import { CONSTRAINT_ENTRIES, resolveEntry } from "../constraintlist.ts";
 import type { ToolKind, Tool } from "../tools.ts";
 import { gearFields, armTool, armModel, typeKey, finish, lineNext, gearTyped, editGearTool, editPlanetaryTool, meshGearTool, gearProblem, gearFix, variantOf, canHelix, armCam, camTyped, camProblemOf, editCamTool , gearChanged } from "../tools.ts";
@@ -805,7 +805,19 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const cmd = nearCommand(sceneOf(s.session), selectionOf(s.session), id, nearTolMm(s.cam), seenIn(s.cam, sceneOf(s.session), { w: 800, h: 600 }));
     return cmd ? { ...withSession(s, run(s.session, cmd)), menu: null } : closed;
   }
-  if (id.startsWith("align:")) return { ...withSession(s, run(s.session, alignSelected(sceneOf(s.session), selectionOf(s.session), id.slice(6)))), menu: null }; // (a row of the table of alignments made true for what is selected, as move and turn steps: nothing is kept, `dec_body_alignment`, `in_2662`)
+  if (id.startsWith("align:lock:")) { // the second stage of an alignment's bubble, its padlock (`dec_body_alignment` section 4): the mate that keeps what was applied, made where the faces stand; it is then the mate's own bubble
+    const e = s.aligned[Number(id.slice(11))];
+    const cmd = e ? lockCommand(sceneOf(s.session), e) : null;
+    if (!cmd) return closed;
+    const done = run(s.session, cmd);
+    return { ...withSession(s, done), menu: null, ...(done.history !== s.session.history ? { aligned: s.aligned.filter((x) => x !== e) } : {}) };
+  }
+  if (id.startsWith("align:")) { // the first stage: a row of the table of alignments made true for what is selected, as move and turn steps; nothing is kept (`dec_body_alignment`, `in_2662`). What was applied is remembered while the body stays selected, for its padlock
+    const sc = sceneOf(s.session), sel = selectionOf(s.session), pair = alignPair(sc, sel);
+    const held = pair && !sel.every((r) => sc.parts[r]?.kind === "body") ? alignedAfter(sc, s.aligned, id.slice(6), pair[0], pair[1]) : null;
+    const done = run(s.session, alignSelected(sc, sel, id.slice(6)));
+    return { ...withSession(s, done), menu: null, ...(held && done.history !== s.session.history ? { aligned: held } : {}) };
+  }
   const acts = actionsFor(sceneOf(s.session), selectionOf(s.session));
   const entry = CONSTRAINT_ENTRIES.find((e) => e.id === id); // (an entry of the constraints list stands for the action the selection fits, `in_975`)
   const a = entry ? resolveEntry(entry, acts) : acts.find((x) => x.id === id);
@@ -821,9 +833,9 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
 function alignSelected(sc: ReturnType<typeof sceneOf>, sel0: readonly Ref[], row: string): Command {
   const made = (r: { command: Command } | { why: string; into?: Ref[] }, again: () => { command: Command } | { why: string }): Command => ("command" in r ? r.command : refusal(sc, r, again));
   if (sel0.length && sel0.every((r) => sc.parts[r]?.kind === "body")) return made(alignBodiesCommand(sc, row, sel0), () => alignBodiesCommand(sc, row, sel0, true));
-  const sel = sel0.filter((r, i) => { const p = sc.parts[r]; return !(p?.kind === "line" && p.twin && sel0.indexOf(p.twin) >= 0 && sel0.indexOf(p.twin) < i); });
-  if (sel.length !== 2) return { type: "refuse", why: "select a part of the body that moves, then (with Shift) a part of what it goes to" };
-  const [mover, target] = sc.parts[sel[0]!]?.origin === "world" && sc.parts[sel[1]!]?.origin !== "world" ? [sel[1]!, sel[0]!] : [sel[0]!, sel[1]!];
+  const pair = alignPair(sc, sel0);
+  if (!pair) return { type: "refuse", why: "select a part of the body that moves, then (with Shift) a part of what it goes to" };
+  const [mover, target] = pair;
   return made(alignCommand(sc, row, mover, target), () => alignCommand(sc, row, mover, target, undefined, true));
 }
 /**

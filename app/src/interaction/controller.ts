@@ -2,6 +2,7 @@
 // functions (`inv_no_logic_in_ui`): the UI only draws the state and the platform only reports devices. The work is in `control/`, one file per concern:
 // `viewing` (camera), `pointer` (hover, click, menu), `modal` (tools, operations, typing, edits).
 import { settleSnaps } from "./bodysnap.ts";
+import { snapAligned, settleAligned } from "./align.ts";
 import { planeCutOf, planeOfTool } from "./control/section.ts";
 import { droppedBy } from "./dropped.ts";
 import type { Intent } from "../shared/input.ts";
@@ -45,10 +46,21 @@ import { add, sub, scale, dot } from "../math/vec.ts";
 
 export { createState } from "./control/state.ts";
 /**
+ * The alignments that were applied, looked at again in the model as it is now (`align.ts` `settleAligned`). The part of the body that moved has another name after the move: it is selected again under it, when
+ * nothing else was chosen meanwhile (`before`: what was selected before this input).
+ */
+function alignedSettled(next: AppState, before: readonly Ref[]): AppState {
+  const [sel, parts] = [selectionOf(next.session), sceneOf(next.session).parts];
+  const steady = sel.every((r) => before.includes(r)) && before.every((r) => sel.includes(r) || !(r in parts));
+  const r = settleAligned(sceneOf(next.session), next.aligned, sel, !!next.session.outcome.kernel?.stale, steady);
+  return r.held === next.aligned && r.selection === sel ? next : { ...next, aligned: [...r.held], session: r.selection === sel ? next.session : { ...next.session, click: { ...next.session.click, selection: [...r.selection] } } };
+}
+/**
  * The kernel's answer for the last step was an error and the step was taken back (the cursor is before where it was): an operation that goes on after the drag (a pull, a revolve, a fillet) stays open, as it does
  * when the step is refused at once, so the arrow can be taken again; anything else is over (`in_648`: a spiral arrow pulled a little made too small an advance and the whole revolve was dropped).
  */
 export function afterTakenBack(s: AppState, before: number, now = 0): AppState {
+  if (s.aligned.length) s = alignedSettled(s, selectionOf(s.session)); // (the kernel's answer has come, outside any input: the parts of an alignment applied meanwhile have their new names only now, and its padlock is shown from them)
   if (s.session.history.cursor >= before) return s;
   if (s.session.message) s = { ...s, tookBack: { why: s.session.message, at: now } }; // (the reason stays when the next click clears the message line, `in_2031`)
   return { ...s, drag: null, op: s.op && isLive(s.op) ? { ...s.op, made: false } : null };
@@ -121,7 +133,10 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     const mates = i.type === "dragEnd" && s.bodySnap.length ? settleSnaps(next.session.history.scene, s.bodySnap) : []; // (the snaps of a pulled face or a dragged body, as the mates they are paired with, `in_2018`)
     const snaps = [...mates, ...(i.type === "dragEnd" ? s.snapped : i.type === "click" && next.snapped !== s.snapped ? next.snapped : []), ...guided]; // (a drag's are those of its last move; a click's are set by the click itself)
     next = { ...next, recent: refs.length || snaps.length ? { refs, at: env.now, snaps } : null };
+    if (mates.length) { const had = (e: { a: { ref: Ref }; b: { ref: Ref } }) => next.aligned.some((x) => x.a.ref === e.a.ref && x.b.ref === e.b.ref); next = { ...next, aligned: [...next.aligned, ...snapAligned(next.session.history.scene, mates).filter((e) => !had(e))] }; } // (what a drag's snaps left is an alignment that was applied, as a clicked bubble's is: it can be kept while the body stays selected, after its offer has faded, `dec_body_alignment` section 4)
   }
+  // an alignment that was applied holds while its body stays selected and stands as it was left (`dec_body_alignment` section 4, rule 1, `in_2662`): looked at again when the model or the selection changes
+  if (next.aligned.length && (next.session.history.scene !== s.session.history.scene || next.session.click.selection !== s.session.click.selection || next.aligned !== s.aligned || next.aligned.some((e) => e.picked))) next = alignedSettled(next, selectionOf(s.session));
   if ((i.type === "click" || i.type === "dragEnd") && next.snapped.length) next = { ...next, snapped: [] };
   if (next.bodySnap.length && !next.drag) next = { ...next, bodySnap: [] };
   if (next.session.message?.endsWith("Exit sketch closes it.") && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, session: { ...next.session, message: null } }; // (the note that a sketch is open gives way to what is selected, which may offer another sketch, `in_2397`)

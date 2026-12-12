@@ -10,10 +10,11 @@ import type { Scene } from "../operation/scene.ts";
 import { nextId } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import type { Rigid } from "../operation/frames.ts";
-import { applyPoint } from "../operation/frames.ts";
+import { applyPoint, applyDir } from "../operation/frames.ts";
 import { canonBody, bodyPart } from "../operation/mates.ts";
+import { bodyOfPart } from "../operation/roundbody.ts";
 import type { AlignPart } from "../operation/alignparts.ts";
-import { alignPartOf, bodyBox } from "../operation/alignparts.ts";
+import { alignPartOf, bodyBox, findPart } from "../operation/alignparts.ts";
 import type { AlignRow } from "../operation/aligntable.ts";
 import { ALIGN_ROWS, rowsFor, bodyRows, rowName } from "../operation/aligntable.ts";
 import { carrySketches } from "./operations.ts";
@@ -44,10 +45,17 @@ function resolve(scene: Scene, rowId: string, mover: Ref, target: Ref, gap: numb
 }
 
 /**
- * Where an alignment would put the mover's body (for its ghost, before it is made), or null when it cannot be. Not exported until the bubbles show the ghost (stage B of the build): nothing outside this
- * file uses it yet.
+ * The two parts of a selection that an alignment is between, the one of the body that moves first: the first selected (`in_229`), but a part of the world is always what is moved to. The two halves of one rim
+ * count as one part. Null when the selection is not two parts.
  */
-function alignPose(scene: Scene, rowId: string, mover: Ref, target: Ref, gap?: number): Rigid | null {
+export function alignPair(scene: Scene, selection: readonly Ref[]): [Ref, Ref] | null {
+  const sel = selection.filter((r, i) => { const p = scene.parts[r]; return !(p?.kind === "line" && p.twin && selection.indexOf(p.twin) >= 0 && selection.indexOf(p.twin) < i); });
+  if (sel.length !== 2) return null;
+  return scene.parts[sel[0]!]?.origin === "world" && scene.parts[sel[1]!]?.origin !== "world" ? [sel[1]!, sel[0]!] : [sel[0]!, sel[1]!];
+}
+
+/** Where an alignment would put the mover's body (for its ghost, before it is made), or null when it cannot be. */
+export function alignPose(scene: Scene, rowId: string, mover: Ref, target: Ref, gap?: number): Rigid | null {
   const r = resolve(scene, rowId, mover, target, gap ?? null);
   return "why" in r ? null : r.rigid;
 }
@@ -106,4 +114,87 @@ export function alignBodiesCommand(scene: Scene, rowId: string, bodies: readonly
     commands.push(...carrySketches(scene, [], v, [0, 0, 0], 1, parts[i]!.id));
   });
   return { command: { type: "batch", commands } };
+}
+
+// ---------- the two stages of one bubble (`dec_body_alignment` section 4, `in_2662`): an alignment that was applied is remembered while its body stays selected, so that it can be kept by its padlock ----------
+
+/**
+ * An alignment that was applied and still stands: the row, the body that moved and what it moved to (a body as a mate names it, or a part of the world), and the two parts AS THEY STAND NOW (their names are
+ * the scene's of the moment they were last found; a name of a part of a body is its place). `gap`: the number typed for a row that takes one; 0 while none is (no number is typed for an alignment yet).
+ * `picked`: its part of the body that moved was selected when it was applied, and that name went with the move: the part is selected again under its new name once the model has it (`settleAligned`).
+ */
+export interface Aligned { row: string; mover: Ref; target: Ref; gap: number; a: AlignPart; b: AlignPart; picked?: true }
+
+const TRUE_MM = 1e-3; // (how far from true a row may be and count as so: the same as an offer that is "already true" and is not made, `suggest.ts`)
+/** A part carried by a motion of its body. */
+const carried = (p: AlignPart, r: Rigid): AlignPart => (p.kind === "point" ? { ...p, at: applyPoint(r, p.at) } : p.kind === "line" ? { ...p, at: applyPoint(r, p.at), dir: applyDir(r, p.dir), ...(p.ends ? { ends: [applyPoint(r, p.ends[0]), applyPoint(r, p.ends[1])] as [Vec3, Vec3] } : {}) } : { ...p, at: applyPoint(r, p.at), normal: applyDir(r, p.normal) });
+const stillSo = (e: Aligned): boolean => { const row = ALIGN_ROWS.find((r) => r.id === e.row); return !!row && row.kinds[0] === e.a.kind && row.kinds[1] === e.b.kind && row.off(e.a, e.b, null) <= TRUE_MM; };
+
+/**
+ * What is held once this alignment is applied (to be read BEFORE its command is run, from the scene it is made in): the alignments of the same body that were held and are still so after its move, carried
+ * with it (a body that touches and is then centred still touches), and this one, its moving part where the move puts it. Null when the alignment cannot be made.
+ */
+export function alignedAfter(scene: Scene, held: readonly Aligned[], rowId: string, mover: Ref, target: Ref, gap?: number): Aligned[] | null {
+  const r = resolve(scene, rowId, mover, target, gap ?? null);
+  if ("why" in r) return null;
+  const body = canonBody(scene, r.a.body);
+  const made: Aligned = { row: r.row.id, mover: body, target: r.b.body ? canonBody(scene, r.b.body) : r.b.ref, gap: r.row.hasGap ? gap ?? 0 : 0, a: carried(r.a, r.rigid), b: r.b, picked: true };
+  const kept = held.filter((e) => !(e.mover === made.mover && e.target === made.target && e.row === made.row)).map((e) => (e.mover === body ? { ...e, a: carried(e.a, r.rigid) } : e.target === body ? { ...e, b: carried(e.b, r.rigid) } : e)).filter(stillSo);
+  return [...kept, made];
+}
+
+/** The mate that keeps a row (the padlock of its bubble, the second stage), as a drag's snap names it (`snapmap.ts` `BODY_SNAPS`); null for a row that has no lock yet. */
+export function lockKind(rowId: string): string | null {
+  const row = ALIGN_ROWS.find((r) => r.id === rowId);
+  return !row?.mate ? null : row.id === "level" ? "mate:level" : `mate:${row.mate}`; // (level faces are a parallel mate nothing apart: the snap's own name for it)
+}
+/** The snaps of a drag once its step is made (`bodysnap.ts` `settleSnaps`: the mate each is paired with, and its two faces) as alignments that were applied: a drag ends at the second stage, as a click on a bubble does. */
+export function snapAligned(scene: Scene, snaps: readonly { kind: string; parts: readonly Ref[] }[]): Aligned[] {
+  return snaps.flatMap((sn): Aligned[] => {
+    const row = ALIGN_ROWS.find((r) => lockKind(r.id) === sn.kind && r.offered === "snap");
+    const [a, b] = [sn.parts[0] ? alignPartOf(scene, sn.parts[0]) : null, sn.parts[1] ? alignPartOf(scene, sn.parts[1]) : null];
+    if (!row || !a?.body || !b?.body || a.kind !== row.kinds[0] || b.kind !== row.kinds[1]) return [];
+    return [{ row: row.id, mover: canonBody(scene, a.body), target: canonBody(scene, b.body), gap: 0, a, b }];
+  });
+}
+
+/**
+ * The alignments that are still held, and the selection with them (rule 1 of the decision: an alignment that was applied holds while the body stays selected; when the selection is dropped it is forgotten and
+ * the body stays where it is). An entry is kept while both its parts are found standing as they were left (so an undo, or a move of either body, forgets it) and a part of its body, or the body, is selected.
+ * `late`: the model's answer has not come, so the parts are those of the model before: nothing is looked for yet. `steady`: nothing was selected or let go by this input (names that went with the model do not
+ * count); only then is the part that moved, whose name went with the move, put back in the selection under its new name. The same lists are given back when nothing changed.
+ */
+export function settleAligned(scene: Scene, held: readonly Aligned[], selection: readonly Ref[], late: boolean, steady: boolean): { held: readonly Aligned[]; selection: readonly Ref[] } {
+  let sel = selection;
+  const unpicked = (e: Aligned): Aligned => { const { picked: _was, ...rest } = e; return rest; };
+  const waiting = steady ? held : held.map((e) => (e.picked ? unpicked(e) : e)); // (something else was chosen meanwhile: the selection is the person's)
+  const found = late ? waiting : waiting.flatMap((e): Aligned[] => {
+    const [a, b] = [findPart(scene, e.mover, e.a), e.b.body ? findPart(scene, e.target, e.b) : e.b.ref in scene.parts ? e.b : null];
+    if (!a || !b) return [];
+    if (e.picked && !sel.includes(a.ref)) sel = [a.ref, ...sel.filter((r) => r !== e.a.ref)]; // (first: the part of the body that moves, `in_229`)
+    return a.ref === e.a.ref && b.ref === e.b.ref && !e.picked ? [e] : [{ ...unpicked(e), a, b }];
+  });
+  const selected = new Set(sel.flatMap((r) => { const p = scene.parts[r]; const own = p && (p.kind === "body" || p.origin === "body") ? bodyOfPart(scene, r) : null; return own ? [canonBody(scene, own)] : []; }));
+  const kept = found.filter((e, i) => selected.has(e.mover) && (late || !found.some((x, k) => k > i && x.row === e.row && x.a.ref === e.a.ref && x.b.ref === e.b.ref))); // (the same two parts aligned the same way twice, by a bubble and then a drag's snap, or two drags: one entry, the later, so one padlock)
+  return { held: kept.length === held.length && kept.every((e, i) => e === held[i]) ? held : kept, selection: sel };
+}
+
+const ghosts = new WeakMap<Scene, Map<string, number[]>>();
+/** The triangles of a body's faces where a motion would put it (flat xyz, three corners a triangle): the ghost of an alignment whose bubble is pointed at. Kept for the scene, the body and the motion. */
+export function bodyTrisAt(scene: Scene, body: Ref, pose: Rigid): number[] {
+  const own = bodyPart(scene, body);
+  if (!own) return [];
+  const key = `${own.ref}|${[...pose.turn, ...pose.shift].map((x) => x.toFixed(6)).join(",")}`;
+  const kept = ghosts.get(scene) ?? new Map<string, number[]>();
+  ghosts.set(scene, kept);
+  const had = kept.get(key);
+  if (had) return had;
+  const tris: number[] = [];
+  for (const p of Object.values(scene.parts)) {
+    if (p.kind !== "plane" || p.origin !== "body" || !p.mesh || p.cap || bodyOfPart(scene, p.ref) !== own.ref) continue;
+    for (let i = 0; i + 2 < p.mesh.length; i += 3) tris.push(...applyPoint(pose, [p.mesh[i]!, p.mesh[i + 1]!, p.mesh[i + 2]!]));
+  }
+  if (kept.size > 16) kept.clear(); // (one bubble is pointed at at a time: a handful is plenty)
+  kept.set(key, tris);
+  return tris;
 }

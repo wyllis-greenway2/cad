@@ -198,6 +198,16 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       ic.innerHTML = iconSvg(a.offer === "fixed" ? "unlock" : iconKey(a.kind)); // (Fix in place offered: an open padlock to close, `in_292`)
       ic.style.cssText = "display:inline-flex";
       el.appendChild(ic);
+      if (a.stage) { // an alignment of two bodies (`dec_body_alignment` section 4, `in_2662`): its name beside its icon; the padlock only at the second stage, where a click keeps what was applied (at the first a click only moves the body)
+        el.title = a.stage === "move" ? `${a.label}: click to move the body so (nothing is locked)` : `${a.label}: click to keep it so (lock)`;
+        el.style.gap = "4px";
+        const name = document.createElement("span");
+        name.textContent = a.label;
+        name.style.cssText = "font-size:12px";
+        el.appendChild(name);
+        if (a.stage === "lock") el.appendChild(cornerLock(false, ink.bubbleOffer));
+        return;
+      }
       el.appendChild(cornerLock(false, ink.bubbleOffer));
       return;
     }
@@ -301,7 +311,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       for (const a of list) {
         seen.add(a.id);
         let e = entries.get(a.id);
-        const sig = JSON.stringify([units.system, a.kind, a.value, a.unit, a.locked, a.editable, a.readOnly, a.broken, a.open, a.symbol, a.tag, a.offer, a.act, a.axis]);
+        const sig = JSON.stringify([units.system, a.kind, a.value, a.unit, a.locked, a.editable, a.readOnly, a.broken, a.open, a.symbol, a.tag, a.offer, a.act, a.axis, a.stage, a.stage ? a.label : null]);
         if (!e) {
           const entry: Entry = { el: document.createElement("div"), sig: "", editing: false, a, tinted: false };
           // listeners on the bubble itself are added once (the contents are rebuilt when it changes, the bubble is not), and read the current annotation

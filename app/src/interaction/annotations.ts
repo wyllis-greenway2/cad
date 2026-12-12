@@ -18,6 +18,7 @@ import { pointOf, segmentOf, roundOf, relationKind, curveMid, planeOfParts, norm
 import { actionsFor, measureAction } from "./actions.ts";
 import type { MateMode } from "../operation/mates.ts";
 import { mateStatus, faceMiddle } from "../operation/mates.ts";
+import { alignPartOf } from "../operation/alignparts.ts";
 import { lengthEditable } from "./lengths.ts";
 import { surfaceTriangles } from "./surfaces.ts";
 import { ROWS, REFERENCES_ONLY } from "./rows.ts";
@@ -66,6 +67,11 @@ export interface Annotation {
   alpha?: number;
   /** a constraint on offer for the selection, not yet made (`in_1889`: an amber bubble on the part, in place of the bar's button): the action a click runs */
   offer?: string;
+  /**
+   * an offer that is an alignment of two bodies (`dec_body_alignment` section 4, `in_2662`: one bubble, two stages), which shows its NAME beside its icon: `move`, a click moves the body so that it is true and makes
+   * nothing (no padlock); `lock`, it was applied and a click on its padlock keeps it as a constraint
+   */
+  stage?: "move" | "lock";
   /**
    * a button of what is selected, not a constraint (`in_1952`: what the helpful bar held is bubbles too): the eye of a body, the lock that shows its constraints, a sheet's four, the gear and its short list, select similar.
    * `id`: the action a click runs; `on`: what it switches is on; `amber`: a constraint or a mate on offer; `menu`: a click opens this short list instead, each row an action on `part`; `row`: its place in the row of them.
@@ -395,13 +401,16 @@ export function offerAnnotations(scene: Scene, selection: readonly Ref[], items:
   const get = lookup(scene);
   return items.flatMap((it): Annotation[] => {
     // (a mate stands on the face it would move, with a dashed line to the face it would bring it to while it is pointed at, `in_2046`: placed as a sketch's constraint is, it stood off the body and pointed at nothing)
-    const faces = (it.kind ?? it.id).startsWith("mate:") ? (it.parts ?? selection).map((r) => faceMiddle(scene, r)).filter((q): q is Vec3 => !!q) : null;
-    const pd: Placed | null = faces ? (faces[0] ? { at: faces[0], lines: [], ...(faces[1] ? { link: [faces[0], faces[1]] as [Vec3, Vec3] } : {}) } : null) : place(get, it.kind ?? it.id, it.parts ?? selection);
+    // (an alignment of two bodies' parts stands by the part that is moved TO, a face, an edge or a corner alike, at the point it is taken at, with a dashed line from the part that moves while it is pointed at, `dec_body_alignment` section 4)
+    const ends = (it.kind ?? it.id).startsWith("align:") && it.parts?.length === 2 ? it.parts.map((r) => alignPartOf(scene, r)?.at ?? null) : null;
+    const stage = !(it.kind ?? it.id).startsWith("align:") ? null : it.id.startsWith("align:lock:") ? "lock" as const : "move" as const;
+    const faces = ends ? null : (it.kind ?? it.id).startsWith("mate:") ? (it.parts ?? selection).map((r) => faceMiddle(scene, r)).filter((q): q is Vec3 => !!q) : null;
+    const pd: Placed | null = ends ? (ends[1] ? { at: ends[1], lines: [], ...(ends[0] ? { link: [ends[0], ends[1]] as [Vec3, Vec3] } : {}) } : null) : faces ? (faces[0] ? { at: faces[0], lines: [], ...(faces[1] ? { link: [faces[0], faces[1]] as [Vec3, Vec3] } : {}) } : null) : place(get, it.kind ?? it.id, it.parts ?? selection);
     const at = pd?.at ?? spot ?? (it.parts?.[0] ? faceMiddle(scene, it.parts[0]) : null) /* (an offer between faces of bodies stands on the face that came to the other, `in_2018`) */; return !at ? [] : [{
     ...(pd?.corner ? { corner: pd.corner } : {}), ...(pd?.link ? { link: pd.link } : {}), // (what it would look like made: the square of a square corner, the line between what it would line up)
     // (one found by nearness stands where it would be made, between the selection and the part close by, with the icon of what it makes: not at the middle of the selection, `in_1908`)
     id: `offer:${it.id}`, relationId: null, kind: it.kind ?? it.id, label: it.label, at, ...(alpha < 1 ? { alpha } : {}), value: null, unit: null, locked: false, editable: false, readOnly: false,
-    broken: false, open: false, others: [], lines: [], offer: it.id,
+    broken: false, open: false, others: [], lines: [], offer: it.id, ...(stage ? { stage } : {}),
   }]; });
 }
 

@@ -1,5 +1,6 @@
 // The state the controller works on, and the small helpers every handler uses.
 import type { BodySnap } from "../bodysnap.ts";
+import type { Aligned } from "../align.ts";
 import type { Annotation } from "../annotations.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { worldRef } from "../../shared/ref.ts";
@@ -119,6 +120,11 @@ export interface AppState {
   snapped: { kind: string; parts: Ref[] }[];
   /** the snaps a face being pulled or a body being dragged holds now (`in_2018`, `bodysnap.ts`): their faces are amber, and the mates they are paired with are offered when the drag ends */
   bodySnap: BodySnap[];
+  /**
+   * The alignments applied to a body that is still selected (`dec_body_alignment` section 4, `in_2662`: one bubble, two stages): each can be kept by its padlock, the second stage, where its row has a mate. Set when an
+   * alignment's bubble is clicked and when a drag's snaps settle; an entry goes when its body is no longer selected, or no longer stands so (`settleAligned`). Not saved, not undone: nothing is held by it.
+   */
+  aligned: Aligned[];
   /** The "⋯" of the offers was pressed (`in_1926`): everything that fits the selection is offered, until the selection changes. */
   offersAll: boolean;
   /** how far the bubble of a length (a constraint's id, or `measure`) was dragged from where it stands by itself, in pixels across and down the screen (`in_1910`): its dashed arrow goes with it. Not saved, not undone. */
@@ -173,7 +179,7 @@ export interface AppState {
 }
 export interface Env { w: number; h: number; now: number }
 
-export const createState = (session: Session): AppState => ({ fieldFocus: false, through: null, bodySnap: [], sketchHid: null, rowFlash: null, peekSketch: null, stepSel: null, stepBack: false, deleteAsk: null, hoverMark: null, grab: null, recent: null, snapped: [], offersAll: false, sketchBack: null, bubbleShift: {}, sketchOn: null, awaiting: null, building: null, motion: null, stepEdit: null, similar: null, optionAt: null, opBase: null, session, cam: homeCamera(), anim: null, spread: null, hoverPoint: null, menu: null, box: null, showAllConstraints: false, showCuts: false, bodyConstraints: [], consFor: null, adding: false, preview: null, handleSel: null, tape: false, wireframe: false, moverSphere: false, orbPinned: false, orbRef: null, moverWas: null, moverPose: null, orbMovedAt: null, clipboard: null, worldHidden: false, picking: null, lastSeen: null, lockAxes: [], cut: null, dragHint: null, panel: null, repeat: null, resume: null, tool: null, op: null, focus: null, showSketch: null, drag: null, world: "XY", orthoDebt: 0, mixT0: null, mixBase: 0.03, paneHover: null, gizmoHover: null, flash: null });
+export const createState = (session: Session): AppState => ({ fieldFocus: false, through: null, bodySnap: [], aligned: [], sketchHid: null, rowFlash: null, peekSketch: null, stepSel: null, stepBack: false, deleteAsk: null, hoverMark: null, grab: null, recent: null, snapped: [], offersAll: false, sketchBack: null, bubbleShift: {}, sketchOn: null, awaiting: null, building: null, motion: null, stepEdit: null, similar: null, optionAt: null, opBase: null, session, cam: homeCamera(), anim: null, spread: null, hoverPoint: null, menu: null, box: null, showAllConstraints: false, showCuts: false, bodyConstraints: [], consFor: null, adding: false, preview: null, handleSel: null, tape: false, wireframe: false, moverSphere: false, orbPinned: false, orbRef: null, moverWas: null, moverPose: null, orbMovedAt: null, clipboard: null, worldHidden: false, picking: null, lastSeen: null, lockAxes: [], cut: null, dragHint: null, panel: null, repeat: null, resume: null, tool: null, op: null, focus: null, showSketch: null, drag: null, world: "XY", orthoDebt: 0, mixT0: null, mixBase: 0.03, paneHover: null, gizmoHover: null, flash: null });
 
 /**
  * The plane a figure is being drawn on while the view is straight at it (`in_194`): the tool's plane, else (a tool armed, nothing placed yet) the one plane selected that faces the camera.

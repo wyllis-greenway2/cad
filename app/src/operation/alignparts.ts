@@ -3,7 +3,8 @@
 // point ON the face: `Plane.at` of a flat face is only somewhere on its plane). The world's origin, axes and planes are the same three kinds with no body (they are only ever moved to). Pure: the scene in, numbers out.
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
-import { sub, add, scale, dot, mid, dist, normalize } from "../math/vec.ts";
+import { sub, add, scale, dot, mid, dist, length, normalize } from "../math/vec.ts";
+import { across, offPlane, lineAngle } from "../math/turn.ts";
 import type { Scene } from "./scene.ts";
 import { lookup } from "./scene.ts";
 import type { Part } from "./part.ts";
@@ -67,7 +68,8 @@ export function bodyBox(scene: Scene, body: Ref): { low: Vec3; mid: Vec3; high: 
 const memo = new WeakMap<Scene, Map<Ref, AlignPart[]>>();
 /**
  * Every corner, straight edge, round axis and flat face of a body that is not hidden (`dec_hidden_bodies`: a hidden body is not snapped to), each as its point, line or plane: what a drag's helpers look
- * through. Kept for the scene, as the list of faces of `bodysnap.ts` is. Not exported until the drag reads it (stage D of `dec_body_alignment`): nothing outside this file uses it yet.
+ * through. Kept for the scene, as the list of faces of `bodysnap.ts` is. Not exported until the drag reads it (stage D of
+ * `dec_body_alignment`): outside this file it is read through `findPart` only.
  */
 function partsOfBody(scene: Scene, body: Ref): AlignPart[] {
   let all = memo.get(scene);
@@ -90,4 +92,25 @@ function partsOfBody(scene: Scene, body: Ref): AlignPart[] {
     memo.set(scene, all);
   }
   return all.get(body) ?? [];
+}
+
+const ON_MM = 1e-3, ON_DEG = 0.05; // (how near counts as the same place and the same way: the steps of an alignment are rounded far finer than this)
+/** Whether a part stands where `like` did: a point at its place; a line along its line (an axis for an axis, an edge for an edge; either way round); a face in its plane, facing its way. */
+function standsAs(p: AlignPart, like: AlignPart): boolean {
+  if (p.kind === "point") return like.kind === "point" && dist(p.at, like.at) <= ON_MM;
+  if (p.kind === "line") return like.kind === "line" && !p.axis === !like.axis && lineAngle(p.dir, like.dir) <= ON_DEG && length(across(sub(p.at, like.at), like.dir)) <= ON_MM;
+  return like.kind === "plane" && dot(p.normal, like.normal) >= 1 - 1e-6 && Math.abs(offPlane(p.at, like.at, like.normal)) <= ON_MM;
+}
+/**
+ * The part of a body that stands where `like` says, or null when none does. The name of a part of a body is its place, so after the body has moved the part is found again by what it is: the part `like` names
+ * if that still stands so, else the nearest of its kind that does (as a drag's snaps find their faces once the step is made, `bodysnap.ts` `settleSnaps`). `body`: the body as the scene or a mate names it.
+ */
+export function findPart(scene: Scene, body: Ref, like: AlignPart): AlignPart | null {
+  const own = bodyPart(scene, body)?.ref;
+  if (!own) return null;
+  const named = alignPartOf(scene, like.ref);
+  if (named && named.body === own && standsAs(named, like)) return named;
+  let best: AlignPart | null = null;
+  for (const p of partsOfBody(scene, own)) if (standsAs(p, like) && (!best || dist(p.at, like.at) < dist(best.at, like.at))) best = p;
+  return best;
 }

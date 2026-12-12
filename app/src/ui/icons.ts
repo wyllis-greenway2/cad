@@ -158,6 +158,23 @@ Object.assign(ICONS, {
   "mate:angleAxes": svg('<path d="M2.5 13.5h11" stroke-dasharray="2.4 1.6"/><path d="M2.5 13.5L11.5 4.5" stroke-dasharray="2.4 1.6"/><path d="M7.5 13.5a5 5 0 0 0-1.4-3.4"/>'),
   "mate:tangent": svg('<circle cx="8" cy="10" r="4"/><path d="M1.5 6h13"/>'),
   "mate:axisToFace": svg('<path d="M1.8 12.8l3.2-3.2h9.2l-3.2 3.2z"/><path d="M8 9.6V1.8" stroke-dasharray="2.4 1.6"/><path d="M8 9.6h2.6"/><path d="M10.6 9.6V7"/>'),
+  "mate:level": svg('<rect x="1.8" y="5" width="5" height="8.5" rx=".8"/><rect x="9.2" y="5" width="5" height="5.5" rx=".8"/><path d="M1 5h14" stroke-width="1.9"/>'), // (faces level with each other, the snap of a dragged body: two blocks with their tops in one plane; it had none and showed the measuring stick)
+  "align:together": svg('<circle cx="8" cy="8" r="4.6"/><circle cx="8" cy="8" r="1.9" fill="currentColor" stroke="none"/>'), // the alignments of two bodies' parts (`dec_body_alignment`, `in_2662`): one picture for each row of the table (`operation/aligntable.ts`), the mate's own where the row is kept by a mate
+  "align:levelX": svg('<circle cx="3.6" cy="11.4" r="1.5"/><circle cx="12.4" cy="11.4" r="1.5"/><path d="M5.5 11.4h5" stroke-dasharray="1.4 1.6"/><text x="8" y="7" font-size="6.4" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">X</text>'),
+  "align:levelY": svg('<circle cx="3.6" cy="11.4" r="1.5"/><circle cx="12.4" cy="11.4" r="1.5"/><path d="M5.5 11.4h5" stroke-dasharray="1.4 1.6"/><text x="8" y="7" font-size="6.4" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">Y</text>'),
+  "align:levelZ": svg('<circle cx="3.6" cy="11.4" r="1.5"/><circle cx="12.4" cy="11.4" r="1.5"/><path d="M5.5 11.4h5" stroke-dasharray="1.4 1.6"/><text x="8" y="7" font-size="6.4" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">Z</text>'),
+  "align:onLine": svg('<path d="M2 11h12"/><circle cx="8" cy="11" r="1.7" fill="currentColor" stroke="none"/><path d="M8 3v4.2" stroke-dasharray="1.4 1.4"/>'),
+  "align:onPlane": svg('<path d="M1.8 13.2l3.2-4.4h9.2l-3.2 4.4z"/><circle cx="8" cy="11" r="1.4" fill="currentColor" stroke="none"/><path d="M8 2.8v4.6" stroke-dasharray="1.4 1.4"/>'),
+  "align:inLine": svg('<path d="M1.5 8h4.6M9.9 8h4.6" stroke-width="1.9"/><path d="M6.6 8h2.8" stroke-dasharray="1.1 1.1"/>'),
+  "align:sameAxis": svg('<circle cx="8" cy="8" r="5"/><circle cx="8" cy="8" r="2"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2"/>'), // (in one line, between the axes of two round faces: the coaxial mate's picture)
+  "align:parallelLines": svg('<path d="M3 13.2L7.6 2.8M8.4 13.2L13 2.8"/>'),
+  "align:middles": svg('<path d="M2 4.8h12M4.2 11.2h7.6"/><path d="M8 4.8v6.4" stroke-dasharray="1.4 1.4"/><circle cx="8" cy="4.8" r="1.3" fill="currentColor" stroke="none"/><circle cx="8" cy="11.2" r="1.3" fill="currentColor" stroke="none"/>'),
+  "align:lyingIn": svg('<path d="M1.8 12.6l3.2-6.2h9.2l-3.2 6.2z"/><path d="M5.2 9.5h6" stroke-width="1.9"/>'),
+  "align:parallelTo": svg('<path d="M1.8 13.6l3.2-4.4h9.2l-3.2 4.4z"/><path d="M4.4 4.6h8" stroke-width="1.9"/>'),
+  "align:touching": svg('<rect x="3" y="2.2" width="10" height="5.3" rx=".8"/><rect x="3" y="8.5" width="10" height="5.3" rx=".8"/><path d="M1.4 8h13.2" stroke-width="1.9"/>'),
+  "align:level": svg('<rect x="1.8" y="5" width="5" height="8.5" rx=".8"/><rect x="9.2" y="5" width="5" height="5.5" rx=".8"/><path d="M1 5h14" stroke-width="1.9"/>'),
+  "align:parallelAt": svg('<path d="M2.5 6.2l3.2-3h8l-3.2 3z"/><path d="M2.5 12.7l3.2-3h8l-3.2 3z"/>'),
+  "align:centred": svg('<rect x="2" y="2" width="12" height="12" rx="1"/><rect x="5.6" y="5.6" width="4.8" height="4.8" rx=".6" fill="currentColor" fill-opacity=".25"/><path d="M8 .8v2.4M8 12.8v2.4M.8 8h2.4M12.8 8h2.4" stroke-width="1.2"/>'),
   sameHeight: svg('<circle cx="3.6" cy="8" r="1.5"/><circle cx="12.4" cy="8" r="1.5"/><path d="M5.5 8h5" stroke-dasharray="1.4 1.6"/>'),
   midpoint: svg('<path d="M2 12h12"/><path d="M8 12V3" stroke-dasharray="1.6 1.6"/><circle cx="8" cy="12" r="1.5" fill="currentColor" stroke="none"/>'),
   symmetric: svg('<path d="M8 1.8v12.4" stroke-dasharray="2.2 1.6"/><circle cx="3.6" cy="8" r="1.5"/><circle cx="12.4" cy="8" r="1.5"/>'),
