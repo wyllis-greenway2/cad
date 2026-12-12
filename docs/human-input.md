@@ -10505,3 +10505,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2679 — 2026-12-12 — directive
 
 > clicking in a number dimension box seems to immediately apply it as a dimension constraint? it should only be if you type a number and hit enter or otherwise if you click directly on the lock, then at that point it should be locked as a dimension constraint
+
+## in_2680 — 2026-12-12 — directive
+
+> yes go ahead with both
+
+(go-ahead to put the five undecided walkthrough items to the human with recommendations, and to fix the four small items: redo of a failed import step, STEP product names and header lines, pinch on a button, the 0.006 mm face)

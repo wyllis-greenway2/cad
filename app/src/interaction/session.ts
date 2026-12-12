@@ -119,6 +119,12 @@ export const saveText = (s: Session, about?: About, extra?: Record<string, unkno
   if (!extra) return text;
   try { return JSON.stringify({ ...JSON.parse(text), ...extra }); } catch { return text; }
 };
+/** A step that was made and then taken back by the answer (a refusal, a failed import) is not kept to be done again with redo: the redo would put the failing step into the history (`in_2680`). */
+export function dropRedo(s: Session): Session {
+  const h = s.history;
+  if (h.inserting || h.cursor >= h.commands.length) return s;
+  return withHistory(s, { ...h, commands: h.commands.slice(0, h.cursor), snapshots: h.snapshots.slice(0, h.cursor + 1) }, s.message);
+}
 function withHistory(s: Session, h: History, message: string | null = null): Session {
   // the selection keeps only parts that still exist
   return { ...s, history: h, outcome: s.outcomeOf(h), message, conflict: null, already: undefined, click: { ...s.click, selection: s.click.selection.filter((r) => r in h.scene.parts) } };

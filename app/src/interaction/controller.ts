@@ -29,7 +29,7 @@ import { sketchLabel } from "./panels.ts";
 import { turnToPlane } from "./control/section.ts";
 import { formulaTyping, doStepPencil, doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
 import { bodiesOfSelection } from "./objects.ts";
-import { goToCursor, hoverOn, run, scene as sceneOf, selection as selectionOf } from "./session.ts";
+import { dropRedo, goToCursor, hoverOn, run, scene as sceneOf, selection as selectionOf } from "./session.ts";
 import { stepOption, activateOption, similarOf } from "./options.ts";
 import { loftChoice } from "./loft.ts";
 import { orientApply, storePose } from "./control/pose.ts";
@@ -68,6 +68,7 @@ export function afterTakenBack(s: AppState, before: number, now = 0): AppState {
   if (s.snapsDue) s = snapsSettled(s, s.snapsDue, now); // (the snaps of a drag that ended before this answer: only now are the dragged parts where the drag put them)
   if (s.aligned.length) s = alignedSettled(s, selectionOf(s.session)); // (the kernel's answer has come, outside any input: the parts of an alignment applied meanwhile have their new names only now, and its padlock is shown from them)
   if (s.session.history.cursor >= before) return s;
+  s = { ...s, session: dropRedo(s.session) };
   if (s.session.message) s = { ...s, tookBack: { why: s.session.message, at: now } }; // (the reason stays when the next click clears the message line, `in_2031`)
   return { ...s, drag: null, op: s.op && isLive(s.op) ? { ...s.op, made: false } : null };
 }

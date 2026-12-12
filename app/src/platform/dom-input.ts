@@ -105,6 +105,8 @@ export function attachInput(el: HTMLElement, bus: InputBus): (() => void) & { to
     bus.emit("input", { kind, id: e.pointerId, device: deviceOf(e.pointerType), x, y, ...(held && kind === "move" ? { dx: e.movementX, dy: e.movementY } : {}), button: e.button, mods: modsOf(e), t: now() });
   };
   on<PointerEvent>(el, "pointerdown", pointer("down"));
+  // a second finger that lands on a button, a bubble or the bottom bar while one is on the view still pinches and pans with it (`touch-gestures-dead-on-overlays`, `in_2680`): its press is the view's, and the view keeps its moves, as a finger on the view has
+  on<PointerEvent>(window, "pointerdown", (e) => { if (e.pointerType === "touch" && down.size >= 1 && !down.has(e.pointerId) && e.target instanceof Node && !el.contains(e.target)) pointer("down")(e); }, { capture: true });
   on<PointerEvent>(el, "pointermove", pointer("move"));
   on<PointerEvent>(el, "pointerup", pointer("up"));
   on<PointerEvent>(el, "pointercancel", pointer("cancel"));

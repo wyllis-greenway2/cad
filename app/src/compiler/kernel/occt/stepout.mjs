@@ -5,6 +5,24 @@ import { getOC } from "replicad";
 /** The schemas offered: OCCT's `write.step.schema` numbers (1 AP214CD, 2 AP214DIS, 3 AP203, 4 AP214IS, 5 AP242DIS). */
 export const STEP_SCHEMAS = { ap203: 3, ap214: 4, ap242: 5 };
 
+/**
+ * The header OCCT writes names OCCT itself, an "Author" and a scratch file name (`files-08`): the description says what made it, and no author or organisation is claimed.
+ * Only the FILE_NAME statement at the top is changed; the rest of the file is the bytes the writer made.
+ */
+function plainHeader(bytes) {
+  const head = new TextDecoder("latin1").decode(bytes.subarray(0, Math.min(bytes.length, 4096)));
+  const out = head.replace(/FILE_NAME\([^;]*?\);/, (m) => {
+    const time = /'(\d{4}-\d\d-\d\dT[^']*)'/.exec(m)?.[1] ?? "";
+    return `FILE_NAME('CAD model','${time}',(''),(''),'CAD','CAD','');`;
+  });
+  if (out === head) return bytes;
+  const text = new TextEncoder().encode(out); // (the header is plain ASCII, so latin1 and UTF-8 agree)
+  const rest = bytes.subarray(Math.min(bytes.length, 4096));
+  const joined = new Uint8Array(text.length + rest.length);
+  joined.set(text, 0); joined.set(rest, text.length);
+  return joined;
+}
+
 /** The bytes of a STEP file of `shapes` (`{ shape, name }`, replicad shapes), in the unit `unit` ("MM" or "INCH") with the model in `modelUnit`, in `schema` ("ap203", "ap214" or "ap242"). Throws when OCCT cannot write it. */
 export function writeStepFile(shapes, { unit = "MM", modelUnit = "MM", schema = "ap214" } = {}) {
   const oc = getOC();
@@ -35,7 +53,7 @@ export function writeStepFile(shapes, { unit = "MM", modelUnit = "MM", schema = 
   const progress = new oc.Message_ProgressRange();
   try {
     if (!writer.Perform(doc, file, progress)) throw new Error("the kernel could not write the STEP file");
-    return oc.FS.readFile(`/${file}`);
+    return plainHeader(oc.FS.readFile(`/${file}`));
   } finally {
     try { oc.FS.unlink(`/${file}`); } catch { /* it was not written */ }
     progress.delete(); writer.delete(); session.delete();

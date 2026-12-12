@@ -8114,3 +8114,7 @@ Targeted page checks authorised (`in_2663`: "yes run the targeted page checks"):
 
 ## Handoff 2216
 `in_2679` (no test run; `typecheck` clean in `src/`; not seen in a page). A click into a bubble's number box and then away locked the measurement as a constraint at the number it showed: the box's blur kept any good number (`edit`, `ui/bubbles.ts`). Now blur keeps only a number that was typed over (the text differs from what the box opened with); an unchanged box is put back and locks nothing. Enter still applies, and the lock icon still locks. A test of "click away keeps a good number" (`constraints-11`) may be out of date for the unchanged case.
+
+## Handoff 2217
+
+`dec_small_fixes_2026_12_12` (`in_2680`): redo of a taken-back step dropped, tiny rectangles and circles refused, plain STEP header, a second finger on an overlay pinches. `typecheck` clean; no page check run. Not done: the 0.006 mm line; the five remaining walkthrough items were put to the human as decisions. To see in a testing session: refused Boolean then Redo, a double click with Rectangle and Circle, the STEP header of an export, two-finger pinch with one finger on the X Y Z row.

@@ -1080,6 +1080,8 @@ export function arcOf(pl: Plane, t: Tool): { a: Vec3; b: Vec3; mid: Vec3; bulge:
 
 export interface Finished { command: Command; select: Ref[] }
 /** The figure as a command (and what to select afterwards), or null if it is not a figure yet (zero size). */
+/** The least a drawn side or radius can be, mm: smaller is a click that moved, not a figure. */
+export const MIN_FIGURE = 0.05;
 export function finish(scene: Scene, t: Tool): Finished | null {
   const pl = t.plane ? (scene.parts[t.plane] as Plane | undefined) : undefined;
   if (!pl || pl.kind !== "plane" || !t.points.length) return null;
@@ -1089,7 +1091,7 @@ export function finish(scene: Scene, t: Tool): Finished | null {
     if (!e) return null;
     const [ax, ay] = localOf(pl, a);
     const [ex, ey] = localOf(pl, e);
-    if (Math.abs(ex - ax) < 1e-6 || Math.abs(ey - ay) < 1e-6) return null;
+    if (Math.abs(ex - ax) < MIN_FIGURE || Math.abs(ey - ay) < MIN_FIGURE) return null; // (a double click is not a figure of 0.005 mm, `in_2680`)
     const r = drawSquaredRectangle(scene, pl.ref, a, e, pl.u, pl.v);
     return { command: r.command, select: [loopFaceRef(r.lines)] };
   }
@@ -1101,7 +1103,7 @@ export function finish(scene: Scene, t: Tool): Finished | null {
   }
   if (t.kind === "circle") {
     const radius = circleRadius(pl, t);
-    if (radius < 1e-6) return null;
+    if (radius < MIN_FIGURE) return null;
     const c = drawCircle(scene, pl.ref, t.points[0]!, radius);
     return { command: c.command, select: [diskFaceRef(c.circle)] };
   }
