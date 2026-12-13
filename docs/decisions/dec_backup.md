@@ -3,7 +3,7 @@ id: dec_backup
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_2729
+human_input: in_2729, in_2730
 date: 2026-12-13
 depends_on:
   - dec_save_on_every_edit: the browser store it writes at each edit is now only the temporary copy; this is what keeps work safe when the server cannot be reached
@@ -19,9 +19,15 @@ depends_on:
 4. **Leave first:** the first time, the bottom bar asks "Let the app put a backup in your Downloads folder by itself while this lasts?" (Allow / I will do it). Allowed: a backup is made 15 s after the last change, at most once a minute, and said in the bar; the first time it says to choose Allow if the browser asks about several downloads. Declined: the bar keeps a **Save backup** button for as long as the need stands.
 5. **A page cannot know** whether a browser let an automatic download through: the words in the bar are the only check, and the button is always the fall-back.
 
+## Also built (`in_2730`)
+- **The restore question** ("Restore your last session?") is gone except where the copy holds something the project store does not: the page stopped on a step (the bar asks "Open the project without that step?", `dec_frozen_page_recovery`), or work with no project of its own. Otherwise the copy is let go and one line says where projects are (⋯ then Open).
+- **Persistent storage** is asked of the browser once the first project is written.
+- **A refused write** (`status` is `unsaved`): the bar says the browser could not keep the work and offers **Save file** (the project as a file), whatever the connection. Leaving the page asks, as for any unsaved work.
+- **Storage nearly full** (over 80% of the quota): one line says to delete projects or save files.
+- **At the start**, projects older than three days that are in no backup and have no server copy are named in one line, with the way to back them up (⋯ Open, Back up all projects).
+
 ## Not decided
-- With no server yet, the only trigger is the browser itself being offline; the nag for a project that exists only in this browser is not built.
-- Asking for persistent storage and a failed-write warning (`dec_save_on_every_edit`, item 8) are still to do.
+- With no server yet, the trigger for a backup is the browser being offline; what the server does with the local copies (kept as a cache, least recently used dropped, `dec_save_on_every_edit` item 8) is not built.
 
 ## Rationale
 A browser's storage can be cleared by the person or the browser at any time, so it cannot be the only safe copy. A file on the disk is the one thing the page can make that survives that, in every browser, with no dependency: a download. A zip of only what changed keeps it to one file and one question, and remembering what was backed up keeps it from being a copy of everything each time. Asking before doing it by itself keeps a page from filling Downloads unasked.

@@ -15,7 +15,7 @@ depends_on:
 
 ## What is done
 1. **Before each step the page works out on its own thread** (only the kernel in the page: the one on its own thread is stopped from outside, `dec_work_limits_hold`), what waits to be kept is written at once, and a **busy mark** (the id of the last operation of the graph) is set in the browser's storage; the mark is taken away when the call returns. A page that never returns leaves the mark.
-2. **At the next start**, the mark is put on the kept copy of the session before (`stoppedOn`, `platform/autosave.ts`), and the page asks **"Restore your last session?"** (`offerKept` in `main.ts`; it was a line saying "⋯ then Restore session", for a menu row that no longer exists in `app/`, so the copy could not be reached at all). Restore opens it; Cancel leaves it for the next start.
+2. **At the next start**, the mark is put on the kept copy of the session before (`stoppedOn`, `platform/autosave.ts`), and the page asks **"Restore your last session?"** (`offerKept` in `main.ts`; it was a line saying "⋯ then Restore session", for a menu row that no longer exists in `app/`, so the copy could not be reached at all). Restore opens it; Cancel leaves it for the next start. *(`in_2730`: it is now asked only when the page stopped on a step, or the copy has no project of its own; every other copy is already in the project store and is let go, `dec_backup`.)*
 3. **When the page stopped on a step**, the restored project is **without that step** (`withoutStep`: its `addStep` and the commands that name it are taken out of the list and the cursor moved back), the dialog says which, and a status line says it after. Everything before it is kept.
 
 ## Not covered

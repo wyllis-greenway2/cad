@@ -387,6 +387,11 @@ async function checkBackup(): Promise<void> {
   const offline = (typeof navigator !== "undefined" && navigator.onLine === false) || projects.status().kind === "waiting";
   const due = offline ? await backupDue() : [];
   const was = backupNote;
+  if (projects.status().kind === "unsaved" && state.session.history.commands.length) { // (the browser would not keep the work: a file now, whatever the connection, `in_2730`)
+    backupNote = { kind: "status", text: "This browser could not keep your work (its storage is full, off or private). Save a file now so it is not lost", action: { label: "Save file", title: "Download this project as a file", run: () => { webFiles.save(`${projectFileName() || "project"}.cad.json`, projectText()); say("saved as a file"); } } };
+    if (JSON.stringify(was) !== JSON.stringify(backupNote)) dirty = true;
+    return;
+  }
   if (!due.length) backupNote = null;
   else {
     const n = due.length, words = `${n} project${n === 1 ? " has" : "s have"} changes that are only in this browser`;
@@ -399,7 +404,15 @@ async function checkBackup(): Promise<void> {
   }
   if (JSON.stringify(was) !== JSON.stringify(backupNote)) dirty = true;
 }
-projects.onChange(() => void checkBackup());
+let askedPersist = false, warnedFull = false;
+/** The browser is asked to keep this page's storage (it then is not cleared when space runs short), once the first project is written; and a word when the storage is nearly full. */
+async function storageCheck(): Promise<void> {
+  const st = typeof navigator === "undefined" ? undefined : navigator.storage;
+  if (!st) return;
+  if (!askedPersist && projects.status().kind === "saved") { askedPersist = true; try { await st.persist?.(); } catch { /* (not allowed) */ } }
+  if (!warnedFull && st.estimate) { try { const e = await st.estimate(); if (e.quota && e.usage !== undefined && e.usage / e.quota > 0.8) { warnedFull = true; say("This browser's storage for projects is nearly full: delete projects you do not need (⋯ then Open then Delete a project) or save files of them"); } } catch { /* (no estimate) */ } }
+}
+projects.onChange(() => { void checkBackup(); void storageCheck(); });
 addEventListener("online", () => void checkBackup());
 addEventListener("offline", () => void checkBackup());
 setInterval(() => void checkBackup(), 30000);
@@ -1345,6 +1358,12 @@ const resultStoreOn = (): boolean => { const q = new URLSearchParams(location.se
 
 let inPage = false; // (the kernel runs on the page's own thread: nothing can stop a long operation there, not even Cancel, as the page itself is what is busy)
 /** The copy of the last session (`in_997`): asked about at the start, and when the page stopped on a step it is the project without that step (`dec_frozen_page_recovery`). Not now: the copy stays for the next start. */
+/** With projects kept and nothing begun, one line says where they are. */
+const projectsHint = (): void => { void backupDue().then((due) => { void projects.list().then((l) => { if (!l.length || state.session.message || state.session.history.commands.length) return; const old = due.filter((m) => Date.now() - m.changedAt > 3 * 86400000).length; say(old ? `${old} project${old === 1 ? " is" : "s are"} only in this browser, in no file: ⋯ then Open then Back up all projects makes a zip` : "Your projects are kept in this browser: ⋯ then Open opens one again"); }, () => {}); }, () => {}); };
+/**
+ * The copy of the last session (`in_2730`): every edit is already in the project's own store, so the copy is only worth asking about when it holds something the store does not: the project as it was before the step the page
+ * stopped on (a freeze, `dec_frozen_page_recovery`: opened from Open the project would bring the step back and stop the page again), or work that has no project of its own. Otherwise it is let go with no question.
+ */
 async function offerKept(kept: NonNullable<ReturnType<typeof autosave.previous>>): Promise<void> {
   const stopped = kept.stoppedOn ? withoutStep(kept.text, kept.stoppedOn) : null;
   const ago = Math.round((Date.now() - kept.savedAt) / 60000); // (minutes: under one it is said as moments)
@@ -1352,12 +1371,11 @@ async function offerKept(kept: NonNullable<ReturnType<typeof autosave.previous>>
   // restore goes back into that project and not into a second one called "Restored session"
   const stored = kept.project ? await projects.load(kept.project.id) : null;
   const called = stored?.meta.name ?? kept.project?.name ?? "";
-  const note = stopped?.step ? `The page stopped while it was working out step ${stopped.step}. The copy is restored without that step, so that it does not stop the page again. Only that step is left out.`
-    : stored ? "The page was closed or loaded again. The project is also kept in this browser, under ⋯ then Projects: Cancel loses nothing." : "The page was closed or stopped. Cancel leaves this copy for the next time the page is opened.";
+  if (!stopped?.step && stored) { autosave.forgetPrevious(); projectsHint(); return; } // (nothing in it that Open does not have)
   // asked in the bar at the bottom, with its two buttons (`in_2725`): it stays there until one is pressed
   const about = `${called ? `${called}: ` : ""}${kept.steps} change${kept.steps === 1 ? "" : "s"}, last made ${ago < 1 ? "moments" : ago < 60 ? `${ago} min` : `${Math.round(ago / 60)} h`} ago`;
   const yes = await new Promise<boolean>((resolve) => {
-    offer = { kind: "status", text: `Restore your last session? ${about}. ${note}`, action: { label: "Restore", title: "Open the copy that was kept", run: () => resolve(true) }, also: { label: "Not now", title: "Leave the copy for the next time the page is opened", run: () => resolve(false) } };
+    offer = { kind: "status", text: stopped?.step ? `The page stopped last time while it was working out step ${stopped.step}${called ? ` of ${called}` : ""}. Open the project without that step? Everything before it is kept` : `Work from last time was not kept in a project: ${about}. Restore it?`, action: { label: stopped?.step ? "Open without it" : "Restore", title: stopped?.step ? "Open the project as it was before that step: the step is left out, so that it does not stop the page again" : "Open the copy that was kept", run: () => resolve(true) }, also: { label: "Not now", title: "Leave the copy for the next time the page is opened", run: () => resolve(false) } };
     dirty = true;
   });
   offer = null; dirty = true;
@@ -1415,7 +1433,7 @@ async function boot() {
   // (`in_997`, `dec_frozen_page_recovery`) the copy that is there is the session before this one's unless the page that wrote it is still open in another tab: then it is left to that page and nothing is offered from it
   // (`in_2689`, `onshape-second-tab-offers-restore-of-live-session`). Not offered over the demo's box (`print-restore-prompt-contradicts-saved`): it stays for the next start, since the demo's page neither takes the copy over nor keeps one of its own until the demo is changed. With nothing to offer and projects kept, a word of where they are
   // (a reload after an export opened empty with nothing said).
-  { const kept = demo ? null : autosave.previous(); if (kept) void offerKept(kept); else if (!demo) void projects.list().then((l) => { if (l.length && !state.session.message && !state.session.history.commands.length) say("Your projects are kept in this browser: ⋯ then Projects opens one again"); }, () => {}); }
+  { const kept = demo ? null : autosave.previous(); if (kept) void offerKept(kept); else if (!demo) projectsHint(); }
   // a hook for scripted checks in a browser (not used by the app)
   (window as unknown as { __cad: unknown }).__cad = {
     get state() { return state; },
