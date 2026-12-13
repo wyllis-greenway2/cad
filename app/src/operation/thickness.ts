@@ -59,7 +59,7 @@ function firstHit(tree: Tree, o: Vec3, d: Vec3, eps: number): number {
   return best;
 }
 
-/** How many times a triangle that is thin only in part is cut in four before its pieces are marked by their middles (six: a piece is a 64th of the triangle's side). */
+/** How many times a triangle that is thin only in part is cut in four before a piece still thin in part is marked whole (six: a piece is a 64th of the triangle's side). */
 const SPLITS = 6;
 /** The thinnest wall of the body made of these triangles (outward facing by their winding), and the share of its surface thinner than `minMm`; null when there is nothing to measure (no triangles, or no ray finds the other side). */
 export function wallThickness(tris: ArrayLike<number>, minMm: number, maxSamples = 40000): Walls | null {
@@ -85,17 +85,17 @@ export function wallThickness(tris: ArrayLike<number>, minMm: number, maxSamples
     const w: [number, number, number][] = [[1 / 3, 1 / 3, 1 / 3], [2 / 3, 1 / 6, 1 / 6], [1 / 6, 2 / 3, 1 / 6], [1 / 6, 1 / 6, 2 / 3]];
     // A triangle whose samples are all thin is marked whole. One that is thin only in part is cut in four, and each piece looked at again, until a piece is all thin, all thick, or small (`in_2691` question 30 g,
     // `in_2689`, `precise-thin-wall-red-fan`: a flat face is drawn as long fans, and one thin sample by a slot painted a red sliver right across the face, and counted all of it in the share). A small piece that is
-    // still mixed goes by its middle.
+    // still mixed is marked whole.
     let seenAny = false;
     const piece = (pa: Vec3, pb: Vec3, pc: Vec3, a2: number, depth: number): void => {
-      let seen = 0, thinN = 0, midThin = false;
+      let seen = 0, thinN = 0;
       for (let k = 0; k < 4; k++) {
         const [wa, wb, wc] = w[k]!;
         const p: Vec3 = [pa[0] * wa + pb[0] * wb + pc[0] * wc, pa[1] * wa + pb[1] * wb + pc[1] * wc, pa[2] * wa + pb[2] * wb + pc[2] * wc];
         const d = firstHit(tree, [p[0] + dir[0] * 1e-4, p[1] + dir[1] * 1e-4, p[2] + dir[2] * 1e-4], dir, 1e-6) + 1e-4;
         if (!Number.isFinite(d)) continue;
         samples++; seen++;
-        if (d < minMm) { thinN++; if (k === 0) midThin = true; }
+        if (d < minMm) thinN++;
         if (d < thinnest) { thinnest = d; at = p; }
       }
       if (seen) seenAny = true;
@@ -106,7 +106,8 @@ export function wallThickness(tris: ArrayLike<number>, minMm: number, maxSamples
         piece(pa, ab, ca, a2 / 4, depth + 1); piece(ab, pb, bc, a2 / 4, depth + 1); piece(ca, bc, pc, a2 / 4, depth + 1); piece(ab, bc, ca, a2 / 4, depth + 1); // (the same winding as the triangle)
         return;
       }
-      if (thinN < seen && !midThin) return;
+      // (a piece that can be cut no further and is thin at any of its samples is marked: gone by its middle alone, a piece thin only towards a corner was dropped after its sample had set `thinnest`, and the report
+      // named a thinnest wall under the least and then said "none" with no mark at the place, `in_2689`, after review. The piece is small, so no sliver across a face comes back)
       thin += a2;
       thinTris.push(pa[0], pa[1], pa[2], pb[0], pb[1], pb[2], pc[0], pc[1], pc[2]);
     };

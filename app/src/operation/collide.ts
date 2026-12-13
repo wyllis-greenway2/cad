@@ -14,13 +14,13 @@ interface Mode { /** how far from the plane of a triangle both ends of a segment
 const MOVE: Mode = { eps: 1e-4, edge: 0.02 };
 // (`DEEP`'s edge is negative: a crossing counts only when it is that far inside the triangle. Two bodies that only touch cross each other's triangles on their outlines and nowhere else (a lid lying on the rim of a hollow box: its
 // flat bottom's edges cross the plane of each inner wall exactly at the wall's top edge), and with an edge counted as inside Measure said of them "they go into each other", `in_2689`, `f360-measure-touching-says-interfering`.
-// Bodies that really go into each other, by the same 0.015, cross away from the outlines too.)
+// Bodies that really go into each other, by the same 0.015, cross away from the outlines too, or, when they have one outline and overlap along it, have a flat face buried in the other: `deepProbes`.)
 const DEEPMODE: Mode = { eps: 0.015, edge: -0.015 };
 /** The moving triangles are moved by this much (a hundredth of a micron, far below `MOVE.eps`) before they are tested, so that nothing is exactly on a diagonal or an edge of the other body's triangles; touching stays touching. */
 const NUDGE: Vec3 = [1.3e-5, 2.1e-5, 0.7e-5];
 const nudged = (t: ArrayLike<number>): number[] => { const o: number[] = new Array(t.length); for (let i = 0; i < t.length; i++) o[i] = t[i]! + NUDGE[i % 3]!; return o; }; // mm: what lies this near a plane or a surface is on it, a touch, not a crossing
 
-export interface Tree { /** the normal and its length for each triangle, made when first asked for (`normalsOf`) */ nrm?: Float64Array; tris: ArrayLike<number>; nodes: { lo: Vec3; hi: Vec3; l: number; r: number; from: number; to: number }[]; order: number[]; lo: Vec3; hi: Vec3 }
+export interface Tree { /** the normal and its length for each triangle, made when first asked for (`normalsOf`) */ nrm?: Float64Array; /** the points of `deepProbes`, made when first asked for */ deep?: Vec3[]; tris: ArrayLike<number>; nodes: { lo: Vec3; hi: Vec3; l: number; r: number; from: number; to: number }[]; order: number[]; lo: Vec3; hi: Vec3 }
 
 /** The boxes over the triangles: halved at the middle of the longest side of the box of their centres, to leaves of a few triangles. */
 export function buildTree(tris: ArrayLike<number>): Tree {
@@ -158,6 +158,33 @@ function probes(tris: ArrayLike<number>, open: boolean): Vec3[] {
   return out;
 }
 
+/** How far in the points of `deepProbes` are taken: a little more than `DEEPMODE` asks of a crossing, so two bodies that only touch (their faces a few thousandths into each other as the kernel makes them) are not read as overlapping by them. */
+const DEEP_IN = 0.02;
+/**
+ * More points inside the closed surface, for telling that two bodies are in each other already (`in_2689`, `f360-measure-touching-says-interfering`, after review): one for each flat face, in the middle of its biggest
+ * triangle, `DEEP_IN` in, the biggest faces first and no more than 256. With `DEEPMODE` counting no crossing on an outline, two bodies of one outline that overlap along it (a plate copied and moved 2 mm along its 5 mm,
+ * a block shifted with its sides still flush) cross on outlines only, and were found only if one of the three `probes` happened to lie in the buried end face; the buried end is a flat face, and now has its own point.
+ * A face is told by its plane (the triangles carry no face), so each facet of a round face counts as one and the cap leaves the smallest out.
+ */
+function deepProbes(tris: ArrayLike<number>): Vec3[] {
+  const n = Math.floor(tris.length / 9);
+  const faces = new Map<string, { area: number; p: Vec3 }>();
+  for (let i = 0; i < n; i++) {
+    const [a, b, c] = tri(tris, i);
+    const nv = cross(sub(b, a), sub(c, a));
+    const l = Math.hypot(...nv);
+    if (l < 1e-9) continue;
+    const u: Vec3 = [nv[0] / l, nv[1] / l, nv[2] / l];
+    const key = `${Math.round(u[0] * 1e3)},${Math.round(u[1] * 1e3)},${Math.round(u[2] * 1e3)},${Math.round(dot(u, a) * 1e2)}`;
+    const had = faces.get(key);
+    if (had && had.area >= l) continue;
+    faces.set(key, { area: l, p: [(a[0] + b[0] + c[0]) / 3 - u[0] * DEEP_IN, (a[1] + b[1] + c[1]) / 3 - u[1] * DEEP_IN, (a[2] + b[2] + c[2]) / 3 - u[2] * DEEP_IN] });
+  }
+  return [...faces.values()].sort((x, y) => y.area - x.area).slice(0, 256).map((f) => f.p);
+}
+/** The same for a body that stays, kept with its tree. */
+const deepProbesOf = (tree: Tree): Vec3[] => (tree.deep ??= deepProbes(tree.tris));
+
 /** Is the point inside the closed surface of these triangles? (a ray that no edge is on, the crossings counted) */
 function inside(p: Vec3, tris: ArrayLike<number>): boolean {
   const d: Vec3 = [1, 0.0017320508, 0.0005773503];
@@ -213,6 +240,11 @@ export function collides(moving: ArrayLike<number>, fixed: Tree, clearance = 0, 
   // no surface crosses: one may be wholly inside the other (a point just inside the surface of one, not a corner of it, which may lie on the other's surface when they line up)
   for (const q of probes(moving, open)) if (inside(q, fixed.tris)) return true;
   if (!open) for (const q of probes(fixed.tris, false)) if (inside(q, moving)) return true;
+  if (deep && !open) { // (already in each other with no crossing away from an outline: a point for each flat face, `deepProbes`; only a point in the other's box is tried)
+    const within = (q: Vec3, l: ArrayLike<number>, h: ArrayLike<number>): boolean => q[0] >= l[0]! && q[0] <= h[0]! && q[1] >= l[1]! && q[1] <= h[1]! && q[2] >= l[2]! && q[2] <= h[2]!;
+    for (const q of deepProbes(moving)) if (within(q, fixed.lo, fixed.hi) && inside(q, fixed.tris)) return true;
+    for (const q of deepProbesOf(fixed)) if (within(q, lo, hi) && inside(q, moving)) return true;
+  }
   return false;
 }
 

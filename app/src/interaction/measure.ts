@@ -18,8 +18,9 @@ import { wallThickness } from "../operation/thickness.ts";
 import type { Walls } from "../operation/thickness.ts";
 import type { Clearance } from "./clearance.ts";
 
-export interface MeasureLine { label: string; value: string }
-export interface MeasureSection { title: string; lines: MeasureLine[] }
+/** `named`: the label (of a section, its title) holds a body's name, the owner's words: it is not put in the number system in use, or a body called "Spacer 5 mm" was renamed "Spacer 0.1969 in" by the report (`in_2689`, after review). */
+export interface MeasureLine { label: string; value: string; named?: boolean }
+export interface MeasureSection { title: string; lines: MeasureLine[]; named?: boolean }
 
 const r2 = (x: number): string => String(Math.round(x * 100) / 100);
 const mm = (x: number): string => `${r2(x)} mm`;
@@ -107,9 +108,9 @@ function bodySection(scene: Scene, body: Extract<Part, { kind: "body" }>, title:
     lines.push({ label: "Middle of its box", value: `${r2((min[0] + max[0]) / 2)}, ${r2((min[1] + max[1]) / 2)}, ${r2((min[2] + max[2]) / 2)} mm` });
   }
   const others = bodies(scene).filter((o) => o.ref !== body.ref);
-  for (const o of others.slice(0, 5)) lines.push({ label: `To ${bodyName(scene, o)}`, value: clearanceWords(clearanceBetween(scene, body.ref, o.ref), scene) });
+  for (const o of others.slice(0, 5)) lines.push({ label: `To ${bodyName(scene, o)}`, value: clearanceWords(clearanceBetween(scene, body.ref, o.ref), scene), named: true });
   lines.push({ label: "Drawn with", value: `${faces.length} faces, ${parts.filter((p) => p.kind === "line" && !p.cut).length} edges, ${new Set(parts.filter((p): p is Extract<Part, { kind: "line" }> => p.kind === "line" && !p.cut).flatMap((l) => [l.a, l.b])).size} corners (as the picture is built: a round face is several pieces)` });
-  return { title, lines };
+  return { title, lines, named: true }; // (every caller gives the body's name as the title)
 }
 
 
@@ -313,5 +314,5 @@ export function inUnitsText(text: string): string {
 }
 export function measureReport(scene: Scene, selection: readonly Ref[]): MeasureSection[] {
   const report = measureReportMm(scene, selection);
-  return units.system === "in" ? report.map((sec) => ({ title: inUnitsText(sec.title), lines: sec.lines.map((l) => ({ label: inUnitsText(l.label), value: inUnitsText(l.value) })) })) : report;
+  return units.system === "in" ? report.map((sec) => ({ ...sec, title: sec.named ? sec.title : inUnitsText(sec.title), lines: sec.lines.map((l) => ({ ...l, label: l.named ? l.label : inUnitsText(l.label), value: inUnitsText(l.value) })) })) : report;
 }
