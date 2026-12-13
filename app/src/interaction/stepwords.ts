@@ -6,5 +6,6 @@ export function plainError(why: string | undefined): string | undefined {
   if (/is not an edge of the body any more|line not found/.test(why)) return "an edge this step works on is not on the body any more (an earlier step changed it): open the step with its pencil and pick the edge again";
   const up = /^upstream (?:x_)?(\S+) failed$/.exec(why);
   if (up) return `waits for the step before it that could not be made (${up[1]}): put that one right and this one is made again`;
+  if (/invalid solid/i.test(why)) return "the shape it would make is not a solid: parts of it touch or cross each other"; // (the kernel's own words said nothing to the person, `in_2689`, `change-kernel-words-on-refused-sketch-edit`)
   return why;
 }

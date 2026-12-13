@@ -53,7 +53,8 @@ import { doBodyEye, doDeleteBody, doDeleteSketch, doHideBodies, doBodiesAction, 
 import { faceEdit } from "../faceedit.ts";
 import { doParamRemove, doStepGo, stepChangedLater, doStepEnd } from "./history.ts";
 import { bodiesOfSelection } from "../objects.ts";
-import { bodyLabel, constraintOwners, sketchLabel, stepOfBody } from "../panels.ts";
+import { bodyLabel, constraintOwners, sketchLabel, stepOfBody, stepLabel } from "../panels.ts";
+import { plainError } from "../stepwords.ts";
 import type { AppState } from "./state.ts";
 import { activeOp, movePivot, movePivotTo, gizmoOf, heldWhy } from "./handles.ts";
 import { reopenRound, reopenExtrude, reopenRevolve, reopenMotion, reopenHollow, reopenLoft, reopenSweep, reopenMirror } from "../roundedit.ts";
@@ -626,7 +627,11 @@ export function doEscape(s: AppState): AppState {
   if (s.op) return cancelOp(s);
   if (s.tool) return { ...s, tool: null, op: null, drag: null, gizmoHover: null };
   if (s.preview && !s.tool && !s.op) return { ...s, preview: null }; // (the toolpath preview is put away, `in_570`)
-  if (s.panel === "history") return { ...s, panel: null, stepSel: null, deleteAsk: null, session: { ...s.session, message: null } }; // (Esc closes the History list, `in_2670`)
+  if (s.panel === "history") { // (Esc closes the History list, `in_2670`)
+    // the numbers of a step were open in the list, at a step the pencil went back to: Esc gives the edit up and the model goes back to the end, as it does for a step opened as an operation (`in_2689`, `change-esc-from-broken-step-pencil-leaves-model-rolled-back`: a round whose edge is gone has only its numbers, and Esc left the model rolled back with the list closed)
+    const back = s.stepEdit ? doStepEnd(s) : s;
+    return { ...back, panel: null, stepSel: null, stepEdit: null, deleteAsk: null, session: { ...back.session, message: null } };
+  }
   if (s.sketchOn && selectionOf(s.session).length) return withSession(s, clearSelection(s.session)); // (a selection in a sketch is let go first; the next Esc leaves the sketch, `constraints-13`)
   if (s.sketchOn) { // (nothing else is open: sketch mode is left, as Exit sketch does, `in_1376`; and it is said, since Esc pressed by habit left the sketch without a word, `in_2691`, question 5 a; `in_2689`, `sw-esc-leaves-the-sketch`)
     const kid = s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null;
@@ -1172,7 +1177,9 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   }
   if (act === "select" && sceneOf(s.session).steps.some((x) => x.id === id)) { // (a step's row is chosen, `in_2007`: it is lit and what the step is about is selected, so it is lit in the view)
     const sc = sceneOf(s.session);
-    return withSession({ ...s, stepSel: id, peekSketch: null }, { ...s.session, click: { ...s.session.click, selection: partsOfStep(sc, id) }, message: null });
+    // a step that could not be made says why when its row is chosen, in the same words as its row (`in_2689`, `change-broken-step-gives-no-reason-and-no-repair`; `dec_broken_and_rolled_back_say_so` point 2)
+    const name = sc.names?.[id] ?? stepLabel(sc.steps.find((x) => x.id === id)!), bad = plainError(s.session.outcome.errors[id]), out = s.session.outcome.skipped?.[id];
+    return withSession({ ...s, stepSel: id, peekSketch: null }, { ...s.session, click: { ...s.session.click, selection: partsOfStep(sc, id) }, message: bad ? `${name} could not be made: ${bad}` : out ? `${name} was left out, the model goes on without it: ${out}` : null });
   }
   if (act === "hide") return doBodyEye(s, id as Ref); // (the eye of a row of the Bodies list, `dec_hidden_bodies`)
   if (act === "remove" && sceneOf(s.session).parts[id]?.kind === "body") return doDeleteBody(s, id as Ref); // (the cross of a row of the Bodies list: the body is deleted)
@@ -1195,11 +1202,29 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   // the cross of a step (`in_2006`): the step is taken out. Later steps that work on what it made cannot be made without it: they stay in the list, marked, and the cross has to be pressed twice
   const sc = sceneOf(s.session), at = sc.steps.findIndex((x) => x.id === id);
   if (at >= 0 && s.deleteAsk !== id) {
-    const mine = new Set(Object.values(sc.parts).filter((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${id}` || p.id.startsWith(`x_${id}.`))).map((p) => p.ref));
-    const users = sc.steps.slice(at + 1).filter((st) => [...bodiesOfSelection(sc, st.parts)].some((b) => mine.has(b)));
-    if (users.length) return { ...s, deleteAsk: id, session: { ...s.session, message: `${users.length} later step${users.length === 1 ? " uses" : "s use"} what this step made and will not work without it: press delete again to take it out anyway` } };
+    const u = usersOfStep(sc, id, at);
+    const what = [u.steps ? `${u.steps} later step${u.steps === 1 ? "" : "s"}` : "", u.sketches ? `${u.sketches} sketch${u.sketches === 1 ? "" : "es"}` : ""].filter((w) => w).join(" and ");
+    if (what) return { ...s, deleteAsk: id, session: { ...s.session, message: `${what} ${u.steps + u.sketches === 1 ? "uses" : "use"} what this step made and will not work, or will not follow the body, without it: press delete again to take it out anyway` } };
   }
   return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, { type: "removeStep", id }));
+}
+
+/**
+ * What later in the model stands on what a step made (`in_2689`, `change-delete-step-with-dependants-never-asks`, `f360-delete-step-one-click-no-warning`), read from the names the model keeps: a later step that works on a
+ * body this step made, or names a body, a face or an edge of this step (`x_<step>` in its parts, in the edges and the body its numbers name), or is drawn on a face this step made; and a sketch no such step has taken that
+ * is drawn on such a face. (It was only the later steps on a body this step made, found in the scene as it is now: a boss, a cut or a hollow makes no body, and an edge a round has used up is not in the scene, so the
+ * question of the step's cross was never asked.)
+ */
+function usersOfStep(sc: ReturnType<typeof sceneOf>, id: string, at: number): { steps: number; sketches: number } {
+  const named = new RegExp(`(^|[^A-Za-z0-9_])x_${id.replace(/[^A-Za-z0-9_]/g, "\\$&")}(?![A-Za-z0-9_])`);
+  const mine = new Set(Object.values(sc.parts).filter((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${id}` || p.id.startsWith(`x_${id}.`))).map((p) => p.ref));
+  const on = new Set<string>(Object.values(sc.parts).filter((p) => p.kind === "plane" && p.origin === "drawn" && (named.test(String((p as { face?: string }).face ?? "")) || named.test(String((p as { body?: string }).body ?? "")))).map((p) => p.ref)); // (the sketch planes on a face it made, or on its body)
+  const planeOf = (r: string): string | null => (sc.parts[r] as { plane?: string | null } | undefined)?.plane ?? null;
+  const later = sc.steps.slice(at + 1).filter((st) => [...bodiesOfSelection(sc, st.parts)].some((b) => mine.has(b)) || named.test(JSON.stringify(st.params)) || st.parts.some((r) => named.test(r) || on.has(planeOf(r) ?? "")));
+  const self = sc.steps[at];
+  const taken = new Set([...later, ...(self ? [self] : [])].flatMap((st) => sketchesOfStep(sc, st)));
+  const sketches = new Set(Object.values(sc.parts).flatMap((p) => { const k = (p as { sketch?: string }).sketch; return p.origin === "drawn" && p.kind !== "plane" && k && !taken.has(k) && on.has(planeOf(p.ref) ?? "") ? [k] : []; }));
+  return { steps: later.length, sketches: sketches.size };
 }
 
 /**
@@ -1235,7 +1260,8 @@ function partsOfStep(sc: ReturnType<typeof sceneOf>, id: string): Ref[] {
   return on.length ? on : st.parts.filter((r) => r in sc.parts);
 }
 export function doStepPencil(s: AppState, id: string | null, now = 0): AppState {
-  if (id === null || id === s.stepEdit) return { ...s, stepEdit: null };
+  // (the pencil again closes the numbers; and when they were open at a step gone back to, the model goes back to the end, as it does when a step opened as an operation is closed, `in_2689`, `change-esc-from-broken-step-pencil-leaves-model-rolled-back`)
+  if (id === null || id === s.stepEdit) return s.stepEdit ? { ...doStepEnd(s), stepEdit: null } : { ...s, stepEdit: null };
   if (s.repeat) return doStepGo(s, id); // (a repeat is open: said)
   // (a step changed again later is opened as it is now, at the end, and its change goes after the others: the pencil showed the step without them and its change was undone by them, `in_2022`)
   const gone = stepChangedLater(s, id) ? doStepEnd(s) : doStepGo(s, id);

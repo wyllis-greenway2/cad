@@ -7,7 +7,7 @@ import { usedBySteps } from "../operation/ownership.ts";
 import { mateStatus, isPartMode } from "../operation/mates.ts";
 import { putMatesBack, solveStanding, projectOnMates, mateHolders } from "./mate.ts";
 import { changeWords } from "./changewords.ts";
-import { bodyLabel } from "./panels.ts";
+import { bodyLabel, stepLabel } from "./panels.ts";
 import { describedCommand } from "../operation/anchors.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Kernel } from "./engine.ts";
@@ -339,7 +339,8 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
     for (const q of [...changed]) { const l = s.history.scene.parts[q]; if (l?.kind === "line") [l.a, l.b, ...(l.center ? [l.center] : [])].forEach((e) => changed.add(e)); } // (a line is held by what holds its ends)
     const own = relationsOf(c);
     const culprits = s.history.scene.relations.filter((rel) => !own.includes(rel.id) && rel.locked !== false && rel.kind !== "arcEnds" && rel.parts.some((q) => changed.has(q))).map((rel) => rel.id);
-    return { ...s, message: opts.watchAll ? `that would break a step made from it (${plainError((next.outcome.errors[failed] ?? next.outcome.skipped?.[failed])) ?? "it could not be made"})` : plainError((next.outcome.errors[failed] ?? next.outcome.skipped?.[failed])) ?? "that could not be made", conflict: culprits.length ? { culprits, victims: culprits, retry: c } : stepProblem(s, next, failed) ?? s.conflict }; // (the constraints that hold what the step could not take flash and can be deleted, to go on with the change: `inv_constraint_uniformity`)
+    const named = ((st) => (st ? next.history.scene.names?.[st.id] ?? stepLabel(st) : null))(next.history.scene.steps.find((x) => x.id === failed)); // (the step is named, `in_2689`, `change-kernel-words-on-refused-sketch-edit`: the refusal said neither which step nor, in plain words, why)
+    return { ...s, message: opts.watchAll ? `that would break ${named ? `${named}, ` : ""}a step made from it (${plainError((next.outcome.errors[failed] ?? next.outcome.skipped?.[failed])) ?? "it could not be made"})` : plainError((next.outcome.errors[failed] ?? next.outcome.skipped?.[failed])) ?? "that could not be made", conflict: culprits.length ? { culprits, victims: culprits, retry: c } : stepProblem(s, next, failed) ?? s.conflict }; // (the constraints that hold what the step could not take flash and can be deleted, to go on with the change: `inv_constraint_uniformity`)
   }
   const before = conflictsOf(s.outcome);
   const after = conflictsOf(next.outcome);
@@ -367,6 +368,10 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   if (lost.length) return { ...next, message: `a constraint to an edge of the body has lost it (${lost.join(", ")}): no edge looks like it now; it holds nothing until the body is as it was`, conflict: { culprits: lost, victims: lost } }; // (the constraint holds nothing now: it flashes and can be deleted, `inv_constraint_uniformity`)
   // a sketch on a face whose face the change took away, or turned: said once; the change stays and the sketch stays where it was drawn (`in_1978`)
   const adrift = Object.entries(next.outcome.adrift ?? {}).filter(([k]) => !(k in (s.outcome.adrift ?? {})));
+  if (adrift.length > 1 && !next.message) { // (several at once are one sentence, not the same one over for each, `in_2689`, `change-delete-first-sketch-no-warning`)
+    const names = adrift.map(([k]) => `Sketch ${Number(k.replace(/^\D+/, "")) || k}`);
+    return { ...next, message: `${names.slice(0, -1).join(", ")} and ${names.at(-1)} were drawn on faces of the body that are gone or face another way now: they stay where they were drawn and no longer follow the body` };
+  }
   if (adrift.length && !next.message) return { ...next, message: adrift.map(([k, how]) => `Sketch ${Number(k.replace(/^\D+/, "")) || k} was drawn on a face of the body that ${how === "gone" ? "is gone" : "faces another way now"}: it stays where it was drawn and no longer follows the body`).join("; ") };
   let odds: string[] = []; // (the standing mates that cannot all hold, `in_329`)
   // standing mates (`in_321`): the ones the change broke are put back in the same step, so one undo takes back the change and the corrections together
@@ -427,7 +432,9 @@ export function refresh(s: Session): Session {
       const corner = s.fallback.type === "addStep" && s.fallback.step.type === "edgeMod"; // (a fillet or chamfer made with the edges at its corner, `in_379`)
       if (corner ? made.history.scene.steps.length > back.history.scene.steps.length : !made.message) return { ...made, message: corner ? made.message ?? "the kernel could not round that edge alone: it was made together with the edges that meet it at a corner" : "the step that made this face could not take that size: a push / pull was added instead" };
     }
-    return { ...back, message: plainError(now.outcome.errors[failed] ?? now.outcome.skipped?.[failed]) ?? "that could not be made", conflict: stepProblem(back, now, failed) ?? back.conflict };
+    // (a step that was there before the change, which the change left unable to be made, is named: the answer that comes late, as it does in the page, said only the kernel's reason, `in_2689`, `change-kernel-words-on-refused-sketch-edit`)
+    const was = back.history.scene.steps.find((x) => x.id === failed), why = plainError(now.outcome.errors[failed] ?? now.outcome.skipped?.[failed]) ?? "that could not be made";
+    return { ...back, message: was ? `${back.history.scene.names?.[was.id] ?? stepLabel(was)} could not be made with this change: ${why}` : why, conflict: stepProblem(back, now, failed) ?? back.conflict };
   }
   const fresh = !now.outcome.kernel?.stale;
   // the extrusions made before the answer came: now it is known whether they cut, stand apart or join, and the steps keep it (`in_295`, `in_412`)
@@ -477,8 +484,9 @@ export function refresh(s: Session): Session {
   return { ...now, message: leftOut ?? noted ?? said, checkSteps: now.outcome.kernel?.stale ? s.checkSteps : undefined, fallback: now.outcome.kernel?.stale ? s.fallback : undefined, modeFrom: now.outcome.kernel?.stale ? s.modeFrom : undefined };
 }
 /** Ctrl+Z and Ctrl+Y (`in_2023`): at the end, the step is taken off the list and put back on it; `undoLast` and `redoLast` only move the cursor, for what looks at the model one step back. */
-export const undoUser = (s: Session): Session => { const n = { ...withHistory(s, undoOff(s.history)), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };
-export const redoUser = (s: Session): Session => { const n = { ...withHistory(s, redoOn(s.history)), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };
+// (with nothing to take back or put back the session is left as it is and that is said, `in_2689`, `print-redo-nothing-says-redid`, `change-undo-words-and-empty-undos`: the scene was derived again all the same, a new object, which the page took for a change and called "Undid: a change" / "Redid: a change")
+export const undoUser = (s: Session): Session => { const h = undoOff(s.history); if (h === s.history) return { ...s, message: "nothing more to undo" }; const n = { ...withHistory(s, h), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };
+export const redoUser = (s: Session): Session => { const h = redoOn(s.history); if (h === s.history) return { ...s, message: "nothing to redo" }; const n = { ...withHistory(s, h), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };
 export const undoLast = (s: Session): Session => { const n = { ...withHistory(s, undo(s.history)), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };
 /** An operation takes back the step it made, to make it again (`takeBack`): out of the list for good while inserting, an undo otherwise. */
 export const takeBackLast = (s: Session, keepOld = false): Session => { const n = { ...withHistory(s, takeBack(s.history, keepOld)), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };

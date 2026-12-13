@@ -18,11 +18,13 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   // the icon is its window's corner while the window is open; when the window closes it goes back into the icon, and the icon's own round box comes back only once the window is gone, fading in
   // (`in_2011`: it came back at once, a full circle lying over the window as it shrank, a piece of its own)
   const waits = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+  // (the marks on the icon, how far back the model is shown and that a step is not made, stay through the change of its drawing: the new drawing took them away until the next frame was drawn, which with the pointer still was not soon, `in_2689`, `f360-rollback-mark-late-and-miscounted`)
+  const draw = (b: HTMLElement, icon: string): void => { const marks = Array.from(b.querySelectorAll<HTMLElement>("[data-behind],[data-broken]")); b.innerHTML = iconSvg(icon); b.append(...marks); };
   const turn = (b: HTMLElement, on: boolean, icon: string, title: string): void => {
     const w = waits.get(b); if (w !== undefined) { clearTimeout(w); waits.delete(b); }
     b.title = on ? "Close" : title;
-    if (on) { b.style.transition = ""; b.innerHTML = iconSvg("cross"); b.style.cssText += ";" + opened; return; }
-    waits.set(b, setTimeout(() => { waits.delete(b); b.innerHTML = iconSvg(icon); b.style.transition = "background .18s ease-out, border-color .18s ease-out, box-shadow .18s ease-out"; b.style.cssText += ";" + closed; }, 150));
+    if (on) { b.style.transition = ""; draw(b, "cross"); b.style.cssText += ";" + opened; return; }
+    waits.set(b, setTimeout(() => { waits.delete(b); draw(b, icon); b.style.transition = "background .18s ease-out, border-color .18s ease-out, box-shadow .18s ease-out"; b.style.cssText += ";" + closed; }, 150));
   };
   const lists = ([["history", "history", "History: the steps, the bodies and the sketches"]] as const).map(([name, icon, title]) => {
     const b = document.createElement("div");
@@ -64,6 +66,8 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     /** The ⋯ button shows a cross while its menu is open, and stands above the menu so it can always be tapped to close it (`in_384`). */
     /** A mark on the History icon while the model is shown at an earlier step than the last (`history-no-rollback-indicator`, `in_2598`, `dec_history_navigation` 3): how many steps back it is; none: nothing. */
     behind(n: number) { for (const l of lists) { let m = l.b.querySelector<HTMLElement>("[data-behind]"); if (!n) { if (m) m.remove(); l.b.title = l.b.dataset.on === "1" ? "Close" : l.title; continue; } if (!m) { m = document.createElement("span"); m.dataset.behind = "1"; m.style.cssText = "position:absolute;right:-6px;bottom:-6px;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:#e8a317;color:#fff;font:700 10px/16px system-ui,sans-serif;text-align:center;pointer-events:none"; l.b.appendChild(m); } m.textContent = `-${n}`; if (l.b.dataset.on !== "1") l.b.title = `${l.title} (the model is shown ${n} ${n === 1 ? "step" : "steps"} back from the last: open the list to go forward)`; } },
+    /** A second mark on the History icon, red, while a step or a sketch of the list is marked as not made (`in_2689`, `change-broken-step-gives-no-reason-and-no-repair`, `f360-delete-step-one-click-no-warning`): with the list closed nothing on the page said so. Called after `behind`, which sets the words on the pointer afresh. */
+    broken(n: number) { for (const l of lists) { let m = l.b.querySelector<HTMLElement>("[data-broken]"); if (!n) { if (m) m.remove(); continue; } if (!m) { m = document.createElement("span"); m.dataset.broken = "1"; m.style.cssText = "position:absolute;right:-6px;top:-6px;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:#c0392b;color:#fff;font:700 10px/16px system-ui,sans-serif;text-align:center;pointer-events:none"; l.b.appendChild(m); } m.textContent = "!"; const words = ` (${n} ${n === 1 ? "row is" : "rows are"} marked red in the list: something could not be made; open the list to see what and why)`; if (l.b.dataset.on !== "1" && !l.b.title.endsWith(words)) l.b.title += words; } },
     /** The icon is lit while the History list is open (all steps, or one of its filters). */
     listOpen(name: string | null) { for (const l of lists) { const on = name === "history" || name === "bodies" || name === "sketches"; if (l.b.dataset.on !== (on ? "1" : "")) { l.b.dataset.on = on ? "1" : ""; turn(l.b, on, l.name, l.title); } } },
     /** The History icon flashes for a moment (`in_2001`): something was just put in the list it opens. It begins as the notice arrives under it. */

@@ -53,5 +53,24 @@ export function changeWords(before: Scene, after: Scene, label: (st: Step) => st
     kinds.set(w, (kinds.get(w) ?? 0) + 1);
   }
   if (kinds.size) return [...kinds].map(([w, n]) => plural(n, w)).join(", ");
+  // what changes nothing that is drawn is named too (`in_2689`, `change-undo-words-and-empty-undos`: a locked dimension, a number set, a rename, a parameter all read "a change", a third of the undos of a part)
+  const words = (ws: readonly string[]): string => { const m = new Map<string, number>(); for (const w of ws) m.set(w, (m.get(w) ?? 0) + 1); return [...m].map(([w, n]) => plural(n, w)).join(", "); };
+  const back = (Object.values(came.parts) as Part[]).filter((p) => !(p.ref in gone.parts) && p.origin === "drawn" && (p.kind === "line" || p.kind === "circle" || p.kind === "plane" || p.kind === "corner") && !(p as { derived?: boolean }).derived);
+  if (back.length) return `deleting ${words(back.map((p) => (p.kind === "plane" ? "plane" : p.kind === "corner" ? "point" : p.kind)))}`; // (a delete taken back, or done again)
+  const relWord = (r: Scene["relations"][number]): string => (r.kind === "mate" ? "mate" : r.value !== undefined ? "dimension" : "constraint");
+  const [has, had] = [new Map(gone.relations.map((r) => [r.id, r])), new Map(came.relations.map((r) => [r.id, r]))];
+  const more = gone.relations.filter((r) => !had.has(r.id)), less = came.relations.filter((r) => !has.has(r.id));
+  if (more.length) return words(more.map(relWord));
+  if (less.length) return `deleting ${words(less.map(relWord))}`;
+  const set = gone.relations.filter((r) => { const q = had.get(r.id); return !!q && q !== r && (q.value !== r.value || q.locked !== r.locked); });
+  if (set.length) return set.some((r) => had.get(r.id)!.value !== r.value) ? (set.length === 1 ? "the number of a dimension" : `the numbers of ${set.length} dimensions`) : set.length === 1 ? "the lock of a dimension" : `the locks of ${set.length} dimensions`;
+  const changed = gone.steps.filter((s) => { const q = came.steps.find((x) => x.id === s.id); return !!q && q !== s && JSON.stringify([q.params, q.links ?? null]) !== JSON.stringify([s.params, s.links ?? null]); });
+  if (changed.length) return changed.length <= 3 ? changed.map((s) => `a change to ${label(s)}`).join(", ") : `changes to ${changed.length} steps`;
+  const text = (x: unknown): string => { const t = JSON.stringify(x ?? null); return t === "{}" || t === "[]" ? "null" : t; }; // (none and empty are the same)
+  const differ = (a: unknown, b: unknown): boolean => a !== b && text(a) !== text(b);
+  if (differ(gone.names, came.names)) return "a rename";
+  if (differ(gone.parameters, came.parameters)) return "a change to a parameter";
+  if (differ(gone.hiddenBodies, came.hiddenBodies) || differ(gone.sketchEyes, came.sketchEyes)) return "showing or hiding";
+  if ((Object.values(gone.parts) as Part[]).some((p) => { const q = came.parts[p.ref]; return !!q && q !== p && p.origin === "drawn" && ((p.kind === "corner" && q.kind === "corner" && differ(p.at, q.at)) || (p.kind === "circle" && q.kind === "circle" && p.radius !== q.radius)); })) return "a change to the drawing";
   return "a change";
 }

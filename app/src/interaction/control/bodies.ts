@@ -5,6 +5,8 @@ import { actionsFor } from "../actions.ts";
 import { inHiddenBody } from "../objects.ts";
 import type { AppState } from "./state.ts";
 import { withSession } from "./state.ts";
+import { sketchesOfStep } from "../../operation/ownership.ts";
+import { stepLabel } from "../panels.ts";
 
 /** The refs of the bodies of the scene, in the order the Bodies list has them. */
 export const bodyRefs = (sc: ReturnType<typeof sceneOf>): Ref[] => Object.values(sc.parts).filter((p) => p.kind === "body").map((p) => p.ref);
@@ -57,9 +59,12 @@ export function doDeleteSketch(s: AppState, key: string): AppState {
   if (!parts.length) return { ...s, session: { ...s.session, message: "nothing is drawn in that sketch" } };
   const a = actionsFor(sc, parts).find((x) => x.id === "delete");
   if (!a) return { ...s, session: { ...s.session, message: "that sketch cannot be deleted" } };
+  // steps are made from this sketch: its cross asks once, as a step's cross does when later steps use it (`in_2689`, `change-delete-first-sketch-no-warning`: the sketch the whole part stands on went with one click and no word)
+  const made = sc.steps.filter((st) => sketchesOfStep(sc, st).includes(key));
+  if (made.length && s.deleteAsk !== `sk:${key}`) return { ...s, menu: null, deleteAsk: `sk:${key}`, session: { ...s.session, message: `${made.length === 1 ? `${sc.names?.[made[0]!.id] ?? stepLabel(made[0]!)} is` : `${made.length} steps are`} made from this sketch and cannot be made without it: press delete again to delete the sketch anyway` } };
   const session = run({ ...s.session, click: { ...s.session.click, selection: parts } }, a.run());
   const open = s.sketchOn?.edit?.id === key || s.session.sketchNow?.id === key; // (the sketch that is open is the one deleted: sketch mode ends with it, `sketch-delete-open-sketch`)
-  const done = withSession({ ...s, menu: null }, { ...session, click: { ...session.click, selection: [] }, ...(session.message ? {} : { message: "the sketch is deleted: Ctrl+Z brings it back" }) });
+  const done = withSession({ ...s, menu: null, deleteAsk: null }, { ...session, click: { ...session.click, selection: [] }, ...(session.message ? {} : { message: "the sketch is deleted: Ctrl+Z brings it back" }) });
   return open ? { ...done, sketchOn: null, tool: null, resume: null } : done;
 }
 

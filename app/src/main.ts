@@ -102,7 +102,7 @@ import { createCutParts } from "./ui/cutparts.ts";
 import { createBubbles } from "./ui/bubbles.ts";
 import { installTouchTips } from "./ui/tips.ts";
 import { goneLines, changeWords } from "./interaction/undoghost.ts";
-import { stepLabel as stepLabelOf } from "./interaction/panels.ts";
+import { stepLabel as stepLabelOf, stepsBehind, rowsBroken } from "./interaction/panels.ts";
 
 const host = document.getElementById("view")!;
 const statusEl = document.getElementById("status")!;
@@ -1116,7 +1116,8 @@ function frame(now: number) {
     controls.menuOpen(menu.open || !!rightSlot.top);
     controls.listOpen(slot.top ? "history" : null);
     controls.facing(f.facing);
-    controls.behind(Math.max(0, state.session.history.commands.length - state.session.history.cursor));
+    controls.behind(stepsBehind(state.session.history)); // (the steps the list fades, not the commands, `in_2689`, `f360-rollback-mark-late-and-miscounted`)
+    controls.broken(rowsBroken(state.session.history, state.session.outcome)); // (a step that is not made is marked on the icon too, so it is seen with the list closed, `in_2689`)
     controls.canStep(state.session.history.cursor > 0, state.session.history.cursor < state.session.history.commands.length || !!state.session.history.undone?.length);
     hintIcons.update(f.hint?.kinds ?? [], onPage(f.hint?.at), [toolCursor.rect(), bottomBarRect(), ...bubbles.rects()].flatMap((r) => (r ? [r] : [])));
     // a finger has no hover and cannot drag small arrows: each point of a figure being drawn (the ones set, and the next one, held) has a drag icon, joined to it by a dotted line, and so has an arrow or ring that was tapped; a tap anywhere else sets the point held, or applies (`in_283`..`in_288`)

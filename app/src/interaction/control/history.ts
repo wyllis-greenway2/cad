@@ -2,6 +2,7 @@
 import { scene as sceneOf, run, goToCursor, clearSelection, toggleInserting } from "../session.ts";
 import type { AppState } from "./state.ts";
 import { withSession } from "./state.ts";
+import { sketchesOfStep } from "../../operation/ownership.ts";
 
 /** The cursor of the history for a step: after it was made and after everything done since that made no other step. -1 when there is no such step. */
 function cursorOfStep(s: AppState, id: string, before = false): number {
@@ -26,7 +27,19 @@ export function stepChangedLater(s: AppState, id: string): boolean {
   const h = s.session.history;
   const at = cursorOfStep(s, id);
   if (at < 0) return false;
-  const pick = (i: number) => { const st = (h.snapshots[i] ?? h.base).steps.find((x) => x.id === id); return st ? JSON.stringify([st.params, st.parts, st.links ?? null]) : null; };
+  // (and the sketches the step is made from, `in_2689`, `sw-rolled-back-edit-shows-old-length`: a dimension of its sketch set after later steps were made is a later command too, so the step gone back to stood at the old
+  // length while its sketch said the new one. What is drawn in them, to a thousandth of a micron, and the constraints on it.)
+  const round = (_k: string, v: unknown): unknown => (typeof v === "number" ? Math.round(v * 1e6) / 1e6 : v);
+  const pick = (i: number) => {
+    const sc = h.snapshots[i] ?? h.base, st = sc.steps.find((x) => x.id === id);
+    if (!st) return null;
+    const ks = new Set(sketchesOfStep(sc, st));
+    const drawn = ks.size ? Object.values(sc.parts).filter((p) => p.origin === "drawn" && p.kind !== "plane" && !!(p as { sketch?: string }).sketch && ks.has((p as { sketch?: string }).sketch!)) : [];
+    const refs = new Set<string>(drawn.map((p) => p.ref));
+    const shape = drawn.filter((p) => (p.kind === "corner" || p.kind === "circle") && !p.derived).map((p) => [p.ref, p.kind === "corner" ? p.at : p.kind === "circle" ? p.radius : null]);
+    const held = sc.relations.filter((r) => r.parts.some((q) => refs.has(q))).map((r) => [r.id, r.kind, r.value ?? null, r.locked ?? null]);
+    return JSON.stringify([st.params, st.parts, st.links ?? null, shape, held], round);
+  };
   const [then, now] = [pick(at), pick(h.commands.length)];
   return then !== null && now !== null && then !== now;
 }

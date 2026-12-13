@@ -109,6 +109,7 @@ function sketchRows(scene: Scene, shown: string | null): PanelRow[] {
     const status0 = !last ? "as drawn" : last.type === "move" || last.type === "rotate" || last.type === "scale" ? `carried by ${stepLabel(last)}` : last.type === "pushPull" ? `changed by ${stepLabel(last)}` : `the body has changed since: ${stepLabel(last)}`;
     for (let f = 0; f < figs.length; f++) {
       k++;
+      if (!figs[f]!.outer.some((r) => r in scene.parts)) continue; // (a figure whose lines were deleted is not listed as if it were still there, `in_2689`, `change-delete-first-sketch-no-warning`: the sketch just deleted stood under its broken step again)
       const num = sketchNumberOf(scene, figs[f]!.outer) ?? unnumbered + k;
       // detached: the sketch was drawn on a face of the body and that face is gone (a drawn plane that is not in the scene any more)
       const first = scene.parts[figs[f]!.outer[0] ?? ""];
@@ -223,7 +224,7 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
     ...scene.steps.flatMap((st, i): PanelRow[] => {
       const fields = atEnd || history.inserting ? stepFields(st) : []; // (at an earlier step gone to from the list too, `in_1992`)
       const kids: PanelRow[] = [
-        ...(sketchesOfStep(scene, st).length ? [] : sketchRows(scene, shown).filter((r) => r.id === st.id).map((r): PanelRow => ({ ...r, child: "pick" as const, detail: r.detail?.split(" · ").slice(1).join(" · ") }))), // (a step whose figures belong to no sketch, made before sketches were things of their own: its figures, as before)
+        ...(sketchesOfStep(scene, st).length ? [] : sketchRows(scene, shown).filter((r) => r.id === st.id).map((r, j, all): PanelRow => ({ ...r, label: all.length > 1 ? `Figure ${j + 1}` : "Figure" /* (not "Sketch N": it is of no sketch, and its number was another count than the sketches', so two rows read "Sketch 3" and the numbers changed with every step put in, `in_2689`, `change-history-rows-cannot-be-told-apart`) */, child: "pick" as const, detail: r.detail?.split(" · ").slice(1).join(" · ") }))), // (a step whose figures belong to no sketch, made before sketches were things of their own: its figures, as before)
       ];
       // each sketch is a row of its own before the first step made from it, with its eye; one that two steps use is listed once (`dec_normal_cad_sketches` stage 7, `in_1972`)
       const before = sketchesOfStep(scene, st).filter((k) => !listed.has(k)).flatMap((k): PanelRow[] => { listed.add(k); return sketchRow(k, eyeOn(k), true); });
@@ -245,6 +246,14 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
   // at an earlier step (`in_1989`): what is made there goes in at that point and the steps after it are made again; there is no button for it. Steps that were undone (not gone to) are dropped by what is made next, as undo does everywhere.
   return { kind: "history", title: "History", rows, ...(atEnd ? {} : { note: inserting ? "The model as it was at the marked step. What you make now goes in here, and the faded steps after it are made again." : "The faded steps were undone: redo brings them back, and making something new drops them." }) };
 };
+/** How many steps come after the point the model is shown at (`in_2689`, `f360-rollback-mark-late-and-miscounted`): the rows the History list fades, which is what the mark on its icon counts (it counted commands, so a locked dimension or a rename was a "step back"). */
+export function stepsBehind(h: History): number {
+  if (h.cursor >= h.commands.length) return 0;
+  const end = h.snapshots[h.commands.length] ?? h.scene, here = new Set(h.scene.steps.map((x) => x.id));
+  return end.steps.filter((x) => !here.has(x.id)).length || h.commands.length - h.cursor; // (no step among what comes after: the commands, as before, so the mark is still there)
+}
+/** How many rows of the History list are marked as not made (`in_2689`, `change-broken-step-gives-no-reason-and-no-repair`): steps that could not be made or were left out, sketches whose face is gone, steps that could not be made again after a change before them. */
+export const rowsBroken = (h: History, outcome: { errors: Record<string, string>; skipped?: Record<string, string>; adrift?: Record<string, string> }): number => new Set([...Object.keys(outcome.errors), ...Object.keys(outcome.skipped ?? {})]).size + Object.keys(outcome.adrift ?? {}).length + (h.failed?.size ?? 0);
 /** The name a sketch goes by: its number. */
 export const sketchLabel = (k: string, scene?: Scene): string => scene?.names?.[k] ?? `Sketch ${Number(k.replace(/^\D+/, "")) || k}`;
 /** A sketch's row: its eye when a step has hidden it, and its pencil, which opens it to be drawn in again and is lit while it is open (`in_1978`). */

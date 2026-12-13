@@ -11,6 +11,7 @@ import { loopFaceRef, diskFaceRef } from "../operation/loops.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { cross, normalize } from "../math/vec.ts";
 import { figuresOf } from "../operation/scene.ts";
+import { apply } from "../operation/commands.ts";
 import type { Figure } from "../operation/scene.ts";
 import { mirrorCentre } from "./mirror.ts";
 import { loftGapNumbers } from "./loft.ts";
@@ -68,7 +69,17 @@ export function reopenExtrude(session: Session, id: string, cam: Camera): Op | n
   if (!Number.isFinite(depth) || depth === 0) return null;
   const at = cursorBefore(session, id);
   if (at < 0) return null;
-  const before = sceneOf(goToCursor(session, at));
+  let before = sceneOf(goToCursor(session, at));
+  if (!before.parts[st.parts[0]!]) {
+    // a figure with sides on the body's edges is drawn again as lines of its own in the very command that makes the step (`dec_body_edge_pieces`), so just before that command those lines are not there yet: the scene before
+    // the step is that one with the command's own drawing done and its step not made (`in_2689`, `sw-edit-step-typed-size-wrong`: such an extrusion was not opened as an extrusion but as a pull of its end face, whose
+    // number is another measure, and a typed 44 made it 62.995)
+    const c = session.history.commands[at];
+    const drawn = c?.type === "batch" ? c.commands.filter((x) => x.type === "addPart") : [];
+    const made = drawn.length ? apply(before, { type: "batch", commands: drawn }) : null;
+    if (!made?.ok) return null;
+    before = session.history.derive(made.value);
+  }
   const first = before.parts[st.parts[0]!];
   if (!first) return null;
   const face = first.kind === "circle" ? diskFaceRef(first.ref) : loopFaceRef(st.parts as Ref[]);

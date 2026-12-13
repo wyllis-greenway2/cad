@@ -12,6 +12,8 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
   host.appendChild(el);
   let sig = "";
   let shut = true, wasList = false;
+  // (`in_2689`, `sw-history-panel-fold-and-scroll-reset`: the list is built again whenever what it says changes; the body that scrolls now, the list it was built for and the step whose numbers were open are kept, so the new one stands where the old one stood)
+  let live: HTMLElement | null = null, kindWas = "", openWas = "";
   const btn = (text: string, title: string, on: () => void): HTMLElement => {
     const b = document.createElement("div");
     b.innerHTML = text;
@@ -25,7 +27,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
   return {
     update(p: PanelData | null) {
       if (!p) { // (the History list goes back into its icon, `in_2002`)
-        if (!shut) { shut = true; sig = ""; slot.leave("list"); if (wasList) shrinkInto(el, "left", () => { if (shut) el.style.display = "none"; }); else el.style.display = "none"; }
+        if (!shut) { shut = true; sig = ""; openWas = ""; slot.leave("list"); if (wasList) shrinkInto(el, "left", () => { if (shut) el.style.display = "none"; }); else el.style.display = "none"; }
         return;
       }
       const wasShut = shut;
@@ -33,7 +35,16 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       const now = JSON.stringify(p);
       if (now === sig) return;
       sig = now;
+      const top = !wasShut && live && kindWas === p.kind ? live.scrollTop : 0; // (a row clicked far down the list stays under the pointer: the list jumped back to its top, `in_2689`)
       const { head, body } = windowFrame(el); // (a header that stays and a body that scrolls under it, `in_2123`: the cross and the tabs do not scroll over the rows)
+      live = body; kindWas = p.kind;
+      // there is more below what is seen (`in_2689`, `sw-history-panel-fold-and-scroll-reset`): the bottom of the list fades out, since the thin scroll bar alone did not say so
+      const fade = document.createElement("div");
+      fade.style.cssText = "position:absolute;left:4px;right:14px;bottom:4px;height:22px;border-radius:0 0 16px 16px;background:linear-gradient(rgba(255,255,255,0),#fff);pointer-events:none;display:none";
+      el.appendChild(fade);
+      const more = (): void => { fade.style.display = body.scrollHeight - body.scrollTop - body.clientHeight > 2 ? "block" : "none"; };
+      body.addEventListener("scroll", more);
+      let barEl: HTMLElement | null = null, seen: HTMLElement | null = null, typeIn: HTMLInputElement | null = null;
       const lists = p.kind === "history" || p.kind === "bodies" || p.kind === "sketches"; // (the History list has its three buttons at the top and nothing else: no title, no undo and redo, no cross; its icon closes it, `in_1988`)
       // the History list keeps one width, with room kept for its scroll bar, and has no words above its rows (`in_1991`): it stood wider and narrower as a line of words came and went and as the scroll bar showed
       el.style.width = `${SLOT.width}px`;
@@ -45,7 +56,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       if (p.tabs?.length) {
         const bar = document.createElement("div");
         bar.style.cssText = `display:flex;flex-wrap:wrap;gap:4px;align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;padding:0 4px 4px ${lists ? ICON_AT.size + 2 : 4}px`;
-        for (const t of p.tabs) { const b = btn(t.label, "", () => { if (!t.on) h.tab(t.id); }); b.dataset.guidePart = `tab:${t.id}`; b.style.cssText += `;flex:1 0 auto;height:32px;padding:0 8px;${t.on ? `background:${ROW_LIT};font-weight:600` : ""}`; if (t.on) b.onpointerleave = () => (b.style.background = ROW_LIT); bar.appendChild(b); }
+        for (const t of p.tabs) { const b = btn(t.label, ({ history: "Every step, with the sketches and the bodies it is made of", sketches: "Only the sketches", bodies: "Only the bodies" } as Record<string, string>)[t.id] ?? "" /* (they had no words on the pointer, `in_2689`, `onshape-history-names-duplicate-and-cut-called-extrude`) */, () => { if (!t.on) h.tab(t.id); }); b.dataset.guidePart = `tab:${t.id}`; b.style.cssText += `;flex:1 0 auto;height:32px;padding:0 8px;${t.on ? `background:${ROW_LIT};font-weight:600` : ""}`; if (t.on) b.onpointerleave = () => (b.style.background = ROW_LIT); bar.appendChild(b); }
         head.appendChild(bar);
       }
       if (p.actions?.length) {
@@ -84,24 +95,37 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       // the bar of the history (`in_1986`): it lies under the step the model is at; dragged up or down the list, the model goes to the step it is let over
       const bar = (): HTMLElement => {
         const b = document.createElement("div");
+        barEl = b;
         b.title = "Drag up or down: the model goes to the step the bar is under";
         b.style.cssText = `height:${COARSE ? 28 : 10}px;margin:1px 4px;display:flex;align-items:center;cursor:ns-resize;touch-action:none`;
         const line = document.createElement("div"); line.style.cssText = "flex:1;height:4px;border-radius:2px;background:#1ab8b3"; b.appendChild(line);
         b.addEventListener("pointerdown", (e) => {
           e.preventDefault(); e.stopPropagation();
           let last = "";
-          const move = (ev: PointerEvent) => {
-            const hit = (document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null)?.closest?.("[data-step],[data-before]") as HTMLElement | null;
+          let at: { x: number; y: number } | null = null;
+          const pick = (x: number, y: number) => {
+            const hit = (document.elementFromPoint(x, y) as HTMLElement | null)?.closest?.("[data-step],[data-before]") as HTMLElement | null;
             // (over a step's row: the model at that step. Over a sketch's row: just before the first step made from it, so the bar can be taken back up to the sketch, `in_1999`)
             const id = hit?.dataset.step, before = hit?.dataset.before;
             if (id && id !== last) { last = id; h.go(id); }
             else if (!id && before && `<${before}` !== last) { last = `<${before}`; h.go(before, true); }
             else if (!hit && last !== "^") { // (above the first row: the very beginning, before anything was drawn, `in_2001`)
-              const first = body.querySelector("[data-step],[data-before]") as HTMLElement | null;
-              if (first && ev.clientY < first.getBoundingClientRect().top) { last = "^"; h.go("", "start"); }
+              const first = (live ?? body).querySelector("[data-step],[data-before]") as HTMLElement | null; // (the list as it stands now: it is built again as the bar goes over the steps)
+              if (first && y < first.getBoundingClientRect().top) { last = "^"; h.go("", "start"); }
             }
           };
-          const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
+          const move = (ev: PointerEvent) => { at = { x: ev.clientX, y: ev.clientY }; pick(at.x, at.y); };
+          // held at the top or the bottom edge of a long list, the list scrolls on under the bar and the model follows the row that comes under it (`in_2689`, `change-rollback-bar-and-badge-in-a-long-list`: the rows past the edge could not be reached in one drag)
+          const edge = setInterval(() => {
+            const l = live;
+            if (!at || !l) return;
+            const r = l.getBoundingClientRect(), by = at.y > r.bottom - 24 ? 12 : at.y < r.top + 24 ? -12 : 0;
+            if (!by) return;
+            const was = l.scrollTop;
+            l.scrollTop = was + by;
+            if (l.scrollTop !== was) pick(at.x, Math.max(r.top + 2, Math.min(r.bottom - 2, at.y)));
+          }, 50);
+          const up = () => { clearInterval(edge); window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
           try { b.setPointerCapture(e.pointerId); } catch { /* (no capture: the window listeners do it) */ } // (a finger on the bar stays on it while it moves over the rows, `touch-history-bar-not-draggable`)
           window.addEventListener("pointermove", move);
           window.addEventListener("pointerup", up);
@@ -136,7 +160,8 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
             input.type = "text"; input.value = r.label.split(" · ")[0]!;
             input.style.cssText = "width:100%;box-sizing:border-box;padding:2px 6px;border:1px solid #1ab8b3;border-radius:6px;font:13px system-ui,sans-serif";
             let done = false;
-            const keep = () => { if (done) return; done = true; h.rename(r.rename!, input.value); label.textContent = input.value.trim() || r.label; };
+            const began = input.value;
+            const keep = () => { if (done) return; done = true; if (input.value.trim() !== began.trim()) h.rename(r.rename!, input.value); /* (left as it was, nothing is renamed: Enter on the untouched name put a rename of the thing to its own name in the undo list, `in_2689`, `change-no-reorder-suppress-or-row-menu`) */ label.textContent = input.value.trim() || r.label; };
             input.addEventListener("keydown", (ev) => { ev.stopPropagation(); if (ev.key === "Enter") keep(); else if (ev.key === "Escape") { done = true; label.textContent = r.label; } });
             input.addEventListener("blur", keep);
             input.addEventListener("click", (ev) => ev.stopPropagation());
@@ -186,7 +211,9 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         if (r.child) { row.style.marginLeft = "20px"; row.style.padding = "3px 8px"; row.style.fontSize = "12px"; row.title = r.child === "pick" ? "Select this sketch and show it" : "Select"; row.addEventListener("click", () => h.row(r.pickId ?? r.id, r.child!)); }
         else if ((p.kind === "history" || p.kind === "sketches") && r.pickId) { row.title = "Select what is drawn in this sketch"; row.addEventListener("click", () => h.row(r.pickId!, "pick")); } // (a sketch's own row, `dec_normal_cad_sketches` stage 7)
         else if (p.kind === "history" && !isBody) { row.title = r.future ? "A step that comes after: go to it" : "Choose this step: what it is about is lit"; row.addEventListener("click", () => (r.future ? h.go(row.dataset.step ?? r.id) : h.row(r.id, "select"))); } // (a step's row is chosen, and what it is about is lit; the bar and the pencil are what go to it, `in_2007`)
+        if (r.error) { row.title = r.error; label.title = r.error; } // (why it could not be made stays what the pointer says, on the row and on its name: the words for choosing and for renaming were put over it, `in_2689`, `change-broken-step-gives-no-reason-and-no-repair`)
         if (r.current) label.style.fontWeight = "600";
+        if (r.flash) seen = row;
         if (r.flash) { (row as { animate?: HTMLElement["animate"] }).animate?.([{ background: "#1ab8b3" }, { background: r.active || r.current ? ROW_LIT : "transparent" }], { duration: 800, easing: "ease-out" }); (row as { scrollIntoView?: HTMLElement["scrollIntoView"] }).scrollIntoView?.({ block: "nearest" }); } // (its thing was just changed, `in_2014`)
         body.appendChild(row);
         if (r.open && r.fields) {
@@ -200,9 +227,10 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
             input.type = "text"; input.value = f.expr ?? String(f.value); input.title = f.expr ? `a formula: now ${f.value}` : "a number, or a name or formula of parameters";
             input.style.cssText = "width:84px;padding:3px 6px;border:1px solid #cfd0d4;border-radius:6px;font:12px system-ui,sans-serif";
             const commit = () => { const t = input.value.trim(); if (t === "" || t === (f.expr ?? String(f.value))) return; if (/^-?(\d+\.?\d*|\.\d+)$/.test(t)) h.set(r.id, f.key, Number(t)); else h.link(r.id, f.key, t); };
-            input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { commit(); input.blur(); } });
+            input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { commit(); input.blur(); } else if (e.key === "Escape") { input.value = f.expr ?? String(f.value); h.edit(r.id); } /* (Esc in the box gives the numbers up, as the pencil pressed again does: the box has the keys now, `in_2689`) */ });
             input.addEventListener("change", commit);
             input.addEventListener("click", (e) => e.stopPropagation());
+            if (!typeIn && r.id !== openWas) typeIn = input; // (the numbers were just opened: what is typed next is for them, `in_2689`)
             line.append(name, input);
             box.appendChild(line);
           }
@@ -225,6 +253,15 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       el.style.display = "flex";
       el.dataset.slotTitle = p.title; // (the bar it folds to, when another window opens over it, `in_2673`)
       if (wasShut) slot.take("list", el, h.close); // (out of its icon, `in_2000`)
+      // the list stands where it stood before it was built again; opened, the History shows the bar and the newest steps above it, not its top with the newest cut off below the edge (`in_2689`, `sw-history-panel-fold-and-scroll-reset`, `multi-history-hides-newest-and-has-no-mates`)
+      const bar0 = barEl as HTMLElement | null;
+      body.scrollTop = wasShut && p.kind === "history" && bar0 ? Math.max(0, bar0.offsetTop - body.offsetTop + bar0.offsetHeight + 8 - body.clientHeight) : top;
+      (seen as { scrollIntoView?: HTMLElement["scrollIntoView"] } | null)?.scrollIntoView?.({ block: "nearest" }); // (the row whose thing was just changed, `in_2014`: now that it is in the list)
+      more();
+      // the numbers of a step, just opened in the list: its first box takes what is typed (`in_2689`, `change-broken-step-gives-no-reason-and-no-repair`: the box of a round whose edge is gone did not take the keys, they went to the page)
+      const box0 = typeIn as HTMLInputElement | null;
+      if (box0) { box0.focus(); box0.select(); }
+      openWas = p.rows.find((r) => r.open && r.fields?.length)?.id ?? "";
     },
   };
 }
