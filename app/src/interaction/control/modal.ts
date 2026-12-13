@@ -129,7 +129,7 @@ function acceptOffsetPlane(s: AppState, now: number): AppState {
   return turnToPlane({ ...c, session: { ...c.session, click: { ...c.session.click, selection: [made.ref] }, message: null } }, made, false, now);
 }
 function beginTool(s0: AppState, kind: ToolKind, now: number, over: Ref | null = null, variant: GearVariant = "gear", cam?: CamKind, law?: CamLaw, layout?: CamLayout, model?: ModelKind): AppState {
-  if (s0.tool?.kind === kind && s0.tool.model?.kind === model && !s0.tool.plane && variantOf(s0.tool.gear) === (kind === "gear" ? variant : "gear") && s0.tool.cam?.kind === cam && s0.tool.cam?.law === law && s0.tool.cam?.layout === layout) return { ...s0, tool: null }; // pressing it again puts it away
+  if (s0.tool?.kind === kind && s0.tool.model?.kind === model && (!s0.tool.plane || (s0.tool.plane === s0.sketchOn?.ref && !s0.tool.points.length && !s0.tool.made)) /* (a tool armed in an open sketch is on its plane from the start and has placed nothing yet: it is put away too, `in_2689`, after review) */ && variantOf(s0.tool.gear) === (kind === "gear" ? variant : "gear") && s0.tool.cam?.kind === cam && s0.tool.cam?.law === law && s0.tool.cam?.layout === layout) return { ...s0, tool: null }; // pressing it again puts it away
   const s = acceptOffsetPlane(s0, now);
   const make = (): Tool => (model ? armModel(model) : cam ? armCam(cam, law, layout) : armTool(kind, variant));
   if (model && modelCutsBody(model)) { // (cut spokes / a keyed hole into the round body that is selected: its outside, its bore and its thickness are kept, `dec_hub_spoke`; with none selected the box opens and waits for a click on one)
@@ -515,7 +515,7 @@ function typedKey(s: AppState, key: string): AppState {
       if (pull) return { ...s, session: { ...s.session, click: { ...s.session.click, selection: discs }, message: null }, op: typeOp({ ...pull, auto: false }, key) };
     }
     // (a minus typed with a circle's line selected is no diameter: it was taken as the diameter without its sign, and Enter then made nothing, `in_2689`, `change-small-hole-disc-cannot-be-picked-typed-depth-lost`)
-    if (dim?.ok && !dimWaits && key === "-" && sel.every((r) => sc.parts[r]?.kind === "circle")) return { ...s, session: { ...s.session, message: "a diameter is above 0: to cut a hole, click inside the circle and type the depth" } };
+    if (dim?.ok && !dimWaits && key === "-" && sel.every((r) => sc.parts[r]?.kind === "circle")) return { ...s, session: { ...s.session, message: "a diameter is above 0: to cut a hole, click inside the circle, off its line, and type the depth" } };
     if (dim?.ok) return { ...s, awaiting: null, op: typeOp(dim.op, key) };
     if (dimWaits) return s;
     // a handle is showing for the selection: typing a number is the same as dragging it that far

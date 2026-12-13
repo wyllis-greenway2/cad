@@ -509,7 +509,7 @@ function orbitOrCorner(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: 
     const sc = sceneOf(s.session);
     const pr = projector(s.cam, env.w, env.h);
     const pv = pr.view(i.x - i.dx, i.y - i.dy);
-    const c = s.op ? undefined : candidatesAt(sc, pv, { ...pickOpts(s), lineTol: 0 }).find((k) => k.kind === "corner" && sc.parts[k.ref]?.origin === "drawn" && sc.parts[k.ref]?.plane);
+    const c = s.op ? undefined : candidatesAt(sc, pv, { ...pickOpts(s), lineTol: 0, discFirst: false }).find((k) => k.kind === "corner" && sc.parts[k.ref]?.origin === "drawn" && sc.parts[k.ref]?.plane); // (a press that begins a drag takes the middle point of a small circle from the usual distance, as before: `discFirst` is for the click that selects, `in_2689`)
     // a body that is selected whole is dragged free by pressing on it (`in_291`)
     if (!c) {
       const first = candidatesAt(sc, pv, pickOpts(s)).find((k) => sc.parts[k.ref]?.origin === "body" || sc.parts[k.ref]?.kind === "body");
@@ -529,7 +529,7 @@ function orbitOrCorner(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: 
     if (knot) return { ...s, drag: { knot, base: s.session }, hoverPoint: null };
     if (s.op) return doOrbit({ ...s, drag: { camera: true } }, i);
     // a straight line of the drawing is dragged whole, the edge of a circle changes its size (`in_290`)
-    const hit = candidatesAt(sc, pv, pickOpts(s)).find((k) => { const p = sc.parts[k.ref]; return p?.origin === "drawn" && !!p.plane && ((p.kind === "line" && !p.derived) || p.kind === "circle"); });
+    const hit = candidatesAt(sc, pv, { ...pickOpts(s), discFirst: false }).find((k) => { const p = sc.parts[k.ref]; return p?.origin === "drawn" && !!p.plane && ((p.kind === "line" && !p.derived) || p.kind === "circle"); });
     const part = hit ? sc.parts[hit.ref] : undefined;
     const pl = part && "plane" in part && part.plane ? sc.parts[part.plane] : undefined;
     if (hit && part?.kind === "circle") return { ...s, drag: { rim: hit.ref, base: s.session }, hoverPoint: null };

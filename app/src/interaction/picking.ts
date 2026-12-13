@@ -36,6 +36,8 @@ export interface PickOptions {
   unclipped?: ReadonlySet<Ref>;
   /** which of a sketch's line or point and a body's edge or corner that lie on each other (a sketch line copied from an edge of the body, `in_2079`) is first under the pointer: the sketch's while a sketch is open or a sketch tool is armed, else the body's. They are one place; the other is the next click (`selection.click` cycles). */
   prefer?: "drawn" | "body";
+  /** a click that selects (no tool armed, nothing waiting for a point): inside a small circle the disc comes before the middle point and the rim (`in_2691`, question 7 b). Not for a point being placed, a press that begins a drag or a constraint waiting for its parts: there the middle point keeps its whole reach */
+  discFirst?: boolean;
 }
 const DEFAULT_PICK: PickOptions = { pointTol: 10, lineTol: 8 };
 
@@ -172,8 +174,11 @@ export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = 
   }
   // a click inside a small circle takes its disc (`in_2691`, question 7 b; `in_2689`, `sw-small-circle-centre-swallows-typed-depth`, `gaps-07`): at the usual distance every point inside a 6.5 mm circle was within reach
   // of its middle point or of its rim, so the disc was never first and the depth typed next went nowhere. With the pointer inside the disc, the middle point and the rim reach no further than a third of the circle's
-  // size on the screen there (the pointer's distance to the middle plus its distance to the rim), which leaves the last third to the disc; a circle of 30 pixels or more across its radius is as it was.
-  for (const c of [...out]) {
+  // size on the screen there (the pointer's distance to the middle plus its distance to the rim) and the rim, from inside, no further than a quarter of it (never under 3 pixels: the line itself is still picked), so a click
+  // anywhere inside that is not on the line or on the middle takes the disc; a circle of 32 pixels or more across its radius is as it was. From outside the rim has its whole reach.
+  // Only for a click that selects (`discFirst`): a point being drawn still snaps to the middle of a small circle from the usual distance, a press on the middle still drags it, and a waiting Dimension still takes it
+  // (`in_2689`, after review: the rule had been for every caller, and the rim had kept the outer third, where the first tester had clicked).
+  for (const c of opts.discFirst ? [...out] : []) {
     const disc = c.rank === 2 ? scene.parts[c.ref] : undefined;
     if (disc?.kind !== "face" || !disc.disk || disc.pieces || disc.origin !== "drawn") continue;
     const circle = scene.parts[disc.disk];
@@ -182,8 +187,8 @@ export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = 
     const toRim = hitPart(get, circle, pv);
     if (toRim === null) continue;
     const [mx, my] = pv.project(middle.at);
-    const reach = (Math.hypot(mx - pv.x, my - pv.y) + toRim) / 3;
-    out = out.filter((k) => !((k.ref === circle.ref || k.ref === middle.ref) && k.score > reach));
+    const size = Math.hypot(mx - pv.x, my - pv.y) + toRim;
+    out = out.filter((k) => !((k.ref === middle.ref && k.score > size / 3) || (k.ref === circle.ref && k.score > Math.max(3, size / 4))));
   }
   if (!out.length) out.push(...background);
   const order = (c: Candidate) => ORIGIN_ORDER[scene.parts[c.ref]!.origin];
