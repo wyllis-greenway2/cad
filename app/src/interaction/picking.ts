@@ -126,6 +126,8 @@ export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = 
     }
     return true;
   };
+  // how far along the pointer's ray each corner or line is where it is pointed at: of two that lie on each other on the screen, the one nearer the eye is first (below)
+  const along = new Map<Ref, number>();
   for (const p of parts) {
     const rank = RANK[p.kind];
     if (rank > 1) continue;
@@ -133,8 +135,18 @@ export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = 
     if (d === null || d > (rank === 0 ? opts.pointTol : opts.lineTol)) continue;
     if (pv.ray) {
       const o = outlineOf(get, p);
-      const at = o.shape === "point" ? o.at : o.shape === "segment" ? closestOnSegment(pv.ray.o, pv.ray.d, o.a, o.b) : o.shape === "polyline" ? nearestOnScreen(o.pts, pv) : o.shape === "circle" ? o.center : null;
+      // (a circle is asked at the point of its rim that is pointed at, not at its middle: with the middle in view, the part of the rim behind a wall or under a face was still found, and took the click meant for the
+      // face seen there, `in_2689`, `precise-sketch-drawn-through-solid`; seen edge-on, or pointed at in its middle, it is asked at the middle as before)
+      const rim = (c: { center: Vec3; radius: number; normal: Vec3 }): Vec3 => {
+        const den = dot(c.normal, pv.ray!.d);
+        if (Math.abs(den) < 1e-9) return c.center;
+        const off = sub(add(pv.ray!.o, scale(pv.ray!.d, dot(c.normal, sub(c.center, pv.ray!.o)) / den)), c.center);
+        const len = Math.hypot(off[0], off[1], off[2]);
+        return len < 1e-9 ? c.center : add(c.center, scale(off, c.radius / len));
+      };
+      const at = o.shape === "point" ? o.at : o.shape === "segment" ? closestOnSegment(pv.ray.o, pv.ray.d, o.a, o.b) : o.shape === "polyline" ? nearestOnScreen(o.pts, pv) : o.shape === "circle" ? rim(o) : null;
       if (at && !visible(at)) continue;
+      if (at) along.set(p.ref, dot(sub(at, pv.ray.o), pv.ray.d));
       if (at && (o.shape === "segment" || o.shape === "polyline") && opts.clips?.length && p.origin !== "world" && !opts.unclipped?.has(p.ref) && cut(at)) continue; // (the part of an edge that is cut away cannot be pointed at)
     }
     out.push({ ref: p.ref, kind: p.kind, rank, score: d });
@@ -158,6 +170,21 @@ export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = 
     const d = Math.hypot(x - pv.x, y - pv.y);
     if (d <= opts.pointTol && scene.parts[c.ref]) out.push({ ref: c.ref, kind: "corner", rank: 0, score: d });
   }
+  // a click inside a small circle takes its disc (`in_2691`, question 7 b; `in_2689`, `sw-small-circle-centre-swallows-typed-depth`, `gaps-07`): at the usual distance every point inside a 6.5 mm circle was within reach
+  // of its middle point or of its rim, so the disc was never first and the depth typed next went nowhere. With the pointer inside the disc, the middle point and the rim reach no further than a third of the circle's
+  // size on the screen there (the pointer's distance to the middle plus its distance to the rim), which leaves the last third to the disc; a circle of 30 pixels or more across its radius is as it was.
+  for (const c of [...out]) {
+    const disc = c.rank === 2 ? scene.parts[c.ref] : undefined;
+    if (disc?.kind !== "face" || !disc.disk || disc.pieces || disc.origin !== "drawn") continue;
+    const circle = scene.parts[disc.disk];
+    const middle = circle?.kind === "circle" ? scene.parts[circle.center] : undefined;
+    if (circle?.kind !== "circle" || middle?.kind !== "corner") continue;
+    const toRim = hitPart(get, circle, pv);
+    if (toRim === null) continue;
+    const [mx, my] = pv.project(middle.at);
+    const reach = (Math.hypot(mx - pv.x, my - pv.y) + toRim) / 3;
+    out = out.filter((k) => !((k.ref === circle.ref || k.ref === middle.ref) && k.score > reach));
+  }
   if (!out.length) out.push(...background);
   const order = (c: Candidate) => ORIGIN_ORDER[scene.parts[c.ref]!.origin];
   // corners and lines are ordered by how near the pointer is, a corner with a little advantage (you aim at a corner on purpose), not corners first however far they are: pointing at a circle's edge
@@ -165,11 +192,25 @@ export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = 
   const first = opts.prefer ?? "body";
   const near = (c: Candidate) => c.score - (c.rank === 0 ? settings.pick.cornerBonusPx : 0) - (scene.parts[c.ref]!.origin === first ? 0.75 : 0); // (a sketch line on a body edge is the same place: the one the action wants is a hair nearer, `in_2079`)
   const sorted = out.sort((a, b) => (a.rank === 2 || b.rank === 2 ? a.rank - b.rank : 0) || (a.rank === 2 ? order(a) - order(b) || a.score - b.score : near(a) - near(b) || a.rank - b.rank) || (a.ref < b.ref ? -1 : 1));
+  // two edges or two corners that lie on each other on the screen (within half a pixel, the same kind, both of the body or both drawn): the one nearer the eye is first, and the far one is the next click. Looking
+  // straight down on a block its top and bottom outlines are one line, and the tie went to the order of their names, which is the bottom edge: a chamfer went onto edges that cannot be seen
+  // (`in_2689`, `precise-straight-view-picks-bottom-edge`)
+  for (let i = 0; i < sorted.length; ) {
+    const a = sorted[i]!;
+    let j = i + 1;
+    if (a.rank <= 1 && along.has(a.ref)) while (j < sorted.length && sorted[j]!.rank === a.rank && along.has(sorted[j]!.ref) && order(sorted[j]!) === order(a) && Math.abs(near(sorted[j]!) - near(a)) < 0.5) j++;
+    if (j - i > 1) sorted.splice(i, j - i, ...sorted.slice(i, j).sort((x, y) => { const d = along.get(x.ref)! - along.get(y.ref)!; return Math.abs(d) > 1e-3 ? d : 0; }));
+    i = j;
+  }
   // a face seen so low that it is a strip, its two edges both within reach of the pointer and neither under it: the edges would take every click, and the face could not be picked; with two edges about equally near and no corner, the face under the pointer comes first (`camera-04`)
   const [e1, e2] = [sorted[0], sorted[1]];
   if (e1 && e2 && e1.rank === 1 && e2.rank === 1 && e1.score > 2 && e2.score > 2) {
     const face = sorted.find((c) => c.rank === 2 && scene.parts[c.ref]?.origin === "body");
-    if (face) return [face, ...sorted.filter((c) => c !== face)];
+    // (a figure drawn on that face, flush with it and under the pointer, is the surface meant: a 6 mm strip drawn along the edge of a face could not be picked, every click in it took the whole face,
+    // `in_2689`, `sw-thin-figure-on-face-picks-face`)
+    const figure = face ? sorted.find((c) => c.rank === 2 && scene.parts[c.ref]?.kind === "face" && scene.parts[c.ref]?.origin === "drawn") : undefined;
+    const first = figure ?? face;
+    if (first) return [first, ...sorted.filter((c) => c !== first)];
   }
   return sorted;
 }

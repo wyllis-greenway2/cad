@@ -29,7 +29,20 @@ interface Round { ref: Ref; center: Vec3; radius: number; arc?: { a: Vec3; b: Ve
 const seenFrom = (scene: Scene, pv: PointerView, pl: Plane) => (p: Vec3): boolean => visibleFrom(scene, pv, p, { at: pl.at, n: normalOfPlane(pl) });
 function roundsOf(scene: Scene, get: (r: Ref) => Scene["parts"][string] | undefined, pl?: Plane, seen?: (p: Vec3) => boolean): Round[] {
   const out: Round[] = [];
-  if (pl) for (const a of anchorRounds(scene, pl, { seen })) out.push({ ref: a.ref, center: a.center, radius: a.radius }); // (the circular edges of the body in this plane: anchors, `in_308`)
+  if (pl) for (const a of anchorRounds(scene, pl, { seen })) { // (the circular edges of the body in this plane: anchors, `in_308`)
+    // an edge that is part of a circle (the quarter round of a filleted corner) is an arc, the part of its circle between its ends that its middle point is on: a point is put on that part only. With no ends it was a
+    // whole circle, and a click near the far side of it, inside the face, went 0.76 mm away onto a circle that is not drawn there (`in_2689`, `change-sketch-click-snaps-to-point-nothing-shows`)
+    const e = scene.parts[a.ref];
+    const [ea, eb, em] = e?.kind === "line" && e.a !== e.b ? [pointOf(get, e.a), pointOf(get, e.b), e.mid ?? null] : [null, null, null];
+    let arc: Round["arc"];
+    if (ea && eb && em) {
+      const m = localOf(pl, a.center);
+      const ang = (q: Vec3) => { const l = localOf(pl, q); return Math.atan2(l[1] - m[1], l[0] - m[0]); };
+      const wrap = (x: number) => ((x % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      arc = { a: ea, b: eb, ccw: wrap(ang(em) - ang(ea)) <= wrap(ang(eb) - ang(ea)) };
+    }
+    out.push({ ref: a.ref, center: a.center, radius: a.radius, ...(arc ? { arc } : {}) });
+  }
   for (const c of Object.values(scene.parts)) {
     if (c.kind === "circle") { const ci = circleOf(get, c.ref); if (ci) out.push({ ref: c.ref, ...ci }); continue; }
     if (c.kind === "line" && c.origin === "drawn" && c.center && !c.derived) { // (a piece an extrusion cut from the arc is not the arc: the arc is what constraints name)

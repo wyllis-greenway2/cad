@@ -57,7 +57,7 @@ import { sweepOf, revolveOf } from "./lean.ts";
 import { regionFor } from "./regions.ts";
 import type { Step } from "../operation/scene.ts";
 import { neighbourSurfaces, surfacePoint, type Surface, type FaceRecord } from "./neighbours.ts";
-import { sketchOfSelection, planeOfSketch, sketchIdOf } from "../operation/ownership.ts";
+import { sketchOfSelection, planeOfSketch, sketchIdOf, consumed } from "../operation/ownership.ts";
 import type { Notice } from "./notice.ts";
 import type { Option } from "./options.ts";
 import { sweepStart } from "./sweep.ts";
@@ -522,7 +522,13 @@ function continueNote(s: AppState): Notice | null {
     if (openId === chosen.id) return null; // (that sketch is the open one, opened with Edit or drawn in now: nothing to offer, `in_2397`)
     // another sketch while one is open (`in_2151`): the bar names it and offers to edit it instead; what was drawn in the new sketch stays where it is
     const open = s.sketchOn ? " (the sketch open now stays as it is)" : "";
-    const solid = !s.sketchOn && sel.some((r) => sc.parts[r]?.kind === "face") ? ". Pull its arrow or type a number to make a solid" : ""; // (what to do next with a closed figure, `firstrun-04`)
+    // (what to do next with a closed figure, `firstrun-04`. Said only when everything selected is a figure: with a line or a point among them the number goes nowhere, `in_2689`, `multi-two-circles-in-one-sketch-cut-one`.
+    // And when the sketch has more figures than are selected it says so: leaving a sketch keeps the last figure drawn selected (`in_080`), the bar named the whole sketch, and the number made a peg of the hole's circle
+    // in place of the plate, `in_2689`, `print-exit-sketch-selects-last-figure`, `laptop-extrude-takes-last-figure-not-sketch`)
+    const figures = !s.sketchOn && sel.every((r) => sc.parts[r]?.kind === "face");
+    const used = figures ? consumed(sc) : null;
+    const inSketch = figures ? Object.values(sc.parts).filter((p) => p.kind === "face" && !used!.has(p.ref) && sketchIdOf(sc, p.ref) === chosen.id).length : 0;
+    const solid = !figures ? "" : inSketch > sel.length ? `. ${sel.length} of its ${inSketch} figures ${sel.length === 1 ? "is" : "are"} selected: pull the arrow or type a number to make a solid of ${sel.length === 1 ? "it" : "them"}, or click inside the one you want first` : ". Pull its arrow or type a number to make a solid";
     return { kind: "status", text: `${sketchLabel(chosen.id, sc)}, on ${planeWords(chosen.plane)}${open}${solid}`, action: { label: "Edit sketch", title: "Draw in this sketch: the view turns square to its plane, and what is drawn belongs to it", intent: { type: "panelRow", id: `sk:${chosen.id}`, act: "edit" } } };
   }
   // the pointer over a sketch of the drawing with nothing chosen: its name, and that a click chooses it (`in_2151`)

@@ -328,6 +328,8 @@ function lookTarget(sc: Scene, sel: readonly Ref[], over: Ref | null | undefined
   return planes.length === 1 ? planes[0]! : over ? planeOf(get, over) : null;
 }
 
+/** Only parts of the world are under the pointer and none of them is a plane: the origin. The plane drawn on there is the world plane that is on (`in_2689`, `f360-origin-first-corner-refused`: with a tool on, a click on the origin in the 3D view answered "click on a surface to draw on", the origin's dot letting the click through and the infinite planes being found only where nothing else is). */
+const onOrigin = (sc: Scene, refs: readonly Ref[], world: AppState["world"]): Ref | null => (refs.length && refs.every((r) => sc.parts[r]?.origin === "world") ? worldRef(world) : null);
 /** The first of these parts that has a plane (a surface a figure can be drawn on). */
 function drawingPlane(sc: Scene, refs: readonly Ref[]): Ref | null {
   const get = lookup(sc);
@@ -426,7 +428,8 @@ export function doHover(s: AppState, i: Extract<Intent, { type: "hover" }>, env:
   if (s.tool?.kind === "trim") next = { ...withSession(next, hoverOn(next.session, undefined)), hoverPoint: null, tool: { ...s.tool, trimming: trimUnder(sc, pv) } };
   // a circle tool still armed (no plane yet): where the centre would go, and whether it is on another circle's centre; a line or an arc: whether its first end would be on a line or a circle
   if (s.tool && !s.tool.plane && (s.tool.kind === "circle" || s.tool.kind === "polygon" || s.tool.kind === "arc" || s.tool.kind === "line" || s.tool.kind === "rect" || s.tool.kind === "gear" || s.tool.kind === "cam" || s.tool.kind === "model")) {
-    const planeRef = selectedSurface(sc, selectionOf(s.session)) ?? drawingPlane(sc, candidatesAt(sc, pv, pickOpts(s)).map((k) => k.ref)) ?? drawingPlane(sc, selectionOf(s.session));
+    const under = candidatesAt(sc, pv, pickOpts(s)).map((k) => k.ref);
+    const planeRef = selectedSurface(sc, selectionOf(s.session)) ?? drawingPlane(sc, under) ?? drawingPlane(sc, selectionOf(s.session)) ?? onOrigin(sc, under, s.world);
     const pl = planeRef ? (lookup(sc)(planeRef) as Plane) : null;
     const at = pl ? snapOnPlane(sc, pv, pl) : null;
     const lined = at && pl ? guidesOf(sc, pl, at) : []; // (the pointer lines up with a corner: it is shown, and the click takes it, `in_381`)
@@ -549,7 +552,7 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
   }
   if (!t.points.length) {
     // the plane chosen from the pencil bubble, else the surface under the click takes the drawing, from wherever the camera is; with none under it, the selected plane does
-    const planeRef = t.plane ?? sketchPlaneOf(base)?.ref ?? selectedSurface(sc, selectionOf(sess)) ?? drawingPlane(sc, refs) ?? drawingPlane(sc, selectionOf(sess)); // (the plane the tool is already on, else the one being looked at straight, else what is under the click: a block in front of the plane does not take the drawing, `in_194`)
+    const planeRef = t.plane ?? sketchPlaneOf(base)?.ref ?? selectedSurface(sc, selectionOf(sess)) ?? drawingPlane(sc, refs) ?? drawingPlane(sc, selectionOf(sess)) ?? onOrigin(sc, refs, base.world); // (the plane the tool is already on, else the one being looked at straight, else what is under the click: a block in front of the plane does not take the drawing, `in_194`)
     const pl = planeRef ? (lookup(sc)(planeRef) as Plane) : null;
     const at0 = pl ? snapOnPlane(sc, pv, pl) : null;
     if (!pl || !at0) return { ...base, session: { ...sess, message: "click on a surface to draw on" } };

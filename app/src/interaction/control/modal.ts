@@ -48,6 +48,7 @@ import { mateStatus } from "../../operation/mates.ts";
 import { moveOffset } from "../gizmo.ts";
 import { normalOfPlane, roundOf } from "../../operation/part.ts";
 import type { Plane } from "../../operation/part.ts";
+import { diskFaceRef } from "../../operation/loops.ts";
 import { doBodyEye, doDeleteBody, doDeleteSketch, doHideBodies, doBodiesAction, selectedBodies } from "./bodies.ts";
 import { faceEdit } from "../faceedit.ts";
 import { doParamRemove, doStepGo, stepChangedLater, doStepEnd } from "./history.ts";
@@ -79,13 +80,18 @@ const IS_SKETCH_TOOL: Record<ToolKind, true> = { rect: true, circle: true, polyg
 const IS_SKETCH_OP: Record<OpKind, boolean> = { offset: true, extrude: false, pushpull: false, edge: false, move: false, rotate: false, scale: false, dimension: false, linear: false, circular: false, copy: false, hollow: false, revolve: false, loft: false, sweep: false, mirror: false, offsetplane: false };
 const isSketchTool = (name: string): name is ToolKind => name in IS_SKETCH_TOOL;
 
+/** A selected world plane (the floor, or the one a view key turned on) is not the choice when the right click was on a flat face of a body or on a drawn plane: that surface is (`in_2689`, `change-z-view-key-leaves-ground-plane-selected-sketch-lands-on-it`). */
+const worldGivesWay = (selected: Plane, under: Plane | null): boolean => selected.origin === "world" && !!selected.infinite && !!under && under.origin !== "world";
 /** The plane a sketch tool or operation starts on: exactly one plane selected (a face, a plane, or what a sketch line or the body's edge lies in), or none, or several: the plane of what the right click was on (`in_169`). */
 function sketchPlane(s: AppState, over: Ref | null): { plane: Plane | null; onSketch: boolean } {
   const get = lookup(sceneOf(s.session));
   const sc = sceneOf(s.session);
   // an edge of the body that lies where a sketch part was: sketching goes on in that sketch's own plane, so what is drawn can be tied to it by constraints (`in_210`)
   const selected = [...new Map(selectionOf(s.session).flatMap((r) => { const e = sketchOfEdge(sc, r); const p = planeOf(get, e && !e.moved ? e.ref : r); /* (a body that was moved is not over its sketch: sketching begun on its edge is on the edge's own plane, `in_1961`) */ return p ? [[p.ref, p] as const] : []; })).values()];
-  const plane = selected.length === 1 ? selected[0]! : over ? planeOf(get, over) : null;
+  // (the world plane that is on, selected by itself, gives way to a flat face of a body or a drawn plane the right click was on: Z, X and Y select that world plane (`in_190`), and the sketch then went on the ground
+  // under the body, not on the face, with nothing in the straight view to show it, `in_2689`, `change-z-view-key-leaves-ground-plane-selected-sketch-lands-on-it`; any other selected plane is still the one, `in_169`, `in_2201`)
+  const under = over ? planeOf(get, over) : null;
+  const plane = selected.length === 1 && !worldGivesWay(selected[0]!, under) ? selected[0]! : under;
   return { plane, onSketch: selected.length === 1 && selectionOf(s.session).some((r) => { const e = sketchOfEdge(sc, r); return !!e && !e.moved; }) };
 }
 
@@ -139,7 +145,8 @@ function beginTool(s0: AppState, kind: ToolKind, now: number, over: Ref | null =
   const into = !model && !cam && kind !== "gear" && !s.op && !s.repeat ? otherSketch(s) : null;
   if (into) { const opened = doSketchEdit({ ...s, tool: null }, into.id, now); if (opened.sketchOn?.edit) return { ...opened, tool: { ...make(), plane: opened.sketchOn.ref }, op: null, menu: null }; }
   // a sketch opened again stays open when a drawing tool is armed: the tool is on its plane, and what is drawn belongs to it (`in_2616`)
-  if (s.sketchOn?.edit && !model && !cam && kind !== "gear") return { ...s, tool: { ...make(), plane: s.sketchOn.ref }, op: null, menu: null };
+  // (and so does any open sketch while nothing is selected: the tool is on the sketch's plane, not on the surface the right click happened to be over, `in_2691`, question 4 a; `in_2689`, `sw-ring-sketch-closes-open-sketch`)
+  if ((s.sketchOn?.edit || (s.sketchOn && !selectionOf(s.session).length)) && !model && !cam && kind !== "gear") return { ...s, tool: { ...make(), plane: s.sketchOn.ref }, op: null, menu: null };
   const armed: AppState = { ...s, tool: make(), op: null, menu: null };
   const { plane, onSketch } = sketchPlane(s, over);
   if (plane && onSketch) return animateTo({ ...armed, tool: { ...make(), plane: plane.ref, reveal: true } }, planeView(s.cam, plane, false), now);
@@ -420,6 +427,21 @@ export function doTyped(s: AppState, key: string): AppState {
     const reference = (r: Ref): boolean => { const p = sc.parts[r]; return !!p && (p.origin === "world" || (p.origin === "body" && (p.kind === "corner" || p.kind === "line" || p.kind === "plane"))); };
     const ownNumber = sel.some(own) && sel.every((r) => own(r) || reference(r));
     const dim = ownNumber ? startOp(sc, sel, "dimension") : null;
+    // a number typed with only the middle point of a circle selected (or of several circles) goes to the disc: the click meant for a small circle takes its middle, and the depth typed next did nothing and said nothing
+    // (`in_2691`, question 7 c; `in_2689`, `sw-small-circle-centre-swallows-typed-depth`, `onshape-circle-centre-outranks-disc-silent`, `print-small-circle-click-picks-centre`). The disc is selected in its place, so what is
+    // pulled is what is lit. Two middles and a number are still their distance (`in_235`); a minus first is no distance, so it is the cut.
+    if (!dimWaits && sel.length && (!dim?.ok || key === "-")) {
+      const discOf = (r: Ref): Ref | null => {
+        const circle = sc.parts[r]?.kind === "corner" && sc.parts[r]!.origin === "drawn" ? Object.values(sc.parts).find((q) => q.kind === "circle" && q.origin === "drawn" && !q.derived && q.center === r) : undefined;
+        const disc = circle ? diskFaceRef(circle.ref) : null;
+        return disc && sc.parts[disc]?.kind === "face" ? disc : null;
+      };
+      const discs = sel.map(discOf).filter((d): d is Ref => !!d);
+      const pull = discs.length === sel.length ? withPose(s, autoOp(sc, discs)) : null;
+      if (pull) return { ...s, session: { ...s.session, click: { ...s.session.click, selection: discs }, message: null }, op: typeOp({ ...pull, auto: false }, key) };
+    }
+    // (a minus typed with a circle's line selected is no diameter: it was taken as the diameter without its sign, and Enter then made nothing, `in_2689`, `change-small-hole-disc-cannot-be-picked-typed-depth-lost`)
+    if (dim?.ok && !dimWaits && key === "-" && sel.every((r) => sc.parts[r]?.kind === "circle")) return { ...s, session: { ...s.session, message: "a diameter is above 0: to cut a hole, click inside the circle and type the depth" } };
     if (dim?.ok) return { ...s, awaiting: null, op: typeOp(dim.op, key) };
     if (dimWaits) return s;
     // a handle is showing for the selection: typing a number is the same as dragging it that far
@@ -428,6 +450,16 @@ export function doTyped(s: AppState, key: string): AppState {
     if (a?.kind === "edge" && s.sketchOn) return { ...s, session: { ...s.session, message: "that number has nothing to go to: an edge of the body is selected while a sketch is open (select what is drawn to give it a size, or Exit sketch to round the edge)" } };
     if (!a && ownNumber && dim && !dim.ok && !sel.every(own)) return { ...s, session: { ...s.session, message: `that number has nothing to go to: ${dim.why}` } }; // (said, not dropped)
     if (a) return { ...s, op: typeOp(a.kind === "move" ? { ...a, axis: arrowAxis(s) ?? a.axis } : { ...a, auto: false }, key) }; // (a move arrow that was clicked is the axis the number is for, `in_2582`, `bodies-02`)
+    // something is selected and the number is for none of it: it is said, not dropped without a word (`in_2689`, `onshape-circle-centre-outranks-disc-silent`, `precise-sketch-drawn-through-solid`,
+    // `multi-two-circles-in-one-sketch-cut-one`: points, or a figure with a line or with a face of the body, and the depth typed did nothing). Not while a repeat, the mover or a cut has the keys.
+    if (sel.length && !s.repeat && !s.moverSphere && !s.cut) {
+      const kinds = sel.map((r) => sc.parts[r]);
+      const why = kinds.every((p) => p?.kind === "corner") ? "a point has no size of its own (click inside the figure to pull it, or select two points for the distance between them)"
+        : sel.every(own) && dim && !dim.ok ? dim.why
+        : kinds.some((p) => p?.kind === "face") ? "a figure is selected with something that is not one (select only the figures to make a solid of them: click inside each, with Shift for more than one)"
+        : "what is selected has no number to give (select a figure or a face of the body to pull it, or what is drawn to give it a size)";
+      return { ...s, session: { ...s.session, message: `that number has nothing to go to: ${why}` } };
+    }
   }
   if (s.repeat && !s.op) return key === "Enter" ? doApply(s) : s; // (a repeat takes its numbers in its bubbles; Enter applies it, `in_244`)
   if (s.op && s.op.kind === "rotate" && (s.op.target === "body" || s.op.target === "plane") && key !== "Enter") {
@@ -596,7 +628,10 @@ export function doEscape(s: AppState): AppState {
   if (s.preview && !s.tool && !s.op) return { ...s, preview: null }; // (the toolpath preview is put away, `in_570`)
   if (s.panel === "history") return { ...s, panel: null, stepSel: null, deleteAsk: null, session: { ...s.session, message: null } }; // (Esc closes the History list, `in_2670`)
   if (s.sketchOn && selectionOf(s.session).length) return withSession(s, clearSelection(s.session)); // (a selection in a sketch is let go first; the next Esc leaves the sketch, `constraints-13`)
-  if (s.sketchOn) return { ...s, sketchOn: null }; // (nothing else is open: sketch mode is left, as Exit sketch does, `in_1376`)
+  if (s.sketchOn) { // (nothing else is open: sketch mode is left, as Exit sketch does, `in_1376`; and it is said, since Esc pressed by habit left the sketch without a word, `in_2691`, question 5 a; `in_2689`, `sw-esc-leaves-the-sketch`)
+    const kid = s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null;
+    return { ...s, sketchOn: null, session: { ...s.session, message: `${kid ? sketchLabel(kid, sceneOf(s.session)) : "The sketch"} closed (Esc)` } };
+  }
   if (s.adding) return { ...s, adding: false, session: { ...s.session, message: null } }; // (adding to the selection is left, what is selected stays; the next Esc clears it, `in_540`)
   return withSession(s, clearSelection(s.session));
 }
@@ -674,7 +709,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     }
   }
   // a sketch begun from the ring on a curve: the plane square to the curve at the point clicked is made, and the sketch is on it (`in_2400`)
-  if (s.menu?.curve && (id === "sketch:open" || /^tool:(rect|circle|polygon|line|arc|spline)$/.test(id)) && selectionOf(s.session).every((r) => r === s.menu!.curve!.ref)) {
+  if (s.menu?.curve && !(s.sketchOn && !selectionOf(s.session).length) /* (not out of an open sketch with nothing selected: it stays the sketch, `in_2691`, question 4 a) */ && (id === "sketch:open" || /^tool:(rect|circle|polygon|line|arc|spline)$/.test(id)) && selectionOf(s.session).every((r) => r === s.menu!.curve!.ref)) {
     const { plane, command } = planeAcrossCurve(sceneOf(s.session), s.menu.curve);
     const made = run({ ...s.session, click: { ...s.session.click, selection: [] } }, command);
     return doRunAction({ ...s, session: { ...made, click: { ...made.click, selection: [plane] } }, menu: { ...s.menu, curve: null, plane } }, id, now);
@@ -701,7 +736,12 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     if (sketchIds.size > 1) return { ...s, session: { ...s.session, message: "the selection is in more than one sketch: select parts of one sketch to edit it" } };
     const sel = selectionOf(s.session).map((r) => planeOf(get, r)).find((p) => p);
     // a plane that is selected (the Offset plane just made) is the one sketched on, as for a sketch tool chosen from the ring (`sketchPlane`): the surface the right click was on is only the choice when no plane is selected (`in_2201`: the sketch went on the face behind the plane that had just been made)
-    const pl = selectionOf(s.session).length === 1 && sel ? sel : s.menu?.plane ? planeOf(get, s.menu.plane) : sel ?? null;
+    // (a selected world plane gives way to the face of a body or the drawn plane the right click was on, as in `sketchPlane`, `in_2689`, `change-z-view-key-leaves-ground-plane-selected-sketch-lands-on-it`)
+    const under = s.menu?.plane ? planeOf(get, s.menu.plane) : null;
+    const pl = selectionOf(s.session).length === 1 && sel && !worldGivesWay(sel, under) ? sel : s.menu?.plane ? under : sel ?? null;
+    // a sketch that is open, with nothing selected, stays the sketch: the ring's Sketch goes on in it wherever the right click landed (`in_2691`, question 4 a; `in_2689`, `sw-ring-sketch-closes-open-sketch`,
+    // `precise-ring-offbody-closes-sketch`: it was closed for a new one on the ground plane, and a circle landed 6 mm under the face). A plane selected on purpose still leaves it.
+    if (s.sketchOn && !selectionOf(s.session).length && !s.op && !s.repeat) return s;
     if (s.sketchOn?.edit && !s.op && !s.repeat && (!pl || pl.ref === s.sketchOn.ref)) return s; // (a sketch opened again is open already: the pencil goes on in it, the ring staying open on the tools; it was made a new sketch of the plane, which put the opened one away and hid the figures an extrusion had used, `in_2640`)
     if (!pl) return { ...s, session: { ...s.session, message: "select a plane or a face, or right-click on one, to sketch on" } };
     const on = turnToPlane({ ...s, session: { ...s.session, click: { ...s.session.click, selection: [pl.ref] }, message: null } }, pl, false, now);
