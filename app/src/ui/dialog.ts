@@ -3,6 +3,7 @@ import type { Dialog, Field, FieldValue } from "../interaction/transfer.ts";
 import { guardOpenClicks } from "./look.ts";
 import { panelFieldRow } from "./fields.ts";
 import { panelShell, panelTitle, panelButtons } from "./panelkit.ts";
+import { FONT } from "../shared/style.ts";
 
 export type { Values } from "./fields.ts";
 type Values = import("./fields.ts").Values;
@@ -10,7 +11,7 @@ const valuesOf = (d: Dialog): Values => Object.fromEntries(d.fields.map((f) => [
 
 export function createDialog(host: HTMLElement, side: "left" | "right" = "left") {
   const veil = document.createElement("div");
-  veil.style.cssText = "position:fixed;inset:0;display:none;background:transparent;z-index:1000;font:14px system-ui,sans-serif"; // (not dimmed: the panel stands on the left and the model stays in view, `in_933`)
+  veil.style.cssText = `position:fixed;inset:0;display:none;background:transparent;z-index:1000;font:14px ${FONT}`; // (not dimmed: the panel stands on the left and the model stays in view, `in_933`)
   const card = panelShell(veil, "dialog", () => close(null), veil, side); // (the same panel as the gear box and the fastener tool, `in_933`)
   card.style.zIndex = "1001";
   const armed = guardOpenClicks(veil); // (the press that opened the dialog must not click on it, `in_599`)

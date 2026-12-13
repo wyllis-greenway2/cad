@@ -10,6 +10,7 @@ import { centreDots } from "../../interaction/centredots.ts";
 import { hoverOrb, selectOrb, fullOrb, orbMaterial, selectedLook } from "../orb.ts";
 import type { Pen } from "./pen.ts";
 import { clearGroup, trisMesh, ringOf, sphereAt, spheresAt, rgb } from "./pen.ts";
+import { UNIT } from "../../shared/style.ts";
 
 export interface Highlight {
   /** drawn through whatever is in front of it (`in_2022`): for a moment after a row of a list chose what is selected */
@@ -44,7 +45,7 @@ type Kind = "select" | "hover" | "amber" | "held" | "red" | "green" | "temp" | "
 const AXIS_LEN = 30; // the world axes are lines too: pointing at one highlights it to that length
 const { tied: AMBER, refused: RED, held: GREEN, copies: TEMP, dot: DOT } = settings.theme.sketch;
 const teal = settings.orb.color;
-const ringRgb = selectedLook(teal, settings.orb.selectOpacity, [0.8, 0.8, 0.82]);
+const ringRgb = selectedLook(teal, settings.orb.selectOpacity, [...UNIT.ringGrey]);
 const tealHex = rgb(teal).getHex();
 export const TEAL = tealHex;
 

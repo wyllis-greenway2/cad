@@ -2,12 +2,13 @@
 // place holder, not as the part. A mark, not a control: it takes no clicks. Pure DOM; the page says where each disc's middle is on the screen and how long the wait has lasted.
 
 import { standInWords } from "../interaction/api.ts";
+import { C, FONT } from "../shared/style.ts";
 
 export function createStandInLabels(host: HTMLElement) {
   const pool: HTMLDivElement[] = [];
   const make = (): HTMLDivElement => {
     const el = document.createElement("div");
-    el.style.cssText = "position:fixed;left:0;top:0;display:none;padding:3px 10px;border-radius:12px;background:rgba(32,34,38,.82);color:#fff;font:12px system-ui,sans-serif;white-space:nowrap;z-index:5;pointer-events:none;opacity:.92";
+    el.style.cssText = `position:fixed;left:0;top:0;display:none;padding:3px 10px;border-radius:12px;background:${C.pillLabel};color:${C.onDark};font:12px ${FONT};white-space:nowrap;z-index:5;pointer-events:none;opacity:.92`;
     el.setAttribute("aria-label", "a gear's body is being made");
     host.appendChild(el);
     pool.push(el);

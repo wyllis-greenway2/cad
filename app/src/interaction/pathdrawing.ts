@@ -2,6 +2,7 @@
 // what a person typed. The plane's own two directions: x to the right, y up.
 import type { Path, Pt, Placed } from "../operation/pathrepeat.ts";
 import type { Result } from "../shared/result.ts";
+import { V } from "../shared/style.ts";
 
 const r2 = (n: number): string => String(Math.round(n * 100) / 100);
 /** The path (null draws nothing but a hint), the places as points, and, when the path was offset, the path moved (drawn dashed) so the offset can be seen. */
@@ -27,8 +28,8 @@ export function pathPicture(path: Path | null, places: readonly { at: Pt; corner
     const r = arc ? (c / (2 * Math.abs(Math.sin(th / 2)))) * k : 0;
     return `<path d="M${X(s.a)}${arc ? `A${r2(r)} ${r2(r)} 0 ${Math.abs(th) > Math.PI ? 1 : 0} ${th > 0 ? 0 : 1} ${X(s.b)}` : `L${X(s.b)}`}" fill="none" stroke="currentColor" stroke-width="${dash ? 1.2 : 2}" ${dash ? 'stroke-dasharray="5 4" opacity=".6"' : ""} stroke-linecap="round"/>`;
   }).join("");
-  const dots = places.map((p, i) => { const [cx, cy] = X(p.at).split(" "); return `<circle cx="${cx}" cy="${cy}" r="${i === 0 ? 6 : 4.5}" fill="${i === 0 ? "#1f7a7a" : "#fff"}" stroke="${p.corner ? "#c0392b" : "#1f7a7a"}" stroke-width="${p.corner ? 2.4 : 1.8}"/>`; }).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${px} ${py}" width="${px}" height="${py}" aria-hidden="true" style="color:#33363d">${draw(path.segs, false)}${moved?.ok ? draw(moved.value.path.segs, true) : ""}${dots}</svg>`;
+  const dots = places.map((p, i) => { const [cx, cy] = X(p.at).split(" "); return `<circle cx="${cx}" cy="${cy}" r="${i === 0 ? 6 : 4.5}" fill="${i === 0 ? V.tealDark : V.paper}" stroke="${p.corner ? V.danger : V.tealDark}" stroke-width="${p.corner ? 2.4 : 1.8}"/>`; }).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${px} ${py}" width="${px}" height="${py}" aria-hidden="true" style="color:${V.inkDrawing}">${draw(path.segs, false)}${moved?.ok ? draw(moved.value.path.segs, true) : ""}${dots}</svg>`;
 }
 /** A few points along an arc side, for the picture's frame (the sagitta point is the one that matters). */
 function arcPoints(s: Path["segs"][number]): Pt[] {

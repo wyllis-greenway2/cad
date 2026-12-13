@@ -4,6 +4,7 @@
 import { textButton } from "./look.ts";
 import { panelShell, noteBox, setNote, panelTitle, sectionTitle, panelRow, numberInput, choiceSelect, fillSelect, panelButtons } from "./panelkit.ts";
 import type { Row } from "./panelkit.ts";
+import { C } from "../shared/style.ts";
 
 export interface HolePanelValues { kind: string; size: string; by: string; value: string; ends: string; corners: string; offset: string; shift: string; depth: string; far: string; drill: string; insert: string; length: string; rows: string; rowCount: string; rowGap: string; washer: string }
 /** What the panel shows: the choices of the receiver and the size, the values, which surface is selected (a face, a line, or none yet), and a line of words (how many holes, or why none). */
@@ -35,12 +36,12 @@ export function createHolePanel(host: HTMLElement, h: HolePanelHandlers) {
   el.append(sectionTitle("The hole"), rows.kind.el, rows.size.el, rows.drill.el, rows.depth.el, rows.far.el);
   el.append(sectionTitle("Where"), where, rows.rowsFrom.el, rows.by.el, rows.value.el, rows.offset.el, rows.shift.el, rows.rowCount.el, rows.rowGap.el, rows.corners.el, rows.ends.el);
   const pointsRow = document.createElement("div");
-  pointsRow.style.cssText = "padding:8px 0;border-top:1px solid #f0f1f3";
+  pointsRow.style.cssText = `padding:8px 0;border-top:1px solid ${C.rule}`;
   const pointsBtn = textButton("Make points", { click: () => h.points() });
   pointsBtn.title = "make a point at each hole, to move precisely with the move tools; the holes then follow the points";
   const pointsHint = document.createElement("div");
   pointsHint.textContent = "a point at each hole, to move with the move tools (arrows, typed numbers); the holes follow them. In the view: drag a hole to move it, click it and press Delete to take it out";
-  pointsHint.style.cssText = "font-size:11.5px;color:#777;margin-top:4px;line-height:1.35";
+  pointsHint.style.cssText = `font-size:11.5px;color:${C.textHint};margin-top:4px;line-height:1.35`;
   pointsRow.append(pointsBtn, pointsHint);
   el.append(pointsRow);
   const holeTitle = sectionTitle("The hole picked");

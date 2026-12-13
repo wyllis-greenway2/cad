@@ -2,6 +2,7 @@
 // stands in the same place, the same size, with the same corner and the same header row, in place of the History list. They take turns: the newest covers the others, and when it goes the one under it is there again. The icon at the
 // corner is the cross of whichever is on top. It knows nothing of what a window holds.
 import { ICON_AT, growFrom, stay } from "./look.ts";
+import { C, FONT } from "../shared/style.ts";
 
 /** Where and how large the window is: the History list's own size. */
 export const SLOT = { left: ICON_AT.side, top: ICON_AT.top, width: 320, maxHeight: "70vh" };
@@ -30,9 +31,9 @@ if (typeof document !== "undefined") { document.body.appendChild(bars); addEvent
 const bar = (t: Taker): HTMLElement => {
   const b = document.createElement("div");
   b.dataset.slotBar = t.id;
-  b.style.cssText = "display:flex;align-items:center;gap:6px;box-sizing:border-box;height:30px;padding:0 6px 0 12px;background:#fff;border:1px solid #d6d7db;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.12);font:600 13px system-ui,sans-serif;color:#222;cursor:pointer;user-select:none;-webkit-user-select:none";
+  b.style.cssText = `display:flex;align-items:center;gap:6px;box-sizing:border-box;height:30px;padding:0 6px 0 12px;background:${C.paper};border:1px solid ${C.lineSoft};border-radius:10px;box-shadow:0 2px 8px ${C.shade12};font:600 13px ${FONT};color:${C.inkDeep};cursor:pointer;user-select:none;-webkit-user-select:none`;
   const w = document.createElement("span"); w.textContent = titleOf(t); w.style.cssText = "flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-  const mk = (glyph: string, title: string, go: () => void): HTMLElement => { const x = document.createElement("span"); x.textContent = glyph; x.title = title; x.style.cssText = "width:22px;text-align:center;font-size:16px;line-height:22px;border-radius:6px;color:#555"; x.addEventListener("pointerdown", (e) => e.stopPropagation()); x.addEventListener("click", (e) => { e.stopPropagation(); go(); }); return x; };
+  const mk = (glyph: string, title: string, go: () => void): HTMLElement => { const x = document.createElement("span"); x.textContent = glyph; x.title = title; x.style.cssText = `width:22px;text-align:center;font-size:16px;line-height:22px;border-radius:6px;color:${C.textDim}`; x.addEventListener("pointerdown", (e) => e.stopPropagation()); x.addEventListener("click", (e) => { e.stopPropagation(); go(); }); return x; };
   b.append(w, mk("+", "Open it (the open one folds)", () => open(t)), mk("×", "Close it", () => t.close()));
   b.addEventListener("click", () => open(t));
   for (const ev of ["pointerdown", "pointerup", "wheel", "contextmenu"]) b.addEventListener(ev, (e) => e.stopPropagation());

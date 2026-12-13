@@ -3,6 +3,7 @@
 import { PILL, ICON_AT, choiceRow } from "./look.ts";
 import type { Notice, NoticeAction } from "../interaction/notice.ts";
 import type { Intent } from "../shared/input.ts";
+import { C, FONT } from "../shared/style.ts";
 
 export interface NoticeContext {
   /** a point of the scene as a place on the page */
@@ -36,7 +37,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   const done = document.createElement("div");
   done.style.cssText = PILL + `;top:${ICON_AT.top + 2}px;left:${ICON_AT.side + ICON_AT.size + 12}px;max-width:80vw;overflow:visible;z-index:12`;
   const dArrow = document.createElement("div");
-  dArrow.style.cssText = "position:absolute;left:-7px;top:11px;width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:8px solid rgba(32,34,38,.92)"; // (to the right of the icon, pointing at it, `in_2003`)
+  dArrow.style.cssText = `position:absolute;left:-7px;top:11px;width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:8px solid ${C.pill}`; // (to the right of the icon, pointing at it, `in_2003`)
   const dText = document.createElement("span");
   const dButtons = document.createElement("span");
   done.append(dArrow, dText, dButtons);
@@ -48,18 +49,18 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   host.appendChild(done);
   // the help on an arrow: it only draws, the pointer passes through it
   const help = document.createElement("div");
-  help.style.cssText = "position:fixed;left:0;top:0;display:none;padding:4px 10px;border-radius:13px;background:#1a2b2b;color:#fff;font:12.5px system-ui,sans-serif;white-space:nowrap;pointer-events:none;z-index:9;box-shadow:0 1px 6px rgba(0,0,0,.25)";
+  help.style.cssText = `position:fixed;left:0;top:0;display:none;padding:4px 10px;border-radius:13px;background:${C.noticeDark};color:${C.onDark};font:12.5px ${FONT};white-space:nowrap;pointer-events:none;z-index:9;box-shadow:0 1px 6px ${C.shade25}`;
   host.appendChild(help);
   // the working sign: it shows only after a short wait, so quick answers do not flash it
   const busy = document.createElement("div");
-  busy.style.cssText = "position:fixed;left:50%;top:70px;transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:6px 14px;border-radius:16px;background:#fff;border:1px solid #d6d7db;box-shadow:0 1px 8px rgba(0,0,0,.15);font:13px system-ui,sans-serif;color:#2b2b2d;pointer-events:none;z-index:9";
+  busy.style.cssText = `position:fixed;left:50%;top:70px;transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:6px 14px;border-radius:16px;background:${C.paper};border:1px solid ${C.lineSoft};box-shadow:0 1px 8px ${C.shade15};font:13px ${FONT};color:${C.ink};pointer-events:none;z-index:9`;
   const spin = document.createElement("div");
-  spin.style.cssText = "width:14px;height:14px;border-radius:50%;border:2px solid #cfd0d4;border-top-color:#1ab8b3";
+  spin.style.cssText = `width:14px;height:14px;border-radius:50%;border:2px solid ${C.line};border-top-color:${C.teal}`;
   const bText = document.createTextNode("Working…");
   // Cancel: shown once the sign has been up for CANCEL_AFTER_MS, so a quick answer never offers it (`dec_work_limits_hold`)
   const bCancel = document.createElement("button");
   bCancel.textContent = "Cancel";
-  bCancel.style.cssText = "display:none;margin-left:4px;padding:2px 10px;border-radius:12px;border:1px solid #d6d7db;background:#f4f5f7;color:#2b2b2d;font:12.5px system-ui,sans-serif;cursor:pointer";
+  bCancel.style.cssText = `display:none;margin-left:4px;padding:2px 10px;border-radius:12px;border:1px solid ${C.lineSoft};background:${C.fillPage};color:${C.ink};font:12.5px ${FONT};cursor:pointer`;
   bCancel.addEventListener("pointerdown", (e) => e.stopPropagation());
   bCancel.addEventListener("click", (e) => { e.stopPropagation(); if (cancelIntent) send(cancelIntent); });
   let cancelIntent: Intent | null = null;
@@ -88,7 +89,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
         statusShown = stSig;
         const words = st?.text ?? "";
         status.textContent = words ? words.charAt(0).toUpperCase() + words.slice(1) : ""; // (a capital first letter: `in_2671`)
-        status.style.color = ERROR_WORDS.test(words) ? "#e5484d" : ""; // (a refusal in red, a success as it is)
+        status.style.color = ERROR_WORDS.test(words) ? C.red : ""; // (a refusal in red, a success as it is)
         if (st?.action) {
           const act = st.action, row = document.createElement("span");
           row.style.cssText = "margin-left:14px;display:inline-flex";
@@ -128,8 +129,8 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
         doneHold = act?.hold ? () => send(act.hold!) : null;
         const menuSide = d.side === "menu"; // (beside the ⋯ button, to its left, the arrow on the right: the same pill)
         done.style.top = `${ICON_AT.top + 2}px`;
-        if (menuSide) { done.style.left = "auto"; done.style.right = `${ICON_AT.side + ICON_AT.size + 12}px`; Object.assign(dArrow.style, { left: "auto", right: "-7px", borderRight: "0", borderLeft: "8px solid rgba(32,34,38,.92)" }); }
-        else { done.style.right = "auto"; done.style.left = `${ICON_AT.side + ICON_AT.size + 12}px`; Object.assign(dArrow.style, { right: "auto", left: "-7px", borderLeft: "0", borderRight: "8px solid rgba(32,34,38,.92)" }); }
+        if (menuSide) { done.style.left = "auto"; done.style.right = `${ICON_AT.side + ICON_AT.size + 12}px`; Object.assign(dArrow.style, { left: "auto", right: "-7px", borderRight: "0", borderLeft: `8px solid ${C.pill}` }); }
+        else { done.style.right = "auto"; done.style.left = `${ICON_AT.side + ICON_AT.size + 12}px`; Object.assign(dArrow.style, { right: "auto", left: "-7px", borderLeft: "0", borderRight: `8px solid ${C.pill}` }); }
         const sig = JSON.stringify([d.text, act?.label, menuSide]);
         if (sig !== doneShown) {
           doneShown = sig;

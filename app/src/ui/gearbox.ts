@@ -3,6 +3,7 @@
 import type { Entry } from "../interaction/entry.ts";
 import { panelShell, noteBox, setNote, panelTitle, panelRow, numberInput, sectionTitle } from "./panelkit.ts";
 import { textButton } from "./look.ts";
+import { C } from "../shared/style.ts";
 
 export interface GearBoxHandlers { entry(field: number, text: string): void; enter(): void; cancel(): void }
 
@@ -78,7 +79,7 @@ export function createGearBox(host: HTMLElement, h: GearBoxHandlers) {
           }
           toggles[i] = null;
           const input = numberInput({ onInput: (t) => h.entry(f.index ?? i, t), onEnter: () => h.enter(), onEscape: () => h.cancel() });
-          if (f.locked) { input.disabled = true; input.style.opacity = ".55"; input.style.background = "#f3f4f6"; } // (a number that comes from the body, `in_1251`)
+          if (f.locked) { input.disabled = true; input.style.opacity = ".55"; input.style.background = C.fillOff; } // (a number that comes from the body, `in_1251`)
           const u = f.unit ?? entry.unit;
           const row = panelRow(f.label, input, u === "°" || u === "deg" ? "°" : "");
           if (f.toggle) { // (a radius has a little toggle beside it to make it a chamfer, `in_1245`)
@@ -97,10 +98,10 @@ export function createGearBox(host: HTMLElement, h: GearBoxHandlers) {
         for (const key of rowsOf.keys()) fold(key, folded.has(key)); // (the headings say how many numbers; a group folded stays folded)
         const note = document.createElement("div");
         note.textContent = entry.panel.startsWith("Planetary") ? "A sun, planets and a ring, each a body of its own, and an optional carrier. Select any of its gears and choose Edit gear to change the whole set." : entry.panel.includes("meshing") ? "Made to fit the gear it was started from: the module, pressure angle and spacing are taken from it." : "A partner that fits: select this gear, then Gear, Mesh gear (or Mesh rack).";
-        note.style.cssText = "font-size:11.5px;color:#555;margin-top:8px;padding-top:8px;border-top:1px solid #f0f1f3;line-height:1.35";
+        note.style.cssText = `font-size:11.5px;color:${C.textDim};margin-top:8px;padding-top:8px;border-top:1px solid ${C.rule};line-height:1.35`;
         if (!entry.model) el.appendChild(note); // (the line about a partner gear is a gear box's: a model's box has none)
         const bar = document.createElement("div");
-        bar.style.cssText = "display:flex;gap:8px;justify-content:flex-end;margin-top:10px;position:sticky;bottom:-12px;padding:8px 0 4px;background:#fff;border-top:1px solid #f0f1f3"; // (the buttons stay at the bottom of the panel while its long list of numbers is scrolled, `in_871`)
+        bar.style.cssText = `display:flex;gap:8px;justify-content:flex-end;margin-top:10px;position:sticky;bottom:-12px;padding:8px 0 4px;background:${C.paper};border-top:1px solid ${C.rule}`; // (the buttons stay at the bottom of the panel while its long list of numbers is scrolled, `in_871`)
         // Cancel, and one button that makes or changes the gear and puts the tool away (`in_951`): Create for a gear to be made, Update when a gear that is made has numbers not yet applied, Done when it has none
         const primary = textButton("Create", { tone: "primary", click: () => h.enter() });
         primaryButton = primary;
@@ -112,20 +113,20 @@ export function createGearBox(host: HTMLElement, h: GearBoxHandlers) {
       if (warn) setNote(warn, entry.warn); // (numbers that make no gear: why, in red)
       entry.fields.forEach((f, i) => {
         const bs = toggles[i];
-        if (bs && f.choices) bs.forEach((b, k) => { const on = Number(f.value) === k; b.style.background = on ? "#1ab8b3" : "#fff"; b.style.borderColor = on ? "#1d7f84" : "#cfd0d4"; b.style.color = on ? "#fff" : "#222"; });
+        if (bs && f.choices) bs.forEach((b, k) => { const on = Number(f.value) === k; b.style.background = on ? C.teal : C.paper; b.style.borderColor = on ? C.tealDeep : C.line; b.style.color = on ? C.onDark : C.inkDeep; });
       });
       entry.fields.forEach((f, i) => { // (a radius's little toggle: the kind it has is filled)
         const bs = smallToggles[i];
-        if (bs && f.toggle) bs.forEach((b, k) => { const on = f.toggle!.value === k; b.style.background = on ? "#1ab8b3" : "#fff"; b.style.borderColor = on ? "#1d7f84" : "#cfd0d4"; b.style.color = on ? "#fff" : "#222"; });
+        if (bs && f.toggle) bs.forEach((b, k) => { const on = f.toggle!.value === k; b.style.background = on ? C.teal : C.paper; b.style.borderColor = on ? C.tealDeep : C.line; b.style.color = on ? C.onDark : C.inkDeep; });
       });
       entry.fields.forEach((f, i) => { // (a number just taken back to one that makes a gear flashes red, `in_690`)
         const input = inputs[i]!;
         if (hints[i] && hints[i]!.textContent !== (f.hint ?? "")) hints[i]!.textContent = f.hint ?? ""; // (the line for a bore's standard key follows the bore typed)
         if (document.activeElement !== input || f.bad) input.value = f.value;
-        input.style.background = f.bad ? "#fde8e8" : "";
+        input.style.background = f.bad ? C.dangerFill : "";
         const wasBad = input.dataset.bad === "1";
         input.dataset.bad = f.bad ? "1" : "0";
-        if (f.bad) input.style.borderColor = "#e5484d"; else if (wasBad || document.activeElement !== input) input.style.borderColor = document.activeElement === input ? "#1ab8b3" : "#cfd0d4"; // (a box that is happy again is not left red, `in_1245`)
+        if (f.bad) input.style.borderColor = C.red; else if (wasBad || document.activeElement !== input) input.style.borderColor = document.activeElement === input ? C.teal : C.line; // (a box that is happy again is not left red, `in_1245`)
       });
       // a folded group opens when the typing moves into it, or when one of its numbers is the one that spoils the model (red)
       const activeAt = entry.fields.findIndex((f) => f.active), activeNow = activeAt >= 0 ? `${entry.panel}|${entry.fields[activeAt]!.section ?? ""}|${activeAt}` : "";

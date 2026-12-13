@@ -10,12 +10,15 @@ export type Piece =
 
 /** What a line is for when the file goes to a laser, a cutter or a router: cut through, score (a shallow line, a fold), or engrave. The programs tell them apart by layer or colour. The writers carry it when a piece has one (a route that writes such a file, or a file read with layers); the modeler's drawing has none (`prin_manufacture_agnostic`, `in_603`). `ref` is the name the app gives a line, kept for a caller's use and not written. */
 export type Layer = "cut" | "score" | "engrave";
-/** The layers in the order they are written, with the colour a laser program sorts them by (red cuts, blue scores, black engraves: the usual convention) and the DXF colour number that goes with it. */
+/** The layers in the order they are written, with the colour a laser program sorts them by (red cuts, blue scores, black engraves: the usual convention) and the DXF colour number that goes with it.
+ * These are what the FILE says, read by other programs: they are not the interface's colours and are not in `shared/style.ts`, so a change of the app's look never changes a file (`dec_feature_dark_theme`). */
 const LAYERS: { name: Layer; svg: string; aci: number }[] = [
   { name: "cut", svg: "#ff0000", aci: 1 },
   { name: "score", svg: "#0000ff", aci: 5 },
   { name: "engrave", svg: "#000000", aci: 7 },
 ];
+/** The stroke of a file that has no layers: black, as it always was. */
+const NO_LAYER_STROKE = "#000000";
 /** Do any of the pieces say what they are for? (If none does the file has no layers, as before.) */
 export const hasLayers = (pieces: readonly Piece[]): boolean => pieces.some((p) => p.layer !== undefined);
 
@@ -119,7 +122,7 @@ export function svgText(pieces0: readonly Piece[], title: string, units: "mm" | 
   // with layers: a group for each, named for the layer (Inkscape reads the id as the layer's name with `inkscape:groupmode`) and drawn in its colour; without, one black group as before
   const body = hasLayers(pieces)
     ? LAYERS.flatMap((l) => { const ps = pieces.filter((p) => (p.layer ?? "cut") === l.name); return ps.length ? [`<g id="${l.name}" inkscape:groupmode="layer" inkscape:label="${l.name}" stroke="${l.svg}" ${stroke}>\n${elements(ps).join("\n")}\n</g>`] : []; }).join("\n")
-    : `<g stroke="#000000" ${stroke}>\n${elements(pieces).join("\n")}\n</g>`;
+    : `<g stroke="${NO_LAYER_STROKE}" ${stroke}>\n${elements(pieces).join("\n")}\n</g>`;
   const esc = title.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
   const ns = hasLayers(pieces) ? ` xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"` : "";
   return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg"${ns} width="${num(w)}${units === "in" ? "in" : "mm"}" height="${num(h)}${units === "in" ? "in" : "mm"}" viewBox="${num(x0)} ${num(y0)} ${num(w)} ${num(h)}">\n<title>${esc}</title>\n${body}\n</svg>\n`;

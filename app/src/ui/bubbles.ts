@@ -13,6 +13,7 @@ import { iconKey, iconSvg } from "./icons.ts";
 import { settings } from "../shared/settings.ts";
 import { placeBubbles, stackOffset } from "../interaction/bubbleplace.ts";
 import type { Memory } from "../interaction/bubbleplace.ts";
+import { C, FONT, alpha, mix } from "../shared/style.ts";
 
 const ink = settings.theme.sketch;
 
@@ -50,7 +51,7 @@ export interface Flash { t: number; victims: readonly string[]; culprits: readon
 
 export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
   const root = document.createElement("div");
-  root.style.cssText = `position:fixed;left:0;top:0;width:0;height:0;z-index:8;font:13px system-ui,sans-serif;color:${ink.bubbleInk};user-select:none;-webkit-user-select:none;touch-action:none`;
+  root.style.cssText = `position:fixed;left:0;top:0;width:0;height:0;z-index:8;font:13px ${FONT};color:${ink.bubbleInk};user-select:none;-webkit-user-select:none;touch-action:none`;
   host.appendChild(root);
   let over: Entry | null = null; // the bubble the pointer is over (a mouse only: a finger opens it with a tap)
   const entries = new Map<string, Entry>();
@@ -137,7 +138,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
   const cornerLock = (closed: boolean, colour: string): HTMLElement => {
     const b = document.createElement("span");
     b.innerHTML = iconSvg(closed ? "lock" : "unlock");
-    b.style.cssText = `position:absolute;right:-6px;top:-6px;width:13px;height:13px;border-radius:7px;background:#fff;display:flex;align-items:center;justify-content:center;color:${colour};pointer-events:none;box-shadow:0 0 0 1px ${colour}`;
+    b.style.cssText = `position:absolute;right:-6px;top:-6px;width:13px;height:13px;border-radius:7px;background:${C.paper};display:flex;align-items:center;justify-content:center;color:${colour};pointer-events:none;box-shadow:0 0 0 1px ${colour}`;
     const svg = b.firstElementChild as HTMLElement | null;
     if (svg) { svg.style.width = "9px"; svg.style.height = "9px"; }
     return b;
@@ -151,15 +152,15 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     if (!menu) return;
     const list = document.createElement("div");
     list.dataset.menu = "1";
-    list.style.cssText = "position:absolute;left:0;top:100%;margin-top:4px;display:flex;flex-direction:column;background:#fff;border:1px solid #cfd0d4;border-radius:10px;padding:4px;box-shadow:0 2px 8px rgba(0,0,0,.2);min-width:150px;z-index:9;cursor:default";
+    list.style.cssText = `position:absolute;left:0;top:100%;margin-top:4px;display:flex;flex-direction:column;background:${C.paper};border:1px solid ${C.line};border-radius:10px;padding:4px;box-shadow:0 2px 8px ${C.shade20};min-width:150px;z-index:9;cursor:default`;
     for (const ev of ["pointerdown", "click"]) list.addEventListener(ev, (x) => x.stopPropagation()); // (a press in the list neither drags the bubble nor presses it)
     for (const it of menu.items) {
       const item = document.createElement("div");
-      item.style.cssText = `display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;font:13px system-ui,sans-serif;white-space:nowrap;${it.enabled ? "cursor:pointer;color:#222" : "color:#999;cursor:default"}`;
+      item.style.cssText = `display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;font:13px ${FONT};white-space:nowrap;${it.enabled ? `cursor:pointer;color:${C.inkDeep}` : `color:${C.textOff};cursor:default`}`;
       item.innerHTML = `${iconSvg(it.icon)}<span>${it.label}</span>`;
       item.title = it.enabled ? "" : it.why ?? "";
       if (it.enabled) {
-        item.addEventListener("mouseenter", () => { item.style.background = "#eef7f7"; });
+        item.addEventListener("mouseenter", () => { item.style.background = C.menuHover; });
         item.addEventListener("mouseleave", () => { item.style.background = ""; });
         item.addEventListener("click", () => { closeMenu(); h.act(it.id, menu.part); });
       }
@@ -186,7 +187,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       const act = a.act;
       if (menuOf === e) menuOf = null; // (it is drawn again: its list is gone with what was in it)
       el.title = a.label;
-      el.style.cssText = bubbleCss(act.on ? "#2f6fe0" : act.amber ? ink.bubbleOffer : ink.bubbleBorder, `position:absolute;left:0;top:0;cursor:pointer;width:26px;padding:0;gap:0;justify-content:center${act.on ? ";background:#d6e8ff" : ""}`);
+      el.style.cssText = bubbleCss(act.on ? C.blue : act.amber ? ink.bubbleOffer : ink.bubbleBorder, `position:absolute;left:0;top:0;cursor:pointer;width:26px;padding:0;gap:0;justify-content:center${act.on ? `;background:${C.blueFill}` : ""}`);
       const ic = document.createElement("span");
       ic.innerHTML = iconSvg(act.icon);
       ic.style.cssText = "display:inline-flex";
@@ -277,7 +278,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     input.type = "text"; // (a sum, a decimal comma and a unit are read: 40,5 and 20*2 and 2in; anything else is refused in view, `in_2578`)
     input.inputMode = "decimal";
     input.value = a.formula ?? shownNumber(a); // (a dimension that follows a formula opens with the formula, `dec_named_parameters`)
-    input.style.cssText = "width:64px;field-sizing:content;min-width:64px;font:600 13px system-ui,sans-serif;border:none;outline:none;background:transparent;text-align:right" + (COARSE ? ";height:100%;min-height:36px" : "");
+    input.style.cssText = `width:64px;field-sizing:content;min-width:64px;font:600 13px ${FONT};border:none;outline:none;background:transparent;text-align:right` + (COARSE ? ";height:100%;min-height:36px" : "");
     num.replaceWith(input);
     input.focus();
     input.select();
@@ -291,11 +292,11 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       done = true;
       e.editing = false;
       const f = keep ? named(input.value) : null;
-      if (typeof f === "string") { done = false; e.editing = true; input.style.color = "#c0392b"; input.title = `${f} (a number, with mm cm m in after a length, or the name of a parameter or a formula of names)`; return; } // (a name nobody gave, a mistake in the formula: said where it is typed, and the box stays open)
+      if (typeof f === "string") { done = false; e.editing = true; input.style.color = C.danger; input.title = `${f} (a number, with mm cm m in after a length, or the name of a parameter or a formula of names)`; return; } // (a name nobody gave, a mistake in the formula: said where it is typed, and the box stays open)
       const v = typeof f === "number" ? f : typedSize(input.value, a.unit === "mm"); // (a plain number is in the number system in use; the model keeps millimetres)
-      if (keep && v === null) { done = false; e.editing = true; input.style.color = "#c0392b"; input.title = "not a number: use digits, a point or comma, + - * / and brackets, and mm cm m in"; return; } // (refused where it is typed: the box stays open, `in_2578`)
+      if (keep && v === null) { done = false; e.editing = true; input.style.color = C.danger; input.title = "not a number: use digits, a point or comma, + - * / and brackets, and mm cm m in"; return; } // (refused where it is typed: the box stays open, `in_2578`)
       const bad = keep && v !== null ? (a.unit === "deg" ? (v <= 0 || v >= 360 ? "an angle is above 0 and below 360 degrees" : null) : v < 0 || (v === 0 && !a.kind.startsWith("mate:")) ? "a size is above 0 (a number below 1 starts with 0, as 0.5)" : a.unit === "mm" && v > 0 && v < 0.01 ? "that is under 0.01 mm: a size that small cannot be told from none" : a.unit === "mm" && v > 1e6 ? "that is over a kilometre: type a size the model can show" : null) : null;
-      if (bad) { done = false; e.editing = true; input.style.color = "#c0392b"; input.title = bad; input.value = input.value; return; } // (said where it is typed, and the box stays open: it was ignored without a word, `constraints-05`, `-07`, `-10`, `in_2590`)
+      if (bad) { done = false; e.editing = true; input.style.color = C.danger; input.title = bad; input.value = input.value; return; } // (said where it is typed, and the box stays open: it was ignored without a word, `constraints-05`, `-07`, `-10`, `in_2590`)
       if (keep && typeof f === "number" && v !== null && v > 0) h.link!(a.relationId, input.value);
       else if (keep && v !== null && (v > 0 || (a.kind.startsWith("mate:") && v >= 0))) (a.relationId ? h.set(a.relationId, v) : h.measure(v, a.measureId));
       make(a, e); // back to showing the number (a refused change leaves the old one; an accepted one is redrawn with the new)
@@ -365,10 +366,10 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         e.off = next;
         // a refused change: what it would have broken goes mild red and fades back; what tried it shakes for a moment
         let dx = 0;
-        if (flash && flash.victims.includes(q.a.id)) { const k = 1 - flash.t; e.el.style.background = `rgb(255, ${Math.round(255 - 110 * k)}, ${Math.round(255 - 110 * k)})`; e.el.style.borderColor = `rgba(220, 70, 70, ${k})`; e.tinted = true; }
-        else if (flash?.popped?.includes(q.a.id)) { const k = 1 - flash.t; e.el.style.background = `rgb(255, ${Math.round(255 - 110 * k)}, ${Math.round(255 - 110 * k)})`; e.el.style.borderColor = `rgba(220, 70, 70, ${k})`; e.tinted = true; }
-        else if (flash?.green?.includes(q.a.id)) { const k = 1 - flash.t; e.el.style.background = `rgb(${Math.round(255 - 95 * k)}, 255, ${Math.round(255 - 95 * k)})`; e.el.style.borderColor = `rgba(50, 160, 90, ${k})`; e.tinted = true; }
-        else if (e.tinted) { e.el.style.background = "#fff"; e.el.style.borderColor = borderOf(q.a); e.tinted = false; }
+        if (flash && flash.victims.includes(q.a.id)) { const k = 1 - flash.t; e.el.style.background = mix("paper", "refusedFill", k); e.el.style.borderColor = alpha("refusedEdge", k); e.tinted = true; }
+        else if (flash?.popped?.includes(q.a.id)) { const k = 1 - flash.t; e.el.style.background = mix("paper", "refusedFill", k); e.el.style.borderColor = alpha("refusedEdge", k); e.tinted = true; }
+        else if (flash?.green?.includes(q.a.id)) { const k = 1 - flash.t; e.el.style.background = mix("paper", "heldFill", k); e.el.style.borderColor = alpha("heldEdge", k); e.tinted = true; }
+        else if (e.tinted) { e.el.style.background = C.paper; e.el.style.borderColor = borderOf(q.a); e.tinted = false; }
         if (flash && flash.culprits.includes(q.a.id)) { const phase = (flash.t * settings.flash.ms) / settings.flash.shakeMs; if (phase < 1) dx = Math.sin(phase * Math.PI * 6) * 7 * (1 - phase); }
         const pop = flash?.popped?.includes(q.a.id) ? flash.t : -1; // (the pop: it swells as it fades, and is gone with the flash)
         e.el.style.transform = `translate(${Math.round(q.x + next[0] + dx)}px, ${Math.round(q.y + next[1])}px)${pop >= 0 ? ` scale(${(1 + 0.7 * Math.sin(Math.min(1, pop * 2.5) * Math.PI / 2)).toFixed(3)})` : ""}`;

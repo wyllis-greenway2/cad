@@ -1,0 +1,234 @@
+// THE ONE PLACE for the interface's colours, its shadows and its type face (`dec_feature_dark_theme`, `in_2704`: "a normal unified style section that code references. Hardcoding values is always bad").
+// No other file in `app/src` and nothing in `app/index.html` types a colour: they name one from here. Each value is exactly what the file that used it held before (nothing looks different); two names share a value
+// only where the files held the same value for the same thing.
+//
+// How it is referred to:
+//   C.name     in anything that is CSS (a style string, a style sheet, `el.style.x = `): it is `var(--c-name)`, and the value comes from the custom properties that `ui/look.ts` sets on the page from this table
+//              (and that the build writes into `index.html`, `vite.config.ts`). A second theme would be a second table handed to `installStyle`: one place, and everything that is CSS follows at once.
+//              (What reads V, HEX or UNIT reads it when it draws or when the app starts, so those would be given the other table before the app starts. No second table exists: no theme is decided.)
+//   V.name     the value itself, where a CSS variable is not read: an SVG attribute (`fill="..."`), a canvas, a keyframe of `el.animate`, a picture made as text.
+//   HEX.name   the same colour as a number, for the 3D view (three.js). `settings.theme` (the 3D view's own object) takes its colours from here.
+//   UNIT.name  the 3D view's colours that are written as three fractions of one (they are not whole steps of 255, so they are kept as they were written).
+//   mix, alpha a colour between two of the table, or one of the table at a strength, for what fades.
+// This file is plain data (the `shared` layer has no browser in it).
+
+/** Every colour of the interface, by what it is for. */
+export const palette = {
+  // ---- surfaces ----
+  paper: "#fff", // the page, a window, a button, a bubble: what things are drawn on
+  fillPale: "#eef0f2", // a choice that is off, a pale button
+  fillPage: "#f4f5f7", // the Settings page, a word in a notice
+  fillStage: "#f6f7f8", // the little stage of the guide, and pale parts of its pictures
+  fillFieldStage: "#f6f7f9", // the picture row of a dialog's field
+  fillOff: "#f3f4f6", // a number box that cannot be typed in
+  rowHover: "#eef6f6", // a row of a window under the pointer
+  rowLit: "#dff1f0", // a row or a button that is on
+  menuHover: "#eef7f7", // a row of a bubble's menu under the pointer
+  // ---- ink (words and icons) ----
+  ink: "#2b2b2d", // the words and icons of the app; the sketch's dark dot
+  inkDeep: "#222", // the words of a button on a page or dialog
+  inkSoft: "#34363b", // the words in the guide's pictures
+  inkCard: "#2b2e33", // the words of a card of the guide
+  inkDrawing: "#33363d", // a drawing of a part or a path made as a picture
+  inkCursor: "#111", // the edge of the pointer drawn in the guide's pictures
+  onDark: "#fff", // words and icons on a dark pill or on a filled button
+  inkOnTeal: "#06312f", // words on the teal
+  textDim: "#555", // a small heading, a small note
+  textLabel: "#666", // a field's label in a dialog
+  textHint: "#777", // the hint under a setting
+  textOff: "#999", // a menu row that cannot be pressed
+  textMuted: "#6b6e75", // the second line of a row, a small label
+  textGuideLabel: "#6b6f76", // the small capitals of the guide
+  textStamp: "#5a5f66", // the build stamp in the corner
+  // ---- lines ----
+  line: "#cfd0d4", // the edge of a control, a box, a window
+  lineSoft: "#d6d7db", // the edge of a bubble, of the bottom bar
+  lineDashed: "#b9bac0", // the dashed edge of "Set a key"
+  lineSection: "#e1e2e6", // the edge of a section of Settings
+  lineStage: "#e4e5e8", // the edge of the guide's stage, the rule in a menu
+  rule: "#f0f1f3", // the rule between two rows of a panel
+  track: "#e1e3e6", // the track of the guide's slider
+  scrollThumb: "#c9cbd0", // a window's scroll bar
+  markLine: "#8a8f98", // the edge of a mark on the model
+  lockIdle: "#8a8c91", // a lock or a small button that is not on
+  bubbleArrow: "#8a8d94", // the arrow from a bubble to its spot
+  // ---- the teal (the app's own colour: selected, on, to be pressed) ----
+  teal: "#1ab8b3",
+  tealDeep: "#1d7f84", // a filled button that goes on, the edge of a chosen one
+  tealDark: "#1f7a7a", // a chosen card's edge, the points of a path
+  tealInk: "#0f8f8b", // teal words on white
+  tealHover: "#1a8f8b", // a lock that is on or pointed at
+  tealPressed: "#d6f2f1", // a pale button while it is pressed or breathing
+  tealPulse: "#bfe9e7", // the middle of a button's flash
+  tealWash: "#e8f8f7", // a key box that waits for a key
+  tealHoverFill: "#e8f7f6", // a round button under the pointer
+  tealChoiceFill: "#e8f4f4", // a chosen card
+  tealGlow0: "rgba(26,184,179,0)", // the ring of a flash, gone
+  tealGlow35: "rgba(26,184,179,.35)", // the ring of a flash
+  tealGlow45: "rgba(26,184,179,.45)", // the ring of a breath, of the ring's bubble the keyboard is on
+  tealBox: "rgba(26,184,179,.12)", // the inside of a drag select's rectangle
+  dropEdge: "#1aa59f", // the frame shown while a file is dragged over the page
+  dropFill: "rgba(26,165,159,.06)",
+  dropInk: "#0e6f6a",
+  // ---- what must be noticed ----
+  danger: "#c0392b", // a way out, a number that is wrong, a clash
+  dangerInk: "#b42318", // the words of a warning
+  dangerFill: "#fde8e8", // behind a warning, a box that is wrong
+  red: "#e5484d", // a red marking on the model (`ui/looks.ts`), the edge of a wrong box, a refusal's words
+  bubbleBroken: "#d33", // a bubble whose constraint is broken
+  previewCut: "#e03131", // a cut line of the toolpath preview, and its slider
+  refused: "#e46a6a", // what a refused change would have broken
+  refusedEdge: "rgb(220,70,70)", // a bubble's edge while it flashes as refused, fading
+  refusedFill: "rgb(255,145,145)", // and its inside at the start of the flash
+  markFillBad: "rgba(255,226,226,.96)", // a mark on the model that overlaps or bumps
+  amber: "#f2c14e", // what an offer would tie, a bubble on offer, the guide line of a hint
+  amberFill: "#ffe8b0", // an offer drawn in the guide's pictures
+  amberLine: "#e0a000",
+  amberInk: "#6b4a00",
+  amberRing: "#ffd166", // a right click drawn in the guide's pictures
+  corrected: "#f59e0b", // a figure whose number was just put right
+  badgeWarn: "#e8a317", // the count on a button, as a warning
+  warnFill: "#fff4e5", // a note in Settings that something clashes
+  warnInk: "#7a4b00",
+  green: "#3fae6a", // what already held; "Got it"
+  greenGlow0: "rgba(63,174,106,0)",
+  greenGlow70: "rgba(63,174,106,.7)",
+  greenGlow90: "rgba(63,174,106,.9)",
+  heldEdge: "rgb(50,160,90)", // a bubble's edge while it flashes as already held, fading
+  heldFill: "rgb(160,255,160)", // and its inside at the start of the flash
+  tickFlash: "#2fbf71", // the tick's flash: "this is there to press"
+  go: "#2b8a3e", // the motion bar's slider and its strong buttons
+  blue: "#2f6fe0", // a bubble's action that is on; the dark end of a helper handle's blue
+  blueFill: "#d6e8ff",
+  bluePale: "#9cc4ff", // the pale end of a helper handle's blue
+  copies: "#4f8cf0", // the copies an open repeat would make
+  infoFill: "#eef2fb", // a plain note in a panel
+  infoInk: "#2b3a67",
+  suggestFill: "#e6f6f5", // a suggestion in a panel
+  suggestInk: "#0b6b67",
+  presetFill: "#eef7f6", // what a preset of Settings set
+  presetInk: "#1d4e4b",
+  // ---- dark pills (over the view) ----
+  pill: "rgba(32,34,38,.92)", // the dark pill of a chip, a notice's arrow
+  pillTip: "rgba(32,34,38,.95)", // a tip
+  pillLabel: "rgba(32,34,38,.82)", // the label of a stand-in
+  bar: "rgba(34,37,41,.92)", // the motion bar
+  barStrong: "rgba(34,37,41,.95)",
+  cursorChip: "rgba(52,54,59,.92)", // the icon that goes with the pointer
+  noticeDark: "#1a2b2b", // a short dark notice
+  choiceOffDark: "rgba(255,255,255,.16)", // a choice that is off, on a dark pill
+  buttonOnDark: "rgba(255,255,255,.14)", // a round button on a dark pill
+  barButtonLine: "rgba(255,255,255,.45)", // the edge of a button on the motion bar
+  barInputLine: "rgba(255,255,255,.3)", // the edge of a number box on it
+  // ---- small things over the model ----
+  orbDot: "rgba(60,62,68,.55)", // the dot at the junction of the axes
+  orbDotLine: "rgba(255,255,255,.7)",
+  markFill: "rgba(255,255,255,.92)", // a mark on the model
+  halo: "rgba(255,255,255,.85)", // the pale ring round the crosshair, the inside of the touch cursor's ring
+  crosshair: "rgba(43,43,45,.75)",
+  ringVeil: "rgba(244,245,247,.62)", // the page behind the ring of tools
+  paperClear: "rgba(255,255,255,0)", // the paper, gone: the top of a fade over a list's end
+  learnPanel: "rgba(255,255,255,.94)", // the guide's own record, shown for a developer
+  partDropped: "#8d9097", // a piece of a cut that is not kept
+  // ---- shade (shadows) ----
+  shade08: "rgba(0,0,0,.08)",
+  shade10: "rgba(0,0,0,.10)",
+  shade12: "rgba(0,0,0,.12)",
+  shade14: "rgba(0,0,0,.14)",
+  shade15: "rgba(0,0,0,.15)",
+  shade18: "rgba(0,0,0,.18)",
+  shade20: "rgba(0,0,0,.2)",
+  shade25: "rgba(0,0,0,.25)",
+  shade30: "rgba(0,0,0,.3)",
+  shade35: "rgba(0,0,0,.35)",
+  // ---- the guide's pictures (drawings of the app, in the app's colours where it has them) ----
+  demoDim: "rgba(43,43,45,.28)", // the faint axes of a stage
+  demoPane: "rgba(255,255,255,.1)", // a world plane on a stage
+  demoBody: "#b9bcc4", // a body
+  demoBodyTop: "#d9dbe0", // its top
+  demoCard: "#f5f6f7", // a row or a tab of a drawn window
+  demoCardLine: "#e1e2e5",
+  demoLit: "#e3f3f2", // a drawn button that is lit
+  demoKey: "#f4f4f6", // a drawn key
+  demoDrawn: "#d9962b", // a line just drawn
+  // ---- the 3D view (`settings.theme` takes these) ----
+  body: "#c9c9cd", // a body
+  edge: "#2a2a2d", // a body's edges, a wireframe preview, a fully defined sketch
+  seeThrough: "#14161a", // the see-through look (`ui/looks.ts`)
+  black: "#000000", // the dark of the studio a body's sheen reflects
+  light: "#ffffff", // the lights
+  sectionLine: "#7a8696", // the outline of a cross section plane
+  markScore: "#2f6fdd", // a line marked score
+  markEngrave: "#d9822b", // a line marked engrave
+  previewTravel: "#9aa0a6", // a travel move of the toolpath preview
+  previewSheet: "#4b5563", // the edge of the sheet in it
+  underDefined: "#3a6fb0", // an open sketch that is not fully defined (the detailed display)
+  note: "#55575c", // the lines that go with a mark
+} as const;
+export type ColorName = keyof typeof palette;
+export type Palette = Record<ColorName, string>;
+
+/** The 3D view's colours that are written as fractions of one (red, green, blue), kept exactly as they were written. */
+export const UNIT = {
+  teal: [0.1, 0.72, 0.7], // THE teal of what is selected or pointed at in the view (`in_075`); the page's `teal` is its nearest whole value
+  axis: [0.17, 0.17, 0.19], // charcoal, like a pencil
+  sheet: [0.5, 0.51, 0.54], // a pane's fill
+  pane: [0.55, 0.58, 0.64], // the little pane of a world plane that is off
+  grid: [0.62, 0.63, 0.67],
+  ringGrey: [0.8, 0.8, 0.82], // what the teal of a selected ring is laid over (`ui/view/highlight.ts`)
+} as const satisfies Record<string, readonly [number, number, number]>;
+
+/** The one type face. */
+export const FONT = "system-ui,sans-serif";
+
+const cssName = (name: string): string => `--c-${name.replace(/[A-Z0-9]+/g, (m) => `-${m.toLowerCase()}`)}`;
+const names = Object.keys(palette) as ColorName[];
+/** The value itself (an SVG attribute, a canvas, a keyframe). */
+export const V: Palette = palette;
+/** The colour for CSS: a reference to the page's custom property of that name. */
+export const C: Palette = Object.fromEntries(names.map((n) => [n, `var(${cssName(n)})`])) as Palette;
+
+/** Red, green, blue (0 to 255) and strength (0 to 1) of a colour of the table. */
+export function parts(value: string): [number, number, number, number] {
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value)?.[1];
+  if (hex) {
+    const full = hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex;
+    return [parseInt(full.slice(0, 2), 16), parseInt(full.slice(2, 4), 16), parseInt(full.slice(4, 6), 16), 1];
+  }
+  const m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/.exec(value);
+  if (!m) throw new Error(`not a colour of the style table: ${value}`);
+  return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])];
+}
+/** The colour as a number (0xrrggbb), for the 3D view. */
+export const HEX: Record<ColorName, number> = Object.fromEntries(names.map((n) => { const [r, g, b] = parts(palette[n]); return [n, (r << 16) | (g << 8) | b]; })) as Record<ColorName, number>;
+/** A colour of the table at a strength of its own (0 to 1): what fades in or out. */
+export function alpha(name: ColorName, strength: number, table: Palette = palette): string {
+  const [r, g, b] = parts(table[name]);
+  return `rgba(${r},${g},${b},${strength})`;
+}
+/** The colour `k` of the way from one of the table to another (0: the first, 1: the second). */
+export function mix(from: ColorName, to: ColorName, k: number, table: Palette = palette): string {
+  const a = parts(table[from]), b = parts(table[to]);
+  return `rgb(${[0, 1, 2].map((i) => Math.round(a[i]! + (b[i]! - a[i]!) * k)).join(",")})`;
+}
+
+/** The shadows that more than one thing has, each made of a shade of the table. */
+export const SHADOW = {
+  control: `0 2px 8px ${C.shade10}`, // a button that stands on the view
+  frame: `0 6px 24px ${C.shade14}`, // a window that an icon opens, a card
+  button: `0 1px 6px ${C.shade14}`, // a round button
+  bubble: `0 1px 6px ${C.shade12}`, // a number's bubble
+  knob: `0 1px 4px ${C.shade25}`, // a small knob or chip
+  guide: `0 2px 8px ${C.shade14}`, // the guide's tag and bar
+} as const;
+
+/** The custom properties of a table, name and value (`--c-paper`, `#fff`), and the type face (`--font`). */
+export function styleProperties(table: Palette = palette): [string, string][] {
+  return [...names.map((n): [string, string] => [cssName(n), table[n]]), ["--font", FONT]];
+}
+/** The same as CSS declarations (`--c-paper:#fff;...`): what `:root` is given in `index.html`. */
+export function cssVariables(table: Palette = palette): string {
+  return styleProperties(table).map(([name, value]) => `${name}:${value}`).join(";");
+}
+/** The name of a colour's custom property (`--c-paper`). */
+export const cssVariable = (name: ColorName): string => cssName(name);

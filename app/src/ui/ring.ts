@@ -3,6 +3,7 @@
 // that closes them again); the rings are all the same size and share a centre. It displays what the interaction layer says and reports which was chosen.
 import { iconKey } from "./icons.ts";
 import { roundButton, COARSE, TOUCH_MIN } from "./look.ts";
+import { C as COLOR } from "../shared/style.ts"; // (`C` is the ring's centre in this file)
 
 export interface RingItem { id: string; label: string; icon: string; enabled: boolean; why: string | null; dim?: boolean; children?: RingItem[] }
 const SIZE = COARSE ? TOUCH_MIN : 36;
@@ -20,7 +21,7 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
   root.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;display:none;z-index:1010;user-select:none;-webkit-user-select:none";
   // while the ring is open everything behind it is faded, so nothing competes with it; it stands above every other layer of the page (`in_2681`)
   const scrim = document.createElement("div");
-  scrim.style.cssText = "position:fixed;inset:0;display:none;z-index:1009;background:rgba(244,245,247,.62);pointer-events:none";
+  scrim.style.cssText = `position:fixed;inset:0;display:none;z-index:1009;background:${COLOR.ringVeil};pointer-events:none`;
   host.appendChild(scrim);
   host.appendChild(root);
   root.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -40,8 +41,8 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
       const a = acts.get(b);
       const on = i === k;
       b.style.transform = on ? "scale(1.22)" : "scale(1)";
-      b.style.boxShadow = on ? "0 0 0 3px rgba(26,184,179,.45)" : "";
-      if (a?.live) b.style.borderColor = on ? (a.id === "back" ? "#c0392b" : "#1ab8b3") : a.id === "back" ? "#c0392b" : "#d6d7db";
+      b.style.boxShadow = on ? `0 0 0 3px ${COLOR.tealGlow45}` : "";
+      if (a?.live) b.style.borderColor = on ? (a.id === "back" ? COLOR.danger : COLOR.teal) : a.id === "back" ? COLOR.danger : COLOR.lineSoft;
     });
   };
   const pos = (a: number) => { const r = C.R; return { left: Math.round(C.x + Math.cos(a) * r - SIZE / 2), top: Math.round(C.y + Math.sin(a) * r - SIZE / 2) }; };

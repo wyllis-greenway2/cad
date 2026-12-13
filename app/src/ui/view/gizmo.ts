@@ -7,6 +7,7 @@ import type { Handle } from "../../interaction/gizmo.ts";
 import type { Pen } from "./pen.ts";
 import { clearGroup, sphereAt, rgb } from "./pen.ts";
 import { TEAL } from "./highlight.ts";
+import { HEX } from "../../shared/style.ts";
 
 export interface GizmoView { handles: Handle[]; hover: string | null; active: string | null; /** the ring of the axis a turn is set up about: shown in the selected blue before anything is dragged */ chosen?: string | null; /** the arrows chosen with Shift for a free drag along only those axes (`in_299`) */ locked?: string[]; /** the handle that pulses blue (`in_421`) */ pulse?: string }
 
@@ -38,7 +39,7 @@ function buildGizmoLines(group: THREE.Group, g: GizmoView | null, unit: number, 
     if (h.kind === "orb") {
       if (h.id === g.pulse) { // the sphere being oriented breathes blue (`in_421`)
         const k = 0.5 + 0.5 * Math.sin(performance.now() / 260);
-        const blue = new THREE.Color(0x2f6fe0).lerp(new THREE.Color(0x9cc4ff), k).getHex();
+        const blue = new THREE.Color(HEX.blue).lerp(new THREE.Color(HEX.bluePale), k).getHex();
         group.add(sphereAt(pts[0]!, unit * 0.01 * settings.gizmo.headScale * (1.25 + 0.25 * k), blue));
         continue;
       }

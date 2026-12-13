@@ -1,13 +1,24 @@
 // One look for the small controls that sit over the view (`in_300`): a dark pill, and choices in it that are teal when on and pale when off. The Similar chip, the join / separate chip of Combine and the group chip are all made of these.
 import { iconSvg } from "./icons.ts";
 import { settings } from "../shared/settings.ts";
+import { C, FONT, SHADOW, V, styleProperties } from "../shared/style.ts";
+import type { Palette } from "../shared/style.ts";
+/**
+ * The page is given the colours of a table (`shared/style.ts`, the one place for them, `dec_feature_dark_theme`, `in_2704`): each becomes a custom property on the page (`--c-paper`, ...), which is what every `C.name` in a style
+ * refers to. Done once when this file is loaded, with the app's one table; another table handed in here is all a second theme would take for everything that is CSS (nothing in the app does that: no theme is offered).
+ */
+export function installStyle(table: Palette = V, root: { style: { setProperty(name: string, value: string): void } } | undefined = typeof document === "undefined" ? undefined : document.documentElement): void {
+  if (!root?.style?.setProperty) return;
+  for (const [name, value] of styleProperties(table)) root.style.setProperty(name, value);
+}
+installStyle();
 /** A finger is the pointer (a phone or a tablet): what is pressed is at least 44 px across (`touch-hit-targets-too-small`). */
 export const COARSE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 export const TOUCH_MIN = 44;
 /** The dark pill that holds a label and its choices. */
-export const PILL = `position:fixed;z-index:7;display:none;align-items:center;gap:8px;height:${COARSE ? TOUCH_MIN : 36}px;padding:0 12px;border-radius:${COARSE ? TOUCH_MIN / 2 : 18}px;background:rgba(32,34,38,.92);color:#fff;font:13px system-ui,sans-serif;white-space:nowrap;user-select:none;-webkit-user-select:none;touch-action:manipulation`;
+export const PILL = `position:fixed;z-index:7;display:none;align-items:center;gap:8px;height:${COARSE ? TOUCH_MIN : 36}px;padding:0 12px;border-radius:${COARSE ? TOUCH_MIN / 2 : 18}px;background:${C.pill};color:${C.onDark};font:13px ${FONT};white-space:nowrap;user-select:none;-webkit-user-select:none;touch-action:manipulation`;
 /** One choice in a pill: teal when on, pale when off. */
-const choiceCss = (on: boolean, live = true, focus = false, light = false): string => `${focus ? `outline:2px solid ${light ? "#2b2b2d" : "#fff"};outline-offset:1px;` : ""}display:inline-flex;align-items:center;gap:3px;cursor:${live ? "pointer" : "default"};padding:${COARSE && live ? "11px 12px" : "3px 8px"};border-radius:12px;opacity:${live ? 1 : 0.45};background:${on ? "#1ab8b3" : light ? "#eef0f2" : "rgba(255,255,255,.16)"};color:${on ? "#06312f" : light ? "#2b2b2d" : "#fff"}`;
+const choiceCss = (on: boolean, live = true, focus = false, light = false): string => `${focus ? `outline:2px solid ${light ? C.ink : C.onDark};outline-offset:1px;` : ""}display:inline-flex;align-items:center;gap:3px;cursor:${live ? "pointer" : "default"};padding:${COARSE && live ? "11px 12px" : "3px 8px"};border-radius:12px;opacity:${live ? 1 : 0.45};background:${on ? C.teal : light ? C.fillPale : C.choiceOffDark};color:${on ? C.inkOnTeal : light ? C.ink : C.onDark}`;
 /** A pill that is a row of choices: `onPick` is told which was clicked. Taps and presses on it do not reach the view. */
 export function choiceRow(parent: HTMLElement, choices: { id: string; text: string; title: string; on: boolean; live?: boolean; /** the one the keyboard is on (Tab, `in_664`) */ focus?: boolean }[], onPick: (id: string) => void, light = false): void {
   parent.replaceChildren(...choices.map((c) => {
@@ -26,10 +37,10 @@ export function choiceRow(parent: HTMLElement, choices: { id: string; text: stri
 /** How a round button reads: `light` on the view (white), `dark` on a dark pill, `danger` for a way out (red), `accent` for a mark that is not pressed (teal edge). */
 export type Tone = "light" | "dark" | "danger" | "accent";
 const TONE: Record<Tone, { bg: string; border: string; color: string }> = {
-  light: { bg: "#fff", border: "#d6d7db", color: "#2b2b2d" },
-  dark: { bg: "rgba(255,255,255,.14)", border: "transparent", color: "inherit" },
-  danger: { bg: "#fff", border: "#c0392b", color: "#c0392b" },
-  accent: { bg: "#fff", border: "#1ab8b3", color: "#2b2b2d" },
+  light: { bg: C.paper, border: C.lineSoft, color: C.ink },
+  dark: { bg: C.buttonOnDark, border: "transparent", color: "inherit" },
+  danger: { bg: C.paper, border: C.danger, color: C.danger },
+  accent: { bg: C.paper, border: C.teal, color: C.ink },
 };
 /** A round button with an icon: the one look of every round control (the ring's bubbles, the suggestions, the sheet's controls, the mode switch, the bar's check and cross). It draws; `onPress` makes it press. A button that is not `live` is faded and does nothing. */
 export function roundButton(o: { icon?: string; size?: number; tone?: Tone; title?: string; live?: boolean; /** a darker edge, for a control that stands on the model */ edge?: string; /** a mark that is shown, not pressed: keeps its size under a finger */ mark?: boolean }): HTMLDivElement {
@@ -41,9 +52,9 @@ export function roundButton(o: { icon?: string; size?: number; tone?: Tone; titl
   if (o.icon) b.innerHTML = iconSvg(o.icon);
   if (o.title) b.title = o.title;
   const edge = o.edge ?? t.border;
-  b.style.cssText = `box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:none;width:${size}px;height:${size}px;border-radius:50%;background:${t.bg};border:1px solid ${edge};color:${t.color};cursor:${live ? "pointer" : "default"};opacity:${live ? 1 : 0.38};user-select:none;-webkit-user-select:none;touch-action:manipulation${tone === "dark" ? "" : ";box-shadow:0 1px 6px rgba(0,0,0,.14)"}`;
+  b.style.cssText = `box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:none;width:${size}px;height:${size}px;border-radius:50%;background:${t.bg};border:1px solid ${edge};color:${t.color};cursor:${live ? "pointer" : "default"};opacity:${live ? 1 : 0.38};user-select:none;-webkit-user-select:none;touch-action:manipulation${tone === "dark" ? "" : `;box-shadow:${SHADOW.button}`}`;
   if (live && tone === "light") { // (pointing at one lights its edge, the same everywhere)
-    b.addEventListener("pointerenter", () => { b.style.borderColor = "#1ab8b3"; b.style.background = "#e8f7f6"; });
+    b.addEventListener("pointerenter", () => { b.style.borderColor = C.teal; b.style.background = C.tealHoverFill; });
     b.addEventListener("pointerleave", () => { b.style.borderColor = edge; b.style.background = t.bg; });
   }
   return b;
@@ -54,13 +65,13 @@ export function onPress(el: HTMLElement, fn: () => void): void {
   el.addEventListener("click", (e) => { e.stopPropagation(); fn(); });
 }
 /** The white pill that carries a number (a constraint's bubble, a typed number, a mate): its height, its edge `border`, its shadow and its type; `extra` is the rest (where it stands, what it does). */
-export const bubbleCss = (border: string = settings.theme.sketch.bubbleBorder, extra = ""): string => `display:flex;align-items:center;gap:3px;height:${COARSE ? 40 : 26}px;box-sizing:border-box;padding:0 ${COARSE ? 10 : 7}px;border-radius:${COARSE ? 20 : 13}px;background:#fff;border:1px solid ${border};box-shadow:0 1px 6px rgba(0,0,0,.12);font:13px system-ui,sans-serif;color:#2b2b2d;white-space:nowrap;${extra}`;
+export const bubbleCss = (border: string = settings.theme.sketch.bubbleBorder, extra = ""): string => `display:flex;align-items:center;gap:3px;height:${COARSE ? 40 : 26}px;box-sizing:border-box;padding:0 ${COARSE ? 10 : 7}px;border-radius:${COARSE ? 20 : 13}px;background:${C.paper};border:1px solid ${border};box-shadow:${SHADOW.bubble};font:13px ${FONT};color:${C.ink};white-space:nowrap;${extra}`;
 /** A button with words, for pages and dialogs (not over the view): plain, `primary` (filled teal: what goes on) or `on` (a choice that is chosen). */
 export function textButton(label: string, o: { tone?: "plain" | "primary"; on?: boolean; click?: () => void } = {}): HTMLButtonElement {
   const fill = o.tone === "primary" || o.on;
   const b = document.createElement("button");
   b.textContent = label;
-  b.style.cssText = `padding:9px 16px;border-radius:8px;border:1px solid ${fill ? "#1d7f84" : "#cfd0d4"};background:${fill ? (o.tone === "primary" ? "#1d7f84" : "#1ab8b3") : "#fff"};color:${fill ? "#fff" : "#222"};font:inherit;cursor:pointer;min-height:40px`;
+  b.style.cssText = `padding:9px 16px;border-radius:8px;border:1px solid ${fill ? C.tealDeep : C.line};background:${fill ? (o.tone === "primary" ? C.tealDeep : C.teal) : C.paper};color:${fill ? C.onDark : C.inkDeep};font:inherit;cursor:pointer;min-height:40px`;
   if (o.click) b.addEventListener("click", o.click);
   return b;
 }
@@ -73,10 +84,10 @@ export function guardOpenClicks(el: HTMLElement, ms = 450): () => void {
 
 // THE ONE LOOK OF A WINDOW THAT AN ICON OPENS (`in_2000`): the ⋯ list and the History list are the same box with the same rows. The box stands where its icon stood, so the icon is its corner and
 // turns into the cross that closes it; it grows out of that corner.
-export const WINDOW = "background:#fff;border:1px solid #cfd0d4;border-radius:20px;box-shadow:0 6px 24px rgba(0,0,0,.14);padding:4px;font:14px system-ui,sans-serif;color:#2b2b2d"; // (every corner as round as the icon it comes out of, `in_2002`)
+export const WINDOW = `background:${C.paper};border:1px solid ${C.line};border-radius:20px;box-shadow:${SHADOW.frame};padding:4px;font:14px ${FONT};color:${C.ink}`; // (every corner as round as the icon it comes out of, `in_2002`)
 export const WINDOW_ROW = "padding:11px 14px;border-radius:7px;min-height:22px"; // (tap targets of about 44 px)
-export const ROW_HOVER = "#eef6f6";
-export const ROW_LIT = "#dff1f0";
+export const ROW_HOVER = C.rowHover;
+export const ROW_LIT = C.rowLit;
 /** where the icons that open a window stand, and their size: the window's corner is the icon's */
 export const ICON_AT = { top: 12, side: 12, size: 40 };
 const moving = new WeakMap<HTMLElement, Animation>();
@@ -105,7 +116,7 @@ export function windowScroll(el: HTMLElement): void {
   if (document.getElementById("cad-window-style")) return;
   const st = document.createElement("style");
   st.id = "cad-window-style";
-  st.textContent = ".cad-window::-webkit-scrollbar{width:10px}.cad-window::-webkit-scrollbar-track{background:transparent;margin:20px 0}.cad-window::-webkit-scrollbar-thumb{background:#c9cbd0;border-radius:5px;border:3px solid #fff}.cad-window::-webkit-scrollbar-button{display:none}@supports not selector(::-webkit-scrollbar){.cad-window{scrollbar-width:thin;scrollbar-color:#c9cbd0 transparent}}";
+  st.textContent = `.cad-window::-webkit-scrollbar{width:10px}.cad-window::-webkit-scrollbar-track{background:transparent;margin:20px 0}.cad-window::-webkit-scrollbar-thumb{background:${C.scrollThumb};border-radius:5px;border:3px solid ${C.paper}}.cad-window::-webkit-scrollbar-button{display:none}@supports not selector(::-webkit-scrollbar){.cad-window{scrollbar-width:thin;scrollbar-color:${C.scrollThumb} transparent}}`;
   document.head.appendChild(st);
 }
 

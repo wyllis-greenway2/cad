@@ -4,6 +4,7 @@ import { settings, type Env, type WorldAnim } from "../interaction/api.ts";
 import type { Shape } from "./guide.ts";
 import { iconKey, iconSvg } from "./icons.ts";
 import type { RingItem } from "./ring.ts";
+import { FONT, V } from "../shared/style.ts";
 
 type P2 = readonly [number, number];
 export interface WorldFrame {
@@ -26,9 +27,9 @@ const BLUE = settings.learn.blue,
   f1 = (x: number) => Math.round(x * 10) / 10;
 
 const cursor = (x: number, y: number, down: boolean): string =>
-  `<g transform="translate(${f1(x)} ${f1(y)}) scale(${down ? 0.92 : 1})"><path d="M0 0 L0 17 L4.6 12.8 L7.8 20 L10.6 18.8 L7.4 11.8 L13 11.6 Z" fill="#fff" stroke="#111" stroke-width="1.1" stroke-linejoin="round"/></g>`;
+  `<g transform="translate(${f1(x)} ${f1(y)}) scale(${down ? 0.92 : 1})"><path d="M0 0 L0 17 L4.6 12.8 L7.8 20 L10.6 18.8 L7.4 11.8 L13 11.6 Z" fill="${V.paper}" stroke="${V.inkCursor}" stroke-width="1.1" stroke-linejoin="round"/></g>`;
 const ripple = (x: number, y: number, k: number, right = false): string =>
-  k > 0 && k < 1 ? `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(6 + 26 * k)}" fill="none" stroke="${right ? "#ffd166" : BLUE}" stroke-width="3" opacity="${f1(1 - k)}"/>` : "";
+  k > 0 && k < 1 ? `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(6 + 26 * k)}" fill="none" stroke="${right ? V.amberRing : BLUE}" stroke-width="3" opacity="${f1(1 - k)}"/>` : "";
 const trail = (pts: readonly P2[]): string =>
   pts.length > 1 ? `<path d="M${pts.map((p) => `${f1(p[0])} ${f1(p[1])}`).join("L")}" fill="none" stroke="${BLUE}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".55"/>` : "";
 const head = (a: P2, b: P2): string => {
@@ -65,14 +66,14 @@ const firstLine = (shapes: readonly Shape[]): readonly P2[] | null => {
   return null;
 };
 
-const INK = "#2b2b2d", // (the app's sketch ink: `theme.sketch.dot` and the pencil of the axes)
-  NOTE = "#55575c"; // (`theme.sketch.note`: the lines that go with a mark)
+const INK = V.ink, // (the app's sketch ink: `theme.sketch.dot` and the pencil of the axes)
+  NOTE = V.note; // (`theme.sketch.note`: the lines that go with a mark)
 const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
 const SK = settings.theme.sketch;
 
 /** the app's own number bubble (`bubbleCss` in `ui/look.ts`: a white pill with a thin grey edge), in SVG */
 const bubble = (x: number, y: number, text: string): string =>
-  `<g transform="translate(${f1(x)} ${f1(y)})"><rect x="0" y="-13" width="${f1(text.length * 7.4 + 16)}" height="26" rx="13" fill="#fff" stroke="${SK.bubbleBorder}"/><text x="8" y="5" font-size="12.5" font-weight="600" fill="${SK.bubbleInk}" font-family="system-ui,sans-serif">${text}</text></g>`;
+  `<g transform="translate(${f1(x)} ${f1(y)})"><rect x="0" y="-13" width="${f1(text.length * 7.4 + 16)}" height="26" rx="13" fill="${V.paper}" stroke="${SK.bubbleBorder}"/><text x="8" y="5" font-size="12.5" font-weight="600" fill="${SK.bubbleInk}" font-family="${FONT}">${text}</text></g>`;
 
 type Hand = { at: P2; /** the button or finger is down */ down: boolean; /** how long it has been down: 0 at the press to 1 a moment later (the press pops, then settles, as a ring fades) */ press?: number; /** how far a drag or slide has gone (0 to 1) */ k: number };
 /** the little picture of what is in the hand, drawn in the world beside the gesture: a mouse with the button that is down lit, or a trackpad with the fingers on it */
@@ -91,22 +92,22 @@ function device(env: Env, a: WorldAnim, h: Hand, t: number): string {
     // fingers (a rounded finger lying on the pad, its contact spot lit blue where it touches; the contact swells as it lands), and for a pan the Alt key held under the pad (`in_2640`)
     const swell = h.down ? 1 + 0.45 * (1 - ease(h.press ?? 1)) : 1,
       lit = h.down || pinch || a.kind === "pan",
-      finger = (dx: number, dy: number): string => `<rect x="${f1(dx - 7)}" y="${f1(dy - 5)}" width="14" height="40" rx="7" fill="#f4f4f6" fill-opacity=".92" stroke="${INK}" stroke-width="1.3"/><ellipse cx="${f1(dx)}" cy="${f1(dy)}" rx="${f1(5.5 * swell)}" ry="${f1(6.5 * swell)}" fill="${BLUE}" fill-opacity="${lit ? 0.9 : 0.4}" stroke="${BLUE}"/>`,
-      space = a.kind === "pan" ? `<g transform="translate(6 60)"><rect width="60" height="20" rx="6" fill="${BLUE}" stroke="${BLUE}"/><text x="30" y="14" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">Alt</text></g>` : "";
-    return `<g transform="translate(${f1(x)} ${f1(y)}) scale(.8)"><rect x="0" y="0" width="72" height="52" rx="9" fill="#fff" ${ink}/>${dots.map(([dx, dy]) => finger(dx!, dy!)).join("")}${h.down && (a.kind === "click" || a.kind === "circle" || a.kind === "rightclick" || a.kind === "ring") ? `<circle cx="${f1(dots[0]![0]!)}" cy="${f1(dots[0]![1]!)}" r="13" fill="none" stroke="${BLUE}" stroke-width="2"/>` : ""}${space}</g>`;
+      finger = (dx: number, dy: number): string => `<rect x="${f1(dx - 7)}" y="${f1(dy - 5)}" width="14" height="40" rx="7" fill="${V.demoKey}" fill-opacity=".92" stroke="${INK}" stroke-width="1.3"/><ellipse cx="${f1(dx)}" cy="${f1(dy)}" rx="${f1(5.5 * swell)}" ry="${f1(6.5 * swell)}" fill="${BLUE}" fill-opacity="${lit ? 0.9 : 0.4}" stroke="${BLUE}"/>`,
+      space = a.kind === "pan" ? `<g transform="translate(6 60)"><rect width="60" height="20" rx="6" fill="${BLUE}" stroke="${BLUE}"/><text x="30" y="14" text-anchor="middle" font-size="11.5" font-weight="700" fill="${V.paper}" font-family="${FONT}">Alt</text></g>` : "";
+    return `<g transform="translate(${f1(x)} ${f1(y)}) scale(.8)"><rect x="0" y="0" width="72" height="52" rx="9" fill="${V.paper}" ${ink}/>${dots.map(([dx, dy]) => finger(dx!, dy!)).join("")}${h.down && (a.kind === "click" || a.kind === "circle" || a.kind === "rightclick" || a.kind === "ring") ? `<circle cx="${f1(dots[0]![0]!)}" cy="${f1(dots[0]![1]!)}" r="13" fill="none" stroke="${BLUE}" stroke-width="2"/>` : ""}${space}</g>`;
   }
   // a mouse
   const btn = a.kind === "pan" ? "middle" : a.kind === "rightclick" || a.kind === "ring" ? "right" : "left",
-    lit = (b: string) => (h.down && btn === b ? BLUE : "#fff"),
+    lit = (b: string) => (h.down && btn === b ? BLUE : V.paper),
     wheel = a.kind === "zoom";
   // the button that is pressed jumps (a size over the usual that settles back) with a blue ring that grows and fades (`in_2631`)
   const e = h.down ? ease(h.press ?? 1) : 1,
     pop = 1 + 0.45 * (1 - e),
     ringAt = (cx: number, cy: number) => (h.down ? `<circle cx="${cx}" cy="${cy}" r="${f1(9 + 24 * e)}" fill="none" stroke="${BLUE}" stroke-width="3" opacity="${f1(1 - e)}"/>` : ""),
     jump = (name: string, cx: number, cy: number, inner: string) => (h.down && btn === name ? `<g transform="translate(${cx} ${cy}) scale(${f1(pop)}) translate(${-cx} ${-cy})">${inner}</g>${ringAt(cx, cy)}` : inner);
-  return `<g transform="translate(${f1(x)} ${f1(y)}) scale(.8)"><rect x="0" y="0" width="38" height="58" rx="19" fill="#fff" ${ink}/>
+  return `<g transform="translate(${f1(x)} ${f1(y)}) scale(.8)"><rect x="0" y="0" width="38" height="58" rx="19" fill="${V.paper}" ${ink}/>
     ${jump("left", 10, 11, `<path d="M18.4 1V22H1V19A18 18 0 0 1 18.4 1Z" fill="${lit("left")}" stroke="${INK}" stroke-width="1.2"/>`)}${jump("right", 28, 11, `<path d="M19.6 1V22H37V19A18 18 0 0 0 19.6 1Z" fill="${lit("right")}" stroke="${INK}" stroke-width="1.2"/>`)}
-    ${jump("middle", 19, 12.5, `<rect x="15.5" y="6" width="7" height="13" rx="3.5" fill="${wheel || (h.down && btn === "middle") ? BLUE : "#fff"}" stroke="${INK}" stroke-width="1.2"/>`)}
+    ${jump("middle", 19, 12.5, `<rect x="15.5" y="6" width="7" height="13" rx="3.5" fill="${wheel || (h.down && btn === "middle") ? BLUE : V.paper}" stroke="${INK}" stroke-width="1.2"/>`)}
     ${wheel ? `<path d="M19 -6 l-5 6 M19 -6 l5 6 M19 64 l-5 -6 M19 64 l5 -6" stroke="${BLUE}" stroke-width="2.4" stroke-linecap="round" opacity="${f1(0.5 + 0.5 * Math.sin(t * Math.PI * 4))}"/>` : ""}</g>`;
 }
 
@@ -164,7 +165,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         p: P2 = [lerp(from[0], to[0], k), lerp(from[1], to[1], k)],
         down = t > 0.55 && t < 0.66,
         gone = ease(prog(t, 0.62, 0.8)),
-        tool = a.drop && gone < 1 ? `<g opacity="${f1(1 - gone)}" transform="translate(${f1(p[0] + 20)} ${f1(p[1] + 20)}) scale(${f1(1 - 0.4 * gone)})"><circle r="15" fill="#fff" stroke="#d6d7db"/><g transform="translate(-7.5 -7.5)" style="color:#2b2b2d">${iconSvg(iconKey(a.drop))}</g></g>` : "";
+        tool = a.drop && gone < 1 ? `<g opacity="${f1(1 - gone)}" transform="translate(${f1(p[0] + 20)} ${f1(p[1] + 20)}) scale(${f1(1 - 0.4 * gone)})"><circle r="15" fill="${V.paper}" stroke="${V.lineSoft}"/><g transform="translate(-7.5 -7.5)" style="color:${V.ink}">${iconSvg(iconKey(a.drop))}</g></g>` : "";
       svg = `${ripple(to[0], to[1], prog(t, 0.55, 0.8), a.kind === "rightclick")}${cursor(p[0], p[1], down)}${tool}`;
       hand = { at: p, down, k };
       break;
@@ -184,7 +185,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         p: P2 = t < 0.45 ? [lerp(from[0], d1[0], k1), lerp(from[1], d1[1], k1)] : [lerp(d1[0], d2[0], k2), lerp(d1[1], d2[1], k2)],
         down = (t > 0.36 && t < 0.46) || (t > 0.74 && t < 0.84),
         shift = t > 0.46 && t < 0.9;
-      svg = `${ripple(d1[0], d1[1], prog(t, 0.36, 0.6))}${ripple(d2[0], d2[1], prog(t, 0.74, 0.98))}${shift ? `<g transform="translate(${f1(p[0] - 56)} ${f1(p[1] - 34)})"><rect width="46" height="22" rx="6" fill="#fff" stroke="${INK}" stroke-width="1.4"/><text x="23" y="15" text-anchor="middle" font-size="11" font-weight="700" fill="${INK}" font-family="system-ui,sans-serif">Shift</text></g>` : ""}${cursor(p[0], p[1], down)}`;
+      svg = `${ripple(d1[0], d1[1], prog(t, 0.36, 0.6))}${ripple(d2[0], d2[1], prog(t, 0.74, 0.98))}${shift ? `<g transform="translate(${f1(p[0] - 56)} ${f1(p[1] - 34)})"><rect width="46" height="22" rx="6" fill="${V.paper}" stroke="${INK}" stroke-width="1.4"/><text x="23" y="15" text-anchor="middle" font-size="11" font-weight="700" fill="${INK}" font-family="${FONT}">Shift</text></g>` : ""}${cursor(p[0], p[1], down)}`;
       hand = { at: p, down, k: k2 };
       break;
     }
@@ -207,7 +208,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         down = (t > 0.25 && t < 0.33) || (t > 0.72 && t < 0.8);
       // on a circle that is there: the guide lines the app shows as the pointer comes onto its centre (a cross through it, and a ring), amber, since they only suggest
       const lines = fr.snap && fr.snap.length ? fr.snap.map(([a1, b1]) => `<line x1="${f1(a1[0])}" y1="${f1(a1[1])}" x2="${f1(b1[0])}" y2="${f1(b1[1])}"/>`).join("") : `<line x1="${f1(mid[0] - fr.size * 0.55)}" y1="${f1(mid[1])}" x2="${f1(mid[0] + fr.size * 0.55)}" y2="${f1(mid[1])}"/><line x1="${f1(mid[0])}" y1="${f1(mid[1] - fr.size * 0.55)}" x2="${f1(mid[0])}" y2="${f1(mid[1] + fr.size * 0.55)}"/>`,
-        snap = a.on === "drawn" && t > 0.12 && t < 0.78 ? `<g stroke="#d9962b" stroke-width="1.4" stroke-dasharray="5 4" fill="none" opacity="${f1(0.9 * Math.min(1, prog(t, 0.12, 0.2)))}">${lines}<circle cx="${f1(mid[0])}" cy="${f1(mid[1])}" r="9" stroke-dasharray="none" stroke-width="2"/></g>` : "";
+        snap = a.on === "drawn" && t > 0.12 && t < 0.78 ? `<g stroke="${V.demoDrawn}" stroke-width="1.4" stroke-dasharray="5 4" fill="none" opacity="${f1(0.9 * Math.min(1, prog(t, 0.12, 0.2)))}">${lines}<circle cx="${f1(mid[0])}" cy="${f1(mid[1])}" r="9" stroke-dasharray="none" stroke-width="2"/></g>` : "";
       svg = `${snap}${placed ? `<circle cx="${f1(mid[0])}" cy="${f1(mid[1])}" r="3.5" fill="${hex(SK.dot)}"/>` : ""}${placed && !done ? `<line x1="${f1(mid[0])}" y1="${f1(mid[1])}" x2="${f1(p[0])}" y2="${f1(p[1])}" stroke="${NOTE}" stroke-width="1.4" stroke-dasharray="4 4"/>` : ""}${placed && k > 0.02 ? `<path d="M${pts.map((q) => `${f1(q[0])} ${f1(q[1])}`).join("L")}Z" fill="${done ? INK : "none"}" fill-opacity="${settings.theme.sketchFillOpacity}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>${bubble(mid[0] + 10, mid[1] - Math.hypot(out[0], out[1]) * k - 20, `Ø ${f1(fr.circleMm * k)}`)}` : ""}${ripple(mid[0], mid[1], prog(t, 0.26, 0.4))}${done ? ripple(p[0], p[1], prog(t, 0.73, 0.9)) : ""}${cursor(p[0], p[1], down)}`;
       hand = { at: p, down, k };
       break;
@@ -228,7 +229,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
           x = at[0] + Math.cos(ang) * R2 * bloom,
           y = at[1] + Math.sin(ang) * R2 * bloom,
           lit = it.id === "sketch" && t > 0.55;
-        return `<g opacity="${f1(bloom)}"><circle cx="${f1(x)}" cy="${f1(y)}" r="17.5" fill="#fff" stroke="${lit ? BLUE : "#d6d7db"}" stroke-width="${lit ? 2.6 : 1}"${lit ? ` style="filter:drop-shadow(0 0 ${f1(4 + 5 * (0.5 + 0.5 * Math.sin(ms / 300)))}px ${BLUE})"` : ""}/><g transform="translate(${f1(x - 7.5)} ${f1(y - 7.5)})" style="color:#2b2b2d">${iconSvg(iconKey(it.icon))}</g></g>`;
+        return `<g opacity="${f1(bloom)}"><circle cx="${f1(x)}" cy="${f1(y)}" r="17.5" fill="${V.paper}" stroke="${lit ? BLUE : V.lineSoft}" stroke-width="${lit ? 2.6 : 1}"${lit ? ` style="filter:drop-shadow(0 0 ${f1(4 + 5 * (0.5 + 0.5 * Math.sin(ms / 300)))}px ${BLUE})"` : ""}/><g transform="translate(${f1(x - 7.5)} ${f1(y - 7.5)})" style="color:${V.ink}">${iconSvg(iconKey(it.icon))}</g></g>`;
       }).join("")}${cursor(p[0], p[1], down)}`;
       hand = { at: p, down, k };
       break;
@@ -254,7 +255,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         w = 66,
         x0 = cx - (keys.length * w + (keys.length - 1) * 14) / 2;
       svg = keys
-        .map((kk, i) => `<g transform="translate(${f1(x0 + i * (w + 14))} ${f1(cy - 24 + (down ? 4 : 0))})"><rect width="${w}" height="46" rx="9" fill="${down ? BLUE : "#fff"}" stroke="${BLUE}" stroke-width="2.5"/><text x="${w / 2}" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="${down ? "#06312f" : "#34363b"}" font-family="system-ui,sans-serif">${kk}</text></g>`)
+        .map((kk, i) => `<g transform="translate(${f1(x0 + i * (w + 14))} ${f1(cy - 24 + (down ? 4 : 0))})"><rect width="${w}" height="46" rx="9" fill="${down ? BLUE : V.paper}" stroke="${BLUE}" stroke-width="2.5"/><text x="${w / 2}" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="${down ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${kk}</text></g>`)
         .join("");
       break;
     }

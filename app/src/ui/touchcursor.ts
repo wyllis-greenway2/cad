@@ -3,6 +3,7 @@
 // for a figure a vertex (a ring with a dot) stands at the point, so it is plain what is being dragged. There is no check: a tap elsewhere is what sets the point or applies (a right click does).
 // It only draws; the touches go to the page's input as usual (it lets them through).
 import { iconSvg } from "./icons.ts";
+import { C, V } from "../shared/style.ts";
 
 interface Mark { icon: [number, number]; target: [number, number]; vertex: boolean }
 
@@ -15,16 +16,16 @@ export function createTouchCursor(host: HTMLElement) {
   const parts: { line: SVGLineElement; ring: SVGCircleElement; dot: SVGCircleElement }[] = [];
   const make = () => {
     const line = document.createElementNS(NS, "line");
-    line.setAttribute("stroke", "#1ab8b3"); line.setAttribute("stroke-width", "2.5"); line.setAttribute("stroke-dasharray", "2 5"); line.setAttribute("stroke-linecap", "round");
+    line.setAttribute("stroke", V.teal); line.setAttribute("stroke-width", "2.5"); line.setAttribute("stroke-dasharray", "2 5"); line.setAttribute("stroke-linecap", "round");
     const ring = document.createElementNS(NS, "circle");
-    ring.setAttribute("r", "11"); ring.setAttribute("fill", "rgba(255,255,255,.85)"); ring.setAttribute("stroke", "#1ab8b3"); ring.setAttribute("stroke-width", "3");
+    ring.setAttribute("r", "11"); ring.setAttribute("fill", V.halo); ring.setAttribute("stroke", V.teal); ring.setAttribute("stroke-width", "3");
     const dot = document.createElementNS(NS, "circle");
-    dot.setAttribute("r", "4"); dot.setAttribute("fill", "#1ab8b3");
+    dot.setAttribute("r", "4"); dot.setAttribute("fill", V.teal);
     layer.append(line, ring, dot);
     parts.push({ line, ring, dot });
     const drag = document.createElement("div");
     drag.innerHTML = iconSvg("fingerdrag");
-    drag.style.cssText = "position:fixed;left:0;top:0;display:none;width:48px;height:48px;box-sizing:border-box;border-radius:24px;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.25);z-index:6;background:#fff;color:#1a8f8b;border:2px solid #1ab8b3;pointer-events:none";
+    drag.style.cssText = `position:fixed;left:0;top:0;display:none;width:48px;height:48px;box-sizing:border-box;border-radius:24px;align-items:center;justify-content:center;box-shadow:0 2px 10px ${C.shade25};z-index:6;background:${C.paper};color:${C.tealHover};border:2px solid ${C.teal};pointer-events:none`;
     (drag.firstElementChild as SVGElement).setAttribute("width", "26");
     (drag.firstElementChild as SVGElement).setAttribute("height", "26");
     host.appendChild(drag);

@@ -4,10 +4,11 @@ import { iconSvg } from "./icons.ts";
 import { choiceRow, roundButton, onPress, windowFrame, WINDOW, ICON_AT, COARSE } from "./look.ts";
 import { slot, SLOT } from "./slot.ts";
 import type { Option } from "../interaction/options.ts";
+import { C, FONT } from "../shared/style.ts";
 
 export function createToolChip(host: HTMLElement, cancel: () => void, apply: () => void, pick: (o: Option) => void = () => {}, undo: () => void = () => {}, redo: () => void = () => {}, exitSketch: () => void = () => {}, cutView: () => void = () => {}, offsetPlane: () => void = () => {}, normalTo: () => void = () => {}) {
   const chip = document.createElement("div");
-  chip.style.cssText = "display:none;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;color:#2b2b2d;user-select:none;-webkit-user-select:none;touch-action:manipulation"; // (the operation bar stands in the full width strip at the bottom, with the words, `in_2125`, `in_2166`)
+  chip.style.cssText = `display:none;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;color:${C.ink};user-select:none;-webkit-user-select:none;touch-action:manipulation`; // (the operation bar stands in the full width strip at the bottom, with the words, `in_2125`, `in_2166`)
   const icon = document.createElement("span");
   icon.style.cssText = "display:inline-flex;width:20px;height:20px";
   const x = roundButton({ icon: "cross", size: 28, tone: "light" });
@@ -15,7 +16,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   const tick = roundButton({ icon: "check", size: 28, tone: "light" });
   tick.addEventListener("click", (e) => { e.stopPropagation(); if (tick.dataset.mode === "done") cancel(); else apply(); });
   const words = document.createElement("span");
-  words.style.cssText = "display:none;font:600 13px system-ui,sans-serif;white-space:nowrap";
+  words.style.cssText = `display:none;font:600 13px ${FONT};white-space:nowrap`;
   const options = document.createElement("span");
   options.style.cssText = "display:none;gap:6px;align-items:center";
   // undo and redo, for a finger: they are in the bar, which is at the bottom, where a thumb reaches (`in_664`)
@@ -26,15 +27,15 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   leave.textContent = "Exit sketch";
   leave.title = "Exit sketch: the view is whole again";
   leave.dataset.guidePart = "exitSketch"; // (the guide points at it, `dec_learn_guide`)
-  leave.style.cssText = `display:none;border:0;border-radius:${COARSE ? 22 : 14}px;padding:5px 12px;${COARSE ? "min-height:44px;" : ""}font:600 13px system-ui,sans-serif;background:#eef0f2;color:#2b2b2d;border:1px solid #cfd0d4;cursor:pointer;white-space:nowrap`; // (44 px with a finger, `in_2689`, `laptop-touch-small-targets-remain`)
+  leave.style.cssText = `display:none;border:0;border-radius:${COARSE ? 22 : 14}px;padding:5px 12px;${COARSE ? "min-height:44px;" : ""}font:600 13px ${FONT};background:${C.fillPale};color:${C.ink};border:1px solid ${C.line};cursor:pointer;white-space:nowrap`; // (44 px with a finger, `in_2689`, `laptop-touch-small-targets-remain`)
   leave.addEventListener("click", (e) => { e.stopPropagation(); exitSketch(); });
   // while sketch mode is on the button breathes blue, slowly, so it is plain that a mode is open (`in_2397`); the blue is the selected blue
   const pulse = document.createElement("style");
-  pulse.textContent = "@keyframes sketchBreath{0%,100%{box-shadow:0 0 0 0 rgba(26,184,179,0);background:#eef0f2}50%{box-shadow:0 0 0 4px rgba(26,184,179,.45);background:#d6f2f1}}";
+  pulse.textContent = `@keyframes sketchBreath{0%,100%{box-shadow:0 0 0 0 ${C.tealGlow0};background:${C.fillPale}}50%{box-shadow:0 0 0 4px ${C.tealGlow45};background:${C.tealPressed}}}`;
   document.head.appendChild(pulse);
   leave.style.animation = "sketchBreath 2.6s ease-in-out infinite";
   const sketchWords = document.createElement("span");
-  sketchWords.style.cssText = "display:none;font:600 13px system-ui,sans-serif;white-space:nowrap;color:#0f8f8b";
+  sketchWords.style.cssText = `display:none;font:600 13px ${FONT};white-space:nowrap;color:${C.tealInk}`;
   // the cut view on and off while sketching (`in_1377`): the same cross section as the ring's, here along the sketch plane
   const cutB = round("section", "Cross section", cutView);
   cutB.style.display = "none";
@@ -42,7 +43,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   // a plane at a distance from the sketch plane, to sketch on instead (`in_2143`): the ring's Offset plane, started from the bar
   const offsetB = round("offsetplane", "Offset plane: sketch on a plane at a distance from this one", offsetPlane);
   offsetB.style.display = "none";
-  const ON_ICON = "#0f8f8b";
+  const ON_ICON = C.tealInk;
   // Normal to (`in_2183`): the one operation that turns the view square to a plane, the same as the circle menu's
   const normalB = round("normalTo", "Normal to: turn the view square to the sketch plane (pressed again: the back)", normalTo);
   normalB.style.display = "none";
@@ -53,7 +54,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   /** green, fading out: "this is there to press" (`in_283`) */
   const flash = () => {
     tick.style.transition = "none";
-    tick.style.background = "#2fbf71";
+    tick.style.background = C.tickFlash;
     void tick.offsetWidth; // (so the green is painted before it starts to fade)
     tick.style.transition = "background 1.6s ease-out";
     tick.style.background = tickBase;

@@ -4,6 +4,7 @@ import type { Plugin } from "vite";
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
+import { cssVariables } from "./src/shared/style.ts";
 
 const git = (cmd: string): string => {
   try { return execSync(cmd, { encoding: "utf8" }).trim(); } catch { return "unknown"; }
@@ -41,7 +42,15 @@ const earlyKernel = (): Plugin => {
     },
   };
 };
+/**
+ * The page's colours (`dec_feature_dark_theme`, `in_2704`): the one table of `src/shared/style.ts` is written into `index.html` as custom properties, so the page has them before any script has run and `index.html` types no colour
+ * of its own. `ui/look.ts` sets the same properties again when the app starts (that is where another table would be handed in).
+ */
+const styleVariables = (): Plugin => ({
+  name: "style-variables",
+  transformIndexHtml() { return [{ tag: "style", attrs: { id: "cad-style-variables" }, children: `:root{${cssVariables()}}`, injectTo: "head-prepend" }]; },
+});
 export default defineConfig({
-  plugins: [earlyKernel()],
+  plugins: [earlyKernel(), styleVariables()],
   define: { __KERNEL__: JSON.stringify(kernelStamp()), __BUILD__: JSON.stringify(`${git("git rev-parse --short HEAD")} ${git("git log -1 --format=%cd --date=format:%m-%d_%H:%M")}`) },
 });

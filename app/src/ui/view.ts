@@ -22,6 +22,7 @@ import type { GizmoView } from "./view/gizmo.ts";
 import type { Highlight } from "./view/highlight.ts";
 import { createToolPass } from "./view/toolpass.ts";
 import type { ToolFrame } from "../interaction/toolpreview.ts";
+import { HEX } from "../shared/style.ts";
 
 export type { Highlight };
 type Preview = { segments: [Vec3, Vec3][]; guides?: [Vec3, Vec3][]; dots?: Vec3[]; dotNormal?: Vec3; dotCyl?: { center: Vec3; dir: Vec3; radius: number }; circle: { center: Vec3; radius: number; normal: Vec3 } | null; cursor: Vec3 | null; red?: true; orange?: true; marks?: [Vec3, Vec3][]; ghost?: { tris: number[]; rim: [Vec3, Vec3][]; look?: "body" } };
@@ -35,9 +36,9 @@ export function createView(host: HTMLElement) {
   const persp = new THREE.PerspectiveCamera(settings.view.fovDeg, 1, 0.1, 10000);
   const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10000);
   // lights ride with the camera (to one side and above it), so the sheen moves as you orbit
-  scene3.add(new THREE.AmbientLight(0xffffff, settings.light.ambient * Math.PI));
-  const key = new THREE.DirectionalLight(0xffffff, settings.light.key);
-  const fill = new THREE.DirectionalLight(0xffffff, settings.light.fill);
+  scene3.add(new THREE.AmbientLight(HEX.light, settings.light.ambient * Math.PI));
+  const key = new THREE.DirectionalLight(HEX.light, settings.light.key);
+  const fill = new THREE.DirectionalLight(HEX.light, settings.light.fill);
   scene3.add(key, key.target, fill);
 
   const content = new THREE.Group();
@@ -280,7 +281,7 @@ export function createView(host: HTMLElement) {
     // while an operation is open, what its result puts into the cut-away space is not lost: the edges of the bodies there are drawn thin and pale, and the cut takes the rest when it is applied (`in_2250`)
     if (cutWire) clips.forEach((q, idx) => {
       const planes = [new THREE.Plane(q.normal.clone().negate(), -q.constant), ...clips.filter((_, j) => j !== idx)]; // (the side this sheet takes away, where the others still keep it)
-      const mat = new THREE.LineBasicMaterial({ color: 0x7a8696, transparent: true, opacity: 0.7, depthWrite: false, clippingPlanes: planes });
+      const mat = new THREE.LineBasicMaterial({ color: HEX.sectionLine, transparent: true, opacity: 0.7, depthWrite: false, clippingPlanes: planes });
       for (const root of [body, moverGroup]) root?.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh || !mesh.geometry.getAttribute("position") || mesh.userData.noGhost) return;

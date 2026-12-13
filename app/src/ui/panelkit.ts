@@ -2,8 +2,9 @@
 // what it is) and the boxes in it, so every tool's settings look and sit the same. They know nothing of what a row means.
 import { textButton, WINDOW, windowScroll } from "./look.ts";
 import { slot, rightSlot, slotCss, slotHeader } from "./slot.ts";
+import { C, FONT } from "../shared/style.ts";
 
-const BORDER = "#cfd0d4";
+const BORDER = C.line;
 /**
  * The panel: the one window of the left (`in_2074`, `ui/slot.ts`): where the History list stands, as large, with the same corner. While it is shown it covers whatever stood there, and the corner's cross closes it with `close`.
  * `watch` is the element whose display says it is shown (the panel itself unless it stands in a page that is shown and hidden).
@@ -28,7 +29,7 @@ export function panelShell(host: HTMLElement, id: string, close: () => void, wat
 /** A message above the rows: `tone` red for what is wrong, teal for a suggestion, blue for information. */
 export function noteBox(tone: "warn" | "suggest" | "info"): HTMLDivElement {
   const d = document.createElement("div");
-  const [bg, fg] = tone === "warn" ? ["#fde8e8", "#b42318"] : tone === "suggest" ? ["#e6f6f5", "#0b6b67"] : ["#eef2fb", "#2b3a67"];
+  const [bg, fg] = tone === "warn" ? [C.dangerFill, C.dangerInk] : tone === "suggest" ? [C.suggestFill, C.suggestInk] : [C.infoFill, C.infoInk];
   d.style.cssText = `display:none;margin:2px 0 6px;padding:6px 8px;border-radius:8px;background:${bg};color:${fg};font-size:12px;line-height:1.4`;
   return d;
 }
@@ -38,7 +39,7 @@ export const panelTitle = (text: string, side: "left" | "right" = "left"): HTMLD
 export function sectionTitle(text: string): HTMLDivElement {
   const t = document.createElement("div");
   t.textContent = text;
-  t.style.cssText = "font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6b6e75;margin:10px 0 0";
+  t.style.cssText = `font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:${C.textMuted};margin:10px 0 0`;
   return t;
 }
 /** The number box of a row. */
@@ -48,8 +49,8 @@ export function numberInput(o: { placeholder?: string; onInput(text: string): vo
   input.inputMode = "decimal";
   input.autocomplete = "off";
   input.placeholder = o.placeholder ?? "";
-  input.style.cssText = `width:84px;box-sizing:border-box;padding:6px 8px;border:1px solid ${BORDER};border-radius:8px;font:600 14px system-ui,sans-serif;text-align:right;outline:none;user-select:text;-webkit-user-select:text`;
-  input.addEventListener("focus", () => { input.select(); input.style.borderColor = "#1ab8b3"; });
+  input.style.cssText = `width:84px;box-sizing:border-box;padding:6px 8px;border:1px solid ${BORDER};border-radius:8px;font:600 14px ${FONT};text-align:right;outline:none;user-select:text;-webkit-user-select:text`;
+  input.addEventListener("focus", () => { input.select(); input.style.borderColor = C.teal; });
   input.addEventListener("blur", () => { input.style.borderColor = BORDER; });
   input.addEventListener("input", () => o.onInput(input.value));
   input.addEventListener("keydown", (ev) => {
@@ -61,7 +62,7 @@ export function numberInput(o: { placeholder?: string; onInput(text: string): vo
 /** The choice box of a row: a dropdown, the width of the number box's row. */
 export function choiceSelect(onChange: () => void): HTMLSelectElement {
   const s = document.createElement("select");
-  s.style.cssText = `width:150px;max-width:60%;box-sizing:border-box;padding:6px 6px;border:1px solid ${BORDER};border-radius:8px;font:600 13px system-ui,sans-serif;background:#fff;color:#2b2b2d;outline:none;cursor:pointer`;
+  s.style.cssText = `width:150px;max-width:60%;box-sizing:border-box;padding:6px 6px;border:1px solid ${BORDER};border-radius:8px;font:600 13px ${FONT};background:${C.paper};color:${C.ink};outline:none;cursor:pointer`;
   s.addEventListener("change", onChange);
   s.addEventListener("keydown", (ev) => ev.stopPropagation());
   return s;
@@ -76,7 +77,7 @@ export interface Row { el: HTMLDivElement; hint: HTMLDivElement; unit: HTMLSpanE
 /** A row: the name, the box (a number box or a dropdown), the unit, and under them a line saying what it is. */
 export function panelRow(label: string, control: HTMLElement, unit = ""): Row {
   const row = document.createElement("div");
-  row.style.cssText = "padding:6px 0;border-top:1px solid #f0f1f3";
+  row.style.cssText = `padding:6px 0;border-top:1px solid ${C.rule}`;
   const line = document.createElement("div");
   line.style.cssText = "display:flex;align-items:center;gap:8px";
   const name = document.createElement("label");
@@ -88,14 +89,14 @@ export function panelRow(label: string, control: HTMLElement, unit = ""): Row {
   u.style.cssText = `width:${unit.length > 1 ? 22 : 10}px;opacity:.65`;
   line.append(name, control, u);
   const hint = document.createElement("div");
-  hint.style.cssText = "font-size:11.5px;color:#777;margin-top:3px;line-height:1.35";
+  hint.style.cssText = `font-size:11.5px;color:${C.textHint};margin-top:3px;line-height:1.35`;
   row.append(line, hint);
   return { el: row, hint, unit: u, label: name };
 }
 /** The buttons at the bottom of a panel, which stay there while a long list of rows scrolls. */
 export function panelButtons(left: { label: string; click(): void }, right: { label: string; click(): void }): HTMLDivElement {
   const bar = document.createElement("div");
-  bar.style.cssText = "display:flex;gap:8px;justify-content:flex-end;margin-top:10px;position:sticky;bottom:-12px;padding:8px 0 4px;background:#fff;border-top:1px solid #f0f1f3";
+  bar.style.cssText = `display:flex;gap:8px;justify-content:flex-end;margin-top:10px;position:sticky;bottom:-12px;padding:8px 0 4px;background:${C.paper};border-top:1px solid ${C.rule}`;
   bar.append(textButton(left.label, { click: left.click }), textButton(right.label, { tone: "primary", click: right.click }));
   return bar;
 }

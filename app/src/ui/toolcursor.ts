@@ -1,10 +1,11 @@
 // A little copy of the sketching tool's icon that follows the mouse pointer while the tool is on (`in_198`), so it is plain that you are in that mode. It only draws (the pointer goes through it);
 // a finger has no pointer to follow (the touch cursor and the pill at the top say it there).
 import { iconSvg } from "./icons.ts";
+import { C, SHADOW } from "../shared/style.ts";
 
 export function createToolCursor(host: HTMLElement) {
   const el = document.createElement("div");
-  el.style.cssText = "position:fixed;left:0;top:0;display:none;width:22px;height:22px;box-sizing:border-box;padding:3px;border-radius:11px;background:rgba(52,54,59,.92);color:#fff;pointer-events:none;z-index:9;box-shadow:0 1px 4px rgba(0,0,0,.25)";
+  el.style.cssText = `position:fixed;left:0;top:0;display:none;width:22px;height:22px;box-sizing:border-box;padding:3px;border-radius:11px;background:${C.cursorChip};color:${C.onDark};pointer-events:none;z-index:9;box-shadow:${SHADOW.knob}`;
   host.appendChild(el);
   let on = false;
   let at: [number, number] | null = null;

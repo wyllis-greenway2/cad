@@ -4,12 +4,13 @@ import { iconSvg, iconKey } from "./icons.ts";
 import type { RingItem } from "./ring.ts";
 import type { Button, Demo } from "../interaction/api.ts";
 import { settings } from "../interaction/api.ts";
+import { FONT, V } from "../shared/style.ts";
 
 const W = settings.learn.stagePx[0],
   H = settings.learn.stagePx[1],
   BLUE = settings.learn.blue,
-  INK = "#2b2b2d", // (the app's ink on a pale stage)
-  DIM = "rgba(43,43,45,.28)";
+  INK = V.ink, // (the app's ink on a pale stage)
+  DIM = V.demoDim;
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const prog = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
 const ease = (x: number) => x * x * (3 - 2 * x);
@@ -44,7 +45,7 @@ const arrow = (x: number, y: number, dx: number, dy: number, len: number, col = 
 const icon = (name: string, x: number, y: number, color: string) => `<g transform="translate(${f1(x - 7.5)} ${f1(y - 7.5)})" style="color:${color}">${iconSvg(name)}</g>`;
 
 function cursor(x: number, y: number): string {
-  return `<path transform="translate(${f1(x)} ${f1(y)})" d="M0 0 L0 15 L4 11.4 L6.8 17.6 L9.2 16.6 L6.4 10.6 L11.4 10.4 Z" fill="#fff" stroke="#111" stroke-width="1" stroke-linejoin="round"/>`;
+  return `<path transform="translate(${f1(x)} ${f1(y)})" d="M0 0 L0 15 L4 11.4 L6.8 17.6 L9.2 16.6 L6.4 10.6 L11.4 10.4 Z" fill="${V.paper}" stroke="${V.inkCursor}" stroke-width="1" stroke-linejoin="round"/>`;
 }
 /** the mouse, bottom right, with the button that is down lit and the wheel's chevrons while it turns */
 function mouse(b: Button | null, wheel: 0 | 1 | -1): string {
@@ -89,7 +90,7 @@ function panes(t: number, ms: number): string {
       [[lo, lo], [hi, lo], [hi, hi], [lo, hi]].map(([i, j]) => `${f1(o[0]! + a[0]! * i! + b[0]! * j!)},${f1(o[1]! + a[1]! * i! + b[1]! * j!)}`).join(" ");
   const click = t > 0.5 ? 1 : 0;
   return `<g stroke="${DIM}" stroke-width="1.4">${line(o[0]!, o[1]!, o[0]! + X[0]! * 1.4, o[1]! + X[1]! * 1.4)}${line(o[0]!, o[1]!, o[0]! + Y[0]! * 1.4, o[1]! + Y[1]! * 1.4)}${line(o[0]!, o[1]!, o[0]!, o[1]! + Z[1]! * 1.3)}</g>
-    <polygon points="${q(Y, Z, 0.3, 1)}" fill="rgba(255,255,255,.1)" stroke="${DIM}"/><polygon points="${q(X, Z, 0.3, 1)}" fill="rgba(255,255,255,.1)" stroke="${DIM}"/>
+    <polygon points="${q(Y, Z, 0.3, 1)}" fill="${V.demoPane}" stroke="${DIM}"/><polygon points="${q(X, Z, 0.3, 1)}" fill="${V.demoPane}" stroke="${DIM}"/>
     <polygon points="${q(X, Y, 0.3, 1)}" fill="${BLUE}" fill-opacity="${click ? 0.8 : glow(ms)}" stroke="${BLUE}" stroke-width="1.6"/>`;
 }
 const BACK: RingItem = { id: "back", label: "Back", icon: "cross", enabled: true, why: null };
@@ -111,7 +112,7 @@ function ring(host: DemoHost, s: { level: string; pick?: string; open: number },
     const [x, y] = pos(i),
       lit = it.id === s.pick && t > Math.max(0.25, s.open + 0.1);
     if (it.id === s.pick) tip = pos(i);
-    out += `<g opacity="${k}"><circle cx="${f1(x)}" cy="${f1(y)}" r="13" fill="${lit ? "#dff1f0" : "#fff"}" stroke="${lit ? BLUE : "#d6d7db"}" stroke-width="${lit ? 2.2 : 1}" ${lit ? `style="filter:drop-shadow(0 0 ${f1(3 + 6 * pulse(ms))}px ${BLUE})"` : ""}/>${icon(iconKey(it.icon), x, y, "#34363b")}</g>`;
+    out += `<g opacity="${k}"><circle cx="${f1(x)}" cy="${f1(y)}" r="13" fill="${lit ? V.rowLit : V.paper}" stroke="${lit ? BLUE : V.lineSoft}" stroke-width="${lit ? 2.2 : 1}" ${lit ? `style="filter:drop-shadow(0 0 ${f1(3 + 6 * pulse(ms))}px ${BLUE})"` : ""}/>${icon(iconKey(it.icon), x, y, V.inkSoft)}</g>`;
   });
   return { svg: out, tip };
 }
@@ -130,9 +131,9 @@ function circleScene(fill: boolean, d: Demo, t: number, ms: number): string {
 }
 function cylinder(cx: number, cy: number, rx: number, h: number, wall: number, ms: number): string {
   const ry = 11;
-  return `<path d="M${f1(cx - rx)} ${f1(cy)} V${f1(cy - h)} A${f1(rx)} ${ry} 0 0 0 ${f1(cx + rx)} ${f1(cy - h)} V${f1(cy)} A${f1(rx)} ${ry} 0 0 1 ${f1(cx - rx)} ${f1(cy)}Z" fill="#b9bcc4" stroke="${INK}" stroke-width="1.4"/>
+  return `<path d="M${f1(cx - rx)} ${f1(cy)} V${f1(cy - h)} A${f1(rx)} ${ry} 0 0 0 ${f1(cx + rx)} ${f1(cy - h)} V${f1(cy)} A${f1(rx)} ${ry} 0 0 1 ${f1(cx - rx)} ${f1(cy)}Z" fill="${V.demoBody}" stroke="${INK}" stroke-width="1.4"/>
     <path d="M${f1(cx - rx)} ${f1(cy)} V${f1(cy - h)} A${f1(rx)} ${ry} 0 0 0 ${f1(cx + rx)} ${f1(cy - h)} V${f1(cy)} A${f1(rx)} ${ry} 0 0 1 ${f1(cx - rx)} ${f1(cy)}Z" fill="${BLUE}" fill-opacity="${f1(wall * glow(ms) * 1.2)}"/>
-    <ellipse cx="${f1(cx)}" cy="${f1(cy - h)}" rx="${f1(rx)}" ry="${ry}" fill="#d9dbe0" stroke="${INK}" stroke-width="1.4"/>`;
+    <ellipse cx="${f1(cx)}" cy="${f1(cy - h)}" rx="${f1(rx)}" ry="${ry}" fill="${V.demoBodyTop}" stroke="${INK}" stroke-width="1.4"/>`;
 }
 function pull(what: "extrude" | "diameter" | "through" | "side", d: Demo, t: number, ms: number): { svg: string; tip: [number, number] | null } {
   const h0 = d.hold?.[d.hold.length - 1],
@@ -167,8 +168,8 @@ function pull(what: "extrude" | "diameter" | "through" | "side", d: Demo, t: num
     xl = 58,
     x = lerp(xr, xl - 10, p);
   return {
-    svg: `<rect x="${xl}" y="38" width="${xr - xl}" height="56" fill="#b9bcc4" stroke="${INK}" stroke-width="1.4"/>
-      ${p > 0 ? `<rect x="${f1(Math.max(xl, x))}" y="58" width="${f1(xr - Math.max(xl, x))}" height="16" fill="#f6f7f8"/>` : ""}
+    svg: `<rect x="${xl}" y="38" width="${xr - xl}" height="56" fill="${V.demoBody}" stroke="${INK}" stroke-width="1.4"/>
+      ${p > 0 ? `<rect x="${f1(Math.max(xl, x))}" y="58" width="${f1(xr - Math.max(xl, x))}" height="16" fill="${V.fillStage}"/>` : ""}
       <ellipse cx="${xr}" cy="66" rx="5" ry="8" fill="${p > 0 ? "none" : BLUE}" fill-opacity="${glow(ms)}" stroke="${INK}" stroke-width="1.8"/>
       ${arrow(x + 22, 66, -1, 0, 26, BLUE, t < 0.2 ? 0.4 + 0.6 * pulse(ms) : 1)}`,
     tip: [x - 4, 66],
@@ -181,22 +182,22 @@ function rimScene(t: number, ms: number): { svg: string; tip: [number, number] }
     b = ease(prog(t, 0.55, 0.9)),
     s = 26 * (t < 0.5 ? a : b),
     fillet = t >= 0.5,
-    body = (cut: string) => `<path d="M70 110 V40 H${cornerX - s} ${cut} V110Z" fill="#b9bcc4" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`;
+    body = (cut: string) => `<path d="M70 110 V40 H${cornerX - s} ${cut} V110Z" fill="${V.demoBody}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`;
   const cut = s < 0.5 ? `L${cornerX} ${cornerY}` : fillet ? `A${f1(s)} ${f1(s)} 0 0 1 ${cornerX} ${f1(cornerY + s)}` : `L${cornerX} ${f1(cornerY + s)}`;
   const off = t < 0.5 ? -a * 20 : b * 20,
     tip: [number, number] = [cornerX + (24 + off) * 0.707, cornerY - (24 + off) * 0.707];
   const edgeLit = t < 0.1 ? glow(ms) : 0;
   return {
     svg: `${body(cut)}${edgeLit ? `<circle cx="${cornerX}" cy="${cornerY}" r="6" fill="${BLUE}" fill-opacity="${edgeLit + 0.2}"/>` : ""}${arrow(cornerX + 6 * 0.707 + off * 0.707, cornerY - 6 * 0.707 - off * 0.707, 0.707, -0.707, 18, BLUE, 1)}
-      <text x="40" y="26" font-size="11" fill="${INK}" font-family="system-ui,sans-serif" opacity="${t < 0.5 ? 1 : 0.35}">in: chamfer</text><text x="40" y="40" font-size="11" fill="${INK}" font-family="system-ui,sans-serif" opacity="${t >= 0.5 ? 1 : 0.35}">out: round</text>`,
+      <text x="40" y="26" font-size="11" fill="${INK}" font-family="${FONT}" opacity="${t < 0.5 ? 1 : 0.35}">in: chamfer</text><text x="40" y="40" font-size="11" fill="${INK}" font-family="${FONT}" opacity="${t >= 0.5 ? 1 : 0.35}">out: round</text>`,
     tip,
   };
 }
 function historyScene(t: number, ms: number): string {
   const open = t >= 0.5;
-  return `<g><circle cx="26" cy="24" r="14" fill="#fff" stroke="#cfd0d4"/><g style="color:#2b2b2d">${icon("history", 26, 24, "#2b2b2d")}</g>
+  return `<g><circle cx="26" cy="24" r="14" fill="${V.paper}" stroke="${V.line}"/><g style="color:${V.ink}">${icon("history", 26, 24, V.ink)}</g>
     ${!open && t > 0.1 ? `<circle cx="26" cy="24" r="17" fill="none" stroke="${BLUE}" stroke-width="2.4" opacity="${f1(glow(ms) + 0.2)}"/>` : ""}</g>
-    ${open ? `<g><rect x="10" y="44" width="124" height="76" rx="9" fill="#fff"/>${[["Sketch", 63], ["Extrude", 85], ["Round", 107]].map(([n, y]) => `<text x="22" y="${y as number}" font-size="11" fill="#34363b" font-family="system-ui,sans-serif" font-weight="${n === "Extrude" ? 700 : 400}">${n}</text>`).join("")}</g>` : ""}`;
+    ${open ? `<g><rect x="10" y="44" width="124" height="76" rx="9" fill="${V.paper}"/>${[["Sketch", 63], ["Extrude", 85], ["Round", 107]].map(([n, y]) => `<text x="22" y="${y as number}" font-size="11" fill="${V.inkSoft}" font-family="${FONT}" font-weight="${n === "Extrude" ? 700 : 400}">${n}</text>`).join("")}</g>` : ""}`;
 }
 const GRID = Array.from({ length: 6 }, (_, i) => Array.from({ length: 11 }, (_, j) => `<circle cx="${20 + j * 20}" cy="${16 + i * 20}" r="1" fill="${DIM}"/>`).join("")).join("");
 /** the sketch bar's round buttons and Exit sketch; the one the step is about is lit, pressed and changes what is seen (the body cut open, the plane turned square) */
@@ -209,26 +210,26 @@ function barScene(s: { button: "cut" | "normalTo"; on: boolean }, t: number, ms:
       const mine = key === s.button,
         lit = mine && state,
         down = mine && t > 0.5 && t < 0.62;
-      return `<circle cx="${x}" cy="108" r="13" fill="${down ? "#d6f2f1" : lit ? "#e3f3f2" : "#fff"}" stroke="${mine && t < 0.5 ? BLUE : lit ? BLUE : "#cfd0d4"}" stroke-width="${mine && t < 0.5 ? f1(1.4 + 1.8 * pulse(ms)) : 1}"/>${icon(name, x, 108, lit ? "#0f8f8b" : INK)}`;
+      return `<circle cx="${x}" cy="108" r="13" fill="${down ? V.tealPressed : lit ? V.demoLit : V.paper}" stroke="${mine && t < 0.5 ? BLUE : lit ? BLUE : V.line}" stroke-width="${mine && t < 0.5 ? f1(1.4 + 1.8 * pulse(ms)) : 1}"/>${icon(name, x, 108, lit ? V.tealInk : INK)}`;
     };
   let pic = "";
   if (s.button === "cut") {
     const cx = 120, cy = 66, rx = 30, h = 34;
-    pic = cylinder(cx, cy, rx, h, 0, ms) + (state ? `<path d="M${cx - rx} ${cy} V${cy - h} A${rx} 11 0 0 1 ${cx} ${cy - h - 11} V${cy + 11} A${rx} 11 0 0 1 ${cx - rx} ${cy}Z" fill="#f6f7f8" stroke="${INK}" stroke-width="1.4"/><circle cx="${cx}" cy="${cy - h / 2}" r="7" fill="none" stroke="${BLUE}" stroke-width="1.8" opacity="0.85"/>` : "");
+    pic = cylinder(cx, cy, rx, h, 0, ms) + (state ? `<path d="M${cx - rx} ${cy} V${cy - h} A${rx} 11 0 0 1 ${cx} ${cy - h - 11} V${cy + 11} A${rx} 11 0 0 1 ${cx - rx} ${cy}Z" fill="${V.fillStage}" stroke="${INK}" stroke-width="1.4"/><circle cx="${cx}" cy="${cy - h / 2}" r="7" fill="none" stroke="${BLUE}" stroke-width="1.8" opacity="0.85"/>` : "");
   } else {
     const k = state ? ease(prog(t, 0.55, 0.85)) : 1 - ease(prog(t, 0.55, 0.85)), // (the plane's four corners, from a slanted view to a square one)
       sq = (a: [number, number], b: [number, number]): string => `${f1(lerp(a[0], b[0], k))},${f1(lerp(a[1], b[1], k))}`;
-    pic = `<polygon points="${sq([62, 40], [90, 20])} ${sq([180, 30], [150, 20])} ${sq([196, 76], [150, 76])} ${sq([76, 84], [90, 76])}" fill="#eef0f2" stroke="${INK}" stroke-width="1.4"/><circle cx="${f1(lerp(128, 120, k))}" cy="${f1(lerp(58, 48, k))}" r="${f1(lerp(18, 18, k))}" fill="none" stroke="${INK}" stroke-width="1.6"/>`;
+    pic = `<polygon points="${sq([62, 40], [90, 20])} ${sq([180, 30], [150, 20])} ${sq([196, 76], [150, 76])} ${sq([76, 84], [90, 76])}" fill="${V.fillPale}" stroke="${INK}" stroke-width="1.4"/><circle cx="${f1(lerp(128, 120, k))}" cy="${f1(lerp(58, 48, k))}" r="${f1(lerp(18, 18, k))}" fill="none" stroke="${INK}" stroke-width="1.6"/>`;
   }
   return {
-    svg: `${pic}<rect x="22" y="90" width="196" height="36" rx="18" fill="#fff" stroke="#d6d7db"/>${btn("section", 46, "cut")}${btn("offsetplane", 78, "offset")}${btn("normalTo", 110, "normalTo")}<rect x="144" y="96" width="66" height="24" rx="12" fill="#eef0f2" stroke="#cfd0d4"/><text x="177" y="112" text-anchor="middle" font-size="10.5" font-weight="600" fill="${INK}" font-family="system-ui,sans-serif">Exit sketch</text>`,
+    svg: `${pic}<rect x="22" y="90" width="196" height="36" rx="18" fill="${V.paper}" stroke="${V.lineSoft}"/>${btn("section", 46, "cut")}${btn("offsetplane", 78, "offset")}${btn("normalTo", 110, "normalTo")}<rect x="144" y="96" width="66" height="24" rx="12" fill="${V.fillPale}" stroke="${V.line}"/><text x="177" y="112" text-anchor="middle" font-size="10.5" font-weight="600" fill="${INK}" font-family="${FONT}">Exit sketch</text>`,
     tip: [bx, 108],
   };
 }
 /** two circles of the sketch with what the step does to them */
 function pairScene(what: "offer" | "pick" | "choose" | "line", t: number, ms: number): { svg: string; tip: [number, number] } {
   const ring = (x: number, y: number, r: number, on: boolean) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="none" stroke="${on ? BLUE : INK}" stroke-width="${on ? 2.6 : 1.8}"/>`,
-    bubble = (x: number, y: number, w: number, label: string, down: boolean) => `<g opacity="${f1(down ? 0.6 : 1)}"><rect x="${x - w / 2}" y="${y - 10}" width="${w}" height="20" rx="10" fill="#ffe8b0" stroke="#e0a000" stroke-width="${f1(1.2 + (t < 0.45 ? 1.6 * pulse(ms) : 0))}"/>${label ? `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#6b4a00" font-family="system-ui,sans-serif">${label}</text>` : `<circle cx="${x}" cy="${y}" r="5" fill="none" stroke="#6b4a00" stroke-width="1.4"/><circle cx="${x}" cy="${y}" r="2" fill="#6b4a00"/>`}</g>`;
+    bubble = (x: number, y: number, w: number, label: string, down: boolean) => `<g opacity="${f1(down ? 0.6 : 1)}"><rect x="${x - w / 2}" y="${y - 10}" width="${w}" height="20" rx="10" fill="${V.amberFill}" stroke="${V.amberLine}" stroke-width="${f1(1.2 + (t < 0.45 ? 1.6 * pulse(ms) : 0))}"/>${label ? `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="10.5" font-weight="600" fill="${V.amberInk}" font-family="${FONT}">${label}</text>` : `<circle cx="${x}" cy="${y}" r="5" fill="none" stroke="${V.amberInk}" stroke-width="1.4"/><circle cx="${x}" cy="${y}" r="2" fill="${V.amberInk}"/>`}</g>`;
   if (what === "offer") { // the amber icon beside the circles, clicked: they are concentric, the icon goes
     const done = t >= 0.5;
     return { svg: `${GRID}${ring(120, 66, 34, false)}${ring(120, 66, 18, false)}${done ? `<circle cx="120" cy="66" r="2.6" fill="${BLUE}"/>` : bubble(172, 36, 20, "", t > 0.45)}`, tip: [172, 36] };
@@ -237,7 +238,7 @@ function pairScene(what: "offer" | "pick" | "choose" | "line", t: number, ms: nu
     const second = t >= 0.58,
       tip: [number, number] = second ? [lerp(74, 152, 1) , 72] : [74, 66],
       k = ease(prog(t, 0.4, 0.55));
-    return { svg: `${GRID}${ring(108, 66, 34, t >= 0.28)}${ring(136, 72, 16, second)}${t >= 0.4 ? `<g transform="translate(20 100)"><rect width="46" height="20" rx="6" fill="#fff" stroke="${BLUE}" stroke-width="1.6"/><text x="23" y="14" text-anchor="middle" font-size="11" font-weight="700" fill="#34363b" font-family="system-ui,sans-serif">Shift</text></g>` : ""}`, tip: [lerp(74, tip[0], k), lerp(66, tip[1], k)] };
+    return { svg: `${GRID}${ring(108, 66, 34, t >= 0.28)}${ring(136, 72, 16, second)}${t >= 0.4 ? `<g transform="translate(20 100)"><rect width="46" height="20" rx="6" fill="${V.paper}" stroke="${BLUE}" stroke-width="1.6"/><text x="23" y="14" text-anchor="middle" font-size="11" font-weight="700" fill="${V.inkSoft}" font-family="${FONT}">Shift</text></g>` : ""}`, tip: [lerp(74, tip[0], k), lerp(66, tip[1], k)] };
   }
   if (what === "choose") { // the Concentric entry of the list, clicked: the smaller circle slides to the middle of the bigger
     const k = ease(prog(t, 0.55, 0.85));
@@ -245,7 +246,7 @@ function pairScene(what: "offer" | "pick" | "choose" | "line", t: number, ms: nu
   }
   // line: the bigger circle's line clicked, its diameter appears in a box
   const hit = t >= 0.5;
-  return { svg: `${GRID}${ring(120, 66, 34, hit)}${ring(120, 66, 18, false)}${hit ? `<g><rect x="150" y="14" width="64" height="24" rx="12" fill="#fff" stroke="#d6d7db"/><text x="182" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="#34363b" font-family="system-ui,sans-serif">Ø 68</text></g>` : ""}`, tip: [154, 66] };
+  return { svg: `${GRID}${ring(120, 66, 34, hit)}${ring(120, 66, 18, false)}${hit ? `<g><rect x="150" y="14" width="64" height="24" rx="12" fill="${V.paper}" stroke="${V.lineSoft}"/><text x="182" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="${V.inkSoft}" font-family="${FONT}">Ø 68</text></g>` : ""}`, tip: [154, 66] };
 }
 /** the History list's three buttons: Sketches pressed, the sketches listed */
 function tabsScene(t: number, ms: number): { svg: string; tip: [number, number] } {
@@ -254,50 +255,50 @@ function tabsScene(t: number, ms: number): { svg: string; tip: [number, number] 
     tab = (n: string, i: number) => {
       const lit = open ? n === "Sketches" : n === "History",
         mine = n === "Sketches" && t < 0.5;
-      return `<rect x="${24 + i * 64}" y="24" width="60" height="26" rx="8" fill="${lit ? "#d6f2f1" : "#f5f6f7"}" stroke="${mine ? BLUE : lit ? BLUE : "#e1e2e5"}" stroke-width="${mine ? f1(1 + 1.8 * pulse(ms)) : 1}"/><text x="${54 + i * 64}" y="41" text-anchor="middle" font-size="11" font-weight="600" fill="#34363b" font-family="system-ui,sans-serif">${n}</text>`;
+      return `<rect x="${24 + i * 64}" y="24" width="60" height="26" rx="8" fill="${lit ? V.tealPressed : V.demoCard}" stroke="${mine ? BLUE : lit ? BLUE : V.demoCardLine}" stroke-width="${mine ? f1(1 + 1.8 * pulse(ms)) : 1}"/><text x="${54 + i * 64}" y="41" text-anchor="middle" font-size="11" font-weight="600" fill="${V.inkSoft}" font-family="${FONT}">${n}</text>`;
     };
-  return { svg: `<rect x="14" y="12" width="212" height="112" rx="10" fill="#fff"/>${tabs.map(tab).join("")}${open ? `<rect x="24" y="64" width="192" height="30" rx="8" fill="#f5f6f7" stroke="#e1e2e5"/><text x="36" y="83" font-size="11" fill="#34363b" font-family="system-ui,sans-serif">Sketch 1</text>` : [["Sketch", 72], ["Extrude", 94], ["Round", 116]].map(([n, y]) => `<text x="36" y="${y as number}" font-size="11" fill="#34363b" font-family="system-ui,sans-serif">${n}</text>`).join("")}`, tip: [118, 37] };
+  return { svg: `<rect x="14" y="12" width="212" height="112" rx="10" fill="${V.paper}"/>${tabs.map(tab).join("")}${open ? `<rect x="24" y="64" width="192" height="30" rx="8" fill="${V.demoCard}" stroke="${V.demoCardLine}"/><text x="36" y="83" font-size="11" fill="${V.inkSoft}" font-family="${FONT}">Sketch 1</text>` : [["Sketch", 72], ["Extrude", 94], ["Round", 116]].map(([n, y]) => `<text x="36" y="${y as number}" font-size="11" fill="${V.inkSoft}" font-family="${FONT}">${n}</text>`).join("")}`, tip: [118, 37] };
 }
 function exitScene(t: number, ms: number): string {
   const down = t > 0.5 && t < 0.62;
-  return `<rect x="60" y="86" width="120" height="30" rx="15" fill="${down ? "#d6f2f1" : "#eef0f2"}" stroke="${t < 0.5 ? BLUE : "#cfd0d4"}" stroke-width="${t < 0.5 ? f1(1.4 + 1.8 * pulse(ms)) : 1}"/><text x="120" y="106" text-anchor="middle" font-size="13" font-weight="600" fill="#2b2b2d" font-family="system-ui,sans-serif">Exit sketch</text>`;
+  return `<rect x="60" y="86" width="120" height="30" rx="15" fill="${down ? V.tealPressed : V.fillPale}" stroke="${t < 0.5 ? BLUE : V.line}" stroke-width="${t < 0.5 ? f1(1.4 + 1.8 * pulse(ms)) : 1}"/><text x="120" y="106" text-anchor="middle" font-size="13" font-weight="600" fill="${V.ink}" font-family="${FONT}">Exit sketch</text>`;
 }
 /** the Sketches list with one sketch's row: its pencil lights, is pressed, and the row is marked open */
 function sketchRowScene(t: number, ms: number): string {
   const opened = t >= 0.5;
-  return `<rect x="40" y="26" width="160" height="78" rx="10" fill="#fff"/><text x="54" y="46" font-size="12" font-weight="700" fill="#34363b" font-family="system-ui,sans-serif">Sketches</text>
-    <rect x="48" y="56" width="144" height="30" rx="8" fill="${opened ? "#eef6f6" : "#f5f6f7"}" stroke="${opened ? BLUE : "#e1e2e5"}"/>
-    <text x="58" y="75" font-size="11" fill="#34363b" font-family="system-ui,sans-serif">Sketch 1</text>${opened ? `<text x="108" y="75" font-size="10" fill="${BLUE}" font-family="system-ui,sans-serif" font-weight="700">open</text>` : ""}
+  return `<rect x="40" y="26" width="160" height="78" rx="10" fill="${V.paper}"/><text x="54" y="46" font-size="12" font-weight="700" fill="${V.inkSoft}" font-family="${FONT}">Sketches</text>
+    <rect x="48" y="56" width="144" height="30" rx="8" fill="${opened ? V.rowHover : V.demoCard}" stroke="${opened ? BLUE : V.demoCardLine}"/>
+    <text x="58" y="75" font-size="11" fill="${V.inkSoft}" font-family="${FONT}">Sketch 1</text>${opened ? `<text x="108" y="75" font-size="10" fill="${BLUE}" font-family="${FONT}" font-weight="700">open</text>` : ""}
     ${t < 0.45 ? `<circle cx="174" cy="71" r="12" fill="none" stroke="${BLUE}" stroke-width="2.2" opacity="${f1(glow(ms) + 0.2)}"/>` : ""}${icon("pencil", 174, 71, opened ? BLUE : INK)}`;
 }
 /** a name in the history, double-clicked: it becomes a box with the new name typed in */
 function renameScene(t: number, ms: number): string {
   const edit = t >= 0.5,
     typed = t >= 0.7 ? "Bracket" : t >= 0.6 ? "Brac" : "";
-  return `<rect x="50" y="34" width="140" height="64" rx="10" fill="#fff"/><text x="62" y="54" font-size="12" font-weight="700" fill="#34363b" font-family="system-ui,sans-serif">Sketch</text>
-    ${edit ? `<rect x="58" y="62" width="124" height="24" rx="6" fill="#fff" stroke="${BLUE}" stroke-width="1.6"/><text x="68" y="78" font-size="12" fill="#34363b" font-family="system-ui,sans-serif">${typed}${Math.floor(ms / 400) % 2 ? "|" : ""}</text>`
-      : `<rect x="58" y="62" width="124" height="24" rx="6" fill="#f5f6f7" stroke="${t < 0.45 ? BLUE : "#e1e2e5"}" stroke-width="${t < 0.45 ? f1(1 + 1.6 * pulse(ms)) : 1}"/><text x="68" y="78" font-size="12" fill="#34363b" font-family="system-ui,sans-serif">Sketch 1</text>`}`;
+  return `<rect x="50" y="34" width="140" height="64" rx="10" fill="${V.paper}"/><text x="62" y="54" font-size="12" font-weight="700" fill="${V.inkSoft}" font-family="${FONT}">Sketch</text>
+    ${edit ? `<rect x="58" y="62" width="124" height="24" rx="6" fill="${V.paper}" stroke="${BLUE}" stroke-width="1.6"/><text x="68" y="78" font-size="12" fill="${V.inkSoft}" font-family="${FONT}">${typed}${Math.floor(ms / 400) % 2 ? "|" : ""}</text>`
+      : `<rect x="58" y="62" width="124" height="24" rx="6" fill="${V.demoCard}" stroke="${t < 0.45 ? BLUE : V.demoCardLine}" stroke-width="${t < 0.45 ? f1(1 + 1.6 * pulse(ms)) : 1}"/><text x="68" y="78" font-size="12" fill="${V.inkSoft}" font-family="${FONT}">Sketch 1</text>`}`;
 }
 /** a diameter's number with the lock beside it: the lock is pressed and closes */
 function lockScene(t: number, ms: number): string {
   const closed = t >= 0.5;
-  return `<rect x="56" y="54" width="128" height="32" rx="16" fill="#fff" stroke="#d6d7db"/><text x="76" y="75" font-size="13" font-weight="700" fill="#34363b" font-family="system-ui,sans-serif">Ø 30</text>
+  return `<rect x="56" y="54" width="128" height="32" rx="16" fill="${V.paper}" stroke="${V.lineSoft}"/><text x="76" y="75" font-size="13" font-weight="700" fill="${V.inkSoft}" font-family="${FONT}">Ø 30</text>
     ${t < 0.45 ? `<circle cx="150" cy="70" r="13" fill="none" stroke="${BLUE}" stroke-width="2.2" opacity="${f1(glow(ms) + 0.2)}"/>` : ""}${icon(closed ? "lock" : "unlock", 150, 70, closed ? BLUE : INK)}`;
 }
 function pillScene(t: number, ms: number): string {
   const edit = t >= 0.5 && t < 0.9,
     typed = t >= 0.66,
     val = t >= 0.9 ? "30" : typed ? "30" : "20";
-  return `<rect x="62" y="30" width="116" height="72" rx="10" fill="#fff"/><text x="74" y="52" font-size="12" font-weight="700" fill="#34363b" font-family="system-ui,sans-serif">Sketch</text>
-    <rect x="72" y="62" width="96" height="24" rx="12" fill="${edit ? "#eef6f6" : "#fff"}" stroke="${t < 0.45 ? BLUE : "#d6d7db"}" stroke-width="${t < 0.45 ? f1(1 + 1.6 * pulse(ms)) : 1}"/>
-    <text x="84" y="78" font-size="11" fill="#34363b" opacity=".65" font-family="system-ui,sans-serif">Diameter</text><text x="140" y="78" font-size="12" font-weight="700" fill="#34363b" font-family="system-ui,sans-serif">${val}${edit && Math.floor(ms / 400) % 2 ? "|" : ""}</text>`;
+  return `<rect x="62" y="30" width="116" height="72" rx="10" fill="${V.paper}"/><text x="74" y="52" font-size="12" font-weight="700" fill="${V.inkSoft}" font-family="${FONT}">Sketch</text>
+    <rect x="72" y="62" width="96" height="24" rx="12" fill="${edit ? V.rowHover : V.paper}" stroke="${t < 0.45 ? BLUE : V.lineSoft}" stroke-width="${t < 0.45 ? f1(1 + 1.6 * pulse(ms)) : 1}"/>
+    <text x="84" y="78" font-size="11" fill="${V.inkSoft}" opacity=".65" font-family="${FONT}">Diameter</text><text x="140" y="78" font-size="12" font-weight="700" fill="${V.inkSoft}" font-family="${FONT}">${val}${edit && Math.floor(ms / 400) % 2 ? "|" : ""}</text>`;
 }
 function keysScene(keys: readonly string[], t: number, ms: number): string {
   const down = t > 0.25 && t < 0.7,
     n = keys.length,
     x0 = 120 - (n * 56 + (n - 1) * 14) / 2,
     last = keys[n - 1] === "Y" ? "redo" : "undo";
-  return `${keys.map((k, i) => `<g transform="translate(${f1(x0 + i * 70)} ${down ? 46 : 42})"><rect width="56" height="40" rx="8" fill="${down ? BLUE : "#fff"}" stroke="${down ? BLUE : "#d6d7db"}" stroke-width="2"/><text x="28" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="${down ? "#06312f" : "#34363b"}" font-family="system-ui,sans-serif">${k}</text></g>${i < n - 1 ? `<text x="${f1(x0 + i * 70 + 63)}" y="68" text-anchor="middle" font-size="13" fill="${INK}">+</text>` : ""}`).join("")}
+  return `${keys.map((k, i) => `<g transform="translate(${f1(x0 + i * 70)} ${down ? 46 : 42})"><rect width="56" height="40" rx="8" fill="${down ? BLUE : V.paper}" stroke="${down ? BLUE : V.lineSoft}" stroke-width="2"/><text x="28" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="${down ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${k}</text></g>${i < n - 1 ? `<text x="${f1(x0 + i * 70 + 63)}" y="68" text-anchor="middle" font-size="13" fill="${INK}">+</text>` : ""}`).join("")}
     ${down ? icon(last, 120, 106, INK) : ""}`;
 }
 function moverScene(what: "one" | "several" | "turn", d: Demo, t: number, ms: number): { svg: string; tip: [number, number] | null } {
@@ -319,7 +320,7 @@ function moverScene(what: "one" | "several" | "turn", d: Demo, t: number, ms: nu
     box = [[-22, -14], [22, -14], [22, 14], [-22, 14]].map(([x, y]) => `${f1(bx + x! * c - y! * s)},${f1(by + x! * s + y! * c)}`).join(" ");
   const lit = (on: boolean) => (on ? BLUE : INK),
     pul = t < 0.1 || (second && t < 0.65) ? 0.5 + 0.5 * pulse(ms) : 1;
-  let svg = `<polygon points="${box}" fill="#b9bcc4" stroke="${INK}" stroke-width="1.4"/>`;
+  let svg = `<polygon points="${box}" fill="${V.demoBody}" stroke="${INK}" stroke-width="1.4"/>`;
   let tip: [number, number] | null = null;
   if (what === "turn") {
     svg += `<path d="M${f1(bx + 36)} ${f1(by - 30)} A46 22 0 0 1 ${f1(bx + 20)} ${f1(by + 26)}" fill="none" stroke="${BLUE}" stroke-width="2.6" stroke-linecap="round" opacity="${f1(t < 0.15 ? 0.4 + 0.6 * pulse(ms) : 1)}"/>` + arrow(bx + 20, by + 26, -0.4, 1, 1, BLUE, 1);
@@ -327,7 +328,7 @@ function moverScene(what: "one" | "several" | "turn", d: Demo, t: number, ms: nu
   } else {
     svg += `${arrow(bx, by, 1, 0, 40, lit(!second), pul)}${arrow(bx, by, -0.2, 1, 36, lit(second), second ? pul : 1)}${arrow(bx, by, 0, -1, 30, INK, 0.5)}`;
     tip = second ? [bx + 36, by + 36] : [bx + 40, by];
-    if (second) svg += `<g transform="translate(14 14)"><rect width="46" height="22" rx="6" fill="#fff" stroke="${BLUE}" stroke-width="1.6"/><text x="23" y="15" text-anchor="middle" font-size="11" font-weight="700" fill="#34363b" font-family="system-ui,sans-serif">Shift</text></g>`;
+    if (second) svg += `<g transform="translate(14 14)"><rect width="46" height="22" rx="6" fill="${V.paper}" stroke="${BLUE}" stroke-width="1.6"/><text x="23" y="15" text-anchor="middle" font-size="11" font-weight="700" fill="${V.inkSoft}" font-family="${FONT}">Shift</text></g>`;
   }
   return { svg, tip };
 }

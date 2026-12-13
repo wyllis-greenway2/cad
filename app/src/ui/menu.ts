@@ -1,5 +1,6 @@
 // The menu (a right click, a long press, the two-finger click): a short list at the pointer. It displays what the actions service says and reports which row was chosen.
 import { windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
+import { C } from "../shared/style.ts";
 export interface Row { id: string; label: string; enabled: boolean; why: string | null; group?: string }
 
 export function createMenu(host: HTMLElement, onChoose: (id: string) => void, onBlocked: (why: string) => void = () => {}) {
@@ -20,7 +21,7 @@ export function createMenu(host: HTMLElement, onChoose: (id: string) => void, on
       els = []; lit = -1;
       const { head, body } = windowFrame(el); // (the same frame as the History list: a header that stays, the rows scrolling under it, `in_2123`)
       for (const [i, r] of rows.entries()) {
-        if (i > 0 && (i === list.length || (rows[i - 1]!.group ?? "") !== (r.group ?? ""))) { const hr = document.createElement("div"); hr.style.cssText = "height:1px;background:#e4e5e8;margin:4px 6px"; body.appendChild(hr); }
+        if (i > 0 && (i === list.length || (rows[i - 1]!.group ?? "") !== (r.group ?? ""))) { const hr = document.createElement("div"); hr.style.cssText = `height:1px;background:${C.lineStage};margin:4px 6px`; body.appendChild(hr); }
         const b = document.createElement("div");
         b.textContent = r.label;
         b.style.cssText = `${WINDOW_ROW};cursor:${r.enabled ? "pointer" : "default"};opacity:${r.enabled ? 1 : 0.4}`; // tap targets of about 44 px

@@ -1,6 +1,7 @@
 import { iconSvg } from "./icons.ts";
 import { bubbleCss, COARSE } from "./look.ts";
 import { panelShell, panelTitle, panelRow, numberInput } from "./panelkit.ts";
+import { C, FONT } from "../shared/style.ts";
 // The value bubble (`in_124`, `in_127`): while an operation or a tool runs, a small bubble like a constraint's number sits by what it sets (the tip of the push / pull arrow, the edge, the
 // middle of the handles) and takes a typed number: the amount to push or pull, the fillet or chamfer size, the angle, the distance. It shows the live value while an arrow is dragged; Enter
 // applies a typed one, Esc cancels. The words are in its tooltip. It displays what the interaction layer says.
@@ -23,7 +24,7 @@ export interface ChipHandlers {
 const TOO_MANY = 4;
 export function createChip(host: HTMLElement, h: ChipHandlers) {
   const el = document.createElement("div");
-  el.style.cssText = bubbleCss("#d6d7db", "position:fixed;left:0;top:0;display:none;gap:4px;padding:0 6px;z-index:9");
+  el.style.cssText = bubbleCss(C.lineSoft, "position:fixed;left:0;top:0;display:none;gap:4px;padding:0 6px;z-index:9");
   host.appendChild(el);
   let sig = "";
   let inputs: HTMLInputElement[] = [];
@@ -47,7 +48,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
     }
     fields.forEach((f, i) => {
       const input = winInputs[i]!;
-      input.style.borderColor = f.active ? "#1ab8b3" : "";
+      input.style.borderColor = f.active ? C.teal : "";
       if (document.activeElement !== input) input.value = f.typed ? f.value : ""; // (a size not given is an empty box that shows, greyed, the size the round has there now: it follows the ones that are given)
       input.placeholder = f.typed ? "" : f.value;
     });
@@ -73,8 +74,8 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
           const path = swap === "chamfer" ? "M3 15 V9 L9 3 H15" : "M3 15 V9 Q3 3 9 3 H15"; // (the corner at the upper left)
           b.innerHTML = `<svg viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
           b.title = `This is a ${swap}: press to make it a ${to} instead`;
-          b.style.cssText = "display:inline-flex;padding:1px;color:#8a8c91;cursor:pointer;user-select:none;-webkit-user-select:none"; // (a drawing in the bubble like the lock, with no button behind it)
-          b.addEventListener("pointerenter", () => { b.style.color = "#1a8f8b"; }); b.addEventListener("pointerleave", () => { b.style.color = "#8a8c91"; });
+          b.style.cssText = `display:inline-flex;padding:1px;color:${C.lockIdle};cursor:pointer;user-select:none;-webkit-user-select:none`; // (a drawing in the bubble like the lock, with no button behind it)
+          b.addEventListener("pointerenter", () => { b.style.color = C.tealHover; }); b.addEventListener("pointerleave", () => { b.style.color = C.lockIdle; });
           b.addEventListener("pointerdown", (ev) => ev.preventDefault());
           b.addEventListener("click", (ev) => { ev.stopPropagation(); h.swap!(to); });
           el.appendChild(b);
@@ -85,7 +86,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
           input.inputMode = "decimal";
           input.autocomplete = "off";
           { const u = isDegrees(f.unit ?? unit) ? "°" : f.unit ?? unit; input.title = `${f.label}${u ? ` (${u})` : ""}: type a number${COARSE ? "" : " and press Enter"}`; } // (a count has no unit: no empty brackets)
-          input.style.cssText = `width:${(fields.length > 1 ? 46 : 54) + (COARSE ? 10 : 0)}px;font:600 ${COARSE ? 16 : 13}px system-ui,sans-serif;text-align:center;border:none;outline:none;background:transparent;padding:0${COARSE ? ";height:100%;min-height:40px" : ""}`; // (with a finger the type is 16 px: under that a phone's browser zooms the page when the field takes the focus, `in_2689`, `laptop-touch-small-targets-remain`)
+          input.style.cssText = `width:${(fields.length > 1 ? 46 : 54) + (COARSE ? 10 : 0)}px;font:600 ${COARSE ? 16 : 13}px ${FONT};text-align:center;border:none;outline:none;background:transparent;padding:0${COARSE ? ";height:100%;min-height:40px" : ""}`; // (with a finger the type is 16 px: under that a phone's browser zooms the page when the field takes the focus, `in_2689`, `laptop-touch-small-targets-remain`)
           input.addEventListener("focus", () => { input.select(); h.focus?.(true); });
           input.addEventListener("blur", () => h.focus?.(false));
           input.addEventListener("input", () => h.entry(f.index ?? i, input.value));
@@ -105,13 +106,13 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
             const sign = document.createElement("span");
             sign.textContent = "±";
             sign.title = "Change the sign (a minus)";
-            sign.style.cssText = `display:inline-flex;align-items:center;justify-content:center;${COARSE ? "width:44px;height:38px;border-radius:19px;margin-left:-6px" : "width:26px;height:22px;border-radius:11px"};` + "background:#eef0f2;font:700 14px system-ui,sans-serif;cursor:pointer;user-select:none;-webkit-user-select:none";
+            sign.style.cssText = `display:inline-flex;align-items:center;justify-content:center;${COARSE ? "width:44px;height:38px;border-radius:19px;margin-left:-6px" : "width:26px;height:22px;border-radius:11px"};` + `background:${C.fillPale};font:700 14px ${FONT};cursor:pointer;user-select:none;-webkit-user-select:none`;
             sign.addEventListener("pointerdown", (ev) => ev.preventDefault()); // (the field keeps the focus and the keyboard)
             sign.addEventListener("click", (ev) => { ev.stopPropagation(); const v = input.value; input.value = v.startsWith("-") ? v.slice(1) : `-${v}`; h.entry(f.index ?? i, input.value); input.focus(); });
             el.appendChild(sign);
           }
           el.appendChild(input);
-          if (isDegrees(f.unit ?? unit)) { const mark = document.createElement("span"); mark.textContent = "°"; mark.style.cssText = "font:600 13px system-ui,sans-serif;opacity:.65;margin-left:-3px"; el.appendChild(mark); } // (a degree value always has its mark, `in_434`)
+          if (isDegrees(f.unit ?? unit)) { const mark = document.createElement("span"); mark.textContent = "°"; mark.style.cssText = `font:600 13px ${FONT};opacity:.65;margin-left:-3px`; el.appendChild(mark); } // (a degree value always has its mark, `in_434`)
           if (constraint || f.pullLock) {
             const lock = document.createElement("span");
             lock.dataset.lock = String(i);
@@ -124,14 +125,14 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
       fields.forEach((f, i) => {
         const input = inputs[i]!;
         const lock = el.querySelector(`[data-lock="${i}"]`) as HTMLElement | null;
-        if (lock) { const key = f.typed ? "lock" : "unlock"; if (lock.dataset.k !== key) { lock.dataset.k = key; lock.innerHTML = iconSvg(key); } lock.style.color = f.typed ? "#1a8f8b" : "#8a8c91"; lock.title = f.typed ? "Locked: the number typed is also a constraint, this size is kept" : "Type a number and it becomes a constraint: the size is kept"; }
+        if (lock) { const key = f.typed ? "lock" : "unlock"; if (lock.dataset.k !== key) { lock.dataset.k = key; lock.innerHTML = iconSvg(key); } lock.style.color = f.typed ? C.tealHover : C.lockIdle; lock.title = f.typed ? "Locked: the number typed is also a constraint, this size is kept" : "Type a number and it becomes a constraint: the size is kept"; }
         if (lock && f.pullLock) { // (the lock of a pull's number can be pressed: it keeps the number in the step, `in_2066`)
           lock.style.pointerEvents = "auto"; lock.style.cursor = "pointer";
           if (COARSE) { lock.style.padding = "11px 12px"; lock.style.marginRight = "-8px"; } // (a lock that is pressed has the bubble's height round it for a finger; one that only shows keeps its size, `in_2689`, `laptop-touch-small-targets-remain`)
           lock.title = f.typed ? "Locked: this number is kept (press to let it go)" : "Press to keep this number: the arrow and typing leave it as it is";
           if (!lock.dataset.bound) { lock.dataset.bound = "1"; lock.addEventListener("pointerdown", (ev) => ev.preventDefault()); lock.addEventListener("click", (ev) => { ev.stopPropagation(); h.opLock(); }); }
         }
-        input.style.textDecoration = f.active && fields.length > 1 ? "underline #1ab8b3" : "none";
+        input.style.textDecoration = f.active && fields.length > 1 ? `underline ${C.teal}` : "none";
         if (document.activeElement !== input) input.value = f.value; // what is being typed in the bubble is left alone
       });
       el.style.display = "flex";

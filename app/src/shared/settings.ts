@@ -1,4 +1,5 @@
-// Every behavioural and look value lives here (`prin_variable_over_hardcoded`). The tuned values are the human's: copied from the prototype's settings, not changed.
+// Every behavioural and look value lives here (`prin_variable_over_hardcoded`); the colours themselves are in `shared/style.ts`, the one place for them (`dec_feature_dark_theme`, `in_2704`), and are named from here. The tuned values are the human's: copied from the prototype's settings, not changed.
+import { HEX, UNIT, V } from "./style.ts";
 /**
  * Which constraints a snap or a hint taken while drawing or dragging makes by itself (`dec_auto_constraint_toggles`, `in_2693`, `in_2694`): one switch for each kind that is offered, ALL OFF by default, so the
  * default stays what `dec_hints_place_only` says (`in_1329`, `in_2691`): a snap only places and its constraint is offered as an amber bubble. A kind switched on in Settings is made at once in place of the offer.
@@ -79,30 +80,30 @@ export const settings = {
     ringOpacity: 0.88,
     hoverOpacity: 0.14, // the disc under the pointer: more see-through than the selection fill (`in_300`)
     selectOpacity: 0.25, // (the teal fill; a touch more see-through: `in_157`)
-    color: [0.1, 0.72, 0.7] as [number, number, number], // THE teal: kept for use elsewhere (`in_075`)
+    color: [...UNIT.teal] as [number, number, number], // THE teal: kept for use elsewhere (`in_075`)
     fillMs: 520,
     reachFactor: 1.04,
     softFactor: 2.2,
   },
   theme: {
-    background: 0xffffff,
-    axis: [0.17, 0.17, 0.19] as [number, number, number], // charcoal, like a pencil
+    background: HEX.paper,
+    axis: [...UNIT.axis] as [number, number, number], // charcoal, like a pencil
     sketchFillOpacity: 0.06, // a closed sketch's see-through tint (`in_194`)
     sketchHoverOpacity: 0.28, // and its teal when the pointer is over it
-    sheet: [0.5, 0.51, 0.54] as [number, number, number], // a pane's fill
-    pane: [0.55, 0.58, 0.64] as [number, number, number], // the little pane of a world plane that is off
-    bodyColor: 0xc9c9cd,
-    bodyEdge: 0x2a2a2d,
+    sheet: [...UNIT.sheet] as [number, number, number], // a pane's fill
+    pane: [...UNIT.pane] as [number, number, number], // the little pane of a world plane that is off
+    bodyColor: HEX.body,
+    bodyEdge: HEX.edge,
     /** a drawn line marked score or engrave (`in_564`): on screen blue dashes and a thicker orange line; cut is the usual charcoal line */
-    markScore: 0x2f6fdd,
-    markEngrave: 0xd9822b,
+    markScore: HEX.markScore,
+    markEngrave: HEX.markEngrave,
     /** the toolpath preview (`in_570`): a cut line is red, score and engrave are the colours of their marks, a travel move a pale grey */
-    previewCut: 0xe03131,
-    previewTravel: 0x9aa0a6,
+    previewCut: HEX.previewCut,
+    previewTravel: HEX.previewTravel,
     /** the fastener tool's preview (`in_912`): the holes and the hardware drawn as a wireframe, in the charcoal of a body's edges */
-    previewWire: 0x2a2a2d,
+    previewWire: HEX.edge,
     /** the edge of the sheet in the toolpath preview (`in_572`) */
-    previewSheet: 0x4b5563,
+    previewSheet: HEX.previewSheet,
     outlines: true, // the dark lines along a body's edges: off, the body is drawn by its shading alone (`in_459`; the menu row switches it, the choice is kept)
     /** how faint the edges of a body behind a face are drawn while a sketch tool is on (`in_324`) */
     hiddenEdgeOpacity: 0.22,
@@ -110,28 +111,28 @@ export const settings = {
     behindEdgeOpacity: 0.28,
     /** The colours of a sketch's marks, in one place (`dec_refactor_old_app` 3): what is lit on the parts, the lines that go with a mark, and a bubble's own colours. The values are those the drawing files held each for itself. */
     sketch: {
-      tied: 0xf2c14e, // the parts an open relation ties the selection to (amber)
-      refused: 0xe46a6a, // what a refused change would have broken (mild red, fading)
-      held: 0x3fae6a, // what already held when it was asked for again (green, fading, `in_1103`)
-      copies: 0x4f8cf0, // the copies an open repeat would make (soft blue, `in_244`)
+      tied: HEX.amber, // the parts an open relation ties the selection to (amber)
+      refused: HEX.refused, // what a refused change would have broken (mild red, fading)
+      held: HEX.green, // what already held when it was asked for again (green, fading, `in_1103`)
+      copies: HEX.copies, // the copies an open repeat would make (soft blue, `in_244`)
       // the detailed display only (`dec_detailed_display`, `in_2694`): the lines of the open sketch by its state. Under-defined is a muted blue and fully defined stays the ink every line has (`bodyEdge`), as other CAD
       // programs have it (blue and black); the colour is the whole sketch's, not each line's: the solver says how free a sketch is, not which of its lines (`sketchFreedom`)
-      underDefined: 0x3a6fb0,
-      fullyDefined: 0x2a2a2d,
-      guideLine: 0xf2c14e, // the dashed line that says the pointer lines up with something (amber, as in the rebuild, `in_1889`)
-      guide: 0x1ab8b3, // a plane a tool draws as a guide (the mirror's plane)
-      corrected: 0xf59e0b, // a figure under way whose number was just put right
-      note: 0x55575c, // the lines that go with a mark: an angle's arc, the segment a distance measures
-      dot: 0x2b2b2d, // the small dark dot at a centre or on a picked edge
-      bubbleBorder: "#d6d7db",
-      bubbleBroken: "#d33",
-      bubbleOffer: "#f2c14e", bubbleHeld: "#3fae6a", bubbleArrow: "#8a8d94", // a constraint that is on offer, not yet made: its bubble on the part, edged in the amber of what it would tie (`in_1889`, `in_1899`)
-      bubbleInk: "#2b2b2d",
-      offerBorder: "#1ab8b3", // the bar of offers below a selection
+      underDefined: HEX.underDefined,
+      fullyDefined: HEX.edge,
+      guideLine: HEX.amber, // the dashed line that says the pointer lines up with something (amber, as in the rebuild, `in_1889`)
+      guide: HEX.teal, // a plane a tool draws as a guide (the mirror's plane)
+      corrected: HEX.corrected, // a figure under way whose number was just put right
+      note: HEX.note, // the lines that go with a mark: an angle's arc, the segment a distance measures
+      dot: HEX.ink, // the small dark dot at a centre or on a picked edge
+      bubbleBorder: V.lineSoft,
+      bubbleBroken: V.bubbleBroken,
+      bubbleOffer: V.amber, bubbleHeld: V.green, bubbleArrow: V.bubbleArrow, // a constraint that is on offer, not yet made: its bubble on the part, edged in the amber of what it would tie (`in_1889`, `in_1899`)
+      bubbleInk: V.ink,
+      offerBorder: V.teal, // the bar of offers below a selection
     },
     hiddenBodyOpacity: 0.09, // a hidden body (`dec_hidden_bodies`): its surface this strong, its outline twice as strong
   },
-  grid: { show: true, divisions: 30, minorAlpha: 0.35, majorAlpha: 0.7, color: [0.62, 0.63, 0.67] as [number, number, number] },
+  grid: { show: true, divisions: 30, minorAlpha: 0.35, majorAlpha: 0.7, color: [...UNIT.grid] as [number, number, number] },
   flash: { ms: 4500, shakeMs: 450, holdMs: 1000 }, // a refused change (`in_366`: it stays long enough to read and to press "Delete constraint to proceed"; while the pointer is on that button it waits at `holdMs`): the broken constraints flash red and fade over this long; the one that tried shakes for the first part of it
   world: { axisLengthMm: 24, axisWidthPx: 1.6, axisOpacity: 1, paneGapMm: 3, paneMm: 8, paneRound: 0.18, paneOpacity: 0.18, paneActiveOpacity: 0.4 }, // (the three little panes of the world planes: how far from the origin, how big, how see-through) // the small charcoal axes at the origin: their real length in mm (so they zoom with the model: was 8.4), line width, opacity
   buttons: { marginPx: 18, sizePx: 34 }, // the X Y Z buttons at the right edge, lower right
@@ -141,7 +142,7 @@ export const settings = {
   // the guide that teaches a new person the app (`dec_learn_guide`): tags with a small animation, a blue pulse on the real part to use, a bar of what has been learned
   learn: {
     storageKey: "cad.learn.v2",
-    blue: "#1ab8b3", // the pulse on a part to use: the selection's teal, the app's own
+    blue: V.teal, // the pulse on a part to use: the selection's teal, the app's own
     pulseMs: 2400, pulseLow: 0.12, pulseHigh: 0.62, // one slow breath of the pulse, and how faint and how strong it is
     viewHoldMs: 1800, // the step on show is kept this long after the view was last turned, moved or zoomed
     quietMs: 350, // a new tag waits until the hands have been still this long (a press, a key, the wheel), so it never lands in the middle of a gesture
