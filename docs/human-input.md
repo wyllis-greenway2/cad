@@ -10846,3 +10846,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes build those two and leave Ctrl+O on the file picker
 
 (answers the AI's question after `in_2738`: "Shall I build those two (sheet tools get keyboard actions and shared keys work on a sheet; sheet keys stand down behind Add views), and leave Ctrl+O on the file picker?")
+
+## in_2740 — 2026-12-13 — directive
+
+> Okay can you test the parts yourself that you think would be riskier for sonnet, then leave behind any instructions needed for sonnet to test the rest.
+
+(after the AI said a cheaper model could run most of a testing session but that failures in the compiler, the kernel, undo and the reorder of History steps were riskier for it. Authorises testing of those parts in this session, and a written brief for the rest)
