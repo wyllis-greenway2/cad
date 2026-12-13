@@ -11,6 +11,7 @@ import { planeOfParts, pointOf, roundOf, relationKind, traceOfFace, curveMid } f
 import type { Command } from "../operation/commands.ts";
 import { apply } from "../operation/commands.ts";
 import { consumed, usedBySteps, sketchesOfStep, sketchIdOf } from "../operation/ownership.ts";
+import { projectionsOf, projectionOfPart } from "../operation/projection.ts";
 import { solve } from "./solver/solver.mjs";
 import type { SolverConstraint } from "./solver/solver.mjs";
 
@@ -111,7 +112,13 @@ function newModel(get: Lookup, plane: Plane, only?: (ref: Ref) => boolean): Mode
   };
   const radiusId = (ref: Ref): string | null => {
     const c = get(ref);
-    if (c?.kind === "circle") { cornerId(c.center); scalars[ref] = c.radius; return ref; }
+    if (c?.kind === "circle") {
+      cornerId(c.center);
+      // (a circle of a reference projection is the body's: its size is read, never set, as its centre is, `dec_feature_project_edges`)
+      if (c.reference && !(ref in scalars)) cons.push({ id: `~anchor:r:${ref}`, type: "radius", r: ref, value: c.radius });
+      scalars[ref] = c.radius;
+      return ref;
+    }
     const a = relationKind(get, ref) === "circle" ? roundOf(get, ref) : null;
     if (!a) return null;
     if (!(ref in scalars)) { scalars[ref] = a.radius; cons.push({ id: `~anchor:r:${ref}`, type: "radius", r: ref, value: a.radius }); }
@@ -366,6 +373,34 @@ function bodyReferences(scene: Scene, used: ReadonlySet<Ref>): string[] {
   return out;
 }
 
+/**
+ * The relations that tie what a step was built from to a line of a reference projection (`dec_feature_project_edges`, `in_2703` "reference lines"): references too. The line is the body's outline, or a face or
+ * an edge of it, laid on the sketch's plane, and it goes where the body goes; a sketch dimensioned from it follows it, as it follows an edge of the body it is dimensioned from (`bodyReferences`), and is not held
+ * where it is, or the hold and the dimension would be at odds every time the body moved the line.
+ * Not released: a projection of a face or an edge that a step made from this very sketch made (told by the lasting name, as above): the sketch would be following what it makes itself. The outline of a body
+ * has no such name to tell by, and is always a reference.
+ */
+function projectionReferences(scene: Scene, used: ReadonlySet<Ref>): string[] {
+  if (!projectionsOf(scene).length) return [];
+  let first: Map<string, number> | null = null; // (the first step made from each sketch)
+  const firstUse = (k: string): number | undefined => {
+    if (!first) { first = new Map(); for (const [i, st] of scene.steps.entries()) for (const id of sketchesOfStep(scene, st)) if (!first.has(id)) first.set(id, i); }
+    return first.get(k);
+  };
+  const out: string[] = [];
+  for (const rel of scene.relations) {
+    const mine = rel.parts.filter((q) => used.has(q)), rest = rel.parts.filter((q) => !used.has(q));
+    if (!mine.length || !rest.length) continue;
+    const of = rest.map((q) => projectionOfPart(scene, q));
+    if (of.some((r) => !r)) continue;
+    let from = Infinity; // (the first step made from the sketches of the built parts; where it cannot be told, nothing is known to be the sketch's own making)
+    for (const q of mine) { const k = sketchIdOf(scene, q); const i = k === undefined ? undefined : firstUse(k); if (i !== undefined) from = Math.min(from, i); }
+    const own = of.some((r) => [...(r!.faces ?? []), ...(r!.edges ?? [])].some((x) => { const at = x.name ? madeAt(scene, x.name) : null; return at !== null && at >= from; }));
+    if (!own) out.push(rel.id);
+  }
+  return out;
+}
+
 const freedomMemo = new WeakMap<Scene, Map<string, { status: "ok" | "conflict"; dof: number | null } | null>>();
 /**
  * How free one sketch is by itself (`in_2689`, `sw-free-count-includes-other-sketch`): the plane's own report counts every sketch drawn on that plane together, so a fully dimensioned sketch on a face said "2 ways left to move"
@@ -405,7 +440,7 @@ export function solveScene(scene: Scene, released: ReadonlySet<string> = NO_RELE
   const reports: PlaneReport[] = [];
   const moves: Command[] = [];
   const used = usedBySteps(scene);
-  const refs = bodyReferences(scene, used);
+  const refs = [...bodyReferences(scene, used), ...projectionReferences(scene, used)];
   const release: ReadonlySet<string> = refs.length ? new Set([...released, ...refs]) : released;
   let cur = scene;
   for (const [planeRef, rels] of byPlane) {

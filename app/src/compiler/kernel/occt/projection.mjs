@@ -291,8 +291,13 @@ const kept = new Map(); // (the last answers, by the solids and the request: the
  */
 export function projectionsOf(present, requests) {
   const lumps = lumpsOf(present.shape);
-  const shapeKey = lumps.map(solidKey).join("/");
+  let allKey = null;
   return requests.map((q) => {
+    // (an outline is of one body: it is kept by that body alone, so a change to another body of the model does not have it worked out again; faces and edges are found in the whole model, and kept by all of it)
+    const outline = q.body !== undefined || (!q.faces?.length && !q.edges?.length);
+    let solid = null;
+    if (outline) { try { solid = q.body && present.markers ? lumpsByName(present.shape, present.markers, [q.body])?.picked[0] ?? null : lumps.length === 1 ? lumps[0] : null; } catch { solid = null; } }
+    const shapeKey = solid ? solidKey(solid) : (allKey ??= lumps.map(solidKey).join("/"));
     const key = `${shapeKey}#${JSON.stringify([q, q.faces?.map((f) => (present.faceNames ?? []).find((m) => m.name === f.name) ?? null), q.edges?.map((e) => (present.edgeNames ?? []).find((m) => m.name === e.name) ?? null)])}`;
     const hit = kept.get(key);
     if (hit) return hit;
@@ -303,8 +308,7 @@ export function projectionsOf(present, requests) {
     try {
       const curves = [];
       const lost = [];
-      if (q.body !== undefined || (!q.faces?.length && !q.edges?.length)) {
-        const solid = q.body && present.markers ? lumpsByName(present.shape, present.markers, [q.body])?.picked[0] : lumps.length === 1 ? lumps[0] : null;
+      if (outline) {
         if (!solid) throw new Error("the body it was projected from is not there any more");
         curves.push(...outlineOf(solid, frame, counts));
       } else {

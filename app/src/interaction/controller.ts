@@ -44,6 +44,7 @@ import type { Vec3 } from "../math/vec.ts";
 import { gizmoOf } from "./control/handles.ts";
 import { offsetNear } from "./offset.ts";
 import { armTool, armText } from "./tools.ts";
+import { PROJECT_WORDS } from "./project.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import { add, sub, scale, dot } from "../math/vec.ts";
 
@@ -178,6 +179,9 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   // a sketch that was opened again is left (`in_1978`): if opening it had shown it through its step, it is put away as it was
   { const was = s.sketchOn?.edit ?? s.sketchBack?.edit, is = next.sketchOn?.edit ?? next.sketchBack?.edit;
     if (was && is?.id !== was.id && was.shown && next.showSketch === was.shown) next = { ...next, showSketch: null }; }
+  // Project is a tool of the open sketch (`dec_feature_project_edges`): when the sketch is left, however it is left (Finish sketch, the sketch's pencil, Esc, its plane gone, an operation that ends it), Project stops
+  // waiting with nothing made, so its bar goes and the next click is an ordinary click
+  if (next.awaiting?.project && !next.sketchOn) next = { ...next, awaiting: null, session: next.session.message === PROJECT_WORDS.ask ? { ...next.session, message: null } : next.session };
   if (next.bubbleShift.measure && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) { const { measure: _gone, ...rest } = next.bubbleShift; next = { ...next, bubbleShift: rest }; } // (the measurement of another selection stands where it stands by itself, `in_1910`)
   // what was just drawn or moved in a sketch is remembered for a short time, for what it is close to to be offered (`in_1917`); any other change of the model forgets it
   if (next.session.history.scene !== s.session.history.scene) {

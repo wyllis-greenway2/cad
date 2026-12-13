@@ -130,7 +130,8 @@ export function compile(scene: Scene, kernel: Kernel, second = false): CompileOu
   const faced = keep ? { scene: placed, adrift: {} } : onFaces(placed, graph, result);
   const bound = rebindAnchors(faced.scene); // (a relation to an edge of the body that the change took away is moved to the edge that looks most like it, `in_309`)
   // the drawn parts held to such an edge are solved again against the edge as it is now (the first solve was made before the body was)
-  // a projection whose curves changed and that a constraint or a dimension of the drawing is to: its lines are put where the body now has them before the drawing is solved again (`dec_feature_project_edges`)
+  // a projection whose curves changed and that a constraint or a dimension of the drawing is to: its lines are put where the body now has them before the drawing is solved again (`dec_feature_project_edges`).
+  // Such a relation is a reference (`projectionReferences` in solve.ts): a sketch a step is built from is not held against it, so it moves with the line, and the model is then made again below, once.
   const follows = projected !== solved.scene && projected.relations.some((r) => r.parts.some((q) => !!projectionOfPart(projected, q)));
   const again = bound.scene !== placed || follows ? solveScene(follows ? withProjections(bound.scene) : bound.scene, bound.moved) : null;
   const lostProjections = Object.fromEntries(projectionsOf(projected).flatMap((r) => (r.lost ? [[r.id, r.lost]] : [])));

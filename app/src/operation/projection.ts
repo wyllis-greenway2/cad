@@ -31,11 +31,37 @@ export interface ProjectionAnswer { id: string; curves: ProjectedCurve[]; approx
  * A reference projection as the scene keeps it. `curves` is the kernel's last answer (empty until the first); `lost` says, in plain words, why the last question had no answer (what it was projected from is gone):
  * the lines then stay where they last were, and the record says so.
  */
-export interface ProjectionRecord extends ProjectionSource { id: string; plane: Ref; sketch?: string; curves: ProjectedCurve[]; approx?: number; lost?: string }
+/**
+ * `names`: the name of each curve, a number that it keeps for as long as the body shows it (`carried`), so that a constraint, a dimension or a drawn line made from one of its lines stays with that line when a change of
+ * the body adds or takes away others; left out while the names are the curves' places (0, 1, 2 ...), as in a record written before there were names. `gone`: the names of the curves the body does not show any more
+ * that are kept all the same, where they last were, because something is made from them; nothing made from a line of a projection is taken away without being asked for.
+ */
+export interface ProjectionRecord extends ProjectionSource { id: string; plane: Ref; sketch?: string; curves: ProjectedCurve[]; names?: number[]; gone?: number[]; approx?: number; lost?: string }
 
 export const projectionsOf = (s: Scene): readonly ProjectionRecord[] => s.projections ?? [];
 /** Whether this part is made by the projection `id`. */
 const isMade = (id: string, ref: Ref): boolean => ref.startsWith(`d/${id}.k`);
+/** The names of a record's curves, one for each (their places, in a record that has none written). */
+export const curveNames = (r: Pick<ProjectionRecord, "curves" | "names">): number[] => (r.names && r.names.length === r.curves.length ? r.names : r.curves.map((_, i) => i));
+/** The name of the curve of projection `id` that a part is of (the line itself, an end or a centre of it), or null. */
+function curveNameOf(id: string, ref: Ref): number | null {
+  const stem = `d/${id}.k`;
+  if (!ref.startsWith(stem)) return null;
+  const n = parseInt(ref.slice(stem.length), 10);
+  return Number.isFinite(n) ? n : null;
+}
+/** The names of the curves of projection `id` that something is made from: a constraint or a dimension to the line or to a corner of it, or a line or circle of the drawing that starts from one of its corners. */
+export function curvesInUse(s: Scene, id: string): Set<number> {
+  const out = new Set<number>();
+  const note = (ref: Ref | undefined): void => { const n = ref ? curveNameOf(id, ref) : null; if (n !== null) out.add(n); };
+  for (const r of s.relations) r.parts.forEach(note);
+  for (const p of Object.values(s.parts)) {
+    if (isMade(id, p.ref)) continue;
+    if (p.kind === "line" && !p.derived) { note(p.a); note(p.b); note(p.center); }
+    else if (p.kind === "circle") note(p.center);
+  }
+  return out;
+}
 /** The projection a part is a line (or a corner) of, if it is one. */
 export function projectionOfPart(s: Scene, ref: Ref): ProjectionRecord | undefined {
   return projectionsOf(s).find((r) => isMade(r.id, ref));
@@ -56,17 +82,17 @@ function dropped(c: ProjectedCurve, at: Vec3, n: Vec3): ProjectedCurve {
 }
 
 /**
- * The parts of these curves on a plane (through `frame.at`, with the unit normal `frame.n`), named `<stem><k>` for curve `k` (its ends `a` and `b`, a centre `c`), with what every one of them shares in `base`.
- * A curve the plane cannot hold is left out.
+ * The parts of these curves on a plane (through `frame.at`, with the unit normal `frame.n`), named `<stem><k>` for the curve named `k` (`names`; its place where there are none; its ends `a` and `b`, a centre
+ * `c`), with what every one of them shares in `base`. A curve the plane cannot hold is left out.
  */
-export function curveParts(curves0: readonly ProjectedCurve[], stem: string, frame: { at: Vec3; n: Vec3 }, base: { plane: Ref; sketch?: string }, marks: { movable: boolean; construction?: true; reference?: true }): Part[] {
+export function curveParts(curves0: readonly ProjectedCurve[], stem: string, frame: { at: Vec3; n: Vec3 }, base: { plane: Ref; sketch?: string }, marks: { movable: boolean; construction?: true; reference?: true }, names?: readonly number[]): Part[] {
   const out: Part[] = [];
   const normal = frame.n;
   const curves = curves0.map((c) => dropped(c, frame.at, frame.n));
   const common = { origin: "drawn" as const, plane: base.plane, movable: marks.movable, ...(base.sketch ? { sketch: base.sketch } : {}) };
   const flags = { ...(marks.construction ? { construction: true as const } : {}), ...(marks.reference ? { reference: true as const } : {}) };
   curves.forEach((c, k) => {
-    const name = (tail: string): Ref => drawnRef(`${stem}${k}${tail}`);
+    const name = (tail: string): Ref => drawnRef(`${stem}${names?.[k] ?? k}${tail}`);
     const corner = (tail: string, at: Vec3): Part => ({ ...common, ref: name(tail), kind: "corner", at });
     if (c.kind === "circle") { out.push(corner("c", c.centre), { ...common, ...flags, ref: name(""), kind: "circle", center: name("c"), radius: c.radius }); return; }
     const [a, b] = c.kind === "points" ? [c.pts[0]!, c.pts[c.pts.length - 1]!] : [c.a, c.b];
@@ -98,7 +124,7 @@ export function withProjections(s: Scene): Scene {
   for (const r of recs) {
     const plane = s.parts[r.plane];
     if (plane?.kind !== "plane") continue;
-    for (const p of curveParts(r.curves, `${r.id}.k`, { at: plane.at, n: normalOfPlane(plane) }, { plane: r.plane, ...(r.sketch ? { sketch: r.sketch } : {}) }, { movable: false, construction: true, reference: true })) parts[p.ref] = p;
+    for (const p of curveParts(r.curves, `${r.id}.k`, { at: plane.at, n: normalOfPlane(plane) }, { plane: r.plane, ...(r.sketch ? { sketch: r.sketch } : {}) }, { movable: false, construction: true, reference: true }, r.names && r.names.length === r.curves.length ? r.names : undefined)) parts[p.ref] = p;
   }
   return { ...s, parts };
 }
@@ -115,9 +141,63 @@ export function projectionRequests(s: Scene): ProjectionRequest[] {
 const sourceOf = (r: ProjectionSource): ProjectionSource => ({ ...(r.body !== undefined ? { body: r.body } : {}), ...(r.whole ? { whole: true as const } : {}), ...(r.faces?.length ? { faces: r.faces.map((f) => ({ ...f })) } : {}), ...(r.edges?.length ? { edges: r.edges.map((e) => ({ ...e })) } : {}) });
 
 const sameCurves = (a: readonly ProjectedCurve[], b: readonly ProjectedCurve[]): boolean => a.length === b.length && JSON.stringify(a) === JSON.stringify(b);
+const sameNumbers = (a: readonly number[], b: readonly number[]): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
+const apart = (a: Vec3, b: Vec3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+/**
+ * How unlike two curves are (mm: how far the ends, and the place between them or the centre and radius, have to go from one to the other), and whether the second is the first read the other way round (`flip`).
+ * Null for two curves of different kinds, which are never one curve.
+ */
+function unlike(o: ProjectedCurve, n: ProjectedCurve): { cost: number; flip: boolean } | null {
+  if (o.kind === "circle") return n.kind === "circle" ? { cost: apart(o.centre, n.centre) + Math.abs(o.radius - n.radius), flip: false } : null;
+  if (o.kind === "exact") return n.kind === "exact" && o.curve.kind === n.curve.kind ? { cost: apart(o.a, n.a) + apart(o.b, n.b) + apart(o.m, n.m), flip: false } : null; // (an exact curve is kept the way round its numbers say)
+  if (o.kind === "points") {
+    if (n.kind !== "points") return null;
+    const [a, b, c, d] = [o.pts[0]!, o.pts[o.pts.length - 1]!, n.pts[0]!, n.pts[n.pts.length - 1]!];
+    const [straight, turned] = [apart(a, c) + apart(b, d), apart(a, d) + apart(b, c)];
+    return turned < straight - 1e-9 ? { cost: turned, flip: true } : { cost: straight, flip: false };
+  }
+  if (n.kind !== o.kind) return null;
+  const between = o.kind === "arc" && n.kind === "arc" ? apart(o.m, n.m) : 0;
+  const [straight, turned] = [apart(o.a, n.a) + apart(o.b, n.b), apart(o.a, n.b) + apart(o.b, n.a)];
+  return turned < straight - 1e-9 ? { cost: turned + between, flip: true } : { cost: straight + between, flip: false };
+}
+/** A curve read the other way round (the same curve: its ends change places). */
+const turnedRound = (c: ProjectedCurve): ProjectedCurve => (c.kind === "line" || c.kind === "arc" ? { ...c, a: c.b, b: c.a } : c.kind === "points" ? { ...c, pts: [...c.pts].reverse() } : c);
+const MOST_PAIRS = 1_000_000; // (two answers of more curves than this many pairs are not compared one with another: the curves that are exactly as they were keep their names, the others are new)
+/**
+ * Which of the curves of a new answer are which of the curves there were (`dec_feature_project_edges`): a curve keeps its name through a change of the body, so what is made from its line stays with that line.
+ * The kernel's hidden-line projection does not say which edge of the body a piece of the outline came from, so the curves are told by what they look like: a curve exactly as it was is itself; of the rest, the
+ * pair of one kind that is least unlike is taken first, then the next, each curve once (as a relation to an edge of the body that a change took away goes to the edge that looks most like it, `in_309`).
+ * `to[i]`: the place in `fresh` of old curve `i`, or -1; `curves`: the new curves, each turned the way round its old one was read, so an end keeps its name too.
+ */
+export function carried(old: readonly ProjectedCurve[], fresh: readonly ProjectedCurve[]): { to: number[]; curves: ProjectedCurve[] } {
+  const to = old.map(() => -1);
+  const taken = fresh.map(() => false);
+  const curves = [...fresh];
+  const exact = new Map<string, number[]>();
+  fresh.forEach((c, j) => { const k = JSON.stringify(c); exact.set(k, [...(exact.get(k) ?? []), j]); });
+  old.forEach((c, i) => { const j = exact.get(JSON.stringify(c))?.shift(); if (j !== undefined) { to[i] = j; taken[j] = true; } });
+  const [restOld, restNew] = [old.map((_, i) => i).filter((i) => to[i] === -1), fresh.map((_, j) => j).filter((j) => !taken[j])];
+  if (!restOld.length || !restNew.length || restOld.length * restNew.length > MOST_PAIRS) return { to, curves };
+  const pairs: { i: number; j: number; cost: number; flip: boolean }[] = [];
+  for (const i of restOld) for (const j of restNew) { const u = unlike(old[i]!, fresh[j]!); if (u) pairs.push({ i, j, ...u }); }
+  pairs.sort((p, q) => p.cost - q.cost || p.i - q.i || p.j - q.j);
+  for (const p of pairs) {
+    if (to[p.i] !== -1 || taken[p.j]) continue;
+    to[p.i] = p.j;
+    taken[p.j] = true;
+    if (p.flip) curves[p.j] = turnedRound(fresh[p.j]!);
+  }
+  return { to, curves };
+}
+const goneWords = (n: number): string => (n === 1
+  ? "1 of its lines is not in what the body shows now: it stays where it was, because a constraint, a dimension or a drawn line is made from it"
+  : `${n} of its lines are not in what the body shows now: they stay where they were, because constraints, dimensions or drawn lines are made from them`);
 /**
  * The scene with the kernel's answers written into its projections' records: the curves as the body is now. An answer with nothing (what it was projected from is gone) leaves the curves as they last were and
  * writes the reason in `lost`; an answer with curves clears it. A record with no answer is left alone. The same scene comes back when nothing changed.
+ * Each curve keeps its name from the answer before (`carried`); a curve that is new takes a number none had. A curve the body does not show any more goes, unless something is made from it (`curvesInUse`): then
+ * it stays where it last was, is listed in `gone`, and `lost` says so; when the body shows such a curve again it is that curve again.
  */
 export function withProjected(s: Scene, answers: readonly ProjectionAnswer[] | undefined): Scene {
   const recs = projectionsOf(s);
@@ -132,11 +212,25 @@ export function withProjected(s: Scene, answers: readonly ProjectionAnswer[] | u
       changed = true;
       return { ...r, lost: why };
     }
-    const lost = a.lost ? `${a.lost} of the faces and edges it was projected from ${a.lost === 1 ? "is" : "are"} not there any more` : undefined;
-    if (sameCurves(r.curves, a.curves) && r.lost === lost && (r.approx ?? 0) === a.approx) return r;
+    const was = curveNames(r);
+    const match = carried(r.curves, a.curves);
+    const curves: ProjectedCurve[] = [], names: number[] = [], gone: number[] = [];
+    let used: Set<number> | null = null;
+    r.curves.forEach((c, i) => {
+      const j = match.to[i]!;
+      if (j >= 0) { curves.push(match.curves[j]!); names.push(was[i]!); return; }
+      used ??= curvesInUse(s, r.id);
+      if (used.has(was[i]!)) { curves.push(c); names.push(was[i]!); gone.push(was[i]!); }
+    });
+    let fresh = was.reduce((m, n) => Math.max(m, n + 1), 0);
+    const kept = new Set(match.to);
+    match.curves.forEach((c, j) => { if (!kept.has(j)) { curves.push(c); names.push(fresh++); } });
+    const said = [a.lost ? `${a.lost} of the faces and edges it was projected from ${a.lost === 1 ? "is" : "are"} not there any more` : null, gone.length ? goneWords(gone.length) : null].filter((x): x is string => !!x);
+    const lost = said.length ? said.join("; ") : undefined;
+    if (sameCurves(r.curves, curves) && sameNumbers(was, names) && sameNumbers(r.gone ?? [], gone) && r.lost === lost && (r.approx ?? 0) === a.approx) return r;
     changed = true;
-    const { lost: _was, approx: _n, ...rest } = r;
-    return { ...rest, curves: a.curves, ...(a.approx ? { approx: a.approx } : {}), ...(lost ? { lost } : {}) };
+    const { lost: _was, approx: _n, names: _names, gone: _gone, ...rest } = r;
+    return { ...rest, curves, ...(names.every((n, i) => n === i) ? {} : { names }), ...(gone.length ? { gone } : {}), ...(a.approx ? { approx: a.approx } : {}), ...(lost ? { lost } : {}) };
   });
   return changed ? { ...s, projections: next } : s;
 }
@@ -146,7 +240,7 @@ export function addProjection(s: Scene, rec: ProjectionRecord): Result<Scene> {
   if (projectionsOf(s).some((r) => r.id === rec.id)) return err(`projection ${rec.id} already exists`);
   if (s.parts[rec.plane]?.kind !== "plane") return err("the plane to project onto does not exist");
   if (rec.body === undefined && !rec.whole && !rec.faces?.length && !rec.edges?.length) return err("there is nothing to project: pick a body, a face or an edge");
-  return ok({ ...s, projections: [...projectionsOf(s), { ...rec, ...sourceOf(rec), curves: [...rec.curves] }] });
+  return ok({ ...s, projections: [...projectionsOf(s), { ...rec, ...sourceOf(rec), curves: [...rec.curves], ...(rec.names ? { names: [...rec.names] } : {}), ...(rec.gone ? { gone: [...rec.gone] } : {}) }] });
 }
 /**
  * A reference projection taken away, with its lines. Refused, in plain words, while something is made from them (a constraint or a dimension to one of its lines or corners, a line drawn from one of its corners):

@@ -437,9 +437,12 @@ export function evaluate(graph, tess = { tolerance: 0.05, angular: 0.3 }) {
       ls.forEach((l, li) => { const bi = ls.length > 1 ? bodyOf.get(li) : 0; if (bi !== undefined) sections[bi] = sectionsOf(l, solidKey(l), graph.sheets) ?? undefined; });
     } catch { sections = null; }
   }
-  // what the projections of the model's sketches see of the body as it is now (`dec_feature_project_edges`): asked with the graph, answered with it
+  // what the projections of the model's sketches see of the body as it is now (`dec_feature_project_edges`): asked with the graph, answered with it.
+  // Not for the rough answers made while a size is dragged (`lite`, `tess.draft`), as the cut faces above are not: an outline is the kernel's exact hidden-line removal and a fine meshing of every face, and the
+  // body is another body at every frame of a drag, so nothing kept would be found. An answer without projections leaves the records, and so the reference lines, as they were (`withProjected`); the whole answer
+  // asked for when the pointer is let go brings them up to date.
   let projections = null;
-  if (graph.projections?.length) {
+  if (graph.projections?.length && !lite && !tess.draft) {
     try { projections = present ? projectionsOf(present, graph.projections) : graph.projections.map((q) => ({ id: q.id, curves: [], approx: 0, error: "there is no body to project" })); }
     catch (e) { projections = graph.projections.map((q) => ({ id: q.id, curves: [], approx: 0, error: e instanceof Error ? e.message : String(e) })); }
   }

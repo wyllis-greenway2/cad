@@ -15,7 +15,8 @@ import { nextId, toJSON, fromJSON, emptyScene, withDerived } from "../src/operat
 import { apply } from "../src/operation/commands.ts";
 import { isConstruction } from "../src/operation/part.ts";
 import type { Part } from "../src/operation/part.ts";
-import { projectionsOf, isReference, partsOfProjection, withProjected, withProjections, projectionRequests, curveParts } from "../src/operation/projection.ts";
+import { projectionsOf, isReference, partsOfProjection, withProjected, withProjections, projectionRequests, curveParts, carried, curveNames, curvesInUse } from "../src/operation/projection.ts";
+import { solveScene } from "../src/compiler/solve.ts";
 import type { ProjectedCurve, ProjectionAnswer } from "../src/operation/projection.ts";
 import { drawProjection } from "../src/operation/projectdraw.ts";
 import { planPieces } from "../src/compiler/kernel/pieces.ts";
@@ -392,4 +393,160 @@ test("[in_2704] a sketch deleted whole takes its reference projections with it: 
   assert.equal(Object.values(out.value.parts).filter((p) => isReference(p)).length, 0);
   assert.equal(out.value.parts[from]?.movable, true, "the corner the drawn line starts from is the drawing's now");
   assert.ok(out.value.parts["d/e_050.s0" as Ref], "and the line stays");
+});
+
+// After review (`in_2705`): a line of a reference projection keeps its name through a change of the body; a sketch a step is built from follows a reference line it is dimensioned to; the rough answers of a
+// drag do not work projections out; Project ends when its sketch is left.
+const sq = (w: number, h: number): ProjectedCurve[] => [
+  { kind: "line", a: [0, 0, 0], b: [w, 0, 0] }, { kind: "line", a: [w, 0, 0], b: [w, h, 0] }, { kind: "line", a: [w, h, 0], b: [0, h, 0] }, { kind: "line", a: [0, h, 0], b: [0, 0, 0] },
+];
+/** A scene with one reference projection `j_001` on the XY plane with these curves, its lines made. */
+function projected(curves: ProjectedCurve[]) {
+  const added = apply(emptyScene(), { type: "addProjection", record: { id: "j_001", plane: XY, whole: true, curves } });
+  assert.ok(added.ok);
+  return withProjections(added.ok ? added.value : emptyScene());
+}
+const cornerAt = (sc: ReturnType<typeof emptyScene>, ref: string): V => (sc.parts[ref] as unknown as { at: V }).at;
+
+test("[in_2705] a curve of a reference projection keeps its name when the body gains a curved piece (a hole through it): the kernel's answer lists curves first and may read a line the other way round, and every line and every end is still the one it was", () => {
+  const sc = projected(sq(40, 20));
+  // the next answer: a circle first, the four sides in another order, two of them read from the other end
+  const next: ProjectedCurve[] = [
+    { kind: "circle", centre: [20, 10, 0], radius: 3 },
+    { kind: "line", a: [0, 20, 0], b: [40, 20, 0] }, { kind: "line", a: [0, 0, 0], b: [0, 20, 0] }, { kind: "line", a: [0, 0, 0], b: [40, 0, 0] }, { kind: "line", a: [40, 0, 0], b: [40, 20, 0] },
+  ];
+  const after = withProjections(withProjected(sc, [{ id: "j_001", curves: next, approx: 0 }]));
+  const rec = projectionsOf(after)[0]!;
+  assert.equal(rec.curves.length, 5);
+  assert.deepEqual(curveNames(rec), [0, 1, 2, 3, 4], "the four sides keep 0 to 3, the circle is new: 4");
+  for (const k of [0, 1, 2, 3]) for (const end of ["a", "b"]) assert.deepEqual(cornerAt(after, `d/j_001.k${k}${end}`), cornerAt(sc, `d/j_001.k${k}${end}`), `side ${k}, end ${end}, is where it was`);
+  assert.equal(after.parts["d/j_001.k4"]?.kind, "circle");
+  assert.equal(withProjected(after, [{ id: "j_001", curves: next, approx: 0 }]), after, "the same answer again changes nothing");
+});
+
+test("[in_2705] a body made wider: each side of the outline is the side that looks most like it, so a dimension to the right side stays on the right side", () => {
+  const sc = projected(sq(40, 20));
+  const wider = sq(55, 20);
+  const after = withProjections(withProjected(sc, [{ id: "j_001", curves: [wider[2]!, wider[3]!, wider[0]!, wider[1]!], approx: 0 }]));
+  assert.deepEqual(curveNames(projectionsOf(after)[0]!), [0, 1, 2, 3]);
+  assert.deepEqual([cornerAt(after, "d/j_001.k1a"), cornerAt(after, "d/j_001.k1b")], [[55, 0, 0], [55, 20, 0]], "side 1 is the right side, moved");
+  assert.deepEqual([cornerAt(after, "d/j_001.k3a"), cornerAt(after, "d/j_001.k3b")], [[0, 20, 0], [0, 0, 0]], "side 3 is the left side, as it was");
+  // (the pairing itself: old place to new place, and a line read the other way round is turned back)
+  const m = carried([{ kind: "line", a: [0, 0, 0], b: [10, 0, 0] }], [{ kind: "arc", a: [0, 0, 0], m: [5, 5, 0], b: [10, 0, 0] }, { kind: "line", a: [12, 0, 0], b: [0, 0, 0] }]);
+  assert.deepEqual(m.to, [1], "a line is never an arc");
+  assert.deepEqual(m.curves[1], { kind: "line", a: [0, 0, 0], b: [12, 0, 0] });
+});
+
+test("[in_2705] a line the body does not show any more: it goes when nothing is made from it; with a constraint to it, it stays where it was, the record says so, and nothing of the person's is taken away", () => {
+  const sc = projected(sq(40, 20));
+  const three = sq(40, 20).slice(0, 3);
+  // nothing made from it: the fourth side goes, the others keep their names
+  const plain = withProjections(withProjected(sc, [{ id: "j_001", curves: three, approx: 0 }]));
+  assert.equal(projectionsOf(plain)[0]!.curves.length, 3);
+  assert.equal(plain.parts["d/j_001.k3"], undefined);
+  assert.equal(projectionsOf(plain)[0]!.lost, undefined);
+  // a constraint to an end of the fourth side
+  const tied = apply(sc, { type: "addRelation", relation: { id: "r_001", kind: "fixed", parts: ["d/j_001.k3a"] } } as never);
+  assert.ok(tied.ok);
+  if (!tied.ok) return;
+  assert.deepEqual([...curvesInUse(tied.value, "j_001")], [3]);
+  const held = withProjections(withProjected(tied.value, [{ id: "j_001", curves: three, approx: 0 }]));
+  const rec = projectionsOf(held)[0]!;
+  assert.equal(rec.curves.length, 4, "the side is kept");
+  assert.deepEqual(rec.gone, [3]);
+  assert.match(rec.lost ?? "", /1 of its lines is not in what the body shows now/);
+  assert.deepEqual(cornerAt(held, "d/j_001.k3a"), [0, 20, 0], "where it last was");
+  assert.equal(held.relations.length, 1, "the constraint is still there, and still has its part");
+  assert.ok(held.relations[0]!.parts.every((q) => q in held.parts));
+  // a new curve never takes the name of one that is kept
+  const more = withProjected(held, [{ id: "j_001", curves: [...three, { kind: "circle", centre: [5, 5, 0], radius: 1 }], approx: 0 }]);
+  assert.deepEqual(curveNames(projectionsOf(more)[0]!).slice().sort((a, b) => a - b), [0, 1, 2, 3, 4]);
+  // the body shows the side again: it is that side again, and the record no longer says it is gone
+  const back = withProjected(held, [{ id: "j_001", curves: sq(40, 20), approx: 0 }]);
+  assert.equal(projectionsOf(back)[0]!.gone, undefined);
+  assert.equal(projectionsOf(back)[0]!.lost, undefined);
+  assert.deepEqual(curveNames(projectionsOf(back)[0]!), [0, 1, 2, 3]);
+  // the names are in the file
+  assert.deepEqual(projectionsOf(fromJSON(toJSON(held)))[0], rec);
+});
+
+test("[in_2705] a sketch a step is built from, dimensioned to a reference line, is not held where it is: the line moves with the body and the sketch follows it, with no conflict", () => {
+  let sc = projected([{ kind: "line", a: [-50, 30, 0], b: [50, 30, 0] }]);
+  const r = drawSquaredRectangle(sc, XY, [0, 0, 0], [10, 10, 0], [1, 0, 0], [0, 1, 0]);
+  const drawn = apply(sc, r.command);
+  assert.ok(drawn.ok);
+  if (!drawn.ok) return;
+  const stepped = apply(drawn.value, { type: "addStep", step: { id: "s_001", type: "extrude", parts: r.lines, params: { depth: 5 } } } as never);
+  assert.ok(stepped.ok);
+  if (!stepped.ok) return;
+  sc = stepped.value;
+  const corner = (sc.parts[r.lines[0]!] as Extract<Part, { kind: "line" }>).a;
+  const gap = 30 - cornerAt(sc, corner)[1];
+  const tied = apply(sc, { type: "addRelation", relation: { id: "r_001", kind: "distance", parts: [corner, "d/j_001.k0"], value: gap } } as never);
+  assert.ok(tied.ok);
+  if (!tied.ok) return;
+  const still = solveScene(tied.value);
+  assert.ok(still.planes.every((p) => p.status === "ok"));
+  // the body moves the line 5 further away
+  const moved = withProjections(withProjected(tied.value, [{ id: "j_001", curves: [{ kind: "line", a: [-50, 35, 0], b: [50, 35, 0] }], approx: 0 }]));
+  const out = solveScene(moved);
+  assert.ok(out.planes.every((p) => p.status === "ok"), "no conflict between a hold on the built sketch and the dimension");
+  assert.ok(near(Math.abs(35 - cornerAt(out.scene, corner)[1]), Math.abs(gap), 1e-5), "the corner is the dimension away from the line as it is now");
+  assert.ok(out.moves.some((m) => m.type === "movePart" && m.ref === corner), "the built corner moved, so the model is made again with it there");
+  assert.deepEqual(cornerAt(out.scene, "d/j_001.k0a"), [-50, 35, 0], "the reference line is never moved by the drawing");
+});
+
+test("[in_2705] across a change of the body: a second body's sketch dimensioned to the top of the first body's outline goes up with it when the first body is made taller", () => {
+  let { s, step } = box(20);
+  const r = drawSquaredRectangle(scene(s), XZ, [50, 0, 0], [60, 0, 10], [1, 0, 0], [0, 0, 1]);
+  s = run(s, r.command);
+  s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: r.lines, params: { depth: 5 } } });
+  const first = Object.values(scene(s).parts).find((p): p is Extract<Part, { kind: "body" }> => p.kind === "body" && !!p.bbox && p.bbox.max[0] < 45)!;
+  assert.ok(first, "two bodies, the box among them");
+  let st: AppState = { ...createState(s), cam: homeCamera(), sketchOn: { ref: XZ, centre: [0, 0, 0], n: [0, -1, 0] } as never };
+  st = reduce(st, { type: "runAction", id: PROJECT_ID }, env);
+  st = reduce(select(st, [first.ref]), { type: "runAction", id: "project:kind:reference" }, env);
+  st = reduce(st, { type: "typed", key: "Enter", shift: false }, env);
+  s = st.session;
+  const rec = projectionsOf(scene(s))[0]!;
+  const top = (x: Session): Extract<Part, { kind: "line" }> => lines(x, isReference).find((p): p is Extract<Part, { kind: "line" }> => p.kind === "line" && near(at(x, p.a)[2], at(x, p.b)[2]) && at(x, p.a)[2] > 1)!;
+  const line = top(s);
+  assert.ok(near(at(s, line.a)[2], 20));
+  const high = r.lines.flatMap((l) => { const p = scene(s).parts[l] as Extract<Part, { kind: "line" }>; return [p.a, p.b]; }).find((c) => near(at(s, c)[2], 10))!;
+  s = run(s, { type: "addRelation", relation: { id: nextId(scene(s), "r"), kind: "distance", parts: [high, line.ref], value: 10 } } as never);
+  assert.equal(s.message ?? null, null);
+  const taller = run(s, { type: "setStepParams", id: step, params: { depth: 35 } });
+  assert.equal(taller.message ?? null, null, "no conflict");
+  assert.ok(taller.outcome.solve.planes.every((p) => p.status === "ok"));
+  assert.equal(scene(taller).parts[line.ref]?.kind, "line", "the top line is still the line the dimension is to");
+  assert.ok(near(at(taller, line.a)[2], 35), "and it is where the body's top is now");
+  assert.ok(near(Math.abs(35 - at(taller, high)[2]), 10, 1e-4), "the second body's sketch followed it");
+  assert.equal(projectionsOf(scene(taller))[0]!.id, rec.id);
+});
+
+test("[in_2705] the rough answers made while a size is dragged do not work projections out; the whole answer does", () => {
+  const graph = { params: {}, ops: boxOps, names: true, projections: [{ id: "j_1", at: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0], whole: true }] } as never;
+  const answered = (r: unknown): ProjectionAnswer[] | undefined => (r as { projections?: ProjectionAnswer[] }).projections;
+  kernel.draft = true;
+  try { assert.equal(answered(kernel.evaluate(graph)), undefined, "a draft"); } finally { kernel.draft = false; }
+  kernel.lite = true;
+  try { assert.equal(answered(kernel.evaluate(graph)), undefined, "a lite answer"); } finally { kernel.lite = false; }
+  assert.equal(answered(kernel.evaluate(graph))?.[0]?.curves.length, 4);
+  // an answer without projections leaves the record, and so the lines, as they were
+  const sc = projected(sq(40, 20));
+  assert.equal(withProjected(sc, undefined), sc);
+});
+
+test("[in_2705] Project ends when its sketch is left: after Finish sketch its bar is gone and a click is an ordinary click again", () => {
+  const { st } = projecting();
+  assert.ok(st.awaiting?.project);
+  const out = reduce(st, { type: "exitSketch" }, env);
+  assert.equal(out.sketchOn, null);
+  assert.equal(out.awaiting, null, "Project no longer waits");
+  assert.ok(!optionsOf(out).some((o) => o.group === PROJECT_WORDS.whatGroup || o.group === PROJECT_WORDS.kindGroup), "its choices are off the bar");
+  assert.notEqual(out.session.message, PROJECT_WORDS.ask);
+  assert.equal(out.session.history, st.session.history, "nothing was made");
+  // left any other way (the sketch's plane gone, the sketch's pencil): the same
+  const other = reduce({ ...st, sketchOn: null }, { type: "runAction", id: "project:kind:reference" }, env);
+  assert.equal(other.awaiting, null);
 });
