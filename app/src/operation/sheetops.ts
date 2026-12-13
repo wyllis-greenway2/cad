@@ -1,7 +1,7 @@
 // A DRAWING SHEET AS DRAWING OPERATIONS (`dec_drawings`): the lines, circles, arcs and words of a sheet in sheet millimetres (y up), before they are written as any file. The PDF writer (`sheetpdf.ts`) and the DXF
 // writer (`sheetdxf.ts`) take these; the marks that go over the sheet on the page (the dimensions, `drawingdim.ts`) are made as these too and drawn as SVG by `opsToSvg`. Pure data in, data out.
 import type { Drawing, TitleBlock, ViewPiece, ViewPieces } from "./drawing.ts";
-import { blockBox, borderBox, layout, onSheet, scaleText, viewCaption } from "./drawing.ts";
+import { blockBox, borderBox, inkOf, layout, onSheet, scaleText, viewCaption } from "./drawing.ts";
 
 /** Line widths (ISO 128: a thick line is twice a thin one) and the dash of a hidden line, sheet mm. */
 export const LINE = { thick: 0.5, thin: 0.25, border: 0.7, dash: [3, 1.2] as const } as const;
@@ -67,7 +67,7 @@ function opOf(q: ViewPiece, to: (pt: readonly [number, number]) => P, pen: Pen):
 export function opsOfSheet(d: Drawing, pieces: Readonly<Record<string, ViewPieces | undefined>>, sheetNo: [number, number], extra: readonly Op[] = []): Op[] {
   const ops: Op[] = [];
   const rect = (x: number, y: number, w: number, h: number, pen: Pen): void => { ops.push({ k: "poly", pts: [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]], ...pen }); };
-  const bd = borderBox(d), bb = blockBox(d);
+  const bd = borderBox(d), bb = blockBox(d), kw = inkOf(d).line;
   rect(bd.x, bd.y, bd.w, bd.h, { w: LINE.border, layer: "border" });
   rect(bb.x, bb.y, bb.w, bb.h, { w: LINE.border, layer: "border" });
   for (const c of blockCells(d, sheetNo)) {
@@ -79,8 +79,8 @@ export function opsOfSheet(d: Drawing, pieces: Readonly<Record<string, ViewPiece
     const a = pieces[p.view.id];
     if (!a) continue;
     const to = (pt: readonly [number, number]): P => onSheet(p, pt);
-    if (p.view.hidden) for (const q of a.hidden) ops.push(...opOf(q, to, { w: LINE.thin, dash: LINE.dash, layer: "hidden" }));
-    for (const q of a.visible) ops.push(...opOf(q, to, { w: LINE.thick, layer: "visible" }));
+    if (p.view.hidden) for (const q of a.hidden) ops.push(...opOf(q, to, { w: LINE.thin * kw, dash: LINE.dash, layer: "hidden" }));
+    for (const q of a.visible) ops.push(...opOf(q, to, { w: LINE.thick * kw, layer: "visible" }));
     ops.push({ k: "text", at: [p.at[0], p.box.y - 6], text: viewCaption(p.view), size: 3.5, anchor: "middle", layer: "text" });
   }
   return [...ops, ...extra];

@@ -84,9 +84,27 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   /** A pointer position as a place on the sheet (millimetres, y up). */
   const at = (e: PointerEvent): [number, number] | null => { const m = svg?.getScreenCTM(); if (!svg || !m) return null; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return [p.x, sheetH - p.y]; };
 
+  /** Words typed before there is a box to type in (`in_2723`): a hidden box takes the keys, and says what is typed as it goes. */
+  let cap: { input: HTMLInputElement; onText: (t: string) => void; onEsc: () => void } | null = null;
+  const capture = (on: false | { initial: string; onText: (t: string) => void; onEsc: () => void }): string => {
+    const was = cap?.input.value ?? "";
+    if (cap) { const i = cap.input; cap = null; i.remove(); }
+    if (!on) return was;
+    const input = document.createElement("input");
+    input.type = "text"; input.value = on.initial;
+    input.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
+    input.addEventListener("input", () => cap?.onText(input.value));
+    input.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Escape") cap?.onEsc(); });
+    input.addEventListener("blur", () => setTimeout(() => { if (cap?.input === input) input.focus(); }, 0));
+    cap = { input, onText: on.onText, onEsc: on.onEsc };
+    root.appendChild(input);
+    input.focus();
+    return on.initial;
+  };
+  root.addEventListener("mousedown", (e) => { if (cap) e.preventDefault(); }); // (a click on the sheet keeps the keys with the hidden box)
   let editor: { finish(keep: boolean): void } | null = null;
   /** A text box where it is wanted, over the sheet: Enter or leaving it keeps what is typed (`done` gets it), Esc leaves it as it was (`done` gets null). */
-  const openEditor = (r: { left: number; top: number; width: number; height: number }, initial: string, hint: string, done: (text: string | null) => void): void => {
+  const openEditor = (r: { left: number; top: number; width: number; height: number }, initial: string, hint: string, done: (text: string | null) => void, caretAtEnd = false): void => {
     editor?.finish(false);
     const input = document.createElement("input");
     input.type = "text"; input.value = initial; input.placeholder = hint;
@@ -98,7 +116,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     input.addEventListener("pointerdown", (k) => k.stopPropagation());
     root.appendChild(input);
     editor = { finish };
-    input.focus(); input.select();
+    input.focus(); if (caretAtEnd) input.setSelectionRange(input.value.length, input.value.length); else input.select();
   };
   /** A box of the title block is typed in where it stands (`in_2717`). */
   const edit = (el: Element): void => {
@@ -143,7 +161,8 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     const [dx, dy] = [p[0] - drag.from[0], p[1] - drag.from[1]];
     if (!drag.moved && Math.hypot(dx, dy) < 1) return;
     drag.moved = true;
-    for (const id of drag.family) svg?.querySelector(`[data-view="${id}"]`)?.setAttribute("transform", `translate(${dx} ${-dy})`); // (moved on the picture; made when it is let go)
+    svg?.querySelectorAll("[data-extra]").forEach((x) => x.remove()); // (the corner dots stay behind otherwise)
+    for (const id of drag.family) svg?.querySelectorAll(`[data-view="${id}"], [data-dview="${id}"]`).forEach((x) => x.setAttribute("transform", `translate(${dx} ${-dy})`)); // (the view and its dimensions and notes move on the picture together; made when it is let go, `in_2723`)
   });
   root.addEventListener("pointerup", (e) => {
     const was = drag;
@@ -153,7 +172,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     const p = at(e);
     if (p) h.move(was.id, p[0] - was.from[0], p[1] - was.from[1]);
   });
-  root.addEventListener("pointercancel", () => { if (drag?.kind === "view") for (const id of drag.family) svg?.querySelector(`[data-view="${id}"]`)?.removeAttribute("transform"); drag = null; });
+  root.addEventListener("pointercancel", () => { if (drag?.kind === "view") for (const id of drag.family) svg?.querySelectorAll(`[data-view="${id}"], [data-dview="${id}"]`).forEach((x) => x.removeAttribute("transform")); drag = null; });
   root.addEventListener("dblclick", (e) => { const id = (e.target as Element).closest("[data-dim]")?.getAttribute("data-dim"); if (id) { e.stopPropagation(); h.editMark(id); } });
   root.addEventListener("contextmenu", (e) => {
     e.preventDefault();
@@ -201,16 +220,17 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       if (key !== fitKey || !box) { fitKey = key; fit(size[0], size[1]); } else apply();
     },
     /** A text box at a place of the sheet (millimetres, y up), for words that are typed (a note): `done` gets the text, or null when it was left as it was. */
-    promptAt(at: [number, number], initial: string, done: (text: string | null) => void): void {
+    capture,
+    promptAt(at: [number, number], initial: string, done: (text: string | null) => void, caretAtEnd = false): void {
       const m = svg?.getScreenCTM();
       if (!svg || !m) return done(null);
       const q = new DOMPoint(at[0], sheetH - at[1]).matrixTransform(m);
-      openEditor({ left: q.x - 6, top: q.y - 16, width: 220, height: 28 }, initial, "Note", done);
+      openEditor({ left: q.x - 6, top: q.y - 16, width: 220, height: 28 }, initial, "Note", done, caretAtEnd);
     },
     /** The bar across the bottom: shown while the views are out of date with the model. */
     stale(on: boolean): void { bar.style.display = on ? "block" : "none"; },
     /** Show the whole sheet in the window. */
     fit(size: [number, number]): void { fit(size[0], size[1]); },
-    hide(): void { editor?.finish(false); root.style.display = "none"; root.querySelectorAll("svg").forEach((n) => n.remove()); svg = null; drag = null; },
+    hide(): void { capture(false); editor?.finish(false); root.style.display = "none"; root.querySelectorAll("svg").forEach((n) => n.remove()); svg = null; drag = null; },
   };
 }

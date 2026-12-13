@@ -1,7 +1,7 @@
 // A DRAWING SHEET AS PICTURE (`dec_drawings`): the paper, the border, the title block and the views, as the text of an SVG in sheet millimetres (the file's width and height are in mm, so a program that prints it
 // prints it to size). Pure data in, text out: the page puts it on screen, and a file of it is one write.
 import type { Drawing, Placed, ViewPiece, ViewPieces } from "./drawing.ts";
-import { blockBox, borderBox, layout, onSheet, sheetMm, viewCaption } from "./drawing.ts";
+import { blockBox, borderBox, inkOf, layout, onSheet, sheetMm, viewCaption } from "./drawing.ts";
 import { LINE, blockCells, circleThrough } from "./sheetops.ts";
 export { LINE } from "./sheetops.ts";
 
@@ -71,8 +71,8 @@ export function sheetSvg(d: Drawing, pieces: Readonly<Record<string, ViewPieces 
     const answer = pieces[v.id]!;
     out.push(`<g data-view="${esc(v.id)}">`);
     out.push(`<rect data-hit="${esc(v.id)}" x="${n(p.box.x - 3)}" y="${n(H - p.box.y - p.box.h - 3)}" width="${n(p.box.w + 6)}" height="${n(p.box.h + 6)}" fill="transparent" stroke="${opts.selected === v.id ? SELECT : "none"}" stroke-width="0.4" stroke-dasharray="2 1.5"/>`);
-    if (v.hidden && answer.hidden.length) out.push(`<path d="${answer.hidden.map((q) => pathOf(q, map)).join("")}" fill="none" stroke="${INK}" stroke-width="${LINE.thin}" stroke-dasharray="${LINE.dash.join(" ")}"/>`);
-    out.push(`<path d="${answer.visible.map((q) => pathOf(q, map)).join("")}" fill="none" stroke="${INK}" stroke-width="${LINE.thick}" stroke-linecap="round" stroke-linejoin="round"/>`);
+    if (v.hidden && answer.hidden.length) out.push(`<path d="${answer.hidden.map((q) => pathOf(q, map)).join("")}" fill="none" stroke="${INK}" stroke-width="${LINE.thin * inkOf(d).line}" stroke-dasharray="${LINE.dash.join(" ")}"/>`);
+    out.push(`<path d="${answer.visible.map((q) => pathOf(q, map)).join("")}" fill="none" stroke="${INK}" stroke-width="${LINE.thick * inkOf(d).line}" stroke-linecap="round" stroke-linejoin="round"/>`);
     out.push(`<text x="${n(p.at[0])}" y="${n(H - p.box.y + 6)}" font-size="3.5" text-anchor="middle" fill="${INK}">${esc(viewCaption(v))}</text>`);
     out.push("</g>");
   }

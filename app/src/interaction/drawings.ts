@@ -101,7 +101,8 @@ export const shareCommand = (field: SharedField, text: string): Command => ({ ty
 export function sheetFrom(scene: Scene, d: Drawing): Command {
   const id = nextIds(scene, 1)[0]!;
   const name = freeName(drawingsOf(scene).map((x) => x.name), "Drawing");
-  return { type: "addDrawing", drawing: { ...d, id, name, block: { ...EMPTY_BLOCK, ...sharedBlock(scene), date: today() }, views: [] } };
+  const { dims: _dims, notes: _notes, ...carried } = d; // (the marks belong to the views: a drawing with none carries none)
+  return { type: "addDrawing", drawing: { ...carried, id, name, block: { ...EMPTY_BLOCK, ...sharedBlock(scene), date: today() }, views: [] } };
 }
 const today = (): string => new Date().toISOString().slice(0, 10);
 

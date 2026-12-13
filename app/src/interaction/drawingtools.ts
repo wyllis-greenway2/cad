@@ -5,7 +5,7 @@ import type { Scene } from "../operation/scene.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import type { Drawing, ViewDir, ViewPieces } from "../operation/drawing.ts";
-import { SHEET_SIZES, STANDARD_SCALES, canProject, dirLabel, isSheetSize, layout, scaleText, sheetMm, viewCaption, VIEW_DIRS } from "../operation/drawing.ts";
+import { SHEET_SIZES, inkOf, STANDARD_SCALES, canProject, dirLabel, isSheetSize, layout, scaleText, sheetMm, viewCaption, VIEW_DIRS } from "../operation/drawing.ts";
 import type { DrawingAction } from "./drawings.ts";
 import { applyAction, applyProperties, withBlock, withHidden, withScale } from "./drawings.ts";
 import type { DimRef } from "../operation/drawing.ts";
@@ -25,6 +25,9 @@ export interface PanelDesc { title: string; sections: { title: string; rows: Pan
 const sizeLabel = (s: (typeof SHEET_SIZES)[number]): string => `${s}  (${sheetMm({ size: s, portrait: false }).map((n) => +n.toFixed(1)).join(" × ")} mm)`;
 
 /** What the panel shows (`in_2720`): the drawings as a list, the open one with its views under it (each with a bin), a dashed slot for another, and under them the open drawing's sheet settings. Everything else about a view is on the sheet and in the ring. */
+/** The sizes the ink is offered in (multiples of the usual): the words, arrows and stand-offs, and the weight of the lines. */
+const INK_TEXT: readonly (readonly [number, string])[] = [[0.7, "Small"], [1, "Normal"], [1.4, "Large"], [2, "Extra large"]];
+const INK_LINE: readonly (readonly [number, string])[] = [[0.6, "Fine"], [1, "Normal"], [1.5, "Bold"], [2, "Heavy"]];
 export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, selected: string | null, o: { error: string | null }): PanelDesc {
   const sheets: PanelRow = { kind: "sheets", view: selected ?? "", items: drawings.map((x) => ({ value: x.id, label: x.name, detail: `${x.size}${x.portrait ? " portrait" : ""}, ${x.views.length} ${x.views.length === 1 ? "view" : "views"}`, ...(x.id === d?.id ? { views: x.views.map((v) => ({ value: v.id, label: `${v.from ? "↳ " : ""}${viewCaption(v)}` })) } : {}) })), value: d?.id ?? "" };
   if (!d) return { title: "Drawings", sections: [{ title: "", rows: [sheets] }], warn: o.error };
@@ -36,6 +39,8 @@ export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, se
       { title: "Sheet", rows: [
         { kind: "choice", id: "size", label: "Size", value: d.size, choices: SHEET_SIZES.map((s) => ({ value: s, label: sizeLabel(s) })) },
         { kind: "check", id: "portrait", label: "Portrait", value: d.portrait },
+        { kind: "choice", id: "inkText", label: "Text size", value: String(inkOf(d).text), choices: INK_TEXT.map(([v, label]) => ({ value: String(v), label })) },
+        { kind: "choice", id: "inkLine", label: "Line weight", value: String(inkOf(d).line), choices: INK_LINE.map(([v, label]) => ({ value: String(v), label })) },
         { kind: "choice", id: "angle", label: "Projection", value: d.angle, choices: [{ value: "first", label: "First angle (ISO)" }, { value: "third", label: "Third angle (ANSI)" }] },
       ] },
     ],
@@ -50,6 +55,7 @@ export function panelChange(scene: Scene, d: Drawing, selected: string | null, i
     case "name": return keep({ ...d, name: text.trim() || d.name });
     case "size": return isSheetSize(text) ? keep(applyProperties(d, { name: d.name, size: text, portrait: d.portrait, angle: d.angle, ...blockOf(d) }, lines)) : err(`${text} is not a sheet size`);
     case "portrait": return keep(applyProperties(d, { name: d.name, size: d.size, portrait: value === true, angle: d.angle, ...blockOf(d) }, lines));
+    case "inkText": case "inkLine": { const n = Number(text); if (!(n > 0)) return err(`${text} is not a size`); const k = inkOf(d); return keep({ ...d, ink: { ...k, [id === "inkText" ? "text" : "line"]: n } }); }
     case "angle": return keep({ ...d, angle: text === "third" ? "third" : "first" });
     case "title": case "company": case "drawnBy": case "date": case "material": case "revision": return keep(withBlock(d, { [id]: text }));
   }
@@ -111,18 +117,18 @@ export function ringChoice(id: string, d: Drawing | null, selected: string | nul
 // ---- dimensioning (`in_2717`) ----
 export type MeasureTool = "dimension" | "note";
 /** A note being set: the place of a view it points at (the view's frame); it follows the pointer, faded, until the click that sets it down. */
-export interface NoteDraft { view: string; tip: [number, number] }
+export interface NoteDraft { view: string; tip: [number, number]; /** the thing picked (shown in teal while the words are typed) */ pick?: Picked; /** the words typed so far, before the note is set down */ text?: string }
 /** The place a click at this point of the sheet notes: the nearest point of the line, curve or corner under it, or the point itself when it is on a view. */
 export function noteTarget(d: Drawing, lines: Record<string, ViewPieces>, p: readonly [number, number]): NoteDraft | null {
   const pk = pickAt(d, lines, p, true);
   if (pk) {
     const r = pk.ref;
-    if (r.k === "point") return { view: pk.view, tip: r.p };
+    if (r.k === "point") return { view: pk.view, tip: r.p, pick: pk };
     const q = viewPoint(d, lines, pk.view, p);
     if (!q) return null;
-    if (r.k === "line") { const ab: [number, number] = [r.b[0] - r.a[0], r.b[1] - r.a[1]]; const t = Math.max(0, Math.min(1, ((q[0] - r.a[0]) * ab[0] + (q[1] - r.a[1]) * ab[1]) / ((ab[0] * ab[0] + ab[1] * ab[1]) || 1))); return { view: pk.view, tip: [r.a[0] + ab[0] * t, r.a[1] + ab[1] * t] }; }
+    if (r.k === "line") { const ab: [number, number] = [r.b[0] - r.a[0], r.b[1] - r.a[1]]; const t = Math.max(0, Math.min(1, ((q[0] - r.a[0]) * ab[0] + (q[1] - r.a[1]) * ab[1]) / ((ab[0] * ab[0] + ab[1] * ab[1]) || 1))); return { view: pk.view, tip: [r.a[0] + ab[0] * t, r.a[1] + ab[1] * t], pick: pk }; }
     const dist = Math.hypot(q[0] - r.c[0], q[1] - r.c[1]) || 1;
-    return { view: pk.view, tip: [r.c[0] + ((q[0] - r.c[0]) / dist) * r.r, r.c[1] + ((q[1] - r.c[1]) / dist) * r.r] };
+    return { view: pk.view, tip: [r.c[0] + ((q[0] - r.c[0]) / dist) * r.r, r.c[1] + ((q[1] - r.c[1]) / dist) * r.r], pick: pk };
   }
   const pl = layout(d, lines).find((x) => p[0] >= x.box.x - 3 && p[0] <= x.box.x + x.box.w + 3 && p[1] >= x.box.y - 3 && p[1] <= x.box.y + x.box.h + 3);
   const q = pl ? viewPoint(d, lines, pl.view.id, p) : null;
@@ -173,8 +179,8 @@ export function dimClick(d: Drawing, lines: Record<string, ViewPieces>, draft: D
 export function dimOverlay(d: Drawing, lines: Record<string, ViewPieces>, o: { selected: string | null; draft: DimDraft | null; hover: Picked | null; cursor: [number, number] | null; shift: boolean; drag: { id: string; at: [number, number] } | null; tool: MeasureTool | null; note: NoteDraft | null }): string {
   const H = sheetMm(d)[1];
   const draft = o.draft && o.cursor && o.draft.picks.length && (o.draft.picks.length === 2 || o.draft.picks[0]!.ref.k === "curve" || (!o.draft.shift && o.draft.picks[0]!.ref.k === "line")) ? { view: o.draft.view, a: o.draft.picks[0]!.ref, ...(o.draft.picks[1] ? { b: o.draft.picks[1].ref } : {}), at: o.cursor } : null;
-  const noteDraft = o.note && o.cursor ? { view: o.note.view, tip: o.note.tip, at: o.cursor } : null;
+  const noteDraft = o.note && o.cursor ? { view: o.note.view, tip: o.note.tip, at: o.cursor, text: o.note.text ?? "" } : null;
   const items = dimensionItems(d, lines, { selected: o.selected, draft: o.tool === "dimension" ? draft : null, noteDraft, drag: o.drag });
-  const lit = o.tool ? pickOps(d, lines, o.draft?.picks ?? [], true, o.tool === "dimension" ? o.hover : null) : [];
+  const lit = o.tool ? pickOps(d, lines, o.tool === "note" ? (o.note?.pick ? [o.note.pick] : []) : o.draft?.picks ?? [], true, o.note ? null : o.hover) : [];
   return dimensionOverlay(items, lit, H);
 }

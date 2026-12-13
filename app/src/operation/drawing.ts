@@ -61,6 +61,8 @@ export interface Drawing {
   dims?: Dimension[];
   /** the notes on the sheet; absent when there are none */
   notes?: Note[];
+  /** how big the ink is, as multiples of the usual (`in_2723`): the words, arrows and stand-offs of dimensions and notes (`text`) and the weight of every line (`line`) */
+  ink?: { text: number; line: number };
 }
 
 // ---- the sheet ----
@@ -275,3 +277,6 @@ export const freeName = (names: readonly string[], base: string): string => { le
 
 /** The line a view shows under it: "Front 1:2" (the direction and the scale). */
 export const viewCaption = (v: DrawingView): string => `${dirLabel(v.dir)} ${scaleText(v.scale)}`;
+
+/** The ink of a drawing: 1 and 1 unless set. */
+export const inkOf = (d: Pick<Drawing, "ink">): { text: number; line: number } => ({ text: d.ink?.text ?? 1, line: d.ink?.line ?? 1 });

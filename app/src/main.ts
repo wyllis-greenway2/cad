@@ -508,6 +508,7 @@ function drawingRender(): void {
   const d = dnow();
   if (dctx.selected && !d?.views.some((v) => v.id === dctx.selected)) dctx.selected = null;
   if (dctx.dim && !d?.dims?.some((x) => x.id === dctx.dim) && !d?.notes?.some((x) => x.id === dctx.dim)) dctx.dim = null;
+  if (!dctx.note) drawingStage.capture(false); // (the hidden box that takes the words of a note, only while one is being set)
   const overlay = d ? dimOverlay(d, dctx.lines, { selected: dctx.dim, draft: dctx.draft, hover: dctx.hover, cursor: dctx.cursor, shift: dctx.shift, drag: dctx.drag, tool: dctx.tool, note: dctx.note }) : "";
   drawingStage.show(d ? drawingPicture(d, dctx.lines, { selected: dctx.selected, sheetNo: dsheetNo(), asking: dctx.asking, overlay }) : null, d ? sheetSize(d) : [297, 210], d ? `${d.id}|${d.size}|${d.portrait}` : "", (id) => (d ? viewGroup(d, id) : { id, family: [] }), !!dctx.tool, d ? null : "No drawing here. Make one with New drawing… in the panel, or from the ring of the right click.");
   drawingStage.stale(dctx.stale);
@@ -660,11 +661,20 @@ const drawingStage = createDrawingStage(document.body, {
     if (!d || !dctx.tool) return false;
     if (dim && !dctx.draft && !dctx.note) return false; // (a dimension or a note that is already on the sheet is taken hold of, not measured again)
     if (dctx.tool === "note") { // (a note: click what it points at, then click where the words go and type them, `in_2721`)
-      if (!dctx.note) { const t = noteTarget(d, dctx.lines, p); if (!t) return false; dctx.note = t; dctx.cursor = p; say("click where the note goes"); drawingRender(); return true; }
-      const n = dctx.note, at = viewPoint(d, dctx.lines, n.view, p);
+      if (!dctx.note) { // (the first click picks what is noted; the words can be typed at once, before the note is set down, `in_2723`)
+        const t = noteTarget(d, dctx.lines, p); if (!t) return false;
+        dctx.note = { ...t, text: "" }; dctx.cursor = p; dctx.hover = null;
+        drawingStage.capture({ initial: "", onText: (v) => { if (dctx.note) { dctx.note.text = v; drawingRender(); } }, onEsc: () => { dctx.note = null; drawingRender(); } });
+        say("type the note, then click where it goes");
+        drawingRender();
+        return true;
+      }
+      const n = dctx.note, at = viewPoint(d, dctx.lines, n.view, p), typed = drawingStage.capture(false).trim();
       dctx.note = null;
-      drawingRender();
-      if (at) drawingStage.promptAt(p, "", (text) => { if (text && text.trim()) drawingAct({ kind: "addNote", view: n.view, tip: n.tip, at, text: text.trim() }); });
+      if (!at) { drawingRender(); return true; }
+      drawingAct({ kind: "addNote", view: n.view, tip: n.tip, at, text: typed || "Note" }); // (the words go on being typed in a box over the note until a click elsewhere)
+      const made = dnow()?.notes?.at(-1);
+      if (made) drawingStage.promptAt(p, made.text, (text) => { if (text !== null) drawingAct({ kind: "setNote", id: made.id, text }); }, !!typed);
       return true;
     }
     if (!dctx.draft && !pickAt(d, dctx.lines, p, true)) return false; // (not on a line, a curve or a corner: the click is for the view, a drag or the paper)
@@ -679,7 +689,13 @@ const drawingStage = createDrawingStage(document.body, {
     const d = dnow();
     if (!d || !dctx.tool || !p) return;
     dctx.cursor = p; dctx.shift = shift;
-    if (dctx.tool === "note") { if (dctx.note) drawingRender(); return; }
+    if (dctx.tool === "note") { // (what a click would note is lit; with the first click made, the note follows the pointer)
+      if (dctx.note) { drawingRender(); return; }
+      const before = JSON.stringify(dctx.hover?.ref ?? null);
+      dctx.hover = pickAt(d, dctx.lines, p, true);
+      if (JSON.stringify(dctx.hover?.ref ?? null) !== before) drawingRender();
+      return;
+    }
     const wantsPick = !dctx.draft || (dctx.draft.picks.length === 1 && dctx.draft.picks[0]!.ref.k !== "curve");
     const was = JSON.stringify(dctx.hover?.ref ?? null);
     dctx.hover = wantsPick ? pickAt(d, dctx.lines, p, true) : null;

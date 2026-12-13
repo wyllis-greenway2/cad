@@ -10760,3 +10760,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2722 — 2026-12-13 — directive
 
 > I still cant see hover or click on verticies. also cylinders show seams that shouldn't be there as lines in the drawing
+
+## in_2723 — 2026-12-13 — directive
+
+> Clicking new drawing doesn't do anything. The dimensions and notes don't follow the sketch around live when you drag the sketch to a new position. Also I think we need an ability to adjust line thickness, dimension size, arrow size etc. It should all probably be adjusted from the same knob. Or maybe a font size and line size nob. I think when the dimensions when on top the dashed arrow they need to stand off the line a little further. Also the note tool doesn't work, when I click a note, it no longer interacts with the lines the same. It doesn't highlight or turn teal etc. Also I should be able to start typing as soon as I click and before I place the note area, after I place I should still be able to type until I click out.
