@@ -124,10 +124,10 @@ export function attachInput(el: HTMLElement, bus: InputBus, typing?: () => boole
     if (locked() && !game) { document.exitPointerLock(); return; } // (a lock granted after the mode was already over: let it go, or the pointer stays held with nothing using it)
     if (locked()) { lockTries = 0; const [x, y] = centre(); bus.emit("input", { kind: "move", id: 1, device: "mouse", x, y, dx: 0, dy: 0, button: 0, mods: { shift: false, ctrl: false, alt: false }, t: now() }); }
     else if (game && !freed && lockTries < 20 && lockTries > 0) retryLock(); // (let go at once after being taken: asked for again)
-    else if (game && !freed) endGame(); // (the hold on the pointer is lost: flying is over, `dec_game_mode_hold_space` point 6)
+    else if (game && !freed) { bus.emit("input", { kind: "key", key: "Escape", down: true, mods: { shift: false, ctrl: false, alt: false }, t: now() }); endGame(); } // (the hold on the pointer is lost: flying is over, `dec_game_mode_hold_space` point 6. The browser may keep the Esc that let it go to itself, so the key is told on here: a ring that is open ends with it, `in_542`; flying, it is nothing else's)
   });
   // the window loses focus: flying is over, and every key that was down is taken as let go, since its release will not be seen (`dec_game_mode_hold_space` point 6)
-  on<Event>(window, "blur", () => { endGame(); spaceDown = false; for (const k of arrows) bus.emit("input", { kind: "key", key: k, down: false, mods: { shift: false, ctrl: false, alt: false }, t: now() }); if (arrows.size) { arrows.clear(); lastFly = now(); } for (const id of down) bus.emit("input", { kind: "cancel", id, device: "mouse", x: 0, y: 0, button: 0, mods: { shift: false, ctrl: false, alt: false }, t: now() }); down.clear(); ticking(); });
+  on<Event>(window, "blur", () => { endGame(); if (spaceDown) bus.emit("input", { kind: "key", key: " ", down: false, mods: { shift: false, ctrl: false, alt: false }, t: now() }); /* (Space too: the recogniser would else go on taking it as held, and every drag would pan) */ spaceDown = spaceWas = spaceUsed = false; for (const k of arrows) bus.emit("input", { kind: "key", key: k, down: false, mods: { shift: false, ctrl: false, alt: false }, t: now() }); if (arrows.size) { arrows.clear(); lastFly = now(); } for (const id of down) bus.emit("input", { kind: "cancel", id, device: "mouse", x: 0, y: 0, button: 0, mods: { shift: false, ctrl: false, alt: false }, t: now() }); down.clear(); ticking(); });
   on<WheelEvent>(el, "wheel", (e) => {
     e.preventDefault();
     const [x, y] = at(e);

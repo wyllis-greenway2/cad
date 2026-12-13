@@ -352,6 +352,7 @@ const env = () => ({ w: view.size().w, h: view.size().h, now: performance.now() 
 const FILE_NAME = "model.cad.json";
 /** A ring opened in game mode is at the middle of the view and the view is fixed while it is open (`in_467`): the wheel lights one option after another, the mouse turns round it in clicks, a click chooses the lit one wherever the pointer is; a right click, or a click with none lit, closes it. */
 let wasGame = false; // (game mode was on at the last frame)
+let straightLeft: { to: AppState["cam"]; at: AppState["cam"] } | null = null; // (the straight view that going into game mode put away, and the view as it was left then)
 let tilt: [number, number] = [0, 0]; // (how far the view has been tilted to look at a menu option, in swivel units)
 let ringAnchor: Vec3 | null = null; // (where a ring opened in game mode stands in the world)
 const inGame = (): boolean => recognizer.game && document.pointerLockElement !== null;
@@ -395,12 +396,17 @@ function adopt(session: Session, as: { name: string; id?: string } = { name: "Op
 // the last things done, kept so that a snapshot can show them (`in_200`): hovering is only kept as its last position
 const intentLog: unknown[] = [];
 let pointer: { x: number; y: number } | null = null;
+const RUN_MOVES = ["hover", "pan", "zoom", "orbit", "look", "turn", "walk", "swivel"];
 function logIntent(i: Intent) {
   if (i.type === "hover") pointer = { x: i.x, y: i.y };
   const entry = logEntry(i, state, performance.now());
-  const last = intentLog[intentLog.length - 1] as { type?: string } | undefined;
-  if (last?.type === i.type && ["hover", "pan", "zoom", "orbit", "look"].includes(i.type)) intentLog[intentLog.length - 1] = entry; // (a run of the same move is kept as its last one: the file stays small)
-  else intentLog.push(entry);
+  // a run of moves is kept as the last of each kind: the file stays small, and a held arrow or a flight (a `turn`, a `walk`, a `swivel` and a `hover` at every tick) does not push out what was done before it
+  if (RUN_MOVES.includes(i.type)) for (let k = intentLog.length - 1; k >= 0; k--) {
+    const type = (intentLog[k] as { type?: string }).type ?? "";
+    if (!RUN_MOVES.includes(type)) break;
+    if (type === i.type) { intentLog.splice(k, 1); break; }
+  }
+  intentLog.push(entry);
   if (intentLog.length > 400) intentLog.shift();
 }
 /** A file of everything about the state of the page, to send for a bug report (the project in it can be opened again). */
@@ -943,6 +949,7 @@ bus.on("input", (raw) => {
   if ("device" in raw && raw.device !== lastDevice) { lastDevice = raw.device; dirty = true; }
   if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && holesPointer(raw)) return; // (a previewed hole moved by hand is not a click or a drag of the view)
   const escRing = raw.kind === "key" && raw.key === "Escape" && raw.down && ring.open;
+  if (raw.kind === "game") dirty = true; // (game mode begun or ended: the frame that puts a straight view away, or back, is drawn now and not at the next movement)
   for (const i of recognizer.feed(raw)) dispatch(i);
   // Esc ends the ring too: in game mode the key leaves the game and sends no intent of its own, so the ring would stay up (`in_542`)
   if (escRing && ring.open) { ring.hide(); dispatch({ type: "escape" }); }
@@ -1153,9 +1160,17 @@ function frame(now: number) {
     // game mode and the straight (orthographic) view, in and out, cleanly (`in_467`, `in_469`, `in_471`): going in while a straight view is on or on its way puts it away smoothly (the animation is given up
     // properly, so no half-made view is left); a view that becomes straight or goes on its way to it while in game mode ends the game mode
     if (recognizer.game && !wasGame) {
+      const to = state.anim?.to.straight ? state.anim.to : state.cam.straight ? state.cam : null;
       if (state.anim?.to.straight) state = stopView(state);
       if (state.cam.straight) state = { ...state, cam: { ...state.cam, straight: false, mix: 0.03 }, mixT0: -1, mixBase: 0.03, orthoDebt: 0 };
+      straightLeft = to && { to, at: state.cam };
     } else if (recognizer.game && (state.cam.straight || state.anim?.to.straight)) input.toggleGame();
+    else if (!recognizer.game && wasGame) {
+      // Space held and let go with the view not moved at all (a tap, `sw-space-throws-model-out-of-view`): the straight view it put away comes back, so a held flight begun by accident changes nothing
+      const l = straightLeft, c = state.cam;
+      if (l && settings.input.spaceFly === "hold" && !c.straight && !state.anim && c.distance === l.at.distance && c.azimuth === l.at.azimuth && c.elevation === l.at.elevation && c.target.every((v, k) => v === l.at.target[k])) state = { ...state, anim: { from: c, to: l.to, t0: now }, mixT0: null, orthoDebt: 0 };
+      straightLeft = null;
+    }
     wasGame = recognizer.game;
     recognizer.setMenu(ring.open && recognizer.game); // (a menu open in game mode fixes the view against the mouse and the keys: the mouse turns the selection round it, `in_467`)
     // a ring opened in game mode stands where it was opened, in the world; the view tilts, just enough, to bring the lit option under the crosshair, and comes back when the menu goes (`in_471`)
