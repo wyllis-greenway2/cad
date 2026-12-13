@@ -10834,3 +10834,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > okay I had anothe claude build some things on branch claude/exciting-ptolemy-rdfums-2 , it made some edits to the auto saving system, blurring the world in circular menu, changing some icons, and most importantly made a drawing system. Can you merge all that in?
 
 (asks for the branch `claude/exciting-ptolemy-rdfums-2` to be merged into `claude/exciting-ptolemy-rdfums`)
+
+## in_2738 — 2026-12-13 — directive
+
+> so you know the other branch was split off before you did any of your work right? so basically I want yours as the latest up to date, and then only bring over the new parts I mentioned from claude/exciting-ptolemy-rdfums-2. Does that solve any of these open questions?
+
+(after the report of the merge of `claude/exciting-ptolemy-rdfums-2`, `in_2737`, and its three open points: what Ctrl+O does, which keys act on a sheet, the Add views window's keys. This branch is the one that is up to date; from the other only its new parts are wanted)
