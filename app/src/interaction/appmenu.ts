@@ -1,4 +1,4 @@
-import { lengthText } from "../shared/units.ts";
+import { lengthSetText } from "../shared/units.ts";
 // The rows of the ⋯ list, always all there and dimmed when one cannot be used (`in_661`): the lists, import, export, Fabricate, and the settings page (the view, the mouse and the keyboard are there, `dec_settings_page`).
 export interface AppRow { id: string; label: string; enabled: boolean; why: string | null }
 export const appRows = (build = "", can: { export?: boolean; /** Learn mode is on (`dec_learn_guide`) */ learn?: boolean; /** the kernel's answers are kept between sessions (`dec_description_cache`): a row to forget them */ clearAnswers?: boolean } = {}): AppRow[] => [
@@ -15,7 +15,7 @@ export const fabricateRows = (can: { laser?: boolean; laserLayers?: boolean; las
   { id: "laser", label: "Laser cut…", enabled: can.laser ?? true, why: "draw something, or select a sketch first" },
   { id: "laserLayers", label: "Laser layers…", enabled: can.laserLayers ?? true, why: "select lines or a figure of the drawing first" },
   ...(can.laserTable ? [{ id: "laserTable", label: "Laser table…", enabled: true, why: null }] : []),
-  { id: "hard:clearance", label: `Clearance ${lengthText(clearance)}`, enabled: true, why: null }, // (the gap of the whole model for parts that fit one another, stepped through a few small values on each press: Fabricate, `in_1097`)
+  { id: "hard:clearance", label: `Clearance ${lengthSetText(clearance)}`, enabled: true, why: null }, // (the gap of the whole model for parts that fit one another, stepped through a few small values on each press: Fabricate, `in_1097`)
 ];
 /** The list under Settings in the ⋯ list (`in_2122`): the named numbers of the model and the settings page. */
 export const settingsRows = (can: { /** the kernel's answers are kept between sessions (`dec_description_cache`): a row to forget them */ clearAnswers?: boolean } = {}): AppRow[] => [

@@ -40,6 +40,10 @@ test("[in_2703] the end and the sides of an extrusion, and an edge between them,
   const top = faces.find((f) => faceEdit(sc, f.ref)?.kind === "depth")!;
   assert.deepEqual(stepOfPart(sc, top.ref), { step, by: "part" });
   for (const f of faces) assert.equal(stepOfPart(sc, f.ref)?.step, step, `${f.ref}: the block has only the one step`);
+  // one body: its faces carry no `of` (`compiler/body.ts`), so the step of the body is found by "the only body there is" (`bodyOfPart`); it was null, and such a face lit no row
+  assert.ok(faces.every((f) => !("of" in f) || !f.of), "a face of the only body does not name it");
+  for (const f of faces.filter((x) => faceEdit(sc, x.ref) === null)) assert.deepEqual(stepOfPart(sc, f.ref), { step, by: "body" }, `${f.ref}: a face that does not say its step is on the body the step made`);
+  for (const e of partsOf(s).filter((p) => p.kind === "line" && p.origin === "body")) assert.equal(stepOfPart(sc, e.ref)?.step, step, `${e.ref}: every edge of the block finds the one step, as its own or as its body's`);
   const edge = partsOf(s).find((p) => p.kind === "line" && p.origin === "body" && facesOfEdge(sc, p.ref).length === 2)!;
   assert.ok(edge, "a straight edge between two flat faces");
   assert.equal(stepOfPart(sc, edge.ref)?.step, step);
@@ -67,6 +71,33 @@ test("[in_2703] a fillet's face finds the fillet, not the step that made the bod
     const e = faceEdit(sc, f.ref) as { kind: string; step: string };
     assert.deepEqual(stepOfPart(sc, f.ref), { step: e.step, by: "part" });
     assert.equal(sc.steps.find((x) => x.id === e.step)?.type, "edgeMod");
+  }
+});
+
+test("[in_2703] the edge a fillet leaves along a flat face is the fillet's, not the extrusion's; an edge the fillet did not touch is still the extrusion's", () => {
+  const { s: s0, step } = block(), sc0 = scene(s0);
+  const at = (sc: ReturnType<typeof scene>, r: string): number[] => (sc.parts[r] as unknown as { at: number[] }).at;
+  // the top edge along x at y = 0
+  const top = partsOf(s0).find((p) => p.kind === "line" && p.origin === "body" && [p.a, p.b].every((c) => Math.abs(at(sc0, c)[1]!) < 1e-6 && Math.abs(at(sc0, c)[2]! - 10) < 1e-6))!;
+  assert.ok(top, "the top front edge");
+  const fillet = nextId(sc0, "s");
+  const s = run(s0, { type: "addStep", step: { id: fillet, type: "edgeMod", parts: [top.ref], params: { mode: "fillet", value: 2 } } });
+  assert.equal(s.message, null);
+  const sc = scene(s);
+  const straight = partsOf(s).filter((p): p is Extract<Part, { kind: "line" }> => p.kind === "line" && p.origin === "body" && !p.circle && !p.mid);
+  const tangent = straight.filter((l) => l.sides?.length === 2 && l.sides.some((x) => !x.plane));
+  assert.equal(tangent.length, 2, "the two straight edges where the fillet's face runs into the flat faces beside it");
+  for (const l of tangent) {
+    assert.equal(facesOfEdge(sc, l.ref).length, 1, "only one flat face is beside it: the rule of the two flat faces alone credited the extrusion");
+    assert.deepEqual(stepOfPart(sc, l.ref), { step: fillet, by: "part" }, `${l.ref}: made by the fillet`);
+  }
+  const untouched = straight.find((l) => [l.a, l.b].every((c) => Math.abs(at(sc, c)[1]! - 20) < 1e-6 && Math.abs(at(sc, c)[2]! - 10) < 1e-6))!;
+  assert.ok(untouched, "the top back edge");
+  assert.equal(stepOfPart(sc, untouched.ref)?.step, step);
+  // no edge is said to be the extrusion's own unless both faces beside it are flat
+  for (const l of partsOf(s).filter((p): p is Extract<Part, { kind: "line" }> => p.kind === "line" && p.origin === "body")) {
+    const m = stepOfPart(sc, l.ref);
+    if (m?.by === "part" && m.step === step) assert.ok(!l.circle && !l.mid && (l.sides ?? []).every((x) => x.plane), `${l.ref}: the extrusion's own edge lies between two flat faces`);
   }
 });
 

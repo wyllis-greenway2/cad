@@ -2,7 +2,7 @@
 // here make lines from the outline (the edges stepped in, one edge stepped in, one edge stepped in to the middle of the face, or the lines drawn) and each line is repeated like any line (`operation/pathrepeat.ts`), once or in several rows.
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
-import { roughLength, lengthWithUnit } from "../shared/units.ts";
+import { roughLength, lengthSetWithUnit } from "../shared/units.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Path, Pt, Rules } from "../operation/pathrepeat.ts";
 import { placeAlong, lengthOf, pointAt, circlePath, offsetPath } from "../operation/pathrepeat.ts";
@@ -206,6 +206,6 @@ export function autoRows(surf: RowSurface, rules: Rules, count: number, gap: num
   const r = autoRowsCore(surf, rules, count, gap, headR, dia);
   const minSp = 2 * headR + 2;
   if (!r.ok || rules.spacing.by !== "distance" || rules.spacing.distance >= minSp - 1e-9) return r;
-  const lim = `Limit of ${lengthWithUnit(minSp)} before invalid geometry: the spacing asked for (${lengthWithUnit(rules.spacing.distance)}) is raised to it`;
+  const lim = `Limit of ${lengthSetWithUnit(minSp)} before invalid geometry: the spacing asked for (${lengthSetWithUnit(rules.spacing.distance)}) is raised to it`;
   return ok({ ...r.value, auto: r.value.auto ? `${lim}. ${r.value.auto}` : lim });
 }

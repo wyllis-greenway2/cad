@@ -69,7 +69,7 @@ import { sub, add, scale, dot, normalize } from "../../math/vec.ts";
 import { loftStartTyped } from "../loft.ts";
 import { frameAngles, frameOfAngles } from "../entry.ts";
 import { typedNumber, typingText, appendTyped, roundedText } from "../../shared/numbers.ts";
-import { typedLength, withoutUnit, lengthIn, units, lengthText, lengthWithUnit, unitName } from "../../shared/units.ts";
+import { typedLength, withoutUnit, lengthIn, units, lengthText, lengthSetText, lengthSetWithUnit, unitName } from "../../shared/units.ts";
 import { pivotCommands, patternCommand, patternValues, liveRepeat, repeatApply, repeatCancel, advanceHelp } from "../pattern.ts";
 import type { Repeat } from "../pattern.ts";
 import type { Op } from "../operations.ts";
@@ -299,7 +299,7 @@ export function commitFigure(s: AppState, fin: ReturnType<typeof finish>, clicke
     if (s.tool?.kind === "model") { const fx = modelFix(sceneOf(s.session), s.tool); if (fx) return { ...s, tool: { ...fx.tool, model: { ...fx.tool.model!, bad: { field: fx.field, at: performance.now() } } }, session: { ...s.session, message: fx.message } }; } // (the number that spoils the model is taken back to one that works, and flashes, `in_1240`)
     // (a size typed above 0 and under the least a figure can be: said as that, not as "a size is above 0", which 0.001 is, `in_2689`, `precise-min-size-and-hidden-reason`)
     const tl = s.tool, tiny = !!tl && (tl.kind === "rect" || tl.kind === "circle") && tl.typed.slice(0, tl.kind === "rect" ? 2 : 1).some((x) => { const v = x === "" ? null : typedLength(x); return v !== null && v > 0 && v < (tl.kind === "circle" ? 2 : 1) * MIN_FIGURE; });
-    if (!why && tiny) return { ...s, session: { ...s.session, message: `nothing is made: that is under ${lengthText((tl!.kind === "circle" ? 2 : 1) * MIN_FIGURE)} ${unitName("mm")}, the least a ${tl!.kind === "circle" ? "circle's diameter" : "rectangle's side"} can be: type a larger size` } };
+    if (!why && tiny) return { ...s, session: { ...s.session, message: `nothing is made: that is under ${lengthSetText((tl!.kind === "circle" ? 2 : 1) * MIN_FIGURE)} ${unitName("mm")}, the least a ${tl!.kind === "circle" ? "circle's diameter" : "rectangle's side"} can be: type a larger size` } };
     return why ? { ...s, session: { ...s.session, message: why } } : s.tool && ["rect", "circle", "line", "polygon"].includes(s.tool.kind) ? { ...s, session: { ...s.session, message: "nothing is made: a size is above 0 (a rectangle needs a width and a height, a circle a radius, a line a length); type one or click the second point" } } : s; // (said, not silent, `sketch-invalid-number-silent`)
   }
   if (s.tool?.kind === "model") return startBuilding(s);
@@ -392,7 +392,7 @@ export function commitOp(s0: AppState): AppState {
   if (!made && !old && s.op.typed !== "") { // (a number that makes nothing is said, not dropped, `solids-invalid-numbers-ignored-silently`)
     const k = s.op.kind;
     const why = k === "scale" ? "a scale is above 0 (1 keeps the size, 2 makes it twice as big)" : k === "revolve" ? "an angle of 0 turns nothing: type an angle" : k === "pushpull" && s.op.dim && !s.op.curved && !s.op.rounded && valueOf(s.op) === 0 ? `it is already ${lengthText(s.op.dim.base)} ${unitName("mm")} thick here (the number is the size behind the face, not how far it moves): type another size, or a negative number to cut that far in` /* (the size typed is the size it has: it spoke of "a distance of 0" although a size was typed, `in_2689`, `change-typed-number-on-a-face-is-not-the-feature-size`) */ : k === "extrude" || k === "pushpull" ? "a distance of 0 makes nothing: type a number above or below 0"
-      : (k === "edge" || k === "hollow") && Math.abs(valueOf(s.op) ?? 0) > 0 && Math.abs(valueOf(s.op) ?? 0) < MIN_ROUND_MM ? `that is under ${lengthText(MIN_ROUND_MM)} ${unitName("mm")}, the least a ${k === "hollow" ? "wall" : "fillet or a chamfer"} can be: type a larger size` /* (the floor is named: it said only "that number makes nothing here", `in_2689`, `precise-min-size-and-hidden-reason`) */
+      : (k === "edge" || k === "hollow") && Math.abs(valueOf(s.op) ?? 0) > 0 && Math.abs(valueOf(s.op) ?? 0) < MIN_ROUND_MM ? `that is under ${lengthSetText(MIN_ROUND_MM)} ${unitName("mm")}, the least a ${k === "hollow" ? "wall" : "fillet or a chamfer"} can be: type a larger size` /* (the floor is named: it said only "that number makes nothing here", `in_2689`, `precise-min-size-and-hidden-reason`) */
       : "that number makes nothing here";
     return { ...s, session: { ...s.session, message: `nothing is made: ${why}` } };
   }
@@ -402,7 +402,7 @@ export function commitOp(s0: AppState): AppState {
   // a fillet or chamfer typed above the most its edges can take is made at that limit (`in_2015`), and it is said (`dec_history_inspect_2026_12_12` item 4: limits are said; `in_2689`,
   // `change-typed-number-on-edge-silently-becomes-another-size`: -10 typed on a rim made "Chamfer 1.413 mm" with nothing said). A message of the step's own stays.
   const lim = made0.message ? null : limitedBy(s.op);
-  const next = lim ? { ...made0, message: `Limit of ${lengthText(lim.limit)} ${unitName("mm")} before invalid geometry: the ${(valueOf(s.op) ?? 0) < 0 ? "chamfer" : "fillet"} asked for (${lengthText(lim.asked)} ${unitName("mm")}) is made at that size, the most the faces beside this edge can take` } : made0;
+  const next = lim ? { ...made0, message: `Limit of ${lengthSetText(lim.limit)} ${unitName("mm")} before invalid geometry: the ${(valueOf(s.op) ?? 0) < 0 ? "chamfer" : "fillet"} asked for (${lengthSetText(lim.asked)} ${unitName("mm")}) is made at that size, the most the faces beside this edge can take` } : made0;
   if (s.op.kind === "dimension") return { ...s, session: next, op: null }; // a number on a relation: the selection stays, so its badge shows
   const settled = { spread: null, hoverPoint: null }; // what was under the pointer before the step is not what is under it now
   // an extrude leaves nothing selected (the new body shows as itself); the other steps keep what was selected so they can go on (move, then rotate)
@@ -492,7 +492,7 @@ function typedFormula(s: AppState, key: string): AppState | null {
     if (would && !namedSteps(would, NAMED_STEP[op.kind], k, shown).length) {
       const lim = op.kind === "edge" ? limitedBy(number.op!) : null;
       const why = op.kind === "edge" && shown <= 0 ? "the size of a fillet or a chamfer is above 0 (for a chamfer, press the button on the number's bubble, then give the size)"
-        : lim ? `it is ${lengthText(lim.asked)} ${unitName("mm")}, above the ${lengthText(lim.limit)} ${unitName("mm")} the faces beside this edge can take, and a size held at that limit would not follow it`
+        : lim ? `it is ${lengthSetText(lim.asked)} ${unitName("mm")}, above the ${lengthSetText(lim.limit)} ${unitName("mm")} the faces beside this edge can take, and a size held at that limit would not follow it`
         : op.kind === "move" ? "only a move along one arrow of a mover that is not turned can follow a parameter (this one is along a turned mover, or has numbers for several arrows)"
         : "the number here is not the step's own number";
       return { ...s, session: { ...s.session, message: `"${text}" cannot drive this number: ${why}. Type a number, or change the formula` } };
@@ -1020,7 +1020,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const now = sc.clearance ?? 0;
     const next = steps.find((v) => v > now + 1e-9) ?? 0;
     const ran = run(closed.session, { type: "setClearance", value: next });
-    const shown = lengthWithUnit(next);
+    const shown = lengthSetWithUnit(next); // (a value the app sets: never coarser than Standard, or three presses would all say "clearance 0 mm" with Decimals at 0)
     return { ...closed, session: { ...ran, message: `clearance ${shown}: the gap kept between parts that fit one another (press again for the next step)` } };
   }
   if (id === "combine:parts") return doCutBegin(closed);

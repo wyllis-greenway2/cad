@@ -3,7 +3,8 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { decimals, DECIMAL_CHOICES, decimalsToText, decimalsFromText, placesText, boxText, angleText, angleBoxText, roundedText } from "../src/shared/numbers.ts";
-import { units, lengthText, lengthBoxText, lengthWithUnit, roughLength, roughLengthText, areaText } from "../src/shared/units.ts";
+import { units, lengthText, lengthBoxText, lengthSetText, lengthSetWithUnit, lengthWithUnit, roughLength, roughLengthText, areaText } from "../src/shared/units.ts";
+import { fabricateRows } from "../src/interaction/appmenu.ts";
 import { inUnits } from "../src/interaction/entry.ts";
 import type { Entry } from "../src/interaction/entry.ts";
 import { inUnitsText } from "../src/interaction/measure.ts";
@@ -48,6 +49,19 @@ test("[in_2704] the text of a box that is read back is never coarser than Standa
   assert.equal(lengthBoxText(12.34567), "12.3457", "more places are shown in a box too");
   units.system = "in"; decimals.places = 1;
   assert.equal(lengthBoxText(3), "0.1181");
+});
+
+test("[in_2704] a value the app sets and a limit it states are never coarser than Standard: the Clearance steps stay apart with Decimals at 0", () => {
+  decimals.places = 0;
+  assert.deepEqual([0, 0.1, 0.2, 0.3, 0.5, 1].map(lengthSetText), ["0", "0.1", "0.2", "0.3", "0.5", "1"], "they read 0, 0, 0, 0, 1, 1");
+  assert.equal(lengthSetWithUnit(0.05), "0.05 mm", "the least a figure can be was said as \"under 0 mm\"");
+  assert.equal(lengthSetText(0.01), "0.01", "the least a fillet can be");
+  assert.equal(fabricateRows({}, 0.3).find((r) => r.id === "hard:clearance")!.label, "Clearance 0.3");
+  decimals.places = 4;
+  assert.equal(lengthSetText(0.12346), "0.1235", "more places chosen are shown");
+  units.system = "in"; decimals.places = 1;
+  assert.deepEqual([0.005, 0.01, 0.015, 0.02, 0.04].map((v) => lengthSetText(v * 25.4)), ["0.005", "0.01", "0.015", "0.02", "0.04"]);
+  assert.equal(lengthSetWithUnit(25.4), "1 in");
 });
 
 test("[in_2704] a length said in a sentence carries the unit in use, and a rough one is a place coarser while the choice is Standard", () => {

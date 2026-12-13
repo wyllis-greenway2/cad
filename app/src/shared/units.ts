@@ -16,6 +16,13 @@ const usualPlaces = (): number => (units.system === "in" ? 4 : 2);
 export const lengthText = (mm: number): string => placesText(lengthOut(mm), usualPlaces());
 /** A length as the text of a box that is read back: as `lengthText`, and never coarser than Standard (see `boxText`). */
 export const lengthBoxText = (mm: number): string => boxText(lengthOut(mm), usualPlaces());
+/**
+ * A value the app sets itself or a limit it states (the Clearance steps, the least size a figure or a fillet can be, the most an edge can take): as `lengthText`, and never coarser than Standard. These are not
+ * measurements to be read at a glance: with fewer places 0.1, 0.2 and 0.3 mm would all read "0 mm", and "under 0.05 mm" would read "under 0 mm". More places chosen are shown.
+ */
+export const lengthSetText = (mm: number): string => lengthBoxText(mm);
+/** `lengthSetText` with its unit after it. */
+export const lengthSetWithUnit = (mm: number): string => `${lengthSetText(mm)} ${unitName("mm")}`;
 /** A length said roughly in a note ("about 12.3 mm apart"): one place fewer than `lengthText` while the Decimals choice is Standard (one in mm, three in inches), and the places chosen otherwise. */
 export const roughLengthText = (mm: number): string => placesText(lengthOut(mm), usualPlaces() - 1);
 /** `roughLengthText` with its unit after it. */
