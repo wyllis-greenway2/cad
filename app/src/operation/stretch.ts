@@ -3,6 +3,7 @@
 // that are scaled the same both ways across their plane; the rest is refused with the reason. A stretch can be of the whole model, of one body of several (the one extrusion that made it, and the moves of it),
 // or of a drawn figure alone (`in_390`). Pure: a scene in, a scene or a reason out.
 import type { Vec3 } from "../math/vec.ts";
+import { relationUnlinked } from "./paramscene.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import type { Ref } from "../shared/ref.ts";
@@ -125,7 +126,7 @@ export function stretchScene(s: Scene, f: Vec3, pivot: Vec3, scope: StretchScope
     else if (rel.kind === "distance" && rel.parts.length === 2) { const [a, b] = [at(rel.parts[0]!), at(rel.parts[1]!)]; value = a && b ? Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) : null; }
     if (value === null && uniform) value = rel.value * f[0];
     if (value === null) return err(`the number of a ${rel.kind} constraint would not stay true when stretched along one axis`);
-    relations.push({ ...rel, value: r6(value) });
+    relations.push(r6(value) === rel.value ? rel : { ...relationUnlinked(rel), value: r6(value) }); // (a number the stretch changed is no longer the formula's: it is let go, `dec_named_parameters` point 6)
   }
   return ok({ ...s, parts, steps, relations });
 }

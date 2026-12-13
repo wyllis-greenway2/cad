@@ -28,6 +28,10 @@ export interface BubbleHandlers {
   axis(id: string): void;
   /** a new number for a constraint */
   set(id: string, value: number): void;
+  /** the value of a name or a formula of the model's parameters (millimetres, degrees), or why it has none (`dec_named_parameters`, `in_2691` question 12 a) */
+  formula?(text: string): number | string;
+  /** a dimension's number is tied to the name or formula typed into its box; with no id, the measure of the selection is locked at it and tied */
+  link?(id: string | null, text: string): void;
   /** lock the measure of the selection at a number */
   measure(value: number, id?: string): void;
   /** a bubble was moved by hand: draw again */
@@ -176,7 +180,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     const el = e.el;
     e.a = a;
     el.replaceChildren();
-    el.title = `${a.label}${a.value !== null ? ` ${shownNumber(a)}${a.unit === "deg" ? "°" : ` ${unitName(a.unit ?? "")}`}${a.locked ? " (locked)" : a.readOnly ? " (measured: it belongs to the body)" : " (measured: click the number to type one and lock it)"}` : ""}${a.broken ? ": a part it used is gone" : ""}`;
+    el.title = `${a.label}${a.value !== null ? ` ${shownNumber(a)}${a.unit === "deg" ? "°" : ` ${unitName(a.unit ?? "")}`}${a.locked ? " (locked)" : a.readOnly ? " (measured: it belongs to the body)" : " (measured: click the number to type one and lock it)"}${a.formula !== undefined ? `, follows ${a.formula}` : ""}` : ""}${a.broken ? ": a part it used is gone" : ""}`;
     el.style.cssText = bubbleCss(borderOf(a), `position:absolute;left:0;top:0;cursor:${a.relationId ? "pointer" : "default"}`);
     if (a.act) { // a button of what is selected (`in_1952`): only its icon; blue while what it switches is on, amber for a constraint on offer; a click runs it, or opens its short list
       const act = a.act;
@@ -225,7 +229,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       num.style.cssText = `font-weight:600;${a.editable ? "cursor:text;" : ""}`;
       if (a.editable) {
         num.addEventListener("click", (ev) => { ev.stopPropagation(); edit(a, e, num); });
-        num.title = "Type a new number";
+        num.title = a.formula !== undefined ? `Follows ${a.formula}: type another formula, or a number to let it go` : "Type a new number";
       }
       if (a.axis && relation) { // (straight, across or up: one button for the three, `in_2116`)
         const way = document.createElement("span");
@@ -272,26 +276,33 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     const input = document.createElement("input");
     input.type = "text"; // (a sum, a decimal comma and a unit are read: 40,5 and 20*2 and 2in; anything else is refused in view, `in_2578`)
     input.inputMode = "decimal";
-    input.value = shownNumber(a);
+    input.value = a.formula ?? shownNumber(a); // (a dimension that follows a formula opens with the formula, `dec_named_parameters`)
     input.style.cssText = "width:64px;field-sizing:content;min-width:64px;font:600 13px system-ui,sans-serif;border:none;outline:none;background:transparent;text-align:right" + (COARSE ? ";height:100%;min-height:36px" : "");
     num.replaceWith(input);
     input.focus();
     input.select();
     let done = false;
+    // A parameter's name or a formula of names in place of the number (`dec_named_parameters`, `in_2691` question 12 a): the dimension is tied to it and follows when the parameter changes. For a dimension of a sketch
+    // and for the measure that would become one; not a mate's number nor the tape's. Its value (millimetres or degrees, as the parameters are), why it has none, or null when the box holds no name.
+    const ties = !!h.formula && !!h.link && (a.relationId ? !a.kind.startsWith("mate:") : a.id === "measure" && !a.measureId);
+    const named = (text: string): number | string | null => (ties && typedSize(text, a.unit === "mm") === null && /[A-Za-z_]|^\s*=/.test(text) ? h.formula!(text) : null);
     const finish = (keep: boolean) => {
       if (done) return;
       done = true;
       e.editing = false;
-      const v = typedSize(input.value, a.unit === "mm"); // (a plain number is in the number system in use; the model keeps millimetres)
+      const f = keep ? named(input.value) : null;
+      if (typeof f === "string") { done = false; e.editing = true; input.style.color = "#c0392b"; input.title = `${f} (a number, with mm cm m in after a length, or the name of a parameter or a formula of names)`; return; } // (a name nobody gave, a mistake in the formula: said where it is typed, and the box stays open)
+      const v = typeof f === "number" ? f : typedSize(input.value, a.unit === "mm"); // (a plain number is in the number system in use; the model keeps millimetres)
       if (keep && v === null) { done = false; e.editing = true; input.style.color = "#c0392b"; input.title = "not a number: use digits, a point or comma, + - * / and brackets, and mm cm m in"; return; } // (refused where it is typed: the box stays open, `in_2578`)
       const bad = keep && v !== null ? (a.unit === "deg" ? (v <= 0 || v >= 360 ? "an angle is above 0 and below 360 degrees" : null) : v < 0 || (v === 0 && !a.kind.startsWith("mate:")) ? "a size is above 0 (a number below 1 starts with 0, as 0.5)" : a.unit === "mm" && v > 0 && v < 0.01 ? "that is under 0.01 mm: a size that small cannot be told from none" : a.unit === "mm" && v > 1e6 ? "that is over a kilometre: type a size the model can show" : null) : null;
       if (bad) { done = false; e.editing = true; input.style.color = "#c0392b"; input.title = bad; input.value = input.value; return; } // (said where it is typed, and the box stays open: it was ignored without a word, `constraints-05`, `-07`, `-10`, `in_2590`)
-      if (keep && v !== null && (v > 0 || (a.kind.startsWith("mate:") && v >= 0))) (a.relationId ? h.set(a.relationId, v) : h.measure(v, a.measureId));
+      if (keep && typeof f === "number" && v !== null && v > 0) h.link!(a.relationId, input.value);
+      else if (keep && v !== null && (v > 0 || (a.kind.startsWith("mate:") && v >= 0))) (a.relationId ? h.set(a.relationId, v) : h.measure(v, a.measureId));
       make(a, e); // back to showing the number (a refused change leaves the old one; an accepted one is redrawn with the new)
     };
     input.addEventListener("keydown", (ev) => { ev.stopPropagation(); if (ev.key === "Enter") finish(true); else if (ev.key === "Escape") finish(false); });
     const first = input.value; // (what the box held when it was opened)
-    input.addEventListener("blur", () => { const v = typedSize(input.value, a.unit === "mm"); finish(input.value !== first && v !== null && (v > 0 || (a.kind.startsWith("mate:") && v >= 0)) && !(a.unit === "deg" && v >= 360) && !(a.unit === "mm" && v > 1e6)); }); // (clicking away keeps a number that was typed over and is good, and puts back one that is not or was not changed: a click into the box alone locks nothing, `in_2681`; Enter always applies, and so does the lock)
+    input.addEventListener("blur", () => { const f = named(input.value); const v = typeof f === "number" ? f : typedSize(input.value, a.unit === "mm"); finish(input.value !== first && v !== null && (v > 0 || (a.kind.startsWith("mate:") && v >= 0)) && !(a.unit === "deg" && v >= 360) && !(a.unit === "mm" && v > 1e6)); }); // (clicking away keeps a number that was typed over and is good, and puts back one that is not or was not changed: a click into the box alone locks nothing, `in_2681`; Enter always applies, and so does the lock)
     input.addEventListener("click", (ev) => ev.stopPropagation());
   };
 
@@ -310,7 +321,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       for (const a of list) {
         seen.add(a.id);
         let e = entries.get(a.id);
-        const sig = JSON.stringify([units.system, a.kind, a.value, a.unit, a.locked, a.editable, a.readOnly, a.broken, a.open, a.symbol, a.tag, a.offer, a.act, a.axis, a.stage, a.stage ? a.label : null]);
+        const sig = JSON.stringify([units.system, a.kind, a.value, a.unit, a.locked, a.editable, a.readOnly, a.broken, a.open, a.symbol, a.tag, a.offer, a.act, a.axis, a.stage, a.stage ? a.label : null, a.formula]);
         if (!e) {
           const entry: Entry = { el: document.createElement("div"), sig: "", editing: false, a, tinted: false };
           // listeners on the bubble itself are added once (the contents are rebuilt when it changes, the bubble is not), and read the current annotation

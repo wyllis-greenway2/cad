@@ -13,7 +13,7 @@ import { anchorsOf } from "./part.ts";
 import { exactValid } from "./exactside.ts";
 import type { Scene, Relation, Step } from "./scene.ts";
 import { bumpCounter, figureRefs, usesFigures } from "./scene.ts";
-import { setParameter, removeParameter, linkParam, unlinked } from "./paramscene.ts";
+import { setParameter, removeParameter, linkParam, unlinked, linkRelation, relationUnlinked } from "./paramscene.ts";
 import { addGroup, removeGroup, withoutParts } from "./groups.ts";
 import { stretchScene } from "./stretch.ts";
 import { addPattern, setPattern, breakPattern, patternsWithout, repeatsOfCopies } from "./repeat.ts";
@@ -61,6 +61,8 @@ export type Command =
   | { type: "removeParameter"; name: string }
   /** a number of a step is tied to a formula (`expr`), or let go (`null`: it keeps the value it has) */
   | { type: "linkParam"; id: string; key: string; expr: string | null }
+  /** tie the number of a dimension of a sketch to a formula of named parameters, or let it go (`expr` null) (`dec_named_parameters`, `in_2691` question 12 a) */
+  | { type: "linkRelation"; id: string; expr: string | null }
   /** group things (parts, or groups made before) so that selecting one selects all; `id` is a new group id (`in_257`) */
   | { type: "group"; id: string; items: string[] }
   /** a body made hard or soft (`dec_hard_bodies`): `body` is the name it keeps through the history */
@@ -309,7 +311,7 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
     }
     case "setRelationValue": {
       if (!s.relations.some((r) => r.id === c.id)) return err(`relation ${c.id} does not exist`);
-      return ok({ ...s, relations: s.relations.map((r) => { if (r.id !== c.id) return r; const { lapsed: _l, ...rest } = r; return { ...(c.locked === true ? rest : r), value: c.value, locked: c.locked ?? r.locked }; }) });
+      return ok({ ...s, relations: s.relations.map((r) => { if (r.id !== c.id) return r; const { lapsed: _l, ...rest } = r; return { ...relationUnlinked(c.locked === true ? rest : r), value: c.value, locked: c.locked ?? r.locked }; }) }); // (a number set over a tied one, or its lock changed, lets it go, as for a step's number, `dec_named_parameters` point 6)
     }
     case "restoreRelations":
       return ok({ ...s, relations: s.relations.map((r) => { if (!c.ids.includes(r.id) || !r.lapsed) return r; const { lapsed: _l, locked: _k, ...rest } = r; return (r.value !== undefined ? { ...rest, locked: true } : rest) as typeof r; }) });
@@ -334,6 +336,7 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
     case "setParameter": return setParameter(s, c.name, c.expr);
     case "removeParameter": return removeParameter(s, c.name);
     case "linkParam": return linkParam(s, c.id, c.key, c.expr);
+    case "linkRelation": return linkRelation(s, c.id, c.expr);
     case "hideBodies": {
       const now = new Set(s.hiddenBodies ?? []);
       for (const r of c.refs) { if (c.hidden) now.add(r); else now.delete(r); }

@@ -177,11 +177,12 @@ function constraintsPanel(scene: Scene, selection: readonly Ref[]): Panel {
 function parametersPanel(scene: Scene): Panel {
   const defs = scene.parameters ?? {};
   const { values, errors } = evaluateAll(defs);
-  const ties = (n: string): number => scene.steps.reduce((a, st) => a + Object.values(st.links ?? {}).filter((f) => new RegExp(`(^|[^A-Za-z0-9_])${n}([^A-Za-z0-9_(]|$)`).test(f)).length, 0);
+  const uses = (n: string, f: string): boolean => new RegExp(`(^|[^A-Za-z0-9_])${n}([^A-Za-z0-9_(]|$)`).test(f);
+  const ties = (n: string): number => scene.steps.reduce((a, st) => a + Object.values(st.links ?? {}).filter((f) => uses(n, f)).length, 0) + scene.relations.filter((r) => r.link !== undefined && uses(n, r.link)).length; // (the dimensions of sketches that follow it are counted with the steps' numbers, `in_2691` question 12 a)
   return {
     kind: "parameters", title: "Parameters",
     rows: Object.keys(defs).sort().map((n) => ({ id: n, label: n, active: false, removable: true, param: { name: n, expr: defs[n]!, value: values[n] ?? null }, ...(errors[n] ? { error: errors[n] } : {}), detail: ties(n) ? `${ties(n)} number${ties(n) === 1 ? "" : "s"} tied to it` : "" })),
-    note: "A name for a number, or a formula of other names (wall * 2 + 1; sqrt, min, max, sin, cos, pi). Tie a step's number to one with its pencil in History: type the name or the formula in place of the number.", // ("in Steps" was the list's old name, `in_2689`, `f360-parameters-hidden`)
+    note: "A name for a number, or a formula of other names (wall * 2 + 1; sqrt, min, max, sin, cos, pi). Tie a number to one by typing the name or the formula in place of the number: in a new Extrude, Fillet or Chamfer, Hollow or Move, in a step's pencil in History, or in the box of a sketch dimension.", // (`in_2691` question 12 a) // ("in Steps" was the list's old name, `in_2689`, `f360-parameters-hidden`)
   };
 }
 /** The selection groups as a tree (`in_257`): a row for each group, the ones inside it under it, so any group (the outer one or one inside) can be selected or broken without picking it in the picture. */

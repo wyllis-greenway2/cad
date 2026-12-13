@@ -134,7 +134,7 @@ function withHistory(s: Session, h: History, message: string | null = null): Ses
 function relationsOf(c: Command): string[] {
   if (c.type === "addRelation") return [c.relation.id];
   if (c.type === "lapseRelations" || c.type === "restoreRelations") return c.ids;
-  if (c.type === "setRelationValue") return [c.id];
+  if (c.type === "setRelationValue" || (c.type === "linkRelation" && c.expr !== null)) return [c.id];
   if (c.type === "batch") return c.commands.flatMap(relationsOf);
   return [];
 }

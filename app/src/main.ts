@@ -41,7 +41,7 @@ import { openBrowserStore } from "./platform/store.ts";
 import { createProjects, type SaveStatus } from "./platform/projects.ts";
 import { ghostsFromProject } from "./compiler/projectghosts.ts";
 import type { StandIn } from "./interaction/standin.ts";
-import { createState, reduce, advance, stopView, afterTakenBack, typingFormula, typingNumber, arrowsTurnView } from "./interaction/controller.ts";
+import { createState, reduce, advance, stopView, afterTakenBack, typingFormula, typingNumber, formulaOf, arrowsTurnView } from "./interaction/controller.ts";
 import { frameOf } from "./interaction/frame.ts";
 import { requestOverlap } from "./interaction/overlap.ts";
 import { clearanceBetween } from "./interaction/clearance.ts";
@@ -132,6 +132,8 @@ const bubbles = createBubbles(document.body, {
   lock: (id) => dispatch({ type: "relation", act: "lock", id }),
   axis: (id) => dispatch({ type: "relation", act: "axis", id }),
   set: (id, value) => dispatch({ type: "relation", act: "set", id, value }),
+  formula: (text) => formulaOf(state, text), // (a parameter's name or a formula in a dimension's box, `dec_named_parameters`, `in_2691` question 12 a)
+  link: (id, text) => dispatch({ type: "relation", act: "link", id, text }),
   measure: (value, id) => (id === "hole:moved" ? holesSetDistance(value) : dispatch({ type: "relation", act: "measure", id: id ?? null, value })),
   moved: () => { dirty = true; },
   shift: (id, dx, dy) => dispatch({ type: "relation", act: "shift", id, by: [dx, dy] }),

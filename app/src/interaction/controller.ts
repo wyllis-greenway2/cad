@@ -27,7 +27,7 @@ import { solveContact } from "./contact.ts";
 import { doStepGo, doStepEdit, doStepInsert, doStepSet, doStepLink, doParamSet, doParamRemove } from "./control/history.ts";
 import { sketchLabel } from "./panels.ts";
 import { turnToPlane } from "./control/section.ts";
-import { formulaTyping, numberTyping, doStepPencil, doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
+import { formulaTyping, formulaValue, numberTyping, doStepPencil, doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
 import { bodiesOfSelection } from "./objects.ts";
 import { dropRedo, goToCursor, hoverOn, run, scene as sceneOf, selection as selectionOf } from "./session.ts";
 import { stepOption, activateOption, similarOf } from "./options.ts";
@@ -465,8 +465,10 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
       return s; // files are the platform's business: the composition root handles these
   }
 }
-/** An operation of a step opened again is open, whose number a parameter or a formula can drive: letters are for it (`history-parameters-cannot-drive-steps`). */
+/** The value of a name or a formula of the model's parameters, or why it has none: the box of a dimension's bubble asks before it ties the dimension to it (`in_2691` question 12 a). */
+export const formulaOf = (s: AppState, text: string): number | string => formulaValue(s, text);
+/** An operation is open, new or of a step opened again, whose number a parameter or a formula can drive: letters are for it (`history-parameters-cannot-drive-steps`; `in_2691` question 12 a). */
 export const typingFormula = (s: AppState): boolean => formulaTyping(s);
-/** A number is being typed by the keys (an operation's, a figure's sizes, a gap, a repeat's): letters are typed into it, where a unit is read and any other letter refused in words (`in_2689`, `precise-hotkeys-fire-inside-typed-number`). */
+/** A number is being typed by the keys (an operation's, a figure's sizes, a gap, a repeat's), or an operation is open with its number box: letters are typed into it, where a unit is read and any other letter refused in words (`in_2689`, `precise-hotkeys-fire-inside-typed-number`; `in_2696`). */
 export { arrowsTurnView };
 export const typingNumber = (s: AppState): boolean => numberTyping(s);

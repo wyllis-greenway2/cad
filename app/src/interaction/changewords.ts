@@ -31,6 +31,7 @@ export function changeWords(scene: Scene, c: Command): string {
     case "setRadius": return "that change of a radius";
     case "setSpline": return "that change of a curve";
     case "setRelationValue": return "that change of a number";
+    case "linkRelation": return "that tie of a dimension to a parameter";
     case "deletePart": case "deleteParts": return "that delete";
     case "addRelation": return c.relation.kind === "mate" ? "that mate" : "that constraint";
     default: return "that change";

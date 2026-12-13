@@ -25,7 +25,7 @@ import { doMotionPlay, doCamFollow, doLink, doBodyPlay, doMakeTurn, doGlue, doUn
 import { gearOfPart, gearOfSelection } from "../../operation/gearscene.ts";
 import { planetaryOfPart } from "../../operation/planetary.ts";
 import type { OpKind } from "../operations.ts";
-import { planeMadeBy, startOp, nothingLeft, pushedThrough, typeOp, valueOf, lengthOp, MIN_ROUND_MM, limitedBy, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, sectionsOf, setSections, setStop } from "../operations.ts";
+import { opCommand, planeMadeBy, startOp, nothingLeft, pushedThrough, typeOp, valueOf, lengthOp, MIN_ROUND_MM, limitedBy, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, sectionsOf, setSections, setStop } from "../operations.ts";
 import { pasteFigure, surfaceOf } from "../paste.ts";
 import { faceSketchCommand } from "../offsetbody.ts";
 import { placements } from "../../operation/repeat.ts";
@@ -65,7 +65,7 @@ import type { Vec3 } from "../../math/vec.ts";
 import { sub, add, scale, dot, normalize } from "../../math/vec.ts";
 import { loftStartTyped } from "../loft.ts";
 import { frameAngles, frameOfAngles } from "../entry.ts";
-import { typedNumber, typingText, appendTyped } from "../../shared/numbers.ts";
+import { typedNumber, typingText, appendTyped, roundedText } from "../../shared/numbers.ts";
 import { typedLength, withoutUnit, lengthIn, units, lengthText, unitName } from "../../shared/units.ts";
 import { pivotCommands, patternCommand, patternValues, liveRepeat, repeatApply, repeatCancel, advanceHelp } from "../pattern.ts";
 import type { Repeat } from "../pattern.ts";
@@ -419,27 +419,74 @@ function cancelOrient(s: AppState): AppState {
 const arrowAxis = (s: AppState): 0 | 1 | 2 | null => { const m = /^move:([xyz])$/.exec(s.handleSel ?? ""); return m ? ("xyz".indexOf(m[1]!) as 0 | 1 | 2) : s.lockAxes.length === 1 ? s.lockAxes[0]! : null; }; // (else the one arrow that is held, whose number box is the one on screen: after a drag along Y the number typed next went along X, `in_2689`, `print-move-field-reads-zero`)
 /** The number of a step an open operation changes, which a named parameter or a formula can drive (`history-parameters-cannot-drive-steps`, `dec_named_parameters`): the extrusion's depth, a round's size, a hollow's wall, a move's amount. */
 const stepOf = (op: NonNullable<AppState["op"]>): string | undefined => op.stepOpen ?? op.roundStep; // (a fillet or chamfer opened again has its step in `roundStep`)
-const formulaKey = (op: NonNullable<AppState["op"]>): string | null => (!stepOf(op) ? null : op.kind === "extrude" ? "depth" : op.kind === "edge" ? "value" : op.kind === "hollow" ? "thickness" : op.kind === "move" && op.target === "body" ? "value" : null);
-/** Typing in the operation of a step opened again: a letter, or `=`, begins a name or a formula, which stays as text; Enter ties the step's number to it. Null when the key is an ordinary one. */
+/**
+ * The same four numbers in an operation that is new (`in_2691`, question 12 a of the walkthrough; `in_2696`, `in_2698`; `f360-param-name-in-new-operation`): the name typed into a new Extrude was dropped with no word. Not
+ * the arrow that shows by itself for a selection (`auto`: it is no open operation), and of a fillet whose size changes along the edge only the first number.
+ */
+const formulaKey = (op: NonNullable<AppState["op"]>): string | null =>
+  !stepOf(op) && (op.auto || (op.kind === "edge" && (op.varField ?? 0) !== 0)) ? null : op.kind === "extrude" ? "depth" : op.kind === "edge" ? "value" : op.kind === "hollow" ? "thickness" : op.kind === "move" && op.target === "body" ? "value" : null;
+/** The kind of step each of them makes. */
+const NAMED_STEP: Partial<Record<OpKind, string>> = { extrude: "extrude", edge: "edgeMod", hollow: "hollow", move: "move" };
+/** The steps a command makes whose number `k` is `v` as it stands, and so can be tied to the formula that gave `v`: not a move by a vector (a turned mover, several arrows), whose number is not the step's. */
+function namedSteps(c: Command, type: string | undefined, k: string, v: number): string[] {
+  if (c.type === "batch") return c.commands.flatMap((x) => namedSteps(x, type, k, v));
+  if (c.type !== "addStep" || c.step.type !== type || c.step.params.vx !== undefined) return [];
+  const n = c.step.params[k];
+  return typeof n === "number" && Math.abs(n - v) < 1e-9 ? [c.step.id] : [];
+}
+/**
+ * Typing in an operation whose number a parameter can drive, new or of a step opened again: a letter, or `=`, begins a name or a formula, which stays as text; Enter makes the step and ties its number to it. Null when
+ * the key is an ordinary one.
+ */
 export const formulaTyping = (s: AppState): boolean => !!s.op && formulaKey(s.op) !== null;
 function typedFormula(s: AppState, key: string): AppState | null {
   const op = s.op;
   const k = op ? formulaKey(op) : null;
   if (!op || !k) return null;
-  const on = /^[A-Za-z_=]/.test(op.typed);
+  const on = /^\s*[A-Za-z_=]/.test(op.typed);
   if (!on && (op.typed !== "" || !/^[A-Za-z_=]$/.test(key))) return null; // (a name or a formula begins the box; a letter after a number is its unit, `10mm`, and goes the number's way, `in_2691` question 11 a)
   if (key === "Backspace") return { ...s, op: { ...op, typed: op.typed.slice(0, -1) } };
-  if (key.length === 1) return { ...s, op: { ...op, typed: op.typed + key, value: null } };
+  // (a new move: the arrow that was clicked is the axis the name is for, as it is for the first digit, `in_2582`, `bodies-02`)
+  if (key.length === 1) { const axis = !stepOf(op) && op.kind === "move" && op.typed === "" ? arrowAxis(s) : null; return { ...s, op: { ...op, ...(axis !== null ? { axis } : {}), ...(!stepOf(op) && op.kind === "move" && op.typed === "" ? { typedBase: undefined } : {}), typed: op.typed + key, value: null } }; } // (and the name is the step's own amount, not a place along the arrow)
   if (key !== "Enter") return s;
   const text = op.typed.trim().replace(/^=/, "");
   // (all steps see the parameters as they are now, `dec_named_parameters`: the pencil of an earlier step shows the model as it was then, before a parameter added since, so the name was refused, "wall is not a parameter", and
-  // the step stayed open rolled back, `in_2689`, `f360-param-made-after-step-refused`. The name is read with the parameters of the end of the history, and the link is put on there, after the command that made the parameter.)
+  // the step stayed open rolled back, `in_2689`, `f360-param-made-after-step-refused`. The name is read with the parameters of the end of the history, and the link is put on there, after the command that made the parameter.
+  // A new operation reads them so too while it is put in before the end, `dec_insert_step`; with steps undone, which the new step drops, it reads the parameters there are.)
   const h0 = s.session.history;
-  const latest = h0.cursor < h0.commands.length ? h0.snapshots[h0.commands.length] ?? h0.base : sceneOf(s.session);
+  const latest = h0.cursor < h0.commands.length && (!!stepOf(op) || !!h0.inserting) ? h0.snapshots[h0.commands.length] ?? h0.base : sceneOf(s.session);
   const shown = evaluate(text, evaluateAll(latest.parameters ?? {}).values);
   if (typeof shown === "string") return { ...s, session: { ...s.session, message: shown } }; // (a name nobody gave, a mistake in the formula: said, the box stays open)
-  const made = doTyped({ ...s, op: { ...op, typed: String(shown) } }, "Enter"); // (the number is made as a typed one is, and the link is put on after)
-  if (made.session.history === s.session.history) return made;
+  // (the number is made as a typed one is, and the link is put on after. A parameter is in millimetres whatever the number system in use, so the number says its unit: plain, it was read as inches while inches are in use)
+  const number: AppState = { ...s, op: { ...op, typed: lengthOp(op) ? `${shown}mm` : String(shown) } };
+  const named = (out: AppState): AppState => (out.op && out.op.typed === number.op!.typed ? { ...out, op: { ...out.op, typed: op.typed } } : out); // (not made: the box stays open with the name in it, not the number it stands for)
+  if (!stepOf(op)) {
+    // A new operation (`in_2691`, question 12 a). The step's number can follow the formula only where the number typed is the step's own number: not a size held at the most the edges can take, a chamfer by a minus, a move
+    // by a vector. That is read from the command the operation would make, before anything is made, and said; the operation stays open.
+    const would = opCommand(sceneOf(s.session), number.op!);
+    if (would && !namedSteps(would, NAMED_STEP[op.kind], k, shown).length) {
+      const lim = op.kind === "edge" ? limitedBy(number.op!) : null;
+      const why = op.kind === "edge" && shown <= 0 ? "the size of a fillet or a chamfer is above 0 (for a chamfer, press the button on the number's bubble, then give the size)"
+        : lim ? `it is ${lengthText(lim.asked)} ${unitName("mm")}, above the ${lengthText(lim.limit)} ${unitName("mm")} the faces beside this edge can take, and a size held at that limit would not follow it`
+        : op.kind === "move" ? "only a move along one arrow of a mover that is not turned can follow a parameter (this one is along a turned mover, or has numbers for several arrows)"
+        : "the number here is not the step's own number";
+      return { ...s, session: { ...s.session, message: `"${text}" cannot drive this number: ${why}. Type a number, or change the formula` } };
+    }
+    const made = doTyped(number, "Enter");
+    if (made.session.history === s.session.history) return named(made);
+    const h1 = made.session.history;
+    const after = sceneOf(made.session);
+    const last = h1.commands[h1.cursor - 1];
+    const ids = (last ? namedSteps(last, NAMED_STEP[op.kind], k, shown) : []).filter((id) => after.steps.some((x) => x.id === id));
+    const untied = (why: string): AppState => ({ ...made, session: { ...made.session, message: `made at ${lengthText(shown)} ${unitName("mm")}, but not tied to "${text}": ${why}` } });
+    if (!ids.length) return untied("the step was made another way than by that number; its pencil in History can tie it");
+    const end = h1.cursor < h1.commands.length ? { ...goToCursor(made.session, h1.commands.length), click: made.session.click } : made.session;
+    const links = ids.map((id): Command => ({ type: "linkParam", id, key: k, expr: text }));
+    const linked = run(end, links.length === 1 ? links[0]! : { type: "batch", commands: links });
+    return linked.history === end.history ? untied(linked.message ?? "the link was refused") : { ...made, session: linked.message ? linked : { ...linked, message: made.session.message } };
+  }
+  const made = doTyped(number, "Enter");
+  if (made.session.history === s.session.history) return named(made);
   const h1 = made.session.history;
   const end = h1.cursor < h1.commands.length ? { ...goToCursor(made.session, h1.commands.length), click: made.session.click } : made.session;
   const linked = run(end, { type: "linkParam", id: stepOf(op)!, key: k, expr: text });
@@ -497,9 +544,13 @@ const typedTexts = (s: AppState): string => JSON.stringify([...typedParts(s), s.
  * W A S D ("typing always goes to an open box", `in_2696`). `1e1` typed for a side dropped the figure and extruded another, and `10mm` ended in the Circle tool (`in_2689`, `precise-hotkeys-fire-inside-typed-number`).
  * Only once a key has typed into one and while the texts are still as that key left them (`keying`): a size an arrow's drag wrote (the end or a cut of a fillet that changes, the second distance of a chamfer), the
  * numbers a cam opened again comes with, and a gap typed for a selection that is no more do not hold the letters back (review of `in_2689`).
+ * An operation that is open with its number box takes the letters before anything is typed too (`opBoxOpen`): "typing always goes to an open box" (`dec_game_mode_hold_space` point 6, `in_2696`, `in_2698`; `in_2691` question 12 a).
+ * `wall` typed into an open push / pull began the Line tool at its `l` and the operation was lost (`f360-param-name-in-new-operation`). Where the box takes a name it is a name (`formulaTyping`); elsewhere the letter is
+ * refused in words (`typedOrRefused`) and the operation stays. Not the arrow that shows by itself for a selection, a mirror, a loft or a sweep (no number box), nor a figure being drawn (its letters are as they were).
  */
+const opBoxOpen = (s: AppState): boolean => !!s.op && !s.op.auto && !s.repeat && s.op.kind !== "mirror" && s.op.kind !== "loft" && s.op.kind !== "sweep";
 export const numberTyping = (s: AppState): boolean =>
-  (s.keying !== undefined && s.keying === typedTexts(s) && typedParts(s).flat().some((x) => typeof x === "string" && x !== "")) || (!!s.repeat && s.repeat.typing !== undefined);
+  (s.keying !== undefined && s.keying === typedTexts(s) && typedParts(s).flat().some((x) => typeof x === "string" && x !== "")) || (!!s.repeat && s.repeat.typing !== undefined) || opBoxOpen(s);
 export function doTyped(s: AppState, key: string): AppState {
   const out = typedOrRefused(s, key);
   const texts = typedTexts(out);
@@ -643,6 +694,9 @@ function typedKey(s: AppState, key: string): AppState {
 
 /** The text of a field of the value box changed: the operation's number, or a size of the figure being drawn. */
 export function doEntry(s: AppState, field: number, text: string): AppState {
+  // a name or a formula typed straight into the box of an operation whose number a parameter can drive (`dec_named_parameters`, `in_2691` question 12 a): kept as text, and Enter reads it (`typedFormula`); a move's box is its arrow's
+  if (s.op && !s.moverSphere && formulaKey(s.op) && /^\s*[A-Za-z_=]/.test(text) && !isLocked(sceneOf(s.session), s.op) && (s.op.kind === "move" ? field >= 0 && field < 3 : field === 0 || !(s.op.kind === "edge" && (s.op.variable || s.op.twoDist) && s.op.round?.vary)))
+    return { ...s, op: { ...s.op, ...(s.op.kind === "move" ? { axis: field as 0 | 1 | 2, typedBase: undefined } : {}), ...(s.op.kind === "edge" && s.op.varField !== undefined ? { varField: 0 } : {}), typed: text, value: null } };
   if (!typingText(withoutUnit(text))) return { ...s, session: { ...s.session, message: "a number box takes digits, a point or comma, + - * / and brackets: that was not taken" } };
   if (s.op && isLocked(sceneOf(s.session), s.op)) return { ...s, session: { ...s.session, message: "its number is locked: let go of the lock by the number to change it" } }; // (`in_2066`)
   const mo = s.moverSphere ? moverOp(s) : null;
@@ -1193,6 +1247,30 @@ export const doUndo = (s: AppState): AppState => {
 export const doRedo = (s: AppState): AppState => s.repeat ? { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } } : settle({ ...withSession(s, redoUser(s.session)), menu: null, op: s.op?.made ? null : s.op }, redoUser);
 
 /** A constraint shown on a selected part: open or close it, delete it, lock or unlock its number, give it a new number, or lock the measure of the selection. */
+/** The value of a name or a formula of named parameters as the model has them now, or why it has none (a name nobody gave, a mistake): for the box of a dimension's bubble, which says it where it is typed (`in_2691` question 12 a). */
+export const formulaValue = (s: AppState, text: string): number | string => evaluate(text, evaluateAll(sceneOf(s.session).parameters ?? {}).values);
+/** The dimension a command makes or sets the number of (the last, if several): what a formula typed for the measure of the selection is tied to. */
+const dimensionOf = (c: Command): string | null => (c.type === "batch" ? c.commands.map(dimensionOf).filter((x): x is string => !!x).at(-1) ?? null : c.type === "setRelationValue" ? c.id : c.type === "addRelation" && c.relation.value !== undefined ? c.relation.id : null);
+/**
+ * A name or a formula typed into the box of a dimension's bubble (`dec_named_parameters`, `in_2691` question 12 a): the dimension's number is tied to it (`linkRelation`) and follows when a parameter changes. With no
+ * dimension yet (the measure of what is selected), the dimension is made at the formula's value and tied in the same command, so one undo takes both back. Refused in words, as a number is, when the sketch or a step
+ * made from it cannot take the size.
+ */
+function linkDimension(s: AppState, id: string | null, typed: string): AppState {
+  const text = typed.trim().replace(/^=/, "");
+  if (!text) return s;
+  const sc = sceneOf(s.session);
+  const rel = id ? sc.relations.find((r) => r.id === id) : undefined;
+  if (rel) return rel.link === text ? s : withSession(s, run(s.session, { type: "linkRelation", id: rel.id, expr: text }, { watchAll: true }));
+  if (id) return s;
+  const v = formulaValue(s, text);
+  if (typeof v === "string") return { ...s, session: { ...s.session, message: v } };
+  const a = measureAction(actionsFor(sc, selectionOf(s.session)), (x) => x.enabled);
+  const cmd = a && v > 0 ? a.run(v) : null;
+  const made = cmd ? dimensionOf(cmd) : null;
+  if (!cmd || !made) return { ...s, session: { ...s.session, message: v > 0 ? `"${text}" was not taken: only a dimension of a sketch (a length, a distance, a diameter, a radius, an angle) can follow a parameter; type a number here` : `${text} is ${roundedText(v)}: a size is above 0` } };
+  return withSession(s, run(s.session, { type: "batch", commands: [cmd, { type: "linkRelation", id: made, expr: text }] }, { watchAll: true }));
+}
 export function doRelation(s: AppState, i: Extract<Intent, { type: "relation" }>): AppState {
   if (i.act === "hover") return i.id === s.hoverMark ? s : { ...s, hoverMark: i.id };
   if (i.act === "shift") { const was = (i.id && s.bubbleShift[i.id]) || [0, 0]; return i.id && i.by ? { ...s, bubbleShift: { ...s.bubbleShift, [i.id]: [was[0] + i.by[0], was[1] + i.by[1]] } } : s; }
@@ -1219,6 +1297,7 @@ export function doRelation(s: AppState, i: Extract<Intent, { type: "relation" }>
     const cmd = sel.length === 1 && i.value !== undefined ? setLineLength(sc, sel[0]!, i.value) : null;
     return cmd ? withSession({ ...s, op: null }, run(s.session, cmd)) : s;
   }
+  if (i.act === "link") return linkDimension(s, i.id, i.text ?? "");
   const rel = i.id ? sc.relations.find((r) => r.id === i.id) : undefined;
   if (!rel) return s;
   if (i.act === "remove") return { ...withSession(s, run(s.session, { type: "removeRelation", id: rel.id })), focus: null };

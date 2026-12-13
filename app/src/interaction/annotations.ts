@@ -48,6 +48,8 @@ export interface Annotation {
   symbol?: string;
   /** a number of the selection that is not a relation (a mate's gap or angle): the action a typed value is for (`in_318`) */
   measureId?: string;
+  /** the dimension's number follows this formula of named parameters (`Relation.link`, `dec_named_parameters`): its box opens with it, and its title says so */
+  formula?: string;
   /** a few words before the number (gap, distance, offset, angle) and a place in a column of such numbers: the numbers of a mate that stand over one spot are told apart and set one under the other (`in_320`) */
   tag?: string;
   stack?: number;
@@ -280,7 +282,7 @@ function annotationOf(scene: Scene, rel: Scene["relations"][number], sel: readon
     unit: rel.value === undefined ? null : action?.unit ?? (rel.kind === "angle" ? "deg" : "mm"),
     locked, editable: rel.value !== undefined, readOnly: false,
     broken: (map.items.get(rel.id)?.broken ?? false) || rel.lapsed === true, open: focus === rel.id,
-    others: rel.parts.filter((p) => !sel.includes(p)), lines: placed.lines, ...(placed.dashed ? { dashed: placed.dashed } : {}), ...(placed.span ? { span: outward(scene, placed.span, rel.parts) } : {}), ...(placed.corner ? { corner: placed.corner } : {}), ...(placed.link ? { link: placed.link } : {}),
+    others: rel.parts.filter((p) => !sel.includes(p)), lines: placed.lines, ...(placed.dashed ? { dashed: placed.dashed } : {}), ...(placed.span ? { span: outward(scene, placed.span, rel.parts) } : {}), ...(placed.corner ? { corner: placed.corner } : {}), ...(placed.link ? { link: placed.link } : {}), ...(rel.link !== undefined ? { formula: rel.link } : {}),
   };
 }
 

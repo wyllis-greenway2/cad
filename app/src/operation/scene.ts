@@ -42,6 +42,8 @@ export interface Relation {
   anchors?: Record<string, EdgeAnchor>;
   /** let go when the sketch it is in went with its face and what it ties the sketch to stayed (`in_1969`): it is not enforced (`locked` is false) and is shown broken, until it is deleted or locked again */
   lapsed?: true;
+  /** the number is tied to a formula of named parameters (`dec_named_parameters`, `in_2691` question 12 a), as a step's is by `Step.links`: `value` holds its value now, so all that reads relations is unchanged. A file made before has none */
+  link?: string;
 }
 /** A step of the history of building: extrude, round or bevel, move, rotate, scale, delete. It names the parts it uses by ref. */
 export interface Step {
