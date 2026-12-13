@@ -218,6 +218,12 @@ function drawingProblem(d: Drawing): string | null {
     if (!isViewDir(v.dir)) return `${String(v.dir)} is not a direction a view looks from`;
     if (!(v.scale > 0) || !Number.isFinite(v.scale)) return "a view's scale must be a number above zero";
   }
+  const dimIds = new Set<string>();
+  for (const m of d.dims ?? []) {
+    if (dimIds.has(m.id)) return `two dimensions are called ${m.id}`;
+    dimIds.add(m.id);
+    if (!ids.has(m.view)) return `dimension ${m.id} is on a view that is not there`;
+  }
   for (const v of d.views) if (v.from && (v.from === v.id || !ids.has(v.from))) return `${v.id} is projected from a view that is not there`;
   return null;
 }

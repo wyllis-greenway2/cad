@@ -11,9 +11,16 @@ export interface DrawingStageHandlers {
   /** the right click: where, and on which view */
   menu(x: number, y: number, view: string | null): void;
   /** a click while a tool is on: the place on the sheet (millimetres, y up); returns whether the tool took it (then it is not a selection or a drag) */
-  tool(at: [number, number]): boolean;
+  tool(at: [number, number], shift: boolean, dim: string | null): boolean;
   /** the pointer moved over the sheet while a tool is on */
-  hover(at: [number, number] | null): void;
+  hover(at: [number, number] | null, shift: boolean): void;
+  /** a dimension was pressed (and let go without moving): it is the one selected; null: none */
+  pickDim(id: string | null): void;
+  /** a dimension is being dragged to this place on the sheet, and let go there */
+  dragDim(id: string, at: [number, number]): void;
+  dropDim(id: string, at: [number, number]): void;
+  /** a box of the title block was typed in */
+  field(id: string, text: string): void;
   /** any press: the ring that is open is put away */
   press(): void;
 }
@@ -65,14 +72,36 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   /** A pointer position as a place on the sheet (millimetres, y up). */
   const at = (e: PointerEvent): [number, number] | null => { const m = svg?.getScreenCTM(); if (!svg || !m) return null; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return [p.x, sheetH - p.y]; };
 
-  let drag: { kind: "pan"; x: number; y: number; box: NonNullable<typeof box> } | { kind: "view"; id: string; family: string[]; from: [number, number]; moved: boolean } | null = null;
+  let editor: { finish(keep: boolean): void } | null = null;
+  /** A box of the title block is typed in where it stands (`in_2717`): a text box over it, kept at Enter or when it is left, put away with Esc. */
+  const edit = (el: Element): void => {
+    const id = el.getAttribute("data-field")!;
+    const r = el.getBoundingClientRect();
+    editor?.finish(false);
+    const input = document.createElement("input");
+    input.type = "text"; input.value = el.getAttribute("data-raw") ?? ""; input.placeholder = el.getAttribute("data-hint") ?? "";
+    input.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;box-sizing:border-box;padding:0 ${Math.max(3, r.height * 0.1)}px;border:2px solid ${C.teal};border-radius:2px;background:#fff;color:#111;font:${Math.max(11, r.height * 0.42)}px sans-serif;z-index:${LAYER.drawings};outline:none`;
+    let done = false;
+    const finish = (keep: boolean): void => { if (done) return; done = true; editor = null; const v = input.value; input.remove(); if (keep && v !== (el.getAttribute("data-raw") ?? "")) h.field(id, v); };
+    input.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Enter") finish(true); else if (k.key === "Escape") finish(false); });
+    input.addEventListener("blur", () => finish(true));
+    input.addEventListener("pointerdown", (k) => k.stopPropagation());
+    root.appendChild(input);
+    editor = { finish };
+    input.focus(); input.select();
+  };
+  let drag: { kind: "dim"; id: string; moved: boolean } | { kind: "pan"; x: number; y: number; box: NonNullable<typeof box> } | { kind: "view"; id: string; family: string[]; from: [number, number]; moved: boolean } | null = null;
   root.addEventListener("pointerdown", (e) => {
     e.stopPropagation();
     h.press();
     if (e.button === 2) return;
     if (e.button > 1) return;
     const p = at(e);
-    if (toolOn && p && e.button === 0 && h.tool(p)) return;
+    const dimId = (e.target as Element).closest("[data-dim]")?.getAttribute("data-dim") ?? null;
+    if (toolOn && p && e.button === 0 && h.tool(p, e.shiftKey, dimId)) return;
+    if (e.button === 0 && dimId) { root.setPointerCapture(e.pointerId); h.pickDim(dimId); drag = { kind: "dim", id: dimId, moved: false }; return; }
+    const field = e.button === 0 && !toolOn ? (e.target as Element).closest("[data-field]") : null;
+    if (field) { e.preventDefault(); edit(field); return; }
     const hit = (e.target as Element).closest("[data-view]");
     root.setPointerCapture(e.pointerId);
     if (hit && e.button === 0) {
@@ -81,12 +110,13 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       const r = rootOf(id);
       if (p) drag = { kind: "view", id: r.id, family: [r.id, ...r.family], from: p, moved: false };
     } else if (box) {
-      if (e.button === 0) h.select(null);
+      if (e.button === 0) { h.select(null); h.pickDim(null); }
       drag = { kind: "pan", x: e.clientX, y: e.clientY, box: { ...box } };
     }
   });
   root.addEventListener("pointermove", (e) => {
-    if (!drag) { if (toolOn) h.hover(at(e)); return; }
+    if (!drag) { if (toolOn) h.hover(at(e), e.shiftKey); return; }
+    if (drag.kind === "dim") { const q = at(e); if (q) { drag.moved = true; h.dragDim(drag.id, q); } return; }
     if (drag.kind === "pan") {
       const r = root.getBoundingClientRect(), k = Math.max(drag.box.w / r.width, drag.box.h / r.height);
       box = { ...drag.box, x: drag.box.x - (e.clientX - drag.x) * k, y: drag.box.y - (e.clientY - drag.y) * k };
@@ -103,6 +133,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   root.addEventListener("pointerup", (e) => {
     const was = drag;
     drag = null;
+    if (was?.kind === "dim") { const q = at(e); if (q && was.moved) h.dropDim(was.id, q); return; }
     if (!was || was.kind !== "view" || !was.moved) return;
     const p = at(e);
     if (p) h.move(was.id, p[0] - was.from[0], p[1] - was.from[1]);
@@ -138,6 +169,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       root.style.cursor = tool ? "crosshair" : "";
       note.textContent = message ?? "";
       note.style.display = message ? "flex" : "none";
+      if (key !== fitKey) editor?.finish(false); // (a box being typed in stays while the sheet is drawn again for something else; another sheet puts it away)
       root.querySelectorAll("svg").forEach((n) => n.remove());
       svg = null;
       sheetH = size[1];
@@ -154,6 +186,6 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     },
     /** Show the whole sheet in the window. */
     fit(size: [number, number]): void { fit(size[0], size[1]); },
-    hide(): void { root.style.display = "none"; root.querySelectorAll("svg").forEach((n) => n.remove()); svg = null; drag = null; },
+    hide(): void { editor?.finish(false); root.style.display = "none"; root.querySelectorAll("svg").forEach((n) => n.remove()); svg = null; drag = null; },
   };
 }

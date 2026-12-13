@@ -5,9 +5,14 @@ import type { Command } from "../operation/commands.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import { formatId } from "../shared/ref.ts";
-import type { Drawing, DrawingView, ProjectionAngle, SheetSize, TitleBlock, ViewDir, ViewPieces } from "../operation/drawing.ts";
+import type { DimRef, Drawing, DrawingView, ProjectionAngle, SheetSize, TitleBlock, ViewDir, ViewPieces } from "../operation/drawing.ts";
 import { EMPTY_BLOCK, SHEET_SIZES, arrange, defaultSheet, canProject, dirLabel, familyOf, freeName, isSheetSize, newDrawing, requestKey, requestsOf, sheetMm, viewArea } from "../operation/drawing.ts";
 import type { Dialog } from "./transfer.ts";
+import type { Op } from "../operation/sheetops.ts";
+import { opsOfSheet } from "../operation/sheetops.ts";
+import { pdfOf } from "../operation/sheetpdf.ts";
+import { dxfOf } from "../operation/sheetdxf.ts";
+import { dimensionItems, dimensionOverlay, dimensionOps, withDimension, withDimensionAt, withoutDimension } from "../operation/drawingdim.ts";
 import type { Kernel } from "./engine.ts";
 import { graphOf } from "./engine.ts";
 import { bodyLabel } from "./panels.ts";
@@ -113,7 +118,7 @@ export function withView(scene: Scene, d: Drawing, dir: ViewDir, from: string | 
   return ok({ drawing: { ...d, views: [...d.views, view] }, added: id });
 }
 /** A view and the views projected from it taken away. */
-export const withoutView = (d: Drawing, id: string): Drawing => { const gone = new Set(familyOf(d, id)); return { ...d, views: d.views.filter((v) => !gone.has(v.id)) }; };
+export const withoutView = (d: Drawing, id: string): Drawing => { const gone = new Set(familyOf(d, id)); const dims = (d.dims ?? []).filter((m) => !gone.has(m.view)); const { dims: _x, ...rest } = d; return { ...rest, views: d.views.filter((v) => !gone.has(v.id)), ...(dims.length ? { dims } : {}) }; };
 /** The scale of a view and of what is projected from it, and of the view it is projected from (a family keeps one scale, or its edges would not line up). */
 export function withScale(d: Drawing, id: string, scale: number): Drawing {
   let root = d.views.find((v) => v.id === id);
@@ -131,15 +136,38 @@ export const withBlock = (d: Drawing, block: Partial<TitleBlock>): Drawing => ({
 export const refit = (d: Drawing, lines: Record<string, ViewPieces>): Drawing => arrange(d, lines);
 
 // ---- the questions (the same dialog as the file dialogs, `ui/dialog.ts`) ----
-/** The question of Export while a drawing is open (`in_2716`): the format of the sheet. The first format is SVG; the model's own formats (project, STL, STEP …) are one choice on, in the usual dialog. */
-export function drawingExportDialog(d: Drawing | null, v: Record<string, string | number | boolean>): Dialog {
+/** The question of Export while a drawing is open (`in_2717`): only what a drawing can be made into (the model's own formats are for the model: `dec_contexts`). */
+export function drawingExportDialog(scene: Scene, d: Drawing | null, v: Record<string, string | number | boolean>): Dialog {
   const none = d && d.views.length ? undefined : "there are no views on the sheet to export";
-  return { title: "Export", ok: "Export", fields: [
-    { id: "format", label: "Format", type: "choice", value: String(v.format ?? "svg"), choices: [
-      { value: "svg", label: "SVG: the sheet open, as a picture in millimetres (opens in a browser, Inkscape, Illustrator)", ...(none ? { disabled: none } : {}) },
-      { value: "model", label: "The model: project, STL, 3MF, STEP, IGES, BREP, DXF …" },
+  const format = String(v.format ?? "pdf");
+  const fields: Dialog["fields"] = [
+    { id: "format", label: "Format", type: "choice", value: format, choices: [
+      { value: "pdf", label: "PDF: to print and send (vector, the sheet's real size)", ...(none ? { disabled: none } : {}) },
+      { value: "svg", label: "SVG: a picture in millimetres (a browser, Inkscape, Illustrator)", ...(none ? { disabled: none } : {}) },
+      { value: "dxf", label: "DXF: the lines for CAD and CNC programs, in millimetres", ...(none ? { disabled: none } : {}) },
+      { value: "project", label: "Project (.cad.json): the model and its drawings, to open again" },
     ] },
-  ] };
+  ];
+  if (format === "pdf" && drawingsOf(scene).length > 1) fields.push({ id: "what", label: "Sheets", type: "choice", value: String(v.what ?? "open"), choices: [{ value: "open", label: "The open drawing" }, { value: "all", label: `All ${drawingsOf(scene).length} drawings, one page each` }] });
+  return { title: "Export", ok: "Export", fields };
+}
+const fileBase = (name: string): string => name.replace(/[^A-Za-z0-9._ -]+/g, "_").trim() || "drawing";
+/** The operations of one sheet with everything on it: its lines, its title block and its dimensions. */
+const sheetOpsOf = (d: Drawing, lines: Record<string, ViewPieces>, no: [number, number]): Op[] => opsOfSheet(d, lines, no, dimensionOps(d, lines));
+/** The file of a drawing (or of all of them, as a PDF): the kernel is asked for the lines of each (what it answered before is kept). */
+export async function exportDrawings(kernel: Kernel, scene: Scene, open: Drawing, format: "pdf" | "svg" | "dxf", all: boolean, kept: Map<string, ViewPieces>, stamp: { graph: string }): Promise<Result<{ name: string; bytes: Uint8Array; mime: string; message: string }>> {
+  const list = format === "pdf" && all ? [...drawingsOf(scene)] : [open];
+  const pages: { d: Drawing; lines: Record<string, ViewPieces>; no: [number, number] }[] = [];
+  for (const d of list) {
+    const lines = await askViews(kernel, scene, d, kept, stamp);
+    if (!lines.ok) return lines;
+    pages.push({ d, lines: lines.value, no: [Math.max(1, drawingsOf(scene).findIndex((x) => x.id === d.id) + 1), Math.max(1, drawingsOf(scene).length)] });
+  }
+  const enc = new TextEncoder();
+  if (format === "pdf") return ok({ name: `${fileBase(list.length > 1 ? "drawings" : open.name)}.pdf`, bytes: pdfOf(pages.map((q) => ({ size: sheetMm(q.d), ops: sheetOpsOf(q.d, q.lines, q.no) })), open.name), mime: "application/pdf", message: `saved the ${list.length > 1 ? `${list.length} drawings` : "drawing"} as a PDF` });
+  const q = pages[0]!;
+  if (format === "dxf") return ok({ name: `${fileBase(open.name)}.dxf`, bytes: enc.encode(dxfOf(sheetOpsOf(q.d, q.lines, q.no))), mime: "application/dxf", message: "saved the sheet as a DXF, in millimetres" });
+  return ok({ name: `${fileBase(open.name)}.svg`, bytes: enc.encode(drawingFile(q.d, q.lines, q.no).text), mime: "image/svg+xml", message: "saved the sheet as an SVG, in millimetres" });
 }
 /** The drawing the answers of the sheet's rows make of `d` (the name, the size, portrait, the angle and the title block); the views are laid out again when the sheet's size changed. */
 export function applyProperties(d: Drawing, a: Record<string, string | number | boolean>, lines: Record<string, ViewPieces>): Drawing {
@@ -156,6 +184,9 @@ export type DrawingAction =
   | { kind: "addView"; dir: ViewDir; from: string | null }
   | { kind: "deleteView"; view: string }
   | { kind: "hidden"; on: boolean }
+  | { kind: "addDim"; view: string; a: DimRef; b?: DimRef; at: [number, number] }
+  | { kind: "moveDim"; id: string; at: [number, number] }
+  | { kind: "deleteDim"; id: string }
   | { kind: "refit" };
 /** The drawing after an action, and the view to have selected after it; or why it cannot be done. The scene is only for the ids of new views. */
 export function applyAction(scene: Scene, d: Drawing, a: DrawingAction, lines: Record<string, ViewPieces>): Result<{ drawing: Drawing; select: string | null }> {
@@ -165,6 +196,9 @@ export function applyAction(scene: Scene, d: Drawing, a: DrawingAction, lines: R
     case "addView": { const r = withView(scene, d, a.dir, a.from); return r.ok ? ok({ drawing: r.value.drawing, select: r.value.added }) : r; }
     case "deleteView": return ok({ drawing: withoutView(d, a.view), select: null });
     case "hidden": return ok({ drawing: withHidden(d, a.on), select: null });
+    case "addDim": return ok({ drawing: withDimension(d, a.view, a.a, a.b, a.at), select: null });
+    case "moveDim": return ok({ drawing: withDimensionAt(d, a.id, a.at), select: null });
+    case "deleteDim": return ok({ drawing: withoutDimension(d, a.id), select: null });
     case "refit": return ok({ drawing: refit(d, lines), select: null });
   }
 }
@@ -182,6 +216,6 @@ export const viewGroup = (d: Drawing, id: string): { id: string; family: string[
   return { id: r, family: familyOf(d, r).filter((x) => x !== r) };
 };
 /** The sheet as an SVG's text (the same the file has), with the view selected framed. */
-export const drawingPicture = (d: Drawing, lines: Record<string, ViewPieces>, o: { selected: string | null; sheetNo: [number, number]; asking: boolean; overlay?: string }): string => sheetSvg(d, lines, { selected: o.selected, sheetNo: o.sheetNo, noPaper: false, waiting: o.asking, ...(o.overlay ? { overlay: o.overlay } : {}) });
+export const drawingPicture = (d: Drawing, lines: Record<string, ViewPieces>, o: { selected: string | null; sheetNo: [number, number]; asking: boolean; overlay?: string }): string => sheetSvg(d, lines, { selected: o.selected, sheetNo: o.sheetNo, noPaper: false, edit: true, waiting: o.asking, ...(o.overlay ? { overlay: o.overlay } : {}) });
 /** The file name a drawing is saved under, and its text: the sheet as an SVG, sized in millimetres. */
-export const drawingFile = (d: Drawing, lines: Record<string, ViewPieces>, sheetNo: [number, number]): { name: string; text: string } => ({ name: `${d.name.replace(/[^A-Za-z0-9._ -]+/g, "_").trim() || "drawing"}.svg`, text: `<?xml version="1.0" encoding="UTF-8"?>\n${sheetSvg(d, lines, { sheetNo })}` });
+export const drawingFile = (d: Drawing, lines: Record<string, ViewPieces>, sheetNo: [number, number]): { name: string; text: string } => ({ name: `${d.name.replace(/[^A-Za-z0-9._ -]+/g, "_").trim() || "drawing"}.svg`, text: `<?xml version="1.0" encoding="UTF-8"?>\n${sheetSvg(d, lines, { sheetNo, overlay: dimensionOverlay(dimensionItems(d, lines), [], sheetMm(d)[1]) })}` });

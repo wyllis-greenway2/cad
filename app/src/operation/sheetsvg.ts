@@ -1,24 +1,15 @@
 // A DRAWING SHEET AS PICTURE (`dec_drawings`): the paper, the border, the title block and the views, as the text of an SVG in sheet millimetres (the file's width and height are in mm, so a program that prints it
 // prints it to size). Pure data in, text out: the page puts it on screen, and a file of it is one write.
 import type { Drawing, Placed, ViewPiece, ViewPieces } from "./drawing.ts";
-import { blockBox, borderBox, layout, onSheet, scaleText, sheetMm, viewCaption } from "./drawing.ts";
+import { blockBox, borderBox, layout, onSheet, sheetMm, viewCaption } from "./drawing.ts";
+import { LINE, blockCells, circleThrough } from "./sheetops.ts";
+export { LINE } from "./sheetops.ts";
 
-/** Line widths (ISO 128: a thick line is twice a thin one) and the dash of a hidden line, sheet mm. */
-export const LINE = { thick: 0.5, thin: 0.25, border: 0.7, dash: [3, 1.2] as const } as const;
 const INK = "#111", PAPER = "#fff", SELECT = "#2b6fd6";
 
 const esc = (t: string): string => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const n = (v: number): string => String(Math.round(v * 1000) / 1000);
 
-/** The circle through three points: centre and radius, or null when they lie in a line. */
-function circleThrough(a: readonly [number, number], b: readonly [number, number], c: readonly [number, number]): { c: [number, number]; r: number } | null {
-  const d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
-  if (Math.abs(d) < 1e-9) return null;
-  const [a2, b2, c2] = [a[0] * a[0] + a[1] * a[1], b[0] * b[0] + b[1] * b[1], c[0] * c[0] + c[1] * c[1]];
-  const cx = (a2 * (b[1] - c[1]) + b2 * (c[1] - a[1]) + c2 * (a[1] - b[1])) / d;
-  const cy = (a2 * (c[0] - b[0]) + b2 * (a[0] - c[0]) + c2 * (b[0] - a[0])) / d;
-  return { c: [cx, cy], r: Math.hypot(a[0] - cx, a[1] - cy) };
-}
 const TAU = Math.PI * 2;
 const wrap = (a: number): number => ((a % TAU) + TAU) % TAU;
 
@@ -45,23 +36,10 @@ export interface SheetOptions {
   noPaper?: boolean;
   /** marks drawn over the sheet (a measure's line and its number), as SVG in the page's own coordinates: millimetres from the sheet's upper left corner */
   overlay?: string;
+  /** the boxes of the title block that can be typed in are pressable (the page, not a file): `data-field` on each */
+  edit?: boolean;
   /** the kernel has been asked and has not answered yet: a view with no lines is said to be waiting, else it is said to have nothing to show */
   waiting?: boolean;
-}
-
-/** The scale the Scale box of the title block says: the views' scale when they all have one, else "As noted". */
-const blockScale = (d: Drawing): string => (d.views.length && d.views.every((v) => v.scale === d.views[0]!.scale) ? scaleText(d.views[0]!.scale) : d.views.length ? "As noted" : "");
-
-/** The boxes of the title block, as (label, text, x, y, w, h) from the block's lower left corner, y up: the title across the top, then the owner, the author and the date, then the material, revision, scale and sheet. */
-function blockCells(d: Drawing, sheetNo: [number, number]): { label: string; text: string; x: number; y: number; w: number; h: number; big?: true }[] {
-  const b = blockBox(d);
-  const k = b.w / 180; // (a block narrower than 180 mm is squeezed, not cut off)
-  const row = (top: number, h: number, cells: [string, string, number, number][]): ReturnType<typeof blockCells> => cells.map(([label, text, x, w]) => ({ label, text, x: b.x + x * k, y: b.y + b.h - top - h, w: w * k, h }));
-  return [
-    ...row(0, 14, [["Title", d.block.title || d.name, 0, 180]]).map((c) => ({ ...c, big: true as const })),
-    ...row(14, 11, [["Company", d.block.company, 0, 90], ["Drawn by", d.block.drawnBy, 90, 45], ["Date", d.block.date, 135, 45]]),
-    ...row(25, 11, [["Material", d.block.material, 0, 70], ["Revision", d.block.revision, 70, 30], ["Scale", blockScale(d), 100, 45], ["Sheet", `${sheetNo[0]} / ${sheetNo[1]}`, 145, 35]]),
-  ];
 }
 
 /** The sheet as an SVG. `pieces` are the lines the kernel made for each view (by the view's id); a view with none yet is said to be waiting. */
@@ -70,6 +48,7 @@ export function sheetSvg(d: Drawing, pieces: Readonly<Record<string, ViewPieces 
   const to = (p: Placed) => (pt: readonly [number, number]): [number, number] => { const s = onSheet(p, pt); return [s[0], H - s[1]]; };
   const out: string[] = [];
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${n(W)}mm" height="${n(H)}mm" viewBox="0 0 ${n(W)} ${n(H)}" font-family="sans-serif">`);
+  if (opts.edit) out.push(`<style>[data-field]:hover{fill:rgba(26,184,179,.14)}</style>`);
   if (!opts.noPaper) out.push(`<rect x="0" y="0" width="${n(W)}" height="${n(H)}" fill="${PAPER}"/>`);
   const bd = borderBox(d);
   out.push(`<rect x="${n(bd.x)}" y="${n(H - bd.y - bd.h)}" width="${n(bd.w)}" height="${n(bd.h)}" fill="none" stroke="${INK}" stroke-width="${LINE.border}"/>`);
@@ -81,6 +60,7 @@ export function sheetSvg(d: Drawing, pieces: Readonly<Record<string, ViewPieces 
     out.push(`<rect x="${n(c.x)}" y="${n(top)}" width="${n(c.w)}" height="${n(c.h)}" fill="none" stroke="${INK}" stroke-width="${LINE.thin}"/>`);
     out.push(`<text x="${n(c.x + 1)}" y="${n(top + 2.6)}" font-size="2" fill="#555">${esc(c.label)}</text>`);
     out.push(`<text x="${n(c.x + 2)}" y="${n(top + c.h - 2.4)}" font-size="${c.big ? 6 : 4}" fill="${INK}">${esc(c.text)}</text>`);
+    if (opts.edit && c.id) out.push(`<rect data-field="${c.id}" data-raw="${esc(c.raw)}" data-hint="${esc(c.label)}" x="${n(c.x)}" y="${n(top)}" width="${n(c.w)}" height="${n(c.h)}" fill="transparent" style="cursor:text"/>`);
   }
   // the views
   const placed = layout(d, pieces);

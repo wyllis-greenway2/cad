@@ -5,10 +5,12 @@ import type { Scene } from "../operation/scene.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import type { Drawing, ViewDir, ViewPieces } from "../operation/drawing.ts";
-import { SHEET_SIZES, STANDARD_SCALES, canProject, dirLabel, isSheetSize, layout, onSheet, scaleText, sheetMm, viewCaption, VIEW_DIRS } from "../operation/drawing.ts";
+import { SHEET_SIZES, STANDARD_SCALES, canProject, dirLabel, isSheetSize, scaleText, sheetMm, viewCaption, VIEW_DIRS } from "../operation/drawing.ts";
 import type { DrawingAction } from "./drawings.ts";
 import { applyAction, applyProperties, withBlock, withHidden, withScale } from "./drawings.ts";
-import { lengthText, lengthWithUnit } from "../shared/units.ts";
+import type { DimRef } from "../operation/drawing.ts";
+import type { Picked } from "../operation/drawingdim.ts";
+import { dimensionItems, dimensionOverlay, kindOf, pickAt, pickOps, viewPoint } from "../operation/drawingdim.ts";
 
 // ---- the panel ----
 export type PanelRow =
@@ -24,7 +26,7 @@ const sizeLabel = (s: (typeof SHEET_SIZES)[number]): string => `${s}  (${sheetMm
 
 /** What the panel shows for the drawing open (or, with none, how to make one): the sheet, the views with the scale of the one selected, and the title block. */
 export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, selected: string | null, o: { asking: boolean; error: string | null; tool: MeasureTool | null; pending: boolean }): PanelDesc {
-  const info = o.tool ? (o.pending ? "Click the second point. Esc stops measuring." : o.tool === "distance" ? "Click two points of a view to measure the distance between them. Esc stops measuring." : "Click a circle of a view to read its diameter and radius. Esc stops measuring.") : o.asking ? "Making the views…" : null;
+  const info = o.tool ? (o.pending ? "Click to set it down, or click another line to measure to it. Esc stops." : "Click a line, a curve or (Shift) a corner. A curve gives its radius, a line its length; two lines give the distance or the angle. Esc stops.") : o.asking ? "Making the views…" : "Click a box of the title block on the sheet to type in it. D dimensions.";
   const sheets: PanelRow = { kind: "sheets", items: drawings.map((x) => ({ value: x.id, label: x.name, detail: `${x.size}${x.portrait ? " portrait" : ""}, ${x.views.length} ${x.views.length === 1 ? "view" : "views"}` })), value: d?.id ?? "" };
   if (!d) return { title: "Drawings", sections: [{ title: "", rows: [sheets] }], warn: o.error, info: "A drawing is a sheet of views of the model: the front, top and right of a part, with its title block." };
   const view = d.views.find((v) => v.id === selected) ?? null;
@@ -46,14 +48,6 @@ export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, se
         { kind: "choice", id: "size", label: "Size", value: d.size, choices: SHEET_SIZES.map((s) => ({ value: s, label: sizeLabel(s) })) },
         { kind: "check", id: "portrait", label: "Portrait", value: d.portrait },
         { kind: "choice", id: "angle", label: "Projection", value: d.angle, choices: [{ value: "first", label: "First angle (ISO)" }, { value: "third", label: "Third angle (ANSI)" }], note: "Third angle puts the top view above the front view, first angle below it." },
-      ] },
-      { title: "Title block", rows: [
-        { kind: "text", id: "title", label: "Title", value: d.block.title },
-        { kind: "text", id: "company", label: "Company (all sheets)", value: d.block.company },
-        { kind: "text", id: "drawnBy", label: "Drawn by (all sheets)", value: d.block.drawnBy },
-        { kind: "text", id: "date", label: "Date", value: d.block.date },
-        { kind: "text", id: "material", label: "Material (all sheets)", value: d.block.material },
-        { kind: "text", id: "revision", label: "Revision (all sheets)", value: d.block.revision },
       ] },
     ],
   };
@@ -83,7 +77,7 @@ export interface RingNode { id: string; label: string; icon: string; enabled: bo
 const RING_SCALES: readonly number[] = [1 / 20, 1 / 10, 1 / 5, 1 / 2, 1, 2, 5, 10];
 
 /** The ring of the right click on the sheet: views, measuring, scale, hidden lines, deleting the view selected, saving, the whole sheet in view, and the panel, the views made again from the model, and the way back to 3D modeling. */
-export function drawingRing(d: Drawing | null, selected: string | null, tool: MeasureTool | null): RingNode[] {
+export function drawingRing(d: Drawing | null, selected: string | null, tool: MeasureTool | null, dim: string | null = null): RingNode[] {
   if (!d) return [{ id: "drawing:new", label: "New drawing", icon: "add", enabled: true, why: null }, { id: "drawing:panel", label: "Show or hide the drawing's panel", icon: "pencil", enabled: true, why: null }, { id: "drawing:close", label: "Back to 3D modeling", icon: "body", enabled: true, why: null }];
   const view = d.views.find((v) => v.id === selected) ?? null;
   const none = d.views.length === 0;
@@ -93,17 +87,13 @@ export function drawingRing(d: Drawing | null, selected: string | null, tool: Me
   };
   return [
     { id: "drawing:views", label: "Add a view", icon: "eye", enabled: true, why: null, children: VIEW_DIRS.map(picks) },
-    { id: "drawing:measure", label: "Measure", icon: "dimension", enabled: !none, why: "there are no views to measure yet", children: [
-      { id: "drawing:measure:distance", label: tool === "distance" ? "Distance (on)" : "Distance between two points", icon: "hdistance", enabled: true, why: null },
-      { id: "drawing:measure:radius", label: tool === "radius" ? "Circle (on)" : "Diameter and radius of a circle", icon: "radius", enabled: true, why: null },
-      ...(tool ? [{ id: "drawing:measure:off", label: "Stop measuring", icon: "cross", enabled: true, why: null }] : []),
-    ] },
+    { id: "drawing:dimension", label: tool ? "Stop dimensioning" : "Dimension", icon: "dimension", enabled: !none, why: "there are no views to dimension yet" },
     { id: "drawing:scale", label: "Scale", icon: "scale", enabled: !none, why: "there are no views yet", children: [
       { id: "drawing:scale:fit", label: "Fit the views to the sheet", icon: "scale", enabled: true, why: null },
       ...RING_SCALES.map((s) => ({ id: `drawing:scale:${s}`, label: view ? `Scale ${scaleText(s)}` : `Scale ${scaleText(s)} (select a view first)`, icon: "scale", enabled: !!view, why: "select a view first" })),
     ] },
     { id: "drawing:hidden", label: d.views.length > 0 && d.views.every((v) => v.hidden) ? "Hide the hidden lines" : "Show the hidden lines", icon: d.views.length > 0 && d.views.every((v) => v.hidden) ? "eyeOff" : "eye", enabled: !none, why: "there are no views yet" },
-    { id: "drawing:delete", label: "Delete the view selected", icon: "trash", enabled: !!view, why: "select a view first" },
+    { id: "drawing:delete", label: dim ? "Delete the dimension selected" : "Delete the view selected", icon: "trash", enabled: !!view || !!dim, why: "select a view or a dimension first" },
     { id: "drawing:update", label: "Update the views from the model", icon: "redo", enabled: !none, why: "there are no views yet" },
     { id: "drawing:new", label: "New drawing", icon: "add", enabled: true, why: null },
     { id: "drawing:zoom", label: "Show the whole sheet", icon: "orient", enabled: true, why: null },
@@ -116,87 +106,67 @@ export const ringWhy = (items: readonly RingNode[]): Map<string, string> => { co
 
 export type RingChoice = { kind: "action"; action: DrawingAction } | { kind: "tool"; tool: MeasureTool | null } | { kind: "ui"; what: "zoom" | "close" | "panel" | "update" | "new" };
 /** What a bubble of the ring comes to (null for one that only opens a ring of its own). */
-export function ringChoice(id: string, d: Drawing | null, selected: string | null): RingChoice | null {
+export function ringChoice(id: string, d: Drawing | null, selected: string | null, dim: string | null = null): RingChoice | null {
   const [, kind, arg] = id.split(":");
   if (kind === "add" && arg) return { kind: "action", action: { kind: "addView", dir: arg as ViewDir, from: selected && arg !== "iso" ? selected : null } };
   if (kind === "scale" && arg === "fit") return { kind: "action", action: { kind: "refit" } };
   if (kind === "scale" && arg && selected) return { kind: "action", action: { kind: "scale", view: selected, scale: Number(arg) } };
-  if (kind === "measure" && (arg === "distance" || arg === "radius")) return { kind: "tool", tool: arg };
-  if (kind === "measure" && arg === "off") return { kind: "tool", tool: null };
+  if (kind === "dimension") return { kind: "tool", tool: "dimension" };
   if (kind === "hidden" && d) return { kind: "action", action: { kind: "hidden", on: !(d.views.length > 0 && d.views.every((v) => v.hidden)) } };
+  if (kind === "delete" && dim) return { kind: "action", action: { kind: "deleteDim", id: dim } };
   if (kind === "delete" && selected) return { kind: "action", action: { kind: "deleteView", view: selected } };
   if (kind === "zoom" || kind === "close" || kind === "panel" || kind === "update" || kind === "new") return { kind: "ui", what: kind };
   return null;
 }
 
-// ---- measuring ----
-export type MeasureTool = "distance" | "radius";
-/** A place a measure can be taken from: the end of a line or an arc, or the centre of a circle, on the sheet (millimetres, y up) and the view it belongs to. */
-export interface Snap { view: string; at: [number, number]; kind: "end" | "centre" }
-export interface Measure { kind: MeasureTool; view: string; a: [number, number]; b?: [number, number]; r?: number; /** what is written on the sheet */ label: string; /** what is said in the notice */ said: string }
-
-/** Every place on the sheet a distance can be measured from. */
-export function snapsOf(d: Drawing, lines: Record<string, ViewPieces>): Snap[] {
-  const out: Snap[] = [];
-  for (const p of layout(d, lines)) {
-    const l = lines[p.view.id];
-    if (!l) continue;
-    for (const q of p.view.hidden ? [...l.visible, ...l.hidden] : l.visible) {
-      if (q.k === "line" || q.k === "arc") out.push({ view: p.view.id, at: onSheet(p, q.a), kind: "end" }, { view: p.view.id, at: onSheet(p, q.b), kind: "end" });
-      else if (q.k === "circle") out.push({ view: p.view.id, at: onSheet(p, q.c), kind: "centre" });
-      else if (q.pts.length) out.push({ view: p.view.id, at: onSheet(p, q.pts[0]!), kind: "end" }, { view: p.view.id, at: onSheet(p, q.pts[q.pts.length - 1]!), kind: "end" });
-    }
+// ---- dimensioning (`in_2717`) ----
+export type MeasureTool = "dimension";
+/** A dimension being set: the things picked so far (one or two), whether Shift was held at the first pick (then two things are wanted), and where the pointer is on the sheet. */
+export interface DimDraft { view: string; picks: Picked[]; shift: boolean }
+export interface DimStep {
+  draft: DimDraft | null;
+  /** the dimension to set down now (a view, what it measures and where, in the view's frame) */
+  place?: { view: string; a: DimRef; b?: DimRef; at: [number, number] };
+  say?: string;
+}
+const same = (a: DimRef, b: DimRef): boolean => JSON.stringify(a) === JSON.stringify(b);
+/** The words said as a dimension is placed: what it measures. */
+const KIND_WORDS = { length: "length", distance: "distance", angle: "angle", radius: "radius", diameter: "diameter" } as const;
+/**
+ * A click on the sheet while dimensioning, as the ways of it are (`in_2717`). With nothing picked, it picks (a line, a curve, or with Shift a corner too). With one picked: a curve is set down where the click is;
+ * a line is set down there too, unless the click is on another line (then that is the second, and the next click sets it down); with Shift held at the first pick two things are wanted (corners or lines), and the
+ * click on empty paper only says so. With two picked, the click sets it down.
+ */
+export function dimClick(d: Drawing, lines: Record<string, ViewPieces>, draft: DimDraft | null, p: readonly [number, number], shift: boolean): DimStep {
+  const here = (view: string): [number, number] | null => viewPoint(d, lines, view, p);
+  if (!draft) {
+    const pk = pickAt(d, lines, p, shift);
+    if (!pk) return { draft: null, say: shift ? "click a line, a curve or a corner of a view" : "click a line or a curve of a view (hold Shift to pick corners)" };
+    return { draft: { view: pk.view, picks: [pk], shift } };
   }
-  return out;
-}
-/** The place nearest a point of the sheet, within `tol` millimetres of it. */
-export function nearestSnap(snaps: readonly Snap[], p: readonly [number, number], tol = 4): Snap | null {
-  let best: Snap | null = null, bd = tol;
-  for (const s of snaps) { const dd = Math.hypot(s.at[0] - p[0], s.at[1] - p[1]); if (dd <= bd) { best = s; bd = dd; } }
-  return best;
-}
-/** The distance between two places, in the model's own size (the scale undone); both must be in one view. */
-export function distanceBetween(d: Drawing, a: Snap, b: Snap): Result<Measure> {
-  if (a.view !== b.view) return err("pick both points in one view: a distance between two views has no one scale");
-  const v = d.views.find((x) => x.id === a.view);
-  if (!v) return err("that view is not there any more");
-  const [dx, dy] = [(b.at[0] - a.at[0]) / v.scale, (b.at[1] - a.at[1]) / v.scale];
-  const len = Math.hypot(dx, dy);
-  return ok({ kind: "distance", view: a.view, a: a.at, b: b.at, label: lengthWithUnit(len), said: `${lengthWithUnit(len)} (across ${lengthText(Math.abs(dx))}, up ${lengthText(Math.abs(dy))})` });
-}
-/** The circle of a view the point is on (within `tol` of its line) or at the centre of, nearest first. */
-export function circleNear(d: Drawing, lines: Record<string, ViewPieces>, p: readonly [number, number], tol = 3): { view: string; at: [number, number]; r: number; model: number } | null {
-  let best: { view: string; at: [number, number]; r: number; model: number } | null = null, bd = tol;
-  for (const pl of layout(d, lines)) {
-    for (const q of lines[pl.view.id]?.visible ?? []) {
-      if (q.k !== "circle") continue;
-      const at = onSheet(pl, q.c), r = q.r * pl.view.scale;
-      const dd = Math.min(Math.abs(Math.hypot(p[0] - at[0], p[1] - at[1]) - r), Math.hypot(p[0] - at[0], p[1] - at[1]));
-      if (dd <= bd) { best = { view: pl.view.id, at, r, model: q.r }; bd = dd; }
+  const first = draft.picks[0]!;
+  const wantsSecond = draft.picks.length === 1 && first.ref.k !== "curve" && (draft.shift || first.ref.k === "point");
+  if (draft.picks.length === 1 && first.ref.k !== "curve") {
+    const pk = pickAt(d, lines, p, draft.shift || shift);
+    if (pk && !same(pk.ref, first.ref)) {
+      if (pk.view !== draft.view) return { draft, say: "pick both things in one view: a distance between two views has no one scale" };
+      if (pk.ref.k === "curve") return { draft, say: "a curve is dimensioned on its own: press Esc, then click it" };
+      return { draft: { ...draft, picks: [first, pk] } };
     }
+    if (wantsSecond) return { draft, say: "pick a second line or corner to measure to" };
   }
-  return best;
+  const at = here(draft.view);
+  if (!at) return { draft: null };
+  const [a, b] = [draft.picks[0]!.ref, draft.picks[1]?.ref];
+  const kind = kindOf(a, b);
+  if (!kind) return { draft: null, say: "that pair measures nothing" };
+  return { draft: null, place: { view: draft.view, a, ...(b ? { b } : {}), at }, say: `${KIND_WORDS[kind]} set down` };
 }
-export const radiusOf = (c: { view: string; at: [number, number]; r: number; model: number }): Measure => ({ kind: "radius", view: c.view, a: c.at, r: c.r, label: `Ø ${lengthWithUnit(2 * c.model)}`, said: `Ø ${lengthWithUnit(2 * c.model)}, radius ${lengthWithUnit(c.model)}` });
-
-const BLUE = "#2b6fd6";
-const num = (v: number): string => String(Math.round(v * 1000) / 1000);
-/** The marks of the measures, the first point waiting for its second and the place under the pointer, as SVG over the sheet (the page's coordinates: millimetres from the upper left corner). */
-export function measureOverlay(d: Drawing, ms: readonly Measure[], pending: Snap | null, hover: Snap | null, circleHover: { at: [number, number]; r: number } | null): string {
+/** What the sheet shows while dimensioning: the thing under the pointer lit, the things picked, Shift's corners, and the dimension following the pointer, faded, ready to be set down. */
+export function dimOverlay(d: Drawing, lines: Record<string, ViewPieces>, o: { selected: string | null; draft: DimDraft | null; hover: Picked | null; cursor: [number, number] | null; shift: boolean; drag: { id: string; at: [number, number] } | null; tool: boolean }): string {
   const H = sheetMm(d)[1];
-  const P = (p: readonly [number, number]): string => `${num(p[0])} ${num(H - p[1])}`;
-  const out: string[] = [];
-  const text = (at: readonly [number, number], t: string): string => `<text x="${num(at[0])}" y="${num(H - at[1])}" font-size="3.6" text-anchor="middle" fill="${BLUE}" stroke="#fff" stroke-width="1.1" paint-order="stroke">${t.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</text>`;
-  const cross = (at: readonly [number, number], big = false): string => { const k = big ? 2.2 : 1.4; return `<path d="M${num(at[0] - k)} ${num(H - at[1] - k)}l${num(2 * k)} ${num(2 * k)}M${num(at[0] - k)} ${num(H - at[1] + k)}l${num(2 * k)} ${num(-2 * k)}" stroke="${BLUE}" stroke-width="0.35" fill="none"/>`; };
-  for (const m of ms) {
-    if (m.kind === "distance" && m.b) {
-      out.push(`<path d="M${P(m.a)}L${P(m.b)}" stroke="${BLUE}" stroke-width="0.35" fill="none"/>`, cross(m.a), cross(m.b), text([(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2 + 3], m.label));
-    } else if (m.kind === "radius" && m.r !== undefined) {
-      out.push(`<circle cx="${num(m.a[0])}" cy="${num(H - m.a[1])}" r="${num(m.r)}" stroke="${BLUE}" stroke-width="0.5" fill="none"/>`, cross(m.a), text([m.a[0], m.a[1] + m.r + 4], m.label));
-    }
-  }
-  if (pending) out.push(cross(pending.at, true));
-  if (hover) out.push(`<circle cx="${num(hover.at[0])}" cy="${num(H - hover.at[1])}" r="1.8" stroke="${BLUE}" stroke-width="0.35" fill="none"/>`);
-  if (circleHover) out.push(`<circle cx="${num(circleHover.at[0])}" cy="${num(H - circleHover.at[1])}" r="${num(circleHover.r)}" stroke="${BLUE}" stroke-width="0.6" stroke-dasharray="1.5 1" fill="none"/>`);
-  return out.length ? `<g pointer-events="none">${out.join("")}</g>` : "";
+  const draft = o.draft && o.cursor && o.draft.picks.length && (o.draft.picks.length === 2 || o.draft.picks[0]!.ref.k === "curve" || (!o.draft.shift && o.draft.picks[0]!.ref.k === "line")) ? { view: o.draft.view, a: o.draft.picks[0]!.ref, ...(o.draft.picks[1] ? { b: o.draft.picks[1].ref } : {}), at: o.cursor } : null;
+  const items = dimensionItems(d, lines, { selected: o.selected, draft, drag: o.drag });
+  const lit = o.tool ? pickOps(d, lines, o.draft?.picks ?? [], o.shift || !!o.draft?.shift, o.hover) : [];
+  return dimensionOverlay(items, lit, H);
 }

@@ -1,0 +1,115 @@
+// A DRAWING SHEET AS DRAWING OPERATIONS (`dec_drawings`): the lines, circles, arcs and words of a sheet in sheet millimetres (y up), before they are written as any file. The PDF writer (`sheetpdf.ts`) and the DXF
+// writer (`sheetdxf.ts`) take these; the marks that go over the sheet on the page (the dimensions, `drawingdim.ts`) are made as these too and drawn as SVG by `opsToSvg`. Pure data in, data out.
+import type { Drawing, TitleBlock, ViewPiece, ViewPieces } from "./drawing.ts";
+import { blockBox, borderBox, layout, onSheet, scaleText, viewCaption } from "./drawing.ts";
+
+/** Line widths (ISO 128: a thick line is twice a thin one) and the dash of a hidden line, sheet mm. */
+export const LINE = { thick: 0.5, thin: 0.25, border: 0.7, dash: [3, 1.2] as const } as const;
+export type P = [number, number];
+export type Layer = "border" | "visible" | "hidden" | "text" | "dim";
+/** How a line is drawn: its width (mm), its dash, its colour (a hex; the ink when none) and the layer a CAD file puts it on. */
+export interface Pen { w: number; dash?: readonly [number, number]; color?: string; layer: Layer; /** drawn faded (a mark that is not placed yet) */ faded?: boolean }
+export type Op =
+  | ({ k: "line"; a: P; b: P } & Pen)
+  | ({ k: "poly"; pts: P[] } & Pen)
+  | ({ k: "circle"; c: P; r: number } & Pen)
+  /** an arc round `c` from angle `a0` to `a1`, degrees, turning the way the angles grow (counter-clockwise, y up) */
+  | ({ k: "arc"; c: P; r: number; a0: number; a1: number } & Pen)
+  /** a filled dot (a corner picked, on the page only) */
+  | { k: "dot"; c: P; r: number; color?: string; layer: Layer; faded?: boolean }
+  /** a filled shape (the tip of an arrow) */
+  | { k: "fill"; pts: P[]; color?: string; layer: Layer; faded?: boolean }
+  | { k: "text"; at: P; text: string; size: number; anchor: "start" | "middle" | "end"; color?: string; layer: Layer; /** degrees, counter-clockwise */ rot?: number; faded?: boolean; /** a white halo so the words read over lines */ halo?: boolean };
+
+/** The scale the Scale box of the title block says: the views' scale when they all have one, else "As noted". */
+const blockScale = (d: Drawing): string => (d.views.length && d.views.every((v) => v.scale === d.views[0]!.scale) ? scaleText(d.views[0]!.scale) : d.views.length ? "As noted" : "");
+
+/** The boxes of the title block, as (label, text, x, y, w, h) from the block's lower left corner, y up: the title across the top, then the owner, the author and the date, then the material, revision, scale and sheet. */
+export function blockCells(d: Drawing, sheetNo: [number, number]): { /** the box a person can type in (the title block field it is), none for the computed ones */ id?: keyof TitleBlock; /** what is typed there, as it is */ raw: string; label: string; text: string; x: number; y: number; w: number; h: number; big?: true }[] {
+  const b = blockBox(d);
+  const k = b.w / 180; // (a block narrower than 180 mm is squeezed, not cut off)
+  const row = (top: number, h: number, cells: [string, string, number, number, (keyof TitleBlock)?][]): ReturnType<typeof blockCells> => cells.map(([label, text, x, w, id]) => ({ ...(id ? { id, raw: d.block[id] } : { raw: text }), label, text, x: b.x + x * k, y: b.y + b.h - top - h, w: w * k, h }));
+  return [
+    ...row(0, 14, [["Title", d.block.title || d.name, 0, 180, "title"]]).map((c) => ({ ...c, big: true as const })),
+    ...row(14, 11, [["Company", d.block.company, 0, 90, "company"], ["Drawn by", d.block.drawnBy, 90, 45, "drawnBy"], ["Date", d.block.date, 135, 45, "date"]]),
+    ...row(25, 11, [["Material", d.block.material, 0, 70, "material"], ["Revision", d.block.revision, 70, 30, "revision"], ["Scale", blockScale(d), 100, 45], ["Sheet", `${sheetNo[0]} / ${sheetNo[1]}`, 145, 35]]),
+  ];
+}
+
+/** The circle through three points: centre and radius, or null when they lie in a line. */
+export function circleThrough(a: readonly [number, number], b: readonly [number, number], c: readonly [number, number]): { c: [number, number]; r: number } | null {
+  const d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
+  if (Math.abs(d) < 1e-9) return null;
+  const [a2, b2, c2] = [a[0] * a[0] + a[1] * a[1], b[0] * b[0] + b[1] * b[1], c[0] * c[0] + c[1] * c[1]];
+  const cx = (a2 * (b[1] - c[1]) + b2 * (c[1] - a[1]) + c2 * (a[1] - b[1])) / d;
+  const cy = (a2 * (c[0] - b[0]) + b2 * (a[0] - c[0]) + c2 * (b[0] - a[0])) / d;
+  return { c: [cx, cy], r: Math.hypot(a[0] - cx, a[1] - cy) };
+}
+
+const TAU = Math.PI * 2;
+const wrap = (a: number): number => ((a % TAU) + TAU) % TAU;
+const deg = (r: number): number => (r * 180) / Math.PI;
+
+/** One piece of a view as the operation that draws it, its points taken to the sheet by `to`. */
+function opOf(q: ViewPiece, to: (pt: readonly [number, number]) => P, pen: Pen): Op[] {
+  if (q.k === "line") return [{ k: "line", a: to(q.a), b: to(q.b), ...pen }];
+  if (q.k === "poly") return q.pts.length > 1 ? [{ k: "poly", pts: q.pts.map((p) => to(p)), ...pen }] : [];
+  if (q.k === "circle") { const c = to(q.c), e = to([q.c[0] + q.r, q.c[1]]); return [{ k: "circle", c, r: Math.hypot(e[0] - c[0], e[1] - c[1]), ...pen }]; }
+  const [a, m, b] = [to(q.a), to(q.mid), to(q.b)];
+  const c = circleThrough(a, m, b);
+  if (!c) return [{ k: "line", a, b, ...pen }];
+  const [ta, tm, tb] = [Math.atan2(a[1] - c.c[1], a[0] - c.c[0]), Math.atan2(m[1] - c.c[1], m[0] - c.c[0]), Math.atan2(b[1] - c.c[1], b[0] - c.c[0])];
+  const up = wrap(tm - ta) < wrap(tb - ta); // (from a to b through the middle by growing angle; else b to a)
+  return [{ k: "arc", c: c.c, r: c.r, a0: deg(up ? ta : tb), a1: deg(up ? tb : ta), ...pen }];
+}
+
+/** The whole sheet as operations: the border, the title block, every view's lines (and its hidden lines when it shows them), a caption under each view, and `extra` (the dimensions) over them. */
+export function opsOfSheet(d: Drawing, pieces: Readonly<Record<string, ViewPieces | undefined>>, sheetNo: [number, number], extra: readonly Op[] = []): Op[] {
+  const ops: Op[] = [];
+  const rect = (x: number, y: number, w: number, h: number, pen: Pen): void => { ops.push({ k: "poly", pts: [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]], ...pen }); };
+  const bd = borderBox(d), bb = blockBox(d);
+  rect(bd.x, bd.y, bd.w, bd.h, { w: LINE.border, layer: "border" });
+  rect(bb.x, bb.y, bb.w, bb.h, { w: LINE.border, layer: "border" });
+  for (const c of blockCells(d, sheetNo)) {
+    rect(c.x, c.y, c.w, c.h, { w: LINE.thin, layer: "border" });
+    ops.push({ k: "text", at: [c.x + 1, c.y + c.h - 2.6], text: c.label, size: 2, anchor: "start", color: "#555", layer: "text" });
+    if (c.text) ops.push({ k: "text", at: [c.x + 2, c.y + 2.4], text: c.text, size: c.big ? 6 : 4, anchor: "start", layer: "text" });
+  }
+  for (const p of layout(d, pieces)) {
+    const a = pieces[p.view.id];
+    if (!a) continue;
+    const to = (pt: readonly [number, number]): P => onSheet(p, pt);
+    if (p.view.hidden) for (const q of a.hidden) ops.push(...opOf(q, to, { w: LINE.thin, dash: LINE.dash, layer: "hidden" }));
+    for (const q of a.visible) ops.push(...opOf(q, to, { w: LINE.thick, layer: "visible" }));
+    ops.push({ k: "text", at: [p.at[0], p.box.y - 6], text: viewCaption(p.view), size: 3.5, anchor: "middle", layer: "text" });
+  }
+  return [...ops, ...extra];
+}
+
+const esc = (t: string): string => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+const n = (v: number): string => String(Math.round(v * 1000) / 1000);
+/** Operations as the text of SVG elements, the sheet's y turned over (`H`: the sheet's height); drawn over the sheet on the page. */
+export function opsToSvg(ops: readonly Op[], H: number): string {
+  const y = (v: number): string => n(H - v);
+  const out: string[] = [];
+  for (const o of ops) {
+    const op = o.faded ? ' opacity="0.45"' : "";
+    if (o.k === "text") {
+      const rot = o.rot ? ` transform="rotate(${n(-o.rot)} ${n(o.at[0])} ${y(o.at[1])})"` : "";
+      out.push(`<text x="${n(o.at[0])}" y="${y(o.at[1])}" font-size="${o.size}" text-anchor="${o.anchor}" fill="${o.color ?? "#111"}"${o.halo ? ' stroke="#fff" stroke-width="1" paint-order="stroke"' : ""}${rot}${op}>${esc(o.text)}</text>`);
+      continue;
+    }
+    if (o.k === "dot") { out.push(`<circle cx="${n(o.c[0])}" cy="${y(o.c[1])}" r="${n(o.r)}" fill="${o.color ?? "#111"}"${op}/>`); continue; }
+    if (o.k === "fill") { out.push(`<path d="${o.pts.map((p, i) => `${i ? "L" : "M"}${n(p[0])} ${y(p[1])}`).join("")}Z" fill="${o.color ?? "#111"}"${op}/>`); continue; }
+    const st = `fill="none" stroke="${o.color ?? "#111"}" stroke-width="${o.w}"${o.dash ? ` stroke-dasharray="${o.dash.join(" ")}"` : ""}${op}`;
+    if (o.k === "line") out.push(`<path d="M${n(o.a[0])} ${y(o.a[1])}L${n(o.b[0])} ${y(o.b[1])}" ${st}/>`);
+    else if (o.k === "poly") out.push(`<path d="${o.pts.map((p, i) => `${i ? "L" : "M"}${n(p[0])} ${y(p[1])}`).join("")}" ${st} stroke-linejoin="round"/>`);
+    else if (o.k === "circle") out.push(`<circle cx="${n(o.c[0])}" cy="${y(o.c[1])}" r="${n(o.r)}" ${st}/>`);
+    else {
+      const [s, e] = [(o.a0 * Math.PI) / 180, (o.a1 * Math.PI) / 180];
+      const span = wrap(e - s);
+      out.push(`<path d="M${n(o.c[0] + o.r * Math.cos(s))} ${y(o.c[1] + o.r * Math.sin(s))}A${n(o.r)} ${n(o.r)} 0 ${span > Math.PI ? 1 : 0} 0 ${n(o.c[0] + o.r * Math.cos(e))} ${y(o.c[1] + o.r * Math.sin(e))}" ${st}/>`);
+    }
+  }
+  return out.join("");
+}

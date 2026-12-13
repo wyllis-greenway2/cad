@@ -40,6 +40,13 @@ export interface DrawingView {
   /** the view this one is projected from (its alignment is kept; it has the parent's scale) */
   from?: string;
 }
+/**
+ * What a dimension measures, in the view's own frame (model millimetres, scale 1): a corner, a straight line (its two ends) or a curve (its centre and radius; `full` for a whole circle, a diameter, else an arc, a
+ * radius). The kernel gives no lasting names to the lines of a view, so a dimension remembers where the thing was and finds the nearest one like it when the views are made again (`drawingdim.ts`).
+ */
+export type DimRef = { k: "point"; p: [number, number] } | { k: "line"; a: [number, number]; b: [number, number] } | { k: "curve"; c: [number, number]; r: number; full: boolean };
+/** A dimension on a sheet (`in_2717`): one thing measured (a line's length, a curve's radius or diameter) or two (the distance between two corners, a corner and a line, two parallel lines; the angle between two lines that are not), and `at`, the place it was set down at (the view's frame), which gives how far it stands off and where its number is. */
+export interface Dimension { id: string; view: string; a: DimRef; b?: DimRef; at: [number, number] }
 export interface Drawing {
   id: string;
   name: string;
@@ -48,6 +55,8 @@ export interface Drawing {
   angle: ProjectionAngle;
   block: TitleBlock;
   views: DrawingView[];
+  /** the dimensions on the sheet; absent when there are none */
+  dims?: Dimension[];
 }
 
 // ---- the sheet ----
