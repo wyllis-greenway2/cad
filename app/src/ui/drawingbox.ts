@@ -17,7 +17,7 @@ export interface DrawingBoxHandlers {
   close(): void;
 }
 
-const shape = (d: PanelDesc): string => JSON.stringify(d.sections.map((s) => [s.title, s.rows.map((r) => (r.kind === "choice" ? [r.kind, r.id, r.label, r.choices, r.note] : r.kind === "text" || r.kind === "check" ? [r.kind, r.id, r.label] : r.kind === "sheets" ? [r.kind, r.items.map((i) => [i.value, i.label, i.views])] : r.kind === "list" ? [r.kind, r.id, r.items, r.empty] : [r.kind, r.buttons])) ]));
+const shape = (d: PanelDesc): string => JSON.stringify(d.sections.map((s) => [s.title, s.rows.map((r) => (r.kind === "choice" ? [r.kind, r.id, r.label, r.choices, r.note] : r.kind === "text" || r.kind === "check" ? [r.kind, r.id, r.label] : r.kind === "sheets" ? [r.kind, r.mode, r.items.map((i) => [i.value, i.label, i.views])] : r.kind === "list" ? [r.kind, r.id, r.items, r.empty] : [r.kind, r.buttons])) ]));
 
 export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
   const el = panelShell(host, "drawing", () => h.close());
@@ -114,6 +114,7 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
       });
       const add = document.createElement("div");
       add.textContent = "+ New drawing";
+      if (r.mode === "sheet") add.style.display = "none"; // (a drawing open: the slot for another is in the list, one step back)
       add.title = "A new drawing with the paper, projection and title block of the one open, and no views";
       add.dataset.guidePart = "new-drawing";
       add.style.cssText = `margin-top:4px;padding:8px 10px;border-radius:${RADIUS.row};border:1px dashed ${C.line};color:${C.textMuted};cursor:pointer;font-size:${TEXT_SIZE.body};text-align:center`;

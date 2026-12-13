@@ -10776,3 +10776,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2726 — 2026-12-13 — directive
 
 > Can we make the measure tool use a different icon in general? I think it should look like a tape measure at the side. Also the icons for note in drawing should be a text message box icon, and the icon for add view should be an eye with a plus symbol
+
+## in_2727 — 2026-12-13 — directive
+
+> Can we try making the drawings menu multi layered? So when you first start in a drawing it is already in layer 2 and has all that sheets settings, and the rows there are view rows and the top shows the drawing name. Then the views below it. The top shows Drawings with a back arrow to the left instead of an x. if you hit the back arrow it shows sheets section with all the drawings and the button for new drawing. When you create a new drawing it goes into that drawings menu just like when you created the first one, it defaults to the settings of the last sheet.

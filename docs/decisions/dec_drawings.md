@@ -3,7 +3,7 @@ id: dec_drawings
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2708, in_2709, in_2710, in_2711, in_2712, in_2713, in_2714, in_2715, in_2716, in_2717, in_2718, in_2719, in_2720, in_2721, in_2722, in_2723, in_2724
+human_input: in_2708, in_2709, in_2710, in_2711, in_2712, in_2713, in_2714, in_2715, in_2716, in_2717, in_2718, in_2719, in_2720, in_2721, in_2722, in_2723, in_2724, in_2725, in_2726, in_2727
 date: 2026-12-13
 depends_on:
   - dec_scope_real_cad: 2D drawings are one of the things real CAD expects; this is the first of them
@@ -89,3 +89,5 @@ Update (in_2722): corners are always on offer to the Measure and Note tools (dot
 Update (in_2723): a drawing carries `ink` (text size, line weight) set in the sheet settings; dimensions and notes move with their view; a note takes typing from its first click.
 
 Update (in_2724): a projected view slides along its free axis (`gap`); a double click takes the whole set to move; a click on empty paper lets go of a half-made dimension.
+
+Update (in_2727): the window has two layers: the open drawing (views and sheet settings; the corner icon a back arrow) and the list of drawings with New drawing.

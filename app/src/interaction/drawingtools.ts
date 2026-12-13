@@ -17,7 +17,7 @@ export type PanelRow =
   | { kind: "choice"; id: string; label: string; value: string; choices: { value: string; label: string }[]; note?: string }
   | { kind: "text"; id: string; label: string; value: string }
   | { kind: "check"; id: string; label: string; value: boolean }
-  | { kind: "sheets"; items: { value: string; label: string; detail: string; /** the views of the drawing open, as rows under it */ views?: { value: string; label: string }[] }[]; value: string; /** the view selected */ view: string }
+  | { kind: "sheets"; /** the list of drawings (with the dashed slot for another), or just the open one with its views (`in_2727`: the window has two layers) */ mode: "list" | "sheet"; items: { value: string; label: string; detail: string; /** the views of the drawing open, as rows under it */ views?: { value: string; label: string }[] }[]; value: string; /** the view selected */ view: string }
   | { kind: "list"; id: string; items: { value: string; label: string }[]; value: string; empty: string }
   | { kind: "buttons"; buttons: { id: string; label: string; enabled: boolean; why?: string; primary?: boolean }[] };
 export interface PanelDesc { title: string; sections: { title: string; rows: PanelRow[] }[]; warn: string | null }
@@ -28,9 +28,10 @@ const sizeLabel = (s: (typeof SHEET_SIZES)[number]): string => `${s}  (${sheetMm
 /** The sizes the ink is offered in (multiples of the usual): the words, arrows and stand-offs, and the weight of the lines. */
 const INK_TEXT: readonly (readonly [number, string])[] = [[0.7, "Small"], [1, "Normal"], [1.4, "Large"], [2, "Extra large"]];
 const INK_LINE: readonly (readonly [number, string])[] = [[0.6, "Fine"], [1, "Normal"], [1.5, "Bold"], [2, "Heavy"]];
-export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, selected: string | null, o: { error: string | null }): PanelDesc {
-  const sheets: PanelRow = { kind: "sheets", view: selected ?? "", items: drawings.map((x) => ({ value: x.id, label: x.name, detail: `${x.size}${x.portrait ? " portrait" : ""}, ${x.views.length} ${x.views.length === 1 ? "view" : "views"}`, ...(x.id === d?.id ? { views: x.views.map((v) => ({ value: v.id, label: `${v.from ? "↳ " : ""}${viewCaption(v)}` })) } : {}) })), value: d?.id ?? "" };
-  if (!d) return { title: "Drawings", sections: [{ title: "", rows: [sheets] }], warn: o.error };
+export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, selected: string | null, o: { error: string | null; level?: "list" | "sheet" }): PanelDesc {
+  const sheet = !!d && o.level !== "list"; // (the window has two layers: the open drawing with its views and settings, and, one step back, the list of drawings)
+  const sheets: PanelRow = { kind: "sheets", mode: sheet ? "sheet" : "list", view: selected ?? "", items: (sheet ? drawings.filter((x) => x.id === d!.id) : drawings).map((x) => ({ value: x.id, label: x.name, detail: `${x.size}${x.portrait ? " portrait" : ""}, ${x.views.length} ${x.views.length === 1 ? "view" : "views"}`, ...(sheet && x.id === d?.id ? { views: x.views.map((v) => ({ value: v.id, label: `${v.from ? "↳ " : ""}${viewCaption(v)}` })) } : {}) })), value: d?.id ?? "" };
+  if (!sheet) return { title: "Drawings", sections: [{ title: "", rows: [sheets] }], warn: o.error };
   return {
     title: "Drawings",
     warn: o.error,

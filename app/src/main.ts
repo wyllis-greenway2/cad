@@ -377,7 +377,8 @@ const controls = createControls(document.body, {
   list: (name) => { if (slot.closeTop()) return; if (dctx.open) { dctx.panel = true; drawingRender(); return; } // (a drawing has its own window: the icon brings it back)
     dispatch({ type: "panel", name: state.panel === "bodies" || state.panel === "sketches" ? state.panel : name }); }, // (pressed while a filter is on: the list closes; while a window stands in the place, the icon is its cross, `in_2074`)
 });
-slot.onChange(() => controls.listOpen(slot.top ? "history" : null));
+const listBack = (): boolean => dctx.open && dctx.panel && dctx.level === "sheet" && !!dnow() && slot.top === "drawing"; // (the corner icon is an arrow back to the list of drawings while the open drawing is shown)
+slot.onChange(() => controls.listOpen(slot.top ? "history" : null, listBack()));
 rightSlot.onChange(() => { controls.menuOpen(menu.open || !!rightSlot.top); dirty = true; }); // (a window stands in the ⋯ list's place, or left it: the icon is its cross, `in_2252`) // (a question or a panel took the place, or left it: the icon is its cross, `in_2074`)
 const env = () => ({ w: view.size().w, h: view.size().h, now: performance.now() });
 const FILE_NAME = "model.cad.json";
@@ -496,7 +497,7 @@ async function exportDialogFlow() {
  */
 const viewKept = new Map<string, ViewPieces>();
 const viewStamp = { graph: "" };
-const dctx = { open: false, id: null as string | null, selected: null as string | null, lines: {} as Record<string, ViewPieces>, asking: false, error: null as string | null, token: 0, tool: null as MeasureTool | null, draft: null as DimDraft | null, note: null as NoteDraft | null, hover: null as Picked | null, cursor: null as [number, number] | null, shift: false, dim: null as string | null, drag: null as { id: string; at: [number, number] } | null, why: new Map<string, string>(), sceneSeen: null as unknown, panel: true, stale: false };
+const dctx = { open: false, id: null as string | null, selected: null as string | null, lines: {} as Record<string, ViewPieces>, asking: false, error: null as string | null, token: 0, tool: null as MeasureTool | null, draft: null as DimDraft | null, note: null as NoteDraft | null, hover: null as Picked | null, cursor: null as [number, number] | null, shift: false, dim: null as string | null, drag: null as { id: string; at: [number, number] } | null, why: new Map<string, string>(), sceneSeen: null as unknown, panel: true, stale: false, /** the window of a drawing has two layers: the open drawing, and the list of drawings one step back (`in_2727`) */ level: "sheet" as "sheet" | "list" };
 const dscene = () => scene(state.session);
 const dnow = (): Drawing | null => drawingNamed(dscene(), dctx.id);
 const dsheetNo = (): [number, number] => { const all = drawingsOf(dscene()); return [Math.max(1, all.findIndex((x) => x.id === dctx.id) + 1), Math.max(1, all.length)]; };
@@ -514,7 +515,8 @@ function drawingRender(): void {
   const overlay = d ? dimOverlay(d, dctx.lines, { selected: dctx.dim, draft: dctx.draft, hover: dctx.hover, cursor: dctx.cursor, shift: dctx.shift, drag: dctx.drag, tool: dctx.tool, note: dctx.note }) : "";
   drawingStage.show(d ? drawingPicture(d, dctx.lines, { selected: dctx.selected, sheetNo: dsheetNo(), asking: dctx.asking, overlay }) : null, d ? sheetSize(d) : [297, 210], d ? `${d.id}|${d.size}|${d.portrait}` : "", (id) => (d ? viewGroup(d, id) : { id, family: [] }), !!dctx.tool, d ? null : "No drawing here. Make one with New drawing… in the panel, or from the ring of the right click.");
   drawingStage.stale(dctx.stale);
-  drawingBox.update(dctx.panel ? drawingPanel(all, d, dctx.selected, { error: dctx.error }) : null);
+  drawingBox.update(dctx.panel ? drawingPanel(all, d, dctx.selected, { error: dctx.error, level: dctx.level }) : null);
+  controls.listOpen(slot.top ? "history" : null, listBack());
 }
 /** Draw what is known, then ask the kernel for the lines (once for each model and view) and draw again. */
 /**
@@ -572,7 +574,7 @@ async function drawingNew(): Promise<void> {
   if (next.message) return say(next.message);
   state = { ...state, session: next };
   dirty = true;
-  if (command.type === "addDrawing") { dctx.id = command.drawing.id; dctx.selected = null; dctx.dim = null; dctx.draft = null; }
+  if (command.type === "addDrawing") { dctx.id = command.drawing.id; dctx.selected = null; dctx.dim = null; dctx.draft = null; dctx.level = "sheet"; dctx.panel = true; }
   drawingRefresh();
 }
 async function drawingEnter(id?: string | null): Promise<void> {
@@ -582,6 +584,7 @@ async function drawingEnter(id?: string | null): Promise<void> {
     ring.hide();
     dctx.open = true;
     dctx.panel = true;
+    dctx.level = "sheet";
     dctx.selected = null; dctx.dim = null; dctx.tool = "dimension"; dctx.draft = null; dctx.hover = null; dnote(null); // (a click on a line dimensions it: the tool is on from the start, `in_2718`)
     learn.suspend(true); // (the lessons are about the model: not about a sheet)
   }
@@ -645,7 +648,7 @@ function drawingDelete(id: string): void {
   if (next.message) return say(next.message);
   state = { ...state, session: next };
   dirty = true;
-  if (dctx.id === id) { dctx.id = null; dctx.selected = null; }
+  if (dctx.id === id) { dctx.id = null; dctx.selected = null; dctx.level = "list"; }
   drawingRefresh();
 }
 const drawingStage = createDrawingStage(document.body, {
@@ -730,7 +733,7 @@ function drawingFieldChange(id: string, value: string | boolean): void {
 }
 const drawingBox = createDrawingBox(document.body, {
   change: (id, value) => {
-    if (id === "drawing") { dctx.id = String(value); dctx.selected = null; dctx.dim = null; dctx.draft = null; drawingRefresh(); return; }
+    if (id === "drawing") { dctx.id = String(value); dctx.selected = null; dctx.dim = null; dctx.draft = null; dctx.level = "sheet"; drawingRefresh(); return; }
     drawingFieldChange(id, value);
   },
   button: (id) => {
@@ -741,7 +744,7 @@ const drawingBox = createDrawingBox(document.body, {
   pick: (id) => { dctx.selected = id; drawingRender(); },
   remove: (id) => drawingDelete(id),
   say,
-  close: () => { dctx.panel = false; drawingRender(); }, // (the panel is put away: the drawing stays open, and the ring or the ⋯ list's row brings it back)
+  close: () => { if (dctx.level === "sheet" && dnow()) { dctx.level = "list"; drawingRender(); return; } dctx.panel = false; drawingRender(); }, // (the corner icon steps back from the open drawing to the list of drawings, and from there closes the window) // (the panel is put away: the drawing stays open, and the ring or the ⋯ list's row brings it back)
 });
 // the keys while a sheet is on: Esc puts away a tool, then the selection (the drawing is left by the ⋯ list's 3D modeling or the ring's Back); Ctrl+Z and Ctrl+Shift+Z undo and redo; Delete takes the view selected away; the model's other keys are not for it
 const drawingKeys = (e: KeyboardEvent): void => {
@@ -1596,7 +1599,7 @@ function frame(now: number) {
     { const shown = f.done ?? (learnNote && !f.notices.some((n) => n.kind === "done") ? learnNote : null), d = shown?.text ?? ""; if (d && d !== doneWas) { if (shown?.side === "menu") controls.flashMenu(); else controls.flashList(); } doneWas = d; }
     controls.hint(f.lookHint);
     controls.menuOpen(menu.open || !!rightSlot.top);
-    controls.listOpen(slot.top ? "history" : null);
+    controls.listOpen(slot.top ? "history" : null, listBack());
     controls.facing(f.facing);
     controls.behind(stepsBehind(state.session.history)); // (the steps the list fades, not the commands, `in_2689`, `f360-rollback-mark-late-and-miscounted`)
     controls.broken(rowsBroken(state.session.history, state.session.outcome)); // (a step that is not made is marked on the icon too, so it is seen with the list closed, `in_2689`)

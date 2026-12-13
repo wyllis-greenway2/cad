@@ -8238,3 +8238,7 @@ Branch `claude/exciting-ptolemy-rdfums-2`. `in_2710`: `dec_drawings` approved (a
 ## Handoff 2247
 
 `in_2726`: three new icons in `ui/icons.ts`: `tape` (a tape measure seen from the side: case, reel, tape with a hook and ticks), `note` (a message box with lines of words), `viewAdd` (an eye with a plus). `tape` is now the icon of the drawing ring's Measure, the model's Tape measure (`pointer.ts`) and the tape bubbles (`bubbles.ts`); `note` the drawing's Note; `viewAdd` the drawing's Add a view. The sketch's dimension tool keeps the ruler (`dimension`). Looked at once as a throwaway picture of the three; typecheck and `check_docs` only.
+
+## Handoff 2248
+
+`in_2727`: the drawing window has two layers (`dctx.level`). Layer 2, where it opens: the title Drawings, the open drawing's name bar (double click renames, bin deletes), its view rows with bins, then Sheet settings; the corner icon is a back arrow (`back` icon; `controls.listOpen(name, back)`, `listBack()` in `main.ts`). The arrow (the window's `close` while on layer 2) goes to layer 1: the list of drawings with the dashed New drawing slot, the corner icon a cross as before. Clicking a drawing, or making a new one (it carries the last sheet's set-up, `sheetFrom`), goes to layer 2; deleting the open drawing goes to the list. `PanelRow` "sheets" got a `mode`. My reading of "the top shows the drawing name" is the name bar under the Drawings title; say if the name should be the title itself. Typecheck and `check_docs` only; not opened in a browser.
