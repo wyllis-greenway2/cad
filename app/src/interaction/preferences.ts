@@ -3,32 +3,83 @@
 import type { Mods } from "../shared/input.ts";
 import type { AutoKind } from "../shared/settings.ts";
 import type { Preset } from "./presets.ts";
-import { isFlyAction } from "./keymap.ts";
+import type { StandardView } from "../shared/input.ts";
+import { isFlyAction, digitOf } from "./keymap.ts";
 
 export type Keys = Record<string, string[]>;
-/** Every action the keyboard can start (the ones `input/keys.ts` knows), in the order the page lists them, with its name there. Those with no key at first are for the person to give one. */
-export const KEY_ACTIONS: { id: string; label: string; group: string }[] = [
+/**
+ * One row of the Keyboard list. `run`: the action is the ring's or the ⋯ list's command of this id, begun by a key as it is by a click there (`in_2705`: "every tool gets a keyboard action"); `view`: it is a
+ * standard view. The others are the keys' own (`input/keys.ts`).
+ */
+export interface KeyAction { id: string; label: string; group: string; run?: string; view?: StandardView }
+/**
+ * Every action the keyboard can start (the ones `input/keys.ts` knows), in the order the page lists them, with its name there. Those with no key at first are for the person to give one, or for a preset
+ * (`presets.ts`): the app's own keys stay few (`in_2704`: "I want to keep my cad bindings sparse and simple and rely more on the screen interface"), and every tool and command of the ring and of the ⋯ list
+ * can be given one (`in_2705`). A row with `run` carries the name its command has in the ring. Left out, the AI's choice: the makers under Models (gears, cams, bearings, drives, wheels: some fifty rows, each
+ * a dialog of numbers), the commands on a gear's or a keyed part's own icon, and the two Select switches made for a finger (Add mode, Drag select).
+ */
+export const KEY_ACTIONS: KeyAction[] = [
   { id: "undo", label: "Undo", group: "Edit" }, { id: "redo", label: "Redo", group: "Edit" }, { id: "delete", label: "Delete", group: "Edit" },
   { id: "copy", label: "Copy", group: "Edit" }, { id: "paste", label: "Paste", group: "Edit" }, { id: "duplicate", label: "Duplicate (copy and paste)", group: "Edit" }, { id: "selectAll", label: "Select all bodies", group: "Edit" }, { id: "group", label: "Group", group: "Edit" }, { id: "ungroup", label: "Ungroup", group: "Edit" },
   { id: "cancel", label: "Cancel / close", group: "Edit" },
   { id: "suppress", label: "Suppress / unsuppress step", group: "Edit" }, // (no key at first: the icon is on the step's row in the History list, `dec_feature_history_rows`, `in_2704`)
   { id: "save", label: "Export", group: "File" }, { id: "open", label: "Import", group: "File" }, // (Save and Open are Export and Import, `in_1083`: the keys stay)
+  { id: "projects", label: "Projects", group: "File", run: "projects" }, { id: "parameters", label: "Parameters", group: "File", run: "parameters" }, { id: "settings", label: "Settings page", group: "File", run: "settingspage" }, { id: "tutorial", label: "Open or close the tutorial", group: "File", run: "learn" },
   { id: "toolRect", label: "Rectangle", group: "Sketch" }, { id: "toolCircle", label: "Circle", group: "Sketch" }, { id: "toolLine", label: "Line", group: "Sketch" }, { id: "snapToggle", label: "Snapping on / off", group: "Sketch" }, { id: "dimension", label: "Dimension", group: "Sketch" }, // (Dimension is D, `in_2702`)
   { id: "construction", label: "Construction", group: "Sketch" }, // (no key at first: the switch is on the screen, on the drawing tool's bar and beside the selection, `dec_feature_construction_geometry`, `in_2704`)
+  { id: "sketchOpen", label: "Sketch", group: "Sketch", run: "sketch:open" }, // (the ring's pencil: a sketch on the plane or the face selected)
+  { id: "toolPolygon", label: "Polygon", group: "Sketch", run: "tool:polygon" }, { id: "toolArc", label: "Arc", group: "Sketch", run: "tool:arc" }, // (the ring calls its arc tool "Curve": the row has the standard term, `dec_standard_terms`; the ring's word is not changed here)
+  { id: "toolSpline", label: "Spline", group: "Sketch", run: "tool:spline" }, { id: "trim", label: "Trim", group: "Sketch", run: "tool:trim" }, { id: "offset", label: "Offset", group: "Sketch", run: "op:offset" }, { id: "offsetPlane", label: "Offset plane", group: "Sketch", run: "op:offsetplane" },
+  // the constraints of the ring, by the names they have there (Dimension is the Sketch group's row above)
+  { id: "cHorizontal", label: "Horizontal", group: "Constraints", run: "c:horizontal" }, { id: "cVertical", label: "Vertical", group: "Constraints", run: "c:vertical" }, { id: "cParallel", label: "Parallel", group: "Constraints", run: "c:parallel" },
+  { id: "cPerpendicular", label: "Perpendicular", group: "Constraints", run: "c:perpendicular" }, { id: "cAngle", label: "Angle", group: "Constraints", run: "c:angle" }, { id: "cCoincident", label: "Coincident", group: "Constraints", run: "c:coincident" },
+  { id: "cCollinear", label: "Collinear", group: "Constraints", run: "c:collinear" }, { id: "cTangent", label: "Tangent", group: "Constraints", run: "c:tangent" }, { id: "cConcentric", label: "Concentric", group: "Constraints", run: "c:concentric" },
+  { id: "cEqual", label: "Equal", group: "Constraints", run: "c:equal" }, { id: "cMidpoint", label: "Midpoint", group: "Constraints", run: "c:midpoint" }, { id: "cSymmetric", label: "Symmetric", group: "Constraints", run: "c:symmetric" },
+  { id: "cFixed", label: "Fix", group: "Constraints", run: "c:fixed" }, { id: "collide", label: "Collide", group: "Constraints", run: "body:hard" },
   { id: "extrude", label: "Push pull", group: "Shape" }, { id: "edge", label: "Fillet chamfer", group: "Shape" }, { id: "move", label: "Move", group: "Shape" }, { id: "rotate", label: "Rotate", group: "Shape" }, { id: "scale", label: "Scale", group: "Shape" }, { id: "align", label: "Align", group: "Shape" }, // (Align has no usual key yet: "a key for Align" is not decided, `dec_body_alignment`)
+  { id: "hollow", label: "Hollow", group: "Shape", run: "op:hollow" }, { id: "revolve", label: "Revolve", group: "Shape", run: "op:revolve" }, { id: "loft", label: "Loft", group: "Shape", run: "op:loft" }, { id: "sweep", label: "Sweep", group: "Shape", run: "op:sweep" },
+  { id: "booleanAdd", label: "Boolean: Add", group: "Shape", run: "combine:add" }, { id: "booleanSubtract", label: "Boolean: Subtract", group: "Shape", run: "combine:subtract" }, { id: "booleanIntersect", label: "Boolean: Intersect", group: "Shape", run: "combine:intersect" }, { id: "booleanParts", label: "Boolean: Parts", group: "Shape", run: "combine:parts" },
+  { id: "material", label: "Material", group: "Shape", run: "fab:material" }, { id: "fasteners", label: "Fastener tool", group: "Shape", run: "tool:fasteners" },
+  { id: "play", label: "Play", group: "Motion", run: "motion:play" }, { id: "linkJoints", label: "Link joints", group: "Motion", run: "motion:link" },
+  { id: "pivot", label: "Pivot / stop turning", group: "Motion", run: "motion:pivot" }, { id: "glue", label: "Glue / unglue", group: "Motion", run: "motion:glue" }, // (one button for a thing and its undoing in the ring, `in_2110`: one key here)
+  { id: "mirror", label: "Mirror copy", group: "Repeat", run: "op:mirror" }, { id: "linearRepeat", label: "Line repeat", group: "Repeat", run: "op:linear" }, { id: "circularRepeat", label: "Round repeat", group: "Repeat", run: "op:circular" },
+  { id: "pathRepeat", label: "Path repeat", group: "Repeat", run: "repeat:path" }, { id: "makeIndependent", label: "Make independent", group: "Repeat", run: "repeat:independent" },
+  { id: "selectSimilar", label: "Select similar", group: "Select", run: "select:similar" }, { id: "selectSurface", label: "Same surface", group: "Select", run: "select:surface" },
+  { id: "selectFaces", label: "All faces", group: "Select", run: "select:faces" }, { id: "selectEdges", label: "All edges", group: "Select", run: "select:edges" }, { id: "selectVertices", label: "All vertices", group: "Select", run: "select:vertices" },
   { id: "ring", label: "Open the ring menu", group: "View" }, { id: "home", label: "Home view", group: "View" }, { id: "fitAll", label: "Zoom to fit", group: "View" }, { id: "lookX", label: "Look along X", group: "View" }, { id: "lookY", label: "Look along Y", group: "View" }, { id: "lookZ", label: "Look along Z", group: "View" }, { id: "lookN", label: "Look at the selection", group: "View" },
+  { id: "section", label: "Cross section", group: "View", run: "view:eye" }, { id: "wireframe", label: "Wireframe / solid", group: "View", run: "view:wireframe" }, { id: "hideBody", label: "Hide body", group: "View", run: "view:hide" }, { id: "showHidden", label: "Show hidden bodies", group: "View", run: "view:showhidden" },
+  { id: "allConstraints", label: "All constraints", group: "View", run: "view:constraints" }, { id: "showCuts", label: "Show cuts", group: "View", run: "view:cuts" }, { id: "detailedDisplay", label: "Detailed display", group: "View", run: "view:detailed" },
+  { id: "measure", label: "Tape measure", group: "View", run: "tape:measure" }, { id: "worldToggle", label: "Show or hide axes and planes", group: "View", run: "world:toggle" }, { id: "groupsList", label: "Groups", group: "View", run: "groups" },
+  // the seven standard views (`in_2705`): Ctrl and Shift with 1 to 7 at first, in this order
+  { id: "viewFront", label: "Front view", group: "Standard views", view: "front" }, { id: "viewBack", label: "Back view", group: "Standard views", view: "back" }, { id: "viewLeft", label: "Left view", group: "Standard views", view: "left" }, { id: "viewRight", label: "Right view", group: "Standard views", view: "right" },
+  { id: "viewTop", label: "Top view", group: "Standard views", view: "top" }, { id: "viewBottom", label: "Bottom view", group: "Standard views", view: "bottom" }, { id: "viewIsometric", label: "Isometric view", group: "Standard views", view: "isometric" },
   // (the keys that move the view while game mode is on: set here as the others are, `dec_game_mode_hold_space`, `in_2698`; outside game mode they do nothing, so a key here may be another group's action's too, `in_2702`: D)
   { id: "flyForward", label: "Fly forward", group: "Game mode" }, { id: "flyBack", label: "Fly back", group: "Game mode" }, { id: "flyLeft", label: "Fly left", group: "Game mode" }, { id: "flyRight", label: "Fly right", group: "Game mode" },
 ];
 export const KEY_GROUPS = [...new Set(KEY_ACTIONS.map((a) => a.group))];
+/** What the page says under a group's name, where there is something to know before a key is set. */
+export const KEY_GROUP_NOTES: Record<string, string> = {
+  "Standard views": "Shift with 1 to 7 is the one that always works. Ctrl with 1 to 7 are the same views, but most browsers keep Ctrl+1 to Ctrl+8 for switching their own tabs and never pass them to a page, so they work only where the browser lets them through. A digit is a key only with Ctrl, Shift or Alt held: alone it is a typed number. On a keyboard where Shift with a digit key types the digit itself (French AZERTY), that press is a typed number too: set another key for the view.",
+  "Game mode": "These act only while game mode is on. A key here can also be the key of one action above, which has it while game mode is off.", // (`in_2702`)
+};
 
-/** Keys that are not for binding: numbers are typed into a bubble, Tab, Enter, the arrows and Space belong to typing and to the view, and a lone modifier is no key. */
+/** Keys that are not for binding: numbers are typed into a bubble, Tab, Enter, the arrows and Space belong to typing and to the view, and a lone modifier is no key. A digit is one only with a modifier held (`chordOf`). */
 const RESERVED = /^([0-9.\-]|Tab|Enter|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Shift|Control|Alt|Meta| |Dead|Unidentified)$/;
-/** The binding a key press makes ("mod+shift+z": mod is Ctrl or Cmd), or why it cannot be one. */
-export function chordOf(key: string, mods: Mods): { ok: true; spec: string } | { ok: false; why: string } {
-  if (RESERVED.test(key)) return { ok: false, why: /^[0-9.\-]$/.test(key) ? "numbers are typed into the bubbles" : /^(Shift|Control|Alt|Meta)$/.test(key) ? "press a key with it" : "that key is kept for typing and moving the view" };
+/**
+ * The binding a key press makes ("mod+shift+z": mod is Ctrl or Cmd), or why it cannot be one. `code` is the key's place on the keyboard (`KeyboardEvent.code`) when the page knows it. A digit of the top row
+ * can be a key with Ctrl, Shift or Alt held (`in_2705`): the binding names the digit whatever the press types ("shift+1" for "!"), since the key is found again by its place (`keymap.ts`). Alone it stays a
+ * typed number; so does Shift with it on a keyboard where that types the digit.
+ */
+export function chordOf(key: string, mods: Mods, code?: string): { ok: true; spec: string } | { ok: false; why: string } {
+  const held = `${mods.ctrl ? "mod+" : ""}${mods.shift ? "shift+" : ""}${mods.alt ? "alt+" : ""}`;
+  const digit = digitOf(key, code);
+  if (digit !== null && held) {
+    if (code && /^[0-9]$/.test(key) && !mods.ctrl && !mods.alt) return { ok: false, why: "on this keyboard Shift with that key types a number, and numbers are typed into the number boxes: hold Ctrl or Alt with it" };
+    return { ok: true, spec: `${held}${digit}` };
+  }
+  if (RESERVED.test(key)) return { ok: false, why: /^[0-9]$/.test(key) ? "a number alone is typed into the number boxes: hold Ctrl, Shift or Alt with it" : /^[.\-]$/.test(key) ? "numbers are typed into the number boxes" : /^(Shift|Control|Alt|Meta)$/.test(key) ? "press a key with it" : "that key is kept for typing and moving the view" };
   const k = key.toLowerCase(); // (W A S D are keys like the others: one set on another action stays the flying's too, each in its own time, `dec_game_mode_hold_space`, `in_2702`)
-  return { ok: true, spec: `${mods.ctrl ? "mod+" : ""}${mods.shift ? "shift+" : ""}${mods.alt ? "alt+" : ""}${k}` };
+  return { ok: true, spec: `${held}${k}` };
 }
 const NAMES: Record<string, string> = { escape: "Esc", delete: "Delete", backspace: "Backspace", " ": "Space", mod: "Ctrl" };
 /** A binding as it is read on the page: "mod+shift+z" is "Ctrl+Shift+Z". */

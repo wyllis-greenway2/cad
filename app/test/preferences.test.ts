@@ -5,6 +5,13 @@ import { chordOf, specText, rebind, unbind, takenBy, sharedWith, keysToText, key
 import { PRESETS } from "../src/interaction/presets.ts";
 import { settings } from "../src/shared/settings.ts";
 import { keyIntents } from "../src/interaction/input/keys.ts";
+import { keyAction } from "../src/interaction/keymap.ts";
+import { STANDARD_VIEWS, standardView, homeCamera, offsetOf, basis } from "../src/interaction/camera.ts";
+import { createState, reduce } from "../src/interaction/controller.ts";
+import { createSession } from "../src/interaction/session.ts";
+import { ringItemsNow } from "../src/interaction/control/pointer.ts";
+import { appRows, settingsRows } from "../src/interaction/appmenu.ts";
+import { kernel } from "../src/compiler/kernel/index.ts";
 
 const usual = () => JSON.parse(JSON.stringify(settings.input.keys)) as Record<string, string[]>;
 const none = { shift: false, ctrl: false, alt: false };
@@ -146,11 +153,17 @@ test("a preset's keys are added to the usual ones as if set by hand: a flying ke
   const u = usual();
   const by = (id: string) => presetKeys(u, PRESETS.find((p) => p.id === id)!);
   assert.deepEqual(by("none"), u, "None is the app's own keys");
-  // S, the shortcut bar of the three programs, opens the ring menu: Fly back keeps S (`in_2702`; a flying key was left out before)
+  // S is a flying key and is the ring menu's in no preset (`in_2704`: "We can't really use S for menu because it is one of the WASD keys"); the ring menu keeps O unless the program uses O (Offset, `in_2705`)
+  assert.deepEqual(by("solidworks").ring, ["o"]);
+  assert.deepEqual(by("fusion").ring, [], "O is Offset in Fusion");
+  assert.deepEqual(by("onshape").ring, [], "O is Offset in Onshape");
+  // a flying key given by a preset stays the flying's too: A is Arc in Onshape's and still Fly left
+  assert.deepEqual(by("onshape").toolArc, ["a"]);
+  assert.deepEqual(by("onshape").flyLeft, ["a"]);
   for (const id of ["solidworks", "fusion", "onshape"]) {
     const k = by(id);
-    assert.deepEqual(k.ring, ["o", "s"], id);
     assert.deepEqual(k.flyBack, ["s"], id);
+    assert.deepEqual(k.flyForward, ["w"], id);
     assert.deepEqual(k.save, ["mod+s"], `${id}: Ctrl+S is another key`);
     assert.deepEqual(k.dimension, ["d"], id);
     assert.deepEqual(k.flyRight, ["d"], id);
@@ -166,7 +179,11 @@ test("a preset's keys are added to the usual ones as if set by hand: a flying ke
   assert.deepEqual(by("fusion").edge, ["f"]);
   assert.deepEqual(by("onshape").fitAll, ["home", "f"]);
   assert.deepEqual(by("onshape").edge, ["shift+f"]);
-  assert.deepEqual(by("onshape").extrude, ["e", "shift+e"]);
+  assert.deepEqual(by("onshape").extrude, ["shift+e"], "E is Equal in an Onshape sketch (`in_2705`): Push pull keeps Shift+E");
+  assert.deepEqual(by("onshape").cEqual, ["e"]);
+  assert.deepEqual(by("onshape").move, [], "M is Trim there");
+  assert.deepEqual(by("fusion").lookX, [], "X is Construction in Fusion");
+  assert.deepEqual(by("solidworks").lookN, ["n", "mod+8"]);
   assert.deepEqual(by("onshape").toolRect, ["r", "g"]);
   // the lines that are left out, and the usual keys are not changed by the call
   const odd = presetKeys(u, { keys: { toolLine: [" ", "space", "a"], nonsense: ["j"], flyLeft: ["shift+space"] } });
@@ -174,4 +191,106 @@ test("a preset's keys are added to the usual ones as if set by hand: a flying ke
   assert.deepEqual(odd.flyLeft, ["a"]);
   assert.equal("nonsense" in odd, false);
   assert.deepEqual(u, usual());
+});
+
+test("[in_2705] every tool and command of the ring and of the ⋯ list has a keyboard action, most with no key at first; the app's own keys stay few", () => {
+  const ids = KEY_ACTIONS.map((a) => a.id);
+  // the ones the task names, and the rest of the ring's Sketch, Shape, Move, Repeat, Select and View
+  for (const id of ["toolArc", "trim", "revolve", "mirror", "section", "sketchOpen", "fasteners", "construction", "suppress", "toolPolygon", "toolSpline", "offset", "offsetPlane", "hollow", "loft", "sweep", "booleanAdd", "booleanSubtract", "booleanIntersect", "booleanParts", "material", "play", "linkJoints", "pivot", "glue", "linearRepeat", "circularRepeat", "pathRepeat", "makeIndependent", "selectSimilar", "selectSurface", "selectFaces", "selectEdges", "selectVertices", "wireframe", "hideBody", "showHidden", "allConstraints", "showCuts", "detailedDisplay", "measure", "worldToggle", "groupsList", "projects", "parameters", "settings", "tutorial", "cHorizontal", "cVertical", "cParallel", "cPerpendicular", "cAngle", "cCoincident", "cCollinear", "cTangent", "cConcentric", "cEqual", "cMidpoint", "cSymmetric", "cFixed", "collide"]) assert.ok(ids.includes(id), `${id} is on the Keyboard list`);
+  // a row that is a command of the ring or of the ⋯ list names an item that is there, so a key set on it cannot be a key that does nothing
+  const ring: string[] = [];
+  const walk = (items: readonly { id: string; children?: readonly unknown[] }[]): void => { for (const it of items) { ring.push(it.id); if (it.children) walk(it.children as never); } };
+  walk(ringItemsNow(createSession(kernel)));
+  const lists = [...appRows().map((r) => r.id), ...settingsRows().map((r) => r.id)];
+  const elsewhere = ["sketch:open", "view:showhidden"]; // (the ring's pencil, and a row the View ring has only while a body is hidden)
+  for (const a of KEY_ACTIONS.filter((x) => x.run !== undefined)) {
+    assert.ok(ring.includes(a.run!) || lists.includes(a.run!) || elsewhere.includes(a.run!), `${a.id}: ${a.run} is an item of the ring or of the ⋯ list`);
+    assert.equal(settings.input.keys[a.id], undefined, `${a.id} has no key until a preset or the person gives one`);
+    const keys = { ...settings.input.keys, [a.id]: ["k"] };
+    assert.deepEqual(keyIntents({ kind: "key", key: "k", down: true, mods: none, t: 0 }, { ...settings.input, keys }), [{ type: "runAction", id: a.run, key: true }], `${a.id}: a key set on it runs ${a.run}`);
+  }
+  assert.equal(new Set(KEY_ACTIONS.filter((x) => x.run).map((x) => x.run)).size, KEY_ACTIONS.filter((x) => x.run).length, "no command on two rows");
+  // the default set otherwise as it was: the letters are the ones it had, and the only keys added are the standard views
+  const letters = Object.entries(settings.input.keys).filter(([, l]) => l.some((k) => /^[a-z]$/.test(k))).map(([a]) => a).sort();
+  assert.deepEqual(letters, ["dimension", "edge", "extrude", "flyBack", "flyForward", "flyLeft", "flyRight", "lookN", "lookX", "lookY", "lookZ", "move", "ring", "toolCircle", "toolLine", "toolRect"].sort());
+  assert.deepEqual(settings.input.keys.ring, ["o"]);
+});
+
+test("[in_2705] a digit is a key only with a modifier held; alone it stays a typed number, and so does Shift with it where that types the digit", () => {
+  assert.equal(chordOf("1", none, "Digit1").ok, false, "a bare digit is typed");
+  assert.equal(chordOf("1", none).ok, false);
+  assert.deepEqual(chordOf("1", { ...none, ctrl: true }, "Digit1"), { ok: true, spec: "mod+1" });
+  assert.deepEqual(chordOf("!", { ...none, shift: true }, "Digit1"), { ok: true, spec: "shift+1" }, "the binding names the digit, whatever Shift makes the key type");
+  assert.deepEqual(chordOf("/", { ...none, shift: true }, "Digit7"), { ok: true, spec: "shift+7" }, "a German keyboard's Shift+7");
+  assert.deepEqual(chordOf("¡", { ...none, alt: true }, "Digit1"), { ok: true, spec: "alt+1" });
+  assert.equal(chordOf("1", { ...none, shift: true }, "Digit1").ok, false, "a French keyboard: Shift with the key types the digit, which is a typed number");
+  assert.deepEqual(chordOf("1", { ...none, ctrl: true, shift: true }, "Digit1"), { ok: true, spec: "mod+shift+1" });
+  assert.equal(specText("mod+1"), "Ctrl+1");
+  assert.equal(specText("shift+7"), "Shift+7");
+  // found again by the key's place, not by the character
+  const keys = { viewTop: ["shift+5"], other: ["mod+5"] };
+  assert.equal(keyAction("%", { ...none, shift: true }, keys, "Digit5"), "viewTop");
+  assert.equal(keyAction("5", { ...none, ctrl: true }, keys, "Digit5"), "other");
+  assert.equal(keyAction("5", { ...none, ctrl: true }, keys, "Numpad5"), null, "the number pad is for typing numbers");
+  assert.equal(keyAction("5", { ...none, ctrl: true }, keys), "other", "an input that tells no place: the digit typed");
+  assert.equal(keyAction("5", none, keys, "Digit5"), null);
+});
+
+test("[in_2705] Ctrl+1 to Ctrl+7 and Shift+1 to Shift+7 are the standard views by default, in the order front, back, left, right, top, bottom, isometric", () => {
+  const order = ["front", "back", "left", "right", "top", "bottom", "isometric"] as const;
+  assert.deepEqual(STANDARD_VIEWS, [...order]);
+  const rows = ["viewFront", "viewBack", "viewLeft", "viewRight", "viewTop", "viewBottom", "viewIsometric"];
+  const press = (key: string, code: string, mods: typeof none, typing = false) => keyIntents({ kind: "key", key, code, down: true, mods, t: 0 }, settings.input, typing);
+  const shifted = "!@#$%^&"; // (what Shift with 1 to 7 types on a US keyboard)
+  for (const [n, view] of order.entries()) {
+    const d = String(n + 1);
+    assert.deepEqual(settings.input.keys[rows[n]!], [`mod+${d}`, `shift+${d}`]);
+    assert.deepEqual(KEY_ACTIONS.find((a) => a.id === rows[n])?.view, view);
+    assert.deepEqual(press(d, `Digit${d}`, { ...none, ctrl: true }), [{ type: "standardView", view }], `Ctrl+${d}`);
+    assert.deepEqual(press(shifted[n]!, `Digit${d}`, { ...none, shift: true }), [{ type: "standardView", view }], `Shift+${d}`);
+    assert.deepEqual(press(d, `Digit${d}`, { ...none, ctrl: true }, true), [{ type: "standardView", view }], `Ctrl+${d} while a number is typed`);
+    assert.deepEqual(press(d, `Digit${d}`, none), [{ type: "typed", key: d, shift: false }], `${d} alone is a typed number`);
+    assert.deepEqual(press(d, `Digit${d}`, { ...none, shift: true }), [{ type: "typed", key: d, shift: true }], `Shift+${d} that types the digit (AZERTY) is a typed number`);
+    assert.deepEqual(press(shifted[n]!, `Digit${d}`, { ...none, shift: true }, true), [], `Shift+${d} turns no view while a number is being typed`);
+  }
+  // where Shift with a digit types a sign of a sum (a German keyboard's Shift+7 is "/"): the view with no number open, the sign while one is typed
+  assert.deepEqual(press("/", "Digit7", { ...none, shift: true }), [{ type: "standardView", view: "isometric" }]);
+  assert.deepEqual(press("/", "Digit7", { ...none, shift: true }, true), [{ type: "typed", key: "/", shift: true }]);
+  // the signs of a sum on keys that are no action's are typed as before
+  assert.deepEqual(press("*", "Digit8", { ...none, shift: true }), [{ type: "typed", key: "*", shift: true }]);
+  assert.deepEqual(press("(", "Digit9", { ...none, shift: true }, true), [{ type: "typed", key: "(", shift: true }]);
+  // the number pad types
+  assert.deepEqual(press("1", "Numpad1", none), [{ type: "typed", key: "1", shift: false }]);
+});
+
+test("[in_2705] a standard view turns the view and nothing else: where the eye stands for each, and what stays", () => {
+  const near = (a: readonly number[], b: readonly number[], what: string) => a.forEach((x, k) => assert.ok(Math.abs(x - b[k]!) < 1e-9, `${what}: ${a.join(",")} is ${b.join(",")}`));
+  const cam = { ...homeCamera(), target: [3, 4, 5] as [number, number, number], distance: 77 };
+  const eye = (v: (typeof STANDARD_VIEWS)[number]) => offsetOf(standardView(cam, v));
+  near(eye("front"), [0, -1, 0], "the front is seen from -Y");
+  near(eye("back"), [0, 1, 0], "back");
+  near(eye("right"), [1, 0, 0], "right");
+  near(eye("left"), [-1, 0, 0], "left");
+  near(eye("top"), [0, 0, 1], "top");
+  near(eye("bottom"), [0, 0, -1], "bottom");
+  const iso = eye("isometric");
+  near([iso[0], -iso[1], iso[2]], [Math.sqrt(1 / 3), Math.sqrt(1 / 3), Math.sqrt(1 / 3)], "the isometric view looks down the corner of the front, the right and the top");
+  // X runs to the right on the screen in the front, top and bottom views, and Z is up in the four side views
+  for (const v of ["front", "top", "bottom"] as const) near(basis(standardView(cam, v)).right, [1, 0, 0], `${v}: X to the right`);
+  for (const v of ["front", "back", "left", "right"] as const) near(basis(standardView(cam, v)).up, [0, 0, 1], `${v}: Z up`);
+  near(basis(standardView(cam, "top")).up, [0, 1, 0], "top: Y up the screen");
+  for (const v of STANDARD_VIEWS) {
+    const c = standardView(cam, v);
+    assert.equal(c.straight, v !== "isometric", `${v}: the six straight views are orthographic, the isometric one keeps the perspective`);
+    assert.deepEqual(c.target, [3, 4, 5]);
+    assert.equal(c.distance, 77);
+  }
+  // through the controller: the camera is sent there, and the selection, the tool and the sketch are as they were
+  const s0 = createState(createSession(kernel));
+  const s1 = reduce(s0, { type: "standardView", view: "top" }, { w: 800, h: 600, now: 0 });
+  assert.deepEqual(s1.anim?.to.elevation, Math.PI / 2);
+  assert.equal(s1.session.history, s0.session.history, "nothing of the model changes");
+  assert.deepEqual(s1.session.click.selection, s0.session.click.selection, "nor of the selection");
+  assert.equal(s1.tool, s0.tool);
+  assert.equal(s1.world, s0.world, "no world plane is switched");
 });

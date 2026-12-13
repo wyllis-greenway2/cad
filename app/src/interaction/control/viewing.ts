@@ -16,7 +16,7 @@ import { scene as sceneOf, selection as selectionOf } from "../session.ts";
 import type { Session } from "../session.ts";
 import { initialClick } from "../selection.ts";
 import { candidatesAt } from "../picking.ts";
-import { homeCamera, position, basis, orbit, pan, zoomAt, frame, blend, easeInOut, projector, sideOf, lookStraight } from "../camera.ts";
+import { homeCamera, position, basis, orbit, pan, zoomAt, frame, blend, easeInOut, projector, sideOf, lookStraight, standardView } from "../camera.ts";
 import { pivotOf, planeOf } from "../objects.ts";
 import type { AppState, Env } from "./state.ts";
 import { resetTarget, fitBounds } from "../lastseen.ts";
@@ -99,6 +99,11 @@ export function doLook(s: AppState, i: Extract<Intent, { type: "look" }>, env: E
   if (s.op && (s.op.kind === "move" || s.op.kind === "rotate") && i.plane !== "N") return r; // (those buttons pick the axis of the move or turn)
   return r; // (X, Y, Z only turn the view: sketch mode and its cut stay, `in_1385`, which took back `in_1376`)
 }
+/**
+ * A standard view (front, back, left, right, top, bottom, isometric; Ctrl or Shift with 1 to 7 at first, `in_2705`): the view turns to it about what it looks at, and that is all. Nothing is selected, no world
+ * plane is switched, a sketch or a cross section that is open stays as it is, and an open Move or Rotate keeps its axis (X, Y and Z choose that).
+ */
+export const doStandardView = (s: AppState, i: Extract<Intent, { type: "standardView" }>, env: Env): AppState => animateTo(s, standardView(s.cam, i.view), env.now);
 /**
  * The view of a world plane from its pane, its button or its key (X, Y, Z): from its front, where its first axis runs to the right, when it is not yet looked at straight; pressed again, from the back, and back
  * again. "The side you are on" put the home view behind the XZ plane, X ran to the left and what was drawn to the right was at negative X (`in_2689`, `onshape-front-view-x-points-left`). A face, a double

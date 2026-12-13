@@ -70,9 +70,9 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
         // no letter begins game mode (`in_2696`, `in_2698`; it was `in_469`, `in_2639`): the flying keys move the view only while it is on. Shift held with one (a selection being added to) does not stop it flying, unless Shift with that key is another action's
         // A flying key may be another action's key too (`in_2702`): in game mode it flies and is nothing else, outside it the flying is not asked and the key is the other action's (`keyAction` never answers a flying).
         if (game && !e.down && fly.delete(e.key.toLowerCase())) return [];
-        if (game && e.down) { const a = flyAction(e.key, e.mods, I.keys) ?? (keyAction(e.key, e.mods, I.keys) === null ? flyAction(e.key, { ...e.mods, shift: false }, I.keys) : null); if (a) { fly.set(e.key.toLowerCase(), a); return []; } }
+        if (game && e.down) { const a = flyAction(e.key, e.mods, I.keys) ?? (keyAction(e.key, e.mods, I.keys, e.code) === null ? flyAction(e.key, { ...e.mods, shift: false }, I.keys) : null); if (a) { fly.set(e.key.toLowerCase(), a); return []; } }
         if (game && e.down && e.key === "Escape") return []; // (the key ends game mode, which the platform says next, and does nothing more)
-        return e.down ? keyIntents(e, I) : [];
+        return e.down ? keyIntents(e, I, !!opts.typing?.() || !!opts.formula?.()) : [];
       case "game": // (`dec_game_mode_hold_space`: Space held or let go, Space pressed, the View menu, Esc, a window that lost focus, a lost hold on the pointer)
         if (e.on === game) return [];
         if (!moving()) flyAt = e.t;

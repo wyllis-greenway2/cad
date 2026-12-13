@@ -1,6 +1,6 @@
 // The settings page (`dec_settings_page`, `in_661`): a page over the whole window, opened from the ⋯ list. Numbers (inch or mm), the view, the mouse and trackpad, and the keyboard with every key binding
 // shown and the person able to set their own. It shows what `read()` says and reports each change through `change`; it keeps nothing of its own.
-import { KEY_ACTIONS, KEY_GROUPS, AUTO_KINDS, chordOf, specText, rebind, unbind, sharedWith } from "../interaction/preferences.ts";
+import { KEY_ACTIONS, KEY_GROUPS, KEY_GROUP_NOTES, AUTO_KINDS, chordOf, specText, rebind, unbind, sharedWith } from "../interaction/preferences.ts";
 import type { Keys, Auto } from "../interaction/preferences.ts";
 import type { NumberSystem } from "../shared/units.ts";
 import { DECIMAL_CHOICES, decimalsToText, decimalsFromText } from "../shared/numbers.ts";
@@ -97,14 +97,14 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
       choice("Trackpad pan speed", PAN.map((x) => ({ v: String(x.v), t: x.t })), String(PAN.reduce((a, x) => (Math.abs(x.v - p.panScale) < Math.abs(a.v - p.panScale) ? x : a)).v), (v) => { change({ what: "panScale", value: Number(v) }); draw(); }, "How much of a two-finger scroll the view moves by. Follows the fingers: the view moves as far as they do."),
       // the habits of other CAD programs (`in_2691` question 26, `in_2689`, `sw-view-habits-do-nothing-or-something-else`)
       choice("Middle button drag", [{ v: "pan", t: "Pans" }, { v: "orbit", t: "Rotates" }], p.middleButton, (v) => { change({ what: "middleButton", value: v as Prefs["middleButton"] }); draw(); }, "Rotates: as in SolidWorks; Ctrl or Shift with the middle button then pans. Clicking the middle button twice zooms to fit either way."),
-      choice("Wheel forward", [{ v: "in", t: "Zooms in" }, { v: "out", t: "Zooms out" }], p.wheelReversed ? "out" : "in", (v) => { change({ what: "wheelReversed", value: v === "out" }); draw(); }, "Zooms out: as in SolidWorks."),
+      choice("Wheel forward", [{ v: "in", t: "Zooms in" }, { v: "out", t: "Zooms out" }], p.wheelReversed ? "out" : "in", (v) => { change({ what: "wheelReversed", value: v === "out" }); draw(); }, "Zooms out: as in SolidWorks. The Fusion 360 preset sets it too."),
     ));
     const keys = el("div", "");
-    const k = section("Keyboard", el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 6px`, "Click a key to change it, × to take it away, or add one. Ctrl also means Cmd. A key that another action has moves to the one you set it on. A Game mode key can be another action's key as well: it flies only while game mode is on, and is the other action's while it is off (D is Fly right and Dimension)."));
+    const k = section("Keyboard", el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 6px`, "Click a key to change it, × to take it away, or add one. Ctrl also means Cmd. Every tool and command is listed; most have no key until you set one, or take a preset above. A key that another action has moves to the one you set it on. A Game mode key can be another action's key as well: it flies only while game mode is on, and is the other action's while it is off (D is Fly right and Dimension)."));
     // game mode by Space, held or switched (`dec_game_mode_hold_space` point 4, `in_2696`, `in_2698`)
     k.append(choice("Space (game mode)", [{ v: "hold", t: "Hold" }, { v: "toggle", t: "Toggle" }], p.spaceFly, (v) => { change({ what: "spaceFly", value: v as Prefs["spaceFly"] }); draw(); }, "Hold: the view flies while Space is held down; let it go and the pointer, the buttons and the letter keys are as usual again. Toggle: Space switches flying on, and Space again switches it off. While flying, the Game mode keys below move the view, and the mouse or the arrow keys look around."));
     if (note) k.append(el("div", `padding:8px 10px;margin:6px 0;border-radius:${RADIUS.box};background:${C.warnFill};color:${C.warnInk}`, note));
-    for (const g of KEY_GROUPS) { k.append(el("div", `font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.textDim};margin:12px 0 2px`, g)); if (g === "Game mode") k.append(el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 4px`, "These act only while game mode is on. A key here can also be the key of one action above, which has it while game mode is off.")); /* (`in_2702`) */ for (const a of KEY_ACTIONS.filter((x) => x.group === g)) k.append(keyRow(a, p.keys)); }
+    for (const g of KEY_GROUPS) { k.append(el("div", `font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.textDim};margin:12px 0 2px`, g)); const said = KEY_GROUP_NOTES[g]; if (said) k.append(el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 4px`, said)); /* (the Game mode keys, `in_2702`; the standard views and the browser's own Ctrl with a digit, `in_2705`) */ for (const a of KEY_ACTIONS.filter((x) => x.group === g)) k.append(keyRow(a, p.keys)); }
     k.append(el("div", "height:10px"), textButton("Put every key back", { click: () => { change({ what: "keys", value: Object.fromEntries(Object.entries(p.usualKeys).map(([a, l]) => [a, [...l]])) }); capturing = null; note = ""; draw(); } }));
     keys.append(k);
     body.append(keys);
@@ -120,7 +120,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     if (capturing) {
       e.preventDefault();
       if (e.key === "Escape") { capturing = null; note = ""; draw(); return; }
-      const c = chordOf(e.key, { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey });
+      const c = chordOf(e.key, { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey }, e.code);
       if (!c.ok) { note = c.why; draw(); return; }
       const keys = read().keys;
       const { keys: next, tookFrom } = rebind(keys, capturing.action, capturing.index, c.spec);

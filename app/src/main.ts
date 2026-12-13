@@ -222,11 +222,11 @@ const DECIMALS_KEY = "cad.decimals"; // (how many decimal places lengths and ang
 decimals.places = decimalsFromText(webStore.get(DECIMALS_KEY));
 const PRESET_KEY = "cad.preset"; // (the answer to the first-setup question, kept only so that it is asked once, `dec_first_setup_presets`: nothing reads it to decide how the app behaves)
 /**
- * The first visit's card asks the question: OFF until the owner has read the table of `presets.ts`. The decision says what each preset holds is "to be shown to the owner before it is built", and every value
- * of the table is the AI's, unchecked; so nobody is given those values unasked-for on a first visit yet. "Start from a preset" in Settings stays (a person goes there and picks it). Set to true once the
- * table is read and corrected: the card, its words and what it lists as not set are all built behind this.
+ * The first visit's card asks the question, "Which CAD program do you know?": ON (`in_2705`: "6 yes switch it on"). It offers and never sets anything by itself: a preset is taken only by pressing one of
+ * its choices, "Not now" and the cross leave every setting as it is, and it is not put to a person who has already chosen any of the settings a preset writes (`presetAsked`, below). "Start from a preset"
+ * in Settings is the same choice at any later time.
  */
-const PRESET_ON_FIRST_VISIT: boolean = false;
+const PRESET_ON_FIRST_VISIT: boolean = true;
 /**
  * A preset taken (`dec_first_setup_presets`, `in_2693`, `in_2694`), by the first visit's card or by "Start from a preset" in Settings: the ordinary settings its line of the table (`presets.ts`) names
  * are set and kept, each as its own row of the Settings page would, and nothing else is: which constraints are made by themselves, the detailed display, the middle button, the wheel, the keys.
@@ -265,7 +265,8 @@ const settingsPage = createSettings(document.body, () => ({ units: units.system,
 
 let menuAt: [number, number] = [0, 0]; // (where the ⋯ list was opened, for the lists under it)
 const fabricateList = () => fabricateRows({ laser: canExportFlat(state.session), laserLayers: !whyNoLayers(state.session), laserTable: parseLibrary(webStore.get("cad.library")).library.settings.length > 0 }, scene(state.session).clearance ?? 0);
-const menu = createMenu(document.body, (id) => {
+/** A row of the ⋯ list chosen (and a key that is such a row's, `in_2705`). */
+function menuPick(id: string): void {
   menu.hide();
   if (state.menu) { state = { ...state, menu: null }; dirty = true; } // (a row that opens a dialog or sets something does not close the ⋯ menu's state on its own: the first Esc afterwards would only have closed that)
   if (id === "learn") { learn.toggle(); return; } // (Learn mode: the guide on or off, `dec_learn_guide`)
@@ -289,11 +290,13 @@ const menu = createMenu(document.body, (id) => {
   else if (id === "clearAnswers") void resultStore?.clear();
   else if (id === "groups" || id === "parameters") dispatch({ type: "panel", name: id });
   else dispatch({ type: "runAction", id });
-}, (why) => dispatch({ type: "runAction", id: `say:${why}` }));
+}
+const menu = createMenu(document.body, menuPick, (why) => dispatch({ type: "runAction", id: `say:${why}` }));
 
 /** The ring's items as rows of the ⋯ list: each category's items under it, one group each. */
 
-const ring = createRing(document.body, (id) => {
+/** An item of the ring chosen (and a key that is such an item's, `in_2705`). */
+function ringPick(id: string): void {
   ring.hide();
   if (id === "view:game") { input.toggleGame(); return; }
   if (id === "view:detailed") { toggleDetailed(); return; } // (the one switch of `dec_detailed_display`: it only changes what is drawn)
@@ -303,7 +306,29 @@ const ring = createRing(document.body, (id) => {
   if (id === "fab:material") { void materialDialogFlow(); return; } // (Shape, Fabricate, `in_1083`)
   if (id === "tool:fasteners") { holesOpen(); return; } // (the tool is a panel and a preview in the model view, `dec_parts_tool`)
   dispatch({ type: "runAction", id });
-}, (id) => dispatch({ type: "runAction", id: `why:${id}` }), (id) => { if (id === "sketch") dispatch({ type: "runAction", id: "sketch:open" }); }); // (the pencil opened: sketch mode, square to the surface the right click was on, `in_1385`; a dimmed option pressed: its reason is said and the ring stays, `in_538`)
+}
+/** the rows of the ⋯ list and of the lists under it that a key can be given (`KEY_ACTIONS`, `run`) */
+const MENU_KEYS = new Set(["projects", "parameters", "settingspage", "learn"]);
+/** one button for a thing and its undoing in the ring (`in_2110`), so one key: the one of the pair that the ring shows now is run */
+const KEY_PAIRS: Record<string, string> = { "motion:pivot": "motion:unpivot", "motion:glue": "motion:unglue" };
+/**
+ * A key that is a command of the ring or of the ⋯ list (`in_2705`: every tool and command has a keyboard action): it is run as that item is when it is chosen there. An item the ring shows dimmed now is not
+ * run: what it needs is said in the bar, as its tooltip says it there. (The ring, pressed on a dimmed item, also waits for the selection and then runs it; a key does not: select first, then press.)
+ */
+function runFromKey(id0: string): void {
+  if (MENU_KEYS.has(id0)) return menuPick(id0);
+  const find = (items: readonly { id: string; label: string; enabled: boolean; why: string | null; children?: readonly unknown[] }[], id: string): { label: string; enabled: boolean; why: string | null } | undefined => {
+    for (const it of items) { if (it.id === id) return it; const k = it.children ? find(it.children as never, id) : undefined; if (k) return k; }
+    return undefined;
+  };
+  const items = ringItemsNow(state.session);
+  const other = KEY_PAIRS[id0];
+  const id = other && !find(items, id0) && find(items, other) ? other : id0;
+  const it = find(items, id);
+  if (it && !it.enabled) return say(`${it.label}: ${it.why ?? "it cannot be used now"}`);
+  ringPick(id);
+}
+const ring = createRing(document.body, ringPick, (id) => dispatch({ type: "runAction", id: `why:${id}` }), (id) => { if (id === "sketch") dispatch({ type: "runAction", id: "sketch:open" }); }); // (the pencil opened: sketch mode, square to the surface the right click was on, `in_1385`; a dimmed option pressed: its reason is said and the ring stays, `in_538`)
 
 // the guide that teaches a new person the app (`dec_learn_guide`): it reads the state each frame, takes the intents of `dispatch`, and is turned on and off by the ⋯ list's Learn mode
 const PRACTICE_ID = "learn-practice"; // (the project the guide makes its practice part in: the person's own project is never changed by it, `in_2623`)
@@ -413,7 +438,7 @@ function adopt(session: Session, as: { name: string; id?: string } = { name: "Op
 // the last things done, kept so that a snapshot can show them (`in_200`): hovering is only kept as its last position
 const intentLog: unknown[] = [];
 let pointer: { x: number; y: number } | null = null;
-const RUN_MOVES = ["hover", "pan", "zoom", "orbit", "look", "turn", "walk", "swivel"];
+const RUN_MOVES = ["hover", "pan", "zoom", "orbit", "look", "turn", "walk", "swivel"]; // (a standard view is not one of a run: each press is kept)
 function logIntent(i: Intent) {
   if (i.type === "hover") pointer = { x: i.x, y: i.y };
   const entry = logEntry(i, state, performance.now());
@@ -851,6 +876,7 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "turn" && !i.eye && (!state || ring.open || menu.open || !arrowsTurnView(state))) return; // (the arrow keys held outside game mode, `in_2697`: with a list, the ring, an operation or a tool that has the arrows for itself the view is not turned, and nothing else happens: a held arrow must not close the list it steps)
   if (!again) { logIntent(i); learn.tap(i); }
   if (i.type === "learnRestart") { learn.restart(); dirty = true; return; } // (the notice by the ⋯ button, `dec_learn_guide`)
+  if (i.type === "runAction" && i.key) { runFromKey(i.id); return; } // (a key that is a command of the ring or of the ⋯ list: run as that item is, `in_2705`)
   if (i.type === "runAction" && i.id === "snap:toggle") { settings.sketch.snapOn = !settings.sketch.snapOn; webStore.set(SNAP_KEY, settings.sketch.snapOn ? "1" : "0"); say(settings.sketch.snapOn ? "Sketch snapping is on" : "Sketch snapping is off"); return; } // (a key the person gives it in Settings; none at first, `in_2666`)
   if (i.type === "runAction" && i.id === "ring:open") { // (a key opens the ring where the pointer is, on what is selected; not while something is being made, where a right click would apply it, `in_2672`)
     if (ring.open) { ring.hide(); return; }

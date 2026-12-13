@@ -17,7 +17,7 @@ import type { AppState, Env } from "./control/state.ts";
 import { animateTo, planeView } from "./control/state.ts";
 import { doHover, doClick, doMenu, doHold, doTapAim, doMovePoint, settleAwaiting } from "./control/pointer.ts";
 import { doCut } from "./control/select.ts";
-import { bringIntoView, doPan, doWalk, doSwivel, doTurn, arrowsTurnView, doZoom, doLook, doHome, doFitAll, doResetView } from "./control/viewing.ts";
+import { bringIntoView, doPan, doWalk, doSwivel, doTurn, arrowsTurnView, doZoom, doLook, doStandardView, doHome, doFitAll, doResetView } from "./control/viewing.ts";
 import { doDragMove, doDragEnd, activeOp } from "./control/handles.ts";
 import { doSimilarRule, doGroup, doUngroup, alignAgain } from "./control/select.ts";
 import { doBodiesAction } from "./control/bodies.ts";
@@ -99,7 +99,7 @@ export { pivotOf, planeOf, objectOf } from "./objects.ts";
 /** operations that leave sketch mode when they work on a body or a plane (`in_2398`) */
 const LEAVES_ON_BODY = new Set<string>(["move", "rotate", "scale", "hollow", "edge", "mirror", "linear", "circular", "copy"]);
 const ENDS_SKETCH = new Set<string>(["extrude", "pushpull", "revolve", "loft", "sweep"]);
-const RESUMING = new Set<Intent["type"]>(["hover", "hoverEnd", "click", "orbit", "pan", "zoom", "dragEnd", "look", "typed", "entry"]);
+const RESUMING = new Set<Intent["type"]>(["hover", "hoverEnd", "click", "orbit", "pan", "zoom", "dragEnd", "look", "standardView", "typed", "entry"]);
 
 /** Apply one intent. A command that was refused for breaking constraints starts the flash. */
 /**
@@ -376,6 +376,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "turn": return doTurn(s, i);
     case "zoom": return doZoom(s, i, env);
     case "look": return doLook(s, i, env);
+    case "standardView": return doStandardView(s, i, env);
     case "home": return doHome(s, env);
     case "fitAll": return doFitAll(s, env);
     case "buildNext": return doBuildNext(s);

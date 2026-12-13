@@ -4,6 +4,7 @@ import type { Vec3 } from "../math/vec.ts";
 import { add, scale, sub, dot, cross, normalize } from "../math/vec.ts";
 import type { PointerView } from "../operation/part.ts";
 import { settings } from "../shared/settings.ts";
+import type { StandardView } from "../shared/input.ts";
 
 export interface Camera {
   target: Vec3;
@@ -106,6 +107,28 @@ export function sideOf(c: Camera, normal: Vec3, tol = settings.view.normalTolera
 export function lookAlternating(c: Camera, normal: Vec3, u: Vec3): Camera {
   const here = sideOf(c, normal);
   return lookStraight(c, normal, u, here === 1 ? -1 : here === -1 ? 1 : dot(offsetOf(c), normalize(normal)) >= 0 ? 1 : -1); // (not yet straight on: from the side you are on, the one that shows the face)
+}
+
+/**
+ * The seven standard views (`in_2705`), in the order their keys are (Ctrl or Shift with 1 to 7): Z is up, and the front is where the XZ plane is seen with X running to the right (from -Y), as the Y key's
+ * first press shows it. Where the eye stands is said as angles: around Z from +X, and up from the ground. The six straight views are orthographic; the isometric one looks down the corner between the front,
+ * the right and the top (each axis drawn equally long: `ISO_ELEVATION`) and keeps the perspective.
+ */
+const ISO_ELEVATION = Math.atan(Math.SQRT1_2); // (about 35.26 degrees: the corner of a cube seen with its three edges equal)
+const STANDARD: Record<StandardView, { azimuth: number; elevation: number; straight: boolean }> = {
+  front: { azimuth: -HALF_PI, elevation: 0, straight: true },
+  back: { azimuth: HALF_PI, elevation: 0, straight: true },
+  left: { azimuth: Math.PI, elevation: 0, straight: true },
+  right: { azimuth: 0, elevation: 0, straight: true },
+  top: { azimuth: -HALF_PI, elevation: HALF_PI, straight: true }, // (X to the right and Y up the screen)
+  bottom: { azimuth: -HALF_PI, elevation: -HALF_PI, straight: true }, // (the top turned over about X: X still to the right)
+  isometric: { azimuth: -HALF_PI / 2, elevation: ISO_ELEVATION, straight: false },
+};
+export const STANDARD_VIEWS = Object.keys(STANDARD) as StandardView[];
+/** The camera turned to a standard view: what it looks at and how far away it is stay. (A perspective half put back, `mix`, is not carried over: the view arrives straight, or in full perspective.) */
+export function standardView(c: Camera, name: StandardView): Camera {
+  const { mix: _unused, ...rest } = c;
+  return { ...rest, ...STANDARD[name] };
 }
 
 /** The two cameras blended: k from 0 to 1 (eased by the caller). Angles turn the short way round. */

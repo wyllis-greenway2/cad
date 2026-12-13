@@ -16,7 +16,7 @@ const camSummary = (c: AppState["cam"]) => ({ target: c.target.map(r4), distance
 
 /** One line of the log of what the human did: the intent, shortened (and the camera after it, for the intents that move the view). */
 export function logEntry(i: Intent, s: AppState, t: number): Record<string, unknown> {
-  const move = ["orbit", "pan", "zoom", "look", "home", "dragEnd"].includes(i.type);
+  const move = ["orbit", "pan", "zoom", "look", "standardView", "home", "dragEnd"].includes(i.type);
   return { t: Math.round(t), ...Object.fromEntries(Object.entries(i).map(([k, v]) => [k, typeof v === "number" ? r4(v) : v])), ...(move ? { cam: camSummary(s.cam), drag: s.drag ? Object.keys(s.drag).filter((k) => k !== "base" && k !== "from").join(",") : null } : {}) }; // (what was in hand when the move came: a drag that changes kind or ends without a release shows here, `in_1932`)
 }
 

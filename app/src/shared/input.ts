@@ -8,13 +8,15 @@ export type RawInput =
   | { kind: "down" | "move" | "up" | "cancel"; id: number; device: Device; x: number; y: number; /** with the pointer held at the screen's centre (game mode, `in_304`): how far the mouse moved, which the screen's edge cannot stop */ dx?: number; dy?: number; button: number; mods: Mods; t: number }
   | { kind: "wheel"; x: number; y: number; dx: number; dy: number; /** 0 pixels, 1 lines, 2 pages */ unit: 0 | 1 | 2; /** the legacy wheelDeltaY (multiples of 120 for a wheel notch) when the device reports it */ wheelDeltaY: number | null; mods: Mods; t: number }
   | { kind: "gesture"; phase: "start" | "change" | "end"; scale: number; x: number; y: number; t: number } // Safari's pinch
-  | { kind: "key"; key: string; down: boolean; mods: Mods; t: number }
+  | { kind: "key"; key: string; /** the key's place on the keyboard whatever it types ("Digit1", `KeyboardEvent.code`), when the device says: a digit bound with Shift or Ctrl is matched by it (`in_2705`) */ code?: string; down: boolean; mods: Mods; t: number }
   | { kind: "tick"; t: number } // time passing while a finger is down (for the long press)
   /** game mode begins or ends (`dec_game_mode_hold_space`): the platform says so, since it is the platform that holds the pointer and sees Space held or let go, the window losing focus and the hold on the pointer being lost */
   | { kind: "game"; on: boolean; t: number }
   | { kind: "leave"; t: number }; // the pointer left the drawing area
 
 export type LookPlane = "X" | "Y" | "Z" | "N";
+/** The seven standard views, in the order of their keys (Ctrl or Shift with 1 to 7, `in_2705`): where the eye stands for each is `camera.ts`'s to say. */
+export type StandardView = "front" | "back" | "left" | "right" | "top" | "bottom" | "isometric";
 export type Intent =
   | { type: "hover"; x: number; y: number }
   | { type: "hoverEnd" }
@@ -47,6 +49,8 @@ export type Intent =
   | { type: "turn"; right: number; up: number; eye: boolean; /** the first of a held turn, from rest: what the view turns about is chosen here and kept until the next one (`in_2703`) */ start?: true }
   | { type: "zoom"; factor: number; x: number; y: number }
   | { type: "look"; plane: LookPlane }
+  /** a standard view (`in_2705`): the view turns to it and nothing else changes (nothing is selected, a sketch that is open stays open) */
+  | { type: "standardView"; view: StandardView }
   /** the bar's button while sketching: the view is kept square to the plane, or let go (`in_1385`) */
   | { type: "home" }
   | { type: "fitAll" } // (the camera comes to the whole model: when a file is opened, `in_2578`)
@@ -59,7 +63,7 @@ export type Intent =
   | { type: "save" }
   | { type: "open" }
   | { type: "buildNext" } // (a model that is made a part at a time: the kernel has answered, make the next part, `dec_gear_models`)
-  | { type: "runAction"; id: string; /** the part an item of a gear's icon was clicked for: it is selected first when what is selected is not that gear (`in_864`) */ part?: string }
+  | { type: "runAction"; id: string; /** from a key (`in_2705`): the page runs it as the ring's or the ⋯ list's item of this id is run when it is chosen there, and says what it needs when it cannot be used now */ key?: true; /** the part an item of a gear's icon was clicked for: it is selected first when what is selected is not that gear (`in_864`) */ part?: string }
   /** the button on a refused change: delete the constraints that stopped it and do it (`in_366`) */
   | { type: "overrideRefusal" }
   /** "Move the mated bodies with it" on a move the mates refused (`in_2691` question 18 b, `dec_body_mates`) */

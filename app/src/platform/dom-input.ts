@@ -160,6 +160,9 @@ export function attachInput(el: HTMLElement, bus: InputBus, typing?: () => boole
     // a box of the page keeps its keys: typing always goes to an open box (`in_2696`). Space held for flying, with the crosshair's click in a box (`in_467`), types no spaces into it. (A key let go there is `released`'s, below.)
     if (inBox) { if (down && e.key === " " && hold && game && spaceDown) e.preventDefault(); return; }
     if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "o" || e.key === "g" || e.key === "a" || e.key === "A" || e.key === "d" || e.key === "D")) e.preventDefault(); // save and open are ours, not the browser's; Ctrl + A would select the words on the page (the letters of the axes), which are not things to select (`in_1950`)
+    // Ctrl with a digit that is a key of the app's (the standard views at first, `in_2705`) is not the browser's too. Most browsers keep Ctrl+1 to Ctrl+8 for their tabs and never ask the page: this holds only where
+    // they do ask. A digit no action has is left to the browser (Ctrl+0 puts its zoom back).
+    if ((e.ctrlKey || e.metaKey) && /^Digit[0-9]$/.test(e.code) && Object.values(settings.input.keys).some((l) => l.some((s) => { const parts = s.toLowerCase().split("+"); return parts.includes("mod") && parts[parts.length - 1] === e.code.slice(5); }))) e.preventDefault();
     if (e.key === "Alt") e.preventDefault(); // (Alt pans with a trackpad: let go alone it must not take the browser's menu bar)
     if (e.key === " " || e.key === "Tab" || e.key === "Backspace" || e.key.startsWith("Arrow")) e.preventDefault(); // Space + drag pans, Tab moves between typed fields: the page must not scroll, change focus or go back
     // Space (`dec_game_mode_hold_space`, `in_2696`, `in_2698`). "hold": game mode is on while it is down, and over when it is let go, which gives back the pointer, the window's buttons and the letters. "toggle": pressed and
@@ -175,7 +178,7 @@ export function attachInput(el: HTMLElement, bus: InputBus, typing?: () => boole
     if (down && e.key.startsWith("Arrow") && !e.ctrlKey && !e.metaKey && !e.altKey) { arrows.add(e.key); ticking(); }
     if (e.key === "Alt" && game && down && !freed) { freed = true; if (locked()) document.exitPointerLock(); }
     if (!down) return; // (told on by `released`)
-    bus.emit("input", { kind: "key", key: e.key, down, mods: modsOf(e), t: now() });
+    bus.emit("input", { kind: "key", key: e.key, code: e.code, down, mods: modsOf(e), t: now() });
     if (e.key === "Escape") endGame(); // (after the key is told on: in game mode it ends the mode and is nothing else's)
   };
   // A key let go is told on wherever it is let go: in a box of the page, and under a page or a question that keeps the keys to itself (this listens on the way down to them, so their stopping the key does not hide it).
@@ -184,7 +187,7 @@ export function attachInput(el: HTMLElement, bus: InputBus, typing?: () => boole
     if (e.key === " ") { spaceWas = spaceDown; spaceDown = false; if (settings.input.spaceFly === "hold") endGame(); } // (Space let go: flying is over, `in_2696`)
     if (arrows.delete(e.key)) { lastFly = now(); ticking(); }
     if (e.key === "Alt" && game && freed) { freed = false; takeLock(); }
-    bus.emit("input", { kind: "key", key: e.key, down: false, mods: modsOf(e), t: now() });
+    bus.emit("input", { kind: "key", key: e.key, code: e.code, down: false, mods: modsOf(e), t: now() });
   };
   on<KeyboardEvent>(window, "keyup", released, { capture: true });
   on<KeyboardEvent>(window, "keydown", key(true));

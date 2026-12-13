@@ -65,6 +65,9 @@ export const settings = {
       dimension: ["d"], // (`in_2702`: "Yes lets allow D for dimension when space bar isnt being held down". D is Fly right's too: a flying key acts only in game mode and the other action only outside it, `keymap.ts`)
       ring: ["o"], lookX: ["x"], lookY: ["y"], lookZ: ["z"], // (the ring opens from the keyboard, and the world planes have their letters, `in_2672`)
       flyForward: ["w"], flyBack: ["s"], flyLeft: ["a"], flyRight: ["d"], // (the keys that move the view in game mode, and only there: they begin nothing, and can be set in Settings as the others are, `dec_game_mode_hold_space`, `in_2698`; each may also be the key of one other action, which has it while game mode is off, `in_2702`)
+      // the standard views (`in_2705`, the keys posture the owner approved: Ctrl and Shift with 1 to 7, for everyone): the digit is the key of the top row whatever Shift makes it type; alone it is a typed number. Shift is the pair
+      // that always works: most browsers keep Ctrl+1 to Ctrl+8 for their tabs and do not pass them on (said in Settings, Keyboard)
+      viewFront: ["mod+1", "shift+1"], viewBack: ["mod+2", "shift+2"], viewLeft: ["mod+3", "shift+3"], viewRight: ["mod+4", "shift+4"], viewTop: ["mod+5", "shift+5"], viewBottom: ["mod+6", "shift+6"], viewIsometric: ["mod+7", "shift+7"],
       fitAll: ["home"], lookN: ["n"], // (zoom to fit by the Home key, with no button, and N looks at the selection, `in_2691` questions 25 and 26, `in_2689`, `f360-typed-size-off-screen-no-fit`, `onshape-shortcuts-silent-or-different`)
     } as Record<string, string[]>,
   },
