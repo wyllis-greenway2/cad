@@ -123,7 +123,7 @@ export function lumpAt(shape, at, fits) {
     boxes.forEach((b, k) => { if (!inside(b, at)) return; const v = fits(lumps[k]); if (v !== null && (best === null || v < best.v)) best = { k, v }; });
     if (best) i = best.k;
   }
-  return i < 0 ? null : { lump: lumps[i], rest: lumps.filter((_, k) => k !== i) };
+  return i < 0 ? null : { lump: lumps[i], index: i, rest: lumps.filter((_, k) => k !== i) }; // (`index`: its place in `lumpsOf(shape)`, as a marker's `lump` has it)
 }
 /** The solid of a body by its name (its marker), with the others. */
 export function lumpOf(shape, markers, id) {

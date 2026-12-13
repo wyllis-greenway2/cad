@@ -3263,7 +3263,9 @@ function run(op, ctx, results) {
     if (here && (face || probes.every((p) => lumpAt(from.shape, p)?.lump.hashCode === here.lump.hashCode))) {
       const only = { ...ctx, get: (id, kind) => (id === op.target ? { kind: "solid", shape: here.lump.clone(), markers: [] } : ctx.get(id, kind)) };
       const value = OPS[op.type](op.together ? { ...op, together: undefined } : op, only);
-      if (value.kind === "empty" && here.rest.length) return { kind: "solid", shape: makeCompound(here.rest.map((l) => l.clone())) }; // (the one body is cut away whole: the others stay; they went with it, `in_270`, `in_2689`)
+      // (the one body is cut away whole: the others stay; they went with it, `in_270`, `in_2689`. `gone` is the name of the body that went, so that its marker is not handed on: with it, the one body left took the name of
+      // the body cut away, and of several the first whose box held its old middle did; and the step says that a body went)
+      if (value.kind === "empty" && here.rest.length) { const gone = from.markers.find((m) => m.lump === here.index)?.id; return { kind: "solid", shape: makeCompound(here.rest.map((l) => l.clone())), ...(gone ? { gone } : {}), note: "this cut one body away whole; the other bodies stay" }; }
       return value.kind === "solid" ? { ...value, shape: makeCompound([...here.rest.map((l) => l.clone()), ...lumpsOf(value.shape)]) } : value;
     }
   }
@@ -3328,6 +3330,7 @@ export function compile(graph, quick = false) {
         let prev = value.tf ? moveMarkers(from?.markers ?? [], value.tf) : from?.markers ?? [];
         const extras = (op.others ?? []).map((id) => results.get(id)).filter((r) => r && !r.error && r.value.kind === "solid").map((r) => r.value); // (a join: the bodies of the other chains keep their names and their faces' names)
         if (extras.length) prev = [...prev, ...extras.flatMap((v) => v.markers ?? [])];
+        if (value.gone) prev = prev.filter((m) => m.id !== value.gone); // (the body this step cut away whole: its name goes with it, `in_2689`)
         if (value.first) prev = [...prev.filter((m) => m.id === value.first), ...prev.filter((m) => m.id !== value.first)]; // (the body that stays keeps its name when bodies are combined)
         const tM = performance.now();
         value.markers = trackBodies(prev, value.shape, op.id);
