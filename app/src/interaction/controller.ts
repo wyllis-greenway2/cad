@@ -275,6 +275,10 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     if (was.parts !== now.parts) for (const p of Object.values(now.parts)) { if (p.origin !== "drawn" || !p.sketch || ids.has(`sk:${p.sketch}`)) continue; const b = was.parts[p.ref]; if (b && b !== p && JSON.stringify(b) !== JSON.stringify(p)) ids.add(`sk:${p.sketch}`); }
     if (ids.size && ids.size <= 3) next = { ...next, rowFlash: { ids: [...ids], at: env.now } };
   }
+  // bubbles that are up (the Parts tool's, Intersect's, a Subtract or Intersect step opened again) are about the model as it stood when they were opened: when the place in the history moves under them (a step
+  // gone to in the list, an undo, a redo, anything made meanwhile) they are given up, and nothing is made. An Intersect begun on every body (nothing selected) had no change of selection to give it up by,
+  // and Enter after a jump to an earlier step added it there, naming bodies that may not be there (review of `in_2705`). One opened or made by this very input is not touched.
+  if (next.cut && next.cut === s.cut && next.session.history.cursor !== s.session.history.cursor) next = { ...next, cut: null };
   // a step opened again with its pencil at an earlier point (`in_2006`): when its operation is closed (kept or given up) the model goes back to the end of the history, where it was
   if (next.stepBack && !next.op && !next.cut?.whole?.edit) { // (a Subtract or Intersect opened again has its bubbles up, not an operation, `in_2705`)
     const h = next.session.history;

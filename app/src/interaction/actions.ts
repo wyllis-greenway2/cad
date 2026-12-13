@@ -24,7 +24,7 @@ import { worldRef, formatId } from "../shared/ref.ts";
 import type { MateMode } from "../operation/mates.ts";
 import { featureOf, existingMate, faceMiddle, isFlatMode, mateStatus, isWorldPlane } from "../operation/mates.ts";
 import { ordered } from "./selection.ts";
-import { keptBodies } from "./cut.ts";
+import { keptBodies, resultBody } from "./cut.ts";
 import { impliedMate } from "./implied.ts";
 import { ROWS, REFERENCES_ONLY, same } from "./rows.ts";
 import { stepLabel } from "./panels.ts"; // (a step is named as History names it, not by its id, `in_2689`, `multi-refusal-and-undo-wording`)
@@ -310,14 +310,16 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
         const onlyHere = (st: Scene["steps"][number]): boolean => { const into = scene.cutOf?.[st.id]; return !!into && into.length > 0 && into.every((b) => ids.has(b)); };
         // a body that was kept as the tool of a subtraction or intersection and is deleted leaves the cut it made (the combine drops it, its own steps stay); one that was the body cut loses the combine too (it has nothing to work on)
         // (kept: by the step's `keep` of an older file, every tool; or one by one, as its bubble was turned to plus, the first body of an intersection too, `in_2705`, `keptBodies`)
-        const combines = scene.steps.filter((st) => st.type === "combine" && keptBodies(st).length > 0);
+        // (the body cut is the one the result is named after, `resultBody`: the first of the step, but of an Intersect with bodies kept by name the first that is not kept. Taken as the first always, deleting
+        // the overlap of an Intersect whose first body was kept left the step naming a body that was gone, review of `in_2705`. A step whose kept bodies are all deleted since, `drop`, is looked at too.)
+        const combines = scene.steps.filter((st) => st.type === "combine" && (st.params.mode === "subtract" || st.params.mode === "intersect") && (keptBodies(st).length > 0 || !!st.params.drop));
         const bodyOf = (r: Ref): string => (r.startsWith("b/") ? r.split("/")[1]! : "");
         const dropped = new Map<string, string[]>(); // combine step id -> the tools deleted
         const lostCombines = new Set<string>();
         for (const c of combines) {
-          const names = c.parts.map(bodyOf);
           const kept = keptBodies(c);
-          if (ids.has(names[0]!) && !kept.includes(names[0]!)) lostCombines.add(c.id);
+          const stays = resultBody(c);
+          if (stays && ids.has(stays) && !kept.includes(stays)) lostCombines.add(c.id);
           else { const gone2 = kept.filter((n) => ids.has(n)); if (gone2.length) dropped.set(c.id, gone2); }
         }
         // a part a region combine made has no step of its own: it is taken out of the combine (`in_1320`: it could not be deleted)

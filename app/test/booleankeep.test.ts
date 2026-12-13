@@ -14,7 +14,7 @@ import type { AppState } from "../src/interaction/controller.ts";
 import { homeCamera, lookStraight, projector } from "../src/interaction/camera.ts";
 import { frameOf } from "../src/interaction/frame.ts";
 import { optionsOf } from "../src/interaction/options.ts";
-import { askedBodies, cutParts, cutStep, keptBodies, reopenBooleanStep, startBoolean, startCut } from "../src/interaction/cut.ts";
+import { askedBodies, cutParts, cutStep, keptBodies, reopenBooleanStep, resultBody, startBoolean, startCut } from "../src/interaction/cut.ts";
 import type { Vec3 } from "../src/math/vec.ts";
 
 await kernel.init();
@@ -175,7 +175,7 @@ test("[in_2705] Subtract shows a bubble on each cutter while the cutters are cho
 
   const plain = enter(st);
   assert.deepEqual(lastStep(plain.session).params, { mode: "subtract", targets: 2 });
-  assert.deepEqual(volumes(plain.session), { x_s_100: 3700, x_s_101: 3700 });
+  assert.deepEqual(volumes(plain.session), { x_s_100: 3400, x_s_101: 3400 });
 
   const plus = toggle(st, 4);
   assert.deepEqual(plus.awaiting?.kept, [BAR]);
@@ -186,7 +186,7 @@ test("[in_2705] Subtract shows a bubble on each cutter while the cutters are cho
   assert.equal(kept.awaiting, null);
   assert.deepEqual(kept.session.outcome.errors, {});
   assert.deepEqual(lastStep(kept.session).params, { mode: "subtract", targets: 2, kept: "x_s_102" });
-  assert.deepEqual(volumes(kept.session), { x_s_100: 3700, x_s_101: 3700, x_s_102: 1800 }, "both blocks are cut and the bar is still there, whole");
+  assert.deepEqual(volumes(kept.session), { x_s_100: 3400, x_s_101: 3400, x_s_102: 1800 }, "both blocks are cut and the bar is still there, whole");
   const undone = reduce(kept, { type: "undo" }, env);
   assert.deepEqual(volumes(undone.session), { x_s_100: 4000, x_s_101: 4000, x_s_102: 1800 });
 });
@@ -209,10 +209,10 @@ test("[in_2705] the step opened again by its pencil shows its bubbles as they we
   const changed = enter(toggle(open, 4));
   assert.equal(changed.cut, null);
   assert.equal(scene(changed.session).steps.find((x) => x.id === id)!.params.kept, "");
-  assert.deepEqual(volumes(changed.session), { x_s_100: 3700, x_s_101: 3700 }, "the bar is used up now");
+  assert.deepEqual(volumes(changed.session), { x_s_100: 3400, x_s_101: 3400 }, "the bar is used up now");
   const undone = reduce(changed, { type: "undo" }, env);
   assert.equal(scene(undone.session).steps.find((x) => x.id === id)!.params.kept, "x_s_102");
-  assert.deepEqual(volumes(undone.session), { x_s_100: 3700, x_s_101: 3700, x_s_102: 1800 });
+  assert.deepEqual(volumes(undone.session), { x_s_100: 3400, x_s_101: 3400, x_s_102: 1800 });
 
   const left = reduce(toggle(open, 4), { type: "escape" }, env);
   assert.equal(left.cut, null);
@@ -239,4 +239,72 @@ test("[in_2705] deleting a body that was kept leaves what the step made of it, f
   assert.deepEqual(after.outcome.errors, {});
   assert.equal(scene(after).steps.find((x) => x.id === "s_200")!.params.drop, "x_s_100");
   assert.deepEqual(volumes(after), { x_s_101: 4000, x_s_102: 600 }, "the block is gone; what it shared with the bar stays, under the name it had");
+});
+
+// ---- after review of `in_2705` ----
+
+test("[in_2705] the body a step's result is named after: the first, but of an Intersect that keeps bodies by name the first that is not kept; none when all are kept", () => {
+  const step = (params: Record<string, number | string>, parts: Ref[] = [A, B, BAR]) => ({ parts, params });
+  assert.equal(resultBody(step({ mode: "subtract", kept: "x_s_102" })), "x_s_100");
+  assert.equal(resultBody(step({ mode: "intersect" })), "x_s_100");
+  assert.equal(resultBody(step({ mode: "intersect", keep: 1 })), "x_s_100", "an older file: the first always");
+  assert.equal(resultBody(step({ mode: "intersect", kept: "x_s_100" })), "x_s_101");
+  assert.equal(resultBody(step({ mode: "intersect", kept: "x_s_100", drop: "x_s_100" })), "x_s_101", "a kept body deleted since does not rename what is left");
+  assert.equal(resultBody(step({ mode: "intersect", kept: "x_s_100,x_s_101,x_s_102" })), null);
+});
+
+test("[in_2705] deleting what an Intersect made, when its first body was kept: the step goes with it and the kept body stays whole (the overlap has the second body's name)", () => {
+  const made = run(three(), { type: "addStep", step: { id: "s_200", type: "combine", parts: [A, BAR], params: { mode: "intersect", kept: "x_s_100" } } } as never);
+  assert.deepEqual(volumes(made), { x_s_100: 4000, x_s_101: 4000, x_s_102: 600 });
+  const after = reduce(start(made, [BAR]), { type: "runAction", id: "delete" }, env).session;
+  assert.deepEqual(after.outcome.errors, {}, "no step is left naming a body that is gone");
+  assert.equal(scene(after).steps.some((x) => x.id === "s_200"), false, "the Intersect has nothing to work on: it goes");
+  assert.equal(scene(after).steps.some((x) => x.id === "s_102"), false, "and so does the step that made the bar");
+  assert.deepEqual(volumes(after), { x_s_100: 4000, x_s_101: 4000 });
+});
+
+test("[in_2705] undo while the bubbles are up puts them away and undoes nothing; on a step opened again it is Esc and the model is back at the end; Redo there is asked to wait", () => {
+  const asked = reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:intersect" }, env);
+  const put = reduce(asked, { type: "undo" }, env);
+  assert.equal(put.cut, null);
+  assert.equal(scene(put.session).steps.length, 3, "the step before is not undone");
+  assert.equal(put.session.history.cursor, asked.session.history.cursor);
+
+  const made = enter(toggle(subtracting(), 4));
+  const id = lastStep(made.session).id;
+  const open = reduce(made, { type: "stepEdit", id }, env);
+  assert.equal(open.cut?.whole?.edit, id);
+  const redo = reduce(open, { type: "redo" }, env);
+  assert.equal(redo.cut, open.cut, "Redo does not move the model on under the bubbles");
+  assert.match(redo.session.message ?? "", /^Subtract: apply it \(Enter\) or leave it \(Esc\) before Redo/);
+  const back = reduce(toggle(open, 4), { type: "undo" }, env);
+  assert.equal(back.cut, null);
+  assert.equal(back.stepBack, false);
+  assert.equal(back.session.history.commands.length, made.session.history.commands.length, "nothing is undone");
+  assert.equal(back.session.history.cursor, back.session.history.commands.length, "the model is at the end of the history again");
+  assert.equal(scene(back.session).steps.find((x) => x.id === id)!.params.kept, "x_s_102", "the step is as it was");
+  assert.deepEqual(volumes(back.session), { x_s_100: 3400, x_s_101: 3400, x_s_102: 1800 });
+});
+
+test("[in_2705] Intersect begun on every body (nothing selected) is given up when a step is gone to in History: Enter then makes nothing there", () => {
+  const asked = reduce(start(three()), { type: "runAction", id: "combine:intersect" }, env);
+  assert.deepEqual(asked.cut?.bodies, [A, B, BAR]);
+  const gone = reduce(asked, { type: "stepGo", id: "s_100" }, env);
+  assert.ok(gone.session.history.cursor < asked.session.history.cursor, "the model is shown as it was after the first block");
+  assert.equal(gone.cut, null, "the bubbles were about the model as it stood");
+  assert.equal(frameOf(gone, env).cut, null);
+  const after = enter(gone);
+  assert.equal(after.session.history.commands.length, asked.session.history.commands.length, "nothing is added");
+  // the Parts tool's bubbles go the same way
+  const parts = reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:parts" }, env);
+  assert.ok(parts.cut && !parts.cut.whole);
+  assert.equal(reduce(parts, { type: "stepGo", id: "s_100" }, env).cut, null);
+});
+
+test("[in_2705] the check and cross chip carries the tool's own icon and name while its bubbles are up, not the Parts tool's", () => {
+  const asked = reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:intersect" }, env);
+  assert.deepEqual(frameOf(asked, env).confirm, { kind: "intersect", label: "Intersect" });
+  const made = enter(toggle(subtracting(), 4));
+  const open = reduce(made, { type: "stepEdit", id: lastStep(made.session).id }, env);
+  assert.deepEqual(frameOf(open, env).confirm, { kind: "subtract", label: "Subtract" });
 });

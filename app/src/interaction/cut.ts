@@ -69,6 +69,17 @@ export function keptBodies(st: Pick<Step, "parts" | "params">): string[] {
   return names.filter((n, i) => !!n && !dropped.has(n) && ((old && i >= targets) || (listed.has(n) && askedBodies(mode, names.length, targets).includes(i))));
 }
 
+/**
+ * The body a Subtract or an Intersect step leaves its result under, by the name the step gives it, as the engine names it (`combine` in `interpreter.mjs`, `stays`): the first body of the step, but for an
+ * Intersect that keeps bodies by name (`kept`) the first body that is not kept, since a kept body goes on under its own name (a body kept and deleted since, `drop`, still counts as kept here: a deletion
+ * does not rename what is left). Null when every body of an Intersect is kept: the overlap is then a new body, named by the step itself (`x_<step>`).
+ */
+export function resultBody(st: Pick<Step, "parts" | "params">): string | null {
+  const names = st.parts.map(nameOf);
+  const listed = Number(st.params.keep) === 1 ? [] : String(st.params.kept ?? "").split(",").filter(Boolean);
+  return st.params.mode === "intersect" && listed.length ? names.find((n) => !!n && !listed.includes(n)) ?? null : names[0] || null;
+}
+
 /** The parts the bodies make (the ones whose boxes can meet: the kernel says if one is really empty), where to put the control of each, and whether it is kept. */
 export function cutParts(sc: Scene, cut: CutState): CutPart[] {
   if (cut.whole) {

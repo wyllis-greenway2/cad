@@ -81,6 +81,7 @@ import { BODY_OBJECT } from "../engine.ts";
 import { setLineLength } from "../lengths.ts";
 import { withSession, animateTo, planeView } from "./state.ts";
 import { turnToPlane, onSectionSketchPlane, sectionToSketchOn } from "./section.ts";
+import { BOOLEAN_LABEL } from "../cut.ts";
 import { doSimilar, doSameSurface, doSelectAll, doSelectBodies, doGroup, doUngroup, doCutBegin, doCombine, startSubtract, advanceSubtract, startAlign, applyCut, reopenBoolean, startProject, projectChoice } from "./select.ts";
 import { PROJECT_ID } from "../project.ts";
 import { TEXT_ID, TEXT_EDIT_ID, TEXT_WORDS } from "../texttool.ts";
@@ -1329,6 +1330,9 @@ export const doUndo = (s: AppState): AppState => {
   // a tool that waits for what to click (Subtract, Align, an operation waiting for its part) has made nothing yet: the first undo puts it away, as Esc does. It undid the step before, a lock, with the tool's prompt still up
   // (`in_2689`, `multi-mate-bubble-steals-clicks-on-the-part`)
   if ((s.awaiting || s.picking) && !s.op && !s.tool) return doEscape(s);
+  // Subtract or Intersect asking which bodies to keep (`in_2705`, after review): its bubbles are an open edit as well. On a new Intersect nothing is made yet, so the first undo puts it away, as it does Subtract's
+  // prompt; on a step opened again by its pencil it is Esc, and the model goes back to the end of the history. It undid the step before with the bubbles still up, and left the model rolled back.
+  if (s.cut?.whole && !s.op && !s.tool) { const left: AppState = { ...s, menu: null, cut: null, session: { ...s.session, message: null } }; return s.cut.whole.edit ? doStepEnd(left) : left; }
   // an operation that is open and has made nothing yet (an arrow was dragged, nothing was applied, or it was refused) is not on the history: the first undo puts it away, it does not undo the step before (`in_229`)
   if (s.op && !s.op.made && !s.op.auto) return { ...s, menu: null, op: null, drag: null, gizmoHover: null, session: { ...s.session, message: null, conflict: null } };
   // a figure half drawn (its first point is placed): the first undo takes that point back, not the figure that was finished before it, `sketch-undo-mid-figure`
@@ -1337,7 +1341,8 @@ export const doUndo = (s: AppState): AppState => {
   if (s.sketchOn?.from !== undefined && s.session.history.cursor <= s.sketchOn.from) return { ...s, menu: null, session: { ...s.session, message: "nothing more to undo in this sketch: leave it (Esc) to undo what came before" } };
   return settle({ ...withSession(s, undoUser(s.session)), menu: null, op: s.op?.made ? null : s.op }, undoUser);
 };
-export const doRedo = (s: AppState): AppState => s.repeat ? { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } } : settle({ ...withSession(s, redoUser(s.session)), menu: null, op: s.op?.made ? null : s.op }, redoUser);
+// (a Subtract or Intersect step opened again by its pencil stands at the step it changes: Redo would move the model on under its bubbles, so it is asked to be applied or left first, as a repeat is, `in_2705` after review)
+export const doRedo = (s: AppState): AppState => s.cut?.whole?.edit ? { ...s, menu: null, session: { ...s.session, message: `${BOOLEAN_LABEL[s.cut.whole.mode]}: apply it (Enter) or leave it (Esc) before Redo` } } : s.repeat ? { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } } : settle({ ...withSession(s, redoUser(s.session)), menu: null, op: s.op?.made ? null : s.op }, redoUser);
 
 /** A constraint shown on a selected part: open or close it, delete it, lock or unlock its number, give it a new number, or lock the measure of the selection. */
 /** The value of a name or a formula of named parameters as the model has them now, or why it has none (a name nobody gave, a mistake): for the box of a dimension's bubble, which says it where it is typed (`in_2691` question 12 a). */
