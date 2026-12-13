@@ -34,6 +34,10 @@ export interface BlockGrid {
   at?: [number, number];
 }
 
+/** What names the same field on every sheet (`in_2746`): the name without its white space and in lower case, so "Drawn by", "drawn  by" and "DRAWNBY" are one field. */
+export const fieldKey = (name: string): string => name.replace(/\s+/g, "").toLowerCase();
+/** The app's own icon of each thing a cell can show (the type of its data). */
+export const KIND_ICON: Record<CellKind, string> = { text: "text", scale: "scale", sheet: "note", units: "dimension", projection: "project" };
 export const MIN_CELL_MM = 8, MIN_ROW_MM = 6, MAX_ROW_MM = 40, MIN_BLOCK_MM = 60;
 
 const C = (id: string, name: string, w: number, o: Partial<BlockCell> = {}): BlockCell => ({ id, name, value: "", w, ...o });

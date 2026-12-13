@@ -39,11 +39,11 @@ import { createViewPicker } from "./ui/viewpicker.ts";
 import type { Preview } from "./ui/viewpicker.ts";
 import { createDrawingBox } from "./ui/drawingbox.ts";
 import { createDrawingStage } from "./ui/drawingstage.ts";
-import { askPreviews, cellValueCommand, gridAct, sheetFrom, applyAction, askViews, modelStamp, defaultChoices, emptyDrawingCommand, fillViews, drawingFile, drawingNamed, drawingPicture, drawingsOf, makeDrawing, drawingExportDialog, exportDrawings, sheetSize, viewGroup } from "./interaction/drawings.ts";
+import { askPreviews, cellValueCommand, gridAct, linkCommand, sheetsWithField, sheetFrom, applyAction, askViews, modelStamp, defaultChoices, emptyDrawingCommand, fillViews, drawingFile, drawingNamed, drawingPicture, drawingsOf, makeDrawing, drawingExportDialog, exportDrawings, sheetSize, viewGroup } from "./interaction/drawings.ts";
 import type { Drawing, DrawingAction, ViewPieces, ViewDir } from "./interaction/drawings.ts";
 import { VIEW_DIRS } from "./interaction/drawings.ts";
 import type { GridAction } from "./interaction/drawings.ts";
-import { CELL_KINDS, dragGrid, findCell } from "./operation/titlegrid.ts";
+import { CELL_KINDS, dragGrid, fieldKey, findCell } from "./operation/titlegrid.ts";
 import type { BlockGrid } from "./operation/titlegrid.ts";
 import { borderBox, gridOf } from "./operation/drawing.ts";
 import { ok } from "./shared/result.ts";
@@ -122,6 +122,8 @@ import type { ToolpathView } from "./interaction/toolpathview.ts";
 import { createToolChip } from "./ui/toolchip.ts";
 import { createToolCursor } from "./ui/toolcursor.ts";
 import { createPagesBar } from "./ui/pagesbar.ts";
+import { createFieldNote } from "./ui/fieldnote.ts";
+import { iconSvg } from "./ui/icons.ts";
 import { createNotices } from "./ui/notices.ts";
 import type { Notice } from "./interaction/notice.ts";
 import { createBackup } from "./platform/backup.ts";
@@ -668,7 +670,7 @@ async function exportDialogFlow() {
  */
 const viewKept = new Map<string, ViewPieces>();
 const viewStamp = { graph: "" };
-const dctx = { open: false, fitAfter: false, id: null as string | null, selected: null as string | null, lines: {} as Record<string, ViewPieces>, asking: false, error: null as string | null, token: 0, tool: null as MeasureTool | null, draft: null as DimDraft | null, note: null as NoteDraft | null, hover: null as Picked | null, cursor: null as [number, number] | null, shift: false, dim: null as string | null, drag: null as { id: string; at: [number, number] } | null, why: new Map<string, string>(), sceneSeen: null as unknown, panel: true, stale: false, /** the window of a drawing has two layers: the open drawing, and the list of drawings one step back (`in_2727`) */ level: "sheet" as "sheet" | "list", /** the title block's grid as it is while an edge or the block is dragged (`dec_title_block_grid`) */ gridDraft: null as BlockGrid | null, gridStart: null as BlockGrid | null };
+const dctx = { open: false, fitAfter: false, id: null as string | null, selected: null as string | null, lines: {} as Record<string, ViewPieces>, asking: false, error: null as string | null, token: 0, tool: null as MeasureTool | null, draft: null as DimDraft | null, note: null as NoteDraft | null, hover: null as Picked | null, cursor: null as [number, number] | null, shift: false, dim: null as string | null, drag: null as { id: string; at: [number, number] } | null, why: new Map<string, string>(), sceneSeen: null as unknown, panel: true, stale: false, /** the window of a drawing has two layers: the open drawing, and the list of drawings one step back (`in_2727`) */ level: "sheet" as "sheet" | "list", /** the title block's grid as it is while an edge or the block is dragged (`dec_title_block_grid`) */ gridDraft: null as BlockGrid | null, gridStart: null as BlockGrid | null, /** the field whose link icon flashes after a linked field was typed */ flash: "" };
 const dscene = () => scene(state.session);
 const dnow = (): Drawing | null => drawingNamed(dscene(), dctx.id);
 const dsheetNo = (): [number, number] => { const all = drawingsOf(dscene()); return [Math.max(1, all.findIndex((x) => x.id === dctx.id) + 1), Math.max(1, all.length)]; };
@@ -685,7 +687,7 @@ function drawingRender(): void {
   if (!dctx.note) drawingStage.capture(false); // (the hidden box that takes the words of a note, only while one is being set)
   const shown = d && dctx.gridDraft ? { ...d, grid: dctx.gridDraft } : d; // (an edge of the title block being dragged shows as it will be)
   const overlay = d ? dimOverlay(d, dctx.lines, { selected: dctx.dim, draft: dctx.draft, hover: dctx.hover, cursor: dctx.cursor, shift: dctx.shift, drag: dctx.drag, tool: dctx.tool, note: dctx.note }) : "";
-  drawingStage.show(shown ? drawingPicture(shown, dctx.lines, { selected: dctx.selected, sheetNo: dsheetNo(), asking: dctx.asking, overlay }) : null, d ? sheetSize(d) : [297, 210], d ? `${d.id}|${d.size}|${d.portrait}` : "", (id) => (d ? viewGroup(d, id) : { id, family: [] }), dctx.tool === "note" ? "crosshair" : dctx.hover ? "crosshair" : "", d ? null : "No drawing here. Make one with New drawing… in the panel, or from the ring of the right click.");
+  drawingStage.show(shown ? drawingPicture(shown, dctx.lines, { selected: dctx.selected, sheetNo: dsheetNo(), asking: dctx.asking, overlay, icon: iconSvg, ...(dctx.flash ? { flash: dctx.flash } : {}) }) : null, d ? sheetSize(d) : [297, 210], d ? `${d.id}|${d.size}|${d.portrait}` : "", (id) => (d ? viewGroup(d, id) : { id, family: [] }), dctx.tool === "note" ? "crosshair" : dctx.hover ? "crosshair" : "", d ? null : "No drawing here. Make one with New drawing… in the panel, or from the ring of the right click.");
   drawingStage.stale(dctx.stale);
   pagesBar.update(all.length ? { pages: all.map((x) => ({ id: x.id, name: x.name })), current: dctx.id } : null);
   drawingBox.update(dctx.panel ? drawingPanel(all, d, dctx.selected, { error: dctx.error, level: dctx.level }) : null);
@@ -799,6 +801,7 @@ function drawingLeave(): void {
   ring.hide();
   drawingStage.hide();
   pagesBar.update(null);
+  fieldNote.hide();
   drawingBox.update(null);
   learn.suspend(false);
   dirty = true;
@@ -866,6 +869,7 @@ function drawingDelete(id: string): void {
 /** The pages of the project in the bottom bar while a sheet is open (`in_2745`): a tab for each sheet, arrows, and a plus that adds a page like the open one. */
 function drawingOpen(id: string): void { if (id === dctx.id) return; dctx.id = id; dctx.selected = null; dctx.dim = null; dctx.draft = null; dctx.note = null; dctx.level = "sheet"; drawingRefresh(); }
 function drawingPage(delta: number): void { const all = drawingsOf(dscene()), at = all.findIndex((x) => x.id === dctx.id), to = all[at + delta]; if (to) drawingOpen(to.id); else say(delta < 0 ? "this is the first page" : "this is the last page"); }
+const fieldNote = createFieldNote(document.getElementById("bottombar")!);
 const pagesBar = createPagesBar(document.getElementById("bottombar")!, {
   open: (id) => drawingOpen(id),
   step: (delta) => drawingPage(delta),
@@ -924,6 +928,7 @@ const drawingStage = createDrawingStage(document.body, {
     drawingRender();
   },
   act: (a) => drawingGridAct(a),
+  toggleLink: (id) => { const d = dnow(), f = d ? findCell(gridOf(d), id) : null; if (f) drawingLink(id, !f.cell.shared); },
   gridDrag: (handle, dx, dy, done) => {
     const d = dnow();
     if (!d) return;
@@ -974,6 +979,15 @@ function stepHistory(which: "undo" | "redo"): void {
   dispatch({ type: which });
   if (dctx.open) drawingSceneChanged();
 }
+/** A field linked or unlinked on every sheet (`in_2746`): the cells with its name (white space and case do not count) take it up together, or stop; the strip says which and offers the other. */
+function drawingLink(cellId: string, on: boolean): void {
+  const d = dnow(), cell = d ? findCell(gridOf(d), cellId)?.cell : null, cmd = d ? linkCommand(d, cellId, on) : null;
+  if (!d || !cell || !cmd) return;
+  const next = run(state.session, cmd);
+  if (next.message) { say(next.message); return; }
+  state = { ...state, session: next }; dirty = true; drawingRefresh();
+  fieldNote.show(`All sheets with field name "${cell.name}" will update ${on ? "together" : "independently"}`, { label: on ? "Break link" : "Link matching field names", run: () => drawingLink(cellId, !on) });
+}
 /** A tool of the title block pressed on the sheet (`in_2744`): `trash:id`, `shared:id`, `kind:id`, `addcell:id` (after it), `addrow:index:above|below`. */
 function drawingGridAct(act: string): void {
   const d = dnow();
@@ -989,13 +1003,20 @@ function drawingGridAct(act: string): void {
 function drawingFieldChange(id: string, value: string | boolean): void {
   const d = dnow();
   if (id.startsWith("cell:") && d) { // (a cell of the title block typed on the sheet: the project's on every sheet, else this sheet's)
-    const cmd = cellValueCommand(d, id.slice(5), String(value));
-    if (!cmd) return;
+    const cellId = id.slice(5), cell = findCell(gridOf(d), cellId)?.cell, text = String(value);
+    const cmd = cellValueCommand(d, cellId, text);
+    if (!cmd || !cell) return;
     const next = run(state.session, cmd);
-    if (next.message) say(next.message); else { state = { ...state, session: next }; dirty = true; drawingRefresh(); }
+    if (next.message) { say(next.message); return; }
+    state = { ...state, session: next }; dirty = true; drawingRefresh();
+    const shown = text ? `"${text}"` : "empty";
+    if (cell.shared) { // (a linked field: every sheet with the name took it; the link icon flashes and the strip offers to break the link, `in_2746`)
+      dctx.flash = fieldKey(cell.name); drawingRender(); setTimeout(() => { dctx.flash = ""; }, 1600);
+      fieldNote.show(`Field "${cell.name}" on all ${sheetsWithField(drawingsOf(dscene()), cell.name)} sheets updated to ${shown}`, { label: "Break link", run: () => drawingLink(cellId, false) });
+    } else fieldNote.show(`Field "${cell.name}" updated to ${shown} in this cell only`, { label: "Link matching field names", run: () => drawingLink(cellId, true) });
     return;
   }
-  if (id.startsWith("name:") && d) { drawingGrid({ kind: "cell", id: id.slice(5), patch: { name: String(value).trim() || "Field" } }); return; } // (the name of a cell clicked on the sheet)
+  if (id.startsWith("name:") && d) { drawingGrid({ kind: "cell", id: id.slice(5), patch: { name: String(value).trim() || "Field" } }); const nm = String(value).trim(); if (nm && sheetsWithField(drawingsOf(dscene()), nm) > 1) fieldNote.show(`Field renamed to "${nm}": other sheets have a field of that name`, { label: "Link matching field names", run: () => drawingLink(id.slice(5), true) }); return; } // (the name of a cell clicked on the sheet)
   if (d) drawingKeep(panelChange(dscene(), d, dctx.selected, id, value, dctx.lines));
 }
 const drawingBox = createDrawingBox(document.body, {

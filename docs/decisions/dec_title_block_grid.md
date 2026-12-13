@@ -3,7 +3,7 @@ id: dec_title_block_grid
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2741, in_2742
+human_input: in_2741, in_2742, in_2744, in_2746
 date: 2026-12-13
 depends_on:
   - dec_drawings: the title block is a part of a drawing's sheet; this would replace its fixed boxes
@@ -32,3 +32,10 @@ A list of layouts is a menu that is never long enough and cannot be edited; a gr
 - **On the sheet, directly (`in_2744`, which replaces the panel's build mode):** no switch and no menu. A **cell lit by the pointer** shows its tools in its top right corner (as many as fit): the **trash** (deletes the cell; the last cell of a row takes the row with it), the **grip** (drags the whole block), **∀** (typed once, the same on every sheet, or this sheet's) and **ƒ** (what the cell shows, stepping through typed, scale, sheet n / m, units, projection). A click on the **name** (the strip at the top of the cell) changes it; a click on the **value** types in it; a **press and drag on any cell moves the whole block**. An **edge lit** shows a **plus**: on the edge between two cells and at the end of a row it adds a cell, on a row's top edge and under the block it adds a row. Edges are also dragged: between cells to trade widths, a row's top edge to change its height, the block's left edge to change its width; the block snaps back to the corner when let go near it. Every change is one step; a drag shows as it goes. The panel keeps only **Block to the corner** and **Standard block**.
 - **Export:** SVG, PDF and DXF draw the block from the same cells (`blockCells`); label and text shrink to fit a narrow cell.
 - **Not built, still open:** a template (the block saved as the project's or the user's default), a cell that spans rows, a cell holding a number with units, the projection symbol. A block put elsewhere reserves no room for the views.
+
+## Update (`in_2746`; typecheck only, nothing run): the tools and the links
+- **The tools of a lit cell**, all icons of the app's own set (`ui/icons.ts`, passed to `sheetSvg` as `icon`; a file has none of them): a **plus** at the right edge (adds a cell after it) and at the bottom edge (adds a row below), a **trash** at the left edge, and the **data type** at the top (its icon is the kind's: text, scale, note for sheet n / m, dimension for units, project for the projection angle; a press steps to the next kind). Nothing is added above or to the left: add after the one before. The ∀ and ƒ glyphs are gone. The one icon the set lacks is a plain plus: it is the set's cross turned 45 degrees.
+- **One grab handle for the whole block** (the set's move icon) shows above its top left corner whenever the pointer is over any part of the block; a press and drag on any cell still moves the block.
+- **Links are by the field's name** (`fieldKey`: white space taken out, lower case; "Drawn by" and "drawnby" are one field). A field is linked or not on every sheet at once (`linkBlock`: every typed cell of that key on every sheet). Typing in a linked cell sets every cell of that key (`shareBlock`, keyed by `fieldKey`). Linking makes all of them say what the cell pressed says. Renaming a cell to another key leaves the link. A computed cell has no link.
+- **In the name box** (a click on a cell's name) an icon (link or unlink) links the field or breaks the link at once.
+- **The strip in the bottom bar** (`ui/fieldnote.ts`) says what happened and offers the next step: after typing in a linked field, `Field "X" on all N sheets updated to "v"` with **Break link** (and the link icon in that name flashes); in an unlinked one, `Field "X" updated to "v" in this cell only` with **Link matching field names**; after linking or unlinking, `All sheets with field name "X" will update together / independently` with the other button. It goes after 14 seconds.

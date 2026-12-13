@@ -3,6 +3,7 @@
 // sheet (for what a tool snaps to) and a click for a tool. The wheel zooms and a drag on the paper pans.
 import { C, LAYER, RADIUS, SHEET, SHEET_SHADOW, lineOf } from "../shared/style.ts";
 import { textButton } from "./look.ts";
+import { iconSvg } from "./icons.ts";
 
 export interface DrawingStageHandlers {
   /** a view was pressed (null: the paper) */
@@ -28,6 +29,8 @@ export interface DrawingStageHandlers {
   editMark(id: string): void;
   /** a tool of the title block was pressed (its trash, plus and the rest, `in_2744`): the words say which */
   act(what: string): void;
+  /** the link icon of a field's name box was pressed: the field is linked on every sheet or not (`in_2746`) */
+  toggleLink(cell: string): void;
   /** a handle of the title block was dragged by this much (sheet millimetres, y up) from where it was taken; `done`: it was let go */
   gridDrag(handle: string, dx: number, dy: number, done: boolean): void;
   /** a box of the title block was typed in */
@@ -113,17 +116,18 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   root.addEventListener("mousedown", (e) => { if (cap) e.preventDefault(); }); // (a click on the sheet keeps the keys with the hidden box)
   let editor: { finish(keep: boolean): void } | null = null;
   /** A text box where it is wanted, over the sheet: Enter or leaving it keeps what is typed (`done` gets it), Esc leaves it as it was (`done` gets null). */
-  const openEditor = (r: { left: number; top: number; width: number; height: number }, initial: string, hint: string, done: (text: string | null) => void, caretAtEnd = false): void => {
+  const openEditor = (r: { left: number; top: number; width: number; height: number }, initial: string, hint: string, done: (text: string | null) => void, caretAtEnd = false, extras: HTMLElement[] = []): void => {
     editor?.finish(false);
     const input = document.createElement("input");
     input.type = "text"; input.value = initial; input.placeholder = hint;
     input.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;box-sizing:border-box;padding:0 ${Math.max(3, r.height * 0.1)}px;border:${lineOf(C.teal, "bold")};border-radius:${RADIUS.numberBox};background:${SHEET.paper};color:${SHEET.ink};font:${Math.max(11, r.height * 0.42)}px ${SHEET.face};z-index:${LAYER.drawings};outline:none`;
     let finished = false;
-    const finish = (keep: boolean): void => { if (finished) return; finished = true; editor = null; const v = input.value; input.remove(); done(keep && v !== initial ? v : null); };
+    const finish = (keep: boolean): void => { if (finished) return; finished = true; editor = null; const v = input.value; input.remove(); extras.forEach((x) => x.remove()); done(keep && v !== initial ? v : null); };
     input.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Enter") finish(true); else if (k.key === "Escape") finish(false); });
     input.addEventListener("blur", () => finish(true));
     input.addEventListener("pointerdown", (k) => k.stopPropagation());
     root.appendChild(input);
+    extras.forEach((x) => root.appendChild(x));
     editor = { finish };
     input.focus(); if (caretAtEnd) input.setSelectionRange(input.value.length, input.value.length); else input.select();
   };
@@ -131,7 +135,22 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   const edit = (el: Element): void => {
     const id = el.getAttribute("data-field")!;
     const r = el.getBoundingClientRect(), name = id.startsWith("name:"); // (a name is a thin strip: its box is made big enough to type in)
-    openEditor(name ? { left: r.left, top: r.top - 2, width: Math.max(r.width, 140), height: Math.max(r.height, 26) } : r, el.getAttribute("data-raw") ?? "", el.getAttribute("data-hint") ?? "", (text) => { if (text !== null) h.field(id, text); });
+    const box = name ? { left: r.left, top: r.top - 2, width: Math.max(r.width, 140), height: Math.max(r.height, 26) } : r;
+    const linked = el.getAttribute("data-linked");
+    const extras: HTMLElement[] = [];
+    if (name && linked !== null) { // (a field's name has the icon that links it on every sheet, `in_2746`)
+      const b = document.createElement("button");
+      let on = linked === "1";
+      const look = (): void => { b.innerHTML = iconSvg(on ? "link" : "unlink"); b.title = on ? "Linked on every sheet with this field name: press to break the link" : "This sheet's own: press to link every field with this name on every sheet"; b.style.background = on ? C.tealWash : C.paper; b.style.color = on ? C.tealInk : C.ink; };
+      b.type = "button";
+      b.style.cssText = `position:fixed;left:${box.left + box.width + 6}px;top:${box.top}px;width:${box.height}px;height:${box.height}px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:${lineOf(C.line)};border-radius:${RADIUS.circle};padding:0;cursor:pointer;z-index:${LAYER.drawings}`;
+      look();
+      b.addEventListener("mousedown", (k) => k.preventDefault()); // (the box keeps the keys)
+      b.addEventListener("pointerdown", (k) => k.stopPropagation());
+      b.addEventListener("click", () => { on = !on; look(); h.toggleLink(id.slice(5)); });
+      extras.push(b);
+    }
+    openEditor(box, el.getAttribute("data-raw") ?? "", el.getAttribute("data-hint") ?? "", (text) => { if (text !== null) h.field(id, text); }, false, extras);
   };
   let drag: { kind: "grid"; handle: string; from: [number, number]; /** pressed on a cell: a click types in it, a drag moves the block */ pending: string | null } | { kind: "dim"; id: string; moved: boolean; /** it was the one selected already: a click without a drag types into it (a note) */ again: boolean } | { kind: "pan"; x: number; y: number; box: NonNullable<typeof box> } | { kind: "view"; id: string; family: string[]; from: [number, number]; moved: boolean; slide?: [number, number]; by: number } | null = null;
   let pickedDim: string | null = null; // (the mark that was selected by the last press: pressed again without a drag, a note is typed into, `in_2743`)
@@ -237,7 +256,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       note.textContent = message ?? "";
       note.style.display = message ? "flex" : "none";
       if (key !== fitKey) editor?.finish(false); // (a box being typed in stays while the sheet is drawn again for something else; another sheet puts it away)
-      root.querySelectorAll("svg").forEach((n) => n.remove());
+      root.querySelectorAll(":scope > svg").forEach((n) => n.remove());
       svg = null;
       sheetH = size[1];
       sheetW = size[0];
@@ -263,6 +282,6 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     stale(on: boolean): void { bar.style.display = on ? "block" : "none"; },
     /** Show the whole sheet in the window. */
     fit(size: [number, number]): void { fit(size[0], size[1]); },
-    hide(): void { capture(false); editor?.finish(false); root.style.display = "none"; root.querySelectorAll("svg").forEach((n) => n.remove()); svg = null; drag = null; },
+    hide(): void { capture(false); editor?.finish(false); root.style.display = "none"; root.querySelectorAll(":scope > svg").forEach((n) => n.remove()); svg = null; drag = null; },
   };
 }

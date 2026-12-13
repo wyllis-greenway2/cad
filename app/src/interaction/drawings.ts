@@ -7,7 +7,7 @@ import { ok, err } from "../shared/result.ts";
 import { formatId } from "../shared/ref.ts";
 import type { DimRef, Drawing, DrawingView, ProjectionAngle, SheetSize, TitleBlock, ViewDir, ViewPieces } from "../operation/drawing.ts";
 import { EMPTY_BLOCK, SHEET_SIZES, gridOf, borderBox, arrange, defaultSheet, canProject, dirLabel, familyOf, freeName, isSheetSize, newDrawing, requestKey, requestsOf, sheetMm, viewArea, VIEW_GAP, VIEW_DIRS, sideOfParent } from "../operation/drawing.ts";
-import { addCell, addRow, anchored, cloneGrid, defaultGrid, findCell, removeCell, removeRow, setCell } from "../operation/titlegrid.ts";
+import { fieldKey, addCell, addRow, anchored, cloneGrid, defaultGrid, findCell, removeCell, removeRow, setCell } from "../operation/titlegrid.ts";
 import type { BlockGrid } from "../operation/titlegrid.ts";
 import type { Dialog } from "./transfer.ts";
 import type { Op } from "../operation/sheetops.ts";
@@ -122,11 +122,18 @@ export function sheetFrom(scene: Scene, d: Drawing): Command {
 }
 /** The block of a new sheet (`dec_title_block_grid`): the structure of this one with the shared cells as they are, the date of today and the other typed cells empty. */
 export const gridForNewSheet = (g: BlockGrid): BlockGrid => ({ ...cloneGrid(g), rows: g.rows.map((r) => ({ ...r, cells: r.cells.map((c) => ({ ...c, value: c.kind ? "" : c.shared ? c.value : c.id === "date" ? today() : "" })) })) });
+/** The command that links a field (every cell with the name of cell `id`, on every sheet) or breaks the link; linking makes them all say what this one says. Null for a cell that shows something computed. */
+export function linkCommand(d: Drawing, id: string, on: boolean): Command | null {
+  const f = findCell(gridOf(d), id);
+  return f && !f.cell.kind ? { type: "linkBlock", key: fieldKey(f.cell.name), on, ...(on ? { value: f.cell.value } : {}) } : null;
+}
+/** How many sheets have a field of this name (a typed cell). */
+export const sheetsWithField = (drawings: readonly Drawing[], name: string): number => drawings.filter((x) => gridOf(x).rows.some((r) => r.cells.some((q) => !q.kind && fieldKey(q.name) === fieldKey(name)))).length;
 /** A cell of the title block typed on the sheet: the command that sets it (on every sheet when the cell is the project's), or null when there is nothing to set. */
 export function cellValueCommand(d: Drawing, id: string, text: string): Command | null {
   const f = findCell(gridOf(d), id);
   if (!f || f.cell.kind) return null;
-  if (f.cell.shared) return { type: "shareBlock", fields: { [id]: text } };
+  if (f.cell.shared) return { type: "shareBlock", fields: { [fieldKey(f.cell.name)]: text } }; // (a linked field: every cell of that name on every sheet, `in_2746`)
   const grid = setCell(gridOf(d), id, { value: text });
   return grid ? { type: "setDrawing", drawing: { ...d, grid, block: id in d.block ? { ...d.block, [id]: text } : d.block } } : null;
 }
@@ -292,7 +299,7 @@ export const viewGroup = (d: Drawing, id: string): { id: string; family: string[
   return { id: r, family: familyOf(d, r).filter((x) => x !== r), ...slide };
 };
 /** The sheet as an SVG's text (the same the file has), with the view selected framed. */
-export const drawingPicture = (d: Drawing, lines: Record<string, ViewPieces>, o: { selected: string | null; sheetNo: [number, number]; asking: boolean; overlay?: string }): string => sheetSvg(d, lines, { selected: o.selected, sheetNo: o.sheetNo, noPaper: false, edit: true, waiting: o.asking, ...(o.overlay ? { overlay: o.overlay } : {}) });
+export const drawingPicture = (d: Drawing, lines: Record<string, ViewPieces>, o: { selected: string | null; sheetNo: [number, number]; asking: boolean; overlay?: string; icon?: (key: string) => string; flash?: string }): string => sheetSvg(d, lines, { selected: o.selected, sheetNo: o.sheetNo, noPaper: false, edit: true, ...(o.icon ? { icon: o.icon } : {}), ...(o.flash ? { flash: o.flash } : {}), waiting: o.asking, ...(o.overlay ? { overlay: o.overlay } : {}) });
 /** The file name a drawing is saved under, and its text: the sheet as an SVG, sized in millimetres. */
 export const drawingFile = (d: Drawing, lines: Record<string, ViewPieces>, sheetNo: [number, number]): { name: string; text: string } => ({ name: `${d.name.replace(/[^A-Za-z0-9._ -]+/g, "_").trim() || "drawing"}.svg`, text: `<?xml version="1.0" encoding="UTF-8"?>\n${sheetSvg(d, lines, { sheetNo, overlay: dimensionOverlay(dimensionItems(d, lines), [], sheetMm(d)[1]) })}` });
 
@@ -310,7 +317,10 @@ export type GridAction =
 export function gridAct(d: Drawing, a: GridAction, cell: string | null): { drawing: Drawing; cell: string | null } | null {
   const g = gridOf(d), keep = (grid: BlockGrid | null, pick: string | null = cell): { drawing: Drawing; cell: string | null } | null => (grid ? { drawing: { ...d, grid }, cell: pick } : null);
   switch (a.kind) {
-    case "cell": return keep(setCell(g, a.id, a.patch));
+    case "cell": { // (a renamed field leaves the link of its old name: a field is linked by its name, `in_2746`)
+      const old = findCell(g, a.id)?.cell, patch = a.patch.name !== undefined && old && fieldKey(a.patch.name) !== fieldKey(old.name) ? { ...a.patch, shared: false } : a.patch;
+      return keep(setCell(g, a.id, patch));
+    }
     case "addCell": { const r = addCell(g, a.after ?? cell); return keep(r.grid, r.id); }
     case "removeCell": return keep(removeCell(g, a.id), null);
     case "addRow": { const r = addRow(g, a.at, a.where); return keep(r.grid, r.id); }
