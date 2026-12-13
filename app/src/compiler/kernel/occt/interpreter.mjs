@@ -2247,8 +2247,12 @@ function cutFrom(target, tool, fuzzy = 0) {
   const opts = fuzzy ? { fuzzy } : {};
   const kind = fuzzy ? `cut${fuzzy}` : "cut";
   const t = touching(target, tool);
-  if (!t) return keptBoolean(kind, target.solids, tool, () => target.cut(tool, opts));
-  return t.hit.length ? putBack(t.rest, keptBoolean(kind, t.hit, tool, () => (t.hit.length === 1 ? t.hit[0] : makeCompound(t.hit)).cut(tool, opts))) : target;
+  // several bodies met: each is cut by a boolean of its own, never all of them as one compound. Bodies that lie against one another (two plates, one on the other) share a face, and a compound of them is not an
+  // argument the kernel's boolean takes soundly: with a narrower hole on the same axis in the plate below, the cut of the plate above left its plug standing as a third body (`in_2740`). A body is the same
+  // whatever stands beside it, so each cut is also kept by its own body alone (`dec_per_body_checks`).
+  const each = (lumps) => makeCompound(lumps.flatMap((l) => { const left = keptBoolean(kind, [l], tool, () => l.cut(tool.clone(), opts)); return left.solids ?? [left]; }));
+  if (!t) return target.solids.length > 1 ? each(target.solids) : keptBoolean(kind, target.solids, tool, () => target.cut(tool, opts));
+  return t.hit.length ? putBack(t.rest, t.hit.length === 1 ? keptBoolean(kind, t.hit, tool, () => t.hit[0].cut(tool, opts)) : each(t.hit)) : target;
 }
 /**
  * How far a shape goes along the unit vector `u`: [lo, hi] of the points of the shape measured along it. Along an axis of the world it is the shape's box; along any other way a copy is turned so that way
