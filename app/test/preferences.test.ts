@@ -1,7 +1,7 @@
 // The settings page's logic and the menu keeping every icon (`in_661`, `dec_settings_page`).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chordOf, specText, rebind, unbind, takenBy, sharedWith, keysToText, keysFromText, flyingGivenBack, presetKeys, KEY_ACTIONS } from "../src/interaction/preferences.ts";
+import { chordOf, specText, rebind, unbind, takenBy, sharedWith, keysToText, keysFromText, flyingGivenBack, presetKeys, KEY_ACTIONS, KEY_OWN, KEY_LEFT_OUT } from "../src/interaction/preferences.ts";
 import { PRESETS } from "../src/interaction/presets.ts";
 import { settings } from "../src/shared/settings.ts";
 import { keyIntents } from "../src/interaction/input/keys.ts";
@@ -10,7 +10,7 @@ import { STANDARD_VIEWS, standardView, homeCamera, offsetOf, basis } from "../sr
 import { createState, reduce } from "../src/interaction/controller.ts";
 import { createSession } from "../src/interaction/session.ts";
 import { ringItemsNow } from "../src/interaction/control/pointer.ts";
-import { appRows, settingsRows } from "../src/interaction/appmenu.ts";
+import { appRows, settingsRows, fabricateRows, projectRows } from "../src/interaction/appmenu.ts";
 import { kernel } from "../src/compiler/kernel/index.ts";
 
 const usual = () => JSON.parse(JSON.stringify(settings.input.keys)) as Record<string, string[]>;
@@ -155,8 +155,8 @@ test("a preset's keys are added to the usual ones as if set by hand: a flying ke
   assert.deepEqual(by("none"), u, "None is the app's own keys");
   // S is a flying key and is the ring menu's in no preset (`in_2704`: "We can't really use S for menu because it is one of the WASD keys"); the ring menu keeps O unless the program uses O (Offset, `in_2705`)
   assert.deepEqual(by("solidworks").ring, ["o"]);
-  assert.deepEqual(by("fusion").ring, [], "O is Offset in Fusion");
-  assert.deepEqual(by("onshape").ring, [], "O is Offset in Onshape");
+  assert.deepEqual(by("fusion").ring, ["shift+o"], "O is Offset in Fusion: the ring menu is moved aside, not left with no key (`in_2704`)");
+  assert.deepEqual(by("onshape").ring, ["k"], "O is Offset in Onshape");
   // a flying key given by a preset stays the flying's too: A is Arc in Onshape's and still Fly left
   assert.deepEqual(by("onshape").toolArc, ["a"]);
   assert.deepEqual(by("onshape").flyLeft, ["a"]);
@@ -174,15 +174,15 @@ test("a preset's keys are added to the usual ones as if set by hand: a flying ke
   }
   // a key another action of the same side has moves to the preset's action
   assert.deepEqual(by("solidworks").fitAll, ["home", "f"]);
-  assert.deepEqual(by("solidworks").edge, [], "F is taken from Fillet chamfer, which the preset's words say");
+  assert.deepEqual(by("solidworks").edge, ["shift+f"], "F is taken from Fillet chamfer, which is moved to Shift+F (the preset's words say so)");
   assert.deepEqual(by("fusion").extrude, ["e", "q"]);
   assert.deepEqual(by("fusion").edge, ["f"]);
   assert.deepEqual(by("onshape").fitAll, ["home", "f"]);
   assert.deepEqual(by("onshape").edge, ["shift+f"]);
   assert.deepEqual(by("onshape").extrude, ["shift+e"], "E is Equal in an Onshape sketch (`in_2705`): Push pull keeps Shift+E");
   assert.deepEqual(by("onshape").cEqual, ["e"]);
-  assert.deepEqual(by("onshape").move, [], "M is Trim there");
-  assert.deepEqual(by("fusion").lookX, [], "X is Construction in Fusion");
+  assert.deepEqual(by("onshape").move, ["j"], "M is Trim there: Move is moved to J");
+  assert.deepEqual(by("fusion").lookX, ["shift+x"], "X is Construction in Fusion: Look along X is moved to Shift+X");
   assert.deepEqual(by("solidworks").lookN, ["n", "mod+8"]);
   assert.deepEqual(by("onshape").toolRect, ["r", "g"]);
   // the lines that are left out, and the usual keys are not changed by the call
@@ -201,7 +201,7 @@ test("[in_2705] every tool and command of the ring and of the ⋯ list has a key
   const ring: string[] = [];
   const walk = (items: readonly { id: string; children?: readonly unknown[] }[]): void => { for (const it of items) { ring.push(it.id); if (it.children) walk(it.children as never); } };
   walk(ringItemsNow(createSession(kernel)));
-  const lists = [...appRows().map((r) => r.id), ...settingsRows().map((r) => r.id)];
+  const lists = [...appRows(), ...settingsRows(), ...fabricateRows({ laserTable: true }), ...projectRows("a", 1)].map((r) => r.id);
   const elsewhere = ["sketch:open", "view:showhidden"]; // (the ring's pencil, and a row the View ring has only while a body is hidden)
   for (const a of KEY_ACTIONS.filter((x) => x.run !== undefined)) {
     assert.ok(ring.includes(a.run!) || lists.includes(a.run!) || elsewhere.includes(a.run!), `${a.id}: ${a.run} is an item of the ring or of the ⋯ list`);
@@ -214,6 +214,39 @@ test("[in_2705] every tool and command of the ring and of the ⋯ list has a key
   const letters = Object.entries(settings.input.keys).filter(([, l]) => l.some((k) => /^[a-z]$/.test(k))).map(([a]) => a).sort();
   assert.deepEqual(letters, ["dimension", "edge", "extrude", "flyBack", "flyForward", "flyLeft", "flyRight", "lookN", "lookX", "lookY", "lookZ", "move", "ring", "toolCircle", "toolLine", "toolRect"].sort());
   assert.deepEqual(settings.input.keys.ring, ["o"]);
+});
+
+test("[in_2705] nothing of the ring or of the ⋯ list is without a keyboard action unless it is named as left out, with its reason (after review: the Fabricate rows, New project and Clear cache had none)", () => {
+  const rows = new Set(KEY_ACTIONS.map((a) => a.id));
+  const runs = new Set(KEY_ACTIONS.filter((a) => a.run !== undefined).map((a) => a.run!));
+  const out = new Set(KEY_LEFT_OUT.filter((x) => x.id !== undefined).map((x) => x.id!));
+  const under = new Set(KEY_LEFT_OUT.filter((x) => x.under !== undefined).map((x) => x.under!));
+  for (const x of KEY_LEFT_OUT) assert.ok((x.id === undefined) !== (x.under === undefined) && x.why.length > 10, "each thing left out is one item or one ring, and says why");
+  for (const [item, row] of Object.entries(KEY_OWN)) assert.ok(rows.has(row), `${item}: ${row} is a row of the Keyboard list`);
+  // every item of the ring that is a command (an item with a ring under it only opens it)
+  type Item = { id: string; children?: readonly Item[] };
+  const commands: string[] = [];
+  const seen: string[] = [];
+  const walk = (items: readonly Item[], skipped: boolean): void => {
+    for (const it of items) {
+      const skip = skipped || under.has(it.id);
+      seen.push(it.id);
+      if (it.children) walk(it.children, skip); else if (!skip) commands.push(it.id);
+    }
+  };
+  walk(ringItemsNow(createSession(kernel)) as readonly Item[], false);
+  // every row of the ⋯ list and of the lists under it (Fabricate with a laser table kept, Settings, the rows above the projects)
+  const listed = [...appRows(), ...fabricateRows({ laserTable: true }), ...settingsRows(), ...projectRows("a", 1)].map((r) => r.id);
+  commands.push(...listed);
+  seen.push(...listed);
+  assert.ok(commands.length > 60, "the ring and the lists were read");
+  for (const id of commands) assert.ok(runs.has(id) || id in KEY_OWN || out.has(id), `${id} has a keyboard action, or is named as left out`);
+  // what is named as left out is there to be left out, and has no action after all
+  const fingerOnly = ["select:add", "select:drag"]; // (in the ring only on a touch screen, which the ring read here is not)
+  for (const id of out) { assert.ok(seen.includes(id) || fingerOnly.includes(id), `${id} is an item of the ring or a row of the lists`); assert.ok(!runs.has(id) && !(id in KEY_OWN), `${id} is left out and has no action`); }
+  for (const id of under) assert.ok(seen.includes(id), `${id} is a ring of the ring`);
+  // the ones the review named
+  for (const id of ["laser", "laserLayers", "laserTable", "hard:clearance", "projectnew", "clearAnswers"]) assert.ok(runs.has(id), `${id} has a keyboard action`);
 });
 
 test("[in_2705] a digit is a key only with a modifier held; alone it stays a typed number, and so does Shift with it where that types the digit", () => {

@@ -10,8 +10,12 @@
 // under the buttons).
 //
 // THE KEYS ARE MADE COMPLETE (`in_2705`, the keys posture): each program's keys as far as the app has the command, now that every tool and command has a keyboard action (`preferences.ts`). A letter the
-// program uses that the app's own keys had for something else goes to the program's command, and the app's action is left with no key (X, O, M, E, F: said in `notSet`; the standard views, the right click
-// and the ring reach them). No preset gives S to the ring menu (`in_2704`: "We can't really use S for menu because it is one of the WASD keys"), and none gives it another key (not said).
+// program uses that the app's own keys had for something else goes to the program's command, AND THE APP'S ACTION IS MOVED ASIDE, NOT LEFT WITHOUT A KEY (`in_2704`: "reposition other bindings our app needs";
+// after review): to Shift with its own letter where the preset gives that to nothing (SolidWorks: Fillet chamfer Shift+F; Fusion 360: the ring menu Shift+O, Look along X Shift+X), else to a letter the
+// preset gives to nothing (Onshape, where Shift+O and Shift+M are constraints: the ring menu K, Move J). WHICH KEY EACH MOVES TO IS THE AI'S CHOICE: the owner did not name them. Fusion's two were checked
+// against Autodesk's page (its "Fusion Tools" table gives Shift+O and Shift+X to nothing); Onshape's K and J could not be checked (its help is outside the session's network). Push pull in the Onshape
+// preset is Shift+E, which is Onshape's own key for Extrude. Every move is said in `notSet`. No preset gives S to the ring menu (`in_2704`: "We can't really use S for menu because it is one of the WASD keys").
+// A preset's Shift with a flying letter (Onshape's Shift+W, Shift+S) is its command only while game mode is off: in game mode W A S D fly with Shift held too (`recognizer.ts`).
 // The first visit's card is on (`PRESET_ON_FIRST_VISIT`, `main.ts`; `in_2705`): it offers, and sets nothing until a choice is pressed.
 import type { AutoKind } from "../shared/settings.ts";
 
@@ -58,10 +62,11 @@ export const PRESETS: Preset[] = [
     // COMPLETE AS FAR AS THE SOURCES GO, AND SHORT: SolidWorks gives its tools almost no letters as installed (its users reach them by the S bar, mouse gestures and keys they set themselves; third parties say
     // L, C, D and T on many lists are users' own). F is Zoom to fit there (the vendor's help); it is taken from Fillet chamfer, for which no SolidWorks key was found. Ctrl+8 is Normal To there (third
     // parties): added to Look at the selection, whose N stays. Ctrl+1 to Ctrl+7, the standard views, are the app's own keys already, in SolidWorks' order. S, the shortcut bar, is given to nothing (`in_2704`).
-    keys: { fitAll: ["f"], lookN: ["mod+8"] },
+    // Moved aside (the AI's choice of key): Fillet chamfer to Shift+F.
+    keys: { fitAll: ["f"], lookN: ["mod+8"], edge: ["shift+f"] },
     notSet: [
       "Shift with the middle button zooms in SolidWorks; here it pans.",
-      "Fillet chamfer has no key (F is Zoom to fit, as in SolidWorks): set one under Keyboard.",
+      "F is Zoom to fit, as in SolidWorks, so Fillet chamfer is Shift+F here.",
       "Ctrl+1 to Ctrl+7 are the standard views and Ctrl+8 is normal to, as in SolidWorks, but most browsers keep those keys for switching tabs: Shift+1 to Shift+7 are the same views and always work, and N looks at the selection.",
       "SolidWorks gives its tools few keys of its own, so the letters are the app's: R Rectangle, C Circle, L Line, D Dimension, E Push pull, M Move. Every tool can be given a key under Keyboard.",
       "Z and Shift+Z zoom in SolidWorks; here Z looks along Z, and the wheel zooms.",
@@ -84,14 +89,15 @@ export const PRESETS: Preset[] = [
     wheelReversed: true,
     // The help's "Fusion Tools" table, for the commands the app has. L, C, R, D, E, F, M, Del, Ctrl+Z, Ctrl+Y, Ctrl+C, Ctrl+V, Ctrl+O and Ctrl+S are the app's already. Added: Q Press Pull (Push pull, with E),
     // T Trim, O Offset (taken from the ring menu), I Measure (the tape measure), X Normal / Construction (taken from Look along X), V Toggle Visibility (Hide body: the AI's match, it hides and does not
-    // show again), H Hole (the Fastener tool, where a hole for a fastener is made: the AI's match). S, the toolbox, is given to nothing (`in_2704`).
-    keys: { extrude: ["q"], trim: ["t"], offset: ["o"], measure: ["i"], construction: ["x"], hideBody: ["v"], fasteners: ["h"] },
+    // show again), H Hole (the Fastener tool, where a hole for a fastener is made: the AI's match), P Project (the Project tool, built after the table was first made complete). S, the toolbox, is given to
+    // nothing (`in_2704`). Moved aside (the AI's choice of keys; the help's "Fusion Tools" table gives neither to anything): the ring menu to Shift+O, Look along X to Shift+X.
+    keys: { extrude: ["q"], trim: ["t"], offset: ["o"], measure: ["i"], construction: ["x"], hideBody: ["v"], fasteners: ["h"], project: ["p"], ring: ["shift+o"], lookX: ["shift+x"] },
     notSet: [
       "Shift with the middle button rotates in Fusion; here it pans. A right drag, or a left drag on an empty spot, rotates.",
       "The wheel is turned round for this preset (a notch forward zooms out). Which way Fusion's goes as installed could not be confirmed: Wheel forward, under Mouse and trackpad, turns it back.",
-      "O is Offset and X is Construction, as in Fusion, so the ring menu and Look along X have no key: a right click opens the ring menu, and Shift+4 is the right view.",
+      "O is Offset and X is Construction, as in Fusion, so here Shift+O opens the ring menu and Shift+X looks along X. A right click opens the ring menu too.",
       "H opens the Fastener tool (the holes are made there) and V hides the selected body; Show hidden bodies, in the ring's View, brings it back.",
-      "P (Project), J (Joint), A (Appearance) and Ctrl+X (Cut) are not set: the app has no command of that kind. 1, 2 and 3 are not selection modes: numbers are typed.",
+      "J (Joint), A (Appearance) and Ctrl+X (Cut) are not set: the app has no command of that kind. 1, 2 and 3 are not selection modes: numbers are typed.",
       "S opens the toolbox in Fusion; here it has no action outside game mode.",
       "Only Horizontal, Vertical, Parallel and Perpendicular are made automatically (for the other kinds no source checked says what Fusion does): each can be switched on under Constraints made automatically.",
     ],
@@ -108,21 +114,22 @@ export const PRESETS: Preset[] = [
     // Sketch: G the corner rectangle (R, the centre rectangle there, stays Rectangle here), A Arc, M Trim (taken from Move), O Offset (taken from the ring menu), Q Construction; L, C and D are the app's already.
     // Constraints: H, V, I (coincident), T, E (equal: taken from Push pull, which has Shift+E as there), B (parallel), Shift+L, Shift+O, Shift+M, Shift+Q (symmetric), Shift+J (fix). Features: Shift+E Extrude,
     // Shift+F Fillet, Shift+W Revolve, Shift+S Sketch, Shift+X Section view. View: F Zoom to fit, N normal to (the app's already), Shift+1 to Shift+7 (the app's already). S, the shortcut toolbar, is given
-    // to nothing (`in_2704`).
+    // to nothing (`in_2704`). U Use (the Project tool, built after the table was first made complete). Moved aside (the AI's choice of keys, NOT checked against Onshape: Shift+O and Shift+M are
+    // constraints there, so Shift with the letter was not free): the ring menu to K, Move to J. Shift+W and Shift+S are Revolve and Sketch only while game mode is off (in it W and S fly, with Shift too).
     keys: {
       fitAll: ["f"], edge: ["shift+f"], extrude: ["shift+e"], revolve: ["shift+w"], sketchOpen: ["shift+s"], section: ["shift+x"],
-      toolRect: ["g"], toolArc: ["a"], trim: ["m"], offset: ["o"], construction: ["q"],
+      toolRect: ["g"], toolArc: ["a"], trim: ["m"], offset: ["o"], construction: ["q"], project: ["u"], ring: ["k"], move: ["j"],
       cHorizontal: ["h"], cVertical: ["v"], cCoincident: ["i"], cTangent: ["t"], cEqual: ["e"], cParallel: ["b"], cPerpendicular: ["shift+l"], cConcentric: ["shift+o"], cMidpoint: ["shift+m"], cSymmetric: ["shift+q"], cFixed: ["shift+j"],
     },
     notSet: [
       "Ctrl with a right drag pans in Onshape; here Shift with a right drag pans.",
-      "M is Trim, O is Offset and E is Equal, as in an Onshape sketch, so Move and the ring menu have no key and Push pull is Shift+E only: a right click opens the ring menu.",
+      "M is Trim, O is Offset and E is Equal, as in an Onshape sketch, so here J is Move, K opens the ring menu and Push pull is Shift+E (Extrude in Onshape). A right click opens the ring menu too.",
       "In Onshape a letter means one thing in a sketch and another outside it; here a key is one action's everywhere. A constraint's key acts on what is selected: select first, then press it.",
-      "X (Extend), U (Use), Shift+C (Chamfer) and the other keys of features are not set: the app has no command of that kind, or no source checked gave the key. X still looks along X.",
+      "U is Project (Use in Onshape). X (Extend), Shift+C (Chamfer) and the other keys of features are not set: the app has no command of that kind, or no source checked gave the key. X still looks along X.",
       "Z and Shift+Z zoom in Onshape; here Z looks along Z, and the wheel zooms.",
       "Shift+1 to Shift+7 are the standard views, as in Onshape (the order is the app's: front, back, left, right, top, bottom, isometric).",
       "Space clears the selection in Onshape; here it is game mode. S opens the shortcut toolbar there; here it has no action outside game mode.",
-      "While game mode is on, A flies left and Shift+W starts Revolve; outside it A is Arc.",
+      "While game mode is on, W A S D fly, with Shift held too: A is Arc, Shift+W is Revolve and Shift+S is Sketch only while game mode is off.",
       "Tangent, Concentric and Equal length are not made automatically (no source checked says Onshape does): each can be switched on under Constraints made automatically.",
     ],
   },

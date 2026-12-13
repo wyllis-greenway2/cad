@@ -16,8 +16,8 @@ export interface KeyAction { id: string; label: string; group: string; run?: str
 /**
  * Every action the keyboard can start (the ones `input/keys.ts` knows), in the order the page lists them, with its name there. Those with no key at first are for the person to give one, or for a preset
  * (`presets.ts`): the app's own keys stay few (`in_2704`: "I want to keep my cad bindings sparse and simple and rely more on the screen interface"), and every tool and command of the ring and of the ⋯ list
- * can be given one (`in_2705`). A row with `run` carries the name its command has in the ring. Left out, the AI's choice: the makers under Models (gears, cams, bearings, drives, wheels: some fifty rows, each
- * a dialog of numbers), the commands on a gear's or a keyed part's own icon, and the two Select switches made for a finger (Add mode, Drag select).
+ * can be given one (`in_2705`). A row with `run` carries the name its command has in the ring. What is left out, and why, is `KEY_LEFT_OUT` below (the AI's choice); the commands on a gear's or a keyed
+ * part's own icon are in neither the ring nor the ⋯ list. That nothing else is left out is checked from the ring and the lists themselves (`test/preferences.test.ts`).
  */
 export const KEY_ACTIONS: KeyAction[] = [
   { id: "undo", label: "Undo", group: "Edit" }, { id: "redo", label: "Redo", group: "Edit" }, { id: "delete", label: "Delete", group: "Edit" },
@@ -25,7 +25,12 @@ export const KEY_ACTIONS: KeyAction[] = [
   { id: "cancel", label: "Cancel / close", group: "Edit" },
   { id: "suppress", label: "Suppress / unsuppress step", group: "Edit" }, // (no key at first: the icon is on the step's row in the History list, `dec_feature_history_rows`, `in_2704`)
   { id: "save", label: "Export", group: "File" }, { id: "open", label: "Import", group: "File" }, // (Save and Open are Export and Import, `in_1083`: the keys stay)
-  { id: "projects", label: "Projects", group: "File", run: "projects" }, { id: "parameters", label: "Parameters", group: "File", run: "parameters" }, { id: "settings", label: "Settings page", group: "File", run: "settingspage" }, { id: "tutorial", label: "Open or close the tutorial", group: "File", run: "learn" },
+  { id: "projects", label: "Projects", group: "File", run: "projects" }, { id: "projectNew", label: "New project", group: "File", run: "projectnew" }, { id: "projectRename", label: "Rename this project", group: "File", run: "projectrename" },
+  { id: "parameters", label: "Parameters", group: "File", run: "parameters" }, { id: "settings", label: "Settings page", group: "File", run: "settingspage" }, { id: "tutorial", label: "Open or close the tutorial", group: "File", run: "learn" },
+  { id: "clearCache", label: "Clear cache", group: "File", run: "clearAnswers" },
+  // the rows of the ⋯ list's Fabricate (after review: they had no keyboard action)
+  { id: "laserCut", label: "Laser cut", group: "Fabricate", run: "laser" }, { id: "laserLayers", label: "Laser layers", group: "Fabricate", run: "laserLayers" }, { id: "laserTable", label: "Laser table", group: "Fabricate", run: "laserTable" },
+  { id: "clearance", label: "Clearance: next value", group: "Fabricate", run: "hard:clearance" }, // (the row steps the model's clearance through its few values, one press each, `in_1097`)
   { id: "toolRect", label: "Rectangle", group: "Sketch" }, { id: "toolCircle", label: "Circle", group: "Sketch" }, { id: "toolLine", label: "Line", group: "Sketch" }, { id: "snapToggle", label: "Snapping on / off", group: "Sketch" }, { id: "dimension", label: "Dimension", group: "Sketch" }, // (Dimension is D, `in_2702`)
   { id: "construction", label: "Construction", group: "Sketch" }, // (no key at first: the switch is on the screen, on the drawing tool's bar and beside the selection, `dec_feature_construction_geometry`, `in_2704`)
   { id: "sketchOpen", label: "Sketch", group: "Sketch", run: "sketch:open" }, // (the ring's pencil: a sketch on the plane or the face selected)
@@ -59,6 +64,31 @@ export const KEY_ACTIONS: KeyAction[] = [
   { id: "viewTop", label: "Top view", group: "Standard views", view: "top" }, { id: "viewBottom", label: "Bottom view", group: "Standard views", view: "bottom" }, { id: "viewIsometric", label: "Isometric view", group: "Standard views", view: "isometric" },
   // (the keys that move the view while game mode is on: set here as the others are, `dec_game_mode_hold_space`, `in_2698`; outside game mode they do nothing, so a key here may be another group's action's too, `in_2702`: D)
   { id: "flyForward", label: "Fly forward", group: "Game mode" }, { id: "flyBack", label: "Fly back", group: "Game mode" }, { id: "flyLeft", label: "Fly left", group: "Game mode" }, { id: "flyRight", label: "Fly right", group: "Game mode" },
+];
+/**
+ * The items of the ring and the rows of the ⋯ list (and of the lists under it) that one of the keys' own actions stands for (`input/keys.ts`): the item's id, and the row of the Keyboard list that does what
+ * it does. With the rows that have `run`, this is the whole account of which key action each command has.
+ */
+export const KEY_OWN: Record<string, string> = {
+  "tool:rect": "toolRect", "tool:circle": "toolCircle", "tool:line": "toolLine", "c:dimension": "dimension",
+  "op:pushpull": "extrude", "op:edge": "edge", "op:scale": "scale", "op:move": "move", "op:rotate": "rotate", "motion:align": "align",
+  "op:copy": "copy", "clipboard:paste": "paste", "select:bodies": "selectAll", "select:group": "group", "select:ungroup": "ungroup",
+  "motion:unpivot": "pivot", "motion:unglue": "glue", // (one button for a thing and its undoing, `in_2110`: one key)
+  normalTo: "lookN", delete: "delete", import: "open", export: "save",
+};
+/**
+ * What of the ring and of the ⋯ list has NO keyboard action, each with its reason (the AI's choices, for the owner). Everything else there has one: a row with `run`, or one of `KEY_OWN`.
+ * `under`: every item of the ring under the item of that id.
+ */
+export const KEY_LEFT_OUT: { id?: string; under?: string; why: string }[] = [
+  { under: "mechanisms", why: "the makers under Models (gears, bearings, drives, wheels: some fifty items, each a dialog of numbers)" },
+  { id: "select:add", why: "a Select switch made for a finger, shown on a touch screen" },
+  { id: "select:drag", why: "a Select switch made for a finger, shown on a touch screen" },
+  { id: "view:game", why: "game mode is Space, set under Settings, and Space is never a key of the list" },
+  { id: "fabricate", why: "a row that only opens the Fabricate list: each row of that list has its action" },
+  { id: "settings", why: "a row that only opens the Settings list: each row of that list has its action" },
+  { id: "build", why: "it says which version is running and does nothing" },
+  { id: "projectdelete", why: "it opens the list of projects to choose the one to delete: one press from Projects, which has an action" },
 ];
 export const KEY_GROUPS = [...new Set(KEY_ACTIONS.map((a) => a.group))];
 /** What the page says under a group's name, where there is something to know before a key is set. */

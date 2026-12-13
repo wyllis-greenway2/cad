@@ -10,7 +10,7 @@ import { createScroll } from "./input/scroll.ts";
 import { createMouse } from "./input/mouse.ts";
 import { createTouch } from "./input/touch.ts";
 import { keyIntents } from "./input/keys.ts";
-import { keyAction, flyAction } from "./keymap.ts";
+import { flyAction } from "./keymap.ts";
 
 /** The keys that move the view in game mode (`settings.input.keys`, set in Settings like the others, `in_2698`): how much each goes forward and to the right. */
 const FLY: Record<string, readonly [number, number]> = { flyForward: [1, 0], flyBack: [-1, 0], flyLeft: [0, -1], flyRight: [0, 1] };
@@ -67,10 +67,11 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
             if (game) return []; // (while flying the arrows look around and nothing else, `in_2698`; outside it the press is still told on below: the numbers of an operation, a menu and the ring are stepped by it)
           }
         }
-        // no letter begins game mode (`in_2696`, `in_2698`; it was `in_469`, `in_2639`): the flying keys move the view only while it is on. Shift held with one (a selection being added to) does not stop it flying, unless Shift with that key is another action's
+        // no letter begins game mode (`in_2696`, `in_2698`; it was `in_469`, `in_2639`): the flying keys move the view only while it is on. Shift held with one (a selection being added to) does not stop it flying, and that holds when
+        // Shift with that key is another action's outside game mode (a preset's Shift+W, Revolve, or a key the person set, `in_2705`): in game mode a flying key flies and is nothing else, with Shift as without
         // A flying key may be another action's key too (`in_2702`): in game mode it flies and is nothing else, outside it the flying is not asked and the key is the other action's (`keyAction` never answers a flying).
         if (game && !e.down && fly.delete(e.key.toLowerCase())) return [];
-        if (game && e.down) { const a = flyAction(e.key, e.mods, I.keys) ?? (keyAction(e.key, e.mods, I.keys, e.code) === null ? flyAction(e.key, { ...e.mods, shift: false }, I.keys) : null); if (a) { fly.set(e.key.toLowerCase(), a); return []; } }
+        if (game && e.down) { const a = flyAction(e.key, e.mods, I.keys) ?? (e.mods.shift ? flyAction(e.key, { ...e.mods, shift: false }, I.keys) : null); if (a) { fly.set(e.key.toLowerCase(), a); return []; } }
         if (game && e.down && e.key === "Escape") return []; // (the key ends game mode, which the platform says next, and does nothing more)
         return e.down ? keyIntents(e, I, !!opts.typing?.() || !!opts.formula?.()) : [];
       case "game": // (`dec_game_mode_hold_space`: Space held or let go, Space pressed, the View menu, Esc, a window that lost focus, a lost hold on the pointer)

@@ -47,7 +47,7 @@ import { createState, reduce, advance, stopView, afterTakenBack, typingFormula, 
 import { frameOf } from "./interaction/frame.ts";
 import { requestOverlap } from "./interaction/overlap.ts";
 import { clearanceBetween } from "./interaction/clearance.ts";
-import { appRows, fabricateRows, settingsRows, isScrollMode } from "./interaction/appmenu.ts";
+import { appRows, fabricateRows, projectRows, settingsRows, isScrollMode } from "./interaction/appmenu.ts";
 import { createSettings } from "./ui/settings.ts";
 import type { Change } from "./ui/settings.ts";
 import { keysFromText, keysToText, flyingGivenBack, autoFromText, autoToText, presetKeys, AUTO_KINDS } from "./interaction/preferences.ts";
@@ -339,7 +339,7 @@ function ringPick(id: string): void {
   dispatch({ type: "runAction", id });
 }
 /** the rows of the ⋯ list and of the lists under it that a key can be given (`KEY_ACTIONS`, `run`) */
-const MENU_KEYS = new Set(["projects", "parameters", "settingspage", "learn"]);
+const MENU_KEYS = new Set(["projects", "projectnew", "projectrename", "parameters", "settingspage", "learn", "clearAnswers", "laser", "laserLayers", "laserTable", "hard:clearance"]);
 /** one button for a thing and its undoing in the ring (`in_2110`), so one key: the one of the pair that the ring shows now is run */
 const KEY_PAIRS: Record<string, string> = { "motion:pivot": "motion:unpivot", "motion:glue": "motion:unglue" };
 /**
@@ -347,7 +347,14 @@ const KEY_PAIRS: Record<string, string> = { "motion:pivot": "motion:unpivot", "m
  * run: what it needs is said in the bar, as its tooltip says it there. (The ring, pressed on a dimmed item, also waits for the selection and then runs it; a key does not: select first, then press.)
  */
 function runFromKey(id0: string): void {
-  if (MENU_KEYS.has(id0)) return menuPick(id0);
+  if (MENU_KEYS.has(id0)) {
+    // (a row its list shows dimmed now is not run: what it needs is said, as the row says it when it is pressed there. A row its list does not show now (Laser table with no table kept) says so itself)
+    const row = [...fabricateList(), ...settingsRows({ clearAnswers: !!resultStore })].find((r) => r.id === id0);
+    if (row && !row.enabled) return say(`${row.label.replace(/…$/, "")}: ${row.why ?? "it cannot be used now"}`);
+    menuPick(id0);
+    if (id0 === "clearAnswers") say("the cache is cleared"); // (the row of the list is in sight when it is pressed; a key has nothing to show that it acted)
+    return;
+  }
   const find = (items: readonly { id: string; label: string; enabled: boolean; why: string | null; children?: readonly unknown[] }[], id: string): { label: string; enabled: boolean; why: string | null } | undefined => {
     for (const it of items) { if (it.id === id) return it; const k = it.children ? find(it.children as never, id) : undefined; if (k) return k; }
     return undefined;
@@ -852,11 +859,7 @@ async function projectsList(mode: "open" | "delete" = "open") {
   const list = await projects.list();
   const ago = (t: number) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "just now" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
   const others = list.filter((m) => m.id !== projects.id).length;
-  const top = mode === "delete" ? [{ id: "projects", label: "‹ Back (a project chosen here is deleted, after a question)", enabled: true, why: null }] : [
-    { id: "projectnew", label: "New project", enabled: true, why: null },
-    { id: "projectrename", label: `Rename this project (${projects.name})…`, enabled: true, why: null },
-    { id: "projectdelete", label: "Delete a project…", enabled: others > 0, why: "there is no other project kept: the one open now is not deleted from here" },
-  ];
+  const top = mode === "delete" ? [{ id: "projects", label: "‹ Back (a project chosen here is deleted, after a question)", enabled: true, why: null }] : projectRows(projects.name, others);
   menu.again([], [...top, ...(list.length ? list.map((m) => ({ id: `${mode === "delete" ? "projectdel" : "project"}:${m.id}`, label: `${m.id === projects.id ? "● " : ""}${m.name} · ${m.steps} steps · ${ago(m.changedAt)}${m.pending ? " · not on the server" : ""}`, enabled: m.id !== projects.id, why: "this is the project open now" })) : [{ id: "projects", label: "No projects kept yet", enabled: false, why: "a project is kept here from its first step" }])]);
 }
 /** A new, empty project: the one left is written first and stays in the list (`dec_save_on_every_edit`). */

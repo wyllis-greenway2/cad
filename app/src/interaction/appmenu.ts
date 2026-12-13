@@ -23,5 +23,11 @@ export const settingsRows = (can: { /** the kernel's answers are kept between se
   { id: "settingspage", label: "Settings page", enabled: true, why: null },
   { id: "clearAnswers", label: "Clear cache", enabled: !!can.clearAnswers, why: "no kept answers in this page" }, // (moved here from the ⋯ list, `in_2147`)
 ];
+/** The rows above the projects in the list under Projects (`in_2689`, `print-projects-cannot-be-named`): a new project, a name for the one open, and the way to delete one. `others`: how many projects are kept besides the one open. */
+export const projectRows = (name: string, others: number): AppRow[] => [
+  { id: "projectnew", label: "New project", enabled: true, why: null },
+  { id: "projectrename", label: `Rename this project (${name})…`, enabled: true, why: null },
+  { id: "projectdelete", label: "Delete a project…", enabled: others > 0, why: "there is no other project kept: the one open now is not deleted from here" },
+];
 export type ScrollMode = "auto" | "pan" | "zoom";
 export const isScrollMode = (s: string | null): s is ScrollMode => s === "auto" || s === "pan" || s === "zoom";
