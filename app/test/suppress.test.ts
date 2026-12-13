@@ -5,9 +5,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { kernel } from "../src/compiler/kernel/index.ts";
 import { graphOf } from "../src/compiler/compile.ts";
+import { buildGraph } from "../src/compiler/graph.ts";
 import { worldRef } from "../src/shared/ref.ts";
 import { settings } from "../src/shared/settings.ts";
-import { createSession, openSession, saveText, run, scene, bodyVolume } from "../src/interaction/session.ts";
+import { createSession, openSession, saveText, run, scene, bodyVolume, refresh, suppressTold, standingOf } from "../src/interaction/session.ts";
+import { createAsyncKernel } from "../src/kernel-async.ts";
+import type { WorkerLike } from "../src/kernel-async.ts";
+import type { Kernel, KernelGraph } from "../src/compiler/kernel/adapter.ts";
+import { BODY_SUPPRESSED } from "../src/compiler/graph.ts";
 import type { Session } from "../src/interaction/session.ts";
 import { createState, reduce } from "../src/interaction/controller.ts";
 import { doSuppress } from "../src/interaction/control/modal.ts";
@@ -214,4 +219,110 @@ test("[in_2704] the row's icons: there is a suppress icon, and the four places t
   assert.equal(ROW_ICONS.places, 4);
   assert.ok(6 + ROW_ICONS.places * ROW_ICONS.width <= 3 * 26 + 3 * 6 + 14, "no more than a few px wider than the eye, the pencil and the bin with their gaps were");
   assert.deepEqual(SUPPRESSED_LOOK, { decoration: "line-through", opacity: ".5" });
+});
+
+/** The body the step `id` made, as a step names it (`params.body`) and as it is picked. */
+const bodyOf = (s: Session, id: string) => Object.values(scene(s).parts).find((p) => p.kind === "body" && (p as { id?: string }).id === `x_${id}`)!;
+/** Two blocks apart and a Move of the second by itself (`s_102`, which names the body `x_s_101`). */
+function twoAndMove(s0: Session = two()): Session {
+  return run(s0, { type: "addStep", step: { id: "s_102", type: "move", parts: [bodyOf(s0, "s_101").ref], params: { axis: 0, value: 5, body: "x_s_101" } } } as never);
+}
+
+test("[in_2704] a later step that names a body (a Move of one body of two) is not done to the body that is left when the step that made its body is suppressed: it is kept, marked, and says why", () => {
+  let st = createState(twoAndMove());
+  assert.deepEqual(st.session.outcome.errors, {});
+  assert.ok(graphOf(scene(st.session)).ops.some((o) => o.id === "x_s_102"));
+  st = reduce({ ...st, panel: "history" }, { type: "panelRow", id: "s_101", act: "suppress" }, env);
+  assert.equal(bodies(st.session), 1, "the first block is left");
+  assert.equal(st.session.outcome.errors["s_102"], BODY_SUPPRESSED, "the Move fails: its body is not there");
+  assert.ok(!graphOf(scene(st.session)).ops.some((o) => o.id === "x_s_102"), "the kernel is not asked to move the body that is left");
+  assert.match(stepRow(st, "s_102").error ?? "", /the step that made it is suppressed/);
+  assert.match(st.session.message ?? "", /1 later step could not be made without it/);
+  st = reduce(st, { type: "panelRow", id: "s_101", act: "suppress" }, env);
+  assert.deepEqual(st.session.outcome.errors, {}, "unsuppressed, the Move is made again");
+  assert.ok(graphOf(scene(st.session)).ops.some((o) => o.id === "x_s_102"));
+  // a step that names a body another step made is not touched by the suppressing: the first block suppressed, the Move of the second is still made
+  const other = run(twoAndMove(), { type: "suppressStep", id: "s_100", on: true });
+  assert.deepEqual(other.outcome.errors, {});
+  assert.ok(graphOf(scene(other)).ops.some((o) => o.id === "x_s_102"));
+});
+
+test("[in_2704] the same for a repeat and a reshape of a named body, and for the further bodies a step made (`x_<step>.1`)", () => {
+  const base = two();
+  const ref = bodyOf(base, "s_101").ref;
+  const cases: Step[] = [
+    { id: "s_102", type: "pattern", parts: [ref], params: { mode: "linear", nx: 2, ny: 1, nz: 1, dx: 20, dy: 0, dz: 0, body: "x_s_101" } },
+    { id: "s_102", type: "reshape", parts: [ref], params: { moves: "30,0,10>30,0,12", body: "x_s_101" } },
+    { id: "s_102", type: "rotate", parts: [ref], params: { axis: 2, value: 30, body: "x_s_101.1" } },
+  ];
+  for (const stp of cases) {
+    const sc: Scene = { ...scene(base), steps: [...scene(base).steps.map((x) => (x.id === "s_101" ? { ...x, suppressed: true as const } : x)), stp] };
+    const made = buildGraph(sc);
+    assert.equal(made.errors["s_102"], BODY_SUPPRESSED, stp.type);
+    assert.ok(!made.graph.ops.some((o) => o.id === "x_s_102"), stp.type);
+  }
+});
+
+/** The kernel answering later, as in the page: `deliver` gives the answer that is awaited (as `untaggedmode.test.ts` has it). */
+function lagging(onChange: () => void) {
+  let job: { id: number; graph: KernelGraph; draft?: boolean } | null = null;
+  const listeners: ((e: { data: unknown }) => void)[] = [];
+  const worker: WorkerLike = { postMessage: (m) => { job = m as typeof job; }, addEventListener: (t, f) => { if (t === "message") { listeners.push(f); f({ data: { ready: true } }); } } };
+  const k = createAsyncKernel(onChange, worker);
+  return { kernel: k as Kernel, deliver: (): boolean => { if (!job) return false; const j = job; job = null; kernel.draft = !!j.draft; const result = kernel.evaluate(j.graph); for (const f of listeners) f({ data: { id: j.id, result } }); return true; } };
+}
+
+test("[in_2704] with the kernel answering later (the page), how many later steps could not be made is said when the answer comes", () => {
+  let st!: AppState;
+  const lag = lagging(() => { if (st) st = { ...st, session: refresh(st.session) }; });
+  const drain = (): void => { for (let i = 0; i < 40 && lag.deliver(); i++); };
+  st = createState(createSession(lag.kernel));
+  const go = (c: unknown): void => { st = { ...st, session: run(st.session, c as never) }; drain(); };
+  const a = drawRectangle(scene(st.session), XY, [0, 0, 0], [10, 10, 0], [1, 0, 0], [0, 1, 0]); go(a.command);
+  go({ type: "addStep", step: { id: "s_100", type: "extrude", parts: a.lines, params: { depth: 10 } } });
+  const b = drawRectangle(scene(st.session), XY, [30, 0, 0], [40, 10, 0], [1, 0, 0], [0, 1, 0]); go(b.command);
+  go({ type: "addStep", step: { id: "s_101", type: "extrude", parts: b.lines, params: { depth: 10, mode: "new" } } });
+  go({ type: "addStep", step: { id: "s_102", type: "move", parts: [bodyOf(st.session, "s_101").ref], params: { axis: 0, value: 5, body: "x_s_101" } } });
+  const c = drawRectangle(scene(st.session), XY, [3, 3, 0], [7, 7, 0], [1, 0, 0], [0, 1, 0]); go(c.command);
+  go({ type: "addStep", step: { id: "s_103", type: "extrude", parts: c.lines, params: { depth: 5, mode: "cut" } } }); // (a model the kernel has not made without `s_101`: its answer has to be awaited)
+  assert.deepEqual(st.session.outcome.errors, {});
+  st = reduce({ ...st, panel: "history" }, { type: "panelRow", id: "s_101", act: "suppress" }, env);
+  assert.equal(st.session.outcome.kernel?.stale, true, "the answer is still to come");
+  assert.match(st.session.message ?? "", /is suppressed: the model is made without it$/, "the plain sentence at once");
+  assert.ok(st.session.awaitSuppress, "and the rest is owed");
+  drain();
+  assert.equal(st.session.outcome.kernel?.stale ?? false, false);
+  assert.match(st.session.message ?? "", /1 later step could not be made without it/, "said when the answer came");
+  assert.equal(st.session.awaitSuppress, undefined, "said once");
+  assert.equal(isSuppressed(step(st.session, "s_101")), true);
+  // taken back before the answer comes: nothing is said of it afterwards
+  st = reduce(st, { type: "panelRow", id: "s_101", act: "suppress" }, env); drain();
+  st = { ...st, session: { ...st.session, awaitSuppress: { id: "s_101", name: "Extrude", on: true, before: standingOf(st.session) }, message: null } };
+  st = { ...st, session: refresh(st.session) };
+  assert.equal(st.session.awaitSuppress, undefined);
+  assert.equal(st.session.message, null, "the last change is not that suppress any more");
+});
+
+test("[in_2704] what the suppressing left hanging is said after it and still flashes: a warning of the change (a mate, a constraint, a sketch on a face) is not replaced by the suppress's own sentence", () => {
+  const before = pocket();
+  const next = run(before, { type: "suppressStep", id: "s_100", on: true });
+  // the change's own count of steps is said in the suppress's words, once
+  const plain = suppressTold(standingOf(before), next, { id: "s_100", name: "Extrude", on: true });
+  assert.match(plain.message ?? "", /^Extrude is suppressed: the model is made without it\. 1 later step could not be made without it/);
+  assert.ok(!/Also:/.test(plain.message ?? ""), plain.message ?? "");
+  // a warning the change gave, and what it makes flash, are kept
+  const warned = { ...next, message: "a mate is no longer true (a face is gone): \"Put the mates back\" in the ⋯ menu makes them again", conflict: { culprits: [], victims: ["m_1"] } };
+  const told = suppressTold(standingOf(before), warned, { id: "s_100", name: "Extrude", on: true });
+  assert.match(told.message ?? "", /^Extrude is suppressed/);
+  assert.match(told.message ?? "", /Also: a mate is no longer true/);
+  assert.deepEqual(told.conflict, { culprits: [], victims: ["m_1"] }, "the mate still flashes");
+  // a constraint that lost its edge with the answer, said by nobody yet (the answer came late): said, and it flashes
+  const lost = { ...next, message: null, outcome: { ...next.outcome, lost: ["r_9"] } };
+  const late = suppressTold(standingOf(before), lost, { id: "s_100", name: "Extrude", on: true }, { prior: null });
+  assert.match(late.message ?? "", /Also: a constraint to an edge of the body has lost it \(r_9\)/);
+  assert.deepEqual(late.conflict?.victims, ["r_9"]);
+  // late, with nothing to add: what is on screen is left as it is
+  const calm = run(before, { type: "suppressStep", id: "s_101", on: true });
+  const same = suppressTold(standingOf(before), { ...calm, message: "2 of 3 here" }, { id: "s_101", name: "Extrude", on: true }, { prior: "2 of 3 here" });
+  assert.equal(same.message, "2 of 3 here");
 });

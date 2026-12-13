@@ -4,7 +4,7 @@ import { settings } from "../../shared/settings.ts";
 import { isHard, isFixed, hardCopies } from "../hard.ts";
 import type { Command } from "../../operation/commands.ts";
 import type { Intent } from "../../shared/input.ts";
-import { takeBackLast, scene as sceneOf, selection as selectionOf, run, undoUser, redoUser, clearSelection, goToCursor } from "../session.ts";
+import { takeBackLast, scene as sceneOf, selection as selectionOf, run, suppressTold, standingOf, undoUser, redoUser, clearSelection, goToCursor } from "../session.ts";
 import type { Session } from "../session.ts";
 import { nearCommand, recentCommand, snapCommand, lockCommand, lockAllCommand, lockId, lockMate, LOCK_ALL, OFFER_ALL } from "../suggest.ts";
 import { actionsFor, measureAction, refusal } from "../actions.ts";
@@ -13,7 +13,7 @@ import { ALIGN_ROWS, rowName } from "../../operation/aligntable.ts";
 import { CONSTRAINT_ENTRIES, resolveEntry } from "../constraintlist.ts";
 import { asConstruction } from "../../operation/build.ts";
 import { drawsConstruction, constructionCommand, CONSTRUCTION_WORDS } from "../construction.ts";
-import { suppressCommand, suppressSaid, SUPPRESS_WORDS } from "../suppress.ts";
+import { suppressCommand, SUPPRESS_WORDS } from "../suppress.ts";
 import type { ToolKind, Tool } from "../tools.ts";
 import { gearFields, armTool, armModel, typeKey, lengthField, MIN_FIGURE, finish, lineNext, gearTyped, editGearTool, editPlanetaryTool, meshGearTool, gearProblem, gearFix, variantOf, canHelix, armCam, camTyped, camProblemOf, editCamTool , gearChanged } from "../tools.ts";
 import type { GearVariant } from "../tools.ts";
@@ -1485,7 +1485,8 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
 
 /**
  * A step suppressed, or unsuppressed (`dec_feature_history_rows`, `in_2704`): one command, so one undo takes it back. The step stays chosen in the list. Nothing is asked first, as the cross asks: nothing is
- * lost, and the same icon puts it back. The later steps that cannot be made without it are kept and marked, as after any change they cannot follow (`in_2006`), and how many is said. Not while an operation, a
+ * lost, and the same icon puts it back. The later steps that cannot be made without it are kept and marked, as after any change they cannot follow (`in_2006`), and how many is said: at once when the kernel's
+ * answer is at hand, and when it comes where it answers later (the page; `suppressTold`, `refresh`). A mate, a constraint or a sketch the change left hanging is said after it and flashes. Not while an operation, a
  * tool or a repeat is open: the model they work on would change under them.
  */
 export function doSuppress(s: AppState, id: string): AppState {
@@ -1498,9 +1499,9 @@ export function doSuppress(s: AppState, id: string): AppState {
   const name = sc.names?.[id] ?? stepLabel(st);
   const next = run(s.session, made.command);
   if (!sceneOf(next).steps.some((x) => x.id === id && isSuppressed(x) === made.on)) return withSession(s, next); // (refused: what `run` said is said)
-  const was = s.session.outcome, now = next.outcome;
-  const broke = now.kernel?.stale ? 0 : new Set([...Object.keys(now.errors), ...Object.keys(now.skipped ?? {})].filter((k) => !(k in was.errors) && !(k in (was.skipped ?? {})))).size;
-  return withSession({ ...s, deleteAsk: null, stepSel: id, peekSketch: null }, { ...next, click: { ...next.click, selection: made.on ? [] : next.click.selection.filter((r) => r in sceneOf(next).parts) }, conflict: null, message: suppressSaid(name, made.on, broke) });
+  // what is said, and what flashes (`suppressTold`): the count of later steps, and whatever the change left hanging (a mate, a constraint, a sketch on a face), which `run` said or would have said
+  const told = suppressTold(standingOf(s.session), next, { id, name, on: made.on });
+  return withSession({ ...s, deleteAsk: null, stepSel: id, peekSketch: null }, { ...told, click: { ...told.click, selection: made.on ? [] : told.click.selection.filter((r) => r in sceneOf(told).parts) } });
 }
 
 /**

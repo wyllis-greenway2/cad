@@ -148,6 +148,8 @@ function keepStraight(at: readonly Vec3[], placed: (Vec3 | null)[]): (Vec3 | nul
   return out;
 }
 
+/** Why a step that works on one named body cannot be made while the step that made that body is suppressed (`dec_feature_history_rows`, `in_2704`). */
+export const BODY_SUPPRESSED = "the body it works on is not there: the step that made it is suppressed";
 export function buildGraph(scene: Scene): GraphResult {
   const get = lookup(scene);
   const getScene = get;
@@ -262,6 +264,14 @@ export function buildGraph(scene: Scene): GraphResult {
     const first = prev ?? outs[0]!;
     ops.push({ id: `j_${first}`, type: "join", target: first, others: prev ? outs : outs.slice(1) });
     prev = `j_${first}`;
+  };
+  // A step that works on one body by its name (`params.body`: a move, a turn, a scale, a repeat, a reshape of one body of several) whose body was made by a suppressed step cannot be made, and says so here
+  // (`dec_feature_history_rows`, `in_2704`). The kernel only looks a named body up when there are several: with one body left it would do the step to that one, which is another body than the step names.
+  // A body is named after the step that made it (`x_<step>`, `x_<step>.<n>` for the further ones, `bodies.mjs`).
+  const off = scene.steps.filter(isSuppressed).map((x) => `x_${x.id}`);
+  const bodyOff = (st: { params: Record<string, number | string> }): string | null => {
+    const name = st.params.body ? String(st.params.body) : "";
+    return name && off.some((x) => name === x || name.startsWith(`${x}.`)) ? BODY_SUPPRESSED : null;
   };
   const APART = new Set(["extrude", "revolve", "loft", "sweep"]), ON_ITS_OWN = new Set(["combine", "sewBodies", "chamferBody", "chamferEnds", "toothChamfer"]);
   for (const st of scene.steps) {
@@ -515,6 +525,7 @@ export function buildGraph(scene: Scene): GraphResult {
       case "pattern": {
         if (!prev) { errors[st.id] = "there is no body yet"; break; }
         const p = st.params;
+        { const gone = bodyOff(st); if (gone) { errors[st.id] = gone; break; } }
         const one = p.body ? { body: String(p.body) } : {}; // (one body of several is repeated, `in_271`)
         const turned = p.f0x !== undefined ? { frame: [[p.f0x, p.f0y, p.f0z], [p.f1x, p.f1y, p.f1z], [p.f2x, p.f2y, p.f2z]].map((r) => r.map(Number)) } : {}; // (the mover was turned: the copies run along its axes, `in_440`)
         if (p.mode === "path") { // a body repeated along a path (`dec_path_repeat`, step (c)): the places are worked out here from the path's lines, and the kernel is given them
@@ -535,6 +546,7 @@ export function buildGraph(scene: Scene): GraphResult {
       }
       case "move": case "rotate": case "scale": {
         if (!prev) { errors[st.id] = "there is no body yet"; break; }
+        { const gone = bodyOff(st); if (gone) { errors[st.id] = gone; break; } }
         const pivot = st.params.px !== undefined ? [Number(st.params.px), Number(st.params.py), Number(st.params.pz)] : undefined; // rotate about this point (default: the middle of the body)
         ops.push({ id: xid, type: "transform", target: prev, mode: st.type, axis: Number(st.params.axis ?? 0), value: Number(st.params.value ?? 0), ...(st.type === "rotate" && st.params.dx !== undefined ? { dir: [Number(st.params.dx), Number(st.params.dy), Number(st.params.dz)] } : {}), ...(st.type === "move" && st.params.vx !== undefined ? { vec: [Number(st.params.vx), Number(st.params.vy), Number(st.params.vz)] } : {}), ...(pivot ? { pivot } : {}), ...(st.params.body ? { body: String(st.params.body) } : {}) });
         prev = xid;
@@ -543,6 +555,7 @@ export function buildGraph(scene: Scene): GraphResult {
       case "reshape": {
         // some corners of one body moved (`dec_direct_shape_editing`): `moves` is "fx,fy,fz>tx,ty,tz;..." (where each corner was, where it went)
         if (!prev) { errors[st.id] = "there is no body yet"; break; }
+        { const gone = bodyOff(st); if (gone) { errors[st.id] = gone; break; } }
         const moves = String(st.params.moves ?? "").split(";").filter(Boolean).map((m) => { const [a, b] = m.split(">").map((q) => q.split(",").map(Number)); return { from: a!, to: b! }; });
         if (!moves.length || moves.some((m) => m.from.length !== 3 || m.to.length !== 3 || [...m.from, ...m.to].some((x) => !Number.isFinite(x)))) { errors[st.id] = "bad corners"; break; }
         ops.push({ id: xid, type: "reshape", target: prev, moves, ...(st.params.body ? { body: String(st.params.body) } : {}) });

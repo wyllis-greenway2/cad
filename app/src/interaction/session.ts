@@ -2,6 +2,7 @@
 // This is the one object the app holds. Commands are checked against the whole scene, so a relation to a body corner or a drawing on a body face is valid
 // (the gap noted in Handoff 084).
 import { plainError } from "./stepwords.ts";
+import { suppressSaid } from "./suppress.ts";
 import { ROWS } from "./rows.ts";
 import { usedBySteps } from "../operation/ownership.ts";
 import { mateStatus, isPartMode } from "../operation/mates.ts";
@@ -48,6 +49,8 @@ export interface Session {
   readonly checkSteps?: string[];
   /** extrusions made while the kernel's answer was still to come: whether they add a piece, join or cut is decided when it comes, from the volume and the number of bodies before (`in_412`: decided from the older answer they all read as joined, and a hole was kept as an addition) */
   readonly modeFrom?: { volume: number; count: number; extrudes: number };
+  /** a step suppressed or unsuppressed while the kernel's answer was still to come (`dec_feature_history_rows`, `in_2704`): what it left unable to be made or hanging is said when the answer comes (`suppressTold`) */
+  readonly awaitSuppress?: { id: string; name: string; on: boolean; before: Standing };
   /** what to do instead if one of those steps could not be made (an edit of the step that made a face, refused late: the prism the old way) */
   readonly fallback?: Command;
   /** the last command that was refused because it could not be done without breaking constraints: who tried (`culprits`: relation ids) and what it would have broken (`victims`) */
@@ -296,6 +299,53 @@ function inSketch(s: Session, c: Command): { c: Command; now: Session["sketchNow
   return { c: walk(c), now };
 }
 
+/** What is said when a change takes away the edge of the body a constraint was to (`in_309`); the change stays. */
+const lostSaid = (lost: readonly string[]): string => `a constraint to an edge of the body has lost it (${lost.join(", ")}): no edge looks like it now; it holds nothing until the body is as it was`;
+/** What is said of the sketches on a face that a change took away or turned (`in_1978`): one sentence for several (`in_2689`). */
+function adriftSaid(adrift: readonly (readonly [string, string])[]): string {
+  const name = (k: string): string => `Sketch ${Number(k.replace(/^\D+/, "")) || k}`;
+  if (adrift.length > 1) { const names = adrift.map(([k]) => name(k)); return `${names.slice(0, -1).join(", ")} and ${names.at(-1)} were drawn on faces of the body that are gone or face another way now: they stay where they were drawn and no longer follow the body`; }
+  return adrift.map(([k, how]) => `${name(k)} was drawn on a face of the body that ${how === "gone" ? "is gone" : "faces another way now"}: it stays where it was drawn and no longer follows the body`).join("; ");
+}
+/** What is said of the mates that were true and are not after a change (`in_315`); the change stays. */
+const matesOffSaid = (off: ReturnType<typeof mateStatus>): string => `${off.length === 1 ? "a mate is" : `${off.length} mates are`} no longer true (${off.map((m) => m.state === "lost" ? (isPartMode(m.mode) ? "the corner, edge or face it was made on is gone, or cannot be told from another" : "a face is gone") : "the bodies have come apart").join(", ")}): "Put the mates back" in the ⋯ menu makes them again`;
+/** What is said of the steps made before that a change leaves unable to be made (`in_1365`). */
+const cannotBeMadeSaid = (broke: readonly string[], errors: Record<string, string>): string => `${broke.length === 1 ? `step ${broke[0]} cannot be made any more` : `steps ${broke.join(", ")} cannot be made any more`}: ${errors[broke[0]!]}; undo takes the change back`;
+
+/** What stood before a step was suppressed or unsuppressed, to tell what the change newly left unable to be made or hanging (`suppressTold`). */
+export interface Standing { errors: string[]; skipped: Record<string, string>; lost: string[]; adrift: string[]; matesOff: string[] }
+export const standingOf = (s: Session): Standing => ({ errors: Object.keys(s.outcome.errors), skipped: { ...(s.outcome.skipped ?? {}) }, lost: [...(s.outcome.lost ?? [])], adrift: Object.keys(s.outcome.adrift ?? {}), matesOff: mateStatus(s.history.scene).filter((m) => m.state !== "ok").map((m) => m.id) });
+/**
+ * What is said of a step suppressed or unsuppressed (`dec_feature_history_rows`, `in_2704`), on the session the change gave (`out`): the step's name and how many later steps it newly left unable to be made,
+ * and after it what the change left hanging, which is never dropped: a constraint that lost its edge, a sketch whose face is gone, a mate that is no longer true (they flash, as after any change), or whatever
+ * else the change itself said. `before` is what stood before the change. While the kernel's answer is still to come (the page) the count is not known: the plain sentence is said and the session remembers to
+ * say the rest when the answer comes (`refresh`); `late` is that second saying, which changes nothing when there is nothing to add.
+ */
+export function suppressTold(before: Standing, out: Session, what: { id: string; name: string; on: boolean }, late: { prior: string | null } | null = null): Session {
+  const last = out.history.commands[out.history.cursor - 1];
+  const mine = (c: Command | undefined): boolean => !!c && (c.type === "batch" ? c.commands.some(mine) : c.type === "suppressStep" && c.id === what.id && c.on === what.on);
+  if (!mine(last)) return { ...out, awaitSuppress: undefined }; // (taken back, or something else was done since: nothing of it is said)
+  const failed = [...Object.keys(out.outcome.errors), ...Object.keys(out.outcome.skipped ?? {})];
+  const broke = what.on ? new Set(failed.filter((k) => !before.errors.includes(k) && !(k in before.skipped))).size : 0;
+  // what the change itself said, other than the count of steps said here in the suppress's own words
+  const own = [late?.prior ?? null, cannotBeMadeSaid(Object.keys(out.outcome.errors).filter((k) => !before.errors.includes(k)), out.outcome.errors), leftOutSaid(before.skipped, out.outcome.skipped)];
+  let extra = out.message && !own.includes(out.message) ? out.message : null;
+  let conflict = out.conflict;
+  if (out.outcome.kernel?.stale) return { ...out, ...(late ? {} : { message: extra ? `${suppressSaid(what.name, what.on, 0)}. Also: ${extra}` : suppressSaid(what.name, what.on, 0) }), awaitSuppress: { id: what.id, name: what.name, on: what.on, before } }; // (the answer is still to come: the rest is said when it is here)
+  if (!extra) { // (nothing was said of them: the answer came after the change, or the count stood in the way)
+    const spent = usedBySteps(out.history.scene);
+    const lost = (out.outcome.lost ?? []).filter((id) => !before.lost.includes(id)).filter((id) => { const mineOf = (out.history.scene.relations.find((r) => r.id === id)?.parts ?? []).filter((r) => r.startsWith("d/")); return !(mineOf.length && mineOf.every((r) => spent.has(r as Ref))); });
+    const adrift = Object.entries(out.outcome.adrift ?? {}).filter(([k]) => !before.adrift.includes(k));
+    const off = mateStatus(out.history.scene).filter((m) => m.state !== "ok" && !before.matesOff.includes(m.id));
+    const said = [lost.length ? lostSaid(lost) : "", adrift.length ? adriftSaid(adrift) : "", off.length ? matesOffSaid(off) : ""].filter((x) => x);
+    if (said.length) extra = said.join("; ");
+    const flash = [...lost, ...off.map((m) => m.id)];
+    if (flash.length && !conflict) conflict = { culprits: lost, victims: flash };
+  }
+  if (late && !broke && !extra) return { ...out, awaitSuppress: undefined };
+  const base = suppressSaid(what.name, what.on, broke);
+  return { ...out, awaitSuppress: undefined, conflict, message: extra ? `${base}. Also: ${extra}` : base };
+}
 /** What is said when a change leaves a round or a chamfer with nothing to be made on (`in_2050`): it is left out, the change stays; null when none is newly so. */
 /** The commands that change the numbers of steps that are already made: what they do to the steps after is said when the answer comes. */
 const EDITS = new Set<string>(["setStepParams", "linkParam", "setParameter", "removeParameter"]);
@@ -392,14 +442,10 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   // (not one of a sketch the step used up, to a corner the step itself took away: a corner drawn on the body's corner is tied to it, `in_310`, and the cut made from it then flashed that tie red, `in_2031`; it holds nothing and says nothing)
   const spent = usedBySteps(next.history.scene);
   const lost = (next.outcome.lost ?? []).filter((id) => !(s.outcome.lost ?? []).includes(id)).filter((id) => { const rel = next.history.scene.relations.find((r) => r.id === id); const mine = (rel?.parts ?? []).filter((r) => r.startsWith("d/")); return !(mine.length && mine.every((r) => spent.has(r as Ref))); });
-  if (lost.length) return { ...next, message: `a constraint to an edge of the body has lost it (${lost.join(", ")}): no edge looks like it now; it holds nothing until the body is as it was`, conflict: { culprits: lost, victims: lost } }; // (the constraint holds nothing now: it flashes and can be deleted, `inv_constraint_uniformity`)
+  if (lost.length) return { ...next, message: lostSaid(lost), conflict: { culprits: lost, victims: lost } }; // (the constraint holds nothing now: it flashes and can be deleted, `inv_constraint_uniformity`)
   // a sketch on a face whose face the change took away, or turned: said once; the change stays and the sketch stays where it was drawn (`in_1978`)
   const adrift = Object.entries(next.outcome.adrift ?? {}).filter(([k]) => !(k in (s.outcome.adrift ?? {})));
-  if (adrift.length > 1 && !next.message) { // (several at once are one sentence, not the same one over for each, `in_2689`, `change-delete-first-sketch-no-warning`)
-    const names = adrift.map(([k]) => `Sketch ${Number(k.replace(/^\D+/, "")) || k}`);
-    return { ...next, message: `${names.slice(0, -1).join(", ")} and ${names.at(-1)} were drawn on faces of the body that are gone or face another way now: they stay where they were drawn and no longer follow the body` };
-  }
-  if (adrift.length && !next.message) return { ...next, message: adrift.map(([k, how]) => `Sketch ${Number(k.replace(/^\D+/, "")) || k} was drawn on a face of the body that ${how === "gone" ? "is gone" : "faces another way now"}: it stays where it was drawn and no longer follows the body`).join("; ") };
+  if (adrift.length && !next.message) return { ...next, message: adriftSaid(adrift) }; // (several at once are one sentence, not the same one over for each, `in_2689`, `change-delete-first-sketch-no-warning`)
   let odds: string[] = []; // (the standing mates that cannot all hold, `in_329`)
   // standing mates (`in_321`): the ones the change broke are put back in the same step, so one undo takes back the change and the corrections together
   if (!next.outcome.kernel?.stale) {
@@ -423,10 +469,10 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   // (while the kernel is still answering the faces are the older ones, and a mate just made would read as not true: said only when the answer is there)
   const nowOff = next.outcome.kernel?.stale ? [] : mateStatus(next.history.scene).filter((m) => m.state !== "ok" && !wasOff.has(m.id));
   if (odds.length) return { ...next, conflict: { culprits: [], victims: odds }, message: atOddsMessage(next.history.scene, odds, changeWords(s.history.scene, c)) }; // (mates that cannot all hold: they flash and can be deleted; the change stays)
-  if (nowOff.length) return { ...next, conflict: { culprits: [], victims: nowOff.map((m) => m.id) }, message: `${nowOff.length === 1 ? "a mate is" : `${nowOff.length} mates are`} no longer true (${nowOff.map((m) => m.state === "lost" ? (isPartMode(m.mode) ? "the corner, edge or face it was made on is gone, or cannot be told from another" : "a face is gone") : "the bodies have come apart").join(", ")}): "Put the mates back" in the ⋯ menu makes them again` };
+  if (nowOff.length) return { ...next, conflict: { culprits: [], victims: nowOff.map((m) => m.id) }, message: matesOffSaid(nowOff) };
   // a step made before that this change leaves unable to be made (its figure is gone, a size it needs): said, never silent (`in_1365`); the change stays, and one undo takes it back
   const broke = next.outcome.kernel?.stale ? [] : Object.keys(next.outcome.errors).filter((id) => !(id in s.outcome.errors) && !steps.includes(id));
-  if (broke.length) return { ...next, conflict: null, message: `${broke.length === 1 ? `step ${broke[0]} cannot be made any more` : `steps ${broke.join(", ")} cannot be made any more`}: ${next.outcome.errors[broke[0]!]}; undo takes the change back` };
+  if (broke.length) return { ...next, conflict: null, message: cannotBeMadeSaid(broke, next.outcome.errors) };
   // a round or a chamfer this change left with nothing to be made on: left out and said; the change stays (`in_2050`)
   const leftOut = next.outcome.kernel?.stale ? null : leftOutSaid(s.outcome.skipped, next.outcome.skipped);
   if (leftOut) return { ...next, conflict: null, message: leftOut };
@@ -449,6 +495,11 @@ export const bodyVolume = (x: Session): number => Object.values(x.history.scene.
 const bodyCount = (x: Session): number => Object.values(x.history.scene.parts).filter((q) => q.kind === "body").length;
 /** The same history compiled again (the kernel's worker has an answer that was not there when the history was last compiled). */
 export function refresh(s: Session): Session {
+  const out = refreshed(s);
+  // a step suppressed while the answer was awaited: what it left unable to be made, or hanging, is said now that the answer is here (`dec_feature_history_rows`, `in_2704`)
+  return s.awaitSuppress ? suppressTold(s.awaitSuppress.before, out, s.awaitSuppress, { prior: s.message }) : out;
+}
+function refreshed(s: Session): Session {
   const h = s.history;
   const scene = h.derive(h.scene); // the same scene derived again: the body parts come from the kernel's newest answer
   const snapshots = [...h.snapshots];
