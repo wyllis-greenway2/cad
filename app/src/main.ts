@@ -27,7 +27,7 @@ import type { LaserValues } from "./interaction/manufacture.ts";
 import { pathRepeatTarget, pathRepeatDialog, pathRepeatCommand, pathRepeatStart, pathRepeatValuesFor } from "./interaction/pathrepeat.ts";
 import { receiverStart, receiverKinds, receiverSizes, receiverContext, receiverPlan, cutReceiver, makeHolePoints, whyNoReceiver, placesPicked, receiverSurface, oneMoveTo, oneSnapAt, standardHole, standardHoleText, ownNote, hasOwn, fitChoices } from "./interaction/addpart.ts";
 import { materialStart, materialDialog, materialCommand, whyNoMaterial } from "./interaction/material.ts";
-import { TEXT_ID, TEXT_EDIT_ID, textOfSelection, textStart, textDialog, textAnswered, textState, textChanged } from "./interaction/texttool.ts";
+import { TEXT_ID, TEXT_EDIT_ID, TEXT_WORDS, textOfSelection, textStart, textDialog, textAnswered, textState, textChanged, textRefused, textKept } from "./interaction/texttool.ts";
 import type { TextAnswers } from "./interaction/texttool.ts";
 import { nameFor } from "./interaction/sniff.ts";
 import { exportDialog, exportWith, fitExport, suggestedName, importDialog, importWith, importedKinds, hasModel, unitsOf, KIND_OF, EXPORT_DEFAULTS, IMPORT_DEFAULTS, IMPORT_KINDS } from "./interaction/transfer.ts";
@@ -773,9 +773,8 @@ async function textFlow() {
   const change = textChanged(scene(state.session), was, a.value);
   if (!change) return say("Text: nothing was changed");
   const next = run(state.session, change.command, change.watch ? { watchAll: true } : {});
-  if (next.message) { state = { ...state, session: next }; dirty = true; return; }
-  const parts = scene(next).parts;
-  state = { ...state, session: { ...next, message: change.said, click: { ...next.click, selection: change.select.filter((r) => r in parts) } } };
+  // (refused, told by the history being the one it was: what `run` says is shown, with what it offers; kept: the letters are selected, and a message `run` gave with the change is the one shown, `textKept`)
+  state = { ...state, session: textRefused(state.session, next) ? (next.message ? next : { ...next, message: TEXT_WORDS.refused }) : textKept(next, change.select, change.said) };
   dirty = true;
 }
 const LASER_KEY = "cad.laserOptions";

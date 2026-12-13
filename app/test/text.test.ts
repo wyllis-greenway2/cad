@@ -8,14 +8,14 @@ import type { Ref } from "../src/shared/ref.ts";
 import { settings } from "../src/shared/settings.ts";
 import { createSession, run, scene } from "../src/interaction/session.ts";
 import { createState, reduce } from "../src/interaction/controller.ts";
-import { emptyScene, toJSON, fromJSON } from "../src/operation/scene.ts";
+import { emptyScene, toJSON, fromJSON, withDerived, figuresOf, figureParams } from "../src/operation/scene.ts";
 import type { Scene } from "../src/operation/scene.ts";
 import { apply } from "../src/operation/commands.ts";
 import type { Part, Plane } from "../src/operation/part.ts";
 import { TEXT_FONTS, textFont, contoursOf, textOutline, contourPoints, letterFigures } from "../src/operation/textfont.ts";
 import type { TextRecord } from "../src/operation/text.ts";
-import { textsOf, textParts, partsOfText, textOfPart, textSolids, stepsOfText, ROUND_FACE } from "../src/operation/text.ts";
-import { TEXT_ID, TEXT_EDIT_ID, TEXT_WORDS, textOfSelection, textStart, textDialog, textAnswered, textState, textPlaced, textChanged, textDelete, roundFaceFirst } from "../src/interaction/texttool.ts";
+import { textsOf, textParts, partsOfText, textOfPart, textSolids, stepsOfText, textFollowed, ROUND_FACE } from "../src/operation/text.ts";
+import { TEXT_ID, TEXT_EDIT_ID, TEXT_WORDS, textOfSelection, textStart, textDialog, textAnswered, textState, textPlaced, textChanged, textDelete, textRefused, textKept, roundFaceFirst } from "../src/interaction/texttool.ts";
 import { armTextTool } from "../src/interaction/control/modal.ts";
 import { ringItemsNow } from "../src/interaction/control/pointer.ts";
 import { KEY_ACTIONS } from "../src/interaction/preferences.ts";
@@ -146,10 +146,13 @@ test("[in_2705] the file keeps the text, not its outlines, and they are made aga
   const j = toJSON(s);
   assert.deepEqual(j.texts, [rec({ sketch: "k_001" })]);
   assert.ok(!j.parts.some((p) => p.ref.startsWith("d/t_001.")), "no outline is written");
-  const back = fromJSON(JSON.parse(JSON.stringify(j)));
-  assert.deepEqual(textsOf(back), textsOf(s));
-  assert.deepEqual(partsOfText(back, "t_001").sort(), partsOfText(s, "t_001").sort());
-  assert.ok(partsOfText(back, "t_001").every((r) => (back.parts[r] as { sketch?: string }).sketch === "k_001"), "the letters are of the sketch the text was typed in");
+  const read = fromJSON(JSON.parse(JSON.stringify(j)));
+  assert.deepEqual(textsOf(read), textsOf(s));
+  assert.deepEqual(partsOfText(read, "t_001"), [], "the file as read has the text and no outline yet");
+  const back = withDerived(read); // (a scene that is opened is derived, as every scene is before it is shown: the outlines are made there)
+  assert.ok(partsOfText(s, "t_001").length > 8, "there are outlines to make again");
+  assert.deepEqual(partsOfText(back, "t_001").sort(), partsOfText(withDerived(s), "t_001").sort());
+  assert.ok(partsOfText(back, "t_001").filter((r) => back.parts[r]!.kind !== "face").every((r) => (back.parts[r] as { sketch?: string }).sketch === "k_001"), "the letters are of the sketch the text was typed in");
 });
 
 test("[in_2705] a round face takes no text, and says so; a text is on a plane that is there", () => {
@@ -191,6 +194,92 @@ test("[in_2705] a step made from a letter follows the text when its words or fon
   assert.ok(!shorter.ok && /step s_100 in History is made from a letter the changed text would not have/.test(shorter.error));
   const higher = apply(s, { type: "setText", id: "t_001", height: 20 });
   assert.ok(higher.ok && higher.value.steps[0] === s.steps[0], "a new height keeps the names, so the step is the same step");
+});
+
+// a rectangle drawn round the text and extruded as a plate, the letters left out of it: the outlines of the letters are the holes of the step's figure
+const PLATE = ["d/l_901", "d/l_902", "d/l_903", "d/l_904"] as Ref[];
+const withPlate = (s: Scene, extra: Ref[][] = []): Scene => {
+  const holes = [...textSolids(textsOf(s)[0]!), ...extra];
+  const r = apply(s, { type: "addStep", step: { id: "s_200", type: "extrude", parts: PLATE, params: { depth: 3, ...figureParams([{ outer: PLATE, holes }]) } } });
+  assert.ok(r.ok);
+  return r.ok ? r.value : s;
+};
+
+test("[in_2705] a plate with the letters as its holes is a step made from the text: it follows new words and a new font, hole for hole, and the text is not deleted from under it", () => {
+  const s = withPlate(made()); // ("IO": the I and the O are holes of the plate)
+  assert.deepEqual(stepsOfText(s, "t_001").map((st) => st.id), ["s_200"], "a letter that is a hole of the step's figure counts, not only one that is the figure");
+  const del = apply(s, { type: "deleteText", id: "t_001" });
+  assert.ok(!del.ok && /the step s_200 in History is made from this text: delete that step first/.test(del.error));
+  const font = apply(s, { type: "setText", id: "t_001", font: "dejavu-serif" });
+  assert.ok(font.ok, whyOf(font));
+  if (font.ok) {
+    const f = figuresOf(font.value.steps[0]!)[0]!;
+    assert.deepEqual(f.outer, PLATE, "the plate's own sides are the same");
+    assert.deepEqual(f.holes, textSolids(textsOf(font.value)[0]!), "its holes are the outlines of the letters in the new font");
+    assert.ok(f.holes.flat().every((r) => r in font.value.parts), "every side a hole names is there");
+    assert.equal(font.value.steps[0]!.params.depth, 3);
+  }
+  const words = apply(s, { type: "setText", id: "t_001", words: "ABC" });
+  assert.ok(words.ok, whyOf(words));
+  if (words.ok) {
+    const now = textSolids(textsOf(words.value)[0]!);
+    assert.deepEqual(figuresOf(words.value.steps[0]!)[0]!.holes, [now[0], now[1]], "the first two letters take the places of the two holes; the third is new and is not cut out by itself");
+  }
+  const fewer = apply(s, { type: "setText", id: "t_001", words: "O" });
+  assert.ok(fewer.ok, whyOf(fewer));
+  if (fewer.ok) assert.deepEqual(figuresOf(fewer.value.steps[0]!)[0]!.holes, textSolids(textsOf(fewer.value)[0]!), "the hole of the letter that is gone goes out of the plate; the plate is not refused");
+  const t = textsOf(s)[0]!;
+  const followed = textFollowed(s, t, { ...t, words: "O" });
+  assert.ok(followed.ok && followed.value.gone === 1);
+  const higher = apply(s, { type: "setText", id: "t_001", height: 20 });
+  assert.ok(higher.ok && higher.value.steps[0] === s.steps[0], "a new height keeps the names, so the step is the same step");
+});
+
+test("[in_2705] a hole that is not of the text stays when the text changes: beside the letters in a plate, and inside an extruded letter", () => {
+  const other = ["d/c_950"] as Ref[];
+  const plate = apply(withPlate(made(), [other]), { type: "setText", id: "t_001", words: "O" });
+  assert.ok(plate.ok, whyOf(plate));
+  if (plate.ok) assert.deepEqual(figuresOf(plate.value.steps[0]!)[0]!.holes, [...textSolids(textsOf(plate.value)[0]!), other]);
+  const s0 = made();
+  const letter = apply(s0, { type: "addStep", step: { id: "s_100", type: "extrude", parts: textSolids(textsOf(s0)[0]!)[0]!, params: { depth: 2, ...figureParams([{ outer: textSolids(textsOf(s0)[0]!)[0]!, holes: [other] }]) } } });
+  assert.ok(letter.ok);
+  const serif = letter.ok ? apply(letter.value, { type: "setText", id: "t_001", font: "dejavu-serif" }) : letter;
+  assert.ok(serif.ok, whyOf(serif));
+  if (serif.ok) assert.deepEqual(figuresOf(serif.value.steps[0]!)[0], { outer: textSolids(textsOf(serif.value)[0]!)[0], holes: [other] }, "the I of the new font, with the circle drawn inside it still its hole");
+});
+
+test("[in_2705] the question and what is said afterwards know a plate cut by the letters: the steps are watched, and a letter that is gone is said to be no longer cut out", () => {
+  const s = withPlate(made());
+  const t = textsOf(s)[0]!;
+  assert.match(String(textDialog(textStart(t, null), t, s).fields[0]!.note), /A step in History is made from its letters/);
+  const fewer = textChanged(s, t, { words: "O", font: "dejavu-sans", height: 10, angle: 0, place: "keep" })!;
+  assert.ok(fewer.watch, "a step is made from it");
+  assert.match(fewer.said, /One letter that is gone is no longer cut out/);
+  const more = textChanged(s, t, { words: "IOU", font: "dejavu-sans", height: 10, angle: 0, place: "keep" })!;
+  assert.match(more.said, /One new figure is not in those steps yet/);
+  const moved = textPlaced(s, textState({ words: "IO", font: "dejavu-sans", height: 10, angle: 0, place: "click" }, t), XY, [40, 2, 0]);
+  assert.ok("command" in moved && moved.watch);
+  assert.match(String(textDelete(s, textSolids(t)[0]!)?.why), /delete that step first/);
+});
+
+test("[in_2705] a run of the Text tool is refused when the history is the one it was, not when something is said: a change kept with a message stays, with its letters selected", () => {
+  const s = createSession(kernel);
+  const placed = textPlaced(scene(s), textState({ words: "IO", font: "dejavu-sans", height: 10, angle: 0, place: "click" }), XY, [0, 0, 0]);
+  assert.ok("command" in placed);
+  if (!("command" in placed)) return;
+  const next = run(s, placed.command);
+  assert.ok(!textRefused(s, next), "the text was made: the history moved on");
+  const kept = textKept(next, [...placed.select, "d/none" as Ref], placed.said);
+  assert.equal(kept.message, TEXT_WORDS.placed, "nothing else was said, so the tool's own words are");
+  assert.deepEqual(kept.click.selection, placed.select, "the letters are selected; a figure that is not there is not");
+  const noted = textKept({ ...next, message: "a step made after this cannot be made now" }, placed.select, placed.said);
+  assert.equal(noted.message, "a step made after this cannot be made now", "what was said of a change that was kept is what is shown");
+  assert.deepEqual(noted.click.selection, placed.select);
+  const said = { ...next, message: "said of a change that was kept" };
+  assert.ok(!textRefused(s, said), "a message with a new history is not a refusal");
+  const again = run(next, placed.command); // (the same text a second time: refused)
+  assert.ok(textRefused(next, again) && !!again.message);
+  assert.equal(textsOf(scene(again)).length, 1);
 });
 
 test("[in_2705] a text is deleted whole; not while a step or a constraint is made from it, which is said; a line of it is not deleted by itself", () => {

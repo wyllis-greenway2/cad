@@ -13,7 +13,7 @@ import { localOf } from "../operation/part.ts";
 import { loopFaceRef } from "../operation/loops.ts";
 import { TEXT_FONTS, textFont, textOutline } from "../operation/textfont.ts";
 import type { TextRecord } from "../operation/text.ts";
-import { textOfPart, textSolids, stepsOfText, deleteText, textsOf, ROUND_FACE } from "../operation/text.ts";
+import { textOfPart, textSolids, stepsOfText, textFollowed, deleteText, textsOf, ROUND_FACE } from "../operation/text.ts";
 import type { Dialog } from "./transfer.ts";
 import type { TextState } from "./tools.ts";
 
@@ -30,6 +30,7 @@ export const TEXT_WORDS = {
   edit: "Edit text: change its words, font, height or angle, or put it somewhere else",
   placed: "The letters are selected: Push pull adds them to the body, or cuts them into it with a depth below the face",
   noSurface: "Text: click on a plane or a flat face to put the text on",
+  refused: "Text: that could not be done, and nothing was changed",
   round: ROUND_FACE,
 } as const;
 
@@ -101,18 +102,35 @@ export function textPlaced(scene: Scene, text: TextState, plane: Ref, at: Vec3):
   const rec: TextRecord = { id: nextId(scene, "t"), plane, words: text.words, font: text.font, height: text.height, at: [x, y], angle: text.angle };
   return { command: { type: "addText", record: rec }, select: letterFaces(rec), said: TEXT_WORDS.placed, watch: false };
 }
+/**
+ * What a run of the Text tool's command came to (`was` the session before it, `now` the one `run` gave back). Refused is told by the history being the one it was, never by a message being there: `run` also
+ * gives a message with a change it kept (a constraint that holds nothing now, a later step that cannot be made, a step's note), and that change is then in the history and in undo.
+ */
+export const textRefused = (was: { history: unknown }, now: { history: unknown }): boolean => now.history === was.history;
+/** The session after a text was placed or changed: the letters selected (those that are there), and what is said, which is what `run` said of the change when it said something, else the tool's own words. */
+export function textKept<S extends { message?: string | null; click: { selection: readonly Ref[] }; history: { scene: Scene } }>(now: S, select: readonly Ref[], said: string): S {
+  const parts = now.history.scene.parts;
+  return { ...now, message: now.message ?? said, click: { ...now.click, selection: select.filter((r) => r in parts) } };
+}
 /** A text changed where it stands (the question answered with "Where it is"). */
 export function textChanged(scene: Scene, was: TextRecord, a: TextAnswers): { command: Command; select: Ref[]; said: string; watch: boolean } | null {
   if (a.words === was.words && a.font === was.font && a.height === was.height && a.angle === was.angle) return null;
   const now: TextRecord = { ...was, words: a.words, font: a.font, height: a.height, angle: a.angle };
   return { command: { type: "setText", id: was.id, words: a.words, font: a.font, height: a.height, angle: a.angle }, select: letterFaces(now), said: changedSaid(scene, was, now), watch: stepsOfText(scene, was.id).length > 0 };
 }
-/** What is said after a text is changed: when steps are made from it and it has more figures than before, the new letters are figures of the sketch that no step extrudes yet. */
+/**
+ * What is said after a text is changed. When steps are made from it: that they changed with it; that the letters which are new are figures of the sketch no step uses yet (nothing is extruded or cut by
+ * itself); and that a letter which is gone is no longer cut out of the figure drawn round the text (its hole went with it).
+ */
 function changedSaid(scene: Scene, was: TextRecord, now: TextRecord): string {
-  const steps = stepsOfText(scene, was.id).length;
-  if (!steps) return "Text changed";
+  if (!stepsOfText(scene, was.id).length) return "Text changed";
+  const followed = now.words !== was.words || now.font !== was.font ? textFollowed(scene, was, now) : null;
+  const gone = followed?.ok ? followed.value.gone : 0;
   const more = textSolids(now).length - textSolids(was).length;
-  return more > 0 ? `Text changed, and the steps made from its letters with it. ${more === 1 ? "One new figure is" : `${more} new figures are`} not extruded yet: select ${more === 1 ? "it" : "them"} and use Push pull` : "Text changed, and the steps made from its letters with it";
+  const said = ["Text changed, and the steps made from its letters with it"];
+  if (more > 0) said.push(`${more === 1 ? "One new figure is" : `${more} new figures are`} not in those steps yet: select ${more === 1 ? "it" : "them"} and use Push pull`);
+  if (gone > 0) said.push(`${gone === 1 ? "One letter that is gone is" : `${gone} outlines of letters that are gone are`} no longer cut out`);
+  return said.join(". ");
 }
 
 /** Delete on a selected text: the whole text goes ("Delete text"); refused, with the reason, while a step, a constraint or a drawn line is made from it. */

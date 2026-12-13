@@ -3,7 +3,7 @@ import { keywayOf, meshConvert } from "../keywaymesh.ts";
 import { modelCutsBody } from "../../operation/modelkinds.ts";
 import { CONSTRAINT_ENTRIES, resolveEntry } from "../constraintlist.ts";
 import { whyNoMaterial } from "../material.ts";
-import { TEXT_ID, TEXT_WORDS, textPlaced, roundFaceFirst } from "../texttool.ts";
+import { TEXT_ID, TEXT_WORDS, textPlaced, textRefused, textKept, roundFaceFirst } from "../texttool.ts";
 import { whyNoPathRepeat } from "../pathrepeat.ts";
 import type { Intent } from "../../shared/input.ts";
 import { cutFillOf } from "../../operation/roundbody.ts";
@@ -494,14 +494,14 @@ function clickWithText(base: AppState, t: Tool, text: NonNullable<Tool["text"]>,
   if (pl?.kind !== "plane" || !at) return say(TEXT_WORDS.noSurface);
   if (roundFaceFirst(sc, [pl.ref])) return say(TEXT_WORDS.round);
   const { plane, command } = planeForDrawing(sc, pl.ref);
+  // (refused is told by the history being the one it was: `run` gives a message with a change it kept too, and that change stays, `textRefused`)
   const session = command ? run(sess, command) : sess;
-  if (command && session.message) return say(session.message);
+  if (command && textRefused(sess, session)) return say(session.message ?? TEXT_WORDS.noSurface);
   const made = textPlaced(sceneOf(session), text, plane, at);
   if ("why" in made) return say(made.why);
   const next = run(session, made.command, made.watch ? { watchAll: true } : {});
-  if (next.message) return say(next.message); // (refused: the tool waits on, and the plane that was made for it is not kept)
-  const now = sceneOf(next).parts;
-  return { ...base, session: { ...next, message: made.said, click: { ...next.click, selection: made.select.filter((r) => r in now) } }, tool: null, resume: null };
+  if (textRefused(session, next)) return say(next.message ?? TEXT_WORDS.refused); // (refused: the tool waits on, and the plane that was made for it is not kept)
+  return { ...base, session: textKept(next, made.select, made.said), tool: null, resume: null }; // (kept: what `run` said of it, a step that cannot be made now, a constraint that holds nothing, is what is shown)
 }
 
 /** The constraint the pointer is close to for the tool being drawn with: the end of a line, an end of an arc, or the bow of an arc (a height typed in is not moved by one). */

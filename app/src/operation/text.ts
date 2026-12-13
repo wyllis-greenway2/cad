@@ -9,7 +9,7 @@ import { drawnRef } from "../shared/ref.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import type { Scene, Step, Figure } from "./scene.ts";
-import { figuresOf, figureParams, usesFigures } from "./scene.ts";
+import { figuresOf, figureParams, figureRefs, usesFigures } from "./scene.ts";
 import type { Part, Plane, Line, ExactSide } from "./part.ts";
 import { liftOf } from "./part.ts";
 import type { Contour, V2, TextSpec } from "./textfont.ts";
@@ -112,33 +112,53 @@ function textFigures(rec: TextRecord): { solid: Figure[]; counter: Figure[]; kin
 /** The sides of the material of each letter of a text, a list for each figure: what is selected when the text is placed, ready to be extruded. */
 export const textSolids = (rec: TextRecord): Ref[][] => textFigures(rec).solid.map((f) => f.outer);
 
-/** The steps of the history that are made from letters of this text. */
-export const stepsOfText = (s: Scene, id: string): Step[] => s.steps.filter((st) => usesFigures(st) && figuresOf(st).some((f) => f.outer.some((r) => isMade(id, r))));
+/** Whether a step is made from an outline of this text: as a figure of its own (a letter extruded), or as a hole of a figure drawn round the text (a plate with the letters cut through it). */
+const usesText = (st: Step, id: string): boolean => usesFigures(st) && figureRefs(st).some((r) => isMade(id, r));
+/** The steps of the history that are made from letters of this text: a letter as the step's figure, or as a hole of the figure (a rectangle drawn round the text and extruded, the letters left out of it). */
+export const stepsOfText = (s: Scene, id: string): Step[] => s.steps.filter((st) => usesText(st, id));
 
+/** What a change of a text does to the steps made from it: the steps as they are afterwards, and how many holes went out of them with letters that the changed text has not (`gone`). */
+export interface TextFollowed { steps: readonly Step[]; gone: number }
 /**
  * The steps after a text is changed (`was` to `now`): a step made from a letter of the text follows the text. The figures are matched in reading order (the first figure of the old text is the first of the new,
  * and so on), each taking the new outline and its holes. Refused, with the reason, when a step is made from a figure the new text would not have (the text made shorter under an extruded letter).
+ * A letter that is a hole of a figure of other lines (a plate drawn round the text) follows the same way, outline for outline; when the changed text has no such letter the hole goes out of the figure
+ * (the plate is whole there), which is counted in `gone` so that it can be said. A hole that is not of this text (a circle drawn inside a letter) stays as it is.
  */
-function stepsFollowing(s: Scene, was: TextRecord, now: TextRecord): Result<readonly Step[]> {
-  if (!stepsOfText(s, was.id).length) return ok(s.steps);
+export function textFollowed(s: Scene, was: TextRecord, now: TextRecord): Result<TextFollowed> {
+  if (!s.steps.some((st) => usesText(st, was.id))) return ok({ steps: s.steps, gone: 0 });
   const [old, fresh] = [textFigures(was), textFigures(now)];
   const named = new RegExp(`^d/${was.id}\\.g(\\d+)c(\\d+)s\\d+$`);
+  /** The outline of the changed text that takes the place of this one (`null`: the changed text has none); `undefined` when the refs are not a whole outline of this text. */
+  const follows = (refs: readonly Ref[]): Figure | null | undefined => {
+    const m = refs.length ? named.exec(refs[0]!) : null;
+    if (!m) return undefined; // (a figure of other lines, or a piece cut from a letter by a line drawn across it, which keeps its own name)
+    const k = old.kind.get(`${m[1]}:${m[2]}`);
+    return (k ? (k.solid ? fresh.solid : fresh.counter)[k.rank] : undefined) ?? null;
+  };
   const out: Step[] = [];
+  let gone = 0;
   for (const st of s.steps) {
-    if (!usesFigures(st) || !figuresOf(st).some((f) => f.outer.some((r) => isMade(was.id, r)))) { out.push(st); continue; }
+    if (!usesText(st, was.id)) { out.push(st); continue; }
     const figs: Figure[] = [];
     for (const f of figuresOf(st)) {
-      const m = f.outer.length ? named.exec(f.outer[0]!) : null;
-      if (!m) { figs.push(f); continue; } // (not a whole outline of this text: a figure of other lines, or a piece cut from a letter by a line drawn across it, which keeps its own name)
-      const k = old.kind.get(`${m[1]}:${m[2]}`);
-      const to = k ? (k.solid ? fresh.solid : fresh.counter)[k.rank] : undefined;
-      if (!to) return err(`Text: the step ${st.id} in History is made from a letter the changed text would not have (it would have ${fresh.solid.length} figure${fresh.solid.length === 1 ? "" : "s"} to extrude, and this step is made from one after those). Delete that step first, or keep as many letters`);
-      figs.push(to);
+      const to = follows(f.outer);
+      if (to === null) return err(`Text: the step ${st.id} in History is made from a letter the changed text would not have (it would have ${fresh.solid.length} figure${fresh.solid.length === 1 ? "" : "s"} to extrude, and this step is made from one after those). Delete that step first, or keep as many letters`);
+      const foreign = (h: readonly Ref[]): boolean => !h.some((r) => isMade(was.id, r));
+      if (to) { figs.push({ outer: to.outer, holes: [...to.holes, ...f.holes.filter(foreign)] }); continue; } // (the letter's own holes are the new letter's; a hole drawn inside it by hand stays)
+      const holes: Ref[][] = [];
+      for (const h of f.holes) {
+        const hole = follows(h);
+        if (hole === undefined) holes.push(h);
+        else if (hole) holes.push(hole.outer);
+        else gone++;
+      }
+      figs.push({ outer: f.outer, holes });
     }
     const { holes: _h, also: _a, ...rest } = st.params;
     out.push({ ...st, parts: figs[0]!.outer, params: { ...rest, ...figureParams(figs) } });
   }
-  return ok(out);
+  return ok({ steps: out, gone });
 }
 
 /** Why a plane cannot take a text, or null: a text lies flat. */
@@ -162,7 +182,7 @@ export function addText(s: Scene, rec: TextRecord): Result<Scene> {
   const kept: TextRecord = { id: rec.id, plane: rec.plane, ...(rec.sketch ? { sketch: rec.sketch } : {}), words: rec.words, font: rec.font, height: rec.height, at: [rec.at[0], rec.at[1]], angle: rec.angle };
   return ok(withTexts({ ...s, texts: [...textsOf(s), kept] }));
 }
-/** A text changed: its words, its font, its height, its place or its angle. The steps made from its letters follow (`stepsFollowing`). Refused when the changed text cannot be laid out. */
+/** A text changed: its words, its font, its height, its place or its angle. The steps made from its letters follow (`textFollowed`). Refused when the changed text cannot be laid out. */
 export function setText(s: Scene, id: string, change: TextChange): Result<Scene> {
   const was = textsOf(s).find((t) => t.id === id);
   if (!was) return err(`text ${id} does not exist`);
@@ -171,9 +191,9 @@ export function setText(s: Scene, id: string, change: TextChange): Result<Scene>
   const laid = textOutline(now);
   if (!laid.ok) return laid;
   const reshaped = now.words !== was.words || now.font !== was.font; // (a new place, angle or height keeps every outline's name: the steps name the same sides as before)
-  const steps = reshaped ? stepsFollowing(s, was, now) : ok(s.steps);
-  if (!steps.ok) return steps;
-  return ok(withTexts({ ...s, steps: steps.value, texts: textsOf(s).map((t) => (t.id === id ? now : t)) }));
+  const followed = reshaped ? textFollowed(s, was, now) : ok({ steps: s.steps, gone: 0 });
+  if (!followed.ok) return followed;
+  return ok(withTexts({ ...s, steps: followed.value.steps, texts: textsOf(s).map((t) => (t.id === id ? now : t)) }));
 }
 
 /** The scene without these texts' records and outlines; `held` are corners of theirs that stay, as ordinary corners of the drawing. */
