@@ -57,21 +57,19 @@ export interface Picked { view: string; ref: DimRef; pts?: P[] }
  * The thing of a view nearest the point of the sheet (millimetres): a line or a curve within `tol`, and, with `corners` (Shift), a corner within a little more, which wins over the line it is on.
  */
 export function pickAt(d: Drawing, lines: Record<string, ViewPieces>, p: readonly [number, number], corners: boolean, tol = 2.5): Picked | null {
-  let best: Picked | null = null, bd = Infinity;
+  // (the nearest thing wins, but a corner is helped by 1.5 mm and a curve by 0.8 mm over a line: a corner is where its lines end, so it would never be nearer than they are, and a small round between two lines is
+  // never nearer than they are either; without the help neither could be picked, `in_2732`: the page check found a round of 0.5 mm that no click could take)
+  let best: Picked | null = null, bs = Infinity;
   const placed = layout(d, lines);
-  if (corners) { // (a corner within reach wins over the line or curve it ends: they are never nearer than it is)
-    let nearest: Picked | null = null, nd = tol + 1.5;
-    for (const pl of placed) for (const pt of geoOf(lines[pl.view.id], pl.view.hidden).points) { const dd = len(sub(toView(pl, p), pt)) * pl.view.scale; if (dd <= nd) { nearest = { view: pl.view.id, ref: { k: "point", p: pt } }; nd = dd; } }
-    if (nearest) return nearest;
-  }
+  const take = (pk: Picked, dist: number, help: number, reach: number): void => { if (dist <= reach && dist - help < bs) { best = pk; bs = dist - help; } };
   for (const pl of placed) {
     const g = geoOf(lines[pl.view.id], pl.view.hidden), q = toView(pl, p), k = pl.view.scale;
-    for (const l of g.lines) { const dd = distSeg(q, l.a, l.b) * k; if (dd <= tol && dd < bd) { best = { view: pl.view.id, ref: { k: "line", a: l.a, b: l.b } }; bd = dd; } }
+    if (corners) for (const pt of g.points) take({ view: pl.view.id, ref: { k: "point", p: pt } }, len(sub(q, pt)) * k, 1.5, tol + 1.5);
+    for (const l of g.lines) take({ view: pl.view.id, ref: { k: "line", a: l.a, b: l.b } }, distSeg(q, l.a, l.b) * k, 0, tol);
     for (const c of g.curves) {
       let dd = Infinity;
       for (let i = 1; i < c.pts.length; i++) dd = Math.min(dd, distSeg(q, c.pts[i - 1]!, c.pts[i]!));
-      dd *= k;
-      if (dd <= tol && dd < bd) { best = { view: pl.view.id, ref: { k: "curve", c: c.c, r: c.r, full: c.full }, pts: c.pts }; bd = dd; }
+      take({ view: pl.view.id, ref: { k: "curve", c: c.c, r: c.r, full: c.full }, pts: c.pts }, dd * k, 0.8, tol);
     }
   }
   return best;

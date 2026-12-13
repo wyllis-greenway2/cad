@@ -10800,3 +10800,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2731 — 2026-12-13 — directive
 
 > okay so if we cannot know if the auto download worked, maybe we shouldn't lean on that too much? we try but basically always prompt the user to download their own too just to be sure? run a testing session,
+
+## in_2732 — 2026-12-13 — directive
+
+> Do we need a targeted page check on the drawings?
+
+> yes run the page check on those two
+
+(the two: a click on a curve giving its radius, and hovering and picking vertices, in a drawing)
