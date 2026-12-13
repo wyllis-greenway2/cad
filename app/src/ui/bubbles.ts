@@ -245,7 +245,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       el.appendChild(num);
       if ((a.tag && !isMate) || a.unit === "deg") { const unit = document.createElement("span"); unit.textContent = a.unit === "deg" ? "°" : unitName(a.unit ?? ""); /* (every degree value has its mark, the angle of a constraint too, `in_434`) */ unit.style.cssText = `font-size:${TEXT_SIZE.small};opacity:.65`; el.appendChild(unit); }
       const lock = document.createElement("span");
-      lock.innerHTML = iconSvg(a.kind === "tape" ? "dimension" : a.kind.startsWith("mate:") ? iconKey(a.kind) : a.locked ? "lock" : "unlock"); // (the tape measure shows the measuring stick: it is the one place it belongs, `in_338`) // (a mate shows what it is, not a padlock, `in_338`) // (a closed padlock when locked, an open one when it is only a measurement, `in_290`)
+      lock.innerHTML = iconSvg(a.kind === "tape" ? "tape" : a.kind.startsWith("mate:") ? iconKey(a.kind) : a.locked ? "lock" : "unlock"); // (the tape measure shows the measuring stick: it is the one place it belongs, `in_338`) // (a mate shows what it is, not a padlock, `in_338`) // (a closed padlock when locked, an open one when it is only a measurement, `in_290`)
       lock.style.cssText = `display:inline-flex;padding:2px;cursor:${a.editable ? "pointer" : "default"};opacity:${a.locked ? 1 : 0.8};color:${a.locked ? ink.bubbleHeld : "inherit"}`;
       if (a.value !== null) lock.dataset.guidePart = "dimLock";
       lock.title = a.measureId ? "Make the mate at this number (type another to change it)" : a.locked ? "Locked: click to unlock (keep it as a measurement)" : a.readOnly ? "A measurement of the body: it cannot be locked" : "Measurement only: click to lock at this number";

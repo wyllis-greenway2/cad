@@ -8234,3 +8234,7 @@ Branch `claude/exciting-ptolemy-rdfums-2`. `in_2710`: `dec_drawings` approved (a
 ## Handoff 2246
 
 `in_2725`: (1) "Restore your last session?" is no longer a dialog: `offerKept` in `main.ts` puts it in the bottom bar as a status notice (`offer`) with two buttons, Restore and Not now, and waits on them; `NoticeAction` has an optional `run` (a callback) beside `intent`, and `ui/notices.ts` fires either (`fire`). It stays up until one is pressed, and hides other statuses meanwhile. (2) The page behind the ring is blurred, not faded (`ui/ring.ts`, `RING_BLUR` in `shared/style.ts`: 6 px, 220 ms; `ringVeil` removed); the blur eases in when the ring opens and out when it closes. Typecheck and `check_docs` only; not opened in a browser. A test of `app/test` that looks for the restore dialog may be out of date.
+
+## Handoff 2247
+
+`in_2726`: three new icons in `ui/icons.ts`: `tape` (a tape measure seen from the side: case, reel, tape with a hook and ticks), `note` (a message box with lines of words), `viewAdd` (an eye with a plus). `tape` is now the icon of the drawing ring's Measure, the model's Tape measure (`pointer.ts`) and the tape bubbles (`bubbles.ts`); `note` the drawing's Note; `viewAdd` the drawing's Add a view. The sketch's dimension tool keeps the ruler (`dimension`). Looked at once as a throwaway picture of the three; typecheck and `check_docs` only.

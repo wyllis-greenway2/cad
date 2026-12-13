@@ -10772,3 +10772,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2725 — 2026-12-13 — directive
 
 > Also on a side note, don't you think we should have the restore last session notice on a new app opening have that message and its buttons go in the full width message bar at the bottom of the screen? that is what that bar is for. Also can we have the background blur when the circle menu opens not fade, and can we have it transition into and out of that smoothly?
+
+## in_2726 — 2026-12-13 — directive
+
+> Can we make the measure tool use a different icon in general? I think it should look like a tape measure at the side. Also the icons for note in drawing should be a text message box icon, and the icon for add view should be an eye with a plus symbol

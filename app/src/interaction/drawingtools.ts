@@ -81,9 +81,9 @@ export function drawingRing(d: Drawing | null, selected: string | null, tool: Me
   };
   const hiddenOn = d.views.length > 0 && d.views.every((v) => v.hidden);
   return [
-    { id: "drawing:dimension", label: tool === "dimension" ? "Measure (on): press to stop" : "Measure", icon: "dimension", enabled: true, why: null },
-    { id: "drawing:note", label: tool === "note" ? "Note (on): press to stop" : "Note", icon: "pencil", enabled: true, why: null },
-    { id: "drawing:views", label: view ? "Add a view from this one" : "Add a view", icon: "add", enabled: true, why: null, children: VIEW_DIRS.map(picks) },
+    { id: "drawing:dimension", label: tool === "dimension" ? "Measure (on): press to stop" : "Measure", icon: "tape", enabled: true, why: null },
+    { id: "drawing:note", label: tool === "note" ? "Note (on): press to stop" : "Note", icon: "note", enabled: true, why: null },
+    { id: "drawing:views", label: view ? "Add a view from this one" : "Add a view", icon: "viewAdd", enabled: true, why: null, children: VIEW_DIRS.map(picks) },
     ...(view ? [
       { id: "drawing:scale", label: "Scale", icon: "scale", enabled: true, why: null, children: [
         { id: "drawing:scale:fit", label: "Fit all the views to the sheet", icon: "scale", enabled: true, why: null },

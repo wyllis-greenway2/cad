@@ -45,6 +45,12 @@ const ICONS: Record<string, string> = {
   equal: svg('<path d="M3 6h10"/><path d="M3 10h10"/>'),
   coincident: svg('<circle cx="8" cy="8" r="2.6" fill="currentColor"/>'),
   fixed: svg('<rect x="3.5" y="7.2" width="9" height="6.3" rx="1.3" fill="currentColor" fill-opacity=".18"/><path d="M5.5 7.2V5.4a2.5 2.5 0 0 1 5 0v1.8"/><circle cx="8" cy="10.3" r="0.9" fill="currentColor" stroke="none"/>'), // (a padlock, closed: held in place)
+  // the tape measure, seen from the side (`in_2726`): its case with the reel in it, and the tape coming out of it with a hook at the end and a few ticks
+  tape: svg('<rect x="1.4" y="3.4" width="7.6" height="7.6" rx="2.3"/><circle cx="5.2" cy="7.2" r="1.4"/><path d="M9 9.8h5.6V6"/><path d="M11 9.8v2M13 9.8v2" stroke-width="1.1"/>'),
+  // a note: a text message box, a bubble with lines of words in it (`in_2726`)
+  note: svg('<path d="M2.4 2.8h11.2v7.6H8.2l-3 2.6v-2.6H2.4z"/><path d="M5 5.4h6M5 7.8h3.8"/>'),
+  // add a view: an eye with a plus (`in_2726`)
+  viewAdd: svg('<path d="M1 7s2.6-4.2 6.5-4.2S14 7 14 7s-2.6 4.2-6.5 4.2S1 7 1 7z"/><circle cx="7.5" cy="7" r="1.8"/><path d="M12.4 10.4v4.6M10.1 12.7h4.6"/>'),
   dimension: svg('<path d="M2 11.5L11.5 2 14 4.5 4.5 14z"/><path d="M5 8.5l1.6 1.6M7.4 6l1.6 1.6M9.8 3.6l1.2 1.2"/>'),
   angle: svg('<path d="M2.5 13.5h11"/><path d="M2.5 13.5L11 4.5"/><path d="M7.5 13.5a5 5 0 0 0-1.4-3.4"/>'),
   radius: svg('<circle cx="8" cy="8" r="5.5"/><path d="M8 8l3.9-3.9"/>'),
