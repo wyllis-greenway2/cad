@@ -155,6 +155,10 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     const flat = turn ? { azimuth: (next.anim?.to ?? next.cam).azimuth, elevation: (next.anim?.to ?? next.cam).elevation } : null;
     const left: AppState = { ...next, sketchBack: flat ? { ...next.sketchOn, flat } : next.sketchOn, sketchOn: null, tool: null };
     next = turn ? animateTo(left, leftSketchView(next.anim?.to ?? next.cam, next.sketchOn), env.now) : left;
+  } else if (next.sketchBack && !next.sketchBack.flat && !next.sketchOn && !!next.op && !s.op && !!s.picking && ENDS_SKETCH.has(s.picking.kind) && (next.op.kind === "extrude" || next.op.kind === "pushpull") && !next.drag && (next.anim?.to ?? next.cam).straight && sideOf(next.anim?.to ?? next.cam, next.sketchBack.n) !== 0) {
+    // the same turn when the extrude opens out of a wait that ended the sketch (E with nothing to extrude selected, then a click on the figure): the sketch was left at E, with no operation to turn for yet
+    const c = next.anim?.to ?? next.cam, on = next.sketchBack;
+    next = animateTo({ ...next, sketchBack: { ...on, flat: { azimuth: c.azimuth, elevation: c.elevation } } }, leftSketchView(c, on), env.now);
   } else if (next.sketchBack && !next.op && !next.picking) {
     const back = i.type === "escape" && !next.sketchOn && !next.tool && next.sketchBack.ref in sceneOf(next.session).parts && s.opBase !== null && next.session.history.cursor <= s.opBase;
     const { flat, ...kept } = next.sketchBack;

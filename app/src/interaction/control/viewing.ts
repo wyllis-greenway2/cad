@@ -19,7 +19,7 @@ import { candidatesAt } from "../picking.ts";
 import { homeCamera, position, basis, orbit, pan, zoomAt, frame, blend, easeInOut, projector, sideOf, lookStraight } from "../camera.ts";
 import { pivotOf, planeOf } from "../objects.ts";
 import type { AppState, Env } from "./state.ts";
-import { resetTarget, allBounds } from "../lastseen.ts";
+import { resetTarget, fitBounds } from "../lastseen.ts";
 import { pickOpts, stop, surfacePoint, planeView, animateTo, withSession } from "./state.ts";
 
 const WORLD_PLANE = { X: "YZ", Y: "XZ", Z: "XY" } as const; // X looks along the X axis: at the plane across it
@@ -88,7 +88,7 @@ export function doLook(s: AppState, i: Extract<Intent, { type: "look" }>, env: E
 /**
  * The view of a world plane from its pane, its button or its key (X, Y, Z): from its front, where its first axis runs to the right, when it is not yet looked at straight; pressed again, from the back, and back
  * again. "The side you are on" put the home view behind the XZ plane, X ran to the left and what was drawn to the right was at negative X (`in_2689`, `onshape-front-view-x-points-left`). A face, a double
- * click and a sketch tool begun on a plane still turn to the side the eye is on (`planeView`, `dec_interaction_spec`).
+ * click and a sketch tool begun on a plane still turn to the side the eye is on (`planeView`, `dec_interaction_spec`), and so do X, Y, Z while a sketch is open, a tool is in hand or a section cuts.
  */
 const worldView = (cam: AppState["cam"], pl: Plane): AppState["cam"] => (sideOf(cam, normalOfPlane(pl)) === 0 ? lookStraight(cam, normalOfPlane(pl), pl.u, 1) : planeView(cam, pl, true));
 function doLook0(s: AppState, i: Extract<Intent, { type: "look" }>, env: Env): AppState {
@@ -99,7 +99,9 @@ function doLook0(s: AppState, i: Extract<Intent, { type: "look" }>, env: Env): A
     return pl ? animateTo(s, planeView(s.cam, pl, true), env.now) : withSession(s, { ...s.session, message: "select something on a plane first" });
   }
   const ref = worldRef(WORLD_PLANE[i.plane]);
-  if (s.sketchOn || s.tool || sectionNow(s)) return animateTo(s, worldView(s.cam, get(ref) as Plane), env.now); // (sketching or a cross section in hand: the buttons only turn the view: nothing is selected, the world plane that is on stays, `in_1385`)
+  // (sketching or a cross section in hand: the buttons only turn the view: nothing is selected, the world plane that is on stays, `in_1385`. From the side the eye is on, not the plane's front (`worldView`): a sketch on a
+  // face that looks to +Y, squared up again with Y, went to the far side of its body and was seen mirrored)
+  if (s.sketchOn || s.tool || sectionNow(s)) return animateTo(s, planeView(s.cam, get(ref) as Plane, true), env.now);
   const selected: Session = { ...s.session, click: { ...initialClick(), selection: [ref] }, message: null };
   return animateTo({ ...withSession(s, selected), world: WORLD_PLANE[i.plane] }, worldView(s.cam, get(ref) as Plane), env.now); // (the plane that is on changes with it, `in_190`)
 }
@@ -141,9 +143,9 @@ export function doResetView(s: AppState, env: Env): AppState {
   const radius = Math.max(1, Math.hypot(t.hi[0] - t.lo[0], t.hi[1] - t.lo[1], t.hi[2] - t.lo[2]) / 2);
   return animateTo({ ...s, lastSeen: t.id }, frame(homeCamera(), centre, radius), env.now);
 }
-/** The camera comes to the whole model, from the direction it looks from now. */
+/** The camera comes to the whole model, what is drawn beside its bodies too, from the direction it looks from now. */
 export function doFitAll(s: AppState, env: Env): AppState {
-  const b = allBounds(sceneOf(s.session));
+  const b = fitBounds(sceneOf(s.session));
   return b ? animateTo(s, frame(s.cam, b.centre, b.radius), env.now) : s;
 }
 export const doHome = (s: AppState, env: Env): AppState => animateTo(s, { ...homeCamera(), target: pivotOf(s.session) ?? [0, 0, 0] }, env.now);

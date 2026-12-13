@@ -3,6 +3,7 @@
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import { partIndex } from "../operation/partindex.ts";
+import { consumed } from "../operation/ownership.ts";
 import type { Camera } from "./camera.ts";
 import { basis, position } from "./camera.ts";
 import type { AppState } from "./control/state.ts";
@@ -32,8 +33,20 @@ function thingsFor(sc: Scene): Thing[] {
 }
 
 /** The box round everything of the model (every body, else the drawing), as a centre and a radius; null for an empty model. What a file opened is framed to (`in_2578`, `camera-07`). */
-export function allBounds(sc: Scene): { centre: Vec3; radius: number } | null {
+export const allBounds = (sc: Scene): { centre: Vec3; radius: number } | null => boundsOf(thingsOf(sc));
+/**
+ * The box "Zoom to fit" frames (Home, the double middle click; `in_2691` question 25): the bodies and what is drawn and shown, together. With the things of Reset camera a rectangle typed larger than the
+ * body, or away from it, stayed off the page: the drawing counted only in a model with no body (`in_2689`, `f360-typed-size-off-screen-no-fit`). A sketch a step used up and hid is not counted.
+ */
+export function fitBounds(sc: Scene): { centre: Vec3; radius: number } | null {
   const things = thingsOf(sc);
+  if (!partIndex(sc).bodies.length) return boundsOf(things); // (no body: the drawing is the thing already)
+  const used = consumed(sc);
+  const drawn: Thing[] = [];
+  for (const p of partIndex(sc).all) if (p.kind === "corner" && p.origin === "drawn" && !used.has(p.ref)) drawn.push({ id: SKETCH, lo: p.at, hi: p.at });
+  return boundsOf(drawn.length ? [...things, ...drawn] : things);
+}
+function boundsOf(things: readonly Thing[]): { centre: Vec3; radius: number } | null {
   if (!things.length) return null;
   const lo: [number, number, number] = [Infinity, Infinity, Infinity], hi: [number, number, number] = [-Infinity, -Infinity, -Infinity];
   for (const t of things) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i]!, t.lo[i]!); hi[i] = Math.max(hi[i]!, t.hi[i]!); }
