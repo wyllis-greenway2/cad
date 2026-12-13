@@ -42,7 +42,7 @@ import { createDrawingStage } from "./ui/drawingstage.ts";
 import { askPreviews, isSharedField, shareCommand, sheetFrom, applyAction, askViews, modelStamp, defaultChoices, emptyDrawingCommand, fillViews, drawingFile, drawingNamed, drawingPicture, drawingsOf, makeDrawing, drawingExportDialog, exportDrawings, sheetSize, viewGroup } from "./interaction/drawings.ts";
 import type { Drawing, DrawingAction, ViewPieces, ViewDir } from "./interaction/drawings.ts";
 import { VIEW_DIRS } from "./interaction/drawings.ts";
-import { dimClick, dimOverlay, drawingPanel, noteTarget, drawingRing, panelChange, ringChoice, ringWhy, sheetToolWhy, viewTiles, VIEW_SETS, viewParentWords, previewPaths } from "./interaction/drawingtools.ts";
+import { dimClick, dimOverlay, drawingPanel, noteTarget, drawingRing, panelChange, ringChoice, ringWhy, sheetToolWhy, viewTiles, VIEW_SETS, viewParentWords, previewPaths, staleBarBottom } from "./interaction/drawingtools.ts";
 import { sheetKeyPlan, sheetKeysStandDown, isListKey, listKeyPlan } from "./interaction/sheetkeys.ts";
 import { otherContext } from "./interaction/context.ts";
 import type { DimDraft, MeasureTool, NoteDraft } from "./interaction/drawingtools.ts";
@@ -679,7 +679,7 @@ function drawingRender(): void {
   if (!dctx.note) drawingStage.capture(false); // (the hidden box that takes the words of a note, only while one is being set)
   const overlay = d ? dimOverlay(d, dctx.lines, { selected: dctx.dim, draft: dctx.draft, hover: dctx.hover, cursor: dctx.cursor, shift: dctx.shift, drag: dctx.drag, tool: dctx.tool, note: dctx.note }) : "";
   drawingStage.show(d ? drawingPicture(d, dctx.lines, { selected: dctx.selected, sheetNo: dsheetNo(), asking: dctx.asking, overlay }) : null, d ? sheetSize(d) : [297, 210], d ? `${d.id}|${d.size}|${d.portrait}` : "", (id) => (d ? viewGroup(d, id) : { id, family: [] }), !!dctx.tool, d ? null : "No drawing here. Make one with New drawing… in the panel, or from the ring of the right click.");
-  drawingStage.stale(dctx.stale);
+  drawingStage.stale(dctx.stale, staleBarBottom(innerHeight, [bottomBarRect()?.top, controls.rect()?.top])); // (above the bottom line and the Undo and Redo buttons: under the line it could not be read or pressed, `in_2740`)
   drawingBox.update(dctx.panel ? drawingPanel(all, d, dctx.selected, { error: dctx.error, level: dctx.level }) : null);
   controls.listOpen(slot.top ? "history" : null, listBack());
 }

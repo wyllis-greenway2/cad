@@ -244,7 +244,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       openEditor({ left: q.x - 6, top: q.y - 16, width: 220, height: 28 }, initial, "Note", done, caretAtEnd);
     },
     /** The bar across the bottom: shown while the views are out of date with the model. */
-    stale(on: boolean): void { bar.style.display = on ? "block" : "none"; },
+    stale(on: boolean, bottom = 12): void { bar.style.bottom = `${bottom}px`; bar.style.display = on ? "block" : "none"; }, // (`bottom`: clear of what the page puts over the bottom of this window, `staleBarBottom`)
     /** Show the whole sheet in the window. */
     fit(size: [number, number]): void { fit(size[0], size[1]); },
     hide(): void { capture(false); editor?.finish(false); root.style.display = "none"; root.querySelectorAll("svg").forEach((n) => n.remove()); svg = null; drag = null; },

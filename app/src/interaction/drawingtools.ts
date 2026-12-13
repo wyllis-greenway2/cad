@@ -229,3 +229,12 @@ export function dimOverlay(d: Drawing, lines: Record<string, ViewPieces>, o: { s
   const lit = o.tool ? pickOps(d, lines, o.tool === "note" ? (o.note?.pick ? [o.note.pick] : []) : o.draft?.picks ?? [], true, o.note ? null : o.hover) : [];
   return dimensionOverlay(items, lit, H);
 }
+/**
+ * How far from the bottom of the window the "Update drawing: the model has changed" bar stands (px): a gap above whatever of the page lies over the bottom of the sheet's window, the bottom line with its words
+ * and the round Undo and Redo buttons, given by their tops. Twelve px from the bottom, where it stood, it lay under the bottom line: a hair of its colour showed, its words did not, and a press on it went to
+ * the line (`in_2740`, seen in a page: a sheet out of date after an undo, and no way to be seen to make it again). With nothing over the bottom it stands the gap from the bottom.
+ */
+export const staleBarBottom = (windowH: number, tops: (number | null | undefined)[], gap = 12): number => {
+  const over = tops.filter((t): t is number => typeof t === "number" && Number.isFinite(t) && t < windowH);
+  return gap + (over.length ? Math.max(0, windowH - Math.min(...over)) : 0);
+};

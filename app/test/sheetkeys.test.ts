@@ -8,7 +8,7 @@ import { FLY_ACTIONS, keyAction } from "../src/interaction/keymap.ts";
 import { keyIntents } from "../src/interaction/input/keys.ts";
 import { settings } from "../src/shared/settings.ts";
 import { otherContext } from "../src/interaction/context.ts";
-import { RING_SCALES, drawingRing, nextRingScale, ringChoice, sheetToolWhy } from "../src/interaction/drawingtools.ts";
+import { RING_SCALES, drawingRing, nextRingScale, ringChoice, sheetToolWhy, staleBarBottom } from "../src/interaction/drawingtools.ts";
 import { newDrawing } from "../src/operation/drawing.ts";
 import type { Drawing } from "../src/operation/drawing.ts";
 
@@ -142,4 +142,13 @@ test("[in_2739] a list open over a sheet is worked by its own keys and none of t
   assert.deepEqual(listKeyPlan("ArrowLeft", "ring"), { kind: "step", dir: -1 });
   assert.deepEqual(listKeyPlan("ArrowRight", "menu"), { kind: "none" });
   assert.deepEqual(listKeyPlan("ArrowLeft", "menu"), { kind: "none" });
+});
+
+test("the Update drawing bar stands above the bottom line and the Undo and Redo buttons, not under them (`in_2740`)", () => {
+  // (a window 900 high: the bottom line begins at 852, the round buttons at 800. The bar's bottom edge is then 12 above 800; at 12 from the bottom, as it was, it lay from 846 to 888, under the line)
+  assert.equal(staleBarBottom(900, [852, 800]), 112);
+  assert.equal(staleBarBottom(900, [852, null]), 60, "no round buttons placed yet: above the bottom line");
+  assert.equal(staleBarBottom(900, [804, 800]), 112, "a bottom line grown taller with its words: still above whichever begins higher");
+  assert.equal(staleBarBottom(900, [null, undefined]), 12, "nothing over the bottom of the window: the gap alone");
+  assert.equal(staleBarBottom(900, [950]), 12, "something below the window is not over it");
 });
