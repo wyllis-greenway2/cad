@@ -106,7 +106,8 @@ export const KEY_LEFT_OUT: { id?: string; under?: string; why: string }[] = [
   { id: "build", why: "it says which version is running and does nothing" },
   { id: "drawing:sheet", why: "it only opens the Drawings window at the open sheet's settings (text, lines, paper, projection, title block): values chosen there (`in_2748`, the AI's choice)" },
   { id: "drawing:pages", why: "it only opens the Drawings window at its list of pages: a key for the window, or for the next or the previous page, is for the owner to ask (`in_2748`, the AI's choice)" },
-  { id: "projectdelete", why: "it opens the list of projects to choose the one to delete: one press from Open, which has an action" },
+  { id: "projectdelete", why: "it opens the list of projects to choose the one to delete, after a question: two presses from Settings (`in_2751`: it is no longer under Open)" },
+  { id: "recents", why: "it only opens the list of the projects kept here, to choose one by name: Open… has the key" },
 ];
 export const KEY_GROUPS = [...new Set(KEY_ACTIONS.map((a) => a.group))];
 /** What the page says under a group's name, where there is something to know before a key is set. */

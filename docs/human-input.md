@@ -10912,3 +10912,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes do that
 
 (answers the AI's question after `in_2749`: make "All projects (zip)" a format of the Save… window and take the row out of Open)
+
+## in_2751 — 2026-12-13 — directive
+
+> open should just say New project, Browse files, Recents, recents if clicked shows all the files you have been working on, there should be no delete option here.
+
+(⋯ then Open lists only those three rows; Recents opens the list of kept projects)

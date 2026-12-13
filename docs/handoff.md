@@ -8375,3 +8375,11 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **Back up all projects (zip) is a format of the Save… window** (`ExportKind` `"backup"`, `BACKUP_CHOICE`, `BACKUP_NOTE`, `interaction/transfer.ts`; also in `drawingExportDialog`): choosing it and pressing Export runs the same backup as before (`backupAllFlow`, `main.ts`). The row is gone from the Open list (`openRows` has only Browse files…); its key action still exists and opens the Save window at that format (`exportDialogFlow("backup")`).
 - **Test brought up to date, not run:** `app/test/preferences.test.ts` (the Open list has one row; the Keyboard label is checked by its text).
 - Page check wanted: the Save window with the new format (also from a sheet), the format dimmed with no project kept, and the key.
+
+## Handoff 2270
+
+`in_2751`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` (clean) and `check_docs`; no test, no page check.**
+- **Open has three rows: New project, Browse files…, Recents** (`openRows`, `interaction/appmenu.ts`). Recents (`projectsList`, `main.ts`) lists every kept project, a choice opens it, a ‹ Back row returns to Open. No delete there.
+- **AI's choice, for the owner:** "Rename this project…" and "Delete a project…" moved into the Settings list (`settingsRows`), since they left Open; delete is dimmed when no other project exists. `projectRows` is gone. The delete mode of the list stays reachable only from Settings.
+- **Test brought up to date, not run:** `app/test/preferences.test.ts` (Open rows, Settings rows); `KEY_LEFT_OUT` has `recents`.
+- Page check wanted: Open, Recents, Back, and Settings → Delete a project.

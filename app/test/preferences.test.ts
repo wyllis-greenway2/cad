@@ -10,7 +10,7 @@ import { STANDARD_VIEWS, standardView, homeCamera, offsetOf, basis } from "../sr
 import { createState, reduce } from "../src/interaction/controller.ts";
 import { createSession } from "../src/interaction/session.ts";
 import { ringItemsNow } from "../src/interaction/control/pointer.ts";
-import { appRows, settingsRows, fabricateRows, projectRows, openRows } from "../src/interaction/appmenu.ts";
+import { appRows, settingsRows, fabricateRows, openRows } from "../src/interaction/appmenu.ts";
 import { drawingRing } from "../src/interaction/drawingtools.ts";
 import { newDrawing } from "../src/operation/drawing.ts";
 import type { Drawing } from "../src/operation/drawing.ts";
@@ -208,7 +208,7 @@ test("[in_2705] every tool and command of the ring and of the ⋯ list has a key
   const walk = (items: readonly { id: string; children?: readonly unknown[] }[]): void => { for (const it of items) { ring.push(it.id); if (it.children) walk(it.children as never); } };
   walk(ringItemsNow(createSession(kernel)));
   walk(sheetRings());
-  const lists = [...appRows(), ...settingsRows(), ...fabricateRows({ laserTable: true }), ...openRows(), ...projectRows("a", 1)].map((r) => r.id); // (the list under Open… begins with `openRows`, `in_2728`, `in_2737`)
+  const lists = [...appRows(), ...settingsRows(), ...fabricateRows({ laserTable: true }), ...openRows()].concat(settingsRows({ name: "a", others: 1 })).map((r) => r.id); // (the list under Open… begins with `openRows`, `in_2728`, `in_2737`)
   const elsewhere = ["sketch:open", "view:showhidden", "drawing:scale:next"]; // (the ring's pencil, a row the View ring has only while a body is hidden, and the one action that steps through the ratios of the sheet's Scale ring, `in_2739`)
   for (const a of KEY_ACTIONS.filter((x) => x.run !== undefined)) {
     assert.ok(ring.includes(a.run!) || lists.includes(a.run!) || elsewhere.includes(a.run!), `${a.id}: ${a.run} is an item of the ring or of the ⋯ list`);
@@ -246,7 +246,7 @@ test("[in_2705] nothing of the ring or of the ⋯ list is without a keyboard act
   // and the ring of a drawing's sheet, which the model's ring does not hold (`dec_drawings`, `in_2737`)
   walk(sheetRings() as readonly Item[], false);
   // every row of the ⋯ list and of the lists under it (Fabricate with a laser table kept, Settings, the rows of the list under Open… above the projects)
-  const listed = [...appRows(), ...appRows("", { drawing: true }), ...fabricateRows({ laserTable: true }), ...settingsRows(), ...openRows(), ...projectRows("a", 1)].map((r) => r.id);
+  const listed = [...appRows(), ...appRows("", { drawing: true }), ...fabricateRows({ laserTable: true }), ...settingsRows(), ...openRows()].concat(settingsRows({ name: "a", others: 1 })).map((r) => r.id);
   commands.push(...listed);
   seen.push(...listed);
   assert.ok(commands.length > 60, "the ring and the lists were read");
@@ -277,7 +277,7 @@ test("[in_2705][in_2728] the Keyboard list calls the File actions what the ⋯ l
   assert.equal(label("drawings"), `${row(appRows(), "drawings")} / ${row(appRows("", { drawing: true }), "drawings")}`);
   assert.equal(label("backupAll"), "Back up all projects"); // (a format of the Save window now, `in_2748`; its key opens that window at it)
   for (const a of KEY_ACTIONS) assert.ok(!/^(Import|Export|Projects)$/.test(a.label), `${a.id}: a word the ⋯ list no longer has`);
-  assert.deepEqual(openRows().map((r) => [r.id, r.enabled]), [["browse", true]]);
+  assert.deepEqual(openRows().map((r) => [r.id, r.enabled]), [["projectnew", true], ["browse", true], ["recents", true]]); // (Open: New project, Browse files, Recents; the name and the deleting are under Settings, `in_2751`)
   // a key set on Drawings / 3D modeling runs the row, and none is set at first
   assert.deepEqual(keyIntents({ kind: "key", key: "k", down: true, mods: none, t: 0 }, { ...settings.input, keys: { ...settings.input.keys, drawings: ["k"] } }), [{ type: "runAction", id: "drawings", key: true }]);
 });

@@ -22,24 +22,25 @@ export const fabricateRows = (can: { laser?: boolean; laserLayers?: boolean; las
   ...(can.laserTable ? [{ id: "laserTable", label: "Laser table…", enabled: true, why: null }] : []),
   { id: "hard:clearance", label: `Clearance ${lengthSetText(clearance)}`, enabled: true, why: null }, // (the gap of the whole model for parts that fit one another, stepped through a few small values on each press: Fabricate, `in_1097`)
 ];
-/** The list under Settings in the ⋯ list (`in_2122`): the named numbers of the model and the settings page. */
-export const settingsRows = (can: { /** the kernel's answers are kept between sessions (`dec_description_cache`): a row to forget them */ clearAnswers?: boolean } = {}): AppRow[] => [
+/**
+ * The list under Settings in the ⋯ list (`in_2122`): the named numbers of the model and the settings page, the cache, and the two things that are done to a project and are not opening one (`in_2751`): its name, and the
+ * deleting of another. `name` is the open project's; `others`: how many other projects are kept here.
+ */
+export const settingsRows = (can: { /** the kernel's answers are kept between sessions (`dec_description_cache`): a row to forget them */ clearAnswers?: boolean; name?: string; others?: number } = {}): AppRow[] => [
   { id: "parameters", label: "Parameters", enabled: true, why: null },
   { id: "settingspage", label: "Settings page", enabled: true, why: null },
   { id: "clearAnswers", label: "Clear cache", enabled: !!can.clearAnswers, why: "no kept answers in this page" }, // (moved here from the ⋯ list, `in_2147`)
+  { id: "projectrename", label: `Rename this project${can.name ? ` (${can.name})` : ""}…`, enabled: true, why: null },
+  { id: "projectdelete", label: "Delete a project…", enabled: (can.others ?? 0) > 0, why: "there is no other project kept: the one open now is not deleted from here" },
 ];
 /**
- * The first rows of the list under Open… (`in_2728`, `dec_backup`): a file of the file system, and every project kept here saved as one file. `can.backup`: there is a project to back up. They are rows of
- * this file, as the rest of the ⋯ list, so that what reads the lists to see that every command has a keyboard action reads these too (`in_2705`; they were made in the page at the merge, `in_2737`).
+ * The list under Open… (`in_2751`): a new project, a file of the file system, and Recents, the projects kept here (a list of its own, where a choice opens that project). Nothing here deletes or renames:
+ * those are in the list under Settings.
  */
 export const openRows = (): AppRow[] => [
-  { id: "browse", label: "Browse files…", enabled: true, why: null },
-]; // (Back up all projects is a format of Save…, `in_2748`: a file going out)
-/** The rows above the projects in the list under Open… (it was Projects… before `in_2728`) (`in_2689`, `print-projects-cannot-be-named`): a new project, a name for the one open, and the way to delete one. `others`: how many projects are kept besides the one open. */
-export const projectRows = (name: string, others: number): AppRow[] => [
   { id: "projectnew", label: "New project", enabled: true, why: null },
-  { id: "projectrename", label: `Rename this project (${name})…`, enabled: true, why: null },
-  { id: "projectdelete", label: "Delete a project…", enabled: others > 0, why: "there is no other project kept: the one open now is not deleted from here" },
-];
+  { id: "browse", label: "Browse files…", enabled: true, why: null },
+  { id: "recents", label: "Recents", enabled: true, why: null },
+]; // (Back up all projects is a format of Save…, `in_2748`: a file going out)
 export type ScrollMode = "auto" | "pan" | "zoom";
 export const isScrollMode = (s: string | null): s is ScrollMode => s === "auto" || s === "pan" || s === "zoom";
