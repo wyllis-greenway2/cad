@@ -3,18 +3,21 @@
 // description of the same shape and only their values are put in again, so a box being typed in keeps the cursor.
 import type { PanelDesc, PanelRow } from "../interaction/drawingtools.ts";
 import { panelShell, noteBox, setNote, panelTitle, panelRow, choiceSelect, sectionTitle } from "./panelkit.ts";
-import { textButton } from "./look.ts";
+import { textButton, ROW_HOVER } from "./look.ts";
+import { iconSvg } from "./icons.ts";
 import { C, RADIUS, SPACE, TEXT_SIZE, fontOf, lineOf } from "../shared/style.ts";
 
 export interface DrawingBoxHandlers {
   change(id: string, value: string | boolean): void;
   button(id: string): void;
   pick(view: string): void;
+  /** the trash of a row of the list of drawings */
+  remove(id: string): void;
   say(text: string): void;
   close(): void;
 }
 
-const shape = (d: PanelDesc): string => JSON.stringify(d.sections.map((s) => [s.title, s.rows.map((r) => (r.kind === "choice" ? [r.kind, r.id, r.label, r.choices, r.note] : r.kind === "text" || r.kind === "check" ? [r.kind, r.id, r.label] : r.kind === "list" ? [r.kind, r.id, r.items, r.empty] : [r.kind, r.buttons])) ]));
+const shape = (d: PanelDesc): string => JSON.stringify(d.sections.map((s) => [s.title, s.rows.map((r) => (r.kind === "choice" ? [r.kind, r.id, r.label, r.choices, r.note] : r.kind === "text" || r.kind === "check" ? [r.kind, r.id, r.label] : r.kind === "sheets" ? [r.kind, r.items] : r.kind === "list" ? [r.kind, r.id, r.items, r.empty] : [r.kind, r.buttons])) ]));
 
 export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
   const el = panelShell(host, "drawing", () => h.close());
@@ -54,6 +57,52 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
       l.append(cb, document.createTextNode(r.label));
       setters.push((n) => { if (n.kind === "check") cb.checked = n.value; });
       return l;
+    }
+    if (r.kind === "sheets") { // (the drawings, one bar each as the History list has its rows: a click opens it, a double click on the name changes it, the bin takes it away; then the dark bar that makes another, `in_2716`)
+      const box = document.createElement("div");
+      box.style.cssText = "padding:2px 0 6px";
+      const rows = r.items.map((it) => {
+        const b = document.createElement("div");
+        b.dataset.sheet = it.value;
+        b.title = `${it.detail}. Double click the name to change it.`;
+        b.style.cssText = `display:flex;align-items:center;gap:${SPACE.row};padding:6px 8px;margin-bottom:2px;border-radius:${RADIUS.row};cursor:pointer;font-size:${TEXT_SIZE.body}`;
+        const name = document.createElement("div");
+        name.textContent = it.label;
+        name.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+        const bin = document.createElement("div");
+        bin.innerHTML = iconSvg("trash");
+        bin.title = "Delete this drawing";
+        bin.style.cssText = `display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:${RADIUS.row}`;
+        bin.addEventListener("pointerenter", () => (bin.style.background = ROW_HOVER));
+        bin.addEventListener("pointerleave", () => (bin.style.background = ""));
+        bin.addEventListener("click", (e) => { e.stopPropagation(); h.remove(it.value); });
+        b.addEventListener("click", () => h.change("drawing", it.value));
+        name.addEventListener("dblclick", (e) => {
+          e.stopPropagation();
+          const input = document.createElement("input");
+          input.type = "text"; input.value = it.label;
+          input.style.cssText = `width:100%;box-sizing:border-box;padding:3px 6px;border:${lineOf(C.line)};border-radius:${RADIUS.small};font:${fontOf("page", "strong")}`;
+          let done = false;
+          const keep = (put: boolean): void => { if (done) return; done = true; if (put && input.value.trim() && input.value.trim() !== it.label) h.change("name", input.value); else input.replaceWith(name); };
+          input.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Enter") keep(true); else if (k.key === "Escape") keep(false); });
+          input.addEventListener("blur", () => keep(true));
+          input.addEventListener("click", (c) => c.stopPropagation());
+          name.replaceWith(input);
+          input.focus(); input.select();
+        });
+        b.append(name, bin);
+        box.appendChild(b);
+        return [it.value, b] as const;
+      });
+      const add = document.createElement("div");
+      add.textContent = "+ New drawing";
+      add.title = "A new drawing with the paper, projection and title block of the one open, and no views";
+      add.dataset.guidePart = "new-drawing";
+      add.style.cssText = `margin-top:4px;padding:9px 10px;border-radius:${RADIUS.row};background:${C.ink};color:${C.paper};cursor:pointer;font-size:${TEXT_SIZE.body};text-align:center`;
+      add.addEventListener("click", () => h.button("new"));
+      box.appendChild(add);
+      setters.push((n) => { if (n.kind === "sheets") for (const [v, b] of rows) { const on = v === n.value; b.style.background = on ? C.rowLit : ""; b.style.fontWeight = on ? "600" : ""; } });
+      return box;
     }
     if (r.kind === "list") {
       const box = document.createElement("div");

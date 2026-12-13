@@ -15,6 +15,7 @@ export type PanelRow =
   | { kind: "choice"; id: string; label: string; value: string; choices: { value: string; label: string }[]; note?: string }
   | { kind: "text"; id: string; label: string; value: string }
   | { kind: "check"; id: string; label: string; value: boolean }
+  | { kind: "sheets"; items: { value: string; label: string; detail: string }[]; value: string }
   | { kind: "list"; id: string; items: { value: string; label: string }[]; value: string; empty: string }
   | { kind: "buttons"; buttons: { id: string; label: string; enabled: boolean; why?: string; primary?: boolean }[] };
 export interface PanelDesc { title: string; sections: { title: string; rows: PanelRow[] }[]; warn: string | null; info: string | null }
@@ -24,19 +25,16 @@ const sizeLabel = (s: (typeof SHEET_SIZES)[number]): string => `${s}  (${sheetMm
 /** What the panel shows for the drawing open (or, with none, how to make one): the sheet, the views with the scale of the one selected, and the title block. */
 export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, selected: string | null, o: { asking: boolean; error: string | null; tool: MeasureTool | null; pending: boolean }): PanelDesc {
   const info = o.tool ? (o.pending ? "Click the second point. Esc stops measuring." : o.tool === "distance" ? "Click two points of a view to measure the distance between them. Esc stops measuring." : "Click a circle of a view to read its diameter and radius. Esc stops measuring.") : o.asking ? "Making the views…" : null;
-  if (!d) return { title: "Drawings", sections: [{ title: "", rows: [{ kind: "buttons", buttons: [{ id: "new", label: "New drawing…", enabled: true, primary: true }] }] }], warn: o.error, info: "A drawing is a sheet of views of the model: the front, top and right of a part, with its title block." };
+  const sheets: PanelRow = { kind: "sheets", items: drawings.map((x) => ({ value: x.id, label: x.name, detail: `${x.size}${x.portrait ? " portrait" : ""}, ${x.views.length} ${x.views.length === 1 ? "view" : "views"}` })), value: d?.id ?? "" };
+  if (!d) return { title: "Drawings", sections: [{ title: "", rows: [sheets] }], warn: o.error, info: "A drawing is a sheet of views of the model: the front, top and right of a part, with its title block." };
   const view = d.views.find((v) => v.id === selected) ?? null;
   const dirs = VIEW_DIRS.map((dir) => ({ dir, ok: view ? (dir === "iso" ? true : canProject(d, view, dir) && !d.views.some((v) => v.from === view.id && v.dir === dir)) : true }));
   return {
-    title: d.name,
+    title: "Drawings",
     warn: o.error,
     info,
     sections: [
-      { title: "Drawing", rows: [
-        ...(drawings.length > 1 ? [{ kind: "choice" as const, id: "drawing", label: "Open", value: d.id, choices: drawings.map((x) => ({ value: x.id, label: x.name })) }] : []),
-        { kind: "text", id: "name", label: "Name", value: d.name },
-        { kind: "buttons", buttons: [{ id: "new", label: "New…", enabled: true }, { id: "sheet", label: "New sheet like this", enabled: true }, { id: "delete", label: "Delete drawing", enabled: true }, { id: "save", label: "Save SVG", enabled: d.views.length > 0, why: "there are no views to save" }] },
-      ] },
+      { title: "", rows: [sheets] },
       { title: "Views", rows: [
         { kind: "list", id: "pick", items: d.views.map((v) => ({ value: v.id, label: `${v.from ? "↳ " : ""}${viewCaption(v)}` })), value: selected ?? "", empty: "No views yet: add one." },
         { kind: "choice", id: "addview", label: view ? `Add view from ${dirLabel(view.dir)}` : "Add view", value: "", choices: [{ value: "", label: "Choose…" }, ...dirs.filter((x) => x.ok).map((x) => ({ value: x.dir, label: dirLabel(x.dir) }))] },
@@ -86,7 +84,7 @@ const RING_SCALES: readonly number[] = [1 / 20, 1 / 10, 1 / 5, 1 / 2, 1, 2, 5, 1
 
 /** The ring of the right click on the sheet: views, measuring, scale, hidden lines, deleting the view selected, saving, the whole sheet in view, and the panel, the views made again from the model, and the way back to 3D modeling. */
 export function drawingRing(d: Drawing | null, selected: string | null, tool: MeasureTool | null): RingNode[] {
-  if (!d) return [{ id: "drawing:new", label: "New drawing…", icon: "add", enabled: true, why: null }, { id: "drawing:panel", label: "Show or hide the drawing's panel", icon: "pencil", enabled: true, why: null }, { id: "drawing:close", label: "Back to 3D modeling", icon: "body", enabled: true, why: null }];
+  if (!d) return [{ id: "drawing:new", label: "New drawing", icon: "add", enabled: true, why: null }, { id: "drawing:panel", label: "Show or hide the drawing's panel", icon: "pencil", enabled: true, why: null }, { id: "drawing:close", label: "Back to 3D modeling", icon: "body", enabled: true, why: null }];
   const view = d.views.find((v) => v.id === selected) ?? null;
   const none = d.views.length === 0;
   const picks = (dir: ViewDir): RingNode => {
@@ -107,8 +105,7 @@ export function drawingRing(d: Drawing | null, selected: string | null, tool: Me
     { id: "drawing:hidden", label: d.views.length > 0 && d.views.every((v) => v.hidden) ? "Hide the hidden lines" : "Show the hidden lines", icon: d.views.length > 0 && d.views.every((v) => v.hidden) ? "eyeOff" : "eye", enabled: !none, why: "there are no views yet" },
     { id: "drawing:delete", label: "Delete the view selected", icon: "trash", enabled: !!view, why: "select a view first" },
     { id: "drawing:update", label: "Update the views from the model", icon: "redo", enabled: !none, why: "there are no views yet" },
-    { id: "drawing:sheet", label: "New sheet like this one", icon: "add", enabled: true, why: null },
-    { id: "drawing:save", label: "Save the sheet as SVG", icon: "copy", enabled: !none, why: "there are no views to save" },
+    { id: "drawing:new", label: "New drawing", icon: "add", enabled: true, why: null },
     { id: "drawing:zoom", label: "Show the whole sheet", icon: "orient", enabled: true, why: null },
     { id: "drawing:panel", label: "Show or hide the drawing's panel", icon: "pencil", enabled: true, why: null },
     { id: "drawing:close", label: "Back to 3D modeling", icon: "body", enabled: true, why: null },
@@ -117,7 +114,7 @@ export function drawingRing(d: Drawing | null, selected: string | null, tool: Me
 /** The why of every item of a ring, by id (a dimmed bubble says it when pressed). */
 export const ringWhy = (items: readonly RingNode[]): Map<string, string> => { const m = new Map<string, string>(); const go = (l: readonly RingNode[]): void => { for (const i of l) { if (i.why) m.set(i.id, i.why); if (i.children) go(i.children); } }; go(items); return m; };
 
-export type RingChoice = { kind: "action"; action: DrawingAction } | { kind: "tool"; tool: MeasureTool | null } | { kind: "ui"; what: "save" | "zoom" | "close" | "panel" | "update" | "new" | "sheet" };
+export type RingChoice = { kind: "action"; action: DrawingAction } | { kind: "tool"; tool: MeasureTool | null } | { kind: "ui"; what: "zoom" | "close" | "panel" | "update" | "new" };
 /** What a bubble of the ring comes to (null for one that only opens a ring of its own). */
 export function ringChoice(id: string, d: Drawing | null, selected: string | null): RingChoice | null {
   const [, kind, arg] = id.split(":");
@@ -128,7 +125,7 @@ export function ringChoice(id: string, d: Drawing | null, selected: string | nul
   if (kind === "measure" && arg === "off") return { kind: "tool", tool: null };
   if (kind === "hidden" && d) return { kind: "action", action: { kind: "hidden", on: !(d.views.length > 0 && d.views.every((v) => v.hidden)) } };
   if (kind === "delete" && selected) return { kind: "action", action: { kind: "deleteView", view: selected } };
-  if (kind === "save" || kind === "zoom" || kind === "close" || kind === "panel" || kind === "update" || kind === "new" || kind === "sheet") return { kind: "ui", what: kind };
+  if (kind === "zoom" || kind === "close" || kind === "panel" || kind === "update" || kind === "new") return { kind: "ui", what: kind };
   return null;
 }
 

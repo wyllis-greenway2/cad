@@ -10719,3 +10719,10 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes build those two additions, okay now there are still a few things. So the drawing context I think needs to be more of its own context. Right now it appears to still have the 3d world view origin floating around, it has the xyz icons that don't do anything. Also the history still shows all the 3d modeling stuff when instead it should probably only show drawings that can be selected
 
 (the answer to the question of in_2714: build "New sheet from this one" and the shared title block; and the drawing context to leave out the 3D leftovers: the origin dot, the X Y Z buttons, and a History list of the sheets in place of the model's steps)
+
+## in_2716 — 2026-12-13 — directive
+
+> okay we should let it zoom out a little more. okay I think the menu needs to be simpler, It should just say draings, and then list the drawings below that, it doesn't need to say name because it is obvious that the name on the bar is the name, I think that there should be the list of drawing bars there, and then one black socket looking one that says new drawing, I think the default should be that it just carries the defaults of the prior sheet if there is one, and then the user can change it if they want, no need to new, new like this, also the delete should just be an icon on the rows just like in history where you can delete sketches etc. Also we dont need to have a save svg button there, instead it would make sense for that to be in the export place because that is where all export and saving belongs. Also what export options should we have? SVG ? DWG? PDF? Maybe others?
+
+(zoom out further; the panel to say Drawings and list the drawings as bars with a bin each and one dark New drawing bar that carries the prior sheet's set-up; Save SVG moves into Export; a question on which export formats a drawing should have: answered as the AI's recommendation in `dec_drawings`, not decided)
+

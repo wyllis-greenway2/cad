@@ -8194,3 +8194,7 @@ Branch `claude/exciting-ptolemy-rdfums-2`. `in_2710`: `dec_drawings` approved (a
 
 `in_2715`: built **New sheet like this** (`sheetFrom`; panel button, ring item, list button) and the **shared title block** (`shareBlock` command, `sharedBlock`; company, drawn by, material, revision are one for all sheets), and made the drawing more of a context: origin dot, X Y Z buttons and the reset-view pill are hidden in it (`controls.looks`), and the History icon opens the list of sheets (`sheetList` in `main.ts`) instead of the model's steps. Typecheck and `check_docs` only; not opened in a browser, no tests. `app/test` may list commands or the ⋯ rows and need the new command word.
 
+## Handoff 2237
+
+`in_2716`: the drawing panel simplified (`sheets` row in `ui/drawingbox.ts`: bars with a bin and a rename on double click, a dark New drawing bar; no Name / New / Delete / Save SVG buttons); `drawingNew` in `main.ts` carries the open drawing's set-up (`sheetFrom`) and asks nothing, so `newDrawingDialog` and `newDrawingChoices` are gone; Save SVG moved into ⋯ Export while a drawing is open (`drawingExportDialog`); the sheet zooms out to 0.6 of fitted (`MIN_ZOOM`). Export formats are put to the owner in `dec_drawings` (SVG built, PDF then DXF recommended, DWG not). Typecheck and `check_docs` only; not opened in a browser, no tests.
+

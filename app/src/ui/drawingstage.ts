@@ -32,6 +32,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   let toolOn = false;
   let rootOf: (id: string) => { id: string; family: string[] } = (id) => ({ id, family: [] });
 
+  const MIN_ZOOM = 0.6; // (the whole sheet may be seen at this much of its fitted size: a little room round it, `in_2716`)
   const MAX_ZOOM = 25; // (times the whole sheet: a line is read at this, there is nothing to see beyond)
   /**
    * The guard rails: the view cannot zoom out past the whole sheet, nor in past `MAX_ZOOM` times that, and cannot be moved off the sheet: zoomed out, the sheet stays whole in the window (it may be moved about under
@@ -41,7 +42,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     if (!box || !sheetW || !fitS) return;
     const vw = Math.max(1, root.clientWidth), vh = Math.max(1, root.clientHeight);
     const left = vw > 760 ? 350 : 0;
-    const s = Math.min(Math.max(vw / box.w, fitS), fitS * MAX_ZOOM);
+    const s = Math.min(Math.max(vw / box.w, fitS * MIN_ZOOM), fitS * MAX_ZOOM);
     const [w, h] = [vw / s, vh / s];
     const m = Math.max(sheetW, sheetH) * 0.03;
     const axis = (centre: number, size: number, extent: number, extra: number): number => {

@@ -34,7 +34,7 @@ import type { ImportContext } from "./interaction/transfer.ts";
 import { createDialog } from "./ui/dialog.ts";
 import { createDrawingBox } from "./ui/drawingbox.ts";
 import { createDrawingStage } from "./ui/drawingstage.ts";
-import { isSharedField, shareCommand, sheetFrom, applyAction, askViews, defaultChoices, emptyDrawingCommand, fillViews, drawingFile, drawingNamed, drawingPicture, drawingsOf, makeDrawing, newDrawingChoices, newDrawingDialog, sheetSize, viewGroup } from "./interaction/drawings.ts";
+import { isSharedField, shareCommand, sheetFrom, applyAction, askViews, defaultChoices, emptyDrawingCommand, fillViews, drawingFile, drawingNamed, drawingPicture, drawingsOf, makeDrawing, drawingExportDialog, sheetSize, viewGroup } from "./interaction/drawings.ts";
 import type { Drawing, DrawingAction, ViewPieces } from "./interaction/drawings.ts";
 import { circleNear, distanceBetween, drawingPanel, drawingRing, measureOverlay, nearestSnap, panelChange, radiusOf, ringChoice, ringWhy, snapsOf } from "./interaction/drawingtools.ts";
 import type { Measure, MeasureTool, Snap } from "./interaction/drawingtools.ts";
@@ -449,6 +449,12 @@ const exportBox = createDialog(document.body, "right"); // (Export stands on the
 const say = (message: string) => { state = { ...state, session: { ...state.session, message } }; dirty = true; };
 /** Export (`dec_export_stl`, `dec_export_formats`, `dec_export_flat`, `dec_import_export_menu`): a dialog asks the format and its options (the last choices are remembered), then the file is made (the kernel on its own thread for a mesh or an exact solid) and offered as a download; the result line says what was made. */
 async function exportDialogFlow() {
+  if (dctx.open) { // (a drawing is exported from here with the rest, `in_2716`: the sheet open, or on to the model's formats)
+    const d = dnow();
+    const a = await exportBox.open((v) => drawingExportDialog(d, v), { format: d ? "svg" : "model" } as unknown as Values);
+    if (!a) return;
+    if (a.format === "svg" && d) { const f = drawingFile(d, dctx.lines, dsheetNo()); webFiles.saveBytes(f.name, new TextEncoder().encode(f.text), "image/svg+xml"); return say(`saved ${f.name}: the sheet as an SVG, in millimetres`); }
+  }
   let saved = EXPORT_DEFAULTS;
   try { saved = { ...EXPORT_DEFAULTS, ...JSON.parse(webStore.get(EXPORT_KEY) ?? "{}") }; } catch { /* not kept, or not readable: the usual */ }
   saved = { ...saved, units: units.system, format: "project" }; // (the units start from the number system of the settings page; a different choice here is for this file only, `in_677`; the first format is the project: what is saved most, `in_1083`)
@@ -527,18 +533,24 @@ function drawingKeep(r: Result<{ drawing: Drawing; select: string | null }>): bo
   return true;
 }
 function drawingAct(a: DrawingAction): void { const d = dnow(); if (d) drawingKeep(applyAction(dscene(), d, a, dctx.lines)); }
-/** The question that makes a drawing, and the drawing made; its id, or null. */
-async function drawingNew(): Promise<string | null> {
-  const answers = await dialog.open((v) => newDrawingDialog(dscene(), v, units.system === "in"), { portrait: false } as unknown as Values);
-  if (!answers) return null;
-  say("making the views…");
-  const made = await makeDrawing(dscene(), engine, newDrawingChoices(answers), viewKept, viewStamp);
-  if (!made.ok) { say(made.error); return null; }
-  const next = run(state.session, made.value);
-  if (next.message) { say(next.message); return null; }
+/**
+ * Another drawing (`in_2716`): it carries what the one open has (the paper, the turn, the projection angle and the project's boxes of the title block) with no views, and the person changes what differs; with none
+ * yet, the default one is made (as on entering). No question is asked.
+ */
+async function drawingNew(): Promise<void> {
+  const d = dnow();
+  let command: Command;
+  if (d) command = sheetFrom(dscene(), d);
+  else {
+    const made = await makeDrawing(dscene(), engine, defaultChoices(units.system === "in"), viewKept, viewStamp);
+    command = made.ok ? made.value : emptyDrawingCommand(dscene(), units.system === "in");
+  }
+  const next = run(state.session, command);
+  if (next.message) return say(next.message);
   state = { ...state, session: next };
   dirty = true;
-  return made.value.type === "addDrawing" ? made.value.drawing.id : null;
+  if (command.type === "addDrawing") { dctx.id = command.drawing.id; dctx.selected = null; dctx.measures = []; dctx.pending = null; }
+  drawingRefresh();
 }
 async function drawingEnter(id?: string | null): Promise<void> {
   if (!dctx.open) {
@@ -598,9 +610,7 @@ function drawingRingChoice(id: string): void {
   else if (c.kind === "tool") { dctx.tool = c.tool; dctx.pending = null; dctx.hover = null; dctx.circle = null; if (!c.tool) dctx.measures = []; say(c.tool === "distance" ? "click two points of a view" : c.tool === "radius" ? "click a circle of a view" : "stopped measuring"); drawingRender(); }
   else if (c.what === "panel") { dctx.panel = !dctx.panel; drawingRender(); }
   else if (c.what === "update") drawingUpdate();
-  else if (c.what === "sheet") drawingSheet();
-  else if (c.what === "new") void drawingNew().then((made) => { if (made) { dctx.id = made; dctx.selected = null; drawingRefresh(); } });
-  else if (c.what === "save" && d) { const f = drawingFile(d, dctx.lines, dsheetNo()); webFiles.saveBytes(f.name, new TextEncoder().encode(f.text), "image/svg+xml"); say(`saved ${f.name}: the sheet as an SVG, in millimetres`); }
+  else if (c.what === "new") void drawingNew();
   else if (c.what === "zoom" && d) drawingStage.fit(sheetSize(d));
   else if (c.what === "close") drawingLeave();
 }
@@ -609,26 +619,13 @@ function drawingUpdate(): void { viewKept.clear(); viewStamp.graph = ""; drawing
 /** The History list while a sheet is on: the sheets of the project, one row each (a click opens it, the bin takes it away), and the two ways to make another (`in_2715`). */
 function sheetList(): PanelData {
   const all = drawingsOf(dscene());
-  return { kind: "bodies", title: "Sheets", rows: all.map((x) => ({ id: x.id, label: x.name, active: x.id === dctx.id, removable: true, detail: `${x.size}${x.portrait ? " portrait" : ""}, ${x.views.length} ${x.views.length === 1 ? "view" : "views"}` })), actions: [{ id: "sheet:new", label: "New…", title: "Make a drawing: it asks for the paper and the views" }, { id: "sheet:like", label: "New sheet like this", title: "A sheet with the same paper, projection and title block of the project, and no views" }], ...(all.length ? {} : { note: "No sheets yet." }) };
+  return { kind: "bodies", title: "Drawings", rows: all.map((x) => ({ id: x.id, label: x.name, active: x.id === dctx.id, removable: true, detail: `${x.size}${x.portrait ? " portrait" : ""}, ${x.views.length} ${x.views.length === 1 ? "view" : "views"}` })), actions: [{ id: "sheet:new", label: "New drawing", title: "A drawing with the paper, projection and title block of the one open, and no views" }], ...(all.length ? {} : { note: "No sheets yet." }) };
 }
 function sheetRow(id: string, act: string): void {
   if (act === "select") { if (dctx.id !== id) { dctx.id = id; dctx.selected = null; dctx.measures = []; dctx.pending = null; drawingRefresh(); } return; }
   if (act === "remove") drawingDelete(id);
 }
-function sheetAction(id: string): void { if (id === "sheet:new") drawingRingChoice("drawing:new"); else if (id === "sheet:like") drawingRingChoice("drawing:sheet"); }
-/** A sheet like the one open: its paper, projection and shared title block, no views. */
-function drawingSheet(): void {
-  const d = dnow();
-  if (!d) return;
-  const command = sheetFrom(dscene(), d);
-  const next = run(state.session, command);
-  if (next.message) return say(next.message);
-  state = { ...state, session: next };
-  dirty = true;
-  if (command.type === "addDrawing") { dctx.id = command.drawing.id; dctx.selected = null; dctx.measures = []; dctx.pending = null; }
-  drawingRefresh();
-  say("a new sheet like this one: add its views from the ring of the right click");
-}
+function sheetAction(id: string): void { if (id === "sheet:new") void drawingNew(); }
 function drawingDelete(id: string): void {
   const next = run(state.session, { type: "deleteDrawing", id });
   if (next.message) return say(next.message);
@@ -682,16 +679,14 @@ const drawingBox = createDrawingBox(document.body, {
   },
   button: (id) => {
     const d = dnow();
-    if (id === "new") { void drawingNew().then((made) => { if (made) { dctx.id = made; dctx.selected = null; drawingRefresh(); } }); return; }
+    if (id === "new") { void drawingNew(); return; }
     if (!d) return;
-    if (id === "delete") drawingDelete(d.id);
-    else if (id === "sheet") drawingSheet();
-    else if (id === "save") drawingRingChoice("drawing:save");
-    else if (id === "fit") drawingAct({ kind: "refit" });
+    if (id === "fit") drawingAct({ kind: "refit" });
     else if (id === "update") drawingUpdate();
     else if (id === "deleteview" && dctx.selected) drawingAct({ kind: "deleteView", view: dctx.selected });
   },
   pick: (id) => { dctx.selected = id; drawingRender(); },
+  remove: (id) => drawingDelete(id),
   say,
   close: () => { dctx.panel = false; drawingRender(); }, // (the panel is put away: the drawing stays open, and the ring or the ⋯ list's row brings it back)
 });

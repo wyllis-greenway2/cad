@@ -131,27 +131,15 @@ export const withBlock = (d: Drawing, block: Partial<TitleBlock>): Drawing => ({
 export const refit = (d: Drawing, lines: Record<string, ViewPieces>): Drawing => arrange(d, lines);
 
 // ---- the questions (the same dialog as the file dialogs, `ui/dialog.ts`) ----
-const sizeChoices = SHEET_SIZES.map((s) => ({ value: s, label: `${s}  (${sheetMm({ size: s, portrait: false }).map((n) => +n.toFixed(1)).join(" × ")} mm)` }));
-const angleChoices = [{ value: "first", label: "First angle (ISO): the top view stands below the front" }, { value: "third", label: "Third angle (ANSI): the top view stands above the front" }];
-/** The question that makes a drawing. */
-export function newDrawingDialog(scene: Scene, v: Record<string, string | number | boolean>, inches: boolean): Dialog {
-  const bodies = bodiesOf(scene);
-  const size = isSheetSize(v.size) ? v.size : inches ? "ANSI B" : "A3";
-  return { title: "New drawing", ok: "Make drawing", fields: [
-    { id: "views", label: "First views", type: "choice", value: String(v.views ?? "three"), choices: [{ value: "front", label: "Front only" }, { value: "three", label: "Front, top and right" }, { value: "four", label: "Front, top, right and isometric" }], note: "More views can be added, and the scale changed, on the sheet." },
-    ...(bodies.length > 1 ? [{ id: "body", label: "Show", type: "choice" as const, value: String(v.body ?? ""), choices: [{ value: "", label: "All bodies" }, ...bodies.map((b) => ({ value: b.id, label: b.label }))] }] : []),
-    { id: "size", label: "Sheet", type: "choice", value: size, choices: sizeChoices },
-    { id: "portrait", label: "Portrait", type: "check", value: v.portrait === true },
-    { id: "angle", label: "Projection", type: "choice", value: String(v.angle ?? (size.startsWith("ANSI") ? "third" : "first")), choices: angleChoices },
-    { id: "title", label: "Title", type: "text", value: String(v.title ?? "") },
-    { id: "company", label: "Company", type: "text", value: String(v.company ?? "") },
-    { id: "drawnBy", label: "Drawn by", type: "text", value: String(v.drawnBy ?? "") },
-    { id: "material", label: "Material", type: "text", value: String(v.material ?? "") },
+/** The question of Export while a drawing is open (`in_2716`): the format of the sheet. The first format is SVG; the model's own formats (project, STL, STEP …) are one choice on, in the usual dialog. */
+export function drawingExportDialog(d: Drawing | null, v: Record<string, string | number | boolean>): Dialog {
+  const none = d && d.views.length ? undefined : "there are no views on the sheet to export";
+  return { title: "Export", ok: "Export", fields: [
+    { id: "format", label: "Format", type: "choice", value: String(v.format ?? "svg"), choices: [
+      { value: "svg", label: "SVG: the sheet open, as a picture in millimetres (opens in a browser, Inkscape, Illustrator)", ...(none ? { disabled: none } : {}) },
+      { value: "model", label: "The model: project, STL, 3MF, STEP, IGES, BREP, DXF …" },
+    ] },
   ] };
-}
-/** The choices of an answered new-drawing dialog. */
-export function newDrawingChoices(a: Record<string, string | number | boolean>): NewDrawingChoices {
-  return { views: a.views === "front" || a.views === "four" ? a.views : "three", bodies: a.body ? [String(a.body)] : [], size: isSheetSize(a.size) ? a.size : "A3", portrait: a.portrait === true, angle: a.angle === "third" ? "third" : "first", title: String(a.title ?? ""), company: String(a.company ?? ""), drawnBy: String(a.drawnBy ?? ""), material: String(a.material ?? "") };
 }
 /** The drawing the answers of the sheet's rows make of `d` (the name, the size, portrait, the angle and the title block); the views are laid out again when the sheet's size changed. */
 export function applyProperties(d: Drawing, a: Record<string, string | number | boolean>, lines: Record<string, ViewPieces>): Drawing {
