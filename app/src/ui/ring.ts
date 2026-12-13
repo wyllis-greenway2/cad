@@ -29,7 +29,7 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
   /** the rings opened so far: each is its items and the angle it starts from */
   let path: { items: RingItem[]; /** the bubble that opened this ring (`root` has none): the guide reads which ring is showing */ id?: string; start: number; /** where the bubble that opened it stands: Back is there, and the ring folds back to it */ at?: { left: number; top: number } }[] = [];
   let shown: HTMLElement[] = [];
-  const acts = new Map<HTMLElement, { live: boolean; id: string; go: () => void }>(); // (what each bubble does, for a pointer that is not the page's own: the game mode's crosshair, `in_441`)
+  const acts = new Map<HTMLElement, { live: boolean; id: string; label: string; go: () => void }>(); // (what each bubble does, for a pointer that is not the page's own: the game mode's crosshair, `in_441`)
 
   let sel: number | null = null; // the option lit by the wheel or the turning mouse (game mode, `in_467`)
   let vx = 0, vy = 0;
@@ -57,7 +57,7 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
     const held = (e: PointerEvent): boolean => e.pointerType !== "mouse" && downAt > 0 && performance.now() - downAt > 600; // (a finger held on a bubble is reading its name, not choosing it, `touch-ring-hold-fires-action`)
     if (live) b.addEventListener("pointerup", (e) => { e.stopPropagation(); if (held(e)) return; go(); });
     else b.addEventListener("pointerup", (e) => { e.stopPropagation(); if (held(e)) return; onBlocked(it.id); }); // (a dimmed option says why it cannot be used, and the ring stays open)
-    acts.set(b, { live, id: it.id, go });
+    acts.set(b, { live, id: it.id, label: it.label, go });
     root.appendChild(b);
     if (from) {
       void b.offsetWidth; // (so the start is drawn before the move)
@@ -150,11 +150,14 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
       if (!n) return;
       light(sel === null ? (dir > 0 ? 0 : n - 1) : (sel + dir + n) % n);
     },
-    /** Choose the lit option; false when none is lit. */
+    /** The name of the lit option, or null: the keyboard has no hover, so no tooltip ever says it; the bar does (`in_2689`, `laptop-ring-keyboard-focus-has-no-name`). No words are drawn on the ring (`in_2106`). */
+    lit(): string | null { return sel === null ? null : acts.get(shown[sel]!)?.label ?? null; },
+    /** Choose the lit option; false when none is lit. One that cannot run says what it needs, as a press on it does, and the ring stays. */
     pickSelected(): boolean {
       if (sel === null) return false;
       const a = acts.get(shown[sel]!);
-      if (!a?.live) return false;
+      if (!a) return false;
+      if (!a.live) { onBlocked(a.id); return true; }
       keepSel = true;
       a.go();
       keepSel = false;

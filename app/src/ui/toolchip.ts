@@ -133,7 +133,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
         tick.title = "Done: put the tool away (or right click)";
       } else {
         chip.title = COARSE ? `${on.label}: stays on until the cross` : `${on.label}: stays on until a right click or the cross`;
-        x.title = tool?.drawing ? "Cancel this figure (Esc)" : "Stop sketching (or right click)";
+        x.title = tool?.drawing ? "Cancel this figure (Esc)" : "Put this tool away (or right click): the sketch stays open";
       }
       return true;
     },

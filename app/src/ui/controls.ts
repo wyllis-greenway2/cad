@@ -83,7 +83,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
         b.style.boxSizing = "border-box";
         b.style.borderWidth = "2px"; // (always the same width, so the ring can come and go without the button changing, `in_2153`)
         b.style.lineHeight = "30px";
-        b.title = on ? `The selected plane lies across ${"XYZ"[i]} (click to look along it; press again for the back)` : `Look along ${"XYZ"[i]} (press again for the back)`;
+        b.title = on ? `The selected plane is normal to ${"XYZ"[i]} (click to look along it; press again for the back)` : `Look along ${"XYZ"[i]} (press again for the back)`;
       });
     },
     /** The button of the axis the view is nearest to takes on the teal as the view comes round to it (`in_295`); a plane that is selected has its ring (`hint`), whatever the view. */

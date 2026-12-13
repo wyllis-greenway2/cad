@@ -1,7 +1,7 @@
 // The orb at the junction of the world axes (`in_463`): a little dot there; a click puts the axes and the little panes away, another brings them back; pointing at it shows what a click does, an eye (show) or a crossed eye (put away).
 import { iconSvg } from "./icons.ts";
 
-export function createWorldOrb(host: HTMLElement, toggle: () => void) {
+export function createWorldOrb(host: HTMLElement, toggle: () => void, onMenu: (x: number, y: number) => void = () => {}) {
   const el = document.createElement("div");
   el.style.cssText = "position:fixed;left:0;top:0;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;box-sizing:border-box;background:rgba(60,62,68,.55);border:1px solid rgba(255,255,255,.7);z-index:5;display:none;align-items:center;justify-content:center;cursor:pointer;color:#2b2b2d;transition:width .12s,height .12s,margin .12s,background .12s";
   host.appendChild(el);
@@ -21,6 +21,8 @@ export function createWorldOrb(host: HTMLElement, toggle: () => void) {
   el.addEventListener("pointerleave", () => { hovering = false; draw(); });
   el.addEventListener("pointerdown", (e) => e.stopPropagation());
   el.addEventListener("click", (e) => { e.stopPropagation(); toggle(); });
+  // a right click on the dot opens the right-click menu, as it does anywhere else on the page; a left click still hides the axes (`in_2698`, question 30a; `in_2689`, `sw-first-right-click-on-origin`: on an empty page the dot is dead centre, and the first right click showed only the eye)
+  el.addEventListener("pointerup", (e) => { if (e.button !== 2) return; e.stopPropagation(); onMenu(e.clientX, e.clientY); });
   return {
     /** `at`: the page position of the origin, or null when it is not in view. */
     /** A drawing tool or an operation is on: the dot lets the click through to the view, where it is the point or the choice (`solids-origin-click-hides-axes`). */

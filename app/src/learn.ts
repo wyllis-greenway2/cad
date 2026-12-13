@@ -65,11 +65,14 @@ function aimed(shapes: Shape[]): Shape[] {
 
 export function createLearn(p: LearnParts) {
   const params = new URLSearchParams(location.search);
-  let progress: Progress = params.get("learn") === "reset" ? fresh() : load(p.storage.get(L.storageKey));
+  const raw0 = params.get("learn") === "reset" ? null : p.storage.get(L.storageKey);
+  let progress: Progress = load(raw0);
+  let entering = raw0 === null; // (a first visit: nothing of the guide is kept yet, `in_2691` question 30c)
   // `?learn=off` and `?learn=on` say it outright; a page driven by a script (the page checks) has the guide off unless it asks for it, so the card and the tags are not in front of what the script clicks
   if (params.get("learn") === "off" || (navigator.webdriver === true && params.get("learn") !== "on" && params.get("learn") !== "reset")) progress = { ...progress, on: false };
   else if (params.get("learn") === "on") progress = { ...progress, on: true };
-  if (progress.on) progress = { ...progress, paused: true }; // (the page opens with the lesson paused, however it came to be on (saved so, `?learn=on`, a fresh start): the bar is there, the tags and animations wait for Start lesson, `in_2629`, `in_2634`)
+  // a first visit enters the tutorial outright: it is not paused, so the question of how the person works comes by itself and the lessons follow its answer (`in_2691`, question 30c; `in_2689`, `print-empty-start-nothing-to-go-on`: the empty start gave a newcomer nothing to go on)
+  if (progress.on && !entering) progress = { ...progress, paused: true }; // (a later visit: the page opens with the lesson paused, however it came to be on (saved so, `?learn=on`, a fresh start): the bar is there, the tags and animations wait for Start lesson, `in_2629`, `in_2634`)
   let saved = progress,
     prev: Facts | null = null,
     current: Lesson | null = null,
@@ -104,7 +107,9 @@ export function createLearn(p: LearnParts) {
   // a way of working found that is not the one chosen asks once, and takes the answer: each is asked about once (kept in the page's store)
   const askedKey = "cad.learn.asked";
   const asked = new Set<string>((() => { try { return JSON.parse(p.storage.get(askedKey) ?? "[]") as string[]; } catch { return []; } })());
+  let notched = false; // (a wheel of whole notches turned: a real mouse, which a press alone cannot say)
   function noticed(): void {
+    if (seen === "mouse" && progress.env === "trackpad" && !notched) return; // (a trackpad's press is a mouse's to the browser: the first drag the Trackpad lesson asks for put the question up again, over the view, `in_2689`, `laptop-tutorial-trackpad-chooser-reopens-on-first-drag`)
     if (seen === null || progress.env === null || seen === progress.env || asked.has(seen) || !progress.on) return;
     asked.add(seen);
     p.storage.set(askedKey, JSON.stringify([...asked]));
@@ -117,6 +122,7 @@ export function createLearn(p: LearnParts) {
       fine = e.deltaMode === 0 && (e.deltaX !== 0 || (we.wheelDeltaY !== undefined ? we.wheelDeltaY % 120 !== 0 : !Number.isInteger(e.deltaY))); // (a wheel's notch is a whole step of 120; a trackpad's scroll is fine and often sideways too)
     if (fine && seen !== "touch" && seen !== "pen") seen = "trackpad";
     else if (!fine && seen === null) seen = "mouse";
+    if (!fine && e.deltaY !== 0) notched = true;
     noticed();
   }, { capture: true, passive: true });
   const ringOf = (level: string): RingItem[] => p.ringItems(level);
@@ -247,12 +253,15 @@ export function createLearn(p: LearnParts) {
     if (stickerShown) { stickerShown = false; stickerFlip = true; }
   };
   /** playing: the tag and the animations are there at once, for the stage the bar is at, with the model put where that stage begins (`in_2628`) */
-  function play(): void {
+  /** `open`: the tutorial is opened (the ⋯ list's Open tutorial, the notice's button, a first visit), not only started again by the bar's button: over a project of the person's own that has anything in it, it moves to the practice project, whatever the stage (`in_2691`, question 30d: over an open project the lessons ran on the person's model and jumped to a Redo step with Redo greyed, `in_2689`, `print-empty-start-nothing-to-go-on`) */
+  function play(open = false): void {
     closed = false;
     progress = { ...progress, on: true, paused: false };
+    const sc = scene(p.state().session),
+      own = open && !p.inPractice() && (sc.steps.length > 0 || Object.values(sc.parts).some((q) => q.origin === "drawn"));
     const stage = list().find((q) => !progress.learned.includes(q.id) && !progress.skipped.includes(q.id) && q.after.every((a) => progress.learned.includes(a) || progress.skipped.includes(a))),
-      nd = stage ? NEEDS[stage.id] : undefined; // (Start lesson sets the model up only for a stage that stands on one; the bar dragged, or Reset step, for any)
-    if (stage && nd && (!exact(nd.fixture, fnow()) || (nd.reopen && !fnow().editing))) doSetup(stage);
+      nd = stage ? (own ? needOf(list().map((x) => x.id), stage.id) : NEEDS[stage.id]) : undefined; // (Start lesson sets the model up only for a stage that stands on one; the bar dragged, or Reset step, for any)
+    if (stage && nd && (own || !exact(nd.fixture, fnow()) || (nd.reopen && !fnow().editing))) doSetup(stage, own);
     current = null;
     thanks = null;
     review = null;
@@ -262,13 +271,15 @@ export function createLearn(p: LearnParts) {
   }
   function restartLearning(): void {
     awake = true;
-    play();
+    play(true);
   }
   const guess = (): Env => seen ?? "mouse";
   function chooseEnv(env: Env): void {
     const built = ENVS.find((e) => e.id === env)?.built ?? false;
     asking = false;
     progress = { ...progress, env, paused: !built };
+    if (built && entering && progress.on) play(true); // (a first visit, its way of working just said: the lessons begin, in the practice project if a model is already open)
+    entering = false;
     if (!built) p.notify(`The tips for ${ENVS.find((e) => e.id === env)?.label.toLowerCase()} are not written yet. Choose Mouse in the bar to see the mouse tips.`);
   }
   const strength = (now: number) => L.pulseLow + (L.pulseHigh - L.pulseLow) * (0.5 - 0.5 * Math.cos((2 * Math.PI * now) / L.pulseMs));
@@ -490,7 +501,7 @@ export function createLearn(p: LearnParts) {
         review = null;
       } else {
         awake = true;
-        play();
+        play(true);
       }
     },
     /** an intent the person's hands made, said on the way to the app: the ones the lessons wait for are counted (a drag of the view must be a real one, not a twitch) */

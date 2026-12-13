@@ -24,6 +24,7 @@ import { featureOf, existingMate, faceMiddle, isFlatMode, mateStatus, isWorldPla
 import { ordered } from "./selection.ts";
 import { impliedMate } from "./implied.ts";
 import { ROWS, REFERENCES_ONLY, same } from "./rows.ts";
+import { stepLabel } from "./panels.ts"; // (a step is named as History names it, not by its id, `in_2689`, `multi-refusal-and-undo-wording`)
 import type { Ctx } from "./rows.ts";
 
 export interface Action {
@@ -288,7 +289,7 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
     const manyOf = (id: string): Scene["steps"][number] | undefined => { const m = /^x_(.+)\.\d+$/.exec(id); return m ? scene.steps.find((st) => st.id === m[1] && st.type === "import" && st.params.places !== undefined) : undefined; };
     const allGo = (st: Scene["steps"][number]): boolean => allBodies.every((q) => { const id = (q as { id?: string }).id ?? ""; return !isCopyOf(st, id) || wholeIds.has(id); });
     const lone = [...wholeIds].map(manyOf).find((st) => !!st && !allGo(st));
-    const blocked = copiedFrom && wholeIds.size > 0 && wholeIds.size < allBodies.length ? `its copies (step ${copiedFrom.id}) follow it (they are linked): delete the copies too, take that step out in History first, or repeat as Independent copies, which can stay when the original goes`
+    const blocked = copiedFrom && wholeIds.size > 0 && wholeIds.size < allBodies.length ? `its copies (the step "${stepLabel(copiedFrom)}" in History) follow it (they are linked): delete the copies too, take that step out in History first, or repeat as Independent copies, which can stay when the original goes`
       : lone ? "this copy was made together with the others of its repeat, in one step: one of them cannot be deleted on its own yet. Select all the copies of that repeat to delete them together (Shift + click), or hide this one in History, Bodies" : null;
     const pushDelete = (whole: Ref[], id: string, label: string, enabled: boolean, why: string | null) => out.push({
       id, label, group: "operation", dimensional: false, unit: null, parts: whole,

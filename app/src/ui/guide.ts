@@ -93,7 +93,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   tag.style.cssText = `${FIXED};z-index:15;left:${L.tagPad}px;bottom:${L.tagPad + 40}px;width:${L.tagWidthPx}px;box-sizing:border-box;padding:10px 12px 12px;border-radius:16px;background:${DARK};color:${TEXT};border:${EDGE};font:13px/1.35 ${FONT};box-shadow:${SHADOW};opacity:0;pointer-events:none;transition:opacity ${L.fadeMs}ms,left 220ms ease-out,top 220ms ease-out;cursor:grab;touch-action:none;${NO_SELECT};${COLUMN};gap:6px`;
   const head = document.createElement("div"),
     title = document.createElement("div"),
-    x = roundButton({ icon: "cross", size: 24, tone: "light", title: "Put this away" }),
+    x = roundButton({ icon: "cross", size: 24, tone: "light", title: "Close" }),
     stepEl = document.createElement("div"),
     say = document.createElement("div"),
     stage = document.createElementNS(NS, "svg");

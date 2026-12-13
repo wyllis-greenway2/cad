@@ -182,7 +182,7 @@ function beginOp(s0: AppState, kind: OpKind, now = 0, over: Ref | null = null): 
   let r = startOp(sceneOf(s.session), selectionOf(s.session), kind, viewAxes(s.cam));
   if (!r.ok && kind === "extrude") { const pp = startOp(sceneOf(s.session), selectionOf(s.session), "pushpull", viewAxes(s.cam)); if (pp.ok) r = pp; } // (E on a flat face of a body pushes or pulls it, as in other CAD programs, `in_2661`)
   // what it needs is not selected: it waits for what is clicked next, and says what that is (`in_464`)
-  if (!r.ok) return { ...s, picking: s.repeat ? null : { kind, why: r.why }, session: { ...s.session, message: s.repeat ? r.why : "Click it now (Esc to leave)" }, menu: null };
+  if (!r.ok) return { ...s, picking: s.repeat ? null : { kind, why: r.why }, session: { ...s.session, message: s.repeat ? r.why : /^select/i.test(r.why) ? leaveHint(r.why) : "Click it now (Esc to leave)" }, menu: null };
   const started: AppState = { ...s, picking: null, op: withPose(s, r.op), tool: null, menu: null, session: { ...s.session, message: r.op.kind === "revolve" ? `${r.op.revBeside ? "turning about a line beside the figure, out of its plane" : "turning about the longest straight line"}: click another line, a point or a face to move the orb there, or click the orb to turn it any way` : null } };
   if (kind === "offsetplane" && r.op.normal) return viewOffsetPlane(started, r.op.normal, now);
   return IS_SKETCH_OP[kind] ? facePlane(started, over, now) : started;
@@ -737,7 +737,11 @@ function cancelOp(s: AppState): AppState {
  */
 /** What is selected now is given to the operation that was waiting for it: it begins if that is what it needed; else it says what is missing and goes on waiting. */
 /** The same for the bar under a bubble that already says what it needs (`confirm.text`): said once, not twice (`sketch-offset-loses-selection`). */
-export const leaveHint = (why: string): string => (/^select/i.test(why) ? "Click it (Esc to leave)" : "Esc to leave");
+/** It names what to click, from the first words of the reason ("select a closed figure first (and ...)" gives "Click a closed figure"): the bar read "Click it" with nothing it could mean (`in_2689`, `precise-raw-names-and-solver-noise`, `multi-refusal-and-undo-wording`). */
+export const leaveHint = (why: string): string => {
+  const what = /^select\s+(.+?)(?:\s+first)?\s*(?=$|[,:(])/i.exec(why)?.[1]?.trim();
+  return what ? `Click ${what} (Esc to leave)` : /^select/i.test(why) ? "Click it (Esc to leave)" : "Esc to leave";
+};
 /** What the bar says while a constraint of the ring waits for its parts (`in_2691`, question 6 a): they are clicked one after another, no Shift needed. */
 export const ADDS_HINT = "Click what it is for, one thing after another (Esc to leave)";
 /** The constraints of one part of a drawing (Horizontal, Vertical, Fix): chosen with several parts selected, each of which it fits alone, it is made on each (`in_2689`, `onshape-hv-multiselect-refused-with-wrong-prompt`). */
@@ -760,7 +764,7 @@ const needsMany = (id: string): boolean => id.startsWith("combine:") || id === "
 export function finishPicking(s: AppState, now = 0): AppState {
   if (!s.picking) return s;
   const r = startOp(sceneOf(s.session), selectionOf(s.session), s.picking.kind, viewAxes(s.cam));
-  if (!r.ok) return { ...s, picking: { ...s.picking, why: r.why }, session: { ...s.session, message: picksMany(s.picking.kind) ? null : "Click it now (Esc to leave)" } }; // (what it needs is in the bubble already, `picking.why`: said once, not twice, `sketch-offset-loses-selection`)
+  if (!r.ok) return { ...s, picking: { ...s.picking, why: r.why }, session: { ...s.session, message: picksMany(s.picking.kind) ? null : /^select/i.test(r.why) ? leaveHint(r.why) : "Click it now (Esc to leave)" } }; // (what it needs is in the bubble already, `picking.why`: said once, not twice, `sketch-offset-loses-selection`)
   return beginOp({ ...s, picking: null }, s.picking.kind, now);
 }
 

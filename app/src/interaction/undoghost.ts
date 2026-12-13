@@ -45,7 +45,11 @@ export function changeWords(before: Scene, after: Scene, label: (st: Step) => st
   const [gone, came] = undoing ? [before, after] : [after, before]; // (gone: the scene that has more)
   const ids = new Set(came.steps.map((s) => s.id));
   const steps = gone.steps.filter((s) => !ids.has(s.id));
-  if (steps.length) return steps.length <= 3 ? steps.map(label).join(", ") : `${plural(steps.length, "step")}`;
+  if (steps.length) return steps.length <= 3 ? [...new Set(steps.map(label))].join(", ") : `${plural(steps.length, "step")}`; // (the steps of one alignment share a name: said once, `in_2689`, `multi-refusal-and-undo-wording`)
+  // the steps a delete took out, put back by its undo (or taken out again by its redo): a body deleted with its copies read "a change" (same finding)
+  const gids = new Set(gone.steps.map((s) => s.id)),
+    backSteps = came.steps.filter((s) => !gids.has(s.id));
+  if (backSteps.length) return `deleting ${backSteps.length <= 3 ? [...new Set(backSteps.map(label))].join(", ") : plural(backSteps.length, "step")}`;
   const kinds = new Map<string, number>();
   for (const p of Object.values(gone.parts) as Part[]) {
     if (p.ref in came.parts || p.origin !== "drawn" || (p.kind !== "line" && p.kind !== "circle" && p.kind !== "plane" && p.kind !== "corner") || (p as { derived?: boolean }).derived) continue;

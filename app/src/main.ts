@@ -288,7 +288,7 @@ const boxView = createBoxView(document.body);
 
 const crosshair = createCrosshair(document.body);
 const hardMarks = createHardMarks(document.body, (id) => dispatch({ type: "runAction", id }));
-const worldOrb = createWorldOrb(document.body, () => dispatch({ type: "runAction", id: "world:toggle" }));
+const worldOrb = createWorldOrb(document.body, () => dispatch({ type: "runAction", id: "world:toggle" }), (x, y) => dispatch({ type: "menu", x, y })); // (a right click on the dot opens the ring as anywhere else, `in_2698`)
 const resetView = createResetView(document.body, () => dispatch({ type: "resetView" }));
 const notices = createNotices(document.body, statusEl, (i) => dispatch(i)); // (every message, refusal, help and the working sign, `in_665`)
 const previewBar = createPreviewBar(document.body, (at) => dispatch({ type: "previewAt", at }), () => dispatch({ type: "previewClose" }));
@@ -785,8 +785,10 @@ function dispatch(i: Intent, again = false) {
     dispatch({ type: "menu", x: pointerAt[0], y: pointerAt[1] }, true); return;
   }
   if (ring.open && i.type === "typed" && !recognizer.game) { // (the arrows go round the ring and Enter chooses the lit one, `in_2672`)
-    if (i.key === "ArrowRight" || i.key === "ArrowDown") ring.step(1); else if (i.key === "ArrowLeft" || i.key === "ArrowUp") ring.step(-1);
-    else if (i.key === "Enter") { if (!ring.pickSelected()) ring.hide(); }
+    // (the lit bubble's name is said in the bar: a keyboard has no hover, so its tooltip never comes, `in_2689`, `laptop-ring-keyboard-focus-has-no-name`)
+    const named = (): void => { const n = ring.open ? ring.lit() : null; if (n) say(n); };
+    if (i.key === "ArrowRight" || i.key === "ArrowDown") { ring.step(1); named(); } else if (i.key === "ArrowLeft" || i.key === "ArrowUp") { ring.step(-1); named(); }
+    else if (i.key === "Enter") { const lv = ring.level(); if (!ring.pickSelected()) ring.hide(); else if (ring.open && ring.level() !== lv) named(); } // (a ring of its own opened: its first bubble is lit, and named)
     dirty = true; return;
   }
   if (i.type === "runAction" && i.id === "clipboard:duplicate") { // (Ctrl+D, `in_2691` question 17: copy, then paste; nothing is pasted when nothing could be copied, which is said)
