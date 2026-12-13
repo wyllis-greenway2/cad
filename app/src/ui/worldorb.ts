@@ -23,10 +23,20 @@ export function createWorldOrb(host: HTMLElement, toggle: () => void, onMenu: (x
   el.addEventListener("click", (e) => { e.stopPropagation(); toggle(); });
   // a right click on the dot opens the right-click menu, as it does anywhere else on the page; a left click still hides the axes (`in_2698`, question 30a; `in_2689`, `sw-first-right-click-on-origin`: on an empty page the dot is dead centre, and the first right click showed only the eye)
   el.addEventListener("pointerup", (e) => { if (e.button !== 2) return; e.stopPropagation(); onMenu(e.clientX, e.clientY); });
+  // Shift or Ctrl held: the click is one that adds to the selection, so it goes through the dot to the view, where the origin is a point to add (`in_2689`, `onshape-dimension-two-things-typed-value-ignored`). A plain left
+  // click on the dot hides the axes whatever is selected (`in_463`, `in_2698` question 30a).
+  let forced = false, adding = false;
+  const through = (): void => { const on = forced || adding; el.style.pointerEvents = on ? "none" : ""; if (on && hovering) { hovering = false; draw(); } };
+  const held = (e: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }): void => { const on = e.shiftKey || e.ctrlKey || e.metaKey; if (on !== adding) { adding = on; through(); } };
+  addEventListener("keydown", held, { capture: true, passive: true });
+  addEventListener("keyup", held, { capture: true, passive: true });
+  addEventListener("pointermove", held, { capture: true, passive: true });
+  addEventListener("pointerdown", held, { capture: true, passive: true });
+  addEventListener("blur", () => { if (adding) { adding = false; through(); } });
   return {
     /** `at`: the page position of the origin, or null when it is not in view. */
     /** A drawing tool or an operation is on: the dot lets the click through to the view, where it is the point or the choice (`solids-origin-click-hides-axes`). */
-    passive(on: boolean): void { el.style.pointerEvents = on ? "none" : ""; if (on && hovering) { hovering = false; draw(); } },
+    passive(on: boolean): void { forced = on; through(); },
     update(at: [number, number] | null, hidden: boolean, behind = false): void {
       if (!at || (behind && !hovering)) { el.style.display = "none"; return; } // (behind the model it is not shown through it, `in_1194`)
       el.style.display = "flex";

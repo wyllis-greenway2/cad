@@ -306,21 +306,27 @@ export function commitFigure(s: AppState, fin: ReturnType<typeof finish>): AppSt
     if (!rel.message) return { ...s, session: { ...rel, click: { ...rel.click, selection: sel } }, tool: stays(s.tool), resume: null, spread: null };
   }
   // (the snaps the figure took are offered when it is finished by a typed number too, `in_2691` questions 1 and 2, `dec_hints_place_only`: a click records its own, `clickWithTool`; here they were lost, `f360-concentric-hole-left-behind`)
-  const snapped = s.tool && !settings.sketch.hintConstraints ? typedSnaps(sceneOf(next), s.tool, fin.select[0], circle) : [];
+  const snapped = s.tool && !settings.sketch.hintConstraints ? typedSnaps(sceneOf(next), sceneOf(s.session), s.tool, fin.select[0], circle) : [];
   return { ...s, ...(snapped.length ? { snapped } : {}), session: { ...next, click: { ...next.click, selection: sel } }, tool: stays(s.tool), resume: null, spread: null }; // (only a line goes on: a circle, rectangle or curve finished must not start another when its vertex is clicked to select it, `in_162`)
 }
-/** A figure started exactly on the origin (`in_2691`, question 2 b: one offer, "Fix to origin", never made by itself): the snap that pairs its first point with the origin. */
-export function originSnap(scene: Scene, first: Vec3 | undefined): { kind: string; parts: Ref[] }[] {
+/**
+ * A figure started exactly on the origin (`in_2691`, question 2 b: one offer, "Fix to origin", never made by itself): the snap that pairs its first point with the origin. `before`: the scene before the figure was made:
+ * the corner is the figure's own (one the figure added, or an older one a line it added ends at), never the first corner found at the origin, which was that of an older sketch (hidden, used by a step) and left the
+ * new figure free.
+ */
+export function originSnap(scene: Scene, before: Scene, first: Vec3 | undefined): { kind: string; parts: Ref[] }[] {
   const o = worldRef("O"), at = scene.parts[o];
   if (!first || at?.kind !== "corner" || Math.hypot(first[0] - at.at[0], first[1] - at.at[1], first[2] - at.at[2]) > 1e-6) return [];
-  const corner = Object.values(scene.parts).find((q) => q.kind === "corner" && q.origin === "drawn" && !q.derived && q.movable && Math.hypot(q.at[0] - first[0], q.at[1] - first[1], q.at[2] - first[2]) < 1e-6);
+  const there = Object.values(scene.parts).filter((q) => q.kind === "corner" && q.origin === "drawn" && !q.derived && q.movable && Math.hypot(q.at[0] - first[0], q.at[1] - first[1], q.at[2] - first[2]) < 1e-6);
+  const made = Object.values(scene.parts).filter((q) => !(q.ref in before.parts));
+  const corner = there.find((q) => !(q.ref in before.parts)) ?? there.find((q) => made.some((m) => (m.kind === "line" && (m.a === q.ref || m.b === q.ref)) || (m.kind === "circle" && m.center === q.ref)));
   return corner ? [{ kind: "coincident", parts: [corner.ref, o] }] : [];
 }
 /**
  * What a figure finished by a typed size was snapped to, as a click records it (`pointer.ts`): where its first point was put (on a line, on a circle, at a middle, on the origin), the circle its centre was taken to, and for
  * a line whose length was typed the way it ran (level, upright, parallel, square: a typed length keeps the direction; a typed angle does not).
  */
-function typedSnaps(scene: Scene, t: Tool, made: Ref | undefined, circle: Ref | null): { kind: string; parts: Ref[] }[] {
+function typedSnaps(scene: Scene, before: Scene, t: Tool, made: Ref | undefined, circle: Ref | null): { kind: string; parts: Ref[] }[] {
   if (t.kind !== "rect" && t.kind !== "circle" && t.kind !== "line") return [];
   const out: { kind: string; parts: Ref[] }[] = [];
   const first = t.points[0], placed = (t.ends?.[0] ?? []).filter(isPlace);
@@ -332,7 +338,7 @@ function typedSnaps(scene: Scene, t: Tool, made: Ref | undefined, circle: Ref | 
     for (const h of placed) if (corner && h.ref) out.push({ kind: SNAP_OF[h.kind], parts: [corner.ref, h.ref] });
     if (t.kind === "circle" && t.concentric && circle && circle in scene.parts && t.concentric in scene.parts) out.push({ kind: SNAP_OF.concentric, parts: [circle, t.concentric] });
   }
-  return [...out, ...originSnap(scene, first)];
+  return [...out, ...originSnap(scene, before, first)];
 }
 /** A move of a body with a number typed for one of X, Y, Z and others kept by Tab: the typed number goes into the vector (`bodies-09`). */
 function foldMove(op: NonNullable<AppState["op"]>): NonNullable<AppState["op"]> {

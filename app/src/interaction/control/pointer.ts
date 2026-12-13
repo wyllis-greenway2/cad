@@ -645,7 +645,7 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
     for (const h of (hint?.hints ?? [])) if (made && h.ref && (h.kind === "onCircle" || h.kind === "tangent")) snapped.push({ kind: SNAP_OF[h.kind], parts: h.kind === "onCircle" ? [h.ref, made.ref] : [made.ref, h.ref] });
     if (made && t.kind === "circle" && t.concentric) snapped.push({ kind: SNAP_OF.concentric, parts: [made.ref, t.concentric] }); // (the centre was taken to another circle's centre: that snap offers the concentric constraint, as `snapmap.ts` pairs them; it was never recorded, so nothing was offered)
   }
-  if (!settings.sketch.hintConstraints && fin && done !== base && !done.session.message) snapped.push(...originSnap(sceneOf(done.session), t.points[0])); // (a figure started exactly on the origin: one offer, "Fix to origin", `in_2691` question 2 b)
+  if (!settings.sketch.hintConstraints && fin && done !== base && !done.session.message) snapped.push(...originSnap(sceneOf(done.session), sc, t.points[0])); // (a figure started exactly on the origin: one offer, "Fix to origin", `in_2691` question 2 b)
   if (snapped.length) done = { ...done, snapped };
   // a circle's centre and a rectangle's corners that were put on a line or a circle say so, as a line's ends do (`in_294`)
   if (settings.sketch.hintConstraints && (t.kind === "rect" || t.kind === "circle") && fin && done !== base && !done.session.message) {
@@ -705,6 +705,12 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
       if (was.length && added.length === 1 && !menuItemNow(next.session, waited.id)?.enabled) {
         const alone = { ...next.session, click: { ...next.session.click, selection: added } };
         if (menuItemNow(alone, waited.id)?.enabled) next = withSession(next, alone);
+        else if (sc0.parts[added[0]!]?.kind === "face") {
+          // (the empty space inside the closed figure being dimensioned is its drawn face, not the plane: a click there to finish added the face, which no constraint takes with a line, and the tool waited for ever
+          // with a selection it could not use. When what was selected before is enough by itself, that click makes it, as a click outside the figure does, `precise-dimension-tool-one-click`)
+          const made = finishAwaiting(s.box ? { ...s, box: null } : s, env.now);
+          if (made) return made;
+        }
       }
       return next.awaiting || next.tool || next.op ? next : { ...next, awaiting: waited }; // (the controller looks at the selection after the click and makes the constraint once it fits, `settleAwaiting`)
     }

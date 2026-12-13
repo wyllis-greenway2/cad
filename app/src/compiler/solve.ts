@@ -312,15 +312,34 @@ function solvePlane(get: Lookup, plane: Plane, rels: Relation[], used: ReadonlyS
 /**
  * The relations that tie what a step was built from to a part of a body that was there before that step (a pocket's sketch dimensioned from the block's edges, then cut): references (`dec_normal_cad_sketches` stage 4,
  * `in_1963`: the sketch follows the body, the body is never held by it), so they do not hold the built parts where they are, or the sketch's own numbers could not be changed once the cut was made
- * (`in_2689`, `precise-sketch-dims-locked-after-cut`, `gaps-03`). Told by the description kept with the relation (`EdgeAnchor.after`: the last step there was when it was made): every step made from the sketch comes after it.
- * An edge of the body the sketch itself made (written after its step), a free drawing and the world still hold (`in_205`).
+ * (`in_2689`, `precise-sketch-dims-locked-after-cut`, `gaps-03`). Told from the edge itself, by its lasting name (`dec_stable_reference_mechanism`: a face is named by the step that first made it, an edge by its two faces,
+ * a corner here by the edges that end at it): every step in the name comes before the sketch's first step, whenever the relation was written (a dimension added in Edit sketch after the cut is released like one added
+ * before it). Where the name does not say (a curved edge with no name), by the description kept with the relation (`EdgeAnchor.after`: the last step there was when it was written).
+ * An edge of the body the sketch itself made, a free drawing and the world still hold (`in_205`).
  */
+/** The latest step that made a face a lasting name speaks of (`<op id>:<role>`, an edge `<face>|<face>`; the op of a step is `x_<step id>`): its place in the steps, or null when a part of the name is of no step known. */
+function madeAt(scene: Scene, name: string): number | null {
+  let last = -1;
+  for (const face of name.split("|")) {
+    const op = face.slice(0, Math.max(0, face.indexOf(":")));
+    let at = -1;
+    scene.steps.forEach((st, i) => { if (op === `x_${st.id}` || op.startsWith(`x_${st.id}_in`)) at = i; });
+    if (at < 0) return null;
+    last = Math.max(last, at);
+  }
+  return last;
+}
 function bodyReferences(scene: Scene, used: ReadonlySet<Ref>): string[] {
   if (!scene.relations.some((r) => r.anchors)) return [];
   let first: Map<string, number> | null = null; // (the first step made from each sketch)
   const firstUse = (k: string): number | undefined => {
     if (!first) { first = new Map(); for (const [i, st] of scene.steps.entries()) for (const id of sketchesOfStep(scene, st)) if (!first.has(id)) first.set(id, i); }
     return first.get(k);
+  };
+  let ends: Map<Ref, (string | undefined)[]> | null = null; // (for each corner of a body, the lasting names of the edges that end at it; undefined for an edge with none)
+  const endingAt = (c: Ref): (string | undefined)[] => {
+    if (!ends) { ends = new Map(); for (const p of Object.values(scene.parts)) if (p.kind === "line" && p.origin === "body") for (const e of [p.a, p.b]) ends.set(e, [...(ends.get(e) ?? []), p.stable]); }
+    return ends.get(c) ?? [];
   };
   const out: string[] = [];
   for (const rel of scene.relations) {
@@ -332,7 +351,13 @@ function bodyReferences(scene: Scene, used: ReadonlySet<Ref>): string[] {
     if (from < 0 || from === Infinity) continue;
     const before = (q: Ref): boolean => {
       const a = rel.anchors![q];
-      if (!a || a.after === undefined) return false;
+      if (!a) return false;
+      // (when the edge came to be, not when the relation was written: the block's old edge dimensioned from in Edit sketch after the cut is as much a reference as one dimensioned before it)
+      const p = scene.parts[q];
+      const names: (string | undefined)[] = p?.origin === "body" && p.kind === "corner" ? endingAt(q) : [(p?.origin === "body" && (p.kind === "line" || p.kind === "plane") ? p.stable : undefined) ?? a.name];
+      const made = names.length ? names.map((n) => (n ? madeAt(scene, n) : null)) : [null];
+      if (made.every((i): i is number => i !== null)) return Math.max(...made) < from;
+      if (a.after === undefined) return false;
       const at = a.after === "" ? -1 : scene.steps.findIndex((st) => st.id === a.after);
       return (a.after === "" || at >= 0) && at < from;
     };
