@@ -1,0 +1,133 @@
+// THE SHEET OF A DRAWING (`dec_drawings`, `in_2711`): the picture of the sheet on the page, with nothing of its own round it: the set-up is the panel on the left and the tools are the ring of the right click, as everywhere
+// in the app. It shows the picture the interaction layer makes and reports what the pointer does as plain events: a press on a view (or on the paper), a drag of a view, the right click, the pointer moving over the
+// sheet (for what a tool snaps to) and a click for a tool. The wheel zooms and a drag on the paper pans.
+import { C, LAYER } from "../shared/style.ts";
+
+export interface DrawingStageHandlers {
+  /** a view was pressed (null: the paper) */
+  select(view: string | null): void;
+  /** a view that stands by itself was dragged by this much (sheet millimetres, y up), and let go */
+  move(view: string, dx: number, dy: number): void;
+  /** the right click: where, and on which view */
+  menu(x: number, y: number, view: string | null): void;
+  /** a click while a tool is on: the place on the sheet (millimetres, y up); returns whether the tool took it (then it is not a selection or a drag) */
+  tool(at: [number, number]): boolean;
+  /** the pointer moved over the sheet while a tool is on */
+  hover(at: [number, number] | null): void;
+  /** any press: the ring that is open is put away */
+  press(): void;
+}
+
+export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
+  const root = document.createElement("div");
+  root.style.cssText = `position:fixed;inset:0;display:none;background:${C.fillPage};z-index:${LAYER.drawings};touch-action:none;user-select:none;-webkit-user-select:none`;
+  host.appendChild(root);
+  let svg: SVGSVGElement | null = null;
+  let box = null as { x: number; y: number; w: number; h: number } | null; // (what is shown of the sheet: its own millimetres, y down)
+  let sheetH = 0;
+  let fitKey = "";
+  let toolOn = false;
+  let rootOf: (id: string) => { id: string; family: string[] } = (id) => ({ id, family: [] });
+
+  const apply = (): void => { if (svg && box) svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); };
+  /** The whole sheet in the window, in the part the panel on the left leaves free. */
+  const fit = (w: number, hh: number): void => {
+    const [vw, vh] = [Math.max(1, root.clientWidth), Math.max(1, root.clientHeight)];
+    const left = vw > 760 ? 350 : 0; // (the panel stands there: the slot's width and its margin)
+    const pad = Math.max(w, hh) * 0.03;
+    const s = Math.min((vw - left) / (w + 2 * pad), vh / (hh + 2 * pad)); // (screen pixels to a millimetre of the sheet)
+    box = { x: w / 2 - (left + (vw - left) / 2) / s, y: hh / 2 - vh / (2 * s), w: vw / s, h: vh / s };
+    apply();
+  };
+  /** A pointer position as a place on the sheet (millimetres, y up). */
+  const at = (e: PointerEvent): [number, number] | null => { const m = svg?.getScreenCTM(); if (!svg || !m) return null; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return [p.x, sheetH - p.y]; };
+
+  let drag: { kind: "pan"; x: number; y: number; box: NonNullable<typeof box> } | { kind: "view"; id: string; family: string[]; from: [number, number]; moved: boolean } | null = null;
+  root.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    h.press();
+    if (e.button === 2) return;
+    if (e.button > 1) return;
+    const p = at(e);
+    if (toolOn && p && e.button === 0 && h.tool(p)) return;
+    const hit = (e.target as Element).closest("[data-view]");
+    root.setPointerCapture(e.pointerId);
+    if (hit && e.button === 0) {
+      const id = hit.getAttribute("data-view")!;
+      h.select(id);
+      const r = rootOf(id);
+      if (p) drag = { kind: "view", id: r.id, family: [r.id, ...r.family], from: p, moved: false };
+    } else if (box) {
+      if (e.button === 0) h.select(null);
+      drag = { kind: "pan", x: e.clientX, y: e.clientY, box: { ...box } };
+    }
+  });
+  root.addEventListener("pointermove", (e) => {
+    if (!drag) { if (toolOn) h.hover(at(e)); return; }
+    if (drag.kind === "pan") {
+      const r = root.getBoundingClientRect(), k = Math.max(drag.box.w / r.width, drag.box.h / r.height);
+      box = { ...drag.box, x: drag.box.x - (e.clientX - drag.x) * k, y: drag.box.y - (e.clientY - drag.y) * k };
+      apply();
+      return;
+    }
+    const p = at(e);
+    if (!p) return;
+    const [dx, dy] = [p[0] - drag.from[0], p[1] - drag.from[1]];
+    if (!drag.moved && Math.hypot(dx, dy) < 1) return;
+    drag.moved = true;
+    for (const id of drag.family) svg?.querySelector(`[data-view="${id}"]`)?.setAttribute("transform", `translate(${dx} ${-dy})`); // (moved on the picture; made when it is let go)
+  });
+  root.addEventListener("pointerup", (e) => {
+    const was = drag;
+    drag = null;
+    if (!was || was.kind !== "view" || !was.moved) return;
+    const p = at(e);
+    if (p) h.move(was.id, p[0] - was.from[0], p[1] - was.from[1]);
+  });
+  root.addEventListener("pointercancel", () => { if (drag?.kind === "view") for (const id of drag.family) svg?.querySelector(`[data-view="${id}"]`)?.removeAttribute("transform"); drag = null; });
+  root.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const hit = (e.target as Element).closest("[data-view]");
+    h.menu(e.clientX, e.clientY, hit?.getAttribute("data-view") ?? null);
+  });
+  root.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const m = svg?.getScreenCTM();
+    if (!box || !svg || !m) return;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    const k = Math.exp(e.deltaY * 0.0015);
+    box = { x: p.x - (p.x - box.x) * k, y: p.y - (p.y - box.y) * k, w: box.w * k, h: box.h * k };
+    apply();
+  }, { passive: false });
+
+  return {
+    get isOpen(): boolean { return root.style.display !== "none"; },
+    /**
+     * Show the sheet. `picture`: the SVG's text; `size`: the sheet's width and height; `key`: what the sheet is (the picture is fitted to the window when it changes, and left where it was put when it does not);
+     * `family`: for a view, the views that stand by it and are dragged with it; `tool`: a tool is on (a press is for it).
+     */
+    show(picture: string | null, size: [number, number], key: string, family: (id: string) => { id: string; family: string[] }, tool: boolean): void {
+      rootOf = family;
+      toolOn = tool;
+      root.style.display = "block";
+      root.style.cursor = tool ? "crosshair" : "";
+      root.querySelectorAll("svg").forEach((n) => n.remove());
+      svg = null;
+      sheetH = size[1];
+      if (!picture) return;
+      const holder = document.createElement("div");
+      holder.innerHTML = picture;
+      svg = holder.querySelector("svg");
+      if (!svg) return;
+      svg.removeAttribute("width"); svg.removeAttribute("height");
+      svg.style.cssText = "position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 8px rgba(0,0,0,.25))";
+      root.appendChild(svg);
+      if (key !== fitKey || !box) { fitKey = key; fit(size[0], size[1]); } else apply();
+    },
+    /** Show the whole sheet in the window. */
+    fit(size: [number, number]): void { fit(size[0], size[1]); },
+    hide(): void { root.style.display = "none"; root.querySelectorAll("svg").forEach((n) => n.remove()); svg = null; drag = null; },
+  };
+}

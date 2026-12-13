@@ -319,6 +319,7 @@ export const LAYER = {
   stickyHead: "1", // the heading that stays at the top of the Settings page
   bubbleHover: "2", // the bubble under the pointer, over its neighbours
   bubbleOpen: "3", // the bubble whose menu is open
+  drawings: "4", // the sheet of a drawing: over the model, under every window, button and bubble of the page (the drawing is worked on with the same panel and ring, `dec_drawings`)
   onModel: "5", // marks and labels on the model, the orb's dot, the touch cursor's lines
   hint: "6", // a hint's bubbles, the touch cursor's handle
   control: "7", // the buttons over the view, a pill, a drag select's rectangle, the signs on a cut's pieces
@@ -330,7 +331,6 @@ export const LAYER = {
   guideCard: "16", // the guide's card
   pointer: "30", // the crosshair, a tip
   drop: "50", // the frame while a file is dragged over
-  drawings: "900", // the Drawings page: over the model and its windows, under a dialog (which asks its questions over the page)
   dialog: "1000", // the veil of a dialog
   dialogCard: "1001", // and its card
   topButton: "1002", // the two buttons that stay over a dialog (the "..." menu, the list)

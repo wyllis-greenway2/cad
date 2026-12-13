@@ -32,9 +32,13 @@ import type { ExportOptions } from "./interaction/transfer.ts";
 import type { ImportOptions } from "./interaction/importfile.ts";
 import type { ImportContext } from "./interaction/transfer.ts";
 import { createDialog } from "./ui/dialog.ts";
-import { createDrawingPage } from "./ui/drawingpage.ts";
-import { applyAction, applyProperties, askViews, dirName, drawingFile, drawingNamed, drawingPicture, drawingsOf, makeDrawing, newDrawingChoices, newDrawingDialog, projectableDirs, propertiesDialog, scaleChoices, sheetSize } from "./interaction/drawings.ts";
-import type { ViewPieces } from "./interaction/drawings.ts";
+import { createDrawingBox } from "./ui/drawingbox.ts";
+import { createDrawingStage } from "./ui/drawingstage.ts";
+import { applyAction, askViews, drawingFile, drawingNamed, drawingPicture, drawingsOf, makeDrawing, newDrawingChoices, newDrawingDialog, sheetSize, viewGroup } from "./interaction/drawings.ts";
+import type { Drawing, DrawingAction, ViewPieces } from "./interaction/drawings.ts";
+import { circleNear, distanceBetween, drawingPanel, drawingRing, measureOverlay, nearestSnap, panelChange, radiusOf, ringChoice, ringWhy, snapsOf } from "./interaction/drawingtools.ts";
+import type { Measure, MeasureTool, Snap } from "./interaction/drawingtools.ts";
+import type { Result } from "./shared/result.ts";
 import type { Values } from "./ui/dialog.ts";
 import type { ExportFormat } from "./interaction/exportfile.ts";
 import { aboutOf } from "./operation/file.ts";
@@ -280,7 +284,7 @@ const menu = createMenu(document.body, (id) => {
   else if (id === "export") void exportDialogFlow();
   else if (id === "import") void importDialogFlow();
   else if (id === "projects") void projectsList();
-  else if (id === "drawings") drawingPage.open();
+  else if (id === "drawings") void drawingEnter();
   else if (id === "projectnew") projectNew();
   else if (id === "projectrename") void projectRename();
   else if (id === "projectdelete") void projectsList("delete");
@@ -299,6 +303,7 @@ const menu = createMenu(document.body, (id) => {
 
 const ring = createRing(document.body, (id) => {
   ring.hide();
+  if (id.startsWith("drawing:")) { drawingRingChoice(id); return; } // (the right click on a sheet: its own tools, `dec_drawings`)
   if (id === "view:game") { input.toggleGame(); return; }
   if (id === "view:detailed") { toggleDetailed(); return; } // (the one switch of `dec_detailed_display`: it only changes what is drawn)
   if (id === "groups") { dispatch({ type: "panel", name: "groups" }); return; } // (in the View ring, `in_2122`)
@@ -307,7 +312,7 @@ const ring = createRing(document.body, (id) => {
   if (id === "fab:material") { void materialDialogFlow(); return; } // (Shape, Fabricate, `in_1083`)
   if (id === "tool:fasteners") { holesOpen(); return; } // (the tool is a panel and a preview in the model view, `dec_parts_tool`)
   dispatch({ type: "runAction", id });
-}, (id) => dispatch({ type: "runAction", id: `why:${id}` }), (id) => { if (id === "sketch") dispatch({ type: "runAction", id: "sketch:open" }); }); // (the pencil opened: sketch mode, square to the surface the right click was on, `in_1385`; a dimmed option pressed: its reason is said and the ring stays, `in_538`)
+}, (id) => { if (id.startsWith("drawing:")) say(dctx.why.get(id) ?? "that cannot be done now"); else dispatch({ type: "runAction", id: `why:${id}` }); }, (id) => { if (id === "sketch") dispatch({ type: "runAction", id: "sketch:open" }); }); // (the pencil opened: sketch mode, square to the surface the right click was on, `in_1385`; a dimmed option pressed: its reason is said and the ring stays, `in_538`)
 
 // the guide that teaches a new person the app (`dec_learn_guide`): it reads the state each frame, takes the intents of `dispatch`, and is turned on and off by the ⋯ list's Learn mode
 const PRACTICE_ID = "learn-practice"; // (the project the guide makes its practice part in: the person's own project is never changed by it, `in_2623`)
@@ -466,61 +471,178 @@ async function exportDialogFlow() {
   say(r.message);
 }
 /**
- * Drawings (`dec_drawings`, `in_2708`): the page of sheets of views of the model. Its questions ride on the same dialog as the file dialogs; everything it changes is a command of the history (`addDrawing`,
- * `setDrawing`, `deleteDrawing`), so undo, Save and Open carry the drawings with the model. The lines of the views are asked of the kernel and kept for as long as the model and the view are the same.
+ * Drawings (`dec_drawings`, `in_2708`, `in_2711`): working on a sheet of views with the app's own interface. The set-up (sheet, views, title block) is a panel on the left like the gear box's (`ui/drawingbox.ts`), the
+ * tools are the ring of the right click (`drawingRing`), the sheet is only the picture (`ui/drawingstage.ts`); the tutorial is held while it is on, since its lessons are not about a sheet. Everything that changes a
+ * drawing is a command of the history (`addDrawing`, `setDrawing`, `deleteDrawing`), so undo, Save and Open carry the drawings with the model; the lines of the views are asked of the kernel and kept for as long as the model
+ * and the view are the same.
  */
 const viewKept = new Map<string, ViewPieces>();
 const viewStamp = { graph: "" };
-let viewLines: Record<string, ViewPieces> = {}; // (the lines the page last had, for the actions that need them: fitting the views again)
-const drawingPage = createDrawingPage(document.body, {
-  drawings: () => drawingsOf(scene(state.session)),
-  lines: async (d) => { const r = await askViews(engine, scene(state.session), d, viewKept, viewStamp); if (r.ok) viewLines = r.value; return r.ok ? { pieces: r.value, error: null } : { pieces: {}, error: r.error }; },
-  picture: drawingPicture,
-  sheetSize,
-  act: (id, a) => {
-    const d = drawingNamed(scene(state.session), id);
-    if (!d) return { error: "that drawing is not there any more", select: null };
-    const r = applyAction(scene(state.session), d, a, viewLines);
-    if (!r.ok) return { error: r.error, select: null };
-    const next = run(state.session, { type: "setDrawing", drawing: r.value.drawing });
-    if (next.message) return { error: next.message, select: null };
-    state = { ...state, session: next };
-    dirty = true;
-    return { error: null, select: r.value.select };
+const dctx = { open: false, id: null as string | null, selected: null as string | null, lines: {} as Record<string, ViewPieces>, asking: false, error: null as string | null, token: 0, tool: null as MeasureTool | null, pending: null as Snap | null, hover: null as Snap | null, circle: null as { at: [number, number]; r: number } | null, measures: [] as Measure[], why: new Map<string, string>(), sceneSeen: null as unknown };
+const dscene = () => scene(state.session);
+const dnow = (): Drawing | null => drawingNamed(dscene(), dctx.id);
+const dsheetNo = (): [number, number] => { const all = drawingsOf(dscene()); return [Math.max(1, all.findIndex((x) => x.id === dctx.id) + 1), Math.max(1, all.length)]; };
+const dnote = (t: string | null) => { dctx.error = t; };
+
+/** Put the picture and the panel as they are now. */
+function drawingRender(): void {
+  if (!dctx.open) return;
+  const all = drawingsOf(dscene());
+  if (!all.some((x) => x.id === dctx.id)) dctx.id = all[0]?.id ?? null;
+  const d = dnow();
+  if (dctx.selected && !d?.views.some((v) => v.id === dctx.selected)) dctx.selected = null;
+  const overlay = d ? measureOverlay(d, dctx.measures, dctx.pending, dctx.hover, dctx.circle) : "";
+  drawingStage.show(d ? drawingPicture(d, dctx.lines, { selected: dctx.selected, sheetNo: dsheetNo(), asking: dctx.asking, overlay }) : null, d ? sheetSize(d) : [297, 210], d ? `${d.id}|${d.size}|${d.portrait}` : "", (id) => (d ? viewGroup(d, id) : { id, family: [] }), !!dctx.tool);
+  drawingBox.update(drawingPanel(all, d, dctx.selected, { asking: dctx.asking, error: dctx.error, tool: dctx.tool, pending: !!dctx.pending }));
+}
+/** Draw what is known, then ask the kernel for the lines (once for each model and view) and draw again. */
+function drawingRefresh(): void {
+  if (!dctx.open) return;
+  dctx.sceneSeen = dscene();
+  drawingRender();
+  const d = dnow();
+  if (!d) { dctx.lines = {}; dctx.asking = false; return; }
+  const mine = ++dctx.token;
+  dctx.asking = true;
+  drawingRender();
+  void askViews(engine, dscene(), d, viewKept, viewStamp).then((r) => {
+    if (mine !== dctx.token || !dctx.open) return;
+    dctx.asking = false;
+    if (r.ok) { dctx.lines = r.value; dnote(null); } else dnote(r.error);
+    drawingRender();
+  });
+}
+/** A drawing as it should now be, kept as a step of the history. */
+function drawingKeep(r: Result<{ drawing: Drawing; select: string | null }>): boolean {
+  if (!r.ok) { dnote(r.error); say(r.error); drawingRender(); return false; }
+  const next = run(state.session, { type: "setDrawing", drawing: r.value.drawing });
+  if (next.message) { dnote(next.message); say(next.message); drawingRender(); return false; }
+  state = { ...state, session: next };
+  dirty = true;
+  dnote(null);
+  dctx.selected = r.value.select;
+  dctx.measures = []; dctx.pending = null; // (what was measured stood on the sheet as it was)
+  drawingRefresh();
+  return true;
+}
+function drawingAct(a: DrawingAction): void { const d = dnow(); if (d) drawingKeep(applyAction(dscene(), d, a, dctx.lines)); }
+/** The question that makes a drawing, and the drawing made; its id, or null. */
+async function drawingNew(): Promise<string | null> {
+  const answers = await dialog.open((v) => newDrawingDialog(dscene(), v, units.system === "in"), { portrait: false } as unknown as Values);
+  if (!answers) return null;
+  say("making the views…");
+  const made = await makeDrawing(dscene(), engine, newDrawingChoices(answers), viewKept, viewStamp);
+  if (!made.ok) { say(made.error); return null; }
+  const next = run(state.session, made.value);
+  if (next.message) { say(next.message); return null; }
+  state = { ...state, session: next };
+  dirty = true;
+  return made.value.type === "addDrawing" ? made.value.drawing.id : null;
+}
+async function drawingEnter(id?: string | null): Promise<void> {
+  if (!dctx.open) {
+    if (!drawingsOf(dscene()).length && !id) { const made = await drawingNew(); if (!made) return; id = made; }
+    dispatch({ type: "escape" }); // (what was being done in the model is put away: the ring, a tool, a list)
+    ring.hide();
+    dctx.open = true;
+    dctx.selected = null; dctx.tool = null; dctx.pending = null; dctx.measures = []; dnote(null);
+    learn.suspend(true); // (the lessons are about the model: not about a sheet)
+  }
+  if (id) dctx.id = id;
+  drawingRefresh();
+}
+function drawingLeave(): void {
+  if (!dctx.open) return;
+  dctx.open = false;
+  dctx.token++;
+  ring.hide();
+  drawingStage.hide();
+  drawingBox.update(null);
+  learn.suspend(false);
+  dirty = true;
+}
+/** One bubble of the drawing's ring. */
+function drawingRingChoice(id: string): void {
+  const d = dnow();
+  if (!d) { drawingLeave(); return; }
+  const c = ringChoice(id, d, dctx.selected);
+  if (!c) return;
+  if (c.kind === "action") drawingAct(c.action);
+  else if (c.kind === "tool") { dctx.tool = c.tool; dctx.pending = null; dctx.hover = null; dctx.circle = null; if (!c.tool) dctx.measures = []; say(c.tool === "distance" ? "click two points of a view" : c.tool === "radius" ? "click a circle of a view" : "stopped measuring"); drawingRender(); }
+  else if (c.what === "save") { const f = drawingFile(d, dctx.lines, dsheetNo()); webFiles.saveBytes(f.name, new TextEncoder().encode(f.text), "image/svg+xml"); say(`saved ${f.name}: the sheet as an SVG, in millimetres`); }
+  else if (c.what === "zoom") drawingStage.fit(sheetSize(d));
+  else drawingLeave();
+}
+const drawingStage = createDrawingStage(document.body, {
+  select: (id) => { dctx.selected = id; drawingRender(); },
+  move: (id, dx, dy) => { const d = dnow(); const v = d?.views.find((x) => x.id === id); if (d && v) drawingAct({ kind: "move", view: id, at: [v.at[0] + dx, v.at[1] + dy] }); else drawingRender(); },
+  menu: (x, y, id) => {
+    if (id && dctx.selected !== id) { dctx.selected = id; drawingRender(); }
+    const items = drawingRing(dnow(), dctx.selected, dctx.tool);
+    dctx.why = ringWhy(items);
+    ring.show(x, y, items);
   },
-  newDrawing: async () => {
-    const answers = await dialog.open((v) => newDrawingDialog(scene(state.session), v, units.system === "in"), { portrait: false } as unknown as Values);
-    if (!answers) return null;
-    say("making the views…");
-    const made = await makeDrawing(scene(state.session), engine, newDrawingChoices(answers), viewKept, viewStamp);
-    if (!made.ok) { say(made.error); return null; }
-    const next = run(state.session, made.value);
-    if (next.message) { say(next.message); return null; }
-    state = { ...state, session: next };
-    dirty = true;
-    return made.value.type === "addDrawing" ? made.value.drawing.id : null;
+  tool: (p) => {
+    const d = dnow();
+    if (!d || !dctx.tool) return false;
+    if (dctx.tool === "distance") {
+      const s = nearestSnap(snapsOf(d, dctx.lines), p);
+      if (!s) { say("click on the end of a line or the centre of a circle"); return true; }
+      if (!dctx.pending) { dctx.pending = s; }
+      else { const m = distanceBetween(d, dctx.pending, s); dctx.pending = null; if (m.ok) { dctx.measures = [...dctx.measures, m.value]; say(m.value.said); } else say(m.error); }
+    } else {
+      const c = circleNear(d, dctx.lines, p);
+      if (!c) { say("click on a circle of a view"); return true; }
+      const m = radiusOf(c); dctx.measures = [...dctx.measures, m]; say(m.said);
+    }
+    drawingRender();
+    return true;
   },
-  properties: async (id) => {
-    const d = drawingNamed(scene(state.session), id);
-    if (!d) return;
-    const answers = await dialog.open((v) => propertiesDialog(d, v), {} as Values);
-    if (!answers) return;
-    const next = run(state.session, { type: "setDrawing", drawing: applyProperties(d, answers, viewLines) });
-    if (next.message) return say(next.message);
-    state = { ...state, session: next };
-    dirty = true;
+  hover: (p) => {
+    const d = dnow();
+    if (!d || !dctx.tool || !p) return;
+    const s = dctx.tool === "distance" ? nearestSnap(snapsOf(d, dctx.lines), p) : null;
+    const c = dctx.tool === "radius" ? circleNear(d, dctx.lines, p) : null;
+    if (s?.at[0] === dctx.hover?.at[0] && s?.at[1] === dctx.hover?.at[1] && c?.at[0] === dctx.circle?.at[0] && c?.r === dctx.circle?.r) return;
+    dctx.hover = s; dctx.circle = c ? { at: c.at, r: c.r } : null;
+    drawingRender();
   },
-  remove: (id) => { const next = run(state.session, { type: "deleteDrawing", id }); if (next.message) return say(next.message); state = { ...state, session: next }; dirty = true; },
-  save: (d, lines, sheetNo) => { const f = drawingFile(d, lines, sheetNo); webFiles.saveBytes(f.name, new TextEncoder().encode(f.text), "image/svg+xml"); say(`saved ${f.name}: the sheet as an SVG, in millimetres`); },
-  undo: () => dispatch({ type: "undo" }),
-  redo: () => dispatch({ type: "redo" }),
-  dirs: projectableDirs,
-  dirName,
-  scales: scaleChoices,
-  say,
-  dialogOpen: () => dialog.isOpen,
-  closed: () => { dirty = true; },
+  press: () => { if (ring.open) ring.hide(); },
 });
+const drawingBox = createDrawingBox(document.body, {
+  change: (id, value) => {
+    if (id === "drawing") { dctx.id = String(value); dctx.selected = null; dctx.measures = []; drawingRefresh(); return; }
+    const d = dnow();
+    if (d) drawingKeep(panelChange(dscene(), d, dctx.selected, id, value, dctx.lines));
+  },
+  button: (id) => {
+    const d = dnow();
+    if (id === "new") { void drawingNew().then((made) => { if (made) { dctx.id = made; dctx.selected = null; drawingRefresh(); } }); return; }
+    if (!d) return;
+    if (id === "delete") { const next = run(state.session, { type: "deleteDrawing", id: d.id }); if (next.message) return say(next.message); state = { ...state, session: next }; dirty = true; dctx.id = null; dctx.selected = null; drawingRefresh(); }
+    else if (id === "save") drawingRingChoice("drawing:save");
+    else if (id === "fit") drawingAct({ kind: "refit" });
+    else if (id === "deleteview" && dctx.selected) drawingAct({ kind: "deleteView", view: dctx.selected });
+  },
+  pick: (id) => { dctx.selected = id; drawingRender(); },
+  say,
+  close: () => drawingLeave(),
+});
+// the keys while a sheet is on: Esc puts away a tool, then the selection, then the sheet; Ctrl+Z and Ctrl+Shift+Z undo and redo; Delete takes the view selected away; the model's other keys are not for it
+const drawingKeys = (e: KeyboardEvent): void => {
+  if (!dctx.open || ring.open || dialog.isOpen || exportBox.isOpen) return; // (the ring and a question have their own keys)
+  const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement;
+  if (e.type === "keydown" && !typing) {
+    const stop = () => { e.preventDefault(); e.stopPropagation(); };
+    if (e.key === "Escape") { stop(); if (dctx.tool) { dctx.tool = null; dctx.pending = null; dctx.hover = null; dctx.circle = null; dctx.measures = []; drawingRender(); } else if (dctx.selected) { dctx.selected = null; drawingRender(); } else drawingLeave(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { stop(); dispatch({ type: e.shiftKey ? "redo" : "undo" }); drawingRefresh(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { stop(); dispatch({ type: "redo" }); drawingRefresh(); return; }
+    if ((e.key === "Delete" || e.key === "Backspace") && dctx.selected) { stop(); drawingAct({ kind: "deleteView", view: dctx.selected }); return; }
+  }
+  if (!typing) e.stopPropagation();
+};
+window.addEventListener("keydown", drawingKeys, true);
+window.addEventListener("keyup", drawingKeys, true);
 /** Path repeat (`dec_path_repeat`, `in_843`): the figure and the lines of the path selected, a dialog for the rules (with a picture of where the copies stand), and the repeat made (or the rules of the one selected changed). */
 async function pathRepeatFlow() {
   const t = pathRepeatTarget(state.session);
@@ -1152,6 +1274,7 @@ function settleHistory() {
 function frame(now: number) {
   settleHistory();
   learn.frame(now);
+  if (dctx.open && dscene() !== dctx.sceneSeen) drawingRefresh(); // (the model or the drawings changed under the sheet: an undo, a step, the kernel's answer: the views are made again)
   if (learn.live()) dirty = true;
   if (fitUntil) { const b = performance.now() > fitUntil ? null : allBounds(scene(state.session)); if (performance.now() > fitUntil) fitUntil = 0; else if (b) { const key = JSON.stringify([b.centre.map((v) => Math.round(v)), Math.round(b.radius)]); if (key !== fitKey) { fitKey = key; fitSince = now; } else if (now - fitSince > 700) { fitUntil = 0; fitKey = ""; dispatch({ type: "fitAll" }); } } } // (the box of what is made is steady for a moment: a big file is made a part at a time)
   if (state.motion) { const held = motionHolds(scene(state.session), state.motion); if (held !== state.motion) { state = { ...state, motion: held }; dirty = true; } } // (what it moves was deleted or undone: the motion stops and its bar goes, `in_1129`)

@@ -43,6 +43,8 @@ export interface SheetOptions {
   sheetNo?: [number, number];
   /** leave the paper's white out (the page draws the paper itself) */
   noPaper?: boolean;
+  /** marks drawn over the sheet (a measure's line and its number), as SVG in the page's own coordinates: millimetres from the sheet's upper left corner */
+  overlay?: string;
   /** the kernel has been asked and has not answered yet: a view with no lines is said to be waiting, else it is said to have nothing to show */
   waiting?: boolean;
 }
@@ -96,6 +98,7 @@ export function sheetSvg(d: Drawing, pieces: Readonly<Record<string, ViewPieces 
   }
   const waiting = d.views.filter((v) => !made.has(v.id));
   if (waiting.length) out.push(`<text x="${n(bd.x + 5)}" y="${n(H - bd.y - bd.h + 8)}" font-size="3.5" fill="#a33">${esc(opts.waiting ? "Waiting for the model: " + waiting.map(viewCaption).join(", ") : waiting.map(viewCaption).join(", ") + ": nothing to show")}</text>`);
+  if (opts.overlay) out.push(opts.overlay);
   out.push("</svg>");
   return out.join("");
 }

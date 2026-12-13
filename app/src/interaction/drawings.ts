@@ -1,12 +1,12 @@
-// DRAWINGS, the interaction side (`dec_drawings`): what a person's choices on the Drawings page come to as drawings and commands, and the asking of the kernel for the lines of each view. The page (`ui/drawingpage.ts`)
-// only shows and reports; the meaning is here. Everything that changes a drawing is a command (`addDrawing`, `setDrawing`, `deleteDrawing`), so undo, Save and Open work as they do for the rest.
+// DRAWINGS, the interaction side (`dec_drawings`): what a person's choices on a sheet come to as drawings and commands, and the asking of the kernel for the lines of each view. The windows (`ui/drawingbox.ts`, `ui/drawingstage.ts`)
+// only show and report; the meaning is here (the panel's rows, the ring and the measuring are in `drawingtools.ts`). Everything that changes a drawing is a command (`addDrawing`, `setDrawing`, `deleteDrawing`), so undo, Save and Open work as they do for the rest.
 import type { Scene } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import { formatId } from "../shared/ref.ts";
 import type { Drawing, DrawingView, ProjectionAngle, SheetSize, TitleBlock, ViewDir, ViewPieces } from "../operation/drawing.ts";
-import { SHEET_SIZES, arrange, canProject, dirLabel, familyOf, freeName, isSheetSize, newDrawing, requestKey, requestsOf, scaleText, sheetMm, viewArea, STANDARD_SCALES } from "../operation/drawing.ts";
+import { SHEET_SIZES, arrange, canProject, dirLabel, familyOf, freeName, isSheetSize, newDrawing, requestKey, requestsOf, sheetMm, viewArea } from "../operation/drawing.ts";
 import type { Dialog } from "./transfer.ts";
 import type { Kernel } from "./engine.ts";
 import { graphOf } from "./engine.ts";
@@ -127,32 +127,12 @@ export function newDrawingDialog(scene: Scene, v: Record<string, string | number
 export function newDrawingChoices(a: Record<string, string | number | boolean>): NewDrawingChoices {
   return { views: a.views === "front" || a.views === "four" ? a.views : "three", bodies: a.body ? [String(a.body)] : [], size: isSheetSize(a.size) ? a.size : "A3", portrait: a.portrait === true, angle: a.angle === "third" ? "third" : "first", title: String(a.title ?? ""), company: String(a.company ?? ""), drawnBy: String(a.drawnBy ?? ""), material: String(a.material ?? "") };
 }
-/** The question that changes a drawing's sheet and title block. */
-export function propertiesDialog(d: Drawing, v: Record<string, string | number | boolean>): Dialog {
-  const size = isSheetSize(v.size) ? v.size : d.size;
-  return { title: `${d.name}: sheet and title block`, ok: "Apply", fields: [
-    { id: "name", label: "Name", type: "text", value: String(v.name ?? d.name) },
-    { id: "size", label: "Sheet", type: "choice", value: size, choices: sizeChoices },
-    { id: "portrait", label: "Portrait", type: "check", value: v.portrait === undefined ? d.portrait : v.portrait === true },
-    { id: "angle", label: "Projection", type: "choice", value: String(v.angle ?? d.angle), choices: angleChoices },
-    { id: "title", label: "Title", type: "text", value: String(v.title ?? d.block.title) },
-    { id: "company", label: "Company", type: "text", value: String(v.company ?? d.block.company) },
-    { id: "drawnBy", label: "Drawn by", type: "text", value: String(v.drawnBy ?? d.block.drawnBy) },
-    { id: "date", label: "Date", type: "text", value: String(v.date ?? d.block.date) },
-    { id: "material", label: "Material", type: "text", value: String(v.material ?? d.block.material) },
-    { id: "revision", label: "Revision", type: "text", value: String(v.revision ?? d.block.revision) },
-  ] };
-}
-/** The drawing a properties dialog's answers make of `d`; the views are laid out again when the sheet changed. */
+/** The drawing the answers of the sheet's rows make of `d` (the name, the size, portrait, the angle and the title block); the views are laid out again when the sheet's size changed. */
 export function applyProperties(d: Drawing, a: Record<string, string | number | boolean>, lines: Record<string, ViewPieces>): Drawing {
   const sheet = withSheet(withName(d, String(a.name ?? d.name)), isSheetSize(a.size) ? a.size : d.size, a.portrait === true, a.angle === "third" ? "third" : "first");
   const block = withBlock(sheet, { title: String(a.title ?? ""), company: String(a.company ?? ""), drawnBy: String(a.drawnBy ?? ""), date: String(a.date ?? ""), material: String(a.material ?? ""), revision: String(a.revision ?? "") });
   return block.size !== d.size || block.portrait !== d.portrait ? refit(block, lines) : block;
 }
-
-/** The scales the Scale list offers, as text. */
-export const scaleChoices = (current: number): { value: number; label: string }[] => { const all = STANDARD_SCALES.includes(current) ? [...STANDARD_SCALES] : [...STANDARD_SCALES, current].sort((a, b) => a - b); return all.map((s) => ({ value: s, label: scaleText(s) })); };
-export const DIR_CHOICES: readonly ViewDir[] = ["front", "back", "top", "bottom", "left", "right", "iso"];
 
 // ---- what the page can ask for ----
 /** What a person can do on the sheet that is one step of the history (the ones that ask a question or make a drawing are flows of their own). */
@@ -178,18 +158,16 @@ export function applyAction(scene: Scene, d: Drawing, a: DrawingAction, lines: R
 // ---- what the page shows (the page may import only this layer) ----
 export type { Drawing, DrawingView, ViewPieces, ViewDir } from "../operation/drawing.ts";
 import { sheetSvg } from "../operation/sheetsvg.ts";
-import { sheetMm as sheetSizeMm, viewCaption as captionOf, dirLabel as labelOf, VIEW_DIRS, scaleFrom, canProject as canProjectFrom, SHEET_SIZES as SIZES } from "../operation/drawing.ts";
-export { VIEW_DIRS, scaleFrom, scaleText };
-export const dirName = labelOf;
-export const viewName = captionOf;
+import { sheetMm as sheetSizeMm } from "../operation/drawing.ts";
 export const sheetSize = sheetSizeMm;
-export const sheetSizes = SIZES;
-/** The directions that can be projected from a view of this drawing: not its own, not its opposite, not one that is projected from it already. */
-export const projectableDirs = (d: Drawing, from: string | null): ViewDir[] => {
-  const parent = from ? d.views.find((v) => v.id === from) : undefined;
-  return VIEW_DIRS.filter((dir) => (parent ? canProjectFrom(d, parent, dir) && !d.views.some((v) => v.from === parent.id && v.dir === dir) : true));
+/** The view that stands by itself which a view belongs to (the view itself when it is one), and the views projected from it: what a drag of the view moves together. */
+export const viewGroup = (d: Drawing, id: string): { id: string; family: string[] } => {
+  let root = d.views.find((v) => v.id === id);
+  for (let i = 0; root?.from && i < 8; i++) root = d.views.find((v) => v.id === root!.from) ?? root;
+  const r = root?.id ?? id;
+  return { id: r, family: familyOf(d, r).filter((x) => x !== r) };
 };
 /** The sheet as an SVG's text (the same the file has), with the view selected framed. */
-export const drawingPicture = (d: Drawing, lines: Record<string, ViewPieces>, o: { selected: string | null; sheetNo: [number, number]; asking: boolean }): string => sheetSvg(d, lines, { selected: o.selected, sheetNo: o.sheetNo, noPaper: false, waiting: o.asking });
+export const drawingPicture = (d: Drawing, lines: Record<string, ViewPieces>, o: { selected: string | null; sheetNo: [number, number]; asking: boolean; overlay?: string }): string => sheetSvg(d, lines, { selected: o.selected, sheetNo: o.sheetNo, noPaper: false, waiting: o.asking, ...(o.overlay ? { overlay: o.overlay } : {}) });
 /** The file name a drawing is saved under, and its text: the sheet as an SVG, sized in millimetres. */
 export const drawingFile = (d: Drawing, lines: Record<string, ViewPieces>, sheetNo: [number, number]): { name: string; text: string } => ({ name: `${d.name.replace(/[^A-Za-z0-9._ -]+/g, "_").trim() || "drawing"}.svg`, text: `<?xml version="1.0" encoding="UTF-8"?>\n${sheetSvg(d, lines, { sheetNo })}` });

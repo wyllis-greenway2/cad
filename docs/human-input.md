@@ -10689,3 +10689,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > approved, go with your leanings and build stage 1
 
 (approves `dec_drawings` as written, with the AI's leanings on its four open questions: drawings stored in the scene as steps; dimensions tied to the model's lasting names; one editable title block template; the sheet standard following the unit setting; stage 1 to be built now)
+
+## in_2711 — 2026-12-13 — directive
+
+> okay it doesn't really play nice in the cad system, if the tutorial is on that covers a bunch of buttons, and the tutorial keeps palying even though the context is now nonsense. Can we reuse the same interface we already have? why not just have the menu for the drawing reuse the menu we already have? like the gear edit menu. Also why not reuse the right click circle menu to have tools like measure tools, or add drawing part or whatever. So basically we have a menu for the drawing context and setup etc, and then we have a circle menu for actually working directly in and interfacing with the drawing
+
+(the first Drawings page, a page of its own with its own bar, is to be replaced: the drawing's settings and set-up in a panel like the gear box's, and the right-click ring with tools for working in the drawing (measure, add a view, and so on); the tutorial must not keep playing over a context it does not fit)
