@@ -1,7 +1,6 @@
 // Tools and operations that take typing: starting them, typed keys, finishing, cancelling; and the edits that do not depend on the pointer (delete, undo, relations).
 import { sketchesOfStep, sketchOfSelection, planeOfSketch, sketchShown } from "../../operation/ownership.ts";
 import { settings } from "../../shared/settings.ts";
-import { guidesMade, guidesOn } from "./guides.ts";
 import { isHard, isFixed, hardCopies } from "../hard.ts";
 import type { Command } from "../../operation/commands.ts";
 import type { Intent } from "../../shared/input.ts";
@@ -309,10 +308,10 @@ function capGearNumber(s: AppState, t: NonNullable<AppState["tool"]>, field: num
 const notYet = (text: string): string => /[A-Za-z"]/.test(text) ? `"${text}" is not a length yet: a unit after the number is mm, cm, m or in, and only a length takes one` : `"${text}" is not a number yet: finish the sum or take the last sign away`;
 /**
  * `clicked`: the figure was finished by a click, which settles the snaps of its own second point itself (`clickWithTool`); else by a typed number, Enter or a button, and what its snaps are paired with is settled here.
- * `pointed`: a click put the figure's last point where it is (also a curve's, which settles nothing itself): a corner the figure made exactly on a level or upright guide to an older corner is kept there when that
- * guide's switch is on (`in_2706`, `guidesMade`). Not for a figure finished by a typed number: nothing put its far corners on a guide, and the offer is not made there either (`controller.ts`).
+ * `guides`: the constraints of the level and upright guides the click put the figure's points on (`in_2706`, `clickedOntoGuides`), made WITH the figure, in the figure's own command, so they are no step of their
+ * own and one undo takes both back (`dec_auto_constraint_toggles`). The caller finds them after everything else of the click is made, and makes the click over with them.
  */
-export function commitFigure(s: AppState, fin: ReturnType<typeof finish>, clicked = false, pointed = clicked): AppState {
+export function commitFigure(s: AppState, fin: ReturnType<typeof finish>, clicked = false, guides: readonly Command[] = []): AppState {
   if (!fin) {
     if (s.tool?.kind === "gear") for (const [fi, txt] of (s.tool.gear?.typed ?? []).entries()) { if (!txt) continue; const c = capGearNumber(s, s.tool, fi, txt, false); if (c) return c; } // (a typed 0 is capped too when Enter is pressed)
     const fix = s.tool?.kind === "gear" ? gearFix(sceneOf(s.session), s.tool) : null; // (the number that spoils it is taken back to the nearest that makes a gear, and flashes, `in_690`)
@@ -326,18 +325,10 @@ export function commitFigure(s: AppState, fin: ReturnType<typeof finish>, clicke
   }
   if (s.tool?.kind === "model") return startBuilding(s);
   const construction = !!s.tool?.construction && drawsConstruction(s.tool.kind); // (the tool's Construction switch is on: the figure is made of construction lines, `dec_feature_construction_geometry`)
-  const figure = construction ? asConstruction(fin.command) : fin.command;
+  const drawn = construction ? asConstruction(fin.command) : fin.command;
+  const figure: Command = guides.length ? { type: "batch", commands: [...(drawn.type === "batch" ? drawn.commands : [drawn]), ...guides] } : drawn;
   let next = run(s.session, figure);
   if (next.message) return { ...s, session: next };
-  // the guides the click put the figure's corners on (`in_2706`): with a guide's switch on its constraint is made WITH the figure, in the figure's own command, so it is no step of its own and one undo takes both back
-  // (`dec_auto_constraint_toggles`). One that is refused is left out and stays the offer it was; if the two cannot be made as one command the figure stands as it was made, without them.
-  if (pointed && guidesOn() && s.tool && !s.tool.gear && !s.tool.cam && next.history.commands.length > s.session.history.commands.length) {
-    const before = sceneOf(s.session).parts, after = sceneOf(next).parts;
-    const fresh = Object.values(after).filter((q) => q.kind === "corner" && !(q.ref in before)).map((q) => q.ref);
-    const guides = guidesMade(next, fresh, (r) => r in before);
-    const both = guides.commands.length ? run(s.session, { type: "batch", commands: [...(figure.type === "batch" ? figure.commands : [figure]), ...guides.commands] }) : null;
-    if (both && !both.message && both.history.commands.length === next.history.commands.length && guides.commands.every((g) => g.type === "addRelation" && sceneOf(both).relations.some((r) => r.id === g.relation.id))) next = both;
-  }
   if (s.tool && !s.tool.cam && !s.tool.gear) for (const r of typedLocks(sceneOf(s.session), sceneOf(next), s.tool)) { const locked = run(next, { type: "addRelation", relation: { ...r, id: nextId(sceneOf(next), "r") } }); if (!locked.message) next = locked; } // (the numbers typed stay: a drag of the figure afterwards keeps them)
   const sel0 = fin.select.filter((r) => r in sceneOf(next).parts);
   // (a rectangle or a circle of construction lines is no closed figure, so the face the tool would select is not there: its lines are selected, so that what was just drawn is seen as selected, as any figure is)

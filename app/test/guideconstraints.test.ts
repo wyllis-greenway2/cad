@@ -1,5 +1,6 @@
 // The two guides' constraints made by themselves (`dec_auto_constraint_toggles`, `in_2706`: "yes add the two toggles"): "Same height" and "Same position across" have a switch each in Settings, off by default.
 // With a switch on, a point a click or a drag put exactly on that dashed guide is kept there by the same step (one command, one undo); off, it stays the offer it was. Written to be run in a testing session.
+// After review: the guide sets one coordinate only; the kinds of the other switches are made first; and only a point the pointer put on a guide to a corner that is shown counts.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { settings, AUTO_GUIDE_KINDS } from "../src/shared/settings.ts";
@@ -13,7 +14,8 @@ import type { AppState } from "../src/interaction/controller.ts";
 import { projector, lookStraight, homeCamera } from "../src/interaction/camera.ts";
 import { drawChain } from "../src/operation/build.ts";
 import { AUTO_KINDS, autoFromText, autoToText } from "../src/interaction/preferences.ts";
-import { guidesMade } from "../src/interaction/control/guides.ts";
+import { guidesMade, clickedOntoGuides } from "../src/interaction/control/guides.ts";
+import type { Command } from "../src/operation/commands.ts";
 import { PRESETS } from "../src/interaction/presets.ts";
 
 await kernel.init();
@@ -33,6 +35,9 @@ const pull = (st: AppState, from: Vec3, to: Vec3): AppState => {
 };
 const drag = (st: AppState, from: Vec3, to: Vec3): AppState => reduce(pull(st, from, to), { type: "dragEnd" }, env);
 const cornerAt = (st: AppState, x: number, y: number): Ref | undefined => Object.values(scene(st.session).parts).find((p) => p.kind === "corner" && p.origin === "drawn" && Math.abs(p.at[0] - x) < 1e-6 && Math.abs(p.at[1] - y) < 1e-6)?.ref;
+/** The drawn corner that a level guide took to the height `y` exactly, near `x`: the guide sets the height only, and across the point stays where the pointer was, rounded (`snapOnPlane`; `tools.test.ts` reads it the same way). */
+const levelAt = (st: AppState, x: number, y: number): Ref | undefined => Object.values(scene(st.session).parts).find((p) => p.kind === "corner" && p.origin === "drawn" && Math.abs(p.at[0] - x) < 0.02 && Math.abs(p.at[1] - y) < 1e-6)?.ref;
+const lineOf = (s: ReturnType<typeof createSession>, ends: readonly Ref[]): Ref => Object.values(scene(s).parts).find((p) => p.kind === "line" && ends.includes(p.a) && ends.includes(p.b))!.ref;
 const guideRels = (st: AppState) => scene(st.session).relations.filter((r) => r.kind === "sameHeight" || r.kind === "sameAcross");
 const steps = (st: AppState): number => st.session.history.commands.length;
 /** One guide's switch set for a test, and both put back off after it. */
@@ -40,7 +45,7 @@ const set = (t: { after: (f: () => void) => void }, on: Partial<Record<"sameHeig
   Object.assign(settings.sketch.autoConstraints, on);
   t.after(() => { settings.sketch.autoConstraints.sameHeight = false; settings.sketch.autoConstraints.sameAcross = false; });
 };
-/** A line that is there already, from (5, 5) to (25, 15), and a second line drawn from (10, 25) whose far end is clicked a hair off the level of (25, 15): the level guide takes it to (40, 15) exactly. */
+/** A line that is there already, from (5, 5) to (25, 15), and a second line drawn from (10, 25) whose far end is clicked a hair off the level of (25, 15): the level guide takes its height to 15 exactly, and across it stays where the pointer was: (40.03, 15). */
 const drawnToTheGuide = (): { st: AppState; before: number } => {
   let st = top();
   st = reduce(st, { type: "begin", name: "line" }, env);
@@ -89,7 +94,7 @@ test("[in_2706] Same height and Same position across have a switch each on the p
 
 test("[in_2706] with the switches off, a point clicked onto the level guide makes no constraint: it is offered", () => {
   const { st, before } = drawnToTheGuide();
-  const [end, other] = [cornerAt(st, 40, 15), cornerAt(st, 25, 15)];
+  const [end, other] = [levelAt(st, 40.03, 15), cornerAt(st, 25, 15)];
   assert.ok(end && other, "the guide put the end exactly level with the older corner");
   assert.equal(steps(st), before + 1, "the line is one step");
   assert.deepEqual(guideRels(st), []);
@@ -99,7 +104,7 @@ test("[in_2706] with the switches off, a point clicked onto the level guide make
 test("[in_2706] with Same height on, a point clicked onto the level guide is kept level by the same step, and one undo takes both back", (t) => {
   set(t, { sameHeight: true });
   const { st, before } = drawnToTheGuide();
-  const [end, other] = [cornerAt(st, 40, 15), cornerAt(st, 25, 15)];
+  const [end, other] = [levelAt(st, 40.03, 15), cornerAt(st, 25, 15)];
   assert.ok(end && other, "the guide put the end exactly level with the older corner");
   const made = guideRels(st);
   assert.equal(made.length, 1);
@@ -109,13 +114,13 @@ test("[in_2706] with Same height on, a point clicked onto the level guide is kep
   assert.equal(st.session.message, null);
   const back = reduce(st, { type: "undo" }, env);
   assert.deepEqual(guideRels(back), [], "one undo takes the constraint back");
-  assert.equal(cornerAt(back, 40, 15), undefined, "and the line with it");
+  assert.equal(levelAt(back, 40.03, 15), undefined, "and the line with it");
 });
 
 test("[in_2706] each guide has its own switch: Same position across on makes nothing of the level guide", (t) => {
   set(t, { sameAcross: true });
   const { st, before } = drawnToTheGuide();
-  assert.ok(cornerAt(st, 40, 15));
+  assert.ok(levelAt(st, 40.03, 15), "the guide put the end level with the older corner");
   assert.deepEqual(guideRels(st), [], "the level guide is Same height, which is off");
   assert.equal(steps(st), before + 1);
 });
@@ -145,7 +150,7 @@ test("[in_2706] a corner dragged onto the level guide: off, nothing is made; on,
   const off = twoLines();
   const base = steps(off.st);
   const let0 = drag(off.st, [30, 22, 0], [40.03, 15.02, 0]);
-  assert.ok(cornerAt(let0, 40, 15), "the guide put the dragged corner exactly level with the other line's end");
+  assert.ok(levelAt(let0, 40.03, 15), "the guide put the dragged corner exactly level with the other line's end");
   assert.deepEqual(guideRels(let0), []);
   assert.equal(steps(let0), base + 1);
 
@@ -193,4 +198,63 @@ test("[in_2706] a guide's constraint that is there already, or whose switch is o
   s = run(s, first.commands[0]!);
   assert.equal(s.message, null);
   assert.deepEqual(guidesMade(s, [corner], () => true).commands, [], "made once: not a second time over the first");
+});
+
+test("[in_2706] a level line of the corner's own that is not yet held level is the line's Horizontal, not Same height with a third point", (t) => {
+  let s = createSession(kernel);
+  const a = drawChain(scene(s), XY, [[5, 5, 0], [20, 5, 0]], false, { reuse: true }); // (a level line, with nothing holding it level)
+  s = run(s, a.command);
+  const b = drawChain(scene(s), XY, [[30, 5, 0], [35, 12, 0]], false, { reuse: true }); // ((30, 5) is level with both its ends)
+  s = run(s, b.command);
+  set(t, { sameHeight: true });
+  const end = a.corners[1]!;
+  assert.deepEqual(guidesMade(s, [end], () => true).kinds, [], "the level is the line's own: Horizontal has its own switch and its own offer");
+  s = run(s, { type: "addRelation", relation: { id: "r_level", kind: "horizontal", parts: [lineOf(s, a.corners)] } });
+  assert.equal(s.message, null);
+  const held = guidesMade(s, [end], () => true);
+  assert.deepEqual(held.kinds, ["sameHeight"], "once the line is held level, its end level with a third point is Same height");
+  assert.deepEqual([...(held.commands[0] as Extract<Command, { type: "addRelation" }>).relation.parts].sort(), [end, b.corners[0]!].sort());
+});
+
+test("[in_2706] Same height and Horizontal both on: a level line drawn from the end of a level edge is made Horizontal, with no refusal and no Same height to the edge's other end", (t) => {
+  let s = createSession(kernel);
+  const edge = drawChain(scene(s), XY, [[20, 15, 0], [35, 15, 0]], false, { reuse: true });
+  s = run(s, edge.command);
+  s = run(s, { type: "addRelation", relation: { id: "r_edge", kind: "horizontal", parts: [lineOf(s, edge.corners)] } }); // (a level edge that is held level, as a rectangle's is)
+  assert.equal(s.message, null);
+  set(t, { sameHeight: true });
+  settings.sketch.autoConstraints.horizontal = true; t.after(() => { settings.sketch.autoConstraints.horizontal = false; });
+  let st = top(s);
+  st = reduce(st, { type: "begin", name: "line" }, env);
+  st = click(st, [20, 15, 0]); // (from the edge's end)
+  const before = steps(st);
+  st = hover(st, [8.03, 15.02, 0]);
+  st = click(st, [8.03, 15.02, 0]); // (a hair off level: the line is taken level, and its end is level with the edge's other end too)
+  assert.equal(st.session.message, null, "nothing is refused as already true");
+  assert.ok(levelAt(st, 8.03, 15), "the line was taken level");
+  assert.equal(scene(st.session).relations.filter((r) => r.kind === "horizontal").length, 2, "the new line has its own Horizontal");
+  assert.deepEqual(guideRels(st), [], "Same height to the edge's other end would only say again what the two Horizontals say");
+  assert.ok(steps(st) > before);
+});
+
+test("[in_2706] only a corner the pointer put on the guide counts: not one a typed size put there, and not against a corner that is not shown", (t) => {
+  set(t, { sameHeight: true });
+  let before = createSession(kernel);
+  before = run(before, drawChain(scene(before), XY, [[5, 5, 0], [25, 15, 0]], false, { reuse: true }).command);
+  const b = drawChain(scene(before), XY, [[10, 25, 0], [40, 15, 0]], false, { reuse: true }); // (its far end is exactly level with (25, 15))
+  const figure = b.command.type === "batch" ? b.command.commands : [b.command];
+  const plain = { session: run(before, b.command) };
+  let asked = 0;
+  const again = (guides: Command[]) => { asked++; return { session: run(before, { type: "batch", commands: [...figure, ...guides] }) }; };
+  assert.equal(clickedOntoGuides(before, plain, [], again), plain, "no click put the corner there (its size was typed): nothing is made");
+  assert.equal(clickedOntoGuides(before, plain, [[10, 25, 0]], again), plain, "the click put the other end, which is on no guide");
+  assert.equal(asked, 0);
+  const both = clickedOntoGuides(before, plain, [[10, 25, 0], [40, 15, 0]], again);
+  assert.equal(asked, 1);
+  const made = scene(both.session).relations.filter((r) => r.kind === "sameHeight");
+  assert.equal(made.length, 1, "the click put this end on the level guide");
+  assert.equal(both.session.history.commands.length, plain.session.history.commands.length, "in the figure's own command");
+  // the corners that count are the ones there before the click: a corner of the same click is no guide to another
+  assert.equal(clickedOntoGuides(plain.session, plain, [[40, 15, 0]], again), plain, "nothing new was made: nothing is looked for");
+  assert.equal(asked, 1);
 });

@@ -20,7 +20,7 @@ import type { Drag, Handle } from "../gizmo.ts";
 import { snapOnPlane, pointOnPlane, guidesOf } from "../tools.ts";
 import { lineHint, pointHint, hintRelations, tangentCentre, isPlace } from "../hints.ts";
 import { madeItself } from "../snapmap.ts";
-import { guidesMade, guidesOn } from "./guides.ts";
+import { guidesMade, guidesOn, shownCorners } from "./guides.ts";
 import type { Hint } from "../hints.ts";
 import type { Scene } from "../../operation/scene.ts";
 import { circleOf } from "../../operation/part.ts";
@@ -656,7 +656,9 @@ function settledWith(s: AppState, base: Session, pins: { ref: Ref; to: Vec3 }[],
   // the guides' constraints (Same height, Same position across), for a guide whose switch is on: made in this same batch, so the drag is still one step and one undo; with every move the step is made again from
   // where the drag began, so a point taken off the guide again leaves nothing behind. One the sketch refuses is left out and stays the offer it was when the drag ends (`controller.ts`); never forced.
   // (any other corner counts but the other end of a line of the corner's own, as for the offer: `guideSnaps`)
-  const guides = guided && guidesOn() && !plain.message && plain.history.commands.length > base.history.commands.length ? guidesMade(plain, [guided], () => true) : null;
+  // Only where the pointer itself has the corner (one the other constraints hold elsewhere was not put on a guide), and only to corners that are shown, as the dashed guide is (`shownCorners`).
+  const there = guided ? sceneOf(plain).parts[guided] : undefined, onPointer = there?.kind === "corner" && Math.hypot(...sub(there.at, pins[0]!.to)) < 1e-6;
+  const guides = guided && onPointer && guidesOn() && !plain.message && plain.history.commands.length > base.history.commands.length ? guidesMade(plain, [guided], shownCorners(plain)) : null;
   const both = guides?.commands.length ? run(base, { type: "batch", commands: [...moves, ...kept, ...guides.commands] }) : null;
   const withGuides = !!both && !both.message && both.history.commands.length === plain.history.commands.length;
   // (what was made is marked by the pointer while the drag goes on, as the other kinds set to make themselves are: `frame.ts`, `hint`)
