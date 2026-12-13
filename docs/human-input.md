@@ -10796,3 +10796,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes build those next, starting with the restore prompt
 
 (the restore prompt only when the page stopped on a step or the work has no project of its own; asking the browser for persistent storage; a warning with a Save file button when the browser cannot keep the work; a word when its storage is nearly full; a word at the start about projects that are only in this browser and in no file)
+
+## in_2731 — 2026-12-13 — directive
+
+> okay so if we cannot know if the auto download worked, maybe we shouldn't lean on that too much? we try but basically always prompt the user to download their own too just to be sure? run a testing session,

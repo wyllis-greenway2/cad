@@ -351,6 +351,7 @@ const projects = createProjects({ local: openBrowserStore(), notice: (m) => say(
  * file: one project as its own file, several as one zip with only those projects. The first time the person is asked to let the page put it in Downloads by itself; if not, the bar keeps a button for it.
  */
 const backup = createBackup(webStore);
+let backupLast: { at: number; n: number } | null = null; // (the last backup the page made by itself: whether the browser let it through is not known, so a button of the person's own stays beside it)
 let backupNote: Notice | null = null, backupTimer: ReturnType<typeof setTimeout> | null = null, backupAt = 0, backupFirst = true;
 const stampOf = (t: Date): string => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}-${String(t.getHours()).padStart(2, "0")}${String(t.getMinutes()).padStart(2, "0")}`;
 /** The projects with a change that is in no backup and that no server has (all of them with `all`). */
@@ -392,14 +393,17 @@ async function checkBackup(): Promise<void> {
     if (JSON.stringify(was) !== JSON.stringify(backupNote)) dirty = true;
     return;
   }
-  if (!due.length) backupNote = null;
+  const clock = (t: number): string => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const yours: NonNullable<Notice["action"]> = { label: "Save a copy", title: "Download a file of every project yourself, so you are sure of it", run: () => { void runBackup(true).then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} saved to a file`); }); } };
+  if (!offline) backupLast = null;
+  if (!due.length) backupNote = offline && backup.auto === "allowed" && backupLast ? { kind: "status", text: `Backed up ${backupLast.n} project${backupLast.n === 1 ? "" : "s"} to Downloads at ${clock(backupLast.at)}. The page cannot tell whether your browser allowed it: look in Downloads, or save a copy yourself`, action: yours } : null;
   else {
     const n = due.length, words = `${n} project${n === 1 ? " has" : "s have"} changes that are only in this browser`;
     if (backup.auto === null) backupNote = { kind: "status", text: `No connection: ${words}. Let the app put a backup in your Downloads folder by itself while this lasts?`, action: { label: "Allow", title: "A backup file is put in Downloads now and after later changes (one project as a file, several as a zip of only the changed ones)", run: () => { backup.auto = "allowed"; void runBackup().then((k) => { backupFirst = false; say(`${k} project${k === 1 ? "" : "s"} backed up to Downloads. If your browser asks to allow several downloads, choose Allow`); void checkBackup(); }); } }, also: { label: "I will do it", title: "Keep a Save backup button here instead", run: () => { backup.auto = "declined"; void checkBackup(); } } };
     else if (backup.auto === "declined") backupNote = { kind: "status", text: `No connection: ${words}.`, action: { label: "Save backup", title: "Put the changed projects in a file (a zip when there are several)", run: () => { void runBackup().then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} saved to a file`); void checkBackup(); }); } } };
     else { // (allowed: a backup a little after the last change, and not more often than once in a minute)
-      backupNote = null;
-      if (backupTimer === null) backupTimer = setTimeout(() => { backupTimer = null; if (Date.now() - backupAt < 60000) { void checkBackup(); return; } void runBackup().then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} backed up to Downloads${backupFirst ? ". If your browser asks to allow several downloads, choose Allow" : ""}`); backupFirst = false; void checkBackup(); }); }, 15000);
+      backupNote = { kind: "status", text: `No connection: ${words}. A backup goes to your Downloads folder in a moment; the page cannot tell whether your browser allows it`, action: { label: "Save now", title: "Download a file of the changed projects yourself, so you are sure of it", run: () => { void runBackup().then((k) => { if (k) { backupLast = { at: Date.now(), n: k }; say(`${k} project${k === 1 ? "" : "s"} saved to a file`); } void checkBackup(); }); } } };
+      if (backupTimer === null) backupTimer = setTimeout(() => { backupTimer = null; if (Date.now() - backupAt < 60000) { void checkBackup(); return; } void runBackup().then((k) => { if (k) backupLast = { at: Date.now(), n: k }; if (k) say(`${k} project${k === 1 ? "" : "s"} backed up to Downloads${backupFirst ? ". If your browser asks to allow several downloads, choose Allow" : ""}`); backupFirst = false; void checkBackup(); }); }, 15000);
     }
   }
   if (JSON.stringify(was) !== JSON.stringify(backupNote)) dirty = true;

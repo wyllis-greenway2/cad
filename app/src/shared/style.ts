@@ -305,6 +305,22 @@ export const LINE_WIDTH = {
 /** The CSS of an edge or a rule (`border`, `outline`): a width of `LINE_WIDTH`, solid or dashed, in `colour`. */
 export const lineOf = (colour: string, width: keyof typeof LINE_WIDTH = "hair", kind: "solid" | "dashed" = "solid"): string => `${LINE_WIDTH[width]} ${kind} ${colour}`;
 
+/** The colours of a sheet of a drawing (`dec_drawings`): ink on paper, the marks of dimensions and notes, and what is lit. They are what a printed or exported sheet shows, so they do not follow the interface's theme. */
+export const SHEET = {
+  ink: "#111", // the lines and words of the sheet
+  inkFull: "#111111", // the same, as the file writers read it
+  paper: "#fff", // the paper, and the halo round words laid over lines
+  label: "#555", // the small names of the boxes of the title block
+  note: "#55575c", // the dashed arrows and lines of a dimension or a note (the sketch's grey)
+  teal: "#1ab8b3", // a dimension or a note selected, what the pointer is over
+  lost: "#b33", // a dimension whose thing is not in the view any more
+  guide: "#777", // the dots of the corners on offer
+  select: "#2b6fd6", // the frame of the view selected
+  waiting: "#a33", // the words that say the views are not made
+  fieldHover: "rgba(26,184,179,.14)", // a box of the title block under the pointer
+  shadow: "rgba(0,0,0,.25)", // the shadow of the sheet on the page
+} as const;
+
 /** The room between things that stand side by side or one under the other (`gap`). */
 export const SPACE = {
   bubble: "3px", // the parts of a bubble

@@ -117,7 +117,7 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
       if (r.mode === "sheet") add.style.display = "none"; // (a drawing open: the slot for another is in the list, one step back)
       add.title = "A new drawing with the paper, projection and title block of the one open, and no views";
       add.dataset.guidePart = "new-drawing";
-      add.style.cssText = `margin-top:4px;padding:8px 10px;border-radius:${RADIUS.row};border:1px dashed ${C.line};color:${C.textMuted};cursor:pointer;font-size:${TEXT_SIZE.body};text-align:center`;
+      add.style.cssText = `margin-top:4px;padding:8px 10px;border-radius:${RADIUS.row};border:${lineOf(C.line, "hair", "dashed")};color:${C.textMuted};cursor:pointer;font-size:${TEXT_SIZE.body};text-align:center`;
       add.addEventListener("pointerenter", () => (add.style.background = ROW_HOVER));
       add.addEventListener("pointerleave", () => (add.style.background = ""));
       add.addEventListener("click", () => h.button("new"));

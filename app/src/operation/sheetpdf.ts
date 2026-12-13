@@ -1,6 +1,7 @@
 // A DRAWING AS A PDF (`dec_drawings`, `in_2717`): the sheets of a drawing, one page each at the sheet's real size, written by hand from the sheet's operations (`sheetops.ts`), with no library: lines, circles, arcs and
 // words in the standard Helvetica (the words of a sheet are short and Latin). The lines are vectors, so it prints sharp at any size. Pure data in, bytes out.
 import type { Op } from "./sheetops.ts";
+import { SHEET } from "../shared/style.ts";
 
 const PT = 72 / 25.4; // (points to a millimetre)
 const f = (v: number): string => (Math.round(v * 1000) / 1000).toString();
@@ -9,7 +10,7 @@ const WIDTHS = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278,
 const widthOf = (t: string, size: number): number => { let w = 0; for (const ch of t) { const c = ch.codePointAt(0)!; w += c >= 32 && c <= 126 ? WIDTHS[c - 32]! : c === 0xd8 ? 778 : 556; } return (w * size) / 1000; };
 /** A word as the bytes the PDF's own text encoding (WinAnsi, the same as Latin-1 for these) reads, escaped; what it cannot hold is a question mark. */
 const textBytes = (t: string): string => { let out = ""; for (const ch of t) { const c = ch.codePointAt(0)!; const b = c < 256 && c >= 32 ? ch : "?"; out += b === "(" || b === ")" || b === "\\" ? "\\" + b : b; } return out; };
-const hex = (c: string | undefined): string => { const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c ?? "#111111"); let h = m ? m[1]! : "111111"; if (h.length === 3) h = [...h].map((x) => x + x).join(""); return [0, 2, 4].map((i) => f(parseInt(h.slice(i, i + 2), 16) / 255)).join(" "); };
+const hex = (c: string | undefined): string => { const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c ?? SHEET.inkFull); let h = m ? m[1]! : SHEET.inkFull.slice(1); if (h.length === 3) h = [...h].map((x) => x + x).join(""); return [0, 2, 4].map((i) => f(parseInt(h.slice(i, i + 2), 16) / 255)).join(" "); };
 const arcPoints = (c: [number, number], r: number, a0: number, a1: number): [number, number][] => {
   let span = a1 - a0; while (span < 0) span += 360; if (span === 0) span = 360;
   const k = Math.max(4, Math.ceil(span / 4));

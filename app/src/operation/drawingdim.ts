@@ -6,11 +6,12 @@
 // each thing is looked for again: the nearest of the same kind within a tenth of the view's size (a dimension whose thing is not there any more is drawn red and says so).
 import type { DimRef, Dimension, Drawing, Note, Placed, ViewPiece, ViewPieces } from "./drawing.ts";
 import { extentOf, inkOf, layout } from "./drawing.ts";
+import { SHEET } from "../shared/style.ts";
 import type { Op, P, Pen } from "./sheetops.ts";
 import { circleThrough, opsToSvg } from "./sheetops.ts";
 import { lengthWithUnit } from "../shared/units.ts";
 
-const NOTE = "#55575c", TEAL = "#1ab8b3", LOST = "#b33";
+const NOTE: string = SHEET.note, TEAL: string = SHEET.teal, LOST: string = SHEET.lost;
 const TAU = Math.PI * 2;
 const norm = (a: number): number => ((a % TAU) + TAU) % TAU;
 const sub = (a: P, b: P): P => [a[0] - b[0], a[1] - b[1]];
@@ -89,7 +90,7 @@ function resolveRef(r: DimRef, g: Geo, tol: number): DimRef | null {
   return b ? { k: "curve", c: b.c, r: b.r, full: b.full } : null;
 }
 /** A dimension with its things found again in the views as they are now; `lost` when one is not there. */
-export function resolveDim(m: Dimension, lines: Record<string, ViewPieces>, d: Drawing): { dim: Dimension; lost: boolean } {
+function resolveDim(m: Dimension, lines: Record<string, ViewPieces>, d: Drawing): { dim: Dimension; lost: boolean } {
   const view = d.views.find((v) => v.id === m.view);
   const pieces = lines[m.view];
   if (!view || !pieces) return { dim: m, lost: false }; // (the views are not made yet: as it was)
@@ -142,7 +143,7 @@ function marksOf(m: Dimension, scale: number, S: (q: readonly [number, number]) 
   const at = S(m.at);
   const ops: Op[] = [];
   const { thin, dash, f } = pensOf(o), K = o.k ?? 1;
-  const word = (center: P, text: string, rot = 0, anchor: "start" | "middle" | "end" = "middle"): void => { ops.push({ k: "text", at: center, text, size: 3.2 * K, anchor, color: o.color === NOTE ? "#111" : o.color, layer: "dim", halo: true, ...(rot ? { rot } : {}), ...f }); };
+  const word = (center: P, text: string, rot = 0, anchor: "start" | "middle" | "end" = "middle"): void => { ops.push({ k: "text", at: center, text, size: 3.2 * K, anchor, color: o.color === NOTE ? SHEET.ink : o.color, layer: "dim", halo: true, ...(rot ? { rot } : {}), ...f }); };
   if (!shape) return { ops, text: "" };
   if (shape.kind === "aligned") {
     const [A, B] = [S(shape.A), S(shape.B)];
@@ -224,7 +225,7 @@ function noteMarks(n: Note, S: (q: readonly [number, number]) => P, o: Look): Op
   const from: P = [at[0] + (right ? -1 : 1), at[1] + 1.2];
   const ops: Op[] = [];
   if (len(sub(from, tip)) > 1) ops.push({ k: "line", a: tip, b: from, ...thin }, arrow(tip, unit(sub(from, tip)), o.color, o.faded, K));
-  if (n.text) ops.push({ k: "text", at, text: n.text, size: 3.5 * K, anchor: right ? "start" : "end", color: o.color === NOTE ? "#111" : o.color, layer: "dim", halo: true, ...f });
+  if (n.text) ops.push({ k: "text", at, text: n.text, size: 3.5 * K, anchor: right ? "start" : "end", color: o.color === NOTE ? SHEET.ink : o.color, layer: "dim", halo: true, ...f });
   return ops;
 }
 
@@ -268,7 +269,7 @@ export const dimensionOps = (d: Drawing, lines: Record<string, ViewPieces>): Op[
 export function pickOps(d: Drawing, lines: Record<string, ViewPieces>, picks: readonly Picked[], corners: boolean, hover: Picked | null): Op[] {
   const placed = new Map(layout(d, lines).map((p) => [p.view.id, p]));
   const ops: Op[] = [];
-  if (corners) for (const c of cornersOf(d, lines)) ops.push({ k: "dot", c, r: 0.8, color: "#777", layer: "dim" });
+  if (corners) for (const c of cornersOf(d, lines)) ops.push({ k: "dot", c, r: 0.8, color: SHEET.guide, layer: "dim" });
   for (const pk of [...picks, ...(hover ? [hover] : [])]) {
     const p = placed.get(pk.view);
     if (!p) continue;
@@ -298,7 +299,7 @@ const arcD = (o: Extract<Op, { k: "arc" }>, H: number): string => {
 };
 
 /** A dimension's id in a drawing that is not used yet. */
-export const nextDimId = (d: Drawing): string => { let n = 1; const ids = new Set((d.dims ?? []).map((m) => m.id)); while (ids.has(`dim${n}`)) n++; return `dim${n}`; };
+const nextDimId = (d: Drawing): string => { let n = 1; const ids = new Set((d.dims ?? []).map((m) => m.id)); while (ids.has(`dim${n}`)) n++; return `dim${n}`; };
 /** A dimension put on the drawing, its place given in the view's frame. */
 export function withDimension(d: Drawing, view: string, a: DimRef, b: DimRef | undefined, at: P): Drawing {
   return { ...d, dims: [...(d.dims ?? []), { id: nextDimId(d), view, a, ...(b ? { b } : {}), at }] };

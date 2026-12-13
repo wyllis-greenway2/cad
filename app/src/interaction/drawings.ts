@@ -90,11 +90,11 @@ export async function fillViews(scene: Scene, kernel: Kernel, d: Drawing, kept: 
   return ok({ type: "setDrawing", drawing: arrange(d0, lines.value) });
 }
 /** The boxes of the title block that are the project's, typed once and the same on every sheet (`in_2715`); the title, the date and the sheet's own number are each sheet's. */
-export const SHARED_FIELDS = ["company", "drawnBy", "material", "revision"] as const;
+const SHARED_FIELDS = ["company", "drawnBy", "material", "revision"] as const;
 export type SharedField = (typeof SHARED_FIELDS)[number];
 export const isSharedField = (id: string): id is SharedField => (SHARED_FIELDS as readonly string[]).includes(id);
 /** What the project's sheets say in the shared boxes: the first sheet's (they are kept the same). */
-export const sharedBlock = (scene: Scene): Pick<TitleBlock, SharedField> => { const b = drawingsOf(scene)[0]?.block; return { company: b?.company ?? "", drawnBy: b?.drawnBy ?? "", material: b?.material ?? "", revision: b?.revision ?? "" }; };
+const sharedBlock = (scene: Scene): Pick<TitleBlock, SharedField> => { const b = drawingsOf(scene)[0]?.block; return { company: b?.company ?? "", drawnBy: b?.drawnBy ?? "", material: b?.material ?? "", revision: b?.revision ?? "" }; };
 /** The command that sets one shared box on every sheet. */
 export const shareCommand = (field: SharedField, text: string): Command => ({ type: "shareBlock", fields: { [field]: text } });
 /** A new sheet like this one (`in_2715`): the same paper, turn and projection angle and the shared boxes of the title block, with no views, its own name and the date of today. The views are added on it as on any sheet. */
@@ -108,7 +108,7 @@ const today = (): string => new Date().toISOString().slice(0, 10);
 
 // ---- changing a drawing: each gives the drawing as it should be, the page puts it in a `setDrawing` ----
 /** A view added: projected from `from` (it takes that view's scale and stands where the alignment puts it), or a base view of its own (it stands in the middle of the room, to be dragged where it should be). */
-export function withView(scene: Scene, d: Drawing, dir: ViewDir, from: string | null): Result<{ drawing: Drawing; added: string }> {
+function withView(scene: Scene, d: Drawing, dir: ViewDir, from: string | null): Result<{ drawing: Drawing; added: string }> {
   const id = viewId(scene, 1);
   const parent = from ? d.views.find((v) => v.id === from) : undefined;
   if (from && !parent) return err("that view is not there any more");
@@ -121,7 +121,7 @@ export function withView(scene: Scene, d: Drawing, dir: ViewDir, from: string | 
   return ok({ drawing: { ...d, views: [...d.views, view] }, added: id });
 }
 /** A view and the views projected from it taken away. */
-export const withoutView = (d: Drawing, id: string): Drawing => { const gone = new Set(familyOf(d, id)); const dims = (d.dims ?? []).filter((m) => !gone.has(m.view)), notes = (d.notes ?? []).filter((m) => !gone.has(m.view)); const { dims: _x, notes: _y, ...rest } = d; return { ...rest, views: d.views.filter((v) => !gone.has(v.id)), ...(dims.length ? { dims } : {}), ...(notes.length ? { notes } : {}) }; };
+const withoutView = (d: Drawing, id: string): Drawing => { const gone = new Set(familyOf(d, id)); const dims = (d.dims ?? []).filter((m) => !gone.has(m.view)), notes = (d.notes ?? []).filter((m) => !gone.has(m.view)); const { dims: _x, notes: _y, ...rest } = d; return { ...rest, views: d.views.filter((v) => !gone.has(v.id)), ...(dims.length ? { dims } : {}), ...(notes.length ? { notes } : {}) }; };
 /** The scale of a view and of what is projected from it, and of the view it is projected from (a family keeps one scale, or its edges would not line up). */
 export function withScale(d: Drawing, id: string, scale: number): Drawing {
   let root = d.views.find((v) => v.id === id);
@@ -130,10 +130,10 @@ export function withScale(d: Drawing, id: string, scale: number): Drawing {
   return { ...d, views: d.views.map((v) => (ids.has(v.id) ? { ...v, scale } : v)) };
 }
 /** A base view moved to where it was dragged; what is projected from it goes with it. */
-export const withMovedView = (d: Drawing, id: string, at: [number, number]): Drawing => ({ ...d, views: d.views.map((v) => (v.id === id && !v.from ? { ...v, at } : v)) });
+const withMovedView = (d: Drawing, id: string, at: [number, number]): Drawing => ({ ...d, views: d.views.map((v) => (v.id === id && !v.from ? { ...v, at } : v)) });
 export const withHidden = (d: Drawing, on: boolean): Drawing => ({ ...d, views: d.views.map((v) => ({ ...v, hidden: on })) });
-export const withName = (d: Drawing, name: string): Drawing => ({ ...d, name: name.trim() || d.name });
-export const withSheet = (d: Drawing, size: SheetSize, portrait: boolean, angle: ProjectionAngle): Drawing => ({ ...d, size, portrait, angle });
+const withName = (d: Drawing, name: string): Drawing => ({ ...d, name: name.trim() || d.name });
+const withSheet = (d: Drawing, size: SheetSize, portrait: boolean, angle: ProjectionAngle): Drawing => ({ ...d, size, portrait, angle });
 export const withBlock = (d: Drawing, block: Partial<TitleBlock>): Drawing => ({ ...d, block: { ...d.block, ...block } });
 /** The views fitted to the sheet again, at the scale that fits (after the sheet or the views changed). */
 export const refit = (d: Drawing, lines: Record<string, ViewPieces>): Drawing => arrange(d, lines);

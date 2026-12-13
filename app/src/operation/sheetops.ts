@@ -1,6 +1,7 @@
 // A DRAWING SHEET AS DRAWING OPERATIONS (`dec_drawings`): the lines, circles, arcs and words of a sheet in sheet millimetres (y up), before they are written as any file. The PDF writer (`sheetpdf.ts`) and the DXF
 // writer (`sheetdxf.ts`) take these; the marks that go over the sheet on the page (the dimensions, `drawingdim.ts`) are made as these too and drawn as SVG by `opsToSvg`. Pure data in, data out.
 import type { Drawing, TitleBlock, ViewPiece, ViewPieces } from "./drawing.ts";
+import { SHEET } from "../shared/style.ts";
 import { blockBox, borderBox, inkOf, layout, onSheet, scaleText, viewCaption } from "./drawing.ts";
 
 /** Line widths (ISO 128: a thick line is twice a thin one) and the dash of a hidden line, sheet mm. */
@@ -72,7 +73,7 @@ export function opsOfSheet(d: Drawing, pieces: Readonly<Record<string, ViewPiece
   rect(bb.x, bb.y, bb.w, bb.h, { w: LINE.border, layer: "border" });
   for (const c of blockCells(d, sheetNo)) {
     rect(c.x, c.y, c.w, c.h, { w: LINE.thin, layer: "border" });
-    ops.push({ k: "text", at: [c.x + 1, c.y + c.h - 2.6], text: c.label, size: 2, anchor: "start", color: "#555", layer: "text" });
+    ops.push({ k: "text", at: [c.x + 1, c.y + c.h - 2.6], text: c.label, size: 2, anchor: "start", color: SHEET.label, layer: "text" });
     if (c.text) ops.push({ k: "text", at: [c.x + 2, c.y + 2.4], text: c.text, size: c.big ? 6 : 4, anchor: "start", layer: "text" });
   }
   for (const p of layout(d, pieces)) {
@@ -96,12 +97,12 @@ export function opsToSvg(ops: readonly Op[], H: number): string {
     const op = o.faded ? ' opacity="0.45"' : "";
     if (o.k === "text") {
       const rot = o.rot ? ` transform="rotate(${n(-o.rot)} ${n(o.at[0])} ${y(o.at[1])})"` : "";
-      out.push(`<text x="${n(o.at[0])}" y="${y(o.at[1])}" font-size="${o.size}" text-anchor="${o.anchor}" fill="${o.color ?? "#111"}"${o.halo ? ' stroke="#fff" stroke-width="1" paint-order="stroke"' : ""}${rot}${op}>${esc(o.text)}</text>`);
+      out.push(`<text x="${n(o.at[0])}" y="${y(o.at[1])}" font-size="${o.size}" text-anchor="${o.anchor}" fill="${o.color ?? SHEET.ink}"${o.halo ? ` stroke="${SHEET.paper}" stroke-width="1" paint-order="stroke"` : ""}${rot}${op}>${esc(o.text)}</text>`);
       continue;
     }
-    if (o.k === "dot") { out.push(`<circle cx="${n(o.c[0])}" cy="${y(o.c[1])}" r="${n(o.r)}" fill="${o.color ?? "#111"}"${op}/>`); continue; }
-    if (o.k === "fill") { out.push(`<path d="${o.pts.map((p, i) => `${i ? "L" : "M"}${n(p[0])} ${y(p[1])}`).join("")}Z" fill="${o.color ?? "#111"}"${op}/>`); continue; }
-    const st = `fill="none" stroke="${o.color ?? "#111"}" stroke-width="${o.w}"${o.dash ? ` stroke-dasharray="${o.dash.join(" ")}"` : ""}${op}`;
+    if (o.k === "dot") { out.push(`<circle cx="${n(o.c[0])}" cy="${y(o.c[1])}" r="${n(o.r)}" fill="${o.color ?? SHEET.ink}"${op}/>`); continue; }
+    if (o.k === "fill") { out.push(`<path d="${o.pts.map((p, i) => `${i ? "L" : "M"}${n(p[0])} ${y(p[1])}`).join("")}Z" fill="${o.color ?? SHEET.ink}"${op}/>`); continue; }
+    const st = `fill="none" stroke="${o.color ?? SHEET.ink}" stroke-width="${o.w}"${o.dash ? ` stroke-dasharray="${o.dash.join(" ")}"` : ""}${op}`;
     if (o.k === "line") out.push(`<path d="M${n(o.a[0])} ${y(o.a[1])}L${n(o.b[0])} ${y(o.b[1])}" ${st}/>`);
     else if (o.k === "poly") out.push(`<path d="${o.pts.map((p, i) => `${i ? "L" : "M"}${n(p[0])} ${y(p[1])}`).join("")}" ${st} stroke-linejoin="round"/>`);
     else if (o.k === "circle") out.push(`<circle cx="${n(o.c[0])}" cy="${y(o.c[1])}" r="${n(o.r)}" ${st}/>`);

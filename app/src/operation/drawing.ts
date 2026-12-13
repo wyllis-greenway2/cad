@@ -5,7 +5,7 @@ import type { Vec3 } from "../math/vec.ts";
 import { cross, dot } from "../math/vec.ts";
 
 /** The standard sheets: the A series of ISO 216 and the ANSI/ASME Y14.1 sizes, landscape (width, height), millimetres. */
-export const SHEETS = {
+const SHEETS = {
   A4: [297, 210], A3: [420, 297], A2: [594, 420], A1: [841, 594], A0: [1189, 841],
   "ANSI A": [279.4, 215.9], "ANSI B": [431.8, 279.4], "ANSI C": [558.8, 431.8], "ANSI D": [863.6, 558.8], "ANSI E": [1117.6, 863.6],
 } as const satisfies Record<string, readonly [number, number]>;
@@ -88,19 +88,6 @@ export const newDrawing = (id: string, name: string, inches: boolean, block: Par
 /** The scales a drawing offers (ISO 5455: 1:1, the reductions 1:2 1:5 1:10 1:20 1:50 1:100 and the enlargements 2:1 5:1 10:1 20:1 50:1), as sheet mm to model mm. */
 export const STANDARD_SCALES: readonly number[] = [1 / 100, 1 / 50, 1 / 20, 1 / 10, 1 / 5, 1 / 2, 1, 2, 5, 10, 20, 50];
 export const scaleText = (s: number): string => (s >= 1 ? `${+s.toPrecision(4)}:1` : `1:${+(1 / s).toPrecision(4)}`);
-/** The scale typed as "1:2", "2:1", "2" (two to one) or "0.5"; null when it is not one. */
-export function scaleFrom(text: string): number | null {
-  const t = text.trim();
-  const m = /^([0-9]*\.?[0-9]+)\s*:\s*([0-9]*\.?[0-9]+)$/.exec(t);
-  const v = m ? Number(m[1]) / Number(m[2]) : /^[0-9]*\.?[0-9]+$/.test(t) ? Number(t) : NaN;
-  return Number.isFinite(v) && v > 0 && v < 1000 ? v : null;
-}
-/** The largest standard scale at which a box this big (model mm) fits in a space this big (sheet mm); the smallest scale there is when none does. */
-export function fitScale(room: { w: number; h: number }, size: { w: number; h: number }): number {
-  let best = STANDARD_SCALES[0]!;
-  for (const s of STANDARD_SCALES) if (size.w * s <= room.w && size.h * s <= room.h) best = s;
-  return best;
-}
 
 // ---- where a view looks from ----
 /** What the kernel is asked for a view: `n` from the body toward the eye and `x` to the right of the view (the up of the view is n × x). */
@@ -119,7 +106,7 @@ export const upOf = (f: Frame): Vec3 => cross(f.n, f.x);
 const same = (a: Vec3, b: Vec3): number => dot(a, b);
 
 /** The frame of a view looked at straight from `dir` at the model's own axes (Z up). */
-export const frameOfDir = (dir: ViewDir): Frame => (dir === "iso" ? ISO : FRAMES[dir]);
+const frameOfDir = (dir: ViewDir): Frame => (dir === "iso" ? ISO : FRAMES[dir]);
 
 /**
  * The frame a view is seen in: a base view by its direction; a projected view as the box a part is unfolded from opens out of its parent. Above or below the parent (what it looks from lies along the parent's

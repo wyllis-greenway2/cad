@@ -2,10 +2,11 @@
 // prints it to size). Pure data in, text out: the page puts it on screen, and a file of it is one write.
 import type { Drawing, Placed, ViewPiece, ViewPieces } from "./drawing.ts";
 import { blockBox, borderBox, inkOf, layout, onSheet, sheetMm, viewCaption } from "./drawing.ts";
+import { SHEET } from "../shared/style.ts";
 import { LINE, blockCells, circleThrough } from "./sheetops.ts";
 export { LINE } from "./sheetops.ts";
 
-const INK = "#111", PAPER = "#fff", SELECT = "#2b6fd6";
+const INK: string = SHEET.ink, PAPER: string = SHEET.paper, SELECT: string = SHEET.select;
 
 const esc = (t: string): string => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const n = (v: number): string => String(Math.round(v * 1000) / 1000);
@@ -48,7 +49,7 @@ export function sheetSvg(d: Drawing, pieces: Readonly<Record<string, ViewPieces 
   const to = (p: Placed) => (pt: readonly [number, number]): [number, number] => { const s = onSheet(p, pt); return [s[0], H - s[1]]; };
   const out: string[] = [];
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${n(W)}mm" height="${n(H)}mm" viewBox="0 0 ${n(W)} ${n(H)}" font-family="sans-serif">`);
-  if (opts.edit) out.push(`<style>[data-field]:hover{fill:rgba(26,184,179,.14)}</style>`);
+  if (opts.edit) out.push(`<style>[data-field]:hover{fill:${SHEET.fieldHover}}</style>`);
   if (!opts.noPaper) out.push(`<rect x="0" y="0" width="${n(W)}" height="${n(H)}" fill="${PAPER}"/>`);
   const bd = borderBox(d);
   out.push(`<rect x="${n(bd.x)}" y="${n(H - bd.y - bd.h)}" width="${n(bd.w)}" height="${n(bd.h)}" fill="none" stroke="${INK}" stroke-width="${LINE.border}"/>`);
@@ -58,7 +59,7 @@ export function sheetSvg(d: Drawing, pieces: Readonly<Record<string, ViewPieces 
   for (const c of blockCells(d, opts.sheetNo ?? [1, 1])) {
     const top = H - c.y - c.h;
     out.push(`<rect x="${n(c.x)}" y="${n(top)}" width="${n(c.w)}" height="${n(c.h)}" fill="none" stroke="${INK}" stroke-width="${LINE.thin}"/>`);
-    out.push(`<text x="${n(c.x + 1)}" y="${n(top + 2.6)}" font-size="2" fill="#555">${esc(c.label)}</text>`);
+    out.push(`<text x="${n(c.x + 1)}" y="${n(top + 2.6)}" font-size="2" fill="${SHEET.label}">${esc(c.label)}</text>`);
     out.push(`<text x="${n(c.x + 2)}" y="${n(top + c.h - 2.4)}" font-size="${c.big ? 6 : 4}" fill="${INK}">${esc(c.text)}</text>`);
     if (opts.edit && c.id) out.push(`<rect data-field="${c.id}" data-raw="${esc(c.raw)}" data-hint="${esc(c.label)}" x="${n(c.x)}" y="${n(top)}" width="${n(c.w)}" height="${n(c.h)}" fill="transparent" style="cursor:text"/>`);
   }
@@ -77,7 +78,7 @@ export function sheetSvg(d: Drawing, pieces: Readonly<Record<string, ViewPieces 
     out.push("</g>");
   }
   const waiting = d.views.filter((v) => !made.has(v.id));
-  if (waiting.length) out.push(`<text x="${n(bd.x + 5)}" y="${n(H - bd.y - bd.h + 8)}" font-size="3.5" fill="#a33">${esc(opts.waiting ? "Waiting for the model: " + waiting.map(viewCaption).join(", ") : waiting.map(viewCaption).join(", ") + ": nothing to show")}</text>`);
+  if (waiting.length) out.push(`<text x="${n(bd.x + 5)}" y="${n(H - bd.y - bd.h + 8)}" font-size="3.5" fill="${SHEET.waiting}">${esc(opts.waiting ? "Waiting for the model: " + waiting.map(viewCaption).join(", ") : waiting.map(viewCaption).join(", ") + ": nothing to show")}</text>`);
   if (opts.overlay) out.push(opts.overlay);
   out.push("</svg>");
   return out.join("");

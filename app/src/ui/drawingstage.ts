@@ -1,7 +1,7 @@
 // THE SHEET OF A DRAWING (`dec_drawings`, `in_2711`): the picture of the sheet on the page, with nothing of its own round it: the set-up is the panel on the left and the tools are the ring of the right click, as everywhere
 // in the app. It shows the picture the interaction layer makes and reports what the pointer does as plain events: a press on a view (or on the paper), a drag of a view, the right click, the pointer moving over the
 // sheet (for what a tool snaps to) and a click for a tool. The wheel zooms and a drag on the paper pans.
-import { C, LAYER } from "../shared/style.ts";
+import { C, LAYER, RADIUS, SHEET, lineOf } from "../shared/style.ts";
 import { textButton } from "./look.ts";
 
 export interface DrawingStageHandlers {
@@ -40,7 +40,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   note.style.cssText = `position:absolute;left:350px;right:0;top:0;bottom:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:${C.textMuted};pointer-events:none`;
   root.appendChild(note);
   const bar = document.createElement("div"); // (the bar across the bottom that says the model has changed since the views were made, and makes them again)
-  bar.style.cssText = "position:absolute;left:12px;right:12px;bottom:12px;display:none;z-index:2";
+  bar.style.cssText = `position:absolute;left:12px;right:12px;bottom:12px;display:none`; // (it stands after the sheet in the window, so it is over it)
   const barButton = textButton("Update drawing: the model has changed", { tone: "primary", click: () => h.update() });
   barButton.style.cssText += ";width:100%;box-sizing:border-box;justify-content:center;padding:12px 16px";
   bar.appendChild(barButton);
@@ -111,7 +111,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     editor?.finish(false);
     const input = document.createElement("input");
     input.type = "text"; input.value = initial; input.placeholder = hint;
-    input.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;box-sizing:border-box;padding:0 ${Math.max(3, r.height * 0.1)}px;border:2px solid ${C.teal};border-radius:2px;background:#fff;color:#111;font:${Math.max(11, r.height * 0.42)}px sans-serif;z-index:${LAYER.drawings};outline:none`;
+    input.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;box-sizing:border-box;padding:0 ${Math.max(3, r.height * 0.1)}px;border:${lineOf(C.teal, "bold")};border-radius:${RADIUS.numberBox};background:${SHEET.paper};color:${SHEET.ink};font:${Math.max(11, r.height * 0.42)}px sans-serif;z-index:${LAYER.drawings};outline:none`;
     let finished = false;
     const finish = (keep: boolean): void => { if (finished) return; finished = true; editor = null; const v = input.value; input.remove(); done(keep && v !== initial ? v : null); };
     input.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Enter") finish(true); else if (k.key === "Escape") finish(false); });
@@ -227,8 +227,8 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       svg = holder.querySelector("svg");
       if (!svg) return;
       svg.removeAttribute("width"); svg.removeAttribute("height");
-      svg.style.cssText = "position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 8px rgba(0,0,0,.25))";
-      root.appendChild(svg);
+      svg.style.cssText = `position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 8px ${SHEET.shadow})`;
+      root.insertBefore(svg, bar); // (the bar stays last: it is over the sheet)
       if (key !== fitKey || !box) { fitKey = key; fit(size[0], size[1]); } else apply();
     },
     /** A text box at a place of the sheet (millimetres, y up), for words that are typed (a note): `done` gets the text, or null when it was left as it was. */
