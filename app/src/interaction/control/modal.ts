@@ -4,7 +4,7 @@ import { settings } from "../../shared/settings.ts";
 import { isHard, isFixed, hardCopies } from "../hard.ts";
 import type { Command } from "../../operation/commands.ts";
 import type { Intent } from "../../shared/input.ts";
-import { takeBackLast, scene as sceneOf, selection as selectionOf, run, suppressTold, standingOf, undoUser, redoUser, clearSelection, goToCursor } from "../session.ts";
+import { takeBackLast, putBackLast, scene as sceneOf, selection as selectionOf, run, suppressTold, standingOf, undoUser, redoUser, clearSelection, goToCursor } from "../session.ts";
 import type { Session } from "../session.ts";
 import { nearCommand, recentCommand, snapCommand, lockCommand, lockAllCommand, lockId, lockMate, LOCK_ALL, OFFER_ALL } from "../suggest.ts";
 import { actionsFor, measureAction, refusal } from "../actions.ts";
@@ -887,7 +887,7 @@ export function doEscape(s: AppState): AppState {
 /** Esc on an operation that is open: what it made since it began (its steps) is taken back, and it is put away (`in_244`). */
 function cancelOp(s: AppState): AppState {
   let session = s.session;
-  if (s.op?.wasCmd && s.op.made) { session = takeBackLast(session); session = run(session, s.op.wasCmd); } // (a move, turn or scale opened again and changed: the step it was is put back, `in_2140`)
+  if (s.op?.wasCmd && s.op.made) { session = takeBackLast(session); session = putBackLast(session) ?? run(session, s.op.wasCmd); } // (a move, turn or scale opened again and changed: the step it was is put back, `in_2140`; as the command it was, with the time it was done, so it is not a thing done now for Ctrl+Z, `in_2741`)
   for (let n = 0; s.opBase !== null && session.history.cursor > s.opBase && n < 1000; n++) session = takeBackLast(session); // (at an earlier step what the operation put in is taken out of the list, not left as a step to come, `in_2006`)
   return { ...s, session: { ...session, message: null, conflict: null }, op: null, opBase: null, drag: null, gizmoHover: null, handleSel: null, spread: null, hoverPoint: null };
 }

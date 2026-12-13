@@ -29,14 +29,22 @@ export interface History {
    * (`dropRedo`): only its first `commands.length` numbers are read (`doneOrder`). Saved in the file (`operation/file.ts`).
    */
   readonly order?: readonly number[];
-  /** the step an operation opened again took out and made again, with its scene (`in_2578`): Ctrl+Z at the end puts it back where the new one was, so the old number is not lost; `done` is when the old one was done (`order`) */
-  readonly replaced?: { readonly c: Command; readonly scene: Scene; readonly done?: number };
+  /**
+   * The step each command of the list took the place of (`in_2578`, `in_2741` after review): a move, turn or scale opened again and made again is the old command taken out and a new one put where it stood, and
+   * Ctrl+Z of the new one puts the old one back there, so the old number is not lost. Kept for every such command of the list for as long as it is in the list, wherever it stands (one was remembered, for the
+   * last command of the list only, and the next command forgot it: Ctrl+Z then took the whole step). Not saved in the file. Absent when there are none.
+   */
+  readonly replaced?: ReadonlyMap<Command, Old>;
+  /** the step `takeBack` has just taken out at `at`, until the command made in its place is in (`exec` at that cursor keeps it in `replaced`) or it is put back as it was (`putBack`: Esc) */
+  readonly taken?: { readonly old: Old; readonly at: number };
   /** the commands that could not be made again after something before them was changed, each with why (`in_2006`): they stay in the list, do nothing, and are tried again whenever the history is made again
    *  from before them, so putting the change right brings them back. Absent when there are none. */
   readonly failed?: ReadonlyMap<Command, string>;
   /** the steps after a change in the middle were made again where the kernel's answers for each step may not have been at hand, and they read the body (`in_2102`): the kernel's thread is asked to make them again (`settled`) */
   readonly unsettled?: true;
 }
+/** A command that was taken out for another to be made in its place: when it was done (`History.order`), and the one it had itself taken the place of (a step opened again twice). */
+export interface Old { readonly c: Command; readonly done: number; readonly old?: Old }
 /** The commands that make a scene of the body they read: they name it (`body/`). */
 const readBody = (cs: readonly Command[]): boolean => cs.some((c) => JSON.stringify(c).includes("body/"));
 /** The failures that are still about a command of the list. */
@@ -55,8 +63,19 @@ export function doneOrder(h: Pick<History, "commands" | "order">): number[] {
 const doneNow = (order: readonly number[]): number => order.reduce((a, b) => Math.max(a, b), -1) + 1;
 /** The place in the list of the command last done, or -1 in an empty list. */
 const lastDone = (order: readonly number[]): number => order.reduce((best, v, i) => (best < 0 || v > order[best]! ? i : best), -1);
-/** `order` as a history keeps it: not kept while it is the order of the list. */
-const keptOrder = (order: readonly number[]): { order: readonly number[] | undefined } => ({ order: order.every((v, i) => i === 0 || v > order[i - 1]!) ? undefined : order });
+/** Where the thing last done stands in the list (`History.order`): the last command, or one in the middle where a change was made at an earlier step; -1 in an empty list. */
+export const lastDoneAt = (h: Pick<History, "commands" | "order">): number => lastDone(doneOrder(h));
+/** `order` as a history keeps it: not kept while it is the order of the list, unless a step that was taken out is remembered with its number (`pinned`: the numbers of the list must then stay the ones it was taken among). */
+const keptOrder = (order: readonly number[], pinned = false): { order: readonly number[] | undefined } => ({ order: !pinned && order.every((v, i) => i === 0 || v > order[i - 1]!) ? undefined : order });
+/** `replaced` for a list of commands: what is remembered for the commands that are still in it, and `add`. With the order as it is kept beside it (`keptOrder`). */
+const keptOlds = (was: ReadonlyMap<Command, Old> | undefined, commands: readonly Command[], order: readonly number[], add?: readonly [Command, Old | undefined]): { replaced: ReadonlyMap<Command, Old> | undefined; order: readonly number[] | undefined } => {
+  const out = new Map<Command, Old>();
+  if (was?.size) for (const c of commands) { const o = was.get(c); if (o) out.set(c, o); }
+  if (add?.[1]) out.set(add[0], add[1]);
+  return { replaced: out.size ? out : undefined, ...keptOrder(order, out.size > 0) };
+};
+/** The step taken out at the cursor, waiting for the command made in its place (`History.taken`). */
+const takenHere = (h: History): Old | undefined => (h.taken && h.taken.at === h.cursor ? h.taken.old : undefined);
 
 /**
  * How many of the latest snapshots are kept whole. The older ones lose their body parts (the faces, edges and corners of the kernel's answer: most of a scene, and each snapshot had its own): a model of a hundred parts held
@@ -164,7 +183,7 @@ function remake(h: History, scene: Scene, tail: readonly Command[], failed: Map<
  * A command done at an earlier cursor, put in at the cursor with the commands after it made again on top of it (`dec_insert_step`). A later command that cannot be made again does not refuse the change
  * (`in_2006`; it did): it is kept, marked as failed with its reason, and tried again the next time. The one refusal is about a move of steps among those later commands (`movedOver`).
  */
-function insertExec(h: History, c: Command): Result<History> {
+function insertExec(h: History, c: Command, back?: Old): Result<History> {
   const tail = h.commands.slice(h.cursor);
   const first = apply(h.scene, c);
   if (!first.ok) return first;
@@ -180,7 +199,10 @@ function insertExec(h: History, c: Command): Result<History> {
   if (tail.length) snapshots[h.cursor + 1] = h.derive({ ...first.value });
   const commands = [...h.commands.slice(0, h.cursor), c, ...tail];
   const order = doneOrder(h);
-  const here: History = { ...h, undone: undefined, replaced: undefined, ...keptOrder([...order.slice(0, h.cursor), doneNow(order), ...order.slice(h.cursor)]), commands, snapshots: thin(snapshots), cursor: h.cursor + 1, failed: undefined, ...keptFailed(h.failed, commands.slice(0, h.cursor), failed), ...(readBody(tail) ? { unsettled: true as const } : {}) };
+  // (made in the place of a step that was taken out, it remembers that step, `replaced`; the step itself put back as it was, `back`, has the number it had: it is not a thing done now)
+  const old = back ? back.old : takenHere(h);
+  const done = back ? back.done : doneNow(old ? [...order, old.done] : order);
+  const here: History = { ...h, undone: undefined, taken: undefined, ...keptOlds(h.replaced, commands, [...order.slice(0, h.cursor), done, ...order.slice(h.cursor)], [c, old]), commands, snapshots: thin(snapshots), cursor: h.cursor + 1, failed: undefined, ...keptFailed(h.failed, commands.slice(0, h.cursor), failed), ...(readBody(tail) ? { unsettled: true as const } : {}) };
   return ok({ ...here, scene: shown(here, sceneAt(here, h.cursor + 1)) });
 }
 /**
@@ -190,18 +212,28 @@ function insertExec(h: History, c: Command): Result<History> {
  */
 export function takeBack(h: History, keepOld = false): History {
   if (!canUndo(h)) return h;
-  if (!h.inserting || h.cursor >= h.commands.length) {
-    const back = undo(h);
-    return keepOld && !h.replaced && h.cursor >= h.commands.length ? { ...back, replaced: { c: h.commands[h.cursor - 1]!, scene: h.scene, done: doneOrder(h)[h.cursor - 1]! } } : back; // (a step opened again: the old one is kept to be put back by Ctrl+Z, `in_2578`)
-  }
+  // a step opened again (`keepOld`): the old one is remembered, to be put back by Ctrl+Z (`in_2578`); the command made in its place and taken back to be made once more (the next drag) hands on the one it remembered
+  const mine = h.commands[h.cursor - 1]!, was = h.replaced?.get(mine);
+  const old: Old | undefined = keepOld ? { c: mine, done: doneOrder(h)[h.cursor - 1]!, ...(was ? { old: was } : {}) } : was;
+  const taken = old ? { old, at: h.cursor - 1 } : undefined;
+  if (!h.inserting || h.cursor >= h.commands.length) return { ...undo(h), taken: h.cursor >= h.commands.length ? taken : undefined };
   const tail = h.commands.slice(h.cursor);
   const failed = new Map<Command, string>();
   const before = sceneAt(h, h.cursor - 1);
   const snapshots = [...h.snapshots.slice(0, h.cursor), ...remake(h, before, tail, failed)];
   const commands = [...h.commands.slice(0, h.cursor - 1), ...tail];
   const order = doneOrder(h);
-  const here: History = { ...h, undone: undefined, replaced: undefined, ...keptOrder([...order.slice(0, h.cursor - 1), ...order.slice(h.cursor)]), commands, snapshots: thin(snapshots), cursor: h.cursor - 1, failed: undefined, ...keptFailed(h.failed, commands.slice(0, h.cursor - 1), failed), ...(readBody(tail) ? { unsettled: true as const } : {}) };
+  const left = [...order.slice(0, h.cursor - 1), ...order.slice(h.cursor)]; // (kept as numbers while the step taken out waits with its own, `taken`)
+  const here: History = { ...h, undone: undefined, ...((k) => ({ ...k, order: k.order ?? (taken ? left : undefined) }))(keptOlds(h.replaced, commands, left)), taken, commands, snapshots: thin(snapshots), cursor: h.cursor - 1, failed: undefined, ...keptFailed(h.failed, commands.slice(0, h.cursor - 1), failed), ...(readBody(tail) ? { unsettled: true as const } : {}) };
   return { ...here, scene: shown(here, sceneAt(here, h.cursor - 1)) };
+}
+/**
+ * The step `takeBack` has just taken out is put back as it was (Esc on a move, turn or scale that was opened again and changed, `in_2140`): the same command where it stood, with the number it was done at, so it
+ * does not count as a thing done now and Ctrl+Z does not take it before what was done after it (`in_2741` after review). Null when nothing is waiting at the cursor: the caller makes the old command as any other.
+ */
+export function putBack(h: History): Result<History> | null {
+  const old = takenHere(h);
+  return old ? place(h, old.c, old) : null;
 }
 
 /**
@@ -240,8 +272,9 @@ export function amend(h: History, index: number, c: Command, patch: (s: Scene) =
     }
     undone = out;
   }
+  // (the step the command took the place of stays remembered for the command as it is now; it keeps no scene of its own to be amended: put back, it is made again on the scene before it, which is amended above)
   let replaced = h.replaced;
-  if (replaced && !stops(replaced.c) && index < h.cursor - 1) { const p = patch(replaced.scene); if (p !== replaced.scene) replaced = { c: replaced.c, scene: h.derive(whole(p)) }; }
+  if (replaced?.has(old)) { const m = new Map(replaced); m.set(c, m.get(old)!); m.delete(old); replaced = m; }
   // (the scene shown is derived last, so the newest thing asked of the kernel is the model shown, `in_1995`)
   const here = patch(h.scene);
   const scene = here === h.scene ? h.scene : h.derive(whole(here));
@@ -251,19 +284,22 @@ export function amend(h: History, index: number, c: Command, patch: (s: Scene) =
   return { ...h, commands, snapshots, scene, ...(undone ? { undone } : {}), ...(replaced ? { replaced } : {}), ...(failed ? { failed } : {}) };
 }
 
-export function exec(h: History, c: Command): Result<History> {
-  if (h.inserting && h.cursor < h.commands.length) return insertExec(h, c);
+export function exec(h: History, c: Command): Result<History> { return place(h, c); }
+/** `exec`; with `back`, the command is a step that was taken out, put back as it was (`putBack`). */
+function place(h: History, c: Command, back?: Old): Result<History> {
+  if (h.inserting && h.cursor < h.commands.length) return insertExec(h, c, back);
   const r = apply(h.scene, c);
   if (!r.ok) return r;
   const scene = h.derive(r.value);
-  const order = doneOrder(h); // (the number of the new command is after every one of the list, those dropped here too: a step taken out to be made again keeps its own, `replaced.done`)
+  const order = doneOrder(h); // (the number of the new command is after every one of the list, those dropped here too: a step taken out to be made again keeps its own, `Old.done`)
+  const old = back ? back.old : takenHere(h); // (the step taken out to be made again: remembered with the command that takes its place)
+  const commands = [...h.commands.slice(0, h.cursor), c];
   return ok({
     derive: h.derive,
     base: h.base,
-    commands: [...h.commands.slice(0, h.cursor), c],
+    commands,
     cursor: h.cursor + 1,
-    ...(h.order ? keptOrder([...order.slice(0, h.cursor), doneNow(order)]) : {}),
-    ...(h.replaced && h.cursor === h.commands.length - 1 ? { replaced: h.replaced } : {}), // (the step taken out to be made again: kept with the one that takes its place)
+    ...(h.order || h.replaced || old || back ? ((k) => ({ ...(k.order ? { order: k.order } : {}), ...(k.replaced ? { replaced: k.replaced } : {}) }))(keptOlds(h.replaced, commands, [...order.slice(0, h.cursor), back ? back.done : doneNow(order)], [c, old])) : {}),
     ...keptFailed(h.failed, h.commands.slice(0, h.cursor)),
     scene,
     snapshots: thin([...h.snapshots.slice(0, h.cursor + 1), scene]),
@@ -291,22 +327,25 @@ export const undoOff = (h: History): History => {
   if (!canUndo(h)) return h;
   if (h.cursor < h.commands.length || h.inserting) return undo(h);
   const order = doneOrder(h), i = lastDone(order), end = h.commands.length - 1;
-  if (h.replaced && i === end) { // a step that was opened again and made again: the old one comes back in its place (`in_2578`), with the time it was done
-    const was = h.replaced, mine = h.commands[h.cursor - 1]!;
-    const n: History = { ...h, commands: [...h.commands.slice(0, -1), was.c], snapshots: thin([...h.snapshots.slice(0, h.cursor), was.scene]), replaced: undefined, ...keptOrder([...order.slice(0, -1), was.done ?? order[end]!]), undone: [...(h.undone ?? []), { c: mine, scene: h.scene, swap: true }] };
-    return { ...n, scene: was.scene };
+  const was = h.replaced?.get(h.commands[i]!);
+  if (was) { // a step that was opened again and made again, wherever it stands: the old one comes back in its place (`in_2578`), with the time it was done, and the commands after it are made again on it
+    const mine = h.commands[i]!, tail = h.commands.slice(i + 1), failed = new Map<Command, string>();
+    const commands = [...h.commands.slice(0, i), was.c, ...tail];
+    const snapshots = [...h.snapshots.slice(0, i + 1), ...remake(h, sceneAt(h, i), [was.c, ...tail], failed)];
+    const n: History = { ...h, commands, snapshots: thin(snapshots), taken: undefined, ...keptOlds(h.replaced, commands, [...order.slice(0, i), was.done, ...order.slice(i + 1)], [was.c, was.old]), failed: undefined, ...keptFailed(h.failed, commands.slice(0, i), failed), undone: [...(h.undone ?? []), { c: mine, scene: h.scene, swap: true, ...(i < end ? { at: i } : {}) }], ...(readBody(tail) ? { unsettled: true as const } : {}) };
+    return { ...n, scene: sceneAt(n, commands.length) };
   }
   if (i < end) { // the thing last done is in the middle (a number of an earlier step): that is what Ctrl+Z takes back, the commands after it are made again without it (`in_2578`)
     const c = h.commands[i]!, tail = h.commands.slice(i + 1);
     const before = sceneAt(h, i), failed = new Map<Command, string>();
     const snapshots = [...h.snapshots.slice(0, i + 1), ...remake(h, before, tail, failed)];
     const commands = [...h.commands.slice(0, i), ...tail];
-    const n: History = { ...h, commands, snapshots: thin(snapshots), cursor: commands.length, replaced: undefined, ...keptOrder([...order.slice(0, i), ...order.slice(i + 1)]), failed: undefined, ...keptFailed(h.failed, commands.slice(0, i), failed), undone: [...(h.undone ?? []), { c, scene: h.scene, at: i }], ...(readBody(tail) ? { unsettled: true as const } : {}) };
+    const n: History = { ...h, commands, snapshots: thin(snapshots), cursor: commands.length, taken: undefined, ...keptOlds(h.replaced, commands, [...order.slice(0, i), ...order.slice(i + 1)]), failed: undefined, ...keptFailed(h.failed, commands.slice(0, i), failed), undone: [...(h.undone ?? []), { c, scene: h.scene, at: i }], ...(readBody(tail) ? { unsettled: true as const } : {}) };
     return { ...n, scene: sceneAt(n, commands.length) };
   }
   const c = h.commands[h.cursor - 1]!;
   const before = sceneAt(h, h.cursor - 1);
-  const n: History = { ...h, commands: h.commands.slice(0, -1), snapshots: h.snapshots.slice(0, h.cursor), cursor: h.cursor - 1, ...keptOrder(order.slice(0, -1)), undone: [...(h.undone ?? []), { c, scene: h.scene }] };
+  const n: History = { ...h, commands: h.commands.slice(0, -1), snapshots: h.snapshots.slice(0, h.cursor), cursor: h.cursor - 1, taken: undefined, ...keptOlds(h.replaced, h.commands.slice(0, -1), order.slice(0, -1)), undone: [...(h.undone ?? []), { c, scene: h.scene }] };
   return { ...n, scene: shown(n, before) };
 };
 /** Redo: what Ctrl+Z took off is put back where it was, the last taken off first (it is then the thing last done); at an earlier step the cursor goes forward. */
@@ -316,19 +355,23 @@ export const redoOn = (h: History): History => {
   if (!last) return h;
   const rest = h.undone!.slice(0, -1);
   const order = doneOrder(h);
-  if (last.swap && h.commands.length) { // Ctrl+Y of a step that was opened again: the new one takes the old one's place again
-    const old = h.commands[h.cursor - 1]!;
-    const n: History = { ...h, commands: [...h.commands.slice(0, -1), last.c], snapshots: thin([...h.snapshots.slice(0, h.cursor), last.scene]), replaced: { c: old, scene: h.scene, done: order[h.cursor - 1]! }, ...keptOrder([...order.slice(0, -1), doneNow(order)]), undone: rest.length ? rest : undefined };
-    return { ...n, scene: last.scene };
+  if (last.swap && h.commands.length) { // Ctrl+Y of a step that was opened again: the new one takes the old one's place again, where it stands, and the commands after it are made again on it
+    const end = h.commands.length - 1, i = last.at !== undefined && last.at < end ? last.at : end;
+    const old = h.commands[i]!, tail = h.commands.slice(i + 1), failed = new Map<Command, string>();
+    const commands = [...h.commands.slice(0, i), last.c, ...tail];
+    const snapshots = [...h.snapshots.slice(0, i + 1), ...(i === end ? [last.scene] : remake(h, sceneAt(h, i), [last.c, ...tail], failed))];
+    const was = h.replaced?.get(old);
+    const n: History = { ...h, commands, snapshots: thin(snapshots), taken: undefined, ...keptOlds(h.replaced, commands, [...order.slice(0, i), doneNow(order), ...order.slice(i + 1)], [last.c, { c: old, done: order[i]!, ...(was ? { old: was } : {}) }]), ...(i < end ? { failed: undefined, ...keptFailed(h.failed, commands.slice(0, i), failed) } : {}), undone: rest.length ? rest : undefined, ...(i < end && readBody(tail) ? { unsettled: true as const } : {}) };
+    return { ...n, scene: i === end ? last.scene : sceneAt(n, commands.length) };
   }
   if (last.at !== undefined && last.at < h.commands.length) { // a change that was taken out of the middle goes back in there, and the commands after it are made again on it
     const i = last.at, tail = h.commands.slice(i), failed = new Map<Command, string>();
     const commands = [...h.commands.slice(0, i), last.c, ...tail];
     const snapshots = [...h.snapshots.slice(0, i + 1), ...remake(h, sceneAt(h, i), [last.c, ...tail], failed)];
-    const n: History = { ...h, commands, snapshots: thin(snapshots), cursor: commands.length, replaced: undefined, ...keptOrder([...order.slice(0, i), doneNow(order), ...order.slice(i)]), failed: undefined, ...keptFailed(h.failed, commands.slice(0, i), failed), undone: rest.length ? rest : undefined, ...(readBody(tail) ? { unsettled: true as const } : {}) };
+    const n: History = { ...h, commands, snapshots: thin(snapshots), cursor: commands.length, taken: undefined, ...keptOlds(h.replaced, commands, [...order.slice(0, i), doneNow(order), ...order.slice(i)]), failed: undefined, ...keptFailed(h.failed, commands.slice(0, i), failed), undone: rest.length ? rest : undefined, ...(readBody(tail) ? { unsettled: true as const } : {}) };
     return { ...n, scene: sceneAt(n, commands.length) };
   }
-  const n: History = { ...h, commands: [...h.commands, last.c], snapshots: thin([...h.snapshots.slice(0, h.cursor + 1), last.scene]), cursor: h.cursor + 1, ...keptOrder([...order, doneNow(order)]), undone: rest.length ? rest : undefined };
+  const n: History = { ...h, commands: [...h.commands, last.c], snapshots: thin([...h.snapshots.slice(0, h.cursor + 1), last.scene]), cursor: h.cursor + 1, taken: undefined, ...keptOlds(h.replaced, [...h.commands, last.c], [...order, doneNow(order)]), undone: rest.length ? rest : undefined };
   return { ...n, scene: last.scene };
 };
 export const canRedoOn = (h: History) => canRedo(h) || !!h.undone?.length;
