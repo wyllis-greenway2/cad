@@ -5,9 +5,9 @@ import type { Keys } from "../interaction/preferences.ts";
 import type { NumberSystem } from "../shared/units.ts";
 import { textButton, guardOpenClicks } from "./look.ts";
 
-export interface Prefs { units: NumberSystem; outlines: boolean; scrollMode: "auto" | "pan" | "zoom"; panScale: number; keys: Keys; usualKeys: Keys; keepHistory: boolean; snapSketch: boolean }
+export interface Prefs { units: NumberSystem; outlines: boolean; scrollMode: "auto" | "pan" | "zoom"; panScale: number; /** what a drag with the middle button does, and whether the wheel zooms the other way (`in_2691` question 26) */ middleButton: "pan" | "orbit"; wheelReversed: boolean; keys: Keys; usualKeys: Keys; keepHistory: boolean; snapSketch: boolean }
 export type Change =
-  | { what: "units"; value: NumberSystem } | { what: "outlines"; value: boolean } | { what: "snapSketch"; value: boolean } | { what: "keepHistory"; value: boolean } | { what: "scrollMode"; value: Prefs["scrollMode"] } | { what: "panScale"; value: number } | { what: "keys"; value: Keys };
+  | { what: "units"; value: NumberSystem } | { what: "outlines"; value: boolean } | { what: "snapSketch"; value: boolean } | { what: "keepHistory"; value: boolean } | { what: "scrollMode"; value: Prefs["scrollMode"] } | { what: "panScale"; value: number } | { what: "middleButton"; value: Prefs["middleButton"] } | { what: "wheelReversed"; value: boolean } | { what: "keys"; value: Keys };
 
 const PAN = [{ v: 0.15, t: "Low" }, { v: 0.3, t: "Medium" }, { v: 0.5, t: "High" }];
 
@@ -67,10 +67,15 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     body.append(section("Sketching", choice("Snapping", [{ v: "on", t: "On" }, { v: "off", t: "Off" }], p.snapSketch ? "on" : "off", (v) => { change({ what: "snapSketch", value: v === "on" }); draw(); }, "On: while drawing, a point is pulled to corners and edges, and a line to level, upright or parallel. Off: it is where the pointer is. Typed sizes are the same either way.")));
     body.append(section("Saved files", choice("Include the log of what was done", [{ v: "on", t: "Include" }, { v: "off", t: "Leave out" }], p.keepHistory ? "on" : "off", (v) => { change({ what: "keepHistory", value: v === "on" }); draw(); }, "A saved project always holds the model and its steps. With this on it also holds the last few hundred things done (clicks, typed numbers, menu choices) so a problem can be looked into from the file; it makes the file larger.")));
     body.append(section("Mouse and trackpad",
+      el("div", "font-size:12px;color:#777;margin:0 0 6px", "A left drag on an empty spot rotates the view. To select with a box, hold the left button still for a moment, then drag: left to right takes what is wholly inside it, right to left also what it touches."), // (the hold is kept and taught, `in_2691` question 28, `sw-box-select-needs-hold`)
       choice("A scroll", [{ v: "auto", t: "Automatic" }, { v: "pan", t: "Pans" }, { v: "zoom", t: "Zooms" }], p.scrollMode, (v) => { change({ what: "scrollMode", value: v as Prefs["scrollMode"] }); draw(); }, "Automatic: a trackpad's two-finger scroll pans and a wheel zooms. A pinch always zooms."),
       choice("Trackpad pan speed", PAN.map((x) => ({ v: String(x.v), t: x.t })), String(PAN.reduce((a, x) => (Math.abs(x.v - p.panScale) < Math.abs(a.v - p.panScale) ? x : a)).v), (v) => { change({ what: "panScale", value: Number(v) }); draw(); }, "How much of a two-finger scroll the view moves by."),
+      // the habits of other CAD programs (`in_2691` question 26, `in_2689`, `sw-view-habits-do-nothing-or-something-else`)
+      choice("Middle button drag", [{ v: "pan", t: "Pans" }, { v: "orbit", t: "Rotates" }], p.middleButton, (v) => { change({ what: "middleButton", value: v as Prefs["middleButton"] }); draw(); }, "Rotates: as in SolidWorks and Fusion; Ctrl or Shift with the middle button then pans. Clicking the middle button twice zooms to fit either way."),
+      choice("Wheel forward", [{ v: "in", t: "Zooms in" }, { v: "out", t: "Zooms out" }], p.wheelReversed ? "out" : "in", (v) => { change({ what: "wheelReversed", value: v === "out" }); draw(); }, "Zooms out: as in SolidWorks."),
     ));
     const keys = el("div", "");
+    keys.setAttribute("data-keys", "");
     const k = section("Keyboard", el("div", "font-size:12px;color:#777;margin:0 0 6px", "Click a key to change it, × to take it away, or add one. Ctrl also means Cmd. A key that another action has moves to the one you set it on."));
     if (note) k.append(el("div", "padding:8px 10px;margin:6px 0;border-radius:8px;background:#fff4e5;color:#7a4b00", note));
     for (const g of KEY_GROUPS) { k.append(el("div", "font-size:12px;font-weight:600;color:#555;margin:12px 0 2px", g)); for (const a of KEY_ACTIONS.filter((x) => x.group === g)) k.append(keyRow(a, p.keys)); }
@@ -103,7 +108,8 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   const close = (): void => { page.style.display = "none"; capturing = null; note = ""; window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); };
   for (const t of ["pointerdown", "pointerup", "wheel", "contextmenu"]) page.addEventListener(t, (e) => { e.stopPropagation(); if (t === "contextmenu") e.preventDefault(); });
   return {
-    open(): void { capturing = null; note = ""; armed(); draw(); page.style.display = "block"; window.addEventListener("keydown", onKey, true); window.addEventListener("keyup", onKey, true); },
+    /** `at: "keys"`: opened at the list of keys (the Shortcuts row of the ⋯ list, `in_2691` question 26) */
+    open(at?: "keys"): void { capturing = null; note = ""; armed(); draw(); page.style.display = "block"; window.addEventListener("keydown", onKey, true); window.addEventListener("keyup", onKey, true); if (at === "keys") page.querySelector("[data-keys]")?.scrollIntoView(); },
     close,
     get isOpen() { return page.style.display !== "none"; },
     element: page,

@@ -184,6 +184,10 @@ const PAN_KEY = "cad.panScale";
 const savedPan = Number(webStore.get(PAN_KEY));
 if (Number.isFinite(savedPan) && savedPan > 0) settings.input.trackpadPanScale = savedPan;
 
+const MIDDLE_KEY = "cad.middleButton", WHEEL_KEY = "cad.wheelReversed"; // (the middle button and the wheel's direction as other CAD programs have them, `in_2691` question 26)
+if (webStore.get(MIDDLE_KEY) === "orbit") settings.input.middleButton = "orbit";
+if (webStore.get(WHEEL_KEY) === "1") settings.input.wheelReversed = true;
+
 const HISTORY_KEY = "cad.keepHistory";
 let keepHistory = webStore.get(HISTORY_KEY) !== "0"; // (the log of what was done goes into a saved file unless the settings say not, `in_2204`)
 const KEYS_KEY = "cad.keys";
@@ -193,13 +197,15 @@ settings.input.keys = keysFromText(webStore.get(KEYS_KEY), USUAL_KEYS);
 if (webStore.get(UNITS_KEY) === "in") units.system = "in";
 
 /** The settings page (`dec_settings_page`, `in_661`): each change is made and kept as it is made. */
-const settingsPage = createSettings(document.body, () => ({ units: units.system, outlines: settings.theme.outlines, snapSketch: settings.sketch.snapOn, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, keys: settings.input.keys, usualKeys: USUAL_KEYS, keepHistory }), (c: Change) => {
+const settingsPage = createSettings(document.body, () => ({ units: units.system, outlines: settings.theme.outlines, snapSketch: settings.sketch.snapOn, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, keys: settings.input.keys, usualKeys: USUAL_KEYS, keepHistory }), (c: Change) => {
   if (c.what === "units") { units.system = c.value; webStore.set(UNITS_KEY, c.value); }
   else if (c.what === "outlines") { settings.theme.outlines = c.value; webStore.set(OUTLINE_KEY, c.value ? "1" : "0"); view.rebuild(); }
   else if (c.what === "snapSketch") { settings.sketch.snapOn = c.value; webStore.set(SNAP_KEY, c.value ? "1" : "0"); }
   else if (c.what === "keepHistory") { keepHistory = c.value; webStore.set(HISTORY_KEY, c.value ? "1" : "0"); }
   else if (c.what === "scrollMode") { recognizer.setScrollMode(c.value); webStore.set(SCROLL_KEY, c.value); }
   else if (c.what === "panScale") { settings.input.trackpadPanScale = c.value; webStore.set(PAN_KEY, String(c.value)); }
+  else if (c.what === "middleButton") { settings.input.middleButton = c.value; webStore.set(MIDDLE_KEY, c.value); }
+  else if (c.what === "wheelReversed") { settings.input.wheelReversed = c.value; webStore.set(WHEEL_KEY, c.value ? "1" : "0"); }
   else { settings.input.keys = c.value; webStore.set(KEYS_KEY, keysToText(c.value, USUAL_KEYS)); }
   dirty = true;
 });
@@ -213,6 +219,7 @@ const menu = createMenu(document.body, (id) => {
   if (id === "view:game") { input.toggleGame(); return; } // (game mode is the input's: it holds the pointer, `in_391`)
   if (id === "settings") { menu.again([], settingsRows({ clearAnswers: !!resultStore })); } // (a list of its own: Parameters and the settings page, `in_2122`)
   else if (id === "settingspage") settingsPage.open();
+  else if (id === "shortcuts") settingsPage.open("keys"); // (the list of shortcuts is the Keyboard part of the settings page, where each can be changed, `in_2691` question 26)
   else if (id === "constraints") dispatch({ type: "runAction", id: "constraints" });
   else if (id === "export") void exportDialogFlow();
   else if (id === "import") void importDialogFlow();

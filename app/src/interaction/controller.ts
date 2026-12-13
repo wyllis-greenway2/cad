@@ -36,7 +36,7 @@ import { orientApply, storePose } from "./control/pose.ts";
 import { settings } from "../shared/settings.ts";
 import { guideSnaps, OFFER_ALL } from "./suggest.ts";
 import type { Command } from "../operation/commands.ts";
-import { projector, frame, sideOf, homeCamera, orbit } from "./camera.ts";
+import { projector, frame, sideOf, homeCamera, orbit, basis } from "./camera.ts";
 import { noteSeen } from "./lastseen.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { gizmoOf } from "./control/handles.ts";
@@ -102,6 +102,16 @@ const ENDS_SKETCH = new Set<string>(["extrude", "pushpull", "revolve", "loft", "
 const RESUMING = new Set<Intent["type"]>(["hover", "hoverEnd", "click", "orbit", "pan", "zoom", "dragEnd", "look", "typed", "entry"]);
 
 /** Apply one intent. A command that was refused for breaking constraints starts the flash. */
+/**
+ * The 3D view a sketch seen straight on is left for: the view that was held when the sketch was entered (`in_2691` question 27, `in_2689`, `change-view-thrown-to-home-angle-after-every-sketch`), with the
+ * target and the distance of now. When that view was itself straight, or all but along the sketch's normal (the arrow of the figure would point at the eye, `firstrun-04`, `in_2682`), or none was kept: the home angle.
+ */
+function leftSketchView(cam: AppState["cam"], on: AppState["sketchOn"]): AppState["cam"] {
+  const v = on?.view, home = homeCamera();
+  const along = v && on ? Math.abs(dot(basis({ ...cam, azimuth: v.azimuth, elevation: v.elevation }).forward, on.n)) : 1;
+  const to = v && !v.straight && along < Math.sin(1.3) ? v : home; // (1.3 rad off the plane, as the tilt of `in_2682`)
+  return { ...cam, straight: false, mix: undefined, azimuth: to.azimuth, elevation: to.elevation };
+}
 export function reduce(s: AppState, i: Intent, env: Env): AppState {
   if (s.adding && i.type === "click" && !i.shift && !s.tool && !s.op && !s.repeat && !s.cut && !s.picking) i = { ...i, shift: true }; // (adding: a tap is a Shift click, `in_539`)
   // a press outside an operation that is open ends it, as a click in the view does: what the operation made is kept (applied, as the check does), and then the press does what it does.
@@ -136,10 +146,20 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   const waiting = !!next.picking && !s.picking && !next.op && ENDS_SKETCH.has(next.picking.kind);
   const begun = waiting || (!!next.op && (!s.op || s.op.kind !== next.op.kind) && leaves(next.op));
   if (next.sketchOn && !next.op && next.tool && (next.tool.kind === "gear" || next.tool.kind === "model")) next = { ...next, sketchOn: null, sketchBack: null };
-  if (begun && next.sketchOn) next = { ...next, sketchBack: next.sketchOn, sketchOn: null, tool: null };
-  else if (next.sketchBack && !next.op && !next.picking) {
+  // the view held when a sketch is entered is kept with it, for Exit sketch to go back to (`in_2691` question 27): it is the view before the press that began the sketch, and it stays through a change of the sketch's plane or cut
+  if (next.sketchOn && !next.sketchOn.view) { const c = s.anim?.to ?? s.cam; next = { ...next, sketchOn: { ...next.sketchOn, view: s.sketchOn?.view ?? s.sketchBack?.view ?? { azimuth: c.azimuth, elevation: c.elevation, straight: c.straight } } }; }
+  if (begun && next.sketchOn) {
+    // an extrude or a pull begun in a sketch seen straight on: the view turns to 3D as Exit sketch turns it, else the new body is a flat outline and its arrow points at the eye (`in_2689`, `f360-view-stays-top-after-extrude`;
+    // this path never passed through Exit sketch, `firstrun-04`). Not while something is dragged (the drag is worked out from the view), and not for a revolve, a loft or a sweep, which are set up by clicks in the flat view. Esc on it, with nothing made, puts the sketch back and the flat view with it.
+    const turn = !!next.op && (next.op.kind === "extrude" || next.op.kind === "pushpull") && !next.drag && (next.anim?.to ?? next.cam).straight && sideOf(next.anim?.to ?? next.cam, next.sketchOn.n) !== 0; // (straight at the sketch's plane: a straight view from its side shows the height as it is)
+    const flat = turn ? { azimuth: (next.anim?.to ?? next.cam).azimuth, elevation: (next.anim?.to ?? next.cam).elevation } : null;
+    const left: AppState = { ...next, sketchBack: flat ? { ...next.sketchOn, flat } : next.sketchOn, sketchOn: null, tool: null };
+    next = turn ? animateTo(left, leftSketchView(next.anim?.to ?? next.cam, next.sketchOn), env.now) : left;
+  } else if (next.sketchBack && !next.op && !next.picking) {
     const back = i.type === "escape" && !next.sketchOn && !next.tool && next.sketchBack.ref in sceneOf(next.session).parts && s.opBase !== null && next.session.history.cursor <= s.opBase;
-    next = { ...next, sketchBack: null, ...(back ? { sketchOn: next.sketchBack } : {}) };
+    const { flat, ...kept } = next.sketchBack;
+    next = { ...next, sketchBack: null, ...(back ? { sketchOn: kept } : {}) };
+    if (back && flat) next = animateTo(next, { ...next.cam, mix: undefined, azimuth: flat.azimuth, elevation: flat.elevation, straight: true }, env.now); // (the sketch is back, seen straight on as it was)
   }
   // a sketch that was opened again is left (`in_1978`): if opening it had shown it through its step, it is put away as it was
   { const was = s.sketchOn?.edit ?? s.sketchBack?.edit, is = next.sketchOn?.edit ?? next.sketchBack?.edit;
@@ -390,7 +410,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "redo": return doRedo(s);
     case "escape": return doEscape(s);
     case "sketchCut": return s.sketchOn ? { ...s, sketchOn: s.sketchOn.off ? (({ off: _off, ...rest }) => rest)(s.sketchOn) : { ...s.sketchOn, off: true } } : s; // (the bar's cut icon: the cut view on and off while sketching, `in_1377`)
-    case "exitSketch": { const out: AppState = { ...s, sketchOn: null, tool: null, resume: null, session: { ...s.session, message: null } }; return s.cam.straight ? animateTo(out, { ...s.cam, straight: false, mix: undefined, azimuth: homeCamera().azimuth, elevation: homeCamera().elevation }, env.now)
+    case "exitSketch": { const out: AppState = { ...s, sketchOn: null, tool: null, resume: null, session: { ...s.session, message: null } }; return s.cam.straight ? animateTo(out, leftSketchView(s.cam, s.sketchOn), env.now) // (to the view held before the sketch, `in_2691` question 27; the home angle when that one was straight on the sketch too)
       : Math.abs(s.cam.elevation) > 1.3 ? animateTo(out, { ...s.cam, elevation: Math.sign(s.cam.elevation) * homeCamera().elevation }, env.now) // (looking all but straight down on the plane: the arrow of the figure would point at the eye, so the view tilts to the 3D angle too, `in_2682`)
       : out; } // (the view was straight at the sketch: it turns to the 3D angle, else the figure's arrow points at the eye and is not seen, `firstrun-04`) // (sketching is left: the cut goes, and the tool with it, `in_1375`)
     case "begin": return doBegin(s, i.name, env.now);

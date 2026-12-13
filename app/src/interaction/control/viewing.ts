@@ -16,7 +16,7 @@ import { scene as sceneOf, selection as selectionOf } from "../session.ts";
 import type { Session } from "../session.ts";
 import { initialClick } from "../selection.ts";
 import { candidatesAt } from "../picking.ts";
-import { homeCamera, position, basis, orbit, pan, zoomAt, frame, blend, easeInOut, projector, sideOf } from "../camera.ts";
+import { homeCamera, position, basis, orbit, pan, zoomAt, frame, blend, easeInOut, projector, sideOf, lookStraight } from "../camera.ts";
 import { pivotOf, planeOf } from "../objects.ts";
 import type { AppState, Env } from "./state.ts";
 import { resetTarget, allBounds } from "../lastseen.ts";
@@ -85,6 +85,12 @@ export function doLook(s: AppState, i: Extract<Intent, { type: "look" }>, env: E
   if (s.op && (s.op.kind === "move" || s.op.kind === "rotate") && i.plane !== "N") return r; // (those buttons pick the axis of the move or turn)
   return r; // (X, Y, Z only turn the view: sketch mode and its cut stay, `in_1385`, which took back `in_1376`)
 }
+/**
+ * The view of a world plane from its pane, its button or its key (X, Y, Z): from its front, where its first axis runs to the right, when it is not yet looked at straight; pressed again, from the back, and back
+ * again. "The side you are on" put the home view behind the XZ plane, X ran to the left and what was drawn to the right was at negative X (`in_2689`, `onshape-front-view-x-points-left`). A face, a double
+ * click and a sketch tool begun on a plane still turn to the side the eye is on (`planeView`, `dec_interaction_spec`).
+ */
+const worldView = (cam: AppState["cam"], pl: Plane): AppState["cam"] => (sideOf(cam, normalOfPlane(pl)) === 0 ? lookStraight(cam, normalOfPlane(pl), pl.u, 1) : planeView(cam, pl, true));
 function doLook0(s: AppState, i: Extract<Intent, { type: "look" }>, env: Env): AppState {
   const get = lookup(sceneOf(s.session));
   if (s.op && (s.op.kind === "move" || s.op.kind === "rotate") && i.plane !== "N") return { ...s, op: { ...s.op, axis: ({ X: 0, Y: 1, Z: 2 } as const)[i.plane] } };
@@ -93,9 +99,9 @@ function doLook0(s: AppState, i: Extract<Intent, { type: "look" }>, env: Env): A
     return pl ? animateTo(s, planeView(s.cam, pl, true), env.now) : withSession(s, { ...s.session, message: "select something on a plane first" });
   }
   const ref = worldRef(WORLD_PLANE[i.plane]);
-  if (s.sketchOn || s.tool || sectionNow(s)) return animateTo(s, planeView(s.cam, get(ref) as Plane, true), env.now); // (sketching or a cross section in hand: the buttons only turn the view: nothing is selected, the world plane that is on stays, `in_1385`)
+  if (s.sketchOn || s.tool || sectionNow(s)) return animateTo(s, worldView(s.cam, get(ref) as Plane), env.now); // (sketching or a cross section in hand: the buttons only turn the view: nothing is selected, the world plane that is on stays, `in_1385`)
   const selected: Session = { ...s.session, click: { ...initialClick(), selection: [ref] }, message: null };
-  return animateTo({ ...withSession(s, selected), world: WORLD_PLANE[i.plane] }, planeView(s.cam, get(ref) as Plane, true), env.now); // (the plane that is on changes with it, `in_190`)
+  return animateTo({ ...withSession(s, selected), world: WORLD_PLANE[i.plane] }, worldView(s.cam, get(ref) as Plane), env.now); // (the plane that is on changes with it, `in_190`)
 }
 
 /**

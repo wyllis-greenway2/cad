@@ -14,9 +14,10 @@ export function createMouse(countClick: ClickCounter, spaceHeld: () => boolean, 
   // while the button was held all along; the line in hand was dropped and the view or a circle taken instead). The end of a drag is held back for `settings.input.bounceMs`: a press within it goes on with
   // the same drag from where the pointer is now; with none, the drag ends then (the tick says when).
   let bounced: { g: Drag; t: number } | null = null;
+  let middle = { t: -1e9, x: 0, y: 0 }; // (the last click of the middle button)
   const flush = (): Intent[] => { if (!bounced) return []; bounced = null; return [{ type: "dragEnd" }]; };
   const actionOf = (button: number, m: Mods): Action => {
-    if (button === 1) return "pan";
+    if (button === 1) return settings.input.middleButton === "orbit" && !m.ctrl && !m.shift ? "orbit" : "pan"; // (pan, unless Settings say the middle button turns the view: then Ctrl or Shift with it pans, `in_2691` question 26)
     if (button === 2) return m.shift ? "pan" : "menu"; // a right click without moving is the menu; dragging orbits (decided on move)
     if (spaceHeld() || (m.alt && m.shift)) return "pan";
     if (m.alt) return "orbit";
@@ -45,7 +46,7 @@ export function createMouse(countClick: ClickCounter, spaceHeld: () => boolean, 
       const [dx, dy] = [e.x - g.x, e.y - g.y];
       g.x = e.x;
       g.y = e.y;
-      return [g.action === "pan" ? { type: "pan", dx, dy } : { type: "orbit", dx, dy, x: e.x, y: e.y, ...(g.button === 2 ? { view: true } : {}), ...(cont ? { cont: true } : {}) }];
+      return [g.action === "pan" ? { type: "pan", dx, dy } : { type: "orbit", dx, dy, x: e.x, y: e.y, ...(g.button !== 0 ? { view: true } : {}), ...(cont ? { cont: true } : {}) }];
     }
     const cur = g;
     g = null;
@@ -54,6 +55,11 @@ export function createMouse(countClick: ClickCounter, spaceHeld: () => boolean, 
     if (e.kind === "cancel" || !cur || cur.moved) return [];
     if (cur.action === "menu") return [{ type: "menu", x: e.x, y: e.y }];
     if (cur.action === "click") return [{ type: "click", x: e.x, y: e.y, count: countClick(e.x, e.y, e.t, false), shift: cur.shift || cur.ctrl }];
+    if (cur.button === 1) { // (the middle button clicked twice on one spot: the view comes to the whole model, `in_2691` question 25, `in_2689`, `f360-typed-size-off-screen-no-fit`; counted apart from the left button's clicks, which it must not make double)
+      const twice = e.t - middle.t < settings.input.multiClickMs && Math.hypot(e.x - middle.x, e.y - middle.y) < settings.input.multiClickPx;
+      middle = twice ? { t: -1e9, x: 0, y: 0 } : { t: e.t, x: e.x, y: e.y };
+      return twice ? [{ type: "fitAll" }] : [];
+    }
     return [];
   };
   /** Time passes while a button is down: held still long enough, it is a hold. */

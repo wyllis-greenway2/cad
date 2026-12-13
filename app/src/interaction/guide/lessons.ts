@@ -91,7 +91,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "orbit" },
     name: "Rotate the view",
     title: "Rotate the view",
-    say: "Hold the left button on an empty spot and drag.",
+    say: "Hold the left button on an empty spot and drag. (Held still for a moment first, the drag draws a box that selects instead.)", // (the hold of a box select was said nowhere, `in_2691` question 28, `in_2689`, `sw-box-select-needs-hold`)
     done: ["view.orbit"],
     when: idle,
     demo: { track: [[0, 80, 80], [0.15, 80, 80], [0.75, 150, 50], [1, 150, 50]], hold: [{ from: 0.15, to: 0.75, button: "left" }], scene: { kind: "cube", move: "orbit" } },

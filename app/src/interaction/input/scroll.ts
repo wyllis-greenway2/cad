@@ -44,7 +44,7 @@ export function createScroll(I: typeof settings.input) {
       // zoom, with a speed limit: a single gesture can never fling the view to the limits
       const dt = Math.min(0.12, Math.max(0.008, (e.t - lastWheel) / 1000));
       lastWheel = e.t;
-      const wanted = e.dy * unit * (e.mods.ctrl ? I.pinchZoomPerWheel : settings.view.zoomPerWheel);
+      const wanted = e.dy * unit * (e.mods.ctrl ? I.pinchZoomPerWheel : settings.view.zoomPerWheel) * (I.wheelReversed && !e.mods.ctrl && isNotch(e) ? -1 : 1); // (the wheel's direction is a choice in Settings, `in_2691` question 26: a wheel's notch only, a pinch and a trackpad's scroll are not turned round)
       const limit = Math.log(I.maxZoomFactorPerSecond) * dt;
       return [{ type: "zoom", factor: Math.exp(Math.min(limit, Math.max(-limit, wanted))), x: e.x, y: e.y }];
     },
