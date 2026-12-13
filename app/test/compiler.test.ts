@@ -92,8 +92,14 @@ test("a drawn line made parallel to a line of the body follows it (a body part i
 test("contradicting distances are a conflict: nothing moves and the relations are named", () => {
   const { h: h0, corners } = chain(newHistory(), [[0, 0, 0], [10, 0, 0]]);
   let h = relate(h0, [corners[0]!, corners[1]!], "distance", 10);
-  const second = actionsFor(h.scene, [corners[0]!, corners[1]!]).find((x) => x.id === "distance")!.run(30);
-  h = must(exec(h, second));
+  // (a number typed for a pair that holds a distance already changes that distance, it is not a second one that the first refuses: `in_2586`, `sketch-dimension-type-refused`. The contradiction is two relations
+  // all the same, so the second is put in as the command a file or a paste would bring)
+  const typed = actionsFor(h.scene, [corners[0]!, corners[1]!]).find((x) => x.id === "distance")!.run(30);
+  assert.equal(typed.type, "setRelationValue", "the action changes the distance that is there");
+  const one = must(exec(h, typed));
+  assert.deepEqual(one.scene.relations.filter((r) => r.kind === "distance").map((r) => r.value), [30]);
+  assert.equal(solveScene(one.scene).planes[0]!.status, "ok");
+  h = must(exec(h, { type: "addRelation", relation: { id: "r_second", kind: "distance", parts: [corners[0]!, corners[1]!], value: 30, locked: true } }));
   const out = solveScene(h.scene);
   assert.equal(out.planes[0]!.status, "conflict");
   assert.equal(out.planes[0]!.conflicts.length, 2);

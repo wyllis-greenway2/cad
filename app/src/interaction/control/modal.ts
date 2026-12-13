@@ -1679,7 +1679,7 @@ export function doStepPencil(s: AppState, id: string | null, now = 0): AppState 
     const begun = beginOp({ ...gone, grab: null, session: { ...gone.session, click: { ...gone.session.click, selection: [face] }, message: null } }, "pushpull", now);
     if (begun.op) return { ...begun, stepEdit: null, stepBack: begun.session.history.cursor < begun.session.history.commands.length };
   }
-  return { ...gone, stepEdit: id };
+  return { ...gone, stepSel: id, stepEdit: id }; // (the step whose numbers are opened is the chosen one, as on every other way out of here: a row chosen before, a step just moved, stayed the chosen one, and Delete in the list would have taken that one out, `in_2740`)
 }
 
 // ---- a repeat being set up (`in_141`): it is its own state, not an operation, so Move and the rest can still be used while it is up ----

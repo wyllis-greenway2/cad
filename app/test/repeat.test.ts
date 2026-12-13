@@ -25,11 +25,17 @@ const faces = (s: Session) => Object.values(scene(s).parts).filter((p) => p.kind
 const copyFace = (s: Session, k: number) => faces(s).find((f) => f.ref.includes(`q_1.c${k}_`))!;
 const corner = (s: Session, ref: string) => { const p = scene(s).parts[ref as Ref]; return p?.kind === "corner" ? p.at : null; };
 
-test("the copies are made from the record: locked, named by which copy of which part, and the numbers change them", () => {
+test("the copies are made from the record: parts to work with (`in_2655`), named by which copy of which part, and the numbers change them", () => {
   const { s } = repeated(3);
   assert.equal(faces(s).length, 3);
   const c1 = scene(s).parts["d/q_1.c0_e_001_p0" as Ref];
-  assert.ok(c1 && c1.origin === "drawn" && !c1.movable, "locked");
+  // (they were locked until `in_2650`, `in_2655`, `dec_repeat_parameters`: a copy of a linear, circular or path repeat is a part to work with, and the first edit that names one breaks the repeat first)
+  assert.ok(c1 && c1.origin === "drawn" && c1.movable, "not locked: a part to work with");
+  const at0 = corner(s, "d/q_1.c0_e_001_p0")!;
+  const edited = run(s, { type: "movePart", ref: "d/q_1.c0_e_001_p0" as Ref, to: [at0[0] + 1, at0[1] + 1, 0] });
+  assert.equal(edited.message, null, "a copy can be moved");
+  assert.equal(patternsOf(scene(edited)).length, 0, "and moving it broke the repeat first: the copies are ordinary parts afterwards");
+  assert.equal(faces(edited).length, 3);
   const more = run(s, { type: "setPattern", id: "q_1", params: [5, 15, 1, 0, 1, 0] });
   assert.equal(more.message, null);
   assert.equal(faces(more).length, 5);
