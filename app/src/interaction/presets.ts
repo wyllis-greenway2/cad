@@ -1,5 +1,5 @@
 // The first-setup presets (`dec_first_setup_presets`, `in_2693`, `in_2694`): ONE TABLE, to be read and corrected. A preset is a named bundle of ordinary settings and nothing else: the answer to
-// "Which CAD program do you know?" (the first visit's card, `ui/guide.ts`) or a press of "Start from a preset" in Settings sets these settings, and each is changed afterwards in Settings as it always was.
+// "Which CAD program do you know?" (the first visit's card, `ui/guide.ts`) or a key binding family of the app's own taken in Settings, Keyboard (`families.ts`, `dec_key_binding_families`) sets these settings, and each is changed afterwards in Settings as it always was.
 // There is no mode behind a preset: nothing in the app asks which one was chosen.
 //
 // THE VALUES WERE CHECKED AGAINST NAMED SOURCES ON 2026-12-13, by the AI at the owner's request (`in_2702`: "you will have to help me with the presets table, I never used any of those other programs"); the

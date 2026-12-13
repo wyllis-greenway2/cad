@@ -4,13 +4,23 @@ import { KEY_ACTIONS, KEY_GROUPS, KEY_GROUP_NOTES, AUTO_KINDS, chordOf, specText
 import type { Keys, Auto } from "../interaction/preferences.ts";
 import type { NumberSystem } from "../shared/units.ts";
 import { DECIMAL_CHOICES, decimalsToText, decimalsFromText } from "../shared/numbers.ts";
-import { PRESETS, type PresetId } from "../interaction/presets.ts";
-import { textButton, guardOpenClicks } from "./look.ts";
+import { PRESETS } from "../interaction/presets.ts";
+import { BUILT_IN_FAMILIES, CUSTOM_LABEL, currentFamily, familyLabel, familyNameProblem, nextFamilyName, type SavedFamily } from "../interaction/families.ts";
+import { settings } from "../shared/settings.ts";
+import { textButton, guardOpenClicks, WINDOW } from "./look.ts";
 import { C, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 
-export interface Prefs { units: NumberSystem; /** how many decimal places a length or an angle is shown with; null is Standard (`dec_feature_tolerances_decimals`) */ decimals: number | null; outlines: boolean; /** the detailed display (`dec_detailed_display`): off unless the person switched it on */ detailed: boolean; scrollMode: "auto" | "pan" | "zoom"; panScale: number; /** what a drag with the middle button does, and whether the wheel zooms the other way (`in_2691` question 26) */ middleButton: "pan" | "orbit"; wheelReversed: boolean; /** how Space begins and ends game mode (`dec_game_mode_hold_space`) */ spaceFly: "hold" | "toggle"; keys: Keys; usualKeys: Keys; keepHistory: boolean; snapSketch: boolean; /** which kinds of constraint a snap makes by itself (`dec_auto_constraint_toggles`): all off unless the person switched one on */ autoConstraints: Auto }
+export interface Prefs { units: NumberSystem; /** how many decimal places a length or an angle is shown with; null is Standard (`dec_feature_tolerances_decimals`) */ decimals: number | null; outlines: boolean; /** the detailed display (`dec_detailed_display`): off unless the person switched it on */ detailed: boolean; scrollMode: "auto" | "pan" | "zoom"; panScale: number; /** what a drag with the middle button does, and whether the wheel zooms the other way (`in_2691` question 26) */ middleButton: "pan" | "orbit"; wheelReversed: boolean; /** how Space begins and ends game mode (`dec_game_mode_hold_space`) */ spaceFly: "hold" | "toggle"; keys: Keys; usualKeys: Keys; /** the key binding families the person saved, and the family last taken or saved (`dec_key_binding_families`, `in_2707`): which family is the current one is read off the keys */ families: SavedFamily[]; family: string | null; keepHistory: boolean; snapSketch: boolean; /** which kinds of constraint a snap makes by itself (`dec_auto_constraint_toggles`): all off unless the person switched one on */ autoConstraints: Auto }
 export type Change =
-  | { what: "units"; value: NumberSystem } | { what: "decimals"; value: number | null } | { what: "outlines"; value: boolean } | { what: "detailed"; value: boolean } | { what: "snapSketch"; value: boolean } | { what: "autoConstraint"; kind: keyof Auto; value: boolean } | { what: "keepHistory"; value: boolean } | { what: "scrollMode"; value: Prefs["scrollMode"] } | { what: "panScale"; value: number } | { what: "middleButton"; value: Prefs["middleButton"] } | { what: "wheelReversed"; value: boolean } | { what: "spaceFly"; value: Prefs["spaceFly"] } | { what: "keys"; value: Keys } | { /** "Start from a preset" (`dec_first_setup_presets`): the settings the preset names are set, each as its own row would set it */ what: "preset"; value: PresetId };
+  | { what: "units"; value: NumberSystem } | { what: "decimals"; value: number | null } | { what: "outlines"; value: boolean } | { what: "detailed"; value: boolean } | { what: "snapSketch"; value: boolean } | { what: "autoConstraint"; kind: keyof Auto; value: boolean } | { what: "keepHistory"; value: boolean } | { what: "scrollMode"; value: Prefs["scrollMode"] } | { what: "panScale"; value: number } | { what: "middleButton"; value: Prefs["middleButton"] } | { what: "wheelReversed"; value: boolean } | { what: "spaceFly"; value: Prefs["spaceFly"] } | { what: "keys"; value: Keys } 
+  // the key binding families (`dec_key_binding_families`, `in_2707`): a family is taken (the keys are set; one of the app's own also sets what its line of the presets' table names, `dec_first_setup_presets`),
+  // the keys as they are now are saved as a family under a name, a saved family is renamed, or deleted
+  | { what: "family"; id: string } | { what: "familySave"; name: string } | { what: "familyRename"; id: string; name: string } | { what: "familyDelete"; id: string };
+
+/** The question asked before keys that match no family are replaced (`in_2707`: "say save your current settings first?"). */
+export const SAVE_FIRST_TITLE = "Save your current settings first?";
+/** What the chooser says under its buttons, about what a family sets. */
+export const FAMILY_HINT = "A family is a whole set of keys. Default is the app's own. A CAD program's family sets the keys close to that program and, with them, the settings that go with it: which constraints are made automatically, the detailed display, the middle button and the wheel (Default puts those back to the app's own). It is not the same as that program, and each key and setting can be changed afterwards. A family you saved holds your keys only.";
 
 /** The words under the Decimals choice. */
 export const DECIMALS_HINT = "How many decimal places lengths and angles are shown with. Standard: up to 2 in millimetres, 4 in inches, 2 for an angle. Zeros at the end are not written. It changes only what is shown: the model keeps every size exactly, and a number you type is kept as typed.";
@@ -24,7 +34,11 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   const armed = guardOpenClicks(page); // (the press that opened the page must not click on it, `in_674`)
   let capturing: { action: string; index: number } | null = null;
   let note = "";
-  let presetTaken: PresetId | null = null; // (the preset just taken on this page: what it could not set is said under its buttons until the page is closed)
+  let familyTaken: string | null = null; // (the family of the app's own just taken on this page: what it could not set is said under the chooser until the page is closed)
+  // the question open over the page (`in_2707`): save the keys first (`then` is what was asked for: a family, or every key put back), save them as a family, rename a saved family, delete one
+  type Asking = { kind: "saveFirst"; then: string | "usualKeys" } | { kind: "save" } | { kind: "rename"; id: string } | { kind: "delete"; id: string };
+  let asking: Asking | null = null;
+  let askName = "", askWhy = "", askFresh = false;
   const el = (tag: string, css = "", text = ""): HTMLElement => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text) e.textContent = text; return e; };
   const section = (title: string, ...rows: HTMLElement[]): HTMLElement => {
     const s = el("div", `background:${C.paper};border:${lineOf(C.lineSection)};border-radius:${RADIUS.chip};padding:6px 18px 12px;margin:0 0 16px`);
@@ -69,13 +83,6 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     head.append(el("div", `font-size:${TEXT_SIZE.title};font-weight:${WEIGHT.strong};flex:1`, "Settings"), textButton("Done", { tone: "primary", click: close }));
     const body = el("div", "max-width:720px;margin:0 auto;padding:0 16px 40px");
     body.append(head);
-    // the first-setup question, asked again (`dec_first_setup_presets`, `in_2693`, `in_2694`): a preset is a bundle of the ordinary settings below and nothing else, so the words are "close to", not "works like"
-    const taken = PRESETS.find((x) => x.id === presetTaken);
-    body.append(section("Start from a preset",
-      el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 6px`, "Which CAD program do you know? A preset sets the settings below close to that program: which constraints are made automatically, the detailed display, the middle button, the wheel, and the keys. It is not the same as that program, and each setting can be changed afterwards. It replaces what you chose for those settings, your own keys included."),
-      choice("Start with settings close to", PRESETS.map((x) => ({ v: x.id, t: x.label })), presetTaken ?? "", (v) => { change({ what: "preset", value: v as PresetId }); presetTaken = v as PresetId; capturing = null; note = ""; draw(); }, "None or another: the app's own settings, with no constraint made automatically and the simple display."),
-      ...(taken ? [el("div", `padding:8px 10px;margin:6px 0;border-radius:${RADIUS.box};background:${C.presetFill};color:${C.presetInk}`, taken.id === "none" ? "Those settings are the app's own again." : `Those settings are now close to ${taken.label}.${taken.notSet.length ? " Not set, or different here:" : ""}`), ...taken.notSet.map((t) => el("div", `font-size:${TEXT_SIZE.note};color:${C.textDim};padding:2px 10px`, `• ${t}`))] : []),
-    ));
     body.append(section("Numbers", choice("Number system", [{ v: "mm", t: "Millimetres" }, { v: "in", t: "Inches" }], p.units, (v) => { change({ what: "units", value: v as NumberSystem }); draw(); }, "What lengths are shown and typed in. The model itself is kept exactly, whichever you use."),
       // how many decimal places are shown (`dec_feature_tolerances_decimals`, `in_2703`, `in_2704`): Standard is what the app showed before the choice existed
       choice("Decimals", DECIMAL_CHOICES.map((d) => ({ v: decimalsToText(d), t: d === null ? "Standard" : String(d) })), decimalsToText(p.decimals), (v) => { change({ what: "decimals", value: decimalsFromText(v) }); draw(); }, DECIMALS_HINT),
@@ -97,26 +104,110 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
       choice("Trackpad pan speed", PAN.map((x) => ({ v: String(x.v), t: x.t })), String(PAN.reduce((a, x) => (Math.abs(x.v - p.panScale) < Math.abs(a.v - p.panScale) ? x : a)).v), (v) => { change({ what: "panScale", value: Number(v) }); draw(); }, "How much of a two-finger scroll the view moves by. Follows the fingers: the view moves as far as they do."),
       // the habits of other CAD programs (`in_2691` question 26, `in_2689`, `sw-view-habits-do-nothing-or-something-else`)
       choice("Middle button drag", [{ v: "pan", t: "Pans" }, { v: "orbit", t: "Rotates" }], p.middleButton, (v) => { change({ what: "middleButton", value: v as Prefs["middleButton"] }); draw(); }, "Rotates: as in SolidWorks; Ctrl or Shift with the middle button then pans. Clicking the middle button twice zooms to fit either way."),
-      choice("Wheel forward", [{ v: "in", t: "Zooms in" }, { v: "out", t: "Zooms out" }], p.wheelReversed ? "out" : "in", (v) => { change({ what: "wheelReversed", value: v === "out" }); draw(); }, "Zooms out: as in SolidWorks. The Fusion 360 preset sets it too."),
+      choice("Wheel forward", [{ v: "in", t: "Zooms in" }, { v: "out", t: "Zooms out" }], p.wheelReversed ? "out" : "in", (v) => { change({ what: "wheelReversed", value: v === "out" }); draw(); }, "Zooms out: as in SolidWorks. The Fusion 360 key binding family sets it too."),
     ));
     const keys = el("div", "");
-    const k = section("Keyboard", el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 6px`, "Click a key to change it, × to take it away, or add one. Ctrl also means Cmd. Every tool and command is listed; most have no key until you set one, or take a preset above. A key that another action has moves to the one you set it on. A Game mode key can be another action's key as well: it flies only while game mode is on, and is the other action's while it is off (D is Fly right and Dimension)."));
+    const k = section("Keyboard", ...familyRows(p), el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 6px`, "Click a key to change it, × to take it away, or add one. Ctrl also means Cmd. Every tool and command is listed; most have no key until you set one, or take a family above. A key that another action has moves to the one you set it on. A Game mode key can be another action's key as well: it flies only while game mode is on, and is the other action's while it is off (D is Fly right and Dimension)."));
     // game mode by Space, held or switched (`dec_game_mode_hold_space` point 4, `in_2696`, `in_2698`)
     k.append(choice("Space (game mode)", [{ v: "hold", t: "Hold" }, { v: "toggle", t: "Toggle" }], p.spaceFly, (v) => { change({ what: "spaceFly", value: v as Prefs["spaceFly"] }); draw(); }, "Hold: the view flies while Space is held down; let it go and the pointer, the buttons and the letter keys are as usual again. Toggle: Space switches flying on, and Space again switches it off. While flying, the Game mode keys below move the view, and the mouse or the arrow keys look around."));
     if (note) k.append(el("div", `padding:8px 10px;margin:6px 0;border-radius:${RADIUS.box};background:${C.warnFill};color:${C.warnInk}`, note));
     for (const g of KEY_GROUPS) { k.append(el("div", `font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.textDim};margin:12px 0 2px`, g)); const said = KEY_GROUP_NOTES[g]; if (said) k.append(el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 4px`, said)); /* (the Game mode keys, `in_2702`; the standard views and the browser's own Ctrl with a digit, `in_2705`) */ for (const a of KEY_ACTIONS.filter((x) => x.group === g)) k.append(keyRow(a, p.keys)); }
-    k.append(el("div", "height:10px"), textButton("Put every key back", { click: () => { change({ what: "keys", value: Object.fromEntries(Object.entries(p.usualKeys).map(([a, l]) => [a, [...l]])) }); capturing = null; note = ""; draw(); } }));
+    k.append(el("div", "height:10px"), textButton("Put every key back", { click: () => { if (currentFamily(p.keys, p.usualKeys, p.families, p.family) === null) ask({ kind: "saveFirst", then: "usualKeys" }, nextFamilyName(p.families)); else usualKeys(); } })); // (keys that match no family are not replaced without the question, `in_2707`)
     keys.append(k);
     body.append(keys);
     const top = page.scrollTop;
-    page.replaceChildren(body);
+    const q = question(p);
+    page.replaceChildren(body, ...(q ? [q] : []));
     page.scrollTop = top;
+    const box = q?.querySelector("input");
+    if (box) { box.focus(); if (askFresh) box.select(); } // (the name is there to be typed over, or kept as it is)
+    askFresh = false;
+  };
+
+  // ---- key binding families (`dec_key_binding_families`, `in_2707`) ----
+  const ask = (a: Asking, name = ""): void => { asking = a; askName = name; askWhy = ""; askFresh = true; capturing = null; note = ""; draw(); };
+  const unask = (): void => { asking = null; askWhy = ""; draw(); };
+  const usualKeys = (): void => { const p = read(); change({ what: "keys", value: Object.fromEntries(Object.entries(p.usualKeys).map(([a, l]) => [a, [...l]])) }); capturing = null; note = ""; familyTaken = null; draw(); };
+  /** The family is taken, with nothing asked. */
+  const take = (id: string): void => { change({ what: "family", id }); familyTaken = BUILT_IN_FAMILIES.some((f) => f.id === id) ? id : null; capturing = null; note = ""; draw(); };
+  /** A family is chosen: keys that match no family (custom, not saved) are first offered to be saved, and nothing is replaced until that is answered. */
+  const choose = (id: string): void => { const p = read(); if (currentFamily(p.keys, p.usualKeys, p.families, p.family) === null) ask({ kind: "saveFirst", then: id }, nextFamilyName(p.families)); else take(id); };
+  const goOn = (then: string): void => { asking = null; askWhy = ""; if (then === "usualKeys") usualKeys(); else take(then); };
+  /** The question's main button, and Enter. A name that cannot be used is said in the question, which stays open. */
+  const answer = (): void => {
+    const a = asking, p = read();
+    if (!a) return;
+    if (a.kind === "delete") { change({ what: "familyDelete", id: a.id }); unask(); return; }
+    const why = familyNameProblem(askName, p.families, a.kind === "rename" ? a.id : null);
+    if (why) { askWhy = why; draw(); return; }
+    if (a.kind === "rename") { change({ what: "familyRename", id: a.id, name: askName }); unask(); return; }
+    change({ what: "familySave", name: askName });
+    if (a.kind === "saveFirst") goOn(a.then); else unask();
+  };
+  const familyRows = (p: Prefs): HTMLElement[] => {
+    const now = currentFamily(p.keys, p.usualKeys, p.families, p.family);
+    const rows: HTMLElement[] = [el("div", `font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.textDim};margin:0 0 2px`, "Key binding family")];
+    const pickers = el("div", `display:flex;gap:${SPACE.close};flex-wrap:wrap;padding:6px 0`);
+    for (const f of [...BUILT_IN_FAMILIES.map((b) => ({ id: b.id, label: b.label })), ...p.families.map((o) => ({ id: o.id, label: o.name }))]) pickers.append(textButton(f.label, { on: f.id === now, click: () => choose(f.id) }));
+    rows.push(pickers);
+    const state = el("div", `display:flex;align-items:center;gap:${SPACE.setting};padding:4px 0 8px;flex-wrap:wrap`);
+    state.append(el("div", "flex:1;min-width:180px", `Current family: ${now === null ? CUSTOM_LABEL : familyLabel(now, p.families) ?? CUSTOM_LABEL}`));
+    if (now === null) state.append(textButton("Save as a family", { click: () => ask({ kind: "save" }, nextFamilyName(p.families)) })); // (offered only while there is something that is not saved)
+    rows.push(state);
+    // the person's own families: each can be renamed and deleted without being taken
+    for (const o of p.families) {
+      const r = el("div", `display:flex;align-items:center;gap:${SPACE.row};padding:6px 0;border-top:${lineOf(C.rule)};flex-wrap:wrap`);
+      r.append(el("div", "flex:1;min-width:150px;overflow-wrap:anywhere", o.name), textButton("Rename", { click: () => ask({ kind: "rename", id: o.id }, o.name) }), textButton("Delete", { click: () => ask({ kind: "delete", id: o.id }) }));
+      rows.push(r);
+    }
+    const taken = BUILT_IN_FAMILIES.find((f) => f.id === familyTaken && f.id === now), preset = PRESETS.find((x) => x.id === taken?.preset);
+    if (taken && preset) rows.push(el("div", `padding:8px 10px;margin:6px 0;border-radius:${RADIUS.box};background:${C.presetFill};color:${C.presetInk}`, preset.id === "none" ? "The keys and those settings are the app's own again." : `The keys and those settings are now close to ${taken.label}.${preset.notSet.length ? " Not set, or different here:" : ""}`), ...preset.notSet.map((t) => el("div", `font-size:${TEXT_SIZE.note};color:${C.textDim};padding:2px 10px`, `• ${t}`)));
+    rows.push(el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:4px 0 10px;padding-bottom:10px;border-bottom:${lineOf(C.rule)}`, FAMILY_HINT));
+    return rows;
+  };
+  /** The question over the page, in the look of the app's windows: what is asked, a name to type where one is wanted, and its buttons (Cancel first, what goes on last). */
+  const question = (p: Prefs): HTMLElement | null => {
+    const a = asking;
+    if (!a) return null;
+    const called = (id: string): string => familyLabel(id, p.families) ?? "";
+    const veil = el("div", `position:fixed;inset:0;z-index:${LAYER.pageQuestion};background:${C.shade25};display:flex;align-items:center;justify-content:center;padding:${SPACE.setting}`);
+    veil.addEventListener("pointerdown", (e) => { if (e.target === veil) unask(); });
+    const card = el("div", `${WINDOW};padding:${SPACE.setting} 18px;width:420px;max-width:100%;box-sizing:border-box`);
+    card.setAttribute("role", "dialog");
+    const title = a.kind === "saveFirst" ? SAVE_FIRST_TITLE : a.kind === "save" ? "Save as a family" : a.kind === "rename" ? "Rename the family" : `Delete the family "${called(a.id)}"?`;
+    const words = a.kind === "saveFirst" ? `Your keys match no saved family. ${a.then === "usualKeys" ? "Putting every key back" : `Taking ${called(a.then)}`} replaces them. Save them as a family to keep them; Cancel changes nothing.`
+      : a.kind === "save" ? "The keys as they are now are kept under this name, and can be taken again from the list of families."
+      : a.kind === "rename" ? "" : "The family is taken off the list. The keys you have now stay as they are.";
+    card.append(el("div", `font-size:${TEXT_SIZE.heading};font-weight:${WEIGHT.strong};margin:0 0 6px`, title));
+    if (words) card.append(el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 10px`, words));
+    if (a.kind !== "delete") {
+      const label = el("label", `display:flex;align-items:center;gap:${SPACE.row};margin:0 0 6px`);
+      const box = document.createElement("input");
+      box.type = "text"; box.value = askName; box.maxLength = settings.input.familyNameMax; box.autocomplete = "off";
+      box.style.cssText = `flex:1;min-width:0;padding:9px 10px;border:${lineOf(C.line)};border-radius:${RADIUS.box};font:inherit;color:${C.ink};background:${C.paper};min-height:40px;box-sizing:border-box`;
+      box.addEventListener("input", () => { askName = box.value; });
+      label.append(el("span", "", "Name"), box);
+      card.append(label);
+    }
+    if (askWhy) card.append(el("div", `padding:8px 10px;margin:6px 0;border-radius:${RADIUS.box};background:${C.warnFill};color:${C.warnInk}`, askWhy));
+    const bar = el("div", `display:flex;gap:${SPACE.row};justify-content:flex-end;flex-wrap:wrap;margin-top:10px`);
+    bar.append(textButton("Cancel", { click: unask }));
+    if (a.kind === "saveFirst") bar.append(textButton("Don't save", { click: () => goOn(a.then) })); // (the AI's choice, not the owner's words: the way to take the other family and let the changed keys go, without a family to delete afterwards)
+    bar.append(textButton(a.kind === "rename" ? "Rename" : a.kind === "delete" ? "Delete" : "Save", { tone: "primary", click: answer }));
+    card.append(bar);
+    veil.append(card);
+    return veil;
   };
 
   const onKey = (e: KeyboardEvent): void => {
     if (page.style.display === "none") return;
     e.stopPropagation();
     if (e.type === "keyup") return;
+    if (asking) { // (a question is open: Escape is Cancel, Enter is its main button unless a button has the focus, and every other key is the name's)
+      if (e.key === "Escape") { e.preventDefault(); unask(); }
+      else if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); if (!e.repeat) answer(); }
+      return;
+    }
     if (capturing) {
       e.preventDefault();
       if (e.key === "Escape") { capturing = null; note = ""; draw(); return; }
@@ -135,10 +226,10 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     }
     if (e.key === "Escape") { e.preventDefault(); close(); }
   };
-  const close = (): void => { page.style.display = "none"; capturing = null; note = ""; presetTaken = null; window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); };
+  const close = (): void => { page.style.display = "none"; capturing = null; note = ""; familyTaken = null; asking = null; askWhy = ""; window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); };
   for (const t of ["pointerdown", "pointerup", "wheel", "contextmenu"]) page.addEventListener(t, (e) => { e.stopPropagation(); if (t === "contextmenu") e.preventDefault(); });
   return {
-    open(): void { capturing = null; note = ""; armed(); draw(); page.style.display = "block"; window.addEventListener("keydown", onKey, true); window.addEventListener("keyup", onKey, true); },
+    open(): void { capturing = null; note = ""; asking = null; armed(); draw(); page.style.display = "block"; window.addEventListener("keydown", onKey, true); window.addEventListener("keyup", onKey, true); },
     close,
     get isOpen() { return page.style.display !== "none"; },
     element: page,

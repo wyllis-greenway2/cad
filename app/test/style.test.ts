@@ -136,7 +136,7 @@ test("[in_2704] nothing looks different: the sizes the files held are the sizes 
   assert.deepEqual(LINE_WIDTH, { hair: "1px", fine: "1.5px", bold: "2px", heavy: "3px" });
   assert.deepEqual(SPACE, { bubble: "3px", tight: "4px", close: "6px", row: "8px", loose: "10px", head: "12px", setting: "14px" });
   assert.deepEqual(LAYER, { stickyHead: "1", bubbleHover: "2", bubbleOpen: "3", onModel: "5", hint: "6", control: "7", bubble: "8", window: "9", menu: "10", doneNotice: "12", guideTag: "15", guideCard: "16", pointer: "30", drop: "50",
-    dialog: "1000", dialogCard: "1001", topButton: "1002", guideBar: "1003", guideTip: "1004", record: "1005", ringScrim: "1009", ring: "1010", guidePulse: "1011", page: "1100" });
+    dialog: "1000", dialogCard: "1001", topButton: "1002", guideBar: "1003", guideTip: "1004", record: "1005", ringScrim: "1009", ring: "1010", guidePulse: "1011", page: "1100", pageQuestion: "1101" });
 });
 
 test("[in_2704] the words, an edge and a round corner are written out as the files wrote them", () => {

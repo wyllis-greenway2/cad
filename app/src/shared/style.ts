@@ -340,6 +340,7 @@ export const LAYER = {
   ring: "1010", // the ring of tools
   guidePulse: "1011", // what the guide points with
   page: "1100", // the Settings page
+  pageQuestion: "1101", // a question asked over the Settings page (save the keys as a family first?)
 } as const;
 
 /** `lineSoft` as it is written in a custom property's name: `-line-soft`. (A function, so that it is there for the lines above.) */

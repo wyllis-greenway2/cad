@@ -50,6 +50,7 @@ import { createSettings } from "./ui/settings.ts";
 import type { Change } from "./ui/settings.ts";
 import { keysFromText, keysToText, flyingGivenBack, autoFromText, autoToText, presetKeys, AUTO_KINDS } from "./interaction/preferences.ts";
 import { PRESETS, type PresetId } from "./interaction/presets.ts";
+import { BUILT_IN_FAMILIES, familyOfPreset, familyKeys, familiesFromText, familiesToText, familyNameProblem, saveFamily, renameFamily, deleteFamily } from "./interaction/families.ts";
 import { units, lengthWithUnit, lengthBoxText } from "./shared/units.ts";
 import { decimals, decimalsFromText, decimalsToText } from "./shared/numbers.ts";
 import { snapshotOf, logEntry } from "./interaction/snapshot.ts";
@@ -223,12 +224,27 @@ decimals.places = decimalsFromText(webStore.get(DECIMALS_KEY));
 const PRESET_KEY = "cad.preset"; // (the answer to the first-setup question, kept only so that it is asked once, `dec_first_setup_presets`: nothing reads it to decide how the app behaves)
 /**
  * The first visit's card asks the question, "Which CAD program do you know?": ON (`in_2705`: "6 yes switch it on"). It offers and never sets anything by itself: a preset is taken only by pressing one of
- * its choices, "Not now" and the cross leave every setting as it is, and it is not put to a person who has already chosen any of the settings a preset writes (`presetAsked`, below). "Start from a preset"
- * in Settings is the same choice at any later time.
+ * its choices, "Not now" and the cross leave every setting as it is, and it is not put to a person who has already chosen any of the settings a preset writes (`presetAsked`, below). The key binding
+ * families in Settings, Keyboard (`dec_key_binding_families`) are the same choice at any later time.
  */
 const PRESET_ON_FIRST_VISIT: boolean = true;
+/** The key binding families the person saved and the family last taken or saved (`dec_key_binding_families`, `in_2707`), kept with the browser as the other choices of the Settings page are. */
+const FAMILIES_KEY = "cad.keyFamilies";
+let keyFamilies = familiesFromText(webStore.get(FAMILIES_KEY), USUAL_KEYS);
+const keepFamilies = (saved: typeof keyFamilies.saved, preferred: string | null): void => { keyFamilies = { saved, preferred }; webStore.set(FAMILIES_KEY, familiesToText(saved, preferred, USUAL_KEYS)); };
 /**
- * A preset taken (`dec_first_setup_presets`, `in_2693`, `in_2694`), by the first visit's card or by "Start from a preset" in Settings: the ordinary settings its line of the table (`presets.ts`) names
+ * A key binding family taken in Settings: one of the app's own (Default, a CAD program) is its line of the presets' table, taken as a preset is; one the person saved sets the keys and nothing else.
+ */
+const takeFamily = (id: string): void => {
+  const built = BUILT_IN_FAMILIES.find((f) => f.id === id);
+  if (built) { applyPreset(built.preset); return; }
+  const keys = familyKeys(id, USUAL_KEYS, keyFamilies.saved);
+  if (!keys) return;
+  settings.input.keys = keys; webStore.set(KEYS_KEY, keysToText(keys, USUAL_KEYS));
+  keepFamilies(keyFamilies.saved, id);
+};
+/**
+ * A preset taken (`dec_first_setup_presets`, `in_2693`, `in_2694`), by the first visit's card or as a key binding family of the app's own in Settings (`dec_key_binding_families`): the ordinary settings its line of the table (`presets.ts`) names
  * are set and kept, each as its own row of the Settings page would, and nothing else is: which constraints are made by themselves, the detailed display, the middle button, the wheel, the keys.
  */
 const applyPreset = (id: PresetId): void => {
@@ -241,11 +257,12 @@ const applyPreset = (id: PresetId): void => {
   settings.input.wheelReversed = p.wheelReversed; webStore.set(WHEEL_KEY, p.wheelReversed ? "1" : "0");
   settings.input.keys = presetKeys(USUAL_KEYS, p); webStore.set(KEYS_KEY, keysToText(settings.input.keys, USUAL_KEYS));
   webStore.set(PRESET_KEY, id);
+  keepFamilies(keyFamilies.saved, familyOfPreset(id)); // (a preset taken is its key binding family taken, from the first visit's card as from Settings)
   dirty = true;
 };
 
 /** The settings page (`dec_settings_page`, `in_661`): each change is made and kept as it is made. */
-const settingsPage = createSettings(document.body, () => ({ units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys, usualKeys: USUAL_KEYS, keepHistory }), (c: Change) => {
+const settingsPage = createSettings(document.body, () => ({ units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory }), (c: Change) => {
   if (c.what === "units") { units.system = c.value; webStore.set(UNITS_KEY, c.value); }
   else if (c.what === "decimals") { decimals.places = c.value; webStore.set(DECIMALS_KEY, decimalsToText(c.value)); }
   else if (c.what === "outlines") { settings.theme.outlines = c.value; webStore.set(OUTLINE_KEY, c.value ? "1" : "0"); view.rebuild(); }
@@ -257,7 +274,10 @@ const settingsPage = createSettings(document.body, () => ({ units: units.system,
   else if (c.what === "panScale") { settings.input.trackpadPanScale = c.value; webStore.set(PAN_KEY, String(c.value)); }
   else if (c.what === "middleButton") { settings.input.middleButton = c.value; webStore.set(MIDDLE_KEY, c.value); }
   else if (c.what === "wheelReversed") { settings.input.wheelReversed = c.value; webStore.set(WHEEL_KEY, c.value ? "1" : "0"); }
-  else if (c.what === "preset") applyPreset(c.value);
+  else if (c.what === "family") takeFamily(c.id);
+  else if (c.what === "familySave") { if (familyNameProblem(c.name, keyFamilies.saved) === null) { const made = saveFamily(keyFamilies.saved, c.name, settings.input.keys); keepFamilies(made.saved, made.id); } }
+  else if (c.what === "familyRename") { if (familyNameProblem(c.name, keyFamilies.saved, c.id) === null) keepFamilies(renameFamily(keyFamilies.saved, c.id, c.name), keyFamilies.preferred); }
+  else if (c.what === "familyDelete") keepFamilies(deleteFamily(keyFamilies.saved, c.id), keyFamilies.preferred === c.id ? null : keyFamilies.preferred);
   else if (c.what === "spaceFly") { settings.input.spaceFly = c.value; webStore.set(SPACE_KEY, c.value); }
   else { settings.input.keys = c.value; webStore.set(KEYS_KEY, keysToText(c.value, USUAL_KEYS)); }
   dirty = true;
@@ -345,7 +365,7 @@ const learn = createLearn({
   storage: webStore,
   // the first-setup question stands before the guide's own, on the same card, until it has been answered once (`dec_first_setup_presets`, `in_2693`, `in_2694`)
   // Not asked of a person who has already chosen any of the settings a preset writes (their keys, a constraint switch, the detailed display, the middle button, the wheel): an answer would replace them, and
-  // "Start from a preset" in Settings, which says so, is there for them. And not asked at all while `PRESET_ON_FIRST_VISIT` is off.
+  // the key binding families in Settings, Keyboard, which say so and ask before changed keys are replaced, are there for them. And not asked at all while `PRESET_ON_FIRST_VISIT` is off.
   presetAsked: () => !PRESET_ON_FIRST_VISIT || [PRESET_KEY, KEYS_KEY, AUTO_KEY, DETAILED_KEY, MIDDLE_KEY, WHEEL_KEY].some((k) => webStore.get(k) !== null),
   preset: (id) => { applyPreset(id); const p = PRESETS.find((x) => x.id === id); say(id === "none" ? "The app starts with its own settings. Settings, in the ⋯ list, changes any of them" : `The app starts with settings close to ${p?.label}. Settings, in the ⋯ list, shows and changes each of them`); },
 });

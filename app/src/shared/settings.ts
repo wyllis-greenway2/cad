@@ -56,6 +56,7 @@ export const settings = {
     maxZoomFactorPerSecond: 5, // one gesture can never zoom faster than this
     pinchZoomPerWheel: 0.01, // a trackpad pinch (a wheel event with ctrl held) is more sensitive than a wheel notch
     scrollNotchMs: 160, // a scroll gesture keeps its kind while its events keep arriving within this
+    familyNameMax: 40, // the longest name of a key binding family the person saves, in letters (`dec_key_binding_families`, `in_2707`): it stands on a button of the Settings page
     keys: {
       // the usual CAD letters (`in_2661`): R rectangle, C circle, L line, E extrude, F fillet / chamfer, M move, D dimension (`in_2702`); rotate, scale and the views have no usual letter, so they have none until the person sets one in Settings
       undo: ["mod+z"], redo: ["mod+shift+z", "mod+y"],

@@ -84,7 +84,7 @@ export function chordOf(key: string, mods: Mods, code?: string): { ok: true; spe
 const NAMES: Record<string, string> = { escape: "Esc", delete: "Delete", backspace: "Backspace", " ": "Space", mod: "Ctrl" };
 /** A binding as it is read on the page: "mod+shift+z" is "Ctrl+Shift+Z". */
 export const specText = (spec: string): string => spec.split("+").map((p) => NAMES[p] ?? (p.length === 1 ? p.toUpperCase() : p[0]!.toUpperCase() + p.slice(1))).join("+");
-const norm = (spec: string): string => { const p = spec.toLowerCase().split("+"); const key = p[p.length - 1]!; return `${p.includes("mod") ? "mod+" : ""}${p.includes("shift") ? "shift+" : ""}${p.includes("alt") ? "alt+" : ""}${key}`; };
+export const norm = (spec: string): string => { const p = spec.toLowerCase().split("+"); const key = p[p.length - 1]!; return `${p.includes("mod") ? "mod+" : ""}${p.includes("shift") ? "shift+" : ""}${p.includes("alt") ? "alt+" : ""}${key}`; };
 
 /**
  * Which action already has this binding and would lose it to `except`, or null. The Game mode actions are a side of their own (`in_2702`, `keymap.ts`): a key may be one of them and one other action's, so only
