@@ -44,7 +44,7 @@ export type Intent =
   /** the pointer moved in game mode: the view turns about where the eye is, up / down / left / right */
   | { type: "swivel"; dx: number; dy: number }
   /** the arrow keys held, eased (`in_2697`, `in_2698`): the view turns by `right` and `up` radians (the right arrow and the up arrow are positive). `eye`: in game mode, the eye turns in place to look that way, as the mouse turns it there; else the view goes round what it looks at, as a press of an arrow did (`in_2672`) */
-  | { type: "turn"; right: number; up: number; eye: boolean }
+  | { type: "turn"; right: number; up: number; eye: boolean; /** the first of a held turn, from rest: what the view turns about is chosen here and kept until the next one (`in_2703`) */ start?: true }
   | { type: "zoom"; factor: number; x: number; y: number }
   | { type: "look"; plane: LookPlane }
   /** the bar's button while sketching: the view is kept square to the plane, or let go (`in_1385`) */

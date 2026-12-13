@@ -65,7 +65,11 @@ export const arrowsTurnView = (s: AppState): boolean => !s.op && !s.tool && !s.r
  */
 export function doTurn(s: AppState, i: Extract<Intent, { type: "turn" }>): AppState {
   if (i.eye) return { ...stop(s), cam: orbit(s.cam, -i.right, -i.up, position(s.cam)), menu: null, orthoDebt: 0 };
-  return arrowsTurnView(s) ? { ...s, cam: orbit(s.cam, i.right, i.up, undefined), orthoDebt: 0 } : s;
+  if (!arrowsTurnView(s)) return s;
+  // about the same point as a drag of the view (`in_2703`): the body in view when there are several, chosen when the turn begins and kept while the arrow is held, as the drag keeps it (`in_291`)
+  const pivot = (i.start ? undefined : s.turnPivot) ?? pivotOf(s.session, { from: position(s.cam), dir: basis(s.cam).forward });
+  const { turnPivot: _was, ...rest } = s;
+  return { ...rest, ...(pivot ? { turnPivot: pivot } : {}), cam: orbit(s.cam, i.right, i.up, pivot), orthoDebt: 0 };
 }
 export const doPan = (s: AppState, i: Extract<Intent, { type: "pan" }>, env: Env): AppState => ({ ...stop(s), cam: pan(s.cam, i.dx, i.dy, env.h), menu: null });
 
