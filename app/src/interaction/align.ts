@@ -12,7 +12,7 @@ import { nextId } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import type { Rigid } from "../operation/frames.ts";
 import { applyPoint, applyDir, compose, inverse, laterMotion } from "../operation/frames.ts";
-import { canonBody, bodyPart } from "../operation/mates.ts";
+import { canonBody, bodyPart, mateStatus } from "../operation/mates.ts";
 import { bodyOfPart } from "../operation/roundbody.ts";
 import type { AlignPart } from "../operation/alignparts.ts";
 import { alignPartOf, bodyBox, findPart, sharersOf } from "../operation/alignparts.ts";
@@ -32,7 +32,7 @@ function freeStepId(scene: Scene): string {
 }
 
 /** The two parts, the row and the motion of an alignment, or why it cannot be. */
-function resolve(scene: Scene, rowId: string, mover: Ref, target: Ref, gap: number | null, plain = false): { a: AlignPart & { body: Ref }; b: AlignPart; row: AlignRow; rigid: Rigid } | { why: string } {
+function resolve(scene: Scene, rowId: string, mover: Ref, target: Ref, gap: number | null, plain = false, held: readonly Aligned[] = []): { a: AlignPart & { body: Ref }; b: AlignPart; row: AlignRow; rigid: Rigid } | { why: string } {
   const [a, b] = [alignPartOf(scene, mover), alignPartOf(scene, target)];
   if (!a || !b) return { why: "choose a corner, a straight edge, a round face or a flat face of a body, then one of another body (or a plane, an axis or the origin of the world)" };
   const body = a.body;
@@ -47,7 +47,21 @@ function resolve(scene: Scene, rowId: string, mover: Ref, target: Ref, gap: numb
   // left two cubes with their faces in one plane and 15 mm apart along it (`in_2691`, question 20 a, `dec_body_alignment`; `in_2689`, `print-align-touching-leaves-diagonal`, `multi-touching-flips-twists-and-floats`).
   // Only here: a drag's helper and the lock (the flush mate) read the table's row, so a body that touches still slides in that plane. Not onto a plane of the world, which has no middle to come over, and not for
   // the gap typed afterwards (`plain`), which only sets how far apart the two faces are and leaves the body where it was slid to.
-  const over: Vec3 = row.id === "touching" && b.body && !plain ? scale(across(sub(applyPoint(rigid, a.at), b.at), b.kind === "plane" ? b.normal : [0, 0, 1]), -1) : [0, 0, 0];
+  let over: Vec3 = row.id === "touching" && b.body && !plain ? scale(across(sub(applyPoint(rigid, a.at), b.at), b.kind === "plane" ? b.normal : [0, 0, 1]), -1) : [0, 0, 0];
+  if (length(over) > 1e-9) {
+    // (only along what the other alignments held for this body leave free, section 4 rule 1: "the body only slides in that plane, by a drag or by the next bubble". A box set touching the floor and then a wall was
+    // slid up the wall to its middle, off the floor, and the floor's alignment was forgotten without a word. And not at all for a body a standing mate holds: the mate is not to be moved across. Review of `in_2689`.)
+    const canon = canonBody(scene, body);
+    const room = heldRoom(scene, held.filter((e) => !(e.row === row.id && e.a.ref === a.ref && e.b.ref === b.ref)), [body]);
+    if (mateStatus(scene).some((m) => m.standing && m.state !== "lost" && (m.mover?.body === canon || m.other?.body === canon))) over = [0, 0, 0];
+    else if (room) {
+      const n = b.kind === "plane" ? normalize(b.normal) : ([0, 0, 1] as Vec3);
+      const p = room.reduce<Vec3>((sum, x) => add(sum, scale(x, dot(n, x))), [0, 0, 0]), size = length(p);
+      const left = size > 1e-6 ? without(room, scale(p, 1 / size)) : room; // (and still in the plane of the face it goes to)
+      const o = over;
+      over = left.reduce<Vec3>((sum, x) => add(sum, scale(x, dot(o, x))), [0, 0, 0]);
+    }
+  }
   return { a: { ...a, body }, b, row, rigid: length(over) > 1e-9 ? { ...rigid, shift: add(rigid.shift, over) } : rigid };
 }
 
@@ -62,8 +76,8 @@ export function alignPair(scene: Scene, selection: readonly Ref[]): [Ref, Ref] |
 }
 
 /** Where an alignment would put the mover's body (for its ghost, before it is made), or null when it cannot be. */
-export function alignPose(scene: Scene, rowId: string, mover: Ref, target: Ref, gap?: number): Rigid | null {
-  const r = resolve(scene, rowId, mover, target, gap ?? null);
+export function alignPose(scene: Scene, rowId: string, mover: Ref, target: Ref, gap?: number, held: readonly Aligned[] = []): Rigid | null {
+  const r = resolve(scene, rowId, mover, target, gap ?? null, false, held);
   return "why" in r ? null : r.rigid;
 }
 
@@ -71,8 +85,8 @@ export function alignPose(scene: Scene, rowId: string, mover: Ref, target: Ref, 
  * The command that makes a row of the table true between two parts by moving the first one's body (turns about a point of that part, then a move; the body's sketches carried; one batch), or why not.
  * `gap`: the number of a row that takes one (the gap of faces that touch, the distance of parallel ones); none: touching, or only turned. Nothing is recorded: the body is placed, not held.
  */
-export function alignCommand(scene: Scene, rowId: string, mover: Ref, target: Ref, gap?: number, ignoreHard = false, plain = false): { command: Command } | { why: string; into?: Ref[] } {
-  const r = resolve(scene, rowId, mover, target, gap ?? null, plain);
+export function alignCommand(scene: Scene, rowId: string, mover: Ref, target: Ref, gap?: number, ignoreHard = false, plain = false, /** the alignments held (`Aligned`): *Touching* slides the body over the face only along what they leave free */ held: readonly Aligned[] = []): { command: Command } | { why: string; into?: Ref[] } {
+  const r = resolve(scene, rowId, mover, target, gap ?? null, plain, held);
   if ("why" in r) return r;
   const { a, b, row, rigid } = r;
   const part = bodyPart(scene, a.body);
@@ -194,7 +208,7 @@ const noWorse = (after: Aligned, before: Aligned): boolean => offOf(after) <= Ma
  * with it (a body that touches and is then centred still touches), and this one, its moving part where the move puts it. Null when the alignment cannot be made.
  */
 export function alignedAfter(scene: Scene, held: readonly Aligned[], rowId: string, mover: Ref, target: Ref, gap?: number, plain = false): Aligned[] | null {
-  const r = resolve(scene, rowId, mover, target, gap ?? null, plain);
+  const r = resolve(scene, rowId, mover, target, gap ?? null, plain, held);
   if ("why" in r) return null;
   const body = canonBody(scene, r.a.body);
   const made: Aligned = { row: r.row.id, mover: body, target: r.b.body ? canonBody(scene, r.b.body) : r.b.ref, gap: r.row.hasGap ? gap ?? 0 : 0, a: carried(r.a, r.rigid), b: r.b, picked: true };

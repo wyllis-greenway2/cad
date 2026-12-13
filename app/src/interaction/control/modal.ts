@@ -6,7 +6,7 @@ import type { Command } from "../../operation/commands.ts";
 import type { Intent } from "../../shared/input.ts";
 import { takeBackLast, scene as sceneOf, selection as selectionOf, run, undoUser, redoUser, clearSelection, goToCursor } from "../session.ts";
 import type { Session } from "../session.ts";
-import { nearCommand, recentCommand, lockCommand, lockAllCommand, lockId, LOCK_ALL, OFFER_ALL } from "../suggest.ts";
+import { nearCommand, recentCommand, lockCommand, lockAllCommand, lockId, lockMate, LOCK_ALL, OFFER_ALL } from "../suggest.ts";
 import { actionsFor, measureAction, refusal } from "../actions.ts";
 import { alignCommand, alignBodiesCommand, alignPair, alignedAfter } from "../align.ts";
 import { ALIGN_ROWS, rowName } from "../../operation/aligntable.ts";
@@ -44,8 +44,8 @@ import { planeAcrossCurve, planeTouchingFace } from "../curveplane.ts";
 import { sketchOfEdge } from "../../operation/edgesource.ts";
 import { position, sideOf, viewAxes, nearTolMm, basis, homeCamera } from "../camera.ts";
 import { seenIn } from "../picking.ts";
-import { putMatesBack, setMateValue } from "../mate.ts";
-import { mateStatus } from "../../operation/mates.ts";
+import { putMatesBack, setMateValue, mateCommand } from "../mate.ts";
+import { mateStatus, canonBody } from "../../operation/mates.ts";
 import { moveOffset } from "../gizmo.ts";
 import { normalOfPlane, roundOf } from "../../operation/part.ts";
 import type { Plane } from "../../operation/part.ts";
@@ -183,7 +183,9 @@ function beginOp(s0: AppState, kind: OpKind, now = 0, over: Ref | null = null): 
   if (!r.ok && kind === "extrude") { const pp = startOp(sceneOf(s.session), selectionOf(s.session), "pushpull", viewAxes(s.cam)); if (pp.ok) r = pp; } // (E on a flat face of a body pushes or pulls it, as in other CAD programs, `in_2661`)
   // what it needs is not selected: it waits for what is clicked next, and says what that is (`in_464`)
   if (!r.ok) return { ...s, picking: s.repeat ? null : { kind, why: r.why }, session: { ...s.session, message: s.repeat ? r.why : /^select/i.test(r.why) ? leaveHint(r.why) : "Click it now (Esc to leave)" }, menu: null };
-  const started: AppState = { ...s, picking: null, op: withPose(s, r.op), tool: null, menu: null, session: { ...s.session, message: r.op.kind === "revolve" ? `${r.op.revBeside ? "turning about a line beside the figure, out of its plane" : "turning about the longest straight line"}: click another line, a point or a face to move the orb there, or click the orb to turn it any way` : null } };
+  // (Move on one face of a body moves the whole body, `in_2691` question 16 a: said, with how the part is still reshaped by a move, until the owner has said where the reshaping by one face goes, `dec_direct_shape_editing`)
+  const oneFace = ((sel0) => { const p = sel0.length === 1 ? sceneOf(s.session).parts[sel0[0]!] : undefined; return r.ok && r.op.kind === "move" && r.op.target === "body" && p?.kind === "plane" && p.origin === "body" && !p.section; })(selectionOf(s.session));
+  const started: AppState = { ...s, picking: null, op: withPose(s, r.op), tool: null, menu: null, session: { ...s.session, message: r.op.kind === "revolve" ? `${r.op.revBeside ? "turning about a line beside the figure, out of its plane" : "turning about the longest straight line"}: click another line, a point or a face to move the orb there, or click the orb to turn it any way` : oneFace ? "Move with one face selected moves the whole body. To reshape the part by a move, select two or more faces, an edge or a corner first" : null } };
   if (kind === "offsetplane" && r.op.normal) return viewOffsetPlane(started, r.op.normal, now);
   return IS_SKETCH_OP[kind] ? facePlane(started, over, now) : started;
 }
@@ -450,9 +452,13 @@ function typedGap(s: AppState, key: string): AppState | null {
     const n = typedLength(had);
     if (n === null) return { ...s, session: { ...s.session, message: `"${had}" is not a number yet: finish the sum or take the last sign away` } };
     const sc = sceneOf(s.session);
-    const made = alignCommand(sc, e.row, e.a.ref, e.b.ref, n, false, true);
+    // (at the second stage, its padlock clicked: the number is the lock's own, the mate made again that far apart. A plain move of the body was solved against the mate, which holds the faces together, and was
+    // refused with "Delete constraint to proceed", review of `in_2689`. A mate's gap is not below 0, as on its own bubble, `setMateValue`.)
+    const lock = lockMate(sc, e), m = lock ? mateStatus(sc).find((x) => x.id === lock) : undefined;
+    if (m?.mover && m.other && n < 0) return { ...s, session: { ...s.session, message: `"${label}" is locked: its gap is 0 or more (delete the lock to put the faces past each other)` } };
+    const made = m?.mover && m.other ? mateCommand(sc, m.mode, m.mover.ref, m.other.ref, n, m.id, true, !!m.standing, false, [m.mover.body, m.other.body]) : alignCommand(sc, e.row, e.a.ref, e.b.ref, n, false, true);
     if ("why" in made) return { ...s, alignGap: undefined, session: { ...s.session, message: made.why } };
-    const held = alignedAfter(sc, s.aligned, e.row, e.a.ref, e.b.ref, n, true);
+    const held = m?.mover && canonBody(sc, m.mover.body) !== e.mover ? null : alignedAfter(sc, s.aligned, e.row, e.a.ref, e.b.ref, n, true); // (the mate may move the other body of the two: what is held is then found again where the bodies stand)
     const done = run(s.session, made.command);
     if (done.history === s.session.history) return { ...s, alignGap: undefined, session: done };
     return { ...withSession(s, done.message ? done : { ...done, message: `${label}: ${lengthText(n)} ${unitName("mm")} apart` }), alignGap: undefined, menu: null, ...(held ? { aligned: held } : {}) };
@@ -578,7 +584,8 @@ function typedKey(s: AppState, key: string): AppState {
   if (s.op && s.op.kind === "move" && s.op.target === "body" && key === "Tab" && !s.repeat) {
     // Tab goes to the next of X, Y and Z: what was typed for this one is kept, and the step moves the body by all three (`bodies-09`)
     const folded = foldMove(s.op.free ? s.op : { ...s.op, free: [0, 0, 0] }); // (the first Tab too: with no vector yet the number typed was not folded and was lost, `in_2689`, `f360-move-arrows-no-xyz-fields`)
-    return { ...s, handleSel: null, op: { ...folded, axis: (((folded.axis + 1) % 3) as 0 | 1 | 2), value: null, typed: "", typedBase: undefined, free: folded.free ?? [0, 0, 0] } };
+    // (the one arrow held is let go with it: `arrowAxis` falls back to it, so the number typed after Tab went back to the arrow Tab had left and overwrote what was typed there, review of `in_2689`, `print-move-field-reads-zero`)
+    return { ...s, handleSel: null, ...(s.lockAxes.length === 1 ? { lockAxes: [] } : {}), op: { ...folded, axis: (((folded.axis + 1) % 3) as 0 | 1 | 2), value: null, typed: "", typedBase: undefined, free: folded.free ?? [0, 0, 0] } };
   }
   if (s.op) {
     if (key === "Enter" && s.op.typed !== "" && (lengthOp(s.op) ? typedLength(s.op.typed) : typedNumber(s.op.typed)) === null) return { ...s, session: { ...s.session, message: notYet(s.op.typed) } }; // (an unfinished sum is said, not dropped, `in_2578`)
@@ -1062,7 +1069,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id.startsWith("align:")) { // the first stage: a row of the table of alignments made true for what is selected, as move and turn steps; nothing is kept (`dec_body_alignment`, `in_2662`). What was applied is remembered while the body stays selected, for its padlock
     const sc = sceneOf(s.session), sel = selectionOf(s.session), pair = alignPair(sc, sel);
     const held = pair && !sel.every((r) => sc.parts[r]?.kind === "body") ? alignedAfter(sc, s.aligned, id.slice(6), pair[0], pair[1]) : null;
-    const done = run(s.session, alignSelected(sc, sel, id.slice(6)));
+    const done = run(s.session, alignSelected(sc, sel, id.slice(6), s.aligned));
     return { ...withSession(s, done), menu: null, ...(held && done.history !== s.session.history ? { aligned: held } : {}) };
   }
   const acts = actionsFor(sceneOf(s.session), selectionOf(s.session));
@@ -1094,13 +1101,13 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
  * of the world always what it moves to. The two halves of one rim count as one part. What cannot be made is a refusal that says why; when hard bodies stopped it, their hardness can be taken away and it is made
  * as asked, as for a mate (`inv_constraint_uniformity`).
  */
-function alignSelected(sc: ReturnType<typeof sceneOf>, sel0: readonly Ref[], row: string): Command {
+function alignSelected(sc: ReturnType<typeof sceneOf>, sel0: readonly Ref[], row: string, held: AppState["aligned"] = []): Command {
   const made = (r: { command: Command } | { why: string; into?: Ref[] }, again: () => { command: Command } | { why: string }): Command => ("command" in r ? r.command : refusal(sc, r, again));
   if (sel0.length && sel0.every((r) => sc.parts[r]?.kind === "body")) return made(alignBodiesCommand(sc, row, sel0), () => alignBodiesCommand(sc, row, sel0, true));
   const pair = alignPair(sc, sel0);
   if (!pair) return { type: "refuse", why: "select a part of the body that moves, then (with Shift) a part of what it goes to" };
   const [mover, target] = pair;
-  return made(alignCommand(sc, row, mover, target), () => alignCommand(sc, row, mover, target, undefined, true));
+  return made(alignCommand(sc, row, mover, target, undefined, false, false, held), () => alignCommand(sc, row, mover, target, undefined, true, false, held));
 }
 /**
  * A mate of two bodies moves the first face selected to the second (`in_229`). When that is refused because the first body is held where it is, the same mate is tried the other way round, the second body moving to the first,

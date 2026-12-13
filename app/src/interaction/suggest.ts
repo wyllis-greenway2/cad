@@ -668,6 +668,19 @@ export function lockAllCommand(scene: Scene, held: readonly Aligned[]): Command 
   }
   return made.length ? { type: "batch", commands: made } : null;
 }
+/**
+ * The mate that keeps an alignment of two flat faces whose lock was made (its padlock clicked: the flush or the parallel mate between those two faces, found as `mateMade` finds it), or null when it is not locked.
+ * A number typed for the alignment's gap is then the mate's own number (`dec_body_alignment` section 4 rule 6, "at either stage"; `control/modal.ts` `typedGap`).
+ */
+export function lockMate(scene: Scene, e: Aligned): string | null {
+  const kind = lockKind(e.row, e.a, e.b);
+  const mode = kind && kind !== "mate:level" ? (kind.slice(5) as MateMode) : null;
+  if (!mode || isPartMode(mode)) return null;
+  const [f, g] = [featureOf(scene, e.a.ref, mode, 0), featureOf(scene, e.b.ref, mode, 1)];
+  const [a, b] = f && g && !f.bodyId && g.bodyId ? [g, f] : [f, g];
+  const id = a && b ? existingMate(scene, mode, a.body, b.body, [a, b]) : null;
+  return id && mateStatus(scene).some((m) => m.id === id && m.mode === mode && m.state === "ok" && !!m.mover && !!m.other) ? id : null;
+}
 /** The command of one of `lockOffers`: the mate, made where the faces stand (it moves nothing: they were aligned), or null if it no longer applies. */
 export const lockCommand = (scene: Scene, e: Aligned): Command | null => lockAction(scene, e)?.run() ?? null;
 

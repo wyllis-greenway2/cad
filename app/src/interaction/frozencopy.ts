@@ -54,7 +54,9 @@ export async function frozenCopy(s: Session, kernel: Kernel, ids: string[], shif
   const done = run(s, { type: "addStep", step: { id, type: "import", parts: [], params } });
   if (sceneOf(done).steps.length === scene.steps.length) return { ok: false, error: done.message ?? "the copy could not be made" };
   const fresh = Object.values(sceneOf(done).parts).filter((p) => p.kind === "body" && !before.has(p.ref)).map((p) => p.ref);
-  return { ok: true, session: done, fresh, expected: [`b/x_${id}/o` as Ref], count: 1 };
+  // (one name for each body copied, as the kernel names the bodies of one step, `x_<id>`, `x_<id>.1`, ... (`bodies.mjs`): with two bodies copied only the first was selected and kept as what is copied, so the next
+  // paste pasted one, review of `in_2689`, `multi-paste-works-once`)
+  return { ok: true, session: done, fresh, expected: ids.map((_, k) => (k ? `b/x_${id}.${k}/o` : `b/x_${id}/o`) as Ref), count: 1 };
 }
 
 const FRAME = ["f0x", "f0y", "f0z", "f1x", "f1y", "f1z", "f2x", "f2y", "f2z"];

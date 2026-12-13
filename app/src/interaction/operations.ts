@@ -26,7 +26,7 @@ import { planetaryOfGear } from "../operation/planetary.ts";
 import type { GearRecord } from "../operation/gearscene.ts";
 import type { Scene } from "../operation/scene.ts";
 import { surfaceTriangles } from "./surfaces.ts";
-import { lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs } from "../operation/scene.ts";
+import { lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs, usesFigures } from "../operation/scene.ts";
 import { materializeFigures, materializedSteps } from "../operation/materialize.ts";
 import { rimRanks, edgeSignatures } from "../operation/rims.ts";
 import { roundCapabilities } from "../operation/roundcaps.ts";
@@ -374,7 +374,9 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
   // (not once the body has been moved or turned since it was made, by Move or by an alignment, or is held by a mate: a body's move leaves its sketch where it was drawn, so the arrows stood at the circle, where the
   // body used to be, and the mates did not hold a drag of them, `in_2689`, `multi-move-handle-at-pre-align-place`, `multi-locked-drag-previews-free-and-adds-step`. The wall is then moved by its own surface, or the body, below.)
   const stands = kind === "move" && selection.length === 1 ? standingOf(scene, selection[0]!) : null; // (a turn of a hole's wall is still a turn of its circle, which tilts the hole)
-  const behind = (kind === "move" || kind === "rotate") && !stands?.moved && !stands?.mated ? figureBehindFace(scene, selection) : null;
+  // (told for the wall's own figure, not for the body's whole history: a hole cut after the body was moved has its circle where the hole is, and is still moved by its circle, review of `in_2689`)
+  const made = (kind === "move" || kind === "rotate") && !stands?.mated ? figureBehindFace(scene, selection) : null;
+  const behind = made && !(stands && leftBehind(scene, made, selection[0]!, stands.moved)) ? made : null;
   if (behind) {
     const r = startOpBare(scene, behind, kind, view);
     // a hole is moved along its own axis to begin with (that is the move that takes it through the part): the world axis its circle's plane faces along, if it is one
@@ -949,6 +951,21 @@ function standingOf(scene: Scene, ref: Ref): { moved: boolean; mated: boolean } 
   const canon = canonBody(scene, body);
   const mated = mateStatus(scene).some((x) => x.standing && x.state !== "lost" && (x.mover?.body === canon || x.other?.body === canon));
   return { moved, mated };
+}
+/**
+ * Whether the figure behind a wall of a body (the circle of a hole or a post) is no longer where the wall is: the body has been moved or turned since the step that used the figure, and the figure was not carried
+ * (only what is drawn on a face of the body goes with it, `carrySketches`). `whole`: the answer for the body's whole history, taken when the figure's step is not found.
+ */
+function leftBehind(scene: Scene, figure: readonly Ref[], wall: Ref, whole: boolean): boolean {
+  const id = (scene.parts[objectOf(scene, wall)] as { id?: string } | undefined)?.id;
+  const first = scene.parts[figure[0]!];
+  const pl = first?.plane ? (scene.parts[first.plane] as { onBody?: boolean; body?: string } | undefined) : undefined;
+  if (!id || !first) return whole;
+  if (pl?.onBody === true && pl.body === id) return false; // (drawn on a face of this body: it has gone with every move of it)
+  const centre = first.kind === "circle" ? first.center : undefined;
+  const made = scene.steps.flatMap((st, i) => (usesFigures(st) && figureRefs(st).some((r) => { const q = scene.parts[r]; return figure.includes(r) || (!!centre && q?.kind === "line" && !!q.derived && q.center === centre); }) ? [i] : []));
+  if (!made.length) return whole;
+  return made.some((i) => { const m = laterMotion(scene.steps, i, (b) => b === id); return m.shift.some((v) => Math.abs(v) > 1e-9) || m.turn.some((v, k) => Math.abs(v - (k % 4 === 0 ? 1 : 0)) > 1e-9); });
 }
 function wholeWall(p: Part, scene?: Scene): Curved | null {
   if (p.kind !== "plane" || p.origin !== "body") return null;

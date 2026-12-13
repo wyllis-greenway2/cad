@@ -93,7 +93,7 @@ The Constraints ring stays as it is: a mate made and kept in one go.
 - **The history** says "Align: touching" on each step of an alignment; the steps are not folded into one row (one undo all the same).
 
 **Not built, or built otherwise than written above:**
-- A typed number as the gap of the alignment just applied (rule 6): with nothing open a digit already opens Push / Pull or Move for the selection; which of the two a digit means is the human's to say.
+- A typed number as the gap of the alignment just applied (rule 6): **built in the walkthrough mends (`in_2689`), not yet put to the human.** With nothing open a digit also opens Push / Pull or Move for the selection, and which of the two a digit means is the human's to say. As built the gap wins while the two parts of the alignment applied last (a row that takes a number: *Touching*, *Parallel*) are still the whole selection: the number is shown in the bar, Enter sets it, Esc gives it up. At stage 1 it is a move of the body; at stage 2 (the padlock clicked) it is the mate's own number, 0 or more (`control/modal.ts` `typedGap`). To ask: whether the gap is to win over Push / Pull of the two faces there.
 - A typed move that would undo a held alignment is refused, not projected; a turn is not projected (its ring is hidden or free).
 - *Level along X, Y, Z* is along the world's axes, not the target part's own directions for a turned body.
 - No lock for *level along*, *middle to middle* (edges), *parallel to it*, nor between a straight edge and a round face's axis; no lock for the whole-body rows.
@@ -109,9 +109,9 @@ The Constraints ring stays as it is: a mate made and kept in one go.
 - **`dec_body_placement`** (accepted, written for `next/`): one `place` step that solves the poses. Here an alignment that is only applied is move and turn steps, as `app/` makes a mate today; whether the locked ones become a `place` step in `app/` is not decided here.
 - **Not decided:** the names of the rows, which two or three are shown first for each pair, a key for *Align*, whether the mover is the first or the second part chosen (the ghost is what shows a wrong guess), touch.
 
-## *Touching* also brings the body over the target face (`in_2691`; question 20 of `docs/reviews/migrant_walkthrough_2026-12-12_questions.md`, "20 a"; not built yet)
+## *Touching* also brings the body over the target face (`in_2691`; question 20 of `docs/reviews/migrant_walkthrough_2026-12-12_questions.md`, "20 a"; built in the walkthrough mends, `in_2689`)
 
-As built *Touching* brings the face into the plane of the target face only (`operation/aligntable.ts`: a turn and a move along the normal), which left two cubes with their faces in one plane and 15 mm apart along it (`print-align-touching-leaves-diagonal`). Decided: *Touching* also moves the body over the target face, so that the two faces meet. Keeping the motion and renaming the row was the other option and was not taken. Not said in the answer: where over the face the body comes to rest.
+As built *Touching* brings the face into the plane of the target face only (`operation/aligntable.ts`: a turn and a move along the normal), which left two cubes with their faces in one plane and 15 mm apart along it (`print-align-touching-leaves-diagonal`). Decided: *Touching* also moves the body over the target face, so that the two faces meet. Keeping the motion and renaming the row was the other option and was not taken. Not said in the answer: where over the face the body comes to rest. As built (`interaction/align.ts` `resolve`): the middle of the face over the middle of the target face, by a bubble or the Align tool only (a drag's snap and the lock still read the table's row); only along what the other alignments held for that body leave free (rule 1: a box touching the floor and then set touching a wall stays on the floor), and not at all for a body that a standing mate holds.
 
 ## Rationale
 
