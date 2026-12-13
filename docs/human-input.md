@@ -10864,3 +10864,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes build the title block grid as written
 
 (answers the AI's question after `in_2741`: "Want me to build it as written?", about `dec_title_block_grid`)
+
+## in_2743 — 2026-12-13 — directive
+
+> Okay why isn't there a tool icon following the cursor just like in 3d mode when you have a tool? Also the notes are not editable, when you click on notes again you should be able to type into them
+
+(on the branch `claude/exciting-ptolemy-work`, now pushed at the owner's request so he can fetch it)

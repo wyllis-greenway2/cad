@@ -2024,7 +2024,7 @@ function frame(now: number) {
       else if (!ringAnchor && (tilt[0] !== 0 || tilt[1] !== 0)) tilt = [0, 0];
     }
     { const pg = host.getBoundingClientRect(); crosshair.update(recognizer.game && document.pointerLockElement !== null, { x: pg.left + pg.width / 2, y: pg.top + pg.height / 2 }); }
-    toolCursor.update(f.tool ? f.tool.kind : null);
+    toolCursor.update(dctx.open ? drawingToolFrame().kind : f.tool ? f.tool.kind : null); // (a sheet has its tool at the pointer too: Measure at rest, Note once picked, `in_2743`)
     const project = projector(state.cam, size.w, size.h).project;
     // what comes before the constraint bubbles: the ring, and the number bubbles (and the helper bubble, the suggestions and the hint icons), as they stood on the last frame
     // the pull arrows of the value bubbles are kept clear too, in small steps along each (`in_2132`): a bubble no longer stands on the arrow that is being pulled

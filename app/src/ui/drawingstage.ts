@@ -132,7 +132,8 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     const id = el.getAttribute("data-field")!;
     openEditor(el.getBoundingClientRect(), el.getAttribute("data-raw") ?? "", el.getAttribute("data-hint") ?? "", (text) => { if (text !== null) h.field(id, text); });
   };
-  let drag: { kind: "grid"; handle: string; from: [number, number] } | { kind: "dim"; id: string; moved: boolean } | { kind: "pan"; x: number; y: number; box: NonNullable<typeof box> } | { kind: "view"; id: string; family: string[]; from: [number, number]; moved: boolean; slide?: [number, number]; by: number } | null = null;
+  let drag: { kind: "grid"; handle: string; from: [number, number] } | { kind: "dim"; id: string; moved: boolean; /** it was the one selected already: a click without a drag types into it (a note) */ again: boolean } | { kind: "pan"; x: number; y: number; box: NonNullable<typeof box> } | { kind: "view"; id: string; family: string[]; from: [number, number]; moved: boolean; slide?: [number, number]; by: number } | null = null;
+  let pickedDim: string | null = null; // (the mark that was selected by the last press: pressed again without a drag, a note is typed into, `in_2743`)
   let downEl: Element | null = null; // (what the last press was on: a press on the sheet captures the pointer, which makes the double click that follows land on the sheet's root, so its target says nothing, `in_2741`)
   root.addEventListener("pointerdown", (e) => {
     e.stopPropagation();
@@ -143,7 +144,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     const p = at(e);
     const dimId = (e.target as Element).closest("[data-dim]")?.getAttribute("data-dim") ?? null;
     if (toolOn && p && e.button === 0 && h.tool(p, e.shiftKey, dimId)) return;
-    if (e.button === 0 && dimId) { root.setPointerCapture(e.pointerId); h.pickDim(dimId); drag = { kind: "dim", id: dimId, moved: false }; return; }
+    if (e.button === 0 && dimId) { root.setPointerCapture(e.pointerId); h.pickDim(dimId); drag = { kind: "dim", id: dimId, moved: false, again: pickedDim === dimId }; pickedDim = dimId; return; }
     const split = e.button === 0 ? (e.target as Element).closest("[data-split], [data-move]") : null;
     if (split && p) { root.setPointerCapture(e.pointerId); drag = { kind: "grid", handle: split.getAttribute("data-split") ?? "move", from: p }; return; }
     const cellId = e.button === 0 ? (e.target as Element).closest("[data-cell]")?.getAttribute("data-cell") : null;
@@ -160,7 +161,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       h.select(whole ? r.id : id);
       if (p) drag = !whole && r.slide ? { kind: "view", id, family: r.slide.family, from: p, moved: false, slide: r.slide.axis, by: 0 } : { kind: "view", id: r.id, family: [r.id, ...r.family], from: p, moved: false, by: 0 };
     } else if (box) {
-      if (e.button === 0) { grabbed = null; h.select(null); h.pickDim(null); }
+      if (e.button === 0) { grabbed = null; pickedDim = null; h.select(null); h.pickDim(null); }
       drag = { kind: "pan", x: e.clientX, y: e.clientY, box: { ...box } };
     }
   });
@@ -187,7 +188,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     const was = drag;
     drag = null;
     if (was?.kind === "grid") { const q = at(e); if (q) h.gridDrag(was.handle, q[0] - was.from[0], q[1] - was.from[1], true); else h.gridDrag(was.handle, 0, 0, true); return; }
-    if (was?.kind === "dim") { const q = at(e); if (q && was.moved) h.dropDim(was.id, q); return; }
+    if (was?.kind === "dim") { const q = at(e); if (q && was.moved) h.dropDim(was.id, q); else if (!was.moved && was.again) h.editMark(was.id); return; }
     if (!was || was.kind !== "view" || !was.moved) return;
     if (was.slide) { h.slide(was.id, was.by); return; }
     const p = at(e);
