@@ -226,7 +226,7 @@ function countersunkSteps(size: FastenerSize, length: number): PartSteps {
   let hex: Ref[] = [];
   return [
     (s) => { const r = drawChain(s, side, countersunkProfile(size, length).map(([x, z]) => [x, 0, z] as [number, number, number]), true); outline = r.lines; return r.command; },
-    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "revolve", parts: outline, params: { ...figureParams([{ outer: outline, holes: [] }]), angle: 360, advance: 0, ax: 0, ay: 0, az: 0, dx: 0, dy: 0, dz: 1 } } }),
+    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "revolve", parts: outline, params: { ...figureParams([{ outer: outline, holes: [] }]), angle: 360, advance: 0, ax: 0, ay: 0, az: 0, dx: 0, dy: 0, dz: 1, ...screwRecord("countersunk", size, length, 0) } } }),
     (s) => { const r = drawChain(s, ground, hexagon(d.socket.acrossFlats).map(([x, y]) => [x, y, 0] as [number, number, number]), true); hex = r.lines; return r.command; },
     (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "extrude", parts: hex, params: { depth: -d.socket.depthMin, mode: "cut", ...figureParams([{ outer: hex, holes: [] }]) } } }),
   ];
@@ -235,6 +235,45 @@ export function makeCountersunk(size: string, length: number): Result<PartSteps>
   if (!isFastenerSize(size)) return err(`${size} is not a size this family has`);
   const bad = lengthProblem(size, length);
   return bad ? err(bad) : ok(countersunkSteps(size, length));
+}
+
+// ---- what a screw and a hole keep of themselves, so that a screw can be put into a hole later (`dec_feature_assembly_aids`, `in_2703` F15, `in_2704`) ----
+/**
+ * A screw as the step that made its body says it: its family, size and length, where its axis ran when it was made (a point on it and the direction from the shank to the head) and its seat: the point of the axis
+ * that sits on the hole (the top of a countersunk head, which is flush with the face; the under side of a socket head, which sits on the face or on the floor of its counterbore).
+ */
+export interface ScrewRecord { family: "countersunk" | "socketHead"; size: FastenerSize; length: number; at: Vec3; dir: Vec3; seat: Vec3 }
+/** A hole of the Fastener tool as the step that cut it says it: its type and size, where its axis was when it was cut (the point on the face and the direction out of the body) and how far under the face a screw's seat sits in it. */
+export interface HoleRecord { kind: ReceiverKind; size: FastenerSize; at: Vec3; dir: Vec3; seat: number; /** the hole was cut before its seat was kept and its sizes were typed: how deep its counterbore is cannot be told */ unknownSeat?: true }
+/** The numbers the revolve of a screw keeps beside its axis: `fseat` is how far along the axis' direction from its point the seat is. */
+const screwRecord = (family: "countersunk" | "socketHead", size: FastenerSize, length: number, seat: number): Record<string, number | string> => ({ fastener: family, fsize: size, flen: length, fseat: seat });
+/** The same for the revolve that cuts a hole: `hseat` is how far under the face the seat of its screw is (the floor of a counterbore; 0 elsewhere). */
+const holeRecord = (kind: ReceiverKind, size: FastenerSize, seat: number): Record<string, number | string> => ({ hole: kind, hsize: size, hseat: seat });
+const axisOfStep = (p: Record<string, number | string>): { at: Vec3; dir: Vec3 } | null => {
+  const at: Vec3 = [Number(p.ax), Number(p.ay), Number(p.az)], d: Vec3 = [Number(p.dx), Number(p.dy), Number(p.dz)];
+  const l = Math.hypot(d[0], d[1], d[2]);
+  return [...at, ...d].every((x) => Number.isFinite(x)) && l > 1e-9 ? { at, dir: [d[0] / l, d[1] / l, d[2] / l] } : null;
+};
+/** The screw a step made, as it stood when it was made; null for a step that made none, and for a screw made before this was kept (it has no record: it is not told from any other turned body). */
+export function screwOfStep(st: { type: string; params: Record<string, number | string> }): ScrewRecord | null {
+  const p = st.params, axis = st.type === "revolve" ? axisOfStep(p) : null;
+  if (!axis || (p.fastener !== "countersunk" && p.fastener !== "socketHead") || typeof p.fsize !== "string" || !isFastenerSize(p.fsize)) return null;
+  const seat = Number(p.fseat ?? 0), length = Number(p.flen ?? 0);
+  if (!Number.isFinite(seat) || !Number.isFinite(length)) return null;
+  return { family: p.fastener, size: p.fsize, length, at: axis.at, dir: axis.dir, seat: along(axis.at, axis.dir, seat) as Vec3 };
+}
+/**
+ * The hole of the Fastener tool a step cut, as it stood when it was cut; null for any other step. A hole cut before its record was kept is known by its name in History ("Clearance hole M4"): its seat is the
+ * standard's, and a counterbore whose sizes were typed says that its depth is not known.
+ */
+export function holeOfStep(st: { type: string; params: Record<string, number | string> }): HoleRecord | null {
+  const p = st.params, axis = st.type === "revolve" && p.mode === "cut" ? axisOfStep(p) : null;
+  if (!axis) return null;
+  if (typeof p.hole === "string" && typeof p.hsize === "string" && isFastenerSize(p.hsize) && RECEIVER_KINDS.some((k) => k.id === p.hole)) { const seat = Number(p.hseat ?? 0); return Number.isFinite(seat) ? { kind: p.hole as ReceiverKind, size: p.hsize, at: axis.at, dir: axis.dir, seat } : null; }
+  const named = typeof p.label === "string" ? /^(.+) (M\d+)( \(typed sizes\))?$/.exec(p.label) : null;
+  const kind = named ? (Object.keys(RECEIVER_WORDS) as ReceiverKind[]).find((k) => RECEIVER_WORDS[k] === named[1]) : undefined;
+  if (!named || !kind || !isFastenerSize(named[2]!)) return null;
+  return { kind, size: named[2]!, at: axis.at, dir: axis.dir, seat: seatDepth(kind, named[2]!), ...(kind === "counterbore" && named[3] ? { unknownSeat: true as const } : {}) };
 }
 
 // ---- the receivers cut into a body ----
@@ -305,7 +344,7 @@ export function receiverSteps(kind: ReceiverKind, size: FastenerSize, fit: Clear
     return { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: false, at: spot.centre, u: t, v: out } }; // (not an infinite plane: that is a world plane, hit anywhere and drawn across the whole view; this one only holds the hole's side view)
   });
   steps.push((s) => { const r = drawChain(s, axisPlane!, receiverProfile(kind, size, fit, depth, engagement, drill, washer, own).map(([x, y]) => along(along(spot.centre, t, x), out, y)), true); outline = r.lines; return r.command; });
-  steps.push((s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "revolve", parts: outline, params: { ...figureParams([{ outer: outline, holes: [] }]), label: receiverLabel(kind, size, own), mode: "cut", angle: 360, advance: 0, ax: spot.centre[0], ay: spot.centre[1], az: spot.centre[2], dx: out[0], dy: out[1], dz: out[2] } } }));
+  steps.push((s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "revolve", parts: outline, params: { ...figureParams([{ outer: outline, holes: [] }]), label: receiverLabel(kind, size, own), mode: "cut", angle: 360, advance: 0, ax: spot.centre[0], ay: spot.centre[1], az: spot.centre[2], dx: out[0], dy: out[1], dz: out[2], ...holeRecord(kind, size, kind === "counterbore" ? holeNumbers(size, fit, engagement, washer, ownOfKind(kind, own)).boreDepth : 0) } } }));
   if (kind === "nutPocket") {
     const trap = nutTrap(size);
     let hex: Ref[] = [];
@@ -349,7 +388,7 @@ function socketHeadSteps(size: FastenerSize, length: number, smooth: boolean): P
   let hex: Ref[] = [];
   return [
     (s) => { const r = drawChain(s, side, socketHeadProfile(size, length, smooth).map(([x, z]) => [x, 0, z] as [number, number, number]), true); outline = r.lines; return r.command; },
-    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "revolve", parts: outline, params: { ...figureParams([{ outer: outline, holes: [] }]), angle: 360, advance: 0, ax: 0, ay: 0, az: 0, dx: 0, dy: 0, dz: 1 } } }),
+    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "revolve", parts: outline, params: { ...figureParams([{ outer: outline, holes: [] }]), angle: 360, advance: 0, ax: 0, ay: 0, az: 0, dx: 0, dy: 0, dz: 1, ...screwRecord("socketHead", size, length, -d.headHeight.max) } } }),
     (s) => { const r = drawChain(s, ground, hexagon(d.socket.acrossFlats).map(([x, y]) => [x, y, 0] as [number, number, number]), true); hex = r.lines; return r.command; },
     (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "extrude", parts: hex, params: { depth: -d.socket.depthMin, mode: "cut", ...figureParams([{ outer: hex, holes: [] }]) } } }),
   ];
@@ -435,7 +474,7 @@ export function screwInPlace(family: "countersunk" | "socketHead", size: Fastene
   return [
     (s) => { const ref = `d/${nextId(s, "e")}.pl` as Ref; axis = ref; return { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: false, at: spot.centre, u: t, v: out } }; },
     (s) => { const r = drawChain(s, axis!, profile.map(([x, y]) => along(along(spot.centre, t, x), out, y + lift)), true); outline = r.lines; return r.command; },
-    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "revolve", parts: outline, params: { ...figureParams([{ outer: outline, holes: [] }]), mode: "new", angle: 360, advance: 0, ax: spot.centre[0], ay: spot.centre[1], az: spot.centre[2], dx: out[0], dy: out[1], dz: out[2] } } }),
+    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "revolve", parts: outline, params: { ...figureParams([{ outer: outline, holes: [] }]), mode: "new", angle: 360, advance: 0, ax: spot.centre[0], ay: spot.centre[1], az: spot.centre[2], dx: out[0], dy: out[1], dz: out[2], ...screwRecord(family, size, length, family === "countersunk" ? 0 : -seat) } } }),
     (s) => { const ref = flat.ref(s); top = ref; return flat.command(ref); },
     (s) => { const r = drawChain(s, top!, hexagon(socket.acrossFlats).map(([x, y]) => along(along(topAt, t, x), cross3(out, t), y)), true); hex = r.lines; return r.command; },
     (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "extrude", parts: hex, params: { depth: -socket.depthMin, mode: "cut", ...figureParams([{ outer: hex, holes: [] }]) } } }),

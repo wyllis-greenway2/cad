@@ -17,7 +17,7 @@ export const OP_RULE: Record<Intent["type"], Rule> = {
   cut: "inside", sketchCut: "inside",
   // what the page sends by itself, and the bars of a preview or a motion
   buildNext: "inside", previewAt: "inside", previewClose: "inside",
-  motionAt: "inside", motionPlay: "inside", motionKind: "inside", motionReverse: "inside", motionShowClash: "inside", motionSpeed: "inside", motionLink: "inside", motionRest: "inside", motionKeep: "inside", motionFix: "inside", motionClose: "inside",
+  motionAt: "inside", motionPlay: "inside", motionKind: "inside", motionReverse: "inside", motionShowClash: "inside", motionSpeed: "inside", motionLink: "inside", motionRest: "inside", motionKeep: "inside", motionFix: "inside", motionClose: "inside", explodeAt: "inside",
   // handled with the operation in mind by their own code
   click: "own", dragEnd: "own", typed: "own", escape: "own", delete: "own", undo: "own", redo: "own", begin: "own", runAction: "own", exitSketch: "own", repeatApply: "own", repeatCancel: "own",
   menu: "own", // (the ring of a right click is the operation's; the ⋯ button is outside: see `endsOperation`)

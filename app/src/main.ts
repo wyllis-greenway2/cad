@@ -77,6 +77,8 @@ import { ringItemsNow } from "./interaction/control/pointer.ts";
 import { createAddChip } from "./ui/addchip.ts";
 import { createPreviewBar } from "./ui/previewbar.ts";
 import { createMotionBar } from "./ui/motionbar.ts";
+import { createExplodeBar } from "./ui/explodebar.ts";
+import { INSERT_ID, EXPLODE_ID, EXPLODED_SAYS, isolatedNow } from "./interaction/control/assembly.ts";
 import { tickMotion, motionHolds } from "./interaction/motion.ts";
 import { solveContact } from "./interaction/contact.ts";
 import { createAhead } from "./contact-ahead.ts";
@@ -326,10 +328,12 @@ function ringPick(id: string): void {
   if (id === "view:game") { input.toggleGame(); return; }
   if (id === "view:detailed") { toggleDetailed(); return; } // (the one switch of `dec_detailed_display`: it only changes what is drawn)
   if (id === "groups") { dispatch({ type: "panel", name: "groups" }); return; } // (in the View ring, `in_2122`)
+  if (state.exploded !== null && (id === "repeat:independent" || id === "repeat:path" || id === "fab:material" || id === "tool:fasteners" || id === INSERT_ID)) return say(EXPLODED_SAYS); // (the tools the page itself opens: not while the bodies are drawn where they are not, `dec_feature_assembly_aids`)
   if (id === "repeat:independent") { void independentFlow(); return; }
   if (id === "repeat:path") { void pathRepeatFlow(); return; } // (`dec_path_repeat`)
   if (id === "fab:material") { void materialDialogFlow(); return; } // (Shape, Fabricate, `in_1083`)
   if (id === "tool:fasteners") { holesOpen(); return; } // (the tool is a panel and a preview in the model view, `dec_parts_tool`)
+  if (id === INSERT_ID) { void importDialogFlow(undefined, "click"); return; } // (Move, Insert file: the import's own question, opened on "Where I click next", `dec_feature_assembly_aids`)
   dispatch({ type: "runAction", id });
 }
 /** the rows of the ⋯ list and of the lists under it that a key can be given (`KEY_ACTIONS`, `run`) */
@@ -346,7 +350,7 @@ function runFromKey(id0: string): void {
     for (const it of items) { if (it.id === id) return it; const k = it.children ? find(it.children as never, id) : undefined; if (k) return k; }
     return undefined;
   };
-  const items = ringItemsNow(state.session);
+  const items = ringItemsNow(state.session, { isolated: isolatedNow(state).length > 0, exploded: state.exploded !== null }); // (Exit isolate and Assembled view are the same items: they can be used while their state is on)
   const other = KEY_PAIRS[id0];
   const id = other && !find(items, id0) && find(items, other) ? other : id0;
   const it = find(items, id);
@@ -402,6 +406,7 @@ const resetView = createResetView(document.body, () => dispatch({ type: "resetVi
 const notices = createNotices(document.body, statusEl, (i) => dispatch(i)); // (every message, refusal, help and the working sign, `in_665`)
 const previewBar = createPreviewBar(document.body, (at) => dispatch({ type: "previewAt", at }), () => dispatch({ type: "previewClose" }));
 const motionBar = createMotionBar(document.body, (i) => dispatch(i));
+const explodeBar = createExplodeBar(document.body, (amount) => dispatch({ type: "explodeAt", amount }), () => dispatch({ type: "runAction", id: EXPLODE_ID })); // (the exploded view: one slider and the way back, `dec_feature_assembly_aids`)
 const addChip = createAddChip(document.body, () => dispatch({ type: "runAction", id: "select:add" }));
 const modeSwitch = createModeSwitch(document.body, (to) => dispatch(to === "invert" ? { type: "runAction", id: "hollow:invert" } : to === "linear" || to === "circular" ? { type: "runAction", id: `op:${to}` } : to === "orient" || (to === "move" && state.moverSphere) ? { type: "runAction", id: `mover:${to}` } : { type: "begin", name: to }));
 const toolCursor = createToolCursor(document.body);
@@ -862,7 +867,56 @@ async function projectOpen(pid: string) {
   const r = await openProjectText(kept.text);
   if (r.ok) { adopt(r.value, { id: pid, name: kept.meta.name }); say(`opened ${kept.meta.name}`); } else { openingGhosts = null; say(r.error); }
 }
-async function importDialogFlow(given?: { name: string; bytes: Uint8Array }) {
+/**
+ * A file that waits for the click that says where it goes (`dec_feature_assembly_aids`, `in_2704`: a file came in where it says itself, at the origin and on top of what was there). The next click in the
+ * view puts it there: on the face under the pointer, else on the ground (the XY plane). A drag still turns the view; Esc gives it up.
+ */
+let pendingInsert: { name: string; bytes: Uint8Array; answers: ImportOptions } | null = null;
+let insertTap: Extract<RawInput, { id: number }> | null = null;
+/** The point a click at (x, y) is on: the face of a body under it, else where the line of sight meets the ground; null when it meets neither (looking along the ground at the sky). */
+function insertPointAt(x: number, y: number): Vec3 | null {
+  const pj = projector(state.cam, view.size().w, view.size().h), pv = pj.view(x, y);
+  const c = candidatesAt(scene(state.session), pv, pickOpts(state))[0];
+  if (c && c.rank === 2 && scene(state.session).parts[c.ref]?.origin === "body") return surfacePoint(pv, c.score);
+  const { o, d } = pj.ray(x, y);
+  const t = Math.abs(d[2]) > 1e-9 ? -o[2] / d[2] : -1;
+  return t > 0 ? [o[0] + d[0] * t, o[1] + d[1] * t, 0] : null;
+}
+async function insertAt(at: Vec3): Promise<void> {
+  const p = pendingInsert;
+  if (!p) return;
+  pendingInsert = null;
+  say(`reading ${p.name}…`);
+  const r = await importWith(state.session, p.name, p.bytes, { ...p.answers, place: "click", at });
+  state = { ...state, session: r.ok ? { ...r.session, message: r.message } : { ...state.session, message: r.error } };
+  dirty = true;
+}
+/** The pointer while a file waits for its place; true when the event was for it and the view is not to have it. A press that moves away is given back to the view as a drag, as the Fastener tool's click is. */
+function insertPointer(raw: Extract<RawInput, { id: number }>): boolean {
+  if (!pendingInsert || dialog.isOpen) { insertTap = null; return false; }
+  if (insertTap && raw.id !== insertTap.id) { const down = insertTap; insertTap = null; for (const i of recognizer.feed(down)) dispatch(i); return false; } // (a second finger: the first was no click, and the two are the view's)
+  if (raw.kind === "down") {
+    if (insertTap) { const down = insertTap; insertTap = null; for (const i of recognizer.feed(down)) dispatch(i); return false; }
+    if (raw.button !== 0) return false;
+    insertTap = raw;
+    return true;
+  }
+  if (!insertTap) return false;
+  if (raw.kind === "move") {
+    if (Math.hypot(raw.x - insertTap.x, raw.y - insertTap.y) <= (raw.device === "touch" ? settings.input.touchSlopPx : settings.view.clickMovePx)) return true;
+    const down = insertTap;
+    insertTap = null;
+    for (const i of recognizer.feed(down)) dispatch(i); // (it moved away: the press was the beginning of a drag of the view)
+    return false;
+  }
+  const tap = insertTap;
+  insertTap = null;
+  if (raw.kind !== "up") return true;
+  const at = insertPointAt(tap.x, tap.y);
+  if (at) void insertAt(at); else say(`click on a face or on the ground to place ${pendingInsert.name} (Esc to leave)`);
+  return true;
+}
+async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /** the choice of "Where" the question opens on (Insert file: where the next click is) */ where?: ImportOptions["place"]) {
   const picked = given ?? (await webFiles.pick(IMPORT_KINDS));
   if (!picked) return;
   const isProject = /\.json$/i.test(picked.name) || new TextDecoder().decode(picked.bytes.slice(0, 40)).includes("cad-project");
@@ -879,7 +933,7 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }) {
       if (!ok) return;
     }
   } else {
-    const got = await dialog.open((v) => importDialog(name, v as unknown as ImportOptions & { existing?: "add" | "replace" }, ctx), { ...IMPORT_DEFAULTS, existing: "add" } as unknown as Values);
+    const got = await dialog.open((v) => importDialog(name, v as unknown as ImportOptions & { existing?: "add" | "replace" }, ctx), { ...IMPORT_DEFAULTS, ...(where ? { place: where } : {}), existing: "add" } as unknown as Values);
     if (!got) return;
     answers = got;
     existing = (got as { existing?: string }).existing === "replace" ? "replace" : "add";
@@ -890,6 +944,13 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }) {
     const r = await openProjectText(text);
     if (r.ok) { adopt(r.value, { name: picked.name.replace(/(\.cad)?\.json$/i, "") || "Opened project" }); const a = aboutOf(text); say(a ? `opened a project saved by ${a.app}${a.build ? ` build ${a.build}` : ""} on ${a.saved.slice(0, 10)}` : "opened the project"); } else { openingGhosts = null; say(r.error); }
     return;
+  }
+  if ((answers as ImportOptions).place === "click") {
+    if (existing === "replace" && there) answers = { ...(answers as ImportOptions), place: "floor" }; // (into a new, empty project there is nothing to click on: it stands on the XY plane, centred, and the import says so)
+    else { // it waits for the click that places it; nothing is read into the model until then
+      pendingInsert = { name, bytes: picked.bytes, answers: answers as ImportOptions };
+      return say(`click where ${name} goes: on a face of a body, or on the ground (Esc to leave)`);
+    }
   }
   say(`reading ${name}…`);
   if (existing === "replace" && there) { // into a new project: the one left is written first and stays in Projects, nothing is lost (`dec_save_on_every_edit`); if the file cannot be read the project stays as it is
@@ -1104,6 +1165,8 @@ function holesFaceAt(x: number, y: number): Vec3 | null {
 bus.on("input", (raw) => {
   if ("device" in raw && raw.device !== lastDevice) { lastDevice = raw.device; dirty = true; }
   if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && holesPointer(raw)) return; // (a previewed hole moved by hand is not a click or a drag of the view)
+  if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && insertPointer(raw)) return; // (the click that places a file that waits for it, `dec_feature_assembly_aids`)
+  if (raw.kind === "key" && raw.key === "Escape" && raw.down && pendingInsert) { const was = pendingInsert.name; pendingInsert = null; insertTap = null; say(`${was} was not inserted`); return; } // (Esc gives up the file that waited for its click)
   const escRing = raw.kind === "key" && raw.key === "Escape" && raw.down && ring.open;
   if (raw.kind === "game") dirty = true; // (game mode begun or ended: the frame that puts a straight view away, or back, is drawn now and not at the next movement)
   for (const i of recognizer.feed(raw)) dispatch(i);
@@ -1311,6 +1374,7 @@ function frame(now: number) {
     { const h = hardware ? holesOptions() : null; holeBar.update(h ? h.bar : null); view.setToolpath(h && h.view ? h.view : f.toolpath, state.cam); } // (the holes the panel would cut are drawn over the model, `dec_parts_tool`)
     previewBar.update(f.previewBar);
     motionBar.update(f.motionBar);
+    explodeBar.update(f.explodeBar);
     addChip.update(f.adding);
     resetView.update(f.resetView);
     // game mode and the straight (orthographic) view, in and out, cleanly (`in_467`, `in_469`, `in_471`): going in while a straight view is on or on its way puts it away smoothly (the animation is given up

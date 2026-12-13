@@ -190,7 +190,7 @@ test("what the import asks depends on the kind of file: units only where they ar
   const stl = importDialog("a.stl", IMPORT_DEFAULTS).fields.find((f) => f.id === "units")!;
   assert.ok(!stl.choices!.some((c) => c.value === "file") && stl.value === "mm", "an STL has no units of its own: millimetres");
   assert.deepEqual(importDialog("a.svg", IMPORT_DEFAULTS).fields.find((f) => f.id === "place")!.choices!.map((c) => c.value), ["file", "center"], "a drawing has no floor");
-  assert.deepEqual(importDialog("a.stl", IMPORT_DEFAULTS).fields.find((f) => f.id === "place")!.choices!.map((c) => c.value), ["file", "center", "floor"]);
+  assert.deepEqual(importDialog("a.stl", IMPORT_DEFAULTS).fields.find((f) => f.id === "place")!.choices!.map((c) => c.value), ["file", "center", "floor", "click"]); // (a body can be put where the next click is, `dec_feature_assembly_aids`, `in_2704`)
 });
 
 const cubeStl = (e: number, at = [0, 0, 0]): Uint8Array => {

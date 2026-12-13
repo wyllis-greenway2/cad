@@ -195,10 +195,11 @@ export function importDialog(name: string, o0: Partial<ImportOptions> & { existi
   else if (kind === "step" || kind === "iges") fields.push(units(`As the file says (not found in it: ${kind === "step" ? "millimetres" : "millimetres"})`)); // (a solid file carries its units: another choice scales it, `importWith`)
   fields.push({ id: "scale", label: "Scale by", type: "number", value: o.scale, note: "1 keeps the size; 2 makes it twice as big" });
   if (kind === "svg" || kind === "dxf") {
-    fields.push({ id: "place", label: "Where", type: "choice", value: o.place === "floor" ? "center" : o.place, choices: [{ value: "file", label: "As in the file" }, { value: "center", label: "Its middle at the origin" }] });
+    fields.push({ id: "place", label: "Where", type: "choice", value: o.place === "floor" || o.place === "click" ? "center" : o.place, choices: [{ value: "file", label: "As in the file" }, { value: "center", label: "Its middle at the origin" }] });
     fields.push({ id: "plane", label: "On", type: "choice", value: o.plane, choices: [{ value: "selected", label: "The selected plane or face (else XY)" }, { value: "XY", label: "The XY plane (floor)" }, { value: "XZ", label: "The XZ plane (front)" }, { value: "YZ", label: "The YZ plane (side)" }] });
   } else {
-    fields.push({ id: "place", label: "Where", type: "choice", value: o.place, choices: [{ value: "file", label: "As in the file" }, { value: "center", label: "Its middle at the origin" }, { value: "floor", label: "Standing on the XY plane, centred" }] });
+    // (a body can be put where the next click is, `dec_feature_assembly_aids`, `in_2704`: it came in where the file says, on top of what was there)
+    fields.push({ id: "place", label: "Where", type: "choice", value: o.place, choices: [{ value: "file", label: "As in the file" }, { value: "center", label: "Its middle at the origin" }, { value: "floor", label: "Standing on the XY plane, centred" }, { value: "click", label: "Where I click next (standing on that point)" }] });
   }
   if (kind === "stl" || kind === "3mf" || kind === "obj") {
     fields.push({ id: "repair", label: "Repair", type: "check", value: o.repair, note: "fill small holes in the surface (64 edges or fewer)" });

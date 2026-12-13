@@ -56,6 +56,9 @@ import { turnToPlane } from "./section.ts";
 import { sectionNow, doSectionClick, doSectionArrow, sheetPlaceAt, placeSection, cutSurfaceRef } from "./section.ts";
 import { sketchPlaneOf, pickOpts, withSession, surfacePoint, planeView, animateTo } from "./state.ts";
 import { selectedBodies } from "./bodies.ts";
+import { MATES_ID, ISOLATE_ID, EXPLODE_ID, INSERT_ID, SCREW_ID, isolatedNow, whyNoIsolate } from "./assembly.ts";
+import { whyNoExplode } from "../explode.ts";
+import { screwAndHole } from "../screwin.ts";
 import { commitFigure, commitOp, setRepeatAxis, doApply, finishPicking, picksMany, doRunAction, leaveHint, ADDS_HINT, finishAwaiting, originSnap, eachAlone } from "./modal.ts";
 import { doGizmoHover, gizmoOf, chosenId, activeOp, movePivotTo } from "./handles.ts";
 import { orientApply, hasOrb, putMover } from "./pose.ts";
@@ -113,6 +116,12 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "motion:align", label: "Align", icon: "align" }, // (a part of one body moved to a part of another, or whole bodies lined up, `dec_body_alignment`, `in_2662`)
   { id: "motion:glue", label: "Glue", icon: "glue" }, // (bodies that move as one for motion, `in_1146`)
   { id: "motion:unglue", label: "Unglue", icon: "unglue" },
+  // the assembly aids, in the group the alignment tools are in (`dec_feature_assembly_aids`, `in_2704`; the group keeps its name, `in_2705`)
+  { id: MATES_ID, label: "Mates", icon: "mate" }, // (the list of mates: each named by its kind and its two bodies)
+  { id: ISOLATE_ID, label: "Isolate", icon: "isolate" }, // (the bodies selected stay in view and the others are hidden; chosen again, "Exit isolate" shows them)
+  { id: EXPLODE_ID, label: "Exploded view", icon: "explode" }, // (the bodies drawn apart, for a look: nothing of the model changes)
+  { id: INSERT_ID, label: "Insert file", icon: "insertfile" }, // (a file brought in as a body where the next click is)
+  { id: SCREW_ID, label: "Screw in", icon: "screwin" }, // (a screw selected with a hole of the Fastener tool of its size: the screw is put in the hole)
   { id: "gear:helix", label: "Helix", icon: "helical" },
   { id: "gear:mesh", label: "Mesh gear", icon: "meshgear" },
   { id: "gear:meshrack", label: "Mesh rack", icon: "meshrack" },
@@ -193,7 +202,7 @@ const CATEGORIES: { id: string; label: string; icon: string; items: (string | Gr
   { id: "sketch", label: "Sketch", icon: "sketch", items: ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "op:offset", "tool:project", "op:offsetplane"] },
   { id: "shape", label: "Shape", icon: "body", items: ["op:pushpull", "op:edge", "op:hollow", "op:revolve", "op:loft", "op:sweep", "op:scale", { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["fab:material", "tool:fasteners"] }] },
   { id: "mechanisms", label: "Models", icon: "statue", items: [GEARS, BEARINGS_MENU, DRIVES, WHEELS] }, // (grouped by what they are for, `in_2120`: gears, bearings, drives (an engine is one kind), wheels with their hubs, spokes, bores and shafts; a keyed bore or shaft is meshed from the icon on the part, not from here) // (the gears, and the devices made of them, `in_1145`; the gears were in Sketch and the devices in Shape, Fabricate, Models)
-  { id: "place", label: "Move", icon: "move", items: ["op:move", "op:rotate", "motion:align", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue"] },
+  { id: "place", label: "Move", icon: "move", items: ["op:move", "op:rotate", "motion:align", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue", MATES_ID, ISOLATE_ID, EXPLODE_ID, INSERT_ID, SCREW_ID] },
   { id: "repeat", label: "Repeat", icon: "copy", items: ["op:copy", "clipboard:paste", "op:mirror", "op:linear", "op:circular", "repeat:path", "repeat:independent"] },
   { id: "select", label: "Select", icon: "pointer", items: ["select:add", "select:drag", "select:similar", "select:surface", "select:bodies", "select:faces", "select:edges", "select:vertices", "select:group", "select:ungroup"] },
 ];
@@ -211,7 +220,7 @@ function menuItemNow(session: Session, id: string): { enabled: boolean; why: str
   return it ? { enabled: it.enabled, why: it.why } : null;
 }
 /** The items of the ring as they stand now (the guide draws its demonstration from them, so a tool that moves or is renamed moves there too, `dec_learn_guide`). */
-export const ringItemsNow = (session: Session): MenuItem[] => menuFor(session, 0, 0, false, null)?.items ?? [];
+export const ringItemsNow = (session: Session, /** the states of the view that an item is the way back from */ on: { isolated?: boolean; exploded?: boolean } = {}): MenuItem[] => menuFor(session, 0, 0, false, null, { wireframe: false, tape: false, section: false, ...on })?.items ?? [];
 /** The item that was waiting for a selection runs once it can, else says again what it needs (`in_951`). */
 export function settleAwaiting(s: AppState, now = 0): AppState {
   const a = s.awaiting;
@@ -227,7 +236,7 @@ export function settleAwaiting(s: AppState, now = 0): AppState {
   if (it.enabled) return doRunAction({ ...s, awaiting: null, session: { ...s.session, message: null } }, a.id, now);
   return { ...s, awaiting: { ...a, why: it.why ?? a.why }, session: { ...s.session, message: `${a.label}: ${a.adds && /^select/i.test(it.why ?? a.why) ? ADDS_HINT : leaveHint(it.why ?? a.why)}` } };
 }
-function menuFor(session: Session, x: number, y: number, repeating = false, over: Ref | null | undefined = null, view: { wireframe: boolean; tape: boolean; section: boolean; clip?: boolean; adding?: boolean; dragSelect?: boolean; touch?: boolean; constraints?: boolean; cuts?: boolean; worldHidden?: boolean } = { wireframe: false, tape: false, section: false }): AppState["menu"] {
+function menuFor(session: Session, x: number, y: number, repeating = false, over: Ref | null | undefined = null, view: { wireframe: boolean; tape: boolean; section: boolean; clip?: boolean; adding?: boolean; dragSelect?: boolean; touch?: boolean; constraints?: boolean; cuts?: boolean; worldHidden?: boolean; /** Isolate has hidden bodies: its button is the way back (`dec_feature_assembly_aids`) */ isolated?: boolean; /** the exploded view is on: its button is the way back */ exploded?: boolean } = { wireframe: false, tape: false, section: false }): AppState["menu"] {
   const adding = !!view.adding;
   const sc = sceneOf(session);
   const sel = selectionOf(session);
@@ -240,6 +249,11 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     if (r.id === "motion:glue") { const n = sel.filter((x) => sc.parts[x]?.kind === "body").length; return [r.id, { ...base, enabled: n >= 2, why: n >= 2 ? null : "select two bodies or more to glue together" }]; }
     if (r.id === "motion:unglue") { const has = sel.some((x) => { const b = sc.parts[x]; return b?.kind === "body" && !!b.id && !!glueOf(sc, b.id); }); return [r.id, { ...base, enabled: has, why: has ? null : "select a glued body" }]; }
     if (r.id === "motion:unpivot") { const has = sel.some((x) => !!pivotOfBody(sc, x)); return [r.id, { ...base, enabled: has, why: has ? null : "select a body that was made to turn" }]; }
+    if (r.id === MATES_ID) { const any = sc.relations.some((x) => x.kind === "mate"); return [r.id, { ...base, enabled: any, why: any ? null : "no mates yet: a constraint between parts of two bodies (Constraints), or the lock of an alignment, makes one" }]; }
+    if (r.id === ISOLATE_ID) { const on = !!view.isolated, why = on ? null : whyNoIsolate(sc, sel); return [r.id, { ...base, label: on ? "Exit isolate" : "Isolate", enabled: !why, why }]; }
+    if (r.id === EXPLODE_ID) { const on = !!view.exploded, why = on ? null : whyNoExplode(sc); return [r.id, { ...base, label: on ? "Assembled view" : "Exploded view", enabled: !why, why }]; }
+    if (r.id === INSERT_ID) return [r.id, { ...base, enabled: true, why: null }]; // (it asks for the file, and then for the click, itself)
+    if (r.id === SCREW_ID) { const q = screwAndHole(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
     if (r.id === "motion:link") { const n = sel.filter((x) => sc.parts[x]?.kind === "body").length; return [r.id, { ...base, enabled: n === 2, why: n === 2 ? null : "select two bodies that each turn on a pin or slide on a rod" }]; }
     if (r.id === "cam:follow") { const has = sel.some((x) => sc.parts[x]?.kind === "body" && !!gearOfBody(sc, x)?.spec.cam); return [r.id, { ...base, enabled: has, why: has ? null : "select a cam with its body, then the rod that rides it" }]; }
     if (r.id === "cam:edit") { const has = sel.some((x) => !!gearOfPart(sc, x)?.spec.cam); return [r.id, { ...base, enabled: has, why: has ? null : "select a cam" }]; }
@@ -1021,7 +1035,7 @@ export function doMenu(s: AppState, i: Extract<Intent, { type: "menu" }>, env: E
   const behind = !top || (topPart?.kind === "plane" && topPart.origin === "world");
   const under = !i.button && behind ? cutSurfaceRef(s) ?? top : top;
   const hit = !i.button && top && sceneOf(s.session).parts[top]?.origin !== "drawn" ? curveHit(sceneOf(s.session), top, projector(s.cam, env.w, env.h).ray(i.x, i.y)) : null; // (a right click on a curve: the ring's sketch goes on the plane square to it there, `in_2400`)
-  const menu = menuFor(s.session, i.x, i.y, !!s.repeat, under ?? undefined, { wireframe: s.wireframe, tape: s.tape, section: !!sectionNow(s), clip: !!s.clipboard?.length, adding: s.adding, dragSelect: s.dragSelect, touch: i.touch, constraints: s.showAllConstraints, cuts: s.showCuts, worldHidden: s.worldHidden });
+  const menu = menuFor(s.session, i.x, i.y, !!s.repeat, under ?? undefined, { wireframe: s.wireframe, tape: s.tape, section: !!sectionNow(s), clip: !!s.clipboard?.length, adding: s.adding, dragSelect: s.dragSelect, touch: i.touch, constraints: s.showAllConstraints, cuts: s.showCuts, worldHidden: s.worldHidden, isolated: isolatedNow(s).length > 0, exploded: s.exploded !== null });
   return { ...s, menu: menu && hit ? { ...menu, curve: hit } : menu };
 }
 

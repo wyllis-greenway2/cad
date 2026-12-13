@@ -27,6 +27,7 @@ import { keywayOf, meshTool, meshConvert, keyTool } from "../keywaymesh.ts";
 const modelWhy = (sc: ReturnType<typeof sceneOf>, t: Tool): string | null => { const c = modelCommand(sc, t); return c.ok ? null : c.error; };
 import type { CamKind, CamLaw, CamLayout } from "../../operation/cams.ts";
 import { doMotionPlay, doCamFollow, doLink, doBodyPlay, doMakeTurn, doGlue, doUnglue, doStopTurning } from "./motion.ts";
+import { MATES_ID, ISOLATE_ID, EXPLODE_ID, SCREW_ID, doIsolate, doExplode, doScrewIn } from "./assembly.ts";
 import { gearOfPart, gearOfSelection } from "../../operation/gearscene.ts";
 import { planetaryOfPart } from "../../operation/planetary.ts";
 import type { OpKind } from "../operations.ts";
@@ -50,7 +51,7 @@ import { sketchOfEdge } from "../../operation/edgesource.ts";
 import { position, sideOf, viewAxes, nearTolMm, basis, homeCamera } from "../camera.ts";
 import { seenIn } from "../picking.ts";
 import { putMatesBack, setMateValue, mateCommand } from "../mate.ts";
-import { mateStatus, canonBody } from "../../operation/mates.ts";
+import { mateStatus, canonBody, bodyPart } from "../../operation/mates.ts";
 import { moveOffset } from "../gizmo.ts";
 import { normalOfPlane, roundOf } from "../../operation/part.ts";
 import type { Plane } from "../../operation/part.ts";
@@ -1177,6 +1178,10 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "motion:pivot") return doMakeTurn(closed); // (any body made to turn about an axis of its own, `in_912`)
   if (id === "motion:unpivot") return doStopTurning(closed);
   if (id === "motion:align") return startAlign(closed); // (the Align tool: two clicks, or the rows of the whole bodies selected, `dec_body_alignment`)
+  if (id === MATES_ID) return { ...closed, panel: "constraints" }; // (the mates are rows of the Constraints list, named by their kind and their two bodies, `dec_feature_assembly_aids`)
+  if (id === ISOLATE_ID) return doIsolate(closed);
+  if (id === EXPLODE_ID) return doExplode(closed);
+  if (id === SCREW_ID) return doScrewIn(closed);
   if (id === "motion:glue") return doGlue(closed);
   if (id === "motion:unglue") return doUnglue(closed);
   if (id === "motion:link") return doLink(closed); // (a ratio between two joints, `in_838`)
@@ -1481,7 +1486,7 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   if (act === "select" && (s.panel === "constraints" || isRel || id.startsWith("rels:"))) { // (a constraint, or the constraints of a step: the parts they tie are selected)
     const sc = sceneOf(s.session);
     const rels = id.startsWith("rels:") ? sc.relations.filter((rel) => constraintOwners(sc).get(rel.id) === id.slice(5)) : sc.relations.filter((rel) => rel.id === id);
-    const parts = [...new Set(rels.flatMap((rel) => rel.parts))].filter((q) => q in sc.parts);
+    const parts = [...new Set(rels.flatMap((rel) => (rel.kind === "mate" ? rel.parts.map((q) => bodyPart(sc, q)?.ref ?? q) : rel.parts)))].filter((q) => q in sc.parts); // (a mate names its bodies in a way that stays when a second body comes: the body as the scene has it now is what is selected, so the row of a mate with the world lights its one body too, `dec_feature_assembly_aids`)
     return withSession(s, { ...s.session, click: { ...s.session.click, selection: parts }, message: null });
   }
   if (act === "select" && sceneOf(s.session).steps.some((x) => x.id === id)) { // (a step's row is chosen, `in_2007`: it is lit and what the step is about is selected, so it is lit in the view)

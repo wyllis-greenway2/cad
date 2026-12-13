@@ -13,6 +13,9 @@ import { alignWords } from "../operation/aligntable.ts";
 import { keptThrough } from "../operation/throughcut.ts";
 import { featureOf } from "../operation/featurerepeat.ts";
 import { ROWS } from "./rows.ts";
+import { CONSTRAINT_ENTRIES } from "./constraintlist.ts";
+import type { MateMode } from "../operation/mates.ts";
+import { bodyPart, mateModeOf } from "../operation/mates.ts";
 import { measureReport } from "./measure.ts";
 import { sketchNumberOf } from "../operation/sketchnames.ts";
 import type { History } from "../operation/history.ts";
@@ -177,13 +180,38 @@ export function constraintOwners(scene: Scene): Map<string, string> {
 }
 const WORDS: Record<string, string> = { arcEnds: "Arc meets its ends" };
 const relationWord = (rel: Scene["relations"][number]): string => `${WORDS[rel.kind] ?? ROWS.find((r) => r.id === rel.kind)?.label ?? rel.kind}${rel.value !== undefined ? ` ${rel.kind === "angle" || rel.kind === "arcAngle" ? angleText(rel.value) : rel.kind.startsWith("mate") ? n(rel.value) : lengthText(rel.value)}` : ""}`; // (a dimension's number as its bubble shows it: an angle in degrees, a length in the number system in use, both at the places of the Decimals choice; a mate's number may be either, so it is left as it is kept)
+/** A side of a mate as the list names it: a body by its name in the Bodies list, a part of the world by what it is. */
+const mateSide = (scene: Scene, ref: Ref | undefined): string => {
+  const b = ref ? bodyPart(scene, ref) : undefined;
+  if (b) return bodyLabel(scene, b.ref);
+  const w = ref ? /^w\/(.+)$/.exec(ref)?.[1] : undefined;
+  return !w ? "a body that is gone" : w.length === 2 ? `the ${w} plane` : w.length === 1 && w !== "O" ? `the ${w} axis` : "the origin";
+};
+/** The kind of a mate in the word the ring's Constraints have for it (`constraintlist.ts`: flush is Coincident, coaxial is Concentric), so a mate is called the same where it is made and where it is listed. */
+export const mateKindWord = (mode: MateMode): string => CONSTRAINT_ENTRIES.find((e) => e.of.includes(`mate:${mode}`))?.label ?? "Mate";
+/**
+ * What a mate is called in the list (`dec_feature_assembly_aids`, `in_2704`; the rows said only "mate"): the name the person gave it, else its kind and its two bodies ("Concentric: Bolt and Plate"), with its
+ * number where it has one (an angle; the distance of faces held apart).
+ */
+export function mateLabel(scene: Scene, rel: Scene["relations"][number]): string {
+  const named = scene.names?.[rel.id];
+  if (named) return named;
+  const mode = mateModeOf(rel), gap = Number(rel.params?.gap ?? 0);
+  const number = mode === "angle" || mode === "angleAxes" ? ` ${angleText(gap)}°` : (mode === "flush" || mode === "parallel") && (rel.params?.fix ?? 1) === 1 && Math.abs(gap) > 1e-9 ? `, ${len(Math.abs(gap))} apart` : "";
+  return `${mateKindWord(mode)}${number}: ${mateSide(scene, rel.parts[0])} and ${mateSide(scene, rel.parts[1])}`;
+}
 function constraintsPanel(scene: Scene, selection: readonly Ref[]): Panel {
   const owner = constraintOwners(scene);
   const stepOf = (id: string | undefined) => scene.steps.find((s) => s.id === id);
+  const isMate = (rel: Scene["relations"][number]): boolean => rel.kind === "mate";
+  // a mate's row (`dec_feature_assembly_aids`): named by its kind and its two bodies, renamed by a double click as a body is; choosing it selects the two bodies, so they are lit in the view
+  const mateRow = (rel: Scene["relations"][number]): PanelRow => ({ id: rel.id, label: mateLabel(scene, rel), rename: rel.id, active: rel.parts.length > 0 && rel.parts.every((q) => selection.includes(q) || selection.includes(bodyPart(scene, q)?.ref ?? q)), removable: true, detail: `a mate between ${rel.parts.some((q) => q.startsWith("w/")) ? "a body and the world" : "two bodies"}${(rel.params?.stand ?? 0) === 1 ? " · it puts itself back after a change" : ""}` });
+  const mates = scene.relations.filter(isMate);
   return {
     kind: "constraints", title: "Constraints",
-    rows: scene.relations.map((rel) => ({ id: rel.id, label: relationWord(rel), active: rel.parts.length > 0 && rel.parts.every((q) => selection.includes(q)), removable: true, detail: `${rel.locked === false ? "not locked · " : ""}${owner.has(rel.id) ? `on the sketch of ${stepLabel(stepOf(owner.get(rel.id))!)}` : "on a sketch not used by a step yet"}` })),
-    note: "Choosing one selects the parts it ties together; the cross takes it away.",
+    // (the mates first: they are few, and under the constraints of a busy sketch they were not found)
+    rows: [...mates.map(mateRow), ...scene.relations.filter((rel) => !isMate(rel)).map((rel) => ({ id: rel.id, label: relationWord(rel), active: rel.parts.length > 0 && rel.parts.every((q) => selection.includes(q)), removable: true, detail: `${rel.locked === false ? "not locked · " : ""}${owner.has(rel.id) ? `on the sketch of ${stepLabel(stepOf(owner.get(rel.id))!)}` : "on a sketch not used by a step yet"}` }))],
+    note: `Choosing one selects the parts it ties together; the cross takes it away.${mates.length ? " A mate is named by its kind and its two bodies: double click the name to give it another." : ""}`,
   };
 }
 /** The named parameters (`dec_named_parameters`): each with its formula and its value, and the steps' numbers that are tied to it counted. */

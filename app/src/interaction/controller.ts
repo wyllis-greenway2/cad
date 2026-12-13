@@ -30,6 +30,7 @@ import { turnToPlane } from "./control/section.ts";
 import { formulaTyping, formulaValue, numberTyping, doStepPencil, doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doStepMove, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
 import { bodiesOfSelection } from "./objects.ts";
 import { dropRedo, goToCursor, hoverOn, run, scene as sceneOf, selection as selectionOf } from "./session.ts";
+import { whileExploded, doExplodeAt } from "./control/assembly.ts";
 import { repeatWhat, featureSaid } from "./featurerepeat.ts";
 import { stepOption, activateOption, similarOf } from "./options.ts";
 import { loftChoice } from "./loft.ts";
@@ -359,6 +360,10 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
   if (i.type === "menu" && !i.button && s.moverSphere) return orientApply(s);
   // going to the other tool with the orient mode up applies what was oriented, as the check does
   if (s.moverSphere && (i.type === "begin" || (i.type === "runAction" && i.id.startsWith("op:")))) s = storePose(s);
+  // the exploded view is for looking (`dec_feature_assembly_aids`): the bodies are not where they are drawn, so nothing is picked or changed until it is closed
+  const looking = whileExploded(s, i);
+  if (looking && "state" in looking) return looking.state;
+  if (looking) i = looking.intent;
   switch (i.type) {
     case "hover": return doHover(s, i, env);
     case "tapAim": return doTapAim(s, i, env);
@@ -464,6 +469,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "motionKeep": return doMotionKeep(s);
     case "motionFix": return doMotionFix(s, i.act, env.now);
     case "motionClose": return { ...s, motion: null };
+    case "explodeAt": return doExplodeAt(s, i.amount);
     case "panel": return doPanel(s, i.name);
     case "panelRow": return doPanelRow(s, i.id, i.act, env.now, !!i.add);
     case "panelAction": return doBodiesAction(s, i.id);

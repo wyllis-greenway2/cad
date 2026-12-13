@@ -91,19 +91,30 @@ export function alignCommand(scene: Scene, rowId: string, mover: Ref, target: Re
   const { a, b, row, rigid } = r;
   const part = bodyPart(scene, a.body);
   if (!part?.id) return { why: "this body cannot be moved by itself" };
-  const [canon, bodyId] = [canonBody(scene, a.body), part.id];
-  const pivot = a.at; // (a point of the mover's own part: it stays where it is under the turn, and only then moves)
+  const { label, align } = rowName(row, a, b);
+  // (the pivot is a point of the mover's own part: it stays where it is under the turn, and only then moves)
+  return poseCommand(scene, a.body, rigid, a.at, { align }, `that is so already (${label}): nothing moves`, ignoreHard);
+}
+
+/**
+ * A whole body put where a motion takes it, as an alignment puts it: turns about X, Y and Z about `pivot` (a point of the body), then one move, the body's sketches carried, in one batch; hard bodies are not
+ * gone into. `tag` is what each step keeps to be named by in the history (an alignment's row number, or a name of its own); `already` is what is said when the motion moves nothing. An alignment is made by it,
+ * and a screw put into its hole (`screwin.ts`, `dec_feature_assembly_aids`).
+ */
+export function poseCommand(scene: Scene, body: Ref, rigid: Rigid, pivot: Vec3, tag: Record<string, number | string>, already: string, ignoreHard = false): { command: Command } | { why: string; into?: Ref[] } {
+  const part = bodyPart(scene, body);
+  if (!part?.id) return { why: "this body cannot be moved by itself" };
+  const [canon, bodyId] = [canonBody(scene, body), part.id];
   const turns = eulerXYZ(rowsOf(rigid.turn));
   const translate = r6(sub(applyPoint(rigid, pivot), pivot));
-  const { label, align } = rowName(row, a, b);
-  if (!turns.length && length(translate) < 1e-9) return { why: `that is so already (${label}): nothing moves` };
+  if (!turns.length && length(translate) < 1e-9) return { why: already };
   if (!ignoreHard && scene.hard?.length) { // an alignment that would put a hard body into another is not made, as a mate is not (`in_477`)
     const into = hardCollision(scene, [canon], () => rigid);
     if (into.length) return { why: intoWords(scene, into), into };
   }
   const id = freeStepId(scene);
-  const steps: Command[] = turns.map((t, k): Command => ({ type: "addStep", step: { id: `${id}${"xyz"[t.axis]}${k}`, type: "rotate", parts: [canon], params: { axis: t.axis, value: t.angle, px: pivot[0], py: pivot[1], pz: pivot[2], follow: 1, body: bodyId, align } } }));
-  if (length(translate) > 1e-9) steps.push({ type: "addStep", step: { id: `${id}m`, type: "move", parts: [canon], params: { axis: 0, value: 0, vx: translate[0], vy: translate[1], vz: translate[2], follow: 1, body: bodyId, align } } });
+  const steps: Command[] = turns.map((t, k): Command => ({ type: "addStep", step: { id: `${id}${"xyz"[t.axis]}${k}`, type: "rotate", parts: [canon], params: { axis: t.axis, value: t.angle, px: pivot[0], py: pivot[1], pz: pivot[2], follow: 1, body: bodyId, ...tag } } }));
+  if (length(translate) > 1e-9) steps.push({ type: "addStep", step: { id: `${id}m`, type: "move", parts: [canon], params: { axis: 0, value: 0, vx: translate[0], vy: translate[1], vz: translate[2], follow: 1, body: bodyId, ...tag } } });
   return { command: { type: "batch", commands: [...steps, ...carrySketches(scene, turns, translate, pivot, 1, bodyId)] } };
 }
 

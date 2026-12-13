@@ -108,6 +108,8 @@ export type Intent =
   /** the walk that replaces what the push does with joints (`in_1122`): open it (the fit is made), make the joint offered, leave it, or stop */
   | { type: "motionFix"; act: "open" | "apply" | "skip" | "close" }
   | { type: "motionClose" }
+  /** the slider of the exploded view (`dec_feature_assembly_aids`): how far apart the bodies are drawn, 0 for the assembly as it is. The view is closed by `runAction` `assembly:explode` */
+  | { type: "explodeAt"; amount: number }
   | { type: "previewClose" }
   /** open or close a list from the ⋯ menu (the bodies, the history) */
   | { type: "panel"; name: "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure" }

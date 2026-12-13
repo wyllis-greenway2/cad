@@ -43,6 +43,9 @@ export const KEY_ACTIONS: KeyAction[] = [
   { id: "material", label: "Material", group: "Shape", run: "fab:material" }, { id: "fasteners", label: "Fastener tool", group: "Shape", run: "tool:fasteners" },
   { id: "play", label: "Play", group: "Motion", run: "motion:play" }, { id: "linkJoints", label: "Link joints", group: "Motion", run: "motion:link" },
   { id: "pivot", label: "Pivot / stop turning", group: "Motion", run: "motion:pivot" }, { id: "glue", label: "Glue / unglue", group: "Motion", run: "motion:glue" }, // (one button for a thing and its undoing in the ring, `in_2110`: one key here)
+  // the assembly aids of the ring's Move group (`dec_feature_assembly_aids`, `in_2704`): no key at first, as the rest of the ring (`in_2705`)
+  { id: "mates", label: "Mates", group: "Motion", run: "assembly:mates" }, { id: "isolate", label: "Isolate / exit isolate", group: "Motion", run: "assembly:isolate" }, { id: "explodedView", label: "Exploded view / assembled view", group: "Motion", run: "assembly:explode" },
+  { id: "insertFile", label: "Insert file", group: "Motion", run: "assembly:insert" }, { id: "screwIntoHole", label: "Screw into hole", group: "Motion", run: "assembly:screw" },
   { id: "mirror", label: "Mirror copy", group: "Repeat", run: "op:mirror" }, { id: "linearRepeat", label: "Line repeat", group: "Repeat", run: "op:linear" }, { id: "circularRepeat", label: "Round repeat", group: "Repeat", run: "op:circular" },
   { id: "pathRepeat", label: "Path repeat", group: "Repeat", run: "repeat:path" }, { id: "makeIndependent", label: "Make independent", group: "Repeat", run: "repeat:independent" },
   { id: "selectSimilar", label: "Select similar", group: "Select", run: "select:similar" }, { id: "selectSurface", label: "Same surface", group: "Select", run: "select:surface" },
