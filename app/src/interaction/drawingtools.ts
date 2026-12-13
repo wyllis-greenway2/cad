@@ -20,21 +20,19 @@ export type PanelRow =
   | { kind: "sheets"; items: { value: string; label: string; detail: string }[]; value: string }
   | { kind: "list"; id: string; items: { value: string; label: string }[]; value: string; empty: string }
   | { kind: "buttons"; buttons: { id: string; label: string; enabled: boolean; why?: string; primary?: boolean }[] };
-export interface PanelDesc { title: string; sections: { title: string; rows: PanelRow[] }[]; warn: string | null; info: string | null }
+export interface PanelDesc { title: string; sections: { title: string; rows: PanelRow[] }[]; warn: string | null }
 
 const sizeLabel = (s: (typeof SHEET_SIZES)[number]): string => `${s}  (${sheetMm({ size: s, portrait: false }).map((n) => +n.toFixed(1)).join(" × ")} mm)`;
 
 /** What the panel shows for the drawing open (or, with none, how to make one): the sheet, the views with the scale of the one selected, and the title block. */
 export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, selected: string | null, o: { asking: boolean; error: string | null; tool: MeasureTool | null; pending: boolean }): PanelDesc {
-  const info = o.tool ? (o.pending ? "Click to set it down, or click another line to measure to it. Esc stops." : "Click a line, a curve or (Shift) a corner. A curve gives its radius, a line its length; two lines give the distance or the angle. Esc stops.") : o.asking ? "Making the views…" : "Click a box of the title block on the sheet to type in it. D dimensions.";
   const sheets: PanelRow = { kind: "sheets", items: drawings.map((x) => ({ value: x.id, label: x.name, detail: `${x.size}${x.portrait ? " portrait" : ""}, ${x.views.length} ${x.views.length === 1 ? "view" : "views"}` })), value: d?.id ?? "" };
-  if (!d) return { title: "Drawings", sections: [{ title: "", rows: [sheets] }], warn: o.error, info: "A drawing is a sheet of views of the model: the front, top and right of a part, with its title block." };
+  if (!d) return { title: "Drawings", sections: [{ title: "", rows: [sheets] }], warn: o.error };
   const view = d.views.find((v) => v.id === selected) ?? null;
   const dirs = VIEW_DIRS.map((dir) => ({ dir, ok: view ? (dir === "iso" ? true : canProject(d, view, dir) && !d.views.some((v) => v.from === view.id && v.dir === dir)) : true }));
   return {
     title: "Drawings",
     warn: o.error,
-    info,
     sections: [
       { title: "", rows: [sheets] },
       { title: "Views", rows: [

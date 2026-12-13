@@ -10732,3 +10732,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 (PDF and DXF export of a drawing, Export and Import aware of the context, a design for the two contexts (`dec_contexts`), the title block typed on the sheet, and dimensions that persist on the sheet, drawn like the sketch's, picked and placed as described: built)
 
+## in_2718 — 2026-12-13 — directive
+
+> Okay it seems like you are inventing a bunch of new visuals. The text box at the top of the drawing menu seems new? also I dont think we need that description at all, also the new drawing seems new? why not just have a dashed outline on regular background? That looks more like a blank thing. Also it seems that I cant really interact with the drawings? I cant click on any of the lines to give them dimensions
+
+(the description box at the top of the drawing panel taken out; the New drawing bar a dashed outline on the plain background; clicking a line, curve or corner dimensions it with no tool to turn on first)
+

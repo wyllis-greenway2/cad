@@ -24,7 +24,7 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
   let sig = "";
   let title: HTMLElement | null = null;
   const setters: ((r: PanelRow) => void)[] = []; // (one for each row, in order: puts a row's value into what was made for it)
-  let warn: HTMLElement | null = null, info: HTMLElement | null = null;
+  let warn: HTMLElement | null = null;
 
   const rowEl = (r: PanelRow): HTMLElement => {
     if (r.kind === "choice") {
@@ -98,7 +98,9 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
       add.textContent = "+ New drawing";
       add.title = "A new drawing with the paper, projection and title block of the one open, and no views";
       add.dataset.guidePart = "new-drawing";
-      add.style.cssText = `margin-top:4px;padding:9px 10px;border-radius:${RADIUS.row};background:${C.ink};color:${C.paper};cursor:pointer;font-size:${TEXT_SIZE.body};text-align:center`;
+      add.style.cssText = `margin-top:4px;padding:8px 10px;border-radius:${RADIUS.row};border:1px dashed ${C.line};color:${C.textMuted};cursor:pointer;font-size:${TEXT_SIZE.body};text-align:center`;
+      add.addEventListener("pointerenter", () => (add.style.background = ROW_HOVER));
+      add.addEventListener("pointerleave", () => (add.style.background = ""));
       add.addEventListener("click", () => h.button("new"));
       box.appendChild(add);
       setters.push((n) => { if (n.kind === "sheets") for (const [v, b] of rows) { const on = v === n.value; b.style.background = on ? C.rowLit : ""; b.style.fontWeight = on ? "600" : ""; } });
@@ -140,9 +142,8 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
         el.replaceChildren();
         setters.length = 0;
         warn = noteBox("warn");
-        info = noteBox("info");
         title = panelTitle(desc.title);
-        el.append(warn, title, info);
+        el.append(warn, title);
         for (const s of desc.sections) { if (s.title) el.appendChild(sectionTitle(s.title)); for (const r of s.rows) el.appendChild(rowEl(r)); }
         el.scrollTop = top;
       }
@@ -150,7 +151,6 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
       let k = 0;
       for (const s of desc.sections) for (const r of s.rows) setters[k++]?.(r);
       if (warn) setNote(warn, desc.warn);
-      if (info) setNote(info, desc.info);
       el.style.display = "block";
     },
   };

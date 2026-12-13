@@ -100,7 +100,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     const dimId = (e.target as Element).closest("[data-dim]")?.getAttribute("data-dim") ?? null;
     if (toolOn && p && e.button === 0 && h.tool(p, e.shiftKey, dimId)) return;
     if (e.button === 0 && dimId) { root.setPointerCapture(e.pointerId); h.pickDim(dimId); drag = { kind: "dim", id: dimId, moved: false }; return; }
-    const field = e.button === 0 && !toolOn ? (e.target as Element).closest("[data-field]") : null;
+    const field = e.button === 0 ? (e.target as Element).closest("[data-field]") : null;
     if (field) { e.preventDefault(); edit(field); return; }
     const hit = (e.target as Element).closest("[data-view]");
     root.setPointerCapture(e.pointerId);
@@ -166,7 +166,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       rootOf = family;
       toolOn = tool;
       root.style.display = "block";
-      root.style.cursor = tool ? "crosshair" : "";
+      root.style.cursor = "";
       note.textContent = message ?? "";
       note.style.display = message ? "flex" : "none";
       if (key !== fitKey) editor?.finish(false); // (a box being typed in stays while the sheet is drawn again for something else; another sheet puts it away)

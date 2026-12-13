@@ -567,7 +567,7 @@ async function drawingEnter(id?: string | null): Promise<void> {
     ring.hide();
     dctx.open = true;
     dctx.panel = true;
-    dctx.selected = null; dctx.dim = null; dctx.tool = null; dctx.draft = null; dctx.hover = null; dnote(null);
+    dctx.selected = null; dctx.dim = null; dctx.tool = "dimension"; dctx.draft = null; dctx.hover = null; dnote(null); // (a click on a line dimensions it: the tool is on from the start, `in_2718`)
     learn.suspend(true); // (the lessons are about the model: not about a sheet)
   }
   if (id) dctx.id = id;
@@ -656,6 +656,7 @@ const drawingStage = createDrawingStage(document.body, {
     const d = dnow();
     if (!d || !dctx.tool) return false;
     if (dim && !dctx.draft) return false; // (a dimension that is already on the sheet is taken hold of, not measured again)
+    if (!dctx.draft && !pickAt(d, dctx.lines, p, shift)) return false; // (not on a line, a curve or a corner: the click is for the view, a drag or the paper)
     const r = dimClick(d, dctx.lines, dctx.draft, p, shift);
     dctx.draft = r.draft; dctx.cursor = p; dctx.hover = null;
     if (r.say) say(r.say);
@@ -714,7 +715,7 @@ const drawingKeys = (e: KeyboardEvent): void => {
   const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement;
   if (e.type === "keydown" && !typing) {
     const stop = () => { e.preventDefault(); e.stopPropagation(); };
-    if (e.key === "Escape") { stop(); if (dctx.draft) { dctx.draft = null; drawingRender(); } else if (dctx.tool) { dctx.tool = null; dctx.hover = null; drawingRender(); } else if (dctx.dim) { dctx.dim = null; drawingRender(); } else if (dctx.selected) { dctx.selected = null; drawingRender(); } return; }
+    if (e.key === "Escape") { stop(); if (dctx.draft) { dctx.draft = null; drawingRender(); } else if (dctx.dim) { dctx.dim = null; drawingRender(); } else if (dctx.selected) { dctx.selected = null; drawingRender(); } return; }
     if (e.key.toLowerCase() === "d" && !e.ctrlKey && !e.metaKey && !e.altKey && dnow()?.views.length) { stop(); drawingRingChoice("drawing:dimension"); return; } // (D is dimension in the sketch too, `in_2702`)
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { stop(); dispatch({ type: e.shiftKey ? "redo" : "undo" }); drawingRefresh(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { stop(); dispatch({ type: "redo" }); drawingRefresh(); return; }
