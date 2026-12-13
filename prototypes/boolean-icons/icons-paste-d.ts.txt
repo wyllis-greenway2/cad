@@ -1,5 +1,4 @@
   "union": svg('<path d="M8 4.31A4.4 4.4 0 1 0 8 11.69"/><path d="M8 4.31A4.4 4.4 0 1 1 8 11.69"/>'),
-  "subtract": svg('<path d="M8 4.31A4.4 4.4 0 1 1 8 11.69"/><path d="M8 4.31A4.4 4.4 0 0 0 8 11.69"/><path d="M8 4.31A4.4 4.4 0 1 0 8 11.69" stroke-dasharray="1.5 1.7"/>'),
-  "subtract-bite": svg('<path d="M8 4.31A4.4 4.4 0 1 1 8 11.69"/><path d="M8 4.31A4.4 4.4 0 0 1 8 11.69"/><path d="M8 4.31A4.4 4.4 0 1 0 8 11.69" stroke-dasharray="1.5 1.7"/>'),
+  "subtract": svg('<path d="M8 4.31A4.4 4.4 0 1 0 8 11.69" stroke-dasharray="1.5 1.7"/><path d="M8 4.31A4.4 4.4 0 0 1 8 11.69" stroke-dasharray="1.5 1.7"/><path d="M8 4.31A4.4 4.4 0 1 1 8 11.69"/>'),
   "intersect": svg('<path d="M8 4.31A4.4 4.4 0 0 1 8 11.69"/><path d="M8 4.31A4.4 4.4 0 0 0 8 11.69"/><path d="M8 4.31A4.4 4.4 0 1 0 8 11.69" stroke-dasharray="1.5 1.7"/><path d="M8 4.31A4.4 4.4 0 1 1 8 11.69" stroke-dasharray="1.5 1.7"/>'),
   "parts": svg('<path d="M8 4.31A4.4 4.4 0 1 0 8 11.69"/><path d="M8 4.31A4.4 4.4 0 0 1 8 11.69"/><path d="M8 4.31A4.4 4.4 0 1 1 8 11.69"/><path d="M8 4.31A4.4 4.4 0 0 0 8 11.69"/>'),
