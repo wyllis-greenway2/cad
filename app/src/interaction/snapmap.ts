@@ -14,13 +14,13 @@ export const SNAP_OF: Record<Hint["kind"], string> = {
 
 /**
  * Which switch of Settings a snap's constraint is under (`dec_auto_constraint_toggles`; the switches are `settings.sketch.autoConstraints`): the kind of the constraint it is paired with, but a figure's first point tied
- * to the origin ("Fix to origin", `in_2691` question 2 b) has a switch of its own, apart from a corner joined to another corner. A snap with no switch (a guide's, a mate of bodies) is always an offer.
+ * to the origin ("Fix to origin", `in_2691` question 2 b) has a switch of its own, apart from a corner joined to another corner. The two guides (`GUIDE_SNAPS`) have a switch each, by the kind they are paired with (`in_2706`). A snap with no switch (a mate of bodies) is always an offer.
  */
 export const autoKindOf = (sn: { kind: string; parts: readonly Ref[] }): string => (sn.kind === "coincident" && sn.parts.includes(worldRef("O")) ? "origin" : sn.kind);
 /** Whether the person has asked for this snap's constraint to be made by itself, in place of the offer (`in_2693`, `in_2694`: off unless switched on). `on`: `settings.sketch.autoConstraints`. */
 export const madeItself = (on: Readonly<Record<string, boolean>>, sn: { kind: string; parts: readonly Ref[] }): boolean => on[autoKindOf(sn)] === true;
 
-/** The snaps that are shown as a dashed guide and are not a hint on the line being drawn (`in_1927`): a point level or upright with another point. `guideSnaps` (`suggest.ts`) records them. */
+/** The snaps that are shown as a dashed guide and are not a hint on the line being drawn (`in_1927`): a point level or upright with another point. `guideSnaps` (`suggest.ts`) records them; with its switch on, the constraint is made in the step that put the point there (`guidesMade`, `control/guides.ts`, `in_2706`). */
 export const GUIDE_SNAPS = { level: "sameHeight", upright: "sameAcross" } as const;
 
 /** The snaps between bodies (`bodysnap.ts`, `in_2018`) and the mate each is paired with: a flat face come face to face with another body's, come into its plane facing the same way, and a round face's axis come onto another's. `settleSnaps` names them from here, so a body snap with no offer cannot be written. */

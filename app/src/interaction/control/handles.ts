@@ -20,6 +20,7 @@ import type { Drag, Handle } from "../gizmo.ts";
 import { snapOnPlane, pointOnPlane, guidesOf } from "../tools.ts";
 import { lineHint, pointHint, hintRelations, tangentCentre, isPlace } from "../hints.ts";
 import { madeItself } from "../snapmap.ts";
+import { guidesMade, guidesOn } from "./guides.ts";
 import type { Hint } from "../hints.ts";
 import type { Scene } from "../../operation/scene.ts";
 import { circleOf } from "../../operation/part.ts";
@@ -613,12 +614,13 @@ function moveCorner(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env
     }
     for (const x of hint.hints) { if (x.ref && isPlace(x)) out.push({ kind: x.kind, parts: [d.corner, x.ref] }); if (x.ref && x.kind === "tangent" && own.length === 1) out.push({ kind: "tangent", parts: [own[0]!.ref, x.ref] }); }
     return out;
-  });
+  }, d.corner);
   return moved;
 }
 
 /** Corners held where the pointer has taken them while the rest is solved (else the solver splits the difference); what the solver then settles on is the one step made. A locked corner or a locked number in the way refuses it, and says so. */
-function settledWith(s: AppState, base: Session, pins: { ref: Ref; to: Vec3 }[], extra: (after: Scene) => { kind: Hint["kind"] | "coincident"; parts: Ref[] }[] = () => []): AppState {
+/** `guided`: the one corner the pointer holds (a dragged corner): put exactly on a level or upright guide to another corner, it is kept there with the same step when that guide's switch is on (`in_2706`, `guidesMade`). */
+function settledWith(s: AppState, base: Session, pins: { ref: Ref; to: Vec3 }[], extra: (after: Scene) => { kind: Hint["kind"] | "coincident"; parts: Ref[] }[] = () => [], guided?: Ref): AppState {
   const sc = sceneOf(base);
   // a point that is fixed in place is not dragged (`in_290`)
   if (pins.some((p) => sc.relations.some((r) => r.kind === "fixed" && r.locked !== false && r.parts.includes(p.ref)))) return { ...s, session: { ...base, message: "this point is fixed in place: remove the lock to move it" } };
@@ -649,7 +651,16 @@ function settledWith(s: AppState, base: Session, pins: { ref: Ref; to: Vec3 }[],
   if (settled.ok) { let cur = settled.value; for (const r of took.filter(itself)) { const c: Command = { type: "addRelation", relation: { id: nextId(cur, "r"), kind: r.kind, parts: r.parts } }; const n = apply(cur, c); if (!n.ok) break; kept.push(c); cur = n.value; } }
   // what the snaps of the drag are paired with, as it stands now (`in_1926`): offered when the drag ends, but for those the setting has just made
   const snapped = took.filter((r) => !itself(r)).map((r) => ({ kind: r.kind, parts: r.parts }));
-  return { ...s, snapped, session: run(base, { type: "batch", commands: [...moves, ...kept] }) };
+  const plain = run(base, { type: "batch", commands: [...moves, ...kept] });
+  // the guides' constraints (Same height, Same position across), for a guide whose switch is on: made in this same batch, so the drag is still one step and one undo; with every move the step is made again from
+  // where the drag began, so a point taken off the guide again leaves nothing behind. One the sketch refuses is left out and stays the offer it was when the drag ends (`controller.ts`); never forced.
+  // (any other corner counts but the other end of a line of the corner's own, as for the offer: `guideSnaps`)
+  const guides = guided && guidesOn() && !plain.message && plain.history.commands.length > base.history.commands.length ? guidesMade(plain, [guided], () => true) : null;
+  const both = guides?.commands.length ? run(base, { type: "batch", commands: [...moves, ...kept, ...guides.commands] }) : null;
+  const withGuides = !!both && !both.message && both.history.commands.length === plain.history.commands.length;
+  // (what was made is marked by the pointer while the drag goes on, as the other kinds set to make themselves are: `frame.ts`, `hint`)
+  const dragHint = withGuides ? { ...(s.dragHint ?? { hints: [], at: pins[0]!.to }), made: guides!.kinds } : s.dragHint;
+  return { ...s, dragHint, snapped, session: withGuides ? both! : plain };
 }
 
 /** A whole straight line or arc dragged across its plane (`in_290`, `in_292`): its ends (and an arc's centre) go by the same amount, with the rest solved. */

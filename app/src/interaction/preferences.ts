@@ -2,6 +2,7 @@
 // changing a binding without two actions sharing one (but a Game mode action and one other may: the first acts only in game mode, the second only outside it, `in_2702`), and keeping the person's own bindings. Pure: no DOM.
 import type { Mods } from "../shared/input.ts";
 import type { AutoKind } from "../shared/settings.ts";
+import { AUTO_GUIDE_KINDS } from "../shared/settings.ts";
 import type { Preset } from "./presets.ts";
 import type { StandardView } from "../shared/input.ts";
 import { isFlyAction, digitOf } from "./keymap.ts";
@@ -160,18 +161,21 @@ export const AUTO_KINDS: { id: AutoKind; label: string; hint: string }[] = [
   { id: "perpendicular", label: "Perpendicular", hint: "A line drawn square to another stays square to it." },
   { id: "tangent", label: "Tangent", hint: "A line, an arc or a circle taken to where it touches a circle stays touching it." },
   { id: "equalLength", label: "Equal length", hint: "A line drawn as long as another stays as long as it." },
+  // (the two guides, `in_2706`: "yes add the two toggles"; the names are those of their bubbles and of the constraints table, `rows.ts`)
+  { id: "sameHeight", label: "Same height", hint: "A point put level with another point, on the dashed guide, stays level with it." },
+  { id: "sameAcross", label: "Same position across", hint: "A point put straight above or below another point, on the dashed guide, stays in line with it." },
 ];
 /** What is kept: the kinds that are on, as a list (none on: an empty list). */
 export const autoToText = (auto: Auto): string => JSON.stringify(AUTO_KINDS.filter((k) => auto[k.id]).map((k) => k.id));
 /**
  * The kinds that are on, from what was kept: a list of kinds; all off when nothing was kept or it cannot be read (the default, `in_2694`). The one switch these were (`hintConstraints`, `in_1329`) kept as a
- * yes ("1" or true) is every kind on.
+ * yes ("1" or true) is every kind that switch stood for on: not the two guides added after it (`in_2706`, `AUTO_GUIDE_KINDS`), which stay off until they are set.
  */
 export function autoFromText(text: string | null): Auto {
   const all = (on: boolean): Auto => Object.fromEntries(AUTO_KINDS.map((k) => [k.id, on])) as Auto;
   try {
     const kept: unknown = JSON.parse(text ?? "[]");
-    if (kept === true || kept === 1) return all(true);
+    if (kept === true || kept === 1) return { ...all(true), ...Object.fromEntries(AUTO_GUIDE_KINDS.map((k) => [k, false])) };
     if (Array.isArray(kept)) return Object.fromEntries(AUTO_KINDS.map((k) => [k.id, kept.includes(k.id)])) as Auto;
   } catch { /* not readable: all off */ }
   return all(false);
