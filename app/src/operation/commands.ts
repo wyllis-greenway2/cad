@@ -13,7 +13,7 @@ import type { Part } from "./part.ts";
 import { anchorsOf } from "./part.ts";
 import { exactValid } from "./exactside.ts";
 import type { Scene, Relation, Step } from "./scene.ts";
-import { bumpCounter, figureRefs, usesFigures } from "./scene.ts";
+import { bumpCounter, figureRefs, usesFigures, isSuppressed } from "./scene.ts";
 import { setParameter, removeParameter, linkParam, unlinked, linkRelation, relationUnlinked } from "./paramscene.ts";
 import { addGroup, removeGroup, withoutParts } from "./groups.ts";
 import { stretchScene } from "./stretch.ts";
@@ -49,6 +49,8 @@ export type Command =
   | { type: "restoreRelations"; ids: string[] }
   | { type: "addStep"; step: Step }
   | { type: "removeStep"; id: string }
+  /** a step suppressed, or unsuppressed (`dec_feature_history_rows`, `in_2704`): it stays in the list and the model is made without it, or with it again */
+  | { type: "suppressStep"; id: string; on: boolean }
   /** change numbers of a step that is already in the history (pulling a face the body has changes the step that made it: `in_173`) */
   | { type: "setStepParams"; id: string; params: Record<string, number | string>; /** the numbers given are all of the step's (a step opened again as it was made: what it no longer has is gone, `in_2139`) */ replace?: true }
   /** Move or turn a drawn figure in space like an object (`in_135`): its corners (and circles, lines) with the plane they lie on. `turns` are about the world axes through `pivot`, in order, then `translate`.
@@ -371,6 +373,13 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
     case "removeStep":
       if (!s.steps.some((x) => x.id === c.id)) return err(`step ${c.id} does not exist`);
       return ok({ ...s, steps: s.steps.filter((x) => x.id !== c.id) });
+    case "suppressStep": {
+      // (the mark is put on or taken away, never set to false: a step that is not suppressed is written as it always was, so a file with nothing suppressed is the file it was before)
+      const st = s.steps.find((x) => x.id === c.id);
+      if (!st) return err(`step ${c.id} does not exist`);
+      if (isSuppressed(st) === c.on) return ok(s);
+      return ok({ ...s, steps: s.steps.map((x) => { if (x.id !== c.id) return x; const { suppressed: _s, ...rest } = x; return c.on ? { ...rest, suppressed: true as const } : rest; }) });
+    }
     case "group": {
       const r = addGroup(s, c.id, c.items);
       return r.ok ? ok(bumpCounter(r.value, c.id)) : r;

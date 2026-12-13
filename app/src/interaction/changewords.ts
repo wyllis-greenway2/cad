@@ -23,6 +23,7 @@ export function changeWords(scene: Scene, c: Command): string {
     }
     case "addStep": return `${STEP[c.step.type] ?? "that step"}${ofBody(scene, c.step.parts)}`;
     case "setStepParams": { const st = scene.steps.find((x) => x.id === c.id); return st ? `${st.type === "extrude" ? "that change to an extrusion" : STEP[st.type] ?? "that change to a step"}${ofBody(scene, st.parts)}` : "that change"; }
+    case "suppressStep": return c.on ? "that suppressing of a step" : "that unsuppressing of a step";
     case "stretch": return "that scale";
     case "placePlane": return "that move of the plane";
     case "hideBodies": return "that hiding of a body";

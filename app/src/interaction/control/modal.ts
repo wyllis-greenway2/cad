@@ -13,6 +13,7 @@ import { ALIGN_ROWS, rowName } from "../../operation/aligntable.ts";
 import { CONSTRAINT_ENTRIES, resolveEntry } from "../constraintlist.ts";
 import { asConstruction } from "../../operation/build.ts";
 import { drawsConstruction, constructionCommand, CONSTRUCTION_WORDS } from "../construction.ts";
+import { suppressCommand, suppressSaid, SUPPRESS_WORDS } from "../suppress.ts";
 import type { ToolKind, Tool } from "../tools.ts";
 import { gearFields, armTool, armModel, typeKey, lengthField, MIN_FIGURE, finish, lineNext, gearTyped, editGearTool, editPlanetaryTool, meshGearTool, gearProblem, gearFix, variantOf, canHelix, armCam, camTyped, camProblemOf, editCamTool , gearChanged } from "../tools.ts";
 import type { GearVariant } from "../tools.ts";
@@ -33,7 +34,7 @@ import { faceSketchCommand } from "../offsetbody.ts";
 import { placements } from "../../operation/repeat.ts";
 import type { Part } from "../../operation/part.ts";
 import { runOp } from "../runop.ts";
-import { lookup, nextId, figuresOf } from "../../operation/scene.ts";
+import { lookup, nextId, figuresOf, isSuppressed } from "../../operation/scene.ts";
 import { evaluate, evaluateAll } from "../../operation/parameters.ts";
 import type { Relation, Scene } from "../../operation/scene.ts";
 import { hintRelations, isPlace } from "../hints.ts";
@@ -1068,6 +1069,10 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const next = run(s.session, back.command);
     return { ...closed, session: next.message ? next : { ...next, message: "the mate was put back" } };
   }
+  if (id === "step:suppress") { // the keyboard action (`dec_feature_history_rows`, `in_2704`): the step chosen in the History list is suppressed, or unsuppressed, as by the icon on its row
+    if (!s.stepSel || !sceneOf(s.session).steps.some((x) => x.id === s.stepSel)) return { ...closed, session: { ...s.session, message: SUPPRESS_WORDS.nothing } };
+    return doSuppress(closed, s.stepSel);
+  }
   if (id === "construction:toggle") { // Construction (`dec_feature_construction_geometry`, `in_2704`): the switch of the drawing tool that is on, else what is selected made construction or ordinary again
     if (s.tool && drawsConstruction(s.tool.kind)) {
       const { construction: was, ...rest } = s.tool;
@@ -1418,7 +1423,7 @@ function doSketchPick(s: AppState, id: string): AppState {
   // (a sketch that is hidden is shown while its row is chosen; its eye is not changed: only the eye keeps it shown, `in_2007`)
   return withSession({ ...s, peekSketch: show && show !== s.showSketch ? show : null, stepSel: null, menu: null }, { ...s.session, click: { ...s.session.click, selection: parts }, message: null });
 }
-export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick", now = 0, add = false): AppState {
+export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress", now = 0, add = false): AppState {
   if (act === "pick") return doSketchPick(s, id);
   if (act === "select" && add) { // (Shift or Ctrl on a body's row of the Bodies list: the body is added to the bodies selected, or taken out, as Shift + click does in the view, `in_2689`, `multi-bodies-list-no-multi-select`)
     const sc = sceneOf(s.session);
@@ -1446,8 +1451,10 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
     const sc = sceneOf(s.session);
     // a step that could not be made says why when its row is chosen, in the same words as its row (`in_2689`, `change-broken-step-gives-no-reason-and-no-repair`; `dec_broken_and_rolled_back_say_so` point 2)
     const name = sc.names?.[id] ?? stepLabel(sc.steps.find((x) => x.id === id)!), bad = plainError(s.session.outcome.errors[id]), out = s.session.outcome.skipped?.[id];
+    if (isSuppressed(sc.steps.find((x) => x.id === id))) return withSession({ ...s, stepSel: id, peekSketch: null }, { ...s.session, click: { ...s.session.click, selection: [] }, message: `${name} is suppressed: the model is made without it. The suppress icon on its row unsuppresses it` }); // (a suppressed step made nothing that could be lit, `dec_feature_history_rows`)
     return withSession({ ...s, stepSel: id, peekSketch: null }, { ...s.session, click: { ...s.session.click, selection: partsOfStep(sc, id) }, message: bad ? `${name} could not be made: ${bad}` : out ? `${name} was left out, the model goes on without it: ${out}` : null });
   }
+  if (act === "suppress") return doSuppress(s, id); // (the suppress icon of a step's row, `dec_feature_history_rows`, `in_2704`)
   if (act === "hide") return doBodyEye(s, id as Ref); // (the eye of a row of the Bodies list, `dec_hidden_bodies`)
   if (act === "remove" && sceneOf(s.session).parts[id]?.kind === "body") return doDeleteBody(s, id as Ref); // (the cross of a row of the Bodies list: the body is deleted)
   if (act === "remove" && id.startsWith("sk:")) return doDeleteSketch(s, id.slice(3)); // (the cross of a sketch's row, `in_2251`)
@@ -1474,6 +1481,26 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
     if (what) return { ...s, deleteAsk: id, session: { ...s.session, message: `${what} ${u.steps + u.sketches === 1 ? "uses" : "use"} what this step made and will not work, or will not follow the body, without it: press delete again to take it out anyway` } };
   }
   return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, { type: "removeStep", id }));
+}
+
+/**
+ * A step suppressed, or unsuppressed (`dec_feature_history_rows`, `in_2704`): one command, so one undo takes it back. The step stays chosen in the list. Nothing is asked first, as the cross asks: nothing is
+ * lost, and the same icon puts it back. The later steps that cannot be made without it are kept and marked, as after any change they cannot follow (`in_2006`), and how many is said. Not while an operation, a
+ * tool or a repeat is open: the model they work on would change under them.
+ */
+export function doSuppress(s: AppState, id: string): AppState {
+  const sc = sceneOf(s.session);
+  const st = sc.steps.find((x) => x.id === id);
+  if (!st) return s;
+  if (s.op || s.tool || s.repeat || s.stepEdit) return { ...s, session: { ...s.session, message: "finish or close what is open first, then suppress the step" } };
+  const made = suppressCommand(sc, id);
+  if (!made.ok) return { ...s, session: { ...s.session, message: made.why } };
+  const name = sc.names?.[id] ?? stepLabel(st);
+  const next = run(s.session, made.command);
+  if (!sceneOf(next).steps.some((x) => x.id === id && isSuppressed(x) === made.on)) return withSession(s, next); // (refused: what `run` said is said)
+  const was = s.session.outcome, now = next.outcome;
+  const broke = now.kernel?.stale ? 0 : new Set([...Object.keys(now.errors), ...Object.keys(now.skipped ?? {})].filter((k) => !(k in was.errors) && !(k in (was.skipped ?? {})))).size;
+  return withSession({ ...s, deleteAsk: null, stepSel: id, peekSketch: null }, { ...next, click: { ...next.click, selection: made.on ? [] : next.click.selection.filter((r) => r in sceneOf(next).parts) }, conflict: null, message: suppressSaid(name, made.on, broke) });
 }
 
 /**

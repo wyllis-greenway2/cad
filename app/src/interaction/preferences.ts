@@ -11,6 +11,7 @@ export const KEY_ACTIONS: { id: string; label: string; group: string }[] = [
   { id: "undo", label: "Undo", group: "Edit" }, { id: "redo", label: "Redo", group: "Edit" }, { id: "delete", label: "Delete", group: "Edit" },
   { id: "copy", label: "Copy", group: "Edit" }, { id: "paste", label: "Paste", group: "Edit" }, { id: "duplicate", label: "Duplicate (copy and paste)", group: "Edit" }, { id: "selectAll", label: "Select all bodies", group: "Edit" }, { id: "group", label: "Group", group: "Edit" }, { id: "ungroup", label: "Ungroup", group: "Edit" },
   { id: "cancel", label: "Cancel / close", group: "Edit" },
+  { id: "suppress", label: "Suppress / unsuppress step", group: "Edit" }, // (no key at first: the icon is on the step's row in the History list, `dec_feature_history_rows`, `in_2704`)
   { id: "save", label: "Export", group: "File" }, { id: "open", label: "Import", group: "File" }, // (Save and Open are Export and Import, `in_1083`: the keys stay)
   { id: "toolRect", label: "Rectangle", group: "Sketch" }, { id: "toolCircle", label: "Circle", group: "Sketch" }, { id: "toolLine", label: "Line", group: "Sketch" }, { id: "snapToggle", label: "Snapping on / off", group: "Sketch" }, { id: "dimension", label: "Dimension", group: "Sketch" }, // (Dimension is D, `in_2702`)
   { id: "construction", label: "Construction", group: "Sketch" }, // (no key at first: the switch is on the screen, on the drawing tool's bar and beside the selection, `dec_feature_construction_geometry`, `in_2704`)

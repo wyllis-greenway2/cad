@@ -14,6 +14,14 @@ export function installStyle(table: Palette = V, root: { style: { setProperty(na
 installStyle();
 /** A finger is the pointer (a phone or a tablet): what is pressed is at least 44 px across (`touch-hit-targets-too-small`). */
 export const COARSE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+/**
+ * The icons of a row of the History list (`in_2005`, and the suppress icon of `dec_feature_history_rows`, `in_2704`): four places that never change, an eye, a pencil, the suppress icon and the bin, standing
+ * side by side with no gap between them. Each place is this wide: four of them take the room the three took with the row's gap between them (3 x 26 + 3 x 6 = 96 px, now 6 + 4 x 23 = 98 px), so the name of a
+ * step keeps its length (`in_2704`: "the name must stay readable"). A finger needs the full 26 px, so a touch screen keeps it and gives the fourth icon 14 px of the name.
+ */
+export const ROW_ICONS = { places: 4, width: COARSE ? 26 : 23, height: 26 } as const;
+/** How a suppressed step's name is drawn: struck through and dimmed, so it reads as there and switched off. */
+export const SUPPRESSED_LOOK = { decoration: "line-through", opacity: ".5" } as const;
 export const TOUCH_MIN = 44;
 /** The dark pill that holds a label and its choices. */
 export const PILL = `position:fixed;z-index:7;display:none;align-items:center;gap:8px;height:${COARSE ? TOUCH_MIN : 36}px;padding:0 12px;border-radius:${COARSE ? TOUCH_MIN / 2 : 18}px;background:${C.pill};color:${C.onDark};font:13px ${FONT};white-space:nowrap;user-select:none;-webkit-user-select:none;touch-action:manipulation`;

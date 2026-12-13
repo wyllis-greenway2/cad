@@ -34,10 +34,12 @@ depends_on:
 
 **Undo takes the step off the list (`in_2023`; built):** Ctrl+Z at the end of the history takes the last command off the list, so the History shows it gone, not faded; Ctrl+Y puts it back; anything else that is done forgets what was undone, as everywhere. This changes rule 1 above: the faded rows after the cursor are only the steps after a step gone to from the list (its row, the bar), never what undo took off. At an earlier step gone to, Ctrl+Z and Ctrl+Y move the cursor as before. What was undone is not saved with the file.
 
-## Suppress and reorder (`in_2704`; approved, not built)
+## Suppress and reorder (`in_2704`; suppress built 2026-12-13 and not yet run, reorder not built)
 The owner approved two things this entry did not have and partly argued against (`in_2704`): "F3 okay we can do reposition rows, and supression, why dont we add a suppression icon, and reposition is done with dragging instead of an icon, probably specifically a right click and drag?" They are recorded in `dec_feature_history_rows`:
 - **A step can be suppressed** (switched off and on again without being deleted) by an icon on its row, beside the pencil and the cross.
 - **A step can be moved** to another place in the list by dragging its row (which button drags is not settled).
+
+**Suppress as built** (the detail is in `dec_feature_history_rows`): the step keeps its place and its numbers and carries a mark; the graph for the kernel leaves a marked step out, as it leaves out a step that could not be made. It is the command `suppressStep`, added at the end like `setStepParams`, so one undo takes it back and it is in the file. A row has four icons now (eye, pencil, suppress, bin) in the room of three. A suppressed step has no pencil until it is unsuppressed (the AI's choice).
 
 What this changes here: rule 2's "It is **not** a rollback bar that shows the model with later steps suppressed" still holds for going to a step, which stays the cursor; but a single step can now be left out of the model while the steps after it are kept with their numbers. Later steps that cannot be made without it stay in the list, red, with why, and come back by themselves, by the rule above for a change that later steps cannot follow. A moved step is the first change to the order of the list other than an insert.
 

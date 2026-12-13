@@ -23,6 +23,7 @@ export function keyIntents(e: Key, I: typeof settings.input): Intent[] {
   if (a === "ring") return [{ type: "runAction", id: "ring:open" }];
   if (a === "snapToggle") return [{ type: "runAction", id: "snap:toggle" }];
   if (a === "construction") return [{ type: "runAction", id: "construction:toggle" }]; // (a key the person gives it in Settings; none at first, `dec_feature_construction_geometry`, `in_2704`)
+  if (a === "suppress") return [{ type: "runAction", id: "step:suppress" }]; // (the step chosen in the History list; a key the person gives it in Settings, none at first: the icon is on the row, `dec_feature_history_rows`, `in_2704`)
   if (a === "cancel") return [{ type: "escape" }];
   if (a in LOOK) return [{ type: "look", plane: LOOK[a as keyof typeof LOOK] }];
   if (a in BEGIN) return [{ type: "begin", name: BEGIN[a as keyof typeof BEGIN] }];

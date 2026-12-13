@@ -53,7 +53,11 @@ export interface Step {
   params: Record<string, number | string>;
   /** numbers of this step that are tied to a formula of named parameters (`dec_named_parameters`): key → formula; `params[key]` holds its value now */
   links?: Record<string, string>;
+  /** the step is suppressed (`dec_feature_history_rows`, `in_2704`): it stays in the list with its numbers and the model is made as if it were not there, until it is unsuppressed. Absent when it is not (a file from before has none) */
+  suppressed?: true;
 }
+/** Whether a step is suppressed: kept in the list and left out of the model (`dec_feature_history_rows`). */
+export const isSuppressed = (st: Step | undefined): boolean => st?.suppressed === true;
 /** A figure an extrude uses: the refs of its sides (or its circle), and those of each figure drawn inside it, which are holes. */
 export interface Figure { outer: Ref[]; holes: Ref[][] }
 /** A list of refs written as one string for a step's numbers: joined by commas, or, when a ref has a comma in it (a piece named after a body's edge, `body/e@12.2,25.3,5~...`), by the unit separator, which no name has (`in_1363`). */

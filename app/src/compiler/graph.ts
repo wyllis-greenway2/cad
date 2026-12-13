@@ -5,7 +5,7 @@ import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { normalize, sub, cross } from "../math/vec.ts";
 import type { Scene, Step } from "../operation/scene.ts";
-import { lookup, figuresOf, figureDepths } from "../operation/scene.ts";
+import { lookup, figuresOf, figureDepths, isSuppressed } from "../operation/scene.ts";
 import type { Plane, Part } from "../operation/part.ts";
 import { normalOfPlane, pointOf, loopSteps } from "../operation/part.ts";
 import { sketchSide } from "../operation/exactside.ts";
@@ -265,6 +265,9 @@ export function buildGraph(scene: Scene): GraphResult {
   };
   const APART = new Set(["extrude", "revolve", "loft", "sweep"]), ON_ITS_OWN = new Set(["combine", "sewBodies", "chamferBody", "chamferEnds", "toothChamfer"]);
   for (const st of scene.steps) {
+    // a suppressed step is left out (`dec_feature_history_rows`, `in_2704`): nothing is asked of the kernel for it and the body goes on as it was before it, the way it does past a step that could not be made
+    // (`errors[st.id]` below: no operation, `prev` as it was). A later step that needs what it made is refused by the kernel, or just below here, in the words a failed step has; unsuppressed, they are all made again.
+    if (isSuppressed(st)) continue;
     const xid = `x_${st.id}`;
     const gear = typeof st.params.gear === "string" && scene.gears?.some((g) => g.id === st.params.gear) ? (st.params.gear as string) : null;
     const apart = !!gear && !joined.has(gear) && ((APART.has(st.type) && st.params.mode === "new") || (ON_ITS_OWN.has(st.type) && island.has(gear)));
