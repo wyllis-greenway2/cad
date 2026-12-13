@@ -38,8 +38,8 @@ export function orientApply(s: AppState): AppState {
   return { ...storePose(s), moverSphere: false, moverWas: null };
 }
 
-/** The operations that have the mover's orb, and so its orient mode (`in_440`): the tools that move or turn, the revolve, the mirror and the two repeats. */
-export const hasOrb = (k: Op["kind"]): boolean => k === "move" || k === "rotate" || k === "revolve" || k === "mirror" || k === "linear" || k === "circular";
+/** The operations that have the mover's orb, and so its orient mode (`in_440`): the tools that move or turn, the revolve, the mirror and the two repeats; and the scale of a body, whose orb is the point that stays still (`in_2705` point 8, `scalepoint.ts`: it is placed, never turned). */
+export const hasOrb = (k: Op["kind"]): boolean => k === "move" || k === "rotate" || k === "revolve" || k === "mirror" || k === "linear" || k === "circular" || k === "scale";
 /** The operation whose mover is oriented: the one open, or the repeat that is being set up (read as it is now: a circular repeat's pivot is where its point is). */
 export function moverOp(s: AppState): Op | null {
   const o = s.op ?? (s.repeat ? liveRepeat(sceneOf(s.session), s.repeat) : null);

@@ -3,6 +3,7 @@
 import type { AppState } from "./control/state.ts";
 import type { Intent } from "../shared/input.ts";
 import { moverOp } from "./control/pose.ts";
+import { SCALE_POINT_WORDS, scalesBody, scaleAboutMiddle } from "./scalepoint.ts";
 import { scene as sceneOf, selection as selectionOf } from "./session.ts";
 import { cutParts, BOOLEAN_LABEL, KEEP_WORDS } from "./cut.ts";
 import { bodyLabel } from "./panels.ts";
@@ -79,6 +80,13 @@ export function optionsOf(s: AppState): Option[] {
     const size = sizeKinds(s);
     if (size) list = size.map((k) => ({ group: "Size", id: k.id, label: k.label, title: k.title, on: k.on, radio: k.id !== "swap" && k.id !== "sections" && k.id !== "evenWall", ...(k.id === "swap" || k.id === "sections" ? { action: true as const } : {}), intent: { type: "sizeKind", kind: k.id } }));
     else if (op.kind === "loft") list = loftChips(sceneOf(s.session), op).map((k) => ({ group: "Loft", id: k.id, label: k.label, title: k.title, on: k.on, radio: LOFT_RADIO.has(k.id), intent: { type: "loftKind", id: k.id } }));
+    else if (scalesBody(op) && s.op) { // the point a scale leaves where it is (`in_2705` point 8): the middle, or one picked on the body. Not ways Tab chooses by landing on them: the second waits for a click, and the first would let a picked point go
+      const mid = scaleAboutMiddle(sceneOf(s.session), op) && !s.moverSphere;
+      list = [
+        { group: SCALE_POINT_WORDS.group, id: "scale:middle", label: SCALE_POINT_WORDS.middle, title: SCALE_POINT_WORDS.middleTitle, on: mid, radio: false, action: true, intent: { type: "runAction", id: "mover:middle" } },
+        { group: SCALE_POINT_WORDS.group, id: "scale:point", label: SCALE_POINT_WORDS.point, title: SCALE_POINT_WORDS.pointTitle, on: !mid, radio: false, action: true, intent: { type: "runAction", id: "mover:orient" } },
+      ];
+    }
     else if (op.kind === "sweep") list = sweepChips(op).map((k) => ({ group: "Sweep", id: k.id, label: k.label, title: k.title, on: k.on, radio: true, intent: { type: "sweepPlace", id: k.id } as Intent })); // (where the shape is put against the path, `in_644`)
   } else if (s.tool && drawsConstruction(s.tool.kind)) { // a drawing tool that is on: what it draws is ordinary or construction (`dec_feature_construction_geometry`, `in_2704`)
     const on = !!s.tool.construction;

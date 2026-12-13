@@ -65,13 +65,14 @@ import type { AppState } from "./state.ts";
 import { activeOp, movePivot, movePivotTo, gizmoOf, heldWhy } from "./handles.ts";
 import { reopenRound, reopenExtrude, reopenRevolve, reopenMotion, reopenHollow, reopenLoft, reopenSweep, reopenMirror } from "../roundedit.ts";
 import { withPose, orientApply, moverOp, putMover, hasOrb } from "./pose.ts";
+import { SCALE_POINT_WORDS, SCALE_SIZE_FIELD, SCALE_ONE_SIZE_FIELD, scalesBody, aboutMiddle, sizeAxis, sizeTypedNow, withSizeTyped, withAxisSize } from "../scalepoint.ts";
 import { doPlaneNew, sectionNow } from "./section.ts";
 import type { Vec3 } from "../../math/vec.ts";
 import { sub, add, scale, dot, normalize } from "../../math/vec.ts";
 import { loftStartTyped } from "../loft.ts";
 import { frameAngles, frameOfAngles } from "../entry.ts";
 import { typedNumber, typingText, appendTyped, roundedText } from "../../shared/numbers.ts";
-import { typedLength, withoutUnit, lengthIn, units, lengthText, lengthSetText, lengthSetWithUnit, unitName } from "../../shared/units.ts";
+import { typedLength, appendLength, withoutUnit, lengthIn, units, lengthText, lengthSetText, lengthSetWithUnit, unitName } from "../../shared/units.ts";
 import { pivotCommands, patternCommand, patternValues, liveRepeat, repeatApply, repeatCancel, advanceHelp } from "../pattern.ts";
 import type { Repeat } from "../pattern.ts";
 import type { Op } from "../operations.ts";
@@ -578,7 +579,7 @@ function typedGap(s: AppState, key: string): AppState | null {
  * The texts the keys type into: an operation's numbers, a figure's sizes, the numbers of a gear, a cam or a model (`typeKey` writes those, not `tool.typed`), an alignment's gap while it can still be typed (what was
  * typed for it is not counted once the selection is another: it is dropped at the next key) and a repeat's numbers.
  */
-const typedParts = (s: AppState): unknown[] => [s.op?.typed, s.op?.rot, s.op?.advTyped, s.op?.endTyped, s.op?.stops, s.tool?.typed, s.tool?.gear?.typed, s.tool?.cam?.typed, s.tool?.model?.typed, gapOpen(s) ? s.alignGap : undefined];
+const typedParts = (s: AppState): unknown[] => [s.op?.typed, s.op?.rot, s.op?.advTyped, s.op?.endTyped, s.op?.stops, s.op?.sizeTyped, s.tool?.typed, s.tool?.gear?.typed, s.tool?.cam?.typed, s.tool?.model?.typed, gapOpen(s) ? s.alignGap : undefined];
 /** The texts being typed, to tell whether a key was taken. */
 const typedTexts = (s: AppState): string => JSON.stringify([...typedParts(s), s.repeat?.op.pat]);
 /**
@@ -707,6 +708,11 @@ function typedKey(s: AppState, key: string): AppState {
     const slot = (["", "endTyped"] as const)[vf];
     if (slot) { const typed = typeOp({ ...s.op, typed: s.op[slot] ?? "" }, key); return { ...s, op: { ...s.op, [slot]: typed.typed.replace(/^-/, "") } }; }
   }
+  if (scalesBody(s.op) && !s.op.axes && sizeAxis(s.op) !== null && key !== "Enter") {
+    // a scale all together has two numbers, the factor and the size the body is to have (`in_2705` point 8): the left and right arrows go between them (Tab, when the bar has nothing to step through)
+    if (key === "Tab") return { ...s, op: { ...s.op, sizeField: !s.op.sizeField } };
+    if (s.op.sizeField) { const t = appendLength(sizeTypedNow(s.op) ? s.op.sizeTyped! : "", key); return t === null ? s : { ...s, op: withSizeTyped(s.op, t) }; }
+  }
   if (s.op && s.op.kind === "move" && s.op.target === "body" && key === "Tab" && !s.repeat) {
     // Tab goes to the next of X, Y and Z: what was typed for this one is kept, and the step moves the body by all three (`bodies-09`)
     const folded = foldMove(s.op.free ? s.op : { ...s.op, free: [0, 0, 0] }); // (the first Tab too: with no vector yet the number typed was not folded and was lost, `in_2689`, `f360-move-arrows-no-xyz-fields`)
@@ -742,6 +748,7 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
   if (!typingText(withoutUnit(text))) return { ...s, session: { ...s.session, message: "a number box takes digits, a point or comma, + - * / and brackets: that was not taken" } };
   if (s.op && isLocked(sceneOf(s.session), s.op)) return { ...s, session: { ...s.session, message: "its number is locked: let go of the lock by the number to change it" } }; // (`in_2066`)
   const mo = s.moverSphere ? moverOp(s) : null;
+  if (mo && mo.kind === "scale" && field >= 3) return s; // (the orb of a scale is placed, never turned: it has no angles to type)
   if (mo && field >= 3 && field < 6) { // a number typed for the turn of the mover's axes about X, Y or Z (`in_434`, `in_440`)
     const n = typedNumber(text);
     if (n === null) return s;
@@ -798,6 +805,11 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
     // the bubble on one of the move arrows (`in_215`): a distance typed along that axis; another axis starts again
     const same = mover.axis === field;
     return { ...s, op: { ...mover, auto: false, axis: field as 0 | 1 | 2, typed: text, typedBase: motionOpen(mover) ? 0 : moveOffset(sceneOf(s.session), mover)[field]!, ...(same ? {} : { value: null }) } };
+  }
+  if (scalesBody(s.op) && s.op.size0) { // a size typed in place of a factor (`in_2705` point 8): the factor becomes what gives the body that length, and the two boxes stay in step
+    if (s.op.axes && field >= SCALE_SIZE_FIELD && field < SCALE_SIZE_FIELD + 3) { const sized = withAxisSize(s.op, (field - SCALE_SIZE_FIELD) as 0 | 1 | 2, text); return sized ? { ...s, op: sized } : s; }
+    if (!s.op.axes && field === SCALE_ONE_SIZE_FIELD) return { ...s, op: withSizeTyped(s.op, text) };
+    if (!s.op.axes && field === 0) return { ...s, op: { ...s.op, typed: text, sizeField: false } }; // (the factor's own box: what is typed there is the factor again)
   }
   if (s.op?.kind === "scale" && s.op.axes && field >= 0 && field <= 2) { // a number typed for one axis of a scale along axes (`in_390`)
     const n = typedNumber(text);
@@ -1045,10 +1057,15 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "select:ungroup") return doUngroup(closed);
   if (id === "mover:orient") { // the icon on the orb, from turning: the mover itself is oriented, as a click on the orb began it (`in_2020`)
     const mover = s.op ?? activeOp(s);
-    if (!mover || !hasOrb(mover.kind)) return s;
+    if (!mover || !hasOrb(mover.kind) || (mover.kind === "scale" && !scalesBody(mover))) return s; // (a drawn figure's scale has no orb: it is about the figure's middle)
     if (mover.target === "sheet") return { ...s, menu: null, op: null, moverSphere: true, handleSel: null, lockAxes: [], session: { ...s.session, message: "click a corner, an edge or a face to put the plane there (the sphere again to stop)" } }; // (a cross section plane: the plane is put on what is clicked, `in_2368`)
     const op0: Op = s.op ?? { ...mover, auto: false };
-    return { ...s, menu: null, moverSphere: true, moverWas: { pivot: op0.pivot, ...(op0.frame ? { frame: op0.frame } : {}), ...(op0.frameKept ? { frameKept: op0.frameKept } : {}) }, op: op0, handleSel: null, lockAxes: [] };
+    if (s.moverSphere && op0.kind === "scale") return { ...orientApply(s), menu: null, handleSel: null }; // (the bar's "Picked point" pressed while a point is being picked: the point stays as placed, as a click on the orb does)
+    return { ...s, menu: null, moverSphere: true, moverWas: { pivot: op0.pivot, ...(op0.frame ? { frame: op0.frame } : {}), ...(op0.frameKept ? { frameKept: op0.frameKept } : {}) }, op: op0, handleSel: null, lockAxes: [], ...(op0.kind === "scale" ? { session: { ...s.session, message: SCALE_POINT_WORDS.picking } } : {}) };
+  }
+  if (id === "mover:middle") { // Scale about the middle again (`in_2705` point 8): the point that was picked is let go, and the picking with it
+    if (!scalesBody(s.op)) return s;
+    return { ...s, menu: null, moverSphere: false, moverWas: null, handleSel: null, op: aboutMiddle(sceneOf(s.session), s.op), session: { ...s.session, message: SCALE_POINT_WORDS.toMiddle } };
   }
   if (id === "mover:move") { const a = s.moverSphere ? orientApply(s) : s; return a.op?.kind === "move" ? { ...a, menu: null } : doBegin(a, "move", now); } // (a move that is open stays open: beginning it again would put it away) // (and round again: the orientation is kept, and the arrows move the body)
   if (id === "hollow:invert" && s.op?.kind === "hollow" && s.op.hollowMode && s.op.hollowMode !== "closed") return { ...s, op: { ...s.op, hollowMode: s.op.hollowMode === "keep" ? "open" : "keep" }, session: { ...s.session, message: null } };

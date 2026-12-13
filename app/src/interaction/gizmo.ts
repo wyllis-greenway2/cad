@@ -309,9 +309,13 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
   if (op.kind === "scale") {
     // an arrow along each axis scales along that axis alone, the diagonal ball scales all together (`in_387`)
     // (all of them stand at the middle and are as long as the mover's, not tied to the body's own size: on a thin body they stay apart and clear of it; the all-together arrow runs out at the same angle to the three)
+    // they stand at the point that stays still: the middle, or the point the person picked (`in_2705` point 8). The orb marks it, as it marks where every mover works from (`in_440`): a click on it and then on a
+    // corner, an edge or a face puts it there, and it can be dragged. With the orb selected only its own arrows are up, which move it; a scale works along the world's axes, so there are no rings to turn them.
     const len = 2 * HALF * L;
-    const arrows = axisArrows("scale", AXES, centre, len, true);
-    return { centre, handles: [...arrows, arrowAlong("scale", null, centre, normalize([-1, -1, -1]), len, true)] };
+    const at = op.pivot ?? centre;
+    if (sphere) return { centre: at, handles: [...axisArrows("piv", AXES, at, len), orbAt("pivot", at)] };
+    const arrows = axisArrows("scale", AXES, at, len, true);
+    return { centre: at, handles: [...arrows, arrowAlong("scale", null, at, normalize([-1, -1, -1]), len, true), orbAt("pivot", at)] };
   }
   return null;
 }

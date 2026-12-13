@@ -317,10 +317,10 @@ test("Scale has an all-together arrow at the same angle to X, Y and Z: pull it o
   let st = select(box(), [BODY_OBJECT]);
   st = reduce(st, { type: "begin", name: "scale" }, env);
   const g = gizmoOf(st)!;
-  assert.deepEqual(g.handles.filter((h) => h.kind !== "pane").map((h) => h.id), ["scale:x", "scale:y", "scale:z", "scale"], "an arrow for each axis and the ball for all together (`in_387`)");
+  assert.deepEqual(g.handles.filter((h) => h.kind !== "pane").map((h) => h.id), ["scale:x", "scale:y", "scale:z", "scale", "pivot"], "an arrow for each axis and the ball for all together (`in_387`), and the orb that marks the point that stays still (`in_2705`)");
   const [c, corner] = g.handles.find((h) => h.id === "scale")!.points;
   nearV(c!, [20, 10, 10]);
-  const dirs = g.handles.filter((h) => h.id !== "scale" && h.kind !== "pane").map((h) => normalize(sub(h.points[1]!, h.points[0]!)));
+  const dirs = g.handles.filter((h) => h.id !== "scale" && h.kind === "arrow").map((h) => normalize(sub(h.points[1]!, h.points[0]!)));
   const all = normalize(sub(corner!, c!));
   for (const d of dirs) near(Math.abs(dot(d, all)), 1 / Math.sqrt(3), 1e-6); // (the same angle to each axis: the all-together arrow leans toward the side the camera looks from, so it may point against the axes' arrows)
   for (const h of g.handles.filter((q) => q.kind !== "pane")) nearV(h.points[0]!, c!); // (every handle stands at the middle, none is tied to the body's corner)

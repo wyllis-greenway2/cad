@@ -17,6 +17,7 @@ import { basis } from "./camera.ts";
 import { settings } from "../shared/settings.ts";
 import { add, sub, scale, dot } from "../math/vec.ts";
 import { anglesOf, fromAngles } from "../math/rotation.ts";
+import { SCALE_POINT_WORDS, SCALE_SIZE_FIELD, SCALE_ONE_SIZE_FIELD, scalesBody, sizeAxis, sizeAtFactor, sizeTypedNow } from "./scalepoint.ts";
 import { OP_FIELD, OP_UNIT, valueOf, turnAngles, sizeShown, isLocked, sectionsOf, stationSizes, edgeIsChamfer, takesInward } from "./operations.ts";
 import { advanceOf } from "./revolve.ts";
 import { loftNumbers, loftGapNumbers } from "./loft.ts";
@@ -69,6 +70,16 @@ export function entryOf(scene: Scene, tool: Tool | null, op: Op | null): Entry |
     const axis = op.kind === "move" || op.kind === "rotate" ? ` ${"XYZ"[op.axis]}` : "";
     // an edge is a fillet one way and a chamfer the other
     const label = op.kind === "edge" ? (op.twoDist || (v !== null && v < 0) ? "Chamfer" : "Fillet") : op.dim ? (op.curved ? "Diameter" : op.kind === "pushpull" ? "Size" : op.kind === "hollow" ? "Wall" : "Distance") : (op.field ?? OP_FIELD[op.kind]) + axis;
+    { // a scale of a body all together: the factor and, beside it, the length the body will have along its longest side, to type in place of the factor (`in_2705` point 8); each follows the other
+      const k = scalesBody(op) && !op.axes ? sizeAxis(op) : null;
+      if (k !== null) {
+        const sized = sizeTypedNow(op), onSize = !!op.sizeField, long = sizeAtFactor(op, k, v ?? 1);
+        return { fields: [
+          { label: OP_FIELD.scale, short: OP_FIELD.scale, value: op.typed !== "" ? op.typed : roundedText(v ?? 1), active: !onSize, typed: op.typed !== "", index: 0, unit: OP_UNIT.scale, pullLock: true },
+          { label: SCALE_POINT_WORDS.sizeTitle("XYZ"[k]!), short: `Size ${"XYZ"[k]}`, value: sized ? op.sizeTyped! : long === null ? "" : mmText(long), active: onSize, typed: sized, index: SCALE_ONE_SIZE_FIELD, unit: "mm" },
+        ], unit: OP_UNIT.scale };
+      }
+    }
     const size = sizeShown(op); // a push / pull or an extrude shows the size (the thickness, the diameter) you are making, and a typed size is that size
     const shown = size !== null ? size : op.kind === "edge" && v !== null ? Math.abs(v) : v;
     if (op.kind === "edge" && op.twoDist && op.round?.vary) {
@@ -232,11 +243,15 @@ export function scaleEntries(op: Op, g: Gizmo | null): Entry[] {
   if (!g || op.kind !== "scale" || !op.axes) return [];
   return ([0, 1, 2] as const).flatMap((k) => {
     const arrow = g.handles.find((h) => h.id === `scale:${"xyz"[k]}`);
-    return arrow ? [{ fields: [{ label: `Scale along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: roundedText(op.axes![k]), active: false, typed: false, index: k }], unit: "×", at: arrow.points.at(-1)!, from: g.centre }] : [];
+    // (and beside the factor the length the body has along that axis at it, to type in its place: the factor follows, `in_2705` point 8)
+    const long = scalesBody(op) ? sizeAtFactor(op, k, op.axes![k]) : null;
+    const size: EntryField[] = long === null ? [] : [{ label: SCALE_POINT_WORDS.sizeTitle("XYZ"[k]!), short: "Size", value: mmText(long), active: false, typed: false, index: SCALE_SIZE_FIELD + k, unit: "mm" }];
+    return arrow ? [{ fields: [{ label: `Scale along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: roundedText(op.axes![k]), active: false, typed: false, index: k, unit: "×" }, ...size], unit: "×", at: arrow.points.at(-1)!, from: g.centre }] : [];
   });
 }
 /** The mover's own place as three numbers (world x, y, z), one on each of the sphere's arrows, while the sphere is selected (`in_418`). */
-export function moverPlaceEntries(g: Gizmo | null, frame: readonly [Vec3, Vec3, Vec3] | undefined, show: { all: false; handle: string | null } | { all: true; opacity: number }, held: readonly number[] = [], ref: Vec3 | null = null): Entry[] {
+/** With `placeOnly` the turns are left out: the orb of a scale is the point that stays still, which is placed and never turned (`in_2705` point 8). */
+export function moverPlaceEntries(g: Gizmo | null, frame: readonly [Vec3, Vec3, Vec3] | undefined, show: { all: false; handle: string | null } | { all: true; opacity: number }, held: readonly number[] = [], ref: Vec3 | null = null, placeOnly = false): Entry[] {
   if (!g) return [];
   const place = (k: number): number => g.centre[k]! - (ref ? ref[k]! : 0); // (from the world's origin, or from the point the person set as 0, `in_2247`)
   const turned = frameAngles(frame);
@@ -257,7 +272,7 @@ export function moverPlaceEntries(g: Gizmo | null, frame: readonly [Vec3, Vec3, 
     const arrow = g.handles.find((h) => h.id === `piv:${"xyz"[k]}`);
     return arrow ? [{ opacity: show.opacity, fields: [
       { label: `Mover's position along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: mmText(place(k)), active: false, typed: false, index: k, unit: "mm" },
-      { label: `Mover's turn about ${"XYZ"[k]}`, short: "↻", value: degText(turned[k]!), active: false, typed: false, index: 3 + k, unit: "°" },
+      ...(placeOnly ? [] : [{ label: `Mover's turn about ${"XYZ"[k]}`, short: "↻", value: degText(turned[k]!), active: false, typed: false, index: 3 + k, unit: "°" }]),
     ], unit: "mm", at: arrow.points.at(-1)!, from: g.centre }] : [];
   });
 }

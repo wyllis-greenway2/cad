@@ -59,6 +59,8 @@ import { selectedBodies } from "./bodies.ts";
 import { commitFigure, commitOp, setRepeatAxis, doApply, finishPicking, picksMany, doRunAction, leaveHint, ADDS_HINT, finishAwaiting, originSnap, eachAlone } from "./modal.ts";
 import { doGizmoHover, gizmoOf, chosenId, activeOp, movePivotTo } from "./handles.ts";
 import { orientApply, hasOrb, putMover } from "./pose.ts";
+import { SCALE_POINT_WORDS } from "../scalepoint.ts";
+import { faceMiddle } from "../../operation/mates.ts";
 import { patternValues } from "../pattern.ts";
 import { hasGizmo, hitHandle, moveOffset } from "../gizmo.ts";
 
@@ -360,7 +362,7 @@ function moverPlace(sc: Scene, c: { ref: Ref; kind: string; score: number } | un
     const n = normalOfPlane(p);
     const off = dot(sub(op.pivot, p.at), n);
     at = [op.pivot[0] - n[0] * off, op.pivot[1] - n[1] * off, op.pivot[2] - n[2] * off];
-  } else at = surfacePoint(pv, c.score);
+  } else at = (op.kind === "scale" && p.kind === "plane" && p.origin === "body" ? faceMiddle(sc, p.ref) : null) ?? surfacePoint(pv, c.score); // (a scale is about the middle of the face clicked, a point that can be found again, not about wherever the click fell on it, `in_2705` point 8)
   return at && op.kind === "move" ? sub(at, moveOffset(sc, op)) : at;
 }
 
@@ -820,14 +822,14 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
     // selected: the mover itself is being oriented, not the object (`in_421`): where it stands and its axes now are kept for Cancel; clicked again it is applied
     if (s.moverSphere) return { ...orientApply({ ...base, ...(s.repeat && !s.op ? {} : { op: op0 }) }), handleSel: null, gizmoHover: hit!.id };
     const was = op0.kind === "circular" ? (([a, b, c]) => ({ pivot: [a, b, c] as Vec3 }))(patternValues(op0).slice(3, 6) as [number, number, number]) : { pivot: op0.pivot };
-    return { ...base, moverSphere: true, moverWas: { ...was, ...(op0.frame ? { frame: op0.frame } : {}), ...(op0.frameKept ? { frameKept: op0.frameKept } : {}) }, ...(s.repeat && !s.op ? {} : { op: op0 }), handleSel: null, gizmoHover: hit!.id };
+    return { ...base, moverSphere: true, moverWas: { ...was, ...(op0.frame ? { frame: op0.frame } : {}), ...(op0.frameKept ? { frameKept: op0.frameKept } : {}) }, ...(s.repeat && !s.op ? {} : { op: op0 }), handleSel: null, gizmoHover: hit!.id, ...(op0.kind === "scale" ? { session: { ...base.session, message: SCALE_POINT_WORDS.picking } } : {}) }; // (a scale: it is said what the next click does, `in_2705` point 8)
   }
   // a revolve takes a click on a line, a vertex or a face for the orb even before the sphere is selected: it puts the orb there, its axis along the line or across the face (`in_438`)
   // a click on one of the revolve's rings makes that the axis, with no drag needed (`in_468`)
   if (hit && (hit.id.startsWith("rev:turn:") || hit.id.startsWith("rev:adv:")) && s.op?.kind === "revolve") return { ...base, op: { ...s.op, auto: false, axis: "xyz".indexOf(hit.id[hit.id.startsWith("rev:adv:") ? 8 : 9]!) as 0 | 1 | 2, revField: hit.id.startsWith("rev:adv:") ? 1 : 0 }, gizmoHover: hit.id, handleSel: hit.id };
   if (!hit && (s.moverSphere || (mover?.kind === "revolve" && !s.orbPinned)) && canOrient) {
     const at = moverPlace(sc, cands[0], pv, mover!);
-    const turned = moverTurned(sc, cands[0]);
+    const turned = mover!.kind === "scale" ? null : moverTurned(sc, cands[0]); // (a scale works along the world's axes: its orb is only placed, `in_2705` point 8)
     if (at) {
       const placed: Op = { ...(s.op ?? mover!), auto: false, pivot: at, ...(turned ? { frame: turned } : {}), ...(mover!.kind === "revolve" && turned ? { axis: (sc.parts[cands[0]!.ref]?.kind === "plane" ? 2 : 0) as 0 | 2 } : {}) };
       const moved = mover!.kind === "circular" ? movePivotTo(base, at) : base; // (a circular repeat's pivot is a point of the drawing: it is moved there)

@@ -49,6 +49,7 @@ import { walkPath } from "../operation/path.ts";
 import { mirrorStart, mirrorCommand } from "./mirror.ts";
 import { partCorners, reshapeCommand, bodyIdOf } from "./reshape.ts";
 import { settings } from "../shared/settings.ts";
+import { bodySizes } from "./scalepoint.ts";
 
 /** The smallest fillet, chamfer or hollow wall a step is made with (a hollow of 0.001 mm came back as the body unchanged, with no word, in the sweep of `in_2472`): a drag that lets go at a thousandth of a millimetre made two steps that the kernel could not finish (`model_88`, `in_2457`-range). */
 export const MIN_ROUND_MM = 0.01;
@@ -112,6 +113,11 @@ export interface Op {
   rot: [string, string, string];
   /** a scale of a body: the factor along each axis when an axis arrow has been pulled (`dec_scale_axes`); absent for the same factor every way */
   axes?: [number, number, number];
+  /** a scale of a body: its lengths along X, Y and Z as the scale began, which a typed size is divided by to give the factor (`scalepoint.ts`, `in_2705`); absent while the kernel has no box for it */
+  size0?: Vec3;
+  /** a scale all together: the length typed for the body's longest side, as text (the factor follows it); and whether the keys type into that box, not the factor's (Tab goes between them) */
+  sizeTyped?: string;
+  sizeField?: boolean;
   /** revolve: the orb began out in space beside the figure, which has no straight side (`in_1194`) */
   revBeside?: true;
   /** revolve: each figure selected (its outer sides or circle and the figures inside it) and its middle */
@@ -215,6 +221,8 @@ export const OP_FIELD: Record<OpKind, string> = { offsetplane: "Offset plane", m
 
 export type StartResult = { ok: true; op: Op } | { ok: false; why: string };
 
+/** A scale of bodies: their lengths as it begins, for the size that can be typed in place of the factor (`in_2705`). */
+const sizesAsBegun = (scene: Scene, parts: readonly Ref[]): { size0?: Vec3 } => { const s = bodySizes(scene, parts); return s ? { size0: s } : {}; };
 const centroid = (pts: Vec3[]): Vec3 => scale(pts.reduce((a, p) => add(a, p), [0, 0, 0] as Vec3), 1 / Math.max(1, pts.length));
 
 /** The drawn closed figure in this selection (its face), if the selection is exactly that. */
@@ -700,12 +708,12 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       if (all.length > 1) { // (a turn or a scale of several bodies is about the middle of them all: they stay as they are to one another, `in_2582`)
         const mids = all.map((r) => bodyCentre(scene, r)).filter((m): m is Vec3 => !!m);
         const mid = (mids.length ? [0, 1, 2].map((a) => mids.reduce((t, m) => t + m[a]!, 0) / mids.length) : null) as unknown as Vec3 | null;
-        return { ok: true, op: { ...base, parts: all, pivot: kind === "move" ? null : mid } };
+        return { ok: true, op: { ...base, parts: all, pivot: kind === "move" ? null : mid, ...(kind === "scale" ? sizesAsBegun(scene, all) : {}) } };
       }
     }
     const which = objectOf(scene, body.ref); // (the body it is, or the body the face or edge is in: one of several, `dec_independent_bodies`)
     const mine = scene.parts[which]?.kind === "body" ? which : BODY_OBJECT;
-    return { ok: true, op: { ...base, parts: [mine], pivot: kind === "rotate" ? bodyCentre(scene, mine) : null } };
+    return { ok: true, op: { ...base, parts: [mine], pivot: kind === "rotate" ? bodyCentre(scene, mine) : null, ...(kind === "scale" ? sizesAsBegun(scene, [mine]) : {}) } };
   }
   const face = drawnFace(scene, parts);
   if (face && kind === "scale") {

@@ -109,7 +109,7 @@ test("the scale has no pane (`in_2183`); two of its arrows chosen with Shift tak
   let st = reduce(withBody(), { type: "begin", name: "scale" }, env); // 40 x 20 x 20
   const hs = gizmoOf(st)!.handles;
   assert.deepEqual(hs.filter((h) => h.kind === "pane" || h.id.startsWith("pane")).map((h) => h.id), [], "no pane between the arrows");
-  assert.deepEqual(hs.map((h) => h.id), ["scale:x", "scale:y", "scale:z", "scale"]);
+  assert.deepEqual(hs.map((h) => h.id), ["scale:x", "scale:y", "scale:z", "scale", "pivot"]); // (the orb marks the point that stays still, `in_2705`)
   const along = (t: AppState, id: string, k: number): Vec3 => { const [c, tip] = gizmoOf(t)!.handles.find((h) => h.id === id)!.points; return add(c!, [0, 1, 2].map((j) => (tip![j]! - c![j]!) * k) as unknown as Vec3); };
   st = click(st, along(st, "scale:x", 0.75), true);
   st = click(st, along(st, "scale:y", 0.75), true);
