@@ -46,7 +46,10 @@ const ICONS: Record<string, string> = {
   coincident: svg('<circle cx="8" cy="8" r="2.6" fill="currentColor"/>'),
   fixed: svg('<rect x="3.5" y="7.2" width="9" height="6.3" rx="1.3" fill="currentColor" fill-opacity=".18"/><path d="M5.5 7.2V5.4a2.5 2.5 0 0 1 5 0v1.8"/><circle cx="8" cy="10.3" r="0.9" fill="currentColor" stroke="none"/>'), // (a padlock, closed: held in place)
   // the tape measure, seen from the side (`in_2726`): its case with the reel in it, and the tape coming out of it with a hook at the end and a few ticks
-  tape: svg('<rect x="1.4" y="3.4" width="7.6" height="7.6" rx="2.3"/><circle cx="5.2" cy="7.2" r="1.4"/><path d="M9 9.8h5.6V6"/><path d="M11 9.8v2M13 9.8v2" stroke-width="1.1"/>'),
+  tape: svg('<g transform="rotate(-40 8 8)"><rect x="0.8" y="4.6" width="7.4" height="7.4" rx="2.3"/><circle cx="4.5" cy="8.3" r="1.3"/><path d="M8.2 10.4h6.6v3"/><path d="M10.4 10.4V8.9M12.5 10.4V9.2" stroke-width="1.1"/></g>'),
+  // the hidden lines of a drawing (`in_2733`): a dashed line and an eye, the eye struck through to hide them
+  hiddenShow: svg('<path d="M2.5 6S4.7 2.4 8 2.4 13.5 6 13.5 6 11.3 9.6 8 9.6 2.5 6 2.5 6z"/><circle cx="8" cy="6" r="1.5"/><path d="M1.8 13h2.6M6.7 13h2.6M11.6 13h2.6"/>'),
+  hiddenHide: svg('<path d="M2.5 6S4.7 2.4 8 2.4 13.5 6 13.5 6 11.3 9.6 8 9.6 2.5 6 2.5 6z"/><circle cx="8" cy="6" r="1.5"/><path d="M2.4 9.4L13.6 2.6"/><path d="M1.8 13h2.6M6.7 13h2.6M11.6 13h2.6"/>'),
   // a note: a text message box, a bubble with lines of words in it (`in_2726`)
   note: svg('<path d="M2.4 2.8h11.2v7.6H8.2l-3 2.6v-2.6H2.4z"/><path d="M5 5.4h6M5 7.8h3.8"/>'),
   // add a view: an eye with a plus (`in_2726`)
@@ -223,4 +226,6 @@ Object.assign(ICONS, {
 export const iconKey = (kind: string): string => ({ equalLength: "equal", equalRadius: "equal", distance: "dimension", length: "dimension", diameter: "radius", arcAngle: "angle", "offers:all": "more", "select:similar": "similar", "select:ungroup": "ungroup", "select:group": "group" }[kind as "equalLength"] ?? kind);
 let useCount = 0;
 /** An icon's picture. One that has ids in it (a mask) gets new ones for each use, so a copy that is hidden or shown again does not lose its mask. */
-export const iconSvg = (key: string): string => { const s = ICONS[key] ?? ICONS.dimension!; return s.includes("K-") ? s.replaceAll("K-", `K${++useCount}-`) : s; };
+/** An icon that is words: the key `t:` and the words ("1:2", "5:1"), as small as they must be to stand in the 16 square (the scales of a drawing's ring, `in_2733`). */
+const wordsIcon = (text: string): string => { const n = text.length, size = n <= 2 ? 9 : n === 3 ? 7.4 : n === 4 ? 6 : 5; return `<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><text x="8" y="${8 + size * 0.36}" font-size="${size}" font-weight="600" text-anchor="middle" fill="currentColor" font-family="${FONT}">${text.replace(/[&<>]/g, "")}</text></svg>`; };
+export const iconSvg = (key: string): string => { if (key.startsWith("t:")) return wordsIcon(key.slice(2)); const s = ICONS[key] ?? ICONS.dimension!; return s.includes("K-") ? s.replaceAll("K-", `K${++useCount}-`) : s; };

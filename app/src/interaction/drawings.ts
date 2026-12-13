@@ -6,7 +6,7 @@ import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import { formatId } from "../shared/ref.ts";
 import type { DimRef, Drawing, DrawingView, ProjectionAngle, SheetSize, TitleBlock, ViewDir, ViewPieces } from "../operation/drawing.ts";
-import { EMPTY_BLOCK, SHEET_SIZES, arrange, defaultSheet, canProject, dirLabel, familyOf, freeName, isSheetSize, newDrawing, requestKey, requestsOf, sheetMm, viewArea, VIEW_GAP, sideOfParent } from "../operation/drawing.ts";
+import { EMPTY_BLOCK, SHEET_SIZES, arrange, defaultSheet, canProject, dirLabel, familyOf, freeName, isSheetSize, newDrawing, requestKey, requestsOf, sheetMm, viewArea, VIEW_GAP, VIEW_DIRS, sideOfParent } from "../operation/drawing.ts";
 import type { Dialog } from "./transfer.ts";
 import type { Op } from "../operation/sheetops.ts";
 import { opsOfSheet } from "../operation/sheetops.ts";
@@ -120,6 +120,31 @@ function withView(scene: Scene, d: Drawing, dir: ViewDir, from: string | null): 
   const view: DrawingView = { id, bodies, dir, scale, at: [room.x + room.w / 2, room.y + room.h / 2], hidden: parent?.hidden ?? d.views[0]?.hidden ?? true, ...(parent ? { from: parent.id } : {}) };
   return ok({ drawing: { ...d, views: [...d.views, view] }, added: id });
 }
+/**
+ * Several views added at once (`in_2733`), so they are lined up with one another as they were when the drawing began: the first of them stands by itself when the drawing has no view (or is the isometric one), the others
+ * are projected from the view `from`, or from the first view of the drawing, or from the first one added. One that cannot be (the parent's own direction or its opposite, or one that is there already) is left out and said.
+ */
+export function withViews(scene: Scene, d: Drawing, dirs: readonly ViewDir[], from: string | null): Result<{ drawing: Drawing; first: string | null; left: string[] }> {
+  let cur = d, first: string | null = null;
+  const left: string[] = [];
+  let parent: string | null = from && d.views.some((v) => v.id === from) ? from : d.views.find((v) => !v.from && v.dir !== "iso")?.id ?? null;
+  const asked = [...new Set(dirs)].sort((x, y) => VIEW_DIRS.indexOf(x) - VIEW_DIRS.indexOf(y)); // (the front first, the isometric view last: it stands by itself)
+  for (const dir of asked) {
+    const p = parent ? cur.views.find((v) => v.id === parent) : undefined;
+    const exists = cur.views.some((v) => v.dir === dir && (dir === "iso" || v.from === parent || v.id === parent));
+    if (exists) { left.push(`${dirLabel(dir)}: it is there already`); continue; }
+    if (p && dir !== "iso" && !canProject(cur, p, dir)) { left.push(`${dirLabel(dir)}: it is that view's own direction, or the opposite`); continue; }
+    const r = withViewNo(scene, cur, dir, dir === "iso" ? null : parent, cur.views.length - d.views.length);
+    if (!r.ok) { left.push(`${dirLabel(dir)}: ${r.error}`); continue; }
+    cur = r.value.drawing;
+    first ??= r.value.added;
+    if (!parent && dir !== "iso") parent = r.value.added;
+  }
+  if (cur === d) return err(left.join("; ") || "nothing to add");
+  return ok({ drawing: cur, first, left });
+}
+/** `withView`, with the counter of ids moved on by the views made already in this round. */
+const withViewNo = (scene: Scene, d: Drawing, dir: ViewDir, from: string | null, made: number): Result<{ drawing: Drawing; added: string }> => withView({ ...scene, counter: scene.counter + made }, d, dir, from);
 /** A view and the views projected from it taken away. */
 const withoutView = (d: Drawing, id: string): Drawing => { const gone = new Set(familyOf(d, id)); const dims = (d.dims ?? []).filter((m) => !gone.has(m.view)), notes = (d.notes ?? []).filter((m) => !gone.has(m.view)); const { dims: _x, notes: _y, ...rest } = d; return { ...rest, views: d.views.filter((v) => !gone.has(v.id)), ...(dims.length ? { dims } : {}), ...(notes.length ? { notes } : {}) }; };
 /** The scale of a view and of what is projected from it, and of the view it is projected from (a family keeps one scale, or its edges would not line up). */
@@ -185,6 +210,7 @@ export type DrawingAction =
   | { kind: "scale"; view: string; scale: number }
   | { kind: "move"; view: string; at: [number, number] }
   | { kind: "slide"; view: string; by: number }
+  | { kind: "addViews"; dirs: ViewDir[]; from: string | null }
   | { kind: "addView"; dir: ViewDir; from: string | null }
   | { kind: "deleteView"; view: string }
   | { kind: "hidden"; on: boolean }
@@ -198,6 +224,7 @@ export type DrawingAction =
 export function applyAction(scene: Scene, d: Drawing, a: DrawingAction, lines: Record<string, ViewPieces>): Result<{ drawing: Drawing; select: string | null }> {
   switch (a.kind) {
     case "scale": return ok({ drawing: withScale(d, a.view, a.scale), select: a.view });
+    case "addViews": { const r = withViews(scene, d, a.dirs, a.from); return r.ok ? ok({ drawing: r.value.drawing, select: r.value.first }) : r; }
     case "slide": return ok({ drawing: { ...d, views: d.views.map((v) => (v.id === a.view && v.from ? { ...v, gap: Math.max(2, (v.gap ?? VIEW_GAP) + a.by) } : v)) }, select: a.view });
     case "move": return ok({ drawing: withMovedView(d, a.view, a.at), select: a.view });
     case "addView": { const r = withView(scene, d, a.dir, a.from); return r.ok ? ok({ drawing: r.value.drawing, select: r.value.added }) : r; }

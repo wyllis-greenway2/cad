@@ -76,21 +76,17 @@ const RING_SCALES: readonly number[] = [1 / 20, 1 / 10, 1 / 5, 1 / 2, 1, 2, 5, 1
 export function drawingRing(d: Drawing | null, selected: string | null, tool: MeasureTool | null, dim: string | null = null): RingNode[] {
   if (!d) return [{ id: "drawing:new", label: "New drawing", icon: "add", enabled: true, why: null }];
   const view = d.views.find((v) => v.id === selected) ?? null;
-  const picks = (dir: ViewDir): RingNode => {
-    const refused = view && dir !== "iso" ? (!canProject(d, view, dir) ? `${dirLabel(dir)} is that view's own direction, or the opposite` : d.views.some((v) => v.from === view.id && v.dir === dir) ? `there is a ${dirLabel(dir).toLowerCase()} view projected from it already` : null) : null;
-    return { id: `drawing:add:${dir}`, label: view && dir !== "iso" ? `${dirLabel(dir)} (from ${dirLabel(view.dir)})` : dirLabel(dir), icon: "add", enabled: !refused, why: refused };
-  };
   const hiddenOn = d.views.length > 0 && d.views.every((v) => v.hidden);
   return [
     { id: "drawing:dimension", label: tool === "dimension" ? "Measure (on): press to stop" : "Measure", icon: "tape", enabled: true, why: null },
     { id: "drawing:note", label: tool === "note" ? "Note (on): press to stop" : "Note", icon: "note", enabled: true, why: null },
-    { id: "drawing:views", label: view ? "Add a view from this one" : "Add a view", icon: "viewAdd", enabled: true, why: null, children: VIEW_DIRS.map(picks) },
+    { id: "drawing:views", label: view ? "Add views from this one" : "Add views", icon: "viewAdd", enabled: true, why: null },
     ...(view ? [
       { id: "drawing:scale", label: "Scale", icon: "scale", enabled: true, why: null, children: [
         { id: "drawing:scale:fit", label: "Fit all the views to the sheet", icon: "scale", enabled: true, why: null },
-        ...RING_SCALES.map((s) => ({ id: `drawing:scale:${s}`, label: `Scale ${scaleText(s)}`, icon: "scale", enabled: true, why: null })),
+        ...RING_SCALES.map((s) => ({ id: `drawing:scale:${s}`, label: `Scale ${scaleText(s)}`, icon: `t:${scaleText(s)}`, enabled: true, why: null })),
       ] },
-      { id: "drawing:hidden", label: hiddenOn ? "Hide the hidden lines" : "Show the hidden lines", icon: hiddenOn ? "eyeOff" : "eye", enabled: true, why: null },
+      { id: "drawing:hidden", label: hiddenOn ? "Hide the hidden lines" : "Show the hidden lines", icon: hiddenOn ? "hiddenHide" : "hiddenShow", enabled: true, why: null },
       { id: "drawing:delete", label: "Delete this view", icon: "trash", enabled: true, why: null },
     ] : []),
     ...(dim ? [{ id: "drawing:delete", label: "Delete this dimension", icon: "trash", enabled: true, why: null }] : []),
@@ -99,11 +95,11 @@ export function drawingRing(d: Drawing | null, selected: string | null, tool: Me
 /** The why of every item of a ring, by id (a dimmed bubble says it when pressed). */
 export const ringWhy = (items: readonly RingNode[]): Map<string, string> => { const m = new Map<string, string>(); const go = (l: readonly RingNode[]): void => { for (const i of l) { if (i.why) m.set(i.id, i.why); if (i.children) go(i.children); } }; go(items); return m; };
 
-export type RingChoice = { kind: "action"; action: DrawingAction } | { kind: "tool"; tool: MeasureTool | null } | { kind: "ui"; what: "zoom" | "close" | "panel" | "update" | "new" };
+export type RingChoice = { kind: "action"; action: DrawingAction } | { kind: "tool"; tool: MeasureTool | null } | { kind: "ui"; what: "zoom" | "close" | "panel" | "update" | "new" | "views" };
 /** What a bubble of the ring comes to (null for one that only opens a ring of its own). */
 export function ringChoice(id: string, d: Drawing | null, selected: string | null, dim: string | null = null): RingChoice | null {
   const [, kind, arg] = id.split(":");
-  if (kind === "add" && arg) return { kind: "action", action: { kind: "addView", dir: arg as ViewDir, from: selected && arg !== "iso" ? selected : null } };
+  if (kind === "views") return { kind: "ui", what: "views" };
   if (kind === "scale" && arg === "fit") return { kind: "action", action: { kind: "refit" } };
   if (kind === "scale" && arg && selected) return { kind: "action", action: { kind: "scale", view: selected, scale: Number(arg) } };
   if (kind === "dimension") return { kind: "tool", tool: "dimension" };
@@ -111,9 +107,31 @@ export function ringChoice(id: string, d: Drawing | null, selected: string | nul
   if (kind === "hidden" && d) return { kind: "action", action: { kind: "hidden", on: !(d.views.length > 0 && d.views.every((v) => v.hidden)) } };
   if (kind === "delete" && dim) return { kind: "action", action: { kind: "deleteDim", id: dim } };
   if (kind === "delete" && selected) return { kind: "action", action: { kind: "deleteView", view: selected } };
-  if (kind === "zoom" || kind === "close" || kind === "panel" || kind === "update" || kind === "new") return { kind: "ui", what: kind };
+  if (kind === "zoom" || kind === "close" || kind === "panel" || kind === "update" || kind === "new" || kind === "views") return { kind: "ui", what: kind };
   return null;
 }
+
+// ---- adding views (`in_2733`) ----
+/** One tile of the picture of views that can be added: a direction, its name, and whether it can be added (and why not). */
+export interface ViewTile { dir: ViewDir; label: string; enabled: boolean; why: string | null }
+/** The views offered as tiles for a drawing and the view it would be projected from (the selected one, or the first base view). */
+export function viewTiles(d: Drawing, selected: string | null): ViewTile[] {
+  const parent = d.views.find((v) => v.id === selected) ?? d.views.find((v) => !v.from && v.dir !== "iso") ?? null;
+  return VIEW_DIRS.map((dir): ViewTile => {
+    const refused = dir === "iso" ? (d.views.some((v) => v.dir === "iso") ? "there is an isometric view already" : null)
+      : parent && !canProject(d, parent, dir) ? `${dirLabel(dir)} is the direction of ${dirLabel(parent.dir)}, or the opposite`
+      : d.views.some((v) => v.dir === dir && (parent ? v.from === parent.id || v.id === parent.id : true)) ? `there is a ${dirLabel(dir).toLowerCase()} view already` : null;
+    return { dir, label: dirLabel(dir), enabled: !refused, why: refused };
+  });
+}
+/** The sets to add with one press: the ones a drawing begins with, all the straight views, and the isometric. */
+export const VIEW_SETS: readonly { id: string; label: string; dirs: ViewDir[] }[] = [
+  { id: "three", label: "Front, top and right", dirs: ["front", "top", "right"] },
+  { id: "six", label: "All six straight views", dirs: ["front", "back", "top", "bottom", "left", "right"] },
+  { id: "iso", label: "Isometric", dirs: ["iso"] },
+];
+/** Where the views chosen will stand, as the words of the picture say it. */
+export const viewParentWords = (d: Drawing, selected: string | null): string => { const p = d.views.find((v) => v.id === selected) ?? d.views.find((v) => !v.from && v.dir !== "iso"); return p ? `Lined up with the ${dirLabel(p.dir).toLowerCase()} view` : "The first one chosen is the one the others are lined up with"; };
 
 // ---- dimensioning (`in_2717`) ----
 export type MeasureTool = "dimension" | "note";

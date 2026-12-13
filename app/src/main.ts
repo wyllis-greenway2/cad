@@ -32,11 +32,12 @@ import type { ExportOptions } from "./interaction/transfer.ts";
 import type { ImportOptions } from "./interaction/importfile.ts";
 import type { ImportContext } from "./interaction/transfer.ts";
 import { createDialog } from "./ui/dialog.ts";
+import { createViewPicker } from "./ui/viewpicker.ts";
 import { createDrawingBox } from "./ui/drawingbox.ts";
 import { createDrawingStage } from "./ui/drawingstage.ts";
 import { isSharedField, shareCommand, sheetFrom, applyAction, askViews, modelStamp, defaultChoices, emptyDrawingCommand, fillViews, drawingFile, drawingNamed, drawingPicture, drawingsOf, makeDrawing, drawingExportDialog, exportDrawings, sheetSize, viewGroup } from "./interaction/drawings.ts";
 import type { Drawing, DrawingAction, ViewPieces } from "./interaction/drawings.ts";
-import { dimClick, dimOverlay, drawingPanel, noteTarget, drawingRing, panelChange, ringChoice, ringWhy } from "./interaction/drawingtools.ts";
+import { dimClick, dimOverlay, drawingPanel, noteTarget, drawingRing, panelChange, ringChoice, ringWhy, viewTiles, VIEW_SETS, viewParentWords } from "./interaction/drawingtools.ts";
 import type { DimDraft, MeasureTool, NoteDraft } from "./interaction/drawingtools.ts";
 import type { Picked } from "./operation/drawingdim.ts";
 import { pickAt, sheetPoint, viewPoint } from "./operation/drawingdim.ts";
@@ -528,6 +529,7 @@ function projectText(): string {
 }
 const EXPORT_KEY = "cad.exportOptions";
 const dialog = createDialog(document.body);
+const viewPicker = createViewPicker(document.body);
 const exportBox = createDialog(document.body, "right"); // (Export stands on the right, where the ⋯ list comes from, as the gear box stands on the left, `in_2252`)
 const say = (message: string) => { state = { ...state, session: { ...state.session, message } }; dirty = true; };
 /** Export (`dec_export_stl`, `dec_export_formats`, `dec_export_flat`, `dec_import_export_menu`): a dialog asks the format and its options (the last choices are remembered), then the file is made (the kernel on its own thread for a mesh or an exact solid) and offered as a download; the result line says what was made. */
@@ -574,7 +576,7 @@ async function exportDialogFlow() {
  */
 const viewKept = new Map<string, ViewPieces>();
 const viewStamp = { graph: "" };
-const dctx = { open: false, id: null as string | null, selected: null as string | null, lines: {} as Record<string, ViewPieces>, asking: false, error: null as string | null, token: 0, tool: null as MeasureTool | null, draft: null as DimDraft | null, note: null as NoteDraft | null, hover: null as Picked | null, cursor: null as [number, number] | null, shift: false, dim: null as string | null, drag: null as { id: string; at: [number, number] } | null, why: new Map<string, string>(), sceneSeen: null as unknown, panel: true, stale: false, /** the window of a drawing has two layers: the open drawing, and the list of drawings one step back (`in_2727`) */ level: "sheet" as "sheet" | "list" };
+const dctx = { open: false, fitAfter: false, id: null as string | null, selected: null as string | null, lines: {} as Record<string, ViewPieces>, asking: false, error: null as string | null, token: 0, tool: null as MeasureTool | null, draft: null as DimDraft | null, note: null as NoteDraft | null, hover: null as Picked | null, cursor: null as [number, number] | null, shift: false, dim: null as string | null, drag: null as { id: string; at: [number, number] } | null, why: new Map<string, string>(), sceneSeen: null as unknown, panel: true, stale: false, /** the window of a drawing has two layers: the open drawing, and the list of drawings one step back (`in_2727`) */ level: "sheet" as "sheet" | "list" };
 const dscene = () => scene(state.session);
 const dnow = (): Drawing | null => drawingNamed(dscene(), dctx.id);
 const dsheetNo = (): [number, number] => { const all = drawingsOf(dscene()); return [Math.max(1, all.findIndex((x) => x.id === dctx.id) + 1), Math.max(1, all.length)]; };
@@ -619,6 +621,7 @@ function drawingRefresh(): void {
     dctx.asking = false;
     if (r.ok) { dctx.lines = r.value; dnote(null); } else dnote(r.error);
     drawingRender();
+    if (r.ok && dctx.fitAfter) { dctx.fitAfter = false; drawingAct({ kind: "refit" }); } // (the first views of a drawing are fitted once their sizes are known)
   });
 }
 /** A drawing as it should now be, kept as a step of the history. */
@@ -713,10 +716,20 @@ function drawingRingChoice(id: string): void {
   if (c.kind === "action") drawingAct(c.action);
   else if (c.kind === "tool") { dctx.tool = dctx.tool === c.tool ? null : c.tool; dctx.draft = null; dctx.note = null; dctx.hover = null; dctx.dim = null; say(dctx.tool === "dimension" ? "measuring: click a line, a curve or (Shift) a corner" : dctx.tool === "note" ? "note: click what it points at" : "tool put away"); drawingRender(); }
   else if (c.what === "panel") { dctx.panel = !dctx.panel; drawingRender(); }
+  else if (c.what === "views") void drawingViews();
   else if (c.what === "update") drawingUpdate();
   else if (c.what === "new") void drawingNew();
   else if (c.what === "zoom" && d) drawingStage.fit(sheetSize(d));
   else if (c.what === "close") drawingLeave();
+}
+/** Add views: the window shows each one that could be added, and those chosen are made together, lined up with the view selected or the first (`in_2733`). */
+async function drawingViews(): Promise<void> {
+  const d = dnow();
+  if (!d) return;
+  const dirs = await viewPicker.open({ tiles: viewTiles(d, dctx.selected), sets: VIEW_SETS, where: viewParentWords(d, dctx.selected) });
+  if (!dirs?.length) return;
+  dctx.fitAfter = !d.views.length;
+  drawingAct({ kind: "addViews", dirs, from: dctx.selected });
 }
 /** The views made again from the model as it is now: what was kept of the kernel's answers is forgotten. (They follow the model by themselves as it changes; this is for when one looks out of date.) */
 function drawingUpdate(): void { viewKept.clear(); viewStamp.graph = ""; drawingRefresh(); say("the views are made again from the model as it is now"); }
@@ -734,6 +747,7 @@ const drawingStage = createDrawingStage(document.body, {
   slide: (id, by) => drawingAct({ kind: "slide", view: id, by }),
   move: (id, dx, dy) => { const d = dnow(); const v = d?.views.find((x) => x.id === id); if (d && v) drawingAct({ kind: "move", view: id, at: [v.at[0] + dx, v.at[1] + dy] }); else drawingRender(); },
   menu: (x, y, id) => {
+    if (dctx.draft || dctx.note) { dctx.draft = null; dctx.note = null; drawingStage.capture(false); say("cancelled"); drawingRender(); return; } // (a right click in the middle of a dimension or a note puts it away; the ring opens on a plain right click, `in_2733`)
     if (id && dctx.selected !== id) { dctx.selected = id; drawingRender(); }
     const items = drawingRing(dnow(), dctx.selected, dctx.tool, dctx.dim);
     dctx.why = ringWhy(items);

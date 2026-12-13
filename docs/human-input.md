@@ -10808,3 +10808,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes run the page check on those two
 
 (the two: a click on a curve giving its radius, and hovering and picking vertices, in a drawing)
+
+## in_2733 — 2026-12-13 — directive
+
+> Okay I think we need to have it so that a right click when you are in the middle of a dimension cancels the dimension, if you click right click regular it opens circle menu. The scale circle menu has terrible icons, the scale icons are not scale numbers. Also the add view I think needs to be more visual, it needs to open a menu thing with visual representation of the views that could be added. The tape measure icon looks nothing like a tape measure, It should have one tab at the end of the tap going down, the tab measure body is ok, it needs to be at about a 45 degree angle in the icon. Hide the lines should have a dashed line icon and an eye. I think we need to structure the view adding different, it should just bring up a menu where you could add more than one because they need to stay aligned with each other when added together. Right now you cant really replicate how it is originally loaded because you can only add one at a time. It should have an isometric version with all its angles, and the other method with all if its same angles
