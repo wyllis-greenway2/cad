@@ -34,7 +34,7 @@ import type { ImportContext } from "./interaction/transfer.ts";
 import { createDialog } from "./ui/dialog.ts";
 import { createDrawingBox } from "./ui/drawingbox.ts";
 import { createDrawingStage } from "./ui/drawingstage.ts";
-import { applyAction, askViews, drawingFile, drawingNamed, drawingPicture, drawingsOf, makeDrawing, newDrawingChoices, newDrawingDialog, sheetSize, viewGroup } from "./interaction/drawings.ts";
+import { applyAction, askViews, defaultChoices, emptyDrawingCommand, fillViews, drawingFile, drawingNamed, drawingPicture, drawingsOf, makeDrawing, newDrawingChoices, newDrawingDialog, sheetSize, viewGroup } from "./interaction/drawings.ts";
 import type { Drawing, DrawingAction, ViewPieces } from "./interaction/drawings.ts";
 import { circleNear, distanceBetween, drawingPanel, drawingRing, measureOverlay, nearestSnap, panelChange, radiusOf, ringChoice, ringWhy, snapsOf } from "./interaction/drawingtools.ts";
 import type { Measure, MeasureTool, Snap } from "./interaction/drawingtools.ts";
@@ -492,7 +492,7 @@ function drawingRender(): void {
   const d = dnow();
   if (dctx.selected && !d?.views.some((v) => v.id === dctx.selected)) dctx.selected = null;
   const overlay = d ? measureOverlay(d, dctx.measures, dctx.pending, dctx.hover, dctx.circle) : "";
-  drawingStage.show(d ? drawingPicture(d, dctx.lines, { selected: dctx.selected, sheetNo: dsheetNo(), asking: dctx.asking, overlay }) : null, d ? sheetSize(d) : [297, 210], d ? `${d.id}|${d.size}|${d.portrait}` : "", (id) => (d ? viewGroup(d, id) : { id, family: [] }), !!dctx.tool, d ? null : "No drawing yet. Make one with New drawing… in the panel, or from the ring of the right click.");
+  drawingStage.show(d ? drawingPicture(d, dctx.lines, { selected: dctx.selected, sheetNo: dsheetNo(), asking: dctx.asking, overlay }) : null, d ? sheetSize(d) : [297, 210], d ? `${d.id}|${d.size}|${d.portrait}` : "", (id) => (d ? viewGroup(d, id) : { id, family: [] }), !!dctx.tool, d ? null : "No drawing here. Make one with New drawing… in the panel, or from the ring of the right click.");
   drawingBox.update(dctx.panel ? drawingPanel(all, d, dctx.selected, { asking: dctx.asking, error: dctx.error, tool: dctx.tool, pending: !!dctx.pending }) : null);
 }
 /** Draw what is known, then ask the kernel for the lines (once for each model and view) and draw again. */
@@ -549,6 +549,33 @@ async function drawingEnter(id?: string | null): Promise<void> {
     learn.suspend(true); // (the lessons are about the model: not about a sheet)
   }
   if (id) dctx.id = id;
+  drawingRefresh();
+  await drawingDefault();
+}
+/**
+ * A drawing is there to be looked at and changed (`in_2713`): with none yet, the default one is made (the front, top and right views on the sheet the number system gives; with no body yet, just the sheet and its
+ * title block), and a drawing with no views gets them when there is a body. Each is a step of the history, so it can be undone, and the panel's rows then show what they change.
+ */
+async function drawingDefault(): Promise<void> {
+  if (!dctx.open) return;
+  const sc = dscene();
+  let command: Command | null = null;
+  if (!drawingsOf(sc).length) {
+    say("making the default drawing…");
+    const made = await makeDrawing(sc, engine, defaultChoices(units.system === "in"), viewKept, viewStamp);
+    command = made.ok ? made.value : emptyDrawingCommand(sc, units.system === "in");
+  } else {
+    const d = dnow() ?? drawingsOf(sc)[0]!;
+    if (d.views.length) return;
+    const filled = await fillViews(sc, engine, d, viewKept, viewStamp);
+    if (filled.ok) command = filled.value;
+  }
+  if (!command || !dctx.open) return;
+  const next = run(state.session, command);
+  if (next.message) { say(next.message); return; }
+  state = { ...state, session: next };
+  dirty = true;
+  if (command.type === "addDrawing") dctx.id = command.drawing.id;
   drawingRefresh();
 }
 function drawingLeave(): void {

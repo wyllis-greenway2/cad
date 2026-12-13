@@ -10701,3 +10701,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > okay I think that drawing needs to go into a drawing context, then the menu on the left can be opened and closed without leaving that context. So when you go to drawings from the ... menu, it should go immediately to the drawings context, when there the menu item should swap to 3d modeling so you can get back into that state. I think that drawing progress and model progress need to be tied together in the same file and both auto saved on edit. I think when a model is updated the drawing needs to have an update button to make the drawing reflect he model as it is, or does it already do that?
 
 (the drawing is a context of its own: the left panel opens and closes without leaving it; the ⋯ list's Drawings row goes straight into it and becomes 3D modeling while in it; the drawing and the model are kept in one file and both saved at each edit; and a question whether the drawing follows the model by itself or needs an Update button)
+
+## in_2713 — 2026-12-13 — directive
+
+> okay if there is no drawing yet, can it just load a default view and then the menu edits will show you how it changes? for the example the paper size, layout, the location of the data fields on the paper.
+
+(with no drawing, going into the drawing context loads a default one, so that the panel's edits of the paper size, the layout and the title block's boxes can be seen changing it)

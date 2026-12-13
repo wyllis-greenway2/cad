@@ -8181,3 +8181,7 @@ Branch `claude/exciting-ptolemy-rdfums-2`. `in_2710`: `dec_drawings` approved (a
 ## Handoff 2233
 
 `in_2712`: the drawing is a **context**: ⋯ Drawings goes straight in (no question first), the row reads **3D modeling** while in it, the left panel's cross only hides the panel (ring item brings it back), Esc no longer leaves. Drawings were already in the project's history (commands), so they are in the one file and kept by the same save at every edit; said in `dec_drawings`. The views already follow the model by themselves; added **Update from model** (panel and ring) which forgets the kept answers and asks again. Typecheck only; not opened in a browser, no tests.
+
+## Handoff 2234
+
+`in_2713`: entering the drawing context with no drawing now makes the default one at once (`drawingDefault` in `main.ts`, `defaultChoices`, `emptyDrawingCommand`, `fillViews` in `interaction/drawings.ts`): front, top and right of every body on the sheet the number system gives; with no body only the sheet and title block, and a drawing with no views gets them on entry once there is a body. A step, so it can be undone. Typecheck only; not run in a browser.
