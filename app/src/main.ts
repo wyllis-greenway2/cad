@@ -339,6 +339,7 @@ function ringPick(id: string): void {
   if (id === "view:detailed") { toggleDetailed(); return; } // (the one switch of `dec_detailed_display`: it only changes what is drawn)
   if (id === "groups") { dispatch({ type: "panel", name: "groups" }); return; } // (in the View ring, `in_2122`)
   if (state.exploded !== null && (id === "repeat:independent" || id === "repeat:path" || id === "fab:material" || id === "tool:fasteners" || id === INSERT_ID)) return say(EXPLODED_SAYS); // (the tools the page itself opens: not while the bodies are drawn where they are not, `dec_feature_assembly_aids`)
+  if (id === "repeat:independent" || id === "repeat:path" || id === "fab:material" || id === "tool:fasteners") dropInsert("another tool was opened"); // (a file that waited for its click does not wait through another tool)
   if (id === "repeat:independent") { void independentFlow(); return; }
   if (id === "repeat:path") { void pathRepeatFlow(); return; } // (`dec_path_repeat`)
   if (id === "fab:material") { void materialDialogFlow(); return; } // (Shape, Fabricate, `in_1083`)
@@ -482,7 +483,7 @@ async function openProjectText(text: string) {
   return tried.value;
 }
 let fitUntil = 0, fitKey = "", fitSince = 0; // (a file was opened: until then the camera comes to the whole model as soon as there is one to frame, `in_2578`)
-function adopt(session: Session, as: { name: string; id?: string } = { name: "Opened project" }) { void projects.begin(as); /* (the project left is written first, from the state still held: opening never replaces work, `dec_save_on_every_edit`) */ openingGhosts = null; engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ const view0 = savedView; savedView = null; state = { ...createState(session), cam: view0 ? (({ mix: _mix, ...rest }) => ({ ...rest, ...view0 }))(state.cam) : state.cam }; menu.hide(); ring.hide(); fitUntil = view0 ? 0 : performance.now() + 30000; fitKey = ""; dirty = true; }
+function adopt(session: Session, as: { name: string; id?: string } = { name: "Opened project" }) { void projects.begin(as); /* (the project left is written first, from the state still held: opening never replaces work, `dec_save_on_every_edit`) */ openingGhosts = null; pendingInsert = null; insertTap = null; /* (a file that waited for its click was for the project left: it is let go, `dec_feature_assembly_aids`) */ engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ const view0 = savedView; savedView = null; state = { ...createState(session), cam: view0 ? (({ mix: _mix, ...rest }) => ({ ...rest, ...view0 }))(state.cam) : state.cam }; menu.hide(); ring.hide(); fitUntil = view0 ? 0 : performance.now() + 30000; fitKey = ""; dirty = true; }
 // the last things done, kept so that a snapshot can show them (`in_200`): hovering is only kept as its last position
 const intentLog: unknown[] = [];
 let pointer: { x: number; y: number } | null = null;
@@ -614,6 +615,8 @@ const holeBar = createHolePanel(document.body, {
 });
 function holesOpen(): void {
   if (hardware) return;
+  if (state.exploded !== null) return say(EXPLODED_SAYS); // (the bodies are not where they are drawn: no hole is placed by picking at them, `dec_feature_assembly_aids`)
+  dropInsert("the Fastener tool was opened");
   hardware = { values: receiverStart() };
   holesKey = "";
   holesPlan = null; holesDrag = null;
@@ -912,6 +915,24 @@ async function projectOpen(pid: string) {
  */
 let pendingInsert: { name: string; bytes: Uint8Array; answers: ImportOptions } | null = null;
 let insertTap: Extract<RawInput, { id: number }> | null = null;
+/** The button of the waiting file's line: the file is let go (what Esc does, for a screen with no keys). */
+const INSERT_LEAVE_ID = "assembly:insert:leave";
+/** Something is open that takes the clicks in the view or is being made: a file does not wait for its click through it. */
+const busyNow = (s: AppState): boolean => !!(s.op || s.tool || s.repeat || s.sketchOn || s.motion || s.picking || s.awaiting || s.cut || s.preview || s.stepEdit);
+/** The file that waited for its click is let go, and that is said (after what was just said, when `after`). */
+function dropInsert(why = "", after = false): void {
+  if (!pendingInsert) return;
+  const was = pendingInsert.name, before = after ? state.session.message : null;
+  pendingInsert = null; insertTap = null;
+  say(`${before ? `${before} (` : ""}${was} was not inserted${why ? `: ${why}` : ""}${before ? ")" : ""}`);
+}
+/** While a file waits for its click the bottom line says so, with the way to let it go: the sign that the next click in the view is the file's (as the Fastener tool's panel is the sign of that tool). */
+function withWaitingFile<N extends { kind: string }>(list: readonly N[], touch: boolean): N[] {
+  if (!pendingInsert || list.some((n) => n.kind === "refusal")) return [...list];
+  const said = state.session.message;
+  const waits = { kind: "status", text: `${said ? `${said}. ` : ""}${pendingInsert.name} waits for its place: ${touch ? "tap" : "click"} a face of a body, or the ground`, action: { label: "Do not insert", title: "Let the file go: nothing is inserted (Esc does the same)", intent: { type: "runAction", id: INSERT_LEAVE_ID } } };
+  return [waits as unknown as N, ...list.filter((n) => n.kind !== "status")];
+}
 /** The point a click at (x, y) is on: the face of a body under it, else where the line of sight meets the ground; null when it meets neither (looking along the ground at the sky). */
 function insertPointAt(x: number, y: number): Vec3 | null {
   const pj = projector(state.cam, view.size().w, view.size().h), pv = pj.view(x, y);
@@ -932,7 +953,7 @@ async function insertAt(at: Vec3): Promise<void> {
 }
 /** The pointer while a file waits for its place; true when the event was for it and the view is not to have it. A press that moves away is given back to the view as a drag, as the Fastener tool's click is. */
 function insertPointer(raw: Extract<RawInput, { id: number }>): boolean {
-  if (!pendingInsert || dialog.isOpen) { insertTap = null; return false; }
+  if (!pendingInsert || dialog.isOpen || state.exploded !== null) { insertTap = null; return false; }
   if (insertTap && raw.id !== insertTap.id) { const down = insertTap; insertTap = null; for (const i of recognizer.feed(down)) dispatch(i); return false; } // (a second finger: the first was no click, and the two are the view's)
   if (raw.kind === "down") {
     if (insertTap) { const down = insertTap; insertTap = null; for (const i of recognizer.feed(down)) dispatch(i); return false; }
@@ -952,10 +973,13 @@ function insertPointer(raw: Extract<RawInput, { id: number }>): boolean {
   insertTap = null;
   if (raw.kind !== "up") return true;
   const at = insertPointAt(tap.x, tap.y);
-  if (at) void insertAt(at); else say(`click on a face or on the ground to place ${pendingInsert.name} (Esc to leave)`);
+  if (at) void insertAt(at); else say("that click was on neither a face nor the ground");
   return true;
 }
 async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /** the choice of "Where" the question opens on (Insert file: where the next click is) */ where?: ImportOptions["place"]) {
+  if (state.exploded !== null) return say(EXPLODED_SAYS); // (the exploded view is for looking: nothing comes into the model through the ⋯ list, a key or a dropped file while it is on, `dec_feature_assembly_aids`)
+  const taken = (): string | null => (hardware ? "close the Fastener panel first" : busyNow(state) ? "finish what is open first" : null); // (the next click in the view is that tool's, not the file's)
+  if (where === "click") { const no = taken(); if (no) return say(`${no}: a file is placed by the next click in the view`); }
   const picked = given ?? (await webFiles.pick(IMPORT_KINDS));
   if (!picked) return;
   const isProject = /\.json$/i.test(picked.name) || new TextDecoder().decode(picked.bytes.slice(0, 40)).includes("cad-project");
@@ -987,8 +1011,10 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
   if ((answers as ImportOptions).place === "click") {
     if (existing === "replace" && there) answers = { ...(answers as ImportOptions), place: "floor" }; // (into a new, empty project there is nothing to click on: it stands on the XY plane, centred, and the import says so)
     else { // it waits for the click that places it; nothing is read into the model until then
-      pendingInsert = { name, bytes: picked.bytes, answers: answers as ImportOptions };
-      return say(`click where ${name} goes: on a face of a body, or on the ground (Esc to leave)`);
+      const no = taken();
+      if (no) return say(`${name} was not inserted. ${no[0]!.toUpperCase()}${no.slice(1)}: a file is placed by the next click in the view`);
+      pendingInsert = { name, bytes: picked.bytes, answers: answers as ImportOptions }; // (the bottom line says that it waits, for as long as it does: `withWaitingFile`)
+      return say("");
     }
   }
   say(`reading ${name}…`);
@@ -1047,8 +1073,10 @@ function dispatch(i: Intent, again = false) {
   if (!again) { logIntent(i); learn.tap(i); }
   if (i.type === "learnRestart") { learn.restart(); dirty = true; return; } // (the notice by the ⋯ button, `dec_learn_guide`)
   if (i.type === "runAction" && i.key) { runFromKey(i.id); return; } // (a key that is a command of the ring or of the ⋯ list: run as that item is, `in_2705`)
+  if (i.type === "runAction" && i.id === INSERT_LEAVE_ID) { dropInsert(); return; } // (the button of the waiting file's line)
   if (i.type === "runAction" && (i.id === TEXT_ID || i.id === TEXT_EDIT_ID)) { // (the ring's Text and the pencil of a selected text: the page asks for the words, `dec_feature_text`)
     if (state.exploded !== null) return say(EXPLODED_SAYS);
+    dropInsert("another tool was opened");
     ring.hide();
     void textFlow();
     return;
@@ -1093,6 +1121,10 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "cancelWork" || i.type === "escape") sections.cancel(); // (a wheel's sections being worked out, `in_2475`)
   if (i.type === "cancelWork") engine.cancel?.(); // (stops the kernel's job and what waits; the step is taken back by the escape below, `dec_work_limits_hold`)
   if (!state) return; // (input before the page has started: there is no state to apply it to yet)
+  if (i.type === "runAction" && i.id === EXPLODE_ID && state.exploded === null && (hardware || pendingInsert)) { // (the tools the page itself holds, which the controller does not see: the exploded view is not begun over them, `dec_feature_assembly_aids`)
+    ring.hide();
+    return say(hardware ? "close the Fastener panel first: the exploded view is for looking at the model as it is" : `place ${pendingInsert!.name} first, or let it go (Esc): the exploded view is for looking at the model as it is`);
+  }
   if (hardware && i.type === "typed" && /^[0-9.,+*/()\-]$/.test(i.key)) return; // (the fastener panel is open: a number typed outside its boxes is not for the face selected, `in_2582`)
   const undoFrom = i.type === "undo" || i.type === "redo" ? scene(state.session) : null; // (what an undo or a redo changed is shown and said, `in_2670`)
   const tried = sections.attempt(() => reduce(state, i, env()));
@@ -1102,6 +1134,7 @@ function dispatch(i: Intent, again = false) {
     return;
   }
   state = tried.value;
+  if (pendingInsert && busyNow(state)) dropInsert("another tool was begun", true); // (a file that waited for its click does not wait through a tool or an operation: the next click is that one's)
   if (state.makeIndependent) { state = { ...state, makeIndependent: false }; void independentFlow(); } // (Make independent, chosen by the click it waited for, `in_2689`, `multi-make-independent-flow`)
   if (state.freezeRepeat) { const f = state.freezeRepeat; state = { ...state, freezeRepeat: null }; void freezeRepeatFlow(f); } // (copies that stand alone are made from the body's shape, which the kernel gives, `in_2685`)
   if (undoFrom) {
@@ -1141,7 +1174,7 @@ function dispatch(i: Intent, again = false) {
 let lastDevice: "mouse" | "touch" | "pen" = "mouse";
 /** A hole of the fastener tool's preview picked up with the pointer and moved over the surface (`in_965`); true when the pointer's event was for it and the view is not to have it. */
 function holesPointer(raw: Extract<RawInput, { id: number }>): boolean {
-  if (!hardware || dialog.isOpen) return false;
+  if (!hardware || dialog.isOpen || state.exploded !== null) return false;
   const one = holesValues().mode === "one"; // (the mode in effect, not the choice: places picked and a drawn line selected come before "one, by a click", and their holes are holes of a row)
   const { x, y } = raw;
   const pj = projector(state.cam, view.size().w, view.size().h);
@@ -1214,7 +1247,7 @@ bus.on("input", (raw) => {
   if ("device" in raw && raw.device !== lastDevice) { lastDevice = raw.device; dirty = true; }
   if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && holesPointer(raw)) return; // (a previewed hole moved by hand is not a click or a drag of the view)
   if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && insertPointer(raw)) return; // (the click that places a file that waits for it, `dec_feature_assembly_aids`)
-  if (raw.kind === "key" && raw.key === "Escape" && raw.down && pendingInsert) { const was = pendingInsert.name; pendingInsert = null; insertTap = null; say(`${was} was not inserted`); return; } // (Esc gives up the file that waited for its click)
+  if (raw.kind === "key" && raw.key === "Escape" && raw.down && pendingInsert) { dropInsert(); return; } // (Esc gives up the file that waited for its click)
   const escRing = raw.kind === "key" && raw.key === "Escape" && raw.down && ring.open;
   if (raw.kind === "game") dirty = true; // (game mode begun or ended: the frame that puts a straight view away, or back, is drawn now and not at the next movement)
   for (const i of recognizer.feed(raw)) dispatch(i);
@@ -1536,7 +1569,7 @@ function frame(now: number) {
     for (let i = valueBubbles.length; i < chips.length; i++) chips[i]!.update(null, "mm", null);
     modeSwitch.update(f.modeSwitch, corner && Number.isFinite(corner[0]) ? corner : null, chips.flatMap((c) => c.rect() ?? [])); // (after the bubbles: it keeps off them, `in_231`)
     const learnNote = learn.notice();
-    const working = notices.update(learnNote && !f.notices.some((n) => n.kind === "done") ? [...f.notices, learnNote] : f.notices, { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
+    const working = notices.update(withWaitingFile(learnNote && !f.notices.some((n) => n.kind === "done") ? [...f.notices, learnNote] : f.notices, lastDevice === "touch"), { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
     { const shown = f.done ?? (learnNote && !f.notices.some((n) => n.kind === "done") ? learnNote : null), d = shown?.text ?? ""; if (d && d !== doneWas) { if (shown?.side === "menu") controls.flashMenu(); else controls.flashList(); } doneWas = d; }
     controls.hint(f.lookHint);
     controls.menuOpen(menu.open || !!rightSlot.top);

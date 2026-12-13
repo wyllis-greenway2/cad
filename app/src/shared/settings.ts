@@ -94,6 +94,7 @@ export const settings = {
     barLiftPx: 60, // how far the exploded view's bar stands above the bottom of the page, px (above the bottom line, as the motion bar stands)
     axisTolMm: 0.01, // a face is on a fastener hole's axis when its own axis runs within this of it, mm
     axisTolSin: 1e-3, // and the two directions are within this of each other (the sine of the angle between them)
+    mouthTolMm: 0.05, // a face is of a hole when it reaches no further than this above the hole's mouth, and the mouth is within this of the box of the face's body, mm
   },
   /**
    * The Text tool (`dec_feature_text`, `in_2703`, `in_2704`): what its question begins with (the height of a capital letter in mm and the font, by the id it is saved with), the least and the most a height may

@@ -568,14 +568,12 @@ function continueNote(s: AppState, touch = false): Notice | null {
   // one face or edge of a body is selected and the History list is not open (`dec_feature_face_to_step`, `in_2703`): the bottom line names the step that made it and offers to edit that step. An offer: nothing
   // is opened until the button is pressed. With the list open the step's row is marked there and has its own pencil, so the line is left empty.
   // a screw and a hole of the Fastener tool are selected (`dec_feature_assembly_aids`, `in_2703` F15): the line names the two and offers to put the screw in the hole; what stops it (another size, the wrong
-  // kind of screw) is said in place of the offer. An offer: nothing moves until the button is pressed.
+  // kind of screw) is said in place of the offer. An offer: nothing moves until the button is pressed. (It takes two or more selected, so it never stands in place of the offer below, which is for one face or edge.)
   if (!s.sketchOn && sel.length >= 2) {
     const both = screwAndHole(sc, sel);
     if (both.ok) return { kind: "status", text: `Selected: ${both.text} of the same size`, action: { label: "Put the screw in the hole", title: "Move and turn the screw so that it sits in this hole (one step to undo; the screw is placed, not held)", intent: { type: "runAction", id: SCREW_ID } } };
     if (both.both) return { kind: "status", text: `A screw and a fastener hole are selected, and ${both.why}` };
   }
-  // Isolate has hidden the other bodies: the line says so and has the way back (`dec_feature_assembly_aids`)
-  { const away = isolatedNow(s).length; if (away && !s.sketchOn) return { kind: "status", text: `Isolated: ${away} other ${away === 1 ? "body is" : "bodies are"} hidden`, action: { label: "Exit isolate", title: "Show the bodies Isolate hid again", intent: { type: "runAction", id: ISOLATE_ID } } }; }
   const made = s.panel !== "history" && !s.stepEdit && !s.sketchOn ? madeNow(s) : null;
   const madeSt = made ? sc.steps.find((x) => x.id === made.step) : undefined;
   if (made && madeSt) {
@@ -592,6 +590,9 @@ function continueNote(s: AppState, touch = false): Notice | null {
     if (cuts.length === 1) return { kind: "status", text: "A plane cuts the view: the half nearer you is not drawn (nothing is cut). Click the plane's edge to choose it", action: { label: "Stop cutting", title: "Turn the cut of the plane off (the plane stays: click its edge to choose it)", intent: { type: "runAction", id: "section:cut" } } };
     if (cuts.length > 1) return { kind: "status", text: `${cuts.length} planes cut the view (nothing is cut): click a plane's edge to choose it, then Stop cutting` };
   }
+  // Isolate has hidden the other bodies: the line says so and has the way back (`dec_feature_assembly_aids`). Last of all, only when the line has nothing else to say: the offer of the step that made a
+  // selected face, a sketch's name and a cutting plane's way off come first, since the isolated body is the one being worked on (the ring's Exit isolate is there all the while)
+  { const away = isolatedNow(s).length; if (away && !s.sketchOn) return { kind: "status", text: `Isolated: ${away} other ${away === 1 ? "body is" : "bodies are"} hidden`, action: { label: "Exit isolate", title: "Show the bodies Isolate hid again", intent: { type: "runAction", id: ISOLATE_ID } } }; }
   return null;
 }
 export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Frame {

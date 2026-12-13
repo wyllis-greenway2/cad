@@ -20,6 +20,9 @@ import type { AppState } from "../src/interaction/control/state.ts";
 import { homeCamera } from "../src/interaction/camera.ts";
 import { frameOf } from "../src/interaction/frame.ts";
 import { ringItemsNow } from "../src/interaction/control/pointer.ts";
+import { flat } from "./helpers/menu.ts";
+import { poseCommand } from "../src/interaction/align.ts";
+import { bodyOfPart } from "../src/operation/roundbody.ts";
 import { MATES_ID, ISOLATE_ID, EXPLODE_ID, SCREW_ID, INSERT_ID, EXPLODED_SAYS, isolatedNow, whyNoIsolate } from "../src/interaction/control/assembly.ts";
 import { explodeShifts, whyNoExplode } from "../src/interaction/explode.ts";
 import { screwAndHole, screwInCommand, screwOfBody, holeOfFace } from "../src/interaction/screwin.ts";
@@ -49,7 +52,10 @@ const faceOf = (s: Session, body: Body, n: [number, number, number]): Ref => {
   return f!.ref;
 };
 const three = (): Session => box(box(box(createSession(kernel), 0, 0), 40, 0), 80, 0);
-const ringItem = (st: AppState, id: string) => ringItemsNow(st.session, { isolated: isolatedNow(st).length > 0, exploded: st.exploded !== null }).find((i) => i.id === id);
+// (the ring's first level holds the categories: the assembly aids are leaves of its Move group, so the tree is opened out, as `tools.test.ts` does)
+const ringItem = (st: AppState, id: string) => flat(ringItemsNow(st.session, { isolated: isolatedNow(st).length > 0, exploded: st.exploded !== null })).find((i) => i.id === id);
+/** the bottom line's own note (`continueNote`, in `Frame.notices`) when nothing was just said: a message stands in its place until the next thing is done */
+const lineOf = (st: AppState) => frameOf({ ...st, session: { ...st.session, message: null } }, env).notices.find((n) => n.kind === "status");
 
 // ---- mates named in the list ----
 function mated(): { s: Session; a: Body; b: Body } {
@@ -103,10 +109,11 @@ test("Isolate hides every other shown body in one step and Exit isolate shows ex
   assert.deepEqual(isolatedNow(st), [b!]);
   assert.equal(scene(st.session).steps.length, scene(s).steps.length, "no step is made");
   assert.equal(ringItem(st, ISOLATE_ID)?.label, "Exit isolate");
-  const bar = frameOf(st, env).bar as { text?: string; action?: { label: string; intent: { type: string; id?: string } } } | null;
-  assert.match(bar?.text ?? "", /^Isolated: 1 other body is hidden/);
-  assert.equal(bar?.action?.label, "Exit isolate");
-  assert.equal(bar?.action?.intent.id, ISOLATE_ID);
+  assert.match(st.session.message ?? "", /^isolated: 1 other body is hidden/, "said when it is done");
+  const line = lineOf({ ...st, session: select(st.session, []) }); // (with nothing selected the line has nothing else to say)
+  assert.match(line?.text ?? "", /^Isolated: 1 other body is hidden/);
+  assert.equal(line?.action?.label, "Exit isolate");
+  assert.deepEqual(line?.action?.intent, { type: "runAction", id: ISOLATE_ID });
   st = reduce({ ...st, session: select(st.session, []) }, { type: "runAction", id: ISOLATE_ID }, env);
   assert.deepEqual(scene(st.session).hiddenBodies ?? [], [c!], "the body hidden before is still hidden");
   assert.deepEqual(isolatedNow(st), []);
@@ -123,6 +130,16 @@ test("Isolate of a face keeps the face's body; with nothing selected, or no othe
   const none = reduce(stateOf(s), { type: "runAction", id: ISOLATE_ID }, env);
   assert.equal(none.session.message, "select the bodies to keep in view");
   assert.equal(scene(none.session).hiddenBodies, undefined);
+});
+
+test("while isolated, a selected face is still offered the step that made it: the isolate note comes last (`in_2705`, `in_2703`)", () => {
+  const s = three();
+  const [a] = bodies(s);
+  const st = reduce(stateOf(select(s, [a!.ref])), { type: "runAction", id: ISOLATE_ID }, env);
+  assert.equal(isolatedNow(st).length, 2);
+  const line = lineOf({ ...st, session: select(st.session, [faceOf(st.session, a!, [0, 0, 1])]) });
+  assert.equal(line?.action?.label, "Edit the step that made this", line?.text ?? "the line is empty");
+  assert.equal(ringItem(st, ISOLATE_ID)?.label, "Exit isolate", "the way back is in the ring all the while");
 });
 
 // ---- a file put where a click is ----
@@ -157,7 +174,9 @@ test("an STL put where the click was stands on that point, its middle over it (`
 });
 
 test("Insert file is in the ring's Move group with the other assembly aids, each of two words at most (`in_2705`)", () => {
-  const items = ringItemsNow(createSession(kernel));
+  const top = ringItemsNow(createSession(kernel));
+  const items = flat(top);
+  assert.deepEqual(top.find((c) => c.id === "place")?.children?.slice(-5).map((i) => i.id), [MATES_ID, ISOLATE_ID, EXPLODE_ID, INSERT_ID, SCREW_ID], "the last five of the Move group");
   for (const id of [MATES_ID, ISOLATE_ID, EXPLODE_ID, INSERT_ID, SCREW_ID]) {
     const it = items.find((i) => i.id === id);
     assert.ok(it, `${id} is in the ring`);
@@ -202,6 +221,10 @@ test("the exploded view is a state of the view: the model is not changed, one sl
   assert.equal(clicked.session.message, EXPLODED_SAYS, "a click selects nothing: it says the view is for looking");
   assert.deepEqual(clicked.session.click.selection, []);
   assert.equal(clicked.exploded, 1);
+  const undone = reduce(clicked, { type: "undo" } as never, env);
+  assert.equal(undone.session.message, EXPLODED_SAYS, "Undo changes the model: not while the view is for looking only");
+  assert.deepEqual(scene(undone.session).steps, scene(s).steps);
+  assert.equal(undone.exploded, 1);
   st = reduce(clicked, { type: "escape" } as never, env);
   assert.equal(st.exploded, null);
   f = frameOf(st, env);
@@ -262,9 +285,10 @@ test("a screw and a hole of its size selected: the screw is offered the hole, an
   assert.equal(both.text, "a M4 socket head cap screw and a M4 clearance hole");
   let st = stateOf(select(s, [screw, wall]));
   assert.notEqual(ringItem(st, SCREW_ID)?.enabled, false, "Screw in is offered in the ring");
-  const bar = frameOf(st, env).bar as { action?: { label: string; intent: { id?: string } } } | null;
-  assert.equal(bar?.action?.label, "Put the screw in the hole");
-  assert.equal(bar?.action?.intent.id, SCREW_ID);
+  assert.equal(ringItem(st, SCREW_ID)?.enabled, true);
+  const line = lineOf(st);
+  assert.equal(line?.action?.label, "Put the screw in the hole", line?.text ?? "the line is empty");
+  assert.deepEqual(line?.action?.intent, { type: "runAction", id: SCREW_ID });
   assert.equal(scene(st.session).steps.length, scene(s).steps.length, "nothing is done until it is asked for");
   st = reduce(st, { type: "runAction", id: SCREW_ID }, env);
   const sc = scene(st.session);
@@ -275,6 +299,10 @@ test("a screw and a hole of its size selected: the screw is offered the hole, an
   assert.equal(sc.relations.filter((r) => r.kind === "mate").length, 0, "the screw is placed, not held");
   const again = screwInCommand(sc, [screw, wall]);
   assert.ok("why" in again && /already/.test(again.why), "in the hole already: nothing moves");
+  // (the screw's shank now runs along the hole's axis, under its mouth: it is the outside of something round, and no face of the screw is taken for the inside of the hole)
+  const ofScrew = Object.values(sc.parts).filter((p) => p.kind === "plane" && p.origin === "body" && bodyOfPart(sc, p.ref) === screw);
+  assert.ok(ofScrew.length > 0, "the screw has faces");
+  assert.deepEqual(ofScrew.filter((p) => holeOfFace(sc, p.ref)).map((p) => p.ref), []);
 });
 
 test("a screw of another size, or of the wrong head, is not offered the hole: the reason is said (`in_2704`)", () => {
@@ -287,4 +315,61 @@ test("a screw of another size, or of the wrong head, is not offered the hole: th
   assert.ok(!b.ok && b.both && /takes a countersunk screw/.test(b.why), b.ok ? "" : b.why);
   const alone = screwAndHole(scene(head.s), [head.screw]);
   assert.ok(!alone.ok && !alone.both, "a screw alone is no offer");
+});
+
+test("of two plates bolted together, each with its own hole on one axis, a wall is of the hole of its own plate (`in_2705`)", () => {
+  // the lower plate (z 0 to 8) with holes to tap cut from its top; then the upper plate, made aside and moved onto it (z 8 to 16), with clearance holes cut from its top: the same places, the later step above
+  let s = box(createSession(kernel), 0, 0, 60, 8);
+  const lower = bodies(s)[0]!;
+  const cutLow = cutReceiver(select(s, [faceOf(s, lower, [0, 0, 1])]), vals({ kind: "tapped" }));
+  assert.ok(cutLow.ok, cutLow.ok ? "" : cutLow.error);
+  if (!cutLow.ok) return;
+  s = box(select(cutLow.value, []), 200, 0, 60, 8);
+  const upper = bodies(s).find((b) => b.id !== lower.id)!;
+  const onto = poseCommand(scene(s), upper.ref, { turn: [1, 0, 0, 0, 1, 0, 0, 0, 1], shift: [-200, 0, 8], k: 1 }, [0, 0, 0], {}, "it is there already");
+  assert.ok("command" in onto, "why" in onto ? onto.why : "");
+  if (!("command" in onto)) return;
+  s = run(s, onto.command);
+  assert.ok(!s.message, `${s.message}`);
+  const upperNow = bodies(s).find((b) => b.id !== lower.id)!;
+  const cutUp = cutReceiver(select(s, [faceOf(s, upperNow, [0, 0, 1])]), vals({ kind: "clearance" }));
+  assert.ok(cutUp.ok, cutUp.ok ? "" : cutUp.error);
+  if (!cutUp.ok) return;
+  const sc = scene(cutUp.value);
+  const walls = Object.values(sc.parts).flatMap((p) => { const h = p.kind === "plane" && p.origin === "body" ? holeOfFace(sc, p.ref) : null; return h ? [{ body: bodyOfPart(sc, p.ref), kind: h.record.kind }] : []; });
+  const lowerRef = Object.values(sc.parts).find((p) => p.kind === "body" && p.id === lower.id)!.ref;
+  const [low, up] = [walls.filter((w) => w.body === lowerRef), walls.filter((w) => w.body !== lowerRef)];
+  assert.ok(low.length > 0 && up.length > 0, `walls found in both plates: ${low.length} and ${up.length}`);
+  assert.deepEqual([...new Set(low.map((w) => w.kind))], ["tapped"], "the lower plate's walls are of its own holes, though the upper plate's were cut later on the same axes");
+  assert.deepEqual([...new Set(up.map((w) => w.kind))], ["clearance"]);
+});
+
+test("a screw moved by any step is followed; one turned about a point that was not recorded, or scaled, is not offered: the reason is said (`in_2705`)", () => {
+  const { s, screw, wall } = blockHoleScrew({ kind: "clearance" }, { family: "socketHead", size: "M4", length: "12" });
+  const sc = scene(s);
+  const id = (sc.parts[screw] as Body).id;
+  const was = screwOfBody(sc, screw)!;
+  const withStep = (type: string, params: Record<string, number | string>) => ({ ...sc, steps: [...sc.steps, { id: "zz1", type, parts: [screw], params: { ...params, body: id } }] }) as never as typeof sc;
+  // a move that carried no sketch with it (no `follow`) still moved the body
+  const moved = screwOfBody(withStep("move", { axis: 0, value: 0, vx: 5, vy: -2, vz: 1 }), screw);
+  assert.ok(moved, "followed");
+  close([...moved!.seat], [was.seat[0] + 5, was.seat[1] - 2, was.seat[2] + 1]);
+  close([...moved!.dir], [...was.dir]);
+  // a turn about a recorded point is followed
+  const turnedScene = withStep("rotate", { axis: 0, value: 90, px: 0, py: 0, pz: 0 });
+  assert.ok(screwOfBody(turnedScene, screw), "a turn about a recorded point is followed");
+  assert.ok(Math.abs(screwOfBody(turnedScene, screw)!.dir[2] - was.dir[2]) > 0.5 || Math.abs(was.dir[2]) < 0.5, "and its direction is turned with it");
+  // a turn with no point recorded: where the screw stands cannot be told, and that is said
+  const lost = withStep("rotate", { axis: 0, value: 90 });
+  assert.equal(screwOfBody(lost, screw), null);
+  const a = screwAndHole(lost, [screw, wall]);
+  assert.ok(!a.ok && a.both && /turned after it was made, about a point that was not recorded/.test(a.why), a.ok ? "" : a.why);
+  const cmd = screwInCommand(lost, [screw, wall]);
+  assert.ok("why" in cmd && /not recorded/.test(cmd.why), "nothing is moved on a guess");
+  // a scale: no longer the size it was made as
+  const scaled = screwAndHole(withStep("scale", { axis: 0, value: 2, px: 0, py: 0, pz: 0 }), [screw, wall]);
+  assert.ok(!scaled.ok && /scaled after it was made/.test(scaled.why), scaled.ok ? "" : scaled.why);
+  // a move of another body is not the screw's
+  const other = { ...sc, steps: [...sc.steps, { id: "zz2", type: "move", parts: [screw], params: { axis: 0, value: 0, vx: 9, vy: 0, vz: 0, body: "x_none" } }] } as never as typeof sc;
+  close([...screwOfBody(other, screw)!.seat], [...was.seat]);
 });
