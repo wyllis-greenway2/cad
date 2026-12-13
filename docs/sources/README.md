@@ -73,6 +73,10 @@ Every outside source the project has read or looked up, so it can be found again
 
 Read in full from the pages named in the entry (Albany County Fasteners for ISO 273, Optimas, Misumi, CDE, omdl, Westfield, Hexagon & Bolt, the iTeh samples of ISO 10642:2004 and the later change lists). The rule there is two independent sources that agree; where they differ the entry says so. **Not repeated here: the entry holds each source with its date.**
 
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| BOLTS open parts library, `data/hex_socket.blt`, `nut.blt`, `washer.blt`, `hex.blt` (https://github.com/boltsparts/BOLTS, the raw files), 2026-12-13 | looked up (the tables read as text), **not used** | LGPL 2.1 or later (stated in each file) | a second source for sizes above M8 was looked for (`in_2704`). Nominal numbers only, no limits; its table headed ISO 10642 carries the DIN 7991 head (M10: 20 mm across, 5.5 mm high), which is not ISO 10642's. No number was taken from it and no size was added | `dec_feature_fastener_tool` ("Not built") |
+
 ## Planetary gears (`dec_planetary_gears`, `prototypes/planetary`)
 
 | Source | Status | Rights | Used for | Recorded in |

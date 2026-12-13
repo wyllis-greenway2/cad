@@ -9,11 +9,15 @@ import type { Command } from "../operation/commands.ts";
 import { apply } from "../operation/commands.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
-import { typedLength, roughLength } from "../shared/units.ts";
+import { typedLength, roughLength, lengthBoxText, lengthSetWithUnit, unitName } from "../shared/units.ts";
+import { typedNumber } from "../shared/numbers.ts";
+import { settings } from "../shared/settings.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { dot } from "../math/vec.ts";
 import type { Part } from "../operation/part.ts";
 import { normalOfPlane, pointOf, roundOf } from "../operation/part.ts";
+import { holeOnFace, holeSnap, moveToDistance, insideMesh, edgeLines } from "./holeone.ts";
+import type { EdgeLine, OneDim, SnapLine, SnapPoint } from "./holeone.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Path, Pt } from "../operation/pathrepeat.ts";
 import { lengthOf, pointAt, pathOf } from "../operation/pathrepeat.ts";
@@ -24,8 +28,8 @@ import { pathRuleFields, pathRepeatNumbers, pathRepeatStart } from "./pathrepeat
 import type { PathRepeatValues } from "./pathrepeat.ts";
 import { faceEdges } from "./offsetbody.ts";
 import { partDrawing, receiverDrawing } from "./partdrawing.ts";
-import { receiverLabel, countersink, counterbore, FASTENER_FAMILIES, FASTENER_SIZES, FASTENER_SOURCES, CLEARANCE_FIT_LIST as CLEARANCE_FITS, RECEIVER_KINDS, isFastenerSize, receiversText, makeNut, makeCountersunk, makeWasher, farNutSteps, makeSocketHead, lengthAdvice, STANDARD_LENGTHS, countersunkDims, socketHeadDims, clearanceHole, tapHole, chartEngagement, nutTrap, receiverProblem, receiverSteps, screwFor, seatDepth, washerable, washerTop, washerInPlace, washerDims, longestStandard, shortestStandard, screwInPlace, nutInPlace, farNutInPlace } from "../operation/fasteners.ts";
-import type { FastenerFamily, FastenerSize, PartSteps, ReceiverKind, ClearanceFit, FaceSpot } from "../operation/fasteners.ts";
+import { receiverLabel, countersink, counterbore, FASTENER_FAMILIES, FASTENER_SIZES, FASTENER_SOURCES, CLEARANCE_FIT_LIST as CLEARANCE_FITS, RECEIVER_KINDS, isFastenerSize, receiversText, makeNut, makeCountersunk, makeWasher, farNutSteps, makeSocketHead, lengthAdvice, STANDARD_LENGTHS, countersunkDims, socketHeadDims, clearanceHole, tapHole, chartEngagement, nutTrap, receiverProblem, receiverSteps, screwFor, seatDepth, washerable, washerTop, washerInPlace, washerDims, longestStandard, shortestStandard, screwInPlace, nutInPlace, farNutInPlace, holeNumbers, holeStandard, ownOfKind, OWN_FOR, sinkDepth } from "../operation/fasteners.ts";
+import type { FastenerFamily, FastenerSize, PartSteps, ReceiverKind, ClearanceFit, FaceSpot, HoleOwn, HoleOwnKey, HoleNumbers } from "../operation/fasteners.ts";
 
 export interface AddPartValues { family: string; size: string; length: string; /** a socket head screw's head: "knurled" (the default) or "smooth" */ head?: string }
 /** The family's name in the words of a message: "hex nut", "flat washer". */
@@ -108,8 +112,71 @@ export function addPart(session: Session, v: AddPartValues): Result<Session> {
 }
 
 // ---- the receivers: the hole or pocket a fastener goes into, cut into the body whose face is selected ----
-export interface ReceiverValues extends Partial<PathRepeatValues> { kind: string; size: string; fit: string; depth: string; dx: string; dy: string; /** where the holes go: "centre" (the middle of the face), "picked" (the corners and circles selected), "outline" (along the face's outline) or "lines" (along the lines selected), `in_845` */ place?: string; /** a hole to tap: the thread engagement in percent; empty is the chart's tap drill */ engagement?: string; /** a nut pocket on the far side of the body as well ("nut"), or none (`in_909`) */ far?: string; /** a drill then tap: how deep the clearance part goes, mm (empty: the tapped part is 1.5 diameters), `in_910` */ drill?: string; /** "screw": the hardware is put into the holes as bodies (the screw, and the nut of a pocket); "none" (the default), `in_910` */ insert?: string; /** the screw's length, mm; empty is the longest standard length that fits */ length?: string; /** which line a face gives the rows (`in_958`): "auto" (a reasonable line, inset and spacing for the face and the hardware: the default, `in_980`), "outline" (its edges stepped in), "edge" (one edge stepped in) or "midline" (one edge stepped in to the middle of the face) */ rows?: string; /** how many rows, and how far apart (mm) */ rowCount?: string; rowGap?: string; /** a washer under the head of the screw put in ("yes"; the counterbore is made for it), or none, `in_1013` */ washer?: string; /** holes moved by the pointer in the preview (`in_965`): the place of each, by its number in the row, as the pointer put it */ moved?: Record<number, Vec3>; /** holes taken out of the row, by their number in it (`in_1013`) */ removed?: number[] }
-export const receiverStart = (): ReceiverValues => ({ kind: "countersunk", size: "M3", fit: "medium", depth: "", dx: "0", dy: "0", engagement: "", ...pathRepeatStart(), value: "30", corners: "each", offset: "10", far: "none", drill: "", insert: "none", length: "", rows: "auto", rowCount: "1", rowGap: "8", washer: "none" });
+export interface ReceiverValues extends Partial<PathRepeatValues> { kind: string; size: string; fit: string; depth: string; dx: string; dy: string; /** where the holes go: "centre" (the middle of the face), "picked" (the corners and circles selected), "outline" (along the face's outline) or "lines" (along the lines selected), `in_845` */ place?: string; /** a hole to tap: the thread engagement in percent; empty is the chart's tap drill */ engagement?: string; /** a nut pocket on the far side of the body as well ("nut"), or none (`in_909`) */ far?: string; /** a drill then tap: how deep the clearance part goes, mm (empty: the tapped part is 1.5 diameters), `in_910` */ drill?: string; /** "screw": the hardware is put into the holes as bodies (the screw, and the nut of a pocket); "none" (the default), `in_910` */ insert?: string; /** the screw's length, mm; empty is the longest standard length that fits */ length?: string; /** which line a face gives the rows (`in_958`): "auto" (a reasonable line, inset and spacing for the face and the hardware: the default, `in_980`), "outline" (its edges stepped in), "edge" (one edge stepped in) or "midline" (one edge stepped in to the middle of the face) */ rows?: string; /** how many rows, and how far apart (mm) */ rowCount?: string; rowGap?: string; /** a washer under the head of the screw put in ("yes"; the counterbore is made for it), or none, `in_1013` */ washer?: string; /** holes moved by the pointer in the preview (`in_965`): the place of each, by its number in the row, as the pointer put it */ moved?: Record<number, Vec3>; /** holes taken out of the row, by their number in it (`in_1013`) */ removed?: number[];
+  /** the hole's own numbers, each typed over the standard's and kept until the standard is asked for again; empty is the standard's (`dec_feature_fastener_tool`, `in_2704`): the hole's diameter, the tap drill, the thread's diameter and pitch, the counterbore's diameter and depth, the countersink's diameter and angle (degrees) */
+  holeDia?: string; tapDia?: string; threadDia?: string; pitch?: string; boreDia?: string; boreDepth?: string; sinkDia?: string; sinkAngle?: string;
+  /** "yes": one fastener, where the face was clicked (`in_2704`), in place of rows */ one?: string; /** where that one stands, in space (taken onto the surface); none yet: the middle of the face */ at?: Vec3;
+  /** the two lines its typed distances are measured from: the numbers of two sides of the face's outline, or -1 and -2 for the two lines through the middle of the face; chosen when it is placed and kept while it is moved */ from?: number[];
+  /** the line of the snap the pointer has it on while it is dragged, drawn dashed */ snapLine?: Vec3[] }
+export const receiverStart = (): ReceiverValues => ({ kind: "countersunk", size: "M3", fit: "medium", depth: "", dx: "0", dy: "0", engagement: "", ...pathRepeatStart(), value: lengthBoxText(settings.fastener.spacing), corners: "each", offset: lengthBoxText(settings.fastener.inset), far: "none", drill: "", insert: "none", length: "", rows: "auto", rowCount: "1", rowGap: lengthBoxText(settings.fastener.rowGap), washer: "none", ...standardHole(), one: "no" });
+/** The boxes of the hole's own numbers, all empty: the standard's numbers are used. */
+export function standardHole(): Pick<ReceiverValues, OwnField> { return { holeDia: "", tapDia: "", threadDia: "", pitch: "", boreDia: "", boreDepth: "", sinkDia: "", sinkAngle: "" }; }
+type OwnField = "holeDia" | "tapDia" | "threadDia" | "pitch" | "boreDia" | "boreDepth" | "sinkDia" | "sinkAngle";
+/** Each number of a hole that can be typed: its box, and its name in a line of words. */
+const OWN_FIELDS: readonly { key: HoleOwnKey; field: OwnField; name: string; angle?: true }[] = [
+  { key: "hole", field: "holeDia", name: "hole diameter" }, { key: "tap", field: "tapDia", name: "tap drill" }, { key: "thread", field: "threadDia", name: "thread diameter" }, { key: "pitch", field: "pitch", name: "pitch" },
+  { key: "boreDiameter", field: "boreDia", name: "counterbore diameter" }, { key: "boreDepth", field: "boreDepth", name: "counterbore depth" }, { key: "sinkDiameter", field: "sinkDia", name: "countersink diameter" }, { key: "sinkAngle", field: "sinkAngle", name: "countersink angle", angle: true },
+];
+/** The numbers typed over the standard's (a length in the number system in use, the angle in degrees), or which box does not hold a number. An empty box is the standard's. */
+export function ownOf(v: ReceiverValues): Result<HoleOwn> {
+  const own: HoleOwn = {};
+  for (const f of OWN_FIELDS) {
+    const t = (v[f.field] ?? "").trim();
+    if (t === "") continue;
+    const n = f.angle ? typedNumber(t.replace("°", "")) : typedLength(t);
+    if (n === null) return err(`type the ${f.name} as a number`);
+    own[f.key] = n;
+  }
+  return ok(own);
+}
+const ownOrNone = (v: ReceiverValues): HoleOwn => { const o = ownOf(v); return o.ok ? o.value : {}; };
+/** The numbers the hole of the answers is cut with (a box that does not hold a number yet counts as empty). */
+function numbersOf(v: ReceiverValues): HoleNumbers | null {
+  if (!isFastenerSize(v.size)) return null;
+  const e = engagementOf(v.engagement ?? "");
+  return holeNumbers(v.size, fitOf(v.fit), e ?? undefined, false, ownOfKind(kindOf(v.kind), ownOrNone(v)));
+}
+const angleText = (deg: number): string => `${Math.round(deg * 100) / 100}`;
+/** What each box of the hole's own numbers would hold if it were empty: the standard's number for the type, the size and the fit, as the text of a box (`in_2704`: the defaults are set by the fastener). */
+export function standardHoleText(v: ReceiverValues): Record<OwnField, string> {
+  const out = standardHole() as Record<OwnField, string>;
+  if (!isFastenerSize(v.size)) return out;
+  const kind = kindOf(v.kind);
+  const typed = ownOfKind(kind, ownOrNone(v));
+  const washer = v.insert === "screw" && v.washer === "yes" && washerable(kind);
+  // the tap drill's default follows a thread or a pitch that is typed: it is what the box would be if only it were emptied
+  const st = holeNumbers(v.size, fitOf(v.fit), engagementOf(v.engagement ?? "") ?? undefined, washer, { ...(typed.thread !== undefined ? { thread: typed.thread } : {}), ...(typed.pitch !== undefined ? { pitch: typed.pitch } : {}) });
+  const plain = holeStandard(v.size, fitOf(v.fit), engagementOf(v.engagement ?? "") ?? undefined, washer);
+  for (const f of OWN_FIELDS) out[f.field] = f.angle ? angleText(plain[f.key]) : lengthBoxText(f.key === "tap" ? st.tap : plain[f.key]);
+  return out;
+}
+/** The numbers of this type of hole that are typed over the standard's, in a line of words, each with the standard's beside it; "" when the hole is all the standard's. */
+export function ownNote(v: ReceiverValues): string {
+  if (!isFastenerSize(v.size)) return "";
+  const kind = kindOf(v.kind);
+  const own = ownOf(v);
+  if (!own.ok) return "";
+  const std = standardHoleText(v);
+  const said = OWN_FIELDS.filter((f) => OWN_FOR[kind].includes(f.key) && own.value[f.key] !== undefined).map((f) => (f.angle ? `${f.name} ${angleText(own.value[f.key]!)}° (standard ${std[f.field]}°)` : `${f.name} ${lengthSetWithUnit(own.value[f.key]!)} (standard ${std[f.field]} ${unitName("mm")})`));
+  return said.length ? `Typed over the standard for ${v.size}: ${said.join("; ")}. They are kept when the size or the type changes.` : "";
+}
+/** Whether any box of the hole's own numbers holds something (for this type of hole or another): the standard can be asked for again. */
+export const hasOwn = (v: ReceiverValues): boolean => OWN_FIELDS.some((f) => (v[f.field] ?? "").trim() !== "");
+/** The clearance fits as the panel names them: close, normal and loose are ISO 273's fine, medium and coarse series, each with its diameter for the size. */
+export function fitChoices(size: string): { id: string; label: string }[] {
+  const words: Record<ClearanceFit, string> = { fine: "close", medium: "normal", coarse: "loose" };
+  return CLEARANCE_FITS.map((f) => ({ id: f, label: isFastenerSize(size) ? `${words[f]} (${lengthBoxText(clearanceHole(size, f))} ${unitName("mm")})` : words[f] }));
+}
 const kindOf = (s: string): ReceiverKind => (RECEIVER_KINDS.find((k) => k.id === s)?.id ?? "clearance");
 const fitOf = (s: string): ClearanceFit => (s === "fine" || s === "coarse" ? s : "medium");
 
@@ -209,7 +276,7 @@ export function receiverContext(session: Session): ReceiverContext | null {
 }
 /** Where the dialog starts the holes: at the places picked, else along the lines selected, else in the middle of the face. */
 export const receiverStartFor = (session: Session): ReceiverValues => { const c = receiverContext(session); return { ...receiverStart(), place: c && c.places ? "picked" : c && c.lines ? "lines" : "centre" }; };
-const PLACES = ["centre", "picked", "auto", "outline", "edge", "midline", "lines"] as const;
+const PLACES = ["centre", "picked", "auto", "outline", "edge", "midline", "lines", "single"] as const;
 type Where = (typeof PLACES)[number];
 const whereOf = (v: ReceiverValues, ctx?: ReceiverContext | null): Where => {
   const w = (PLACES as readonly string[]).includes(v.place ?? "") ? (v.place as Where) : ctx?.places ? "picked" : "centre";
@@ -273,7 +340,7 @@ export const placesPicked = (session: Session): number => { const f = selectedFa
 
 /** Cut the receiver into the body whose flat face is selected: the steps, one after another from the scene each leaves. */
 /** What the answers would cut: the receiver, the size and fit, how deep, the thread engagement, the face's spot (for its two ways and its normal) and the centre of each hole. The cut and the preview are both made from it. */
-export interface ReceiverPlan { /** where the rules put each hole, before any was moved by hand (`in_1051`) */ base: Vec3[]; /** the number in the row of each hole left (a hole taken out leaves a gap in the numbers, `in_1013`) */ index: number[]; /** the counterbore is made for a washer under the head (`in_1013`) */ washer: boolean; /** how the depth was chosen when it was not typed (`in_1011`) */ depthNote?: string; kind: ReceiverKind; size: FastenerSize; fit: ClearanceFit; depth: number; engagement: number | undefined; spot: FaceSpot; places: Vec3[]; /** a nut pocket is cut on the far side of the body too */ far: boolean; /** the spacing the holes stand at when they follow a path (the adjusted one, for a fit), else null */ spacing: number | null; /** what the automatic rules chose, in words (`in_980`) */ auto?: string; /** the inset the rows were made with when it was cut down because the face is too small for what was asked (`in_965`) */ insetUsed?: number; /** the lines the holes follow, each as a polyline on the surface (none when they do not follow one) */ guide: Vec3[][]; /** how far the body reaches through, along the face's inward normal */ reach: number; /** how far everything in the way reaches from the face (the body and whatever is under it, `in_949`) */ stack: number; /** a drill then tap: how deep the clearance part goes */ drill: number | undefined; /** the spot of each place, with its own way in (the same on a flat face; each its own on a curved one, `in_929`) */ spots: FaceSpot[]; /** the surface is curved */ curved: boolean; /** the hardware put into the holes (`in_910`), or null */ insert: { screw: { family: "countersunk" | "socketHead"; length: number; seat: number; /** how much room the hole has for it, mm */ room: number } | null; nut: "near" | "far" | null; /** a washer under the head, `in_1013` */ washer: boolean } | null }
+export interface ReceiverPlan { /** where the rules put each hole, before any was moved by hand (`in_1051`) */ base: Vec3[]; /** the number in the row of each hole left (a hole taken out leaves a gap in the numbers, `in_1013`) */ index: number[]; /** the counterbore is made for a washer under the head (`in_1013`) */ washer: boolean; /** how the depth was chosen when it was not typed (`in_1011`) */ depthNote?: string; kind: ReceiverKind; size: FastenerSize; fit: ClearanceFit; depth: number; engagement: number | undefined; spot: FaceSpot; places: Vec3[]; /** a nut pocket is cut on the far side of the body too */ far: boolean; /** the spacing the holes stand at when they follow a path (the adjusted one, for a fit), else null */ spacing: number | null; /** what the automatic rules chose, in words (`in_980`) */ auto?: string; /** the inset the rows were made with when it was cut down because the face is too small for what was asked (`in_965`) */ insetUsed?: number; /** the lines the holes follow, each as a polyline on the surface (none when they do not follow one) */ guide: Vec3[][]; /** how far the body reaches through, along the face's inward normal */ reach: number; /** how far everything in the way reaches from the face (the body and whatever is under it, `in_949`) */ stack: number; /** a drill then tap: how deep the clearance part goes */ drill: number | undefined; /** the spot of each place, with its own way in (the same on a flat face; each its own on a curved one, `in_929`) */ spots: FaceSpot[]; /** the surface is curved */ curved: boolean; /** the hardware put into the holes (`in_910`), or null */ insert: { screw: { family: "countersunk" | "socketHead"; length: number; seat: number; /** how much room the hole has for it, mm */ room: number } | null; nut: "near" | "far" | null; /** a washer under the head, `in_1013` */ washer: boolean } | null; /** the numbers typed over the standard's that this hole is cut with (`in_2704`) */ own: HoleOwn; /** one fastener placed by a click (`in_2704`): its two typed distances, the lines they are measured from, and whether it stands off the face */ one?: { dims: OneDim[]; from: number[]; outside: boolean } }
 /**
  * How far everything in the way reaches from the face, along the way the holes go (`in_949`): from each place a ray goes into the model, and the farthest a body's box lets it go is how far the cut can matter (a lid on an object: the lid and the object under it). Never less than
  * the body of the face itself (`reach`). The boxes are the bodies' boxes, so a body whose box is in the way but whose shape is not is counted: the far end of the preview may be long.
@@ -296,7 +363,7 @@ function stackReach(sc: Scene, spot: FaceSpot, places: readonly Vec3[], reach: n
   return far;
 }
 /** What the answers say about the receiver itself, whatever the surface: the kind, the depth, the thread, the drilled part, the nut on the far side and the hardware put in. `through` is the depth of a hole right through, `reach` how far the hole can go (the room the screw has). */
-interface Hardware { washer: boolean; /** how the depth was chosen, when it was not typed (`in_1011`) */ depthNote?: string; kind: ReceiverKind; depth: number; engagement: number | undefined; drill: number | undefined; far: boolean; insert: ReceiverPlan["insert"] }
+interface Hardware { own: HoleOwn; washer: boolean; /** how the depth was chosen, when it was not typed (`in_1011`) */ depthNote?: string; kind: ReceiverKind; depth: number; engagement: number | undefined; drill: number | undefined; far: boolean; insert: ReceiverPlan["insert"] }
 function hardwareOf(v: ReceiverValues, through: number, reach: number, stack: number, curved: boolean, limit = Infinity): Result<Hardware> {
   if (!isFastenerSize(v.size)) return err(`${v.size} is not a size this family has`);
   const kind = kindOf(v.kind);
@@ -307,7 +374,13 @@ function hardwareOf(v: ReceiverValues, through: number, reach: number, stack: nu
   // meet one another toward the middle (`limit`); a hole to tap is blind: the body's thickness and a pilot past it; a nut on the far side needs the hole right through
   const dia = Number(v.size.slice(1));
   const preferred = shortestStandard(6 * dia) ?? 20;
-  const recess = kind === "countersunk" ? countersink(v.size).depth : kind === "counterbore" ? counterbore(v.size).depth : kind === "nutPocket" ? nutTrap(v.size).depth : 0;
+  const typedOwn = ownOf(v); // (the numbers typed over the standard's, `in_2704`)
+  if (!typedOwn.ok) return typedOwn;
+  const own = ownOfKind(kind, typedOwn.value);
+  const washer = v.insert === "screw" && v.washer === "yes" && washerable(kind); // (a washer under the head of the screw: only where there is a head on the surface or in a counterbore)
+  const eng0 = engagementOf(v.engagement ?? "");
+  const nums = holeNumbers(v.size, fitOf(v.fit), eng0 ?? undefined, washer, own);
+  const recess = kind === "countersunk" ? Math.max(countersink(v.size).depth, sinkDepth(nums, nums.hole / 2)) : kind === "counterbore" ? nums.boreDepth : kind === "nutPocket" ? nutTrap(v.size).depth : 0;
   let depthNote: string | undefined;
   let autoDepth = through;
   if (v.depth.trim() === "") {
@@ -328,8 +401,7 @@ function hardwareOf(v: ReceiverValues, through: number, reach: number, stack: nu
   const drillTyped = (v.drill ?? "").trim() === "" ? undefined : typedLength(v.drill!);
   if (drillTyped === null) return err("type the drilled depth as a number");
   const drill = kind === "drillTap" ? (drillTyped ?? (below ? Math.round(reach * 100) / 100 : Math.round((Math.min(depth, stack) - tapLen) * 10) / 10)) : undefined; // (clearance as deep as the body of the face, the tapped pilot past it)
-  const washer = v.insert === "screw" && v.washer === "yes" && washerable(kind); // (a washer under the head of the screw: only where there is a head on the surface or in a counterbore)
-  const bad = receiverProblem(kind, v.size, fitOf(v.fit), depth, engagement, drill, washer);
+  const bad = receiverProblem(kind, v.size, fitOf(v.fit), depth, engagement, drill, washer, own);
   if (bad) return err(bad);
   const far = v.far === "nut";
   if (far && curved) return err("a nut on the other side is not made for a curved surface yet");
@@ -341,7 +413,7 @@ function hardwareOf(v: ReceiverValues, through: number, reach: number, stack: nu
     let screw: NonNullable<ReceiverPlan["insert"]>["screw"] = null;
     if (family) {
       if (curved && v.depth.trim() === "") return err("type the depth: how far the hole goes is not known on a curved surface, so the screw cannot be fitted to it");
-      const seat = seatDepth(kind, v.size, washer);
+      const seat = seatDepth(kind, v.size, washer, own.boreDepth);
       const room = Math.min(depth, stack) - seat;
       const typed = (v.length ?? "").trim() === "" ? undefined : typedLength(v.length!);
       if (typed === null) return err("type the screw length as a number");
@@ -354,7 +426,7 @@ function hardwareOf(v: ReceiverValues, through: number, reach: number, stack: nu
     }
     insert = { screw, nut: kind === "nutPocket" ? "near" : far ? "far" : null, washer };
   }
-  return ok({ kind, depth, engagement, drill, far, insert, washer, ...(depthNote ? { depthNote } : {}) });
+  return ok({ own, kind, depth, engagement, drill, far, insert, washer, ...(depthNote ? { depthNote } : {}) });
 }
 export function receiverPlan(session: Session, v: ReceiverValues): Result<ReceiverPlan> {
   const round = selectedRound(session);
@@ -375,6 +447,7 @@ export function receiverPlan(session: Session, v: ReceiverValues): Result<Receiv
   let spacing: number | null = null;
   let insetUsed: number | undefined;
   let autoNote: string | undefined;
+  let one: ReceiverPlan["one"];
   let along = false;
   if (where === "auto" || where === "outline" || where === "edge" || where === "midline" || where === "lines") {
     const rules = pathRepeatNumbers({ ...pathRepeatStart(), ...v } as PathRepeatValues);
@@ -402,16 +475,22 @@ export function receiverPlan(session: Session, v: ReceiverValues): Result<Receiv
     if (!got.ok) return got;
     spots = got.value.places; guide = got.value.guide; spacing = got.value.spacing; insetUsed = got.value.insetUsed; autoNote = got.value.auto;
     along = true;
+  } else if (where === "single") { // one fastener where the face was clicked (`in_2704`): on the face under the place, or in its middle while none is given
+    const o = flatOne(sc, fv, v);
+    spots = [{ ...sp, centre: o.at }];
+    one = { dims: o.dims, from: o.from, outside: o.outside };
+    if (v.snapLine && v.snapLine.length > 1) guide = [v.snapLine];
+    along = true; // (its place is its own: the two offsets of the old dialog are not added)
   } else spots = (where === "picked" ? fv.points : [sp.centre]).map((c): FaceSpot => ({ ...sp, centre: c })); // (the places picked, or the middle of the face)
   const baseAll = spots.map((q) => q.centre);
-  for (const [i, t] of Object.entries(v.moved ?? {})) { // (a hole the pointer moved: onto the face at the place it was put)
+  for (const [i, t] of Object.entries(where === "single" ? {} : (v.moved ?? {}))) { // (a hole the pointer moved: onto the face at the place it was put)
     const k = Number(i);
     if (!spots[k]) continue;
     const n = normalOfPlane(fv.face);
     const h = dot([t[0] - fv.face.at[0], t[1] - fv.face.at[1], t[2] - fv.face.at[2]], n);
     spots[k] = { ...spots[k]!, centre: [t[0] - n[0] * h, t[1] - n[1] * h, t[2] - n[2] * h] };
   }
-  const keep = spots.map((_, i) => i).filter((i) => !(v.removed ?? []).includes(i)); // (holes taken out by hand)
+  const keep = spots.map((_, i) => i).filter((i) => where === "single" || !(v.removed ?? []).includes(i)); // (holes taken out by hand)
   if (!keep.length) return err("every hole has been taken out");
   spots = keep.map((i) => spots[i]!);
   const base = keep.map((i) => baseAll[i]!);
@@ -421,15 +500,16 @@ export function receiverPlan(session: Session, v: ReceiverValues): Result<Receiv
   const hw = hardwareOf(v, face.value.through, face.value.reach, stack, false);
   if (!hw.ok) return hw;
   const { kind, depth, engagement, drill, far, insert, depthNote, washer } = hw.value;
-  return ok({ base, index: keep, washer, ...(depthNote ? { depthNote } : {}), kind, size: v.size as FastenerSize, fit: fitOf(v.fit), depth, engagement, spot: sp, places, far, spacing, guide, reach: face.value.reach, stack, drill, insert, spots: places.map((c, i) => ({ ...spots[i]!, centre: c })), curved: false, ...(insetUsed !== undefined ? { insetUsed } : {}), ...(autoNote ? { auto: autoNote } : {}) });
+  return ok({ own: hw.value.own, ...(one ? { one } : {}), base, index: keep, washer, ...(depthNote ? { depthNote } : {}), kind, size: v.size as FastenerSize, fit: fitOf(v.fit), depth, engagement, spot: sp, places, far, spacing, guide, reach: face.value.reach, stack, drill, insert, spots: places.map((c, i) => ({ ...spots[i]!, centre: c })), curved: false, ...(insetUsed !== undefined ? { insetUsed } : {}), ...(autoNote ? { auto: autoNote } : {}) });
 }
 
 /** The radius the hardware takes at the surface: the head, the countersink, the counterbore or the nut pocket, whichever is widest (`in_980`). */
 function headRadius(v: ReceiverValues): number {
   if (!isFastenerSize(v.size)) return 3;
   const kind = kindOf(v.kind);
-  const clear = clearanceHole(v.size, fitOf(v.fit)) / 2;
-  const own = kind === "countersunk" ? countersink(v.size).diameter / 2 : kind === "counterbore" ? counterbore(v.size).diameter / 2 : kind === "nutPocket" ? nutTrap(v.size).acrossCorners / 2 : kind === "tapped" ? tapHole(v.size, undefined) / 2 : clear;
+  const n = numbersOf(v) ?? holeStandard(v.size, fitOf(v.fit)); // (with the numbers typed over the standard's, `in_2704`)
+  const clear = n.hole / 2;
+  const own = kind === "countersunk" ? n.sinkDiameter / 2 : kind === "counterbore" ? n.boreDiameter / 2 : kind === "nutPocket" ? nutTrap(v.size).acrossCorners / 2 : kind === "tapped" ? n.tap / 2 : clear;
   const screw = v.insert === "screw" && kind !== "countersunk" && kind !== "nutPocket" ? socketHeadDims(v.size).head.max / 2 : 0; // (a screw's head stands on the surface)
   const nut = v.far === "nut" ? nutTrap(v.size).acrossCorners / 2 : 0;
   const washer = v.insert === "screw" && v.washer === "yes" && washerable(kind) ? washerDims(v.size).outside.nom / 2 : 0;
@@ -592,8 +672,15 @@ function curvedPlan(session: Session, v: ReceiverValues, r: Round): Result<Recei
   let spacing: number | null = null;
   let insetUsed: number | undefined;
   let autoNote: string | undefined;
+  let one: ReceiverPlan["one"];
   if (where === "picked") for (const q of r.points) { const s = spotOnRound(r, q); if (!s.ok) return s; spots.push(s.value); }
-  else if (where === "lines") { // lines drawn on a plane: taken onto the surface (each point straight out from the axis) and followed along it
+  else if (where === "single") { // one fastener where the round face was clicked (`in_2704`): straight out from the axis under the place, or in the middle of the face while none is given
+    const o = roundOne(r, v);
+    if (!o.ok) return o;
+    spots.push(o.value.spot);
+    one = { dims: o.value.dims, from: [], outside: false };
+    if (v.snapLine && v.snapLine.length > 1) guide = [v.snapLine];
+  } else if (where === "lines") { // lines drawn on a plane: taken onto the surface (each point straight out from the axis) and followed along it
     const l = readLinesPath(sc, drawn, r.face);
     if (!l.ok) return l;
     const b = planeBasis(l.value.plane);
@@ -615,16 +702,107 @@ function curvedPlan(session: Session, v: ReceiverValues, r: Round): Result<Recei
     insetUsed = got.value.insetUsed;
   } else return err("select the round face, and a line, or corners and circles on it");
   const baseAll = spots.map((q) => q.centre);
-  for (const [i, t] of Object.entries(v.moved ?? {})) { const k = Number(i); const m = spots[k] ? spotOnRound(r, t) : null; if (m && m.ok) spots[k] = m.value; } // (a hole the pointer moved: back onto the surface, straight out from the axis)
-  const keep = spots.map((_, i) => i).filter((i) => !(v.removed ?? []).includes(i));
+  for (const [i, t] of Object.entries(where === "single" ? {} : (v.moved ?? {}))) { const k = Number(i); const m = spots[k] ? spotOnRound(r, t) : null; if (m && m.ok) spots[k] = m.value; } // (a hole the pointer moved: back onto the surface, straight out from the axis)
+  const keep = spots.map((_, i) => i).filter((i) => where === "single" || !(v.removed ?? []).includes(i));
   if (!keep.length) return err("the rules leave no hole");
   spots = keep.map((i) => spots[i]!);
   const base = keep.map((i) => baseAll[i]!);
   const reachR = v.depth.trim() === "" ? 2 * r.radius : r.through;
-  const shaft = isFastenerSize(v.size) ? clearanceHole(v.size, fitOf(v.fit)) + 1.5 : 6; // (the hole and a wall of 1.5 mm between two)
+  const shaft = (numbersOf(v)?.hole ?? 4.5) + 1.5; // (the hole and a wall of 1.5 mm between two)
   const hw = hardwareOf(v, r.through, reachR, reachR, true, meetLimit(spots, shaft, 2 * r.radius));
   if (!hw.ok) return hw;
-  return ok({ base, index: keep, washer: hw.value.washer, ...(hw.value.depthNote ? { depthNote: hw.value.depthNote } : {}), kind: hw.value.kind, size: v.size as FastenerSize, fit: fitOf(v.fit), depth: hw.value.depth, engagement: hw.value.engagement, spot: spots[0]!, places: spots.map((s) => s.centre), far: false, spacing, guide, reach: v.depth.trim() === "" ? 2 * r.radius : hw.value.depth, stack: v.depth.trim() === "" ? 2 * r.radius : hw.value.depth, drill: hw.value.drill, insert: hw.value.insert, spots, curved: true, ...(insetUsed !== undefined ? { insetUsed } : {}), ...(autoNote ? { auto: autoNote } : {}) });
+  return ok({ own: hw.value.own, ...(one ? { one } : {}), base, index: keep, washer: hw.value.washer, ...(hw.value.depthNote ? { depthNote: hw.value.depthNote } : {}), kind: hw.value.kind, size: v.size as FastenerSize, fit: fitOf(v.fit), depth: hw.value.depth, engagement: hw.value.engagement, spot: spots[0]!, places: spots.map((s) => s.centre), far: false, spacing, guide, reach: v.depth.trim() === "" ? 2 * r.radius : hw.value.depth, stack: v.depth.trim() === "" ? 2 * r.radius : hw.value.depth, drill: hw.value.drill, insert: hw.value.insert, spots, curved: true, ...(insetUsed !== undefined ? { insetUsed } : {}), ...(autoNote ? { auto: autoNote } : {}) });
+}
+// ---- one fastener placed by a click (`dec_feature_fastener_tool`, `in_2704`) ----
+type FlatFace = { spot: FaceSpot; lines: Ref[]; face: Extract<Part, { kind: "plane" }> };
+/** One fastener on a flat face: its place on the face (under `v.at`, or the middle of the face), the two lines its distances are measured from, the distances, and whether it stands off the face. */
+function flatOne(sc: Scene, fv: FlatFace, v: ReceiverValues): { at: Vec3; p: Pt; to3(q: Pt): Vec3; to2(q: Vec3): Pt; outline: Path | null; lines: EdgeLine[]; dims: OneDim[]; from: number[]; outside: boolean } {
+  const b = planeBasis(fv.face);
+  const to2 = (q: Vec3): Pt => { const d: Vec3 = [q[0] - b.at[0], q[1] - b.at[1], q[2] - b.at[2]]; return [dot(d, b.u), dot(d, b.v)]; };
+  const to3 = (q: Pt): Vec3 => [b.at[0] + b.u[0] * q[0] + b.v[0] * q[1], b.at[1] + b.u[1] * q[0] + b.v[1] * q[1], b.at[2] + b.u[2] * q[0] + b.v[2] * q[1]];
+  const edges = faceEdges(sc, fv.face);
+  const read = readFaceOutline(sc, fv.face, edges);
+  const outline = read.ok ? read.value : null;
+  const own = new Set(edges);
+  const preferred = outline ? fv.lines.filter((x) => own.has(x)).map((x) => { const side = flatSideOf(sc, fv.face, x, outline)?.segs[0]; return side ? outline.segs.indexOf(side) : -1; }).filter((i) => i >= 0) : []; // (an edge of the face selected with it is measured from)
+  const p = v.at ? to2(v.at) : to2(fv.spot.centre);
+  const lines = edgeLines(outline, to2(fv.spot.centre), p, v.from, preferred);
+  const at = to3(p);
+  return { at, p, to3, to2, outline, lines, dims: holeOnFace(lines, p, to3), from: lines.map((l) => l.index), outside: !insideMesh(fv.face.mesh ?? [], at) };
+}
+/** A place on a round face: `phi` radians round the axis from the middle of the face, `a` along the axis. */
+const roundAt = (r: Round, phi: number, a: number): Vec3 => { const { e1, e2 } = r.turn; const [c, s] = [Math.cos(phi) * r.radius, Math.sin(phi) * r.radius]; return [r.center[0] + r.axis[0] * a + e1[0] * c + e2[0] * s, r.center[1] + r.axis[1] * a + e1[1] * c + e2[1] * s, r.center[2] + r.axis[2] * a + e1[2] * c + e2[2] * s]; };
+/** One fastener on a round face: straight out from the axis under `v.at` (or half way along the face, in the middle of it), with how far it is from the end of the face and how far round the axis. */
+function roundOne(r: Round, v: ReceiverValues): Result<{ spot: FaceSpot; dims: OneDim[] }> {
+  const spot = spotOnRound(r, v.at ?? roundAt(r, 0, (r.range[0] + r.range[1]) / 2));
+  if (!spot.ok) return spot;
+  const [arc, a] = uvOnRound(r, spot.value.centre);
+  const phi = arc / r.radius;
+  if (!r.turn.full && (phi < r.turn.lo - 1e-6 || phi > r.turn.hi + 1e-6)) return err("the place is past the side of the round face");
+  const steps = Math.max(2, Math.ceil(Math.abs(phi) / (Math.PI / 24)));
+  return ok({ spot: spot.value, dims: [
+    { label: "From the end", tag: "from the end", hint: "along the axis, from the end of the round face the line in the view runs to", value: a - r.range[0], unit: "mm", line: [roundAt(r, phi, r.range[0]), spot.value.centre] },
+    { label: "Angle round the axis", tag: "angle", hint: r.turn.full ? "round the axis, from where the curved line in the view starts" : "round the axis, from the middle of the round face", value: (phi * 180) / Math.PI, unit: "deg", line: Array.from({ length: steps + 1 }, (_, i) => roundAt(r, (phi * i) / steps, a)) },
+  ] });
+}
+/** The surface the fastener tool has: the flat or round face selected, or null. */
+export function receiverSurface(session: Session): Ref | null {
+  const round = selectedRound(session);
+  if (round) return round.ok ? round.value.face.ref : null;
+  const f = selectedFace(session);
+  return f.ok ? f.value.face.ref : null;
+}
+/** Where the one fastener stands when its distance `i` is typed as `value` (mm, or degrees round a round face), the other distance kept; null when it cannot be worked out. */
+export function oneMoveTo(session: Session, v: ReceiverValues, i: number, value: number): Vec3 | null {
+  if (!Number.isFinite(value)) return null;
+  const round = selectedRound(session);
+  if (round) {
+    if (!round.ok) return null;
+    const r = round.value;
+    const [arc, a] = uvOnRound(r, v.at ?? roundAt(r, 0, (r.range[0] + r.range[1]) / 2));
+    return i === 0 ? roundAt(r, arc / r.radius, r.range[0] + value) : roundAt(r, (value * Math.PI) / 180, a);
+  }
+  const f = selectedFace(session);
+  if (!f.ok) return null;
+  const o = flatOne(scene(session), f.value, v);
+  const q = moveToDistance(o.lines, o.p, i, value);
+  return q ? o.to3(q) : null;
+}
+/**
+ * Where the one fastener goes when the pointer holds it over `hit` (a point of the surface): drawn onto the middle of the face or the centre of a round edge of it, or into line with one of those or with the middle of a straight edge, when it is
+ * within `tolMm` of it (`in_2704`: dragging with the app's snaps); else where the pointer is. `line`: the dashed line of the snap it took, `what`: the snap in words.
+ */
+export function oneSnapAt(session: Session, v: ReceiverValues, hit: Vec3, tolMm: number): { at: Vec3; line?: Vec3[]; what?: string } {
+  const round = selectedRound(session);
+  if (round) {
+    if (!round.ok) return { at: hit };
+    const r = round.value;
+    const [arc, a] = uvOnRound(r, hit);
+    const mid = (r.range[0] + r.range[1]) / 2;
+    const [onMid, onMiddle] = [Math.abs(a - mid) <= tolMm, !r.turn.full && Math.abs(arc) <= tolMm];
+    if (!onMid && !onMiddle) return { at: hit };
+    return { at: roundAt(r, onMiddle ? 0 : arc / r.radius, onMid ? mid : a), what: onMid && onMiddle ? "on the middle of the round face" : onMid ? "half way along the round face" : "in line with the middle of the round face" };
+  }
+  const f = selectedFace(session);
+  if (!f.ok) return { at: hit };
+  const sc = scene(session);
+  const o = flatOne(sc, f.value, v);
+  const points: SnapPoint[] = [{ at: o.to2(f.value.spot.centre), what: "the middle of the face" }];
+  for (const e of faceEdges(sc, f.value.face)) { // the centre of each round edge of the face: a boss, a hole, the rim of a disc
+    const c = roundOf((x) => sc.parts[x], e)?.center;
+    if (!c) continue;
+    const q = o.to2(c);
+    if (!points.some((k) => Math.hypot(k.at[0] - q[0], k.at[1] - q[1]) < 1e-6)) points.push({ at: q, what: "the centre of a round edge" });
+  }
+  const lines: SnapLine[] = points.flatMap((k) => [{ at: k.at, dir: [1, 0] as Pt, what: k.what }, { at: k.at, dir: [0, 1] as Pt, what: k.what }]);
+  for (const s of o.outline?.segs ?? []) { // the middle of each straight edge: the line square to the edge through it
+    const [dx, dy] = [s.b[0] - s.a[0], s.b[1] - s.a[1]];
+    const l = Math.hypot(dx, dy);
+    if (Math.abs(s.bulge) < 1e-9 && l > 1e-6) lines.push({ at: [(s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2], dir: [-dy / l, dx / l], what: "the middle of an edge" });
+  }
+  const snap = holeSnap(o.to2(hit), points, lines, tolMm);
+  if (!snap) return { at: hit };
+  return { at: o.to3(snap.at), what: snap.what, ...(snap.from ? { line: [o.to3(snap.from), o.to3(snap.at)] } : {}) };
 }
 /**
  * Points for the holes (`in_980`): a corner is made on the face at each place the rules (and the pointer) give, and they are selected with the face. Points are parts like any others, so every tool that moves a point moves them (drag, the
@@ -657,14 +835,14 @@ export function cutReceiver(session: Session, v: ReceiverValues): Result<Session
   const plan = receiverPlan(session, v);
   if (!plan.ok) return plan;
   const p = plan.value;
-  const label = receiverLabel(p.kind, p.size), cutAlready = (at: { centre: readonly number[] }): boolean => scene(session).steps.some((st) => st.type === "revolve" && st.params.label === label && [0, 1, 2].every((k) => Math.abs(Number(st.params[["ax", "ay", "az"][k]!]) - at.centre[k]!) < 1e-6));
+  const label = receiverLabel(p.kind, p.size, p.own), cutAlready = (at: { centre: readonly number[] }): boolean => scene(session).steps.some((st) => st.type === "revolve" && st.params.label === label && [0, 1, 2].every((k) => Math.abs(Number(st.params[["ax", "ay", "az"][k]!]) - at.centre[k]!) < 1e-6));
   if (p.spots.length && p.spots.every(cutAlready)) return err(`${label} is cut at ${p.spots.length === 1 ? "this place" : "these places"} already: move the hole, change the size, or take the first one out of the History list`);
-  const steps: PartSteps = p.spots.flatMap((at) => [...receiverSteps(p.kind, p.size, p.fit, p.depth, at, p.engagement, p.drill, p.washer), ...(p.far ? farNutSteps(p.size, at, p.stack) : [])]);
+  const steps: PartSteps = p.spots.flatMap((at) => [...receiverSteps(p.kind, p.size, p.fit, p.depth, at, p.engagement, p.drill, p.washer, p.own), ...(p.far ? farNutSteps(p.size, at, p.stack) : [])]);
   if (p.insert) { // (the hardware goes in after every hole is cut: a cut is made on the last body, which a screw must not be)
     const ins = p.insert;
     for (const at of p.spots) {
       const c = at.centre;
-      if (ins.washer) steps.push(...washerInPlace(p.size, at, washerTop(p.kind, p.size)));
+      if (ins.washer) steps.push(...washerInPlace(p.size, at, washerTop(p.kind, p.size, p.own.boreDepth)));
       if (ins.screw) steps.push(...screwInPlace(ins.screw.family, p.size, ins.screw.length, at, ins.screw.seat));
       if (ins.nut === "near") steps.push(...nutInPlace(p.size, at.plane, c, at.u, at.v, at.own));
       if (ins.nut === "far") steps.push(...farNutInPlace(p.size, at, p.stack));

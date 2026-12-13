@@ -37,7 +37,7 @@ Brought onto those functions: the dimension and measure bubbles and the tape (le
 
 **After review (2026-12-13; compiled, not run).** The first build put values the app sets and limits it states through the Decimals choice as if they were measurements: with Decimals 0 the Clearance steps 0.1, 0.2 and 0.3 mm all read "0 mm", and "under 0.05 mm" read "under 0 mm". These now use `lengthSetText` / `lengthSetWithUnit` (`shared/units.ts`), which are never coarser than Standard and show more places when more are chosen: the Clearance message and the Fabricate row "Clearance ...", the least size of a drawn figure and of a fillet, chamfer or wall, and the "Limit of ... before invalid geometry" messages of a fillet and of the Fastener rows (with the size asked for beside them). Test added in `app/test/decimals.test.ts` (written, not run). **The AI's own choice:** the limit messages were not in the review; they are included because a limit of 2.6 against 3 asked for would read "Limit of 3 mm ... asked for (3 mm)".
 
-**Not built:** tolerances. A setting for trailing zeros or for angles apart from lengths. The Fastener panel still names its boxes "mm" while it reads them in the number system in use (found while reading, older than this; it belongs to the Fastener work of `dec_feature_fastener_tool`).
+**Not built:** tolerances. A setting for trailing zeros or for angles apart from lengths. The Fastener panel named its boxes "mm" while it read them in the number system in use (found while reading, older than this): mended with the Fastener work, see `dec_feature_fastener_tool`.
 
 ## Rationale
 

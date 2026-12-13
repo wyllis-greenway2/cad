@@ -52,7 +52,7 @@ Where each table stands against the two-source rule (point 5):
 
 **Left to decide:** nothing about the editions unless the human obtains the 2019 or 2026 Table 1.
 
-**The table's numbers become defaults the user can type over (`in_2704`; not built).** The owner: "F5 lets yes lets extend the fastener tool, to have defaults set by fastener type, but you could type in your own values for pilot hole, over sized holes, thread holes or whatever perimeters you think we need." The fastener types, sizes and hole numbers of this entry stay as they are and are what the tool fills in; a value the user types stands in place of one. The data rule of this entry (a cited source for every table value) is for the table, not for what a user types. Recorded in `dec_feature_fastener_tool`.
+**The table's numbers become defaults the user can type over (`in_2704`; built 2026-12-13, compiled, not run: `dec_feature_fastener_tool`, `holeStandard` and `holeNumbers` in `app/src/operation/fasteners.ts`; the sizes stay M3 to M8, because point 5 above lets no number in from memory and no second source for larger sizes was read).** The owner: "F5 lets yes lets extend the fastener tool, to have defaults set by fastener type, but you could type in your own values for pilot hole, over sized holes, thread holes or whatever perimeters you think we need." The fastener types, sizes and hole numbers of this entry stay as they are and are what the tool fills in; a value the user types stands in place of one. The data rule of this entry (a cited source for every table value) is for the table, not for what a user types. Recorded in `dec_feature_fastener_tool`.
 
 ## Rationale
 
