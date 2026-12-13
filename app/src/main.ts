@@ -14,6 +14,7 @@ import { createSession, needsKernelReplay, openReplayed, openSession, saveText, 
 import type { Session } from "./interaction/session.ts";
 import type { ReceiverValues, ReceiverPlan } from "./interaction/addpart.ts";
 import { pickPlace, dragTarget, rowOf, movedBy, movedTarget } from "./interaction/holemove.ts";
+import { pressTravel } from "./interaction/holeone.ts";
 import type { Annotation } from "./interaction/annotations.ts";
 import { actAnnotations } from "./interaction/annotations.ts";
 import { iconKey } from "./ui/icons.ts";
@@ -557,10 +558,11 @@ let holesKey = "";
 let holesNow: { bar: HolePanelView; view: ToolpathView | null } | null = null;
 let holesPlan: ReceiverPlan | null = null; // (the holes the pointer can pick up and move, `in_965`)
 let holesPicked: number | null = null; // (the number in the row of the hole last picked: Delete takes it out, `in_1013`)
-let holesDrag: { index: number; row: number } | null = null; // (the hole picked up and the line it is meant to be on, `in_1012`)
+let holesDrag: { index: number; row: number; /** it is the one fastener placed by a click, not a hole of a row */ one: boolean } | null = null; // (the hole picked up and the line it is meant to be on, `in_1012`)
 let holesMovesFor = ""; // (the selection the moved holes belong to)
 let holesSurface: Ref | null = null; // (the face the one fastener placed by a click stands on, `in_2704`)
 let holesTap: Extract<RawInput, { id: number }> | null = null; // (one fastener: a press on the face that is a click to place it until the pointer moves away, when it is given back as the beginning of a drag of the view)
+let holesTapGone = 0; // (how far that press has moved by the mouse's own movement: with the pointer held at the middle of the screen, game mode, the place never changes and only this says it moved)
 let holesSnapWhat = ""; // (the snap the one fastener is drawn to while it is dragged, in words)
 /** The values with what belongs to another selection let go: the holes moved and taken out by hand, and the one fastener's place (`at`: where it is put now, if anywhere), the lines it is measured from and its snap. */
 function holesLetGo(v: ReceiverValues, at?: Vec3): ReceiverValues {
@@ -709,7 +711,7 @@ function holesOptions(): { bar: HolePanelView; view: ToolpathView | null } {
   if (hardware && plan?.ok && plan.value.one && plan.value.one.from.length && !hardware.values.from) hardware = { values: { ...hardware.values, from: plan.value.one.from } }; // (the lines its distances are measured from are chosen when it is placed, and kept while it is moved)
   const problem = mode !== "none" && plan && !plan.ok ? plan.error : null; // (nothing selected is not an error: it is said in the plain line below)
   const none = hardware?.values.one === "yes" ? "Click a face of a body where the fastener goes." : receiverContext(session)?.curved ? "Select a line drawn across the round face, or corners and circles on it, for the next holes." : "Select a flat face of a body (or a line drawn on one) for the next holes.";
-  const note = mode === "none" ? none : plan?.ok ? `${plan.value.places.length} hole${plan.value.places.length === 1 ? "" : "s"}${plan.value.spacing !== null ? `, ${lengthWithUnit(plan.value.spacing)} apart` : ""}${plan.value.auto ? `. Automatic: ${plan.value.auto}` : plan.value.insetUsed !== undefined ? `. The inset is cut down to ${lengthSetWithUnit(plan.value.insetUsed)}: the face is too small for ${values.offset} ${unitName("mm")}` : ""}${plan.value.one?.outside ? ". It stands off the face: nothing may be cut there" : ""}${plan.value.one && holesSnapWhat ? `. Snapped ${holesSnapWhat}` : ""}${plan.value.depthNote ? `. Depth: ${plan.value.depthNote}` : ""}${plan.value.insert?.screw ? `. Screw ${values.size} x ${lengthText(plan.value.insert.screw.length)} ${unitName("mm")}: ${plan.value.insert.screw.length > plan.value.insert.screw.room + 1e-9 ? "the shortest standard length that reaches through" : "the longest standard length that fits"} the ${roughLength(plan.value.insert.screw.room)} the hole has` : ""}` : "";
+  const note = mode === "none" ? none : plan?.ok ? `${plan.value.places.length} hole${plan.value.places.length === 1 ? "" : "s"}${plan.value.spacing !== null ? `, ${lengthWithUnit(plan.value.spacing)} apart` : ""}${plan.value.auto ? `. Automatic: ${plan.value.auto}` : plan.value.insetUsed !== undefined ? `. The inset is cut down to ${lengthSetWithUnit(plan.value.insetUsed)}: the face is too small for ${values.offset} ${unitName("mm")}` : ""}${plan.value.one?.outside ? ". It stands off the face: nothing may be cut there" : ""}${plan.value.one?.held ? `. Held ${plan.value.one.held}` : ""}${plan.value.one && holesSnapWhat ? `. Snapped ${holesSnapWhat}` : ""}${plan.value.depthNote ? `. Depth: ${plan.value.depthNote}` : ""}${plan.value.insert?.screw ? `. Screw ${values.size} x ${lengthText(plan.value.insert.screw.length)} ${unitName("mm")}: ${plan.value.insert.screw.length > plan.value.insert.screw.room + 1e-9 ? "the shortest standard length that reaches through" : "the longest standard length that fits"} the ${roughLength(plan.value.insert.screw.room)} the hole has` : ""}` : "";
   const v = hardware!.values;
   let pickedInfo: HolePanelView["picked"];
   if (plan?.ok && holesPicked !== null) { // the hole picked up: how far it is moved from where the rules put it
@@ -1140,7 +1142,7 @@ let lastDevice: "mouse" | "touch" | "pen" = "mouse";
 /** A hole of the fastener tool's preview picked up with the pointer and moved over the surface (`in_965`); true when the pointer's event was for it and the view is not to have it. */
 function holesPointer(raw: Extract<RawInput, { id: number }>): boolean {
   if (!hardware || dialog.isOpen) return false;
-  const one = hardware.values.one === "yes";
+  const one = holesValues().mode === "one"; // (the mode in effect, not the choice: places picked and a drawn line selected come before "one, by a click", and their holes are holes of a row)
   const { x, y } = raw;
   const pj = projector(state.cam, view.size().w, view.size().h);
   if (holesTap && raw.id !== holesTap.id) { const down = holesTap; holesTap = null; for (const i of recognizer.feed(down)) dispatch(i); return false; } // (a second finger: the first was no click, and the two are the view's)
@@ -1148,18 +1150,20 @@ function holesPointer(raw: Extract<RawInput, { id: number }>): boolean {
     if (holesTap) { const down = holesTap; holesTap = null; for (const i of recognizer.feed(down)) dispatch(i); } // (another button while the first is held: the first was no click)
     const i = holesPlan ? pickPlace(holesPlan, pj.project, x, y) : -1;
     if (i >= 0 && holesPlan) {
-      holesDrag = { index: i, row: one ? -1 : rowOf(holesPlan, i) };
+      holesDrag = { index: i, row: one ? -1 : rowOf(holesPlan, i), one };
       holesPicked = one ? null : (holesPlan.index[i] ?? null); // (the one fastener is not a hole of a row: it has no place the rules put it, and its own two distances)
       holesKey = ""; dirty = true;
       return true;
     }
     // one fastener (`in_2704`): a press on the face selected is a click that puts it there. It is kept from the view until it is let go or moves away: a second click on a face selected would otherwise take the whole body
-    if (one && raw.button === 0 && !raw.mods.shift && holesFaceAt(x, y)) { holesTap = raw; return true; }
+    if (one && raw.button === 0 && !raw.mods.shift && holesFaceAt(x, y)) { holesTap = raw; holesTapGone = 0; return true; }
     return false;
   }
   if (holesTap) {
     if (raw.kind === "move") {
-      if (Math.hypot(x - holesTap.x, y - holesTap.y) <= (raw.device === "touch" ? settings.input.touchSlopPx : settings.view.clickMovePx)) return true;
+      const travel = pressTravel(holesTap, raw, holesTapGone);
+      holesTapGone = travel.gone;
+      if (travel.far <= (raw.device === "touch" ? settings.input.touchSlopPx : settings.view.clickMovePx)) return true;
       const down = holesTap;
       holesTap = null;
       for (const i of recognizer.feed(down)) dispatch(i); // (it moved away: the press was the beginning of a drag of the view, which now has it)
@@ -1171,10 +1175,11 @@ function holesPointer(raw: Extract<RawInput, { id: number }>): boolean {
     if (p) { hardware = { values: holesLetGo(hardware.values, p) }; holesKey = ""; dirty = true; }
     return true;
   }
-  if (holesDrag === null || !holesPlan) return false;
+  if (holesDrag === null) return false;
   if (raw.kind === "move") {
+    if (!holesPlan) return true; // (nothing can be worked out just now: the hole is still held, and the view is not to have its moves)
     const mmPerPx = (pj.halfH * 2) / Math.max(1, view.size().h);
-    if (one) { // dragged over the surface, and drawn to the snaps near it (Alt, or the snaps switched off in Settings, holds it free)
+    if (holesDrag.one) { // dragged over the surface, and drawn to the snaps near it (Alt, or the snaps switched off in Settings, holds it free)
       const hit = dragTarget(holesPlan, 0, pj.ray(x, y));
       if (!hit) return true;
       const sn = raw.mods.alt || !settings.sketch.snapOn ? { at: hit } : oneSnapAt(state.session, holesValues().values, hit, settings.fastener.snapPx * mmPerPx);

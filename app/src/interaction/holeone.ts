@@ -107,3 +107,11 @@ export function insideMesh(mesh: readonly number[], p: Vec3): boolean {
   }
   return false;
 }
+/**
+ * How far a press has travelled since it went down, in screen pixels: the larger of how far the pointer now is from where it went down, and the movement added up so far (`gone`, with this event's `dx`, `dy`). With the pointer held at the middle
+ * of the screen (game mode) every event is at the same place and only `dx`, `dy` say that the mouse moved; a press there is a click only while this stays within the slop.
+ */
+export function pressTravel(down: { x: number; y: number }, now: { x: number; y: number; dx?: number; dy?: number }, gone: number): { gone: number; far: number } {
+  const next = gone + Math.hypot(now.dx ?? 0, now.dy ?? 0);
+  return { gone: next, far: Math.max(Math.hypot(now.x - down.x, now.y - down.y), next) };
+}

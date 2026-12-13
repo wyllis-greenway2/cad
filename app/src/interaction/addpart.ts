@@ -340,7 +340,7 @@ export const placesPicked = (session: Session): number => { const f = selectedFa
 
 /** Cut the receiver into the body whose flat face is selected: the steps, one after another from the scene each leaves. */
 /** What the answers would cut: the receiver, the size and fit, how deep, the thread engagement, the face's spot (for its two ways and its normal) and the centre of each hole. The cut and the preview are both made from it. */
-export interface ReceiverPlan { /** where the rules put each hole, before any was moved by hand (`in_1051`) */ base: Vec3[]; /** the number in the row of each hole left (a hole taken out leaves a gap in the numbers, `in_1013`) */ index: number[]; /** the counterbore is made for a washer under the head (`in_1013`) */ washer: boolean; /** how the depth was chosen when it was not typed (`in_1011`) */ depthNote?: string; kind: ReceiverKind; size: FastenerSize; fit: ClearanceFit; depth: number; engagement: number | undefined; spot: FaceSpot; places: Vec3[]; /** a nut pocket is cut on the far side of the body too */ far: boolean; /** the spacing the holes stand at when they follow a path (the adjusted one, for a fit), else null */ spacing: number | null; /** what the automatic rules chose, in words (`in_980`) */ auto?: string; /** the inset the rows were made with when it was cut down because the face is too small for what was asked (`in_965`) */ insetUsed?: number; /** the lines the holes follow, each as a polyline on the surface (none when they do not follow one) */ guide: Vec3[][]; /** how far the body reaches through, along the face's inward normal */ reach: number; /** how far everything in the way reaches from the face (the body and whatever is under it, `in_949`) */ stack: number; /** a drill then tap: how deep the clearance part goes */ drill: number | undefined; /** the spot of each place, with its own way in (the same on a flat face; each its own on a curved one, `in_929`) */ spots: FaceSpot[]; /** the surface is curved */ curved: boolean; /** the hardware put into the holes (`in_910`), or null */ insert: { screw: { family: "countersunk" | "socketHead"; length: number; seat: number; /** how much room the hole has for it, mm */ room: number } | null; nut: "near" | "far" | null; /** a washer under the head, `in_1013` */ washer: boolean } | null; /** the numbers typed over the standard's that this hole is cut with (`in_2704`) */ own: HoleOwn; /** one fastener placed by a click (`in_2704`): its two typed distances, the lines they are measured from, and whether it stands off the face */ one?: { dims: OneDim[]; from: number[]; outside: boolean } }
+export interface ReceiverPlan { /** where the rules put each hole, before any was moved by hand (`in_1051`) */ base: Vec3[]; /** the number in the row of each hole left (a hole taken out leaves a gap in the numbers, `in_1013`) */ index: number[]; /** the counterbore is made for a washer under the head (`in_1013`) */ washer: boolean; /** how the depth was chosen when it was not typed (`in_1011`) */ depthNote?: string; kind: ReceiverKind; size: FastenerSize; fit: ClearanceFit; depth: number; engagement: number | undefined; spot: FaceSpot; places: Vec3[]; /** a nut pocket is cut on the far side of the body too */ far: boolean; /** the spacing the holes stand at when they follow a path (the adjusted one, for a fit), else null */ spacing: number | null; /** what the automatic rules chose, in words (`in_980`) */ auto?: string; /** the inset the rows were made with when it was cut down because the face is too small for what was asked (`in_965`) */ insetUsed?: number; /** the lines the holes follow, each as a polyline on the surface (none when they do not follow one) */ guide: Vec3[][]; /** how far the body reaches through, along the face's inward normal */ reach: number; /** how far everything in the way reaches from the face (the body and whatever is under it, `in_949`) */ stack: number; /** a drill then tap: how deep the clearance part goes */ drill: number | undefined; /** the spot of each place, with its own way in (the same on a flat face; each its own on a curved one, `in_929`) */ spots: FaceSpot[]; /** the surface is curved */ curved: boolean; /** the hardware put into the holes (`in_910`), or null */ insert: { screw: { family: "countersunk" | "socketHead"; length: number; seat: number; /** how much room the hole has for it, mm */ room: number } | null; nut: "near" | "far" | null; /** a washer under the head, `in_1013` */ washer: boolean } | null; /** the numbers typed over the standard's that this hole is cut with (`in_2704`) */ own: HoleOwn; /** one fastener placed by a click (`in_2704`): its two typed distances, the lines they are measured from, and whether it stands off the face */ one?: { dims: OneDim[]; from: number[]; outside: boolean; /** on a round face: it is held at the end or the side of the face, since the place asked for is past it (in words) */ held?: string } }
 /**
  * How far everything in the way reaches from the face, along the way the holes go (`in_949`): from each place a ray goes into the model, and the farthest a body's box lets it go is how far the cut can matter (a lid on an object: the lid and the object under it). Never less than
  * the body of the face itself (`reach`). The boxes are the bodies' boxes, so a body whose box is in the way but whose shape is not is counted: the far end of the preview may be long.
@@ -678,7 +678,7 @@ function curvedPlan(session: Session, v: ReceiverValues, r: Round): Result<Recei
     const o = roundOne(r, v);
     if (!o.ok) return o;
     spots.push(o.value.spot);
-    one = { dims: o.value.dims, from: [], outside: false };
+    one = { dims: o.value.dims, from: [], outside: false, ...(o.value.held ? { held: o.value.held } : {}) };
     if (v.snapLine && v.snapLine.length > 1) guide = [v.snapLine];
   } else if (where === "lines") { // lines drawn on a plane: taken onto the surface (each point straight out from the axis) and followed along it
     const l = readLinesPath(sc, drawn, r.face);
@@ -733,17 +733,28 @@ function flatOne(sc: Scene, fv: FlatFace, v: ReceiverValues): { at: Vec3; p: Pt;
 /** A place on a round face: `phi` radians round the axis from the middle of the face, `a` along the axis. */
 const roundAt = (r: Round, phi: number, a: number): Vec3 => { const { e1, e2 } = r.turn; const [c, s] = [Math.cos(phi) * r.radius, Math.sin(phi) * r.radius]; return [r.center[0] + r.axis[0] * a + e1[0] * c + e2[0] * s, r.center[1] + r.axis[1] * a + e1[1] * c + e2[1] * s, r.center[2] + r.axis[2] * a + e1[2] * c + e2[2] * s]; };
 /** One fastener on a round face: straight out from the axis under `v.at` (or half way along the face, in the middle of it), with how far it is from the end of the face and how far round the axis. */
-function roundOne(r: Round, v: ReceiverValues): Result<{ spot: FaceSpot; dims: OneDim[] }> {
-  const spot = spotOnRound(r, v.at ?? roundAt(r, 0, (r.range[0] + r.range[1]) / 2));
+function roundOne(r: Round, v: ReceiverValues): Result<{ spot: FaceSpot; dims: OneDim[]; held?: string }> {
+  const h = heldOnRound(r, v.at ?? roundAt(r, 0, (r.range[0] + r.range[1]) / 2));
+  const spot = spotOnRound(r, h.at);
   if (!spot.ok) return spot;
-  const [arc, a] = uvOnRound(r, spot.value.centre);
-  const phi = arc / r.radius;
-  if (!r.turn.full && (phi < r.turn.lo - 1e-6 || phi > r.turn.hi + 1e-6)) return err("the place is past the side of the round face");
+  const [phi, a] = [h.phi, h.a];
   const steps = Math.max(2, Math.ceil(Math.abs(phi) / (Math.PI / 24)));
   return ok({ spot: spot.value, dims: [
     { label: "From the end", tag: "from the end", hint: "along the axis, from the end of the round face the line in the view runs to", value: a - r.range[0], unit: "mm", line: [roundAt(r, phi, r.range[0]), spot.value.centre] },
     { label: "Angle round the axis", tag: "angle", hint: r.turn.full ? "round the axis, from where the curved line in the view starts" : "round the axis, from the middle of the round face", value: (phi * 180) / Math.PI, unit: "deg", line: Array.from({ length: steps + 1 }, (_, i) => roundAt(r, (phi * i) / steps, a)) },
-  ] });
+  ], ...(h.held ? { held: h.held } : {}) });
+}
+/**
+ * A place taken onto a round face and held on it: one past an end of the face stands at that end, and one past a side of a face that does not go all the way round stands at that side. The fastener is never refused for where the pointer or a typed
+ * number would put it (the plan would fail, and with it the drag and the boxes the number is typed in); `held` says in words that it was held, and where.
+ */
+function heldOnRound(r: Round, q: Vec3): { at: Vec3; phi: number; a: number; held?: string } {
+  const [arc, along] = uvOnRound(r, q);
+  const a = Math.min(r.range[1], Math.max(r.range[0], along));
+  const turn = arc / r.radius;
+  const phi = r.turn.full ? turn : Math.min(r.turn.hi, Math.max(r.turn.lo, turn));
+  const [end, side] = [Math.abs(a - along) > 1e-6, Math.abs(phi - turn) > 1e-6];
+  return { at: roundAt(r, phi, a), phi, a, ...(end || side ? { held: end && side ? "at the end and the side of the round face" : end ? "at the end of the round face" : "at the side of the round face" } : {}) };
 }
 /** The surface the fastener tool has: the flat or round face selected, or null. */
 export function receiverSurface(session: Session): Ref | null {
@@ -759,8 +770,11 @@ export function oneMoveTo(session: Session, v: ReceiverValues, i: number, value:
   if (round) {
     if (!round.ok) return null;
     const r = round.value;
-    const [arc, a] = uvOnRound(r, v.at ?? roundAt(r, 0, (r.range[0] + r.range[1]) / 2));
-    return i === 0 ? roundAt(r, arc / r.radius, r.range[0] + value) : roundAt(r, (value * Math.PI) / 180, a);
+    const now = heldOnRound(r, v.at ?? roundAt(r, 0, (r.range[0] + r.range[1]) / 2)); // (from where it stands, which is on the face)
+    // a number past the end or the side of the face: it stands at that end or side (the side the number is past, not the nearer one round the back), and the box then reads what it has
+    const hold = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
+    const turn = (value * Math.PI) / 180;
+    return i === 0 ? roundAt(r, now.phi, hold(r.range[0] + value, r.range[0], r.range[1])) : roundAt(r, r.turn.full ? turn : hold(turn, r.turn.lo, r.turn.hi), now.a);
   }
   const f = selectedFace(session);
   if (!f.ok) return null;

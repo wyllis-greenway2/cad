@@ -14,7 +14,7 @@ import { pathOf, circlePath } from "../src/operation/pathrepeat.ts";
 import { holeNumbers, holeStandard, receiverProfile, receiverProblem, receiverLabel, sinkDepth, seatDepth, washerTop, SINK_ANGLE_RANGE } from "../src/operation/fasteners.ts";
 import { cutReceiver, receiverPlan, receiverStart, receiverContext, ownOf, ownNote, hasOwn, standardHole, standardHoleText, fitChoices, oneMoveTo, oneSnapAt, receiverSurface } from "../src/interaction/addpart.ts";
 import type { ReceiverValues } from "../src/interaction/addpart.ts";
-import { edgeLines, distanceFrom, moveToDistance, holeSnap, insideMesh, MIDDLE_ACROSS, MIDDLE_UP } from "../src/interaction/holeone.ts";
+import { edgeLines, distanceFrom, moveToDistance, holeSnap, insideMesh, pressTravel, MIDDLE_ACROSS, MIDDLE_UP } from "../src/interaction/holeone.ts";
 import { holeLines } from "../src/interaction/holepreview.ts";
 
 await kernel.init();
@@ -302,9 +302,41 @@ test("in_2704: one fastener on a round wall goes in straight toward the axis, wi
   near(round[2], 12, 1e-6);
   const middle = plan(onWall, vals({ size: "M3", place: "single", depth: "5" }));
   near(middle.places[0]![2], 20, 1e-6); // (no place given: half way along the wall)
-  const past = receiverPlan(onWall, { ...v, at: [10, 0, 60] });
-  assert.ok(!past.ok && past.error.includes("past the end"));
+  const past = plan(onWall, { ...v, at: [10, 0, 60] }); // (in_2705, after review: a place past the end is held at the end, not refused: a refusal ended the drag and took the boxes away)
+  close(past.places[0]!, [10, 0, 40], 1e-6);
+  assert.equal(past.one!.held, "at the end of the round face");
+  near(past.one!.dims[0]!.value, 40, 1e-6);
+  assert.equal(p.one!.held, undefined);
   const snap = oneSnapAt(onWall, v, [10, 0, 20.4], 1);
   near(snap.at[2], 20, 1e-6);
   assert.equal(snap.what, "half way along the round face");
+});
+test("in_2705: a distance typed past the end of a round wall puts the fastener at that end, and the next number typed still moves it", () => {
+  const { s, wall } = post();
+  const onWall = select(s, [wall]);
+  const v = vals({ size: "M3", place: "single", depth: "5", at: [10, 0, 12] });
+  const far = oneMoveTo(onWall, v, 0, 100)!; // ("100" on a wall 40 long)
+  close(far, [10, 0, 40], 1e-6);
+  const below = oneMoveTo(onWall, v, 0, -5)!;
+  close(below, [10, 0, 0], 1e-6);
+  const there = plan(onWall, { ...v, at: far });
+  near(there.one!.dims[0]!.value, 40, 1e-6); // (the plan stands, so the two boxes stay and the number can be typed again)
+  const back = oneMoveTo(onWall, { ...v, at: far }, 0, 25)!;
+  close(back, [10, 0, 25], 1e-6);
+  const from = oneMoveTo(onWall, { ...v, at: [10, 0, 60] }, 1, 90)!; // (a place left past the end by a drag: the other number is typed from the end it is held at)
+  near(from[2], 40, 1e-6);
+  near(Math.hypot(from[0], from[1]), 10, 1e-6);
+});
+test("in_2705: a press is a click only while the mouse has not moved, counted by its own movement where the pointer is held at the middle of the screen", () => {
+  const down = { x: 400, y: 300 };
+  const free = pressTravel(down, { x: 403, y: 304 }, 0); // (a free pointer: how far it is from where it went down)
+  near(free.far, 5, 1e-9);
+  near(free.gone, 0, 1e-9);
+  let gone = 0;
+  let far = 0;
+  for (let i = 0; i < 4; i++) ({ gone, far } = pressTravel(down, { x: 400, y: 300, dx: 3, dy: 4 }, gone)); // (game mode: every event at the middle, the movement in dx and dy)
+  near(gone, 20, 1e-9);
+  near(far, 20, 1e-9);
+  assert.ok(far > settings.view.clickMovePx);
+  near(pressTravel(down, { x: 400, y: 300, dx: 0, dy: 0 }, 0).far, 0, 1e-9); // (held still: still a click)
 });
