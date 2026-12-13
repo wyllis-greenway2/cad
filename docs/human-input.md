@@ -10840,3 +10840,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > so you know the other branch was split off before you did any of your work right? so basically I want yours as the latest up to date, and then only bring over the new parts I mentioned from claude/exciting-ptolemy-rdfums-2. Does that solve any of these open questions?
 
 (after the report of the merge of `claude/exciting-ptolemy-rdfums-2`, `in_2737`, and its three open points: what Ctrl+O does, which keys act on a sheet, the Add views window's keys. This branch is the one that is up to date; from the other only its new parts are wanted)
+
+## in_2739 — 2026-12-13 — approval
+
+> yes build those two and leave Ctrl+O on the file picker
+
+(answers the AI's question after `in_2738`: "Shall I build those two (sheet tools get keyboard actions and shared keys work on a sheet; sheet keys stand down behind Add views), and leave Ctrl+O on the file picker?")
