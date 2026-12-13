@@ -20,7 +20,7 @@ import { drawWorld, type WorldFrame } from "./ui/guideworld.ts";
 import type { RingItem } from "./ui/ring.ts";
 import { settings } from "./shared/settings.ts";
 import type { Vec3 } from "./math/vec.ts";
-import { C } from "./shared/style.ts";
+import { C, LAYER, MONO, RADIUS, fontOf, lineOf } from "./shared/style.ts";
 
 const L = settings.learn;
 type P2 = readonly [number, number];
@@ -103,7 +103,7 @@ export function createLearn(p: LearnParts) {
     pan = 0,
     zoom = 0;
   // `?learn=debug`: what the guide sees and why it shows what it shows, in the corner (for finding out why a tag does not come)
-  const debug = params.get("learn") === "debug" ? document.body.appendChild(Object.assign(document.createElement("pre"), { style: `position:fixed;right:8px;bottom:8px;z-index:1005;max-width:46vw;max-height:60vh;overflow:auto;margin:0;padding:8px;font:11px/1.3 monospace;background:${C.learnPanel};border:1px solid ${C.line};border-radius:8px;pointer-events:none;white-space:pre-wrap` })) : null;
+  const debug = params.get("learn") === "debug" ? document.body.appendChild(Object.assign(document.createElement("pre"), { style: `position:fixed;right:8px;bottom:8px;z-index:${LAYER.record};max-width:46vw;max-height:60vh;overflow:auto;margin:0;padding:8px;font:${fontOf("small", undefined, "record", MONO)};background:${C.learnPanel};border:${lineOf(C.line)};border-radius:${RADIUS.box};pointer-events:none;white-space:pre-wrap` })) : null;
   const list = (): readonly Sequence[] => sequencesFor(progress.env ?? "mouse");
   /** a lesson's words and picture as the person's settings have the mouse (the middle button, the wheel's direction: Settings or a preset, `dec_first_setup_presets`) */
   const asSet = <T extends Pick<Lesson, "id" | "say" | "demo">>(l: T): T => lessonAsSet(l, progress.env ?? "mouse", settings.input);

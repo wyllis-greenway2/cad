@@ -1,7 +1,7 @@
 import { iconSvg } from "./icons.ts";
 import { bubbleCss, COARSE } from "./look.ts";
 import { panelShell, panelTitle, panelRow, numberInput } from "./panelkit.ts";
-import { C, FONT } from "../shared/style.ts";
+import { C, LAYER, SPACE, WEIGHT, fontOf, halfOf } from "../shared/style.ts";
 // The value bubble (`in_124`, `in_127`): while an operation or a tool runs, a small bubble like a constraint's number sits by what it sets (the tip of the push / pull arrow, the edge, the
 // middle of the handles) and takes a typed number: the amount to push or pull, the fillet or chamfer size, the angle, the distance. It shows the live value while an arrow is dragged; Enter
 // applies a typed one, Esc cancels. The words are in its tooltip. It displays what the interaction layer says.
@@ -24,7 +24,7 @@ export interface ChipHandlers {
 const TOO_MANY = 4;
 export function createChip(host: HTMLElement, h: ChipHandlers) {
   const el = document.createElement("div");
-  el.style.cssText = bubbleCss(C.lineSoft, "position:fixed;left:0;top:0;display:none;gap:4px;padding:0 6px;z-index:9");
+  el.style.cssText = bubbleCss(C.lineSoft, `position:fixed;left:0;top:0;display:none;gap:${SPACE.tight};padding:0 6px;z-index:${LAYER.window}`);
   host.appendChild(el);
   let sig = "";
   let inputs: HTMLInputElement[] = [];
@@ -86,7 +86,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
           input.inputMode = "decimal";
           input.autocomplete = "off";
           { const u = isDegrees(f.unit ?? unit) ? "°" : f.unit ?? unit; input.title = `${f.label}${u ? ` (${u})` : ""}: type a number${COARSE ? "" : " and press Enter"}`; } // (a count has no unit: no empty brackets)
-          input.style.cssText = `width:${(fields.length > 1 ? 46 : 54) + (COARSE ? 10 : 0)}px;font:600 ${COARSE ? 16 : 13}px ${FONT};text-align:center;border:none;outline:none;background:transparent;padding:0${COARSE ? ";height:100%;min-height:40px" : ""}`; // (with a finger the type is 16 px: under that a phone's browser zooms the page when the field takes the focus, `in_2689`, `laptop-touch-small-targets-remain`)
+          input.style.cssText = `width:${(fields.length > 1 ? 46 : 54) + (COARSE ? 10 : 0)}px;font:${fontOf(COARSE ? "large" : "body", "strong")};text-align:center;border:none;outline:none;background:transparent;padding:0${COARSE ? ";height:100%;min-height:40px" : ""}`; // (with a finger the type is 16 px: under that a phone's browser zooms the page when the field takes the focus, `in_2689`, `laptop-touch-small-targets-remain`)
           input.addEventListener("focus", () => { input.select(); h.focus?.(true); });
           input.addEventListener("blur", () => h.focus?.(false));
           input.addEventListener("input", () => h.entry(f.index ?? i, input.value));
@@ -100,19 +100,19 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
             }
           });
           input.dataset.chipField = "1";
-          if (f.short) { const tag = document.createElement("span"); tag.textContent = f.short; tag.title = f.label; tag.style.cssText = "font-weight:700;opacity:.6"; el.appendChild(tag); }
+          if (f.short) { const tag = document.createElement("span"); tag.textContent = f.short; tag.title = f.label; tag.style.cssText = `font-weight:${WEIGHT.heavy};opacity:.6`; el.appendChild(tag); }
           if (touch) {
             // a phone's number keyboard has no minus: a button flips the sign of the number in the field (an inward offset, a move back), `in_292`; it stands on the left so the lock on the right is clear of it (`in_384`)
             const sign = document.createElement("span");
             sign.textContent = "±";
             sign.title = "Change the sign (a minus)";
-            sign.style.cssText = `display:inline-flex;align-items:center;justify-content:center;${COARSE ? "width:44px;height:38px;border-radius:19px;margin-left:-6px" : "width:26px;height:22px;border-radius:11px"};` + `background:${C.fillPale};font:700 14px ${FONT};cursor:pointer;user-select:none;-webkit-user-select:none`;
+            sign.style.cssText = `display:inline-flex;align-items:center;justify-content:center;${COARSE ? `width:44px;height:38px;border-radius:${halfOf(38)};margin-left:-6px` : `width:26px;height:22px;border-radius:${halfOf(22)}`};` + `background:${C.fillPale};font:${fontOf("page", "heavy")};cursor:pointer;user-select:none;-webkit-user-select:none`;
             sign.addEventListener("pointerdown", (ev) => ev.preventDefault()); // (the field keeps the focus and the keyboard)
             sign.addEventListener("click", (ev) => { ev.stopPropagation(); const v = input.value; input.value = v.startsWith("-") ? v.slice(1) : `-${v}`; h.entry(f.index ?? i, input.value); input.focus(); });
             el.appendChild(sign);
           }
           el.appendChild(input);
-          if (isDegrees(f.unit ?? unit)) { const mark = document.createElement("span"); mark.textContent = "°"; mark.style.cssText = `font:600 13px ${FONT};opacity:.65;margin-left:-3px`; el.appendChild(mark); } // (a degree value always has its mark, `in_434`)
+          if (isDegrees(f.unit ?? unit)) { const mark = document.createElement("span"); mark.textContent = "°"; mark.style.cssText = `font:${fontOf("body", "strong")};opacity:.65;margin-left:-3px`; el.appendChild(mark); } // (a degree value always has its mark, `in_434`)
           if (constraint || f.pullLock) {
             const lock = document.createElement("span");
             lock.dataset.lock = String(i);

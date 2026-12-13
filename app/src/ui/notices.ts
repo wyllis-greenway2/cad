@@ -3,7 +3,7 @@
 import { PILL, ICON_AT, choiceRow } from "./look.ts";
 import type { Notice, NoticeAction } from "../interaction/notice.ts";
 import type { Intent } from "../shared/input.ts";
-import { C, FONT } from "../shared/style.ts";
+import { C, LAYER, RADIUS, SPACE, fontOf, lineOf } from "../shared/style.ts";
 
 export interface NoticeContext {
   /** a point of the scene as a place on the page */
@@ -35,7 +35,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   // what the app did by itself, with the button that takes it back (`in_1997`): a pill to the right of the History icon, upper left, with a small arrow at the icon, because that is where the thing went
   // (`in_2001`). It comes from the place in the scene the thing was, so the eye is led from there to the icon.
   const done = document.createElement("div");
-  done.style.cssText = PILL + `;top:${ICON_AT.top + 2}px;left:${ICON_AT.side + ICON_AT.size + 12}px;max-width:80vw;overflow:visible;z-index:12`;
+  done.style.cssText = PILL + `;top:${ICON_AT.top + 2}px;left:${ICON_AT.side + ICON_AT.size + 12}px;max-width:80vw;overflow:visible;z-index:${LAYER.doneNotice}`;
   const dArrow = document.createElement("div");
   dArrow.style.cssText = `position:absolute;left:-7px;top:11px;width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:8px solid ${C.pill}`; // (to the right of the icon, pointing at it, `in_2003`)
   const dText = document.createElement("span");
@@ -49,18 +49,18 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   host.appendChild(done);
   // the help on an arrow: it only draws, the pointer passes through it
   const help = document.createElement("div");
-  help.style.cssText = `position:fixed;left:0;top:0;display:none;padding:4px 10px;border-radius:13px;background:${C.noticeDark};color:${C.onDark};font:12.5px ${FONT};white-space:nowrap;pointer-events:none;z-index:9;box-shadow:0 1px 6px ${C.shade25}`;
+  help.style.cssText = `position:fixed;left:0;top:0;display:none;padding:4px 10px;border-radius:${RADIUS.help};background:${C.noticeDark};color:${C.onDark};font:${fontOf("notice")};white-space:nowrap;pointer-events:none;z-index:${LAYER.window};box-shadow:0 1px 6px ${C.shade25}`;
   host.appendChild(help);
   // the working sign: it shows only after a short wait, so quick answers do not flash it
   const busy = document.createElement("div");
-  busy.style.cssText = `position:fixed;left:50%;top:70px;transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:6px 14px;border-radius:16px;background:${C.paper};border:1px solid ${C.lineSoft};box-shadow:0 1px 8px ${C.shade15};font:13px ${FONT};color:${C.ink};pointer-events:none;z-index:9`;
+  busy.style.cssText = `position:fixed;left:50%;top:70px;transform:translateX(-50%);display:none;align-items:center;gap:${SPACE.row};padding:6px 14px;border-radius:${RADIUS.tag};background:${C.paper};border:${lineOf(C.lineSoft)};box-shadow:0 1px 8px ${C.shade15};font:${fontOf("body")};color:${C.ink};pointer-events:none;z-index:${LAYER.window}`;
   const spin = document.createElement("div");
-  spin.style.cssText = `width:14px;height:14px;border-radius:50%;border:2px solid ${C.line};border-top-color:${C.teal}`;
+  spin.style.cssText = `width:14px;height:14px;border-radius:${RADIUS.circle};border:${lineOf(C.line, "bold")};border-top-color:${C.teal}`;
   const bText = document.createTextNode("Working…");
   // Cancel: shown once the sign has been up for CANCEL_AFTER_MS, so a quick answer never offers it (`dec_work_limits_hold`)
   const bCancel = document.createElement("button");
   bCancel.textContent = "Cancel";
-  bCancel.style.cssText = `display:none;margin-left:4px;padding:2px 10px;border-radius:12px;border:1px solid ${C.lineSoft};background:${C.fillPage};color:${C.ink};font:12.5px ${FONT};cursor:pointer`;
+  bCancel.style.cssText = `display:none;margin-left:4px;padding:2px 10px;border-radius:${RADIUS.chip};border:${lineOf(C.lineSoft)};background:${C.fillPage};color:${C.ink};font:${fontOf("notice")};cursor:pointer`;
   bCancel.addEventListener("pointerdown", (e) => e.stopPropagation());
   bCancel.addEventListener("click", (e) => { e.stopPropagation(); if (cancelIntent) send(cancelIntent); });
   let cancelIntent: Intent | null = null;

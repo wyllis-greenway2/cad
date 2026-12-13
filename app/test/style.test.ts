@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { C, V, HEX, UNIT, FONT, SHADOW, palette, parts, alpha, mix, cssVariable, cssVariables, styleProperties } from "../src/shared/style.ts";
+import { C, V, HEX, UNIT, FONT, MONO, SHADOW, TEXT_SIZE, WEIGHT, LEADING, RADIUS, LINE_WIDTH, SPACE, LAYER, fontOf, halfOf, lineOf, sizeProperties, palette, parts, alpha, mix, cssVariable, cssVariables, styleProperties } from "../src/shared/style.ts";
 import type { ColorName } from "../src/shared/style.ts";
 import { settings } from "../src/shared/settings.ts";
 import { installStyle } from "../src/ui/look.ts";
@@ -45,7 +45,7 @@ test("[in_2704] index.html and the type face: the page's own styles refer to the
   assert.ok(used.length >= 5);
   for (const name of used) assert.ok(known.has(name), name);
   assert.ok(!/system-ui/.test(html), "the type face is named, not typed");
-  assert.ok(known.has("--font") && cssVariables().endsWith(`--font:${FONT}`));
+  assert.ok(known.has("--font") && cssVariables().includes(`;--font:${FONT};`));
 });
 
 test("[in_2704] nothing looks different: the values the files held are the values the table holds", () => {
@@ -87,7 +87,7 @@ test("[in_2704] one table, one custom property for each colour: every C is a ref
   assert.equal(cssVariable("paper"), "--c-paper"); assert.equal(cssVariable("lineSoft"), "--c-line-soft"); assert.equal(cssVariable("shade08"), "--c-shade-08");
   const set = new Map<string, string>();
   installStyle(V, { style: { setProperty: (name, value) => { set.set(name, value); } } });
-  assert.equal(set.size, names.length + 1);
+  assert.equal(set.size, names.length + 1 + sizeProperties().length); // (the colours, the type face, the sizes)
   for (const n of names) assert.equal(set.get(cssVariable(n)), V[n]);
   assert.equal(set.get("--font"), FONT);
   // a second table is all another look would take (none exists; this one only shows the place)
@@ -105,4 +105,64 @@ test("[in_2704] the Boolean icons are the owner's set D: lines only, dashed for 
   assert.deepEqual(paths("subtract"), [{ d: LEFT_OUTER, dashed: true }, { d: LEFT_INNER, dashed: true }, { d: RIGHT_OUTER, dashed: false }]); // (`in_2704`: "the left circle being the dominant front circle fully dashed, the right being the eclipsed circle behind solid")
   assert.deepEqual(paths("intersect"), [{ d: LEFT_INNER, dashed: false }, { d: RIGHT_INNER, dashed: false }, { d: LEFT_OUTER, dashed: true }, { d: RIGHT_OUTER, dashed: true }]);
   assert.deepEqual(paths("parts"), [{ d: LEFT_OUTER, dashed: false }, { d: LEFT_INNER, dashed: false }, { d: RIGHT_OUTER, dashed: false }, { d: RIGHT_INNER, dashed: false }]);
+});
+
+// ---- the sizes: the type, the corners, the lines, the gaps and the layers (the second half of `in_2704`'s "Hardcoding values is always bad") ----
+
+/** a size typed as a value where it is used: a corner, a `font`, a size or a weight of words, a line height as a multiple, an edge's width, a gap, a layer */
+const TYPED = /border-radius:\s?[1-9]|(?<![-\w])font:\s?\d|font-size:\s?\d|font-weight:\s?\d|line-height:\s?[\d.]+(?!\d|px)|(?<![-\w])gap:\s?[1-9]\d*px|z-index:\s?\d|\b[\d.]+px (?:solid|dashed) (?!transparent)|(?:fontSize|fontWeight|zIndex|borderWidth|borderRadius) = ["`]\d/g;
+
+test("[in_2704] no size of the words, corner, width of an edge, gap or layer is typed where it is used: the files of app/src and index.html name them from shared/style.ts", () => {
+  const found: string[] = [];
+  for (const f of walk(SRC)) {
+    const rel = f.href.slice(SRC.href.length);
+    if (rel === "shared/style.ts") continue;
+    readFileSync(f, "utf8").split("\n").forEach((line, i) => {
+      for (const m of line.match(TYPED) ?? []) {
+        if (rel === "ui/notices.ts" && m === "8px solid ") continue; // (the three sides of the little arrow of a notice: a triangle made of borders, its measure and not an edge's width)
+        found.push(`${rel}:${i + 1} ${m}`);
+      }
+    });
+  }
+  for (const m of readFileSync(new URL("index.html", APP), "utf8").match(TYPED) ?? []) found.push(`index.html ${m}`);
+  assert.deepEqual(found, []);
+});
+
+test("[in_2704] nothing looks different: the sizes the files held are the sizes the tables hold", () => {
+  assert.deepEqual(TEXT_SIZE, { badge: "10px", small: "11px", hint: "11.5px", note: "12px", notice: "12.5px", body: "13px", status: "13.5px", page: "14px", heading: "15px", large: "16px", sign: "18px", title: "20px" });
+  assert.deepEqual(WEIGHT, { plain: "400", strong: "600", heavy: "700" });
+  assert.deepEqual(LEADING, { single: "1", card: "1.25", record: "1.3", hint: "1.35", note: "1.4", status: "1.45" });
+  assert.deepEqual(RADIUS, { numberBox: "4px", scrollThumb: "5px", small: "6px", row: "7px", knob: "7px", box: "8px", close: "9px", card: "10px", chip: "12px", help: "13px", drop: "14px", wordButton: "14px", tag: "16px", guideCard: "18px", window: "20px", circle: "50%" });
+  assert.deepEqual(LINE_WIDTH, { hair: "1px", fine: "1.5px", bold: "2px", heavy: "3px" });
+  assert.deepEqual(SPACE, { bubble: "3px", tight: "4px", close: "6px", row: "8px", loose: "10px", head: "12px", setting: "14px" });
+  assert.deepEqual(LAYER, { stickyHead: "1", bubbleHover: "2", bubbleOpen: "3", onModel: "5", hint: "6", control: "7", bubble: "8", window: "9", menu: "10", doneNotice: "12", guideTag: "15", guideCard: "16", pointer: "30", drop: "50",
+    dialog: "1000", dialogCard: "1001", topButton: "1002", guideBar: "1003", guideTip: "1004", record: "1005", ringScrim: "1009", ring: "1010", guidePulse: "1011", page: "1100" });
+});
+
+test("[in_2704] the words, an edge and a round corner are written out as the files wrote them", () => {
+  assert.equal(fontOf("body"), "13px system-ui,sans-serif");
+  assert.equal(fontOf("body", "strong"), "600 13px system-ui,sans-serif");
+  assert.equal(fontOf("body", undefined, "hint"), "13px/1.35 system-ui,sans-serif");
+  assert.equal(fontOf("body", "heavy", 32), "700 13px/32px system-ui,sans-serif"); // (a line as high as the box it stands in)
+  assert.equal(fontOf("badge", "heavy", 16), "700 10px/16px system-ui,sans-serif");
+  assert.equal(fontOf("small", undefined, "record", MONO), "11px/1.3 monospace");
+  assert.equal(lineOf(C.line), `1px solid ${C.line}`);
+  assert.equal(lineOf(C.teal, "fine"), `1.5px solid ${C.teal}`);
+  assert.equal(lineOf("transparent", "fine"), "1.5px solid transparent");
+  assert.equal(lineOf(C.dropEdge, "heavy", "dashed"), `3px dashed ${C.dropEdge}`);
+  assert.equal(lineOf(C.lineDashed, "hair", "dashed"), `1px dashed ${C.lineDashed}`);
+  assert.equal(halfOf(34), "17px"); assert.equal(halfOf(16), "8px"); assert.equal(halfOf(44), "22px"); assert.equal(halfOf(26), "13px"); assert.equal(halfOf(6), "3px");
+});
+
+test("[in_2704] the layers stand in the order they are written, and the page is given every size as a custom property index.html can name", () => {
+  const order = Object.values(LAYER).map(Number);
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  assert.equal(new Set(order).size, order.length, "no two layers share a number");
+  const props = new Map(sizeProperties());
+  assert.equal(props.size, [TEXT_SIZE, WEIGHT, LEADING, RADIUS, LINE_WIDTH, SPACE, LAYER].reduce((n, t) => n + Object.keys(t).length, 0), "no two sizes share a property");
+  assert.equal(props.get("--size-body"), "13px"); assert.equal(props.get("--size-status"), "13.5px"); assert.equal(props.get("--leading-status"), "1.45"); assert.equal(props.get("--line-hair"), "1px");
+  assert.equal(props.get("--space-tight"), "4px"); assert.equal(props.get("--layer-bubble"), "8"); assert.equal(props.get("--radius-word-button"), "14px"); assert.equal(props.get("--layer-sticky-head"), "1");
+  const html = readFileSync(new URL("index.html", APP), "utf8");
+  for (const name of ["--size-body", "--size-status", "--leading-status", "--line-hair", "--space-tight", "--layer-bubble"]) assert.ok(html.includes(`var(${name})`), name);
+  for (const [name] of sizeProperties()) assert.ok(!name.startsWith("--c-") && name !== "--font", name); // (a size never takes the name of a colour)
 });

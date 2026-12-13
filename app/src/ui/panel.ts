@@ -3,14 +3,14 @@ import { iconSvg } from "./icons.ts";
 import { slot, slotHeader, SLOT } from "./slot.ts";
 import { COARSE, windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, ROW_ICONS, SUPPRESSED_LOOK, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
 import { SUPPRESS_WORDS } from "../interaction/suppress.ts";
-import { C, FONT, V } from "../shared/style.ts";
+import { C, V, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, halfOf, lineOf } from "../shared/style.ts";
 
 export interface PanelData { kind: string; title: string; rows: { /** a suppressed step (`dec_feature_history_rows`): its name is dimmed and struck through */ suppressed?: boolean; /** the row has the suppress icon */ suppress?: boolean; /** a step's row: it made the one face or edge selected in the view (`dec_feature_face_to_step`): lit with a mark on its left, and brought into view */ made?: boolean; /** its thing was just changed: it flashes once */ flash?: boolean; /** a step that is also the one body it made (`in_2029`): the body */ body?: string; pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; error?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
 export interface PanelHandlers { row(id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress", /** with Shift, Ctrl or Cmd: add to the selection */ add?: boolean): void; action(id: string): void; go(id: string, /** to just before the step is made; or to the very beginning */ before?: boolean | "start"): void; tab(id: string): void; insert(): void; edit(id: string): void; set(id: string, key: string, value: number): void; link(id: string, key: string, expr: string): void; param(name: string, expr: string): void; rename(id: string, name: string): void; unparam(name: string): void; undo(): void; redo(): void; close(): void }
 
 export function createPanel(host: HTMLElement, h: PanelHandlers) {
   const el = document.createElement("div");
-  el.style.cssText = `position:fixed;left:${SLOT.left}px;top:${SLOT.top}px;display:none;width:${SLOT.width}px;max-width:calc(100vw - ${2 * SLOT.left}px);max-height:${SLOT.maxHeight};` + WINDOW + ";z-index:9;user-select:none;-webkit-user-select:none"; // (every window on the left is this one, `in_2074`)
+  el.style.cssText = `position:fixed;left:${SLOT.left}px;top:${SLOT.top}px;display:none;width:${SLOT.width}px;max-width:calc(100vw - ${2 * SLOT.left}px);max-height:${SLOT.maxHeight};` + WINDOW + `;z-index:${LAYER.window};user-select:none;-webkit-user-select:none`; // (every window on the left is this one, `in_2074`)
   host.appendChild(el);
   let sig = "";
   let madeWas = ""; // (the row last brought into view as the step that made the selected face or edge)
@@ -23,7 +23,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
     const b = document.createElement("div");
     b.innerHTML = text;
     b.title = title;
-    b.style.cssText = "display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:7px;cursor:pointer";
+    b.style.cssText = `display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:${RADIUS.row};cursor:pointer`;
     b.addEventListener("pointerenter", () => (b.style.background = ROW_HOVER));
     b.addEventListener("pointerleave", () => (b.style.background = ""));
     b.addEventListener("click", (e) => { e.stopPropagation(); on(); });
@@ -45,7 +45,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       live = body; kindWas = p.kind;
       // there is more below what is seen (`in_2689`, `sw-history-panel-fold-and-scroll-reset`): the bottom of the list fades out, since the thin scroll bar alone did not say so
       const fade = document.createElement("div");
-      fade.style.cssText = `position:absolute;left:4px;right:14px;bottom:4px;height:22px;border-radius:0 0 16px 16px;background:linear-gradient(${C.paperClear},${C.paper});pointer-events:none;display:none`;
+      fade.style.cssText = `position:absolute;left:4px;right:14px;bottom:4px;height:22px;border-radius:0 0 ${RADIUS.tag} ${RADIUS.tag};background:linear-gradient(${C.paperClear},${C.paper});pointer-events:none;display:none`;
       el.appendChild(fade);
       const more = (): void => { fade.style.display = body.scrollHeight - body.scrollTop - body.clientHeight > 2 ? "block" : "none"; };
       body.addEventListener("scroll", more);
@@ -60,21 +60,21 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       if (!lists) head.appendChild(slotHeader(p.title)); // (the corner's cross closes it)
       if (p.tabs?.length) {
         const bar = document.createElement("div");
-        bar.style.cssText = `display:flex;flex-wrap:wrap;gap:4px;align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;padding:0 4px 4px ${lists ? ICON_AT.size + 2 : 4}px`;
-        for (const t of p.tabs) { const b = btn(t.label, ({ history: "Every step, with the sketches and the bodies it is made of", sketches: "Only the sketches", bodies: "Only the bodies" } as Record<string, string>)[t.id] ?? "" /* (they had no words on the pointer, `in_2689`, `onshape-history-names-duplicate-and-cut-called-extrude`) */, () => { if (!t.on) h.tab(t.id); }); b.dataset.guidePart = `tab:${t.id}`; b.style.cssText += `;flex:1 0 auto;height:32px;padding:0 8px;${t.on ? `background:${ROW_LIT};font-weight:600` : ""}`; if (t.on) b.onpointerleave = () => (b.style.background = ROW_LIT); bar.appendChild(b); }
+        bar.style.cssText = `display:flex;flex-wrap:wrap;gap:${SPACE.tight};align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;padding:0 4px 4px ${lists ? ICON_AT.size + 2 : 4}px`;
+        for (const t of p.tabs) { const b = btn(t.label, ({ history: "Every step, with the sketches and the bodies it is made of", sketches: "Only the sketches", bodies: "Only the bodies" } as Record<string, string>)[t.id] ?? "" /* (they had no words on the pointer, `in_2689`, `onshape-history-names-duplicate-and-cut-called-extrude`) */, () => { if (!t.on) h.tab(t.id); }); b.dataset.guidePart = `tab:${t.id}`; b.style.cssText += `;flex:1 0 auto;height:32px;padding:0 8px;${t.on ? `background:${ROW_LIT};font-weight:${WEIGHT.strong}` : ""}`; if (t.on) b.onpointerleave = () => (b.style.background = ROW_LIT); bar.appendChild(b); }
         head.appendChild(bar);
       }
       if (p.actions?.length) {
         const bar = document.createElement("div");
-        bar.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;padding:0 4px 6px";
-        for (const a of p.actions) { const b = btn(a.label, a.title, () => h.action(a.id)); b.style.cssText += `;padding:0 8px;font-size:12px;border:1px solid ${C.line}`; bar.appendChild(b); }
+        bar.style.cssText = `display:flex;flex-wrap:wrap;gap:${SPACE.tight};padding:0 4px 6px`;
+        for (const a of p.actions) { const b = btn(a.label, a.title, () => h.action(a.id)); b.style.cssText += `;padding:0 8px;font-size:${TEXT_SIZE.note};border:${lineOf(C.line)}`; bar.appendChild(b); }
         head.appendChild(bar);
       }
       if (p.insert) {
         const bar = document.createElement("div");
-        bar.style.cssText = "display:flex;gap:4px;padding:0 4px 6px";
+        bar.style.cssText = `display:flex;gap:${SPACE.tight};padding:0 4px 6px`;
         const b = btn(p.insert.on ? "Inserting here: stop" : "Insert here", p.insert.on ? "Go back to dropping the faded steps when something is made here" : "What is made now goes in at this step, and the faded steps after it are made again", h.insert);
-        b.style.cssText += `;padding:0 8px;font-size:12px;border:1px solid ${C.line};${p.insert.on ? `background:${C.rowLit};font-weight:600` : ""}`;
+        b.style.cssText += `;padding:0 8px;font-size:${TEXT_SIZE.note};border:${lineOf(C.line)};${p.insert.on ? `background:${C.rowLit};font-weight:${WEIGHT.strong}` : ""}`;
         bar.appendChild(b);
         head.appendChild(bar);
       }
@@ -83,10 +83,10 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       for (const sec of p.sections ?? []) {
           const box = document.createElement("div");
           box.style.cssText = "padding:4px 8px 8px";
-          const h2 = document.createElement("div"); h2.textContent = sec.title; h2.style.cssText = `font-weight:600;font-size:12px;padding-bottom:3px;color:${C.ink}`; box.appendChild(h2);
+          const h2 = document.createElement("div"); h2.textContent = sec.title; h2.style.cssText = `font-weight:${WEIGHT.strong};font-size:${TEXT_SIZE.note};padding-bottom:3px;color:${C.ink}`; box.appendChild(h2);
           for (const l of sec.lines) {
             const line = document.createElement("div");
-            line.style.cssText = "display:flex;gap:8px;font-size:12px;padding:1px 0;user-select:text;-webkit-user-select:text";
+            line.style.cssText = `display:flex;gap:${SPACE.row};font-size:${TEXT_SIZE.note};padding:1px 0;user-select:text;-webkit-user-select:text`;
             const a = document.createElement("span"); a.textContent = l.label; a.style.cssText = `flex:0 0 38%;color:${C.textMuted}`;
             const b = document.createElement("span"); b.textContent = l.value; b.style.cssText = "flex:1";
             if (l.label) line.append(a, b); else { b.style.color = C.textMuted; line.append(b); }
@@ -96,14 +96,14 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         }
       };
       if (!listKind) drawSections();
-      if (p.note && !lists) { const note = document.createElement("div"); note.textContent = p.note; note.style.cssText = `padding:0 8px 6px;font-size:12px;color:${C.textMuted}`; body.appendChild(note); }
+      if (p.note && !lists) { const note = document.createElement("div"); note.textContent = p.note; note.style.cssText = `padding:0 8px 6px;font-size:${TEXT_SIZE.note};color:${C.textMuted}`; body.appendChild(note); }
       // the bar of the history (`in_1986`): it lies under the step the model is at; dragged up or down the list, the model goes to the step it is let over
       const bar = (): HTMLElement => {
         const b = document.createElement("div");
         barEl = b;
         b.title = "Drag up or down: the model goes to the step the bar is under";
         b.style.cssText = `height:${COARSE ? 28 : 10}px;margin:1px 4px;display:flex;align-items:center;cursor:ns-resize;touch-action:none`;
-        const line = document.createElement("div"); line.style.cssText = `flex:1;height:4px;border-radius:2px;background:${C.teal}`; b.appendChild(line);
+        const line = document.createElement("div"); line.style.cssText = `flex:1;height:4px;border-radius:${halfOf(4)};background:${C.teal}`; b.appendChild(line);
         b.addEventListener("pointerdown", (e) => {
           e.preventDefault(); e.stopPropagation();
           let last = "";
@@ -148,14 +148,14 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         if (p.kind === "history" && r.future && r.id.startsWith("later:")) { if (lastStep) row.dataset.step = lastStep; } // (a body to come: the bar over it is the bar over its step)
         else if (p.kind === "history" && !r.child && !r.pickId && !isBody && !r.id.startsWith("sk:")) { row.dataset.step = r.id; lastStep = r.id; for (const w of waiting) w.dataset.before = r.id; waiting = []; }
         else if (p.kind === "history" && (r.pickId?.startsWith("sk:") || (r.future && r.id.startsWith("sk:")))) waiting.push(row);
-        row.style.cssText = `display:flex;align-items:center;gap:6px;box-sizing:border-box;${WINDOW_ROW};cursor:${p.kind === "bodies" || p.kind === "groups" || p.kind === "history" || p.kind === "sketches" || p.kind === "constraints" ? "pointer" : "default"};background:${r.active || r.current || r.made ? ROW_LIT : ""};${r.made && !r.active ? `box-shadow:${MADE_MARK};` : ""}opacity:${r.future ? ".45" : "1"}`;
+        row.style.cssText = `display:flex;align-items:center;gap:${SPACE.close};box-sizing:border-box;${WINDOW_ROW};cursor:${p.kind === "bodies" || p.kind === "groups" || p.kind === "history" || p.kind === "sketches" || p.kind === "constraints" ? "pointer" : "default"};background:${r.active || r.current || r.made ? ROW_LIT : ""};${r.made && !r.active ? `box-shadow:${MADE_MARK};` : ""}opacity:${r.future ? ".45" : "1"}`;
         if (r.made) { madeRow = row; madeId = r.id; }
         if (listKind && !(r.active || r.current || r.made)) { row.addEventListener("pointerenter", () => (row.style.background = ROW_HOVER)); row.addEventListener("pointerleave", () => (row.style.background = "")); } // (as a row of the ⋯ list is, `in_2000`)
         const label = document.createElement("span");
         label.textContent = r.label;
         label.style.flex = "1";
         if (r.detail && listKind && !r.child) row.title = r.detail; // (a row of the History list is its name and its icons, always the same height: what else there is to say is on the pointer, `in_2011`)
-        else if (r.detail) { label.textContent = ""; const a = document.createElement("div"); a.textContent = r.label; const d = document.createElement("div"); d.textContent = r.detail; d.style.cssText = `font-size:11px;color:${C.textMuted};font-weight:400`; label.append(a, d); }
+        else if (r.detail) { label.textContent = ""; const a = document.createElement("div"); a.textContent = r.label; const d = document.createElement("div"); d.textContent = r.detail; d.style.cssText = `font-size:${TEXT_SIZE.small};color:${C.textMuted};font-weight:${WEIGHT.plain}`; label.append(a, d); }
         if (r.error) { label.style.color = C.danger; row.title = r.error; label.textContent = `${r.label} ✕`; } // a step that could not be made: red, the reason on hover
         if (r.suppressed) { label.style.textDecoration = SUPPRESSED_LOOK.decoration; label.style.opacity = SUPPRESSED_LOOK.opacity; } // (`dec_feature_history_rows`: it stays in the list, drawn dimmed and struck)
         row.appendChild(label);
@@ -165,7 +165,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
             e.stopPropagation();
             const input = document.createElement("input");
             input.type = "text"; input.value = r.label.split(" · ")[0]!;
-            input.style.cssText = `width:100%;box-sizing:border-box;padding:2px 6px;border:1px solid ${C.teal};border-radius:6px;font:13px ${FONT}`;
+            input.style.cssText = `width:100%;box-sizing:border-box;padding:2px 6px;border:${lineOf(C.teal)};border-radius:${RADIUS.small};font:${fontOf("body")}`;
             let done = false;
             const began = input.value;
             const keep = () => { if (done) return; done = true; if (input.value.trim() !== began.trim()) h.rename(r.rename!, input.value); /* (left as it was, nothing is renamed: Enter on the untouched name put a rename of the thing to its own name in the undo list, `in_2689`, `change-no-reorder-suppress-or-row-menu`) */ label.textContent = input.value.trim() || r.label; };
@@ -179,13 +179,13 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         }
         if (r.param) {
           label.textContent = "";
-          const nm = document.createElement("div"); nm.textContent = r.param.name; nm.style.fontWeight = "600";
-          /* (a parameter is a bare number: the list does not know whether a length or an angle will follow it, and its value is said in full so that a formula can be checked by eye; it does not follow the Decimals choice) */ const val = document.createElement("div"); val.textContent = r.param.value === null ? "no value" : `= ${Math.round(r.param.value * 1e6) / 1e6}`; val.style.cssText = `font-size:11px;color:${r.error ? C.danger : C.textMuted}`;
+          const nm = document.createElement("div"); nm.textContent = r.param.name; nm.style.fontWeight = WEIGHT.strong;
+          /* (a parameter is a bare number: the list does not know whether a length or an angle will follow it, and its value is said in full so that a formula can be checked by eye; it does not follow the Decimals choice) */ const val = document.createElement("div"); val.textContent = r.param.value === null ? "no value" : `= ${Math.round(r.param.value * 1e6) / 1e6}`; val.style.cssText = `font-size:${TEXT_SIZE.small};color:${r.error ? C.danger : C.textMuted}`;
           if (r.detail) val.textContent += ` · ${r.detail}`;
           label.append(nm, val);
           const input = document.createElement("input");
           input.type = "text"; input.value = r.param.expr; input.title = r.error ?? "the number, or a formula of other parameters";
-          input.style.cssText = `width:92px;padding:3px 6px;border:1px solid ${C.line};border-radius:6px;font:12px ${FONT}`;
+          input.style.cssText = `width:92px;padding:3px 6px;border:${lineOf(C.line)};border-radius:${RADIUS.small};font:${fontOf("note")}`;
           const commit = () => { const t = input.value.trim(); if (t && t !== r.param!.expr) h.param(r.param!.name, t); };
           input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { commit(); input.blur(); } });
           input.addEventListener("change", commit);
@@ -220,25 +220,25 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         if (p.kind === "bodies" || p.kind === "groups" || isBody) row.addEventListener("click", (ev) => h.row(r.id, "select", ev.shiftKey || ev.ctrlKey || ev.metaKey)); // (Shift or Ctrl on a body's row adds it to the selection, as in the view: each click replaced it, `in_2689`, `multi-bodies-list-no-multi-select`)
         if (p.kind === "parameters") row.style.cursor = "default";
         if (p.kind === "constraints") row.addEventListener("click", () => h.row(r.id, "select"));
-        if (r.child) { row.style.marginLeft = "20px"; row.style.padding = "3px 8px"; row.style.fontSize = "12px"; row.title = r.child === "pick" ? "Select this sketch and show it" : "Select"; row.addEventListener("click", () => h.row(r.pickId ?? r.id, r.child!)); }
+        if (r.child) { row.style.marginLeft = "20px"; row.style.padding = "3px 8px"; row.style.fontSize = TEXT_SIZE.note; row.title = r.child === "pick" ? "Select this sketch and show it" : "Select"; row.addEventListener("click", () => h.row(r.pickId ?? r.id, r.child!)); }
         else if ((p.kind === "history" || p.kind === "sketches") && r.pickId) { row.title = "Select what is drawn in this sketch"; row.addEventListener("click", () => h.row(r.pickId!, "pick")); } // (a sketch's own row, `dec_normal_cad_sketches` stage 7)
         else if (p.kind === "history" && !isBody) { row.title = r.future ? "A step that comes after: go to it" : r.made ? "The step that made the face or edge selected. Click to choose this step" : "Choose this step: what it is about is lit"; row.addEventListener("click", () => (r.future ? h.go(row.dataset.step ?? r.id) : h.row(r.id, "select"))); } // (a step's row is chosen, and what it is about is lit; the bar and the pencil are what go to it, `in_2007`)
         if (r.suppressed) { row.title = SUPPRESS_WORDS.row; label.title = SUPPRESS_WORDS.row; } // (what the pointer says on a suppressed step, over the words for choosing and renaming)
         if (r.error) { row.title = r.error; label.title = r.error; } // (why it could not be made stays what the pointer says, on the row and on its name: the words for choosing and for renaming were put over it, `in_2689`, `change-broken-step-gives-no-reason-and-no-repair`)
-        if (r.current) label.style.fontWeight = "600";
+        if (r.current) label.style.fontWeight = WEIGHT.strong;
         if (r.flash) seen = row;
         if (r.flash) { (row as { animate?: HTMLElement["animate"] }).animate?.([{ background: V.teal }, { background: r.active || r.current ? V.rowLit : "transparent" }], { duration: 800, easing: "ease-out" }); (row as { scrollIntoView?: HTMLElement["scrollIntoView"] }).scrollIntoView?.({ block: "nearest" }); } // (its thing was just changed, `in_2014`)
         body.appendChild(row);
         if (r.open && r.fields) {
           const box = document.createElement("div");
-          box.style.cssText = "display:flex;flex-direction:column;gap:4px;padding:2px 8px 8px 20px";
+          box.style.cssText = `display:flex;flex-direction:column;gap:${SPACE.tight};padding:2px 8px 8px 20px`;
           for (const f of r.fields) {
             const line = document.createElement("label");
-            line.style.cssText = "display:flex;align-items:center;gap:8px;font-size:12px";
+            line.style.cssText = `display:flex;align-items:center;gap:${SPACE.row};font-size:${TEXT_SIZE.note}`;
             const name = document.createElement("span"); name.textContent = f.label; name.style.flex = "1";
             const input = document.createElement("input");
             input.type = "text"; input.value = f.expr ?? String(f.value); input.title = f.expr ? `a formula: now ${f.value}` : "a number, or a name or formula of parameters";
-            input.style.cssText = `width:84px;padding:3px 6px;border:1px solid ${C.line};border-radius:6px;font:12px ${FONT}`;
+            input.style.cssText = `width:84px;padding:3px 6px;border:${lineOf(C.line)};border-radius:${RADIUS.small};font:${fontOf("note")}`;
             const commit = () => { const t = input.value.trim(); if (t === "" || t === (f.expr ?? String(f.value))) return; if (/^-?(\d+\.?\d*|\.\d+)$/.test(t)) h.set(r.id, f.key, Number(t)); else h.link(r.id, f.key, t); };
             input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { commit(); input.blur(); } else if (e.key === "Escape") { input.value = f.expr ?? String(f.value); h.edit(r.id); } /* (Esc in the box gives the numbers up, as the pencil pressed again does: the box has the keys now, `in_2689`) */ });
             input.addEventListener("change", commit);
@@ -254,8 +254,8 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       if (listKind) drawSections();
       if (p.kind === "parameters") {
         const add = document.createElement("div");
-        add.style.cssText = "display:flex;gap:4px;padding:6px 8px 4px;align-items:center";
-        const mk = (ph: string, w: number) => { const i = document.createElement("input"); i.type = "text"; i.placeholder = ph; i.style.cssText = `width:${w}px;padding:3px 6px;border:1px solid ${C.line};border-radius:6px;font:12px ${FONT}`; i.addEventListener("keydown", (e) => { e.stopPropagation(); }); return i; };
+        add.style.cssText = `display:flex;gap:${SPACE.tight};padding:6px 8px 4px;align-items:center`;
+        const mk = (ph: string, w: number) => { const i = document.createElement("input"); i.type = "text"; i.placeholder = ph; i.style.cssText = `width:${w}px;padding:3px 6px;border:${lineOf(C.line)};border-radius:${RADIUS.small};font:${fontOf("note")}`; i.addEventListener("keydown", (e) => { e.stopPropagation(); }); return i; };
         const nm = mk("name", 70), ex = mk("value or formula", 96);
         const go = () => { const n = nm.value.trim(), x = ex.value.trim(); if (n && x) { h.param(n, x); } };
         ex.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });

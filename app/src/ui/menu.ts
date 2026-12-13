@@ -1,11 +1,11 @@
 // The menu (a right click, a long press, the two-finger click): a short list at the pointer. It displays what the actions service says and reports which row was chosen.
 import { windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
-import { C } from "../shared/style.ts";
+import { C, LAYER } from "../shared/style.ts";
 export interface Row { id: string; label: string; enabled: boolean; why: string | null; group?: string }
 
 export function createMenu(host: HTMLElement, onChoose: (id: string) => void, onBlocked: (why: string) => void = () => {}) {
   const el = document.createElement("div");
-  el.style.cssText = "position:fixed;display:none;min-width:180px;" + WINDOW + ";z-index:10;max-height:calc(100vh - 16px);user-select:none;-webkit-user-select:none";
+  el.style.cssText = "position:fixed;display:none;min-width:180px;" + WINDOW + `;z-index:${LAYER.menu};max-height:calc(100vh - 16px);user-select:none;-webkit-user-select:none`;
   host.appendChild(el);
   let shut = true; // (closed, or going back into its icon)
   let fromIcon = false;

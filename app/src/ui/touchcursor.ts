@@ -3,14 +3,14 @@
 // for a figure a vertex (a ring with a dot) stands at the point, so it is plain what is being dragged. There is no check: a tap elsewhere is what sets the point or applies (a right click does).
 // It only draws; the touches go to the page's input as usual (it lets them through).
 import { iconSvg } from "./icons.ts";
-import { C, V } from "../shared/style.ts";
+import { C, V, LAYER, halfOf, lineOf } from "../shared/style.ts";
 
 interface Mark { icon: [number, number]; target: [number, number]; vertex: boolean }
 
 export function createTouchCursor(host: HTMLElement) {
   const NS = "http://www.w3.org/2000/svg";
   const layer = document.createElementNS(NS, "svg");
-  layer.setAttribute("style", "position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:5;display:none;overflow:visible");
+  layer.setAttribute("style", `position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:${LAYER.onModel};display:none;overflow:visible`);
   host.appendChild(layer);
   const drags: HTMLElement[] = [];
   const parts: { line: SVGLineElement; ring: SVGCircleElement; dot: SVGCircleElement }[] = [];
@@ -25,7 +25,7 @@ export function createTouchCursor(host: HTMLElement) {
     parts.push({ line, ring, dot });
     const drag = document.createElement("div");
     drag.innerHTML = iconSvg("fingerdrag");
-    drag.style.cssText = `position:fixed;left:0;top:0;display:none;width:48px;height:48px;box-sizing:border-box;border-radius:24px;align-items:center;justify-content:center;box-shadow:0 2px 10px ${C.shade25};z-index:6;background:${C.paper};color:${C.tealHover};border:2px solid ${C.teal};pointer-events:none`;
+    drag.style.cssText = `position:fixed;left:0;top:0;display:none;width:48px;height:48px;box-sizing:border-box;border-radius:${halfOf(48)};align-items:center;justify-content:center;box-shadow:0 2px 10px ${C.shade25};z-index:${LAYER.hint};background:${C.paper};color:${C.tealHover};border:${lineOf(C.teal, "bold")};pointer-events:none`;
     (drag.firstElementChild as SVGElement).setAttribute("width", "26");
     (drag.firstElementChild as SVGElement).setAttribute("height", "26");
     host.appendChild(drag);

@@ -1,4 +1,4 @@
-// THE ONE PLACE for the interface's colours, its shadows and its type face (`dec_feature_dark_theme`, `in_2704`: "a normal unified style section that code references. Hardcoding values is always bad").
+// THE ONE PLACE for the interface's colours, its shadows, its type (face, sizes, weights), its corners, the widths of its lines, its gaps and its layers (`dec_feature_dark_theme`, `in_2704`: "a normal unified style section that code references. Hardcoding values is always bad").
 // No other file in `app/src` and nothing in `app/index.html` types a colour: they name one from here. Each value is exactly what the file that used it held before (nothing looks different); two names share a value
 // only where the files held the same value for the same thing.
 //
@@ -10,6 +10,13 @@
 //   HEX.name   the same colour as a number, for the 3D view (three.js). `settings.theme` (the 3D view's own object) takes its colours from here.
 //   UNIT.name  the 3D view's colours that are written as three fractions of one (they are not whole steps of 255, so they are kept as they were written).
 //   mix, alpha a colour between two of the table, or one of the table at a strength, for what fades.
+//   TEXT_SIZE, WEIGHT, LEADING, fontOf   the size, the weight and the line height of words; `fontOf("body", "strong")` is the CSS `font` of them.
+//   RADIUS, halfOf     the roundness of a corner; `halfOf(34)` is the corner of what is fully round and 34 px high.
+//   LINE_WIDTH, lineOf the width of an edge or a rule; `lineOf(C.line)` is the CSS of one (`1px solid ...`).
+//   SPACE              the room between things side by side (`gap`).    LAYER   what stands over what (`z-index`).
+//              These are the values themselves (a size does not change with a theme). `index.html` cannot read this file, so they are also custom properties (`--size-body`, `--line-hair`, ...) it names.
+//   What is NOT here: where a thing stands and how big it is (its width, height, padding, margin and offsets). Those are the measure of that one thing, written where it is made, or in `settings.ts` / `ui/look.ts`
+//   where several things share one (`SLOT`, `ICON_AT`, `TOUCH_MIN`, `ROW_ICONS`).
 // This file is plain data (the `shared` layer has no browser in it).
 
 /** Every colour of the interface, by what it is for. */
@@ -181,7 +188,7 @@ export const UNIT = {
 /** The one type face. */
 export const FONT = "system-ui,sans-serif";
 
-const cssName = (name: string): string => `--c-${name.replace(/[A-Z0-9]+/g, (m) => `-${m.toLowerCase()}`)}`;
+const cssName = (name: string): string => `--c-${dashed(name)}`;
 const names = Object.keys(palette) as ColorName[];
 /** The value itself (an SVG attribute, a canvas, a keyframe). */
 export const V: Palette = palette;
@@ -222,9 +229,130 @@ export const SHADOW = {
   guide: `0 2px 8px ${C.shade14}`, // the guide's tag and bar
 } as const;
 
-/** The custom properties of a table, name and value (`--c-paper`, `#fff`), and the type face (`--font`). */
+// ---- sizes: the type, the corners, the lines, the gaps and the layers (`in_2704`: "Hardcoding values is always bad"). Each value is what the files held; a name says what it is for. ----
+
+/** The sizes of the words. */
+export const TEXT_SIZE = {
+  badge: "10px", // the count on a button, the letters of the axes
+  small: "11px", // a unit, the second line of a row, a small heading in capitals, the build stamp
+  hint: "11.5px", // the hint under a field of a panel
+  note: "12px", // a note, a label, a row of a panel, a small box to type in
+  notice: "12.5px", // a short notice, the words over the motion bar, what the guide says
+  body: "13px", // the words of the app
+  status: "13.5px", // the status line at the bottom
+  page: "14px", // a window, a dialog, the Settings page; a number typed in a panel
+  heading: "15px", // the heading of a section
+  large: "16px", // a number typed with a finger, the notice while a file is dragged over
+  sign: "18px", // the plus or minus on a piece of a cut
+  title: "20px", // the title of a page
+} as const;
+/** How heavy the words are. */
+export const WEIGHT = {
+  plain: "400",
+  strong: "600", // a name, a number, what is on
+  heavy: "700", // a title, a count
+} as const;
+/** The height of a line of words, as a multiple of their size. */
+export const LEADING = {
+  single: "1", // one sign alone
+  card: "1.25", // the words under a card's picture
+  record: "1.3", // the guide's own record (for a developer)
+  hint: "1.35", // a hint, a tip, the guide's tag
+  note: "1.4", // a note in a panel, the guide's card
+  status: "1.45", // the status line
+} as const;
+/** The face of what is shown for a developer. */
+export const MONO = "monospace";
+/**
+ * The CSS `font` of words: a size of `TEXT_SIZE`, a weight of `WEIGHT` if it is not the plain one, and a line height (a name of `LEADING`, or a number of pixels where the line is as high as the box
+ * it stands in) if it is not the browser's own; always in the one type face.
+ */
+export function fontOf(size: keyof typeof TEXT_SIZE, weight?: keyof typeof WEIGHT, leading?: keyof typeof LEADING | number, face: string = FONT): string {
+  return `${weight ? `${WEIGHT[weight]} ` : ""}${TEXT_SIZE[size]}${leading === undefined ? "" : `/${typeof leading === "number" ? `${leading}px` : LEADING[leading]}`} ${face}`;
+}
+
+/** The roundness of a corner. */
+export const RADIUS = {
+  numberBox: "4px", // the number box on the motion bar
+  scrollThumb: "5px", // a window's scroll bar
+  small: "6px", // a row of a bubble's menu, a small box to type in, a small button
+  row: "7px", // a row of a window, the box of a key, an icon's button in a row
+  knob: "7px", // the small round knob at the corner of a bubble
+  box: "8px", // a box to type in, a button with words, a note in a panel
+  close: "9px", // the x of a bubble
+  card: "10px", // a bubble's menu, a small stage, a card to choose, a tip
+  chip: "12px", // a button or a card of the guide, a choice on a pill, the words over the motion bar, a section of Settings
+  help: "13px", // the short dark notice at the pointer
+  drop: "14px", // the frame while a file is dragged over the page
+  wordButton: "14px", // the button with words beside the tool's chip
+  tag: "16px", // the guide's tag, the notice of work going on, a choice drawn as a pill
+  guideCard: "18px", // the guide's card
+  window: "20px", // a window
+  circle: "50%", // a circle, whatever its size
+} as const;
+/** The corner of what is fully round and `size` pixels high (a pill, a round button, a knob): half of it. */
+export const halfOf = (size: number): string => `${size / 2}px`;
+
+/** How thick a line of the interface is. */
+export const LINE_WIDTH = {
+  hair: "1px", // the edge of a control, a box, a window; a rule
+  fine: "1.5px", // the edge of a drag select's rectangle, of a card of the guide
+  bold: "2px", // the edge of what is chosen, a ring, the keyboard's outline
+  heavy: "3px", // the frame while a file is dragged over, the room round a scroll bar
+} as const;
+/** The CSS of an edge or a rule (`border`, `outline`): a width of `LINE_WIDTH`, solid or dashed, in `colour`. */
+export const lineOf = (colour: string, width: keyof typeof LINE_WIDTH = "hair", kind: "solid" | "dashed" = "solid"): string => `${LINE_WIDTH[width]} ${kind} ${colour}`;
+
+/** The room between things that stand side by side or one under the other (`gap`). */
+export const SPACE = {
+  bubble: "3px", // the parts of a bubble
+  tight: "4px", // icons side by side, the rows of a slot
+  close: "6px", // an icon and its word
+  row: "8px", // the parts of a row
+  loose: "10px", // the parts of a notice
+  head: "12px", // the title of a page and its button
+  setting: "14px", // a setting and its choices
+} as const;
+
+/** What stands over what (`z-index`), from the bottom up. The first three are inside one thing (a bubble among bubbles, a heading over its page); the rest are layers of the page. */
+export const LAYER = {
+  stickyHead: "1", // the heading that stays at the top of the Settings page
+  bubbleHover: "2", // the bubble under the pointer, over its neighbours
+  bubbleOpen: "3", // the bubble whose menu is open
+  onModel: "5", // marks and labels on the model, the orb's dot, the touch cursor's lines
+  hint: "6", // a hint's bubbles, the touch cursor's handle
+  control: "7", // the buttons over the view, a pill, a drag select's rectangle, the signs on a cut's pieces
+  bubble: "8", // the bubbles of a sketch, the mode switch, the bottom bar
+  window: "9", // a window, a slot, a chip, a bubble's menu, a short notice, the icon at the pointer
+  menu: "10", // the right click menu
+  doneNotice: "12", // the notice beside the list button
+  guideTag: "15", // the guide's tag
+  guideCard: "16", // the guide's card
+  pointer: "30", // the crosshair, a tip
+  drop: "50", // the frame while a file is dragged over
+  dialog: "1000", // the veil of a dialog
+  dialogCard: "1001", // and its card
+  topButton: "1002", // the two buttons that stay over a dialog (the "..." menu, the list)
+  guideBar: "1003", // the guide's bar
+  guideTip: "1004", // the tip of its slider
+  record: "1005", // the guide's own record (for a developer)
+  ringScrim: "1009", // the page behind the ring of tools
+  ring: "1010", // the ring of tools
+  guidePulse: "1011", // what the guide points with
+  page: "1100", // the Settings page
+} as const;
+
+/** `lineSoft` as it is written in a custom property's name: `-line-soft`. (A function, so that it is there for the lines above.) */
+function dashed(name: string): string { return name.replace(/[A-Z0-9]+/g, (m) => `-${m.toLowerCase()}`); }
+/** The custom properties of the sizes (`--size-body`, `--radius-box`, `--line-hair`, `--space-row`, `--layer-window`, ...): what `index.html` names, since it cannot read this file. */
+export function sizeProperties(): [string, string][] {
+  const of = (prefix: string, table: Record<string, string>): [string, string][] => Object.entries(table).map(([n, v]): [string, string] => [`--${prefix}-${dashed(n)}`, v]);
+  return [...of("size", TEXT_SIZE), ...of("weight", WEIGHT), ...of("leading", LEADING), ...of("radius", RADIUS), ...of("line", LINE_WIDTH), ...of("space", SPACE), ...of("layer", LAYER)];
+}
+
+/** The custom properties of a table, name and value (`--c-paper`, `#fff`), the type face (`--font`) and the sizes. */
 export function styleProperties(table: Palette = palette): [string, string][] {
-  return [...names.map((n): [string, string] => [cssName(n), table[n]]), ["--font", FONT]];
+  return [...names.map((n): [string, string] => [cssName(n), table[n]]), ["--font", FONT], ...sizeProperties()];
 }
 /** The same as CSS declarations (`--c-paper:#fff;...`): what `:root` is given in `index.html`. */
 export function cssVariables(table: Palette = palette): string {

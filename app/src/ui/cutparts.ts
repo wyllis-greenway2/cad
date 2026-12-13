@@ -1,9 +1,9 @@
 // Cut (`in_294`): each part the selected bodies make has a round control with a plus (kept) or a minus (tossed) and its letter. Whether what is kept is joined or separate is a switch of the operation bar now (`in_595`).
 // It only draws and reports clicks; which parts there are and what is kept is the interaction layer's.
-import { C, FONT } from "../shared/style.ts";
+import { C, LAYER, LEADING, SPACE, TEXT_SIZE, fontOf, halfOf, lineOf } from "../shared/style.ts";
 export function createCutParts(host: HTMLElement, toggle: (mask: number) => void) {
   const root = document.createElement("div");
-  root.style.cssText = `position:fixed;left:0;top:0;width:0;height:0;z-index:7;font:600 13px ${FONT}`;
+  root.style.cssText = `position:fixed;left:0;top:0;width:0;height:0;z-index:${LAYER.control};font:${fontOf("body", "strong")}`;
   host.appendChild(root);
   const els = new Map<number, HTMLElement>();
   return {
@@ -15,7 +15,7 @@ export function createCutParts(host: HTMLElement, toggle: (mask: number) => void
         let el = els.get(p.mask);
         if (!el) {
           el = document.createElement("div");
-          el.style.cssText = `position:fixed;left:0;top:0;height:34px;padding:0 10px;border-radius:17px;display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;box-shadow:0 2px 8px ${C.shade25};border:2px solid ${C.paper}`;
+          el.style.cssText = `position:fixed;left:0;top:0;height:34px;padding:0 10px;border-radius:${halfOf(34)};display:flex;align-items:center;gap:${SPACE.close};cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;box-shadow:0 2px 8px ${C.shade25};border:${lineOf(C.paper, "bold")}`;
           el.addEventListener("pointerdown", (e) => e.stopPropagation());
           el.addEventListener("click", (e) => { e.stopPropagation(); toggle(p.mask); });
           root.appendChild(el);
@@ -24,7 +24,7 @@ export function createCutParts(host: HTMLElement, toggle: (mask: number) => void
         el.title = `${p.tip}: ${p.kept ? "kept (tap to toss it)" : "tossed (tap to keep it)"}`;
         el.style.background = p.kept ? C.teal : C.partDropped;
         el.style.color = C.onDark;
-        el.innerHTML = `<span style="font-size:18px;line-height:1">${p.kept ? "+" : "\u2212"}</span><span>${p.label}</span>`;
+        el.innerHTML = `<span style="font-size:${TEXT_SIZE.sign};line-height:${LEADING.single}">${p.kept ? "+" : "\u2212"}</span><span>${p.label}</span>`;
         el.style.transform = `translate(${Math.round(p.at[0] - 30)}px, ${Math.round(p.at[1] - 17)}px)`;
         el.style.display = "flex";
       }

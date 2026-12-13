@@ -2,7 +2,7 @@
 // what it is) and the boxes in it, so every tool's settings look and sit the same. They know nothing of what a row means.
 import { textButton, WINDOW, windowScroll } from "./look.ts";
 import { slot, rightSlot, slotCss, slotHeader } from "./slot.ts";
-import { C, FONT } from "../shared/style.ts";
+import { C, LAYER, LEADING, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 
 const BORDER = C.line;
 /**
@@ -11,7 +11,7 @@ const BORDER = C.line;
  */
 export function panelShell(host: HTMLElement, id: string, close: () => void, watch?: HTMLElement, side: "left" | "right" = "left"): HTMLDivElement {
   const el = document.createElement("div");
-  el.style.cssText = `${slotCss(side)};display:none;${WINDOW};padding:4px 14px 12px;z-index:9;user-select:none;-webkit-user-select:none`;
+  el.style.cssText = `${slotCss(side)};display:none;${WINDOW};padding:4px 14px 12px;z-index:${LAYER.window};user-select:none;-webkit-user-select:none`;
   host.appendChild(el);
   windowScroll(el);
   const seen = watch ?? el;
@@ -30,7 +30,7 @@ export function panelShell(host: HTMLElement, id: string, close: () => void, wat
 export function noteBox(tone: "warn" | "suggest" | "info"): HTMLDivElement {
   const d = document.createElement("div");
   const [bg, fg] = tone === "warn" ? [C.dangerFill, C.dangerInk] : tone === "suggest" ? [C.suggestFill, C.suggestInk] : [C.infoFill, C.infoInk];
-  d.style.cssText = `display:none;margin:2px 0 6px;padding:6px 8px;border-radius:8px;background:${bg};color:${fg};font-size:12px;line-height:1.4`;
+  d.style.cssText = `display:none;margin:2px 0 6px;padding:6px 8px;border-radius:${RADIUS.box};background:${bg};color:${fg};font-size:${TEXT_SIZE.note};line-height:${LEADING.note}`;
   return d;
 }
 export const setNote = (d: HTMLElement, text: string | null | undefined): void => { d.textContent = text ?? ""; d.style.display = text ? "block" : "none"; };
@@ -39,7 +39,7 @@ export const panelTitle = (text: string, side: "left" | "right" = "left"): HTMLD
 export function sectionTitle(text: string): HTMLDivElement {
   const t = document.createElement("div");
   t.textContent = text;
-  t.style.cssText = `font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:${C.textMuted};margin:10px 0 0`;
+  t.style.cssText = `font-size:${TEXT_SIZE.small};font-weight:${WEIGHT.heavy};letter-spacing:.06em;text-transform:uppercase;color:${C.textMuted};margin:10px 0 0`;
   return t;
 }
 /** The number box of a row. */
@@ -49,7 +49,7 @@ export function numberInput(o: { placeholder?: string; onInput(text: string): vo
   input.inputMode = "decimal";
   input.autocomplete = "off";
   input.placeholder = o.placeholder ?? "";
-  input.style.cssText = `width:84px;box-sizing:border-box;padding:6px 8px;border:1px solid ${BORDER};border-radius:8px;font:600 14px ${FONT};text-align:right;outline:none;user-select:text;-webkit-user-select:text`;
+  input.style.cssText = `width:84px;box-sizing:border-box;padding:6px 8px;border:${lineOf(BORDER)};border-radius:${RADIUS.box};font:${fontOf("page", "strong")};text-align:right;outline:none;user-select:text;-webkit-user-select:text`;
   input.addEventListener("focus", () => { input.select(); input.style.borderColor = C.teal; });
   input.addEventListener("blur", () => { input.style.borderColor = BORDER; });
   input.addEventListener("input", () => o.onInput(input.value));
@@ -62,7 +62,7 @@ export function numberInput(o: { placeholder?: string; onInput(text: string): vo
 /** The choice box of a row: a dropdown, the width of the number box's row. */
 export function choiceSelect(onChange: () => void): HTMLSelectElement {
   const s = document.createElement("select");
-  s.style.cssText = `width:150px;max-width:60%;box-sizing:border-box;padding:6px 6px;border:1px solid ${BORDER};border-radius:8px;font:600 13px ${FONT};background:${C.paper};color:${C.ink};outline:none;cursor:pointer`;
+  s.style.cssText = `width:150px;max-width:60%;box-sizing:border-box;padding:6px 6px;border:${lineOf(BORDER)};border-radius:${RADIUS.box};font:${fontOf("body", "strong")};background:${C.paper};color:${C.ink};outline:none;cursor:pointer`;
   s.addEventListener("change", onChange);
   s.addEventListener("keydown", (ev) => ev.stopPropagation());
   return s;
@@ -77,26 +77,26 @@ export interface Row { el: HTMLDivElement; hint: HTMLDivElement; unit: HTMLSpanE
 /** A row: the name, the box (a number box or a dropdown), the unit, and under them a line saying what it is. */
 export function panelRow(label: string, control: HTMLElement, unit = ""): Row {
   const row = document.createElement("div");
-  row.style.cssText = `padding:6px 0;border-top:1px solid ${C.rule}`;
+  row.style.cssText = `padding:6px 0;border-top:${lineOf(C.rule)}`;
   const line = document.createElement("div");
-  line.style.cssText = "display:flex;align-items:center;gap:8px";
+  line.style.cssText = `display:flex;align-items:center;gap:${SPACE.row}`;
   const name = document.createElement("label");
   name.textContent = label;
-  name.style.cssText = "flex:1;font-weight:600";
+  name.style.cssText = `flex:1;font-weight:${WEIGHT.strong}`;
   name.addEventListener("click", () => control.focus());
   const u = document.createElement("span");
   u.textContent = unit;
   u.style.cssText = `width:${unit.length > 1 ? 22 : 10}px;opacity:.65`;
   line.append(name, control, u);
   const hint = document.createElement("div");
-  hint.style.cssText = `font-size:11.5px;color:${C.textHint};margin-top:3px;line-height:1.35`;
+  hint.style.cssText = `font-size:${TEXT_SIZE.hint};color:${C.textHint};margin-top:3px;line-height:${LEADING.hint}`;
   row.append(line, hint);
   return { el: row, hint, unit: u, label: name };
 }
 /** The buttons at the bottom of a panel, which stay there while a long list of rows scrolls. */
 export function panelButtons(left: { label: string; click(): void }, right: { label: string; click(): void }): HTMLDivElement {
   const bar = document.createElement("div");
-  bar.style.cssText = `display:flex;gap:8px;justify-content:flex-end;margin-top:10px;position:sticky;bottom:-12px;padding:8px 0 4px;background:${C.paper};border-top:1px solid ${C.rule}`;
+  bar.style.cssText = `display:flex;gap:${SPACE.row};justify-content:flex-end;margin-top:10px;position:sticky;bottom:-12px;padding:8px 0 4px;background:${C.paper};border-top:${lineOf(C.rule)}`;
   bar.append(textButton(left.label, { click: left.click }), textButton(right.label, { tone: "primary", click: right.click }));
   return bar;
 }

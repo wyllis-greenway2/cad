@@ -105,7 +105,7 @@ import { createBubbles } from "./ui/bubbles.ts";
 import { installTouchTips } from "./ui/tips.ts";
 import { goneLines, changeWords } from "./interaction/undoghost.ts";
 import { stepLabel as stepLabelOf, stepsBehind, rowsBroken } from "./interaction/panels.ts";
-import { C, FONT } from "./shared/style.ts";
+import { C, LAYER, RADIUS, fontOf, lineOf } from "./shared/style.ts";
 
 const host = document.getElementById("view")!;
 const statusEl = document.getElementById("status")!;
@@ -331,7 +331,7 @@ holdTab(TAB_ID);
 const autosave = createAutosave(typeof localStorage === "undefined" ? null : localStorage, { tab: TAB_ID, hold: true }); // (a copy of the project as it is worked, and of the session before: a crash does not lose it, `in_997`)
 const projects = createProjects({ local: openBrowserStore(), notice: (m) => say(m) }); // (every edit is written to a store of projects, one id each; a server's store plugs in as `remote`, `dec_save_on_every_edit`)
 const saveSign = document.createElement("div"); saveSign.className = "savesign"; // (one small word of where the work stands: saved, saving, waiting for the connection)
-saveSign.style.cssText = `position:absolute;right:16px;top:6px;font:11px ${FONT};color:${C.textStamp};opacity:.75;pointer-events:none;white-space:nowrap;user-select:none;-webkit-user-select:none`; // (in the full width bar at the bottom, where the words are, at its right end, `in_2664`)
+saveSign.style.cssText = `position:absolute;right:16px;top:6px;font:${fontOf("small")};color:${C.textStamp};opacity:.75;pointer-events:none;white-space:nowrap;user-select:none;-webkit-user-select:none`; // (in the full width bar at the bottom, where the words are, at its right end, `in_2664`)
 document.getElementById("bottombar")!.appendChild(saveSign);
 const saveWords = (s: SaveStatus): string => s.kind === "saved" ? "Saved" : s.kind === "saving" ? "Saving…" : s.kind === "waiting" ? `Waiting for the connection: ${s.pending} project${s.pending === 1 ? "" : "s"} kept here` : s.kind === "unsaved" ? "Not kept: this browser has no storage, export the file" : "";
 projects.onChange(() => { saveSign.textContent = saveWords(projects.status()); const t = projects.unnamed ? "CAD" : `${projects.name} · CAD`; if (document.title !== t) document.title = t; }); // (the tab says which project it holds once it has a name of its own, `in_2689`, `print-projects-cannot-be-named`)
@@ -702,7 +702,7 @@ let dropping = false;
 // a file held over the page: the page says it will take it (`files-13`: nothing changed on the page while a file was held over it)
 const dropHint = document.createElement("div");
 dropHint.textContent = "Drop the file here to import it";
-dropHint.style.cssText = `position:fixed;inset:10px;border:3px dashed ${C.dropEdge};border-radius:14px;background:${C.dropFill};color:${C.dropInk};font:600 16px ${FONT};display:none;align-items:flex-end;justify-content:center;padding-bottom:28px;pointer-events:none;z-index:50`;
+dropHint.style.cssText = `position:fixed;inset:10px;border:${lineOf(C.dropEdge, "heavy", "dashed")};border-radius:${RADIUS.drop};background:${C.dropFill};color:${C.dropInk};font:${fontOf("large", "strong")};display:none;align-items:flex-end;justify-content:center;padding-bottom:28px;pointer-events:none;z-index:${LAYER.drop}`;
 document.body.appendChild(dropHint);
 let dropTimer: ReturnType<typeof setTimeout> | undefined;
 const hideDrop = () => { dropHint.style.display = "none"; clearTimeout(dropTimer); };

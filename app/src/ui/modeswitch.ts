@@ -1,11 +1,12 @@
 // The little switch by the handles of a move or a turn (`in_206`): the move arrows come with a rotate icon next to them, the turning rings with a move icon; a click changes which one is on.
 import { iconSvg } from "./icons.ts";
 import { roundButton } from "./look.ts";
+import { LAYER } from "../shared/style.ts";
 
 type Go = "move" | "rotate" | "orient" | "linear" | "circular" | "invert";
 export function createModeSwitch(host: HTMLElement, go: (to: Go) => void) {
   const el = roundButton({ size: 30 });
-  el.style.cssText += ";position:fixed;left:0;top:0;display:none;z-index:8";
+  el.style.cssText += `;position:fixed;left:0;top:0;display:none;z-index:${LAYER.bubble}`;
   let to: Go = "rotate";
   let shown = "";
   el.addEventListener("click", (e) => { e.stopPropagation(); go(to); });

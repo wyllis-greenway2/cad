@@ -6,7 +6,7 @@ import { roundButton, ICON_AT, PILL } from "./look.ts";
 import { SLOT } from "./slot.ts";
 import { ENVS, settings, type Demo, type Env } from "../interaction/api.ts";
 import { PRESETS, type PresetId } from "../interaction/presets.ts";
-import { C, FONT, SHADOW as SHADOWS, V } from "../shared/style.ts";
+import { C, SHADOW as SHADOWS, V, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, halfOf, lineOf } from "../shared/style.ts";
 
 const FIXED = "position:fixed",
   COLUMN = "display:flex;flex-direction:column",
@@ -57,7 +57,7 @@ export interface BarView {
 const L = settings.learn,
   DARK = C.paper, // (white like the page's windows and buttons: `WINDOW` in `ui/look.ts`)
   TEXT = C.ink,
-  EDGE = `1px solid ${C.line}`,
+  EDGE = lineOf(C.line),
   SHADOW = SHADOWS.guide,
   PALE = C.fillPale; // (the pale of a choice that is off, `choiceCss`)
 /** a little picture of each way of working, for the bar (a mouse, a trackpad, a hand on a screen, a pen) */
@@ -81,28 +81,28 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   const NS = "http://www.w3.org/2000/svg";
   const pulses = document.createElementNS(NS, "svg");
   pulses.dataset.guide = "pulse";
-  pulses.setAttribute("style", `${FIXED};left:0;top:0;width:100%;height:100%;z-index:1011;pointer-events:none;overflow:visible;filter:drop-shadow(0 0 7px ${L.blue})`);
+  pulses.setAttribute("style", `${FIXED};left:0;top:0;width:100%;height:100%;z-index:${LAYER.guidePulse};pointer-events:none;overflow:visible;filter:drop-shadow(0 0 7px ${L.blue})`);
   host.appendChild(pulses);
 
   const worldLayer = document.createElementNS(NS, "svg");
   worldLayer.dataset.guide = "world";
-  worldLayer.setAttribute("style", `${FIXED};left:0;top:0;width:100%;height:100%;z-index:1011;pointer-events:none;overflow:visible;filter:drop-shadow(0 1px 3px ${C.shade35})`);
+  worldLayer.setAttribute("style", `${FIXED};left:0;top:0;width:100%;height:100%;z-index:${LAYER.guidePulse};pointer-events:none;overflow:visible;filter:drop-shadow(0 1px 3px ${C.shade35})`);
   host.appendChild(worldLayer);
   let worldLit = false;
 
   // ---- the tag ----
   const tag = document.createElement("div");
   tag.dataset.guide = "tag";
-  tag.style.cssText = `${FIXED};z-index:15;left:${L.tagPad}px;bottom:${L.tagPad + 40}px;width:${L.tagWidthPx}px;box-sizing:border-box;padding:10px 12px 12px;border-radius:16px;background:${DARK};color:${TEXT};border:${EDGE};font:13px/1.35 ${FONT};box-shadow:${SHADOW};opacity:0;pointer-events:none;transition:opacity ${L.fadeMs}ms,left 220ms ease-out,top 220ms ease-out;cursor:grab;touch-action:none;${NO_SELECT};${COLUMN};gap:6px`;
+  tag.style.cssText = `${FIXED};z-index:${LAYER.guideTag};left:${L.tagPad}px;bottom:${L.tagPad + 40}px;width:${L.tagWidthPx}px;box-sizing:border-box;padding:10px 12px 12px;border-radius:${RADIUS.tag};background:${DARK};color:${TEXT};border:${EDGE};font:${fontOf("body", undefined, "hint")};box-shadow:${SHADOW};opacity:0;pointer-events:none;transition:opacity ${L.fadeMs}ms,left 220ms ease-out,top 220ms ease-out;cursor:grab;touch-action:none;${NO_SELECT};${COLUMN};gap:${SPACE.close}`;
   const head = document.createElement("div"),
     title = document.createElement("div"),
     x = roundButton({ icon: "cross", size: 24, tone: "light", title: "Close" }),
     stepEl = document.createElement("div"),
     say = document.createElement("div"),
     stage = document.createElementNS(NS, "svg");
-  head.style.cssText = `${ROW};justify-content:space-between;gap:8px;pointer-events:none`;
-  title.style.cssText = "font-weight:700;font-size:14px";
-  stepEl.style.cssText = `font-size:11px;font-weight:600;color:${C.textGuideLabel};letter-spacing:.02em;margin-bottom:-2px`;
+  head.style.cssText = `${ROW};justify-content:space-between;gap:${SPACE.row};pointer-events:none`;
+  title.style.cssText = `font-weight:${WEIGHT.heavy};font-size:${TEXT_SIZE.page}`;
+  stepEl.style.cssText = `font-size:${TEXT_SIZE.small};font-weight:${WEIGHT.strong};color:${C.textGuideLabel};letter-spacing:.02em;margin-bottom:-2px`;
   x.dataset.guide = "skip";
   x.style.cursor = "pointer";
   x.addEventListener("pointerdown", (e) => e.stopPropagation());
@@ -110,11 +110,11 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     e.stopPropagation();
     on.skip();
   });
-  say.style.cssText = "opacity:.92;font-size:12.5px";
+  say.style.cssText = `opacity:.92;font-size:${TEXT_SIZE.notice}`;
   stage.setAttribute("viewBox", `0 0 ${L.stagePx[0]} ${L.stagePx[1]}`);
   stage.setAttribute("width", String(L.stagePx[0]));
   stage.setAttribute("height", String(L.stagePx[1]));
-  stage.style.cssText = `display:block;background:${C.fillStage};border:1px solid ${C.lineStage};border-radius:10px;align-self:center;max-width:100%`;
+  stage.style.cssText = `display:block;background:${C.fillStage};border:${lineOf(C.lineStage)};border-radius:${RADIUS.card};align-self:center;max-width:100%`;
   head.append(title, x);
   tag.append(stepEl, head, say, stage);
   stop(tag);
@@ -160,7 +160,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   const BAR_H = 48;
   const bar = document.createElement("div");
   bar.dataset.guide = "bar";
-  bar.style.cssText = `${FIXED};z-index:1003;top:0;left:0;right:0;height:${BAR_H}px;box-sizing:border-box;padding:0 12px;background:${DARK};color:${TEXT};border-bottom:${EDGE};font:12px ${FONT};box-shadow:${SHADOW};${ROW};gap:14px;display:none;${NO_SELECT}`;
+  bar.style.cssText = `${FIXED};z-index:${LAYER.guideBar};top:0;left:0;right:0;height:${BAR_H}px;box-sizing:border-box;padding:0 12px;background:${DARK};color:${TEXT};border-bottom:${EDGE};font:${fontOf("note")};box-shadow:${SHADOW};${ROW};gap:${SPACE.setting};display:none;${NO_SELECT}`;
   const closeBtn = document.createElement("div"),
     playBtn = document.createElement("div"),
     envBtn = document.createElement("div"),
@@ -172,21 +172,21 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   closeBtn.dataset.guide = "close";
   closeBtn.textContent = "Close Tutorial";
   closeBtn.title = "Put the tutorial away (⋯ then Open tutorial brings it back)";
-  closeBtn.style.cssText = `flex:none;box-sizing:border-box;${ROW};justify-content:center;cursor:pointer;white-space:nowrap;padding:5px 12px;border-radius:12px;background:${PALE};font-weight:600`;
+  closeBtn.style.cssText = `flex:none;box-sizing:border-box;${ROW};justify-content:center;cursor:pointer;white-space:nowrap;padding:5px 12px;border-radius:${RADIUS.chip};background:${PALE};font-weight:${WEIGHT.strong}`;
   closeBtn.addEventListener("click", () => on.close());
   playBtn.dataset.guide = "pause";
-  playBtn.style.cssText = `flex:none;box-sizing:border-box;${ROW};justify-content:center;gap:6px;cursor:pointer;white-space:nowrap;padding:5px 12px;border-radius:12px;background:${PALE};font-weight:600;min-width:128px`;
+  playBtn.style.cssText = `flex:none;box-sizing:border-box;${ROW};justify-content:center;gap:${SPACE.close};cursor:pointer;white-space:nowrap;padding:5px 12px;border-radius:${RADIUS.chip};background:${PALE};font-weight:${WEIGHT.strong};min-width:128px`;
   playBtn.addEventListener("click", () => on.pause());
   envBtn.dataset.guide = "env";
-  envBtn.style.cssText = `${BTN}${ROW};justify-content:center;gap:6px;cursor:pointer;white-space:nowrap;padding:5px 9px;border-radius:12px;background:${PALE}`;
+  envBtn.style.cssText = `${BTN}${ROW};justify-content:center;gap:${SPACE.close};cursor:pointer;white-space:nowrap;padding:5px 9px;border-radius:${RADIUS.chip};background:${PALE}`;
   envBtn.title = "How you work with the app: change it";
   track.dataset.guide = "track";
   track.style.cssText = `position:relative;flex:1;min-width:60px;height:24px;cursor:pointer;touch-action:none`;
   const rail = document.createElement("div");
-  rail.style.cssText = `position:absolute;left:0;right:0;top:9px;height:6px;border-radius:3px;background:${C.track}`;
-  fillEl.style.cssText = `position:absolute;left:0;top:9px;height:6px;border-radius:3px;background:${L.blue}`;
-  handle.style.cssText = `position:absolute;top:4px;width:16px;height:16px;margin-left:-8px;border-radius:8px;background:${C.paper};border:1px solid ${L.blue};box-shadow:${SHADOWS.knob};box-sizing:border-box`;
-  tip.style.cssText = `${FIXED};padding:3px 8px;border-radius:8px;background:${C.paper};border:${EDGE};color:${TEXT};box-shadow:${SHADOW};font:11px ${FONT};white-space:nowrap;pointer-events:none;display:none;z-index:1004`;
+  rail.style.cssText = `position:absolute;left:0;right:0;top:9px;height:6px;border-radius:${halfOf(6)};background:${C.track}`;
+  fillEl.style.cssText = `position:absolute;left:0;top:9px;height:6px;border-radius:${halfOf(6)};background:${L.blue}`;
+  handle.style.cssText = `position:absolute;top:4px;width:16px;height:16px;margin-left:-8px;border-radius:${RADIUS.box};background:${C.paper};border:${lineOf(L.blue)};box-shadow:${SHADOWS.knob};box-sizing:border-box`;
+  tip.style.cssText = `${FIXED};padding:3px 8px;border-radius:${RADIUS.box};background:${C.paper};border:${EDGE};color:${TEXT};box-shadow:${SHADOW};font:${fontOf("small")};white-space:nowrap;pointer-events:none;display:none;z-index:${LAYER.guideTip}`;
   track.append(rail, fillEl, handle);
   bar.append(closeBtn, playBtn, track, envBtn);
   stop(bar);
@@ -254,7 +254,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   // ---- the card that asks how the person works ----
   const card = document.createElement("div");
   card.dataset.guide = "env-card";
-  card.style.cssText = `${FIXED};z-index:16;left:50%;top:36%;transform:translate(-50%,-50%);width:340px;box-sizing:border-box;padding:16px 16px 14px;border-radius:18px;background:${DARK};color:${TEXT};font:13px/1.4 ${FONT};box-shadow:${SHADOWS.frame};border:${EDGE};display:none;${COLUMN};gap:10px;${NO_SELECT}`;
+  card.style.cssText = `${FIXED};z-index:${LAYER.guideCard};left:50%;top:36%;transform:translate(-50%,-50%);width:340px;box-sizing:border-box;padding:16px 16px 14px;border-radius:${RADIUS.guideCard};background:${DARK};color:${TEXT};font:${fontOf("body", undefined, "note")};box-shadow:${SHADOWS.frame};border:${EDGE};display:none;${COLUMN};gap:${SPACE.loose};${NO_SELECT}`;
   stop(card);
   host.appendChild(card);
   let leaving = false;
@@ -374,22 +374,22 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       const later = document.createElement("div");
       later.textContent = "Not now";
       later.dataset.guide = "later";
-      later.style.cssText = "align-self:flex-end;opacity:.7;cursor:pointer;text-decoration:underline;font-size:12px";
+      later.style.cssText = `align-self:flex-end;opacity:.7;cursor:pointer;text-decoration:underline;font-size:${TEXT_SIZE.note}`;
       later.addEventListener("click", () => {
         card.dataset.shown = "";
         on.later();
       });
-      const head = (text: string): HTMLElement => { const h = document.createElement("div"); h.style.cssText = "font-weight:700;font-size:15px"; h.textContent = text; return h; };
+      const head = (text: string): HTMLElement => { const h = document.createElement("div"); h.style.cssText = `font-weight:${WEIGHT.heavy};font-size:${TEXT_SIZE.heading}`; h.textContent = text; return h; };
       const envs = (taken?: (typeof PRESETS)[number]): void => {
         card.replaceChildren();
         const h = head("How will you use the app?");
         const grid = document.createElement("div");
-        grid.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px";
+        grid.style.cssText = `display:grid;grid-template-columns:1fr 1fr;gap:${SPACE.row}`;
         for (const e of ENVS) {
           const b = document.createElement("div");
           b.dataset.guideEnv = e.id;
-          b.style.cssText = `padding:12px 10px 9px;border-radius:12px;background:${e.id === (current ?? guess) ? C.rowLit : PALE};border:1.5px solid ${e.id === (current ?? guess) ? L.blue : "transparent"};cursor:pointer;${COLUMN};align-items:center;gap:6px;color:${C.inkCard}`;
-          b.innerHTML = `<span style="display:flex;height:40px;align-items:center;zoom:2">${ENV_ICON[e.id]}</span><span style="font-weight:700">${e.label}</span>`;
+          b.style.cssText = `padding:12px 10px 9px;border-radius:${RADIUS.chip};background:${e.id === (current ?? guess) ? C.rowLit : PALE};border:${lineOf(e.id === (current ?? guess) ? L.blue : "transparent", "fine")};cursor:pointer;${COLUMN};align-items:center;gap:${SPACE.close};color:${C.inkCard}`;
+          b.innerHTML = `<span style="display:flex;height:40px;align-items:center;zoom:2">${ENV_ICON[e.id]}</span><span style="font-weight:${WEIGHT.heavy}">${e.label}</span>`;
           b.addEventListener("click", () => {
             card.dataset.shown = "";
             fly(card);
@@ -402,7 +402,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
         if (taken && taken.notSet.length) {
           const not = document.createElement("div");
           not.dataset.guide = "preset-not-set";
-          not.style.cssText = "font-size:12px;opacity:.8";
+          not.style.cssText = `font-size:${TEXT_SIZE.note};opacity:.8`;
           const first = document.createElement("div");
           first.textContent = `The settings are now close to ${taken.label}. Not set, or different here:`;
           not.append(first, ...taken.notSet.map((t) => { const li = document.createElement("div"); li.style.cssText = "padding:2px 0 0 8px"; li.textContent = `• ${t}`; return li; }));
@@ -414,11 +414,11 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       // the first-setup question (`dec_first_setup_presets`): the answer sets ordinary settings close to that program, and the card goes on to how the person works
       card.replaceChildren();
       const grid = document.createElement("div");
-      grid.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px";
+      grid.style.cssText = `display:grid;grid-template-columns:1fr 1fr;gap:${SPACE.row}`;
       for (const x of PRESETS) {
         const b = document.createElement("div");
         b.dataset.guidePreset = x.id;
-        b.style.cssText = `padding:12px 10px;border-radius:12px;background:${PALE};border:1.5px solid transparent;cursor:pointer;text-align:center;font-weight:700;color:${C.inkCard}`;
+        b.style.cssText = `padding:12px 10px;border-radius:${RADIUS.chip};background:${PALE};border:${lineOf("transparent", "fine")};cursor:pointer;text-align:center;font-weight:${WEIGHT.heavy};color:${C.inkCard}`;
         b.textContent = x.label;
         b.addEventListener("click", () => {
           on.choosePreset(x.id);
@@ -427,7 +427,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
         grid.append(b);
       }
       const why = document.createElement("div");
-      why.style.cssText = "font-size:12px;opacity:.8";
+      why.style.cssText = `font-size:${TEXT_SIZE.note};opacity:.8`;
       why.textContent = "The app starts with settings close to that program: the mouse, the keys, which constraints are made automatically, and how much a sketch shows. It is not the same as that program, and every one of them can be changed in Settings.";
       card.append(head("Which CAD program do you know?"), grid, why, later);
     },

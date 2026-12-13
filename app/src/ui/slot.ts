@@ -2,7 +2,7 @@
 // stands in the same place, the same size, with the same corner and the same header row, in place of the History list. They take turns: the newest covers the others, and when it goes the one under it is there again. The icon at the
 // corner is the cross of whichever is on top. It knows nothing of what a window holds.
 import { ICON_AT, growFrom, stay } from "./look.ts";
-import { C, FONT } from "../shared/style.ts";
+import { C, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 
 /** Where and how large the window is: the History list's own size. */
 export const SLOT = { left: ICON_AT.side, top: ICON_AT.top, width: 320, maxHeight: "70vh" };
@@ -18,7 +18,7 @@ const NAMES: Record<string, string> = { list: "List", tool: "Tool" };
 const titleOf = (t: Taker): string => t.el.querySelector("[data-slot-title]")?.textContent || t.el.dataset.slotTitle || NAMES[t.id] || t.id;
 // The windows that are open at once stand as bars under the one that is open (`in_2673`): only the newest is open, the others are folded to a bar with a plus; opening one folds the rest.
 const bars = document.createElement("div");
-bars.style.cssText = `position:fixed;${side}:${SLOT.left}px;width:min(${SLOT.width}px,calc(100vw - ${2 * SLOT.left}px));display:none;flex-direction:column;gap:4px;z-index:9;pointer-events:auto`;
+bars.style.cssText = `position:fixed;${side}:${SLOT.left}px;width:min(${SLOT.width}px,calc(100vw - ${2 * SLOT.left}px));display:none;flex-direction:column;gap:${SPACE.tight};z-index:${LAYER.window};pointer-events:auto`;
 let watched: HTMLElement | null = null;
 const watcher = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => place());
 const place = (): void => {
@@ -31,9 +31,9 @@ if (typeof document !== "undefined") { document.body.appendChild(bars); addEvent
 const bar = (t: Taker): HTMLElement => {
   const b = document.createElement("div");
   b.dataset.slotBar = t.id;
-  b.style.cssText = `display:flex;align-items:center;gap:6px;box-sizing:border-box;height:30px;padding:0 6px 0 12px;background:${C.paper};border:1px solid ${C.lineSoft};border-radius:10px;box-shadow:0 2px 8px ${C.shade12};font:600 13px ${FONT};color:${C.inkDeep};cursor:pointer;user-select:none;-webkit-user-select:none`;
+  b.style.cssText = `display:flex;align-items:center;gap:${SPACE.close};box-sizing:border-box;height:30px;padding:0 6px 0 12px;background:${C.paper};border:${lineOf(C.lineSoft)};border-radius:${RADIUS.card};box-shadow:0 2px 8px ${C.shade12};font:${fontOf("body", "strong")};color:${C.inkDeep};cursor:pointer;user-select:none;-webkit-user-select:none`;
   const w = document.createElement("span"); w.textContent = titleOf(t); w.style.cssText = "flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-  const mk = (glyph: string, title: string, go: () => void): HTMLElement => { const x = document.createElement("span"); x.textContent = glyph; x.title = title; x.style.cssText = `width:22px;text-align:center;font-size:16px;line-height:22px;border-radius:6px;color:${C.textDim}`; x.addEventListener("pointerdown", (e) => e.stopPropagation()); x.addEventListener("click", (e) => { e.stopPropagation(); go(); }); return x; };
+  const mk = (glyph: string, title: string, go: () => void): HTMLElement => { const x = document.createElement("span"); x.textContent = glyph; x.title = title; x.style.cssText = `width:22px;text-align:center;font-size:${TEXT_SIZE.large};line-height:22px;border-radius:${RADIUS.small};color:${C.textDim}`; x.addEventListener("pointerdown", (e) => e.stopPropagation()); x.addEventListener("click", (e) => { e.stopPropagation(); go(); }); return x; };
   b.append(w, mk("+", "Open it (the open one folds)", () => open(t)), mk("×", "Close it", () => t.close()));
   b.addEventListener("click", () => open(t));
   for (const ev of ["pointerdown", "pointerup", "wheel", "contextmenu"]) b.addEventListener(ev, (e) => e.stopPropagation());
@@ -90,6 +90,6 @@ export function slotHeader(text: string, side: "left" | "right" = "left"): HTMLD
   const t = document.createElement("div");
   t.textContent = text;
   t.dataset.slotTitle = "1";
-  t.style.cssText = `display:flex;align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;margin:0 -10px 4px;padding:${side === "left" ? `0 4px 0 ${ICON_AT.size + 2}px` : `0 ${ICON_AT.size + 2}px 0 4px`};font-weight:600;font-size:15px`;
+  t.style.cssText = `display:flex;align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;margin:0 -10px 4px;padding:${side === "left" ? `0 4px 0 ${ICON_AT.size + 2}px` : `0 ${ICON_AT.size + 2}px 0 4px`};font-weight:${WEIGHT.strong};font-size:${TEXT_SIZE.heading}`;
   return t;
 }

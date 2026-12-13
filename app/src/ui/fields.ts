@@ -2,7 +2,7 @@
 // options panel that stands beside the model view (`optionspanel.ts`, `dec_parts_tool`), so the two cannot differ. Knows nothing of what the choices mean.
 import type { Field, FieldValue } from "../interaction/transfer.ts";
 import { panelRow, choiceSelect } from "./panelkit.ts";
-import { C, FONT } from "../shared/style.ts";
+import { C, LEADING, RADIUS, SPACE, TEXT_SIZE, fontOf, lineOf } from "../shared/style.ts";
 
 export type Values = Record<string, FieldValue>;
 export const line = (text: string, css: string): HTMLElement => { const d = document.createElement("div"); d.textContent = text; d.style.cssText = css; return d; };
@@ -11,19 +11,19 @@ export const line = (text: string, css: string): HTMLElement => { const d = docu
 function fieldRow(f: Field, values: Values, redraw: () => void, live = false, compact = false): HTMLElement {
   const r = document.createElement("div");
   r.style.cssText = "margin:10px 0";
-  const label = line(f.label, `font-size:12px;color:${C.textLabel};margin-bottom:4px`);
+  const label = line(f.label, `font-size:${TEXT_SIZE.note};color:${C.textLabel};margin-bottom:4px`);
   r.appendChild(label);
   if (f.type === "picture") { // (a drawing the program made of the answers so far: not editable)
     label.remove();
     const box = document.createElement("div");
-    box.style.cssText = `display:flex;justify-content:center;padding:8px;background:${C.fillFieldStage};border-radius:10px`;
+    box.style.cssText = `display:flex;justify-content:center;padding:8px;background:${C.fillFieldStage};border-radius:${RADIUS.card}`;
     box.innerHTML = String(f.value);
     r.appendChild(box);
   } else if (f.readonly) r.appendChild(line(String(values[f.id] ?? f.value), "padding:2px 0;word-break:break-all"));
   else if (f.type === "choice" && f.layout) { // cards with a drawing each, or chips in a row
     const cards = f.layout === "cards";
     const grid = document.createElement("div");
-    grid.style.cssText = cards ? (compact ? "display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px" : `display:grid;grid-template-columns:repeat(${Math.min(f.choices!.length, 5)},1fr);gap:8px`) : "display:flex;flex-wrap:wrap;gap:6px";
+    grid.style.cssText = cards ? (compact ? `display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:${SPACE.close}` : `display:grid;grid-template-columns:repeat(${Math.min(f.choices!.length, 5)},1fr);gap:${SPACE.row}`) : `display:flex;flex-wrap:wrap;gap:${SPACE.close}`;
     for (const c of f.choices!) {
       const on = values[f.id] === c.value;
       const b = document.createElement("button");
@@ -31,11 +31,11 @@ function fieldRow(f: Field, values: Values, redraw: () => void, live = false, co
       b.disabled = !!c.disabled;
       if (c.disabled) b.title = c.disabled;
       b.setAttribute("aria-pressed", String(on));
-      b.style.cssText = `font:inherit;cursor:${c.disabled ? "default" : "pointer"};opacity:${c.disabled ? 0.45 : 1};border:${on ? `2px solid ${C.tealDark}` : `1px solid ${C.line}`};background:${on ? C.tealChoiceFill : C.paper};border-radius:${cards ? "10px" : "16px"};padding:${cards ? "6px 6px 8px" : "4px 12px"};display:flex;flex-direction:column;align-items:center;gap:4px;color:${C.inkDeep}`;
+      b.style.cssText = `font:inherit;cursor:${c.disabled ? "default" : "pointer"};opacity:${c.disabled ? 0.45 : 1};border:${on ? lineOf(C.tealDark, "bold") : lineOf(C.line)};background:${on ? C.tealChoiceFill : C.paper};border-radius:${cards ? RADIUS.card : RADIUS.tag};padding:${cards ? "6px 6px 8px" : "4px 12px"};display:flex;flex-direction:column;align-items:center;gap:${SPACE.tight};color:${C.inkDeep}`;
       if (cards && c.image) { const im = document.createElement("div"); im.innerHTML = c.image; b.appendChild(im); }
       const t = document.createElement("div");
       t.textContent = c.label;
-      t.style.cssText = cards ? "font-size:12px;text-align:center;line-height:1.25" : "font-size:13px";
+      t.style.cssText = cards ? `font-size:${TEXT_SIZE.note};text-align:center;line-height:${LEADING.card}` : `font-size:${TEXT_SIZE.body}`;
       b.appendChild(t);
       b.addEventListener("click", () => { values[f.id] = c.value; redraw(); });
       grid.appendChild(b);
@@ -44,7 +44,7 @@ function fieldRow(f: Field, values: Values, redraw: () => void, live = false, co
   } else if (f.type === "choice") {
     for (const c of f.choices!) {
       const l = document.createElement("label");
-      l.style.cssText = `display:flex;gap:8px;align-items:center;padding:6px 4px;border-radius:6px;cursor:${c.disabled ? "default" : "pointer"};opacity:${c.disabled ? 0.45 : 1}`;
+      l.style.cssText = `display:flex;gap:${SPACE.row};align-items:center;padding:6px 4px;border-radius:${RADIUS.small};cursor:${c.disabled ? "default" : "pointer"};opacity:${c.disabled ? 0.45 : 1}`;
       if (c.disabled) l.title = c.disabled;
       const i = document.createElement("input");
       i.type = "radio"; i.name = f.id; i.checked = values[f.id] === c.value; i.disabled = !!c.disabled;
@@ -54,7 +54,7 @@ function fieldRow(f: Field, values: Values, redraw: () => void, live = false, co
     }
   } else if (f.type === "check") {
     const l = document.createElement("label");
-    l.style.cssText = "display:flex;gap:8px;align-items:center;cursor:pointer";
+    l.style.cssText = `display:flex;gap:${SPACE.row};align-items:center;cursor:pointer`;
     const i = document.createElement("input");
     i.type = "checkbox"; i.checked = !!values[f.id];
     i.addEventListener("change", () => { values[f.id] = i.checked; });
@@ -68,12 +68,12 @@ function fieldRow(f: Field, values: Values, redraw: () => void, live = false, co
     i.dataset.field = f.id; // (so a panel that draws again can put the cursor back)
     if (f.type === "number") i.step = "any";
     i.value = String(values[f.id] ?? f.value);
-    i.style.cssText = `width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid ${C.line};border-radius:8px;font:inherit`;
+    i.style.cssText = `width:100%;box-sizing:border-box;padding:8px 10px;border:${lineOf(C.line)};border-radius:${RADIUS.box};font:inherit`;
     i.addEventListener("input", () => { values[f.id] = f.type === "number" ? Number(i.value) : i.value; });
     i.addEventListener("change", () => { if (live) redraw(); }); // (the picture follows a number once it is typed)
     r.appendChild(i);
   }
-  if (f.note && f.type !== "check") r.appendChild(line(f.note, `font-size:12px;color:${C.textHint};margin-top:3px`));
+  if (f.note && f.type !== "check") r.appendChild(line(f.note, `font-size:${TEXT_SIZE.note};color:${C.textHint};margin-top:3px`));
   return r;
 }
 
@@ -105,7 +105,7 @@ export function panelFieldRow(f: Field, values: Values, redraw: () => void, live
   i.dataset.field = f.id; // (so a panel that draws again can put the cursor back)
   if (f.type === "number") i.step = "any";
   i.value = String(values[f.id] ?? f.value);
-  i.style.cssText = `width:${f.type === "number" ? 84 : 170}px;box-sizing:border-box;padding:6px 8px;border:1px solid ${C.line};border-radius:8px;font:600 14px ${FONT};${f.type === "number" ? "text-align:right;" : ""}outline:none;user-select:text;-webkit-user-select:text`;
+  i.style.cssText = `width:${f.type === "number" ? 84 : 170}px;box-sizing:border-box;padding:6px 8px;border:${lineOf(C.line)};border-radius:${RADIUS.box};font:${fontOf("page", "strong")};${f.type === "number" ? "text-align:right;" : ""}outline:none;user-select:text;-webkit-user-select:text`;
   i.addEventListener("focus", () => { i.style.borderColor = C.teal; });
   i.addEventListener("blur", () => { i.style.borderColor = C.line; });
   i.addEventListener("input", () => { values[f.id] = f.type === "number" ? Number(i.value) : i.value; });

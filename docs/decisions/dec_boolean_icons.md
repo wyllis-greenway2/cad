@@ -3,7 +3,7 @@ id: dec_boolean_icons
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2691, in_2692, in_2702, in_2703, in_2704
+human_input: in_2691, in_2692, in_2702, in_2703, in_2704, in_2705
 date: 2026-12-12
 depends_on:
   - dec_boolean_cut: the Boolean group's four items (Add, Subtract, Intersect, Parts) are that entry's; the icons are drawn for those four
@@ -24,7 +24,7 @@ alternative_to:
 
 The ring stays icon-only with the name in the tooltip (`in_2106`); this entry changes the drawings, not that.
 
-**Where it stands (2026-12-13).** Drawn in `prototypes/boolean-icons/build-d.mjs` (set D, with Subtract as `in_2704` describes it). **Not in the app yet:** the ring still shows the old four. The owner said the set is good (`in_2703`) and has described Subtract in words; the Subtract drawn from `in_2704` has not been shown back yet. Sets A, B and C and the description of `in_2692` are replaced by this.
+**Where it stands (2026-12-13).** Drawn in `prototypes/boolean-icons/build-d.mjs` (set D, with Subtract as `in_2704` describes it), and the owner took the set (`in_2705`: "the icon set looks good"). **In the app:** the four drawings are in `app/src/ui/icons.ts` (`union`, `subtract`, `intersect`, `parts`; copied from the prototype, not imported), so the Boolean ring shows set D, and `app/test/style.test.ts` holds them to this entry (Subtract: the left circle all dashed, the right one solid). **Not yet seen in a page:** they were put in by reading and `npm run typecheck` only; how they read at the ring's size is for the owner to look at. Sets A, B and C and the description of `in_2692` are replaced by this.
 
 ## Rationale
 

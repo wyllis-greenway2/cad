@@ -2,10 +2,11 @@
 import { iconKey } from "./icons.ts";
 import { roundButton } from "./look.ts";
 import { settings } from "../shared/settings.ts";
+import { LAYER, SPACE } from "../shared/style.ts";
 
 export function createHints(host: HTMLElement) {
   const el = document.createElement("div");
-  el.style.cssText = "position:fixed;left:0;top:0;display:none;gap:4px;z-index:6;pointer-events:none";
+  el.style.cssText = `position:fixed;left:0;top:0;display:none;gap:${SPACE.tight};z-index:${LAYER.hint};pointer-events:none`;
   host.appendChild(el);
   let shown = "";
   return {

@@ -1,17 +1,17 @@
 import { iconSvg } from "./icons.ts";
 import { COARSE, TOUCH_MIN } from "./look.ts";
-import { C, FONT, SHADOW, V, mix } from "../shared/style.ts";
+import { C, SHADOW, V, mix, LAYER, LINE_WIDTH, fontOf, halfOf, lineOf } from "../shared/style.ts";
 const B40 = COARSE ? TOUCH_MIN : 40, B34 = COARSE ? TOUCH_MIN : 34; // (a finger needs 44 px, `touch-hit-targets-too-small`)
 // The small controls on the page: the ⋯ menu button (for a phone, where there is no right click) and the X Y Z buttons at the right edge, lower right (`in_068`).
 // They report what was pressed; the interaction layer decides what it means.
 export interface ControlHandlers { menu(x: number, y: number): void; look(plane: "X" | "Y" | "Z" | "N"): void; /** the icon of the History list, upper left (`in_1986`) */ list(name: "history"): void; /** the round Undo and Redo buttons either side of X Y Z (`in_2122`) */ step(which: "undo" | "redo"): void }
 
 export function createControls(host: HTMLElement, h: ControlHandlers) {
-  const css = "position:fixed;z-index:7;user-select:none;-webkit-user-select:none;touch-action:manipulation;";
+  const css = `position:fixed;z-index:${LAYER.control};user-select:none;-webkit-user-select:none;touch-action:manipulation;`;
   const menu = document.createElement("div");
   menu.innerHTML = iconSvg("more"); // (drawn as the other icons are: a white round button with a thin dark drawing, `in_1999`)
   menu.title = "Settings and options";
-  menu.style.cssText = css + `z-index:1002;top:12px;right:12px;width:${B40}px;height:${B40}px;border-radius:${B40 / 2}px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:${C.paper};border:1px solid ${C.line};color:${C.ink};cursor:pointer;box-shadow:${SHADOW.control}`;
+  menu.style.cssText = css + `z-index:${LAYER.topButton};top:12px;right:12px;width:${B40}px;height:${B40}px;border-radius:${halfOf(B40)};box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:${C.paper};border:${lineOf(C.line)};color:${C.ink};cursor:pointer;box-shadow:${SHADOW.control}`;
   menu.addEventListener("click", (e) => { e.stopPropagation(); const r = menu.getBoundingClientRect(); h.menu(r.left, r.bottom + 6); });
   host.appendChild(menu);
   // the History list has its own icon, upper left (`in_1986`): it opens the list of steps, and closes it
@@ -31,7 +31,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     const b = document.createElement("div");
     b.innerHTML = iconSvg(icon);
     b.title = title;
-    b.style.cssText = css + `z-index:1002;top:12px;left:12px;width:${B40}px;height:${B40}px;border-radius:${B40 / 2}px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:${C.paper};border:1px solid ${C.line};color:${C.ink};cursor:pointer;box-shadow:${SHADOW.control}`;
+    b.style.cssText = css + `z-index:${LAYER.topButton};top:12px;left:12px;width:${B40}px;height:${B40}px;border-radius:${halfOf(B40)};box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:${C.paper};border:${lineOf(C.line)};color:${C.ink};cursor:pointer;box-shadow:${SHADOW.control}`;
     b.addEventListener("click", (e) => { e.stopPropagation(); h.list(name); });
     b.dataset.guidePart = name;
     host.appendChild(b);
@@ -43,7 +43,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     b.textContent = name;
     b.title = `Look along ${name} (press again for the back)`;
     b.dataset.guidePart = `look${name}`;
-    b.style.cssText = css + `display:none;width:${B34}px;height:${B34}px;border-radius:${B34 / 2}px;background:${C.paper};border:1px solid ${C.line};color:${C.ink};font:700 13px/32px ${FONT};text-align:center;cursor:pointer;box-shadow:${SHADOW.control}`;
+    b.style.cssText = css + `display:none;width:${B34}px;height:${B34}px;border-radius:${halfOf(B34)};background:${C.paper};border:${lineOf(C.line)};color:${C.ink};font:${fontOf("body", "heavy", 32)};text-align:center;cursor:pointer;box-shadow:${SHADOW.control}`;
     b.addEventListener("click", (e) => { e.stopPropagation(); h.look(name); });
     host.appendChild(b);
     return b;
@@ -55,7 +55,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     b.innerHTML = iconSvg(which);
     b.title = which === "undo" ? "Undo" : "Redo";
     b.dataset.guidePart = which;
-    b.style.cssText = css + `display:none;width:${B34}px;height:${B34}px;border-radius:${B34 / 2}px;box-sizing:border-box;display:none;align-items:center;justify-content:center;background:${C.paper};border:1px solid ${C.line};color:${C.ink};cursor:pointer;box-shadow:${SHADOW.control}`;
+    b.style.cssText = css + `display:none;width:${B34}px;height:${B34}px;border-radius:${halfOf(B34)};box-sizing:border-box;display:none;align-items:center;justify-content:center;background:${C.paper};border:${lineOf(C.line)};color:${C.ink};cursor:pointer;box-shadow:${SHADOW.control}`;
     b.addEventListener("click", (e) => { e.stopPropagation(); if (b.dataset.off !== "1") h.step(which); });
     host.appendChild(b);
     return b;
@@ -69,9 +69,9 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     canStep(undo: boolean, redo: boolean) { [undo, redo].forEach((on, i) => { const b = steps[i]!; b.dataset.off = on ? "" : "1"; b.style.opacity = on ? "1" : "0.35"; b.style.cursor = on ? "pointer" : "default"; }); },
     /** The ⋯ button shows a cross while its menu is open, and stands above the menu so it can always be tapped to close it (`in_384`). */
     /** A mark on the History icon while the model is shown at an earlier step than the last (`history-no-rollback-indicator`, `in_2598`, `dec_history_navigation` 3): how many steps back it is; none: nothing. */
-    behind(n: number) { for (const l of lists) { let m = l.b.querySelector<HTMLElement>("[data-behind]"); if (!n) { if (m) m.remove(); l.b.title = l.b.dataset.on === "1" ? "Close" : l.title; continue; } if (!m) { m = document.createElement("span"); m.dataset.behind = "1"; m.style.cssText = `position:absolute;right:-6px;bottom:-6px;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:${C.badgeWarn};color:${C.onDark};font:700 10px/16px ${FONT};text-align:center;pointer-events:none`; l.b.appendChild(m); } m.textContent = `-${n}`; if (l.b.dataset.on !== "1") l.b.title = `${l.title} (the model is shown ${n} ${n === 1 ? "step" : "steps"} back from the last: open the list to go forward)`; } },
+    behind(n: number) { for (const l of lists) { let m = l.b.querySelector<HTMLElement>("[data-behind]"); if (!n) { if (m) m.remove(); l.b.title = l.b.dataset.on === "1" ? "Close" : l.title; continue; } if (!m) { m = document.createElement("span"); m.dataset.behind = "1"; m.style.cssText = `position:absolute;right:-6px;bottom:-6px;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:${halfOf(16)};background:${C.badgeWarn};color:${C.onDark};font:${fontOf("badge", "heavy", 16)};text-align:center;pointer-events:none`; l.b.appendChild(m); } m.textContent = `-${n}`; if (l.b.dataset.on !== "1") l.b.title = `${l.title} (the model is shown ${n} ${n === 1 ? "step" : "steps"} back from the last: open the list to go forward)`; } },
     /** A second mark on the History icon, red, while a step or a sketch of the list is marked as not made (`in_2689`, `change-broken-step-gives-no-reason-and-no-repair`, `f360-delete-step-one-click-no-warning`): with the list closed nothing on the page said so. Called after `behind`, which sets the words on the pointer afresh. */
-    broken(n: number) { for (const l of lists) { let m = l.b.querySelector<HTMLElement>("[data-broken]"); if (!n) { if (m) m.remove(); continue; } if (!m) { m = document.createElement("span"); m.dataset.broken = "1"; m.style.cssText = `position:absolute;right:-6px;top:-6px;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:${C.danger};color:${C.onDark};font:700 10px/16px ${FONT};text-align:center;pointer-events:none`; l.b.appendChild(m); } m.textContent = "!"; const words = ` (${n} ${n === 1 ? "row is" : "rows are"} marked red in the list: something could not be made; open the list to see what and why)`; if (l.b.dataset.on !== "1" && !l.b.title.endsWith(words)) l.b.title += words; } },
+    broken(n: number) { for (const l of lists) { let m = l.b.querySelector<HTMLElement>("[data-broken]"); if (!n) { if (m) m.remove(); continue; } if (!m) { m = document.createElement("span"); m.dataset.broken = "1"; m.style.cssText = `position:absolute;right:-6px;top:-6px;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:${halfOf(16)};background:${C.danger};color:${C.onDark};font:${fontOf("badge", "heavy", 16)};text-align:center;pointer-events:none`; l.b.appendChild(m); } m.textContent = "!"; const words = ` (${n} ${n === 1 ? "row is" : "rows are"} marked red in the list: something could not be made; open the list to see what and why)`; if (l.b.dataset.on !== "1" && !l.b.title.endsWith(words)) l.b.title += words; } },
     /** The icon is lit while the History list is open (all steps, or one of its filters). */
     listOpen(name: string | null) { for (const l of lists) { const on = name === "history" || name === "bodies" || name === "sketches"; if (l.b.dataset.on !== (on ? "1" : "")) { l.b.dataset.on = on ? "1" : ""; turn(l.b, on, l.name, l.title); } } },
     /** The History icon flashes for a moment (`in_2001`): something was just put in the list it opens. It begins as the notice arrives under it. */
@@ -85,7 +85,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
         const on = hint?.axis === "XYZ"[i];
         b.dataset.sel = on ? "1" : ""; // (the button's own border is bolder and in the colour of what is selected: no ring of its own, `in_382`, `in_1999`)
         b.style.boxSizing = "border-box";
-        b.style.borderWidth = "2px"; // (always the same width, so the ring can come and go without the button changing, `in_2153`)
+        b.style.borderWidth = LINE_WIDTH.bold; // (always the same width, so the ring can come and go without the button changing, `in_2153`)
         b.style.lineHeight = "30px";
         b.title = on ? `The selected plane is normal to ${"XYZ"[i]} (click to look along it; press again for the back)` : `Look along ${"XYZ"[i]} (press again for the back)`;
       });
@@ -116,7 +116,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
       });
       steps.forEach((b, i) => { // (Undo on the left of X, Redo on the right of Z)
         b.style.display = "flex";
-        b.style.width = b.style.height = `${button}px`; b.style.borderRadius = `${button / 2}px`;
+        b.style.width = b.style.height = `${button}px`; b.style.borderRadius = halfOf(button);
         b.style.left = `${i === 0 ? left - step : left + 3 * step}px`;
         b.style.top = top;
       });

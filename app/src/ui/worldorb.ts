@@ -1,10 +1,10 @@
 // The orb at the junction of the world axes (`in_463`): a little dot there; a click puts the axes and the little panes away, another brings them back; pointing at it shows what a click does, an eye (show) or a crossed eye (put away).
 import { iconSvg } from "./icons.ts";
-import { C } from "../shared/style.ts";
+import { C, LAYER, RADIUS, lineOf } from "../shared/style.ts";
 
 export function createWorldOrb(host: HTMLElement, toggle: () => void, onMenu: (x: number, y: number) => void = () => {}) {
   const el = document.createElement("div");
-  el.style.cssText = `position:fixed;left:0;top:0;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;box-sizing:border-box;background:${C.orbDot};border:1px solid ${C.orbDotLine};z-index:5;display:none;align-items:center;justify-content:center;cursor:pointer;color:${C.ink};transition:width .12s,height .12s,margin .12s,background .12s`;
+  el.style.cssText = `position:fixed;left:0;top:0;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:${RADIUS.circle};box-sizing:border-box;background:${C.orbDot};border:${lineOf(C.orbDotLine)};z-index:${LAYER.onModel};display:none;align-items:center;justify-content:center;cursor:pointer;color:${C.ink};transition:width .12s,height .12s,margin .12s,background .12s`;
   host.appendChild(el);
   let hovering = false;
   let hiddenNow = false;

@@ -9,6 +9,7 @@ import { basis, gizmoScale, position, projector } from "../interaction/camera.ts
 import { AXES, AXIS_LEN, axisSet, fadable, makeLabel, srgb } from "./world/parts.ts";
 import { createGrid } from "./world/grid.ts";
 import { createPanes } from "./world/panes.ts";
+import { TEXT_SIZE } from "../shared/style.ts";
 
 /**
  * Whether the ray meets a mesh before its `far`, found with the mesh's triangles in chunks of 128 with a box round each (made once for the mesh): the ray is asked of the chunks' boxes and only the triangles of the chunks it meets are
@@ -98,7 +99,7 @@ export function createWorld(scene3: THREE.Scene, host: HTMLElement) {
   const setGrid = createGrid(scene3);
   const setPanes = createPanes(scene3);
   const labels = AXES.map((a) => makeLabel(host, a.name));
-  for (const l of labels) { l.style.fontSize = "10px"; l.style.opacity = String(settings.world.axisOpacity); }
+  for (const l of labels) { l.style.fontSize = TEXT_SIZE.badge; l.style.opacity = String(settings.world.axisOpacity); }
 
   let off = false; // the axes and the panes put away with the orb at their junction (`in_463`)
   const ray = new THREE.Raycaster();

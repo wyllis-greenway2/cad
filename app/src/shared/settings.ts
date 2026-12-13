@@ -1,4 +1,4 @@
-// Every behavioural and look value lives here (`prin_variable_over_hardcoded`); the colours themselves are in `shared/style.ts`, the one place for them (`dec_feature_dark_theme`, `in_2704`), and are named from here. The tuned values are the human's: copied from the prototype's settings, not changed.
+// Every behavioural and look value lives here (`prin_variable_over_hardcoded`); the colours and the sizes of the interface (its type, corners, edges, gaps and layers) are in `shared/style.ts`, the one place for them (`dec_feature_dark_theme`, `in_2704`), and are named from here. The tuned values are the human's: copied from the prototype's settings, not changed.
 import { HEX, UNIT, V } from "./style.ts";
 /**
  * Which constraints a snap or a hint taken while drawing or dragging makes by itself (`dec_auto_constraint_toggles`, `in_2693`, `in_2694`): one switch for each kind that is offered, ALL OFF by default, so the

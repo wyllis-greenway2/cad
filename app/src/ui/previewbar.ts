@@ -1,10 +1,10 @@
 // The scrubber under a toolpath preview (`in_570`): a slider that moves the head along the toolpath, how far it is, and a cross that ends the preview. It only shows what it is given and says what the person did.
 import { PILL } from "./look.ts";
-import { C } from "../shared/style.ts";
+import { C, SPACE } from "../shared/style.ts";
 
 export function createPreviewBar(host: HTMLElement, at: (t: number) => void, close: () => void) {
   const bar = document.createElement("div");
-  bar.style.cssText = PILL + ";bottom:calc(60px + var(--bar-h, 0px));left:50%;transform:translateX(-50%);pointer-events:auto;gap:10px";
+  bar.style.cssText = PILL + `;bottom:calc(60px + var(--bar-h, 0px));left:50%;transform:translateX(-50%);pointer-events:auto;gap:${SPACE.loose}`;
   const slider = document.createElement("input");
   slider.type = "range"; slider.min = "0"; slider.max = "1000"; slider.step = "1";
   slider.style.cssText = `width:min(36vw,260px);accent-color:${C.previewCut}`;

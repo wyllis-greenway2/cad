@@ -3,7 +3,7 @@
 // that closes them again); the rings are all the same size and share a centre. It displays what the interaction layer says and reports which was chosen.
 import { iconKey } from "./icons.ts";
 import { roundButton, COARSE, TOUCH_MIN } from "./look.ts";
-import { C as COLOR } from "../shared/style.ts"; // (`C` is the ring's centre in this file)
+import { C as COLOR, LAYER } from "../shared/style.ts"; // (`C` is the ring's centre in this file)
 
 export interface RingItem { id: string; label: string; icon: string; enabled: boolean; why: string | null; dim?: boolean; children?: RingItem[] }
 const SIZE = COARSE ? TOUCH_MIN : 36;
@@ -18,10 +18,10 @@ const depthN = (items: RingItem[]): number => Math.max(items.length + 1, ...item
 
 export function createRing(host: HTMLElement, onChoose: (id: string) => void, onBlocked: (id: string) => void = () => {}, onOpen: (id: string) => void = () => {}) {
   const root = document.createElement("div");
-  root.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;display:none;z-index:1010;user-select:none;-webkit-user-select:none";
+  root.style.cssText = `position:fixed;left:0;top:0;width:0;height:0;display:none;z-index:${LAYER.ring};user-select:none;-webkit-user-select:none`;
   // while the ring is open everything behind it is faded, so nothing competes with it; it stands above every other layer of the page (`in_2681`)
   const scrim = document.createElement("div");
-  scrim.style.cssText = `position:fixed;inset:0;display:none;z-index:1009;background:${COLOR.ringVeil};pointer-events:none`;
+  scrim.style.cssText = `position:fixed;inset:0;display:none;z-index:${LAYER.ringScrim};background:${COLOR.ringVeil};pointer-events:none`;
   host.appendChild(scrim);
   host.appendChild(root);
   root.addEventListener("contextmenu", (e) => e.preventDefault());

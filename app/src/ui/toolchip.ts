@@ -1,14 +1,14 @@
 // THE OPERATION BAR (`in_664`, `dec_ui_unification`): the one place that says what is open, with its options and its apply and cancel. On a mouse it is a pill at the top; on a finger it is at the bottom, with undo and redo in it.
 // The sketching tool that is on (`in_193`): a little pill at the top of the page with the tool's icon and a cross; the tool stays on until a right click or this cross puts it away. Once a figure has been made the cross becomes a check (the work is done, the check puts the tool away: it is not a cancel, `in_283`) and it flashes green, fading, at every figure and every operation that opens, to show it is there to press.
 import { iconSvg } from "./icons.ts";
-import { choiceRow, roundButton, onPress, windowFrame, WINDOW, ICON_AT, COARSE } from "./look.ts";
+import { choiceRow, roundButton, onPress, windowFrame, WINDOW, ICON_AT, COARSE, TOUCH_MIN } from "./look.ts";
 import { slot, SLOT } from "./slot.ts";
 import type { Option } from "../interaction/options.ts";
-import { C, FONT } from "../shared/style.ts";
+import { C, LAYER, RADIUS, SPACE, fontOf, halfOf, lineOf } from "../shared/style.ts";
 
 export function createToolChip(host: HTMLElement, cancel: () => void, apply: () => void, pick: (o: Option) => void = () => {}, undo: () => void = () => {}, redo: () => void = () => {}, exitSketch: () => void = () => {}, cutView: () => void = () => {}, offsetPlane: () => void = () => {}, normalTo: () => void = () => {}) {
   const chip = document.createElement("div");
-  chip.style.cssText = `display:none;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;color:${C.ink};user-select:none;-webkit-user-select:none;touch-action:manipulation`; // (the operation bar stands in the full width strip at the bottom, with the words, `in_2125`, `in_2166`)
+  chip.style.cssText = `display:none;align-items:center;justify-content:center;flex-wrap:wrap;gap:${SPACE.row};color:${C.ink};user-select:none;-webkit-user-select:none;touch-action:manipulation`; // (the operation bar stands in the full width strip at the bottom, with the words, `in_2125`, `in_2166`)
   const icon = document.createElement("span");
   icon.style.cssText = "display:inline-flex;width:20px;height:20px";
   const x = roundButton({ icon: "cross", size: 28, tone: "light" });
@@ -16,9 +16,9 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   const tick = roundButton({ icon: "check", size: 28, tone: "light" });
   tick.addEventListener("click", (e) => { e.stopPropagation(); if (tick.dataset.mode === "done") cancel(); else apply(); });
   const words = document.createElement("span");
-  words.style.cssText = `display:none;font:600 13px ${FONT};white-space:nowrap`;
+  words.style.cssText = `display:none;font:${fontOf("body", "strong")};white-space:nowrap`;
   const options = document.createElement("span");
-  options.style.cssText = "display:none;gap:6px;align-items:center";
+  options.style.cssText = `display:none;gap:${SPACE.close};align-items:center`;
   // undo and redo, for a finger: they are in the bar, which is at the bottom, where a thumb reaches (`in_664`)
   const round = (name: string, title: string, fire: () => void): HTMLElement => { const b = roundButton({ icon: name, size: 36, tone: "light", title }); onPress(b, fire); return b; };
   // Exit sketch (`in_1375`): while the view is cut along the plane being sketched on, this leaves it (the cut goes with the tool)
@@ -27,7 +27,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   leave.textContent = "Exit sketch";
   leave.title = "Exit sketch: the view is whole again";
   leave.dataset.guidePart = "exitSketch"; // (the guide points at it, `dec_learn_guide`)
-  leave.style.cssText = `display:none;border:0;border-radius:${COARSE ? 22 : 14}px;padding:5px 12px;${COARSE ? "min-height:44px;" : ""}font:600 13px ${FONT};background:${C.fillPale};color:${C.ink};border:1px solid ${C.line};cursor:pointer;white-space:nowrap`; // (44 px with a finger, `in_2689`, `laptop-touch-small-targets-remain`)
+  leave.style.cssText = `display:none;border:0;border-radius:${COARSE ? halfOf(TOUCH_MIN) : RADIUS.wordButton};padding:5px 12px;${COARSE ? "min-height:44px;" : ""}font:${fontOf("body", "strong")};background:${C.fillPale};color:${C.ink};border:${lineOf(C.line)};cursor:pointer;white-space:nowrap`; // (44 px with a finger, `in_2689`, `laptop-touch-small-targets-remain`)
   leave.addEventListener("click", (e) => { e.stopPropagation(); exitSketch(); });
   // while sketch mode is on the button breathes blue, slowly, so it is plain that a mode is open (`in_2397`); the blue is the selected blue
   const pulse = document.createElement("style");
@@ -35,7 +35,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   document.head.appendChild(pulse);
   leave.style.animation = "sketchBreath 2.6s ease-in-out infinite";
   const sketchWords = document.createElement("span");
-  sketchWords.style.cssText = `display:none;font:600 13px ${FONT};white-space:nowrap;color:${C.tealInk}`;
+  sketchWords.style.cssText = `display:none;font:${fontOf("body", "strong")};white-space:nowrap;color:${C.tealInk}`;
   // the cut view on and off while sketching (`in_1377`): the same cross section as the ring's, here along the sketch plane
   const cutB = round("section", "Cross section", cutView);
   cutB.style.display = "none";
@@ -61,7 +61,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   };
   // when the options are too many for the strip, the operation is a window of the History kind, as the gear creator is (`in_2125`): the words and the check at its top, the options under, the corner's cross cancels
   const win = document.createElement("div");
-  win.style.cssText = `position:fixed;left:${SLOT.left}px;top:${SLOT.top}px;width:${SLOT.width}px;max-width:calc(100vw - ${2 * SLOT.left}px);max-height:${SLOT.maxHeight};box-sizing:border-box;display:none;flex-direction:column;z-index:9;` + WINDOW + ";user-select:none;-webkit-user-select:none";
+  win.style.cssText = `position:fixed;left:${SLOT.left}px;top:${SLOT.top}px;width:${SLOT.width}px;max-width:calc(100vw - ${2 * SLOT.left}px);max-height:${SLOT.maxHeight};box-sizing:border-box;display:none;flex-direction:column;z-index:${LAYER.window};` + WINDOW + ";user-select:none;-webkit-user-select:none";
   host.appendChild(win);
   let inWin = false;
   const toWindow = (on: boolean): void => {
@@ -69,7 +69,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
     inWin = on;
     if (on) {
       const { head, body } = windowFrame(win);
-      head.style.cssText += `;display:flex;align-items:center;gap:8px;min-height:${ICON_AT.size - 2}px;padding:0 4px 6px ${ICON_AT.size + 2}px`;
+      head.style.cssText += `;display:flex;align-items:center;gap:${SPACE.row};min-height:${ICON_AT.size - 2}px;padding:0 4px 6px ${ICON_AT.size + 2}px`;
       words.style.whiteSpace = "normal"; words.style.flex = "1";
       head.append(words, tick); body.append(options);
       options.style.flexWrap = "wrap"; options.style.padding = "4px";
