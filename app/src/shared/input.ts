@@ -10,6 +10,8 @@ export type RawInput =
   | { kind: "gesture"; phase: "start" | "change" | "end"; scale: number; x: number; y: number; t: number } // Safari's pinch
   | { kind: "key"; key: string; down: boolean; mods: Mods; t: number }
   | { kind: "tick"; t: number } // time passing while a finger is down (for the long press)
+  /** game mode begins or ends (`dec_game_mode_hold_space`): the platform says so, since it is the platform that holds the pointer and sees Space held or let go, the window losing focus and the hold on the pointer being lost */
+  | { kind: "game"; on: boolean; t: number }
   | { kind: "leave"; t: number }; // the pointer left the drawing area
 
 export type LookPlane = "X" | "Y" | "Z" | "N";
@@ -35,12 +37,14 @@ export type Intent =
   /** the pointer went up after a drag */
   | { type: "dragEnd" }
   | { type: "pan"; dx: number; dy: number }
-  /** W A S D held (`in_300`): the view moves forward / back and left / right by `forward` and `right` (each -1, 0 or 1) for `dt` seconds */
+  /** the flying keys held in game mode (W A S D unless set otherwise, `in_300`, `in_2698`): the view moves forward / back and left / right by `forward` and `right` (each -1, 0 or 1) for `dt` seconds */
   /** the Reset camera button: back to the last thing that was in view (`in_303`) */
   | { type: "resetView" }
   | { type: "walk"; forward: number; right: number; dt: number }
-  /** the pointer moved while W A S D is held: the view turns about where the eye is, up / down / left / right */
+  /** the pointer moved in game mode: the view turns about where the eye is, up / down / left / right */
   | { type: "swivel"; dx: number; dy: number }
+  /** the arrow keys held, eased (`in_2697`, `in_2698`): the view turns by `right` and `up` radians (the right arrow and the up arrow are positive). `eye`: in game mode, the eye turns in place to look that way, as the mouse turns it there; else the view goes round what it looks at, as a press of an arrow did (`in_2672`) */
+  | { type: "turn"; right: number; up: number; eye: boolean }
   | { type: "zoom"; factor: number; x: number; y: number }
   | { type: "look"; plane: LookPlane }
   /** the bar's button while sketching: the view is kept square to the plane, or let go (`in_1385`) */

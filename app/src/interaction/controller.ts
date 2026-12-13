@@ -17,7 +17,7 @@ import type { AppState, Env } from "./control/state.ts";
 import { animateTo, planeView } from "./control/state.ts";
 import { doHover, doClick, doMenu, doHold, doTapAim, doMovePoint, settleAwaiting } from "./control/pointer.ts";
 import { doCut } from "./control/select.ts";
-import { bringIntoView, doPan, doWalk, doSwivel, doZoom, doLook, doHome, doFitAll, doResetView } from "./control/viewing.ts";
+import { bringIntoView, doPan, doWalk, doSwivel, doTurn, arrowsTurnView, doZoom, doLook, doHome, doFitAll, doResetView } from "./control/viewing.ts";
 import { doDragMove, doDragEnd, activeOp } from "./control/handles.ts";
 import { doSimilarRule, doGroup, doUngroup, alignAgain } from "./control/select.ts";
 import { doBodiesAction } from "./control/bodies.ts";
@@ -36,7 +36,7 @@ import { orientApply, storePose } from "./control/pose.ts";
 import { settings } from "../shared/settings.ts";
 import { guideSnaps, OFFER_ALL } from "./suggest.ts";
 import type { Command } from "../operation/commands.ts";
-import { projector, frame, sideOf, homeCamera, orbit, basis } from "./camera.ts";
+import { projector, frame, sideOf, homeCamera, basis } from "./camera.ts";
 import { noteSeen } from "./lastseen.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { gizmoOf } from "./control/handles.ts";
@@ -365,6 +365,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "resetView": return doResetView(s, env);
     case "walk": return doWalk(s, i);
     case "swivel": return doSwivel(s, i);
+    case "turn": return doTurn(s, i);
     case "zoom": return doZoom(s, i, env);
     case "look": return doLook(s, i, env);
     case "home": return doHome(s, env);
@@ -426,11 +427,8 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
       if (i.key === "Enter" && i.shift) { const act = activateOption(s); if (act) return { ...reduce(s, act, env), optionAt: s.optionAt }; }
       // Enter closes the rules of a Select similar (what is selected stays): the bar's check
       if (i.key === "Enter" && !i.shift && similarOf(s) && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking) return { ...s, similar: null };
-      // the arrows turn the view when nothing is being made or typed (inside an operation they step its numbers), as in game mode (`in_2672`)
-      if (/^Arrow(Left|Right|Up|Down)$/.test(i.key) && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking && !s.awaiting && !s.fieldFocus && !s.menu && !s.motion && !s.preview && !s.similar) {
-        const k = 0.08, h = i.key === "ArrowLeft" ? -k : i.key === "ArrowRight" ? k : 0, v = i.key === "ArrowUp" ? k : i.key === "ArrowDown" ? -k : 0;
-        return { ...s, cam: orbit(s.cam, h, v, undefined), orthoDebt: 0 };
-      }
+      // the arrows turn the view when nothing is being made or typed (inside an operation they step its numbers, `in_2672`): not in steps by this press, but smoothly while they are held, by the `turn` the recogniser sends at each tick (`doTurn`; `in_2697`, `in_2698`)
+      if (/^Arrow(Left|Right|Up|Down)$/.test(i.key) && arrowsTurnView(s)) return s;
       return doTyped(s, i.key === "ArrowLeft" || i.key === "ArrowRight" ? "Tab" : i.key);
     }
     case "entry": return doEntry(s, i.field, i.text);
@@ -470,4 +468,5 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
 /** An operation of a step opened again is open, whose number a parameter or a formula can drive: letters are for it (`history-parameters-cannot-drive-steps`). */
 export const typingFormula = (s: AppState): boolean => formulaTyping(s);
 /** A number is being typed by the keys (an operation's, a figure's sizes, a gap, a repeat's): letters are typed into it, where a unit is read and any other letter refused in words (`in_2689`, `precise-hotkeys-fire-inside-typed-number`). */
+export { arrowsTurnView };
 export const typingNumber = (s: AppState): boolean => numberTyping(s);

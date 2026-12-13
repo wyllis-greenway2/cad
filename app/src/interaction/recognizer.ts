@@ -10,6 +10,10 @@ import { createScroll } from "./input/scroll.ts";
 import { createMouse } from "./input/mouse.ts";
 import { createTouch } from "./input/touch.ts";
 import { keyIntents } from "./input/keys.ts";
+import { keyAction } from "./keymap.ts";
+
+/** The keys that move the view in game mode (`settings.input.keys`, set in Settings like the others, `in_2698`): how much each goes forward and to the right. */
+const FLY: Record<string, readonly [number, number]> = { flyForward: [1, 0], flyBack: [-1, 0], flyLeft: [0, -1], flyRight: [0, 1] };
 
 export function createRecognizer(opts: { input?: typeof settings.input; /** the open operation takes a name or a formula for its number: letters are typed into it (not keys of the keymap or game mode) */ formula?: () => boolean; /** a number is being typed by the keys: a letter is typed into it too (a unit after a length; any other is refused there in words), not a tool's letter nor game mode (`in_2696`: typing always goes to an open box) */ typing?: () => boolean } = {}) {
   const I = opts.input ?? settings.input;
@@ -20,11 +24,14 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
   let drawing = false; // a drawing tool is armed: a click may wander more before it counts as turning the view
   const touch = createTouch(I, countClick, () => (drawing ? I.drawTouchSlopPx : I.touchSlopPx), () => drawing);
   let space = false;
-  // Game mode (`in_300`, `in_302`): Space turns it on and off (a Space that was used to pan does not), right click or Esc ends it, and there is no time limit (`in_383`): the view moves with the keys, and the pointer, with no key needed and no button down, turns the view about the eye.
-  // Both are smoothed over the ticks (the keys ease up to speed and down again, the pointer's movement is let out over a few ticks), so neither is chunky.
-  const fly = new Set<string>();
+  // Game mode (`in_300`, `in_302`; `dec_game_mode_hold_space`, `in_2696`, `in_2698`): the platform says when it begins and ends (a `game` record: it is on while Space is held, or Space switches it, by the choice in Settings; Esc, a window
+  // that lost focus and a lost hold on the pointer end it). No letter begins it. While it is on the flying keys move the view, and the pointer, with no key needed and no button down, turns the view about the eye; the arrow keys turn it too.
+  // All are smoothed over the ticks (the keys ease up to speed and down again, the pointer's movement is let out over a few ticks), so none is chunky.
+  const fly = new Map<string, string>(); // (the flying keys that are down: the key, and which way it flies)
+  // the arrow keys that are down (`in_2697`, `in_2698`): read as held keys at each tick and eased as the flying keys are, in game mode (the eye looks round) and outside it (the view goes round what it looks at, `in_2672`)
+  const arrows = new Set<string>();
+  const turn = { h: 0, v: 0 };
   let game = false;
-  let spaceUsed = false; // (a button was pressed while Space was held: that was a pan, not a switch)
   let freed = false; // (Alt held in game mode: the pointer is let go, `in_391`)
   let dragged = 0;
   let gameDragged = false;
@@ -35,7 +42,8 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
   let last: [number, number] | null = null;
   let buttons = 0;
   const ease = (dt: number, tau: number) => 1 - Math.exp(-dt / tau);
-  const mouse = createMouse(countClick, () => space, () => (drawing ? (straight ? settings.view.leaveStraightPx : settings.view.drawClickMovePx) : settings.view.clickMovePx));
+  const moving = (): boolean => game || arrows.size > 0 || vel.f !== 0 || vel.r !== 0 || turn.h !== 0 || turn.v !== 0;
+  const mouse = createMouse(countClick, () => space && !game /* (Space held is the flying itself: a press then is a click at the crosshair, not a pan, `in_2696`) */, () => (drawing ? (straight ? settings.view.leaveStraightPx : settings.view.drawClickMovePx) : settings.view.clickMovePx));
 
   function feed(e: RawInput): Intent[] {
     switch (e.kind) {
@@ -43,31 +51,50 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
         if (e.down && !game && !e.mods.ctrl && !e.mods.alt && /^[A-Za-z_=]$/.test(e.key) && opts.formula?.()) return [{ type: "typed", key: e.key, shift: e.mods.shift }]; // (a parameter's name for the number of a step, `history-parameters-cannot-drive-steps`)
         if (e.down && !game && !e.mods.ctrl && !e.mods.alt && /^[A-Za-z"]$/.test(e.key) && opts.typing?.()) return [{ type: "typed", key: e.key, shift: e.mods.shift }]; // (`1e1` and `10mm` typed for a size fired E, M and C: the figure was dropped and another extruded, `in_2689`, `precise-hotkeys-fire-inside-typed-number`)
         if (e.key === "Alt") { freed = e.down && game; return []; }
-        if (e.key === " ") {
-          if (e.down) { if (!space) spaceUsed = false; space = true; return []; }
-          space = false;
-          if (!spaceUsed) { if (game) { game = false; freed = false; gameDragged = false; fly.clear(); } else { game = true; flyAt = e.t; pend.x = pend.y = 0; } }
-          return [];
+        if (e.key === " ") { space = e.down; return []; } // (held, a drag pans, outside game mode; whether it begins or ends game mode is the platform's to say, below)
+        if (/^Arrow(Left|Right|Up|Down)$/.test(e.key)) {
+          if (!e.down) arrows.delete(e.key);
+          else if (!e.mods.ctrl && !e.mods.alt) {
+            if (!moving()) flyAt = e.t; // (from rest: time is counted from this press)
+            arrows.add(e.key);
+            if (game) return []; // (while flying the arrows look around and nothing else, `in_2698`; outside it the press is still told on below: the numbers of an operation, a menu and the ring are stepped by it)
+          }
         }
-        if (!game && e.down && /^[wasd]$/i.test(e.key) && !e.mods.ctrl && !e.mods.alt && !e.mods.shift) { game = true; flyAt = e.t; pend.x = pend.y = 0; fly.add(e.key.toLowerCase()); return []; } // (W A S D begin game mode as Space does, `in_469`, always, D included, `in_2639`)
-        if (game && /^[wasd]$/i.test(e.key) && !e.mods.ctrl && !e.mods.alt) { const k = e.key.toLowerCase(); if (e.down) fly.add(k); else fly.delete(k); return []; }
-        if (game && e.down && e.key === "Escape") { game = false; freed = false; gameDragged = false; fly.clear(); return []; }
+        // no letter begins game mode (`in_2696`, `in_2698`; it was `in_469`, `in_2639`): the flying keys move the view only while it is on. Shift held with one (a selection being added to) does not stop it flying, unless Shift with that key is another action's
+        if (game && !e.down && fly.delete(e.key.toLowerCase())) return [];
+        if (game && e.down) { const a = keyAction(e.key, e.mods, I.keys) ?? keyAction(e.key, { ...e.mods, shift: false }, I.keys); if (a && a in FLY) { fly.set(e.key.toLowerCase(), a); return []; } }
+        if (game && e.down && e.key === "Escape") return []; // (the key ends game mode, which the platform says next, and does nothing more)
         return e.down ? keyIntents(e, I) : [];
+      case "game": // (`dec_game_mode_hold_space`: Space held or let go, Space pressed, the View menu, Esc, a window that lost focus, a lost hold on the pointer)
+        if (e.on === game) return [];
+        if (!moving()) flyAt = e.t;
+        game = e.on; freed = false; gameDragged = false; fly.clear(); pend.x = pend.y = 0;
+        turn.h = turn.v = 0; // (an arrow still down turns the other way round from here, about the eye or about what is looked at: it comes up to speed again, it does not carry on)
+        return [];
       case "wheel": return scroll.wheel(e, e.mods.alt && !game); // (Alt (Option) held: two fingers pan every way)
       case "gesture": return scroll.gesture(e);
       case "leave": return [{ type: "hoverEnd" }];
       case "tick": {
         const out: Intent[] = [];
-        if (menuOn && game) { fly.clear(); vel.f = vel.r = 0; pend.x = pend.y = 0; return [...touch.tick(e.t), ...mouse.tick(e.t)]; } // (the view is fixed while the menu is open, `in_467`)
-        if (game || vel.f || vel.r) {
+        if (menuOn && game) { fly.clear(); vel.f = vel.r = 0; turn.h = turn.v = 0; pend.x = pend.y = 0; return [...touch.tick(e.t), ...mouse.tick(e.t)]; } // (the view is fixed while the menu is open, `in_467`)
+        if (moving()) {
           const dt = Math.min(0.1, Math.max(0, (e.t - flyAt) / 1000));
           flyAt = e.t;
           const k = ease(dt, settings.input.flyEaseSec);
-          vel.f += (((fly.has("w") ? 1 : 0) - (fly.has("s") ? 1 : 0)) - vel.f) * k;
-          vel.r += (((fly.has("d") ? 1 : 0) - (fly.has("a") ? 1 : 0)) - vel.r) * k;
+          const unit = (x: number): number => Math.max(-1, Math.min(1, x));
+          let [f, r] = [0, 0];
+          for (const a of fly.values()) { f += FLY[a]![0]; r += FLY[a]![1]; }
+          vel.f += (unit(f) - vel.f) * k;
+          vel.r += (unit(r) - vel.r) * k;
           if (Math.abs(vel.f) < 0.005) vel.f = 0;
           if (Math.abs(vel.r) < 0.005) vel.r = 0;
           if (vel.f || vel.r) out.push({ type: "walk", forward: vel.f, right: vel.r, dt });
+          // the arrow keys, eased the same way (`in_2697`: "the pan is really not smooth with arrow keys"; `in_2698`): what the view turns by is the speed times the time held, so a tap is still a small nudge
+          turn.h += ((arrows.has("ArrowRight") ? 1 : 0) - (arrows.has("ArrowLeft") ? 1 : 0) - turn.h) * k;
+          turn.v += ((arrows.has("ArrowUp") ? 1 : 0) - (arrows.has("ArrowDown") ? 1 : 0) - turn.v) * k;
+          if (Math.abs(turn.h) < 0.005) turn.h = 0;
+          if (Math.abs(turn.v) < 0.005) turn.v = 0;
+          if (turn.h || turn.v) out.push({ type: "turn", right: turn.h * I.arrowTurnRadPerSec * dt, up: turn.v * I.arrowTurnRadPerSec * dt, eye: game });
           const m = ease(dt, settings.input.flyLookSec);
           const [dx, dy] = [pend.x * m, pend.y * m];
           pend.x -= dx; pend.y -= dy;
@@ -78,7 +105,6 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
       }
       default: {
         if (e.device === "touch") return touch.pointer(e);
-        if (e.kind === "down" && space) spaceUsed = true;
         if (freed) { last = [e.x, e.y]; return mouse(e); } // (Alt: the pointer is free to use the bubbles and icons, `in_391`)
         if (e.kind === "down") buttons++; else if ((e.kind === "up" || e.kind === "cancel") && buttons > 0) buttons--;
         if (e.kind === "move" && game && e.dx !== undefined && menuOn) return [{ type: "menuTurn", dx: e.dx, dy: e.dy! }]; // (the mouse turns the menu's selection, not the view, `in_467`)

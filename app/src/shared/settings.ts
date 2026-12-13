@@ -31,6 +31,8 @@ export const settings = {
     flyLookScale: 0.25, // game mode: how much of the mouse's movement turns the view (`in_304`: less sensitive; `in_386`: less again)
     fineGain: 0.6, fineFadePx: 6, // the smallest mouse movements turn the view by this much of what they would, rising to all of it as the movement grows over about this many pixels (`in_420`)
     flySpeed: 0.45, // game mode: view distances per second at full speed
+    spaceFly: "hold" as "hold" | "toggle", // how Space begins and ends game mode (`dec_game_mode_hold_space`, `in_2696`, `in_2698`): "hold", it is on while Space is down and over when it is let go; "toggle", Space pressed and let go switches it on, and again off, as it was (`in_383`). A choice in Settings
+    arrowTurnRadPerSec: 1, // the arrow keys held: how fast the view turns at full speed, radians a second; they come up to it and back to rest over `flyEaseSec`, as the flying keys do, so a tap of about 80 ms is still the 0.08 rad nudge one press was (`in_2672`, `in_2697`, `in_2698`)
     trackpadPanScale: 1, // how much of a trackpad's two-finger scroll the view pans by: 1 follows the fingers, which is the default (`in_2691` question 29, `in_2689`, `laptop-trackpad-pan-under-a-third-of-finger-travel`; it was 0.3, `in_300`); less than 1 is less sensitive, a choice in Settings
     middleButton: "pan" as "pan" | "orbit", // what a drag with the middle button does (a choice in Settings, `in_2691` question 26, `sw-view-habits-do-nothing-or-something-else`): "orbit" is the way of SolidWorks and Fusion, where Ctrl or Shift with it pans
     wheelReversed: false, // a wheel notch forward zooms in; reversed, it zooms out, as in SolidWorks (a choice in Settings, `in_2691` question 26). A pinch is not turned round.
@@ -46,6 +48,7 @@ export const settings = {
       duplicate: ["mod+d"], selectAll: ["mod+a"], // (a copy beside the thing in one key, and every body selected: both were silent, `in_2691` question 17, `in_2689`, `print-direct-drag-habits-do-nothing`, `multi-bodies-list-no-multi-select`, `in_1950`)
       toolRect: ["r"], toolCircle: ["c"], toolLine: ["l"], extrude: ["e"], edge: ["f"], move: ["m"],
       ring: ["o"], lookX: ["x"], lookY: ["y"], lookZ: ["z"], // (the ring opens from the keyboard, and the world planes have their letters, `in_2672`)
+      flyForward: ["w"], flyBack: ["s"], flyLeft: ["a"], flyRight: ["d"], // (the keys that move the view in game mode, and only there: they begin nothing, and can be set in Settings as the others are, `dec_game_mode_hold_space`, `in_2698`)
       fitAll: ["home"], lookN: ["n"], // (zoom to fit by the Home key, with no button, and N looks at the selection, `in_2691` questions 25 and 26, `in_2689`, `f360-typed-size-off-screen-no-fit`, `onshape-shortcuts-silent-or-different`)
     } as Record<string, string[]>,
   },

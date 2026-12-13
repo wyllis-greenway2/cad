@@ -30,7 +30,19 @@ alternative_to:
 - How the menu in game mode (`dec_game_menu_in_space`, provisional) is to work while Space is held; it was not spoken of.
 - Option a of question 22 (Esc puts the camera back, Reset camera offered on an empty model) was not taken; whether Esc ends a toggled flight was not said.
 
-**Not built yet (2026-12-12): all of it.** As built, any of W A S D or Space begins game mode, it ends a moment after the last key is let go (`input.gameIdleMs`) or at Esc, and the arrow keys turn the view in steps.
+**Built (2026-12-13, `app/`; checked by reading and by the compile only, not yet tried in a browser):**
+- Points 1 and 4: `settings.input.spaceFly`, "hold" by default (the AI's choice of default, the record does not say which), "toggle" as it was; the choice is in Settings, Keyboard ("Space (game mode)"), kept as `cad.spaceFly`. Game mode is begun and ended in one place, `platform/dom-input.ts`, which holds the pointer and tells the recogniser by a `game` record (`shared/input.ts`), so the two cannot disagree.
+- Point 2: no letter begins game mode. The four flying keys are actions of the keymap (`flyForward`, `flyBack`, `flyLeft`, `flyRight`: W, S, A, D), listed under "Game mode" in Settings, Keyboard and set like the others; outside game mode they do nothing. A key that an action has is one action's only, as for every key: W set on a tool is taken from the flying.
+- Points 3 and 7: the arrow keys are read as held keys at each tick and eased over `settings.input.flyEaseSec` at `settings.input.arrowTurnRadPerSec` (1 radian a second, the AI's number: a tap of about 80 ms turns the 0.08 rad that one press did). In game mode they turn the eye in place (`Intent turn`, `doTurn` in `control/viewing.ts`) and step nothing; outside it they orbit as before, only when nothing has the arrows for itself (an operation, a tool, a list, the ring).
+- Point 6: Space begins no game mode while a number or a formula is being typed by the keys (the predicates the letters already used, `typingNumber`, `typingFormula`) or while a box of the page has the focus; it always ends one that is on. Flying ends when the window loses focus and when the hold on the pointer is lost. A key let go is seen wherever it is let go (in a box, under the Settings page or a question), so Space let go always ends a held flight.
+
+**Follows from holding, and is for the owner to see:** with "hold", Space and a drag no longer pans (`dec_interaction_spec`, "Space + drag pan"): Space down is game mode, and a press then is a click at the crosshair. The other ways to pan are as they were, and with "toggle" Space and a drag pans as before.
+
+**Not built:**
+- Nothing in the Learn guide: no lesson of it teaches W A S D, Space or the arrow keys, so there were no words to bring up to date; a lesson for flying was not asked for.
+- `docs/hardware-checklist.md` items 8 and 12 still describe the old keys (Space or W A S D beginning it; W A S D refused as bindings).
+- The tests of the old form (`app/test/fly.test.ts`, `gamemenu.test.ts`, one line of `preferences.test.ts`) are out of date and were not touched; no test of the new form was written.
+- Whether a letter typed while flying with a number already typed goes to the number or flies: as before, it flies (the letters go to the number only outside game mode).
 
 ## Rationale
 

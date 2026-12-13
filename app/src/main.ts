@@ -41,7 +41,7 @@ import { openBrowserStore } from "./platform/store.ts";
 import { createProjects, type SaveStatus } from "./platform/projects.ts";
 import { ghostsFromProject } from "./compiler/projectghosts.ts";
 import type { StandIn } from "./interaction/standin.ts";
-import { createState, reduce, advance, stopView, afterTakenBack, typingFormula, typingNumber } from "./interaction/controller.ts";
+import { createState, reduce, advance, stopView, afterTakenBack, typingFormula, typingNumber, arrowsTurnView } from "./interaction/controller.ts";
 import { frameOf } from "./interaction/frame.ts";
 import { requestOverlap } from "./interaction/overlap.ts";
 import { clearanceBetween } from "./interaction/clearance.ts";
@@ -187,6 +187,8 @@ if (Number.isFinite(savedPan) && savedPan > 0) settings.input.trackpadPanScale =
 const MIDDLE_KEY = "cad.middleButton", WHEEL_KEY = "cad.wheelReversed"; // (the middle button and the wheel's direction as other CAD programs have them, `in_2691` question 26)
 if (webStore.get(MIDDLE_KEY) === "orbit") settings.input.middleButton = "orbit";
 if (webStore.get(WHEEL_KEY) === "1") settings.input.wheelReversed = true;
+const SPACE_KEY = "cad.spaceFly"; // (game mode while Space is held, or switched by it: hold unless the person chose toggle, `dec_game_mode_hold_space`)
+if (webStore.get(SPACE_KEY) === "toggle") settings.input.spaceFly = "toggle";
 
 const HISTORY_KEY = "cad.keepHistory";
 let keepHistory = webStore.get(HISTORY_KEY) !== "0"; // (the log of what was done goes into a saved file unless the settings say not, `in_2204`)
@@ -197,7 +199,7 @@ settings.input.keys = keysFromText(webStore.get(KEYS_KEY), USUAL_KEYS);
 if (webStore.get(UNITS_KEY) === "in") units.system = "in";
 
 /** The settings page (`dec_settings_page`, `in_661`): each change is made and kept as it is made. */
-const settingsPage = createSettings(document.body, () => ({ units: units.system, outlines: settings.theme.outlines, snapSketch: settings.sketch.snapOn, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, keys: settings.input.keys, usualKeys: USUAL_KEYS, keepHistory }), (c: Change) => {
+const settingsPage = createSettings(document.body, () => ({ units: units.system, outlines: settings.theme.outlines, snapSketch: settings.sketch.snapOn, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys, usualKeys: USUAL_KEYS, keepHistory }), (c: Change) => {
   if (c.what === "units") { units.system = c.value; webStore.set(UNITS_KEY, c.value); }
   else if (c.what === "outlines") { settings.theme.outlines = c.value; webStore.set(OUTLINE_KEY, c.value ? "1" : "0"); view.rebuild(); }
   else if (c.what === "snapSketch") { settings.sketch.snapOn = c.value; webStore.set(SNAP_KEY, c.value ? "1" : "0"); }
@@ -206,6 +208,7 @@ const settingsPage = createSettings(document.body, () => ({ units: units.system,
   else if (c.what === "panScale") { settings.input.trackpadPanScale = c.value; webStore.set(PAN_KEY, String(c.value)); }
   else if (c.what === "middleButton") { settings.input.middleButton = c.value; webStore.set(MIDDLE_KEY, c.value); }
   else if (c.what === "wheelReversed") { settings.input.wheelReversed = c.value; webStore.set(WHEEL_KEY, c.value ? "1" : "0"); }
+  else if (c.what === "spaceFly") { settings.input.spaceFly = c.value; webStore.set(SPACE_KEY, c.value); }
   else { settings.input.keys = c.value; webStore.set(KEYS_KEY, keysToText(c.value, USUAL_KEYS)); }
   dirty = true;
 });
@@ -783,6 +786,7 @@ async function freezeRepeatFlow(f: NonNullable<AppState["freezeRepeat"]>): Promi
   dirty = true;
 }
 function dispatch(i: Intent, again = false) {
+  if (i.type === "turn" && !i.eye && (!state || ring.open || menu.open || !arrowsTurnView(state))) return; // (the arrow keys held outside game mode, `in_2697`: with a list, the ring, an operation or a tool that has the arrows for itself the view is not turned, and nothing else happens: a held arrow must not close the list it steps)
   if (!again) { logIntent(i); learn.tap(i); }
   if (i.type === "learnRestart") { learn.restart(); dirty = true; return; } // (the notice by the ⋯ button, `dec_learn_guide`)
   if (i.type === "runAction" && i.id === "snap:toggle") { settings.sketch.snapOn = !settings.sketch.snapOn; webStore.set(SNAP_KEY, settings.sketch.snapOn ? "1" : "0"); say(settings.sketch.snapOn ? "Sketch snapping is on" : "Sketch snapping is off"); return; } // (a key the person gives it in Settings; none at first, `in_2666`)
@@ -904,7 +908,7 @@ bus.on("input", (raw) => {
   // Esc ends the ring too: in game mode the key leaves the game and sends no intent of its own, so the ring would stay up (`in_542`)
   if (escRing && ring.open) { ring.hide(); dispatch({ type: "escape" }); }
 });
-const input = attachInput(host, bus, () => !!state && (typingFormula(state) || typingNumber(state))); // (the letters W A S D go to a number or a formula being typed: no game mode then, as in the recognizer)
+const input = attachInput(host, bus, () => !!state && (typingFormula(state) || typingNumber(state))); // (Space begins no game mode while a number or a formula is being typed, `dec_game_mode_hold_space` point 6)
 
 /** The kernel's answers are kept between sessions in a built app, or with `?cache=1` while developing (the stamp of the kernel is found when the app is built: a change made after the dev server started would not be seen, `dec_description_cache`). `?cache=0` turns it off. */
 let resultStore: ReturnType<typeof openResultStore<KernelResult>> = null;

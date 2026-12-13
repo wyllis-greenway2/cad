@@ -57,6 +57,16 @@ export function doSwivel(s: AppState, i: Extract<Intent, { type: "swivel" }>): A
   const k = settings.view.orbitRadPerPx;
   return { ...stop(s), cam: orbit(s.cam, -i.dx * k, i.dy * k, position(s.cam)), menu: null, orthoDebt: 0 };
 }
+/** An operation, a tool, a menu or a box that has the arrow keys for itself (they step its numbers or its rows): the view is not turned by them then, outside game mode (`in_2672`). */
+export const arrowsTurnView = (s: AppState): boolean => !s.op && !s.tool && !s.repeat && !s.cut && !s.picking && !s.awaiting && !s.fieldFocus && !s.menu && !s.motion && !s.preview && !s.similar;
+/**
+ * The arrow keys held (`dec_game_mode_hold_space`, `in_2697`, `in_2698`): in game mode the eye turns in place to look that way, as the mouse turns it there (the right arrow looks right, the up arrow up); outside it
+ * the view goes round what it looks at, the way one press of an arrow turned it (`in_2672`), when nothing is being made or typed.
+ */
+export function doTurn(s: AppState, i: Extract<Intent, { type: "turn" }>): AppState {
+  if (i.eye) return { ...stop(s), cam: orbit(s.cam, -i.right, -i.up, position(s.cam)), menu: null, orthoDebt: 0 };
+  return arrowsTurnView(s) ? { ...s, cam: orbit(s.cam, i.right, i.up, undefined), orthoDebt: 0 } : s;
+}
 export const doPan = (s: AppState, i: Extract<Intent, { type: "pan" }>, env: Env): AppState => ({ ...stop(s), cam: pan(s.cam, i.dx, i.dy, env.h), menu: null });
 
 export function doZoom(s: AppState, i: Extract<Intent, { type: "zoom" }>, env: Env): AppState {
