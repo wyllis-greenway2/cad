@@ -16,7 +16,7 @@ import type { AppState } from "../src/interaction/controller.ts";
 import { homeCamera } from "../src/interaction/camera.ts";
 import { drawRectangle, drawCircle, drawChain } from "../src/operation/build.ts";
 import type { Step } from "../src/operation/scene.ts";
-import { featureOf, whyNotFeature, placesOf, placePoint, placeOfPath, motionBetween, madeItsBody, FEATURE_WORDS } from "../src/operation/featurerepeat.ts";
+import { featureOf, whyNotFeature, placesOf, tooManyCopies, placePoint, placeOfPath, motionBetween, madeItsBody, FEATURE_WORDS } from "../src/operation/featurerepeat.ts";
 import { featureAsked, featureBox, repeatWhat, featureParam, featureSaid } from "../src/interaction/featurerepeat.ts";
 import { startOp } from "../src/interaction/operations.ts";
 import { BODY_OBJECT } from "../src/interaction/engine.ts";
@@ -241,7 +241,7 @@ test("[in_2704] what is selected says what is repeated: a face of the feature or
   assert.ok(!bodyRow.ok && /made the body itself: select the body to repeat it/.test(bodyRow.why));
   // the body, and a face the plate's own extrusion made: the body, with no choice to show
   const top = faceOf(s, "s_plate");
-  for (const sel of [[BODY_OBJECT], [top]]) { const r = startOp(sc, sel, "linear", null, { row: "s_hole" }); assert.ok(r.ok && !r.op.feat && !r.op.featNote, "the whole body, as before"); }
+  for (const sel of [[BODY_OBJECT], [top]]) { const r = startOp(sc, sel, "linear", null, { row: null }); assert.ok(r.ok && !r.op.feat && !r.op.featNote, "the whole body, as before"); }
   // not begun by hand as a Repeat (a quick copy, a paste, a step opened again): nothing changes
   const quiet = startOp(sc, [wall], "linear");
   assert.ok(!quiet.ok && /a hole is not one/.test(quiet.why), "the answer every other caller always got");
@@ -335,4 +335,101 @@ test("[in_2704] along a path: a face of the feature with the lines of the path r
   assert.equal(stepLabel(scene(done).steps.at(-1)!), "Path repeat of a feature");
   const asBody = pathRepeatCommand(picked, t.value, { ...v, what: "body" });
   assert.ok(asBody.ok && (asBody.value as { step: Step }).step.params.feature === undefined, "the whole body chosen: the path repeat of a body it always was");
+});
+
+// After review (`in_2705`): four defects a reviewer read out of the first build. Written to be run later; not run when written.
+
+test("[in_2705] the row of a hole that goes through, chosen in the History list as the page chooses it, is the feature whatever the row lit", () => {
+  const s = plate(5, 5); // (through: no floor, and its wall does not name its step to the row, so the row lights the circle it was drawn as or the body)
+  const chosen = reduce({ ...state(s), panel: "history" }, { type: "panelRow", id: "s_hole", act: "select" }, env);
+  assert.equal(chosen.stepSel, "s_hole", "the row is the chosen one");
+  const lit = chosen.session.click.selection as readonly Ref[];
+  for (const id of ["op:linear", "op:circular"] as const) {
+    const st = reduce(chosen, { type: "runAction", id }, env);
+    assert.deepEqual(st.repeat?.op.feat && { step: st.repeat.op.feat.step, on: st.repeat.op.feat.on }, { step: "s_hole", on: true }, `${id}: the feature, not what its row lit (${lit.join(", ") || "nothing"})`);
+    assert.equal(st.repeat?.op.target, "body");
+    assert.match(st.session.message ?? "", /Repeating the feature/, "and it is said");
+    assert.deepEqual(optionsOf(st).filter((o) => o.group === FEATURE_WORDS.group).map((o) => o.on), [true, false], "with the whole body beside it on the bar");
+  }
+  const mir = reduce(chosen, { type: "begin", name: "mirror" } as never, env);
+  assert.ok(mir.op?.kind === "mirror" && mir.op.feat?.on && mir.op.feat.step === "s_hole", "Mirror the same");
+  // whatever the row lit: the circle it was drawn as, or the body
+  const sc = scene(s);
+  for (const sel of [stepOf(s, "s_hole").parts as Ref[], [BODY_OBJECT]]) {
+    const r = startOp(sc, sel, "linear", null, { row: "s_hole" });
+    assert.ok(r.ok && r.op.feat?.on && r.op.feat.step === "s_hole" && r.op.target === "body", "the row says it");
+    const found = featureAsked(sc, sel.map((q) => sc.parts[q]!), { row: "s_hole" });
+    assert.ok(found?.kind === "feature" && found.byRow === true);
+  }
+  // a row that is no feature leaves what it lit to be read as any selection is: the plate's row lights the body, and the body is repeated
+  const plateRow = startOp(sc, [BODY_OBJECT], "linear", null, { row: "s_plate" });
+  assert.ok(plateRow.ok && !plateRow.op.feat, "the body, as before");
+  // something else selected afterwards: the row is no longer the chosen one, and the circle is a drawn figure again
+  const drawn = startOp(sc, stepOf(s, "s_hole").parts as Ref[], "linear", null, { row: null });
+  assert.ok(drawn.ok && !drawn.op.feat && drawn.op.target === "plane", "the circle selected by hand is repeated in its sketch, as it was");
+});
+
+test("[in_2705] Mirror with one flat face of a feature selected keeps its meaning: the whole body mirrored in that face, with the feature offered beside it, and the plane comes back to the face", () => {
+  const s = plate(5, 3);
+  const sc = scene(s);
+  const floor = faceOf(s, "s_hole"); // (the floor of the pocket, at z = 3)
+  const r = startOp(sc, [floor], "mirror", { normal: 2, right: 0 }, { row: null });
+  assert.ok(r.ok);
+  if (!r.ok) return;
+  assert.deepEqual(r.op.feat && { step: r.op.feat.step, on: r.op.feat.on }, { step: "s_hole", on: false }, "the whole body first, the feature offered");
+  const before = startOp(sc, [floor], "mirror", { normal: 2, right: 0 }); // (as every mirror with a flat face selected began before a feature could be mirrored)
+  assert.ok(before.ok);
+  if (!before.ok) return;
+  const pl = mirrorPlane(r.op)!, was = mirrorPlane(before.op)!;
+  close([...pl.p, ...pl.n], [...was.p, ...was.n], "the plane is where it always was: on the face selected");
+  assert.equal(r.op.mirrorAxis, 2, "across the face (its normal is Z)");
+  assert.ok(Math.abs(Math.abs(pl.p[2]) - 3) < 1e-6, "at the pocket's floor"); // (the sign of z is the way a positive depth goes from the XY plane)
+  assert.equal((mirrorCommand(sc, r.op) as { step: Step }).step.params.feature, undefined, "applied as it begins: the mirror of the body it always was");
+  assert.match(featureSaid(sc, r.op)!, /Mirroring the whole body in the face selected\. "This feature" on the bar mirrors only/);
+  const feat = repeatWhat(sc, r.op, true);
+  assert.ok(feat.feat?.on);
+  assert.equal((mirrorCommand(sc, feat) as { step: Step }).step.params.feature, "s_hole");
+  const back = repeatWhat(sc, feat, false), again = mirrorPlane(back)!;
+  close([...again.p, ...again.n], [...was.p, ...was.n], "The whole body pressed again: the plane is back on the face");
+  // the round wall, and the row, say which feature and not where the plane is: the feature first, as before
+  const wall = startOp(sc, [faceOf(s, "s_hole", true)], "mirror", { normal: 2, right: 0 }, { row: null });
+  assert.ok(wall.ok && wall.op.feat?.on && !wall.op.feat.plane);
+  const row = startOp(sc, [floor], "mirror", { normal: 2, right: 0 }, { row: "s_hole" });
+  assert.ok(row.ok && row.op.feat?.on && !row.op.feat.plane, "its row chosen (which lit the floor): the feature");
+});
+
+test("[in_2705] switching an open repeat between Line and Round keeps what is repeated, also when the other kind was set aside before the choice was changed", () => {
+  const s = plate(5, 3);
+  let st = reduce(state(s, [faceOf(s, "s_hole", true)]), { type: "runAction", id: "op:linear" }, env);
+  assert.ok(st.repeat?.op.feat?.on && st.repeat.op.kind === "linear");
+  st = reduce(st, { type: "runAction", id: "op:circular" }, env);
+  assert.ok(st.repeat?.op.kind === "circular" && st.repeat.op.feat?.on, "Round, of the feature still");
+  st = reduce(st, { type: "repeatWhat", feature: false }, env);
+  assert.equal(st.repeat?.op.feat?.on, false);
+  st = reduce(st, { type: "runAction", id: "op:linear" }, env); // (Line was set aside while it was of the feature)
+  assert.ok(st.repeat?.op.kind === "linear");
+  assert.equal(st.repeat?.op.feat?.on, false, "back in Line: still the whole body");
+  assert.match(st.session.message ?? "", /Repeating the whole body/, "and it is said");
+  st = reduce(st, { type: "repeatWhat", feature: true }, env);
+  st = reduce(st, { type: "runAction", id: "op:circular" }, env);
+  assert.equal(st.repeat?.op.feat?.on, true, "and the other way");
+  assert.match(st.session.message ?? "", /Repeating the feature/);
+});
+
+test("[in_2705] a repeat of a feature that asks for more than 200 copies says so, as a repeat of a body does, and makes nothing without a word no more", () => {
+  assert.ok(tooManyCopies({ mode: "linear", nx: 201, dx: 1, ny: 1, dy: 0, nz: 1, dz: 0 }));
+  assert.ok(tooManyCopies({ mode: "linear", nx: 15, dx: 1, ny: 14, dy: 1, nz: 1, dz: 0 }), "210 in a grid");
+  assert.ok(!tooManyCopies({ mode: "linear", nx: 200, dx: 1, ny: 1, dy: 0, nz: 1, dz: 0 }));
+  assert.ok(tooManyCopies({ mode: "circular", count: 201, angle: 360, axis: 2, px: 0, py: 0, pz: 0 }));
+  assert.ok(!tooManyCopies({ mode: "circular", count: 200, angle: 360, axis: 2, px: 0, py: 0, pz: 0 }));
+  assert.ok(!tooManyCopies({ mode: "mirror", nx: 1, ny: 0, nz: 0, px: 30, py: 0, pz: 0 }), "a mirror's nx is its normal, not a count");
+  const base = plate(5, 3);
+  for (const params of [{ mode: "linear", feature: "s_hole", nx: 201, dx: 0.1, ny: 1, dy: 0, nz: 1, dz: 0 }, { mode: "circular", feature: "s_hole", count: 201, angle: 360, axis: 2, px: 30, py: 10, pz: 0 }] as Step["params"][]) {
+    const sc = scene(base);
+    const g = buildGraph({ ...sc, steps: [...sc.steps, { id: "s_rep", type: "pattern", parts: [BODY_OBJECT], params }] });
+    assert.match(g.errors.s_rep ?? "", /more than 200 copies/, `${String(params.mode)}: said on the step, so its row is red`);
+  }
+  const one = scene(base);
+  const g1 = buildGraph({ ...one, steps: [...one.steps, { id: "s_rep", type: "pattern", parts: [BODY_OBJECT], params: { mode: "linear", feature: "s_hole", nx: 1, dx: 10, ny: 1, dy: 0, nz: 1, dz: 0 } }] });
+  assert.equal(g1.errors.s_rep, undefined, "one of it is no error: the feature itself and no copy");
 });

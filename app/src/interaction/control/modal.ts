@@ -73,7 +73,7 @@ import { loftStartTyped } from "../loft.ts";
 import { frameAngles, frameOfAngles } from "../entry.ts";
 import { typedNumber, typingText, appendTyped, roundedText } from "../../shared/numbers.ts";
 import { typedLength, appendLength, withoutUnit, lengthIn, units, lengthText, lengthSetText, lengthSetWithUnit, unitName } from "../../shared/units.ts";
-import { featureSaid, featOfStep } from "../featurerepeat.ts";
+import { featureSaid, featOfStep, repeatWhat } from "../featurerepeat.ts";
 import { pivotCommands, patternCommand, patternValues, liveRepeat, repeatApply, repeatCancel, advanceHelp } from "../pattern.ts";
 import type { Repeat } from "../pattern.ts";
 import type { Op } from "../operations.ts";
@@ -1779,8 +1779,9 @@ function doRepeatSwitch(s: AppState, to: "linear" | "circular"): AppState {
   if (!op) {
     const st = startOp(sc, left.target === "plane" ? left.parts : selectionOf(s.session), to, viewAxes(s.cam), left.feat ? { row: left.feat.step } : null);
     if (!st.ok) return { ...s, session: { ...s.session, message: st.why } };
-    op = left.feat && st.op.feat ? { ...st.op, feat: { ...st.op.feat, on: left.feat.on } } : st.op; // (the other kind of repeat is of the same thing: this feature, or the whole body)
+    op = st.op;
   }
+  if (left.feat && op.feat) op = repeatWhat(sc, op, left.feat.on); // (the other kind of repeat is of the same thing, this feature or the whole body, also when it was set aside before the choice was changed)
   let session = s.session;
   if (r.pivot) session = run(session, { type: "deleteParts", refs: [r.pivot.centre, r.pivot.point, r.pivot.line].filter((x) => x in sceneOf(session).parts) });
   let pivot = null;
@@ -1791,7 +1792,7 @@ function doRepeatSwitch(s: AppState, to: "linear" | "circular"): AppState {
     session = next;
     pivot = made.parts;
   }
-  return { ...s, session: { ...session, message: null }, handleSel: null, repeat: { op, pivot, chosen: null, help: null, stash } };
+  return { ...s, session: { ...session, message: featureSaid(sc, op) /* (which of the two the other kind repeats is said again; nothing for a repeat with no feature to offer) */ }, handleSel: null, repeat: { op, pivot, chosen: null, help: null, stash } };
 }
 /** Reopen the repeat of the body that is a step of the history (from its row in the History list). */
 function doRepeatEditStep(s: AppState, id: string): AppState {

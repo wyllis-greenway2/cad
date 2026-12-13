@@ -8,7 +8,7 @@ import { about, aboutDir, then } from "../math/rotation.ts";
 import type { Mat3 } from "../math/rotation.ts";
 import type { Scene, Step } from "./scene.ts";
 import { isSuppressed } from "./scene.ts";
-import { placements } from "./repeat.ts";
+import { placements, MOST } from "./repeat.ts";
 import type { Rigid } from "./frames.ts";
 import { NONE, compose, motionOf } from "./frames.ts";
 
@@ -85,6 +85,16 @@ export function placesOf(p: Step["params"]): Place[] {
   const six = p.mode === "circular" ? ["count", "angle", "axis", "px", "py", "pz"].map(num) : ["nx", "dx", "ny", "dy", "nz", "dz"].map(num);
   const list = placements(p.mode === "circular" ? "circular" : "linear", [...six, ...frame]); // (`placements` reads the mover's axes after the six numbers)
   return list.map((c) => (c.turn ? turned(c.turn.dir ? aboutDir(unit(c.turn.dir) ?? [0, 0, 1], c.turn.angle) : about(c.turn.axis, c.turn.angle), c.turn.pivot) : { turn: IDENT, shift: c.move, flip: false }));
+}
+
+/**
+ * Does a linear or circular repeat step ask for more copies than a repeat makes (the original counted, as the kernel counts a body's)? `placements` answers too many with none, which reads as "one of it":
+ * the compiler asks this first, so a repeat of a feature says "that is more than 200 copies" as a repeat of a body does.
+ */
+export function tooManyCopies(p: Step["params"]): boolean {
+  const n = (k: string): number => { const v = Math.round(Number(p[k] ?? 0)); return Number.isFinite(v) ? Math.max(1, v) : Infinity; };
+  if (p.mode === "mirror" || p.mode === "path") return false;
+  return (p.mode === "circular" ? n("count") : n("nx") * n("ny") * n("nz")) > MOST;
 }
 
 /** A rigid motion (no scale) first, then a place. */

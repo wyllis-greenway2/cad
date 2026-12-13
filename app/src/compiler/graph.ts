@@ -20,7 +20,7 @@ import { bodyPlaces } from "../operation/pathmaps.ts";
 import { PATH_NUMBERS } from "../operation/pathrepeat.ts";
 import { NONE, applyPoint, applyDir, inverse, laterMotion } from "../operation/frames.ts";
 import type { Rigid } from "../operation/frames.ts";
-import { featureOf, whyNotFeature, placesOf, placeOfPath, placePoint, placeDir, afterMotion, motionBetween } from "../operation/featurerepeat.ts";
+import { featureOf, whyNotFeature, placesOf, tooManyCopies, placeOfPath, placePoint, placeDir, afterMotion, motionBetween } from "../operation/featurerepeat.ts";
 import type { Place } from "../operation/featurerepeat.ts";
 export { loopOf };
 
@@ -570,7 +570,8 @@ export function buildGraph(scene: Scene): GraphResult {
             const found = bodyPlaces(scene, { path: String(p.path ?? "").split(",").filter(Boolean) as Ref[], params: Array.from({ length: PATH_NUMBERS }, (_, i) => Number(p[`pr${i}`] ?? 0)) });
             if (!found.ok) { errors[st.id] = found.error; break; }
             places = found.value.places.map(placeOfPath);
-          } else places = placesOf(p);
+          } else if (tooManyCopies(p)) { errors[st.id] = "that is more than 200 copies"; break; } // (asked first: too many places come back as none, which would read as one of it and make nothing without a word)
+          else places = placesOf(p);
           if (places.length + 1 > 200) { errors[st.id] = "that is more than 200 copies"; break; }
           if (!places.length) break; // (one of it: the feature itself, and no copy to make)
           // (the feature is copied from where it stands when the repeat is made: the moves and turns of its body between the two steps carry its tool first)

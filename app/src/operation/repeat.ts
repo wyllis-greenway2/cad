@@ -19,7 +19,7 @@ import { mirroredExact } from "./exactside.ts";
 export interface PatternRecord { id: string; kind: "linear" | "circular" | "mirror" | "path"; parts: Ref[]; plane: Ref; params: number[]; /** a path repeat: the lines and arcs the copies follow (`pathmaps.ts`), whose rules are `params` (`pathrepeat.ts`) */ path?: Ref[] }
 
 export const patternsOf = (s: Scene): readonly PatternRecord[] => s.patterns ?? [];
-const MOST = 200;
+export const MOST = 200;
 
 export interface Placement { move: Vec3; turn: { axis: 0 | 1 | 2; angle: number; pivot: Vec3; /** the axis as a direction, when the mover is turned (`in_440`) */ dir?: Vec3 } | null }
 /** The copies of a repeat as the places they go to: how far each is moved, or turned about the axis through the point (the original, the first, is not in the list). Too many copies make none. */

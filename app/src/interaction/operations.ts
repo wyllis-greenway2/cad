@@ -96,7 +96,7 @@ export interface Op {
   /** a repeat reopened: the record (a repeat of a drawn figure) or the step (a repeat of the body) whose numbers it sets again (`in_257`) */
   editPattern?: string;
   /** a repeat or a mirror begun on a feature (`dec_feature_feature_repeat`, `in_2704`): the feature's step, whether it (`on`) or the whole body is repeated (the bar's switch), and the room the feature takes (where the arrows start) */
-  feat?: { step: string; on: boolean; box: { lo: Vec3; hi: Vec3 } | null };
+  feat?: { step: string; on: boolean; box: { lo: Vec3; hi: Vec3 } | null; /** a mirror begun with one flat face selected: that face, the plane the whole body is mirrored in (as it was before a feature could be) */ plane?: { p: Vec3; n: Vec3 } | null };
   /** a repeat begun on a face whose feature cannot be repeated on its own: the sentence that says so and that the whole body is repeated (said once, as it begins) */
   featNote?: string;
   /** a move of the whole body by a vector, from dragging the body free (`in_291`): one step that moves it all the way; the arrows' single axis is not used */
@@ -440,15 +440,18 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
   }
   if (kind === "mirror") {
     // a drawn figure or a body copied as its reflection in a plane (`in_433`); with a body, a flat face selected too is the plane
-    const drawn = drawnFigure(scene, parts);
+    // one feature is mirrored on its body when a face of it, or its row in the History list, is what is selected (`dec_feature_feature_repeat`, `in_2704`); the bar then offers the whole body beside it
+    const asked = feature ? featureAsked(scene, parts, feature) : null;
+    if (asked?.kind === "refused") return { ok: false, why: asked.why };
+    const one1 = asked?.kind === "feature" ? asked : null;
+    const drawn = one1 ? [] : drawnFigure(scene, parts); // (a row of the History list that is a feature may have lit the figure it was drawn as: the feature is meant)
     const figure: Ref[] | null = drawn.length ? drawn : null;
     const planes = new Set(drawn.map((r) => scene.parts[r]?.plane).filter(Boolean));
     if (planes.size > 1) return { ok: false, why: "select things that lie on one plane" };
-    // one feature is mirrored on its body when a face of it, or its row in the History list, is what is selected (`dec_feature_feature_repeat`, `in_2704`); the bar then offers the whole body beside it
-    const asked = feature && !figure ? featureAsked(scene, parts, feature) : null;
-    if (asked?.kind === "refused") return { ok: false, why: asked.why };
-    const one1 = asked?.kind === "feature" ? asked : null;
-    const faceParts = figure || one1 ? [] : parts.filter((p) => p.kind === "plane" && p.origin === "body"); // (a face of the feature says which feature, not where the plane is)
+    // One flat face selected by hand was always the plane the body is mirrored in, and still is when it is a face of a feature: the mirror then begins as it did, of the whole body in that face, and the
+    // bar offers the feature beside it. Any other face of a feature (a round wall, several faces) and its row say which feature, not where the plane is.
+    const flatOne = !!one1 && !one1.byRow && parts.length === 1 && parts[0]!.kind === "plane" && !(parts[0]!.curved || parts[0]!.round);
+    const faceParts = figure || (one1 && !flatOne) ? [] : parts.filter((p) => p.kind === "plane" && p.origin === "body");
     const face = faceParts.length === 1 ? surfaceAxes(scene, faceParts[0]) : null;
     const bodyPart = figure ? undefined : parts.find((p) => p.kind === "body" || p.origin === "body");
     const body = one1 ? one1.body : bodyPart ? objectOf(scene, bodyPart.ref) : null;
@@ -473,6 +476,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     const flat = !!figure;
     const axis = flat && box.hi[st0.axis]! - box.lo[st0.axis]! < 1e-6 ? ([0, 1, 2].find((i) => box!.hi[i]! - box!.lo[i]! > 1e-6) as 0 | 1 | 2 | undefined) ?? st0.axis : st0.axis; // (across a flat figure's own plane the copy would lie on it)
     const mirror: Op = { ...base, parts: targetParts, target: figure ? "plane" : "body", plane: [...planes][0] ?? null, mirrorBox: box, mirrorAt: st0.at, mirrorAxis: axis, mirrorFlat: flat, ...(asked?.kind === "body" ? { featNote: asked.note } : {}) };
+    if (one1 && flatOne && facePlane) return { ok: true, op: { ...mirror, feat: { step: one1.step, on: false, box: one1.box, plane: facePlane } } };
     return { ok: true, op: one1 ? mirrorFor(scene, { ...mirror, feat: { step: one1.step, on: false, box: one1.box } }, true) : mirror };
   }
   if (kind === "loft") {
@@ -662,7 +666,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     return { ok: true, op: { ...r.op, patStart: start, pat: start.map(() => "") } };
   }
   // one feature is repeated on its body when a face of it, or its row in the History list, is what is selected (`dec_feature_feature_repeat`, `in_2704` F8); the bar then offers the whole body beside it
-  const asked = feature && (kind === "linear" || kind === "circular") && !drawnFigure(scene, parts).length ? featureAsked(scene, parts, feature) : null;
+  const asked = feature && (kind === "linear" || kind === "circular") ? featureAsked(scene, parts, feature) : null; // (a drawn figure selected is no feature, unless it is only what the feature's row in the History list lit)
   if (asked?.kind === "refused") return { ok: false, why: asked.why };
   if ((kind === "linear" || kind === "circular") && asked?.kind !== "feature" && parts.length && parts.every((p) => p.kind === "plane" && p.origin === "body" && !!(p.curved || p.round))) {
     // (the outside of a pin or a boss is no hole: it was answered with the sentence about holes and the Fastener tool, `in_2689`, `multi-copy-with-face-selected-says-hole`, `f360-no-feature-pattern-mirror`)
@@ -672,11 +676,11 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
   } // (a hole wall selected: the whole body used to be repeated without a word, `gaps-09`, `in_2684`)
   if (kind === "linear" || kind === "circular") {
     // what is selected is repeated: a drawn figure (its parts and the plane's), else a feature of the body (above), else the body; the numbers start as a first try and the result shows at once
-    const drawn = drawnFigure(scene, parts);
+    const one1 = asked?.kind === "feature" ? asked : null;
+    const drawn = one1 ? [] : drawnFigure(scene, parts);
     const figure: Ref[] | null = drawn.length ? drawn : null;
     const planes = new Set(drawn.map((r) => scene.parts[r]?.plane).filter(Boolean));
     if (planes.size > 1) return { ok: false, why: "select things that lie on one plane" };
-    const one1 = asked?.kind === "feature" ? asked : null;
     const bodyPart = figure ? undefined : parts.find((p) => p.kind === "body" || p.origin === "body");
     const st = patternStart(scene, kind, figure, view, one1 ? one1.body : bodyPart ? objectOf(scene, bodyPart.ref) : null, one1?.box ?? null); // (the body that is selected, or the one a selected face is in; a feature's numbers start from the room the feature takes)
     if (!st) return { ok: false, why: "select the body or something drawn first" };
