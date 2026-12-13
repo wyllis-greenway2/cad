@@ -79,7 +79,7 @@ import { BODY_OBJECT } from "../engine.ts";
 import { setLineLength } from "../lengths.ts";
 import { withSession, animateTo, planeView } from "./state.ts";
 import { turnToPlane, onSectionSketchPlane, sectionToSketchOn } from "./section.ts";
-import { doSimilar, doSameSurface, doSelectAll, doSelectBodies, doGroup, doUngroup, doCutBegin, doCombine, startSubtract, advanceSubtract, startAlign, applyCut } from "./select.ts";
+import { doSimilar, doSameSurface, doSelectAll, doSelectBodies, doGroup, doUngroup, doCutBegin, doCombine, startSubtract, advanceSubtract, startAlign, applyCut, reopenBoolean } from "./select.ts";
 import { groupsOf, membersOf } from "../../operation/groups.ts";
 
 /** The sketch group (`in_229`): the tools that draw on a plane, and the operations that work in one. Every member follows the group's rules below, so a new tool is added here (the records name every kind, so the compiler asks which group it is in) and gets them all. */
@@ -1621,6 +1621,10 @@ export function doStepPencil(s: AppState, id: string | null, now = 0): AppState 
   if (kind === "revolve") { // a revolve: back as the revolve operation on its figure, with its angle, spiral and line (`in_2139`)
     const op = reopenRevolve(gone.session, id, s.cam);
     if (op) return { ...chosen, op, stepEdit: null, stepBack: gone.session.history.cursor < gone.session.history.commands.length };
+  }
+  if (kind === "combine") { // a Subtract or an Intersect: back with its plus and minus bubbles on the bodies, as it was left (`in_2705`, `dec_boolean_cut`)
+    const asked = reopenBoolean(chosen, id);
+    if (asked) return { ...asked, stepBack: gone.session.history.cursor < gone.session.history.commands.length };
   }
   if (editor === "numbers") return { ...chosen, stepEdit: id };
   if (kind === "edgeMod") { // a fillet or chamfer: back as the operation it was made by, in the state it was left in (`in_2139`)

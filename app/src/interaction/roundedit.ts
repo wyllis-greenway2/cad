@@ -14,6 +14,8 @@ import { figuresOf } from "../operation/scene.ts";
 import { apply } from "../operation/commands.ts";
 import type { Figure } from "../operation/scene.ts";
 import { mirrorCentre } from "./mirror.ts";
+import { reopenBooleanStep } from "./cut.ts";
+import type { CutState } from "./cut.ts";
 import { loftGapNumbers } from "./loft.ts";
 
 /** The cursor of the history just before the command that makes a step (what it is made from is there, the step is not), or -1. */
@@ -257,4 +259,12 @@ export function reopenMirror(session: Session, id: string, cam: Camera): Op | nu
   const n = normalize(n0), u = normalize(cross(Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], n));
   const c = mirrorCentre(r.op);
   return { ...r.op, auto: false, stepOpen: id, pivot: p, frame: [n, u, cross(n, u)], mirrorAxis: 0, mirrorAt: [c[0], c[1], c[2]] };
+}
+
+/** A Subtract or Intersect step as its bubbles had it (`in_2705`, `dec_boolean_cut`): the bodies it works on, which of them it keeps, and where each stood just before the step (one it used up is not in the model after it). */
+export function reopenBooleanCut(session: Session, id: string): CutState | null {
+  const st = sceneOf(session).steps.find((x) => x.id === id);
+  if (!st || st.type !== "combine") return null;
+  const at = cursorBefore(session, id);
+  return at < 0 ? null : reopenBooleanStep(sceneOf(goToCursor(session, at)), st);
 }

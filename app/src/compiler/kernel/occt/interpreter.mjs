@@ -1835,6 +1835,17 @@ const OPS = {
     const toolNames = op.mode === "subtract" ? op.bodies.slice(nt) : op.bodies.slice(1);
     const drop = new Set(op.drop ?? []); // (tools that were kept but have been deleted since: the cut they made stays, they do not, `in_436`)
     const kept = op.keep && op.mode !== "add" ? tools.filter((_, i) => !drop.has(toolNames[i])).map((o) => o.clone()) : []; // (a boolean uses up what it is given: the tools that stay are copied first)
+    // the bodies the user chose to keep, one by one (`in_2705`, `dec_boolean_cut`: `op.kept`, their names): of a subtraction its cutters, of an intersection any of its bodies, the first too. Each is copied before
+    // the boolean uses it up, stands beside the result, and keeps its own name: the copy is told to `trackBodies` (`pins`), since the result may hold that body's marker as well (a pin through the middle of a block).
+    const names = op.kept?.length && !op.keep ? op.kept : [];
+    const asked = op.mode === "subtract" ? tools.map((o, i) => ({ o, id: toolNames[i] })) : op.mode === "intersect" ? found.picked.map((o, i) => ({ o, id: op.bodies[i] })) : [];
+    const chosen = asked.filter((x) => names.includes(x.id) && !drop.has(x.id)).map((x) => ({ id: x.id, shape: x.o.clone() }));
+    const pins = chosen.map((x) => ({ id: x.id, key: solidKey(x.shape) }));
+    // what an intersection leaves takes the name of the first body that is used up; with every body kept it is a new body, named by the step. The names of the other bodies it used up go with them, and so does the
+    // name of a body that was kept and deleted since (`drop`): what is left is not renamed by a deletion.
+    const stays = op.mode === "intersect" && names.length ? op.bodies.find((id) => !names.includes(id)) ?? null : op.bodies[0];
+    const used = op.mode === "intersect" && names.length ? op.bodies.filter((id) => id !== stays && !chosen.some((x) => x.id === id)) : [];
+    const told = { ...(stays ? { first: stays } : {}), ...(pins.length ? { pins } : {}), ...(used.length ? { used } : {}) };
     let made = first;
     if (op.mode === "subtract") {
       const cutters = tools.map((o) => o.clone());
@@ -1845,13 +1856,13 @@ const OPS = {
       }
       const lumps = done.flatMap((d) => lumpsOf(d));
       if (!lumps.length) throw new Error("nothing would be left of the body");
-      return { kind: "solid", shape: makeCompound([...found.rest, ...lumps, ...kept]), first: op.bodies[0] };
+      return { kind: "solid", shape: makeCompound([...found.rest, ...lumps, ...kept, ...chosen.map((x) => x.shape)]), ...told };
     }
     for (const o of others) made = op.mode === "intersect" ? made.intersect(o) : made.fuse(o, op.glue && op.mode === "add" ? { optimisation: "commonFace" } : {});
     const parts = lumpsOf(made);
     if (!parts.length) throw new Error(op.mode === "intersect" ? "those bodies have nothing in common" : "nothing would be left of the body");
     if (op.mode === "add" && parts.length > 1) throw new Error("those bodies do not touch or overlap, so they cannot become one body");
-    return { kind: "solid", shape: makeCompound([...found.rest, ...parts, ...kept]), first: op.bodies[0] };
+    return { kind: "solid", shape: makeCompound([...found.rest, ...parts, ...kept, ...chosen.map((x) => x.shape)]), ...told };
   },
 
   /**
@@ -3535,7 +3546,8 @@ export function compile(graph, quick = false) {
         if (value.gone) prev = prev.filter((m) => m.id !== value.gone); // (the body this step cut away whole: its name goes with it, `in_2689`)
         if (value.first) prev = [...prev.filter((m) => m.id === value.first), ...prev.filter((m) => m.id !== value.first)]; // (the body that stays keeps its name when bodies are combined)
         const tM = performance.now();
-        value.markers = trackBodies(prev, value.shape, op.id);
+        if (value.used) prev = prev.filter((m) => !value.used.includes(m.id)); // (the bodies an intersection used up while others were kept: their names go with them, `in_2705`)
+        value.markers = trackBodies(prev, value.shape, op.id, value.pins);
         markMs = performance.now() - tM;
         if (graph.names) { const named = nameFaces(extras.length ? [...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])] : from?.faceNames, value.tf, value.shape, op.id, (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") && ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : op.type === "edgeMod" ? edgeRoles(op, from?.edgeNames) : null, value.pulled); value.faceNames = named.faces; Object.defineProperty(value, "edgeNames", { get: () => named.edges, enumerable: true, configurable: true }); } // (the names of the flat faces, carried from the body it was made from)
       }

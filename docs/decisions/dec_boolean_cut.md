@@ -31,7 +31,7 @@ The human: "can we just seperate out into three types, boolean, add, subtract, a
 
 A part a parts combine made (`x_s_198.1`) has no step of its own, so Delete did nothing: the step now records the numbers of the parts deleted (`skip`) and the kernel leaves them out of the result.
 
-## The Boolean tools ask what to keep, by plus and minus bubbles on the bodies (`in_2703`, `in_2704`, `in_2705`; approved, not built when this was recorded)
+## The Boolean tools ask what to keep, by plus and minus bubbles on the bodies (`in_2703`, `in_2704`, `in_2705`; built, see the section after this one)
 The walkthrough of `in_2689` found that Subtract uses up its cutter with no way on Subtract to keep it, and the AI proposed a "Keep the cutting bodies" switch, and separately a notice when bodies overlap (items F6, sections 14 and 15 of `docs/reviews/migrant_walkthrough_2026-12-12_features.md`). The owner answered with the plus and minus that Parts already has. `in_2703`: "Dont we already have subtract that keeps its cutter? the intersect options just let the user click plus or minus bubbles to say what they want to keep. I think a notice on overlap would be annoying, how would you make it not annoying?" `in_2704`: "F6, when boolean operations happen we can just ask the user what they want to keep with plus or minus symbols in the bodies. That basically solves everything right?"
 
 **Approved in principle (`in_2704`):** when a Boolean operation is made, the user is asked what to keep by plus and minus symbols on the bodies, and no separate "keep the cutter" switch is added.
@@ -45,6 +45,29 @@ The walkthrough of `in_2689` found that Subtract uses up its cutter with no way 
 
 This changes "the first body chosen is the one that stays; the others are used up" above for Subtract and Intersect: used up is where the bubble starts, no longer the only outcome. What tells the three tools from Parts stays what it was: their bubbles stand on whole bodies, Parts' on the parts the bodies make together.
 
-**Not said, left to the build and to be marked there as the AI's:** how a kept body is written in the step (the plain combine step has `keep` already); what Intersect keeps of a body whose bubble is plus (the whole body beside the overlap is the plain reading).
+**Not said, left to the build:** how a kept body is written in the step, and what Intersect keeps of a body whose bubble is plus. Both are answered in the next section and marked there as the AI's.
 
 **The overlap notice is dismissed:** the owner found it annoying, and its entry (`dec_feature_overlap_notice`, a provisional proposal of the AI) is deleted. No check or notice of overlapping bodies is built.
+
+## Built: plus and minus bubbles on Subtract and Intersect (`in_2705`; checked by reading and `npm run typecheck` only, nothing run or seen in a page)
+**What is built (`app/`):**
+- **Intersect** no longer makes its step at once. It shows a bubble on every body it works on (the bodies selected, or every body of the model when fewer than two are selected, as before), each a minus. Enter, the check, a right click or a tap in free space makes it; Esc, or choosing something else, gives it up. With every bubble left at minus the step and the result are what they always were. The result is shown while the bubbles are set, as for Parts.
+- **Subtract** keeps its two prompts and its two Enters. While the cutters are clicked (the second prompt) each cutter clicked has a bubble, a minus; the bodies to cut have none. Enter makes it. There is no third stage.
+- **A click on a bubble** turns it to plus: that body stays as a body of its own beside the result, whole, under its own name. A second click turns it back.
+- **Add** asks nothing and is made at once.
+- **The step** records the choice (`kept`: the names of the bodies kept). The pencil of a Subtract or an Intersect step in History opens the bubbles again as they were left, standing where the bodies stood before the step; Enter changes the step in place (one undo), and with nothing changed nothing is recorded. Undo of a new step takes it away in one.
+- **Old files read as before:** a step with no word of it keeps nothing; a step that says `keep: 1` (the engine's older setting, every cutter kept) is made as it was, and opens with a plus on each cutter.
+- **Deleting a kept body** leaves what the step made (the step notes the body as gone, as it did for a kept cutter, `in_436`); this now also holds for the first body of an Intersect when it was kept.
+- **One code path with Parts, not a copy:** the same state (`CutState` in `interaction/cut.ts`, with `whole` for the two tools), the same function for where a bubble stands (`cutParts`, the place of "only this body"), the same function that writes the step (`cutStep`), the same input (`cut`, `toggle`), the same drawing code (`ui/cutparts.ts`) and so the same colours and sizes from `shared/style.ts`. Tests: `app/test/booleankeep.test.ts` (written to be run later).
+
+**The AI's own choices, for the owner to confirm or change:**
+1. *A kept body is written by name, in a new `kept` list, not by the older `keep: 1`.* `keep: 1` can only say "every cutter" and cannot say the first body of an Intersect; a bubble per body needs a name per body. `keep: 1` is still read.
+2. *Intersect, a body at plus: the whole body stays beside the overlap.* (The plain reading named above.) The overlap takes the name of the first body that is used up; when every body is kept, the overlap is a new body named by the step.
+3. *Subtract shows its bubbles during the second prompt, not as a third stage,* so the plain case is the same number of confirms as before. Intersect gained one confirm (it had none): that is what "asks" needs.
+4. *A bubble on a whole body shows the sign alone, with no letter* (Parts shows A, B, A∩B): it stands on the body it is about. Its tooltip says "Removed by Subtract (click to keep it as a body of its own)" or "Kept as a body of its own after Subtract (click to have it removed)"; the words are "kept" and "removed" (`dec_standard_terms`), where Parts says "kept" and "tossed". Parts' words were left as they are.
+5. *While Intersect's bubbles are up the bar has a switch for each (by the body's name, "Body 2 kept" / "Body 2 removed"),* as Parts has, so the keyboard reaches them; Subtract's second prompt has the bubbles only. No Joined / Separate for the two tools: a kept body is always a body of its own.
+6. *Intersect with more than two bodies has a bubble on each of them* (the owner's word was "both bodies").
+
+**Not built:** no key binding (the bubbles are on the screen, for a finger as for a mouse); no words for it in the tutorial; the History row of the step does not say which bodies were kept; in a step opened again, a bubble cannot be given to a body the step did not have (the bodies of a step are not changed there). Subtract's result is not shown before Enter (it was not before either).
+
+**Touches what everything shares:** the engine's `combine` and `trackBodies` (`compiler/kernel/occt/interpreter.mjs`, `bodies.mjs`: a kept body is told to the naming of bodies outright, since it often shares its middle with the result; only steps that name kept bodies take that path), the delete of a body (`interaction/actions.ts`), and `controller.ts` (the rule that a change of selection gives up Parts now spares the input that opened it; the rule that goes back to the end of History waits while a step's bubbles are open). These most need a real page and a testing session.

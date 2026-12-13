@@ -77,6 +77,10 @@ test("Add, Subtract and Intersect are three plain operations; the first body cho
       st = reduce(pick(st, [a2!.ref]), { type: "typed", key: "Enter", shift: false }, env);
       st = reduce(pick(st, [b2!.ref]), { type: "typed", key: "Enter", shift: false }, env);
     }
+    if (mode === "intersect") { // (Intersect asks what to keep, a minus on each body to begin with, and is made by Enter, `in_2705`)
+      assert.deepEqual(st.cut?.keep, [], "every body starts at minus: used up, as before");
+      st = reduce(st, { type: "typed", key: "Enter", shift: false }, env);
+    }
     const made = scene(st.session).steps.at(-1)!;
     assert.equal(made.params.mode, mode);
     assert.equal(bodies(st.session).length, 1, `${mode} leaves one body`);

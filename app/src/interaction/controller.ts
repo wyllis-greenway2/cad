@@ -274,7 +274,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     if (ids.size && ids.size <= 3) next = { ...next, rowFlash: { ids: [...ids], at: env.now } };
   }
   // a step opened again with its pencil at an earlier point (`in_2006`): when its operation is closed (kept or given up) the model goes back to the end of the history, where it was
-  if (next.stepBack && !next.op) {
+  if (next.stepBack && !next.op && !next.cut?.whole?.edit) { // (a Subtract or Intersect opened again has its bubbles up, not an operation, `in_2705`)
     const h = next.session.history;
     next = { ...next, stepBack: false, ...(i.type !== "stepGo" && i.type !== "undo" && i.type !== "redo" && h.cursor < h.commands.length ? { session: { ...goToCursor(next.session, h.commands.length), click: next.session.click, message: next.session.message } } : {}) };
   }
@@ -282,7 +282,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   { const was = s.session.history.failed?.size ?? 0, now = next.session.history.failed?.size ?? 0;
     if (now > was && !next.session.message) next = { ...next, session: { ...next.session, message: `${now} later step${now === 1 ? "" : "s"} could not be made after this change (marked in the History list): Undo takes the change back, or change ${now === 1 ? "it" : "them"} to fit` } }; }
   if (next.deleteAsk && next.deleteAsk === s.deleteAsk && i.type !== "hover" && i.type !== "hoverEnd" && i.type !== "orbit") next = { ...next, deleteAsk: null }; // (the question about a step's cross is for the next press only)
-  if (next.cut && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, cut: null }; // (a cut is about the bodies that were selected: choosing something else gives it up)
+  if (next.cut && next.cut === s.cut && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, cut: null }; // (one that was opened or changed by this very input stays: a step opened again by its pencil comes with its own selection, `in_2705`) // (a cut is about the bodies that were selected: choosing something else gives it up)
   if (next.handleSel && (i.type === "begin" || i.type === "runAction")) next = { ...next, handleSel: null }; // (a new operation starts with its arrows alone)
   if (next.tookBack && (i.type === "escape" || next.session.history.cursor > s.session.history.cursor)) next = { ...next, tookBack: null }; // (read, or something was made: the reason a step was taken back goes)
   // the axes chosen for a free drag belong to the body selected and the move: choosing something else, or a new operation, drops them (`in_299`)

@@ -4,7 +4,9 @@ import type { Ref } from "../../shared/ref.ts";
 import { objectOf } from "../objects.ts";
 import { faceEdges } from "../offsetbody.ts";
 import type { Part } from "../../operation/part.ts";
-import { startCut, cutStep, cutParts } from "../cut.ts";
+import { startCut, cutStep, cutParts, startBoolean, keptBodies, BOOLEAN_LABEL } from "../cut.ts";
+import type { CutState } from "../cut.ts";
+import { reopenBooleanCut } from "../roundedit.ts";
 import { scene as sceneOf, selection as selectionOf, run } from "../session.ts";
 import { nextId } from "../../operation/scene.ts";
 import { topItems, breakable } from "../../operation/groups.ts";
@@ -145,18 +147,28 @@ function booleanBodies(session: Session): Ref[] {
 }
 /** Why a boolean has nothing to work on: the model has fewer than two bodies. */
 export const whyNoBoolean = (session: Session): string | null => (Object.values(sceneOf(session).parts).filter((p) => p.kind === "body").length >= 2 ? null : "a boolean needs two bodies in the model");
-/** Add and Intersect: on the bodies selected, or on all of them when fewer than two are (`in_1337`). */
+/**
+ * Add and Intersect: on the bodies selected, or on all of them when fewer than two are (`in_1337`). Add is made at once and asks nothing. Intersect asks what to keep (`in_2704`, `in_2705`, `dec_boolean_cut`): a
+ * bubble on each body, the Parts tool's own (`cut.ts`), a minus to begin with (the body is used up, as before) and a plus by a click (it stays as a body of its own beside what the bodies share); Enter, the
+ * check or a right click makes it.
+ */
 export function doCombine(s: AppState, mode: "add" | "intersect"): AppState {
   const why = whyNoBoolean(s.session);
   if (why) return say({ ...s, menu: null }, why);
   const sc = sceneOf(s.session);
   const bodies = booleanBodies(s.session);
+  if (mode === "intersect") return { ...s, menu: null, op: null, tool: null, picking: null, awaiting: null, cut: startBoolean("intersect", bodies), session: { ...s.session, message: BOOLEAN_ASKS.intersect } };
   const next = run(s.session, { type: "addStep", step: { id: nextId(sc, "s"), type: "combine", parts: bodies, params: { mode } } });
   if (next.message) return say({ ...s, menu: null, session: next }, next.message);
   const all = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body").length < 2; // (fewer than two selected: every body of the model, said, `bodies-12`)
-  const said = mode === "add" ? `${all ? "every body" : `the ${bodies.length} bodies`} joined into one: Ctrl+Z undoes it` : `only where ${all ? "every body" : `the ${bodies.length} bodies`} overlap is kept: Ctrl+Z undoes it`;
-  return { ...withSession({ ...s, menu: null }, { ...next, click: { ...next.click, selection: [] }, message: next.message ?? said }) };
+  return { ...withSession({ ...s, menu: null }, { ...next, click: { ...next.click, selection: [] }, message: next.message ?? `${all ? "every body" : `the ${bodies.length} bodies`} joined into one: Ctrl+Z undoes it` }) };
 }
+/** What is said while a Boolean tool asks which bodies to keep (`in_2705`): the minus and the plus in a few plain words, and how it is made or left. */
+const BOOLEAN_ASKS = {
+  intersect: "Intersect: Enter or the check makes it. A body marked \u2212 is removed; click its bubble for + to keep it as well (Esc to leave)",
+  subtract: "Subtract: now click the bodies that cut, then Enter or the check. A cutting body marked \u2212 is removed; click its bubble for + to keep it (Esc to leave)",
+  edit: (tool: string) => `${tool}: click a bubble to keep that body (+) or have it removed (\u2212), then Enter or the check (Esc to leave)`,
+};
 /** Subtract, step 1: click the bodies to cut (any already selected are the first of them); Enter goes on to the cutters. */
 export function startSubtract(s: AppState): AppState {
   const why = whyNoBoolean(s.session);
@@ -165,6 +177,17 @@ export function startSubtract(s: AppState): AppState {
   const sel = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body");
   return { ...s, menu: null, picking: null, awaiting: { id: "combine:subtract", label: "Subtract", icon: "subtract", why: "click the bodies to cut, then Enter", many: true, manual: true }, session: { ...s.session, click: { ...s.session.click, selection: sel }, message: "Subtract: click the bodies to cut, then Enter or the check (Esc to leave)" } };
 }
+/**
+ * Subtract while its cutters are being chosen, as the state the bubbles are drawn from and the step is made from (`in_2705`): the bodies to cut, then the cutters clicked so far, each cutter with its plus or minus.
+ * Null when Subtract is not at that point. The same state as Intersect's and the Parts tool's (`CutState`), so one control, one click and one way of writing the step serve all three.
+ */
+export function subtractAsking(s: AppState): CutState | null {
+  const a = s.awaiting;
+  if (!a?.manual || !a.targets || s.op || s.tool || s.repeat) return null;
+  const sc = sceneOf(s.session);
+  const cutters = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body" && !a.targets!.includes(r));
+  return startBoolean("subtract", [...a.targets, ...cutters], a.targets.length, a.kept ?? []);
+}
 /** Subtract: Enter takes the bodies selected as the ones to cut, then as the cutters, and then makes it. */
 export function advanceSubtract(s: AppState): AppState {
   const a = s.awaiting;
@@ -172,10 +195,17 @@ export function advanceSubtract(s: AppState): AppState {
   const sc = sceneOf(s.session);
   const sel = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body" && !(a.targets ?? []).includes(r)); // (the bodies to cut stay selected, lit, while the cutters are chosen: they are not cutters, `bodies-12`)
   if (!sel.length) return say(s, a.targets ? "click the bodies that cut, then Enter" : "click the bodies to cut, then Enter");
-  if (!a.targets) return { ...s, awaiting: { ...a, targets: sel, why: "click the bodies that cut them, then Enter" }, session: { ...s.session, click: { ...s.session.click, selection: sel }, message: "Subtract: the bodies to cut stay lit; now click the bodies that cut them, then Enter or the check (Esc to leave)" } };
-  const next = run(s.session, { type: "addStep", step: { id: nextId(sc, "s"), type: "combine", parts: [...a.targets, ...sel], params: { mode: "subtract", targets: a.targets.length } } });
+  if (!a.targets) return { ...s, awaiting: { ...a, targets: sel, why: "click the bodies that cut them, then Enter" }, session: { ...s.session, click: { ...s.session.click, selection: sel }, message: BOOLEAN_ASKS.subtract } };
+  const cmd = cutStep(sc, subtractAsking(s)!); // (the cutters with a plus are named in the step as kept, `in_2705`)
+  if (!cmd) return s;
+  const next = run(s.session, cmd);
   if (next.message) return say({ ...s, awaiting: null, session: next }, next.message);
   return { ...withSession({ ...s, awaiting: null, menu: null }, { ...next, click: { ...next.click, selection: [] }, message: null }) };
+}
+/** The pencil of a Subtract or Intersect step (`in_2705`): its bubbles again, as the step has them, on the bodies as they stood before it. `at`: the state gone to the step. Null when it is no such step. */
+export function reopenBoolean(at: AppState, id: string): AppState | null {
+  const cut = reopenBooleanCut(at.session, id);
+  return cut?.whole ? { ...at, cut, op: null, tool: null, stepEdit: null, session: { ...at.session, message: BOOLEAN_ASKS.edit(BOOLEAN_LABEL[cut.whole.mode]) } } : null;
 }
 // ---------- the Align tool (`dec_body_alignment` section 4, "by the tool": ring, Move, Align; `in_2662`). Two clicks, as Subtract's two prompts are: the part that moves, then where it goes; the selection is
 // then those two, the first of the body that moves (`in_229`), and the bubbles of the alignments that fit them stand by the second as for any such selection (`suggest.ts` `alignOffers`). Nothing moves until
@@ -227,8 +257,15 @@ export function pickAlign(s: AppState, under: readonly Ref[]): AppState {
   return { ...s, menu: null, awaiting: null, alignBodies: false, session: { ...s.session, click: { ...s.session.click, selection: pair }, message: alignOffers(sc, pair, true) ? "Align: choose from the bubbles (the pointer over one shows where the body would go)" : "these two line up in every way they can already: nothing would move" } };
 }
 export function doCut(s: AppState, i: Extract<Intent, { type: "cut" }>): AppState {
-  if (!s.cut) return s;
-  if (i.act === "join") return { ...s, cut: { ...s.cut, join: !s.cut.join } };
+  if (!s.cut) {
+    // Subtract's cutters (`in_2705`): the bubble's body is kept or used up; which bodies are kept is held by the body, so a cutter taken out of the selection and others clicked do not move the choice
+    const asking = i.act === "toggle" ? subtractAsking(s) : null, mask = i.act === "toggle" ? i.mask : 0;
+    const body = asking?.bodies.find((_, k) => 1 << k === mask && k >= (asking.whole?.targets ?? 1));
+    if (!asking || !body || !s.awaiting) return s;
+    const was = s.awaiting.kept ?? [];
+    return { ...s, awaiting: { ...s.awaiting, kept: was.includes(body) ? was.filter((r) => r !== body) : [...was, body] } };
+  }
+  if (i.act === "join") return s.cut.whole ? s : { ...s, cut: { ...s.cut, join: !s.cut.join } }; // (whole bodies are not joined: each kept is a body of its own)
   const keep = s.cut.keep.includes(i.mask) ? s.cut.keep.filter((m) => m !== i.mask) : [...s.cut.keep, i.mask];
   return { ...s, cut: { ...s.cut, keep } };
 }
@@ -238,8 +275,17 @@ export function applyCut(s: AppState): AppState {
   const sc = sceneOf(s.session);
   const cmd = cutStep(sc, s.cut);
   if (!cmd) return say({ ...s, cut: null }, "nothing was kept: the bodies would all be gone (Delete takes a body away)");
+  const w = s.cut.whole;
+  if (w?.edit) { // a step opened again (`in_2705`): changed in place, one undo; with nothing changed nothing is recorded
+    const st = sc.steps.find((x) => x.id === w.edit);
+    if (st && cmd.type === "setStepParams" && keptBodies(st).slice().sort().join(",") === String(cmd.params.kept).split(",").filter(Boolean).sort().join(",")) return { ...s, cut: null, session: { ...s.session, message: null } };
+  }
   const next = run(s.session, cmd);
   if (next.message) return say({ ...s, cut: null, session: next }, next.message);
-  const after = sceneOf(next);
+  if (w) {
+    const kept = s.cut.keep.length, n = s.cut.bodies.length; // (only Intersect is made here: Subtract is made by its own Enter, `advanceSubtract`)
+    const said = w.edit ? null : kept ? `what the ${n} bodies share is made; ${kept === 1 ? "the body marked + stays" : `the ${kept} bodies marked + stay`} as well: Ctrl+Z undoes it` : `only where the ${n} bodies overlap is kept: Ctrl+Z undoes it`;
+    return { ...withSession(s, { ...next, click: { ...next.click, selection: [] }, message: said }), cut: null };
+  }
   return { ...withSession(s, { ...next, click: { ...next.click, selection: [] }, message: s.cut.keep.length > 1 && s.cut.join ? "the parts kept are joined where they touch" : null }), cut: null };
 }

@@ -74,15 +74,23 @@ export function moveMarkers(markers, tf) {
  * The bodies of `shape` after an operation made it: `prev` are the markers of what it was made from (already moved, for a move). Returns the markers of this shape in creation order, each with `lump`, the
  * index of its solid in `lumpsOf(shape)`.
  */
-export function trackBodies(prev, shape, opId) {
+export function trackBodies(prev, shape, opId, pins = []) {
   const lumps = lumpsOf(shape);
   if (!lumps.length) return [];
-  if (lumps.length === 1) { const b = quickBox(lumps[0]); return [{ id: prev[0]?.id ?? opId, at: centre(b), box: b, lump: 0 }]; } // (the marker only has to lie in the body's box: a quick box serves, the exact one of a body of freeform faces is far the dearer)
+  if (lumps.length === 1 && !pins.length) { const b = quickBox(lumps[0]); return [{ id: prev[0]?.id ?? opId, at: centre(b), box: b, lump: 0 }]; } // (the marker only has to lie in the body's box: a quick box serves, the exact one of a body of freeform faces is far the dearer)
   const boxes = lumps.map(box);
   const claimed = new Set();
   const taken = prev.map(() => -1);
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  // `pins` (`in_2705`): bodies the operation kept whole and says so, each `{ id, key }`, the key that of the very solid (`solidKey`). Such a body is that solid, wherever the markers lie: a body kept beside what a
+  // boolean made of it shares its middle with the result more often than not.
+  for (const p of pins) {
+    const pi = prev.findIndex((m, i) => m.id === p.id && taken[i] < 0);
+    const k = lumps.findIndex((l, i) => !claimed.has(i) && solidKey(l) === p.key);
+    if (pi >= 0 && k >= 0) { claimed.add(k); taken[pi] = k; }
+  }
   prev.forEach((m, pi) => {
+    if (taken[pi] >= 0) return;
     // the solid whose box holds the marker; of several (bodies that overlap), the one whose middle is nearest it
     let i = -1;
     boxes.forEach((b, k) => { if (!claimed.has(k) && inside(b, m.at) && (i < 0 || dist(centre(b), m.at) < dist(centre(boxes[i]), m.at))) i = k; });
