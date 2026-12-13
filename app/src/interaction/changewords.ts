@@ -35,6 +35,9 @@ export function changeWords(scene: Scene, c: Command): string {
     case "setConstruction": return c.on ? "that change to construction lines" : "that change back from construction lines";
     case "addProjection": return "that projection";
     case "deleteProjection": return "that delete of a projection";
+    case "addText": return "that text";
+    case "setText": return "that change of a text";
+    case "deleteText": return "that delete of a text";
     case "setRelationValue": return "that change of a number";
     case "linkRelation": return "that tie of a dimension to a parameter";
     case "deletePart": case "deleteParts": return "that delete";

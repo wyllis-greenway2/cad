@@ -3,6 +3,7 @@ import { keywayOf, meshConvert } from "../keywaymesh.ts";
 import { modelCutsBody } from "../../operation/modelkinds.ts";
 import { CONSTRAINT_ENTRIES, resolveEntry } from "../constraintlist.ts";
 import { whyNoMaterial } from "../material.ts";
+import { TEXT_ID, TEXT_WORDS, textPlaced, roundFaceFirst } from "../texttool.ts";
 import { whyNoPathRepeat } from "../pathrepeat.ts";
 import type { Intent } from "../../shared/input.ts";
 import { cutFillOf } from "../../operation/roundbody.ts";
@@ -128,6 +129,7 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "gear:meshring", label: "Mesh ring", icon: "meshring" },
   { id: "op:offset", label: "Offset", icon: "offset", op: "offset" },
   { id: "tool:project", label: "Project", icon: "project" }, // (Sketch: a body's outline, or faces and edges, brought onto the plane of the open sketch as construction, reference or real lines, `dec_feature_project_edges`)
+  { id: TEXT_ID, label: TEXT_WORDS.label, icon: "text" }, // (Sketch: words as figures of a sketch, which Push pull adds to a body or cuts into it; a question for the words, the font and the height, then a click, `dec_feature_text`)
   { id: "op:offsetplane", label: "Offset plane", icon: "offsetplane", op: "offsetplane" }, // (a plane at a distance from the plane or face selected, to sketch on, `in_2143`)
   { id: "op:pushpull", label: "Push pull", icon: "pushpull", op: "pushpull" },
   { id: "op:edge", label: "Fillet chamfer", icon: "edge", op: "edge" },
@@ -199,7 +201,7 @@ const DRIVES: Group = { id: "drives", label: "Drives", icon: "gearbox", items: [
 /** wheels with their hubs and spokes, and the bores and shafts that go with them (`in_2120`) */
 const WHEELS: Group = { id: "wheels", label: "Wheels, shafts", icon: "wheel", items: ["model:wheel", "model:wheelcut", "model:keyhole", "model:keyshaft"] };
 const CATEGORIES: { id: string; label: string; icon: string; items: (string | Group)[] }[] = [
-  { id: "sketch", label: "Sketch", icon: "sketch", items: ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "op:offset", "tool:project", "op:offsetplane"] },
+  { id: "sketch", label: "Sketch", icon: "sketch", items: ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "op:offset", "tool:project", TEXT_ID, "op:offsetplane"] },
   { id: "shape", label: "Shape", icon: "body", items: ["op:pushpull", "op:edge", "op:hollow", "op:revolve", "op:loft", "op:sweep", "op:scale", { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["fab:material", "tool:fasteners"] }] },
   { id: "mechanisms", label: "Models", icon: "statue", items: [GEARS, BEARINGS_MENU, DRIVES, WHEELS] }, // (grouped by what they are for, `in_2120`: gears, bearings, drives (an engine is one kind), wheels with their hubs, spokes, bores and shafts; a keyed bore or shaft is meshed from the icon on the part, not from here) // (the gears, and the devices made of them, `in_1145`; the gears were in Sketch and the devices in Shape, Fabricate, Models)
   { id: "place", label: "Move", icon: "move", items: ["op:move", "op:rotate", "motion:align", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue", MATES_ID, ISOLATE_ID, EXPLODE_ID, INSERT_ID, SCREW_ID] },
@@ -270,6 +272,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     if (r.id.startsWith("model:")) return [r.id, { ...base, enabled: true, why: null }]; // (a dialog for the numbers, `dec_gear_models`)
     if (r.id === "fab:material") { const why = whyNoMaterial(session); return [r.id, { ...base, enabled: !why, why }]; }
     if (r.id === "tool:project") return [r.id, { ...base, enabled: true, why: null }]; // (it says itself that it needs an open sketch, and then what to click, `dec_feature_project_edges`)
+    if (r.id === TEXT_ID) return [r.id, { ...base, enabled: true, why: null }]; // (it asks for the words itself, and then for the click, `dec_feature_text`)
     if (r.id === "tool:fasteners") return [r.id, { ...base, enabled: true, why: null }]; // (it opens a panel that says what to select, `dec_parts_tool`)
     if (r.tool) return [r.id, { ...base, enabled: true, why: null }];
     if (r.select === "similar") { const q = similarTo(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
@@ -441,19 +444,24 @@ export function doHover(s: AppState, i: Extract<Intent, { type: "hover" }>, env:
     // a circle's centre on another circle's centre: it will be made concentric
     const about = raw && pl && pl.kind === "plane" && s.tool.kind === "circle" && !s.tool.points.length ? circleCentredAt(sc, pl, raw) : (s.tool.concentric ?? null);
     const hints: Hint[] = anc || (about && !h?.hints.length) ? [{ kind: "concentric", ref: (anc?.ref ?? about)! }] : h ? h.hints : []; // (the centre of a circle's edge the pointer is at wins: the cursor is there, `in_921`)
-    if (raw && !s.tool.sized) next = { ...next, tool: { ...s.tool, cursor: h ? h.at : raw, hints } }; // (a gear whose size a click has set keeps it, `in_688`)
+    if (raw && s.tool.kind === "text") next = { ...next, tool: { ...s.tool, cursor: raw, hints: [] } }; // (the text is shown where a click would start it, `dec_feature_text`)
+    else if (raw && !s.tool.sized) next = { ...next, tool: { ...s.tool, cursor: h ? h.at : raw, hints } }; // (a gear whose size a click has set keeps it, `in_688`)
   }
   // trim: the part of the line or circle under the pointer that a click would cut off
   // (and the line or circle itself is not lit as a whole: only the part that would go is, in the selected blue, and nothing at all where nothing crosses; `in_206`)
   if (s.tool?.kind === "trim") next = { ...withSession(next, hoverOn(next.session, undefined)), hoverPoint: null, tool: { ...s.tool, trimming: trimUnder(sc, pv) } };
   // a circle tool still armed (no plane yet): where the centre would go, and whether it is on another circle's centre; a line or an arc: whether its first end would be on a line or a circle
-  if (s.tool && !s.tool.plane && (s.tool.kind === "circle" || s.tool.kind === "polygon" || s.tool.kind === "arc" || s.tool.kind === "line" || s.tool.kind === "rect" || s.tool.kind === "gear" || s.tool.kind === "cam" || s.tool.kind === "model")) {
+  if (s.tool && !s.tool.plane && (s.tool.kind === "circle" || s.tool.kind === "polygon" || s.tool.kind === "arc" || s.tool.kind === "line" || s.tool.kind === "rect" || s.tool.kind === "gear" || s.tool.kind === "cam" || s.tool.kind === "model" || s.tool.kind === "text")) {
     const under = candidatesAt(sc, pv, pickOpts(s)).map((k) => k.ref);
     const planeRef = selectedSurface(sc, selectionOf(s.session)) ?? drawingPlane(sc, under) ?? drawingPlane(sc, selectionOf(s.session)) ?? onOrigin(sc, under, s.world);
     const pl = planeRef ? (lookup(sc)(planeRef) as Plane) : null;
     const at = pl ? snapOnPlane(sc, pv, pl) : null;
     const lined = at && pl ? guidesOf(sc, pl, at) : []; // (the pointer lines up with a corner: it is shown, and the click takes it, `in_381`)
-    if (s.tool.kind === "rect") {
+    if (s.tool.kind === "text" && s.tool.text) { // (the letters as they would stand, on the surface under the pointer; none over a round face, which a click refuses)
+      const flat = !!at && !!pl && !roundFaceFirst(sc, under);
+      const { over: _was, ...words } = s.tool.text;
+      next = { ...next, tool: { ...s.tool, guides: flat ? lined : [], hints: [], cursor: flat ? at : null, text: flat ? { ...words, over: pl!.ref } : words } };
+    } else if (s.tool.kind === "rect") {
       const h = at && pl ? pointHint(sc, pl, pv, at) : null;
       next = { ...next, tool: { ...s.tool, guides: lined, hints: h?.hints ?? [], cursor: h?.hints.length ? h.at : s.tool.held || lined.length ? at : null } };
     } else if (s.tool.kind !== "circle") {
@@ -468,6 +476,31 @@ export function doHover(s: AppState, i: Extract<Intent, { type: "hover" }>, env:
     }
   }
   return doGizmoHover(next, i.x, i.y, env);
+}
+
+/**
+ * The click of the Text tool (`dec_feature_text`): the text starts there, on the plane of the open sketch, else on the flat surface under the click (a face of a body gets its sketch plane, as any drawing on a
+ * face does). The first thing under the click being a round face is refused in words: the text is not put on the plane behind it. The letters are left selected, ready for Push pull, and the tool is put away.
+ */
+function clickWithText(base: AppState, t: Tool, text: NonNullable<Tool["text"]>, pv: ReturnType<ReturnType<typeof projector>["view"]>, refs: Ref[]): AppState {
+  const sess = base.session, sc = sceneOf(sess);
+  const say = (message: string): AppState => ({ ...base, session: { ...sess, message } });
+  const open = t.plane ?? sketchPlaneOf(base)?.ref ?? null;
+  if (!open && roundFaceFirst(sc, refs)) return say(TEXT_WORDS.round);
+  const planeRef = open ?? selectedSurface(sc, selectionOf(sess)) ?? drawingPlane(sc, refs) ?? drawingPlane(sc, selectionOf(sess)) ?? onOrigin(sc, refs, base.world);
+  const pl = planeRef ? sc.parts[planeRef] : undefined;
+  const at = pl?.kind === "plane" ? snapOnPlane(sc, pv, pl) : null;
+  if (pl?.kind !== "plane" || !at) return say(TEXT_WORDS.noSurface);
+  if (roundFaceFirst(sc, [pl.ref])) return say(TEXT_WORDS.round);
+  const { plane, command } = planeForDrawing(sc, pl.ref);
+  const session = command ? run(sess, command) : sess;
+  if (command && session.message) return say(session.message);
+  const made = textPlaced(sceneOf(session), text, plane, at);
+  if ("why" in made) return say(made.why);
+  const next = run(session, made.command, made.watch ? { watchAll: true } : {});
+  if (next.message) return say(next.message); // (refused: the tool waits on, and the plane that was made for it is not kept)
+  const now = sceneOf(next).parts;
+  return { ...base, session: { ...next, message: made.said, click: { ...next.click, selection: made.select.filter((r) => r in now) } }, tool: null, resume: null };
 }
 
 /** The constraint the pointer is close to for the tool being drawn with: the end of a line, an end of an arc, or the bow of an arc (a height typed in is not moved by one). */
@@ -570,6 +603,7 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
     if (typeof got === "string") return { ...base, session: { ...sess, message: got } };
     return { ...base, session: { ...sess, message: null }, tool: { ...t, plane: worldRef("XY"), points: [got.center], cursor: got.center, sized: true, fill: { center: got.center, normal: got.normal, cut: got.cut } } };
   }
+  if (t.kind === "text") return t.text ? clickWithText(base, t, t.text, pv, refs) : { ...base, tool: null, resume: null };
   if (!t.points.length) {
     // the plane chosen from the pencil bubble, else the surface under the click takes the drawing, from wherever the camera is; with none under it, the selected plane does
     const planeRef = t.plane ?? sketchPlaneOf(base)?.ref ?? selectedSurface(sc, selectionOf(sess)) ?? drawingPlane(sc, refs) ?? drawingPlane(sc, selectionOf(sess)) ?? onOrigin(sc, refs, base.world); // (the plane the tool is already on, else the one being looked at straight, else what is under the click: a block in front of the plane does not take the drawing, `in_194`)

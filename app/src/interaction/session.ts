@@ -295,6 +295,11 @@ function inSketch(s: Session, c: Command): { c: Command; now: Session["sketchNow
       if (!now || now.plane !== x.record.plane) now = { id: fresh(), plane: x.record.plane };
       return { ...x, record: { ...x.record, sketch: now.id } };
     }
+    if (x.type === "addText") { // (a text is of the sketch that is open on its plane, as what is drawn there is, `dec_feature_text`)
+      if (x.record.sketch) return x;
+      if (!now || now.plane !== x.record.plane) now = { id: fresh(), plane: x.record.plane };
+      return { ...x, record: { ...x.record, sketch: now.id } };
+    }
     if (x.type !== "addPart") return x;
     const p = x.part;
     if (p.origin !== "drawn" || !p.plane || p.sketch || (p.kind !== "corner" && p.kind !== "line" && p.kind !== "circle") || ("derived" in p && p.derived)) return x;

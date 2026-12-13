@@ -21,6 +21,8 @@ import { regionsOf } from "./regions.ts";
 import { addPattern, setPattern, breakPattern, patternsWithout, repeatsOfCopies } from "./repeat.ts";
 import type { ProjectionRecord } from "./projection.ts";
 import { addProjection, deleteProjection, projectionsWithout, projectionsOf, projectionOfPart, withoutProjections } from "./projection.ts";
+import type { TextRecord, TextChange } from "./text.ts";
+import { addText, setText, deleteText, textsOf, textOfPart, withoutTexts, textsWithout, textsMoved, partsOfText } from "./text.ts";
 import { addGear, setGear, deleteGear, ownedSteps } from "./gearscene.ts";
 import { addCoupling, setCoupling, deleteCoupling } from "./coupling.ts";
 import { setPivot, deletePivot } from "./pivot.ts";
@@ -114,6 +116,10 @@ export type Command =
   /** a reference projection of the body onto a sketch plane (`dec_feature_project_edges`, `projection.ts`): its lines are made from this record and follow the body; `deleteProjection` takes it away with its lines */
   | { type: "addProjection"; record: ProjectionRecord }
   | { type: "deleteProjection"; id: string }
+  /** a text in a sketch (`dec_feature_text`, `text.ts`): the outlines of its letters are made from this record, so `setText` changes its words, font, height, place or angle later (the steps made from its letters follow), and `deleteText` takes it away with its outlines */
+  | { type: "addText"; record: TextRecord }
+  | ({ type: "setText"; id: string } & TextChange)
+  | { type: "deleteText"; id: string }
   /** a gear that keeps its numbers (`gearscene.ts`, `dec_gear_tool`): its parts are made from this record; `setGear` gives it new numbers (and a new centre), `deleteGear` takes it away */
   | { type: "gear"; id: string; plane: Ref; at: Vec3; spec: GearSpec; /** radians */ turn?: number; /** the gear it was meshed with (`GearRecord.meshWith`) */ meshWith?: string }
   | { type: "setGear"; id: string; spec: GearSpec; at?: Vec3; /** the gear turned about its centre in its plane, radians (0 puts it back) */ turn?: number; /** a cam's follower (null takes it away) */ follower?: { mate: string; side: 1 | -1 } | null }
@@ -333,6 +339,9 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       const pl = s.parts[planeRef];
       if (!pl || pl.kind !== "plane") return err(`${c.plane} is not a plane`);
       const figure = new Set<Ref>(c.parts);
+      // a text any of whose outlines is in the figure goes whole: its letters are one thing, made from its record (`dec_feature_text`)
+      const texts = new Set(textsOf(s).length ? c.parts.flatMap((r) => { const t = textOfPart(s, r); return t ? [t.id] : []; }) : []);
+      for (const id of texts) for (const r of partsOfText(s, id)) figure.add(r);
       const mats = c.turns.map((t) => about(t.axis, t.angle));
       const turn = (v: Vec3): Vec3 => mats.reduce((q, m) => [m[0] * q[0] + m[1] * q[1] + m[2] * q[2], m[3] * q[0] + m[4] * q[1] + m[5] * q[2], m[6] * q[0] + m[7] * q[1] + m[8] * q[2]] as Vec3, v);
       const kf = c.scale ?? 1;
@@ -358,11 +367,12 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
         else if (p.kind === "circle") parts[ref] = { ...p, plane: target, radius: p.radius * kf };
         else if (p.kind === "line") parts[ref] = { ...p, plane: target };
       }
-      return ok(inPlace ? { ...s, parts, planeAlias: { ...s.planeAlias, [c.newPlane]: pl.ref } } : bumpCounter({ ...s, parts }, idOf(c.newPlane)));
+      return ok(textsMoved(inPlace ? { ...s, parts, planeAlias: { ...s.planeAlias, [c.newPlane]: pl.ref } } : bumpCounter({ ...s, parts }, idOf(c.newPlane)), texts, target, kf));
     }
     case "deletePart": {
       const p = s.parts[c.ref];
       if (!p) return err(`${c.ref} does not exist`);
+      if (!p.movable && textOfPart(s, c.ref)) return err("Text: a letter's outline is made from the text and cannot be deleted by itself: change the text, or delete the whole text");
       if (!p.movable) return err(`${c.ref} is a reference and cannot be deleted`);
       const gone = goneWith(s, [c.ref]);
       const parts = untied(Object.fromEntries(Object.entries(s.parts).filter(([k]) => !gone.has(k as Ref))), gone);
@@ -373,6 +383,9 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       // lines of a reference projection among them (a sketch deleted whole): the projection goes, and its lines with it (`dec_feature_project_edges`); a single line of one is deleted through `deleteProjection`
       const owned = new Set(projectionsOf(s).length ? c.refs.flatMap((r) => { const pr = projectionOfPart(s, r); return pr ? [pr.id] : []; }) : []);
       if (owned.size) { const t = withoutProjections(s, owned); return apply(t, { ...c, refs: c.refs.filter((r) => r in t.parts) }); }
+      // outlines of a text among them (a sketch deleted whole, or the text selected with other lines): the text goes, and its outlines with it (`dec_feature_text`); a text alone is deleted through `deleteText`, which says what is made from it
+      const written = new Set(textsOf(s).length ? c.refs.flatMap((r) => { const tx = textOfPart(s, r); return tx ? [tx.id] : []; }) : []);
+      if (written.size) { const t = withoutTexts(s, written); return apply(t, { ...c, refs: c.refs.filter((r) => r in t.parts) }); }
       // several at once: everything built on any of them goes too (a part that an earlier one already took is not an error)
       const asked: Ref[] = [];
       for (const r of c.refs) {
@@ -385,7 +398,7 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       if (!asked.length) return ok(s);
       const gone = goneWith(s, asked);
       const parts = untied(Object.fromEntries(Object.entries(s.parts).filter(([k]) => !gone.has(k as Ref))), gone);
-      return ok(projectionsWithout(withoutParts(patternsWithout({ ...s, parts, relations: s.relations.filter((r) => !r.parts.some((x) => gone.has(x))) }, gone), gone))); // (the projections onto a plane that is gone go with it, `dec_feature_project_edges`)
+      return ok(textsWithout(projectionsWithout(withoutParts(patternsWithout({ ...s, parts, relations: s.relations.filter((r) => !r.parts.some((x) => gone.has(x))) }, gone), gone)))); // (the projections onto a plane that is gone go with it, `dec_feature_project_edges`, and the texts on it, `dec_feature_text`)
     }
     case "addRelation": {
       if (s.relations.some((r) => r.id === c.relation.id)) return err(`relation ${c.relation.id} already exists`);
@@ -499,6 +512,9 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
     case "breakPattern": return breakPattern(s, c.id);
     case "addProjection": { const r = addProjection(s, c.record); return r.ok ? ok(bumpCounter(r.value, c.record.id)) : r; }
     case "deleteProjection": return deleteProjection(s, c.id);
+    case "addText": { const r = addText(s, c.record); return r.ok ? ok(bumpCounter(r.value, c.record.id)) : r; }
+    case "setText": { const { type: _t, id, ...change } = c; return setText(s, id, change); }
+    case "deleteText": return deleteText(s, c.id);
     case "gear": {
       const rec = { id: c.id, plane: c.plane, at: c.at, spec: c.spec, ...(c.turn ? { turn: c.turn } : {}), ...(c.meshWith ? { meshWith: c.meshWith } : {}) };
       const r = addGear(s, rec);

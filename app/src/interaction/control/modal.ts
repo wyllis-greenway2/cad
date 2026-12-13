@@ -17,7 +17,7 @@ import { drawsConstruction, constructionCommand, CONSTRUCTION_WORDS } from "../c
 import { suppressCommand, SUPPRESS_WORDS } from "../suppress.ts";
 import { moveCommand, moveSaid, REORDER_WORDS } from "../reorder.ts";
 import type { ToolKind, Tool } from "../tools.ts";
-import { gearFields, armTool, armModel, typeKey, lengthField, MIN_FIGURE, finish, lineNext, gearTyped, editGearTool, editPlanetaryTool, meshGearTool, gearProblem, gearFix, variantOf, canHelix, armCam, camTyped, camProblemOf, editCamTool , gearChanged } from "../tools.ts";
+import { gearFields, armTool, armText, armModel, typeKey, lengthField, MIN_FIGURE, finish, lineNext, gearTyped, editGearTool, editPlanetaryTool, meshGearTool, gearProblem, gearFix, variantOf, canHelix, armCam, camTyped, camProblemOf, editCamTool , gearChanged } from "../tools.ts";
 import type { GearVariant } from "../tools.ts";
 import { keywayCommand, modelHeld, modelChanged, modelTyped, modelCommand, modelFix, modelBuilding, nextPartCommand, partIds, finishCommand } from "../modeltool.ts";
 import type { ModelKind } from "../../operation/modelkinds.ts";
@@ -84,10 +84,12 @@ import { withSession, animateTo, planeView } from "./state.ts";
 import { turnToPlane, onSectionSketchPlane, sectionToSketchOn } from "./section.ts";
 import { doSimilar, doSameSurface, doSelectAll, doSelectBodies, doGroup, doUngroup, doCutBegin, doCombine, startSubtract, advanceSubtract, startAlign, applyCut, reopenBoolean, startProject, projectChoice } from "./select.ts";
 import { PROJECT_ID } from "../project.ts";
+import { TEXT_ID, TEXT_EDIT_ID, TEXT_WORDS } from "../texttool.ts";
+import type { TextState } from "../tools.ts";
 import { groupsOf, membersOf } from "../../operation/groups.ts";
 
 /** The sketch group (`in_229`): the tools that draw on a plane, and the operations that work in one. Every member follows the group's rules below, so a new tool is added here (the records name every kind, so the compiler asks which group it is in) and gets them all. */
-const IS_SKETCH_TOOL: Record<ToolKind, true> = { rect: true, circle: true, polygon: true, line: true, arc: true, spline: true, cam: true, trim: true, gear: true, model: true };
+const IS_SKETCH_TOOL: Record<ToolKind, true> = { rect: true, circle: true, polygon: true, line: true, arc: true, spline: true, cam: true, trim: true, gear: true, model: true, text: true };
 const IS_SKETCH_OP: Record<OpKind, boolean> = { offset: true, extrude: false, pushpull: false, edge: false, move: false, rotate: false, scale: false, dimension: false, linear: false, circular: false, copy: false, hollow: false, revolve: false, loft: false, sweep: false, mirror: false, offsetplane: false };
 const isSketchTool = (name: string): name is ToolKind => name in IS_SKETCH_TOOL;
 
@@ -165,6 +167,16 @@ function beginTool(s0: AppState, kind: ToolKind, now: number, over: Ref | null =
   const { plane, onSketch } = sketchPlane(s, over);
   if (plane && onSketch) return animateTo({ ...armed, tool: { ...make(), plane: plane.ref, reveal: true } }, planeView(s.cam, plane, false), now);
   return facePlane(armed, over, now);
+}
+/**
+ * The Text tool armed once its question is answered (`dec_feature_text`): a new text waits for the click that says where it starts, on the plane of the open sketch or on the flat surface clicked; a text that is
+ * there already (`text.editing`, `plane`: its own) waits for where it is to start now. What is said is what to click.
+ */
+export function armTextTool(s0: AppState, text: TextState, now: number, plane: Ref | null = null): AppState {
+  if (plane) return { ...s0, tool: armText(text, plane), op: null, menu: null, awaiting: null, session: { ...s0.session, message: TEXT_WORDS.askMove } };
+  const s = beginTool({ ...s0, tool: null, awaiting: null }, "text", now);
+  if (!s.tool || s.tool.kind !== "text") return s;
+  return { ...s, tool: { ...s.tool, text }, session: { ...s.session, message: s.tool.plane ? TEXT_WORDS.askSketch : TEXT_WORDS.ask } };
 }
 /** The operations that take several things clicked one after another, so that they begin on Enter or the check and not on the first thing that would do (`in_464`). */
 const MANY = new Set<OpKind>(["loft", "sweep"]);
@@ -939,6 +951,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "delete" && s0.menu?.over && !selectionOf(s0.session).length) return doDelete({ ...s0, session: { ...s0.session, click: { ...s0.session.click, selection: [s0.menu.over] } } });
   if (id.startsWith("project:")) return projectChoice(s0, id); // (a choice on Project's bar: the tool waits on, `dec_feature_project_edges`)
   if (id === PROJECT_ID) return startProject(s0);
+  if (id === TEXT_ID || id === TEXT_EDIT_ID) return { ...s0, menu: null }; // (the page asks for the words first and then arms the tool, `armTextTool`, `dec_feature_text`)
   const s = s0.awaiting && !id.startsWith("why:") && !(s0.awaiting.align && id === OFFER_ALL) ? { ...s0, awaiting: null } : s0; // (another choice gives up the one that waited, `in_951`; the "⋯" of the offers is no other choice for Align, whose bubbles it opens)
   if (id === "repeat:independent") return { ...s, menu: null, makeIndependent: true }; // (the page makes the copies: chosen with nothing selected it waited for a click, and the click that came ran nothing, `in_2689`, `multi-make-independent-flow`)
   // a sketch begun on the round side of a body (selected): the flat plane that touches it where the pointer was last on it, else the part of it nearest the eye (`in_2400`)

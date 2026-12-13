@@ -95,6 +95,11 @@ export const settings = {
     axisTolMm: 0.01, // a face is on a fastener hole's axis when its own axis runs within this of it, mm
     axisTolSin: 1e-3, // and the two directions are within this of each other (the sine of the angle between them)
   },
+  /**
+   * The Text tool (`dec_feature_text`, `in_2703`, `in_2704`): what its question begins with (the height of a capital letter in mm and the font, by the id it is saved with), the least and the most a height may
+   * be, how many characters one text may have, and how finely a curve of a letter is drawn in the picture that follows the pointer before the text is placed (pieces to a curve).
+   */
+  text: { height: 10, font: "dejavu-sans", minHeight: 0.5, maxHeight: 2000, maxLetters: 120, previewSteps: 6 },
   align: { /** how many alignments of two bodies' parts are offered at once as bubbles by the part moved to; the rest that fit are behind the "⋯" (`dec_body_alignment` section 4: "the best two or three", `in_2662`; the sketch's `offerMax` is its own, `in_1926`) */ offerMax: 3 },
   op: { sizeStep: 0.1, distanceStep: 0.1 }, // the arrow keys change a fillet or chamfer size by sizeStep, other distances by distanceStep
   ghost: { faceOpacity: 0.28, rimPx: 1.5 }, // the face a pull is moving, shown at once where it is now: how see-through its tint is and how thick its outline (`in_1943`)

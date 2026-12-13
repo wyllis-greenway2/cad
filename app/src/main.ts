@@ -26,6 +26,8 @@ import type { LaserValues } from "./interaction/manufacture.ts";
 import { pathRepeatTarget, pathRepeatDialog, pathRepeatCommand, pathRepeatStart, pathRepeatValuesFor } from "./interaction/pathrepeat.ts";
 import { receiverStart, receiverKinds, receiverSizes, receiverContext, receiverPlan, cutReceiver, makeHolePoints, whyNoReceiver, placesPicked, receiverSurface, oneMoveTo, oneSnapAt, standardHole, standardHoleText, ownNote, hasOwn, fitChoices } from "./interaction/addpart.ts";
 import { materialStart, materialDialog, materialCommand, whyNoMaterial } from "./interaction/material.ts";
+import { TEXT_ID, TEXT_EDIT_ID, textOfSelection, textStart, textDialog, textAnswered, textState, textChanged } from "./interaction/texttool.ts";
+import type { TextAnswers } from "./interaction/texttool.ts";
 import { nameFor } from "./interaction/sniff.ts";
 import { exportDialog, exportWith, fitExport, suggestedName, importDialog, importWith, importedKinds, hasModel, unitsOf, KIND_OF, EXPORT_DEFAULTS, IMPORT_DEFAULTS, IMPORT_KINDS } from "./interaction/transfer.ts";
 import type { ExportOptions } from "./interaction/transfer.ts";
@@ -58,7 +60,7 @@ import { snapshotOf, logEntry } from "./interaction/snapshot.ts";
 import { createTiming } from "./interaction/timing.ts";
 import { buildStats } from "./ui/view/content.ts";
 import type { AppState } from "./interaction/controller.ts";
-import { pasteBodiesPlan } from "./interaction/control/modal.ts";
+import { pasteBodiesPlan, armTextTool } from "./interaction/control/modal.ts";
 import { frozenCopy, frozenRepeat, independentOfLast, whyNoIndependent } from "./interaction/frozencopy.ts";
 import { projector, position, basis } from "./interaction/camera.ts";
 import { candidatesAt } from "./interaction/picking.ts";
@@ -732,6 +734,30 @@ async function materialDialogFlow() {
   state = { ...state, session: run(state.session, c.value) };
   say(String(answers.material ?? "").trim() ? `material set: ${String(answers.material).trim()}` : "material tag taken off");
 }
+/** The font, the height and the angle the Text tool was last answered with, in this visit: the next text begins with them. */
+let lastText: Partial<TextAnswers> | null = null;
+/**
+ * The Text tool (`dec_feature_text`, `in_2703`, `in_2704`): a question for the words, the font, the height and the angle; then a new text waits for the click that says where it starts. With a text selected the
+ * question is about that text: it is changed where it stands, or its next click says where it starts now.
+ */
+async function textFlow() {
+  const editing = textOfSelection(scene(state.session), selection(state.session));
+  const answers = await dialog.open((v) => textDialog(v as unknown as TextAnswers, editing, scene(state.session)), textStart(editing, lastText) as unknown as Values);
+  if (!answers) return;
+  const a = textAnswered(answers);
+  if (!a.ok) return say(a.error);
+  lastText = { font: a.value.font, height: a.value.height, angle: a.value.angle };
+  const was = editing ? textOfSelection(scene(state.session), selection(state.session)) : null; // (the text as it is now: the question was open for a while)
+  if (editing && was?.id !== editing.id) return say("Text: the text that was being changed is not selected any more");
+  if (!was || a.value.place === "click") { state = armTextTool(state, textState(a.value, was ?? undefined), performance.now(), was?.plane ?? null); dirty = true; return; }
+  const change = textChanged(scene(state.session), was, a.value);
+  if (!change) return say("Text: nothing was changed");
+  const next = run(state.session, change.command, change.watch ? { watchAll: true } : {});
+  if (next.message) { state = { ...state, session: next }; dirty = true; return; }
+  const parts = scene(next).parts;
+  state = { ...state, session: { ...next, message: change.said, click: { ...next.click, selection: change.select.filter((r) => r in parts) } } };
+  dirty = true;
+}
 const LASER_KEY = "cad.laserOptions";
 const LIB_KEY = "cad.library";
 /** Laser cut (`in_569`, `in_571`, `dec_laser_outline_route`): which machine (the project's copy of the last one used, the user's own, or a new one), a dialog made from the route's own settings and started from the last plan for this drawing, the route run, the findings read before the file is saved; the project keeps a copy of the machine and the plan, the library keeps the machine. */
@@ -1008,6 +1034,12 @@ function dispatch(i: Intent, again = false) {
   if (!again) { logIntent(i); learn.tap(i); }
   if (i.type === "learnRestart") { learn.restart(); dirty = true; return; } // (the notice by the ⋯ button, `dec_learn_guide`)
   if (i.type === "runAction" && i.key) { runFromKey(i.id); return; } // (a key that is a command of the ring or of the ⋯ list: run as that item is, `in_2705`)
+  if (i.type === "runAction" && (i.id === TEXT_ID || i.id === TEXT_EDIT_ID)) { // (the ring's Text and the pencil of a selected text: the page asks for the words, `dec_feature_text`)
+    if (state.exploded !== null) return say(EXPLODED_SAYS);
+    ring.hide();
+    void textFlow();
+    return;
+  }
   if (i.type === "runAction" && i.id === "snap:toggle") { settings.sketch.snapOn = !settings.sketch.snapOn; webStore.set(SNAP_KEY, settings.sketch.snapOn ? "1" : "0"); say(settings.sketch.snapOn ? "Sketch snapping is on" : "Sketch snapping is off"); return; } // (a key the person gives it in Settings; none at first, `in_2666`)
   if (i.type === "runAction" && i.id === "ring:open") { // (a key opens the ring where the pointer is, on what is selected; not while something is being made, where a right click would apply it, `in_2672`)
     if (ring.open) { ring.hide(); return; }

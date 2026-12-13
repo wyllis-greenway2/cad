@@ -83,6 +83,7 @@ Object.assign(ICONS, {
   cam: svg('<circle cx="7" cy="8" r="5"/><circle cx="7" cy="8" r="1.2"/><path d="M12 8h2.5"/>'), // (a cam: a disc turned about a point off its middle, `dec_spline_and_cams`)
   spline: svg('<path d="M2.5 11.5C5 3 7 14 9.5 7.5S12 4 13.5 4.5"/><circle cx="2.5" cy="11.5" r="1"/><circle cx="13.5" cy="4.5" r="1"/>'), // (a smooth curve through points, `dec_spline_and_cams`)
   project: svg('<path d="M4.2 2.2h4.6v4.6H4.2z" fill="currentColor" fill-opacity=".18"/><path d="M4.2 6.8v3.4M8.8 6.8v3.4" stroke-dasharray="1.2 1.2" stroke-width="1"/><path d="M1.8 13.6l2-3.4h9l1.4 3.4z"/><path d="M4.2 11.9h4.6" stroke-width="1.6"/>'), // (a body above a plane and its shadow on it, `dec_feature_project_edges`)
+  text: svg('<path d="M3 4.6V2.8h10v1.8M8 2.8v10.4M6 13.2h4"/>'), // (a capital T: words as figures of a sketch, `dec_feature_text`)
   offset: svg('<rect x="1.8" y="3.2" width="12.4" height="9.6" rx="1"/><rect x="4.6" y="5.8" width="6.8" height="4.4" rx=".6"/>'),
   concentric: svg('<circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2.6"/>'),
   onCircle: svg('<circle cx="8" cy="8" r="5.5"/><circle cx="12.4" cy="4.6" r="1.6"/>'),

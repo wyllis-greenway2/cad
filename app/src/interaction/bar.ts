@@ -4,6 +4,7 @@
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { CONSTRUCTION_WORDS } from "./construction.ts";
+import { TEXT_EDIT_ID, TEXT_WORDS } from "./texttool.ts";
 
 /** A round button of the bar: what pressing it runs (`runAction`), its icon and its tooltip; `on` when what it switches is on. */
 export interface BarIcon { id: string; icon: string; title: string; on?: true }
@@ -27,6 +28,8 @@ export interface BarFacts {
   cut?: { step: string; both: boolean; at: Vec3; /** the cut is kept through the body (`dec_feature_through_cut`): said in the button's words */ through?: { fwd: boolean; back: boolean } } | null;
   /** lines, arcs or circles of a sketch are selected: whether all of them are construction geometry now, and where the row stands (`dec_feature_construction_geometry`, `in_2704`) */
   construction?: { on: boolean; at: Vec3 } | null;
+  /** a text of a sketch is selected (its lines or the figures of its letters, and nothing else): where it begins, for the row (`dec_feature_text`) */
+  text?: { at: Vec3 } | null;
 }
 
 /** What is said of a cut that is kept through the body (`dec_feature_through_cut`, `in_2704`), after the words of its button: nothing for an ordinary cut. */
@@ -46,8 +49,9 @@ export function barOf(f: BarFacts, suggestAt: Vec3 | null): Bar | null {
   }
   if (f.cut) icons.push({ id: `cut:both:${f.cut.step}`, icon: "cutBoth", title: `${f.cut.both ? "This cut goes through both ways from its plane: tap to cut one way again" : "This cut goes one way from its plane: tap to cut through both ways"}${throughWords(f.cut.through, f.cut.both)}`, ...(f.cut.both ? { on: true as const } : {}) });
   if (f.construction) icons.push({ id: "construction:toggle", icon: "construction", title: f.construction.on ? CONSTRUCTION_WORDS.makeOff : CONSTRUCTION_WORDS.makeOn, ...(f.construction.on ? { on: true as const } : {}) });
+  if (f.text) icons.push({ id: TEXT_EDIT_ID, icon: "text", title: TEXT_WORDS.edit });
   const gear = f.gear ? { part: f.gear.part, items: f.gear.items } : null;
   if (!icons.length && !gear) return null;
-  const at = suggestAt ?? (f.gear ? f.gear.at : f.bodies[0]?.top ?? f.cut?.at ?? f.construction?.at ?? null);
+  const at = suggestAt ?? (f.gear ? f.gear.at : f.bodies[0]?.top ?? f.cut?.at ?? f.construction?.at ?? f.text?.at ?? null);
   return { at, icons, gear };
 }
