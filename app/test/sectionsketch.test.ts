@@ -16,7 +16,7 @@ import { drawRectangle, drawSquaredRectangle } from "../src/operation/build.ts";
 import { nextId } from "../src/operation/scene.ts";
 import type { Plane } from "../src/operation/part.ts";
 import { homeCamera } from "../src/interaction/camera.ts";
-import { sectionNow, doSectionArrow, sketchPlaneOnSection, planeOfTool } from "../src/interaction/control/section.ts";
+import { sectionNow, doSectionArrow, placeSection, sketchPlaneOnSection, planeOfTool } from "../src/interaction/control/section.ts";
 import { frameOf } from "../src/interaction/frame.ts";
 
 await kernel.init();
@@ -126,19 +126,73 @@ test("[in_2704] with a cross section plane chosen, Sketch on this plane opens a 
   }
 });
 
-test("[in_2704] the ring's pencil and a drawing tool begun with a cross section plane chosen draw on it, and on the same plane each time", () => {
+test("[in_2704] the ring's pencil with a cross section plane chosen draws on it, and on the same plane each time; a drawing tool begun in that sketch is on that plane", () => {
   let st = withPlane();
   const sec = sectionNow(st)!.ref;
   const pencil = act(st, "sketch:open");
   const on = pencil.session.click.selection[0]!;
   assert.equal(plane(pencil.session, on).from, sec);
   assert.equal(pencil.sketchOn?.ref, on);
-  // the section plane chosen again (a click on its border), then the Line tool: the same plane of the sketch, no second one
+  // the section plane chosen again (a click on its border), then the pencil again: the same plane of the sketch, no second one
   st = { ...pencil, sketchOn: null, session: { ...pencil.session, click: { ...pencil.session.click, selection: [sec] } } };
+  st = act(st, "sketch:open");
+  assert.equal(st.sketchOn?.ref, on);
+  assert.equal(tiedTo(st.session, sec).length, 1, "one plane for the sketches of this section plane");
   st = act(st, "tool:line");
   assert.equal(st.tool?.kind, "line");
   assert.equal(planeOfTool(st), on, "the tool is on the plane of the sketch");
-  assert.equal(tiedTo(st.session, sec).length, 1, "one plane for the sketches of this section plane");
+});
+
+test("[in_2704] a drawing tool begun with a cross section plane only selected is not taken onto it: nothing is made, and it waits for a click as it did (after review)", () => {
+  // the plane is selected the moment it is made: Cross section, a drawing tool, a click on the cut face is a sketch of the cut face, not a sketch that moves with the plane
+  const st0 = withPlane();
+  const sec = sectionNow(st0)!.ref;
+  const cursor = st0.session.history.cursor;
+  const st = act(st0, "tool:rect");
+  assert.equal(st.tool?.kind, "rect");
+  assert.equal(tiedTo(st.session, sec).length, 0, "no plane was made on the section plane");
+  assert.equal(st.session.history.cursor, cursor, "and no step in the undo list");
+  assert.equal(planeOfTool(st), null, "the tool has no plane yet: the surface clicked gives it one");
+});
+
+test("[in_2704] one shape of two on a cross section plane, moved by itself, keeps the tie: it still goes with the plane (after review)", () => {
+  const { s: s0, sec, on } = sketched();
+  // a second rectangle on the same plane, then the first one moved 2 along the plane's u by the Move tool's command
+  const pl = plane(s0, on);
+  const first = Object.values(scene(s0).parts).filter((p) => p.origin === "drawn" && p.plane === on && p.kind !== "face").map((p) => p.ref);
+  const s1 = run(s0, drawRectangle(scene(s0), on, add(pl.at, scale(pl.u, 10)), add(pl.at, add(scale(pl.u, 14), scale(pl.v, 3))), pl.u, pl.v).command);
+  const split = `d/${nextId(scene(s1), "p")}.c0` as Ref;
+  const s2 = run(s1, { type: "transformFigure", parts: first, plane: on, newPlane: split, turns: [], pivot: pl.at, translate: scale(pl.u, 2) });
+  assert.ok(split in scene(s2).parts, "the moved shape is on a plane of its own (the other shape stays on the first)");
+  assert.equal(plane(s2, split).from, sec, "which names the section plane, as the plane it came off does");
+  assert.equal(plane(s2, on).from, sec);
+  // the section plane moved 5 along its normal: both shapes go with it
+  const p0 = plane(s2, sec), n = cross(p0.u, p0.v);
+  const [a0, b0] = [cornersOn(s2, split), cornersOn(s2, on)];
+  assert.equal(a0.length, 4);
+  assert.equal(b0.length, 4);
+  const moved = run(s2, { type: "placePlane", ref: sec, at: add(p0.at, scale(n, 5)), u: p0.u, v: p0.v });
+  cornersOn(moved, split).forEach((c, i) => assert.ok(near(c, add(a0[i]!, scale(n, 5))), `the moved shape's corner ${i} went with the plane`));
+  cornersOn(moved, on).forEach((c, i) => assert.ok(near(c, add(b0[i]!, scale(n, 5))), `the other shape's corner ${i} went with the plane`));
+});
+
+test("[in_2704] a selected cross section plane is drawn where it is stored: its border does not jump when it is selected, on a slant too (after review)", () => {
+  let st = withPlane();
+  const sec = sectionNow(st)!.ref;
+  const border = (t: AppState): Vec3[] => frameOf(t, { w: 800, h: 600 }).sectionPlanes.find((q) => q.ref === sec)!.corners;
+  const stored = (t: AppState): Vec3[] => { const p = plane(t.session, sec), e = p.extent!; return [p.at, add(p.at, scale(p.u, e)), add(add(p.at, scale(p.u, e)), scale(p.v, e)), add(p.at, scale(p.v, e))]; };
+  // put on a slant (as the sphere puts it on a slanted face): the square is turned the short way, which is not the square made afresh from the new normal
+  const k = Math.SQRT1_2;
+  for (const n of [[k, k, 0], [0.6, 0, 0.8], [0, -k, k]] as Vec3[]) {
+    st = placeSection(st, sectionNow(st)!.centre, n);
+    const live = sectionNow(st)!;
+    assert.ok(Math.abs(dot(live.n, n) - 1) < 1e-9, "the plane lies as it was put");
+    const sel = border(st);
+    stored(st).forEach((c, i) => assert.ok(near(sel[i]!, c, 1e-6), `selected: corner ${i} is the stored one`));
+    const off = border({ ...st, session: { ...st.session, click: { ...st.session.click, selection: [] } } });
+    off.forEach((c, i) => assert.ok(near(c, sel[i]!, 1e-6), `corner ${i} is in the same place selected or not`));
+    assert.ok(near(live.u, plane(st.session, sec).u) && near(live.v, plane(st.session, sec).v), "and the live plane has the stored u and v");
+  }
 });
 
 test("[in_2704] an arrow of the orb laying the plane across it takes the sketch on the plane along", () => {

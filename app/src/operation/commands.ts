@@ -321,7 +321,11 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       if (inPlace) parts[pl.ref] = { ...pl, at: move(pl.at), u: turn(pl.u), v: turn(pl.v) };
       else {
         if (c.newPlane in s.parts) return err(`${c.newPlane} already exists`);
-        parts[c.newPlane] = { ref: c.newPlane, kind: "plane", origin: "drawn", plane: null, movable: false, at: move(pl.at), u: turn(pl.u), v: turn(pl.v), ...(pl.onBody ? { onBody: true as const } : {}), ...(pl.body ? { body: pl.body } : {}) };
+        // the plane the moved part of the sketch is taken to keeps the tie its plane had (`Plane.from`, after review of `in_2704`): one shape of several drawn on a cross section plane, moved by itself, still goes
+        // with that plane when it is moved or turned, as the shapes left behind do (and as a shape that is alone on its plane does, whose plane is moved in place with its tie). A drawn plane the figure is on
+        // that is itself moved all the time is not there to be tied to: only the tie it already has is passed on.
+        const tie = pl.origin === "drawn" && pl.from && pl.from in s.parts ? pl.from : null;
+        parts[c.newPlane] = { ref: c.newPlane, kind: "plane", origin: "drawn", plane: null, movable: false, at: move(pl.at), u: turn(pl.u), v: turn(pl.v), ...(pl.onBody ? { onBody: true as const } : {}), ...(pl.body ? { body: pl.body } : {}), ...(tie ? { from: tie } : {}) };
       }
       for (const ref of c.planes ?? []) { const q = parts[ref]; if (q?.kind === "plane" && q.origin === "drawn" && ref !== target) parts[ref] = { ...q, at: move(q.at), u: turn(q.u), v: turn(q.v) }; }
       for (const ref of c.parts) {

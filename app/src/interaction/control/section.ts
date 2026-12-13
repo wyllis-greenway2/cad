@@ -47,32 +47,37 @@ function planeFrom(centre: Vec3, n: Vec3, extent: number): { at: Vec3; u: Vec3; 
 /** The cross section that is on (`in_396`): the plane part that is selected, with where its middle is, its normal and the sizes the handles work with; while its handles are dragged, the place the drag has taken it to. Null when no such plane is selected: it is then only a plane inserted in the part. */
 /** How far the plane `ref` is being taken along an axis of its mover by a drag or a number, live, before the step is made (`in_2186`); null when it is not. */
 const shiftOf = (s: AppState, ref: Ref): Vec3 | null => (s.op && s.op.kind === "move" && s.op.target === "sheet" && s.op.parts[0] === ref ? (scale(axisVec(s.op), valueOf(s.op) ?? 0) as Vec3) : null);
-/** The normal `n` of the plane `ref` as a turn of its mover is taking it (about the axis of the ring, live, before the step is made); `n` itself when it is not being turned. */
+/** A direction of the plane `ref` (its normal, its u or its v) as a turn of its mover is taking it (about the axis of the ring, live, before the step is made); the direction itself when it is not being turned. */
 const turnedNormal = (s: AppState, ref: Ref, n: Vec3): Vec3 => {
   const o = s.op;
   if (!o || o.kind !== "rotate" || o.target !== "sheet" || o.parts[0] !== ref) return n;
   const m = aboutDir(axisVec(o), valueOf(o) ?? 0);
   return [m[0] * n[0] + m[1] * n[1] + m[2] * n[2], m[3] * n[0] + m[4] * n[1] + m[5] * n[2], m[6] * n[0] + m[7] * n[1] + m[8] * n[2]];
 };
-export function sectionNow(s: AppState): { ref: Ref; centre: Vec3; n: Vec3; extent: number } | null {
+/**
+ * A cross section plane as it is now: its middle, the normal, the side of its square and the two directions across the square (`u`, `v`: the stored ones, shifted and turned live with a drag of its handles, exactly
+ * as the step will store them). The square is drawn, picked and sketched on from these, never made afresh from the normal alone (after review of `in_2704`).
+ */
+export interface SectionLive { ref: Ref; centre: Vec3; n: Vec3; extent: number; u: Vec3; v: Vec3 }
+export function sectionNow(s: AppState): SectionLive | null {
   const sc = sceneOf(s.session);
   const ref = selectionOf(s.session).find((r) => { const p = sc.parts[r]; return p?.kind === "plane" && !!p.section; });
   const p = ref ? sc.parts[ref] : undefined;
   if (!ref || p?.kind !== "plane" || !p.section || p.extent === undefined) return null;
   const by = shiftOf(s, ref), c = add(p.at, scale(add(p.u, p.v), p.extent / 2)) as Vec3;
-  return { ref, centre: by ? (add(c, by) as Vec3) : c, n: turnedNormal(s, ref, normalize(cross(p.u, p.v))), extent: p.extent };
+  return { ref, centre: by ? (add(c, by) as Vec3) : c, n: turnedNormal(s, ref, normalize(cross(p.u, p.v))), extent: p.extent, u: turnedNormal(s, ref, p.u), v: turnedNormal(s, ref, p.v) };
 }
 
 
 /** Every sheet that is cutting the view (`in_416`, `in_459`: any number at once): its middle, and the normal that points to the half cut away (the place a drag has taken it to while its handles are dragged). */
-export function cutsNow(s: AppState): { ref: Ref; centre: Vec3; n: Vec3; extent: number }[] {
+export function cutsNow(s: AppState): SectionLive[] {
   const sc = sceneOf(s.session);
   const temp = sketchCut(s);
   return [...(temp ? [temp] : []), ...partIndex(sc).sections.flatMap((p) => {
     if (!p.cut || p.extent === undefined) return [];
     const by = shiftOf(s, p.ref), c = add(p.at, scale(add(p.u, p.v), p.extent / 2)) as Vec3;
     const n = turnedNormal(s, p.ref, normalize(cross(p.u, p.v)));
-    return [{ ref: p.ref, centre: by ? (add(c, by) as Vec3) : c, n: p.flip ? (scale(n, -1) as Vec3) : n, extent: p.extent }];
+    return [{ ref: p.ref, centre: by ? (add(c, by) as Vec3) : c, n: p.flip ? (scale(n, -1) as Vec3) : n, extent: p.extent, u: turnedNormal(s, p.ref, p.u), v: turnedNormal(s, p.ref, p.v) }];
   })];
 }
 
@@ -141,12 +146,13 @@ export function turnToPlane(s: AppState, pl: Plane, alternate: boolean, now: num
   return on ? { ...turned, sketchOn: !s.sketchOn || s.sketchOn.off ? { ...on, off: true } : on } : turned; // (not cut unless the cut icon was turned on, which is kept from one surface to the next; `in_2143`)
 }
 /** The cut made for the surface being sketched on (`in_1351`): it stays until Exit sketch is pressed (`in_1375`). It is no part of the model. */
-function sketchCut(s: AppState): { ref: Ref; centre: Vec3; n: Vec3; extent: number } | null {
+function sketchCut(s: AppState): SectionLive | null {
   if (!s.sketchOn || s.sketchOn.off) return null;
   // an Offset plane being pulled: the cut goes with the plane, live (`in_2179`)
   const dist = s.op?.kind === "offsetplane" ? valueOf(s.op) : null;
   const by = s.op?.kind === "offsetplane" && s.op.normal && dist ? scale(normalize(s.op.normal), dist) : null;
-  return { ref: "sketch:cut" as Ref, centre: by ? (add(s.sketchOn.centre, by) as Vec3) : s.sketchOn.centre, n: s.sketchOn.n, extent: 60 };
+  const g = planeFrom(s.sketchOn.centre, s.sketchOn.n, 60); // (no stored square: it is no part, its square is made from its normal)
+  return { ref: "sketch:cut" as Ref, centre: by ? (add(s.sketchOn.centre, by) as Vec3) : s.sketchOn.centre, n: s.sketchOn.n, extent: 60, u: g.u, v: g.v };
 }
 
 /** A click on a sheet: it is selected, as a face is (its icon goes through its modes, `in_459`; the click no longer switches its cut, `in_416`). */
@@ -246,7 +252,12 @@ export function onSectionSketchPlane(s: AppState): AppState | null {
   return { ...s, session: { ...session, click: { ...session.click, selection: [got.plane] }, message: null }, menu: s.menu ? { ...s.menu, plane: got.plane } : s.menu };
 }
 
-/** The corners of the square of a plane at `centre` with normal `n` and side `extent`. */
+/** The corners of the square with its middle at `centre`, side `extent`, across `u` and `v`: the square of a cross section plane as it is stored (and as a drag is taking it), the one a click finds and a sketch on it lies square to. */
+export function squareOf(centre: Vec3, u: Vec3, v: Vec3, extent: number): Vec3[] {
+  const at = sub(centre, scale(add(u, v), extent / 2)) as Vec3;
+  return [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, k]) => add(add(at, scale(u, a! * extent)), scale(v, k! * extent)) as Vec3);
+}
+/** The corners of the square of a plane at `centre` with normal `n` and side `extent`, for a plane that has no square of its own (the mirror's guide): made from the normal alone. */
 export function sectionQuad(centre: Vec3, n: Vec3, extent: number): Vec3[] {
   const g = planeFrom(centre, n, extent);
   return [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, k]) => add(add(g.at, scale(g.u, a! * extent)), scale(g.v, k! * extent)) as Vec3);

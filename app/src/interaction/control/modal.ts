@@ -133,9 +133,9 @@ function acceptOffsetPlane(s: AppState, now: number): AppState {
 }
 function beginTool(s0: AppState, kind: ToolKind, now: number, over: Ref | null = null, variant: GearVariant = "gear", cam?: CamKind, law?: CamLaw, layout?: CamLayout, model?: ModelKind): AppState {
   if (s0.tool?.kind === kind && s0.tool.model?.kind === model && (!s0.tool.plane || (s0.tool.plane === s0.sketchOn?.ref && !s0.tool.points.length && !s0.tool.made)) /* (a tool armed in an open sketch is on its plane from the start and has placed nothing yet: it is put away too, `in_2689`, after review) */ && variantOf(s0.tool.gear) === (kind === "gear" ? variant : "gear") && s0.tool.cam?.kind === cam && s0.tool.cam?.law === law && s0.tool.cam?.layout === layout) return { ...s0, tool: null }; // pressing it again puts it away
-  // a drawing tool begun with a cross section plane chosen draws on that plane (`in_2704`): on the plane of its own that is tied to it, which is what is selected from here on
-  const s1 = acceptOffsetPlane(s0, now);
-  const s = (!model && !cam && !s1.tool && !s1.op && /^(rect|circle|polygon|line|arc|spline)$/.test(kind) ? onSectionSketchPlane(s1) : null) ?? s1;
+  // (a drawing tool begun with a cross section plane selected is NOT taken onto that plane, after review of `in_2704`: the plane is selected the moment it is made, so "Cross section, a drawing tool, a click on the
+  // cut face" would have put the sketch of the cut face (`cap`, `in_681`) on a plane that moves every time the section plane is slid. The plane is sketched on by asking: its Sketch on this plane button, or the pencil)
+  const s = acceptOffsetPlane(s0, now);
   const carried = !model && !cam && drawsConstruction(kind) && !!s0.tool?.construction; // (one drawing tool changed for another: the Construction switch stays as it was set, `dec_feature_construction_geometry`)
   const make = (): Tool => (model ? armModel(model) : cam ? armCam(cam, law, layout) : { ...armTool(kind, variant), ...(carried ? { construction: true as const } : {}) });
   if (model && modelCutsBody(model)) { // (cut spokes / a keyed hole into the round body that is selected: its outside, its bore and its thickness are kept, `dec_hub_spoke`; with none selected the box opens and waits for a click on one)
