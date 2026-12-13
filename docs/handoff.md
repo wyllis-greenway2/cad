@@ -8206,3 +8206,7 @@ Branch `claude/exciting-ptolemy-rdfums-2`. `in_2710`: `dec_drawings` approved (a
 
 `in_2718`: removed the panel's description box and made New drawing a dashed outline; dimensioning is on by default in a drawing (`dctx.tool = "dimension"` on entering; `tool` in `main.ts` lets a click that is not on a pickable thing through to the view and the paper; title-block typing no longer waits for the tool to be off). Typecheck and `check_docs` only; not opened in a browser.
 
+## Handoff 2240
+
+`in_2719`: `sheetList` in `main.ts` now returns the model's History list shape (`kind: "bodies"`, title History, one tab Drawings, rows with the pencil (`numbers`, with a new optional row field `pencil` for its words in `ui/panel.ts`) and the bin); no actions bar. Typecheck and `check_docs` only; not opened in a browser.
+

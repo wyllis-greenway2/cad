@@ -157,7 +157,7 @@ const bus = createBus<{ input: RawInput }>();
 const recognizer = createRecognizer({ formula: () => !!state && typingFormula(state), typing: () => !!state && typingNumber(state) });
 const panel = createPanel(document.body, {
   row: (id, act, add) => dctx.open ? sheetRow(id, act) : dispatch({ type: "panelRow", id, act, ...(add ? { add: true } : {}) }),
-  action: (id) => dctx.open ? sheetAction(id) : dispatch({ type: "panelAction", id }),
+  action: (id) => dispatch({ type: "panelAction", id }),
   insert: () => dispatch({ type: "stepInsert" }),
   tab: (id) => { if (state.panel !== id) dispatch({ type: "panel", name: id as "history" | "bodies" | "sketches" }); }, // (the three buttons of the History list, `in_1988`)
   go: (id, before) => dispatch({ type: "stepGo", id, ...(before === "start" ? { start: true } : before ? { before: true } : {}) }),
@@ -628,13 +628,13 @@ function drawingUpdate(): void { viewKept.clear(); viewStamp.graph = ""; drawing
 /** The History list while a sheet is on: the sheets of the project, one row each (a click opens it, the bin takes it away), and the two ways to make another (`in_2715`). */
 function sheetList(): PanelData {
   const all = drawingsOf(dscene());
-  return { kind: "bodies", title: "Drawings", rows: all.map((x) => ({ id: x.id, label: x.name, active: x.id === dctx.id, removable: true, detail: `${x.size}${x.portrait ? " portrait" : ""}, ${x.views.length} ${x.views.length === 1 ? "view" : "views"}` })), actions: [{ id: "sheet:new", label: "New drawing", title: "A drawing with the paper, projection and title block of the one open, and no views" }], ...(all.length ? {} : { note: "No sheets yet." }) };
+  return { kind: "bodies", title: "History", tabs: [{ id: "drawings", label: "Drawings", on: true }], rows: all.map((x) => ({ id: x.id, label: x.name, active: x.id === dctx.id, removable: true, numbers: true, pencil: "Open this drawing's set-up: its views and sheet", detail: `${x.size}${x.portrait ? " portrait" : ""}, ${x.views.length} ${x.views.length === 1 ? "view" : "views"}` })), ...(all.length ? {} : { note: "No drawings yet." }) };
 }
 function sheetRow(id: string, act: string): void {
+  if (act === "edit") { dctx.id = id; dctx.selected = null; dctx.dim = null; dctx.draft = null; dctx.panel = true; drawingRefresh(); return; } // (the pencil: the drawing opened with its panel)
   if (act === "select") { if (dctx.id !== id) { dctx.id = id; dctx.selected = null; dctx.dim = null; dctx.draft = null; drawingRefresh(); } return; }
   if (act === "remove") drawingDelete(id);
 }
-function sheetAction(id: string): void { if (id === "sheet:new") void drawingNew(); }
 function drawingDelete(id: string): void {
   const next = run(state.session, { type: "deleteDrawing", id });
   if (next.message) return say(next.message);

@@ -10738,3 +10738,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 (the description box at the top of the drawing panel taken out; the New drawing bar a dashed outline on the plain background; clicking a line, curve or corner dimensions it with no tool to turn on first)
 
+## in_2719 — 2026-12-13 — directive
+
+> Also in the history menu it again seems like you invented special things. The other history menu for 3d has history sketches buttons etc. This one seems to have a new button to the right of the x symbol, just reuse the old style and just have one button and call it drawings. Also the drawing rows themselves I think should have pencil icons to open them up to edit them.
+
+(the History icon's list in a drawing to be the same list as the model's, with one tab, Drawings, and a pencil on each drawing's row)
+
