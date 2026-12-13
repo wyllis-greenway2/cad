@@ -10768,3 +10768,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2724 — 2026-12-13 — directive
 
 > When I click the center of a circle it just gets stuck forever asking to click a second point. I think you should be able to de select anything by clicking in free space. Also how can we make it so that you can adjust the position of individual sketch view parts? I believe they have to align in x and y depending on the projection right? but the columns and rows if you please can be seperated more right? so maybe a double click grabs the whole set to move, and one click and drag drags it either in its row or column depending on the drag direction? not that it is literally a row or column
+
+## in_2725 — 2026-12-13 — directive
+
+> Also on a side note, don't you think we should have the restore last session notice on a new app opening have that message and its buttons go in the full width message bar at the bottom of the screen? that is what that bar is for. Also can we have the background blur when the circle menu opens not fade, and can we have it transition into and out of that smoothly?

@@ -133,7 +133,6 @@ export const palette = {
   markFill: "rgba(255,255,255,.92)", // a mark on the model
   halo: "rgba(255,255,255,.85)", // the pale ring round the crosshair, the inside of the touch cursor's ring
   crosshair: "rgba(43,43,45,.75)",
-  ringVeil: "rgba(244,245,247,.62)", // the page behind the ring of tools
   paperClear: "rgba(255,255,255,0)", // the paper, gone: the top of a fade over a list's end
   learnPanel: "rgba(255,255,255,.94)", // the guide's own record, shown for a developer
   partDropped: "#8d9097", // a piece of a cut that is not kept
@@ -230,6 +229,9 @@ export const SHADOW = {
 } as const;
 
 // ---- sizes: the type, the corners, the lines, the gaps and the layers (`in_2704`: "Hardcoding values is always bad"). Each value is what the files held; a name says what it is for. ----
+
+/** The page behind the ring of tools is blurred, not faded (`in_2725`): how much, and how long it takes to come and go. */
+export const RING_BLUR = { px: 6, ms: 220 } as const;
 
 /** The sizes of the words. */
 export const TEXT_SIZE = {

@@ -20,6 +20,8 @@ const REFINE_WAIT_MS = 700, REFINE_SLOW_WAIT_MS = 250, REFINE_HOLD_MS = 500;
 /** The words that open a message saying something did not happen. */
 const ERROR_WORDS = /^(can.?t|cannot|could not|couldn.?t|nothing|no |not |needs|need |limit of|too |bad |refus|failed|unable|nowhere|the kept copy could not)/i;
 export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: Intent) => void, delayMs = 350) {
+  /** a button's press: it runs what it holds, or sends its intent */
+  const fire = (a: NoticeAction): void => { if (a.run) a.run(); else if (a.intent) send(a.intent); };
   // the refusal: a pill with its words and the button that goes through
   const refusal = document.createElement("div");
   refusal.style.cssText = PILL + ";top:64px;left:50%;transform:translateX(-50%);max-width:92vw";
@@ -94,7 +96,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           const act = st.action, row = document.createElement("span");
           row.style.cssText = "margin-left:14px;display:inline-flex";
           const also = st.also; // (a second button after the first: a cross section plane's "Sketch on this plane" beside its cut switch, `in_2704`)
-          choiceRow(row, [{ id: "go", text: act.label, title: act.title, on: true }, ...(also ? [{ id: "also", text: also.label, title: also.title, on: true }] : [])], (id) => send(id === "also" && also ? also.intent : act.intent));
+          choiceRow(row, [{ id: "go", text: act.label, title: act.title, on: true }, ...(also ? [{ id: "also", text: also.label, title: also.title, on: true }] : [])], (id) => fire(id === "also" && also ? also : act));
           status.append(row);
         }
       } else if (!st && status.textContent) status.textContent = "";
@@ -119,7 +121,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           refusal.style.display = "flex";
           rText.textContent = r.text;
           rText.style.display = r.text ? "" : "none"; // (a refusal with no words is the button alone, beside the constraint that flashes, `in_1199`)
-          choiceRow(rButtons, act ? [...(also ? [{ id: "also", text: also.label, title: also.title, on: true }] : []), { id: "go", text: act.label, title: act.title, on: also ? false : true }] : [], (id) => send(id === "also" && also ? also.intent : act!.intent));
+          choiceRow(rButtons, act ? [...(also ? [{ id: "also", text: also.label, title: also.title, on: true }] : []), { id: "go", text: act.label, title: act.title, on: also ? false : true }] : [], (id) => fire(id === "also" && also ? also : act!));
         }
       }
       // done
@@ -137,7 +139,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           doneShown = sig;
           done.style.display = "flex";
           dText.textContent = d.text;
-          choiceRow(dButtons, act ? [{ id: "go", text: act.label, title: act.title, on: true }] : [], () => send(act!.intent));
+          choiceRow(dButtons, act ? [{ id: "go", text: act.label, title: act.title, on: true }] : [], () => fire(act!));
           const from = d.fromPage ?? (d.at ? ctx.onPage(d.at) : null);
           if (from) { // (from where the thing was, up to its place under the icon)
             const box = done.getBoundingClientRect();

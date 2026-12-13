@@ -103,6 +103,7 @@ import type { ToolpathView } from "./interaction/toolpathview.ts";
 import { createToolChip } from "./ui/toolchip.ts";
 import { createToolCursor } from "./ui/toolcursor.ts";
 import { createNotices } from "./ui/notices.ts";
+import type { Notice } from "./interaction/notice.ts";
 import { createResetView } from "./ui/resetview.ts";
 import { createCrosshair } from "./ui/crosshair.ts";
 import { createModeSwitch } from "./ui/modeswitch.ts";
@@ -387,6 +388,7 @@ let tilt: [number, number] = [0, 0]; // (how far the view has been tilted to loo
 let ringAnchor: Vec3 | null = null; // (where a ring opened in game mode stands in the world)
 const inGame = (): boolean => recognizer.game && document.pointerLockElement !== null;
 let sketchFading = false; // (a sketch that went out of view is still fading: keep drawing, `in_1997`)
+let offer: Notice | null = null; // (a question the bottom bar asks and waits on: restoring the last session, `in_2725`)
 let doneWas = ""; // (the notice of a sketch put away that is up: its coming flashes the History icon once, `in_2001`)
 let panesFading = false; // (the world panes are fading in or out: keep drawing, `in_442`)
 /** The boxes of the parts of a project that is being opened, drawn while its commands are replayed (`dec_progressive_open`, `in_1058`); null when nothing is being opened or the project has none. */
@@ -1286,8 +1288,14 @@ async function offerKept(kept: NonNullable<ReturnType<typeof autosave.previous>>
   const called = stored?.meta.name ?? kept.project?.name ?? "";
   const note = stopped?.step ? `The page stopped while it was working out step ${stopped.step}. The copy is restored without that step, so that it does not stop the page again. Only that step is left out.`
     : stored ? "The page was closed or loaded again. The project is also kept in this browser, under ⋯ then Projects: Cancel loses nothing." : "The page was closed or stopped. Cancel leaves this copy for the next time the page is opened.";
-  const answers = await dialog.open(() => ({ title: "Restore your last session?", ok: "Restore", fields: [{ id: "about", label: "A copy that was kept", type: "text" as const, value: `${called ? `${called}: ` : ""}${kept.steps} change${kept.steps === 1 ? "" : "s"}, last made ${ago < 1 ? "moments" : ago < 60 ? `${ago} min` : `${Math.round(ago / 60)} h`} ago`, readonly: true, note }] }), {});
-  if (!answers) return;
+  // asked in the bar at the bottom, with its two buttons (`in_2725`): it stays there until one is pressed
+  const about = `${called ? `${called}: ` : ""}${kept.steps} change${kept.steps === 1 ? "" : "s"}, last made ${ago < 1 ? "moments" : ago < 60 ? `${ago} min` : `${Math.round(ago / 60)} h`} ago`;
+  const yes = await new Promise<boolean>((resolve) => {
+    offer = { kind: "status", text: `Restore your last session? ${about}. ${note}`, action: { label: "Restore", title: "Open the copy that was kept", run: () => resolve(true) }, also: { label: "Not now", title: "Leave the copy for the next time the page is opened", run: () => resolve(false) } };
+    dirty = true;
+  });
+  offer = null; dirty = true;
+  if (!yes) return;
   const newer = !stopped?.step && stored && stored.meta.changedAt > kept.savedAt ? stored.text : null; // (the project was worked on after this copy was made: what the store holds is opened, so the copy does not put it back)
   const r = await openProjectText(newer ?? (stopped?.step ? stopped.text : kept.text));
   if (r.ok) { adopt(r.value, stored ? { id: kept.project!.id, name: called } : { name: called || "Restored session" }); autosave.forgetPrevious(); say(stopped?.step ? `restored without step ${stopped.step}, which the page stopped on` : called ? `restored ${called}` : "restored"); } else say(`the kept copy could not be opened: ${r.error}`);
@@ -1584,7 +1592,7 @@ function frame(now: number) {
     for (let i = valueBubbles.length; i < chips.length; i++) chips[i]!.update(null, "mm", null);
     modeSwitch.update(f.modeSwitch, corner && Number.isFinite(corner[0]) ? corner : null, chips.flatMap((c) => c.rect() ?? [])); // (after the bubbles: it keeps off them, `in_231`)
     const learnNote = learn.notice();
-    const working = notices.update(learnNote && !f.notices.some((n) => n.kind === "done") ? [...f.notices, learnNote] : f.notices, { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
+    const working = notices.update([...(offer ? [offer] : []), ...(learnNote && !f.notices.some((n) => n.kind === "done") ? [...f.notices, learnNote] : f.notices)], { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
     { const shown = f.done ?? (learnNote && !f.notices.some((n) => n.kind === "done") ? learnNote : null), d = shown?.text ?? ""; if (d && d !== doneWas) { if (shown?.side === "menu") controls.flashMenu(); else controls.flashList(); } doneWas = d; }
     controls.hint(f.lookHint);
     controls.menuOpen(menu.open || !!rightSlot.top);
