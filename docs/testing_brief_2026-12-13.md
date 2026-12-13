@@ -1,0 +1,210 @@
+# Testing brief: the rest of the testing session (2026-12-13, `in_2740`)
+
+For the model that runs the rest. You have no memory of today; this page is all you get from it. Read `CLAUDE.md` first (it is not repeated here), then the last entry of `docs/handoff.md`, then the top of `docs/roadmap.md` (the bullets that name `in_2740` are today's pins). The app is `app/`. Branch: `claude/exciting-ptolemy-rdfums`.
+
+## 0. Before you run anything: the owner must ask, in their own words
+
+This brief is not an authorisation. Nothing in it lets you run a test. Only the owner's own message does (`CLAUDE.md`, "Testing"). If the owner has only said "read the brief", ask what to run.
+
+| The owner says | It authorises |
+|---|---|
+| "run a testing session", "run the full tests", "check for regressions" (no narrowing word) | part 2, steps 1 to 6 (the whole `npm test` included) |
+| "run that test", "run the tests of X" | only the named file(s), plus `typecheck` and `check_docs` |
+| "run the page checks", "do part 2 step 7" | the page cases of step 7, one at a time |
+| "run a page check on X" | that one case only; ask again for the next |
+| nothing about tests | `npm run typecheck` and `python3 tools/check_docs.py` only |
+
+`app/` has no `test:browser`, `checks` or `checks:all` (those are `next/`'s, a frozen tree: do not run them). `check_spec.py` reads `next/`'s rows; run it only if the owner says "testing session" with no narrowing, and report it, do not mend it.
+
+## 1. Already tested today: do not repeat
+
+1. **Unit test files, each run alone, all pass now** (several were brought up to date or the code mended; commits `434388bc` to `dc3f75d7`, `4cc9b668`, `92e9edd1`, `1fb548dd`): suppress, reorder, throughcut, throughkernel, projection, featurerepeat, booleankeep, text, scalepoint, sectionsketch, construction, facestep, historynav, compiler, fastenerextend, assemblyaids, actions, operation, session, file, replaykernel, reopen, kernel, kernel-async, booleans, booleanall, extrudecut, cutboth, sketchthrough, sketchcut, pushthrough, repeat, pattern, mirror, pathrepeat, scaling, independent, stepout, engine, controller, world, replayfast, historylean, solidsnapshot, derivecache, consumedcache; also fasteners, perbody, prismkept, partialboolean, sheetkeys, projectghosts, sheet, guideconstraints, solver, sketchmode, sectiongizmo. (`assemblyaids` test 16 was pinned in the morning and passes since `92e9edd1`.)
+2. **Known failing, pinned, leave it:** `apartfuse.test.ts` test 2 (`0` against `-0`; the test is out of date). Pinned on 2026-12-12, not looked at today: `menutips.test.ts` (4 tests), `npm run layers` (6 problems), `npm run unused` (35 exports).
+3. **Page checks done** (a real page, pointer and keys only):
+
+| Area | Result |
+|---|---|
+| Build by hand: block, through hole, boss, fillet, second body | passed |
+| Suppress and unsuppress a step (a hole; the base block), undo and redo across | passed |
+| Drag a History row: legal move, four refused moves with reasons, the rollback bar, pencil after a move | passed |
+| Save to `.cad.json`, open in a clean browser, undo after open | passed |
+| Undo to empty (18) and redo to the end | passed |
+| Reload without clearing storage (no restore question; the project is under "..." > Open) | passed |
+| Which step a face is said to be made by (a face in the plane where a cut ends) | **failed, pinned** |
+| Through cut: block made taller; pocket stays blind; both ways | passed |
+| Through cut through both walls of a tube, tube made taller | **failed, pinned** (owner's choice) |
+| Undo order after earlier steps' numbers were changed by their pencils | **failed, pinned** |
+| Repeat of a feature: line, whole body, round; count edited; follows the source | passed |
+| Boolean: Subtract and Intersect bubbles, Add, undo | passed |
+| Pencil on a Subtract or Intersect row | failed, **fixed** (`4cc9b668`) |
+| Scale about a picked point to a typed size; reopen | passed |
+| Text on a face: cut, added, changed afterwards, refused change | passed |
+| Cross section plane as a reference plane (stop cutting, sketch on it, move, delete) | passed |
+| Project: Reference follows the body; Real does not; ellipse on a tilted plane | passed |
+| Fastener tool: one by a click, typed distances, round face | passed |
+| Clearance hole over a tapped hole left a plug body | failed, **fixed** (`92e9edd1`, the kernel's cut) |
+| Two bodies in exactly the same place are taken for one another | **failed, pinned** |
+| Isolate, Exploded view, Screw in | passed |
+| Add part | **could not be driven** (nothing in the page opens it; for the owner) |
+| Drawing follows a suppressed step; sheet with exploded or isolated model; E and D on a sheet | passed |
+| "Update drawing" bar hidden under the bottom line | failed, **fixed** (`1fb548dd`) |
+
+## 2. What is left, in this order
+
+Run one thing at a time. Write each result into the table of part 6 as you go.
+
+1. `python3 tools/check_docs.py` (from the repo root). Fix what it reports before going on.
+2. `cd app && npm run typecheck`. Must be clean.
+3. `cd app && npm test > /tmp/unit.txt 2>&1` **once** (about 330 files, a few minutes; use a 10 minute timeout). Do not rerun the whole set to "see it again"; rerun single files (`node --test test/<name>.test.ts`).
+4. List the failing files: `grep -n "^not ok\|^# fail\|^# pass" /tmp/unit.txt` and, for names, `grep -n "✖\|not ok" /tmp/unit.txt`. For each failing file, run it alone and read the first failing assert. Then apply part 4. **A failure in a file of part 1 item 1 is news** (something broke since this afternoon): do not mend it, report it first.
+5. `npm run layers`, `npm run manufacturing`, `npm run unused` (from `app/`). The 6 layer problems and about 35 unused exports are pinned already; report only what is new compared with the roadmap pin of `in_2731`.
+6. Commit and push anything mended so far.
+7. **Page checks, one case at a time** (part 3 says how). For each: do it, say what was seen, save one screenshot. "Must be seen" is the pass mark. Settings is "..." (1368,32) > Settings > Settings page.
+   1. **Decimals** (Settings): choose 0, 1, 4, Standard. Must be seen: a 12.5 mm dimension shows 13 at 0 but its box opens at 12.5; no trailing zeros (12.5, never 12.50); History names at Standard show 2 places.
+   2. **Shortcuts**: there is no "Shortcuts" row in the "..." list any more; Settings page > Keyboard lists every action in groups (File, Drawing, Fabricate and so on), each with its key or none.
+   3. **Family: save.** Change one key in Keyboard. Must be seen: "Custom (not saved)" and "Save as a family"; save with a name; the name is the current family; reload: still there.
+   4. **Family: switch.** With a saved family, press Default, then the saved one. Keys change each time, no question asked (nothing unsaved).
+   5. **Family: the card.** Change a key (Custom), press another family. Must be seen: a centred card "Save your current settings first?" with Save, Don't save, Cancel. Check each: Cancel changes nothing; Don't save switches and drops the key; Save asks a name, then switches.
+   6. **Family: rename, delete.** Each saved family has a row with Rename and Delete. A name already used, or one of the app's own names, is refused with a reason. Delete removes it from the chooser.
+   7. **Preset SolidWorks**, 8. **Fusion 360**, 9. **Onshape**: press each family. Must be seen: the keys change; the offer "Your other settings were not changed. X is different in these:" with "Change these settings too". Spot check: SolidWorks Shift+F is Fillet chamfer; Fusion Shift+O opens the ring, H opens the Fastener tool, and after "Change these settings too" wheel forward zooms out; Onshape K opens the ring, J is Move, E is Equal, Shift+E Push pull.
+   10. **First-visit card.** In a fresh browser context no card appeared this afternoon, though Handoff 2257 says it is on. Look for it (fresh context, wait 5 s, read the page text). Report what is seen; if no card, do not fix: pin it and tell the owner.
+   11. **Views**: Ctrl+1 to Ctrl+7 and Shift+1 to Shift+7 with a body on screen. Each turns the view only (selection kept, an open sketch stays open); while a number is being typed Shift+digit turns nothing. Read `window.__cad.snapshot()` before and after for selection and tool.
+   12. **D and W A S D.** Outside game mode D starts Dimension. Hold Space (game mode): W A S D fly the view and D does not start Dimension. Let Space go: D is Dimension again.
+   13. **Arrow-key orbit.** Note the screen place of a body corner (`project`), drag-orbit with the pointer, note which world point stays still on screen; reset; hold Left / Right. Must be seen: the keys turn about the same point as the drag.
+   14. **Construction lines.** In a sketch, turn the tool's Construction switch on, draw a line and a rectangle: dashed, longer dash, same ink; the rectangle makes no figure to extrude. Select a closed figure, press the bubble: its sides go dashed. A line a step is made from is refused with a reason. The switch stays on to the next tool and goes off when the tool is put away.
+   15. **Same height / Same position** (Settings, the two new switches under the automatic constraints): all four on/off pairs. On: a point clicked on the dashed guide level with an older point gets the constraint (drag the older point: it follows). Off: only an offer. A typed size makes none.
+   16. **Face finds its step.** Click one face of a block with a boss, History closed. Must be seen: the bottom line says "This face was made by the step ..." and a button "Edit the step that made this"; with History open the row is lit with a line down its left edge. (The wrong-step case for a face in the plane where a cut ends is pinned: do not report it again.)
+   17. **Boolean icons.** Ring on empty space > Shape > Boolean: Add, Subtract, Intersect, Parts each have a distinct icon, none blank or broken. Screenshot.
+   18. **Colours and sizes.** Nothing should look different from before the style table. Screenshot the empty page, a body selected, a sketch with dimensions, the open ring, History, Settings. If anything looks off, compare with the same screenshots of commit `faa6890b^` (a second worktree: `git worktree add /tmp/old faa6890b^`, `npm install`, `npx vite --port 5174`; stop it and `git worktree remove` after). Never two browser runs at once: do old, then new.
+   19. **Game mode lesson.** "..." > Open tutorial; go to the section after the view lessons. Must be seen: "Hold the Space bar down", then Look around, then Fly; letting Space go early starts it again; it passes only after looking, then flying, then ending.
+   20. **Drawings: views.** "..." > Drawings; right click the sheet > Add views; add a set; drag a projected view (it slides on its free axis only).
+   21. **Drawings: dimensions.** Click a line: a dimension; Shift+click two corners; right click cancels a half-made one; a small round can be picked.
+   22. **Drawings: notes and title block.** Ring > Note, type, click away; type into the title block on the sheet; both still there after "3D modeling" and back.
+   23. **Drawings: export.** "..." > Save > each of PDF, DXF, SVG: a download event, a file larger than 1 kB, the bar says Saved.
+   24. **Backup and restore.** "..." > Open > Back up all projects: a zip downloads. Fresh context, open it by Browse files: the projects are listed again. Report exactly what is asked on the way.
+   25. **Open and Save rows.** The "..." list has Open, Save, Drawings, Fabricate, Open tutorial, Settings (no Import, Export, Projects). Ctrl+S saves, Ctrl+O is the file picker.
+   26. **The ring's blur.** Open the ring over a body: the background behind it blurs and eases in; closes cleanly, nothing left blurred.
+   27. **Sheet keys.** On a sheet: Ctrl+Z, Ctrl+Y, Delete on a selected dimension, Ctrl+S, the ring's key opens the sheet's ring at the pointer; E says "... this is for the 3D model ..."; Ctrl+D speaks in the bar and the browser's bookmark window does not open; with Add views open, or "..." open, D and Delete do nothing behind it; with "..." open the arrows and Enter work the list.
+   28. **Seen by reading, never in a page** (Handoff 2259): on a sheet, is the "..." row Parameters dimmed? Does a focused check box of the Drawings window hold the sheet's keys until a click elsewhere? Report only.
+   29. **Could not be driven today:** Add part. Nothing opens it; do not write a hook to reach it. Leave it as listed for the owner.
+8. Not to be redone, only noted if seen again: the usability notes of today (a digit typed as a repeat begins goes to the distance; a reopened line repeat shows no fields until an arrow is clicked; D on a sheet first puts Measure away; an added isometric view lands over the others).
+
+## 3. How to drive the app in a page
+
+1. Start the server (one only): `cd app && (npx vite --port 5173 --strictPort > /tmp/vite.log 2>&1 &)`; wait until `curl -s --noproxy '*' http://localhost:5173/ | head -c 100` answers. `ss` is not installed: find the process with `pgrep -fa vite` and stop it **by its pid** when done. Stop it before any second browser work.
+2. Playwright is not in `app/`. Load it as the block below does. Save the block as `h.mjs` in your scratchpad, write each case as its own small `.mjs` beside it, run with `node case.mjs` and a timeout of 5 minutes (building a model takes about 60 s). Do not add test hooks to the app.
+
+```js
+import { createRequire } from 'module';
+export const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright');
+export const DIR = process.env.SHOTS || './';
+export const W = (p, ms) => p.waitForTimeout(ms);
+export async function run(fn) {            // one fresh context = clean storage
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1, acceptDownloads: true });
+  const p = await ctx.newPage(); const errors = [];
+  p.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
+  p.on('pageerror', e => errors.push('PAGEERROR ' + e.message));
+  try { await p.goto('http://localhost:5173/'); await p.waitForFunction(() => !!window.__cad, null, { timeout: 90000 }); await W(p, 2500); await fn(p, ctx); }
+  catch (e) { console.log('THREW', e.stack); } finally { console.log('console errors', errors); await browser.close(); }
+}
+/** wait until the kernel has answered. Do NOT wait on session.lagging: it never clears. */
+export async function settle(p, ms = 600) { await W(p, 250); await p.waitForFunction(() => { const k = window.__cad.state.session.outcome.kernel; return !(k && k.stale); }, null, { timeout: 120000 }); await W(p, ms); }
+export const snap = (p) => p.evaluate(() => { const s = window.__cad.snapshot(); return { sel: s.selection, tool: s.tool && s.tool.kind, op: s.op && s.op.kind, panel: s.panel, msg: s.message, vol: s.kernel && s.kernel.volume, err: s.kernel && s.kernel.errors, steps: s.scene.steps, hist: s.history }; });
+export const bodies = (p) => p.evaluate(() => (window.__cad.state.session.outcome.kernel?.bodies || []).map(b => [b.id, Math.round(b.volume * 100) / 100]));
+export const scr = (p, w) => p.evaluate((w) => { const r = window.__cad.project(w); return Array.isArray(r) ? r : [r.x, r.y]; }, w);   // world mm -> screen px (knows nothing of what is in front)
+export const cand = (p, x, y) => p.evaluate(([x, y]) => window.__cad.candidatesAt(x, y).slice(0, 4).map(c => c.ref), [x, y]);   // what a click there would pick
+export const shot = (p, name) => p.screenshot({ path: DIR + name });
+export const pageText = (p) => p.evaluate(() => document.body.innerText.replace(/\n+/g, ' | ').slice(0, 3000));
+const vis = `(e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05; }`;
+export const titles = (p) => p.evaluate((v) => [...document.querySelectorAll('[title]')].filter(eval(v)).map(e => { const r = e.getBoundingClientRect(); return e.title.slice(0, 80) + ' @' + Math.round(r.x + r.width / 2) + ',' + Math.round(r.y + r.height / 2); }), vis);
+/** click the visible element whose title starts with (or, exact = true, equals) t */
+export async function clickTitle(p, t, exact = false) {
+  const pos = await p.evaluate(([t, exact, v]) => { for (const e of document.querySelectorAll('[title]')) if ((exact ? e.title === t : e.title.startsWith(t)) && eval(v)(e)) { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; } return null; }, [t, exact, vis]);
+  if (!pos) throw new Error('no visible element titled ' + t); await p.mouse.click(pos[0], pos[1]); await W(p, 500);
+}
+/** right click opens the ring; then its bubbles by title, e.g. ring(p, 1000, 650, 'Sketch', 'Rectangle') */
+export async function ring(p, x, y, ...path) { await p.mouse.click(x, y, { button: 'right' }); await W(p, 700); for (const t of path) await clickTitle(p, t); }
+export async function type(p, s) { await p.keyboard.type(String(s), { delay: 40 }); await W(p, 300); }
+export const idle = async (p) => { await p.mouse.click(1250, 200); await W(p, 300); };   // click empty space between steps
+export async function exitSketch(p) { const b = p.getByText('Exit sketch').first(); if (await b.isVisible().catch(() => false)) { await b.click(); await W(p, 1500); } }
+/** a block w x d x hgt centred on `at`, on the XY plane */
+export async function block(p, w = 60, d = 40, hgt = 10, at = [0, 0], ringAt = [1000, 650]) {
+  await ring(p, ringAt[0], ringAt[1], 'Sketch', 'Rectangle'); await W(p, 900);
+  const a = await scr(p, [at[0] - w / 2, at[1] - d / 2, 0]), b = await scr(p, [at[0] + w / 2, at[1] + d / 2, 0]);
+  await p.mouse.click(a[0], a[1]); await W(p, 300); await p.mouse.move(b[0] - 40, b[1] + 30, { steps: 5 });
+  await type(p, w); await p.keyboard.press('Tab'); await type(p, d); await p.keyboard.press('Enter'); await W(p, 800);
+  await exitSketch(p); await type(p, hgt); await p.keyboard.press('Enter'); await settle(p); await idle(p);
+}
+/** a circle of diameter d at centre c on the face at height z, then a typed depth (negative cuts) */
+export async function circleOp(p, c, d, z, depth) {
+  const t = await scr(p, [c[0] + 1, c[1] + 1, z]); await ring(p, t[0], t[1], 'Sketch', 'Circle'); await W(p, 1500);
+  const cc = await scr(p, [c[0], c[1], z]), e = await scr(p, [c[0] + d / 2, c[1], z]);
+  await p.mouse.click(cc[0], cc[1]); await W(p, 300); await p.mouse.move(e[0], e[1], { steps: 5 }); await type(p, d); await p.keyboard.press('Enter'); await W(p, 800);
+  await p.keyboard.press('Escape'); await W(p, 400); await exitSketch(p); await type(p, depth); await p.keyboard.press('Enter'); await settle(p); await idle(p);
+}
+/** History row matching regex re: hover, then click the row icon whose title starts with t (no t: click the row) */
+export async function rowAct(p, re, t, nth = 0) {
+  if ((await snap(p)).panel !== 'history') { await p.mouse.click(32, 32); await W(p, 900); }
+  const b = await p.getByText(re).nth(nth).boundingBox(); const y = b.y + b.height / 2; await p.mouse.move(b.x + 5, y); await W(p, 400);
+  if (!t) { await p.mouse.click(b.x + 5, y); return; }
+  const pos = await p.evaluate(([y, t]) => { for (const e of document.querySelectorAll('[title]')) { const r = e.getBoundingClientRect(); if (e.title.startsWith(t) && r.width > 0 && getComputedStyle(e).visibility !== 'hidden' && Math.abs(r.y + r.height / 2 - y) < 14) return [r.x + r.width / 2, r.y + r.height / 2]; } return null; }, [y, t]);
+  if (!pos) throw new Error('no icon ' + t + ' on row ' + re); await p.mouse.click(pos[0], pos[1]); await W(p, 600);
+}
+```
+
+3. **Lessons of today's testers** (each cost a failed run):
+   1. State is read from `window.__cad` (read only): `snapshot()` gives selection, tool, op, panel, message (the bottom bar's words), kernel, `scene.steps`, history `{commands, cursor}`, project (the file's text). The Bodies list shows no volumes: use `bodies(p)`. `state.session.outcome.errors` holds each red row's reason.
+   2. When you do not know what is on screen, print `titles(p)` and `pageText(p)` and take a screenshot **and look at it** (Read tool) before the next click. Do this at every new window.
+   3. `project()` knows nothing of what is in front. A point behind a boss or a far bottom corner gives a pixel that picks something else: check with `cand` before a right click. The home view looks from +x +y +z, so use the near corner (+x, +y).
+   4. Entering a sketch turns the view straight on and zooms in, and it stays zoomed after: world points far from the block are then off screen. `scr` them and check they are inside 1400 x 900.
+   5. `idle` (1250,200) lands on the body once it has grown: a face is selected, an arrow opens, and the next Ctrl+Z only closes the arrow. Read `snap(p).op` before judging an undo. Move the pointer over the view before Ctrl+Z / Ctrl+Y.
+   6. `clickTitle` matches by "starts with": 'Move' also matches a bar button. In the ring use `clickTitle(p, 'Move', true)`. `getByText` without a regex is a substring match and can hit the bar's message.
+   7. There are seven `.cad-window` elements: `querySelector('.cad-window')` is not the History panel. Filter by x < 330. History: button (32,32); tabs History (100,34), Sketches (193,34), Bodies (283,34). A row reads "Body 1 · Extrude 10 mm" when the step makes a body, else "Extrude 10 mm" (a cut is also "Extrude"): use a regex and `nth`. Row icon titles: 'Change the numbers of this step', 'Suppress this step', 'This step is suppressed', 'Take this step out', 'Change which bodies this step keeps', 'Change the numbers of this repeat'.
+   8. Escape in a sketch can leave the sketch: use `exitSketch`. After Exit sketch a figure is usually selected and a typed number is its depth; a figure overlapping a body's footprint, or a projected figure, is not selected: click inside it first.
+   9. Files: "..." (1368,32) > "Save…" opens a dialog with a format select and an Export button (`p.waitForEvent('download')`); "..." > "Open…" is a submenu ("Browse files…" fires `p.waitForEvent('filechooser')`).
+   10. Drawings: "..." > Drawings; back with "..." > "3D modeling". The sheet is the svg with the most children; compare path `d` strings for "same picture". Drawings are in `state.session.history.scene.drawings`.
+   11. Settings pages and the Fastener tool are plain HTML: use Playwright locators (`getByRole('button', {name})`, `selectOption`).
+   12. Never move one body exactly into another (pinned defect: they are taken for one another).
+   13. Keys: `p.keyboard.press('Control+1')`, `p.keyboard.down('Space')` ... `up('Space')` for game mode. Key handling reads physical key codes.
+
+## 4. What to do with a failure (go down the list, stop at the first that fits)
+
+1. **Is it in the pinned list (part 1 item 2, or a roadmap bullet)?** Write "pinned already". Do nothing.
+2. **Is the failure in `app/src/compiler`, the kernel (`compiler/kernel`), undo / redo, the command list (`operation/history.ts`), History reorder or suppress, `main.ts` wiring, or key handling (`keymap.ts`, `drawingKeys`, `sheetkeys.ts`)?** Do NOT fix. Add a bullet at the top of "Now" in `docs/roadmap.md`: the model or the test, the steps to reproduce, what was seen, what was expected, the file and function if you read it. Run `check_docs`, commit, push, and tell the owner. This holds even if the mend looks like one line.
+3. **Is the test out of date?** Only if the behaviour was changed on purpose and you can name the decision entry (`docs/decisions/`) or human input (`in_NNNN`) or commit that says so. Then bring the test up to date so that it checks the new behaviour as strictly as it checked the old, name the input in the commit message, rerun that one file. If you cannot name one, it is not "out of date": go to 4 or 5.
+4. **Is it a small local code defect** (one function, in `ui/`, `interaction/` outside the areas of 2, a word, a place on screen)? Fix it, add or extend a unit test that fails without the fix (`test("[in_2740] ...")`), run that one file and `typecheck`, commit, push.
+5. **Anything else, or you are not sure which of 2 to 4 it is:** pin it as in 2 and ask the owner.
+
+Always:
+- Never weaken a test (no looser number, no removed assert, no `skip`, no `todo`) and never delete a failing one.
+- Never run two browser runs or two servers at once (one port).
+- A failure in something you did not touch is pinned, not fixed on the spot (`in_1614`).
+- After each mended file: `python3 tools/check_docs.py`, commit (`Testing: <what> (in_2740)` or the owner's new input number), `git push origin claude/exciting-ptolemy-rdfums`. No force push.
+- Record the owner's words of this session verbatim in `docs/human-input.md` (rule 1) and append a handoff entry at the end (rule 12).
+
+## 5. Tests more likely wrong than the code (the builders said so; check the test first)
+
+- `sectiongizmo.test.ts`, `panes.test.ts`: click positions typed as pixels; panes and section modes changed (roadmap pin of `in_2179`). `sectiongizmo` passed today; `panes` was not run.
+- `reshape.test.ts`: the volume 1250 written by hand.
+- `tools.test.ts`, `iso606.test.ts`: the list of the ring's ids (the ring changed: `in_2117`, `in_2183` "look" is "normalTo").
+- `stepout.test.ts`: asserts that something does **not** happen (they pass for the wrong reason easily; it passed today).
+- `presets.test.ts`: pins the whole key table; the after-review commits moved keys (G15, G16 of the review).
+- `preferences.test.ts`: lists of actions and of what has no key (changed again in `in_2737`, `in_2739`).
+- `style.test.ts`: the layers (z order) table.
+- `gizmo`, `bar`, `sheet`, repeat and scale tests that count handles (may count the panes): roadmap pins of `in_2179`, `in_2183`.
+- `menutips.test.ts`: 4 tests pinned as out of date; with the owner's go-ahead for that file, bring them up to date by rule 3 (the wording changes are named in the roadmap).
+
+"More likely wrong" is not "wrong": rule 3 of part 4 still wants the input named.
+
+## 6. What to hand back to the owner
+
+1. One table, a row for every file or page case that did not simply pass:
+
+| File or case | Result (passed / failed / could not be driven) | At fault: code or test | What was done (fixed + commit / brought up to date + input / pinned / nothing) |
+|---|---|---|---|
+
+2. The counts: unit files run, passed, failed; page cases done, passed, failed, not driven.
+3. The pinned list: every new bullet put in `docs/roadmap.md`, one line each, with "for the owner to decide" where a choice is theirs.
+4. What was not run and why (not authorised, or blocked).
+5. The commits, and that the server is stopped.
