@@ -1,13 +1,13 @@
 // The settings page (`dec_settings_page`, `in_661`): a page over the whole window, opened from the ⋯ list. Numbers (inch or mm), the view, the mouse and trackpad, and the keyboard with every key binding
 // shown and the person able to set their own. It shows what `read()` says and reports each change through `change`; it keeps nothing of its own.
-import { KEY_ACTIONS, KEY_GROUPS, chordOf, specText, rebind, unbind } from "../interaction/preferences.ts";
-import type { Keys } from "../interaction/preferences.ts";
+import { KEY_ACTIONS, KEY_GROUPS, AUTO_KINDS, chordOf, specText, rebind, unbind } from "../interaction/preferences.ts";
+import type { Keys, Auto } from "../interaction/preferences.ts";
 import type { NumberSystem } from "../shared/units.ts";
 import { textButton, guardOpenClicks } from "./look.ts";
 
-export interface Prefs { units: NumberSystem; outlines: boolean; scrollMode: "auto" | "pan" | "zoom"; panScale: number; /** what a drag with the middle button does, and whether the wheel zooms the other way (`in_2691` question 26) */ middleButton: "pan" | "orbit"; wheelReversed: boolean; /** how Space begins and ends game mode (`dec_game_mode_hold_space`) */ spaceFly: "hold" | "toggle"; keys: Keys; usualKeys: Keys; keepHistory: boolean; snapSketch: boolean }
+export interface Prefs { units: NumberSystem; outlines: boolean; scrollMode: "auto" | "pan" | "zoom"; panScale: number; /** what a drag with the middle button does, and whether the wheel zooms the other way (`in_2691` question 26) */ middleButton: "pan" | "orbit"; wheelReversed: boolean; /** how Space begins and ends game mode (`dec_game_mode_hold_space`) */ spaceFly: "hold" | "toggle"; keys: Keys; usualKeys: Keys; keepHistory: boolean; snapSketch: boolean; /** which kinds of constraint a snap makes by itself (`dec_auto_constraint_toggles`): all off unless the person switched one on */ autoConstraints: Auto }
 export type Change =
-  | { what: "units"; value: NumberSystem } | { what: "outlines"; value: boolean } | { what: "snapSketch"; value: boolean } | { what: "keepHistory"; value: boolean } | { what: "scrollMode"; value: Prefs["scrollMode"] } | { what: "panScale"; value: number } | { what: "middleButton"; value: Prefs["middleButton"] } | { what: "wheelReversed"; value: boolean } | { what: "spaceFly"; value: Prefs["spaceFly"] } | { what: "keys"; value: Keys };
+  | { what: "units"; value: NumberSystem } | { what: "outlines"; value: boolean } | { what: "snapSketch"; value: boolean } | { what: "autoConstraint"; kind: keyof Auto; value: boolean } | { what: "keepHistory"; value: boolean } | { what: "scrollMode"; value: Prefs["scrollMode"] } | { what: "panScale"; value: number } | { what: "middleButton"; value: Prefs["middleButton"] } | { what: "wheelReversed"; value: boolean } | { what: "spaceFly"; value: Prefs["spaceFly"] } | { what: "keys"; value: Keys };
 
 const PAN = [{ v: 0.15, t: "Low" }, { v: 0.3, t: "Medium" }, { v: 0.5, t: "High" }, { v: 1, t: "Follows the fingers" }]; // (the last is the default: the view moves as far as the fingers do, as in other CAD programs and maps; the slower ones are kept, `in_2691` question 29)
 
@@ -65,6 +65,11 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     body.append(section("Numbers", choice("Number system", [{ v: "mm", t: "Millimetres" }, { v: "in", t: "Inches" }], p.units, (v) => { change({ what: "units", value: v as NumberSystem }); draw(); }, "What lengths are shown and typed in. The model itself is kept exactly, whichever you use.")));
     body.append(section("View", choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlines ? "on" : "off", (v) => { change({ what: "outlines", value: v === "on" }); draw(); }, "The dark lines along a body's edges. Hidden, a body is drawn by its shading alone.")));
     body.append(section("Sketching", choice("Snapping", [{ v: "on", t: "On" }, { v: "off", t: "Off" }], p.snapSketch ? "on" : "off", (v) => { change({ what: "snapSketch", value: v === "on" }); draw(); }, "On: while drawing, a point is pulled to corners and edges, and a line to level, upright or parallel. Off: it is where the pointer is. Typed sizes are the same either way.")));
+    // a switch for each kind of constraint a snap offers (`dec_auto_constraint_toggles`, `in_2693`, `in_2694`): all off unless the person switches one on, so the default stays an offer, never made unasked (`in_2691`)
+    body.append(section("Constraints made automatically",
+      el("div", "font-size:12px;color:#777;margin:0 0 6px", "Off: a snap only places the point or the line, and its constraint is offered as an amber icon you can click. On: a constraint of that kind is made at once, as in other CAD programs. All are off unless you switch them on here."),
+      ...AUTO_KINDS.map((k) => choice(k.label, [{ v: "on", t: "On" }, { v: "off", t: "Off" }], p.autoConstraints[k.id] ? "on" : "off", (v) => { change({ what: "autoConstraint", kind: k.id, value: v === "on" }); draw(); }, k.hint)),
+    ));
     body.append(section("Saved files", choice("Include the log of what was done", [{ v: "on", t: "Include" }, { v: "off", t: "Leave out" }], p.keepHistory ? "on" : "off", (v) => { change({ what: "keepHistory", value: v === "on" }); draw(); }, "A saved project always holds the model and its steps. With this on it also holds the last few hundred things done (clicks, typed numbers, menu choices) so a problem can be looked into from the file; it makes the file larger.")));
     body.append(section("Mouse and trackpad",
       el("div", "font-size:12px;color:#777;margin:0 0 6px", "A left drag on an empty spot rotates the view. To select with a box, hold the left button still for a moment, then drag: left to right takes what is wholly inside it, right to left also what it touches."), // (the hold is kept and taught, `in_2691` question 28, `sw-box-select-needs-hold`)

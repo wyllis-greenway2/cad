@@ -1,6 +1,7 @@
 // The settings page's logic (`dec_settings_page`, `in_661`): which actions have keys and what they are called, turning a key press into the text of a binding ("mod+shift+z") and back into words,
 // changing a binding without two actions sharing one, and keeping the person's own bindings. Pure: no DOM.
 import type { Mods } from "../shared/input.ts";
+import type { AutoKind } from "../shared/settings.ts";
 
 export type Keys = Record<string, string[]>;
 /** Every action the keyboard can start (the ones `input/keys.ts` knows), in the order the page lists them, with its name there. Those with no key at first are for the person to give one. */
@@ -55,4 +56,40 @@ export function keysFromText(text: string | null, usual: Keys): Keys {
     for (const [a, l] of Object.entries(kept)) if (KEY_ACTIONS.some((x) => x.id === a) && Array.isArray(l) && l.every((s) => typeof s === "string")) out[a] = l as string[];
   } catch { /* not readable: the usual */ }
   return out;
+}
+
+/** Which kinds of constraint are made by themselves (`dec_auto_constraint_toggles`): `settings.sketch.autoConstraints`. */
+export type Auto = Record<AutoKind, boolean>;
+/**
+ * The kinds of constraint a snap or a hint offers while a figure is drawn or dragged (`hints.ts`, `snapmap.ts`, `handles.ts`), each with a switch on the page (`dec_auto_constraint_toggles`, `in_2693`, `in_2694`):
+ * in the order the page lists them, by the name its bubble and the Constraints list have, with what takes it.
+ */
+export const AUTO_KINDS: { id: AutoKind; label: string; hint: string }[] = [
+  { id: "origin", label: "Fix to origin", hint: "A figure started exactly on the origin is fixed to it." },
+  { id: "coincident", label: "Join corners", hint: "A corner dragged exactly onto another corner is joined to it." },
+  { id: "onLine", label: "On line", hint: "A point put on a line or an edge stays on it." },
+  { id: "onCircle", label: "Coincident with circle", hint: "A point put on a circle, an arc or a round edge stays on it." },
+  { id: "midpoint", label: "At the middle", hint: "A point put at the middle of a line stays there." },
+  { id: "concentric", label: "Concentric", hint: "A circle whose centre was taken to another circle's centre, or a round edge's, keeps that centre." },
+  { id: "horizontal", label: "Horizontal", hint: "A line drawn level stays level." },
+  { id: "vertical", label: "Vertical", hint: "A line drawn upright stays upright." },
+  { id: "parallel", label: "Parallel", hint: "A line drawn parallel to another stays parallel to it." },
+  { id: "perpendicular", label: "Perpendicular", hint: "A line drawn square to another stays square to it." },
+  { id: "tangent", label: "Tangent", hint: "A line, an arc or a circle taken to where it touches a circle stays touching it." },
+  { id: "equalLength", label: "Equal length", hint: "A line drawn as long as another stays as long as it." },
+];
+/** What is kept: the kinds that are on, as a list (none on: an empty list). */
+export const autoToText = (auto: Auto): string => JSON.stringify(AUTO_KINDS.filter((k) => auto[k.id]).map((k) => k.id));
+/**
+ * The kinds that are on, from what was kept: a list of kinds; all off when nothing was kept or it cannot be read (the default, `in_2694`). The one switch these were (`hintConstraints`, `in_1329`) kept as a
+ * yes ("1" or true) is every kind on.
+ */
+export function autoFromText(text: string | null): Auto {
+  const all = (on: boolean): Auto => Object.fromEntries(AUTO_KINDS.map((k) => [k.id, on])) as Auto;
+  try {
+    const kept: unknown = JSON.parse(text ?? "[]");
+    if (kept === true || kept === 1) return all(true);
+    if (Array.isArray(kept)) return Object.fromEntries(AUTO_KINDS.map((k) => [k.id, kept.includes(k.id)])) as Auto;
+  } catch { /* not readable: all off */ }
+  return all(false);
 }

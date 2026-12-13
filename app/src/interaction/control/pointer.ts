@@ -26,7 +26,8 @@ import type { ToolKind, Tool } from "../tools.ts";
 import { diskFaceRef } from "../../operation/loops.ts";
 import { lineHint, arcEndHint, hintRelations, circleCentredAt, anchorCentreAt, pointHint, arcBulgeHint, circleRadiusHint, tangentCentre, isPlace } from "../hints.ts";
 import type { Hint } from "../hints.ts";
-import { SNAP_OF } from "../snapmap.ts";
+import { SNAP_OF, madeItself } from "../snapmap.ts";
+import { snapCommand } from "../suggest.ts";
 import { curveHit } from "../curveplane.ts";
 import { snapOnPlane, guidesOf, concentricGuides, finish, planeForDrawing, armTool, pointOnPlane, canHelix, meshSuggestion, snapToMesh } from "../tools.ts";
 import { splineEdit } from "../splineedit.ts";
@@ -616,55 +617,52 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
   // a rectangle, a circle, a line: the second click finishes it and the tool is put away (a line is one segment: leave it open, or draw the next to close a shape)
   const fin = t.kind === "line" ? (dist(at, t.points[0]!) < 1e-6 ? null : finish(sc, { ...t, points: [t.points[0]!, at], cursor: at })) : finish(sc, { ...t, cursor: at });
   if (!fin && (t.kind === "rect" || t.kind === "circle")) return { ...base, session: { ...sess, message: `that makes nothing: the two points are in one place or in one line (zoom in, or put the second point elsewhere)` } }; // (a figure that could not be made said nothing, `in_1351`)
-  let done = t.kind === "line" && !fin ? base : commitFigure(base, fin);
+  let done = t.kind === "line" && !fin ? base : commitFigure(base, fin, true);
   // the line or arc made with the constraints it was close to: its ends on a line or a circle, and the rest (level, upright, parallel, square, as long as, tangent): one way for both (`in_281`)
   const curve = t.kind === "line" || t.kind === "arc" ? fin?.select[0] : undefined;
   const isOn = isPlace;
   const ends: Hint[][] = t.kind === "arc" ? (t.ends ?? []) : [t.ends?.[0] ?? [], (hint?.hints ?? []).filter(isOn)];
   const chord = t.kind === "arc" ? (t.ends?.[1] ?? []).filter((h) => h.kind === "horizontal" || h.kind === "vertical") : []; // (the other end was placed level or upright with the first)
   const rest = [...chord, ...(hint?.hints ?? []).filter((h) => t.kind === "line" ? !isOn(h) : true)];
-  // what the snaps of this figure are paired with (`in_1926`): offered when the click is done, unless the setting makes them at once
+  // what the snaps of this figure are paired with (`in_1926`): offered when the click is done, but a kind the person has switched on in Settings is made at once in place of its offer (`dec_auto_constraint_toggles`,
+  // `in_2693`, `in_2694`: one switch a kind, all off unless set; they are what the one switch of `in_1329` was)
   const snapped: { kind: string; parts: Ref[] }[] = [];
-  if (!settings.sketch.hintConstraints && curve && done !== base && !done.session.message) snapped.push(...hintRelations(sceneOf(done.session), curve, ends, rest).map((r) => ({ kind: SNAP_OF[r.kind], parts: r.parts })));
-  if (settings.sketch.hintConstraints && curve && done !== base && !(done.tool && done.tool.points.length) && !done.session.message && (ends.some((e) => e.length) || rest.length)) { // (a snap or a hint only places the end: its constraint is made when it is asked for, `in_1329`)
+  const auto = settings.sketch.autoConstraints, itself = (r: { kind: string; parts: Ref[] }): boolean => madeItself(auto, r);
+  /** the constraints of the kinds that make themselves, made one after another; the first that is refused says so and ends it */
+  const makeAll = (rs: { kind: string; parts: Ref[] }[]): void => {
     let session = done.session;
-    for (const r of hintRelations(sceneOf(session), curve, ends, rest)) {
-      session = run(session, { type: "addRelation", relation: { id: nextId(sceneOf(session), "r"), kind: r.kind, parts: r.parts } });
-      if (session.message) break;
-    }
+    for (const r of rs) { session = run(session, { type: "addRelation", relation: { id: nextId(sceneOf(session), "r"), kind: r.kind, parts: r.parts } }); if (session.message) break; }
     done = { ...done, session };
+  };
+  if (curve && done !== base && !done.session.message) {
+    const took = hintRelations(sceneOf(done.session), curve, ends, rest);
+    snapped.push(...took.filter((r) => !itself(r)).map((r) => ({ kind: SNAP_OF[r.kind], parts: r.parts })));
+    if (!(done.tool && done.tool.points.length) && took.some(itself)) makeAll(took.filter(itself)); // (a snap or a hint only places the end: its constraint is made when it is asked for, `in_1329`)
   }
-  if (!settings.sketch.hintConstraints && (t.kind === "rect" || t.kind === "circle") && fin && done !== base && !done.session.message) {
+  // a circle's centre and a rectangle's corners that were put on a line or a circle say so, as a line's ends do (`in_294`)
+  if ((t.kind === "rect" || t.kind === "circle") && fin && done !== base && !done.session.message) {
     const now = sceneOf(done.session);
+    const took: { kind: Hint["kind"]; parts: Ref[] }[] = [];
     const pairs: [Vec3, Hint[]][] = [[t.points[0]!, t.ends?.[0] ?? []], ...(t.kind === "rect" ? [[at, (hint?.hints ?? []).filter(isOn)] as [Vec3, Hint[]]] : [])];
     for (const [pt, hs] of pairs) {
       const corner = Object.values(now.parts).find((q) => q.kind === "corner" && q.origin === "drawn" && dist(q.at, pt) < 1e-6);
-      for (const h of hs) if (corner && h.ref && isOn(h)) snapped.push({ kind: SNAP_OF[h.kind], parts: [corner.ref, h.ref] });
+      for (const h of hs) if (corner && h.ref && isOn(h)) took.push({ kind: h.kind, parts: [corner.ref, h.ref] });
     }
+    // a circle whose edge was taken through a corner has the corner on it (`in_1913`), and one taken to where it touches another circle is tangent to it (`in_296`)
     const made = t.kind === "circle" && fin.select[0] ? Object.values(now.parts).find((q) => q.kind === "circle" && diskFaceRef(q.ref) === fin.select[0]) : undefined;
-    for (const h of (hint?.hints ?? [])) if (made && h.ref && (h.kind === "onCircle" || h.kind === "tangent")) snapped.push({ kind: SNAP_OF[h.kind], parts: h.kind === "onCircle" ? [h.ref, made.ref] : [made.ref, h.ref] });
-    if (made && t.kind === "circle" && t.concentric) snapped.push({ kind: SNAP_OF.concentric, parts: [made.ref, t.concentric] }); // (the centre was taken to another circle's centre: that snap offers the concentric constraint, as `snapmap.ts` pairs them; it was never recorded, so nothing was offered)
+    for (const h of (hint?.hints ?? [])) if (made && h.ref && (h.kind === "onCircle" || h.kind === "tangent")) took.push({ kind: h.kind, parts: h.kind === "onCircle" ? [h.ref, made.ref] : [made.ref, h.ref] });
+    snapped.push(...took.filter((r) => !itself(r)).map((r) => ({ kind: SNAP_OF[r.kind], parts: r.parts })));
+    if (made && t.kind === "circle" && t.concentric && !auto.concentric) snapped.push({ kind: SNAP_OF.concentric, parts: [made.ref, t.concentric] }); // (the centre was taken to another circle's centre: that snap offers the concentric constraint, as `snapmap.ts` pairs them; it was never recorded, so nothing was offered. Switched on, `commitFigure` has made it)
+    const own = took.filter(itself);
+    if (own.length) makeAll([...own.filter((r) => r.kind !== "tangent"), ...own.filter((r) => r.kind === "tangent")]); // (a tangent last, as it was made)
   }
-  if (!settings.sketch.hintConstraints && fin && done !== base && !done.session.message) snapped.push(...originSnap(sceneOf(done.session), sc, t.points[0])); // (a figure started exactly on the origin: one offer, "Fix to origin", `in_2691` question 2 b)
+  // (a figure started exactly on the origin: one offer, "Fix to origin", `in_2691` question 2 b; with its switch on it is fixed at once, as the bubble would fix it, and if that is refused it stays the offer)
+  if (fin && done !== base && !done.session.message) for (const o of originSnap(sceneOf(done.session), sc, t.points[0])) {
+    const cmd = itself(o) ? snapCommand(sceneOf(done.session), o) : null;
+    const fixed = cmd ? run(done.session, cmd) : null;
+    if (fixed && !fixed.message) done = { ...done, session: fixed }; else if (!itself(o) || fixed) snapped.push(o);
+  }
   if (snapped.length) done = { ...done, snapped };
-  // a circle's centre and a rectangle's corners that were put on a line or a circle say so, as a line's ends do (`in_294`)
-  if (settings.sketch.hintConstraints && (t.kind === "rect" || t.kind === "circle") && fin && done !== base && !done.session.message) {
-    const pairs: [Vec3, Hint[]][] = [[t.points[0]!, t.ends?.[0] ?? []], ...(t.kind === "rect" ? [[at, (hint?.hints ?? []).filter(isOn)] as [Vec3, Hint[]]] : [])];
-    let session = done.session;
-    for (const [pt, hs] of pairs) {
-      const corner = Object.values(sceneOf(session).parts).find((q) => q.kind === "corner" && q.origin === "drawn" && dist(q.at, pt) < 1e-6);
-      for (const h of hs) if (corner && h.ref && isOn(h)) { session = run(session, { type: "addRelation", relation: { id: nextId(sceneOf(session), "r"), kind: h.kind, parts: [corner.ref, h.ref] } }); if (session.message) break; }
-    }
-    done = { ...done, session };
-  }
-  // a circle whose edge was taken to where it touches another circle is made tangent to it (`in_296`)
-  if (settings.sketch.hintConstraints && t.kind === "circle" && fin && done !== base && !done.session.message) {
-    const made = fin.select[0] ? Object.values(sceneOf(done.session).parts).find((q) => q.kind === "circle" && diskFaceRef(q.ref) === fin.select[0]) : undefined;
-    let session = done.session;
-    for (const h of (hint?.hints ?? [])) if (made && h.kind === "onCircle" && h.ref) { session = run(session, { type: "addRelation", relation: { id: nextId(sceneOf(session), "r"), kind: "onCircle", parts: [h.ref, made.ref] } }); if (session.message) break; } // (its edge was taken through a corner: the corner is on it, `in_1913`)
-    for (const h of (hint?.hints ?? [])) if (made && h.kind === "tangent" && h.ref) { session = run(session, { type: "addRelation", relation: { id: nextId(sceneOf(session), "r"), kind: "tangent", parts: [made.ref, h.ref] } }); if (session.message) break; }
-    done = { ...done, session };
-  }
   // sketching goes on while you keep clicking on vertices (`in_150`): a figure finished on an existing vertex leaves the same tool ready (a line starts its next segment from that vertex); finished anywhere else, the tool is put away
   const vertex = refs.map((r) => sc.parts[r]).find((p) => p?.kind === "corner" && p.origin === "drawn");
   if (!vertex || vertex.kind !== "corner" || done === base || (done.tool && done.tool.points.length) || done.session.message) return done;

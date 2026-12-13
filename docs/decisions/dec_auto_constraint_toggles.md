@@ -23,7 +23,18 @@ alternative_to:
 
 **The AI's reading, not reviewed:** the one switch that exists, `settings.sketch.hintConstraints` (all kinds at once, default false, no row in the page), is what these toggles divide by kind.
 
-**Not built yet (2026-12-12): all of it.**
+**Built (2026-12-13, by reading and the compiler only; no test or page check was run):**
+- `settings.sketch.autoConstraints` (`app/src/shared/settings.ts`): one switch for each of twelve kinds, all off. The kinds are the AI's list, not reviewed: Fix to origin, Join corners (a corner dragged onto another), On line, Coincident with circle, At the middle, Concentric, Horizontal, Vertical, Parallel, Perpendicular, Tangent, Equal length. The one switch `hintConstraints` is no longer read by the app; it is kept as a way to set every kind at once (the tests use it).
+- A section of the Settings page, "Constraints made automatically", with an On / Off row for each kind (`app/src/ui/settings.ts`); the choice is kept in the stored preferences under `cad.autoConstraints`, as the list of kinds that are on (`app/src/interaction/preferences.ts`; a stored plain yes is read as every kind on).
+- With a kind on, its constraint is made at once in place of the offer: for a figure finished by a click (`clickWithTool`, `pointer.ts`), for one finished by a typed number (`commitFigure`, `modal.ts`: before, the old switch made only Concentric there), for a dragged corner and for a circle's rim dragged to touch another circle (`handles.ts`). A kind that is off stays the amber offer, also when others are on. A constraint made for a typed figure, and Fix to origin, that is refused stays an offer.
+- Fix to origin is a kind of its own: with it on, a figure started exactly on the origin is fixed to it as its bubble would fix it (the old switch never made this one).
+
+**Not built:**
+- The level and upright guides to another point (Same height, Same position across) have no switch: they are found after the click or the drag (`controller.ts`, `guideSnaps`), and making them there would be a second step of the history; they stay offers.
+- A tie between bodies (the mates a pulled face or a dragged body is offered) has no switch: whether it is among the kinds is not decided (above).
+- A circle's rim dragged onto a corner or against a line records no snap today, so nothing is offered or made there, whatever the switches say.
+- The first-setup presets (`dec_first_setup_presets`) are their own piece; nothing here turns a switch on.
+- No test covers the switches, the stored text or the page's section; none was written (tests are written when asked for).
 
 ## Rationale
 

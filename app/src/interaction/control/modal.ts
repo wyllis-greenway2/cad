@@ -6,7 +6,7 @@ import type { Command } from "../../operation/commands.ts";
 import type { Intent } from "../../shared/input.ts";
 import { takeBackLast, scene as sceneOf, selection as selectionOf, run, undoUser, redoUser, clearSelection, goToCursor } from "../session.ts";
 import type { Session } from "../session.ts";
-import { nearCommand, recentCommand, lockCommand, lockAllCommand, lockId, lockMate, LOCK_ALL, OFFER_ALL } from "../suggest.ts";
+import { nearCommand, recentCommand, snapCommand, lockCommand, lockAllCommand, lockId, lockMate, LOCK_ALL, OFFER_ALL } from "../suggest.ts";
 import { actionsFor, measureAction, refusal } from "../actions.ts";
 import { alignCommand, alignBodiesCommand, alignPair, alignedAfter } from "../align.ts";
 import { ALIGN_ROWS, rowName } from "../../operation/aligntable.ts";
@@ -35,7 +35,7 @@ import { lookup, nextId, figuresOf } from "../../operation/scene.ts";
 import { evaluate, evaluateAll } from "../../operation/parameters.ts";
 import type { Relation, Scene } from "../../operation/scene.ts";
 import { hintRelations, isPlace } from "../hints.ts";
-import { SNAP_OF } from "../snapmap.ts";
+import { SNAP_OF, madeItself } from "../snapmap.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { worldRef } from "../../shared/ref.ts";
 import { cutFillOf } from "../../operation/roundbody.ts";
@@ -283,7 +283,8 @@ function capGearNumber(s: AppState, t: NonNullable<AppState["tool"]>, field: num
 }
 /** What is said of a box whose text is not a number when Enter is pressed (`in_2578`): a sum not finished, or a unit not finished or not one that is read. */
 const notYet = (text: string): string => /[A-Za-z"]/.test(text) ? `"${text}" is not a length yet: a unit after the number is mm, cm, m or in, and only a length takes one` : `"${text}" is not a number yet: finish the sum or take the last sign away`;
-export function commitFigure(s: AppState, fin: ReturnType<typeof finish>): AppState {
+/** `clicked`: the figure was finished by a click, which settles the snaps of its own second point itself (`clickWithTool`); else by a typed number, Enter or a button, and what its snaps are paired with is settled here. */
+export function commitFigure(s: AppState, fin: ReturnType<typeof finish>, clicked = false): AppState {
   if (!fin) {
     if (s.tool?.kind === "gear") for (const [fi, txt] of (s.tool.gear?.typed ?? []).entries()) { if (!txt) continue; const c = capGearNumber(s, s.tool, fi, txt, false); if (c) return c; } // (a typed 0 is capped too when Enter is pressed)
     const fix = s.tool?.kind === "gear" ? gearFix(sceneOf(s.session), s.tool) : null; // (the number that spoils it is taken back to the nearest that makes a gear, and flashes, `in_690`)
@@ -303,12 +304,22 @@ export function commitFigure(s: AppState, fin: ReturnType<typeof finish>): AppSt
   if ((s.tool?.kind === "gear" && !s.tool.cam) || s.tool?.kind === "cam") return { ...s, session: { ...next, click: { ...next.click, selection: sel } }, tool: stayOpen(s.tool, sceneOf(s.session), sceneOf(next)), resume: null, spread: null }; // (a gear that is made keeps its box open, as the Edit tool of that gear: Update changes it, Done lets go, `in_1259`)
   // a circle drawn about another circle's centre is concentric with it
   const circle = fin.select[0]?.startsWith("d/disk@") ? (`d/${fin.select[0].slice(7)}` as Ref) : null;
-  if (settings.sketch.hintConstraints && s.tool?.kind === "circle" && s.tool.concentric && circle && circle in sceneOf(next).parts) {
+  const auto = settings.sketch.autoConstraints; // (which kinds the person has set to be made by themselves, `dec_auto_constraint_toggles`: none unless switched on in Settings)
+  if (auto.concentric && s.tool?.kind === "circle" && s.tool.concentric && circle && circle in sceneOf(next).parts) {
     const rel = run(next, { type: "addRelation", relation: { id: nextId(sceneOf(next), "r"), kind: "concentric", parts: [circle, s.tool.concentric] } });
-    if (!rel.message) return { ...s, session: { ...rel, click: { ...rel.click, selection: sel } }, tool: stays(s.tool), resume: null, spread: null };
+    if (!rel.message) next = rel;
   }
   // (the snaps the figure took are offered when it is finished by a typed number too, `in_2691` questions 1 and 2, `dec_hints_place_only`: a click records its own, `clickWithTool`; here they were lost, `f360-concentric-hole-left-behind`)
-  const snapped = s.tool && !settings.sketch.hintConstraints ? typedSnaps(sceneOf(next), sceneOf(s.session), s.tool, fin.select[0], circle) : [];
+  // A kind whose switch is on is made at once, as its bubble would make it, in place of the offer (`dec_auto_constraint_toggles`, `in_2693`, `in_2694`); one that is refused stays the offer it was. After a click only the
+  // concentric above is made here: the click makes the rest from the hints it was given.
+  const snapped: { kind: string; parts: Ref[] }[] = [];
+  for (const sn of s.tool ? typedSnaps(sceneOf(next), sceneOf(s.session), s.tool, fin.select[0], circle) : []) {
+    if (!madeItself(auto, sn)) { snapped.push(sn); continue; }
+    if (clicked) continue;
+    const cmd = snapCommand(sceneOf(next), sn); // (null: it is made already, the concentric above)
+    const made = cmd ? run(next, cmd) : null;
+    if (made && !made.message) next = made; else if (made) snapped.push(sn);
+  }
   return { ...s, ...(snapped.length ? { snapped } : {}), session: { ...next, click: { ...next.click, selection: sel } }, tool: stays(s.tool), resume: null, spread: null }; // (only a line goes on: a circle, rectangle or curve finished must not start another when its vertex is clicked to select it, `in_162`)
 }
 /**

@@ -48,7 +48,7 @@ import { clearanceBetween } from "./interaction/clearance.ts";
 import { appRows, fabricateRows, settingsRows, isScrollMode } from "./interaction/appmenu.ts";
 import { createSettings } from "./ui/settings.ts";
 import type { Change } from "./ui/settings.ts";
-import { keysFromText, keysToText } from "./interaction/preferences.ts";
+import { keysFromText, keysToText, autoFromText, autoToText } from "./interaction/preferences.ts";
 import { units } from "./shared/units.ts";
 import { snapshotOf, logEntry } from "./interaction/snapshot.ts";
 import { createTiming } from "./interaction/timing.ts";
@@ -179,6 +179,8 @@ if (isScrollMode(savedScroll)) recognizer.setScrollMode(savedScroll);
 
 const OUTLINE_KEY = "cad.outlines", SNAP_KEY = "cad.snap";
 if (webStore.get(SNAP_KEY) === "0") settings.sketch.snapOn = false;
+const AUTO_KEY = "cad.autoConstraints"; // (which kinds of constraint a snap makes by itself, `dec_auto_constraint_toggles`: none unless the person switched it on in Settings)
+Object.assign(settings.sketch.autoConstraints, autoFromText(webStore.get(AUTO_KEY)));
 if (webStore.get(OUTLINE_KEY) === "0") settings.theme.outlines = false;
 const PAN_KEY = "cad.panScale";
 const savedPan = Number(webStore.get(PAN_KEY));
@@ -199,10 +201,11 @@ settings.input.keys = keysFromText(webStore.get(KEYS_KEY), USUAL_KEYS);
 if (webStore.get(UNITS_KEY) === "in") units.system = "in";
 
 /** The settings page (`dec_settings_page`, `in_661`): each change is made and kept as it is made. */
-const settingsPage = createSettings(document.body, () => ({ units: units.system, outlines: settings.theme.outlines, snapSketch: settings.sketch.snapOn, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys, usualKeys: USUAL_KEYS, keepHistory }), (c: Change) => {
+const settingsPage = createSettings(document.body, () => ({ units: units.system, outlines: settings.theme.outlines, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys, usualKeys: USUAL_KEYS, keepHistory }), (c: Change) => {
   if (c.what === "units") { units.system = c.value; webStore.set(UNITS_KEY, c.value); }
   else if (c.what === "outlines") { settings.theme.outlines = c.value; webStore.set(OUTLINE_KEY, c.value ? "1" : "0"); view.rebuild(); }
   else if (c.what === "snapSketch") { settings.sketch.snapOn = c.value; webStore.set(SNAP_KEY, c.value ? "1" : "0"); }
+  else if (c.what === "autoConstraint") { settings.sketch.autoConstraints[c.kind] = c.value; webStore.set(AUTO_KEY, autoToText(settings.sketch.autoConstraints)); }
   else if (c.what === "keepHistory") { keepHistory = c.value; webStore.set(HISTORY_KEY, c.value ? "1" : "0"); }
   else if (c.what === "scrollMode") { recognizer.setScrollMode(c.value); webStore.set(SCROLL_KEY, c.value); }
   else if (c.what === "panScale") { settings.input.trackpadPanScale = c.value; webStore.set(PAN_KEY, String(c.value)); }

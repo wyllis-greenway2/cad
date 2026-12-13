@@ -19,6 +19,7 @@ import { settings } from "../../shared/settings.ts";
 import type { Drag, Handle } from "../gizmo.ts";
 import { snapOnPlane, pointOnPlane, guidesOf } from "../tools.ts";
 import { lineHint, pointHint, hintRelations, tangentCentre, isPlace } from "../hints.ts";
+import { madeItself } from "../snapmap.ts";
 import type { Hint } from "../hints.ts";
 import type { Scene } from "../../operation/scene.ts";
 import { circleOf } from "../../operation/part.ts";
@@ -643,9 +644,11 @@ function settledWith(s: AppState, base: Session, pins: { ref: Ref; to: Vec3 }[],
   const moveAll: Command = { type: "batch", commands: moves };
   const settled = apply(sc, moveAll);
   const kept: Command[] = [];
-  if (settled.ok && settings.sketch.hintConstraints) { let cur = settled.value; for (const r of extra(cur)) { const c: Command = { type: "addRelation", relation: { id: nextId(cur, "r"), kind: r.kind, parts: r.parts } }; const n = apply(cur, c); if (!n.ok) break; kept.push(c); cur = n.value; } }
-  // what the snaps of the drag are paired with, as it stands now (`in_1926`): offered when the drag ends, unless the setting has just made them
-  const snapped = settled.ok && !settings.sketch.hintConstraints ? extra(settled.value).map((r) => ({ kind: r.kind, parts: r.parts })) : [];
+  // (a kind the person has switched on in Settings is made with the move; the rest are offered, `dec_auto_constraint_toggles`, `in_2693`, `in_2694`: all off unless set, as the one switch of `in_1329` was)
+  const took = settled.ok ? extra(settled.value) : [], itself = (r: { kind: string; parts: Ref[] }): boolean => madeItself(settings.sketch.autoConstraints, r);
+  if (settled.ok) { let cur = settled.value; for (const r of took.filter(itself)) { const c: Command = { type: "addRelation", relation: { id: nextId(cur, "r"), kind: r.kind, parts: r.parts } }; const n = apply(cur, c); if (!n.ok) break; kept.push(c); cur = n.value; } }
+  // what the snaps of the drag are paired with, as it stands now (`in_1926`): offered when the drag ends, but for those the setting has just made
+  const snapped = took.filter((r) => !itself(r)).map((r) => ({ kind: r.kind, parts: r.parts }));
   return { ...s, snapped, session: run(base, { type: "batch", commands: [...moves, ...kept] }) };
 }
 
@@ -766,7 +769,7 @@ function moveRim(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env): 
     }
   }
   const t = touch;
-  const moved = run(d.base, { type: "batch", commands: [{ type: "setRadius", ref: d.rim, radius }, ...(t && settings.sketch.hintConstraints ? [{ type: "addRelation", relation: { id: nextId(sc, "r"), kind: "tangent", parts: [d.rim, t] } } as Command] : [])] });
+  const moved = run(d.base, { type: "batch", commands: [{ type: "setRadius", ref: d.rim, radius }, ...(t && settings.sketch.autoConstraints.tangent /* (made only with Tangent switched on in Settings, `dec_auto_constraint_toggles`) */ ? [{ type: "addRelation", relation: { id: nextId(sc, "r"), kind: "tangent", parts: [d.rim, t] } } as Command] : [])] });
   return { ...s, dragHint: t ? { hints: [{ kind: "tangent", ref: t }], at: now } : met ? { hints: [met], at: now } : null, session: moved };
 }
 

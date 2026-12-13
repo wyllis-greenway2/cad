@@ -491,6 +491,8 @@ function snapAction(scene: Scene, sn: { kind: string; parts: readonly Ref[] }) {
   if (!sn.parts.every((r) => r in scene.parts) || scene.relations.some((r) => r.kind === sn.kind && r.parts.length === sn.parts.length && sn.parts.every((x) => r.parts.includes(x)))) return null;
   return actionsFor(scene, sn.parts).find((x) => x.id === sn.kind && x.group === "relation" && x.enabled) ?? null;
 }
+/** The command that makes the constraint a snap is paired with, as a click on its bubble does; null when it is made already or cannot be made. For a kind the person has set to be made by itself (`dec_auto_constraint_toggles`). */
+export const snapCommand = (scene: Scene, sn: { kind: string; parts: readonly Ref[] }): Command | null => snapAction(scene, sn)?.run() ?? null;
 /** The straight lines you drew that a drawn corner is exactly at the middle of, and is not yet held there (nor is one of their ends). */
 function middleOf(scene: Scene, ref: Ref): Ref[] {
   const c = scene.parts[ref];
