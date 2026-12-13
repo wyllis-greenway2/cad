@@ -16,8 +16,8 @@ are skipped (`upstream <id> failed`); independent ops still build. The final bod
 | type | fields | meaning |
 |---|---|---|
 | `sketch` | `shape` (`rect` w d, `circle` radius, `polygon` points), `at [u, v]`, and `plane` (`XY` `XZ` `YZ`) with `origin`, or `frame { origin, xDir, normal }` | a closed 2D shape on a plane (local u, v in mm) |
-| `extrude` | `profile`, `distance`, `target?`, `mode` (`add` or `cut`) | pull a sketch along the plane's normal; cut removes it from `target` |
-| `faceExtrude` | `target`, `ref`, `distance` | move a flat face along its normal (out adds, in cuts) |
+| `extrude` | `profile`, `distance`, `target?`, `mode` (`add` or `cut`), `through? { fwd?, back? }` | pull a sketch along the plane's normal; cut removes it from `target`. `through` (a cut only, `dec_feature_through_cut`): for the way the distance points and for the other way of a cut that goes both ways (its figures in `also` carry `back`), 1 = kept through the body as it is now, 2 = judge whether it comes out of the far side; the answer comes back as the op's `through` (bit 1, bit 2) and `reach` |
+| `faceExtrude` | `target`, `ref`, `distance`, `through?` | move a flat face along its normal (out adds, in cuts); `through` 1 = a push kept through the body, 2 = say whether it goes through (`dec_feature_through_cut`) |
 | `faceTilt` | `target`, `ref`, `axis` (0..2), `angle` (deg) | turn a flat face about a world axis lying in it, through the face's middle |
 | `edgeMod` | `target`, `ref { a, b, mid }`, `mode` (`fillet` or `chamfer`), `value` (mm) | round or bevel one line; with `inner` ({ from, ref, t }) the twin of an outer round on the inside of a hollow, its edge and size worked out from the outer edge (`dec_hollow_remakes_rounds`) |
 | `cylRadius` | `target`, `ref { kind: "cyl", axis, center, radius, lo, hi }`, `radius` | change the radius of a full round face |

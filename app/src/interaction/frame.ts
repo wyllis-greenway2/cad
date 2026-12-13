@@ -824,7 +824,7 @@ function barFacts(s: AppState, sc: Scene, sel: readonly Ref[], selBodies: Readon
   const cutOf = cutGhosts(sc).find((g) => g.parts.length > 0 && g.parts.every((p) => sel.includes(p)));
   const cutAt = cutOf ? ((): Vec3 => { const t = cutOf.tris; let [x, y, z, hi] = [0, 0, 0, -Infinity]; for (let i = 0; i + 2 < t.length; i += 3) { x += t[i]!; y += t[i + 1]!; z += t[i + 2]!; hi = Math.max(hi, t[i + 2]!); } const n = t.length / 3; return [x / n, y / n, hi]; })() : null;
   const cons = constructionOf(sc, sel);
-  return { cut: cutOf && cutAt ? { step: cutOf.step, both: cutOf.both, at: cutAt } : null, construction: cons ? { on: cons.on, at: cons.at } : null, bodies, play: drives ? { body: bodies[0]!.ref, playing: !!s.motion && s.motion.body === drives && s.motion.playing } : null, consFor: s.consFor, consOn: s.bodyConstraints, face: sel.length === 1 && sc.parts[sel[0]!]?.kind === "plane" && sc.parts[sel[0]!]?.origin === "body" ? sel[0]! : null, gear: gear ? { part: gear.part, at: gear.at, items: gear.items } : null };
+  return { cut: cutOf && cutAt ? { step: cutOf.step, both: cutOf.both, at: cutAt, ...(cutOf.through ? { through: cutOf.through } : {}) } : null, construction: cons ? { on: cons.on, at: cons.at } : null, bodies, play: drives ? { body: bodies[0]!.ref, playing: !!s.motion && s.motion.body === drives && s.motion.playing } : null, consFor: s.consFor, consOn: s.bodyConstraints, face: sel.length === 1 && sc.parts[sel[0]!]?.kind === "plane" && sc.parts[sel[0]!]?.origin === "body" ? sel[0]! : null, gear: gear ? { part: gear.part, at: gear.at, items: gear.items } : null };
 }
 const withFlashed = (list: Annotation[], sc: Scene, flash: FlashFrame | null): Annotation[] => {
   if (!flash) return list;

@@ -9,6 +9,7 @@ import { sketchesOfStep, sketchOfSelection, sketchShown, sketchIdOf } from "../o
 import { figuresOf, usesFigures, figureRefs } from "../operation/scene.ts";
 import { evaluateAll } from "../operation/parameters.ts";
 import { alignWords } from "../operation/aligntable.ts";
+import { keptThrough } from "../operation/throughcut.ts";
 import { ROWS } from "./rows.ts";
 import { measureReport } from "./measure.ts";
 import { sketchNumberOf } from "../operation/sketchnames.ts";
@@ -51,7 +52,13 @@ export function stepLabel(st: Step): string {
   const detailed = settings.display.detailed;
   const cut = detailed && p.mode === "cut"; // (a revolve, a sweep and a loft carry the mode an extrude does, `session.ts`: each that cuts is named a cut, not the extrude alone)
   switch (st.type) {
-    case "extrude": return `${cut ? "Cut" : "Extrude"}${numberOf(p.depth, "mm")}`;
+    case "extrude": {
+      // a cut that is kept through the body (`dec_feature_through_cut`, `in_2704`) is named so in the detailed display: its depth is not how far it goes any more, so the row says "through" in place of the number
+      // (a cut that goes both ways and is through one way only keeps its number and says which it is)
+      const kept = cut ? keptThrough(st) : { fwd: false, back: false };
+      if (kept.fwd || kept.back) return Number(p.both ?? 0) !== 1 ? "Cut through" : kept.fwd && kept.back ? "Cut through both ways" : `Cut${numberOf(p.depth, "mm")}, through one way`;
+      return `${cut ? "Cut" : "Extrude"}${numberOf(p.depth, "mm")}`;
+    }
     case "hollow": return `Hollow${numberOf(p.thickness, "mm")}`;
     case "pattern": return p.mode === "mirror" ? "Mirror copy (linked)" : p.mode === "circular" ? "Circular repeat (linked)" : p.mode === "path" ? "Path repeat (linked)" : "Linear repeat (linked)"; // (the copies follow the body; copies that stand alone are an import step, `in_2686`)
     case "sweep": return cut ? "Cut sweep" : "Sweep";
@@ -205,8 +212,9 @@ function stepFields(st: Step): { key: string; label: string; value: number; expr
   const p = st.params;
   const one = (key: string, label: string) => (p[key] !== undefined && Number.isFinite(Number(p[key])) ? [{ key, label, value: Number(p[key]), ...(st.links?.[key] ? { expr: st.links[key] } : {}) }] : []);
   switch (st.type) {
-    case "extrude": return one("depth", "Depth (mm)");
-    case "pushPull": return one("depth", "Distance (mm)");
+    // (a cut or a push that is kept through the body says so beside its number, `dec_feature_through_cut`: the number is the depth it was made at, and a new one shorter than the body makes it a cut of that depth)
+    case "extrude": return one("depth", keptThrough(st).fwd || keptThrough(st).back ? "Depth (mm), kept through the body" : "Depth (mm)");
+    case "pushPull": return one("depth", keptThrough(st).fwd ? "Distance (mm), kept through the body" : "Distance (mm)");
     case "edgeMod": return one("value", "Size (mm)");
     case "hollow": return one("thickness", "Wall (mm)");
     case "move": return p.vx !== undefined ? [...one("vx", "X (mm)"), ...one("vy", "Y (mm)"), ...one("vz", "Z (mm)")] : one("value", "Distance (mm)");

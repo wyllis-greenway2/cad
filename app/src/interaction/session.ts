@@ -30,6 +30,8 @@ import type { Selection } from "./selection.ts";
 import { goIn, afterClick } from "./groupsel.ts";
 import { click as clickGrammar, initialClick } from "./selection.ts";
 import type { ClickState } from "./selection.ts";
+import { askThrough, askAll, canStayThrough, askingSteps, setsThrough, answerThrough, answeredScene, addsStep } from "../operation/throughcut.ts";
+import { amend } from "../operation/history.ts";
 
 export interface Session {
   readonly history: History;
@@ -125,9 +127,34 @@ export function dropRedo(s: Session): Session {
   if (h.inserting || h.cursor >= h.commands.length) return s;
   return withHistory(s, { ...h, commands: h.commands.slice(0, h.cursor), snapshots: h.snapshots.slice(0, h.cursor + 1) }, s.message);
 }
-function withHistory(s: Session, h: History, message: string | null = null): Session {
+function withHistory(s: Session, h0: History, message: string | null = null): Session {
+  // a cut that asked whether it comes out of the far side has its answer written into the command that asked, once the kernel has said (`dec_feature_through_cut`)
+  const h = throughAnswered(h0, s.outcomeOf(h0)) ?? h0;
   // the selection keeps only parts that still exist
   return { ...s, history: h, outcome: s.outcomeOf(h), message, conflict: null, already: undefined, click: { ...s.click, selection: s.click.selection.filter((r) => r in h.scene.parts) } };
+}
+/**
+ * The history with the kernel's answers about its cuts written in (`dec_feature_through_cut`, `in_2703`, `in_2704`): a cut that was made, or whose depth was changed, asks whether it comes out of the far side of
+ * what it cuts (`askThrough`); when the kernel's answer for the model shown is here, the last command that asked for each such step is the same command with the answer in it (`amend`: not a step, nothing for
+ * Ctrl+Z to see), so the file says which cuts stay through and replays to the same model. Null when there is nothing to write: no step is asking, the answer is still awaited, or it says nothing of them.
+ */
+export function throughAnswered(h: History, o: CompileOutcome | undefined): History | null {
+  if (!o?.through || o.kernel?.stale) return null;
+  let out: History | null = null;
+  for (const id of askingSteps(h.scene)) {
+    const answer = o.through[id];
+    if (answer === undefined) continue;
+    const now: History = out ?? h;
+    let index = -1;
+    for (let i = now.cursor - 1; i >= 0; i--) if (setsThrough(now.commands[i]!, id)) { index = i; break; }
+    if (index < 0 || !setsThrough(now.commands[index]!, id, true)) continue; // (asked by nothing that is in the list: left as it is)
+    let upto = now.commands.length;
+    for (let i = index + 1; i < now.commands.length; i++) if (setsThrough(now.commands[i]!, id)) { upto = i; break; }
+    const drop = addsStep(now.commands[index]!, id);
+    const next = amend(now, index, answerThrough(now.commands[index]!, id, answer), (sc) => answeredScene(sc, id, answer, drop), upto, (c) => setsThrough(c, id));
+    if (next !== now) out = next;
+  }
+  return out;
 }
 
 /** The relations a command adds or changes (the ones that "tried" if it cannot be done). */
@@ -322,7 +349,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
     if (held !== c) { c = held; steps = stepsOf(c); }
   }
   const drawn = inSketch(s, c); // (what is drawn belongs to the sketch that is open, or begins one, `in_1960`)
-  c = drawn.c;
+  c = askThrough(s.history.scene, drawn.c); // (a cut that is made, or whose depth is changed, asks whether it comes out of the far side, `dec_feature_through_cut`)
   const r = exec(s.history, describedCommand(s.history.scene, c)); // (a relation to a part of the body is saved with its description, `in_316`)
   if (!r.ok) return { ...s, message: r.error };
   const next = withHistory({ ...s, sketchNow: steps.length && !opts.watchAll ? null : drawn.now }, r.value); // (a step that was made ends the sketch: what is drawn next is a new one)
@@ -408,6 +435,16 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   if (said && !late) return { ...next, conflict: null, message: said };
   return { ...next, conflict: null, checkSteps: late ? steps : undefined, fallback: late ? opts.fallback : undefined };
 }
+/**
+ * A step's numbers with what it came to (a cut, a piece joined on, a piece of its own). An extrusion that has just been found to be a cut asks whether it comes out of the far side of what it cuts
+ * (`dec_feature_through_cut`). That is so too for a step tagged late (made while the answer was awaited and followed by something else before it came), and so for the steps of a file from before steps said
+ * what they are (`in_436`), which cannot be told from those: such a cut is judged once, as it stands, which leaves the body as it is.
+ */
+function saidMode(params: Record<string, number | string>, mode: string): Record<string, number | string> {
+  const { through: _t, ...rest } = params;
+  const next = { ...rest, mode };
+  return canStayThrough({ type: "extrude", params: next }) ? { ...next, through: askAll(next, "extrude") } : next;
+}
 export const bodyVolume = (x: Session): number => Object.values(x.history.scene.parts).reduce((a, q) => a + (q.kind === "body" ? (q.volume ?? 0) : 0), 0);
 const bodyCount = (x: Session): number => Object.values(x.history.scene.parts).filter((q) => q.kind === "body").length;
 /** The same history compiled again (the kernel's worker has an answer that was not there when the history was last compiled). */
@@ -442,7 +479,7 @@ export function refresh(s: Session): Session {
     const [vol, cnt] = [bodyVolume(now), bodyCount(now)];
     const mode = vol < s.modeFrom.volume - 1e-6 * Math.max(1, s.modeFrom.volume) ? "cut" : cnt - s.modeFrom.count >= s.modeFrom.extrudes ? "new" : "add";
     const last = h.commands[h.cursor - 1]!;
-    const tag = (c: Command): Command => (c.type === "addStep" && (c.step.type === "extrude" || c.step.type === "revolve" || c.step.type === "loft" || c.step.type === "sweep") ? { ...c, step: { ...c.step, params: { ...c.step.params, mode } } } : c); // (`dec_extrude_cut_or_add_rule`)
+    const tag = (c: Command): Command => (c.type === "addStep" && (c.step.type === "extrude" || c.step.type === "revolve" || c.step.type === "loft" || c.step.type === "sweep") ? { ...c, step: { ...c.step, params: c.step.type === "extrude" ? saidMode(c.step.params, mode) : { ...c.step.params, mode } } } : c); // (`dec_extrude_cut_or_add_rule`)
     const tagged: Command = last.type === "batch" ? { ...last, commands: last.commands.map(tag) } : tag(last);
     const again = exec(undo(h), tagged);
     if (again.ok) return { ...withHistory(s, again.value), modeFrom: undefined };
@@ -454,7 +491,7 @@ export function refresh(s: Session): Session {
     const modes = now.outcome.modes;
     const untagged = new Set(h.scene.steps.filter((st) => (st.type === "extrude" || st.type === "revolve") && st.params.mode === undefined && modes[st.id] && !now.outcome.errors[st.id]).map((st) => st.id));
     if (untagged.size) {
-      const tag = (c: Command): Command => c.type === "batch" ? { ...c, commands: c.commands.map(tag) } : c.type === "addStep" && untagged.has(c.step.id) ? { ...c, step: { ...c.step, params: { ...c.step.params, mode: modes[c.step.id]! } } } : c;
+      const tag = (c: Command): Command => c.type === "batch" ? { ...c, commands: c.commands.map(tag) } : c.type === "addStep" && untagged.has(c.step.id) ? { ...c, step: { ...c.step, params: c.step.type === "extrude" ? saidMode(c.step.params, modes[c.step.id]!) : { ...c.step.params, mode: modes[c.step.id]! } } } : c;
       const file = JSON.parse(toText(h)) as { commands: Command[] };
       file.commands = file.commands.map(tag);
       const again = fromText(JSON.stringify(file), h.derive);
@@ -513,7 +550,8 @@ export const clearSelection = (s: Session): Session => ({ ...s, click: initialCl
 export function previewCommand(s: Session, c: Command): { scene: Scene; outcome: CompileOutcome } | null {
   // what is shown while a number is dragged is the model at the step being worked at, with the command; the steps after it are not made again for it (`in_1995`): at an earlier step every move of the pointer made
   // them all again, and the kernel's newest answer was for the last of them, so the body drawn flipped between the step in hand and the end of the history
-  const r = exec(s.history.inserting ? { ...s.history, inserting: false } : s.history, c);
+  // (a cut whose depth is being changed is shown as the change will leave it: judged at the depth in hand, not kept through at whatever depth is dragged, `dec_feature_through_cut`)
+  const r = exec(s.history.inserting ? { ...s.history, inserting: false } : s.history, askThrough(s.history.scene, c));
   return r.ok ? { scene: withReveal(s, r.value.scene), outcome: s.outcomeOf(r.value) } : null;
 }
 /** Why a command would be refused, as `run` would say it (the preview shows what is there, not a move the commit would refuse, `in_366`). */

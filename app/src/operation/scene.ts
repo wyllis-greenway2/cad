@@ -138,6 +138,8 @@ export interface Scene {
   parameters?: Readonly<Record<string, string>>;
   /** derived, not saved: for each cut step, the bodies (their names) it took material from, as the kernel found when it made them (`in_436`): deleting a body takes out the cuts made only in it */
   cutOf?: Readonly<Record<string, readonly string[]>>;
+  /** derived, not saved: for each cut that is kept through (`dec_feature_through_cut`), how far from its plane it goes now, the way its depth points and the other way, in mm, as the kernel made it (null: not that way, or not known): what the cut's ghost is drawn to */
+  cutReach?: Readonly<Record<string, readonly [number | null, number | null]>>;
   /** the number each drawn figure was given when it first appeared (`dec_sketch_recipe_synced`, `sketchnames.ts`): by the ref of its derived face; made again when commands are replayed, not saved */
   sketchNames?: Readonly<Record<string, number>>;
   sketchCount?: number;

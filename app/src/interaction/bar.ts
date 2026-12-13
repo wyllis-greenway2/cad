@@ -24,11 +24,17 @@ export interface BarFacts {
   face: Ref | null;
   gear: { part: Ref; at: Vec3; items: BarGear["items"] } | null;
   /** the figure of a cut is selected (its ghost was clicked): the step, whether it goes both ways, and where its row stands (`dec_cut_tools`, `in_1348`) */
-  cut?: { step: string; both: boolean; at: Vec3 } | null;
+  cut?: { step: string; both: boolean; at: Vec3; /** the cut is kept through the body (`dec_feature_through_cut`): said in the button's words */ through?: { fwd: boolean; back: boolean } } | null;
   /** lines, arcs or circles of a sketch are selected: whether all of them are construction geometry now, and where the row stands (`dec_feature_construction_geometry`, `in_2704`) */
   construction?: { on: boolean; at: Vec3 } | null;
 }
 
+/** What is said of a cut that is kept through the body (`dec_feature_through_cut`, `in_2704`), after the words of its button: nothing for an ordinary cut. */
+export function throughWords(t: { fwd: boolean; back: boolean } | undefined, both: boolean): string {
+  if (!t || (!t.fwd && !t.back)) return "";
+  const which = !both || (t.fwd && t.back) ? "It came out of the far side of the body, so it" : "One way it came out of the far side of the body, so that way it";
+  return `. ${which} stays through when the body changes. A new depth shorter than the body makes it a cut of that depth`;
+}
 /** The row: the icons of what is selected, in a fixed order (the same place for the same icon), where the row is anchored, and the gear. Null when there is nothing to put in it. */
 export function barOf(f: BarFacts, suggestAt: Vec3 | null): Bar | null {
   const icons: BarIcon[] = [];
@@ -38,7 +44,7 @@ export function barOf(f: BarFacts, suggestAt: Vec3 | null): Bar | null {
     // (no pencil for its sketch and no lock for its constraints on the body either, `in_2016`: the sketch is shown from its row)
     if (f.play && f.play.body === b.ref) icons.push({ id: `body:play:${b.ref}`, icon: f.play.playing ? "pause" : "play", title: f.play.playing ? "Pause the animation" : "Play the animation" });
   }
-  if (f.cut) icons.push({ id: `cut:both:${f.cut.step}`, icon: "cutBoth", title: f.cut.both ? "This cut goes through both ways from its plane: tap to cut one way again" : "This cut goes one way from its plane: tap to cut through both ways", ...(f.cut.both ? { on: true as const } : {}) });
+  if (f.cut) icons.push({ id: `cut:both:${f.cut.step}`, icon: "cutBoth", title: `${f.cut.both ? "This cut goes through both ways from its plane: tap to cut one way again" : "This cut goes one way from its plane: tap to cut through both ways"}${throughWords(f.cut.through, f.cut.both)}`, ...(f.cut.both ? { on: true as const } : {}) });
   if (f.construction) icons.push({ id: "construction:toggle", icon: "construction", title: f.construction.on ? CONSTRUCTION_WORDS.makeOff : CONSTRUCTION_WORDS.makeOn, ...(f.construction.on ? { on: true as const } : {}) });
   const gear = f.gear ? { part: f.gear.part, items: f.gear.items } : null;
   if (!icons.length && !gear) return null;

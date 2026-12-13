@@ -154,6 +154,40 @@ export function settled(h: History, snapshots: readonly Scene[]): History | null
   return { ...next, scene: shown(next, h.derive(whole as Scene)) };
 }
 
+/**
+ * A command of the list replaced by the same command with something the kernel found written into it (the answer to whether a cut came out of the far side, `dec_feature_through_cut`): the list keeps its length,
+ * its cursor and what was undone, so it is not a step of its own and Ctrl+Z does not see it. `patch` makes the same change in a scene (and gives the very scene back when it has nothing to change); it is made in
+ * the scenes after the command, up to the one before the command at `upto` (the next that sets the same thing again), in the scene shown, and in the scenes kept for redo that do not set it themselves
+ * (`stops`). The scene shown is derived again, so its outcome is the one for the amended step; the others are left lean and are derived when they are gone to.
+ */
+export function amend(h: History, index: number, c: Command, patch: (s: Scene) => Scene, upto: number = h.commands.length, stops: (c: Command) => boolean = () => false): History {
+  if (index < 0 || index >= h.commands.length || index >= h.cursor) return h;
+  const old = h.commands[index]!;
+  const commands = h.commands.map((x, i) => (i === index ? c : x));
+  const whole = (s: Scene): Scene => { if (!s.lean) return s; const { lean: _l, ...rest } = s as Scene & { lean?: boolean }; return rest as Scene; };
+  const snapshots = h.snapshots.map((s, i) => { if (i <= index || i > upto || i === h.cursor) return s; const p = patch(s); return p === s ? s : lean(p); });
+  // what Ctrl+Z took off the end is put back last first: the scenes kept for it are amended until one of its commands sets the thing itself
+  let undone = h.undone;
+  if (undone?.length && h.cursor === h.commands.length && upto >= h.commands.length) {
+    const out = [...undone];
+    for (let i = out.length - 1; i >= 0; i--) {
+      if (stops(out[i]!.c)) break;
+      const p = patch(out[i]!.scene);
+      if (p !== out[i]!.scene) out[i] = { ...out[i]!, scene: h.derive(whole(p)) };
+    }
+    undone = out;
+  }
+  let replaced = h.replaced;
+  if (replaced && !stops(replaced.c) && index < h.cursor - 1) { const p = patch(replaced.scene); if (p !== replaced.scene) replaced = { c: replaced.c, scene: h.derive(whole(p)) }; }
+  // (the scene shown is derived last, so the newest thing asked of the kernel is the model shown, `in_1995`)
+  const here = patch(h.scene);
+  const scene = here === h.scene ? h.scene : h.derive(whole(here));
+  if (scene !== h.scene && h.cursor < snapshots.length) snapshots[h.cursor] = scene;
+  let failed = h.failed;
+  if (failed?.has(old)) { const m = new Map(failed); m.set(c, m.get(old)!); m.delete(old); failed = m; }
+  return { ...h, commands, snapshots, scene, ...(undone ? { undone } : {}), ...(replaced ? { replaced } : {}), ...(failed ? { failed } : {}) };
+}
+
 export function exec(h: History, c: Command): Result<History> {
   if (h.inserting && h.cursor < h.commands.length) return insertExec(h, c);
   const r = apply(h.scene, c);
