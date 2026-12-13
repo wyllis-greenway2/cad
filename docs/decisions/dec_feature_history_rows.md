@@ -16,17 +16,17 @@ alternative_to:
 
 **Decided.**
 - **Suppress.** A step can be switched off without being deleted, and on again. It is done by a **suppress icon on the step's row**. A suppressed step stays in the list and is left out when the model is made; later steps that need what it made fail in words, as failed steps do now, and come back when it is switched on again.
-- **Reorder.** A step can be moved to another place in the list by **dragging its row**. There is no icon for it. The later steps are made again, and a step that can no longer be made stays in the list, red, with why (`dec_insert_step`).
+- **Reorder.** A step can be moved to another place in the list by **dragging its row with an ordinary drag** (`in_2705`: "ordinary drag for reorder", and to the AI's point 2, "2 yes ordinary drag"), not a drag with the right button, which `in_2704` had only thought of ("probably"). There is no icon for it. The later steps are made again, and a step that can no longer be made stays in the list, red, with why (`dec_insert_step`).
 
 **Not settled.**
-- **Which button drags a row** was settled after this entry was written (`in_2705`: "ordinary drag for reorder"). What a finger does on a touch screen is not said.
-- **The right-click menu on a row** (Edit, Edit sketch, Rename, Roll to here, Delete) of the AI's proposal. `in_2703` said "F3 sure" to the item as a whole; `in_2704` speaks only of suppress and reorder and gives the right button on a row to the drag. The menu is not built until the owner says it is wanted beside the row's icons.
+- What a finger does on a touch screen was not said in so many words (which button drags a row is settled, above).
+- **The right-click menu on a row** (Edit, Edit sketch, Rename, Roll to here, Delete) of the AI's proposal. `in_2703` said "F3 sure" to the item as a whole; `in_2704` speaks only of suppress and reorder and thought of the right button on a row for the drag; `in_2705` made the drag an ordinary one and did not speak of the menu. The menu is not built until the owner says it is wanted beside the row's icons.
 - What a move that puts a step before something it needs does: refused in words, or kept and shown failed.
 - The section's other questions (a double click on a row; where a typed number goes while a row is lit) were not answered.
 
 `dec_history_navigation` is edited so the two agree.
 
-**Built (2026-12-13, third pass): suppress.** Typecheck clean; tests written by reading in `app/test/suppress.test.ts`, **not run, and nothing seen in a page**. It changes the graph the kernel is given, which undo, redo, insert and open all go through: a testing session is to be asked for.
+**Built (2026-12-13, third pass): suppress.** Typecheck clean; tests written by reading in `app/test/suppress.test.ts`, **not run, and nothing seen in a page**. It changes the graph the kernel is given, which undo, redo, insert and open all go through: a testing session was asked for, and the owner put it off (`in_2705`: "10 no, we will test later").
 - **The icon.** Every step's row of the History list has a suppress icon (a circle with a bar across it) between the pencil and the bin, shown as they are: on the row under the pointer or chosen. On a suppressed step it stays in view and lit, as a closed eye does. The four icons stand side by side with no gap and are 23 px wide each, so they take the room the three took (98 px against 96) and the name keeps its length; on a touch screen they keep 26 px and the name gives up 14 px (`ROW_ICONS` in `ui/look.ts`).
 - **The row.** A suppressed step stays in its place with its numbers, its name struck through and dimmed, and the pointer says "Suppressed: the model is made without this step". Choosing it says the same in the message line.
 - **The model.** The step carries a mark (`Step.suppressed`) and the graph for the kernel leaves a marked step out (`compiler/graph.ts`): the body goes on as it was before it, the way it does past a step that could not be made. A later step that needs what it made is not deleted: it fails in the way a failed step always has (kept, red, why on the pointer), with one sentence added to its reason, that a step before it is suppressed and that it is made again when that step is unsuppressed. Unsuppressing makes them all again by themselves. A later step that works on one body by its name (a Move, a turn, a scale, a Repeat or a reshape of one body of several) whose body was made by the suppressed step is given its error where the graph is built ("the body it works on is not there: the step that made it is suppressed"): the kernel looks a named body up only when several are left, and with one left would have done the step to that other body (after review, below).
@@ -57,7 +57,7 @@ alternative_to:
 3. The suppress's sentence replaced whatever the change itself had said and put out what flashed, so a mate, a constraint or a sketch left hanging was not told. They are now said after the suppress's sentence and the flash is kept.
 The AI's own choices here, for the owner: the words "the body it works on is not there: the step that made it is suppressed"; the joining word "Also:" between the suppress's sentence and a warning; when the answer comes late and there is nothing to add, the message on screen is left as it is.
 
-**Not built.** Reorder by dragging a row (`in_2705`: an ordinary drag; it is another task), and the right-click menu on a row (not approved).
+**Not built when this was recorded.** Reorder by dragging a row (`in_2705`: an ordinary drag; it is another task of the same day), and the right-click menu on a row (not approved).
 
 ## Rationale
 

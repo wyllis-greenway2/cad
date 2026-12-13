@@ -3,7 +3,7 @@ id: dec_settings_page
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_677, in_661, in_2704
+human_input: in_677, in_661, in_2704, in_2705, in_2707
 date: 2026-11-16
 depends_on:
   - dec_menu_picking: the ⋯ list is where the page is opened from, and its rows are the short ones that decision set
@@ -22,6 +22,13 @@ alternative_to:
 **Gaps closed (`in_677`):** *areas* (the tape measure's area, `mm²`) show in square inches with `in²`; the **Clearance** row and its steps follow the system (a few small values: 0.005, 0.01, 0.015, 0.02, 0.04 in); the **Export** dialog's units start from the number system (what was chosen last time for the units is no longer kept: it is a choice for that file); an **STL import** starts from the number system too (the other imports start from "as the file says"). **Not converted, on purpose (`in_676`):** the gear tool's numbers, which follow external standards: `q_gear_units`. The grid has no labels.
 
 **Shortcuts move under Settings (`in_2704`; built 2026-12-13, compiled, not seen in a page).** The owner: "Also lets move shortcuts under settings." Today the list of keys is the Keyboard part of this page, and the ⋯ list has a row of its own, Shortcuts, that opens the page there (`in_2691` question 26). The AI's reading: the Shortcuts row leaves the ⋯ list and the keys are reached through Settings only. Built so: the row is gone from `appRows` (`interaction/appmenu.ts`) and from `main.ts`, and the page no longer opens "at the keys". The keys are reached by ⋯, Settings, Settings page, Keyboard. No other place outside Settings lists the shortcuts (looked for: none; a tooltip or a lesson may name one key in passing). Still for the owner to confirm, since the row was added at the owner's word in `in_2691`: whether the Settings list (Parameters, Settings page, Clear cache) should have a row that opens the page at Keyboard; none was added, to keep the list short. The same message approved a Decimals row for this page (`dec_feature_tolerances_decimals`), built the same day.
+
+**The keys posture, as it bears on this page (`in_2705`; approved 2026-12-13, not built when this was recorded).** The owner: "yes to the keys posture". The whole of it is in `dec_first_setup_presets`. For this page:
+- **Every tool has a row in Keyboard** (a keyboard action), most with no key at first, so a person or a preset can give it one. The app's own keys stay few.
+- **Ctrl+1 to Ctrl+7 and Shift+1 to Shift+7 are the standard views by default** (front, back, left, right, top, bottom, isometric). A digit alone stays typing and cannot be bound, as the Keyboard part says above; a digit with Ctrl or Shift is now a key like another.
+- **The wheel's direction stays the app's and stays a setting** (Mouse and trackpad, "Wheel forward"): "7 no fusion is dumb, lets keep it how it is except we could flip as a setting option and toggle if they say they are from fusion". The Fusion 360 preset flips that row; nothing else about the wheel changes.
+
+**Key binding families (`in_2707`).** The owner asked for a choice of key binding family on this page, with the person's own sets saved under a name. It is recorded in his words in `dec_key_binding_families`.
 
 ## Rationale
 

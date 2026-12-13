@@ -3,7 +3,7 @@ id: dec_learn_guide
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2579, in_2623, in_2626, in_2629, in_2631, in_2636, in_2638, in_2648, in_2658, in_2663, in_2667, in_2674, in_2675, in_2678, in_2681, in_2691
+human_input: in_2579, in_2623, in_2626, in_2629, in_2631, in_2636, in_2638, in_2648, in_2658, in_2663, in_2667, in_2674, in_2675, in_2678, in_2681, in_2691, in_2705, in_2707
 date: 2026-12-11
 depends_on:
   - dec_three_surfaces: the guide's tag is a notice-style pill (the dark pill of the page's notices) and the real ring it teaches is the ring of that entry
@@ -38,6 +38,7 @@ alternative_to:
 - Guides for a **touch screen and a pen** (the question is asked; they say their tips are coming and pause the guide). The trackpad has its own set (`TRACKPAD` in `lessons.ts`). The gesture is drawn in the world (`ui/guideworld.ts`) by default and in a box on the tag as the other way (the bar's ◎ / ▣).
 - The pulse over the side and the rim reads the body as **one round column** (`learn.ts` `column`); another body gets a tag with no pulse.
 - **Not seen in a page yet** (`in_2579` asked; no page check has been asked for).
+- **A section on game mode** (`in_2707`), early, after the lessons on moving the view: asked for by the owner and recorded in `dec_game_mode_lesson`; not built when this was recorded.
 
 ## The practice part and setting up a step (`in_2623`)
 
@@ -63,6 +64,6 @@ A target is a screen target (a selector) or a model target (worked out from the 
 ### A first visit enters the tutorial; Open tutorial over a project (`in_2691`; questions 30c and 30d of `docs/reviews/migrant_walkthrough_2026-12-12_questions.md`; not built yet)
 - **"c yes, first visit enters tutorial outright":** on a first visit the tutorial is entered outright. The walkthrough of 2026-12-12 found an empty start with nothing to go on and the tutorial only under "..." (`print-empty-start-nothing-to-go-on`). This changes "the page opens with the tutorial paused" (`in_2629`) for a first visit; what a later visit opens with was not spoken of.
 - **"d yes":** Open tutorial pressed over a project of the person's own moves to the practice project (it jumped to a Redo step with Redo greyed).
-- Not decided: which comes first on a first visit, this or the first-setup question of `dec_first_setup_presets`.
+- Not decided by the owner in so many words: which comes first on a first visit, this or the first-setup question of `dec_first_setup_presets`. As built the question stands first on the guide's card and the tutorial follows it (the AI's choice of the second pass), and the owner has since switched that card on (`in_2705`: "6 yes switch it on"; the code still had it off when this was recorded).
 
-These two answers are the owner's; the rest of the guide is still not reviewed and the entry stays provisional.
+These two answers are the owner's, as are the card going on and the section on game mode; the rest of the guide is still not reviewed and the entry stays provisional.

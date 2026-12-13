@@ -3,7 +3,7 @@ id: dec_scale_axes
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_387, in_388, in_2703
+human_input: in_387, in_388, in_2703, in_2705
 date: 2026-11-15
 depends_on:
 alternative_to:
@@ -27,5 +27,7 @@ Uniform ("all together") scale with the new arrow layout can be built at once un
 
 Recorded because production code for it needs an accepted entry (`CLAUDE.md` rule 9) and the choice changes how scale is built.
 
-## Proposed by the AI, not answered: a fixed point for Scale, and a size in place of a factor (`in_2689`, `in_2703`)
-From the walkthrough of `in_2689` (section 12 of `docs/reviews/migrant_walkthrough_2026-12-12_features.md`, part of item F6): a choice of the point a scale is made about (the middle as now, the bottom middle, or a picked point) and a field that takes a length ("make it 80 mm long") and turns it into the factor. The owner asked what was meant (`in_2703`: "F6 what do you mean? scale to a point? like you could click a destination point to scale to?") and the next message (`in_2704`) did not come back to it. **Not approved, not built; provisional, the AI's own, to be put again.**
+## A fixed point for Scale, and a typed target size (`in_2689`, `in_2703`, `in_2705`; approved, not built when this was recorded)
+From the walkthrough of `in_2689` (section 12 of `docs/reviews/migrant_walkthrough_2026-12-12_features.md`, part of item F6): a choice of the point a scale is made about (the middle as now, the bottom middle, or a picked point) and a field that takes a length ("make it 80 mm long") and turns it into the factor. The owner asked what was meant (`in_2703`: "F6 what do you mean? scale to a point? like you could click a destination point to scale to?") and the next message (`in_2704`) did not come back to it. The AI put it again as point 8 of the ten after `in_2704`: Scale gets a choice of the point that stays still and a typed target size. The owner (`in_2705`): "8 sure".
+
+**Approved:** (1) the person can choose the point a scale is made about, the point that stays still; (2) a size can be typed in place of a factor, and the app turns it into the factor. **Not said, left to the build and to be marked there as the AI's:** which points are offered and which one a scale starts on (the proposal had the middle as now, the bottom middle, or a picked point); where the size is typed and which of the body's lengths it means; how it sits with a stretch along one axis (above).

@@ -3,7 +3,7 @@ id: dec_feature_assembly_aids
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2689, in_2703, in_2704
+human_input: in_2689, in_2703, in_2704, in_2705
 date: 2026-12-13
 depends_on:
   - dec_body_mates: the mates list shows that entry's mates; a change to what a mate is changes it
@@ -19,6 +19,7 @@ alternative_to:
 - **The assembly aids are built where they do not overlap** the alignment, motion and fastener tools the app has. Where a tool that exists already does the thing, that tool is used or mended, and no second one is added.
 - **They extend the menu the alignment tools are in** (the ring's group that holds Align, Play, Link joints, Pivot and Glue); they are not a new menu.
 - **Bolts** are tied to the Fastener tool, which cuts the holes and puts fasteners in them (`dec_feature_fastener_tool`, `dec_parts_insert`); they are not a separate assembly tool.
+- **The section keeps its name; it is not renamed Assembly** (`in_2705`: "4 no lets actually keep it alignment"). The rename was the owner's own maybe in `in_2704` ("Maybe we should rename that section assembly"), put back to him as point 4 of ten and turned down. Nothing on screen is renamed by this. (The owner's word for the section is alignment; this entry had the ring's group that holds Align labelled Move in the app. If the label should read Alignment, that is to be asked, not taken from this answer.)
 
 **The pieces of the proposal, and how each stands against "not overlap" (the AI's sorting by reading the record, for the owner to correct):**
 - *Alignment offers when two bodies are selected:* overlaps the Align tool, which makes the same offers once it is chosen. Not added as a second thing; whether Align's offers should also come without choosing Align is a question about Align.
@@ -29,7 +30,6 @@ alternative_to:
 - *Repeats that carry their mates:* nothing like it exists; it is large and rests on how mates behave (`q_body_constraints`, open). Not part of what is accepted here until that is answered.
 
 **Not settled.**
-- **The group's name.** "Maybe we should rename that section assembly": the owner's own maybe. The group is called Move today. It is not renamed until the owner says so.
 - Where the mates list is (the Constraints panel, or under each body), and whether Isolate is an undoable step as hiding is or only a state of the view: the section's questions, not answered.
 - Which pieces come before a beta.
 

@@ -3,7 +3,7 @@ id: dec_boolean_cut
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_294, in_2703, in_2704
+human_input: in_294, in_2703, in_2704, in_2705
 date: 2026-11-14
 depends_on:
   - dec_independent_bodies: the bodies that are combined are the independent bodies, named by the steps that made them
@@ -31,11 +31,20 @@ The human: "can we just seperate out into three types, boolean, add, subtract, a
 
 A part a parts combine made (`x_s_198.1`) has no step of its own, so Delete did nothing: the step now records the numbers of the parts deleted (`skip`) and the kernel leaves them out of the result.
 
-## Approved in principle: the Boolean tools ask what to keep, by plus and minus on the bodies (`in_2703`, `in_2704`; not built)
+## The Boolean tools ask what to keep, by plus and minus bubbles on the bodies (`in_2703`, `in_2704`, `in_2705`; approved, not built when this was recorded)
 The walkthrough of `in_2689` found that Subtract uses up its cutter with no way on Subtract to keep it, and the AI proposed a "Keep the cutting bodies" switch, and separately a notice when bodies overlap (items F6, sections 14 and 15 of `docs/reviews/migrant_walkthrough_2026-12-12_features.md`). The owner answered with the plus and minus that Parts already has. `in_2703`: "Dont we already have subtract that keeps its cutter? the intersect options just let the user click plus or minus bubbles to say what they want to keep. I think a notice on overlap would be annoying, how would you make it not annoying?" `in_2704`: "F6, when boolean operations happen we can just ask the user what they want to keep with plus or minus symbols in the bodies. That basically solves everything right?"
 
-**Approved in principle:** when a Boolean operation is made, the user is asked what to keep by plus and minus symbols on the bodies, and no separate "keep the cutter" switch is added. This changes "the first body chosen is the one that stays; the others are used up" above, for the tools it is applied to.
+**Approved in principle (`in_2704`):** when a Boolean operation is made, the user is asked what to keep by plus and minus symbols on the bodies, and no separate "keep the cutter" switch is added.
 
-**Not settled (to be put to the owner before it is built):** which of Add, Subtract and Intersect ask (Parts already does); what each symbol starts as (so that the plain case is still one confirm); whether the symbols stand on whole bodies or on the parts the bodies make together, as in Parts; what then tells the three tools from Parts.
+**Decided (`in_2705`).** That left open which of the tools ask, what each symbol starts as, and whether the symbols stand on whole bodies. The AI put its answer back as point 3 of ten, and the owner approved it: "3 yes, I believe parts tool already has bubbles we could look at how that works maybe, anyway yes".
+- **Subtract** shows a plus or minus bubble on the cutter (each body that is taken away).
+- **Intersect** shows a plus or minus bubble on both bodies.
+- **Each bubble starts at minus**, which is what the tool does today (the body is used up), so the plain case is still one confirm. A click turns it to plus: that body is kept.
+- **The bubbles are modelled on those of Parts** (the picker at the top of this entry: a plus or minus on each part, a click changes it). The owner's word is to look at how Parts does it; the look and the click are to be the same, not a second kind of control.
+- **Add** was not among them and asks nothing.
+
+This changes "the first body chosen is the one that stays; the others are used up" above for Subtract and Intersect: used up is where the bubble starts, no longer the only outcome. What tells the three tools from Parts stays what it was: their bubbles stand on whole bodies, Parts' on the parts the bodies make together.
+
+**Not said, left to the build and to be marked there as the AI's:** how a kept body is written in the step (the plain combine step has `keep` already); what Intersect keeps of a body whose bubble is plus (the whole body beside the overlap is the plain reading).
 
 **The overlap notice is dismissed:** the owner found it annoying, and its entry (`dec_feature_overlap_notice`, a provisional proposal of the AI) is deleted. No check or notice of overlapping bodies is built.

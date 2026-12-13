@@ -24,7 +24,7 @@ alternative_to:
 
 The ring stays icon-only with the name in the tooltip (`in_2106`); this entry changes the drawings, not that.
 
-**Where it stands (2026-12-13).** Drawn in `prototypes/boolean-icons/build-d.mjs` (set D, with Subtract as `in_2704` describes it), and the owner took the set (`in_2705`: "the icon set looks good"). **In the app:** the four drawings are in `app/src/ui/icons.ts` (`union`, `subtract`, `intersect`, `parts`; copied from the prototype, not imported), so the Boolean ring shows set D, and `app/test/style.test.ts` holds them to this entry (Subtract: the left circle all dashed, the right one solid). **Not yet seen in a page:** they were put in by reading and `npm run typecheck` only; how they read at the ring's size is for the owner to look at. Sets A, B and C and the description of `in_2692` are replaced by this.
+**Where it stands (2026-12-13).** Drawn in `prototypes/boolean-icons/build-d.mjs` (set D, with Subtract as `in_2704` describes it), and the owner took the set (`in_2705`: "the icon set looks good"). **In the app:** the four drawings are in `app/src/ui/icons.ts` (`union`, `subtract`, `intersect`, `parts`; copied from the prototype, not imported), so the Boolean ring shows set D, and `app/test/style.test.ts` holds them to this entry (Subtract: the left circle all dashed, the right one solid). **Not yet seen in a page:** they were put in by reading and `npm run typecheck` only; how they read at the ring's size is for the owner to look at. No testing session was wanted yet (`in_2705`: "10 no, we will test later"). Sets A, B and C and the description of `in_2692` are replaced by this.
 
 ## Rationale
 

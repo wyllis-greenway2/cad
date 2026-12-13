@@ -3,7 +3,7 @@ id: dec_history_navigation
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2006, in_2005, in_1992, in_1989, in_612, in_613, in_621, in_2022, in_2023, in_2704
+human_input: in_2006, in_2005, in_1992, in_1989, in_612, in_613, in_621, in_2022, in_2023, in_2704, in_2705
 date: 2026-11-16
 depends_on:
   - prin_history_additive: the history is a list of commands with a cursor; moving to an earlier point only moves the cursor, nothing is removed
@@ -37,7 +37,7 @@ depends_on:
 ## Suppress and reorder (`in_2704`; suppress built 2026-12-13 and not yet run, reorder not built)
 The owner approved two things this entry did not have and partly argued against (`in_2704`): "F3 okay we can do reposition rows, and supression, why dont we add a suppression icon, and reposition is done with dragging instead of an icon, probably specifically a right click and drag?" They are recorded in `dec_feature_history_rows`:
 - **A step can be suppressed** (switched off and on again without being deleted) by an icon on its row, beside the pencil and the cross.
-- **A step can be moved** to another place in the list by dragging its row (which button drags is not settled).
+- **A step can be moved** to another place in the list by dragging its row with an ordinary drag (`in_2705`: "ordinary drag for reorder"; `in_2704` had thought of the right button).
 
 **Suppress as built** (the detail is in `dec_feature_history_rows`): the step keeps its place and its numbers and carries a mark; the graph for the kernel leaves a marked step out, as it leaves out a step that could not be made. It is the command `suppressStep`, added at the end like `setStepParams`, so one undo takes it back and it is in the file. A row has four icons now (eye, pencil, suppress, bin) in the room of three. A suppressed step has no pencil until it is unsuppressed (the AI's choice).
 
