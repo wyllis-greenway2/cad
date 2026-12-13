@@ -13,8 +13,8 @@ const leftInner = arc(T, B, 0, 1), rightInner = arc(T, B, 0, 0); // left circle'
 const p = (d, dash = "") => `<path d="${d}"${dash ? " " + dash : ""}/>`;
 const icons = {
   union: p(leftOuter) + p(rightOuter),                                  // one merged outline
-  subtract: p(leftOuter) + p(leftInner) + p(rightOuter, D),             // the whole left circle over the right one, which is dashed
-  "subtract-bite": p(leftOuter) + p(rightInner) + p(rightOuter, D),      // variant: what is left of the first body, the cutter dashed
+  subtract: p(rightOuter) + p(rightInner) + p(leftOuter, D),            // in_2703, solid and dashed swapped: the whole right circle solid, over the left one, which is dashed
+  "subtract-bite": p(rightOuter) + p(leftInner) + p(leftOuter, D),      // variant, swapped too: the bite out of the right circle solid, the left dashed
   intersect: p(leftInner) + p(rightInner) + p(leftOuter, D) + p(rightOuter, D), // the lens solid, the rest dashed
   parts: p(leftOuter) + p(leftInner) + p(rightOuter) + p(rightInner),  // two whole circles, both drawn through
 };
