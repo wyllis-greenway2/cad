@@ -769,8 +769,21 @@ function moveRim(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env): 
     }
   }
   const t = touch;
-  const moved = run(d.base, { type: "batch", commands: [{ type: "setRadius", ref: d.rim, radius }, ...(t && settings.sketch.autoConstraints.tangent /* (made only with Tangent switched on in Settings, `dec_auto_constraint_toggles`) */ ? [{ type: "addRelation", relation: { id: nextId(sc, "r"), kind: "tangent", parts: [d.rim, t] } } as Command] : [])] });
-  return { ...s, dragHint: t ? { hints: [{ kind: "tangent", ref: t }], at: now } : met ? { hints: [met], at: now } : null, session: moved };
+  // what the size was taken to is paired with its constraint, as every snap is (`snapmap.ts`): touching another circle or a straight line, Tangent; the edge through a corner, Coincident with circle. A kind switched on
+  // in Settings is made with the size, in the one step; a kind that is off is offered when the drag ends (`dec_auto_constraint_toggles`, `in_2693`, `in_2694`). One already there is neither made nor offered again.
+  const hit: Hint | null = t ? { kind: "tangent", ref: t } : met;
+  const pair = hit?.ref ? { kind: hit.kind, parts: hit.kind === "onCircle" ? [hit.ref, d.rim] : [d.rim, hit.ref] } : null;
+  const took = pair && !sc.relations.some((r) => r.kind === pair.kind && pair.parts.every((x) => r.parts.includes(x))) ? pair : null;
+  const sized: Command = { type: "setRadius", ref: d.rim, radius };
+  const plain = (): Session => run(d.base, { type: "batch", commands: [sized] });
+  const on = !!took && madeItself(settings.sketch.autoConstraints, took);
+  let moved = plain(), refused = false;
+  if (took && on) {
+    const tied = run(d.base, { type: "batch", commands: [sized, { type: "addRelation", relation: { id: nextId(sc, "r"), kind: took.kind, parts: took.parts } }] });
+    if (tied.message) refused = true; else moved = tied; // (one the sketch refuses is not made: the size alone is set, and it stays an offer)
+  }
+  // (what it met is lit as before, `in_1898`; the mark by the pointer, which `frame.ts` shows for a kind that is switched on, then stands only where the constraint was really made: a refused one is the offer alone)
+  return { ...s, dragHint: hit && !refused ? { hints: [hit], at: now } : null, snapped: took && (!on || refused) && !moved.message ? [took] : [], session: moved };
 }
 
 /**

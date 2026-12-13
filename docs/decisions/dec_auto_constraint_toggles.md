@@ -29,10 +29,11 @@ alternative_to:
 - With a kind on, its constraint is made at once in place of the offer: for a figure finished by a click (`clickWithTool`, `pointer.ts`), for one finished by a typed number (`commitFigure`, `modal.ts`: before, the old switch made only Concentric there), for a dragged corner and for a circle's rim dragged to touch another circle (`handles.ts`). A kind that is off stays the amber offer, also when others are on. A constraint made for a typed figure, and Fix to origin, that is refused stays an offer.
 - Fix to origin is a kind of its own: with it on, a figure started exactly on the origin is fixed to it as its bubble would fix it (the old switch never made this one).
 
+- After review (2026-12-13, by reading and the compiler only): a circle's rim dragged to where it touches another circle, touches a straight line or goes through a corner (`moveRim`, `handles.ts`) records that snap as every other drag does. With its kind on (Tangent; Coincident with circle for a corner) the constraint is made with the size, in the one step; with it off it is the amber offer when the drag ends. Before, only the touch of another circle was made, nothing was offered with the switch off, and the mark by the pointer showed for a line or a corner where nothing was made.
+
 **Not built:**
-- The level and upright guides to another point (Same height, Same position across) have no switch: they are found after the click or the drag (`controller.ts`, `guideSnaps`), and making them there would be a second step of the history; they stay offers.
+- The level and upright guides to another point (Same height, Same position across) have no switch (whether they belong in the list is a question for the owner, not asked yet): they are found after the click or the drag (`controller.ts`, `guideSnaps`), and making them there would be a second step of the history; they stay offers.
 - A tie between bodies (the mates a pulled face or a dragged body is offered) has no switch: whether it is among the kinds is not decided (above).
-- A circle's rim dragged onto a corner or against a line records no snap today, so nothing is offered or made there, whatever the switches say.
 - The first-setup presets (`dec_first_setup_presets`) are their own piece; nothing here turns a switch on.
 - No test covers the switches, the stored text or the page's section; none was written (tests are written when asked for).
 
