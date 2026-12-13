@@ -5,10 +5,28 @@ import { withSession } from "./state.ts";
 import { sketchesOfStep, sourcesOf } from "../../operation/ownership.ts";
 import { figureRefs, splitRefs } from "../../operation/scene.ts";
 import type { Ref } from "../../shared/ref.ts";
+import { movesSteps, cursorOfList, standsAsList } from "../../operation/history.ts";
+import { stepLabel } from "../panels.ts";
 
-/** The cursor of the history for a step: after it was made and after everything done since that made no other step. -1 when there is no such step. */
+/** No point of the history shows the list down to this step: a step was moved across that place later (`dec_feature_history_rows`). */
+const NOT_A_PLACE = -2;
+/**
+ * The cursor of the history for a step: after it was made and after everything done since that made no other step. -1 when there is no such step.
+ * In a history in which steps were moved in the list (`moveSteps`, `dec_feature_history_rows`, after review) the order of the list is no longer the order of the commands, and the bar is put where the list
+ * says: at the point at which the model is made of the steps down to this row, in the list's order, and nothing else (`cursorOfList`). Where the model never stood so (the row was moved across later, or a row
+ * was moved across it) there is no such point, `NOT_A_PLACE`: it is said, and nothing else is shown in its place. A history with no move in it is gone through as it always was.
+ */
 function cursorOfStep(s: AppState, id: string, before = false): number {
   const h = s.session.history;
+  const k = h.commands.some(movesSteps) ? (h.snapshots[h.commands.length] ?? h.scene).steps.findIndex((x) => x.id === id) : -1; // (a step that is not in the list at the end, taken out later, is found as before)
+  if (k >= 0) {
+    if (!before) { const at = cursorOfList(h, k + 1); return at < 0 ? NOT_A_PLACE : at; }
+    // just before the step: the point before the command that made it, when the model there is the rows above this one (its sketch is there); else the latest point with just the rows above it
+    const first = h.snapshots.findIndex((sc) => sc.steps.some((x) => x.id === id));
+    if (first > 0 && (h.snapshots[first - 1] ?? h.base).steps.length === k && standsAsList(h, first - 1)) return first - 1;
+    const at = cursorOfList(h, k);
+    return at < 0 ? NOT_A_PLACE : at;
+  }
   const makesStep = (c: { type: string; commands?: unknown[] }): boolean => c.type === "addStep" || (c.type === "batch" && (c.commands as { type: string }[]).some((x) => makesStep(x)));
   for (let i = 0; i <= h.commands.length; i++) if ((h.snapshots[i] ?? h.base).steps.some((x) => x.id === id)) {
     // the step as it is now, with what was changed about it since (its numbers set again, a constraint added): up to where the next step is made (`in_1993`: gone to at the point it was first made, the last step
@@ -22,12 +40,14 @@ function cursorOfStep(s: AppState, id: string, before = false): number {
 }
 
 /**
- * Whether a step was changed again after later steps were made (`in_2021`, `in_2022`): a number of it set at the end, a formula tied to it, a face of its body pulled. Those are later commands: gone to at the
+ * Whether a step is opened at the end and not at the point it was made. That is so for a step no point of the history shows the list down to (steps were moved since, `NOT_A_PLACE`), and for one that was
+ * changed again after later steps were made (`in_2021`, `in_2022`): a number of it set at the end, a formula tied to it, a face of its body pulled. Those are later commands: gone to at the
  * point it was made, the step would stand without them, and a change made there would be undone by them when the later steps are made again. Such a step is opened at the end instead, as it is now.
  */
 export function stepChangedLater(s: AppState, id: string): boolean {
   const h = s.session.history;
   const at = cursorOfStep(s, id);
+  if (at === NOT_A_PLACE) return true; // (steps were moved in the list and no point of the history shows it down to this step: it is opened at the end, on the model as it is now, as a step changed later is, `dec_feature_history_rows`)
   if (at < 0) return false;
   // (and the sketches the step is made from, `in_2689`, `sw-rolled-back-edit-shows-old-length`: a dimension of its sketch set after later steps were made is a later command too, so the step gone back to stood at the old
   // length while its sketch said the new one. Only the step's own figure counts: the ends, centres and radii of the lines and circles it is made of, to a thousandth of a micron, and the value and lock of the constraints
@@ -67,6 +87,8 @@ export function stepChangedLater(s: AppState, id: string): boolean {
   const both = new Set(now.sc.relations.filter((r) => ids.has(r.id)).map((r) => r.id));
   return held(then.sc, both) !== held(now.sc, both);
 }
+/** What is said when the bar of the History list cannot be put at a step because steps were moved in the list since (`dec_feature_history_rows`, after review). */
+export const notAPlace = (name: string): string => `the model cannot be shown as it was down to ${name}: steps were moved in the list since, and it never stood in this order that far. The pencil of a step opens it on the model as it is now`;
 /** Back to the end of the history: the model as it is, and what is made is added there. */
 export function doStepEnd(s: AppState): AppState {
   const h = s.session.history;
@@ -79,6 +101,10 @@ export function doStepEnd(s: AppState): AppState {
 export function doStepGo(s: AppState, id: string, before = false, start = false): AppState {
   if (s.repeat) return { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } };
   const at = start ? 0 : cursorOfStep(s, id, before);
+  if (at === NOT_A_PLACE) { // (said, and the model stays as it is shown: no other point is shown in its place)
+    const end = s.session.history.snapshots[s.session.history.commands.length] ?? sceneOf(s.session), st = end.steps.find((x) => x.id === id);
+    return { ...s, menu: null, session: { ...s.session, message: notAPlace(st ? end.names?.[st.id] ?? stepLabel(st) : "this step") } };
+  }
   if (at < 0) return s;
   // (gone to an earlier step from the list: what is made there is put in at that point and the later steps are made again, `in_1989`; there is no Insert here button to ask for it)
   const gone = goToCursor(s.session, at);

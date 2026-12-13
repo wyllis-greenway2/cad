@@ -93,6 +93,46 @@ export function newHistory(base: Scene = emptyScene(), derive: (s: Scene) => Sce
   return { base, commands: [], cursor: 0, scene: first, snapshots: [first], derive };
 }
 
+/** A command that moves steps in the list (`moveSteps`, `dec_feature_history_rows`), by itself or in a batch. */
+export const movesSteps = (c: Command): boolean => c.type === "moveSteps" || (c.type === "batch" && c.commands.some(movesSteps));
+/** What is said when a change at an earlier step is refused because a step was moved in the list after that point (`dec_feature_history_rows`, after review). */
+export const MOVED_LATER = {
+  lost: "a step was moved in the History list after this point, and that move could not be made again with this change: go to the last step and make the change there",
+  before: "a step was moved in the History list after this point, and what is made here would come to stand before a step it is made after: go to the last step and make it there",
+} as const;
+/**
+ * A change put in before a move of steps (`moveSteps` among the commands made again after it) is checked against what the move does to it; the words of the refusal, or null. A move is recorded as "these steps
+ * before that one" and made again as written, so (1) with one of its steps taken out before it, it cannot be made and the order of the later steps would change with nothing said, and (2) a step made at the
+ * earlier point is put after the steps that were there, and the move can then carry one of those past it: a fillet would stand before the step whose edges it rounds. Both are refused here, before anything is
+ * kept, as the History list refuses a drag (`in_2705`). A move that had failed already is not this change's doing.
+ */
+function movedOver(h: History, at: Scene, end: Scene, tail: readonly Command[], failed: ReadonlyMap<Command, string>): string | null {
+  if (!tail.some(movesSteps)) return null;
+  if ([...failed.keys()].some((c) => movesSteps(c) && !h.failed?.has(c))) return MOVED_LATER.lost;
+  const was = new Set(h.scene.steps.map((x) => x.id)), place = new Map(end.steps.map((x, i) => [x.id, i]));
+  let last = -1; // (the place, in the list as it comes out, of the last of the steps so far)
+  for (const st of at.steps) {
+    const p = place.get(st.id);
+    if (p === undefined) continue;
+    if (!was.has(st.id) && p < last) return MOVED_LATER.before;
+    last = Math.max(last, p);
+  }
+  return null;
+}
+/** Whether the steps of the model after the first `c` commands are the first steps of the list as it is at the end, in its order: a point the bar of the History list can stand at (`dec_history_navigation`). */
+export function standsAsList(h: History, c: number): boolean {
+  const end = (h.snapshots[h.commands.length] ?? h.scene).steps, at = (h.snapshots[c] ?? h.base).steps;
+  return at.length <= end.length && at.every((x, i) => x.id === end[i]!.id);
+}
+/**
+ * The point of the history at which the model is made of the first `n` steps of the list as it is at the end, and nothing else: the latest such, so with what was changed about those steps since. -1 when the
+ * model never stood so: a step was moved across that place in the list later (`moveSteps`), and the commands, which are the record of what was done, have no point between the two.
+ */
+export function cursorOfList(h: History, n: number): number {
+  for (let c = h.commands.length; c >= 0; c--) if ((h.snapshots[c] ?? h.base).steps.length === n && standsAsList(h, c)) return c;
+  return -1;
+}
+
 /** The commands of `tail` made again on `scene`: the scenes after each. One that cannot be made is left as it is in the list and does nothing (the scene after it is the scene before it); why is put in `failed`. */
 function remake(h: History, scene: Scene, tail: readonly Command[], failed: Map<Command, string>): Scene[] {
   const out: Scene[] = [];
@@ -105,7 +145,7 @@ function remake(h: History, scene: Scene, tail: readonly Command[], failed: Map<
 }
 /**
  * A command done at an earlier cursor, put in at the cursor with the commands after it made again on top of it (`dec_insert_step`). A later command that cannot be made again does not refuse the change
- * (`in_2006`; it did): it is kept, marked as failed with its reason, and tried again the next time.
+ * (`in_2006`; it did): it is kept, marked as failed with its reason, and tried again the next time. The one refusal is about a move of steps among those later commands (`movedOver`).
  */
 function insertExec(h: History, c: Command): Result<History> {
   const tail = h.commands.slice(h.cursor);
@@ -113,7 +153,11 @@ function insertExec(h: History, c: Command): Result<History> {
   if (!first.ok) return first;
   const at = h.derive(first.value);
   const failed = new Map<Command, string>();
-  const snapshots = [...h.snapshots.slice(0, h.cursor + 1), at, ...remake(h, at, tail, failed)];
+  const made = remake(h, at, tail, failed);
+  // (a step was moved in the list after this point: the change is refused, with why, when the move cannot be made again on it or would carry a step past what was made here, `dec_feature_history_rows`)
+  const moved = movedOver(h, at, made[made.length - 1] ?? at, tail, failed);
+  if (moved !== null) return err(moved);
+  const snapshots = [...h.snapshots.slice(0, h.cursor + 1), at, ...made];
   // the model that is shown is the one at the cursor: it is worked out once more, last, so that the newest thing asked of the kernel is the model shown and not the end of the history (`in_1995`: let go, the body
   // stood without the step just made, "still being worked out", until something else was done)
   if (tail.length) snapshots[h.cursor + 1] = h.derive({ ...first.value });

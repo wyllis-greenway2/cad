@@ -32,7 +32,7 @@ import { goIn, afterClick } from "./groupsel.ts";
 import { click as clickGrammar, initialClick } from "./selection.ts";
 import type { ClickState } from "./selection.ts";
 import { askThrough, askAll, canStayThrough, askingSteps, setsThrough, answerThrough, answeredScene, addsStep } from "../operation/throughcut.ts";
-import { amend } from "../operation/history.ts";
+import { amend, movesSteps } from "../operation/history.ts";
 
 export interface Session {
   readonly history: History;
@@ -486,7 +486,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   // a round or a chamfer this change left with nothing to be made on: left out and said; the change stays (`in_2050`)
   const leftOut = next.outcome.kernel?.stale ? null : leftOutSaid(s.outcome.skipped, next.outcome.skipped);
   if (leftOut) return { ...next, conflict: null, message: leftOut };
-  const late = !!next.outcome.kernel?.stale && (steps.length > 0 || EDITS.has(c.type)); // (a change of a step's numbers or of a parameter makes no step, but what it does to the steps after it is said when the answer comes, `history-oversize-fillet-after-edit-is-silent`)
+  const late = !!next.outcome.kernel?.stale && (steps.length > 0 || EDITS.has(c.type) || movesSteps(c)); // (a change of a step's numbers or of a parameter makes no step, but what it does to the steps after it is said when the answer comes, `history-oversize-fillet-after-edit-is-silent`)
   const said = steps.map((id) => next.outcome.notes?.[id]).find((n) => !!n) ?? (next.outcome.kernel?.stale ? undefined : Object.entries(next.outcome.notes ?? {}).find(([id, n]) => !!n && s.outcome.notes?.[id] !== n)?.[1]); // (a step made in a way that is worth saying: a fillet with the edges at its corner, `in_379`)
   if (said && !late) return { ...next, conflict: null, message: said };
   return { ...next, conflict: null, checkSteps: late ? steps : undefined, fallback: late ? opts.fallback : undefined };

@@ -10,6 +10,12 @@
 //  - a step made from a sketch on a face of a body needs the step that made that face (the face's lasting name, `<op>:<role>`, begins with the step's own, `dec_stable_reference_mechanism`) or that body;
 //  - a step that names a face or an edge by its lasting name (a pull's `fname`, a fillet's or chamfer's `enames`) needs the steps those names begin with: "the step it edits";
 //  - a step that only works on what is there (a cut, a fillet, a pull, a move, a repeat...) needs some step before it that makes a body.
+//  - a step made from a sketch that acts on the body as it stood at its place in the list (an extrusion, a revolve, a loft or a sweep that cuts, `mode: "cut"`, or was joined, `mode: "add"`, or has not said
+//    yet and is judged by the kernel each time) and a step that adds material (any of those that is not a cut, a file brought in) do not change places. A sketch on a world plane names no step, so the names
+//    above do not hold the two together: the boss put before the block it stands on was made first, and the block, which stands apart, became a second body over it, with no step failing and nothing said
+//    (after review). Steps that stand apart (`mode: "new"`) change places freely, with each other and with the first step of the list, which says nothing of its own (it had nothing to cut or join): whichever
+//    comes first makes the first body and the other stands apart from it either way. So that this stays so, a first step that says nothing and is no longer first after the move is made to say that it
+//    stands apart, in the same command as the move (`apart`): left unsaid, the kernel would judge it at its new place, and a block could come out as a cut of the body now before it.
 // A sketch is not a step and has no place of its own in the order (its row stands before the first step made from it, wherever that step goes), so a step cannot be put before its sketch.
 // What cannot be told from the model's own records is not refused: a later step that then cannot be made is kept, red, with why, as after any change (`dec_history_navigation`, `dec_insert_step`).
 import type { Ref } from "../shared/ref.ts";
@@ -118,6 +124,22 @@ export function needsOf(scene: Scene): Map<string, Map<string, Need>> {
 const makesBody = (st: Step): boolean => !isSuppressed(st) && (st.type === "import" || st.type === "importMesh" || (usesFigures(st) && st.params.mode !== "cut"));
 /** A step that only works on what is there: it needs a body before it. */
 const worksOnBody = (st: Step): boolean => !isSuppressed(st) && st.type !== "import" && st.type !== "importMesh" && !(usesFigures(st) && st.params.mode !== "cut");
+/** A step that adds material: an extrusion, a revolve, a loft or a sweep that is not a cut, and a file brought in. */
+const addsMaterial = (st: Step): boolean => st.type === "import" || st.type === "importMesh" || (usesFigures(st) && st.params.mode !== "cut");
+/** The step that makes the first body of an order: the kernel makes it as it is, whatever it says (`compiler/graph.ts`). */
+const firstMaker = (order: readonly Step[]): Step | null => order.find((st) => makesBody(st)) ?? null;
+/**
+ * A step made from a sketch that acts on the body as it stood at its place in the list (`dec_extrude_cut_or_add_rule`): it cuts it, was joined to it, or has not said and is judged each time. Not one that
+ * stands apart, and not the first step of the list while it says nothing (it made the first body, with nothing to act on).
+ */
+const placed = (st: Step, first: Step | null): boolean => usesFigures(st) && st.params.mode !== "new" && !(st.params.mode === undefined && st === first);
+/** Why two steps do not change places, when one acts on the body as it stood at its place and the other adds material; null when they may. */
+const placeHolds = (scene: Scene, a: Step, b: Step, first: Step | null): string | null => {
+  const j = placed(a, first) && addsMaterial(b) ? a : placed(b, first) && addsMaterial(a) ? b : null;
+  if (j === null) return null;
+  const how = j.params.mode === "cut" ? "cuts" : j.params.mode === "add" ? "was made joined to" : "cuts or joins";
+  return `${nameOf(scene, j)} ${how} the body as it stood at its place in the list, and ${nameOf(scene, j === a ? b : a)} adds material: in the other order the bodies could come out differently, with no step failing`;
+};
 /** The first step of an order that works on a body with no step before it that makes one, or null. */
 const firstWithoutBody = (order: readonly Step[]): Step | null => {
   for (const st of order) { if (makesBody(st)) return null; if (worksOnBody(st)) return st; }
@@ -126,7 +148,7 @@ const firstWithoutBody = (order: readonly Step[]): Step | null => {
 
 export type MovePlan =
   /** the steps `ids` are put before `before` (null: at the end); `same`: they stand there already, nothing is to be done */
-  | { ok: true; ids: string[]; before: string | null; same: boolean }
+  | { ok: true; ids: string[]; before: string | null; same: boolean; /** the step that made the first body and said nothing of its own, when it is no longer first: the move makes it say that it stands apart */ apart?: string }
   | { ok: false; why: string };
 
 /**
@@ -169,7 +191,18 @@ export function movePlan(scene: Scene, id: string, before: string | null): MoveP
   // a step that works on a body is not left with none before it (one that had none before the move is not this move's doing)
   const bare = firstWithoutBody(order);
   if (bare && firstWithoutBody(scene.steps) !== bare) return { ok: false, why: `${nameOf(scene, bare)} needs a body before it: there would be none for it to work on` };
-  return { ok: true, ids, before, same: false };
+  // a step that acts on the body as it stood at its place and a step that adds material do not change places (the nearest such pair is named)
+  const first = firstMaker(scene.steps);
+  {
+    const up = now < was, over = up ? order.slice(now + ids.length, was + ids.length) : order.slice(was, now);
+    for (const other of up ? [...over].reverse() : over) for (const st of mine) {
+      const why = placeHolds(scene, st, other, first);
+      if (why) return { ok: false, why: `${nameOf(scene, st)} cannot go ${up ? "before" : "after"} ${nameOf(scene, other)}: ${why}` };
+    }
+  }
+  // the first step of the list, which says nothing of its own, is no longer first: it is made to say that it stands apart, as it did
+  const apart = first && firstMaker(order) !== first && usesFigures(first) && first.params.mode === undefined ? first.id : null;
+  return { ok: true, ids, before, same: false, ...(apart !== null ? { apart } : {}) };
 }
 
 /** Why the row of step `id` may not be let go before `before` (null: at the end), or null when it may: what the line under the pointer says while the row is dragged. */
@@ -179,7 +212,9 @@ export const moveRefusal = (scene: Scene, id: string, before: string | null): st
 export function moveCommand(scene: Scene, id: string, before: string | null): { ok: true; command: Command | null; ids: string[] } | { ok: false; why: string } {
   const p = movePlan(scene, id, before);
   if (!p.ok) return p;
-  return { ok: true, ids: p.ids, command: p.same ? null : { type: "moveSteps", ids: p.ids, before: p.before } };
+  if (p.same) return { ok: true, ids: p.ids, command: null };
+  const move: Command = { type: "moveSteps", ids: p.ids, before: p.before };
+  return { ok: true, ids: p.ids, command: p.apart === undefined ? move : { type: "batch", commands: [move, { type: "setStepParams", id: p.apart, params: { mode: "new" } }] } };
 }
 
 /** What is said when a step was moved: what moved (a set by how many steps it is) and where it stands now. `scene` is the scene before the move. */

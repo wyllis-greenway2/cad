@@ -1627,7 +1627,9 @@ export function doStepPencil(s: AppState, id: string | null, now = 0): AppState 
   if (id === null || id === s.stepEdit) return s.stepEdit ? { ...doStepEnd(s), stepEdit: null } : { ...s, stepEdit: null };
   if (s.repeat) return doStepGo(s, id); // (a repeat is open: said)
   // (a step changed again later is opened as it is now, at the end, and its change goes after the others: the pencil showed the step without them and its change was undone by them, `in_2022`)
-  const gone = stepChangedLater(s, id) ? doStepEnd(s) : doStepGo(s, id);
+  // (opened at the end, a message still on screen from before is not a refusal of the going: at the end already nothing is gone to and it stayed, so the pencil did nothing; a step the bar cannot be put at after a
+  // move of steps is opened this way too, `dec_feature_history_rows` after review)
+  const gone = stepChangedLater(s, id) ? ((e: AppState): AppState => ({ ...e, session: { ...e.session, message: null } }))(doStepEnd(s)) : doStepGo(s, id);
   if (gone.session.message) return gone;
   const sc = sceneOf(gone.session);
   // the step is opened again the way it was made, by its kind (`in_2007`): a gear, a cam or a planetary set in its box of numbers, a repeat with its bubbles, a step with a face of its own by that face's arrow

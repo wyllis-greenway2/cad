@@ -19,6 +19,7 @@ import { bodyPart, mateModeOf } from "../operation/mates.ts";
 import { measureReport } from "./measure.ts";
 import { sketchNumberOf } from "../operation/sketchnames.ts";
 import type { History } from "../operation/history.ts";
+import { movesSteps } from "../operation/history.ts";
 import type { Group } from "../operation/groups.ts";
 import { groupsOf, membersOf, parentOf } from "../operation/groups.ts";
 import { hardOverlaps, overlapBlame, hardNames } from "./hard.ts";
@@ -302,12 +303,14 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
       ...((made): PanelRow[] => (made.length === 1 ? [{ id: st.id, label: `${bodyLabel(end, made[0]!)} · ${stepLabel(st)}`, active: false, removable: false, future: true }] : [{ id: st.id, label: stepLabel(st), active: false, removable: false, future: true, ...(isSuppressed(st) ? { suppressed: true } : {}) /* (a step to come that is suppressed is struck through there too) */ }, ...made.map((ref): PanelRow => ({ id: `later:${ref}`, label: bodyLabel(end, ref), active: false, removable: false, future: true }))]))(bodiesOfStep(end, st.id)),
     ]),
     // (the steps that could not be made again after a change before them, `in_2006`: kept, red, with why; they come back by themselves when what they need is there again)
-    ...[...(history.failed ?? [])].flatMap(([c, why]): PanelRow[] => { const st = stepOfCommand(c); return st ? [{ id: `failed:${st.id}`, label: stepLabel(st), active: false, removable: false, future: true, error: `could not be made after an earlier change: ${why}` }] : []; }),
+    ...[...(history.failed ?? [])].flatMap(([c, why], n): PanelRow[] => { const st = stepOfCommand(c); return st ? [{ id: `failed:${st.id}`, label: stepLabel(st), active: false, removable: false, future: true, error: `could not be made after an earlier change: ${why}` }] : movesSteps(c) ? [{ id: `failed:move:${n}`, label: MOVE_LOST.label, active: false, removable: false, future: true, error: `${MOVE_LOST.why}: ${why}` }] : []; }), // (a move of steps that could not be made again is a row too, with why, never dropped without a word, `dec_feature_history_rows` after review; a change that would leave one is refused where it is made, `operation/history.ts` `movedOver`, so this is for a history that holds one all the same)
   ];
   const inserting = !atEnd && !!history.inserting;
   // at an earlier step (`in_1989`): what is made there goes in at that point and the steps after it are made again; there is no button for it. Steps that were undone (not gone to) are dropped by what is made next, as undo does everywhere.
   return { kind: "history", title: "History", rows, ...(atEnd ? {} : { note: inserting ? "The model as it was at the marked step. What you make now goes in here, and the faded steps after it are made again." : "The faded steps were undone: redo brings them back, and making something new drops them." }) };
 };
+/** The row of a move of steps that could not be made again after an earlier change (`dec_feature_history_rows`, after review). */
+export const MOVE_LOST = { label: "A move of a step in the list", why: "could not be made again after an earlier change, so the steps stand in the order they had before it" } as const;
 /** How many steps come after the point the model is shown at (`in_2689`, `f360-rollback-mark-late-and-miscounted`): the rows the History list fades, which is what the mark on its icon counts (it counted commands, so a locked dimension or a rename was a "step back"). */
 export function stepsBehind(h: History): number {
   if (h.cursor >= h.commands.length) return 0;
