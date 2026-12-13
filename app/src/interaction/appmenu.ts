@@ -4,12 +4,11 @@ import { inContext, otherContext } from "./context.ts";
 // The rows of the ⋯ list, always all there and dimmed when one cannot be used (`in_661`): the lists, import, export, Fabricate, and the settings page (the view, the mouse and the keyboard are there, `dec_settings_page`).
 export interface AppRow { id: string; label: string; enabled: boolean; why: string | null }
 /** Where each row of the ⋯ list is for (`dec_contexts`): the rest are for both. */
-const ROW_WHERE: Record<string, Where> = { import: "model", fabricate: "model", learn: "model" };
+const ROW_WHERE: Record<string, Where> = { fabricate: "model", learn: "model" };
 const forContext = (rows: AppRow[], context: Context): AppRow[] => rows.map((r) => { const w = ROW_WHERE[r.id] ?? "both"; return inContext(w, context) ? r : { ...r, enabled: false, why: otherContext(w) }; });
 export const appRows = (build = "", can: { export?: boolean; /** a drawing is open (`dec_drawings`): the row that opens drawings is the way back to the model */ drawing?: boolean; /** Learn mode is on (`dec_learn_guide`) */ learn?: boolean; /** the kernel's answers are kept between sessions (`dec_description_cache`): a row to forget them */ clearAnswers?: boolean } = {}): AppRow[] => forContext([
-  { id: "import", label: "Import…", enabled: true, why: null }, // (every file coming in, a project too; Open is gone, `in_1083`)
-  { id: "export", label: "Export…", enabled: can.export ?? true, why: "nothing to export yet" }, // (every file going out, a project first; Save and Share state are gone, `in_1083`)
-  { id: "projects", label: "Projects…", enabled: true, why: null }, // (every project kept in this browser, saved at each edit; opening one leaves the one before in the list, `dec_save_on_every_edit`)
+  { id: "import", label: "Open…", enabled: true, why: null }, // (the projects kept in this browser, to open, and a way to browse the file system for a file: a project or a model to bring in; it takes the place of Import… and of Projects…, `in_2728`)
+  { id: "export", label: "Save…", enabled: can.export ?? true, why: "nothing to save yet" }, // (every file going out, a project first: Export…, renamed `in_2728`)
   { id: "drawings", label: can.drawing ? "3D modeling" : "Drawings", enabled: true, why: null }, // (sheets of views of the model: the front, top and right of a part with its title block; worked on with the panel and the ring, `dec_drawings`)
   { id: "fabricate", label: "Fabricate", enabled: true, why: null }, // (a list of its own: the laser, `in_1083`)
   { id: "learn", label: can.learn ? "Close tutorial" : "Open tutorial", enabled: true, why: null }, // (the guide that teaches the app: tags with a little animation, a bar at the top; `dec_learn_guide`)

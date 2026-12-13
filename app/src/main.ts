@@ -286,8 +286,8 @@ const menu = createMenu(document.body, (id) => {
   else if (id === "settingspage") settingsPage.open();
   else if (id === "constraints") dispatch({ type: "runAction", id: "constraints" });
   else if (id === "export") void exportDialogFlow();
-  else if (id === "import") void importDialogFlow();
-  else if (id === "projects") void projectsList();
+  else if (id === "import" || id === "projects") void projectsList(); // (Open: the projects kept here, and a way to browse files, `in_2728`)
+  else if (id === "browse") void importDialogFlow();
   else if (id === "drawings") { if (dctx.open) drawingLeave(); else void drawingEnter(); } // (the row is Drawings in the model and 3D modeling in a drawing: a context each, `dec_drawings`)
   else if (id === "projectnew") projectNew();
   else if (id === "projectrename") void projectRename();
@@ -1029,6 +1029,7 @@ async function projectsList(mode: "open" | "delete" = "open") {
   const ago = (t: number) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "just now" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
   const others = list.filter((m) => m.id !== projects.id).length;
   const top = mode === "delete" ? [{ id: "projects", label: "‹ Back (a project chosen here is deleted, after a question)", enabled: true, why: null }] : [
+    { id: "browse", label: "Browse files…", enabled: true, why: null },
     { id: "projectnew", label: "New project", enabled: true, why: null },
     { id: "projectrename", label: `Rename this project (${projects.name})…`, enabled: true, why: null },
     { id: "projectdelete", label: "Delete a project…", enabled: others > 0, why: "there is no other project kept: the one open now is not deleted from here" },
@@ -1074,6 +1075,7 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }) {
   const picked = given ?? (await webFiles.pick(IMPORT_KINDS));
   if (!picked) return;
   const isProject = /\.json$/i.test(picked.name) || new TextDecoder().decode(picked.bytes.slice(0, 40)).includes("cad-project");
+  if (!isProject && dctx.open) return say("a model file comes in to the 3D model: leave the drawing first (⋯ then 3D modeling); a project can be opened here"); // (a drawing takes no import, `in_2717`)
   const name = isProject ? picked.name : await nameFor(picked.name, picked.bytes, KIND_OF); // (a file with no ending, or a wrong one, is read as what is in it, `dec_exchange_gaps`)
   if (!isProject && !KIND_OF(name)) return say(`${picked.name} is not a file the app reads: it imports STEP (.step, .stp), IGES (.igs, .iges), BREP (.brep), FreeCAD (.FCStd), STL, 3MF, OBJ, SVG and DXF, and projects (.json)`);
   // every file that comes in goes through the one question (`in_2664`): what the file says its units are, and what to do with what is there already: add to it, or replace it
