@@ -66,7 +66,7 @@ function cube(move: "orbit" | "pan" | "zoom", d: Demo, t: number): string {
     dx = h && t >= h.from ? now[0] - from[0] : 0,
     dy = h && t >= h.from ? now[1] - from[1] : 0;
   let zoom = 0;
-  for (const w of d.wheel ?? []) zoom += -w.dir * prog(t, w.from, w.to);
+  for (const w of d.wheel ?? []) zoom += (d.wheelReversed ? 1 : -1) * w.dir * prog(t, w.from, w.to); // (the wheel turned round in Settings: the same notch zooms the other way)
   const yaw = 0.7 + (move === "orbit" ? dx * 0.03 : 0),
     pitch = clamp(-0.5 + (move === "orbit" ? dy * 0.02 : 0), -1.2, 1.2),
     S = 24 * (1 + (move === "zoom" ? 0.5 * zoom : 0)),

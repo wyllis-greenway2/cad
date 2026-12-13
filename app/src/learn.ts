@@ -3,7 +3,7 @@
 import type { AppState } from "./interaction/control/state.ts";
 import type { Intent } from "./shared/input.ts";
 import type { Notice } from "./interaction/notice.ts";
-import { ENVS, sequencesFor, type Env, type Lesson, type Sequence, isScreen, type Target } from "./interaction/guide/lessons.ts";
+import { ENVS, lessonAsSet, sequencesFor, type Env, type Lesson, type Sequence, isScreen, type Target } from "./interaction/guide/lessons.ts";
 import { observe, type ActionId, type Facts } from "./interaction/guide/facts.ts";
 import { did as didP, fresh, known, learnedCount, load, pick, save, setMark, skip, type PickCtx, type Progress } from "./interaction/guide/progress.ts";
 import { factsOf } from "./interaction/guide/read.ts";
@@ -104,6 +104,8 @@ export function createLearn(p: LearnParts) {
   // `?learn=debug`: what the guide sees and why it shows what it shows, in the corner (for finding out why a tag does not come)
   const debug = params.get("learn") === "debug" ? document.body.appendChild(Object.assign(document.createElement("pre"), { style: "position:fixed;right:8px;bottom:8px;z-index:1005;max-width:46vw;max-height:60vh;overflow:auto;margin:0;padding:8px;font:11px/1.3 monospace;background:rgba(255,255,255,.94);border:1px solid #cfd0d4;border-radius:8px;pointer-events:none;white-space:pre-wrap" })) : null;
   const list = (): readonly Sequence[] => sequencesFor(progress.env ?? "mouse");
+  /** a lesson's words and picture as the person's settings have the mouse (the middle button, the wheel's direction: Settings or a preset, `dec_first_setup_presets`) */
+  const asSet = <T extends Pick<Lesson, "id" | "say" | "demo">>(l: T): T => lessonAsSet(l, progress.env ?? "mouse", settings.input);
   for (const ev of ["pointerdown", "keydown", "wheel"] as const) addEventListener(ev, () => (lastActivity = performance.now()), { capture: true, passive: true });
   addEventListener("pointerdown", () => (down = true), { capture: true, passive: true });
   addEventListener("pointerup", () => (orbit = pan = 0), { capture: true, passive: true }); // (a drag counts as one: twitches over an afternoon do not add up)
@@ -579,7 +581,7 @@ export function createLearn(p: LearnParts) {
             previewId = l.id;
             previewAt = now;
           }
-          draw.tag({ id: l.id, title: l.title, say: l.say, demo: l.demo, step: { n: 1, total: q.steps.length }, stage: true, thanks: false, at: progress.tag }, true);
+          draw.tag({ id: l.id, title: l.title, say: asSet(l).say, demo: asSet(l).demo, step: { n: 1, total: q.steps.length }, stage: true, thanks: false, at: progress.tag }, true);
           draw.stage(now - previewAt);
           draw.pulse([], 0);
           draw.world(null);
@@ -598,7 +600,7 @@ export function createLearn(p: LearnParts) {
       if (review && rv) {
         current = null;
         thanks = null;
-        draw.tag({ id: "review:" + rv.id, title: rv.title, say: "Already done here, so this is only a demonstration. " + rv.say, demo: rv.demo, step: { n: review.i + 1, total: review.q.steps.length }, stage: true, thanks: false, at: progress.tag }, true);
+        draw.tag({ id: "review:" + rv.id, title: rv.title, say: "Already done here, so this is only a demonstration. " + asSet(rv).say, demo: asSet(rv).demo, step: { n: review.i + 1, total: review.q.steps.length }, stage: true, thanks: false, at: progress.tag }, true);
         draw.stage(now - review.at);
         draw.pulse([], 0);
         draw.world(null);
@@ -628,7 +630,7 @@ export function createLearn(p: LearnParts) {
         shownSeq = shown ? lessons.find((q) => q.steps.some((x) => x.id === shown.id)) ?? currentSeq : null;
       const inWorld = progress.view !== "stage" && !!shown?.world,
         onStage = progress.view !== "world" || !shown?.world;
-      draw.tag(shown ? { id: shown.id, title: shown.title, say: shown.say, demo: shown.demo, step: shownSeq && shownSeq.steps.indexOf(shown!) >= 0 ? { n: shownSeq.steps.indexOf(shown!) + 1, total: shownSeq.steps.length } : { n: 1, total: 1 }, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);
+      draw.tag(shown ? { id: shown.id, title: shown.title, say: asSet(shown).say, demo: asSet(shown).demo, step: shownSeq && shownSeq.steps.indexOf(shown!) >= 0 ? { n: shownSeq.steps.indexOf(shown!) + 1, total: shownSeq.steps.length } : { n: 1, total: 1 }, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);
       draw.stage(now - shownAt);
       let shapes: Shape[] = [];
       if (current && !thanks) // (found at once: the pointer in the world starts at the part it goes to, not at the middle of the screen until the pulse comes)

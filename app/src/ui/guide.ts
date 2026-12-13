@@ -380,7 +380,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
         on.later();
       });
       const head = (text: string): HTMLElement => { const h = document.createElement("div"); h.style.cssText = "font-weight:700;font-size:15px"; h.textContent = text; return h; };
-      const envs = (): void => {
+      const envs = (taken?: (typeof PRESETS)[number]): void => {
         card.replaceChildren();
         const h = head("How will you use the app?");
         const grid = document.createElement("div");
@@ -397,7 +397,18 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
           });
           grid.append(b);
         }
-        card.append(h, grid, later);
+        card.append(h, grid);
+        // a preset just taken on this card: what of that program's habits it could not set is said here, where the person who answered reads it (the table's `notSet`, `dec_first_setup_presets`)
+        if (taken && taken.notSet.length) {
+          const not = document.createElement("div");
+          not.dataset.guide = "preset-not-set";
+          not.style.cssText = "font-size:12px;opacity:.8";
+          const first = document.createElement("div");
+          first.textContent = `The settings are now close to ${taken.label}. Not set, because the app has no setting for it:`;
+          not.append(first, ...taken.notSet.map((t) => { const li = document.createElement("div"); li.style.cssText = "padding:2px 0 0 8px"; li.textContent = `• ${t}`; return li; }));
+          card.append(not);
+        }
+        card.append(later);
       };
       if (!preset) { envs(); return; }
       // the first-setup question (`dec_first_setup_presets`): the answer sets ordinary settings close to that program, and the card goes on to how the person works
@@ -411,7 +422,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
         b.textContent = x.label;
         b.addEventListener("click", () => {
           on.choosePreset(x.id);
-          envs();
+          envs(x);
         });
         grid.append(b);
       }

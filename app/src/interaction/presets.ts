@@ -3,7 +3,8 @@
 // There is no mode behind a preset: nothing in the app asks which one was chosen.
 //
 // EVERY VALUE BELOW IS THE AI'S PROPOSAL, NOT THE OWNER'S (the decision's "Not decided: what each program's preset holds, setting by setting"): written from what those programs do as installed, as far as
-// the AI knows it, and not checked against them. "Close to", never "works like": `notSet` says in plain words what of the program's habits the app has no setting for, and the page shows it.
+// the AI knows it, and not checked against them. "Close to", never "works like": `notSet` says in plain words what of the program's habits the app has no setting for, and it is shown where the preset is taken (the card, after the answer; the Settings page, under the buttons).
+// The first visit's card is switched off (`PRESET_ON_FIRST_VISIT`, `main.ts`) until the owner has read this table: until then a preset is taken only from Settings.
 import type { AutoKind } from "../shared/settings.ts";
 
 export type PresetId = "solidworks" | "fusion" | "onshape" | "none";
@@ -24,7 +25,7 @@ export interface Preset {
    * Only actions of the Keyboard list (`KEY_ACTIONS`); a key that flies the view in game mode (W A S D) or Space is never given (`presetKeys` leaves such a line out).
    */
   keys: Record<string, string[]>;
-  /** what of the program's habits is NOT set, because the app has no setting for it or the key is not free: said on the Settings page when the preset is taken */
+  /** what of the program's habits is NOT set, because the app has no setting for it or the key is not free: said on the card and on the Settings page when the preset is taken */
   notSet: string[];
 }
 

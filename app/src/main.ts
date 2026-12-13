@@ -213,6 +213,12 @@ settings.input.keys = keysFromText(webStore.get(KEYS_KEY), USUAL_KEYS);
 if (webStore.get(UNITS_KEY) === "in") units.system = "in";
 const PRESET_KEY = "cad.preset"; // (the answer to the first-setup question, kept only so that it is asked once, `dec_first_setup_presets`: nothing reads it to decide how the app behaves)
 /**
+ * The first visit's card asks the question: OFF until the owner has read the table of `presets.ts`. The decision says what each preset holds is "to be shown to the owner before it is built", and every value
+ * of the table is the AI's, unchecked; so nobody is given those values unasked-for on a first visit yet. "Start from a preset" in Settings stays (a person goes there and picks it). Set to true once the
+ * table is read and corrected: the card, its words and what it lists as not set are all built behind this.
+ */
+const PRESET_ON_FIRST_VISIT: boolean = false;
+/**
  * A preset taken (`dec_first_setup_presets`, `in_2693`, `in_2694`), by the first visit's card or by "Start from a preset" in Settings: the ordinary settings its line of the table (`presets.ts`) names
  * are set and kept, each as its own row of the Settings page would, and nothing else is: which constraints are made by themselves, the detailed display, the middle button, the wheel, the keys.
  */
@@ -304,7 +310,9 @@ const learn = createLearn({
   practice: (kind) => { adopt(practiceSession(createSession(engine), kind), { id: PRACTICE_ID, name: "Learning practice" }); say("A practice part is set up in its own project, \"Learning practice\". Your own project is kept: ⋯ then Projects opens it again."); },
   storage: webStore,
   // the first-setup question stands before the guide's own, on the same card, until it has been answered once (`dec_first_setup_presets`, `in_2693`, `in_2694`)
-  presetAsked: () => webStore.get(PRESET_KEY) !== null,
+  // Not asked of a person who has already chosen any of the settings a preset writes (their keys, a constraint switch, the detailed display, the middle button, the wheel): an answer would replace them, and
+  // "Start from a preset" in Settings, which says so, is there for them. And not asked at all while `PRESET_ON_FIRST_VISIT` is off.
+  presetAsked: () => !PRESET_ON_FIRST_VISIT || [PRESET_KEY, KEYS_KEY, AUTO_KEY, DETAILED_KEY, MIDDLE_KEY, WHEEL_KEY].some((k) => webStore.get(k) !== null),
   preset: (id) => { applyPreset(id); const p = PRESETS.find((x) => x.id === id); say(id === "none" ? "The app starts with its own settings. Settings, in the ⋯ list, changes any of them" : `The app starts with settings close to ${p?.label}. Settings, in the ⋯ list, shows and changes each of them`); },
 });
 

@@ -41,6 +41,8 @@ export interface Demo {
   track: readonly (readonly [number, number, number])[];
   hold?: readonly { from: number; to: number; button: Button }[];
   wheel?: readonly { from: number; to: number; dir: 1 | -1 }[];
+  /** the wheel is turned round in Settings (`settings.input.wheelReversed`): a notch forward goes away, so the picture zooms the other way for the same turn of the wheel */
+  wheelReversed?: boolean;
   scene: Scene;
 }
 export type Scene =
@@ -677,6 +679,16 @@ const TRACKPAD: readonly Lesson[] = MOUSE.map((l): Lesson => {
 });
 
 /** the lessons for a way of working (an empty list: the guide for it is not written yet) */
+/**
+ * A mouse lesson as the person's own settings have the mouse (`in_2691` question 26, `dec_first_setup_presets`): the middle button set to rotate (Ctrl or Shift with it pans, `input/mouse.ts`) and the
+ * wheel turned round (`input/scroll.ts`) change what the hands do for Pan and Zoom, so the sentence and the little picture say that, not the app's usual way. Every other lesson is given back as it is.
+ */
+export function lessonAsSet<T extends Pick<Lesson, "id" | "say" | "demo">>(l: T, env: Env, input: { middleButton: "pan" | "orbit"; wheelReversed: boolean }): T {
+  if (env !== "mouse") return l;
+  if (l.id === "pan" && input.middleButton === "orbit") return { ...l, say: "Hold the Ctrl key and the middle button (the wheel) and drag. Shift + the right button does the same." };
+  if (l.id === "zoom" && input.wheelReversed) return { ...l, say: "Roll the mouse wheel: back to come closer, forward to go away.", demo: { ...l.demo, wheelReversed: true, ...(l.demo.wheel ? { wheel: l.demo.wheel.map((w) => ({ ...w, dir: -w.dir as 1 | -1 })) } : {}) } };
+  return l;
+}
 export const lessonsFor = (env: Env): readonly Lesson[] => (env === "mouse" ? MOUSE : env === "trackpad" ? TRACKPAD : []);
 
 /** Sequences (`dec_learn_guide`): steps that go in order until a success state. Which step is shown is read from the state of the program each picture (the first step whose `when` holds), so a sequence that was broken off (a tool put away, a menu closed) begins again from the step the state calls for. A sequence is learned when its success action happens. */
