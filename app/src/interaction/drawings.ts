@@ -24,6 +24,8 @@ export const drawingsOf = (scene: Scene): readonly Drawing[] => scene.drawings ?
 export const drawingNamed = (scene: Scene, id: string | null): Drawing | null => (id ? drawingsOf(scene).find((d) => d.id === id) ?? null : null);
 
 // ---- the lines of the views ----
+/** What the model is, as the views are made from it: the same text `askViews` keeps to know whether what it kept is still true. */
+export const modelStamp = (scene: Scene): string => JSON.stringify(graphOf(scene));
 /** What the page holds of the lines: the answer for each view by its id, for the model as it stood when they were asked. */
 export interface ViewLines { pieces: Record<string, ViewPieces>; /** the kernel has been asked and has not answered */ asking: boolean; error: string | null }
 /**

@@ -8210,3 +8210,7 @@ Branch `claude/exciting-ptolemy-rdfums-2`. `in_2710`: `dec_drawings` approved (a
 
 `in_2719`: `sheetList` in `main.ts` now returns the model's History list shape (`kind: "bodies"`, title History, one tab Drawings, rows with the pencil (`numbers`, with a new optional row field `pencil` for its words in `ui/panel.ts`) and the bin); no actions bar. Typecheck and `check_docs` only; not opened in a browser.
 
+## Handoff 2241
+
+`in_2720`: one window for a drawing (`drawingPanel`/`ui/drawingbox.ts`: the list of drawings with the open one's views as rows with bins, the dashed New slot, then Sheet settings only), the History list for drawings (`sheetList`) removed and the History icon now brings this window back; the ring cut to Measure, Add a view and, for a selected view, Scale / Hidden lines / Delete (`drawingRing`); the bar "Update drawing" at the bottom of the stage (`drawingstage.stale`) shown when `modelStamp` differs from what the views were made from (set in `drawingSceneChanged` after an undo or redo). Typecheck and `check_docs` only; not opened in a browser. Fit scale (kept in the ring's Scale) lays all the views out again at the largest standard scale that fits the sheet.
+

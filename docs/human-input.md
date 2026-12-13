@@ -10744,3 +10744,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 (the History icon's list in a drawing to be the same list as the model's, with one tab, Drawings, and a pencil on each drawing's row)
 
+## in_2720 — 2026-12-13 — directive
+
+> actually I don't see why it needs to be different anyway, why do we have it so when the drawings is closed it goes to a list only, the other view already had a list. Can we make it like this, when you open the view it always just says drawings next to the x as a word not button, then list all the drawings with the new drawing at the bottom of that list. Then when you click on a drawing row it just shows the drawing settings for that row. Also it should be pretty simple. I think it should just be sheet settings. The views are already on the sheet, and also I think should be editable on the sheet, things just as scale, projection etc. I think if the model is out of date with the drawing the update drawing button should be available at the bottom center full width bar. What does fit scale do? I think delete view should be right on the view rows with a trash icon like anything else. I think the circle menu should be a lot simpler, it should just have measure tool, which is default even if nothing is selected, then maybe an add icon to add a view, then if you click on a view maybe it has some scale and projection options etc.
+
+(with a picture of the panel: Drawings, one drawing row with its bin, the dashed New drawing slot, then Views, Add view, Hidden lines, Update from model, Fit scale, Delete view and Sheet)
+

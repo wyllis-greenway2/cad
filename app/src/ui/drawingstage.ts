@@ -2,6 +2,7 @@
 // in the app. It shows the picture the interaction layer makes and reports what the pointer does as plain events: a press on a view (or on the paper), a drag of a view, the right click, the pointer moving over the
 // sheet (for what a tool snaps to) and a click for a tool. The wheel zooms and a drag on the paper pans.
 import { C, LAYER } from "../shared/style.ts";
+import { textButton } from "./look.ts";
 
 export interface DrawingStageHandlers {
   /** a view was pressed (null: the paper) */
@@ -19,6 +20,8 @@ export interface DrawingStageHandlers {
   /** a dimension is being dragged to this place on the sheet, and let go there */
   dragDim(id: string, at: [number, number]): void;
   dropDim(id: string, at: [number, number]): void;
+  /** the bar at the bottom was pressed: the drawing is made again from the model */
+  update(): void;
   /** a box of the title block was typed in */
   field(id: string, text: string): void;
   /** any press: the ring that is open is put away */
@@ -32,6 +35,13 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   const note = document.createElement("div"); // (said in the middle of the window when there is no sheet to show)
   note.style.cssText = `position:absolute;left:350px;right:0;top:0;bottom:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:${C.textMuted};pointer-events:none`;
   root.appendChild(note);
+  const bar = document.createElement("div"); // (the bar across the bottom that says the model has changed since the views were made, and makes them again)
+  bar.style.cssText = "position:absolute;left:12px;right:12px;bottom:12px;display:none;z-index:2";
+  const barButton = textButton("Update drawing: the model has changed", { tone: "primary", click: () => h.update() });
+  barButton.style.cssText += ";width:100%;box-sizing:border-box;justify-content:center;padding:12px 16px";
+  bar.appendChild(barButton);
+  bar.addEventListener("pointerdown", (e) => e.stopPropagation());
+  root.appendChild(bar);
   let svg: SVGSVGElement | null = null;
   let box = null as { x: number; y: number; w: number; h: number } | null; // (what is shown of the sheet: its own millimetres, y down)
   let sheetH = 0, sheetW = 0, fitS = 0; // (the sheet's size and the scale of the whole sheet in the window, in pixels to a millimetre: the least the view may zoom out to)
@@ -184,6 +194,8 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       root.appendChild(svg);
       if (key !== fitKey || !box) { fitKey = key; fit(size[0], size[1]); } else apply();
     },
+    /** The bar across the bottom: shown while the views are out of date with the model. */
+    stale(on: boolean): void { bar.style.display = on ? "block" : "none"; },
     /** Show the whole sheet in the window. */
     fit(size: [number, number]): void { fit(size[0], size[1]); },
     hide(): void { editor?.finish(false); root.style.display = "none"; root.querySelectorAll("svg").forEach((n) => n.remove()); svg = null; drag = null; },

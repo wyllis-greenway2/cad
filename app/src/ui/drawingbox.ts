@@ -17,7 +17,7 @@ export interface DrawingBoxHandlers {
   close(): void;
 }
 
-const shape = (d: PanelDesc): string => JSON.stringify(d.sections.map((s) => [s.title, s.rows.map((r) => (r.kind === "choice" ? [r.kind, r.id, r.label, r.choices, r.note] : r.kind === "text" || r.kind === "check" ? [r.kind, r.id, r.label] : r.kind === "sheets" ? [r.kind, r.items] : r.kind === "list" ? [r.kind, r.id, r.items, r.empty] : [r.kind, r.buttons])) ]));
+const shape = (d: PanelDesc): string => JSON.stringify(d.sections.map((s) => [s.title, s.rows.map((r) => (r.kind === "choice" ? [r.kind, r.id, r.label, r.choices, r.note] : r.kind === "text" || r.kind === "check" ? [r.kind, r.id, r.label] : r.kind === "sheets" ? [r.kind, r.items.map((i) => [i.value, i.label, i.views])] : r.kind === "list" ? [r.kind, r.id, r.items, r.empty] : [r.kind, r.buttons])) ]));
 
 export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
   const el = panelShell(host, "drawing", () => h.close());
@@ -92,7 +92,25 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
         });
         b.append(name, bin);
         box.appendChild(b);
-        return [it.value, b] as const;
+        const kids = (it.views ?? []).map((v) => { // (the views of the open drawing, as the History list has the sketches of a step: a row each, with its bin)
+          const k = document.createElement("div");
+          k.style.cssText = `display:flex;align-items:center;gap:${SPACE.row};padding:3px 8px 3px 22px;margin-bottom:1px;border-radius:${RADIUS.row};cursor:pointer;font-size:${TEXT_SIZE.note}`;
+          const kn = document.createElement("div");
+          kn.textContent = v.label;
+          kn.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+          const kb = document.createElement("div");
+          kb.innerHTML = iconSvg("trash");
+          kb.title = "Delete this view";
+          kb.style.cssText = `display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:${RADIUS.row}`;
+          kb.addEventListener("pointerenter", () => (kb.style.background = ROW_HOVER));
+          kb.addEventListener("pointerleave", () => (kb.style.background = ""));
+          kb.addEventListener("click", (e) => { e.stopPropagation(); h.button(`deleteview:${v.value}`); });
+          k.addEventListener("click", () => h.pick(v.value));
+          k.append(kn, kb);
+          box.appendChild(k);
+          return [v.value, k] as const;
+        });
+        return [it.value, b, kids] as const;
       });
       const add = document.createElement("div");
       add.textContent = "+ New drawing";
@@ -103,7 +121,7 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
       add.addEventListener("pointerleave", () => (add.style.background = ""));
       add.addEventListener("click", () => h.button("new"));
       box.appendChild(add);
-      setters.push((n) => { if (n.kind === "sheets") for (const [v, b] of rows) { const on = v === n.value; b.style.background = on ? C.rowLit : ""; b.style.fontWeight = on ? "600" : ""; } });
+      setters.push((n) => { if (n.kind === "sheets") for (const [v, b, kids] of rows) { const on = v === n.value; b.style.background = on ? C.rowLit : ""; b.style.fontWeight = on ? "600" : ""; for (const [kv, k] of kids) k.style.background = kv === n.view ? C.rowLit : ""; } });
       return box;
     }
     if (r.kind === "list") {
