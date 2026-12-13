@@ -186,5 +186,6 @@ export const settings = {
     afterDoneMs: 150, afterSkipMs: 4000, thanksMs: 700, fadeMs: 260, // the pause after a thing learned, after the x, how long "Got it" stands, the fade
     tagWidthPx: 272, stagePx: [240, 132] as [number, number], demoMs: 3600, barWidthPx: 300, tagPad: 12, // the tag, the little stage the gesture is shown on, one turn of its animation, the bar, the distance from the page's edge
     scrollPx: 40, zoomLog: 0.2, // how far the view must be turned or slid, and how much wheel it must be given, before it counts as done (a twitch is not learning)
+    flySec: 0.4, // game mode: how long the flying keys must move the view before flying counts as done (a tap is not flying; turning the view there counts after `scrollPx` of the pointer, the arrow keys on the same scale)
   },
 };

@@ -10,8 +10,8 @@ import type { Facts, StepFact } from "./facts.ts";
 /** the kinds of step the lessons name (the app's `Step.type` on the left) */
 const KIND: Record<string, string> = { extrude: "extrude", pushPull: "push", edgeMod: "round", move: "move", rotate: "turn" };
 
-/** the facts of this picture; `ring` is what the ring on the page shows (it is the page's, not the state's) */
-export function factsOf(s: AppState, ring: Facts["ring"]): Facts {
+/** the facts of this picture; `ring` is what the ring on the page shows (it is the page's, not the state's), and so is `game`: game mode and what was done in this flight (`flight.ts`) */
+export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"]): Facts {
   const sc = scene(s.session),
     parts = Object.values(sc.parts),
     planes = new Map(parts.filter((p) => p.kind === "plane").map((p) => [p.ref, p])),
@@ -66,5 +66,6 @@ export function factsOf(s: AppState, ring: Facts["ring"]): Facts {
     diameters: diam.length,
     locked: diam.filter((r) => r.locked).length,
     busy: !!s.drag || s.fieldFocus,
+    game: { on: game.on, looked: game.looked, flew: game.flew },
   };
 }

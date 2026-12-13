@@ -7,6 +7,7 @@ import { ENVS, lessonAsSet, sequencesFor, type Env, type Lesson, type Sequence, 
 import { observe, type ActionId, type Facts } from "./interaction/guide/facts.ts";
 import { did as didP, fresh, known, learnedCount, load, pick, save, setMark, skip, type PickCtx, type Progress } from "./interaction/guide/progress.ts";
 import { factsOf } from "./interaction/guide/read.ts";
+import { GROUNDED, flightDid, flightSet, type Flight } from "./interaction/guide/flight.ts";
 import { exact, NEEDS, needOf, type Fixture } from "./interaction/guide/fixtures.ts";
 import { gizmoOf } from "./interaction/control/handles.ts";
 import { projector, gizmoScale } from "./interaction/camera.ts";
@@ -30,6 +31,8 @@ export interface LearnParts {
   state(): AppState;
   /** the ring on the page: whether it is open, and which ring it shows (`root` or a group's id) */
   ring(): { open: boolean; level: string };
+  /** game mode is on (`dec_game_mode_hold_space`): the page's, as the ring is; the lessons on it read it (`dec_game_mode_lesson`) */
+  game(): boolean;
   /** the items of the ring at a level, as the page's ring has them (the demonstration draws them) */
   ringItems(level: string): RingItem[];
   viewSize(): { w: number; h: number };
@@ -106,8 +109,8 @@ export function createLearn(p: LearnParts) {
   const debug = params.get("learn") === "debug" ? document.body.appendChild(Object.assign(document.createElement("pre"), { style: `position:fixed;right:8px;bottom:8px;z-index:${LAYER.record};max-width:46vw;max-height:60vh;overflow:auto;margin:0;padding:8px;font:${fontOf("small", undefined, "record", MONO)};background:${C.learnPanel};border:${lineOf(C.line)};border-radius:${RADIUS.box};pointer-events:none;white-space:pre-wrap` })) : null;
   const list = (): readonly Sequence[] => sequencesFor(progress.env ?? "mouse");
   /** a lesson's words and picture as the person's settings have the mouse (the middle button, the wheel's direction: Settings or a preset, `dec_first_setup_presets`) */
-  const asSet = <T extends Pick<Lesson, "id" | "say" | "demo">>(l: T): T => lessonAsSet(l, progress.env ?? "mouse", settings.input);
-  for (const ev of ["pointerdown", "keydown", "wheel"] as const) addEventListener(ev, () => (lastActivity = performance.now()), { capture: true, passive: true });
+  const asSet = <T extends Pick<Lesson, "id" | "say" | "demo" | "world">>(l: T): T => lessonAsSet(l, progress.env ?? "mouse", settings.input);
+  for (const ev of ["pointerdown", "keydown", "wheel"] as const) addEventListener(ev, (e) => { if (!(e instanceof KeyboardEvent && e.repeat)) lastActivity = performance.now(); }, { capture: true, passive: true }); // (a key held down repeats: that is one press, not the hands busy, or no tag could come while Space is held to fly, `dec_game_mode_lesson`)
   addEventListener("pointerdown", () => (down = true), { capture: true, passive: true });
   addEventListener("pointerup", () => (orbit = pan = 0), { capture: true, passive: true }); // (a drag counts as one: twitches over an afternoon do not add up)
   for (const ev of ["pointerup", "pointercancel", "blur"] as const) addEventListener(ev, () => (down = false), { capture: true, passive: true });
@@ -134,7 +137,9 @@ export function createLearn(p: LearnParts) {
     noticed();
   }, { capture: true, passive: true });
   const ringOf = (level: string): RingItem[] => p.ringItems(level);
-  const fnow = () => factsOf(p.state(), p.ring());
+  let flight: Flight = GROUNDED; // (game mode and what this flight has done: said by the page and by the intents of the hands, `flight.ts`)
+  const flying = (): Flight => (flight = flightSet(flight, p.game()));
+  const fnow = () => factsOf(p.state(), p.ring(), flying());
   /** The model is put where the sequence begins (`in_2623`). In the practice project: undone back to that state (the undone steps stay to be redone), as far as it goes. Otherwise, or if that does not reach it: the practice part is made, in a project of its own. */
   function doSetup(q: Sequence, fresh = false): void {
     const need = needOf(list().map((x) => x.id), q.id);
@@ -380,7 +385,7 @@ export function createLearn(p: LearnParts) {
     }
     if ("region" in t) {
       const faces = parts.filter((q) => q.kind === "face" && q.origin === "drawn" && !!q.disk);
-      if (factsOf(s, { open: false, level: "root" }).region) return []; // (it is picked already: nothing to point at)
+      if (factsOf(s, { open: false, level: "root" }, flight).region) return []; // (it is picked already: nothing to point at)
       const f = faces[faces.length - 1];
       if (!f || f.kind !== "face" || !f.disk) return [];
       const c = sc.parts[f.disk];
@@ -533,10 +538,11 @@ export function createLearn(p: LearnParts) {
       else if (i.type === "redo") did("redo.used");
       else if (i.type === "rename") did("history.rename");
       else if (i.type === "stepSet") did("history.number");
+      else if (i.type === "swivel" || i.type === "turn" || i.type === "walk") flight = flightDid(flying(), i, { turnPx: L.scrollPx, radPerPx: settings.view.orbitRadPerPx, flySec: L.flySec }); // (game mode's looking and flying: counted, and read as facts by the next picture, `dec_game_mode_lesson`)
     },
     /** each picture */
     frame(now: number): void {
-      const facts = factsOf(p.state(), p.ring());
+      const facts = fnow();
       if (debug)
         debug.textContent = `${JSON.stringify(facts)}\nenv ${progress.env} on ${progress.on} paused ${progress.paused} awake ${awake} quiet ${Math.round(now - lastActivity)} down ${down}\ncurrent ${current?.id ?? "-"}  next ${pick(progress, list(), facts, ctx())?.step.id ?? "-"}\n` + list().map((l) => `${progress.learned.includes(l.id) ? "L" : "."}${progress.skipped.includes(l.id) ? "S" : "."}${l.steps.filter((x) => x.when(facts)).map((x) => x.id).join(",") || "."} ${l.id}`).join("\n");
       for (const a of observe(prev, facts)) did(a);
@@ -645,7 +651,7 @@ export function createLearn(p: LearnParts) {
         }
       const lost = !!current?.target?.length && !shapes.length; // (what it points at is not there at the moment: nothing is shown, rather than a click in free space)
       draw.pulse(now - shownAt > 350 ? shapes : [], strength(now));
-      draw.world(current && !thanks && inWorld && current.world && !lost ? drawWorld(current.world, worldFrame(shapes, current.world.on === "drawn"), now - shownAt) : null);
+      draw.world(current && !thanks && inWorld && current.world && !lost ? drawWorld(asSet(current).world ?? current.world, worldFrame(shapes, current.world.on === "drawn"), now - shownAt) : null);
     },
   };
 }

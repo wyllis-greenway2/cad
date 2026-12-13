@@ -367,6 +367,7 @@ const learn = createLearn({
   host: document.body,
   state: () => state,
   ring: () => ({ open: ring.open, level: ring.level() }),
+  game: () => recognizer.game, // (the lessons on game mode read it, `dec_game_mode_lesson`)
   ringItems: (level) => { const all = ringItemsNow(state.session); return level === "root" ? all : all.find((i) => i.id === level)?.children ?? []; },
   viewSize: () => view.size(),
   notify: (m) => say(m),

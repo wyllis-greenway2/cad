@@ -2,6 +2,7 @@
 // `learn.ts` says where things are on the screen this picture (`WorldFrame`); this draws one SVG from that and the time. The picture of the input (a mouse with the button that is down lit, or a trackpad with its fingers) follows the pointer; no words are drawn here, they are on the tag.
 import { settings, type Env, type WorldAnim } from "../interaction/api.ts";
 import type { Shape } from "./guide.ts";
+import { keyBar, keyDown } from "./guidedemo.ts";
 import { iconKey, iconSvg } from "./icons.ts";
 import type { RingItem } from "./ring.ts";
 import { FONT, V } from "../shared/style.ts";
@@ -250,13 +251,17 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
       break;
     }
     case "keys": {
+      // the keys of the lesson, over the middle of the view. A held (or let go) first key is a long bar under the others, as the Space bar is under W A S D (`dec_game_mode_lesson`)
       const keys = a.keys ?? [],
-        down = t > 0.25 && t < 0.7,
+        bar = keyBar(a.press),
+        row = bar ? keys.slice(1) : keys,
         w = 66,
-        x0 = cx - (keys.length * w + (keys.length - 1) * 14) / 2;
-      svg = keys
-        .map((kk, i) => `<g transform="translate(${f1(x0 + i * (w + 14))} ${f1(cy - 24 + (down ? 4 : 0))})"><rect width="${w}" height="46" rx="9" fill="${down ? BLUE : V.paper}" stroke="${BLUE}" stroke-width="2.5"/><text x="${w / 2}" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="${down ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${kk}</text></g>`)
-        .join("");
+        gap = 14,
+        x0 = cx - (row.length * w + (row.length - 1) * gap) / 2,
+        ky = a.press ? Math.min(fr.h - 110, cy + R + 40) : cy, // (the keys of game mode stand under the middle of the view, clear of the crosshair that is there while flying; a chord, pressed with the view at rest, stands on the middle as before)
+        cap = (label: string, x: number, y: number, kw: number, down: boolean): string =>
+          `<g transform="translate(${f1(x)} ${f1(y + (down ? 4 : 0))})"><rect width="${kw}" height="46" rx="9" fill="${down ? BLUE : V.paper}" stroke="${BLUE}" stroke-width="2.5"/><text x="${kw / 2}" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="${down ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${label}</text></g>`;
+      svg = row.map((kk, i) => cap(kk, x0 + i * (w + gap), ky - 24 - (bar ? 30 : 0), w, keyDown(bar ? i + 1 : i, keys.length, t, a.press))).join("") + (bar && keys[0] !== undefined ? cap(keys[0], cx - (3 * w + 2 * gap) / 2, ky - 24 + (row.length ? 30 : 0), 3 * w + 2 * gap, keyDown(0, keys.length, t, a.press)) : "");
       break;
     }
   }

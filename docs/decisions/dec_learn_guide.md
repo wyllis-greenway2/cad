@@ -38,7 +38,7 @@ alternative_to:
 - Guides for a **touch screen and a pen** (the question is asked; they say their tips are coming and pause the guide). The trackpad has its own set (`TRACKPAD` in `lessons.ts`). The gesture is drawn in the world (`ui/guideworld.ts`) by default and in a box on the tag as the other way (the bar's ◎ / ▣).
 - The pulse over the side and the rim reads the body as **one round column** (`learn.ts` `column`); another body gets a tag with no pulse.
 - **Not seen in a page yet** (`in_2579` asked; no page check has been asked for).
-- **A section on game mode** (`in_2707`), early, after the lessons on moving the view: asked for by the owner and recorded in `dec_game_mode_lesson`; not built when this was recorded.
+- **A section on game mode** (`in_2707`), early, after the lessons on moving the view: asked for by the owner and recorded in `dec_game_mode_lesson`. **Built 2026-12-13** (four steps after Zoom, for a mouse and a trackpad; by reading and the compile only): what it says, how it is passed and the AI's choices in it are in that entry. With it, game mode is a thing the page tells the guide (as the ring is: `LearnParts.game`), the facts have `game`, and a key held down is one press to the guide, not the hands busy.
 
 ## The practice part and setting up a step (`in_2623`)
 

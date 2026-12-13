@@ -2,7 +2,7 @@
 // The ring is drawn from the real items of the ring (`interaction/control/pointer.ts`, through `ring()` of the host), so a tool that moves or is renamed moves in the demonstration too. Only the mouse is drawn so far; a trackpad's and a finger's `hand` are the next ones.
 import { iconSvg, iconKey } from "./icons.ts";
 import type { RingItem } from "./ring.ts";
-import type { Button, Demo } from "../interaction/api.ts";
+import type { Button, Demo, KeyPress } from "../interaction/api.ts";
 import { settings } from "../interaction/api.ts";
 import { FONT, V } from "../shared/style.ts";
 
@@ -293,13 +293,32 @@ function pillScene(t: number, ms: number): string {
     <rect x="72" y="62" width="96" height="24" rx="12" fill="${edit ? V.rowHover : V.paper}" stroke="${t < 0.45 ? BLUE : V.lineSoft}" stroke-width="${t < 0.45 ? f1(1 + 1.6 * pulse(ms)) : 1}"/>
     <text x="84" y="78" font-size="11" fill="${V.inkSoft}" opacity=".65" font-family="${FONT}">Diameter</text><text x="140" y="78" font-size="12" font-weight="700" fill="${V.inkSoft}" font-family="${FONT}">${val}${edit && Math.floor(ms / 400) % 2 ? "|" : ""}</text>`;
 }
-function keysScene(keys: readonly string[], t: number, ms: number): string {
-  const down = t > 0.25 && t < 0.7,
-    n = keys.length,
-    x0 = 120 - (n * 56 + (n - 1) * 14) / 2,
-    last = keys[n - 1] === "Y" ? "redo" : "undo";
-  return `${keys.map((k, i) => `<g transform="translate(${f1(x0 + i * 70)} ${down ? 46 : 42})"><rect width="56" height="40" rx="8" fill="${down ? BLUE : V.paper}" stroke="${down ? BLUE : V.lineSoft}" stroke-width="2"/><text x="28" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="${down ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${k}</text></g>${i < n - 1 ? `<text x="${f1(x0 + i * 70 + 63)}" y="68" text-anchor="middle" font-size="13" fill="${INK}">+</text>` : ""}`).join("")}
-    ${down ? icon(last, 120, 106, INK) : ""}`;
+/** whether key `i` of `n` is down at `t` of the loop, by how the picture's keys are pressed (`KeyPress`, `interaction/guide/lessons.ts`): a chord goes down and up together; a held first key stays down while the others take turns; `turns` has every key take its turn; `released` is a key down, then let go */
+export function keyDown(i: number, n: number, t: number, press?: KeyPress): boolean {
+  const turn = (j: number, m: number): boolean => { const each = 0.7 / Math.max(1, m), from = 0.15 + each * j; return t > from && t < from + each * 0.8; };
+  if (press === "held") return i === 0 ? t > 0.08 && t < 0.94 : turn(i - 1, n - 1);
+  if (press === "turns") return turn(i, n);
+  if (press === "released") return t < 0.45;
+  return t > 0.25 && t < 0.7;
+}
+/** the first key of a held or released picture is a long bar under the others (the Space bar under W A S D) */
+export const keyBar = (press?: KeyPress): boolean => press === "held" || press === "released";
+function keysScene(keys: readonly string[], t: number, ms: number, press?: KeyPress): string {
+  const bar = keyBar(press),
+    row = bar ? keys.slice(1) : keys,
+    n = row.length,
+    gap = 14,
+    kw = Math.min(56, (W - 16 - (n - 1) * gap) / Math.max(1, n)), // (as many keys as the stage is wide: four letters and their gaps are wider than it at the usual size)
+    x0 = W / 2 - (n * kw + (n - 1) * gap) / 2,
+    chord = press === undefined,
+    y0 = bar ? (n ? 26 : 46) : 42,
+    cap = (label: string, x: number, y: number, w: number, h: number, down: boolean): string =>
+      `<g transform="translate(${f1(x)} ${f1(y + (down ? 4 : 0))})"><rect width="${f1(w)}" height="${h}" rx="8" fill="${down ? BLUE : V.paper}" stroke="${down ? BLUE : V.lineSoft}" stroke-width="2"/><text x="${f1(w / 2)}" y="${h / 2 + 6}" text-anchor="middle" font-size="14" font-weight="700" fill="${down ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${label}</text></g>`,
+    anyDown = keys.some((_, i) => keyDown(i, keys.length, t, press)),
+    did = chord && n > 1 && keys[0] === "Ctrl" ? (keys[n - 1] === "Y" ? "redo" : "undo") : null; // (the icon of what the chord does: Ctrl + Z, Ctrl + Y; a key on its own, Esc or Space, has none)
+  return `${row.map((k, i) => `${cap(k, x0 + i * (kw + gap), y0, kw, 40, keyDown(bar ? i + 1 : i, keys.length, t, press))}${chord && i < n - 1 ? `<text x="${f1(x0 + i * (kw + gap) + kw + gap / 2)}" y="68" text-anchor="middle" font-size="13" fill="${INK}">+</text>` : ""}`).join("")}
+    ${bar && keys[0] !== undefined ? cap(keys[0], W / 2 - 75, n ? y0 + 54 : y0, 150, 34, keyDown(0, keys.length, t, press)) : ""}
+    ${did && anyDown ? icon(did, 120, 106, INK) : ""}`;
 }
 function moverScene(what: "one" | "several" | "turn", d: Demo, t: number, ms: number): { svg: string; tip: [number, number] | null } {
   const second = what === "one" && t >= 0.55,
@@ -405,7 +424,7 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number): string {
       body = pillScene(t, ms);
       break;
     case "keys":
-      body = keysScene(s.keys, t, ms);
+      body = keysScene(s.keys, t, ms, s.press);
       break;
     case "mover": {
       const r = moverScene(s.what, d, t, ms);

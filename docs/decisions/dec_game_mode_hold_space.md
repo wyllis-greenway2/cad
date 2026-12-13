@@ -47,7 +47,7 @@ alternative_to:
 **Follows from holding, accepted by the owner (`in_2702`, point 3: "3 yes"):** with "hold", Space and a drag no longer pans (`dec_interaction_spec`, "Space + drag pan"): Space down is game mode, and a press then is a click at the crosshair. The other ways to pan are as they were, and with "toggle" Space and a drag pans as before.
 
 **Not built:**
-- Nothing in the Learn guide: no lesson of it teaches W A S D, Space or the arrow keys, so there were no words to bring up to date. **A lesson for game mode has since been asked for** (`in_2707`; `dec_game_mode_lesson`); it was not built when this was recorded.
+- Nothing in the Learn guide: no lesson of it teaches W A S D, Space or the arrow keys, so there were no words to bring up to date. **A lesson for game mode has since been asked for** (`in_2707`; `dec_game_mode_lesson`) **and built** (2026-12-13, third pass: four steps after the Zoom lesson, which say Space held or switched and the flying keys as they are set; by reading and the compile only).
 - `docs/hardware-checklist.md` items 8 and 12 still describe the old keys (Space or W A S D beginning it; W A S D refused as bindings).
 - The tests of the old form (`app/test/fly.test.ts`, `gamemenu.test.ts`, one line of `preferences.test.ts`) are out of date and were not touched; no test of the new form was written. Point 8 puts more out of date (`in_2702` point 7 asks for the tests to be brought up to date): `tools.test.ts` ("no letter starts anything": D now begins Dimension) and any test that a flying key set on another action is taken from the flying.
 - Whether a letter typed while flying with a number already typed goes to the number or flies: as before, it flies (the letters go to the number only outside game mode).

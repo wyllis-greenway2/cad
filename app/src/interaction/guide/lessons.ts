@@ -1,7 +1,11 @@
 // The lessons (`dec_learn_guide`): data, in the order a new person meets them. A lesson says what to try (`say`), when it makes sense (`when`, read from the facts of `facts.ts`), what finishes it (`done`: any one of these actions; an action
-// that shows the person already knows more than the lesson asks counts too), which real part of the page to pulse (`target`) and how to show the gesture (`demo`, drawn by `ui/guidedemo.ts`). Nothing here draws or reads the page.
+// that shows the person already knows more than the lesson asks counts too), which real part of the page to pulse (`target`) and how to show the gesture (`demo`, drawn by `ui/guidedemo.ts`). Nothing here draws or reads the page
+// (the steps of game mode read the settings for their words: which keys fly, and whether Space is held or switched).
 // A new lesson is one entry; the order is the order of teaching; a lesson that needs another first says `after`.
 import type { ActionId, Facts } from "./facts.ts";
+import { settings } from "../../shared/settings.ts";
+import { FLY_ACTIONS } from "../keymap.ts";
+import { KEY_ACTIONS, specText } from "../preferences.ts";
 
 export type Env = "mouse" | "trackpad" | "touch" | "pen";
 export const ENVS: readonly { id: Env; label: string; blurb: string; built: boolean }[] = [
@@ -34,7 +38,12 @@ export type Target = ScreenTarget | ModelTarget;
 export const isScreen = (t: Target): t is ScreenTarget => "dom" in t || "ringItem" in t;
 
 /** the gesture shown in the world itself (`ui/guideworld.ts`): a ghost pointer, arrows and the picture of the input drawn over the real model, by what the lesson is about; no words (the words are the tag's) */
-export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "pick2" | "rightclick" | "ring" | "circle" | "pull" | "keys"; keys?: readonly string[]; /** a tool put away (the right button on free space): the icon of the tool, which rides on the pointer and is gone after the press */ drop?: string; /** the click is in free space: the pointer goes to the part of the screen farthest from the model */ free?: true; /** a circle drawn in the real model: the circle of the gesture is on the middle of the one that is there, smaller (a circle on the same centre) */ on?: "drawn" }
+export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "pick2" | "rightclick" | "ring" | "circle" | "pull" | "keys"; keys?: readonly string[]; /** how the keys are pressed (`KeyPress`) */ press?: KeyPress; /** a tool put away (the right button on free space): the icon of the tool, which rides on the pointer and is gone after the press */ drop?: string; /** the click is in free space: the pointer goes to the part of the screen farthest from the model */ free?: true; /** a circle drawn in the real model: the circle of the gesture is on the middle of the one that is there, smaller (a circle on the same centre) */ on?: "drawn" }
+/**
+ * How the keys of a picture are pressed (left out: all together and let go, a chord such as Ctrl + Z). `held`: the first key is held down all through, drawn as a long bar under the others (Space under W A S D), and
+ * the others are pressed one after another; `turns`: every key is pressed in its turn, none held; `released`: the first key, a bar, is down and then let go (`dec_game_mode_lesson`).
+ */
+export type KeyPress = "held" | "turns" | "released";
 export type Button = "left" | "right" | "middle";
 /** the gesture shown on the little stage (240 x 132): where the pointer goes (t from 0 to 1, x, y), which button is down, the wheel, and the picture beside it */
 export interface Demo {
@@ -61,7 +70,7 @@ export type Scene =
   | { kind: "sketchRow" }
   | { kind: "rename" }
   | { kind: "lock" }
-  | { kind: "keys"; keys: readonly string[] }
+  | { kind: "keys"; keys: readonly string[]; press?: KeyPress }
   | { kind: "mover"; what: "one" | "several" | "turn" };
 
 export interface Lesson {
@@ -86,6 +95,67 @@ export interface Lesson {
 const idle = (f: Facts): boolean => f.tool === null && !f.ring.open && !f.arrow && !f.region;
 const steps = (f: Facts, kind: string) => f.steps.filter((s) => s.kind === kind).length;
 const still = (x: number, y: number): Demo["track"] => [[0, x, y], [1, x, y]];
+
+// ---- game mode (`dec_game_mode_lesson`, `in_2707`: "a section in the beginning of the tutorial about how to use game mode ... early after the world view manipulation lessons of drag, pan, zoom etc.") ----
+// The four steps come right after Zoom. Their words and pictures are made from the person's own settings (`gameAsSet`): Space held or switched (`settings.input.spaceFly`), the flying keys as they are set, and
+// the action that has a flying key while game mode is off (D: Dimension, `in_2702`). What stands in the list below is the same made from the settings as they are when this file is read (the app's usual ones).
+export type GameInput = { spaceFly: "hold" | "toggle"; keys: Record<string, string[]> };
+const SPACE = "Space";
+const ARROWS: readonly string[] = ["←", "↑", "↓", "→"];
+/** the first key of an action as the Settings page writes it ("W", "Shift+W"), or null when it has none */
+const keyOf = (keys: Record<string, string[]>, action: string): string | null => { const spec = keys[action]?.[0]; return spec ? specText(spec) : null; };
+const labelOf = (action: string): string => KEY_ACTIONS.find((a) => a.id === action)?.label ?? action;
+/** the flying keys in the order of the picture and of the sentence: forward, left, back, right (W A S D as the app has them) */
+const FLY_ORDER: readonly string[] = ["flyForward", "flyLeft", "flyBack", "flyRight"].filter((a) => FLY_ACTIONS.includes(a));
+/** a flying key that is another action's while game mode is off, said as the Settings page says it; "" when no key is both */
+function sharedKeySay(keys: Record<string, string[]>): string {
+  for (const fly of [...FLY_ORDER].reverse()) // (Fly right first: D and Dimension are the pair the app has from the start)
+    for (const spec of keys[fly] ?? []) {
+      const other = Object.keys(keys).find((a) => !FLY_ACTIONS.includes(a) && (keys[a] ?? []).includes(spec));
+      if (other) return ` ${specText(spec)} is ${labelOf(fly)} while game mode is on and ${labelOf(other)} while it is off.`;
+    }
+  return "";
+}
+/** the sentence of a game mode step, for a way of working and the person's settings */
+export function gameSay(id: string, env: Env, g: GameInput): string {
+  const hold = g.spaceFly === "hold";
+  switch (id) {
+    case "gameOn":
+      return hold
+        ? "Hold the Space bar down, and keep it held. That is game mode: a crosshair shows at the middle of the view, and the view flies as in a game."
+        : "Press the Space bar once. That is game mode: a crosshair shows at the middle of the view, and the view flies as in a game. It stays on until Space is pressed again.";
+    case "gameLook": {
+      const how = env === "trackpad"
+        ? "press the arrow keys: the view turns from where the eye is. A finger sliding on the trackpad turns it too, but many laptops switch the trackpad off while a key is down."
+        : "move the mouse: the view turns from where the eye is. The arrow keys turn it too.";
+      return hold ? `Keep Space held and ${how}` : how[0]!.toUpperCase() + how.slice(1);
+    }
+    case "gameFly": {
+      const [f, l, b, r] = FLY_ORDER.map((a) => keyOf(g.keys, a) ?? "no key");
+      return `${hold ? "Still holding Space, press" : "Press"} the flying keys: ${f} flies forward, ${b} back, ${l} left and ${r} right.`;
+    }
+    case "gameEnd":
+      return `${hold ? "Let Space go." : "Press Space again."} Game mode ends, and the letter keys are the tools' again.${sharedKeySay(g.keys)} In Settings, Keyboard, Space (game mode) can be set to ${hold ? "Toggle: Space then switches game mode on, and Space again switches it off" : "Hold: game mode is then on only while Space is held down"}. Game mode needs a keyboard: on a touch screen the view is moved with the fingers only.`;
+    default:
+      return "";
+  }
+}
+/** the keys of a game mode step's picture, and how they are pressed */
+export function gameKeys(id: string, g: GameInput): { keys: readonly string[]; press?: KeyPress } {
+  const hold = g.spaceFly === "hold",
+    others = id === "gameLook" ? ARROWS : id === "gameFly" ? FLY_ORDER.map((a) => keyOf(g.keys, a)).filter((k): k is string => k !== null) : [];
+  if (id === "gameOn") return hold ? { keys: [SPACE], press: "held" } : { keys: [SPACE] };
+  if (id === "gameEnd") return hold ? { keys: [SPACE], press: "released" } : { keys: [SPACE] };
+  return hold ? { keys: [SPACE, ...others], press: "held" } : { keys: others, press: "turns" };
+}
+export const GAME_STEPS: readonly string[] = ["gameOn", "gameLook", "gameFly", "gameEnd"];
+/** a game mode step with its words and its two pictures as the settings have game mode */
+function gameAsSet<T extends Pick<Lesson, "id" | "say" | "demo"> & { world?: WorldAnim }>(l: T, env: Env, g: GameInput): T {
+  const k = gameKeys(l.id, g);
+  return { ...l, say: gameSay(l.id, env, g), demo: { track: l.demo.track, scene: { kind: "keys", ...k } }, ...(l.world ? { world: { kind: "keys", ...k } } : {}) };
+}
+const gameStep = (id: string, name: string, title: string, done: readonly ActionId[], when: (f: Facts) => boolean): Lesson =>
+  gameAsSet({ id, seq: "game", name, title, say: "", done, when, world: { kind: "keys" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: [] } } }, "mouse", settings.input);
 
 export const MOUSE: readonly Lesson[] = [
   {
@@ -118,6 +188,12 @@ export const MOUSE: readonly Lesson[] = [
     when: idle,
     demo: { track: still(120, 70), wheel: [{ from: 0.15, to: 0.45, dir: -1 }, { from: 0.55, to: 0.85, dir: 1 }], scene: { kind: "cube", move: "zoom" } },
   },
+  // game mode, right after the lessons on moving the view (`in_2707`). Each step is read from the page: game mode on or off, and what this flight has done (`facts.ts` `game`); the section is learned when a
+  // flight in which the view was flown ends (`game.flown`), so Space tapped by accident does not pass it, and someone who already flies never sees it.
+  gameStep("gameOn", "Game mode", "Game mode: fly through the model", ["game.on", "game.flown"], (f) => idle(f) && !f.game.on),
+  gameStep("gameLook", "Look around", "Look around", ["game.look", "game.flown"], (f) => f.game.on && !f.game.looked),
+  gameStep("gameFly", "Fly", "Fly with the keys", ["game.fly", "game.flown"], (f) => f.game.on && f.game.looked && !f.game.flew),
+  gameStep("gameEnd", "End game mode", "End game mode", ["game.flown"], (f) => f.game.on && f.game.looked && f.game.flew),
   {
     id: "plane",
     world: { kind: "click" },
@@ -671,6 +747,8 @@ const TRACKPAD: readonly Lesson[] = MOUSE.map((l): Lesson => {
     case "ring":
     case "sketch":
       return { ...l, say: l.id === "ring" ? "Click with two fingers (or press the lower right corner) on an empty spot. Every tool is in the ring that opens." : l.say, world: l.world, demo: flat(l.demo) };
+    case "gameLook":
+      return { ...l, say: gameSay(l.id, "trackpad", settings.input) }; // (a trackpad is often dead while a key is down, so the arrows are what is taught there, `in_2696`; the pictures are keys already)
     case "view3d":
       return { ...l, say: "The view is flat on the sketch. Press with one finger on an empty spot and drag a little, to see the circle in 3D. Then it can be pulled into a solid.", demo: flat(l.demo) };
     default:
@@ -681,9 +759,11 @@ const TRACKPAD: readonly Lesson[] = MOUSE.map((l): Lesson => {
 /** the lessons for a way of working (an empty list: the guide for it is not written yet) */
 /**
  * A mouse lesson as the person's own settings have the mouse (`in_2691` question 26, `dec_first_setup_presets`): the middle button set to rotate (Ctrl or Shift with it pans, `input/mouse.ts`) and the
- * wheel turned round (`input/scroll.ts`) change what the hands do for Pan and Zoom, so the sentence and the little picture say that, not the app's usual way. Every other lesson is given back as it is.
+ * wheel turned round (`input/scroll.ts`) change what the hands do for Pan and Zoom, so the sentence and the little picture say that, not the app's usual way. The steps of game mode are said by how Space
+ * is set (held or switched) and by the flying keys as they are set (`gameAsSet`). Every other lesson is given back as it is.
  */
-export function lessonAsSet<T extends Pick<Lesson, "id" | "say" | "demo">>(l: T, env: Env, input: { middleButton: "pan" | "orbit"; wheelReversed: boolean }): T {
+export function lessonAsSet<T extends Pick<Lesson, "id" | "say" | "demo"> & { world?: WorldAnim }>(l: T, env: Env, input: { middleButton: "pan" | "orbit"; wheelReversed: boolean } & Partial<GameInput>): T {
+  if (GAME_STEPS.includes(l.id) && input.spaceFly && input.keys) return gameAsSet(l, env, { spaceFly: input.spaceFly, keys: input.keys }); // (game mode's steps, for a mouse and a trackpad alike: Space held or switched, and the keys as they are set, `dec_game_mode_lesson`)
   if (env !== "mouse") return l;
   if (l.id === "pan" && input.middleButton === "orbit") return { ...l, say: "Hold the Ctrl key and the middle button (the wheel) and drag. Shift + the right button does the same." };
   if (l.id === "zoom" && input.wheelReversed) return { ...l, say: "Roll the mouse wheel: back to come closer, forward to go away.", demo: { ...l.demo, wheelReversed: true, ...(l.demo.wheel ? { wheel: l.demo.wheel.map((w) => ({ ...w, dir: -w.dir as 1 | -1 })) } : {}) } };
@@ -694,6 +774,7 @@ export const lessonsFor = (env: Env): readonly Lesson[] => (env === "mouse" ? MO
 /** Sequences (`dec_learn_guide`): steps that go in order until a success state. Which step is shown is read from the state of the program each picture (the first step whose `when` holds), so a sequence that was broken off (a tool put away, a menu closed) begins again from the step the state calls for. A sequence is learned when its success action happens. */
 export interface Sequence { id: string; name: string; steps: readonly Lesson[]; done: readonly ActionId[]; after: readonly string[]; satisfied?: (f: Facts) => boolean }
 const SEQ_META: Record<string, { name: string; done: readonly ActionId[]; after?: readonly string[] }> = {
+  game: { name: "Game mode", done: ["game.flown"] },
   circle: { name: "Draw a circle", done: ["tool.dropped"] },
   solid: { name: "Make it a solid", done: ["op.applied"] },
   history: { name: "The history and its sketches", done: ["sketch.edit"], after: ["solid"] },
