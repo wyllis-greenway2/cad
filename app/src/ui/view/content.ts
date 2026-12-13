@@ -24,6 +24,11 @@ let sketchApply: ((on: Plane3 | null, focus?: string | null) => void) | null = n
 /** Put the open sketch into what was last built: what is drawn shows through the bodies, the other sketches fade (`in_2146`, `in_2151`). Works with no body in the scene too. */
 export const setSketchSeen = (on: Plane3 | null, focus?: string | null): void => { sketchApply?.(on, focus); };
 let sketchThroughNow: Plane3 | null = null;
+/** the colour the open sketch's lines are drawn in, in the detailed display: by its state, under-defined or fully defined (`dec_detailed_display`, `in_2694`); null, the ink every line has */
+let sketchInkNow: number | null = null;
+let inkApply: ((colour: number | null) => void) | null = null;
+/** Colour the lines of the open sketch (the copy of them that is seen through the bodies, which lies over the lines themselves), or with null give them their ink back. Only a colour: nothing that is picked changes. */
+export const setSketchInk = (colour: number | null): void => { if (colour === sketchInkNow) return; sketchInkNow = colour; inkApply?.(colour); };
 /** the material of the faded dashed sketches as last built */
 let fadedNow: THREE.LineDashedMaterial | null = null;
 /** The length of a dash of a measured arrow in the view as it is now: the faded sketches take it (`pen.dashed` has the dash and the gap of 0.7 of it). */
@@ -64,6 +69,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   const edge = new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge });
   let seenSetter: ((pl: Plane3 | null, focus?: string | null) => void) | null = null;
   let focusSetter: ((focus: string | null | undefined) => void) | null = null;
+  inkApply = null;
   sketchApply = (on, focus) => { sketchThroughNow = on; sketchFocusNow = focus; seenSetter?.(on, focus); focusSetter?.(focus); }; // (kept outside the result: with no body there is none, and the lines still are)
   const bySketch = linePairsBySketch(s, used);
   const pairs = [...bySketch.values()].flat();
@@ -97,6 +103,8 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     // only the open sketch's own lines are seen through (the other sketches are faded and dashed, and a solid copy of them over that would undo it, `in_2171`)
     const setSeen = (pl: Plane3 | null, focus?: string | null) => { const mine = focus === undefined ? pairs : focus === null ? [] : bySketch.get(focus) ?? []; sg.setAttribute("position", new THREE.Float32BufferAttribute(pl ? onlyOn(mine, pl) : [], 3)); seen.visible = !!pl; };
     setSeen(sketchThroughNow, sketchFocusNow);
+    inkApply = (colour) => { (seen.material as THREE.LineBasicMaterial).color.setHex(colour ?? settings.theme.bodyEdge); }; // (the detailed display: the open sketch in the colour of its state, `dec_detailed_display`)
+    inkApply(sketchInkNow);
     seenSetter = setSeen;
     content.add(seen);
   }

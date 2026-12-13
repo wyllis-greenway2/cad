@@ -311,6 +311,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
       ...(sceneOf(session).hiddenBodies?.length ? [{ id: "view:showhidden", label: "Show hidden bodies", icon: "eye", enabled: true, why: null }] : []), // (a hidden body leaves no trace: the way back is here, `bodies-15`)
       { id: "view:constraints", label: view.constraints ? "Hide constraints" : "All constraints", icon: "constraint", enabled: true, why: null },
       { id: "view:cuts", label: view.cuts ? "Hide cuts" : "Show cuts", icon: "cutghost", enabled: true, why: null },
+      { id: "view:detailed", label: settings.display.detailed ? "Simple display" : "Detailed display", icon: "hdistance", enabled: true, why: null }, // (the one switch of `dec_detailed_display`, `in_2692`, `in_2694`: it only changes what is drawn; also in Settings, where it says what it shows)
       { id: "tape:measure", label: "Tape measure", icon: "dimension", enabled: true, why: null },
       { id: "view:game", label: "Game mode", icon: "game", enabled: true, why: null },
       { id: "world:toggle", label: view.worldHidden ? "Show axes and planes" : "Hide axes and planes", icon: "pivot", enabled: true, why: null }, // (the dot at the origin hides them; the way back was nowhere, `touch-origin-dot-hides-axes`)

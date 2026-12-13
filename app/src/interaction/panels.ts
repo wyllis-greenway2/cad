@@ -1,5 +1,6 @@
 // The two lists the ⋯ menu opens (`in_132`): the bodies (with their names) and the history of building steps. Pure: derived from the scene; the UI draws them.
 import { lengthText, unitName } from "../shared/units.ts";
+import { settings } from "../shared/settings.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Scene, Step } from "../operation/scene.ts";
 import { glueOf } from "../operation/glue.ts";
@@ -44,8 +45,10 @@ export function stepLabel(st: Step): string {
   const p = st.params;
   if (typeof p.label === "string" && p.label) return p.label; // (a step that has a name of its own: the holes of the fastener tool, `inspect-fastener-holes-anonymous-history`)
   // only the name of the operation (`in_2198`): its numbers are in the pencil
+  // the detailed display (`dec_detailed_display`, `in_2692`, `in_2694`): an extrude that cuts is named a cut, and the rows that had no amount carry theirs (a turn's angle, a scale's factor); only the words of the row change
+  const detailed = settings.display.detailed;
   switch (st.type) {
-    case "extrude": return `Extrude${numberOf(p.depth, "mm")}`;
+    case "extrude": return `${detailed && p.mode === "cut" ? "Cut" : "Extrude"}${numberOf(p.depth, "mm")}`;
     case "hollow": return `Hollow${numberOf(p.thickness, "mm")}`;
     case "pattern": return p.mode === "mirror" ? "Mirror copy (linked)" : p.mode === "circular" ? "Circular repeat (linked)" : p.mode === "path" ? "Path repeat (linked)" : "Linear repeat (linked)"; // (the copies follow the body; copies that stand alone are an import step, `in_2686`)
     case "sweep": return "Sweep";
@@ -60,9 +63,9 @@ export function stepLabel(st: Step): string {
     case "toothChamfer": return "Tooth chamfer";
     case "chamferEnds": return p.tipDir === undefined ? "Edge chamfer" : "Tip chamfer";
     case "combine": return `${p.mode === "subtract" ? "Subtract" : p.mode === "intersect" ? "Intersect" : "Add"} bodies`;
-    case "rotate": return alignName(st) ?? "Rotate";
+    case "rotate": return alignName(st) ?? `Rotate${detailed ? numberOf(p.value, "°") : ""}`;
     case "move": return alignName(st) ?? `Move${moveNumber(st)}`;
-    case "scale": return "Scale";
+    case "scale": return `Scale${detailed && Number.isFinite(Number(p.value)) && Number(p.value) > 0 ? ` × ${n(p.value)}` : ""}`;
     case "reshape": return "Reshape";
     default: return st.type;
   }

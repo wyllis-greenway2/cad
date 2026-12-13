@@ -182,6 +182,15 @@ if (webStore.get(SNAP_KEY) === "0") settings.sketch.snapOn = false;
 const AUTO_KEY = "cad.autoConstraints"; // (which kinds of constraint a snap makes by itself, `dec_auto_constraint_toggles`: none unless the person switched it on in Settings)
 Object.assign(settings.sketch.autoConstraints, autoFromText(webStore.get(AUTO_KEY)));
 if (webStore.get(OUTLINE_KEY) === "0") settings.theme.outlines = false;
+const DETAILED_KEY = "cad.detailed"; // (the detailed display, `dec_detailed_display`, `in_2692`, `in_2694`: the simple one unless the person switched it on; kept with the browser, as the other choices of the Settings page are)
+if (webStore.get(DETAILED_KEY) === "1") settings.display.detailed = true;
+/** Switch the detailed display, from Settings or from View in the right-click menu: only what is drawn changes. */
+const setDetailed = (on: boolean): void => { settings.display.detailed = on; webStore.set(DETAILED_KEY, on ? "1" : "0"); dirty = true; };
+/** The row of View in the right-click menu: the other display, and a line that says which is on now (the menu is put away with it, so the next Esc is not spent on it). */
+const toggleDetailed = (): void => {
+  setDetailed(!settings.display.detailed);
+  state = { ...state, menu: null, session: { ...state.session, message: settings.display.detailed ? "Detailed display: an open sketch shows all its dimensions and constraints, and its state. Only what is shown changes" : "Simple display: a sketch shows the dimensions and constraints of what is selected" } };
+};
 const PAN_KEY = "cad.panScale";
 const savedPan = Number(webStore.get(PAN_KEY));
 if (Number.isFinite(savedPan) && savedPan > 0) settings.input.trackpadPanScale = savedPan;
@@ -201,9 +210,10 @@ settings.input.keys = keysFromText(webStore.get(KEYS_KEY), USUAL_KEYS);
 if (webStore.get(UNITS_KEY) === "in") units.system = "in";
 
 /** The settings page (`dec_settings_page`, `in_661`): each change is made and kept as it is made. */
-const settingsPage = createSettings(document.body, () => ({ units: units.system, outlines: settings.theme.outlines, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys, usualKeys: USUAL_KEYS, keepHistory }), (c: Change) => {
+const settingsPage = createSettings(document.body, () => ({ units: units.system, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys, usualKeys: USUAL_KEYS, keepHistory }), (c: Change) => {
   if (c.what === "units") { units.system = c.value; webStore.set(UNITS_KEY, c.value); }
   else if (c.what === "outlines") { settings.theme.outlines = c.value; webStore.set(OUTLINE_KEY, c.value ? "1" : "0"); view.rebuild(); }
+  else if (c.what === "detailed") setDetailed(c.value);
   else if (c.what === "snapSketch") { settings.sketch.snapOn = c.value; webStore.set(SNAP_KEY, c.value ? "1" : "0"); }
   else if (c.what === "autoConstraint") { settings.sketch.autoConstraints[c.kind] = c.value; webStore.set(AUTO_KEY, autoToText(settings.sketch.autoConstraints)); }
   else if (c.what === "keepHistory") { keepHistory = c.value; webStore.set(HISTORY_KEY, c.value ? "1" : "0"); }
@@ -223,6 +233,7 @@ const menu = createMenu(document.body, (id) => {
   if (state.menu) { state = { ...state, menu: null }; dirty = true; } // (a row that opens a dialog or sets something does not close the ⋯ menu's state on its own: the first Esc afterwards would only have closed that)
   if (id === "learn") { learn.toggle(); return; } // (Learn mode: the guide on or off, `dec_learn_guide`)
   if (id === "view:game") { input.toggleGame(); return; } // (game mode is the input's: it holds the pointer, `in_391`)
+  if (id === "view:detailed") { toggleDetailed(); return; } // (a choice that is kept, not a state of the session, `dec_detailed_display`)
   if (id === "settings") { menu.again([], settingsRows({ clearAnswers: !!resultStore })); } // (a list of its own: Parameters and the settings page, `in_2122`)
   else if (id === "settingspage") settingsPage.open();
   else if (id === "shortcuts") settingsPage.open("keys"); // (the list of shortcuts is the Keyboard part of the settings page, where each can be changed, `in_2691` question 26)
@@ -249,6 +260,7 @@ const menu = createMenu(document.body, (id) => {
 const ring = createRing(document.body, (id) => {
   ring.hide();
   if (id === "view:game") { input.toggleGame(); return; }
+  if (id === "view:detailed") { toggleDetailed(); return; } // (the one switch of `dec_detailed_display`: it only changes what is drawn)
   if (id === "groups") { dispatch({ type: "panel", name: "groups" }); return; } // (in the View ring, `in_2122`)
   if (id === "repeat:independent") { void independentFlow(); return; }
   if (id === "repeat:path") { void pathRepeatFlow(); return; } // (`dec_path_repeat`)
@@ -1087,6 +1099,7 @@ function frame(now: number) {
     view.setBodyMatrix(f.bodyMatrix, f.selectionMoves, f.bodySplit, f.followers.map((q) => ({ matrix: q.matrix, only: q.split })), f.selectionMatrix);
     view.setHiddenEdges(f.hiddenEdges);
     view.setSketchThrough(f.sketchPlane, f.sketchFocus);
+    view.setSketchInk(f.sketchInk); // (the detailed display: the open sketch's lines in the colour of its state, `dec_detailed_display`)
     view.setBehindPlane(f.behindPlane);
     view.setHighlight(f.highlight, state.cam, now);
     view.setPreview(f.preview, state.cam);
@@ -1106,7 +1119,7 @@ function frame(now: number) {
     { const pg = host.getBoundingClientRect(); const pr = projector(state.cam, size.w, size.h); hardMarks.update(f.hardMarks, (q) => { const c = pr.project(q); return c && c[0] > -10 && c[1] > -10 && c[0] < size.w + 10 && c[1] < size.h + 10 ? [c[0] + pg.left, c[1] + pg.top] : null; }); }
     worldOrb.passive(!!state.tool || !!state.op || !!state.picking || !!state.awaiting || !!state.sketchOn); // (in an open sketch the origin is a point to click; outside one a plain left click on the dot hides the axes whatever is selected, `in_463`, `in_2698` 30a, and only a Shift or Ctrl click goes through to add the origin to the selection, `worldorb.ts`; `in_2689`, `onshape-dimension-two-things-typed-value-ignored`)
     { const pg = host.getBoundingClientRect(); const c = projector(state.cam, size.w, size.h).project([0, 0, 0]); worldOrb.update(c && c[0] > -20 && c[1] > -20 && c[0] < size.w + 20 && c[1] < size.h + 20 ? [c[0] + pg.left, c[1] + pg.top] : null, f.worldHidden, view.originHidden(state.cam)); }
-    toolChip.update(f.tool, f.confirm, lastDevice === "touch", f.options, f.undoRedo, f.sketching, f.sketchCut, f.sketchName); toolChip.publish();
+    toolChip.update(f.tool, f.confirm, lastDevice === "touch", f.options, f.undoRedo, f.sketching, f.sketchCut, f.sketchName && f.sketchState ? `${f.sketchName} · ${f.sketchState}` /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`) */ : f.sketchName); toolChip.publish();
     { const pg = host.getBoundingClientRect(); const pj = projector(state.cam, size.w, size.h).project; cutParts.update(f.cut ? f.cut.parts.map((p) => { const q = pj(p.at); return { ...p, at: [q[0] + pg.left, q[1] + pg.top] as [number, number] }; }) : null); }
     { const h = hardware ? holesOptions() : null; holeBar.update(h ? h.bar : null); view.setToolpath(h && h.view ? h.view : f.toolpath, state.cam); } // (the holes the panel would cut are drawn over the model, `dec_parts_tool`)
     previewBar.update(f.previewBar);

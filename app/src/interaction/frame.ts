@@ -84,7 +84,7 @@ import type { Toolpath } from "../manufacturing/index.ts";
 let lastPreview: { tp: Toolpath; at: number; view: ToolpathView } | null = null;
 const previewView = (tp: Toolpath, at: number): ToolpathView => (lastPreview && lastPreview.tp === tp && lastPreview.at === at ? lastPreview.view : (lastPreview = { tp, at, view: viewOf(tp, at) }).view);
 import type { Grid } from "./grid.ts";
-import { annotationsFor, annotationsOf, annotationsOfBodies, focusParts, withDimArrows, offerAnnotations } from "./annotations.ts";
+import { annotationsFor, annotationsOf, annotationsOfBodies, annotationsOfSketch, focusParts, withDimArrows, offerAnnotations } from "./annotations.ts";
 import { suggestionsFor, alignOffers, bodyAlignOffers, lockOffers, recentOffers, offerMoves, OFFER_ALL } from "./suggest.ts";
 import { alignPose, bodyTrisAt, alignBodiesGhost } from "./align.ts";
 import { surfaceTriangles } from "./surfaces.ts";
@@ -269,6 +269,10 @@ export interface Frame {
   sketching: boolean;
   /** while sketching: the name of the sketch that is open (what is drawn now belongs to it), shown next to Exit sketch (`in_2397`); a plane with nothing drawn yet is a new sketch */
   sketchName: string | null;
+  /** the detailed display only (`dec_detailed_display`, `in_2694`): what the open sketch is (under-defined with its degrees of freedom, fully defined, over-constrained), said beside its name on the bar the whole time it is open; null in the simple display, which says it on the bottom line while nothing else is said */
+  sketchState: string | null;
+  /** the detailed display only: the colour the open sketch's lines are drawn in, by its state (`theme.sketch.underDefined`, `fullyDefined`); null: the ink every line has */
+  sketchInk: number | null;
   /** while sketching: whether the view is cut along the plane (the bar's cut icon switches it) */
   sketchCut: boolean;
   /** while sketching: the view is kept square to the plane (the bar's button, `in_1385`) */
@@ -659,6 +663,8 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     return gridPlaneOf(s);
   })();
   const drawingNow = !!s.tool && s.tool.kind !== "trim" && s.tool.kind !== "gear" && s.tool.kind !== "cam" && s.tool.kind !== "model"; // (a drawing tool armed on the world plane with no sketch mode: it is a sketch too, `in_2171`)
+  // the detailed display (`dec_detailed_display`, `in_2692`, `in_2694`): what the open sketch is, worked out the whole time it is open (a tool or an operation on, or other words on the bottom line, do not put it away)
+  const detailedState = ((r) => (r && (r.status === "conflict" || r.dof !== null) ? r : null))(settings.display.detailed && s.sketchOn ? sketchStateOf(s, sc, outcome) : undefined);
   const annotationsPresent = !busy; // (the bubbles are the only user of `avoid`: none are shown while a tool or operation runs)
   const listOpen = s.panel === "history" || s.panel === "sketches" || s.panel === "bodies"; // (the list the notice points at is open: the sketch's row is there to see, `in_2003`)
   askRegionEarly(s, shownOp);
@@ -711,7 +717,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     avoid: busy || !annotationsPresent ? { segs: [], pts: [] } : avoidOf(sc),
     hint: s.tool?.hints?.length && s.tool.cursor ? { kinds: s.tool.hints.map((h) => h.kind), at: s.tool.cursor } : s.dragHint?.hints.some((h) => settings.sketch.autoConstraints[h.kind]) ? { kinds: s.dragHint.hints.filter((h) => settings.sketch.autoConstraints[h.kind]).map((h) => h.kind), at: s.dragHint.at } : null, // (a drag's snaps are the amber offers on the parts, above; the mark by the pointer is only for a line that is not there yet, and for the kinds set in Settings to make their constraints themselves, `dec_auto_constraint_toggles`)
     panel: litStep(panelOf(s.panel, sceneOf(s.session), sel, { ...panelErrors(s) /* (in plain words whatever else is marked, `in_2689`, `change-broken-step-gives-no-reason-and-no-repair`: with no round left out the rows had the kernel's own words) */, ...Object.fromEntries(Object.entries(s.session.outcome.skipped ?? {}).map(([k, why]) => [k, `left out, the model goes on without it: ${why}. Select its edge and make it again, or delete this row`])) } /* (a round a pull left with no edge to be made on, `in_2050`) */, s.showSketch, s.session.history, s.stepEdit, s.sketchOn ? s.session.sketchNow?.id ?? null : null), s.stepSel, s.rowFlash?.ids),
-    annotations: busy ? [...withFlashed([], sc, flash?.t === 0 && (gpu?.blocked?.length || (s.op && previewHeld.length)) ? flash : null), ...(recentOne.length ? offerAnnotations(sc, [], recentOne, null, recentAlpha) : []), ...(locks.length ? offerAnnotations(sc, [], locks, null) : [])] : withDimArrows([...withFlashed(shownConstraints(s, sc, sel), sc, flash), ...(s.tape ? tapeAnnotations(sc, sel) : []), ...(offerSpot && offeredShown.length ? offerAnnotations(sc, sel, offeredShown, offerSpot) : []), ...(locks.length ? offerAnnotations(sc, [], locks, null) : []), ...(recentOne.length ? offerAnnotations(sc, [], recentOne, null, recentAlpha) : []), ...(heldOne.length ? offerAnnotations(sc, [], heldOne, null) : [])], (a) => a.open || a.id === s.hoverMark || !!s.bubbleShift[a.id] /* (a bubble taken away from its line keeps its dimension line, `constraints-12`) */ || (touch && a.relationId === null) /* (a finger: the measurement of what is selected shows its arrow as it stands, for it has nothing to tap open; a locked number shows it once tapped) */, nearTolMm(s.cam) / settings.sketch.snapPx, basis(s.cam).forward, (id) => { const by = s.bubbleShift[id]; if (!by) return null; const { right, up } = basis(s.cam), k = nearTolMm(s.cam) / settings.sketch.snapPx; return [(right[0] * by[0] - up[0] * by[1]) * k, (right[1] * by[0] - up[1] * by[1]) * k, (right[2] * by[0] - up[2] * by[1]) * k]; }),
+    annotations: busy ? [...withFlashed([], sc, flash?.t === 0 && (gpu?.blocked?.length || (s.op && previewHeld.length)) ? flash : null), ...(recentOne.length ? offerAnnotations(sc, [], recentOne, null, recentAlpha) : []), ...(locks.length ? offerAnnotations(sc, [], locks, null) : [])] : withDimArrows([...withFlashed(shownConstraints(s, sc, sel), sc, flash), ...(s.tape ? tapeAnnotations(sc, sel) : []), ...(offerSpot && offeredShown.length ? offerAnnotations(sc, sel, offeredShown, offerSpot) : []), ...(locks.length ? offerAnnotations(sc, [], locks, null) : []), ...(recentOne.length ? offerAnnotations(sc, [], recentOne, null, recentAlpha) : []), ...(heldOne.length ? offerAnnotations(sc, [], heldOne, null) : [])], (a) => a.open || a.id === s.hoverMark || !!a.always /* (the detailed display: every locked dimension of the open sketch has its line and its witness lines, `dec_detailed_display`) */ || !!s.bubbleShift[a.id] /* (a bubble taken away from its line keeps its dimension line, `constraints-12`) */ || (touch && a.relationId === null) /* (a finger: the measurement of what is selected shows its arrow as it stands, for it has nothing to tap open; a locked number shows it once tapped) */, nearTolMm(s.cam) / settings.sketch.snapPx, basis(s.cam).forward, (id) => { const by = s.bubbleShift[id]; if (!by) return null; const { right, up } = basis(s.cam), k = nearTolMm(s.cam) / settings.sketch.snapPx; return [(right[0] * by[0] - up[0] * by[1]) * k, (right[1] * by[0] - up[1] * by[1]) * k, (right[2] * by[0] - up[2] * by[1]) * k]; }),
     flash,
     refusal: flash && (s.flash?.victims.length || s.flash?.soften?.length) ? { text: "", /* (no words: the constraint flashes red, beside it is the button, `in_1199`) */ beside: s.flash.victims[0] ?? s.flash.soften![0]!, button: `${(s.flash.victims.length + (s.flash.soften?.length ?? 0)) === 1 ? "Delete constraint" : "Delete constraints"}${s.flash.retry ? " to proceed" : ""}`, ...(s.flash.together ? { second: "Move the mated bodies with it" } : {}) } : null, // (`inv_constraint_uniformity`: a constraint that is violated always flashes and always offers to be deleted: with the change that was refused to go on with, or alone when the change stays)
     grid: gp && settings.grid.show ? gridFor(s.cam, gp, size.w, size.h) : null, // on: the world plane that is on always has its grid (`in_190`)
@@ -720,6 +726,8 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     confirm: s.awaiting && !s.op && !s.tool && !s.repeat ? { kind: s.awaiting.icon, label: s.awaiting.label, text: s.awaiting.why.charAt(0).toUpperCase() + s.awaiting.why.slice(1) } : s.picking && !s.op && !s.tool && !s.repeat ? { kind: s.picking.kind, label: OPEN_LABELS[s.picking.kind] ?? s.picking.kind, text: pickingHint(sc, selectionOf(s.session), s.picking.kind) ?? (s.picking.why ? s.picking.why.charAt(0).toUpperCase() + s.picking.why.slice(1) : "Click what it needs") } : s.moverSphere && moverOp(s) && !s.tool ? { kind: "orient", label: "Orient the mover", text: "Orient the mover" } : s.cut ? { kind: "subtract", label: "Cut" } : s.tool ? null : s.repeat && !s.op ? { kind: s.repeat.op.kind, label: OPEN_LABELS[s.repeat.op.kind] ?? s.repeat.op.kind } : s.op && s.op.kind !== "dimension" ? { kind: s.op.kind, label: OPEN_LABELS[s.op.kind] ?? s.op.kind } : autoRoundOp(s) ? { kind: "edge", label: OPEN_LABELS.edge ?? "edge" } : !s.op && !s.picking && !s.repeat && !s.cut && similarOf(s) ? { kind: "similar", label: "Select similar", text: `${similarOf(s)!.count} similar ${similarOf(s)!.noun}${similarOf(s)!.count === 1 ? "" : "s"}` } : null,
     sketching: !!s.sketchOn,
     sketchName: s.sketchOn ? ((id) => (id ? sketchLabel(id, sc) : "New sketch"))(s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null) : null,
+    sketchState: detailedState ? (detailedState.status === "conflict" ? "Over-constrained" : detailedState.dof === 0 ? "Fully defined" : dofWords(detailedState.dof!)) : null,
+    sketchInk: detailedState && detailedState.status === "ok" ? (detailedState.dof === 0 ? settings.theme.sketch.fullyDefined : settings.theme.sketch.underDefined) : null,
     sketchCut: !!s.sketchOn && !s.sketchOn.off,
     unclipped: unclippedOf(s),
     tool: s.tool ? { kind: s.tool.kind, label: ({ rect: "Rectangle", circle: "Circle", polygon: "Polygon", line: "Line", arc: "Curve", spline: "Spline", cam: "Cam", trim: "Trim", gear: "Gear", model: "Model" } as const)[s.tool.kind], made: s.tool.made ?? 0, drawing: s.tool.points.length > 0, done: (s.tool.made ?? 0) > 0 && s.tool.points.length === 0 } : null,
@@ -754,7 +762,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     sizeKinds: sizeKinds(s),
     cursor: s.tool || s.box ? "crosshair" : s.gizmoHover ? "grab" : isSectionPlane(sc, s.session.hover) ? "pointer" : "", // (the edge of a cross section plane is clickable: the hand, `in_2368`)
     // (held for a drag select: the cursor changes, `in_235`)
-    message: (s.op?.kind === "revolve" ? axisAcross(sceneOf(s.op.made ? undone(s.session) : s.session), s.op) : null) ?? s.session.message ?? (s.tookBack ? `That was not made: ${s.tookBack.why}` : null) ?? hardWhy?.why ?? hardOverlapMessage(sc) ?? (s.op && previewProblem ? `that size cannot be made: ${previewProblem}${madeByWords(sc, s.op)}` : null) ?? Object.values(outcome.errors)[0] ?? (s.op ? Object.values(outcome.notes ?? {}).at(-1) : undefined) ?? (touch && s.tool?.held && s.tool.cursor ? "Drag the icon to move the point, or tap to set it where the icon is" : undefined) ?? sketchStateWords(s, sc, outcome) ?? "",
+    message: (s.op?.kind === "revolve" ? axisAcross(sceneOf(s.op.made ? undone(s.session) : s.session), s.op) : null) ?? s.session.message ?? (s.tookBack ? `That was not made: ${s.tookBack.why}` : null) ?? hardWhy?.why ?? hardOverlapMessage(sc) ?? (s.op && previewProblem ? `that size cannot be made: ${previewProblem}${madeByWords(sc, s.op)}` : null) ?? Object.values(outcome.errors)[0] ?? (s.op ? Object.values(outcome.notes ?? {}).at(-1) : undefined) ?? (touch && s.tool?.held && s.tool.cursor ? "Drag the icon to move the point, or tap to set it where the icon is" : undefined) ?? (settings.display.detailed ? undefined /* (it stands beside the sketch's name on the bar all the time, `sketchState`: not said twice) */ : sketchStateWords(s, sc, outcome)) ?? "",
   };
 }
 
@@ -769,10 +777,13 @@ function shownConstraints(s: AppState, sc: Scene, sel: readonly Ref[]): Annotati
   const dragged = s.drag && "corner" in s.drag ? s.drag.corner : s.drag && "line" in s.drag ? s.drag.line : s.drag && "rim" in s.drag ? s.drag.rim : null;
   const own = annotationsFor(sc, dragged && !sel.includes(dragged) ? [dragged] : sel, s.focus, s.showAllConstraints || !!s.showSketch);
   const bodies = bodiesOfSelection(sc, sel), held = s.bodyConstraints.filter((r) => bodies.has(r) || sel.includes(r)); // (the constraints of a body or a face that is no longer selected are off, `in_1177`)
-  const more = s.showAllConstraints ? annotationsOfBodies(sc, null, s.focus) : held.length ? annotationsOfBodies(sc, held, s.focus) : [];
+  // the detailed display (`dec_detailed_display`, `in_2692`, `in_2694`): every locked dimension and constraint mark of the sketch that is open, with nothing selected too; only what is drawn changes (off, the default: as it was, `in_2691` question 3 b)
+  const openId = settings.display.detailed && s.sketchOn ? s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null : null;
+  const ofSketch = openId ? annotationsOfSketch(sc, openId, s.focus) : [];
+  const more = [...ofSketch, ...(s.showAllConstraints ? annotationsOfBodies(sc, null, s.focus) : held.length ? annotationsOfBodies(sc, held, s.focus) : [])];
   if (!more.length) return own;
-  const have = new Set(own.map((a) => a.id));
-  return [...own, ...more.filter((a) => !have.has(a.id))];
+  const have = new Set(own.map((a) => a.id)), always = new Set(ofSketch.flatMap((a) => (a.always ? [a.id] : [])));
+  return [...own.map((a) => (always.has(a.id) ? { ...a, always: true as const } : a)) /* (one of them that is also of the selection keeps its line) */, ...more.filter((a) => { if (have.has(a.id)) return false; have.add(a.id); return true; })];
 }
 /** The facts the bar is made from (`bar.ts`). */
 /** The ghosts of the cuts to draw: every one when Show cuts is on, else those whose figure is selected. */
@@ -1461,17 +1472,24 @@ function variableStart(sc: Scene, op: AppState["op"]): Ref[] {
 /** What the open sketch is: free (and how much), fully defined, or over-constrained, said on the bottom line while nothing else is (`constraints-03`, `in_2684`). Nothing is said of an empty sketch or while a tool or an operation is on. */
 function sketchStateWords(s: AppState, sc: Scene, outcome: CompileOutcome): string | undefined {
   if (!s.sketchOn || s.op || s.tool) return undefined;
+  const r = sketchStateOf(s, sc, outcome);
+  if (!r) return undefined;
+  if (r.status === "conflict") return "Over-constrained: some constraints cannot all hold";
+  if (r.dof === null) return undefined;
+  return r.dof === 0 ? "Fully defined: nothing in this sketch can move" : dofWords(r.dof); // (the standard term, `in_2701`, `dec_standard_terms`; it read "Free: n ways left to move")
+}
+/** "Under-defined" with its degrees of freedom: the one wording, on the bottom line and, in the detailed display, on the bar (`dec_standard_terms`, `in_2701`). */
+const dofWords = (dof: number): string => `Under-defined: ${dof} degree${dof === 1 ? "" : "s"} of freedom`;
+/** How free the open sketch is, or that its constraints cannot all hold: what the words above say, and what the detailed display colours its lines by (`dec_detailed_display`). Undefined for an empty sketch. */
+function sketchStateOf(s: AppState, sc: Scene, outcome: CompileOutcome): { status: "ok" | "conflict"; dof: number | null } | undefined {
+  if (!s.sketchOn) return undefined;
   const ref = s.sketchOn.ref;
   // (the open sketch by itself, not everything drawn on its plane: another sketch on the same face was counted in, `in_2689`, `sw-free-count-includes-other-sketch`; a plane with parts of no sketch, an older file, is counted as before)
   const id = s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null;
   const own = id ? Object.values(sc.parts).some((p) => p.origin === "drawn" && p.sketch === id && (p.kind === "line" || p.kind === "circle")) : false;
   if (id && !own) return undefined;
   if (!id && !Object.values(sc.parts).some((p) => p.origin === "drawn" && p.kind === "line" && p.plane === ref)) return undefined;
-  const r = id ? sketchFreedom(sc, id) : outcome.solve.planes.find((p) => p.plane === ref);
-  if (!r) return undefined;
-  if (r.status === "conflict") return "Over-constrained: some constraints cannot all hold";
-  if (r.dof === null) return undefined;
-  return r.dof === 0 ? "Fully defined: nothing in this sketch can move" : `Under-defined: ${r.dof} degree${r.dof === 1 ? "" : "s"} of freedom`; // (the standard term, `in_2701`, `dec_standard_terms`; it read "Free: n ways left to move")
+  return (id ? sketchFreedom(sc, id) : outcome.solve.planes.find((p) => p.plane === ref)) ?? undefined;
 }
 
 /** The triangles of each hidden body (`dec_hidden_bodies`): all of the mesh when it is the only body, else the faces the kernel says are its. Null when none is hidden. */

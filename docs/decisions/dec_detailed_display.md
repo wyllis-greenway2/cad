@@ -27,7 +27,20 @@ It is one of the settings a first-setup preset turns on (`dec_first_setup_preset
 
 **Not decided:** the switch's name and where it stands (Settings, the View menu); the colours; whether it is kept with the project or with the browser.
 
-**Not built yet (2026-12-12): all of it.**
+**Built (2026-12-13, `app/`, by reading and the typecheck only: not yet seen in a page).** The choices below were the AI's, made to build it, and are for the owner to review (they are the "not decided" above, not settled by this):
+- One flag, `settings.display.detailed`, off by default; a row "Detailed display" (On / Off) under View in Settings, and a row in the View part of the right-click menu ("Detailed display" / "Simple display"); kept with the browser (`cad.detailed`), as the other Settings choices are, not with the project.
+- An open sketch shows every locked dimension with its dimension line and witness lines, and every constraint mark, with nothing selected (`annotationsOfSketch`, `shownConstraints` in `frame.ts`). The joins of an outline's corners are left out, as they are for a selection (`in_239`), and so is a number that is not locked.
+- The sketch's state stands beside its name on the bar the whole time the sketch is open ("Sketch 1 · Under-defined: 2 degrees of freedom", "Fully defined", "Over-constrained"; the terms of `dec_standard_terms`), and is then not also said on the bottom line.
+- The open sketch's lines are a muted blue (`theme.sketch.underDefined`, 0x3a6fb0) while it is under-defined and keep the charcoal ink every line has (`theme.sketch.fullyDefined`, 0x2a2a2d) when it is fully defined. **By sketch, not by line:** the solver reports how free a sketch is, not which of its lines. An over-constrained sketch is not recoloured.
+- History rows: an extrude that cuts reads "Cut 5 mm", Rotate carries its angle and Scale its factor. Extrude, Push / pull, Fillet, Chamfer, Hollow, Revolve and Move already carry their amounts in the simple display too (they did before this entry, and the mends of 2026-12-12 added Move's), which this build did not change.
+
+**Not built (2026-12-13):**
+- **The marks and dimensions while a drawing tool or an operation is on.** They are bubbles that take a click, so showing them then would change what a click does; it needs a bubble that lets clicks through, and a look in a page. The state on the bar and the colour do stay on then.
+- **Colour by line** (which lines are still free): needs the solver to report freedom per part.
+- **A sketch whose parts belong to no sketch** (an older file): its state is on the bar, its dimensions and marks are not all shown.
+- **A push or pull inward named as a cut, and a tied parameter shown on a row:** not in the decided list; not built.
+- **The preset that turns the switch on** (`dec_first_setup_presets`): not built.
+- With the switch on there are more bubbles over the sketch, and a click on a bubble opens it, as a bubble always did; whether that is in the way is for a page check.
 
 ## Rationale
 

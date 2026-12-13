@@ -7,6 +7,12 @@
 const autoConstraints = { origin: false, coincident: false, onLine: false, onCircle: false, midpoint: false, concentric: false, horizontal: false, vertical: false, parallel: false, perpendicular: false, tangent: false, equalLength: false };
 export type AutoKind = keyof typeof autoConstraints;
 export const settings = {
+  /**
+   * The detailed display (`dec_detailed_display`, `in_2692`, `in_2694`): ONE switch, off by default, that changes only what is drawn and never what a click, a key or a number does. On, an open sketch shows all its
+   * locked dimensions with their witness lines and all its constraint marks (`frame.ts`, `annotations.ts`), its state stands beside its name on the bar and its lines are coloured by it (`theme.sketch.underDefined`),
+   * and a History row carries its amount and names a cut as a cut (`panels.ts`). Off: the simple display, as it was (`in_2691` question 3 b). Set in Settings and in the View part of the right-click menu; kept.
+   */
+  display: { detailed: false },
   preview: { /** a pull or push is drawn from the kernel's answers alone, as a second pull of a face always was: no tool worked out in the page and no region (`in_2550`: to be tried as the way it is; `?preview=tool` in the address gives the other way back) */ kernelOnly: true, /** between the kernel's answers the face being pulled is carried to where the arrow is (`carried` in `frame.ts`) */ /** the body of the last kernel answer fades out over the new one for this long while a face is pulled (`in_2554`), ms; 0: none */ fadeMs: 400, /** the body's dark lines fade out while the arrow of a pull is dragged and come back when it is let go (`in_2559`), ms for the whole way */ linesMs: 180, /** the lit face of a pull: "answer", the face and its round as the kernel's last answer has them, moved with the arrow (`in_2553`); "original", the face as it was before the pull, its shape kept (`in_2558`, tried and turned down by `in_2559`) */ sheet: "answer" as "original" | "answer", carry: false /* (off, `in_2553`: on a fast pull the face stood apart from the round beside it; the lit face is a sheet of its own that goes with the arrow instead, `litFace`) */ },
   view: { /** what a chosen row is about, smaller than this on the page, is too small to be seen: the camera comes to it (`in_2009`), px */ bringMinPx: 36, /** how long what a row of a list selects is drawn through the bodies in front of it (`in_2022`), ms */ throughMs: 1400, /** how long the reason a step was taken back stays on the page (`in_2031`), ms */ tookBackMs: 15000, /** the part of that time it is at full strength before it fades out (`in_2027`) */ throughHold: 0.3,
     fovDeg: 35,
@@ -106,6 +112,10 @@ export const settings = {
       refused: 0xe46a6a, // what a refused change would have broken (mild red, fading)
       held: 0x3fae6a, // what already held when it was asked for again (green, fading, `in_1103`)
       copies: 0x4f8cf0, // the copies an open repeat would make (soft blue, `in_244`)
+      // the detailed display only (`dec_detailed_display`, `in_2694`): the lines of the open sketch by its state. Under-defined is a muted blue and fully defined stays the ink every line has (`bodyEdge`), as other CAD
+      // programs have it (blue and black); the colour is the whole sketch's, not each line's: the solver says how free a sketch is, not which of its lines (`sketchFreedom`)
+      underDefined: 0x3a6fb0,
+      fullyDefined: 0x2a2a2d,
       guideLine: 0xf2c14e, // the dashed line that says the pointer lines up with something (amber, as in the rebuild, `in_1889`)
       guide: 0x1ab8b3, // a plane a tool draws as a guide (the mirror's plane)
       corrected: 0xf59e0b, // a figure under way whose number was just put right
