@@ -2,7 +2,7 @@
 import type { Ref } from "../shared/ref.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Part, Plane, Line } from "../operation/part.ts";
-import { pointOf, localOf, curveMid, splineWorld, splineEnds, curveOf } from "../operation/part.ts";
+import { pointOf, localOf, curveMid, splineWorld, splineEnds, curveOf, isConstruction } from "../operation/part.ts";
 import { splinePieces } from "../operation/spline.ts";
 import { bodyOutline, bodyOutlines } from "./offsetbody.ts";
 import { svgText, dxfText, boundsOf } from "./enginefiles.ts";
@@ -75,6 +75,7 @@ export function drawnOf(scene: Scene, sel: readonly Part[]): Set<Ref> {
     if (!p || seen.has(p.ref)) return;
     seen.add(p.ref);
     if (p.origin !== "drawn") return;
+    if (isConstruction(p)) return; // (construction geometry is for reference: it is not exported as geometry and no layer is marked on it, `dec_feature_construction_geometry`, `in_2704`)
     if (p.kind === "line" && !p.derived) drawn.add(p.ref);
     else if (p.kind === "circle") drawn.add(p.ref);
     else if (p.kind === "face") { for (const r of [...p.loop, ...(p.disk ? [p.disk] : [])]) take(scene.parts[r], seen); for (const h of p.holes ?? []) take(scene.parts[h], seen); }
@@ -98,6 +99,7 @@ export function sketchPieces(scene: Scene, selection: readonly Ref[]): Pieces {
     return { ok: true, pieces, what: "the face", plane: face };
   }
   const drawn = drawnOf(scene, sel);
+  if (!drawn.size && sel.some(isConstruction)) return { ok: false, error: "only construction lines are selected: they are for reference and are not exported. Select the figure to export, or make these ordinary lines first" };
   if (!drawn.size) return { ok: false, error: FLAT_NOTHING };
   const planes = new Set([...drawn].map((r) => (scene.parts[r] as { plane: Ref | null }).plane));
   if (planes.size > 1 || planes.has(null)) return { ok: false, error: `the drawing is on ${planes.size} planes: select the sketch to export (a figure, its lines, or its plane)` };

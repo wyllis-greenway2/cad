@@ -8,13 +8,15 @@ import { nextId, lookup } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import type { Part, Plane } from "../operation/part.ts";
 import { pointOf, normalOfPlane, localOf, liftOf } from "../operation/part.ts";
-import { drawChain, drawCircle } from "../operation/build.ts";
+import { drawChain, drawCircle, asConstruction } from "../operation/build.ts";
 import { bodyOutline, bodyOutlines, outlineCommand, drawnOutline, outlineNear } from "./offsetbody.ts";
 import type { Line } from "../operation/part.ts";
 import { apply } from "../operation/commands.ts";
 import type { Outline } from "./offsetbody.ts";
 
-export type OffsetSource =
+/** what was picked is construction geometry, all of it: its offset is too (`dec_feature_construction_geometry`) */
+export type OffsetSource = OffsetShape & { construction?: true };
+type OffsetShape =
   | { kind: "loop"; plane: Ref; pts: Vec3[]; origin: Vec3; normal: Vec3 }
   | { kind: "circle"; plane: Ref; circle: Ref; centre: Vec3; radius: number; origin: Vec3; normal: Vec3 }
   | { kind: "line"; plane: Ref; a: Vec3; b: Vec3; origin: Vec3; normal: Vec3 }
@@ -31,6 +33,11 @@ const area2 = (p: V2[]): number => p.reduce((s, a, i) => { const b = p[(i + 1) %
 
 /** What a selection can be offset from: a drawn closed figure (straight sides, or with arcs), a chain of sides, one circle, one straight line, the edges or the face of a flat face of the body. */
 export function offsetSource(scene: Scene, parts: Part[]): OffsetSource | null {
+  const src = sourceOf(scene, parts);
+  const curves = parts.filter((p) => p.origin === "drawn" && (p.kind === "line" || p.kind === "circle"));
+  return src && curves.length > 0 && curves.every((p) => (p.kind === "line" || p.kind === "circle") && !!p.construction) ? { ...src, construction: true } : src;
+}
+function sourceOf(scene: Scene, parts: Part[]): OffsetSource | null {
   const get = lookup(scene);
   const first = parts[0];
   if (parts.length && parts.every((p) => p.origin === "body")) {
@@ -119,6 +126,10 @@ function separateLines(scene: Scene, lines: Line[]): OffsetSource | null {
 
 /** The command that draws the offset figure `v` out (a negative `v` is in), or null when there is none (an inward offset past the middle, a circle of no size). */
 export function offsetCommand(scene: Scene, src: OffsetSource, v: number): Command | null {
+  const c = shapeCommand(scene, src, v);
+  return c && src.construction ? asConstruction(c) : c;
+}
+function shapeCommand(scene: Scene, src: OffsetSource, v: number): Command | null {
   const pl = lookup(scene)(src.plane);
   if (!pl || pl.kind !== "plane" || Math.abs(v) < 1e-9) return null;
   if (src.kind === "outline") return outlineCommand(scene, src, v);

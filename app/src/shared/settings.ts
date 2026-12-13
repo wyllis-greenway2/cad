@@ -119,6 +119,9 @@ export const settings = {
       // programs have it (blue and black); the colour is the whole sketch's, not each line's: the solver says how free a sketch is, not which of its lines (`sketchFreedom`)
       underDefined: HEX.underDefined,
       fullyDefined: HEX.edge,
+      // construction geometry (`dec_feature_construction_geometry`, `in_2704`): dashed in the ink every drawn line has, with a dash this many times the dash of a measured arrow and of the faded sketches, which are
+      // paler and shorter (the AI's choice of look, for the owner: told apart from the other dashed lines by its ink and its longer dash)
+      construction: HEX.edge, constructionDash: 2.2,
       guideLine: HEX.amber, // the dashed line that says the pointer lines up with something (amber, as in the rebuild, `in_1889`)
       guide: HEX.teal, // a plane a tool draws as a guide (the mirror's plane)
       corrected: HEX.corrected, // a figure under way whose number was just put right

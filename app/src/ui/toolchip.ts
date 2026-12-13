@@ -82,6 +82,8 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   };
   /** more than this many options, or this many letters in them, do not fit a strip: the operation is a window */
   const TOO_BIG = { options: 6, letters: 60 };
+  /** the group of the options that are a drawing tool's (`options.ts`) */
+  const TOOL_GROUP = "Draw";
   let shown = "";
   let optionsShown = "";
   let madeSeen = 0;
@@ -113,10 +115,12 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
       words.textContent = confirm?.text ?? "";
       words.style.display = confirm?.text ? "inline" : "none";
       // the options of the operation: the choices it has, the one Tab is on outlined
-      const osig = JSON.stringify(confirm ? opts.map((o) => [o.id, o.on, o.focus, o.label]) : []);
+      // (a drawing tool has its switches here too: Construction, `dec_feature_construction_geometry`, `in_2704`)
+      const mine = confirm ? opts : tool ? opts.filter((o) => o.group === TOOL_GROUP) : []; // (a tool shows its own switches only, never those of something else that is open behind it)
+      const osig = JSON.stringify(mine.map((o) => [o.id, o.on, o.focus, o.label, o.title]));
       if (osig !== optionsShown) {
         optionsShown = osig;
-        const list = confirm ? opts : [];
+        const list = mine;
         options.style.display = list.length ? "inline-flex" : "none";
         choiceRow(options, list.map((o) => ({ id: o.group + ":" + o.id, text: o.radio || o.action ? o.label : `${o.on ? "✓" : "○"} ${o.label}`, title: o.title, on: o.on, focus: o.focus })), (id) => { const o = list.find((q) => q.group + ":" + q.id === id); if (o) pick(o); }, true);
       }

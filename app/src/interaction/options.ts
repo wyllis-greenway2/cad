@@ -12,6 +12,7 @@ import type { Op } from "./operations.ts";
 import { activeOp } from "./control/handles.ts";
 import { loftChips } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
+import { drawsConstruction, CONSTRUCTION_WORDS } from "./construction.ts";
 
 export interface SizeKind { id: "fillet" | "chamfer" | "constant" | "variable" | "twoDistances" | "swap" | "sections" | "evenWall"; label: string; title: string; on: boolean }
 /** One option of the bar: its group's name, what pressing it sends, and whether it is a way among ways (`radio`: Tab steps to it) or a switch or an action. */
@@ -74,6 +75,9 @@ export function optionsOf(s: AppState): Option[] {
     if (size) list = size.map((k) => ({ group: "Size", id: k.id, label: k.label, title: k.title, on: k.on, radio: k.id !== "swap" && k.id !== "sections" && k.id !== "evenWall", ...(k.id === "swap" || k.id === "sections" ? { action: true as const } : {}), intent: { type: "sizeKind", kind: k.id } }));
     else if (op.kind === "loft") list = loftChips(sceneOf(s.session), op).map((k) => ({ group: "Loft", id: k.id, label: k.label, title: k.title, on: k.on, radio: LOFT_RADIO.has(k.id), intent: { type: "loftKind", id: k.id } }));
     else if (op.kind === "sweep") list = sweepChips(op).map((k) => ({ group: "Sweep", id: k.id, label: k.label, title: k.title, on: k.on, radio: true, intent: { type: "sweepPlace", id: k.id } as Intent })); // (where the shape is put against the path, `in_644`)
+  } else if (s.tool && drawsConstruction(s.tool.kind)) { // a drawing tool that is on: what it draws is ordinary or construction (`dec_feature_construction_geometry`, `in_2704`)
+    const on = !!s.tool.construction;
+    list = [{ group: "Draw", id: "construction", label: CONSTRUCTION_WORDS.label, title: on ? CONSTRUCTION_WORDS.toolOn : CONSTRUCTION_WORDS.toolOff, on, radio: false, intent: { type: "runAction", id: "construction:toggle" } }];
   } else if (s.repeat && !s.op && s.repeat.op.target !== "plane" && (s.repeat.op.kind === "linear" || s.repeat.op.kind === "circular")) { // (copies of a body follow it or stand alone, `in_2685`)
     const ind = !!s.repeat.independent;
     list = [
@@ -90,7 +94,7 @@ export function optionsOf(s: AppState): Option[] {
     const sim = similarOf(s);
     if (sim) list = sim.rules.map((r) => ({ group: "Similar", id: r.id, label: r.label, title: r.title, on: r.on, radio: false, intent: { type: "similarRule", rule: r.id } }));
   }
-  if ((s.moverSphere && moverOp(s)) || s.op?.kind === "revolve") { // the orb's numbers: from the origin, or from a point of its own (`in_2247`)
+  if (!(s.tool && !op && drawsConstruction(s.tool.kind)) && ((s.moverSphere && moverOp(s)) || s.op?.kind === "revolve")) { // (not on a drawing tool's bar, which has its own switch and never showed these) // the orb's numbers: from the origin, or from a point of its own (`in_2247`)
     list = [...list, { group: "Orb", id: "orb:ref", label: s.orbRef ? "Relative" : "Absolute", title: s.orbRef ? "The orb's numbers are from the point set as 0: press for numbers from the origin" : "The orb's numbers are from the origin (0, 0, 0): press for numbers from a point of your own, where the orb stands now", on: !!s.orbRef, radio: false, action: true, intent: { type: "orbRef", act: "swap" } },
       ...(s.orbRef ? [{ group: "Orb", id: "orb:zero", label: "0 here", title: "Make where the orb stands now the 0, 0, 0 of the relative numbers", on: false, radio: false, action: true as const, intent: { type: "orbRef", act: "zero" } as Intent }] : [])];
   }

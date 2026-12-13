@@ -65,6 +65,8 @@ export interface Tool {
   /** typed sizes: rectangle width and height; circle diameter (field 0); line length (field 0) */
   typed: [string, string];
   field: 0 | 1;
+  /** the Construction switch of a drawing tool (`dec_feature_construction_geometry`, `in_2704`): what it draws while this is on is construction geometry. It goes on with the tool from figure to figure and to the next drawing tool, and is gone when the tool is put away */
+  construction?: true;
   /** a model that fills a selected round object (`dec_hub_spoke`): the circle's centre and the direction of its axis; the model stands there and is as wide as the circle, whatever the plane */
   fill?: { center: Vec3; normal: Vec3; /** the direction of the model's x axis in the plane across the axis (a keyed shaft and its hub stand with their splines alike, `in_1298`) */ u?: Vec3; /** Cut spokes: the round body the wheel is cut into, its numbers read (`roundbody.ts`): half the diameter of its outside and of its bore (0: none), how thick it is, and the radius of the roots of its teeth (0: none) */ cut?: { outer: number; bore: number; thickness: number; root: number; host?: string } };
   /** the constraints the end of the line being drawn is close to (and has taken): a click makes the line with them */
@@ -715,6 +717,8 @@ function ringAbout(out: [Vec3, Vec3][], pl: Plane, c: Vec3, r: number, to = 48):
 /** What to draw while a figure is being made (the view draws it; it is not part of the scene). */
 export interface Preview {
   segments: [Vec3, Vec3][];
+  /** the figure being drawn will be construction geometry (the tool's Construction switch is on): it is drawn dashed, as it will be (`dec_feature_construction_geometry`, `in_2704`) */
+  construction?: true;
   /** dashed lines from the cursor to what it lines up with (not part of the figure, `in_381`) */
   guides?: [Vec3, Vec3][];
   /** the ends of the line a pull measures along (`in_2063`): amber circles lying on the surfaces they measure from, square to `dotNormal` (`in_2123`) */
@@ -790,7 +794,7 @@ export function previewOf(scene: Scene, t: Tool): Preview | null {
   const p0 = previewShape(scene, t, pl);
   const marks = p0 && t.kind === "gear" ? gearMarks(scene, t, pl) : [];
   const p = p0 && marks.length ? { ...p0, marks } : p0;
-  return p ? { ...p, guides: [...(t.gear?.editing || t.gear?.planetary ? [] : guidesOf(scene, pl, t.cursor)), ...concentricGuides(scene, pl, t.hints)] } : p; // (a gear being changed, or a planetary set, has no pointer to line up: its cursor is its own centre, which lines up with its own corners)
+  return p ? { ...p, ...(t.construction ? { construction: true as const } : {}), guides: [...(t.gear?.editing || t.gear?.planetary ? [] : guidesOf(scene, pl, t.cursor)), ...concentricGuides(scene, pl, t.hints)] } : p; // (a gear being changed, or a planetary set, has no pointer to line up: its cursor is its own centre, which lines up with its own corners)
 }
 /**
  * The circle of a gear that the number being edited is, lit while it is typed (`in_1380`): the bore for the bore; the wall (a ring gear's outside) for the wall; the pitch circle for the teeth and the module;

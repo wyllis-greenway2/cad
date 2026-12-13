@@ -7,7 +7,7 @@ import type { Vec3 } from "../math/vec.ts";
 import { sub, dot } from "../math/vec.ts";
 import type { Lookup, Face, Part, Line, Corner, Plane, Circle, ExactSide } from "./part.ts";
 import { exactAt, exactPiece } from "./exactside.ts";
-import { pointOf, normalOfPlane, loopPoints } from "./part.ts";
+import { pointOf, normalOfPlane, loopPoints, isConstruction } from "./part.ts";
 import type { Scene } from "./scene.ts";
 import { figureRefs, usesFigures } from "./scene.ts";
 
@@ -129,7 +129,7 @@ export function meet(x0: Curve, y0: Curve): V2[] {
 }
 
 /** The curves drawn on a plane (sides, arcs, circles), in the plane's own coordinates; what is in `spent` is left out. */
-export function curvesOn(s: Scene, plRef: Ref, spent: ReadonlySet<Ref> = new Set(), withBody = false, withExact = false): { curves: Curve[]; pl: Plane; flat: (q: Vec3) => V2; /** the centres of the body's arcs, as parts of their own (the pieces of an arc name their centre) */ extra: Map<Ref, Part> } | null {
+export function curvesOn(s: Scene, plRef: Ref, spent: ReadonlySet<Ref> = new Set(), withBody = false, withExact = false, /** construction geometry too (Trim cuts at it and can cut it); the profiles leave it out (`dec_feature_construction_geometry`) */ withConstruction = false): { curves: Curve[]; pl: Plane; flat: (q: Vec3) => V2; /** the centres of the body's arcs, as parts of their own (the pieces of an arc name their centre) */ extra: Map<Ref, Part> } | null {
   const get: Lookup = (r) => s.parts[r];
   const pl = get(plRef);
   if (!pl || pl.kind !== "plane") return null;
@@ -140,6 +140,7 @@ export function curvesOn(s: Scene, plRef: Ref, spent: ReadonlySet<Ref> = new Set
   const curves: Curve[] = [];
   for (const p of Object.values(s.parts)) {
     if (p.origin !== "drawn" || p.plane !== plRef || spent.has(p.ref)) continue;
+    if (!withConstruction && isConstruction(p)) continue; // (a construction line crosses a figure without cutting it in two, and closes nothing)
     if (p.kind === "circle") {
       const c = pos(p.center);
       if (c && p.radius > TOL) curves.push({ k: "circle", ref: p.ref, centre: p.center, c, r: p.radius });
@@ -247,7 +248,7 @@ export function regionsOf(s: Scene): Regions {
     }
   }
   const planes = new Set<Ref>();
-  for (const p of Object.values(s.parts)) if ((p.kind === "line" || p.kind === "circle") && p.origin === "drawn" && p.plane && !(p.kind === "line" && p.derived)) planes.add(p.plane);
+  for (const p of Object.values(s.parts)) if ((p.kind === "line" || p.kind === "circle") && p.origin === "drawn" && p.plane && !(p.kind === "line" && p.derived) && !p.construction) planes.add(p.plane);
   for (const plRef of planes) {
     const built = curvesOn(s, plRef, spent, !oldPieces.has(plRef), true);
     if (!built) continue;
@@ -419,7 +420,7 @@ export function regionsOf(s: Scene): Regions {
     };
     // the straight-sided figures drawn on this plane that close by themselves (a rectangle or a polygon: every corner has two sides): a region inside one of them is that figure's own, even where the body is not under it (`solids-overlap-figure-unpickable`)
     const figures = ((): V2[][] => {
-      const sides = Object.values(s.parts).filter((q): q is Extract<Part, { kind: "line" }> => q.kind === "line" && q.origin === "drawn" && !q.derived && q.plane === plRef && !q.center && !q.circle && !q.spline && !q.exact && !q.mid);
+      const sides = Object.values(s.parts).filter((q): q is Extract<Part, { kind: "line" }> => q.kind === "line" && q.origin === "drawn" && !q.derived && !q.construction && q.plane === plRef && !q.center && !q.circle && !q.spline && !q.exact && !q.mid);
       const bySketch = new Map<string, typeof sides>();
       for (const q of sides) bySketch.set(q.sketch ?? "", [...(bySketch.get(q.sketch ?? "") ?? []), q]);
       const out: V2[][] = [];

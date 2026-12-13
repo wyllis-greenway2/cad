@@ -3,6 +3,7 @@
 // Since `in_1952` the page shows each of these as a bubble (`actAnnotations`, `ui/bubbles.ts`), in a row beside the part; this file still says which icons there are.
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
+import { CONSTRUCTION_WORDS } from "./construction.ts";
 
 /** A round button of the bar: what pressing it runs (`runAction`), its icon and its tooltip; `on` when what it switches is on. */
 export interface BarIcon { id: string; icon: string; title: string; on?: true }
@@ -24,6 +25,8 @@ export interface BarFacts {
   gear: { part: Ref; at: Vec3; items: BarGear["items"] } | null;
   /** the figure of a cut is selected (its ghost was clicked): the step, whether it goes both ways, and where its row stands (`dec_cut_tools`, `in_1348`) */
   cut?: { step: string; both: boolean; at: Vec3 } | null;
+  /** lines, arcs or circles of a sketch are selected: whether all of them are construction geometry now, and where the row stands (`dec_feature_construction_geometry`, `in_2704`) */
+  construction?: { on: boolean; at: Vec3 } | null;
 }
 
 /** The row: the icons of what is selected, in a fixed order (the same place for the same icon), where the row is anchored, and the gear. Null when there is nothing to put in it. */
@@ -36,8 +39,9 @@ export function barOf(f: BarFacts, suggestAt: Vec3 | null): Bar | null {
     if (f.play && f.play.body === b.ref) icons.push({ id: `body:play:${b.ref}`, icon: f.play.playing ? "pause" : "play", title: f.play.playing ? "Pause the animation" : "Play the animation" });
   }
   if (f.cut) icons.push({ id: `cut:both:${f.cut.step}`, icon: "cutBoth", title: f.cut.both ? "This cut goes through both ways from its plane: tap to cut one way again" : "This cut goes one way from its plane: tap to cut through both ways", ...(f.cut.both ? { on: true as const } : {}) });
+  if (f.construction) icons.push({ id: "construction:toggle", icon: "construction", title: f.construction.on ? CONSTRUCTION_WORDS.makeOff : CONSTRUCTION_WORDS.makeOn, ...(f.construction.on ? { on: true as const } : {}) });
   const gear = f.gear ? { part: f.gear.part, items: f.gear.items } : null;
   if (!icons.length && !gear) return null;
-  const at = suggestAt ?? (f.gear ? f.gear.at : f.bodies[0]?.top ?? f.cut?.at ?? null);
+  const at = suggestAt ?? (f.gear ? f.gear.at : f.bodies[0]?.top ?? f.cut?.at ?? f.construction?.at ?? null);
   return { at, icons, gear };
 }

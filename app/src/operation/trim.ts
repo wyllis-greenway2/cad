@@ -23,7 +23,7 @@ export interface TrimPlan {
 export function trimAt(s: Scene, ref: Ref, at: Vec3): TrimPlan | null {
   const part = s.parts[ref];
   if (!part || part.origin !== "drawn" || !part.movable || !part.plane || (part.kind !== "line" && part.kind !== "circle") || (part.kind === "line" && part.derived)) return null;
-  const built = curvesOn(s, part.plane, consumed(s));
+  const built = curvesOn(s, part.plane, consumed(s), false, false, true); // (construction lines too: a line is trimmed where one crosses it, and one can be trimmed, `dec_feature_construction_geometry`)
   if (!built) return null;
   const { curves, pl, flat } = built;
   const target = curves.find((c) => c.ref === ref);
@@ -94,6 +94,7 @@ function trimSide(s: Scene, part: Extract<Scene["parts"][string], { kind: "line"
   const base = { origin: "drawn" as const, plane: part.plane, movable: true };
   const commands: Command[] = [];
   const rid = relIds(s);
+  const kept = part.construction ? { construction: true as const } : {}; // (what is left of a construction line is construction)
   let n = 0;
   const cornerAt = (b: { t: number; by: Curve | null }): Ref => {
     if (b.t <= 1e-9) return part.a;
@@ -112,7 +113,7 @@ function trimSide(s: Scene, part: Extract<Scene["parts"][string], { kind: "line"
   keep.forEach((k, j) => {
     const [a, b] = [cornerAt(k.a), cornerAt(k.b)];
     const line = drawnRef(`${id}.s${j}`);
-    commands.push({ type: "addPart", part: { ...base, ref: line, kind: "line", a, b } });
+    commands.push({ type: "addPart", part: { ...base, ref: line, kind: "line", a, b, ...kept } });
     own.forEach((r, m) => commands.push({ type: "addRelation", relation: { id: rid(), kind: r.kind, parts: [line] } as Relation }));
     for (const r of carried(s, part.ref, line, rid)) commands.push({ type: "addRelation", relation: r });
   });
@@ -136,6 +137,7 @@ function trimArc(s: Scene, part: Extract<Scene["parts"][string], { kind: "line" 
   const base = { origin: "drawn" as const, plane: part.plane, movable: true };
   const commands: Command[] = [];
   const rid = relIds(s);
+  const kept = part.construction ? { construction: true as const } : {}; // (what is left of a construction line is construction)
   let n = 0;
   const cornerAt = (b: { t: number; by: Curve | null }): Ref => {
     if (b.t <= 1e-9) return part.a;
@@ -153,7 +155,7 @@ function trimArc(s: Scene, part: Extract<Scene["parts"][string], { kind: "line" 
   keep.forEach((k, j) => {
     const [a, b] = [cornerAt(k.a), cornerAt(k.b)];
     const arc = drawnRef(`${id}.s${j}`);
-    commands.push({ type: "addPart", part: { ...base, ref: arc, kind: "line", a, b, center: part.center!, ...(part.ccw === undefined ? {} : { ccw: part.ccw }) } });
+    commands.push({ type: "addPart", part: { ...base, ref: arc, kind: "line", a, b, center: part.center!, ...(part.ccw === undefined ? {} : { ccw: part.ccw }), ...kept } });
     commands.push({ type: "addRelation", relation: { id: rid(), kind: "arcEnds", parts: [arc, part.center!] } as Relation });
     for (const r of carried(s, part.ref, arc, rid)) commands.push({ type: "addRelation", relation: r });
   });
@@ -183,7 +185,7 @@ function trimCircle(s: Scene, part: Extract<Scene["parts"][string], { kind: "cir
   commands.push({ type: "addPart", part: { ...base, ref: pb, kind: "corner", at: lift(at(lo.t)) } });
   commands.push(...partnersOf(s, pa, lift(at(hi.t)), part.plane!, new Set([part.center]), rid), ...partnersOf(s, pb, lift(at(lo.t)), part.plane!, new Set([part.center]), rid));
   const arc = drawnRef(`${id}.s0`);
-  commands.push({ type: "addPart", part: { ...base, ref: arc, kind: "line", a: pa, b: pb, center: part.center, ccw: true } });
+  commands.push({ type: "addPart", part: { ...base, ref: arc, kind: "line", a: pa, b: pb, center: part.center, ccw: true, ...(part.construction ? { construction: true as const } : {}) } });
   commands.push({ type: "addRelation", relation: { id: rid(), kind: "arcEnds", parts: [arc, part.center] } as Relation });
   [[pa, hi], [pb, lo]].forEach(([r, k2], j) => {
     const by = (k2 as typeof hi).by;

@@ -33,6 +33,8 @@ export type Command =
   /** a plane put somewhere else (the cross section plane moved, turned or flipped, `in_396`) */
   | { type: "placePlane"; ref: Ref; at: Vec3; u: Vec3; v: Vec3; /** switches the cut on or off (left as it is when absent) */ cut?: boolean; /** the side cut away is the other one (left as it is when absent) */ flip?: boolean; /** the invisible mode (left as it is when absent) */ hidden?: boolean }
   | { type: "setRadius"; ref: Ref; radius: number }
+  /** drawn lines, arcs, splines and circles made construction geometry, or made ordinary again (`dec_feature_construction_geometry`, `in_2704`) */
+  | { type: "setConstruction"; refs: Ref[]; on: boolean }
   | { type: "setSpline"; ref: Ref; /** the points between the ends, as along the chord and out from it (`Line.spline`) */ spline: [number, number][]; /** a half of a closed spline: the points of the closed curve either side (`Line.around`); absent leaves it as it is, null takes it away */ around?: { before: [number, number]; after: [number, number] } | null }
   | { type: "freePlanes"; refs: Ref[] } // planes drawn on a body's face that stay where they are when the body goes: they no longer belong to it (`in_2399`)
   | { type: "deletePart"; ref: Ref }
@@ -185,7 +187,7 @@ function checkedPart(s: Scene, parts: Record<Ref, Part>, part0: Part): Part | st
 function editedParts(c: Command): Ref[] {
   switch (c.type) {
     case "movePart": case "setRadius": case "setSpline": case "deletePart": return [c.ref];
-    case "deleteParts": return c.refs;
+    case "deleteParts": case "setConstruction": return c.refs;
     case "transformFigure": return [...c.parts, c.plane];
     case "addRelation": return c.relation.parts;
     case "addPart": return [...anchorsOf(c.part), ...(c.part.plane ? [c.part.plane] : [])];
@@ -247,6 +249,20 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       if (!p.movable) return err(`${c.ref} is a reference and cannot change`);
       if (!(c.radius > 0)) return err("the radius must be positive");
       return ok({ ...s, parts: { ...s.parts, [c.ref]: { ...p, radius: c.radius } } });
+    }
+    case "setConstruction": {
+      // a line a step is made from stays what it is: as construction it would no longer close the figure, and the step would be left with nothing to be made from
+      const named = c.on ? s.steps.flatMap((st) => (usesFigures(st) ? figureRefs(st) : [])) : [];
+      const parts = { ...s.parts };
+      for (const ref of c.refs) {
+        const p = s.parts[ref];
+        if (!p || p.origin !== "drawn" || (p.kind !== "line" && p.kind !== "circle") || p.derived) return err(`${ref} is not a drawn line, arc or circle`);
+        if (!p.movable) return err(`${ref} is a reference and cannot change`);
+        if (c.on && named.some((r) => r === ref || r.includes(`@${ref.slice(2)}@`) || r.endsWith(`@${ref.slice(2)}`))) return err("a step in History is made from this figure, so its lines cannot be construction lines: a construction line is never part of a profile");
+        if (c.on) parts[ref] = { ...p, construction: true };
+        else { const { construction: _was, ...rest } = p; parts[ref] = rest as typeof p; }
+      }
+      return ok({ ...s, parts });
     }
     case "transformFigure": {
       const planeRef = s.parts[c.plane] ? c.plane : s.planeAlias?.[c.plane] ?? c.plane; // (a plane the history knew by the name a move gave it, `in_372`)

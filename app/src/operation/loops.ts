@@ -73,7 +73,7 @@ export function derivedFaces(s: Scene): { faces: Face[]; parts: Part[] } {
   const madeMap = new Map<Ref, Part>(cut.parts.map((a) => [a.ref, a]));
   for (const r of cut.rims) { madeMap.set(r.circle.ref, r.circle); madeMap.set(r.centre.ref, r.centre); }
   const get: Lookup = (r) => madeMap.get(r) ?? s.parts[r];
-  const lines = Object.values(s.parts).filter((p): p is Extract<Part, { kind: "line" }> => p.kind === "line" && p.origin === "drawn" && !!p.plane && !cut.taken.has(p.ref));
+  const lines = Object.values(s.parts).filter((p): p is Extract<Part, { kind: "line" }> => p.kind === "line" && p.origin === "drawn" && !!p.plane && !p.construction && !cut.taken.has(p.ref)); // (construction lines close no figure, `dec_feature_construction_geometry`)
   const byPlane = new Map<Ref, typeof lines>();
   for (const l of lines) { const list = byPlane.get(l.plane!); if (list) list.push(l); else byPlane.set(l.plane!, [l]); }
   const out: Face[] = [];
@@ -86,7 +86,7 @@ export function derivedFaces(s: Scene): { faces: Face[]; parts: Part[] } {
     }
   }
   for (const p of Object.values(s.parts)) {
-    if (p.kind === "circle" && p.origin === "drawn" && !p.derived && p.plane && !cut.taken.has(p.ref)) out.push({ ...base, ref: diskFaceRef(p.ref), kind: "face", plane: p.plane, loop: [], corners: [p.center], disk: p.ref });
+    if (p.kind === "circle" && p.origin === "drawn" && !p.derived && !p.construction && p.plane && !cut.taken.has(p.ref)) out.push({ ...base, ref: diskFaceRef(p.ref), kind: "face", plane: p.plane, loop: [], corners: [p.center], disk: p.ref });
   }
   // a round edge of the body inside a drawn figure with nothing across it (a hole's mouth on the face a circle is drawn round): the figure is a ring, as it would be round a circle drawn there (`in_2088`)
   const all = [...out, ...cut.faces];

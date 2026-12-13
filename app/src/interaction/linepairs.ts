@@ -2,13 +2,14 @@
 import type { Ref } from "../shared/ref.ts";
 import type { Scene } from "../operation/scene.ts";
 import { lookup } from "../operation/scene.ts";
-import { outlineOf } from "../operation/part.ts";
+import { outlineOf, isConstruction } from "../operation/part.ts";
 import { sketchIdOf } from "../operation/ownership.ts";
 import { ringPoints } from "../math/ring.ts";
 
 export function linePairs(s: Scene, skip: ReadonlySet<Ref>): number[] { return [...linePairsBySketch(s, skip).values()].flat(); }
 /** The same pairs, in a list for each sketch they were drawn in (the key is the sketch's id; "" for what belongs to none), so one sketch can be drawn on its own way (`in_2151`). */
-export function linePairsBySketch(s: Scene, skip: ReadonlySet<Ref>): Map<string, number[]> {
+/** `which`: every line (as before), or only the ordinary ones, or only the construction geometry, which the view draws dashed (`dec_feature_construction_geometry`, `in_2704`). */
+export function linePairsBySketch(s: Scene, skip: ReadonlySet<Ref>, which: "all" | "ordinary" | "construction" = "all"): Map<string, number[]> {
   const get = lookup(s);
   const by = new Map<string, number[]>();
   for (const p of Object.values(s.parts)) {
@@ -16,6 +17,7 @@ export function linePairsBySketch(s: Scene, skip: ReadonlySet<Ref>): Map<string,
     let out = by.get(key);
     if (!out) by.set(key, (out = []));
     if (skip.has(p.ref) || p.origin === "world" || p.origin === "body") continue; // the world is drawn by ui/world.ts; the body's lines come from its mesh
+    if (which !== "all" && isConstruction(p) !== (which === "construction")) continue;
     const o = outlineOf(get, p);
     if (o.shape === "segment") out.push(...o.a, ...o.b);
     else if (o.shape === "polyline") for (let i = 0; i + 1 < o.pts.length; i++) out.push(...o.pts[i]!, ...o.pts[i + 1]!); // a drawn arc: the same black line as the others

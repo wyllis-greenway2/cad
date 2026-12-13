@@ -37,6 +37,8 @@ const ICONS: Record<string, string> = {
   selvertices: svg('<path d="M8 1.6l5.6 3.1v6.6L8 14.4l-5.6-3.1V4.7z" stroke-width=".9"/><path d="M2.4 4.7L8 7.8l5.6-3.1M8 7.8v6.6" stroke-width=".9"/><g fill="currentColor" stroke="none"><circle cx="8" cy="1.6" r="1.5"/><circle cx="13.6" cy="4.7" r="1.5"/><circle cx="13.6" cy="11.3" r="1.5"/><circle cx="8" cy="14.4" r="1.5"/><circle cx="2.4" cy="11.3" r="1.5"/><circle cx="2.4" cy="4.7" r="1.5"/><circle cx="8" cy="7.8" r="1.5"/></g>'),
   mate: svg('<rect x="1.8" y="5" width="7.2" height="6" rx="1.8"/><rect x="7" y="5" width="7.2" height="6" rx="1.8"/>'), // (two links: a mate, `in_316`)
   horizontal: svg('<path d="M2 8h12"/>'),
+  // Construction (`dec_feature_construction_geometry`, `in_2704`): a dashed line across a figure drawn in full, the line that is there for reference
+  construction: svg('<rect x="2.5" y="3.5" width="11" height="9" rx=".8" opacity=".55" stroke-width="1.2"/><path d="M1.5 14.5L14.5 1.5" stroke-dasharray="2.6 1.9"/>'),
   vertical: svg('<path d="M8 2v12"/>'),
   perpendicular: svg('<path d="M3 13V3"/><path d="M3 13h10"/><path d="M3 9h4v4"/>'),
   parallel: svg('<path d="M5 14L8.5 2"/><path d="M10 14L13.5 2"/>'),

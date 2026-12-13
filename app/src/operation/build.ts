@@ -13,6 +13,16 @@ import { live } from "./ownership.ts";
 import { formatId } from "../shared/ref.ts";
 import type { Command } from "./commands.ts";
 
+/**
+ * The same command with every line, arc, spline and circle it draws made construction geometry (`dec_feature_construction_geometry`, `in_2704`): what a drawing tool makes while its Construction switch is on, and the
+ * offset of a construction line. Corners, planes and everything that is not the drawing of a part are as they were.
+ */
+export function asConstruction(c: Command): Command {
+  if (c.type === "batch") return { ...c, commands: c.commands.map(asConstruction) };
+  if (c.type === "addPart" && c.part.origin === "drawn" && (c.part.kind === "line" || c.part.kind === "circle") && !c.part.derived) return { ...c, part: { ...c.part, construction: true } };
+  return c;
+}
+
 /** A line chain through points on a plane: corners d/e_N.p0.. and lines d/e_N.s0.. (closed adds the last line back to the first corner). Returns the command and the refs. */
 export function drawChain(s: Scene, plane: Ref, points: Vec3[], closed = false, opts: { bulges?: number[]; reuse?: boolean; /** a side that is an exact curve (`Line.exact`) instead of a chord, by its index */ exacts?: (ExactSide | null | undefined)[] } = {}): { command: Command; corners: Ref[]; lines: Ref[] } {
   const id = nextId(s, "e");

@@ -30,6 +30,7 @@ export function changeWords(scene: Scene, c: Command): string {
     case "movePart": return "that move of a point of a drawing";
     case "setRadius": return "that change of a radius";
     case "setSpline": return "that change of a curve";
+    case "setConstruction": return c.on ? "that change to construction lines" : "that change back from construction lines";
     case "setRelationValue": return "that change of a number";
     case "linkRelation": return "that tie of a dimension to a parameter";
     case "deletePart": case "deleteParts": return "that delete";

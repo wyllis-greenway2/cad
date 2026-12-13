@@ -32,7 +32,14 @@ export const setSketchInk = (colour: number | null): void => { if (colour === sk
 /** the material of the faded dashed sketches as last built */
 let fadedNow: THREE.LineDashedMaterial | null = null;
 /** The length of a dash of a measured arrow in the view as it is now: the faded sketches take it (`pen.dashed` has the dash and the gap of 0.7 of it). */
-export const setFadedDash = (dash: number): void => { if (fadedNow && dash > 0 && Math.abs(fadedNow.dashSize - dash) > dash * 1e-3) { fadedNow.dashSize = dash; fadedNow.gapSize = dash * 0.7; } };
+export const setFadedDash = (dash: number): void => {
+  if (fadedNow && dash > 0 && Math.abs(fadedNow.dashSize - dash) > dash * 1e-3) { fadedNow.dashSize = dash; fadedNow.gapSize = dash * 0.7; }
+  // the construction lines' dash goes with the view too: longer than the faded sketches', and in the ink of a drawn line, so the two dashed lines of the picture are told apart (`dec_feature_construction_geometry`)
+  const long = dash * settings.theme.sketch.constructionDash;
+  for (const m of constructionNow) if (dash > 0 && Math.abs(m.dashSize - long) > long * 1e-3) { m.dashSize = long; m.gapSize = long * 0.7; }
+};
+/** the materials of the construction lines as last built (depth tested, and seen through the bodies while a sketch is open) */
+let constructionNow: THREE.LineDashedMaterial[] = [];
 /** the sketch that is open (null: a new one, nothing drawn in it yet; undefined: no sketch is open): the other sketches are faded and dashed (`in_2151`) */
 let sketchFocusNow: string | null | undefined;
 const onPlane = (pl: Plane3, x: number, y: number, z: number): boolean => Math.abs((x - pl.at[0]) * pl.n[0] + (y - pl.at[1]) * pl.n[1] + (z - pl.at[2]) * pl.n[2]) < 5e-3;
@@ -73,25 +80,40 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   sketchApply = (on, focus) => { sketchThroughNow = on; sketchFocusNow = focus; seenSetter?.(on, focus); focusSetter?.(focus); }; // (kept outside the result: with no body there is none, and the lines still are)
   const bySketch = linePairsBySketch(s, used);
   const pairs = [...bySketch.values()].flat();
+  // construction geometry (`dec_feature_construction_geometry`, `in_2704`): drawn dashed in the ink of a line, apart from the ordinary lines; a scene with none is drawn from the one list, as before
+  const consBy = linePairsBySketch(s, used, "construction");
+  const anyCons = [...consBy.values()].some((l) => l.length > 0);
+  const plainBy = anyCons ? linePairsBySketch(s, used, "ordinary") : bySketch;
+  constructionNow = [];
   if (pairs.length) {
     // each sketch's lines are drawn in a group of their own, twice: as they are, and faded and dashed; while a sketch is open the sketches that are not it are shown the second way (`in_2151`)
     let extent = 1; for (let i = 0; i < pairs.length; i++) extent = Math.max(extent, Math.abs(pairs[i]!));
     // the dash of a measured arrow (`pen.dashed`: the note ink, dashes of `cam.distance * 0.012` with gaps of 0.7 of that), so there is one faded dashed line in the whole picture (`in_2179`); the size is set each picture (`setFadedDash`)
     const faded = new THREE.LineDashedMaterial({ color: settings.theme.sketch.note, dashSize: Math.max(0.6, extent / 16), gapSize: Math.max(0.6, extent / 16) * 0.7, depthWrite: false });
     fadedNow = faded;
-    const groups: { key: string; solid: THREE.LineSegments; dim: THREE.LineSegments }[] = [];
+    const longDash = faded.dashSize * settings.theme.sketch.constructionDash;
+    const dashedInk = (seenThrough: boolean): THREE.LineDashedMaterial => { const m = new THREE.LineDashedMaterial({ color: settings.theme.sketch.construction, dashSize: longDash, gapSize: longDash * 0.7, depthWrite: false, ...(seenThrough ? { depthTest: false } : {}) }); constructionNow.push(m); return m; };
+    const dashedGeometry = (list: readonly number[]): THREE.BufferGeometry => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(list, 3)); g.setAttribute("lineDistance", new THREE.Float32BufferAttribute(runLengths(list), 1)); return g; };
+    const consInk = anyCons ? dashedInk(false) : null;
+    const groups: { key: string; solid: THREE.LineSegments; dim: THREE.LineSegments; cons: THREE.LineSegments | null }[] = [];
     for (const [key, list] of bySketch) {
       if (!list.length) continue;
       const gg = new THREE.BufferGeometry();
       gg.setAttribute("position", new THREE.Float32BufferAttribute(list, 3));
-      const solid = new THREE.LineSegments(gg, edge);
-      const dim = new THREE.LineSegments(gg, faded);
+      const plain = plainBy.get(key) ?? [];
+      const sg0 = plain === list ? gg : new THREE.BufferGeometry();
+      if (sg0 !== gg) sg0.setAttribute("position", new THREE.Float32BufferAttribute(plain, 3));
+      const solid = new THREE.LineSegments(sg0, edge);
+      const dim = new THREE.LineSegments(gg, faded); // (a sketch that is not the open one is faded and dashed whole, its construction lines with it)
       gg.setAttribute("lineDistance", new THREE.Float32BufferAttribute(runLengths(list), 1)); // (three's own start each segment at 0: a circle is many short ones, so it would never show a gap)
       dim.visible = false;
+      const mine = consBy.get(key) ?? [];
+      const cons = consInk && mine.length ? new THREE.LineSegments(dashedGeometry(mine), consInk) : null;
       content.add(solid, dim);
-      groups.push({ key, solid, dim });
+      if (cons) content.add(cons);
+      groups.push({ key, solid, dim, cons });
     }
-    focusSetter = (focus) => { for (const q of groups) { const dimmed = focus !== undefined && q.key !== "" && q.key !== focus; q.solid.visible = !dimmed; q.dim.visible = dimmed; } };
+    focusSetter = (focus) => { for (const q of groups) { const dimmed = focus !== undefined && q.key !== "" && q.key !== focus; q.solid.visible = !dimmed; q.dim.visible = dimmed; if (q.cons) q.cons.visible = !dimmed; } };
     focusSetter(sketchFocusNow);
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pairs, 3));
@@ -101,9 +123,17 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     seen.renderOrder = 5;
     seen.frustumCulled = false; // (its lines are put in again as the sketch changes: a box worked out for the first ones would cull the rest)
     // only the open sketch's own lines are seen through (the other sketches are faded and dashed, and a solid copy of them over that would undo it, `in_2171`)
-    const setSeen = (pl: Plane3 | null, focus?: string | null) => { const mine = focus === undefined ? pairs : focus === null ? [] : bySketch.get(focus) ?? []; sg.setAttribute("position", new THREE.Float32BufferAttribute(pl ? onlyOn(mine, pl) : [], 3)); seen.visible = !!pl; };
+    // (the construction lines of the open sketch are seen through too, dashed as they are; the solid copy is of the ordinary lines only, or it would draw them in full)
+    const seenConsInk = anyCons ? dashedInk(true) : null;
+    const seenCons = seenConsInk ? new THREE.LineSegments(new THREE.BufferGeometry(), seenConsInk) : null;
+    if (seenCons) { seenCons.renderOrder = 5; seenCons.frustumCulled = false; seenCons.visible = false; content.add(seenCons); }
+    const of = (by: Map<string, number[]>, focus: string | null | undefined): number[] => (focus === undefined ? [...by.values()].flat() : focus === null ? [] : by.get(focus) ?? []);
+    const setSeen = (pl: Plane3 | null, focus?: string | null) => {
+      sg.setAttribute("position", new THREE.Float32BufferAttribute(pl ? onlyOn(of(plainBy, focus), pl) : [], 3)); seen.visible = !!pl;
+      if (seenCons) { const old = seenCons.geometry; seenCons.geometry = dashedGeometry(pl ? onlyOn(of(consBy, focus), pl) : []); old.dispose(); seenCons.visible = !!pl; }
+    };
     setSeen(sketchThroughNow, sketchFocusNow);
-    inkApply = (colour) => { (seen.material as THREE.LineBasicMaterial).color.setHex(colour ?? settings.theme.bodyEdge); }; // (the detailed display: the open sketch in the colour of its state, `dec_detailed_display`)
+    inkApply = (colour) => { (seen.material as THREE.LineBasicMaterial).color.setHex(colour ?? settings.theme.bodyEdge); seenConsInk?.color.setHex(colour ?? settings.theme.sketch.construction); }; // (the detailed display: the open sketch in the colour of its state, `dec_detailed_display`)
     inkApply(sketchInkNow);
     seenSetter = setSeen;
     content.add(seen);

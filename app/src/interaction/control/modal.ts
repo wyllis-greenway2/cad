@@ -11,6 +11,8 @@ import { actionsFor, measureAction, refusal } from "../actions.ts";
 import { alignCommand, alignBodiesCommand, alignPair, alignedAfter } from "../align.ts";
 import { ALIGN_ROWS, rowName } from "../../operation/aligntable.ts";
 import { CONSTRAINT_ENTRIES, resolveEntry } from "../constraintlist.ts";
+import { asConstruction } from "../../operation/build.ts";
+import { drawsConstruction, constructionCommand, CONSTRUCTION_WORDS } from "../construction.ts";
 import type { ToolKind, Tool } from "../tools.ts";
 import { gearFields, armTool, armModel, typeKey, lengthField, MIN_FIGURE, finish, lineNext, gearTyped, editGearTool, editPlanetaryTool, meshGearTool, gearProblem, gearFix, variantOf, canHelix, armCam, camTyped, camProblemOf, editCamTool , gearChanged } from "../tools.ts";
 import type { GearVariant } from "../tools.ts";
@@ -131,7 +133,8 @@ function acceptOffsetPlane(s: AppState, now: number): AppState {
 function beginTool(s0: AppState, kind: ToolKind, now: number, over: Ref | null = null, variant: GearVariant = "gear", cam?: CamKind, law?: CamLaw, layout?: CamLayout, model?: ModelKind): AppState {
   if (s0.tool?.kind === kind && s0.tool.model?.kind === model && (!s0.tool.plane || (s0.tool.plane === s0.sketchOn?.ref && !s0.tool.points.length && !s0.tool.made)) /* (a tool armed in an open sketch is on its plane from the start and has placed nothing yet: it is put away too, `in_2689`, after review) */ && variantOf(s0.tool.gear) === (kind === "gear" ? variant : "gear") && s0.tool.cam?.kind === cam && s0.tool.cam?.law === law && s0.tool.cam?.layout === layout) return { ...s0, tool: null }; // pressing it again puts it away
   const s = acceptOffsetPlane(s0, now);
-  const make = (): Tool => (model ? armModel(model) : cam ? armCam(cam, law, layout) : armTool(kind, variant));
+  const carried = !model && !cam && drawsConstruction(kind) && !!s0.tool?.construction; // (one drawing tool changed for another: the Construction switch stays as it was set, `dec_feature_construction_geometry`)
+  const make = (): Tool => (model ? armModel(model) : cam ? armCam(cam, law, layout) : { ...armTool(kind, variant), ...(carried ? { construction: true as const } : {}) });
   if (model && modelCutsBody(model)) { // (cut spokes / a keyed hole into the round body that is selected: its outside, its bore and its thickness are kept, `dec_hub_spoke`; with none selected the box opens and waits for a click on one)
     const sc = sceneOf(s.session), sel = selectionOf(s.session), got = sel.length ? cutFillOf(sc, sel[0]!) : (model === "keyhole" ? "click the round body to key the hole of: a gear, a disc, a cylinder or a ring" : model === "keyfit" ? "click the round shaft to cut the keyway into" : "click the round body to cut spokes into: a gear, a disc, a cylinder or a ring");
     if (typeof got === "string") return { ...s, tool: { ...make(), plane: worldRef("XY") }, op: null, menu: null, session: { ...s.session, message: got } };
@@ -205,7 +208,7 @@ export function doBegin(s: AppState, name: Extract<Intent, { type: "begin" }>["n
 
 /** Put a finished figure into the scene and hand back to normal selection with the figure selected. */
 /** The tool stays on after a figure is made, ready on the same plane for the next, until a right click or the cancel icon at the top puts it away (`in_193`). */
-const stays = (t: AppState["tool"]): AppState["tool"] => (t && t.kind !== "gear" && t.kind !== "cam" ? { ...armTool(t.kind, variantOf(t.gear)), ...(t.kind === "polygon" ? { typed: ["", t.typed[1]] as [string, string] } : {}), plane: t.plane, made: (t.made ?? 0) + 1, ...(t.reveal ? { reveal: true as const } : {}) } : null);
+const stays = (t: AppState["tool"]): AppState["tool"] => (t && t.kind !== "gear" && t.kind !== "cam" ? { ...armTool(t.kind, variantOf(t.gear)), ...(t.kind === "polygon" ? { typed: ["", t.typed[1]] as [string, string] } : {}), plane: t.plane, made: (t.made ?? 0) + 1, ...(t.reveal ? { reveal: true as const } : {}), ...(t.construction ? { construction: true as const } : {}) } : null);
 
 /** A model is made a part at a time (`dec_gear_models`): the first part now, and each next one when the kernel has answered for the one before (the page draws between, so the parts are seen going in) */
 function startBuilding(s: AppState): AppState {
@@ -297,10 +300,13 @@ export function commitFigure(s: AppState, fin: ReturnType<typeof finish>, clicke
     return why ? { ...s, session: { ...s.session, message: why } } : s.tool && ["rect", "circle", "line", "polygon"].includes(s.tool.kind) ? { ...s, session: { ...s.session, message: "nothing is made: a size is above 0 (a rectangle needs a width and a height, a circle a radius, a line a length); type one or click the second point" } } : s; // (said, not silent, `sketch-invalid-number-silent`)
   }
   if (s.tool?.kind === "model") return startBuilding(s);
-  let next = run(s.session, fin.command);
+  const construction = !!s.tool?.construction && drawsConstruction(s.tool.kind); // (the tool's Construction switch is on: the figure is made of construction lines, `dec_feature_construction_geometry`)
+  let next = run(s.session, construction ? asConstruction(fin.command) : fin.command);
   if (next.message) return { ...s, session: next };
   if (s.tool && !s.tool.cam && !s.tool.gear) for (const r of typedLocks(sceneOf(s.session), sceneOf(next), s.tool)) { const locked = run(next, { type: "addRelation", relation: { ...r, id: nextId(sceneOf(next), "r") } }); if (!locked.message) next = locked; } // (the numbers typed stay: a drag of the figure afterwards keeps them)
-  const sel = fin.select.filter((r) => r in sceneOf(next).parts);
+  const sel0 = fin.select.filter((r) => r in sceneOf(next).parts);
+  // (a rectangle or a circle of construction lines is no closed figure, so the face the tool would select is not there: its lines are selected, so that what was just drawn is seen as selected, as any figure is)
+  const sel = construction && !sel0.length ? Object.values(sceneOf(next).parts).filter((p) => !(p.ref in sceneOf(s.session).parts) && p.origin === "drawn" && (p.kind === "line" || p.kind === "circle") && !p.derived).map((p) => p.ref) : sel0;
   if ((s.tool?.kind === "gear" && !s.tool.cam) || s.tool?.kind === "cam") return { ...s, session: { ...next, click: { ...next.click, selection: sel } }, tool: stayOpen(s.tool, sceneOf(s.session), sceneOf(next)), resume: null, spread: null }; // (a gear that is made keeps its box open, as the Edit tool of that gear: Update changes it, Done lets go, `in_1259`)
   // a circle drawn about another circle's centre is concentric with it
   const circle = fin.select[0]?.startsWith("d/disk@") ? (`d/${fin.select[0].slice(7)}` as Ref) : null;
@@ -1053,6 +1059,17 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     if (!back) return { ...closed, session: { ...s.session, message: "that mate is true, or its faces are not found" } };
     const next = run(s.session, back.command);
     return { ...closed, session: next.message ? next : { ...next, message: "the mate was put back" } };
+  }
+  if (id === "construction:toggle") { // Construction (`dec_feature_construction_geometry`, `in_2704`): the switch of the drawing tool that is on, else what is selected made construction or ordinary again
+    if (s.tool && drawsConstruction(s.tool.kind)) {
+      const { construction: was, ...rest } = s.tool;
+      return { ...closed, tool: was ? rest : { ...rest, construction: true }, session: { ...s.session, message: was ? "Construction is off: ordinary lines are drawn" : "Construction is on: what is drawn now is dashed, for reference, and is never part of a profile" } };
+    }
+    if (s.tool || s.op || s.repeat) return closed; // (another tool or an operation is open: it is not a time to change lines)
+    const made = constructionCommand(sceneOf(s.session), selectionOf(s.session));
+    if (!made) return { ...closed, session: { ...s.session, message: CONSTRUCTION_WORDS.nothing } };
+    const next = run(s.session, made.command);
+    return next.message ? { ...closed, session: next } : { ...closed, session: { ...next, click: { ...next.click, selection: made.refs.filter((r) => r in sceneOf(next).parts) } } }; // (the lines stay selected: a closed figure made construction has no face to stay selected)
   }
   if (id === "view:cuts") return { ...closed, showCuts: !s.showCuts }; // (View: the tools of the cuts as ghost bodies, `dec_cut_tools`)
   if (id.startsWith("cut:both:")) { // a cut goes through both ways from its plane, or one way again (`dec_cut_tools`, `in_1348`)
