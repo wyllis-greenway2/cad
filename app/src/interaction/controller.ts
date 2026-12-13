@@ -27,7 +27,7 @@ import { solveContact } from "./contact.ts";
 import { doStepGo, doStepEdit, doStepInsert, doStepSet, doStepLink, doParamSet, doParamRemove } from "./control/history.ts";
 import { sketchLabel } from "./panels.ts";
 import { turnToPlane } from "./control/section.ts";
-import { formulaTyping, formulaValue, numberTyping, doStepPencil, doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
+import { formulaTyping, formulaValue, numberTyping, doStepPencil, doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doStepMove, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
 import { bodiesOfSelection } from "./objects.ts";
 import { dropRedo, goToCursor, hoverOn, run, scene as sceneOf, selection as selectionOf } from "./session.ts";
 import { stepOption, activateOption, similarOf } from "./options.ts";
@@ -211,7 +211,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   if (next.resume && !RESUMING.has(i.type)) next = { ...next, resume: null }; // only a click, or moving the view, keeps "sketching goes on" waiting for a vertex
   // the hidden sketch of a plane is shown while a tool begun on the edge of a body sketches in it (`in_211`)
   // a row of the list that is chosen shows what it is about while it is chosen, without its eye being changed (`in_2007`): a sketch looked at this way, and the step that is chosen, go when something else is selected
-  if ((next.peekSketch || next.stepSel) && i.type !== "panelRow" && i.type !== "stepEdit" && !(i.type === "runAction" && i.id === "step:suppress") /* (the key that suppresses the chosen step leaves it chosen, to be pressed again, `dec_feature_history_rows`) */ && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, peekSketch: null, stepSel: null };
+  if ((next.peekSketch || next.stepSel) && i.type !== "panelRow" && i.type !== "stepEdit" && i.type !== "stepMove" && !(i.type === "runAction" && i.id === "step:suppress") /* (the key that suppresses the chosen step leaves it chosen, to be pressed again, `dec_feature_history_rows`) */ && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, peekSketch: null, stepSel: null };
   const seen = next.showSketch ?? next.peekSketch;
   const shownStep = seen ? next.session.history.scene.steps.find((x) => x.id === seen) : undefined;
   const shownPlane = shownStep ? (next.session.history.scene.parts[figureRefs(shownStep)[0] ?? ""] as { plane?: Ref | null } | undefined)?.plane ?? null : null; // (the plane the extrusion's sketch is on, now: it may have been carried with the body)
@@ -463,6 +463,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "stepGo": return doStepGo(s, i.id, i.before, i.start);
     case "stepEdit": return doStepPencil(i.list && i.id !== null ? { ...s, panel: "history" } : s, i.id, env.now);
     case "stepInsert": return doStepInsert(s);
+    case "stepMove": return doStepMove(s, i.id, i.before);
     case "stepSet": return doStepSet(s, i.id, i.key, i.value);
     case "stepLink": return doStepLink(s, i.id, i.key, i.expr);
     case "paramSet": return doParamSet(s, i.name, i.expr);

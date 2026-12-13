@@ -44,6 +44,9 @@ export const settings = {
     longPressMs: 450, touchSlopPx: 10, drawTouchSlopPx: 22, // touch: a press this long without moving is a right click; a finger must move this far to drag
     multiTapPx: 28, multiTapMs: 550, // taps this close in space and time count as a double or triple tap (`in_078`)
     multiClickPx: 6, multiClickMs: 400, // clicks this close count as a double or triple click (`in_070`)
+    // a row of the History list dragged to another place (`dec_feature_history_rows`, `in_2705`): a press that moves this far is a drag, less is still a click (a finger holds still for `longPressMs` first, within `touchSlopPx`);
+    // held within `rowDragEdgePx` of the top or the bottom of the list, the list scrolls on by `rowDragScrollPx` every `rowDragScrollMs`
+    rowDragPx: 5, rowDragEdgePx: 24, rowDragScrollPx: 12, rowDragScrollMs: 50,
     flyEaseSec: 0.15, // game mode: how long the keys take to bring the view up to speed and to rest (`in_302`)
     flyLookSec: 0.06, // and how long the pointer's movement is let out over, so the turning is smooth
     flyLookScale: 0.25, // game mode: how much of the mouse's movement turns the view (`in_304`: less sensitive; `in_386`: less again)

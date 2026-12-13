@@ -83,6 +83,7 @@ import { createChip } from "./ui/chip.ts";
 import { createWorldOrb } from "./ui/worldorb.ts";
 import { createHardMarks } from "./ui/hardmarks.ts";
 import { createPanel } from "./ui/panel.ts";
+import { movePlan, REORDER_WORDS } from "./interaction/reorder.ts";
 import { slot, rightSlot } from "./ui/slot.ts";
 import { hiddenBodyUnder } from "./ui/bodychips.ts";
 import { createControls } from "./ui/controls.ts";
@@ -150,6 +151,9 @@ const panel = createPanel(document.body, {
   row: (id, act, add) => dispatch({ type: "panelRow", id, act, ...(add ? { add: true } : {}) }),
   action: (id) => dispatch({ type: "panelAction", id }),
   insert: () => dispatch({ type: "stepInsert" }),
+  // a step's row dragged to another place in the History list (`dec_feature_history_rows`, `in_2705`): while it is held the list asks whether it may be let go there; let go, it is moved, or why not is said
+  move: (id, before) => dispatch({ type: "stepMove", id, before }),
+  moveAsk: (id, before) => { if (state.tool || state.repeat || state.stepEdit) return { why: REORDER_WORDS.busy, ids: [id], same: false }; const p = movePlan(state.session.history.scene, id, before); return p.ok ? { why: null, ids: p.ids, same: p.same } : { why: p.why, ids: [id], same: false }; },
   tab: (id) => { if (state.panel !== id) dispatch({ type: "panel", name: id as "history" | "bodies" | "sketches" }); }, // (the three buttons of the History list, `in_1988`)
   go: (id, before) => dispatch({ type: "stepGo", id, ...(before === "start" ? { start: true } : before ? { before: true } : {}) }),
   edit: (id) => dispatch({ type: "stepEdit", id }),

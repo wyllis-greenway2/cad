@@ -123,6 +123,8 @@ export type Intent =
   | { type: "learnHold" }
   | { type: "stepEdit"; id: string | null; /** the History list is opened with it: the step is opened from outside the list (the offer on a selected face, `dec_feature_face_to_step`), and a step whose numbers are boxes of its row has nowhere else to show them */ list?: true }
   | { type: "stepInsert" }
+  /** a step's row of the History list dragged to another place (`dec_feature_history_rows`, `in_2705`): it, or the steps of the gear, cam or planetary set it belongs to, is put before the step `before`, or at the end when that is null */
+  | { type: "stepMove"; id: string; before: string | null }
   | { type: "stepSet"; id: string; key: string; value: number }
   | { type: "stepLink"; id: string; key: string; expr: string }
   | { type: "paramSet"; name: string; expr: string }

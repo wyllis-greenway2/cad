@@ -22,6 +22,11 @@ export const COARSE = typeof matchMedia === "function" && matchMedia("(pointer: 
 export const ROW_ICONS = { places: 4, width: COARSE ? 26 : 23, height: 26 } as const;
 /** How a suppressed step's name is drawn: struck through and dimmed, so it reads as there and switched off. */
 export const SUPPRESSED_LOOK = { decoration: "line-through", opacity: ".5" } as const;
+/**
+ * A row of the History list while it is dragged to another place (`dec_feature_history_rows`, `in_2705`): the rows that move are dimmed where they stand; a line across the list shows where they will land,
+ * `line` px thick, in the selection's colour, or in the colour of a refusal when they may not land there, with why in a small note `noteGap` px under it.
+ */
+export const ROW_DRAG = { opacity: ".4", line: 3, noteGap: 5, notePad: "3px 7px" } as const;
 export const TOUCH_MIN = 44;
 /** The dark pill that holds a label and its choices. */
 export const PILL = `position:fixed;z-index:${LAYER.control};display:none;align-items:center;gap:${SPACE.row};height:${COARSE ? TOUCH_MIN : 36}px;padding:0 12px;border-radius:${halfOf(COARSE ? TOUCH_MIN : 36)};background:${C.pill};color:${C.onDark};font:${fontOf("body")};white-space:nowrap;user-select:none;-webkit-user-select:none;touch-action:manipulation`;

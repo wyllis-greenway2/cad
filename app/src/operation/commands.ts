@@ -55,6 +55,8 @@ export type Command =
   | { type: "removeStep"; id: string }
   /** a step suppressed, or unsuppressed (`dec_feature_history_rows`, `in_2704`): it stays in the list and the model is made without it, or with it again */
   | { type: "suppressStep"; id: string; on: boolean }
+  /** steps put at another place in the list of steps (`dec_feature_history_rows`, `in_2705`: a History row dragged): the steps named, in the order they have, come to stand before the step `before`, or at the end when it is null. One step, or the steps a gear, a cam or a planetary set is made of */
+  | { type: "moveSteps"; ids: string[]; before: string | null }
   /** change numbers of a step that is already in the history (pulling a face the body has changes the step that made it: `in_173`) */
   | { type: "setStepParams"; id: string; params: Record<string, number | string>; /** the numbers given are all of the step's (a step opened again as it was made: what it no longer has is gone, `in_2139`) */ replace?: true }
   /** Move or turn a drawn figure in space like an object (`in_135`): its corners (and circles, lines) with the plane they lie on. `turns` are about the world axes through `pivot`, in order, then `translate`.
@@ -125,6 +127,22 @@ export type Command =
   /** the whole model stretched by a factor along each world axis about a point (`dec_scale_axes`): the drawing and the distances of the steps, so the extrusions stay exact */
   | { type: "stretch"; factors: Vec3; pivot: Vec3; /** only this body of several (its name), or only these drawn parts (`in_390`) */ body?: string; parts?: Ref[] }
   | { type: "batch"; commands: Command[] };
+
+/**
+ * The list of steps with the steps `ids` taken out and put back together, in the order they had, before the step `before` (at the end when it is null): what `moveSteps` does (`dec_feature_history_rows`,
+ * `in_2705`). The words of a refusal when a step named is not there, or `before` is one of the steps moved (they cannot stand before themselves).
+ */
+export function movedSteps(steps: readonly Step[], ids: readonly string[], before: string | null): Step[] | string {
+  const moved = new Set(ids);
+  const missing = ids.find((id) => !steps.some((x) => x.id === id));
+  if (missing !== undefined) return `step ${missing} does not exist`;
+  if (!moved.size) return "no step to move";
+  if (before !== null && moved.has(before)) return `step ${before} cannot be put before itself`;
+  const block = steps.filter((x) => moved.has(x.id)), rest = steps.filter((x) => !moved.has(x.id));
+  const at = before === null ? rest.length : rest.findIndex((x) => x.id === before);
+  if (at < 0) return `step ${before} does not exist`;
+  return [...rest.slice(0, at), ...block, ...rest.slice(at)];
+}
 
 /** The longest a material's name may be. */
 export const MATERIAL_MAX = 60;
@@ -395,6 +413,13 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       if (!st) return err(`step ${c.id} does not exist`);
       if (isSuppressed(st) === c.on) return ok(s);
       return ok({ ...s, steps: s.steps.map((x) => { if (x.id !== c.id) return x; const { suppressed: _s, ...rest } = x; return c.on ? { ...rest, suppressed: true as const } : rest; }) });
+    }
+    case "moveSteps": {
+      // (only the order of the list changes: every step keeps its id, its numbers and its marks. Whether the new order can be made is not judged here: the History list refuses a move that puts a step before
+      // what it needs before it is made, `interaction/reorder.ts`, and a file that holds a move is read as it was written)
+      const order = movedSteps(s.steps, c.ids, c.before);
+      if (typeof order === "string") return err(order);
+      return ok(order.every((x, i) => x === s.steps[i]) ? s : { ...s, steps: order });
     }
     case "group": {
       const r = addGroup(s, c.id, c.items);

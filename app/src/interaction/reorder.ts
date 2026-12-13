@@ -1,0 +1,190 @@
+// Moving a step to another place in the History list (`dec_feature_history_rows`, `in_2705`: "ordinary drag for reorder"): which steps a dragged row takes with it, where they may be put, why not when they
+// may not, the command that does it and what is said. One answer for the row while it is dragged (the line and the reason under it) and for the drop. Pure: the scene in, facts and a command out.
+//
+// Where the order lives: in the scene's list of steps (`Scene.steps`), which is what the graph for the kernel is built from, top to bottom (`compiler/graph.ts`), and what the History list shows. A move is one
+// command (`moveSteps`) added to the list of commands like any other, so one undo takes it back, redo does it again, and it is saved with the file as every command is. The commands themselves are not put in
+// another order: the list of commands is what was done, and a move is a thing that was done.
+//
+// What a move may not do is judged here, before it is made, from what the model itself writes down:
+//  - a step that works on a body by its name (`params.body`, a ref `b/x_<step>...`) needs the step that made the body;
+//  - a step made from a sketch on a face of a body needs the step that made that face (the face's lasting name, `<op>:<role>`, begins with the step's own, `dec_stable_reference_mechanism`) or that body;
+//  - a step that names a face or an edge by its lasting name (a pull's `fname`, a fillet's or chamfer's `enames`) needs the steps those names begin with: "the step it edits";
+//  - a step that only works on what is there (a cut, a fillet, a pull, a move, a repeat...) needs some step before it that makes a body.
+// A sketch is not a step and has no place of its own in the order (its row stands before the first step made from it, wherever that step goes), so a step cannot be put before its sketch.
+// What cannot be told from the model's own records is not refused: a later step that then cannot be made is kept, red, with why, as after any change (`dec_history_navigation`, `dec_insert_step`).
+import type { Ref } from "../shared/ref.ts";
+import type { Scene, Step } from "../operation/scene.ts";
+import { figureRefs, usesFigures, isSuppressed } from "../operation/scene.ts";
+import type { Command } from "../operation/commands.ts";
+import { movedSteps } from "../operation/commands.ts";
+import { bodiesOfSelection } from "./objects.ts";
+import { stepLabel, stepOfBody } from "./panels.ts";
+
+/** The words of a dragged row and of the messages, in one place. */
+export const REORDER_WORDS = {
+  row: "Drag to move this step to another place in the list",
+  rowTouch: "Press and hold, then drag, to move this step to another place in the list",
+  notAtEnd: "go to the last step first: a step is moved in the whole list, not at an earlier step",
+  busy: "finish or close what is open first, then move the step",
+  apart: "the steps of this gear, cam or planetary set do not stand together in the list, so they cannot be moved as one",
+  inside: "the steps of a gear, a cam or a planetary set stay together: put it before or after them",
+  nothing: "there is no such step to move",
+} as const;
+
+/** Why one step needs another to come before it. */
+type Need = "body" | "sketch" | "part";
+const NEED_WORDS: Record<Need, { it: string; that: string }> = {
+  body: { it: "it works on the body that step makes", that: "that step works on the body this one makes" },
+  sketch: { it: "its sketch is on a face that step makes", that: "that step's sketch is on a face this one makes" },
+  part: { it: "it works on a face or an edge that step makes", that: "that step works on a face or an edge this one makes" },
+};
+
+const nameOf = (scene: Scene, st: Step): string => scene.names?.[st.id] ?? stepLabel(st);
+
+/**
+ * What a step is one of, when it is one of several that are made and remade together: the gear or the cam it belongs to (`params.gear`), or the planetary set that gear is one of, or whose carrier or housing
+ * the step makes (`params.planetary`). Null for a step that stands by itself.
+ */
+export function groupOf(scene: Scene, st: Step): string | null {
+  if (typeof st.params.planetary === "string") return `q:${st.params.planetary}`;
+  const gear = typeof st.params.gear === "string" ? st.params.gear : null;
+  if (gear === null) return null;
+  const set = scene.planetaries?.find((p) => p.sunId === gear || p.ringId === gear || p.planetIds.includes(gear));
+  return set ? `q:${set.id}` : `g:${gear}`;
+}
+
+/**
+ * The steps that move when the row of step `id` is dragged: the step itself, or all the steps of the gear, cam or planetary set it is one of, in the order of the list. A set whose steps do not stand together
+ * in the list (something was put between them) is not moved at all, and why is said (`in_2705` task: "as their group or not at all").
+ */
+export function moveBlock(scene: Scene, id: string): { ok: true; ids: string[] } | { ok: false; why: string } {
+  const st = scene.steps.find((x) => x.id === id);
+  if (!st) return { ok: false, why: REORDER_WORDS.nothing };
+  const g = groupOf(scene, st);
+  if (g === null) return { ok: true, ids: [id] };
+  const at = scene.steps.flatMap((x, i) => (groupOf(scene, x) === g ? [i] : []));
+  if (at[at.length - 1]! - at[0]! + 1 !== at.length) return { ok: false, why: REORDER_WORDS.apart };
+  return { ok: true, ids: at.map((i) => scene.steps[i]!.id) };
+}
+
+const memo = new WeakMap<Scene, Map<string, Map<string, Need>>>();
+/** The step ids named in a text as the kernel names what a step makes: `x_<step>` (a body `x_s_003`, `x_s_003.2`; a face `x_s_003:end`; an edge `x_s_003:end|x_s_004:side:d/e_7`). */
+function stepsNamed(text: string, ids: ReadonlySet<string>): string[] {
+  const out: string[] = [];
+  for (const m of text.matchAll(/(?:^|[^A-Za-z0-9_])x_([A-Za-z0-9_]+)/g)) {
+    let id = m[1]!;
+    while (!ids.has(id) && id.includes("_")) id = id.slice(0, id.lastIndexOf("_")); // (a name with more after the step's own, joined by `_`)
+    if (ids.has(id)) out.push(id);
+  }
+  return out;
+}
+/**
+ * For each step, the steps it needs before it and why (see the top of the file), read from the scene as it is. A step that names one more than one way is said by the first of: its body, its sketch's face,
+ * a face or an edge.
+ */
+export function needsOf(scene: Scene): Map<string, Map<string, Need>> {
+  const had = memo.get(scene);
+  if (had) return had;
+  const ids = new Set(scene.steps.map((x) => x.id));
+  const out = new Map<string, Map<string, Need>>();
+  for (const st of scene.steps) {
+    const mine = new Map<string, Need>();
+    const add = (id: string | null, why: Need): void => { if (id !== null && id !== st.id && ids.has(id) && !mine.has(id)) mine.set(id, why); };
+    // its body: the one its numbers name, the bodies among its parts, and the body a part of it is on
+    if (typeof st.params.body === "string") for (const id of stepsNamed(st.params.body, ids)) add(id, "body");
+    for (const r of st.parts) if (r.startsWith("b/")) for (const id of stepsNamed(r.split("/")[1] ?? "", ids)) add(id, "body");
+    for (const b of bodiesOfSelection(scene, st.parts)) { const body = scene.parts[b]; if (body?.kind === "body" && typeof body.id === "string") add(stepOfBody(body.id), "body"); }
+    // its sketch: the plane what it is made from is drawn on, when that is a face of a body (the face's lasting name, the body's name), through the planes that plane was made from
+    const drawnOn = new Set<Ref>();
+    for (const r of usesFigures(st) ? figureRefs(st) : st.parts) { const p = scene.parts[r]; if (p && p.origin === "drawn" && p.plane) drawnOn.add(p.plane); }
+    for (const first of drawnOn) {
+      let ref: Ref | undefined = first;
+      for (let n = 0; ref && n < 8; n++) {
+        const pl: Scene["parts"][string] | undefined = scene.parts[ref];
+        if (pl?.kind !== "plane" || pl.origin !== "drawn") break;
+        for (const id of stepsNamed(`${pl.face ?? ""} ${pl.body ?? ""}`, ids)) add(id, "sketch");
+        ref = pl.from;
+      }
+    }
+    // the step it edits: every other name of a step's making in its numbers (a pull's face, a fillet's edges) and its parts
+    for (const id of stepsNamed(`${JSON.stringify(st.params)} ${st.parts.join(" ")}`, ids)) add(id, "part");
+    out.set(st.id, mine);
+  }
+  memo.set(scene, out);
+  return out;
+}
+
+/** A step that makes a body where there is none: an extrusion, a revolve, a loft or a sweep that is not a cut, and a file brought in. A suppressed one makes nothing. */
+const makesBody = (st: Step): boolean => !isSuppressed(st) && (st.type === "import" || st.type === "importMesh" || (usesFigures(st) && st.params.mode !== "cut"));
+/** A step that only works on what is there: it needs a body before it. */
+const worksOnBody = (st: Step): boolean => !isSuppressed(st) && st.type !== "import" && st.type !== "importMesh" && !(usesFigures(st) && st.params.mode !== "cut");
+/** The first step of an order that works on a body with no step before it that makes one, or null. */
+const firstWithoutBody = (order: readonly Step[]): Step | null => {
+  for (const st of order) { if (makesBody(st)) return null; if (worksOnBody(st)) return st; }
+  return null;
+};
+
+export type MovePlan =
+  /** the steps `ids` are put before `before` (null: at the end); `same`: they stand there already, nothing is to be done */
+  | { ok: true; ids: string[]; before: string | null; same: boolean }
+  | { ok: false; why: string };
+
+/**
+ * A row dragged to a place: the step `id` (with the steps of its gear, cam or planetary set) put before the step `before`, or at the end of the list (null). Whether that may be done, and why not when it
+ * may not, in the words shown under the line while the row is still held.
+ */
+export function movePlan(scene: Scene, id: string, before: string | null): MovePlan {
+  const block = moveBlock(scene, id);
+  if (!block.ok) return block;
+  const ids = block.ids, moved = new Set(ids);
+  if (before !== null && moved.has(before)) return { ok: true, ids, before, same: true }; // (let go on itself)
+  if (before !== null && !scene.steps.some((x) => x.id === before)) return { ok: false, why: REORDER_WORDS.nothing };
+  const order = movedSteps(scene.steps, ids, before);
+  if (typeof order === "string") return { ok: false, why: order };
+  if (order.every((x, i) => x === scene.steps[i])) return { ok: true, ids, before, same: true };
+  // not into the middle of another gear's, cam's or set's steps
+  if (before !== null) {
+    const at = order.findIndex((x) => x.id === before), g = groupOf(scene, order[at]!);
+    const above = order[at - ids.length - 1];
+    if (g !== null && above && groupOf(scene, above) === g) return { ok: false, why: REORDER_WORDS.inside };
+  }
+  const needs = needsOf(scene);
+  const was = scene.steps.findIndex((x) => x.id === ids[0]), now = order.findIndex((x) => x.id === ids[0]);
+  const mine = scene.steps.filter((x) => moved.has(x.id));
+  if (now < was) {
+    // moved up: the steps it went over now come after it. The nearest of those it needs is named
+    const over = order.slice(now + ids.length, was + ids.length);
+    for (let i = over.length - 1; i >= 0; i--) for (const st of mine) {
+      const why = needs.get(st.id)?.get(over[i]!.id);
+      if (why) return { ok: false, why: `${nameOf(scene, st)} cannot go before ${nameOf(scene, over[i]!)}: ${NEED_WORDS[why].it}` };
+    }
+  } else {
+    // moved down: the steps it went over now come before it. The nearest of those that need it is named
+    const over = order.slice(was, now);
+    for (const other of over) for (const st of mine) {
+      const why = needs.get(other.id)?.get(st.id);
+      if (why) return { ok: false, why: `${nameOf(scene, st)} cannot go after ${nameOf(scene, other)}: ${NEED_WORDS[why].that}` };
+    }
+  }
+  // a step that works on a body is not left with none before it (one that had none before the move is not this move's doing)
+  const bare = firstWithoutBody(order);
+  if (bare && firstWithoutBody(scene.steps) !== bare) return { ok: false, why: `${nameOf(scene, bare)} needs a body before it: there would be none for it to work on` };
+  return { ok: true, ids, before, same: false };
+}
+
+/** Why the row of step `id` may not be let go before `before` (null: at the end), or null when it may: what the line under the pointer says while the row is dragged. */
+export const moveRefusal = (scene: Scene, id: string, before: string | null): string | null => { const p = movePlan(scene, id, before); return p.ok ? null : p.why; };
+
+/** The command that moves a dragged row, or why not; `same` when the row was let go where it stood and there is nothing to do. */
+export function moveCommand(scene: Scene, id: string, before: string | null): { ok: true; command: Command | null; ids: string[] } | { ok: false; why: string } {
+  const p = movePlan(scene, id, before);
+  if (!p.ok) return p;
+  return { ok: true, ids: p.ids, command: p.same ? null : { type: "moveSteps", ids: p.ids, before: p.before } };
+}
+
+/** What is said when a step was moved: what moved (a set by how many steps it is) and where it stands now. `scene` is the scene before the move. */
+export function moveSaid(scene: Scene, id: string, ids: readonly string[], before: string | null): string {
+  const st = scene.steps.find((x) => x.id === id), other = before === null ? undefined : scene.steps.find((x) => x.id === before);
+  const what = ids.length > 1 ? `${ids.length} steps that are made together` : st ? nameOf(scene, st) : "The step";
+  return `${what} moved ${other ? `before ${nameOf(scene, other)}` : "to the end of the list"}: the steps after ${ids.length > 1 ? "them" : "it"} are made again`;
+}

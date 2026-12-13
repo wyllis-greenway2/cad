@@ -24,7 +24,7 @@ export const OP_RULE: Record<Intent["type"], Rule> = {
   stepGo: "own", // (going to a step puts the operation away itself; what it made stays)
   // everything else
   panel: "outside", panelRow: "outside", panelAction: "outside", showHidden: "outside",
-  stepEdit: "outside", stepInsert: "outside", stepSet: "outside", stepLink: "outside", paramSet: "outside", paramRemove: "outside", rename: "outside",
+  stepEdit: "outside", stepInsert: "outside", stepMove: "outside", stepSet: "outside", stepLink: "outside", paramSet: "outside", paramRemove: "outside", rename: "outside",
   group: "outside", ungroup: "outside", save: "outside", open: "outside",
 };
 

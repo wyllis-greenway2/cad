@@ -15,6 +15,7 @@ import { CONSTRAINT_ENTRIES, resolveEntry } from "../constraintlist.ts";
 import { asConstruction } from "../../operation/build.ts";
 import { drawsConstruction, constructionCommand, CONSTRUCTION_WORDS } from "../construction.ts";
 import { suppressCommand, SUPPRESS_WORDS } from "../suppress.ts";
+import { moveCommand, moveSaid, REORDER_WORDS } from "../reorder.ts";
 import type { ToolKind, Tool } from "../tools.ts";
 import { gearFields, armTool, armModel, typeKey, lengthField, MIN_FIGURE, finish, lineNext, gearTyped, editGearTool, editPlanetaryTool, meshGearTool, gearProblem, gearFix, variantOf, canHelix, armCam, camTyped, camProblemOf, editCamTool , gearChanged } from "../tools.ts";
 import type { GearVariant } from "../tools.ts";
@@ -1517,6 +1518,28 @@ export function doSuppress(s: AppState, id: string): AppState {
   // what is said, and what flashes (`suppressTold`): the count of later steps, and whatever the change left hanging (a mate, a constraint, a sketch on a face), which `run` said or would have said
   const told = suppressTold(standingOf(s.session), next, { id, name, on: made.on });
   return withSession({ ...s, deleteAsk: null, stepSel: id, peekSketch: null }, { ...told, click: { ...told.click, selection: made.on ? [] : told.click.selection.filter((r) => r in sceneOf(told).parts) } });
+}
+
+/**
+ * A step's row dragged to another place in the History list (`dec_feature_history_rows`, `in_2705`: "ordinary drag for reorder"): the step, or the steps of the gear, cam or planetary set it is one of, is put
+ * before the step `before` (at the end when that is null) by one command, so one undo takes it back. A move that would put a step before what it needs is refused in words and nothing is made
+ * (`reorder.ts`; the row said the same while it was held). A later step that cannot be made in the new order is kept and marked, and that is said, as after any change (`run`). The step stays chosen in the
+ * list. Only at the last step of the history, and not while an operation, a tool, a repeat or a step's numbers are open: the model they work on would change under them.
+ */
+export function doStepMove(s: AppState, id: string, before: string | null): AppState {
+  const sc = sceneOf(s.session), h = s.session.history;
+  if (!sc.steps.some((x) => x.id === id)) return s;
+  const say = (message: string): AppState => ({ ...s, session: { ...s.session, message } });
+  if (h.cursor < h.commands.length) return say(REORDER_WORDS.notAtEnd);
+  if (s.op || s.tool || s.repeat || s.stepEdit) return say(REORDER_WORDS.busy);
+  const made = moveCommand(sc, id, before);
+  if (!made.ok) return say(made.why);
+  if (!made.command) return s; // (let go where it stood)
+  const next = run(s.session, made.command);
+  if (sceneOf(next).steps.map((x) => x.id).join("|") === sc.steps.map((x) => x.id).join("|")) return withSession(s, next); // (refused: what `run` said is said)
+  // what the change itself said (a later step that cannot be made any more, a mate no longer true, a sketch whose face is gone) is said after where the step went, never dropped
+  const said = moveSaid(sc, id, made.ids, before);
+  return withSession({ ...s, deleteAsk: null, stepSel: id, peekSketch: null }, { ...next, message: next.message ? `${said}. Also: ${next.message}` : said, click: { ...next.click, selection: next.click.selection.filter((r) => r in sceneOf(next).parts) } });
 }
 
 /**

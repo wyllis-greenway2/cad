@@ -348,7 +348,7 @@ export function suppressTold(before: Standing, out: Session, what: { id: string;
 }
 /** What is said when a change leaves a round or a chamfer with nothing to be made on (`in_2050`): it is left out, the change stays; null when none is newly so. */
 /** The commands that change the numbers of steps that are already made: what they do to the steps after is said when the answer comes. */
-const EDITS = new Set<string>(["setStepParams", "linkParam", "setParameter", "removeParameter"]);
+const EDITS = new Set<string>(["setStepParams", "linkParam", "setParameter", "removeParameter", "moveSteps" /* (a step moved in the list makes no step either, and the steps after it are made again, `dec_feature_history_rows`, `in_2705`) */]);
 function leftOutSaid(before: Record<string, string> | undefined, now: Record<string, string> | undefined): string | null {
   const ids = Object.keys(now ?? {}).filter((id) => !(id in (before ?? {})));
   if (!ids.length) return null;

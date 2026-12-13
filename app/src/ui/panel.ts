@@ -1,12 +1,16 @@
 // The list card opened from the ⋯ menu (`in_132`): the bodies with their names, or the history of steps. It displays what the interaction layer says and reports which row was chosen.
 import { iconSvg } from "./icons.ts";
 import { slot, slotHeader, SLOT } from "./slot.ts";
-import { COARSE, windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, ROW_ICONS, SUPPRESSED_LOOK, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
+import { COARSE, windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, ROW_ICONS, ROW_DRAG, SUPPRESSED_LOOK, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
 import { SUPPRESS_WORDS } from "../interaction/suppress.ts";
-import { C, V, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, halfOf, lineOf } from "../shared/style.ts";
+import { REORDER_WORDS } from "../interaction/reorder.ts";
+import { settings } from "../shared/settings.ts";
+import { C, V, LAYER, RADIUS, SHADOW, SPACE, TEXT_SIZE, WEIGHT, fontOf, halfOf, lineOf } from "../shared/style.ts";
 
-export interface PanelData { kind: string; title: string; rows: { /** a suppressed step (`dec_feature_history_rows`): its name is dimmed and struck through */ suppressed?: boolean; /** the row has the suppress icon */ suppress?: boolean; /** a step's row: it made the one face or edge selected in the view (`dec_feature_face_to_step`): lit with a mark on its left, and brought into view */ made?: boolean; /** its thing was just changed: it flashes once */ flash?: boolean; /** a step that is also the one body it made (`in_2029`): the body */ body?: string; pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; error?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
-export interface PanelHandlers { row(id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress", /** with Shift, Ctrl or Cmd: add to the selection */ add?: boolean): void; action(id: string): void; go(id: string, /** to just before the step is made; or to the very beginning */ before?: boolean | "start"): void; tab(id: string): void; insert(): void; edit(id: string): void; set(id: string, key: string, value: number): void; link(id: string, key: string, expr: string): void; param(name: string, expr: string): void; rename(id: string, name: string): void; unparam(name: string): void; undo(): void; redo(): void; close(): void }
+export interface PanelData { kind: string; title: string; rows: { /** a step's row that can be dragged to another place in the list (`dec_feature_history_rows`, `in_2705`) */ move?: boolean; /** a suppressed step (`dec_feature_history_rows`): its name is dimmed and struck through */ suppressed?: boolean; /** the row has the suppress icon */ suppress?: boolean; /** a step's row: it made the one face or edge selected in the view (`dec_feature_face_to_step`): lit with a mark on its left, and brought into view */ made?: boolean; /** its thing was just changed: it flashes once */ flash?: boolean; /** a step that is also the one body it made (`in_2029`): the body */ body?: string; pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; error?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
+export interface PanelHandlers { row(id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress", /** with Shift, Ctrl or Cmd: add to the selection */ add?: boolean): void; action(id: string): void; go(id: string, /** to just before the step is made; or to the very beginning */ before?: boolean | "start"): void; tab(id: string): void; insert(): void; edit(id: string): void; set(id: string, key: string, value: number): void; link(id: string, key: string, expr: string): void; param(name: string, expr: string): void; rename(id: string, name: string): void; unparam(name: string): void; undo(): void; redo(): void; close(): void; /** a step's row was dragged and let go before the step `before` (null: at the end of the list): it is moved there, or why not is said (`dec_feature_history_rows`, `in_2705`) */ move(id: string, before: string | null): void; /** asked while a row is held: may it be let go there (`why` when it may not), which steps go with it (`ids`), and would anything change (`same` when it stands there already) */ moveAsk(id: string, before: string | null): RowMoveAsk }
+/** What the list is told about a place a dragged row is held over. */
+export interface RowMoveAsk { why: string | null; ids: string[]; same: boolean }
 
 export function createPanel(host: HTMLElement, h: PanelHandlers) {
   const el = document.createElement("div");
@@ -19,6 +23,8 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
   let shut = true, wasList = false;
   // (`in_2689`, `sw-history-panel-fold-and-scroll-reset`: the list is built again whenever what it says changes; the body that scrolls now, the list it was built for and the step whose numbers were open are kept, so the new one stands where the old one stood)
   let live: HTMLElement | null = null, kindWas = "", openWas = "";
+  /** ends the drag of a row that is under way, or armed, without moving anything: the list is built again under it, or closed (`dec_feature_history_rows`, `in_2705`) */
+  let dragOff: (() => void) | null = null;
   const btn = (text: string, title: string, on: () => void): HTMLElement => {
     const b = document.createElement("div");
     b.innerHTML = text;
@@ -27,11 +33,13 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
     b.addEventListener("pointerenter", () => (b.style.background = ROW_HOVER));
     b.addEventListener("pointerleave", () => (b.style.background = ""));
     b.addEventListener("click", (e) => { e.stopPropagation(); on(); });
+    b.dataset.rowButton = "1"; // (a press that begins on a button of a row does not drag the row)
     return b;
   };
   return {
     update(p: PanelData | null) {
       if (!p) { // (the History list goes back into its icon, `in_2002`)
+        dragOff?.();
         if (!shut) { shut = true; sig = ""; openWas = ""; madeWas = ""; slot.leave("list"); if (wasList) shrinkInto(el, "left", () => { if (shut) el.style.display = "none"; }); else el.style.display = "none"; }
         return;
       }
@@ -40,6 +48,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       const now = JSON.stringify(p);
       if (now === sig) return;
       sig = now;
+      dragOff?.(); // (the rows a drag was begun on are about to be replaced)
       const top = !wasShut && live && kindWas === p.kind ? live.scrollTop : 0; // (a row clicked far down the list stays under the pointer: the list jumped back to its top, `in_2689`)
       const { head, body } = windowFrame(el); // (a header that stays and a body that scrolls under it, `in_2123`: the cross and the tabs do not scroll over the rows)
       live = body; kindWas = p.kind;
@@ -138,6 +147,124 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         });
         return b;
       };
+      // the rows of each step that is made, top to bottom, with the rows that stand with it (its sketches above it, its figures, bodies and open numbers under it): where a dragged row may be let go is between two of these
+      const blocks: { id: string; els: HTMLElement[] }[] = [];
+      let block: { id: string; els: HTMLElement[] } | null = null;
+      /**
+       * A step's row is moved by pressing on it and dragging (`dec_feature_history_rows`, `in_2705`: "ordinary drag for reorder"). With a mouse or a pen the press must move `rowDragPx` first, so a click still
+       * chooses the row and a double click still renames it; a finger presses and holds still for `longPressMs` first, so a swipe still scrolls the list. While it is held the rows that move are dimmed, a line
+       * shows where they would land, and where they may not land the line is in the colour of a refusal with why under it, before the row is let go. Let go, the list is told (`h.move`); Escape, or the
+       * list built again under the drag, gives it up. There is no key and no menu for it.
+       */
+      const dragRow = (row: HTMLElement, id: string): void => {
+        row.addEventListener("pointerdown", (e) => {
+          if (e.button !== 0 || dragOff || (e.target as HTMLElement | null)?.closest?.("input,[data-row-button]")) return;
+          const I = settings.input, touch = e.pointerType === "touch";
+          const x0 = e.clientX, y0 = e.clientY;
+          let going = false, at = { x: x0, y: y0 };
+          let target: { before: string | null; same: boolean } | null = null;
+          let alone: string | null = null; // (why this row cannot be moved at all: said at the row itself)
+          const dimmed: { el: HTMLElement; was: string }[] = [];
+          const asked = new Map<string, RowMoveAsk>(); // (the model does not change while the row is held)
+          const ask = (before: string | null): RowMoveAsk => { const k = before ?? ""; let a = asked.get(k); if (!a) { a = h.moveAsk(id, before); asked.set(k, a); } return a; };
+          const line = document.createElement("div"), note = document.createElement("div");
+          line.style.cssText = `position:fixed;display:none;height:${ROW_DRAG.line}px;border-radius:${halfOf(ROW_DRAG.line)};pointer-events:none;z-index:${LAYER.window}`;
+          note.style.cssText = `position:fixed;display:none;box-sizing:border-box;padding:${ROW_DRAG.notePad};border:${lineOf(C.danger)};border-radius:${RADIUS.small};background:${C.paper};color:${C.danger};font:${fontOf("note")};box-shadow:${SHADOW.knob};pointer-events:none;white-space:normal;z-index:${LAYER.window}`;
+          const say = (why: string, y: number, box: DOMRect): void => {
+            note.textContent = why;
+            Object.assign(note.style, { display: "block", left: `${box.left + 4}px`, maxWidth: `${Math.max(0, box.width - 8)}px`, top: `${y + ROW_DRAG.noteGap}px` });
+            const tall = note.offsetHeight;
+            if (y + ROW_DRAG.noteGap + tall > window.innerHeight) note.style.top = `${Math.max(0, y - ROW_DRAG.line - ROW_DRAG.noteGap - tall)}px`; // (no room under the line: over it)
+          };
+          const place = (): void => {
+            const list = live;
+            if (!list || !blocks.length) return;
+            const box = list.getBoundingClientRect();
+            if (alone !== null) { line.style.display = "none"; say(alone, row.getBoundingClientRect().bottom, box); return; }
+            const spans = blocks.map((b) => ({ id: b.id, top: b.els[0]!.getBoundingClientRect().top, bottom: b.els[b.els.length - 1]!.getBoundingClientRect().bottom }));
+            const k = spans.findIndex((q) => at.y < (q.top + q.bottom) / 2); // (over the upper half of a step's rows: before it; under the last: at the end)
+            const before = k < 0 ? null : spans[k]!.id;
+            const a = ask(before);
+            target = { before, same: a.same };
+            if (a.same) { line.style.display = "none"; note.style.display = "none"; return; }
+            const y = Math.max(box.top, Math.min(box.bottom, k < 0 ? spans[spans.length - 1]!.bottom : spans[k]!.top));
+            Object.assign(line.style, { display: "block", left: `${box.left + 4}px`, width: `${Math.max(0, box.width - 8)}px`, top: `${y - ROW_DRAG.line / 2}px`, background: a.why ? C.danger : C.teal });
+            if (a.why) say(a.why, y + ROW_DRAG.line / 2, box); else note.style.display = "none";
+          };
+          const begin = (): void => {
+            going = true;
+            const first = ask(id); // (let go on itself nothing moves: this asks only which steps go with it, or why it cannot be moved at all)
+            alone = first.why;
+            const moving = new Set(first.ids);
+            for (const b of blocks) if (moving.has(b.id)) for (const q of b.els) { dimmed.push({ el: q, was: q.style.opacity }); q.style.opacity = ROW_DRAG.opacity; }
+            row.style.cursor = "grabbing";
+            el.append(line, note);
+            try { row.setPointerCapture(e.pointerId); } catch { /* (no capture: the window listeners do it) */ }
+            place();
+          };
+          const hold = touch ? setTimeout(() => { if (!going) begin(); }, I.longPressMs) : null;
+          // held at the top or the bottom edge of a long list, the list scrolls on under the row and the line follows (as the bar of the history does)
+          const edge = setInterval(() => {
+            const l = live;
+            if (!going || !l) return;
+            const r = l.getBoundingClientRect(), by = at.y > r.bottom - I.rowDragEdgePx ? I.rowDragScrollPx : at.y < r.top + I.rowDragEdgePx ? -I.rowDragScrollPx : 0;
+            if (!by) return;
+            const was = l.scrollTop;
+            l.scrollTop = was + by;
+            if (l.scrollTop !== was) place();
+          }, I.rowDragScrollMs);
+          const swallowClick = (): void => { // (the click that follows a drag is not a choice of the row)
+            const stop = (ev: Event): void => { ev.stopPropagation(); ev.preventDefault(); };
+            window.addEventListener("click", stop, { capture: true, once: true });
+            setTimeout(() => window.removeEventListener("click", stop, { capture: true }), 0);
+          };
+          const move = (ev: PointerEvent): void => {
+            if (ev.pointerId !== e.pointerId) return;
+            at = { x: ev.clientX, y: ev.clientY };
+            if (!going) {
+              const far = Math.hypot(at.x - x0, at.y - y0);
+              if (touch) { if (far > I.touchSlopPx) end(); return; } // (a finger that moves before the hold is up is scrolling the list)
+              if (far < I.rowDragPx) return;
+              begin();
+              return;
+            }
+            ev.preventDefault();
+            place();
+          };
+          const up = (ev: PointerEvent): void => {
+            if (ev.pointerId !== e.pointerId) return;
+            const was = going, t = target, lone = alone;
+            end();
+            if (!was) return;
+            swallowClick();
+            if (lone !== null) h.move(id, null); // (it cannot be moved at all: why is said on the message line too)
+            else if (t && !t.same) h.move(id, t.before); // (a place it may not go to is told as well: the refusal is said, nothing is moved)
+          };
+          const cancel = (ev: PointerEvent): void => { if (ev.pointerId === e.pointerId) end(); };
+          const key = (ev: KeyboardEvent): void => {
+            if (!going || ev.key !== "Escape") return;
+            ev.stopPropagation(); ev.preventDefault();
+            end();
+            window.addEventListener("pointerup", swallowClick, { once: true }); // (the button is still down: letting it go is not a click on the row)
+          };
+          const noScroll = (ev: Event): void => { if (going) ev.preventDefault(); }; // (a finger that drags a row does not scroll the list, and its long press opens no menu of the browser's)
+          function end(): void {
+            if (hold !== null) clearTimeout(hold);
+            clearInterval(edge);
+            window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", cancel); window.removeEventListener("keydown", key, true);
+            row.removeEventListener("touchmove", noScroll); row.removeEventListener("contextmenu", noScroll);
+            for (const d of dimmed) d.el.style.opacity = d.was;
+            row.style.cursor = "pointer";
+            line.remove(); note.remove();
+            try { row.releasePointerCapture(e.pointerId); } catch { /* (it was not held) */ }
+            going = false;
+            dragOff = null;
+          }
+          dragOff = end;
+          window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", cancel); window.addEventListener("keydown", key, true);
+          row.addEventListener("touchmove", noScroll, { passive: false }); row.addEventListener("contextmenu", noScroll);
+        });
+      };
       let lastStep = "";
       let waiting: HTMLElement[] = []; // (the sketch rows that stand before the next step's row)
       let barPut = p.kind !== "history" || !p.rows.some((r) => !r.child && !r.pickId);
@@ -146,8 +273,9 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         const row = document.createElement("div");
         const isBody = r.hidden !== undefined && !r.body; // (a step's row that is also its one body is the step's row, `in_2029`) // (a body's row looks and works the same in every list, `in_1993`)
         if (p.kind === "history" && r.future && r.id.startsWith("later:")) { if (lastStep) row.dataset.step = lastStep; } // (a body to come: the bar over it is the bar over its step)
-        else if (p.kind === "history" && !r.child && !r.pickId && !isBody && !r.id.startsWith("sk:")) { row.dataset.step = r.id; lastStep = r.id; for (const w of waiting) w.dataset.before = r.id; waiting = []; }
-        else if (p.kind === "history" && (r.pickId?.startsWith("sk:") || (r.future && r.id.startsWith("sk:")))) waiting.push(row);
+        else if (p.kind === "history" && !r.child && !r.pickId && !isBody && !r.id.startsWith("sk:")) { row.dataset.step = r.id; lastStep = r.id; for (const w of waiting) w.dataset.before = r.id; if (r.future) block = null; else { block = { id: r.id, els: [...waiting, row] }; blocks.push(block); } waiting = []; }
+        else if (p.kind === "history" && (r.pickId?.startsWith("sk:") || (r.future && r.id.startsWith("sk:")))) { waiting.push(row); block = null; }
+        else if (p.kind === "history" && block && !r.future) block.els.push(row); // (what stands under a step's row goes with it: its figures, the bodies it made)
         row.style.cssText = `display:flex;align-items:center;gap:${SPACE.close};box-sizing:border-box;${WINDOW_ROW};cursor:${p.kind === "bodies" || p.kind === "groups" || p.kind === "history" || p.kind === "sketches" || p.kind === "constraints" ? "pointer" : "default"};background:${r.active || r.current || r.made ? ROW_LIT : ""};${r.made && !r.active ? `box-shadow:${MADE_MARK};` : ""}opacity:${r.future ? ".45" : "1"}`;
         if (r.made) { madeRow = row; madeId = r.id; }
         if (listKind && !(r.active || r.current || r.made)) { row.addEventListener("pointerenter", () => (row.style.background = ROW_HOVER)); row.addEventListener("pointerleave", () => (row.style.background = "")); } // (as a row of the ⋯ list is, `in_2000`)
@@ -223,6 +351,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         if (r.child) { row.style.marginLeft = "20px"; row.style.padding = "3px 8px"; row.style.fontSize = TEXT_SIZE.note; row.title = r.child === "pick" ? "Select this sketch and show it" : "Select"; row.addEventListener("click", () => h.row(r.pickId ?? r.id, r.child!)); }
         else if ((p.kind === "history" || p.kind === "sketches") && r.pickId) { row.title = "Select what is drawn in this sketch"; row.addEventListener("click", () => h.row(r.pickId!, "pick")); } // (a sketch's own row, `dec_normal_cad_sketches` stage 7)
         else if (p.kind === "history" && !isBody) { row.title = r.future ? "A step that comes after: go to it" : r.made ? "The step that made the face or edge selected. Click to choose this step" : "Choose this step: what it is about is lit"; row.addEventListener("click", () => (r.future ? h.go(row.dataset.step ?? r.id) : h.row(r.id, "select"))); } // (a step's row is chosen, and what it is about is lit; the bar and the pencil are what go to it, `in_2007`)
+        if (p.kind === "history" && r.move && row.dataset.step === r.id) { row.title = `${row.title ? `${row.title}. ` : ""}${COARSE ? REORDER_WORDS.rowTouch : REORDER_WORDS.row}`; dragRow(row, r.id); } // (a step's row is dragged to another place, `dec_feature_history_rows`, `in_2705`)
         if (r.suppressed) { row.title = SUPPRESS_WORDS.row; label.title = SUPPRESS_WORDS.row; } // (what the pointer says on a suppressed step, over the words for choosing and renaming)
         if (r.error) { row.title = r.error; label.title = r.error; } // (why it could not be made stays what the pointer says, on the row and on its name: the words for choosing and for renaming were put over it, `in_2689`, `change-broken-step-gives-no-reason-and-no-repair`)
         if (r.current) label.style.fontWeight = WEIGHT.strong;
@@ -248,6 +377,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
             box.appendChild(line);
           }
           body.appendChild(box);
+          if (block?.id === r.id) block.els.push(box); // (the open numbers of a step stand with its row)
         }
       }
       if (!barPut) body.appendChild(bar());
