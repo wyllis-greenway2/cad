@@ -18,6 +18,7 @@ import { rebindAnchors } from "../operation/anchors.ts";
 import { usedBySteps } from "../operation/ownership.ts";
 import { laterMotion, applyDir } from "../operation/frames.ts";
 import { normalOfPlane } from "../operation/part.ts";
+import { projectionRequests, withProjected, withProjections, projectionsOf, projectionOfPart } from "../operation/projection.ts";
 import type { Vec3 } from "../math/vec.ts";
 
 export interface CompileOutcome {
@@ -30,6 +31,8 @@ export interface CompileOutcome {
   errors: Record<string, string>;
   /** Step id -> the parts of the step that are the problem (the edges of a fillet or chamfer that cannot take the size), when the kernel could tell (`in_266`): they flash red when the step is refused */
   problems?: Record<string, Ref[]>;
+  /** Projection id -> why its lines could not be made again from the body (what it was projected from is gone): they are where they last were (`dec_feature_project_edges`) */
+  projections?: Record<string, string>;
   /** Step id -> something to say about a step that was made (a fillet or chamfer that was made together with the edges meeting it at a corner, `in_379`) */
   notes?: Record<string, string>;
   /** Step id -> why a round or chamfer was left out: it could not be made on the body as a later pull, built before it, left it (`dec_rounds_belong_to_edges`, `in_2050`); the model goes on without it */
@@ -92,7 +95,9 @@ export function compile(scene: Scene, kernel: Kernel, second = false): CompileOu
   const T1 = performance.now();
   const { graph: graph0, errors } = buildGraph(withDerived(solved.scene));
   const sheets0 = cuttingSheets(solved.scene);
-  const graph: KernelGraph = sheets0.length ? { ...graph0, sheets: sheets0.map((h) => ({ at: [h.at[0], h.at[1], h.at[2]] as [number, number, number], n: [h.n[0], h.n[1], h.n[2]] as [number, number, number] })) } : graph0; // (the kernel cuts the body at the sheets itself, for faces that lie on the true surface, `in_2240`) // (a step may name a piece of a cut figure, which exists only once the faces are derived from the solved drawing)
+  const asked = projectionRequests(solved.scene); // (what the reference projections of the sketches see of the body is asked with the model, so they follow it, `dec_feature_project_edges`)
+  const graph1: KernelGraph = asked.length ? { ...graph0, projections: asked } : graph0;
+  const graph: KernelGraph = sheets0.length ? { ...graph1, sheets: sheets0.map((h) => ({ at: [h.at[0], h.at[1], h.at[2]] as [number, number, number], n: [h.n[0], h.n[1], h.n[2]] as [number, number, number] })) } : graph1; // (the kernel cuts the body at the sheets itself, for faces that lie on the true surface, `in_2240`) // (a step may name a piece of a cut figure, which exists only once the faces are derived from the solved drawing)
   const T2 = performance.now();
   // (a model with nothing for the kernel asks it nothing; what the kernel drew last is put away by the page when such a model is what is drawn, `in_951`, not here: the picture of a size being dragged takes the step back to work
   // out each size, and that emptied what was drawn between the kernel's answers, so the body went and came back all through the drag, `in_1942`)
@@ -119,15 +124,20 @@ export function compile(scene: Scene, kernel: Kernel, second = false): CompileOu
   // an answer that is not the answer for this graph (the browser: the last one shown while the new one is made) would give the body parts of another model: the figure of a step just made, taken from the face it was drawn on, loses its
   // pieces named after the body's edges and the step is "gone" (`in_1354`: an arrow pulled, then a number typed). While the answer is awaited the parts the scene has are kept; the answer's parts come with it.
   const keep = !!result.stale && Object.values(solved.scene.parts).some((p) => p.origin === "body");
-  const placed = keep ? solved.scene : withBody(solved.scene, bodyPartsOf(result, cuttingSheets(solved.scene), gearShapes(solved.scene)));
+  // the projections' curves as the body is now: only from an answer that is this graph's own (the browser's last answer, shown while the new one is made, is of the model before)
+  const projected = result.stale ? solved.scene : withProjected(solved.scene, result.projections);
+  const placed = keep ? projected : withBody(projected, bodyPartsOf(result, cuttingSheets(solved.scene), gearShapes(solved.scene)));
   const faced = keep ? { scene: placed, adrift: {} } : onFaces(placed, graph, result);
   const bound = rebindAnchors(faced.scene); // (a relation to an edge of the body that the change took away is moved to the edge that looks most like it, `in_309`)
   // the drawn parts held to such an edge are solved again against the edge as it is now (the first solve was made before the body was)
-  const again = bound.scene !== placed ? solveScene(bound.scene, bound.moved) : null;
+  // a projection whose curves changed and that a constraint or a dimension of the drawing is to: its lines are put where the body now has them before the drawing is solved again (`dec_feature_project_edges`)
+  const follows = projected !== solved.scene && projected.relations.some((r) => r.parts.some((q) => !!projectionOfPart(projected, q)));
+  const again = bound.scene !== placed || follows ? solveScene(follows ? withProjections(bound.scene) : bound.scene, bound.moved) : null;
+  const lostProjections = Object.fromEntries(projectionsOf(projected).flatMap((r) => (r.lost ? [[r.id, r.lost]] : [])));
   // a part a step was built from moved to follow its edge: the kernel was asked with it where it was, so the model is made again with it where it is now (once: the relations point at edges that are there)
-  if (again && !second && bound.moved.size && again.moves.some((m) => m.type === "movePart" && usedBySteps(again.scene).has(m.ref))) return compile(again.scene, kernel, true);
+  if (again && !second && (bound.moved.size || follows) && again.moves.some((m) => m.type === "movePart" && usedBySteps(again.scene).has(m.ref))) return compile(again.scene, kernel, true);
   const derived = withSketchNames(withDerived(again ? again.scene : bound.scene));
-  return logged([T0, T1, T2, T3, performance.now()], graph.ops.length, remembered({ scene: Object.keys(cuts).length || Object.keys(reach).length ? { ...derived, ...(Object.keys(cuts).length ? { cutOf: cuts } : {}), ...(Object.keys(reach).length ? { cutReach: reach } : {}) } : derived, solve: again ? { ...again, moves: [...solved.moves, ...again.moves] } : solved, kernel: result, errors, ...(bound.lost.length ? { lost: bound.lost } : {}), ...(Object.keys(faced.adrift).length ? { adrift: faced.adrift } : {}), ...(Object.keys(notes).length ? { notes } : {}), ...(Object.keys(skipped).length ? { skipped } : {}), ...(Object.keys(modes).length ? { modes } : {}), ...(Object.keys(through).length ? { through } : {}), ...(Object.keys(problems).length ? { problems } : {}) }));
+  return logged([T0, T1, T2, T3, performance.now()], graph.ops.length, remembered({ scene: Object.keys(cuts).length || Object.keys(reach).length ? { ...derived, ...(Object.keys(cuts).length ? { cutOf: cuts } : {}), ...(Object.keys(reach).length ? { cutReach: reach } : {}) } : derived, solve: again ? { ...again, moves: [...solved.moves, ...again.moves] } : solved, kernel: result, errors, ...(bound.lost.length ? { lost: bound.lost } : {}), ...(Object.keys(lostProjections).length ? { projections: lostProjections } : {}), ...(Object.keys(faced.adrift).length ? { adrift: faced.adrift } : {}), ...(Object.keys(notes).length ? { notes } : {}), ...(Object.keys(skipped).length ? { skipped } : {}), ...(Object.keys(modes).length ? { modes } : {}), ...(Object.keys(through).length ? { through } : {}), ...(Object.keys(problems).length ? { problems } : {}) }));
 }
 /**
  * The sketches drawn on a face that the kernel placed again where the face is now (`dec_normal_cad_sketches` stage 6, `in_1975`): their plane and what is drawn on it are put there in the scene too, so the drawing is

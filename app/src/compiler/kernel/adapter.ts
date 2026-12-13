@@ -4,7 +4,9 @@ export type Vec = [number, number, number];
 
 import type { Scene } from "../../operation/scene.ts";
 export interface KernelOp { id: string; type: string; [key: string]: unknown }
-export interface KernelGraph { params: Record<string, number>; ops: KernelOp[]; /** the flat faces of the body are given names that last through the steps (`dec_stable_reference_mechanism`) */ names?: boolean; /** the sheets that are cutting the view: the kernel makes their cut faces from the solid itself (`in_2240`) */ sheets?: { at: Vec; n: Vec }[] }
+export interface KernelGraph { params: Record<string, number>; ops: KernelOp[]; /** the flat faces of the body are given names that last through the steps (`dec_stable_reference_mechanism`) */ names?: boolean; /** the sheets that are cutting the view: the kernel makes their cut faces from the solid itself (`in_2240`) */ sheets?: { at: Vec; n: Vec }[]; /** what the projections of the model's sketches are asked of the body (`dec_feature_project_edges`): answered in `KernelResult.projections` */ projections?: ProjectionRequest[] }
+export type { ProjectionRequest, ProjectedCurve, ProjectionAnswer } from "../../operation/projection.ts";
+import type { ProjectionRequest, ProjectionAnswer } from "../../operation/projection.ts";
 
 export interface KernelEdge { type: string; body?: number; pts: Float32Array; a: Vec; b: Vec; /** the ends as they are, not rounded to a ten-thousandth like `a` and `b` (which the names go by): where the corners are (`in_2242`) */ ax?: Vec; bx?: Vec; mx?: Vec; mid: Vec; /** what lies beside the edge, from the kernel's own faces: each surface that meets there, its unit direction at the edge's middle and whether it is flat (`in_2255`) */ sides?: { n: Vec; plane: boolean; /** a cylinder: a point of its axis, its direction and radius */ cyl?: { o: Vec; d: Vec; r: number } }[]; /** the two surfaces beside the edge have the same direction at it: they run into each other smoothly and there is no corner to round or bevel */ smooth?: boolean; /** an edge that is (part of) a circle: its circle */ circle?: { center: Vec; normal: Vec; radius: number; /** the same circle's numbers unrounded (what a sketch is held to) */ exact?: { center: Vec; radius: number } } }
 export interface KernelFace { start: number; count: number; body?: number; type?: string; n?: Vec; d?: number; /** `d` as it is, not rounded (the name goes by `d`) */ dx?: number; axis?: number; [key: string]: unknown }
@@ -28,6 +30,8 @@ export interface KernelResult {
   trip?: { waitMs: number; tripMs: number; messageMs: number; /** the request on its way to the thread (the graph copied, and the thread busy with something else), what the thread itself took from taking the request to sending the answer, and the answer on its way back (the copy, and the page's own thread busy drawing) */ toThreadMs?: number; threadMs?: number; backMs?: number };
   /** with several bodies: for each corner, the place of the body it is a corner of in `bodies` (the first, where two bodies share a place) */
   vertexBodies?: number[];
+  /** with `graph.projections`: what each sees of the body, in the order asked */
+  projections?: ProjectionAnswer[];
   /** with `graph.sheets`: the exact cut faces, for each body (its place in `bodies`) and each sheet, as `operation/cutface.ts` gives them; an entry that is missing is cut from the mesh instead */
   sections?: ({ n: Vec; d: number; loops: Vec[][]; edges: { a: Vec; b: Vec; arc?: { center: Vec; normal: Vec; radius: number; mid: Vec }; half?: true; curve?: number }[]; curves?: { twin?: number; a: Vec; b: Vec; mid: Vec; path: Vec[]; curve: import("../../operation/part.ts").ExactCurve }[]; mesh: number[] }[] | undefined)[][] | undefined[];
   /** the sheets the sections were made for: they are used only if these are the sheets asked about */

@@ -80,7 +80,8 @@ import { BODY_OBJECT } from "../engine.ts";
 import { setLineLength } from "../lengths.ts";
 import { withSession, animateTo, planeView } from "./state.ts";
 import { turnToPlane, onSectionSketchPlane, sectionToSketchOn } from "./section.ts";
-import { doSimilar, doSameSurface, doSelectAll, doSelectBodies, doGroup, doUngroup, doCutBegin, doCombine, startSubtract, advanceSubtract, startAlign, applyCut, reopenBoolean } from "./select.ts";
+import { doSimilar, doSameSurface, doSelectAll, doSelectBodies, doGroup, doUngroup, doCutBegin, doCombine, startSubtract, advanceSubtract, startAlign, applyCut, reopenBoolean, startProject, projectChoice } from "./select.ts";
+import { PROJECT_ID } from "../project.ts";
 import { groupsOf, membersOf } from "../../operation/groups.ts";
 
 /** The sketch group (`in_229`): the tools that draw on a plane, and the operations that work in one. Every member follows the group's rules below, so a new tool is added here (the records name every kind, so the compiler asks which group it is in) and gets them all. */
@@ -934,6 +935,8 @@ export function doApply(s: AppState): AppState {
 export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   // Delete in the ring: what is selected, or, with nothing selected, the thing the right click was on (`in_1281`)
   if (id === "delete" && s0.menu?.over && !selectionOf(s0.session).length) return doDelete({ ...s0, session: { ...s0.session, click: { ...s0.session.click, selection: [s0.menu.over] } } });
+  if (id.startsWith("project:")) return projectChoice(s0, id); // (a choice on Project's bar: the tool waits on, `dec_feature_project_edges`)
+  if (id === PROJECT_ID) return startProject(s0);
   const s = s0.awaiting && !id.startsWith("why:") && !(s0.awaiting.align && id === OFFER_ALL) ? { ...s0, awaiting: null } : s0; // (another choice gives up the one that waited, `in_951`; the "⋯" of the offers is no other choice for Align, whose bubbles it opens)
   if (id === "repeat:independent") return { ...s, menu: null, makeIndependent: true }; // (the page makes the copies: chosen with nothing selected it waited for a click, and the click that came ran nothing, `in_2689`, `multi-make-independent-flow`)
   // a sketch begun on the round side of a body (selected): the flat plane that touches it where the pointer was last on it, else the part of it nearest the eye (`in_2400`)

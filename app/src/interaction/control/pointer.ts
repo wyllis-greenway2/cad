@@ -40,7 +40,7 @@ import type { OpKind, Op } from "../operations.ts";
 import { mirrorAcross } from "../mirror.ts";
 import { startOp, surfaceAxes, canPickFor } from "../operations.ts";
 import { similarTo } from "../similar.ts";
-import { whyNotGroup, whyNotUngroup, whyNotCombine, whyNoBoolean, applyCut, pickAlign } from "./select.ts";
+import { whyNotGroup, whyNotUngroup, whyNotCombine, whyNoBoolean, applyCut, pickAlign, pickProject } from "./select.ts";
 import { projector, nearTolMm } from "../camera.ts";
 import { settings } from "../../shared/settings.ts";
 import { cutGhosts, ghostHit } from "../cutghost.ts";
@@ -118,6 +118,7 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "gear:meshrack", label: "Mesh rack", icon: "meshrack" },
   { id: "gear:meshring", label: "Mesh ring", icon: "meshring" },
   { id: "op:offset", label: "Offset", icon: "offset", op: "offset" },
+  { id: "tool:project", label: "Project", icon: "project" }, // (Sketch: a body's outline, or faces and edges, brought onto the plane of the open sketch as construction, reference or real lines, `dec_feature_project_edges`)
   { id: "op:offsetplane", label: "Offset plane", icon: "offsetplane", op: "offsetplane" }, // (a plane at a distance from the plane or face selected, to sketch on, `in_2143`)
   { id: "op:pushpull", label: "Push pull", icon: "pushpull", op: "pushpull" },
   { id: "op:edge", label: "Fillet chamfer", icon: "edge", op: "edge" },
@@ -189,7 +190,7 @@ const DRIVES: Group = { id: "drives", label: "Drives", icon: "gearbox", items: [
 /** wheels with their hubs and spokes, and the bores and shafts that go with them (`in_2120`) */
 const WHEELS: Group = { id: "wheels", label: "Wheels, shafts", icon: "wheel", items: ["model:wheel", "model:wheelcut", "model:keyhole", "model:keyshaft"] };
 const CATEGORIES: { id: string; label: string; icon: string; items: (string | Group)[] }[] = [
-  { id: "sketch", label: "Sketch", icon: "sketch", items: ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "op:offset", "op:offsetplane"] },
+  { id: "sketch", label: "Sketch", icon: "sketch", items: ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "op:offset", "tool:project", "op:offsetplane"] },
   { id: "shape", label: "Shape", icon: "body", items: ["op:pushpull", "op:edge", "op:hollow", "op:revolve", "op:loft", "op:sweep", "op:scale", { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["fab:material", "tool:fasteners"] }] },
   { id: "mechanisms", label: "Models", icon: "statue", items: [GEARS, BEARINGS_MENU, DRIVES, WHEELS] }, // (grouped by what they are for, `in_2120`: gears, bearings, drives (an engine is one kind), wheels with their hubs, spokes, bores and shafts; a keyed bore or shaft is meshed from the icon on the part, not from here) // (the gears, and the devices made of them, `in_1145`; the gears were in Sketch and the devices in Shape, Fabricate, Models)
   { id: "place", label: "Move", icon: "move", items: ["op:move", "op:rotate", "motion:align", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue"] },
@@ -254,6 +255,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     if (r.id === "keyway:meshshaft" || r.id === "keyway:meshbore") { const role = r.id === "keyway:meshshaft" ? "hole" : "shaft", has = sel.some((x) => keywayOf(sc, x)?.role === role); return [r.id, { ...base, enabled: has, why: has ? null : role === "hole" ? "select a keyed bore" : "select a keyed shaft" }]; }
     if (r.id.startsWith("model:")) return [r.id, { ...base, enabled: true, why: null }]; // (a dialog for the numbers, `dec_gear_models`)
     if (r.id === "fab:material") { const why = whyNoMaterial(session); return [r.id, { ...base, enabled: !why, why }]; }
+    if (r.id === "tool:project") return [r.id, { ...base, enabled: true, why: null }]; // (it says itself that it needs an open sketch, and then what to click, `dec_feature_project_edges`)
     if (r.id === "tool:fasteners") return [r.id, { ...base, enabled: true, why: null }]; // (it opens a panel that says what to select, `dec_parts_tool`)
     if (r.tool) return [r.id, { ...base, enabled: true, why: null }];
     if (r.select === "similar") { const q = similarTo(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
@@ -675,6 +677,8 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
 export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env: Env): AppState {
   // Align waits for its two parts (`dec_body_alignment` section 4, "by the tool"): the click is its pick, a corner, an edge or a face, and the first stays picked while the second is clicked (a plain click would put the second in its place)
   if (s.awaiting?.align && !s.tool && !s.op && !s.repeat) return pickAlign(s.box ? { ...s, box: null } : s, candidatesAt(sceneOf(s.session), projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).map((c) => c.ref));
+  // Project waits for what to project (`dec_feature_project_edges`): each click adds a body, or a face or an edge, or takes it out again
+  if (s.awaiting?.project && !s.tool && !s.op && !s.repeat) return pickProject(s.box ? { ...s, box: null } : s, candidatesAt(sceneOf(s.session), projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).map((c) => c.ref));
   if (s.awaiting?.many && !s.tool && !s.op && !s.repeat) { // (an item that needs several bodies: each click on a body, or any part of one, adds that body, or takes it out again, `in_1333`)
     const sc0 = sceneOf(s.session);
     const top = candidatesAt(sc0, projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).find((c) => sc0.parts[c.ref]?.origin !== "world");

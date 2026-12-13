@@ -3,6 +3,7 @@
 // long-press all ask this one function. Generalises the prototype's relations table (`relations.mjs`) from sketch parts to any parts.
 // Geometry is read in 3D from the scene, so no plane or sketch is involved in measuring.
 import { mirrorOfCopy } from "../operation/repeat.ts";
+import { projectionOfPart, deleteProjection } from "../operation/projection.ts";
 import { arcRadiusCommand } from "./faceedit.ts";
 import { gearOfPart } from "../operation/gearscene.ts";
 import { planetaryOfGear } from "../operation/planetary.ts";
@@ -358,6 +359,18 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
       pushDelete(withCopies, "delete-copies", "Delete with its copies", true, null);
     }
   } else {
+    // the lines of a reference projection are the projection's, not drawn, and cannot be deleted one by one: Delete on any of them takes the whole projection away (`dec_feature_project_edges`); refused, with the
+    // reason, while a constraint, a dimension or a line of the drawing is made from them
+    const projections = new Set<string>();
+    if (!sel.some((r) => get(r)?.movable)) for (const r of sel) { const pr = projectionOfPart(scene, r); if (pr) projections.add(pr.id); }
+    if (projections.size && sel.every((r) => !!projectionOfPart(scene, r))) {
+      const refused = [...projections].map((id) => deleteProjection(scene, id)).find((r) => !r.ok);
+      out.push({
+        id: "delete", label: "Delete projection", group: "operation", dimensional: false, unit: null, parts: [...sel],
+        enabled: !refused, why: refused && !refused.ok ? refused.error : null, measure: () => null, spot: () => null,
+        run: (): Command => ({ type: "batch", commands: [...projections].map((id): Command => ({ type: "deleteProjection", id })) }),
+      });
+    }
     // the copies of a mirror follow the original and cannot be drawn on, but they can be deleted: the mirror goes (it is broken, its copies being ordinary until they are deleted), the original stays (`in_1306`)
     const mirrors = new Map<string, Ref[]>();
     if (!sel.some((r) => get(r)?.movable)) for (const r of sel) { const m = mirrorOfCopy(scene, r); if (m) mirrors.set(m.id, m.made); }

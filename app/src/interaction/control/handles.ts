@@ -51,6 +51,7 @@ import { pickOpts } from "./state.ts";
 /** The operation whose handles are up: the one you started (menu or key), else the one the selection brings up by itself (a figure's pull arrow, a face's push / pull, an edge's double arrow, the body's move arrows). */
 export function activeOp(s: AppState): Op | null {
   if (s.op) return hasGizmo(s.op.kind) ? s.op : null;
+  if (s.awaiting?.project) return null; // (the faces and edges clicked for Project are what is projected: they bring up no arrows of their own while it waits, `dec_feature_project_edges`)
   if (s.repeat) return liveRepeat(sceneOf(s.session), s.repeat); // a repeat being set up shows its handles until another operation is started
   { // a round's or chamfer's face selected: the fillet / chamfer operation it was made by, in the state it was left in (`in_2139`)
     const sel = selectionOf(s.session), sc = sceneOf(s.session), p = sel.length === 1 ? sc.parts[sel[0]!] : undefined;

@@ -9,6 +9,7 @@ import { facesOf, edgesOf } from "./topo.mjs";
 import { lumpsOf, lumpsByName, solidKey, box as boxOf } from "./bodies.mjs";
 import { cornerEdges } from "../../../shared/sharp.mjs";
 import { sectionsOf } from "./sections.mjs";
+import { projectionsOf } from "./projection.mjs";
 
 const described = new Map();
 const lumpDescribed = new Map();
@@ -436,7 +437,13 @@ export function evaluate(graph, tess = { tolerance: 0.05, angular: 0.3 }) {
       ls.forEach((l, li) => { const bi = ls.length > 1 ? bodyOf.get(li) : 0; if (bi !== undefined) sections[bi] = sectionsOf(l, solidKey(l), graph.sheets) ?? undefined; });
     } catch { sections = null; }
   }
-  return { ops, finalId: present?.id ?? null, ...(sections ? { sections, sectionSheets: graph.sheets } : {}), ...(present?.faceNames ? { faceNames: present.faceNames.map((m) => ({ name: m.name, ...(m.kind === "cyl" ? { kind: m.kind, o: [...m.o], r: m.r } : m.kind === "surf" ? { kind: m.kind, type: m.type, lo: [...m.lo], hi: [...m.hi] } : {}), n: [...m.n], c: [...m.c] })), edgeNames: (present.edgeNames ?? []).map((m) => ({ name: m.name, a: [...m.a], b: [...m.b], mid: [...m.mid] })) } : {}), volume: vol, bbox, bodies, faces, edges, vertices, totalMs: performance.now() - t0, mesh, ...(describeInfo ? { describe: describeInfo } : {}), ...(vertexBodies ? { vertexBodies } : {}), perf: { ops: tCompile - t0, box: tBox, mesh: tMesh - tCompile - tBox, faces: tFaces - tMesh, edges: performance.now() - tFaces } };
+  // what the projections of the model's sketches see of the body as it is now (`dec_feature_project_edges`): asked with the graph, answered with it
+  let projections = null;
+  if (graph.projections?.length) {
+    try { projections = present ? projectionsOf(present, graph.projections) : graph.projections.map((q) => ({ id: q.id, curves: [], approx: 0, error: "there is no body to project" })); }
+    catch (e) { projections = graph.projections.map((q) => ({ id: q.id, curves: [], approx: 0, error: e instanceof Error ? e.message : String(e) })); }
+  }
+  return { ops, finalId: present?.id ?? null, ...(projections ? { projections } : {}), ...(sections ? { sections, sectionSheets: graph.sheets } : {}), ...(present?.faceNames ? { faceNames: present.faceNames.map((m) => ({ name: m.name, ...(m.kind === "cyl" ? { kind: m.kind, o: [...m.o], r: m.r } : m.kind === "surf" ? { kind: m.kind, type: m.type, lo: [...m.lo], hi: [...m.hi] } : {}), n: [...m.n], c: [...m.c] })), edgeNames: (present.edgeNames ?? []).map((m) => ({ name: m.name, a: [...m.a], b: [...m.b], mid: [...m.mid] })) } : {}), volume: vol, bbox, bodies, faces, edges, vertices, totalMs: performance.now() - t0, mesh, ...(describeInfo ? { describe: describeInfo } : {}), ...(vertexBodies ? { vertexBodies } : {}), perf: { ops: tCompile - t0, box: tBox, mesh: tMesh - tCompile - tBox, faces: tFaces - tMesh, edges: performance.now() - tFaces } };
 }
 
 /**

@@ -36,6 +36,7 @@ so references survive a change of kernel (and they can go stale if earlier steps
 - `mesh`: Float32Array vertices and normals (xyz), Uint32Array triangle indices.
 - `faces`: flat faces `{ start, count, n, d, ... }` and full round faces `{ type: "cyl", axis, center, radius, lo, hi, start, count }`; `start` and `count` are ranges into `mesh.triangles`.
 - `edges`: `{ type, pts (flat xyz polyline), a, b, mid }`; `vertices`: `[x, y, z]` corners.
+- `projections` (only with `graph.projections`, `dec_feature_project_edges`; `occt/projection.mjs`): for each request `{ id, at, u, v, body? | whole? | faces?, edges? }` (a plane's frame and what to project onto it along its normal: a body's outline by the body's lasting name, or faces and edges by lasting name and by where they were), `{ id, curves, approx, lost?, error? }`. A curve is in the world's numbers, on the plane: `line { a, b }`, `arc { a, m, b }`, `circle { centre, radius }`, `exact { a, m, b, curve }` (an ellipse or a B-spline as `ExactCurve`) or `points { pts }` (an approximation, counted in `approx`). `error` is plain words. A graph with projections is evaluated whole, not in pieces.
 - Plain numbers and arrays only: no kernel objects, handles or ids; it survives `structuredClone` (a worker boundary).
 
 ## Moving to our own kernel

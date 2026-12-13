@@ -170,6 +170,7 @@ export const palette = {
   previewTravel: "#9aa0a6", // a travel move of the toolpath preview
   previewSheet: "#4b5563", // the edge of the sheet in it
   underDefined: "#3a6fb0", // an open sketch that is not fully defined (the detailed display)
+  reference: "#8a4fa8", // the lines of a reference projection: what a sketch shows of the body and does not own (`dec_feature_project_edges`)
   note: "#55575c", // the lines that go with a mark
 } as const;
 export type ColorName = keyof typeof palette;

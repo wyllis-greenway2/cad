@@ -6,6 +6,8 @@ import { faceEdges } from "../offsetbody.ts";
 import type { Part } from "../../operation/part.ts";
 import { startCut, cutStep, cutParts, startBoolean, keptBodies, BOOLEAN_LABEL } from "../cut.ts";
 import type { CutState } from "../cut.ts";
+import { PROJECT_ID, PROJECT_WORDS, projectCommand } from "../project.ts";
+import type { ProjectState } from "../project.ts";
 import { reopenBooleanCut } from "../roundedit.ts";
 import { scene as sceneOf, selection as selectionOf, run } from "../session.ts";
 import { nextId } from "../../operation/scene.ts";
@@ -188,10 +190,60 @@ export function subtractAsking(s: AppState): CutState | null {
   const cutters = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body" && !a.targets!.includes(r));
   return startBoolean("subtract", [...a.targets, ...cutters], a.targets.length, a.kept ?? []);
 }
+// ---------- the Project tool of an open sketch (`dec_feature_project_edges`, `in_2703`, `in_2704`): it waits as Subtract does, each click adding to what is projected, with its choices on the bar, and is
+// finished with Enter, the check or a right click. Nothing is drawn until then, and not before the person has chosen what the lines are to be.
+const projectWait = (state: ProjectState): NonNullable<AppState["awaiting"]> => ({ id: PROJECT_ID, label: PROJECT_WORDS.label, icon: "project", why: state.what === "outline" ? PROJECT_WORDS.whyOutline : PROJECT_WORDS.whyPicked, manual: true, project: state });
+/** Project begins: only in an open sketch. What is selected already, if it is of a body, is the first of what is projected. */
+export function startProject(s: AppState): AppState {
+  if (!s.sketchOn) return say({ ...s, menu: null }, PROJECT_WORDS.needsSketch);
+  if (s.op || s.repeat || s.cut) return say({ ...s, menu: null }, "Project: finish what is open first (Enter or Esc)");
+  const sc = sceneOf(s.session);
+  const sel = selectionOf(s.session).filter((r) => sc.parts[r]?.origin === "body");
+  return { ...s, menu: null, picking: null, tool: null, awaiting: projectWait({ what: "outline", kind: null }), session: { ...s.session, click: { ...s.session.click, selection: sel }, message: PROJECT_WORDS.ask } };
+}
+/** A choice on Project's bar: what is projected (`project:what:outline`, `project:what:picked`) or what the lines are to be (`project:kind:construction`, `...:reference`, `...:real`). */
+export function projectChoice(s: AppState, id: string): AppState {
+  const a = s.awaiting;
+  if (!a?.project) return s;
+  const [, group, value] = id.split(":");
+  const next: ProjectState = group === "what" && (value === "outline" || value === "picked") ? { ...a.project, what: value } : group === "kind" && (value === "construction" || value === "reference" || value === "real") ? { ...a.project, kind: value } : a.project;
+  // (with Faces and edges chosen a whole body is not a pick: it is taken out; a face or an edge stands for its body when Body outline is chosen again)
+  const sc = sceneOf(s.session), sel = selectionOf(s.session);
+  const kept = next.what === "picked" ? sel.filter((r) => sc.parts[r]?.kind !== "body") : sel;
+  return { ...s, awaiting: projectWait(next), session: kept.length === sel.length ? s.session : { ...s.session, click: { ...s.session.click, selection: kept } } };
+}
+/**
+ * A click while Project waits: what is under the pointer is added to what is projected, or taken out again if it was in. With Body outline chosen the click stands for the body it is on (any part of it);
+ * with Faces and edges, for the face or the edge itself. A click on nothing of a body changes nothing and says what to click.
+ */
+export function pickProject(s: AppState, under: readonly Ref[]): AppState {
+  const a = s.awaiting;
+  if (!a?.project) return s;
+  const sc = sceneOf(s.session);
+  const hit = a.project.what === "outline"
+    ? under.map((r) => (sc.parts[r]?.origin === "body" ? objectOf(sc, r) : null)).find((r): r is Ref => !!r && sc.parts[r]?.kind === "body")
+    : under.find((r) => { const p = sc.parts[r]; return p?.origin === "body" && (p.kind === "plane" || p.kind === "line"); });
+  if (!hit) return say({ ...s, menu: null }, `${PROJECT_WORDS.label}: ${a.why}`);
+  const was = selectionOf(s.session);
+  const now = was.includes(hit) ? was.filter((r) => r !== hit) : [...was, hit];
+  return withSession({ ...s, menu: null }, { ...s.session, click: { selection: now, spot: s.session.click.spot }, message: null });
+}
+/** Project is applied: the lines are made as the kind chosen, the tool closes and the sketch stays open. With something missing (no kind chosen, nothing clicked, the kernel still at work) it says what, and waits on. */
+function applyProject(s: AppState): AppState {
+  const a = s.awaiting;
+  if (!a?.project) return s;
+  if (!s.sketchOn) return say({ ...s, awaiting: null }, PROJECT_WORDS.needsSketch);
+  const made = projectCommand(s.session, sceneOf(s.session), s.sketchOn.ref, selectionOf(s.session), a.project, s.sketchOn.edit?.id ?? s.session.sketchNow?.id);
+  if ("why" in made) return say(s, made.why);
+  const next = run(s.session, made.command);
+  if (next.history === s.session.history) return say({ ...s, session: next }, next.message ?? "Project: that could not be made"); // (refused: the reason is said and the tool waits on)
+  return withSession({ ...s, awaiting: null, menu: null }, { ...next, click: { ...next.click, selection: [] }, message: next.message ?? made.said });
+}
 /** Subtract: Enter takes the bodies selected as the ones to cut, then as the cutters, and then makes it. */
 export function advanceSubtract(s: AppState): AppState {
   const a = s.awaiting;
   if (!a?.manual) return s;
+  if (a.project) return applyProject(s);
   const sc = sceneOf(s.session);
   const sel = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body" && !(a.targets ?? []).includes(r)); // (the bodies to cut stay selected, lit, while the cutters are chosen: they are not cutters, `bodies-12`)
   if (!sel.length) return say(s, a.targets ? "click the bodies that cut, then Enter" : "click the bodies to cut, then Enter");

@@ -19,13 +19,37 @@ alternative_to:
 - **A projection tool.** A body's outline (its profile) is projected orthographically, straight along the sketch plane's normal, into the sketch plane.
 - **The user chooses what the projected lines are:** construction lines, reference lines, or real lines. The tool offers the three; it does not choose for the user.
 
-**Not settled.**
-- What exactly is projected: the body's whole silhouette, picked faces or picked edges, or each as asked. The owner's words are "body profiles"; picked edges were the AI's first proposal and were not turned down.
-- What a reference line is here: the AI reads it as a line that follows the body when the body changes and cannot be dragged, and a real line as an independent copy that does not follow. To be confirmed with the owner before it is built.
-- Whether the outline of the part of the body cut by the sketch plane is offered as well.
-- The tool's name on the screen (`dec_standard_terms`: "Project" is the usual word).
+**Built (third pass, `in_2705`; nothing of it has been run in a page or by a test yet, see "Not checked").**
+- **Where it is.** Project is in the ring's Sketch category with the other sketch tools (after Offset) and is a keyboard action with no key of its own (Settings, Keys, Sketch: "Project"). It works in an open sketch and says so otherwise.
+- **How it is used.** It waits as Subtract does: each click adds what is under the pointer, or takes it out again; the bar holds the choices; Enter, the check or a right click applies; Esc leaves with nothing made. While it waits, what would be drawn is shown on the sketch's plane.
+- **What is projected (two choices on the bar).** "Body outline": every click stands for the body it is on, and the body's outline as seen square-on to the sketch's plane is projected (the edge of its shadow; a hole that goes right through is part of it; edges inside the shadow are not). "Faces and edges": the edges clicked and the edges of the faces clicked.
+- **What the lines are (three choices on the bar, none chosen at the start).** Applied with none chosen, the tool draws nothing and says to choose. Construction: ordinary movable lines that are construction geometry (`dec_feature_construction_geometry`), a copy that does not follow. Reference: lines that follow the body and cannot be moved (below). Real: ordinary movable lines, a copy that does not follow, that close profiles; ends that meet share a corner.
+- **The projection is the kernel's.** `app/src/compiler/kernel/occt/projection.mjs`: edges and faces are read edge by edge and laid on the plane; a body's outline comes from OpenCASCADE's hidden-line projection (`HLRBRep_Algo`, through replicad's `makeProjectedEdges`), of which the pieces kept are those with the body's shadow on exactly one side (the shadow is the body's faces meshed finely and laid on the plane).
+- **What curve comes back as what.** A straight edge: a line. A circle seen square-on: a circle, or an arc with its centre. A circle or an ellipse seen aslant: an exact ellipse (`dec_sketch_exact_curve`; a whole one as two halves). A B-spline or Bezier edge: the same curve with its poles brought onto the plane, which is exactly its projection. Any curve seen edge-on: the straight piece it covers. Anything else (a hyperbola, a parabola, an offset curve, and whatever the hidden-line projection hands back in a form that cannot be read): a spline through 17 points of it, which is an approximation; the tool counts these and says so when it applies. Straight pieces along one line that touch or overlap are one line.
+- **How the reference kind is stored and kept up to date.** The scene holds a record for each (`Scene.projections`, `app/src/operation/projection.ts`): the sketch's plane, the sketch, what was projected (a body by the name it keeps through the history; a face or an edge by its lasting name where it has one, `dec_stable_reference_mechanism`, and by where it was when picked) and the curves of the kernel's last answer. It is made by a command (`addProjection`), so it is in the history, undo and the file. Each time the model is compiled the records are asked of the kernel with the model itself (`KernelGraph.projections`), the answer is written into the records and the lines are made again from them, as a repeat's copies are; a drawing constrained to them is solved again against the new lines. The lines are named after the record, are `reference` and `construction`, and are saved. When what was projected is gone the lines stay where they last were and the record holds the reason in plain words.
+- **Delete** on any line of a reference projection takes the whole projection away ("Delete projection"); it is refused, with the reason, while a constraint, a dimension or a drawn line is made from it. A sketch deleted whole takes its reference projections with it.
 
-**Not built (2026-12-13).**
+**The AI's own choices, not the owner's (to confirm or change).**
+1. A reference line is construction geometry: it takes snaps, constraints and dimensions and closes no profile. To extrude an outline, Real is chosen. (The entry left "what a reference line is" open; this is the AI's reading of it.)
+2. Both of the open readings of "what is projected" are offered, as a choice on the bar, with Body outline first.
+3. The outline is the edge of the body's shadow, holes through it included; the outline of the part cut by the sketch plane is not offered.
+4. One projection for each body: two bodies clicked are two projections, each following its own body.
+5. The look of reference lines: dashed like construction lines, in a purple of their own (`reference` in `shared/style.ts`) and a shorter dash (`settings.theme.sketch.reference`, `referenceDash`).
+6. The name on the screen is "Project"; the choices read "Body outline", "Faces and edges", "Construction", "Reference", "Real".
+7. The picture shown while the tool waits is drawn as reference lines whichever kind is chosen.
+8. A file with a reference projection is opened by replaying it against the kernel, as a file that names the body is.
+
+**Not built.**
+- Lines of another sketch are not projected (the tool says so); nor a whole sketch, a point, or a plane's cut through the body.
+- A reference projection cannot be turned into real or construction lines afterwards ("break"), and what it projects cannot be changed after it is made: it is deleted and made again.
+- A reference projection whose source is gone is not marked on the screen: the reason is in the record and in the compiler's outcome (`CompileOutcome.projections`), and nothing reads it yet.
+- The names of a reference projection's lines go by their place in the kernel's answer: when a change to the body changes how many curves there are, a constraint to one of them may then be to another. A lasting name for each projected curve is not built.
+- A curved face or an edge with no lasting name is found again only where it was; a flat scene face that the kernel holds as several faces projects the one under the click; half of a round edge projects the whole edge.
+- Arcs of the outline that the hidden-line projection hands back as B-splines stay B-splines (exact sides), not arcs; pieces of curves that overlap only in part are not joined (straight ones are).
+- A body of more than 2000 faces is refused for the outline, with the reason.
+- No row of the History list, and no own entry in the bar of a selected reference line beyond Delete.
+
+**Not checked.** The house rule allows no test, page or kernel run in a building session. The code compiles and has been read; `app/test/projection.test.ts` is written to be run later. What most needs a real run: the kernel's outline (what the hidden-line projection returns, and the shadow filter), and the tool in a page (picking faces while a sketch is open, the bar, the picture while it waits).
 
 ## Rationale
 

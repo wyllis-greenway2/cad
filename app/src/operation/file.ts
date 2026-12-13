@@ -54,7 +54,7 @@ const openedInserting = (h: History): History => { if (h.cursor >= h.commands.le
  * Whether making the model from its commands reads the body the kernel makes (`in_2100`): a relation to an edge of the body, a sketch on a face of it, a line made of its edges. Their names say `body/`. Such a
  * history can only be replayed against the answers of the kernel for each step; one that never names the body does not need them.
  */
-export const readsBody = (text: string): boolean => text.includes("body/");
+export const readsBody = (text: string): boolean => text.includes("body/") || text.includes('"addProjection"'); // (a reference projection is made from the body, `dec_feature_project_edges`)
 
 /**
  * A history from the scenes a replay made against the kernel's answers (`in_2100`, made where the kernel answers at once: `kernel-replay.ts`): the scenes after each command, without their body parts (`lean`), as they

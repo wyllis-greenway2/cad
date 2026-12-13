@@ -5,6 +5,7 @@ import { canRedoOn } from "../operation/history.ts";
 import { keywayOf } from "./keywaymesh.ts";
 import { fixOffered } from "./fixmotion.ts";
 import { cutParts, cutStep } from "./cut.ts";
+import { projectPreviewCommand } from "./project.ts";
 import { subtractAsking } from "./control/select.ts";
 import { pieceMiddle } from "../operation/trim.ts";
 import type { Ref } from "../shared/ref.ts";
@@ -454,6 +455,16 @@ function operationResult(s: AppState): { scene: Scene; outcome: CompileOutcome }
       memo = { history: s.session.history, outcome: s.session.outcome, key, value };
       return value;
     }
+  }
+  // Project being set up shows what it would draw: the picks as the kernel sees them on the sketch's plane (`dec_feature_project_edges`)
+  if (s.awaiting?.project && s.sketchOn && !s.op && !s.tool && !s.repeat) {
+    const cmd = projectPreviewCommand(sceneOf(s.session), s.sketchOn.ref, selectionOf(s.session), s.awaiting.project);
+    if (!cmd) return null;
+    const key = JSON.stringify(["project", cmd]);
+    if (memo && memo.history === s.session.history && memo.outcome === s.session.outcome && memo.key === key) return memo.value;
+    const value = previewCommand(s.session, cmd);
+    memo = { history: s.session.history, outcome: s.session.outcome, key, value };
+    return value;
   }
   // the cut that is being set up shows what the parts kept would make
   if (s.cut) {

@@ -19,6 +19,7 @@ import { activeOp } from "./control/handles.ts";
 import { loftChips } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
 import { drawsConstruction, CONSTRUCTION_WORDS } from "./construction.ts";
+import { PROJECT_WORDS } from "./project.ts";
 
 export interface SizeKind { id: "fillet" | "chamfer" | "constant" | "variable" | "twoDistances" | "swap" | "sections" | "evenWall"; label: string; title: string; on: boolean }
 /** One option of the bar: its group's name, what pressing it sends, and whether it is a way among ways (`radio`: Tab steps to it) or a switch or an action. */
@@ -96,6 +97,15 @@ export function optionsOf(s: AppState): Option[] {
     list = [
       { group: "Copies", id: "repeat:linked", label: "Linked", title: "The copies follow the body: change the body or the numbers and they change (they cannot be edited on their own)", on: !ind, radio: true, intent: { type: "repeatLink", independent: false } },
       { group: "Copies", id: "repeat:independent", label: "Independent", title: "Each copy is the exact shape of the body as it is now, with all its holes and rounds, and stands alone: later changes to the body do not reach it", on: ind, radio: true, intent: { type: "repeatLink", independent: true } },
+    ];
+  } else if (s.awaiting?.project && !s.tool && !s.repeat && !s.picking && !s.cut) { // Project (`dec_feature_project_edges`): what is projected, and what the lines are to be: none of the three is on until the person chooses
+    const p = s.awaiting.project, W = PROJECT_WORDS;
+    list = [
+      { group: W.whatGroup, id: "project:what:outline", label: W.outline, title: W.outlineTitle, on: p.what === "outline", radio: true, intent: { type: "runAction", id: "project:what:outline" } },
+      { group: W.whatGroup, id: "project:what:picked", label: W.picked, title: W.pickedTitle, on: p.what === "picked", radio: true, intent: { type: "runAction", id: "project:what:picked" } },
+      { group: W.kindGroup, id: "project:kind:construction", label: W.construction, title: W.constructionTitle, on: p.kind === "construction", radio: true, intent: { type: "runAction", id: "project:kind:construction" } },
+      { group: W.kindGroup, id: "project:kind:reference", label: W.reference, title: W.referenceTitle, on: p.kind === "reference", radio: true, intent: { type: "runAction", id: "project:kind:reference" } },
+      { group: W.kindGroup, id: "project:kind:real", label: W.real, title: W.realTitle, on: p.kind === "real", radio: true, intent: { type: "runAction", id: "project:kind:real" } },
     ];
   } else if (s.cut && !s.tool && !s.repeat && !s.picking) {
     const parts = cutParts(sceneOf(s.session), s.cut);

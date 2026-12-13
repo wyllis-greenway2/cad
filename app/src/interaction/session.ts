@@ -290,6 +290,11 @@ function inSketch(s: Session, c: Command): { c: Command; now: Session["sketchNow
   };
   const walk = (x: Command): Command => {
     if (x.type === "batch") { const list = x.commands.map(walk); return list.some((y, i) => y !== x.commands[i]) ? { ...x, commands: list } : x; }
+    if (x.type === "addProjection") { // (a reference projection is of the sketch that is open on its plane, as what is drawn there is, `dec_feature_project_edges`)
+      if (x.record.sketch) return x;
+      if (!now || now.plane !== x.record.plane) now = { id: fresh(), plane: x.record.plane };
+      return { ...x, record: { ...x.record, sketch: now.id } };
+    }
     if (x.type !== "addPart") return x;
     const p = x.part;
     if (p.origin !== "drawn" || !p.plane || p.sketch || (p.kind !== "corner" && p.kind !== "line" && p.kind !== "circle") || ("derived" in p && p.derived)) return x;

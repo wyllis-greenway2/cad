@@ -19,6 +19,8 @@ import { addGroup, removeGroup, withoutParts } from "./groups.ts";
 import { stretchScene } from "./stretch.ts";
 import { regionsOf } from "./regions.ts";
 import { addPattern, setPattern, breakPattern, patternsWithout, repeatsOfCopies } from "./repeat.ts";
+import type { ProjectionRecord } from "./projection.ts";
+import { addProjection, deleteProjection, projectionsWithout, projectionsOf, projectionOfPart, withoutProjections } from "./projection.ts";
 import { addGear, setGear, deleteGear, ownedSteps } from "./gearscene.ts";
 import { addCoupling, setCoupling, deleteCoupling } from "./coupling.ts";
 import { setPivot, deletePivot } from "./pivot.ts";
@@ -109,6 +111,9 @@ export type Command =
   | { type: "pattern"; id: string; kind: "linear" | "circular" | "mirror" | "path"; parts: Ref[]; plane: Ref; params: number[]; /** a path repeat: the lines the copies follow */ path?: Ref[] }
   | { type: "setPattern"; id: string; params: number[] }
   | { type: "breakPattern"; id: string }
+  /** a reference projection of the body onto a sketch plane (`dec_feature_project_edges`, `projection.ts`): its lines are made from this record and follow the body; `deleteProjection` takes it away with its lines */
+  | { type: "addProjection"; record: ProjectionRecord }
+  | { type: "deleteProjection"; id: string }
   /** a gear that keeps its numbers (`gearscene.ts`, `dec_gear_tool`): its parts are made from this record; `setGear` gives it new numbers (and a new centre), `deleteGear` takes it away */
   | { type: "gear"; id: string; plane: Ref; at: Vec3; spec: GearSpec; /** radians */ turn?: number; /** the gear it was meshed with (`GearRecord.meshWith`) */ meshWith?: string }
   | { type: "setGear"; id: string; spec: GearSpec; at?: Vec3; /** the gear turned about its centre in its plane, radians (0 puts it back) */ turn?: number; /** a cam's follower (null takes it away) */ follower?: { mate: string; side: 1 | -1 } | null }
@@ -365,6 +370,9 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       return ok(withoutParts(patternsWithout({ ...s, parts, relations }, gone), gone));
     }
     case "deleteParts": {
+      // lines of a reference projection among them (a sketch deleted whole): the projection goes, and its lines with it (`dec_feature_project_edges`); a single line of one is deleted through `deleteProjection`
+      const owned = new Set(projectionsOf(s).length ? c.refs.flatMap((r) => { const pr = projectionOfPart(s, r); return pr ? [pr.id] : []; }) : []);
+      if (owned.size) { const t = withoutProjections(s, owned); return apply(t, { ...c, refs: c.refs.filter((r) => r in t.parts) }); }
       // several at once: everything built on any of them goes too (a part that an earlier one already took is not an error)
       const asked: Ref[] = [];
       for (const r of c.refs) {
@@ -377,7 +385,7 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       if (!asked.length) return ok(s);
       const gone = goneWith(s, asked);
       const parts = untied(Object.fromEntries(Object.entries(s.parts).filter(([k]) => !gone.has(k as Ref))), gone);
-      return ok(withoutParts(patternsWithout({ ...s, parts, relations: s.relations.filter((r) => !r.parts.some((x) => gone.has(x))) }, gone), gone));
+      return ok(projectionsWithout(withoutParts(patternsWithout({ ...s, parts, relations: s.relations.filter((r) => !r.parts.some((x) => gone.has(x))) }, gone), gone))); // (the projections onto a plane that is gone go with it, `dec_feature_project_edges`)
     }
     case "addRelation": {
       if (s.relations.some((r) => r.id === c.relation.id)) return err(`relation ${c.relation.id} already exists`);
@@ -489,6 +497,8 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
     case "pattern": { const r = addPattern(s, { id: c.id, kind: c.kind, parts: c.parts, plane: c.plane, params: c.params, ...(c.path ? { path: c.path } : {}) }); return r.ok ? ok(bumpCounter(r.value, c.id)) : r; }
     case "setPattern": return setPattern(s, c.id, c.params);
     case "breakPattern": return breakPattern(s, c.id);
+    case "addProjection": { const r = addProjection(s, c.record); return r.ok ? ok(bumpCounter(r.value, c.record.id)) : r; }
+    case "deleteProjection": return deleteProjection(s, c.id);
     case "gear": {
       const rec = { id: c.id, plane: c.plane, at: c.at, spec: c.spec, ...(c.turn ? { turn: c.turn } : {}), ...(c.meshWith ? { meshWith: c.meshWith } : {}) };
       const r = addGear(s, rec);
