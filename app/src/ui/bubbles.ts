@@ -3,7 +3,7 @@
 // bubble to open it (an x to delete it appears; hovering also shows it) and click again to close it. Several constraints at one spot are laid side by side. The words are in tooltips.
 import { roundedText, typedNumber } from "../shared/numbers.ts";
 import { bubbleCss, COARSE } from "./look.ts";
-import { lengthIn, lengthText, areaText, unitName, units } from "../shared/units.ts";
+import { typedLength, lengthText, areaText, unitName, units } from "../shared/units.ts";
 
 /** A bubble's number and unit as the person reads them in the number system in use (`in_661`): only a length changes. */
 const shownNumber = (a: { value: number | null; unit: string | null }): string => (a.unit === "mm" ? lengthText(a.value ?? 0) : a.unit === "mm²" ? areaText(a.value ?? 0) : roundedText(a.value ?? 0));
@@ -265,10 +265,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
   /** The number becomes a box you type in; Enter or clicking away keeps it (when it is a good number), Escape puts it back. */
   /** What was typed in a dimension's box as a size in the model's units, or null: a number, a sum, a decimal comma, and for a length a unit after it (`2in`, `20 mm`). */
   const typedSize = (text: string, length: boolean): number | null => {
-    const m = length ? /^(.*?)\s*(mm|cm|m|in|")$/i.exec(text.trim()) : null;
-    if (m) { const n = typedNumber(m[1]!); return n === null ? null : n * ({ mm: 1, cm: 10, m: 1000, in: 25.4, '"': 25.4 } as Record<string, number>)[m[2]!.toLowerCase()]!; }
-    const n = typedNumber(text.trim());
-    return n === null ? null : length ? lengthIn(n) : n;
+    return length ? typedLength(text.trim()) : typedNumber(text.trim()); // (the units are read in one place, `shared/units.ts`)
   };
   const edit = (a: Annotation, e: Entry, num: HTMLElement) => {
     e.editing = true;

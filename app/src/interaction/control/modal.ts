@@ -12,7 +12,7 @@ import { alignCommand, alignBodiesCommand, alignPair, alignedAfter } from "../al
 import { ALIGN_ROWS, rowName } from "../../operation/aligntable.ts";
 import { CONSTRAINT_ENTRIES, resolveEntry } from "../constraintlist.ts";
 import type { ToolKind, Tool } from "../tools.ts";
-import { gearFields, armTool, armModel, typeKey, finish, lineNext, gearTyped, editGearTool, editPlanetaryTool, meshGearTool, gearProblem, gearFix, variantOf, canHelix, armCam, camTyped, camProblemOf, editCamTool , gearChanged } from "../tools.ts";
+import { gearFields, armTool, armModel, typeKey, lengthField, MIN_FIGURE, finish, lineNext, gearTyped, editGearTool, editPlanetaryTool, meshGearTool, gearProblem, gearFix, variantOf, canHelix, armCam, camTyped, camProblemOf, editCamTool , gearChanged } from "../tools.ts";
 import type { GearVariant } from "../tools.ts";
 import { keywayCommand, modelHeld, modelChanged, modelTyped, modelCommand, modelFix, modelBuilding, nextPartCommand, partIds, finishCommand } from "../modeltool.ts";
 import type { ModelKind } from "../../operation/modelkinds.ts";
@@ -25,7 +25,7 @@ import { doMotionPlay, doCamFollow, doLink, doBodyPlay, doMakeTurn, doGlue, doUn
 import { gearOfPart, gearOfSelection } from "../../operation/gearscene.ts";
 import { planetaryOfPart } from "../../operation/planetary.ts";
 import type { OpKind } from "../operations.ts";
-import { planeMadeBy, startOp, nothingLeft, pushedThrough, typeOp, valueOf, limitedBy, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, sectionsOf, setSections, setStop } from "../operations.ts";
+import { planeMadeBy, startOp, nothingLeft, pushedThrough, typeOp, valueOf, lengthOp, MIN_ROUND_MM, limitedBy, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, sectionsOf, setSections, setStop } from "../operations.ts";
 import { pasteFigure, surfaceOf } from "../paste.ts";
 import { faceSketchCommand } from "../offsetbody.ts";
 import { placements } from "../../operation/repeat.ts";
@@ -66,7 +66,7 @@ import { sub, add, scale, dot, normalize } from "../../math/vec.ts";
 import { loftStartTyped } from "../loft.ts";
 import { frameAngles, frameOfAngles } from "../entry.ts";
 import { typedNumber, typingText, appendTyped } from "../../shared/numbers.ts";
-import { typedLength, lengthIn, units, lengthText, unitName } from "../../shared/units.ts";
+import { typedLength, withoutUnit, lengthIn, units, lengthText, unitName } from "../../shared/units.ts";
 import { pivotCommands, patternCommand, patternValues, liveRepeat, repeatApply, repeatCancel, advanceHelp } from "../pattern.ts";
 import type { Repeat } from "../pattern.ts";
 import type { Op } from "../operations.ts";
@@ -279,6 +279,8 @@ function capGearNumber(s: AppState, t: NonNullable<AppState["tool"]>, field: num
   const fixed = gearTyped(t, field, String(min));
   return { ...s, tool: { ...fixed, gear: { ...fixed.gear!, bad: { field, at: performance.now() } } }, session: { ...s.session, message: `Limit of ${min} before invalid geometry (${gearFields(g)[field]!.label})` } };
 }
+/** What is said of a box whose text is not a number when Enter is pressed (`in_2578`): a sum not finished, or a unit not finished or not one that is read. */
+const notYet = (text: string): string => /[A-Za-z"]/.test(text) ? `"${text}" is not a length yet: a unit after the number is mm, cm, m or in, and only a length takes one` : `"${text}" is not a number yet: finish the sum or take the last sign away`;
 export function commitFigure(s: AppState, fin: ReturnType<typeof finish>): AppState {
   if (!fin) {
     if (s.tool?.kind === "gear") for (const [fi, txt] of (s.tool.gear?.typed ?? []).entries()) { if (!txt) continue; const c = capGearNumber(s, s.tool, fi, txt, false); if (c) return c; } // (a typed 0 is capped too when Enter is pressed)
@@ -286,6 +288,9 @@ export function commitFigure(s: AppState, fin: ReturnType<typeof finish>): AppSt
     if (fix) return { ...s, tool: { ...fix.tool, gear: { ...fix.tool.gear!, bad: { field: fix.field, at: performance.now() } } }, session: { ...s.session, message: fix.message } };
     const why = s.tool?.kind === "gear" ? gearProblem(sceneOf(s.session), s.tool) : s.tool?.kind === "cam" ? camProblemOf(s.tool) : s.tool?.kind === "model" ? modelWhy(sceneOf(s.session), s.tool) : null; // (a gear, a rack or a partner that is not made says why, `in_580`)
     if (s.tool?.kind === "model") { const fx = modelFix(sceneOf(s.session), s.tool); if (fx) return { ...s, tool: { ...fx.tool, model: { ...fx.tool.model!, bad: { field: fx.field, at: performance.now() } } }, session: { ...s.session, message: fx.message } }; } // (the number that spoils the model is taken back to one that works, and flashes, `in_1240`)
+    // (a size typed above 0 and under the least a figure can be: said as that, not as "a size is above 0", which 0.001 is, `in_2689`, `precise-min-size-and-hidden-reason`)
+    const tl = s.tool, tiny = !!tl && (tl.kind === "rect" || tl.kind === "circle") && tl.typed.slice(0, tl.kind === "rect" ? 2 : 1).some((x) => { const v = x === "" ? null : typedLength(x); return v !== null && v > 0 && v < (tl.kind === "circle" ? 2 : 1) * MIN_FIGURE; });
+    if (!why && tiny) return { ...s, session: { ...s.session, message: `nothing is made: that is under ${lengthText((tl!.kind === "circle" ? 2 : 1) * MIN_FIGURE)} ${unitName("mm")}, the least a ${tl!.kind === "circle" ? "circle's diameter" : "rectangle's side"} can be: type a larger size` } };
     return why ? { ...s, session: { ...s.session, message: why } } : s.tool && ["rect", "circle", "line", "polygon"].includes(s.tool.kind) ? { ...s, session: { ...s.session, message: "nothing is made: a size is above 0 (a rectangle needs a width and a height, a circle a radius, a line a length); type one or click the second point" } } : s; // (said, not silent, `sketch-invalid-number-silent`)
   }
   if (s.tool?.kind === "model") return startBuilding(s);
@@ -358,7 +363,9 @@ export function commitOp(s0: AppState): AppState {
   if (!made && s.op.kind === "offset") return { ...s, session: { ...sess, message: "that offset leaves nothing of the figure: it reaches past the middle, so type a smaller number" } }; // (the figure was not made, and it is said why, `in_2584`)
   if (!made && !old && s.op.typed !== "") { // (a number that makes nothing is said, not dropped, `solids-invalid-numbers-ignored-silently`)
     const k = s.op.kind;
-    const why = k === "scale" ? "a scale is above 0 (1 keeps the size, 2 makes it twice as big)" : k === "revolve" ? "an angle of 0 turns nothing: type an angle" : k === "pushpull" && s.op.dim && !s.op.curved && !s.op.rounded && valueOf(s.op) === 0 ? `it is already ${lengthText(s.op.dim.base)} ${unitName("mm")} thick here (the number is the size behind the face, not how far it moves): type another size, or a negative number to cut that far in` /* (the size typed is the size it has: it spoke of "a distance of 0" although a size was typed, `in_2689`, `change-typed-number-on-a-face-is-not-the-feature-size`) */ : k === "extrude" || k === "pushpull" ? "a distance of 0 makes nothing: type a number above or below 0" : "that number makes nothing here";
+    const why = k === "scale" ? "a scale is above 0 (1 keeps the size, 2 makes it twice as big)" : k === "revolve" ? "an angle of 0 turns nothing: type an angle" : k === "pushpull" && s.op.dim && !s.op.curved && !s.op.rounded && valueOf(s.op) === 0 ? `it is already ${lengthText(s.op.dim.base)} ${unitName("mm")} thick here (the number is the size behind the face, not how far it moves): type another size, or a negative number to cut that far in` /* (the size typed is the size it has: it spoke of "a distance of 0" although a size was typed, `in_2689`, `change-typed-number-on-a-face-is-not-the-feature-size`) */ : k === "extrude" || k === "pushpull" ? "a distance of 0 makes nothing: type a number above or below 0"
+      : (k === "edge" || k === "hollow") && Math.abs(valueOf(s.op) ?? 0) > 0 && Math.abs(valueOf(s.op) ?? 0) < MIN_ROUND_MM ? `that is under ${lengthText(MIN_ROUND_MM)} ${unitName("mm")}, the least a ${k === "hollow" ? "wall" : "fillet or a chamfer"} can be: type a larger size` /* (the floor is named: it said only "that number makes nothing here", `in_2689`, `precise-min-size-and-hidden-reason`) */
+      : "that number makes nothing here";
     return { ...s, session: { ...s.session, message: `nothing is made: ${why}` } };
   }
   if (!made) return old ? { ...s, session: { ...s.session, message: "nothing to change" }, op: null } : s;
@@ -401,16 +408,22 @@ function typedFormula(s: AppState, key: string): AppState | null {
   const k = op ? formulaKey(op) : null;
   if (!op || !k) return null;
   const on = /^[A-Za-z_=]/.test(op.typed);
-  if (!on && !/^[A-Za-z_=]$/.test(key)) return null;
+  if (!on && (op.typed !== "" || !/^[A-Za-z_=]$/.test(key))) return null; // (a name or a formula begins the box; a letter after a number is its unit, `10mm`, and goes the number's way, `in_2691` question 11 a)
   if (key === "Backspace") return { ...s, op: { ...op, typed: op.typed.slice(0, -1) } };
   if (key.length === 1) return { ...s, op: { ...op, typed: op.typed + key, value: null } };
   if (key !== "Enter") return s;
   const text = op.typed.trim().replace(/^=/, "");
-  const shown = evaluate(text, evaluateAll(sceneOf(s.session).parameters ?? {}).values);
+  // (all steps see the parameters as they are now, `dec_named_parameters`: the pencil of an earlier step shows the model as it was then, before a parameter added since, so the name was refused, "wall is not a parameter", and
+  // the step stayed open rolled back, `in_2689`, `f360-param-made-after-step-refused`. The name is read with the parameters of the end of the history, and the link is put on there, after the command that made the parameter.)
+  const h0 = s.session.history;
+  const latest = h0.cursor < h0.commands.length ? h0.snapshots[h0.commands.length] ?? h0.base : sceneOf(s.session);
+  const shown = evaluate(text, evaluateAll(latest.parameters ?? {}).values);
   if (typeof shown === "string") return { ...s, session: { ...s.session, message: shown } }; // (a name nobody gave, a mistake in the formula: said, the box stays open)
   const made = doTyped({ ...s, op: { ...op, typed: String(shown) } }, "Enter"); // (the number is made as a typed one is, and the link is put on after)
   if (made.session.history === s.session.history) return made;
-  const linked = run(made.session, { type: "linkParam", id: stepOf(op)!, key: k, expr: text });
+  const h1 = made.session.history;
+  const end = h1.cursor < h1.commands.length ? { ...goToCursor(made.session, h1.commands.length), click: made.session.click } : made.session;
+  const linked = run(end, { type: "linkParam", id: stepOf(op)!, key: k, expr: text });
   return linked.message ? { ...made, session: { ...made.session, message: linked.message } } : { ...made, session: linked };
 }
 /**
@@ -443,7 +456,21 @@ function typedGap(s: AppState, key: string): AppState | null {
   if (t === null) return had !== "" ? s : null; // (a key that is no part of a number, with a gap being typed: nothing happens, the number stays)
   return { ...s, alignGap: t === "" ? undefined : t, session: { ...s.session, message: t === "" ? null : `Gap for "${label}": ${t} ${unitName("mm")}. Enter sets it, Esc gives it up` } };
 }
+/** The texts being typed, to tell whether a key was taken. */
+const typedTexts = (s: AppState): string => JSON.stringify([s.op?.typed, s.op?.rot, s.op?.advTyped, s.op?.endTyped, s.op?.stops, s.tool?.typed, s.alignGap, s.repeat?.op.pat]);
+/**
+ * A number is being typed, by the keys, into an operation's box, a figure's sizes, an alignment's gap or a repeat's number: the letter keys are for it, not the tools' letters nor W A S D ("typing always goes to an open
+ * box", `in_2696`). `1e1` typed for a side dropped the figure and extruded another, and `10mm` ended in the Circle tool (`in_2689`, `precise-hotkeys-fire-inside-typed-number`).
+ */
+export const numberTyping = (s: AppState): boolean =>
+  (!!s.op && (s.op.typed !== "" || s.op.rot.some((x) => x !== "") || (s.op.advTyped ?? "") !== "" || (s.op.endTyped ?? "") !== "")) || (!!s.tool && s.tool.typed.some((x) => x !== "")) || s.alignGap !== undefined || (!!s.repeat && s.repeat.typing !== undefined);
 export function doTyped(s: AppState, key: string): AppState {
+  if (!/^[A-Za-z"]$/.test(key)) return typedKey(s, key);
+  // a letter: the unit after a length (mm, cm, m, in, "), or a parameter's name in the pencil of a step; any other is refused in words, the number stays as it is (`dec_typed_numbers_are_read`: read, or refused in view)
+  const out = typedKey(s, key);
+  return typedTexts(out) === typedTexts(s) && out.session.message === s.session.message ? { ...s, session: { ...s.session, message: "a number box takes digits, a point or comma, + - * / and brackets, and after a length its unit (mm, cm, m, in): that letter was not taken" } } : out;
+}
+function typedKey(s: AppState, key: string): AppState {
   { const f = typedFormula(s, key); if (f) return f; }
   { const g = typedGap(s, key); if (g) return g; if (s.alignGap !== undefined) return doTyped({ ...s, alignGap: undefined }, key); } // (what was typed for a gap is not kept once the alignment or its selection is gone)
   if (s.awaiting?.manual && !s.op && !s.tool && key === "Enter") return advanceSubtract(s);
@@ -545,7 +572,7 @@ export function doTyped(s: AppState, key: string): AppState {
     return { ...s, handleSel: null, op: { ...folded, axis: (((folded.axis + 1) % 3) as 0 | 1 | 2), value: null, typed: "", typedBase: undefined, free: folded.free ?? [0, 0, 0] } };
   }
   if (s.op) {
-    if (key === "Enter" && s.op.typed !== "" && typedNumber(s.op.typed) === null) return { ...s, session: { ...s.session, message: `"${s.op.typed}" is not a number yet: finish the sum or take the last sign away` } }; // (an unfinished sum is said, not dropped, `in_2578`)
+    if (key === "Enter" && s.op.typed !== "" && (lengthOp(s.op) ? typedLength(s.op.typed) : typedNumber(s.op.typed)) === null) return { ...s, session: { ...s.session, message: notYet(s.op.typed) } }; // (an unfinished sum is said, not dropped, `in_2578`)
     if (key === "Enter") return doApply(s);
     const fresh = s.op.kind === "move" && s.op.typed === "" ? arrowAxis(s) : null; // (the move arrow clicked is the axis the first digit is for)
     const typed = typeOp(fresh !== null && fresh !== s.op.axis ? { ...s.op, axis: fresh, value: null } : s.op, key);
@@ -559,7 +586,7 @@ export function doTyped(s: AppState, key: string): AppState {
   if (s.building && t.kind === "model") return s; // (the parts are still being made)
   if (t.kind === "model" && t.model?.made && !modelChanged(t)) return { ...s, tool: null }; // (nothing was changed: Done, `in_1259`)
   if (((t.kind === "gear" && t.gear?.editing && !t.cam) || (t.kind === "cam" && t.cam?.editing)) && !gearChanged(sceneOf(s.session), t)) return { ...s, tool: null }; // (nothing was changed: Done only lets go, `in_919`)
-  if (t.typed.some((x) => x !== "" && typedNumber(x) === null)) return { ...s, session: { ...s.session, message: `"${t.typed.find((x) => x !== "" && typedNumber(x) === null)}" is not a number yet: finish the sum or take the last sign away` } };
+  { const bad = t.typed.find((x, i) => x !== "" && (lengthField(t, i) ? typedLength(x) : typedNumber(x)) === null); if (bad !== undefined) return { ...s, session: { ...s.session, message: notYet(bad) } }; }
   const plOf = sceneOf(s.session).parts[t.plane] as { kind: string; u: Vec3; v: Vec3 } | undefined;
   const next = t.kind === "line" && (t.typed[0] !== "" || t.typed[1] !== "") ? lineNext(t, plOf?.kind === "plane" ? (plOf as never) : undefined) : null; // a typed length gives the line's end
   return commitFigure(s, finish(sceneOf(s.session), next ? { ...t, points: [t.points[0]!, next] } : t));
@@ -567,7 +594,7 @@ export function doTyped(s: AppState, key: string): AppState {
 
 /** The text of a field of the value box changed: the operation's number, or a size of the figure being drawn. */
 export function doEntry(s: AppState, field: number, text: string): AppState {
-  if (!typingText(text)) return { ...s, session: { ...s.session, message: "a number box takes digits, a point or comma, + - * / and brackets: that was not taken" } };
+  if (!typingText(withoutUnit(text))) return { ...s, session: { ...s.session, message: "a number box takes digits, a point or comma, + - * / and brackets: that was not taken" } };
   if (s.op && isLocked(sceneOf(s.session), s.op)) return { ...s, session: { ...s.session, message: "its number is locked: let go of the lock by the number to change it" } }; // (`in_2066`)
   const mo = s.moverSphere ? moverOp(s) : null;
   if (mo && field >= 3 && field < 6) { // a number typed for the turn of the mover's axes about X, Y or Z (`in_434`, `in_440`)

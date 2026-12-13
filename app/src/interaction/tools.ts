@@ -2,7 +2,7 @@
 // sets the plane and the first point, and the figure is finished by a second click or by typing sizes (Enter). A tool draws ONE figure, selects it, and hands back
 // to normal selection. Pure: the controller feeds it points and keys; it returns the new tool state and, when a figure is done, the command and what to select.
 import { typedNumber, appendTyped } from "../shared/numbers.ts";
-import { typedLength, lengthText } from "../shared/units.ts";
+import { typedLength, lengthText, appendLength } from "../shared/units.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { add, scale, sub, dot, dist, cross } from "../math/vec.ts";
@@ -276,12 +276,14 @@ export function typeKey(t: Tool, key: string): Tool {
   }
   const n = FIELDS[t.kind].length;
   if (key === "Tab") return { ...t, field: n > 1 ? ((t.field === 0 ? 1 : 0) as 0 | 1) : 0 };
-  const next = typeInto(t.typed[t.field], key);
+  const next = lengthField(t, t.field) ? appendLength(t.typed[t.field], key) : typeInto(t.typed[t.field], key); // (a length may carry its unit, `1in`, `10mm`: read, not dropped, `in_2691` question 11 a, `in_2689`, `precise-units-dropped-in-tool-fields`)
   if (next === null) return t;
   if (t.kind === "polygon" && t.field === 1 && !(/^\d{0,2}$/.test(next) && Number(next || 0) <= 64)) return t; // (the edges are whole, three to sixty-four: a number that is not one is not taken into the box, so it never reads other than what is drawn, `sketch-polygon-edges-field-lies`)
   const typed: [string, string] = t.field === 0 ? [next, t.typed[1]] : [t.typed[0], next];
   return { ...t, typed };
 }
+/** Whether a field of a figure being drawn is a length (a line's second number is its angle, a polygon's its number of edges; a gear, a cam and a model have boxes of their own). */
+export const lengthField = (t: Tool, field: number): boolean => !t.gear && !t.cam && !t.model && !((t.kind === "line" || t.kind === "polygon") && field === 1);
 /** What a field says after a key is typed into it (null: the key is not for a number). */
 function typeInto(cur: string, key: string): string | null {
   return appendTyped(cur, key);

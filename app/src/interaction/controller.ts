@@ -27,7 +27,7 @@ import { solveContact } from "./contact.ts";
 import { doStepGo, doStepEdit, doStepInsert, doStepSet, doStepLink, doParamSet, doParamRemove } from "./control/history.ts";
 import { sketchLabel } from "./panels.ts";
 import { turnToPlane } from "./control/section.ts";
-import { formulaTyping, doStepPencil, doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
+import { formulaTyping, numberTyping, doStepPencil, doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
 import { bodiesOfSelection } from "./objects.ts";
 import { dropRedo, goToCursor, hoverOn, run, scene as sceneOf, selection as selectionOf } from "./session.ts";
 import { stepOption, activateOption, similarOf } from "./options.ts";
@@ -445,3 +445,5 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
 }
 /** An operation of a step opened again is open, whose number a parameter or a formula can drive: letters are for it (`history-parameters-cannot-drive-steps`). */
 export const typingFormula = (s: AppState): boolean => formulaTyping(s);
+/** A number is being typed by the keys (an operation's, a figure's sizes, a gap, a repeat's): letters are typed into it, where a unit is read and any other letter refused in words (`in_2689`, `precise-hotkeys-fire-inside-typed-number`). */
+export const typingNumber = (s: AppState): boolean => numberTyping(s);

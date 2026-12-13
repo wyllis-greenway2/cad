@@ -79,7 +79,12 @@ export function doStepSet(s: AppState, id: string, key: string, value: number): 
 export function doStepLink(s: AppState, id: string, key: string, expr: string): AppState {
   const h = s.session.history;
   if (h.cursor < h.commands.length && !h.inserting) return { ...s, session: { ...s.session, message: "these steps were undone: redo, or go to a step in the list, to change numbers" } }; // (at a step gone to from the list the change goes in there and the later steps are made again, `in_1992`)
-  return withSession({ ...s, menu: null }, run(s.session, { type: "linkParam", id, key, expr }));
+  const made = run(s.session, { type: "linkParam", id, key, expr });
+  if (!made.message || h.cursor >= h.commands.length) return withSession({ ...s, menu: null }, made);
+  // (at an earlier step gone to, a parameter added since is not there yet and the name was refused: all steps see the parameters as they are now, `dec_named_parameters`, so the link is put on at the end of the history, after
+  // the command that made the parameter, `in_2689`, `f360-param-made-after-step-refused`; a name the end does not have either is refused as it was)
+  const end = run(goToCursor(s.session, h.commands.length), { type: "linkParam", id, key, expr });
+  return withSession({ ...s, menu: null }, end.message ? made : { ...end, click: s.session.click });
 }
 /** Give a parameter a formula (or make it), or take it away (`dec_named_parameters`). */
 export function doParamSet(s: AppState, name: string, expr: string): AppState {

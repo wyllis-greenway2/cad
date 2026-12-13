@@ -31,7 +31,7 @@ const stepOfCommand = (c: { type: string; step?: unknown; commands?: readonly un
 /** A turn or a move that an alignment made (`dec_body_alignment`, `in_2662`): it is named for the relation, as the bubble that made it is ("Align: touching"); every step of the one alignment says the same. */
 const alignName = (st: Step): string | null => { const words = st.params.align !== undefined ? alignWords(Number(st.params.align)) : null; return words ? `Align: ${words}` : null; };
 /** The number of a step after its name ("Fillet 2 mm"): what tells two of a kind apart in the list (`history-row-order-and-names`); nothing when the step has no number. */
-const numberOf = (v: unknown, unit: string): string => { const n = Math.abs(Number(v)); return v !== undefined && v !== "" && Number.isFinite(n) && n > 0 ? ` ${Math.round(n * 1e3) / 1e3}${unit === "°" ? "°" : ` ${unit}`}` : ""; };
+const numberOf = (v: unknown, unit: string): string => { const n = Math.abs(Number(v)); return v !== undefined && v !== "" && Number.isFinite(n) && n > 0 ? (unit === "mm" && unitName("mm") !== "mm" ? ` ${len(n)}` /* (in the number system in use, as the fields and Measure are: "Fillet 0.25 in", not "Fillet 6.35 mm", `in_661`, `in_2689`, `precise-inch-mode-leftovers`) */ : ` ${Math.round(n * 1e3) / 1e3}${unit === "°" ? "°" : ` ${unit}`}`) : ""; };
 /** How far and along which axis a move went ("Move 60 mm Y"), so two moves in the list can be told apart (`in_2689`, `f360-move-arrows-no-xyz-fields`, `print-move-field-reads-zero`); nothing for a move along no one axis, or of what is drawn. */
 const moveNumber = (st: Step): string => {
   const p = st.params;
@@ -178,7 +178,7 @@ function parametersPanel(scene: Scene): Panel {
   return {
     kind: "parameters", title: "Parameters",
     rows: Object.keys(defs).sort().map((n) => ({ id: n, label: n, active: false, removable: true, param: { name: n, expr: defs[n]!, value: values[n] ?? null }, ...(errors[n] ? { error: errors[n] } : {}), detail: ties(n) ? `${ties(n)} number${ties(n) === 1 ? "" : "s"} tied to it` : "" })),
-    note: "A name for a number, or a formula of other names (wall * 2 + 1; sqrt, min, max, sin, cos, pi). Tie a step's number to one with its pencil in Steps: type the name or the formula in place of the number.",
+    note: "A name for a number, or a formula of other names (wall * 2 + 1; sqrt, min, max, sin, cos, pi). Tie a step's number to one with its pencil in History: type the name or the formula in place of the number.", // ("in Steps" was the list's old name, `in_2689`, `f360-parameters-hidden`)
   };
 }
 /** The selection groups as a tree (`in_257`): a row for each group, the ones inside it under it, so any group (the outer one or one inside) can be selected or broken without picking it in the picture. */

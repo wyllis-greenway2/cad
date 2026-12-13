@@ -11,7 +11,7 @@ import { createMouse } from "./input/mouse.ts";
 import { createTouch } from "./input/touch.ts";
 import { keyIntents } from "./input/keys.ts";
 
-export function createRecognizer(opts: { input?: typeof settings.input; /** the open operation takes a name or a formula for its number: letters are typed into it (not keys of the keymap or game mode) */ formula?: () => boolean } = {}) {
+export function createRecognizer(opts: { input?: typeof settings.input; /** the open operation takes a name or a formula for its number: letters are typed into it (not keys of the keymap or game mode) */ formula?: () => boolean; /** a number is being typed by the keys: a letter is typed into it too (a unit after a length; any other is refused there in words), not a tool's letter nor game mode (`in_2696`: typing always goes to an open box) */ typing?: () => boolean } = {}) {
   const I = opts.input ?? settings.input;
   const countClick = createClickCounter(I);
   const scroll = createScroll(I);
@@ -41,6 +41,7 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
     switch (e.kind) {
       case "key":
         if (e.down && !game && !e.mods.ctrl && !e.mods.alt && /^[A-Za-z_=]$/.test(e.key) && opts.formula?.()) return [{ type: "typed", key: e.key, shift: e.mods.shift }]; // (a parameter's name for the number of a step, `history-parameters-cannot-drive-steps`)
+        if (e.down && !game && !e.mods.ctrl && !e.mods.alt && /^[A-Za-z"]$/.test(e.key) && opts.typing?.()) return [{ type: "typed", key: e.key, shift: e.mods.shift }]; // (`1e1` and `10mm` typed for a size fired E, M and C: the figure was dropped and another extruded, `in_2689`, `precise-hotkeys-fire-inside-typed-number`)
         if (e.key === "Alt") { freed = e.down && game; return []; }
         if (e.key === " ") {
           if (e.down) { if (!space) spaceUsed = false; space = true; return []; }

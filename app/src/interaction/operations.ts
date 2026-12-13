@@ -2,7 +2,7 @@
 // An operation starts from the selection (the menu or a key), shows its number, and is finished by Enter or a click: that adds ONE step to the scene, so it undoes in one go.
 import { bodyOfPart } from "../operation/roundbody.ts";
 import { typedNumber, appendTyped } from "../shared/numbers.ts";
-import { typedLength, units, lengthText, unitName } from "../shared/units.ts";
+import { typedLength, appendLength, units, lengthText, unitName } from "../shared/units.ts";
 import type { Ref } from "../shared/ref.ts";
 import { edgeDirection, moveCentre, moveOffset } from "./gizmo.ts";
 import { patternStart, patternCommand } from "./pattern.ts";
@@ -817,9 +817,11 @@ export const limitedBy = (op: Op): { limit: number; asked: number } | null => {
   const t = limit !== undefined ? typedLength(op.typed) : null;
   return limit !== undefined && t !== null && Math.abs(t) > limit ? { limit, asked: Math.abs(t) } : null;
 };
+/** The operation's number is a length (typed in the number system in use, or with its unit after it), not an angle, a factor or a count. */
+export const lengthOp = (op: Op): boolean => (op.unit ?? OP_UNIT[op.kind]) === "mm";
 /** The number the operation will use: what was typed, else the pointer's or default value. */
 export const valueOf = (op: Op): number | null => {
-  const t = (op.unit ?? OP_UNIT[op.kind]) === "mm" ? typedLength(op.typed) : typedNumber(op.typed); // (a length is typed in the number system in use: the model keeps millimetres, `in_661`)
+  const t = lengthOp(op) ? typedLength(op.typed) : typedNumber(op.typed); // (a length is typed in the number system in use: the model keeps millimetres, `in_661`)
   if (t !== null && op.kind === "move" && op.typedBase !== undefined) return t - op.typedBase; // (a typed position along the axis: the step is how far that is from where it is)
   // a typed size is the size you want: how far to move is what is missing from the size now
   // (a negative typed on a flat face of a body is a cut that far inward from the face, not a size below nothing, `in_2692`, questions 9 and 10 of the walkthrough, `precise-negative-or-zero-push-erases-body`)
@@ -905,7 +907,8 @@ export function typeOp(op: Op, key: string): Op {
     const step = (op.kind === "edge" ? settings.op.sizeStep : settings.op.distanceStep) * (inches ? 2.54 : 1) * (key === "ArrowUp" ? 1 : -1);
     return { ...op, typed: "", value: Math.round(((valueOf(op) ?? 0) + step) * 1e6) / 1e6 };
   }
-  const t = appendTyped(op.typed, key); // (digits, a point or comma, + - * / and brackets: `12,5` is 12.5 and `10+5` is 15, `in_2578`)
+  // (digits, a point or comma, + - * / and brackets: `12,5` is 12.5 and `10+5` is 15, `in_2578`; a length may carry its unit, `1in`, `10mm`, `in_2691` question 11 a, `in_2689`, `precise-units-dropped-in-tool-fields`)
+  const t = lengthOp(op) ? appendLength(op.typed, key) : appendTyped(op.typed, key);
   return t === null ? op : { ...op, typed: t };
 }
 
