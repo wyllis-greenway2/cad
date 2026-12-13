@@ -1,9 +1,9 @@
 ---
 id: dec_drawings
 kind: decision
-status: provisional
-origin: ai-unreviewed
-human_input: in_2708, in_2709
+status: accepted
+origin: ai-proposed-human-approved
+human_input: in_2708, in_2709, in_2710
 date: 2026-12-13
 depends_on:
   - dec_scope_real_cad: 2D drawings are one of the things real CAD expects; this is the first of them
@@ -14,7 +14,7 @@ alternative_to:
 ---
 # Drawings: sheets of views made live from the model
 
-`in_2708` asked for a drawing system; `in_2709` chose: **engineering drawing sheets**, **first slice = a sheet with base and projected views**, views **live** (they follow the model), and a design entry first. **Nothing is built.** This entry is the AI's design, for the owner to correct and approve; until then it stays `provisional` and `app/` is not touched (rule 9).
+`in_2708` asked for a drawing system; `in_2709` chose: **engineering drawing sheets**, **first slice = a sheet with base and projected views**, views **live** (they follow the model), and a design entry first. The AI's design was approved by `in_2710`, with the AI's leanings taken for the open questions below (marked *decided*).
 
 ## What a drawing is
 
@@ -46,12 +46,22 @@ A **view** is made of one or more bodies seen from a direction at a scale. Kinds
 
 ## Open questions, for the owner
 
-- **Where the drawings live in the project file.** In the scene (so undo, replay and Save already carry them) or beside the commands (so a drawing can be changed without touching the model's history)? The AI leans to the scene, as steps.
-- **How a dimension is tied (stage 2).** To the model's edges and faces by their lasting names (associative, the CAD norm, and it follows `dec_stable_reference_mechanism`), or to the view's lines only? The AI leans to the model's names.
-- **Several drawings and one title block template.** One template for the project, or a template library (company blocks)? The AI leans to one editable template to start.
-- **Sheet standard defaults.** ISO (A sizes, first angle) or ANSI (letter and tabloid, third angle) as the default, by the units the person chose? The AI leans to following the app's unit setting.
+- **Where the drawings live in the project file. (decided, `in_2710`: the AI's leaning)** In the scene (so undo, replay and Save already carry them) or beside the commands (so a drawing can be changed without touching the model's history)? The AI leans to the scene, as steps.
+- **How a dimension is tied (stage 2). (decided, `in_2710`: the AI's leaning)** To the model's edges and faces by their lasting names (associative, the CAD norm, and it follows `dec_stable_reference_mechanism`), or to the view's lines only? The AI leans to the model's names.
+- **Several drawings and one title block template. (decided, `in_2710`: the AI's leaning)** One template for the project, or a template library (company blocks)? The AI leans to one editable template to start.
+- **Sheet standard defaults. (decided, `in_2710`: the AI's leaning)** ISO (A sizes, first angle) or ANSI (letter and tabloid, third angle) as the default, by the units the person chose? The AI leans to following the app's unit setting.
 - **Assemblies.** The app's bodies are one scene; whether an exploded view or a parts list is wanted waits for the assembly decisions.
 - **Dependencies.** None expected: PDF writing (stage 4) may need one (a PDF writer), which gets its licence recorded first (rule 10) and is decided then.
+
+## Built: stage 1 (`in_2710`; typecheck only, nothing else run)
+
+- **Kernel:** `compiler/kernel/occt/projection.mjs` (`viewOf`: OpenCASCADE `HLRBRep_Algo` and `HLRBRep_HLRToShape`, sharp edges and outlines, visible and hidden; smooth tangent edges such as a fillet's are **not** drawn yet; an edge-on circle becomes a line, the two halves of a circle become one circle) and `exportViews` in `evaluate.mjs`; asked through the same worker queue as the exports (`Kernel.exportViews`, `ExportQuality.views`, `kernel-worker.ts`, `kernel-async.ts`). **Probed in node on a block with a blind hole** (x to the right, y up and the hole hidden from the side and below were right; a cylinder from the side gives its two sides, from above one circle); nothing else of this was run.
+- **Data** (`operation/drawing.ts`, pure): sheets A4 to A0 and ANSI A to E, the title block, views as recipes (`bodies`, `dir`, `scale`, `at`, `hidden`, `from`), the frame of a view and how a projected view opens out of its parent (above or beside, first or third angle, edges lined up), standard scales, the layout, and `arrange` (the scale that fits and the views in the middle of the room, other base views beside the main group). Kept in the scene (`Scene.drawings`, saved in the project file) and changed by three commands (`addDrawing`, `setDrawing`, `deleteDrawing`; `operation/commands.ts`), so undo, Save and Open work as they do for the model.
+- **Picture** (`operation/sheetsvg.ts`): the sheet as an SVG in millimetres: border, title block (title, company, drawn by, date, material, revision, scale, sheet), thick visible lines, thin dashed hidden lines, a caption under each view. The same text is the SVG file ("Save SVG", a small part of stage 4 that came free).
+- **Page** (`ui/drawingpage.ts`, `interaction/drawings.ts`, wired in `main.ts`): the ⋯ list has **Drawings…**; the page has a drawing list, New…, Sheet… (size, portrait, projection angle, title block), Delete, Add view (projected from the selected view, or an isometric or other base view), Scale of the selected view and its family, Delete view, Fit scale, Hidden lines, Zoom to sheet and Save SVG; a press selects a view, a drag moves a base view with the views projected from it, the wheel zooms, a drag on the paper pans, Esc closes, Ctrl+Z and Ctrl+Shift+Z work, Delete removes the selected view. The lines of the views are kept for the same model and view (`askViews`).
+- **The four open questions** are taken as the AI leaned (`in_2710`): drawings are in the scene as steps; one title block, editable on each drawing; the sheet follows the number system (ANSI B and third angle in inches, A3 and first angle in millimetres).
+
+**Not built, and not checked:** the page was **never opened in a browser** (the working agreement allows no page check unless the owner authorizes one), so its look and its drag, zoom and dialogs are unverified; no tests were written or run. The sheet sizes, margins, the title block's boxes and the line widths are from the AI's general knowledge of ISO 5457, 7200, 128 and 5455 and ASME Y14.1, **not from reading those standards** (no row in `docs/sources/README.md`). A model with no body says so; a very heavy model blocks the kernel's thread while the views are made (no limit or cancel yet). Stages 2 to 4 are not started.
 
 ## Rationale
 

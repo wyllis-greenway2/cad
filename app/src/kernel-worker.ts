@@ -32,6 +32,10 @@ self.onmessage = (e: MessageEvent<{ id: number; graph: KernelGraph; draft?: bool
       post({ id: e.data.id, replayed, heapMB: Math.round(heapBytes() / 1048576) });
       return;
     }
+    if (e.data.export?.views) { // the views of a drawing (`dec_drawings`)
+      void kernel.exportViews!(e.data.graph, e.data.export.views).then((exported) => post({ id: e.data.id, exported }), (err: unknown) => post({ id: e.data.id, failed: String(err) }));
+      return;
+    }
     if (e.data.export?.step) {
       void kernel.exportStep(e.data.graph, e.data.export.bodies, e.data.export.unit, e.data.export.schema, e.data.export.names).then((exported) => post({ id: e.data.id, exported }, exported.ok ? [exported.bytes.buffer] : []), (err: unknown) => post({ id: e.data.id, failed: String(err) }));
       return;

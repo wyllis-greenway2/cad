@@ -32,6 +32,9 @@ import type { ExportOptions } from "./interaction/transfer.ts";
 import type { ImportOptions } from "./interaction/importfile.ts";
 import type { ImportContext } from "./interaction/transfer.ts";
 import { createDialog } from "./ui/dialog.ts";
+import { createDrawingPage } from "./ui/drawingpage.ts";
+import { applyAction, applyProperties, askViews, dirName, drawingFile, drawingNamed, drawingPicture, drawingsOf, makeDrawing, newDrawingChoices, newDrawingDialog, projectableDirs, propertiesDialog, scaleChoices, sheetSize } from "./interaction/drawings.ts";
+import type { ViewPieces } from "./interaction/drawings.ts";
 import type { Values } from "./ui/dialog.ts";
 import type { ExportFormat } from "./interaction/exportfile.ts";
 import { aboutOf } from "./operation/file.ts";
@@ -277,6 +280,7 @@ const menu = createMenu(document.body, (id) => {
   else if (id === "export") void exportDialogFlow();
   else if (id === "import") void importDialogFlow();
   else if (id === "projects") void projectsList();
+  else if (id === "drawings") drawingPage.open();
   else if (id === "projectnew") projectNew();
   else if (id === "projectrename") void projectRename();
   else if (id === "projectdelete") void projectsList("delete");
@@ -461,6 +465,62 @@ async function exportDialogFlow() {
   webFiles.saveBytes(r.name, r.bytes, r.mime);
   say(r.message);
 }
+/**
+ * Drawings (`dec_drawings`, `in_2708`): the page of sheets of views of the model. Its questions ride on the same dialog as the file dialogs; everything it changes is a command of the history (`addDrawing`,
+ * `setDrawing`, `deleteDrawing`), so undo, Save and Open carry the drawings with the model. The lines of the views are asked of the kernel and kept for as long as the model and the view are the same.
+ */
+const viewKept = new Map<string, ViewPieces>();
+const viewStamp = { graph: "" };
+let viewLines: Record<string, ViewPieces> = {}; // (the lines the page last had, for the actions that need them: fitting the views again)
+const drawingPage = createDrawingPage(document.body, {
+  drawings: () => drawingsOf(scene(state.session)),
+  lines: async (d) => { const r = await askViews(engine, scene(state.session), d, viewKept, viewStamp); if (r.ok) viewLines = r.value; return r.ok ? { pieces: r.value, error: null } : { pieces: {}, error: r.error }; },
+  picture: drawingPicture,
+  sheetSize,
+  act: (id, a) => {
+    const d = drawingNamed(scene(state.session), id);
+    if (!d) return { error: "that drawing is not there any more", select: null };
+    const r = applyAction(scene(state.session), d, a, viewLines);
+    if (!r.ok) return { error: r.error, select: null };
+    const next = run(state.session, { type: "setDrawing", drawing: r.value.drawing });
+    if (next.message) return { error: next.message, select: null };
+    state = { ...state, session: next };
+    dirty = true;
+    return { error: null, select: r.value.select };
+  },
+  newDrawing: async () => {
+    const answers = await dialog.open((v) => newDrawingDialog(scene(state.session), v, units.system === "in"), { portrait: false } as unknown as Values);
+    if (!answers) return null;
+    say("making the views…");
+    const made = await makeDrawing(scene(state.session), engine, newDrawingChoices(answers), viewKept, viewStamp);
+    if (!made.ok) { say(made.error); return null; }
+    const next = run(state.session, made.value);
+    if (next.message) { say(next.message); return null; }
+    state = { ...state, session: next };
+    dirty = true;
+    return made.value.type === "addDrawing" ? made.value.drawing.id : null;
+  },
+  properties: async (id) => {
+    const d = drawingNamed(scene(state.session), id);
+    if (!d) return;
+    const answers = await dialog.open((v) => propertiesDialog(d, v), {} as Values);
+    if (!answers) return;
+    const next = run(state.session, { type: "setDrawing", drawing: applyProperties(d, answers, viewLines) });
+    if (next.message) return say(next.message);
+    state = { ...state, session: next };
+    dirty = true;
+  },
+  remove: (id) => { const next = run(state.session, { type: "deleteDrawing", id }); if (next.message) return say(next.message); state = { ...state, session: next }; dirty = true; },
+  save: (d, lines, sheetNo) => { const f = drawingFile(d, lines, sheetNo); webFiles.saveBytes(f.name, new TextEncoder().encode(f.text), "image/svg+xml"); say(`saved ${f.name}: the sheet as an SVG, in millimetres`); },
+  undo: () => dispatch({ type: "undo" }),
+  redo: () => dispatch({ type: "redo" }),
+  dirs: projectableDirs,
+  dirName,
+  scales: scaleChoices,
+  say,
+  dialogOpen: () => dialog.isOpen,
+  closed: () => { dirty = true; },
+});
 /** Path repeat (`dec_path_repeat`, `in_843`): the figure and the lines of the path selected, a dialog for the rules (with a picture of where the copies stand), and the repeat made (or the rules of the one selected changed). */
 async function pathRepeatFlow() {
   const t = pathRepeatTarget(state.session);

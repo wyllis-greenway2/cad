@@ -330,6 +330,7 @@ export const LAYER = {
   guideCard: "16", // the guide's card
   pointer: "30", // the crosshair, a tip
   drop: "50", // the frame while a file is dragged over
+  drawings: "900", // the Drawings page: over the model and its windows, under a dialog (which asks its questions over the page)
   dialog: "1000", // the veil of a dialog
   dialogCard: "1001", // and its card
   topButton: "1002", // the two buttons that stay over a dialog (the "..." menu, the list)

@@ -10683,3 +10683,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Engineering drawing sheets (Recommended); Sheet + base/projected views (Recommended); Live, associative (Recommended); Write the design entry first, stop for approval (Recommended)
 
 (the owner's choices among the AI's options after `in_2708`: a drawing means engineering drawing sheets, with a title block and views made from the model; the first slice is the sheet with base and projected views; views stay live, following the model; the AI writes the design entry first and waits for approval before building)
+
+## in_2710 — 2026-12-13 — approval
+
+> approved, go with your leanings and build stage 1
+
+(approves `dec_drawings` as written, with the AI's leanings on its four open questions: drawings stored in the scene as steps; dimensions tied to the model's lasting names; one editable title block template; the sheet standard following the unit setting; stage 1 to be built now)

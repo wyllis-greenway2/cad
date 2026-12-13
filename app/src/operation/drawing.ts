@@ -1,0 +1,264 @@
+// DRAWINGS (`dec_drawings`, `in_2708`): a sheet of views of the model, made live from it. A drawing is plain data kept in the scene (so that undo, replay, Save and Open carry it with no new mechanism):
+// the sheet (its size and the title block), and the *recipe* of each view (which bodies, from where, at what scale, where on the sheet), never its lines. The lines are made again by the kernel when
+// the model changes (`compiler/kernel/occt/projection.mjs`) and come back as `ViewPieces`. Everything here is pure and in sheet millimetres (a view's scale turns the model's millimetres into them).
+import type { Vec3 } from "../math/vec.ts";
+import { cross, dot } from "../math/vec.ts";
+
+/** The standard sheets: the A series of ISO 216 and the ANSI/ASME Y14.1 sizes, landscape (width, height), millimetres. */
+export const SHEETS = {
+  A4: [297, 210], A3: [420, 297], A2: [594, 420], A1: [841, 594], A0: [1189, 841],
+  "ANSI A": [279.4, 215.9], "ANSI B": [431.8, 279.4], "ANSI C": [558.8, 431.8], "ANSI D": [863.6, 558.8], "ANSI E": [1117.6, 863.6],
+} as const satisfies Record<string, readonly [number, number]>;
+export type SheetSize = keyof typeof SHEETS;
+export const SHEET_SIZES = Object.keys(SHEETS) as SheetSize[];
+export const isSheetSize = (s: unknown): s is SheetSize => typeof s === "string" && s in SHEETS;
+
+/** The seven directions a view looks from. The first six are the faces of the box a part is unfolded from; `iso` is the corner seen from the front, right and top. */
+export type ViewDir = "front" | "back" | "top" | "bottom" | "left" | "right" | "iso";
+export const VIEW_DIRS: readonly ViewDir[] = ["front", "back", "top", "bottom", "left", "right", "iso"];
+export const isViewDir = (s: unknown): s is ViewDir => typeof s === "string" && (VIEW_DIRS as readonly string[]).includes(s);
+export const dirLabel = (d: ViewDir): string => ({ front: "Front", back: "Back", top: "Top", bottom: "Bottom", left: "Left", right: "Right", iso: "Isometric" })[d];
+
+/** Third angle puts what is seen from the top above the front view (ANSI); first angle puts it below (ISO). */
+export type ProjectionAngle = "first" | "third";
+
+/** The boxes of the title block (ISO 7200 names these: title, owner, author, date, material, revision, sheet and scale). */
+export interface TitleBlock { title: string; company: string; drawnBy: string; date: string; material: string; revision: string }
+export const EMPTY_BLOCK: TitleBlock = { title: "", company: "", drawnBy: "", date: "", material: "", revision: "" };
+
+/** A view: the bodies it shows (their ids; none listed means every body), the direction, the scale and where it stands. A view with `from` is a projected view of that one and stands where the alignment puts it. */
+export interface DrawingView {
+  id: string;
+  bodies: string[];
+  dir: ViewDir;
+  /** sheet millimetres to a model millimetre: 0.5 is 1:2, 2 is 2:1 */
+  scale: number;
+  /** the middle of the view's box on the sheet, from the sheet's lower left corner: used by a view with no `from` */
+  at: [number, number];
+  /** hidden lines drawn dashed */
+  hidden: boolean;
+  /** the view this one is projected from (its alignment is kept; it has the parent's scale) */
+  from?: string;
+}
+export interface Drawing {
+  id: string;
+  name: string;
+  size: SheetSize;
+  portrait: boolean;
+  angle: ProjectionAngle;
+  block: TitleBlock;
+  views: DrawingView[];
+}
+
+// ---- the sheet ----
+/** The sheet's width and height (millimetres), as it lies (portrait turns it on its end). */
+export const sheetMm = (d: Pick<Drawing, "size" | "portrait">): [number, number] => { const [w, h] = SHEETS[d.size]; return d.portrait ? [h, w] : [w, h]; };
+/** The space between the sheet's edge and its border, and the border's line (ISO 5457: 20 mm on the binding side, 10 mm round the rest; here 10 on all sides for the small sheets and 20 on the left of every sheet). */
+export const MARGIN = { left: 20, other: 10 } as const;
+export interface Box { x: number; y: number; w: number; h: number }
+/** The border: the frame inside the sheet's edge (lower left corner, width, height). */
+export const borderBox = (d: Pick<Drawing, "size" | "portrait">): Box => { const [w, h] = sheetMm(d); return { x: MARGIN.left, y: MARGIN.other, w: w - MARGIN.left - MARGIN.other, h: h - 2 * MARGIN.other }; };
+/** The title block, in the border's lower right corner: 180 wide and 36 high, or the border's width on a sheet narrower than that. */
+export const blockBox = (d: Pick<Drawing, "size" | "portrait">): Box => { const b = borderBox(d); const w = Math.min(180, b.w); return { x: b.x + b.w - w, y: b.y, w, h: 36 }; };
+/** The room the views have: inside the border, clear of the title block, with a 10 mm margin. */
+export const viewArea = (d: Pick<Drawing, "size" | "portrait">): Box => { const b = borderBox(d); const t = blockBox(d); const m = 10; return { x: b.x + m, y: b.y + t.h + m, w: b.w - 2 * m, h: b.h - t.h - 2 * m }; };
+
+/** The sheet a person gets first: A sizes in millimetres, ANSI in inches (`dec_drawings`, the unit setting decides), third angle for ANSI and first angle for ISO. */
+export const defaultSheet = (inches: boolean): { size: SheetSize; angle: ProjectionAngle } => (inches ? { size: "ANSI B", angle: "third" } : { size: "A3", angle: "first" });
+export const newDrawing = (id: string, name: string, inches: boolean, block: Partial<TitleBlock> = {}): Drawing => ({ id, name, ...defaultSheet(inches), portrait: false, block: { ...EMPTY_BLOCK, ...block }, views: [] });
+
+// ---- scales ----
+/** The scales a drawing offers (ISO 5455: 1:1, the reductions 1:2 1:5 1:10 1:20 1:50 1:100 and the enlargements 2:1 5:1 10:1 20:1 50:1), as sheet mm to model mm. */
+export const STANDARD_SCALES: readonly number[] = [1 / 100, 1 / 50, 1 / 20, 1 / 10, 1 / 5, 1 / 2, 1, 2, 5, 10, 20, 50];
+export const scaleText = (s: number): string => (s >= 1 ? `${+s.toPrecision(4)}:1` : `1:${+(1 / s).toPrecision(4)}`);
+/** The scale typed as "1:2", "2:1", "2" (two to one) or "0.5"; null when it is not one. */
+export function scaleFrom(text: string): number | null {
+  const t = text.trim();
+  const m = /^([0-9]*\.?[0-9]+)\s*:\s*([0-9]*\.?[0-9]+)$/.exec(t);
+  const v = m ? Number(m[1]) / Number(m[2]) : /^[0-9]*\.?[0-9]+$/.test(t) ? Number(t) : NaN;
+  return Number.isFinite(v) && v > 0 && v < 1000 ? v : null;
+}
+/** The largest standard scale at which a box this big (model mm) fits in a space this big (sheet mm); the smallest scale there is when none does. */
+export function fitScale(room: { w: number; h: number }, size: { w: number; h: number }): number {
+  let best = STANDARD_SCALES[0]!;
+  for (const s of STANDARD_SCALES) if (size.w * s <= room.w && size.h * s <= room.h) best = s;
+  return best;
+}
+
+// ---- where a view looks from ----
+/** What the kernel is asked for a view: `n` from the body toward the eye and `x` to the right of the view (the up of the view is n × x). */
+export interface Frame { n: Vec3; x: Vec3 }
+const FRAMES: Record<Exclude<ViewDir, "iso">, Frame> = {
+  front: { n: [0, -1, 0], x: [1, 0, 0] },
+  back: { n: [0, 1, 0], x: [-1, 0, 0] },
+  top: { n: [0, 0, 1], x: [1, 0, 0] },
+  bottom: { n: [0, 0, -1], x: [1, 0, 0] },
+  right: { n: [1, 0, 0], x: [0, 1, 0] },
+  left: { n: [-1, 0, 0], x: [0, -1, 0] },
+};
+const ISO: Frame = (() => { const s = 1 / Math.sqrt(3), t = 1 / Math.SQRT2; return { n: [s, -s, s], x: [t, t, 0] }; })();
+/** The up of a view. */
+export const upOf = (f: Frame): Vec3 => cross(f.n, f.x);
+const same = (a: Vec3, b: Vec3): number => dot(a, b);
+
+/** The frame of a view looked at straight from `dir` at the model's own axes (Z up). */
+export const frameOfDir = (dir: ViewDir): Frame => (dir === "iso" ? ISO : FRAMES[dir]);
+
+/**
+ * The frame a view is seen in: a base view by its direction; a projected view as the box a part is unfolded from opens out of its parent. Above or below the parent (what it looks from lies along the parent's
+ * up) it keeps the parent's right; to its side it keeps the parent's up. That is what keeps their edges lined up, and it is why the Top view of the Front view and the Top view of the Right one both read as they should.
+ */
+export function frameOf(d: Drawing, v: DrawingView, depth = 0): Frame {
+  const own = frameOfDir(v.dir);
+  const parent = v.from && depth < 8 ? d.views.find((p) => p.id === v.from) : undefined;
+  if (!parent || v.dir === "iso") return own;
+  const pf = frameOf(d, parent, depth + 1);
+  const [pUp, pRight] = [upOf(pf), pf.x];
+  const n = own.n;
+  if (Math.abs(same(n, pUp)) > 0.999) return { n, x: pRight };
+  if (Math.abs(same(n, pRight)) > 0.999) { const x = cross(pUp, n); return { n, x }; }
+  return own; // (a direction that is the parent's own or its opposite: no alignment to keep; it is seen as its direction says)
+}
+
+/** Which side of its parent a projected view stands on: the way its eye lies in the parent's view, turned over for first angle. [1, 0] to the right, [0, 1] above. */
+export function sideOfParent(d: Drawing, v: DrawingView): [number, number] | null {
+  const parent = v.from ? d.views.find((p) => p.id === v.from) : undefined;
+  if (!parent) return null;
+  const pf = frameOf(d, parent);
+  const n = frameOfDir(v.dir).n;
+  const [r, u] = [same(n, pf.x), same(n, upOf(pf))];
+  const k = d.angle === "third" ? 1 : -1;
+  if (Math.abs(u) > 0.999) return [0, Math.sign(u) * k];
+  if (Math.abs(r) > 0.999) return [Math.sign(r) * k, 0];
+  return null;
+}
+/** Whether a direction can be projected from a view (it is not the view's own direction or its opposite, and it is one of the six). */
+export const canProject = (d: Drawing, parent: DrawingView, dir: ViewDir): boolean => {
+  if (dir === "iso") return false;
+  const pf = frameOf(d, parent);
+  return Math.abs(same(frameOfDir(dir).n, pf.n)) < 0.999;
+};
+
+// ---- what the kernel is asked, and what it answers ----
+/** One piece of a drawn view in its own frame (model millimetres, x right, y up). */
+export type ViewPiece =
+  | { k: "line"; a: [number, number]; b: [number, number] }
+  | { k: "arc"; a: [number, number]; b: [number, number]; mid: [number, number] }
+  | { k: "circle"; c: [number, number]; r: number }
+  | { k: "poly"; pts: [number, number][] };
+export interface ViewPieces { id: string; visible: ViewPiece[]; hidden: ViewPiece[] }
+export interface ViewRequest { id: string; bodies: string[]; n: Vec3; x: Vec3 }
+/** The questions the kernel is asked for a drawing: one for each view. */
+export const requestsOf = (d: Drawing): ViewRequest[] => d.views.map((v) => { const f = frameOf(d, v); return { id: v.id, bodies: [...v.bodies], n: f.n, x: f.x }; });
+/** A key for the questions: the same key means the same lines (the page keeps the answers by it, so a drawing is not asked again for what has not changed). */
+export const requestKey = (r: ViewRequest): string => `${r.bodies.join(",")}|${r.n.join(",")}|${r.x.join(",")}`;
+
+/** The box a view's pieces fill, in the view's frame (model mm); null when it has none. */
+export function extentOf(p: ViewPieces | undefined, withHidden: boolean): { min: [number, number]; max: [number, number] } | null {
+  if (!p) return null;
+  let lo: [number, number] = [Infinity, Infinity], hi: [number, number] = [-Infinity, -Infinity];
+  const take = (x: number, y: number): void => { if (x < lo[0]) lo = [x, lo[1]]; if (y < lo[1]) lo = [lo[0], y]; if (x > hi[0]) hi = [x, hi[1]]; if (y > hi[1]) hi = [hi[0], y]; };
+  const each = (list: ViewPiece[]): void => {
+    for (const q of list) {
+      if (q.k === "line") { take(...q.a); take(...q.b); }
+      else if (q.k === "arc") { take(...q.a); take(...q.b); take(...q.mid); }
+      else if (q.k === "circle") { take(q.c[0] - q.r, q.c[1] - q.r); take(q.c[0] + q.r, q.c[1] + q.r); }
+      else for (const pt of q.pts) take(...pt);
+    }
+  };
+  each(p.visible);
+  if (withHidden) each(p.hidden);
+  return Number.isFinite(lo[0]) ? { min: lo, max: hi } : null;
+}
+
+// ---- layout ----
+export interface Placed { view: DrawingView; /** the middle of the view's box on the sheet */ at: [number, number]; /** the view's box on the sheet (lower left corner, width, height) */ box: Box; /** model point (x, y of the view's frame) that stands at the middle of the box */ centre: [number, number] }
+/** The gap between a view and the one projected from it (sheet mm). */
+export const VIEW_GAP = 20;
+
+/**
+ * Where every view stands on the sheet and the box it fills. A view with no parent stands where its `at` says; a projected view stands beside its parent on the side the projection angle gives, its box lined up
+ * with the parent's (so its edges stay in line), a gap away. A view with no lines yet (the kernel has not answered, or the body is gone) has no box and is left out.
+ */
+export function layout(d: Drawing, pieces: Readonly<Record<string, ViewPieces | undefined>>): Placed[] {
+  const out = new Map<string, Placed>();
+  const place = (v: DrawingView, depth: number): Placed | null => {
+    const hit = out.get(v.id);
+    if (hit) return hit;
+    const ext = extentOf(pieces[v.id], v.hidden);
+    if (!ext) return null;
+    const s = v.scale;
+    const [w, h] = [(ext.max[0] - ext.min[0]) * s, (ext.max[1] - ext.min[1]) * s];
+    const centre: [number, number] = [(ext.min[0] + ext.max[0]) / 2, (ext.min[1] + ext.max[1]) / 2];
+    let at = v.at;
+    const parentView = v.from && depth < 8 ? d.views.find((p) => p.id === v.from) : undefined;
+    const parent = parentView ? place(parentView, depth + 1) : null;
+    const side = parent ? sideOfParent(d, v) : null;
+    if (parent && side) {
+      // beside or above the parent a gap away, and lined up with it along the other axis: the same model coordinate stands at the same place on the sheet (the frames share that axis)
+      const along: [number, number] = [centre[0] * s - parent.centre[0] * parent.view.scale, centre[1] * s - parent.centre[1] * parent.view.scale];
+      at = side[0] === 0
+        ? [parent.at[0] + along[0], parent.at[1] + side[1] * ((parent.box.h + h) / 2 + VIEW_GAP)]
+        : [parent.at[0] + side[0] * ((parent.box.w + w) / 2 + VIEW_GAP), parent.at[1] + along[1]];
+    }
+    const p: Placed = { view: v, at, box: { x: at[0] - w / 2, y: at[1] - h / 2, w, h }, centre };
+    out.set(v.id, p);
+    return p;
+  };
+  for (const v of d.views) place(v, 0);
+  return d.views.flatMap((v) => (out.has(v.id) ? [out.get(v.id)!] : []));
+}
+
+/** A model point of a placed view as a point on the sheet (millimetres from the lower left corner). */
+export const onSheet = (p: Placed, pt: readonly [number, number]): [number, number] => [p.at[0] + (pt[0] - p.centre[0]) * p.view.scale, p.at[1] + (pt[1] - p.centre[1]) * p.view.scale];
+
+/**
+ * The scale and the places for a set of views: the biggest standard scale at which they fit in the room the sheet leaves, the first base view and the views projected from it laid out as the projection puts them,
+ * every other base view (an isometric one) beside them, top first, and the whole set in the middle of the room. A projected view's own `at` is not used, so only the base views get one.
+ */
+export function arrange(d: Drawing, pieces: Readonly<Record<string, ViewPieces | undefined>>): Drawing {
+  const bases = d.views.filter((v) => !v.from);
+  const main = bases[0];
+  if (!main) return d;
+  const room = viewArea(d);
+  const mainIds = new Set(familyOf(d, main.id));
+  const union = (boxes: Box[]): Box => { const lo = [Math.min(...boxes.map((b) => b.x)), Math.min(...boxes.map((b) => b.y))], hi = [Math.max(...boxes.map((b) => b.x + b.w)), Math.max(...boxes.map((b) => b.y + b.h))]; return { x: lo[0]!, y: lo[1]!, w: hi[0]! - lo[0]!, h: hi[1]! - lo[1]! }; };
+  // the set at one scale, every base view at the origin: the box of the main group, where each other base view goes beside it, and the box of all of it
+  const measure = (scale: number): { box: Box; extra: Map<string, [number, number]> } | null => {
+    const placed = layout({ ...d, views: d.views.map((v) => ({ ...v, scale, at: [0, 0] as [number, number] })) }, pieces);
+    const group = placed.filter((p) => mainIds.has(p.view.id));
+    if (!group.length) return null;
+    const mainBox = union(group.map((p) => p.box));
+    const extra = new Map<string, [number, number]>();
+    const boxes = [mainBox];
+    let top = mainBox.y + mainBox.h;
+    for (const b of bases.slice(1)) {
+      const p = placed.find((q) => q.view.id === b.id);
+      if (!p) continue;
+      const at: [number, number] = [mainBox.x + mainBox.w + VIEW_GAP + p.box.w / 2, top - p.box.h / 2];
+      extra.set(b.id, at);
+      boxes.push({ x: at[0] - p.box.w / 2, y: at[1] - p.box.h / 2, w: p.box.w, h: p.box.h });
+      top -= p.box.h + VIEW_GAP;
+    }
+    return { box: union(boxes), extra };
+  };
+  let chosen = STANDARD_SCALES[0]!;
+  for (const s of STANDARD_SCALES) { const m = measure(s); if (m && m.box.w <= room.w && m.box.h <= room.h) chosen = s; }
+  const m = measure(chosen);
+  if (!m) return d;
+  const shift: [number, number] = [room.x + room.w / 2 - (m.box.x + m.box.w / 2), room.y + room.h / 2 - (m.box.y + m.box.h / 2)];
+  return { ...d, views: d.views.map((v) => ({ ...v, scale: chosen, at: v.id === main.id ? [shift[0], shift[1]] as [number, number] : m.extra.has(v.id) ? [m.extra.get(v.id)![0] + shift[0], m.extra.get(v.id)![1] + shift[1]] as [number, number] : v.at })) };
+}
+
+/** The ids of a view and every view projected from it, however far down. */
+export function familyOf(d: Drawing, id: string): string[] {
+  const out = [id];
+  for (let i = 0; i < out.length; i++) for (const v of d.views) if (v.from === out[i] && !out.includes(v.id)) out.push(v.id);
+  return out;
+}
+
+/** A name that is not used yet: "Drawing 1", "Drawing 2" ... */
+export const freeName = (names: readonly string[], base: string): string => { let n = 1; while (names.includes(`${base} ${n}`)) n++; return `${base} ${n}`; };
+
+/** The line a view shows under it: "Front 1:2" (the direction and the scale). */
+export const viewCaption = (v: DrawingView): string => `${dirLabel(v.dir)} ${scaleText(v.scale)}`;

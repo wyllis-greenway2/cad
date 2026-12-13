@@ -13,6 +13,8 @@ import type { Part } from "./part.ts";
 import { anchorsOf } from "./part.ts";
 import { exactValid } from "./exactside.ts";
 import type { Scene, Relation, Step } from "./scene.ts";
+import type { Drawing } from "./drawing.ts";
+import { isSheetSize, isViewDir } from "./drawing.ts";
 import { bumpCounter, figureRefs, usesFigures, isSuppressed } from "./scene.ts";
 import { setParameter, removeParameter, linkParam, unlinked, linkRelation, relationUnlinked } from "./paramscene.ts";
 import { addGroup, removeGroup, withoutParts } from "./groups.ts";
@@ -60,6 +62,11 @@ export type Command =
   /** Move or turn a drawn figure in space like an object (`in_135`): its corners (and circles, lines) with the plane they lie on. `turns` are about the world axes through `pivot`, in order, then `translate`.
    *  If the plane is shared with other drawings (a world plane, a face of the body) the figure gets a new drawn plane, named `newPlane`. */
   | { type: "transformFigure"; parts: Ref[]; plane: Ref; newPlane: Ref; turns: { axis: 0 | 1 | 2; angle: number }[]; pivot: Vec3; translate: Vec3; /** made this many times bigger about `pivot`, after the turns (the same all ways; circles too) */ scale?: number; /** other planes that go with the same move or turn, whole (planes made from the plane, `in_2212`) */ planes?: Ref[]; }
+  /** a drawing is made (`dec_drawings`): a sheet with its views; its id and its views' ids are new */
+  | { type: "addDrawing"; drawing: Drawing }
+  /** a drawing changed: it is replaced by this one of the same id (a view added, moved or rescaled, the sheet or the title block changed) */
+  | { type: "setDrawing"; drawing: Drawing }
+  | { type: "deleteDrawing"; id: string }
   /** hide bodies or show them again (`dec_hidden_bodies`): `refs` are the bodies' refs; how the model is looked at, not a step */
   | { type: "hideBodies"; refs: Ref[]; hidden: boolean }
   /** the eyes of sketches turned on or off (`in_2079`): by sketch id; how the model is looked at, not a step */
@@ -198,6 +205,22 @@ function checkedPart(s: Scene, parts: Record<Ref, Part>, part0: Part): Part | st
   if (part.plane && !(part.plane in parts)) return `plane ${part.plane} does not exist`;
   return part;
 }
+
+/** Why a drawing cannot be kept, or null: a sheet that is not one of the sizes, a view that looks from nowhere, a scale that is not a number, a view projected from one that is not there or from itself. */
+function drawingProblem(d: Drawing): string | null {
+  if (!isSheetSize(d.size)) return `${String(d.size)} is not a sheet size`;
+  const ids = new Set<string>();
+  for (const v of d.views) {
+    if (ids.has(v.id)) return `two views are called ${v.id}`;
+    ids.add(v.id);
+    if (!isViewDir(v.dir)) return `${String(v.dir)} is not a direction a view looks from`;
+    if (!(v.scale > 0) || !Number.isFinite(v.scale)) return "a view's scale must be a number above zero";
+  }
+  for (const v of d.views) if (v.from && (v.from === v.id || !ids.has(v.from))) return `${v.id} is projected from a view that is not there`;
+  return null;
+}
+/** The counter moved past the ids of a drawing and its views, so that the next new one is not made with one of them. */
+const bumpDrawingIds = (s: Scene, d: Drawing): Scene => d.views.reduce((acc, v) => bumpCounter(acc, v.id), bumpCounter(s, d.id));
 
 /** The parts a command edits (not the steps that merely name them): when any is a copy of a repeat, the repeat is broken first and the copy is an ordinary part (`in_2655`). */
 function editedParts(c: Command): Ref[] {
@@ -401,6 +424,24 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
     case "removeParameter": return removeParameter(s, c.name);
     case "linkParam": return linkParam(s, c.id, c.key, c.expr);
     case "linkRelation": return linkRelation(s, c.id, c.expr);
+    case "addDrawing": {
+      if ((s.drawings ?? []).some((d) => d.id === c.drawing.id)) return err(`${c.drawing.id} already exists`);
+      const bad = drawingProblem(c.drawing);
+      if (bad) return err(bad);
+      return ok(bumpDrawingIds({ ...s, drawings: [...(s.drawings ?? []), c.drawing] }, c.drawing));
+    }
+    case "setDrawing": {
+      if (!(s.drawings ?? []).some((d) => d.id === c.drawing.id)) return err(`there is no drawing ${c.drawing.id}`);
+      const bad = drawingProblem(c.drawing);
+      if (bad) return err(bad);
+      return ok(bumpDrawingIds({ ...s, drawings: (s.drawings ?? []).map((d) => (d.id === c.drawing.id ? c.drawing : d)) }, c.drawing));
+    }
+    case "deleteDrawing": {
+      if (!(s.drawings ?? []).some((d) => d.id === c.id)) return err(`there is no drawing ${c.id}`);
+      const left = (s.drawings ?? []).filter((d) => d.id !== c.id);
+      const { drawings: _gone, ...rest } = s;
+      return ok(left.length ? { ...rest, drawings: left } : rest);
+    }
     case "hideBodies": {
       const now = new Set(s.hiddenBodies ?? []);
       for (const r of c.refs) { if (c.hidden) now.add(r); else now.delete(r); }

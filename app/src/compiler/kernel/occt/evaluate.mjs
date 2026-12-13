@@ -2,6 +2,7 @@
 // Nothing outside src/kernel/occt/ may import OCCT or replicad (inv_kernel_boundary).
 import { loadOC } from "./oc.mjs";
 import { compile, finalSolid, volume } from "./interpreter.mjs";
+import { viewOf } from "./projection.mjs";
 import { makeCompound, getOC } from "replicad";
 import { writeStepFile } from "./stepout.mjs";
 import { writeIgesFile } from "./igesio.mjs";
@@ -474,6 +475,27 @@ export async function exportStep(graph, bodies, unit, schema, names) {
   } catch (e) {
     return { ok: false, error: `the kernel could not write the STEP file: ${e instanceof Error ? e.message : String(e)}` };
   }
+}
+
+/**
+ * The views of a drawing (`dec_drawings`): for each request, the bodies it names (all of them when it names none) seen from its direction, as plain 2D pieces with the hidden lines found. One request that cannot be
+ * made (a body that is gone) fails the whole answer with the reason; the page keeps what it had.
+ */
+export function exportViews(graph, requests) {
+  const out = [];
+  const shapes = new Map(); // (the bodies of a request, made once for all the views that show them)
+  for (const r of requests) {
+    const key = (r.bodies ?? []).join(",");
+    if (!shapes.has(key)) shapes.set(key, exportShape(graph, r.bodies?.length ? r.bodies : undefined));
+    const picked = shapes.get(key);
+    if (!picked.ok) return picked;
+    try {
+      out.push({ id: r.id, ...viewOf(picked.shape, r.n, r.x) });
+    } catch (e) {
+      return { ok: false, error: `the kernel could not make a view: ${e instanceof Error ? e.message : String(e)}` };
+    }
+  }
+  return { ok: true, views: out };
 }
 
 /** What an export is made of: the final solid of the graph, or the solids of the bodies named, and its box; or why there is nothing. */

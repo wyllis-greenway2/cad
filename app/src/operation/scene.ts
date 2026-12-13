@@ -15,6 +15,7 @@ import type { KeywayRecord } from "./modelkeyway.ts";
 import type { ModelPlay } from "./modelplay.ts";
 import type { GlueGroup } from "./glue.ts";
 import type { Pivot } from "./pivot.ts";
+import type { Drawing } from "./drawing.ts";
 import { withGears, madeByAGear } from "./gearscene.ts";
 
 /** A relation between parts. `parts` are listed mover first, then the references (held in place): the part selected FIRST moves and the ones selected before it stay (`in_196`, which reversed `in_90`). `kind` is a row id of the actions table. */
@@ -140,6 +141,8 @@ export interface Scene {
   sketchEyes?: Readonly<Record<string, boolean>>;
   /** the named parameters (`dec_named_parameters`): name → formula text (a number is a formula) */
   parameters?: Readonly<Record<string, string>>;
+  /** the drawings: sheets of views of the model, kept as the recipe of each view (`dec_drawings`, `in_2708`); absent when there are none */
+  drawings?: readonly Drawing[];
   /** derived, not saved: for each cut step, the bodies (their names) it took material from, as the kernel found when it made them (`in_436`): deleting a body takes out the cuts made only in it */
   cutOf?: Readonly<Record<string, readonly string[]>>;
   /** derived, not saved: for each cut that is kept through (`dec_feature_through_cut`), how far from its plane it goes now, the way its depth points and the other way, in mm, as the kernel made it (null: not that way, or not known): what the cut's ghost is drawn to */
@@ -212,6 +215,7 @@ export interface SceneJson {
   hiddenBodies?: Ref[];
   sketchEyes?: Record<string, boolean>;
   parameters?: Record<string, string>;
+  drawings?: Drawing[];
 }
 export function toJSON(s: Scene): SceneJson {
   return {
@@ -238,6 +242,7 @@ export function toJSON(s: Scene): SceneJson {
     ...(s.hiddenBodies?.length ? { hiddenBodies: [...s.hiddenBodies] } : {}),
     ...(s.sketchEyes && Object.keys(s.sketchEyes).length ? { sketchEyes: { ...s.sketchEyes } } : {}),
     ...(s.parameters && Object.keys(s.parameters).length ? { parameters: { ...s.parameters } } : {}),
+    ...(s.drawings?.length ? { drawings: s.drawings.map((d) => ({ ...d, block: { ...d.block }, views: d.views.map((v) => ({ ...v, bodies: [...v.bodies], at: [...v.at] as [number, number] })) })) } : {}),
   };
 }
 export function fromJSON(j: SceneJson): Scene {
@@ -245,7 +250,7 @@ export function fromJSON(j: SceneJson): Scene {
   const s = emptyScene();
   const parts: Record<string, Part> = { ...s.parts };
   for (const p of j.parts) parts[p.ref] = p;
-  return { parts, relations: [...j.relations], steps: [...j.steps], counter: j.counter, ...(j.hard?.length ? { hard: [...j.hard] } : {}), ...(j.fixed?.length ? { fixed: [...j.fixed] } : {}), ...(j.materials && Object.keys(j.materials).length ? { materials: { ...j.materials } } : {}), ...(j.names && Object.keys(j.names).length ? { names: { ...j.names } } : {}), ...(j.manufacturing ? { manufacturing: { ...(j.manufacturing.definitions ? { definitions: { ...j.manufacturing.definitions } } : {}), ...(j.manufacturing.plans ? { plans: [...j.manufacturing.plans] } : {}), ...(j.manufacturing.marks ? { marks: Object.fromEntries(Object.entries(j.manufacturing.marks).map(([k, v]) => [k, { ...v }])) } : {}) } } : {}), ...(j.clearance ? { clearance: j.clearance } : {}), ...(j.groups?.length ? { groups: j.groups.map((g) => ({ id: g.id, items: [...g.items] })) } : {}), ...(j.patterns?.length ? { patterns: j.patterns.map((r) => ({ ...r, parts: [...r.parts], params: [...r.params] })) } : {}), ...(j.planetaries?.length ? { planetaries: j.planetaries.map((p) => ({ ...p, at: [...p.at] as unknown as Vec3, spec: { ...p.spec }, planetIds: [...p.planetIds] })) } : {}), ...(j.glue?.length ? { glue: j.glue.map((g) => ({ id: g.id, bodies: [...g.bodies] })) } : {}), ...(j.keyways?.length ? { keyways: j.keyways.map((k) => ({ ...k, at: [...k.at] as unknown as Vec3, dir: [...k.dir] as unknown as Vec3, ex: [...k.ex] as unknown as Vec3, span: [...k.span] as [number, number], nums: { ...k.nums } })) } : {}), ...(j.models?.length ? { models: j.models.map((m) => ({ ...m, driver: { ...m.driver }, followers: m.followers.map((f) => ({ ...f })), parts: { ...m.parts } })) } : {}), ...(j.couplings?.length ? { couplings: j.couplings.map((c) => ({ ...c })) } : {}), ...(j.pivots?.length ? { pivots: j.pivots.map((p) => ({ ...p, point: [...p.point] as unknown as Vec3, dir: [...p.dir] as unknown as Vec3 })) } : {}), ...(j.gears?.length ? { gears: j.gears.map((g) => ({ ...g, at: [...g.at] as unknown as Vec3, spec: { ...g.spec } })) } : {}), ...(j.sketchEyes && Object.keys(j.sketchEyes).length ? { sketchEyes: { ...j.sketchEyes } } : {}), ...(j.hiddenBodies?.length ? { hiddenBodies: [...j.hiddenBodies] } : {}), ...(j.parameters && Object.keys(j.parameters).length ? { parameters: { ...j.parameters } } : {}) };
+  return { parts, relations: [...j.relations], steps: [...j.steps], counter: j.counter, ...(j.hard?.length ? { hard: [...j.hard] } : {}), ...(j.fixed?.length ? { fixed: [...j.fixed] } : {}), ...(j.materials && Object.keys(j.materials).length ? { materials: { ...j.materials } } : {}), ...(j.names && Object.keys(j.names).length ? { names: { ...j.names } } : {}), ...(j.manufacturing ? { manufacturing: { ...(j.manufacturing.definitions ? { definitions: { ...j.manufacturing.definitions } } : {}), ...(j.manufacturing.plans ? { plans: [...j.manufacturing.plans] } : {}), ...(j.manufacturing.marks ? { marks: Object.fromEntries(Object.entries(j.manufacturing.marks).map(([k, v]) => [k, { ...v }])) } : {}) } } : {}), ...(j.clearance ? { clearance: j.clearance } : {}), ...(j.groups?.length ? { groups: j.groups.map((g) => ({ id: g.id, items: [...g.items] })) } : {}), ...(j.patterns?.length ? { patterns: j.patterns.map((r) => ({ ...r, parts: [...r.parts], params: [...r.params] })) } : {}), ...(j.planetaries?.length ? { planetaries: j.planetaries.map((p) => ({ ...p, at: [...p.at] as unknown as Vec3, spec: { ...p.spec }, planetIds: [...p.planetIds] })) } : {}), ...(j.glue?.length ? { glue: j.glue.map((g) => ({ id: g.id, bodies: [...g.bodies] })) } : {}), ...(j.keyways?.length ? { keyways: j.keyways.map((k) => ({ ...k, at: [...k.at] as unknown as Vec3, dir: [...k.dir] as unknown as Vec3, ex: [...k.ex] as unknown as Vec3, span: [...k.span] as [number, number], nums: { ...k.nums } })) } : {}), ...(j.models?.length ? { models: j.models.map((m) => ({ ...m, driver: { ...m.driver }, followers: m.followers.map((f) => ({ ...f })), parts: { ...m.parts } })) } : {}), ...(j.couplings?.length ? { couplings: j.couplings.map((c) => ({ ...c })) } : {}), ...(j.pivots?.length ? { pivots: j.pivots.map((p) => ({ ...p, point: [...p.point] as unknown as Vec3, dir: [...p.dir] as unknown as Vec3 })) } : {}), ...(j.gears?.length ? { gears: j.gears.map((g) => ({ ...g, at: [...g.at] as unknown as Vec3, spec: { ...g.spec } })) } : {}), ...(j.sketchEyes && Object.keys(j.sketchEyes).length ? { sketchEyes: { ...j.sketchEyes } } : {}), ...(j.hiddenBodies?.length ? { hiddenBodies: [...j.hiddenBodies] } : {}), ...(j.parameters && Object.keys(j.parameters).length ? { parameters: { ...j.parameters } } : {}) , ...(j.drawings?.length ? { drawings: j.drawings.map((d) => ({ ...d, block: { ...d.block }, views: d.views.map((v) => ({ ...v, bodies: [...v.bodies], at: [...v.at] as [number, number] })) })) } : {}) };
 }
 
 /** The scene with its body parts replaced by these (derived from the kernel result; never saved). */
