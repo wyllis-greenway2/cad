@@ -377,9 +377,17 @@ async function exportDialogFlow() {
   let saved = EXPORT_DEFAULTS;
   try { saved = { ...EXPORT_DEFAULTS, ...JSON.parse(webStore.get(EXPORT_KEY) ?? "{}") }; } catch { /* not kept, or not readable: the usual */ }
   saved = { ...saved, units: units.system, format: "project" }; // (the units start from the number system of the settings page; a different choice here is for this file only, `in_677`; the first format is the project: what is saved most, `in_1083`)
-  const answers = await exportBox.open((v) => exportDialog(state.session, v as unknown as ExportOptions, projectFileName()), (({ name: _name, ...rest }) => rest)(fitExport(state.session, { ...saved, name: "" })) as unknown as Values); // (the file name is not asked as an answer to begin with: the dialog offers its own, the project's name or the one selected body's, `in_2689`, `f360-export-names`)
+  // (the file name is not an answer until it is typed: the dialog offers its own, the project's name or the one selected body's, and the name it offered last is taken out of the answers before each drawing, so the offer follows
+  // the format and what is exported and the box shows it, `in_2689`, `f360-export-names`, `onshape-step-product-names-internal-ids`)
+  let offered: string | null = null;
+  const answers = await exportBox.open((v) => {
+    if (offered !== null && v.name === offered) delete v.name;
+    const d = exportDialog(state.session, v as unknown as ExportOptions, projectFileName());
+    offered = "name" in v ? null : String(d.fields.find((f) => f.id === "name")?.value ?? "");
+    return d;
+  }, (({ name: _name, ...rest }) => rest)(fitExport(state.session, { ...saved, name: "" })) as unknown as Values);
   if (!answers) return;
-  const o = fitExport(state.session, answers as unknown as ExportOptions);
+  const o = fitExport(state.session, { ...(answers as unknown as ExportOptions), ...(offered !== null && answers.name === offered ? { name: "" } : {}) }); // (the offer left as it was: no name typed, the file gets the offer for what is exported)
   if (o.format === "project") { const name = `${o.name ? o.name.replace(/\.cad$/i, "") : suggestedName(state.session, o, projectFileName()) || FILE_NAME.replace(/\.cad\.json$/, "")}.cad.json`; webFiles.save(name, projectText()); autosave.saved(); say(`saved ${name}${state.op || state.tool?.points.length ? " (what is open now, not yet made, is not in it: press Enter or Esc first)" : ""}`); return; } // (always .cad.json, the name the README and Open know, `files-11`; the copy kept for a crash is let go, `files-02`)
   webStore.set(EXPORT_KEY, JSON.stringify({ format: o.format, quality: o.quality, what: "all", perBody: o.perBody, joined: o.joined, schema: o.schema, iges: o.iges, name: "" }));
   say(`making the ${FLAT_OR_NOT(o.format)} file…`);
@@ -684,8 +692,7 @@ async function projectDelete(pid: string) {
   const ok = await dialog.open(() => ({ title: "Delete project?", ok: "Delete", fields: [{ id: "about", label: "Project", type: "text" as const, readonly: true, value: `${kept.meta.name}: ${kept.meta.steps} step${kept.meta.steps === 1 ? "" : "s"}`, note: "It is taken out of this browser for good. A file exported from it before is not touched." }] }), {});
   if (!ok) return;
   await projects.remove(pid);
-  const prev = autosave.previous();
-  if (prev?.project?.id === pid) autosave.forgetPrevious(); // (the copy kept of it for a crash is not offered back after it was deleted on purpose)
+  autosave.forget(pid); // (the copies kept of it for a crash, this session's and the one before's, are not offered back after it was deleted on purpose)
   say(`deleted ${kept.meta.name}`);
 }
 async function projectOpen(pid: string) {
@@ -954,19 +961,20 @@ async function boot() {
     engine = real;
   }
   notices.say("");
-  { const other = autosave.owner(); if (!(other && other !== TAB_ID && (await tabOpen(other)))) autosave.takeOver(); } // (before anything is worked out or kept by this page: see where the copy is offered, below)
+  const demo = new URLSearchParams(location.search).get("demo") === "box";
+  { const other = autosave.owner(); const mine = !(other && other !== TAB_ID && (await tabOpen(other))); if (demo) demoTake = mine; else if (mine) autosave.takeOver(); } // (before anything is worked out or kept by this page: see where the copy is offered, below; the demo's page leaves the copy where it is until the demo is changed)
   let session = createSession(engine);
   if (inPage) session = { ...session, message: "The geometry kernel could not start in its own thread, so it runs in this page: a long operation cannot be cancelled here and the page waits for it. Reloading the page is the way out" };
   if (new URLSearchParams(location.search).get("preview") === "tool") { settings.preview.kernelOnly = false; settings.preview.carry = false; } // (the way before `in_2550`: the tool worked out in the page and the region; the address ends with ?preview=tool)
-  const demo = new URLSearchParams(location.search).get("demo") === "box";
   if (demo) {
     const r = drawRectangle(scene(session), "w/XY" as Ref, [-20, -10, 0], [20, 10, 0], [1, 0, 0], [0, 1, 0]);
     session = run(session, r.command);
     session = run(session, { type: "addStep", step: { id: nextId(scene(session), "s"), type: "extrude", parts: r.lines, params: { depth: 20 } } });
+    demoHistory = session.history;
   }
   state = createState(session); if (innerHeight > innerWidth) state = { ...state, cam: { ...state.cam, distance: state.cam.distance * Math.min(2.5, innerHeight / innerWidth) } }; // (a tall screen sees less across: the start distance follows its shape, `in_2661`)
   // (`in_997`, `dec_frozen_page_recovery`) the copy that is there is the session before this one's unless the page that wrote it is still open in another tab: then it is left to that page and nothing is offered from it
-  // (`in_2689`, `onshape-second-tab-offers-restore-of-live-session`). Not offered over the demo's box (`print-restore-prompt-contradicts-saved`): it stays for the next start. With nothing to offer and projects kept, a word of where they are
+  // (`in_2689`, `onshape-second-tab-offers-restore-of-live-session`). Not offered over the demo's box (`print-restore-prompt-contradicts-saved`): it stays for the next start, since the demo's page neither takes the copy over nor keeps one of its own until the demo is changed. With nothing to offer and projects kept, a word of where they are
   // (a reload after an export opened empty with nothing said).
   { const kept = demo ? null : autosave.previous(); if (kept) void offerKept(kept); else if (!demo) void projects.list().then((l) => { if (l.length && !state.session.message && !state.session.history.commands.length) say("Your projects are kept in this browser: ⋯ then Projects opens one again"); }, () => {}); }
   // a hook for scripted checks in a browser (not used by the app)
@@ -995,6 +1003,7 @@ addEventListener("online", () => void projects.resume());
 void projects.resume();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { autosave.flush(); void projects.flush(); } });
 let keptHistory: unknown = null;
+let demoHistory: Session["history"] | null = null, demoTake = false; // (the demo's box, untouched: nothing is kept of it, and the copy that was there is taken over only when the demo is changed)
 const ahead = createAhead(() => new Worker(new URL("./contact-worker.ts", import.meta.url), { type: "module" })); // (the push worked out ahead of the picture, `in_1096`)
 let lastPlayFrame = 0;
 const PLAY_FRAME_MS = 26; // (a motion that plays is drawn about 38 times a second, not as fast as the screen refreshes: the play is by the clock, so it is as quick, and the processor and the graphics card work a third less)
@@ -1023,7 +1032,8 @@ function frame(now: number) {
   if (state.motion?.playing) lastPlayFrame = now;
   const tStart = performance.now();
   engine.eye = [...position(state.cam)] as [number, number, number]; // (the kernel makes a model of many parts apart nearest the eye first, `dec_progressive_open`)
-  if (state.session.history !== keptHistory) { keptHistory = state.session.history; const h = state.session.history; autosave.remember(() => saveText(state.session), h.commands.length, (why) => say(why), { id: projects.id, name: projects.name }); projects.edit(() => saveText(state.session), h.commands.length); } // (a moment after the last change, `in_997`)
+  if (state.session.history !== keptHistory && state.session.history === demoHistory) { keptHistory = demoHistory; projects.edit(() => saveText(state.session), demoHistory.commands.length); } // (the demo's box as it was made: no copy is kept of it, so the person's own copy is still the one offered at the next start, `print-restore-prompt-contradicts-saved`)
+  if (state.session.history !== keptHistory) { if (demoHistory) { demoHistory = null; if (demoTake) autosave.takeOver(); } keptHistory = state.session.history; const h = state.session.history; autosave.remember(() => saveText(state.session), h.commands.length, (why) => say(why), { id: projects.id, name: projects.name }); projects.edit(() => saveText(state.session), h.commands.length); } // (a moment after the last change, `in_997`)
   if (drawnAt !== null) { timing.add("browser: from a drawn frame to the next one (commit, the graphics card, the screen's refresh)", tStart - drawnAt); drawnAt = null; }
   if (state.anim || state.flash || state.mixT0 !== null || state.recent || state.sketchHid || state.rowFlash || state.through !== null || state.tookBack) { state = advance(state, now); dirty = true; }
   if (state.motion && !state.motion.playing && state.motion.contact?.target != null) { state = { ...state, motion: solveContact(scene(state.session), { ...state.motion, amount: state.motion.contact.target }, state.session.outcome) }; dirty = true; } // (a scrub the time ran out on goes on to where it was asked, a part each frame)

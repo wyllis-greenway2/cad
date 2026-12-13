@@ -64,6 +64,8 @@ export function createAutosave(store: Store | null, opts: { delayMs?: number; no
     previous: (): KeptCopy | null => (store ? read(store, PREV_KEY) : null),
     /** The project was saved to a file: the copy kept for a crash is no longer the only one, so nothing is offered back for it at the next start unless more is done after it (`files-02`). */
     saved(): void { if (timer !== null) cancel(timer); timer = null; pending = null; try { store?.removeItem(NOW_KEY); } catch { /* (no storage) */ } },
+    /** The project was deleted on purpose: no copy kept of it, this session's or the one before's, is offered back. (A new project with nothing in it does not write over the copy of the one worked in before it.) */
+    forget(projectId: string): void { if (!store) return; try { for (const k of [NOW_KEY, PREV_KEY]) if (read(store, k)?.project?.id === projectId) store.removeItem(k); } catch { /* (no storage) */ } },
     forgetPrevious(): void { try { store?.removeItem(PREV_KEY); } catch { /* (no storage) */ } },
   };
 }
