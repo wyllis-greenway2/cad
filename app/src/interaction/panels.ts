@@ -11,6 +11,7 @@ import { afterSuppressed, suppressRefusal } from "./suppress.ts";
 import { evaluateAll } from "../operation/parameters.ts";
 import { alignWords } from "../operation/aligntable.ts";
 import { keptThrough } from "../operation/throughcut.ts";
+import { featureOf } from "../operation/featurerepeat.ts";
 import { ROWS } from "./rows.ts";
 import { measureReport } from "./measure.ts";
 import { sketchNumberOf } from "../operation/sketchnames.ts";
@@ -61,7 +62,8 @@ export function stepLabel(st: Step): string {
       return `${cut ? "Cut" : "Extrude"}${numberOf(p.depth, "mm")}`;
     }
     case "hollow": return `Hollow${numberOf(p.thickness, "mm")}`;
-    case "pattern": return p.mode === "mirror" ? "Mirror copy (linked)" : p.mode === "circular" ? "Circular repeat (linked)" : p.mode === "path" ? "Path repeat (linked)" : "Linear repeat (linked)"; // (the copies follow the body; copies that stand alone are an import step, `in_2686`)
+    case "pattern": if (featureOf(st)) return p.mode === "mirror" ? "Mirror copy of a feature" : p.mode === "circular" ? "Circular repeat of a feature" : p.mode === "path" ? "Path repeat of a feature" : "Linear repeat of a feature"; // (one feature repeated on its body, `dec_feature_feature_repeat`)
+      return p.mode === "mirror" ? "Mirror copy (linked)" : p.mode === "circular" ? "Circular repeat (linked)" : p.mode === "path" ? "Path repeat (linked)" : "Linear repeat (linked)"; // (the copies follow the body; copies that stand alone are an import step, `in_2686`)
     case "sweep": return cut ? "Cut sweep" : "Sweep";
     case "importMesh": return `Import ${String(p.name ?? "mesh")} (mesh)`;
     case "import": return p.format === "brep" && /copy$/i.test(String(p.name ?? "")) /* ("Copy", the name of the copies of a repeat made independent, read "Import Copy", `in_2689`, `multi-make-independent-flow`) */ ? `${String(p.name)} (independent)` : `Import ${String(p.name ?? "STEP file")}`;

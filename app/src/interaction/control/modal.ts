@@ -73,6 +73,7 @@ import { loftStartTyped } from "../loft.ts";
 import { frameAngles, frameOfAngles } from "../entry.ts";
 import { typedNumber, typingText, appendTyped, roundedText } from "../../shared/numbers.ts";
 import { typedLength, appendLength, withoutUnit, lengthIn, units, lengthText, lengthSetText, lengthSetWithUnit, unitName } from "../../shared/units.ts";
+import { featureSaid, featOfStep } from "../featurerepeat.ts";
 import { pivotCommands, patternCommand, patternValues, liveRepeat, repeatApply, repeatCancel, advanceHelp } from "../pattern.ts";
 import type { Repeat } from "../pattern.ts";
 import type { Op } from "../operations.ts";
@@ -189,13 +190,13 @@ function beginOp(s0: AppState, kind: OpKind, now = 0, over: Ref | null = null): 
     if (f && "why" in f) return { ...s, session: { ...s.session, message: f.why }, menu: null };
     if (f) s = f;
   }
-  let r = startOp(sceneOf(s.session), selectionOf(s.session), kind, viewAxes(s.cam));
+  let r = startOp(sceneOf(s.session), selectionOf(s.session), kind, viewAxes(s.cam), kind === "mirror" ? { row: s.stepSel } : null); // (a mirror may be of one feature: a face of it, or its row chosen in the History list, `dec_feature_feature_repeat`)
   if (!r.ok && kind === "extrude") { const pp = startOp(sceneOf(s.session), selectionOf(s.session), "pushpull", viewAxes(s.cam)); if (pp.ok) r = pp; } // (E on a flat face of a body pushes or pulls it, as in other CAD programs, `in_2661`)
   // what it needs is not selected: it waits for what is clicked next, and says what that is (`in_464`)
   if (!r.ok) return { ...s, picking: s.repeat ? null : { kind, why: r.why }, session: { ...s.session, message: s.repeat ? r.why : "Click it now (Esc to leave)" }, menu: null };
   // (Move on one face of a body moves the whole body, `in_2691` question 16 a: said, with how the part is still reshaped by a move, until the owner has said where the reshaping by one face goes, `dec_direct_shape_editing`)
   const oneFace = ((sel0) => { const p = sel0.length === 1 ? sceneOf(s.session).parts[sel0[0]!] : undefined; return r.ok && r.op.kind === "move" && r.op.target === "body" && p?.kind === "plane" && p.origin === "body" && !p.section; })(selectionOf(s.session));
-  const started: AppState = { ...s, picking: null, op: withPose(s, r.op), tool: null, menu: null, session: { ...s.session, message: r.op.kind === "revolve" ? `${r.op.revBeside ? "turning about a line beside the figure, out of its plane" : "turning about the longest straight line"}: click another line, a point or a face to move the orb there, or click the orb to turn it any way` : oneFace ? "Move with one face selected moves the whole body. To reshape the part by a move, select two or more faces, an edge or a corner first" : null } };
+  const started: AppState = { ...s, picking: null, op: withPose(s, r.op), tool: null, menu: null, session: { ...s.session, message: r.op.kind === "revolve" ? `${r.op.revBeside ? "turning about a line beside the figure, out of its plane" : "turning about the longest straight line"}: click another line, a point or a face to move the orb there, or click the orb to turn it any way` : oneFace ? "Move with one face selected moves the whole body. To reshape the part by a move, select two or more faces, an edge or a corner first" : featureSaid(sceneOf(s.session), r.op) } };
   if (kind === "offsetplane" && r.op.normal) return viewOffsetPlane(started, r.op.normal, now);
   return IS_SKETCH_OP[kind] ? facePlane(started, over, now) : started;
 }
@@ -914,7 +915,7 @@ export function finishAwaiting(s: AppState, now = 0): AppState | null {
 const needsMany = (id: string): boolean => id.startsWith("combine:") || id === "motion:glue" || id === "motion:link";
 export function finishPicking(s: AppState, now = 0): AppState {
   if (!s.picking) return s;
-  const r = startOp(sceneOf(s.session), selectionOf(s.session), s.picking.kind, viewAxes(s.cam));
+  const r = startOp(sceneOf(s.session), selectionOf(s.session), s.picking.kind, viewAxes(s.cam), s.picking.kind === "mirror" ? { row: null } : null);
   if (!r.ok) return { ...s, picking: { ...s.picking, why: r.why }, session: { ...s.session, message: picksMany(s.picking.kind) ? null : "Click it now (Esc to leave)" } }; // (what it needs is in the bubble already, `picking.why`: said once, not twice, `sketch-offset-loses-selection`)
   return beginOp({ ...s, picking: null }, s.picking.kind, now);
 }
@@ -1736,7 +1737,7 @@ function doPaste(s: AppState): AppState {
 function doRepeatBegin(s: AppState, kind: "linear" | "circular"): AppState {
   const say = (message: string): AppState => ({ ...s, menu: null, session: { ...s.session, message } });
   if (s.repeat) return say("apply or cancel the repeat that is open first");
-  const r = startOp(sceneOf(s.session), selectionOf(s.session), kind, viewAxes(s.cam));
+  const r = startOp(sceneOf(s.session), selectionOf(s.session), kind, viewAxes(s.cam), { row: s.stepSel }); // (it may be of one feature: a face of it, or its row chosen in the History list, `dec_feature_feature_repeat`, `in_2704`)
   if (!r.ok) return say(r.why);
   let session = s.session;
   let pivot = null;
@@ -1747,7 +1748,8 @@ function doRepeatBegin(s: AppState, kind: "linear" | "circular"): AppState {
     session = next;
     pivot = made.parts;
   }
-  return { ...s, menu: null, op: null, tool: null, session: { ...session, message: kind === "circular" ? "Round repeat: type the number of copies and press Enter. To turn them about another point, click the ball at the centre, click that point and press Enter" /* (it began with no word of how its centre is set, `in_2689`, `onshape-sketch-round-repeat-centre-hidden`) */ : null }, repeat: { op: r.op, pivot, chosen: kind === "linear" ? `cnt:${"xyz"[r.op.along ?? 0]}` : null, help: null } };
+  const what = featureSaid(sceneOf(s.session), r.op); // (which of the two is repeated, or why the whole body is: never chosen without a word)
+  return { ...s, menu: null, op: null, tool: null, session: { ...session, message: [what, kind === "circular" ? "Round repeat: type the number of copies and press Enter. To turn them about another point, click the ball at the centre, click that point and press Enter" /* (it began with no word of how its centre is set, `in_2689`, `onshape-sketch-round-repeat-centre-hidden`) */ : null].filter((x) => !!x).join(". ") || null }, repeat: { op: r.op, pivot, chosen: kind === "linear" ? `cnt:${"xyz"[r.op.along ?? 0]}` : null, help: null } };
 }
 /** Change an open repeat to the other kind (`in_382`): what was set for the one it leaves is kept, so coming back finds it as it was; a circular one's pivot parts go and come back with it. */
 function doRepeatSwitch(s: AppState, to: "linear" | "circular"): AppState {
@@ -1759,9 +1761,9 @@ function doRepeatSwitch(s: AppState, to: "linear" | "circular"): AppState {
   const stash = { ...r.stash, [from]: left };
   let op = stash[to];
   if (!op) {
-    const st = startOp(sc, left.target === "plane" ? left.parts : selectionOf(s.session), to, viewAxes(s.cam));
+    const st = startOp(sc, left.target === "plane" ? left.parts : selectionOf(s.session), to, viewAxes(s.cam), left.feat ? { row: left.feat.step } : null);
     if (!st.ok) return { ...s, session: { ...s.session, message: st.why } };
-    op = st.op;
+    op = left.feat && st.op.feat ? { ...st.op, feat: { ...st.op.feat, on: left.feat.on } } : st.op; // (the other kind of repeat is of the same thing: this feature, or the whole body)
   }
   let session = s.session;
   if (r.pivot) session = run(session, { type: "deleteParts", refs: [r.pivot.centre, r.pivot.point, r.pivot.line].filter((x) => x in sceneOf(session).parts) });
@@ -1789,7 +1791,8 @@ function doRepeatEditStep(s: AppState, id: string): AppState {
   const names = kind === "linear" ? ["nx", "dx", "ny", "dy", "nz", "dz"] : ["count", "angle", "axis", "px", "py", "pz"];
   const start = names.map((n, i) => Number(st.params[n] ?? r.op.patStart?.[i] ?? 0));
   const along = [0, 1, 2].find((i) => kind === "linear" && (start[2 * i] ?? 1) > 1) ?? r.op.along ?? 0;
-  return openRepeat({ ...s, panel: null }, { ...r.op, patStart: start, pat: start.map(() => ""), along: along as 0 | 1 | 2, editStep: id });
+  const feat = featOfStep(sc, st); // (a repeat of one feature: the bar shows which it is of, and can turn it to the whole body, `dec_feature_feature_repeat`)
+  return openRepeat({ ...s, panel: null }, { ...r.op, patStart: start, pat: start.map(() => ""), along: along as 0 | 1 | 2, editStep: id, ...(feat ? { feat } : {}) });
 }
 /** The repeat state for an operation that is already made (the circular one needs its pivot parts). */
 function openRepeat(s: AppState, op: Op): AppState {
@@ -1816,7 +1819,7 @@ export function doRepeatApply(s: AppState): AppState {
   if (flat) return { ...s, session: { ...s.session, message: "copies 0 apart would lie on each other: give the distance between them" } };
   const hard = hardCopies(sceneOf(s.session), liveRepeat(sceneOf(s.session), s.repeat)); // (copies of hard bodies that would run into hard bodies are refused, `in_475`)
   if (hard) return { ...s, session: { ...s.session, message: hard.why } };
-  if (s.repeat.independent && s.repeat.op.target !== "plane") { // (copies that stand alone: the pivot parts go now, the copies are made from the body's exact shape by main, `in_2685`)
+  if (s.repeat.independent && s.repeat.op.target !== "plane" && !s.repeat.op.feat?.on) { // (copies that stand alone: the pivot parts go now, the copies are made from the body's exact shape by main, `in_2685`)
     const sc = sceneOf(s.session);
     const live = liveRepeat(sc, s.repeat);
     const parts = live.parts.map((r) => sc.parts[r]).filter((p): p is Part => !!p);

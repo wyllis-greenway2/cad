@@ -76,6 +76,7 @@ export type Intent =
   | { type: "orbRef"; act: "swap" | "zero" }
   /** game mode (`in_467`): the mouse turning while the menu is open (its selection goes round the ring) */
   | { type: "menuTurn"; dx: number; dy: number }
+  | { type: "repeatWhat"; /** the open repeat or mirror is of the feature it was begun on (true) or of the whole body (`dec_feature_feature_repeat`) */ feature: boolean }
   | { type: "sizeKind"; kind: "fillet" | "chamfer" | "constant" | "variable" | "twoDistances" | "swap" | "sections" | "evenWall" }
   /** the pointer is over that button: the flash waits (`in_366`) */
   | { type: "holdFlash" }

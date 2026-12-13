@@ -345,6 +345,7 @@ const nameOf = (scene: Scene, r: Ref): string => { const p = scene.parts[r]; ret
  */
 export function hardCopies(scene: Scene, op: Op): { why: string; hit: Ref[] } | null {
   if (op.target !== "body" || !scene.hard?.length) return null;
+  if (op.feat?.on) return null; // (one feature repeated on its body makes no copy of the body, `dec_feature_feature_repeat`)
   const sources = op.parts.filter((r) => isBody(scene, r));
   if (!sources.length) return null;
   const maps = copyMaps(op);

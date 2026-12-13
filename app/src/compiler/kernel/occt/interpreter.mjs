@@ -836,10 +836,17 @@ const OPS = {
       if (op.on?.body && op.on.name) {
         let names = null;
         try { names = ctx.peek(op.on.body, "solid").faceNames; } catch { names = null; }
-        const found = refOfName(names, op.on.name), n = op.frame.normal;
+        // (`op.on.via`, `dec_feature_feature_repeat`, `in_2704`: the sketch of a feature placed again by a repeat. Its face is the face of the feature it copies, so the face is looked for with that feature's own
+        // plane (`via.origin`, `via.normal`), and what the face moved by is carried to this copy's place by the repeat's own turn or reflection (`via.turn`, row by row); what is said back is the feature's own move)
+        const via = op.on.via ?? null;
+        const found = refOfName(names, op.on.name), n = via ? via.normal : op.frame.normal, from = via ? via.origin : origin;
         if (found && found.n[0] * n[0] + found.n[1] * n[1] + found.n[2] * n[2] > 1 - 1e-6) {
-          const by = found.d - (origin[0] * n[0] + origin[1] * n[1] + origin[2] * n[2]);
-          if (Math.abs(by) > 1e-7) { shift = n.map((v) => v * by); origin = origin.map((v, k) => v + shift[k]); }
+          const by = found.d - (from[0] * n[0] + from[1] * n[1] + from[2] * n[2]);
+          if (Math.abs(by) > 1e-7) {
+            shift = n.map((v) => v * by);
+            const m = via?.turn, here = m ? [m[0] * shift[0] + m[1] * shift[1] + m[2] * shift[2], m[3] * shift[0] + m[4] * shift[1] + m[5] * shift[2], m[6] * shift[0] + m[7] * shift[1] + m[8] * shift[2]] : shift;
+            origin = origin.map((v, k) => v + here[k]);
+          }
         } else if (names) adrift = found ? "turned" : "gone";
       }
       return { kind: "sketch", drawing, ...other, plane: new Plane(origin, op.frame.xDir, op.frame.normal), origin: undefined, sides: op.sides, ...(shift ? { shift } : {}), ...(adrift ? { adrift } : {}) };

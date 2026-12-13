@@ -20,6 +20,8 @@ import { bodyPlaces } from "../operation/pathmaps.ts";
 import { PATH_NUMBERS } from "../operation/pathrepeat.ts";
 import { NONE, applyPoint, applyDir, inverse, laterMotion } from "../operation/frames.ts";
 import type { Rigid } from "../operation/frames.ts";
+import { featureOf, whyNotFeature, placesOf, placeOfPath, placePoint, placeDir, afterMotion, motionBetween } from "../operation/featurerepeat.ts";
+import type { Place } from "../operation/featurerepeat.ts";
 export { loopOf };
 
 export interface GraphResult { graph: KernelGraph; errors: Record<string, string> }
@@ -148,6 +150,29 @@ function keepStraight(at: readonly Vec3[], placed: (Vec3 | null)[]): (Vec3 | nul
   return out;
 }
 
+/** One figure of an extrusion as the kernel is given it: its sketch and the sketches of the figures drawn inside it. */
+type MadeFigure = { profile: string; holes: string[] };
+/**
+ * The extrusion the kernel is asked for: the figures, each to its depth, the other way too when it goes both ways, with what it is told about staying through (`dec_feature_through_cut`). One place for it,
+ * because a repeat of a feature asks for the same extrusion again at each place (`dec_feature_feature_repeat`).
+ */
+function extrudeOp(id: string, made: MadeFigure[], depths: number[], both: boolean, thr: { fwd?: 1 | 2; back?: 1 | 2 } | null, target: string | null, mode: string, extra: Record<string, unknown> = {}): KernelOp {
+  const [first, ...more] = made;
+  const distance = depths[0]!;
+  return { id, type: "extrude", profile: first!.profile, ...(first!.holes.length ? { holes: first!.holes } : {}), ...(more.length || both ? { also: [...more.map((m, i) => (depths[i + 1] !== distance ? { ...m, distance: depths[i + 1] } : m)), ...(both ? made.map((m, i) => ({ ...m, distance: -depths[i]!, ...(thr ? { back: true } : {}) })) : [])] } : {}), ...(thr ? { through: thr } : {}), distance, ...extra, ...(target ? { target } : {}), mode };
+}
+/**
+ * The sketch of a feature placed again by a repeat (`dec_feature_feature_repeat`): the same drawing on the feature's plane carried to the copy's place. A mirror's plane faces the other way (`flip`), which
+ * keeps the drawing as it is and is why the copy's depth is the other sign. A sketch on a face of the body says where the feature's own plane was (`via`), so the kernel moves the copy with its face as it
+ * moves the feature (`interpreter.mjs`, `sketch`).
+ */
+function placedSketch(sk: KernelOp, id: string, pl: Place): KernelOp {
+  const f = sk.frame as { origin: number[]; xDir: number[]; normal: number[] };
+  const v3 = (a: number[]): Vec3 => [a[0]!, a[1]!, a[2]!];
+  const frame = { origin: [...placePoint(pl, v3(f.origin))].map(r9), xDir: [...placeDir(pl, v3(f.xDir))].map(r9), normal: [...placeDir(pl, v3(f.normal))].map((v) => r9(pl.flip ? -v : v)) };
+  const on = sk.on as Record<string, unknown> | undefined;
+  return { ...sk, id, frame, ...(on ? { on: { ...on, via: { origin: f.origin, normal: f.normal, turn: [...pl.turn].map(r9) } } } : {}) };
+}
 /** Why a step that works on one named body cannot be made while the step that made that body is suppressed (`dec_feature_history_rows`, `in_2704`). */
 export const BODY_SUPPRESSED = "the body it works on is not there: the step that made it is suppressed";
 export function buildGraph(scene: Scene): GraphResult {
@@ -176,6 +201,8 @@ export function buildGraph(scene: Scene): GraphResult {
   // consecutive fillets (or chamfers) of one kind: the body before the first of them and all of them so far, so that a fillet that cannot be made on its own (next to ones already made) can be tried together with them
   let hollowT: number | null = null; // (the wall of the last hollow: a round or chamfer made on the body after it gets a twin inside, `dec_hollow_remakes_rounds`)
   let chain: { base: string | null; mode: string; mods: { ref: unknown; value: number }[] } | null = null;
+  // the extrusions that were asked of the kernel, as they were asked: a repeat of a feature asks for the same again at each place (`dec_feature_feature_repeat`, `in_2704`)
+  const extruded = new Map<string, { sketches: KernelOp[]; made: MadeFigure[]; depths: number[]; both: boolean; mode: string }>();
 
   const profile = (st: Step, refs: readonly Ref[] = st.parts, sid = `s_${st.id}`, withExact = true): KernelOp | string => {
     const get = (r: Ref): Part | undefined => getScene(r) ?? namedEdge(r);
@@ -305,12 +332,13 @@ export function buildGraph(scene: Scene): GraphResult {
         });
         if (bad) { errors[st.id] = bad; break; }
         if (!prev && st.params.mode === "cut") { errors[st.id] = "there is nothing to cut from (the body it cut is gone)"; break; }
-        const [first, ...more] = made;
         const both = Number(st.params.both ?? 0) === 1; // (`dec_cut_tools`: the tool goes the depth one way and the depth the other from the same plane, `in_1348`)
         // a cut that stays through (`dec_feature_through_cut`): the kernel is told, for each way the cut goes, that it is kept through or is to be judged; the figures of the other way are marked, so it can tell the two ways apart.
         // Only a step that has the mark says anything here: every other extrusion is sent as it always was.
         const thr = throughAsk(st);
-        ops.push({ id: xid, type: "extrude", profile: first!.profile, ...(first!.holes.length ? { holes: first!.holes } : {}), ...(more.length || both ? { also: [...more.map((m, i) => (depths[i + 1] !== distance ? { ...m, distance: depths[i + 1] } : m)), ...(both ? made.map((m, i) => ({ ...m, distance: -depths[i]!, ...(thr ? { back: true } : {}) })) : [])] } : {}), ...(thr ? { through: thr } : {}), distance, ...(st.params.slantx !== undefined || st.params.slanty !== undefined ? { slant: [Number(st.params.slantx ?? 0), Number(st.params.slanty ?? 0)] } : {}), ...(prev ? { target: prev } : {}), ...(st.params.preview ? { preview: true } : {}), mode: !prev ? "add" : st.params.mode === "add" || st.params.mode === "cut" || st.params.mode === "new" ? String(st.params.mode) : "cutOrAdd" }); // (onto a body: a new piece while it only touches the body or stands apart, a cut as soon as it goes into it: `in_193`; the step says which when it was made, so that a body that grows later does not turn a piece into a cut: `in_295`)
+        const mode = !prev ? "add" : st.params.mode === "add" || st.params.mode === "cut" || st.params.mode === "new" ? String(st.params.mode) : "cutOrAdd";
+        ops.push(extrudeOp(xid, made, depths, both, thr, prev, mode, { ...(st.params.slantx !== undefined || st.params.slanty !== undefined ? { slant: [Number(st.params.slantx ?? 0), Number(st.params.slanty ?? 0)] } : {}), ...(st.params.preview ? { preview: true } : {}) })); // (onto a body: a new piece while it only touches the body or stands apart, a cut as soon as it goes into it: `in_193`; the step says which when it was made, so that a body that grows later does not turn a piece into a cut: `in_295`)
+        { const mine = new Set(made.flatMap((m) => [m.profile, ...m.holes])); extruded.set(st.id, { sketches: ops.filter((o) => o.type === "sketch" && mine.has(o.id)), made, depths, both, mode }); }
         prev = xid;
         break;
       }
@@ -526,6 +554,42 @@ export function buildGraph(scene: Scene): GraphResult {
         if (!prev) { errors[st.id] = "there is no body yet"; break; }
         const p = st.params;
         { const gone = bodyOff(st); if (gone) { errors[st.id] = gone; break; } }
+        const fid = featureOf(st);
+        if (fid) {
+          // A repeat of one feature (`dec_feature_feature_repeat`, `in_2704` F8): the feature's extrusion is asked for again at each place the repeat's numbers give, onto the model as it stands, each copy after
+          // the one before. Its sketches are the feature's own, carried to the place; its depths, its figures and whether it adds or cuts are the feature's. A cut that is kept through is kept through at each
+          // place (a way that is still being judged is made at its depth until the answer is in the step). The last copy carries the step's own name, so what follows it is made onto it.
+          const at = scene.steps.indexOf(st), from = scene.steps.findIndex((x) => x.id === fid);
+          const why = whyNotFeature(scene, fid, at);
+          if (why) { errors[st.id] = why; break; }
+          const src = extruded.get(fid), source = scene.steps[from]!;
+          if (!src || (src.mode !== "add" && src.mode !== "cut")) { errors[st.id] = "the feature this repeats could not be made, so there is nothing to repeat"; break; }
+          if (src.sketches.some((o) => !o.frame)) { errors[st.id] = "the feature this repeats has no plane of its own to carry to the copies"; break; }
+          let places: Place[];
+          if (p.mode === "path") {
+            const found = bodyPlaces(scene, { path: String(p.path ?? "").split(",").filter(Boolean) as Ref[], params: Array.from({ length: PATH_NUMBERS }, (_, i) => Number(p[`pr${i}`] ?? 0)) });
+            if (!found.ok) { errors[st.id] = found.error; break; }
+            places = found.value.places.map(placeOfPath);
+          } else places = placesOf(p);
+          if (places.length + 1 > 200) { errors[st.id] = "that is more than 200 copies"; break; }
+          if (!places.length) break; // (one of it: the feature itself, and no copy to make)
+          // (the feature is copied from where it stands when the repeat is made: the moves and turns of its body between the two steps carry its tool first)
+          const facePlane = (() => { const ref = source.parts.map((r) => getScene(r)?.plane).find((x) => !!x); const pl = ref ? getScene(ref) : undefined; return pl?.kind === "plane" && pl.onBody === true && pl.body ? String(pl.body) : null; })();
+          const carried = motionBetween(scene.steps, from, at, facePlane);
+          if (typeof carried === "string") { errors[st.id] = carried; break; }
+          const kept = throughAsk(source);
+          const thr = kept && (kept.fwd === 1 || kept.back === 1) ? { ...(kept.fwd === 1 ? { fwd: 1 as const } : {}), ...(kept.back === 1 ? { back: 1 as const } : {}) } : null;
+          places.forEach((place0, k) => {
+            const place = afterMotion(carried, place0);
+            const names = new Map<string, string>();
+            src.sketches.forEach((sk, n) => { const id = `s_${st.id}_r${k + 1}_${n}`; names.set(sk.id, id); ops.push(placedSketch(sk, id, place)); });
+            const made = src.made.map((m) => ({ profile: names.get(m.profile)!, holes: m.holes.map((h) => names.get(h)!) }));
+            const id = k === places.length - 1 ? xid : `${xid}_r${k + 1}`;
+            ops.push(extrudeOp(id, made, place.flip ? src.depths.map((d) => -d) : src.depths, src.both, thr, prev, src.mode));
+            prev = id;
+          });
+          break;
+        }
         const one = p.body ? { body: String(p.body) } : {}; // (one body of several is repeated, `in_271`)
         const turned = p.f0x !== undefined ? { frame: [[p.f0x, p.f0y, p.f0z], [p.f1x, p.f1y, p.f1z], [p.f2x, p.f2y, p.f2z]].map((r) => r.map(Number)) } : {}; // (the mover was turned: the copies run along its axes, `in_440`)
         if (p.mode === "path") { // a body repeated along a path (`dec_path_repeat`, step (c)): the places are worked out here from the path's lines, and the kernel is given them

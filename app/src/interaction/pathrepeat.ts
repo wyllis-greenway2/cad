@@ -21,8 +21,10 @@ import type { Session } from "./session.ts";
 import { scene as sceneOf, selection as selectionOf } from "./session.ts";
 import type { Dialog, Field } from "./transfer.ts";
 import { pathPicture } from "./pathdrawing.ts";
+import { featureOf, FEATURE_CAN, FEATURE_WORDS } from "../operation/featurerepeat.ts";
+import { featureAsked, featureName } from "./featurerepeat.ts";
 
-export interface PathRepeatValues { by: string; value: string; ends: string; startInset: string; endInset: string; corners: string; offset: string; turn: string; reverse: string; /** the whole row walked along the path (`in_909`), mm */ shift?: string }
+export interface PathRepeatValues { by: string; value: string; ends: string; startInset: string; endInset: string; corners: string; offset: string; turn: string; reverse: string; /** the whole row walked along the path (`in_909`), mm */ shift?: string; /** a repeat begun on a feature (`dec_feature_feature_repeat`): "feature" repeats it, "body" the whole body */ what?: string }
 export const pathRepeatStart = (): PathRepeatValues => ({ by: "distance", value: "20", ends: "fit", startInset: "0", endInset: "0", corners: "ignore", offset: "0", turn: "keep", reverse: "start", shift: "0" });
 /** A number of the rule as the text of its box in the dialog: it is read back when the dialog is answered, so it keeps the three places the rule is kept with and does not follow the Decimals choice. */
 const fmt = (n: number): string => String(Math.round(n * 1000) / 1000);
@@ -31,7 +33,7 @@ const fmt = (n: number): string => String(Math.round(n * 1000) / 1000);
 export interface PathRepeatTarget {
   figure: Ref[]; path: Ref[]; plane: Ref; edit?: PatternRecord;
   /** a body repeated along the path (`in_844`): the body (and its name, when it is one of several) and, for one already repeated, the step to change */
-  body?: { ref: Ref; one?: string; /** the body's name when the repeat was made, to find it again */ src?: string; step?: string; params?: number[] };
+  body?: { ref: Ref; one?: string; /** the body's name when the repeat was made, to find it again */ src?: string; step?: string; params?: number[]; /** one feature of the body can be repeated in its place (`dec_feature_feature_repeat`, `in_2704`): its step; the dialog asks which of the two */ feature?: string };
 }
 export function pathRepeatTarget(session: Session): Result<PathRepeatTarget> {
   const sc = sceneOf(session);
@@ -49,12 +51,27 @@ export function pathRepeatTarget(session: Session): Result<PathRepeatTarget> {
     if (made) {
       const path = String(made.params.path ?? "").split(",").filter(Boolean) as Ref[];
       const plane = pathPlaneOf(sc, path);
-      return ok({ figure: [], path, plane: plane.ok ? plane.value : "" as Ref, body: { ref: body.ref, ...(own ? { one: own } : {}), step: made.id, params: Array.from({ length: PATH_NUMBERS }, (_, i) => Number(made.params[`pr${i}`])) } });
+      const feature = featureOf(made); // (a path repeat of one feature: it is still of that feature, and the dialog can turn it to the whole body)
+      return ok({ figure: [], path, plane: plane.ok ? plane.value : "" as Ref, body: { ref: body.ref, ...(own ? { one: own } : {}), step: made.id, params: Array.from({ length: PATH_NUMBERS }, (_, i) => Number(made.params[`pr${i}`])), ...(feature ? { feature } : {}) } });
     }
     const path = lines;
     if (!path.length) return err("select the lines or arcs of the path, with the body");
     const plane = pathPlaneOf(sc, path);
     return ok({ figure: [], path, plane: plane.ok ? plane.value : "" as Ref, body: { ref: body.ref, ...(own ? { one: own } : {}), ...(body.id ? { src: body.id } : {}) } });
+  }
+  // a face of a feature of a body, with the lines of a path (`dec_feature_feature_repeat`, `in_2704` F8): that feature is repeated along the path on its body, and the dialog offers the whole body beside it
+  const ofBody = sel.filter((p) => p.kind === "plane" && p.origin === "body");
+  if (ofBody.length) {
+    const found = featureAsked(sc, ofBody, { row: null });
+    if (!found) return err("select the body (double-click it) or a face of the feature to repeat, with the lines or arcs of the path it follows"); // (a face of the extrusion that made the body, or one no step owns up to)
+    if (found.kind !== "feature") return err(`that face's feature cannot be repeated on its own yet (${FEATURE_CAN}): select the body, with the lines of the path, to repeat all of it`);
+    const body = sc.parts[found.body];
+    const path = sel.filter((p) => p.kind === "line").map((p) => p.ref);
+    if (body?.kind !== "body") return err("select one body to repeat");
+    if (!path.length) return err("select the lines or arcs of the path, with the face of the feature");
+    const own = body.ref !== BODY_OBJECT && body.id ? body.id : undefined;
+    const plane = pathPlaneOf(sc, path);
+    return ok({ figure: [], path, plane: plane.ok ? plane.value : "" as Ref, body: { ref: body.ref, ...(own ? { one: own } : {}), ...(body.id ? { src: body.id } : {}), feature: found.step } });
   }
   const faces = sel.filter((p): p is Extract<Part, { kind: "face" }> => p.kind === "face" && p.origin === "drawn");
   const figure = [...new Set(faces.flatMap((f) => figurePartsOf(sc, f)))];
@@ -93,7 +110,9 @@ export function pathRepeatNumbers(v: PathRepeatValues): Result<RepeatNumbers> {
 
 const record = (t: PathRepeatTarget, params: number[]) => ({ plane: t.plane, path: t.path, params });
 /** The numbers a target starts the dialog with: the repeat's own, or the usual. */
-export const pathRepeatValuesFor = (t: PathRepeatTarget): PathRepeatValues => (t.edit ? pathRepeatValuesOf(t.edit) : t.body?.params ? pathRepeatValuesOf({ params: t.body.params }) : pathRepeatStart());
+export const pathRepeatValuesFor = (t: PathRepeatTarget): PathRepeatValues => ({ ...(t.edit ? pathRepeatValuesOf(t.edit) : t.body?.params ? pathRepeatValuesOf({ params: t.body.params }) : pathRepeatStart()), ...(t.body?.feature ? { what: "feature" } : {}) });
+/** Is it the feature, not the whole body, that the dialog's answers repeat? Only for a repeat begun on a feature; the feature until the other is chosen. */
+const ofFeature = (t: PathRepeatTarget, v: PathRepeatValues): boolean => !!t.body?.feature && v.what !== "body";
 /** The dialog: the rules, and a picture of the path with the places the copies stand at. `ctx` is what the selection gave. */
 /** The fields that say where copies stand along a path, and a picture of them: the spacing, the end rule, the corners, the insets, the offset. `what` names what the first place is ("figure", "body", "hole"). Shared by the path repeat's dialog and the fastener holes'. */
 export function pathRuleFields(v: PathRepeatValues, path: Result<Path> | null, what: string, label = "Where the copies stand"): { picture: Field; fields: Field[] } {
@@ -120,16 +139,19 @@ export function pathRuleFields(v: PathRepeatValues, path: Result<Path> | null, w
 /** The dialog: the rules, and a picture of the path with the places the copies stand at. `t` is what the selection gave. */
 export function pathRepeatDialog(session: Session, t: PathRepeatTarget, v: PathRepeatValues): Dialog {
   const sc = sceneOf(session);
-  const what = t.body ? "body" : "figure";
+  const feature = ofFeature(t, v);
+  const what = feature ? "feature" : t.body ? "body" : "figure";
   const plane = sc.parts[t.plane];
   const space = t.body && plane?.kind !== "plane" ? readSpacePath((r) => sc.parts[r], t.path, v.reverse === "other") : null; // (a path in space is drawn laid straight)
   const path = plane?.kind === "plane" ? readPath(sc, t.path, plane, v.reverse === "other") : space ? (space.ok ? ok(rolledOf(space.value)) : space) : null;
   const r = pathRuleFields(v, path, what);
   const changing = !!t.edit || !!t.body?.step;
   return {
-    title: changing ? "Path repeat: change the rules" : t.body ? "Path repeat of a body" : "Path repeat",
+    title: changing ? "Path repeat: change the rules" : feature ? "Path repeat of a feature" : t.body ? "Path repeat of a body" : "Path repeat",
     ok: changing ? "Change" : "Repeat",
     fields: [
+      // a repeat begun on a feature: this feature, or the whole body (`in_2704`: offered, never chosen without a word)
+      ...(t.body?.feature ? [{ id: "what", label: FEATURE_WORDS.field, type: "choice" as const, layout: "chips" as const, value: feature ? "feature" : "body", choices: [{ value: "feature", label: FEATURE_WORDS.feature }, { value: "body", label: FEATURE_WORDS.body }], note: feature ? FEATURE_WORDS.featureTitle(featureName(sc, t.body.feature)) : FEATURE_WORDS.bodyTitle }] : []),
       r.picture,
       ...r.fields,
       { id: "turn", label: "The copies", type: "choice", layout: "chips", value: v.turn === "turn" ? "turn" : "keep", choices: [{ value: "keep", label: "Keep their direction" }, { value: "turn", label: "Turn with the path" }] },
@@ -149,8 +171,9 @@ export function pathRepeatCommand(session: Session, t: PathRepeatTarget, v: Path
     const tried = bodyPlaces(sc, { path: t.path, params });
     if (!tried.ok) return tried;
     if (tried.value.places.length > 200) return err("that is more than 200 copies");
-    if (t.body.step) return ok({ type: "setStepParams", id: t.body.step, params: numbers });
-    return ok({ type: "addStep", step: { id: nextId(sc, "s"), type: "pattern", parts: [t.body.ref], params: { mode: "path", path: t.path.join(","), ...numbers, ...(t.body.one ? { body: t.body.one } : {}), ...(t.body.src ? { src: t.body.src } : {}) } } });
+    // (the step says which feature it repeats, when it is one and not the whole body; a step that is changed is told either way, `dec_feature_feature_repeat`)
+    if (t.body.step) return ok({ type: "setStepParams", id: t.body.step, params: { ...numbers, ...(t.body.feature ? { feature: ofFeature(t, v) ? t.body.feature : "" } : {}) } });
+    return ok({ type: "addStep", step: { id: nextId(sc, "s"), type: "pattern", parts: [t.body.ref], params: { mode: "path", path: t.path.join(","), ...numbers, ...(t.body.one ? { body: t.body.one } : {}), ...(t.body.src ? { src: t.body.src } : {}), ...(ofFeature(t, v) ? { feature: t.body.feature! } : {}) } } });
   }
   const tried = pathMaps(sc, record(t, params));
   if (tried.why) return err(tried.why);

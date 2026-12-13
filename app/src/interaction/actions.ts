@@ -285,7 +285,7 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
     const wholeIds = new Set(whole.map((r) => (get(r) as { id?: string }).id).filter((x): x is string => !!x));
     const allBodies = Object.values(scene.parts).filter((q) => q.kind === "body");
     const isCopyOf = (st: Scene["steps"][number], id: string): boolean => id === `x_${st.id}` || id.startsWith(`x_${st.id}.`); // (the bodies a repeat made are named after its step)
-    const copiedFrom = scene.steps.find((st) => st.type === "pattern" && st.parts.some((r) => r.startsWith("b/") && (r.split("/")[1] === "body" || wholeIds.has(r.split("/")[1]!))) && [...wholeIds].some((id) => !isCopyOf(st, id))); // ("body" is how a step names the one body there was when it was made)
+    const copiedFrom = scene.steps.find((st) => st.type === "pattern" && !st.params.feature /* (a repeat of one feature made no copy of the body, `dec_feature_feature_repeat`) */ && st.parts.some((r) => r.startsWith("b/") && (r.split("/")[1] === "body" || wholeIds.has(r.split("/")[1]!))) && [...wholeIds].some((id) => !isCopyOf(st, id))); // ("body" is how a step names the one body there was when it was made)
     // the copies of an Independent repeat are made by one step (`x_<step>.<k>`, `in_2685`): the step goes when all of its copies go; one of them alone has no step to take out, and Delete made an empty change that did nothing,
     // said nothing and was recorded each time (`in_2689`, `multi-independent-repeat-copy-cannot-be-deleted`). It is said why instead.
     // (the first copy is named `x_<step>` with no number, `bodies.mjs`: it is one of them too. Alone it was not refused, and Delete took the step and so every copy with it, review of `in_2689`)

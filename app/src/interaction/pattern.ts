@@ -15,11 +15,12 @@ import { normalOfPlane } from "../operation/part.ts";
 import { BODY_OBJECT } from "./engine.ts";
 import { placements } from "../operation/repeat.ts";
 import type { Op } from "./operations.ts";
+import { featureParam } from "./featurerepeat.ts";
 
 const r3 = (v: number) => Math.round(v * 1e3) / 1e3;
 
 /** The numbers a repeat starts with, and the middle of what is repeated: a first try that shows the idea (three along a line, four round a point). Null if there is nothing to repeat. */
-export function patternStart(scene: Scene, kind: "linear" | "circular", figure: readonly Ref[] | null, view: { normal: 0 | 1 | 2; right: 0 | 1 | 2 } | null = null, body: Ref | null = null): { parts: Ref[]; start: number[]; target: "body" | "plane"; /** the direction the helper bubbles stand on: the first one the thing has any size in */ along: 0 | 1 | 2 } | null {
+export function patternStart(scene: Scene, kind: "linear" | "circular", figure: readonly Ref[] | null, view: { normal: 0 | 1 | 2; right: 0 | 1 | 2 } | null = null, body: Ref | null = null, /** a feature of the body is what is repeated (`dec_feature_feature_repeat`): the room it takes, which the first numbers are sized by; the step is still of the body */ feature: { lo: Vec3; hi: Vec3 } | null = null): { parts: Ref[]; start: number[]; target: "body" | "plane"; /** the direction the helper bubbles stand on: the first one the thing has any size in */ along: 0 | 1 | 2 } | null {
   let pts: Vec3[];
   let parts: Ref[];
   let radius = 0;
@@ -34,7 +35,7 @@ export function patternStart(scene: Scene, kind: "linear" | "circular", figure: 
   } else {
     const one = body ? scene.parts[body] : undefined; // (one body of several: its own box)
     parts = [one?.kind === "body" ? body! : BODY_OBJECT];
-    pts = one?.kind === "body" && one.bbox ? [one.bbox.min, one.bbox.max] : Object.values(scene.parts).filter((p) => p.kind === "corner" && p.origin === "body").map((p) => (p as { at: Vec3 }).at);
+    pts = feature ? [feature.lo, feature.hi] : one?.kind === "body" && one.bbox ? [one.bbox.min, one.bbox.max] : Object.values(scene.parts).filter((p) => p.kind === "corner" && p.origin === "body").map((p) => (p as { at: Vec3 }).at);
   }
   if (!pts.length) return null;
   const lo = [0, 1, 2].map((i) => Math.min(...pts.map((c) => c[i]!)) - radius);
@@ -60,6 +61,7 @@ export const patternValues = (op: Op): number[] => (op.patStart ?? []).map((v, i
 
 /** The middle of what is repeated (where the arrows of a linear repeat start). */
 export function patternCentre(scene: Scene, op: Op): Vec3 {
+  if (op.feat?.on && op.feat.box) { const b = op.feat.box; return [(b.lo[0] + b.hi[0]) / 2, (b.lo[1] + b.hi[1]) / 2, (b.lo[2] + b.hi[2]) / 2]; } // (a feature repeated: the arrows start in it, `dec_feature_feature_repeat`)
   const pts = op.target === "plane"
     ? op.parts.map((r) => scene.parts[r]).filter((p): p is Extract<Part, { kind: "corner" }> => p?.kind === "corner").map((p) => p.at)
     : Object.values(scene.parts).filter((p) => p.kind === "corner" && p.origin === "body").map((p) => (p as { at: Vec3 }).at);
@@ -82,10 +84,11 @@ export function patternCommand(scene: Scene, op: Op): Command | null {
     const names = kind === "linear" ? ["nx", "dx", "ny", "dy", "nz", "dz"] : ["count", "angle", "axis", "px", "py", "pz"];
     const turned = op.frame ? Object.fromEntries(["f0x", "f0y", "f0z", "f1x", "f1y", "f1z", "f2x", "f2y", "f2z"].map((n, i) => [n, op.frame![Math.floor(i / 3)]![i % 3]!])) : {}; // (the mover was turned: the copies run along its axes, `in_440`)
     const numbers = { ...Object.fromEntries(names.map((n, i) => [n, params[i]!])), ...turned };
-    if (op.editStep) return { type: "setStepParams", id: op.editStep, params: numbers };
+    // (`featureParam`: the step says which feature it repeats, when it is one and not the whole body, `dec_feature_feature_repeat`)
+    if (op.editStep) return { type: "setStepParams", id: op.editStep, params: { ...numbers, ...featureParam(op, true) } };
     const mine = scene.parts[op.parts[0]!];
     const body: Record<string, string> = mine?.kind === "body" && mine.ref !== BODY_OBJECT && mine.id ? { body: mine.id } : {};
-    return { type: "addStep", step: { id: nextId(scene, "s"), type: "pattern", parts: op.parts, params: { mode: kind, ...numbers, ...body } } };
+    return { type: "addStep", step: { id: nextId(scene, "s"), type: "pattern", parts: op.parts, params: { mode: kind, ...numbers, ...body, ...featureParam(op, false) } } };
   }
   // a drawn figure: a repeat that keeps its numbers, its copies made from it (`in_257`): changing the numbers later changes the copies, and the copies keep their names
   const withFrame = op.frame ? [...params, ...op.frame.flat()] : params; // (the mover's axes follow the six numbers, `in_440`)

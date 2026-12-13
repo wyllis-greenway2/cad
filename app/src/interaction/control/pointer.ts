@@ -278,7 +278,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     if (r.select === "paste") return [r.id, { ...base, enabled: !!view.clip, why: view.clip ? null : "nothing is copied: select something and press Ctrl+C" }];
     if (r.select === "faces" || r.select === "edges" || r.select === "vertices") return [r.id, { ...base, enabled: true, why: null }];
     if (r.select) { const why = r.select === "group" ? whyNotGroup(session) : whyNotUngroup(session); return [r.id, { ...base, enabled: !why, why }]; }
-    const st = startOp(sc, sel, r.op!);
+    const st = startOp(sc, sel, r.op!, null, r.op === "linear" || r.op === "circular" || r.op === "mirror" ? { row: null } : null); // (a Repeat tool is asked as it will be begun: on a face of a feature it repeats that feature, `dec_feature_feature_repeat`)
     return [r.id, { ...base, enabled: true, why: st.ok ? null : st.why, ...(st.ok ? {} : { picks: true as const }) }]; // (not selected yet: it can be chosen and waits for what to click, `in_464`)
   }));
   const build = (i: string | Group): MenuItem => (typeof i === "string" ? leaf.get(i)! : category(i.id, i.label, i.icon, i.items.map(build)));

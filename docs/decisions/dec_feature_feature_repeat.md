@@ -21,9 +21,50 @@ alternative_to:
 
 **Outside this entry:** a feature repeated together with its rounds and other later steps replayed at each place. That meets the limit of the compiler recorded in `q_copies_linked_or_independent` (open) and waits for that question; nothing here depends on its answer.
 
-**Not settled:** how a feature is selected for Repeat (a face of it, its History row, or both); what pulling a face of a copy does.
+**Not settled:** what pulling a face of a copy does (today a copy's face says no step of its own: it is on the body, and a pull of it does what a pull of such a face always did). How a feature is selected for Repeat was not said by the owner; it is built as both a face of it and its History row (the AI's choice 1 below).
 
-**Not built (2026-12-13).** It changes the compiler and adds a mode to the repeat step; a testing session is to be asked for when it is built.
+**Built (2026-12-13, third pass, `in_2705`; checked by reading, `npm run typecheck` and `check_docs` only: nothing was run or seen in a page, and no test was run).**
+
+- **What the person sees.** With a face of a feature selected (the wall of a hole, the side or top of a boss, the floor of a pocket: any face that finds its step as its own, `dec_feature_face_to_step`), or with the feature's row chosen in the History list and nothing selected, Line repeat, Round repeat and Mirror copy begin on **that feature**. The bar shows a choice of two, **This feature** and **The whole body**, with the one in force lit, and a sentence says which is being repeated and where the other is. Pressing the other changes what is repeated; the numbers stay. Path repeat takes a face of the feature with the lines of the path, and its dialog has the same choice at the top ("What is repeated"). With the body itself selected, or a face that the body's own extrusion made, Repeat is the repeat of the body it always was and shows no choice.
+- **The step.** It is the repeat step that exists (`pattern`, with its mode and numbers) with one word more, `feature`: the id of the step repeated (`app/src/operation/featurerepeat.ts`). A repeat step without the word repeats the body. **The file's version does not change**: a file from before reads as it did; a file saved now opens in an older copy of the app as a repeat of the whole body. It is one step: one Ctrl+Z, saved with the file, listed in History as "Linear repeat of a feature" (and "Circular repeat", "Mirror copy", "Path repeat of a feature").
+- **Editable.** Its pencil in the History list opens it as the repeat or mirror it is, with its numbers; the bar shows the same choice, so a repeat of a feature can be turned into a repeat of the whole body and back (an empty `feature` is the body).
+- **How the copies are made.** The compiler asks the kernel for the feature's own extrusion again at each place (`compiler/graph.ts`, case "pattern"): the feature's sketches carried to the place, its depths, its figures, the figures cut out of it, both ways if it goes both ways, added or cut as the feature is. Each copy is made onto the model as the copy before left it. The places are the very ones the kernel puts the copies of a body at (the same count, spacing, angle, axis, turned mover, mirror plane, path rules), so switching between the feature and the body leaves the copies where they were.
+- **Through cuts stay through.** A feature that is a cut kept through (`dec_feature_through_cut`) is kept through at every place: each copy is told so as the feature is, and is made long enough to pass the body as it is now.
+- **A sketch on a face.** A feature drawn on a face of the body follows that face when the body changes; its copies follow by the same amount (one small addition to the kernel's sketch, `on.via` in `kernel/occt/interpreter.mjs`: the face is looked for with the feature's own plane and the move is carried to the copy's place).
+- **Moves between the two steps.** A move or turn of the whole model, or of the body whose face the feature was drawn on, made after the feature and before its repeat, carries the feature's tool first, so the copies stand by the feature where it is when the repeat is made.
+- **Mirror.** The copy's plane faces the other way and its depth is the other sign, so the tool goes the mirrored way with the drawing unchanged. Begun on a feature, the mirror plane starts through the middle of the body (the AI's choice 4).
+- **Refused, in words.** Each of these is said and names what works:
+  - a step that is not an extrusion (a fillet or chamfer, a push / pull of a face, a revolve, loft, sweep, hollow, Boolean): "... cannot be repeated on its own yet: only an extrusion that adds to a body or cuts it can be repeated on its own so far";
+  - a round face that no extrusion owns up to (a hole that is part of the body's own outline, a revolved pin): refused, naming the Fastener tool's rows and repeating the circle in the sketch;
+  - a flat face whose step cannot be repeated on its own: the whole body is repeated, as before this, and a sentence says so and why (the AI's choice 3);
+  - a gear's own step, a slanted extrusion, an extrusion that has not yet said whether it adds or cuts;
+  - a repeat whose feature was deleted, is suppressed, or now stands after it in History: the repeat stays in the list, red, with why, and is made again when the feature is back (as failed steps are, `dec_insert_step`, `dec_feature_history_rows`);
+  - a scale of the body between the feature and its repeat, a turn about a point that was not recorded, or a move of one body of several when the feature does not say which body it is on.
+- **Files.** `app/src/operation/featurerepeat.ts` (the step's word, what can be repeated, the places), `app/src/interaction/featurerepeat.ts` (what the selection says, the choice, the words), `compiler/graph.ts`, `compiler/compile.ts` (a copy's failure is the repeat's), `kernel/occt/interpreter.mjs` (`on.via`), `interaction/operations.ts` (`startOp`, `Op.feat`), `pattern.ts`, `mirror.ts`, `pathrepeat.ts`, `options.ts`, `controller.ts` (the intent `repeatWhat`), `control/modal.ts`, `roundedit.ts`, `panels.ts`. Tests, written to be run later and **not run**: `app/test/featurerepeat.test.ts`.
+
+**The AI's own choices, for the owner to confirm or change (none was asked):**
+
+1. **A feature is selected by a face of it or by its History row.** Both; a row counts only when nothing is selected in the view.
+2. **With a feature selected, Repeat begins on the feature**, with the whole body one press away on the bar, and says so. (The other reading of "offer": begin on the whole body as before, with the feature one press away.) The task's words were "repeat that feature on its body instead of the body".
+3. **A flat face whose step cannot be repeated on its own still repeats the whole body**, with a sentence that says so, so that Repeat with a face of the body selected keeps working as it did; a round face (a hole, a pin) is refused, as it was before this.
+4. **A mirror of a feature begins with its plane through the middle of the body**, where the twin of a hole or boss usually goes; a mirror of the body begins at the body's side as before. Switching between the two on a new mirror puts the plane back where that choice begins.
+5. **The first spacing of a line repeat of a feature is a quarter more than the feature is wide** (as a body's is of the body), and the arrows start in the feature.
+6. **Linked or Independent is not asked of a repeat of a feature**: its copies are made with the body, there is no body to stand alone. "Make independent" does not take such a step.
+7. **A copy is the feature's extrusion alone**: rounds, chamfers and later steps on the feature are not on the copies (the entry's "Outside this entry").
+8. **A cut that is still being judged** (the moment after it is made, before the kernel has answered whether it is through) is copied at its depth; the copies are kept through from the next time the model is made.
+9. **A copy that would cut or add nothing where it lands is made as the kernel makes it**: a cut that meets no material cuts nothing and says nothing; nothing is checked beforehand.
+10. **The words on screen**: "This feature", "The whole body", "What is repeated", "Linear repeat of a feature". "Feature" is the standard term (`dec_standard_terms`).
+
+**Known limits of what is built (read from the code, not seen running).**
+
+- A boss copied to where it does not touch its body: the kernel joins what touches and leaves the rest as a piece of its own, which is then named after the copy and has no History row of its own.
+- Deleting the feature's step does not warn that a repeat uses it; the repeat is then shown failed with why.
+- The row of a repeat of a feature lights the body, not the feature and its copies.
+- Path repeat of a feature is begun from a face of the feature, not from its History row; and it is changed, as every path repeat of a body is, by selecting the body and pressing Path repeat.
+- A face of a copy finds no step of its own (`dec_feature_face_to_step`): it falls to the body's step.
+- A model of 24 or more parts made in pieces (`kernel/pieces.ts`) treats each copy as one more cut or piece; that path was read, not run.
+
+**A testing session is to be asked for**: it changes the compiler (a new branch of the repeat step, and the extrusion's operation is now built in one place for the feature and its copies) and adds a field to the kernel's sketch. To try in a real page: a hole in a plate repeated along a line and round a point; the plate made thicker afterwards (the holes stay through); a boss mirrored; the switch on the bar both ways; the repeat opened again from History and its count changed; undo and redo; save and open; a hole drawn on a face of the body after the body was moved.
 
 ## Rationale
 

@@ -20,6 +20,8 @@ import { loftChips } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
 import { drawsConstruction, CONSTRUCTION_WORDS } from "./construction.ts";
 import { PROJECT_WORDS } from "./project.ts";
+import { FEATURE_WORDS } from "../operation/featurerepeat.ts";
+import { featureName } from "./featurerepeat.ts";
 
 export interface SizeKind { id: "fillet" | "chamfer" | "constant" | "variable" | "twoDistances" | "swap" | "sections" | "evenWall"; label: string; title: string; on: boolean }
 /** One option of the bar: its group's name, what pressing it sends, and whether it is a way among ways (`radio`: Tab steps to it) or a switch or an action. */
@@ -51,6 +53,16 @@ export function sizeKinds(s: AppState): SizeKind[] | null {
     ...(op.round?.swap && op.twoDist ? [{ id: "swap" as const, label: "Swap faces", title: "Measure the first distance along the other face", on: false }] : []),
     ...even,
     ...(on && !op.twoDist ? [{ id: "sections" as const, label: `Sections: ${sectionsOf(op)}`, title: "How many equal parts the edge is cut into (1 to 8): each press adds one, and it starts again after 8; a digit typed on the Sections number sets it", on: false }] : []),
+  ];
+}
+
+/** The choice a repeat or a mirror begun on a feature shows on the bar (`dec_feature_feature_repeat`, `in_2704` F8): this feature, or the whole body. Empty for one that has no feature to offer. */
+function featureChoice(sc: Scene, op: Op): Omit<Option, "focus">[] {
+  if (!op.feat) return [];
+  const W = FEATURE_WORDS;
+  return [
+    { group: W.group, id: "repeat:feature", label: W.feature, title: W.featureTitle(featureName(sc, op.feat.step)), on: op.feat.on, radio: true, intent: { type: "repeatWhat", feature: true } },
+    { group: W.group, id: "repeat:body", label: W.body, title: W.bodyTitle, on: !op.feat.on, radio: true, intent: { type: "repeatWhat", feature: false } },
   ];
 }
 
@@ -88,13 +100,18 @@ export function optionsOf(s: AppState): Option[] {
         { group: SCALE_POINT_WORDS.group, id: "scale:point", label: SCALE_POINT_WORDS.point, title: SCALE_POINT_WORDS.pointTitle, on: !mid, radio: false, action: true, intent: { type: "runAction", id: "mover:orient" } },
       ];
     }
+    else if (op.kind === "mirror" && op.feat && s.op) list = featureChoice(sceneOf(s.session), op); // a mirror begun on a feature: this feature, or the whole body (`dec_feature_feature_repeat`, `in_2704`)
     else if (op.kind === "sweep") list = sweepChips(op).map((k) => ({ group: "Sweep", id: k.id, label: k.label, title: k.title, on: k.on, radio: true, intent: { type: "sweepPlace", id: k.id } as Intent })); // (where the shape is put against the path, `in_644`)
   } else if (s.tool && drawsConstruction(s.tool.kind)) { // a drawing tool that is on: what it draws is ordinary or construction (`dec_feature_construction_geometry`, `in_2704`)
     const on = !!s.tool.construction;
     list = [{ group: "Draw", id: "construction", label: CONSTRUCTION_WORDS.label, title: on ? CONSTRUCTION_WORDS.toolOn : CONSTRUCTION_WORDS.toolOff, on, radio: false, intent: { type: "runAction", id: "construction:toggle" } }];
   } else if (s.repeat && !s.op && s.repeat.op.target !== "plane" && (s.repeat.op.kind === "linear" || s.repeat.op.kind === "circular")) { // (copies of a body follow it or stand alone, `in_2685`)
     const ind = !!s.repeat.independent;
-    list = [
+    // a repeat begun on a feature: this feature, or the whole body (`dec_feature_feature_repeat`, `in_2704`: offered, never chosen without a word). Copies of one feature are made with its body, so Linked or
+    // Independent is asked only of a repeat of the whole body
+    const what = featureChoice(sceneOf(s.session), s.repeat.op);
+    list = s.repeat.op.feat?.on ? what : [
+      ...what,
       { group: "Copies", id: "repeat:linked", label: "Linked", title: "The copies follow the body: change the body or the numbers and they change (they cannot be edited on their own)", on: !ind, radio: true, intent: { type: "repeatLink", independent: false } },
       { group: "Copies", id: "repeat:independent", label: "Independent", title: "Each copy is the exact shape of the body as it is now, with all its holes and rounds, and stands alone: later changes to the body do not reach it", on: ind, radio: true, intent: { type: "repeatLink", independent: true } },
     ];

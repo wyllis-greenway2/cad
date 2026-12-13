@@ -1,5 +1,6 @@
 // A copy of a body that stands alone (`in_2685`, `q_copies_linked_or_independent`): the exact shape of the body as it is now is read from the kernel as BREP text and kept in a step of its own, like an imported body, so
 // nothing the original does later (a change of its steps, its deletion) reaches the copy, and every hole and round it has is in it. It has no steps behind it: it is pushed, pulled, cut, filleted, moved and mated like any body.
+import { featureOf } from "../operation/featurerepeat.ts";
 import type { Kernel } from "./engine.ts";
 import type { Session } from "./session.ts";
 import { run, undoUser, scene as sceneOf } from "./session.ts";
@@ -64,7 +65,7 @@ const FRAME = ["f0x", "f0y", "f0z", "f1x", "f1y", "f1z", "f2x", "f2y", "f2z"];
 function lastRepeat(s: Session) {
   const sc = sceneOf(s);
   const st = sc.steps.at(-1);
-  return st && st.type === "pattern" && (st.params.mode === "linear" || st.params.mode === "circular") ? st : null;
+  return st && st.type === "pattern" && (st.params.mode === "linear" || st.params.mode === "circular") && !featureOf(st) ? st : null; // (a repeat of one feature made no bodies to stand alone, `dec_feature_feature_repeat`)
 }
 /** Why the repeat of the selected body cannot be made independent, or null. */
 export function whyNoIndependent(s: Session, selected: readonly Ref[]): string | null {

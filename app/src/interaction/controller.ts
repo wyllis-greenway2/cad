@@ -30,6 +30,7 @@ import { turnToPlane } from "./control/section.ts";
 import { formulaTyping, formulaValue, numberTyping, doStepPencil, doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doStepMove, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
 import { bodiesOfSelection } from "./objects.ts";
 import { dropRedo, goToCursor, hoverOn, run, scene as sceneOf, selection as selectionOf } from "./session.ts";
+import { repeatWhat, featureSaid } from "./featurerepeat.ts";
 import { stepOption, activateOption, similarOf } from "./options.ts";
 import { loftChoice } from "./loft.ts";
 import { orientApply, storePose } from "./control/pose.ts";
@@ -419,6 +420,12 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "ungroup": return doUngroup(s);
     case "similarRule": return doSimilarRule(s, i.rule);
     case "repeatLink": return s.repeat ? { ...s, repeat: { ...s.repeat, independent: i.independent } } : s;
+    case "repeatWhat": { // this feature or the whole body (`dec_feature_feature_repeat`, `in_2704`): the open repeat or mirror is told which, its numbers stay, and what it now repeats is said
+      const sc = sceneOf(s.session);
+      if (s.repeat && !s.op) { const op = repeatWhat(sc, s.repeat.op, i.feature); return op === s.repeat.op ? s : { ...s, repeat: { ...s.repeat, op, ...(i.feature ? { independent: false } : {}) }, session: { ...s.session, message: featureSaid(sc, op) } }; }
+      if (s.op?.kind === "mirror") { const op = repeatWhat(sc, s.op, i.feature); return op === s.op ? s : { ...s, op: { ...op, auto: false }, session: { ...s.session, message: featureSaid(sc, op) } }; }
+      return s;
+    }
     case "delete": return doDelete(s);
     case "undo": return doUndo(s);
     case "redo": return doRedo(s);

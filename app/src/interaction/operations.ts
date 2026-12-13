@@ -50,6 +50,8 @@ import { mirrorStart, mirrorCommand } from "./mirror.ts";
 import { partCorners, reshapeCommand, bodyIdOf } from "./reshape.ts";
 import { settings } from "../shared/settings.ts";
 import { bodySizes } from "./scalepoint.ts";
+import { featureAsked, roundNotFeature, mirrorFor, featureParam } from "./featurerepeat.ts";
+import type { FeatureAsk } from "./featurerepeat.ts";
 
 /** The smallest fillet, chamfer or hollow wall a step is made with (a hollow of 0.001 mm came back as the body unchanged, with no word, in the sweep of `in_2472`): a drag that lets go at a thousandth of a millimetre made two steps that the kernel could not finish (`model_88`, `in_2457`-range). */
 export const MIN_ROUND_MM = 0.01;
@@ -93,6 +95,10 @@ export interface Op {
   pat: string[];
   /** a repeat reopened: the record (a repeat of a drawn figure) or the step (a repeat of the body) whose numbers it sets again (`in_257`) */
   editPattern?: string;
+  /** a repeat or a mirror begun on a feature (`dec_feature_feature_repeat`, `in_2704`): the feature's step, whether it (`on`) or the whole body is repeated (the bar's switch), and the room the feature takes (where the arrows start) */
+  feat?: { step: string; on: boolean; box: { lo: Vec3; hi: Vec3 } | null };
+  /** a repeat begun on a face whose feature cannot be repeated on its own: the sentence that says so and that the whole body is repeated (said once, as it begins) */
+  featNote?: string;
   /** a move of the whole body by a vector, from dragging the body free (`in_291`): one step that moves it all the way; the arrows' single axis is not used */
   free?: Vec3;
   /** the point of the body that was pressed, in a free drag (`in_346`): when the mates hold the body back, it is this point that is brought as near the pointer as they allow, by turning as well as moving */
@@ -345,22 +351,22 @@ export function surfaceAxes(scene: Scene, part: Part | undefined): [Vec3, Vec3, 
   return [u, cross(n, u), n];
 }
 /** The mover put on one flat face or plane has an arrow normal to it (`in_419`). */
-export function startOp(scene: Scene, selection: readonly Ref[], kind: OpKind, view: ViewAxes | null = null): StartResult {
+export function startOp(scene: Scene, selection: readonly Ref[], kind: OpKind, view: ViewAxes | null = null, /** a Repeat tool begun by hand: it may be of one feature (`dec_feature_feature_repeat`); null for every other caller, which gets what it always got */ feature: FeatureAsk | null = null): StartResult {
   // the cut face of a sheet is a face of the cut view (`in_681`): it is looked at, picked and sketched on; the body is changed through its own faces
   if (selection.some((r) => { const p = scene.parts[r]; return p?.kind === "plane" && !!p.cap; })) return { ok: false, why: "the cut face is only a view of the cut: sketch on it or look at it; put the cutting sheet away to work on the body" };
-  const r = startOpMoved(scene, selection, kind, view);
+  const r = startOpMoved(scene, selection, kind, view, feature);
   if (!r.ok || (kind !== "move" && kind !== "rotate") || selection.length !== 1 || (r.op.target !== "body" && r.op.target !== "plane" && r.op.target !== "part")) return r;
   const f = surfaceAxes(scene, scene.parts[selection[0]!]);
   if (f && f[2].filter((c) => Math.abs(c) > 1 - 1e-6).length === 1) return r; // (a face across a world axis: the arrows are already along it)
   return f ? { ...r, op: { ...r.op, frame: f, axis: 2 } } : r;
 }
-function startOpMoved(scene: Scene, selection: readonly Ref[], kind: OpKind, view: ViewAxes | null = null): StartResult {
-  const r = startOpBare(scene, selection, kind, view);
+function startOpMoved(scene: Scene, selection: readonly Ref[], kind: OpKind, view: ViewAxes | null = null, feature: FeatureAsk | null = null): StartResult {
+  const r = startOpBare(scene, selection, kind, view, feature);
   if (!r.ok || r.op.kind !== "move" || (r.op.target !== "body" && r.op.target !== "plane")) return r; // (a part of the body has its own start)
   const from = moveCentre(scene, r.op);
   return from ? { ...r, op: { ...r.op, from, stepsAt: scene.steps.length } } : r;
 }
-function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view: ViewAxes | null): StartResult {
+function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view: ViewAxes | null, feature: FeatureAsk | null = null): StartResult {
   // the wall of a hole or a post is moved or turned by moving or turning the circle that made it (`in_405`)
   // (not once the body has been moved or turned since it was made, by Move or by an alignment, or is held by a mate: a body's move leaves its sketch where it was drawn, so the arrows stood at the circle, where the
   // body used to be, and the mates did not hold a drag of them, `in_2689`, `multi-move-handle-at-pre-align-place`, `multi-locked-drag-previews-free-and-adds-step`. The wall is then moved by its own surface, or the body, below.)
@@ -438,10 +444,14 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     const figure: Ref[] | null = drawn.length ? drawn : null;
     const planes = new Set(drawn.map((r) => scene.parts[r]?.plane).filter(Boolean));
     if (planes.size > 1) return { ok: false, why: "select things that lie on one plane" };
-    const faceParts = figure ? [] : parts.filter((p) => p.kind === "plane" && p.origin === "body");
+    // one feature is mirrored on its body when a face of it, or its row in the History list, is what is selected (`dec_feature_feature_repeat`, `in_2704`); the bar then offers the whole body beside it
+    const asked = feature && !figure ? featureAsked(scene, parts, feature) : null;
+    if (asked?.kind === "refused") return { ok: false, why: asked.why };
+    const one1 = asked?.kind === "feature" ? asked : null;
+    const faceParts = figure || one1 ? [] : parts.filter((p) => p.kind === "plane" && p.origin === "body"); // (a face of the feature says which feature, not where the plane is)
     const face = faceParts.length === 1 ? surfaceAxes(scene, faceParts[0]) : null;
     const bodyPart = figure ? undefined : parts.find((p) => p.kind === "body" || p.origin === "body");
-    const body = bodyPart ? objectOf(scene, bodyPart.ref) : null;
+    const body = one1 ? one1.body : bodyPart ? objectOf(scene, bodyPart.ref) : null;
     let box: { lo: Vec3; hi: Vec3 } | null = null;
     let targetParts: Ref[];
     if (figure) {
@@ -462,7 +472,8 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     const st0 = mirrorStart(box, facePlane, (view?.right ?? 0) as 0 | 1 | 2);
     const flat = !!figure;
     const axis = flat && box.hi[st0.axis]! - box.lo[st0.axis]! < 1e-6 ? ([0, 1, 2].find((i) => box!.hi[i]! - box!.lo[i]! > 1e-6) as 0 | 1 | 2 | undefined) ?? st0.axis : st0.axis; // (across a flat figure's own plane the copy would lie on it)
-    return { ok: true, op: { ...base, parts: targetParts, target: figure ? "plane" : "body", plane: [...planes][0] ?? null, mirrorBox: box, mirrorAt: st0.at, mirrorAxis: axis, mirrorFlat: flat } };
+    const mirror: Op = { ...base, parts: targetParts, target: figure ? "plane" : "body", plane: [...planes][0] ?? null, mirrorBox: box, mirrorAt: st0.at, mirrorAxis: axis, mirrorFlat: flat, ...(asked?.kind === "body" ? { featNote: asked.note } : {}) };
+    return { ok: true, op: one1 ? mirrorFor(scene, { ...mirror, feat: { step: one1.step, on: false, box: one1.box } }, true) : mirror };
   }
   if (kind === "loft") {
     // two or more closed sketches, on planes of their own, joined side to side in the order picked (`dec_loft_sketches`)
@@ -650,21 +661,26 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     const start = r.op.patStart.map((v, i) => (i === 2 * (r.op.along ?? 0) ? 2 : v));
     return { ok: true, op: { ...r.op, patStart: start, pat: start.map(() => "") } };
   }
-  if ((kind === "linear" || kind === "circular") && parts.length && parts.every((p) => p.kind === "plane" && p.origin === "body" && !!(p.curved || p.round))) {
+  // one feature is repeated on its body when a face of it, or its row in the History list, is what is selected (`dec_feature_feature_repeat`, `in_2704` F8); the bar then offers the whole body beside it
+  const asked = feature && (kind === "linear" || kind === "circular") && !drawnFigure(scene, parts).length ? featureAsked(scene, parts, feature) : null;
+  if (asked?.kind === "refused") return { ok: false, why: asked.why };
+  if ((kind === "linear" || kind === "circular") && asked?.kind !== "feature" && parts.length && parts.every((p) => p.kind === "plane" && p.origin === "body" && !!(p.curved || p.round))) {
     // (the outside of a pin or a boss is no hole: it was answered with the sentence about holes and the Fastener tool, `in_2689`, `multi-copy-with-face-selected-says-hole`, `f360-no-feature-pattern-mirror`)
     const outside = parts.every((p) => p.kind === "plane" && !!(p.curved?.convex ?? p.round?.convex));
+    if (feature) return { ok: false, why: roundNotFeature(outside) }; // (a Repeat begun by hand: a hole or a boss an extrusion made is repeated, above; this one no extrusion owns up to)
     return { ok: false, why: outside ? "a repeat copies whole bodies, and a round side of a body is not one: double-click the body to repeat all of it (a boss or a pin that is part of a body cannot be repeated on its own yet)" : "a repeat copies whole bodies, and a hole is not one: a row of holes is made with the Fastener tool (select the face, then Fastener tool, and set the rows)" };
   } // (a hole wall selected: the whole body used to be repeated without a word, `gaps-09`, `in_2684`)
   if (kind === "linear" || kind === "circular") {
-    // what is selected is repeated: a drawn figure (its parts and the plane's), else the body; the numbers start as a first try and the result shows at once
+    // what is selected is repeated: a drawn figure (its parts and the plane's), else a feature of the body (above), else the body; the numbers start as a first try and the result shows at once
     const drawn = drawnFigure(scene, parts);
     const figure: Ref[] | null = drawn.length ? drawn : null;
     const planes = new Set(drawn.map((r) => scene.parts[r]?.plane).filter(Boolean));
     if (planes.size > 1) return { ok: false, why: "select things that lie on one plane" };
+    const one1 = asked?.kind === "feature" ? asked : null;
     const bodyPart = figure ? undefined : parts.find((p) => p.kind === "body" || p.origin === "body");
-    const st = patternStart(scene, kind, figure, view, bodyPart ? objectOf(scene, bodyPart.ref) : null); // (the body that is selected, or the one a selected face is in)
+    const st = patternStart(scene, kind, figure, view, one1 ? one1.body : bodyPart ? objectOf(scene, bodyPart.ref) : null, one1?.box ?? null); // (the body that is selected, or the one a selected face is in; a feature's numbers start from the room the feature takes)
     if (!st) return { ok: false, why: "select the body or something drawn first" };
-    return { ok: true, op: { ...base, parts: st.parts, target: st.target, plane: [...planes][0] ?? null, patStart: st.start, pat: st.start.map(() => ""), along: st.along } };
+    return { ok: true, op: { ...base, parts: st.parts, target: st.target, plane: [...planes][0] ?? null, patStart: st.start, pat: st.start.map(() => ""), along: st.along, ...(one1 ? { feat: { step: one1.step, on: true, box: one1.box } } : asked?.kind === "body" ? { featNote: asked.note } : {}) } };
   }
   if (kind === "dimension") {
     // measure, then lock: the chip shows the current value of the pair; typing a number locks it (`dec_relations_standard`)
@@ -1129,7 +1145,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
   }
   if (op.kind === "mirror" && op.stepOpen) { // opened again: the plane of the step changes (its numbers), the body and the mode stay
     const c = mirrorCommand(scene, op);
-    return c?.type === "addStep" ? { type: "setStepParams", id: op.stepOpen, params: Object.fromEntries(Object.entries(c.step.params).filter(([k]) => ["px", "py", "pz", "nx", "ny", "nz"].includes(k))) as Record<string, number | string> } : null;
+    return c?.type === "addStep" ? { type: "setStepParams", id: op.stepOpen, params: { ...(Object.fromEntries(Object.entries(c.step.params).filter(([k]) => ["px", "py", "pz", "nx", "ny", "nz"].includes(k))) as Record<string, number | string>), ...featureParam(op, true) } } : null; // (and which of the two it mirrors, when it was begun on a feature, `dec_feature_feature_repeat`)
   }
   if (op.kind === "mirror") return mirrorCommand(scene, op);
   if (op.kind === "sweep" && op.stepOpen) return { type: "setStepParams", id: op.stepOpen, params: { place: op.sweepPlace === "sketch" ? "sketch" : "path" } }; // (opened again: how the shape is placed; its shape and path stay)

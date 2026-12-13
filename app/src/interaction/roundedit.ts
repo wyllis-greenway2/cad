@@ -1,5 +1,6 @@
 // A fillet or chamfer opened again (`in_2138`, `in_2139`): it comes back as the operation it was made by, in the state it was left in (the kind, the size, one distance or two, the sections of a size that changes
 // along the edge), on the edges it was made on, as they stood before the step. The step is changed, not made again: what the operation makes replaces its numbers (`Op.roundStep`, `opCommand`).
+import { featOfStep } from "./featurerepeat.ts";
 import type { Session } from "./session.ts";
 import { scene as sceneOf, goToCursor } from "./session.ts";
 import type { Op } from "./operations.ts";
@@ -258,7 +259,8 @@ export function reopenMirror(session: Session, id: string, cam: Camera): Op | nu
   if (!r.ok || r.op.target === "plane" || !r.op.mirrorBox) return null;
   const n = normalize(n0), u = normalize(cross(Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], n));
   const c = mirrorCentre(r.op);
-  return { ...r.op, auto: false, stepOpen: id, pivot: p, frame: [n, u, cross(n, u)], mirrorAxis: 0, mirrorAt: [c[0], c[1], c[2]] };
+  const feat = featOfStep(before, st); // (a mirror of one feature: the bar shows which it is of, and can turn it to the whole body, `dec_feature_feature_repeat`)
+  return { ...r.op, auto: false, stepOpen: id, pivot: p, frame: [n, u, cross(n, u)], mirrorAxis: 0, mirrorAt: [c[0], c[1], c[2]], ...(feat ? { feat } : {}) };
 }
 
 /** A Subtract or Intersect step as its bubbles had it (`in_2705`, `dec_boolean_cut`): the bodies it works on, which of them it keeps, and where each stood just before the step (one it used up is not in the model after it). */
