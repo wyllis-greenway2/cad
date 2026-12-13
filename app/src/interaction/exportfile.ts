@@ -40,7 +40,9 @@ export async function exportFile(s: Session, kernel: Kernel, format: ExportForma
   const label = FORMATS[format].label;
   if (format === "step" || format === "brep" || format === "iges") {
     const exact = format === "brep" ? "brep" : format === "iges" ? (choices.iges === "solids" ? "iges-solids" : "iges") : choices.schema;
-    const r = await kernel.exportStep(graphOf(s.history.scene), only, format === "brep" ? undefined : units === "in" ? "in" : undefined, exact);
+    const names: Record<string, string> = {}; // (a product of the file is called what the Bodies list calls the body, not its internal id, `in_2689`, `f360-export-names`, `onshape-step-product-names-internal-ids`)
+    for (const p of Object.values(s.history.scene.parts)) if (p.kind === "body" && p.id) names[p.id] = bodyLabel(s.history.scene, p.ref);
+    const r = await kernel.exportStep(graphOf(s.history.scene), only, format === "brep" ? undefined : units === "in" ? "in" : undefined, exact, names);
     if (!r.ok) return { ok: false, error: r.error };
     const kk = format === "brep" ? 1 : k; // (a BREP has no unit: millimetres)
     const dims = [0, 1, 2].map((i) => +((r.bbox.max[i]! - r.bbox.min[i]!) * kk).toFixed(units === "in" && format !== "brep" ? 3 : 2)).join(" × ");

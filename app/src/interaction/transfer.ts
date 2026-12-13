@@ -40,6 +40,20 @@ export const EXPORT_DEFAULTS: ExportOptions = { format: "project", what: "all", 
 const FLAT_KINDS = new Set<ExportKind>(["svg", "dxf"]);
 const NOTHING_3D = "nothing to export yet: make a body";
 const NOTHING_FLAT = "nothing to export yet: draw something, or select a sketch or a flat face of a body";
+/** Why SVG and DXF cannot be chosen now: the reason the drawing itself gives ("the drawing is on 5 planes: select the sketch to export"), and with a body but no drawing not "nothing to export yet", which read as an empty model (`in_2689`, `sw-export-panel-clipped-and-default-name`). */
+const whyNotFlat = (s: Session, can3d: boolean): string => {
+  const r = sketchPieces(sceneOf(s), s.click.selection);
+  if (r.ok) return "";
+  return r.error !== NOTHING_FLAT ? r.error : can3d ? "there is no drawing to export: draw something, or select a sketch or a flat face of a body" : NOTHING_FLAT;
+};
+/** The file name the dialog proposes and the file gets when none is typed (`in_2689`, `f360-export-names`): the one selected body's name when only it is exported, else the project's name (`project`: empty when it has none of its own), else "model" (a drawing: "sketch"). */
+export function suggestedName(s: Session, o: ExportOptions, project = ""): string {
+  const clean = (n: string): string => n.trim().replace(/[\\/:*?"<>|]+/g, "-");
+  const flat = FLAT_KINDS.has(o.format);
+  const sel = !flat && o.format !== "project" && o.what === "selected" ? selectedBodies(s) : null;
+  if (sel && sel.length === 1) return clean(bodyName(s, sel[0]!)) || "model";
+  return clean(project) || (flat ? "sketch" : "model");
+}
 
 /** The names of the bodies of the model. */
 const bodyIds = (s: Session): string[] => Object.values(sceneOf(s).parts).flatMap((p) => (p.kind === "body" && p.id ? [p.id] : []));
@@ -54,11 +68,12 @@ export function fitExport(s: Session, given: Partial<ExportOptions>): ExportOpti
   return { ...o, format, what, perBody: o.perBody && count > 1 && !FLAT_KINDS.has(format) && format !== "project", name: o.name.trim().replace(/[\\/:*?"<>|]+/g, "-").replace(/\.(stl|3mf|obj|step|stp|iges|igs|brep|svg|dxf|json|cad)$/i, "") }; // (only a file ending of ours is taken off: plate-1.5mm and bracket rev.B stay as typed, `files-06`)
 }
 
-export function exportDialog(s: Session, o0: Partial<ExportOptions>): Dialog {
+export function exportDialog(s: Session, o0: Partial<ExportOptions>, project = ""): Dialog {
   const o = fitExport(s, o0);
   const flat = FLAT_KINDS.has(o.format);
   const [can3d, canFlat] = [canExport(s), canExportFlat(s)];
   const sel = selectedBodies(s);
+  const noFlat = canFlat ? "" : whyNotFlat(s, can3d) || NOTHING_FLAT;
   const fields: Field[] = [
     { id: "format", label: "Format", type: "choice", value: o.format, choices: [
       { value: "project", label: "Project (.cad.json): the whole model, to open again, and what is needed to look into a problem" },
@@ -68,12 +83,12 @@ export function exportDialog(s: Session, o0: Partial<ExportOptions>): Dialog {
       { value: "step", label: "STEP: for other CAD programs and shops (exact)", ...(can3d ? {} : { disabled: NOTHING_3D }) },
       { value: "iges", label: "IGES: for older CAD, CAM and CNC systems", ...(can3d ? {} : { disabled: NOTHING_3D }) },
       { value: "brep", label: "BREP: exact, for FreeCAD and other OpenCASCADE programs", ...(can3d ? {} : { disabled: NOTHING_3D }) },
-      { value: "svg", label: "SVG: a flat drawing, for laser and vinyl", ...(canFlat ? {} : { disabled: NOTHING_FLAT }) },
-      { value: "dxf", label: "DXF: a flat drawing, for CAD and CNC", ...(canFlat ? {} : { disabled: NOTHING_FLAT }) },
+      { value: "svg", label: "SVG: a flat drawing, for laser and vinyl", ...(canFlat ? {} : { disabled: noFlat }) },
+      { value: "dxf", label: "DXF: a flat drawing, for CAD and CNC", ...(canFlat ? {} : { disabled: noFlat }) },
     ] },
   ];
   if (o.format === "project") {
-    fields.push({ id: "name", label: "File name", type: "text", value: o.name || "model", note: ".cad.json is added. It holds the model's history and the state of the page (the view, the selection, what the kernel answered, the last things done), so a problem can be looked into from this one file" });
+    fields.push({ id: "name", label: "File name", type: "text", value: o.name || suggestedName(s, o, project), note: ".cad.json is added. It holds the model's history and the state of the page (the view, the selection, what the kernel answered, the last things done), so a problem can be looked into from this one file" });
     return { title: "Export", ok: "Export", fields };
   }
   const behind = stepsBehind(s);
@@ -97,22 +112,22 @@ export function exportDialog(s: Session, o0: Partial<ExportOptions>): Dialog {
     const count = o.what === "selected" ? sel?.length ?? 0 : bodyIds(s).length;
     if (count > 1) fields.push({ id: "perBody", label: "Files", type: "check", value: o.perBody, note: `a file for each of the ${count} bodies, together in one zip` }); // (with one body there is nothing to choose)
   }
-  fields.push({ id: "name", label: "File name", type: "text", value: o.name || (flat ? "sketch" : "model"), note: `.${flat ? o.format : FORMATS[o.format as ExportFormat].ext} is added` });
+  fields.push({ id: "name", label: "File name", type: "text", value: o.name || suggestedName(s, o, project), note: `.${flat ? o.format : FORMATS[o.format as ExportFormat].ext} is added` });
   return { title: "Export", ok: "Export", fields };
 }
 
 /** The file (or the zip of files) the options ask for. */
-export async function exportWith(s: Session, kernel: Kernel, o0: Partial<ExportOptions>): Promise<FileOutcome> {
-  const r = await exportMade(s, kernel, o0);
+export async function exportWith(s: Session, kernel: Kernel, o0: Partial<ExportOptions>, project = ""): Promise<FileOutcome> {
+  const r = await exportMade(s, kernel, o0, project);
   const behind = stepsBehind(s);
   // a model that is rolled back is exported as it is shown: said, so that a part that is not the whole one is not sent on unknowingly (`gaps-11`)
   return r.ok && behind && fitExport(s, o0).format !== "project" ? { ...r, message: `${r.message}. Careful: the history is rolled back, ${behind} later step${behind === 1 ? " is" : "s are"} not in this file` } : r;
 }
 /** How many steps lie after the cursor of the history (undone or gone back from): what a file of the model as it is shown leaves out. */
 const stepsBehind = (s: Session): number => Math.max(0, s.history.commands.length - s.history.cursor);
-async function exportMade(s: Session, kernel: Kernel, o0: Partial<ExportOptions>): Promise<FileOutcome> {
+async function exportMade(s: Session, kernel: Kernel, o0: Partial<ExportOptions>, project = ""): Promise<FileOutcome> {
   const o = fitExport(s, o0);
-  const base = o.name || (FLAT_KINDS.has(o.format) ? "sketch" : "model");
+  const base = o.name || suggestedName(s, o, project); // (the name the dialog showed when none was typed)
   if (o.format === "project") return { ok: false, error: "a project is written by the page, which knows its own state" } as FileOutcome;
   if (o.format === "svg" || o.format === "dxf") return exportFlat(s, o.format, `${base}.${o.format}`, o.units, o.joined);
   const format = o.format as ExportFormat;
@@ -187,7 +202,7 @@ export function importDialog(name: string, o0: Partial<ImportOptions> & { existi
   }
   if (kind === "stl" || kind === "3mf" || kind === "obj") {
     fields.push({ id: "repair", label: "Repair", type: "check", value: o.repair, note: "fill small holes in the surface (64 edges or fewer)" });
-    fields.push({ id: "reduce", label: "Reduce big meshes", type: "check", value: o.reduce, note: "a mesh of over 12,000 triangles is reduced to fit: the shape changes a little (the volume is said); off: it is refused" });
+    fields.push({ id: "reduce", label: "Reduce big meshes", type: "check", value: o.reduce, note: "a mesh of over 12,000 triangles is reduced to about 5,400, what the app can edit as a solid: a curved shape gets visibly faceted (the change of volume is said; keep the original file); off: it is refused" });
   }
   return { title: `Import ${kind ? kind.toUpperCase() : ""}`.trim(), ok: "Import", fields };
 }

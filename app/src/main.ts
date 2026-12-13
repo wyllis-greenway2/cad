@@ -27,7 +27,7 @@ import { pathRepeatTarget, pathRepeatDialog, pathRepeatCommand, pathRepeatStart,
 import { receiverStart, receiverKinds, receiverSizes, receiverContext, receiverPlan, cutReceiver, makeHolePoints, whyNoReceiver, placesPicked } from "./interaction/addpart.ts";
 import { materialStart, materialDialog, materialCommand, whyNoMaterial } from "./interaction/material.ts";
 import { nameFor } from "./interaction/sniff.ts";
-import { exportDialog, exportWith, fitExport, importDialog, importWith, importedKinds, hasModel, unitsOf, KIND_OF, EXPORT_DEFAULTS, IMPORT_DEFAULTS, IMPORT_KINDS } from "./interaction/transfer.ts";
+import { exportDialog, exportWith, fitExport, suggestedName, importDialog, importWith, importedKinds, hasModel, unitsOf, KIND_OF, EXPORT_DEFAULTS, IMPORT_DEFAULTS, IMPORT_KINDS } from "./interaction/transfer.ts";
 import type { ExportOptions } from "./interaction/transfer.ts";
 import type { ImportOptions } from "./interaction/importfile.ts";
 import type { ImportContext } from "./interaction/transfer.ts";
@@ -36,7 +36,7 @@ import type { Values } from "./ui/dialog.ts";
 import type { ExportFormat } from "./interaction/exportfile.ts";
 import { aboutOf } from "./operation/file.ts";
 import { webFiles, webStore } from "./platform/web-files.ts";
-import { createAutosave, withoutStep } from "./platform/autosave.ts";
+import { createAutosave, withoutStep, holdTab, tabOpen } from "./platform/autosave.ts";
 import { openBrowserStore } from "./platform/store.ts";
 import { createProjects, type SaveStatus } from "./platform/projects.ts";
 import { ghostsFromProject } from "./compiler/projectghosts.ts";
@@ -217,6 +217,10 @@ const menu = createMenu(document.body, (id) => {
   else if (id === "export") void exportDialogFlow();
   else if (id === "import") void importDialogFlow();
   else if (id === "projects") void projectsList();
+  else if (id === "projectnew") projectNew();
+  else if (id === "projectrename") void projectRename();
+  else if (id === "projectdelete") void projectsList("delete");
+  else if (id.startsWith("projectdel:")) void projectDelete(id.slice(11));
   else if (id.startsWith("project:")) void projectOpen(id.slice(8));
   else if (id === "fabricate") { menu.again([], fabricateList()); } // (a list of its own, in the same place: Fabricate, `in_1083`)
   else if (id === "laser") void laserDialogFlow();
@@ -256,13 +260,17 @@ const learn = createLearn({
 });
 
 const hintIcons = createHints(document.body);
-const autosave = createAutosave(typeof localStorage === "undefined" ? null : localStorage); // (a copy of the project as it is worked, and of the session before: a crash does not lose it, `in_997`)
+const TAB_ID = `t_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`; // (this page, for as long as it is open: another page of the same address can tell that the kept copy's writer is still there, `in_2689`, `onshape-second-tab-offers-restore-of-live-session`)
+holdTab(TAB_ID);
+const autosave = createAutosave(typeof localStorage === "undefined" ? null : localStorage, { tab: TAB_ID, hold: true }); // (a copy of the project as it is worked, and of the session before: a crash does not lose it, `in_997`)
 const projects = createProjects({ local: openBrowserStore(), notice: (m) => say(m) }); // (every edit is written to a store of projects, one id each; a server's store plugs in as `remote`, `dec_save_on_every_edit`)
 const saveSign = document.createElement("div"); saveSign.className = "savesign"; // (one small word of where the work stands: saved, saving, waiting for the connection)
 saveSign.style.cssText = "position:absolute;right:16px;top:6px;font:11px system-ui,sans-serif;color:#5a5f66;opacity:.75;pointer-events:none;white-space:nowrap"; // (in the full width bar at the bottom, where the words are, at its right end, `in_2664`)
 document.getElementById("bottombar")!.appendChild(saveSign);
 const saveWords = (s: SaveStatus): string => s.kind === "saved" ? "Saved" : s.kind === "saving" ? "Saving…" : s.kind === "waiting" ? `Waiting for the connection: ${s.pending} project${s.pending === 1 ? "" : "s"} kept here` : s.kind === "unsaved" ? "Not kept: this browser has no storage, export the file" : "";
-projects.onChange(() => { saveSign.textContent = saveWords(projects.status()); });
+projects.onChange(() => { saveSign.textContent = saveWords(projects.status()); const t = projects.unnamed ? "CAD" : `${projects.name} · CAD`; if (document.title !== t) document.title = t; }); // (the tab says which project it holds once it has a name of its own, `in_2689`, `print-projects-cannot-be-named`)
+/** The project's name as a file's (`f360-export-names`): none while it is only "Project" and a time, or the word a restore or an open gave it. */
+const projectFileName = (): string => (projects.unnamed || projects.name === "Restored session" || projects.name === "Opened project" ? "" : projects.name);
 const sections = createWarmer(); // (a wheel's sections are worked out in a thread of their own, `in_899`)
 const standLabels = createStandInLabels(document.body); // (the words on the discs that stand for gear bodies not made yet, `in_847`)
 let lastStandSecs: number | null = null;
@@ -362,13 +370,13 @@ async function exportDialogFlow() {
   let saved = EXPORT_DEFAULTS;
   try { saved = { ...EXPORT_DEFAULTS, ...JSON.parse(webStore.get(EXPORT_KEY) ?? "{}") }; } catch { /* not kept, or not readable: the usual */ }
   saved = { ...saved, units: units.system, format: "project" }; // (the units start from the number system of the settings page; a different choice here is for this file only, `in_677`; the first format is the project: what is saved most, `in_1083`)
-  const answers = await exportBox.open((v) => exportDialog(state.session, v as unknown as ExportOptions), (({ name: _name, ...rest }) => rest)(fitExport(state.session, { ...saved, name: "" })) as unknown as Values); // (the file name is not asked as an answer to begin with: the dialog offers its own)
+  const answers = await exportBox.open((v) => exportDialog(state.session, v as unknown as ExportOptions, projectFileName()), (({ name: _name, ...rest }) => rest)(fitExport(state.session, { ...saved, name: "" })) as unknown as Values); // (the file name is not asked as an answer to begin with: the dialog offers its own, the project's name or the one selected body's, `in_2689`, `f360-export-names`)
   if (!answers) return;
   const o = fitExport(state.session, answers as unknown as ExportOptions);
-  if (o.format === "project") { const name = `${o.name ? o.name.replace(/\.cad$/i, "") : FILE_NAME.replace(/\.cad\.json$/, "")}.cad.json`; webFiles.save(name, projectText()); autosave.saved(); say(`saved ${name}${state.op || state.tool?.points.length ? " (what is open now, not yet made, is not in it: press Enter or Esc first)" : ""}`); return; } // (always .cad.json, the name the README and Open know, `files-11`; the copy kept for a crash is let go, `files-02`)
+  if (o.format === "project") { const name = `${o.name ? o.name.replace(/\.cad$/i, "") : suggestedName(state.session, o, projectFileName()) || FILE_NAME.replace(/\.cad\.json$/, "")}.cad.json`; webFiles.save(name, projectText()); autosave.saved(); say(`saved ${name}${state.op || state.tool?.points.length ? " (what is open now, not yet made, is not in it: press Enter or Esc first)" : ""}`); return; } // (always .cad.json, the name the README and Open know, `files-11`; the copy kept for a crash is let go, `files-02`)
   webStore.set(EXPORT_KEY, JSON.stringify({ format: o.format, quality: o.quality, what: "all", perBody: o.perBody, joined: o.joined, schema: o.schema, iges: o.iges, name: "" }));
   say(`making the ${FLAT_OR_NOT(o.format)} file…`);
-  const r = await exportWith(state.session, engine, o);
+  const r = await exportWith(state.session, engine, o, projectFileName());
   if (!r.ok) return say(r.error);
   webFiles.saveBytes(r.name, r.bytes, r.mime);
   say(r.message);
@@ -632,11 +640,46 @@ window.addEventListener("drop", (e) => {
 });
 const FLAT_OR_NOT = (f: string): string => (f === "3mf" ? "3MF" : f.toUpperCase());
 /** Import (`dec_import`, `dec_import_mesh`, `dec_import_export_menu`): choose a file, say how it is to come in (units, scale, where), and it is added as one step to undo. */
-/** ⋯ then Projects: the projects kept in this browser, newest first; a choice opens it (the one being worked on is written first). */
-async function projectsList() {
+/** ⋯ then Projects: the projects kept in this browser, newest first; a choice opens it (the one being worked on is written first). Above them a new project, a name for the one open and the way to delete one (`in_2689`, `print-projects-cannot-be-named`); `mode` "delete": the same list, a choice deletes it after a question. */
+async function projectsList(mode: "open" | "delete" = "open") {
   const list = await projects.list();
   const ago = (t: number) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "just now" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
-  menu.again([], list.length ? list.map((m) => ({ id: `project:${m.id}`, label: `${m.id === projects.id ? "● " : ""}${m.name} · ${m.steps} steps · ${ago(m.changedAt)}${m.pending ? " · not on the server" : ""}`, enabled: m.id !== projects.id, why: "this is the project open now" })) : [{ id: "projects", label: "No projects kept yet", enabled: false, why: "a project is kept here from its first step" }]);
+  const others = list.filter((m) => m.id !== projects.id).length;
+  const top = mode === "delete" ? [{ id: "projects", label: "‹ Back (a project chosen here is deleted, after a question)", enabled: true, why: null }] : [
+    { id: "projectnew", label: "New project", enabled: true, why: null },
+    { id: "projectrename", label: `Rename this project (${projects.name})…`, enabled: true, why: null },
+    { id: "projectdelete", label: "Delete a project…", enabled: others > 0, why: "there is no other project kept: the one open now is not deleted from here" },
+  ];
+  menu.again([], [...top, ...(list.length ? list.map((m) => ({ id: `${mode === "delete" ? "projectdel" : "project"}:${m.id}`, label: `${m.id === projects.id ? "● " : ""}${m.name} · ${m.steps} steps · ${ago(m.changedAt)}${m.pending ? " · not on the server" : ""}`, enabled: m.id !== projects.id, why: "this is the project open now" })) : [{ id: "projects", label: "No projects kept yet", enabled: false, why: "a project is kept here from its first step" }])]);
+}
+/** A new, empty project: the one left is written first and stays in the list (`dec_save_on_every_edit`). */
+function projectNew() {
+  adopt(createSession(engine), { name: projects.freshName() });
+  fitUntil = 0; // (nothing to frame: the first thing drawn does not pull the camera to itself)
+  say("a new project: the one before is kept, ⋯ then Projects opens it again");
+}
+/** The project open now gets a name of the person's own: the list, the tab and the file name an export proposes carry it. */
+async function projectRename() {
+  const got = await dialog.open(() => ({ title: "Rename project", ok: "Rename", fields: [{ id: "name", label: "Name", type: "text" as const, value: projects.unnamed ? "" : projects.name, note: "shown in ⋯ then Projects and on the tab, and proposed as the file name of an export" }] }), {});
+  if (!got) return;
+  const name = String(got.name ?? "").trim();
+  if (!name) return say("the project keeps its name: no name was typed");
+  projects.rename(name);
+  const h = state.session.history;
+  projects.edit(() => saveText(state.session), h.commands.length); // (the store's row takes the name with this write; an empty project is not kept, and has the name when its first step is)
+  say(`this project is now called ${name}`);
+}
+/** A project chosen in the delete list is taken out of this browser's store, after a question: there is no way back but a file exported before. */
+async function projectDelete(pid: string) {
+  const kept = await projects.load(pid);
+  if (!kept) return say("that project is not in this browser any more");
+  if (pid === projects.id) return say("this is the project open now: open another one first");
+  const ok = await dialog.open(() => ({ title: "Delete project?", ok: "Delete", fields: [{ id: "about", label: "Project", type: "text" as const, readonly: true, value: `${kept.meta.name}: ${kept.meta.steps} step${kept.meta.steps === 1 ? "" : "s"}`, note: "It is taken out of this browser for good. A file exported from it before is not touched." }] }), {});
+  if (!ok) return;
+  await projects.remove(pid);
+  const prev = autosave.previous();
+  if (prev?.project?.id === pid) autosave.forgetPrevious(); // (the copy kept of it for a crash is not offered back after it was deleted on purpose)
+  say(`deleted ${kept.meta.name}`);
 }
 async function projectOpen(pid: string) {
   await projects.flush();
@@ -852,10 +895,17 @@ let inPage = false; // (the kernel runs on the page's own thread: nothing can st
 async function offerKept(kept: NonNullable<ReturnType<typeof autosave.previous>>): Promise<void> {
   const stopped = kept.stoppedOn ? withoutStep(kept.text, kept.stoppedOn) : null;
   const ago = Math.round((Date.now() - kept.savedAt) / 60000); // (minutes: under one it is said as moments)
-  const answers = await dialog.open(() => ({ title: "Restore your last session?", ok: "Restore", fields: [{ id: "about", label: "A copy that was kept", type: "text" as const, value: `${kept.steps} change${kept.steps === 1 ? "" : "s"}, last made ${ago < 1 ? "moments" : ago < 60 ? `${ago} min` : `${Math.round(ago / 60)} h`} ago`, readonly: true, note: stopped?.step ? `The page stopped while it was working out step ${stopped.step}. The copy is restored without that step, so that it does not stop the page again. Only that step is left out.` : "The page was closed or stopped before the project was saved to a file." }] }), {});
+  // the copy knows which project it is of (`in_2689`, `onshape-reload-empties-tab-no-document-identity`, `print-restore-prompt-contradicts-saved`): the offer names it, says that it is in Projects too (the corner said "Saved" and it was), and a
+  // restore goes back into that project and not into a second one called "Restored session"
+  const stored = kept.project ? await projects.load(kept.project.id) : null;
+  const called = stored?.meta.name ?? kept.project?.name ?? "";
+  const note = stopped?.step ? `The page stopped while it was working out step ${stopped.step}. The copy is restored without that step, so that it does not stop the page again. Only that step is left out.`
+    : stored ? "The page was closed or loaded again. The project is also kept in this browser, under ⋯ then Projects: Cancel loses nothing." : "The page was closed or stopped. Cancel leaves this copy for the next time the page is opened.";
+  const answers = await dialog.open(() => ({ title: "Restore your last session?", ok: "Restore", fields: [{ id: "about", label: "A copy that was kept", type: "text" as const, value: `${called ? `${called}: ` : ""}${kept.steps} change${kept.steps === 1 ? "" : "s"}, last made ${ago < 1 ? "moments" : ago < 60 ? `${ago} min` : `${Math.round(ago / 60)} h`} ago`, readonly: true, note }] }), {});
   if (!answers) return;
-  const r = await openProjectText(stopped?.step ? stopped.text : kept.text);
-  if (r.ok) { adopt(r.value, { name: "Restored session" }); autosave.forgetPrevious(); say(stopped?.step ? `restored without step ${stopped.step}, which the page stopped on` : "restored"); } else say(`the kept copy could not be opened: ${r.error}`);
+  const newer = !stopped?.step && stored && stored.meta.changedAt > kept.savedAt ? stored.text : null; // (the project was worked on after this copy was made: what the store holds is opened, so the copy does not put it back)
+  const r = await openProjectText(newer ?? (stopped?.step ? stopped.text : kept.text));
+  if (r.ok) { adopt(r.value, stored ? { id: kept.project!.id, name: called } : { name: called || "Restored session" }); autosave.forgetPrevious(); say(stopped?.step ? `restored without step ${stopped.step}, which the page stopped on` : called ? `restored ${called}` : "restored"); } else say(`the kept copy could not be opened: ${r.error}`);
 }
 async function boot() {
   notices.say("loading the geometry kernel…");
@@ -891,16 +941,21 @@ async function boot() {
     engine = real;
   }
   notices.say("");
+  { const other = autosave.owner(); if (!(other && other !== TAB_ID && (await tabOpen(other)))) autosave.takeOver(); } // (before anything is worked out or kept by this page: see where the copy is offered, below)
   let session = createSession(engine);
   if (inPage) session = { ...session, message: "The geometry kernel could not start in its own thread, so it runs in this page: a long operation cannot be cancelled here and the page waits for it. Reloading the page is the way out" };
   if (new URLSearchParams(location.search).get("preview") === "tool") { settings.preview.kernelOnly = false; settings.preview.carry = false; } // (the way before `in_2550`: the tool worked out in the page and the region; the address ends with ?preview=tool)
-  if (new URLSearchParams(location.search).get("demo") === "box") {
+  const demo = new URLSearchParams(location.search).get("demo") === "box";
+  if (demo) {
     const r = drawRectangle(scene(session), "w/XY" as Ref, [-20, -10, 0], [20, 10, 0], [1, 0, 0], [0, 1, 0]);
     session = run(session, r.command);
     session = run(session, { type: "addStep", step: { id: nextId(scene(session), "s"), type: "extrude", parts: r.lines, params: { depth: 20 } } });
   }
   state = createState(session); if (innerHeight > innerWidth) state = { ...state, cam: { ...state.cam, distance: state.cam.distance * Math.min(2.5, innerHeight / innerWidth) } }; // (a tall screen sees less across: the start distance follows its shape, `in_2661`)
-  { const kept = autosave.previous(); if (kept) void offerKept(kept); } // (`in_997`, `dec_frozen_page_recovery`)
+  // (`in_997`, `dec_frozen_page_recovery`) the copy that is there is the session before this one's unless the page that wrote it is still open in another tab: then it is left to that page and nothing is offered from it
+  // (`in_2689`, `onshape-second-tab-offers-restore-of-live-session`). Not offered over the demo's box (`print-restore-prompt-contradicts-saved`): it stays for the next start. With nothing to offer and projects kept, a word of where they are
+  // (a reload after an export opened empty with nothing said).
+  { const kept = demo ? null : autosave.previous(); if (kept) void offerKept(kept); else if (!demo) void projects.list().then((l) => { if (l.length && !state.session.message && !state.session.history.commands.length) say("Your projects are kept in this browser: ⋯ then Projects opens one again"); }, () => {}); }
   // a hook for scripted checks in a browser (not used by the app)
   (window as unknown as { __cad: unknown }).__cad = {
     get state() { return state; },
@@ -955,7 +1010,7 @@ function frame(now: number) {
   if (state.motion?.playing) lastPlayFrame = now;
   const tStart = performance.now();
   engine.eye = [...position(state.cam)] as [number, number, number]; // (the kernel makes a model of many parts apart nearest the eye first, `dec_progressive_open`)
-  if (state.session.history !== keptHistory) { keptHistory = state.session.history; const h = state.session.history; autosave.remember(() => saveText(state.session), h.commands.length, (why) => say(why)); projects.edit(() => saveText(state.session), h.commands.length); } // (a moment after the last change, `in_997`)
+  if (state.session.history !== keptHistory) { keptHistory = state.session.history; const h = state.session.history; autosave.remember(() => saveText(state.session), h.commands.length, (why) => say(why), { id: projects.id, name: projects.name }); projects.edit(() => saveText(state.session), h.commands.length); } // (a moment after the last change, `in_997`)
   if (drawnAt !== null) { timing.add("browser: from a drawn frame to the next one (commit, the graphics card, the screen's refresh)", tStart - drawnAt); drawnAt = null; }
   if (state.anim || state.flash || state.mixT0 !== null || state.recent || state.sketchHid || state.rowFlash || state.through !== null || state.tookBack) { state = advance(state, now); dirty = true; }
   if (state.motion && !state.motion.playing && state.motion.contact?.target != null) { state = { ...state, motion: solveContact(scene(state.session), { ...state.motion, amount: state.motion.contact.target }, state.session.outcome) }; dirty = true; } // (a scrub the time ran out on goes on to where it was asked, a part each frame)

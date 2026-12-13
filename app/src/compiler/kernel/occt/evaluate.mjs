@@ -458,17 +458,18 @@ export function exportMesh(graph, quality) {
   return { ok: true, vertices, triangles: new Uint32Array(m.triangles), volume: volume(shape), bbox };
 }
 
-/** The final body of a graph (or only the bodies named) as a STEP file (`dec_export_formats`): the exact solid, as bytes; in millimetres or, with `unit` "in", inches. */
-export async function exportStep(graph, bodies, unit, schema) {
-  const picked = exportShape(graph, bodies);
+/** The final body of a graph (or only the bodies named) as a STEP file (`dec_export_formats`): the exact solid, as bytes; in millimetres or, with `unit` "in", inches. `names` (a body's id to what the lists call it): the products are named so, a single body too; without it they carry the ids, and a single body "model" (`in_2689`, `f360-export-names`). */
+export async function exportStep(graph, bodies, unit, schema, names) {
+  const picked = exportShape(graph, bodies, names);
   if (!picked.ok) return picked;
   const { shape, box, named } = picked;
   try {
     // (the unit is a setting of the whole kernel that stays as it was left: it is set every time, millimetres too, or one export in inches would make all the next ones inches; the model is in millimetres either way)
     // (with several bodies, a product for each, named for the body, in one assembly; no colour: `stepout.mjs`)
     if (schema === "brep") return { ok: true, bytes: new TextEncoder().encode(getOC().BRepToolsWrapper.Write(shape.wrapped)), volume: volume(shape), bbox: { min: [...box[0]], max: [...box[1]] } };
-    if (schema === "iges" || schema === "iges-solids") return { ok: true, bytes: new Uint8Array(writeIgesFile(named ?? [{ shape, name: "model" }], { unit: unit === "in" ? "IN" : "MM", solids: schema === "iges-solids" })), volume: volume(shape), bbox: { min: [...box[0]], max: [...box[1]] } };
-    const bytes = new Uint8Array(writeStepFile(named ?? [{ shape, name: "model" }], { unit: unit === "in" ? "INCH" : "MM", modelUnit: "MM", schema }));
+    const one = picked.one ?? "model";
+    if (schema === "iges" || schema === "iges-solids") return { ok: true, bytes: new Uint8Array(writeIgesFile(named ?? [{ shape, name: one }], { unit: unit === "in" ? "IN" : "MM", solids: schema === "iges-solids" })), volume: volume(shape), bbox: { min: [...box[0]], max: [...box[1]] } };
+    const bytes = new Uint8Array(writeStepFile(named ?? [{ shape, name: one }], { unit: unit === "in" ? "INCH" : "MM", modelUnit: "MM", schema }));
     return { ok: true, bytes, volume: volume(shape), bbox: { min: [...box[0]], max: [...box[1]] } };
   } catch (e) {
     return { ok: false, error: `the kernel could not write the STEP file: ${e instanceof Error ? e.message : String(e)}` };
@@ -476,7 +477,8 @@ export async function exportStep(graph, bodies, unit, schema) {
 }
 
 /** What an export is made of: the final solid of the graph, or the solids of the bodies named, and its box; or why there is nothing. */
-function exportShape(graph, only) {
+function exportShape(graph, only, names) {
+  const called = (id) => (names && typeof names[id] === "string" && names[id] ? names[id] : id);
   const results = compile(graph);
   const failed = graph.ops.map((o) => ({ id: o.id, error: results.get(o.id)?.error ?? null })).find((o) => o.error);
   const fin = finalSolid(graph, results);
@@ -488,18 +490,19 @@ function exportShape(graph, only) {
   let named = null;
   if (!only?.length && (fin.markers ?? []).length > 1) { // (all the bodies: each is a named product of the file)
     const all = lumpsByName(shape, fin.markers, fin.markers.map((m) => m.id));
-    if (all) named = [...all.picked.map((p, i) => ({ shape: p, name: fin.markers[i].id })), ...all.rest.map((p) => ({ shape: p, name: "body" }))];
+    if (all) named = [...all.picked.map((p, i) => ({ shape: p, name: called(fin.markers[i].id) })), ...all.rest.map((p) => ({ shape: p, name: "body" }))];
   }
   if (only?.length) {
     // only some of the bodies: their solids, as one shape
     const found = lumpsByName(shape, fin.markers ?? [], only);
     if (!found) return { ok: false, error: "that body is not there any more" };
     shape = found.picked.length === 1 ? found.picked[0] : makeCompound(found.picked);
-    named = found.picked.map((p, i) => ({ shape: p, name: only[i] }));
+    named = found.picked.map((p, i) => ({ shape: p, name: called(only[i]) }));
     const b = boxOf(shape);
     box = [b.min, b.max];
   }
-  return { ok: true, shape, box, named };
+  const sole = !only?.length && (fin.markers ?? []).length === 1 ? fin.markers[0].id : null; // (one body, all of it: its name in the lists when there is one, `f360-export-names`)
+  return { ok: true, shape, box, named, ...(sole && names?.[sole] ? { one: names[sole] } : {}) };
 }
 
 /** How many bytes the kernel's memory has grown to: it grows and never shrinks, so this is the most it has needed (the page restarts the thread when it is high and nothing is waiting, `in_848`). */

@@ -109,6 +109,12 @@ export function createProjects(o: ProjectsOptions) {
   return {
     get id() { return id; },
     get name() { return name; },
+    /** The name a project gets when the person has given none: "Project" and the time it was begun. */
+    freshName: (): string => `Project ${stamp(now())}`,
+    /** Whether the name is one the program gave ("Project" and a time): not a name to put on a file or to show as the person's own (`in_2689`, `f360-export-names`). */
+    get unnamed() { return /^Project \d{4}-\d\d-\d\d \d\d:\d\d$/.test(name); },
+    /** The project open now is called `next` from here on (`in_2689`, `print-projects-cannot-be-named`). The store's row takes the name at the next write: the page calls `edit` after this. */
+    rename(next: string): void { const n = next.trim(); if (!n || n === name) return; name = n; changed(); },
     status,
     /** called when the status changes */
     onChange(f: () => void): () => void { listeners.add(f); return () => { listeners.delete(f); }; },
