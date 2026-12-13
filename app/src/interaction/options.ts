@@ -20,12 +20,19 @@ export interface Option { group: string; id: string; label: string; title: strin
 /** The choice between a fillet or chamfer that is the same size all along its edges and one with a size at each end of each edge (`in_406`, `in_410`): not for a rim, which has no ends. */
 export function sizeKinds(s: AppState): SizeKind[] | null {
   const op = s.op ?? (s.tool ? null : activeOp(s));
-  if (!op || op.kind !== "edge" || !op.round?.vary) return null;
+  if (!op || op.kind !== "edge" || !op.round) return null;
   const on = !!op.variable;
   const chamfer = !!op.twoDist || edgeIsChamfer(op);
   // a round or chamfer made after a hollow also rounds the inside of the edge, so the wall stays even (`dec_hollow_remakes_rounds` point 5): a choice the person has (`in_2691` question 15 b; `in_2689`,
-  // `f360-fillet-after-shell-rounds-inside`: it was done with nothing said). Shown where the compiler makes the twin (`graph.ts`: a hollow before it, one size, one distance); on as it was until it is switched off.
-  const hollowed = !on && !op.twoDist && sceneOf(s.session).steps.some((st) => st.type === "hollow" && Math.abs(Number(st.params.thickness ?? 0)) > 1e-9);
+  // `f360-fillet-after-shell-rounds-inside`: it was done with nothing said). Shown only where the compiler makes that twin and reads the switch (`graph.ts`, case "edgeMod": the last hollow BEFORE the step has a wall,
+  // one size, one distance): a step opened again is looked at where it stands, a new one at the end. Not for a round in front of a hollow marked `early`: that twin is the hollow's own and does not read the
+  // switch (the decision leaves that case not said), so the switch there would do nothing. Not tied to `vary`: the twin is made for arcs and mixed edges too, which have no other choice on the bar.
+  const steps = sceneOf(s.session).steps;
+  const at = op.roundStep ? steps.findIndex((st) => st.id === op.roundStep) : steps.length;
+  const wall = at < 0 ? undefined : steps.slice(0, at).reverse().find((st) => st.type === "hollow");
+  const hollowed = !on && !op.twoDist && !!wall && Math.abs(Number(wall.params.thickness ?? 0)) > 1e-9;
+  const even: SizeKind[] = hollowed ? [{ id: "evenWall", label: "Even wall", title: "The body is hollow: where the edge has an inside, that is rounded or bevelled too, so the wall keeps its thickness there. Off: only the edge picked is changed, and the inside stays as it is", on: op.evenWall !== false }] : [];
+  if (!op.round.vary) return even.length ? even : null; // (edges that are not all straight or all whole rims: no choice of kind or of a changing size, only the switch)
   return [
     // the setting of the bar (`in_2130`): a typed number is of the kind that is on; pulling the arrow still turns it from one to the other
     { id: "fillet", label: "Fillet", title: "A round: a number typed makes a fillet of that size (pulling the arrow out does too)", on: !chamfer },
@@ -34,7 +41,7 @@ export function sizeKinds(s: AppState): SizeKind[] | null {
     { id: "variable", label: "Variable", title: "A size that changes along the edge: it is cut into sections, with an arrow and a size at each cut (Tab goes between them); the round grows or shrinks along the edge", on },
     ...(op.round?.twoDistances ? [{ id: "twoDistances" as const, label: "Two distances", title: "A chamfer with a distance along each face: the first along the face that is lit, the second along the other (Tab goes between them)", on: !!op.twoDist }] : []),
     ...(op.round?.swap && op.twoDist ? [{ id: "swap" as const, label: "Swap faces", title: "Measure the first distance along the other face", on: false }] : []),
-    ...(hollowed ? [{ id: "evenWall" as const, label: "Even wall", title: "The body is hollow: the inside of the edge is rounded or bevelled too, so the wall keeps its thickness there. Off: only the edge picked is changed, and the inside stays as it is", on: op.evenWall !== false }] : []),
+    ...even,
     ...(on && !op.twoDist ? [{ id: "sections" as const, label: `Sections: ${sectionsOf(op)}`, title: "How many equal parts the edge is cut into (1 to 8): each press adds one, and it starts again after 8; a digit typed on the Sections number sets it", on: false }] : []),
   ];
 }
