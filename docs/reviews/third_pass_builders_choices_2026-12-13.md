@@ -1,6 +1,6 @@
 # The builders' own choices in the third pass (2026-12-13)
 
-Asked for in `in_2708`. Every choice below was made by an AI builder or by the AI reader who mended its work, in the builds of `in_2704` to `in_2707` (Handoff 2230). **None has been reviewed by the owner; none was seen in a page or tested.** The words are the builders' own reports, gathered by feature and numbered so each can be answered by its number (for example "C4 no"). Under each feature the choices of the first build come first, then those made when a reader's defects were mended ("after review"); where a later one changes an earlier one it says so. The same choices are also in each feature's decision entry.
+Asked for in `in_2736`. Every choice below was made by an AI builder or by the AI reader who mended its work, in the builds of `in_2704` to `in_2707` (Handoff 2257). **None has been reviewed by the owner; none was seen in a page or tested.** The words are the builders' own reports, gathered by feature and numbered so each can be answered by its number (for example "C4 no"). Under each feature the choices of the first build come first, then those made when a reader's defects were mended ("after review"); where a later one changes an earlier one it says so. The same choices are also in each feature's decision entry.
 
 ## A. Colours in one place
 

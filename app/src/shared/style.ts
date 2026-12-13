@@ -133,7 +133,6 @@ export const palette = {
   markFill: "rgba(255,255,255,.92)", // a mark on the model
   halo: "rgba(255,255,255,.85)", // the pale ring round the crosshair, the inside of the touch cursor's ring
   crosshair: "rgba(43,43,45,.75)",
-  ringVeil: "rgba(244,245,247,.62)", // the page behind the ring of tools
   paperClear: "rgba(255,255,255,0)", // the paper, gone: the top of a fade over a list's end
   learnPanel: "rgba(255,255,255,.94)", // the guide's own record, shown for a developer
   partDropped: "#8d9097", // a piece of a cut that is not kept
@@ -232,6 +231,9 @@ export const SHADOW = {
 
 // ---- sizes: the type, the corners, the lines, the gaps and the layers (`in_2704`: "Hardcoding values is always bad"). Each value is what the files held; a name says what it is for. ----
 
+/** The page behind the ring of tools is blurred, not faded (`in_2725`): how much, and how long it takes to come and go. */
+export const RING_BLUR = { px: 6, ms: 220 } as const;
+
 /** The sizes of the words. */
 export const TEXT_SIZE = {
   badge: "10px", // the count on a button, the letters of the axes
@@ -304,6 +306,22 @@ export const LINE_WIDTH = {
 /** The CSS of an edge or a rule (`border`, `outline`): a width of `LINE_WIDTH`, solid or dashed, in `colour`. */
 export const lineOf = (colour: string, width: keyof typeof LINE_WIDTH = "hair", kind: "solid" | "dashed" = "solid"): string => `${LINE_WIDTH[width]} ${kind} ${colour}`;
 
+/** The colours of a sheet of a drawing (`dec_drawings`): ink on paper, the marks of dimensions and notes, and what is lit. They are what a printed or exported sheet shows, so they do not follow the interface's theme. */
+export const SHEET = {
+  ink: "#111", // the lines and words of the sheet
+  inkFull: "#111111", // the same, as the file writers read it
+  paper: "#fff", // the paper, and the halo round words laid over lines
+  label: "#555", // the small names of the boxes of the title block
+  note: "#55575c", // the dashed arrows and lines of a dimension or a note (the sketch's grey)
+  teal: "#1ab8b3", // a dimension or a note selected, what the pointer is over
+  lost: "#b33", // a dimension whose thing is not in the view any more
+  guide: "#777", // the dots of the corners on offer
+  select: "#2b6fd6", // the frame of the view selected
+  waiting: "#a33", // the words that say the views are not made
+  fieldHover: "rgba(26,184,179,.14)", // a box of the title block under the pointer
+  shadow: "rgba(0,0,0,.25)", // the shadow of the sheet on the page
+} as const;
+
 /** The room between things that stand side by side or one under the other (`gap`). */
 export const SPACE = {
   bubble: "3px", // the parts of a bubble
@@ -320,6 +338,7 @@ export const LAYER = {
   stickyHead: "1", // the heading that stays at the top of the Settings page
   bubbleHover: "2", // the bubble under the pointer, over its neighbours
   bubbleOpen: "3", // the bubble whose menu is open
+  drawings: "4", // the sheet of a drawing: over the model, under every window, button and bubble of the page (the drawing is worked on with the same panel and ring, `dec_drawings`)
   onModel: "5", // marks and labels on the model, the orb's dot, the touch cursor's lines
   hint: "6", // a hint's bubbles, the touch cursor's handle
   control: "7", // the buttons over the view, a pill, a drag select's rectangle, the signs on a cut's pieces

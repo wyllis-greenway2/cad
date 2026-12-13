@@ -104,7 +104,8 @@ export function createLearn(p: LearnParts) {
     awake = false, // (the bar and the tags stay off the page, for someone who has learned some, until a state comes that they have not learned; the ⋯ list's Learn mode wakes them at once)
     orbit = 0,
     pan = 0,
-    zoom = 0;
+    zoom = 0,
+    suspended = false; // (the page is in a context the lessons are not about, a drawing's sheet: the bar and the tags are off and nothing there counts as learned, `in_2711`)
   // `?learn=debug`: what the guide sees and why it shows what it shows, in the corner (for finding out why a tag does not come)
   const debug = params.get("learn") === "debug" ? document.body.appendChild(Object.assign(document.createElement("pre"), { style: `position:fixed;right:8px;bottom:8px;z-index:${LAYER.record};max-width:46vw;max-height:60vh;overflow:auto;margin:0;padding:8px;font:${fontOf("small", undefined, "record", MONO)};background:${C.learnPanel};border:${lineOf(C.line)};border-radius:${RADIUS.box};pointer-events:none;white-space:pre-wrap` })) : null;
   const list = (): readonly Sequence[] => sequencesFor(progress.env ?? "mouse");
@@ -497,6 +498,8 @@ export function createLearn(p: LearnParts) {
 
   return {
     on: (): boolean => progress.on,
+    /** the page is in a context the lessons do not cover (a drawing's sheet, `dec_drawings`): the guide is held, shows nothing and counts nothing, and goes on where it was when this is lifted */
+    suspend: (on: boolean): void => { suspended = on; },
     /** the notice by the ⋯ button (learning is paused), or null; `live()` says a frame must be drawn for it (it is up, or just went) */
     notice: (): Notice | null => stickerShown ? { kind: "done", side: "menu", text: "Tutorial closed", ...(stickerFrom ? { fromPage: stickerFrom } : {}), action: { label: "Open tutorial", title: "Show the bar and the tips again", intent: { type: "learnRestart" }, hold: { type: "learnHold" } } } : null,
     live: (): boolean => { const f = stickerFlip; stickerFlip = false; return stickerShown || f; },
@@ -542,6 +545,16 @@ export function createLearn(p: LearnParts) {
     },
     /** each picture */
     frame(now: number): void {
+      if (suspended) { // (a context the guide does not know: no tag, no bar, no pointing, and what the page shows is not read as what the lessons wait for)
+        draw.bar(null);
+        draw.tag(null, false);
+        draw.pulse([], 0);
+        draw.world(null);
+        draw.ask(false, guess(), progress.env);
+        current = null;
+        prev = null;
+        return;
+      }
       const facts = fnow();
       if (debug)
         debug.textContent = `${JSON.stringify(facts)}\nenv ${progress.env} on ${progress.on} paused ${progress.paused} awake ${awake} quiet ${Math.round(now - lastActivity)} down ${down}\ncurrent ${current?.id ?? "-"}  next ${pick(progress, list(), facts, ctx())?.step.id ?? "-"}\n` + list().map((l) => `${progress.learned.includes(l.id) ? "L" : "."}${progress.skipped.includes(l.id) ? "S" : "."}${l.steps.filter((x) => x.when(facts)).map((x) => x.id).join(",") || "."} ${l.id}`).join("\n");

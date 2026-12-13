@@ -10673,6 +10673,164 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 (go-ahead for both batches, each finished piece pushed as it lands. Two further requests: in Settings a choice of key binding family (the CAD programs the app has, the app's own called Default, and families the user saves under a name; taking another family while the keys are changed and unsaved first asks "save your current settings first?" with a name already filled in, such as "Custom Settings 1", and Save or Cancel); and a section on game mode early in the tutorial, after the lessons on moving the view)
 
 ## in_2708 — 2026-12-13 — directive
+
+> Okay so this is a cad app, and I think it needs a drawing system. most cad modelers have drawing systems, can you help me design and build one?
+
+(asks for a drawing system, the 2D sheets of views real CAD makes from a model; to be designed first and then built. A second session works on the main branch, so this work is on `claude/exciting-ptolemy-rdfums-2` to be merged after)
+
+## in_2709 — 2026-12-13 — approval
+
+> Engineering drawing sheets (Recommended); Sheet + base/projected views (Recommended); Live, associative (Recommended); Write the design entry first, stop for approval (Recommended)
+
+(the owner's choices among the AI's options after `in_2708`: a drawing means engineering drawing sheets, with a title block and views made from the model; the first slice is the sheet with base and projected views; views stay live, following the model; the AI writes the design entry first and waits for approval before building)
+
+## in_2710 — 2026-12-13 — approval
+
+> approved, go with your leanings and build stage 1
+
+(approves `dec_drawings` as written, with the AI's leanings on its four open questions: drawings stored in the scene as steps; dimensions tied to the model's lasting names; one editable title block template; the sheet standard following the unit setting; stage 1 to be built now)
+
+## in_2711 — 2026-12-13 — directive
+
+> okay it doesn't really play nice in the cad system, if the tutorial is on that covers a bunch of buttons, and the tutorial keeps palying even though the context is now nonsense. Can we reuse the same interface we already have? why not just have the menu for the drawing reuse the menu we already have? like the gear edit menu. Also why not reuse the right click circle menu to have tools like measure tools, or add drawing part or whatever. So basically we have a menu for the drawing context and setup etc, and then we have a circle menu for actually working directly in and interfacing with the drawing
+
+(the first Drawings page, a page of its own with its own bar, is to be replaced: the drawing's settings and set-up in a panel like the gear box's, and the right-click ring with tools for working in the drawing (measure, add a view, and so on); the tutorial must not keep playing over a context it does not fit)
+
+## in_2712 — 2026-12-13 — directive
+
+> okay I think that drawing needs to go into a drawing context, then the menu on the left can be opened and closed without leaving that context. So when you go to drawings from the ... menu, it should go immediately to the drawings context, when there the menu item should swap to 3d modeling so you can get back into that state. I think that drawing progress and model progress need to be tied together in the same file and both auto saved on edit. I think when a model is updated the drawing needs to have an update button to make the drawing reflect he model as it is, or does it already do that?
+
+(the drawing is a context of its own: the left panel opens and closes without leaving it; the ⋯ list's Drawings row goes straight into it and becomes 3D modeling while in it; the drawing and the model are kept in one file and both saved at each edit; and a question whether the drawing follows the model by itself or needs an Update button)
+
+## in_2713 — 2026-12-13 — directive
+
+> okay if there is no drawing yet, can it just load a default view and then the menu edits will show you how it changes? for the example the paper size, layout, the location of the data fields on the paper.
+
+(with no drawing, going into the drawing context loads a default one, so that the panel's edits of the paper size, the layout and the title block's boxes can be seen changing it)
+
+## in_2714 — 2026-12-13 — directive
+
+> Also I think for the drawing view we need some guard rails, I think perhaps a max zoom out and max pan so that it cant leave the view port, because unlike in 3d mode, you shouldn't need to move out to clear spaces to build new things. Also do you think we would need to have multiple drawing pages? and if so how would that work? would they need to have different paper sizes and layouts? or would it be more that you could have multiple pages of the same setup but with different views on it?
+
+(guard rails for the sheet's zoom and pan, built; and a question whether a drawing needs several pages, and if so whether they differ in paper size and layout or share a setup with different views: answered below as the AI's recommendation, not decided)
+
+## in_2715 — 2026-12-13 — directive
+
+> yes build those two additions, okay now there are still a few things. So the drawing context I think needs to be more of its own context. Right now it appears to still have the 3d world view origin floating around, it has the xyz icons that don't do anything. Also the history still shows all the 3d modeling stuff when instead it should probably only show drawings that can be selected
+
+(the answer to the question of in_2714: build "New sheet from this one" and the shared title block; and the drawing context to leave out the 3D leftovers: the origin dot, the X Y Z buttons, and a History list of the sheets in place of the model's steps)
+
+## in_2716 — 2026-12-13 — directive
+
+> okay we should let it zoom out a little more. okay I think the menu needs to be simpler, It should just say draings, and then list the drawings below that, it doesn't need to say name because it is obvious that the name on the bar is the name, I think that there should be the list of drawing bars there, and then one black socket looking one that says new drawing, I think the default should be that it just carries the defaults of the prior sheet if there is one, and then the user can change it if they want, no need to new, new like this, also the delete should just be an icon on the rows just like in history where you can delete sketches etc. Also we dont need to have a save svg button there, instead it would make sense for that to be in the export place because that is where all export and saving belongs. Also what export options should we have? SVG ? DWG? PDF? Maybe others?
+
+(zoom out further; the panel to say Drawings and list the drawings as bars with a bin each and one dark New drawing bar that carries the prior sheet's set-up; Save SVG moves into Export; a question on which export formats a drawing should have: answered as the AI's recommendation in `dec_drawings`, not decided)
+
+## in_2717 — 2026-12-13 — directive
+
+> yes lets do your recommended export and import formats. Also I think the export import thing needs to know about the context because last time I checked it offers 3d export formats when on a drawing. Also do we need to think about how to structure our code properly so that the drawing context and 3d model context is a clear distinction fault line as like a state? so we can just declare things built in the future are in one state or the other or in both states. Also it doesn't make a lot of sense to have fields in the menu to input fields in the sheet, like for example title, drawn by, etc, just let the user type directly in the sheet. Also I think we need some easy normal measure defaults for when you click on stuff in the sheet. also can we reuse some of our sketching graphics? I don't want to invent a whole new set of graphics. selected lines are teal blue, corners are verticies. I think we could reuse the dashed arrows with lines showing the measured to parts. Lets have it so that if you click on a line it just measures that line, the measure should persist on the paper and you should be able to drag to re position it. If you click two lines it should measure between those to lines if parallel other wise angle if not. I think that the measure should follow the cursor and be faded so that it can be positioned then click places it down. So click adds measure, then second click places it down on paper. If you hold shift it expects you to select to parts to measure from. You can measure from verticy dots or line edges. Clicking just a curve alone measures its radius.
+
+(PDF and DXF export of a drawing, Export and Import aware of the context, a design for the two contexts (`dec_contexts`), the title block typed on the sheet, and dimensions that persist on the sheet, drawn like the sketch's, picked and placed as described: built)
+
+## in_2718 — 2026-12-13 — directive
+
+> Okay it seems like you are inventing a bunch of new visuals. The text box at the top of the drawing menu seems new? also I dont think we need that description at all, also the new drawing seems new? why not just have a dashed outline on regular background? That looks more like a blank thing. Also it seems that I cant really interact with the drawings? I cant click on any of the lines to give them dimensions
+
+(the description box at the top of the drawing panel taken out; the New drawing bar a dashed outline on the plain background; clicking a line, curve or corner dimensions it with no tool to turn on first)
+
+## in_2719 — 2026-12-13 — directive
+
+> Also in the history menu it again seems like you invented special things. The other history menu for 3d has history sketches buttons etc. This one seems to have a new button to the right of the x symbol, just reuse the old style and just have one button and call it drawings. Also the drawing rows themselves I think should have pencil icons to open them up to edit them.
+
+(the History icon's list in a drawing to be the same list as the model's, with one tab, Drawings, and a pencil on each drawing's row)
+
+## in_2720 — 2026-12-13 — directive
+
+> actually I don't see why it needs to be different anyway, why do we have it so when the drawings is closed it goes to a list only, the other view already had a list. Can we make it like this, when you open the view it always just says drawings next to the x as a word not button, then list all the drawings with the new drawing at the bottom of that list. Then when you click on a drawing row it just shows the drawing settings for that row. Also it should be pretty simple. I think it should just be sheet settings. The views are already on the sheet, and also I think should be editable on the sheet, things just as scale, projection etc. I think if the model is out of date with the drawing the update drawing button should be available at the bottom center full width bar. What does fit scale do? I think delete view should be right on the view rows with a trash icon like anything else. I think the circle menu should be a lot simpler, it should just have measure tool, which is default even if nothing is selected, then maybe an add icon to add a view, then if you click on a view maybe it has some scale and projection options etc.
+
+(with a picture of the panel: Drawings, one drawing row with its bin, the dashed New drawing slot, then Views, Add view, Hidden lines, Update from model, Fit scale, Delete view and Sheet)
+
+
+## in_2721 — 2026-12-13 — directive
+
+> When I select two lines to draw a dimension, it no longer has lines going to the measure points, only the dashed arrows, Also when circles are viewed from the side, it breaks the line into to sections and only measures half, I think this is okay but I think that it needs to show vertices to select, which is another problem, I cannot hover or select vertices at all. Also I cannot click on a curve and get a radius measurement. Also I think when I pull a measure value side to side enough it should go on a line inline with the arrow and the measure value inline with that line, otherwise it goes on top the arrow line like it does now. Also does it make sense to have all the measure values and text stay horizontal? or be aligned with the arrows as it is now? How do drawings normally work for cad? Also can we have a note option in the circl menu? it should attach an arrow to whatever is clicked with a note message that is draggable and positionable just like dimensions but you can type a note message
+
+(with a picture of a Right 2:1 view with three dimensions)
+
+## in_2722 — 2026-12-13 — directive
+
+> I still cant see hover or click on verticies. also cylinders show seams that shouldn't be there as lines in the drawing
+
+## in_2723 — 2026-12-13 — directive
+
+> Clicking new drawing doesn't do anything. The dimensions and notes don't follow the sketch around live when you drag the sketch to a new position. Also I think we need an ability to adjust line thickness, dimension size, arrow size etc. It should all probably be adjusted from the same knob. Or maybe a font size and line size nob. I think when the dimensions when on top the dashed arrow they need to stand off the line a little further. Also the note tool doesn't work, when I click a note, it no longer interacts with the lines the same. It doesn't highlight or turn teal etc. Also I should be able to start typing as soon as I click and before I place the note area, after I place I should still be able to type until I click out.
+
+## in_2724 — 2026-12-13 — directive
+
+> When I click the center of a circle it just gets stuck forever asking to click a second point. I think you should be able to de select anything by clicking in free space. Also how can we make it so that you can adjust the position of individual sketch view parts? I believe they have to align in x and y depending on the projection right? but the columns and rows if you please can be seperated more right? so maybe a double click grabs the whole set to move, and one click and drag drags it either in its row or column depending on the drag direction? not that it is literally a row or column
+
+## in_2725 — 2026-12-13 — directive
+
+> Also on a side note, don't you think we should have the restore last session notice on a new app opening have that message and its buttons go in the full width message bar at the bottom of the screen? that is what that bar is for. Also can we have the background blur when the circle menu opens not fade, and can we have it transition into and out of that smoothly?
+
+## in_2726 — 2026-12-13 — directive
+
+> Can we make the measure tool use a different icon in general? I think it should look like a tape measure at the side. Also the icons for note in drawing should be a text message box icon, and the icon for add view should be an eye with a plus symbol
+
+## in_2727 — 2026-12-13 — directive
+
+> Can we try making the drawings menu multi layered? So when you first start in a drawing it is already in layer 2 and has all that sheets settings, and the rows there are view rows and the top shows the drawing name. Then the views below it. The top shows Drawings with a back arrow to the left instead of an x. if you hit the back arrow it shows sheets section with all the drawings and the button for new drawing. When you create a new drawing it goes into that drawings menu just like when you created the first one, it defaults to the settings of the last sheet.
+
+## in_2728 — 2026-12-13 — directive
+
+> Lets just have the ... menu have open and save to rename import and export, the open should have all the projects as an option to open or browse file system, this should replace the ... menu projects row.
+
+## in_2729 — 2026-12-13 — directive
+
+> okay so maybe since people routinely clear cache data, maybe we should consider local cache temporary only, we should try to save to server and when we can't we suggest the user save their files to their actual local hard drive. Can we do this auto and put a file in their downloads? and how should we handle saving bulk cache? If there are a lot of files that need to be saved, should it save all as a zip file? And should it remember what was already saved before or resave everything as a zip?
+
+> dont you think we should do the backup for all browsers? not just chromium, I think a zip only of files that changed and hadn't already been saved either to server or local. I think it should start and persist as soon as connection is lost and edits happen. Can we prompt the user to allow the system to auto put in the downloads first, then if it cant do that then prompt the user to do it themselves?
+
+## in_2730 — 2026-12-13 — directive
+
+> yes build those next, starting with the restore prompt
+
+(the restore prompt only when the page stopped on a step or the work has no project of its own; asking the browser for persistent storage; a warning with a Save file button when the browser cannot keep the work; a word when its storage is nearly full; a word at the start about projects that are only in this browser and in no file)
+
+## in_2731 — 2026-12-13 — directive
+
+> okay so if we cannot know if the auto download worked, maybe we shouldn't lean on that too much? we try but basically always prompt the user to download their own too just to be sure? run a testing session,
+
+## in_2732 — 2026-12-13 — directive
+
+> Do we need a targeted page check on the drawings?
+
+> yes run the page check on those two
+
+(the two: a click on a curve giving its radius, and hovering and picking vertices, in a drawing)
+
+## in_2733 — 2026-12-13 — directive
+
+> Okay I think we need to have it so that a right click when you are in the middle of a dimension cancels the dimension, if you click right click regular it opens circle menu. The scale circle menu has terrible icons, the scale icons are not scale numbers. Also the add view I think needs to be more visual, it needs to open a menu thing with visual representation of the views that could be added. The tape measure icon looks nothing like a tape measure, It should have one tab at the end of the tap going down, the tab measure body is ok, it needs to be at about a 45 degree angle in the icon. Hide the lines should have a dashed line icon and an eye. I think we need to structure the view adding different, it should just bring up a menu where you could add more than one because they need to stay aligned with each other when added together. Right now you cant really replicate how it is originally loaded because you can only add one at a time. It should have an isometric version with all its angles, and the other method with all if its same angles
+
+## in_2734 — 2026-12-13 — directive
+
+> okay normally the menu needs a header locked next to the x or back arrow on scroll so the x or back arrow doesn't cover things, the menu of the drawings isn't like that, lets make it so. Why does the adding the view not let me have all the options? Also would it be easy to actually have the preview here snapshot what would really show based off the model? Or is that to intensive depending on the model complexity?
+
+(with a screenshot of the Add views window: Front, Back, Top and Right dimmed, Bottom, Left and Isometric chosen or open)
+
+## in_2735 — 2026-12-13 — directive
+
+> yes build the live preview, also can we make it so that the name of the view has its font sized tied to the font size changer and also you can click them in the sheet and change the name? from front back etc to whatever?
+
+## in_2736 — 2026-12-13 — directive
+
 > gather the builders' choices into one list
 
-(2026-12-13. After the report that both batches of the third pass were done. Answered by `docs/reviews/third_pass_builders_choices_2026-12-13.md`.)
+(2026-12-13. Given on the branch `claude/exciting-ptolemy-rdfums` as its `in_2708`, renumbered when the two branches were merged, because the other branch had taken that number. After the report that both batches of the third pass were done. Answered by `docs/reviews/third_pass_builders_choices_2026-12-13.md`.)
+
+## in_2737 — 2026-12-13 — directive
+
+> okay I had anothe claude build some things on branch claude/exciting-ptolemy-rdfums-2 , it made some edits to the auto saving system, blurring the world in circular menu, changing some icons, and most importantly made a drawing system. Can you merge all that in?
+
+(asks for the branch `claude/exciting-ptolemy-rdfums-2` to be merged into `claude/exciting-ptolemy-rdfums`)

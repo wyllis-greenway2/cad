@@ -3,6 +3,7 @@
 export type Vec = [number, number, number];
 
 import type { Scene } from "../../operation/scene.ts";
+import type { ViewPieces, ViewRequest } from "../../operation/drawing.ts";
 export interface KernelOp { id: string; type: string; [key: string]: unknown }
 export interface KernelGraph { params: Record<string, number>; ops: KernelOp[]; /** the flat faces of the body are given names that last through the steps (`dec_stable_reference_mechanism`) */ names?: boolean; /** the sheets that are cutting the view: the kernel makes their cut faces from the solid itself (`in_2240`) */ sheets?: { at: Vec; n: Vec }[]; /** what the projections of the model's sketches are asked of the body (`dec_feature_project_edges`): answered in `KernelResult.projections` */ projections?: ProjectionRequest[] }
 export type { ProjectionRequest, ProjectedCurve, ProjectionAnswer } from "../../operation/projection.ts";
@@ -53,7 +54,7 @@ export interface KernelResult {
 export type StepSchema = "ap203" | "ap214" | "ap242";
 /** What the exact solid can be written as: a STEP schema, or `brep` (OpenCASCADE's own text format, for FreeCAD and other OpenCASCADE programs), or IGES: `iges` the faces as trimmed surfaces (nearly every program that reads IGES), `iges-solids` the solids as B-rep solids (only the better ones). */
 export type ExactFormat = StepSchema | "brep" | "iges" | "iges-solids";
-export interface ExportQuality { tolerance: number; angular: number; /** ask for the exact solid as a STEP file (`exportStep`), not a mesh: the worker takes both through the one queue of exports (`dec_export_formats`) */ step?: boolean; /** with `step`: the file's unit, inches (the model is in millimetres either way) */ unit?: "in"; /** with `step`: the STEP schema (`dec_export_more`) */ schema?: ExactFormat; /** only these bodies (their names, `KernelResult.bodies`); absent: all of them, which is what the export does unless it is told otherwise (`in_271`) */ bodies?: string[]; /** with `step`: what each body is called in the lists, by its name here, for the file's products to carry (`in_2689`, `f360-export-names`) */ names?: Record<string, string> }
+export interface ExportQuality { tolerance: number; angular: number; /** the questions of a drawing's views (`exportViews`): the worker takes them through the same queue */ views?: ViewRequest[]; /** ask for the exact solid as a STEP file (`exportStep`), not a mesh: the worker takes both through the one queue of exports (`dec_export_formats`) */ step?: boolean; /** with `step`: the file's unit, inches (the model is in millimetres either way) */ unit?: "in"; /** with `step`: the STEP schema (`dec_export_more`) */ schema?: ExactFormat; /** only these bodies (their names, `KernelResult.bodies`); absent: all of them, which is what the export does unless it is told otherwise (`in_271`) */ bodies?: string[]; /** with `step`: what each body is called in the lists, by its name here, for the file's products to carry (`in_2689`, `f360-export-names`) */ names?: Record<string, string> }
 /** The body as a closed triangle mesh for a file (`dec_export_stl`): plain numbers, millimetres, in the world as modelled. */
 export type ExportResult =
   | { ok: true; vertices: Float32Array; triangles: Uint32Array; volume: number; bbox: { min: Vec; max: Vec } }
@@ -62,6 +63,8 @@ export type ExportResult =
 export type StepResult =
   | { ok: true; bytes: Uint8Array; volume: number; bbox: { min: Vec; max: Vec } }
   | { ok: false; error: string };
+/** The views of a drawing (`dec_drawings`): for each question, the lines that can be seen and the hidden ones, in the view's own frame; or why there are none. */
+export type ViewsResult = { ok: true; views: ViewPieces[] } | { ok: false; error: string };
 /** What a replay of a project made against the kernel's own answers comes to (`in_2100`): the scene after each command, without its body parts, or why the file does not replay. */
 export type ReplayAnswer = { ok: true; snapshots: Scene[] } | { ok: false; error: string; /** the file itself is refused (not a project, damaged, does not replay): the same refusal as opening it here */ file?: true };
 export interface Kernel {
@@ -78,6 +81,8 @@ export interface Kernel {
   exportMesh(graph: KernelGraph, quality: ExportQuality): Promise<ExportResult>;
   /** the final body (or only the bodies named) as a STEP file; answers later when the kernel works on its own thread. `names`: what each body is called in the lists, by its id: the file's products are named so, not by the id (`in_2689`, `f360-export-names`) */
   exportStep(graph: KernelGraph, bodies?: string[], unit?: "in", schema?: ExactFormat, names?: Record<string, string>): Promise<StepResult>;
+  /** the final body (or the bodies a view names) seen from each direction asked, with the hidden lines found (`dec_drawings`); answers later when the kernel works on its own thread. A kernel that cannot does not have it */
+  exportViews?(graph: KernelGraph, requests: ViewRequest[]): Promise<ViewsResult>;
   /** where the eye is (the kernel on its own thread makes a model of many parts apart nearest the eye first, `dec_progressive_open`); it is not part of the question: the same answer comes whichever it is */
   eye?: Vec;
   /** a project's commands made again step by step against this kernel's answers for each step (`in_2100`): a kernel on its own thread does it there, where an answer is at hand, so that what a step reads of the body is what the body was and not what the page had by then; absent where the kernel answers at once, there it is done in place */

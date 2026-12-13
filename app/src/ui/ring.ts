@@ -3,7 +3,7 @@
 // that closes them again); the rings are all the same size and share a centre. It displays what the interaction layer says and reports which was chosen.
 import { iconKey } from "./icons.ts";
 import { roundButton, COARSE, TOUCH_MIN } from "./look.ts";
-import { C as COLOR, LAYER } from "../shared/style.ts"; // (`C` is the ring's centre in this file)
+import { C as COLOR, LAYER, RING_BLUR } from "../shared/style.ts"; // (`C` is the ring's centre in this file)
 
 export interface RingItem { id: string; label: string; icon: string; enabled: boolean; why: string | null; dim?: boolean; children?: RingItem[] }
 const SIZE = COARSE ? TOUCH_MIN : 36;
@@ -21,7 +21,16 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
   root.style.cssText = `position:fixed;left:0;top:0;width:0;height:0;display:none;z-index:${LAYER.ring};user-select:none;-webkit-user-select:none`;
   // while the ring is open everything behind it is faded, so nothing competes with it; it stands above every other layer of the page (`in_2681`)
   const scrim = document.createElement("div");
-  scrim.style.cssText = `position:fixed;inset:0;display:none;z-index:${LAYER.ringScrim};background:${COLOR.ringVeil};pointer-events:none`;
+  scrim.style.cssText = `position:fixed;inset:0;display:none;z-index:${LAYER.ringScrim};pointer-events:none;backdrop-filter:blur(0px);-webkit-backdrop-filter:blur(0px);transition:backdrop-filter ${RING_BLUR.ms}ms ease,-webkit-backdrop-filter ${RING_BLUR.ms}ms ease`;
+  let scrimOff = 0;
+  /** The blur comes in and goes out smoothly: it is shown at no blur first and then eased in, and put away only when it has eased out. */
+  const blur = (on: boolean): void => {
+    clearTimeout(scrimOff);
+    const to = on ? `blur(${RING_BLUR.px}px)` : "blur(0px)";
+    if (on) { scrim.style.display = "block"; void scrim.offsetWidth; }
+    scrim.style.backdropFilter = to; scrim.style.setProperty("-webkit-backdrop-filter", to);
+    if (!on) scrimOff = window.setTimeout(() => { scrim.style.display = "none"; }, RING_BLUR.ms);
+  };
   host.appendChild(scrim);
   host.appendChild(root);
   root.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -112,7 +121,7 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
       path = [{ items, start: -Math.PI / 2 }];
       draw(0, null);
       root.style.display = "block";
-      scrim.style.display = "block";
+      blur(true);
     },
     /** The box round all the bubbles of the ring while it is open (what the bubbles of constraints give way to, `in_260`). */
     rect(): DOMRect | null {
@@ -164,7 +173,7 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
       keepSel = false;
       return true;
     },
-    hide() { root.style.display = "none"; scrim.style.display = "none"; sel = null; vx = vy = 0; },
+    hide() { root.style.display = "none"; blur(false); sel = null; vx = vy = 0; },
     get open() { return root.style.display !== "none"; },
   };
 }

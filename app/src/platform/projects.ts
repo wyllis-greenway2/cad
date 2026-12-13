@@ -37,12 +37,12 @@ export function createProjects(o: ProjectsOptions) {
   const changed = () => listeners.forEach((f) => f());
 
   const status = (): SaveStatus => {
-    if (!local) return { kind: want || (writing === 0 && lastSteps > 0) ? "unsaved" : "none", pending: 0 };
+    if (!local || failed) return { kind: want || failed || (writing === 0 && lastSteps > 0) ? "unsaved" : "none", pending: 0 }; // (no store, or the browser refused the last write: the work is not kept, `in_2730`)
     if (want || writing > 0) return { kind: "saving", pending: pendingIds.size };
     if (remote && pendingIds.size > 0) return { kind: offline ? "waiting" : "saving", pending: pendingIds.size };
     return { kind: wrote ? "saved" : "none", pending: 0 };
   };
-  let wrote = false, lastSteps = 0;
+  let wrote = false, lastSteps = 0, failed = false;
 
   async function writeLocal(): Promise<void> {
     const w = want; want = null; timer = null;
@@ -53,6 +53,7 @@ export function createProjects(o: ProjectsOptions) {
       const pending = !!remote;
       const rr = remoteRev.get(pid);
       const r = await local.put(pid, text, { name: pname, steps: w.steps, ...(rr !== undefined ? { remoteRev: rr } : {}), ...(pending ? { pending: true } : {}) });
+      failed = !r.ok;
       if (r.ok) { wrote = true; seq.set(pid, (seq.get(pid) ?? 0) + 1); if (pending) pendingIds.add(pid); }
       else o.notice?.(`this project could not be kept in the browser: ${r.error}`);
     } finally { writing--; changed(); }

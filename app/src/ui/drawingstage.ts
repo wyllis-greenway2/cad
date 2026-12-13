@@ -1,0 +1,252 @@
+// THE SHEET OF A DRAWING (`dec_drawings`, `in_2711`): the picture of the sheet on the page, with nothing of its own round it: the set-up is the panel on the left and the tools are the ring of the right click, as everywhere
+// in the app. It shows the picture the interaction layer makes and reports what the pointer does as plain events: a press on a view (or on the paper), a drag of a view, the right click, the pointer moving over the
+// sheet (for what a tool snaps to) and a click for a tool. The wheel zooms and a drag on the paper pans.
+import { C, LAYER, RADIUS, SHEET, lineOf } from "../shared/style.ts";
+import { textButton } from "./look.ts";
+
+export interface DrawingStageHandlers {
+  /** a view was pressed (null: the paper) */
+  select(view: string | null): void;
+  /** a view that stands by itself was dragged by this much (sheet millimetres, y up), and let go */
+  move(view: string, dx: number, dy: number): void;
+  /** a projected view was dragged along its free axis by this much (millimetres, away from its parent), and let go */
+  slide(view: string, by: number): void;
+  /** the right click: where, and on which view */
+  menu(x: number, y: number, view: string | null): void;
+  /** a click while a tool is on: the place on the sheet (millimetres, y up); returns whether the tool took it (then it is not a selection or a drag) */
+  tool(at: [number, number], shift: boolean, dim: string | null): boolean;
+  /** the pointer moved over the sheet while a tool is on */
+  hover(at: [number, number] | null, shift: boolean): void;
+  /** a dimension was pressed (and let go without moving): it is the one selected; null: none */
+  pickDim(id: string | null): void;
+  /** a dimension is being dragged to this place on the sheet, and let go there */
+  dragDim(id: string, at: [number, number]): void;
+  dropDim(id: string, at: [number, number]): void;
+  /** the bar at the bottom was pressed: the drawing is made again from the model */
+  update(): void;
+  /** a dimension or a note was double clicked */
+  editMark(id: string): void;
+  /** a box of the title block was typed in */
+  field(id: string, text: string): void;
+  /** the name under a view was typed over (the empty name gives the direction back) */
+  rename(view: string, name: string): void;
+  /** any press: the ring that is open is put away */
+  press(): void;
+}
+
+export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
+  const root = document.createElement("div");
+  root.style.cssText = `position:fixed;inset:0;display:none;background:${C.fillPage};z-index:${LAYER.drawings};touch-action:none;user-select:none;-webkit-user-select:none`;
+  host.appendChild(root);
+  const note = document.createElement("div"); // (said in the middle of the window when there is no sheet to show)
+  note.style.cssText = `position:absolute;left:350px;right:0;top:0;bottom:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:${C.textMuted};pointer-events:none`;
+  root.appendChild(note);
+  const bar = document.createElement("div"); // (the bar across the bottom that says the model has changed since the views were made, and makes them again)
+  bar.style.cssText = `position:absolute;left:12px;right:12px;bottom:12px;display:none`; // (it stands after the sheet in the window, so it is over it)
+  const barButton = textButton("Update drawing: the model has changed", { tone: "primary", click: () => h.update() });
+  barButton.style.cssText += ";width:100%;box-sizing:border-box;justify-content:center;padding:12px 16px";
+  bar.appendChild(barButton);
+  bar.addEventListener("pointerdown", (e) => e.stopPropagation());
+  root.appendChild(bar);
+  let svg: SVGSVGElement | null = null;
+  let box = null as { x: number; y: number; w: number; h: number } | null; // (what is shown of the sheet: its own millimetres, y down)
+  let sheetH = 0, sheetW = 0, fitS = 0; // (the sheet's size and the scale of the whole sheet in the window, in pixels to a millimetre: the least the view may zoom out to)
+  let fitKey = "";
+  let toolOn = false;
+  let rootOf: (id: string) => { id: string; family: string[]; slide?: { axis: [number, number]; family: string[] } } = (id) => ({ id, family: [] });
+  let grabbed: string | null = null; // (a double click on a view: the next drag takes the whole set it belongs to, `in_2724`)
+
+  const MIN_ZOOM = 0.6; // (the whole sheet may be seen at this much of its fitted size: a little room round it, `in_2716`)
+  const MAX_ZOOM = 25; // (times the whole sheet: a line is read at this, there is nothing to see beyond)
+  /**
+   * The guard rails: the view cannot zoom out past the whole sheet, nor in past `MAX_ZOOM` times that, and cannot be moved off the sheet: zoomed out, the sheet stays whole in the window (it may be moved about under
+   * the panel but not out of the window); zoomed in, the window stays on the sheet and its margin, and may go as far under the panel as the panel covers. There is no empty room to move to: the sheet is all there is.
+   */
+  const clamp = (): void => {
+    if (!box || !sheetW || !fitS) return;
+    const vw = Math.max(1, root.clientWidth), vh = Math.max(1, root.clientHeight);
+    const left = vw > 760 ? 350 : 0;
+    const s = Math.min(Math.max(vw / box.w, fitS * MIN_ZOOM), fitS * MAX_ZOOM);
+    const [w, h] = [vw / s, vh / s];
+    const m = Math.max(sheetW, sheetH) * 0.03;
+    const axis = (centre: number, size: number, extent: number, extra: number): number => {
+      const x = centre - size / 2;
+      return size >= extent + 2 * m ? Math.min(-m, Math.max(extent + m - size, x)) : Math.min(extent + m - size, Math.max(-m - extra, x));
+    };
+    box = { x: axis(box.x + box.w / 2, w, sheetW, left / s), y: axis(box.y + box.h / 2, h, sheetH, 0), w, h };
+  };
+  const apply = (): void => { clamp(); if (svg && box) svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); };
+  /** The whole sheet in the window, in the part the panel on the left leaves free. */
+  const fit = (w: number, hh: number): void => {
+    const [vw, vh] = [Math.max(1, root.clientWidth), Math.max(1, root.clientHeight)];
+    const left = vw > 760 ? 350 : 0; // (the panel stands there: the slot's width and its margin)
+    const pad = Math.max(w, hh) * 0.03;
+    const s = Math.min((vw - left) / (w + 2 * pad), vh / (hh + 2 * pad)); // (screen pixels to a millimetre of the sheet)
+    [sheetW, fitS] = [w, s];
+    box = { x: w / 2 - (left + (vw - left) / 2) / s, y: hh / 2 - vh / (2 * s), w: vw / s, h: vh / s };
+    apply();
+  };
+  /** A pointer position as a place on the sheet (millimetres, y up). */
+  const at = (e: PointerEvent): [number, number] | null => { const m = svg?.getScreenCTM(); if (!svg || !m) return null; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return [p.x, sheetH - p.y]; };
+
+  /** Words typed before there is a box to type in (`in_2723`): a hidden box takes the keys, and says what is typed as it goes. */
+  let cap: { input: HTMLInputElement; onText: (t: string) => void; onEsc: () => void } | null = null;
+  const capture = (on: false | { initial: string; onText: (t: string) => void; onEsc: () => void }): string => {
+    const was = cap?.input.value ?? "";
+    if (cap) { const i = cap.input; cap = null; i.remove(); }
+    if (!on) return was;
+    const input = document.createElement("input");
+    input.type = "text"; input.value = on.initial;
+    input.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
+    input.addEventListener("input", () => cap?.onText(input.value));
+    input.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Escape") cap?.onEsc(); });
+    input.addEventListener("blur", () => setTimeout(() => { if (cap?.input === input) input.focus(); }, 0));
+    cap = { input, onText: on.onText, onEsc: on.onEsc };
+    root.appendChild(input);
+    input.focus();
+    return on.initial;
+  };
+  root.addEventListener("mousedown", (e) => { if (cap) e.preventDefault(); }); // (a click on the sheet keeps the keys with the hidden box)
+  let editor: { finish(keep: boolean): void } | null = null;
+  /** A text box where it is wanted, over the sheet: Enter or leaving it keeps what is typed (`done` gets it), Esc leaves it as it was (`done` gets null). */
+  const openEditor = (r: { left: number; top: number; width: number; height: number }, initial: string, hint: string, done: (text: string | null) => void, caretAtEnd = false): void => {
+    editor?.finish(false);
+    const input = document.createElement("input");
+    input.type = "text"; input.value = initial; input.placeholder = hint;
+    input.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;box-sizing:border-box;padding:0 ${Math.max(3, r.height * 0.1)}px;border:${lineOf(C.teal, "bold")};border-radius:${RADIUS.numberBox};background:${SHEET.paper};color:${SHEET.ink};font:${Math.max(11, r.height * 0.42)}px sans-serif;z-index:${LAYER.drawings};outline:none`;
+    let finished = false;
+    const finish = (keep: boolean): void => { if (finished) return; finished = true; editor = null; const v = input.value; input.remove(); done(keep && v !== initial ? v : null); };
+    input.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Enter") finish(true); else if (k.key === "Escape") finish(false); });
+    input.addEventListener("blur", () => finish(true));
+    input.addEventListener("pointerdown", (k) => k.stopPropagation());
+    root.appendChild(input);
+    editor = { finish };
+    input.focus(); if (caretAtEnd) input.setSelectionRange(input.value.length, input.value.length); else input.select();
+  };
+  /** A box of the title block is typed in where it stands (`in_2717`). */
+  const edit = (el: Element): void => {
+    const id = el.getAttribute("data-field")!;
+    openEditor(el.getBoundingClientRect(), el.getAttribute("data-raw") ?? "", el.getAttribute("data-hint") ?? "", (text) => { if (text !== null) h.field(id, text); });
+  };
+  let drag: { kind: "dim"; id: string; moved: boolean } | { kind: "pan"; x: number; y: number; box: NonNullable<typeof box> } | { kind: "view"; id: string; family: string[]; from: [number, number]; moved: boolean; slide?: [number, number]; by: number } | null = null;
+  root.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    h.press();
+    if (e.button === 2) return;
+    if (e.button > 1) return;
+    const p = at(e);
+    const dimId = (e.target as Element).closest("[data-dim]")?.getAttribute("data-dim") ?? null;
+    if (toolOn && p && e.button === 0 && h.tool(p, e.shiftKey, dimId)) return;
+    if (e.button === 0 && dimId) { root.setPointerCapture(e.pointerId); h.pickDim(dimId); drag = { kind: "dim", id: dimId, moved: false }; return; }
+    const field = e.button === 0 ? (e.target as Element).closest("[data-field]") : null;
+    if (field) { e.preventDefault(); edit(field); return; }
+    const hit = (e.target as Element).closest("[data-view]");
+    root.setPointerCapture(e.pointerId);
+    if (hit && e.button === 0) {
+      const id = hit.getAttribute("data-view")!;
+      const r = rootOf(id);
+      const whole = grabbed === r.id; // (a set taken by a double click moves as one; otherwise a projected view slides along its free axis only)
+      if (!whole) grabbed = null;
+      h.select(whole ? r.id : id);
+      if (p) drag = !whole && r.slide ? { kind: "view", id, family: r.slide.family, from: p, moved: false, slide: r.slide.axis, by: 0 } : { kind: "view", id: r.id, family: [r.id, ...r.family], from: p, moved: false, by: 0 };
+    } else if (box) {
+      if (e.button === 0) { grabbed = null; h.select(null); h.pickDim(null); }
+      drag = { kind: "pan", x: e.clientX, y: e.clientY, box: { ...box } };
+    }
+  });
+  root.addEventListener("pointermove", (e) => {
+    if (!drag) { if (toolOn) h.hover(at(e), e.shiftKey); return; }
+    if (drag.kind === "dim") { const q = at(e); if (q) { drag.moved = true; h.dragDim(drag.id, q); } return; }
+    if (drag.kind === "pan") {
+      const r = root.getBoundingClientRect(), k = Math.max(drag.box.w / r.width, drag.box.h / r.height);
+      box = { ...drag.box, x: drag.box.x - (e.clientX - drag.x) * k, y: drag.box.y - (e.clientY - drag.y) * k };
+      apply();
+      return;
+    }
+    const p = at(e);
+    if (!p) return;
+    let [dx, dy] = [p[0] - drag.from[0], p[1] - drag.from[1]];
+    if (!drag.moved && Math.hypot(dx, dy) < 1) return;
+    if (drag.slide) { const s = dx * drag.slide[0] + dy * drag.slide[1]; drag.by = s; [dx, dy] = [drag.slide[0] * s, drag.slide[1] * s]; } // (only along the axis the alignment leaves free)
+    drag.moved = true;
+    svg?.querySelectorAll("[data-extra]").forEach((x) => x.remove()); // (the corner dots stay behind otherwise)
+    for (const id of drag.family) svg?.querySelectorAll(`[data-view="${id}"], [data-dview="${id}"]`).forEach((x) => x.setAttribute("transform", `translate(${dx} ${-dy})`)); // (the view and its dimensions and notes move on the picture together; made when it is let go, `in_2723`)
+  });
+  root.addEventListener("pointerup", (e) => {
+    const was = drag;
+    drag = null;
+    if (was?.kind === "dim") { const q = at(e); if (q && was.moved) h.dropDim(was.id, q); return; }
+    if (!was || was.kind !== "view" || !was.moved) return;
+    if (was.slide) { h.slide(was.id, was.by); return; }
+    const p = at(e);
+    if (p) h.move(was.id, p[0] - was.from[0], p[1] - was.from[1]);
+  });
+  root.addEventListener("pointercancel", () => { if (drag?.kind === "view") for (const id of drag.family) svg?.querySelectorAll(`[data-view="${id}"], [data-dview="${id}"]`).forEach((x) => x.removeAttribute("transform")); drag = null; });
+  root.addEventListener("dblclick", (e) => {
+    const cap = (e.target as Element).closest("[data-caption]"); // (the words under a view are typed over where they stand: only the name, the scale stays, `in_2735`)
+    if (cap) { e.stopPropagation(); const id = cap.getAttribute("data-caption")!, r = cap.getBoundingClientRect(); openEditor({ left: r.left - 8, top: r.top - 4, width: Math.max(150, r.width + 16), height: Math.max(24, r.height + 8) }, cap.getAttribute("data-name") ?? "", "Name", (text) => { if (text !== null) h.rename(id, text); }); return; }
+    const id = (e.target as Element).closest("[data-dim]")?.getAttribute("data-dim");
+    if (id) { e.stopPropagation(); h.editMark(id); return; }
+    const view = (e.target as Element).closest("[data-view]")?.getAttribute("data-view");
+    if (view) { e.stopPropagation(); grabbed = rootOf(view).id; h.select(grabbed); } // (the set is taken: it is the one selected, and the next drag moves all of it)
+  });
+  root.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const hit = (e.target as Element).closest("[data-view]");
+    h.menu(e.clientX, e.clientY, hit?.getAttribute("data-view") ?? null);
+  });
+  root.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const m = svg?.getScreenCTM();
+    if (!box || !svg || !m) return;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    const k = Math.exp(e.deltaY * 0.0015);
+    box = { x: p.x - (p.x - box.x) * k, y: p.y - (p.y - box.y) * k, w: box.w * k, h: box.h * k };
+    apply();
+  }, { passive: false });
+
+  return {
+    get isOpen(): boolean { return root.style.display !== "none"; },
+    /**
+     * Show the sheet. `picture`: the SVG's text; `size`: the sheet's width and height; `key`: what the sheet is (the picture is fitted to the window when it changes, and left where it was put when it does not);
+     * `family`: for a view, the views that stand by it and are dragged with it; `tool`: a tool is on (a press is for it).
+     */
+    show(picture: string | null, size: [number, number], key: string, family: (id: string) => { id: string; family: string[]; slide?: { axis: [number, number]; family: string[] } }, tool: boolean, message: string | null = null): void {
+      rootOf = family;
+      toolOn = tool;
+      root.style.display = "block";
+      root.style.cursor = "";
+      note.textContent = message ?? "";
+      note.style.display = message ? "flex" : "none";
+      if (key !== fitKey) editor?.finish(false); // (a box being typed in stays while the sheet is drawn again for something else; another sheet puts it away)
+      root.querySelectorAll("svg").forEach((n) => n.remove());
+      svg = null;
+      sheetH = size[1];
+      sheetW = size[0];
+      if (!picture) return;
+      const holder = document.createElement("div");
+      holder.innerHTML = picture;
+      svg = holder.querySelector("svg");
+      if (!svg) return;
+      svg.removeAttribute("width"); svg.removeAttribute("height");
+      svg.style.cssText = `position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 8px ${SHEET.shadow})`;
+      root.insertBefore(svg, bar); // (the bar stays last: it is over the sheet)
+      if (key !== fitKey || !box) { fitKey = key; fit(size[0], size[1]); } else apply();
+    },
+    /** A text box at a place of the sheet (millimetres, y up), for words that are typed (a note): `done` gets the text, or null when it was left as it was. */
+    capture,
+    promptAt(at: [number, number], initial: string, done: (text: string | null) => void, caretAtEnd = false): void {
+      const m = svg?.getScreenCTM();
+      if (!svg || !m) return done(null);
+      const q = new DOMPoint(at[0], sheetH - at[1]).matrixTransform(m);
+      openEditor({ left: q.x - 6, top: q.y - 16, width: 220, height: 28 }, initial, "Note", done, caretAtEnd);
+    },
+    /** The bar across the bottom: shown while the views are out of date with the model. */
+    stale(on: boolean): void { bar.style.display = on ? "block" : "none"; },
+    /** Show the whole sheet in the window. */
+    fit(size: [number, number]): void { fit(size[0], size[1]); },
+    hide(): void { capture(false); editor?.finish(false); root.style.display = "none"; root.querySelectorAll("svg").forEach((n) => n.remove()); svg = null; drag = null; },
+  };
+}

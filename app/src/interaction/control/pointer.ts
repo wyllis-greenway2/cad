@@ -334,7 +334,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
       { id: "view:constraints", label: view.constraints ? "Hide constraints" : "All constraints", icon: "constraint", enabled: true, why: null },
       { id: "view:cuts", label: view.cuts ? "Hide cuts" : "Show cuts", icon: "cutghost", enabled: true, why: null },
       { id: "view:detailed", label: settings.display.detailed ? "Simple display" : "Detailed display", icon: "hdistance", enabled: true, why: null }, // (the one switch of `dec_detailed_display`, `in_2692`, `in_2694`: it only changes what is drawn; also in Settings, where it says what it shows)
-      { id: "tape:measure", label: "Tape measure", icon: "dimension", enabled: true, why: null },
+      { id: "tape:measure", label: "Tape measure", icon: "tape", enabled: true, why: null },
       { id: "view:game", label: "Game mode", icon: "game", enabled: true, why: null },
       { id: "world:toggle", label: view.worldHidden ? "Show axes and planes" : "Hide axes and planes", icon: "pivot", enabled: true, why: null }, // (the dot at the origin hides them; the way back was nowhere, `touch-origin-dot-hides-axes`)
       { id: "groups", label: "Groups", icon: "group", enabled: true, why: null },

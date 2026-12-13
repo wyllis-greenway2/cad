@@ -90,6 +90,6 @@ export function slotHeader(text: string, side: "left" | "right" = "left"): HTMLD
   const t = document.createElement("div");
   t.textContent = text;
   t.dataset.slotTitle = "1";
-  t.style.cssText = `display:flex;align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;margin:0 -10px 4px;padding:${side === "left" ? `0 4px 0 ${ICON_AT.size + 2}px` : `0 ${ICON_AT.size + 2}px 0 4px`};font-weight:${WEIGHT.strong};font-size:${TEXT_SIZE.heading}`;
+  t.style.cssText = `display:flex;align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;margin:0 -10px 4px;position:sticky;top:-4px;z-index:${LAYER.stickyHead};background:${C.paper};padding:${side === "left" ? `4px 4px 0 ${ICON_AT.size + 2}px` : `4px ${ICON_AT.size + 2}px 0 4px`};font-weight:${WEIGHT.strong};font-size:${TEXT_SIZE.heading}`;
   return t;
 }
