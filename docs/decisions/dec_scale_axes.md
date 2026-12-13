@@ -46,6 +46,10 @@ From the walkthrough of `in_2689` (section 12 of `docs/reviews/migrant_walkthrou
 - A scale along axes shows, in the bubble at each axis arrow, the factor and beside it the **Size** along that axis; a length typed there sets that axis's factor alone.
 - The lengths are those of the body's box as the scale began (for a scale opened again: before that step), so the size shown is the size the body will have.
 
+**After review (2026-12-13, same pass; two defects a reviewer named, both real, both fixed):**
+- *A size typed after the arrow was pulled was wrong.* Letting go of the all-together arrow makes a step and leaves Scale open, but the lengths were still those from before the pull: a 40 mm box pulled to 80 read "40" in its size box, and "80" typed made a 160 mm body. The lengths are now measured again when that pull makes its step (`sizesAfterStep` in `scalepoint.ts`, called where the arrow is let go in `control/handles.ts`), and a size typed before the pull is let go, so the box reads what the body is now and a length typed is the length it gets. A stretch along axes and a scale opened again from the History list are not changed: their factors are totals from the lengths as begun, and each pull takes the earlier step out and makes it again.
+- *The bar said "Orient the mover" while a scale's point was being picked.* It now reads "Scale about a picked point", with "Click the point that stays still" beside the buttons and the Scale icon (both wordings are the AI's, in `SCALE_POINT_WORDS`). Move and Turn keep "Orient the mover".
+
 **The AI's own choices, for the owner to confirm or change (none was said in `in_2705`):**
 1. *Which points are offered:* the middle (the start), or any corner, edge middle, face middle or circle centre picked on the model. The proposal's "bottom middle" is not a button of its own: it is the middle of the bottom face, one click with Picked point.
 2. *The mark is the mover's orb,* not a new mark, and picking reuses its orient mode (the body is drawn as wireframe while a point is picked, as for Move and Turn). Unlike the mover's, the scale's orb is never turned: a scale works along the world's X, Y and Z.

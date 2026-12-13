@@ -19,6 +19,9 @@ export const SCALE_POINT_WORDS = {
   pointTitle: "A point you pick stays where it is: press, then click a corner, an edge (its middle) or a face (its middle) of the body. The orb marks the point, and can be dragged",
   picking: "click a corner, an edge or a face: that point stays where it is while the body is scaled (click the orb again when it is placed)",
   toMiddle: "the body is scaled about its middle again",
+  /** the bar while the point is being picked (the orb selected): its name and the words beside the buttons. A scale has no mover and its orb is never turned, so the mover's "Orient the mover" is not said here */
+  pickingLabel: "Scale about a picked point",
+  pickingText: "Click the point that stays still",
   /** the name of a size box (the chip adds the unit and "type a number"): the length the body is to have along that axis; the factor follows it */
   sizeTitle: (axis: string): string => `Size along ${axis}`,
 } as const;
@@ -76,6 +79,16 @@ export function factorForSize(op: Op, k: 0 | 1 | 2, mm: number | null): number |
 
 /** The length the body has along axis `k` at this factor, or null when its lengths are not known. */
 export const sizeAtFactor = (op: Op, k: 0 | 1 | 2, factor: number | null): number | null => (op.size0 && factor !== null && factor > 0 ? op.size0[k] * factor : null);
+
+/** A scale all together that has just made its step and stays open (the arrow let go, `handles.ts`): the body is as big as that step left it, so its lengths are measured again and the size box starts clean.
+ * Without this the box went on reading the length the body had before the pull, and a length typed next was divided by that old length: a 40 mm box pulled to 80, then "80" typed, came out 160 (`in_2705` point 8, after review).
+ * A stretch along axes and a scale opened again are not touched: their factors are totals from the lengths as begun, and each pull takes the earlier step out and makes it again. */
+export function sizesAfterStep(scene: Scene, op: Op): Op {
+  if (!scalesBody(op) || op.axes || !op.size0) return op;
+  const { size0: _s, sizeTyped: _t, sizeField: _f, ...rest } = op;
+  const now = bodySizes(scene, op.parts);
+  return now ? { ...rest, size0: now } : rest;
+}
 
 /** Is the text in the size box still what the factor was made from? (A factor typed or pulled since has taken over, and the box shows the size that factor gives.) */
 export function sizeTypedNow(op: Op): boolean {

@@ -33,6 +33,7 @@ import { orbSpotsOf, snapOrb } from "../orbsnap.ts";
 import { objectOf, bodyCentre } from "../objects.ts";
 import { runOp } from "../runop.ts";
 import { withPose, hasOrb, moverOp, putMover } from "./pose.ts";
+import { sizesAfterStep } from "../scalepoint.ts";
 import { patternBase, dragPattern, panePattern, liveRepeat, advanceHelp } from "../pattern.ts";
 import type { Op } from "../operations.ts";
 import { gizmoFor, hasGizmo, hitHandle, startDrag, dragTo, followed, jointHandles, moveOffset, axisPanes } from "../gizmo.ts";
@@ -855,7 +856,7 @@ export function doDragEnd(s: AppState, env?: Env): AppState {
   if (!once) return s.op.auto ? { ...cleared, op: null } : cleared;
   const next = once.session;
   if (next.message && next.history === s.session.history) return { ...cleared, session: next, op: s.op.auto ? null : { ...s.op, value: null, typed: "", rot: ["", "", ""], free: undefined } }; // (refused: the arrow or ring goes back to where it was, the degrees do not stay, `in_436`)
-  return { ...cleared, session: next, op: s.op.auto ? null : { ...s.op, value: null, typed: "" }, spread: null, hoverPoint: null };
+  return { ...cleared, session: next, op: s.op.auto ? null : sizesAfterStep(sceneOf(next), { ...s.op, value: null, typed: "" }), spread: null, hoverPoint: null }; // (a scale that stays open: the body's lengths are measured again, so a size typed next is the size it gets, `in_2705` point 8)
 }
 
 /** The distance along a face that its arrow starts a drag from (`in_2134`): the typed one, else the pulled value; the second is the first until it is set. */

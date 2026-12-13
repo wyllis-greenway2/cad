@@ -21,7 +21,7 @@ import type { Op } from "../src/interaction/operations.ts";
 import { reopenMotion } from "../src/interaction/roundedit.ts";
 import { faceMiddle } from "../src/operation/mates.ts";
 import { normalOfPlane } from "../src/operation/part.ts";
-import { SCALE_POINT_WORDS, SCALE_ONE_SIZE_FIELD, SCALE_SIZE_FIELD, sizeAxis, factorForSize, sizeAtFactor, withSizeTyped, withAxisSize, sizeTypedNow, scaleAboutMiddle, aboutMiddle, bodySizes } from "../src/interaction/scalepoint.ts";
+import { SCALE_POINT_WORDS, SCALE_ONE_SIZE_FIELD, SCALE_SIZE_FIELD, sizeAxis, factorForSize, sizeAtFactor, withSizeTyped, withAxisSize, sizeTypedNow, scaleAboutMiddle, aboutMiddle, bodySizes, sizesAfterStep } from "../src/interaction/scalepoint.ts";
 
 await kernel.init();
 const XY = worldRef("XY");
@@ -266,4 +266,56 @@ test("[in_2705] the all-together arrow pulled from a picked corner scales about 
   st = reduce(st, { type: "dragEnd" }, env);
   near(Number(lastStep(st).params.value), 2, 0.05);
   nearV(bbox(st).min, [0, 0, 0], 1e-3);
+});
+
+/** The all-together arrow pulled until the body is about `times` as big, and let go: the step is made and Scale stays open. */
+function pulled(st0: AppState, times: number): AppState {
+  let st = st0;
+  const [c, tip] = gizmoOf(st)!.handles.find((h) => h.id === "scale")!.points;
+  const [x0, y0] = px(st, tip!), [x1, y1] = px(st, add(c!, scale(sub(tip!, c!), times)));
+  for (let k = 1; k <= 6; k++) { const x = x0 + ((x1 - x0) * k) / 6, y = y0 + ((y1 - y0) * k) / 6; st = reduce(st, { type: "orbit", dx: k === 1 ? x - x0 : (x1 - x0) / 6, dy: k === 1 ? y - y0 : (y1 - y0) / 6, x, y }, env); }
+  return reduce(st, { type: "dragEnd" }, env);
+}
+
+test("[in_2705] after the arrow was pulled and Scale stays open, the size box reads the length the body has now, and a length typed next is the length it gets (not that length times the pull)", () => {
+  let st = pulled({ ...scaling(), op: { ...scaling().op!, pivot: [0, 0, 0] } }, 2);
+  assert.ok(st.op, "Scale is still open");
+  const long = bbox(st).max[0]! - bbox(st).min[0]!; // (about 80: the pull is by hand, so the length is read, not assumed)
+  near(long, 80, 2.5);
+  near(st.op!.size0![0]!, long); // the lengths were measured again when the pull made its step
+  assert.equal(st.op!.value, null);
+  let e = entryOf(scene(st.session), null, st.op)!;
+  near(Number(e.fields[1]!.value), long, 0.01); // the size box: what the body is now, not the 40 it began with
+  assert.equal(e.fields[0]!.value, "1", "the factor starts again at 1 for the next step");
+  // the same length typed: nothing more than a factor of 1 (it gave 2 again before, and a 160 mm body)
+  st = reduce(st, { type: "entry", field: SCALE_ONE_SIZE_FIELD, text: "80" }, env);
+  near(valueOf(st.op!)!, 80 / long, 1e-6);
+  st = key(st, "Enter");
+  near(bbox(st).max[0]! - bbox(st).min[0]!, 80, 1e-3);
+  nearV(bbox(st).min, [0, 0, 0], 1e-3); // (the picked corner is still the point that stays still)
+});
+
+test("[in_2705] the lengths measured again after a step: a size typed before the pull is let go, a stretch along axes and a scale with no lengths are left as they are", () => {
+  const st = scaling();
+  const made = run(st.session, opCommand(scene(st.session), { ...st.op!, value: 2 })!);
+  const after = sizesAfterStep(scene(made), { ...withSizeTyped(st.op!, "80"), value: null });
+  nearV(after.size0!, [80, 40, 40]);
+  assert.equal(after.sizeTyped, undefined);
+  assert.equal(after.sizeField, undefined, "the keys type the factor again");
+  assert.equal(sizeTypedNow(after), false);
+  near(sizeAtFactor(after, 0, 1)!, 80);
+  near(factorForSize(after, 0, 80)!, 1);
+  const axes: Op = { ...st.op!, axes: [2, 1, 1], axis: 0, value: 2 };
+  assert.equal(sizesAfterStep(scene(made), axes), axes, "factors along axes are totals from the lengths as begun");
+  const { size0: _s, ...bare } = st.op!;
+  assert.equal(sizesAfterStep(scene(made), bare as Op), bare);
+});
+
+test("[in_2705] while a scale's point is picked the bar speaks of the scale, not of orienting a mover", () => {
+  let st = scaling();
+  st = clickAt(st, gizmoOf(st)!.centre);
+  assert.equal(st.moverSphere, true);
+  const bar = frameOf(st, { w: 800, h: 600 }).confirm!;
+  assert.deepEqual(bar, { kind: "scale", label: SCALE_POINT_WORDS.pickingLabel, text: SCALE_POINT_WORDS.pickingText });
+  assert.ok(!/mover|orient/i.test(`${bar.label} ${bar.text}`));
 });
