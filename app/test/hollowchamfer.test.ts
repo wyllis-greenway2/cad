@@ -15,7 +15,8 @@ test("a chamfer wider than the wall of a hollow body takes the wall away and ope
   const k = open(text).outcome.kernel as unknown as K;
   const op = k.ops.find((o) => o.id === "x_s_017")!;
   assert.equal(op.error, null);
-  assert.match(op.note ?? "", /region/, "it says it was made as a region");
+  assert.match(op.note ?? "", /flat cut across the corner/, "it says it was made as a flat cut across the corner (a chamfer has its own words, not the round's \"as a region\": `in_2689`, `precise-chamfer-false-warning`)");
+  assert.doesNotMatch(op.note ?? "", /smooth round/, "and it is not called a round");
   // the wedge is 1.7 x 1.7 / 2 x 12.1 = 17.48 mm3 of the block; 2.72 of it was cavity already: what the cut took is 14.76
   assert.ok(Math.abs(k.volume - (275.0999714600923 - 14.76)) < 0.05, `the volume is the block's less what the cut took: ${k.volume}`);
   // the mesh closes: every edge is shared by two triangles

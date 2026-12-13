@@ -1,8 +1,9 @@
 // The settings page's logic (`dec_settings_page`, `in_661`): which actions have keys and what they are called, turning a key press into the text of a binding ("mod+shift+z") and back into words,
-// changing a binding without two actions sharing one, and keeping the person's own bindings. Pure: no DOM.
+// changing a binding without two actions sharing one (but a Game mode action and one other may: the first acts only in game mode, the second only outside it, `in_2702`), and keeping the person's own bindings. Pure: no DOM.
 import type { Mods } from "../shared/input.ts";
 import type { AutoKind } from "../shared/settings.ts";
 import type { Preset } from "./presets.ts";
+import { isFlyAction } from "./keymap.ts";
 
 export type Keys = Record<string, string[]>;
 /** Every action the keyboard can start (the ones `input/keys.ts` knows), in the order the page lists them, with its name there. Those with no key at first are for the person to give one. */
@@ -11,10 +12,10 @@ export const KEY_ACTIONS: { id: string; label: string; group: string }[] = [
   { id: "copy", label: "Copy", group: "Edit" }, { id: "paste", label: "Paste", group: "Edit" }, { id: "duplicate", label: "Duplicate (copy and paste)", group: "Edit" }, { id: "selectAll", label: "Select all bodies", group: "Edit" }, { id: "group", label: "Group", group: "Edit" }, { id: "ungroup", label: "Ungroup", group: "Edit" },
   { id: "cancel", label: "Cancel / close", group: "Edit" },
   { id: "save", label: "Export", group: "File" }, { id: "open", label: "Import", group: "File" }, // (Save and Open are Export and Import, `in_1083`: the keys stay)
-  { id: "toolRect", label: "Rectangle", group: "Sketch" }, { id: "toolCircle", label: "Circle", group: "Sketch" }, { id: "toolLine", label: "Line", group: "Sketch" }, { id: "snapToggle", label: "Snapping on / off", group: "Sketch" }, { id: "dimension", label: "Dimension", group: "Sketch" },
+  { id: "toolRect", label: "Rectangle", group: "Sketch" }, { id: "toolCircle", label: "Circle", group: "Sketch" }, { id: "toolLine", label: "Line", group: "Sketch" }, { id: "snapToggle", label: "Snapping on / off", group: "Sketch" }, { id: "dimension", label: "Dimension", group: "Sketch" }, // (Dimension is D, `in_2702`)
   { id: "extrude", label: "Push pull", group: "Shape" }, { id: "edge", label: "Fillet chamfer", group: "Shape" }, { id: "move", label: "Move", group: "Shape" }, { id: "rotate", label: "Rotate", group: "Shape" }, { id: "scale", label: "Scale", group: "Shape" }, { id: "align", label: "Align", group: "Shape" }, // (Align has no usual key yet: "a key for Align" is not decided, `dec_body_alignment`)
   { id: "ring", label: "Open the ring menu", group: "View" }, { id: "home", label: "Home view", group: "View" }, { id: "fitAll", label: "Zoom to fit", group: "View" }, { id: "lookX", label: "Look along X", group: "View" }, { id: "lookY", label: "Look along Y", group: "View" }, { id: "lookZ", label: "Look along Z", group: "View" }, { id: "lookN", label: "Look at the selection", group: "View" },
-  // (the keys that move the view while game mode is on: set here as the others are, `dec_game_mode_hold_space`, `in_2698`; outside game mode they do nothing)
+  // (the keys that move the view while game mode is on: set here as the others are, `dec_game_mode_hold_space`, `in_2698`; outside game mode they do nothing, so a key here may be another group's action's too, `in_2702`: D)
   { id: "flyForward", label: "Fly forward", group: "Game mode" }, { id: "flyBack", label: "Fly back", group: "Game mode" }, { id: "flyLeft", label: "Fly left", group: "Game mode" }, { id: "flyRight", label: "Fly right", group: "Game mode" },
 ];
 export const KEY_GROUPS = [...new Set(KEY_ACTIONS.map((a) => a.group))];
@@ -24,7 +25,7 @@ const RESERVED = /^([0-9.\-]|Tab|Enter|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Sh
 /** The binding a key press makes ("mod+shift+z": mod is Ctrl or Cmd), or why it cannot be one. */
 export function chordOf(key: string, mods: Mods): { ok: true; spec: string } | { ok: false; why: string } {
   if (RESERVED.test(key)) return { ok: false, why: /^[0-9.\-]$/.test(key) ? "numbers are typed into the bubbles" : /^(Shift|Control|Alt|Meta)$/.test(key) ? "press a key with it" : "that key is kept for typing and moving the view" };
-  const k = key.toLowerCase(); // (W A S D are keys like the others now: one set on another action is taken from the flying it had, which the page says, `dec_game_mode_hold_space`)
+  const k = key.toLowerCase(); // (W A S D are keys like the others: one set on another action stays the flying's too, each in its own time, `dec_game_mode_hold_space`, `in_2702`)
   return { ok: true, spec: `${mods.ctrl ? "mod+" : ""}${mods.shift ? "shift+" : ""}${mods.alt ? "alt+" : ""}${k}` };
 }
 const NAMES: Record<string, string> = { escape: "Esc", delete: "Delete", backspace: "Backspace", " ": "Space", mod: "Ctrl" };
@@ -32,10 +33,15 @@ const NAMES: Record<string, string> = { escape: "Esc", delete: "Delete", backspa
 export const specText = (spec: string): string => spec.split("+").map((p) => NAMES[p] ?? (p.length === 1 ? p.toUpperCase() : p[0]!.toUpperCase() + p.slice(1))).join("+");
 const norm = (spec: string): string => { const p = spec.toLowerCase().split("+"); const key = p[p.length - 1]!; return `${p.includes("mod") ? "mod+" : ""}${p.includes("shift") ? "shift+" : ""}${p.includes("alt") ? "alt+" : ""}${key}`; };
 
-/** Which action already has this binding (other than `except`), or null. */
-export const takenBy = (keys: Keys, spec: string, except: string): string | null => Object.entries(keys).find(([a, l]) => a !== except && l.some((s) => norm(s) === norm(spec)))?.[0] ?? null;
+/**
+ * Which action already has this binding and would lose it to `except`, or null. The Game mode actions are a side of their own (`in_2702`, `keymap.ts`): a key may be one of them and one other action's, so only
+ * an action on `except`'s own side is asked (a flying key set on Dimension takes nothing from the flying, and a tool's key set on a flying takes nothing from the tool).
+ */
+export const takenBy = (keys: Keys, spec: string, except: string): string | null => Object.entries(keys).find(([a, l]) => a !== except && isFlyAction(a) === isFlyAction(except) && l.some((s) => norm(s) === norm(spec)))?.[0] ?? null;
+/** The action on the other side that has this binding too (a Game mode action for any other, any other for a Game mode action), or null: nothing is taken from it, the page only says that the key is both. */
+export const sharedWith = (keys: Keys, spec: string, action: string): string | null => Object.entries(keys).find(([a, l]) => isFlyAction(a) !== isFlyAction(action) && l.some((s) => norm(s) === norm(spec)))?.[0] ?? null;
 
-/** Give `action` a binding in place of the one it has at `index` (or as one more when `index` is past the end). A binding another action has is taken from it (the page says so). */
+/** Give `action` a binding in place of the one it has at `index` (or as one more when `index` is past the end). A binding another action of its side has is taken from it (the page says so). */
 export function rebind(keys: Keys, action: string, index: number, spec: string): { keys: Keys; tookFrom: string | null } {
   const tookFrom = takenBy(keys, spec, action);
   const out: Keys = Object.fromEntries(Object.entries(keys).map(([a, l]) => [a, a === tookFrom ? l.filter((s) => norm(s) !== norm(spec)) : [...l]]));
@@ -49,13 +55,36 @@ export const unbind = (keys: Keys, action: string, index: number): Keys => ({ ..
 
 /** What is kept: only the bindings that differ from the usual ones, so a key the app gives later is not hidden by an old copy. */
 export const keysToText = (keys: Keys, usual: Keys): string => JSON.stringify(Object.fromEntries(Object.entries(keys).filter(([a, l]) => JSON.stringify(l) !== JSON.stringify(usual[a] ?? []))));
-/** The usual bindings with the kept ones on top (anything unreadable is ignored). */
+/**
+ * The usual bindings with the kept ones on top (anything unreadable is ignored). A key the app gives later (D for Dimension, `in_2702`) may be one the person had already set on another action of the same
+ * side: the person's own stays and the usual one is left out, so that within a side a key is still one action's only (`dec_game_mode_hold_space`, point 8) and no row shows a key that does nothing.
+ */
 export function keysFromText(text: string | null, usual: Keys): Keys {
   const out: Keys = Object.fromEntries(Object.entries(usual).map(([a, l]) => [a, [...l]]));
+  const own: string[] = [];
   try {
     const kept = JSON.parse(text ?? "{}") as Record<string, unknown>;
-    for (const [a, l] of Object.entries(kept)) if (KEY_ACTIONS.some((x) => x.id === a) && Array.isArray(l) && l.every((s) => typeof s === "string")) out[a] = l as string[];
+    for (const [a, l] of Object.entries(kept)) if (KEY_ACTIONS.some((x) => x.id === a) && Array.isArray(l) && l.every((s) => typeof s === "string")) { out[a] = l as string[]; own.push(a); }
   } catch { /* not readable: the usual */ }
+  if (own.length === 0) return out;
+  const seen = { fly: new Set<string>(), other: new Set<string>() }; // (the person's own actions are asked first, so theirs is the one that stays)
+  for (const a of [...own, ...Object.keys(out).filter((x) => !own.includes(x))]) {
+    const side = isFlyAction(a) ? seen.fly : seen.other;
+    out[a] = (out[a] ?? []).filter((s) => { const n = norm(s); if (side.has(n)) return false; side.add(n); return true; });
+  }
+  return out;
+}
+/**
+ * Bindings kept from before a key could be a Game mode action's and another's (`in_2702`), mended once (`main.ts`, which keeps that it was done): setting a flying key on another action took it from the
+ * flying then, so a person who gave D to Dimension (as the presets' words told them to) has "Fly right" kept with no key. A flying left with no key at all, whose usual key an action of the other side
+ * has, is given that key back: both have it now, each in its own time. A flying the person gave another key is left as they set it.
+ */
+export function flyingGivenBack(keys: Keys, usual: Keys): Keys {
+  const out: Keys = Object.fromEntries(Object.entries(keys).map(([a, l]) => [a, [...l]]));
+  for (const [a, l] of Object.entries(out)) {
+    if (!isFlyAction(a) || l.length > 0) continue;
+    out[a] = (usual[a] ?? []).filter((s) => sharedWith(out, s, a) !== null && takenBy(out, s, a) === null);
+  }
   return out;
 }
 
@@ -95,20 +124,18 @@ export function autoFromText(text: string | null): Auto {
   return all(false);
 }
 
-/** The actions whose keys fly the view in game mode: a preset never takes one of their keys (`dec_first_setup_presets`; they are W A S D unless the person set others, `dec_game_mode_hold_space`). */
-const FLY_ACTIONS = ["flyForward", "flyBack", "flyLeft", "flyRight"];
 /**
  * The keys a preset starts from (`dec_first_setup_presets`, `in_2693`, `in_2694`): the usual ones with the preset's added, one at a time, as if each were set by hand on the page (a key another action
- * has moves to the preset's action). A line of the table is left out when its action is not one of the Keyboard list, or when its key is Space or a key that flies the view in game mode.
+ * has moves to the preset's action). A line of the table is left out when its action is not one of the Keyboard list, or when its key is Space. A key that flies the view in game mode can be given
+ * (`in_2702`): the flying keeps it, and the preset's action has it while game mode is off.
  */
 export function presetKeys(usual: Keys, preset: Pick<Preset, "keys">): Keys {
   let keys: Keys = Object.fromEntries(Object.entries(usual).map(([a, l]) => [a, [...l]]));
   for (const [action, specs] of Object.entries(preset.keys)) {
     if (!KEY_ACTIONS.some((x) => x.id === action)) continue;
     for (const spec of specs) {
-      const owner = takenBy(keys, spec, action);
       const key = spec.toLowerCase().split("+").pop();
-      if (key === " " || key === "space" || (owner !== null && FLY_ACTIONS.includes(owner))) continue;
+      if (key === " " || key === "space") continue;
       keys = rebind(keys, action, (keys[action] ?? []).length, spec).keys;
     }
   }

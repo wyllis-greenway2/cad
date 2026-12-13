@@ -11,6 +11,7 @@ import { drawSquaredRectangle, drawCircle } from "../src/operation/build.ts";
 import { nextId } from "../src/operation/scene.ts";
 import { exportFile } from "../src/interaction/exportfile.ts";
 import { exportDialog } from "../src/interaction/transfer.ts";
+import { bodyLabel } from "../src/interaction/panels.ts";
 
 await kernel.init();
 setOC((await loadOC()) as never);
@@ -28,6 +29,10 @@ const twoBodies = (): Session => {
   return run(run(s, c.command), { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: [c.circle], params: { depth: 30 } } });
 };
 const ids = (s: Session) => Object.values(scene(s).parts).flatMap((p) => (p.kind === "body" && p.id ? [p.id] : []));
+/** Each body's internal id and what the Bodies list calls it ("Body 1", "Body 2", or the name the owner gave): a STEP product carries the second, not the first (`in_2689`, `in_2702`). */
+const called = (s: Session) => Object.values(scene(s).parts).flatMap((p) => (p.kind === "body" && p.id ? [{ id: p.id, name: bodyLabel(scene(s), p.ref) }] : []));
+const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const product = (name: string) => new RegExp(`PRODUCT\\('${esc(name)}'`);
 
 test("STEP: a part carries no colour (it was red in other programs), and its schema is the one asked for", async () => {
   const r = await exportFile(block(), kernel, "step");
@@ -44,23 +49,34 @@ test("STEP: a part carries no colour (it was red in other programs), and its sch
   assert.match(text(ap242.bytes), /FILE_SCHEMA\(\(\s*'AP242/);
 });
 
-test("STEP of two bodies: a product for each, named for its body, in the schema asked; read back it is two solids of the right volume", async () => {
+test("STEP of two bodies: a product for each, named for its body as the Bodies list names it (not its internal id), in the schema asked; read back it is two solids of the right volume (`in_2689`, `in_2702`)", async () => {
   const s = twoBodies();
   const r = await exportFile(s, kernel, "step");
   assert.ok(r.ok, r.ok ? "" : r.error);
   const t = text(r.bytes);
-  for (const id of ids(s)) assert.match(t, new RegExp(`PRODUCT\\('${id}'`), `a product named ${id}`);
+  const bodies = called(s);
+  assert.equal(bodies.length, 2);
+  assert.deepEqual(bodies.map((b) => b.name).sort(), ["Body 1", "Body 2"]); // (neither was given a name: the list numbers them)
+  for (const b of bodies) {
+    assert.match(t, product(b.name), `a product named ${b.name}`);
+    assert.doesNotMatch(t, product(b.id), `no product named by the internal id ${b.id}`);
+  }
   const shape = await importSTEP(new Blob([r.bytes as BlobPart]));
   const vol = measureVolume(shape as never);
   assert.ok(Math.abs(vol - (40 * 20 * 20 + Math.PI * 100 * 30)) / vol < 0.001, `${vol}`);
 });
 
-test("STEP of one chosen body is that body, named; the dialog offers the schema for STEP only", async () => {
+test("STEP of one chosen body is that body, named as the Bodies list names it; the dialog offers the schema for STEP only (`in_2689`, `in_2702`)", async () => {
   const s = twoBodies();
   const only = ids(s)[0]!;
   const r = await exportFile(s, kernel, "step", [only]);
   assert.ok(r.ok);
-  assert.match(text(r.bytes), new RegExp(`PRODUCT\\('${only}'`));
+  const mine = called(s).find((b) => b.id === only)!;
+  const other = called(s).find((b) => b.id !== only)!;
+  const t = text(r.bytes);
+  assert.match(t, product(mine.name), `a product named ${mine.name}`);
+  assert.doesNotMatch(t, product(mine.id), `no product named by the internal id ${mine.id}`);
+  assert.doesNotMatch(t, product(other.name), `the body not chosen (${other.name}) is not in the file`);
   assert.ok(exportDialog(s, { format: "step" }).fields.some((f) => f.id === "schema"));
   assert.ok(!exportDialog(s, { format: "stl" }).fields.some((f) => f.id === "schema"));
 });

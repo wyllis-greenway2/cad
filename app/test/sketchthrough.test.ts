@@ -38,7 +38,7 @@ test("a circle drawn on the open sketch's plane behind a block is picked before 
   }
 });
 
-test("the Normal to sketch button turns the view square to the sketch plane once, and leaves it free after (`in_2147`)", () => {
+test("Normal to (the sketch bar's button and the View ring's entry, one action) turns the view square to the sketch plane once, and leaves it free after (`in_2147`, `in_2183`)", () => {
   let s = createSession(kernel);
   const r = drawRectangle(scene(s), XY, [5, 0, 0], [25, 20, 0], [1, 0, 0], [0, 1, 0]);
   s = run(s, r.command);
@@ -49,10 +49,19 @@ test("the Normal to sketch button turns the view square to the sketch plane once
   assert.ok(st.sketchOn, "a sketch is open");
   const turned = reduce(st, { type: "orbit", x: 400, y: 300, dx: 120, dy: 60 }, env);
   const free = advance({ ...turned, anim: null }, 1e6);
-  const back = reduce(free, { type: "normalToSketch" }, env);
+  assert.equal(free.cam.straight, false, "the view was turned away by hand");
+  const back = reduce(free, { type: "runAction", id: "normalTo" }, env);
   assert.ok(back.anim, "the view turns to the plane");
-  assert.equal(back.keepNormal, free.keepNormal, "and the lock is as it was");
-  assert.equal(reduce(createState(s), { type: "normalToSketch" }, env).anim, null, "with no sketch open it does nothing");
+  assert.ok(back.sketchOn, "the sketch stays open");
+  const square = advance({ ...back, anim: { ...back.anim!, t0: -1e6 } }, 1e6);
+  assert.equal(square.cam.straight, true, "square to the sketch plane");
+  // (the lock-to-view option is gone, `in_2183`: after the turn the view is turned by hand as before)
+  const again = advance({ ...reduce(square, { type: "orbit", x: 400, y: 300, dx: 120, dy: 60 }, env), anim: null }, 1e6);
+  assert.notEqual(JSON.stringify(again.cam), JSON.stringify(square.cam), "and it is free after: a drag turns it away again");
+  const fresh = createState(s);
+  const none = reduce({ ...fresh, session: { ...fresh.session, click: { ...fresh.session.click, selection: [] } } }, { type: "runAction", id: "normalTo" }, env);
+  assert.equal(none.anim, null, "with no sketch open and nothing selected it does not turn");
+  assert.match(none.session.message ?? "", /select a plane or a face first/, "it says what to select");
 });
 
 test("[in_2151] the bar names a chosen sketch and offers Edit sketch, also while another is open; a new sketch on a plane that has one offers the old one", () => {

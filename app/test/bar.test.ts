@@ -1,4 +1,5 @@
 // The helpful bar (`in_1160`): the icons of what is selected stand in one row with the suggested constraints, icons to the left; the icon of a body's constraints is only there once the body has been double clicked.
+// A cross section plane has no icons in it since `in_2179`.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { worldRef } from "../src/shared/ref.ts";
@@ -50,12 +51,12 @@ test("a double click on a body is remembered and the constraints of the body can
   assert.equal(st.consFor, null, "not selected any more: the icon goes");
 });
 
-test("a plane that is selected has its four icons in the bar, and not the ones of a body", () => {
-  let st = reduce(box(), { type: "runAction", id: "view:section" }, env);
+test("a plane that is selected has no icons of its own in the bar: its mode, eye, move and delete icons are gone (`in_2179`), and it has none of a body's either", () => {
+  const st = reduce(box(), { type: "runAction", id: "view:section" }, env);
   const ref = Object.values(scene(st.session).parts).find((p) => p.kind === "plane" && !!p.section)!.ref;
-  assert.deepEqual(ids(st), [`sheet:mode:${ref}`, `sheet:visible:${ref}`, "sheet:move", `sheet:delete:${ref}`]);
-  st = reduce(st, { type: "runAction", id: "sheet:move" }, env);
-  assert.equal(frame(st).bar!.icons[2]!.icon, "rotate");
+  assert.deepEqual(st.session.click.selection, [ref], "the plane the menu made is what is selected");
+  assert.deepEqual(ids(st), [], "it is moved by the ordinary orb, deleted as any part is, and switched between cutting and not by the bottom bar's button (`section:cut`)");
+  assert.ok(!(frame(st).bar?.icons ?? []).some((i) => i.id.startsWith("sheet:")));
 });
 
 test("a face that is selected has no lock in the bar (`in_2016`); the constraints of a body or a face that are shown go back off when it is no longer selected (`in_1177`)", () => {

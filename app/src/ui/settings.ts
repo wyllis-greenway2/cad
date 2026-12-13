@@ -1,6 +1,6 @@
 // The settings page (`dec_settings_page`, `in_661`): a page over the whole window, opened from the ⋯ list. Numbers (inch or mm), the view, the mouse and trackpad, and the keyboard with every key binding
 // shown and the person able to set their own. It shows what `read()` says and reports each change through `change`; it keeps nothing of its own.
-import { KEY_ACTIONS, KEY_GROUPS, AUTO_KINDS, chordOf, specText, rebind, unbind } from "../interaction/preferences.ts";
+import { KEY_ACTIONS, KEY_GROUPS, AUTO_KINDS, chordOf, specText, rebind, unbind, sharedWith } from "../interaction/preferences.ts";
 import type { Keys, Auto } from "../interaction/preferences.ts";
 import type { NumberSystem } from "../shared/units.ts";
 import { PRESETS, type PresetId } from "../interaction/presets.ts";
@@ -69,7 +69,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     body.append(section("Start from a preset",
       el("div", "font-size:12px;color:#777;margin:0 0 6px", "Which CAD program do you know? A preset sets the settings below close to that program: which constraints are made automatically, the detailed display, the middle button, the wheel, and the keys. It is not the same as that program, and each setting can be changed afterwards. It replaces what you chose for those settings, your own keys included."),
       choice("Start with settings close to", PRESETS.map((x) => ({ v: x.id, t: x.label })), presetTaken ?? "", (v) => { change({ what: "preset", value: v as PresetId }); presetTaken = v as PresetId; capturing = null; note = ""; draw(); }, "None or another: the app's own settings, with no constraint made automatically and the simple display."),
-      ...(taken ? [el("div", "padding:8px 10px;margin:6px 0;border-radius:8px;background:#eef7f6;color:#1d4e4b", taken.id === "none" ? "Those settings are the app's own again." : `Those settings are now close to ${taken.label}.${taken.notSet.length ? " Not set, because the app has no setting for it:" : ""}`), ...taken.notSet.map((t) => el("div", "font-size:12px;color:#555;padding:2px 10px", `• ${t}`))] : []),
+      ...(taken ? [el("div", "padding:8px 10px;margin:6px 0;border-radius:8px;background:#eef7f6;color:#1d4e4b", taken.id === "none" ? "Those settings are the app's own again." : `Those settings are now close to ${taken.label}.${taken.notSet.length ? " Not set, or different here:" : ""}`), ...taken.notSet.map((t) => el("div", "font-size:12px;color:#555;padding:2px 10px", `• ${t}`))] : []),
     ));
     body.append(section("Numbers", choice("Number system", [{ v: "mm", t: "Millimetres" }, { v: "in", t: "Inches" }], p.units, (v) => { change({ what: "units", value: v as NumberSystem }); draw(); }, "What lengths are shown and typed in. The model itself is kept exactly, whichever you use.")));
     body.append(section("View", choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlines ? "on" : "off", (v) => { change({ what: "outlines", value: v === "on" }); draw(); }, "The dark lines along a body's edges. Hidden, a body is drawn by its shading alone."),
@@ -88,16 +88,16 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
       choice("Scrolling", [{ v: "auto", t: "Automatic" }, { v: "pan", t: "Pans" }, { v: "zoom", t: "Zooms" }], p.scrollMode, (v) => { change({ what: "scrollMode", value: v as Prefs["scrollMode"] }); draw(); }, "Automatic: a trackpad's two-finger scroll pans and a wheel zooms. A pinch always zooms."),
       choice("Trackpad pan speed", PAN.map((x) => ({ v: String(x.v), t: x.t })), String(PAN.reduce((a, x) => (Math.abs(x.v - p.panScale) < Math.abs(a.v - p.panScale) ? x : a)).v), (v) => { change({ what: "panScale", value: Number(v) }); draw(); }, "How much of a two-finger scroll the view moves by. Follows the fingers: the view moves as far as they do."),
       // the habits of other CAD programs (`in_2691` question 26, `in_2689`, `sw-view-habits-do-nothing-or-something-else`)
-      choice("Middle button drag", [{ v: "pan", t: "Pans" }, { v: "orbit", t: "Rotates" }], p.middleButton, (v) => { change({ what: "middleButton", value: v as Prefs["middleButton"] }); draw(); }, "Rotates: as in SolidWorks and Fusion; Ctrl or Shift with the middle button then pans. Clicking the middle button twice zooms to fit either way."),
+      choice("Middle button drag", [{ v: "pan", t: "Pans" }, { v: "orbit", t: "Rotates" }], p.middleButton, (v) => { change({ what: "middleButton", value: v as Prefs["middleButton"] }); draw(); }, "Rotates: as in SolidWorks; Ctrl or Shift with the middle button then pans. Clicking the middle button twice zooms to fit either way."),
       choice("Wheel forward", [{ v: "in", t: "Zooms in" }, { v: "out", t: "Zooms out" }], p.wheelReversed ? "out" : "in", (v) => { change({ what: "wheelReversed", value: v === "out" }); draw(); }, "Zooms out: as in SolidWorks."),
     ));
     const keys = el("div", "");
     keys.setAttribute("data-keys", "");
-    const k = section("Keyboard", el("div", "font-size:12px;color:#777;margin:0 0 6px", "Click a key to change it, × to take it away, or add one. Ctrl also means Cmd. A key that another action has moves to the one you set it on."));
+    const k = section("Keyboard", el("div", "font-size:12px;color:#777;margin:0 0 6px", "Click a key to change it, × to take it away, or add one. Ctrl also means Cmd. A key that another action has moves to the one you set it on. A Game mode key can be another action's key as well: it flies only while game mode is on, and is the other action's while it is off (D is Fly right and Dimension)."));
     // game mode by Space, held or switched (`dec_game_mode_hold_space` point 4, `in_2696`, `in_2698`)
     k.append(choice("Space (game mode)", [{ v: "hold", t: "Hold" }, { v: "toggle", t: "Toggle" }], p.spaceFly, (v) => { change({ what: "spaceFly", value: v as Prefs["spaceFly"] }); draw(); }, "Hold: the view flies while Space is held down; let it go and the pointer, the buttons and the letter keys are as usual again. Toggle: Space switches flying on, and Space again switches it off. While flying, the Game mode keys below move the view, and the mouse or the arrow keys look around."));
     if (note) k.append(el("div", "padding:8px 10px;margin:6px 0;border-radius:8px;background:#fff4e5;color:#7a4b00", note));
-    for (const g of KEY_GROUPS) { k.append(el("div", "font-size:12px;font-weight:600;color:#555;margin:12px 0 2px", g)); for (const a of KEY_ACTIONS.filter((x) => x.group === g)) k.append(keyRow(a, p.keys)); }
+    for (const g of KEY_GROUPS) { k.append(el("div", "font-size:12px;font-weight:600;color:#555;margin:12px 0 2px", g)); if (g === "Game mode") k.append(el("div", "font-size:12px;color:#777;margin:0 0 4px", "These act only while game mode is on. A key here can also be the key of one action above, which has it while game mode is off.")); /* (`in_2702`) */ for (const a of KEY_ACTIONS.filter((x) => x.group === g)) k.append(keyRow(a, p.keys)); }
     k.append(el("div", "height:10px"), textButton("Put every key back", { click: () => { change({ what: "keys", value: Object.fromEntries(Object.entries(p.usualKeys).map(([a, l]) => [a, [...l]])) }); capturing = null; note = ""; draw(); } }));
     keys.append(k);
     body.append(keys);
@@ -118,7 +118,11 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
       const keys = read().keys;
       const { keys: next, tookFrom } = rebind(keys, capturing.action, capturing.index, c.spec);
       change({ what: "keys", value: next });
-      note = tookFrom ? `${specText(c.spec)} was ${KEY_ACTIONS.find((a) => a.id === tookFrom)?.label ?? tookFrom}'s: it is now ${KEY_ACTIONS.find((a) => a.id === capturing!.action)?.label}'s.` : "";
+      // a key taken from an action of the same side is said; a key that is now a Game mode action's and another action's takes from neither (`in_2702`), and the page says only when each has it
+      const label = (id: string): string => KEY_ACTIONS.find((a) => a.id === id)?.label ?? id;
+      const both = sharedWith(next, c.spec, capturing.action);
+      note = tookFrom ? `${specText(c.spec)} was ${label(tookFrom)}'s: it is now ${label(capturing.action)}'s.` : "";
+      if (both) { const flies = KEY_ACTIONS.find((a) => a.id === both)?.group === "Game mode" ? both : capturing.action, other = flies === both ? capturing.action : both; note += `${note ? " " : ""}${specText(c.spec)} is ${label(flies)} while game mode is on and ${label(other)} while it is off.`; }
       capturing = null; draw();
       return;
     }

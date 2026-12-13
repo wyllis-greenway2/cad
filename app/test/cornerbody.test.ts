@@ -41,18 +41,24 @@ test("a corner of one of two bodies names its body; scale still works on that bo
   assert.equal(second.bbox.max[2], 15);
 });
 
-test("an edge, a face and a turn of a face shape the body they are in", () => {
+// (brought up to date without being run, `in_2702` point 7: Move on one flat face shaped the body before `in_2691` question 16 a)
+test("Move with one flat face of a body selected moves that whole body, the other stays; a turn of the face still shapes the body it is in (`in_2691` question 16 a)", () => {
   const s = two();
-  const edge = part(s, (p) => p.kind === "line" && p.origin === "body" && p.of === "b/x_s_101/o" && false);
-  void edge;
   const top = part(s, (p) => p.kind === "plane" && p.origin === "body" && p.of === "b/x_s_101/o");
   const st = startOp(scene(s), [top.ref as never], "move");
-  assert.ok(st.ok && st.op.target === "part");
+  assert.ok(st.ok && st.op.target === "body", "Move on one face is a move of the body");
+  if (!st.ok) return;
+  assert.deepEqual(st.op.parts, ["b/x_s_101/o"], "the body the face is in, not the other");
   const rot = startOp(scene(s), [top.ref as never], "rotate");
-  assert.ok(rot.ok && rot.op.target === "part");
-  const s2 = runOp(s, { ...(st.ok ? st.op : (null as never)), axis: 0, value: 4 })!.session;
-  assert.equal(scene(s2).steps.at(-1)!.type, "reshape");
-  assert.equal(Math.round(bodyOf(s2, "b/x_s_100/o").volume), 1000);
+  assert.ok(rot.ok && rot.op.target === "part", "a turn of the face shapes the body");
+  const s2 = runOp(s, { ...st.op, axis: 0, value: 4 })!.session;
+  assert.ok(!s2.message, String(s2.message));
+  assert.equal(scene(s2).steps.at(-1)!.type, "move", "a move step, not a reshape");
+  const first = bodyOf(s2, "b/x_s_100/o"), second = bodyOf(s2, "b/x_s_101/o");
+  assert.equal(Math.round(first.volume), 1000);
+  assert.deepEqual([first.bbox.min[0], first.bbox.max[0]].map((v) => Math.round(v! * 1e6) / 1e6 + 0), [0, 10], "the first body did not move");
+  assert.equal(Math.round(second.volume), 1000, "the second is the size it was: its face was not slid");
+  assert.deepEqual([second.bbox.min[0], second.bbox.max[0]].map((v) => Math.round(v! * 1e6) / 1e6 + 0), [34, 44], "all of it went 4 along X");
 });
 
 test("while a size is dragged (a rough mesh), a body that did not change keeps its fine mesh", () => {

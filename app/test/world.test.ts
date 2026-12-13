@@ -195,8 +195,10 @@ test("the frame says what to draw: the cursor, the body, the selection; the smal
 });
 
 test("the ⋯ list always has every row, dimmed when one cannot be used, and ends with the settings page (`in_661`)", () => {
-  assert.deepEqual(appRows().map((r) => r.id), ["import", "export", "projects", "fabricate", "learn", "settings", "build"]); // (Projects: the list of projects kept, `dec_save_on_every_edit`; no Save, Open, Restore session or Share state: Import and Export take every file in and out, `in_1083`; the laser is under Fabricate)
+  assert.deepEqual(appRows().map((r) => r.id), ["import", "export", "projects", "fabricate", "learn", "shortcuts", "settings", "build"]); // (Shortcuts: the list of keys has a row of its own, after the tutorial, `in_2691` question 26 d) (Projects: the list of projects kept, `dec_save_on_every_edit`; no Save, Open, Restore session or Share state: Import and Export take every file in and out, `in_1083`; the laser is under Fabricate)
   assert.deepEqual(settingsRows().map((r) => r.id), ["parameters", "settingspage", "clearAnswers"], "Clear cache is in the Settings list (`in_2147`)");
+  const keysRow = appRows().find((r) => r.id === "shortcuts")!;
+  assert.ok(keysRow.label === "Shortcuts" && keysRow.enabled, "the row of the keys can always be pressed (`in_2691` question 26 d)");
   assert.deepEqual(appRows().filter((r) => !r.enabled).map((r) => r.id), ["build"], "dimmed, not left out");
   assert.ok(appRows().filter((r) => !r.enabled).every((r) => r.why), "each dimmed row says why when it is pressed");
   assert.ok(isScrollMode("zoom") && !isScrollMode("x") && !isScrollMode(null));

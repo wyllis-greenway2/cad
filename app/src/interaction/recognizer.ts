@@ -10,7 +10,7 @@ import { createScroll } from "./input/scroll.ts";
 import { createMouse } from "./input/mouse.ts";
 import { createTouch } from "./input/touch.ts";
 import { keyIntents } from "./input/keys.ts";
-import { keyAction } from "./keymap.ts";
+import { keyAction, flyAction } from "./keymap.ts";
 
 /** The keys that move the view in game mode (`settings.input.keys`, set in Settings like the others, `in_2698`): how much each goes forward and to the right. */
 const FLY: Record<string, readonly [number, number]> = { flyForward: [1, 0], flyBack: [-1, 0], flyLeft: [0, -1], flyRight: [0, 1] };
@@ -28,6 +28,10 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
   // that lost focus and a lost hold on the pointer end it). No letter begins it. While it is on the flying keys move the view, and the pointer, with no key needed and no button down, turns the view about the eye; the arrow keys turn it too.
   // All are smoothed over the ticks (the keys ease up to speed and down again, the pointer's movement is let out over a few ticks), so none is chunky.
   const fly = new Map<string, string>(); // (the flying keys that are down: the key, and which way it flies)
+  // A key that was flying when game mode ended and is still down (`in_2702`: a flying key may be another action's key outside game mode, D is Dimension): the keyboard goes on repeating it, and those repeats must not
+  // begin that other action (Space let go a moment before D would open the Dimension tool). It is spent until it is let go; a press that comes later than a repeat would (the key's release was never seen: the
+  // window lost focus) is a new press. The key, and when it was last seen down.
+  const spent = new Map<string, number>();
   // the arrow keys that are down (`in_2697`, `in_2698`): read as held keys at each tick and eased as the flying keys are, in game mode (the eye looks round) and outside it (the view goes round what it looks at, `in_2672`)
   const arrows = new Set<string>();
   const turn = { h: 0, v: 0 };
@@ -48,6 +52,9 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
   function feed(e: RawInput): Intent[] {
     switch (e.kind) {
       case "key":
+        // (a flying key still held when game mode ended: its repeats are nothing, neither a letter typed nor the action the key has outside game mode, until it is let go)
+        if (!e.down) spent.delete(e.key.toLowerCase());
+        else if (!game && spent.has(e.key.toLowerCase())) { const k = e.key.toLowerCase(); if (e.t - spent.get(k)! <= I.keyRepeatGapMs) { spent.set(k, e.t); return []; } spent.delete(k); }
         if (e.down && !game && !e.mods.ctrl && !e.mods.alt && /^[A-Za-z_=]$/.test(e.key) && opts.formula?.()) return [{ type: "typed", key: e.key, shift: e.mods.shift }]; // (a parameter's name for the number of a step, `history-parameters-cannot-drive-steps`)
         if (e.down && !game && !e.mods.ctrl && !e.mods.alt && /^[A-Za-z"]$/.test(e.key) && opts.typing?.()) return [{ type: "typed", key: e.key, shift: e.mods.shift }]; // (`1e1` and `10mm` typed for a size fired E, M and C: the figure was dropped and another extruded, `in_2689`, `precise-hotkeys-fire-inside-typed-number`)
         if (e.key === "Alt") { freed = e.down && game; return []; }
@@ -61,13 +68,16 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
           }
         }
         // no letter begins game mode (`in_2696`, `in_2698`; it was `in_469`, `in_2639`): the flying keys move the view only while it is on. Shift held with one (a selection being added to) does not stop it flying, unless Shift with that key is another action's
+        // A flying key may be another action's key too (`in_2702`): in game mode it flies and is nothing else, outside it the flying is not asked and the key is the other action's (`keyAction` never answers a flying).
         if (game && !e.down && fly.delete(e.key.toLowerCase())) return [];
-        if (game && e.down) { const a = keyAction(e.key, e.mods, I.keys) ?? keyAction(e.key, { ...e.mods, shift: false }, I.keys); if (a && a in FLY) { fly.set(e.key.toLowerCase(), a); return []; } }
+        if (game && e.down) { const a = flyAction(e.key, e.mods, I.keys) ?? (keyAction(e.key, e.mods, I.keys) === null ? flyAction(e.key, { ...e.mods, shift: false }, I.keys) : null); if (a) { fly.set(e.key.toLowerCase(), a); return []; } }
         if (game && e.down && e.key === "Escape") return []; // (the key ends game mode, which the platform says next, and does nothing more)
         return e.down ? keyIntents(e, I) : [];
       case "game": // (`dec_game_mode_hold_space`: Space held or let go, Space pressed, the View menu, Esc, a window that lost focus, a lost hold on the pointer)
         if (e.on === game) return [];
         if (!moving()) flyAt = e.t;
+        spent.clear();
+        if (!e.on) for (const k of fly.keys()) spent.set(k, e.t); // (the flying keys still down: their repeats are not presses of what they are outside game mode)
         game = e.on; freed = false; gameDragged = false; fly.clear(); pend.x = pend.y = 0;
         turn.h = turn.v = 0; // (an arrow still down turns the other way round from here, about the eye or about what is looked at: it comes up to speed again, it does not carry on)
         return [];

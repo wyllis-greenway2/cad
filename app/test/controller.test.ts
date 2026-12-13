@@ -62,17 +62,18 @@ test("three clicks select only the face and look straight at it, from the side y
   assert.deepEqual(selection(st.session), [faceName([1, 0, 0], 20)], "only the face, not the whole object the second click chose");
 });
 
-test("a selected face across a world axis lights that axis's button; the eye is not on the screen; Look at is in the ⋯ list and turns the view", () => {
+test("a selected face across a world axis lights that axis's button; the eye is not on the screen; Normal to is in the View ring and turns the view (`in_2122`, `in_2183`)", () => {
   let st = boxState();
-  const turns = (x: AppState) => !!reduce(x, { type: "runAction", id: "look" }, env).anim;
-  assert.equal(turns(st), false, "nothing selected: nothing to look at");
+  const turns = (x: AppState) => !!reduce(x, { type: "runAction", id: "normalTo" }, env).anim;
+  assert.equal(turns(st), false, "nothing selected: nothing to go normal to");
   st = click(st, SIDE, 1);
   const f = frameOf(st, { w: 800, h: 600 });
   assert.equal(f.lookHint?.axis, "X", "the face lies across the X axis");
   assert.equal(f.lookHint?.sign, 1, "and the camera sees it from the + end");
   assert.ok(!f.annotations.some((a) => a.kind === "eye"), "no eye bubble on the screen");
   assert.ok(reduce(st, { type: "menu", x: 400, y: 300, button: true }, env).menu!.items.find((i) => i.id === "view")!.children!.some((i) => i.id === "view:eye"), "the View ring holds the cross section");
-  const turned = reduce(st, { type: "runAction", id: "look" }, env);
+  assert.ok(reduce(st, { type: "menu", x: 400, y: 300, button: true }, env).menu!.items.find((i) => i.id === "view")!.children!.some((i) => i.id === "normalTo" && i.label === "Normal to"), "and Normal to (the one action, was \"Look at\")");
+  const turned = reduce(st, { type: "runAction", id: "normalTo" }, env);
   assert.ok(turned.anim, "and it turns the view");
   st = settle(turned);
   assert.equal(st.cam.straight, true);

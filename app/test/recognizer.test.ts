@@ -111,7 +111,7 @@ const wheel = (dx: number, dy: number, o: { unit?: 0 | 1 | 2; wheelDeltaY?: numb
 test("scroll: a wheel notch zooms, a trackpad's fine scroll pans like a phone, a pinch (ctrl) zooms, Shift + scroll pans", () => {
   const r = createRecognizer();
   assert.deepEqual(types(r.feed(wheel(0, 100, { wheelDeltaY: -120 }))), ["zoom"]);
-  const k = settings.input.trackpadPanScale; // (a trackpad pans by a part of what it scrolls: less sensitive, `in_300`)
+  const k = settings.input.trackpadPanScale; // (a trackpad pans by this much of what it scrolls: the whole of it by default, `in_2691` question 29; it was a part, `in_300`)
   assert.deepEqual(r.feed(wheel(3, 7)), [{ type: "pan", dx: -3 * k, dy: -7 * k }]);
   assert.deepEqual(types(r.feed(wheel(0, 4, { mods: m({ ctrl: true }) }))), ["zoom"]);
   assert.deepEqual(types(r.feed(wheel(0, 100, { wheelDeltaY: -120, mods: m({ shift: true }) }))), ["pan"]);
@@ -177,13 +177,13 @@ test("pen: behaves like the mouse (hover, barrel button = menu)", () => {
   assert.deepEqual(types(run(r, [ev("down", 5, 5, { device: "pen", button: 2 }), ev("up", 5, 5, { device: "pen", button: 2 })])), ["menu"]);
 });
 
-test("keys: the keymap turns presses into intents; Ctrl+Z undoes, Ctrl+Shift+Z redoes; a plain z does not undo", () => {
+test("keys: the keymap turns presses into intents; Ctrl+Z undoes, Ctrl+Shift+Z redoes; a plain z does not undo, it looks along Z, and N looks at the selection (`in_2672`, `in_2691`)", () => {
   const r = createRecognizer();
   const key = (k: string, mods: Mods = none): RawInput => ({ kind: "key", key: k, down: true, mods, t: 1 });
   assert.deepEqual(r.feed(key("z", m({ ctrl: true }))), [{ type: "undo" }]);
   assert.deepEqual(r.feed(key("Z", m({ ctrl: true, shift: true }))), [{ type: "redo" }]);
-  assert.deepEqual(r.feed(key("z")), [], "letter keys are not assigned for now (in_131)");
-  assert.deepEqual(r.feed(key("n")), []);
+  assert.deepEqual(r.feed(key("z")), [{ type: "look", plane: "Z" }], "a plain Z is the view along Z (`in_2672`; letters had no action under `in_131`), not undo");
+  assert.deepEqual(r.feed(key("n")), [{ type: "look", plane: "N" }], "N looks at the selection (`in_2691` question 26)");
   assert.deepEqual(r.feed(key("Escape")), [{ type: "escape" }]);
   assert.deepEqual(r.feed(key("Delete")), [{ type: "delete" }]);
   assert.equal(keyAction("q", none, settings.input.keys), null);

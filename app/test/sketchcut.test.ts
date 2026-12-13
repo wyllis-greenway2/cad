@@ -92,14 +92,14 @@ test("the cut stays after the first enclosed sketch is drawn and after the tool 
 test("going normal to a selected face, or to a selected world plane, cuts the view along it until Exit sketch", () => {
   const s = open();
   let st = createState({ ...s, click: { ...s.click, selection: [TOP] as never } });
-  st = cutOn(reduce(st, { type: "runAction", id: "look" }, env));
+  st = cutOn(reduce(st, { type: "runAction", id: "normalTo" }, env));
   const temp = (t: typeof st) => cutsNow(t).filter((q) => (q.ref as string) === "sketch:cut");
   assert.equal(temp(st).length, 1, "a face looked at straight");
   assert.deepEqual(temp(st)[0]!.n.map((x) => Math.round(x) || 0), [0, 0, 1], "the half it looks out to");
   st = reduce(st, { type: "exitSketch" }, env);
   assert.equal(temp(st).length, 0);
   let w = createState({ ...s, click: { ...s.click, selection: ["w/XY"] as never } });
-  w = cutOn(reduce(w, { type: "runAction", id: "look" }, env));
+  w = cutOn(reduce(w, { type: "runAction", id: "normalTo" }, env));
   assert.equal(temp(w).length, 1, "a world plane looked at straight");
   assert.equal(temp(w)[0]!.n[2] !== 0, true, "across z");
 });
@@ -108,7 +108,7 @@ test("Escape leaves sketch mode when nothing else is open, and the X, Y, Z butto
   const s = open();
   const sketching = (t: ReturnType<typeof createState>) => cutsNow(t).some((q) => (q.ref as string) === "sketch:cut");
   let st = createState({ ...s, click: { ...s.click, selection: [TOP] as never } });
-  st = cutOn(reduce(st, { type: "runAction", id: "look" }, env));
+  st = cutOn(reduce(st, { type: "runAction", id: "normalTo" }, env));
   assert.ok(sketching(st));
   const sel0 = [...st.session.click.selection];
   st = reduce(st, { type: "look", plane: "Z" } as never, env);
@@ -116,7 +116,7 @@ test("Escape leaves sketch mode when nothing else is open, and the X, Y, Z butto
   assert.deepEqual(st.session.click.selection, sel0, "nothing is selected by it");
   assert.ok(st.anim, "the view turns");
   st = createState({ ...s, click: { ...s.click, selection: [TOP] as never } });
-  st = cutOn(reduce(st, { type: "runAction", id: "look" }, env));
+  st = cutOn(reduce(st, { type: "runAction", id: "normalTo" }, env));
   st = reduce(st, { type: "begin", name: "rect" }, env);
   st = reduce(st, { type: "escape" }, env);
   assert.equal(st.tool, null, "the first Escape puts the tool away");
@@ -134,7 +134,7 @@ test("the cut follows the surface being sketched on, and the bar's cut icon swit
   const top = "b/body/f@0,0,1,25";
   const cut = (t: ReturnType<typeof createState>) => cutsNow(t).find((q) => (q.ref as string) === "sketch:cut");
   let st = createState({ ...s, click: { ...s.click, selection: [top] as never } });
-  st = cutOn(reduce(st, { type: "runAction", id: "look" }, env));
+  st = cutOn(reduce(st, { type: "runAction", id: "normalTo" }, env));
   assert.deepEqual(cut(st)!.n.map((x) => Math.round(x) || 0), [0, 0, 1], "first on the top face");
   // a tool begun on another face takes the cut to that face
   st = { ...st, session: { ...st.session, click: { ...st.session.click, selection: [SIDE] as never } } };
@@ -165,8 +165,8 @@ test("every way of going normal to a surface cuts to it, and the icon's choice i
   assert.equal(cutN(st), undefined, "off stays off");
   st = reduce(st, { type: "sketchCut" }, env);
   assert.deepEqual(cutN(st), [1, 0, 0], "on again, at the new surface");
-  // the Look action of the ring
-  st = cutOn(reduce(sel(createState(s), top), { type: "runAction", id: "look" }, env));
+  // the Normal to action of the ring and of the sketch bar (one action, `in_2183`; it was "Look at")
+  st = cutOn(reduce(sel(createState(s), top), { type: "runAction", id: "normalTo" }, env));
   assert.deepEqual(cutN(st), [0, 0, 1], "the ring");
 });
 
@@ -189,7 +189,7 @@ test("a double click on a flat face selects the whole body; a third is the face 
 const sketchState = () => {
   const s = open();
   let st = createState({ ...s, click: { ...s.click, selection: [TOP] as never } });
-  st = cutOn(reduce(st, { type: "runAction", id: "look" }, env));
+  st = cutOn(reduce(st, { type: "runAction", id: "normalTo" }, env));
   return { s, st };
 };
 
@@ -208,23 +208,21 @@ test("what was made since sketch mode began is not cut: its faces are picked and
   assert.deepEqual(newFaces(off), [], "no cut, nothing to leave out");
 });
 
-test("the bar's button keeps the view square to the sketch plane: not turned by hand, pan and zoom go; the X Y Z buttons let it go", () => {
-  const { st: s0 } = sketchState();
-  let st = reduce(s0, { type: "keepNormal" }, env);
-  assert.equal(st.keepNormal, true);
-  assert.equal(frameOf(st, { w: 900, h: 700 }).keepNormal, true, "the bar shows it on");
-  st = { ...st, cam: st.anim ? st.anim.to : st.cam, anim: null };
-  const before = JSON.stringify(st.cam);
-  st = reduce(st, { type: "orbit", dx: 80, dy: 40, x: 0, y: 0 }, env);
-  assert.equal(JSON.stringify(st.cam), before, "turning by hand does nothing");
-  const zoomed = reduce(st, { type: "zoom", factor: 1.2, x: 450, y: 350 }, env);
-  assert.notEqual(JSON.stringify(zoomed.cam), before, "zoom goes");
-  const looked = reduce(st, { type: "look", plane: "X" } as never, env);
-  assert.equal(looked.keepNormal, false, "a view along an axis lets it go");
-  assert.ok(looked.sketchOn, "and keeps sketch mode");
-  st = reduce(st, { type: "keepNormal" }, env);
-  st = reduce(st, { type: "orbit", dx: 80, dy: 40, x: 0, y: 0 }, env);
-  assert.notEqual(JSON.stringify(st.cam), before, "let go: the view turns again");
+// (the test of the bar's lock-to-view button went with the option: `keepNormal` was removed, `in_2183`. That Normal to turns the view once and leaves it free is in sketchthrough.test.ts)
+
+test("Normal to is one action (`in_2183`): with one plane selected it turns to that plane, with nothing selected in a sketch to the plane being sketched on, with neither it says what to select", () => {
+  const s = open();
+  const none = reduce(createState(s), { type: "runAction", id: "normalTo" }, env);
+  assert.ok(!none.anim && !none.sketchOn, "nothing selected, no sketch: the view does not turn");
+  assert.match(none.session.message ?? "", /select a plane or a face first/);
+  const { st } = sketchState(); // sketch mode on the top face, the cut on
+  const settled = { ...st, cam: st.anim ? st.anim.to : st.cam, anim: null, session: { ...st.session, click: { ...st.session.click, selection: [] as never } } };
+  const away = { ...reduce(settled, { type: "orbit", dx: 80, dy: 40, x: 0, y: 0 }, env), anim: null };
+  assert.notEqual(JSON.stringify(away.cam), JSON.stringify(settled.cam), "the view is turned by hand: nothing holds it square to the plane");
+  const back = reduce(away, { type: "runAction", id: "normalTo" }, env);
+  assert.ok(back.anim, "nothing selected while sketching: it turns to the sketch plane");
+  assert.equal(back.sketchOn?.ref, st.sketchOn!.ref, "the sketch stays on its plane");
+  assert.ok(!back.sketchOn?.off, "and the cut that was on stays on");
 });
 
 test("the pencil of the ring begins sketch mode on the surface under the right click: square to it, cut along it; with none under it nothing happens", () => {

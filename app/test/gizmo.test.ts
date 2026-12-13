@@ -907,7 +907,8 @@ test("a linear repeat of the body: one copy on one axis to begin with, that axis
   st = reduce(st, { type: "runAction", id: "op:linear" }, env);
   assert.ok(st.repeat && !st.op, "a repeat is open, and it is not an operation");
   assert.equal(st.repeat!.op.patStart![0], 2, "one copy to begin with, on one axis");
-  assert.deepEqual(frame(st).entries.map((e) => e.fields[0]!.short), ["X×", "Δ"], "the pair that made the copy shows its count and its distance");
+  assert.deepEqual(frame(st).entries.map((e) => e.fields[0]!.short), ["Copies", "Apart"], "the pair that made the copy shows its count and its distance, labelled in words (`in_2689`, `multi-line-repeat-bar-fields-scattered`: they read \"X×\" and \"Δ\")");
+  assert.deepEqual(frame(st).entries.map((e) => e.fields[0]!.label), ["Copies along X", "Distance between copies along X"]);
   assert.deepEqual(frame(st).gizmo!.locked, ["lin:x", "cnt:x"], "both arrows of the pair are lit");
   assert.equal(frame(st).helper, null);
   assert.equal(scene(st.session).steps.length, 1);

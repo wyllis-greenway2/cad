@@ -404,7 +404,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
           not.dataset.guide = "preset-not-set";
           not.style.cssText = "font-size:12px;opacity:.8";
           const first = document.createElement("div");
-          first.textContent = `The settings are now close to ${taken.label}. Not set, because the app has no setting for it:`;
+          first.textContent = `The settings are now close to ${taken.label}. Not set, or different here:`;
           not.append(first, ...taken.notSet.map((t) => { const li = document.createElement("div"); li.style.cssText = "padding:2px 0 0 8px"; li.textContent = `• ${t}`; return li; }));
           card.append(not);
         }

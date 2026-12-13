@@ -115,7 +115,8 @@ test("Esc ends the ring (and the ⋯ list): the menu is gone from the state and 
 
 import { actionsFor } from "../src/interaction/actions.ts";
 import { CONSTRAINT_ENTRIES, resolveEntry } from "../src/interaction/constraintlist.ts";
-test("nothing is left out of the ring: every relation that fits the selection is made by an entry of the list, which is lit exactly when one of what it stands for can be applied (`in_661`, `in_975`)", () => {
+import { eachAlone } from "../src/interaction/control/modal.ts";
+test("nothing is left out of the ring: every relation that fits the selection is made by an entry of the list, which is lit exactly when one of what it stands for can be applied, to the selection or to each part of it alone (`in_661`, `in_975`, `in_2691`)", () => {
   let blocked = 0;
   for (const { name, st } of states()) {
     const items = reduce(st, { type: "menu", x: 400, y: 300, button: true }, env).menu!.items as Item[];
@@ -126,11 +127,32 @@ test("nothing is left out of the ring: every relation that fits the selection is
       const kid = kids.find((k) => k.id === e.id)!;
       assert.ok(kid, `${name}: ${e.id} is in the ring`);
       const fixesBody = e.id === "c:fixed" && selection(st.session).some((r) => scene(st.session).parts[r]?.kind === "body"); // (Fix on a body is the old Fixed body, `in_2108`)
-      assert.equal(kid.enabled, !!resolveEntry(e, acts) || fixesBody, `${name}: ${e.id} is clickable only when something it stands for can be applied`);
+      // (Horizontal, Vertical and Fix with several drawn parts selected, each of which it fits alone, are made on each: lit though nothing fits the selection as a whole, `in_2689`, `in_2691`; not when the selection is the right kind and is refused with its own reason)
+      const refused = acts.some((x) => e.of.includes(x.id) && !x.enabled && !!x.why);
+      const onEach = !refused && eachAlone(scene(st.session), selection(st.session), e);
+      assert.equal(kid.enabled, !!resolveEntry(e, acts) || fixesBody || onEach, `${name}: ${e.id} is clickable only when something it stands for can be applied, to the selection or to each part of it`);
       if (!kid.enabled) { blocked++; assert.match(kid.why ?? "", /^select /, `${name}: ${e.id} says what to select`); }
     }
   }
   assert.ok(blocked > 0, "the test met an entry that cannot be applied");
+  // each part alone, stated outright (`in_2689`, `onshape-hv-multiselect-refused-with-wrong-prompt`): two sides of a rectangle fit no Horizontal together, each fits it alone; a line is no point, so Fix stays dimmed; a circle is never level
+  const kidsOf = (name: string) => every((reduce(states().find((x) => x.name === name)!.st, { type: "menu", x: 400, y: 300, button: true }, env).menu!.items as Item[]).find((i) => i.id === "constraints")!.children!);
+  const two = kidsOf("two lines");
+  for (const id of ["c:horizontal", "c:vertical"]) { const k = two.find((x) => x.id === id)!; assert.ok(k.enabled && k.why === null, `two lines: ${id} is lit, to be made on each`); }
+  assert.ok(!two.find((x) => x.id === "c:fixed")!.enabled, "two lines: Fix is for points");
+  assert.ok(!kidsOf("line and circle").find((x) => x.id === "c:horizontal")!.enabled, "a line and a circle: the circle does not fit Horizontal alone, so it is made on neither");
+});
+
+test("Horizontal chosen with two lines selected is made on each of them (`in_2689`, `in_2691`)", () => {
+  const two = states().find((x) => x.name === "two lines")!.st;
+  const lines = selection(two.session);
+  const made = reduce(two, { type: "runAction", id: "c:horizontal" }, env);
+  const held = scene(made.session).relations.filter((r) => r.kind === "horizontal");
+  assert.ok(held.length >= 1 && held.length <= 2, `it is made, not refused with "select a line first" (${held.length}; ${made.session.message})`);
+  assert.ok(held.every((r) => r.parts.length === 1 && lines.includes(r.parts[0]!)), "a constraint of one line each, on the lines selected");
+  assert.equal(new Set(held.map((r) => r.parts[0])).size, held.length, "none twice");
+  if (held.length < 2) assert.match(made.session.message ?? "", /Horizontal made on 1 of the 2 selected/, "a line it could not be made on (the two sides meet at a corner) is said, not passed over");
+  assert.equal(made.menu, null);
 });
 
 test("the Constraints ring is one flat list of the same entries whatever is selected, each once, no rings inside it: dimmed unless the selection fits, with what to select said (`in_666`, `in_975`)", () => {

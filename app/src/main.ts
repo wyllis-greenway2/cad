@@ -48,7 +48,7 @@ import { clearanceBetween } from "./interaction/clearance.ts";
 import { appRows, fabricateRows, settingsRows, isScrollMode } from "./interaction/appmenu.ts";
 import { createSettings } from "./ui/settings.ts";
 import type { Change } from "./ui/settings.ts";
-import { keysFromText, keysToText, autoFromText, autoToText, presetKeys, AUTO_KINDS } from "./interaction/preferences.ts";
+import { keysFromText, keysToText, flyingGivenBack, autoFromText, autoToText, presetKeys, AUTO_KINDS } from "./interaction/preferences.ts";
 import { PRESETS, type PresetId } from "./interaction/presets.ts";
 import { units } from "./shared/units.ts";
 import { snapshotOf, logEntry } from "./interaction/snapshot.ts";
@@ -210,6 +210,11 @@ const KEYS_KEY = "cad.keys";
 const UNITS_KEY = "cad.units";
 const USUAL_KEYS: Record<string, string[]> = JSON.parse(JSON.stringify(settings.input.keys));
 settings.input.keys = keysFromText(webStore.get(KEYS_KEY), USUAL_KEYS);
+const KEYS_SIDES_KEY = "cad.keysSides"; // (kept keys from before a flying key could be another action's too are mended once: a flying that lost its key to one gets it back, `in_2702`, `flyingGivenBack`)
+if (webStore.get(KEYS_SIDES_KEY) !== "1") {
+  if (webStore.get(KEYS_KEY) !== null) { settings.input.keys = flyingGivenBack(settings.input.keys, USUAL_KEYS); webStore.set(KEYS_KEY, keysToText(settings.input.keys, USUAL_KEYS)); }
+  webStore.set(KEYS_SIDES_KEY, "1");
+}
 if (webStore.get(UNITS_KEY) === "in") units.system = "in";
 const PRESET_KEY = "cad.preset"; // (the answer to the first-setup question, kept only so that it is asked once, `dec_first_setup_presets`: nothing reads it to decide how the app behaves)
 /**

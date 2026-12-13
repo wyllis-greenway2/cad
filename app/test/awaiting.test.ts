@@ -18,7 +18,7 @@ const px = (st: AppState, p: Vec3) => projector(st.cam, env.w, env.h).project(p)
 const click = (st: AppState, p: Vec3) => reduce(st, { type: "click", x: px(st, p)[0], y: px(st, p)[1], count: 1, shift: false }, env);
 const flat = (items: readonly { id: string; enabled: boolean; why: string | null; children?: readonly unknown[] }[]): { id: string; enabled: boolean; why: string | null }[] => items.flatMap((i) => [i, ...(i.children ? flat(i.children as never) : [])]);
 
-test("Horizontal is dimmed with nothing selected; pressed, it asks for a line, and clicking the line makes the line horizontal by itself", () => {
+test("Horizontal is dimmed with nothing selected; pressed, it asks for a line and takes its parts by clicks, and clicking the line makes the line horizontal by itself (`in_951`, `in_2691`)", () => {
   let st = start();
   st = reduce(st, { type: "menu", x: 300, y: 300 }, env);
   const item = flat(st.menu!.items as never).find((i) => i.id === "c:horizontal");
@@ -26,7 +26,8 @@ test("Horizontal is dimmed with nothing selected; pressed, it asks for a line, a
   st = reduce(st, { type: "runAction", id: "why:c:horizontal" }, env);
   assert.equal(st.awaiting?.id, "c:horizontal");
   assert.equal(st.menu, null, "the menu steps aside");
-  assert.match(st.session.message ?? "", /Select a line, two points, or a face or an axis of a body first: click it/);
+  assert.equal(st.awaiting?.adds, true, "a constraint of the ring takes its parts by clicks, one after another (`in_2691` question 6 a)");
+  assert.equal(st.session.message, "Horizontal: Click what it is for, one thing after another (Esc to leave)", "the bar says how its parts are given; what to select is said once, by the bubble (`in_2691` question 6 a; it was \"...: click it\")");
   assert.match(frameOf(st, env).confirm?.text ?? "", /^Select a line, two points, or a face or an axis of a body first/, "the bubble says what to select");
   st = click(st, [10, 2.5, 0]);
   assert.equal(st.awaiting, null, "it was run");
