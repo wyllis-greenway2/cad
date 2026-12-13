@@ -556,7 +556,7 @@ export function createLearn(p: LearnParts) {
       // not asked yet how the person works: ask once, after a moment, unless they put it off
       const ask = asking || (progress.env === null && !progress.paused && now > 1500); // (the page cannot know which of a mouse and a trackpad is in the hand, nor whether both are plugged in: it asks, with its guess lit)
       draw.ask(ask, guess(), progress.env);
-      if (ask || progress.paused || !lessons.length) {
+      if (ask || progress.paused || !lessons.length || progress.env === null) { // (not said yet how the person works: no lesson before the question, so a mouse lesson does not show for the moment before the card comes, `in_2689`, `print-empty-start-nothing-to-go-on`)
         draw.tag(null, false);
         draw.pulse([], 0);
         draw.world(null);
