@@ -3,7 +3,7 @@ id: dec_drawings
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2708, in_2709, in_2710, in_2711, in_2712, in_2713, in_2714, in_2715, in_2716, in_2717, in_2718, in_2719, in_2720, in_2721
+human_input: in_2708, in_2709, in_2710, in_2711, in_2712, in_2713, in_2714, in_2715, in_2716, in_2717, in_2718, in_2719, in_2720, in_2721, in_2722
 date: 2026-12-13
 depends_on:
   - dec_scope_real_cad: 2D drawings are one of the things real CAD expects; this is the first of them
@@ -83,3 +83,5 @@ A drawing is how a part leaves the screen for the shop, the customer and the sta
 
 ## Update (in_2721)
 Dimensions: a corner within tolerance is picked before a line or curve; two parallel lines and a point-to-line measure draw witness lines; a label pulled past the arrow ends continues the dashed line with the words inline at its end. Text is aligned with the line for first angle and level for third angle. A Note (arrow to a picked target, typed text, draggable, stored in `Drawing.notes`) is in the ring. A spline that is really round is fitted to a circle or arc in the projection.
+
+Update (in_2722): corners are always on offer to the Measure and Note tools (dots shown, hover and pick); collinear touching line pieces are joined so a round wall's seam leaves no stray vertex.

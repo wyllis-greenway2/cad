@@ -73,6 +73,35 @@ function joinedArcs(pieces) {
   return [...pieces.filter((p) => !used.has(p)), ...circles];
 }
 
+/**
+ * Straight pieces that lie on one line and touch or overlap are one line: a round wall's seam (or any edge the kernel cut in two) leaves a stray point in the middle of a line, which is not a corner of the part.
+ */
+function joinedLines(pieces) {
+  const lines = pieces.filter((p) => p.k === "line").map((p) => ({ ...p }));
+  const rest = pieces.filter((p) => p.k !== "line");
+  const EPS = 1e-4;
+  let again = true;
+  while (again) {
+    again = false;
+    outer: for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) {
+      const A = lines[i], B = lines[j];
+      const d = [A.b[0] - A.a[0], A.b[1] - A.a[1]], L = Math.hypot(d[0], d[1]);
+      if (L < EPS) continue;
+      const u = [d[0] / L, d[1] / L];
+      const off = (q) => Math.abs((q[0] - A.a[0]) * u[1] - (q[1] - A.a[1]) * u[0]);
+      if (off(B.a) > EPS || off(B.b) > EPS) continue;
+      const t = (q) => (q[0] - A.a[0]) * u[0] + (q[1] - A.a[1]) * u[1];
+      const ts = [[t(A.a), A.a], [t(A.b), A.b], [t(B.a), B.a], [t(B.b), B.b]].sort((x, y) => x[0] - y[0]);
+      const [a0, a1, b0, b1] = [Math.min(t(A.a), t(A.b)), Math.max(t(A.a), t(A.b)), Math.min(t(B.a), t(B.b)), Math.max(t(B.a), t(B.b))];
+      if (b0 > a1 + EPS || a0 > b1 + EPS) continue; // (a gap between them: two lines)
+      lines[i] = { ...A, a: ts[0][1], b: ts[3][1] };
+      lines.splice(j, 1);
+      again = true;
+      break outer;
+    }
+  }
+  return [...rest, ...lines];
+}
 /** The pieces of the edges in a compound the algorithm made (null when it made none). */
 function piecesOf(compound) {
   if (!compound || compound.IsNull()) return [];
@@ -87,7 +116,7 @@ function piecesOf(compound) {
       explorer.Next();
     }
   } finally { explorer.delete(); }
-  return joinedArcs(flatCurves(out));
+  return joinedLines(joinedArcs(flatCurves(out)));
 }
 
 /**
@@ -108,7 +137,7 @@ export function viewOf(shape, n, x) {
     const made = [];
     const take = (name) => { const c = shapes[name](); made.push(c); return piecesOf(c); }; // (the compounds are kept to be freed)
     try {
-      return { visible: [...take("VCompound"), ...take("OutLineVCompound")], hidden: [...take("HCompound"), ...take("OutLineHCompound")] };
+      return { visible: joinedLines([...take("VCompound"), ...take("OutLineVCompound")]), hidden: joinedLines([...take("HCompound"), ...take("OutLineHCompound")]) };
     } finally { for (const c of made) { try { c.delete(); } catch { /* (already gone) */ } } shapes.delete(); }
   } finally { algo.delete(); projector.delete(); axes.delete(); }
 }

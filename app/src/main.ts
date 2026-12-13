@@ -667,7 +667,7 @@ const drawingStage = createDrawingStage(document.body, {
       if (at) drawingStage.promptAt(p, "", (text) => { if (text && text.trim()) drawingAct({ kind: "addNote", view: n.view, tip: n.tip, at, text: text.trim() }); });
       return true;
     }
-    if (!dctx.draft && !pickAt(d, dctx.lines, p, shift)) return false; // (not on a line, a curve or a corner: the click is for the view, a drag or the paper)
+    if (!dctx.draft && !pickAt(d, dctx.lines, p, true)) return false; // (not on a line, a curve or a corner: the click is for the view, a drag or the paper)
     const r = dimClick(d, dctx.lines, dctx.draft, p, shift);
     dctx.draft = r.draft; dctx.cursor = p; dctx.hover = null;
     if (r.say) say(r.say);
@@ -682,7 +682,7 @@ const drawingStage = createDrawingStage(document.body, {
     if (dctx.tool === "note") { if (dctx.note) drawingRender(); return; }
     const wantsPick = !dctx.draft || (dctx.draft.picks.length === 1 && dctx.draft.picks[0]!.ref.k !== "curve");
     const was = JSON.stringify(dctx.hover?.ref ?? null);
-    dctx.hover = wantsPick ? pickAt(d, dctx.lines, p, shift || !!dctx.draft?.shift) : null;
+    dctx.hover = wantsPick ? pickAt(d, dctx.lines, p, true) : null;
     if (!dctx.draft && JSON.stringify(dctx.hover?.ref ?? null) === was && dctx.shift === shift) return; // (nothing to follow the pointer: drawn again only when what it is over changes)
     drawingRender();
   },

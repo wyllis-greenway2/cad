@@ -140,21 +140,21 @@ const same = (a: DimRef, b: DimRef): boolean => JSON.stringify(a) === JSON.strin
 /** The words said as a dimension is placed: what it measures. */
 const KIND_WORDS = { length: "length", distance: "distance", angle: "angle", radius: "radius", diameter: "diameter" } as const;
 /**
- * A click on the sheet while dimensioning, as the ways of it are (`in_2717`). With nothing picked, it picks (a line, a curve, or with Shift a corner too). With one picked: a curve is set down where the click is;
+ * A click on the sheet while dimensioning, as the ways of it are (`in_2717`). With nothing picked, it picks (a line, a curve or a corner; corners are always on offer, `in_2722`). With one picked: a curve is set down where the click is;
  * a line is set down there too, unless the click is on another line (then that is the second, and the next click sets it down); with Shift held at the first pick two things are wanted (corners or lines), and the
  * click on empty paper only says so. With two picked, the click sets it down.
  */
 export function dimClick(d: Drawing, lines: Record<string, ViewPieces>, draft: DimDraft | null, p: readonly [number, number], shift: boolean): DimStep {
   const here = (view: string): [number, number] | null => viewPoint(d, lines, view, p);
   if (!draft) {
-    const pk = pickAt(d, lines, p, shift);
-    if (!pk) return { draft: null, say: shift ? "click a line, a curve or a corner of a view" : "click a line or a curve of a view (hold Shift to pick corners)" };
+    const pk = pickAt(d, lines, p, true);
+    if (!pk) return { draft: null, say: "click a line, a curve or a corner of a view" };
     return { draft: { view: pk.view, picks: [pk], shift } };
   }
   const first = draft.picks[0]!;
   const wantsSecond = draft.picks.length === 1 && first.ref.k !== "curve" && (draft.shift || first.ref.k === "point");
   if (draft.picks.length === 1 && first.ref.k !== "curve") {
-    const pk = pickAt(d, lines, p, draft.shift || shift);
+    const pk = pickAt(d, lines, p, true);
     if (pk && !same(pk.ref, first.ref)) {
       if (pk.view !== draft.view) return { draft, say: "pick both things in one view: a distance between two views has no one scale" };
       if (pk.ref.k === "curve") return { draft, say: "a curve is dimensioned on its own: press Esc, then click it" };
@@ -175,6 +175,6 @@ export function dimOverlay(d: Drawing, lines: Record<string, ViewPieces>, o: { s
   const draft = o.draft && o.cursor && o.draft.picks.length && (o.draft.picks.length === 2 || o.draft.picks[0]!.ref.k === "curve" || (!o.draft.shift && o.draft.picks[0]!.ref.k === "line")) ? { view: o.draft.view, a: o.draft.picks[0]!.ref, ...(o.draft.picks[1] ? { b: o.draft.picks[1].ref } : {}), at: o.cursor } : null;
   const noteDraft = o.note && o.cursor ? { view: o.note.view, tip: o.note.tip, at: o.cursor } : null;
   const items = dimensionItems(d, lines, { selected: o.selected, draft: o.tool === "dimension" ? draft : null, noteDraft, drag: o.drag });
-  const lit = o.tool === "dimension" ? pickOps(d, lines, o.draft?.picks ?? [], o.shift || !!o.draft?.shift, o.hover) : [];
+  const lit = o.tool ? pickOps(d, lines, o.draft?.picks ?? [], true, o.tool === "dimension" ? o.hover : null) : [];
   return dimensionOverlay(items, lit, H);
 }
