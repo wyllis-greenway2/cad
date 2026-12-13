@@ -10784,3 +10784,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2728 — 2026-12-13 — directive
 
 > Lets just have the ... menu have open and save to rename import and export, the open should have all the projects as an option to open or browse file system, this should replace the ... menu projects row.
+
+## in_2729 — 2026-12-13 — directive
+
+> okay so maybe since people routinely clear cache data, maybe we should consider local cache temporary only, we should try to save to server and when we can't we suggest the user save their files to their actual local hard drive. Can we do this auto and put a file in their downloads? and how should we handle saving bulk cache? If there are a lot of files that need to be saved, should it save all as a zip file? And should it remember what was already saved before or resave everything as a zip?
+
+> dont you think we should do the backup for all browsers? not just chromium, I think a zip only of files that changed and hadn't already been saved either to server or local. I think it should start and persist as soon as connection is lost and edits happen. Can we prompt the user to allow the system to auto put in the downloads first, then if it cant do that then prompt the user to do it themselves?

@@ -104,6 +104,8 @@ import { createToolChip } from "./ui/toolchip.ts";
 import { createToolCursor } from "./ui/toolcursor.ts";
 import { createNotices } from "./ui/notices.ts";
 import type { Notice } from "./interaction/notice.ts";
+import { createBackup } from "./platform/backup.ts";
+import { zipOf } from "./operation/zip.ts";
 import { createResetView } from "./ui/resetview.ts";
 import { createCrosshair } from "./ui/crosshair.ts";
 import { createModeSwitch } from "./ui/modeswitch.ts";
@@ -288,6 +290,7 @@ const menu = createMenu(document.body, (id) => {
   else if (id === "export") void exportDialogFlow();
   else if (id === "import" || id === "projects") void projectsList(); // (Open: the projects kept here, and a way to browse files, `in_2728`)
   else if (id === "browse") void importDialogFlow();
+  else if (id === "backupall") void runBackup(true).then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} saved to a file`); });
   else if (id === "drawings") { if (dctx.open) drawingLeave(); else void drawingEnter(); } // (the row is Drawings in the model and 3D modeling in a drawing: a context each, `dec_drawings`)
   else if (id === "projectnew") projectNew();
   else if (id === "projectrename") void projectRename();
@@ -343,6 +346,63 @@ const TAB_ID = `t_${Date.now().toString(36)}${Math.random().toString(36).slice(2
 holdTab(TAB_ID);
 const autosave = createAutosave(typeof localStorage === "undefined" ? null : localStorage, { tab: TAB_ID, hold: true }); // (a copy of the project as it is worked, and of the session before: a crash does not lose it, `in_997`)
 const projects = createProjects({ local: openBrowserStore(), notice: (m) => say(m) }); // (every edit is written to a store of projects, one id each; a server's store plugs in as `remote`, `dec_save_on_every_edit`)
+/**
+ * Backups (`dec_backup`, `in_2729`): the browser's store is temporary (people clear it), so while the connection is lost and projects have changes that neither a server nor an earlier backup holds, they are put in a
+ * file: one project as its own file, several as one zip with only those projects. The first time the person is asked to let the page put it in Downloads by itself; if not, the bar keeps a button for it.
+ */
+const backup = createBackup(webStore);
+let backupNote: Notice | null = null, backupTimer: ReturnType<typeof setTimeout> | null = null, backupAt = 0, backupFirst = true;
+const stampOf = (t: Date): string => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}-${String(t.getHours()).padStart(2, "0")}${String(t.getMinutes()).padStart(2, "0")}`;
+/** The projects with a change that is in no backup and that no server has (all of them with `all`). */
+async function backupDue(all = false) {
+  await projects.flush();
+  return (await projects.list()).filter((m) => m.steps > 0 && (all || (!(m.remoteRev !== undefined && !m.pending) && m.changedAt > backup.at(m.id))));
+}
+async function runBackup(all = false): Promise<number> {
+  const due = await backupDue(all);
+  if (!due.length) { if (all) say("there is nothing to back up yet"); return 0; }
+  const files: { name: string; bytes: Uint8Array }[] = [], used = new Set<string>(), enc = new TextEncoder();
+  for (const m of due) {
+    const kept = await projects.load(m.id);
+    if (!kept) continue;
+    const base = (m.name.replace(/[^\w .-]+/g, "_").trim() || "project").slice(0, 60);
+    let name = `${base}.cad.json`;
+    for (let k = 2; used.has(name); k++) name = `${base} (${k}).cad.json`;
+    used.add(name);
+    files.push({ name, bytes: enc.encode(kept.text) });
+  }
+  if (!files.length) return 0;
+  const now = new Date();
+  if (files.length === 1) webFiles.saveBytes(files[0]!.name, files[0]!.bytes, "application/json");
+  else {
+    const manifest = JSON.stringify({ made: now.toISOString(), projects: due.map((m, i) => ({ file: files[i]?.name, name: m.name, steps: m.steps, changedAt: new Date(m.changedAt).toISOString() })) }, null, 1);
+    webFiles.saveBytes(`cad-backup-${stampOf(now)}.zip`, zipOf([...files, { name: "backup.json", bytes: enc.encode(manifest) }], now), "application/zip");
+  }
+  backup.mark(due);
+  backupAt = Date.now();
+  return files.length;
+}
+/** Looked at when edits or the connection change: say what is needed, and with the person's leave do it. */
+async function checkBackup(): Promise<void> {
+  const offline = (typeof navigator !== "undefined" && navigator.onLine === false) || projects.status().kind === "waiting";
+  const due = offline ? await backupDue() : [];
+  const was = backupNote;
+  if (!due.length) backupNote = null;
+  else {
+    const n = due.length, words = `${n} project${n === 1 ? " has" : "s have"} changes that are only in this browser`;
+    if (backup.auto === null) backupNote = { kind: "status", text: `No connection: ${words}. Let the app put a backup in your Downloads folder by itself while this lasts?`, action: { label: "Allow", title: "A backup file is put in Downloads now and after later changes (one project as a file, several as a zip of only the changed ones)", run: () => { backup.auto = "allowed"; void runBackup().then((k) => { backupFirst = false; say(`${k} project${k === 1 ? "" : "s"} backed up to Downloads. If your browser asks to allow several downloads, choose Allow`); void checkBackup(); }); } }, also: { label: "I will do it", title: "Keep a Save backup button here instead", run: () => { backup.auto = "declined"; void checkBackup(); } } };
+    else if (backup.auto === "declined") backupNote = { kind: "status", text: `No connection: ${words}.`, action: { label: "Save backup", title: "Put the changed projects in a file (a zip when there are several)", run: () => { void runBackup().then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} saved to a file`); void checkBackup(); }); } } };
+    else { // (allowed: a backup a little after the last change, and not more often than once in a minute)
+      backupNote = null;
+      if (backupTimer === null) backupTimer = setTimeout(() => { backupTimer = null; if (Date.now() - backupAt < 60000) { void checkBackup(); return; } void runBackup().then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} backed up to Downloads${backupFirst ? ". If your browser asks to allow several downloads, choose Allow" : ""}`); backupFirst = false; void checkBackup(); }); }, 15000);
+    }
+  }
+  if (JSON.stringify(was) !== JSON.stringify(backupNote)) dirty = true;
+}
+projects.onChange(() => void checkBackup());
+addEventListener("online", () => void checkBackup());
+addEventListener("offline", () => void checkBackup());
+setInterval(() => void checkBackup(), 30000);
 const saveSign = document.createElement("div"); saveSign.className = "savesign"; // (one small word of where the work stands: saved, saving, waiting for the connection)
 saveSign.style.cssText = `position:absolute;right:16px;top:6px;font:${fontOf("small")};color:${C.textStamp};opacity:.75;pointer-events:none;white-space:nowrap;user-select:none;-webkit-user-select:none`; // (in the full width bar at the bottom, where the words are, at its right end, `in_2664`)
 document.getElementById("bottombar")!.appendChild(saveSign);
@@ -1030,6 +1090,7 @@ async function projectsList(mode: "open" | "delete" = "open") {
   const others = list.filter((m) => m.id !== projects.id).length;
   const top = mode === "delete" ? [{ id: "projects", label: "‹ Back (a project chosen here is deleted, after a question)", enabled: true, why: null }] : [
     { id: "browse", label: "Browse files…", enabled: true, why: null },
+    { id: "backupall", label: "Back up all projects (zip)…", enabled: list.length > 0, why: "no project kept yet" },
     { id: "projectnew", label: "New project", enabled: true, why: null },
     { id: "projectrename", label: `Rename this project (${projects.name})…`, enabled: true, why: null },
     { id: "projectdelete", label: "Delete a project…", enabled: others > 0, why: "there is no other project kept: the one open now is not deleted from here" },
@@ -1597,7 +1658,7 @@ function frame(now: number) {
     for (let i = valueBubbles.length; i < chips.length; i++) chips[i]!.update(null, "mm", null);
     modeSwitch.update(f.modeSwitch, corner && Number.isFinite(corner[0]) ? corner : null, chips.flatMap((c) => c.rect() ?? [])); // (after the bubbles: it keeps off them, `in_231`)
     const learnNote = learn.notice();
-    const working = notices.update([...(offer ? [offer] : []), ...(learnNote && !f.notices.some((n) => n.kind === "done") ? [...f.notices, learnNote] : f.notices)], { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
+    const working = notices.update([...(offer ? [offer] : backupNote ? [backupNote] : []), ...(learnNote && !f.notices.some((n) => n.kind === "done") ? [...f.notices, learnNote] : f.notices)], { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
     { const shown = f.done ?? (learnNote && !f.notices.some((n) => n.kind === "done") ? learnNote : null), d = shown?.text ?? ""; if (d && d !== doneWas) { if (shown?.side === "menu") controls.flashMenu(); else controls.flashList(); } doneWas = d; }
     controls.hint(f.lookHint);
     controls.menuOpen(menu.open || !!rightSlot.top);
