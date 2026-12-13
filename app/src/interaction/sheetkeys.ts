@@ -54,5 +54,21 @@ export function sheetKeyPlan(action: string | null): SheetKeyPlan | null {
  * is open the sheet's keys do nothing at all: each of these has its own listener.
  */
 export const sheetKeysStandDown = (open: { dialog: boolean; save: boolean; settings: boolean; addViews: boolean }): boolean => open.dialog || open.save || open.settings || open.addViews;
-/** The keys of a list that is open over the sheet (the ring, the ⋯ list): the arrows go through it, Enter chooses, Esc closes it, as in the model. Any other key is the sheet's. */
+/** The keys of a list that is open over the sheet (the ring, the ⋯ list). The page works the list with them itself (`listKeyPlan`): none of them goes on to the model behind the sheet. Any other key is the sheet's. */
 export const isListKey = (key: string): boolean => /^(ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Enter|Escape|Tab)$/.test(key);
+/** What a list key does to the list open over a sheet: `step` lights the next or the previous row or bubble, `choose` takes the lit one, `close` puts the list away, `none` is swallowed (the list stays, nothing else happens). */
+export type ListKeyPlan = { kind: "step"; dir: 1 | -1 } | { kind: "choose" } | { kind: "close" } | { kind: "none" };
+/**
+ * A list key (`isListKey`) pressed with the ring or the ⋯ list open over a sheet, as the same list is worked in the model (`main.ts`, `dispatch`): the ⋯ list is a column, so Down and Up step it and Left and
+ * Right are nothing; the ring is a circle, so Right and Down go on and Left and Up go back. Enter chooses, Esc closes the list and nothing more (not a tool or a selection of the sheet, and nothing of the model
+ * behind it); Tab is nothing. A key that is no list key is `none` too.
+ */
+export function listKeyPlan(key: string, list: "ring" | "menu"): ListKeyPlan {
+  if (key === "Enter") return { kind: "choose" };
+  if (key === "Escape") return { kind: "close" };
+  if (key === "ArrowDown") return { kind: "step", dir: 1 };
+  if (key === "ArrowUp") return { kind: "step", dir: -1 };
+  if (list === "ring" && key === "ArrowRight") return { kind: "step", dir: 1 };
+  if (list === "ring" && key === "ArrowLeft") return { kind: "step", dir: -1 };
+  return { kind: "none" };
+}

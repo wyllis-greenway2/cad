@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { KEY_ACTIONS, KEY_GROUPS, KEY_GROUP_NOTES, KEY_LEFT_OUT, KEY_OWN, rebind, takenBy } from "../src/interaction/preferences.ts";
-import { ON_SHEET, sheetKeyPlan, sheetKeysStandDown, isListKey } from "../src/interaction/sheetkeys.ts";
+import { ON_SHEET, sheetKeyPlan, sheetKeysStandDown, isListKey, listKeyPlan } from "../src/interaction/sheetkeys.ts";
 import { FLY_ACTIONS, keyAction } from "../src/interaction/keymap.ts";
 import { keyIntents } from "../src/interaction/input/keys.ts";
 import { settings } from "../src/shared/settings.ts";
@@ -127,4 +127,19 @@ test("[in_2739] the sheet's keys stand down behind a question, the Save window, 
   for (const k of ["dialog", "save", "settings", "addViews"] as const) assert.equal(sheetKeysStandDown({ ...shut, [k]: true }), true, k);
   for (const k of ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape", "Tab"]) assert.ok(isListKey(k), k);
   for (const k of ["d", "e", "Delete", "Backspace", "z", " ", "Shift"]) assert.ok(!isListKey(k), k);
+});
+
+test("[in_2739] a list open over a sheet is worked by its own keys and none of them is left for the model: the ⋯ list steps by Up and Down only, the ring by all four arrows, Enter chooses, Esc closes, Tab is nothing", () => {
+  for (const list of ["menu", "ring"] as const) {
+    assert.deepEqual(listKeyPlan("ArrowDown", list), { kind: "step", dir: 1 }, list);
+    assert.deepEqual(listKeyPlan("ArrowUp", list), { kind: "step", dir: -1 }, list);
+    assert.deepEqual(listKeyPlan("Enter", list), { kind: "choose" }, list);
+    assert.deepEqual(listKeyPlan("Escape", list), { kind: "close" }, list);
+    assert.deepEqual(listKeyPlan("Tab", list), { kind: "none" }, list);
+    assert.deepEqual(listKeyPlan("d", list), { kind: "none" }, list);
+  }
+  assert.deepEqual(listKeyPlan("ArrowRight", "ring"), { kind: "step", dir: 1 });
+  assert.deepEqual(listKeyPlan("ArrowLeft", "ring"), { kind: "step", dir: -1 });
+  assert.deepEqual(listKeyPlan("ArrowRight", "menu"), { kind: "none" });
+  assert.deepEqual(listKeyPlan("ArrowLeft", "menu"), { kind: "none" });
 });

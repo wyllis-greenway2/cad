@@ -43,7 +43,7 @@ import { askPreviews, isSharedField, shareCommand, sheetFrom, applyAction, askVi
 import type { Drawing, DrawingAction, ViewPieces, ViewDir } from "./interaction/drawings.ts";
 import { VIEW_DIRS } from "./interaction/drawings.ts";
 import { dimClick, dimOverlay, drawingPanel, noteTarget, drawingRing, panelChange, ringChoice, ringWhy, sheetToolWhy, viewTiles, VIEW_SETS, viewParentWords, previewPaths } from "./interaction/drawingtools.ts";
-import { sheetKeyPlan, sheetKeysStandDown, isListKey } from "./interaction/sheetkeys.ts";
+import { sheetKeyPlan, sheetKeysStandDown, isListKey, listKeyPlan } from "./interaction/sheetkeys.ts";
 import { otherContext } from "./interaction/context.ts";
 import type { DimDraft, MeasureTool, NoteDraft } from "./interaction/drawingtools.ts";
 import type { Picked } from "./operation/drawingdim.ts";
@@ -935,7 +935,8 @@ const drawingBox = createDrawingBox(document.body, {
 // THE KEYS WHILE A SHEET IS ON (`dec_drawings`, `in_2737`, `in_2739`): one system with the model's. A key is found in the keymap of the Settings page (and Esc always), and `interaction/sheetkeys.ts` says what its
 // action comes to on a sheet: the sheet's own (Esc puts away a tool, then the selection; Undo, Redo; Delete takes the dimension or the view selected away; Dimension is Measure; Zoom to fit fits the sheet; the
 // ring's key opens the sheet's ring), a tool of the sheet's ring or a row of the ⋯ list run as that item is (Save, Open, Browse files, Settings, Back up all projects, 3D modeling: `runFromKey`), or, for an
-// action of the 3D model, its name and that it is for the model, said in the bar. The model's own key listener never sees a key pressed on a sheet, but for the keys of a list that is open (below).
+// action of the 3D model, its name and that it is for the model, said in the bar (and the browser's own doing for the key is prevented, as for every key that is an action). The model's own key listener never
+// sees a key pressed on a sheet, the keys of a list that is open over it included: those are worked here (below).
 // A window that has the keys to itself (a question, Save, the Settings page, Add views) is left alone: a key pressed there does nothing here. A box being typed in (the title block, a note, a dimension's
 // number, the Drawings window) keeps its keys too.
 const drawingKeys = (e: KeyboardEvent): void => {
@@ -943,9 +944,25 @@ const drawingKeys = (e: KeyboardEvent): void => {
   const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement;
   const a = typing ? null : keyAction(e.key, { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey }, settings.input.keys, e.code);
   if (ring.open || menu.open) {
-    // (the ring or the ⋯ list is open over the sheet: the arrows, Enter and Esc are its own and go on to the page's keys, which work it as in the model. Any other key that is an action closes it and is the
-    // sheet's, as a key closes it in the model; it never reaches the model behind the sheet, where it began a tool, `in_2739`)
-    if (typing || isListKey(e.key)) return;
+    // (the ring or the ⋯ list is open over the sheet: the arrows, Enter and Esc are its own and work it here, as the page's keys work it in the model (`listKeyPlan`). They are not passed on: the model's keys
+    // gave the ⋯ list only Up, Down and Enter on a lit row, and the rest (Left, Right, Tab, Enter with no row lit, Esc in a list under the first) acted on the model behind the sheet. Any other key that is an
+    // action closes the list and is the sheet's, as a key closes it in the model; it never reaches the model either, where it began a tool, `in_2739`)
+    if (typing) return;
+    if (isListKey(e.key)) {
+      e.preventDefault(); e.stopPropagation();
+      if (e.type !== "keydown") return;
+      const which = menu.open ? "menu" : "ring";
+      const plan = listKeyPlan(e.key, which);
+      if (plan.kind === "close") { ring.hide(); menu.hide(); if (state.menu) state = { ...state, menu: null }; }
+      else if (which === "menu") { if (plan.kind === "step") menu.step(plan.dir); else if (plan.kind === "choose") menu.pickLit(); } // (Enter with no row lit: nothing, the list stays)
+      else {
+        const named = (): void => { const n = ring.open ? ring.lit() : null; if (n) say(n); }; // (the lit bubble's name in the bar: a keyboard has no hover, `in_2689`)
+        if (plan.kind === "step") { ring.step(plan.dir); named(); }
+        else if (plan.kind === "choose") { const lv = ring.level(); if (!ring.pickSelected()) ring.hide(); else if (ring.open && ring.level() !== lv) named(); }
+      }
+      dirty = true;
+      return;
+    }
     if (e.type !== "keydown" || !a) { e.stopPropagation(); return; }
     const ringWas = ring.open;
     ring.hide();
@@ -956,7 +973,7 @@ const drawingKeys = (e: KeyboardEvent): void => {
   if (e.type === "keydown" && !typing) {
     const stop = () => { e.preventDefault(); e.stopPropagation(); };
     const plan = sheetKeyPlan(e.key === "Escape" ? "cancel" : a);
-    if (plan?.kind === "say") { say(plan.text); e.stopPropagation(); return; } // (a key of the 3D model: it does nothing on a sheet, and says so)
+    if (plan?.kind === "say") { stop(); say(plan.text); return; } // (a key of the 3D model: it does nothing on a sheet, and says so. The browser's own doing is prevented too: the model's keys, which prevent Ctrl+A, Ctrl+D, Ctrl+G and Ctrl with a digit, `platform/dom-input.ts`, never see this press, and Ctrl+D said "this is for the 3D model" and opened the bookmark window)
     if (plan?.kind === "run") { stop(); runFromKey(plan.id); return; } // (a tool of the sheet's ring, or a row of the ⋯ list: as that item is, dimmed with its reason said, `in_2705`)
     if (plan?.kind === "own") {
       stop();
