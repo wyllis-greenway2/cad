@@ -375,7 +375,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         // under something that comes first with no room to go: faint, and clicks go through (`in_260`)
         const faded = !!to?.faded && !e.held; // (one put somewhere by hand is never the one that gives way)
         e.el.style.opacity = pop >= 0 ? String(Math.max(0, 1 - pop * pop).toFixed(3)) : faded ? "0.3" : over && over !== e && !pull && over.a.offer !== "offers:all" && !over.a.act ? String(settings.sketch.bubbleDimOpacity * (q.a.alpha ?? 1)) : q.a.alpha !== undefined && over !== e ? String(q.a.alpha.toFixed(3)) : ""; // (one pointed at: the others stand back, so it is clear which one the lit parts belong to, `in_1912`)
-        e.el.style.pointerEvents = faded ? "none" : "";
+        e.el.style.pointerEvents = faded || (q.a.through && !e.editing) ? "none" : ""; // (one the detailed display alone shows is drawn only: the click goes to the sketch under it, `dec_detailed_display`)
         // every bubble that stands off its spot points in to it with a dashed arrow (a number on its own dashed arrow stands on its spot and needs none)
         if (!q.a.span && !q.a.act && !faded && pop < 0) { const [l, t] = [q.x + next[0] + dx, q.y + next[1]]; if (pointTo(nArrows, [l, t, l + (e.el.offsetWidth || 40), t + (e.el.offsetHeight || 26)], [q.x, q.y], !!q.a.offer, over === e || !over)) nArrows++; }
       });

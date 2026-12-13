@@ -782,8 +782,8 @@ function shownConstraints(s: AppState, sc: Scene, sel: readonly Ref[]): Annotati
   const ofSketch = openId ? annotationsOfSketch(sc, openId, s.focus) : [];
   const more = [...ofSketch, ...(s.showAllConstraints ? annotationsOfBodies(sc, null, s.focus) : held.length ? annotationsOfBodies(sc, held, s.focus) : [])];
   if (!more.length) return own;
-  const have = new Set(own.map((a) => a.id)), always = new Set(ofSketch.flatMap((a) => (a.always ? [a.id] : [])));
-  return [...own.map((a) => (always.has(a.id) ? { ...a, always: true as const } : a)) /* (one of them that is also of the selection keeps its line) */, ...more.filter((a) => { if (have.has(a.id)) return false; have.add(a.id); return true; })];
+  const have = new Set(own.map((a) => a.id)), always = new Set(ofSketch.flatMap((a) => (a.always ? [a.id] : []))), shown = new Set(ofSketch.map((a) => a.id));
+  return [...own.map((a) => (always.has(a.id) ? { ...a, always: true as const } : a)) /* (one of them that is also of the selection keeps its line) */, ...more.filter((a) => { if (have.has(a.id)) return false; have.add(a.id); return true; }).map((a) => (shown.has(a.id) ? { ...a, through: true as const } : a)) /* (there only because the switch is on: drawn, and a click goes through it to the sketch, as with the switch off; select its part and it is of the selection and takes clicks) */];
 }
 /** The facts the bar is made from (`bar.ts`). */
 /** The ghosts of the cuts to draw: every one when Show cuts is on, else those whose figure is selected. */

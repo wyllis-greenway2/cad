@@ -67,6 +67,8 @@ export interface Annotation {
   link?: [Vec3, Vec3];
   /** a locked dimension of the open sketch in the detailed display (`dec_detailed_display`, `in_2694`): its dimension line and its witness lines are drawn all the time, not only while it is pointed at or open */
   always?: true;
+  /** shown only because the detailed display is on (not of what is selected or dragged): it is drawn and takes no click, so a click where it stands does what it does in the simple display (`dec_detailed_display`: only what is drawn changes) */
+  through?: true;
   /** how much of it is left while it fades away (an offer for what was just drawn, `in_1917`) */
   alpha?: number;
   /** a constraint on offer for the selection, not yet made (`in_1889`: an amber bubble on the part, in place of the bar's button): the action a click runs */
@@ -400,13 +402,14 @@ export function annotationsOfBodies(scene: Scene, bodies: readonly Ref[] | null,
 /**
  * Every locked dimension and every constraint mark of one sketch, whether or not anything is selected: what the detailed display shows while that sketch is open (`dec_detailed_display`, `in_2692`, `in_2694`; the simple
  * display shows those of what is selected and no more, `in_2691` question 3 b). The relations that name something drawn in the sketch, as `sketchFreedom` takes them; the joins of an outline are left out as they are for
- * a selection (`in_239`), and so is a number that is not locked (it is a measure, not a dimension). A locked dimension is marked `always`: its line and witness lines are drawn without being pointed at.
+ * a selection (`in_239`). A locked dimension is marked `always`: its line and witness lines are drawn without being pointed at. A number that is kept but not locked (the padlock opened on a dimension,
+ * `locked: false`) is shown as its bubble alone, as measured, with no line of its own: left out, a bubble whose padlock was clicked went away under the pointer.
  */
 export function annotationsOfSketch(scene: Scene, sketch: string, focus: string | null): Annotation[] {
   const hidden = structuralRelations(scene), map = buildMap(scene);
   const mine = (r: Ref): boolean => { const p = scene.parts[r]; return !!p && p.origin === "drawn" && p.sketch === sketch; };
   return scene.relations
-    .filter((rel) => rel.kind !== "arcEnds" && rel.kind !== "mate" && !hidden.has(rel.id) && !(rel.value !== undefined && rel.locked === false) && rel.parts.some(mine))
+    .filter((rel) => rel.kind !== "arcEnds" && rel.kind !== "mate" && !hidden.has(rel.id) && rel.parts.some(mine))
     .map((rel) => annotationOf(scene, rel, [], focus, map))
     .flatMap((a): Annotation[] => (a ? [a.value !== null && a.locked ? { ...a, always: true } : a] : []));
 }

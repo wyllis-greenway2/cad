@@ -47,15 +47,16 @@ export function stepLabel(st: Step): string {
   // only the name of the operation (`in_2198`): its numbers are in the pencil
   // the detailed display (`dec_detailed_display`, `in_2692`, `in_2694`): an extrude that cuts is named a cut, and the rows that had no amount carry theirs (a turn's angle, a scale's factor); only the words of the row change
   const detailed = settings.display.detailed;
+  const cut = detailed && p.mode === "cut"; // (a revolve, a sweep and a loft carry the mode an extrude does, `session.ts`: each that cuts is named a cut, not the extrude alone)
   switch (st.type) {
-    case "extrude": return `${detailed && p.mode === "cut" ? "Cut" : "Extrude"}${numberOf(p.depth, "mm")}`;
+    case "extrude": return `${cut ? "Cut" : "Extrude"}${numberOf(p.depth, "mm")}`;
     case "hollow": return `Hollow${numberOf(p.thickness, "mm")}`;
     case "pattern": return p.mode === "mirror" ? "Mirror copy (linked)" : p.mode === "circular" ? "Circular repeat (linked)" : p.mode === "path" ? "Path repeat (linked)" : "Linear repeat (linked)"; // (the copies follow the body; copies that stand alone are an import step, `in_2686`)
-    case "sweep": return "Sweep";
+    case "sweep": return cut ? "Cut sweep" : "Sweep";
     case "importMesh": return `Import ${String(p.name ?? "mesh")} (mesh)`;
     case "import": return p.format === "brep" && /copy$/i.test(String(p.name ?? "")) /* ("Copy", the name of the copies of a repeat made independent, read "Import Copy", `in_2689`, `multi-make-independent-flow`) */ ? `${String(p.name)} (independent)` : `Import ${String(p.name ?? "STEP file")}`;
-    case "loft": return p.ruled ? "Loft (ruled)" : "Loft";
-    case "revolve": return `${Number(p.advance ?? 0) ? "Spiral" : "Revolve"}${numberOf(p.angle, "°")}`;
+    case "loft": return `${cut ? "Cut loft" : "Loft"}${p.ruled ? " (ruled)" : ""}`;
+    case "revolve": return `${Number(p.advance ?? 0) ? (cut ? "Cut spiral" : "Spiral") : cut ? "Cut revolve" : "Revolve"}${numberOf(p.angle, "°")}`;
     case "pushPull": return `Push / pull${numberOf(p.depth, "mm")}`;
     case "edgeMod": return `${p.mode === "chamfer" ? "Chamfer" : "Fillet"}${numberOf(p.value, "mm")}`;
     case "sewBodies": return "Join pieces of a gear";
