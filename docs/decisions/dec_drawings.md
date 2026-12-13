@@ -3,7 +3,7 @@ id: dec_drawings
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2708, in_2709, in_2710, in_2711, in_2712, in_2713, in_2714, in_2715, in_2716, in_2717, in_2718, in_2719, in_2720, in_2721, in_2722, in_2723, in_2724, in_2725, in_2726, in_2727, in_2733
+human_input: in_2708, in_2709, in_2710, in_2711, in_2712, in_2713, in_2714, in_2715, in_2716, in_2717, in_2718, in_2719, in_2720, in_2721, in_2722, in_2723, in_2724, in_2725, in_2726, in_2727, in_2733, in_2734
 date: 2026-12-13
 depends_on:
   - dec_scope_real_cad: 2D drawings are one of the things real CAD expects; this is the first of them

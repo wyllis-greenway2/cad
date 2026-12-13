@@ -68,14 +68,15 @@ export function createViewPicker(host: HTMLElement) {
     const presets = document.createElement("div");
     presets.style.cssText = `display:flex;flex-wrap:wrap;gap:${SPACE.close};margin-bottom:${SPACE.loose}`;
     for (const s of sets) {
-      const ok = s.dirs.every((d) => tiles.find((t) => t.dir === d)?.enabled);
-      const on = ok && s.dirs.length === chosen.size && s.dirs.every((d) => chosen.has(d));
+      const fit = s.dirs.filter((d) => tiles.find((t) => t.dir === d)?.enabled); // (a set offers what can still be added of it)
+      const ok = fit.length > 0;
+      const on = ok && fit.length === chosen.size && fit.every((d) => chosen.has(d));
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = s.label;
       b.disabled = !ok;
       b.style.cssText = `font:${fontOf("note")};padding:${SPACE.bubble} ${SPACE.row};border-radius:${RADIUS.wordButton};border:${lineOf(on ? C.tealDark : C.line)};background:${on ? C.tealChoiceFill : C.paper};color:${ok ? C.ink : C.textOff};cursor:${ok ? "pointer" : "default"}`;
-      b.addEventListener("click", () => { chosen.clear(); for (const d of s.dirs) chosen.add(d); draw(); });
+      b.addEventListener("click", () => { chosen.clear(); for (const d of fit) chosen.add(d); draw(); });
       presets.appendChild(b);
     }
     card.appendChild(presets);
@@ -114,8 +115,8 @@ export function createViewPicker(host: HTMLElement) {
       if (finish) close(null);
       input = i;
       chosen.clear();
-      const first = i.sets.find((s) => s.dirs.every((d) => i.tiles.find((t) => t.dir === d)?.enabled)); // (what is most often wanted is already chosen: the set that fits)
-      if (first) for (const d of first.dirs) chosen.add(d);
+      const first = i.sets.find((s) => s.dirs.some((d) => i.tiles.find((t) => t.dir === d)?.enabled)); // (what is most often wanted is already chosen: the first set that has something to add)
+      if (first) for (const d of first.dirs) if (i.tiles.find((t) => t.dir === d)?.enabled) chosen.add(d);
       armed();
       draw();
       veil.style.display = "block";

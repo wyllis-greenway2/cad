@@ -7,7 +7,7 @@ import { ok, err } from "../shared/result.ts";
 import type { Drawing, ViewDir, ViewPieces } from "../operation/drawing.ts";
 import { SHEET_SIZES, inkOf, STANDARD_SCALES, canProject, dirLabel, isSheetSize, layout, scaleText, sheetMm, viewCaption, VIEW_DIRS } from "../operation/drawing.ts";
 import type { DrawingAction } from "./drawings.ts";
-import { applyAction, applyProperties, withBlock, withHidden, withScale } from "./drawings.ts";
+import { applyAction, applyProperties, projectFrom, withBlock, withHidden, withScale } from "./drawings.ts";
 import type { DimRef } from "../operation/drawing.ts";
 import type { Picked } from "../operation/drawingdim.ts";
 import { dimensionItems, dimensionOverlay, kindOf, pickAt, pickOps, viewPoint } from "../operation/drawingdim.ts";
@@ -116,11 +116,9 @@ export function ringChoice(id: string, d: Drawing | null, selected: string | nul
 export interface ViewTile { dir: ViewDir; label: string; enabled: boolean; why: string | null }
 /** The views offered as tiles for a drawing and the view it would be projected from (the selected one, or the first base view). */
 export function viewTiles(d: Drawing, selected: string | null): ViewTile[] {
-  const parent = d.views.find((v) => v.id === selected) ?? d.views.find((v) => !v.from && v.dir !== "iso") ?? null;
   return VIEW_DIRS.map((dir): ViewTile => {
-    const refused = dir === "iso" ? (d.views.some((v) => v.dir === "iso") ? "there is an isometric view already" : null)
-      : parent && !canProject(d, parent, dir) ? `${dirLabel(dir)} is the direction of ${dirLabel(parent.dir)}, or the opposite`
-      : d.views.some((v) => v.dir === dir && (parent ? v.from === parent.id || v.id === parent.id : true)) ? `there is a ${dirLabel(dir).toLowerCase()} view already` : null;
+    const refused = d.views.some((v) => v.dir === dir) ? `there is ${dir === "iso" ? "an isometric" : `a ${dirLabel(dir).toLowerCase()}`} view already`
+      : dir !== "iso" && d.views.length && !projectFrom(d, selected, dir) ? "no view here can show it" : null;
     return { dir, label: dirLabel(dir), enabled: !refused, why: refused };
   });
 }
@@ -131,7 +129,7 @@ export const VIEW_SETS: readonly { id: string; label: string; dirs: ViewDir[] }[
   { id: "iso", label: "Isometric", dirs: ["iso"] },
 ];
 /** Where the views chosen will stand, as the words of the picture say it. */
-export const viewParentWords = (d: Drawing, selected: string | null): string => { const p = d.views.find((v) => v.id === selected) ?? d.views.find((v) => !v.from && v.dir !== "iso"); return p ? `Lined up with the ${dirLabel(p.dir).toLowerCase()} view` : "The first one chosen is the one the others are lined up with"; };
+export const viewParentWords = (d: Drawing, selected: string | null): string => { const p = d.views.find((v) => v.id === selected) ?? d.views.find((v) => !v.from && v.dir !== "iso"); return p ? `Lined up with the ${dirLabel(p.dir).toLowerCase()} view (or one that can show it)` : "The first one chosen is the one the others are lined up with"; };
 
 // ---- dimensioning (`in_2717`) ----
 export type MeasureTool = "dimension" | "note";

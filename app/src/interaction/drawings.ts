@@ -127,22 +127,31 @@ function withView(scene: Scene, d: Drawing, dir: ViewDir, from: string | null): 
 export function withViews(scene: Scene, d: Drawing, dirs: readonly ViewDir[], from: string | null): Result<{ drawing: Drawing; first: string | null; left: string[] }> {
   let cur = d, first: string | null = null;
   const left: string[] = [];
-  let parent: string | null = from && d.views.some((v) => v.id === from) ? from : d.views.find((v) => !v.from && v.dir !== "iso")?.id ?? null;
-  const asked = [...new Set(dirs)].sort((x, y) => VIEW_DIRS.indexOf(x) - VIEW_DIRS.indexOf(y)); // (the front first, the isometric view last: it stands by itself)
-  for (const dir of asked) {
-    const p = parent ? cur.views.find((v) => v.id === parent) : undefined;
-    const exists = cur.views.some((v) => v.dir === dir && (dir === "iso" || v.from === parent || v.id === parent));
-    if (exists) { left.push(`${dirLabel(dir)}: it is there already`); continue; }
-    if (p && dir !== "iso" && !canProject(cur, p, dir)) { left.push(`${dirLabel(dir)}: it is that view's own direction, or the opposite`); continue; }
-    const r = withViewNo(scene, cur, dir, dir === "iso" ? null : parent, cur.views.length - d.views.length);
-    if (!r.ok) { left.push(`${dirLabel(dir)}: ${r.error}`); continue; }
-    cur = r.value.drawing;
-    first ??= r.value.added;
-    if (!parent && dir !== "iso") parent = r.value.added;
+  let pending = [...new Set(dirs)].sort((x, y) => VIEW_DIRS.indexOf(x) - VIEW_DIRS.indexOf(y)); // (the front first, the isometric view last: it stands by itself)
+  for (let more = true; more && pending.length;) { // (one that no view can show yet waits for those made after it: the back is lined up with the top)
+    more = false;
+    for (const dir of [...pending]) {
+      if (cur.views.some((v) => v.dir === dir)) { left.push(`${dirLabel(dir)}: it is there already`); pending = pending.filter((x) => x !== dir); continue; }
+      const p = dir === "iso" ? null : projectFrom(cur, from, dir);
+      if (dir !== "iso" && cur.views.length && !p) continue;
+      const r = withViewNo(scene, cur, dir, p?.id ?? null, cur.views.length - d.views.length);
+      pending = pending.filter((x) => x !== dir);
+      more = true;
+      if (!r.ok) { left.push(`${dirLabel(dir)}: ${r.error}`); continue; }
+      cur = r.value.drawing;
+      first ??= r.value.added;
+    }
   }
+  for (const dir of pending) left.push(`${dirLabel(dir)}: no view here can show it`);
   if (cur === d) return err(left.join("; ") || "nothing to add");
   return ok({ drawing: cur, first, left });
 }
+/** The view a new direction is lined up with: the one asked for if it can show it, else the first base view, else any other that can (the back is lined up with the top, as it cannot be with the front). */
+export const projectFrom = (d: Drawing, from: string | null, dir: ViewDir): DrawingView | null => {
+  const flat = d.views.filter((v) => v.dir !== "iso");
+  const order = [...(from ? flat.filter((v) => v.id === from) : []), ...flat.filter((v) => !v.from), ...flat.filter((v) => v.from)];
+  return order.find((v) => canProject(d, v, dir)) ?? null;
+};
 /** `withView`, with the counter of ids moved on by the views made already in this round. */
 const withViewNo = (scene: Scene, d: Drawing, dir: ViewDir, from: string | null, made: number): Result<{ drawing: Drawing; added: string }> => withView({ ...scene, counter: scene.counter + made }, d, dir, from);
 /** A view and the views projected from it taken away. */
