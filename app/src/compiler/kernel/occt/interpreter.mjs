@@ -1525,7 +1525,7 @@ const OPS = {
           if (approx) { note = "the chamfer was made as a region that follows the edge, as the kernel has no chamfer whose size changes along its edge (close, not exact)"; return approx; }
           throw Object.assign(new Error("a chamfer whose size changes along the edge could not be made on these edges"), { final: true });
         }
-        if (region) { note = rel && op.mode === "chamfer" ? "the chamfer was made as a region, as the kernel has no chamfer whose size changes along its edge" : `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} could not be made as a smooth round at this size (the faces next to it are not wide enough, or other rounding meets it), so it was made as a region: as large a round as the faces beside it allow, or cut across them where they end`; return region; }
+        if (region) { note = rel && op.mode === "chamfer" ? "the chamfer was made as a region, as the kernel has no chamfer whose size changes along its edge" : op.mode === "chamfer" ? "the chamfer was made as a flat cut across the corner, as the kernel's own chamfer could not be made at this size (it ends on or passes the end of a face beside it, or other rounding meets it): the bevel is the size asked for, and where a face beside it ends first it is cut across that face" /* (a chamfer has its own words: it was called a "smooth round" made "as a region", which made a correct bevel look wrong, `in_2689`, `precise-chamfer-false-warning`) */ : `the fillet could not be made as a smooth round at this size (the faces next to it are not wide enough, or other rounding meets it), so it was made as a region: as large a round as the faces beside it allow, or cut across them where they end`; return region; }
         // on its own it cannot be made (next to fillets already made, a corner where three meet): the kernel can blend a corner when the edges that meet there are rounded in the same operation, so
         // this one is tried together with the ones just before it (each with its own size), from the body before them
         if (!base || op.together.mods.length < 2) {
@@ -1534,7 +1534,7 @@ const OPS = {
           if (more) { note = more.note; return more.shape; }
           const lim = { limited: false };
           const approx = neighbours && op.corner && set ? approximateRound(t, set, size, op.mode, stationsFor(size), lim) : null; // (the last thing tried, in the retry made with corner: the neighbours come first)
-          if (approx) { note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} could not be made by the kernel, so it was made as a region that follows the edge (the faces beside it are taken as flat across it: approximate, and it can take noticeably less than a true round where the faces curve strongly across its size)${lim.limited ? "; where a flat face is narrower than the size it was made as wide as the flat (in_2513)" : ""}`; return approx; }
+          if (approx) { note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} could not be made by the kernel, so it was made as a region that follows the edge (the faces beside it are taken as flat across it: approximate, and it can take noticeably less than a true ${op.mode === "chamfer" ? "chamfer" : "round"} where the faces curve strongly across its size)${lim.limited ? "; where a flat face is narrower than the size it was made as wide as the flat (in_2513)" : ""}`; return approx; }
           throw e;
         }
         const sizes = new Map();
@@ -1554,7 +1554,7 @@ const OPS = {
       const shape = make(v, refs);
       if (!note && !twinNote && !op.inner) { // (said, not silent: the face beside the edge is narrower than the round and is used up)
         const w = narrowFace(t, found, rel ? v * Math.max(...rel.map(([, r]) => r)) : v);
-        if (w !== null) note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} of ${Math.round(v * 100) / 100} mm is wider than the face beside the edge (${Math.round(w * 100) / 100} mm), so that face is used up and the round goes on into the next one: use a size below ${Math.round(w * 100) / 100} mm to keep it`;
+        if (w !== null) note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} of ${Math.round(v * 100) / 100} mm is wider than the face beside the edge (${Math.round(w * 100) / 100} mm), so that face is used up and the ${op.mode === "chamfer" ? "chamfer" : "round"} goes on into the next one: use a size below ${Math.round(w * 100) / 100} mm to keep it`;
       }
       return { kind: "solid", shape, ...(note || twinNote ? { note: note ?? twinNote } : {}) };
     } catch (e) {

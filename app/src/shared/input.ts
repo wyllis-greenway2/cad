@@ -68,7 +68,7 @@ export type Intent =
   | { type: "orbRef"; act: "swap" | "zero" }
   /** game mode (`in_467`): the mouse turning while the menu is open (its selection goes round the ring) */
   | { type: "menuTurn"; dx: number; dy: number }
-  | { type: "sizeKind"; kind: "fillet" | "chamfer" | "constant" | "variable" | "twoDistances" | "swap" | "sections" }
+  | { type: "sizeKind"; kind: "fillet" | "chamfer" | "constant" | "variable" | "twoDistances" | "swap" | "sections" | "evenWall" }
   /** the pointer is over that button: the flash waits (`in_366`) */
   | { type: "holdFlash" }
   /** start a drawing tool or an operation (a key or the menu) */

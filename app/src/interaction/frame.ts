@@ -254,7 +254,7 @@ export interface Frame {
   /** a revolve: the lines the figure can turn about, one chosen (`dec_spiral_extrude`) */
   sweepKinds: { id: string; label: string; title: string; on: boolean }[] | null;
   loftKinds: { id: string; label: string; title: string; on: boolean }[] | null;
-  sizeKinds: { id: "fillet" | "chamfer" | "constant" | "variable" | "twoDistances" | "swap" | "sections"; label: string; title: string; on: boolean }[] | null;
+  sizeKinds: { id: "fillet" | "chamfer" | "constant" | "variable" | "twoDistances" | "swap" | "sections" | "evenWall"; label: string; title: string; on: boolean }[] | null;
   /** the pill that says adding to the selection is on (`in_539`: every tap adds, Done leaves); it is started from a finger's menu, not offered (`in_663`) */
   adding: "on" | null;
   /** a manufacturing route's toolpath over the drawing, as lines (`in_570`), and the scrubber under it; none when no preview is open */

@@ -374,6 +374,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
         return { ...s, op: { ...s.op, mode: i.kind, pick: i.kind, twoDist: i.kind === "chamfer" ? s.op.twoDist : false, ...(v ? { value: Math.abs(v) * (i.kind === "chamfer" ? -1 : 1) } : {}) } };
       }
       if (i.kind === "sections") return { ...s, op: setSections(s.op, (sectionsOf(s.op) % 8) + 1) };
+      if (i.kind === "evenWall") return { ...s, op: { ...s.op, evenWall: s.op.evenWall === false } }; // (a switch: the inside of a hollow body's edge is rounded with it or left, `in_2691` question 15 b)
       return { ...s, op: { ...s.op, variable: i.kind === "variable", twoDist: i.kind === "twoDistances", ...(i.kind === "twoDistances" ? { mode: "chamfer" as const } : {}), varField: 0 } };
     }
     case "showHidden": return s.sketchHid ? { ...s, panel: "sketches", showSketch: s.sketchHid.step, rowFlash: { ids: [`sk:${s.sketchHid.sketch}`, s.sketchHid.step], at: env.now }, sketchHid: null } : s; // (the Sketches list, with its row flashing and scrolled to; Show on the notice: the list is opened, and the sketch is shown through its step, its row's eye on, `in_1997`)

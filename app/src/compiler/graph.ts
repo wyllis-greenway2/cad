@@ -490,7 +490,8 @@ export function buildGraph(scene: Scene): GraphResult {
         const end = st.params.end !== undefined ? Number(st.params.end) : undefined; // (a fillet whose size changes along the edge: its own, never rounded together with others)
         const two = st.params.d2 !== undefined && st.params.face !== undefined ? String(st.params.face).split(",").map(Number) : null; // (a chamfer with a distance along each face: its own step, `dec_chamfer_two_distances`)
         // On a hollowed body: the inside of the edge is made first, so that a size bigger than the wall cannot cut it through, and is rounded or bevelled to match (`dec_hollow_remakes_rounds`); the kernel leaves it out when the edge has no inside
-        if (hollowT !== null && !two && end === undefined && Math.abs(hollowT) > 1e-9) {
+        // (not when the step says no: the "Even wall" switch off, `even: 0`, only the picked edges are changed, `in_2691` question 15 b)
+        if (hollowT !== null && !two && end === undefined && Math.abs(hollowT) > 1e-9 && Number(st.params.even ?? 1) !== 0) {
           const tid = `${xid}_in`;
           ops.push({ id: tid, type: "edgeMod", target: prev, ref: [], mode, value, lenient: true, inner: { ref: refs, t: hollowT, auto: true } } as unknown as (typeof ops)[number]);
           prev = tid;

@@ -133,7 +133,10 @@ function runOpCore(sess: Session, op0: Op): { session: Session; cmd: Command } |
   if (!edited.message) return { session: edited, cmd };
   // the side of a sketch that cannot move: no prism is added in its place (`in_208`); the constraints that hold it flash and the sketch stays as it was
   if (op.edit.kind === "side") return { session: { ...sess, message: `that side cannot move: ${edited.message}`, conflict: (() => { const held = holdingSide(sceneOf(sess), op.edit.corners); return { culprits: held, victims: held, ...(held.length ? { retry: cmd } : {}) }; })() }, cmd }; // (the same: the button deletes what holds it and moves the side, `in_665`)
-  if (op.rounded) return { session: { ...edited, message: `that size cannot be made: ${edited.message}` }, cmd }; // (a fillet or chamfer face has no prism to fall back on)
+  // (a fillet or chamfer face has no prism to fall back on)
+  // "cannot be made" is said only of a step that was not made: the change refused, or a step left with an error. A note on a step that WAS made (the fillet made as a region, `dec_edits_saturate` B) is passed on as it is
+  // (`in_2689`, `change-oversize-fillet-is-applied-as-another-shape`, `in_2692` question 13: the oversize fillet is kept as made, the words are mended)
+  if (op.rounded) return { session: edited.history === sess.history || Object.keys(edited.outcome.errors).some((id) => !(id in sess.outcome.errors)) ? { ...edited, message: `that size cannot be made: ${edited.message}` } : edited, cmd };
   // the wall of one arc of a circle (a tooth of a gear): a prism of its circle would be a ring round the whole circle, all the teeth, not that wall (`in_265`)
   if (ofCircle) return { session: { ...edited, message: `that size cannot be made: ${edited.message}` }, cmd };
   const prism = opCommand(sceneOf(sess), { ...op, noEdit: true });

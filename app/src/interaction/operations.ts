@@ -172,6 +172,8 @@ export interface Op {
   endTyped?: string;
   /** a chamfer with a distance along each face (`dec_chamfer_two_distances`): `typed` is the distance along the face that is highlighted, `endTyped` the one along the other; `dfaceIx` is which of the faces the edges share it is */
   twoDist?: boolean;
+  /** a fillet or chamfer on a hollowed body: false leaves the inside of the edge as it is (the "Even wall" switch off, `in_2691` question 15 b, `dec_hollow_remakes_rounds`); otherwise the inside is rounded with it, as before */
+  evenWall?: boolean;
   /** the lasting name of the face a push or pull began on, kept with the operation: the model one step back, which the picture is made from while the arrow is dragged again, may not have the face yet (its answer is the kernel's last, a preview) */
   stable?: string;
   /** the setting of the bar, Fillet or Chamfer (`in_2130`): a typed number is of this kind; pulling the arrow sets it from the way it is pulled (out a fillet, in a chamfer) */
@@ -809,6 +811,12 @@ function variableEnd(op: Op, v: number): number | null {
 export const takesInward = (op: Op): boolean => op.kind === "pushpull" && !!op.dim && op.dim.scale === 1 && op.face?.kind === "flat" && !op.rounded && !op.curved;
 /** The number typed is such a cut: a negative on a flat face (the box keeps its minus sign, `entry.ts`). */
 const typedCut = (op: Op): boolean => { const t = takesInward(op) ? typedLength(op.typed) : null; return t !== null && t < 0; };
+/** A fillet or chamfer size that was typed above the most the edges can take, which `valueOf` lowers to that limit (`in_2015`): the limit and the size asked for, so the step can say it (`in_2689`, `change-typed-number-on-edge-silently-becomes-another-size`). Null when nothing was lowered. */
+export const limitedBy = (op: Op): { limit: number; asked: number } | null => {
+  const limit = op.kind === "edge" ? op.round?.limit : undefined;
+  const t = limit !== undefined ? typedLength(op.typed) : null;
+  return limit !== undefined && t !== null && Math.abs(t) > limit ? { limit, asked: Math.abs(t) } : null;
+};
 /** The number the operation will use: what was typed, else the pointer's or default value. */
 export const valueOf = (op: Op): number | null => {
   const t = (op.unit ?? OP_UNIT[op.kind]) === "mm" ? typedLength(op.typed) : typedNumber(op.typed); // (a length is typed in the number system in use: the model keeps millimetres, `in_661`)
@@ -1191,12 +1199,12 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
   if (op.kind === "edge" && op.roundStep) { // opened again: the same step, with the numbers the options now say (what it was made with that it no longer has is gone)
     const was = scene.steps.find((x) => x.id === op.roundStep);
     if (!was || Math.abs(v) < MIN_ROUND_MM) return null;
-    const keep = Object.fromEntries(Object.entries(was.params).filter(([k]) => !["mode", "value", "d2", "face", "end", "sizes", "mid", "q1", "q3"].includes(k)));
+    const keep = Object.fromEntries(Object.entries(was.params).filter(([k]) => !["mode", "value", "d2", "face", "end", "sizes", "mid", "q1", "q3", "even"].includes(k)));
     const face = op.twoDist ? chosenFace(scene, op) : null;
     const second = typedLength(op.endTyped ?? "");
     const params: Record<string, string | number> = op.twoDist && face
       ? { ...keep, mode: "chamfer", value: Math.abs(v), d2: second !== null && second > 0 ? second : Math.abs(v), face: face.spec }
-      : { ...keep, mode: v > 0 ? "fillet" : "chamfer", value: Math.abs(v), ...(variableEnd(op, v) !== null ? { end: variableEnd(op, v)! } : {}), ...variableStops(op, v) };
+      : { ...keep, mode: v > 0 ? "fillet" : "chamfer", value: Math.abs(v), ...(variableEnd(op, v) !== null ? { end: variableEnd(op, v)! } : {}), ...variableStops(op, v), ...(op.evenWall === false ? { even: 0 } : {}) };
     return { type: "setStepParams", id: op.roundStep, params, replace: true };
   }
   if (op.kind === "edge" && op.twoDist && Math.abs(v) >= MIN_ROUND_MM) { // a chamfer with a distance along each face (`dec_chamfer_two_distances`)
@@ -1208,9 +1216,9 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
   if (op.kind === "edge" && Math.abs(v) >= MIN_ROUND_MM) {
     // the step before it is the same round on the same edges (a drag that was let go twice, `model_88`: two fillets of 0.0013741922999084353): the edge is already rounded, a second one is not made
     const prev = scene.steps[scene.steps.length - 1];
-    if (prev?.type === "edgeMod" && !op.roundStep && JSON.stringify(prev.parts) === JSON.stringify(op.parts) && prev.params.mode === (v > 0 ? "fillet" : "chamfer") && Number(prev.params.value) === Math.abs(v) && prev.params.end === undefined && !op.twoDist) return null;
+    if (prev?.type === "edgeMod" && !op.roundStep && JSON.stringify(prev.parts) === JSON.stringify(op.parts) && prev.params.mode === (v > 0 ? "fillet" : "chamfer") && Number(prev.params.value) === Math.abs(v) && prev.params.end === undefined && !op.twoDist && (Number(prev.params.even ?? 1) !== 0) === (op.evenWall !== false)) return null;
   }
-  if (op.kind === "edge") return Math.abs(v) < MIN_ROUND_MM ? null : { type: "addStep", step: { id, type: "edgeMod", parts: op.parts, params: { mode: v > 0 ? "fillet" : "chamfer", value: Math.abs(v), ...(variableEnd(op, v) !== null ? { end: variableEnd(op, v)! } : {}), ...variableStops(op, v), ...(op.ranks ? { ranks: op.ranks } : {}), ...(op.sigs ? { sigs: op.sigs } : {}), ...stableEdges(scene, op.parts) } } };
+  if (op.kind === "edge") return Math.abs(v) < MIN_ROUND_MM ? null : { type: "addStep", step: { id, type: "edgeMod", parts: op.parts, params: { mode: v > 0 ? "fillet" : "chamfer", value: Math.abs(v), ...(variableEnd(op, v) !== null ? { end: variableEnd(op, v)! } : {}), ...variableStops(op, v), ...(op.evenWall === false ? { even: 0 } : {}) /* (the "Even wall" switch off: no twin inside a hollow, `graph.ts`) */, ...(op.ranks ? { ranks: op.ranks } : {}), ...(op.sigs ? { sigs: op.sigs } : {}), ...stableEdges(scene, op.parts) } } };
   if (op.kind === "scale" && op.target === "shape" && !op.axes) return v <= 0 ? null : scaleShapeCommand(scene, op, v);
   if (op.kind === "scale" && op.axes) {
     // factors along the axes alone (`dec_scale_axes`): the recipe is stretched, about the middle of the body

@@ -25,7 +25,7 @@ import { doMotionPlay, doCamFollow, doLink, doBodyPlay, doMakeTurn, doGlue, doUn
 import { gearOfPart, gearOfSelection } from "../../operation/gearscene.ts";
 import { planetaryOfPart } from "../../operation/planetary.ts";
 import type { OpKind } from "../operations.ts";
-import { planeMadeBy, startOp, nothingLeft, pushedThrough, typeOp, valueOf, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, sectionsOf, setSections, setStop } from "../operations.ts";
+import { planeMadeBy, startOp, nothingLeft, pushedThrough, typeOp, valueOf, limitedBy, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, sectionsOf, setSections, setStop } from "../operations.ts";
 import { pasteFigure, surfaceOf } from "../paste.ts";
 import { faceSketchCommand } from "../offsetbody.ts";
 import { placements } from "../../operation/repeat.ts";
@@ -362,8 +362,12 @@ export function commitOp(s0: AppState): AppState {
     return { ...s, session: { ...s.session, message: `nothing is made: ${why}` } };
   }
   if (!made) return old ? { ...s, session: { ...s.session, message: "nothing to change" }, op: null } : s;
-  const next = made.session;
-  if (next.message && next.history === sess.history) return old ? { ...s, session: { ...s.session, message: next.message } } : { ...s, session: next };
+  const made0 = made.session;
+  if (made0.message && made0.history === sess.history) return old ? { ...s, session: { ...s.session, message: made0.message } } : { ...s, session: made0 };
+  // a fillet or chamfer typed above the most its edges can take is made at that limit (`in_2015`), and it is said (`dec_history_inspect_2026_12_12` item 4: limits are said; `in_2689`,
+  // `change-typed-number-on-edge-silently-becomes-another-size`: -10 typed on a rim made "Chamfer 1.413 mm" with nothing said). A message of the step's own stays.
+  const lim = made0.message ? null : limitedBy(s.op);
+  const next = lim ? { ...made0, message: `Limit of ${lengthText(lim.limit)} ${unitName("mm")} before invalid geometry: the ${(valueOf(s.op) ?? 0) < 0 ? "chamfer" : "fillet"} asked for (${lengthText(lim.asked)} ${unitName("mm")}) is made at that size, the most the faces beside this edge can take` } : made0;
   if (s.op.kind === "dimension") return { ...s, session: next, op: null }; // a number on a relation: the selection stays, so its badge shows
   const settled = { spread: null, hoverPoint: null }; // what was under the pointer before the step is not what is under it now
   // an extrude leaves nothing selected (the new body shows as itself); the other steps keep what was selected so they can go on (move, then rotate)

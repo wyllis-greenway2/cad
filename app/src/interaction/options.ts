@@ -13,7 +13,7 @@ import { activeOp } from "./control/handles.ts";
 import { loftChips } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
 
-export interface SizeKind { id: "fillet" | "chamfer" | "constant" | "variable" | "twoDistances" | "swap" | "sections"; label: string; title: string; on: boolean }
+export interface SizeKind { id: "fillet" | "chamfer" | "constant" | "variable" | "twoDistances" | "swap" | "sections" | "evenWall"; label: string; title: string; on: boolean }
 /** One option of the bar: its group's name, what pressing it sends, and whether it is a way among ways (`radio`: Tab steps to it) or a switch or an action. */
 export interface Option { group: string; id: string; label: string; title: string; on: boolean; radio: boolean; /** pressing it does something once, it is not on or off (swap the faces) */ action?: true; /** the one Tab last stepped to */ focus: boolean; intent: Intent }
 
@@ -23,6 +23,9 @@ export function sizeKinds(s: AppState): SizeKind[] | null {
   if (!op || op.kind !== "edge" || !op.round?.vary) return null;
   const on = !!op.variable;
   const chamfer = !!op.twoDist || edgeIsChamfer(op);
+  // a round or chamfer made after a hollow also rounds the inside of the edge, so the wall stays even (`dec_hollow_remakes_rounds` point 5): a choice the person has (`in_2691` question 15 b; `in_2689`,
+  // `f360-fillet-after-shell-rounds-inside`: it was done with nothing said). Shown where the compiler makes the twin (`graph.ts`: a hollow before it, one size, one distance); on as it was until it is switched off.
+  const hollowed = !on && !op.twoDist && sceneOf(s.session).steps.some((st) => st.type === "hollow" && Math.abs(Number(st.params.thickness ?? 0)) > 1e-9);
   return [
     // the setting of the bar (`in_2130`): a typed number is of the kind that is on; pulling the arrow still turns it from one to the other
     { id: "fillet", label: "Fillet", title: "A round: a number typed makes a fillet of that size (pulling the arrow out does too)", on: !chamfer },
@@ -31,6 +34,7 @@ export function sizeKinds(s: AppState): SizeKind[] | null {
     { id: "variable", label: "Variable", title: "A size that changes along the edge: it is cut into sections, with an arrow and a size at each cut (Tab goes between them); the round grows or shrinks along the edge", on },
     ...(op.round?.twoDistances ? [{ id: "twoDistances" as const, label: "Two distances", title: "A chamfer with a distance along each face: the first along the face that is lit, the second along the other (Tab goes between them)", on: !!op.twoDist }] : []),
     ...(op.round?.swap && op.twoDist ? [{ id: "swap" as const, label: "Swap faces", title: "Measure the first distance along the other face", on: false }] : []),
+    ...(hollowed ? [{ id: "evenWall" as const, label: "Even wall", title: "The body is hollow: the inside of the edge is rounded or bevelled too, so the wall keeps its thickness there. Off: only the edge picked is changed, and the inside stays as it is", on: op.evenWall !== false }] : []),
     ...(on && !op.twoDist ? [{ id: "sections" as const, label: `Sections: ${sectionsOf(op)}`, title: "How many equal parts the edge is cut into (1 to 8): each press adds one, and it starts again after 8; a digit typed on the Sections number sets it", on: false }] : []),
   ];
 }
@@ -60,7 +64,7 @@ export function optionsOf(s: AppState): Option[] {
   let list: Omit<Option, "focus">[] = [];
   if (op) {
     const size = sizeKinds(s);
-    if (size) list = size.map((k) => ({ group: "Size", id: k.id, label: k.label, title: k.title, on: k.on, radio: k.id !== "swap" && k.id !== "sections", ...(k.id === "swap" || k.id === "sections" ? { action: true as const } : {}), intent: { type: "sizeKind", kind: k.id } }));
+    if (size) list = size.map((k) => ({ group: "Size", id: k.id, label: k.label, title: k.title, on: k.on, radio: k.id !== "swap" && k.id !== "sections" && k.id !== "evenWall", ...(k.id === "swap" || k.id === "sections" ? { action: true as const } : {}), intent: { type: "sizeKind", kind: k.id } }));
     else if (op.kind === "loft") list = loftChips(sceneOf(s.session), op).map((k) => ({ group: "Loft", id: k.id, label: k.label, title: k.title, on: k.on, radio: LOFT_RADIO.has(k.id), intent: { type: "loftKind", id: k.id } }));
     else if (op.kind === "sweep") list = sweepChips(op).map((k) => ({ group: "Sweep", id: k.id, label: k.label, title: k.title, on: k.on, radio: true, intent: { type: "sweepPlace", id: k.id } as Intent })); // (where the shape is put against the path, `in_644`)
   } else if (s.repeat && !s.op && s.repeat.op.target !== "plane" && (s.repeat.op.kind === "linear" || s.repeat.op.kind === "circular")) { // (copies of a body follow it or stand alone, `in_2685`)
