@@ -2,7 +2,9 @@
 import { scene as sceneOf, run, goToCursor, clearSelection, toggleInserting } from "../session.ts";
 import type { AppState } from "./state.ts";
 import { withSession } from "./state.ts";
-import { sketchesOfStep } from "../../operation/ownership.ts";
+import { sketchesOfStep, sourcesOf } from "../../operation/ownership.ts";
+import { figureRefs, splitRefs } from "../../operation/scene.ts";
+import type { Ref } from "../../shared/ref.ts";
 
 /** The cursor of the history for a step: after it was made and after everything done since that made no other step. -1 when there is no such step. */
 function cursorOfStep(s: AppState, id: string, before = false): number {
@@ -28,20 +30,42 @@ export function stepChangedLater(s: AppState, id: string): boolean {
   const at = cursorOfStep(s, id);
   if (at < 0) return false;
   // (and the sketches the step is made from, `in_2689`, `sw-rolled-back-edit-shows-old-length`: a dimension of its sketch set after later steps were made is a later command too, so the step gone back to stood at the old
-  // length while its sketch said the new one. What is drawn in them, to a thousandth of a micron, and the constraints on it.)
+  // length while its sketch said the new one. Only the step's own figure counts: the ends, centres and radii of the lines and circles it is made of, to a thousandth of a micron, and the value and lock of the constraints
+  // that were on them when the step was made. A circle, a line or a constraint added elsewhere in the same sketch since is no change of this step: it is gone back to as before, `dec_history_navigation`.)
   const round = (_k: string, v: unknown): unknown => (typeof v === "number" ? Math.round(v * 1e6) / 1e6 : v);
   const pick = (i: number) => {
     const sc = h.snapshots[i] ?? h.base, st = sc.steps.find((x) => x.id === id);
     if (!st) return null;
     const ks = new Set(sketchesOfStep(sc, st));
-    const drawn = ks.size ? Object.values(sc.parts).filter((p) => p.origin === "drawn" && p.kind !== "plane" && !!(p as { sketch?: string }).sketch && ks.has((p as { sketch?: string }).sketch!)) : [];
-    const refs = new Set<string>(drawn.map((p) => p.ref));
-    const shape = drawn.filter((p) => (p.kind === "corner" || p.kind === "circle") && !p.derived).map((p) => [p.ref, p.kind === "corner" ? p.at : p.kind === "circle" ? p.radius : null]);
-    const held = sc.relations.filter((r) => r.parts.some((q) => refs.has(q))).map((r) => [r.id, r.kind, r.value ?? null, r.locked ?? null]);
-    return JSON.stringify([st.params, st.parts, st.links ?? null, shape, held], round);
+    // the drawn curves of the step's figures: a side itself, the curve a piece was cut from (its name says, there or not), the sides of a face; and the curves its own copies were cut from (`params.used`)
+    const curves = new Set<Ref>();
+    const take = (r: Ref, deep = 0): void => {
+      const src = r.includes("@") ? sourcesOf(sc, r) : [];
+      if (src.length) { for (const q of src) if (q !== r && deep < 4) take(q, deep + 1); else curves.add(q); return; }
+      const p = sc.parts[r];
+      if (p?.kind === "face") { if (deep < 4) for (const q of p.disk ? [p.disk] : p.loop) if (q !== r) take(q, deep + 1); return; }
+      if (p && (p.kind === "line" || p.kind === "circle") && p.origin === "drawn" && !p.derived && !!p.sketch && ks.has(p.sketch)) curves.add(r);
+    };
+    if (ks.size) for (const r of [...figureRefs(st), ...(typeof st.params.used === "string" ? (splitRefs(st.params.used) as Ref[]) : [])]) take(r);
+    const at = (r: Ref | undefined): unknown => { const c = r ? sc.parts[r] : undefined; return c?.kind === "corner" ? c.at : null; };
+    const touch = new Set<string>(), shape: unknown[] = [];
+    for (const r of [...curves].sort()) {
+      const p = sc.parts[r];
+      if (p?.kind === "line") { for (const q of [p.a, p.b, p.center]) if (q) touch.add(q); shape.push([r, at(p.a), at(p.b), at(p.center)]); }
+      else if (p?.kind === "circle") { touch.add(p.center); shape.push([r, at(p.center), p.radius]); }
+      else continue;
+      touch.add(r);
+    }
+    return { sc, touch, own: JSON.stringify([st.params, st.parts, st.links ?? null, shape], round) };
   };
   const [then, now] = [pick(at), pick(h.commands.length)];
-  return then !== null && now !== null && then !== now;
+  if (then === null || now === null) return false;
+  if (then.own !== now.own) return true;
+  // (the constraints that were on the figure then and are still there: one added since moved the figure or changed nothing of it, one taken away since let it stand where it was)
+  const ids = new Set(then.sc.relations.filter((r) => r.parts.some((q) => then.touch.has(q))).map((r) => r.id));
+  const held = (sc: typeof then.sc, both: Set<string>): string => JSON.stringify(sc.relations.filter((r) => both.has(r.id)).map((r) => [r.id, r.value ?? null, r.locked ?? null]).sort((x, y) => String(x[0]).localeCompare(String(y[0]))), round);
+  const both = new Set(now.sc.relations.filter((r) => ids.has(r.id)).map((r) => r.id));
+  return held(then.sc, both) !== held(now.sc, both);
 }
 /** Back to the end of the history: the model as it is, and what is made is added there. */
 export function doStepEnd(s: AppState): AppState {
