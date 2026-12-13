@@ -24,8 +24,12 @@ export const KEY_ACTIONS: KeyAction[] = [
   { id: "copy", label: "Copy", group: "Edit" }, { id: "paste", label: "Paste", group: "Edit" }, { id: "duplicate", label: "Duplicate (copy and paste)", group: "Edit" }, { id: "selectAll", label: "Select all bodies", group: "Edit" }, { id: "group", label: "Group", group: "Edit" }, { id: "ungroup", label: "Ungroup", group: "Edit" },
   { id: "cancel", label: "Cancel / close", group: "Edit" },
   { id: "suppress", label: "Suppress / unsuppress step", group: "Edit" }, // (no key at first: the icon is on the step's row in the History list, `dec_feature_history_rows`, `in_2704`)
-  { id: "save", label: "Export", group: "File" }, { id: "open", label: "Import", group: "File" }, // (Save and Open are Export and Import, `in_1083`: the keys stay)
-  { id: "projects", label: "Projects", group: "File", run: "projects" }, { id: "projectNew", label: "New project", group: "File", run: "projectnew" }, { id: "projectRename", label: "Rename this project", group: "File", run: "projectrename" },
+  // The rows of the ⋯ list by the words they have there since `in_2728` (Open…, Save…; brought together with this list at the merge, `in_2737`). `save` is the row Save…. `open` (Ctrl+O) goes straight to a file
+  // of the file system, as it always did: that is the row Browse files… of the list under Open…. `projects` is the row Open… itself (the projects kept here); its id stays, since a person's own keys are kept by it.
+  { id: "save", label: "Save", group: "File" }, { id: "open", label: "Browse files", group: "File" },
+  { id: "projects", label: "Open (the projects kept here)", group: "File", run: "import" }, { id: "backupAll", label: "Back up all projects", group: "File", run: "backupall" },
+  { id: "drawings", label: "Drawings / 3D modeling", group: "File", run: "drawings" }, // (into a drawing from the model, and back to the model from a drawing: of the rows with `run`, the only one whose key acts on a sheet, `dec_drawings`, `in_2737`)
+  { id: "projectNew", label: "New project", group: "File", run: "projectnew" }, { id: "projectRename", label: "Rename this project", group: "File", run: "projectrename" },
   { id: "parameters", label: "Parameters", group: "File", run: "parameters" }, { id: "settings", label: "Settings page", group: "File", run: "settingspage" }, { id: "tutorial", label: "Open or close the tutorial", group: "File", run: "learn" },
   { id: "clearCache", label: "Clear cache", group: "File", run: "clearAnswers" },
   // the rows of the ⋯ list's Fabricate (after review: they had no keyboard action)
@@ -74,7 +78,9 @@ export const KEY_OWN: Record<string, string> = {
   "op:pushpull": "extrude", "op:edge": "edge", "op:scale": "scale", "op:move": "move", "op:rotate": "rotate", "motion:align": "align",
   "op:copy": "copy", "clipboard:paste": "paste", "select:bodies": "selectAll", "select:group": "group", "select:ungroup": "ungroup",
   "motion:unpivot": "pivot", "motion:unglue": "glue", // (one button for a thing and its undoing, `in_2110`: one key)
-  normalTo: "lookN", delete: "delete", import: "open", export: "save",
+  normalTo: "lookN", delete: "delete", browse: "open", export: "save",
+  // the ring of a drawing's sheet (`dec_drawings`): Measure is the Dimension key and Delete is Delete, by the keys set here (`main.ts`, `drawingKeys`); Undo, Redo and Cancel act there too
+  "drawing:dimension": "dimension", "drawing:delete": "delete",
 };
 /**
  * What of the ring and of the ⋯ list has NO keyboard action, each with its reason (the AI's choices, for the owner). Everything else there has one: a row with `run`, or one of `KEY_OWN`.
@@ -88,7 +94,13 @@ export const KEY_LEFT_OUT: { id?: string; under?: string; why: string }[] = [
   { id: "fabricate", why: "a row that only opens the Fabricate list: each row of that list has its action" },
   { id: "settings", why: "a row that only opens the Settings list: each row of that list has its action" },
   { id: "build", why: "it says which version is running and does nothing" },
-  { id: "projectdelete", why: "it opens the list of projects to choose the one to delete: one press from Projects, which has an action" },
+  { id: "projectdelete", why: "it opens the list of projects to choose the one to delete: one press from Open, which has an action" },
+  // the ring of a drawing's sheet (`dec_drawings`; named at the merge, `in_2737`): on a sheet the model's keys stand down, and of its own ring only Measure and Delete have a key (`KEY_OWN`)
+  { id: "drawing:note", why: "a tool of a sheet's ring, one right click away: a sheet keeps the keys few (Measure, Delete, Undo, Redo, Cancel and the way back)" },
+  { id: "drawing:views", why: "it opens the window that adds views to a sheet, from the sheet's ring: no key on a sheet but the few it keeps" },
+  { under: "drawing:scale", why: "the scales of a view (fit, and eight ratios), chosen in the sheet's ring or typed in its panel" },
+  { id: "drawing:hidden", why: "a switch of the view selected on a sheet, in the sheet's ring and its panel" },
+  { id: "drawing:new", why: "the sheet's ring has it only while no drawing is open; the panel's New drawing is beside it" },
 ];
 export const KEY_GROUPS = [...new Set(KEY_ACTIONS.map((a) => a.group))];
 /** What the page says under a group's name, where there is something to know before a key is set. */

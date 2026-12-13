@@ -121,7 +121,7 @@ test("with no body it says so and makes no file; the menu item is greyed out wit
   assert.deepEqual(r, { ok: false, error: EXPORT_NOTHING });
   const row = appRows("", { export: canExport(s) }).find((x) => x.id === "export")!;
   assert.equal(row.enabled, false);
-  assert.match(row.why ?? "", /nothing to export yet/);
+  assert.match(row.why ?? "", /nothing to save yet/); // (the row is Save… since `in_2728`; its id is still `export`)
   assert.equal(appRows("", { export: canExport(box()) }).find((x) => x.id === "export")!.enabled, true);
   const empty = await kernel.exportMesh({ params: {}, ops: [] }, EXPORT_QUALITY);
   assert.deepEqual(empty, { ok: false, error: EXPORT_NOTHING });

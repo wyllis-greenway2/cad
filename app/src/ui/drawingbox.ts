@@ -5,7 +5,7 @@ import type { PanelDesc, PanelRow } from "../interaction/drawingtools.ts";
 import { panelShell, noteBox, setNote, panelTitle, panelRow, choiceSelect, sectionTitle } from "./panelkit.ts";
 import { textButton, ROW_HOVER } from "./look.ts";
 import { iconSvg } from "./icons.ts";
-import { C, RADIUS, SPACE, TEXT_SIZE, fontOf, lineOf } from "../shared/style.ts";
+import { C, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 
 export interface DrawingBoxHandlers {
   change(id: string, value: string | boolean): void;
@@ -122,7 +122,7 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
       add.addEventListener("pointerleave", () => (add.style.background = ""));
       add.addEventListener("click", () => h.button("new"));
       box.appendChild(add);
-      setters.push((n) => { if (n.kind === "sheets") for (const [v, b, kids] of rows) { const on = v === n.value; b.style.background = on ? C.rowLit : ""; b.style.fontWeight = on ? "600" : ""; for (const [kv, k] of kids) k.style.background = kv === n.view ? C.rowLit : ""; } });
+      setters.push((n) => { if (n.kind === "sheets") for (const [v, b, kids] of rows) { const on = v === n.value; b.style.background = on ? C.rowLit : ""; b.style.fontWeight = on ? WEIGHT.strong : ""; for (const [kv, k] of kids) k.style.background = kv === n.view ? C.rowLit : ""; } });
       return box;
     }
     if (r.kind === "list") {
@@ -138,7 +138,7 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
         return [it.value, b] as const;
       });
       if (!rows.length) box.appendChild(Object.assign(document.createElement("div"), { textContent: r.empty, style: `padding:8px 10px;color:${C.textHint};font-size:${TEXT_SIZE.note}` }));
-      setters.push((n) => { if (n.kind === "list") for (const [v, b] of rows) { const on = v === n.value; b.style.background = on ? C.rowLit : ""; b.style.fontWeight = on ? "600" : ""; } });
+      setters.push((n) => { if (n.kind === "list") for (const [v, b] of rows) { const on = v === n.value; b.style.background = on ? C.rowLit : ""; b.style.fontWeight = on ? WEIGHT.strong : ""; } });
       return box;
     }
     const bar = document.createElement("div");

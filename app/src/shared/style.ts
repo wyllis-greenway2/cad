@@ -320,7 +320,10 @@ export const SHEET = {
   waiting: "#a33", // the words that say the views are not made
   fieldHover: "rgba(26,184,179,.14)", // a box of the title block under the pointer
   shadow: "rgba(0,0,0,.25)", // the shadow of the sheet on the page
+  face: "sans-serif", // the type face of a sheet's words, in the file written and in the box a word is typed in on the page
 } as const;
+/** The shadow a sheet of a drawing casts on the page (`filter:drop-shadow`). */
+export const SHEET_SHADOW = `0 2px 8px ${SHEET.shadow}`;
 
 /** The room between things that stand side by side or one under the other (`gap`). */
 export const SPACE = {

@@ -28,7 +28,15 @@ export const settingsRows = (can: { /** the kernel's answers are kept between se
   { id: "settingspage", label: "Settings page", enabled: true, why: null },
   { id: "clearAnswers", label: "Clear cache", enabled: !!can.clearAnswers, why: "no kept answers in this page" }, // (moved here from the ⋯ list, `in_2147`)
 ];
-/** The rows above the projects in the list under Projects (`in_2689`, `print-projects-cannot-be-named`): a new project, a name for the one open, and the way to delete one. `others`: how many projects are kept besides the one open. */
+/**
+ * The first rows of the list under Open… (`in_2728`, `dec_backup`): a file of the file system, and every project kept here saved as one file. `can.backup`: there is a project to back up. They are rows of
+ * this file, as the rest of the ⋯ list, so that what reads the lists to see that every command has a keyboard action reads these too (`in_2705`; they were made in the page at the merge, `in_2737`).
+ */
+export const openRows = (can: { backup?: boolean } = {}): AppRow[] => [
+  { id: "browse", label: "Browse files…", enabled: true, why: null },
+  { id: "backupall", label: "Back up all projects (zip)…", enabled: can.backup ?? true, why: "no project kept yet" },
+];
+/** The rows above the projects in the list under Open… (it was Projects… before `in_2728`) (`in_2689`, `print-projects-cannot-be-named`): a new project, a name for the one open, and the way to delete one. `others`: how many projects are kept besides the one open. */
 export const projectRows = (name: string, others: number): AppRow[] => [
   { id: "projectnew", label: "New project", enabled: true, why: null },
   { id: "projectrename", label: `Rename this project (${name})…`, enabled: true, why: null },

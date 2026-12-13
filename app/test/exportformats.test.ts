@@ -118,7 +118,7 @@ test("the menu has one Export… (greyed out with the reason when there is nothi
   assert.ok(!ids.some((i) => /^export.+/.test(i)), "no row for each format any more");
   const none = rows({ export: false }).find((r) => r.id === "export")!;
   assert.equal(none.enabled, false);
-  assert.match(none.why ?? "", /nothing to export yet/);
+  assert.match(none.why ?? "", /nothing to save yet/); // (the row is Save… since `in_2728`; its id is still `export`)
   assert.equal(rows({}).find((r) => r.id === "export")!.enabled, true, "a project can always be exported (`in_1083`)");
 });
 

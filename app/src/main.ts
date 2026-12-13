@@ -60,7 +60,8 @@ import { createState, reduce, advance, stopView, afterTakenBack, typingFormula, 
 import { frameOf } from "./interaction/frame.ts";
 import { requestOverlap } from "./interaction/overlap.ts";
 import { clearanceBetween } from "./interaction/clearance.ts";
-import { appRows, fabricateRows, projectRows, settingsRows, isScrollMode } from "./interaction/appmenu.ts";
+import { appRows, fabricateRows, openRows, projectRows, settingsRows, isScrollMode } from "./interaction/appmenu.ts";
+import { keyAction } from "./interaction/keymap.ts";
 import { createSettings } from "./ui/settings.ts";
 import type { Change } from "./ui/settings.ts";
 import { keysFromText, keysToText, flyingGivenBack, autoFromText, autoToText, AUTO_KINDS } from "./interaction/preferences.ts";
@@ -367,7 +368,7 @@ function ringPick(id: string): void {
   dispatch({ type: "runAction", id });
 }
 /** the rows of the ⋯ list and of the lists under it that a key can be given (`KEY_ACTIONS`, `run`) */
-const MENU_KEYS = new Set(["projects", "projectnew", "projectrename", "parameters", "settingspage", "learn", "clearAnswers", "laser", "laserLayers", "laserTable", "hard:clearance"]);
+const MENU_KEYS = new Set(["import", "backupall", "drawings", "projectnew", "projectrename", "parameters", "settingspage", "learn", "clearAnswers", "laser", "laserLayers", "laserTable", "hard:clearance"]);
 /** one button for a thing and its undoing in the ring (`in_2110`), so one key: the one of the pair that the ring shows now is run */
 const KEY_PAIRS: Record<string, string> = { "motion:pivot": "motion:unpivot", "motion:glue": "motion:unglue" };
 /**
@@ -377,7 +378,7 @@ const KEY_PAIRS: Record<string, string> = { "motion:pivot": "motion:unpivot", "m
 function runFromKey(id0: string): void {
   if (MENU_KEYS.has(id0)) {
     // (a row its list shows dimmed now is not run: what it needs is said, as the row says it when it is pressed there. A row its list does not show now (Laser table with no table kept) says so itself)
-    const row = [...fabricateList(), ...settingsRows({ clearAnswers: !!resultStore })].find((r) => r.id === id0);
+    const row = [...appRows("", { drawing: dctx.open }), ...fabricateList(), ...settingsRows({ clearAnswers: !!resultStore })].find((r) => r.id === id0); // (Back up all projects is not asked here: whether a project is kept is read when it runs, and it says so when there is none)
     if (row && !row.enabled) return say(`${row.label.replace(/…$/, "")}: ${row.why ?? "it cannot be used now"}`);
     menuPick(id0);
     if (id0 === "clearAnswers") say("the cache is cleared"); // (the row of the list is in sight when it is pressed; a key has nothing to show that it acted)
@@ -408,7 +409,7 @@ const learn = createLearn({
   notify: (m) => say(m),
   dispatch: (i) => dispatch(i),
   inPractice: () => projects.id === PRACTICE_ID,
-  practice: (kind) => { adopt(practiceSession(createSession(engine), kind), { id: PRACTICE_ID, name: "Learning practice" }); say("A practice part is set up in its own project, \"Learning practice\". Your own project is kept: ⋯ then Projects opens it again."); },
+  practice: (kind) => { adopt(practiceSession(createSession(engine), kind), { id: PRACTICE_ID, name: "Learning practice" }); say("A practice part is set up in its own project, \"Learning practice\". Your own project is kept: ⋯ then Open opens it again."); },
   storage: webStore,
   // the first-setup question stands before the guide's own, on the same card, until it has been answered once (`dec_first_setup_presets`, `in_2693`, `in_2694`)
   // Not asked of a person who has already chosen any of the settings a preset writes (their keys, a constraint switch, the detailed display, the middle button, the wheel): an answer would replace them, and
@@ -920,18 +921,21 @@ const drawingBox = createDrawingBox(document.body, {
   say,
   close: () => { if (dctx.level === "sheet" && dnow()) { dctx.level = "list"; drawingRender(); return; } dctx.panel = false; drawingRender(); }, // (the corner icon steps back from the open drawing to the list of drawings, and from there closes the window) // (the panel is put away: the drawing stays open, and the ring or the ⋯ list's row brings it back)
 });
-// the keys while a sheet is on: Esc puts away a tool, then the selection (the drawing is left by the ⋯ list's 3D modeling or the ring's Back); Ctrl+Z and Ctrl+Shift+Z undo and redo; Delete takes the view selected away; the model's other keys are not for it
+// the keys while a sheet is on: Esc puts away a tool, then the selection (the drawing is left by the ⋯ list's 3D modeling, by its key if it has one, or by the ring's Back); Ctrl+Z and Ctrl+Shift+Z undo and redo; Delete
+// takes the view selected away; the model's other keys are not for it. The keys are the ones the Keyboard list of the Settings page holds for Cancel, Dimension, Undo, Redo, Delete and Drawings / 3D modeling
+// (`in_2705`: a key changed there is changed here; they were typed here before the merge, `in_2737`), and Esc always. While the Settings page is open the keys are the page's: a key pressed to be set there does nothing here.
 const drawingKeys = (e: KeyboardEvent): void => {
-  if (!dctx.open || ring.open || dialog.isOpen || exportBox.isOpen) return; // (the ring and a question have their own keys)
+  if (!dctx.open || ring.open || dialog.isOpen || exportBox.isOpen || settingsPage.isOpen) return; // (the ring, a question and the Settings page have their own keys)
   const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement;
   if (e.type === "keydown" && !typing) {
     const stop = () => { e.preventDefault(); e.stopPropagation(); };
-    if (e.key === "Escape") { stop(); if (dctx.draft || dctx.note) { dctx.draft = null; dctx.note = null; drawingRender(); } else if (dctx.dim) { dctx.dim = null; drawingRender(); } else if (dctx.selected) { dctx.selected = null; drawingRender(); } return; }
-    if (e.key.toLowerCase() === "d" && !e.ctrlKey && !e.metaKey && !e.altKey && dnow()?.views.length) { stop(); drawingRingChoice("drawing:dimension"); return; } // (D is dimension in the sketch too, `in_2702`)
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { stop(); dispatch({ type: e.shiftKey ? "redo" : "undo" }); drawingSceneChanged(); return; }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { stop(); dispatch({ type: "redo" }); drawingSceneChanged(); return; }
-    if ((e.key === "Delete" || e.key === "Backspace") && dctx.dim) { stop(); drawingAct({ kind: "deleteDim", id: dctx.dim }); dctx.dim = null; return; }
-    if ((e.key === "Delete" || e.key === "Backspace") && dctx.selected) { stop(); drawingAct({ kind: "deleteView", view: dctx.selected }); return; }
+    const a = keyAction(e.key, { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey }, settings.input.keys, e.code);
+    if (e.key === "Escape" || a === "cancel") { stop(); if (dctx.draft || dctx.note) { dctx.draft = null; dctx.note = null; drawingRender(); } else if (dctx.dim) { dctx.dim = null; drawingRender(); } else if (dctx.selected) { dctx.selected = null; drawingRender(); } return; }
+    if (a === "dimension" && dnow()?.views.length) { stop(); drawingRingChoice("drawing:dimension"); return; } // (D is dimension in the sketch too, `in_2702`)
+    if (a === "undo" || a === "redo") { stop(); dispatch({ type: a }); drawingSceneChanged(); return; }
+    if (a === "delete" && dctx.dim) { stop(); drawingAct({ kind: "deleteDim", id: dctx.dim }); dctx.dim = null; return; }
+    if (a === "delete" && dctx.selected) { stop(); drawingAct({ kind: "deleteView", view: dctx.selected }); return; }
+    if (a === "drawings") { stop(); runFromKey("drawings"); return; } // (the key of the ⋯ list's 3D modeling: the way back to the model, as the row is, `in_2705`)
   }
   if (e.key === "Shift" && dctx.tool && dctx.shift !== (e.type === "keydown")) { dctx.shift = e.type === "keydown"; drawingRender(); } // (Shift shows the corners)
   if (!typing) e.stopPropagation();
@@ -1268,14 +1272,13 @@ window.addEventListener("drop", (e) => {
 });
 const FLAT_OR_NOT = (f: string): string => (f === "3mf" ? "3MF" : f.toUpperCase());
 /** Import (`dec_import`, `dec_import_mesh`, `dec_import_export_menu`): choose a file, say how it is to come in (units, scale, where), and it is added as one step to undo. */
-/** ⋯ then Projects: the projects kept in this browser, newest first; a choice opens it (the one being worked on is written first). Above them a new project, a name for the one open and the way to delete one (`in_2689`, `print-projects-cannot-be-named`); `mode` "delete": the same list, a choice deletes it after a question. */
+/** ⋯ then Open… (it was Projects… before `in_2728`): the projects kept in this browser, newest first; a choice opens it (the one being worked on is written first). Above them a new project, a name for the one open and the way to delete one (`in_2689`, `print-projects-cannot-be-named`); `mode` "delete": the same list, a choice deletes it after a question. */
 async function projectsList(mode: "open" | "delete" = "open") {
   const list = await projects.list();
   const ago = (t: number) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "just now" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
   const others = list.filter((m) => m.id !== projects.id).length;
   const top = mode === "delete" ? [{ id: "projects", label: "‹ Back (a project chosen here is deleted, after a question)", enabled: true, why: null }] : [
-    { id: "browse", label: "Browse files…", enabled: true, why: null },
-    { id: "backupall", label: "Back up all projects (zip)…", enabled: list.length > 0, why: "no project kept yet" },
+    ...openRows({ backup: list.length > 0 }),
     ...projectRows(projects.name, others),
   ];
   menu.again([], [...top, ...(list.length ? list.map((m) => ({ id: `${mode === "delete" ? "projectdel" : "project"}:${m.id}`, label: `${m.id === projects.id ? "● " : ""}${m.name} · ${m.steps} steps · ${ago(m.changedAt)}${m.pending ? " · not on the server" : ""}`, enabled: m.id !== projects.id, why: "this is the project open now" })) : [{ id: "projects", label: "No projects kept yet", enabled: false, why: "a project is kept here from its first step" }])]);
@@ -1284,11 +1287,11 @@ async function projectsList(mode: "open" | "delete" = "open") {
 function projectNew() {
   adopt(createSession(engine), { name: projects.freshName() });
   fitUntil = 0; // (nothing to frame: the first thing drawn does not pull the camera to itself)
-  say("a new project: the one before is kept, ⋯ then Projects opens it again");
+  say("a new project: the one before is kept, ⋯ then Open opens it again");
 }
 /** The project open now gets a name of the person's own: the list, the tab and the file name an export proposes carry it. */
 async function projectRename() {
-  const got = await dialog.open(() => ({ title: "Rename project", ok: "Rename", fields: [{ id: "name", label: "Name", type: "text" as const, value: projects.unnamed ? "" : projects.name, note: "shown in ⋯ then Projects and on the tab, and proposed as the file name of an export" }] }), {});
+  const got = await dialog.open(() => ({ title: "Rename project", ok: "Rename", fields: [{ id: "name", label: "Name", type: "text" as const, value: projects.unnamed ? "" : projects.name, note: "shown in ⋯ then Open and on the tab, and proposed as the file name of an export" }] }), {});
   if (!got) return;
   const name = String(got.name ?? "").trim();
   if (!name) return say("the project keeps its name: no name was typed");
@@ -1516,8 +1519,8 @@ function dispatch(i: Intent, again = false) {
     if (plan) { void pasteBodiesFlow(plan); return; }
   }
   if (i.type === "learnHold") { learn.hold(performance.now()); return; }
-  if (i.type === "save") { void exportDialogFlow(); return; } // (Save and Open are Export and Import: every file going out or coming in, `in_1083`)
-  if (i.type === "open") { void importDialogFlow(); return; }
+  if (i.type === "save") { void exportDialogFlow(); return; } // (the key of the ⋯ list's Save…: every file going out, `in_1083`, `in_2728`)
+  if (i.type === "open") { void importDialogFlow(); return; } // (the key goes straight to a file of the file system, as it did before the row was Open…: that is Browse files… of the list under Open…; the list itself is the key action "projects", `preferences.ts`, `in_2737`)
   if (i.type === "menuTurn") { if (ring.open) ring.turn(i.dx, i.dy); dirty = true; return; }
   if (ring.open && recognizer.game) {
     if (i.type === "click") { if (!ring.pickSelected()) ring.hide(); dirty = true; return; }

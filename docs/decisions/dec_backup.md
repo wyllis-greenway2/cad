@@ -26,6 +26,8 @@ depends_on:
 - **Storage nearly full** (over 80% of the quota): one line says to delete projects or save files.
 - **At the start**, projects older than three days that are in no backup and have no server copy are named in one line, with the way to back them up (⋯ Open, Back up all projects).
 
+**At the merge (`in_2737`).** Back up all projects (zip)… is a row of `interaction/appmenu.ts` (`openRows`, with Browse files…) and a keyboard action of the Settings page (no key at first), as every command of the ⋯ list is on the branch it was merged into (`in_2705`, `dec_settings_page`). Its behaviour is unchanged.
+
 ## Not decided
 - With no server yet, the trigger for a backup is the browser being offline; what the server does with the local copies (kept as a cache, least recently used dropped, `dec_save_on_every_edit` item 8) is not built.
 

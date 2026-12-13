@@ -48,7 +48,7 @@ export function sheetSvg(d: Drawing, pieces: Readonly<Record<string, ViewPieces 
   const [W, H] = sheetMm(d);
   const to = (p: Placed) => (pt: readonly [number, number]): [number, number] => { const s = onSheet(p, pt); return [s[0], H - s[1]]; };
   const out: string[] = [];
-  out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${n(W)}mm" height="${n(H)}mm" viewBox="0 0 ${n(W)} ${n(H)}" font-family="sans-serif">`);
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${n(W)}mm" height="${n(H)}mm" viewBox="0 0 ${n(W)} ${n(H)}" font-family="${SHEET.face}">`);
   if (opts.edit) out.push(`<style>[data-field]:hover{fill:${SHEET.fieldHover}}</style>`);
   if (!opts.noPaper) out.push(`<rect x="0" y="0" width="${n(W)}" height="${n(H)}" fill="${PAPER}"/>`);
   const bd = borderBox(d);

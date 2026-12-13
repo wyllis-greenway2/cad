@@ -10,7 +10,13 @@ import { STANDARD_VIEWS, standardView, homeCamera, offsetOf, basis } from "../sr
 import { createState, reduce } from "../src/interaction/controller.ts";
 import { createSession } from "../src/interaction/session.ts";
 import { ringItemsNow } from "../src/interaction/control/pointer.ts";
-import { appRows, settingsRows, fabricateRows, projectRows } from "../src/interaction/appmenu.ts";
+import { appRows, settingsRows, fabricateRows, projectRows, openRows } from "../src/interaction/appmenu.ts";
+import { drawingRing } from "../src/interaction/drawingtools.ts";
+import { newDrawing } from "../src/operation/drawing.ts";
+import type { Drawing } from "../src/operation/drawing.ts";
+
+/** the ring of a drawing's sheet in each of its states (`dec_drawings`): with no drawing open, and with a view and a dimension selected (every bubble it can have) */
+const sheetRings = () => { const d = { ...newDrawing("d1", "Drawing 1", false), views: [{ id: "v1", hidden: false }] } as unknown as Drawing; return [...drawingRing(null, null, null), ...drawingRing(d, "v1", null, "dm1")]; };
 import { kernel } from "../src/compiler/kernel/index.ts";
 
 const usual = () => JSON.parse(JSON.stringify(settings.input.keys)) as Record<string, string[]>;
@@ -201,7 +207,8 @@ test("[in_2705] every tool and command of the ring and of the ⋯ list has a key
   const ring: string[] = [];
   const walk = (items: readonly { id: string; children?: readonly unknown[] }[]): void => { for (const it of items) { ring.push(it.id); if (it.children) walk(it.children as never); } };
   walk(ringItemsNow(createSession(kernel)));
-  const lists = [...appRows(), ...settingsRows(), ...fabricateRows({ laserTable: true }), ...projectRows("a", 1)].map((r) => r.id);
+  walk(sheetRings());
+  const lists = [...appRows(), ...settingsRows(), ...fabricateRows({ laserTable: true }), ...openRows(), ...projectRows("a", 1)].map((r) => r.id); // (the list under Open… begins with `openRows`, `in_2728`, `in_2737`)
   const elsewhere = ["sketch:open", "view:showhidden"]; // (the ring's pencil, and a row the View ring has only while a body is hidden)
   for (const a of KEY_ACTIONS.filter((x) => x.run !== undefined)) {
     assert.ok(ring.includes(a.run!) || lists.includes(a.run!) || elsewhere.includes(a.run!), `${a.id}: ${a.run} is an item of the ring or of the ⋯ list`);
@@ -236,7 +243,10 @@ test("[in_2705] nothing of the ring or of the ⋯ list is without a keyboard act
   };
   walk(ringItemsNow(createSession(kernel)) as readonly Item[], false);
   // every row of the ⋯ list and of the lists under it (Fabricate with a laser table kept, Settings, the rows above the projects)
-  const listed = [...appRows(), ...fabricateRows({ laserTable: true }), ...settingsRows(), ...projectRows("a", 1)].map((r) => r.id);
+  // and the ring of a drawing's sheet, which the model's ring does not hold (`dec_drawings`, `in_2737`)
+  walk(sheetRings() as readonly Item[], false);
+  // every row of the ⋯ list and of the lists under it (Fabricate with a laser table kept, Settings, the rows of the list under Open… above the projects)
+  const listed = [...appRows(), ...appRows("", { drawing: true }), ...fabricateRows({ laserTable: true }), ...settingsRows(), ...openRows(), ...projectRows("a", 1)].map((r) => r.id);
   commands.push(...listed);
   seen.push(...listed);
   assert.ok(commands.length > 60, "the ring and the lists were read");
@@ -247,6 +257,25 @@ test("[in_2705] nothing of the ring or of the ⋯ list is without a keyboard act
   for (const id of under) assert.ok(seen.includes(id), `${id} is a ring of the ring`);
   // the ones the review named
   for (const id of ["laser", "laserLayers", "laserTable", "hard:clearance", "projectnew", "clearAnswers"]) assert.ok(runs.has(id), `${id} has a keyboard action`);
+  // the ones the other branch brought (`in_2737`): the rows Open…, Drawings / 3D modeling and Back up all projects have an action; Browse files… and Save… are the keys' own Ctrl+O and Ctrl+S
+  for (const id of ["import", "drawings", "backupall"]) assert.ok(runs.has(id), `${id} has a keyboard action`);
+  assert.equal(KEY_OWN.browse, "open"); assert.equal(KEY_OWN.export, "save"); assert.equal(KEY_OWN["drawing:dimension"], "dimension"); assert.equal(KEY_OWN["drawing:delete"], "delete");
+  assert.ok(!("import" in KEY_OWN), "the row Open… is the list of projects, which the key of Browse files does not open");
+});
+
+test("[in_2705][in_2728] the Keyboard list calls the File actions what the ⋯ list calls their rows: Save, Open, Browse files, Drawings / 3D modeling, Back up all projects", () => {
+  const label = (id: string): string => KEY_ACTIONS.find((a) => a.id === id)!.label;
+  const row = (rows: { id: string; label: string }[], id: string): string => rows.find((r) => r.id === id)!.label.replace(/…$/, "");
+  assert.equal(label("save"), row(appRows(), "export"));
+  assert.equal(label("open"), row(openRows(), "browse"));
+  assert.ok(label("projects").startsWith(row(appRows(), "import")), "the row Open…");
+  assert.equal(KEY_ACTIONS.find((a) => a.id === "projects")!.run, "import");
+  assert.equal(label("drawings"), `${row(appRows(), "drawings")} / ${row(appRows("", { drawing: true }), "drawings")}`);
+  assert.ok(row(openRows(), "backupall").startsWith(label("backupAll")));
+  for (const a of KEY_ACTIONS) assert.ok(!/^(Import|Export|Projects)$/.test(a.label), `${a.id}: a word the ⋯ list no longer has`);
+  assert.deepEqual(openRows({ backup: false }).map((r) => [r.id, r.enabled]), [["browse", true], ["backupall", false]]);
+  // a key set on Drawings / 3D modeling runs the row, and none is set at first
+  assert.deepEqual(keyIntents({ kind: "key", key: "k", down: true, mods: none, t: 0 }, { ...settings.input, keys: { ...settings.input.keys, drawings: ["k"] } }), [{ type: "runAction", id: "drawings", key: true }]);
 });
 
 test("[in_2705] a digit is a key only with a modifier held; alone it stays a typed number, and so does Shift with it where that types the digit", () => {
