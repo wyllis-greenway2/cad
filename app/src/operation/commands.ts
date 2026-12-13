@@ -14,6 +14,8 @@ import { anchorsOf } from "./part.ts";
 import { exactValid } from "./exactside.ts";
 import type { Scene, Relation, Step } from "./scene.ts";
 import type { Drawing, TitleBlock } from "./drawing.ts";
+import { gridProblem } from "./titlegrid.ts";
+import type { BlockGrid } from "./titlegrid.ts";
 import { isSheetSize, isViewDir } from "./drawing.ts";
 import { bumpCounter, figureRefs, usesFigures, isSuppressed } from "./scene.ts";
 import { setParameter, removeParameter, linkParam, unlinked, linkRelation, relationUnlinked } from "./paramscene.ts";
@@ -74,7 +76,7 @@ export type Command =
   | { type: "setDrawing"; drawing: Drawing }
   | { type: "deleteDrawing"; id: string }
   /** the boxes of the title block that belong to the whole project (company, drawn by, material, revision) set on every sheet at once (`in_2715`) */
-  | { type: "shareBlock"; fields: Partial<Pick<TitleBlock, "company" | "drawnBy" | "material" | "revision">> }
+  | { type: "shareBlock"; fields: Record<string, string> }
   /** hide bodies or show them again (`dec_hidden_bodies`): `refs` are the bodies' refs; how the model is looked at, not a step */
   | { type: "hideBodies"; refs: Ref[]; hidden: boolean }
   /** the eyes of sketches turned on or off (`in_2079`): by sketch id; how the model is looked at, not a step */
@@ -247,6 +249,8 @@ function drawingProblem(d: Drawing): string | null {
     if (!isViewDir(v.dir)) return `${String(v.dir)} is not a direction a view looks from`;
     if (!(v.scale > 0) || !Number.isFinite(v.scale)) return "a view's scale must be a number above zero";
   }
+  const gridBad = d.grid ? gridProblem(d.grid) : null;
+  if (gridBad) return gridBad;
   const dimIds = new Set<string>();
   for (const m of d.dims ?? []) {
     if (dimIds.has(m.id)) return `two dimensions are called ${m.id}`;
@@ -501,7 +505,9 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
     }
     case "shareBlock": {
       if (!(s.drawings ?? []).length) return err("there is no drawing");
-      return ok({ ...s, drawings: (s.drawings ?? []).map((d) => ({ ...d, block: { ...d.block, ...c.fields } })) });
+      // (a shared cell typed: the legacy box of `block` where it has one, and the cell of the grid where the sheet has one, `dec_title_block_grid`)
+      const set = (g: BlockGrid): BlockGrid => ({ ...g, rows: g.rows.map((r) => ({ ...r, cells: r.cells.map((q) => (q.id in c.fields && !q.kind ? { ...q, value: c.fields[q.id]! } : q)) })) });
+      return ok({ ...s, drawings: (s.drawings ?? []).map((d) => ({ ...d, block: { ...d.block, ...Object.fromEntries(Object.entries(c.fields).filter(([k]) => k in d.block)) }, ...(d.grid ? { grid: set(d.grid) } : {}) })) });
     }
     case "deleteDrawing": {
       if (!(s.drawings ?? []).some((d) => d.id === c.id)) return err(`there is no drawing ${c.id}`);

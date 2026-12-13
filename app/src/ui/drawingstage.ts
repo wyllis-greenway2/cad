@@ -26,6 +26,10 @@ export interface DrawingStageHandlers {
   update(): void;
   /** a dimension or a note was double clicked */
   editMark(id: string): void;
+  /** a cell of the title block was picked while the block is being built (`dec_title_block_grid`) */
+  pickCell(id: string): void;
+  /** a handle of the title block was dragged by this much (sheet millimetres, y up) from where it was taken; `done`: it was let go */
+  gridDrag(handle: string, dx: number, dy: number, done: boolean): void;
   /** a box of the title block was typed in */
   field(id: string, text: string): void;
   /** the name under a view was typed over (the empty name gives the direction back) */
@@ -128,7 +132,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     const id = el.getAttribute("data-field")!;
     openEditor(el.getBoundingClientRect(), el.getAttribute("data-raw") ?? "", el.getAttribute("data-hint") ?? "", (text) => { if (text !== null) h.field(id, text); });
   };
-  let drag: { kind: "dim"; id: string; moved: boolean } | { kind: "pan"; x: number; y: number; box: NonNullable<typeof box> } | { kind: "view"; id: string; family: string[]; from: [number, number]; moved: boolean; slide?: [number, number]; by: number } | null = null;
+  let drag: { kind: "grid"; handle: string; from: [number, number] } | { kind: "dim"; id: string; moved: boolean } | { kind: "pan"; x: number; y: number; box: NonNullable<typeof box> } | { kind: "view"; id: string; family: string[]; from: [number, number]; moved: boolean; slide?: [number, number]; by: number } | null = null;
   let downEl: Element | null = null; // (what the last press was on: a press on the sheet captures the pointer, which makes the double click that follows land on the sheet's root, so its target says nothing, `in_2741`)
   root.addEventListener("pointerdown", (e) => {
     e.stopPropagation();
@@ -140,6 +144,10 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     const dimId = (e.target as Element).closest("[data-dim]")?.getAttribute("data-dim") ?? null;
     if (toolOn && p && e.button === 0 && h.tool(p, e.shiftKey, dimId)) return;
     if (e.button === 0 && dimId) { root.setPointerCapture(e.pointerId); h.pickDim(dimId); drag = { kind: "dim", id: dimId, moved: false }; return; }
+    const split = e.button === 0 ? (e.target as Element).closest("[data-split], [data-move]") : null;
+    if (split && p) { root.setPointerCapture(e.pointerId); drag = { kind: "grid", handle: split.getAttribute("data-split") ?? "move", from: p }; return; }
+    const cellId = e.button === 0 ? (e.target as Element).closest("[data-cell]")?.getAttribute("data-cell") : null;
+    if (cellId) { h.pickCell(cellId); return; }
     const field = e.button === 0 ? (e.target as Element).closest("[data-field]") : null;
     if (field) { e.preventDefault(); edit(field); return; }
     const hit = (e.target as Element).closest("[data-view]");
@@ -158,6 +166,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   });
   root.addEventListener("pointermove", (e) => {
     if (!drag) { if (toolOn) h.hover(at(e), e.shiftKey); return; }
+    if (drag.kind === "grid") { const q = at(e); if (q) h.gridDrag(drag.handle, q[0] - drag.from[0], q[1] - drag.from[1], false); return; }
     if (drag.kind === "dim") { const q = at(e); if (q) { drag.moved = true; h.dragDim(drag.id, q); } return; }
     if (drag.kind === "pan") {
       const r = root.getBoundingClientRect(), k = Math.max(drag.box.w / r.width, drag.box.h / r.height);
@@ -177,6 +186,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   root.addEventListener("pointerup", (e) => {
     const was = drag;
     drag = null;
+    if (was?.kind === "grid") { const q = at(e); if (q) h.gridDrag(was.handle, q[0] - was.from[0], q[1] - was.from[1], true); else h.gridDrag(was.handle, 0, 0, true); return; }
     if (was?.kind === "dim") { const q = at(e); if (q && was.moved) h.dropDim(was.id, q); return; }
     if (!was || was.kind !== "view" || !was.moved) return;
     if (was.slide) { h.slide(was.id, was.by); return; }

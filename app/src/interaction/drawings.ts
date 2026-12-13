@@ -6,7 +6,9 @@ import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import { formatId } from "../shared/ref.ts";
 import type { DimRef, Drawing, DrawingView, ProjectionAngle, SheetSize, TitleBlock, ViewDir, ViewPieces } from "../operation/drawing.ts";
-import { EMPTY_BLOCK, SHEET_SIZES, arrange, defaultSheet, canProject, dirLabel, familyOf, freeName, isSheetSize, newDrawing, requestKey, requestsOf, sheetMm, viewArea, VIEW_GAP, VIEW_DIRS, sideOfParent } from "../operation/drawing.ts";
+import { EMPTY_BLOCK, SHEET_SIZES, gridOf, borderBox, arrange, defaultSheet, canProject, dirLabel, familyOf, freeName, isSheetSize, newDrawing, requestKey, requestsOf, sheetMm, viewArea, VIEW_GAP, VIEW_DIRS, sideOfParent } from "../operation/drawing.ts";
+import { addCell, addRow, anchored, cloneGrid, defaultGrid, findCell, removeCell, removeRow, setCell } from "../operation/titlegrid.ts";
+import type { BlockGrid } from "../operation/titlegrid.ts";
 import type { Dialog } from "./transfer.ts";
 import type { Op } from "../operation/sheetops.ts";
 import { opsOfSheet } from "../operation/sheetops.ts";
@@ -108,18 +110,25 @@ export async function fillViews(scene: Scene, kernel: Kernel, d: Drawing, kept: 
 }
 /** The boxes of the title block that are the project's, typed once and the same on every sheet (`in_2715`); the title, the date and the sheet's own number are each sheet's. */
 const SHARED_FIELDS = ["company", "drawnBy", "material", "revision"] as const;
-export type SharedField = (typeof SHARED_FIELDS)[number];
-export const isSharedField = (id: string): id is SharedField => (SHARED_FIELDS as readonly string[]).includes(id);
+type SharedField = (typeof SHARED_FIELDS)[number];
 /** What the project's sheets say in the shared boxes: the first sheet's (they are kept the same). */
 const sharedBlock = (scene: Scene): Pick<TitleBlock, SharedField> => { const b = drawingsOf(scene)[0]?.block; return { company: b?.company ?? "", drawnBy: b?.drawnBy ?? "", material: b?.material ?? "", revision: b?.revision ?? "" }; };
-/** The command that sets one shared box on every sheet. */
-export const shareCommand = (field: SharedField, text: string): Command => ({ type: "shareBlock", fields: { [field]: text } });
 /** A new sheet like this one (`in_2715`): the same paper, turn and projection angle and the shared boxes of the title block, with no views, its own name and the date of today. The views are added on it as on any sheet. */
 export function sheetFrom(scene: Scene, d: Drawing): Command {
   const id = nextIds(scene, 1)[0]!;
   const name = freeName(drawingsOf(scene).map((x) => x.name), "Drawing");
   const { dims: _dims, notes: _notes, ...carried } = d; // (the marks belong to the views: a drawing with none carries none)
-  return { type: "addDrawing", drawing: { ...carried, id, name, block: { ...EMPTY_BLOCK, ...sharedBlock(scene), date: today() }, views: [] } };
+  return { type: "addDrawing", drawing: { ...carried, id, name, block: { ...EMPTY_BLOCK, ...sharedBlock(scene), date: today() }, ...(d.grid ? { grid: gridForNewSheet(d.grid) } : {}), views: [] } };
+}
+/** The block of a new sheet (`dec_title_block_grid`): the structure of this one with the shared cells as they are, the date of today and the other typed cells empty. */
+export const gridForNewSheet = (g: BlockGrid): BlockGrid => ({ ...cloneGrid(g), rows: g.rows.map((r) => ({ ...r, cells: r.cells.map((c) => ({ ...c, value: c.kind ? "" : c.shared ? c.value : c.id === "date" ? today() : "" })) })) });
+/** A cell of the title block typed on the sheet: the command that sets it (on every sheet when the cell is the project's), or null when there is nothing to set. */
+export function cellValueCommand(d: Drawing, id: string, text: string): Command | null {
+  const f = findCell(gridOf(d), id);
+  if (!f || f.cell.kind) return null;
+  if (f.cell.shared) return { type: "shareBlock", fields: { [id]: text } };
+  const grid = setCell(gridOf(d), id, { value: text });
+  return grid ? { type: "setDrawing", drawing: { ...d, grid, block: id in d.block ? { ...d.block, [id]: text } : d.block } } : null;
 }
 const today = (): string => new Date().toISOString().slice(0, 10);
 
@@ -283,6 +292,31 @@ export const viewGroup = (d: Drawing, id: string): { id: string; family: string[
   return { id: r, family: familyOf(d, r).filter((x) => x !== r), ...slide };
 };
 /** The sheet as an SVG's text (the same the file has), with the view selected framed. */
-export const drawingPicture = (d: Drawing, lines: Record<string, ViewPieces>, o: { selected: string | null; sheetNo: [number, number]; asking: boolean; overlay?: string }): string => sheetSvg(d, lines, { selected: o.selected, sheetNo: o.sheetNo, noPaper: false, edit: true, waiting: o.asking, ...(o.overlay ? { overlay: o.overlay } : {}) });
+export const drawingPicture = (d: Drawing, lines: Record<string, ViewPieces>, o: { selected: string | null; sheetNo: [number, number]; asking: boolean; overlay?: string; grid?: { selected: string | null } }): string => sheetSvg(d, lines, { selected: o.selected, sheetNo: o.sheetNo, noPaper: false, edit: true, ...(o.grid ? { grid: o.grid } : {}), waiting: o.asking, ...(o.overlay ? { overlay: o.overlay } : {}) });
 /** The file name a drawing is saved under, and its text: the sheet as an SVG, sized in millimetres. */
 export const drawingFile = (d: Drawing, lines: Record<string, ViewPieces>, sheetNo: [number, number]): { name: string; text: string } => ({ name: `${d.name.replace(/[^A-Za-z0-9._ -]+/g, "_").trim() || "drawing"}.svg`, text: `<?xml version="1.0" encoding="UTF-8"?>\n${sheetSvg(d, lines, { sheetNo, overlay: dimensionOverlay(dimensionItems(d, lines), [], sheetMm(d)[1]) })}` });
+
+/** A change of the title block's structure (`dec_title_block_grid`), made by the panel's buttons and rows while the block is being built. */
+export type GridAction =
+  | { kind: "cell"; id: string; patch: Parameters<typeof setCell>[2] }
+  | { kind: "addCell"; after: string | null }
+  | { kind: "removeCell"; id: string }
+  | { kind: "addRow"; at: number; where: "above" | "below" }
+  | { kind: "removeRow"; at: number }
+  | { kind: "reset" }
+  | { kind: "anchor" }
+  | { kind: "set"; grid: BlockGrid };
+/** The drawing after a change of its block, and the cell to have picked after it (null: none); null when it cannot be done. The grid is kept whole in the drawing from the first change on. */
+export function gridAct(d: Drawing, a: GridAction, cell: string | null): { drawing: Drawing; cell: string | null } | null {
+  const g = gridOf(d), keep = (grid: BlockGrid | null, pick: string | null = cell): { drawing: Drawing; cell: string | null } | null => (grid ? { drawing: { ...d, grid }, cell: pick } : null);
+  switch (a.kind) {
+    case "cell": return keep(setCell(g, a.id, a.patch));
+    case "addCell": { const r = addCell(g, a.after ?? cell); return keep(r.grid, r.id); }
+    case "removeCell": return keep(removeCell(g, a.id), null);
+    case "addRow": { const r = addRow(g, a.at, a.where); return keep(r.grid, r.id); }
+    case "removeRow": return keep(removeRow(g, a.at), null);
+    case "reset": return { drawing: { ...d, grid: defaultGrid(d.block, borderBox(d).w) }, cell: null };
+    case "anchor": return keep(anchored(g));
+    case "set": return keep(a.grid);
+  }
+}

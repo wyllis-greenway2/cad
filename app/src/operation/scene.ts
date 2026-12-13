@@ -20,6 +20,7 @@ import type { ModelPlay } from "./modelplay.ts";
 import type { GlueGroup } from "./glue.ts";
 import type { Pivot } from "./pivot.ts";
 import type { Drawing } from "./drawing.ts";
+import { cloneGrid } from "./titlegrid.ts";
 import { withGears, madeByAGear } from "./gearscene.ts";
 
 /** A relation between parts. `parts` are listed mover first, then the references (held in place): the part selected FIRST moves and the ones selected before it stay (`in_196`, which reversed `in_90`). `kind` is a row id of the actions table. */
@@ -254,7 +255,7 @@ export function toJSON(s: Scene): SceneJson {
     ...(s.hiddenBodies?.length ? { hiddenBodies: [...s.hiddenBodies] } : {}),
     ...(s.sketchEyes && Object.keys(s.sketchEyes).length ? { sketchEyes: { ...s.sketchEyes } } : {}),
     ...(s.parameters && Object.keys(s.parameters).length ? { parameters: { ...s.parameters } } : {}),
-    ...(s.drawings?.length ? { drawings: s.drawings.map((d) => ({ ...d, block: { ...d.block }, views: d.views.map((v) => ({ ...v, bodies: [...v.bodies], at: [...v.at] as [number, number] })) })) } : {}),
+    ...(s.drawings?.length ? { drawings: s.drawings.map((d) => ({ ...d, block: { ...d.block }, ...(d.grid ? { grid: cloneGrid(d.grid) } : {}), views: d.views.map((v) => ({ ...v, bodies: [...v.bodies], at: [...v.at] as [number, number] })) })) } : {}),
   };
 }
 export function fromJSON(j: SceneJson): Scene {

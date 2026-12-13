@@ -2,7 +2,8 @@
 // writer (`sheetdxf.ts`) take these; the marks that go over the sheet on the page (the dimensions, `drawingdim.ts`) are made as these too and drawn as SVG by `opsToSvg`. Pure data in, data out.
 import type { Drawing, TitleBlock, ViewPiece, ViewPieces } from "./drawing.ts";
 import { SHEET } from "../shared/style.ts";
-import { blockBox, borderBox, captionDrop, captionSize, inkOf, layout, onSheet, scaleText, viewCaption } from "./drawing.ts";
+import { gridCells } from "./titlegrid.ts";
+import { blockBox, borderBox, gridOf, captionDrop, captionSize, inkOf, layout, onSheet, scaleText, viewCaption } from "./drawing.ts";
 
 /** Line widths (ISO 128: a thick line is twice a thin one) and the dash of a hidden line, sheet mm. */
 export const LINE = { thick: 0.5, thin: 0.25, border: 0.7, dash: [3, 1.2] as const } as const;
@@ -25,16 +26,15 @@ export type Op =
 /** The scale the Scale box of the title block says: the views' scale when they all have one, else "As noted". */
 const blockScale = (d: Drawing): string => (d.views.length && d.views.every((v) => v.scale === d.views[0]!.scale) ? scaleText(d.views[0]!.scale) : d.views.length ? "As noted" : "");
 
-/** The boxes of the title block, as (label, text, x, y, w, h) from the block's lower left corner, y up: the title across the top, then the owner, the author and the date, then the material, revision, scale and sheet. */
-export function blockCells(d: Drawing, sheetNo: [number, number]): { /** the box a person can type in (the title block field it is), none for the computed ones */ id?: keyof TitleBlock; /** what is typed there, as it is */ raw: string; label: string; text: string; x: number; y: number; w: number; h: number; big?: true }[] {
-  const b = blockBox(d);
-  const k = b.w / 180; // (a block narrower than 180 mm is squeezed, not cut off)
-  const row = (top: number, h: number, cells: [string, string, number, number, (keyof TitleBlock)?][]): ReturnType<typeof blockCells> => cells.map(([label, text, x, w, id]) => ({ ...(id ? { id, raw: d.block[id] } : { raw: text }), label, text, x: b.x + x * k, y: b.y + b.h - top - h, w: w * k, h }));
-  return [
-    ...row(0, 14, [["Title", d.block.title || d.name, 0, 180, "title"]]).map((c) => ({ ...c, big: true as const })),
-    ...row(14, 11, [["Company", d.block.company, 0, 90, "company"], ["Drawn by", d.block.drawnBy, 90, 45, "drawnBy"], ["Date", d.block.date, 135, 45, "date"]]),
-    ...row(25, 11, [["Material", d.block.material, 0, 70, "material"], ["Revision", d.block.revision, 70, 30, "revision"], ["Scale", blockScale(d), 100, 45], ["Sheet", `${sheetNo[0]} / ${sheetNo[1]}`, 145, 35]]),
-  ];
+/** The cells of the title block as boxes on the sheet (mm, y up) with what each says (`dec_title_block_grid`): a typed cell its value (the title cell, empty, the drawing's name), a computed one what the sheet gives it. */
+export interface BlockCellBox { /** the cell's id, whatever it is */ cell: string; /** the id of a cell a person can type in, none for the computed ones */ id?: string; /** what is typed there, as it is */ raw: string; label: string; text: string; x: number; y: number; w: number; h: number; big?: true; /** the sizes of the label and the text (mm), shrunk to the width of the box */ labelSize: number; size: number }
+export function blockCells(d: Drawing, sheetNo: [number, number]): BlockCellBox[] {
+  return gridCells(gridOf(d), borderBox(d)).map((p) => {
+    const c = p.cell, typed = !c.kind || c.kind === "text";
+    const text = typed ? (c.id === "title" && !c.value ? d.name : c.value) : c.kind === "scale" ? blockScale(d) : c.kind === "sheet" ? `${sheetNo[0]} / ${sheetNo[1]}` : c.kind === "units" ? (d.size.startsWith("ANSI") ? "inch" : "mm") : d.angle === "third" ? "Third angle" : "First angle";
+    const big = p.h >= 14, base = big ? 6 : Math.min(4, Math.max(2.4, p.h - 6)), fit = (s: string, size: number, room: number): number => Math.max(1.2, Math.min(size, room / Math.max(1, s.length * 0.55)));
+    return { cell: c.id, ...(typed ? { id: c.id } : {}), raw: typed ? c.value : text, label: c.name, text, x: p.x, y: p.y, w: p.w, h: p.h, ...(big ? { big: true as const } : {}), labelSize: fit(c.name, 2, p.w - 1.5), size: fit(text, base, p.w - 3) };
+  });
 }
 
 /** The circle through three points: centre and radius, or null when they lie in a line. */
@@ -73,8 +73,8 @@ export function opsOfSheet(d: Drawing, pieces: Readonly<Record<string, ViewPiece
   rect(bb.x, bb.y, bb.w, bb.h, { w: LINE.border, layer: "border" });
   for (const c of blockCells(d, sheetNo)) {
     rect(c.x, c.y, c.w, c.h, { w: LINE.thin, layer: "border" });
-    ops.push({ k: "text", at: [c.x + 1, c.y + c.h - 2.6], text: c.label, size: 2, anchor: "start", color: SHEET.label, layer: "text" });
-    if (c.text) ops.push({ k: "text", at: [c.x + 2, c.y + 2.4], text: c.text, size: c.big ? 6 : 4, anchor: "start", layer: "text" });
+    ops.push({ k: "text", at: [c.x + 1, c.y + c.h - 2.6], text: c.label, size: c.labelSize, anchor: "start", color: SHEET.label, layer: "text" });
+    if (c.text) ops.push({ k: "text", at: [c.x + 2, c.y + 2.4], text: c.text, size: c.size, anchor: "start", layer: "text" });
   }
   for (const p of layout(d, pieces)) {
     const a = pieces[p.view.id];

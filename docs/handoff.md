@@ -8316,3 +8316,11 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **Text size and line weight are in points** (typed, `Text size (pt)`, `Line weight (pt)`); kept as the multiple they were, 9 pt = 1 for words, 1.417 pt = 1 for the visible line. **The default text is now 12.6 pt** (what Large was; `INK_TEXT_DEFAULT` = 1.4), so sheets with no ink set get larger words.
 - **Title block grid:** the AI's recommendation is in `dec_title_block_grid` (provisional): not built, waiting for the owner.
 - Seen, not run: the page of the sheet was never opened; the right-click and double-click changes want a page check.
+
+## Handoff 2262
+
+`in_2742` ("yes build the title block grid as written"), on `claude/exciting-ptolemy-work`, **not pushed**. **Nothing was run but `npm run typecheck` (clean) and `check_docs`; no test, page check or app page.**
+- **The title block is a grid** (`dec_title_block_grid`, now accepted; the entry has a "Built" section): `operation/titlegrid.ts` (new, pure), `Drawing.grid`, `blockCells` reads it (SVG, PDF and DXF follow), `shareBlock` takes any cell id, `cellValueCommand` and `gridAct` (`interaction/drawings.ts`), the panel's Title block section (`drawingtools.ts`), the build mode on the sheet (`sheetsvg.ts` handles, `drawingstage.ts` drags, `main.ts` `drawingGrid`, `gridDrag`).
+- **Changes that touch what existed:** the default block is 47 mm high (four rows), not 36; the sheet's typed boxes now carry `cell:<id>` as their field id; `isSharedField` and `shareCommand` are gone. Old projects open (no `grid`: the starting set reads the old `block`).
+- **The AI's choices, for the owner:** the starting cells and widths; General tolerance shared by default; computed projection is words not the symbol; a block put away from the corner reserves no room for views; a row's top edge grows the block upward.
+- **Worth a page check when a testing session is asked for:** the drags (column, row, left edge, grip), picking and deleting cells and rows in build mode, typing a shared cell on two sheets, a new sheet after the block was changed, and the PDF and DXF of a changed block. No test written (none asked).

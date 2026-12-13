@@ -1,7 +1,7 @@
 // A DRAWING SHEET AS PICTURE (`dec_drawings`): the paper, the border, the title block and the views, as the text of an SVG in sheet millimetres (the file's width and height are in mm, so a program that prints it
 // prints it to size). Pure data in, text out: the page puts it on screen, and a file of it is one write.
 import type { Drawing, Placed, ViewPiece, ViewPieces } from "./drawing.ts";
-import { blockBox, borderBox, captionDrop, captionSize, inkOf, viewName, layout, onSheet, sheetMm, viewCaption } from "./drawing.ts";
+import { blockBox, borderBox, gridOf, captionDrop, captionSize, inkOf, viewName, layout, onSheet, sheetMm, viewCaption } from "./drawing.ts";
 import { SHEET } from "../shared/style.ts";
 import { LINE, blockCells, circleThrough } from "./sheetops.ts";
 export { LINE } from "./sheetops.ts";
@@ -39,6 +39,8 @@ export interface SheetOptions {
   overlay?: string;
   /** the boxes of the title block that can be typed in are pressable (the page, not a file): `data-field` on each */
   edit?: boolean;
+  /** the title block is being built (`dec_title_block_grid`): its cells are picked (`data-cell`) in place of typed, its edges and the grip are handles to drag (`data-split`, `data-move`); `selected` is the cell picked */
+  grid?: { selected: string | null };
   /** the kernel has been asked and has not answered yet: a view with no lines is said to be waiting, else it is said to have nothing to show */
   waiting?: boolean;
 }
@@ -59,9 +61,18 @@ export function sheetSvg(d: Drawing, pieces: Readonly<Record<string, ViewPieces 
   for (const c of blockCells(d, opts.sheetNo ?? [1, 1])) {
     const top = H - c.y - c.h;
     out.push(`<rect x="${n(c.x)}" y="${n(top)}" width="${n(c.w)}" height="${n(c.h)}" fill="none" stroke="${INK}" stroke-width="${LINE.thin}"/>`);
-    out.push(`<text x="${n(c.x + 1)}" y="${n(top + 2.6)}" font-size="2" fill="${SHEET.label}">${esc(c.label)}</text>`);
-    out.push(`<text x="${n(c.x + 2)}" y="${n(top + c.h - 2.4)}" font-size="${c.big ? 6 : 4}" fill="${INK}">${esc(c.text)}</text>`);
-    if (opts.edit && c.id) out.push(`<rect data-field="${c.id}" data-raw="${esc(c.raw)}" data-hint="${esc(c.label)}" x="${n(c.x)}" y="${n(top)}" width="${n(c.w)}" height="${n(c.h)}" fill="transparent" style="cursor:text"/>`);
+    out.push(`<text x="${n(c.x + 1)}" y="${n(top + 2.6)}" font-size="${n(c.labelSize)}" fill="${SHEET.label}">${esc(c.label)}</text>`);
+    out.push(`<text x="${n(c.x + 2)}" y="${n(top + c.h - 2.4)}" font-size="${n(c.size)}" fill="${INK}">${esc(c.text)}</text>`);
+    if (opts.edit && !opts.grid && c.id) out.push(`<rect data-field="cell:${esc(c.id)}" data-raw="${esc(c.raw)}" data-hint="${esc(c.label)}" x="${n(c.x)}" y="${n(top)}" width="${n(c.w)}" height="${n(c.h)}" fill="transparent" style="cursor:text"/>`);
+  }
+  if (opts.grid) { // (the block being built: a cell is picked by a click, an edge is dragged to stretch, the grip above the block moves it)
+    const cells = blockCells(d, opts.sheetNo ?? [1, 1]), g = gridOf(d), t = 1.6;
+    const hit = (cls: string, v: string, x: number, y: number, w: number, h: number, cursor: string): string => `<rect ${cls}="${v}" x="${n(x)}" y="${n(H - y - h)}" width="${n(w)}" height="${n(h)}" fill="transparent" style="cursor:${cursor}"/>`;
+    out.push(`<style>[data-cell]:hover,[data-split]:hover,[data-move]:hover{fill:${SHEET.fieldHover}}</style>`);
+    g.rows.forEach((r, ri) => r.cells.forEach((q, ci) => { const c = cells.find((x) => x.cell === q.id)!; out.push(`<rect data-cell="${esc(q.id)}" x="${n(c.x)}" y="${n(H - c.y - c.h)}" width="${n(c.w)}" height="${n(c.h)}" fill="transparent" stroke="${opts.grid!.selected === q.id ? SELECT : "none"}" stroke-width="0.6" style="cursor:pointer"/>`); if (ci < r.cells.length - 1) out.push(hit("data-split", `col:${ri}:${ci}`, c.x + c.w - t / 2, c.y, t, c.h, "col-resize")); }));
+    cells.filter((c) => c.x === bb.x).forEach((c) => out.push(hit("data-split", `row:${cells.filter((q) => q.x === bb.x).indexOf(c)}`, bb.x, c.y + c.h - t / 2, bb.w, t, "row-resize")));
+    out.push(hit("data-split", "left", bb.x - t / 2, bb.y, t, bb.h, "col-resize"));
+    out.push(`<g data-move="1" style="cursor:move"><rect x="${n(bb.x)}" y="${n(H - bb.y - bb.h - 5)}" width="10" height="5" fill="${SELECT}" fill-opacity="0.85" rx="1"/><path d="M${n(bb.x + 2)} ${n(H - bb.y - bb.h - 3.8)}h6M${n(bb.x + 2)} ${n(H - bb.y - bb.h - 2.5)}h6M${n(bb.x + 2)} ${n(H - bb.y - bb.h - 1.2)}h6" stroke="${PAPER}" stroke-width="0.5"/></g>`);
   }
   // the views
   const placed = layout(d, pieces);

@@ -2,6 +2,8 @@
 // the sheet (its size and the title block), and the *recipe* of each view (which bodies, from where, at what scale, where on the sheet), never its lines. The lines are made again by the kernel when
 // the model changes (`compiler/kernel/occt/drawingview.mjs`) and come back as `ViewPieces`. Everything here is pure and in sheet millimetres (a view's scale turns the model's millimetres into them).
 import type { Vec3 } from "../math/vec.ts";
+import { defaultGrid, gridBox } from "./titlegrid.ts";
+import type { BlockGrid } from "./titlegrid.ts";
 import { cross, dot } from "../math/vec.ts";
 
 /** The standard sheets: the A series of ISO 216 and the ANSI/ASME Y14.1 sizes, landscape (width, height), millimetres. */
@@ -60,6 +62,8 @@ export interface Drawing {
   portrait: boolean;
   angle: ProjectionAngle;
   block: TitleBlock;
+  /** the title block as rows of cells the person built (`dec_title_block_grid`); absent: the starting set, with the first six boxes read from `block` */
+  grid?: BlockGrid;
   views: DrawingView[];
   /** the dimensions on the sheet; absent when there are none */
   dims?: Dimension[];
@@ -77,10 +81,11 @@ export const MARGIN = { left: 20, other: 10 } as const;
 export interface Box { x: number; y: number; w: number; h: number }
 /** The border: the frame inside the sheet's edge (lower left corner, width, height). */
 export const borderBox = (d: Pick<Drawing, "size" | "portrait">): Box => { const [w, h] = sheetMm(d); return { x: MARGIN.left, y: MARGIN.other, w: w - MARGIN.left - MARGIN.other, h: h - 2 * MARGIN.other }; };
-/** The title block, in the border's lower right corner: 180 wide and 36 high, or the border's width on a sheet narrower than that. */
-export const blockBox = (d: Pick<Drawing, "size" | "portrait">): Box => { const b = borderBox(d); const w = Math.min(180, b.w); return { x: b.x + b.w - w, y: b.y, w, h: 36 }; };
+/** The title block: the grid's box, by default in the border's lower right corner, 180 wide (or the border's width on a narrower sheet); its height is its rows'. */
+export const gridOf = (d: Pick<Drawing, "size" | "portrait" | "block" | "grid">): BlockGrid => d.grid ?? defaultGrid(d.block, borderBox(d).w);
+export const blockBox = (d: Pick<Drawing, "size" | "portrait" | "block" | "grid">): Box => gridBox(gridOf(d), borderBox(d));
 /** The room the views have: inside the border, clear of the title block, with a 10 mm margin. */
-export const viewArea = (d: Pick<Drawing, "size" | "portrait">): Box => { const b = borderBox(d); const t = blockBox(d); const m = 10; return { x: b.x + m, y: b.y + t.h + m, w: b.w - 2 * m, h: b.h - t.h - 2 * m }; };
+export const viewArea = (d: Pick<Drawing, "size" | "portrait" | "block" | "grid">): Box => { const b = borderBox(d); const t = d.grid?.at ? { h: 0 } : blockBox(d); const m = 10; return { x: b.x + m, y: b.y + t.h + m, w: b.w - 2 * m, h: b.h - t.h - 2 * m }; }; // (a block put elsewhere reserves no room: where the views go is then the person's)
 
 /** The sheet a person gets first: A sizes in millimetres, ANSI in inches (`dec_drawings`, the unit setting decides), third angle for ANSI and first angle for ISO. */
 export const defaultSheet = (inches: boolean): { size: SheetSize; angle: ProjectionAngle } => (inches ? { size: "ANSI B", angle: "third" } : { size: "A3", angle: "first" });

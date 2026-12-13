@@ -5,7 +5,8 @@ import type { Scene } from "../operation/scene.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import type { Drawing, ViewDir, ViewPieces } from "../operation/drawing.ts";
-import { SHEET_SIZES, inkOf, linePoints, textPoints, POINTS, STANDARD_SCALES, canProject, dirLabel, isSheetSize, layout, scaleText, sheetMm, viewCaption, VIEW_DIRS, extentOf } from "../operation/drawing.ts";
+import { CELL_KINDS, findCell } from "../operation/titlegrid.ts";
+import { SHEET_SIZES, gridOf, inkOf, linePoints, textPoints, POINTS, STANDARD_SCALES, canProject, dirLabel, isSheetSize, layout, scaleText, sheetMm, viewCaption, VIEW_DIRS, extentOf } from "../operation/drawing.ts";
 import type { DrawingAction } from "./drawings.ts";
 import { applyAction, applyProperties, projectFrom, withBlock, withHidden, withScale } from "./drawings.ts";
 import { pathOf as piecePath } from "../operation/sheetsvg.ts";
@@ -23,10 +24,35 @@ export type PanelRow =
   | { kind: "buttons"; buttons: { id: string; label: string; enabled: boolean; why?: string; primary?: boolean }[] };
 export interface PanelDesc { title: string; sections: { title: string; rows: PanelRow[] }[]; warn: string | null }
 
+/** The panel's rows for the title block (`dec_title_block_grid`): a switch to build it on the sheet, and while it is on, the cell picked (its name, what it shows, whether it is the project's) and the buttons that add and take away cells and rows. */
+function titleBlockRows(d: Drawing, g: { on: boolean; cell: string | null }): PanelRow[] {
+  const rows: PanelRow[] = [{ kind: "check", id: "gridEdit", label: "Build the title block on the sheet", value: g.on }];
+  if (!g.on) return rows;
+  const grid = gridOf(d), f = g.cell ? findCell(grid, g.cell) : null;
+  if (f) {
+    rows.push({ kind: "text", id: "cellName", label: "Cell name", value: f.cell.name });
+    rows.push({ kind: "choice", id: "cellKind", label: "Shows", value: f.cell.kind ?? "text", choices: CELL_KINDS.map((k) => ({ value: k.kind, label: k.label })) });
+    if (!f.cell.kind) rows.push({ kind: "check", id: "cellShared", label: "Typed once, the same on every sheet", value: !!f.cell.shared });
+  }
+  rows.push({ kind: "buttons", buttons: [
+    { id: "grid:addCell", label: "Add cell", enabled: true },
+    { id: "grid:delCell", label: "Delete cell", enabled: !!f, why: "pick a cell on the sheet first" },
+  ] });
+  rows.push({ kind: "buttons", buttons: [
+    { id: "grid:rowAbove", label: "Row above", enabled: !!f, why: "pick a cell on the sheet first" },
+    { id: "grid:rowBelow", label: "Row below", enabled: !!f, why: "pick a cell on the sheet first" },
+    { id: "grid:delRow", label: "Delete row", enabled: !!f && grid.rows.length > 1, why: "pick a cell on the sheet first" },
+  ] });
+  rows.push({ kind: "buttons", buttons: [
+    { id: "grid:anchor", label: "Back to the corner", enabled: !!grid.at, why: "the block is in the corner" },
+    { id: "grid:reset", label: "Standard block", enabled: true },
+  ] });
+  return rows;
+}
 const sizeLabel = (s: (typeof SHEET_SIZES)[number]): string => `${s}  (${sheetMm({ size: s, portrait: false }).map((n) => +n.toFixed(1)).join(" × ")} mm)`;
 
 /** What the panel shows (`in_2720`): the drawings as a list, the open one with its views under it (each with a bin), a dashed slot for another, and under them the open drawing's sheet settings. Everything else about a view is on the sheet and in the ring. */
-export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, selected: string | null, o: { error: string | null; level?: "list" | "sheet" }): PanelDesc {
+export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, selected: string | null, o: { error: string | null; level?: "list" | "sheet"; /** the title block is being built, and the cell picked (`dec_title_block_grid`) */ grid?: { on: boolean; cell: string | null } }): PanelDesc {
   const sheet = !!d && o.level !== "list"; // (the window has two layers: the open drawing with its views and settings, and, one step back, the list of drawings)
   const sheets: PanelRow = { kind: "sheets", mode: sheet ? "sheet" : "list", view: selected ?? "", items: (sheet ? drawings.filter((x) => x.id === d!.id) : drawings).map((x) => ({ value: x.id, label: x.name, detail: `${x.size}${x.portrait ? " portrait" : ""}, ${x.views.length} ${x.views.length === 1 ? "view" : "views"}`, ...(sheet && x.id === d?.id ? { views: x.views.map((v) => ({ value: v.id, label: `${v.from ? "↳ " : ""}${viewCaption(v)}` })) } : {}) })), value: d?.id ?? "" };
   if (!sheet) return { title: "Drawings", sections: [{ title: "", rows: [sheets] }], warn: o.error };
@@ -42,6 +68,7 @@ export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, se
         { kind: "text", id: "inkLine", label: "Line weight (pt)", value: String(linePoints(d)) },
         { kind: "choice", id: "angle", label: "Projection", value: d.angle, choices: [{ value: "first", label: "First angle (ISO)" }, { value: "third", label: "Third angle (ANSI)" }] },
       ] },
+      { title: "Title block", rows: titleBlockRows(d, o.grid ?? { on: false, cell: null }) },
     ],
   };
 }
