@@ -480,6 +480,9 @@ function typedKey(s: AppState, key: string): AppState {
   if (s.awaiting?.adds && !s.op && !s.tool && key === "Enter") { const done = finishAwaiting(s); if (done) return done; } // (Enter makes what the parts clicked so far are enough for: one line under Dimension is its length, `in_2691` question 6 a)
   const dimWaits = !!s.awaiting?.adds && s.awaiting.id === "c:dimension"; // (Dimension waits with its parts clicked: the number typed is that dimension, as it is with the parts selected first)
   // (not while a repeat is open either: the digit opened Move on the body still selected, or Extrude on the circle, and Enter moved the original or made a boss, `in_2689`, `multi-repeat-typed-number-moves-seed`, `onshape-sketch-round-repeat-typed-count-extrudes`; the repeat takes it below)
+  // (nor while the Measure panel is open: it only reads the model. A digit with an edge selected started its Fillet and Enter rounded the edge being measured, `in_2689`, `onshape-measure-mode-typed-number-fillets`.
+  // On the panel, not on `tape`: the click that selects the edge puts `tape` off while the panel stays. It is said, not dropped in silence)
+  if ((s.panel === "measure" || s.tape) && !s.op && !s.tool && !s.picking && !s.repeat && !s.awaiting && /^[0-9.,\-(]$/.test(key) && selectionOf(s.session).length) return { ...s, session: { ...s.session, message: "Measure is open: it only reads the model, so the number was not taken. Close Measure to change the part" } };
   if (!s.op && !s.tool && !s.picking && !s.repeat && (!s.awaiting || dimWaits) && /^[0-9.,\-(]$/.test(key)) { // (not while an operation waits for what to select: a number typed then is not for the body that happens to be selected, `in_2582`)
     // one standard for typing with something selected (`dec_typing_standard`, `in_235`): a drawn part that has a number of its own (a side: its length; a circle: its diameter; an arc: its radius; two
     // sides: the angle; a corner and another corner or a side: the distance) takes what is typed as that number, and Enter locks it; the figure itself, a face or the body has its handle (extrude, push
@@ -903,7 +906,9 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "hollow:invert" && s.op?.kind === "hollow" && s.op.hollowMode && s.op.hollowMode !== "closed") return { ...s, op: { ...s.op, hollowMode: s.op.hollowMode === "keep" ? "open" : "keep" }, session: { ...s.session, message: null } };
   if (id === "view:section") return doPlaneNew(closed, true);
   if (id === "section:cut") { // the plane chosen cuts the view or not (the button of the bottom bar, `in_2670`)
-    const now = sectionNow(s), part = now ? sceneOf(s.session).parts[now.ref] : undefined;
+    // (none chosen and one plane cutting: that one, the button of the bar while nothing is selected, `in_2689`, `onshape-section-no-off-switch`)
+    const cutting = selectionOf(s.session).length ? [] : Object.values(sceneOf(s.session).parts).filter((p) => p.kind === "plane" && !!p.section && !!p.cut && p.extent !== undefined);
+    const now = sectionNow(s) ?? (cutting.length === 1 ? { ref: cutting[0]!.ref } : null), part = now ? sceneOf(s.session).parts[now.ref] : undefined;
     if (!now || part?.kind !== "plane") return s;
     return { ...s, session: run(s.session, { type: "placePlane", ref: now.ref, at: part.at, u: part.u, v: part.v, cut: !part.cut }) };
   }

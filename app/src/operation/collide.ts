@@ -10,9 +10,12 @@ type M3 = [number, number, number];
  * a wall. Whether two bodies are in each other already (and the warning about it) is the second (`DEEP`): they must really go into each other, by a hundredth. So a body that a move has stopped at a wall is never one that
  * is read as inside it, however the faces of the kernel come out when they are made again (a few thousandths of a millimetre) or whichever of the two bodies is taken to be the one that moves.
  */
-interface Mode { /** how far from the plane of a triangle both ends of a segment must be to cross it */ eps: number; /** how far outside the edges of a triangle a crossing may still be inside it */ edge: number }
+interface Mode { /** how far from the plane of a triangle both ends of a segment must be to cross it */ eps: number; /** how far outside the edges of a triangle a crossing may still be inside it (negative: how far inside the edges it must be) */ edge: number }
 const MOVE: Mode = { eps: 1e-4, edge: 0.02 };
-const DEEPMODE: Mode = { eps: 0.015, edge: 1e-4 };
+// (`DEEP`'s edge is negative: a crossing counts only when it is that far inside the triangle. Two bodies that only touch cross each other's triangles on their outlines and nowhere else (a lid lying on the rim of a hollow box: its
+// flat bottom's edges cross the plane of each inner wall exactly at the wall's top edge), and with an edge counted as inside Measure said of them "they go into each other", `in_2689`, `f360-measure-touching-says-interfering`.
+// Bodies that really go into each other, by the same 0.015, cross away from the outlines too.)
+const DEEPMODE: Mode = { eps: 0.015, edge: -0.015 };
 /** The moving triangles are moved by this much (a hundredth of a micron, far below `MOVE.eps`) before they are tested, so that nothing is exactly on a diagonal or an edge of the other body's triangles; touching stays touching. */
 const NUDGE: Vec3 = [1.3e-5, 2.1e-5, 0.7e-5];
 const nudged = (t: ArrayLike<number>): number[] => { const o: number[] = new Array(t.length); for (let i = 0; i < t.length; i++) o[i] = t[i]! + NUDGE[i % 3]!; return o; }; // mm: what lies this near a plane or a surface is on it, a touch, not a crossing
@@ -66,7 +69,7 @@ function crosses(p: Vec3, q: Vec3, t: [Vec3, Vec3, Vec3], mode: Mode = MOVE): bo
   if (!((dp > eps && dq < -eps) || (dp < -eps && dq > eps))) return false;
   const k = dp / (dp - dq);
   const xx = p[0] + (q[0] - p[0]) * k, xy = p[1] + (q[1] - p[1]) * k, xz = p[2] + (q[2] - p[2]) * k;
-  // (inside the triangle, or within `mode.edge` of its edge: a crossing right on an edge counts for both triangles, or the answer would depend on which of two bodies is the one that moves, `in_484`)
+  // (inside the triangle, or within `mode.edge` of its edge: for a move a crossing right on an edge counts for both triangles, or the answer would depend on which of two bodies is the one that moves, `in_484`)
   const slack = -mode.edge * nl;
   const sideOf = (ax: number, ay: number, az: number, bx: number, by: number, bz: number): number => {
     const ex = bx - ax, ey = by - ay, ez = bz - az, wx = xx - ax, wy = xy - ay, wz = xz - az;

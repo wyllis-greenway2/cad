@@ -37,6 +37,37 @@ function areaOf(scene: Scene, p: Part): number {
   }
   return a;
 }
+/** An edge of the body that is not straight: (part of) a circle, a curve, or a chord of one. */
+const curvedEdge = (p: Part): p is Line => p.kind === "line" && p.origin === "body" && !p.cut && (!!p.circle || !!p.path || !!p.curve || !!p.piece);
+/**
+ * Is the area summed from this face's triangles its true area? Only for a flat face with straight sides all round: a round face is drawn as flat pieces and a flat face with an arc in its outline as chords, so the sum is
+ * a little off (a pocket floor with rounded ends read 487.09 for 486.90) and is said with "about" (`in_2691` question 30 f, `in_2689`, `precise-measure-areas-from-mesh`). The volume beside it is the kernel's, exact.
+ * Flat: every point of the mesh in one plane. Straight sides: no round edge of its body lies in that plane (one that lies there but bounds another face makes this one "about" too: said once too often, never too seldom).
+ */
+function areaIsExact(scene: Scene, p: Part): boolean {
+  if (p.kind !== "plane" || p.curved || p.rounded || p.round || p.sphere || p.cone) return false;
+  const tris = surfaceTriangles(lookup(scene), p);
+  if (!tris || tris.length < 9) return false;
+  let n: Vec3 | null = null;
+  for (let i = 0; i + 8 < tris.length && !n; i += 9) {
+    const c = cross([tris[i + 3]! - tris[i]!, tris[i + 4]! - tris[i + 1]!, tris[i + 5]! - tris[i + 2]!], [tris[i + 6]! - tris[i]!, tris[i + 7]! - tris[i + 1]!, tris[i + 8]! - tris[i + 2]!]);
+    if (length(c) > 1e-12) n = normalize(c);
+  }
+  if (!n) return false;
+  const o: Vec3 = [tris[0]!, tris[1]!, tris[2]!], nn = n;
+  const off = (q: Vec3): number => Math.abs(dot(sub(q, o), nn));
+  for (let i = 0; i + 2 < tris.length; i += 3) if (off([tris[i]!, tris[i + 1]!, tris[i + 2]!]) > 1e-6) return false;
+  const get = lookup(scene), of = (p as { of?: Ref }).of;
+  const inPlane = (l: Line): boolean => {
+    if (l.circle) return off(l.circle.center) < 1e-4 && Math.abs(dot(normalize(l.circle.normal), nn)) > 1 - 1e-6;
+    if (l.path?.length) return l.path.every((q) => off(q) < 1e-4);
+    const [a, b] = [pointOf(get, l.a), pointOf(get, l.b)];
+    return !!a && !!b && off(a) < 1e-4 && off(b) < 1e-4;
+  };
+  return !Object.values(scene.parts).some((l) => curvedEdge(l) && (l as { of?: Ref }).of === of && inPlane(l));
+}
+/** An area as the report says it: with "about" when it is summed from triangles that only come near the face. */
+const areaWords = (mm2: number, exact: boolean): string => `${exact ? "" : "about "}${r2(mm2)} mm²`;
 const bodies = (scene: Scene): Extract<Part, { kind: "body" }>[] => Object.values(scene.parts).filter((p): p is Extract<Part, { kind: "body" }> => p.kind === "body");
 /** The faces, edges and corners of a body: with several bodies each says which it belongs to (`of`), with one they are all its. */
 function partsOfBody(scene: Scene, ref: Ref): Part[] {
@@ -44,6 +75,11 @@ function partsOfBody(scene: Scene, ref: Ref): Part[] {
   return Object.values(scene.parts).filter((p) => p.origin === "body" && (many ? (p as { of?: Ref }).of === ref : true));
 }
 /** The weight of a volume at the material's density (`settings.measure`), in grams. */
+/**
+ * A body as the Bodies list names it (`panels.ts` `bodyLabel`: the name given there, else its number), with "(hidden)" when its eye is off: the report said "Body 1" and "To Body 2" of bodies renamed Flange and Gasket, and
+ * counted a hidden one without a word (`in_2689`, `onshape-measure-ignores-body-names`). Read here from `scene.names`, not through `panels.ts`, which imports this module.
+ */
+const bodyName = (scene: Scene, b: Extract<Part, { kind: "body" }>): string => `${(typeof b.id === "string" ? scene.names?.[b.id] : undefined) ?? `Body ${bodies(scene).findIndex((x) => x.ref === b.ref) + 1}`}${scene.hiddenBodies?.includes(b.ref) ? " (hidden)" : ""}`;
 const grams = (volumeMm3: number): number => (volumeMm3 / 1000) * settings.measure.densityGramsPerCm3;
 
 function bodySection(scene: Scene, body: Extract<Part, { kind: "body" }>, title: string): MeasureSection {
@@ -55,7 +91,7 @@ function bodySection(scene: Scene, body: Extract<Part, { kind: "body" }>, title:
     lines.push({ label: "Volume", value: `${r2(body.volume)} mm³ (${r2(body.volume / 1000)} cm³)` });
     lines.push({ label: "Weight, solid", value: `${r2(grams(body.volume))} g at ${settings.measure.densityGramsPerCm3} g/cm³` });
   }
-  if (area > 0) lines.push({ label: "Surface area", value: `${r2(area)} mm²` });
+  if (area > 0) lines.push({ label: "Surface area", value: areaWords(area, faces.every((p) => areaIsExact(scene, p))) });
   if (body.bbox) {
     const { min, max } = body.bbox;
     lines.push({ label: "Size", value: `${r2(max[0] - min[0])} × ${r2(max[1] - min[1])} × ${r2(max[2] - min[2])} mm (X × Y × Z)` });
@@ -71,7 +107,7 @@ function bodySection(scene: Scene, body: Extract<Part, { kind: "body" }>, title:
     lines.push({ label: "Middle of its box", value: `${r2((min[0] + max[0]) / 2)}, ${r2((min[1] + max[1]) / 2)}, ${r2((min[2] + max[2]) / 2)} mm` });
   }
   const others = bodies(scene).filter((o) => o.ref !== body.ref);
-  for (const o of others.slice(0, 5)) lines.push({ label: `To Body ${bodies(scene).findIndex((x) => x.ref === o.ref) + 1}`, value: clearanceWords(clearanceBetween(scene, body.ref, o.ref), scene) });
+  for (const o of others.slice(0, 5)) lines.push({ label: `To ${bodyName(scene, o)}`, value: clearanceWords(clearanceBetween(scene, body.ref, o.ref), scene) });
   lines.push({ label: "Drawn with", value: `${faces.length} faces, ${parts.filter((p) => p.kind === "line" && !p.cut).length} edges, ${new Set(parts.filter((p): p is Extract<Part, { kind: "line" }> => p.kind === "line" && !p.cut).flatMap((l) => [l.a, l.b])).size} corners (as the picture is built: a round face is several pieces)` });
   return { title, lines };
 }
@@ -165,13 +201,14 @@ function measureReportMm(scene: Scene, selection: readonly Ref[]): MeasureSectio
     const vol = all.reduce((s, b) => s + (b.volume ?? 0), 0);
     const boxes = all.flatMap((b) => (b.bbox ? [b.bbox] : []));
     const together = massOfAll(scene, all.map((b) => b.ref));
-    const lines: MeasureLine[] = [{ label: "Bodies", value: String(all.length) }, { label: "Volume", value: `${r2(vol)} mm³ (${r2(vol / 1000)} cm³)` }, { label: "Weight, solid", value: `${r2(grams(vol))} g at ${settings.measure.densityGramsPerCm3} g/cm³` }];
+    const hid = all.filter((b) => scene.hiddenBodies?.includes(b.ref)).length; // (a hidden body is still part of the model: it is counted, and said)
+    const lines: MeasureLine[] = [{ label: "Bodies", value: hid ? `${all.length} (${hid} hidden, counted here too)` : String(all.length) }, { label: "Volume", value: `${r2(vol)} mm³ (${r2(vol / 1000)} cm³)` }, { label: "Weight, solid", value: `${r2(grams(vol))} g at ${settings.measure.densityGramsPerCm3} g/cm³` }];
     if (boxes.length) {
       const lo = [0, 1, 2].map((k) => Math.min(...boxes.map((b) => b.min[k]!))), hi = [0, 1, 2].map((k) => Math.max(...boxes.map((b) => b.max[k]!)));
       lines.push({ label: "Size, all together", value: `${r2(hi[0]! - lo[0]!)} × ${r2(hi[1]! - lo[1]!)} × ${r2(hi[2]! - lo[2]!)} mm (X × Y × Z)` });
     }
     if (together && all.length > 1) lines.push({ label: "Centre of mass, all", value: `${r2(together.centre[0])}, ${r2(together.centre[1])}, ${r2(together.centre[2])} mm` });
-    return [{ title: "The model", lines }, ...(all.length > 1 ? all.map((b, i) => bodySection(scene, b, `Body ${i + 1}`)) : [bodySection(scene, all[0]!, "Body 1")])];
+    return [{ title: "The model", lines }, ...all.map((b) => bodySection(scene, b, bodyName(scene, b)))];
   }
   const out: MeasureSection[] = [];
   const get = lookup(scene);
@@ -187,11 +224,11 @@ function measureReportMm(scene: Scene, selection: readonly Ref[]): MeasureSectio
   const edges = edges0.filter((r) => ![...halves.values()].includes(r));
   const corners = picked("corner").filter((r) => !(scene.parts[r] as { derived?: boolean }).derived);
   if (bodyRefs.length === 2) { const c = clearanceBetween(scene, bodyRefs[0]!, bodyRefs[1]!); out.push({ title: "Between the two bodies", lines: [{ label: c?.kind === "overlap" ? "Overlap" : "Nearest", value: clearanceWords(c, scene) }, ...(c?.kind === "overlap" ? [overlapLine(scene, bodyRefs[0]!, bodyRefs[1]!)] : []), ...(c?.kind === "distance" ? [{ label: "Measured on", value: "the surfaces as drawn (the true surface of a round face is a few hundredths of a millimetre nearer than its mesh)" }] : [])] }); }
-  bodyRefs.slice(0, 4).forEach((r) => out.push(bodySection(scene, scene.parts[r] as Extract<Part, { kind: "body" }>, `Body ${all.findIndex((b) => b.ref === r) + 1}`)));
+  bodyRefs.slice(0, 4).forEach((r) => out.push(bodySection(scene, scene.parts[r] as Extract<Part, { kind: "body" }>, bodyName(scene, scene.parts[r] as Extract<Part, { kind: "body" }>))));
   if (faces.length === 1 || faces.length === 2) {
     faces.forEach((r, i) => {
       const p = scene.parts[r] as Extract<Part, { kind: "plane" }>;
-      const lines: MeasureLine[] = readingsOf(scene, r).map((x) => ({ label: x.tag[0]!.toUpperCase() + x.tag.slice(1), value: `${r2(x.value)} ${x.unit === "deg" ? "°" : x.unit}` }));
+      const lines: MeasureLine[] = readingsOf(scene, r).map((x) => ({ label: x.tag[0]!.toUpperCase() + x.tag.slice(1), value: x.tag === "area" ? areaWords(x.value, areaIsExact(scene, p)) : `${r2(x.value)} ${x.unit === "deg" ? "°" : x.unit}` }));
       const rad = p.curved?.radius ?? p.radius;
       if (rad && !lines.some((l) => l.label === "Radius")) lines.push({ label: "Radius", value: mm(rad) }, { label: "Diameter", value: mm(2 * rad) });
       if (!p.curved && !p.rounded && !p.round && p.u && p.v) { const n = normalize(cross(p.u, p.v)); lines.push({ label: "Tilt from level", value: `${r2(deg(Math.acos(Math.max(-1, Math.min(1, Math.abs(n[2]))))))}°` }); }
@@ -224,7 +261,7 @@ function measureReportMm(scene: Scene, selection: readonly Ref[]): MeasureSectio
     }
   } else if (faces.length > 2) {
     const area = faces.reduce((s, r) => s + areaOf(scene, scene.parts[r]!), 0);
-    out.push({ title: `${faces.length} faces`, lines: [{ label: "Area together", value: `${r2(area)} mm²` }] });
+    out.push({ title: `${faces.length} faces`, lines: [{ label: "Area together", value: areaWords(area, faces.every((r) => areaIsExact(scene, scene.parts[r]!))) }] });
   }
   if (edges.length > 0 && edges.length <= 2) edges.forEach((r, i) => {
     const sec = edgeSection(scene, scene.parts[r] as Line, halves.has(r) ? (edges.length === 2 ? `Circle edge ${i + 1}` : "Circle edge") : edges.length === 2 ? `Edge ${i + 1}` : "Edge");

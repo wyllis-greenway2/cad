@@ -180,7 +180,9 @@ export function doPlaneNew(s: AppState, cutting: boolean): AppState {
   const ref = drawnRef(nextId(sc, "p"));
   const g = planeFrom(centre, normal, extent);
   const session = run(s.session, { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: true, section: true, cut: cutting, extent, ...g } });
-  return select({ ...s, menu: null, session: { ...session, message: cutting ? "sliced: the half nearer you is not drawn (nothing is cut); the bar below turns the cut off; click the plane's edge to choose it again, and when it is not chosen it stays as a plane in the part" : "a plane: the bar below turns its cut on or off; click its edge to choose it again" } }, [ref]);
+  // (no message: the bottom bar's words for the plane chosen, with "Stop cutting" / "Cut the view", show at once. A message here took the bar's place and covered the very button it pointed to, `in_2689`,
+  // `onshape-section-no-off-switch`, `f360-section-no-way-off`)
+  return select({ ...s, menu: null, session: { ...session, message: null } }, [ref]);
 }
 
 /** The plane put at a new middle and normal: one step. */

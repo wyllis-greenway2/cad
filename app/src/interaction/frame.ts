@@ -534,6 +534,13 @@ function continueNote(s: AppState): Notice | null {
   // the pointer over a sketch of the drawing with nothing chosen: its name, and that a click chooses it (`in_2151`)
   const over = s.session.hover ? sc.parts[s.session.hover] : undefined;
   if (!sel.length && over?.origin === "drawn" && over.sketch && over.sketch !== openId) return { kind: "status", text: `${sketchLabel(over.sketch, sc)}: click it to choose it, then Edit sketch` };
+  // nothing is chosen and a plane still cuts the view (after Esc or a click on nothing): the bar says so and keeps the way off, where it was empty over a sliced model (`in_2689`, `onshape-section-no-off-switch`,
+  // `f360-section-no-way-off`). One plane: the button turns its cut off (`section:cut` takes the only cutting plane when none is chosen); several: each is chosen by its edge
+  if (!sel.length && !s.sketchOn) {
+    const cuts = partIndex(sc).sections.filter((p) => !!p.cut && p.extent !== undefined);
+    if (cuts.length === 1) return { kind: "status", text: "A plane cuts the view: the half nearer you is not drawn (nothing is cut). Click the plane's edge to choose it", action: { label: "Stop cutting", title: "Turn the cut of the plane off (the plane stays: click its edge to choose it)", intent: { type: "runAction", id: "section:cut" } } };
+    if (cuts.length > 1) return { kind: "status", text: `${cuts.length} planes cut the view (nothing is cut): click a plane's edge to choose it, then Stop cutting` };
+  }
   return null;
 }
 export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Frame {
