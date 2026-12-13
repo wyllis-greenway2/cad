@@ -99,6 +99,10 @@ export interface AppState {
   repeat: Repeat | null;
   /** independent copies of a repeat just applied: made in the kernel, where the body is exported (`in_2685`) */
   freezeRepeat: { ids: string[]; places: Placement[]; label: string } | null;
+  /** the gap being typed for the alignment just applied, as text (`dec_body_alignment` section 4 rule 6; `in_2689`, `multi-typed-number-after-align-pushes-faces`); absent while none is */
+  alignGap?: string;
+  /** Make independent was chosen (from the ring, or by the click it waited for): the page, which holds the kernel, makes the copies (`in_2686`; `in_2689`, `multi-make-independent-flow`) */
+  makeIndependent?: boolean;
   /** the last "select similar": the parts it began from, the rules in force, and what it selected (the chip shows only while the selection is still that) */
   similar: { base: Ref[]; rules: SimilarRule[]; refs: Ref[]; noun: string } | null;
   /** where the keyboard is in the operation bar (`in_664`, `in_670`): the place among its options, and which options these were (a place kept for other options is not this one's); a pointer choice forgets it */
@@ -190,7 +194,7 @@ export interface AppState {
   /** the helper handle under the pointer */
   gizmoHover: string | null;
   /** a command was refused because it could not be done without breaking constraints: they flash red and fade, and the one that tried shakes (`in_120`) */
-  flash: { culprits: string[]; victims: string[]; parts?: string[]; soften?: string[]; /** constraints that already held: they flash green */ green?: string[]; /** constraints that went with a deleted part: their bubbles pop and the parts that stayed flash red (`in_1168`) */ popped?: string[]; ghosts?: Annotation[]; retry?: Command; at: number } | null;
+  flash: { culprits: string[]; victims: string[]; parts?: string[]; soften?: string[]; /** constraints that already held: they flash green */ green?: string[]; /** constraints that went with a deleted part: their bubbles pop and the parts that stayed flash red (`in_1168`) */ popped?: string[]; ghosts?: Annotation[]; retry?: Command; /** the refused move made of the body and all that is mated to it (`session.ts` `conflict.together`) */ together?: Command; at: number } | null;
 }
 export interface Env { w: number; h: number; now: number }
 

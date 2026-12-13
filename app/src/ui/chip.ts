@@ -92,7 +92,13 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
           input.addEventListener("keydown", (ev) => {
             ev.stopPropagation(); // the keys typed here are for this bubble
             if (ev.key === "Enter") { ev.preventDefault(); h.enter(); input.blur(); } else if (ev.key === "Escape") { ev.preventDefault(); input.blur(); h.cancel(); }
+            else if (ev.key === "Tab") { // (Tab goes to the next number on the page, of this bubble or of another, and round again: from a repeat's distance it left for the page and the count was never reached, `in_2689`, `multi-line-repeat-bar-fields-scattered`)
+              const all = Array.from(document.querySelectorAll<HTMLInputElement>("input[data-chip-field]")).filter((q) => q.offsetParent !== null);
+              const at = all.indexOf(input);
+              if (at >= 0 && all.length > 1) { ev.preventDefault(); all[(at + (ev.shiftKey ? all.length - 1 : 1)) % all.length]!.focus(); }
+            }
           });
+          input.dataset.chipField = "1";
           if (f.short) { const tag = document.createElement("span"); tag.textContent = f.short; tag.title = f.label; tag.style.cssText = "font-weight:700;opacity:.6"; el.appendChild(tag); }
           if (touch) {
             // a phone's number keyboard has no minus: a button flips the sign of the number in the field (an inward offset, a move back), `in_292`; it stands on the left so the lock on the right is clear of it (`in_384`)

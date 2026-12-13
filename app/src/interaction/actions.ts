@@ -283,7 +283,13 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
     const allBodies = Object.values(scene.parts).filter((q) => q.kind === "body");
     const isCopyOf = (st: Scene["steps"][number], id: string): boolean => id === `x_${st.id}` || id.startsWith(`x_${st.id}.`); // (the bodies a repeat made are named after its step)
     const copiedFrom = scene.steps.find((st) => st.type === "pattern" && st.parts.some((r) => r.startsWith("b/") && (r.split("/")[1] === "body" || wholeIds.has(r.split("/")[1]!))) && [...wholeIds].some((id) => !isCopyOf(st, id))); // ("body" is how a step names the one body there was when it was made)
-    const blocked = copiedFrom && wholeIds.size > 0 && wholeIds.size < allBodies.length ? `its copies (step ${copiedFrom.id}) follow it (they are linked): delete the copies too, take that step out in History first, or repeat as Independent copies, which can stay when the original goes` : null;
+    // the copies of an Independent repeat are made by one step (`x_<step>.<k>`, `in_2685`): the step goes when all of its copies go; one of them alone has no step to take out, and Delete made an empty change that did nothing,
+    // said nothing and was recorded each time (`in_2689`, `multi-independent-repeat-copy-cannot-be-deleted`). It is said why instead.
+    const manyOf = (id: string): Scene["steps"][number] | undefined => { const m = /^x_(.+)\.\d+$/.exec(id); return m ? scene.steps.find((st) => st.id === m[1] && st.type === "import" && st.params.places !== undefined) : undefined; };
+    const allGo = (st: Scene["steps"][number]): boolean => allBodies.every((q) => { const id = (q as { id?: string }).id ?? ""; return !isCopyOf(st, id) || wholeIds.has(id); });
+    const lone = [...wholeIds].map(manyOf).find((st) => !!st && !allGo(st));
+    const blocked = copiedFrom && wholeIds.size > 0 && wholeIds.size < allBodies.length ? `its copies (step ${copiedFrom.id}) follow it (they are linked): delete the copies too, take that step out in History first, or repeat as Independent copies, which can stay when the original goes`
+      : lone ? "this copy was made together with the others of its repeat, in one step: one of them cannot be deleted on its own yet. Select all the copies of that repeat to delete them together (Shift + click), or hide this one in History, Bodies" : null;
     const pushDelete = (whole: Ref[], id: string, label: string, enabled: boolean, why: string | null) => out.push({
       id, label, group: "operation", dimensional: false, unit: null, parts: whole,
       enabled, why, measure: () => null, spot: () => null,
@@ -294,7 +300,7 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
         const all = Object.values(scene.parts).filter((q) => q.kind === "body");
         const ids = new Set(whole.map((r) => (get(r) as { id?: string }).id).filter((x): x is string => !!x));
         const some = all.length > 1 && ids.size > 0 && ids.size < all.length;
-        const mine = (st: Scene["steps"][number]): boolean => !some || [...ids].some((id) => st.id === id.replace(/^x_/, "") || st.params.body === id);
+        const mine = (st: Scene["steps"][number]): boolean => !some || [...ids].some((id) => st.id === id.replace(/^x_/, "") || st.params.body === id || manyOf(id) === st); // (the one step of the copies of an Independent repeat, all of them selected)
         // the cuts that were made only in the bodies that go are taken out with them: they have nothing left to cut (`in_436`); a cut that also took material from another body stays
         const onlyHere = (st: Scene["steps"][number]): boolean => { const into = scene.cutOf?.[st.id]; return !!into && into.length > 0 && into.every((b) => ids.has(b)); };
         // a body that was kept as the tool of a subtraction or intersection and is deleted leaves the cut it made (the combine drops it, its own steps stay); one that was the body cut loses the combine too (it has nothing to work on)

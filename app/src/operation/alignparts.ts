@@ -13,7 +13,7 @@ import { bodyOfPart } from "./roundbody.ts";
 import { faceMiddle, bodyPart } from "./mates.ts";
 
 /** `body`: the body the part is of, as the scene names it (null: a part of the world, which stands still); `ref`: the part. A name of a part of a body is its place: it is gone once the body moves, so it is never kept across a step. */
-export type AlignPart = ({ kind: "point"; at: Vec3 } | { kind: "line"; at: Vec3; dir: Vec3; /** its two ends, when it has them (an edge; a round face, from end to end of it) */ ends?: [Vec3, Vec3]; /** the axis of a round face or of a circular edge */ axis?: true } | { kind: "plane"; at: Vec3; normal: Vec3 }) & { body: Ref | null; ref: Ref };
+export type AlignPart = ({ kind: "point"; at: Vec3 } | { kind: "line"; at: Vec3; dir: Vec3; /** its two ends, when it has them (an edge; a round face, from end to end of it) */ ends?: [Vec3, Vec3]; /** the axis of a round face or of a circular edge */ axis?: true } | { kind: "plane"; at: Vec3; normal: Vec3; /** the triangles of a body's flat face as they stand now: read only to find the face's own straight sides, for a face turned exactly over (`aligntable.ts` `faceTurn`; `in_2689`, `multi-touching-flips-twists-and-floats`) */ mesh?: readonly number[] }) & { body: Ref | null; ref: Ref };
 
 /** From end to end of a round face along its axis, read from its triangles (a round face that is not a whole post along a world axis keeps no ends of its own). */
 function endsAlong(mesh: readonly number[] | undefined, at: Vec3, dir: Vec3): [Vec3, Vec3] | null {
@@ -66,7 +66,7 @@ function partFrom(scene: Scene, p: Part, body: Ref | null): AlignPart | null {
   }
   if (p.round || p.rounded || p.sphere || p.cone || !p.mesh) return null; // (a ball, a cone, a fillet, a gear's teeth: none of the three kinds yet)
   const [normal, m] = [normalOfPlane(p), areaMiddle(p.mesh) ?? faceMiddle(scene, ref) ?? p.at];
-  return { kind: "plane", at: sub(m, scale(normal, offPlane(m, p.at, normal))) /* (set exactly in the face's own plane: the triangles are only as fine as the picture) */, normal, body, ref };
+  return { kind: "plane", at: sub(m, scale(normal, offPlane(m, p.at, normal))) /* (set exactly in the face's own plane: the triangles are only as fine as the picture) */, normal, mesh: p.mesh, body, ref };
 }
 
 /**

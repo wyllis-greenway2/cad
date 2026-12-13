@@ -58,6 +58,8 @@ export type Intent =
   | { type: "runAction"; id: string; /** the part an item of a gear's icon was clicked for: it is selected first when what is selected is not that gear (`in_864`) */ part?: string }
   /** the button on a refused change: delete the constraints that stopped it and do it (`in_366`) */
   | { type: "overrideRefusal" }
+  /** "Move the mated bodies with it" on a move the mates refused (`in_2691` question 18 b, `dec_body_mates`) */
+  | { type: "moveMated" }
   | { type: "cancelWork" } // (the Cancel of the working notice: what Esc does, and the page stops the kernel's job, `dec_work_limits_hold`)
   /** a fillet of one edge: the same size all along, or a size at each end (`in_406`) */
   | { type: "loftKind"; id: string }
@@ -101,7 +103,7 @@ export type Intent =
   /** open or close a list from the ⋯ menu (the bodies, the history) */
   | { type: "panel"; name: "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure" }
   /** a row of the open list: select it (a body) or take it out (a step) */
-  | { type: "panelRow"; id: string; act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" }
+  | { type: "panelRow"; id: string; act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick"; /** Shift, Ctrl or Cmd was held on a body's row: the body is added to what is selected, or taken out (`in_2689`, `multi-bodies-list-no-multi-select`) */ add?: boolean }
   | { type: "panelAction"; id: string }
   /** the History (`dec_history_navigation`): go to a step, open or close the numbers of a step, set one of them */
   | { type: "stepGo"; id: string; /** to just before the step is made: the bar taken up to the sketch it is made from (`in_1999`) */ before?: boolean; /** to the very beginning, before anything was drawn (`in_2001`) */ start?: boolean }

@@ -8,7 +8,7 @@ import { apply } from "../operation/commands.ts";
 import type { Op } from "./operations.ts";
 import { opCommand, valueOf, bodyMotion, motionOpen, withStepId } from "./operations.ts";
 import { heldCommand, constrainedMotion } from "./mate.ts";
-import { mateStatus, canonBody } from "../operation/mates.ts";
+import { mateStatus, canonBody, bodyPart } from "../operation/mates.ts";
 import { isTangentArc } from "./faceedit.ts";
 import { axisAcross } from "./revolve.ts";
 import { limitedOp, hardCollision, hardNames } from "./hard.ts";
@@ -65,7 +65,16 @@ function runOpCore(sess: Session, op0: Op): { session: Session; cmd: Command } |
     // (when the solver does not say which held it, every standing mate the bodies have with one that stays is what holds it)
     const blocked = named.length ? named : mateStatus(sceneOf(sess)).filter((m) => m.standing && m.state === "ok" && m.mover && m.other && (group.map((g) => canonBody(sceneOf(sess), g)).includes(m.mover.body) !== group.map((g) => canonBody(sceneOf(sess), g)).includes(m.other.body))).map((m) => m.id);
     const plain = blocked.length ? opCommand(sceneOf(sess), op) : null;
-    return { session: { ...sess, message: "the mates of this body leave it nowhere to go that way", ...(blocked.length && plain ? { conflict: { culprits: [], victims: blocked, retry: plain } } : {}) }, cmd: held };
+    // Only what is selected moves (`in_345`), and that stays; but the refusal now says so and offers the same move of the body with all that is mated to it, the mates kept (`in_2691` question 18 b, `dec_body_mates`;
+    // `in_2689`, `multi-base-part-cannot-move-with-mates`: a base plate with posts locked to it, and the only way on offered was to delete the mates). Not offered when the bodies together are held as well (a mate to the world).
+    const sc = sceneOf(sess);
+    const mated = new Set(group.map((g) => canonBody(sc, g)));
+    const standing = mateStatus(sc).filter((m) => m.standing && m.state === "ok" && m.mover && m.other);
+    for (let grew = true; grew;) { grew = false; for (const m of standing) { const [x, y] = [m.mover!.body, m.other!.body]; if (mated.has(x) === mated.has(y)) continue; const more = mated.has(x) ? y : x; if (bodyPart(sc, more)) { mated.add(more); grew = true; } } }
+    const every = [...mated].map((b) => bodyPart(sc, b)?.ref).filter((r): r is Ref => !!r);
+    const both = asked && every.length > group.length ? heldCommand(sc, every, asked, op.grab) : undefined;
+    const together = both === undefined ? null : both === null ? opCommand(sc, { ...op, parts: every }) : both.type === "batch" && !both.commands.length ? null : both;
+    return { session: { ...sess, message: together ? "the mates of this body leave it nowhere to go that way: the bodies mated to it are not selected, and only what is selected moves. Select them too (Shift + click each, or Select, All bodies), or press \"Move the mated bodies with it\"" : "the mates of this body leave it nowhere to go that way", ...(blocked.length && plain ? { conflict: { culprits: [], victims: blocked, retry: plain, ...(together ? { together } : {}) } } : {}) }, cmd: held };
   }
   const made0 = held ?? opCommand(sceneOf(sess), op);
   const cmd = made0 && !held && op.stepOpen && (motionOpen(op) || (op.kind === "loft" && !!op.wasCmd)) ? withStepId(made0, op.kind, op.stepOpen) : made0; // (opened again: the step keeps its name, the steps after it name it)

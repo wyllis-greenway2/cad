@@ -2,6 +2,7 @@
 import { lengthText, unitName } from "../shared/units.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Scene, Step } from "../operation/scene.ts";
+import { glueOf } from "../operation/glue.ts";
 import { sketchesOfStep, sketchOfSelection, sketchShown, sketchIdOf } from "../operation/ownership.ts";
 import { figuresOf, usesFigures, figureRefs } from "../operation/scene.ts";
 import { evaluateAll } from "../operation/parameters.ts";
@@ -31,6 +32,14 @@ const stepOfCommand = (c: { type: string; step?: unknown; commands?: readonly un
 const alignName = (st: Step): string | null => { const words = st.params.align !== undefined ? alignWords(Number(st.params.align)) : null; return words ? `Align: ${words}` : null; };
 /** The number of a step after its name ("Fillet 2 mm"): what tells two of a kind apart in the list (`history-row-order-and-names`); nothing when the step has no number. */
 const numberOf = (v: unknown, unit: string): string => { const n = Math.abs(Number(v)); return v !== undefined && v !== "" && Number.isFinite(n) && n > 0 ? ` ${Math.round(n * 1e3) / 1e3}${unit === "°" ? "°" : ` ${unit}`}` : ""; };
+/** How far and along which axis a move went ("Move 60 mm Y"), so two moves in the list can be told apart (`in_2689`, `f360-move-arrows-no-xyz-fields`, `print-move-field-reads-zero`); nothing for a move along no one axis, or of what is drawn. */
+const moveNumber = (st: Step): string => {
+  const p = st.params;
+  if (!st.parts.length || !st.parts.every((r) => r.startsWith("b/"))) return ""; // (a body's move is along the world's axes; a drawn part's is along its plane's own)
+  const v = p.vx !== undefined || p.vy !== undefined || p.vz !== undefined ? [Number(p.vx ?? 0), Number(p.vy ?? 0), Number(p.vz ?? 0)] : [0, 1, 2].map((k) => (k === Number(p.axis ?? 0) ? Number(p.value ?? 0) : 0));
+  const on = [0, 1, 2].filter((k) => Number.isFinite(v[k]!) && Math.abs(v[k]!) > 1e-9);
+  return on.length === 1 ? `${numberOf(v[on[0]!], "mm")} ${"XYZ"[on[0]!]}` : "";
+};
 export function stepLabel(st: Step): string {
   const p = st.params;
   if (typeof p.label === "string" && p.label) return p.label; // (a step that has a name of its own: the holes of the fastener tool, `inspect-fastener-holes-anonymous-history`)
@@ -41,7 +50,7 @@ export function stepLabel(st: Step): string {
     case "pattern": return p.mode === "mirror" ? "Mirror copy (linked)" : p.mode === "circular" ? "Circular repeat (linked)" : p.mode === "path" ? "Path repeat (linked)" : "Linear repeat (linked)"; // (the copies follow the body; copies that stand alone are an import step, `in_2686`)
     case "sweep": return "Sweep";
     case "importMesh": return `Import ${String(p.name ?? "mesh")} (mesh)`;
-    case "import": return p.format === "brep" && /copy$/.test(String(p.name ?? "")) ? `${String(p.name)} (independent)` : `Import ${String(p.name ?? "STEP file")}`;
+    case "import": return p.format === "brep" && /copy$/i.test(String(p.name ?? "")) /* ("Copy", the name of the copies of a repeat made independent, read "Import Copy", `in_2689`, `multi-make-independent-flow`) */ ? `${String(p.name)} (independent)` : `Import ${String(p.name ?? "STEP file")}`;
     case "loft": return p.ruled ? "Loft (ruled)" : "Loft";
     case "revolve": return `${Number(p.advance ?? 0) ? "Spiral" : "Revolve"}${numberOf(p.angle, "°")}`;
     case "pushPull": return `Push / pull${numberOf(p.depth, "mm")}`;
@@ -52,7 +61,7 @@ export function stepLabel(st: Step): string {
     case "chamferEnds": return p.tipDir === undefined ? "Edge chamfer" : "Tip chamfer";
     case "combine": return `${p.mode === "subtract" ? "Subtract" : p.mode === "intersect" ? "Intersect" : "Add"} bodies`;
     case "rotate": return alignName(st) ?? "Rotate";
-    case "move": return alignName(st) ?? "Move";
+    case "move": return alignName(st) ?? `Move${moveNumber(st)}`;
     case "scale": return "Scale";
     case "reshape": return "Reshape";
     default: return st.type;
@@ -69,7 +78,7 @@ export const stepOfBody = (id: string): string => id.replace(/^x_/, "").replace(
 function bodyRow(scene: Scene, ref: Ref, selection: readonly Ref[], hidden: ReadonlySet<Ref>): PanelRow {
   const b = scene.parts[ref];
   const id = b?.kind === "body" && typeof b.id === "string" ? b.id : null;
-  return { id: ref, label: `${bodyLabel(scene, ref)}${id && scene.materials?.[id] ? ` · ${scene.materials[id]}` : ""}`, active: selection.includes(ref), removable: true, hidden: hidden.has(ref), ...(id ? { rename: id } : {}), numbers: !!id && scene.steps.some((st) => st.id === stepOfBody(id)) };
+  return { id: ref, label: `${bodyLabel(scene, ref)}${id && scene.materials?.[id] ? ` · ${scene.materials[id]}` : ""}${id && glueOf(scene, id) ? " · glued" : "" /* (a glue is shown in the list, `in_2691` question 19 a, `dec_glue`; it was listed nowhere, `multi-glue-does-not-hold-for-move`) */}`, active: selection.includes(ref), removable: true, hidden: hidden.has(ref), ...(id ? { rename: id } : {}), numbers: !!id && scene.steps.some((st) => st.id === stepOfBody(id)) };
 }
 const bodiesOfStep = (scene: Scene, id: string): Ref[] => Object.values(scene.parts).filter((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${id}` || p.id.startsWith(`x_${id}.`))).map((p) => p.ref);
 /**
@@ -89,6 +98,8 @@ function bodiesPanel(scene: Scene, selection: readonly Ref[]): Panel {
     kind: "bodies",
     title: "Bodies",
     rows: bodies.map((b) => bodyRow(scene, b.ref, selection, hidden)),
+    // (Unglue, in the list, for the glued bodies that are selected, `in_2691` question 19 a, `dec_glue`)
+    ...(selection.some((r) => { const b = scene.parts[r]; return b?.kind === "body" && !!b.id && !!glueOf(scene, b.id); }) ? { actions: [{ id: "motion:unglue", label: "Unglue", title: "Take the selected bodies out of their glue: they no longer move with the others" }] } : {}),
   };
 }
 /**

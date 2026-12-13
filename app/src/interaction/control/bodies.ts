@@ -7,6 +7,7 @@ import type { AppState } from "./state.ts";
 import { withSession } from "./state.ts";
 import { sketchesOfStep } from "../../operation/ownership.ts";
 import { stepLabel } from "../panels.ts";
+import { doUnglue } from "./motion.ts";
 
 /** The refs of the bodies of the scene, in the order the Bodies list has them. */
 export const bodyRefs = (sc: ReturnType<typeof sceneOf>): Ref[] => Object.values(sc.parts).filter((p) => p.kind === "body").map((p) => p.ref);
@@ -36,6 +37,7 @@ export function doBodiesAction(s: AppState, id: string): AppState {
   if (id === "bodies:none") return withSession(s, { ...s.session, click: { ...s.session.click, selection: [] }, message: null });
   if (id === "bodies:hide") return doHideBodies(s, all, true);
   if (id === "bodies:show") return doHideBodies(s, all, false);
+  if (id === "motion:unglue") return doUnglue(s); // (the list's Unglue, `in_2691` question 19 a, `dec_glue`)
   return s;
 }
 

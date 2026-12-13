@@ -51,15 +51,56 @@ const nearer = (d: Vec3, to: Vec3): Vec3 => (dot(d, to) >= 0 ? to : neg(to));
 const between = (a: Vec3, b: Vec3): number => (Math.acos(Math.max(-1, Math.min(1, dot(a, b)))) * 180) / Math.PI;
 /**
  * The turn of a face's normal onto `to` (the other face's normal, or its opposite), the shortest way. A turn of exactly half a turn has no shortest way: any line lying in the face serves, and which one says
- * how the body ends up round its normal. It is then taken from the two parts and not from how the model lies in the world (`turnBetween` takes a line across the world's X or Y, which the mates keep): the line
- * in the face from the middle of the face that moves toward the middle of the other, so the body is turned over about the way it is going: what of it lies along that way stays where it is, and it reaches as far toward the other as it did.
- * (Which line in the face moves the body least cannot be told from the two parts, which say nothing of the body's shape; this one is theirs alone.) Where the two middles are over each other there is no
- * such line, and the turn is `turnBetween`'s.
+ * how the body ends up round its normal. It is taken from the face that moves and not from how the model lies in the world (`turnBetween` takes a line across the world's X or Y, which the mates keep): the
+ * way its own straight sides run (`sideOf`), so the body is turned over about its own length and stays square to where it lay. (It was the line from the face's middle toward the middle of the other face: a bar
+ * lying along X, turned over to touch a post standing off to one side, came out turned about 50 degrees in plan, `in_2689`, `multi-touching-flips-twists-and-floats`.) A face with no straight side, or one whose
+ * triangles are not known (a plane of the world), is turned about that line toward the other's middle as before; where the two middles are over each other there is no such line, and the turn is `turnBetween`'s.
  */
 const faceTurn = (a: Plane, b: Plane, to: Vec3): Mat => {
+  if (dot(a.normal, to) >= -1 + 1e-12) return turnBetween(a.normal, to);
+  const own = a.mesh ? sideOf(a.mesh) : null;
+  const side = own ? across(own, a.normal) : null; // (set exactly in the face)
+  if (side && length(side) > 0.5) return turnAbout(side, Math.PI);
   const way = across(sub(b.at, a.at), b.normal);
-  return dot(a.normal, to) < -1 + 1e-12 && length(way) > 1e-6 ? turnAbout(way, Math.PI) : turnBetween(a.normal, to);
+  return length(way) > 1e-6 ? turnAbout(way, Math.PI) : turnBetween(a.normal, to);
 };
+const sides = new WeakMap<readonly number[], Vec3 | null>();
+/**
+ * The way the straight sides of a flat face run, read from its triangles: of the edges on the outline (those of one triangle only), the direction that has the most length in all (the two long sides of a bar's
+ * face together). Null for a face whose outline has no straight side to speak of (a disc: every piece of its rim is short, and none has more than a twentieth of the outline).
+ */
+function sideOf(mesh: readonly number[]): Vec3 | null {
+  if (sides.has(mesh)) return sides.get(mesh)!;
+  const name = (i: number): string => `${Math.round(mesh[i]! * 1e5)},${Math.round(mesh[i + 1]! * 1e5)},${Math.round(mesh[i + 2]! * 1e5)}`;
+  const outline = new Map<string, [number, number] | null>(); // an edge by its two ends: where it is in the list, or null once a second triangle has it
+  for (let t = 0; t + 8 < mesh.length; t += 9) for (let e = 0; e < 3; e++) {
+    const [i, j] = [t + 3 * e, t + 3 * ((e + 1) % 3)];
+    const [p, q] = [name(i), name(j)];
+    if (p === q) continue;
+    const key = p < q ? `${p}|${q}` : `${q}|${p}`;
+    outline.set(key, outline.has(key) ? null : [i, j]);
+  }
+  const ways = new Map<string, { dir: Vec3; sum: number }>();
+  let all = 0;
+  for (const e of outline.values()) {
+    if (!e) continue;
+    const d: Vec3 = [mesh[e[1]]! - mesh[e[0]]!, mesh[e[1] + 1]! - mesh[e[0] + 1]!, mesh[e[1] + 2]! - mesh[e[0] + 2]!];
+    const l = length(d);
+    if (l < 1e-9) continue;
+    all += l;
+    let u = scale(d, 1 / l);
+    const lead = Math.abs(u[0]) > 1e-6 ? u[0] : Math.abs(u[1]) > 1e-6 ? u[1] : u[2];
+    if (lead < 0) u = neg(u); // (a side and the one across from it run the same way)
+    const key = `${Math.round(u[0] * 1e4)},${Math.round(u[1] * 1e4)},${Math.round(u[2] * 1e4)}`;
+    const had = ways.get(key);
+    if (had) had.sum += l; else ways.set(key, { dir: u, sum: l });
+  }
+  let best: { dir: Vec3; sum: number } | null = null;
+  for (const w of ways.values()) if (!best || w.sum > best.sum + 1e-9) best = w;
+  const found = best && best.sum > all / 20 ? best.dir : null;
+  sides.set(mesh, found);
+  return found;
+}
 const middle = (l: Line): Vec3 => (l.ends ? mid(l.ends[0], l.ends[1]) : l.at);
 const axisDir = (k: 0 | 1 | 2): Vec3 => (k === 0 ? [1, 0, 0] : k === 1 ? [0, 1, 0] : [0, 0, 1]);
 /** One row, written with the kinds of its two parts (the table calls it only with parts of those kinds, `rowsFor`). */

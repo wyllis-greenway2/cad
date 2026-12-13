@@ -16,6 +16,7 @@ import type { Rigid } from "../operation/frames.ts";
 import { bodyToSketch } from "../operation/edgesource.ts";
 import type { Plane, Curved, Part } from "../operation/part.ts";
 import { normalOfPlane } from "../operation/part.ts";
+import { bodyOfPart } from "../operation/roundbody.ts";
 
 /** What a face is the result of, and what to change to move it. */
 export type FaceEdit =
@@ -306,12 +307,24 @@ export function faceEdit(scene: Scene, ref: Ref): FaceEdit | null {
   const f = faceOf(scene, ref);
   if (!f || f.origin !== "body") return null;
   const pts = (): Vec3[] => { const m = f.mesh ?? []; const out: Vec3[] = []; for (let i = 0; i + 2 < m.length; i += 3) out.push([m[i]!, m[i + 1]!, m[i + 2]!]); return out; };
-  if (f.curved) return wallOfCircle(scene, f.curved, f.mesh ? pts() : undefined);
-  if (f.rounded) return (f.round && f.radius ? wallOfCircle(scene, { ...f.round, radius: f.radius, lo: 0, hi: 0 }, f.mesh ? pts() : undefined) : null) ?? (f.rounded === "SPHERE" ? sphereOfRevolve(scene, f) : null) ?? cornerRounds(scene, f, edgeStep(scene, f)); // (a piece of a round wall, else a fillet or chamfer, with the rounds that meet at it when it is a corner patch)
+  // A body that is a copy of its own (pasted, or a repeat made independent: an import step holds its shape, `in_2685`) has no extrusion, prism or sketch behind its faces. Its faces lie where the original's do, so the
+  // original's step was found by the geometry alone and a size typed on the copy changed the original (`in_2689`, `multi-copy-face-edit-changes-original`): the pull is a step of its own on the copy instead. A fillet
+  // or chamfer made on the copy afterwards is its own step and is still found.
+  const copy = isCopyBody(scene, ref);
+  if (f.curved) return copy ? null : wallOfCircle(scene, f.curved, f.mesh ? pts() : undefined);
+  if (f.rounded) return (!copy && f.round && f.radius ? wallOfCircle(scene, { ...f.round, radius: f.radius, lo: 0, hi: 0 }, f.mesh ? pts() : undefined) : null) ?? (!copy && f.rounded === "SPHERE" ? sphereOfRevolve(scene, f) : null) ?? cornerRounds(scene, f, edgeStep(scene, f)); // (a piece of a round wall, else a fillet or chamfer, with the rounds that meet at it when it is a corner patch)
   if (!f.mesh) return null;
   const n = normalOfPlane(f);
   const diagonal = n.every((v) => Math.abs(v) < 0.9999);
-  return endOfExtrusion(scene, f) ?? endOfPrism(scene, f) ?? sideOfSketch(scene, f) ?? (diagonal ? edgeStep(scene, f) : null);
+  return (copy ? null : endOfExtrusion(scene, f) ?? endOfPrism(scene, f) ?? sideOfSketch(scene, f)) ?? (diagonal ? edgeStep(scene, f) : null);
+}
+/** Whether the body this part is of was brought in whole by an import step (a file, a pasted copy, the copies of a repeat made independent): no step of the history made its faces one by one. */
+function isCopyBody(scene: Scene, ref: Ref): boolean {
+  const b = bodyOfPart(scene, ref);
+  const id = (b ? (scene.parts[b] as { id?: string } | undefined)?.id : undefined) ?? "";
+  const step = id.replace(/^x_/, "").replace(/\.\d+$/, "");
+  const st = id.startsWith("x_") ? scene.steps.find((x) => x.id === step) : undefined;
+  return st?.type === "import" || st?.type === "importMesh";
 }
 
 /** The command that moves the face by `v` along its outward normal (a negative `v` pushes it in), or null when that is no size at all. */

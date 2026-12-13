@@ -172,8 +172,8 @@ export function repeatEntries(op: Op, g: Gizmo | null, cam: Camera, chosen: stri
   const countArrow = g.handles.find((h) => h.id === `cnt:${chosen.slice(4, 5)}`);
   const distArrow = g.handles.find((h) => h.id === `lin:${chosen.slice(4, 5)}`);
   return [
-    ...(countArrow ? [{ fields: [{ label: `Copies along ${X}`, short: `${X}×`, value: show(2 * i), active: false, typed: typed(2 * i), index: 2 * i, unit: "" }], unit: "", at: countArrow.points.at(-1)!, from: g.centre }] : []),
-    ...(distArrow ? [{ fields: [{ label: `Distance between copies along ${X}`, short: "Δ", value: show(2 * i + 1), active: false, typed: typed(2 * i + 1), index: 2 * i + 1 }], unit: "mm", at: distArrow.points.at(-1)!, from: g.centre }] : []),
+    ...(countArrow ? [{ fields: [{ label: `Copies along ${X}`, short: "Copies" /* (in words: it read "X×", and the distance "Δ", `in_2689`, `multi-line-repeat-bar-fields-scattered`) */, value: show(2 * i), active: false, typed: typed(2 * i), index: 2 * i, unit: "" }], unit: "", at: countArrow.points.at(-1)!, from: g.centre }] : []),
+    ...(distArrow ? [{ fields: [{ label: `Distance between copies along ${X}`, short: "Apart", value: show(2 * i + 1), active: false, typed: typed(2 * i + 1), index: 2 * i + 1 }], unit: "mm", at: distArrow.points.at(-1)!, from: g.centre }] : []),
   ];
 }
 

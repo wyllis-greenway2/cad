@@ -41,6 +41,7 @@ export const settings = {
       // the usual CAD letters (`in_2661`): R rectangle, C circle, L line, E extrude, F fillet / chamfer, M move; rotate, scale and the views have no usual letter, so they have none until the person sets one in Settings
       undo: ["mod+z"], redo: ["mod+shift+z", "mod+y"],
       cancel: ["escape"], save: ["mod+s"], open: ["mod+o"], delete: ["delete", "backspace"], group: ["mod+g"], copy: ["mod+c"], paste: ["mod+v"], ungroup: ["mod+shift+g"],
+      duplicate: ["mod+d"], selectAll: ["mod+a"], // (a copy beside the thing in one key, and every body selected: both were silent, `in_2691` question 17, `in_2689`, `print-direct-drag-habits-do-nothing`, `multi-bodies-list-no-multi-select`, `in_1950`)
       toolRect: ["r"], toolCircle: ["c"], toolLine: ["l"], extrude: ["e"], edge: ["f"], move: ["m"],
       ring: ["o"], lookX: ["x"], lookY: ["y"], lookZ: ["z"], // (the ring opens from the keyboard, and the world planes have their letters, `in_2672`)
     } as Record<string, string[]>,

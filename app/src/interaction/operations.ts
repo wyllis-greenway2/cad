@@ -9,6 +9,8 @@ import { patternStart, patternCommand } from "./pattern.ts";
 import type { Mat3, Angles } from "../math/rotation.ts";
 import { IDENTITY, about, aboutDir, then, anglesOf, stepsBetween } from "../math/rotation.ts";
 import { motionOf, laterMotion, applyPoint } from "../operation/frames.ts";
+import { mateStatus, canonBody } from "../operation/mates.ts";
+import { glueOf } from "../operation/glue.ts";
 import type { Rigid } from "../operation/frames.ts";
 import type { Curved } from "../operation/part.ts";
 import type { FaceEdit } from "./faceedit.ts";
@@ -367,7 +369,10 @@ function startOpMoved(scene: Scene, selection: readonly Ref[], kind: OpKind, vie
 }
 function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view: ViewAxes | null): StartResult {
   // the wall of a hole or a post is moved or turned by moving or turning the circle that made it (`in_405`)
-  const behind = kind === "move" || kind === "rotate" ? figureBehindFace(scene, selection) : null;
+  // (not once the body has been moved or turned since it was made, by Move or by an alignment, or is held by a mate: a body's move leaves its sketch where it was drawn, so the arrows stood at the circle, where the
+  // body used to be, and the mates did not hold a drag of them, `in_2689`, `multi-move-handle-at-pre-align-place`, `multi-locked-drag-previews-free-and-adds-step`. The wall is then moved by its own surface, or the body, below.)
+  const stands = kind === "move" && selection.length === 1 ? standingOf(scene, selection[0]!) : null; // (a turn of a hole's wall is still a turn of its circle, which tilts the hole)
+  const behind = (kind === "move" || kind === "rotate") && !stands?.moved && !stands?.mated ? figureBehindFace(scene, selection) : null;
   if (behind) {
     const r = startOpBare(scene, behind, kind, view);
     // a hole is moved along its own axis to begin with (that is the move that takes it through the part): the world axis its circle's plane faces along, if it is one
@@ -650,7 +655,11 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     const start = r.op.patStart.map((v, i) => (i === 2 * (r.op.along ?? 0) ? 2 : v));
     return { ok: true, op: { ...r.op, patStart: start, pat: start.map(() => "") } };
   }
-  if ((kind === "linear" || kind === "circular") && parts.length && parts.every((p) => p.kind === "plane" && p.origin === "body" && !!(p.curved || p.round))) return { ok: false, why: "a repeat copies whole bodies, and a hole is not one: a row of holes is made with the Fastener tool (select the face, then Fastener tool, and set the rows)" }; // (a hole wall selected: the whole body used to be repeated without a word, `gaps-09`, `in_2684`)
+  if ((kind === "linear" || kind === "circular") && parts.length && parts.every((p) => p.kind === "plane" && p.origin === "body" && !!(p.curved || p.round))) {
+    // (the outside of a pin or a boss is no hole: it was answered with the sentence about holes and the Fastener tool, `in_2689`, `multi-copy-with-face-selected-says-hole`, `f360-no-feature-pattern-mirror`)
+    const outside = parts.every((p) => p.kind === "plane" && !!(p.curved?.convex ?? p.round?.convex));
+    return { ok: false, why: outside ? "a repeat copies whole bodies, and a round side of a body is not one: double-click the body to repeat all of it (a boss or a pin that is part of a body cannot be repeated on its own yet)" : "a repeat copies whole bodies, and a hole is not one: a row of holes is made with the Fastener tool (select the face, then Fastener tool, and set the rows)" };
+  } // (a hole wall selected: the whole body used to be repeated without a word, `gaps-09`, `in_2684`)
   if (kind === "linear" || kind === "circular") {
     // what is selected is repeated: a drawn figure (its parts and the plane's), else the body; the numbers start as a first try and the result shows at once
     const drawn = drawnFigure(scene, parts);
@@ -671,7 +680,12 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
   // a cross section plane: moved by the mover as a body is; its position along each axis is the number the bubbles show (`in_2186`)
   if ((kind === "move" || kind === "rotate") && parts.length === 1 && parts[0]!.kind === "plane" && !!parts[0]!.section) return { ok: true, op: { ...base, parts: [parts[0]!.ref], target: "sheet", from: [0, 0, 0] } };
   // a corner, an edge or a face of the body (not the whole body): it takes the corners it is made of with it and the body is shaped (`dec_direct_shape_editing`)
-  if ((kind === "move" || kind === "rotate") && parts.length && !parts.some((p) => p.kind === "body") && parts.every((p) => p.origin === "body")) {
+  // M (Move) with one face selected moves the whole body (`in_2691`, question 16 a, `dec_direct_shape_editing`): one click on a part takes a face, and Move then slid that face's corners and sheared the part
+  // (`in_2689`, `print-m-on-face-shears-body`). A flat face; and a round wall of a body that a mate holds, so that the mates hold its move (`multi-locked-drag-previews-free-and-adds-step`). A corner or an edge, and
+  // several faces, still shape the body as before; a round wall of a body that no mate holds is still moved in the body (`in_405`, `in_2395`).
+  const one = kind === "move" && parts.length === 1 && parts[0]!.kind === "plane" && parts[0]!.origin === "body" ? parts[0]! : null;
+  const wholeBody = !!one && one.kind === "plane" && (!(one.curved || one.round || one.rounded || one.sphere || one.cone) || !!stands?.mated);
+  if (!wholeBody && (kind === "move" || kind === "rotate") && parts.length && !parts.some((p) => p.kind === "body") && parts.every((p) => p.origin === "body")) {
     if (kind === "rotate" && parts.length === 1 && wholeWall(parts[0]!, scene)) return { ok: false, why: "a round wall turned about its own axis is the same wall: move it sideways, push or pull it to change its diameter, or turn the whole body" };
     const wall = kind === "move" && parts.length === 1 ? wholeWall(parts[0]!, scene) : null;
     if (wall) {
@@ -692,7 +706,10 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
   if (body) {
     // several bodies selected move together (`in_345`): each is moved by the same
     if (kind === "move" || kind === "rotate" || kind === "scale") {
-      const all = [...new Set(parts.filter((p) => p.kind === "body" || p.origin === "body").map((p) => objectOf(scene, p.ref)).filter((r) => scene.parts[r]?.kind === "body" && r !== BODY_OBJECT))];
+      const picked = [...new Set(parts.filter((p) => p.kind === "body" || p.origin === "body").map((p) => objectOf(scene, p.ref)).filter((r) => scene.parts[r]?.kind === "body" && r !== BODY_OBJECT))];
+      // a glued body takes its whole group with it when it is moved or turned, by Move and by a drag (`in_2691`, question 19 a, `dec_glue`): Glue said "they move as one" and Move moved the one (`in_2689`, `multi-glue-does-not-hold-for-move`)
+      const glued = kind === "scale" ? [] : picked.flatMap((r) => { const id = (scene.parts[r] as { id?: string }).id; const g = id ? glueOf(scene, id) : undefined; return g ? Object.values(scene.parts).filter((q) => q.kind === "body" && !!q.id && g.bodies.includes(q.id)).map((q) => q.ref) : []; });
+      const all = [...new Set([...picked, ...glued])];
       if (all.length > 1) { // (a turn or a scale of several bodies is about the middle of them all: they stay as they are to one another, `in_2582`)
         const mids = all.map((r) => bodyCentre(scene, r)).filter((m): m is Vec3 => !!m);
         const mid = (mids.length ? [0, 1, 2].map((a) => mids.reduce((t, m) => t + m[a]!, 0) / mids.length) : null) as unknown as Vec3 | null;
@@ -720,7 +737,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     const pts = figure.map((c) => pointOf(get, c)).filter((p): p is Vec3 => !!p);
     return { ok: true, op: { ...base, parts: figure, target: "plane", plane: scene.parts[figure[0]!]?.plane ?? null, ...(wholeRef ? { wholePlane: wholeRef } : {}), axis: kind === "rotate" ? 2 : 0, pivot: kind === "rotate" ? centroid(pts) : null } };
   }
-  return { ok: false, why: kind === "scale" ? "select the body first (click it three times): scale works on the body" : "select the body or a closed figure first" };
+  return { ok: false, why: kind === "scale" ? "select the body first (double-click it, or click any face of it): scale works on the body" /* (it said "click it three times", which ends on a face, `in_2689`, `print-scale-hint-says-click-three-times`) */ : "select the body or a closed figure first" };
 }
 
 /**
@@ -910,6 +927,18 @@ function roundPullOf(scene: Scene, c: NonNullable<Op["curved"]>): Op["edit"] {
 /** The lasting names of the edges of a fillet or chamfer, joined by `;` and in the order of its parts (empty where an edge has none): kept in the step so it finds its edges after an earlier step is changed. */
 const stableEdges = (scene: Scene, refs: readonly Ref[]): Record<string, string> => { const names = refs.map((r) => { const p = scene.parts[r]; return p?.kind === "line" && p.stable ? p.stable : ""; }); return names.some(Boolean) ? { enames: names.join(";") } : {}; };
 /** The whole round wall (a post or a hole along a world axis) of a face of the body, or none (a piece of a wall, a fillet, a turned wall about a tilted axis): what the Mover can carry by its own surface. */
+/** How the body of a part of a body stands: `moved`, it has been moved or turned since it was made (its sketch is where it was drawn, not where the body is); `mated`, a standing mate holds it. Null for what is no part of a body. */
+function standingOf(scene: Scene, ref: Ref): { moved: boolean; mated: boolean } | null {
+  const p = scene.parts[ref];
+  if (!p || p.origin !== "body" || p.kind === "body") return null;
+  const body = objectOf(scene, ref);
+  const id = (scene.parts[body] as { id?: string } | undefined)?.id;
+  const m = laterMotion(scene.steps, -1, (b) => b === id);
+  const moved = m.shift.some((v) => Math.abs(v) > 1e-9) || m.turn.some((v, i) => Math.abs(v - (i % 4 === 0 ? 1 : 0)) > 1e-9);
+  const canon = canonBody(scene, body);
+  const mated = mateStatus(scene).some((x) => x.standing && x.state !== "lost" && (x.mover?.body === canon || x.other?.body === canon));
+  return { moved, mated };
+}
 function wholeWall(p: Part, scene?: Scene): Curved | null {
   if (p.kind !== "plane" || p.origin !== "body") return null;
   if (p.curved) return p.curved;

@@ -141,7 +141,7 @@ installTouchTips(); // (a held press shows the title of a button, for a finger h
 const bus = createBus<{ input: RawInput }>();
 const recognizer = createRecognizer({ formula: () => !!state && typingFormula(state) });
 const panel = createPanel(document.body, {
-  row: (id, act) => dispatch({ type: "panelRow", id, act }),
+  row: (id, act, add) => dispatch({ type: "panelRow", id, act, ...(add ? { add: true } : {}) }),
   action: (id) => dispatch({ type: "panelAction", id }),
   insert: () => dispatch({ type: "stepInsert" }),
   tab: (id) => { if (state.panel !== id) dispatch({ type: "panel", name: id as "history" | "bodies" | "sketches" }); }, // (the three buttons of the History list, `in_1988`)
@@ -689,6 +689,8 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }) {
 const bottomBarRect = (): DOMRect | null => { const r = document.getElementById("bottombar")?.getBoundingClientRect(); return r && r.height > 0 ? r : null; };
 let pointerAt: [number, number] = [innerWidth / 2, innerHeight / 2]; // (where the pointer last was: the ring opened by a key stands there)
 addEventListener("pointermove", (e) => { pointerAt = [e.clientX, e.clientY]; }, { passive: true });
+/** A body just pasted that the kernel has not answered for yet: it is selected when it arrives, if nothing else was done meanwhile (`in_2689`, `multi-paste-works-once`). */
+let selectWhenMade: { refs: Ref[]; cursor: number } | null = null;
 async function pasteBodiesFlow(plan: NonNullable<ReturnType<typeof pasteBodiesPlan>>): Promise<void> {
   const from = state.session;
   say("copying the body…");
@@ -696,7 +698,11 @@ async function pasteBodiesFlow(plan: NonNullable<ReturnType<typeof pasteBodiesPl
   if (state.session.history !== from.history && state.session.history.cursor !== from.history.cursor) return say("the model changed meanwhile: paste again");
   if (!r.ok) return say(r.error);
   const sc = scene(r.session);
-  state = { ...state, menu: null, op: null, tool: null, clipboard: r.fresh.map((f) => { const p = sc.parts[f]; return p?.kind === "body" && p.id ? (`b/${p.id}/o` as Ref) : f; }), session: { ...r.session, message: "Pasted a copy of its own: it does not follow the original", click: { ...r.session.click, selection: r.fresh } } };
+  // (in the page the new body is in the scene only once the kernel's thread has answered, so `fresh` is empty here: what was copied was then lost, the next Ctrl+V said "nothing is copied", and the copy was left unselected.
+  // The copy is kept by the name it will have, and is selected when it arrives, `in_2689`, `multi-paste-works-once`, `print-direct-drag-habits-do-nothing`)
+  const pasted = r.fresh.length ? r.fresh.map((f) => { const p = sc.parts[f]; return p?.kind === "body" && p.id ? (`b/${p.id}/o` as Ref) : f; }) : r.expected;
+  state = { ...state, menu: null, op: null, tool: null, clipboard: pasted.length ? pasted : state.clipboard, session: { ...r.session, message: "Pasted a copy of its own: it does not follow the original", click: { ...r.session.click, selection: r.fresh } } };
+  selectWhenMade = r.fresh.length ? null : { refs: r.expected, cursor: r.session.history.cursor };
   dirty = true;
 }
 async function independentFlow(): Promise<void> {
@@ -707,7 +713,7 @@ async function independentFlow(): Promise<void> {
   const r = await independentOfLast(from, engine);
   if (state.session.history.cursor !== from.history.cursor) return say("the model changed meanwhile: try again");
   if (!r.ok) return say(r.error);
-  state = { ...state, session: { ...r.session, message: `Made ${r.fresh.length} independent ${r.fresh.length === 1 ? "copy" : "copies"}: they no longer follow the original`, click: { ...r.session.click, selection: [] } } };
+  state = { ...state, session: { ...r.session, message: `Made ${r.count} independent ${r.count === 1 ? "copy" : "copies"}: they no longer follow the original`, click: { ...r.session.click, selection: [] } } };
   dirty = true;
 }
 async function freezeRepeatFlow(f: NonNullable<AppState["freezeRepeat"]>): Promise<void> {
@@ -716,7 +722,7 @@ async function freezeRepeatFlow(f: NonNullable<AppState["freezeRepeat"]>): Promi
   const r = await frozenRepeat(from, engine, f.ids, f.places, f.label);
   if (state.session.history.cursor !== from.history.cursor) return say("the model changed meanwhile: repeat again");
   if (!r.ok) return say(r.error);
-  state = { ...state, session: { ...r.session, message: `Made ${r.fresh.length} independent ${r.fresh.length === 1 ? "copy" : "copies"}: they do not follow the original`, click: { ...r.session.click, selection: [] } } };
+  state = { ...state, session: { ...r.session, message: `Made ${r.count} independent ${r.count === 1 ? "copy" : "copies"}: they do not follow the original`, click: { ...r.session.click, selection: [] } } };
   dirty = true;
 }
 function dispatch(i: Intent, again = false) {
@@ -732,6 +738,12 @@ function dispatch(i: Intent, again = false) {
     if (i.key === "ArrowRight" || i.key === "ArrowDown") ring.step(1); else if (i.key === "ArrowLeft" || i.key === "ArrowUp") ring.step(-1);
     else if (i.key === "Enter") { if (!ring.pickSelected()) ring.hide(); }
     dirty = true; return;
+  }
+  if (i.type === "runAction" && i.id === "clipboard:duplicate") { // (Ctrl+D, `in_2691` question 17: copy, then paste; nothing is pasted when nothing could be copied, which is said)
+    const had = state.clipboard;
+    dispatch({ type: "runAction", id: "clipboard:copy" }, true);
+    if (state.clipboard && state.clipboard !== had) dispatch({ type: "runAction", id: "clipboard:paste" }, true);
+    return;
   }
   if (i.type === "runAction" && i.id === "clipboard:paste") { // (a body pasted stands alone: its shape is copied, not followed from the original, `in_2685`)
     const plan = pasteBodiesPlan(state);
@@ -759,6 +771,7 @@ function dispatch(i: Intent, again = false) {
     return;
   }
   state = tried.value;
+  if (state.makeIndependent) { state = { ...state, makeIndependent: false }; void independentFlow(); } // (Make independent, chosen by the click it waited for, `in_2689`, `multi-make-independent-flow`)
   if (state.freezeRepeat) { const f = state.freezeRepeat; state = { ...state, freezeRepeat: null }; void freezeRepeatFlow(f); } // (copies that stand alone are made from the body's shape, which the kernel gives, `in_2685`)
   if (undoFrom) {
     const after = scene(state.session);
@@ -854,6 +867,12 @@ async function boot() {
       // the answer for the last step was an error and it was taken back: what was being worked on is over
       const c = session.conflict;
       state = { ...afterTakenBack({ ...state, session }, before, performance.now()), ...(c && c !== state.session.conflict ? { flash: { ...c, at: performance.now() } } : {}) }; // (a step taken back with its reason: what is the problem flashes red, `in_266`)
+      if (selectWhenMade && !state.session.outcome.kernel?.stale) { // (the body a paste made has arrived: it is selected, so it can be moved straight away, `in_2689`, `multi-paste-works-once`)
+        const w = selectWhenMade, parts = scene(state.session).parts;
+        selectWhenMade = null;
+        const there = w.refs.filter((q) => q in parts);
+        if (there.length && state.session.history.cursor === w.cursor && !selection(state.session).length && !state.op && !state.tool && !state.repeat && !state.awaiting && !state.picking) state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: there } } };
+      }
       dirty = true;
     }, undefined, { store: (resultStore = resultStoreOn() ? openResultStore<KernelResult>(typeof __KERNEL__ === "string" ? __KERNEL__ : "unstamped") : null) });
     await worked.init();
@@ -1092,7 +1111,9 @@ function frame(now: number) {
       const fits = ([x, y]: [number, number]) => { const [fx, fy] = onScreen(x, y); return Math.abs(fx - x) < 1 && Math.abs(fy - y) < 1; };
       return ([[cx, b + GAP], [cx, t - GAP - h], [r + GAP, cy], [l - GAP - w, cy]] as [number, number][]).find(fits) ?? onScreen(cx, b + GAP);
     })();
-    bubbles.fade(ring.open); // (the circle menu is open: the bubbles behind it fade, `in_2129`)
+    // (the circle menu is open: the bubbles behind it fade, `in_2129`; and while a tool waits for a body to be clicked, Subtract or an operation with nothing selected: a lock's bubble in the middle of the part took the
+    // click meant for the body and opened its number, so the Subtract never ran, `in_2689`, `multi-mate-bubble-steals-clicks-on-the-part`)
+    bubbles.fade(ring.open || ((!!state.awaiting?.manual || !!state.picking) && !state.op && !state.tool));
     if (bubbles.update([...f.annotations, ...holeNotes(), ...(actRow ? acts : [])], (p, a) => { if (a?.act && actRow) return [actRow[0] + 13 + a.act.row * 30, actRow[1] + 13]; const q = project(p); return [q[0] + page.left, q[1] + page.top]; }, f.flash, f.avoid, inFront)) dirty = true; // (a bubble still sliding to its place: another frame)
     view.setNotes(f.annotations.flatMap((a) => a.lines), f.annotations.flatMap((a) => a.dashed ?? []), state.cam.distance * 0.012);
     { // the Measure tab with two overlapping bodies selected asks the kernel for the volume they share, once; the answer is drawn when it comes (`dec_measure_report`, `in_622`)

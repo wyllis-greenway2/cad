@@ -10,12 +10,15 @@ import type { Ref } from "../shared/ref.ts";
 import { placements } from "../operation/repeat.ts";
 import type { Placement } from "../operation/repeat.ts";
 import type { Vec3 } from "../math/vec.ts";
+import { bodyOfPart } from "../operation/roundbody.ts";
 
 const MAX_BYTES = 100e6;
-export type FrozenOutcome = { ok: true; session: Session; fresh: Ref[] } | { ok: false; error: string };
+/** `fresh` is the new bodies as far as the scene has them: in the page a body is in the scene only once the kernel's thread has answered, so it is empty there. `expected` is the body the step will make, by the name it will have, and
+ * `count` how many copies were asked for, both known at once (`in_2689`, `multi-paste-works-once`, `multi-make-independent-flow`). */
+export type FrozenOutcome = { ok: true; session: Session; fresh: Ref[]; expected: Ref[]; count: number } | { ok: false; error: string };
 
 /** Copies of the bodies `ids` that stand alone, one for each place (`in_2685`): one step that holds the shape once and the places. */
-export async function frozenRepeat(s: Session, kernel: Kernel, ids: string[], places: Placement[], name: string): Promise<FrozenOutcome> {
+export async function frozenRepeat(s: Session, kernel: Kernel, ids: string[], places: Placement[], name: string, onto?: { session: Session; drop: string }): Promise<FrozenOutcome> {
   const made = await exportFile(s, kernel, "brep", ids, "copy.brep");
   if (!made.ok) return { ok: false, error: made.error };
   const text = new TextDecoder().decode(made.bytes);
@@ -23,10 +26,16 @@ export async function frozenRepeat(s: Session, kernel: Kernel, ids: string[], pl
   const scene = sceneOf(s);
   const before = new Set(Object.keys(scene.parts));
   const list = places.map((q) => ({ move: q.move, ...(q.turn ? { turn: { angle: q.turn.angle, pivot: q.turn.pivot, dir: q.turn.dir ?? [0, 1, 2].map((k) => (k === q.turn!.axis ? 1 : 0)) } } : {}) }));
-  const done = run(s, { type: "addStep", step: { id: nextId(scene, "s"), type: "import", parts: [], params: { data: pack(text), name, format: "brep", places: JSON.stringify(list) } } });
+  const params = { data: pack(text), name, format: "brep", places: JSON.stringify(list) };
+  if (onto) { // (a repeat made independent: its step is taken out and the copies put in as one change of the model as it stands, so one undo gives the linked repeat back; the history was cut back to before the repeat instead, and undo left only the original, `in_2689`, `multi-make-independent-flow`)
+    const id = nextId(sceneOf(onto.session), "s");
+    const swapped = run(onto.session, { type: "batch", commands: [{ type: "removeStep", id: onto.drop }, { type: "addStep", step: { id, type: "import", parts: [], params } }] });
+    if (sceneOf(swapped).steps.some((st) => st.id === id)) return { ok: true, session: swapped, fresh: [], expected: [], count: places.length };
+  }
+  const done = run(s, { type: "addStep", step: { id: nextId(scene, "s"), type: "import", parts: [], params } });
   if (sceneOf(done).steps.length === scene.steps.length) return { ok: false, error: done.message ?? "the copies could not be made" };
   const fresh = Object.values(sceneOf(done).parts).filter((p) => p.kind === "body" && !before.has(p.ref)).map((p) => p.ref);
-  return { ok: true, session: done, fresh };
+  return { ok: true, session: done, fresh, expected: [], count: fresh.length || places.length };
 }
 
 /** A copy of the bodies `ids` (as the model stands now) moved by `shift`, as a step of its own. */
@@ -41,10 +50,11 @@ export async function frozenCopy(s: Session, kernel: Kernel, ids: string[], shif
   if (shift[0] !== 0) params.sx = shift[0];
   if (shift[1] !== 0) params.sy = shift[1];
   if (shift[2] !== 0) params.sz = shift[2];
-  const done = run(s, { type: "addStep", step: { id: nextId(scene, "s"), type: "import", parts: [], params } });
+  const id = nextId(scene, "s");
+  const done = run(s, { type: "addStep", step: { id, type: "import", parts: [], params } });
   if (sceneOf(done).steps.length === scene.steps.length) return { ok: false, error: done.message ?? "the copy could not be made" };
   const fresh = Object.values(sceneOf(done).parts).filter((p) => p.kind === "body" && !before.has(p.ref)).map((p) => p.ref);
-  return { ok: true, session: done, fresh };
+  return { ok: true, session: done, fresh, expected: [`b/x_${id}/o` as Ref], count: 1 };
 }
 
 const FRAME = ["f0x", "f0y", "f0z", "f1x", "f1y", "f1z", "f2x", "f2y", "f2z"];
@@ -59,7 +69,8 @@ export function whyNoIndependent(s: Session, selected: readonly Ref[]): string |
   const st = lastRepeat(s);
   if (!st) return "only the last step can be made independent, and only a linear or circular repeat: take the later steps out first, or repeat again as Independent";
   const sc = sceneOf(s);
-  const mine = selected.some((r) => { const id = (sc.parts[r] as { id?: string } | undefined)?.id ?? ""; return id === `x_${st.id}` || id.startsWith(`x_${st.id}.`); });
+  // (a face, an edge or a corner of a copy is enough, as its body: one click on a copy takes a face, and the tool kept asking, `in_2689`, `multi-make-independent-flow`)
+  const mine = selected.some((r) => { const b = bodyOfPart(sc, r); const id = (b ? (sc.parts[b] as { id?: string } | undefined)?.id : undefined) ?? ""; return id === `x_${st.id}` || id.startsWith(`x_${st.id}.`); });
   return mine ? null : "select a body of the repeat";
 }
 /** The last repeat made independent: the history goes back to before it, and the copies are made from the body's exact shape at the same places (`in_2686`). */
@@ -75,5 +86,5 @@ export async function independentOfLast(s: Session, kernel: Kernel): Promise<Fro
   const bodies = Object.values(sceneOf(before).parts).filter((q) => q.kind === "body").map((q) => (q as { id?: string }).id).filter((x): x is string => !!x);
   const ids = p.body ? [String(p.body)] : bodies;
   if (!ids.length) return { ok: false, error: "there is no body to copy" };
-  return frozenRepeat(before, kernel, ids, places, "Copy");
+  return frozenRepeat(before, kernel, ids, places, "Copy", { session: s, drop: st.id });
 }

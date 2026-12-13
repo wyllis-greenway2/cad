@@ -110,13 +110,14 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
         } else Object.assign(refusal.style, { top: "64px", left: "50%", transform: "translateX(-50%)" });
         const act: NoticeAction | undefined = r.action;
         hold = act?.hold ? () => send(act.hold!) : null;
-        const sig = JSON.stringify([r.text, act?.label]);
+        const also: NoticeAction | undefined = r.also; // (a second button: the move made of the mated bodies together, `in_2691` question 18 b)
+        const sig = JSON.stringify([r.text, act?.label, also?.label]);
         if (sig !== refusalShown) {
           refusalShown = sig;
           refusal.style.display = "flex";
           rText.textContent = r.text;
           rText.style.display = r.text ? "" : "none"; // (a refusal with no words is the button alone, beside the constraint that flashes, `in_1199`)
-          choiceRow(rButtons, act ? [{ id: "go", text: act.label, title: act.title, on: true }] : [], () => send(act!.intent));
+          choiceRow(rButtons, act ? [...(also ? [{ id: "also", text: also.label, title: also.title, on: true }] : []), { id: "go", text: act.label, title: act.title, on: also ? false : true }] : [], (id) => send(id === "also" && also ? also.intent : act!.intent));
         }
       }
       // done

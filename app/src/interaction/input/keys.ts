@@ -18,6 +18,8 @@ export function keyIntents(e: Key, I: typeof settings.input): Intent[] {
   if (a === "copy") return [{ type: "runAction", id: "clipboard:copy" }]; // (Ctrl+C only captures what is selected; Ctrl+V pastes it, `in_435`)
   if (a === "align") return [{ type: "runAction", id: "motion:align" }]; // (the Align tool, as from the ring, `dec_body_alignment`)
   if (a === "paste") return [{ type: "runAction", id: "clipboard:paste" }];
+  if (a === "duplicate") return [{ type: "runAction", id: "clipboard:duplicate" }]; // (Ctrl+D: what is selected is copied and pasted beside itself, `in_2691` question 17; it did nothing and said nothing, `in_2689`, `print-direct-drag-habits-do-nothing`)
+  if (a === "selectAll") return [{ type: "runAction", id: "select:bodies" }]; // (Ctrl+A: every body, as Select, All bodies, `in_2689`, `multi-bodies-list-no-multi-select`)
   if (a === "ring") return [{ type: "runAction", id: "ring:open" }];
   if (a === "snapToggle") return [{ type: "runAction", id: "snap:toggle" }];
   if (a === "cancel") return [{ type: "escape" }];

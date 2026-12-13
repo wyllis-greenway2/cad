@@ -9,6 +9,7 @@ import type { Session } from "../session.ts";
 import { nearCommand, recentCommand, lockCommand, lockAllCommand, lockId, LOCK_ALL, OFFER_ALL } from "../suggest.ts";
 import { actionsFor, measureAction, refusal } from "../actions.ts";
 import { alignCommand, alignBodiesCommand, alignPair, alignedAfter } from "../align.ts";
+import { ALIGN_ROWS, rowName } from "../../operation/aligntable.ts";
 import { CONSTRAINT_ENTRIES, resolveEntry } from "../constraintlist.ts";
 import type { ToolKind, Tool } from "../tools.ts";
 import { gearFields, armTool, armModel, typeKey, finish, lineNext, gearTyped, editGearTool, editPlanetaryTool, meshGearTool, gearProblem, gearFix, variantOf, canHelix, armCam, camTyped, camProblemOf, editCamTool , gearChanged } from "../tools.ts";
@@ -38,7 +39,7 @@ import { SNAP_OF } from "../snapmap.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { worldRef } from "../../shared/ref.ts";
 import { cutFillOf } from "../../operation/roundbody.ts";
-import { planeOf } from "../objects.ts";
+import { planeOf, objectOf } from "../objects.ts";
 import { planeAcrossCurve, planeTouchingFace } from "../curveplane.ts";
 import { sketchOfEdge } from "../../operation/edgesource.ts";
 import { position, sideOf, viewAxes, nearTolMm, basis, homeCamera } from "../camera.ts";
@@ -64,7 +65,7 @@ import type { Vec3 } from "../../math/vec.ts";
 import { sub, add, scale, dot, normalize } from "../../math/vec.ts";
 import { loftStartTyped } from "../loft.ts";
 import { frameAngles, frameOfAngles } from "../entry.ts";
-import { typedNumber, typingText } from "../../shared/numbers.ts";
+import { typedNumber, typingText, appendTyped } from "../../shared/numbers.ts";
 import { typedLength, lengthIn, units, lengthText, unitName } from "../../shared/units.ts";
 import { pivotCommands, patternCommand, patternValues, liveRepeat, repeatApply, repeatCancel, advanceHelp } from "../pattern.ts";
 import type { Repeat } from "../pattern.ts";
@@ -385,7 +386,7 @@ function cancelOrient(s: AppState): AppState {
 }
 
 /** The axis of the move arrow that was clicked (its number box shows next to it), else null. */
-const arrowAxis = (s: AppState): 0 | 1 | 2 | null => { const m = /^move:([xyz])$/.exec(s.handleSel ?? ""); return m ? ("xyz".indexOf(m[1]!) as 0 | 1 | 2) : null; };
+const arrowAxis = (s: AppState): 0 | 1 | 2 | null => { const m = /^move:([xyz])$/.exec(s.handleSel ?? ""); return m ? ("xyz".indexOf(m[1]!) as 0 | 1 | 2) : s.lockAxes.length === 1 ? s.lockAxes[0]! : null; }; // (else the one arrow that is held, whose number box is the one on screen: after a drag along Y the number typed next went along X, `in_2689`, `print-move-field-reads-zero`)
 /** The number of a step an open operation changes, which a named parameter or a formula can drive (`history-parameters-cannot-drive-steps`, `dec_named_parameters`): the extrusion's depth, a round's size, a hollow's wall, a move's amount. */
 const stepOf = (op: NonNullable<AppState["op"]>): string | undefined => op.stepOpen ?? op.roundStep; // (a fillet or chamfer opened again has its step in `roundStep`)
 const formulaKey = (op: NonNullable<AppState["op"]>): string | null => (!stepOf(op) ? null : op.kind === "extrude" ? "depth" : op.kind === "edge" ? "value" : op.kind === "hollow" ? "thickness" : op.kind === "move" && op.target === "body" ? "value" : null);
@@ -408,15 +409,47 @@ function typedFormula(s: AppState, key: string): AppState | null {
   const linked = run(made.session, { type: "linkParam", id: stepOf(op)!, key: k, expr: text });
   return linked.message ? { ...made, session: { ...made.session, message: linked.message } } : { ...made, session: linked };
 }
+/**
+ * A number typed straight after an alignment that takes one (Touching, Parallel) is the gap of that alignment, while its two parts are still the selection (`dec_body_alignment` section 4 rule 6). It was taken for
+ * the selection's handle instead: two flat faces selected are a push / pull of both, so "5" after Touching made both bodies 5 mm thicker (`in_2689`, `multi-typed-number-after-align-pushes-faces`). The number is
+ * shown in the bar's words as it is typed; Enter moves the body that moved so the two faces are that far apart (one step, named for the alignment), Esc gives the number up. Null when the key is not for it.
+ */
+function typedGap(s: AppState, key: string): AppState | null {
+  if (s.op || s.tool || s.repeat || s.awaiting || s.picking || s.moverSphere || s.cut) return null;
+  const e = s.aligned.at(-1);
+  const row = e ? ALIGN_ROWS.find((r) => r.id === e.row) : undefined;
+  const sel = selectionOf(s.session);
+  if (!e || !row?.hasGap || sel.length !== 2 || !sel.includes(e.a.ref) || !sel.includes(e.b.ref)) return null;
+  const had = s.alignGap ?? "";
+  const label = rowName(row, e.a, e.b).label;
+  if (key === "Enter") {
+    if (had === "") return null;
+    const n = typedLength(had);
+    if (n === null) return { ...s, session: { ...s.session, message: `"${had}" is not a number yet: finish the sum or take the last sign away` } };
+    const sc = sceneOf(s.session);
+    const made = alignCommand(sc, e.row, e.a.ref, e.b.ref, n, false, true);
+    if ("why" in made) return { ...s, alignGap: undefined, session: { ...s.session, message: made.why } };
+    const held = alignedAfter(sc, s.aligned, e.row, e.a.ref, e.b.ref, n, true);
+    const done = run(s.session, made.command);
+    if (done.history === s.session.history) return { ...s, alignGap: undefined, session: done };
+    return { ...withSession(s, done.message ? done : { ...done, message: `${label}: ${lengthText(n)} ${unitName("mm")} apart` }), alignGap: undefined, menu: null, ...(held ? { aligned: held } : {}) };
+  }
+  if (had === "" && !/^[0-9.,\-(]$/.test(key)) return null;
+  const t = appendTyped(had, key);
+  if (t === null) return had !== "" ? s : null; // (a key that is no part of a number, with a gap being typed: nothing happens, the number stays)
+  return { ...s, alignGap: t === "" ? undefined : t, session: { ...s.session, message: t === "" ? null : `Gap for "${label}": ${t} ${unitName("mm")}. Enter sets it, Esc gives it up` } };
+}
 export function doTyped(s: AppState, key: string): AppState {
   { const f = typedFormula(s, key); if (f) return f; }
+  { const g = typedGap(s, key); if (g) return g; if (s.alignGap !== undefined) return doTyped({ ...s, alignGap: undefined }, key); } // (what was typed for a gap is not kept once the alignment or its selection is gone)
   if (s.awaiting?.manual && !s.op && !s.tool && key === "Enter") return advanceSubtract(s);
   if (s.picking && !s.op && !s.tool && key === "Enter") return finishPicking(s); // (what is selected starts the operation that waits for it, `in_464`)
   if (s.moverSphere && key === "Enter") return orientApply(s); // (Apply: the mover stays as oriented, `in_421`, and while the part is selected, `in_439`)
   if (s.cut && key === "Enter") return applyCut(s);
   if (s.awaiting?.adds && !s.op && !s.tool && key === "Enter") { const done = finishAwaiting(s); if (done) return done; } // (Enter makes what the parts clicked so far are enough for: one line under Dimension is its length, `in_2691` question 6 a)
   const dimWaits = !!s.awaiting?.adds && s.awaiting.id === "c:dimension"; // (Dimension waits with its parts clicked: the number typed is that dimension, as it is with the parts selected first)
-  if (!s.op && !s.tool && !s.picking && (!s.awaiting || dimWaits) && /^[0-9.,\-(]$/.test(key)) { // (not while an operation waits for what to select: a number typed then is not for the body that happens to be selected, `in_2582`)
+  // (not while a repeat is open either: the digit opened Move on the body still selected, or Extrude on the circle, and Enter moved the original or made a boss, `in_2689`, `multi-repeat-typed-number-moves-seed`, `onshape-sketch-round-repeat-typed-count-extrudes`; the repeat takes it below)
+  if (!s.op && !s.tool && !s.picking && !s.repeat && (!s.awaiting || dimWaits) && /^[0-9.,\-(]$/.test(key)) { // (not while an operation waits for what to select: a number typed then is not for the body that happens to be selected, `in_2582`)
     // one standard for typing with something selected (`dec_typing_standard`, `in_235`): a drawn part that has a number of its own (a side: its length; a circle: its diameter; an arc: its radius; two
     // sides: the angle; a corner and another corner or a side: the distance) takes what is typed as that number, and Enter locks it; the figure itself, a face or the body has its handle (extrude, push
     // pull, move), and typing is the same as dragging it that far
@@ -462,7 +495,20 @@ export function doTyped(s: AppState, key: string): AppState {
       return { ...s, session: { ...s.session, message: `that number has nothing to go to: ${why}` } };
     }
   }
-  if (s.repeat && !s.op) return key === "Enter" ? doApply(s) : s; // (a repeat takes its numbers in its bubbles; Enter applies it, `in_244`)
+  if (s.repeat && !s.op) { // (a repeat takes its numbers in its bubbles; Enter applies it, `in_244`)
+    if (key === "Enter") return doApply(s);
+    // a number typed with no bubble clicked goes to the repeat's own number, as a typed number goes to the tool that is open (`dec_typed_number_goes_where_it_is_aimed`): a round repeat's number of copies, a line
+    // repeat's distance between copies along the arrow in use (`in_2689`, `multi-repeat-typed-number-moves-seed`, `onshape-sketch-round-repeat-typed-count-extrudes`). The first key begins the number anew.
+    if (s.moverSphere || s.tool) return s;
+    const r = s.repeat;
+    const ax = r.chosen && !r.chosen.startsWith("piv:") ? "xyz".indexOf(r.chosen.slice(4, 5)) : -1;
+    const f = r.op.kind === "circular" ? 0 : 2 * (ax >= 0 ? ax : r.op.along ?? 0) + 1;
+    const had = r.typing === f ? r.op.pat[f] ?? "" : "";
+    const t = appendTyped(had, key);
+    if (t === null || t === had) return s;
+    const made = doEntry(s, f, t);
+    return made.repeat ? { ...made, repeat: { ...made.repeat, typing: f } } : made;
+  }
   if (s.op && s.op.kind === "rotate" && (s.op.target === "body" || s.op.target === "plane") && key !== "Enter") {
     // typing turns the body to that angle about the axis in use (the one whose ring was dragged, X to begin with)
     const i = s.op.axis;
@@ -491,7 +537,7 @@ export function doTyped(s: AppState, key: string): AppState {
   }
   if (s.op && s.op.kind === "move" && s.op.target === "body" && key === "Tab" && !s.repeat) {
     // Tab goes to the next of X, Y and Z: what was typed for this one is kept, and the step moves the body by all three (`bodies-09`)
-    const folded = foldMove(s.op);
+    const folded = foldMove(s.op.free ? s.op : { ...s.op, free: [0, 0, 0] }); // (the first Tab too: with no vector yet the number typed was not folded and was lost, `in_2689`, `f360-move-arrows-no-xyz-fields`)
     return { ...s, handleSel: null, op: { ...folded, axis: (((folded.axis + 1) % 3) as 0 | 1 | 2), value: null, typed: "", typedBase: undefined, free: folded.free ?? [0, 0, 0] } };
   }
   if (s.op) {
@@ -590,7 +636,8 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
     const pat = [...s.repeat.op.pat];
     if (field >= 0 && field < pat.length) pat[field] = text;
     const chosen = s.repeat.op.kind === "circular" ? null : field >= 0 && field < 6 ? `${field % 2 === 0 ? "cnt" : "lin"}:${"xyz"[field >> 1]}` : s.repeat.chosen ?? null; // (the arrow whose number it is)
-    return { ...s, repeat: advanceHelp({ ...s.repeat, chosen, op: { ...s.repeat.op, pat } }) };
+    const { typing: _t, ...open } = s.repeat; // (a number set in its bubble ends what the keys were typing, `multi-repeat-typed-number-moves-seed`)
+    return { ...s, repeat: advanceHelp({ ...open, chosen, op: { ...open.op, pat } }) };
   }
   const auto = s.op || s.tool ? null : activeOp(s); // (a tool that is on keeps its own fields: an arrow that shows for the selection does not take what is typed, `in_251`)
   if (auto && (auto.kind === "pushpull" || auto.kind === "extrude" || auto.kind === "edge")) return { ...s, op: { ...auto, auto: false, typed: text } }; // typing in the bubble of an arrow that showed up by itself
@@ -613,6 +660,7 @@ export function doEscape(s: AppState): AppState {
   if (s.building) return { ...s, building: null, tool: madeTo(s.tool, s.session), session: { ...s.session, message: "stopped: the parts made so far stay (Undo takes them back, one at a time)" } }; // (a model made a part at a time)
   if (s.menu) return { ...s, menu: null };
   if (s.dragSelect) return { ...s, dragSelect: false, session: { ...s.session, message: null } };
+  if (s.alignGap !== undefined) return { ...s, alignGap: undefined, session: { ...s.session, message: null } }; // (the gap being typed for an alignment is given up, `multi-typed-number-after-align-pushes-faces`)
   if (s.motion) return { ...s, motion: null }; // (a joint that is being played goes back to rest)
   if (s.awaiting) return { ...s, awaiting: null, alignBodies: false, session: { ...s.session, message: null } }; // (the item that waited for a selection is given up, `in_951`)
   if (s.alignBodies && !s.tool && !s.op && !s.repeat) return { ...s, alignBodies: false, offersAll: false, session: { ...s.session, message: null } }; // (the Align tool's rows for whole bodies are put away; the bodies stay selected)
@@ -699,6 +747,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   // Delete in the ring: what is selected, or, with nothing selected, the thing the right click was on (`in_1281`)
   if (id === "delete" && s0.menu?.over && !selectionOf(s0.session).length) return doDelete({ ...s0, session: { ...s0.session, click: { ...s0.session.click, selection: [s0.menu.over] } } });
   const s = s0.awaiting && !id.startsWith("why:") && !(s0.awaiting.align && id === OFFER_ALL) ? { ...s0, awaiting: null } : s0; // (another choice gives up the one that waited, `in_951`; the "⋯" of the offers is no other choice for Align, whose bubbles it opens)
+  if (id === "repeat:independent") return { ...s, menu: null, makeIndependent: true }; // (the page makes the copies: chosen with nothing selected it waited for a click, and the click that came ran nothing, `in_2689`, `multi-make-independent-flow`)
   // a sketch begun on the round side of a body (selected): the flat plane that touches it where the pointer was last on it, else the part of it nearest the eye (`in_2400`)
   if (!s.menu?.curve && (id === "sketch:open" || /^tool:(rect|circle|polygon|line|arc|spline)$/.test(id)) && selectionOf(s.session).length === 1 && !s.tool && !s.op) {
     const sc = sceneOf(s.session), face = selectionOf(s.session)[0]!, fp = sc.parts[face];
@@ -1035,7 +1084,11 @@ export function doDelete(s: AppState): AppState {
     if (both) return { ...s, menu: null, deleteAsk: "copies", session: { ...s.session, message: `${a.why}. Press Delete again to delete the copies with it` } };
     return { ...s, menu: null, session: { ...s.session, message: a.why } };
   }
-  return a ? { ...withSession(s, run(s.session, a.run())), menu: null } : s;
+  if (!a) return s;
+  const cmd = a.run();
+  // (a delete that would take nothing away is said, not recorded as a change that does nothing, `in_2689`, `multi-independent-repeat-copy-cannot-be-deleted`)
+  if (cmd.type === "batch" && !cmd.commands.length) return { ...s, menu: null, session: { ...s.session, message: "nothing was deleted: this body has no step of its own to take out (it was made with others in one step); hide it in History, Bodies, or take its step out in History" } };
+  return { ...withSession(s, run(s.session, cmd)), menu: null };
 }
 /** The pivot parts of a circular repeat (a point at the middle, the pivot point and the line between) that are in the scene while no repeat is open: they are only there for the setting up, so history that lands on them goes on past (`in_384`: undoing an applied repeat left the line). */
 const strayPivot = (s: AppState): boolean => !s.repeat && Object.keys(sceneOf(s.session).parts).some((r) => /\.rp$/.test(r));
@@ -1044,6 +1097,9 @@ export const doUndo = (s: AppState): AppState => {
   if (s.repeat) return { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } };
   // a step opened again with its pencil: Ctrl+Z is Esc, the edit is given up and the model goes back to the end of the history (`history-ctrlz-during-step-edit-leaves-rollback`, `in_2670`)
   if (s.op && (s.op.stepOpen || s.op.roundStep) && !s.op.made) return doEscape(s);
+  // a tool that waits for what to click (Subtract, Align, an operation waiting for its part) has made nothing yet: the first undo puts it away, as Esc does. It undid the step before, a lock, with the tool's prompt still up
+  // (`in_2689`, `multi-mate-bubble-steals-clicks-on-the-part`)
+  if ((s.awaiting || s.picking) && !s.op && !s.tool) return doEscape(s);
   // an operation that is open and has made nothing yet (an arrow was dragged, nothing was applied, or it was refused) is not on the history: the first undo puts it away, it does not undo the step before (`in_229`)
   if (s.op && !s.op.made && !s.op.auto) return { ...s, menu: null, op: null, drag: null, gizmoHover: null, session: { ...s.session, message: null, conflict: null } };
   // a figure half drawn (its first point is placed): the first undo takes that point back, not the figure that was finished before it, `sketch-undo-mid-figure`
@@ -1159,8 +1215,16 @@ function doSketchPick(s: AppState, id: string): AppState {
   // (a sketch that is hidden is shown while its row is chosen; its eye is not changed: only the eye keeps it shown, `in_2007`)
   return withSession({ ...s, peekSketch: show && show !== s.showSketch ? show : null, stepSel: null, menu: null }, { ...s.session, click: { ...s.session.click, selection: parts }, message: null });
 }
-export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick", now = 0): AppState {
+export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick", now = 0, add = false): AppState {
   if (act === "pick") return doSketchPick(s, id);
+  if (act === "select" && add) { // (Shift or Ctrl on a body's row of the Bodies list: the body is added to the bodies selected, or taken out, as Shift + click does in the view, `in_2689`, `multi-bodies-list-no-multi-select`)
+    const sc = sceneOf(s.session);
+    const made = sc.parts[id]?.kind === "body" ? [id as Ref] : sc.steps.some((x) => x.id === id) ? Object.values(sc.parts).filter((p) => p.kind === "body" && p.id === `x_${id}`).map((p) => p.ref) : [];
+    if (made.length) {
+      const had = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body");
+      return withSession(s, { ...s.session, click: { ...s.session.click, selection: made.every((r) => had.includes(r)) ? had.filter((r) => !made.includes(r)) : [...had, ...made.filter((r) => !had.includes(r))] }, message: null });
+    }
+  }
   if (act === "edit" && id.startsWith("sk:")) return s.sketchOn?.edit?.id === id.slice(3) ? { ...s, sketchOn: null, tool: null, resume: null } : keepTool(s, doSketchEdit(s, id.slice(3), now)); // (a sketch's pencil: it is opened to be drawn in, or, open already, closed, `in_1978`)
   if (act === "remove" && s.panel === "parameters") return doParamRemove(s, id); // (the cross of a parameter, `dec_named_parameters`)
   const isRel = sceneOf(s.session).relations.some((rel) => rel.id === id); // (a constraint's row: in the list of constraints, or under its sketch, `in_1986`)
@@ -1327,7 +1391,8 @@ function doQuickCopy(s: AppState): AppState {
 const canonical = (sc: ReturnType<typeof sceneOf>, r: Ref): Ref => { const p = sc.parts[r]; return p?.kind === "body" && p.id && r === "b/body/o" ? (`b/${p.id}/o` as Ref) : r; };
 const inScene = (sc: ReturnType<typeof sceneOf>, r: Ref): Ref | null => { if (sc.parts[r]) return r; const m = /^b\/(.+)\/o$/.exec(r); const b = m ? Object.values(sc.parts).find((p) => p.kind === "body" && p.id === m[1]) : undefined; return b ? b.ref : null; };
 function doCopyCapture(s: AppState): AppState {
-  const sel = selectionOf(s.session);
+  // (a face, an edge or a corner of a body is enough to copy the body: Ctrl+C with a pin's round face selected was answered with the sentence about holes, and a flat face left a copy that did not paste, `in_2689`, `multi-copy-with-face-selected-says-hole`)
+  const sel = [...new Set(selectionOf(s.session).map((r) => { const p = sceneOf(s.session).parts[r]; return p && p.kind !== "body" && p.origin === "body" ? objectOf(sceneOf(s.session), r) : r; }))];
   if (!sel.length) return { ...s, menu: null, session: { ...s.session, message: "select something to copy" } };
   const r = startOp(sceneOf(s.session), sel, "copy", viewAxes(s.cam));
   if (!r.ok) return { ...s, menu: null, session: { ...s.session, message: r.why } };
@@ -1389,7 +1454,7 @@ function doRepeatBegin(s: AppState, kind: "linear" | "circular"): AppState {
     session = next;
     pivot = made.parts;
   }
-  return { ...s, menu: null, op: null, tool: null, session: { ...session, message: null }, repeat: { op: r.op, pivot, chosen: kind === "linear" ? `cnt:${"xyz"[r.op.along ?? 0]}` : null, help: null } };
+  return { ...s, menu: null, op: null, tool: null, session: { ...session, message: kind === "circular" ? "Round repeat: type the number of copies and press Enter. To turn them about another point, click the ball at the centre, click that point and press Enter" /* (it began with no word of how its centre is set, `in_2689`, `onshape-sketch-round-repeat-centre-hidden`) */ : null }, repeat: { op: r.op, pivot, chosen: kind === "linear" ? `cnt:${"xyz"[r.op.along ?? 0]}` : null, help: null } };
 }
 /** Change an open repeat to the other kind (`in_382`): what was set for the one it leaves is kept, so coming back finds it as it was; a circular one's pivot parts go and come back with it. */
 function doRepeatSwitch(s: AppState, to: "linear" | "circular"): AppState {

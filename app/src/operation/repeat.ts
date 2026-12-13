@@ -126,7 +126,7 @@ export function addPattern(s: Scene, rec: PatternRecord): Result<Scene> {
   if (patternsOf(s).some((r) => r.id === rec.id)) return err(`repeat ${rec.id} already exists`);
   if (!(rec.plane in s.parts)) return err(`plane ${rec.plane} does not exist`);
   if (!rec.parts.some((r) => s.parts[r]?.kind === "corner" || s.parts[r]?.kind === "circle")) return err("there is nothing to repeat");
-  for (const r of rec.parts) { if (!(r in s.parts)) return err(`${r} does not exist`); if (patternOf(s, r)) return err(`${r} is already repeated by another repeat or is a copy`); }
+  for (const r of rec.parts) { if (!(r in s.parts)) return err(`${r} does not exist`); if (patternOf(s, r)) return err("something selected is already repeated by another repeat or is a copy: a repeat or a mirror of repeated copies is not made yet (repeat or mirror what the copies were made from)"); } // (it named the part by its internal name, "D/e_045.c is already repeated", `in_2689`, `change-no-feature-repeat-or-mirror-and-mirror-of-repeat-refused-with-id`)
   return ok({ ...s, patterns: [...patternsOf(s), { ...rec, parts: [...rec.parts], params: [...rec.params] }] });
 }
 

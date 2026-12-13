@@ -3,10 +3,11 @@
 import type { Plane } from "../operation/part.ts";
 import { anchorRounds, anchorLines, anchorCorners } from "../operation/anchors.ts";
 import type { Vec3 } from "../math/vec.ts";
-import { dot, sub, length } from "../math/vec.ts";
+import { dot, sub, length, scale, normalize } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
-import { pointOf, segmentOf, circleOf, localOf } from "../operation/part.ts";
+import { pointOf, segmentOf, circleOf, localOf, roundOf } from "../operation/part.ts";
+import { bodyOfPart } from "../operation/roundbody.ts";
 import { lookup, nextId } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import { settings } from "../shared/settings.ts";
@@ -600,8 +601,29 @@ function lockAction(scene: Scene, e: Aligned) {
     return a?.enabled && !mateMade(scene, mode, a.parts, of) ? a : null;
   }
   // (the other may be a plane of the world: a face set touching the ground, or level with a plane of the world, is kept by the flush or the parallel mate with that plane, which exists, `mates.ts` `isWorldPlane`, `in_977`)
-  const faces = [e.a.ref, e.b.ref].every((r, i) => { const p = scene.parts[r]; return p?.kind === "plane" && (p.origin === "body" || (i === 1 && isWorldPlane(scene, r))); });
-  return kind && faces ? snapAction(scene, { kind, parts: [e.a.ref, e.b.ref] }) : null;
+  // (a rim, the circular edge of a hole or a post, stands for the round wall it is the end of: "Same axis" against a hole's rim moved the body and then offered no padlock and no word why, while against the hole's
+  // wall it did, `in_2689`, `multi-align-on-rim-edge-has-no-padlock`. The mate is made with that wall; a rim with no round wall of its own, a chamfer's or a cone's, still has none.)
+  const [ra, rb] = [wallOfRim(scene, e.a.ref) ?? e.a.ref, wallOfRim(scene, e.b.ref) ?? e.b.ref];
+  const faces = [ra, rb].every((r, i) => { const p = scene.parts[r]; return p?.kind === "plane" && (p.origin === "body" || (i === 1 && isWorldPlane(scene, r))); });
+  return kind && faces ? snapAction(scene, { kind, parts: [ra, rb] }) : null;
+}
+/** The round wall of the same body that a circular edge is the end of: its axis through the rim's centre, along the rim's normal, and its radius the rim's. Null for any other part, or when there is no such wall. */
+function wallOfRim(scene: Scene, ref: Ref): Ref | null {
+  const p = scene.parts[ref];
+  if (p?.kind !== "line" || p.origin !== "body" || !p.circle) return null;
+  const rim = roundOf(lookup(scene), ref);
+  const body = bodyOfPart(scene, ref);
+  if (!rim?.normal || !body) return null;
+  const n = normalize(rim.normal);
+  for (const q of Object.values(scene.parts)) {
+    if (q.kind !== "plane" || q.origin !== "body" || !(q.curved || (q.round && q.radius)) || bodyOfPart(scene, q.ref) !== body) continue;
+    const w = alignPartOf(scene, q.ref);
+    const r = q.curved?.radius ?? q.radius;
+    if (!w || w.kind !== "line" || r === undefined || Math.abs(r - rim.radius) > 1e-6 || Math.abs(Math.abs(dot(w.dir, n)) - 1) > 1e-6) continue;
+    const off = sub(rim.center, w.at);
+    if (length(sub(off, scale(w.dir, dot(off, w.dir)))) < 1e-6) return q.ref;
+  }
+  return null;
 }
 /**
  * The name of an alignment's padlock, its own: the row, the two bodies and where the two parts stand (to a thousandth). Not its place in the list: the list shrinks outside any input (an entry that no longer
