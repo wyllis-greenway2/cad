@@ -117,7 +117,7 @@ export type Intent =
   /** the notice by the ⋯ button that says learning is paused (`dec_learn_guide`): Restart goes on; the pointer on it keeps it from fading */
   | { type: "learnRestart" }
   | { type: "learnHold" }
-  | { type: "stepEdit"; id: string | null }
+  | { type: "stepEdit"; id: string | null; /** the History list is opened with it: the step is opened from outside the list (the offer on a selected face, `dec_feature_face_to_step`), and a step whose numbers are boxes of its row has nowhere else to show them */ list?: true }
   | { type: "stepInsert" }
   | { type: "stepSet"; id: string; key: string; value: number }
   | { type: "stepLink"; id: string; key: string; expr: string }

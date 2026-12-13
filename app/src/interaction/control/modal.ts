@@ -66,7 +66,7 @@ import { sub, add, scale, dot, normalize } from "../../math/vec.ts";
 import { loftStartTyped } from "../loft.ts";
 import { frameAngles, frameOfAngles } from "../entry.ts";
 import { typedNumber, typingText, appendTyped, roundedText } from "../../shared/numbers.ts";
-import { typedLength, withoutUnit, lengthIn, units, lengthText, unitName } from "../../shared/units.ts";
+import { typedLength, withoutUnit, lengthIn, units, lengthText, lengthWithUnit, unitName } from "../../shared/units.ts";
 import { pivotCommands, patternCommand, patternValues, liveRepeat, repeatApply, repeatCancel, advanceHelp } from "../pattern.ts";
 import type { Repeat } from "../pattern.ts";
 import type { Op } from "../operations.ts";
@@ -1005,7 +1005,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const now = sc.clearance ?? 0;
     const next = steps.find((v) => v > now + 1e-9) ?? 0;
     const ran = run(closed.session, { type: "setClearance", value: next });
-    const shown = units.system === "in" ? `${Math.round((next / 25.4) * 1e4) / 1e4} in` : `${next} mm`;
+    const shown = lengthWithUnit(next);
     return { ...closed, session: { ...ran, message: `clearance ${shown}: the gap kept between parts that fit one another (press again for the next step)` } };
   }
   if (id === "combine:parts") return doCutBegin(closed);

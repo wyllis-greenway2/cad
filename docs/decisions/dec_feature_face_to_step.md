@@ -18,7 +18,19 @@ alternative_to:
 
 **Not settled (the section's two questions were not answered):** whether a row lit this way is only shown, so that Delete still acts on the face's body as it does now, or becomes the chosen step that Delete takes; whether the step's name also shows while the list is closed. Until the owner says, the row is only shown and Delete does what it does today.
 
-**Not built (2026-12-13).**
+**Built (2026-12-13, third pass after `in_2704`; compiled, not run and not seen in a page).** `app/src/interaction/facestep.ts` (`stepOfPart`, `stepOfSelection`), `frame.ts` (`madeStep`, `madeNow`, the bottom line in `continueNote`), `ui/panel.ts` (the row's look and the scroll), tests in `app/test/facestep.test.ts` (written, never run).
+- *Which step.* A face is told the way a pull of it tells it (`faceEdit`, `dec_face_edit_by_step`): the end of an extrusion or of a push / pull, a fillet or chamfer, the side of an extruded figure, the wall of an extruded circle. An edge is the later, in the order of History, of the steps of the flat faces it lies between.
+- *The row.* With History open and exactly one face or edge of a body selected (no tool, operation or drag going on), the row of that step is lit with a line down its left edge, its pencil shows, and it is scrolled into view once. It is not the chosen step: `stepSel` is not set, so Delete acts on what is selected in the view as before.
+- *The offer.* With the History list not open, the bottom line says "This face was made by the step Extrude 10 mm" (or "This edge ...") with the button **Edit the step that made this**, which opens History and that step as its pencil does. Nothing opens until it is pressed.
+
+**The AI's own choices, for the owner to confirm or change:**
+1. Where the face does not say which step made it (a round edge, a face of an imported or pasted body, a face that no step's sketch or size accounts for), the step that made **the body** is lit instead, and the bottom line says so in other words ("This face is on a body made by the step ..."). The other choice is to light nothing there.
+2. The lit row has a line down its left edge so that it can be told from a row that was chosen by clicking it (that one Delete does take).
+3. The offer is on the bottom line, where a selected sketch is offered "Edit sketch", not an item of the ring: the ring does not change shape with the selection (`in_975`).
+4. With History open the bottom line stays empty, because the lit row has its own pencil.
+5. Two or more faces selected light nothing (the entry says "one face or edge").
+
+**Not built:** the step's name shown anywhere else while the list is closed (the second open question below); a face of a hollow's inside, of a Boolean or of a loft, sweep or revolve finds its step only as far as `faceEdit` does today, and otherwise falls to choice 1.
 
 ## Rationale
 

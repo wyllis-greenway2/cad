@@ -3,13 +3,17 @@
 import { KEY_ACTIONS, KEY_GROUPS, AUTO_KINDS, chordOf, specText, rebind, unbind, sharedWith } from "../interaction/preferences.ts";
 import type { Keys, Auto } from "../interaction/preferences.ts";
 import type { NumberSystem } from "../shared/units.ts";
+import { DECIMAL_CHOICES, decimalsToText, decimalsFromText } from "../shared/numbers.ts";
 import { PRESETS, type PresetId } from "../interaction/presets.ts";
 import { textButton, guardOpenClicks } from "./look.ts";
 import { C, FONT } from "../shared/style.ts";
 
-export interface Prefs { units: NumberSystem; outlines: boolean; /** the detailed display (`dec_detailed_display`): off unless the person switched it on */ detailed: boolean; scrollMode: "auto" | "pan" | "zoom"; panScale: number; /** what a drag with the middle button does, and whether the wheel zooms the other way (`in_2691` question 26) */ middleButton: "pan" | "orbit"; wheelReversed: boolean; /** how Space begins and ends game mode (`dec_game_mode_hold_space`) */ spaceFly: "hold" | "toggle"; keys: Keys; usualKeys: Keys; keepHistory: boolean; snapSketch: boolean; /** which kinds of constraint a snap makes by itself (`dec_auto_constraint_toggles`): all off unless the person switched one on */ autoConstraints: Auto }
+export interface Prefs { units: NumberSystem; /** how many decimal places a length or an angle is shown with; null is Standard (`dec_feature_tolerances_decimals`) */ decimals: number | null; outlines: boolean; /** the detailed display (`dec_detailed_display`): off unless the person switched it on */ detailed: boolean; scrollMode: "auto" | "pan" | "zoom"; panScale: number; /** what a drag with the middle button does, and whether the wheel zooms the other way (`in_2691` question 26) */ middleButton: "pan" | "orbit"; wheelReversed: boolean; /** how Space begins and ends game mode (`dec_game_mode_hold_space`) */ spaceFly: "hold" | "toggle"; keys: Keys; usualKeys: Keys; keepHistory: boolean; snapSketch: boolean; /** which kinds of constraint a snap makes by itself (`dec_auto_constraint_toggles`): all off unless the person switched one on */ autoConstraints: Auto }
 export type Change =
-  | { what: "units"; value: NumberSystem } | { what: "outlines"; value: boolean } | { what: "detailed"; value: boolean } | { what: "snapSketch"; value: boolean } | { what: "autoConstraint"; kind: keyof Auto; value: boolean } | { what: "keepHistory"; value: boolean } | { what: "scrollMode"; value: Prefs["scrollMode"] } | { what: "panScale"; value: number } | { what: "middleButton"; value: Prefs["middleButton"] } | { what: "wheelReversed"; value: boolean } | { what: "spaceFly"; value: Prefs["spaceFly"] } | { what: "keys"; value: Keys } | { /** "Start from a preset" (`dec_first_setup_presets`): the settings the preset names are set, each as its own row would set it */ what: "preset"; value: PresetId };
+  | { what: "units"; value: NumberSystem } | { what: "decimals"; value: number | null } | { what: "outlines"; value: boolean } | { what: "detailed"; value: boolean } | { what: "snapSketch"; value: boolean } | { what: "autoConstraint"; kind: keyof Auto; value: boolean } | { what: "keepHistory"; value: boolean } | { what: "scrollMode"; value: Prefs["scrollMode"] } | { what: "panScale"; value: number } | { what: "middleButton"; value: Prefs["middleButton"] } | { what: "wheelReversed"; value: boolean } | { what: "spaceFly"; value: Prefs["spaceFly"] } | { what: "keys"; value: Keys } | { /** "Start from a preset" (`dec_first_setup_presets`): the settings the preset names are set, each as its own row would set it */ what: "preset"; value: PresetId };
+
+/** The words under the Decimals choice. */
+export const DECIMALS_HINT = "How many decimal places lengths and angles are shown with. Standard: up to 2 in millimetres, 4 in inches, 2 for an angle. Zeros at the end are not written. It changes only what is shown: the model keeps every size exactly, and a number you type is kept as typed.";
 
 const PAN = [{ v: 0.15, t: "Low" }, { v: 0.3, t: "Medium" }, { v: 0.5, t: "High" }, { v: 1, t: "Follows the fingers" }]; // (the last is the default: the view moves as far as the fingers do, as in other CAD programs and maps; the slower ones are kept, `in_2691` question 29)
 
@@ -72,7 +76,10 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
       choice("Start with settings close to", PRESETS.map((x) => ({ v: x.id, t: x.label })), presetTaken ?? "", (v) => { change({ what: "preset", value: v as PresetId }); presetTaken = v as PresetId; capturing = null; note = ""; draw(); }, "None or another: the app's own settings, with no constraint made automatically and the simple display."),
       ...(taken ? [el("div", `padding:8px 10px;margin:6px 0;border-radius:8px;background:${C.presetFill};color:${C.presetInk}`, taken.id === "none" ? "Those settings are the app's own again." : `Those settings are now close to ${taken.label}.${taken.notSet.length ? " Not set, or different here:" : ""}`), ...taken.notSet.map((t) => el("div", `font-size:12px;color:${C.textDim};padding:2px 10px`, `• ${t}`))] : []),
     ));
-    body.append(section("Numbers", choice("Number system", [{ v: "mm", t: "Millimetres" }, { v: "in", t: "Inches" }], p.units, (v) => { change({ what: "units", value: v as NumberSystem }); draw(); }, "What lengths are shown and typed in. The model itself is kept exactly, whichever you use.")));
+    body.append(section("Numbers", choice("Number system", [{ v: "mm", t: "Millimetres" }, { v: "in", t: "Inches" }], p.units, (v) => { change({ what: "units", value: v as NumberSystem }); draw(); }, "What lengths are shown and typed in. The model itself is kept exactly, whichever you use."),
+      // how many decimal places are shown (`dec_feature_tolerances_decimals`, `in_2703`, `in_2704`): Standard is what the app showed before the choice existed
+      choice("Decimals", DECIMAL_CHOICES.map((d) => ({ v: decimalsToText(d), t: d === null ? "Standard" : String(d) })), decimalsToText(p.decimals), (v) => { change({ what: "decimals", value: decimalsFromText(v) }); draw(); }, DECIMALS_HINT),
+    ));
     body.append(section("View", choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlines ? "on" : "off", (v) => { change({ what: "outlines", value: v === "on" }); draw(); }, "The dark lines along a body's edges. Hidden, a body is drawn by its shading alone."),
       // the one switch of the detailed display (`dec_detailed_display`, `in_2692`, `in_2694`): off unless switched on; it changes what is drawn and nothing that a click, a key or a number does
       choice("Detailed display", [{ v: "on", t: "On" }, { v: "off", t: "Off" }], p.detailed ? "on" : "off", (v) => { change({ what: "detailed", value: v === "on" }); draw(); }, "Off: a sketch shows the dimensions and constraints of what you select. On, as in other CAD programs: an open sketch shows all its dimensions with their witness lines and all its constraints, says beside its name whether it is under-defined or fully defined, and is drawn blue while under-defined; History rows carry their amounts and a cut is named Cut. It changes only what is shown."),
@@ -93,7 +100,6 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
       choice("Wheel forward", [{ v: "in", t: "Zooms in" }, { v: "out", t: "Zooms out" }], p.wheelReversed ? "out" : "in", (v) => { change({ what: "wheelReversed", value: v === "out" }); draw(); }, "Zooms out: as in SolidWorks."),
     ));
     const keys = el("div", "");
-    keys.setAttribute("data-keys", "");
     const k = section("Keyboard", el("div", `font-size:12px;color:${C.textHint};margin:0 0 6px`, "Click a key to change it, × to take it away, or add one. Ctrl also means Cmd. A key that another action has moves to the one you set it on. A Game mode key can be another action's key as well: it flies only while game mode is on, and is the other action's while it is off (D is Fly right and Dimension)."));
     // game mode by Space, held or switched (`dec_game_mode_hold_space` point 4, `in_2696`, `in_2698`)
     k.append(choice("Space (game mode)", [{ v: "hold", t: "Hold" }, { v: "toggle", t: "Toggle" }], p.spaceFly, (v) => { change({ what: "spaceFly", value: v as Prefs["spaceFly"] }); draw(); }, "Hold: the view flies while Space is held down; let it go and the pointer, the buttons and the letter keys are as usual again. Toggle: Space switches flying on, and Space again switches it off. While flying, the Game mode keys below move the view, and the mouse or the arrow keys look around."));
@@ -132,8 +138,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   const close = (): void => { page.style.display = "none"; capturing = null; note = ""; presetTaken = null; window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); };
   for (const t of ["pointerdown", "pointerup", "wheel", "contextmenu"]) page.addEventListener(t, (e) => { e.stopPropagation(); if (t === "contextmenu") e.preventDefault(); });
   return {
-    /** `at: "keys"`: opened at the list of keys (the Shortcuts row of the ⋯ list, `in_2691` question 26) */
-    open(at?: "keys"): void { capturing = null; note = ""; armed(); draw(); page.style.display = "block"; window.addEventListener("keydown", onKey, true); window.addEventListener("keyup", onKey, true); if (at === "keys") page.querySelector("[data-keys]")?.scrollIntoView(); },
+    open(): void { capturing = null; note = ""; armed(); draw(); page.style.display = "block"; window.addEventListener("keydown", onKey, true); window.addEventListener("keyup", onKey, true); },
     close,
     get isOpen() { return page.style.display !== "none"; },
     element: page,

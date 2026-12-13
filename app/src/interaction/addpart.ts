@@ -9,7 +9,7 @@ import type { Command } from "../operation/commands.ts";
 import { apply } from "../operation/commands.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
-import { typedLength } from "../shared/units.ts";
+import { typedLength, roughLength } from "../shared/units.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { dot } from "../math/vec.ts";
 import type { Part } from "../operation/part.ts";
@@ -313,10 +313,10 @@ function hardwareOf(v: ReceiverValues, through: number, reach: number, stack: nu
   if (v.depth.trim() === "") {
     if (kind === "drillTap" && below) autoDepth = Math.round((reach + tapLen0) * 100) / 100;
     else if (v.far === "nut") autoDepth = through;
-    else if (stack <= 1.5 * preferred + 1e-6 && stack <= limit + 1e-6) { autoDepth = through; depthNote = `right through, ${Math.round(stack * 10) / 10} mm`; }
+    else if (stack <= 1.5 * preferred + 1e-6 && stack <= limit + 1e-6) { autoDepth = through; depthNote = `right through, ${roughLength(stack)}`; }
     else {
       autoDepth = Math.max(Math.min(preferred, Math.floor(limit)), recess + dia);
-      depthNote = `${Math.round(autoDepth * 10) / 10} mm deep${limit < preferred ? ": the holes would meet beyond " + Math.round(limit * 10) / 10 + " mm" : ` (a ${preferred} mm screw; through would be ${Math.round(stack * 10) / 10} mm)`}`;
+      depthNote = `${roughLength(autoDepth)} deep${limit < preferred ? ": the holes would meet beyond " + roughLength(limit) : ` (a ${preferred} mm screw; through would be ${roughLength(stack)})`}`;
       if (limit < recess + dia) depthNote += ". They are too close: spread them out";
     }
   }
@@ -348,8 +348,8 @@ function hardwareOf(v: ReceiverValues, through: number, reach: number, stack: nu
       // a hole open at its far end (right through everything): a screw a little too long is better than one too short, so it is the shortest standard length that reaches; a blind hole has no room beyond its end: the longest that fits (`in_982`)
       const blind = depth < stack - 1e-6 || kind === "drillTap";
       const length = typed ?? (blind ? longestStandard(room) : (shortestStandard(room) ?? longestStandard(room)));
-      if (length === null || length === undefined) return err(`no standard ${v.size} screw is short enough for a hole ${Math.round(room * 10) / 10} mm deep`);
-      if (blind && length > room + 1e-9) return err(`a ${length} mm screw is longer than the ${Math.round(room * 10) / 10} mm the hole has`);
+      if (length === null || length === undefined) return err(`no standard ${v.size} screw is short enough for a hole ${roughLength(room)} deep`);
+      if (blind && length > room + 1e-9) return err(`a ${length} mm screw is longer than the ${roughLength(room)} the hole has`);
       screw = { family, length, seat, room: Math.round(room * 100) / 100 };
     }
     insert = { screw, nut: kind === "nutPocket" ? "near" : far ? "far" : null, washer };

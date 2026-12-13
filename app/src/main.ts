@@ -50,7 +50,8 @@ import { createSettings } from "./ui/settings.ts";
 import type { Change } from "./ui/settings.ts";
 import { keysFromText, keysToText, flyingGivenBack, autoFromText, autoToText, presetKeys, AUTO_KINDS } from "./interaction/preferences.ts";
 import { PRESETS, type PresetId } from "./interaction/presets.ts";
-import { units } from "./shared/units.ts";
+import { units, lengthWithUnit, lengthBoxText } from "./shared/units.ts";
+import { decimals, decimalsFromText, decimalsToText } from "./shared/numbers.ts";
 import { snapshotOf, logEntry } from "./interaction/snapshot.ts";
 import { createTiming } from "./interaction/timing.ts";
 import { buildStats } from "./ui/view/content.ts";
@@ -217,6 +218,8 @@ if (webStore.get(KEYS_SIDES_KEY) !== "1") {
   webStore.set(KEYS_SIDES_KEY, "1");
 }
 if (webStore.get(UNITS_KEY) === "in") units.system = "in";
+const DECIMALS_KEY = "cad.decimals"; // (how many decimal places lengths and angles are shown with, kept with the browser like the number system; nothing kept is Standard, `dec_feature_tolerances_decimals`)
+decimals.places = decimalsFromText(webStore.get(DECIMALS_KEY));
 const PRESET_KEY = "cad.preset"; // (the answer to the first-setup question, kept only so that it is asked once, `dec_first_setup_presets`: nothing reads it to decide how the app behaves)
 /**
  * The first visit's card asks the question: OFF until the owner has read the table of `presets.ts`. The decision says what each preset holds is "to be shown to the owner before it is built", and every value
@@ -242,8 +245,9 @@ const applyPreset = (id: PresetId): void => {
 };
 
 /** The settings page (`dec_settings_page`, `in_661`): each change is made and kept as it is made. */
-const settingsPage = createSettings(document.body, () => ({ units: units.system, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys, usualKeys: USUAL_KEYS, keepHistory }), (c: Change) => {
+const settingsPage = createSettings(document.body, () => ({ units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys, usualKeys: USUAL_KEYS, keepHistory }), (c: Change) => {
   if (c.what === "units") { units.system = c.value; webStore.set(UNITS_KEY, c.value); }
+  else if (c.what === "decimals") { decimals.places = c.value; webStore.set(DECIMALS_KEY, decimalsToText(c.value)); }
   else if (c.what === "outlines") { settings.theme.outlines = c.value; webStore.set(OUTLINE_KEY, c.value ? "1" : "0"); view.rebuild(); }
   else if (c.what === "detailed") setDetailed(c.value);
   else if (c.what === "snapSketch") { settings.sketch.snapOn = c.value; webStore.set(SNAP_KEY, c.value ? "1" : "0"); }
@@ -269,7 +273,6 @@ const menu = createMenu(document.body, (id) => {
   if (id === "view:detailed") { toggleDetailed(); return; } // (a choice that is kept, not a state of the session, `dec_detailed_display`)
   if (id === "settings") { menu.again([], settingsRows({ clearAnswers: !!resultStore })); } // (a list of its own: Parameters and the settings page, `in_2122`)
   else if (id === "settingspage") settingsPage.open();
-  else if (id === "shortcuts") settingsPage.open("keys"); // (the list of shortcuts is the Keyboard part of the settings page, where each can be changed, `in_2691` question 26)
   else if (id === "constraints") dispatch({ type: "runAction", id: "constraints" });
   else if (id === "export") void exportDialogFlow();
   else if (id === "import") void importDialogFlow();
@@ -589,13 +592,13 @@ function holesOptions(): { bar: HolePanelView; view: ToolpathView | null } {
   holesPlan = plan?.ok ? plan.value : null;
   const problem = mode !== "none" && plan && !plan.ok ? plan.error : null; // (nothing selected is not an error: it is said in the plain line below)
   const none = receiverContext(session)?.curved ? "Select a line drawn across the round face, or corners and circles on it, for the next holes." : "Select a flat face of a body (or a line drawn on one) for the next holes.";
-  const note = mode === "none" ? none : plan?.ok ? `${plan.value.places.length} hole${plan.value.places.length === 1 ? "" : "s"}${plan.value.spacing !== null ? `, ${Math.round(plan.value.spacing * 100) / 100} mm apart` : ""}${plan.value.auto ? `. Automatic: ${plan.value.auto}` : plan.value.insetUsed !== undefined ? `. The inset is cut down to ${plan.value.insetUsed} mm: the face is too small for ${values.offset} mm` : ""}${plan.value.depthNote ? `. Depth: ${plan.value.depthNote}` : ""}${plan.value.insert?.screw ? `. Screw ${values.size} x ${plan.value.insert.screw.length} mm: ${plan.value.insert.screw.length > plan.value.insert.screw.room + 1e-9 ? "the shortest standard length that reaches through" : "the longest standard length that fits"} the ${plan.value.insert.screw.room} mm the hole has` : ""}` : "";
+  const note = mode === "none" ? none : plan?.ok ? `${plan.value.places.length} hole${plan.value.places.length === 1 ? "" : "s"}${plan.value.spacing !== null ? `, ${lengthWithUnit(plan.value.spacing)} apart` : ""}${plan.value.auto ? `. Automatic: ${plan.value.auto}` : plan.value.insetUsed !== undefined ? `. The inset is cut down to ${plan.value.insetUsed} mm: the face is too small for ${values.offset} mm` : ""}${plan.value.depthNote ? `. Depth: ${plan.value.depthNote}` : ""}${plan.value.insert?.screw ? `. Screw ${values.size} x ${plan.value.insert.screw.length} mm: ${plan.value.insert.screw.length > plan.value.insert.screw.room + 1e-9 ? "the shortest standard length that reaches through" : "the longest standard length that fits"} the ${plan.value.insert.screw.room} mm the hole has` : ""}` : "";
   const v = hardware!.values;
   let pickedInfo: HolePanelView["picked"];
   if (plan?.ok && holesPicked !== null) { // the hole picked up: how far it is moved from where the rules put it
     const pos = plan.value.index.indexOf(holesPicked);
     const mv = pos >= 0 ? movedBy(plan.value, pos) : null;
-    if (mv) { const r2 = (x: number): string => String(Math.round(x * 100) / 100); pickedInfo = { number: holesPicked, along: r2(mv.along), across: r2(mv.across), moved: Math.hypot(mv.along, mv.across) > 1e-6 }; }
+    if (mv) { const r2 = (x: number): string => lengthBoxText(x); /* (the two boxes are read back as lengths, `moveBy`: never coarser than Standard, `boxText`) */ pickedInfo = { number: holesPicked, along: r2(mv.along), across: r2(mv.across), moved: Math.hypot(mv.along, mv.across) > 1e-6 }; }
   }
   holesNow = {
     bar: { ...(pickedInfo ? { picked: pickedInfo } : {}), kinds: receiverKinds(), sizes: receiverSizes(), values: { kind: v.kind, size: v.size, by: v.by ?? "distance", value: v.value ?? "30", ends: v.ends ?? "fit", corners: v.corners ?? "each", offset: v.offset ?? "10", shift: v.shift ?? "0", depth: v.depth, far: v.far ?? "none", rows: v.rows ?? "auto", rowCount: v.rowCount ?? "1", rowGap: v.rowGap ?? "8", washer: v.washer ?? "none", drill: v.drill ?? "", insert: v.insert ?? "none", length: v.length ?? "" }, mode, round: !!receiverContext(session)?.curved, ...(plan?.ok ? { reach: { body: plan.value.reach, stack: plan.value.stack } } : {}), note, problem },

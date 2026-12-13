@@ -4,7 +4,7 @@ import { slot, slotHeader, SLOT } from "./slot.ts";
 import { COARSE, windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
 import { C, FONT, V } from "../shared/style.ts";
 
-export interface PanelData { kind: string; title: string; rows: { /** its thing was just changed: it flashes once */ flash?: boolean; /** a step that is also the one body it made (`in_2029`): the body */ body?: string; pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; error?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
+export interface PanelData { kind: string; title: string; rows: { /** a step's row: it made the one face or edge selected in the view (`dec_feature_face_to_step`): lit with a mark on its left, and brought into view */ made?: boolean; /** its thing was just changed: it flashes once */ flash?: boolean; /** a step that is also the one body it made (`in_2029`): the body */ body?: string; pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; error?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
 export interface PanelHandlers { row(id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick", /** with Shift, Ctrl or Cmd: add to the selection */ add?: boolean): void; action(id: string): void; go(id: string, /** to just before the step is made; or to the very beginning */ before?: boolean | "start"): void; tab(id: string): void; insert(): void; edit(id: string): void; set(id: string, key: string, value: number): void; link(id: string, key: string, expr: string): void; param(name: string, expr: string): void; rename(id: string, name: string): void; unparam(name: string): void; undo(): void; redo(): void; close(): void }
 
 export function createPanel(host: HTMLElement, h: PanelHandlers) {
@@ -12,6 +12,9 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
   el.style.cssText = `position:fixed;left:${SLOT.left}px;top:${SLOT.top}px;display:none;width:${SLOT.width}px;max-width:calc(100vw - ${2 * SLOT.left}px);max-height:${SLOT.maxHeight};` + WINDOW + ";z-index:9;user-select:none;-webkit-user-select:none"; // (every window on the left is this one, `in_2074`)
   host.appendChild(el);
   let sig = "";
+  let madeWas = ""; // (the row last brought into view as the step that made the selected face or edge)
+  /** The mark of a row that is shown as the maker of the selection, not chosen: a line down its left edge (`dec_feature_face_to_step`). */
+  const MADE_MARK = `inset 3px 0 0 ${C.teal}`;
   let shut = true, wasList = false;
   // (`in_2689`, `sw-history-panel-fold-and-scroll-reset`: the list is built again whenever what it says changes; the body that scrolls now, the list it was built for and the step whose numbers were open are kept, so the new one stands where the old one stood)
   let live: HTMLElement | null = null, kindWas = "", openWas = "";
@@ -28,7 +31,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
   return {
     update(p: PanelData | null) {
       if (!p) { // (the History list goes back into its icon, `in_2002`)
-        if (!shut) { shut = true; sig = ""; openWas = ""; slot.leave("list"); if (wasList) shrinkInto(el, "left", () => { if (shut) el.style.display = "none"; }); else el.style.display = "none"; }
+        if (!shut) { shut = true; sig = ""; openWas = ""; madeWas = ""; slot.leave("list"); if (wasList) shrinkInto(el, "left", () => { if (shut) el.style.display = "none"; }); else el.style.display = "none"; }
         return;
       }
       const wasShut = shut;
@@ -45,7 +48,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       el.appendChild(fade);
       const more = (): void => { fade.style.display = body.scrollHeight - body.scrollTop - body.clientHeight > 2 ? "block" : "none"; };
       body.addEventListener("scroll", more);
-      let barEl: HTMLElement | null = null, seen: HTMLElement | null = null, typeIn: HTMLInputElement | null = null;
+      let barEl: HTMLElement | null = null, seen: HTMLElement | null = null, madeRow: HTMLElement | null = null, madeId = "", typeIn: HTMLInputElement | null = null;
       const lists = p.kind === "history" || p.kind === "bodies" || p.kind === "sketches"; // (the History list has its three buttons at the top and nothing else: no title, no undo and redo, no cross; its icon closes it, `in_1988`)
       // the History list keeps one width, with room kept for its scroll bar, and has no words above its rows (`in_1991`): it stood wider and narrower as a line of words came and went and as the scroll bar showed
       el.style.width = `${SLOT.width}px`;
@@ -144,8 +147,9 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         if (p.kind === "history" && r.future && r.id.startsWith("later:")) { if (lastStep) row.dataset.step = lastStep; } // (a body to come: the bar over it is the bar over its step)
         else if (p.kind === "history" && !r.child && !r.pickId && !isBody && !r.id.startsWith("sk:")) { row.dataset.step = r.id; lastStep = r.id; for (const w of waiting) w.dataset.before = r.id; waiting = []; }
         else if (p.kind === "history" && (r.pickId?.startsWith("sk:") || (r.future && r.id.startsWith("sk:")))) waiting.push(row);
-        row.style.cssText = `display:flex;align-items:center;gap:6px;box-sizing:border-box;${WINDOW_ROW};cursor:${p.kind === "bodies" || p.kind === "groups" || p.kind === "history" || p.kind === "sketches" || p.kind === "constraints" ? "pointer" : "default"};background:${r.active || r.current ? ROW_LIT : ""};opacity:${r.future ? ".45" : "1"}`;
-        if (listKind && !(r.active || r.current)) { row.addEventListener("pointerenter", () => (row.style.background = ROW_HOVER)); row.addEventListener("pointerleave", () => (row.style.background = "")); } // (as a row of the ⋯ list is, `in_2000`)
+        row.style.cssText = `display:flex;align-items:center;gap:6px;box-sizing:border-box;${WINDOW_ROW};cursor:${p.kind === "bodies" || p.kind === "groups" || p.kind === "history" || p.kind === "sketches" || p.kind === "constraints" ? "pointer" : "default"};background:${r.active || r.current || r.made ? ROW_LIT : ""};${r.made && !r.active ? `box-shadow:${MADE_MARK};` : ""}opacity:${r.future ? ".45" : "1"}`;
+        if (r.made) { madeRow = row; madeId = r.id; }
+        if (listKind && !(r.active || r.current || r.made)) { row.addEventListener("pointerenter", () => (row.style.background = ROW_HOVER)); row.addEventListener("pointerleave", () => (row.style.background = "")); } // (as a row of the ⋯ list is, `in_2000`)
         const label = document.createElement("span");
         label.textContent = r.label;
         label.style.flex = "1";
@@ -174,7 +178,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         if (r.param) {
           label.textContent = "";
           const nm = document.createElement("div"); nm.textContent = r.param.name; nm.style.fontWeight = "600";
-          const val = document.createElement("div"); val.textContent = r.param.value === null ? "no value" : `= ${Math.round(r.param.value * 1e6) / 1e6}`; val.style.cssText = `font-size:11px;color:${r.error ? C.danger : C.textMuted}`;
+          /* (a parameter is a bare number: the list does not know whether a length or an angle will follow it, and its value is said in full so that a formula can be checked by eye; it does not follow the Decimals choice) */ const val = document.createElement("div"); val.textContent = r.param.value === null ? "no value" : `= ${Math.round(r.param.value * 1e6) / 1e6}`; val.style.cssText = `font-size:11px;color:${r.error ? C.danger : C.textMuted}`;
           if (r.detail) val.textContent += ` · ${r.detail}`;
           label.append(nm, val);
           const input = document.createElement("input");
@@ -192,7 +196,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         const put = (place: 0 | 1 | 2, b: HTMLElement, always = false): void => { if (listKind && !r.child) places[place] = { b, always }; else row.appendChild(b); };
         const flush = (): void => {
           if (!listKind || r.child) return;
-          const lit = r.active || !!r.current || !!r.open;
+          const lit = r.active || !!r.current || !!r.open || !!r.made; // (the row of the step that made the selected face has its pencil showing, `dec_feature_face_to_step`)
           const shown = (on: boolean) => { for (const q of places) if (q && !q.always) q.b.style.visibility = on ? "visible" : "hidden"; };
           for (const q of places) { if (q) row.appendChild(q.b); else { const gap = document.createElement("span"); gap.style.cssText = "display:inline-block;min-width:26px;height:26px;flex:none"; row.appendChild(gap); } }
           shown(lit);
@@ -211,7 +215,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         if (p.kind === "constraints") row.addEventListener("click", () => h.row(r.id, "select"));
         if (r.child) { row.style.marginLeft = "20px"; row.style.padding = "3px 8px"; row.style.fontSize = "12px"; row.title = r.child === "pick" ? "Select this sketch and show it" : "Select"; row.addEventListener("click", () => h.row(r.pickId ?? r.id, r.child!)); }
         else if ((p.kind === "history" || p.kind === "sketches") && r.pickId) { row.title = "Select what is drawn in this sketch"; row.addEventListener("click", () => h.row(r.pickId!, "pick")); } // (a sketch's own row, `dec_normal_cad_sketches` stage 7)
-        else if (p.kind === "history" && !isBody) { row.title = r.future ? "A step that comes after: go to it" : "Choose this step: what it is about is lit"; row.addEventListener("click", () => (r.future ? h.go(row.dataset.step ?? r.id) : h.row(r.id, "select"))); } // (a step's row is chosen, and what it is about is lit; the bar and the pencil are what go to it, `in_2007`)
+        else if (p.kind === "history" && !isBody) { row.title = r.future ? "A step that comes after: go to it" : r.made ? "The step that made the face or edge selected. Click to choose this step" : "Choose this step: what it is about is lit"; row.addEventListener("click", () => (r.future ? h.go(row.dataset.step ?? r.id) : h.row(r.id, "select"))); } // (a step's row is chosen, and what it is about is lit; the bar and the pencil are what go to it, `in_2007`)
         if (r.error) { row.title = r.error; label.title = r.error; } // (why it could not be made stays what the pointer says, on the row and on its name: the words for choosing and for renaming were put over it, `in_2689`, `change-broken-step-gives-no-reason-and-no-repair`)
         if (r.current) label.style.fontWeight = "600";
         if (r.flash) seen = row;
@@ -258,6 +262,9 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       const bar0 = barEl as HTMLElement | null;
       body.scrollTop = wasShut && p.kind === "history" && bar0 ? Math.max(0, bar0.offsetTop - body.offsetTop + bar0.offsetHeight + 8 - body.clientHeight) : top;
       (seen as { scrollIntoView?: HTMLElement["scrollIntoView"] } | null)?.scrollIntoView?.({ block: "nearest" }); // (the row whose thing was just changed, `in_2014`: now that it is in the list)
+      // the row of the step that made the face or edge just selected is brought into view, once for each such row: not again at every rebuild, or the list could not be scrolled away from it (`dec_feature_face_to_step`)
+      if (madeRow && madeId !== madeWas) (madeRow as { scrollIntoView?: HTMLElement["scrollIntoView"] }).scrollIntoView?.({ block: "nearest" });
+      madeWas = madeId;
       more();
       // the numbers of a step, just opened in the list: its first box takes what is typed (`in_2689`, `change-broken-step-gives-no-reason-and-no-repair`: the box of a round whose edge is gone did not take the keys, they went to the page)
       const box0 = typeIn as HTMLInputElement | null;

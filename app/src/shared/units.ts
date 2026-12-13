@@ -1,5 +1,5 @@
 // The number system lengths are shown and typed in (`dec_settings_page`, `in_661`). The model is always millimetres, exactly: only what the person reads and types is converted, here and nowhere else.
-import { appendTyped, roundedText, typedNumber } from "./numbers.ts";
+import { appendTyped, placesText, boxText, typedNumber } from "./numbers.ts";
 
 export type NumberSystem = "mm" | "in";
 const MM_PER_INCH = 25.4;
@@ -10,12 +10,22 @@ export const units: { system: NumberSystem } = { system: "mm" };
 export const lengthOut = (mm: number): number => (units.system === "in" ? mm / MM_PER_INCH : mm);
 /** A length the person typed, in the system in use, as the model's millimetres. */
 export const lengthIn = (v: number): number => (units.system === "in" ? v * MM_PER_INCH : v);
-/** A length of the model as text: two places in mm, four in inches (a hundredth of an inch is a quarter of a millimetre). */
-export const lengthText = (mm: number): string => (units.system === "in" ? String(Math.round((mm / MM_PER_INCH) * 1e4) / 1e4) : roundedText(mm));
+/** The places a length has while the Decimals choice is Standard: two in mm, four in inches (a hundredth of an inch is a quarter of a millimetre). */
+const usualPlaces = (): number => (units.system === "in" ? 4 : 2);
+/** A length of the model as text, in the number system in use and at the places of the Decimals choice (`dec_feature_tolerances_decimals`); Standard is two places in mm, four in inches. */
+export const lengthText = (mm: number): string => placesText(lengthOut(mm), usualPlaces());
+/** A length as the text of a box that is read back: as `lengthText`, and never coarser than Standard (see `boxText`). */
+export const lengthBoxText = (mm: number): string => boxText(lengthOut(mm), usualPlaces());
+/** A length said roughly in a note ("about 12.3 mm apart"): one place fewer than `lengthText` while the Decimals choice is Standard (one in mm, three in inches), and the places chosen otherwise. */
+export const roughLengthText = (mm: number): string => placesText(lengthOut(mm), usualPlaces() - 1);
+/** `roughLengthText` with its unit after it. */
+export const roughLength = (mm: number): string => `${roughLengthText(mm)} ${unitName("mm")}`;
+/** A length with its unit after it, as a sentence says it: "12.5 mm", "0.4921 in". */
+export const lengthWithUnit = (mm: number): string => `${lengthText(mm)} ${unitName("mm")}`;
 /** The name of a unit as shown: "mm" is "in" while inches are in use; angles and counts are as they are. */
 export const unitName = (unit: string): string => (units.system === "in" ? (unit === "mm" ? "in" : unit === "mm²" ? "in²" : unit) : unit);
-/** An area of the model (mm²) as text: square inches are four places in inches, as for a length. */
-export const areaText = (mm2: number): string => (units.system === "in" ? String(Math.round((mm2 / (MM_PER_INCH * MM_PER_INCH)) * 1e4) / 1e4) : roundedText(mm2));
+/** An area of the model (mm²) as text: square inches in inches, at the places of a length. */
+export const areaText = (mm2: number): string => placesText(units.system === "in" ? mm2 / (MM_PER_INCH * MM_PER_INCH) : mm2, usualPlaces());
 /** The units a length may carry after its number, as the model's millimetres (`in_2578`; read in every length box, not only a dimension's, `in_2691` question 11 a). */
 const UNIT_MM: Record<string, number> = { mm: 1, cm: 10, m: 1000, in: MM_PER_INCH, '"': MM_PER_INCH };
 /**

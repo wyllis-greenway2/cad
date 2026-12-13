@@ -96,6 +96,7 @@ export function patternCommand(scene: Scene, op: Op): Command | null {
   return { type: "pattern", id: nextId(scene, "q"), kind, parts: op.parts, plane: plane.ref, params: withFrame };
 }
 
+/** A number a drag puts into the repeat's own boxes (`op.pat`): it is what the repeat is made with, read back as if typed, so it is kept at three places and does not follow the Decimals choice (that is for what is shown). */
 const fmtN = (v: number) => String(Math.round(v * 1e3) / 1e3);
 
 /** The number a drag of this handle starts from (the spacing, the count or the angle it will add to). */

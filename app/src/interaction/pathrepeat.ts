@@ -4,7 +4,7 @@ import type { Ref } from "../shared/ref.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import { typedNumber } from "../shared/numbers.ts";
-import { typedLength } from "../shared/units.ts";
+import { typedLength, lengthWithUnit } from "../shared/units.ts";
 import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
 import { nextId } from "../operation/scene.ts";
@@ -24,6 +24,7 @@ import { pathPicture } from "./pathdrawing.ts";
 
 export interface PathRepeatValues { by: string; value: string; ends: string; startInset: string; endInset: string; corners: string; offset: string; turn: string; reverse: string; /** the whole row walked along the path (`in_909`), mm */ shift?: string }
 export const pathRepeatStart = (): PathRepeatValues => ({ by: "distance", value: "20", ends: "fit", startInset: "0", endInset: "0", corners: "ignore", offset: "0", turn: "keep", reverse: "start", shift: "0" });
+/** A number of the rule as the text of its box in the dialog: it is read back when the dialog is answered, so it keeps the three places the rule is kept with and does not follow the Decimals choice. */
 const fmt = (n: number): string => String(Math.round(n * 1000) / 1000);
 
 /** What the selection says: the figure to repeat (the parts of the faces selected), the lines and arcs of the path (selected lines that are not the figure's own), the plane, and, when a repeat that is there is selected, that one to change. */
@@ -100,7 +101,7 @@ export function pathRuleFields(v: PathRepeatValues, path: Result<Path> | null, w
   const n = pathRepeatNumbers(v);
   const placed = path?.ok && n.ok ? placeAlong(path.value, n.value.rules) : null;
   const first = what === "hole" ? "" : ` (the first is the ${what} itself, so ${Math.max(0, (placed?.ok ? placed.value.frames.length : 1) - 1)} copies)`;
-  const note = !path ? "" : !path.ok ? path.error : !n.ok ? n.error : placed && !placed.ok ? placed.error : placed?.ok ? `${placed.value.frames.length} places${first}${placed.value.spacing !== null ? `, ${fmt(placed.value.spacing)} mm apart` : ""}; the path is ${fmt(lengthOf(placed.value.path))} mm long${n.value.rules.offset ? " after the offset" : ""}` : "";
+  const note = !path ? "" : !path.ok ? path.error : !n.ok ? n.error : placed && !placed.ok ? placed.error : placed?.ok ? `${placed.value.frames.length} places${first}${placed.value.spacing !== null ? `, ${lengthWithUnit(placed.value.spacing)} apart` : ""}; the path is ${lengthWithUnit(lengthOf(placed.value.path))} long${n.value.rules.offset ? " after the offset" : ""}` : "";
   const by = v.by === "count" ? "count" : "distance";
   return {
     picture: { id: "picture", label, type: "picture", value: pathPicture(path?.ok ? path.value : null, placed?.ok ? placed.value.frames.map((f) => ({ at: f.at, corner: f.corner })) : [], n.ok && n.value.rules.offset && placed?.ok ? placed : null), note },

@@ -452,7 +452,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "panelRow": return doPanelRow(s, i.id, i.act, env.now, !!i.add);
     case "panelAction": return doBodiesAction(s, i.id);
     case "stepGo": return doStepGo(s, i.id, i.before, i.start);
-    case "stepEdit": return doStepPencil(s, i.id, env.now);
+    case "stepEdit": return doStepPencil(i.list && i.id !== null ? { ...s, panel: "history" } : s, i.id, env.now);
     case "stepInsert": return doStepInsert(s);
     case "stepSet": return doStepSet(s, i.id, i.key, i.value);
     case "stepLink": return doStepLink(s, i.id, i.key, i.expr);

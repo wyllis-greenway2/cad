@@ -1,7 +1,7 @@
 // What the view shows while a tool or an operation is running: the figure or prism being made and the number chip. Derived from the state; nothing here changes it.
 import { modelCutsBody } from "../operation/modelkinds.ts";
 import { localOf } from "../operation/part.ts";
-import { roundedText } from "../shared/numbers.ts";
+import { roundedText, angleText } from "../shared/numbers.ts";
 import { lengthText, unitName, units } from "../shared/units.ts";
 import { GEAR_HINTS, CAM_HINTS, PLANETARY_HINTS, gearTitle, camTitle, boreHint } from "./gearhelp.ts";
 import { genevaCentres } from "../operation/geneva.ts";
@@ -27,6 +27,17 @@ export interface EntryField { /** the lock by the number can be pressed: it keep
 export interface Entry { /** a fillet or chamfer's bubble: which it is now; a button on the bubble makes it the other (`in_2131`) */ swap?: "fillet" | "chamfer"; /** the box is a model's, not a gear's: it has no line about a partner gear under its numbers */ model?: true; /** the gear box's buttons (`in_919`): `edit` is for a gear that exists (the blue button says Done, not Create); `changed`: there is something to Update */ gearButtons?: { edit: boolean; changed: boolean }; /** the box takes the keyboard in the number that is active, and scrolls to it, when it opens (`in_771`) */ focus?: true; /** a planetary set: the ratio for each part held and what is worth a warning (`dec_planetary_gears`) */ info?: string; /** a gear being sized next to one it would mesh with: the click that makes it mesh (`in_709`) */ suggest?: string; /** a gear whose numbers make none: why, in red (`in_694`) */ warn?: string; /** shown as a labelled panel that stands still, not a bubble that follows the pointer: a box of many numbers to click into (the gear tool, `in_685`) */ panel?: string; /** the panel's lengths follow the number system (a cam: free-form sizes; a gear's follow the standards) */ followUnits?: true; fields: EntryField[]; unit: string; /** how plainly it shows: less than 1 while it fades out (`in_439`) */ opacity?: number; /** the number typed is also a constraint (a size of a figure): a lock shows by it, closed once typed (`in_384`) */ constraint?: boolean; at?: Vec3 | null; /** the other end of the arrow the bubble is at the tip of: the bubble stands out past the tip, away from it, so it does not cover the arrow */ from?: Vec3 | null }
 
 
+/**
+ * The live number of a field, by what it is, at the places of the Decimals choice (`dec_feature_tolerances_decimals`, `in_2704`). What was typed is never passed through these: it is shown as typed.
+ * A length: in millimetres it is the text shown. With inches in use `inUnits` turns the field afterwards and rounds it there, so here the millimetres are only cleaned of noise (rounded to two places first,
+ * as they were, the inch came out of a number already rounded).
+ */
+const mmText = (v: number): string => (units.system === "in" ? String(Math.round(v * 1e6) / 1e6 + 0) : lengthText(v));
+/** An angle in degrees. */
+const degText = (v: number): string => angleText(v);
+/** By the unit of the field: a length, an angle, or a number that is neither (a scale, a count), which keeps its two places. */
+const liveText = (v: number, unit: string): string => (unit === "mm" ? mmText(v) : unit === "deg" || unit === "°" ? degText(v) : roundedText(v));
+
 /** The field that asks a polygon for its number of edges (a whole number, six until another is typed). */
 const polygonEdges = (tool: Tool, active: boolean): EntryField => ({ label: "Edges", short: "Edges", value: tool.typed[1] !== "" ? (active ? tool.typed[1] : String(Math.max(3, Math.min(64, Math.round(Number(tool.typed[1])) || 3)))) : "6", active, typed: tool.typed[1] !== "", index: 1, unit: "" });
 
@@ -36,21 +47,21 @@ export function entryOf(scene: Scene, tool: Tool | null, op: Op | null): Entry |
   if (op && op.kind === "rotate" && op.frame && (op.target === "body" || op.target === "plane")) {
     // the mover has been turned: a single angle about the axis of the chosen ring (`in_417`)
     const live = valueOf(op);
-    return { fields: [{ label: `About the mover's ${"XYZ"[op.axis]}`, short: "XYZ"[op.axis]!, value: op.typed !== "" ? op.typed : live !== null ? roundedText(live) : "0", active: true, typed: op.typed !== "", index: op.axis }], unit: "deg" };
+    return { fields: [{ label: `About the mover's ${"XYZ"[op.axis]}`, short: "XYZ"[op.axis]!, value: op.typed !== "" ? op.typed : live !== null ? degText(live) : "0", active: true, typed: op.typed !== "", index: op.axis }], unit: "deg" };
   }
   if (op && op.kind === "rotate" && (op.target === "body" || op.target === "plane")) {
     // only the axis that is chosen shows (one is always chosen: Z to begin with; the X Y Z buttons or a ring change it), with how the body is turned about it; what is typed is how it is to be turned about that axis (`in_194`)
     const now = turnAngles(scene, op);
     const i = op.axis;
-    return { fields: [{ label: "XYZ"[i]!, short: "XYZ"[i]!, value: op.rot[i] !== "" ? op.rot[i]! : roundedText(now[i]!), active: true, typed: op.rot[i] !== "", index: i }], unit: "deg" };
+    return { fields: [{ label: "XYZ"[i]!, short: "XYZ"[i]!, value: op.rot[i] !== "" ? op.rot[i]! : degText(now[i]!), active: true, typed: op.rot[i] !== "", index: i }], unit: "deg" };
   }
   if (op && op.kind === "revolve") {
     // the angle (any size: past 360 it goes on round) and the advance along the axis (a spiral if it is not nothing), Tab goes between them (`dec_spiral_extrude`)
     const angle = valueOf(op);
     const on = op.revField ?? 0;
     return { fields: [
-      { label: "Angle", short: "°", value: op.typed !== "" ? op.typed : roundedText(angle ?? 0), active: on === 0, typed: op.typed !== "", index: 0, unit: "°" },
-      { label: "Spiral: how far it advances in a turn", short: "↔", value: (op.advTyped ?? "") !== "" ? op.advTyped! : roundedText(advanceOf(op)), active: on === 1, typed: (op.advTyped ?? "") !== "", index: 1, unit: "mm" },
+      { label: "Angle", short: "°", value: op.typed !== "" ? op.typed : degText(angle ?? 0), active: on === 0, typed: op.typed !== "", index: 0, unit: "°" },
+      { label: "Spiral: how far it advances in a turn", short: "↔", value: (op.advTyped ?? "") !== "" ? op.advTyped! : mmText(advanceOf(op)), active: on === 1, typed: (op.advTyped ?? "") !== "", index: 1, unit: "mm" },
     ], unit: "mm" };
   }
   if (op && !(op.auto && tool && tool.points.length)) { // (a drawing tool with its first point placed has the numbers: the arrow of a face selected shows up by itself and must not take them, `sketch-rotated-view-wrong-size-chip`)
@@ -62,14 +73,14 @@ export function entryOf(scene: Scene, tool: Tool | null, op: Op | null): Entry |
     const shown = size !== null ? size : op.kind === "edge" && v !== null ? Math.abs(v) : v;
     if (op.kind === "edge" && op.twoDist && op.round?.vary) {
       // a chamfer with a distance along each face: the one along the face that is lit, and the one along the other (`dec_chamfer_two_distances`)
-      const first = op.typed !== "" ? op.typed.replace(/^-/, "") : shown === null ? "0" : roundedText(shown);
+      const first = op.typed !== "" ? op.typed.replace(/^-/, "") : shown === null ? "0" : mmText(shown);
       const second = (op.endTyped ?? "") !== "" ? op.endTyped! : first;
       const on = op.varField ?? 0;
       return { fields: [{ label: "Along the lit face", short: "Lit face", value: first, active: on === 0, typed: op.typed !== "", index: 0 }, { label: "Along the other face", short: "Other face", value: second, active: on === 1, typed: (op.endTyped ?? "") !== "", index: 1 }], unit: op.unit ?? OP_UNIT[op.kind] };
     }
     if (op.kind === "edge" && op.variable && op.round?.vary) {
       // a fillet or chamfer whose size changes along the edge: the size at its start and at its end (`in_406`)
-      const first = op.typed !== "" ? op.typed.replace(/^-/, "") : shown === null ? "0" : roundedText(shown);
+      const first = op.typed !== "" ? op.typed.replace(/^-/, "") : shown === null ? "0" : mmText(shown);
       const second = (op.endTyped ?? "") !== "" ? op.endTyped! : first;
       const dash = (s: string | undefined) => (s ?? "") !== "" ? s! : "-";
       const on = op.varField ?? 0;
@@ -77,11 +88,11 @@ export function entryOf(scene: Scene, tool: Tool | null, op: Op | null): Entry |
       const f = (label: string, short: string, value: string, i: number, typed: boolean, unit?: string) => ({ label, short, value, active: on === i, typed, index: i, ...(unit !== undefined ? { unit } : {}) });
       // the number of sections first, then the size at the start, at each cut (a dash: it runs on between its neighbours) and at the end (`in_2128`)
       const sz = stationSizes(op, Math.abs(v ?? 0)); // (a cut not given shows the size the round runs through there: it follows the ones that are given, `in_2130`)
-      const cuts = Array.from({ length: n - 1 }, (_, i) => { const pc = Math.round(((i + 1) / n) * 1000) / 10; return f(`Size at ${pc}% of the edge`, `${pc}%`, (op.stops?.[i] ?? "") !== "" ? op.stops![i]! : roundedText(sz[i + 1]!.size), 2 + i, (op.stops?.[i] ?? "") !== ""); });
+      const cuts = Array.from({ length: n - 1 }, (_, i) => { const pc = Math.round(((i + 1) / n) * 1000) / 10; return f(`Size at ${pc}% of the edge`, `${pc}%`, (op.stops?.[i] ?? "") !== "" ? op.stops![i]! : mmText(sz[i + 1]!.size), 2 + i, (op.stops?.[i] ?? "") !== ""); });
       const all = [f("Sections: how many equal parts the edge is cut into (1 to 8)", "Sections", String(n), 99, op.sections !== undefined, ""), f("Size at the start of the edge", "Start", first, 0, op.typed !== ""), ...cuts, ...(op.round?.rimVary ? [] : [f("Size at the end of the edge", "End", second, 1, (op.endTyped ?? "") !== "")])];
       return { swap: edgeIsChamfer(op) ? "chamfer" as const : "fillet" as const, fields: all, unit: op.unit ?? OP_UNIT[op.kind] }; // (round a rim there is no end: the size comes back to the start)
     }
-    return { ...(op.kind === "edge" && !op.twoDist ? { swap: edgeIsChamfer(op) ? "chamfer" as const : "fillet" as const } : op.kind === "pushpull" && op.edit?.kind === "edgeSize" ? { swap: op.roundMode ?? op.edit.mode ?? "fillet" } : {}), fields: [{ label, ...(op.curved ? { short: "Ø" } : op.dim && (op.kind === "pushpull" || op.kind === "hollow") ? { short: label } : {}), /* (the word beside the number says what it is: the size made, the wall, the diameter, `in_2682`) */ value: op.typed !== "" ? (op.kind === "edge" || (op.dim && (op.curved || op.rounded || op.kind === "hollow" || (op.kind === "pushpull" && !takesInward(op)))) ? op.typed.replace(/^-/, "") : op.typed) /* (a minus typed on a flat face is a cut that far inward, so it stays in the box, `in_2692`, `precise-negative-or-zero-push-erases-body`; and the box of an extrude (its number is a distance from the figure, `dim.base` 0: a minus is the other way), a move or any other distance shows the minus that was typed: only an edge's size, where the sign is the kind and the word beside it says so, and a size that is no distance (a thickness, a diameter, a wall) are shown without it, `in_2689`, `precise-sign-not-shown`) */ : shown === null ? "0" : roundedText(shown), active: true, typed: op.typed !== "" || isLocked(scene, op), pullLock: true }], unit: op.unit ?? OP_UNIT[op.kind] };
+    return { ...(op.kind === "edge" && !op.twoDist ? { swap: edgeIsChamfer(op) ? "chamfer" as const : "fillet" as const } : op.kind === "pushpull" && op.edit?.kind === "edgeSize" ? { swap: op.roundMode ?? op.edit.mode ?? "fillet" } : {}), fields: [{ label, ...(op.curved ? { short: "Ø" } : op.dim && (op.kind === "pushpull" || op.kind === "hollow") ? { short: label } : {}), /* (the word beside the number says what it is: the size made, the wall, the diameter, `in_2682`) */ value: op.typed !== "" ? (op.kind === "edge" || (op.dim && (op.curved || op.rounded || op.kind === "hollow" || (op.kind === "pushpull" && !takesInward(op)))) ? op.typed.replace(/^-/, "") : op.typed) /* (a minus typed on a flat face is a cut that far inward, so it stays in the box, `in_2692`, `precise-negative-or-zero-push-erases-body`; and the box of an extrude (its number is a distance from the figure, `dim.base` 0: a minus is the other way), a move or any other distance shows the minus that was typed: only an edge's size, where the sign is the kind and the word beside it says so, and a size that is no distance (a thickness, a diameter, a wall) are shown without it, `in_2689`, `precise-sign-not-shown`) */ : shown === null ? "0" : (op.unit ?? OP_UNIT[op.kind]) === "mm" && isLocked(scene, op) ? lengthText(shown) /* (a locked number counts as typed, so `inUnits` leaves it alone: it is put in the number system in use here; it stood in millimetres under the name of the inch) */ : liveText(shown, op.unit ?? OP_UNIT[op.kind]), active: true, typed: op.typed !== "" || isLocked(scene, op), pullLock: true }], unit: op.unit ?? OP_UNIT[op.kind] };
   }
   if (tool && tool.kind === "model" && tool.model && modelCutsBody(tool.model.kind) && !tool.points.length) { // (Cut spokes with no body yet: the box is up, and says to click the round body, `in_1254`)
     const e = modelEntry(scene, tool);
@@ -103,7 +114,7 @@ export function entryOf(scene: Scene, tool: Tool | null, op: Op | null): Entry |
     }
   } else if (tool.kind === "polygon") {
     const size = circleRadius(pl, tool) * 2;
-    return { fields: [{ label: "Diameter", short: "Ø", value: tool.typed[0] !== "" ? tool.typed[0] : size > 0 ? roundedText(size) : "", active: tool.field === 0, typed: tool.typed[0] !== "", index: 0 }, polygonEdges(tool, tool.field === 1)], unit: "mm" };
+    return { fields: [{ label: "Diameter", short: "Ø", value: tool.typed[0] !== "" ? tool.typed[0] : size > 0 ? mmText(size) : "", active: tool.field === 0, typed: tool.typed[0] !== "", index: 0 }, polygonEdges(tool, tool.field === 1)], unit: "mm" };
   } else if (tool.kind === "circle") live.push(circleRadius(pl, tool) * 2);
   else if (tool.kind === "model" && tool.model) { // a gear assembly model (`dec_gear_models`): the size, the turn and its numbers, in the panel of the gear box
     const e = modelEntry(scene, tool);
@@ -132,7 +143,7 @@ export function entryOf(scene: Scene, tool: Tool | null, op: Op | null): Entry |
     const a = tool.points[tool.points.length - 1]!;
     if (n) { live.push(Math.hypot(n[0] - a[0], n[1] - a[1], n[2] - a[2])); const d = sub(n, a); live.push((Math.atan2(dot(d, pl.v), dot(d, pl.u)) * 180) / Math.PI); }
   }
-  return { fields: labels.map((label, i) => ({ label, ...(label === "Angle" ? { unit: "°" } : {}), value: tool.typed[i as 0 | 1] !== "" ? tool.typed[i as 0 | 1] : live[i] != null ? roundedText(live[i]!) : "", active: tool.field === i, typed: tool.typed[i as 0 | 1] !== "" })), unit: "mm", constraint: true }; // (a size typed for a figure is kept as a constraint on it, `in_384`)
+  return { fields: labels.map((label, i) => ({ label, ...(label === "Angle" ? { unit: "°" } : {}), value: tool.typed[i as 0 | 1] !== "" ? tool.typed[i as 0 | 1] : live[i] != null ? (label === "Angle" ? degText(live[i]!) : mmText(live[i]!)) : "", active: tool.field === i, typed: tool.typed[i as 0 | 1] !== "" })), unit: "mm", constraint: true }; // (a size typed for a figure is kept as a constraint on it, `in_384`)
 }
 
 /** The figure being drawn (an extrude and the other operations show their real result instead, see `frame.ts`). */
@@ -147,7 +158,7 @@ export function previewFor(scene: Scene, tool: Tool | null): Preview | null {
 export function repeatEntries(op: Op, g: Gizmo | null, cam: Camera, chosen: string | null = null): Entry[] {
   const v = op.patStart;
   if (!g || !v) return [];
-  const show = (i: number) => (op.pat[i] !== "" ? op.pat[i]! : roundedText(v[i]!));
+  const show = (i: number, unit = "") => (op.pat[i] !== "" ? op.pat[i]! : liveText(v[i]!, unit));
   const typed = (i: number) => op.pat[i] !== "";
   if (op.kind === "circular") {
     const L = cam.distance * settings.gizmo.sizeOfView;
@@ -157,10 +168,10 @@ export function repeatEntries(op: Op, g: Gizmo | null, cam: Camera, chosen: stri
     return [{
       fields: [
         { label: "Number of copies", short: "n", value: show(0), active: false, typed: typed(0), index: 0, unit: "" },
-        { label: "Degrees to spread them over (360: all the way round)", short: "°", value: show(1), active: false, typed: typed(1), index: 1, unit: "°" },
+        { label: "Degrees to spread them over (360: all the way round)", short: "°", value: show(1, "°"), active: false, typed: typed(1), index: 1, unit: "°" },
       ],
       unit: "", at: add(g.centre, scale(right, L * 1.35)),
-    }, ...(piv && k >= 0 ? [{ fields: [{ label: `The pivot point along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: roundedText(v[3 + k]!), active: false, typed: false, index: 3 + k }], unit: "mm", at: piv.points.at(-1)!, from: g.centre }] : [])];
+    }, ...(piv && k >= 0 ? [{ fields: [{ label: `The pivot point along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: mmText(v[3 + k]!), active: false, typed: false, index: 3 + k }], unit: "mm", at: piv.points.at(-1)!, from: g.centre }] : [])];
   }
   // only the arrow that was taken last shows its number, as only the chosen ring of a turn does (`in_236`): the stub past the last copy its count, the other arrow the distance between copies
   if (!chosen) return [];
@@ -173,7 +184,7 @@ export function repeatEntries(op: Op, g: Gizmo | null, cam: Camera, chosen: stri
   const distArrow = g.handles.find((h) => h.id === `lin:${chosen.slice(4, 5)}`);
   return [
     ...(countArrow ? [{ fields: [{ label: `Copies along ${X}`, short: "Copies" /* (in words: it read "X×", and the distance "Δ", `in_2689`, `multi-line-repeat-bar-fields-scattered`) */, value: show(2 * i), active: false, typed: typed(2 * i), index: 2 * i, unit: "" }], unit: "", at: countArrow.points.at(-1)!, from: g.centre }] : []),
-    ...(distArrow ? [{ fields: [{ label: `Distance between copies along ${X}`, short: "Apart", value: show(2 * i + 1), active: false, typed: typed(2 * i + 1), index: 2 * i + 1 }], unit: "mm", at: distArrow.points.at(-1)!, from: g.centre }] : []),
+    ...(distArrow ? [{ fields: [{ label: `Distance between copies along ${X}`, short: "Apart", value: show(2 * i + 1, "mm"), active: false, typed: typed(2 * i + 1), index: 2 * i + 1 }], unit: "mm", at: distArrow.points.at(-1)!, from: g.centre }] : []),
   ];
 }
 
@@ -187,7 +198,7 @@ export function mirrorEntries(op: Op, g: Gizmo | null): Entry[] {
   if (!g || op.kind !== "mirror" || !op.mirrorAt) return [];
   const k = op.mirrorAxis ?? 0;
   const arrow = g.handles.find((h) => h.id === `mir:${"xyz"[k]}`);
-  return arrow ? [{ fields: [{ label: `Mirror plane along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: roundedText(op.mirrorAt[k]!), active: true, typed: false, index: k, unit: "mm" }], unit: "mm", at: arrow.points.at(-1)!, from: g.centre }] : [];
+  return arrow ? [{ fields: [{ label: `Mirror plane along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: mmText(op.mirrorAt[k]!), active: true, typed: false, index: k, unit: "mm" }], unit: "mm", at: arrow.points.at(-1)!, from: g.centre }] : [];
 }
 /**
  * The number bubble of a revolve's arrow that is taken (`in_531`): at the tip of a position arrow (`piv:`) the orb's place along that axis (its distance from the origin along that arrow's axis, which is the world coordinate when the orb is not turned; typed to put it: field 10 + the axis), at the tip of a
@@ -200,11 +211,11 @@ export function revolveEntries(op: Op, g: Gizmo | null, chosen: string | null, r
   if (/^piv:[xyz]$/.test(chosen)) {
     const k = "xyz".indexOf(chosen[4]!);
     const along = dot(ref ? sub(g.centre, ref) : g.centre, (op.frame ?? [[1, 0, 0], [0, 1, 0], [0, 0, 1]] as const)[k]!); // (measured along the arrow as it stands: the orb's own axis when it is turned, `in_532`)
-    return [{ fields: [{ label: `The orb's place along its ${"XYZ"[k]}`, short: "XYZ"[k]!, value: roundedText(along), active: false, typed: false, index: 10 + k, unit: "mm" }], unit: "mm", at: h.points.at(-1)!, from: g.centre }];
+    return [{ fields: [{ label: `The orb's place along its ${"XYZ"[k]}`, short: "XYZ"[k]!, value: mmText(along), active: false, typed: false, index: 10 + k, unit: "mm" }], unit: "mm", at: h.points.at(-1)!, from: g.centre }];
   }
   if (/^rev:adv:[xyz]$/.test(chosen)) {
     const typed = (op.advTyped ?? "") !== "";
-    return [{ fields: [{ label: `Spiral: how far it advances in a turn, along ${"XYZ"["xyz".indexOf(chosen[8]!)]}`, short: "↔", value: typed ? op.advTyped! : roundedText(advanceOf(op)), active: false, typed, index: 1, unit: "mm" }], unit: "mm", at: h.points.at(-1)!, from: h.points[0]! }];
+    return [{ fields: [{ label: `Spiral: how far it advances in a turn, along ${"XYZ"["xyz".indexOf(chosen[8]!)]}`, short: "↔", value: typed ? op.advTyped! : mmText(advanceOf(op)), active: false, typed, index: 1, unit: "mm" }], unit: "mm", at: h.points.at(-1)!, from: h.points[0]! }];
   }
   return [];
 }
@@ -213,7 +224,7 @@ export function loftEntries(scene: Scene, op: Op): Entry[] {
   if (op.kind !== "loft") return [];
   const starts = loftNumbers(scene, op).map((x): Entry => ({ fields: [{ label: `Where sketch ${x.sketch} starts (corner 1 to ${x.sides})`, short: `${x.sketch}`, value: String(x.value), active: false, typed: false, index: x.index }], unit: "", at: x.at }));
   // and the distance from each sketch to the next, to type (`in_535`)
-  const gaps = loftGapNumbers(scene, op).map((x): Entry => { const typed = (op.loftGaps?.[x.sketch - 1] ?? "") !== ""; return { fields: [{ label: `Distance from sketch ${x.sketch} to sketch ${x.sketch + 1}, ${op.loftStraight ? "along the straight line between their middles" : "along the normal of the first one's plane"}`, short: "↔", value: typed ? op.loftGaps![x.sketch - 1]! : roundedText(x.distance), active: false, typed, index: x.index, unit: "mm" }], unit: "mm", at: x.at }; });
+  const gaps = loftGapNumbers(scene, op).map((x): Entry => { const typed = (op.loftGaps?.[x.sketch - 1] ?? "") !== ""; return { fields: [{ label: `Distance from sketch ${x.sketch} to sketch ${x.sketch + 1}, ${op.loftStraight ? "along the straight line between their middles" : "along the normal of the first one's plane"}`, short: "↔", value: typed ? op.loftGaps![x.sketch - 1]! : mmText(x.distance), active: false, typed, index: x.index, unit: "mm" }], unit: "mm", at: x.at }; });
   return [...starts, ...gaps];
 }
 /** The numbers of a scale along axes (`in_390`): one bubble at the tip of each axis arrow with the factor along it, to type. */
@@ -236,17 +247,17 @@ export function moverPlaceEntries(g: Gizmo | null, frame: readonly [Vec3, Vec3, 
     if (k < 0) return [];
     const handle = g.handles.find((x) => x.id === h);
     if (!handle) return [];
-    if (h!.startsWith("piv:")) return [{ fields: [{ label: `Mover's position along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: roundedText(place(k)), active: false, typed: false, index: k, unit: "mm" }], unit: "mm", at: handle.points.at(-1)!, from: g.centre }];
+    if (h!.startsWith("piv:")) return [{ fields: [{ label: `Mover's position along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: mmText(place(k)), active: false, typed: false, index: k, unit: "mm" }], unit: "mm", at: handle.points.at(-1)!, from: g.centre }];
     const head = handle.points[Math.floor(handle.points.length / 8)]!;
-    return [{ fields: [{ label: `Mover's turn about ${"XYZ"[k]}`, short: "↻", value: roundedText(turned[k]!), active: false, typed: false, index: 3 + k, unit: "°" }], unit: "°", at: add(g.centre, scale(sub(head, g.centre), 1.25)), from: g.centre }];
+    return [{ fields: [{ label: `Mover's turn about ${"XYZ"[k]}`, short: "↻", value: degText(turned[k]!), active: false, typed: false, index: 3 + k, unit: "°" }], unit: "°", at: add(g.centre, scale(sub(head, g.centre), 1.25)), from: g.centre }];
   }
   // each of the three bubbles has the mover's position along its axis and, beside it, the turn of its axes about that axis (`in_434`)
   return ([0, 1, 2] as const).flatMap((k) => {
     if (!held.includes(k)) return []; // (only the axes chosen show their numbers, `in_1181`: nothing chosen, nothing shown)
     const arrow = g.handles.find((h) => h.id === `piv:${"xyz"[k]}`);
     return arrow ? [{ opacity: show.opacity, fields: [
-      { label: `Mover's position along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: roundedText(place(k)), active: false, typed: false, index: k, unit: "mm" },
-      { label: `Mover's turn about ${"XYZ"[k]}`, short: "↻", value: roundedText(turned[k]!), active: false, typed: false, index: 3 + k, unit: "°" },
+      { label: `Mover's position along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: mmText(place(k)), active: false, typed: false, index: k, unit: "mm" },
+      { label: `Mover's turn about ${"XYZ"[k]}`, short: "↻", value: degText(turned[k]!), active: false, typed: false, index: 3 + k, unit: "°" },
     ], unit: "mm", at: arrow.points.at(-1)!, from: g.centre }] : [];
   });
 }
@@ -268,7 +279,7 @@ export function moveEntries(op: Op, g: Gizmo | null, offset: Vec3, held: readonl
     return ([0, 1, 2] as const).flatMap((k) => {
       if (!held.includes(k)) return [];
       const arrow = g.handles.find((h) => h.id === `move:${"xyz"[k]}`);
-      return arrow ? [{ fields: [{ label: `Move along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: roundedText(offset[k]!), active: false, typed: false, index: k }], unit: "mm", at: arrow.points.at(-1)!, from: g.centre }] : [];
+      return arrow ? [{ fields: [{ label: `Move along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: mmText(offset[k]!), active: false, typed: false, index: k }], unit: "mm", at: arrow.points.at(-1)!, from: g.centre }] : [];
     });
   }
   const i = op.axis;
@@ -276,10 +287,10 @@ export function moveEntries(op: Op, g: Gizmo | null, offset: Vec3, held: readonl
   if (!arrow) return [];
   const typed = op.typed !== "";
   // every arrow that is chosen has its number, always (`in_2020`): the one being set can be typed into, the others say where the body has gone along them
-  const others: Entry[] = held.filter((k) => k !== i).flatMap((k) => { const a = g.handles.find((h) => h.id === `move:${"xyz"[k]}`); return a ? [{ fields: [{ label: `Move along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: roundedText(offset[k]!), active: false, typed: false, index: k }], unit: "mm", at: a.points.at(-1)!, from: g.centre }] : []; });
+  const others: Entry[] = held.filter((k) => k !== i).flatMap((k) => { const a = g.handles.find((h) => h.id === `move:${"xyz"[k]}`); return a ? [{ fields: [{ label: `Move along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: mmText(offset[k]!), active: false, typed: false, index: k }], unit: "mm", at: a.points.at(-1)!, from: g.centre }] : []; });
   if (held.length && !held.includes(i as 0 | 1 | 2)) return others;
   return [...others, {
-    fields: [{ label: `Move along ${"XYZ"[i]}`, short: "XYZ"[i]!, value: typed ? op.typed : roundedText(offset[i]! + (valueOf(op) ?? 0)), active: true, typed, index: i }],
+    fields: [{ label: `Move along ${"XYZ"[i]}`, short: "XYZ"[i]!, value: typed ? op.typed : mmText(offset[i]! + (valueOf(op) ?? 0)), active: true, typed, index: i }],
     unit: "mm", at: arrow.points.at(-1)!, from: g.centre,
   }];
 }
@@ -310,7 +321,7 @@ const boreNow = (g: { typed: string[]; internal: boolean }, shown: number[] | nu
  */
 export function stationEntries(op: Op, g: Gizmo | null): Entry[] {
   if (g && op.kind === "edge" && op.twoDist && op.round?.vary && g.handles.some((x) => x.id === "edge:d0")) { // two distances: a bubble at the tip of each face's arrow (`in_2134`)
-    const v = valueOf(op), first = op.typed !== "" ? op.typed.replace(/^-/, "") : v !== null && v !== 0 ? roundedText(Math.abs(v)) : "0";
+    const v = valueOf(op), first = op.typed !== "" ? op.typed.replace(/^-/, "") : v !== null && v !== 0 ? mmText(Math.abs(v)) : "0";
     const second = (op.endTyped ?? "") !== "" ? op.endTyped! : first, on = op.varField ?? 0;
     return (["edge:d0", "edge:d1"] as const).map((id, i) => {
       const h = g.handles.find((x) => x.id === id)!, typed = i === 0 ? op.typed !== "" : (op.endTyped ?? "") !== "";
@@ -326,10 +337,10 @@ export function stationEntries(op: Op, g: Gizmo | null): Entry[] {
     const h = g.handles.find((x) => x.id === id);
     if (!h) return;
     const typed = typedText !== "";
-    out.push({ ...(id === "edge:0" ? { swap: swapKind } : {}), fields: [{ label, short: "", value: typed ? typedText : roundedText(sz[i]!.size), active: on === index, typed, index, unit: "mm" }], unit: "mm", at: h.points[1]!, from: h.points[0]! });
+    out.push({ ...(id === "edge:0" ? { swap: swapKind } : {}), fields: [{ label, short: "", value: typed ? typedText : mmText(sz[i]!.size), active: on === index, typed, index, unit: "mm" }], unit: "mm", at: h.points[1]!, from: h.points[0]! });
   };
   const swapKind = edgeIsChamfer(op) ? "chamfer" as const : "fillet" as const;
-  one("edge:0", "Size at the start of the edge", 0, 0, op.typed !== "" ? op.typed.replace(/^-/, "") : v !== null ? roundedText(Math.abs(v)) : "");
+  one("edge:0", "Size at the start of the edge", 0, 0, op.typed !== "" ? op.typed.replace(/^-/, "") : v !== null ? mmText(Math.abs(v)) : "");
   for (let i = 0; i < n - 1; i++) one(`edge:cut:${i}`, `Size at ${Math.round(((i + 1) / n) * 1000) / 10}% of the edge`, 2 + i, i + 1, op.stops?.[i] ?? "");
   one("edge:end", "Size at the end of the edge", 1, n, op.endTyped ?? "");
   return out;

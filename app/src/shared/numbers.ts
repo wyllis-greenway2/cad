@@ -39,5 +39,28 @@ export function appendTyped(cur: string, key: string): string | null {
 }
 /** The text of a number box as it may stand while being typed or pasted (digits, a point or comma, `+ - * /` and brackets): anything else is refused. */
 export const typingText = (s: string): boolean => /^[0-9.,+\-*/() ]*$/.test(s);
-/** A number as shown to the person: rounded to two places, no trailing zeros. */
+/** A number as shown to the person: rounded to two places, no trailing zeros. For a number that is neither a length nor an angle (a scale, a ratio, a count): those do not follow the Decimals choice. */
 export const roundedText = (v: number): string => String(Math.round(v * 100) / 100);
+
+/**
+ * The Decimals choice of the settings page (`dec_feature_tolerances_decimals`, `in_2704`): how many decimal places a length or an angle is shown with. `null` is "Standard", what the app showed before the choice
+ * existed: up to 2 places in millimetres, 4 in inches, 2 for an angle. Trailing zeros are never written. It changes what is read on the screen and nothing the model keeps.
+ */
+export const decimals: { places: number | null } = { places: null };
+/** The choices offered, in the order shown; the most is 4 because the app's measurements are cleaned of arithmetic noise at 4 places before they are shown (`tape.ts`, `measure.ts`). */
+export const DECIMAL_CHOICES: readonly (number | null)[] = [null, 0, 1, 2, 3, 4];
+/** What is kept in the browser for the choice, and read back; anything else kept there is Standard. */
+export const decimalsToText = (p: number | null): string => (p === null ? "standard" : String(p));
+export const decimalsFromText = (t: string | null): number | null => { const n = t === null || t === "" ? NaN : Number(t); return DECIMAL_CHOICES.includes(n) ? n : null; };
+const toPlaces = (v: number, places: number): string => { const k = 10 ** places; return String(Math.round(v * k) / k + 0); }; // (+ 0: a small negative that rounds to nothing is 0, not -0)
+/** A number at the places chosen, `usual` places while the choice is Standard. Shown only: use `boxText` for text that is read back. */
+export const placesText = (v: number, usual: number): string => toPlaces(v, decimals.places ?? usual);
+/**
+ * A number as the text of a box that is read back when the person presses Enter or changes another box: never coarser than the usual places, however few are chosen for showing. A box that opened at "13" for
+ * 12.5 would make the size 13 by an Enter alone; so the Decimals choice may add places to a box and never takes them away.
+ */
+export const boxText = (v: number, usual: number): string => toPlaces(v, Math.max(decimals.places ?? usual, usual));
+/** An angle in degrees as shown: two places unless the Decimals choice says otherwise. */
+export const angleText = (deg: number): string => placesText(deg, 2);
+/** An angle in degrees as the text of a box that is read back (see `boxText`). */
+export const angleBoxText = (deg: number): string => boxText(deg, 2);

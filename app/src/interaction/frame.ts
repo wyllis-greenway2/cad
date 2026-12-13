@@ -12,6 +12,7 @@ import type { Gizmo } from "./gizmo.ts";
 import { panelOf, sketchLabel, regionSketches, stepLabel } from "./panels.ts";
 import { patternCentre, liveRepeat } from "./pattern.ts";
 import type { Panel } from "./panels.ts";
+import { stepOfSelection } from "./facestep.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import { lookup, usesFigures } from "../operation/scene.ts";
@@ -502,6 +503,13 @@ const isSectionPlane = (sc: Scene, r: Ref | undefined | null): boolean => { cons
 /** The row of the step that is chosen, lit (`in_2007`). */
 function litStep<P extends { rows: { id: string; active: boolean; flash?: boolean; body?: string }[] } | null>(p: P, id: string | null, flash: readonly string[] = []): P { const fl = (r: { id: string; body?: string }) => flash.includes(r.id) || (!!r.body && flash.includes(r.body)); /* (a body in its step's row flashes there, `in_2029`) */ return p && (id || flash.length) ? { ...p, rows: p.rows.map((r) => (r.id === id || fl(r) ? { ...r, ...(r.id === id ? { active: true } : {}), ...(fl(r) ? { flash: true } : {}) } : r)) } : p; }
 /**
+ * The row of the step that made the one face or edge selected, marked (`dec_feature_face_to_step`, `in_2703`). Only marked: it is not the chosen step (`stepSel`), so Delete still acts on what is selected in the
+ * view, as the entry says until the owner decides otherwise. Rows of steps to come (faded) and of steps that failed are not marked.
+ */
+function madeStep<P extends { kind: string; rows: { id: string; made?: boolean; future?: boolean }[] } | null>(p: P, id: string | null): P { return p && id && p.kind === "history" ? { ...p, rows: p.rows.map((r) => (r.id === id && !r.future ? { ...r, made: true } : r)) } : p; }
+/** The step that made the one face or edge selected, while nothing else is going on (no tool, no operation, no drag): what the History list marks and the bottom line offers to edit. */
+const madeNow = (s: AppState): ReturnType<typeof stepOfSelection> => (s.tool || s.op || s.drag || s.repeat || s.picking || s.awaiting ? null : stepOfSelection(sceneOf(s.session), selectionOf(s.session)));
+/**
  * A sketch is selected (what is selected is drawn, and all of one sketch) and nothing else is going on: the bottom line says which sketch it is and what it is on, and offers to go on drawing in it (`in_2143`): the
  * button is the pencil of the sketch's row (`panelRow`, `sk:<id>`, edit), so the view turns square to its plane and what is drawn belongs to it.
  */
@@ -536,6 +544,14 @@ function continueNote(s: AppState, touch = false): Notice | null {
     const type = touch ? ", or tap the arrow to type a number," : " or type a number";
     const solid = !figures ? "" : inSketch > sel.length ? `. ${sel.length} of its ${inSketch} figures ${sel.length === 1 ? "is" : "are"} selected: pull the arrow${type} to make a solid of ${sel.length === 1 ? "it" : "them"}, or ${touch ? "tap" : "click"} inside the one you want first` : `. Pull its arrow${type} to make a solid`;
     return { kind: "status", text: `${sketchLabel(chosen.id, sc)}, on ${planeWords(chosen.plane)}${open}${solid}`, action: { label: "Edit sketch", title: "Draw in this sketch: the view turns square to its plane, and what is drawn belongs to it", intent: { type: "panelRow", id: `sk:${chosen.id}`, act: "edit" } } };
+  }
+  // one face or edge of a body is selected and the History list is not open (`dec_feature_face_to_step`, `in_2703`): the bottom line names the step that made it and offers to edit that step. An offer: nothing
+  // is opened until the button is pressed. With the list open the step's row is marked there and has its own pencil, so the line is left empty.
+  const made = s.panel !== "history" && !s.stepEdit && !s.sketchOn ? madeNow(s) : null;
+  const madeSt = made ? sc.steps.find((x) => x.id === made.step) : undefined;
+  if (made && madeSt) {
+    const what = sc.parts[sel[0]!]?.kind === "line" ? "edge" : "face", name = sc.names?.[madeSt.id] ?? stepLabel(madeSt);
+    return { kind: "status", text: made.by === "part" ? `This ${what} was made by the step ${name}` : `This ${what} is on a body made by the step ${name}`, action: { label: "Edit the step that made this", title: "Open that step in History to change it", intent: { type: "stepEdit", id: madeSt.id, list: true } } };
   }
   // the pointer over a sketch of the drawing with nothing chosen: its name, and that a click chooses it (`in_2151`)
   const over = s.session.hover ? sc.parts[s.session.hover] : undefined;
@@ -716,7 +732,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     box: s.box ? { ...s.box, touching: crossing(s.box) } : null,
     avoid: busy || !annotationsPresent ? { segs: [], pts: [] } : avoidOf(sc),
     hint: s.tool?.hints?.length && s.tool.cursor ? { kinds: s.tool.hints.map((h) => h.kind), at: s.tool.cursor } : s.dragHint?.hints.some((h) => settings.sketch.autoConstraints[h.kind]) ? { kinds: s.dragHint.hints.filter((h) => settings.sketch.autoConstraints[h.kind]).map((h) => h.kind), at: s.dragHint.at } : null, // (a drag's snaps are the amber offers on the parts, above; the mark by the pointer is only for a line that is not there yet, and for the kinds set in Settings to make their constraints themselves, `dec_auto_constraint_toggles`)
-    panel: litStep(panelOf(s.panel, sceneOf(s.session), sel, { ...panelErrors(s) /* (in plain words whatever else is marked, `in_2689`, `change-broken-step-gives-no-reason-and-no-repair`: with no round left out the rows had the kernel's own words) */, ...Object.fromEntries(Object.entries(s.session.outcome.skipped ?? {}).map(([k, why]) => [k, `left out, the model goes on without it: ${why}. Select its edge and make it again, or delete this row`])) } /* (a round a pull left with no edge to be made on, `in_2050`) */, s.showSketch, s.session.history, s.stepEdit, s.sketchOn ? s.session.sketchNow?.id ?? null : null), s.stepSel, s.rowFlash?.ids),
+    panel: madeStep(litStep(panelOf(s.panel, sceneOf(s.session), sel, { ...panelErrors(s) /* (in plain words whatever else is marked, `in_2689`, `change-broken-step-gives-no-reason-and-no-repair`: with no round left out the rows had the kernel's own words) */, ...Object.fromEntries(Object.entries(s.session.outcome.skipped ?? {}).map(([k, why]) => [k, `left out, the model goes on without it: ${why}. Select its edge and make it again, or delete this row`])) } /* (a round a pull left with no edge to be made on, `in_2050`) */, s.showSketch, s.session.history, s.stepEdit, s.sketchOn ? s.session.sketchNow?.id ?? null : null), s.stepSel, s.rowFlash?.ids), s.panel === "history" && !s.stepSel ? madeNow(s)?.step ?? null : null),
     annotations: busy ? [...withFlashed([], sc, flash?.t === 0 && (gpu?.blocked?.length || (s.op && previewHeld.length)) ? flash : null), ...(recentOne.length ? offerAnnotations(sc, [], recentOne, null, recentAlpha) : []), ...(locks.length ? offerAnnotations(sc, [], locks, null) : [])] : withDimArrows([...withFlashed(shownConstraints(s, sc, sel), sc, flash), ...(s.tape ? tapeAnnotations(sc, sel) : []), ...(offerSpot && offeredShown.length ? offerAnnotations(sc, sel, offeredShown, offerSpot) : []), ...(locks.length ? offerAnnotations(sc, [], locks, null) : []), ...(recentOne.length ? offerAnnotations(sc, [], recentOne, null, recentAlpha) : []), ...(heldOne.length ? offerAnnotations(sc, [], heldOne, null) : [])], (a) => a.open || a.id === s.hoverMark || !!a.always /* (the detailed display: every locked dimension of the open sketch has its line and its witness lines, `dec_detailed_display`) */ || !!s.bubbleShift[a.id] /* (a bubble taken away from its line keeps its dimension line, `constraints-12`) */ || (touch && a.relationId === null) /* (a finger: the measurement of what is selected shows its arrow as it stands, for it has nothing to tap open; a locked number shows it once tapped) */, nearTolMm(s.cam) / settings.sketch.snapPx, basis(s.cam).forward, (id) => { const by = s.bubbleShift[id]; if (!by) return null; const { right, up } = basis(s.cam), k = nearTolMm(s.cam) / settings.sketch.snapPx; return [(right[0] * by[0] - up[0] * by[1]) * k, (right[1] * by[0] - up[1] * by[1]) * k, (right[2] * by[0] - up[2] * by[1]) * k]; }),
     flash,
     refusal: flash && (s.flash?.victims.length || s.flash?.soften?.length) ? { text: "", /* (no words: the constraint flashes red, beside it is the button, `in_1199`) */ beside: s.flash.victims[0] ?? s.flash.soften![0]!, button: `${(s.flash.victims.length + (s.flash.soften?.length ?? 0)) === 1 ? "Delete constraint" : "Delete constraints"}${s.flash.retry ? " to proceed" : ""}`, ...(s.flash.together ? { second: "Move the mated bodies with it" } : {}) } : null, // (`inv_constraint_uniformity`: a constraint that is violated always flashes and always offers to be deleted: with the change that was refused to go on with, or alone when the change stays)
