@@ -10,6 +10,7 @@ import { EMPTY_BLOCK, SHEET_SIZES, gridOf, borderBox, arrange, defaultSheet, can
 import { fieldKey, addCell, addRow, anchored, cloneGrid, defaultGrid, findCell, removeCell, removeRow, setCell } from "../operation/titlegrid.ts";
 import type { BlockGrid } from "../operation/titlegrid.ts";
 import type { Dialog } from "./transfer.ts";
+import { BACKUP_CHOICE, BACKUP_NOTE } from "./transfer.ts";
 import type { Op } from "../operation/sheetops.ts";
 import { opsOfSheet } from "../operation/sheetops.ts";
 import { pdfOf } from "../operation/sheetpdf.ts";
@@ -207,7 +208,7 @@ export const refit = (d: Drawing, lines: Record<string, ViewPieces>): Drawing =>
 
 // ---- the questions (the same dialog as the file dialogs, `ui/dialog.ts`) ----
 /** The question of Export while a drawing is open (`in_2717`): only what a drawing can be made into (the model's own formats are for the model: `dec_contexts`). */
-export function drawingExportDialog(scene: Scene, d: Drawing | null, v: Record<string, string | number | boolean>): Dialog {
+export function drawingExportDialog(scene: Scene, d: Drawing | null, v: Record<string, string | number | boolean>, can: { backup?: boolean } = {}): Dialog {
   const none = d && d.views.length ? undefined : "there are no views on the sheet to export";
   const format = String(v.format ?? "pdf");
   const fields: Dialog["fields"] = [
@@ -216,8 +217,10 @@ export function drawingExportDialog(scene: Scene, d: Drawing | null, v: Record<s
       { value: "svg", label: "SVG: a picture in millimetres (a browser, Inkscape, Illustrator)", ...(none ? { disabled: none } : {}) },
       { value: "dxf", label: "DXF: the lines for CAD and CNC programs, in millimetres", ...(none ? { disabled: none } : {}) },
       { value: "project", label: "Project (.cad.json): the model and its drawings, to open again" },
+      BACKUP_CHOICE(can.backup),
     ] },
   ];
+  if (format === "backup") return { title: "Export", ok: "Export", fields: [...fields, BACKUP_NOTE] };
   if (format === "pdf" && drawingsOf(scene).length > 1) fields.push({ id: "what", label: "Sheets", type: "choice", value: String(v.what ?? "open"), choices: [{ value: "open", label: "The open drawing" }, { value: "all", label: `All ${drawingsOf(scene).length} drawings, one page each` }] });
   return { title: "Export", ok: "Export", fields };
 }

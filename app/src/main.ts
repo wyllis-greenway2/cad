@@ -341,7 +341,7 @@ function menuPick(id: string): void {
   else if (id === "export") void exportDialogFlow();
   else if (id === "import" || id === "projects") void projectsList(); // (Open: the projects kept here, and a way to browse files, `in_2728`)
   else if (id === "browse") void importDialogFlow();
-  else if (id === "backupall") void runBackup(true).then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} saved to a file`); });
+  else if (id === "backupall") void exportDialogFlow("backup"); // (the Back up all projects key: the Save window, at its format for it, `in_2748`)
   else if (id === "drawings") { if (dctx.open) drawingLeave(); else void drawingEnter(); } // (the row is Drawings in the model and 3D modeling in a drawing: a context each, `dec_drawings`)
   else if (id === "projectnew") projectNew();
   else if (id === "projectrename") void projectRename();
@@ -626,11 +626,15 @@ const viewPicker = createViewPicker(document.body);
 const exportBox = createDialog(document.body, "right"); // (Export stands on the right, where the ⋯ list comes from, as the gear box stands on the left, `in_2252`)
 const say = (message: string) => { state = { ...state, session: { ...state.session, message } }; dirty = true; };
 /** Export (`dec_export_stl`, `dec_export_formats`, `dec_export_flat`, `dec_import_export_menu`): a dialog asks the format and its options (the last choices are remembered), then the file is made (the kernel on its own thread for a mesh or an exact solid) and offered as a download; the result line says what was made. */
-async function exportDialogFlow() {
+/** Every project kept here as one file, said when done. */
+const backupAllFlow = (): void => { void runBackup(true).then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} saved to a file`); }); };
+async function exportDialogFlow(first?: "backup") {
+  const canBackup = (await projects.list()).length > 0; // (the format "All projects" is offered when one is kept)
   if (dctx.open) { // (in a drawing Export offers what a drawing is made into, and not the model's formats: `dec_contexts`, `in_2717`)
     const d = dnow();
-    const a = await exportBox.open((v) => drawingExportDialog(dscene(), d, v), { format: d?.views.length ? "pdf" : "project" } as unknown as Values);
+    const a = await exportBox.open((v) => drawingExportDialog(dscene(), d, v, { backup: canBackup }), { format: first === "backup" && canBackup ? "backup" : d?.views.length ? "pdf" : "project" } as unknown as Values);
     if (!a) return;
+    if (a.format === "backup") return backupAllFlow();
     if (a.format === "project") { const name = `${suggestedName(state.session, { ...EXPORT_DEFAULTS, format: "project" }, projectFileName()) || FILE_NAME.replace(/\.cad\.json$/, "")}.cad.json`; webFiles.save(name, projectText()); autosave.saved(); return say(`saved ${name}: the model and its drawings`); }
     if (!d) return say("there is no drawing to export");
     say("making the file…");
@@ -641,17 +645,18 @@ async function exportDialogFlow() {
   }
   let saved = EXPORT_DEFAULTS;
   try { saved = { ...EXPORT_DEFAULTS, ...JSON.parse(webStore.get(EXPORT_KEY) ?? "{}") }; } catch { /* not kept, or not readable: the usual */ }
-  saved = { ...saved, units: units.system, format: "project" }; // (the units start from the number system of the settings page; a different choice here is for this file only, `in_677`; the first format is the project: what is saved most, `in_1083`)
+  saved = { ...saved, units: units.system, format: first === "backup" && canBackup ? "backup" : "project" }; // (the units start from the number system of the settings page; a different choice here is for this file only, `in_677`; the first format is the project: what is saved most, `in_1083`)
   // (the file name is not an answer until it is typed: the dialog offers its own, the project's name or the one selected body's, and the name it offered last is taken out of the answers before each drawing, so the offer follows
   // the format and what is exported and the box shows it, `in_2689`, `f360-export-names`, `onshape-step-product-names-internal-ids`)
   let offered: string | null = null;
   const answers = await exportBox.open((v) => {
     if (offered !== null && v.name === offered) delete v.name;
-    const d = exportDialog(state.session, v as unknown as ExportOptions, projectFileName());
+    const d = exportDialog(state.session, v as unknown as ExportOptions, projectFileName(), { backup: canBackup });
     offered = "name" in v ? null : String(d.fields.find((f) => f.id === "name")?.value ?? "");
     return d;
   }, (({ name: _name, ...rest }) => rest)(fitExport(state.session, { ...saved, name: "" })) as unknown as Values);
   if (!answers) return;
+  if ((answers as unknown as ExportOptions).format === "backup") return backupAllFlow();
   const o = fitExport(state.session, { ...(answers as unknown as ExportOptions), ...(offered !== null && answers.name === offered ? { name: "" } : {}) }); // (the offer left as it was: no name typed, the file gets the offer for what is exported)
   if (o.format === "project") { const name = `${o.name ? o.name.replace(/\.cad$/i, "") : suggestedName(state.session, o, projectFileName()) || FILE_NAME.replace(/\.cad\.json$/, "")}.cad.json`; webFiles.save(name, projectText()); autosave.saved(); say(`saved ${name}${state.op || state.tool?.points.length ? " (what is open now, not yet made, is not in it: press Enter or Esc first)" : ""}`); return; } // (always .cad.json, the name the README and Open know, `files-11`; the copy kept for a crash is let go, `files-02`)
   webStore.set(EXPORT_KEY, JSON.stringify({ format: o.format, quality: o.quality, what: "all", perBody: o.perBody, joined: o.joined, schema: o.schema, iges: o.iges, name: "" }));
@@ -1442,7 +1447,7 @@ async function projectsList(mode: "open" | "delete" = "open") {
   const ago = (t: number) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "just now" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
   const others = list.filter((m) => m.id !== projects.id).length;
   const top = mode === "delete" ? [{ id: "projects", label: "‹ Back (a project chosen here is deleted, after a question)", enabled: true, why: null }] : [
-    ...openRows({ backup: list.length > 0 }),
+    ...openRows(),
     ...projectRows(projects.name, others),
   ];
   menu.again([], [...top, ...(list.length ? list.map((m) => ({ id: `${mode === "delete" ? "projectdel" : "project"}:${m.id}`, label: `${m.id === projects.id ? "● " : ""}${m.name} · ${m.steps} steps · ${ago(m.changedAt)}${m.pending ? " · not on the server" : ""}`, enabled: m.id !== projects.id, why: "this is the project open now" })) : [{ id: "projects", label: "No projects kept yet", enabled: false, why: "a project is kept here from its first step" }])]);

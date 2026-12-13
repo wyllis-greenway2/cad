@@ -8368,3 +8368,10 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **The ring's Sheet and Pages submenus are gone** (`sheetRing` and its values deleted, `drawingtools.ts`): two bubbles instead, **Pages** (`insertfile`, the existing file-and-plus icon) and **Sheet** (`paint`, a new roller icon in `ui/icons.ts`, the only new icon, as asked); `ringChoice` kinds `pages` and `sheet` open the Drawings window at its list or at the open sheet (`dctx.level`, `main.ts`). The kinds `set`, `grid` and `page` and the page-stepping functions went too.
 - **The corner icon** on a sheet is the file with a plus (`controls.listLook`, `ui/controls.ts`; set each frame in `main.ts`).
 - **Test brought up to date, not run:** `KEY_LEFT_OUT` (`preferences.ts`) now names the two ring items `drawing:pages` and `drawing:sheet` as items (they were rings). Page check wanted: the two bubbles open the window at the right layer, also when it was closed with its cross, and the corner icon's change on entering and leaving a sheet.
+
+## Handoff 2269
+
+`in_2749`, `in_2750` ("yes do that"), on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` (clean) and `check_docs`; no test, no page check.**
+- **Back up all projects (zip) is a format of the Save… window** (`ExportKind` `"backup"`, `BACKUP_CHOICE`, `BACKUP_NOTE`, `interaction/transfer.ts`; also in `drawingExportDialog`): choosing it and pressing Export runs the same backup as before (`backupAllFlow`, `main.ts`). The row is gone from the Open list (`openRows` has only Browse files…); its key action still exists and opens the Save window at that format (`exportDialogFlow("backup")`).
+- **Test brought up to date, not run:** `app/test/preferences.test.ts` (the Open list has one row; the Keyboard label is checked by its text).
+- Page check wanted: the Save window with the new format (also from a sheet), the format dimmed with no project kept, and the key.

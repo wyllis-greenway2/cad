@@ -10900,3 +10900,15 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Okay lets get rid of all our page stuff on the full width bar, and instead we will just use the history menu thing instead, however in this context it isn't really a history menu, I think instead it should have a page icon with a plus, do indicate it is about making more pages. Also in the circle menu I think the pages icon needs to just be the same page sheet icon. I think the sheet icon should be replaced with a paint icon to indicate style. Also the add page icon should be a page too. Actually nevermind, I think clicking the page or sheet in the circle menu should just open the history menu to the applicable part. So there should just be page or sheet options which are a page with plus icon or a paint icon, if you hit the page it opens to root pages area of the history menu, if you click the paint then it opens to the specific sheet in the history menu.
 
 (on `claude/exciting-ptolemy-work`; replaces the nested Sheet and Pages rings of `in_2745`)
+
+## in_2749 — 2026-12-13 — directive
+
+> okay side problem, why is there save all zip in the open section of the ... menu? Surely that should be in the save section?
+
+(on `claude/exciting-ptolemy-work`; the AI answered that it came with the merge of the other branch, `in_2737`, and proposed it as a format of the Save window)
+
+## in_2750 — 2026-12-13 — approval
+
+> yes do that
+
+(answers the AI's question after `in_2749`: make "All projects (zip)" a format of the Save… window and take the row out of Open)

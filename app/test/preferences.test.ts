@@ -275,9 +275,9 @@ test("[in_2705][in_2728] the Keyboard list calls the File actions what the ⋯ l
   assert.ok(label("projects").startsWith(row(appRows(), "import")), "the row Open…");
   assert.equal(KEY_ACTIONS.find((a) => a.id === "projects")!.run, "import");
   assert.equal(label("drawings"), `${row(appRows(), "drawings")} / ${row(appRows("", { drawing: true }), "drawings")}`);
-  assert.ok(row(openRows(), "backupall").startsWith(label("backupAll")));
+  assert.equal(label("backupAll"), "Back up all projects"); // (a format of the Save window now, `in_2748`; its key opens that window at it)
   for (const a of KEY_ACTIONS) assert.ok(!/^(Import|Export|Projects)$/.test(a.label), `${a.id}: a word the ⋯ list no longer has`);
-  assert.deepEqual(openRows({ backup: false }).map((r) => [r.id, r.enabled]), [["browse", true], ["backupall", false]]);
+  assert.deepEqual(openRows().map((r) => [r.id, r.enabled]), [["browse", true]]);
   // a key set on Drawings / 3D modeling runs the row, and none is set at first
   assert.deepEqual(keyIntents({ kind: "key", key: "k", down: true, mods: none, t: 0 }, { ...settings.input, keys: { ...settings.input.keys, drawings: ["k"] } }), [{ type: "runAction", id: "drawings", key: true }]);
 });
