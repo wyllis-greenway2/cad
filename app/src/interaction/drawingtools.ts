@@ -42,7 +42,7 @@ export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, se
         { kind: "choice", id: "addview", label: view ? `Add view from ${dirLabel(view.dir)}` : "Add view", value: "", choices: [{ value: "", label: "Choose…" }, ...dirs.filter((x) => x.ok).map((x) => ({ value: x.dir, label: dirLabel(x.dir) }))] },
         ...(view ? [{ kind: "choice" as const, id: "scale", label: "Scale", value: String(view.scale), choices: (STANDARD_SCALES.includes(view.scale) ? [...STANDARD_SCALES] : [...STANDARD_SCALES, view.scale].sort((a, b) => a - b)).map((s) => ({ value: String(s), label: scaleText(s) })), note: "The scale of this view and the views projected from it." }] : []),
         { kind: "check", id: "hidden", label: "Hidden lines (dashed)", value: d.views.length > 0 && d.views.every((v) => v.hidden) },
-        { kind: "buttons", buttons: [{ id: "fit", label: "Fit scale", enabled: d.views.length > 0, why: "there are no views yet" }, { id: "deleteview", label: "Delete view", enabled: !!view, why: "select a view first" }] },
+        { kind: "buttons", buttons: [{ id: "update", label: "Update from model", enabled: true }, { id: "fit", label: "Fit scale", enabled: d.views.length > 0, why: "there are no views yet" }, { id: "deleteview", label: "Delete view", enabled: !!view, why: "select a view first" }] },
       ] },
       { title: "Sheet", rows: [
         { kind: "choice", id: "size", label: "Size", value: d.size, choices: SHEET_SIZES.map((s) => ({ value: s, label: sizeLabel(s) })) },
@@ -84,9 +84,9 @@ const blockOf = (d: Drawing): Record<string, string> => ({ ...d.block });
 export interface RingNode { id: string; label: string; icon: string; enabled: boolean; why: string | null; children?: RingNode[] }
 const RING_SCALES: readonly number[] = [1 / 20, 1 / 10, 1 / 5, 1 / 2, 1, 2, 5, 10];
 
-/** The ring of the right click on the sheet: views, measuring, scale, hidden lines, deleting the view selected, saving, the whole sheet in view, and the way back to the model. */
+/** The ring of the right click on the sheet: views, measuring, scale, hidden lines, deleting the view selected, saving, the whole sheet in view, and the panel, the views made again from the model, and the way back to 3D modeling. */
 export function drawingRing(d: Drawing | null, selected: string | null, tool: MeasureTool | null): RingNode[] {
-  if (!d) return [{ id: "drawing:close", label: "Back to the model", icon: "body", enabled: true, why: null }];
+  if (!d) return [{ id: "drawing:new", label: "New drawing…", icon: "add", enabled: true, why: null }, { id: "drawing:panel", label: "Show or hide the drawing's panel", icon: "pencil", enabled: true, why: null }, { id: "drawing:close", label: "Back to 3D modeling", icon: "body", enabled: true, why: null }];
   const view = d.views.find((v) => v.id === selected) ?? null;
   const none = d.views.length === 0;
   const picks = (dir: ViewDir): RingNode => {
@@ -106,26 +106,28 @@ export function drawingRing(d: Drawing | null, selected: string | null, tool: Me
     ] },
     { id: "drawing:hidden", label: d.views.length > 0 && d.views.every((v) => v.hidden) ? "Hide the hidden lines" : "Show the hidden lines", icon: d.views.length > 0 && d.views.every((v) => v.hidden) ? "eyeOff" : "eye", enabled: !none, why: "there are no views yet" },
     { id: "drawing:delete", label: "Delete the view selected", icon: "trash", enabled: !!view, why: "select a view first" },
+    { id: "drawing:update", label: "Update the views from the model", icon: "redo", enabled: !none, why: "there are no views yet" },
     { id: "drawing:save", label: "Save the sheet as SVG", icon: "copy", enabled: !none, why: "there are no views to save" },
     { id: "drawing:zoom", label: "Show the whole sheet", icon: "orient", enabled: true, why: null },
-    { id: "drawing:close", label: "Back to the model", icon: "body", enabled: true, why: null },
+    { id: "drawing:panel", label: "Show or hide the drawing's panel", icon: "pencil", enabled: true, why: null },
+    { id: "drawing:close", label: "Back to 3D modeling", icon: "body", enabled: true, why: null },
   ];
 }
 /** The why of every item of a ring, by id (a dimmed bubble says it when pressed). */
 export const ringWhy = (items: readonly RingNode[]): Map<string, string> => { const m = new Map<string, string>(); const go = (l: readonly RingNode[]): void => { for (const i of l) { if (i.why) m.set(i.id, i.why); if (i.children) go(i.children); } }; go(items); return m; };
 
-export type RingChoice = { kind: "action"; action: DrawingAction } | { kind: "tool"; tool: MeasureTool | null } | { kind: "ui"; what: "save" | "zoom" | "close" };
+export type RingChoice = { kind: "action"; action: DrawingAction } | { kind: "tool"; tool: MeasureTool | null } | { kind: "ui"; what: "save" | "zoom" | "close" | "panel" | "update" | "new" };
 /** What a bubble of the ring comes to (null for one that only opens a ring of its own). */
-export function ringChoice(id: string, d: Drawing, selected: string | null): RingChoice | null {
+export function ringChoice(id: string, d: Drawing | null, selected: string | null): RingChoice | null {
   const [, kind, arg] = id.split(":");
   if (kind === "add" && arg) return { kind: "action", action: { kind: "addView", dir: arg as ViewDir, from: selected && arg !== "iso" ? selected : null } };
   if (kind === "scale" && arg === "fit") return { kind: "action", action: { kind: "refit" } };
   if (kind === "scale" && arg && selected) return { kind: "action", action: { kind: "scale", view: selected, scale: Number(arg) } };
   if (kind === "measure" && (arg === "distance" || arg === "radius")) return { kind: "tool", tool: arg };
   if (kind === "measure" && arg === "off") return { kind: "tool", tool: null };
-  if (kind === "hidden") return { kind: "action", action: { kind: "hidden", on: !(d.views.length > 0 && d.views.every((v) => v.hidden)) } };
+  if (kind === "hidden" && d) return { kind: "action", action: { kind: "hidden", on: !(d.views.length > 0 && d.views.every((v) => v.hidden)) } };
   if (kind === "delete" && selected) return { kind: "action", action: { kind: "deleteView", view: selected } };
-  if (kind === "save" || kind === "zoom" || kind === "close") return { kind: "ui", what: kind };
+  if (kind === "save" || kind === "zoom" || kind === "close" || kind === "panel" || kind === "update" || kind === "new") return { kind: "ui", what: kind };
   return null;
 }
 

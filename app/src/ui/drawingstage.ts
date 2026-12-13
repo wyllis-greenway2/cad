@@ -22,6 +22,9 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   const root = document.createElement("div");
   root.style.cssText = `position:fixed;inset:0;display:none;background:${C.fillPage};z-index:${LAYER.drawings};touch-action:none;user-select:none;-webkit-user-select:none`;
   host.appendChild(root);
+  const note = document.createElement("div"); // (said in the middle of the window when there is no sheet to show)
+  note.style.cssText = `position:absolute;left:350px;right:0;top:0;bottom:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:${C.textMuted};pointer-events:none`;
+  root.appendChild(note);
   let svg: SVGSVGElement | null = null;
   let box = null as { x: number; y: number; w: number; h: number } | null; // (what is shown of the sheet: its own millimetres, y down)
   let sheetH = 0;
@@ -108,11 +111,13 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
      * Show the sheet. `picture`: the SVG's text; `size`: the sheet's width and height; `key`: what the sheet is (the picture is fitted to the window when it changes, and left where it was put when it does not);
      * `family`: for a view, the views that stand by it and are dragged with it; `tool`: a tool is on (a press is for it).
      */
-    show(picture: string | null, size: [number, number], key: string, family: (id: string) => { id: string; family: string[] }, tool: boolean): void {
+    show(picture: string | null, size: [number, number], key: string, family: (id: string) => { id: string; family: string[] }, tool: boolean, message: string | null = null): void {
       rootOf = family;
       toolOn = tool;
       root.style.display = "block";
       root.style.cursor = tool ? "crosshair" : "";
+      note.textContent = message ?? "";
+      note.style.display = message ? "flex" : "none";
       root.querySelectorAll("svg").forEach((n) => n.remove());
       svg = null;
       sheetH = size[1];

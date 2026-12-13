@@ -1,11 +1,11 @@
 import { lengthSetText } from "../shared/units.ts";
 // The rows of the ⋯ list, always all there and dimmed when one cannot be used (`in_661`): the lists, import, export, Fabricate, and the settings page (the view, the mouse and the keyboard are there, `dec_settings_page`).
 export interface AppRow { id: string; label: string; enabled: boolean; why: string | null }
-export const appRows = (build = "", can: { export?: boolean; /** Learn mode is on (`dec_learn_guide`) */ learn?: boolean; /** the kernel's answers are kept between sessions (`dec_description_cache`): a row to forget them */ clearAnswers?: boolean } = {}): AppRow[] => [
+export const appRows = (build = "", can: { export?: boolean; /** a drawing is open (`dec_drawings`): the row that opens drawings is the way back to the model */ drawing?: boolean; /** Learn mode is on (`dec_learn_guide`) */ learn?: boolean; /** the kernel's answers are kept between sessions (`dec_description_cache`): a row to forget them */ clearAnswers?: boolean } = {}): AppRow[] => [
   { id: "import", label: "Import…", enabled: true, why: null }, // (every file coming in, a project too; Open is gone, `in_1083`)
   { id: "export", label: "Export…", enabled: can.export ?? true, why: "nothing to export yet" }, // (every file going out, a project first; Save and Share state are gone, `in_1083`)
   { id: "projects", label: "Projects…", enabled: true, why: null }, // (every project kept in this browser, saved at each edit; opening one leaves the one before in the list, `dec_save_on_every_edit`)
-  { id: "drawings", label: "Drawings…", enabled: true, why: null }, // (sheets of views of the model: the front, top and right of a part with its title block; worked on with the panel and the ring, `dec_drawings`)
+  { id: "drawings", label: can.drawing ? "3D modeling" : "Drawings", enabled: true, why: null }, // (sheets of views of the model: the front, top and right of a part with its title block; worked on with the panel and the ring, `dec_drawings`)
   { id: "fabricate", label: "Fabricate", enabled: true, why: null }, // (a list of its own: the laser, `in_1083`)
   { id: "learn", label: can.learn ? "Close tutorial" : "Open tutorial", enabled: true, why: null }, // (the guide that teaches the app: tags with a little animation, a bar at the top; `dec_learn_guide`)
   { id: "settings", label: "Settings", enabled: true, why: null }, // (the options of the view, the mouse and the keyboard, and the number system are on their own page, `in_661`; the list of shortcuts is the Keyboard part of that page and has no row of its own here: "lets move shortcuts under settings", `in_2704`)
