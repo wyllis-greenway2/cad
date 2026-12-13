@@ -50,9 +50,9 @@ import { clearanceBetween } from "./interaction/clearance.ts";
 import { appRows, fabricateRows, projectRows, settingsRows, isScrollMode } from "./interaction/appmenu.ts";
 import { createSettings } from "./ui/settings.ts";
 import type { Change } from "./ui/settings.ts";
-import { keysFromText, keysToText, flyingGivenBack, autoFromText, autoToText, presetKeys, AUTO_KINDS } from "./interaction/preferences.ts";
+import { keysFromText, keysToText, flyingGivenBack, autoFromText, autoToText, AUTO_KINDS } from "./interaction/preferences.ts";
 import { PRESETS, type PresetId } from "./interaction/presets.ts";
-import { BUILT_IN_FAMILIES, familyOfPreset, familyKeys, familiesFromText, familiesToText, familyNameProblem, saveFamily, renameFamily, deleteFamily } from "./interaction/families.ts";
+import { familyOfPreset, familyKeys, familySettings, familiesFromText, familiesToText, familyNameProblem, saveFamily, renameFamily, deleteFamily } from "./interaction/families.ts";
 import { units, lengthWithUnit, lengthBoxText, lengthText, lengthSetWithUnit, roughLength, unitName } from "./shared/units.ts";
 import { pickOpts, surfacePoint } from "./interaction/control/state.ts";
 import { decimals, decimalsFromText, decimalsToText, typedNumber } from "./shared/numbers.ts";
@@ -233,8 +233,8 @@ decimals.places = decimalsFromText(webStore.get(DECIMALS_KEY));
 const PRESET_KEY = "cad.preset"; // (the answer to the first-setup question, kept only so that it is asked once, `dec_first_setup_presets`: nothing reads it to decide how the app behaves)
 /**
  * The first visit's card asks the question, "Which CAD program do you know?": ON (`in_2705`: "6 yes switch it on"). It offers and never sets anything by itself: a preset is taken only by pressing one of
- * its choices, "Not now" and the cross leave every setting as it is, and it is not put to a person who has already chosen any of the settings a preset writes (`presetAsked`, below). The key binding
- * families in Settings, Keyboard (`dec_key_binding_families`) are the same choice at any later time.
+ * its choices, "Not now" and the cross leave every setting as it is, and it is not put to a person who has already chosen any of the settings a preset writes (`presetAsked`, below). At any later time
+ * the key binding families in Settings, Keyboard (`dec_key_binding_families`) give the same keys, and offer the other settings beside them.
  */
 const PRESET_ON_FIRST_VISIT: boolean = true;
 /** The key binding families the person saved and the family last taken or saved (`dec_key_binding_families`, `in_2707`), kept with the browser as the other choices of the Settings page are. */
@@ -242,31 +242,37 @@ const FAMILIES_KEY = "cad.keyFamilies";
 let keyFamilies = familiesFromText(webStore.get(FAMILIES_KEY), USUAL_KEYS);
 const keepFamilies = (saved: typeof keyFamilies.saved, preferred: string | null): void => { keyFamilies = { saved, preferred }; webStore.set(FAMILIES_KEY, familiesToText(saved, preferred, USUAL_KEYS)); };
 /**
- * A key binding family taken in Settings: one of the app's own (Default, a CAD program) is its line of the presets' table, taken as a preset is; one the person saved sets the keys and nothing else.
+ * A key binding family taken (`dec_key_binding_families`, `in_2707`): THE KEYS ARE SET AND NOTHING ELSE, whichever family it is (Default, a CAD program, one the person saved). After review: a press on
+ * a family used to replace the constraint switches, the detailed display, the middle button and the wheel as well, with nothing asked.
  */
 const takeFamily = (id: string): void => {
-  const built = BUILT_IN_FAMILIES.find((f) => f.id === id);
-  if (built) { applyPreset(built.preset); return; }
   const keys = familyKeys(id, USUAL_KEYS, keyFamilies.saved);
   if (!keys) return;
   settings.input.keys = keys; webStore.set(KEYS_KEY, keysToText(keys, USUAL_KEYS));
   keepFamilies(keyFamilies.saved, id);
 };
 /**
- * A preset taken (`dec_first_setup_presets`, `in_2693`, `in_2694`), by the first visit's card or as a key binding family of the app's own in Settings (`dec_key_binding_families`): the ordinary settings its line of the table (`presets.ts`) names
- * are set and kept, each as its own row of the Settings page would, and nothing else is: which constraints are made by themselves, the detailed display, the middle button, the wheel, the keys.
+ * The settings that go with a family of the app's own, set and kept, each as its own row of the Settings page would: which constraints are made by themselves, the detailed display, the middle button, the
+ * wheel. Only by the button that offers them under the chooser, which names each one it changes, and by the first visit's card (`applyPreset`).
+ */
+const takeFamilySettings = (id: string): void => {
+  const s = familySettings(id);
+  if (!s) return;
+  for (const k of AUTO_KINDS) settings.sketch.autoConstraints[k.id] = s.autoConstraints[k.id];
+  webStore.set(AUTO_KEY, autoToText(settings.sketch.autoConstraints));
+  setDetailed(s.detailed);
+  settings.input.middleButton = s.middleButton; webStore.set(MIDDLE_KEY, s.middleButton);
+  settings.input.wheelReversed = s.wheelReversed; webStore.set(WHEEL_KEY, s.wheelReversed ? "1" : "0");
+};
+/**
+ * A preset taken by the first visit's card (`dec_first_setup_presets`, `in_2693`, `in_2694`): the ordinary settings its line of the table (`presets.ts`) names are set and kept, and nothing else is. It is
+ * that line's key binding family taken together with the settings that go with it; the card is put only to a person who has chosen none of them yet (`presetAsked`), so nothing of theirs is replaced.
  */
 const applyPreset = (id: PresetId): void => {
-  const p = PRESETS.find((x) => x.id === id);
-  if (!p) return;
-  for (const k of AUTO_KINDS) settings.sketch.autoConstraints[k.id] = p.autoConstraints.includes(k.id);
-  webStore.set(AUTO_KEY, autoToText(settings.sketch.autoConstraints));
-  setDetailed(p.detailed);
-  settings.input.middleButton = p.middleButton; webStore.set(MIDDLE_KEY, p.middleButton);
-  settings.input.wheelReversed = p.wheelReversed; webStore.set(WHEEL_KEY, p.wheelReversed ? "1" : "0");
-  settings.input.keys = presetKeys(USUAL_KEYS, p); webStore.set(KEYS_KEY, keysToText(settings.input.keys, USUAL_KEYS));
+  if (!PRESETS.some((x) => x.id === id)) return;
+  takeFamilySettings(familyOfPreset(id));
+  takeFamily(familyOfPreset(id));
   webStore.set(PRESET_KEY, id);
-  keepFamilies(keyFamilies.saved, familyOfPreset(id)); // (a preset taken is its key binding family taken, from the first visit's card as from Settings)
   dirty = true;
 };
 
@@ -284,6 +290,7 @@ const settingsPage = createSettings(document.body, () => ({ units: units.system,
   else if (c.what === "middleButton") { settings.input.middleButton = c.value; webStore.set(MIDDLE_KEY, c.value); }
   else if (c.what === "wheelReversed") { settings.input.wheelReversed = c.value; webStore.set(WHEEL_KEY, c.value ? "1" : "0"); }
   else if (c.what === "family") takeFamily(c.id);
+  else if (c.what === "familySettings") takeFamilySettings(c.id);
   else if (c.what === "familySave") { if (familyNameProblem(c.name, keyFamilies.saved) === null) { const made = saveFamily(keyFamilies.saved, c.name, settings.input.keys); keepFamilies(made.saved, made.id); } }
   else if (c.what === "familyRename") { if (familyNameProblem(c.name, keyFamilies.saved, c.id) === null) keepFamilies(renameFamily(keyFamilies.saved, c.id, c.name), keyFamilies.preferred); }
   else if (c.what === "familyDelete") keepFamilies(deleteFamily(keyFamilies.saved, c.id), keyFamilies.preferred === c.id ? null : keyFamilies.preferred);

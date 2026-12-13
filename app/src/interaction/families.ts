@@ -2,10 +2,13 @@
 // A family is a whole set of the Keyboard list's bindings. Which one is the current one is never kept as a mode: it is read off the keys as they are now, so keys changed by hand are "Custom (not saved)"
 // the moment they match no family, and are a family's again the moment they match one. Pure: no DOM, no storage (the text that is kept is made and read here; `main.ts` keeps it).
 import { PRESETS, type PresetId } from "./presets.ts";
-import { KEY_ACTIONS, keysFromText, keysToText, norm, presetKeys, type Keys } from "./preferences.ts";
+import { AUTO_KINDS, KEY_ACTIONS, keysFromText, keysToText, norm, presetKeys, type Auto, type Keys } from "./preferences.ts";
 import { settings } from "../shared/settings.ts";
 
-/** A family the app has: Default, or a CAD program. Taking one takes its line of the presets' table (`preset`), which sets the keys and the other settings that line names. */
+/**
+ * A family the app has: Default, or a CAD program. Its keys are those of its line of the presets' table (`preset`). TAKING A FAMILY SETS THE KEYS AND NOTHING ELSE (after review: `in_2707` asks for a "key
+ * binding family", and "Nothing of the person's is lost by taking another family"): the other settings of that line are offered beside it, in words, and set only by their own button (`familySettings`).
+ */
 export interface BuiltInFamily { id: string; label: string; preset: PresetId }
 /** A family the person saved: a name and the keys as they were. It holds keys and nothing else. */
 export interface SavedFamily { id: string; name: string; keys: Keys }
@@ -24,6 +27,31 @@ export const BUILT_IN_FAMILIES: BuiltInFamily[] = [
 ];
 /** The family that taking a preset is (the first visit's card takes one too). */
 export const familyOfPreset = (preset: PresetId): string => BUILT_IN_FAMILIES.find((f) => f.preset === preset)!.id;
+
+/** The settings that go with a family of the app's own beside its keys (its line of the presets' table): offered when the family is taken, never set with it. */
+export interface FamilySettings { autoConstraints: Auto; detailed: boolean; middleButton: "pan" | "orbit"; wheelReversed: boolean }
+/** Those settings for the family `id`, or null for a family the person saved (it holds keys only) and for an id that is no family. */
+export function familySettings(id: string): FamilySettings | null {
+  const p = PRESETS.find((x) => x.id === BUILT_IN_FAMILIES.find((f) => f.id === id)?.preset);
+  if (!p) return null;
+  return { autoConstraints: Object.fromEntries(AUTO_KINDS.map((k) => [k.id, p.autoConstraints.includes(k.id)])) as Auto, detailed: p.detailed, middleButton: p.middleButton, wheelReversed: p.wheelReversed };
+}
+/**
+ * What setting the family's other settings would change, one line for each row of the Settings page that would be different, in that row's own words (`ui/settings.ts`); none when they are as the
+ * family's already, and none for a family the person saved. It is what the offer under the chooser lists, so that nothing is replaced that was not named first.
+ */
+export function familySettingsChanges(id: string, now: FamilySettings): string[] {
+  const s = familySettings(id);
+  if (!s) return [];
+  const out: string[] = [];
+  const on = AUTO_KINDS.filter((k) => s.autoConstraints[k.id] && !now.autoConstraints[k.id]).map((k) => k.label), off = AUTO_KINDS.filter((k) => !s.autoConstraints[k.id] && now.autoConstraints[k.id]).map((k) => k.label);
+  if (on.length) out.push(`Constraints made automatically, switched on: ${on.join(", ")}`);
+  if (off.length) out.push(`Constraints made automatically, switched off: ${off.join(", ")}`);
+  if (s.detailed !== now.detailed) out.push(`Detailed display: ${s.detailed ? "On" : "Off"}`);
+  if (s.middleButton !== now.middleButton) out.push(`Middle button drag: ${s.middleButton === "orbit" ? "Rotates" : "Pans"}`);
+  if (s.wheelReversed !== now.wheelReversed) out.push(`Wheel forward: ${s.wheelReversed ? "Zooms out" : "Zooms in"}`);
+  return out;
+}
 
 const copy = (keys: Keys): Keys => Object.fromEntries(Object.entries(keys).map(([a, l]) => [a, [...l]]));
 /** The same bindings: every action of the Keyboard list has the same keys in both, in whatever order they are listed. */

@@ -5,7 +5,7 @@ import type { Keys, Auto } from "../interaction/preferences.ts";
 import type { NumberSystem } from "../shared/units.ts";
 import { DECIMAL_CHOICES, decimalsToText, decimalsFromText } from "../shared/numbers.ts";
 import { PRESETS } from "../interaction/presets.ts";
-import { BUILT_IN_FAMILIES, CUSTOM_LABEL, currentFamily, familyLabel, familyNameProblem, nextFamilyName, type SavedFamily } from "../interaction/families.ts";
+import { BUILT_IN_FAMILIES, CUSTOM_LABEL, currentFamily, familyLabel, familySettingsChanges, familyNameProblem, nextFamilyName, type SavedFamily } from "../interaction/families.ts";
 import { settings } from "../shared/settings.ts";
 import { textButton, guardOpenClicks, WINDOW } from "./look.ts";
 import { C, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
@@ -13,14 +13,16 @@ import { C, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../s
 export interface Prefs { units: NumberSystem; /** how many decimal places a length or an angle is shown with; null is Standard (`dec_feature_tolerances_decimals`) */ decimals: number | null; outlines: boolean; /** the detailed display (`dec_detailed_display`): off unless the person switched it on */ detailed: boolean; scrollMode: "auto" | "pan" | "zoom"; panScale: number; /** what a drag with the middle button does, and whether the wheel zooms the other way (`in_2691` question 26) */ middleButton: "pan" | "orbit"; wheelReversed: boolean; /** how Space begins and ends game mode (`dec_game_mode_hold_space`) */ spaceFly: "hold" | "toggle"; keys: Keys; usualKeys: Keys; /** the key binding families the person saved, and the family last taken or saved (`dec_key_binding_families`, `in_2707`): which family is the current one is read off the keys */ families: SavedFamily[]; family: string | null; keepHistory: boolean; snapSketch: boolean; /** which kinds of constraint a snap makes by itself (`dec_auto_constraint_toggles`): all off unless the person switched one on */ autoConstraints: Auto }
 export type Change =
   | { what: "units"; value: NumberSystem } | { what: "decimals"; value: number | null } | { what: "outlines"; value: boolean } | { what: "detailed"; value: boolean } | { what: "snapSketch"; value: boolean } | { what: "autoConstraint"; kind: keyof Auto; value: boolean } | { what: "keepHistory"; value: boolean } | { what: "scrollMode"; value: Prefs["scrollMode"] } | { what: "panScale"; value: number } | { what: "middleButton"; value: Prefs["middleButton"] } | { what: "wheelReversed"; value: boolean } | { what: "spaceFly"; value: Prefs["spaceFly"] } | { what: "keys"; value: Keys } 
-  // the key binding families (`dec_key_binding_families`, `in_2707`): a family is taken (the keys are set; one of the app's own also sets what its line of the presets' table names, `dec_first_setup_presets`),
-  // the keys as they are now are saved as a family under a name, a saved family is renamed, or deleted
-  | { what: "family"; id: string } | { what: "familySave"; name: string } | { what: "familyRename"; id: string; name: string } | { what: "familyDelete"; id: string };
+  // the key binding families (`dec_key_binding_families`, `in_2707`): a family is taken (the keys are set and nothing else), the other settings that go with a family of the app's own are set (only
+  // by the button that offers them, `dec_first_setup_presets`), the keys as they are now are saved as a family under a name, a saved family is renamed, or deleted
+  | { what: "family"; id: string } | { what: "familySettings"; id: string } | { what: "familySave"; name: string } | { what: "familyRename"; id: string; name: string } | { what: "familyDelete"; id: string };
 
 /** The question asked before keys that match no family are replaced (`in_2707`: "say save your current settings first?"). */
 export const SAVE_FIRST_TITLE = "Save your current settings first?";
 /** What the chooser says under its buttons, about what a family sets. */
-export const FAMILY_HINT = "A family is a whole set of keys. Default is the app's own. A CAD program's family sets the keys close to that program and, with them, the settings that go with it: which constraints are made automatically, the detailed display, the middle button and the wheel (Default puts those back to the app's own). It is not the same as that program, and each key and setting can be changed afterwards. A family you saved holds your keys only.";
+export const FAMILY_HINT = "A family is a whole set of keys, and taking one changes the keys only. Default is the app's own. A CAD program's family sets the keys close to that program; it is not the same as that program, and each key can be changed afterwards. The other settings that go with a program are offered when its family is taken, and are changed only if you press their button.";
+/** The button that sets the other settings of a family of the app's own, under the list of what it changes. */
+export const FAMILY_SETTINGS_BUTTON = "Change these settings too";
 
 /** The words under the Decimals choice. */
 export const DECIMALS_HINT = "How many decimal places lengths and angles are shown with. Standard: up to 2 in millimetres, 4 in inches, 2 for an angle. Zeros at the end are not written. It changes only what is shown: the model keeps every size exactly, and a number you type is kept as typed.";
@@ -104,7 +106,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
       choice("Trackpad pan speed", PAN.map((x) => ({ v: String(x.v), t: x.t })), String(PAN.reduce((a, x) => (Math.abs(x.v - p.panScale) < Math.abs(a.v - p.panScale) ? x : a)).v), (v) => { change({ what: "panScale", value: Number(v) }); draw(); }, "How much of a two-finger scroll the view moves by. Follows the fingers: the view moves as far as they do."),
       // the habits of other CAD programs (`in_2691` question 26, `in_2689`, `sw-view-habits-do-nothing-or-something-else`)
       choice("Middle button drag", [{ v: "pan", t: "Pans" }, { v: "orbit", t: "Rotates" }], p.middleButton, (v) => { change({ what: "middleButton", value: v as Prefs["middleButton"] }); draw(); }, "Rotates: as in SolidWorks; Ctrl or Shift with the middle button then pans. Clicking the middle button twice zooms to fit either way."),
-      choice("Wheel forward", [{ v: "in", t: "Zooms in" }, { v: "out", t: "Zooms out" }], p.wheelReversed ? "out" : "in", (v) => { change({ what: "wheelReversed", value: v === "out" }); draw(); }, "Zooms out: as in SolidWorks. The Fusion 360 key binding family sets it too."),
+      choice("Wheel forward", [{ v: "in", t: "Zooms in" }, { v: "out", t: "Zooms out" }], p.wheelReversed ? "out" : "in", (v) => { change({ what: "wheelReversed", value: v === "out" }); draw(); }, "Zooms out: as in SolidWorks and Fusion 360."),
     ));
     const keys = el("div", "");
     const k = section("Keyboard", ...familyRows(p), el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 6px`, "Click a key to change it, × to take it away, or add one. Ctrl also means Cmd. Every tool and command is listed; most have no key until you set one, or take a family above. A key that another action has moves to the one you set it on. A Game mode key can be another action's key as well: it flies only while game mode is on, and is the other action's while it is off (D is Fly right and Dimension)."));
@@ -161,7 +163,19 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
       rows.push(r);
     }
     const taken = BUILT_IN_FAMILIES.find((f) => f.id === familyTaken && f.id === now), preset = PRESETS.find((x) => x.id === taken?.preset);
-    if (taken && preset) rows.push(el("div", `padding:8px 10px;margin:6px 0;border-radius:${RADIUS.box};background:${C.presetFill};color:${C.presetInk}`, preset.id === "none" ? "The keys and those settings are the app's own again." : `The keys and those settings are now close to ${taken.label}.${preset.notSet.length ? " Not set, or different here:" : ""}`), ...preset.notSet.map((t) => el("div", `font-size:${TEXT_SIZE.note};color:${C.textDim};padding:2px 10px`, `• ${t}`)));
+    if (taken && preset) {
+      rows.push(el("div", `padding:8px 10px;margin:6px 0;border-radius:${RADIUS.box};background:${C.presetFill};color:${C.presetInk}`, preset.id === "none" ? "The keys are the app's own again." : `The keys are now close to ${taken.label}.${preset.notSet.length ? " Not set, or different here:" : ""}`), ...preset.notSet.map((t) => el("div", `font-size:${TEXT_SIZE.note};color:${C.textDim};padding:2px 10px`, `• ${t}`)));
+      // the other settings that go with the family are OFFERED, never taken with it (after review; `in_2707` asks for a key binding family, and the owner's "offer, never do automatically"): each
+      // row of this page that would change is named first, and nothing is offered when they are the family's already
+      const changes = familySettingsChanges(taken.id, { autoConstraints: p.autoConstraints, detailed: p.detailed, middleButton: p.middleButton, wheelReversed: p.wheelReversed });
+      if (changes.length) {
+        const offer = el("div", `padding:8px 0;margin:6px 0 0;border-top:${lineOf(C.rule)}`);
+        offer.append(el("div", "", preset.id === "none" ? "Your other settings were not changed. The app's own are different in these:" : `Your other settings were not changed. ${taken.label} is different in these:`), ...changes.map((t) => el("div", `font-size:${TEXT_SIZE.note};color:${C.textDim};padding:2px 10px`, `• ${t}`)),
+          el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:4px 0 8px`, "The button replaces what you chose for the settings listed, and nothing else. Each can be changed back in its own row of this page."),
+          textButton(FAMILY_SETTINGS_BUTTON, { click: () => { change({ what: "familySettings", id: taken.id }); draw(); } }));
+        rows.push(offer);
+      }
+    }
     rows.push(el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:4px 0 10px;padding-bottom:10px;border-bottom:${lineOf(C.rule)}`, FAMILY_HINT));
     return rows;
   };
@@ -171,7 +185,12 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     if (!a) return null;
     const called = (id: string): string => familyLabel(id, p.families) ?? "";
     const veil = el("div", `position:fixed;inset:0;z-index:${LAYER.pageQuestion};background:${C.shade25};display:flex;align-items:center;justify-content:center;padding:${SPACE.setting}`);
-    veil.addEventListener("pointerdown", (e) => { if (e.target === veil) unask(); });
+    // A press outside the card is Cancel, taken on the CLICK that ends it and not on the press (after review): taking the veil away on the press left the click that ends a tap on a touch screen to
+    // land on whatever control of the page then stood under the finger (the hazard `guardOpenClicks` is for). The press must have begun on the veil too, so a drag that selects the name and ends
+    // outside the card cancels nothing; and the page lets no click through for a moment after, so a second tap does not change a setting either.
+    let pressedOutside = false;
+    veil.addEventListener("pointerdown", (e) => { pressedOutside = e.target === veil; });
+    veil.addEventListener("click", (e) => { const outside = pressedOutside && e.target === veil; pressedOutside = false; if (outside) { armed(); unask(); } });
     const card = el("div", `${WINDOW};padding:${SPACE.setting} 18px;width:420px;max-width:100%;box-sizing:border-box`);
     card.setAttribute("role", "dialog");
     const title = a.kind === "saveFirst" ? SAVE_FIRST_TITLE : a.kind === "save" ? "Save as a family" : a.kind === "rename" ? "Rename the family" : `Delete the family "${called(a.id)}"?`;

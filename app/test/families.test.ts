@@ -2,9 +2,9 @@
 // what is kept with the browser. The page (`ui/settings.ts`) asks and draws; what it asks with is checked here.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BUILT_IN_FAMILIES, DEFAULT_FAMILY, CUSTOM_LABEL, familyOfPreset, sameKeys, familyKeys, familyLabel, currentFamily, nextFamilyName, familyNameProblem, saveFamily, renameFamily, deleteFamily, familiesToText, familiesFromText, type SavedFamily } from "../src/interaction/families.ts";
+import { BUILT_IN_FAMILIES, DEFAULT_FAMILY, CUSTOM_LABEL, familyOfPreset, familySettings, familySettingsChanges, type FamilySettings, sameKeys, familyKeys, familyLabel, currentFamily, nextFamilyName, familyNameProblem, saveFamily, renameFamily, deleteFamily, familiesToText, familiesFromText, type SavedFamily } from "../src/interaction/families.ts";
 import { PRESETS } from "../src/interaction/presets.ts";
-import { presetKeys, rebind, type Keys } from "../src/interaction/preferences.ts";
+import { AUTO_KINDS, presetKeys, rebind, type Keys } from "../src/interaction/preferences.ts";
 import { settings } from "../src/shared/settings.ts";
 import { LAYER } from "../src/shared/style.ts";
 
@@ -126,4 +126,54 @@ test("[in_2707] what is kept with the browser comes back the same: the saved fam
 
 test("[in_2707] the question stands over the Settings page", () => {
   assert.ok(Number(LAYER.pageQuestion) > Number(LAYER.page));
+});
+
+// ---- after review: a family is keys only; its line's other settings are offered, named one by one, and never taken with it ----
+/** the other settings as the app has them at first: no constraint made automatically, the simple display, the middle button pans, the wheel forward zooms in */
+const appsOwn = (): FamilySettings => familySettings(DEFAULT_FAMILY)!;
+
+test("[in_2707] the settings that go with a family of the app's own are its line of the presets' table; a saved family has none, it holds keys only", () => {
+  for (const f of BUILT_IN_FAMILIES) {
+    const p = PRESETS.find((x) => x.id === f.preset)!, s = familySettings(f.id)!;
+    assert.deepEqual(AUTO_KINDS.filter((k) => s.autoConstraints[k.id]).map((k) => k.id).sort(), [...p.autoConstraints].sort(), f.id);
+    assert.equal(Object.keys(s.autoConstraints).length, AUTO_KINDS.length, "every kind is said, on or off");
+    assert.deepEqual([s.detailed, s.middleButton, s.wheelReversed], [p.detailed, p.middleButton, p.wheelReversed], f.id);
+  }
+  const { saved, id } = saveFamily([], "Mine", byHand());
+  assert.equal(familySettings(id), null);
+  assert.equal(familySettings("nothing"), null);
+  assert.deepEqual(Object.keys(saved[0]!).sort(), ["id", "keys", "name"], "a saved family is a name and keys");
+});
+
+test("[in_2707] what a family's other settings would change is named row by row before anything is set, and nothing is offered when they are the family's already", () => {
+  // settings that are the family's already: nothing to offer
+  for (const f of BUILT_IN_FAMILIES) assert.deepEqual(familySettingsChanges(f.id, familySettings(f.id)!), [], f.id);
+  // from the app's own to SolidWorks: each row of the page that differs is one line, in the row's words
+  const sw = PRESETS.find((p) => p.id === "solidworks")!;
+  const lines = familySettingsChanges("solidworks", appsOwn());
+  const label = (id: string): string => AUTO_KINDS.find((k) => k.id === id)!.label;
+  assert.equal(lines[0], `Constraints made automatically, switched on: ${AUTO_KINDS.filter((k) => sw.autoConstraints.includes(k.id)).map((k) => k.label).join(", ")}`);
+  assert.ok(lines.includes("Detailed display: On") && lines.includes("Middle button drag: Rotates") && lines.includes("Wheel forward: Zooms out"), lines.join(" | "));
+  assert.equal(lines.length, 4);
+  // a person with the usual keys who set their own switches and display: Default would replace exactly those, and says which (the reviewer's case; before, a press on Default replaced them unasked)
+  const own: FamilySettings = { ...appsOwn(), autoConstraints: { ...appsOwn().autoConstraints, horizontal: true, tangent: true }, detailed: true };
+  assert.deepEqual(familySettingsChanges(DEFAULT_FAMILY, own), [`Constraints made automatically, switched off: ${label("horizontal")}, ${label("tangent")}`, "Detailed display: Off"]);
+  // kinds that go on and kinds that go off are said apart
+  const mixed = familySettingsChanges("fusion", { ...familySettings("fusion")!, autoConstraints: { ...appsOwn().autoConstraints, tangent: true } });
+  assert.equal(mixed.length, 2);
+  assert.match(mixed[0]!, /switched on: /);
+  assert.equal(mixed[1], `Constraints made automatically, switched off: ${label("tangent")}`);
+  // a family the person saved changes no other setting
+  const { saved, id } = saveFamily([], "Mine", byHand());
+  assert.equal(saved.length, 1);
+  assert.deepEqual(familySettingsChanges(id, own), []);
+});
+
+test("[in_2707] taking a family and its other settings are two things: the settings given back are a copy, and reading them changes nothing of the app's", () => {
+  const before = JSON.stringify(settings.sketch.autoConstraints);
+  const s = familySettings("solidworks")!;
+  s.autoConstraints.horizontal = false; s.detailed = false;
+  assert.equal(familySettings("solidworks")!.autoConstraints.horizontal, true);
+  assert.equal(familySettings("solidworks")!.detailed, true);
+  assert.equal(JSON.stringify(settings.sketch.autoConstraints), before);
 });
