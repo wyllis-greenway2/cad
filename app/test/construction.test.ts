@@ -27,7 +27,7 @@ import { keyIntents } from "../src/interaction/input/keys.ts";
 import { KEY_ACTIONS } from "../src/interaction/preferences.ts";
 import { finish } from "../src/interaction/tools.ts";
 import { commitFigure } from "../src/interaction/control/modal.ts";
-import { homeCamera } from "../src/interaction/camera.ts";
+import { homeCamera, projector } from "../src/interaction/camera.ts";
 
 await kernel.init();
 const XY = worldRef("XY");
@@ -295,4 +295,72 @@ test("[in_2704] Construction is on the Keyboard list under Sketch with no key at
   assert.equal(settings.input.keys.construction, undefined, "no key until the person sets one");
   const keys = { ...settings.input.keys, construction: ["q"] };
   assert.deepEqual(keyIntents({ kind: "key", key: "q", down: true, mods: { shift: false, ctrl: false, alt: false }, t: 0 }, { ...settings.input, keys }), [{ type: "runAction", id: "construction:toggle" }]);
+});
+
+// After review of `in_2704`: the two places a line tool was made afresh without its switch, and the line that only ends on a side of an extruded figure.
+test("[in_2704] lines drawn corner to corner with the Construction switch on are all construction: the tool that goes on from the corner a line ended on keeps the switch", () => {
+  let s = createSession(kernel);
+  // three corners to draw between: an open chain, and one line apart from it
+  s = run(s, drawChain(scene(s), XY, [[0, 0, 0], [30, 0, 0], [30, 30, 0]], false).command);
+  s = run(s, drawChain(scene(s), XY, [[60, 10, 0], [70, 10, 0]], false).command);
+  const before = new Set(Object.keys(scene(s).parts));
+  let st: AppState = { ...createState(s), cam: homeCamera() };
+  st = reduce(st, { type: "begin", name: "line" }, env);
+  st = reduce(st, { type: "runAction", id: "construction:toggle" }, env);
+  assert.equal(st.tool?.construction, true);
+  st = { ...st, tool: { ...st.tool!, plane: XY, points: [[0, 0, 0]], cursor: [0, 0, 0] } };
+  const click = (at: [number, number, number]): void => { const [x, y] = projector(st.cam, 800, 600).project(at); st = reduce(st, { type: "click", x, y, count: 1, shift: false }, env); };
+  click([30, 30, 0]);
+  assert.equal(st.tool?.kind, "line", "finished on a drawn corner: the line tool goes on from it");
+  assert.deepEqual(st.tool?.points, [[30, 30, 0]]);
+  assert.equal(st.tool?.construction, true, "and its switch is still on");
+  assert.equal(optionsOf(st).find((o) => o.id === "construction")?.on, true, "the switch on the bar still reads on");
+  click([60, 10, 0]);
+  assert.equal(st.tool?.construction, true);
+  const made = Object.values(scene(st.session).parts).filter((p) => p.kind === "line" && p.origin === "drawn" && !p.derived && !before.has(p.ref));
+  assert.equal(made.length, 2, "two segments");
+  assert.ok(made.every(isConstruction), "the second segment is construction as the first is");
+});
+
+test("[in_2704] a drawing tool whose plane is gone (undone from under it) waits for its first click again with its Construction switch as it was set", () => {
+  let st: AppState = { ...createState(createSession(kernel)), cam: homeCamera() };
+  st = reduce(st, { type: "begin", name: "line" }, env);
+  st = reduce(st, { type: "runAction", id: "construction:toggle" }, env);
+  st = { ...st, tool: { ...st.tool!, plane: "d/e_999" as Ref, points: [[0, 0, 0]], cursor: [0, 0, 0] } };
+  st = reduce(st, { type: "undo" } as never, env);
+  assert.equal(st.tool?.kind, "line");
+  assert.equal(st.tool?.plane ?? null, null, "no plane: the first click chooses one");
+  assert.equal(st.tool?.points.length, 0);
+  assert.equal(st.tool?.construction, true);
+});
+
+test("[in_2704] a line that only ends on a side of an extruded figure cannot be made construction: the side's two pieces, which the step names by the line's corner, would be gone", () => {
+  let s = createSession(kernel);
+  const r = drawSquaredRectangle(scene(s), XY, [0, 0, 0], [40, 20, 0], [1, 0, 0], [0, 1, 0]);
+  s = run(s, r.command);
+  const d = drawChain(scene(s), XY, [[20, 20, 0], [20, 30, 0]], false, { reuse: true }); // (a stub standing on the middle of the top side)
+  s = run(s, d.command);
+  const stub = d.lines[0] as Ref;
+  const figure = faces(s).find((f) => f.loop.some((x) => x.includes("@")));
+  assert.ok(figure, "the rectangle's figure is made of pieces: the stub's end cuts the top side in two");
+  const id = stub.slice(2);
+  assert.ok(figure!.loop.every((x) => x !== stub && !x.includes(`@${id}@`) && !x.endsWith(`@${id}`)), "no side of the figure is named by the stub itself, only by its corner");
+  let t = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: figure!.loop, params: { depth: 10 } } });
+  assert.equal(t.message ?? null, null);
+  const named = scene(t).steps[0]!.parts.filter((x) => x.includes("@"));
+  assert.ok(named.length >= 2 && named.every((x) => x in scene(t).parts), "the step's pieces are there");
+  const refused = run(t, { type: "setConstruction", refs: [stub], on: true });
+  assert.match(refused.message ?? "", /a step in History is made from this figure/);
+  assert.equal(isConstruction(part(refused, stub)), false, "nothing changed");
+  assert.ok(named.every((x) => x in scene(refused).parts), "the step still has its figure");
+  // (the same stub by a figure no step is made from is free to change, and one already construction can always be made ordinary again)
+  const free = run(s, { type: "setConstruction", refs: [stub], on: true });
+  assert.equal(free.message ?? null, null);
+  assert.equal(isConstruction(part(free, stub)), true);
+  assert.equal(faces(free).filter((f) => f.loop.some((x) => x.includes("@"))).length, 0, "the top side is whole again");
+  // a stub drawn after the extrude was not there when the step named its sides: the step names whole sides, loses nothing, and the stub is free
+  let u = run(run(createSession(kernel), r.command), { type: "addStep", step: { id: "s_900", type: "extrude", parts: r.lines as Ref[], params: { depth: 10 } } });
+  const late = drawChain(scene(u), XY, [[20, 20, 0], [20, 30, 0]], false, { reuse: true });
+  u = run(u, late.command);
+  assert.equal(run(u, { type: "setConstruction", refs: [late.lines[0] as Ref], on: true }).message ?? null, null);
 });

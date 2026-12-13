@@ -17,6 +17,7 @@ import { bumpCounter, figureRefs, usesFigures, isSuppressed } from "./scene.ts";
 import { setParameter, removeParameter, linkParam, unlinked, linkRelation, relationUnlinked } from "./paramscene.ts";
 import { addGroup, removeGroup, withoutParts } from "./groups.ts";
 import { stretchScene } from "./stretch.ts";
+import { regionsOf } from "./regions.ts";
 import { addPattern, setPattern, breakPattern, patternsWithout, repeatsOfCopies } from "./repeat.ts";
 import { addGear, setGear, deleteGear, ownedSteps } from "./gearscene.ts";
 import { addCoupling, setCoupling, deleteCoupling } from "./coupling.ts";
@@ -27,6 +28,9 @@ import type { ModelPlay } from "./modelplay.ts";
 import { addGlue, removeGlue } from "./glue.ts";
 import type { PlanetarySpec } from "./planetary.ts";
 import type { GearSpec } from "./gear.ts";
+
+/** Why a line is not made construction geometry (`dec_feature_construction_geometry`): one sentence for every way a step can be made from it. */
+const STEP_USES_LINE = "a step in History is made from this figure, so its lines cannot be construction lines: a construction line is never part of a profile";
 
 export type Command =
   | { type: "addPart"; part: Part }
@@ -287,9 +291,17 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
         const p = s.parts[ref];
         if (!p || p.origin !== "drawn" || (p.kind !== "line" && p.kind !== "circle") || p.derived) return err(`${ref} is not a drawn line, arc or circle`);
         if (!p.movable) return err(`${ref} is a reference and cannot change`);
-        if (c.on && named.some((r) => r === ref || r.includes(`@${ref.slice(2)}@`) || r.endsWith(`@${ref.slice(2)}`))) return err("a step in History is made from this figure, so its lines cannot be construction lines: a construction line is never part of a profile");
+        if (c.on && named.some((r) => r === ref || r.includes(`@${ref.slice(2)}@`) || r.endsWith(`@${ref.slice(2)}`))) return err(STEP_USES_LINE);
         if (c.on) parts[ref] = { ...p, construction: true };
         else { const { construction: _was, ...rest } = p; parts[ref] = rest as typeof p; }
+      }
+      // (a line that only ENDS on a side of a step's figure cuts that side in two, and the pieces are named by the line's corner, never by the line (`d/seg@<side>@<corner>@...`, `regions.ts`): the names above miss it.
+      // So the pieces the steps name are looked for before and after: one that is there now and would be gone is the step's profile lost, and the change is refused, after review of `in_2704`)
+      const pieces = named.filter((r) => r.includes("@"));
+      if (c.on && pieces.length) {
+        const drawing = (ps: Readonly<Record<string, Part>>): Set<Ref> => new Set(regionsOf({ ...s, parts: Object.fromEntries(Object.entries(ps).filter(([, p]) => p.kind !== "face" && !((p.kind === "line" || p.kind === "corner" || p.kind === "circle") && p.derived))) }).parts.map((p) => p.ref));
+        const [before, after] = [drawing(s.parts), drawing(parts)];
+        if (pieces.some((r) => before.has(r) && !after.has(r))) return err(STEP_USES_LINE);
       }
       return ok({ ...s, parts });
     }

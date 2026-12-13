@@ -31,11 +31,13 @@ alternative_to:
 
 1. The look: the ink of a line with a longer dash (not a dash-dot centre line, not another colour).
 2. The tool's switch stays on from figure to figure and from one drawing tool to the next, and goes off when the tool is put away, so that dashed lines are never drawn by surprise in a later sketch.
-3. A line that a step in History is made from cannot be made construction (it is refused, with the reason): the step would be left with no profile. Deleting such a line is still allowed, as before.
+3. A line that a step in History is made from cannot be made construction (it is refused, with the reason): the step would be left with no profile. Deleting such a line is still allowed, as before. The same holds for a line that only ends on a side of such a figure: it cuts that side in two and the step is made from the two pieces, so it is refused too (the pieces the steps name are looked for before and after the change, `setConstruction` in `operation/commands.ts`). A line drawn onto the figure after the step was made is free: the step named whole sides and loses nothing.
 4. An offset is construction only when everything picked for it is; a selection with one ordinary line gives ordinary lines.
 5. The switch is not in the ring menu (the ring keeps its shape; the bubble, the tool's bar and the key are the three places).
 6. Gears, cams and models have no construction switch; the copies of a mirror are changed by changing the original.
 7. A rectangle or circle drawn as construction leaves its lines selected (there is no closed figure to select).
+
+**After review (two defects, both real, both fixed; nothing was taken back).** (a) The switch was lost when a line was finished on a drawn corner, which is the usual way to go on with a line: the tool that goes on from that corner was made afresh without it, so the first segment was construction and the rest were not, and the switch on the bar read off (`clickWithTool`, `interaction/control/pointer.ts`). It was lost the same way when the tool's plane went from under it after an undo (`interaction/controller.ts`). Both now carry it, so choice 2 above is true on these paths as well. (b) The refusal in choice 3 missed a line whose end lies on a side of an extruded figure (see choice 3). Tests for all three are in `app/test/construction.test.ts`, written to be run later and never run.
 
 **Not built.** A point as construction geometry (a drawn corner is already only a point). An infinite construction line. A way to tell construction lines apart inside a sketch that is not the open one (they are faded with it). Lines imported from DXF or SVG all come in as ordinary lines. The Learn guide has no lesson on it: no lesson's words became false, so none was changed.
 

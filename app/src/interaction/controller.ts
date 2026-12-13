@@ -305,7 +305,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   const drawn = (r: Ref) => r.startsWith("d/") && !r.includes("@"); // (a part you drew has a name that stays; a piece cut by crossings or a body's face is named by where it is, and may be named differently after a step)
   if (next.op && next.op.parts.some((r) => drawn(r) && !there(r))) next = { ...next, op: null, drag: null, gizmoHover: null, handleSel: null };
   if (next.repeat && [...next.repeat.op.parts, ...Object.values(next.repeat.pivot ?? {})].some((r) => typeof r === "string" && drawn(r as Ref) && !there(r as Ref))) next = { ...next, repeat: null, drag: null, gizmoHover: null, handleSel: null };
-  if (next.tool?.plane && !there(next.tool.plane)) next = { ...next, tool: armTool(next.tool.kind) };
+  if (next.tool?.plane && !there(next.tool.plane)) next = { ...next, tool: { ...armTool(next.tool.kind), ...(next.tool.construction ? { construction: true as const } : {}) } }; // (its Construction switch stays as the person set it, `dec_feature_construction_geometry`)
   // the operation that is open remembers where the history stood, so Esc can cancel what it made (`in_244`)
   // (an operation begun while another is still open, such as a chamfer started from the body an extrusion just made, is a new one: Esc takes back only what it made, `in_264`)
   const fresh = !!next.op && (!s.op || next.op.kind !== s.op.kind || next.op.parts.join("|") !== s.op.parts.join("|"));
