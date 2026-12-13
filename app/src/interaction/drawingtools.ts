@@ -68,7 +68,23 @@ const blockOf = (d: Drawing): Record<string, string> => ({ ...d.block });
 // ---- the ring ----
 /** The ring's items as the ring has them (`ui/ring.ts`'s `RingItem`; the interaction layer does not import the window). */
 export interface RingNode { id: string; label: string; icon: string; enabled: boolean; why: string | null; children?: RingNode[] }
-const RING_SCALES: readonly number[] = [1 / 20, 1 / 10, 1 / 5, 1 / 2, 1, 2, 5, 10];
+/** The ratios the ring offers for a view, smallest first. */
+export const RING_SCALES: readonly number[] = [1 / 20, 1 / 10, 1 / 5, 1 / 2, 1, 2, 5, 10];
+/** The scale after `s` among the ring's (a key steps through them, `in_2739`): the next larger one, and after the largest the smallest again. A scale typed in the panel that is none of them goes to the next larger. */
+export const nextRingScale = (s: number): number => RING_SCALES.find((x) => x > s * (1 + 1e-9)) ?? RING_SCALES[0]!;
+/**
+ * Why a tool of the sheet cannot be run by its key now, or null when it can (`in_2739`): what its bubble of the ring needs. `id` is the ring item's ("drawing:note"). The scale of a view needs the view (the ring
+ * shows Scale only on one); fitting and the hidden lines are of all the views, so they need only that there is one (the ring shows them on a view; a key has no view under it: the AI's choice).
+ */
+export function sheetToolWhy(id: string, d: Drawing | null, selected: string | null): string | null {
+  const [, kind, arg] = id.split(":");
+  if (kind === "new") return null;
+  if (!d) return "there is no drawing here: New drawing makes one";
+  if (kind === "note" || kind === "views") return null;
+  if (!d.views.length) return "there is no view on this sheet yet: Add views makes them";
+  if (kind === "scale" && arg !== "fit" && !d.views.some((v) => v.id === selected)) return "select a view first: the scale is a view's own";
+  return null;
+}
 
 /**
  * The ring of the right click on the sheet (`in_2720`), kept small: **Measure** (the dimension tool, on from the start, even with nothing selected) and **Add a view**; with a view selected also its **Scale**, its
@@ -102,6 +118,7 @@ export function ringChoice(id: string, d: Drawing | null, selected: string | nul
   const [, kind, arg] = id.split(":");
   if (kind === "views") return { kind: "ui", what: "views" };
   if (kind === "scale" && arg === "fit") return { kind: "action", action: { kind: "refit" } };
+  if (kind === "scale" && arg === "next") { const v = d?.views.find((x) => x.id === selected); return v ? { kind: "action", action: { kind: "scale", view: v.id, scale: nextRingScale(v.scale) } } : null; } // (a key's: no bubble of the ring, `in_2739`)
   if (kind === "scale" && arg && selected) return { kind: "action", action: { kind: "scale", view: selected, scale: Number(arg) } };
   if (kind === "dimension") return { kind: "tool", tool: "dimension" };
   if (kind === "note") return { kind: "tool", tool: "note" };

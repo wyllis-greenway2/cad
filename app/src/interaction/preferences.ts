@@ -6,6 +6,7 @@ import { AUTO_GUIDE_KINDS } from "../shared/settings.ts";
 import type { Preset } from "./presets.ts";
 import type { StandardView } from "../shared/input.ts";
 import { isFlyAction, digitOf } from "./keymap.ts";
+import { RING_SCALES } from "./drawingtools.ts";
 
 export type Keys = Record<string, string[]>;
 /**
@@ -28,7 +29,7 @@ export const KEY_ACTIONS: KeyAction[] = [
   // of the file system, as it always did: that is the row Browse files… of the list under Open…. `projects` is the row Open… itself (the projects kept here); its id stays, since a person's own keys are kept by it.
   { id: "save", label: "Save", group: "File" }, { id: "open", label: "Browse files", group: "File" },
   { id: "projects", label: "Open (the projects kept here)", group: "File", run: "import" }, { id: "backupAll", label: "Back up all projects", group: "File", run: "backupall" },
-  { id: "drawings", label: "Drawings / 3D modeling", group: "File", run: "drawings" }, // (into a drawing from the model, and back to the model from a drawing: of the rows with `run`, the only one whose key acts on a sheet, `dec_drawings`, `in_2737`)
+  { id: "drawings", label: "Drawings / 3D modeling", group: "File", run: "drawings" }, // (into a drawing from the model, and back to the model from a drawing, `dec_drawings`, `in_2737`; which keys act on a sheet is `sheetkeys.ts`, `in_2739`)
   { id: "projectNew", label: "New project", group: "File", run: "projectnew" }, { id: "projectRename", label: "Rename this project", group: "File", run: "projectrename" },
   { id: "parameters", label: "Parameters", group: "File", run: "parameters" }, { id: "settings", label: "Settings page", group: "File", run: "settingspage" }, { id: "tutorial", label: "Open or close the tutorial", group: "File", run: "learn" },
   { id: "clearCache", label: "Clear cache", group: "File", run: "clearAnswers" },
@@ -63,6 +64,12 @@ export const KEY_ACTIONS: KeyAction[] = [
   { id: "section", label: "Cross section", group: "View", run: "view:eye" }, { id: "wireframe", label: "Wireframe / solid", group: "View", run: "view:wireframe" }, { id: "hideBody", label: "Hide body", group: "View", run: "view:hide" }, { id: "showHidden", label: "Show hidden bodies", group: "View", run: "view:showhidden" },
   { id: "allConstraints", label: "All constraints", group: "View", run: "view:constraints" }, { id: "showCuts", label: "Show cuts", group: "View", run: "view:cuts" }, { id: "detailedDisplay", label: "Detailed display", group: "View", run: "view:detailed" },
   { id: "measure", label: "Tape measure", group: "View", run: "tape:measure" }, { id: "worldToggle", label: "Show or hide axes and planes", group: "View", run: "world:toggle" }, { id: "groupsList", label: "Groups", group: "View", run: "groups" },
+  // the tools of a drawing's sheet (`dec_drawings`, `in_2739`): each is run as its item of the sheet's ring is, on a sheet only (in the model its key says that it is for a drawing); no key at first (`in_2704`).
+  // Measure and Delete are the Sketch group's Dimension and the Edit group's Delete, which act on a sheet too (`KEY_OWN`). The ring's eight ratios are one action that steps through them (the AI's choice:
+  // a row for each would be eight rows nobody sets), as Clearance steps through its values; it is no item of the ring itself (`drawingtools.ts`, `ringChoice`).
+  { id: "sheetNote", label: "Note", group: "Drawing", run: "drawing:note" }, { id: "sheetViews", label: "Add views", group: "Drawing", run: "drawing:views" },
+  { id: "sheetScaleFit", label: "Scale: fit all the views to the sheet", group: "Drawing", run: "drawing:scale:fit" }, { id: "sheetScaleNext", label: "Scale of the view: next value", group: "Drawing", run: "drawing:scale:next" },
+  { id: "sheetHidden", label: "Show or hide the hidden lines", group: "Drawing", run: "drawing:hidden" }, { id: "sheetNew", label: "New drawing", group: "Drawing", run: "drawing:new" },
   // the seven standard views (`in_2705`): Ctrl and Shift with 1 to 7 at first, in this order
   { id: "viewFront", label: "Front view", group: "Standard views", view: "front" }, { id: "viewBack", label: "Back view", group: "Standard views", view: "back" }, { id: "viewLeft", label: "Left view", group: "Standard views", view: "left" }, { id: "viewRight", label: "Right view", group: "Standard views", view: "right" },
   { id: "viewTop", label: "Top view", group: "Standard views", view: "top" }, { id: "viewBottom", label: "Bottom view", group: "Standard views", view: "bottom" }, { id: "viewIsometric", label: "Isometric view", group: "Standard views", view: "isometric" },
@@ -81,9 +88,12 @@ export const KEY_OWN: Record<string, string> = {
   normalTo: "lookN", delete: "delete", browse: "open", export: "save",
   // the ring of a drawing's sheet (`dec_drawings`): Measure is the Dimension key and Delete is Delete, by the keys set here (`main.ts`, `drawingKeys`); Undo, Redo and Cancel act there too
   "drawing:dimension": "dimension", "drawing:delete": "delete",
+  // each ratio of the sheet's Scale ring is reached by the one action that steps through them (`in_2739`, the AI's choice)
+  ...Object.fromEntries(RING_SCALES.map((s) => [`drawing:scale:${s}`, "sheetScaleNext"])),
 };
 /**
- * What of the ring and of the ⋯ list has NO keyboard action, each with its reason (the AI's choices, for the owner). Everything else there has one: a row with `run`, or one of `KEY_OWN`.
+ * What of the ring and of the ⋯ list has NO keyboard action, each with its reason (the AI's choices, for the owner). Everything else there has one: a row with `run`, or one of `KEY_OWN`. The ring of a
+ * drawing's sheet has nothing here since `in_2739`: its tools are the Drawing group's rows.
  * `under`: every item of the ring under the item of that id.
  */
 export const KEY_LEFT_OUT: { id?: string; under?: string; why: string }[] = [
@@ -95,17 +105,12 @@ export const KEY_LEFT_OUT: { id?: string; under?: string; why: string }[] = [
   { id: "settings", why: "a row that only opens the Settings list: each row of that list has its action" },
   { id: "build", why: "it says which version is running and does nothing" },
   { id: "projectdelete", why: "it opens the list of projects to choose the one to delete: one press from Open, which has an action" },
-  // the ring of a drawing's sheet (`dec_drawings`; named at the merge, `in_2737`): on a sheet the model's keys stand down, and of its own ring only Measure and Delete have a key (`KEY_OWN`)
-  { id: "drawing:note", why: "a tool of a sheet's ring, one right click away: a sheet keeps the keys few (Measure, Delete, Undo, Redo, Cancel and the way back)" },
-  { id: "drawing:views", why: "it opens the window that adds views to a sheet, from the sheet's ring: no key on a sheet but the few it keeps" },
-  { under: "drawing:scale", why: "the scales of a view (fit, and eight ratios), chosen in the sheet's ring or typed in its panel" },
-  { id: "drawing:hidden", why: "a switch of the view selected on a sheet, in the sheet's ring and its panel" },
-  { id: "drawing:new", why: "the sheet's ring has it only while no drawing is open; the panel's New drawing is beside it" },
 ];
 export const KEY_GROUPS = [...new Set(KEY_ACTIONS.map((a) => a.group))];
 /** What the page says under a group's name, where there is something to know before a key is set. */
 export const KEY_GROUP_NOTES: Record<string, string> = {
   "Standard views": "Shift with 1 to 7 is the one that always works. Ctrl with 1 to 7 are the same views, but most browsers keep Ctrl+1 to Ctrl+8 for switching their own tabs and never pass them to a page, so they work only where the browser lets them through. A digit is a key only with Ctrl, Shift or Alt held: alone it is a typed number. On a keyboard where Shift with a digit key types the digit itself (French AZERTY), that press is a typed number too: set another key for the view.",
+  "Drawing": "These act on a drawing's sheet; in the 3D model their keys say so and do nothing. A key is one action's in both places: a key set here is taken from the action of the model that had it. Undo, Redo, Delete, Dimension (Measure on a sheet), Zoom to fit, the ring's key and the File actions act on a sheet too.", // (`in_2739`)
   "Game mode": "These act only while game mode is on. A key here can also be the key of one action above, which has it while game mode is off.", // (`in_2702`)
 };
 

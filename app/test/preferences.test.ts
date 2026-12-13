@@ -209,7 +209,7 @@ test("[in_2705] every tool and command of the ring and of the ⋯ list has a key
   walk(ringItemsNow(createSession(kernel)));
   walk(sheetRings());
   const lists = [...appRows(), ...settingsRows(), ...fabricateRows({ laserTable: true }), ...openRows(), ...projectRows("a", 1)].map((r) => r.id); // (the list under Open… begins with `openRows`, `in_2728`, `in_2737`)
-  const elsewhere = ["sketch:open", "view:showhidden"]; // (the ring's pencil, and a row the View ring has only while a body is hidden)
+  const elsewhere = ["sketch:open", "view:showhidden", "drawing:scale:next"]; // (the ring's pencil, a row the View ring has only while a body is hidden, and the one action that steps through the ratios of the sheet's Scale ring, `in_2739`)
   for (const a of KEY_ACTIONS.filter((x) => x.run !== undefined)) {
     assert.ok(ring.includes(a.run!) || lists.includes(a.run!) || elsewhere.includes(a.run!), `${a.id}: ${a.run} is an item of the ring or of the ⋯ list`);
     assert.equal(settings.input.keys[a.id], undefined, `${a.id} has no key until a preset or the person gives one`);
@@ -260,6 +260,10 @@ test("[in_2705] nothing of the ring or of the ⋯ list is without a keyboard act
   // the ones the other branch brought (`in_2737`): the rows Open…, Drawings / 3D modeling and Back up all projects have an action; Browse files… and Save… are the keys' own Ctrl+O and Ctrl+S
   for (const id of ["import", "drawings", "backupall"]) assert.ok(runs.has(id), `${id} has a keyboard action`);
   assert.equal(KEY_OWN.browse, "open"); assert.equal(KEY_OWN.export, "save"); assert.equal(KEY_OWN["drawing:dimension"], "dimension"); assert.equal(KEY_OWN["drawing:delete"], "delete");
+  // the tools of the sheet's ring have their own rows and none is left out (`in_2739`); each ratio of its Scale ring is the one action that steps through them
+  for (const id of ["drawing:note", "drawing:views", "drawing:scale:fit", "drawing:hidden", "drawing:new"]) assert.ok(runs.has(id), `${id} has a keyboard action`);
+  assert.ok(![...out, ...under].some((id) => id.startsWith("drawing:")), "nothing of the sheet's ring is left out");
+  assert.equal(KEY_OWN["drawing:scale:0.5"], "sheetScaleNext");
   assert.ok(!("import" in KEY_OWN), "the row Open… is the list of projects, which the key of Browse files does not open");
 });
 

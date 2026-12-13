@@ -42,7 +42,9 @@ import { createDrawingStage } from "./ui/drawingstage.ts";
 import { askPreviews, isSharedField, shareCommand, sheetFrom, applyAction, askViews, modelStamp, defaultChoices, emptyDrawingCommand, fillViews, drawingFile, drawingNamed, drawingPicture, drawingsOf, makeDrawing, drawingExportDialog, exportDrawings, sheetSize, viewGroup } from "./interaction/drawings.ts";
 import type { Drawing, DrawingAction, ViewPieces, ViewDir } from "./interaction/drawings.ts";
 import { VIEW_DIRS } from "./interaction/drawings.ts";
-import { dimClick, dimOverlay, drawingPanel, noteTarget, drawingRing, panelChange, ringChoice, ringWhy, viewTiles, VIEW_SETS, viewParentWords, previewPaths } from "./interaction/drawingtools.ts";
+import { dimClick, dimOverlay, drawingPanel, noteTarget, drawingRing, panelChange, ringChoice, ringWhy, sheetToolWhy, viewTiles, VIEW_SETS, viewParentWords, previewPaths } from "./interaction/drawingtools.ts";
+import { sheetKeyPlan, sheetKeysStandDown, isListKey } from "./interaction/sheetkeys.ts";
+import { otherContext } from "./interaction/context.ts";
 import type { DimDraft, MeasureTool, NoteDraft } from "./interaction/drawingtools.ts";
 import type { Picked } from "./operation/drawingdim.ts";
 import { pickAt, sheetPoint, viewPoint } from "./operation/drawingdim.ts";
@@ -64,7 +66,7 @@ import { appRows, fabricateRows, openRows, projectRows, settingsRows, isScrollMo
 import { keyAction } from "./interaction/keymap.ts";
 import { createSettings } from "./ui/settings.ts";
 import type { Change } from "./ui/settings.ts";
-import { keysFromText, keysToText, flyingGivenBack, autoFromText, autoToText, AUTO_KINDS } from "./interaction/preferences.ts";
+import { keysFromText, keysToText, flyingGivenBack, autoFromText, autoToText, AUTO_KINDS, KEY_ACTIONS } from "./interaction/preferences.ts";
 import { PRESETS, type PresetId } from "./interaction/presets.ts";
 import { familyOfPreset, familyKeys, familySettings, familiesFromText, familiesToText, familyNameProblem, saveFamily, renameFamily, deleteFamily } from "./interaction/families.ts";
 import { units, lengthWithUnit, lengthBoxText, lengthText, lengthSetWithUnit, roughLength, unitName } from "./shared/units.ts";
@@ -376,6 +378,13 @@ const KEY_PAIRS: Record<string, string> = { "motion:pivot": "motion:unpivot", "m
  * run: what it needs is said in the bar, as its tooltip says it there. (The ring, pressed on a dimmed item, also waits for the selection and then runs it; a key does not: select first, then press.)
  */
 function runFromKey(id0: string): void {
+  if (id0.startsWith("drawing:")) { // (a tool of a drawing's sheet, `in_2739`: run as its bubble of the sheet's ring is; in the model, or when the sheet has not what it needs, the bar says why)
+    const label = id0 === "drawing:dimension" ? "Measure" : KEY_ACTIONS.find((a) => a.run === id0)?.label ?? "This";
+    const why = dctx.open ? sheetToolWhy(id0, dnow(), dctx.selected) : otherContext("drawing");
+    if (why) return say(`${label}: ${why}`);
+    ringPick(id0);
+    return;
+  }
   if (MENU_KEYS.has(id0)) {
     // (a row its list shows dimmed now is not run: what it needs is said, as the row says it when it is pressed there. A row its list does not show now (Laser table with no table kept) says so itself)
     const row = [...appRows("", { drawing: dctx.open }), ...fabricateList(), ...settingsRows({ clearAnswers: !!resultStore })].find((r) => r.id === id0); // (Back up all projects is not asked here: whether a project is kept is read when it runs, and it says so when there is none)
@@ -785,6 +794,14 @@ function drawingLeave(): void {
   learn.suspend(false);
   dirty = true;
 }
+/** The sheet's ring opened at a place of the page: by a right click (on the view `id`, which is then selected) or by the key of "Open the ring menu", where the pointer is (`in_2739`). */
+function drawingRingOpen(x: number, y: number, id: string | null = null): void {
+  if (dctx.draft || dctx.note) { dctx.draft = null; dctx.note = null; drawingStage.capture(false); say("cancelled"); drawingRender(); return; } // (a right click in the middle of a dimension or a note puts it away; the ring opens on a plain right click, `in_2733`)
+  if (id && dctx.selected !== id) { dctx.selected = id; drawingRender(); }
+  const items = drawingRing(dnow(), dctx.selected, dctx.tool, dctx.dim);
+  dctx.why = ringWhy(items);
+  ring.show(x, y, items);
+}
 /** One bubble of the drawing's ring. */
 function drawingRingChoice(id: string): void {
   const d = dnow();
@@ -829,13 +846,7 @@ const drawingStage = createDrawingStage(document.body, {
   update: () => drawingUpdate(),
   slide: (id, by) => drawingAct({ kind: "slide", view: id, by }),
   move: (id, dx, dy) => { const d = dnow(); const v = d?.views.find((x) => x.id === id); if (d && v) drawingAct({ kind: "move", view: id, at: [v.at[0] + dx, v.at[1] + dy] }); else drawingRender(); },
-  menu: (x, y, id) => {
-    if (dctx.draft || dctx.note) { dctx.draft = null; dctx.note = null; drawingStage.capture(false); say("cancelled"); drawingRender(); return; } // (a right click in the middle of a dimension or a note puts it away; the ring opens on a plain right click, `in_2733`)
-    if (id && dctx.selected !== id) { dctx.selected = id; drawingRender(); }
-    const items = drawingRing(dnow(), dctx.selected, dctx.tool, dctx.dim);
-    dctx.why = ringWhy(items);
-    ring.show(x, y, items);
-  },
+  menu: (x, y, id) => drawingRingOpen(x, y, id),
   tool: (p, shift, dim) => {
     const d = dnow();
     if (!d || !dctx.tool) return false;
@@ -921,21 +932,45 @@ const drawingBox = createDrawingBox(document.body, {
   say,
   close: () => { if (dctx.level === "sheet" && dnow()) { dctx.level = "list"; drawingRender(); return; } dctx.panel = false; drawingRender(); }, // (the corner icon steps back from the open drawing to the list of drawings, and from there closes the window) // (the panel is put away: the drawing stays open, and the ring or the ⋯ list's row brings it back)
 });
-// the keys while a sheet is on: Esc puts away a tool, then the selection (the drawing is left by the ⋯ list's 3D modeling, by its key if it has one, or by the ring's Back); Ctrl+Z and Ctrl+Shift+Z undo and redo; Delete
-// takes the view selected away; the model's other keys are not for it. The keys are the ones the Keyboard list of the Settings page holds for Cancel, Dimension, Undo, Redo, Delete and Drawings / 3D modeling
-// (`in_2705`: a key changed there is changed here; they were typed here before the merge, `in_2737`), and Esc always. While the Settings page is open the keys are the page's: a key pressed to be set there does nothing here.
+// THE KEYS WHILE A SHEET IS ON (`dec_drawings`, `in_2737`, `in_2739`): one system with the model's. A key is found in the keymap of the Settings page (and Esc always), and `interaction/sheetkeys.ts` says what its
+// action comes to on a sheet: the sheet's own (Esc puts away a tool, then the selection; Undo, Redo; Delete takes the dimension or the view selected away; Dimension is Measure; Zoom to fit fits the sheet; the
+// ring's key opens the sheet's ring), a tool of the sheet's ring or a row of the ⋯ list run as that item is (Save, Open, Browse files, Settings, Back up all projects, 3D modeling: `runFromKey`), or, for an
+// action of the 3D model, its name and that it is for the model, said in the bar. The model's own key listener never sees a key pressed on a sheet, but for the keys of a list that is open (below).
+// A window that has the keys to itself (a question, Save, the Settings page, Add views) is left alone: a key pressed there does nothing here. A box being typed in (the title block, a note, a dimension's
+// number, the Drawings window) keeps its keys too.
 const drawingKeys = (e: KeyboardEvent): void => {
-  if (!dctx.open || ring.open || dialog.isOpen || exportBox.isOpen || settingsPage.isOpen) return; // (the ring, a question and the Settings page have their own keys)
+  if (!dctx.open || sheetKeysStandDown({ dialog: dialog.isOpen, save: exportBox.isOpen, settings: settingsPage.isOpen, addViews: viewPicker.isOpen })) return;
   const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement;
+  const a = typing ? null : keyAction(e.key, { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey }, settings.input.keys, e.code);
+  if (ring.open || menu.open) {
+    // (the ring or the ⋯ list is open over the sheet: the arrows, Enter and Esc are its own and go on to the page's keys, which work it as in the model. Any other key that is an action closes it and is the
+    // sheet's, as a key closes it in the model; it never reaches the model behind the sheet, where it began a tool, `in_2739`)
+    if (typing || isListKey(e.key)) return;
+    if (e.type !== "keydown" || !a) { e.stopPropagation(); return; }
+    const ringWas = ring.open;
+    ring.hide();
+    if (menu.open) { menu.hide(); if (state.menu) state = { ...state, menu: null }; }
+    dirty = true;
+    if (a === "ring" && ringWas) { e.preventDefault(); e.stopPropagation(); return; } // (the ring's key with the ring open closes it, as in the model)
+  }
   if (e.type === "keydown" && !typing) {
     const stop = () => { e.preventDefault(); e.stopPropagation(); };
-    const a = keyAction(e.key, { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey }, settings.input.keys, e.code);
-    if (e.key === "Escape" || a === "cancel") { stop(); if (dctx.draft || dctx.note) { dctx.draft = null; dctx.note = null; drawingRender(); } else if (dctx.dim) { dctx.dim = null; drawingRender(); } else if (dctx.selected) { dctx.selected = null; drawingRender(); } return; }
-    if (a === "dimension" && dnow()?.views.length) { stop(); drawingRingChoice("drawing:dimension"); return; } // (D is dimension in the sketch too, `in_2702`)
-    if (a === "undo" || a === "redo") { stop(); dispatch({ type: a }); drawingSceneChanged(); return; }
-    if (a === "delete" && dctx.dim) { stop(); drawingAct({ kind: "deleteDim", id: dctx.dim }); dctx.dim = null; return; }
-    if (a === "delete" && dctx.selected) { stop(); drawingAct({ kind: "deleteView", view: dctx.selected }); return; }
-    if (a === "drawings") { stop(); runFromKey("drawings"); return; } // (the key of the ⋯ list's 3D modeling: the way back to the model, as the row is, `in_2705`)
+    const plan = sheetKeyPlan(e.key === "Escape" ? "cancel" : a);
+    if (plan?.kind === "say") { say(plan.text); e.stopPropagation(); return; } // (a key of the 3D model: it does nothing on a sheet, and says so)
+    if (plan?.kind === "run") { stop(); runFromKey(plan.id); return; } // (a tool of the sheet's ring, or a row of the ⋯ list: as that item is, dimmed with its reason said, `in_2705`)
+    if (plan?.kind === "own") {
+      stop();
+      const d = dnow();
+      if (plan.what === "cancel") { if (dctx.draft || dctx.note) { dctx.draft = null; dctx.note = null; drawingRender(); } else if (dctx.dim) { dctx.dim = null; drawingRender(); } else if (dctx.selected) { dctx.selected = null; drawingRender(); } }
+      else if (plan.what === "measure") runFromKey("drawing:dimension"); // (D is dimension in the sketch too, `in_2702`; with no view on the sheet it says so)
+      else if (plan.what === "undo" || plan.what === "redo") { dispatch({ type: plan.what }); drawingSceneChanged(); }
+      else if (plan.what === "delete") { if (dctx.dim) { drawingAct({ kind: "deleteDim", id: dctx.dim }); dctx.dim = null; } else if (dctx.selected) drawingAct({ kind: "deleteView", view: dctx.selected }); }
+      else if (plan.what === "fit") { if (d) drawingStage.fit(sheetSize(d)); }
+      else if (plan.what === "ring") drawingRingOpen(pointerAt[0], pointerAt[1]);
+      else if (plan.what === "save") void exportDialogFlow(); // (Save… on a sheet offers what a drawing is made into, `dec_contexts`)
+      else void importDialogFlow(); // (Browse files…, Ctrl+O at first: straight to a file, as in the model, `in_2739`)
+      return;
+    }
   }
   if (e.key === "Shift" && dctx.tool && dctx.shift !== (e.type === "keydown")) { dctx.shift = e.type === "keydown"; drawingRender(); } // (Shift shows the corners)
   if (!typing) e.stopPropagation();
