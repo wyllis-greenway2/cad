@@ -9,6 +9,8 @@ export interface DrawingStageHandlers {
   select(view: string | null): void;
   /** a view that stands by itself was dragged by this much (sheet millimetres, y up), and let go */
   move(view: string, dx: number, dy: number): void;
+  /** a projected view was dragged along its free axis by this much (millimetres, away from its parent), and let go */
+  slide(view: string, by: number): void;
   /** the right click: where, and on which view */
   menu(x: number, y: number, view: string | null): void;
   /** a click while a tool is on: the place on the sheet (millimetres, y up); returns whether the tool took it (then it is not a selection or a drag) */
@@ -49,7 +51,8 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   let sheetH = 0, sheetW = 0, fitS = 0; // (the sheet's size and the scale of the whole sheet in the window, in pixels to a millimetre: the least the view may zoom out to)
   let fitKey = "";
   let toolOn = false;
-  let rootOf: (id: string) => { id: string; family: string[] } = (id) => ({ id, family: [] });
+  let rootOf: (id: string) => { id: string; family: string[]; slide?: { axis: [number, number]; family: string[] } } = (id) => ({ id, family: [] });
+  let grabbed: string | null = null; // (a double click on a view: the next drag takes the whole set it belongs to, `in_2724`)
 
   const MIN_ZOOM = 0.6; // (the whole sheet may be seen at this much of its fitted size: a little room round it, `in_2716`)
   const MAX_ZOOM = 25; // (times the whole sheet: a line is read at this, there is nothing to see beyond)
@@ -123,7 +126,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     const id = el.getAttribute("data-field")!;
     openEditor(el.getBoundingClientRect(), el.getAttribute("data-raw") ?? "", el.getAttribute("data-hint") ?? "", (text) => { if (text !== null) h.field(id, text); });
   };
-  let drag: { kind: "dim"; id: string; moved: boolean } | { kind: "pan"; x: number; y: number; box: NonNullable<typeof box> } | { kind: "view"; id: string; family: string[]; from: [number, number]; moved: boolean } | null = null;
+  let drag: { kind: "dim"; id: string; moved: boolean } | { kind: "pan"; x: number; y: number; box: NonNullable<typeof box> } | { kind: "view"; id: string; family: string[]; from: [number, number]; moved: boolean; slide?: [number, number]; by: number } | null = null;
   root.addEventListener("pointerdown", (e) => {
     e.stopPropagation();
     h.press();
@@ -139,11 +142,13 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     root.setPointerCapture(e.pointerId);
     if (hit && e.button === 0) {
       const id = hit.getAttribute("data-view")!;
-      h.select(id);
       const r = rootOf(id);
-      if (p) drag = { kind: "view", id: r.id, family: [r.id, ...r.family], from: p, moved: false };
+      const whole = grabbed === r.id; // (a set taken by a double click moves as one; otherwise a projected view slides along its free axis only)
+      if (!whole) grabbed = null;
+      h.select(whole ? r.id : id);
+      if (p) drag = !whole && r.slide ? { kind: "view", id, family: r.slide.family, from: p, moved: false, slide: r.slide.axis, by: 0 } : { kind: "view", id: r.id, family: [r.id, ...r.family], from: p, moved: false, by: 0 };
     } else if (box) {
-      if (e.button === 0) { h.select(null); h.pickDim(null); }
+      if (e.button === 0) { grabbed = null; h.select(null); h.pickDim(null); }
       drag = { kind: "pan", x: e.clientX, y: e.clientY, box: { ...box } };
     }
   });
@@ -158,8 +163,9 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     }
     const p = at(e);
     if (!p) return;
-    const [dx, dy] = [p[0] - drag.from[0], p[1] - drag.from[1]];
+    let [dx, dy] = [p[0] - drag.from[0], p[1] - drag.from[1]];
     if (!drag.moved && Math.hypot(dx, dy) < 1) return;
+    if (drag.slide) { const s = dx * drag.slide[0] + dy * drag.slide[1]; drag.by = s; [dx, dy] = [drag.slide[0] * s, drag.slide[1] * s]; } // (only along the axis the alignment leaves free)
     drag.moved = true;
     svg?.querySelectorAll("[data-extra]").forEach((x) => x.remove()); // (the corner dots stay behind otherwise)
     for (const id of drag.family) svg?.querySelectorAll(`[data-view="${id}"], [data-dview="${id}"]`).forEach((x) => x.setAttribute("transform", `translate(${dx} ${-dy})`)); // (the view and its dimensions and notes move on the picture together; made when it is let go, `in_2723`)
@@ -169,11 +175,17 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     drag = null;
     if (was?.kind === "dim") { const q = at(e); if (q && was.moved) h.dropDim(was.id, q); return; }
     if (!was || was.kind !== "view" || !was.moved) return;
+    if (was.slide) { h.slide(was.id, was.by); return; }
     const p = at(e);
     if (p) h.move(was.id, p[0] - was.from[0], p[1] - was.from[1]);
   });
   root.addEventListener("pointercancel", () => { if (drag?.kind === "view") for (const id of drag.family) svg?.querySelectorAll(`[data-view="${id}"], [data-dview="${id}"]`).forEach((x) => x.removeAttribute("transform")); drag = null; });
-  root.addEventListener("dblclick", (e) => { const id = (e.target as Element).closest("[data-dim]")?.getAttribute("data-dim"); if (id) { e.stopPropagation(); h.editMark(id); } });
+  root.addEventListener("dblclick", (e) => {
+    const id = (e.target as Element).closest("[data-dim]")?.getAttribute("data-dim");
+    if (id) { e.stopPropagation(); h.editMark(id); return; }
+    const view = (e.target as Element).closest("[data-view]")?.getAttribute("data-view");
+    if (view) { e.stopPropagation(); grabbed = rootOf(view).id; h.select(grabbed); } // (the set is taken: it is the one selected, and the next drag moves all of it)
+  });
   root.addEventListener("contextmenu", (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -197,7 +209,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
      * Show the sheet. `picture`: the SVG's text; `size`: the sheet's width and height; `key`: what the sheet is (the picture is fitted to the window when it changes, and left where it was put when it does not);
      * `family`: for a view, the views that stand by it and are dragged with it; `tool`: a tool is on (a press is for it).
      */
-    show(picture: string | null, size: [number, number], key: string, family: (id: string) => { id: string; family: string[] }, tool: boolean, message: string | null = null): void {
+    show(picture: string | null, size: [number, number], key: string, family: (id: string) => { id: string; family: string[]; slide?: { axis: [number, number]; family: string[] } }, tool: boolean, message: string | null = null): void {
       rootOf = family;
       toolOn = tool;
       root.style.display = "block";

@@ -39,6 +39,8 @@ export interface DrawingView {
   hidden: boolean;
   /** the view this one is projected from (its alignment is kept; it has the parent's scale) */
   from?: string;
+  /** a projected view: how far its box stands from its parent's, millimetres (the usual gap when absent); it slides along the one axis the alignment leaves free (`in_2724`) */
+  gap?: number;
 }
 /**
  * What a dimension measures, in the view's own frame (model millimetres, scale 1): a corner, a straight line (its two ends) or a curve (its centre and radius; `full` for a whole circle, a diameter, else an arc, a
@@ -213,8 +215,8 @@ export function layout(d: Drawing, pieces: Readonly<Record<string, ViewPieces | 
       // beside or above the parent a gap away, and lined up with it along the other axis: the same model coordinate stands at the same place on the sheet (the frames share that axis)
       const along: [number, number] = [centre[0] * s - parent.centre[0] * parent.view.scale, centre[1] * s - parent.centre[1] * parent.view.scale];
       at = side[0] === 0
-        ? [parent.at[0] + along[0], parent.at[1] + side[1] * ((parent.box.h + h) / 2 + VIEW_GAP)]
-        : [parent.at[0] + side[0] * ((parent.box.w + w) / 2 + VIEW_GAP), parent.at[1] + along[1]];
+        ? [parent.at[0] + along[0], parent.at[1] + side[1] * ((parent.box.h + h) / 2 + (v.gap ?? VIEW_GAP))]
+        : [parent.at[0] + side[0] * ((parent.box.w + w) / 2 + (v.gap ?? VIEW_GAP)), parent.at[1] + along[1]];
     }
     const p: Placed = { view: v, at, box: { x: at[0] - w / 2, y: at[1] - h / 2, w, h }, centre };
     out.set(v.id, p);

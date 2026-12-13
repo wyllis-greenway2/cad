@@ -166,7 +166,7 @@ export function dimClick(d: Drawing, lines: Record<string, ViewPieces>, draft: D
       if (pk.ref.k === "curve") return { draft, say: "a curve is dimensioned on its own: press Esc, then click it" };
       return { draft: { ...draft, picks: [first, pk] } };
     }
-    if (wantsSecond) return { draft, say: "pick a second line or corner to measure to" };
+    if (wantsSecond) return pk ? { draft, say: "pick a second line or corner to measure to" } : { draft: null, say: "nothing picked" }; // (a click on empty paper lets go of what was picked)
   }
   const at = here(draft.view);
   if (!at) return { draft: null };

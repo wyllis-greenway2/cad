@@ -6,7 +6,7 @@ import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import { formatId } from "../shared/ref.ts";
 import type { DimRef, Drawing, DrawingView, ProjectionAngle, SheetSize, TitleBlock, ViewDir, ViewPieces } from "../operation/drawing.ts";
-import { EMPTY_BLOCK, SHEET_SIZES, arrange, defaultSheet, canProject, dirLabel, familyOf, freeName, isSheetSize, newDrawing, requestKey, requestsOf, sheetMm, viewArea } from "../operation/drawing.ts";
+import { EMPTY_BLOCK, SHEET_SIZES, arrange, defaultSheet, canProject, dirLabel, familyOf, freeName, isSheetSize, newDrawing, requestKey, requestsOf, sheetMm, viewArea, VIEW_GAP, sideOfParent } from "../operation/drawing.ts";
 import type { Dialog } from "./transfer.ts";
 import type { Op } from "../operation/sheetops.ts";
 import { opsOfSheet } from "../operation/sheetops.ts";
@@ -184,6 +184,7 @@ export function applyProperties(d: Drawing, a: Record<string, string | number | 
 export type DrawingAction =
   | { kind: "scale"; view: string; scale: number }
   | { kind: "move"; view: string; at: [number, number] }
+  | { kind: "slide"; view: string; by: number }
   | { kind: "addView"; dir: ViewDir; from: string | null }
   | { kind: "deleteView"; view: string }
   | { kind: "hidden"; on: boolean }
@@ -197,6 +198,7 @@ export type DrawingAction =
 export function applyAction(scene: Scene, d: Drawing, a: DrawingAction, lines: Record<string, ViewPieces>): Result<{ drawing: Drawing; select: string | null }> {
   switch (a.kind) {
     case "scale": return ok({ drawing: withScale(d, a.view, a.scale), select: a.view });
+    case "slide": return ok({ drawing: { ...d, views: d.views.map((v) => (v.id === a.view && v.from ? { ...v, gap: Math.max(2, (v.gap ?? VIEW_GAP) + a.by) } : v)) }, select: a.view });
     case "move": return ok({ drawing: withMovedView(d, a.view, a.at), select: a.view });
     case "addView": { const r = withView(scene, d, a.dir, a.from); return r.ok ? ok({ drawing: r.value.drawing, select: r.value.added }) : r; }
     case "deleteView": return ok({ drawing: withoutView(d, a.view), select: null });
@@ -216,11 +218,13 @@ import { sheetSvg } from "../operation/sheetsvg.ts";
 import { sheetMm as sheetSizeMm } from "../operation/drawing.ts";
 export const sheetSize = sheetSizeMm;
 /** The view that stands by itself which a view belongs to (the view itself when it is one), and the views projected from it: what a drag of the view moves together. */
-export const viewGroup = (d: Drawing, id: string): { id: string; family: string[] } => {
+export const viewGroup = (d: Drawing, id: string): { id: string; family: string[]; slide?: { axis: [number, number]; family: string[] } } => {
+  const own = d.views.find((v) => v.id === id), side = own ? sideOfParent(d, own) : null; // (a projected view slides along the axis it stands away from its parent on, with the views projected from it)
+  const slide = own?.from && side ? { slide: { axis: side, family: familyOf(d, id) } } : {};
   let root = d.views.find((v) => v.id === id);
   for (let i = 0; root?.from && i < 8; i++) root = d.views.find((v) => v.id === root!.from) ?? root;
   const r = root?.id ?? id;
-  return { id: r, family: familyOf(d, r).filter((x) => x !== r) };
+  return { id: r, family: familyOf(d, r).filter((x) => x !== r), ...slide };
 };
 /** The sheet as an SVG's text (the same the file has), with the view selected framed. */
 export const drawingPicture = (d: Drawing, lines: Record<string, ViewPieces>, o: { selected: string | null; sheetNo: [number, number]; asking: boolean; overlay?: string }): string => sheetSvg(d, lines, { selected: o.selected, sheetNo: o.sheetNo, noPaper: false, edit: true, waiting: o.asking, ...(o.overlay ? { overlay: o.overlay } : {}) });

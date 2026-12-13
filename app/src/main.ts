@@ -649,6 +649,7 @@ function drawingDelete(id: string): void {
 const drawingStage = createDrawingStage(document.body, {
   select: (id) => { dctx.selected = id; if (id) dctx.dim = null; drawingRender(); },
   update: () => drawingUpdate(),
+  slide: (id, by) => drawingAct({ kind: "slide", view: id, by }),
   move: (id, dx, dy) => { const d = dnow(); const v = d?.views.find((x) => x.id === id); if (d && v) drawingAct({ kind: "move", view: id, at: [v.at[0] + dx, v.at[1] + dy] }); else drawingRender(); },
   menu: (x, y, id) => {
     if (id && dctx.selected !== id) { dctx.selected = id; drawingRender(); }
