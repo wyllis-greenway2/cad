@@ -36,10 +36,10 @@ import { createDrawingBox } from "./ui/drawingbox.ts";
 import { createDrawingStage } from "./ui/drawingstage.ts";
 import { isSharedField, shareCommand, sheetFrom, applyAction, askViews, modelStamp, defaultChoices, emptyDrawingCommand, fillViews, drawingFile, drawingNamed, drawingPicture, drawingsOf, makeDrawing, drawingExportDialog, exportDrawings, sheetSize, viewGroup } from "./interaction/drawings.ts";
 import type { Drawing, DrawingAction, ViewPieces } from "./interaction/drawings.ts";
-import { dimClick, dimOverlay, drawingPanel, drawingRing, panelChange, ringChoice, ringWhy } from "./interaction/drawingtools.ts";
-import type { DimDraft, MeasureTool } from "./interaction/drawingtools.ts";
+import { dimClick, dimOverlay, drawingPanel, noteTarget, drawingRing, panelChange, ringChoice, ringWhy } from "./interaction/drawingtools.ts";
+import type { DimDraft, MeasureTool, NoteDraft } from "./interaction/drawingtools.ts";
 import type { Picked } from "./operation/drawingdim.ts";
-import { pickAt, viewPoint } from "./operation/drawingdim.ts";
+import { pickAt, sheetPoint, viewPoint } from "./operation/drawingdim.ts";
 import type { Result } from "./shared/result.ts";
 import type { Values } from "./ui/dialog.ts";
 import type { ExportFormat } from "./interaction/exportfile.ts";
@@ -494,7 +494,7 @@ async function exportDialogFlow() {
  */
 const viewKept = new Map<string, ViewPieces>();
 const viewStamp = { graph: "" };
-const dctx = { open: false, id: null as string | null, selected: null as string | null, lines: {} as Record<string, ViewPieces>, asking: false, error: null as string | null, token: 0, tool: null as MeasureTool | null, draft: null as DimDraft | null, hover: null as Picked | null, cursor: null as [number, number] | null, shift: false, dim: null as string | null, drag: null as { id: string; at: [number, number] } | null, why: new Map<string, string>(), sceneSeen: null as unknown, panel: true, stale: false };
+const dctx = { open: false, id: null as string | null, selected: null as string | null, lines: {} as Record<string, ViewPieces>, asking: false, error: null as string | null, token: 0, tool: null as MeasureTool | null, draft: null as DimDraft | null, note: null as NoteDraft | null, hover: null as Picked | null, cursor: null as [number, number] | null, shift: false, dim: null as string | null, drag: null as { id: string; at: [number, number] } | null, why: new Map<string, string>(), sceneSeen: null as unknown, panel: true, stale: false };
 const dscene = () => scene(state.session);
 const dnow = (): Drawing | null => drawingNamed(dscene(), dctx.id);
 const dsheetNo = (): [number, number] => { const all = drawingsOf(dscene()); return [Math.max(1, all.findIndex((x) => x.id === dctx.id) + 1), Math.max(1, all.length)]; };
@@ -507,8 +507,8 @@ function drawingRender(): void {
   if (!all.some((x) => x.id === dctx.id)) dctx.id = all[0]?.id ?? null;
   const d = dnow();
   if (dctx.selected && !d?.views.some((v) => v.id === dctx.selected)) dctx.selected = null;
-  if (dctx.dim && !d?.dims?.some((x) => x.id === dctx.dim)) dctx.dim = null;
-  const overlay = d ? dimOverlay(d, dctx.lines, { selected: dctx.dim, draft: dctx.draft, hover: dctx.hover, cursor: dctx.cursor, shift: dctx.shift, drag: dctx.drag, tool: !!dctx.tool }) : "";
+  if (dctx.dim && !d?.dims?.some((x) => x.id === dctx.dim) && !d?.notes?.some((x) => x.id === dctx.dim)) dctx.dim = null;
+  const overlay = d ? dimOverlay(d, dctx.lines, { selected: dctx.dim, draft: dctx.draft, hover: dctx.hover, cursor: dctx.cursor, shift: dctx.shift, drag: dctx.drag, tool: dctx.tool, note: dctx.note }) : "";
   drawingStage.show(d ? drawingPicture(d, dctx.lines, { selected: dctx.selected, sheetNo: dsheetNo(), asking: dctx.asking, overlay }) : null, d ? sheetSize(d) : [297, 210], d ? `${d.id}|${d.size}|${d.portrait}` : "", (id) => (d ? viewGroup(d, id) : { id, family: [] }), !!dctx.tool, d ? null : "No drawing here. Make one with New drawing… in the panel, or from the ring of the right click.");
   drawingStage.stale(dctx.stale);
   drawingBox.update(dctx.panel ? drawingPanel(all, d, dctx.selected, { error: dctx.error }) : null);
@@ -628,7 +628,7 @@ function drawingRingChoice(id: string): void {
   const c = ringChoice(id, d, dctx.selected, dctx.dim);
   if (!c) return;
   if (c.kind === "action") drawingAct(c.action);
-  else if (c.kind === "tool") { dctx.tool = dctx.tool ? null : c.tool; dctx.draft = null; dctx.hover = null; dctx.dim = null; say(dctx.tool ? "dimensioning: click a line, a curve or (Shift) a corner" : "stopped dimensioning"); drawingRender(); }
+  else if (c.kind === "tool") { dctx.tool = dctx.tool === c.tool ? null : c.tool; dctx.draft = null; dctx.note = null; dctx.hover = null; dctx.dim = null; say(dctx.tool === "dimension" ? "measuring: click a line, a curve or (Shift) a corner" : dctx.tool === "note" ? "note: click what it points at" : "tool put away"); drawingRender(); }
   else if (c.what === "panel") { dctx.panel = !dctx.panel; drawingRender(); }
   else if (c.what === "update") drawingUpdate();
   else if (c.what === "new") void drawingNew();
@@ -658,7 +658,15 @@ const drawingStage = createDrawingStage(document.body, {
   tool: (p, shift, dim) => {
     const d = dnow();
     if (!d || !dctx.tool) return false;
-    if (dim && !dctx.draft) return false; // (a dimension that is already on the sheet is taken hold of, not measured again)
+    if (dim && !dctx.draft && !dctx.note) return false; // (a dimension or a note that is already on the sheet is taken hold of, not measured again)
+    if (dctx.tool === "note") { // (a note: click what it points at, then click where the words go and type them, `in_2721`)
+      if (!dctx.note) { const t = noteTarget(d, dctx.lines, p); if (!t) return false; dctx.note = t; dctx.cursor = p; say("click where the note goes"); drawingRender(); return true; }
+      const n = dctx.note, at = viewPoint(d, dctx.lines, n.view, p);
+      dctx.note = null;
+      drawingRender();
+      if (at) drawingStage.promptAt(p, "", (text) => { if (text && text.trim()) drawingAct({ kind: "addNote", view: n.view, tip: n.tip, at, text: text.trim() }); });
+      return true;
+    }
     if (!dctx.draft && !pickAt(d, dctx.lines, p, shift)) return false; // (not on a line, a curve or a corner: the click is for the view, a drag or the paper)
     const r = dimClick(d, dctx.lines, dctx.draft, p, shift);
     dctx.draft = r.draft; dctx.cursor = p; dctx.hover = null;
@@ -671,6 +679,7 @@ const drawingStage = createDrawingStage(document.body, {
     const d = dnow();
     if (!d || !dctx.tool || !p) return;
     dctx.cursor = p; dctx.shift = shift;
+    if (dctx.tool === "note") { if (dctx.note) drawingRender(); return; }
     const wantsPick = !dctx.draft || (dctx.draft.picks.length === 1 && dctx.draft.picks[0]!.ref.k !== "curve");
     const was = JSON.stringify(dctx.hover?.ref ?? null);
     dctx.hover = wantsPick ? pickAt(d, dctx.lines, p, shift || !!dctx.draft?.shift) : null;
@@ -680,10 +689,16 @@ const drawingStage = createDrawingStage(document.body, {
   pickDim: (id) => { if (dctx.dim === id) return; dctx.dim = id; if (id) dctx.selected = null; drawingRender(); },
   dragDim: (id, p) => { dctx.drag = { id, at: p }; drawingRender(); },
   dropDim: (id, p) => {
-    const d = dnow(), m = d?.dims?.find((x) => x.id === id);
+    const d = dnow(), m = d?.dims?.find((x) => x.id === id) ?? d?.notes?.find((x) => x.id === id);
     dctx.drag = null;
     const at = d && m ? viewPoint(d, dctx.lines, m.view, p) : null;
     if (at) { dctx.dim = id; drawingAct({ kind: "moveDim", id, at }); } else drawingRender();
+  },
+  editMark: (id) => { // (a double click on a note: its words are typed again; emptied, it goes)
+    const d = dnow(), n = d?.notes?.find((x) => x.id === id);
+    if (!d || !n) return;
+    const at = sheetPoint(d, dctx.lines, n.view, n.at);
+    if (at) drawingStage.promptAt(at, n.text, (text) => { if (text !== null) drawingAct({ kind: "setNote", id, text }); });
   },
   field: (id, text) => drawingFieldChange(id, text),
   press: () => { if (ring.open) ring.hide(); },
@@ -715,7 +730,7 @@ const drawingKeys = (e: KeyboardEvent): void => {
   const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement;
   if (e.type === "keydown" && !typing) {
     const stop = () => { e.preventDefault(); e.stopPropagation(); };
-    if (e.key === "Escape") { stop(); if (dctx.draft) { dctx.draft = null; drawingRender(); } else if (dctx.dim) { dctx.dim = null; drawingRender(); } else if (dctx.selected) { dctx.selected = null; drawingRender(); } return; }
+    if (e.key === "Escape") { stop(); if (dctx.draft || dctx.note) { dctx.draft = null; dctx.note = null; drawingRender(); } else if (dctx.dim) { dctx.dim = null; drawingRender(); } else if (dctx.selected) { dctx.selected = null; drawingRender(); } return; }
     if (e.key.toLowerCase() === "d" && !e.ctrlKey && !e.metaKey && !e.altKey && dnow()?.views.length) { stop(); drawingRingChoice("drawing:dimension"); return; } // (D is dimension in the sketch too, `in_2702`)
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { stop(); dispatch({ type: e.shiftKey ? "redo" : "undo" }); drawingSceneChanged(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { stop(); dispatch({ type: "redo" }); drawingSceneChanged(); return; }

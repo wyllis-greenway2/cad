@@ -33,6 +33,12 @@ function pieceOf(edge) {
   }
   const pts = [];
   for (let i = 0; i <= POLY; i++) pts.push(xy(edge.pointAt(i / POLY)));
+  // (a circle the algorithm gave as a spline or an ellipse that is really round, seen square on: an arc or a circle, so it has a radius to dimension)
+  const round = circleThrough(pts[0], pts[POLY / 2], pts[POLY - 1]);
+  if (round && round.r < 1e5 && pts.every((q) => Math.abs(Math.hypot(q[0] - round.c[0], q[1] - round.c[1]) - round.r) < 1e-3 * round.r + 1e-4)) {
+    if (closed) return { k: "circle", c: round.c.map(r4), r: r4(round.r) };
+    return { k: "arc", a, b, mid: pts[POLY / 2] };
+  }
   return { k: "poly", pts };
 }
 

@@ -5,7 +5,7 @@ import type { Scene } from "../operation/scene.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import type { Drawing, ViewDir, ViewPieces } from "../operation/drawing.ts";
-import { SHEET_SIZES, STANDARD_SCALES, canProject, dirLabel, isSheetSize, scaleText, sheetMm, viewCaption, VIEW_DIRS } from "../operation/drawing.ts";
+import { SHEET_SIZES, STANDARD_SCALES, canProject, dirLabel, isSheetSize, layout, scaleText, sheetMm, viewCaption, VIEW_DIRS } from "../operation/drawing.ts";
 import type { DrawingAction } from "./drawings.ts";
 import { applyAction, applyProperties, withBlock, withHidden, withScale } from "./drawings.ts";
 import type { DimRef } from "../operation/drawing.ts";
@@ -75,7 +75,8 @@ export function drawingRing(d: Drawing | null, selected: string | null, tool: Me
   };
   const hiddenOn = d.views.length > 0 && d.views.every((v) => v.hidden);
   return [
-    { id: "drawing:dimension", label: tool ? "Measure (on): press to stop" : "Measure", icon: "dimension", enabled: true, why: null },
+    { id: "drawing:dimension", label: tool === "dimension" ? "Measure (on): press to stop" : "Measure", icon: "dimension", enabled: true, why: null },
+    { id: "drawing:note", label: tool === "note" ? "Note (on): press to stop" : "Note", icon: "pencil", enabled: true, why: null },
     { id: "drawing:views", label: view ? "Add a view from this one" : "Add a view", icon: "add", enabled: true, why: null, children: VIEW_DIRS.map(picks) },
     ...(view ? [
       { id: "drawing:scale", label: "Scale", icon: "scale", enabled: true, why: null, children: [
@@ -99,6 +100,7 @@ export function ringChoice(id: string, d: Drawing | null, selected: string | nul
   if (kind === "scale" && arg === "fit") return { kind: "action", action: { kind: "refit" } };
   if (kind === "scale" && arg && selected) return { kind: "action", action: { kind: "scale", view: selected, scale: Number(arg) } };
   if (kind === "dimension") return { kind: "tool", tool: "dimension" };
+  if (kind === "note") return { kind: "tool", tool: "note" };
   if (kind === "hidden" && d) return { kind: "action", action: { kind: "hidden", on: !(d.views.length > 0 && d.views.every((v) => v.hidden)) } };
   if (kind === "delete" && dim) return { kind: "action", action: { kind: "deleteDim", id: dim } };
   if (kind === "delete" && selected) return { kind: "action", action: { kind: "deleteView", view: selected } };
@@ -107,7 +109,25 @@ export function ringChoice(id: string, d: Drawing | null, selected: string | nul
 }
 
 // ---- dimensioning (`in_2717`) ----
-export type MeasureTool = "dimension";
+export type MeasureTool = "dimension" | "note";
+/** A note being set: the place of a view it points at (the view's frame); it follows the pointer, faded, until the click that sets it down. */
+export interface NoteDraft { view: string; tip: [number, number] }
+/** The place a click at this point of the sheet notes: the nearest point of the line, curve or corner under it, or the point itself when it is on a view. */
+export function noteTarget(d: Drawing, lines: Record<string, ViewPieces>, p: readonly [number, number]): NoteDraft | null {
+  const pk = pickAt(d, lines, p, true);
+  if (pk) {
+    const r = pk.ref;
+    if (r.k === "point") return { view: pk.view, tip: r.p };
+    const q = viewPoint(d, lines, pk.view, p);
+    if (!q) return null;
+    if (r.k === "line") { const ab: [number, number] = [r.b[0] - r.a[0], r.b[1] - r.a[1]]; const t = Math.max(0, Math.min(1, ((q[0] - r.a[0]) * ab[0] + (q[1] - r.a[1]) * ab[1]) / ((ab[0] * ab[0] + ab[1] * ab[1]) || 1))); return { view: pk.view, tip: [r.a[0] + ab[0] * t, r.a[1] + ab[1] * t] }; }
+    const dist = Math.hypot(q[0] - r.c[0], q[1] - r.c[1]) || 1;
+    return { view: pk.view, tip: [r.c[0] + ((q[0] - r.c[0]) / dist) * r.r, r.c[1] + ((q[1] - r.c[1]) / dist) * r.r] };
+  }
+  const pl = layout(d, lines).find((x) => p[0] >= x.box.x - 3 && p[0] <= x.box.x + x.box.w + 3 && p[1] >= x.box.y - 3 && p[1] <= x.box.y + x.box.h + 3);
+  const q = pl ? viewPoint(d, lines, pl.view.id, p) : null;
+  return pl && q ? { view: pl.view.id, tip: q } : null;
+}
 /** A dimension being set: the things picked so far (one or two), whether Shift was held at the first pick (then two things are wanted), and where the pointer is on the sheet. */
 export interface DimDraft { view: string; picks: Picked[]; shift: boolean }
 export interface DimStep {
@@ -150,10 +170,11 @@ export function dimClick(d: Drawing, lines: Record<string, ViewPieces>, draft: D
   return { draft: null, place: { view: draft.view, a, ...(b ? { b } : {}), at }, say: `${KIND_WORDS[kind]} set down` };
 }
 /** What the sheet shows while dimensioning: the thing under the pointer lit, the things picked, Shift's corners, and the dimension following the pointer, faded, ready to be set down. */
-export function dimOverlay(d: Drawing, lines: Record<string, ViewPieces>, o: { selected: string | null; draft: DimDraft | null; hover: Picked | null; cursor: [number, number] | null; shift: boolean; drag: { id: string; at: [number, number] } | null; tool: boolean }): string {
+export function dimOverlay(d: Drawing, lines: Record<string, ViewPieces>, o: { selected: string | null; draft: DimDraft | null; hover: Picked | null; cursor: [number, number] | null; shift: boolean; drag: { id: string; at: [number, number] } | null; tool: MeasureTool | null; note: NoteDraft | null }): string {
   const H = sheetMm(d)[1];
   const draft = o.draft && o.cursor && o.draft.picks.length && (o.draft.picks.length === 2 || o.draft.picks[0]!.ref.k === "curve" || (!o.draft.shift && o.draft.picks[0]!.ref.k === "line")) ? { view: o.draft.view, a: o.draft.picks[0]!.ref, ...(o.draft.picks[1] ? { b: o.draft.picks[1].ref } : {}), at: o.cursor } : null;
-  const items = dimensionItems(d, lines, { selected: o.selected, draft, drag: o.drag });
-  const lit = o.tool ? pickOps(d, lines, o.draft?.picks ?? [], o.shift || !!o.draft?.shift, o.hover) : [];
+  const noteDraft = o.note && o.cursor ? { view: o.note.view, tip: o.note.tip, at: o.cursor } : null;
+  const items = dimensionItems(d, lines, { selected: o.selected, draft: o.tool === "dimension" ? draft : null, noteDraft, drag: o.drag });
+  const lit = o.tool === "dimension" ? pickOps(d, lines, o.draft?.picks ?? [], o.shift || !!o.draft?.shift, o.hover) : [];
   return dimensionOverlay(items, lit, H);
 }

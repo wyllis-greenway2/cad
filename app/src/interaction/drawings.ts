@@ -12,7 +12,7 @@ import type { Op } from "../operation/sheetops.ts";
 import { opsOfSheet } from "../operation/sheetops.ts";
 import { pdfOf } from "../operation/sheetpdf.ts";
 import { dxfOf } from "../operation/sheetdxf.ts";
-import { dimensionItems, dimensionOverlay, dimensionOps, withDimension, withDimensionAt, withoutDimension } from "../operation/drawingdim.ts";
+import { dimensionItems, dimensionOverlay, dimensionOps, withDimension, withDimensionAt, withNote, withNoteText, withoutDimension } from "../operation/drawingdim.ts";
 import type { Kernel } from "./engine.ts";
 import { graphOf } from "./engine.ts";
 import { bodyLabel } from "./panels.ts";
@@ -120,7 +120,7 @@ export function withView(scene: Scene, d: Drawing, dir: ViewDir, from: string | 
   return ok({ drawing: { ...d, views: [...d.views, view] }, added: id });
 }
 /** A view and the views projected from it taken away. */
-export const withoutView = (d: Drawing, id: string): Drawing => { const gone = new Set(familyOf(d, id)); const dims = (d.dims ?? []).filter((m) => !gone.has(m.view)); const { dims: _x, ...rest } = d; return { ...rest, views: d.views.filter((v) => !gone.has(v.id)), ...(dims.length ? { dims } : {}) }; };
+export const withoutView = (d: Drawing, id: string): Drawing => { const gone = new Set(familyOf(d, id)); const dims = (d.dims ?? []).filter((m) => !gone.has(m.view)), notes = (d.notes ?? []).filter((m) => !gone.has(m.view)); const { dims: _x, notes: _y, ...rest } = d; return { ...rest, views: d.views.filter((v) => !gone.has(v.id)), ...(dims.length ? { dims } : {}), ...(notes.length ? { notes } : {}) }; };
 /** The scale of a view and of what is projected from it, and of the view it is projected from (a family keeps one scale, or its edges would not line up). */
 export function withScale(d: Drawing, id: string, scale: number): Drawing {
   let root = d.views.find((v) => v.id === id);
@@ -189,6 +189,8 @@ export type DrawingAction =
   | { kind: "addDim"; view: string; a: DimRef; b?: DimRef; at: [number, number] }
   | { kind: "moveDim"; id: string; at: [number, number] }
   | { kind: "deleteDim"; id: string }
+  | { kind: "addNote"; view: string; tip: [number, number]; at: [number, number]; text: string }
+  | { kind: "setNote"; id: string; text: string }
   | { kind: "refit" };
 /** The drawing after an action, and the view to have selected after it; or why it cannot be done. The scene is only for the ids of new views. */
 export function applyAction(scene: Scene, d: Drawing, a: DrawingAction, lines: Record<string, ViewPieces>): Result<{ drawing: Drawing; select: string | null }> {
@@ -200,6 +202,8 @@ export function applyAction(scene: Scene, d: Drawing, a: DrawingAction, lines: R
     case "hidden": return ok({ drawing: withHidden(d, a.on), select: null });
     case "addDim": return ok({ drawing: withDimension(d, a.view, a.a, a.b, a.at), select: null });
     case "moveDim": return ok({ drawing: withDimensionAt(d, a.id, a.at), select: null });
+    case "addNote": return ok({ drawing: withNote(d, a.view, a.tip, a.at, a.text), select: null });
+    case "setNote": return ok({ drawing: a.text.trim() ? withNoteText(d, a.id, a.text) : withoutDimension(d, a.id), select: null });
     case "deleteDim": return ok({ drawing: withoutDimension(d, a.id), select: null });
     case "refit": return ok({ drawing: refit(d, lines), select: null });
   }

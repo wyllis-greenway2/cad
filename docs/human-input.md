@@ -10750,3 +10750,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 (with a picture of the panel: Drawings, one drawing row with its bin, the dashed New drawing slot, then Views, Add view, Hidden lines, Update from model, Fit scale, Delete view and Sheet)
 
+
+## in_2721 — 2026-12-13 — directive
+
+> When I select two lines to draw a dimension, it no longer has lines going to the measure points, only the dashed arrows, Also when circles are viewed from the side, it breaks the line into to sections and only measures half, I think this is okay but I think that it needs to show vertices to select, which is another problem, I cannot hover or select vertices at all. Also I cannot click on a curve and get a radius measurement. Also I think when I pull a measure value side to side enough it should go on a line inline with the arrow and the measure value inline with that line, otherwise it goes on top the arrow line like it does now. Also does it make sense to have all the measure values and text stay horizontal? or be aligned with the arrows as it is now? How do drawings normally work for cad? Also can we have a note option in the circl menu? it should attach an arrow to whatever is clicked with a note message that is draggable and positionable just like dimensions but you can type a note message
+
+(with a picture of a Right 2:1 view with three dimensions)

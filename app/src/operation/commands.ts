@@ -224,6 +224,11 @@ function drawingProblem(d: Drawing): string | null {
     dimIds.add(m.id);
     if (!ids.has(m.view)) return `dimension ${m.id} is on a view that is not there`;
   }
+  for (const n of d.notes ?? []) {
+    if (dimIds.has(n.id)) return `two things on the sheet are called ${n.id}`;
+    dimIds.add(n.id);
+    if (!ids.has(n.view)) return `note ${n.id} is on a view that is not there`;
+  }
   for (const v of d.views) if (v.from && (v.from === v.id || !ids.has(v.from))) return `${v.id} is projected from a view that is not there`;
   return null;
 }

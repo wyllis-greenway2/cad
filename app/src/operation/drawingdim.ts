@@ -4,9 +4,9 @@
 //
 // A dimension is stored as what it measures and where it was set down, in the view's own frame (`DimRef`, `Dimension`). The kernel gives the lines of a view no lasting names, so when the views are made again
 // each thing is looked for again: the nearest of the same kind within a tenth of the view's size (a dimension whose thing is not there any more is drawn red and says so).
-import type { DimRef, Dimension, Drawing, Placed, ViewPiece, ViewPieces } from "./drawing.ts";
+import type { DimRef, Dimension, Drawing, Note, Placed, ViewPiece, ViewPieces } from "./drawing.ts";
 import { extentOf, layout } from "./drawing.ts";
-import type { Op, P } from "./sheetops.ts";
+import type { Op, P, Pen } from "./sheetops.ts";
 import { circleThrough, opsToSvg } from "./sheetops.ts";
 import { lengthWithUnit } from "../shared/units.ts";
 
@@ -57,9 +57,14 @@ export interface Picked { view: string; ref: DimRef; pts?: P[] }
  */
 export function pickAt(d: Drawing, lines: Record<string, ViewPieces>, p: readonly [number, number], corners: boolean, tol = 2.5): Picked | null {
   let best: Picked | null = null, bd = Infinity;
-  for (const pl of layout(d, lines)) {
+  const placed = layout(d, lines);
+  if (corners) { // (a corner within reach wins over the line or curve it ends: they are never nearer than it is)
+    let nearest: Picked | null = null, nd = tol + 1.5;
+    for (const pl of placed) for (const pt of geoOf(lines[pl.view.id], pl.view.hidden).points) { const dd = len(sub(toView(pl, p), pt)) * pl.view.scale; if (dd <= nd) { nearest = { view: pl.view.id, ref: { k: "point", p: pt } }; nd = dd; } }
+    if (nearest) return nearest;
+  }
+  for (const pl of placed) {
     const g = geoOf(lines[pl.view.id], pl.view.hidden), q = toView(pl, p), k = pl.view.scale;
-    if (corners) for (const pt of g.points) { const dd = len(sub(q, pt)) * k; if (dd <= tol + 1 && dd - 1 < bd) { best = { view: pl.view.id, ref: { k: "point", p: pt } }; bd = dd - 1; } }
     for (const l of g.lines) { const dd = distSeg(q, l.a, l.b) * k; if (dd <= tol && dd < bd) { best = { view: pl.view.id, ref: { k: "line", a: l.a, b: l.b } }; bd = dd; } }
     for (const c of g.curves) {
       let dd = Infinity;
@@ -96,21 +101,23 @@ export function resolveDim(m: Dimension, lines: Record<string, ViewPieces>, d: D
 }
 
 // ---- what a dimension measures ----
+type Seg = { a: P; b: P };
 type Shape =
-  | { kind: "aligned"; A: P; B: P; between?: true }
-  | { kind: "angle"; V: P; l1: { a: P; b: P }; l2: { a: P; b: P } }
+  | { kind: "aligned"; A: P; B: P; between?: true; /** the line each end stands on, when it does not stand on the end of one (its witness line starts at that line) */ wa?: Seg; wb?: Seg }
+  | { kind: "angle"; V: P; l1: Seg; l2: Seg }
   | { kind: "curve"; c: P; r: number; full: boolean };
 const footOn = (p: P, a: P, b: P): P => { const u = unit(sub(b, a)); return add(a, mul(u, dot(sub(p, a), u))); };
+const nearOn = (p: P, a: P, b: P): P => { const ab = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(p, a), ab) / (dot(ab, ab) || 1))); return add(a, mul(ab, t)); };
 /** What the refs measure, in the frame they are in; null for a pair that measures nothing (a curve with another thing, a corner alone). */
 function shapeOf(a: DimRef, b: DimRef | undefined, at: P): Shape | null {
   if (!b) { if (a.k === "line") return { kind: "aligned", A: a.a, B: a.b }; if (a.k === "curve") return { kind: "curve", c: a.c, r: a.r, full: a.full }; return null; }
   if (a.k === "curve" || b.k === "curve") return null;
   if (a.k === "point" && b.k === "point") return { kind: "aligned", A: a.p, B: b.p };
-  if (a.k === "point" && b.k === "line") return { kind: "aligned", A: a.p, B: footOn(a.p, b.a, b.b) };
-  if (a.k === "line" && b.k === "point") return { kind: "aligned", A: b.p, B: footOn(b.p, a.a, a.b) };
+  if (a.k === "point" && b.k === "line") return { kind: "aligned", A: a.p, B: footOn(a.p, b.a, b.b), wb: { a: b.a, b: b.b } };
+  if (a.k === "line" && b.k === "point") return { kind: "aligned", A: b.p, B: footOn(b.p, a.a, a.b), wb: { a: a.a, b: a.b } };
   if (a.k === "line" && b.k === "line") {
     const [u1, u2] = [unit(sub(a.b, a.a)), unit(sub(b.b, b.a))];
-    if (Math.abs(crs(u1, u2)) < 0.02) return { kind: "aligned", A: footOn(at, a.a, a.b), B: footOn(at, b.a, b.b), between: true };
+    if (Math.abs(crs(u1, u2)) < 0.02) return { kind: "aligned", A: footOn(at, a.a, a.b), B: footOn(at, b.a, b.b), between: true, wa: { a: a.a, b: a.b }, wb: { a: b.a, b: b.b } };
     const t = crs(sub(b.a, a.a), u2) / crs(u1, u2);
     return { kind: "angle", V: add(a.a, mul(u1, t)), l1: { a: a.a, b: a.b }, l2: { a: b.a, b: b.b } };
   }
@@ -126,14 +133,16 @@ export const kindOf = (a: DimRef, b?: DimRef): "length" | "distance" | "angle" |
 // ---- drawing it ----
 const arrow = (tip: P, along: P, color: string, faded?: boolean): Op => { const n = left(along); return { k: "fill", pts: [tip, add(add(tip, mul(along, 3)), mul(n, 0.9)), add(add(tip, mul(along, 3)), mul(n, -0.9))], color, layer: "dim", ...(faded ? { faded } : {}) }; };
 const degrees = (v: number): string => `${+v.toFixed(1)}°`;
+interface Look { color: string; faded?: boolean; /** the words stay level (ASME / ANSI, third angle) instead of lying along the dimension line (ISO, first angle) */ level?: boolean }
+const pensOf = (o: Look): { thin: Pen; dash: Pen; f: { faded?: true } } => { const f = o.faded ? { faded: true as const } : {}; return { f, thin: { w: 0.2, color: o.color, layer: "dim", ...f }, dash: { w: 0.25, dash: [1.6, 0.8], color: o.color, layer: "dim", ...f } }; };
+
 /** The marks of one dimension in sheet millimetres (`S` takes a point of the view's frame to the sheet), and the number it says. */
-function marksOf(m: Dimension, scale: number, S: (q: readonly [number, number]) => P, o: { color: string; faded?: boolean; lost?: boolean }): { ops: Op[]; text: string } {
+function marksOf(m: Dimension, scale: number, S: (q: readonly [number, number]) => P, o: Look): { ops: Op[]; text: string } {
   const shape = shapeOf(m.a, m.b, m.at);
   const at = S(m.at);
   const ops: Op[] = [];
-  const f = o.faded ? { faded: true as const } : {};
-  const thin = { w: 0.2, color: o.color, layer: "dim" as const, ...f }, dash = { w: 0.25, dash: [1.6, 0.8] as const, color: o.color, layer: "dim" as const, ...f };
-  const word = (center: P, text: string, rot = 0): void => { ops.push({ k: "text", at: center, text, size: 3.2, anchor: "middle", color: o.color === NOTE ? "#111" : o.color, layer: "dim", halo: true, ...(rot ? { rot } : {}), ...f }); };
+  const { thin, dash, f } = pensOf(o);
+  const word = (center: P, text: string, rot = 0, anchor: "start" | "middle" | "end" = "middle"): void => { ops.push({ k: "text", at: center, text, size: 3.2, anchor, color: o.color === NOTE ? "#111" : o.color, layer: "dim", halo: true, ...(rot ? { rot } : {}), ...f }); };
   if (!shape) return { ops, text: "" };
   if (shape.kind === "aligned") {
     const [A, B] = [S(shape.A), S(shape.B)];
@@ -141,16 +150,33 @@ function marksOf(m: Dimension, scale: number, S: (q: readonly [number, number]) 
     const u = L > 1e-6 ? unit(sub(B, A)) : ([1, 0] as P), n = left(u);
     const h = shape.between ? 0 : dot(sub(at, A), n);
     const [A2, B2] = [add(A, mul(n, h)), add(B, mul(n, h))];
-    const side = h < 0 ? -1 : 1;
-    if (Math.abs(h) > 0.05) for (const [from, to] of [[A, A2], [B, B2]] as const) ops.push({ k: "line", a: add(from, mul(n, side * 1)), b: add(to, mul(n, side * 1.5)), ...thin });
+    // (a witness line starts a little off the thing measured, at the nearest point of the line that end stands on, and runs a little past the dimension line)
+    for (const [E, E2, w] of [[A, A2, shape.wa], [B, B2, shape.wb]] as const) {
+      const from = w ? nearOn(E, S(w.a), S(w.b)) : E;
+      const gap = sub(E2, from);
+      if (len(gap) > 0.3) { const dir = unit(gap); ops.push({ k: "line", a: add(from, mul(dir, 1)), b: add(E2, mul(dir, 1.5)), ...thin }); }
+    }
     ops.push({ k: "line", a: A2, b: B2, ...dash });
     if (L > 1e-6) ops.push(arrow(A2, u, o.color, o.faded), arrow(B2, mul(u, -1), o.color, o.faded));
     const text = lengthWithUnit(L / scale);
-    const tt = L < 6 ? L / 2 : Math.max(3, Math.min(L - 3, dot(sub(at, A), u)));
+    const t = dot(sub(at, A), u); // (where the pointer is along the line, from its first end)
     let ang = Math.atan2(u[1], u[0]);
     if (ang > Math.PI / 2 + 1e-9 || ang <= -Math.PI / 2 + 1e-9) ang += ang > 0 ? -Math.PI : Math.PI;
-    const up: P = [-Math.sin(ang), Math.cos(ang)];
-    word(add(add(A2, mul(u, tt)), mul(up, 1.4)), text, (ang * 180) / Math.PI);
+    const read: P = o.level ? [1, 0] : [Math.cos(ang), Math.sin(ang)], up: P = [-read[1], read[0]];
+    const rot = o.level ? 0 : (ang * 180) / Math.PI;
+    if (L >= 6 && (t < -1 || t > L + 1)) {
+      // pulled out past an arrow: the dashed line goes on, in line with the arrow, to the words, which stand in line with it (`in_2721`)
+      const s: P = t < 0 ? mul(u, -1) : u, E = t < 0 ? A2 : B2;
+      const reach = t < 0 ? Math.min(t, -5) : Math.max(t, L + 5);
+      const P0 = add(A2, mul(u, reach));
+      ops.push({ k: "line", a: E, b: P0, ...dash });
+      const side = dot(s, read);
+      const anchor: "start" | "middle" | "end" = Math.abs(side) < 0.5 ? "middle" : side > 0 ? "start" : "end";
+      word(add(add(P0, mul(s, anchor === "middle" ? 2.4 : 1.2)), mul(up, -1.1)), text, rot, anchor);
+      return { ops, text };
+    }
+    const tt = L < 6 ? L / 2 : Math.max(3, Math.min(L - 3, t));
+    word(add(add(A2, mul(u, tt)), mul(up, o.level ? 0 : 1.4)), text, rot);
     return { ops, text };
   }
   if (shape.kind === "angle") {
@@ -188,22 +214,47 @@ function marksOf(m: Dimension, scale: number, S: (q: readonly [number, number]) 
   return { ops, text };
 }
 
-export interface DimItem { dim: Dimension; ops: Op[]; text: string; lost: boolean }
-/** The marks of every dimension of the drawing, `selected` in the teal; a dimension being set down (`draft`, its place in sheet millimetres) faded. */
-export function dimensionItems(d: Drawing, lines: Record<string, ViewPieces>, o: { selected?: string | null; draft?: { view: string; a: DimRef; b?: DimRef; at: P } | null; drag?: { id: string; at: P } | null } = {}): DimItem[] {
+/** The marks of a note: its words, and a thin line with an arrow tip from them to the place noted. */
+function noteMarks(n: Note, S: (q: readonly [number, number]) => P, o: Look): Op[] {
+  const tip = S(n.tip), at = S(n.at), { thin, f } = pensOf(o);
+  const right = at[0] >= tip[0];
+  const from: P = [at[0] + (right ? -1 : 1), at[1] + 1.2];
+  const ops: Op[] = [];
+  if (len(sub(from, tip)) > 1) ops.push({ k: "line", a: tip, b: from, ...thin }, arrow(tip, unit(sub(from, tip)), o.color, o.faded));
+  if (n.text) ops.push({ k: "text", at, text: n.text, size: 3.5, anchor: right ? "start" : "end", color: o.color === NOTE ? "#111" : o.color, layer: "dim", halo: true, ...f });
+  return ops;
+}
+
+export interface DimItem { /** the dimension's or the note's id ("draft" for what is being set down) */ id: string; ops: Op[]; text: string; lost: boolean }
+/**
+ * The marks of every dimension and note of the drawing, `selected` in the teal; a dimension or a note being set down (`draft`, `noteDraft`: its place in sheet millimetres) faded. Under the third angle
+ * (ANSI) the words of a dimension stay level; under the first (ISO) they lie along the dimension line.
+ */
+export function dimensionItems(d: Drawing, lines: Record<string, ViewPieces>, o: { selected?: string | null; draft?: { view: string; a: DimRef; b?: DimRef; at: P } | null; noteDraft?: { view: string; tip: [number, number]; at: P } | null; drag?: { id: string; at: P } | null } = {}): DimItem[] {
   const placed = new Map(layout(d, lines).map((p) => [p.view.id, p]));
   const items: DimItem[] = [];
+  const level = d.angle === "third";
   for (const m0 of d.dims ?? []) {
     const p = placed.get(m0.view);
     if (!p) continue;
     const { dim, lost } = resolveDim(m0, lines, d);
     const m = o.drag?.id === m0.id ? { ...dim, at: toView(p, o.drag.at) } : dim;
-    const r = marksOf(m, p.view.scale, toSheet(p), { color: lost ? LOST : m0.id === o.selected ? TEAL : NOTE, lost });
-    items.push({ dim: m, ops: r.ops, text: lost ? "lost" : r.text, lost });
+    const r = marksOf(m, p.view.scale, toSheet(p), { color: lost ? LOST : m0.id === o.selected ? TEAL : NOTE, level });
+    items.push({ id: m0.id, ops: r.ops, text: lost ? "lost" : r.text, lost });
+  }
+  for (const n0 of d.notes ?? []) {
+    const p = placed.get(n0.view);
+    if (!p) continue;
+    const n = o.drag?.id === n0.id ? { ...n0, at: toView(p, o.drag.at) } : n0;
+    items.push({ id: n0.id, ops: noteMarks(n, toSheet(p), { color: n0.id === o.selected ? TEAL : NOTE }), text: n0.text, lost: false });
   }
   if (o.draft) {
     const p = placed.get(o.draft.view);
-    if (p) { const r = marksOf({ id: "draft", view: o.draft.view, a: o.draft.a, ...(o.draft.b ? { b: o.draft.b } : {}), at: toView(p, o.draft.at) }, p.view.scale, toSheet(p), { color: NOTE, faded: true }); items.push({ dim: { id: "draft", view: o.draft.view, a: o.draft.a, at: o.draft.at }, ops: r.ops, text: r.text, lost: false }); }
+    if (p) { const r = marksOf({ id: "draft", view: o.draft.view, a: o.draft.a, ...(o.draft.b ? { b: o.draft.b } : {}), at: toView(p, o.draft.at) }, p.view.scale, toSheet(p), { color: NOTE, faded: true, level }); items.push({ id: "draft", ops: r.ops, text: r.text, lost: false }); }
+  }
+  if (o.noteDraft) {
+    const p = placed.get(o.noteDraft.view);
+    if (p) items.push({ id: "draft", ops: noteMarks({ id: "draft", view: o.noteDraft.view, tip: o.noteDraft.tip, at: toView(p, o.noteDraft.at), text: "Note" }, toSheet(p), { color: NOTE, faded: true }), text: "Note", lost: false });
   }
   return items;
 }
@@ -232,8 +283,8 @@ export function pickOps(d: Drawing, lines: Record<string, ViewPieces>, picks: re
 export function dimensionOverlay(items: readonly DimItem[], extra: readonly Op[], H: number): string {
   const out: string[] = [];
   for (const it of items) {
-    const hit = it.ops.flatMap((o) => (o.k === "line" ? [`<path d="M${o.a[0]} ${H - o.a[1]}L${o.b[0]} ${H - o.b[1]}" stroke="transparent" stroke-width="3.5" fill="none" pointer-events="stroke"/>`] : o.k === "arc" ? [`<path d="${arcD(o, H)}" stroke="transparent" stroke-width="3.5" fill="none" pointer-events="stroke"/>`] : o.k === "text" ? [`<rect x="${o.at[0] - o.text.length * o.size * 0.3}" y="${H - o.at[1] - o.size}" width="${o.text.length * o.size * 0.6}" height="${o.size * 1.4}" fill="transparent" pointer-events="all"/>`] : [])).join("");
-    out.push(it.dim.id === "draft" ? `<g pointer-events="none">${opsToSvg(it.ops, H)}</g>` : `<g data-dim="${it.dim.id}" style="cursor:move">${opsToSvg(it.ops, H)}${hit}</g>`);
+    const hit = it.ops.flatMap((o) => (o.k === "line" ? [`<path d="M${o.a[0]} ${H - o.a[1]}L${o.b[0]} ${H - o.b[1]}" stroke="transparent" stroke-width="3.5" fill="none" pointer-events="stroke"/>`] : o.k === "arc" ? [`<path d="${arcD(o, H)}" stroke="transparent" stroke-width="3.5" fill="none" pointer-events="stroke"/>`] : o.k === "text" ? [`<rect x="${o.anchor === "start" ? o.at[0] : o.anchor === "end" ? o.at[0] - o.text.length * o.size * 0.6 : o.at[0] - o.text.length * o.size * 0.3}" y="${H - o.at[1] - o.size}" width="${o.text.length * o.size * 0.6}" height="${o.size * 1.4}" fill="transparent" pointer-events="all"/>`] : [])).join("");
+    out.push(it.id === "draft" ? `<g pointer-events="none">${opsToSvg(it.ops, H)}</g>` : `<g data-dim="${it.id}" style="cursor:move">${opsToSvg(it.ops, H)}${hit}</g>`);
   }
   if (extra.length) out.push(`<g pointer-events="none">${opsToSvg(extra, H)}</g>`);
   return out.join("");
@@ -249,7 +300,22 @@ export const nextDimId = (d: Drawing): string => { let n = 1; const ids = new Se
 export function withDimension(d: Drawing, view: string, a: DimRef, b: DimRef | undefined, at: P): Drawing {
   return { ...d, dims: [...(d.dims ?? []), { id: nextDimId(d), view, a, ...(b ? { b } : {}), at }] };
 }
-export const withoutDimension = (d: Drawing, id: string): Drawing => { const left = (d.dims ?? []).filter((m) => m.id !== id); const { dims: _x, ...rest } = d; return left.length ? { ...rest, dims: left } : rest; };
-export const withDimensionAt = (d: Drawing, id: string, at: P): Drawing => ({ ...d, dims: (d.dims ?? []).map((m) => (m.id === id ? { ...m, at } : m)) });
+/** A dimension or a note taken off the sheet. */
+export const withoutDimension = (d: Drawing, id: string): Drawing => {
+  const dims = (d.dims ?? []).filter((m) => m.id !== id), notes = (d.notes ?? []).filter((m) => m.id !== id);
+  const { dims: _a, notes: _b, ...rest } = d;
+  return { ...rest, ...(dims.length ? { dims } : {}), ...(notes.length ? { notes } : {}) };
+};
+/** A dimension or a note moved to where it was dragged (the view's frame). */
+export const withDimensionAt = (d: Drawing, id: string, at: P): Drawing => ({ ...d, ...(d.dims?.some((m) => m.id === id) ? { dims: d.dims.map((m) => (m.id === id ? { ...m, at } : m)) } : {}), ...(d.notes?.some((m) => m.id === id) ? { notes: d.notes.map((m) => (m.id === id ? { ...m, at } : m)) } : {}) });
+/** A note put on the sheet (`in_2721`), its id not used yet. */
+export function withNote(d: Drawing, view: string, tip: [number, number], at: P, text: string): Drawing {
+  const ids = new Set([...(d.dims ?? []).map((m) => m.id), ...(d.notes ?? []).map((m) => m.id)]);
+  let n = 1; while (ids.has(`note${n}`)) n++;
+  return { ...d, notes: [...(d.notes ?? []), { id: `note${n}`, view, tip, at, text }] };
+}
+export const withNoteText = (d: Drawing, id: string, text: string): Drawing => ({ ...d, notes: (d.notes ?? []).map((m) => (m.id === id ? { ...m, text } : m)) });
 /** A point of the sheet as a point of the view's frame. */
 export const viewPoint = (d: Drawing, lines: Record<string, ViewPieces>, view: string, p: readonly [number, number]): P | null => { const pl = layout(d, lines).find((x) => x.view.id === view); return pl ? toView(pl, p) : null; };
+/** A point of the view's frame as a point of the sheet. */
+export const sheetPoint = (d: Drawing, lines: Record<string, ViewPieces>, view: string, p: readonly [number, number]): P | null => { const pl = layout(d, lines).find((x) => x.view.id === view); return pl ? toSheet(pl)(p) : null; };

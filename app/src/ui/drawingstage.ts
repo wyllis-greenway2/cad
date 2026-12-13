@@ -22,6 +22,8 @@ export interface DrawingStageHandlers {
   dropDim(id: string, at: [number, number]): void;
   /** the bar at the bottom was pressed: the drawing is made again from the model */
   update(): void;
+  /** a dimension or a note was double clicked */
+  editMark(id: string): void;
   /** a box of the title block was typed in */
   field(id: string, text: string): void;
   /** any press: the ring that is open is put away */
@@ -83,22 +85,25 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   const at = (e: PointerEvent): [number, number] | null => { const m = svg?.getScreenCTM(); if (!svg || !m) return null; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return [p.x, sheetH - p.y]; };
 
   let editor: { finish(keep: boolean): void } | null = null;
-  /** A box of the title block is typed in where it stands (`in_2717`): a text box over it, kept at Enter or when it is left, put away with Esc. */
-  const edit = (el: Element): void => {
-    const id = el.getAttribute("data-field")!;
-    const r = el.getBoundingClientRect();
+  /** A text box where it is wanted, over the sheet: Enter or leaving it keeps what is typed (`done` gets it), Esc leaves it as it was (`done` gets null). */
+  const openEditor = (r: { left: number; top: number; width: number; height: number }, initial: string, hint: string, done: (text: string | null) => void): void => {
     editor?.finish(false);
     const input = document.createElement("input");
-    input.type = "text"; input.value = el.getAttribute("data-raw") ?? ""; input.placeholder = el.getAttribute("data-hint") ?? "";
+    input.type = "text"; input.value = initial; input.placeholder = hint;
     input.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;box-sizing:border-box;padding:0 ${Math.max(3, r.height * 0.1)}px;border:2px solid ${C.teal};border-radius:2px;background:#fff;color:#111;font:${Math.max(11, r.height * 0.42)}px sans-serif;z-index:${LAYER.drawings};outline:none`;
-    let done = false;
-    const finish = (keep: boolean): void => { if (done) return; done = true; editor = null; const v = input.value; input.remove(); if (keep && v !== (el.getAttribute("data-raw") ?? "")) h.field(id, v); };
+    let finished = false;
+    const finish = (keep: boolean): void => { if (finished) return; finished = true; editor = null; const v = input.value; input.remove(); done(keep && v !== initial ? v : null); };
     input.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Enter") finish(true); else if (k.key === "Escape") finish(false); });
     input.addEventListener("blur", () => finish(true));
     input.addEventListener("pointerdown", (k) => k.stopPropagation());
     root.appendChild(input);
     editor = { finish };
     input.focus(); input.select();
+  };
+  /** A box of the title block is typed in where it stands (`in_2717`). */
+  const edit = (el: Element): void => {
+    const id = el.getAttribute("data-field")!;
+    openEditor(el.getBoundingClientRect(), el.getAttribute("data-raw") ?? "", el.getAttribute("data-hint") ?? "", (text) => { if (text !== null) h.field(id, text); });
   };
   let drag: { kind: "dim"; id: string; moved: boolean } | { kind: "pan"; x: number; y: number; box: NonNullable<typeof box> } | { kind: "view"; id: string; family: string[]; from: [number, number]; moved: boolean } | null = null;
   root.addEventListener("pointerdown", (e) => {
@@ -149,6 +154,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     if (p) h.move(was.id, p[0] - was.from[0], p[1] - was.from[1]);
   });
   root.addEventListener("pointercancel", () => { if (drag?.kind === "view") for (const id of drag.family) svg?.querySelector(`[data-view="${id}"]`)?.removeAttribute("transform"); drag = null; });
+  root.addEventListener("dblclick", (e) => { const id = (e.target as Element).closest("[data-dim]")?.getAttribute("data-dim"); if (id) { e.stopPropagation(); h.editMark(id); } });
   root.addEventListener("contextmenu", (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -193,6 +199,13 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       svg.style.cssText = "position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 8px rgba(0,0,0,.25))";
       root.appendChild(svg);
       if (key !== fitKey || !box) { fitKey = key; fit(size[0], size[1]); } else apply();
+    },
+    /** A text box at a place of the sheet (millimetres, y up), for words that are typed (a note): `done` gets the text, or null when it was left as it was. */
+    promptAt(at: [number, number], initial: string, done: (text: string | null) => void): void {
+      const m = svg?.getScreenCTM();
+      if (!svg || !m) return done(null);
+      const q = new DOMPoint(at[0], sheetH - at[1]).matrixTransform(m);
+      openEditor({ left: q.x - 6, top: q.y - 16, width: 220, height: 28 }, initial, "Note", done);
     },
     /** The bar across the bottom: shown while the views are out of date with the model. */
     stale(on: boolean): void { bar.style.display = on ? "block" : "none"; },

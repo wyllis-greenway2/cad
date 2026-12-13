@@ -3,7 +3,7 @@ id: dec_drawings
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2708, in_2709, in_2710, in_2711, in_2712, in_2713, in_2714, in_2715, in_2716, in_2717, in_2718, in_2719, in_2720
+human_input: in_2708, in_2709, in_2710, in_2711, in_2712, in_2713, in_2714, in_2715, in_2716, in_2717, in_2718, in_2719, in_2720, in_2721
 date: 2026-12-13
 depends_on:
   - dec_scope_real_cad: 2D drawings are one of the things real CAD expects; this is the first of them
@@ -80,3 +80,6 @@ A **view** is made of one or more bodies seen from a direction at a scale. Kinds
 ## Rationale
 
 A drawing is how a part leaves the screen for the shop, the customer and the standards body, and real CAD without it is a toy (`dec_scope_real_cad`). Making the views from the kernel's hidden-line removal gives true curves, so dimensions and exports are exact, and the build already has it. Storing the recipe rather than the lines is what makes a view live, and fits the history: the model stays the one truth (`prin_graph_is_truth`). Stage 1 is deliberately only the picture, so the shape of the sheet, the view and the page is settled by use before dimensions, which are the hard part, are built on it.
+
+## Update (in_2721)
+Dimensions: a corner within tolerance is picked before a line or curve; two parallel lines and a point-to-line measure draw witness lines; a label pulled past the arrow ends continues the dashed line with the words inline at its end. Text is aligned with the line for first angle and level for third angle. A Note (arrow to a picked target, typed text, draggable, stored in `Drawing.notes`) is in the ring. A spline that is really round is fitted to a circle or arc in the projection.
