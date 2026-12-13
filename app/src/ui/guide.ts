@@ -5,6 +5,7 @@ import { iconSvg } from "./icons.ts";
 import { roundButton, ICON_AT, PILL } from "./look.ts";
 import { SLOT } from "./slot.ts";
 import { ENVS, settings, type Demo, type Env } from "../interaction/api.ts";
+import { PRESETS, type PresetId } from "../interaction/presets.ts";
 
 const FIXED = "position:fixed",
   COLUMN = "display:flex;flex-direction:column",
@@ -30,6 +31,8 @@ export interface GuideHandlers {
   /** the dragger is being moved to a mark (null: let go): the tag shows the lesson there */
   preview(k: number | null): void;
   chooseEnv(env: Env): void;
+  /** the first-setup question answered: which CAD program the person knows (`dec_first_setup_presets`) */
+  choosePreset(id: PresetId): void;
   changeEnv(): void;
   later(): void;
 }
@@ -359,30 +362,15 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       if (envBtn.dataset.html !== envHtml) { envBtn.dataset.html = envHtml; envBtn.innerHTML = envHtml; } // (only when it changed: rewritten every picture, a press on it lost its target and the click never came)
       if (dragging === null) place(v.done);
     },
-    /** the question of how the person works (null: not asked now); `guess` is the one to lean on */
-    ask(show: boolean, guess: Env, current: Env | null): void {
+    /**
+     * the question of how the person works (null: not asked now); `guess` is the one to lean on. `preset`: the first-setup question, which CAD program the person knows, has not been answered yet and
+     * stands first on the same card, in the same look; its answer brings this question (`dec_first_setup_presets`, `in_2693`, `in_2694`)
+     */
+    ask(show: boolean, guess: Env, current: Env | null, preset = false): void {
       if (leaving) return; // (the answer is flying to the button: let it)
       card.style.display = show ? "flex" : "none";
       if (!show || card.dataset.shown === "1") return;
       card.dataset.shown = "1";
-      card.replaceChildren();
-      const h = document.createElement("div");
-      h.style.cssText = "font-weight:700;font-size:15px";
-      h.textContent = "How will you use the app?";
-      const grid = document.createElement("div");
-      grid.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px";
-      for (const e of ENVS) {
-        const b = document.createElement("div");
-        b.dataset.guideEnv = e.id;
-        b.style.cssText = `padding:12px 10px 9px;border-radius:12px;background:${e.id === (current ?? guess) ? "#dff1f0" : PALE};border:1.5px solid ${e.id === (current ?? guess) ? L.blue : "transparent"};cursor:pointer;${COLUMN};align-items:center;gap:6px;color:#2b2e33`;
-        b.innerHTML = `<span style="display:flex;height:40px;align-items:center;zoom:2">${ENV_ICON[e.id]}</span><span style="font-weight:700">${e.label}</span>`;
-        b.addEventListener("click", () => {
-          card.dataset.shown = "";
-          fly(card);
-          on.chooseEnv(e.id);
-        });
-        grid.append(b);
-      }
       const later = document.createElement("div");
       later.textContent = "Not now";
       later.dataset.guide = "later";
@@ -391,7 +379,46 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
         card.dataset.shown = "";
         on.later();
       });
-      card.append(h, grid, later);
+      const head = (text: string): HTMLElement => { const h = document.createElement("div"); h.style.cssText = "font-weight:700;font-size:15px"; h.textContent = text; return h; };
+      const envs = (): void => {
+        card.replaceChildren();
+        const h = head("How will you use the app?");
+        const grid = document.createElement("div");
+        grid.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px";
+        for (const e of ENVS) {
+          const b = document.createElement("div");
+          b.dataset.guideEnv = e.id;
+          b.style.cssText = `padding:12px 10px 9px;border-radius:12px;background:${e.id === (current ?? guess) ? "#dff1f0" : PALE};border:1.5px solid ${e.id === (current ?? guess) ? L.blue : "transparent"};cursor:pointer;${COLUMN};align-items:center;gap:6px;color:#2b2e33`;
+          b.innerHTML = `<span style="display:flex;height:40px;align-items:center;zoom:2">${ENV_ICON[e.id]}</span><span style="font-weight:700">${e.label}</span>`;
+          b.addEventListener("click", () => {
+            card.dataset.shown = "";
+            fly(card);
+            on.chooseEnv(e.id);
+          });
+          grid.append(b);
+        }
+        card.append(h, grid, later);
+      };
+      if (!preset) { envs(); return; }
+      // the first-setup question (`dec_first_setup_presets`): the answer sets ordinary settings close to that program, and the card goes on to how the person works
+      card.replaceChildren();
+      const grid = document.createElement("div");
+      grid.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px";
+      for (const x of PRESETS) {
+        const b = document.createElement("div");
+        b.dataset.guidePreset = x.id;
+        b.style.cssText = `padding:12px 10px;border-radius:12px;background:${PALE};border:1.5px solid transparent;cursor:pointer;text-align:center;font-weight:700;color:#2b2e33`;
+        b.textContent = x.label;
+        b.addEventListener("click", () => {
+          on.choosePreset(x.id);
+          envs();
+        });
+        grid.append(b);
+      }
+      const why = document.createElement("div");
+      why.style.cssText = "font-size:12px;opacity:.8";
+      why.textContent = "The app starts with settings close to that program: the mouse, the keys, which constraints are made automatically, and how much a sketch shows. It is not the same as that program, and every one of them can be changed in Settings.";
+      card.append(head("Which CAD program do you know?"), grid, why, later);
     },
     /** where the tag stands on the screen (the guide keeps its pulse off it) */
     tagRect: (): DOMRect => tag.getBoundingClientRect(),

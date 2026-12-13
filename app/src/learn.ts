@@ -15,6 +15,7 @@ import { scene } from "./interaction/session.ts";
 import { normalOfPlane } from "./operation/part.ts";
 import type { Plane, Curved, Circle } from "./operation/part.ts";
 import { createGuide, type Shape } from "./ui/guide.ts";
+import type { PresetId } from "./interaction/presets.ts";
 import { drawWorld, type WorldFrame } from "./ui/guideworld.ts";
 import type { RingItem } from "./ui/ring.ts";
 import { settings } from "./shared/settings.ts";
@@ -39,6 +40,10 @@ export interface LearnParts {
   /** the practice part is made in a project of its own (the one that was open is kept, as for any project opened), and it is the one on the page */
   practice(kind: Fixture): void;
   storage: { get(key: string): string | null; set(key: string, value: string): void };
+  /** the first-setup question, which CAD program the person knows, has been answered once (`dec_first_setup_presets`): until then it stands before the question of how the person works, on the same card */
+  presetAsked(): boolean;
+  /** its answer: the page sets the ordinary settings of that preset */
+  preset(id: PresetId): void;
 }
 
 function circleAt(c: Vec3, n: Vec3, r: number): Vec3[] {
@@ -225,6 +230,7 @@ export function createLearn(p: LearnParts) {
         previewK = k;
       },
       chooseEnv: (env) => chooseEnv(env),
+      choosePreset: (id) => p.preset(id),
       changeEnv() {
         asking = !asking; // (the button opens the question and, pressed again, puts it away; the way chosen stays until another is)
       },
@@ -555,7 +561,7 @@ export function createLearn(p: LearnParts) {
       draw.bar({ paused: progress.paused, env: progress.env, done: learnedCount(progress, lessons), total, names: lessons.map((q) => q.name) });
       // not asked yet how the person works: ask once, after a moment, unless they put it off
       const ask = asking || (progress.env === null && !progress.paused && now > 1500); // (the page cannot know which of a mouse and a trackpad is in the hand, nor whether both are plugged in: it asks, with its guess lit)
-      draw.ask(ask, guess(), progress.env);
+      draw.ask(ask, guess(), progress.env, progress.env === null && !p.presetAsked()); // (a first visit: which CAD program the person knows is asked first, on the same card, `dec_first_setup_presets`, `in_2693`)
       if (ask || progress.paused || !lessons.length || progress.env === null) { // (not said yet how the person works: no lesson before the question, so a mouse lesson does not show for the moment before the card comes, `in_2689`, `print-empty-start-nothing-to-go-on`)
         draw.tag(null, false);
         draw.pulse([], 0);

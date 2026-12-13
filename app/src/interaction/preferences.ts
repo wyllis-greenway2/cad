@@ -2,6 +2,7 @@
 // changing a binding without two actions sharing one, and keeping the person's own bindings. Pure: no DOM.
 import type { Mods } from "../shared/input.ts";
 import type { AutoKind } from "../shared/settings.ts";
+import type { Preset } from "./presets.ts";
 
 export type Keys = Record<string, string[]>;
 /** Every action the keyboard can start (the ones `input/keys.ts` knows), in the order the page lists them, with its name there. Those with no key at first are for the person to give one. */
@@ -92,4 +93,24 @@ export function autoFromText(text: string | null): Auto {
     if (Array.isArray(kept)) return Object.fromEntries(AUTO_KINDS.map((k) => [k.id, kept.includes(k.id)])) as Auto;
   } catch { /* not readable: all off */ }
   return all(false);
+}
+
+/** The actions whose keys fly the view in game mode: a preset never takes one of their keys (`dec_first_setup_presets`; they are W A S D unless the person set others, `dec_game_mode_hold_space`). */
+const FLY_ACTIONS = ["flyForward", "flyBack", "flyLeft", "flyRight"];
+/**
+ * The keys a preset starts from (`dec_first_setup_presets`, `in_2693`, `in_2694`): the usual ones with the preset's added, one at a time, as if each were set by hand on the page (a key another action
+ * has moves to the preset's action). A line of the table is left out when its action is not one of the Keyboard list, or when its key is Space or a key that flies the view in game mode.
+ */
+export function presetKeys(usual: Keys, preset: Pick<Preset, "keys">): Keys {
+  let keys: Keys = Object.fromEntries(Object.entries(usual).map(([a, l]) => [a, [...l]]));
+  for (const [action, specs] of Object.entries(preset.keys)) {
+    if (!KEY_ACTIONS.some((x) => x.id === action)) continue;
+    for (const spec of specs) {
+      const owner = takenBy(keys, spec, action);
+      const key = spec.toLowerCase().split("+").pop();
+      if (key === " " || key === "space" || (owner !== null && FLY_ACTIONS.includes(owner))) continue;
+      keys = rebind(keys, action, (keys[action] ?? []).length, spec).keys;
+    }
+  }
+  return keys;
 }

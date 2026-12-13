@@ -48,7 +48,8 @@ import { clearanceBetween } from "./interaction/clearance.ts";
 import { appRows, fabricateRows, settingsRows, isScrollMode } from "./interaction/appmenu.ts";
 import { createSettings } from "./ui/settings.ts";
 import type { Change } from "./ui/settings.ts";
-import { keysFromText, keysToText, autoFromText, autoToText } from "./interaction/preferences.ts";
+import { keysFromText, keysToText, autoFromText, autoToText, presetKeys, AUTO_KINDS } from "./interaction/preferences.ts";
+import { PRESETS, type PresetId } from "./interaction/presets.ts";
 import { units } from "./shared/units.ts";
 import { snapshotOf, logEntry } from "./interaction/snapshot.ts";
 import { createTiming } from "./interaction/timing.ts";
@@ -210,6 +211,23 @@ const UNITS_KEY = "cad.units";
 const USUAL_KEYS: Record<string, string[]> = JSON.parse(JSON.stringify(settings.input.keys));
 settings.input.keys = keysFromText(webStore.get(KEYS_KEY), USUAL_KEYS);
 if (webStore.get(UNITS_KEY) === "in") units.system = "in";
+const PRESET_KEY = "cad.preset"; // (the answer to the first-setup question, kept only so that it is asked once, `dec_first_setup_presets`: nothing reads it to decide how the app behaves)
+/**
+ * A preset taken (`dec_first_setup_presets`, `in_2693`, `in_2694`), by the first visit's card or by "Start from a preset" in Settings: the ordinary settings its line of the table (`presets.ts`) names
+ * are set and kept, each as its own row of the Settings page would, and nothing else is: which constraints are made by themselves, the detailed display, the middle button, the wheel, the keys.
+ */
+const applyPreset = (id: PresetId): void => {
+  const p = PRESETS.find((x) => x.id === id);
+  if (!p) return;
+  for (const k of AUTO_KINDS) settings.sketch.autoConstraints[k.id] = p.autoConstraints.includes(k.id);
+  webStore.set(AUTO_KEY, autoToText(settings.sketch.autoConstraints));
+  setDetailed(p.detailed);
+  settings.input.middleButton = p.middleButton; webStore.set(MIDDLE_KEY, p.middleButton);
+  settings.input.wheelReversed = p.wheelReversed; webStore.set(WHEEL_KEY, p.wheelReversed ? "1" : "0");
+  settings.input.keys = presetKeys(USUAL_KEYS, p); webStore.set(KEYS_KEY, keysToText(settings.input.keys, USUAL_KEYS));
+  webStore.set(PRESET_KEY, id);
+  dirty = true;
+};
 
 /** The settings page (`dec_settings_page`, `in_661`): each change is made and kept as it is made. */
 const settingsPage = createSettings(document.body, () => ({ units: units.system, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys, usualKeys: USUAL_KEYS, keepHistory }), (c: Change) => {
@@ -223,6 +241,7 @@ const settingsPage = createSettings(document.body, () => ({ units: units.system,
   else if (c.what === "panScale") { settings.input.trackpadPanScale = c.value; webStore.set(PAN_KEY, String(c.value)); }
   else if (c.what === "middleButton") { settings.input.middleButton = c.value; webStore.set(MIDDLE_KEY, c.value); }
   else if (c.what === "wheelReversed") { settings.input.wheelReversed = c.value; webStore.set(WHEEL_KEY, c.value ? "1" : "0"); }
+  else if (c.what === "preset") applyPreset(c.value);
   else if (c.what === "spaceFly") { settings.input.spaceFly = c.value; webStore.set(SPACE_KEY, c.value); }
   else { settings.input.keys = c.value; webStore.set(KEYS_KEY, keysToText(c.value, USUAL_KEYS)); }
   dirty = true;
@@ -284,6 +303,9 @@ const learn = createLearn({
   inPractice: () => projects.id === PRACTICE_ID,
   practice: (kind) => { adopt(practiceSession(createSession(engine), kind), { id: PRACTICE_ID, name: "Learning practice" }); say("A practice part is set up in its own project, \"Learning practice\". Your own project is kept: ⋯ then Projects opens it again."); },
   storage: webStore,
+  // the first-setup question stands before the guide's own, on the same card, until it has been answered once (`dec_first_setup_presets`, `in_2693`, `in_2694`)
+  presetAsked: () => webStore.get(PRESET_KEY) !== null,
+  preset: (id) => { applyPreset(id); const p = PRESETS.find((x) => x.id === id); say(id === "none" ? "The app starts with its own settings. Settings, in the ⋯ list, changes any of them" : `The app starts with settings close to ${p?.label}. Settings, in the ⋯ list, shows and changes each of them`); },
 });
 
 const hintIcons = createHints(document.body);

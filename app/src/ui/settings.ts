@@ -3,11 +3,12 @@
 import { KEY_ACTIONS, KEY_GROUPS, AUTO_KINDS, chordOf, specText, rebind, unbind } from "../interaction/preferences.ts";
 import type { Keys, Auto } from "../interaction/preferences.ts";
 import type { NumberSystem } from "../shared/units.ts";
+import { PRESETS, type PresetId } from "../interaction/presets.ts";
 import { textButton, guardOpenClicks } from "./look.ts";
 
 export interface Prefs { units: NumberSystem; outlines: boolean; /** the detailed display (`dec_detailed_display`): off unless the person switched it on */ detailed: boolean; scrollMode: "auto" | "pan" | "zoom"; panScale: number; /** what a drag with the middle button does, and whether the wheel zooms the other way (`in_2691` question 26) */ middleButton: "pan" | "orbit"; wheelReversed: boolean; /** how Space begins and ends game mode (`dec_game_mode_hold_space`) */ spaceFly: "hold" | "toggle"; keys: Keys; usualKeys: Keys; keepHistory: boolean; snapSketch: boolean; /** which kinds of constraint a snap makes by itself (`dec_auto_constraint_toggles`): all off unless the person switched one on */ autoConstraints: Auto }
 export type Change =
-  | { what: "units"; value: NumberSystem } | { what: "outlines"; value: boolean } | { what: "detailed"; value: boolean } | { what: "snapSketch"; value: boolean } | { what: "autoConstraint"; kind: keyof Auto; value: boolean } | { what: "keepHistory"; value: boolean } | { what: "scrollMode"; value: Prefs["scrollMode"] } | { what: "panScale"; value: number } | { what: "middleButton"; value: Prefs["middleButton"] } | { what: "wheelReversed"; value: boolean } | { what: "spaceFly"; value: Prefs["spaceFly"] } | { what: "keys"; value: Keys };
+  | { what: "units"; value: NumberSystem } | { what: "outlines"; value: boolean } | { what: "detailed"; value: boolean } | { what: "snapSketch"; value: boolean } | { what: "autoConstraint"; kind: keyof Auto; value: boolean } | { what: "keepHistory"; value: boolean } | { what: "scrollMode"; value: Prefs["scrollMode"] } | { what: "panScale"; value: number } | { what: "middleButton"; value: Prefs["middleButton"] } | { what: "wheelReversed"; value: boolean } | { what: "spaceFly"; value: Prefs["spaceFly"] } | { what: "keys"; value: Keys } | { /** "Start from a preset" (`dec_first_setup_presets`): the settings the preset names are set, each as its own row would set it */ what: "preset"; value: PresetId };
 
 const PAN = [{ v: 0.15, t: "Low" }, { v: 0.3, t: "Medium" }, { v: 0.5, t: "High" }, { v: 1, t: "Follows the fingers" }]; // (the last is the default: the view moves as far as the fingers do, as in other CAD programs and maps; the slower ones are kept, `in_2691` question 29)
 
@@ -18,6 +19,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   const armed = guardOpenClicks(page); // (the press that opened the page must not click on it, `in_674`)
   let capturing: { action: string; index: number } | null = null;
   let note = "";
+  let presetTaken: PresetId | null = null; // (the preset just taken on this page: what it could not set is said under its buttons until the page is closed)
   const el = (tag: string, css = "", text = ""): HTMLElement => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text) e.textContent = text; return e; };
   const section = (title: string, ...rows: HTMLElement[]): HTMLElement => {
     const s = el("div", "background:#fff;border:1px solid #e1e2e6;border-radius:12px;padding:6px 18px 12px;margin:0 0 16px");
@@ -62,6 +64,13 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     head.append(el("div", "font-size:20px;font-weight:600;flex:1", "Settings"), textButton("Done", { tone: "primary", click: close }));
     const body = el("div", "max-width:720px;margin:0 auto;padding:0 16px 40px");
     body.append(head);
+    // the first-setup question, asked again (`dec_first_setup_presets`, `in_2693`, `in_2694`): a preset is a bundle of the ordinary settings below and nothing else, so the words are "close to", not "works like"
+    const taken = PRESETS.find((x) => x.id === presetTaken);
+    body.append(section("Start from a preset",
+      el("div", "font-size:12px;color:#777;margin:0 0 6px", "Which CAD program do you know? A preset sets the settings below close to that program: which constraints are made automatically, the detailed display, the middle button, the wheel, and the keys. It is not the same as that program, and each setting can be changed afterwards. It replaces what you chose for those settings, your own keys included."),
+      choice("Start with settings close to", PRESETS.map((x) => ({ v: x.id, t: x.label })), presetTaken ?? "", (v) => { change({ what: "preset", value: v as PresetId }); presetTaken = v as PresetId; capturing = null; note = ""; draw(); }, "None or another: the app's own settings, with no constraint made automatically and the simple display."),
+      ...(taken ? [el("div", "padding:8px 10px;margin:6px 0;border-radius:8px;background:#eef7f6;color:#1d4e4b", taken.id === "none" ? "Those settings are the app's own again." : `Those settings are now close to ${taken.label}.${taken.notSet.length ? " Not set, because the app has no setting for it:" : ""}`), ...taken.notSet.map((t) => el("div", "font-size:12px;color:#555;padding:2px 10px", `• ${t}`))] : []),
+    ));
     body.append(section("Numbers", choice("Number system", [{ v: "mm", t: "Millimetres" }, { v: "in", t: "Inches" }], p.units, (v) => { change({ what: "units", value: v as NumberSystem }); draw(); }, "What lengths are shown and typed in. The model itself is kept exactly, whichever you use.")));
     body.append(section("View", choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlines ? "on" : "off", (v) => { change({ what: "outlines", value: v === "on" }); draw(); }, "The dark lines along a body's edges. Hidden, a body is drawn by its shading alone."),
       // the one switch of the detailed display (`dec_detailed_display`, `in_2692`, `in_2694`): off unless switched on; it changes what is drawn and nothing that a click, a key or a number does
@@ -115,7 +124,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     }
     if (e.key === "Escape") { e.preventDefault(); close(); }
   };
-  const close = (): void => { page.style.display = "none"; capturing = null; note = ""; window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); };
+  const close = (): void => { page.style.display = "none"; capturing = null; note = ""; presetTaken = null; window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); };
   for (const t of ["pointerdown", "pointerup", "wheel", "contextmenu"]) page.addEventListener(t, (e) => { e.stopPropagation(); if (t === "contextmenu") e.preventDefault(); });
   return {
     /** `at: "keys"`: opened at the list of keys (the Shortcuts row of the ⋯ list, `in_2691` question 26) */
