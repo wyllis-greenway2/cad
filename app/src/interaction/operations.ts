@@ -28,6 +28,7 @@ import type { Scene } from "../operation/scene.ts";
 import { surfaceTriangles } from "./surfaces.ts";
 import { lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs, usesFigures } from "../operation/scene.ts";
 import { materializeFigures, materializedSteps } from "../operation/materialize.ts";
+import { planeFigure, derivedPlanes, planeWithDerived } from "../operation/tied.ts";
 import { rimRanks, edgeSignatures } from "../operation/rims.ts";
 import { roundCapabilities } from "../operation/roundcaps.ts";
 import type { RoundCaps } from "../operation/roundcaps.ts";
@@ -217,28 +218,8 @@ export type StartResult = { ok: true; op: Op } | { ok: false; why: string };
 const centroid = (pts: Vec3[]): Vec3 => scale(pts.reduce((a, p) => add(a, p), [0, 0, 0] as Vec3), 1 / Math.max(1, pts.length));
 
 /** The drawn closed figure in this selection (its face), if the selection is exactly that. */
-/** Everything drawn on a plane: the parts that move with it when the plane is moved (`in_2210`). */
-export function planeFigure(scene: Scene, plane: Ref): Ref[] {
-  return Object.values(scene.parts).filter((p) => p.origin === "drawn" && p.plane === plane && (p.kind === "corner" || p.kind === "circle" || p.kind === "line")).map((p) => p.ref);
-}
-/** The planes made from this one as offsets, and from those in turn (`Plane.from`, `in_2214`). */
-export function derivedPlanes(scene: Scene, plane: Ref): Ref[] {
-  const out: Ref[] = [];
-  for (let again = true; again;) {
-    again = false;
-    for (const p of Object.values(scene.parts)) if (p.kind === "plane" && p.origin === "drawn" && p.from && (p.from === plane || out.includes(p.from)) && !out.includes(p.ref)) { out.push(p.ref); again = true; }
-  }
-  return out;
-}
-/** The plane and the planes made from it, with everything drawn on them: what a whole sketch plane takes along. */
-export function planeWithDerived(scene: Scene, plane: Ref): { planes: Ref[]; figure: Ref[] } {
-  const base = [plane, ...derivedPlanes(scene, plane)];
-  // a body made only from sketches on these planes is remade where they go, so the planes drawn on its faces (and their sketches) go with them (`in_2393`)
-  const made = new Set(scene.steps.filter((st) => st.parts.length && st.parts.every((r) => { const q = scene.parts[r]; return !!q && "plane" in q && !!q.plane && base.includes(q.plane as Ref); })).map((st) => `x_${st.id}`));
-  const onFaces = Object.values(scene.parts).filter((p): p is Extract<Part, { kind: "plane" }> => p.kind === "plane" && p.origin === "drawn" && !!p.onBody && !!p.body && made.has(p.body) && !base.includes(p.ref)).map((p) => p.ref);
-  const planes = [...base, ...onFaces];
-  return { planes, figure: planes.flatMap((r) => planeFigure(scene, r)) };
-}
+// (what a plane takes along, `planeFigure`, `derivedPlanes`, `planeWithDerived`: `operation/tied.ts`, where the move of a cross section plane reads it too, `in_2704`)
+export { planeFigure, derivedPlanes, planeWithDerived };
 
 /** The drawn closed figures selected, when they are all on one plane (a sibling figure, or one inside another, is extruded together with it). */
 function drawnFaces(scene: Scene, parts: Part[]): Extract<Part, { kind: "face" }>[] {

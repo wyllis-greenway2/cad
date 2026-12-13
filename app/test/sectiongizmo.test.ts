@@ -64,12 +64,14 @@ test("an arrow of the plane's orb lays the plane across it, where its middle is,
     assert.ok(Math.abs(frame(st).sections[0]!.n[k]! + 1) < 1e-9, "the other half is cut away");
     for (let i = 0; i < 3; i++) assert.ok(Math.abs(sectionNow(st)!.centre[i]! - centre[i]!) < 1e-6, "its middle stays");
   }
-  // a plane that does not cut cuts from the first click on an arrow
+  // a plane whose cutting is switched off stays off: an arrow only lays it across (`in_2704`; it cut again from the first click before)
   let off = reduce(st, { type: "runAction", id: "section:cut" }, env);
   assert.equal(frame(off).sections.length, 0, "not cutting");
-  off = doSectionArrow(off, ((k0 + 1) % 3) as 0 | 1 | 2);
-  assert.equal(frame(off).sections.length, 1, "it cuts again");
-  assert.equal(planePart(off, ref).cut, true);
+  const k1 = ((k0 + 1) % 3) as 0 | 1 | 2;
+  off = doSectionArrow(off, k1);
+  assert.equal(frame(off).sections.length, 0, "still not cutting");
+  assert.equal(planePart(off, ref).cut, false);
+  assert.ok(Math.abs(Math.abs(sectionNow(off)!.n[k1]!) - 1) < 1e-9, "and it lies across the arrow clicked");
 });
 
 test("a click on an arrow of the plane's orb is that: the plane lies across the arrow clicked, and a second click on it turns the cut round (`in_2179`)", () => {

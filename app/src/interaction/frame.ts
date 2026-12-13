@@ -525,7 +525,7 @@ function continueNote(s: AppState, touch = false): Notice | null {
   if (s.tool || s.op || s.drag || s.repeat || s.picking || s.awaiting) return null;
   const sc = sceneOf(s.session), sel = selectionOf(s.session);
   const secNow = sectionNow(s), secPart = secNow ? sc.parts[secNow.ref] : undefined;
-  if (secNow && secPart?.kind === "plane") return { kind: "status", text: secPart.cut ? "This plane cuts the view: the half nearer you is not drawn (nothing is cut)" : "This plane does not cut the view", action: { label: secPart.cut ? "Stop cutting" : "Cut the view", title: "Turn the cut of this plane on or off", intent: { type: "runAction", id: "section:cut" } } };
+  if (secNow && secPart?.kind === "plane") return { kind: "status", text: secPart.cut ? "This plane cuts the view: the half nearer you is not drawn (nothing is cut)" : "This plane does not cut the view: it is a plane to sketch on", action: { label: secPart.cut ? "Stop cutting" : "Cut the view", title: "Turn the cut of this plane on or off (the plane stays where it is either way)", intent: { type: "runAction", id: "section:cut" } }, also: { label: "Sketch on this plane", title: "Open a sketch on this plane: it stays on the plane and goes with it when the plane is moved or turned", intent: { type: "runAction", id: "section:sketch" } } }; // (the plane's own two buttons: its cut on or off, and a sketch on it, `in_2704`)
   const openId = s.sketchOn ? s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null : null;
   const planeWords = (plane: string) => (plane.startsWith("w/") ? `the ${plane.slice(2)} plane` : "a plane");
   // (an enclosed region has no sketch of its own: when the sides of it are all of one sketch, that is the one offered, `in_2164`)

@@ -3,7 +3,8 @@
 // so undo restores both.
 import { withAnchors } from "./anchors.ts";
 import { about } from "../math/rotation.ts";
-import { add, sub } from "../math/vec.ts";
+import { add, sub, scale, dot, cross } from "../math/vec.ts";
+import { planeWithDerived } from "./tied.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
@@ -174,6 +175,15 @@ function goneWith(s: Scene, refs: readonly Ref[]): Set<Ref> {
   return gone;
 }
 
+/**
+ * A plane made from a plane that is going (`Plane.from`: an offset of it, or the plane a sketch on a cross section plane is drawn on, `in_2704`) stays where it is, with what is drawn on it, and is tied to nothing:
+ * the rule for a sketch whose face is gone (`dec_sketch_on_face_follows_body` point 4: "its sketch stays as it is, a free drawing"). The name of the plane that is gone is taken off it.
+ */
+function untied(parts: Record<string, Part>, gone: ReadonlySet<Ref>): Record<Ref, Part> {
+  for (const [k, p] of Object.entries(parts)) if (p.kind === "plane" && p.from && gone.has(p.from)) { const { from: _gone, ...rest } = p; parts[k] = rest as Part; }
+  return parts as Record<Ref, Part>;
+}
+
 /** The part as it will be added, or why it cannot be: its name is free, the plane it is on (by the name a move gave it, `in_372`, if need be) and the points it stands on are there. `parts` are the parts so far. */
 function checkedPart(s: Scene, parts: Record<Ref, Part>, part0: Part): Part | string {
   if (part0.ref in parts) return `${part0.ref} already exists`;
@@ -232,7 +242,24 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
     case "placePlane": {
       const p = s.parts[c.ref];
       if (p?.kind !== "plane" || !p.section) return err(`${c.ref} is not a cross section plane`);
-      return ok({ ...s, parts: { ...s.parts, [c.ref]: { ...p, at: c.at, u: c.u, v: c.v, ...(c.cut === undefined ? {} : { cut: c.cut }), ...(c.flip === undefined ? {} : { flip: c.flip }), ...(c.hidden === undefined ? {} : { hidden: c.hidden }) } } });
+      const parts: Record<Ref, Part> = { ...s.parts, [c.ref]: { ...p, at: c.at, u: c.u, v: c.v, ...(c.cut === undefined ? {} : { cut: c.cut }), ...(c.flip === undefined ? {} : { flip: c.flip }), ...(c.hidden === undefined ? {} : { hidden: c.hidden }) } };
+      // what is tied to the plane goes with it (`in_2704`): the planes made from it (`Plane.from`: the plane a sketch on it is drawn on) and everything drawn on them are moved and turned exactly as the plane's own
+      // frame is (its middle to its new middle, its u, v and normal to the new ones), in this same command, so one undo puts both back. A body made from such a sketch is made again where the sketch now is.
+      const still = (a: Vec3, b: Vec3): boolean => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 1e-12;
+      if (still(p.at, c.at) && still(p.u, c.u) && still(p.v, c.v)) return ok({ ...s, parts }); // (only its cut was switched)
+      const tied = planeWithDerived(s, c.ref);
+      const planes = tied.planes.filter((r) => r !== c.ref);
+      if (!planes.length) return ok({ ...s, parts });
+      const half = (p.extent ?? 0) / 2;
+      const [c0, c1] = [add(p.at, scale(add(p.u, p.v), half)) as Vec3, add(c.at, scale(add(c.u, c.v), half)) as Vec3];
+      const [n0, n1] = [cross(p.u, p.v), cross(c.u, c.v)];
+      const turn = (w: Vec3): Vec3 => add(add(scale(c.u, dot(w, p.u)), scale(c.v, dot(w, p.v))), scale(n1, dot(w, n0))) as Vec3;
+      const move = (q: Vec3): Vec3 => add(c1, turn(sub(q, c0) as Vec3)) as Vec3;
+      for (const r of planes) { const q = parts[r]; if (q?.kind === "plane") parts[r] = { ...q, at: move(q.at), u: turn(q.u), v: turn(q.v) }; }
+      const moved = new Set<Ref>();
+      for (const r of tied.figure) { const q = parts[r]; if (q?.kind === "corner") { parts[r] = { ...q, at: move(q.at) }; moved.add(r); } }
+      // (a corner of the sketch that was pinned in place is let go, as when the sketch's own plane is moved: the pin would hold it where the plane was)
+      return ok({ ...s, parts, relations: s.relations.filter((r) => !(r.kind === "fixed" && r.parts.length > 0 && r.parts.every((x) => moved.has(x)))) });
     }
     case "setSpline": {
       const p = s.parts[c.ref];
@@ -297,7 +324,7 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       if (!p) return err(`${c.ref} does not exist`);
       if (!p.movable) return err(`${c.ref} is a reference and cannot be deleted`);
       const gone = goneWith(s, [c.ref]);
-      const parts = Object.fromEntries(Object.entries(s.parts).filter(([k]) => !gone.has(k as Ref)));
+      const parts = untied(Object.fromEntries(Object.entries(s.parts).filter(([k]) => !gone.has(k as Ref))), gone);
       const relations = s.relations.filter((r) => !r.parts.some((x) => gone.has(x)));
       return ok(withoutParts(patternsWithout({ ...s, parts, relations }, gone), gone));
     }
@@ -313,7 +340,7 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       // parts that are gone already are not an error, whether some of them or all: a corner left with nothing on it goes with its line now (`strandedCorners`), and a history made before that has later commands that delete it by name
       if (!asked.length) return ok(s);
       const gone = goneWith(s, asked);
-      const parts = Object.fromEntries(Object.entries(s.parts).filter(([k]) => !gone.has(k as Ref)));
+      const parts = untied(Object.fromEntries(Object.entries(s.parts).filter(([k]) => !gone.has(k as Ref))), gone);
       return ok(withoutParts(patternsWithout({ ...s, parts, relations: s.relations.filter((r) => !r.parts.some((x) => gone.has(x))) }, gone), gone));
     }
     case "addRelation": {

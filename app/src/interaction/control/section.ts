@@ -4,6 +4,7 @@
 import type { Vec3 } from "../../math/vec.ts";
 import { add, sub, scale, dot, cross, normalize, centroid } from "../../math/vec.ts";
 import { about, aboutDir } from "../../math/rotation.ts";
+import type { Command } from "../../operation/commands.ts";
 import type { Scene } from "../../operation/scene.ts";
 import { lookup } from "../../operation/scene.ts";
 import { segmentOf, circleOf, normalOfPlane } from "../../operation/part.ts";
@@ -185,12 +186,64 @@ export function doPlaneNew(s: AppState, cutting: boolean): AppState {
   return select({ ...s, menu: null, session: { ...session, message: null } }, [ref]);
 }
 
+/**
+ * The square of the plane `p` taken to a new middle and normal by the shortest turn (`in_2704`): its own u and v turned from the old normal to the new one (not made afresh from the normal alone), so a plane that
+ * keeps its normal only shifts, and what is tied to the plane (a sketch drawn on it, `sketchPlaneOnSection`) turns the short way with it and never spins in the plane for a move.
+ */
+function frameTaken(p: { u: Vec3; v: Vec3 }, centre: Vec3, n: Vec3, extent: number): { at: Vec3; u: Vec3; v: Vec3 } {
+  const [n0, n1] = [normalize(cross(p.u, p.v)), normalize(n)];
+  const c = Math.max(-1, Math.min(1, dot(n0, n1)));
+  let [u, v] = [p.u, p.v];
+  if (c < 1 - 1e-12) {
+    const m = aboutDir(c < -1 + 1e-9 ? p.u : normalize(cross(n0, n1)), (Math.acos(c) * 180) / Math.PI); // (turned right round: about its own u)
+    const turn = (q: Vec3): Vec3 => [m[0] * q[0] + m[1] * q[1] + m[2] * q[2], m[3] * q[0] + m[4] * q[1] + m[5] * q[2], m[6] * q[0] + m[7] * q[1] + m[8] * q[2]];
+    u = normalize(sub(turn(u), scale(n1, dot(turn(u), n1)))); // (square to the new normal exactly, so many turns one after another do not drift)
+    v = cross(n1, u);
+  }
+  return { at: sub(centre, scale(add(u, v), extent / 2)) as Vec3, u, v };
+}
+
 /** The plane put at a new middle and normal: one step. */
 export function placeSection(s: AppState, centre: Vec3, n: Vec3): AppState {
   const now = sectionNow(s);
-  if (!now) return s;
-  const g = planeFrom(centre, n, now.extent);
+  const p = now ? sceneOf(s.session).parts[now.ref] : undefined;
+  if (!now || p?.kind !== "plane") return s;
+  const g = frameTaken(p, centre, n, now.extent);
   return { ...s, session: run(s.session, { type: "placePlane", ref: now.ref, ...g }) };
+}
+
+/**
+ * The plane a sketch on a cross section plane is drawn on (`in_2704`: "you can sketch on them after clicking to select them"): a plane of its own, lying on the section plane with its `at` at the middle of the
+ * square, that names the section plane it was made from (`Plane.from`, the tie an offset of a plane has to its plane, `in_2212`). The one that is there already is used again, so a plane has one sketch plane
+ * however often it is sketched on; one that was since moved off the section plane by itself is no longer on it, and a new one is made. `command` is null when nothing has to be made.
+ */
+export function sketchPlaneOnSection(sc: Scene, ref: Ref): { plane: Ref; command: Command | null } | null {
+  const p = sc.parts[ref];
+  if (p?.kind !== "plane" || !p.section || p.extent === undefined) return null;
+  const n = normalize(cross(p.u, p.v)), mid = add(p.at, scale(add(p.u, p.v), p.extent / 2)) as Vec3;
+  const there = Object.values(sc.parts).find((q) => q.kind === "plane" && q.origin === "drawn" && !q.section && q.from === ref && Math.abs(dot(normalize(cross(q.u, q.v)), n)) > 1 - 1e-9 && Math.abs(dot(sub(q.at, mid), n)) < 1e-6);
+  if (there) return { plane: there.ref, command: null };
+  const made = drawnRef(nextId(sc, "p"));
+  return { plane: made, command: { type: "addPart", part: { ref: made, kind: "plane", origin: "drawn", plane: null, movable: true, at: mid, u: p.u, v: p.v, from: ref } } };
+}
+/** The cross section plane a sketch is to be begun on: the one thing selected, or with nothing selected the thing the right click was on. */
+export function sectionToSketchOn(s: AppState): Ref | null {
+  const sc = sceneOf(s.session), sel = selectionOf(s.session);
+  const r = sel.length === 1 ? sel[0]! : !sel.length && !s.sketchOn ? s.menu?.over ?? null : null;
+  const p = r ? sc.parts[r] : undefined;
+  return r && p?.kind === "plane" && !!p.section && p.extent !== undefined ? r : null;
+}
+/**
+ * A sketch is about to begin with a cross section plane chosen: the plane the sketch is drawn on is made (or found) and is what is selected, so everything after it meets an ordinary plane, as after an Offset
+ * plane is accepted. Null when no cross section plane is chosen. The section plane goes on cutting or not as it was set.
+ */
+export function onSectionSketchPlane(s: AppState): AppState | null {
+  const ref = sectionToSketchOn(s);
+  const got = ref ? sketchPlaneOnSection(sceneOf(s.session), ref) : null;
+  if (!got) return null;
+  const session = got.command ? run({ ...s.session, click: { ...s.session.click, selection: [] } }, got.command) : s.session;
+  if (!(got.plane in sceneOf(session).parts)) return null;
+  return { ...s, session: { ...session, click: { ...session.click, selection: [got.plane] }, message: null }, menu: s.menu ? { ...s.menu, plane: got.plane } : s.menu };
 }
 
 /** The corners of the square of a plane at `centre` with normal `n` and side `extent`. */
@@ -222,8 +275,8 @@ export function sheetPlaceAt(sc: Scene, ref: Ref, hit: Vec3 | null, centre: Vec3
 }
 
 /**
- * A click on an arrow of the plane's orb (`in_2179`): the cut plane lies across that arrow (its normal is the arrow's, the half the arrow points to is cut away); the next click on the same arrow turns the cut round, so the other half is cut away.
- * A plane that does not cut yet (an old one) cuts from the first click.
+ * A click on an arrow of the plane's orb (`in_2179`): the plane lies across that arrow (its normal is the arrow's, the half the arrow points to is cut away); the next click on the same arrow turns the cut round, so the other half is cut away.
+ * A plane whose cutting is switched off stays off (`in_2704`: the cutting is turned on and off by its own button, and by nothing else): the click only lays it across the arrow.
  */
 export function doSectionArrow(s: AppState, k: 0 | 1 | 2): AppState {
   const now = sectionNow(s);
@@ -231,7 +284,12 @@ export function doSectionArrow(s: AppState, k: 0 | 1 | 2): AppState {
   if (!now || p?.kind !== "plane") return s;
   const along = sectionAxis(now.n) === k;
   const flip = along && !!p.cut ? !p.flip : false; // (already across this axis and cutting: the other half; else the half the arrow points to)
-  const g = planeFrom(now.centre, along ? now.n : (AXES[k] as Vec3), now.extent);
-  const session = run(s.session, { type: "placePlane", ref: now.ref, ...g, cut: true, flip });
+  const g = frameTaken(p, now.centre, along ? now.n : (AXES[k] as Vec3), now.extent); // (turned the short way from where it is, so a sketch on it goes with it, `in_2704`)
+  if (!p.cut) {
+    if (along) return { ...s, session: { ...s.session, message: "the plane lies across this arrow already. It is not cutting: Cut the view, in the bar below, turns its cut on" } };
+    const moved = run(s.session, { type: "placePlane", ref: now.ref, ...g, flip });
+    return { ...s, session: { ...moved, message: "the plane lies across this arrow. It is not cutting: Cut the view, in the bar below, turns its cut on" } };
+  }
+  const session = run(s.session, { type: "placePlane", ref: now.ref, ...g, flip });
   return { ...s, session: { ...session, message: flip ? "the other half is cut away (click the arrow again to turn it back)" : "the plane lies across this arrow, the half it points to is cut away (click it again to turn the cut round)" } };
 }

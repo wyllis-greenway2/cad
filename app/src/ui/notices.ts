@@ -84,7 +84,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       const of = (k: Notice["kind"]) => list.find((n) => n.kind === k);
       // status: the bottom line, above the operation bar of a finger and clear of the X Y Z buttons
       const st = of("status"); // (a status with a button, `in_2143`: the words, and the button after them)
-      const stSig = JSON.stringify([st?.text ?? "", st?.action?.label ?? ""]);
+      const stSig = JSON.stringify([st?.text ?? "", st?.action?.label ?? "", st?.also?.label ?? ""]);
       if (stSig !== statusShown) {
         statusShown = stSig;
         const words = st?.text ?? "";
@@ -93,7 +93,8 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
         if (st?.action) {
           const act = st.action, row = document.createElement("span");
           row.style.cssText = "margin-left:14px;display:inline-flex";
-          choiceRow(row, [{ id: "go", text: act.label, title: act.title, on: true }], () => send(act.intent));
+          const also = st.also; // (a second button after the first: a cross section plane's "Sketch on this plane" beside its cut switch, `in_2704`)
+          choiceRow(row, [{ id: "go", text: act.label, title: act.title, on: true }, ...(also ? [{ id: "also", text: also.label, title: also.title, on: true }] : [])], (id) => send(id === "also" && also ? also.intent : act.intent));
           status.append(row);
         }
       } else if (!st && status.textContent) status.textContent = "";

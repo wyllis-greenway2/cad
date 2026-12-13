@@ -75,7 +75,7 @@ import type { Op } from "../operations.ts";
 import { BODY_OBJECT } from "../engine.ts";
 import { setLineLength } from "../lengths.ts";
 import { withSession, animateTo, planeView } from "./state.ts";
-import { turnToPlane } from "./section.ts";
+import { turnToPlane, onSectionSketchPlane, sectionToSketchOn } from "./section.ts";
 import { doSimilar, doSameSurface, doSelectAll, doSelectBodies, doGroup, doUngroup, doCutBegin, doCombine, startSubtract, advanceSubtract, startAlign, applyCut } from "./select.ts";
 import { groupsOf, membersOf } from "../../operation/groups.ts";
 
@@ -132,7 +132,9 @@ function acceptOffsetPlane(s: AppState, now: number): AppState {
 }
 function beginTool(s0: AppState, kind: ToolKind, now: number, over: Ref | null = null, variant: GearVariant = "gear", cam?: CamKind, law?: CamLaw, layout?: CamLayout, model?: ModelKind): AppState {
   if (s0.tool?.kind === kind && s0.tool.model?.kind === model && (!s0.tool.plane || (s0.tool.plane === s0.sketchOn?.ref && !s0.tool.points.length && !s0.tool.made)) /* (a tool armed in an open sketch is on its plane from the start and has placed nothing yet: it is put away too, `in_2689`, after review) */ && variantOf(s0.tool.gear) === (kind === "gear" ? variant : "gear") && s0.tool.cam?.kind === cam && s0.tool.cam?.law === law && s0.tool.cam?.layout === layout) return { ...s0, tool: null }; // pressing it again puts it away
-  const s = acceptOffsetPlane(s0, now);
+  // a drawing tool begun with a cross section plane chosen draws on that plane (`in_2704`): on the plane of its own that is tied to it, which is what is selected from here on
+  const s1 = acceptOffsetPlane(s0, now);
+  const s = (!model && !cam && !s1.tool && !s1.op && /^(rect|circle|polygon|line|arc|spline)$/.test(kind) ? onSectionSketchPlane(s1) : null) ?? s1;
   const carried = !model && !cam && drawsConstruction(kind) && !!s0.tool?.construction; // (one drawing tool changed for another: the Construction switch stays as it was set, `dec_feature_construction_geometry`)
   const make = (): Tool => (model ? armModel(model) : cam ? armCam(cam, law, layout) : { ...armTool(kind, variant), ...(carried ? { construction: true as const } : {}) });
   if (model && modelCutsBody(model)) { // (cut spokes / a keyed hole into the round body that is selected: its outside, its bore and its thickness are kept, `dec_hub_spoke`; with none selected the box opens and waits for a click on one)
@@ -939,6 +941,12 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     return { ...s, menu: null, picking: null, awaiting: { id: hit.id, label: hit.label, icon: hit.icon ?? hit.id, why: hit.why, ...(needsMany(hit.id) ? { many: true as const } : {}), ...(hit.id.startsWith("c:") ? { adds: true as const } : {}) }, session: { ...s.session, message: `${hit.label}: ${hit.id.startsWith("c:") ? ADDS_HINT : leaveHint(hit.why)}` } }; // (a constraint takes its parts by clicks, one after another, and says so: "Click it" did not say what, `in_2691` question 6 a, `precise-dimension-tool-one-click`)
   }
   // the pencil of the ring opened (`in_1385`, `in_1387`): sketch mode begins at once on the plane under the right click, else the plane or face selected: the view square to it (cut along it only if the cut icon is on, `in_2143`), the ring staying open on the tools; with neither it says so
+  if (id === "section:sketch" || (id === "sketch:open" && !s.op && !s.repeat && sectionToSketchOn(s))) { // Sketch with a cross section plane chosen (the bar's button, or the ring's pencil): the sketch is on that plane (`in_2704`)
+    if (s.op || s.repeat) return { ...s, session: { ...s.session, message: "finish or cancel what is open first" } };
+    const on = onSectionSketchPlane({ ...s, tool: null });
+    if (!on) return { ...s, session: { ...s.session, message: "click the edge of a cross section plane to choose it, then Sketch on this plane" } };
+    return doRunAction(on, "sketch:open", now);
+  }
   if (id === "sketch:open") {
     const get = lookup(sceneOf(s.session));
     const into = !s.op && !s.repeat ? otherSketch(s) : null;

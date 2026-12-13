@@ -136,6 +136,14 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     if (on && (!next.sketchOn || !same(next.sketchOn, on))) { const from = next.sketchOn && same(next.sketchOn, on) ? next.sketchOn.from : next.session.history.cursor; next = { ...next, sketchOn: !next.sketchOn || next.sketchOn.off ? { ...on, off: true, from } : { ...on, from } }; } // (the view is not cut by default, `in_2143`; the choice of the cut icon is kept, `in_1378`)
   }
   if (next.sketchOn && !(next.sketchOn.ref in sceneOf(next.session).parts)) next = { ...next, sketchOn: null }; // (the plane is gone: undone or deleted)
+  // the plane being sketched on was made from another plane (`Plane.from`: a sketch on a cross section plane, `in_2704`) and went with it when that plane was moved or turned: sketch mode, and its cut, go with it
+  if (next.sketchOn && sceneOf(next.session) !== sceneOf(s.session)) {
+    const q = sceneOf(next.session).parts[next.sketchOn.ref], on = next.sketchOn;
+    if (q?.kind === "plane" && q.origin === "drawn" && q.from && !q.onBody) {
+      const n = normalOfPlane(q);
+      if (Math.abs(dot(n, on.n)) < 1 - 1e-9 || Math.abs(dot(sub(q.at, on.centre), n)) > 1e-9) next = { ...next, sketchOn: { ...on, centre: q.at, n: dot(n, on.n) >= 0 ? n : [-n[0], -n[1], -n[2]] } };
+    }
+  }
   // making a body ends the sketch (`in_1936`, `in_1938`): when an extrude, a push / pull, a revolve, a loft or a sweep begins, sketch mode, its plane and its cut go. The cut is for seeing the plane that is drawn
   // on; a body pulled into the space it took away was clipped by it, and a pull into a body that it hid is a cut nobody could see. The view stays where it is. Esc on that operation, with nothing left
   // made, puts the sketch back as it was; the other shapes of the sketch stay drawn and can be picked and extruded from outside it.
