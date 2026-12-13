@@ -10852,3 +10852,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Okay can you test the parts yourself that you think would be riskier for sonnet, then leave behind any instructions needed for sonnet to test the rest.
 
 (after the AI said a cheaper model could run most of a testing session but that failures in the compiler, the kernel, undo and the reorder of History steps were riskier for it. Authorises testing of those parts in this session, and a written brief for the rest)
+
+## in_2741 — 2026-12-13 — directive
+
+> fix the three pinned items in risky code, I am not worried about add part or plain reload right now
+
+(after the AI reported the page checks of `in_2740` and said three of the pinned findings sit in risky code: a through hole across a hollow that loses its far wall when the body grows, undo after pencil edits of earlier steps, and two bodies in exactly the same place being taken for one another. Add part having no way in and a plain reload opening an empty page are left as they are for now)
