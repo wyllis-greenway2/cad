@@ -10707,3 +10707,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > okay if there is no drawing yet, can it just load a default view and then the menu edits will show you how it changes? for the example the paper size, layout, the location of the data fields on the paper.
 
 (with no drawing, going into the drawing context loads a default one, so that the panel's edits of the paper size, the layout and the title block's boxes can be seen changing it)
+
+## in_2714 — 2026-12-13 — directive
+
+> Also I think for the drawing view we need some guard rails, I think perhaps a max zoom out and max pan so that it cant leave the view port, because unlike in 3d mode, you shouldn't need to move out to clear spaces to build new things. Also do you think we would need to have multiple drawing pages? and if so how would that work? would they need to have different paper sizes and layouts? or would it be more that you could have multiple pages of the same setup but with different views on it?
+
+(guard rails for the sheet's zoom and pan, built; and a question whether a drawing needs several pages, and if so whether they differ in paper size and layout or share a setup with different views: answered below as the AI's recommendation, not decided)

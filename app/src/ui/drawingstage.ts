@@ -27,18 +27,37 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   root.appendChild(note);
   let svg: SVGSVGElement | null = null;
   let box = null as { x: number; y: number; w: number; h: number } | null; // (what is shown of the sheet: its own millimetres, y down)
-  let sheetH = 0;
+  let sheetH = 0, sheetW = 0, fitS = 0; // (the sheet's size and the scale of the whole sheet in the window, in pixels to a millimetre: the least the view may zoom out to)
   let fitKey = "";
   let toolOn = false;
   let rootOf: (id: string) => { id: string; family: string[] } = (id) => ({ id, family: [] });
 
-  const apply = (): void => { if (svg && box) svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); };
+  const MAX_ZOOM = 25; // (times the whole sheet: a line is read at this, there is nothing to see beyond)
+  /**
+   * The guard rails: the view cannot zoom out past the whole sheet, nor in past `MAX_ZOOM` times that, and cannot be moved off the sheet: zoomed out, the sheet stays whole in the window (it may be moved about under
+   * the panel but not out of the window); zoomed in, the window stays on the sheet and its margin, and may go as far under the panel as the panel covers. There is no empty room to move to: the sheet is all there is.
+   */
+  const clamp = (): void => {
+    if (!box || !sheetW || !fitS) return;
+    const vw = Math.max(1, root.clientWidth), vh = Math.max(1, root.clientHeight);
+    const left = vw > 760 ? 350 : 0;
+    const s = Math.min(Math.max(vw / box.w, fitS), fitS * MAX_ZOOM);
+    const [w, h] = [vw / s, vh / s];
+    const m = Math.max(sheetW, sheetH) * 0.03;
+    const axis = (centre: number, size: number, extent: number, extra: number): number => {
+      const x = centre - size / 2;
+      return size >= extent + 2 * m ? Math.min(-m, Math.max(extent + m - size, x)) : Math.min(extent + m - size, Math.max(-m - extra, x));
+    };
+    box = { x: axis(box.x + box.w / 2, w, sheetW, left / s), y: axis(box.y + box.h / 2, h, sheetH, 0), w, h };
+  };
+  const apply = (): void => { clamp(); if (svg && box) svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); };
   /** The whole sheet in the window, in the part the panel on the left leaves free. */
   const fit = (w: number, hh: number): void => {
     const [vw, vh] = [Math.max(1, root.clientWidth), Math.max(1, root.clientHeight)];
     const left = vw > 760 ? 350 : 0; // (the panel stands there: the slot's width and its margin)
     const pad = Math.max(w, hh) * 0.03;
     const s = Math.min((vw - left) / (w + 2 * pad), vh / (hh + 2 * pad)); // (screen pixels to a millimetre of the sheet)
+    [sheetW, fitS] = [w, s];
     box = { x: w / 2 - (left + (vw - left) / 2) / s, y: hh / 2 - vh / (2 * s), w: vw / s, h: vh / s };
     apply();
   };
@@ -121,6 +140,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       root.querySelectorAll("svg").forEach((n) => n.remove());
       svg = null;
       sheetH = size[1];
+      sheetW = size[0];
       if (!picture) return;
       const holder = document.createElement("div");
       holder.innerHTML = picture;

@@ -8185,3 +8185,7 @@ Branch `claude/exciting-ptolemy-rdfums-2`. `in_2710`: `dec_drawings` approved (a
 ## Handoff 2234
 
 `in_2713`: entering the drawing context with no drawing now makes the default one at once (`drawingDefault` in `main.ts`, `defaultChoices`, `emptyDrawingCommand`, `fillViews` in `interaction/drawings.ts`): front, top and right of every body on the sheet the number system gives; with no body only the sheet and title block, and a drawing with no views gets them on entry once there is a body. A step, so it can be undone. Typecheck only; not run in a browser.
+
+## Handoff 2235
+
+`in_2714`: guard rails on the sheet (`clamp` in `ui/drawingstage.ts`: no zoom out past the whole sheet, 25 times in at most, no pan off the sheet). The owner's question about several pages is answered in `dec_drawings` as the AI's recommendation (one drawing = one sheet, plus New sheet from this one and a shared title block); not decided, not built. Typecheck only; not run in a browser.
