@@ -101,6 +101,8 @@ export interface AppState {
   freezeRepeat: { ids: string[]; places: Placement[]; label: string } | null;
   /** the gap being typed for the alignment just applied, as text (`dec_body_alignment` section 4 rule 6; `in_2689`, `multi-typed-number-after-align-pushes-faces`); absent while none is */
   alignGap?: string;
+  /** the texts of the number boxes (`typedTexts`) as the last key typed into one left them: while they are still that, a number is being typed by the keys (`numberTyping`); a drag or a box that sets a number ends it */
+  keying?: string;
   /** Make independent was chosen (from the ring, or by the click it waited for): the page, which holds the kernel, makes the copies (`in_2686`; `in_2689`, `multi-make-independent-flow`) */
   makeIndependent?: boolean;
   /** the last "select similar": the parts it began from, the rules in force, and what it selected (the chip shows only while the selection is still that) */

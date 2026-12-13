@@ -11,8 +11,11 @@ import { settings } from "../shared/settings.ts";
 const TICK_MS = 50;
 const GAME_TICK_MS = 16;
 
-/** Report the device events of `el` (and the keyboard) on the bus. Returns a function that stops reporting. */
-export function attachInput(el: HTMLElement, bus: InputBus): (() => void) & { toggleGame(): void } {
+/**
+ * Report the device events of `el` (and the keyboard) on the bus. Returns a function that stops reporting. `typing` says a number or a formula is being typed by the keys: W A S D are then letters for it, as the
+ * recognizer holds them (the same predicate there), so the pointer is not locked for a game mode the recognizer is not in (review of `in_2689`, `precise-hotkeys-fire-inside-typed-number`).
+ */
+export function attachInput(el: HTMLElement, bus: InputBus, typing?: () => boolean): (() => void) & { toggleGame(): void } {
   const now = () => performance.now();
   const at = (e: { clientX: number; clientY: number }) => {
     const r = el.getBoundingClientRect();
@@ -152,7 +155,7 @@ export function attachInput(el: HTMLElement, bus: InputBus): (() => void) & { to
     if (e.key === "Alt") e.preventDefault(); // (Alt pans with a trackpad: let go alone it must not take the browser's menu bar)
     if (e.key === " " || e.key === "Tab" || e.key === "Backspace" || e.key.startsWith("Arrow")) e.preventDefault(); // Space + drag pans, Tab moves between typed fields: the page must not scroll, change focus or go back
     if (e.key === " ") { if (down) { if (!spaceDown) spaceUsed = false; spaceDown = true; } else { spaceDown = false; if (!spaceUsed) { if (game) endGame(); else startGame(); } } }
-    if (!game && down && /^[wasd]$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) startGame(); // (W A S D begin game mode as Space does, `in_469`)
+    if (!game && down && /^[wasd]$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !typing?.()) startGame(); // (W A S D begin game mode as Space does, `in_469`)
     if (/^[wasd]$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && game) { if (down) { gameKeys.add(e.key.toLowerCase()); ticking(); } else gameKeys.delete(e.key.toLowerCase()); }
     if (e.key === "Escape" && down && game) endGame();
     if (e.key === "Alt" && game) {

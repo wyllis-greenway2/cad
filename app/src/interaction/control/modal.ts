@@ -439,12 +439,18 @@ function typedFormula(s: AppState, key: string): AppState | null {
  * the selection's handle instead: two flat faces selected are a push / pull of both, so "5" after Touching made both bodies 5 mm thicker (`in_2689`, `multi-typed-number-after-align-pushes-faces`). The number is
  * shown in the bar's words as it is typed; Enter moves the body that moved so the two faces are that far apart (one step, named for the alignment), Esc gives the number up. Null when the key is not for it.
  */
-function typedGap(s: AppState, key: string): AppState | null {
+function gapOpen(s: AppState): { e: AppState["aligned"][number]; row: (typeof ALIGN_ROWS)[number] } | null {
   if (s.op || s.tool || s.repeat || s.awaiting || s.picking || s.moverSphere || s.cut) return null;
   const e = s.aligned.at(-1);
   const row = e ? ALIGN_ROWS.find((r) => r.id === e.row) : undefined;
   const sel = selectionOf(s.session);
   if (!e || !row?.hasGap || sel.length !== 2 || !sel.includes(e.a.ref) || !sel.includes(e.b.ref)) return null;
+  return { e, row };
+}
+function typedGap(s: AppState, key: string): AppState | null {
+  const open = gapOpen(s);
+  if (!open) return null;
+  const { e, row } = open;
   const had = s.alignGap ?? "";
   const label = rowName(row, e.a, e.b).label;
   if (key === "Enter") {
@@ -468,15 +474,27 @@ function typedGap(s: AppState, key: string): AppState | null {
   if (t === null) return had !== "" ? s : null; // (a key that is no part of a number, with a gap being typed: nothing happens, the number stays)
   return { ...s, alignGap: t === "" ? undefined : t, session: { ...s.session, message: t === "" ? null : `Gap for "${label}": ${t} ${unitName("mm")}. Enter sets it, Esc gives it up` } };
 }
-/** The texts being typed, to tell whether a key was taken. */
-const typedTexts = (s: AppState): string => JSON.stringify([s.op?.typed, s.op?.rot, s.op?.advTyped, s.op?.endTyped, s.op?.stops, s.tool?.typed, s.alignGap, s.repeat?.op.pat]);
 /**
- * A number is being typed, by the keys, into an operation's box, a figure's sizes, an alignment's gap or a repeat's number: the letter keys are for it, not the tools' letters nor W A S D ("typing always goes to an open
- * box", `in_2696`). `1e1` typed for a side dropped the figure and extruded another, and `10mm` ended in the Circle tool (`in_2689`, `precise-hotkeys-fire-inside-typed-number`).
+ * The texts the keys type into: an operation's numbers, a figure's sizes, the numbers of a gear, a cam or a model (`typeKey` writes those, not `tool.typed`), an alignment's gap while it can still be typed (what was
+ * typed for it is not counted once the selection is another: it is dropped at the next key) and a repeat's numbers.
+ */
+const typedParts = (s: AppState): unknown[] => [s.op?.typed, s.op?.rot, s.op?.advTyped, s.op?.endTyped, s.op?.stops, s.tool?.typed, s.tool?.gear?.typed, s.tool?.cam?.typed, s.tool?.model?.typed, gapOpen(s) ? s.alignGap : undefined];
+/** The texts being typed, to tell whether a key was taken. */
+const typedTexts = (s: AppState): string => JSON.stringify([...typedParts(s), s.repeat?.op.pat]);
+/**
+ * A number is being typed, by the keys, into an operation's box, a figure's sizes, a gear's, cam's or model's numbers, an alignment's gap or a repeat's number: the letter keys are for it, not the tools' letters nor
+ * W A S D ("typing always goes to an open box", `in_2696`). `1e1` typed for a side dropped the figure and extruded another, and `10mm` ended in the Circle tool (`in_2689`, `precise-hotkeys-fire-inside-typed-number`).
+ * Only once a key has typed into one and while the texts are still as that key left them (`keying`): a size an arrow's drag wrote (the end or a cut of a fillet that changes, the second distance of a chamfer), the
+ * numbers a cam opened again comes with, and a gap typed for a selection that is no more do not hold the letters back (review of `in_2689`).
  */
 export const numberTyping = (s: AppState): boolean =>
-  (!!s.op && (s.op.typed !== "" || s.op.rot.some((x) => x !== "") || (s.op.advTyped ?? "") !== "" || (s.op.endTyped ?? "") !== "")) || (!!s.tool && s.tool.typed.some((x) => x !== "")) || s.alignGap !== undefined || (!!s.repeat && s.repeat.typing !== undefined);
+  (s.keying !== undefined && s.keying === typedTexts(s) && typedParts(s).flat().some((x) => typeof x === "string" && x !== "")) || (!!s.repeat && s.repeat.typing !== undefined);
 export function doTyped(s: AppState, key: string): AppState {
+  const out = typedOrRefused(s, key);
+  const texts = typedTexts(out);
+  return texts !== typedTexts(s) && out.keying !== texts ? { ...out, keying: texts } : out; // (a key that changed a number: the keys are typing it)
+}
+function typedOrRefused(s: AppState, key: string): AppState {
   if (!/^[A-Za-z"]$/.test(key)) return typedKey(s, key);
   // a letter: the unit after a length (mm, cm, m, in, "), or a parameter's name in the pencil of a step; any other is refused in words, the number stays as it is (`dec_typed_numbers_are_read`: read, or refused in view)
   const out = typedKey(s, key);

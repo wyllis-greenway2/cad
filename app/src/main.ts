@@ -897,7 +897,7 @@ bus.on("input", (raw) => {
   // Esc ends the ring too: in game mode the key leaves the game and sends no intent of its own, so the ring would stay up (`in_542`)
   if (escRing && ring.open) { ring.hide(); dispatch({ type: "escape" }); }
 });
-const input = attachInput(host, bus);
+const input = attachInput(host, bus, () => !!state && (typingFormula(state) || typingNumber(state))); // (the letters W A S D go to a number or a formula being typed: no game mode then, as in the recognizer)
 
 /** The kernel's answers are kept between sessions in a built app, or with `?cache=1` while developing (the stamp of the kernel is found when the app is built: a change made after the dev server started would not be seen, `dec_description_cache`). `?cache=0` turns it off. */
 let resultStore: ReturnType<typeof openResultStore<KernelResult>> = null;
