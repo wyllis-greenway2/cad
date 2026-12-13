@@ -202,6 +202,8 @@ export interface Op {
   wholePlane?: Ref;
   /** the operation came from selecting something (its handle showed up by itself): it ends when the drag does, instead of staying open */
   auto: boolean;
+  /** the arrow that showed by itself for a selection was dragged, which keeps it open (`auto` false): it was not opened by its key, the ring or a number, so the letter keys are still the tools' until a name is in its box (`dec_named_parameters`, Built point 5) */
+  byArrow?: boolean;
   /** dimension: what the number is called and its unit */
   field?: string;
   unit?: string;

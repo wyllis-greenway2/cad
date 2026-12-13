@@ -425,6 +425,11 @@ const stepOf = (op: NonNullable<AppState["op"]>): string | undefined => op.stepO
  */
 const formulaKey = (op: NonNullable<AppState["op"]>): string | null =>
   !stepOf(op) && (op.auto || (op.kind === "edge" && (op.varField ?? 0) !== 0)) ? null : op.kind === "extrude" ? "depth" : op.kind === "edge" ? "value" : op.kind === "hollow" ? "thickness" : op.kind === "move" && op.target === "body" ? "value" : null;
+/**
+ * The arrow that showed by itself for a selection, kept open by a drag (`Op.byArrow`), with no name in its box: it was not opened by its key, the ring or a number, so a letter is still a tool's key and Space still
+ * flies (review of `dec_named_parameters`: after every pull by the arrow L, R, C, E, X ... were typed into its box or refused, until Esc). A name typed straight into its box is still taken, and the keys follow it then.
+ */
+const arrowOnly = (op: NonNullable<AppState["op"]>): boolean => !!op.byArrow && !stepOf(op) && !/^\s*[A-Za-z_=]/.test(op.typed);
 /** The kind of step each of them makes. */
 const NAMED_STEP: Partial<Record<OpKind, string>> = { extrude: "extrude", edge: "edgeMod", hollow: "hollow", move: "move" };
 /** The steps a command makes whose number `k` is `v` as it stands, and so can be tied to the formula that gave `v`: not a move by a vector (a turned mover, several arrows), whose number is not the step's. */
@@ -435,14 +440,25 @@ function namedSteps(c: Command, type: string | undefined, k: string, v: number):
   return typeof n === "number" && Math.abs(n - v) < 1e-9 ? [c.step.id] : [];
 }
 /**
+ * The other numbers of a fillet or chamfer step that are copies of the one typed, and so follow the same formula: the second distance of a chamfer with two distances when none was typed for it, and the size at the
+ * end of a fillet that changes along its edge when none was typed there (`opCommand`: `d2` and `end` are then the first number again). Tied to the name alone the first number followed and the copy stayed, so an equal
+ * chamfer of `c` became `c` by 2 when `c` changed (review of `dec_named_parameters`). A second number that was typed is its own and is not tied.
+ */
+function copyLinks(sc: Scene, op: NonNullable<AppState["op"]>, id: string, k: string, v: number, expr: string): Command[] {
+  const typedEnd = typedLength(op.endTyped ?? "");
+  if (op.kind !== "edge" || k !== "value" || (typedEnd !== null && typedEnd > 0)) return [];
+  const st = sc.steps.find((x) => x.id === id);
+  return (["d2", "end"] as const).filter((key) => { const n = st?.params[key]; return typeof n === "number" && Math.abs(n - Math.abs(v)) < 1e-9; }).map((key): Command => ({ type: "linkParam", id, key, expr }));
+}
+/**
  * Typing in an operation whose number a parameter can drive, new or of a step opened again: a letter, or `=`, begins a name or a formula, which stays as text; Enter makes the step and ties its number to it. Null when
  * the key is an ordinary one.
  */
-export const formulaTyping = (s: AppState): boolean => !!s.op && formulaKey(s.op) !== null;
+export const formulaTyping = (s: AppState): boolean => !!s.op && formulaKey(s.op) !== null && !arrowOnly(s.op);
 function typedFormula(s: AppState, key: string): AppState | null {
   const op = s.op;
   const k = op ? formulaKey(op) : null;
-  if (!op || !k) return null;
+  if (!op || !k || arrowOnly(op)) return null;
   const on = /^\s*[A-Za-z_=]/.test(op.typed);
   if (!on && (op.typed !== "" || !/^[A-Za-z_=]$/.test(key))) return null; // (a name or a formula begins the box; a letter after a number is its unit, `10mm`, and goes the number's way, `in_2691` question 11 a)
   if (key === "Backspace") return { ...s, op: { ...op, typed: op.typed.slice(0, -1) } };
@@ -481,7 +497,7 @@ function typedFormula(s: AppState, key: string): AppState | null {
     const untied = (why: string): AppState => ({ ...made, session: { ...made.session, message: `made at ${lengthText(shown)} ${unitName("mm")}, but not tied to "${text}": ${why}` } });
     if (!ids.length) return untied("the step was made another way than by that number; its pencil in History can tie it");
     const end = h1.cursor < h1.commands.length ? { ...goToCursor(made.session, h1.commands.length), click: made.session.click } : made.session;
-    const links = ids.map((id): Command => ({ type: "linkParam", id, key: k, expr: text }));
+    const links = ids.flatMap((id): Command[] => [{ type: "linkParam", id, key: k, expr: text }, ...copyLinks(after, op, id, k, shown, text)]); // (and the numbers that are copies of it, in the same command)
     const linked = run(end, links.length === 1 ? links[0]! : { type: "batch", commands: links });
     return linked.history === end.history ? untied(linked.message ?? "the link was refused") : { ...made, session: linked.message ? linked : { ...linked, message: made.session.message } };
   }
@@ -489,7 +505,8 @@ function typedFormula(s: AppState, key: string): AppState | null {
   if (made.session.history === s.session.history) return named(made);
   const h1 = made.session.history;
   const end = h1.cursor < h1.commands.length ? { ...goToCursor(made.session, h1.commands.length), click: made.session.click } : made.session;
-  const linked = run(end, { type: "linkParam", id: stepOf(op)!, key: k, expr: text });
+  const again: Command[] = [{ type: "linkParam", id: stepOf(op)!, key: k, expr: text }, ...copyLinks(sceneOf(end), op, stepOf(op)!, k, shown, text)];
+  const linked = run(end, again.length === 1 ? again[0]! : { type: "batch", commands: again });
   return linked.message ? { ...made, session: { ...made.session, message: linked.message } } : { ...made, session: linked };
 }
 /**
@@ -546,9 +563,9 @@ const typedTexts = (s: AppState): string => JSON.stringify([...typedParts(s), s.
  * numbers a cam opened again comes with, and a gap typed for a selection that is no more do not hold the letters back (review of `in_2689`).
  * An operation that is open with its number box takes the letters before anything is typed too (`opBoxOpen`): "typing always goes to an open box" (`dec_game_mode_hold_space` point 6, `in_2696`, `in_2698`; `in_2691` question 12 a).
  * `wall` typed into an open push / pull began the Line tool at its `l` and the operation was lost (`f360-param-name-in-new-operation`). Where the box takes a name it is a name (`formulaTyping`); elsewhere the letter is
- * refused in words (`typedOrRefused`) and the operation stays. Not the arrow that shows by itself for a selection, a mirror, a loft or a sweep (no number box), nor a figure being drawn (its letters are as they were).
+ * refused in words (`typedOrRefused`) and the operation stays. Not the arrow that shows by itself for a selection, dragged or not (`arrowOnly`), a mirror, a loft or a sweep (no number box), nor a figure being drawn (its letters are as they were).
  */
-const opBoxOpen = (s: AppState): boolean => !!s.op && !s.op.auto && !s.repeat && s.op.kind !== "mirror" && s.op.kind !== "loft" && s.op.kind !== "sweep";
+const opBoxOpen = (s: AppState): boolean => !!s.op && !s.op.auto && !arrowOnly(s.op) && !s.repeat && s.op.kind !== "mirror" && s.op.kind !== "loft" && s.op.kind !== "sweep";
 export const numberTyping = (s: AppState): boolean =>
   (s.keying !== undefined && s.keying === typedTexts(s) && typedParts(s).flat().some((x) => typeof x === "string" && x !== "")) || (!!s.repeat && s.repeat.typing !== undefined) || opBoxOpen(s);
 export function doTyped(s: AppState, key: string): AppState {
