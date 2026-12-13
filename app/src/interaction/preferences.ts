@@ -104,6 +104,8 @@ export const KEY_LEFT_OUT: { id?: string; under?: string; why: string }[] = [
   { id: "fabricate", why: "a row that only opens the Fabricate list: each row of that list has its action" },
   { id: "settings", why: "a row that only opens the Settings list: each row of that list has its action" },
   { id: "build", why: "it says which version is running and does nothing" },
+  { under: "drawing:sheet", why: "the sheet's settings are values chosen from lists (text size, line weight, paper, projection angle) and the title block's two resets: set in the ring, in the panel and on the sheet itself (`in_2745`, the AI's choice)" },
+  { under: "drawing:pages", why: "the pages of the project are stepped through by the bottom bar and by this ring; a key for the next or the previous page is for the owner to ask (`in_2745`, the AI's choice)" },
   { id: "projectdelete", why: "it opens the list of projects to choose the one to delete: one press from Open, which has an action" },
 ];
 export const KEY_GROUPS = [...new Set(KEY_ACTIONS.map((a) => a.group))];

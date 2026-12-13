@@ -121,6 +121,7 @@ import { holesView } from "./interaction/holepreview.ts";
 import type { ToolpathView } from "./interaction/toolpathview.ts";
 import { createToolChip } from "./ui/toolchip.ts";
 import { createToolCursor } from "./ui/toolcursor.ts";
+import { createPagesBar } from "./ui/pagesbar.ts";
 import { createNotices } from "./ui/notices.ts";
 import type { Notice } from "./interaction/notice.ts";
 import { createBackup } from "./platform/backup.ts";
@@ -538,11 +539,11 @@ const addChip = createAddChip(document.body, () => dispatch({ type: "runAction",
 const modeSwitch = createModeSwitch(document.body, (to) => dispatch(to === "invert" ? { type: "runAction", id: "hollow:invert" } : to === "linear" || to === "circular" ? { type: "runAction", id: `op:${to}` } : to === "orient" || (to === "move" && state.moverSphere) ? { type: "runAction", id: `mover:${to}` } : { type: "begin", name: to }));
 const toolCursor = createToolCursor(document.body);
 const cutParts = createCutParts(document.body, (mask) => dispatch({ type: "cut", act: "toggle", mask }));
-const toolChip = createToolChip(document.getElementById("bottombar")!, () => { if (dctx.open) drawingDropTool(); else dispatch({ type: "escape" }); }, () => dispatch({ type: "typed", key: "Enter", shift: false }), (o) => dispatch(o.intent), () => dispatch({ type: "undo" }), () => dispatch({ type: "redo" }), () => dispatch({ type: "exitSketch" }), () => dispatch({ type: "sketchCut" }), () => dispatch({ type: "begin", name: "offsetplane" }), () => dispatch({ type: "runAction", id: "normalTo" }));
+const toolChip = createToolChip(document.getElementById("bottombar")!, () => { if (dctx.open) drawingDropTool(); else dispatch({ type: "escape" }); }, () => dispatch({ type: "typed", key: "Enter", shift: false }), (o) => dispatch(o.intent), () => stepHistory("undo"), () => stepHistory("redo"), () => dispatch({ type: "exitSketch" }), () => dispatch({ type: "sketchCut" }), () => dispatch({ type: "begin", name: "offsetplane" }), () => dispatch({ type: "runAction", id: "normalTo" }));
 const controls = createControls(document.body, {
   menu: (x, y) => { if (rightSlot.closeTop()) return; dispatch({ type: "menu", x, y, button: true }); }, // (a window stands in the ⋯ list's place: the icon is its cross, `in_2252`)
   look: (plane) => dispatch({ type: "look", plane }),
-  step: (which) => dispatch({ type: which }), // (Undo and Redo, either side of X Y Z, `in_2122`)
+  step: (which) => stepHistory(which), // (Undo and Redo, either side of X Y Z, `in_2122`)
   list: (name) => { if (slot.closeTop()) return; if (dctx.open) { dctx.panel = true; drawingRender(); return; } // (a drawing has its own window: the icon brings it back)
     dispatch({ type: "panel", name: state.panel === "bodies" || state.panel === "sketches" ? state.panel : name }); }, // (pressed while a filter is on: the list closes; while a window stands in the place, the icon is its cross, `in_2074`)
 });
@@ -686,6 +687,7 @@ function drawingRender(): void {
   const overlay = d ? dimOverlay(d, dctx.lines, { selected: dctx.dim, draft: dctx.draft, hover: dctx.hover, cursor: dctx.cursor, shift: dctx.shift, drag: dctx.drag, tool: dctx.tool, note: dctx.note }) : "";
   drawingStage.show(shown ? drawingPicture(shown, dctx.lines, { selected: dctx.selected, sheetNo: dsheetNo(), asking: dctx.asking, overlay }) : null, d ? sheetSize(d) : [297, 210], d ? `${d.id}|${d.size}|${d.portrait}` : "", (id) => (d ? viewGroup(d, id) : { id, family: [] }), dctx.tool === "note" ? "crosshair" : dctx.hover ? "crosshair" : "", d ? null : "No drawing here. Make one with New drawing… in the panel, or from the ring of the right click.");
   drawingStage.stale(dctx.stale);
+  pagesBar.update(all.length ? { pages: all.map((x) => ({ id: x.id, name: x.name })), current: dctx.id } : null);
   drawingBox.update(dctx.panel ? drawingPanel(all, d, dctx.selected, { error: dctx.error, level: dctx.level }) : null);
   controls.listOpen(slot.top ? "history" : null, listBack());
 }
@@ -796,6 +798,7 @@ function drawingLeave(): void {
   dctx.token++;
   ring.hide();
   drawingStage.hide();
+  pagesBar.update(null);
   drawingBox.update(null);
   learn.suspend(false);
   dirty = true;
@@ -824,6 +827,9 @@ function drawingRingChoice(id: string): void {
   const c = ringChoice(id, d, dctx.selected, dctx.dim);
   if (!c) return;
   if (c.kind === "action") drawingAct(c.action);
+  else if (c.kind === "set") drawingFieldChange(c.id === "portrait" ? "portrait" : c.id, c.value);
+  else if (c.kind === "grid") drawingGrid({ kind: c.what });
+  else if (c.kind === "page") { if (c.what === "delete") { if (d) drawingDelete(d.id); } else drawingPage(c.what === "prev" ? -1 : 1); }
   else if (c.kind === "tool") { dctx.tool = c.tool === "note" && dctx.tool !== "note" ? "note" : "dimension"; dctx.draft = null; dctx.note = null; dctx.hover = null; dctx.dim = null; say(dctx.tool === "dimension" ? "measuring: click a line, a curve or (Shift) a corner" : "note: click what it points at (a right click puts it away)"); drawingRender(); }
   else if (c.what === "panel") { dctx.panel = !dctx.panel; drawingRender(); }
   else if (c.what === "views") void drawingViews();
@@ -857,6 +863,14 @@ function drawingDelete(id: string): void {
   if (dctx.id === id) { dctx.id = null; dctx.selected = null; dctx.level = "list"; }
   drawingRefresh();
 }
+/** The pages of the project in the bottom bar while a sheet is open (`in_2745`): a tab for each sheet, arrows, and a plus that adds a page like the open one. */
+function drawingOpen(id: string): void { if (id === dctx.id) return; dctx.id = id; dctx.selected = null; dctx.dim = null; dctx.draft = null; dctx.note = null; dctx.level = "sheet"; drawingRefresh(); }
+function drawingPage(delta: number): void { const all = drawingsOf(dscene()), at = all.findIndex((x) => x.id === dctx.id), to = all[at + delta]; if (to) drawingOpen(to.id); else say(delta < 0 ? "this is the first page" : "this is the last page"); }
+const pagesBar = createPagesBar(document.getElementById("bottombar")!, {
+  open: (id) => drawingOpen(id),
+  step: (delta) => drawingPage(delta),
+  add: () => void drawingNew(),
+});
 const drawingStage = createDrawingStage(document.body, {
   select: (id) => { dctx.selected = id; if (id) dctx.dim = null; drawingRender(); },
   update: () => drawingUpdate(),
@@ -944,6 +958,21 @@ function drawingGrid(a: GridAction): void {
   const r = gridAct(d, a, null);
   if (!r) { say("that cannot be done to the title block"); return; }
   drawingKeep(ok({ drawing: r.drawing, select: dctx.selected }));
+}
+/**
+ * Undo and Redo (`in_2745`): in the model they step the history as ever; on a sheet they step only the sheets' own steps (a drawing added, changed or deleted, the shared boxes), and stop at the first step that is the model's, saying so,
+ * so a sheet never takes back or brings back a change of the model. (The history is one line: the model's steps before the sheet's stay until the model is open again.)
+ */
+const SHEET_STEPS = new Set<string>(["addDrawing", "setDrawing", "deleteDrawing", "shareBlock"]);
+function sheetCanStep(): { undo: boolean; redo: boolean } {
+  const h = state.session.history;
+  const next = h.cursor < h.commands.length ? h.commands[h.cursor] : h.undone?.at(-1)?.c;
+  return { undo: h.cursor > 0 && SHEET_STEPS.has(h.commands[h.cursor - 1]!.type), redo: !!next && SHEET_STEPS.has(next.type) };
+}
+function stepHistory(which: "undo" | "redo"): void {
+  if (dctx.open && !sheetCanStep()[which]) { say(which === "undo" ? "nothing more to undo on the sheets: the steps before are the model's (go back to 3D modeling to undo those)" : "nothing more to redo on the sheets"); return; }
+  dispatch({ type: which });
+  if (dctx.open) drawingSceneChanged();
 }
 /** A tool of the title block pressed on the sheet (`in_2744`): `trash:id`, `shared:id`, `kind:id`, `addcell:id` (after it), `addrow:index:above|below`. */
 function drawingGridAct(act: string): void {
@@ -1036,7 +1065,7 @@ const drawingKeys = (e: KeyboardEvent): void => {
       const d = dnow();
       if (plan.what === "cancel") { if (dctx.draft || dctx.note) { dctx.draft = null; dctx.note = null; drawingStage.capture(false); drawingRender(); } else if (dctx.tool !== "dimension") drawingDropTool(); else if (dctx.dim) { dctx.dim = null; drawingRender(); } else if (dctx.selected) { dctx.selected = null; drawingRender(); } }
       else if (plan.what === "measure") runFromKey("drawing:dimension"); // (D is dimension in the sketch too, `in_2702`; with no view on the sheet it says so)
-      else if (plan.what === "undo" || plan.what === "redo") { dispatch({ type: plan.what }); drawingSceneChanged(); }
+      else if (plan.what === "undo" || plan.what === "redo") stepHistory(plan.what);
       else if (plan.what === "delete") { if (dctx.dim) { drawingAct({ kind: "deleteDim", id: dctx.dim }); dctx.dim = null; } else if (dctx.selected) drawingAct({ kind: "deleteView", view: dctx.selected }); }
       else if (plan.what === "fit") { if (d) drawingStage.fit(sheetSize(d)); }
       else if (plan.what === "ring") drawingRingOpen(pointerAt[0], pointerAt[1]);
@@ -2107,7 +2136,7 @@ function frame(now: number) {
     controls.facing(f.facing);
     controls.behind(stepsBehind(state.session.history)); // (the steps the list fades, not the commands, `in_2689`, `f360-rollback-mark-late-and-miscounted`)
     controls.broken(rowsBroken(state.session.history, state.session.outcome)); // (a step that is not made is marked on the icon too, so it is seen with the list closed, `in_2689`)
-    controls.canStep(state.session.history.cursor > 0, state.session.history.cursor < state.session.history.commands.length || !!state.session.history.undone?.length);
+    { const can = dctx.open ? sheetCanStep() : { undo: state.session.history.cursor > 0, redo: state.session.history.cursor < state.session.history.commands.length || !!state.session.history.undone?.length }; controls.canStep(can.undo, can.redo); } // (on a sheet only the sheets' own steps can be undone, `in_2745`)
     hintIcons.update(f.hint?.kinds ?? [], onPage(f.hint?.at), [toolCursor.rect(), bottomBarRect(), ...bubbles.rects()].flatMap((r) => (r ? [r] : [])));
     // a finger has no hover and cannot drag small arrows: each point of a figure being drawn (the ones set, and the next one, held) has a drag icon, joined to it by a dotted line, and so has an arrow or ring that was tapped; a tap anywhere else sets the point held, or applies (`in_283`..`in_288`)
     const th = lastDevice === "touch" ? f.touchHelper : null;

@@ -3,7 +3,7 @@ id: dec_drawings
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2708, in_2709, in_2710, in_2711, in_2712, in_2713, in_2714, in_2715, in_2716, in_2717, in_2718, in_2719, in_2720, in_2721, in_2722, in_2723, in_2724, in_2725, in_2726, in_2727, in_2733, in_2734, in_2735, in_2739
+human_input: in_2708, in_2709, in_2710, in_2711, in_2712, in_2713, in_2714, in_2715, in_2716, in_2717, in_2718, in_2719, in_2720, in_2721, in_2722, in_2723, in_2724, in_2725, in_2726, in_2727, in_2733, in_2734, in_2735, in_2739, in_2741, in_2745
 date: 2026-12-13
 depends_on:
   - dec_scope_real_cad: 2D drawings are one of the things real CAD expects; this is the first of them
@@ -107,3 +107,9 @@ Update (in_2739: "yes build those two and leave Ctrl+O on the file picker"; read
 - **A model key on a sheet, after review:** the press that says "this is for the 3D model" also prevents the browser's own doing for that key, as the keys that act on a sheet do. Before, Ctrl+D on a sheet said so and opened the browser's bookmark window, Ctrl+A selected the words of the page and Ctrl+G ran its find, because the model's listener, which prevents those (`platform/dom-input.ts`), never sees a key pressed on a sheet. **The AI's choice:** this holds for every model key, so Ctrl+C on a sheet (outside a text box) no longer copies words selected on the page, where in the model the browser's copy still runs beside the app's; a text box keeps all its keys as before.
 - **Not built:** a row for each ratio; a second "previous scale" action; keys for the rows of the Drawings window that are not commands of their own (choosing a drawing, the sheet's size and the title block are choices and typed boxes); Delete for a whole drawing by key (the window's trash asks nothing, a key would be too easy to hit). A check box of the Drawings window that has the focus still counts as typing, so the sheet's keys wait until a click elsewhere: as it was, not changed.
 - Tests, written to be run later: `app/test/sheetkeys.test.ts` (new, `[in_2739]`), `app/test/preferences.test.ts` brought up to date.
+
+Update (in_2741, in_2745; read and compiled, **nothing run**):
+- **Measure is the tool of rest** and Note the tool in hand (icon in the bar and at the pointer; a right click, Esc or the cross puts it away and returns to Measure; the next right click opens the ring). Text size and line weight are in points (12.6 pt text by default). The title block is a grid worked on where it stands (`dec_title_block_grid`).
+- **The ring holds the sheet's settings and the pages (`in_2745`):** **Sheet** (Text size, Line weight, Paper: ISO and ANSI lists and turn, Projection angle, Title block: back to the corner, standard block) and **Pages** (add a page like this one, previous, next, delete this page). A setting is the panel's row set from the ring; the one now in force says "(now)".
+- **The pages are in the full width bottom bar** while a sheet is open (`ui/pagesbar.ts`): a tab for each sheet, arrows and **+ Page**.
+- **Undo and Redo on a sheet step only the sheets' own steps** (a drawing added, changed or deleted, the shared boxes): they stop at the first step that is the model's and say so, and the buttons dim then. The AI's choice: the history is one line, so a sheet cannot undo a step under the model's without undoing the model; the model's steps are undone from 3D modeling.

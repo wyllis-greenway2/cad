@@ -10876,3 +10876,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Also I think it should be able to pan a little more than its current limits allow. Also why don't we make it so that the title block can be worked on directly without needing options in the menu thing. Perhaps when you hover on a line it can add a plus symbol indicating a new row or cell can be added. Also when you hover on a cell it can show a trash can to delete. If you click directly on the cell name you can change the name etc. This is intuitive and simple. Maybe if you click and drag any cell it drags the whole block, and maybe on any cell hover there is a little dragger thing for the whole block.
 
 (on `claude/exciting-ptolemy-work`; changes how `dec_title_block_grid` is worked on, from the panel's build mode to the sheet itself)
+
+## in_2745 — 2026-12-13 — directive
+
+> Do you think it would be possible to make it so basically everything could be done from the circle menu? change line width, font size etc? And maybe there would be a visual way to add more pages, like for example a Perhaps we use the full width bottom bar to have add page and page navigation stuff also the undo redo buttons arent actually tied to drawing in the drawing context, they still undo and redo the model which is not great.
+
+(on `claude/exciting-ptolemy-work`; a question and a request: the AI answered that it is possible and built it)
