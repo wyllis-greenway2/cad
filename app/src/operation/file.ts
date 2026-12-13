@@ -6,7 +6,7 @@ import type { Scene, SceneJson } from "./scene.ts";
 import { toJSON, fromJSON } from "./scene.ts";
 import type { Command } from "./commands.ts";
 import type { History } from "./history.ts";
-import { replay, shown } from "./history.ts";
+import { replay, shown, doneOrder } from "./history.ts";
 
 /** What made a project file (`dec_import_export_menu`, `in_528`): the app, which build of it, and when it was saved, at the top of the file so a project sent with a bug report says what it came from. Nothing reads it back but the person (and the message on opening). */
 export interface About { app: string; build: string; saved: string }
@@ -17,12 +17,24 @@ export interface ProjectFile {
   base: SceneJson;
   commands: Command[];
   cursor: number;
+  /** when each command was done, where that is not the order of the list (`History.order`, `in_2741`): a number for each command, so that Ctrl+Z after opening still takes back the thing last done. Not written
+   *  while the list is in the order it was done, so a file with no change made in the middle is as it was; a file without it (every file saved before) is read as done in the order of its list. */
+  order?: number[];
 }
 
-const toFile = (h: History, about?: About): ProjectFile => ({ format: "cad-project", version: 1, ...(about ? { about } : {}), base: toJSON(h.base), commands: [...h.commands], cursor: h.cursor });
+/** Whether the commands stand in the list in the order they were done: nothing about it is written then. */
+const inOrder = (h: History): boolean => !h.order || doneOrder(h).every((v, i, o) => i === 0 || v > o[i - 1]!);
+/** The numbers written: 0 for the command done first, 1 for the next (the same model worked to by another way round writes the same file). */
+const ranks = (order: readonly number[]): number[] => { const rank = new Map([...order].sort((a, b) => a - b).map((v, i) => [v, i])); return order.map((v) => rank.get(v)!); };
+const toFile = (h: History, about?: About): ProjectFile => ({ format: "cad-project", version: 1, ...(about ? { about } : {}), base: toJSON(h.base), commands: [...h.commands], cursor: h.cursor, ...(inOrder(h) ? {} : { order: ranks(doneOrder(h)) }) });
+/** The `order` of a file, when it is one number for each command and no two the same; anything else is not read (the list's own order, as for a file without it). */
+const orderOf = (f: Partial<ProjectFile>): { order?: number[] } => {
+  const o = f.order;
+  return Array.isArray(o) && Array.isArray(f.commands) && o.length === f.commands.length && o.every((v) => typeof v === "number" && Number.isFinite(v)) && new Set(o).size === o.length ? { order: o } : {};
+};
 
 /** The project's text read: its base, its commands and where the cursor stands; or why it is not a project. */
-function readProject(text: string): Result<{ base: Scene; commands: Command[]; cursor: number }> {
+function readProject(text: string): Result<{ base: Scene; commands: Command[]; cursor: number; order?: number[] }> {
   let j: unknown;
   try {
     j = JSON.parse(text);
@@ -34,7 +46,7 @@ function readProject(text: string): Result<{ base: Scene; commands: Command[]; c
   if (f.version !== 1) return err(`this project file is from a newer version (${String(f.version)})`);
   if (!f.base || !Array.isArray(f.commands) || typeof f.cursor !== "number") return err("this project file is damaged");
   try {
-    return ok({ base: fromJSON(f.base), commands: f.commands, cursor: f.cursor });
+    return ok({ base: fromJSON(f.base), commands: f.commands, cursor: f.cursor, ...orderOf(f) });
   } catch (e) {
     return err(`this project file is damaged: ${String((e as Error).message)}`);
   }
@@ -45,7 +57,7 @@ export function fromText(text: string, derive: (s: Scene) => Scene): Result<Hist
   const f = readProject(text);
   if (!f.ok) return f;
   const r = replay(f.value.base, f.value.commands, f.value.cursor, derive);
-  return r.ok ? ok(openedInserting(r.value)) : err(`this project file does not replay: ${r.error}`);
+  return r.ok ? ok(openedInserting(f.value.order ? { ...r.value, order: f.value.order } : r.value)) : err(`this project file does not replay: ${r.error}`);
 }
 /** A project opened with its cursor before the last step is worked on there as the session that saved it did (inserting on, `dec_insert_step`): the flag is not in the file, and with it off the first new step would drop every later one. */
 const openedInserting = (h: History): History => { if (h.cursor >= h.commands.length) return h; const n = { ...h, inserting: true }; return { ...n, scene: shown(n, h.scene) }; }; // (with the counter of the whole history, as `goTo` gives it)
@@ -63,10 +75,10 @@ export const readsBody = (text: string): boolean => text.includes("body/") || te
 export function fromSettled(text: string, snapshots: readonly Scene[], derive: (s: Scene) => Scene): Result<History> {
   const f = readProject(text);
   if (!f.ok) return f;
-  const { base, commands, cursor } = f.value;
+  const { base, commands, cursor, order } = f.value;
   if (snapshots.length !== commands.length + 1 || cursor < 0 || cursor > commands.length) return err("this project file does not replay: the replay and the file do not agree");
   const leaned = snapshots.map((s) => (s.lean ? s : { ...s, lean: true as const }));
-  const h: History = { base, commands, cursor, scene: base, snapshots: leaned, derive };
+  const h: History = { base, commands, cursor, scene: base, snapshots: leaned, derive, ...(order ? { order } : {}) };
   const { lean: _lean, ...whole } = leaned[cursor]! as Scene & { lean?: true };
   return ok(openedInserting({ ...h, scene: derive(whole as Scene) })); // (derived itself, not by `sceneAt`: that hands back a copy, and the compiler keeps its outcome by the very scene it made, which the session reads)
 }
