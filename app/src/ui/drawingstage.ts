@@ -116,7 +116,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   root.addEventListener("mousedown", (e) => { if (cap) e.preventDefault(); }); // (a click on the sheet keeps the keys with the hidden box)
   let editor: { finish(keep: boolean): void } | null = null;
   /** A text box where it is wanted, over the sheet: Enter or leaving it keeps what is typed (`done` gets it), Esc leaves it as it was (`done` gets null). */
-  const openEditor = (r: { left: number; top: number; width: number; height: number }, initial: string, hint: string, done: (text: string | null) => void, caretAtEnd = false, extras: HTMLElement[] = []): void => {
+  const openEditor = (r: { left: number; top: number; width: number; height: number }, initial: string, hint: string, done: (text: string | null) => void, caretAtEnd = false, extras: HTMLElement[] = [], show?: string): void => {
     editor?.finish(false);
     const input = document.createElement("input");
     input.type = "text"; input.value = initial; input.placeholder = hint;
@@ -129,6 +129,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     root.appendChild(input);
     extras.forEach((x) => root.appendChild(x));
     editor = { finish };
+    if (show !== undefined) { input.value = show; caretAtEnd = true; } // (what is shown may differ from what the box is compared with when it is let go: a key already typed in it)
     input.focus(); if (caretAtEnd) input.setSelectionRange(input.value.length, input.value.length); else input.select();
   };
   /** A box of the title block is typed in where it stands (`in_2717`). */
@@ -272,11 +273,11 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     },
     /** A text box at a place of the sheet (millimetres, y up), for words that are typed (a note): `done` gets the text, or null when it was left as it was. */
     capture,
-    promptAt(at: [number, number], initial: string, done: (text: string | null) => void, caretAtEnd = false): void {
+    promptAt(at: [number, number], initial: string, done: (text: string | null) => void, caretAtEnd = false, show?: string): void {
       const m = svg?.getScreenCTM();
       if (!svg || !m) return done(null);
       const q = new DOMPoint(at[0], sheetH - at[1]).matrixTransform(m);
-      openEditor({ left: q.x - 6, top: q.y - 16, width: 220, height: 28 }, initial, "Note", done, caretAtEnd);
+      openEditor({ left: q.x - 6, top: q.y - 16, width: 220, height: 28 }, initial, "Note", done, caretAtEnd, [], show);
     },
     /** The bar across the bottom: shown while the views are out of date with the model. */
     stale(on: boolean): void { bar.style.display = on ? "block" : "none"; },

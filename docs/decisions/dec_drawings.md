@@ -3,7 +3,7 @@ id: dec_drawings
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2708, in_2709, in_2710, in_2711, in_2712, in_2713, in_2714, in_2715, in_2716, in_2717, in_2718, in_2719, in_2720, in_2721, in_2722, in_2723, in_2724, in_2725, in_2726, in_2727, in_2733, in_2734, in_2735, in_2739, in_2741, in_2745
+human_input: in_2708, in_2709, in_2710, in_2711, in_2712, in_2713, in_2714, in_2715, in_2716, in_2717, in_2718, in_2719, in_2720, in_2721, in_2722, in_2723, in_2724, in_2725, in_2726, in_2727, in_2733, in_2734, in_2735, in_2739, in_2741, in_2745, in_2747
 date: 2026-12-13
 depends_on:
   - dec_scope_real_cad: 2D drawings are one of the things real CAD expects; this is the first of them
@@ -113,3 +113,8 @@ Update (in_2741, in_2745; read and compiled, **nothing run**):
 - **The ring holds the sheet's settings and the pages (`in_2745`):** **Sheet** (Text size, Line weight, Paper: ISO and ANSI lists and turn, Projection angle, Title block: back to the corner, standard block) and **Pages** (add a page like this one, previous, next, delete this page). A setting is the panel's row set from the ring; the one now in force says "(now)".
 - **The pages are in the full width bottom bar** while a sheet is open (`ui/pagesbar.ts`): a tab for each sheet, arrows and **+ Page**.
 - **Undo and Redo on a sheet step only the sheets' own steps** (a drawing added, changed or deleted, the shared boxes): they stop at the first step that is the model's and say so, and the buttons dim then. The AI's choice: the history is one line, so a sheet cannot undo a step under the model's without undoing the model; the model's steps are undone from 3D modeling.
+
+Update (in_2747; typecheck only, nothing run):
+- **A note selected takes the typing.** With a note selected, any plain key opens its words with the caret at the end and the key added; a click on the selected note or a double click opens them with the caret at the end. Only the placeholder "Note" is selected whole, so the first letters replace it.
+- **The pages are out of the bottom bar** (`ui/pagesbar.ts` is gone; `in_2745`'s tabs, arrows and + Page). The ring's **Pages** bubble stays (add a page like this one, previous, next, delete), and the title block's message strip stays in the bar.
+- **The sheet is a world of its own.** Entering a sheet puts the model's work away: an open sketch is left (kept), and an operation, tool, pick, list or ring is cancelled, layer by layer. While a sheet is open `dispatch` (`main.ts`, `SHEET_PASSES`) drops every model intent except the chrome both worlds share (undo and redo, which the sheet scopes itself, the ⋯ button and its guarded rows, the panel's close, save, open, the lessons' controls and Esc), whatever sent it, and the operation bar shows none of the model's sketch, options or steps. The AI's choices, for the owner: an operation half made in the model is cancelled on entering, not kept to be returned to; what the sheet leaves behind in the model (its selection) stays.

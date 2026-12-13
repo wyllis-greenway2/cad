@@ -121,7 +121,6 @@ import { holesView } from "./interaction/holepreview.ts";
 import type { ToolpathView } from "./interaction/toolpathview.ts";
 import { createToolChip } from "./ui/toolchip.ts";
 import { createToolCursor } from "./ui/toolcursor.ts";
-import { createPagesBar } from "./ui/pagesbar.ts";
 import { createFieldNote } from "./ui/fieldnote.ts";
 import { iconSvg } from "./ui/icons.ts";
 import { createNotices } from "./ui/notices.ts";
@@ -689,7 +688,6 @@ function drawingRender(): void {
   const overlay = d ? dimOverlay(d, dctx.lines, { selected: dctx.dim, draft: dctx.draft, hover: dctx.hover, cursor: dctx.cursor, shift: dctx.shift, drag: dctx.drag, tool: dctx.tool, note: dctx.note }) : "";
   drawingStage.show(shown ? drawingPicture(shown, dctx.lines, { selected: dctx.selected, sheetNo: dsheetNo(), asking: dctx.asking, overlay, icon: iconSvg, ...(dctx.flash ? { flash: dctx.flash } : {}) }) : null, d ? sheetSize(d) : [297, 210], d ? `${d.id}|${d.size}|${d.portrait}` : "", (id) => (d ? viewGroup(d, id) : { id, family: [] }), dctx.tool === "note" ? "crosshair" : dctx.hover ? "crosshair" : "", d ? null : "No drawing here. Make one with New drawing… in the panel, or from the ring of the right click.");
   drawingStage.stale(dctx.stale);
-  pagesBar.update(all.length ? { pages: all.map((x) => ({ id: x.id, name: x.name })), current: dctx.id } : null);
   drawingBox.update(dctx.panel ? drawingPanel(all, d, dctx.selected, { error: dctx.error, level: dctx.level }) : null);
   controls.listOpen(slot.top ? "history" : null, listBack());
 }
@@ -755,7 +753,11 @@ async function drawingNew(): Promise<void> {
 }
 async function drawingEnter(id?: string | null): Promise<void> {
   if (!dctx.open) {
-    dispatch({ type: "escape" }); // (what was being done in the model is put away: the ring, a tool, a list)
+    // (what was being done in the model is put away, so the sheet starts from a model at rest and none of it shows or answers: an open sketch is left (it is kept), and an operation, a tool, a pick, a list and the ring are
+    // put away, one Esc for each layer that holds one, `in_2747`)
+    if (state.sketchOn) dispatch({ type: "exitSketch" });
+    for (let n = 0; n < 6 && (state.op || state.tool || state.repeat || state.cut || state.picking || state.awaiting || state.menu || state.motion || state.preview || state.sketchOn); n++) dispatch({ type: "escape" });
+    dispatch({ type: "escape" });
     if (state.panel) dispatch({ type: "panel", name: state.panel }); // (the model's History list closed: the drawing has its own window)
     ring.hide();
     dctx.open = true;
@@ -800,7 +802,6 @@ function drawingLeave(): void {
   dctx.token++;
   ring.hide();
   drawingStage.hide();
-  pagesBar.update(null);
   fieldNote.hide();
   drawingBox.update(null);
   learn.suspend(false);
@@ -866,15 +867,10 @@ function drawingDelete(id: string): void {
   if (dctx.id === id) { dctx.id = null; dctx.selected = null; dctx.level = "list"; }
   drawingRefresh();
 }
-/** The pages of the project in the bottom bar while a sheet is open (`in_2745`): a tab for each sheet, arrows, and a plus that adds a page like the open one. */
+/** Opening another page, and stepping through them (the ring's Pages, `in_2745`; the bottom bar's tabs went at `in_2747`). */
 function drawingOpen(id: string): void { if (id === dctx.id) return; dctx.id = id; dctx.selected = null; dctx.dim = null; dctx.draft = null; dctx.note = null; dctx.level = "sheet"; drawingRefresh(); }
 function drawingPage(delta: number): void { const all = drawingsOf(dscene()), at = all.findIndex((x) => x.id === dctx.id), to = all[at + delta]; if (to) drawingOpen(to.id); else say(delta < 0 ? "this is the first page" : "this is the last page"); }
 const fieldNote = createFieldNote(document.getElementById("bottombar")!);
-const pagesBar = createPagesBar(document.getElementById("bottombar")!, {
-  open: (id) => drawingOpen(id),
-  step: (delta) => drawingPage(delta),
-  add: () => void drawingNew(),
-});
 const drawingStage = createDrawingStage(document.body, {
   select: (id) => { dctx.selected = id; if (id) dctx.dim = null; drawingRender(); },
   update: () => drawingUpdate(),
@@ -949,8 +945,7 @@ const drawingStage = createDrawingStage(document.body, {
   editMark: (id) => { // (a double click on a note: its words are typed again; emptied, it goes)
     const d = dnow(), n = d?.notes?.find((x) => x.id === id);
     if (!d || !n) return;
-    const at = sheetPoint(d, dctx.lines, n.view, n.at);
-    if (at) drawingStage.promptAt(at, n.text, (text) => { if (text !== null) drawingAct({ kind: "setNote", id, text }); });
+    drawingNoteEdit(id);
   },
   field: (id, text) => drawingFieldChange(id, text),
   rename: (view, name) => drawingAct({ kind: "nameView", view, name }),
@@ -978,6 +973,19 @@ function stepHistory(which: "undo" | "redo"): void {
   if (dctx.open && !sheetCanStep()[which]) { say(which === "undo" ? "nothing more to undo on the sheets: the steps before are the model's (go back to 3D modeling to undo those)" : "nothing more to redo on the sheets"); return; }
   dispatch({ type: which });
   if (dctx.open) drawingSceneChanged();
+}
+/**
+ * The words of a note typed into (`in_2747`): the box opens with the caret at the end of what is there, so typing adds to it; only the placeholder ("Note", what a note says until it is given words) is selected, so the first
+ * letters replace it. `typed` is a key already pressed with the note selected: it is the first letter of what is added.
+ */
+const NOTE_PLACEHOLDER = "Note";
+function drawingNoteEdit(id: string, typed = ""): void {
+  const d = dnow(), n = d?.notes?.find((x) => x.id === id);
+  if (!d || !n) return;
+  const at = sheetPoint(d, dctx.lines, n.view, n.at);
+  if (!at) return;
+  const placeholder = n.text === NOTE_PLACEHOLDER;
+  drawingStage.promptAt(at, n.text, (text) => { if (text !== null) drawingAct({ kind: "setNote", id, text }); }, !placeholder, typed ? (placeholder ? "" : n.text) + typed : undefined);
 }
 /** A field linked or unlinked on every sheet (`in_2746`): the cells with its name (white space and case do not count) take it up together, or stop; the strip says which and offers the other. */
 function drawingLink(cellId: string, on: boolean): void {
@@ -1078,6 +1086,8 @@ const drawingKeys = (e: KeyboardEvent): void => {
   }
   if (e.type === "keydown" && !typing) {
     const stop = () => { e.preventDefault(); e.stopPropagation(); };
+    const note = dctx.dim ? dnow()?.notes?.find((x) => x.id === dctx.dim) : null;
+    if (note && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { stop(); drawingNoteEdit(note.id, e.key); return; } // (a note selected takes the typing, whatever key it is, `in_2747`)
     const plan = sheetKeyPlan(e.key === "Escape" ? "cancel" : a);
     if (plan?.kind === "say") { stop(); say(plan.text); return; } // (a key of the 3D model: it does nothing on a sheet, and says so. The browser's own doing is prevented too: the model's keys, which prevent Ctrl+A, Ctrl+D, Ctrl+G and Ctrl with a digit, `platform/dom-input.ts`, never see this press, and Ctrl+D said "this is for the 3D model" and opened the bookmark window)
     if (plan?.kind === "run") { stop(); runFromKey(plan.id); return; } // (a tool of the sheet's ring, or a row of the ⋯ list: as that item is, dimmed with its reason said, `in_2705`)
@@ -1636,7 +1646,15 @@ async function freezeRepeatFlow(f: NonNullable<AppState["freezeRepeat"]>): Promi
   state = { ...state, session: { ...r.session, message: `Made ${r.count} independent ${r.count === 1 ? "copy" : "copies"}: they do not follow the original`, click: { ...r.session.click, selection: [] } } };
   dirty = true;
 }
+/**
+ * A sheet is a world of its own (`in_2747`): while one is open, nothing of the model's input reaches the model. What passes is the chrome both worlds share (undo and redo, which the sheet scopes itself; the ⋯ button and its
+ * rows, which are guarded one by one; the panel's close; save and open; the lessons' controls; and Esc, which entering a sheet uses to put the model's work away). Every pointer, wheel, selection, key and tool intent of
+ * the model is dropped here, whatever sent it.
+ */
+const SHEET_PASSES = new Set<string>(["undo", "redo", "escape", "panel", "menu", "menuTurn", "save", "open", "runAction", "learnRestart", "learnHold", "cancelWork"]);
 function dispatch(i: Intent, again = false) {
+  if (dctx.open && !SHEET_PASSES.has(i.type)) return;
+  if (dctx.open && i.type === "menu" && !i.button) return; // (a right click on a sheet is the sheet's ring, not the model's)
   if (i.type === "turn" && !i.eye && (!state || ring.open || menu.open || !arrowsTurnView(state))) return; // (the arrow keys held outside game mode, `in_2697`: with a list, the ring, an operation or a tool that has the arrows for itself the view is not turned, and nothing else happens: a held arrow must not close the list it steps)
   if (!again) { logIntent(i); learn.tap(i); }
   if (i.type === "learnRestart") { learn.restart(); dirty = true; return; } // (the notice by the ⋯ button, `dec_learn_guide`)
@@ -2030,7 +2048,7 @@ function frame(now: number) {
     { const pg = host.getBoundingClientRect(); const pr = projector(state.cam, size.w, size.h); hardMarks.update(f.hardMarks, (q) => { const c = pr.project(q); return c && c[0] > -10 && c[1] > -10 && c[0] < size.w + 10 && c[1] < size.h + 10 ? [c[0] + pg.left, c[1] + pg.top] : null; }); }
     worldOrb.passive(!!state.tool || !!state.op || !!state.picking || !!state.awaiting || !!state.sketchOn); // (in an open sketch the origin is a point to click; outside one a plain left click on the dot hides the axes whatever is selected, `in_463`, `in_2698` 30a, and only a Shift or Ctrl click goes through to add the origin to the selection, `worldorb.ts`; `in_2689`, `onshape-dimension-two-things-typed-value-ignored`)
     { const pg = host.getBoundingClientRect(); const c = projector(state.cam, size.w, size.h).project([0, 0, 0]); worldOrb.update(!dctx.open && c && c[0] > -20 && c[1] > -20 && c[0] < size.w + 20 && c[1] < size.h + 20 ? [c[0] + pg.left, c[1] + pg.top] : null, f.worldHidden, view.originHidden(state.cam)); }
-    toolChip.update(dctx.open ? drawingToolFrame() : f.tool, dctx.open ? null : f.confirm, lastDevice === "touch", f.options, f.undoRedo, f.sketching, f.sketchCut, f.sketchName && f.sketchState ? `${f.sketchName} · ${f.sketchState}` /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`) */ : f.sketchName); toolChip.publish();
+    toolChip.update(dctx.open ? drawingToolFrame() : f.tool, dctx.open ? null : f.confirm, lastDevice === "touch", dctx.open ? [] : f.options, dctx.open ? sheetCanStep() : f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName && f.sketchState ? `${f.sketchName} · ${f.sketchState}` /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`) */ : f.sketchName); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
     { const pg = host.getBoundingClientRect(); const pj = projector(state.cam, size.w, size.h).project; cutParts.update(f.cut ? f.cut.parts.map((p) => { const q = pj(p.at); return { ...p, at: [q[0] + pg.left, q[1] + pg.top] as [number, number] }; }) : null); }
     { const h = hardware ? holesOptions() : null; holeBar.update(h ? h.bar : null); view.setToolpath(h && h.view ? h.view : f.toolpath, state.cam); } // (the holes the panel would cut are drawn over the model, `dec_parts_tool`)
     previewBar.update(f.previewBar);
