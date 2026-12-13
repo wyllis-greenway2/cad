@@ -272,7 +272,7 @@ holdTab(TAB_ID);
 const autosave = createAutosave(typeof localStorage === "undefined" ? null : localStorage, { tab: TAB_ID, hold: true }); // (a copy of the project as it is worked, and of the session before: a crash does not lose it, `in_997`)
 const projects = createProjects({ local: openBrowserStore(), notice: (m) => say(m) }); // (every edit is written to a store of projects, one id each; a server's store plugs in as `remote`, `dec_save_on_every_edit`)
 const saveSign = document.createElement("div"); saveSign.className = "savesign"; // (one small word of where the work stands: saved, saving, waiting for the connection)
-saveSign.style.cssText = "position:absolute;right:16px;top:6px;font:11px system-ui,sans-serif;color:#5a5f66;opacity:.75;pointer-events:none;white-space:nowrap"; // (in the full width bar at the bottom, where the words are, at its right end, `in_2664`)
+saveSign.style.cssText = "position:absolute;right:16px;top:6px;font:11px system-ui,sans-serif;color:#5a5f66;opacity:.75;pointer-events:none;white-space:nowrap;user-select:none;-webkit-user-select:none"; // (in the full width bar at the bottom, where the words are, at its right end, `in_2664`)
 document.getElementById("bottombar")!.appendChild(saveSign);
 const saveWords = (s: SaveStatus): string => s.kind === "saved" ? "Saved" : s.kind === "saving" ? "Saving…" : s.kind === "waiting" ? `Waiting for the connection: ${s.pending} project${s.pending === 1 ? "" : "s"} kept here` : s.kind === "unsaved" ? "Not kept: this browser has no storage, export the file" : "";
 projects.onChange(() => { saveSign.textContent = saveWords(projects.status()); const t = projects.unnamed ? "CAD" : `${projects.name} · CAD`; if (document.title !== t) document.title = t; }); // (the tab says which project it holds once it has a name of its own, `in_2689`, `print-projects-cannot-be-named`)
@@ -784,6 +784,10 @@ function dispatch(i: Intent, again = false) {
     const t = state; if (t.op || t.tool || t.repeat || t.cut || t.picking || t.awaiting || t.fieldFocus || t.motion || t.preview) return;
     dispatch({ type: "menu", x: pointerAt[0], y: pointerAt[1] }, true); return;
   }
+  if (menu.open && i.type === "typed" && !recognizer.game) { // (the ⋯ list takes the keys the ring takes: the arrows light a row and Enter chooses it, where any key closed the list with nothing chosen, `in_2689`, `laptop-keyboard-only-stops-at-first-point`)
+    if (i.key === "ArrowDown" || i.key === "ArrowUp") { menu.step(i.key === "ArrowDown" ? 1 : -1); dirty = true; return; }
+    if (i.key === "Enter" && menu.pickLit()) { dirty = true; return; }
+  }
   if (ring.open && i.type === "typed" && !recognizer.game) { // (the arrows go round the ring and Enter chooses the lit one, `in_2672`)
     // (the lit bubble's name is said in the bar: a keyboard has no hover, so its tooltip never comes, `in_2689`, `laptop-ring-keyboard-focus-has-no-name`)
     const named = (): void => { const n = ring.open ? ring.lit() : null; if (n) say(n); };
@@ -1140,7 +1144,7 @@ function frame(now: number) {
       const n = Math.min(80, Math.max(1, Math.ceil(len / 20)));
       return Array.from({ length: n + 1 }, (_, i) => { const x = a[0] + ((b[0] - a[0]) * i) / n, y = a[1] + ((b[1] - a[1]) * i) / n; return [x - 9, y - 9, x + 9, y + 9] as [number, number, number, number]; });
     });
-    const inFront = [...arrowBoxes.map((r) => ({ left: r[0], top: r[1], right: r[2], bottom: r[3] })), ring.rect(), bottomBarRect(), ...chips.map((c) => c.rect()), notices.helpRect(), hintIcons.rect(), ...touchRects].flatMap((r) => (r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []));
+    const inFront = [...arrowBoxes.map((r) => ({ left: r[0], top: r[1], right: r[2], bottom: r[3] })), ring.rect(), bottomBarRect(), controls.rect(), ...chips.map((c) => c.rect()), notices.helpRect(), hintIcons.rect(), ...touchRects].flatMap((r) => (r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []));
     // the box on the page of the body or the face of a body that is selected (`in_1946`): its buttons stand beside it, not on it
     const partBox = ((): [number, number, number, number] | null => {
       const scB = scene(state.session);
@@ -1169,7 +1173,7 @@ function frame(now: number) {
       const at = (state.grab && selection(state.session).includes(state.grab.ref) ? toPage(state.grab.point) : null) ?? toPage(f.suggest?.at ?? f.bar?.at);
       if (!at) return null;
       const STEP = 30, GAP = 18, w = acts.length * STEP - 4, h = 26;
-      const onScreen = (left: number, top: number): [number, number] => [Math.max(10, Math.min(innerWidth - w - 10, left)), Math.max(56, Math.min(innerHeight - h - 10, top))]; // (the top keeps clear of the tools' bar)
+      const onScreen = (left: number, top: number): [number, number] => [Math.max(10, Math.min(innerWidth - w - 10, left)), Math.max(56, Math.min((controls.rect()?.top ?? innerHeight - 4) - h - 6, top))]; // (the top keeps clear of the tools' bar; the bottom of the row Undo X Y Z Redo, which stands above the bottom bar: the row of icons was drawn on those buttons, `in_2689`, `print-chips-overlap-view-bar`)
       if (!partBox) return onScreen(at[0] - w / 2, at[1] + 44); // (parts of a drawing, a sheet, a hidden body: under the spot, clear of the bubbles that stand round it)
       const [l, t, r, b] = partBox, cx = Math.max(l, Math.min(r, at[0])) - w / 2, cy = Math.max(t, Math.min(b, at[1])) - h / 2;
       const fits = ([x, y]: [number, number]) => { const [fx, fy] = onScreen(x, y); return Math.abs(fx - x) < 1 && Math.abs(fy - y) < 1; };

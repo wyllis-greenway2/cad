@@ -9,7 +9,7 @@ export interface Prefs { units: NumberSystem; outlines: boolean; scrollMode: "au
 export type Change =
   | { what: "units"; value: NumberSystem } | { what: "outlines"; value: boolean } | { what: "snapSketch"; value: boolean } | { what: "keepHistory"; value: boolean } | { what: "scrollMode"; value: Prefs["scrollMode"] } | { what: "panScale"; value: number } | { what: "middleButton"; value: Prefs["middleButton"] } | { what: "wheelReversed"; value: boolean } | { what: "keys"; value: Keys };
 
-const PAN = [{ v: 0.15, t: "Low" }, { v: 0.3, t: "Medium" }, { v: 0.5, t: "High" }];
+const PAN = [{ v: 0.15, t: "Low" }, { v: 0.3, t: "Medium" }, { v: 0.5, t: "High" }, { v: 1, t: "Follows the fingers" }]; // (the last is the default: the view moves as far as the fingers do, as in other CAD programs and maps; the slower ones are kept, `in_2691` question 29)
 
 export function createSettings(host: HTMLElement, read: () => Prefs, change: (c: Change) => void) {
   const page = document.createElement("div");
@@ -69,7 +69,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     body.append(section("Mouse and trackpad",
       el("div", "font-size:12px;color:#777;margin:0 0 6px", "A left drag on an empty spot rotates the view. To select with a box, hold the left button still for a moment, then drag: left to right takes what is wholly inside it, right to left also what it touches."), // (the hold is kept and taught, `in_2691` question 28, `sw-box-select-needs-hold`)
       choice("Scrolling", [{ v: "auto", t: "Automatic" }, { v: "pan", t: "Pans" }, { v: "zoom", t: "Zooms" }], p.scrollMode, (v) => { change({ what: "scrollMode", value: v as Prefs["scrollMode"] }); draw(); }, "Automatic: a trackpad's two-finger scroll pans and a wheel zooms. A pinch always zooms."),
-      choice("Trackpad pan speed", PAN.map((x) => ({ v: String(x.v), t: x.t })), String(PAN.reduce((a, x) => (Math.abs(x.v - p.panScale) < Math.abs(a.v - p.panScale) ? x : a)).v), (v) => { change({ what: "panScale", value: Number(v) }); draw(); }, "How much of a two-finger scroll the view moves by."),
+      choice("Trackpad pan speed", PAN.map((x) => ({ v: String(x.v), t: x.t })), String(PAN.reduce((a, x) => (Math.abs(x.v - p.panScale) < Math.abs(a.v - p.panScale) ? x : a)).v), (v) => { change({ what: "panScale", value: Number(v) }); draw(); }, "How much of a two-finger scroll the view moves by. Follows the fingers: the view moves as far as they do."),
       // the habits of other CAD programs (`in_2691` question 26, `in_2689`, `sw-view-habits-do-nothing-or-something-else`)
       choice("Middle button drag", [{ v: "pan", t: "Pans" }, { v: "orbit", t: "Rotates" }], p.middleButton, (v) => { change({ what: "middleButton", value: v as Prefs["middleButton"] }); draw(); }, "Rotates: as in SolidWorks and Fusion; Ctrl or Shift with the middle button then pans. Clicking the middle button twice zooms to fit either way."),
       choice("Wheel forward", [{ v: "in", t: "Zooms in" }, { v: "out", t: "Zooms out" }], p.wheelReversed ? "out" : "in", (v) => { change({ what: "wheelReversed", value: v === "out" }); draw(); }, "Zooms out: as in SolidWorks."),

@@ -26,7 +26,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   leave.textContent = "Exit sketch";
   leave.title = "Exit sketch: the view is whole again";
   leave.dataset.guidePart = "exitSketch"; // (the guide points at it, `dec_learn_guide`)
-  leave.style.cssText = "display:none;border:0;border-radius:14px;padding:5px 12px;font:600 13px system-ui,sans-serif;background:#eef0f2;color:#2b2b2d;border:1px solid #cfd0d4;cursor:pointer;white-space:nowrap";
+  leave.style.cssText = `display:none;border:0;border-radius:${COARSE ? 22 : 14}px;padding:5px 12px;${COARSE ? "min-height:44px;" : ""}font:600 13px system-ui,sans-serif;background:#eef0f2;color:#2b2b2d;border:1px solid #cfd0d4;cursor:pointer;white-space:nowrap`; // (44 px with a finger, `in_2689`, `laptop-touch-small-targets-remain`)
   leave.addEventListener("click", (e) => { e.stopPropagation(); exitSketch(); });
   // while sketch mode is on the button breathes blue, slowly, so it is plain that a mode is open (`in_2397`); the blue is the selected blue
   const pulse = document.createElement("style");
@@ -129,11 +129,11 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
         tick.title = COARSE ? "Apply" : "Apply (Enter or right click)"; // (a finger has no Enter or right click, `touch-desktop-wording-on-phone`)
         x.title = COARSE ? "Cancel" : "Cancel (Esc)";
       } else if (done) {
-        chip.title = `${on.label}: stays on until the check or a right click`;
-        tick.title = "Done: put the tool away (or right click)";
+        chip.title = COARSE ? `${on.label}: stays on until the check` : `${on.label}: stays on until the check or a right click`;
+        tick.title = COARSE ? "Done: put the tool away" : "Done: put the tool away (or right click)"; // (a finger has no right click, `in_2689`, `laptop-touch-bar-says-type-a-number-with-no-field`)
       } else {
         chip.title = COARSE ? `${on.label}: stays on until the cross` : `${on.label}: stays on until a right click or the cross`;
-        x.title = tool?.drawing ? "Cancel this figure (Esc)" : "Put this tool away (or right click): the sketch stays open";
+        x.title = tool?.drawing ? (COARSE ? "Cancel this figure" : "Cancel this figure (Esc)") : COARSE ? "Put this tool away: the sketch stays open" : "Put this tool away (or right click): the sketch stays open";
       }
       return true;
     },

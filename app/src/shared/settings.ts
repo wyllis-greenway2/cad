@@ -31,7 +31,7 @@ export const settings = {
     flyLookScale: 0.25, // game mode: how much of the mouse's movement turns the view (`in_304`: less sensitive; `in_386`: less again)
     fineGain: 0.6, fineFadePx: 6, // the smallest mouse movements turn the view by this much of what they would, rising to all of it as the movement grows over about this many pixels (`in_420`)
     flySpeed: 0.45, // game mode: view distances per second at full speed
-    trackpadPanScale: 0.3, // how much of a trackpad's two-finger scroll the view pans by: less than 1 is less sensitive (`in_300`)
+    trackpadPanScale: 1, // how much of a trackpad's two-finger scroll the view pans by: 1 follows the fingers, which is the default (`in_2691` question 29, `in_2689`, `laptop-trackpad-pan-under-a-third-of-finger-travel`; it was 0.3, `in_300`); less than 1 is less sensitive, a choice in Settings
     middleButton: "pan" as "pan" | "orbit", // what a drag with the middle button does (a choice in Settings, `in_2691` question 26, `sw-view-habits-do-nothing-or-something-else`): "orbit" is the way of SolidWorks and Fusion, where Ctrl or Shift with it pans
     wheelReversed: false, // a wheel notch forward zooms in; reversed, it zooms out, as in SolidWorks (a choice in Settings, `in_2691` question 26). A pinch is not turned round.
     scrollMode: "auto" as "auto" | "pan" | "zoom", // what a scroll does: auto = a trackpad's two-finger scroll pans and a wheel zooms (a pinch always zooms) (`in_079`)

@@ -85,7 +85,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
           input.inputMode = "decimal";
           input.autocomplete = "off";
           { const u = isDegrees(f.unit ?? unit) ? "°" : f.unit ?? unit; input.title = `${f.label}${u ? ` (${u})` : ""}: type a number${COARSE ? "" : " and press Enter"}`; } // (a count has no unit: no empty brackets)
-          input.style.cssText = `width:${fields.length > 1 ? 46 : 54}px;font:600 13px system-ui,sans-serif;text-align:center;border:none;outline:none;background:transparent;padding:0${COARSE ? ";height:100%;min-height:40px" : ""}`;
+          input.style.cssText = `width:${(fields.length > 1 ? 46 : 54) + (COARSE ? 10 : 0)}px;font:600 ${COARSE ? 16 : 13}px system-ui,sans-serif;text-align:center;border:none;outline:none;background:transparent;padding:0${COARSE ? ";height:100%;min-height:40px" : ""}`; // (with a finger the type is 16 px: under that a phone's browser zooms the page when the field takes the focus, `in_2689`, `laptop-touch-small-targets-remain`)
           input.addEventListener("focus", () => { input.select(); h.focus?.(true); });
           input.addEventListener("blur", () => h.focus?.(false));
           input.addEventListener("input", () => h.entry(f.index ?? i, input.value));
@@ -105,7 +105,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
             const sign = document.createElement("span");
             sign.textContent = "±";
             sign.title = "Change the sign (a minus)";
-            sign.style.cssText = "display:inline-flex;align-items:center;justify-content:center;width:26px;height:22px;border-radius:11px;background:#eef0f2;font:700 14px system-ui,sans-serif;cursor:pointer;user-select:none;-webkit-user-select:none";
+            sign.style.cssText = `display:inline-flex;align-items:center;justify-content:center;${COARSE ? "width:44px;height:38px;border-radius:19px;margin-left:-6px" : "width:26px;height:22px;border-radius:11px"};` + "background:#eef0f2;font:700 14px system-ui,sans-serif;cursor:pointer;user-select:none;-webkit-user-select:none";
             sign.addEventListener("pointerdown", (ev) => ev.preventDefault()); // (the field keeps the focus and the keyboard)
             sign.addEventListener("click", (ev) => { ev.stopPropagation(); const v = input.value; input.value = v.startsWith("-") ? v.slice(1) : `-${v}`; h.entry(f.index ?? i, input.value); input.focus(); });
             el.appendChild(sign);
@@ -127,6 +127,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
         if (lock) { const key = f.typed ? "lock" : "unlock"; if (lock.dataset.k !== key) { lock.dataset.k = key; lock.innerHTML = iconSvg(key); } lock.style.color = f.typed ? "#1a8f8b" : "#8a8c91"; lock.title = f.typed ? "Locked: the number typed is also a constraint, this size is kept" : "Type a number and it becomes a constraint: the size is kept"; }
         if (lock && f.pullLock) { // (the lock of a pull's number can be pressed: it keeps the number in the step, `in_2066`)
           lock.style.pointerEvents = "auto"; lock.style.cursor = "pointer";
+          if (COARSE) { lock.style.padding = "11px 12px"; lock.style.marginRight = "-8px"; } // (a lock that is pressed has the bubble's height round it for a finger; one that only shows keeps its size, `in_2689`, `laptop-touch-small-targets-remain`)
           lock.title = f.typed ? "Locked: this number is kept (press to let it go)" : "Press to keep this number: the arrow and typing leave it as it is";
           if (!lock.dataset.bound) { lock.dataset.bound = "1"; lock.addEventListener("pointerdown", (ev) => ev.preventDefault()); lock.addEventListener("click", (ev) => { ev.stopPropagation(); h.opLock(); }); }
         }

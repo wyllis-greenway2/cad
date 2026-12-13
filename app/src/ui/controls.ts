@@ -60,7 +60,10 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     return b;
   });
 
+  let row: { left: number; top: number; right: number; bottom: number } | null = null;
   return {
+    /** The box of the row Undo X Y Z Redo as it was last placed: the bubbles on the model keep clear of it (`in_2689`, `print-chips-overlap-view-bar`). */
+    rect() { return row; },
     /** Undo and Redo are dimmed when there is nothing to undo or redo. */
     canStep(undo: boolean, redo: boolean) { [undo, redo].forEach((on, i) => { const b = steps[i]!; b.dataset.off = on ? "" : "1"; b.style.opacity = on ? "1" : "0.35"; b.style.cursor = on ? "pointer" : "default"; }); },
     /** The ⋯ button shows a cross while its menu is open, and stands above the menu so it can always be tapped to close it (`in_384`). */
@@ -102,8 +105,10 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     },
     /** Place the buttons at the bottom of the page, in the middle, side by side (X on the left): a trial, `in_2012`; they stood at the right edge, lower right, one above the other. */
     update(pageW: number, pageH: number, margin: number, button: number) {
+      button = Math.max(button, B34); // (a finger's 44 px is not written back to the mouse's 34: Undo and Redo were, every frame, and X Y Z stood 44 px wide at a 40 px pitch, `in_2689`, `laptop-touch-small-targets-remain`, `dec_touch_targets`)
       const step = button + 6, left = Math.round(pageW / 2 - (2 * step + button) / 2);
-      const top = `${pageH - margin - button - (parseFloat(document.documentElement.style.getPropertyValue("--status-h")) || 0)}px`;
+      const topPx = pageH - margin - button - (parseFloat(document.documentElement.style.getPropertyValue("--status-h")) || 0), top = `${topPx}px`;
+      row = { left: left - step, top: topPx, right: left + 3 * step + button, bottom: topPx + button };
       buttons.forEach((b, i) => {
         b.style.display = "block";
         b.style.left = `${left + i * step}px`;

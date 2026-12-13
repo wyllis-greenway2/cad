@@ -23,6 +23,11 @@ export function createDialog(host: HTMLElement, side: "left" | "right" = "left")
     e.stopPropagation();
     if (e.key === "Escape") { e.preventDefault(); close(null); }
     else if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); close({ ...current }); }
+    else if (e.key === "Tab" && e.type === "keydown") { // (Tab stays in the question, round from its last control to its first: it stepped out to the page once a round, `in_2689`, `laptop-export-dialog-tab-leaves-dialog`)
+      const all = Array.from(card.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLButtonElement>("select,input,button")).filter((c) => !c.disabled && c.tabIndex >= 0 && c.getClientRects().length > 0);
+      const at = all.indexOf(document.activeElement as HTMLInputElement), to = e.shiftKey ? all[all.length - 1] : all[0];
+      if (to && (at < 0 || at === (e.shiftKey ? 0 : all.length - 1))) { e.preventDefault(); to.focus(); }
+    }
   };
   const close = (v: Values | null) => { veil.style.display = "none"; window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); const f = finish; finish = null; f?.(v); };
   veil.addEventListener("contextmenu", (e) => e.preventDefault());

@@ -501,7 +501,7 @@ function litStep<P extends { rows: { id: string; active: boolean; flash?: boolea
  * A sketch is selected (what is selected is drawn, and all of one sketch) and nothing else is going on: the bottom line says which sketch it is and what it is on, and offers to go on drawing in it (`in_2143`): the
  * button is the pencil of the sketch's row (`panelRow`, `sk:<id>`, edit), so the view turns square to its plane and what is drawn belongs to it.
  */
-function continueNote(s: AppState): Notice | null {
+function continueNote(s: AppState, touch = false): Notice | null {
   // a new sketch is about to be begun on a plane that already holds one (`in_2151`): say so, and offer to draw in the sketch there instead (a tool armed with nothing drawn yet)
   if (s.sketchOn && !s.sketchOn.edit && s.tool && !s.op && !s.session.sketchNow?.id && !s.tool.points.length) {
     const sc0 = sceneOf(s.session);
@@ -528,7 +528,9 @@ function continueNote(s: AppState): Notice | null {
     const figures = !s.sketchOn && sel.every((r) => sc.parts[r]?.kind === "face");
     const used = figures ? consumed(sc) : null;
     const inSketch = figures ? Object.values(sc.parts).filter((p) => p.kind === "face" && !used!.has(p.ref) && sketchIdOf(sc, p.ref) === chosen.id).length : 0;
-    const solid = !figures ? "" : inSketch > sel.length ? `. ${sel.length} of its ${inSketch} figures ${sel.length === 1 ? "is" : "are"} selected: pull the arrow or type a number to make a solid of ${sel.length === 1 ? "it" : "them"}, or click inside the one you want first` : ". Pull its arrow or type a number to make a solid";
+    // (with a finger there is no field to type in until the arrow is tapped, and no keys without one: the words say how to get it, `in_2689`, `laptop-touch-bar-says-type-a-number-with-no-field`)
+    const type = touch ? ", or tap the arrow to type a number," : " or type a number";
+    const solid = !figures ? "" : inSketch > sel.length ? `. ${sel.length} of its ${inSketch} figures ${sel.length === 1 ? "is" : "are"} selected: pull the arrow${type} to make a solid of ${sel.length === 1 ? "it" : "them"}, or ${touch ? "tap" : "click"} inside the one you want first` : `. Pull its arrow${type} to make a solid`;
     return { kind: "status", text: `${sketchLabel(chosen.id, sc)}, on ${planeWords(chosen.plane)}${open}${solid}`, action: { label: "Edit sketch", title: "Draw in this sketch: the view turns square to its plane, and what is drawn belongs to it", intent: { type: "panelRow", id: `sk:${chosen.id}`, act: "edit" } } };
   }
   // the pointer over a sketch of the drawing with nothing chosen: its name, and that a click chooses it (`in_2151`)
@@ -545,7 +547,7 @@ function continueNote(s: AppState): Notice | null {
 }
 export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Frame {
   const f = frameBase(s, size, now, touch);
-  return { ...f, notices: noticesOf(f, continueNote(s)) };
+  return { ...f, notices: noticesOf(f, continueNote(s, touch)) };
 }
 function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Omit<Frame, "notices"> {
   const gpu = gpuMotion(s);

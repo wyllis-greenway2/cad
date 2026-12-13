@@ -1,5 +1,5 @@
 // The menu (a right click, a long press, the two-finger click): a short list at the pointer. It displays what the actions service says and reports which row was chosen.
-import { windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ICON_AT, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
+import { windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
 export interface Row { id: string; label: string; enabled: boolean; why: string | null; group?: string }
 
 export function createMenu(host: HTMLElement, onChoose: (id: string) => void, onBlocked: (why: string) => void = () => {}) {
@@ -10,9 +10,14 @@ export function createMenu(host: HTMLElement, onChoose: (id: string) => void, on
   let fromIcon = false;
   el.addEventListener("contextmenu", (e) => e.preventDefault());
   let rows: Row[] = [];
+  // the row the arrow keys are on (`in_2689`, `laptop-keyboard-only-stops-at-first-point`): none until an arrow is pressed
+  let els: HTMLElement[] = [];
+  let lit = -1;
+  const light = (to: number): void => { if (lit >= 0 && els[lit]) els[lit]!.style.background = ""; lit = to; const b = els[lit]; if (b) { b.style.background = ROW_LIT; (b as { scrollIntoView?: HTMLElement["scrollIntoView"] }).scrollIntoView?.({ block: "nearest" }); } };
   return {
     show(x: number | "icon", y: number, list: Row[], extra: Row[] = []) {
       rows = [...list, ...extra];
+      els = []; lit = -1;
       const { head, body } = windowFrame(el); // (the same frame as the History list: a header that stays, the rows scrolling under it, `in_2123`)
       for (const [i, r] of rows.entries()) {
         if (i > 0 && (i === list.length || (rows[i - 1]!.group ?? "") !== (r.group ?? ""))) { const hr = document.createElement("div"); hr.style.cssText = "height:1px;background:#e4e5e8;margin:4px 6px"; body.appendChild(hr); }
@@ -25,6 +30,7 @@ export function createMenu(host: HTMLElement, onChoose: (id: string) => void, on
           b.addEventListener("pointerup", (e) => { e.stopPropagation(); onChoose(r.id); });
         } else if (r.why) b.addEventListener("pointerup", (e) => { e.stopPropagation(); onBlocked(r.why!); }); // (a dimmed row says why when it is pressed: no long tooltips, `in_541`)
         body.appendChild(b);
+        els.push(b);
       }
       const was = shut;
       shut = false;
@@ -47,6 +53,10 @@ export function createMenu(host: HTMLElement, onChoose: (id: string) => void, on
     hide() { if (shut) return; shut = true; if (fromIcon) shrinkInto(el, "right", () => { if (shut) el.style.display = "none"; }); else el.style.display = "none"; },
     /** Other rows in the window as it stands (a list under a row of the ⋯ list): it does not grow out of the icon again. */
     again(list: Row[], extra: Row[] = []) { shut = false; stay(el); this.show("icon", 0, list, extra); },
+    /** The arrow keys: the next row that can be chosen (`d` 1 down, -1 up, round at the ends) is lit. */
+    step(d: 1 | -1) { if (shut || !rows.some((r) => r.enabled)) return; let i = lit < 0 && d < 0 ? 0 : lit; do { i = (i + d + rows.length) % rows.length; } while (!rows[i]!.enabled); light(i); },
+    /** Enter: the lit row is chosen. False when none is lit. */
+    pickLit(): boolean { const r = shut ? undefined : rows[lit]; if (!r?.enabled) return false; onChoose(r.id); return true; },
     get open() { return !shut; },
     element: el,
   };
