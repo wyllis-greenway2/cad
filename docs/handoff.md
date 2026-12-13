@@ -8189,3 +8189,8 @@ Branch `claude/exciting-ptolemy-rdfums-2`. `in_2710`: `dec_drawings` approved (a
 ## Handoff 2235
 
 `in_2714`: guard rails on the sheet (`clamp` in `ui/drawingstage.ts`: no zoom out past the whole sheet, 25 times in at most, no pan off the sheet). The owner's question about several pages is answered in `dec_drawings` as the AI's recommendation (one drawing = one sheet, plus New sheet from this one and a shared title block); not decided, not built. Typecheck only; not run in a browser.
+
+## Handoff 2236
+
+`in_2715`: built **New sheet like this** (`sheetFrom`; panel button, ring item, list button) and the **shared title block** (`shareBlock` command, `sharedBlock`; company, drawn by, material, revision are one for all sheets), and made the drawing more of a context: origin dot, X Y Z buttons and the reset-view pill are hidden in it (`controls.looks`), and the History icon opens the list of sheets (`sheetList` in `main.ts`) instead of the model's steps. Typecheck and `check_docs` only; not opened in a browser, no tests. `app/test` may list commands or the ⋯ rows and need the new command word.
+

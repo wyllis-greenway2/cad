@@ -29,6 +29,7 @@ export function changeWords(scene: Scene, c: Command): string {
     case "hideBodies": return "that hiding of a body";
     case "addDrawing": return "that new drawing";
     case "setDrawing": return "that change to a drawing";
+    case "shareBlock": return "that change of the title block of every sheet";
     case "deleteDrawing": return "that delete of a drawing";
     case "sketchEyes": return "that showing or hiding of a sketch";
     case "movePart": return "that move of a point of a drawing";

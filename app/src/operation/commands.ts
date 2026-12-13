@@ -13,7 +13,7 @@ import type { Part } from "./part.ts";
 import { anchorsOf } from "./part.ts";
 import { exactValid } from "./exactside.ts";
 import type { Scene, Relation, Step } from "./scene.ts";
-import type { Drawing } from "./drawing.ts";
+import type { Drawing, TitleBlock } from "./drawing.ts";
 import { isSheetSize, isViewDir } from "./drawing.ts";
 import { bumpCounter, figureRefs, usesFigures, isSuppressed } from "./scene.ts";
 import { setParameter, removeParameter, linkParam, unlinked, linkRelation, relationUnlinked } from "./paramscene.ts";
@@ -67,6 +67,8 @@ export type Command =
   /** a drawing changed: it is replaced by this one of the same id (a view added, moved or rescaled, the sheet or the title block changed) */
   | { type: "setDrawing"; drawing: Drawing }
   | { type: "deleteDrawing"; id: string }
+  /** the boxes of the title block that belong to the whole project (company, drawn by, material, revision) set on every sheet at once (`in_2715`) */
+  | { type: "shareBlock"; fields: Partial<Pick<TitleBlock, "company" | "drawnBy" | "material" | "revision">> }
   /** hide bodies or show them again (`dec_hidden_bodies`): `refs` are the bodies' refs; how the model is looked at, not a step */
   | { type: "hideBodies"; refs: Ref[]; hidden: boolean }
   /** the eyes of sketches turned on or off (`in_2079`): by sketch id; how the model is looked at, not a step */
@@ -435,6 +437,10 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       const bad = drawingProblem(c.drawing);
       if (bad) return err(bad);
       return ok(bumpDrawingIds({ ...s, drawings: (s.drawings ?? []).map((d) => (d.id === c.drawing.id ? c.drawing : d)) }, c.drawing));
+    }
+    case "shareBlock": {
+      if (!(s.drawings ?? []).length) return err("there is no drawing");
+      return ok({ ...s, drawings: (s.drawings ?? []).map((d) => ({ ...d, block: { ...d.block, ...c.fields } })) });
     }
     case "deleteDrawing": {
       if (!(s.drawings ?? []).some((d) => d.id === c.id)) return err(`there is no drawing ${c.id}`);

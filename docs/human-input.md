@@ -10713,3 +10713,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Also I think for the drawing view we need some guard rails, I think perhaps a max zoom out and max pan so that it cant leave the view port, because unlike in 3d mode, you shouldn't need to move out to clear spaces to build new things. Also do you think we would need to have multiple drawing pages? and if so how would that work? would they need to have different paper sizes and layouts? or would it be more that you could have multiple pages of the same setup but with different views on it?
 
 (guard rails for the sheet's zoom and pan, built; and a question whether a drawing needs several pages, and if so whether they differ in paper size and layout or share a setup with different views: answered below as the AI's recommendation, not decided)
+
+## in_2715 — 2026-12-13 — directive
+
+> yes build those two additions, okay now there are still a few things. So the drawing context I think needs to be more of its own context. Right now it appears to still have the 3d world view origin floating around, it has the xyz icons that don't do anything. Also the history still shows all the 3d modeling stuff when instead it should probably only show drawings that can be selected
+
+(the answer to the question of in_2714: build "New sheet from this one" and the shared title block; and the drawing context to leave out the 3D leftovers: the origin dot, the X Y Z buttons, and a History list of the sheets in place of the model's steps)

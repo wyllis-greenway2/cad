@@ -35,7 +35,7 @@ export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, se
       { title: "Drawing", rows: [
         ...(drawings.length > 1 ? [{ kind: "choice" as const, id: "drawing", label: "Open", value: d.id, choices: drawings.map((x) => ({ value: x.id, label: x.name })) }] : []),
         { kind: "text", id: "name", label: "Name", value: d.name },
-        { kind: "buttons", buttons: [{ id: "new", label: "New…", enabled: true }, { id: "delete", label: "Delete drawing", enabled: true }, { id: "save", label: "Save SVG", enabled: d.views.length > 0, why: "there are no views to save" }] },
+        { kind: "buttons", buttons: [{ id: "new", label: "New…", enabled: true }, { id: "sheet", label: "New sheet like this", enabled: true }, { id: "delete", label: "Delete drawing", enabled: true }, { id: "save", label: "Save SVG", enabled: d.views.length > 0, why: "there are no views to save" }] },
       ] },
       { title: "Views", rows: [
         { kind: "list", id: "pick", items: d.views.map((v) => ({ value: v.id, label: `${v.from ? "↳ " : ""}${viewCaption(v)}` })), value: selected ?? "", empty: "No views yet: add one." },
@@ -51,11 +51,11 @@ export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, se
       ] },
       { title: "Title block", rows: [
         { kind: "text", id: "title", label: "Title", value: d.block.title },
-        { kind: "text", id: "company", label: "Company", value: d.block.company },
-        { kind: "text", id: "drawnBy", label: "Drawn by", value: d.block.drawnBy },
+        { kind: "text", id: "company", label: "Company (all sheets)", value: d.block.company },
+        { kind: "text", id: "drawnBy", label: "Drawn by (all sheets)", value: d.block.drawnBy },
         { kind: "text", id: "date", label: "Date", value: d.block.date },
-        { kind: "text", id: "material", label: "Material", value: d.block.material },
-        { kind: "text", id: "revision", label: "Revision", value: d.block.revision },
+        { kind: "text", id: "material", label: "Material (all sheets)", value: d.block.material },
+        { kind: "text", id: "revision", label: "Revision (all sheets)", value: d.block.revision },
       ] },
     ],
   };
@@ -107,6 +107,7 @@ export function drawingRing(d: Drawing | null, selected: string | null, tool: Me
     { id: "drawing:hidden", label: d.views.length > 0 && d.views.every((v) => v.hidden) ? "Hide the hidden lines" : "Show the hidden lines", icon: d.views.length > 0 && d.views.every((v) => v.hidden) ? "eyeOff" : "eye", enabled: !none, why: "there are no views yet" },
     { id: "drawing:delete", label: "Delete the view selected", icon: "trash", enabled: !!view, why: "select a view first" },
     { id: "drawing:update", label: "Update the views from the model", icon: "redo", enabled: !none, why: "there are no views yet" },
+    { id: "drawing:sheet", label: "New sheet like this one", icon: "add", enabled: true, why: null },
     { id: "drawing:save", label: "Save the sheet as SVG", icon: "copy", enabled: !none, why: "there are no views to save" },
     { id: "drawing:zoom", label: "Show the whole sheet", icon: "orient", enabled: true, why: null },
     { id: "drawing:panel", label: "Show or hide the drawing's panel", icon: "pencil", enabled: true, why: null },
@@ -116,7 +117,7 @@ export function drawingRing(d: Drawing | null, selected: string | null, tool: Me
 /** The why of every item of a ring, by id (a dimmed bubble says it when pressed). */
 export const ringWhy = (items: readonly RingNode[]): Map<string, string> => { const m = new Map<string, string>(); const go = (l: readonly RingNode[]): void => { for (const i of l) { if (i.why) m.set(i.id, i.why); if (i.children) go(i.children); } }; go(items); return m; };
 
-export type RingChoice = { kind: "action"; action: DrawingAction } | { kind: "tool"; tool: MeasureTool | null } | { kind: "ui"; what: "save" | "zoom" | "close" | "panel" | "update" | "new" };
+export type RingChoice = { kind: "action"; action: DrawingAction } | { kind: "tool"; tool: MeasureTool | null } | { kind: "ui"; what: "save" | "zoom" | "close" | "panel" | "update" | "new" | "sheet" };
 /** What a bubble of the ring comes to (null for one that only opens a ring of its own). */
 export function ringChoice(id: string, d: Drawing | null, selected: string | null): RingChoice | null {
   const [, kind, arg] = id.split(":");
@@ -127,7 +128,7 @@ export function ringChoice(id: string, d: Drawing | null, selected: string | nul
   if (kind === "measure" && arg === "off") return { kind: "tool", tool: null };
   if (kind === "hidden" && d) return { kind: "action", action: { kind: "hidden", on: !(d.views.length > 0 && d.views.every((v) => v.hidden)) } };
   if (kind === "delete" && selected) return { kind: "action", action: { kind: "deleteView", view: selected } };
-  if (kind === "save" || kind === "zoom" || kind === "close" || kind === "panel" || kind === "update" || kind === "new") return { kind: "ui", what: kind };
+  if (kind === "save" || kind === "zoom" || kind === "close" || kind === "panel" || kind === "update" || kind === "new" || kind === "sheet") return { kind: "ui", what: kind };
   return null;
 }
 

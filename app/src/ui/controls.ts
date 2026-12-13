@@ -61,8 +61,11 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     return b;
   });
 
+  let shown = true;
   let row: { left: number; top: number; right: number; bottom: number } | null = null;
   return {
+    /** The X Y Z buttons look along the model's axes: there are none on a sheet (`in_2715`); Undo and Redo stay. */
+    looks(on: boolean) { shown = on; if (!on) buttons.forEach((b) => (b.style.display = "none")); },
     /** The box of the row Undo X Y Z Redo as it was last placed: the bubbles on the model keep clear of it (`in_2689`, `print-chips-overlap-view-bar`). */
     rect() { return row; },
     /** Undo and Redo are dimmed when there is nothing to undo or redo. */
@@ -110,7 +113,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
       const topPx = pageH - margin - button - (parseFloat(document.documentElement.style.getPropertyValue("--status-h")) || 0), top = `${topPx}px`;
       row = { left: left - step, top: topPx, right: left + 3 * step + button, bottom: topPx + button };
       buttons.forEach((b, i) => {
-        b.style.display = "block";
+        b.style.display = shown ? "block" : "none";
         b.style.left = `${left + i * step}px`;
         b.style.top = top;
       });
