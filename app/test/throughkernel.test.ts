@@ -163,6 +163,42 @@ test("[in_2704] both ways: each way is judged on its own", () => {
   assert.equal(through(blind), undefined, "6 deep each way: through neither way");
 });
 
+test("[in_2704] a cut drawn on a face of the body that points out into the air cuts nothing and is not through (the hair its tool begins behind the face is not counted)", () => {
+  // (the plate goes from z = 0 toward +z; a depth of -6 on the same plane points away from it. First to look at if this fails: whether a cut with a negative depth is taken at all.)
+  // (made here and not with `plate`: a cut that takes nothing may say so in a message, which is not what this test is about)
+  const base = plate(10, 6).base;
+  const c = drawCircle(scene(base), worldRef("XY"), [10, 10, 0], 3);
+  const cut = run(run(base, c.command), { type: "addStep", step: { id: "s_cut", type: "extrude", parts: [c.circle as never], params: { depth: -6, mode: "cut" } } });
+  assert.ok(scene(cut).steps.some((x) => x.id === "s_cut"), cut.message ?? "the cut was not taken");
+  near(volume(cut), volume(base), "nothing of the plate is taken");
+  assert.ok(!through(cut), `not through: ${String(through(cut))}`);
+  const thick = run(cut, { type: "setStepParams", id: "s_plate", params: { depth: 25 } }, { watchAll: true });
+  near(volume(thick), 40 * 40 * 25, "and nothing when the plate is made thicker");
+  // the slot of a channel is a cut both ways from a plane on the block's face (y = 0): the way into the block comes out of it, the way out of it meets nothing
+  const slot = through(channel(20, 10, 12).walls, "s_slot");
+  assert.ok(slot === 1 || slot === 2, `the slot is through one way only, the way that goes into the block: ${String(slot)}`);
+});
+
+test("[in_2703] kept through the wall it was made through, a cut whose depth pokes into the wall beyond is cut there to its depth and not through it", () => {
+  // bottom wall z 0 to 10, a gap of 1.5, top wall z 11.5 to 30; the hole is 12 deep: through the bottom wall and 0.5 into the top wall. Made by hand that is an ordinary cut (it ends inside a wall it reaches).
+  const { walls, cut } = channel(11.5, 10, 12);
+  assert.equal(through(cut), undefined, "it ends inside the top wall: not through");
+  near(volume(walls) - volume(cut), AREA * 10.5, "the bottom wall's 10 mm and 0.5 mm of the top wall");
+  // the same file with the mark in it, as if the top wall had been further off when the hole was cut and an earlier step then brought it to 11.5: the hole stays through the bottom wall, and the top wall,
+  // which it never cut through, gets what the depth takes of it and no more (not its whole 18.5 mm)
+  const file = JSON.parse(saveText(cut)) as { commands: { type: string; step?: { id: string; params: Record<string, unknown> } }[] };
+  const made = file.commands.find((c) => c.type === "addStep" && c.step?.id === "s_cut");
+  assert.ok(made?.step, "the cut's command is in the file");
+  made!.step!.params.through = 1;
+  const opened = openSession(kernel, JSON.stringify(file));
+  assert.ok(opened.ok);
+  if (!opened.ok) return;
+  assert.deepEqual(opened.value.outcome.errors, {});
+  near(volume(walls) - volume(opened.value), AREA * 10.5, "the top wall is cut 0.5 mm deep, not through");
+  assert.equal(through(opened.value), 1, "the mark stays");
+  assert.match(opened.value.outcome.notes?.s_cut ?? "", /own depth/, "and the step says that it ends inside a part further along");
+});
+
 test("[in_2704] a face pushed in as far as the far side is marked through and stays through at a depth that would no longer reach (the fixture of `in_2071`)", () => {
   const o = openSession(kernel, readFileSync(new URL("./fixtures/push-through-in_2071.cad.json", import.meta.url), "utf8"));
   assert.ok(o.ok);
