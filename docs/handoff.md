@@ -8330,3 +8330,10 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 `in_2743`, on `claude/exciting-ptolemy-work` (pushed to its own branch, not to `rdfums`). **Nothing was run but `npm run typecheck` (clean) and `check_docs`.**
 - **The tool at the pointer on a sheet:** the icon that follows the mouse (`toolCursor`) was fed only the model's tool, so it never showed in a drawing; it now shows the sheet's tool (Measure at rest, Note once picked), as in the model.
 - **Notes typed into again:** a press on the mark already selected, let go without a drag, opens its words for typing (`pickedDim`, `again` in `drawingstage.ts`); the double click still does. Dimensions have no words to type, so nothing opens for them. Wants a page check.
+
+## Handoff 2264
+
+`in_2744`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` (clean) and `check_docs`; no page check.**
+- **The title block is worked on where it stands** (`dec_title_block_grid`, "On the sheet, directly"): hover tools on a cell (trash, grip, ∀ shared, ƒ kind), a plus on a lit edge, a click on a name changes it, a drag on any cell moves the block. The build-mode switch, the picked cell and the panel's cell rows are gone (`dctx.gridEdit`, `dctx.cell`, `opts.grid`); `drawingGridAct` (`main.ts`) takes the tools' presses. The hover is CSS in the sheet's SVG (`.tb-cell:hover`, `.tb-edge:hover`), so nothing is drawn again for it.
+- **Panning:** the room past the sheet's edge is 15 % of its longer side (was 3 %), `drawingstage.ts`.
+- **The AI's choices:** the glyphs ∀ and ƒ for the two tools without a picture; tools that do not fit a narrow cell are left out (trash first, then grip, ∀, ƒ); a press on a cell moves the block only after 1.5 mm. Wants a page check (the hover, the plus, the drag against the typing).

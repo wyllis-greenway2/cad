@@ -292,7 +292,7 @@ export const viewGroup = (d: Drawing, id: string): { id: string; family: string[
   return { id: r, family: familyOf(d, r).filter((x) => x !== r), ...slide };
 };
 /** The sheet as an SVG's text (the same the file has), with the view selected framed. */
-export const drawingPicture = (d: Drawing, lines: Record<string, ViewPieces>, o: { selected: string | null; sheetNo: [number, number]; asking: boolean; overlay?: string; grid?: { selected: string | null } }): string => sheetSvg(d, lines, { selected: o.selected, sheetNo: o.sheetNo, noPaper: false, edit: true, ...(o.grid ? { grid: o.grid } : {}), waiting: o.asking, ...(o.overlay ? { overlay: o.overlay } : {}) });
+export const drawingPicture = (d: Drawing, lines: Record<string, ViewPieces>, o: { selected: string | null; sheetNo: [number, number]; asking: boolean; overlay?: string }): string => sheetSvg(d, lines, { selected: o.selected, sheetNo: o.sheetNo, noPaper: false, edit: true, waiting: o.asking, ...(o.overlay ? { overlay: o.overlay } : {}) });
 /** The file name a drawing is saved under, and its text: the sheet as an SVG, sized in millimetres. */
 export const drawingFile = (d: Drawing, lines: Record<string, ViewPieces>, sheetNo: [number, number]): { name: string; text: string } => ({ name: `${d.name.replace(/[^A-Za-z0-9._ -]+/g, "_").trim() || "drawing"}.svg`, text: `<?xml version="1.0" encoding="UTF-8"?>\n${sheetSvg(d, lines, { sheetNo, overlay: dimensionOverlay(dimensionItems(d, lines), [], sheetMm(d)[1]) })}` });
 

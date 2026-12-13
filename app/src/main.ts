@@ -43,8 +43,8 @@ import { askPreviews, cellValueCommand, gridAct, sheetFrom, applyAction, askView
 import type { Drawing, DrawingAction, ViewPieces, ViewDir } from "./interaction/drawings.ts";
 import { VIEW_DIRS } from "./interaction/drawings.ts";
 import type { GridAction } from "./interaction/drawings.ts";
-import { dragGrid, findCell } from "./operation/titlegrid.ts";
-import type { BlockGrid, CellKind } from "./operation/titlegrid.ts";
+import { CELL_KINDS, dragGrid, findCell } from "./operation/titlegrid.ts";
+import type { BlockGrid } from "./operation/titlegrid.ts";
 import { borderBox, gridOf } from "./operation/drawing.ts";
 import { ok } from "./shared/result.ts";
 import { dimClick, dimOverlay, drawingPanel, noteTarget, drawingRing, panelChange, ringChoice, ringWhy, sheetToolWhy, viewTiles, VIEW_SETS, viewParentWords, previewPaths } from "./interaction/drawingtools.ts";
@@ -667,7 +667,7 @@ async function exportDialogFlow() {
  */
 const viewKept = new Map<string, ViewPieces>();
 const viewStamp = { graph: "" };
-const dctx = { open: false, fitAfter: false, id: null as string | null, selected: null as string | null, lines: {} as Record<string, ViewPieces>, asking: false, error: null as string | null, token: 0, tool: null as MeasureTool | null, draft: null as DimDraft | null, note: null as NoteDraft | null, hover: null as Picked | null, cursor: null as [number, number] | null, shift: false, dim: null as string | null, drag: null as { id: string; at: [number, number] } | null, why: new Map<string, string>(), sceneSeen: null as unknown, panel: true, stale: false, /** the window of a drawing has two layers: the open drawing, and the list of drawings one step back (`in_2727`) */ level: "sheet" as "sheet" | "list", /** the title block is being built on the sheet, the cell picked and the grid as it is while an edge is dragged (`dec_title_block_grid`) */ gridEdit: false, cell: null as string | null, gridDraft: null as BlockGrid | null, gridStart: null as BlockGrid | null };
+const dctx = { open: false, fitAfter: false, id: null as string | null, selected: null as string | null, lines: {} as Record<string, ViewPieces>, asking: false, error: null as string | null, token: 0, tool: null as MeasureTool | null, draft: null as DimDraft | null, note: null as NoteDraft | null, hover: null as Picked | null, cursor: null as [number, number] | null, shift: false, dim: null as string | null, drag: null as { id: string; at: [number, number] } | null, why: new Map<string, string>(), sceneSeen: null as unknown, panel: true, stale: false, /** the window of a drawing has two layers: the open drawing, and the list of drawings one step back (`in_2727`) */ level: "sheet" as "sheet" | "list", /** the title block's grid as it is while an edge or the block is dragged (`dec_title_block_grid`) */ gridDraft: null as BlockGrid | null, gridStart: null as BlockGrid | null };
 const dscene = () => scene(state.session);
 const dnow = (): Drawing | null => drawingNamed(dscene(), dctx.id);
 const dsheetNo = (): [number, number] => { const all = drawingsOf(dscene()); return [Math.max(1, all.findIndex((x) => x.id === dctx.id) + 1), Math.max(1, all.length)]; };
@@ -684,9 +684,9 @@ function drawingRender(): void {
   if (!dctx.note) drawingStage.capture(false); // (the hidden box that takes the words of a note, only while one is being set)
   const shown = d && dctx.gridDraft ? { ...d, grid: dctx.gridDraft } : d; // (an edge of the title block being dragged shows as it will be)
   const overlay = d ? dimOverlay(d, dctx.lines, { selected: dctx.dim, draft: dctx.draft, hover: dctx.hover, cursor: dctx.cursor, shift: dctx.shift, drag: dctx.drag, tool: dctx.tool, note: dctx.note }) : "";
-  drawingStage.show(shown ? drawingPicture(shown, dctx.lines, { selected: dctx.selected, sheetNo: dsheetNo(), asking: dctx.asking, overlay, ...(dctx.gridEdit ? { grid: { selected: dctx.cell } } : {}) }) : null, d ? sheetSize(d) : [297, 210], d ? `${d.id}|${d.size}|${d.portrait}` : "", (id) => (d ? viewGroup(d, id) : { id, family: [] }), dctx.tool === "note" ? "crosshair" : dctx.hover ? "crosshair" : "", d ? null : "No drawing here. Make one with New drawing… in the panel, or from the ring of the right click.");
+  drawingStage.show(shown ? drawingPicture(shown, dctx.lines, { selected: dctx.selected, sheetNo: dsheetNo(), asking: dctx.asking, overlay }) : null, d ? sheetSize(d) : [297, 210], d ? `${d.id}|${d.size}|${d.portrait}` : "", (id) => (d ? viewGroup(d, id) : { id, family: [] }), dctx.tool === "note" ? "crosshair" : dctx.hover ? "crosshair" : "", d ? null : "No drawing here. Make one with New drawing… in the panel, or from the ring of the right click.");
   drawingStage.stale(dctx.stale);
-  drawingBox.update(dctx.panel ? drawingPanel(all, d, dctx.selected, { error: dctx.error, level: dctx.level, grid: { on: dctx.gridEdit, cell: dctx.cell } }) : null);
+  drawingBox.update(dctx.panel ? drawingPanel(all, d, dctx.selected, { error: dctx.error, level: dctx.level }) : null);
   controls.listOpen(slot.top ? "history" : null, listBack());
 }
 /** Draw what is known, then ask the kernel for the lines (once for each model and view) and draw again. */
@@ -909,7 +909,7 @@ const drawingStage = createDrawingStage(document.body, {
     if (!dctx.draft && JSON.stringify(dctx.hover?.ref ?? null) === was && dctx.shift === shift) return; // (nothing to follow the pointer: drawn again only when what it is over changes)
     drawingRender();
   },
-  pickCell: (id) => { if (dctx.cell !== id) { dctx.cell = id; drawingRender(); } },
+  act: (a) => drawingGridAct(a),
   gridDrag: (handle, dx, dy, done) => {
     const d = dnow();
     if (!d) return;
@@ -941,15 +941,24 @@ const drawingStage = createDrawingStage(document.body, {
 function drawingGrid(a: GridAction): void {
   const d = dnow();
   if (!d) return;
-  const r = gridAct(d, a, dctx.cell);
+  const r = gridAct(d, a, null);
   if (!r) { say("that cannot be done to the title block"); return; }
-  dctx.cell = r.cell;
   drawingKeep(ok({ drawing: r.drawing, select: dctx.selected }));
+}
+/** A tool of the title block pressed on the sheet (`in_2744`): `trash:id`, `shared:id`, `kind:id`, `addcell:id` (after it), `addrow:index:above|below`. */
+function drawingGridAct(act: string): void {
+  const d = dnow();
+  if (!d) return;
+  const [what, a, b] = act.split(":"), g = gridOf(d), f = a ? findCell(g, a) : null;
+  if (what === "trash" && a) drawingGrid({ kind: "removeCell", id: a });
+  else if (what === "shared" && f) drawingGrid({ kind: "cell", id: a!, patch: { shared: !f.cell.shared } });
+  else if (what === "kind" && f) { const order = CELL_KINDS.map((k) => k.kind), next = order[(order.indexOf(f.cell.kind ?? "text") + 1) % order.length]!; drawingGrid({ kind: "cell", id: a!, patch: { kind: next } }); }
+  else if (what === "addcell" && a) drawingGrid({ kind: "addCell", after: a });
+  else if (what === "addrow") drawingGrid({ kind: "addRow", at: Math.min(Number(a), g.rows.length - 1), where: b === "below" ? "below" : "above" });
 }
 /** A box of the title block typed in on the sheet, or a row of the panel changed: the company, drawn by, material and revision are the project's (the same on every sheet), the rest the sheet's own. */
 function drawingFieldChange(id: string, value: string | boolean): void {
   const d = dnow();
-  if (id === "gridEdit") { dctx.gridEdit = value === true; dctx.cell = null; drawingRender(); return; }
   if (id.startsWith("cell:") && d) { // (a cell of the title block typed on the sheet: the project's on every sheet, else this sheet's)
     const cmd = cellValueCommand(d, id.slice(5), String(value));
     if (!cmd) return;
@@ -957,7 +966,7 @@ function drawingFieldChange(id: string, value: string | boolean): void {
     if (next.message) say(next.message); else { state = { ...state, session: next }; dirty = true; drawingRefresh(); }
     return;
   }
-  if (id === "cellName" || id === "cellKind" || id === "cellShared") { if (d && dctx.cell) drawingGrid({ kind: "cell", id: dctx.cell, patch: id === "cellName" ? { name: String(value) || "Field" } : id === "cellKind" ? { kind: String(value) as CellKind } : { shared: value === true } }); return; }
+  if (id.startsWith("name:") && d) { drawingGrid({ kind: "cell", id: id.slice(5), patch: { name: String(value).trim() || "Field" } }); return; } // (the name of a cell clicked on the sheet)
   if (d) drawingKeep(panelChange(dscene(), d, dctx.selected, id, value, dctx.lines));
 }
 const drawingBox = createDrawingBox(document.body, {
@@ -970,8 +979,7 @@ const drawingBox = createDrawingBox(document.body, {
     if (id === "new") { void drawingNew(); return; }
     if (d && id.startsWith("deleteview:")) drawingAct({ kind: "deleteView", view: id.slice(11) });
     if (d && id.startsWith("grid:")) {
-      const row = dctx.cell ? findCell(gridOf(d), dctx.cell)?.row ?? 0 : 0;
-      const a: GridAction | null = { "grid:addCell": { kind: "addCell", after: dctx.cell } as GridAction, "grid:delCell": dctx.cell ? { kind: "removeCell", id: dctx.cell } as GridAction : null, "grid:rowAbove": { kind: "addRow", at: row, where: "above" } as GridAction, "grid:rowBelow": { kind: "addRow", at: row, where: "below" } as GridAction, "grid:delRow": { kind: "removeRow", at: row } as GridAction, "grid:anchor": { kind: "anchor" } as GridAction, "grid:reset": { kind: "reset" } as GridAction }[id] ?? null;
+      const a: GridAction | null = { "grid:anchor": { kind: "anchor" } as GridAction, "grid:reset": { kind: "reset" } as GridAction }[id] ?? null;
       if (a) drawingGrid(a);
     }
   },

@@ -26,8 +26,8 @@ export interface DrawingStageHandlers {
   update(): void;
   /** a dimension or a note was double clicked */
   editMark(id: string): void;
-  /** a cell of the title block was picked while the block is being built (`dec_title_block_grid`) */
-  pickCell(id: string): void;
+  /** a tool of the title block was pressed (its trash, plus and the rest, `in_2744`): the words say which */
+  act(what: string): void;
   /** a handle of the title block was dragged by this much (sheet millimetres, y up) from where it was taken; `done`: it was let go */
   gridDrag(handle: string, dx: number, dy: number, done: boolean): void;
   /** a box of the title block was typed in */
@@ -72,7 +72,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     const left = vw > 760 ? 350 : 0;
     const s = Math.min(Math.max(vw / box.w, fitS * MIN_ZOOM), fitS * MAX_ZOOM);
     const [w, h] = [vw / s, vh / s];
-    const m = Math.max(sheetW, sheetH) * 0.03;
+    const m = Math.max(sheetW, sheetH) * 0.15; // (the room to move past the sheet's edge, `in_2744`)
     const axis = (centre: number, size: number, extent: number, extra: number): number => {
       const x = centre - size / 2;
       return size >= extent + 2 * m ? Math.min(-m, Math.max(extent + m - size, x)) : Math.min(extent + m - size, Math.max(-m - extra, x));
@@ -130,9 +130,10 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   /** A box of the title block is typed in where it stands (`in_2717`). */
   const edit = (el: Element): void => {
     const id = el.getAttribute("data-field")!;
-    openEditor(el.getBoundingClientRect(), el.getAttribute("data-raw") ?? "", el.getAttribute("data-hint") ?? "", (text) => { if (text !== null) h.field(id, text); });
+    const r = el.getBoundingClientRect(), name = id.startsWith("name:"); // (a name is a thin strip: its box is made big enough to type in)
+    openEditor(name ? { left: r.left, top: r.top - 2, width: Math.max(r.width, 140), height: Math.max(r.height, 26) } : r, el.getAttribute("data-raw") ?? "", el.getAttribute("data-hint") ?? "", (text) => { if (text !== null) h.field(id, text); });
   };
-  let drag: { kind: "grid"; handle: string; from: [number, number] } | { kind: "dim"; id: string; moved: boolean; /** it was the one selected already: a click without a drag types into it (a note) */ again: boolean } | { kind: "pan"; x: number; y: number; box: NonNullable<typeof box> } | { kind: "view"; id: string; family: string[]; from: [number, number]; moved: boolean; slide?: [number, number]; by: number } | null = null;
+  let drag: { kind: "grid"; handle: string; from: [number, number]; /** pressed on a cell: a click types in it, a drag moves the block */ pending: string | null } | { kind: "dim"; id: string; moved: boolean; /** it was the one selected already: a click without a drag types into it (a note) */ again: boolean } | { kind: "pan"; x: number; y: number; box: NonNullable<typeof box> } | { kind: "view"; id: string; family: string[]; from: [number, number]; moved: boolean; slide?: [number, number]; by: number } | null = null;
   let pickedDim: string | null = null; // (the mark that was selected by the last press: pressed again without a drag, a note is typed into, `in_2743`)
   let downEl: Element | null = null; // (what the last press was on: a press on the sheet captures the pointer, which makes the double click that follows land on the sheet's root, so its target says nothing, `in_2741`)
   root.addEventListener("pointerdown", (e) => {
@@ -145,12 +146,12 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     const dimId = (e.target as Element).closest("[data-dim]")?.getAttribute("data-dim") ?? null;
     if (toolOn && p && e.button === 0 && h.tool(p, e.shiftKey, dimId)) return;
     if (e.button === 0 && dimId) { root.setPointerCapture(e.pointerId); h.pickDim(dimId); drag = { kind: "dim", id: dimId, moved: false, again: pickedDim === dimId }; pickedDim = dimId; return; }
+    const act = e.button === 0 ? (e.target as Element).closest("[data-act]")?.getAttribute("data-act") : null;
+    if (act) { e.preventDefault(); h.act(act); return; }
     const split = e.button === 0 ? (e.target as Element).closest("[data-split], [data-move]") : null;
-    if (split && p) { root.setPointerCapture(e.pointerId); drag = { kind: "grid", handle: split.getAttribute("data-split") ?? "move", from: p }; return; }
-    const cellId = e.button === 0 ? (e.target as Element).closest("[data-cell]")?.getAttribute("data-cell") : null;
-    if (cellId) { h.pickCell(cellId); return; }
-    const field = e.button === 0 ? (e.target as Element).closest("[data-field]") : null;
-    if (field) { e.preventDefault(); edit(field); return; }
+    if (split && p) { root.setPointerCapture(e.pointerId); drag = { kind: "grid", handle: split.getAttribute("data-split") ?? "move", from: p, pending: null }; return; }
+    const field = e.button === 0 ? (e.target as Element).closest("[data-field], [data-blockdrag]") : null;
+    if (field && p) { e.preventDefault(); root.setPointerCapture(e.pointerId); drag = { kind: "grid", handle: "move", from: p, pending: field.getAttribute("data-field") }; return; } // (a press on a cell of the title block: let go where it was, it is typed in; moved, the whole block goes with it)
     const hit = (e.target as Element).closest("[data-view]");
     root.setPointerCapture(e.pointerId);
     if (hit && e.button === 0) {
@@ -167,7 +168,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   });
   root.addEventListener("pointermove", (e) => {
     if (!drag) { if (toolOn) h.hover(at(e), e.shiftKey); return; }
-    if (drag.kind === "grid") { const q = at(e); if (q) h.gridDrag(drag.handle, q[0] - drag.from[0], q[1] - drag.from[1], false); return; }
+    if (drag.kind === "grid") { const q = at(e); if (!q) return; if (drag.pending !== null) { if (Math.hypot(q[0] - drag.from[0], q[1] - drag.from[1]) < 1.5) return; drag.pending = null; } h.gridDrag(drag.handle, q[0] - drag.from[0], q[1] - drag.from[1], false); return; }
     if (drag.kind === "dim") { const q = at(e); if (q) { drag.moved = true; h.dragDim(drag.id, q); } return; }
     if (drag.kind === "pan") {
       const r = root.getBoundingClientRect(), k = Math.max(drag.box.w / r.width, drag.box.h / r.height);
@@ -187,6 +188,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   root.addEventListener("pointerup", (e) => {
     const was = drag;
     drag = null;
+    if (was?.kind === "grid" && was.pending !== null) { const el = root.querySelector(`[data-field="${CSS.escape(was.pending)}"]`); if (el) edit(el); return; }
     if (was?.kind === "grid") { const q = at(e); if (q) h.gridDrag(was.handle, q[0] - was.from[0], q[1] - was.from[1], true); else h.gridDrag(was.handle, 0, 0, true); return; }
     if (was?.kind === "dim") { const q = at(e); if (q && was.moved) h.dropDim(was.id, q); else if (!was.moved && was.again) h.editMark(was.id); return; }
     if (!was || was.kind !== "view" || !was.moved) return;

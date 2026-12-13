@@ -10870,3 +10870,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Okay why isn't there a tool icon following the cursor just like in 3d mode when you have a tool? Also the notes are not editable, when you click on notes again you should be able to type into them
 
 (on the branch `claude/exciting-ptolemy-work`, now pushed at the owner's request so he can fetch it)
+
+## in_2744 — 2026-12-13 — directive
+
+> Also I think it should be able to pan a little more than its current limits allow. Also why don't we make it so that the title block can be worked on directly without needing options in the menu thing. Perhaps when you hover on a line it can add a plus symbol indicating a new row or cell can be added. Also when you hover on a cell it can show a trash can to delete. If you click directly on the cell name you can change the name etc. This is intuitive and simple. Maybe if you click and drag any cell it drags the whole block, and maybe on any cell hover there is a little dragger thing for the whole block.
+
+(on `claude/exciting-ptolemy-work`; changes how `dec_title_block_grid` is worked on, from the panel's build mode to the sheet itself)
