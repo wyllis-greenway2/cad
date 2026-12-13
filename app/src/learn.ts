@@ -538,7 +538,7 @@ export function createLearn(p: LearnParts) {
       else if (i.type === "redo") did("redo.used");
       else if (i.type === "rename") did("history.rename");
       else if (i.type === "stepSet") did("history.number");
-      else if (i.type === "swivel" || i.type === "turn" || i.type === "walk") flight = flightDid(flying(), i, { turnPx: L.scrollPx, radPerPx: settings.view.orbitRadPerPx, flySec: L.flySec }); // (game mode's looking and flying: counted, and read as facts by the next picture, `dec_game_mode_lesson`)
+      else if (i.type === "swivel" || i.type === "turn" || i.type === "walk") flight = flightDid(flying(), i, { turnPx: L.scrollPx, radPerPx: settings.view.orbitRadPerPx, flySec: L.flySec }, { look: !thanks && current?.counts === "look", fly: !thanks && current?.counts === "fly" }); // (game mode's looking and flying: each counted only while the step that asks for it is on show, so neither is passed in the second between Space going down and its tag coming; read as facts by the next picture, `dec_game_mode_lesson`)
     },
     /** each picture */
     frame(now: number): void {

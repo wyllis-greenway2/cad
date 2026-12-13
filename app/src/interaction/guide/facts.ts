@@ -52,7 +52,7 @@ export interface Facts {
   locked: number;
   /** a number is being typed, or a handle is being dragged: nothing is put in front of the hands */
   busy: boolean;
-  /** game mode (`dec_game_mode_hold_space`): on, and whether in this flight the view was turned from where the eye is and moved by the flying keys; after a flight the two stay as it left them until the next begins (`flight.ts`) */
+  /** game mode (`dec_game_mode_hold_space`): on, and whether in this flight the view was turned from where the eye is and moved by the flying keys, each counted while the step that asks for it was on show; after a flight the two stay as it left them until the next begins (`flight.ts`) */
   game: { on: boolean; looked: boolean; flew: boolean };
 }
 

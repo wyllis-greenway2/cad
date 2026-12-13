@@ -89,6 +89,7 @@ export interface Lesson {
   /** shown even when what it points at is not on the page at the moment (the pointer waits; the step does not fall back to an earlier one) */ stay?: true;
   /** the state does not tell this step from an earlier one (flat on the plane again): it is said once in a run of its sequence */ once?: true;
   /** not shown yet: what the page lacks before it can be taught */ missing?: string;
+  /** game mode: what of a flight is counted while this step is on show, and only then (turning the view, or flying with the keys; `flight.ts`) */ counts?: "look" | "fly";
 }
 
 /** nothing is going on that a tag could get in the way of: no tool, no ring, no arrow, no picked figure */
@@ -99,6 +100,8 @@ const still = (x: number, y: number): Demo["track"] => [[0, x, y], [1, x, y]];
 // ---- game mode (`dec_game_mode_lesson`, `in_2707`: "a section in the beginning of the tutorial about how to use game mode ... early after the world view manipulation lessons of drag, pan, zoom etc.") ----
 // The four steps come right after Zoom. Their words and pictures are made from the person's own settings (`gameAsSet`): Space held or switched (`settings.input.spaceFly`), the flying keys as they are set, and
 // the action that has a flying key while game mode is off (D: Dimension, `in_2702`). What stands in the list below is the same made from the settings as they are when this file is read (the app's usual ones).
+// What a person must be told stands on the steps that wait for the person: the first (it stands until Space goes down) says how game mode begins and ends, where Hold and Toggle are set, and that it needs a
+// keyboard; the third (it stands until the keys have flown the view) says what a flying key is outside game mode. The last step only says to let go: it goes the moment that is done, so nothing else is on it.
 export type GameInput = { spaceFly: "hold" | "toggle"; keys: Record<string, string[]> };
 const SPACE = "Space";
 const ARROWS: readonly string[] = ["←", "↑", "↓", "→"];
@@ -121,9 +124,9 @@ export function gameSay(id: string, env: Env, g: GameInput): string {
   const hold = g.spaceFly === "hold";
   switch (id) {
     case "gameOn":
-      return hold
-        ? "Hold the Space bar down, and keep it held. That is game mode: a crosshair shows at the middle of the view, and the view flies as in a game."
-        : "Press the Space bar once. That is game mode: a crosshair shows at the middle of the view, and the view flies as in a game. It stays on until Space is pressed again.";
+      return `${hold
+        ? "Hold the Space bar down, and keep it held. That is game mode: a crosshair shows at the middle of the view, and the view flies as in a game. It ends when Space is let go."
+        : "Press the Space bar once. That is game mode: a crosshair shows at the middle of the view, and the view flies as in a game. It stays on until Space is pressed again."} In Settings, Keyboard, Space (game mode) can be set to ${hold ? "Toggle: Space then switches game mode on, and Space again switches it off" : "Hold: game mode is then on only while Space is held down"}. Game mode needs a keyboard: on a touch screen the view is moved with the fingers only.`;
     case "gameLook": {
       const how = env === "trackpad"
         ? "press the arrow keys: the view turns from where the eye is. A finger sliding on the trackpad turns it too, but many laptops switch the trackpad off while a key is down."
@@ -132,10 +135,10 @@ export function gameSay(id: string, env: Env, g: GameInput): string {
     }
     case "gameFly": {
       const [f, l, b, r] = FLY_ORDER.map((a) => keyOf(g.keys, a) ?? "no key");
-      return `${hold ? "Still holding Space, press" : "Press"} the flying keys: ${f} flies forward, ${b} back, ${l} left and ${r} right.`;
+      return `${hold ? "Still holding Space, press" : "Press"} the flying keys: ${f} flies forward, ${b} back, ${l} left and ${r} right.${sharedKeySay(g.keys)}`;
     }
     case "gameEnd":
-      return `${hold ? "Let Space go." : "Press Space again."} Game mode ends, and the letter keys are the tools' again.${sharedKeySay(g.keys)} In Settings, Keyboard, Space (game mode) can be set to ${hold ? "Toggle: Space then switches game mode on, and Space again switches it off" : "Hold: game mode is then on only while Space is held down"}. Game mode needs a keyboard: on a touch screen the view is moved with the fingers only.`;
+      return `${hold ? "Let Space go." : "Press Space again."} Game mode ends, and the letter keys are the tools' again.`;
     default:
       return "";
   }
@@ -154,8 +157,8 @@ function gameAsSet<T extends Pick<Lesson, "id" | "say" | "demo"> & { world?: Wor
   const k = gameKeys(l.id, g);
   return { ...l, say: gameSay(l.id, env, g), demo: { track: l.demo.track, scene: { kind: "keys", ...k } }, ...(l.world ? { world: { kind: "keys", ...k } } : {}) };
 }
-const gameStep = (id: string, name: string, title: string, done: readonly ActionId[], when: (f: Facts) => boolean): Lesson =>
-  gameAsSet({ id, seq: "game", name, title, say: "", done, when, world: { kind: "keys" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: [] } } }, "mouse", settings.input);
+const gameStep = (id: string, name: string, title: string, done: readonly ActionId[], when: (f: Facts) => boolean, counts?: "look" | "fly"): Lesson =>
+  gameAsSet({ id, seq: "game", name, title, say: "", done, when, ...(counts ? { counts } : {}), world: { kind: "keys" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: [] } } }, "mouse", settings.input);
 
 export const MOUSE: readonly Lesson[] = [
   {
@@ -189,10 +192,11 @@ export const MOUSE: readonly Lesson[] = [
     demo: { track: still(120, 70), wheel: [{ from: 0.15, to: 0.45, dir: -1 }, { from: 0.55, to: 0.85, dir: 1 }], scene: { kind: "cube", move: "zoom" } },
   },
   // game mode, right after the lessons on moving the view (`in_2707`). Each step is read from the page: game mode on or off, and what this flight has done (`facts.ts` `game`); the section is learned when a
-  // flight in which the view was flown ends (`game.flown`), so Space tapped by accident does not pass it, and someone who already flies never sees it.
+  // flight in which the view was flown ends (`game.flown`), so Space tapped by accident does not pass it. Turning the view counts only while "Look around" is on show and flying only while "Fly with the keys"
+  // is (`counts`), so each of the two is read before it is passed, and a flight no step asked for passes nothing: the section is shown to someone who already flies too, once.
   gameStep("gameOn", "Game mode", "Game mode: fly through the model", ["game.on", "game.flown"], (f) => idle(f) && !f.game.on),
-  gameStep("gameLook", "Look around", "Look around", ["game.look", "game.flown"], (f) => f.game.on && !f.game.looked),
-  gameStep("gameFly", "Fly", "Fly with the keys", ["game.fly", "game.flown"], (f) => f.game.on && f.game.looked && !f.game.flew),
+  gameStep("gameLook", "Look around", "Look around", ["game.look", "game.flown"], (f) => f.game.on && !f.game.looked, "look"),
+  gameStep("gameFly", "Fly", "Fly with the keys", ["game.fly", "game.flown"], (f) => f.game.on && f.game.looked && !f.game.flew, "fly"),
   gameStep("gameEnd", "End game mode", "End game mode", ["game.flown"], (f) => f.game.on && f.game.looked && f.game.flew),
   {
     id: "plane",
