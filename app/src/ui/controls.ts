@@ -27,7 +27,8 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     if (on) { b.style.transition = ""; draw(b, openIcon); b.style.cssText += ";" + opened; return; }
     waits.set(b, setTimeout(() => { waits.delete(b); draw(b, icon); b.style.transition = "background .18s ease-out, border-color .18s ease-out, box-shadow .18s ease-out"; b.style.cssText += ";" + closed; }, 150));
   };
-  const lists = ([["history", "history", "History: the steps, the bodies and the sketches"]] as const).map(([name, icon, title]) => {
+  const lists = ([["history", "history", "History: the steps, the bodies and the sketches"]] as const).map(([name, icon0, title0]) => {
+    let icon: string = icon0, title: string = title0;
     const b = document.createElement("div");
     b.innerHTML = iconSvg(icon);
     b.title = title;
@@ -35,7 +36,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     b.addEventListener("click", (e) => { e.stopPropagation(); h.list(name); });
     b.dataset.guidePart = name;
     host.appendChild(b);
-    return { name, b, title };
+    return { name, b, get title() { return title; }, get icon() { return icon; }, look(i: string, t: string) { icon = i; title = t; } };
   });
 
   const buttons = (["X", "Y", "Z"] as const).map((name) => {
@@ -75,9 +76,11 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     behind(n: number) { for (const l of lists) { let m = l.b.querySelector<HTMLElement>("[data-behind]"); if (!n) { if (m) m.remove(); l.b.title = l.b.dataset.on === "1" ? "Close" : l.title; continue; } if (!m) { m = document.createElement("span"); m.dataset.behind = "1"; m.style.cssText = `position:absolute;right:-6px;bottom:-6px;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:${halfOf(16)};background:${C.badgeWarn};color:${C.onDark};font:${fontOf("badge", "heavy", 16)};text-align:center;pointer-events:none`; l.b.appendChild(m); } m.textContent = `-${n}`; if (l.b.dataset.on !== "1") l.b.title = `${l.title} (the model is shown ${n} ${n === 1 ? "step" : "steps"} back from the last: open the list to go forward)`; } },
     /** A second mark on the History icon, red, while a step or a sketch of the list is marked as not made (`in_2689`, `change-broken-step-gives-no-reason-and-no-repair`, `f360-delete-step-one-click-no-warning`): with the list closed nothing on the page said so. Called after `behind`, which sets the words on the pointer afresh. */
     broken(n: number) { for (const l of lists) { let m = l.b.querySelector<HTMLElement>("[data-broken]"); if (!n) { if (m) m.remove(); continue; } if (!m) { m = document.createElement("span"); m.dataset.broken = "1"; m.style.cssText = `position:absolute;right:-6px;top:-6px;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:${halfOf(16)};background:${C.danger};color:${C.onDark};font:${fontOf("badge", "heavy", 16)};text-align:center;pointer-events:none`; l.b.appendChild(m); } m.textContent = "!"; const words = ` (${n} ${n === 1 ? "row is" : "rows are"} marked red in the list: something could not be made; open the list to see what and why)`; if (l.b.dataset.on !== "1" && !l.b.title.endsWith(words)) l.b.title += words; } },
+    /** What the icon looks like at rest (`in_2748`): the History's own, or, on a sheet, a page with a plus: the list is that of the pages. */
+    listLook(icon: string, title: string) { for (const l of lists) if (l.icon !== icon) { l.look(icon, title); if (!l.b.dataset.on) { draw(l.b, icon); l.b.title = title; } } },
     /** The icon is lit while the History list is open (all steps, or one of its filters). */
     /** The icon is the cross of the window open; `back` (a window with layers, on its second layer): an arrow back to the first instead, `in_2727`. */
-    listOpen(name: string | null, back = false) { for (const l of lists) { const on = name === "history" || name === "bodies" || name === "sketches", mark = on ? (back ? "2" : "1") : ""; if (l.b.dataset.on !== mark) { l.b.dataset.on = mark; turn(l.b, on, l.name, l.title, back ? "back" : "cross"); } } },
+    listOpen(name: string | null, back = false) { for (const l of lists) { const on = name === "history" || name === "bodies" || name === "sketches", mark = on ? (back ? "2" : "1") : ""; if (l.b.dataset.on !== mark) { l.b.dataset.on = mark; turn(l.b, on, l.icon, l.title, back ? "back" : "cross"); } } },
     /** The History icon flashes for a moment (`in_2001`): something was just put in the list it opens. It begins as the notice arrives under it. */
     flashList() { for (const l of lists) (l.b as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: `0 0 0 0 ${V.tealGlow0}`, background: V.paper }, { boxShadow: `0 0 0 6px ${V.tealGlow35}`, background: V.tealPulse }, { boxShadow: `0 0 0 12px ${V.tealGlow0}`, background: V.paper }], { duration: 1300, iterations: 2, delay: 800, easing: "ease-in-out" }); }, // (twice, slowly, `in_2003`)
     /** The ⋯ button flashes the way the History icon does: the notice beside it is about it (learning paused, restart there). */

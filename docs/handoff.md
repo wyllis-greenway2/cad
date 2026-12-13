@@ -8361,3 +8361,10 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **Pages tabs removed from the bottom bar** (`ui/pagesbar.ts` deleted); the ring's Pages stays.
 - **The sheet as a world of its own:** on entering, an open sketch is exited and operations, tools, picks, lists and the ring are put away (`drawingEnter`); while open, `dispatch` drops every model intent but the shared chrome (`SHEET_PASSES`), and the operation bar shows none of the model's sketch, options or steps. **This touches every input of the model while a sheet is open** (`dispatch` is where all of it goes): worth a page check, above all the ⋯ list's rows, the lessons' controls, undo and redo, and a touch screen (the touch cursor and the model's finger gestures were not read).
 - **Not done, seen:** other model-side chrome that reads the model's state while a sheet is open (hint icons, the world orb's labels, standing labels) was not gone through; a model operation put away on entering is not restored on leaving.
+
+## Handoff 2268
+
+`in_2748`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` (clean) and `check_docs`; no page check.**
+- **The ring's Sheet and Pages submenus are gone** (`sheetRing` and its values deleted, `drawingtools.ts`): two bubbles instead, **Pages** (`insertfile`, the existing file-and-plus icon) and **Sheet** (`paint`, a new roller icon in `ui/icons.ts`, the only new icon, as asked); `ringChoice` kinds `pages` and `sheet` open the Drawings window at its list or at the open sheet (`dctx.level`, `main.ts`). The kinds `set`, `grid` and `page` and the page-stepping functions went too.
+- **The corner icon** on a sheet is the file with a plus (`controls.listLook`, `ui/controls.ts`; set each frame in `main.ts`).
+- **Test brought up to date, not run:** `KEY_LEFT_OUT` (`preferences.ts`) now names the two ring items `drawing:pages` and `drawing:sheet` as items (they were rings). Page check wanted: the two bubbles open the window at the right layer, also when it was closed with its cross, and the corner icon's change on entering and leaving a sheet.

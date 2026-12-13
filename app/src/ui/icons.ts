@@ -166,6 +166,8 @@ Object.assign(ICONS, {
   redo: svg('<path d="M12.5 6.5H6.7a3.2 3.2 0 000 6.4h3.8"/><path d="M10 3.5l3 3-3 3"/>'),
   fingerdrag: svg('<path d="M6.4 8.6V3.3a1.1 1.1 0 012.2 0v4.1"/><path d="M8.6 7.4V6.6a1.1 1.1 0 012.2 0v1.2"/><path d="M10.8 7.8a1.1 1.1 0 012.2 0v2.4a4 4 0 01-4 4H8a3.2 3.2 0 01-2.6-1.3L3.2 9.9a1.1 1.1 0 011.8-1.2l1.4 1.5"/><path d="M1.6 3.3l1.3-1.2M1.6 3.3l1.3 1.2M1.6 3.3h3.2M14.4 3.3l-1.3-1.2M14.4 3.3l-1.3 1.2M14.4 3.3h-3.2"/>'),
   check: svg('<path d="M3 8.5l3.2 3.2L13 4.5"/>'),
+  // paint (`in_2748`): a paint roller, for a sheet's look (its text, lines, paper and title block)
+  paint: svg('<rect x="2.5" y="2.2" width="9.5" height="3.8" rx="1"/><path d="M12 4.1h1.7v3.5H8.6v2"/><rect x="7.2" y="9.6" width="2.8" height="4.4" rx=".8"/>'),
   forward: svg('<path d="M3 8h9.5M8.5 3.8L12.7 8l-4.2 4.2"/>'),
   back: svg('<path d="M13 8H3.5M7.5 3.8L3.3 8l4.2 4.2"/>'),
   cross: svg('<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>'),

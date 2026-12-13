@@ -831,10 +831,9 @@ function drawingRingChoice(id: string): void {
   const c = ringChoice(id, d, dctx.selected, dctx.dim);
   if (!c) return;
   if (c.kind === "action") drawingAct(c.action);
-  else if (c.kind === "set") drawingFieldChange(c.id === "portrait" ? "portrait" : c.id, c.value);
-  else if (c.kind === "grid") drawingGrid({ kind: c.what });
-  else if (c.kind === "page") { if (c.what === "delete") { if (d) drawingDelete(d.id); } else drawingPage(c.what === "prev" ? -1 : 1); }
   else if (c.kind === "tool") { dctx.tool = c.tool === "note" && dctx.tool !== "note" ? "note" : "dimension"; dctx.draft = null; dctx.note = null; dctx.hover = null; dctx.dim = null; say(dctx.tool === "dimension" ? "measuring: click a line, a curve or (Shift) a corner" : "note: click what it points at (a right click puts it away)"); drawingRender(); }
+  else if (c.what === "pages") { dctx.panel = true; dctx.level = "list"; drawingRender(); } // (the History window of a sheet, at its root: the pages, `in_2748`)
+  else if (c.what === "sheet") { if (!d) { say("there is no sheet yet: New drawing makes one"); return; } dctx.panel = true; dctx.level = "sheet"; drawingRender(); } // (the same window, at the open sheet's own settings)
   else if (c.what === "panel") { dctx.panel = !dctx.panel; drawingRender(); }
   else if (c.what === "views") void drawingViews();
   else if (c.what === "update") drawingUpdate();
@@ -867,9 +866,6 @@ function drawingDelete(id: string): void {
   if (dctx.id === id) { dctx.id = null; dctx.selected = null; dctx.level = "list"; }
   drawingRefresh();
 }
-/** Opening another page, and stepping through them (the ring's Pages, `in_2745`; the bottom bar's tabs went at `in_2747`). */
-function drawingOpen(id: string): void { if (id === dctx.id) return; dctx.id = id; dctx.selected = null; dctx.dim = null; dctx.draft = null; dctx.note = null; dctx.level = "sheet"; drawingRefresh(); }
-function drawingPage(delta: number): void { const all = drawingsOf(dscene()), at = all.findIndex((x) => x.id === dctx.id), to = all[at + delta]; if (to) drawingOpen(to.id); else say(delta < 0 ? "this is the first page" : "this is the last page"); }
 const fieldNote = createFieldNote(document.getElementById("bottombar")!);
 const drawingStage = createDrawingStage(document.body, {
   select: (id) => { dctx.selected = id; if (id) dctx.dim = null; drawingRender(); },
@@ -2171,6 +2167,7 @@ function frame(now: number) {
     { const shown = f.done ?? (learnNote && !f.notices.some((n) => n.kind === "done") ? learnNote : null), d = shown?.text ?? ""; if (d && d !== doneWas) { if (shown?.side === "menu") controls.flashMenu(); else controls.flashList(); } doneWas = d; }
     controls.hint(f.lookHint);
     controls.menuOpen(menu.open || !!rightSlot.top);
+    controls.listLook(dctx.open ? "insertfile" : "history", dctx.open ? "Pages: the drawings, a new page, and the open sheet's settings" : "History: the steps, the bodies and the sketches"); // (on a sheet the corner icon is a page with a plus: the window is about pages, `in_2748`)
     controls.listOpen(slot.top ? "history" : null, listBack());
     controls.facing(f.facing);
     controls.behind(stepsBehind(state.session.history)); // (the steps the list fades, not the commands, `in_2689`, `f360-rollback-mark-late-and-miscounted`)

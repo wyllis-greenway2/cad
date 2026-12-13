@@ -10894,3 +10894,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > I think if a note is selected at all and you start typing then it starts updating the note, it defaults to selecting all the text on focus and typing replaces it all, I think it should default to always just ad to whatever is there except obviously the original placeholder of note. Okay lets get rid of all the page stuff on the full width bar. Also if you are in an operation like in an active sketch for example it doesn't swap that out when you go into drawing mode. I think we need to have a fully parallel world for drawings, we keep having problems with input in one bleeding into the other and modes and operations bleeding across each.
 
 (on `claude/exciting-ptolemy-work`; takes the page tabs out of the bottom bar that `in_2745` put there, and asks for the sheet to be a world apart from the model)
+
+## in_2748 — 2026-12-13 — directive
+
+> Okay lets get rid of all our page stuff on the full width bar, and instead we will just use the history menu thing instead, however in this context it isn't really a history menu, I think instead it should have a page icon with a plus, do indicate it is about making more pages. Also in the circle menu I think the pages icon needs to just be the same page sheet icon. I think the sheet icon should be replaced with a paint icon to indicate style. Also the add page icon should be a page too. Actually nevermind, I think clicking the page or sheet in the circle menu should just open the history menu to the applicable part. So there should just be page or sheet options which are a page with plus icon or a paint icon, if you hit the page it opens to root pages area of the history menu, if you click the paint then it opens to the specific sheet in the history menu.
+
+(on `claude/exciting-ptolemy-work`; replaces the nested Sheet and Pages rings of `in_2745`)

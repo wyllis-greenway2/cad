@@ -116,57 +116,18 @@ export function drawingRing(d: Drawing | null, selected: string | null, tool: Me
       { id: "drawing:delete", label: "Delete this view", icon: "trash", enabled: true, why: null },
     ] : []),
     ...(dim ? [{ id: "drawing:delete", label: "Delete this dimension", icon: "trash", enabled: true, why: null }] : []),
-    ...sheetRing(d),
-  ];
-}
-/** The values the ring offers for the ink, in points (`in_2745`): the text of the notes, dimensions and captions, and the weight of the visible lines. */
-export const RING_TEXT_PT: readonly number[] = [8, 10, 12.6, 14, 18];
-export const RING_LINE_PT: readonly number[] = [0.7, 1, 1.42, 2, 3];
-const here = (on: boolean, label: string): string => (on ? `${label} (now)` : label);
-/**
- * The sheet's own settings and its pages, in the ring so that everything can be done from it (`in_2745`): **Sheet** (text size, line weight, paper, turn, projection angle, the title block's corner and reset) and **Pages**
- * (a new one like this, the one before and after, delete this one). The panel and the bottom bar have the same things in other places.
- */
-function sheetRing(d: Drawing): RingNode[] {
-  const pt = textPoints(d), lw = linePoints(d), mk = (id: string, label: string, icon: string, enabled = true, why: string | null = null): RingNode => ({ id, label, icon, enabled, why });
-  const paper = (sizes: readonly string[]): RingNode[] => sizes.map((s) => mk(`drawing:set:size:${s}`, here(d.size === s, `Paper ${s}`), `t:${s.replace("ANSI ", "")}`));
-  return [
-    { id: "drawing:sheet", label: "Sheet: text, lines, paper, projection, title block", icon: "t:Sheet", enabled: true, why: null, children: [
-      { id: "drawing:text", label: "Text size", icon: "t:Aa", enabled: true, why: null, children: RING_TEXT_PT.map((v) => mk(`drawing:set:inkText:${v}`, here(Math.abs(pt - v) < 0.05, `Text ${v} pt`), `t:${v}`)) },
-      { id: "drawing:lines", label: "Line weight", icon: "t:pt", enabled: true, why: null, children: RING_LINE_PT.map((v) => mk(`drawing:set:inkLine:${v}`, here(Math.abs(lw - v) < 0.01, `Lines ${v} pt`), `t:${v}`)) },
-      { id: "drawing:paper", label: "Paper", icon: "t:Paper", enabled: true, why: null, children: [
-        { id: "drawing:iso", label: "ISO paper (A4 to A0)", icon: "t:ISO", enabled: true, why: null, children: paper(SHEET_SIZES.filter((s) => !s.startsWith("ANSI"))) },
-        { id: "drawing:ansi", label: "ANSI paper (A to E)", icon: "t:ANSI", enabled: true, why: null, children: paper(SHEET_SIZES.filter((s) => s.startsWith("ANSI"))) },
-        mk("drawing:set:portrait:toggle", d.portrait ? "Turn the paper to landscape" : "Turn the paper to portrait", "t:Turn"),
-      ] },
-      { id: "drawing:angle", label: "Projection angle", icon: "t:1st/3rd", enabled: true, why: null, children: [
-        mk("drawing:set:angle:first", here(d.angle === "first", "First angle (ISO)"), "t:1st"),
-        mk("drawing:set:angle:third", here(d.angle === "third", "Third angle (ANSI)"), "t:3rd"),
-      ] },
-      { id: "drawing:block", label: "Title block", icon: "t:Block", enabled: true, why: null, children: [
-        mk("drawing:grid:anchor", "Block back to the corner", "t:Corner", !!gridOf(d).at, "the block is in the corner"),
-        mk("drawing:grid:reset", "The standard title block", "t:Reset"),
-      ] },
-    ] },
-    { id: "drawing:pages", label: "Pages", icon: "t:Pages", enabled: true, why: null, children: [
-      mk("drawing:new", "Add a page like this one", "add"),
-      mk("drawing:page:prev", "Previous page", "back"),
-      mk("drawing:page:next", "Next page", "forward"),
-      mk("drawing:page:delete", "Delete this page", "trash"),
-    ] },
+    { id: "drawing:pages", label: "Pages: the drawings, and a new page", icon: "insertfile", enabled: true, why: null },
+    { id: "drawing:sheet", label: "Sheet: its text, lines, paper, projection and title block", icon: "paint", enabled: true, why: null },
   ];
 }
 /** The why of every item of a ring, by id (a dimmed bubble says it when pressed). */
 export const ringWhy = (items: readonly RingNode[]): Map<string, string> => { const m = new Map<string, string>(); const go = (l: readonly RingNode[]): void => { for (const i of l) { if (i.why) m.set(i.id, i.why); if (i.children) go(i.children); } }; go(items); return m; };
 
-export type RingChoice = { kind: "action"; action: DrawingAction } | { kind: "set"; id: string; value: string | boolean } | { kind: "grid"; what: "anchor" | "reset" } | { kind: "page"; what: "prev" | "next" | "delete" } | { kind: "tool"; tool: MeasureTool | null } | { kind: "ui"; what: "zoom" | "close" | "panel" | "update" | "new" | "views" };
+export type RingChoice = { kind: "action"; action: DrawingAction } | { kind: "tool"; tool: MeasureTool | null } | { kind: "ui"; what: "zoom" | "close" | "panel" | "update" | "new" | "views" | "pages" | "sheet" };
 /** What a bubble of the ring comes to (null for one that only opens a ring of its own). */
 export function ringChoice(id: string, d: Drawing | null, selected: string | null, dim: string | null = null): RingChoice | null {
   const [, kind, arg] = id.split(":");
   if (kind === "views") return { kind: "ui", what: "views" };
-  if (kind === "set" && arg) { const value = id.split(":").slice(3).join(":"); return { kind: "set", id: arg, value: arg === "portrait" ? !d?.portrait : arg === "angle" || arg === "size" ? value : value }; } // (a setting of the sheet: the panel's row, `in_2745`)
-  if (kind === "grid" && (arg === "anchor" || arg === "reset")) return { kind: "grid", what: arg };
-  if (kind === "page" && (arg === "prev" || arg === "next" || arg === "delete")) return { kind: "page", what: arg };
   if (kind === "scale" && arg === "fit") return { kind: "action", action: { kind: "refit" } };
   if (kind === "scale" && arg === "next") { const v = d?.views.find((x) => x.id === selected); return v ? { kind: "action", action: { kind: "scale", view: v.id, scale: nextRingScale(v.scale) } } : null; } // (a key's: no bubble of the ring, `in_2739`)
   if (kind === "scale" && arg && selected) return { kind: "action", action: { kind: "scale", view: selected, scale: Number(arg) } };
@@ -175,7 +136,7 @@ export function ringChoice(id: string, d: Drawing | null, selected: string | nul
   if (kind === "hidden" && d) return { kind: "action", action: { kind: "hidden", on: !(d.views.length > 0 && d.views.every((v) => v.hidden)) } };
   if (kind === "delete" && dim) return { kind: "action", action: { kind: "deleteDim", id: dim } };
   if (kind === "delete" && selected) return { kind: "action", action: { kind: "deleteView", view: selected } };
-  if (kind === "zoom" || kind === "close" || kind === "panel" || kind === "update" || kind === "new" || kind === "views") return { kind: "ui", what: kind };
+  if (kind === "zoom" || kind === "close" || kind === "panel" || kind === "update" || kind === "new" || kind === "views" || kind === "pages" || kind === "sheet") return { kind: "ui", what: kind };
   return null;
 }
 
