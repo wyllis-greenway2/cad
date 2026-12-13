@@ -91,7 +91,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
     /** Tell the page how tall the strip stands, so the status line and the X Y Z row keep above it. */
     publish(): void { document.documentElement.style.setProperty("--bar-h", `${(chip.parentElement ?? chip).offsetHeight}px`); },
     /** The tool that is on (its icon key and the words for the tooltip; `made` figures so far, `drawing` one half drawn), or an operation open that is applied with the check; or null. */
-    update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean } | null, confirm: { kind: string; label: string; text?: string } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true, sketchName: string | null = null): boolean {
+    update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean; /** the tool of rest (a sheet's Measure): shown, with nothing to put away */ rest?: boolean } | null, confirm: { kind: string; label: string; text?: string } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true, sketchName: string | null = null): boolean {
       const on = confirm ?? tool;
       leave.style.display = sketching ? "inline-block" : "none";
       sketchWords.style.display = sketching ? "inline" : "none";
@@ -105,9 +105,10 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
       if (!on) { madeSeen = 0; shown = ""; optionsShown = ""; icon.style.display = "none"; tick.style.display = x.style.display = "none"; options.style.display = "none"; words.style.display = "none"; toWindow(false); return false; }
       icon.style.display = "inline-flex";
       const done = !confirm && !!tool?.done; // (the interaction layer says: a figure is made and nothing is half drawn, so the tool can be put away with the check)
+      const rest = !confirm && !!tool?.rest; // (a sheet's Measure when nothing else is in hand: the icon says what a click does, there is no cross to press, `in_2741`)
       tick.style.display = confirm || done ? "inline-flex" : "none"; // (every operation has its check, on every device: a tap away from it still applies, like a right click, `in_664`)
       tick.dataset.mode = confirm ? "apply" : "done";
-      x.style.display = confirm || !done ? "inline-flex" : "none"; // (an operation: apply or cancel; a tool: the check once there is something done, else the cross)
+      x.style.display = !rest && (confirm || !done) ? "inline-flex" : "none"; // (an operation: apply or cancel; a tool: the check once there is something done, else the cross)
       if (!confirm && tool && (tool.made ?? 0) > madeSeen) flash();
       toWindow(!!confirm && (opts.length > TOO_BIG.options || opts.reduce((n, o) => n + o.label.length, 0) > TOO_BIG.letters));
       if (inWin) x.style.display = "none"; // (the corner's cross cancels)
@@ -137,6 +138,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
         chip.title = COARSE ? `${on.label}: stays on until the check` : `${on.label}: stays on until the check or a right click`;
         tick.title = COARSE ? "Done: put the tool away" : "Done: put the tool away (or right click)"; // (a finger has no right click, `in_2689`, `laptop-touch-bar-says-type-a-number-with-no-field`)
       } else {
+        if (rest) chip.title = `${on.label}: what a click does while no other tool is in hand`; else
         chip.title = COARSE ? `${on.label}: stays on until the cross` : `${on.label}: stays on until a right click or the cross`;
         x.title = tool?.drawing ? (COARSE ? "Cancel this figure" : "Cancel this figure (Esc)") : COARSE ? "Put this tool away: the sketch stays open" : "Put this tool away (or right click): the sketch stays open";
       }

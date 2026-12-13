@@ -8307,3 +8307,12 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **The ⋯ list or the ring open over a sheet:** the list's keys (arrows, Enter, Esc, Tab) were passed on to the model's keys, which use only some of them; the rest acted on the model behind the sheet (the view turned by a held Left or Right, Esc putting away the model's selection or sketch). `drawingKeys` now works the list itself (`listKeyPlan`, `interaction/sheetkeys.ts`, pure) and passes none on. The AI's choice: Left, Right, Tab and Enter with no row lit leave the ⋯ list open on a sheet (in the model they close it).
 - `dec_drawings` (the update of `in_2739`) says both. Test written, not run: one more in `app/test/sheetkeys.test.ts`. Still worth a page check when a testing session is asked for: every key press on a sheet goes through `drawingKeys`.
 
+
+## Handoff 2261
+
+`in_2741`, on the local branch `claude/exciting-ptolemy-work` (from `claude/exciting-ptolemy-rdfums`; **not pushed**, the owner asked that nothing be pushed while testing goes on there). **Nothing was run but `npm run typecheck` (clean) and `check_docs`; no test, page check or app page.**
+- **The sheet's tools work as the model's.** Measure is the tool of rest: always in hand when nothing else is, and the operation bar shows its icon (no cross: nothing to put away; `rest` in `ui/toolchip.ts`). Note is picked from the ring and then shows its icon with the cross, the pointer is a crosshair, and **a right click, Esc or the cross puts it away** (back to Measure), after which the next right click opens the ring (`drawingDropTool`, `drawingRingOpen`, `main.ts`). The ring's Measure and Note bubbles no longer toggle Measure off.
+- **View names:** the double click on a view's caption did nothing because a press on the sheet captures the pointer, so the double click's target was the sheet's root. `drawingstage.ts` now keeps what the press was on (`downEl`) and reads it in the double click (also mends a double click on a dimension or note).
+- **Text size and line weight are in points** (typed, `Text size (pt)`, `Line weight (pt)`); kept as the multiple they were, 9 pt = 1 for words, 1.417 pt = 1 for the visible line. **The default text is now 12.6 pt** (what Large was; `INK_TEXT_DEFAULT` = 1.4), so sheets with no ink set get larger words.
+- **Title block grid:** the AI's recommendation is in `dec_title_block_grid` (provisional): not built, waiting for the owner.
+- Seen, not run: the page of the sheet was never opened; the right-click and double-click changes want a page check.

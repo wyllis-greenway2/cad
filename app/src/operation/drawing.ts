@@ -274,5 +274,10 @@ export const viewName = (v: DrawingView): string => v.name?.trim() || dirLabel(v
 export const captionSize = (d: Pick<Drawing, "ink">): number => 3.5 * inkOf(d).text;
 export const captionDrop = (d: Pick<Drawing, "ink">): number => 2.5 + captionSize(d);
 
-/** The ink of a drawing: 1 and 1 unless set. */
-export const inkOf = (d: Pick<Drawing, "ink">): { text: number; line: number } => ({ text: d.ink?.text ?? 1, line: d.ink?.line ?? 1 });
+/** The ink of a drawing: 1.4 (12.6 pt) for the words and 1 for the lines unless set. */
+export const inkOf = (d: Pick<Drawing, "ink">): { text: number; line: number } => ({ text: d.ink?.text ?? INK_TEXT_DEFAULT, line: d.ink?.line ?? 1 });
+/** The text size is set in points (`in_2741`): the figures of a dimension are 3.2 mm at multiple 1, about 9 pt, so a point is 1/9 of the multiple; the default is what "Large" was (1.4, 12.6 pt). The line weight is in points too: the visible line is 0.5 mm (1.417 pt) at multiple 1. */
+export const INK_TEXT_DEFAULT = 1.4;
+export const POINTS = { text: 9, line: 0.5 / (25.4 / 72) } as const;
+export const textPoints = (d: Pick<Drawing, "ink">): number => Math.round(inkOf(d).text * POINTS.text * 10) / 10;
+export const linePoints = (d: Pick<Drawing, "ink">): number => Math.round(inkOf(d).line * POINTS.line * 100) / 100;

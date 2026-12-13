@@ -129,8 +129,10 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     openEditor(el.getBoundingClientRect(), el.getAttribute("data-raw") ?? "", el.getAttribute("data-hint") ?? "", (text) => { if (text !== null) h.field(id, text); });
   };
   let drag: { kind: "dim"; id: string; moved: boolean } | { kind: "pan"; x: number; y: number; box: NonNullable<typeof box> } | { kind: "view"; id: string; family: string[]; from: [number, number]; moved: boolean; slide?: [number, number]; by: number } | null = null;
+  let downEl: Element | null = null; // (what the last press was on: a press on the sheet captures the pointer, which makes the double click that follows land on the sheet's root, so its target says nothing, `in_2741`)
   root.addEventListener("pointerdown", (e) => {
     e.stopPropagation();
+    downEl = e.target instanceof Element ? e.target : null;
     h.press();
     if (e.button === 2) return;
     if (e.button > 1) return;
@@ -183,11 +185,12 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   });
   root.addEventListener("pointercancel", () => { if (drag?.kind === "view") for (const id of drag.family) svg?.querySelectorAll(`[data-view="${id}"], [data-dview="${id}"]`).forEach((x) => x.removeAttribute("transform")); drag = null; });
   root.addEventListener("dblclick", (e) => {
-    const cap = (e.target as Element).closest("[data-caption]"); // (the words under a view are typed over where they stand: only the name, the scale stays, `in_2735`)
-    if (cap) { e.stopPropagation(); const id = cap.getAttribute("data-caption")!, r = cap.getBoundingClientRect(); openEditor({ left: r.left - 8, top: r.top - 4, width: Math.max(150, r.width + 16), height: Math.max(24, r.height + 8) }, cap.getAttribute("data-name") ?? "", "Name", (text) => { if (text !== null) h.rename(id, text); }); return; }
-    const id = (e.target as Element).closest("[data-dim]")?.getAttribute("data-dim");
+    const under = downEl ?? (e.target as Element);
+    const cap = under.closest("[data-caption]"); // (the words under a view are typed over where they stand: only the name, the scale stays, `in_2735`)
+    if (cap) { e.stopPropagation(); const id = cap.getAttribute("data-caption")!, live = root.querySelector(`[data-caption="${CSS.escape(id)}"]`) ?? cap, r = live.getBoundingClientRect(); /* (the picture is made again at each press, so the node pressed may be gone) */ openEditor({ left: r.left - 8, top: r.top - 4, width: Math.max(150, r.width + 16), height: Math.max(24, r.height + 8) }, cap.getAttribute("data-name") ?? "", "Name", (text) => { if (text !== null) h.rename(id, text); }); return; }
+    const id = under.closest("[data-dim]")?.getAttribute("data-dim");
     if (id) { e.stopPropagation(); h.editMark(id); return; }
-    const view = (e.target as Element).closest("[data-view]")?.getAttribute("data-view");
+    const view = under.closest("[data-view]")?.getAttribute("data-view");
     if (view) { e.stopPropagation(); grabbed = rootOf(view).id; h.select(grabbed); } // (the set is taken: it is the one selected, and the next drag moves all of it)
   });
   root.addEventListener("contextmenu", (e) => {
@@ -211,13 +214,13 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     get isOpen(): boolean { return root.style.display !== "none"; },
     /**
      * Show the sheet. `picture`: the SVG's text; `size`: the sheet's width and height; `key`: what the sheet is (the picture is fitted to the window when it changes, and left where it was put when it does not);
-     * `family`: for a view, the views that stand by it and are dragged with it; `tool`: a tool is on (a press is for it).
+     * `family`: for a view, the views that stand by it and are dragged with it; `cursor`: the pointer's look while a tool is armed (crosshair), else "".
      */
-    show(picture: string | null, size: [number, number], key: string, family: (id: string) => { id: string; family: string[]; slide?: { axis: [number, number]; family: string[] } }, tool: boolean, message: string | null = null): void {
+    show(picture: string | null, size: [number, number], key: string, family: (id: string) => { id: string; family: string[]; slide?: { axis: [number, number]; family: string[] } }, cursor: string, message: string | null = null): void {
       rootOf = family;
-      toolOn = tool;
+      toolOn = true; // (Measure is always on; the sheet's other tool is told apart by the cursor, `in_2741`)
       root.style.display = "block";
-      root.style.cursor = "";
+      root.style.cursor = cursor;
       note.textContent = message ?? "";
       note.style.display = message ? "flex" : "none";
       if (key !== fitKey) editor?.finish(false); // (a box being typed in stays while the sheet is drawn again for something else; another sheet puts it away)
