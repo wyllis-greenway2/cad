@@ -10671,3 +10671,15 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > okay go ahead, let me know when both batches are done, also you should keep pushing in case we run out of credits, also when you are done I have one more feature request, I think under settings the user should still be able to choose a key binding family of solid works fusion etc whatever cad programs we have, and also the user should be able to save their own binding set as a family, we should have our own called default, if the key binding is in a custom unsaved format when they click to auto set the perameters to another family, then we should save their settings first as their family, we should do this visually, say save your current settings first? and let them name and save, or cancel, it should have default name already maybe Custom Settings 1 etc. Also we need to include a section in the beginning of the tutorial about how to use game mode. That section should be early after the world view manipulation lessons of drag, pan, zoom etc.
 
 (go-ahead for both batches, each finished piece pushed as it lands. Two further requests: in Settings a choice of key binding family (the CAD programs the app has, the app's own called Default, and families the user saves under a name; taking another family while the keys are changed and unsaved first asks "save your current settings first?" with a name already filled in, such as "Custom Settings 1", and Save or Cancel); and a section on game mode early in the tutorial, after the lessons on moving the view)
+
+## in_2708 — 2026-12-13 — directive
+
+> Okay so this is a cad app, and I think it needs a drawing system. most cad modelers have drawing systems, can you help me design and build one?
+
+(asks for a drawing system, the 2D sheets of views real CAD makes from a model; to be designed first and then built. A second session works on the main branch, so this work is on `claude/exciting-ptolemy-rdfums-2` to be merged after)
+
+## in_2709 — 2026-12-13 — approval
+
+> Engineering drawing sheets (Recommended); Sheet + base/projected views (Recommended); Live, associative (Recommended); Write the design entry first, stop for approval (Recommended)
+
+(the owner's choices among the AI's options after `in_2708`: a drawing means engineering drawing sheets, with a title block and views made from the model; the first slice is the sheet with base and projected views; views stay live, following the model; the AI writes the design entry first and waits for approval before building)

@@ -1,0 +1,58 @@
+---
+id: dec_drawings
+kind: decision
+status: provisional
+origin: ai-unreviewed
+human_input: in_2708, in_2709
+date: 2026-12-13
+depends_on:
+  - dec_scope_real_cad: 2D drawings are one of the things real CAD expects; this is the first of them
+  - dec_kernel_hybrid: views are made by the kernel (OpenCASCADE hidden-line removal), so they are only as good as it is
+  - dec_export_flat: the 2D output of a drawing reuses the SVG and DXF writers (`compiler/flatfile.ts`)
+  - dec_modifications_are_steps: a drawing's making and changing are steps of the history like everything else
+alternative_to:
+---
+# Drawings: sheets of views made live from the model
+
+`in_2708` asked for a drawing system; `in_2709` chose: **engineering drawing sheets**, **first slice = a sheet with base and projected views**, views **live** (they follow the model), and a design entry first. **Nothing is built.** This entry is the AI's design, for the owner to correct and approve; until then it stays `provisional` and `app/` is not touched (rule 9).
+
+## What a drawing is
+
+A **drawing** is a thing of its own in the project, like a sketch (`dec_normal_cad_sketches`): it has a name ("Drawing 1"), a **sheet** (size and orientation: ISO A4 to A0, ANSI A to E, landscape or portrait; a border and a **title block** with the usual boxes: title, drawn by, date, scale, sheet, units, material, revision), and **views** placed on the sheet. A project can hold many drawings. It is opened from a "Drawings" list next to the Sketches list, and drawn in a 2D page of its own (the model's 3D view stays; the drawing is not a mode of it).
+
+A **view** is made of one or more bodies seen from a direction at a scale. Kinds, by stage:
+
+1. **Base view** (stage 1): bodies, a direction (Front, Back, Top, Bottom, Left, Right, Isometric, or the camera's present view), a scale (1:1, 1:2, 2:1 ... or typed), a look (visible edges only; visible and hidden dashed; shaded is not in the first slice).
+2. **Projected views** (stage 1): dragged out from a base view to its side or above it; they keep the **first-angle or third-angle** alignment (a sheet setting: third-angle for ANSI, first-angle for ISO) and move with their parent along the alignment.
+3. **Section, detail and auxiliary views** (stage 3, later): a section cut along a line drawn on a view (reusing the cut of `dec_cross_section`, with hatching), a magnified detail circle, an auxiliary view perpendicular to a chosen edge.
+4. **Dimensions, notes, centre marks, balloons** (stage 2, later): see the open questions on how a dimension is tied.
+5. **Output** (stage 4): the 1:1 PDF `dec_exchange_gaps` was waiting for, SVG and DXF of a sheet, print scaling.
+
+## How it is made (the AI's reading)
+
+- **Engine:** the kernel's hidden-line removal. The custom OpenCASCADE build already binds `HLRBRep_Algo`, `HLRBRep_HLRToShape` and `HLRAlgo_Projector` (`tools/kernel-build/custom_build_single.yml`), so no new build is needed. For one body and a direction it returns **visible and hidden, sharp and smooth, outline edges**, as curves (lines, circles, arcs, splines) in the view's own 2D frame, not a mesh. A new kernel function (`compiler/kernel/occt/projection.mjs`) is the only code that touches OpenCASCADE (`inv_kernel_boundary`); it takes a body, a direction and an up vector and gives plain 2D pieces.
+- **Layering:** a view's pieces are plain data (`Piece` as in `flatfile.ts`, with a `layer` of *visible*, *hidden*, *centre*); the drawing's data and the sheet's maths are pure (`inv_math_pure`); the page only draws them (`inv_no_logic_in_ui`).
+- **Live:** a drawing stores **the view's recipe**, not its lines: which bodies (by their lasting names, `dec_stable_reference_mechanism`), the direction, the scale, the position on the sheet, the look. The lines are made again when the model changes, in the worker the kernel already runs in, and kept by their stamp (as `dec_sharp_edges_once` keeps answers), so an unchanged view is not recomputed. A view whose body is gone is kept and marked broken, not deleted.
+- **In the history:** adding a drawing, a view, moving or rescaling one are steps (commands) so undo, the step list and Save and Open work with no new mechanism. Where the drawings are stored in the project file (the scene's base, or a list beside `commands`) is open below.
+- **Units and scale:** the sheet is in millimetres (inches for ANSI sheets, as a setting); a view's scale is a ratio and the line widths and dash lengths of the sheet are in sheet millimetres, so they do not scale with the view.
+- **Standard:** line types and widths follow ISO 128 (continuous thick for visible, dashed thin for hidden, chain thin for centre lines), and the title block follows ISO 7200 for the boxes it has. Sources to be read and logged in `docs/sources/README.md` before they are built from; the standards are copyrighted, so only the rules, not the text, are used.
+
+## Stages
+
+1. **Sheet and views:** the Drawing object, sheet sizes and title block, base and projected views, hidden-line removal, scale, live update, drawn in a 2D page, saved with the project. Usable on its own as a picture of the part.
+2. **Dimensions and marks:** driven (measured) dimensions, centre marks and lines, notes, a bill of materials later with assemblies.
+3. **Section, detail, auxiliary views, hatching.**
+4. **Output:** PDF 1:1, SVG, DXF, print.
+
+## Open questions, for the owner
+
+- **Where the drawings live in the project file.** In the scene (so undo, replay and Save already carry them) or beside the commands (so a drawing can be changed without touching the model's history)? The AI leans to the scene, as steps.
+- **How a dimension is tied (stage 2).** To the model's edges and faces by their lasting names (associative, the CAD norm, and it follows `dec_stable_reference_mechanism`), or to the view's lines only? The AI leans to the model's names.
+- **Several drawings and one title block template.** One template for the project, or a template library (company blocks)? The AI leans to one editable template to start.
+- **Sheet standard defaults.** ISO (A sizes, first angle) or ANSI (letter and tabloid, third angle) as the default, by the units the person chose? The AI leans to following the app's unit setting.
+- **Assemblies.** The app's bodies are one scene; whether an exploded view or a parts list is wanted waits for the assembly decisions.
+- **Dependencies.** None expected: PDF writing (stage 4) may need one (a PDF writer), which gets its licence recorded first (rule 10) and is decided then.
+
+## Rationale
+
+A drawing is how a part leaves the screen for the shop, the customer and the standards body, and real CAD without it is a toy (`dec_scope_real_cad`). Making the views from the kernel's hidden-line removal gives true curves, so dimensions and exports are exact, and the build already has it. Storing the recipe rather than the lines is what makes a view live, and fits the history: the model stays the one truth (`prin_graph_is_truth`). Stage 1 is deliberately only the picture, so the shape of the sheet, the view and the page is settled by use before dimensions, which are the hard part, are built on it.
