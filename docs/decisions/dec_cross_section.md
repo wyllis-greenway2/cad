@@ -3,7 +3,7 @@ id: dec_cross_section
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_683, in_682, in_681, in_680, in_392, in_394, in_395, in_396, in_397, in_398, in_416, in_1351, in_1374, in_1375, in_1376, in_1377, in_1378, in_1385, in_1387, in_2179, in_2250
+human_input: in_683, in_682, in_681, in_680, in_392, in_394, in_395, in_396, in_397, in_398, in_416, in_1351, in_1374, in_1375, in_1376, in_1377, in_1378, in_1385, in_1387, in_2179, in_2250, in_2704
 date: 2026-11-15
 depends_on:
 alternative_to:
@@ -27,6 +27,8 @@ alternative_to:
 **What an open operation puts into the cut-away space is shown (`in_2250`).** While an operation is open (or a repeat is being set up) the bodies in the space a sheet cuts away are drawn as thin pale edges (`cutWire` of the frame, `setCutWire` and `applyClip` of `ui/view.ts`, the edges of the mesh over a 25 degree crease), and the cut takes it all when the operation is applied. I read "preview" as the whole result body, not only what the operation adds: the cut-away half of an unchanged body shows as edges too (finding the difference is not done). Not looked at beyond one picture of a revolve.
 
 **A revolve about a line a hair off the wall's axis (`in_2250`).** The axis the orb was snapped to (the middle of a face, which is the mean of the mesh's corners) can be a few ten millionths of a mm off the axis of the round wall it was meant for, and the groove's outer surface then lay beside the wall and left a skin of it (model_59: a hollow wall face of radius 16.4353 between the groove's ends, 2e-7 thick on one side). In the kernel the revolve now brings its axis point onto the axis of a round wall of the body it cuts, parallel to it and within a ten thousandth of a mm (`axisOnWall` in `interpreter.mjs`). The corners of the figure are rounded to a millionth when saved, about 1e-8 off the wall: under the kernel's own tolerance, not a skin. The snap of the orb itself still uses the mesh's middle.
+
+**The cross section plane is the reference plane (`in_2704`).** Asked about reference planes as a new feature, the owner answered: "F10 yes we already have this too, they are called cross section planes, we just need to make it so there cutting is turned on and off and you can sketch on them after clicking to select them (by clicking their border edge)," What is to be built from that is recorded in `dec_sheet_planes` ("The cross section plane is the reference plane"). Not built.
 
 ## Rationale
 

@@ -3,7 +3,7 @@ id: dec_settings_page
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_677, in_661
+human_input: in_677, in_661, in_2704
 date: 2026-11-16
 depends_on:
   - dec_menu_picking: the ⋯ list is where the page is opened from, and its rows are the short ones that decision set
@@ -20,6 +20,8 @@ alternative_to:
 - *The number system* (`shared/units.ts`): the model is always millimetres; only what is shown and typed for a **length** changes: the number bubbles of operations, tools and repeats (`inUnits` in `entry.ts`: a live value is converted, what was typed already is in the system in use), a typed length (`typedLength` at each place a typed length is read: operations, tools, repeats' distances, the revolve's advance, the loft's distances, the orb, mirror and section places), the dimension bubbles of constraints and measures, the History's steps; an arrow key steps a tenth of a millimetre or a hundredth of an inch. Angles, counts and scale factors are never converted. Inches show four places, millimetres two.
 
 **Gaps closed (`in_677`):** *areas* (the tape measure's area, `mm²`) show in square inches with `in²`; the **Clearance** row and its steps follow the system (a few small values: 0.005, 0.01, 0.015, 0.02, 0.04 in); the **Export** dialog's units start from the number system (what was chosen last time for the units is no longer kept: it is a choice for that file); an **STL import** starts from the number system too (the other imports start from "as the file says"). **Not converted, on purpose (`in_676`):** the gear tool's numbers, which follow external standards: `q_gear_units`. The grid has no labels.
+
+**Shortcuts move under Settings (`in_2704`; not built).** The owner: "Also lets move shortcuts under settings." Today the list of keys is the Keyboard part of this page, and the ⋯ list has a row of its own, Shortcuts, that opens the page there (`in_2691` question 26). The AI's reading: the Shortcuts row leaves the ⋯ list and the keys are reached through Settings only. To be confirmed when built, since the row was added at the owner's word in `in_2691`. The same message approved a Decimals row for this page (`dec_feature_tolerances_decimals`).
 
 ## Rationale
 

@@ -11,7 +11,7 @@ alternative_to:
 ---
 # Driven (reference) dimensions
 
-**The AI's proposal from the walkthrough of `in_2689`; not approved, nothing built.** A sketch dimension can be marked driven: shown in brackets, following the sketch, not enforced by the solver; offered in place of a refusal when a new dimension would over-constrain.
+**The AI's proposal from the walkthrough of `in_2689`; not approved, nothing built. It was put to the owner together with the projection of body edges as item F9; the owner's answers (`in_2703`, `in_2704`) speak only of the projection (`dec_feature_project_edges`), so this is not answered and stays provisional.** A sketch dimension can be marked driven: shown in brackets, following the sketch, not enforced by the solver; offered in place of a refusal when a new dimension would over-constrain.
 
 What users of other programs expect, what `app/` has today, the pieces with their sizes, what it touches and the questions for the owner are in section 8 of `docs/reviews/migrant_walkthrough_2026-12-12_features.md`.
 

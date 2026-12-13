@@ -3,7 +3,7 @@ id: dec_scale_axes
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_387, in_388
+human_input: in_387, in_388, in_2703
 date: 2026-11-15
 depends_on:
 alternative_to:
@@ -26,3 +26,6 @@ Uniform ("all together") scale with the new arrow layout can be built at once un
 ## Rationale
 
 Recorded because production code for it needs an accepted entry (`CLAUDE.md` rule 9) and the choice changes how scale is built.
+
+## Proposed by the AI, not answered: a fixed point for Scale, and a size in place of a factor (`in_2689`, `in_2703`)
+From the walkthrough of `in_2689` (section 12 of `docs/reviews/migrant_walkthrough_2026-12-12_features.md`, part of item F6): a choice of the point a scale is made about (the middle as now, the bottom middle, or a picked point) and a field that takes a length ("make it 80 mm long") and turns it into the factor. The owner asked what was meant (`in_2703`: "F6 what do you mean? scale to a point? like you could click a destination point to scale to?") and the next message (`in_2704`) did not come back to it. **Not approved, not built; provisional, the AI's own, to be put again.**

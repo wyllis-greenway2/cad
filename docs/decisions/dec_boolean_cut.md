@@ -3,7 +3,7 @@ id: dec_boolean_cut
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_294
+human_input: in_294, in_2703, in_2704
 date: 2026-11-14
 depends_on:
   - dec_independent_bodies: the bodies that are combined are the independent bodies, named by the steps that made them
@@ -30,3 +30,12 @@ Selected together, regions that share a side (the two halves a line across a rin
 The human: "can we just seperate out into three types, boolean, add, subtract, and intersect?". Under Shape the Combine item is now a **Boolean** group: **Add**, **Subtract** and **Intersect** each make one plain combine step on the selected bodies (the first body chosen is the one that stays; the others are used up, `keep` off), and **Parts** is the parts picker above, kept for the cases the three cannot say (the two outer parts, parts kept apart). This reverses `in_298`'s merge of the menu into one item for the plain cases: the human asked for it. The names of the three and the group, the icons, and keeping Parts are my choices, for review.
 
 A part a parts combine made (`x_s_198.1`) has no step of its own, so Delete did nothing: the step now records the numbers of the parts deleted (`skip`) and the kernel leaves them out of the result.
+
+## Approved in principle: the Boolean tools ask what to keep, by plus and minus on the bodies (`in_2703`, `in_2704`; not built)
+The walkthrough of `in_2689` found that Subtract uses up its cutter with no way on Subtract to keep it, and the AI proposed a "Keep the cutting bodies" switch, and separately a notice when bodies overlap (items F6, sections 14 and 15 of `docs/reviews/migrant_walkthrough_2026-12-12_features.md`). The owner answered with the plus and minus that Parts already has. `in_2703`: "Dont we already have subtract that keeps its cutter? the intersect options just let the user click plus or minus bubbles to say what they want to keep. I think a notice on overlap would be annoying, how would you make it not annoying?" `in_2704`: "F6, when boolean operations happen we can just ask the user what they want to keep with plus or minus symbols in the bodies. That basically solves everything right?"
+
+**Approved in principle:** when a Boolean operation is made, the user is asked what to keep by plus and minus symbols on the bodies, and no separate "keep the cutter" switch is added. This changes "the first body chosen is the one that stays; the others are used up" above, for the tools it is applied to.
+
+**Not settled (to be put to the owner before it is built):** which of Add, Subtract and Intersect ask (Parts already does); what each symbol starts as (so that the plain case is still one confirm); whether the symbols stand on whole bodies or on the parts the bodies make together, as in Parts; what then tells the three tools from Parts.
+
+**The overlap notice is dismissed:** the owner found it annoying, and its entry (`dec_feature_overlap_notice`, a provisional proposal of the AI) is deleted. No check or notice of overlapping bodies is built.

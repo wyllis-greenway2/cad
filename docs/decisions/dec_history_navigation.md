@@ -3,7 +3,7 @@ id: dec_history_navigation
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2006, in_2005, in_1992, in_1989, in_612, in_613, in_621, in_2022, in_2023
+human_input: in_2006, in_2005, in_1992, in_1989, in_612, in_613, in_621, in_2022, in_2023, in_2704
 date: 2026-11-16
 depends_on:
   - prin_history_additive: the history is a list of commands with a cursor; moving to an earlier point only moves the cursor, nothing is removed
@@ -34,6 +34,13 @@ depends_on:
 
 **Undo takes the step off the list (`in_2023`; built):** Ctrl+Z at the end of the history takes the last command off the list, so the History shows it gone, not faded; Ctrl+Y puts it back; anything else that is done forgets what was undone, as everywhere. This changes rule 1 above: the faded rows after the cursor are only the steps after a step gone to from the list (its row, the bar), never what undo took off. At an earlier step gone to, Ctrl+Z and Ctrl+Y move the cursor as before. What was undone is not saved with the file.
 
+## Suppress and reorder (`in_2704`; approved, not built)
+The owner approved two things this entry did not have and partly argued against (`in_2704`): "F3 okay we can do reposition rows, and supression, why dont we add a suppression icon, and reposition is done with dragging instead of an icon, probably specifically a right click and drag?" They are recorded in `dec_feature_history_rows`:
+- **A step can be suppressed** (switched off and on again without being deleted) by an icon on its row, beside the pencil and the cross.
+- **A step can be moved** to another place in the list by dragging its row (which button drags is not settled).
+
+What this changes here: rule 2's "It is **not** a rollback bar that shows the model with later steps suppressed" still holds for going to a step, which stays the cursor; but a single step can now be left out of the model while the steps after it are kept with their numbers. Later steps that cannot be made without it stay in the list, red, with why, and come back by themselves, by the rule above for a change that later steps cannot follow. A moved step is the first change to the order of the list other than an insert.
+
 ## Rationale
 
-The history is a list of commands with a cursor, and the scene at each point is kept, so moving to a step costs nothing and loses nothing; that is the kind of "move to different spots" that is safe to give now. A rollback that shows the model with later steps suppressed while keeping their numbers would need the later steps to be left out of the drawing, the picking and the sketches they used up, in every part of the program that reads the list of steps; the cursor gives the same look at an earlier state without that. Changing a step's numbers is what `setStepParams` already does (a push of a face makes it), so the pencil only gives it a place; keeping it to the last step avoids dropping steps by a change of a number.
+The history is a list of commands with a cursor, and the scene at each point is kept, so moving to a step costs nothing and loses nothing; that is the kind of "move to different spots" that is safe to give now. A rollback that shows the model with later steps suppressed while keeping their numbers would need the later steps to be left out of the drawing, the picking and the sketches they used up, in every part of the program that reads the list of steps; the cursor gives the same look at an earlier state without that. **Suppress (`in_2704`):** the owner has since approved suppressing a single step, knowing it is large. The cost named above is real and is now to be paid for that one case: every part of the program that reads the list of steps has to leave a suppressed step out. It does not reopen the choice of the cursor for going to a step. Changing a step's numbers is what `setStepParams` already does (a push of a face makes it), so the pencil only gives it a place; keeping it to the last step avoids dropping steps by a change of a number.

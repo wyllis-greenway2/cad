@@ -3,7 +3,7 @@ id: dec_parts_fastener_pilot
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_710, in_714, in_715, in_744, in_745, in_746, in_747, in_748, in_749, in_750, in_751, in_758, in_765, in_766, in_780, in_812, in_813
+human_input: in_710, in_714, in_715, in_744, in_745, in_746, in_747, in_748, in_749, in_750, in_751, in_758, in_765, in_766, in_780, in_812, in_813, in_2704
 date: 2026-11-17
 depends_on:
   - dec_parts_library: the pilot is the first generated family of that library
@@ -51,6 +51,8 @@ Where each table stands against the two-source rule (point 5):
 **The ISO 10642 editions (`in_749`, read 2026-11-17 from the iTeh samples, `cdn.standards.iteh.ai`):** the **2004** edition's Table 1 was read in full (clean text) and gives for M3 / M4 / M5 / M6 / M8: theoretical head diameter 6.72 / 8.96 / 11.20 / 13.44 / 17.92, actual head diameter smallest 5.54 / 7.53 / 9.43 / 11.34 / 15.24, body 3 / 4 / 5 / 6 / 8, head height largest 1.86 / 2.48 / 3.1 / 3.72 / 4.96, socket 2 / 2.5 / 3 / 4 / 5 across flats, socket depth smallest 1.1 / 1.5 / 1.9 / 2.2 / 3: **the same as the 1997 edition and the Westfield sheet**, so three sources agree. The **2019** edition (third) and the **2026** edition (fourth, which replaces it) have free previews that **leave out Table 1**, so their numbers were not read. Their lists of changes were read: 2019 adds stainless screws, M2 and M2.5, a head height minimum as a reference, the depth of the socket as a *maximum* in place of the wall thickness, gauge dimensions, and drops the shortest lengths of M4 to M20; 2026 only corrects footnotes, a figure and a load table. **Neither list names a change to the head diameter or height of M3 to M8**, and the 2012 amendment to the 2004 edition changed only M20. That is evidence, not proof: the figures used are the 2004 table's, which the later editions do not say they changed. The screw's socket is cut to the smallest depth; the 2019 maximum depth is not known. The Boellhoff catalogue sheets (current, the 403 from the server) were not read.
 
 **Left to decide:** nothing about the editions unless the human obtains the 2019 or 2026 Table 1.
+
+**The table's numbers become defaults the user can type over (`in_2704`; not built).** The owner: "F5 lets yes lets extend the fastener tool, to have defaults set by fastener type, but you could type in your own values for pilot hole, over sized holes, thread holes or whatever perimeters you think we need." The fastener types, sizes and hole numbers of this entry stay as they are and are what the tool fills in; a value the user types stands in place of one. The data rule of this entry (a cited source for every table value) is for the table, not for what a user types. Recorded in `dec_feature_fastener_tool`.
 
 ## Rationale
 

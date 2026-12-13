@@ -3,7 +3,7 @@ id: dec_first_setup_presets
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2693, in_2694, in_2702
+human_input: in_2693, in_2694, in_2702, in_2704
 date: 2026-12-12
 depends_on:
   - dec_auto_constraint_toggles: a preset turns some of those toggles on; a change to what toggles there are changes what a preset can hold
@@ -29,7 +29,7 @@ alternative_to:
 
 **Not built (2026-12-13):**
 - **What the settings that exist cannot express** (the table's `notSet` says each on the page): Shift with the middle button rotating (Fusion 360) or zooming (SolidWorks), here it pans; Ctrl with a right drag panning (Onshape). Onshape's right drag rotating and middle drag panning are what the app does already.
-- **D for Dimension** needs no preset: D is the app's own Dimension key (`in_2702`, `dec_game_mode_hold_space`), and stays Fly right in game mode. A preset may now give a key the flying has (S for the ring menu, below); Space is still never given.
+- **D for Dimension** needs no preset: D is the app's own Dimension key (`in_2702`, `dec_game_mode_hold_space`), and stays Fly right in game mode. A preset may now give a key the flying has; Space is still never given. (S for the ring menu, below, was such a key and the owner has turned it down, `in_2704`: see the end of the list.)
 - **A person who already used the app** (the guide's question answered before this was built) is not asked; the Settings section is there for them. With the guide off (`?learn=off`, a page driven by a script) the question is not asked either.
 - The Settings hint of the middle button said rotating is "as in SolidWorks and Fusion"; Autodesk's help has Fusion's middle drag panning, so the hint now says "as in SolidWorks" (2026-12-13).
 - No test covers the table, `presetKeys`, the card or the Settings section; none was written (tests are written when asked for).
@@ -47,6 +47,7 @@ alternative_to:
 - **The detailed display is on in all three.** No source was looked up for it; it is the AI's choice, as before.
 - **What a preset still cannot honour** is said on the page (`notSet`): keys whose command has no keyboard action here (Trim, Offset, Arc, Measure, Hole, Project, Construction, Sketch, Revolve, Section view, zoom by a key), keys that are numbers (Ctrl+1 to Ctrl+8, Shift+1 to Shift+7; numbers are typed), Space (game mode), and letters the app keeps for something else (X, Z, O; M under Onshape).
 - **For the owner, least sure:** the wheel of Fusion 360 (probably forward zooms out); which kinds Fusion 360 makes by itself; S for the ring menu (a match, not the same thing); whether the SolidWorks preset should keep D as Dimension.
+- **S for the ring menu is turned down (`in_2704`).** The owner: "We can't really use S for menu because it is one of the WASD keys." The three presets are not to give S to the ring menu. **Not yet changed in the code:** the table still sets it and the lines above say what the table holds; the change belongs to a later task. Whether the menu gets another key in the presets was not said. In the same message the owner asked how far a preset should bind the keyboard as its program does, what Ctrl+1 to Ctrl+7 or Shift+1 to Shift+7 should do and whether the wheel should zoom: questions to the AI, not decided here.
 - The tests were not touched and none was run.
 
 ## Rationale

@@ -3,7 +3,7 @@ id: dec_game_mode_hold_space
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2691, in_2696, in_2697, in_2698, in_2702
+human_input: in_2691, in_2696, in_2697, in_2698, in_2702, in_2704
 date: 2026-12-12
 depends_on:
   - dec_flying_camera_and_touch_aids: the game mode itself (walking by keys, the pointer held at the middle turning the view) is that entry's; this one changes only how it is begun and ended and which keys do what
@@ -51,6 +51,8 @@ alternative_to:
 - `docs/hardware-checklist.md` items 8 and 12 still describe the old keys (Space or W A S D beginning it; W A S D refused as bindings).
 - The tests of the old form (`app/test/fly.test.ts`, `gamemenu.test.ts`, one line of `preferences.test.ts`) are out of date and were not touched; no test of the new form was written. Point 8 puts more out of date (`in_2702` point 7 asks for the tests to be brought up to date): `tools.test.ts` ("no letter starts anything": D now begins Dimension) and any test that a flying key set on another action is taken from the flying.
 - Whether a letter typed while flying with a number already typed goes to the number or flies: as before, it flies (the letters go to the number only outside game mode).
+
+**S is not the ring menu's key (`in_2704`, 2026-12-13).** The presets gave S to the ring menu for people coming from SolidWorks, Fusion 360 and Onshape (`dec_first_setup_presets`). The owner turned it down: "We can't really use S for menu because it is one of the WASD keys." So a W A S D letter is not given to the menu, by a preset or by default. D as Dimension outside game mode (point 8) stands; the owner said so again in the same message ("Yes it sounds like we should bind D to dimension"). **Not yet changed in the code:** the preset table (`app/src/interaction/presets.ts`) still sets S; that belongs to a later task. The wider questions the owner put in the same message (how far a preset binds the keyboard as its program does, what the digits with Ctrl or Shift do, which of the app's own keys may change) are questions to the AI and are not decided here.
 
 ## Rationale
 

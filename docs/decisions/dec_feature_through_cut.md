@@ -1,20 +1,30 @@
 ---
 id: dec_feature_through_cut
 kind: decision
-status: provisional
-origin: ai-unreviewed
-human_input: in_2689
+status: accepted
+origin: ai-proposed-human-approved
+human_input: in_2689, in_2703, in_2704
 date: 2026-12-13
 depends_on:
-  - dec_cut_tools: the through end is a third state of the cut that entry gave a depth and a both-ways toggle, shown by the same ghost tool; a change to how a cut's tool is made or shown changes this
+  - dec_cut_tools: the cut that stays through is that entry's sketch-driven cut with its depth, its both-ways toggle and its ghost tool; a change to how a cut's tool is made or shown changes this
 alternative_to:
 ---
-# A cut that goes right through, and stays through
+# A cut that breaks through stays through
 
-**The AI's proposal from the walkthrough of `in_2689`; not approved, nothing built.** A sketch-driven cut gets a "Through" end beside "both ways", so a through hole stays through when the body is made thicker; and, cheaper and first, a note on a cut step that used to break through and no longer does, or that now removes nothing. *To next* and *To a chosen face* are left out.
+**Where it came from.** The walkthrough of `in_2689` found through holes turned into blind pockets when the body was made thicker, with nothing said. The AI proposed a "Through" end as an option on the cut (section 1 of `docs/reviews/migrant_walkthrough_2026-12-12_features.md`). The owner changed it to a rule and approved it.
 
-What users of other programs expect, what `app/` has today, the pieces with their sizes, what it touches and the questions for the owner are in section 1 of `docs/reviews/migrant_walkthrough_2026-12-12_features.md`.
+**The owner's words.** `in_2703`: "I would expect that once a breakthrough happens then that cut through geometry would be considered infinite at that point, basically as if that negative geometry is snapped to the surface of the part at that spot or goes on forever so long as it doesn't interact with another portion of the body it didn't cut in that forever direction. I would expect this to just always be the default behavior and not be an option." `in_2704`: "F1 Yes I was thinking mainly that a cut through stays persistent, if you want a literal cut through everything in the path then you could always just use another negative extrusion for that and its cut break throughs would also be persistent if we had the cut through persistence already figured out." and "F1 okay we can do cut through."
+
+**Decided.**
+- **A cut that breaks through the body stays through.** Once a cut comes out of the far side of the portion of the body it is cutting, it keeps coming out there when the body is later made thicker or otherwise changed. It is as if the cut ended on the surface it broke through.
+- **It is always so.** It is not an option, and there is no "Through" button or switch.
+- **It does not go on into another portion of the body further along.** A cut that broke through one wall does not, by staying through, start cutting a second wall beyond it that it did not cut before.
+- **Cutting everything in the way is a second cut.** The user makes another cut for that, and that cut's break-throughs stay through by the same rule.
+
+**Not settled (the owner's words do not say; to be asked or shown when it is built):** what a cut does that broke through and, after an edit, would no longer reach the body at all; whether a History row says that a cut is being kept through; the same rule for "both ways"; *To next* and *To a chosen face* of the AI's proposal were not asked for and are not part of this.
+
+**Not built (2026-12-13).**
 
 ## Rationale
 
-Two testers' through holes became blind pockets after an ordinary edit with nothing said; the kernel already has the arithmetic for a face pushed through. Recorded as provisional because production code needs an accepted entry behind it (`CLAUDE.md` rules 3 and 9); it waits for the owner's answers to the questions of that section.
+A person who cuts a hole through a plate means a through hole; a stored depth that silently leaves a blind pocket after an ordinary edit goes against what was meant. Making it the rule and not a choice keeps the cut's controls as they are (the owner: no clutter, and the user who wants more makes another cut). Stopping at the wall that was broken keeps the cut from damaging parts of the body the user never aimed at.

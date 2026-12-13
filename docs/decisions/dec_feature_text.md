@@ -1,20 +1,26 @@
 ---
 id: dec_feature_text
 kind: decision
-status: provisional
-origin: ai-unreviewed
-human_input: in_2689
+status: accepted
+origin: ai-proposed-human-approved
+human_input: in_2689, in_2703, in_2704
 date: 2026-12-13
 depends_on:
   - dec_spline_and_cams: letter outlines are curves and would be drawn as that entry's sketch splines
 alternative_to:
 ---
-# Text in a sketch
+# Text that cuts into a body or adds to it
 
-**The AI's proposal from the walkthrough of `in_2689`; not approved, nothing built.** A text tool that puts the outlines of typed letters into the open sketch as ordinary lines and splines, from one bundled font with an open licence recorded in `docs/licenses.md` first (rule 10). Geometry only in the first version.
+**Proposed by the AI from the walkthrough of `in_2689` (section 11b of `docs/reviews/migrant_walkthrough_2026-12-12_features.md`); approved by the owner. `in_2703`: "F14 Sure we can add text cutting into bodies or adding to bodies if you think we should." `in_2704`: "F14 okay."**
 
-What users of other programs expect, what `app/` has today, the pieces with their sizes, what it touches and the questions for the owner are in section 11b of `docs/reviews/migrant_walkthrough_2026-12-12_features.md`.
+**Decided.** A text tool: typed letters become outlines in a sketch, which cut into a body (engraved) or add to it (raised) as any other sketch figure does.
+
+**As the AI proposed it, not approved in detail:** the outlines are ordinary sketch lines and splines, from one bundled font. The font and anything used to read it are dependencies: their licences are recorded in `docs/licenses.md` first, no GPL or AGPL (`CLAUDE.md` rule 10). Geometry only in the first version: the letters are not editable as text afterwards.
+
+**Not settled:** which font; whether the text stays editable (the words and the size changed later); text along a curve.
+
+**Not built (2026-12-13).**
 
 ## Rationale
 
-The printing hobbyist looked for it; SVG import of text converted to paths is the workaround today. It is large and no tester was stopped by lacking it. Recorded as provisional because production code needs an accepted entry behind it (`CLAUDE.md` rules 3 and 9); it waits for the owner's answers to the questions of that section.
+The printing hobbyist looked for it; SVG import of text converted to paths is the workaround today. Letters as ordinary sketch figures need no new kind of body and no new operation.

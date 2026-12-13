@@ -3,7 +3,7 @@ id: dec_sheet_planes
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_459, in_460, in_466, in_1345
+human_input: in_459, in_460, in_466, in_1345, in_2704
 date: 2026-11-15
 depends_on:
   - dec_cross_section: a sheet is the cross section plane made generic; its saved part, its handles and its cut face are that entry's
@@ -38,3 +38,14 @@ The helpful bar stood under the click that selected what it belongs to. It now s
 
 **Only while it opens (`in_1345`):** the box round the pointer made the bar slide away from a pointer that came to it, so it could not be clicked. Now the box counts only the moment the bar opens or what it belongs to changes (`fresh` in `ui/suggest.ts`): it never opens under the click. Once open it keeps its place (the bubbles' memory holds it while the way is clear), so it can be hovered and clicked. It still slides out of the way of the ring and the bubbles. Not seen in the browser.
 
+## The cross section plane is the reference plane (`in_2704`; not built)
+The AI had proposed reference planes as something new (`dec_feature_reference_geometry`, item F10 of the features put to the owner). The owner (`in_2704`): "F10 yes we already have this too, they are called cross section planes, we just need to make it so there cutting is turned on and off and you can sketch on them after clicking to select them (by clicking their border edge),"
+
+**Decided.**
+- **The cross section plane is the app's reference plane.** No second kind of plane is added for sketching or for reference.
+- **Its cutting can be switched on and off.**
+- **It can be sketched on after it is selected, and it is selected by clicking its border edge.**
+
+**Against what is recorded above (read from this entry, not from the code or a page):** a sheet already has a cut type that includes "does not cut", and is a face to sketch on. What the owner's words add or correct is to be found by reading the code when this is built: a plain on and off for the cutting (today the one icon goes through three cut types), the border as the place a click selects the plane, and sketching begun from the selected plane. The name on the screen stays as it is; whether "cross section plane" is still the right word for a plane that is not cutting was not asked.
+
+**Left open:** the plane a sketch on a curve gets (`q_sketch_planes`); planes placed by references, an axis and a point (`dec_feature_reference_geometry`, provisional).
