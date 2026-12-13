@@ -21,12 +21,13 @@ export function createDialog(host: HTMLElement, side: "left" | "right" = "left")
   const onKey = (e: KeyboardEvent): void => {
     if (!finish) return;
     e.stopPropagation();
+    if (e.type !== "keydown") return; // (a key answers when it goes down, and a held one once: the Enter that chose the row of the "..." list is still on its way up when the question it opened is listening, and must not answer it, `in_2689`)
     if (e.key === "Escape") { e.preventDefault(); close(null); }
-    else if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); close({ ...current }); }
-    else if (e.key === "Tab" && e.type === "keydown") { // (Tab stays in the question, round from its last control to its first: it stepped out to the page once a round, `in_2689`, `laptop-export-dialog-tab-leaves-dialog`)
+    else if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); if (!e.repeat) close({ ...current }); }
+    else if (e.key === "Tab") { // (Tab stays in the question, round from its last control to its first: it stepped out to the page once a round, `in_2689`, `laptop-export-dialog-tab-leaves-dialog`; a stop in the card that is not a control, as a long hint that scrolls, keeps the browser's own Tab)
       const all = Array.from(card.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLButtonElement>("select,input,button")).filter((c) => !c.disabled && c.tabIndex >= 0 && c.getClientRects().length > 0);
       const at = all.indexOf(document.activeElement as HTMLInputElement), to = e.shiftKey ? all[all.length - 1] : all[0];
-      if (to && (at < 0 || at === (e.shiftKey ? 0 : all.length - 1))) { e.preventDefault(); to.focus(); }
+      if (to && (!card.contains(document.activeElement) || at === (e.shiftKey ? 0 : all.length - 1))) { e.preventDefault(); to.focus(); }
     }
   };
   const close = (v: Values | null) => { veil.style.display = "none"; window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); const f = finish; finish = null; f?.(v); };
