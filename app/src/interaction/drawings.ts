@@ -51,6 +51,23 @@ export async function askViews(kernel: Kernel, scene: Scene, d: Drawing, kept: M
   return ok(out);
 }
 
+/**
+ * What each direction would show, for the picture of the Add views window (`in_2735`): the kernel is asked for the views a drawing would have with every direction added (lined up as they would be), through the
+ * same answers that are kept for the sheet, so a direction asked once is not asked again, and the views then added are made from what is kept. Null when the model cannot answer.
+ */
+export async function askPreviews(kernel: Kernel, scene: Scene, d: Drawing, from: string | null, kept: Map<string, ViewPieces>, stamp: { graph: string }): Promise<Partial<Record<ViewDir, ViewPieces>> | null> {
+  const made = withViews(scene, d, VIEW_DIRS, from);
+  const trial = made.ok ? made.value.drawing : d;
+  if (!trial.views.length) return null;
+  const all = bodiesOf(scene).map((b) => b.id);
+  const whole: Drawing = { ...trial, views: trial.views.map((v) => (v.bodies.length ? v : { ...v, bodies: all })) }; // (a drawing with no view yet shows all the bodies)
+  const r = await askViews(kernel, scene, whole, kept, stamp);
+  if (!r.ok) return null;
+  const out: Partial<Record<ViewDir, ViewPieces>> = {};
+  for (const v of whole.views) { const p = r.value[v.id]; if (p && !out[v.dir]) out[v.dir] = p; }
+  return out;
+}
+
 // ---- making a drawing ----
 export type FirstViews = "front" | "three" | "four";
 export interface NewDrawingChoices { views: FirstViews; /** the bodies to show (their ids); none: all of them */ bodies: string[]; size: SheetSize; portrait: boolean; angle: ProjectionAngle; title: string; company: string; drawnBy: string; material: string }
@@ -228,12 +245,14 @@ export type DrawingAction =
   | { kind: "deleteDim"; id: string }
   | { kind: "addNote"; view: string; tip: [number, number]; at: [number, number]; text: string }
   | { kind: "setNote"; id: string; text: string }
-  | { kind: "refit" };
+  | { kind: "refit" }
+  | { kind: "nameView"; view: string; name: string };
 /** The drawing after an action, and the view to have selected after it; or why it cannot be done. The scene is only for the ids of new views. */
 export function applyAction(scene: Scene, d: Drawing, a: DrawingAction, lines: Record<string, ViewPieces>): Result<{ drawing: Drawing; select: string | null }> {
   switch (a.kind) {
     case "scale": return ok({ drawing: withScale(d, a.view, a.scale), select: a.view });
     case "addViews": { const r = withViews(scene, d, a.dirs, a.from); return r.ok ? ok({ drawing: r.value.drawing, select: r.value.first }) : r; }
+    case "nameView": return ok({ drawing: { ...d, views: d.views.map((v) => { if (v.id !== a.view) return v; const { name: _n, ...rest } = v; return a.name.trim() ? { ...rest, name: a.name.trim() } : rest; }) }, select: a.view });
     case "slide": return ok({ drawing: { ...d, views: d.views.map((v) => (v.id === a.view && v.from ? { ...v, gap: Math.max(2, (v.gap ?? VIEW_GAP) + a.by) } : v)) }, select: a.view });
     case "move": return ok({ drawing: withMovedView(d, a.view, a.at), select: a.view });
     case "addView": { const r = withView(scene, d, a.dir, a.from); return r.ok ? ok({ drawing: r.value.drawing, select: r.value.added }) : r; }
@@ -250,6 +269,7 @@ export function applyAction(scene: Scene, d: Drawing, a: DrawingAction, lines: R
 
 // ---- what the page shows (the page may import only this layer) ----
 export type { Drawing, DrawingView, ViewPieces, ViewDir } from "../operation/drawing.ts";
+export { VIEW_DIRS } from "../operation/drawing.ts";
 import { sheetSvg } from "../operation/sheetsvg.ts";
 import { sheetMm as sheetSizeMm } from "../operation/drawing.ts";
 export const sheetSize = sheetSizeMm;

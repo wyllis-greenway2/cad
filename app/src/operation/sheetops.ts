@@ -2,7 +2,7 @@
 // writer (`sheetdxf.ts`) take these; the marks that go over the sheet on the page (the dimensions, `drawingdim.ts`) are made as these too and drawn as SVG by `opsToSvg`. Pure data in, data out.
 import type { Drawing, TitleBlock, ViewPiece, ViewPieces } from "./drawing.ts";
 import { SHEET } from "../shared/style.ts";
-import { blockBox, borderBox, inkOf, layout, onSheet, scaleText, viewCaption } from "./drawing.ts";
+import { blockBox, borderBox, captionDrop, captionSize, inkOf, layout, onSheet, scaleText, viewCaption } from "./drawing.ts";
 
 /** Line widths (ISO 128: a thick line is twice a thin one) and the dash of a hidden line, sheet mm. */
 export const LINE = { thick: 0.5, thin: 0.25, border: 0.7, dash: [3, 1.2] as const } as const;
@@ -82,7 +82,7 @@ export function opsOfSheet(d: Drawing, pieces: Readonly<Record<string, ViewPiece
     const to = (pt: readonly [number, number]): P => onSheet(p, pt);
     if (p.view.hidden) for (const q of a.hidden) ops.push(...opOf(q, to, { w: LINE.thin * kw, dash: LINE.dash, layer: "hidden" }));
     for (const q of a.visible) ops.push(...opOf(q, to, { w: LINE.thick * kw, layer: "visible" }));
-    ops.push({ k: "text", at: [p.at[0], p.box.y - 6], text: viewCaption(p.view), size: 3.5, anchor: "middle", layer: "text" });
+    ops.push({ k: "text", at: [p.at[0], p.box.y - captionDrop(d)], text: viewCaption(p.view), size: captionSize(d), anchor: "middle", layer: "text" });
   }
   return [...ops, ...extra];
 }

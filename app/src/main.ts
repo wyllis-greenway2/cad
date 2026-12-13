@@ -33,11 +33,13 @@ import type { ImportOptions } from "./interaction/importfile.ts";
 import type { ImportContext } from "./interaction/transfer.ts";
 import { createDialog } from "./ui/dialog.ts";
 import { createViewPicker } from "./ui/viewpicker.ts";
+import type { Preview } from "./ui/viewpicker.ts";
 import { createDrawingBox } from "./ui/drawingbox.ts";
 import { createDrawingStage } from "./ui/drawingstage.ts";
-import { isSharedField, shareCommand, sheetFrom, applyAction, askViews, modelStamp, defaultChoices, emptyDrawingCommand, fillViews, drawingFile, drawingNamed, drawingPicture, drawingsOf, makeDrawing, drawingExportDialog, exportDrawings, sheetSize, viewGroup } from "./interaction/drawings.ts";
-import type { Drawing, DrawingAction, ViewPieces } from "./interaction/drawings.ts";
-import { dimClick, dimOverlay, drawingPanel, noteTarget, drawingRing, panelChange, ringChoice, ringWhy, viewTiles, VIEW_SETS, viewParentWords } from "./interaction/drawingtools.ts";
+import { askPreviews, isSharedField, shareCommand, sheetFrom, applyAction, askViews, modelStamp, defaultChoices, emptyDrawingCommand, fillViews, drawingFile, drawingNamed, drawingPicture, drawingsOf, makeDrawing, drawingExportDialog, exportDrawings, sheetSize, viewGroup } from "./interaction/drawings.ts";
+import type { Drawing, DrawingAction, ViewPieces, ViewDir } from "./interaction/drawings.ts";
+import { VIEW_DIRS } from "./interaction/drawings.ts";
+import { dimClick, dimOverlay, drawingPanel, noteTarget, drawingRing, panelChange, ringChoice, ringWhy, viewTiles, VIEW_SETS, viewParentWords, previewPaths } from "./interaction/drawingtools.ts";
 import type { DimDraft, MeasureTool, NoteDraft } from "./interaction/drawingtools.ts";
 import type { Picked } from "./operation/drawingdim.ts";
 import { pickAt, sheetPoint, viewPoint } from "./operation/drawingdim.ts";
@@ -726,7 +728,13 @@ function drawingRingChoice(id: string): void {
 async function drawingViews(): Promise<void> {
   const d = dnow();
   if (!d) return;
-  const dirs = await viewPicker.open({ tiles: viewTiles(d, dctx.selected), sets: VIEW_SETS, where: viewParentWords(d, dctx.selected) });
+  const previews = askPreviews(engine, dscene(), d, dctx.selected, viewKept, viewStamp).then((all) => {
+    if (!all) return null;
+    const out: Partial<Record<ViewDir, Preview>> = {};
+    for (const dir of VIEW_DIRS) { const p = all[dir], q = p && previewPaths(p, 56, 48, 4); if (q) out[dir] = q; }
+    return out;
+  }, () => null);
+  const dirs = await viewPicker.open({ tiles: viewTiles(d, dctx.selected), sets: VIEW_SETS, where: viewParentWords(d, dctx.selected), previews });
   if (!dirs?.length) return;
   dctx.fitAfter = !d.views.length;
   drawingAct({ kind: "addViews", dirs, from: dctx.selected });
@@ -814,6 +822,7 @@ const drawingStage = createDrawingStage(document.body, {
     if (at) drawingStage.promptAt(at, n.text, (text) => { if (text !== null) drawingAct({ kind: "setNote", id, text }); });
   },
   field: (id, text) => drawingFieldChange(id, text),
+  rename: (view, name) => drawingAct({ kind: "nameView", view, name }),
   press: () => { if (ring.open) ring.hide(); },
 });
 /** A box of the title block typed in on the sheet, or a row of the panel changed: the company, drawn by, material and revision are the project's (the same on every sheet), the rest the sheet's own. */

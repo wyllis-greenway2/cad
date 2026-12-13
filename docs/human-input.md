@@ -10818,3 +10818,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > okay normally the menu needs a header locked next to the x or back arrow on scroll so the x or back arrow doesn't cover things, the menu of the drawings isn't like that, lets make it so. Why does the adding the view not let me have all the options? Also would it be easy to actually have the preview here snapshot what would really show based off the model? Or is that to intensive depending on the model complexity?
 
 (with a screenshot of the Add views window: Front, Back, Top and Right dimmed, Bottom, Left and Isometric chosen or open)
+
+## in_2735 — 2026-12-13 — directive
+
+> yes build the live preview, also can we make it so that the name of the view has its font sized tied to the font size changer and also you can click them in the sheet and change the name? from front back etc to whatever?

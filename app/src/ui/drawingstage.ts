@@ -28,6 +28,8 @@ export interface DrawingStageHandlers {
   editMark(id: string): void;
   /** a box of the title block was typed in */
   field(id: string, text: string): void;
+  /** the name under a view was typed over (the empty name gives the direction back) */
+  rename(view: string, name: string): void;
   /** any press: the ring that is open is put away */
   press(): void;
 }
@@ -181,6 +183,8 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   });
   root.addEventListener("pointercancel", () => { if (drag?.kind === "view") for (const id of drag.family) svg?.querySelectorAll(`[data-view="${id}"], [data-dview="${id}"]`).forEach((x) => x.removeAttribute("transform")); drag = null; });
   root.addEventListener("dblclick", (e) => {
+    const cap = (e.target as Element).closest("[data-caption]"); // (the words under a view are typed over where they stand: only the name, the scale stays, `in_2735`)
+    if (cap) { e.stopPropagation(); const id = cap.getAttribute("data-caption")!, r = cap.getBoundingClientRect(); openEditor({ left: r.left - 8, top: r.top - 4, width: Math.max(150, r.width + 16), height: Math.max(24, r.height + 8) }, cap.getAttribute("data-name") ?? "", "Name", (text) => { if (text !== null) h.rename(id, text); }); return; }
     const id = (e.target as Element).closest("[data-dim]")?.getAttribute("data-dim");
     if (id) { e.stopPropagation(); h.editMark(id); return; }
     const view = (e.target as Element).closest("[data-view]")?.getAttribute("data-view");

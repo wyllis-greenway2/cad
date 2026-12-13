@@ -5,9 +5,10 @@ import type { Scene } from "../operation/scene.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import type { Drawing, ViewDir, ViewPieces } from "../operation/drawing.ts";
-import { SHEET_SIZES, inkOf, STANDARD_SCALES, canProject, dirLabel, isSheetSize, layout, scaleText, sheetMm, viewCaption, VIEW_DIRS } from "../operation/drawing.ts";
+import { SHEET_SIZES, inkOf, STANDARD_SCALES, canProject, dirLabel, isSheetSize, layout, scaleText, sheetMm, viewCaption, VIEW_DIRS, extentOf } from "../operation/drawing.ts";
 import type { DrawingAction } from "./drawings.ts";
 import { applyAction, applyProperties, projectFrom, withBlock, withHidden, withScale } from "./drawings.ts";
+import { pathOf as piecePath } from "../operation/sheetsvg.ts";
 import type { DimRef } from "../operation/drawing.ts";
 import type { Picked } from "../operation/drawingdim.ts";
 import { dimensionItems, dimensionOverlay, kindOf, pickAt, pickOps, viewPoint } from "../operation/drawingdim.ts";
@@ -121,6 +122,16 @@ export function viewTiles(d: Drawing, selected: string | null): ViewTile[] {
       : dir !== "iso" && d.views.length && !projectFrom(d, selected, dir) ? "no view here can show it" : null;
     return { dir, label: dirLabel(dir), enabled: !refused, why: refused };
   });
+}
+/** A view's lines drawn small, as the paths of an SVG that is `w` by `h` (the lines fitted with `pad` round them, y down): what a tile of Add views shows of the model. */
+export function previewPaths(p: ViewPieces, w: number, h: number, pad: number): { visible: string; hidden: string } | null {
+  const box = extentOf(p, true);
+  if (!box) return null;
+  const bw = Math.max(box.max[0] - box.min[0], 1e-6), bh = Math.max(box.max[1] - box.min[1], 1e-6);
+  const k = Math.min((w - 2 * pad) / bw, (h - 2 * pad) / bh);
+  const ox = (w - bw * k) / 2, oy = (h - bh * k) / 2;
+  const to = (q: readonly [number, number]): [number, number] => [ox + (q[0] - box.min[0]) * k, oy + (box.max[1] - q[1]) * k];
+  return { visible: p.visible.map((q) => piecePath(q, to)).join(""), hidden: p.hidden.map((q) => piecePath(q, to)).join("") };
 }
 /** The sets to add with one press: the ones a drawing begins with, all the straight views, and the isometric. */
 export const VIEW_SETS: readonly { id: string; label: string; dirs: ViewDir[] }[] = [

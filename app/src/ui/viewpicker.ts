@@ -1,11 +1,13 @@
 // The window that adds views to a drawing (`in_2733`): a picture of each view that could be added, as the side of a box seen from the front; any of them can be chosen together, and they are made lined up with each other (`dec_drawings`). It knows nothing of how a view is made: it draws what `interaction/drawingtools.ts` offers and gives back the directions chosen, or null when it is cancelled.
-import type { ViewDir } from "../operation/drawing.ts";
+import type { ViewDir } from "../interaction/drawings.ts";
 import type { ViewTile } from "../interaction/drawingtools.ts";
 import { guardOpenClicks } from "./look.ts";
 import { panelShell, panelTitle, panelButtons } from "./panelkit.ts";
 import { C, LAYER, RADIUS, SPACE, TEXT_SIZE, fontOf, lineOf } from "../shared/style.ts";
 
-export interface PickerInput { tiles: ViewTile[]; sets: readonly { id: string; label: string; dirs: ViewDir[] }[]; where: string }
+/** What a view of the model would look like, as the paths of a picture 56 by 48 (`previewPaths`): the tile shows it in place of the box once the model has answered. */
+export interface Preview { visible: string; hidden: string }
+export interface PickerInput { tiles: ViewTile[]; sets: readonly { id: string; label: string; dirs: ViewDir[] }[]; where: string; /** the lines of each direction, when they come (null: the model cannot say) */ previews?: Promise<Partial<Record<ViewDir, Preview>> | null> }
 
 const SVG = "http://www.w3.org/2000/svg";
 // a box seen a little from the front and above: its front face A B C D, the back one behind it and up to the right
@@ -21,8 +23,15 @@ const FACES: Record<Exclude<ViewDir, "iso">, number[][]> = {
   left: [A, D, back(D), back(A)],
   bottom: [D, Cc, back(Cc), back(D)],
 };
-function cube(dir: ViewDir): SVGSVGElement {
+function cube(dir: ViewDir, shown?: Preview, lit = false): SVGSVGElement {
   const s = document.createElementNS(SVG, "svg");
+  if (shown) { // the model itself, seen from there
+    s.setAttribute("viewBox", "0 0 56 48"); s.setAttribute("width", "56"); s.setAttribute("height", "48");
+    const path = (d: string, attrs: Record<string, string>): void => { if (!d) return; const e = document.createElementNS(SVG, "path"); e.setAttribute("d", d); e.setAttribute("fill", "none"); for (const k in attrs) e.setAttribute(k, attrs[k]!); s.appendChild(e); };
+    path(shown.hidden, { stroke: "currentColor", "stroke-width": "0.7", "stroke-dasharray": "2 1.6", opacity: "0.5" });
+    path(shown.visible, { stroke: lit ? C.tealInk : "currentColor", "stroke-width": "1.3", "stroke-linecap": "round", "stroke-linejoin": "round" });
+    return s;
+  }
   s.setAttribute("viewBox", "0 0 44 48");
   s.setAttribute("width", "44");
   s.setAttribute("height", "48");
@@ -56,6 +65,7 @@ export function createViewPicker(host: HTMLElement) {
   let finish: ((v: ViewDir[] | null) => void) | null = null;
   const chosen = new Set<ViewDir>();
   let input: PickerInput | null = null;
+  let seen: Partial<Record<ViewDir, Preview>> = {};
 
   const draw = (): void => {
     if (!input) return;
@@ -90,7 +100,7 @@ export function createViewPicker(host: HTMLElement) {
       b.title = t.why ?? "";
       b.setAttribute("aria-pressed", String(on));
       b.style.cssText = `display:flex;flex-direction:column;align-items:center;gap:${SPACE.tight};padding:${SPACE.row} ${SPACE.tight};border-radius:${RADIUS.card};border:${lineOf(on ? C.tealDark : C.line)};background:${on ? C.tealChoiceFill : C.paper};color:${t.enabled ? C.ink : C.textOff};opacity:${t.enabled ? "1" : "0.45"};cursor:${t.enabled ? "pointer" : "default"};font:${fontOf("note", on ? "strong" : "plain")}`;
-      b.append(cube(t.dir), document.createTextNode(t.label));
+      b.append(cube(t.dir, seen[t.dir], on), document.createTextNode(t.label));
       b.addEventListener("click", () => { if (on) chosen.delete(t.dir); else chosen.add(t.dir); draw(); });
       grid.appendChild(b);
     }
@@ -114,6 +124,8 @@ export function createViewPicker(host: HTMLElement) {
     open(i: PickerInput): Promise<ViewDir[] | null> {
       if (finish) close(null);
       input = i;
+      seen = {};
+      void i.previews?.then((p) => { if (input === i && finish && p) { seen = p; draw(); } }); // (the boxes are drawn at once and give way to the model's own lines as they come)
       chosen.clear();
       const first = i.sets.find((s) => s.dirs.some((d) => i.tiles.find((t) => t.dir === d)?.enabled)); // (what is most often wanted is already chosen: the first set that has something to add)
       if (first) for (const d of first.dirs) if (i.tiles.find((t) => t.dir === d)?.enabled) chosen.add(d);

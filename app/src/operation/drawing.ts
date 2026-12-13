@@ -41,6 +41,8 @@ export interface DrawingView {
   from?: string;
   /** a projected view: how far its box stands from its parent's, millimetres (the usual gap when absent); it slides along the one axis the alignment leaves free (`in_2724`) */
   gap?: number;
+  /** the words the view is called on the sheet, in place of its direction ("Section A"); absent: the direction (`in_2735`) */
+  name?: string;
 }
 /**
  * What a dimension measures, in the view's own frame (model millimetres, scale 1): a corner, a straight line (its two ends) or a curve (its centre and radius; `full` for a whole circle, a diameter, else an arc, a
@@ -265,7 +267,12 @@ export function familyOf(d: Drawing, id: string): string[] {
 export const freeName = (names: readonly string[], base: string): string => { let n = 1; while (names.includes(`${base} ${n}`)) n++; return `${base} ${n}`; };
 
 /** The line a view shows under it: "Front 1:2" (the direction and the scale). */
-export const viewCaption = (v: DrawingView): string => `${dirLabel(v.dir)} ${scaleText(v.scale)}`;
+export const viewCaption = (v: DrawingView): string => `${viewName(v)} ${scaleText(v.scale)}`;
+/** What a view is called: the name it was given, or its direction. */
+export const viewName = (v: DrawingView): string => v.name?.trim() || dirLabel(v.dir);
+/** The size of a view's caption in sheet millimetres, and how far under the view it stands (they grow with the text size of the drawing's ink, `in_2735`). */
+export const captionSize = (d: Pick<Drawing, "ink">): number => 3.5 * inkOf(d).text;
+export const captionDrop = (d: Pick<Drawing, "ink">): number => 2.5 + captionSize(d);
 
 /** The ink of a drawing: 1 and 1 unless set. */
 export const inkOf = (d: Pick<Drawing, "ink">): { text: number; line: number } => ({ text: d.ink?.text ?? 1, line: d.ink?.line ?? 1 });

@@ -1,7 +1,7 @@
 // A DRAWING SHEET AS PICTURE (`dec_drawings`): the paper, the border, the title block and the views, as the text of an SVG in sheet millimetres (the file's width and height are in mm, so a program that prints it
 // prints it to size). Pure data in, text out: the page puts it on screen, and a file of it is one write.
 import type { Drawing, Placed, ViewPiece, ViewPieces } from "./drawing.ts";
-import { blockBox, borderBox, inkOf, layout, onSheet, sheetMm, viewCaption } from "./drawing.ts";
+import { blockBox, borderBox, captionDrop, captionSize, inkOf, viewName, layout, onSheet, sheetMm, viewCaption } from "./drawing.ts";
 import { SHEET } from "../shared/style.ts";
 import { LINE, blockCells, circleThrough } from "./sheetops.ts";
 export { LINE } from "./sheetops.ts";
@@ -15,7 +15,7 @@ const TAU = Math.PI * 2;
 const wrap = (a: number): number => ((a % TAU) + TAU) % TAU;
 
 /** One piece of a view as an SVG path's text, its points taken to the page by `to` (the sheet's y runs up and the page's down). */
-function pathOf(p: ViewPiece, to: (pt: readonly [number, number]) => [number, number]): string {
+export function pathOf(p: ViewPiece, to: (pt: readonly [number, number]) => [number, number]): string {
   if (p.k === "line") { const [a, b] = [to(p.a), to(p.b)]; return `M${n(a[0])} ${n(a[1])}L${n(b[0])} ${n(b[1])}`; }
   if (p.k === "circle") { const c = to(p.c); const r = p.r * Math.hypot(to([1, 0])[0] - to([0, 0])[0], to([1, 0])[1] - to([0, 0])[1]); return `M${n(c[0] - r)} ${n(c[1])}a${n(r)} ${n(r)} 0 1 0 ${n(2 * r)} 0a${n(r)} ${n(r)} 0 1 0 ${n(-2 * r)} 0`; }
   if (p.k === "poly") return p.pts.map((q, i) => { const t = to(q); return `${i ? "L" : "M"}${n(t[0])} ${n(t[1])}`; }).join("");
@@ -74,7 +74,7 @@ export function sheetSvg(d: Drawing, pieces: Readonly<Record<string, ViewPieces 
     out.push(`<rect data-hit="${esc(v.id)}" x="${n(p.box.x - 3)}" y="${n(H - p.box.y - p.box.h - 3)}" width="${n(p.box.w + 6)}" height="${n(p.box.h + 6)}" fill="transparent" stroke="${opts.selected === v.id ? SELECT : "none"}" stroke-width="0.4" stroke-dasharray="2 1.5"/>`);
     if (v.hidden && answer.hidden.length) out.push(`<path d="${answer.hidden.map((q) => pathOf(q, map)).join("")}" fill="none" stroke="${INK}" stroke-width="${LINE.thin * inkOf(d).line}" stroke-dasharray="${LINE.dash.join(" ")}"/>`);
     out.push(`<path d="${answer.visible.map((q) => pathOf(q, map)).join("")}" fill="none" stroke="${INK}" stroke-width="${LINE.thick * inkOf(d).line}" stroke-linecap="round" stroke-linejoin="round"/>`);
-    out.push(`<text x="${n(p.at[0])}" y="${n(H - p.box.y + 6)}" font-size="3.5" text-anchor="middle" fill="${INK}">${esc(viewCaption(v))}</text>`);
+    out.push(`<text data-caption="${esc(v.id)}" data-name="${esc(viewName(v))}" x="${n(p.at[0])}" y="${n(H - p.box.y + captionDrop(d))}" font-size="${n(captionSize(d))}" text-anchor="middle" fill="${INK}">${esc(viewCaption(v))}</text>`);
     out.push("</g>");
   }
   const waiting = d.views.filter((v) => !made.has(v.id));
