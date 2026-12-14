@@ -21,7 +21,7 @@ const CANCEL_AFTER_MS = 3000; // (how long the working sign has been up before i
 const REFINE_WAIT_MS = 700, REFINE_SLOW_WAIT_MS = 250, REFINE_HOLD_MS = 500;
 /** The words that open a message saying something did not happen. */
 const ERROR_WORDS = /^(can.?t|cannot|could not|couldn.?t|nothing|no |not |needs|need |limit of|too |bad |refus|failed|unable|nowhere|the kept copy could not)/i;
-export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: Intent) => void, delayMs = 350) {
+export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: Intent) => void, delayMs = 350, lead?: HTMLElement) {
   /** a button's press: it runs what it holds, or sends its intent */
   const fire = (a: NoticeAction): void => { if (a.run) a.run(); else if (a.intent) send(a.intent); };
   Object.assign(status.style, { paddingBlock: `${PULSE_ROOM}px`, marginBlock: `-${PULSE_ROOM}px` }); // (the bottom line scrolls when it is tall, which cuts what is drawn outside its box: a button in it that flashes keeps its whole glow, nothing moves, `in_2751`)
@@ -82,7 +82,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
 
   return {
     /** The words of the bottom line when nothing else is to say (the page's own: while it loads). */
-    say(text: string): void { status.textContent = forDevice(text); },
+    say(text: string): void { status.textContent = forDevice(text); if (lead) status.prepend(lead); /* (the loading ring stands before the words, `in_2754`) */ },
     /** The box the help fills while shown (what the constraint bubbles give way to, `in_261`). */
     helpRect(): DOMRect | null { return help.style.display === "none" ? null : help.getBoundingClientRect(); },
     /** Draw the notices. Returns true while one wants more frames (the working sign turns). */
@@ -95,6 +95,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
         statusShown = stSig;
         const words = st?.text ?? "";
         status.textContent = "";
+        if (lead) status.append(lead); // (the loading ring stays at the front of the line when it is rewritten, `in_2754`)
         if (words) { statusHint.set(words.charAt(0).toUpperCase() + words.slice(1), ctx.touch || COARSE); status.append(statusHint.el); } else statusHint.set("", false); // (a capital first letter: `in_2671`)
         status.style.color = ERROR_WORDS.test(words) ? C.red : ""; // (a refusal in red, a success as it is)
         if (st?.action) {
@@ -104,7 +105,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           choiceRow(row, [{ id: "go", text: act.label, title: act.title, on: true }, ...(also ? [{ id: "also", text: also.label, title: also.title, on: true }] : [])], (id) => fire(id === "also" && also ? also : act));
           status.append(row);
         }
-      } else if (!st && status.textContent) status.textContent = "";
+      } else if (!st && status.textContent) { status.textContent = ""; if (lead) status.append(lead); }
       const strip = (status.parentElement ?? status).offsetHeight; // (the one strip at the very bottom holds the words and the tool bar, `in_2166`)
       document.documentElement.style.setProperty("--status-h", `${strip}px`); // (the X Y Z buttons stand above it: the bar is always there, empty or not, so nothing jumps, `in_2164`)
       // refusal

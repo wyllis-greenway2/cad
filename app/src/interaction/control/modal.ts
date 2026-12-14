@@ -1030,8 +1030,8 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "select:similar") return doSimilar(closed);
   if (id === "select:surface") return doSameSurface(closed);
   if (id === "select:group") return doGroup(closed);
-  if (id === "select:drag") return { ...closed, dragSelect: !s.dragSelect, session: { ...closed.session, message: s.dragSelect ? null : "drag across the model to select what is in the rectangle (it is for one drag)" } }; // (a finger's drag select, `in_1281`)
-  if (id === "select:add") return { ...closed, adding: !s.adding, session: { ...closed.session, message: s.adding ? "adding is off" : "adding is on: a tap adds to the selection, or takes out what is selected" } }; // (the way to select several with a finger, `in_539`)
+  if (id === "select:drag") return { ...closed, dragSelect: !s.dragSelect, session: { ...closed.session, message: null } }; // (a finger's drag select, `in_1281`; the bar's words say what to do, once, `in_2754`)
+  if (id === "select:add") return { ...closed, adding: !s.adding, session: { ...closed.session, message: null } }; // (the way to select several with a finger, `in_539`; the bar says "Tap to add or remove" and has the check, so the bottom line does not say it again, `in_2754`)
   if (id === "select:bodies") return doSelectBodies(closed);
   if (id === "undo") return doUndo(closed); // (undo, redo and delete are the Actions of the ring, `in_538`)
   if (id === "redo") return doRedo(closed);

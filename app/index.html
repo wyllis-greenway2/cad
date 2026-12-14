@@ -13,7 +13,7 @@
   #bottombar { position: fixed; left: 0; right: 0; bottom: 0; box-sizing: border-box; min-height: 48px; padding: 6px 16px; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: var(--space-tight); background: var(--c-paper); color: var(--c-ink); border-top: var(--line-hair) solid var(--c-line-soft); box-shadow: 0 -2px 10px var(--c-shade-08); z-index: var(--layer-bubble); pointer-events: auto; max-height: 40vh; }
   /* the words are not things to select: a Shift+click on a button over the view swept them up in the browser's blue (`in_1950`, `in_2689`, `onshape-shift-click-selects-page-text`) */
   #status { order: 0; padding: 0 130px; font: var(--size-status)/var(--leading-status) var(--font); text-align: center; max-height: 28vh; overflow-y: auto; user-select: none; -webkit-user-select: none; }
-  #status:empty { display: none; }
+  #status:empty, #status:has(> [data-spinner]:not([data-on]):only-child) { display: none; } /* (the loading ring alone, hidden, is no strip, `in_2754`) */
   #bottombar > :not(#status):not(.savesign) { order: 1; align-self: stretch; }
   /* a narrow page (a phone): the words have the bar's width, not a column between two 130 px margins, and the bar begins under the save word, so that word is not drawn over a button (`in_2689`, `laptop-phone-bottom-bar-wraps-and-overlaps`) */
   @media (max-width: 600px) { #status { padding: 0 4px; } #bottombar { padding-top: 22px; } }

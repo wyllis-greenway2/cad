@@ -118,6 +118,7 @@ import type { ToolpathView } from "./interaction/toolpathview.ts";
 import { createToolChip } from "./ui/toolchip.ts";
 import { createToolCursor } from "./ui/toolcursor.ts";
 import { createNotices } from "./ui/notices.ts";
+import { createSpinner } from "./ui/spinner.ts";
 import { onLongHintToggle } from "./ui/longhint.ts";
 import { setDevice, verb } from "./shared/words.ts";
 import type { Notice } from "./interaction/notice.ts";
@@ -171,7 +172,7 @@ const bubbles = createBubbles(document.body, {
   shift: (id, dx, dy) => dispatch({ type: "relation", act: "shift", id, by: [dx, dy] }),
   act: (id, part) => dispatch({ type: "runAction", id, ...(part ? { part: part as never } : {}) }), // (the buttons of what is selected: they were the helpful bar, `in_1160`, `in_1952`)
 });
-installTouchTips(); // (a held press shows the title of a button, for a finger has no hover, `in_300`)
+installTouchTips((text) => say(text), (text) => { if (state.session.message === text) { state = { ...state, session: { ...state.session, message: null } }; dirty = true; } }); // (a held press says the title of a button in the bottom bar, for a finger has no hover, `in_300`, `in_2754`)
 const bus = createBus<{ input: RawInput }>();
 const recognizer = createRecognizer({ formula: () => !!state && typingFormula(state), typing: () => !!state && typingNumber(state) });
 const panel = createPanel(document.body, {
@@ -527,7 +528,9 @@ const hardMarks = createHardMarks(document.body, (id) => dispatch({ type: "runAc
 const worldOrb = createWorldOrb(document.body, () => dispatch({ type: "runAction", id: "world:toggle" }), (x, y) => dispatch({ type: "menu", x, y })); // (a right click on the dot opens the ring as anywhere else, `in_2698`)
 const resetView = createResetView(document.body, () => dispatch({ type: "resetView" }));
 onLongHintToggle(() => { dirty = true; }); // (a long instruction opened or closed: the bar is a different height, `in_2749` item 3)
-const notices = createNotices(document.body, statusEl, (i) => dispatch(i)); // (every message, refusal, help and the working sign, `in_665`)
+let kernelWait: (() => void) | null = null;
+const spinner = createSpinner(); // (the loading ring, in the bottom line before the words: at first load and while the kernel is waited for, `in_2754`)
+const notices = createNotices(document.body, statusEl, (i) => dispatch(i), 350, spinner.el); // (every message, refusal, help and the working sign, `in_665`)
 const previewBar = createPreviewBar(document.body, (at) => dispatch({ type: "previewAt", at }), () => dispatch({ type: "previewClose" }));
 const motionBar = createMotionBar(document.body, (i) => dispatch(i));
 const explodeBar = createExplodeBar(document.body, (amount) => dispatch({ type: "explodeAt", amount }), () => dispatch({ type: "runAction", id: EXPLODE_ID })); // (the exploded view: one slider and the way back, `dec_feature_assembly_aids`)
@@ -581,13 +584,13 @@ async function openProjectText(text: string) {
   let snapshots: Awaited<ReturnType<NonNullable<typeof engine.replay>>> | null = null;
   if (needsKernelReplay(engine, text)) {
     say("making the model step by step…");
-    snapshots = await engine.replay!(text);
+    snapshots = await spinner.wrap(engine.replay!(text)); // (the ring turns while the kernel makes it, `in_2754`)
     if (!snapshots.ok && snapshots.file) return { ok: false as const, error: snapshots.error };
     if (!snapshots.ok) console.warn(`the kernel's thread could not make the project again (${snapshots.error}): it is opened here`);
   }
   const open = () => (snapshots?.ok ? openReplayed(engine, text, snapshots.snapshots) : openSession(engine, text));
   let tried = sections.attempt(open);
-  while (!tried.ok) { say("working out the wheel… (Esc cancels)"); await tried.ready; if (tried.cancelled()) return { ok: false as const, error: "cancelled" }; tried = sections.attempt(open); } // (a project with a worm wheel: its sections first, off the page's thread, `in_990`)
+  while (!tried.ok) { say("working out the wheel… (Esc cancels)"); await spinner.wrap(tried.ready); if (tried.cancelled()) return { ok: false as const, error: "cancelled" }; tried = sections.attempt(open); } // (a project with a worm wheel: its sections first, off the page's thread, `in_990`)
   return tried.value;
 }
 let fitUntil = 0, fitKey = "", fitSince = 0; // (a file was opened: until then the camera comes to the whole model as soon as there is one to frame, `in_2578`)
@@ -1754,6 +1757,7 @@ async function offerKept(kept: NonNullable<ReturnType<typeof autosave.previous>>
   if (r.ok) { adopt(r.value, stored ? { id: kept.project!.id, name: called } : { name: called || "Restored session" }); autosave.forgetPrevious(); say(stopped?.step ? `restored without step ${stopped.step}, which the page stopped on` : called ? `restored ${called}` : "restored"); } else say(`the kept copy could not be opened: ${r.error}`);
 }
 async function boot() {
+  const endLoad = spinner.begin(0); // (up from the first paint, `in_2754`)
   notices.say("loading the geometry kernel…");
   // the kernel works on its own thread so a heavy model does not freeze the page; if that cannot start, it runs here instead
   try {
@@ -1785,7 +1789,7 @@ async function boot() {
       try { return ask(graph, tess); } finally { if (last) autosave.idle(); }
     };
     engine = real;
-  }
+  } finally { endLoad(); }
   notices.say("");
   const demo = new URLSearchParams(location.search).get("demo") === "box";
   { const other = autosave.owner(); const mine = !(other && other !== TAB_ID && (await tabOpen(other))); if (demo) demoTake = mine; else if (mine) autosave.takeOver(); } // (before anything is worked out or kept by this page: see where the copy is offered, below; the demo's page leaves the copy where it is until the demo is changed)
@@ -2051,6 +2055,7 @@ function frame(now: number) {
     for (let i = valueBubbles.length; i < chips.length; i++) chips[i]!.update(null, "mm", null);
     modeSwitch.update(f.modeSwitch, corner && Number.isFinite(corner[0]) ? corner : null, chips.flatMap((c) => c.rect() ?? [])); // (after the bubbles: it keeps off them, `in_231`)
     const learnNote = learn.notice();
+    { const wait = !!(engine as { pending?: boolean }).pending; if (wait && !kernelWait) kernelWait = spinner.begin(); else if (!wait && kernelWait) { kernelWait(); kernelWait = null; } } // (the ring turns in the bottom line while the kernel has work, shown after a quarter second, `in_2754`)
     const working = notices.update(withWaitingFile([...(offer ? [offer] : backupNote ? [backupNote] : []), ...(learnNote && !f.notices.some((n) => n.kind === "done") ? [...f.notices, learnNote] : f.notices)], lastDevice === "touch"), { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
     { const shown = f.done ?? (learnNote && !f.notices.some((n) => n.kind === "done") ? learnNote : null), d = shown?.text ?? ""; if (d && d !== doneWas) { if (shown?.side === "menu") controls.flashMenu(); else controls.flashList(); } doneWas = d; }
     controls.hint(f.lookHint);

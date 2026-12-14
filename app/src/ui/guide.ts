@@ -259,7 +259,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   // ---- the card that asks how the person works ----
   const card = document.createElement("div");
   card.dataset.guide = "env-card";
-  card.style.cssText = `${FIXED};z-index:${LAYER.guideCard};left:50%;top:36%;transform:translate(-50%,-50%);width:340px;box-sizing:border-box;padding:16px 16px 14px;border-radius:${RADIUS.guideCard};background:${DARK};color:${TEXT};font:${fontOf("body", undefined, "note")};box-shadow:${SHADOWS.frame};border:${EDGE};display:none;${COLUMN};gap:${SPACE.loose};${NO_SELECT}`;
+  card.style.cssText = `${FIXED};z-index:${LAYER.guideCard};left:50%;top:36%;transform:translate(-50%,-50%);width:340px;box-sizing:border-box;padding:16px 16px 14px;border-radius:${RADIUS.guideCard};background:${DARK};color:${TEXT};font:${fontOf("body", undefined, "note")};box-shadow:${SHADOWS.frame};border:${EDGE};${COLUMN};gap:${SPACE.loose};${NO_SELECT};display:none`; // (display:none last: ${COLUMN} sets display:flex, which showed this card empty and white while the page loaded, `in_2754`);
   stop(card);
   host.appendChild(card);
   let leaving = false;
