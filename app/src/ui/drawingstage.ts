@@ -286,6 +286,36 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     const hit = (e.target as Element).closest("[data-view]");
     h.menu(e.clientX, e.clientY, hit?.getAttribute("data-view") ?? null);
   });
+  // two fingers on the sheet: they pan and zoom it (the pinch of the model's view, `in_2773`); a drag begun by the first finger is let go
+  const touches = new Map<number, [number, number]>();
+  let pinch: { d: number; c: [number, number] } | null = null;
+  const pinchOf = (): { d: number; c: [number, number] } => { const [a, b] = [...touches.values()]; return { d: Math.max(1, Math.hypot(a![0] - b![0], a![1] - b![1])), c: [(a![0] + b![0]) / 2, (a![1] + b![1]) / 2] }; };
+  root.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "touch") return;
+    touches.set(e.pointerId, [e.clientX, e.clientY]);
+    if (touches.size < 2) return;
+    e.stopPropagation();
+    if (drag?.kind === "view" || drag?.kind === "scale") for (const id of drag.kind === "view" ? drag.family : drag.ids) svg?.querySelectorAll(`[data-view="${CSS.escape(id)}"], [data-dview="${CSS.escape(id)}"]`).forEach((x) => x.removeAttribute("transform"));
+    drag = null;
+    if (touches.size === 2) pinch = pinchOf();
+  }, true);
+  root.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "touch" || !touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, [e.clientX, e.clientY]);
+    if (touches.size !== 2 || !pinch) return;
+    e.stopPropagation();
+    const now = pinchOf(), m = svg?.getScreenCTM();
+    if (!box || !svg || !m) return;
+    const k = pinch.d / now.d; // (the fingers coming apart brings the sheet closer: the view shrinks)
+    box = { ...box, x: box.x - (now.c[0] - pinch.c[0]) / m.a, y: box.y - (now.c[1] - pinch.c[1]) / m.d };
+    const q = new DOMPoint(now.c[0], now.c[1]).matrixTransform(m.inverse());
+    box = { x: q.x - (q.x - box.x) * k, y: q.y - (q.y - box.y) * k, w: box.w * k, h: box.h * k };
+    pinch = now;
+    apply();
+  }, true);
+  const lift = (e: PointerEvent): void => { if (e.pointerType !== "touch") return; const was = pinch; touches.delete(e.pointerId); if (touches.size < 2) pinch = null; if (was) e.stopPropagation(); };
+  root.addEventListener("pointerup", lift, true);
+  root.addEventListener("pointercancel", lift, true);
   root.addEventListener("wheel", (e) => {
     e.preventDefault();
     e.stopPropagation();

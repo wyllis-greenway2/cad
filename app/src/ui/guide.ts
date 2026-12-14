@@ -171,9 +171,9 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     tip = document.createElement("div");
   const BTN = "width:156px;flex:none;box-sizing:border-box;";
   closeBtn.dataset.guide = "close";
-  closeBtn.textContent = "Close Tutorial";
+  closeBtn.innerHTML = `${iconSvg("cross")}<span>Close Tutorial</span>`;
   closeBtn.title = "Put the tutorial away (⋯ then Open tutorial brings it back)";
-  closeBtn.style.cssText = `flex:none;box-sizing:border-box;${ROW};justify-content:center;cursor:pointer;white-space:nowrap;padding:5px 12px;border-radius:${RADIUS.chip};background:${PALE};font-weight:${WEIGHT.strong}`;
+  closeBtn.style.cssText = `flex:none;box-sizing:border-box;${ROW};justify-content:center;gap:${SPACE.close};cursor:pointer;white-space:nowrap;padding:5px 12px;border-radius:${RADIUS.chip};background:${PALE};font-weight:${WEIGHT.strong}`;
   closeBtn.addEventListener("click", () => on.close());
   playBtn.dataset.guide = "pause";
   playBtn.style.cssText = `flex:none;box-sizing:border-box;${ROW};justify-content:center;gap:${SPACE.close};cursor:pointer;white-space:nowrap;padding:5px 12px;border-radius:${RADIUS.chip};background:${PALE};font-weight:${WEIGHT.strong};min-width:128px`;
@@ -190,6 +190,11 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   tip.style.cssText = `${FIXED};padding:3px 8px;border-radius:${RADIUS.box};background:${C.paper};border:${EDGE};color:${TEXT};box-shadow:${SHADOW};font:${fontOf("small")};white-space:nowrap;pointer-events:none;display:none;z-index:${LAYER.guideTip}`;
   track.append(rail, fillEl, handle);
   bar.append(closeBtn, playBtn, track, envBtn);
+  // a bar that has not the room for the words of its buttons shows the icons alone, whatever the page is (`in_2773`): the bar measures itself, the page does not say what it is
+  bar.style.containerType = "inline-size"; bar.style.containerName = "guidebar";
+  const narrow = document.createElement("style");
+  narrow.textContent = `@container guidebar (max-width: 720px) { [data-guide="close"] > span, [data-guide="pause"] > span, [data-guide="env"] > span { display: none } [data-guide="pause"], [data-guide="env"], [data-guide="close"] { min-width: 0 !important; width: auto !important; padding: 5px 8px !important } }`;
+  document.head.appendChild(narrow);
   stop(bar);
   host.append(bar, tip);
   envBtn.addEventListener("click", () => on.changeEnv());

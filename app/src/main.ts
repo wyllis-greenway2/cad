@@ -113,7 +113,7 @@ import { createHardMarks } from "./ui/hardmarks.ts";
 import { createPanel } from "./ui/panel.ts";
 import { movePlan, REORDER_WORDS } from "./interaction/reorder.ts";
 import type { PanelData } from "./ui/panel.ts";
-import { slot, rightSlot } from "./ui/slot.ts";
+import { slot, rightSlot, SLOT } from "./ui/slot.ts";
 import { hiddenBodyUnder } from "./ui/bodychips.ts";
 import { createControls } from "./ui/controls.ts";
 import { createGearBox } from "./ui/gearbox.ts";
@@ -568,6 +568,7 @@ slot.onChange(() => controls.listOpen(slot.top ? "history" : null));
 rightSlot.onChange(() => { controls.menuOpen(menu.open || !!rightSlot.top); dirty = true; }); // (a window stands in the ⋯ list's place, or left it: the icon is its cross, `in_2252`) // (a question or a panel took the place, or left it: the icon is its cross, `in_2074`)
 const env = () => ({ w: view.size().w, h: view.size().h, now: performance.now() });
 const FILE_NAME = "model.cad.json";
+const sides = { left: false, right: false }; // (which of the two lists stood open at the last frame)
 /** A ring opened in game mode is at the middle of the view and the view is fixed while it is open (`in_467`): the wheel lights one option after another, the mouse turns round it in clicks, a click chooses the lit one wherever the pointer is; a right click, or a click with none lit, closes it. */
 let wasGame = false; // (game mode was on at the last frame)
 let straightLeft: { to: AppState["cam"]; at: AppState["cam"] } | null = null; // (the straight view that going into game mode put away, and the view as it was left then)
@@ -2210,6 +2211,14 @@ function frame(now: number) {
     const working = notices.update(withWaitingFile([...(offer ? [offer] : backupNote ? [backupNote] : []), ...(learnNote && !f.notices.some((n) => n.kind === "done") ? [...f.notices, learnNote] : f.notices)], lastDevice === "touch"), { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
     { const shown = f.done ?? (learnNote && !f.notices.some((n) => n.kind === "done") ? learnNote : null), d = shown?.text ?? ""; if (d && d !== doneWas) { if (shown?.side === "menu") controls.flashMenu(); else controls.flashList(); } doneWas = d; }
     controls.hint(f.lookHint);
+    { // (the History list and the ⋯ list are never open together when the page has no room for both side by side: the one opened last stays, `in_2773`)
+      const left = dctx.open ? dctx.panel : !!slot.top || !!state.panel, right = menu.open || !!rightSlot.top;
+      if (left && right && innerWidth < 2 * (SLOT.width + SLOT.left) + 3 * SLOT.left) {
+        if (sides.left && !sides.right) { if (dctx.open) { dctx.panel = false; drawingRender(); } else { while (slot.closeTop()); if (state.panel) dispatch({ type: "panel", name: state.panel }); } dirty = true; } // (the ⋯ list was opened after: the History list goes)
+        else { menu.hide(); while (rightSlot.closeTop()); dirty = true; } // (the History list was opened after, or both at once: the ⋯ list goes)
+      }
+      sides.left = left; sides.right = right;
+    }
     controls.menuOpen(menu.open || !!rightSlot.top);
     controls.menuWarn(saveDue);
     controls.listLook(dctx.open ? "insertfile" : "history", dctx.open ? "Pages: the drawings, a new page, and the open sheet's settings" : "History: the steps, the bodies and the sketches"); // (on a sheet the corner icon is a page with a plus: the window is about pages, `in_2748`)

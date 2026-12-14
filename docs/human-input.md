@@ -11046,3 +11046,14 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > okay the "edit the step that made this" offers all over the place whenever you click anything, can we get rid of that?
 
 (the bottom line's offer of the step that made a selected face or edge)
+
+## in_2773 — 2026-12-14 — directive
+
+> The loading symbol for drawing whenyou first go to drawing is not very good, it is just a bunch of text. 
+> Mobile gestures for zoom in drawing dont work. Actually why does it seem there are so many issues with things that work in 3d on mobile and trackpad but not drawing? it should bascially use the same code except not have 3d motion. It smells like duplicate code. 
+>
+> The menus need a bit of work on mobile. For example I think when you open history it can go slightly behind the ... menu icon because it is just a bit too wide, also you can open both menus at the same time and they overlap each other pretty bad. I think that we could solve all of this by having one open hide the other while in mobile. What do you think? The tutorial bar is pretty bad on mobile, it cannot get narrow enough, I think we need to have the close and play buttons collapse to an icon only.
+>
+> Also the full width bottom bar can get a bit out of control with its buttons icons and messages stacking a lot. Maybe we should think about how to make these systems more mobile or responsive tolorant in general? I prefer to code so that it doesn't need to really know if it is mobile or not, it just behaves properly and intelligently when it runs out of space.
+
+(the drawing's loading picture, pinch on the sheet, the two lists on a narrow page, the tutorial bar, the bottom bar, and making the page tolerant of little room)

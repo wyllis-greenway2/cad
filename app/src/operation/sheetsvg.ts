@@ -119,7 +119,10 @@ export function sheetSvg(d: Drawing, pieces: Readonly<Record<string, ViewPieces 
     out.push("</g>");
   }
   const waiting = d.views.filter((v) => !made.has(v.id));
-  if (waiting.length) out.push(`<text x="${n(bd.x + 5)}" y="${n(H - bd.y - bd.h + 8)}" font-size="3.5" fill="${SHEET.waiting}">${esc(opts.waiting ? "Waiting for the model: " + waiting.map(viewCaption).join(", ") : waiting.map(viewCaption).join(", ") + ": nothing to show")}</text>`);
+  if (waiting.length && opts.waiting) { // (the kernel has been asked: a turning arc in the middle of the paper, and a few words, in place of a line of names, `in_2773`)
+    const cx = bd.x + bd.w / 2, cy = H - bd.y - bd.h / 2, r = Math.max(4, Math.min(bd.w, bd.h) * 0.04);
+    out.push(`<g data-waiting="1"><circle cx="${n(cx)}" cy="${n(cy)}" r="${n(r)}" fill="none" stroke="${SHEET.label}" stroke-opacity=".25" stroke-width="${n(r * 0.18)}"/><path d="M ${n(cx + r)} ${n(cy)} A ${n(r)} ${n(r)} 0 0 0 ${n(cx)} ${n(cy - r)}" fill="none" stroke="${SHEET.teal}" stroke-width="${n(r * 0.18)}" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0 ${n(cx)} ${n(cy)}" to="360 ${n(cx)} ${n(cy)}" dur="0.9s" repeatCount="indefinite"/></path><text x="${n(cx)}" y="${n(cy + r * 2.2)}" font-size="${n(r * 0.7)}" text-anchor="middle" fill="${SHEET.label}">Making the views from the model</text></g>`);
+  } else if (waiting.length) out.push(`<text x="${n(bd.x + 5)}" y="${n(H - bd.y - bd.h + 8)}" font-size="3.5" fill="${SHEET.waiting}">${esc(waiting.map(viewCaption).join(", ") + ": nothing to show")}</text>`);
   if (opts.overlay) out.push(opts.overlay);
   out.push("</svg>");
   return out.join("");

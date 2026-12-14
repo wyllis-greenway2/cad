@@ -14,7 +14,7 @@ export interface RowMoveAsk { why: string | null; ids: string[]; same: boolean }
 
 export function createPanel(host: HTMLElement, h: PanelHandlers) {
   const el = document.createElement("div");
-  el.style.cssText = `position:fixed;left:${SLOT.left}px;top:${SLOT.top}px;display:none;width:${SLOT.width}px;max-width:calc(100vw - ${2 * SLOT.left}px);max-height:${SLOT.maxHeight};` + WINDOW + `;z-index:${LAYER.window};user-select:none;-webkit-user-select:none`; // (every window on the left is this one, `in_2074`)
+  el.style.cssText = `position:fixed;left:${SLOT.left}px;top:${SLOT.top}px;display:none;width:${SLOT.width}px;max-width:calc(100vw - ${SLOT.left + SLOT.clear}px);max-height:${SLOT.maxHeight};` + WINDOW + `;z-index:${LAYER.window};user-select:none;-webkit-user-select:none`; // (every window on the left is this one, `in_2074`)
   host.appendChild(el);
   let sig = "";
   let madeWas = ""; // (the row last brought into view as the step that made the selected face or edge)

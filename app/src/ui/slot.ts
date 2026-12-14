@@ -5,9 +5,9 @@ import { ICON_AT, growFrom, stay } from "./look.ts";
 import { C, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 
 /** Where and how large the window is: the History list's own size. */
-export const SLOT = { left: ICON_AT.side, top: ICON_AT.top, width: 320, maxHeight: "70vh" };
+export const SLOT = { left: ICON_AT.side, top: ICON_AT.top, width: 320, maxHeight: "70vh", /** the room kept at the far side, so a window never covers the icon of the corner across (the icon, its gap and the margin) `in_2773` */ clear: ICON_AT.size + 2 * ICON_AT.side };
 /** The place and size of the window, as styles. */
-export const slotCss = (side: "left" | "right" = "left"): string => `position:fixed;${side}:${SLOT.left}px;top:${SLOT.top}px;width:min(${SLOT.width}px,calc(100vw - ${2 * SLOT.left}px));max-height:${SLOT.maxHeight};box-sizing:border-box;overflow-y:auto`;
+export const slotCss = (side: "left" | "right" = "left"): string => `position:fixed;${side}:${SLOT.left}px;top:${SLOT.top}px;width:min(${SLOT.width}px,calc(100vw - ${SLOT.left + SLOT.clear}px));max-height:${SLOT.maxHeight};box-sizing:border-box;overflow-y:auto`;
 
 interface Taker { id: string; el: HTMLElement; close(): void }
 const makeSlot = (side: "left" | "right") => {
@@ -18,7 +18,7 @@ const NAMES: Record<string, string> = { list: "List", tool: "Tool" };
 const titleOf = (t: Taker): string => t.el.querySelector("[data-slot-title]")?.textContent || t.el.dataset.slotTitle || NAMES[t.id] || t.id;
 // The windows that are open at once stand as bars under the one that is open (`in_2673`): only the newest is open, the others are folded to a bar with a plus; opening one folds the rest.
 const bars = document.createElement("div");
-bars.style.cssText = `position:fixed;${side}:${SLOT.left}px;width:min(${SLOT.width}px,calc(100vw - ${2 * SLOT.left}px));display:none;flex-direction:column;gap:${SPACE.tight};z-index:${LAYER.window};pointer-events:auto`;
+bars.style.cssText = `position:fixed;${side}:${SLOT.left}px;width:min(${SLOT.width}px,calc(100vw - ${SLOT.left + SLOT.clear}px));display:none;flex-direction:column;gap:${SPACE.tight};z-index:${LAYER.window};pointer-events:auto`;
 let watched: HTMLElement | null = null;
 const watcher = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => place());
 const place = (): void => {
