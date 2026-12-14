@@ -307,7 +307,10 @@ test("numbers that make no gear are refused with the reason and the gear stays a
   assert.match(bad.message ?? "", /3 to 500 teeth/);
   assert.equal(scene(bad).gears![0]!.spec.teeth, 20);
   const corners = Object.values(scene(d.s).parts).filter((p) => p.kind === "corner" && p.ref.startsWith("d/g_001.p")).map((p) => p.ref);
-  const fixed = run(d.s, { type: "addRelation", relation: { id: "r_900", kind: "fixed", parts: [corners[corners.length - 1]!] } });
+  // a gear's own parts are rigid, so a `fixed` on a corner is already true and refused (in_2590); tie a free point to the corner instead
+  const free = drawCircle(scene(d.s), worldRef("XY"), [30, 30, 0], 2);
+  const withFree = run(d.s, free.command);
+  const fixed = run(withFree, { type: "addRelation", relation: { id: "r_900", kind: "coincident", parts: [free.centre, corners[corners.length - 1]!] } });
   assert.ok(!fixed.message, fixed.message ?? "");
   const lost = run(fixed, { type: "setGear", id: "g_001", spec: { teeth: 10, module: 2 } });
   assert.match(lost.message ?? "", /constraint/);

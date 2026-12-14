@@ -10925,3 +10925,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 (authorises the AI to change the kernel (`app/src/compiler/kernel/occt`) for the result of a cut that depends on what the kernel made before it, `cutmeshes` test 4, which the brief otherwise leaves to the owner)
 
+
+## in_2753 — 2026-12-14 — directive
+
+> Fix the 5 tests
+
+(answers the question "Fix the 5 out-of-date tests now?": authorises bringing `cutface` 4, `facenames` 7, `regionround` 9, `hollowchamfer` 1 and `gear` 16 up to date, each by the decision named in the roadmap: `in_2704`, `in_2617`, `in_2691`, `in_2590`.)

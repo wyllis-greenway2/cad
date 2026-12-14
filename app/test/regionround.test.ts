@@ -56,7 +56,9 @@ for (const d of [3, 13, 20]) {
 test("a size that would take all of the body is refused, and says so", () => {
   for (const params of [{ value: 100 }, { mode: "chamfer", value: 50 }]) {
     const s = set(block(), params);
-    assert.match(Object.values(s.outcome.errors).join(" "), /would take all of the body/);
+    // a round that cannot be made is left out and says why (in_2617, dec_failed_round_leaves_the_rest)
+    assert.deepEqual(s.outcome.errors, {});
+    assert.match(Object.values(s.outcome.skipped ?? {}).join(" "), /would take all of the body/);
   }
 });
 

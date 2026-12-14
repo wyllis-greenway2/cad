@@ -8392,3 +8392,7 @@ Targeted testing session on the `in_2752` kernel change: 129 cut-related unit fi
 ## Handoff 2273
 
 The 8 new pins of the kernel-change testing session were diagnosed with read-only agents, nothing edited; see the roadmap bullet. 5 are tests out of date, 3 are code (`modeltool`, `pathholes`, `regionround` 10), `tools` is undiagnosed.
+
+## Handoff 2274
+
+`in_2753`: five out-of-date tests brought up to date (see the roadmap). Test files only, plus one fixture; no src change. Each run alone and passing, except `regionround` 10, which stays pinned.

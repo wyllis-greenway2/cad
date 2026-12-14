@@ -78,7 +78,9 @@ test("in the app the cut is a face of the body, its edges are lines and its corn
 
 test("without a cutting sheet there is no cut face", () => {
   const { st, ref } = cutScene();
-  const off = { ...st, session: run(st.session, { type: "placePlane", ref, cut: false } as never) };
+  const pl = scene(st.session).parts[ref] as Extract<Part, { kind: "plane" }>;
+  // the command carries the plane's own frame (in_2704: only its cut is switched)
+  const off = { ...st, session: run(st.session, { type: "placePlane", ref, at: pl.at, u: pl.u, v: pl.v, cut: false }) };
   assert.equal(caps(off).length, 0);
 });
 

@@ -95,9 +95,12 @@ test("a fillet by an edge's name follows it when the extrusion is made taller, a
   assert.equal(moved.ops.find((o) => o.id === "f")!.error, null, moved.ops.map((o) => o.error).join());
   // it was the top edge: the corner of the filleted top front edge is rounded, so the box's lowest corner edge is untouched
   assert.ok(Math.abs(vol(moved) - (1000 - (1 - Math.PI / 4) * 10)) < 1e-3);
-  // a lost name is an error
+  // a lost name leaves the round out and says why (in_2617, dec_failed_round_leaves_the_rest)
   const lost = evE([...block(10), { ...fillet("x_a"), ref: [{ name: "nothing|else", a: [0, 0, 10], b: [10, 0, 10], mid: [5, 0, 10] }] }]);
-  assert.match(lost.ops.find((o) => o.id === "f")!.error ?? "", /not an edge of the body/);
+  const o = lost.ops.find((o) => o.id === "f") as unknown as { error: string | null; skipped?: string };
+  assert.equal(o.error, null);
+  assert.match(o.skipped ?? "", /not an edge of the body/);
+  assert.ok(Math.abs(lost.volume - 1000) < 1e-6);
 });
 
 test("in the model: the edges between flat faces carry lasting names, and a fillet keeps its edge through a change of the depth", () => {
