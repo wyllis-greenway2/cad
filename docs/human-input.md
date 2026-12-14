@@ -10961,3 +10961,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > can we just do our own keyboard instead of it prompting the device keyboard? and will this likely be buggy? with apply and android? Why don't we just reuse the working for all loading contexts? we dont need multiple loading symbols, I just dont want situations where we leave the user hanging wondering what is going on.
 
 (the answer to the AI's offer of an in-app keypad, as a request: build the app's own keyboard instead of the device's, and say whether it is likely to be buggy on Apple and Android; and for loading, one "Working" indicator reused for every wait, not several symbols, so the person is never left wondering what is going on)
+
+## in_2758 — 2026-12-14 — directive
+
+> run a testing session on the phone changes
+
+(a testing session, narrowed to the phone changes of this branch: not the whole `npm test`, `npm run test:browser`, `checks` or `checks:all`)
