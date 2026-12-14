@@ -8396,3 +8396,7 @@ The 8 new pins of the kernel-change testing session were diagnosed with read-onl
 ## Handoff 2274
 
 `in_2753`: five out-of-date tests brought up to date (see the roadmap). Test files only, plus one fixture; no src change. Each run alone and passing, except `regionround` 10, which stays pinned.
+
+## Handoff 2275
+
+`in_2754`: two code mends, `makeNextPart` in `modal.ts` (a note is not a refusal) and `cutReceiver` in `addpart.ts` (a near nut's pocket is drawn on its own plane). See the roadmap for the files run.

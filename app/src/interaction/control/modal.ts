@@ -251,7 +251,9 @@ function makeNextPart(s: AppState): AppState {
   if (!c.ok) return { ...s, building: null, tool: madeTo(s.tool, s.session), session: { ...s.session, message: c.error } };
   const kwCmd = b.build.parts.length === 1 ? keywayCommand(sceneOf(s.session), { ...b, ids: { [b.build.parts[0]!.label]: partIds(c.value) } }) : []; // (the keyed hole or shaft is remembered in the command that makes it)
   const next = run(s.session, kwCmd.length ? { type: "batch", commands: [c.value, ...kwCmd] } : c.value);
-  if (next.message) return { ...s, building: null, tool: madeTo(s.tool, next), session: next };
+  // a message with the part made is a note (a through cut made at its own depth, `dec_feature_through_cut`), not a refusal: only a part that was not made stops the model
+  const made = next.history.commands.length > s.session.history.commands.length;
+  if (next.message && !made) return { ...s, building: null, tool: madeTo(s.tool, next), session: next };
   const last = b.next + 1 >= b.build.parts.length;
   const grown: typeof b = { ...b, next: b.next + 1, ids: { ...b.ids, [b.build.parts[b.next]!.label]: partIds(c.value) } };
   const fin = last ? finishCommand(sceneOf(next), grown) : null; // (the whole model is made: how it moves is kept, and the parts that are fixed to one another are glued, so that Play can move it)

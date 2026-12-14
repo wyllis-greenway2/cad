@@ -10931,3 +10931,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Fix the 5 tests
 
 (answers the question "Fix the 5 out-of-date tests now?": authorises bringing `cutface` 4, `facenames` 7, `regionround` 9, `hollowchamfer` 1 and `gear` 16 up to date, each by the decision named in the roadmap: `in_2704`, `in_2617`, `in_2691`, `in_2590`.)
+
+## in_2754 — 2026-12-14 — directive
+
+> Fix code bugs
+
+(answers "Take the modeltool and pathholes code bugs next?": authorises changing `app/src/interaction/control/modal.ts` (`makeNextPart`) for `modeltool` 11 to 13 and `app/src/interaction/addpart.ts` (`cutReceiver`) for `pathholes` 19.)

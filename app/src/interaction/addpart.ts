@@ -851,10 +851,12 @@ export function cutReceiver(session: Session, v: ReceiverValues): Result<Session
   const p = plan.value;
   const label = receiverLabel(p.kind, p.size, p.own), cutAlready = (at: { centre: readonly number[] }): boolean => scene(session).steps.some((st) => st.type === "revolve" && st.params.label === label && [0, 1, 2].every((k) => Math.abs(Number(st.params[["ax", "ay", "az"][k]!]) - at.centre[k]!) < 1e-6));
   if (p.spots.length && p.spots.every(cutAlready)) return err(`${label} is cut at ${p.spots.length === 1 ? "this place" : "these places"} already: move the hole, change the size, or take the first one out of the History list`);
-  const steps: PartSteps = p.spots.flatMap((at) => [...receiverSteps(p.kind, p.size, p.fit, p.depth, at, p.engagement, p.drill, p.washer, p.own), ...(p.far ? farNutSteps(p.size, at, p.stack) : [])]);
+  // (a nut put in its pocket is its own body in the pocket's plane, so a name for that face is then two faces: each spot is drawn on its own plane, as on a curved surface)
+  const spots = p.insert?.nut === "near" ? p.spots.map((x) => ({ ...x, own: true })) : p.spots;
+  const steps: PartSteps = spots.flatMap((at) => [...receiverSteps(p.kind, p.size, p.fit, p.depth, at, p.engagement, p.drill, p.washer, p.own), ...(p.far ? farNutSteps(p.size, at, p.stack) : [])]);
   if (p.insert) { // (the hardware goes in after every hole is cut: a cut is made on the last body, which a screw must not be)
     const ins = p.insert;
-    for (const at of p.spots) {
+    for (const at of spots) {
       const c = at.centre;
       if (ins.washer) steps.push(...washerInPlace(p.size, at, washerTop(p.kind, p.size, p.own.boreDepth)));
       if (ins.screw) steps.push(...screwInPlace(ins.screw.family, p.size, ins.screw.length, at, ins.screw.seat));
