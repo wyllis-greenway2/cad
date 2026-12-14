@@ -8388,3 +8388,7 @@ Third pass of the testing session (`in_2748`, the owner: "test the tube through-
 ## Handoff 2272
 
 Targeted testing session on the `in_2752` kernel change: 129 cut-related unit files, each alone. 13 files fail, each identically with the change reverted, so none is from it; 8 of them are new pins (see the roadmap). `pistonmaker` and `revolve` stay memory-bound. No page check or whole `npm test` run.
+
+## Handoff 2273
+
+The 8 new pins of the kernel-change testing session were diagnosed with read-only agents, nothing edited; see the roadmap bullet. 5 are tests out of date, 3 are code (`modeltool`, `pathholes`, `regionround` 10), `tools` is undiagnosed.
