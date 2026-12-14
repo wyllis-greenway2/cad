@@ -8462,3 +8462,10 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **Default text 12.6 pt → 14.4 pt** (`INK_TEXT_DEFAULT` 1.4 → 1.6, `operation/drawing.ts`); a drawing whose text size was set by hand keeps it. **Arrows** are a fifth longer and wider again than before (3 → 3.6 long, 0.9 → 1.1 half-wide, times the text multiple), so they also grow with the text.
 - **The title block's field names** are drawn at up to 2.6 mm (were 2), still shrunk to fit the cell, their baseline a little lower.
 - AI's numbers: say if it should be larger or smaller. Page check wanted: a sheet's title block, a dimension and a note.
+
+## Handoff 2283
+
+`in_2764`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` (clean) and `check_docs`; the fix is not tried.**
+- **The seam of a round wall (the vertical line on a cylinder in the isometric view) came out as a sharp edge** of the kernel's hidden-line pass: the edge a cylinder is closed along has the same face on both sides, and with no regularity recorded the pass counts it as sharp. `viewOf` (`compiler/kernel/occt/drawingview.mjs`) now calls `BRepLib.EncodeRegularity(shape, 1e-5)` before the pass, so such an edge is smooth and is left out, as the edge of a fillet already was. The call is in a `try`: if it is not in the kernel build the seam stays as before.
+- **Unverified:** whether the pass then leaves the seam out for a plain extruded cylinder, and that no real edge (a near-tangent one, within 1e-5 rad) is lost. Page check wanted: a cylinder in the isometric, front and top views, a filleted body, and a box with a round hole.
+- Roadmap: if the seam is still drawn, the fall-back is to find the seam edges (`BRep_Tool.IsClosed` on each face's edges) and drop the pieces that lie on their projection.

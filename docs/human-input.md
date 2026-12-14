@@ -10990,3 +10990,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > keep the border margin as is I was just asking. Okay so Can we make the data labels size slightly larger? Can we make the default font size and arrows slightly larger?
 
 (the border margin stays; sheet text sizes)
+
+## in_2764 — 2026-12-14 — directive
+
+> See here is the seam in the drawing right here
+
+(a screenshot of an isometric view of a cylinder with a vertical line along its wall; answers the question after `in_2762`)
