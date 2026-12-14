@@ -38,7 +38,7 @@ export interface GearSpec {
   internal?: boolean;
   rim?: number;
   /** a ring's tooth tips shortened (`in_2745`, `ringTipHeight`): how far the tip circle is inside the pitch circle, in modules of the section across the gear (above 0, 1 at the most; none: 1, the standard tooth). A planetary set gives it to its ring
-   * when a small planet would otherwise be cut into below its base circle; a ring made on its own has none */
+   * when a small planet would otherwise be cut into below its base circle, and to every helical set's ring (the normal module, `ringTipOf`); a ring made on its own has none */
   tipHeight?: number;
   /** diameter of a round hole through the middle of an external gear, mm (0 or absent: none) */
   bore?: number;
@@ -409,7 +409,10 @@ function outlineOf(spec: GearSpec): Result<GearOutline> {
   if (spec.tipHeight !== undefined && !(spec.tipHeight > 0 && spec.tipHeight <= 1)) return err("the height of a ring's tips must be above zero and one module at the most");
   let rt = rp - m * (spec.tipHeight ?? 1) + (spec.inset ?? 0); // (the tips are a module inside the pitch circle, or less for a ring whose set has a small planet, `in_2745`)
   if (rt <= rb) { rt = rb * 1.0005; warnings.push("few teeth for a ring: the tip circle is inside the base circle, so the tips are cut at it"); }
-  if (rt >= rp) return err("the tip circle would be outside the pitch circle: raise the tooth count");
+  // (an inset outline, `edgeOutlines`: the most an edge chamfer may be is judged from the standard tooth, one module, whatever the tip height: a ring with shortened tips takes every edge chamfer the standard ring takes. Its inset tip
+  // circle may then lie outside the pitch circle, which is sound: it is still inside the root circle by the tooth's own height, and the shorter tooth is the thicker one at its tip. Judged from the shortened tip a set's ring refused
+  // an edge chamfer above its tip height, found in review of `in_2745`)
+  if (rp - m + (spec.inset ?? 0) >= rp) return err("the tip circle would be outside the pitch circle: raise the tooth count");
   if (half(rr) >= pitch / 2 - 1e-4) return err("the teeth meet at the root: raise the tooth count");
   for (let k = 0; k < z; k++) {
     const phi = tooth(k);

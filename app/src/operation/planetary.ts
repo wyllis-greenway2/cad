@@ -49,11 +49,19 @@ const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
  * (two outside gears) (sqrt(ra1^2 - rb1^2) + sqrt(ra2^2 - rb2^2) - a sin(alpha)) / (pi m cos(alpha)); for a planet and the ring (inside it) (sqrt(ra_p^2 - rb_p^2) - sqrt(ra_r^2 - rb_r^2) + a sin(alpha)) / (pi m cos(alpha)), the ring's tip circle
  * the inner one (the shortened one where the set's ring has it, `ringTipOf`); plus b sin(beta) / (pi m_n) when helical. Standard gears (no shift). Checked against the textbook pairs (20 and 20 teeth: 1.56).
  */
-/** The height of the ring's tips when a small planet makes them shorter than the standard tooth (`in_2745`, `ringTipHeight`: in modules of the section across the gears), or undefined when the standard tooth clears the planet. */
+/**
+ * The height of the ring's tips where it is not the tooth a ring has on its own (`in_2745`; in modules of the section across the gears, the unit of `GearSpec.tipHeight`), or undefined when it is. Two things shorten it: a small planet
+ * (`ringTipHeight`: the tips end where they would cut into the planet's foot), and a helix: a ring on its own reaches one module of the section across it inside its pitch circle (`gear.ts`), which is more than the one normal module the
+ * sun and the planets have and the planet's root is made for (1 + clearance normal modules deep), so that at a steep helix (above about 37 degrees with the clearance of 0.25) the tips stood inside the planet's root circle; the ring of a
+ * helical set has the normal module, cos(helix) of the transverse one, the tooth `contactRatios` always counted. The shorter of the two.
+ */
 export function ringTipOf(s: Pick<PlanetarySpec, "sun" | "planet" | "pressure" | "helix">): number | undefined {
-  const k = Math.cos(((s.helix ?? 0) * Math.PI) / 180);
-  return ringTipHeight(s.sun + 2 * s.planet, s.planet, Math.atan(Math.tan(((s.pressure ?? 20) * Math.PI) / 180) / k));
+  const k = Math.cos(((s.helix ?? 0) * Math.PI) / 180), most = footLimit(s);
+  return k < 1 ? Math.min(k, most ?? 1) : most;
 }
+/** the tip height the planet's foot leaves the ring (`ringTipHeight`), or undefined when the planet is large enough for the standard tooth */
+const footLimit = (s: Pick<PlanetarySpec, "sun" | "planet" | "pressure" | "helix">): number | undefined =>
+  ringTipHeight(s.sun + 2 * s.planet, s.planet, Math.atan(Math.tan(((s.pressure ?? 20) * Math.PI) / 180) / Math.cos(((s.helix ?? 0) * Math.PI) / 180)));
 export function contactRatios(s: PlanetarySpec): { sunPlanet: number; planetRing: number } {
   const [beta, alpha0] = [((s.helix ?? 0) * Math.PI) / 180, ((s.pressure ?? 20) * Math.PI) / 180];
   const m = s.module / Math.cos(beta), alpha = Math.atan(Math.tan(alpha0) / Math.cos(beta)), ring = s.sun + 2 * s.planet;
@@ -63,8 +71,8 @@ export function contactRatios(s: PlanetarySpec): { sunPlanet: number; planetRing
   const pb = Math.PI * m * Math.cos(alpha);
   const overlap = beta ? (s.width * Math.sin(Math.abs(beta))) / (Math.PI * s.module) : 0;
   const sunPlanet = (leg(ra(s.sun), s.sun) + leg(ra(s.planet), s.planet) - (rp(s.sun) + rp(s.planet)) * Math.sin(alpha)) / pb + overlap;
-  const short = ringTipOf(s); // (a ring whose tips are shortened for a small planet, `in_2745`: the contact ends at the tip the ring has, not at the standard one, which counted contact below the planet's base circle)
-  const ringTip = short === undefined ? rp(ring) - s.module : Math.max(rp(ring) - s.module, rp(ring) - short * m);
+  const short = ringTipOf(s); // (the tip the set's ring has, `in_2745`: shortened for a small planet, the contact ends there, not at the standard tip, which counted contact below the planet's base circle; a helical ring's is the normal module or less)
+  const ringTip = rp(ring) - (short === undefined ? s.module : short * m);
   const planetRing = (leg(ra(s.planet), s.planet) - leg(ringTip, ring) + (rp(ring) - rp(s.planet)) * Math.sin(alpha)) / pb + overlap;
   return { sunPlanet, planetRing };
 }
@@ -92,7 +100,10 @@ export function problemsOf(s: PlanetarySpec): Problem[] {
   if (out.every((p) => !p.fatal) && s.sun >= 3 && s.planet >= 3) { // the contact ratio (`in_870`): under 1 the teeth lose contact between one pair and the next (the drive judders and can jam): not a set; under 1.2 only a warning (the usual advice: 1.2 at least, and about 1.4 for power transmission: Machinery's Handbook)
     const c = contactRatios(s);
     for (const [name, v] of [["sun and planet", c.sunPlanet], ["planet and ring", c.planetRing]] as const) {
-      if (v < 1) out.push({ fatal: true, text: `the contact ratio of the ${name} is ${v.toFixed(2)}, under 1: one pair of teeth lets go before the next takes up (more teeth, or a smaller pressure angle${s.helix ? "" : ", or a helix"})` });
+      // (what to do about it: as a rule more teeth or a smaller pressure angle; but where the ring's tips end at the planet's foot, `in_2745`, the contact is the planet's own tooth above its base circle, sqrt(ra^2 - rb^2) over the base pitch,
+      // whatever the sun: only more teeth on the planet or a larger pressure angle make it longer: under 1 for a planet of up to 7 teeth at 14.5 degrees, 6 at 20, 5 at 25, 4 at 30)
+      const cure = name === "planet and ring" && footLimit(s) !== undefined ? "more teeth on the planet, or a larger pressure angle" : "more teeth, or a smaller pressure angle";
+      if (v < 1) out.push({ fatal: true, text: `the contact ratio of the ${name} is ${v.toFixed(2)}, under 1: one pair of teeth lets go before the next takes up (${cure}${s.helix ? "" : ", or a helix"})` });
       else if (v < 1.2) out.push({ fatal: false, text: `the contact ratio of the ${name} is ${v.toFixed(2)}: under 1.2 the drive is rough and loud (about 1.4 is advised for power transmission)` });
     }
     const g = gcd(s.sun, s.planet);
