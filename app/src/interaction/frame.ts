@@ -576,12 +576,7 @@ function continueNote(s: AppState, touch = false): Notice | null {
     if (both.ok) return { kind: "status", text: `Selected: ${both.text} of the same size`, action: { label: "Put the screw in the hole", title: "Move and turn the screw so that it sits in this hole (one step to undo; the screw is placed, not held)", intent: { type: "runAction", id: SCREW_ID } } };
     if (both.both) return { kind: "status", text: `A screw and a fastener hole are selected, and ${both.why}` };
   }
-  const made = s.panel !== "history" && !s.stepEdit && !s.sketchOn ? madeNow(s) : null;
-  const madeSt = made ? sc.steps.find((x) => x.id === made.step) : undefined;
-  if (made && madeSt) {
-    const what = sc.parts[sel[0]!]?.kind === "line" ? "edge" : "face", name = sc.names?.[madeSt.id] ?? stepLabel(madeSt);
-    return { kind: "status", text: made.by === "part" ? `This ${what} was made by the step ${name}` : `This ${what} is on a body made by the step ${name}`, action: { label: "Edit the step that made this", title: "Open that step in History to change it", intent: { type: "stepEdit", id: madeSt.id, list: true } } };
-  }
+  // (no offer of the step that made a selected face or edge: it was said at every click; the History list has each step with its pencil, `in_2772`)
   // the pointer over a sketch of the drawing with nothing chosen: its name, and that a click chooses it (`in_2151`)
   const over = s.session.hover ? sc.parts[s.session.hover] : undefined;
   if (!sel.length && over?.origin === "drawn" && over.sketch && over.sketch !== openId) return { kind: "status", text: `${sketchLabel(over.sketch, sc)}: click it to choose it, then Edit sketch` };

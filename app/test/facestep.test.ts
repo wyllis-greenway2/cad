@@ -115,17 +115,10 @@ test("[in_2703] with History open, one face selected marks the row of its step: 
   assert.ok(!frameOf(select(open, [body.ref]), size).panel!.rows.some((r) => r.made), "a whole body selected marks no step this way");
 });
 
-test("[in_2703] with the list closed, one face selected is offered \"Edit the step that made this\": an offer, and pressing it opens the step in History", () => {
-  const { s, step } = block();
+test("[in_2703] [in_2772] with the list closed, one face selected is not offered the step that made it: the line was said at every click", () => {
+  const { s } = block();
   const top = partsOf(s).find((p) => p.kind === "plane" && p.origin === "body" && faceEdit(scene(s), p.ref)?.kind === "depth")!;
   const st = select(createState(s), [top.ref]);
   assert.equal(st.panel, null);
-  const note = frameOf(st, size).notices.find((n) => n.kind === "status");
-  assert.ok(note && /^This face was made by the step /.test(note.text), note?.text ?? "no line");
-  assert.equal(note!.action?.label, "Edit the step that made this");
-  assert.deepEqual(note!.action?.intent, { type: "stepEdit", id: step, list: true });
-  assert.equal(st.stepEdit, null, "nothing is opened until the button is pressed");
-  const after = reduce(st, note!.action!.intent, env);
-  assert.equal(after.panel, "history", "the list is opened with the step");
-  assert.ok(after.stepSel === step || after.stepEdit === step || !!after.op, "the step is the one opened");
+  assert.ok(!frameOf(st, size).notices.some((n) => n.action?.label === "Edit the step that made this" || /was made by the step/.test(n.text)));
 });

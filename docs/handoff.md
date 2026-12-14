@@ -8526,3 +8526,10 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **Dashed highlight** (`ui/view/highlight.ts`): a construction line or circle that is pointed at or selected is lit with a dashed teal line of the drawn dash (`pen.dashed`, now with a depth-test argument), not a solid one. The dash phase starts where the line's own starts, so it matches a line; on a circle it may be out of step with the drawn dashes.
 - **Tests brought up to date, not run:** `test/construction.test.ts` (the bar switch and the bubble), the ring lists in `test/tools.test.ts` and `test/iso606.test.ts`.
 - Not known: the dash match on circles and arcs; whether a hover on a construction line over a body shows through it. Page check wanted: the Construction tool on a line, a rectangle's side and a circle; a selected dashed line.
+
+## Handoff 2291
+
+`in_2772`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` (clean) and `check_docs`.**
+- The bottom line no longer says "This face was made by the step …" with the button "Edit the step that made this" (`interaction/frame.ts`, the status line). With the History list open the step's row is still marked there and has its pencil (the marking, `madeStep`, is untouched). The code for it (`stepOfSelection`, `madeNow`) stays for that marking.
+- Isolate's line ("Exit isolate") now shows for a selected face too, since the offer no longer comes first.
+- Tests brought up to date, not run: `test/facestep.test.ts` (the offer is gone), `test/assemblyaids.test.ts`. `dec_feature_face_to_step` (`in_2703`) still describes the offer: not edited here, so it is out of date until the human says whether the decision is retired.

@@ -11040,3 +11040,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Let make a few more changes, we shouldn't have a giant construction button when using sketching operations, and we shouldn't. Instead lets just make a construction tool next to the scissors in the menu and anything that is clicked on with it toggles to construction lines or back to normal lines. We dont want it as yet another offered bubble cluttering up the screen when you select a line. When a construction line is dashed,  the highlight and selection should only teal the dashes, right now it shows a full teal line through the dashes.
 
 (the Construction tool, no switch on the bar, no bubble, dashed highlight)
+
+## in_2772 — 2026-12-14 — directive
+
+> okay the "edit the step that made this" offers all over the place whenever you click anything, can we get rid of that?
+
+(the bottom line's offer of the step that made a selected face or edge)

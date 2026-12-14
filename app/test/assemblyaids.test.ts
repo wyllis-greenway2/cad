@@ -132,13 +132,13 @@ test("Isolate of a face keeps the face's body; with nothing selected, or no othe
   assert.equal(scene(none.session).hiddenBodies, undefined);
 });
 
-test("while isolated, a selected face is still offered the step that made it: the isolate note comes last (`in_2705`, `in_2703`)", () => {
+test("while isolated, a selected face gets the isolate note (the step that made it is no longer offered, `in_2772`)", () => {
   const s = three();
   const [a] = bodies(s);
   const st = reduce(stateOf(select(s, [a!.ref])), { type: "runAction", id: ISOLATE_ID }, env);
   assert.equal(isolatedNow(st).length, 2);
   const line = lineOf({ ...st, session: select(st.session, [faceOf(st.session, a!, [0, 0, 1])]) });
-  assert.equal(line?.action?.label, "Edit the step that made this", line?.text ?? "the line is empty");
+  assert.equal(line?.action?.label, "Exit isolate", line?.text ?? "the line is empty");
   assert.equal(ringItem(st, ISOLATE_ID)?.label, "Exit isolate", "the way back is in the ring all the while");
 });
 
