@@ -10937,3 +10937,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Fix code bugs
 
 (answers "Take the modeltool and pathholes code bugs next?": authorises changing `app/src/interaction/control/modal.ts` (`makeNextPart`) for `modeltool` 11 to 13 and `app/src/interaction/addpart.ts` (`cutReceiver`) for `pathholes` 19.)
+
+## in_2755 — 2026-12-14 — directive
+
+> Diagnose tools
+
+(answers "Diagnose the three `tools` failures next?": `tools` 13, 25, 48.)

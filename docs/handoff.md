@@ -8400,3 +8400,7 @@ The 8 new pins of the kernel-change testing session were diagnosed with read-onl
 ## Handoff 2275
 
 `in_2754`: two code mends, `makeNextPart` in `modal.ts` (a note is not a refusal) and `cutReceiver` in `addpart.ts` (a near nut's pocket is drawn on its own plane). See the roadmap for the files run.
+
+## Handoff 2276
+
+`in_2755`: `tools` 13, 25 and 48 diagnosed (all tests out of date by named decisions) and the test file brought up to date; no src change. See the roadmap.

@@ -291,12 +291,13 @@ test("move, rotate and scale the whole body: pick the body (three clicks), an ax
 test("an operation that cannot start says why and starts nothing", () => {
   let st = top();
   st = reduce(st, { type: "begin", name: "extrude" }, env);
-  assert.match(st.session.message ?? "", /select a closed figure/);
+  // a waiting pick says what it needs in the bubble (`why`) and the bar says "Click it now" once (`firstrun-05`, dec_review_rest_2026_12_12, in_2653)
+  assert.match(st.picking?.why ?? "", /select a closed figure/);
   assert.equal(st.op, null);
   st = reduce(st, { type: "begin", name: "edge" }, env);
-  assert.match(st.session.message ?? "", /lines or flat faces of the body/);
+  assert.match(st.picking?.why ?? "", /lines or flat faces of the body/);
   st = reduce(st, { type: "begin", name: "move" }, env);
-  assert.match(st.session.message ?? "", /select the body/);
+  assert.match(st.picking?.why ?? "", /select the body/);
 });
 
 test("keys: the usual CAD letters begin their tools, X Y Z and N look, O opens the ring, the flying keys act only in game mode (`in_2661`, `in_2672`, `in_2691`, `in_2702`; it was no letter at all, `in_131`); digits and Enter are typed", () => {
@@ -502,7 +503,8 @@ test("hints while drawing a line: close to level it becomes level with a horizon
   st = reduce(st, { type: "begin", name: "line" }, env);
   st = click(st, [25, 5, 0]);
   st = click(st, [25.5, 20, 0]);
-  assert.ok(rels().includes("vertical") && rels().includes("perpendicular"));
+  // (level and upright are square already, so "perpendicular" is said to be true and not added, `in_2590`, dec_constraints_say_what_they_do 2)
+  assert.ok(rels().includes("vertical") && !rels().includes("perpendicular"));
   // a line ending on the middle of the first
   st = reduce(st, { type: "begin", name: "line" }, env);
   st = click(st, [40, 30, 0]);
@@ -957,7 +959,12 @@ test("polygon: Tab goes to the other number; a typed diameter sets the size; the
   let many = reduce(top(), { type: "begin", name: "polygon" }, env);
   many = typeText(many, "200");
   many = click(many, [20, 15, 0]); many = move(many, [30, 15, 0]);
-  assert.equal(previewFor(scene(many.session), many.tool)!.segments.length, 64, "not more than sixty-four");
+  // (the box does not take a digit that would make more than sixty-four, so it never reads other than what is drawn: "200" stays "20", `sketch-polygon-edges-field-lies`, dec_review_rest_2026_12_12, in_2653)
+  assert.equal(many.tool!.typed[1], "20");
+  assert.equal(previewFor(scene(many.session), many.tool)!.segments.length, 20, "the box never holds more than sixty-four");
+  let top64 = reduce(top(), { type: "begin", name: "polygon" }, env);
+  top64 = typeText(top64, "65");
+  assert.equal(top64.tool!.typed[1], "6", "a 5 that would make 65 is not taken");
 });
 
 test("a right click out in space applies a spline that is being drawn instead of putting it away (`in_1281`); with too few points it only puts it away", () => {
