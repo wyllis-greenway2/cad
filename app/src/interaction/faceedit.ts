@@ -5,7 +5,7 @@ import { TAU } from "../operation/regions.ts";
 import type { Ref } from "../shared/ref.ts";
 import { dot, sub, add, scale, cross, normalize } from "../math/vec.ts";
 import type { Vec3 } from "../math/vec.ts";
-import type { Scene, Figure } from "../operation/scene.ts";
+import type { Scene, Figure, Step } from "../operation/scene.ts";
 import { figureRefs, figuresOf, figureDepths } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import { apply } from "../operation/commands.ts";
@@ -17,6 +17,7 @@ import { bodyToSketch } from "../operation/edgesource.ts";
 import type { Plane, Curved, Part } from "../operation/part.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import { bodyOfPart } from "../operation/roundbody.ts";
+import { keptThrough } from "../operation/throughcut.ts";
 
 /** What a face is the result of, and what to change to move it. */
 export type FaceEdit =
@@ -57,7 +58,51 @@ const centreOf = (face: { mesh?: readonly number[]; at: Vec3 }): Vec3 => {
   return c as unknown as Vec3;
 };
 
-/** The extrusion whose end is this flat face of the body, if exactly one is (and, when it made several figures together, which of them: the one whose sketch the face stands over). */
+/** The step a kernel's lasting name (of a face, or of a body: `x_<step>`, `x_<step>.<n>`, `x_<step>:<role or rank>`) is of. */
+const stepOfName = (name: string | undefined): string | undefined => /^x_([^:.]+)/.exec(name ?? "")?.[1];
+/**
+ * Whether a face in the plane where the extrusion `st` ends can be its end at all, by the way it faces (`in_2803`). `dn` is the face's outward normal along the sketch plane's, `depth` the figure's. The end of
+ * a piece that is added looks the way the extrusion went; the floor of a cut looks back to where the cut came from. So the bottom of a block is not the end of the hole that was cut down to it, nor is the bottom
+ * of a body that stands on the plane the cut ends in. A cut that is kept through (`dec_feature_through_cut`) came out of the body, and what lies in the plane its depth ends in is as a rule not its floor; but it
+ * has one where a part of the body further along now stands in its way, which the kernel cuts only to the cut's own depth (`throughCut`), so there the face is its floor when the kernel names it as made by the
+ * cut. Where the step does not say whether it adds or cuts (a file from before the mode was written down, where the kernel judges it on every recompute) nothing is ruled out, as before; the first step of all
+ * has nothing to cut and adds.
+ */
+function facesAsEnd(scene: Scene, st: Step, depth: number, dn: number, face: Plane): boolean {
+  const mode = st.params.mode;
+  const adds = mode === "cut" ? false : mode === "add" || mode === "new" || scene.steps[0] === st ? true : null;
+  if (adds === null) return true;
+  if (dn > 0 !== (depth > 0 === adds)) return false;
+  return adds || !keptThrough(st).fwd || stepOfName(face.stable) === st.id;
+}
+/**
+ * Whether this face is another step's own and so not a face the step `step` made (`in_2803`). A lasting name of a face (`dec_stable_reference_mechanism`) is not proof of who made it: a name whose own face is
+ * gone is given to the nearest face left on its plane, on whichever body, and two faces made one keep the older name. So a name is read only where the body says the same and the step cannot have worked on
+ * that body: the face is on a body that another step made from a figure (an extrusion, revolve, loft or sweep that says it adds, or the first step of all; the body's name is `x_<that step>`), it bears that step's name, and
+ * - that step stands after `step` in the history (the body was not there when `step` was made), or
+ * - `step` made a body of its own, which is still there (a step that makes a body of its own joins nothing).
+ * Nothing else is read from a name. A step that added to a body an earlier step made, or cut it, is told by where the face lies and the way it looks, as before: a boss pulled flush with an older wall is one
+ * face with it under the older name and is still the boss's end; a later step that cuts a face in two names the piece that lost the old name as its own (the half of a block's top beside a slot is
+ * `<the slot>:start`); a repeat names the faces of its copies and a turn can name a face again.
+ */
+const MAKES_BODY: ReadonlySet<Step["type"]> = new Set<Step["type"]>(["extrude", "revolve", "loft", "sweep"]);
+function anothersOwn(scene: Scene, face: Plane, step: string): boolean {
+  const named = stepOfName(face.stable);
+  if (!named || named === step) return false;
+  const idOf = (b: Part | undefined): string => (b as { id?: string } | undefined)?.id ?? "";
+  const body = bodyOfPart(scene, face.ref);
+  if (!body || stepOfName(idOf(scene.parts[body])) !== named) return false;
+  const at = scene.steps.findIndex((x) => x.id === named);
+  const by = scene.steps[at];
+  if (!by || !MAKES_BODY.has(by.type)) return false; // (the copies of a repeat, a Boolean's result and a file brought in are not judged by this)
+  if (by.params.mode !== "new" && by.params.mode !== "add" && at !== 0) return false; // (a cut that parts a body in two gives one of the pieces its name too: only a step that says it adds, or the first of all, made the body from its figure)
+  return at > scene.steps.findIndex((x) => x.id === step) || Object.values(scene.parts).some((b) => b.kind === "body" && stepOfName(idOf(b)) === step);
+}
+
+/**
+ * The extrusion whose end is this flat face of the body, if exactly one is (and, when it made several figures together, which of them: the one whose sketch the face stands over). The step is found by the plane
+ * its end lies in and the way the face looks (`facesAsEnd`); a face that is another step's own, by its body and its name, is then not its end (`anothersOwn`), and is no extrusion's.
+ */
 function endOfExtrusion(scene: Scene, face: Extract<ReturnType<typeof faceOf>, object>): FaceEdit | null {
   const nf0 = normalOfPlane(face);
   const found: FaceEdit[] = [];
@@ -75,20 +120,21 @@ function endOfExtrusion(scene: Scene, face: Extract<ReturnType<typeof faceOf>, o
     const depths = figureDepths(st);
     if (figs.length < 2) {
       const depth = depths[0]!;
-      if (Number.isFinite(depth) && near(dot(n, faceAt), dot(n, pl.at) + depth)) found.push({ kind: "depth", step: st.id, depth, along: dn > 0 ? 1 : -1 });
+      if (Number.isFinite(depth) && near(dot(n, faceAt), dot(n, pl.at) + depth) && facesAsEnd(scene, st, depth, dn, face)) found.push({ kind: "depth", step: st.id, depth, along: dn > 0 ? 1 : -1 });
       continue;
     }
     // several figures made together: the face is the end of the one it stands over (its middle lies inside that sketch's box, along the plane), at that figure's depth
     const mid = pointBack(back, centreOf(face));
     figs.forEach((fig, i) => {
       const depth = depths[i]!;
-      if (!Number.isFinite(depth) || !near(dot(n, faceAt), dot(n, pl.at) + depth)) return;
+      if (!Number.isFinite(depth) || !near(dot(n, faceAt), dot(n, pl.at) + depth) || !facesAsEnd(scene, st, depth, dn, face)) return;
       const box = footprintOf(scene, fig);
       if (box && ![0, 1, 2].every((k) => Math.abs(n[k]!) > 0.5 || (mid[k]! >= box.min[k]! - 1e-3 && mid[k]! <= box.max[k]! + 1e-3))) return;
       found.push({ kind: "depth", step: st.id, depth, along: dn > 0 ? 1 : -1, figure: i });
     });
   }
-  return found.length === 1 ? found[0]! : null;
+  const one = found.length === 1 ? found[0]! : null;
+  return one && one.kind === "depth" && anothersOwn(scene, face, one.step) ? null : one;
 }
 
 /** The extruded circle whose wall this round face is, if exactly one is. */

@@ -8,6 +8,24 @@ import type { Command } from "./commands.ts";
 /** The bits of a step's `through`: it is kept through the way its depth points, the other way (a cut that goes both ways, `dec_cut_tools`), and each of the two is still to be judged by the kernel. */
 export const THROUGH = { fwd: 1, back: 2, askFwd: 4, askBack: 8 } as const;
 const KEPT = THROUGH.fwd | THROUGH.back, ASKED = THROUGH.askFwd | THROUGH.askBack;
+/**
+ * What a way that is kept through came out of when the kernel judged it (`in_2801`), in the same number above those bits, eight bits a way: twice the count of the portions of the body, one after another
+ * along the cut, that it came out of (`n`: both walls of a tube are 2), and one more when nothing of the body lay further along (`far`: it left the body's far side). Nothing there (0): a mark from before
+ * this, which the kernel works out again from the cut's depth on every recompute, as it did.
+ */
+const WALLS = { fwd: 4, back: 12, field: 0xff, most: 0x7f } as const;
+const WALLS_FWD = WALLS.field << WALLS.fwd, WALLS_BACK = WALLS.field << WALLS.back;
+/** What one way of a kept cut came out of: `n` portions of the body along the cut, and `far`, nothing of the body lay beyond them. */
+export interface ThroughWalls { n: number; far: boolean }
+export type WallsByWay = { fwd?: ThroughWalls; back?: ThroughWalls };
+const wallsAt = (mark: number, shift: number): ThroughWalls | null => { const f = (mark >> shift) & WALLS.field; return f >> 1 ? { n: f >> 1, far: (f & 1) === 1 } : null; };
+const wallsField = (w: ThroughWalls | undefined, shift: number): number => { const n = w ? Math.floor(Number(w.n)) : 0; return n >= 1 ? ((Math.min(n, WALLS.most) << 1) | (w!.far ? 1 : 0)) << shift : 0; };
+/** The step's whole mark: the bits and, for the ways that are kept, what each came out of. */
+const throughMark = (st: Pick<Step, "params">): number => { const n = Number(st.params.through ?? 0); return Number.isFinite(n) && n > 0 ? Math.floor(n) & (KEPT | ASKED | WALLS_FWD | WALLS_BACK) : 0; };
+/** A mark with only what belongs to it: a way that is not kept, or is still to be judged, says nothing of what it came out of. */
+const tidy = (mark: number): number => (mark & (KEPT | ASKED)) | (mark & THROUGH.fwd && !(mark & THROUGH.askFwd) ? mark & WALLS_FWD : 0) | (mark & THROUGH.back && !(mark & THROUGH.askBack) ? mark & WALLS_BACK : 0);
+/** The kernel's answer as one number: the ways the cut is through (`bits`) and what each came out of. */
+export const withWalls = (bits: number, walls: WallsByWay | undefined): number => tidy((bits & KEPT) | wallsField(walls?.fwd, WALLS.fwd) | wallsField(walls?.back, WALLS.back));
 
 /** The step's mark as a whole number of those bits (none: 0). */
 export const throughBits = (st: Pick<Step, "params">): number => { const n = Number(st.params.through ?? 0); return Number.isFinite(n) && n > 0 ? Math.floor(n) & (KEPT | ASKED) : 0; };
@@ -38,6 +56,15 @@ export function throughAsk(st: Pick<Step, "type" | "params">): { fwd?: 1 | 2; ba
   if (!b) return null;
   const way = (kept: number, ask: number): 1 | 2 | 0 => (b & ask ? 2 : b & kept ? 1 : 0);
   const fwd = way(THROUGH.fwd, THROUGH.askFwd), back = st.type === "extrude" && isBoth(st.params) ? way(THROUGH.back, THROUGH.askBack) : 0;
+  return fwd || back ? { ...(fwd ? { fwd } : {}), ...(back ? { back } : {}) } : null;
+}
+
+/** What the kernel is told beside `throughAsk`: for each way that is kept through, what it came out of when it was judged. Null when the mark says nothing of it (a mark from before `in_2801`). */
+export function throughWalls(st: Pick<Step, "type" | "params">): WallsByWay | null {
+  const ask = throughAsk(st);
+  if (!ask) return null;
+  const m = throughMark(st);
+  const fwd = ask.fwd === 1 ? wallsAt(m, WALLS.fwd) : null, back = ask.back === 1 ? wallsAt(m, WALLS.back) : null;
   return fwd || back ? { ...(fwd ? { fwd } : {}), ...(back ? { back } : {}) } : null;
 }
 
@@ -72,14 +99,14 @@ export function askThrough(scene: Scene, c: Command): Command {
     const st = scene.steps.find((x) => x.id === c.id);
     if (!st || (st.type !== "extrude" && st.type !== "pushPull")) return c;
     const next = c.replace ? { ...c.params } : { ...st.params, ...c.params };
-    const old = throughBits(st), hadKey = st.params.through !== undefined;
+    const old = throughMark(st), hadKey = st.params.through !== undefined;
     const set = (through: number): Command => (through === old && !c.replace ? c : !through && !hadKey ? c : { ...c, params: { ...c.params, through } });
     if (!canStayThrough({ type: st.type, params: next })) return old || (c.replace && hadKey) ? { ...c, params: { ...c.params, through: 0 } } : c;
     const num = (v: unknown): number => Number(v ?? 0);
     const depthChanged = ("depth" in c.params && num(c.params.depth) !== num(st.params.depth)) || (c.replace ? String(next.alsoDepth ?? "") !== String(st.params.alsoDepth ?? "") : "alsoDepth" in c.params && String(c.params.alsoDepth) !== String(st.params.alsoDepth ?? ""));
     const becameCut = !canStayThrough(st); // (it was not a cut that can stay through, and now it is)
     if (depthChanged || becameCut) return set(askAll(next, st.type));
-    if (st.type === "extrude" && isBoth(next) !== isBoth(st.params)) return set(isBoth(next) ? (old & (THROUGH.fwd | THROUGH.askFwd)) | THROUGH.askBack : old & (THROUGH.fwd | THROUGH.askFwd));
+    if (st.type === "extrude" && isBoth(next) !== isBoth(st.params)) return set(isBoth(next) ? (old & (THROUGH.fwd | THROUGH.askFwd | WALLS_FWD)) | THROUGH.askBack : old & (THROUGH.fwd | THROUGH.askFwd | WALLS_FWD));
     return c.replace && hadKey ? { ...c, params: { ...c.params, through: old } } : c; // (all the step's numbers given again: the mark is one of them)
   }
   return c;
@@ -94,8 +121,8 @@ export function setsThrough(c: Command, id: string, asking = false): boolean {
   return false;
 }
 
-/** The kernel's answer (the ways the cut is through: bits `fwd` and `back`) as the step's mark. */
-const answered = (answer: number): number => answer & KEPT;
+/** The kernel's answer (the ways the cut is through: bits `fwd` and `back`, and what each came out of, `withWalls`) as the step's mark. */
+const answered = (answer: number): number => tidy(answer & ~ASKED);
 
 /**
  * The command with the kernel's answer for the step written where it asked. A step that is added and is not through has no mark at all (so a step that never was a through cut reads as steps always did);

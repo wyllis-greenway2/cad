@@ -30,8 +30,10 @@ export type Intent =
   | { type: "cut"; act: "join" }
   /** A finger drags a point of the figure being drawn that is already placed (`in_288`): the point `index` (0 the first) goes where the finger's icon is, with the hints a hover would give it. */
   | { type: "movePoint"; index: number; x: number; y: number }
-  | { type: "click"; x: number; y: number; count: number; shift: boolean }
-  | { type: "menu"; x: number; y: number; /** from the menu button: act on the selection, ignore what is under the point */ button?: boolean; /** opened by a finger (a long press): it gets the options only a finger needs, like adding to the selection (`in_663`) */ touch?: boolean }
+  | { type: "click"; x: number; y: number; count: number; shift: boolean; /** a finger tap (a fingertip is wider than a pointer, `in_2812`) */ finger?: true }
+  /** a phone's on-screen key beside Undo and Redo (`in_2815`): latch Shift or Ctrl on or off (no `on` flips it); the next taps and rectangle are made as with the key held */
+  | { type: "latch"; key: "shift" | "ctrl"; on?: boolean }
+  | { type: "menu"; x: number; y: number; /** from the menu button: act on the selection, ignore what is under the point */ button?: boolean; /** opened by a finger (a long press): it gets the options only a finger needs, like Drag select (`in_663`; Add mode went for the Shift key beside Undo, `in_2815`) */ touch?: boolean }
   /** a drag that orbits (or drags a handle): the movement since the last event and where the pointer is now; the drag began at (x - total dx, y - total dy) */
   | { type: "orbit"; dx: number; dy: number; x: number; y: number; /** made with the right button: it only turns the view, it never drags a handle or a corner (`in_146`) */ view?: boolean; /** not the first move of this press (a mouse): what the press took hold of was decided by the first, and is not decided again (`in_1932`) */ cont?: boolean }
   /** the left button has been held down on one spot for a while (`in_235`): what follows, still without letting up, draws a selection rectangle; let go, it selects. `shift`: it adds to the selection */
@@ -132,6 +134,8 @@ export type Intent =
   | { type: "stepLink"; id: string; key: string; expr: string }
   | { type: "paramSet"; name: string; expr: string }
   | { type: "rename"; id: string; name: string }
+  /** the name typed in the bar for a sketch that has no figure yet, so no id: kept until the first figure gives it one, then it is its name (`in_2816`) */
+  | { type: "sketchNamePending"; name: string }
   | { type: "paramRemove"; name: string }
   /** the text of a field of the value box changed (a tool's field, or the operation's one number) */
   | { type: "entry"; field: number; text: string }

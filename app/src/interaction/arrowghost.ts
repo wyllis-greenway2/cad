@@ -81,10 +81,10 @@ function solve(ns: Vec3[]): Vec3 {
 }
 
 /** The base surface moved inward by `thickness` (outward when negative): along its normals, and at a corner to where the moved faces meet. */
-export function wallGhost(base: WallBase, thickness: number): { tris: number[]; rim: [Vec3, Vec3][]; look: "body" } {
+export function wallGhost(base: WallBase, thickness: number): { tris: number[]; rim: [Vec3, Vec3][]; look: "body"; stable: ArrayLike<number> } {
   const out = new Array<number>(base.positions.length);
   for (let i = 0; i < out.length; i++) out[i] = base.positions[i]! - base.shift[i]! * thickness;
-  return { tris: out, rim: [], look: "body" };
+  return { tris: out, rim: [], look: "body", stable: base.positions }; // (`stable`: the surface as it was, which stays while the wall moves, `in_2816`)
 }
 
 /** The place among the kernel's bodies of the body that has one of the faces `openFaces` names (null when none is found). */
@@ -165,3 +165,16 @@ export function ghostStats(): Record<string, { scored: number; missed: number; a
   return Object.fromEntries([...scores].map(([k, l]) => [k, { scored: l.length, missed: l.filter((g) => !g).length, allowed: ghostAllowed(k) }]));
 }
 export function resetGhostScores(): void { scores.clear(); }
+
+/** The place among the kernel's bodies of the body whose box holds `at` (the nearest middle of those that do), or with one body, 0; null when none holds it (`in_2816`: where the ghost of a hollow has no body to go by). */
+export function bodyOfPoint(k: Pick<KernelResult, "bodies">, at: Vec3): number | null {
+  const list = k.bodies ?? [];
+  if (list.length < 2) return 0;
+  let best: { i: number; d: number } | null = null;
+  list.forEach((b, i) => {
+    if (![0, 1, 2].every((a) => at[a]! >= b.min[a]! - 1e-3 && at[a]! <= b.max[a]! + 1e-3)) return;
+    const d = Math.hypot(...[0, 1, 2].map((a) => (b.min[a]! + b.max[a]!) / 2 - at[a]!));
+    if (!best || d < best.d) best = { i, d };
+  });
+  return best ? (best as { i: number }).i : null;
+}

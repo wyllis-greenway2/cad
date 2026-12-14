@@ -26,6 +26,8 @@ import type { Drag } from "../gizmo.ts";
 import type { SimilarRule } from "../similar.ts";
 import { mixOf, shortest, homeCamera, lookStraight, lookAlternating, offsetOf, sideOf } from "../camera.ts";
 import { lookup } from "../../operation/scene.ts";
+import type { Scene } from "../../operation/scene.ts";
+import { sketchIdOf } from "../../operation/ownership.ts";
 import { planeOf } from "../objects.ts";
 import { scene as sceneOf, selection as selectionOf } from "../session.ts";
 import { sketchOfEdge } from "../../operation/edgesource.ts";
@@ -50,8 +52,8 @@ export interface AppState {
   bodyConstraints: Ref[];
   /** the body that was double clicked: its constraints icon is in the bar while it stays selected (`in_1166`) */
   consFor: Ref | null;
-  /** every tap adds to the selection or takes out what it hits, as Shift does: the way to select several with a finger (`in_539`) */
-  adding: boolean;
+  /** the on-screen keys of a phone that stand in for the keyboard (`in_2815`): a latched Shift makes every tap add to the selection or take out what it hits, and a rectangle add; a latched Ctrl makes a rectangle take out; they are on until tapped off, and dropped when an operation or tool opens */
+  keys: { shift: boolean; ctrl: boolean };
   /** a manufacturing route's toolpath shown over the drawing (`in_570`): the toolpath and how far along it the head is (0 to 1); a scrubber moves it, Esc or the cross ends it */
   preview: { toolpath: Toolpath; at: number } | null;
   /** a joint played or scrubbed (`dec_mechanism_motion`): the body is drawn moved by an amount that changes with time; nothing is written until the pose is kept */
@@ -80,7 +82,7 @@ export interface AppState {
   moverWas: { pivot: Vec3 | null; frame?: [Vec3, Vec3, Vec3]; frameKept?: [Vec3, Vec3, Vec3] } | null;
   /** sketching on a plane (`in_1375`): the view is cut along it, the half it looks out to cut away, until Exit sketch is pressed; it is taken when the view goes normal to a plane or a sketch, or a sketch tool begins on one */
   /** the view is kept square to the plane being sketched on: the button in the bar (`in_1385`); turning the view by hand is held off while it is on, a plane that takes the sketch is turned to at once */
-  sketchOn: { ref: Ref; centre: Vec3; n: Vec3; /** where the history stood when sketch mode began: undo goes back no further than this while the sketch is open (`in_2670`) */ from?: number; /** the faces of the body when the sketch mode began: the cut is of these; a face made since (an extrusion into the cut-away space) is not cut (`in_1385`) */ known?: Ref[]; /** the cut is switched off with the bar's cut icon: sketch mode goes on without it */ off?: true; /** a sketch opened again to be drawn in (`in_1978`): the sketch that is open, and the step it is shown through when a step has hidden it (put away again when the sketch is left) */ edit?: { id: string; shown: string | null }; /** the view held when the sketch was entered: Exit sketch goes back to it (`in_2691` question 27, `change-view-thrown-to-home-angle-after-every-sketch`) */ view?: { azimuth: number; elevation: number; straight: boolean }; /** the straight view the sketch was left from when a body was begun in it and the view turned to 3D: Esc on that body puts the sketch back, and this view with it (`in_2689`, `f360-view-stays-top-after-extrude`) */ flat?: { azimuth: number; elevation: number } } | null;
+  sketchOn: { ref: Ref; centre: Vec3; n: Vec3; /** where the history stood when sketch mode began: undo goes back no further than this while the sketch is open (`in_2670`) */ from?: number; /** the faces of the body when the sketch mode began: the cut is of these; a face made since (an extrusion into the cut-away space) is not cut (`in_1385`) */ known?: Ref[]; /** the cut is switched off with the bar's cut icon: sketch mode goes on without it */ off?: true; /** the name typed in the bar before the first figure: the sketch has no id yet, so the name waits and is given to it when the first figure makes one (`in_2816`) */ pending?: string; /** a sketch opened again to be drawn in (`in_1978`): the sketch that is open, and the step it is shown through when a step has hidden it (put away again when the sketch is left) */ edit?: { id: string; shown: string | null }; /** the view held when the sketch was entered: Exit sketch goes back to it (`in_2691` question 27, `change-view-thrown-to-home-angle-after-every-sketch`) */ view?: { azimuth: number; elevation: number; straight: boolean }; /** the straight view the sketch was left from when a body was begun in it and the view turned to 3D: Esc on that body puts the sketch back, and this view with it (`in_2689`, `f360-view-stays-top-after-extrude`) */ flat?: { azimuth: number; elevation: number } } | null;
   /** the body (or "sketch") that was last in view: "Reset camera" goes back to it (`in_303`) */
   lastSeen: string | null;
   /** the move arrows chosen with Shift (`in_299`): a body dragged free then moves only along those axes (one: along a line; two: across a plane); none: free in every direction */
@@ -206,7 +208,7 @@ export interface AppState {
 }
 export interface Env { w: number; h: number; now: number }
 
-export const createState = (session: Session): AppState => ({ exploded: null, isolated: [], fieldFocus: false, through: null, bodySnap: [], snapsDue: null, aligned: [], alignBodies: false, sketchHid: null, rowFlash: null, peekSketch: null, stepSel: null, stepBack: false, deleteAsk: null, hoverMark: null, grab: null, recent: null, snapped: [], offersAll: false, sketchBack: null, bubbleShift: {}, sketchOn: null, awaiting: null, building: null, motion: null, stepEdit: null, similar: null, optionAt: null, opBase: null, session, cam: homeCamera(), anim: null, spread: null, hoverPoint: null, menu: null, box: null, showAllConstraints: false, showCuts: false, bodyConstraints: [], consFor: null, adding: false, preview: null, handleSel: null, tape: false, wireframe: false, moverSphere: false, orbPinned: false, orbRef: null, moverWas: null, moverPose: null, orbMovedAt: null, clipboard: null, worldHidden: false, picking: null, lastSeen: null, lockAxes: [], cut: null, dragHint: null, panel: null, repeat: null, freezeRepeat: null, resume: null, tool: null, op: null, focus: null, showSketch: null, drag: null, world: "XY", orthoDebt: 0, mixT0: null, mixBase: 0.03, paneHover: null, gizmoHover: null, flash: null });
+export const createState = (session: Session): AppState => ({ exploded: null, isolated: [], fieldFocus: false, through: null, bodySnap: [], snapsDue: null, aligned: [], alignBodies: false, sketchHid: null, rowFlash: null, peekSketch: null, stepSel: null, stepBack: false, deleteAsk: null, hoverMark: null, grab: null, recent: null, snapped: [], offersAll: false, sketchBack: null, bubbleShift: {}, sketchOn: null, awaiting: null, building: null, motion: null, stepEdit: null, similar: null, optionAt: null, opBase: null, session, cam: homeCamera(), anim: null, spread: null, hoverPoint: null, menu: null, box: null, showAllConstraints: false, showCuts: false, bodyConstraints: [], consFor: null, keys: { shift: false, ctrl: false }, preview: null, handleSel: null, tape: false, wireframe: false, moverSphere: false, orbPinned: false, orbRef: null, moverWas: null, moverPose: null, orbMovedAt: null, clipboard: null, worldHidden: false, picking: null, lastSeen: null, lockAxes: [], cut: null, dragHint: null, panel: null, repeat: null, freezeRepeat: null, resume: null, tool: null, op: null, focus: null, showSketch: null, drag: null, world: "XY", orthoDebt: 0, mixT0: null, mixBase: 0.03, paneHover: null, gizmoHover: null, flash: null });
 
 /**
  * The plane a figure is being drawn on while the view is straight at it (`in_194`): the tool's plane, else (a tool armed, nothing placed yet) the one plane selected that faces the camera.
@@ -220,6 +222,18 @@ export function sketchPlaneOf(s: AppState): Plane | null {
   return planes.length === 1 && sideOf(s.cam, normalOfPlane(planes[0]!)) !== 0 ? planes[0]! : null;
 }
 
+/** A drawn part that belongs to another sketch than the one open (`in_2816`); false when no sketch is open. A new sketch with nothing drawn yet has no id: every sketch is then another. */
+export function foreignPart(s: AppState, sc: Scene, ref: Ref): boolean {
+  if (!s.sketchOn) return false;
+  const k = sketchIdOf(sc, ref);
+  return !!k && k !== (s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null);
+}
+/** While a sketch is open, what is selected is wholly of other sketches (`in_2816`): it is only offered "Edit [name]"; no bubbles, arrows, drags or deletes. One own part among them (a reference being made) keeps everything as it is. */
+export function foreignSelection(s: AppState, sel: readonly Ref[] = selectionOf(s.session)): boolean {
+  if (!s.sketchOn || !sel.length) return false;
+  const sc = sceneOf(s.session);
+  return sel.every((r) => sc.parts[r]?.origin === "drawn" && foreignPart(s, sc, r));
+}
 /**
  * The plane whose far side is the sketch (`in_2146`): while a sketch is open, the plane it is on, from any view and with or without a tool (what lies between the camera and the plane takes no click, so what is drawn there can be pointed
  * at through a body); else the plane of the tool in a straight view, as `sketchPlaneOf` has it.
@@ -238,7 +252,7 @@ export const pickOpts = (s?: AppState) => {
   const behind = s ? pickPlaneOf(s) : null;
   // the middle point drawn on a selected curved edge of the body can be picked: it is the middle point of the sketch behind the edge (`in_214`)
   const centres = s && (s.tool || s.sketchOn) ? selectionOf(s.session).flatMap((r) => { const e = sketchOfEdge(sceneOf(s.session), r); return e?.centre && e.centreRef ? [{ at: e.centre, ref: e.centreRef }] : []; }) : [];
-  return { ...(s && (s.tool || s.sketchOn) ? { prefer: "drawn" as const } : {}), ...(centres.length ? { centres } : {}), pointTol: settings.pick.pointPx, lineTol: settings.pick.linePx, ...(s && !s.tool && !s.awaiting ? { discFirst: true } : {}) /* (a click that selects: inside a small circle its disc is first, `in_2691`, question 7 b; not while a tool places points or a constraint waits for a middle point) */, ...(s ? { world: worldRef(s.world) } : {}), ...(s?.op?.kind === "revolve" ? { axes: true } : {}), ...(s && cutsNow(s).length ? { clips: cutsNow(s).map((c) => ({ at: c.centre, n: c.n })) } : {}), ...(s && newFaces(s).length ? { unclipped: new Set(newFaces(s)) } : {}), ...(behind && s ? { inFront: { at: behind.at, n: normalOfPlane(behind), side: eyeSide(s.cam, normalOfPlane(behind)) } } : {}) };
+  return { ...(s && (s.tool || s.sketchOn) ? { prefer: "drawn" as const } : {}), ...(centres.length ? { centres } : {}), pointTol: settings.pick.pointPx, lineTol: settings.pick.linePx, ...(s && !s.tool && !s.awaiting ? { discFirst: true } : {}) /* (a click that selects: inside a small circle its disc is first, `in_2691`, question 7 b; not while a tool places points or a constraint waits for a middle point) */, ...(s ? { world: worldRef(s.world) } : {}), ...(s?.op?.kind === "revolve" ? { axes: true } : {}), ...(s && cutsNow(s).length ? { clips: cutsNow(s).map((c) => ({ at: c.centre, n: c.n, ...(c.bodies ? { bodies: c.bodies } : {}) })) } : {}), ...(s && newFaces(s).length ? { unclipped: new Set(newFaces(s)) } : {}), ...(behind && s ? { inFront: { at: behind.at, n: normalOfPlane(behind), side: eyeSide(s.cam, normalOfPlane(behind)) } } : {}) };
 };
 export const withSession = (s: AppState, session: Session): AppState => ({ ...s, session });
 /**

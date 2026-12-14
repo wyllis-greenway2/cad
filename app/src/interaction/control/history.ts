@@ -6,7 +6,7 @@ import { sketchesOfStep, sourcesOf } from "../../operation/ownership.ts";
 import { figureRefs, splitRefs } from "../../operation/scene.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { movesSteps, cursorOfList, standsAsList } from "../../operation/history.ts";
-import { stepLabel } from "../panels.ts";
+import { stepLabel, panelOf } from "../panels.ts";
 
 /** No point of the history shows the list down to this step: a step was moved across that place later (`dec_feature_history_rows`). */
 const NOT_A_PLACE = -2;
@@ -103,7 +103,9 @@ export function doStepGo(s: AppState, id: string, before = false, start = false)
   const at = start ? 0 : cursorOfStep(s, id, before);
   if (at === NOT_A_PLACE) { // (said, and the model stays as it is shown: no other point is shown in its place)
     const end = s.session.history.snapshots[s.session.history.commands.length] ?? sceneOf(s.session), st = end.steps.find((x) => x.id === id);
-    return { ...s, menu: null, session: { ...s.session, message: notAPlace(st ? end.names?.[st.id] ?? stepLabel(st) : "this step") } };
+    // (named as its row of the list names it, "Body 1 · Extrude 10 mm" for a step that made one body: the message is read beside the list, and another name there is another step to the reader, `in_2740`)
+    const row = panelOf("history", sceneOf(s.session), [], {}, null, s.session.history, null)?.rows.find((r) => r.id === id && !r.child);
+    return { ...s, menu: null, session: { ...s.session, message: notAPlace(row?.label ?? (st ? end.names?.[st.id] ?? stepLabel(st) : "this step")) } };
   }
   if (at < 0) return s;
   // (gone to an earlier step from the list: what is made there is put in at that point and the later steps are made again, `in_1989`; there is no Insert here button to ask for it)

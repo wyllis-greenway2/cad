@@ -19,7 +19,7 @@ import { coneRetry } from "../operation/spiralretry.ts";
 import { apply } from "../operation/commands.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { History } from "../operation/history.ts";
-import { newHistory, exec, undo, redo, goTo, toggleInsert, sceneAt, takeBack, undoOff, redoOn } from "../operation/history.ts";
+import { newHistory, exec, undo, redo, goTo, toggleInsert, sceneAt, takeBack, putBack, undoOff, redoOn, lastDoneAt } from "../operation/history.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Result } from "../shared/result.ts";
 import { ok } from "../shared/result.ts";
@@ -517,13 +517,17 @@ function refreshed(s: Session): Session {
   const now = withHistory(s, { ...h, scene, snapshots }, s.message);
   // the answer for the last step has come and it could not be made: it is taken back (it was shown before the answer came), and the reason says why
   const failed = !now.outcome.kernel?.stale ? (s.checkSteps ?? []).find((id) => now.outcome.errors[id] || now.outcome.skipped?.[id]) : undefined;
-  const last = h.commands[h.cursor - 1];
+  // the change the answer is about is the thing last done. At the end of the history that is the last command of the list, or, after a number of an earlier step was changed by its pencil (the model is back at the
+  // end when the answer comes), a command in the middle of it (`History.order`, `in_2801` after review): `mid`. What is taken back or made again below is that command, not the last of the list.
+  const done = h.cursor === h.commands.length && !h.inserting ? lastDoneAt(h) : h.cursor - 1;
+  const mid = done >= 0 && done < h.cursor - 1;
+  const last = h.commands[mid ? done : h.cursor - 1];
   const badGear = !now.outcome.kernel?.stale && last && (last.type === "gear" || last.type === "setGear" || last.type === "batch") ? now.history.scene.steps.find((st) => typeof st.params.gear === "string" && now.outcome.errors[st.id])?.id : undefined;
   const spiralAgain = badGear && last ? coneRetry(now.history.scene, last, badGear, now.outcome.errors[badGear] ?? "") : null; // (a spiral bevel gear the kernel could not cut: the next place of its cones is tried, `spiralretry.ts`)
-  if (spiralAgain) return run(refresh({ ...withHistory(s, undo(h)), checkSteps: undefined, fallback: undefined }), spiralAgain);
+  if (spiralAgain && !mid) return run(refresh({ ...withHistory(s, undo(h)), checkSteps: undefined, fallback: undefined }), spiralAgain);
   if (failed) {
-    const back = refresh({ ...withHistory(s, ((u) => ({ ...u, undone: u.undone?.length ? u.undone.slice(0, -1) : undefined }))(undo(h))), checkSteps: undefined, fallback: undefined }); // (a step the kernel refused is taken back for good: Redo does not put it in again, `bodies-05`, `files-07`)
-    const again = last ? coneRetry(now.history.scene, last, failed, now.outcome.errors[failed] ?? now.outcome.skipped?.[failed] ?? "") : null;
+    const back = refresh({ ...withHistory(s, ((u) => ({ ...u, undone: u.undone?.length ? u.undone.slice(0, -1) : undefined }))(mid ? undoOff(h) : undo(h))), checkSteps: undefined, fallback: undefined }); // (a step the kernel refused is taken back for good: Redo does not put it in again, `bodies-05`, `files-07`; a change in the middle is taken out where it stands and the commands after it are made again, as Ctrl+Z does)
+    const again = last && !mid ? coneRetry(now.history.scene, last, failed, now.outcome.errors[failed] ?? now.outcome.skipped?.[failed] ?? "") : null;
     if (again) return run(back, again);
     if (s.fallback) {
       const made = run(back, s.fallback);
@@ -542,7 +546,7 @@ function refreshed(s: Session): Session {
     const last = h.commands[h.cursor - 1]!;
     const tag = (c: Command): Command => (c.type === "addStep" && (c.step.type === "extrude" || c.step.type === "revolve" || c.step.type === "loft" || c.step.type === "sweep") ? { ...c, step: { ...c.step, params: c.step.type === "extrude" ? saidMode(c.step.params, mode) : { ...c.step.params, mode } } } : c); // (`dec_extrude_cut_or_add_rule`)
     const tagged: Command = last.type === "batch" ? { ...last, commands: last.commands.map(tag) } : tag(last);
-    const again = exec(undo(h), tagged);
+    const again = exec(takeBack(h), tagged); // (taken back as an operation does: the step it took the place of, if any, stays remembered for Ctrl+Z, `History.replaced`)
     if (again.ok) return { ...withHistory(s, again.value), modeFrom: undefined };
     return { ...now, modeFrom: undefined };
   }
@@ -560,10 +564,12 @@ function refreshed(s: Session): Session {
     }
   }
   // the answer has come for a change made while it was awaited (the browser): the standing mates it broke are put back now, in the same step as the change (`in_321`, `in_328`: they were not before)
-  if (fresh && s.outcome.kernel?.stale && h.cursor === h.commands.length && h.cursor > 0) {
+  // (not for a change in the middle of the list, `mid`: the fixes are worked out for the model at the end and were put into the last command of the list, which is not the change, so Ctrl+Z took that command
+  // and left the change; and the change was "taken back" by cutting that command off. Such a change is left standing and the sentence below says that a mate is not true: pinned in `docs/roadmap.md`)
+  if (fresh && s.outcome.kernel?.stale && h.cursor === h.commands.length && h.cursor > 0 && !mid) {
     const { fixes, atOdds, hard } = standingFixes(now.history, (q) => !!withHistory(s, q).outcome.kernel?.stale);
     if (fixes.length) {
-      const again = exec(undo(now.history), { type: "batch", commands: [h.commands[h.cursor - 1]!, ...fixes] });
+      const again = exec(takeBack(now.history), { type: "batch", commands: [h.commands[h.cursor - 1]!, ...fixes] });
       if (again.ok) return { ...withHistory(now, again.value), checkSteps: undefined, fallback: undefined, message: "the standing mates were put back with the change" };
     }
     // the answer shows the change leaves mates that held with no placement where they all hold: it is taken back, as when it is made with the answer at hand (`in_331`)
@@ -588,6 +594,8 @@ export const redoUser = (s: Session): Session => { const h = redoOn(s.history); 
 export const undoLast = (s: Session): Session => { const n = { ...withHistory(s, undo(s.history)), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };
 /** An operation takes back the step it made, to make it again (`takeBack`): out of the list for good while inserting, an undo otherwise. */
 export const takeBackLast = (s: Session, keepOld = false): Session => { const n = { ...withHistory(s, takeBack(s.history, keepOld)), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };
+/** The step an operation took out to make it again is put back as it was (`putBack`: Esc on a move, turn or scale opened again and changed); null when none is waiting. */
+export const putBackLast = (s: Session): Session | null => { const r = putBack(s.history); if (!r?.ok) return null; const n = { ...withHistory(s, r.value), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };
 /** Move the cursor of the history to any point (`dec_history_navigation`): the model is shown as it was then; the steps after it stay, to be gone back to. */
 /** Inserting on or off (`dec_insert_step`): while on, what is done before the end of the history goes in there and the steps after it are made again. */
 export const toggleInserting = (s: Session): Session => { const n = { ...withHistory(s, toggleInsert(s.history)), modeFrom: undefined, message: null }; return s.lagging ? refresh(n) : n; };

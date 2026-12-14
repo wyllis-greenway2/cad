@@ -11222,3 +11222,118 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Run page check
 
 (the go-ahead to run one targeted page check, with emulated touch, of the gesture watching)
+
+## in_2801 — 2026-12-13 — directive
+
+> fix the three pinned items in risky code, I am not worried about add part or plain reload right now
+
+(after the AI reported the page checks of `in_2740` and said three of the pinned findings sit in risky code: a through hole across a hollow that loses its far wall when the body grows, undo after pencil edits of earlier steps, and two bodies in exactly the same place being taken for one another. Add part having no way in and a plain reload opening an empty page are left as they are for now)
+
+## in_2802 — 2026-12-14 — directive
+
+> What is going on here? If I extrude this face through the body, it previews a cut through intially before drag end which is correct, then after strike through and drag stop it deletes the entire body and turns into a positive extrusion only, then on operation apply it deletes the entire operation negative or positive and simply leave behind the original model
+
+(with three screenshots and the file `model.cad_65.json`: a cylinder joined to a block with a rounded edge, a small circle drawn on the block's end face and pulled back through the body by its arrow. First picture: the circle selected with its arrow. Second: after the drag stops, the body is gone and a long rod stands where the cut should be, the number reads -81.2. Third: after apply, the model as it was, with no hole)
+
+## in_2803 — 2026-12-14 — directive
+
+> okay so lets fix the 3 of the four that you need to fix before we hand over to sonnet, how do we fix them?
+
+(after the AI listed four findings of the testing that were found and not fixed, and said only Add part was a fit for the cheaper model: the wrong step named for a face lying in the plane where a cut ends, steps that name a face on two bodies with the same face in the same place, and the planetary-gear test that reports an overlap of 0.106 mm3 against its limit of 0.1)
+
+## in_2804 — 2026-12-14 — directive
+
+> clicking edit a sketch seems to hide the body? its not supposed to do that, its supposed to do nothing but active sketches are supposed to show through and be selectable through bodies. Also you can always cut to plane if you want to clear bodies obscuring the view. Did we change this? I remember this used to work?
+
+(a report while the fixes of `in_2803` were being made)
+
+## in_2805 — 2026-12-14 — approval
+
+> yes, shorten the ring tips
+
+(approves the AI's proposal for the planetary set whose planet is small against the ring: the ring's tooth tips are shortened to the interference limit of the planet it meshes with, so that they no longer cut into the foot of the planet's teeth; the test's limit of 0.1 mm3 stays)
+
+## in_2806 — 2026-12-14 — directive
+
+> All the work to test is on branch claude/exciting-ptolemy-rdfums. Before anything else, make sure your tree contains its latest commit (96766ab1 "Handoff: ring tips and the sketch that no longer fades bodies"); if it does not, fetch that branch and merge it into the branch you were assigned. Then read CLAUDE.md, the last entry of docs/handoff.md, and docs/roadmap.md. Then run a testing session from docs/testing_brief_2026-12-13.md: full tests, starting with app/test/cutoverlap.test.ts, then the page cases the brief lists. Fix only small local things. Anything failing in undo/redo, body naming, kernel cuts, History reorder or gear geometry: pin it in docs/roadmap.md and report it, do not fix it. Failures already pinned in the roadmap are known; do not chase them. Do not touch next/.
+
+(authorises the testing session of the brief: full tests, then its page cases)
+
+## in_2807 — 2026-12-14 — directive
+
+> yes, go ahead with the re-check page cases
+
+(authorises the page cases of parts 1a to 1c of the testing brief, after the AI proposed them in preference to the whole list of step 7)
+
+
+## in_2808 — 2026-12-14 — directive
+
+> okay so lets start fixing stuff then, lets have game mode turned off when there is no keyboard, in fact this shouldn't be a problem because you are supposed to only enter it from the keyboard, lets remove the game mode from the circle menu. Can we make the pills stand further away from the arrows so we don't have this problem? Should we give the arrow tips pull pads for mobile like we do with sketch parts? Why is it bad to let people scale to zero? Okay should we make it so that when a bubble is over xyz it only clicks the bubble on top? We have a serious problem with our instructions just being too long in general, but how can we make it tolorant for when there are long instructions? maybe things collapse in and open when clicked on? Spline and all operations are supposed to have a checkmark and x icon to apply or cancel the operation. We should probably ensure this is actually true, lets make it so that polygon can be input with a tap on the side count bubble etc. I think we already solved the panel covering stuff by making the panel collapsible. Minor... I think it is okay that tool tips show on circle menu only on long press but they seem to be blurred which is a promplem. There is copy and and paste under the circle menu, maybe. We are supposed to have the x and checkmark icon on the full width bar for every operation which should render esc and enter un needed for mobile, but maybe this isn't true for all situations that need those things? Also maybe we need to change language to be appropriate on both computer or mobile or detect mobile and switch language. I think the constraint icons are small but okay for mobile. I couldn't replicate the problem with the body selection causing long press to not open the circle menu. Lets fix the tutorial bar clipped at the right side, actually I think another claude may have already fixed it. Maybe we should breakout settings page based off input device so a lot of the settings are filtered out for mobile? Lets fix tool chips running out with no sign that they scroll
+
+(after the AI's report of the phone-emulated sweep of every ring operation (Pixel 7 and iPhone SE profiles; findings listed in the session). Directives to build: the Game mode item leaves the ring (game mode is entered from the keyboard only); the fillet / chamfer number pills stand further from the arrows; a bubble over the X Y Z buttons takes the press alone; every operation, the spline and the polygon included, ends with the check and the x of the full width bar (audit it, so Esc and Enter are never needed on a phone); the polygon's side count is typed by a tap on its bubble; the ring's tips are not blurred; the tutorial's top bar is not clipped at the right (check whether it was already mended); the rows of chips that run past the edge show that they scroll. Asked, not yet decided, answered by the AI in the session: pull pads on the arrow tips for touch; why scaling to zero is bad; long instructions made tolerant, for example collapsing; words that suit both computer and phone, or that change when a phone is detected; Settings split by input device. Found fine or not reproduced: panels covering the model (made collapsible already), copy and paste (in the Repeat ring), the constraint badge size, the first long press after a body selection.)
+
+## in_2809 — 2026-12-14 — approval
+
+> go ahead with the pull pads and the other recommendations
+
+(answer to the AI's open questions in `in_2808`. **The AI had not yet written its recommendations out in chat when this came**; it listed them in its reply to this message, so what this approves is that list, which the human may still correct: (1) pull pads: on a touch screen every pull arrow (extrude, push pull, fillet and chamfer, move, scale) gets a finger-sized pad at its tip; (2) scaling: a scale of zero or less, or one too small to be a solid, is refused with a notice, and the ball at the pivot no longer divides by a near-zero start; (3) long instructions: a hint line shows its first sentence and a small control opens the rest, and a long line wraps instead of being cut; (4) wording: one place decides the words by input device, so a phone says check and x, tap and hold where a computer says Enter, Esc, click and right click; (5) Settings: the Keyboard and mouse sections are hidden when the device is a touch screen, behind one control that shows them.)
+
+## in_2810 — 2026-12-14 — directive
+
+> okay a few problems, why is the XYZ letters in the icons at the bottom of the screen no longer centered? why would those have changed at all?
+
+(a report and a question after the page check of the phone fixes. The AI's answer: nothing in the phone fixes touches those buttons (`ui/controls.ts` is unchanged against the branch they started from); the letters have stood about 5 px high on a touch screen since the 44 px buttons of 2026-12-11 (`5e80deec9`), because the letter was placed by `line-height: 32px` alone and the box is 44 px there; the Undo and Redo buttons beside them centre with flex. Mended by centring the three letters the same way. Not seen in a page.)
+
+## in_2811 — 2026-12-14 — directive
+
+> Okay another thing, the phone keyboard is way too big and takes up a bunch of space it doesn't need. it shows credit card auto fill suggestipns, it shows smiley faces, clipboard etc. Can we just have a simple keyboard that only has numbers and letters? and is smaller shorter keyboard because it has less stuff? 
+> 
+> Also another problem, when a button flashes, like when the edit sketch button pulses blue, its blue pulse gets clipped top and bottom , maybe we should have the blue pulsing border not get clipped?
+
+(two reports after the phone fixes. Asked: a plain phone keyboard with only numbers and letters, short, without credit card suggestions, emoji or the clipboard; and the blue pulse of a flashing button, such as Edit sketch, not clipped at the top and bottom. A web page cannot change the phone's own keyboard, only ask for a kind of it by the field's attributes or draw a keypad of its own; the AI's reading and what was built are in the handoff.)
+
+## in_2812 — 2026-12-14 — directive
+
+> Also the tools dont seem to operate exactly the same on mobile and computer. For example normally it keeps the tool in hand untill you discard with another click in free space or a right click. The mobile doesn't seem to act like that exactly? Maybe I am wrong. For example the scissor tool on desktop just lets you keep clicking and deleting things, but on mobile it puts away the tool after every time you click and clip something.
+
+(a report and a question: the tool in hand should stay in hand on a phone as on a computer, until it is put away; the scissor tool is the example. The AI first reads the code to see whether it is so and why; findings are in the handoff.)
+
+## in_2813 — 2026-12-14 — approval
+
+> Keep tools in hand (Recommended)
+
+(the owner's answer to the AI's question whether tools stay in hand on a phone as on a computer, replacing the rules of `in_289`, `in_290` and `in_292`; the option as the AI worded it: scissors and all figure tools stay after each use, a missed tap only shows a message, typed size + Enter keeps the tool, the bar's check or x and a long press put it away, scissors get a finger-sized hit area)
+
+## in_2814 — 2026-12-14 — directive
+
+> Also why is there still this white bar thing in the middle of the screen while the app first loads? also dont you think we should have a loading symbol for when things load? Also about my prior point about tool selection, I think we may need to audit it. They are all supposed to have similar behaviors with few exceptions where right click cancels, there is always the tool symbol followed by a checkmark and x icon in the lower bottom bar to cancel or apply the tool. Also some tools seem to still insert their own menu bubble things? like on mobile the multi select tool adds a black message box at the top of the screen? They are all supposed to use either the bottom full width bar, or the history menu / gear menu type of thing, or both.
+
+(with a screenshot of the first load: an empty white rounded bar in the middle of the screen, the History and "..." buttons at the top corners and "loading the geometry kernel…" in the bottom bar. Asked: why the empty bar stays in the middle while the app first loads; a loading symbol for things that load; an audit of every tool: each behaves alike (a right click cancels, the exceptions aside), always shows the tool symbol followed by a check and an x in the bottom bar to apply or cancel it; and no tool should put up a message or bubble of its own (on a phone the multi select tool puts a black message box at the top of the screen): they use the bottom full width bar, the History / gear panel, or both)
+
+## in_2815 — 2026-12-14 — directive
+
+> okay those should keep their own box. Okay lets give the x and checkmark to those modes except game mode. It shouldn't always show both but it should at least show an x, multi select mode in mobile doesn't seem to have either, although I think we can get rid of that tool entirely as a special mobile only tool.  Maybe we should just offer some keys on screen to makeup for the fact that mobile doesn't have keyboard? for example maybe a shift button for selecting multiple faces together etc? and maybe this should replace the multi select tool used for mobile? I think we have maybe room for two buttons one as an extra icon on either side of the undo and redo icons.
+
+(the answer to the AI's list of open items after in_2814: the refusal pill, the "Sketch hidden" pill and the Explode, toolpath preview, motion and Reset camera bars keep their own boxes; the other modes (insert file, isolate, section plane, make independent, sketch open; not game mode) get a check and an x in the bar, never always both but at least an x; the phone's multi select (Add mode) goes away as a mobile-only tool; instead on-screen keys that stand in for the keyboard on a phone, for example a Shift for selecting several faces together, two buttons, one on each side of Undo and Redo)
+
+## in_2816 — 2026-12-14 — directive
+
+> Is ctrl really the next most useful button? because isn't ctrl only used in conjunction with other keys? and we dont have other keys on mobile? Okay can we make it so that when a sketch is active, the sketch name shows to the left inline with the full width lower bar buttons, and the name of the sketch is editable there for new sketch? This seems to work for editing existing sketch, but when you make a new one it inserts the name to the left of the exit sketch button, and it is not editable. Also when you click on a sketch that is not part of your active sketch, it is supposed to offer an "Edit [Sketch name], also you can apparently you can edit other sketches that are not the active sketch when you are in the active sketch. I think we should only offer the edit sketch bubble but not let you otherwise edit the sketch and it should suppress the normal bubbles that show up. Then you are not in an active sketch it can be how it is today.The cross section plane no longer seems to work anymore.It seems to place itself in the middle of all objects? it is supposed to just cut the selected object in half. It is supposed to default to cut, it seems to default not to cut. Also we only need a cut to sketch icon on the cross section plane in the full width bottom bar area. We dont need anything. 
+> 
+> The hollow preview no longer works anymore, it was supposed to preview the stable surface, and the moving surface, but now it seems to drop the stable surface and only show the moving surface. Also the hollow seems to flash other objects in the world? not just the one I selected? 
+> 
+> BTW I noticed that the cross section plane and the hollow seemingly being related to both parts even though one was only selected showed up in this file. It could be a bug in all, but I found it in this file. Also I sketched a line with a tanget snap to a seperate sketch that was not the active sketch. So it could be possible that this linked them somehow which would also be a bug. Because you even if a sketch references outside sketches or parts, it shouldn't be attached to them or link fully even if it has snaps and constraints to outside things.
+
+(with the model file `model.cad_69.json`, kept outside the repository: a question about Ctrl as the second on-screen key; and then, as reports and requests: (1) with a sketch active, the sketch's name stands at the left of the bottom bar's buttons and is editable there, for a new sketch too (it works for an existing one; a new one puts the name left of Exit sketch, not editable); (2) in an active sketch, a tap on another sketch offers only "Edit [name]" and otherwise does not let it be edited and hides the usual bubbles; outside a sketch it stays as it is; (3) the cross section plane: it no longer cuts only the selected body but stands in the middle of all bodies, it should default to cutting and now defaults to not cutting; the bottom bar needs only a "cut to sketch" icon for it, nothing more; (4) the hollow preview shows only the moving surface, not the stable one as well, and flashes other bodies than the selected one; (5) the cross section plane and the hollow seem to act on both bodies when one is selected; and a line sketched with a tangent snap to another, non-active sketch may have linked them: a sketch that refers to outside sketches or bodies must not be attached to or fully linked with them, even with snaps and constraints to outside things)
+
+## in_2817 — 2026-12-14 — directive
+
+> can we just do our own keyboard instead of it prompting the device keyboard? and will this likely be buggy? with apply and android? Why don't we just reuse the working for all loading contexts? we dont need multiple loading symbols, I just dont want situations where we leave the user hanging wondering what is going on.
+
+(the answer to the AI's offer of an in-app keypad, as a request: build the app's own keyboard instead of the device's, and say whether it is likely to be buggy on Apple and Android; and for loading, one "Working" indicator reused for every wait, not several symbols, so the person is never left wondering what is going on)
+
+## in_2818 — 2026-12-14 — directive
+
+> can you merge in claude/exciting-ptolemy-phone-fixes work?
+
+(a request to merge the branch `claude/exciting-ptolemy-phone-fixes` into `claude/exciting-ptolemy-work`)

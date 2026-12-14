@@ -178,7 +178,6 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "select:edges", label: "All edges", icon: "seledges", select: "edges" },
   { id: "select:vertices", label: "All vertices", icon: "selvertices", select: "vertices" },
   { id: "select:bodies", label: "All bodies", icon: "selbodies", select: "bodies" },
-  { id: "select:add", label: "Add mode", icon: "seladd", select: "add" },
   { id: "select:drag", label: "Drag select", icon: "pointer", select: "drag" }, // (for a finger: the next drag draws a rectangle instead of turning the view, `in_1281`)
   { id: "select:group", label: "Group", icon: "group", select: "group" },
   { id: "select:ungroup", label: "Ungroup", icon: "ungroup", select: "ungroup" },
@@ -209,7 +208,7 @@ const CATEGORIES: { id: string; label: string; icon: string; items: (string | Gr
   { id: "mechanisms", label: "Models", icon: "statue", items: [GEARS, BEARINGS_MENU, DRIVES, WHEELS] }, // (grouped by what they are for, `in_2120`: gears, bearings, drives (an engine is one kind), wheels with their hubs, spokes, bores and shafts; a keyed bore or shaft is meshed from the icon on the part, not from here) // (the gears, and the devices made of them, `in_1145`; the gears were in Sketch and the devices in Shape, Fabricate, Models)
   { id: "place", label: "Move", icon: "move", items: ["op:move", "op:rotate", "motion:align", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue", MATES_ID, ISOLATE_ID, EXPLODE_ID, INSERT_ID, SCREW_ID] },
   { id: "repeat", label: "Repeat", icon: "copy", items: ["op:copy", "clipboard:paste", "op:mirror", "op:linear", "op:circular", "repeat:path", "repeat:independent"] },
-  { id: "select", label: "Select", icon: "pointer", items: ["select:add", "select:drag", "select:similar", "select:surface", "select:bodies", "select:faces", "select:edges", "select:vertices", "select:group", "select:ungroup"] },
+  { id: "select", label: "Select", icon: "pointer", items: ["select:drag", "select:similar", "select:surface", "select:bodies", "select:faces", "select:edges", "select:vertices", "select:group", "select:ungroup"] },
 ];
 /** While a repeat is open only drawing, Move and Rotate (and constraints) are offered (the rest could change what is being repeated or the pivot's parts). */
 const IN_REPEAT = new Set(["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:eccentric", "tool:snail", "tool:ratchet", "tool:linear", "tool:geneva", "tool:geneva:assembled", "tool:geneva:model", "tool:disc:cycloidal", "tool:disc:harmonic", "tool:disc:parabolic", "tool:gear", "tool:worm", "tool:wormwheel", "tool:ring", "tool:rack", "tool:gt2", "tool:gt3", "tool:htd5", "tool:htd8", "tool:sprocket", "tool:isosprocket", "tool:clock", "tool:clockring", "tool:clockrack", "tool:trim", "op:move", "op:rotate", "op:copy", "op:mirror", "op:linear", "op:circular"]);
@@ -241,8 +240,7 @@ export function settleAwaiting(s: AppState, now = 0): AppState {
   if (it.enabled) return doRunAction({ ...s, awaiting: null, session: { ...s.session, message: null } }, a.id, now);
   return { ...s, awaiting: { ...a, why: it.why ?? a.why }, session: { ...s.session, message: `${a.label}: ${a.adds && /^select/i.test(it.why ?? a.why) ? ADDS_HINT : leaveHint(it.why ?? a.why)}` } };
 }
-function menuFor(session: Session, x: number, y: number, repeating = false, over: Ref | null | undefined = null, view: { wireframe: boolean; tape: boolean; section: boolean; clip?: boolean; adding?: boolean; dragSelect?: boolean; touch?: boolean; constraints?: boolean; cuts?: boolean; worldHidden?: boolean; /** Isolate has hidden bodies: its button is the way back (`dec_feature_assembly_aids`) */ isolated?: boolean; /** the exploded view is on: its button is the way back */ exploded?: boolean } = { wireframe: false, tape: false, section: false }): AppState["menu"] {
-  const adding = !!view.adding;
+function menuFor(session: Session, x: number, y: number, repeating = false, over: Ref | null | undefined = null, view: { wireframe: boolean; tape: boolean; section: boolean; clip?: boolean; dragSelect?: boolean; touch?: boolean; constraints?: boolean; cuts?: boolean; worldHidden?: boolean; /** Isolate has hidden bodies: its button is the way back (`dec_feature_assembly_aids`) */ isolated?: boolean; /** the exploded view is on: its button is the way back */ exploded?: boolean } = { wireframe: false, tape: false, section: false }): AppState["menu"] {
   const sc = sceneOf(session);
   const sel = selectionOf(session);
   const leaf = new Map<string, MenuItem>(LEAVES.map((r) => {
@@ -292,7 +290,6 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
       const every = bodies.length > 0 && bodies.every((x) => isFixed(sc, x));
       return [r.id, { ...base, label: every ? "Free body" : "Fixed body", enabled: bodies.length > 0, why: bodies.length ? null : "select a body" }];
     }
-    if (r.select === "add") return [r.id, { ...base, label: adding ? "Stop adding" : "Add mode", enabled: true, why: null }];
     if (r.select === "drag") return [r.id, { ...base, label: view.dragSelect ? "Stop drag select" : "Drag select", enabled: true, why: null }];
     if (r.select === "bodies") { const any = Object.values(sc.parts).some((q) => q.kind === "body"); return [r.id, { ...base, enabled: any, why: any ? null : "no bodies yet" }]; }
     if (r.select === "paste") return [r.id, { ...base, enabled: !!view.clip, why: view.clip ? null : "nothing is copied: select something and press Ctrl+C" }];
@@ -323,9 +320,9 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
   const clicked = over ? planeOf(lookup(sc), over) : null; // (the surface the right click was on: a face, a sketch's plane, a world plane; a sketch tool chosen from the ring turns to it when the selection does not say which plane)
   const target = lookTarget(sc, sel, over);
   const items: MenuItem[] = [
-    ...CATEGORIES.slice(0, 1).map((c) => category(c.id, c.label, c.icon, c.items.filter((i) => toggled(i) && (i !== "select:add" && i !== "select:drag") || view.touch || adding || (i === "select:drag" && view.dragSelect)).map(build))),
+    ...CATEGORIES.slice(0, 1).map((c) => category(c.id, c.label, c.icon, c.items.filter((i) => toggled(i) && i !== "select:drag" || view.touch || (i === "select:drag" && view.dragSelect)).map(build))),
     category("constraints", "Constraints", "constraint", groups), // (a hard body is a constraint on every body that meets it, `in_490`; the constraints are one flat list, `in_969`)
-    ...CATEGORIES.slice(1).map((c) => category(c.id, c.label, c.icon, c.items.filter((i) => toggled(i) && (i !== "select:add" && i !== "select:drag") || view.touch || adding || (i === "select:drag" && view.dragSelect)).map(build))),
+    ...CATEGORIES.slice(1).map((c) => category(c.id, c.label, c.icon, c.items.filter((i) => toggled(i) && i !== "select:drag" || view.touch || (i === "select:drag" && view.dragSelect)).map(build))),
     // the View ring (`in_2122`): every way of looking is here and none is in the ⋯ list (cross section, look straight at, wireframe, hide, all constraints, show cuts, tape measure, game mode, groups)
     category("view", "View", "eye", [
       { id: "view:eye", label: "Cross section", icon: "section", enabled: true, why: null },
@@ -337,7 +334,6 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
       { id: "view:cuts", label: view.cuts ? "Hide cuts" : "Show cuts", icon: "cutghost", enabled: true, why: null },
       { id: "view:detailed", label: settings.display.detailed ? "Simple display" : "Detailed display", icon: "hdistance", enabled: true, why: null }, // (the one switch of `dec_detailed_display`, `in_2692`, `in_2694`: it only changes what is drawn; also in Settings, where it says what it shows)
       { id: "tape:measure", label: "Tape measure", icon: "tape", enabled: true, why: null },
-      { id: "view:game", label: "Game mode", icon: "game", enabled: true, why: null },
       { id: "world:toggle", label: view.worldHidden ? "Show axes and planes" : "Hide axes and planes", icon: "pivot", enabled: true, why: null }, // (the dot at the origin hides them; the way back was nowhere, `touch-origin-dot-hides-axes`)
       { id: "groups", label: "Groups", icon: "group", enabled: true, why: null },
     ]),
@@ -521,8 +517,8 @@ function hintFor(sc: Scene, t: Tool, pl: Plane, pv: ReturnType<ReturnType<typeof
 }
 
 /** The line or circle of the drawing under the pointer and what trimming it there would take off, if anything crosses it. */
-function trimUnder(sc: Scene, pv: ReturnType<ReturnType<typeof projector>["view"]>): { ref: Ref; span: Vec3[]; command: Command } | undefined {
-  const cand = candidatesAt(sc, pv, { pointTol: 0, lineTol: settings.pick.linePx }).find((c) => (c.kind === "line" || c.kind === "circle") && sc.parts[c.ref]?.origin === "drawn");
+function trimUnder(sc: Scene, pv: ReturnType<ReturnType<typeof projector>["view"]>, lineTol: number = settings.pick.linePx): { ref: Ref; span: Vec3[]; command: Command } | undefined {
+  const cand = candidatesAt(sc, pv, { pointTol: 0, lineTol }).find((c) => (c.kind === "line" || c.kind === "circle") && sc.parts[c.ref]?.origin === "drawn");
   const part = cand ? sc.parts[cand.ref] : undefined;
   const pl = part?.plane ? sc.parts[part.plane] : undefined;
   if (!cand || !pl || pl.kind !== "plane") return undefined;
@@ -533,15 +529,14 @@ function trimUnder(sc: Scene, pv: ReturnType<ReturnType<typeof projector>["view"
 
 /**
  * A tap while a sketch tool is on, for a finger (`in_286`, `in_288`): it has no hover, so a figure starts as soon as it is tapped (the first point is set right there) and the next point is already held, a little way off,
- * to be moved with its drag icon (its hints are the hover's) while the first has an icon of its own; a tap anywhere then sets the point held where it is. When that finished the figure it is made and the tool is put away (an arc goes on to its bow first), so a tap that applies also ends the tool (`in_289`). The trim tool has one step: a tap is a click.
+ * to be moved with its drag icon (its hints are the hover's) while the first has an icon of its own; a tap anywhere then sets the point held where it is. When that finished the figure it is made and the tool stays in hand for the next (an arc goes on to its bow first; `in_2812`). The trim tool has one step: a tap is a click.
  */
 export function doTapAim(s: AppState, i: Extract<Intent, { type: "tapAim" }>, env: Env): AppState {
   if (!s.tool) return doClick(s, { type: "click", x: i.x, y: i.y, count: 1, shift: false }, env);
   if (s.tool.kind === "construction") return doClick(s, { type: "click", x: i.x, y: i.y, count: 1, shift: false }, env); // (a tap on a curve switches it)
   if (s.tool.kind === "trim") {
-    // the scissors cut where a tap is over a part that can be cut off; a tap in free space is a right click: the tool is put away (`in_292`)
-    const over = trimUnder(sceneOf(s.session), projector(s.cam, env.w, env.h).view(i.x, i.y));
-    return over ? doClick(s, { type: "click", x: i.x, y: i.y, count: 1, shift: false }, env) : { ...s, tool: null, resume: null, menu: null };
+    // a tap is a click, as with a mouse: it cuts where a part can be cut off, and in free space it only says so; the scissors stay in hand until the bar's check or x or a long press (`in_2812`, taking back `in_292`)
+    return doClick(s, { type: "click", x: i.x, y: i.y, count: 1, shift: false, finger: true }, env);
   }
   if (!s.tool.held || !s.tool.cursor) return holdNext(doClick({ ...s, tool: { ...s.tool, held: undefined } }, { type: "click", x: i.x, y: i.y, count: 1, shift: false }, env), env); // (the first point is set where the tap is)
   const at = projector(s.cam, env.w, env.h).project(s.tool.cursor); // (the point held is set where it is)
@@ -551,7 +546,7 @@ export function doTapAim(s: AppState, i: Extract<Intent, { type: "tapAim" }>, en
 /** After a point is set: the next is held a little way off where the tap can be seen and reached (up and to the right of the last point, so a rectangle or a circle shows at once; an arc's bow, to one side of its chord), unless the figure is made. */
 function holdNext(s: AppState, env: Env): AppState {
   const t = s.tool;
-  if (!t || !t.points.length) return t ? { ...s, tool: null, resume: null } : s; // (the figure is made: it is applied and the tool is put away with it, as a right click would, `in_289`)
+  if (!t || !t.points.length) return s; // (the figure is made, or the first tap did not start one: the tool stays in hand, armed again for the next figure, as with a mouse; `in_2812`, taking back `in_289`)
   const pr = projector(s.cam, env.w, env.h);
   const last = pr.project(t.points[t.points.length - 1]!);
   let target: [number, number] = [last[0] + 90, last[1] - 70];
@@ -605,7 +600,7 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
   }
   if (t.kind === "trim") {
     // the scissors: the part under the click, between the places where other curves cross it, is cut off; the tool stays on
-    const plan = trimUnder(sc, pv);
+    const plan = trimUnder(sc, pv, i.finger ? settings.pick.fingerLinePx : settings.pick.linePx); // (a fingertip is wider than a pointer, `in_2812`)
     if (!plan) return { ...base, session: { ...sess, message: "click a line or circle where another crosses it" } };
     const next = run(sess, plan.command);
     return { ...base, session: next.message ? next : { ...next, message: null, click: { ...next.click, selection: [] } }, tool: { ...t, trimming: undefined } };
@@ -720,7 +715,8 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
       }
       // a circle whose edge was taken through a corner has the corner on it (`in_1913`), and one taken to where it touches another circle is tangent to it (`in_296`)
       const made = t.kind === "circle" && fin.select[0] ? Object.values(now.parts).find((q) => q.kind === "circle" && diskFaceRef(q.ref) === fin.select[0]) : undefined;
-      for (const h of (hint?.hints ?? [])) if (made && h.ref && (h.kind === "onCircle" || h.kind === "tangent")) took.push({ kind: h.kind, parts: h.kind === "onCircle" ? [h.ref, made.ref] : [made.ref, h.ref] });
+      // (`in_2816`: the circle drawn is the first part, the outside part the reference it must not move)
+      for (const h of (hint?.hints ?? [])) if (made && h.ref && (h.kind === "onCircle" || h.kind === "tangent")) took.push({ kind: h.kind, parts: [made.ref, h.ref] });
       snapped.push(...took.filter((r) => !itself(r)).map((r) => ({ kind: SNAP_OF[r.kind], parts: r.parts })));
       if (made && t.kind === "circle" && t.concentric && !auto.concentric) snapped.push({ kind: SNAP_OF.concentric, parts: [made.ref, t.concentric] }); // (the centre was taken to another circle's centre: that snap offers the concentric constraint, as `snapmap.ts` pairs them; it was never recorded, so nothing was offered. Switched on, `commitFigure` has made it)
       const own = took.filter(itself);
@@ -1092,7 +1088,7 @@ export function doMenu(s: AppState, i: Extract<Intent, { type: "menu" }>, env: E
   const behind = !top || (topPart?.kind === "plane" && topPart.origin === "world");
   const under = !i.button && behind ? cutSurfaceRef(s) ?? top : top;
   const hit = !i.button && top && sceneOf(s.session).parts[top]?.origin !== "drawn" ? curveHit(sceneOf(s.session), top, projector(s.cam, env.w, env.h).ray(i.x, i.y)) : null; // (a right click on a curve: the ring's sketch goes on the plane square to it there, `in_2400`)
-  const menu = menuFor(s.session, i.x, i.y, !!s.repeat, under ?? undefined, { wireframe: s.wireframe, tape: s.tape, section: !!sectionNow(s), clip: !!s.clipboard?.length, adding: s.adding, dragSelect: s.dragSelect, touch: i.touch, constraints: s.showAllConstraints, cuts: s.showCuts, worldHidden: s.worldHidden, isolated: isolatedNow(s).length > 0, exploded: s.exploded !== null });
+  const menu = menuFor(s.session, i.x, i.y, !!s.repeat, under ?? undefined, { wireframe: s.wireframe, tape: s.tape, section: !!sectionNow(s), clip: !!s.clipboard?.length, dragSelect: s.dragSelect, touch: i.touch, constraints: s.showAllConstraints, cuts: s.showCuts, worldHidden: s.worldHidden, isolated: isolatedNow(s).length > 0, exploded: s.exploded !== null });
   return { ...s, menu: menu && hit ? { ...menu, curve: hit } : menu };
 }
 

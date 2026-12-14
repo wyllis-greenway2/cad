@@ -96,9 +96,7 @@ export const KEY_OWN: Record<string, string> = {
  */
 export const KEY_LEFT_OUT: { id?: string; under?: string; why: string }[] = [
   { under: "mechanisms", why: "the makers under Models (gears, bearings, drives, wheels: some fifty items, each a dialog of numbers)" },
-  { id: "select:add", why: "a Select switch made for a finger, shown on a touch screen" },
   { id: "select:drag", why: "a Select switch made for a finger, shown on a touch screen" },
-  { id: "view:game", why: "game mode is Space, set under Settings, and Space is never a key of the list" },
   { id: "fabricate", why: "a row that only opens the Fabricate list: each row of that list has its action" },
   { id: "settings", why: "a row that only opens the Settings list: each row of that list has its action" },
   { id: "build", why: "it says which version is running and does nothing" },

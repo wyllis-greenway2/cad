@@ -87,3 +87,26 @@ export function stackOffset(y: number, index: number, count: number, height: num
   const room = y - (count - 1) * STACK_STEP >= 0; // (and the column fits above)
   return (down && room ? 0 - index : index) * STACK_STEP;
 }
+
+/**
+ * Where a value bubble of an operation stands so that it is clear of what a finger must reach (`in_2808`: the fillet and chamfer numbers stood over the thin arrow, on the finger's drag icon, on each other and past the
+ * screen's edge): `want` is the centre it would stand at, `avoid` the boxes it must keep off (left, top, right, bottom: the tips of the arrows, the drag icons, the bubbles already put down). The place wanted is kept
+ * while it is clear; otherwise the nearest clear one, found by stepping away from it in rows and columns, and always kept inside the screen. Pure: pixels in, the top left corner out.
+ */
+export function standClear(want: readonly [number, number], w: number, h: number, avoid: readonly (readonly [number, number, number, number])[], screen: { w: number; h: number }, margin = 4): [number, number] {
+  const fit = (cx: number, cy: number): [number, number] => [Math.round(Math.max(margin, Math.min(screen.w - w - margin, cx - w / 2))), Math.round(Math.max(margin, Math.min(screen.h - h - margin, cy - h / 2)))];
+  const hits = (p: readonly [number, number]): number => avoid.reduce((n, r) => n + (p[0] < r[2] + GAP && p[0] + w > r[0] - GAP && p[1] < r[3] + GAP && p[1] + h > r[1] - GAP ? 1 : 0), 0);
+  const first = fit(want[0], want[1]);
+  if (hits(first) === 0) return first;
+  const sx = (w + 8) / 2, sy = h + 8; // (a step across is half a bubble and a gap, a step down a whole bubble and a gap)
+  let best = first, worst = hits(first);
+  for (let k = 1; k <= 6; k++) {
+    for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const) {
+      const p = fit(want[0] + dx * k * sx, want[1] + dy * k * sy);
+      const n = hits(p);
+      if (n === 0) return p;
+      if (n < worst) { worst = n; best = p; }
+    }
+  }
+  return best;
+}

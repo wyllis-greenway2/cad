@@ -50,7 +50,7 @@ export const doExplodeAt = (s: AppState, amount: number): AppState => (s.explode
 export const EXPLODED_SAYS = "the exploded view is for looking: close it to select or change the model (the cross on its bar, or Esc)";
 /** What only looks, and so goes on while the model is drawn exploded (the bodies are not where they are drawn: nothing is picked, selected or changed there). */
 const LOOKS = new Set<Intent["type"]>(["orbit", "dragEnd", "pan", "resetView", "walk", "swivel", "turn", "zoom", "look", "standardView", "home", "fitAll", "hoverEnd", "menu", "menuTurn", "panel", "fieldFocus", "save", "open", "explodeAt", "holdFlash", "learnRestart", "learnHold", "cancelWork"]); // (not Undo and Redo: they change the model, and the view says it is for looking only)
-const LOOK_ACTIONS = /^(view:wireframe|view:detailed|view:game|view:constraints|view:cuts|world:toggle|assembly:explode|say:.*)$/;
+const LOOK_ACTIONS = /^(view:wireframe|view:detailed|view:constraints|view:cuts|world:toggle|assembly:explode|say:.*)$/;
 /**
  * An input while the exploded view is on: null when it goes on as it is (it only looks, or it is the view's own), else what it does instead. The pointer over the picture lights nothing, a drag turns the view,
  * Esc goes back to the assembled view, and anything that would select or change says that the exploded view is to be closed first.

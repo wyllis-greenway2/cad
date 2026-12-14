@@ -22,9 +22,13 @@ test("the threads of a worm are added to its own core and to no other body: thre
   assert.ok(kernelStats.partialBooleans - before > 0, "the steps of the second and third worm worked on the body they meet only");
 });
 
-test("worms that run into each other give what a boolean on the whole shape gave: the same bodies, with the same volumes", () => {
+test("worms that run into each other: the second is a whole worm, and what is left of the first stands beside it (each body met is cut by a boolean of its own, `in_2740`)", () => {
+  const lone = bodies(worms(1))[0]!.volume!;
   const bs = bodies(worms(2, 10)); // (centres 10 mm apart: their threads run into each other)
-  assert.deepEqual(bs.map((b) => Math.round(b.volume! * 10) / 10).sort((a, b) => a - b), [828.6, 1268.9, 5976.1], "found with the boolean on the whole shape before it was made on the bodies met");
+  // (the second worm takes its place out of the first, and its two ends are then cut to length: the cut meets both bodies, which lie against one another. Cut as one compound, the kernel's boolean took 828.6 mm3
+  // out of the second worm and left it in two pieces, 1268.9 and 5976.1: that answer stood here until the cut was made on each body alone, the mend of the plug a hole left between two plates)
+  assert.deepEqual(bs.map((b) => Math.round(b.volume! * 10) / 10).sort((a, b) => a - b), [828.6, 8073.5]);
+  assert.ok(Math.abs(Math.max(...bs.map((b) => b.volume!)) - lone) < 1e-3 * lone, "the second worm has the volume of a worm made alone");
 });
 
 test("an edit to the first of three worms finds the booleans of the others kept: their threads are not fused to their cores again", () => {

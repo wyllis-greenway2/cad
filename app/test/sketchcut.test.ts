@@ -121,8 +121,14 @@ test("Escape leaves sketch mode when nothing else is open, and the X, Y, Z butto
   st = reduce(st, { type: "escape" }, env);
   assert.equal(st.tool, null, "the first Escape puts the tool away");
   assert.ok(sketching(st), "and the sketch mode stays");
+  // (with something selected in the sketch, Escape lets the selection go first and the sketch stays: `in_2637`, `dec_sketch_keys_and_fields`, `constraints-13`. The face the sketch is on was selected here)
+  assert.deepEqual(st.session.click.selection, [TOP]);
   st = reduce(st, { type: "escape" }, env);
-  assert.ok(!sketching(st), "the next one leaves it");
+  assert.deepEqual(st.session.click.selection, [], "the next one lets the selection go");
+  assert.ok(sketching(st), "and the sketch mode still stays");
+  st = reduce(st, { type: "escape" }, env);
+  assert.ok(!sketching(st) && !st.sketchOn, "with nothing else open, the next one leaves it (`in_1376`)");
+  assert.match(st.session.message ?? "", /closed \(Esc\)/, "and it is said (`in_2691`)");
   st = createState({ ...s, click: { ...s.click, selection: [TOP] as never } });
   st = cutOn(reduce(st, { type: "look", plane: "N" } as never, env));
   assert.ok(sketching(st), "going normal to what is selected takes it");
@@ -237,7 +243,7 @@ test("the pencil of the ring begins sketch mode on the surface under the right c
   assert.ok(!none.anim && !none.sketchOn && none.session.click.selection.length === 0);
 });
 
-test("the eye is one action: in sketch mode it turns the cut on and off, else it puts a cross section plane on what is selected; the pencil takes the selected plane when none was clicked (`in_1387`)", () => {
+test("the eye is one action: with something selected it puts a cross section plane on it, sketching or not (`in_2397`); with nothing selected in sketch mode it turns the cut on and off; the pencil takes the selected plane when none was clicked (`in_1387`)", () => {
   const s = open();
   let st = createState({ ...s, click: { ...s.click, selection: [TOP] as never } });
   const planes = (t: typeof st) => Object.values(scene(t.session).parts).filter((p) => p.kind === "plane" && !!p.section).length;
@@ -250,9 +256,17 @@ test("the eye is one action: in sketch mode it turns the cut on and off, else it
   assert.ok(st.sketchOn?.off, "sketch mode, not cut (`in_2143`)");
   st = cutOn(st);
   assert.ok(st.anim, "square to it");
+  // (with something selected the eye puts a cross section on it in sketch mode too, and the sketch is not disturbed: `in_2397`. The pencil left the face selected)
+  assert.deepEqual(st.session.click.selection, [TOP]);
+  const secIn = reduce(st, { type: "runAction", id: "view:eye" }, env);
+  assert.equal(planes(secIn), before + 1, "something selected while sketching: a cross section plane is put on it");
+  assert.equal(secIn.sketchOn?.ref, st.sketchOn!.ref, "and the sketch stays open on its plane");
+  assert.ok(!secIn.sketchOn?.off, "with its cut as it was");
+  // nothing selected while sketching: the eye turns the sketch's own cut
+  st = { ...st, session: { ...st.session, click: { ...st.session.click, selection: [] as never } } };
   const off = reduce(st, { type: "runAction", id: "view:eye" }, env);
   assert.equal(off.sketchOn?.off, true, "the eye turns the cut off");
-  assert.equal(planes(off), before, "no plane is added in sketch mode");
+  assert.equal(planes(off), before, "no plane is added then");
   assert.ok(!reduce(off, { type: "runAction", id: "view:eye" }, env).sketchOn?.off, "and on again");
   assert.ok(reduce(off, { type: "runAction", id: "sketch:open" }, env).sketchOn?.off, "the pencil leaves the cut as it was");
   const none = reduce(createState(s), { type: "runAction", id: "sketch:open" }, env);

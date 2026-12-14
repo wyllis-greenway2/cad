@@ -13,7 +13,7 @@ export const OP_RULE: Record<Intent["type"], Rule> = {
   hover: "inside", hoverEnd: "inside", tapAim: "inside", movePoint: "inside", hold: "inside", holdFlash: "inside", holdHidden: "inside", learnRestart: "inside", learnHold: "inside",
   orbit: "inside", pan: "inside", zoom: "inside", walk: "inside", swivel: "inside", turn: "inside", look: "inside", standardView: "inside", resetView: "inside", home: "inside", fitAll: "inside",
   // the operation's helpers: its kinds and places, the bubbles of constraints, a refusal's way through, the box of a number
-  loftKind: "inside", sweepPlace: "inside", orbRef: "inside", sizeKind: "inside", menuTurn: "inside", relation: "inside", overrideRefusal: "inside", moveMated: "inside", cancelWork: "inside", entry: "inside", fieldFocus: "inside", similarRule: "inside", repeatLink: "inside", repeatWhat: "inside",
+  loftKind: "inside", sweepPlace: "inside", orbRef: "inside", sizeKind: "inside", menuTurn: "inside", latch: "inside", relation: "inside", overrideRefusal: "inside", moveMated: "inside", cancelWork: "inside", entry: "inside", fieldFocus: "inside", similarRule: "inside", repeatLink: "inside", repeatWhat: "inside",
   cut: "inside", sketchCut: "inside",
   // what the page sends by itself, and the bars of a preview or a motion
   buildNext: "inside", previewAt: "inside", previewClose: "inside",
@@ -24,7 +24,7 @@ export const OP_RULE: Record<Intent["type"], Rule> = {
   stepGo: "own", // (going to a step puts the operation away itself; what it made stays)
   // everything else
   panel: "outside", panelRow: "outside", panelAction: "outside", showHidden: "outside",
-  stepEdit: "outside", stepInsert: "outside", stepMove: "outside", stepSet: "outside", stepLink: "outside", paramSet: "outside", paramRemove: "outside", rename: "outside",
+  stepEdit: "outside", stepInsert: "outside", stepMove: "outside", stepSet: "outside", stepLink: "outside", paramSet: "outside", paramRemove: "outside", rename: "outside", sketchNamePending: "outside",
   group: "outside", ungroup: "outside", save: "outside", open: "outside",
 };
 

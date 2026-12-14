@@ -94,7 +94,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   // ---- the tag ----
   const tag = document.createElement("div");
   tag.dataset.guide = "tag";
-  tag.style.cssText = `${FIXED};z-index:${LAYER.guideTag};left:${L.tagPad}px;bottom:${L.tagPad + 40}px;width:${L.tagWidthPx}px;box-sizing:border-box;padding:10px 12px 12px;border-radius:${RADIUS.tag};background:${DARK};color:${TEXT};border:${EDGE};font:${fontOf("body", undefined, "hint")};box-shadow:${SHADOW};opacity:0;pointer-events:none;transition:opacity ${L.fadeMs}ms,left 220ms ease-out,top 220ms ease-out;cursor:grab;touch-action:none;${NO_SELECT};${COLUMN};gap:${SPACE.close}`;
+  tag.style.cssText = `${FIXED};z-index:${LAYER.guideTag};left:${L.tagPad}px;bottom:calc(${L.tagPad + 40}px + var(--keypad-h, 0px));width:${L.tagWidthPx}px;box-sizing:border-box;padding:10px 12px 12px;border-radius:${RADIUS.tag};background:${DARK};color:${TEXT};border:${EDGE};font:${fontOf("body", undefined, "hint")};box-shadow:${SHADOW};opacity:0;pointer-events:none;transition:opacity ${L.fadeMs}ms,left 220ms ease-out,top 220ms ease-out;cursor:grab;touch-action:none;${NO_SELECT};${COLUMN};gap:${SPACE.close}`;
   const head = document.createElement("div"),
     title = document.createElement("div"),
     x = roundButton({ icon: "cross", size: 24, tone: "light", title: "Close" }),
@@ -193,7 +193,8 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   // a bar that has not the room for the words of its buttons shows the icons alone, whatever the page is (`in_2773`): the bar measures itself, the page does not say what it is
   bar.style.containerType = "inline-size"; bar.style.containerName = "guidebar";
   const narrow = document.createElement("style");
-  narrow.textContent = `@container guidebar (max-width: 720px) { [data-guide="close"] > span, [data-guide="pause"] > span, [data-guide="env"] > span { display: none } [data-guide="pause"], [data-guide="env"], [data-guide="close"] { min-width: 0 !important; width: auto !important; padding: 5px 8px !important } }`;
+  narrow.textContent = `@container guidebar (max-width: 720px) { [data-guide="close"] > span, [data-guide="pause"] > span, [data-guide="env"] > span { display: none } [data-guide="pause"], [data-guide="env"], [data-guide="close"] { min-width: 0 !important; width: auto !important; padding: 5px 8px !important } }` +
+    `@media (max-width:600px),(max-height:700px){[data-guide=env-card]{width:min(340px,calc(100vw - 16px))!important;top:calc(${BAR_H + 52 + 8}px + (100% - ${BAR_H + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + 52 + 16}px);overflow-y:auto}}`;
   document.head.appendChild(narrow);
   stop(bar);
   host.append(bar, tip);
@@ -260,7 +261,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   // ---- the card that asks how the person works ----
   const card = document.createElement("div");
   card.dataset.guide = "env-card";
-  card.style.cssText = `${FIXED};z-index:${LAYER.guideCard};left:50%;top:36%;transform:translate(-50%,-50%);width:340px;box-sizing:border-box;padding:16px 16px 14px;border-radius:${RADIUS.guideCard};background:${DARK};color:${TEXT};font:${fontOf("body", undefined, "note")};box-shadow:${SHADOWS.frame};border:${EDGE};display:none;${COLUMN};gap:${SPACE.loose};${NO_SELECT}`;
+  card.style.cssText = `${FIXED};z-index:${LAYER.guideCard};left:50%;top:36%;transform:translate(-50%,-50%);width:340px;box-sizing:border-box;padding:16px 16px 14px;border-radius:${RADIUS.guideCard};background:${DARK};color:${TEXT};font:${fontOf("body", undefined, "note")};box-shadow:${SHADOWS.frame};border:${EDGE};${COLUMN};gap:${SPACE.loose};${NO_SELECT};display:none`; // (display:none last: ${COLUMN} sets display:flex, which showed this card empty and white while the page loaded, `in_2814`);
   stop(card);
   host.appendChild(card);
   let leaving = false;

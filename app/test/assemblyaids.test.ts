@@ -37,6 +37,8 @@ const env = { w: 800, h: 600, now: 0 } as never;
 type Body = Extract<Part, { kind: "body" }>;
 type PlanePart = Extract<Part, { kind: "plane" }>;
 const bodies = (s: Session) => Object.values(scene(s).parts).filter((p): p is Body => p.kind === "body" && p.ref !== "b/body/o");
+/** the one body of a model that has one: it is the whole object (`b/body/o`, `dec_independent_bodies`), which `bodies` leaves out */
+const onlyBody = (s: Session): Body => { const all = Object.values(scene(s).parts).filter((p): p is Body => p.kind === "body"); assert.equal(all.length, 1, "one body"); return all[0]!; };
 const select = (s: Session, refs: readonly string[]): Session => ({ ...s, click: { ...s.click, selection: refs as never } });
 const stateOf = (s: Session): AppState => ({ ...createState(s), cam: homeCamera() });
 const close = (a: readonly number[], b: readonly number[], tol = 1e-6) => assert.ok(a.length === b.length && a.every((x, i) => Math.abs(x - b[i]!) <= tol), `${JSON.stringify(a)} against ${JSON.stringify(b)}`);
@@ -47,7 +49,7 @@ function box(s: Session, x: number, y: number, w = 10, h = 10): Session {
   return run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: r.lines, params: { depth: h, mode: "new" } } } as never);
 }
 const faceOf = (s: Session, body: Body, n: [number, number, number]): Ref => {
-  const f = Object.values(scene(s).parts).find((p): p is PlanePart => p.kind === "plane" && p.origin === "body" && p.of === body.ref && !!p.mesh && !p.curved && !p.round && !p.rounded && normalOfPlane(p).every((v, i) => Math.abs(v - n[i]!) < 1e-6));
+  const f = Object.values(scene(s).parts).find((p): p is PlanePart => p.kind === "plane" && p.origin === "body" && bodyOfPart(scene(s), p.ref) === body.ref && !!p.mesh && !p.curved && !p.round && !p.rounded && normalOfPlane(p).every((v, i) => Math.abs(v - n[i]!) < 1e-6));
   assert.ok(f, `a face of ${body.id} facing ${n}`);
   return f!.ref;
 };
@@ -112,8 +114,9 @@ test("Isolate hides every other shown body in one step and Exit isolate shows ex
   assert.match(st.session.message ?? "", /^isolated: 1 other body is hidden/, "said when it is done");
   const line = lineOf({ ...st, session: select(st.session, []) }); // (with nothing selected the line has nothing else to say)
   assert.match(line?.text ?? "", /^Isolated: 1 other body is hidden/);
-  assert.equal(line?.action?.label, "Exit isolate");
-  assert.deepEqual(line?.action?.intent, { type: "runAction", id: ISOLATE_ID });
+  assert.equal(line?.action, undefined, "the way back is the bar's cross now, not a button of the line (`in_2815`)");
+  const bar = frameOf({ ...st, session: select(st.session, []) }, env).confirm;
+  assert.deepEqual([bar?.kind, bar?.cancelOnly, bar?.leaveAction], ["isolate", true, ISOLATE_ID], "the bar has the cross of Isolate and no check");
   st = reduce({ ...st, session: select(st.session, []) }, { type: "runAction", id: ISOLATE_ID }, env);
   assert.deepEqual(scene(st.session).hiddenBodies ?? [], [c!], "the body hidden before is still hidden");
   assert.deepEqual(isolatedNow(st), []);
@@ -168,7 +171,7 @@ test("an STL put where the click was stands on that point, its middle over it (`
   const done = await importWith(createSession(kernel), "c.stl", cubeStl(10, [100, 50, 30]), { ...IMPORT_DEFAULTS, place: "click", at: [30, -20, 8] });
   assert.ok(done.ok, done.ok ? "" : done.error);
   if (!done.ok) return;
-  const b = bodies(done.session)[0]!.bbox!;
+  const b = onlyBody(done.session).bbox!;
   close([...b.min], [25, -25, 8]);
   close([...b.max], [35, -15, 18]);
 });
@@ -243,10 +246,13 @@ test("the exploded view is refused, with the reason, when there is one body (`in
 
 // ---- a screw put into a hole of the Fastener tool ----
 const vals = (o: Partial<ReceiverValues> = {}): ReceiverValues => ({ ...receiverStart(), kind: "clearance", size: "M4", fit: "medium", ...o });
-/** a 100 x 60 x 8 block with a hole of the Fastener tool cut from its top face, and a screw from Add part beside it */
+/**
+ * A 100 x 60 x 8 block with a hole of the Fastener tool cut from its top face, and a screw from Add part beside it. The block stands away from the origin: Add part makes its part at the origin, and a part made
+ * where it touches a body joins that body (`dec_independent_bodies`), so a block with a corner on the origin would take the screw into itself and there would be no screw to select.
+ */
 function blockHoleScrew(hole: Partial<ReceiverValues>, screw: { family: string; size: string; length: string }): { s: Session; screw: Ref; wall: Ref } {
   let s = createSession(kernel);
-  const r = drawSquaredRectangle(scene(s), XY, [0, 0, 0], [100, 60, 0], [1, 0, 0], [0, 1, 0]);
+  const r = drawSquaredRectangle(scene(s), XY, [20, 20, 0], [120, 80, 0], [1, 0, 0], [0, 1, 0]);
   s = run(s, r.command);
   s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: r.lines, params: { depth: 8 } } });
   const top = Object.values(scene(s).parts).find((p) => p.kind === "plane" && p.origin === "body" && p.ref.endsWith("0,0,1,8"))!.ref;
@@ -320,7 +326,7 @@ test("a screw of another size, or of the wrong head, is not offered the hole: th
 test("of two plates bolted together, each with its own hole on one axis, a wall is of the hole of its own plate (`in_2705`)", () => {
   // the lower plate (z 0 to 8) with holes to tap cut from its top; then the upper plate, made aside and moved onto it (z 8 to 16), with clearance holes cut from its top: the same places, the later step above
   let s = box(createSession(kernel), 0, 0, 60, 8);
-  const lower = bodies(s)[0]!;
+  const lower = onlyBody(s);
   const cutLow = cutReceiver(select(s, [faceOf(s, lower, [0, 0, 1])]), vals({ kind: "tapped" }));
   assert.ok(cutLow.ok, cutLow.ok ? "" : cutLow.error);
   if (!cutLow.ok) return;

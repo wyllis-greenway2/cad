@@ -13,7 +13,8 @@ import type { SketchSide } from "../operation/exactside.ts";
 import type { KernelGraph, KernelOp } from "./kernel/adapter.ts";
 import { decodeEdge, decodeFace, cornerName } from "./body.ts";
 import { loopOf } from "../operation/loops.ts";
-import { throughAsk } from "../operation/throughcut.ts";
+import { throughAsk, throughWalls } from "../operation/throughcut.ts";
+import type { WallsByWay } from "../operation/throughcut.ts";
 import { matchSections } from "./loftmatch.ts";
 import { walkPath, pathStart, squareXDir } from "../operation/path.ts";
 import { bodyPlaces } from "../operation/pathmaps.ts";
@@ -156,10 +157,10 @@ type MadeFigure = { profile: string; holes: string[] };
  * The extrusion the kernel is asked for: the figures, each to its depth, the other way too when it goes both ways, with what it is told about staying through (`dec_feature_through_cut`). One place for it,
  * because a repeat of a feature asks for the same extrusion again at each place (`dec_feature_feature_repeat`).
  */
-function extrudeOp(id: string, made: MadeFigure[], depths: number[], both: boolean, thr: { fwd?: 1 | 2; back?: 1 | 2 } | null, target: string | null, mode: string, extra: Record<string, unknown> = {}): KernelOp {
+function extrudeOp(id: string, made: MadeFigure[], depths: number[], both: boolean, thr: { fwd?: 1 | 2; back?: 1 | 2 } | null, target: string | null, mode: string, extra: Record<string, unknown> = {}, walls: WallsByWay | null = null): KernelOp {
   const [first, ...more] = made;
   const distance = depths[0]!;
-  return { id, type: "extrude", profile: first!.profile, ...(first!.holes.length ? { holes: first!.holes } : {}), ...(more.length || both ? { also: [...more.map((m, i) => (depths[i + 1] !== distance ? { ...m, distance: depths[i + 1] } : m)), ...(both ? made.map((m, i) => ({ ...m, distance: -depths[i]!, ...(thr ? { back: true } : {}) })) : [])] } : {}), ...(thr ? { through: thr } : {}), distance, ...extra, ...(target ? { target } : {}), mode };
+  return { id, type: "extrude", profile: first!.profile, ...(first!.holes.length ? { holes: first!.holes } : {}), ...(more.length || both ? { also: [...more.map((m, i) => (depths[i + 1] !== distance ? { ...m, distance: depths[i + 1] } : m)), ...(both ? made.map((m, i) => ({ ...m, distance: -depths[i]!, ...(thr ? { back: true } : {}) })) : [])] } : {}), ...(thr ? { through: thr } : {}), ...(thr && walls ? { walls } : {}), distance, ...extra, ...(target ? { target } : {}), mode };
 }
 /**
  * The sketch of a feature placed again by a repeat (`dec_feature_feature_repeat`): the same drawing on the feature's plane carried to the copy's place. A mirror's plane faces the other way (`flip`), which
@@ -337,7 +338,7 @@ export function buildGraph(scene: Scene): GraphResult {
         // Only a step that has the mark says anything here: every other extrusion is sent as it always was.
         const thr = throughAsk(st);
         const mode = !prev ? "add" : st.params.mode === "add" || st.params.mode === "cut" || st.params.mode === "new" ? String(st.params.mode) : "cutOrAdd";
-        ops.push(extrudeOp(xid, made, depths, both, thr, prev, mode, { ...(st.params.slantx !== undefined || st.params.slanty !== undefined ? { slant: [Number(st.params.slantx ?? 0), Number(st.params.slanty ?? 0)] } : {}), ...(st.params.preview ? { preview: true } : {}) })); // (onto a body: a new piece while it only touches the body or stands apart, a cut as soon as it goes into it: `in_193`; the step says which when it was made, so that a body that grows later does not turn a piece into a cut: `in_295`)
+        ops.push(extrudeOp(xid, made, depths, both, thr, prev, mode, { ...(st.params.slantx !== undefined || st.params.slanty !== undefined ? { slant: [Number(st.params.slantx ?? 0), Number(st.params.slanty ?? 0)] } : {}), ...(st.params.preview ? { preview: true } : {}) }, throughWalls(st))); // (onto a body: a new piece while it only touches the body or stands apart, a cut as soon as it goes into it: `in_193`; the step says which when it was made, so that a body that grows later does not turn a piece into a cut: `in_295`)
         { const mine = new Set(made.flatMap((m) => [m.profile, ...m.holes])); extruded.set(st.id, { sketches: ops.filter((o) => o.type === "sketch" && mine.has(o.id)), made, depths, both, mode }); }
         prev = xid;
         break;
@@ -438,9 +439,9 @@ export function buildGraph(scene: Scene): GraphResult {
         const p = st.params;
         const refs = String(p.faces ?? "").split(";").filter(Boolean).map((f) => { const [nx, ny, nz, fd, px, py, pz] = f.split(",").map(Number); return { n: [nx, ny, nz], d: fd, point: [px, py, pz] }; });
         const mode = String(p.mode ?? "open");
-        if (mode === "closed") ops.push({ id: xid, type: "shell", target: prev, thickness: Number(p.thickness ?? 0), closed: true, ...(p.px !== undefined && p.py !== undefined && p.pz !== undefined ? { point: [Number(p.px), Number(p.py), Number(p.pz)] } : {}) });
+        if (mode === "closed") ops.push({ id: xid, type: "shell", target: prev, thickness: Number(p.thickness ?? 0), closed: true, ...(p.px !== undefined && p.py !== undefined && p.pz !== undefined ? { point: [Number(p.px), Number(p.py), Number(p.pz)] } : {}), ...ofBody(st) });
         else if (!refs.length) { errors[st.id] = "choose the faces"; break; }
-        else ops.push({ id: xid, type: "shell", target: prev, thickness: Number(p.thickness ?? 0), ...(mode === "keep" ? { keep: refs } : { refs }) });
+        else ops.push({ id: xid, type: "shell", target: prev, thickness: Number(p.thickness ?? 0), ...(mode === "keep" ? { keep: refs } : { refs }), ...ofBody(st) });
         hollowT = Number(p.thickness ?? 0);
         // A hollow marked `early` is made before the rounds and chamfers just before it, which are made again on the hollowed body, each with a twin on the edge it becomes inside, so the wall keeps its thickness the way a
         // shell's does (`dec_hollow_remakes_rounds`). The way it is done for a pull (`early`, above): the hollow goes in front of the run of `edgeMod` ops that ends the list and takes what the first of them was made on.
@@ -498,19 +499,19 @@ export function buildGraph(scene: Scene): GraphResult {
         };
         if (p.cax !== undefined && Number(p.cmove) === 1) {
           // a round wall moved sideways (the Mover on a wall with no figure to move, `dec_surfaces_by_geometry`)
-          ops.push({ id: xid, type: "cylMove", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}) }, delta: [Number(p.mx ?? 0), Number(p.my ?? 0), Number(p.mz ?? 0)] });
+          ops.push({ id: xid, type: "cylMove", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}) }, delta: [Number(p.mx ?? 0), Number(p.my ?? 0), Number(p.mz ?? 0)], ...ofBody(st) });
           early();
           break;
         }
         if (p.cax !== undefined) {
           // a round face: its radius changes by the distance (the kernel knows whether it is a post or a hole)
-          ops.push({ id: xid, type: "cylRadius", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}) }, delta: Number(p.depth ?? 0) });
+          ops.push({ id: xid, type: "cylRadius", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}) }, delta: Number(p.depth ?? 0), ...ofBody(st) });
           early();
           break;
         }
         if (p.nx !== undefined && p.px !== undefined) {
           // the face as it was when the step was made (later steps move the body's named faces, this one still means its own)
-          ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname) } : {}) }, distance: Number(p.depth ?? 0), ...(p.region && p.extend ? { region: true } : {}), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}) }); // (a face pushed through the body stays through, `dec_feature_through_cut`: 1 kept, 2 to be judged)
+          ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname), ...othersOf(p.fothers) } : {}) }, distance: Number(p.depth ?? 0), ...(p.region && p.extend ? { region: true } : {}), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}), ...(throughWalls(st)?.fwd ? { walls: { fwd: throughWalls(st)!.fwd } } : {}), ...ofBody(st) }); // (a face pushed through the body stays through, `dec_feature_through_cut`: 1 kept, 2 to be judged)
           early();
           break;
         }
@@ -519,7 +520,7 @@ export function buildGraph(scene: Scene): GraphResult {
         if (!face || face.kind !== "plane" || !ref || !face.mesh || face.mesh.length < 9) { errors[st.id] = "the face is gone"; break; }
         const m = face.mesh;
         const point: Vec3 = [(m[0]! + m[3]! + m[6]!) / 3, (m[1]! + m[4]! + m[7]!) / 3, (m[2]! + m[5]! + m[8]!) / 3]; // a point on the face itself: the kernel finds it by plane and by this point
-        ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: ref.n, d: ref.d, point }, distance: Number(p.depth ?? 0), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}) });
+        ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: ref.n, d: ref.d, point }, distance: Number(p.depth ?? 0), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}), ...(throughWalls(st)?.fwd ? { walls: { fwd: throughWalls(st)!.fwd } } : {}) });
         prev = xid;
         break;
       }
@@ -528,7 +529,8 @@ export function buildGraph(scene: Scene): GraphResult {
         const ranks = String(st.params.ranks ?? "").split(",");
         const sigs = String(st.params.sigs ?? "").split("|");
         const enames = String(st.params.enames ?? "").split(";"); // (the lasting names of the edges, `dec_stable_reference_mechanism`)
-        const refs = st.parts.map((r, i) => { const e = decodeEdge(r); return e ? { ...e, ...(ranks[i] && ranks[i] !== "-" ? { rank: ranks[i] } : {}), ...(sigs[i] ? { sig: sigs[i] } : {}), ...(enames[i] ? { name: enames[i] } : {}) } : e; });
+        const eothers = String(st.params.eothers ?? "").split(";"); // (and of the other edges that lay in exactly the same place, `othersOf`)
+        const refs = st.parts.map((r, i) => { const e = decodeEdge(r); return e ? { ...e, ...(ranks[i] && ranks[i] !== "-" ? { rank: ranks[i] } : {}), ...(sigs[i] ? { sig: sigs[i] } : {}), ...(enames[i] ? { name: enames[i], ...othersOf(eothers[i]) } : {}) } : e; });
         if (refs.some((r) => !r)) { errors[st.id] = "select lines of the body"; break; }
         const mode = String(st.params.mode ?? "fillet");
         const value = Number(st.params.value ?? 0);
@@ -546,7 +548,7 @@ export function buildGraph(scene: Scene): GraphResult {
         const continues: boolean = !two && !!chain && last?.type === "edgeMod" && last.id === prev && chain.mode === mode && end === undefined && !(last as { end?: number }).end;
         const here = { ref: refs, value };
         chain = continues ? { ...chain!, mods: [...chain!.mods, here] } : { base: prev, mode, mods: [here] };
-        ops.push({ id: xid, type: "edgeMod", target: prev, ref: refs, mode, value, ...(two && two.length === 7 ? { dist2: Number(st.params.d2), face: { n: [two[0]!, two[1]!, two[2]!], d: two[3]!, point: [two[4]!, two[5]!, two[6]!] } } : {}), ...(end !== undefined ? { stations: stationsOf(value, end, st.params) } : {}), ...(st.params.corner ? { corner: true } : {}), ...(chain.mods.length > 1 ? { together: { base: chain.base, mods: chain.mods } } : {}) });
+        ops.push({ id: xid, type: "edgeMod", target: prev, ref: refs, mode, value, ...(two && two.length === 7 ? { dist2: Number(st.params.d2), face: { n: [two[0]!, two[1]!, two[2]!], d: two[3]!, point: [two[4]!, two[5]!, two[6]!] } } : {}), ...(end !== undefined ? { stations: stationsOf(value, end, st.params) } : {}), ...(st.params.corner ? { corner: true } : {}), ...(chain.mods.length > 1 ? { together: { base: chain.base, mods: chain.mods } } : {}), ...ofBody(st) });
         prev = xid;
         break;
       }
@@ -580,13 +582,17 @@ export function buildGraph(scene: Scene): GraphResult {
           if (typeof carried === "string") { errors[st.id] = carried; break; }
           const kept = throughAsk(source);
           const thr = kept && (kept.fwd === 1 || kept.back === 1) ? { ...(kept.fwd === 1 ? { fwd: 1 as const } : {}), ...(kept.back === 1 ? { back: 1 as const } : {}) } : null;
+          // (what the feature came out of is passed on to a copy only where it left the far side of the body: "all of the body along it" holds where the copy stands too. A count of portions before a gap was
+          // judged on the body under the feature, and under a copy the body can be another, so such a copy is made by its depth, as before `in_2801`)
+          const own = thr ? throughWalls(source) : null;
+          const walls = own && (own.fwd?.far || own.back?.far) ? { ...(own.fwd?.far ? { fwd: own.fwd } : {}), ...(own.back?.far ? { back: own.back } : {}) } : null;
           places.forEach((place0, k) => {
             const place = afterMotion(carried, place0);
             const names = new Map<string, string>();
             src.sketches.forEach((sk, n) => { const id = `s_${st.id}_r${k + 1}_${n}`; names.set(sk.id, id); ops.push(placedSketch(sk, id, place)); });
             const made = src.made.map((m) => ({ profile: names.get(m.profile)!, holes: m.holes.map((h) => names.get(h)!) }));
             const id = k === places.length - 1 ? xid : `${xid}_r${k + 1}`;
-            ops.push(extrudeOp(id, made, place.flip ? src.depths.map((d) => -d) : src.depths, src.both, thr, prev, src.mode));
+            ops.push(extrudeOp(id, made, place.flip ? src.depths.map((d) => -d) : src.depths, src.both, thr, prev, src.mode, {}, walls));
             prev = id;
           });
           break;
@@ -702,6 +708,17 @@ export function buildGraph(scene: Scene): GraphResult {
   flush();
   return { graph: { params: {}, ops, names: true }, errors };
 }
+
+/**
+ * The body a step says its face (its round wall, its lines, its hollow) is on, for the kernel (`ofBody`; the step's `fbody`, written when the step is made, `in_2803`): of two bodies in the same place, which have
+ * the same face in the same place, the kernel takes the one named. A step that does not say (every file saved before) is as it was.
+ */
+const ofBody = (st: { params: Record<string, string | number> }): { ofBody?: string } => (st.params.fbody ? { ofBody: String(st.params.fbody) } : {});
+/**
+ * The lasting names of the other faces (edges) that lay in exactly the same place as the one a step names, when it was made on two bodies in the same place (the step's `fothers`, `eothers`: names joined by a
+ * space; `in_2803`, after review), for the kernel: of all the names it takes the one that is on the step's own body (`ofBody`). A step that has none (every file saved before) is as it was.
+ */
+const othersOf = (text: string | number | undefined): { others?: string[] } => { const names = String(text ?? "").split(" ").filter(Boolean); return names.length ? { others: names } : {}; };
 
 /** The sizes along the edge of a fillet or chamfer that changes along it (`in_406`, `in_410`): [place from 0 at the start to 1 at the other end, size] at the start, at a quarter, the middle and three quarters when they are given, and at the end. */
 function stationsOf(value: number, end: number, p: Record<string, string | number>): [number, number][] {

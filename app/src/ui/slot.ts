@@ -5,7 +5,7 @@ import { ICON_AT, growFrom, stay } from "./look.ts";
 import { C, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 
 /** Where and how large the window is: the History list's own size. */
-export const SLOT = { left: ICON_AT.side, top: ICON_AT.top, width: 320, maxHeight: "70vh", /** the room kept at the far side, so a window never covers the icon of the corner across (the icon, its gap and the margin) `in_2773` */ clear: ICON_AT.size + 2 * ICON_AT.side };
+export const SLOT = { left: ICON_AT.side, top: ICON_AT.top, width: 320, maxHeight: "min(70vh, calc(100vh - 24px - var(--keypad-h, 0px)))", /** the room kept at the far side, so a window never covers the icon of the corner across (the icon, its gap and the margin) `in_2773` */ clear: ICON_AT.size + 2 * ICON_AT.side };
 /** The place and size of the window, as styles. */
 export const slotCss = (side: "left" | "right" = "left"): string => `position:fixed;${side}:${SLOT.left}px;top:${SLOT.top}px;width:min(${SLOT.width}px,calc(100vw - ${SLOT.left + SLOT.clear}px));max-height:${SLOT.maxHeight};box-sizing:border-box;overflow-y:auto`;
 
@@ -118,11 +118,13 @@ export function collapseToggle(side: "left" | "right" = "left"): HTMLButtonEleme
   b.addEventListener("click", (e) => { e.stopPropagation(); const w = b.closest<HTMLElement>("[data-slot-window]"); if (w) { toggleCollapsed(w); b.title = w.dataset.collapsed ? "Open this window again" : "Fold this window away, without closing it"; } });
   return b;
 }
+/** On a screen so narrow that the window reaches under the icon at the other corner (a phone: 296 px wide of 320), the title keeps clear of that icon too, so it is not read under the ⋯ button (`in_2808`, the Export title read "...rt"). */
+const farPad = (): number => { if (typeof innerWidth !== "number") return 4; const w = Math.min(SLOT.width, innerWidth - 2 * SLOT.left), over = SLOT.left + w - (innerWidth - ICON_AT.side - ICON_AT.size); return over > 0 ? Math.round(over) + 6 : 4; };
 /** The header row of a window: the title where the History list has its buttons, clear of the icon in the corner, and the fold button at the other end. */
 export function slotHeader(text: string, side: "left" | "right" = "left"): HTMLDivElement {
   const t = document.createElement("div");
   t.dataset.slotTitle = "1";
-  t.style.cssText = `display:flex;align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;margin:0 -10px 4px;position:sticky;top:-4px;z-index:${LAYER.stickyHead};background:${C.paper};padding:${side === "left" ? `4px 4px 0 ${ICON_AT.size + 2}px` : `4px ${ICON_AT.size + 2}px 0 4px`};font-weight:${WEIGHT.strong};font-size:${TEXT_SIZE.heading}`;
+  t.style.cssText = `display:flex;align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;margin:0 -10px 4px;position:sticky;top:-4px;z-index:${LAYER.stickyHead};background:${C.paper};padding:${side === "left" ? `4px ${farPad()}px 0 ${ICON_AT.size + 2}px` : `4px ${ICON_AT.size + 2}px 0 ${farPad()}px`};font-weight:${WEIGHT.strong};font-size:${TEXT_SIZE.heading}`;
   const name = document.createElement("span");
   name.textContent = text;
   name.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";

@@ -326,7 +326,7 @@ export function evaluate(graph, tess = { tolerance: 0.05, angular: 0.3 }) {
   let tBox = 0;
   const ops = graph.ops.map((o) => {
     const r = results.get(o.id);
-    return { id: o.id, type: o.type, error: r.error ?? null, ms: r.ms, ...(r.cached ? { cached: true } : {}), ...(r.checkMs >= 1 ? { checkMs: Math.round(r.checkMs) } : {}), ...(r.markMs >= 1 ? { markMs: Math.round(r.markMs) } : {}), ...(r.stages ? { stages: r.stages } : {}), ...(r.culprits ? { culprits: r.culprits } : {}), ...(r.skipped ? { skipped: r.skipped } : {}), ...(r.value?.note ? { note: r.value.note } : {}), ...(r.value?.shift ? { shift: [...r.value.shift] } : {}), ...(r.value?.adrift ? { adrift: r.value.adrift } : {}), ...(r.value?.used ? { used: r.value.used } : {}), ...(r.value?.cutInto ? { cutInto: r.value.cutInto } : {}), ...(r.value?.through !== undefined ? { through: r.value.through } : {}), ...(r.value?.reach ? { reach: r.value.reach } : {}) };
+    return { id: o.id, type: o.type, error: r.error ?? null, ms: r.ms, ...(r.cached ? { cached: true } : {}), ...(r.checkMs >= 1 ? { checkMs: Math.round(r.checkMs) } : {}), ...(r.markMs >= 1 ? { markMs: Math.round(r.markMs) } : {}), ...(r.stages ? { stages: r.stages } : {}), ...(r.culprits ? { culprits: r.culprits } : {}), ...(r.skipped ? { skipped: r.skipped } : {}), ...(r.value?.note ? { note: r.value.note } : {}), ...(r.value?.shift ? { shift: [...r.value.shift] } : {}), ...(r.value?.adrift ? { adrift: r.value.adrift } : {}), ...(r.value?.used ? { used: r.value.used } : {}), ...(r.value?.cutInto ? { cutInto: r.value.cutInto } : {}), ...(r.value?.through !== undefined ? { through: r.value.through } : {}), ...(r.value?.walls ? { walls: r.value.walls } : {}), ...(r.value?.reach ? { reach: r.value.reach } : {}) };
   });
   const fin = finalSolid(graph, results);
   let mesh = null;
@@ -435,7 +435,8 @@ export function evaluate(graph, tess = { tolerance: 0.05, angular: 0.3 }) {
       const ls = lumpsOf(present.shape);
       const bodyOf = new Map((present.markers ?? []).map((m, bi) => [m.lump, bi]));
       sections = [];
-      ls.forEach((l, li) => { const bi = ls.length > 1 ? bodyOf.get(li) : 0; if (bi !== undefined) sections[bi] = sectionsOf(l, solidKey(l), graph.sheets) ?? undefined; });
+      // (a sheet with a list of bodies cuts only those, `in_2816`: this body is given the sheets that cut it, in order, and `compiler/body.ts` takes the same ones; a sheet with no list cuts every body)
+      ls.forEach((l, li) => { const bi = ls.length > 1 ? bodyOf.get(li) : 0; if (bi === undefined) return; const name = present.markers?.[bi]?.id; const mine = graph.sheets.filter((h) => !h.bodies?.length || name === undefined || h.bodies.includes(name)); sections[bi] = mine.length ? sectionsOf(l, solidKey(l), mine) ?? undefined : []; });
     } catch { sections = null; }
   }
   // what the projections of the model's sketches see of the body as it is now (`dec_feature_project_edges`): asked with the graph, answered with it.

@@ -103,9 +103,10 @@ test("[in_2704] a round body: seen along its axis the outline is its circle; see
 });
 
 test("[in_2704] what curve comes back as what: a circle seen aslant is an exact ellipse (two halves, with the true radii), never a string of chords", () => {
-  // the top rim of a disc of radius 6, seen from a plane tilted 60 degrees about X: its minor radius is 6 * cos(60) = 3
+  // the top rim of a disc of radius 6, seen from a plane tilted 60 degrees about X: its minor radius is 6 * cos(60) = 3. (The rim of a drawn circle is two half edges in the kernel, each with its own two ends, and
+  // the page asks for each by its ends, so both are asked for here: a whole circle asked for as one edge that ends where it starts is not an edge this body has.)
   const tilt = Math.PI / 3, v: V = [0, Math.cos(tilt), Math.sin(tilt)];
-  const [a] = ask(discOps(6, 10), [{ id: "j_1", at: [0, 0, 0], u: [1, 0, 0], v, edges: [{ a: [6, 0, 10], b: [6, 0, 10], mid: [-6, 0, 10] }] }]);
+  const [a] = ask(discOps(6, 10), [{ id: "j_1", at: [0, 0, 0], u: [1, 0, 0], v, edges: [{ a: [6, 0, 10], b: [-6, 0, 10], mid: [0, 6, 10] }, { a: [-6, 0, 10], b: [6, 0, 10], mid: [0, -6, 10] }] }]);
   assert.equal(a!.error, undefined);
   assert.equal(a!.approx, 0);
   assert.deepEqual(a!.curves.map((c) => c.kind), ["exact", "exact"], "a whole ellipse is two halves: a line of a drawing has two different ends");
@@ -368,8 +369,14 @@ test("[in_2704] Delete on a line of a reference projection takes the whole proje
   const after = run(s2.session, del.run(0) as never);
   assert.equal(projectionsOf(scene(after)).length, 0);
   assert.equal(lines(after, isReference).length, 0, "its lines went with it");
-  // tied by a constraint: refused, in plain words
-  const tied = run(s2.session, { type: "addRelation", relation: { id: nextId(sc, "r"), kind: "fixed", parts: [(one as Extract<Part, { kind: "line" }>).a] } } as never);
+  // tied by a dimension from a corner of the drawing: refused, in plain words. (A constraint that only fixes a corner of the projection is not one to try this with: the corner stands still already, so the session
+  // says it is already true of the sketch and does not add it, as it has since the redundant constraints were first said.)
+  const end = (one as Extract<Part, { kind: "line" }>).a, [ex, ey, ez] = at(s2.session, end);
+  const free = "d/e_900.p0" as Ref;
+  let tied = run(s2.session, { type: "addPart", part: { ref: free, kind: "corner", origin: "drawn", plane: XZ, movable: true, at: [ex + 7, ey, ez] } } as never);
+  tied = run(tied, { type: "addRelation", relation: { id: nextId(scene(tied), "r"), kind: "distance", parts: [free, end], value: 7 } } as never);
+  assert.equal(tied.message ?? null, null, "the dimension was taken");
+  assert.ok(scene(tied).relations.some((r) => r.parts.includes(end)), "and is to the projection's corner");
   const del2 = actionsFor(scene(tied), [one.ref]).find((a) => a.id === "delete")!;
   assert.equal(del2.enabled, false);
   assert.match(del2.why ?? "", /constraint or a dimension/);

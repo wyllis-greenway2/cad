@@ -3,6 +3,7 @@
 import type { Field, FieldValue } from "../interaction/transfer.ts";
 import { panelRow, choiceSelect } from "./panelkit.ts";
 import { C, LEADING, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
+import { plainField } from "./plainfield.ts";
 
 export type Values = Record<string, FieldValue>;
 export const line = (text: string, css: string): HTMLElement => { const d = document.createElement("div"); d.textContent = text; d.style.cssText = css; return d; };
@@ -67,6 +68,7 @@ function fieldRow(f: Field, values: Values, redraw: () => void, live = false, co
     i.type = f.type === "number" ? "number" : "text";
     i.dataset.field = f.id; // (so a panel that draws again can put the cursor back)
     if (f.type === "number") i.step = "any";
+    plainField(i, f.type === "number" ? "signed" : "name", f.type === "number" ? { keepType: true } : {}); // (`in_2811`)
     i.value = String(values[f.id] ?? f.value);
     i.style.cssText = `width:100%;box-sizing:border-box;padding:8px 10px;border:${lineOf(C.line)};border-radius:${RADIUS.box};font:inherit`;
     i.addEventListener("input", () => { values[f.id] = f.type === "number" ? Number(i.value) : i.value; });
@@ -118,6 +120,7 @@ export function panelFieldRow(f: Field, values: Values, redraw: () => void, live
   i.type = f.type === "number" ? "number" : "text";
   i.dataset.field = f.id; // (so a panel that draws again can put the cursor back)
   if (f.type === "number") i.step = "any";
+  plainField(i, f.type === "number" ? "signed" : "name", f.type === "number" ? { keepType: true } : {}); // (`in_2811`)
   i.value = String(values[f.id] ?? f.value);
   i.style.cssText = `width:${f.type === "number" ? 84 : 170}px;box-sizing:border-box;padding:6px 8px;border:${lineOf(C.line)};border-radius:${RADIUS.box};font:${fontOf("page", "strong")};${f.type === "number" ? "text-align:right;" : ""}outline:none;user-select:text;-webkit-user-select:text`;
   i.addEventListener("focus", () => { i.style.borderColor = C.teal; });

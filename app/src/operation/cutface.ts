@@ -8,7 +8,9 @@ import type { ExactCurve } from "./part.ts";
 import { triangulate, withHoles2d, joinTouching } from "./polygon.ts";
 
 /** A sheet that cuts: a point on its plane and the normal that points to the half that is cut away. */
-export interface Sheet { at: Vec3; n: Vec3 }
+export interface Sheet { at: Vec3; n: Vec3; /** the bodies it cuts, by their names (`Plane.bodies`, `in_2816`); absent: every body */ bodies?: string[] }
+/** Whether the sheet cuts the body named `id` (`in_2816`): one with no list cuts every body, and a body whose name is not known is cut by every sheet. */
+export const sheetCuts = (sheet: { bodies?: readonly string[] }, id: string | undefined): boolean => !sheet.bodies?.length || id === undefined || sheet.bodies.includes(id);
 /** One face of the cut: the plane (outward normal and offset), its outlines in 3D (the first is the outside, the rest are holes) and its triangles (flat x, y, z). */
 export interface CutFace { n: Vec3; d: number; loops: Vec3[][]; /** the edges of the outlines: straight sides and arcs (a circle is two half arcs that know each other) */ edges: CutEdge[]; /** the curves that are not arcs, each as one exact edge (`dec_exact_curve_edges`); the chords of `edges` that are pieces of one say which (`curve`) */ curves?: CutCurve[]; mesh: number[] }
 /** One edge of the cut: its ends, and when it is an arc the circle it lies on and a point halfway round it. A circle is two of these, `half` set on both. */
@@ -27,7 +29,7 @@ export function cuttingSheets(scene: Scene): Sheet[] {
   return Object.values(scene.parts).flatMap((p) => {
     if (p.kind !== "plane" || !p.section || !p.cut || p.extent === undefined) return [];
     const n = normalize(cross(p.u, p.v));
-    return [{ at: add(p.at, scale(add(p.u, p.v), p.extent / 2)) as Vec3, n: (p.flip ? scale(n, -1) : n) as Vec3 }];
+    return [{ at: add(p.at, scale(add(p.u, p.v), p.extent / 2)) as Vec3, n: (p.flip ? scale(n, -1) : n) as Vec3, ...(p.bodies?.length ? { bodies: [...p.bodies] } : {}) }];
   });
 }
 

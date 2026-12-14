@@ -45,8 +45,12 @@ test("Normal to (the sketch bar's button and the View ring's entry, one action) 
   let st = createState(s);
   st = reduce(st, { type: "look", plane: "Z" }, env);
   st = advance({ ...st, anim: st.anim ? { ...st.anim, t0: -1e6 } : null }, 1e6);
-  st = reduce(st, { type: "begin", name: "rect" }, env);
+  // (a tool armed with nothing selected opens no sketch: the sketch begins at its first click, or, as here, by the pencil on a selected plane. This test armed the tool alone and never passed, `in_2740`)
+  st = reduce({ ...st, session: { ...st.session, click: { ...st.session.click, selection: [XY] as never } } }, { type: "runAction", id: "sketch:open" }, env);
+  st = advance({ ...st, anim: st.anim ? { ...st.anim, t0: -1e6 } : null }, 1e6);
+  st = reduce({ ...st, session: { ...st.session, click: { ...st.session.click, selection: [] } } }, { type: "begin", name: "rect" }, env); // (nothing selected: Normal to is of the plane being sketched on)
   assert.ok(st.sketchOn, "a sketch is open");
+  assert.equal(st.sketchOn.ref, XY, "on the plane the pencil took");
   const turned = reduce(st, { type: "orbit", x: 400, y: 300, dx: 120, dy: 60 }, env);
   const free = advance({ ...turned, anim: null }, 1e6);
   assert.equal(free.cam.straight, false, "the view was turned away by hand");
@@ -71,8 +75,19 @@ test("[in_2151] the bar names a chosen sketch and offers Edit sketch, also while
   let st = createState(s);
   st = reduce(st, { type: "look", plane: "Z" }, env);
   st = advance({ ...st, anim: st.anim ? { ...st.anim, t0: -1e6 } : null }, 1e6);
-  st = reduce(st, { type: "begin", name: "rect" }, env); // sketch mode begins on the plane, a tool armed, nothing drawn
+  // (the pencil on the selected plane begins sketch mode; a tool armed with nothing selected would not. And the circle's sketch is left first, as Exit sketch leaves it: a session built by `run` alone
+  // still has it as the sketch being drawn, and the pencil would go on in it, not begin a new one. The test did neither and never passed, `in_2740`)
+  const pencil = (t: typeof st) => advance(((u) => ({ ...u, anim: u.anim ? { ...u.anim, t0: -1e6 } : null }))(reduce({ ...t, session: { ...t.session, click: { ...t.session.click, selection: [XY] as never } } }, { type: "runAction", id: "sketch:open" }, env)), 1e6);
+  st = pencil(st);
+  assert.equal(frameOf(st, { w: 800, h: 600 }).sketchFocus, st.session.sketchNow?.id, "the circle's sketch is the one open");
+  assert.ok(st.session.sketchNow?.id);
+  st = reduce(st, { type: "exitSketch" }, env);
+  st = advance({ ...st, anim: st.anim ? { ...st.anim, t0: -1e6 } : null }, 1e6);
+  assert.ok(!st.sketchOn && !st.session.sketchNow, "Exit sketch ends it");
+  st = pencil(st);
+  st = reduce(st, { type: "begin", name: "rect" }, env); // sketch mode on the plane, a tool armed, nothing drawn
   assert.ok(st.sketchOn);
+  assert.ok(st.tool, "the tool is armed");
   const note = frameOf(st, { w: 800, h: 600 }).notices.find((n) => n.action?.label.startsWith("Edit "));
   assert.ok(note, "the old sketch on this plane is offered");
   assert.equal(frameOf(st, { w: 800, h: 600 }).sketchFocus, null, "the new sketch is the focus: the old one is faded");

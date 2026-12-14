@@ -1,24 +1,28 @@
 // THE OPERATION BAR (`in_664`, `dec_ui_unification`): the one place that says what is open, with its options and its apply and cancel. On a mouse it is a pill at the top; on a finger it is at the bottom, with undo and redo in it.
 // The sketching tool that is on (`in_193`): a little pill at the top of the page with the tool's icon and a cross; the tool stays on until a right click or this cross puts it away. Once a figure has been made the cross becomes a check (the work is done, the check puts the tool away: it is not a cancel, `in_283`) and it flashes green, fading, at every figure and every operation that opens, to show it is there to press.
 import { iconSvg } from "./icons.ts";
-import { choiceRow, roundButton, onPress, windowFrame, WINDOW, ICON_AT, COARSE, BAR_BTN } from "./look.ts";
+import { choiceRow, scrollCue, roundButton, onPress, windowFrame, WINDOW, ICON_AT, COARSE, BAR_BTN, TOUCH_MIN } from "./look.ts";
+import { plainField } from "./plainfield.ts";
 import { slot, SLOT, collapseToggle } from "./slot.ts";
+import { createLongHint } from "./longhint.ts";
 import type { Option } from "../interaction/options.ts";
-import { C, LAYER, RADIUS, SPACE, fontOf, halfOf, lineOf } from "../shared/style.ts";
+import { C, LAYER, PULSE_ROOM, RADIUS, SPACE, fontOf, halfOf, lineOf } from "../shared/style.ts";
 
-export function createToolChip(host: HTMLElement, cancel: () => void, apply: () => void, pick: (o: Option) => void = () => {}, undo: () => void = () => {}, redo: () => void = () => {}, exitSketch: () => void = () => {}, cutView: () => void = () => {}, offsetPlane: () => void = () => {}, normalTo: () => void = () => {}, renameSel: (id: string, name: string) => void = () => {}) {
+export function createToolChip(host: HTMLElement, cancel: () => void, apply: () => void, pick: (o: Option) => void = () => {}, undo: () => void = () => {}, redo: () => void = () => {}, exitSketch: () => void = () => {}, cutView: () => void = () => {}, offsetPlane: () => void = () => {}, normalTo: () => void = () => {}, act: (id: string) => void = () => {}, renameSketch: (name: string) => void = () => {}, renameSel: (id: string, name: string) => void = () => {}) {
   const chip = document.createElement("div");
   chip.style.cssText = `display:none;align-items:center;justify-content:safe center;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;gap:${SPACE.row};color:${C.ink};user-select:none;-webkit-user-select:none;touch-action:manipulation`; // (the operation bar stands in the full width strip at the bottom, with the words, `in_2125`, `in_2166`)
   const icon = document.createElement("span");
   icon.style.cssText = `display:inline-flex;align-items:center;justify-content:center;flex:none;width:${BAR_BTN}px;height:${BAR_BTN}px`; // (the same size as every control of the bar, `in_2770`)
   const x = roundButton({ icon: "cross", size: BAR_BTN, tone: "light" });
-  x.addEventListener("click", (e) => { e.stopPropagation(); cancel(); });
+  x.addEventListener("click", (e) => { e.stopPropagation(); if (x.dataset.mode === "exitSketch") exitSketch(); else if (x.dataset.action) act(x.dataset.action); else cancel(); }); // (the cross of an open sketch leaves it in one tap, Esc would first let a selection go; the cross of Isolate or a waiting file runs its own action, `in_2815`)
   const tick = roundButton({ icon: "check", size: BAR_BTN, tone: "light" });
   tick.addEventListener("click", (e) => { e.stopPropagation(); if (tick.dataset.mode === "done") cancel(); else apply(); });
-  const words = document.createElement("span");
-  words.style.cssText = `display:none;flex:none;font:${fontOf("body", "strong")};white-space:nowrap`;
+  const hint = createLongHint(true); // (the instruction wraps, never cut off; on a finger a long one shows its first sentence and a control for the rest, `in_2809` item 3)
+  const words = hint.el;
+  words.style.display = "none"; words.style.font = fontOf("body", "strong");
   const options = document.createElement("span");
-  options.style.cssText = `display:none;flex:none;gap:${SPACE.close};align-items:center`;
+  options.style.cssText = `display:none;gap:${SPACE.close};align-items:center`;
+  scrollCue(options); // (the choices run past the screen on a small one: the row scrolls and a fade says so, `in_2808`)
   // undo and redo, for a finger: they are in the bar, which is at the bottom, where a thumb reaches (`in_664`)
   const round = (name: string, title: string, fire: () => void): HTMLElement => { const b = roundButton({ icon: name, size: BAR_BTN, tone: "light", title }); onPress(b, fire); return b; };
   // Exit sketch (`in_1375`): while the view is cut along the plane being sketched on, this leaves it (the cut goes with the tool)
@@ -34,8 +38,18 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   pulse.textContent = `@keyframes sketchBreath{0%,100%{box-shadow:0 0 0 0 ${C.tealGlow0};background:${C.fillPale}}50%{box-shadow:0 0 0 4px ${C.tealGlow45};background:${C.tealPressed}}}`;
   document.head.appendChild(pulse);
   leave.style.animation = "sketchBreath 2.6s ease-in-out infinite";
-  const sketchWords = document.createElement("span");
-  sketchWords.style.cssText = `display:none;flex:none;font:${fontOf("body", "strong")};white-space:nowrap;color:${C.tealInk}`;
+  // the open sketch's name stands first in the bar and is a box that can be typed in, for a new sketch as for an opened one; Enter or leaving it keeps the name, Esc gives the change up (`in_2816`)
+  const sketchWords = plainField(document.createElement("input"), "name");
+  sketchWords.maxLength = 60; sketchWords.title = "Sketch name: click to rename"; sketchWords.setAttribute("aria-label", "Sketch name");
+  sketchWords.style.cssText = `display:none;box-sizing:border-box;order:-1;flex:${COARSE ? "1 1 100%" : "0 1 200px"};min-width:0;${COARSE ? "min-height:44px;font-size:16px;" : ""}padding:2px 6px;border:1px solid transparent;border-radius:${RADIUS.small};background:transparent;font:${COARSE ? "inherit" : fontOf("body", "strong")};${COARSE ? "font-weight:600;font-size:16px;" : ""}color:${C.tealInk};text-overflow:ellipsis`;
+  const sketchState = document.createElement("span");
+  sketchState.style.cssText = `display:none;order:-1;white-space:nowrap;font:${fontOf("body")};color:${C.textMuted}`; // (the state of the sketch, beside its name but not part of what is typed, `dec_detailed_display`)
+  let nameBegan = "";
+  const keepName = () => { const v = sketchWords.value.trim(); if (v !== nameBegan.trim()) renameSketch(v); };
+  sketchWords.addEventListener("focus", () => { nameBegan = sketchWords.value; sketchWords.style.borderColor = C.teal; sketchWords.style.background = "#fff"; sketchWords.select(); });
+  sketchWords.addEventListener("blur", () => { sketchWords.style.borderColor = "transparent"; sketchWords.style.background = "transparent"; keepName(); nameBegan = sketchWords.value; });
+  sketchWords.addEventListener("keydown", (e) => { e.stopPropagation(); /* (no letter, Delete or Ctrl+Z typed here reaches the app's keys) */ if (e.key === "Enter") sketchWords.blur(); else if (e.key === "Escape") { sketchWords.value = nameBegan; sketchWords.blur(); } });
+  for (const t of ["click", "pointerdown", "keyup"] as const) sketchWords.addEventListener(t, (e) => e.stopPropagation());
   // the cut view on and off while sketching (`in_1377`): the same cross section as the ring's, here along the sketch plane
   const cutB = round("section", "Cross section", cutView);
   cutB.style.display = "none";
@@ -48,7 +62,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   const normalB = round("normalTo", "Normal to: turn the view square to the sketch plane (pressed again: the back)", normalTo);
   normalB.style.display = "none";
   normalB.dataset.guidePart = "normalTo";
-  chip.append(icon, tick, x, words, options, cutB, offsetB, normalB, sketchWords, leave);
+    chip.append(sketchWords, sketchState, icon, tick, x, words, options, cutB, offsetB, normalB, leave);
   host.appendChild(chip);
   // the name of the sketch or body that is selected: at the lower left of the bar, where the buttons stand, and typed over when pressed (`in_2770`)
   const nameBox = document.createElement("div");
@@ -103,14 +117,14 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
     if (on) {
       const { head, body } = windowFrame(win);
       head.style.cssText += `;display:flex;align-items:center;gap:${SPACE.row};min-height:${ICON_AT.size - 2}px;padding:0 4px 6px ${ICON_AT.size + 2}px`;
-      words.style.whiteSpace = "normal"; words.style.flex = "1";
-      head.append(tick, words, fold); body.append(options);
-      options.style.flexWrap = "wrap"; options.style.padding = "4px";
+        words.style.flex = "1";
+        head.append(tick, words, fold); body.append(options);
+      options.style.flexWrap = "wrap"; options.style.padding = "4px"; options.style.marginBlock = "0"; // (in the window the row does not scroll: its glow room and the margin that took it back go together, `in_2811`)
       win.style.display = "flex"; win.dataset.slotTitle = "Tool"; slot.take("tool", win, cancel);
     } else {
       slot.leave("tool"); win.style.display = "none";
-      words.style.whiteSpace = "nowrap"; words.style.flex = "none"; options.style.flexWrap = ""; options.style.padding = "";
-      chip.append(icon, tick, x, words, options, cutB, offsetB, normalB, sketchWords, leave);
+      words.style.flex = "0 1 auto"; options.style.flexWrap = ""; options.style.padding = ""; options.style.paddingBlock = `${PULSE_ROOM}px`; options.style.marginBlock = `-${PULSE_ROOM}px`; // (back to the strip: the glow room of `scrollCue` again)
+        chip.append(sketchWords, sketchState, icon, tick, x, words, options, cutB, offsetB, normalB, leave);
     }
   };
   /** more than this many options, or this many letters in them, do not fit a strip: the operation is a window */
@@ -130,30 +144,45 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
     /** Tell the page how tall the strip stands, so the status line and the X Y Z row keep above it. */
     publish(): void { document.documentElement.style.setProperty("--bar-h", `${(chip.parentElement ?? chip).offsetHeight}px`); },
     /** The tool that is on (its icon key and the words for the tooltip; `made` figures so far, `drawing` one half drawn), or an operation open that is applied with the check; or null. */
-    update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean; /** the tool of rest (a sheet's Measure): shown, with nothing to put away */ rest?: boolean } | null, confirm: { kind: string; label: string; text?: string } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true, sketchName: string | null = null): boolean {
+    update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean; /** the tool of rest (a sheet's Measure): shown, with nothing to put away */ rest?: boolean } | null, confirm: { kind: string; label: string; text?: string; done?: true; cancelOnly?: true; leaveAction?: string } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true, sketchName: string | null = null, sketchStateText: string | null = null): boolean {
       const on = confirm ?? tool;
-      leave.style.display = sketching ? "inline-block" : "none";
-      sketchWords.style.display = sketching ? "inline" : "none";
-      if (sketching) sketchWords.textContent = sketchName ?? "";
+      // an open sketch with no tool in hand has its symbol and its cross in the bar, like every other mode (`in_2815`); with a tool on, the tool's entry is there and the word button leaves the sketch
+      const bare = sketching && !on;
+      leave.style.display = sketching && !bare ? "inline-block" : "none";
+      if (sketching && !bare) leave.dataset.guidePart = "exitSketch"; else delete leave.dataset.guidePart;
+      if (bare) x.dataset.guidePart = "exitSketch"; else delete x.dataset.guidePart; // (the guide points at whichever leaves the sketch, `dec_learn_guide`)
+      x.dataset.mode = bare ? "exitSketch" : "";
+      x.dataset.action = confirm?.leaveAction ?? "";
+      sketchWords.style.display = sketching ? "block" : "none";
+      if (sketching && document.activeElement !== sketchWords) sketchWords.value = sketchName ?? ""; // (never while it is being typed in: the frame would put the old name back at every redraw)
+      sketchState.style.display = sketching && sketchStateText ? "inline" : "none";
+      if (sketching) sketchState.textContent = sketchStateText ?? "";
       cutB.style.display = sketching ? "flex" : "none";
       normalB.style.display = sketching ? "flex" : "none";
       offsetB.style.display = sketching ? "flex" : "none";
       cutB.style.color = cutOn ? ON_ICON : "";
       cutB.title = cutOn ? "Cross section along the sketch plane: on (click to see the whole part)" : "Cross section along the sketch plane: off (click to cut the view along it)";
       chip.style.display = on || sketching ? "flex" : "none";
-      if (!on) { madeSeen = 0; shown = ""; optionsShown = ""; icon.style.display = "none"; tick.style.display = x.style.display = "none"; options.style.display = "none"; words.style.display = "none"; toWindow(false); return false; }
+      if (!on) {
+        madeSeen = 0; optionsShown = ""; tick.style.display = "none"; options.style.display = "none"; words.style.display = "none"; toWindow(false);
+        icon.style.display = x.style.display = bare ? "inline-flex" : "none";
+        if (bare && shown !== "bare") { icon.innerHTML = iconSvg("sketch"); x.title = "Exit sketch: the view is whole again"; }
+        shown = bare ? "bare" : "";
+        return false;
+      }
       icon.style.display = "inline-flex";
       const done = !confirm && !!tool?.done; // (the interaction layer says: a figure is made and nothing is half drawn, so the tool can be put away with the check)
-      const rest = !confirm && !!tool?.rest; // (a sheet's Measure when nothing else is in hand: the icon says what a click does, there is no cross to press, `in_2741`)
-      tick.style.display = confirm || done ? "inline-flex" : "none"; // (every operation has its check, on every device: a tap away from it still applies, like a right click, `in_664`)
-      tick.dataset.mode = confirm ? "apply" : "done";
-      x.style.display = !rest && (confirm || !done) ? "inline-flex" : "none"; // (an operation: apply or cancel; a tool: the check once there is something done, else the cross)
+        const rest = !confirm && !!tool?.rest; // (a sheet's Measure when nothing else is in hand: the icon says what a click does, there is no cross to press, `in_2741`)
+        const drawing = !confirm && !!tool?.drawing; // (a figure is half drawn: the spline's points, a line's chain, a polygon's centre: the check finishes it like Enter and the cross gives it up like Esc, so a finger never needs a key)
+        tick.style.display = (confirm && !confirm.cancelOnly) || done || drawing ? "inline-flex" : "none"; // (every operation has its check, on every device: a tap away from it still applies, like a right click, `in_664`)
+        tick.dataset.mode = confirm || drawing ? "apply" : "done";
+        x.style.display = !rest && (confirm || !done || drawing) ? "inline-flex" : "none"; // (a mode that is done, such as Tape, Drag select or Align, has its cross too, `in_2755`; an operation: apply or cancel; a tool: the check once there is something done, else the cross)
       if (!confirm && tool && (tool.made ?? 0) > madeSeen) flash();
       toWindow(!!confirm && (opts.length > TOO_BIG.options || opts.reduce((n, o) => n + o.label.length, 0) > TOO_BIG.letters));
       if (inWin) x.style.display = "none"; // (the corner's cross cancels)
       madeSeen = tool ? tool.made ?? 0 : 0;
-      words.textContent = confirm?.text ?? "";
-      words.style.display = confirm?.text ? "inline" : "none";
+      hint.set(confirm?.text ?? "", COARSE || touch);
+      words.style.display = confirm?.text ? "block" : "none";
       // the options of the operation: the choices it has, the one Tab is on outlined
       // (a drawing tool has its switches here too: Construction, `dec_feature_construction_geometry`, `in_2704`)
       const mine = confirm ? opts : tool ? opts.filter((o) => o.group === TOOL_GROUP) : []; // (a tool shows its own switches only, never those of something else that is open behind it)
@@ -165,16 +194,26 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
         choiceRow(options, list.map((o) => ({ id: o.group + ":" + o.id, text: o.radio || o.action ? o.label : `${o.on ? "✓" : "○"} ${o.label}`, title: o.title, on: o.on, focus: o.focus })), (id) => { const o = list.find((q) => q.group + ":" + q.id === id); if (o) pick(o); }, true);
         for (const b of Array.from(options.children) as HTMLElement[]) { b.style.height = `${BAR_BTN}px`; b.style.boxSizing = "border-box"; b.style.padding = "0 18px"; b.style.minWidth = "72px"; b.style.justifyContent = "center"; b.style.borderRadius = halfOf(BAR_BTN); } // (the same height as every control of the bar, wider, `in_2770`)
       }
-      const key = `${confirm ? "c" : "t"}:${on.kind}:${confirm?.text ?? ""}:${done ? "done" : ""}:${touch ? "touch" : ""}`;
+      const key = `${confirm ? (confirm.done ? "d" : confirm.cancelOnly ? "o" : "c") : "t"}:${on.kind}:${confirm?.text ?? ""}:${done ? "done" : ""}:${drawing ? "drawing" : ""}:${touch ? "touch" : ""}`;
       if (key === shown) return true;
       if (confirm && !touch) flash();
       shown = key;
       icon.innerHTML = iconSvg(on.kind);
       icon.querySelector("svg")?.setAttribute("width", "22"); icon.querySelector("svg")?.setAttribute("height", "22");
-      if (confirm) {
+      if (confirm?.cancelOnly) {
+        chip.title = `${confirm.label}: the cross ${confirm.leaveAction ? "puts it away" : COARSE ? "lets it go" : "(or Esc) lets it go"}`;
+        x.title = confirm.leaveAction ? (confirm.kind === "insertfile" ? "Do not insert: nothing is inserted" : "Exit isolate: show the other bodies again") : COARSE ? "Let this plane go: it stays in the part" : "Let this plane go (Esc): it stays in the part";
+      } else if (confirm?.done) {
+        chip.title = COARSE ? `${confirm.label}: stays on until the check` : `${confirm.label}: stays on until the check or Enter`;
+        tick.title = "Done: what is selected stays";
+      } else if (confirm) {
         chip.title = `${confirm.label}: Enter or a right click${touch ? " (or a tap away from it)" : ""} applies, Esc cancels${opts.length ? ", Tab steps through its options, Shift+Enter flips a switch" : ""}`;
         tick.title = COARSE ? "Apply" : "Apply (Enter or right click)"; // (a finger has no Enter or right click, `touch-desktop-wording-on-phone`)
         x.title = COARSE ? "Cancel" : "Cancel (Esc)";
+      } else if (drawing) {
+        chip.title = COARSE ? `${on.label}: the check finishes the figure, the cross gives it up` : `${on.label}: Enter or the check finishes the figure, Esc or the cross gives it up`;
+        tick.title = COARSE ? "Finish this figure" : "Finish this figure (Enter)";
+        x.title = COARSE ? "Cancel this figure" : "Cancel this figure (Esc)";
       } else if (done) {
         chip.title = COARSE ? `${on.label}: stays on until the check` : `${on.label}: stays on until the check or a right click`;
         tick.title = COARSE ? "Done: put the tool away" : "Done: put the tool away (or right click)"; // (a finger has no right click, `in_2689`, `laptop-touch-bar-says-type-a-number-with-no-field`)

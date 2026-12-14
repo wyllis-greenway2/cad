@@ -4,6 +4,7 @@
 import { C, LAYER, RADIUS, SHEET, SHEET_SHADOW, fontOf, lineOf } from "../shared/style.ts";
 import { textButton } from "./look.ts";
 import { iconSvg } from "./icons.ts";
+import { plainField } from "./plainfield.ts";
 
 export interface DrawingStageHandlers {
   /** a wheel or trackpad scroll, classified the way the model's view does it (`interaction/input/scroll.ts`): a pan (screen pixels the content moves by) or a zoom (the factor the view shrinks by, below 1 closer) */
@@ -128,7 +129,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     if (cap) { const i = cap.input; cap = null; i.remove(); }
     if (!on) return was;
     const input = document.createElement("input");
-    input.type = "text"; input.value = on.initial;
+    input.type = "text"; input.value = on.initial; plainField(input, "text", { keypad: false }); // (the title block's words: the phone's keyboard, `in_2817`)
     input.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
     input.addEventListener("input", () => cap?.onText(input.value));
     input.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Escape") cap?.onEsc(); });
@@ -144,7 +145,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   const openEditor = (r: { left: number; top: number; width: number; height: number }, initial: string, hint: string, done: (text: string | null) => void, caretAtEnd = false, extras: HTMLElement[] = [], show?: string): void => {
     editor?.finish(false);
     const input = document.createElement("input");
-    input.type = "text"; input.value = initial; input.placeholder = hint;
+    input.type = "text"; input.value = initial; input.placeholder = hint; plainField(input, "text", { keypad: false }); // (the title block's words: the phone's keyboard, `in_2817`)
     input.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;box-sizing:border-box;padding:0 ${Math.max(3, r.height * 0.1)}px;border:${lineOf(C.teal, "bold")};border-radius:${RADIUS.numberBox};background:${SHEET.paper};color:${SHEET.ink};font:${Math.max(11, r.height * 0.42)}px ${SHEET.face};z-index:${LAYER.drawings};outline:none`;
     let finished = false;
     const finish = (keep: boolean): void => { if (finished) return; finished = true; editor = null; const v = input.value; input.remove(); extras.forEach((x) => x.remove()); done(keep && v !== initial ? v : null); };
@@ -377,7 +378,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     /** The Scale tool is in hand (a drag on a view scales it) or not. */
     scaleTool(on: boolean): void { scaleOn = on; if (!on) { bubbleView = ""; bubble.style.display = "none"; } },
     /** The bar across the bottom: shown while the views are out of date with the model. */
-    stale(on: boolean): void { bar.style.display = on ? "block" : "none"; },
+    stale(on: boolean, bottom = 12): void { bar.style.bottom = `${bottom}px`; bar.style.display = on ? "block" : "none"; }, // (`bottom`: clear of what the page puts over the bottom of this window, `staleBarBottom`)
     /** Show the whole sheet in the window. */
     fit(size: [number, number]): void { fit(size[0], size[1]); },
     /** The window of the drawings is shown or put away: the room the sheet is fitted in changes (the sheet is fitted again when it is put away or brought back and the view has not been moved). */

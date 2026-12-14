@@ -15,6 +15,7 @@ import { homeCamera, lookStraight, projector } from "../src/interaction/camera.t
 import { frameOf } from "../src/interaction/frame.ts";
 import { optionsOf } from "../src/interaction/options.ts";
 import { askedBodies, cutParts, cutStep, keptBodies, reopenBooleanStep, resultBody, startBoolean, startCut } from "../src/interaction/cut.ts";
+import { panelOf, BOOLEAN_PENCIL } from "../src/interaction/panels.ts";
 import type { Vec3 } from "../src/math/vec.ts";
 
 await kernel.init();
@@ -217,6 +218,17 @@ test("[in_2705] the step opened again by its pencil shows its bubbles as they we
   const left = reduce(toggle(open, 4), { type: "escape" }, env);
   assert.equal(left.cut, null);
   assert.equal(scene(left.session).steps.find((x) => x.id === id)!.params.kept, "x_s_102", "Esc leaves the step as it was");
+});
+
+test("[in_2705] the History row of a Subtract or an Intersect has a pencil, though the step has no number; an Add, which asks nothing, has none (seen missing in a page, `in_2740`)", () => {
+  const rowOf = (st: AppState) => { const id = lastStep(st.session).id; return panelOf("history", scene(st.session), [], {}, null, st.session.history)!.rows.find((r) => r.id === id)!; };
+  const sub = rowOf(enter(toggle(subtracting(), 4)));
+  assert.equal(sub.reopen, BOOLEAN_PENCIL, "the pencil that opens the bubbles again");
+  assert.equal(sub.fields, undefined, "no row of numbers");
+  const both = rowOf(enter(reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:intersect" }, env)));
+  assert.equal(both.reopen, BOOLEAN_PENCIL);
+  const add = rowOf(reduce(start(three()), { type: "runAction", id: "combine:add" }, env));
+  assert.equal(add.reopen, undefined, "nothing to open again");
 });
 
 test("[in_2705] a step of an older file opens with what it kept: `keep: 1` shows a plus on each cutter, and a change writes it the new way", () => {

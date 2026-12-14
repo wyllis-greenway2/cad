@@ -1,11 +1,13 @@
 import { iconSvg } from "./icons.ts";
 import { bubbleCss, COARSE } from "./look.ts";
+import { standClear } from "../interaction/bubbleplace.ts";
 import { panelShell, panelTitle, panelRow, numberInput } from "./panelkit.ts";
 import { C, LAYER, SPACE, WEIGHT, fontOf, halfOf } from "../shared/style.ts";
+import { plainField } from "./plainfield.ts";
 // The value bubble (`in_124`, `in_127`): while an operation or a tool runs, a small bubble like a constraint's number sits by what it sets (the tip of the push / pull arrow, the edge, the
 // middle of the handles) and takes a typed number: the amount to push or pull, the fillet or chamfer size, the angle, the distance. It shows the live value while an arrow is dragged; Enter
 // applies a typed one, Esc cancels. The words are in its tooltip. It displays what the interaction layer says.
-export interface ChipField { /** the lock by the number can be pressed (`in_2066`) */ pullLock?: true; label: string; value: string; active: boolean; typed: boolean; short?: string; /** which numbered field of its operation it is, when the operation has several bubbles (a repeat has one per axis) */ index?: number; /** this field's own unit, when it differs from the bubble's */ unit?: string }
+export interface ChipField { /** a count: a whole number, with no sign button and the number pad of a phone without a point (`in_2808`) */ whole?: true; /** the lock by the number can be pressed (`in_2066`) */ pullLock?: true; label: string; value: string; active: boolean; typed: boolean; short?: string; /** which numbered field of its operation it is, when the operation has several bubbles (a repeat has one per axis) */ index?: number; /** this field's own unit, when it differs from the bubble's */ unit?: string }
 const isDegrees = (u: string): boolean => u === "deg" || u === "°";
 export interface ChipHandlers {
   /** a field's text changed by typing in the bubble */
@@ -58,13 +60,13 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
     /** Where the bubble is on the page now (null while it is hidden): the switch beside the handles keeps off it. */
     rect(): DOMRect | null { return el.style.display === "none" ? null : el.getBoundingClientRect(); },
     /** `at`: what the bubble is by, in pixels (null: the bottom middle); `from`: the other end of the arrow `at` is the tip of, so the bubble stands out past the tip */
-    update(fields: ChipField[] | null, unit: string, at: [number, number] | null, from: [number, number] | null = null, through = false, touch = false, constraint = false, opacity = 1, swap: "fillet" | "chamfer" | null = null) {
+    update(fields: ChipField[] | null, unit: string, at: [number, number] | null, from: [number, number] | null = null, through = false, touch = false, constraint = false, opacity = 1, swap: "fillet" | "chamfer" | null = null, avoid: readonly (readonly [number, number, number, number])[] = []) {
       el.style.opacity = String(opacity); // (a number that fades away, `in_439`)
       el.style.pointerEvents = through ? "none" : ""; // while a figure is being drawn its size is typed on the keyboard: the pointer passes over the bubble, so it cannot swallow the moves and clicks of drawing
       if (!fields || !fields.length) { hideWin(); el.style.display = "none"; sig = ""; inputs = []; return; }
       if (fields.length > TOO_MANY && !constraint) { el.style.display = "none"; sig = ""; inputs = []; showWin(fields, unit); return; }
       hideWin();
-      const now = JSON.stringify([fields.map((f) => [f.label, f.index, f.unit]), unit, touch, constraint, fields.map((f) => !!f.pullLock), swap]);
+      const now = JSON.stringify([fields.map((f) => [f.label, f.index, f.unit, !!f.whole]), unit, touch, constraint, fields.map((f) => !!f.pullLock), swap]);
       if (now !== sig) {
         sig = now;
         el.replaceChildren();
@@ -83,8 +85,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
         inputs = fields.map((f, i) => {
           const input = document.createElement("input");
           input.type = "text";
-          input.inputMode = "decimal";
-          input.autocomplete = "off";
+          plainField(input, f.whole ? "whole" : "number", { sign: touch ? "none" : "flip", ...(fields.length > 1 ? { next: true } : {}) }); /* (the keypad: the bubble has its own ± on a finger, the keypad has one where it has not; Next goes to the other number, `in_2817`) */ // (a count has no point: the whole-number pad, `in_2808`; the short pad with no suggestions, `in_2811`)
           { const u = isDegrees(f.unit ?? unit) ? "°" : f.unit ?? unit; input.title = `${f.label}${u ? ` (${u})` : ""}: type a number${COARSE ? "" : " and press Enter"}`; } // (a count has no unit: no empty brackets)
           input.style.cssText = `width:${(fields.length > 1 ? 46 : 54) + (COARSE ? 10 : 0)}px;font:${fontOf(COARSE ? "large" : "body", "strong")};text-align:center;border:none;outline:none;background:transparent;padding:0${COARSE ? ";height:100%;min-height:40px" : ""}`; // (with a finger the type is 16 px: under that a phone's browser zooms the page when the field takes the focus, `in_2689`, `laptop-touch-small-targets-remain`)
           input.addEventListener("focus", () => { input.select(); h.focus?.(true); });
@@ -101,7 +102,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
           });
           input.dataset.chipField = "1";
           if (f.short) { const tag = document.createElement("span"); tag.textContent = f.short; tag.title = f.label; tag.style.cssText = `font-weight:${WEIGHT.heavy};opacity:.6`; el.appendChild(tag); }
-          if (touch) {
+          if (touch && !f.whole) { // (a count is a whole number of at least 3, 1 or more: a minus means nothing, `in_2808`)
             // a phone's number keyboard has no minus: a button flips the sign of the number in the field (an inward offset, a move back), `in_292`; it stands on the left so the lock on the right is clear of it (`in_384`)
             const sign = document.createElement("span");
             sign.textContent = "±";
@@ -146,11 +147,13 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
         // (with no arrow it is the middle of the handles, the orb: it stands well off down and to the right, clear of the arrows and rings round it, `in_659`)
         const centred = l < 6;
         if (centred) [ux, uy] = [0.8, 0.6]; else [ux, uy] = [ux / l, uy / l];
-        const gap = centred ? 56 : 18;
+        const gap = centred ? 56 : COARSE ? 36 : 18; // (a finger: the number stands a thumb's width off the arrow's tip, so the tip can be taken, `in_2808`)
         x += ux * (w / 2 + gap);
         y += uy * (hgt / 2 + gap);
       }
-      el.style.transform = `translate(${Math.round(Math.max(4, Math.min(window.innerWidth - w - 4, x - w / 2)))}px,${Math.round(Math.max(4, Math.min(window.innerHeight - hgt - 4, y - hgt / 2)))}px)`;
+      // clear of what is given (the tips of the arrows, the finger's drag icons, the bubbles of the operation already put down) and inside the screen (`in_2808`)
+      const [px, py] = standClear([x, y], w, hgt, avoid, { w: window.innerWidth, h: window.innerHeight });
+      el.style.transform = `translate(${px}px,${py}px)`;
     },
   };
 }

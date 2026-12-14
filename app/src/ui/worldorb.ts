@@ -26,8 +26,8 @@ export function createWorldOrb(host: HTMLElement, toggle: () => void, onMenu: (x
   el.addEventListener("pointerup", (e) => { if (e.button !== 2) return; e.stopPropagation(); onMenu(e.clientX, e.clientY); });
   // Shift or Ctrl held: the click is one that adds to the selection, so it goes through the dot to the view, where the origin is a point to add (`in_2689`, `onshape-dimension-two-things-typed-value-ignored`). A plain left
   // click on the dot hides the axes whatever is selected (`in_463`, `in_2698` question 30a).
-  let forced = false, adding = false;
-  const through = (): void => { const on = forced || adding; el.style.pointerEvents = on ? "none" : ""; if (on && hovering) { hovering = false; draw(); } };
+  let forced = false, adding = false, latch = false; // (`latch`: a phone's Shift or Ctrl key is on, `in_2815`; the pointer events above set `adding` from the real keys and would let it go)
+  const through = (): void => { const on = forced || adding || latch; el.style.pointerEvents = on ? "none" : ""; if (on && hovering) { hovering = false; draw(); } };
   const held = (e: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }): void => { const on = e.shiftKey || e.ctrlKey || e.metaKey; if (on !== adding) { adding = on; through(); } };
   addEventListener("keydown", held, { capture: true, passive: true });
   addEventListener("keyup", held, { capture: true, passive: true });
@@ -38,6 +38,8 @@ export function createWorldOrb(host: HTMLElement, toggle: () => void, onMenu: (x
     /** `at`: the page position of the origin, or null when it is not in view. */
     /** A drawing tool or an operation is on: the dot lets the click through to the view, where it is the point or the choice (`solids-origin-click-hides-axes`). */
     passive(on: boolean): void { forced = on; through(); },
+    /** A phone's latched Shift or Ctrl key is on: a tap goes through the dot to the view like a held key's (`in_2815`). */
+    latched(on: boolean): void { if (on !== latch) { latch = on; through(); } },
     update(at: [number, number] | null, hidden: boolean, behind = false): void {
       if (!at || (behind && !hovering)) { el.style.display = "none"; return; } // (behind the model it is not shown through it, `in_1194`)
       el.style.display = "flex";

@@ -26,7 +26,7 @@ import { stepOfPart } from "../src/interaction/facestep.ts";
 import { optionsOf } from "../src/interaction/options.ts";
 import { stepLabel } from "../src/interaction/panels.ts";
 import { pathRepeatTarget, pathRepeatCommand, pathRepeatValuesFor, pathRepeatDialog } from "../src/interaction/pathrepeat.ts";
-import { keptThrough } from "../src/operation/throughcut.ts";
+import { keptThrough, throughWalls, withWalls } from "../src/operation/throughcut.ts";
 
 await kernel.init();
 const XY = worldRef("XY");
@@ -432,4 +432,16 @@ test("[in_2705] a repeat of a feature that asks for more than 200 copies says so
   const one = scene(base);
   const g1 = buildGraph({ ...one, steps: [...one.steps, { id: "s_rep", type: "pattern", parts: [BODY_OBJECT], params: { mode: "linear", feature: "s_hole", nx: 1, dx: 10, ny: 1, dy: 0, nz: 1, dz: 0 } }] });
   assert.equal(g1.errors.s_rep, undefined, "one of it is no error: the feature itself and no copy");
+});
+
+test("[in_2801] a copy of a kept-through cut is told what the feature came out of only where that was all of the body along it", () => {
+  // (the count of portions before a gap was judged on the body under the feature; under a copy the body can be another, so such a copy is made by its depth)
+  const s = run(plate(5, 5), linear("s_rep", "s_hole", 3, 15));
+  const sc = scene(s);
+  assert.deepEqual(throughWalls(stepOf(s, "s_hole")), { fwd: { n: 1, far: true } }, "the hole came out of the far side of the plate");
+  const copies = (mark: number) => buildGraph({ ...sc, steps: sc.steps.map((x) => (x.id === "s_hole" ? { ...x, params: { ...x.params, through: mark } } : x)) }).graph.ops.filter((o) => o.type === "extrude" && o.id.startsWith("x_s_rep")) as unknown as { through?: unknown; walls?: unknown }[];
+  const far = copies(withWalls(1, { fwd: { n: 2, far: true } }));
+  assert.equal(far.length, 2);
+  for (const o of far) { assert.deepEqual(o.through, { fwd: 1 }); assert.deepEqual(o.walls, { fwd: { n: 2, far: true } }, "out of the far side of the body: the copy is told"); }
+  for (const o of copies(withWalls(1, { fwd: { n: 2, far: false } }))) { assert.deepEqual(o.through, { fwd: 1 }, "the copy is kept through"); assert.equal(o.walls, undefined, "ended in a gap before another part: the copy is not told the count"); }
 });
