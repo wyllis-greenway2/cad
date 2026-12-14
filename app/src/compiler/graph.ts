@@ -581,13 +581,17 @@ export function buildGraph(scene: Scene): GraphResult {
           if (typeof carried === "string") { errors[st.id] = carried; break; }
           const kept = throughAsk(source);
           const thr = kept && (kept.fwd === 1 || kept.back === 1) ? { ...(kept.fwd === 1 ? { fwd: 1 as const } : {}), ...(kept.back === 1 ? { back: 1 as const } : {}) } : null;
+          // (what the feature came out of is passed on to a copy only where it left the far side of the body: "all of the body along it" holds where the copy stands too. A count of portions before a gap was
+          // judged on the body under the feature, and under a copy the body can be another, so such a copy is made by its depth, as before `in_2741`)
+          const own = thr ? throughWalls(source) : null;
+          const walls = own && (own.fwd?.far || own.back?.far) ? { ...(own.fwd?.far ? { fwd: own.fwd } : {}), ...(own.back?.far ? { back: own.back } : {}) } : null;
           places.forEach((place0, k) => {
             const place = afterMotion(carried, place0);
             const names = new Map<string, string>();
             src.sketches.forEach((sk, n) => { const id = `s_${st.id}_r${k + 1}_${n}`; names.set(sk.id, id); ops.push(placedSketch(sk, id, place)); });
             const made = src.made.map((m) => ({ profile: names.get(m.profile)!, holes: m.holes.map((h) => names.get(h)!) }));
             const id = k === places.length - 1 ? xid : `${xid}_r${k + 1}`;
-            ops.push(extrudeOp(id, made, place.flip ? src.depths.map((d) => -d) : src.depths, src.both, thr, prev, src.mode, {}, thr ? throughWalls(source) : null));
+            ops.push(extrudeOp(id, made, place.flip ? src.depths.map((d) => -d) : src.depths, src.both, thr, prev, src.mode, {}, walls));
             prev = id;
           });
           break;

@@ -319,3 +319,43 @@ test("[in_2741] a face pushed through both walls of a tube keeps both walls when
   assert.deepEqual(tall.outcome.errors, {});
   near(volume(raise(pocket, 30)) - volume(tall), AREA * 17, "3 mm of the bottom wall and all 14 mm of the top wall");
 });
+
+test("[in_2741] two holes of one cut with depths of their own, one through both walls of a tube and one ending in the hollow: the shallow one stays out of the far wall once the answer is in the step", () => {
+  // bottom wall z 0 to 4, hollow to 16, top wall to 20. One cut of two circles; the first is 25 deep (out of both walls), the second is given 5 of its own (through the bottom wall, ending in the hollow).
+  const { walls: before } = tube(20, 4, 16, 1);
+  const a = drawCircle(scene(before), worldRef("XY"), [15, 20, 0], 3);
+  let s = run(before, a.command);
+  const b = drawCircle(scene(s), worldRef("XY"), [45, 20, 0], 3);
+  s = run(s, b.command);
+  s = run(s, { type: "addStep", step: { id: "s_two", type: "extrude", parts: [a.circle as never], params: { depth: 25, mode: "cut", also: String(b.circle) } } }); // (the second circle is a figure of the same step)
+  assert.ok(!s.message, s.message ?? "");
+  near(volume(before) - volume(s), 2 * AREA * 8, "both holes through both walls");
+  assert.deepEqual(walls(s, "s_two"), { n: 2, far: true }, "the two figures came out of the same: two walls, nothing beyond");
+  s = run(s, { type: "setStepParams", id: "s_two", params: { depth: 25, alsoDepth: "5" } }, { watchAll: true }); // (as pulling the second hole on its own writes it: the depths are judged again)
+  assert.ok(!s.message, s.message ?? "");
+  assert.equal(through(s, "s_two"), 1, "every figure comes out of what it cuts: kept through");
+  assert.equal(walls(s, "s_two"), undefined, "one count cannot say both figures (two walls, and one with the other beyond it): the mark says nothing of the walls, and the cut is kept by its depths");
+  near(volume(before) - volume(s), AREA * 8 + AREA * 4, "the first hole through both walls, the second through the bottom wall only");
+  assert.equal(s.outcome.notes?.s_two, undefined);
+  const opened = openSession(kernel, saveText(s));
+  assert.ok(opened.ok);
+  if (!opened.ok) return;
+  near(volume(opened.value), volume(s), "the file replays to the same body: the far wall over the second hole is whole");
+  // the tube made taller (the top wall is z 16 to 30): kept by its depths, as a mark from before `in_2741` is, the first hole ends inside the top wall at its 25 mm and the step says so; the second is as it was
+  const tall = run(s, { type: "setStepParams", id: "s_block", params: { depth: 30 } }, { watchAll: true });
+  assert.deepEqual(tall.outcome.errors, {});
+  near(volume(raise(before, 30)) - volume(tall), AREA * (4 + 9) + AREA * 4, "the first hole through the bottom wall and 9 mm into the top wall, the second in the bottom wall only");
+  assert.match(tall.outcome.notes?.s_two ?? "", /only to its own depth/, "the step says that it ends inside the wall beyond");
+});
+
+test("[in_2741] a cut that went through two parts of the body and ended in a gap before a third: with one of the two gone from under it, the next part along is not cut in its place, and the step says so", () => {
+  // bottom wall z 0 to 4, a gap to 20, top wall to 30; the hole is 16 deep and ends in the gap. The mark is that of a hole that came out of two portions before a gap (as when a flange stood at z 10 to 14
+  // between the two and was taken away since): the top wall was never the cut's, and the cut's depth does not reach it.
+  const { walls: before, cut } = channel(20, 4, 16);
+  assert.deepEqual(walls(cut), { n: 1, far: false }, "made by hand here: one wall, with more of the body beyond");
+  const two = marked(cut, withWalls(1, { fwd: { n: 2, far: false } }));
+  near(volume(before) - volume(two), AREA * 4, "the bottom wall; the top wall is left whole");
+  assert.match(two.outcome.notes?.s_cut ?? "", /fewer/, "the step says that its depth goes through fewer parts than it did");
+  assert.doesNotMatch(two.outcome.notes?.s_cut ?? "", /no gap/, "and not that the gap is gone: it is there");
+  assert.deepEqual(walls(two), { n: 2, far: false }, "the mark stays as it was");
+});
